@@ -3518,10 +3518,15 @@ What `bun run deploy` does in `apps/api`, in order, each step stopping the rest 
 1. `scripts/workers-ci` refuses outside Workers Builds.
 2. `bun run db:migrate:prod` applies the migrations the database lacks
    (`wrangler d1 migrations apply opensend --remote`), before the code that needs them is
-   live. The build's API token needs D1 edit for it.
+   live. The build's API token needs D1 edit for it, and the token Workers Builds makes by
+   itself has none: it may edit Workers scripts, KV, R2 and routes and nothing else
+   (Cloudflare's page on build configuration, read on 2026-12-05). Without it the build stops
+   at this step, before anything is deployed.
 3. `scripts/push-secrets.ts` sends the `prod` values of envless to the Worker as secrets
    (`wrangler secret bulk`), which is also `bun run secrets:push` on its own, the one part that
-   may run from a machine.
+   may run from a machine. There it gives wrangler the token envless holds,
+   `CLOUDFLARE_ADMIN_TOKEN`, because wrangler's own login on the owner's Mac does not see the
+   account. Inside a build the build's token is already set, and it is the one used.
 4. `wrangler deploy`.
 
 In `apps/dashboard` it is the guard, then `bun run build` (the `prod` values, so
@@ -3560,7 +3565,7 @@ exists since then:
 | The Cloudflare token | In envless as `CLOUDFLARE_ADMIN_TOKEN` (`server`, `prod`). It is not named `CLOUDFLARE_API_TOKEN` on purpose: the deploy script runs under the same values, and a build must keep the token Workers Builds gives it. From a machine: `scripts/envless.sh server prod sh -c 'CLOUDFLARE_API_TOKEN="$CLOUDFLARE_ADMIN_TOKEN" <the wrangler command>'` |
 | The database | D1 `opensend`, every migration applied (The real database) |
 | File storage | R2 bucket `opensend-files`, bound as `FILES` at the top level of `wrangler.dashboard.jsonc`. It needs no public access and no domain of its own: the Worker serves the copies itself under `<API_URL>/v1/files/` |
-| `opensend-api` | Exists as the empty placeholder wrangler makes for secrets, with the six `prod` values that are not empty, and with `api.opensend.sh` attached. No code of the product is in it until its first build |
+| `opensend-api` | Exists as the empty placeholder wrangler makes for secrets, with the six `prod` values that are not empty, and with `api.opensend.sh` attached. No code of the product is in it until its first build, so the address answers an error (HTTP 500) until then |
 | `opensend-web` | Does not exist. It is made when the owner imports the repository for it |
 | The zone | `opensend.sh` is in the same account. It holds mail records for the platform (MX, SPF, DKIM, DMARC) and, since that evening, the record of `api.` |
 
@@ -3570,9 +3575,11 @@ What is left, in order:
    Builds): `opensendhq/os`, branch `main`, root directory `/`, no build command, deploy
    command `cd apps/api && bun run deploy`. Build variables `BUN_VERSION=1.3.14` (the
    `packageManager` version) and `HUSKY=0`, build secrets `ENVLESS_TOKEN` (a read-only key from
-   the envless dashboard) and `ENVLESS_KEY` (the workspace key, under CI and machine access
-   there). The build's API token needs D1 edit, because the deploy script applies the
-   migrations: the token Workers Builds makes by itself may not have it.
+   the envless dashboard, which can read the product `opensend`) and `ENVLESS_KEY` (the
+   workspace key, under CI and machine access there). The build's API token needs D1 edit,
+   because the deploy script applies the migrations, and the token Workers Builds makes by
+   itself does not have it (What ships it): add **D1, Edit** to that token under My Profile,
+   API Tokens, or choose a token that has it in the build settings.
 2. **Make `opensend-web` by importing the same repository**, under exactly that name, with the
    deploy command `cd apps/dashboard && bun run deploy` and the same variables and secrets.
 3. **Attach `opensend.sh` to `opensend-web`** once it exists (Settings, Domains). A deploy
@@ -3581,10 +3588,16 @@ What is left, in order:
 4. **Give the other services the addresses**: the callback of Google and of GitHub is under
    `https://api.opensend.sh`, the webhook of Polar posts there, and the Turnstile widget is made
    for `opensend.sh`.
-5. **Sending and the rest**: `NEXTMAIL_API_KEY` with `MAIL_FROM`, the Google and GitHub client
-   ids and secrets, the Polar values, `OPEN_ROUTER_API_KEY`, and the two Turnstile keys for the
-   bot check on sign-in (Signing in). Each is a value in envless (`server`, both environments)
-   and nothing else. While they are empty the product says each service is not connected.
+5. **A way to sign in, then the rest.** The hosted API shows no sign-in code on the page, has
+   no passwords, and `prod` holds neither a mail key nor a Google or GitHub client. So after the
+   first deploy the site, the docs and the blog work and nobody can enter the dashboard, until
+   one way has its values in envless (`server`, `prod`): `NEXTMAIL_API_KEY` with `MAIL_FROM`
+   (an address on a domain that key's workspace has verified) for the emailed code, or the
+   client id and secret of Google or of GitHub. After them: the Polar values,
+   `OPEN_ROUTER_API_KEY`, and the two Turnstile keys for the bot check on sign-in (Signing in).
+   Each is a value in envless and nothing else, and it reaches the Worker with the next deploy
+   or with `bun run secrets:push` in `apps/api`. While one is empty the product says that
+   service is not connected.
 6. **The public repository.** The site's GitHub links and star count read
    `PRODUCT_CONFIG`, which names `opensendhq/opensend`. That repository is private and empty,
    so a visitor who follows the link gets GitHub's not-found page until it holds the code and

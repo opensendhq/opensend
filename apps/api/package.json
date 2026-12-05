@@ -16,7 +16,7 @@
     "site:templates": "bun scripts/build-site-templates.ts",
     "mail:previews": "bun scripts/build-system-mail.ts",
     "billing:sync": "../../scripts/envless.sh server ${ENVLESS_ENV:-prod} bun scripts/billing-sync.ts",
-    "secrets:push": "../../scripts/envless.sh server prod bun scripts/push-secrets.ts --push",
+    "secrets:push": "../../scripts/envless.sh server prod sh -c 'CLOUDFLARE_API_TOKEN=\"${CLOUDFLARE_API_TOKEN:-$CLOUDFLARE_ADMIN_TOKEN}\" bun scripts/push-secrets.ts --push'",
     "db:migrate:prod": "node_modules/.bin/wrangler d1 migrations apply opensend --remote -c wrangler.dashboard.jsonc",
     "deploy": "bun ../../scripts/workers-ci/index.ts && bun run db:migrate:prod && ../../scripts/envless.sh server prod sh -c 'bun scripts/push-secrets.ts --push && node_modules/.bin/wrangler deploy -c wrangler.dashboard.jsonc'"
   },
