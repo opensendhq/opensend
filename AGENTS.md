@@ -176,9 +176,9 @@ from a machine with `wrangler secret put`, `bulk` or `delete`, which changes con
 no code. In Claude Code a `PreToolUse` hook (`scripts/deploy-guard.sh`) and deny rules in
 `.claude/settings.json` refuse these commands.
 
-The product is not hosted anywhere yet: no Worker of it exists on Cloudflare. How it will ship
-is decided. On 2026-12-05 the owner chose the pipeline of his `website` project, and its pieces
-are in the tree:
+No code of the product runs anywhere yet, and what a first deploy needs is set up. On
+2026-12-05 the owner chose the pipeline of his `website` project, and its pieces are in the
+tree:
 
 - Two Workers, `opensend-api` (`apps/api/wrangler.dashboard.jsonc`) and `opensend-web`, the
   site, the docs and the dashboard as static files (`apps/dashboard/wrangler.jsonc`, with
@@ -198,9 +198,12 @@ are in the tree:
   envless holds for `opensend.sh` and `api.opensend.sh` since that day, and a custom domain
   attached to each Worker.
 
-Until the owner has made the repository on GitHub, connected the two Workers Builds projects and
-attached the two addresses, a push changes nothing that runs (`docs/dashboard.md`, Hosting,
-lists his steps).
+The repository is `opensendhq/os` on GitHub (`origin`), private, and it started from one commit
+on 2026-12-05. The same evening production got its database (`opensend`), its file storage, the
+Worker `opensend-api` as an empty placeholder with its secrets and `api.opensend.sh`, and a
+Cloudflare token in envless, `CLOUDFLARE_ADMIN_TOKEN`, for what may run from a machine. Until
+the owner has connected the two Workers Builds projects to the repository, a push changes
+nothing that runs (`docs/dashboard.md`, Hosting, lists what exists and his steps).
 
 The owner said on 2026-11-29 where it will run. Our own cloud is on Cloudflare, as the Worker.
 Everyone else runs it on a server of their own, such as one at Hetzner, started by `apps/server`

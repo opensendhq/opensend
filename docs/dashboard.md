@@ -3483,8 +3483,8 @@ keys (rule 7) has not been done.
 
 ## Hosting
 
-The product is not hosted anywhere yet: no Worker of it exists on Cloudflare under any name, and
-only its database does. On 2026-12-05 the owner decided how it will be hosted and asked for the
+No code of the product runs anywhere yet: what a first deploy needs was set up on 2026-12-05
+(below), and the first build has not run. That day the owner decided how it will be hosted and asked for the
 pieces to be built: the same pipeline as the Workers of his `website` project, with the site on
 the apex of the domain and the API on `api.`. Later that day he bought the domain,
 `opensend.sh`, and asked for it everywhere. It is `DOMAIN` in `PRODUCT_CONFIG`, from which
@@ -3493,8 +3493,8 @@ are derived. Those name our cloud where code has to: the SDK and the CLI call th
 they are given no address, and the docs write it in their examples (their first page says that
 a server of one's own has its own address, and the self-hosting page says how to set it). A
 running copy still reads its addresses from its environment, and the `prod` environment of
-envless holds the four of them since that day. The zone is on Cloudflare (its nameservers say
-so). On 2026-12-05 it had no address record for the apex or for `api.`, and no mail records.
+envless holds the four of them since that day. The zone is on Cloudflare, in the same account
+as the Workers.
 
 ### What ships it
 
@@ -3547,45 +3547,53 @@ in `DashboardEnv` does not typecheck until it has one.
 
 `test/worker-secrets.test.ts` holds the three rules.
 
-### What is still the owner's
+### What was set up on 2026-12-05, and what is still the owner's
 
-1. **The domain: done on 2026-12-05.** It is on Cloudflare, and the `prod` environment of
-   envless holds `API_URL=https://api.opensend.sh`, `APP_URL=https://opensend.sh`,
-   `COOKIE_DOMAIN=opensend.sh` and `VITE_PUBLIC_BACKEND_URL=https://api.opensend.sh`. The API
-   and the site have to share the domain for two reasons: the session cookie stays on the API's
-   host, and a browser sends it only with a request from the same site, and the signed-in marker
-   is set for `COOKIE_DOMAIN`, so that the site can read what the API set (Signing in, The home
-   address and a signed-in visitor). What the domain does not have yet is mail: no MX record,
-   and no SPF, DKIM or DMARC. An address on it (`MAIL_FROM`, `SUPPORT_EMAIL`) works only after
-   the domain is added as a sending domain and a mailbox or a route exists for what comes back.
-2. **A repository of its own on GitHub**, with `main` pushed to it, and its owner and name in
-   `PRODUCT_CONFIG`. There is no remote to push to today.
-3. **The two Workers Builds projects**, connected to that repository with the settings above.
-   Until a Worker has its project, a push changes nothing in it.
-4. **The addresses.** Both configs have `workers_dev` off and list no route, so after the first
-   build each Worker needs its custom domain attached in the dashboard (Settings, Domains):
-   `api.opensend.sh` on `opensend-api` and `opensend.sh` on `opensend-web`. A deploy leaves a
-   custom domain the config does not list alone, which is how the `website` API keeps its
-   address. The sign-in providers, the payment provider and the bot check each keep a list of
-   addresses of their own: the callback of Google and of GitHub is under
+That evening the owner asked for the first deploy to be prepared: he had made two repositories
+and a Cloudflare token, and said he would connect the Workers to the repository himself. What
+exists since then:
+
+| Thing | State |
+| --- | --- |
+| The repository | `opensendhq/os` on GitHub, private, holding the whole tree. Its history starts with one commit of that day: the tree here began as a copy of another product, and none of that product's 1,135 commits went there (locally their tip keeps the tag `mailbox-history`, which is never pushed). `origin` is that repository. `opensendhq/opensend` is a second, empty one, meant for the app alone without the public site, once the two are split |
+| The values | The envless product `opensend`, projects `server` and `web` (Where the values come from) |
+| The Cloudflare token | In envless as `CLOUDFLARE_ADMIN_TOKEN` (`server`, `prod`). It is not named `CLOUDFLARE_API_TOKEN` on purpose: the deploy script runs under the same values, and a build must keep the token Workers Builds gives it. From a machine: `scripts/envless.sh server prod sh -c 'CLOUDFLARE_API_TOKEN="$CLOUDFLARE_ADMIN_TOKEN" <the wrangler command>'` |
+| The database | D1 `opensend`, every migration applied (The real database) |
+| File storage | R2 bucket `opensend-files`, bound as `FILES` at the top level of `wrangler.dashboard.jsonc`. It needs no public access and no domain of its own: the Worker serves the copies itself under `<API_URL>/v1/files/` |
+| `opensend-api` | Exists as the empty placeholder wrangler makes for secrets, with the six `prod` values that are not empty, and with `api.opensend.sh` attached. No code of the product is in it until its first build |
+| `opensend-web` | Does not exist. It is made when the owner imports the repository for it |
+| The zone | `opensend.sh` is in the same account. It holds mail records for the platform (MX, SPF, DKIM, DMARC) and, since that evening, the record of `api.` |
+
+What is left, in order:
+
+1. **Connect `opensend-api` to the repository** (Workers and Pages, the Worker, Settings,
+   Builds): `opensendhq/os`, branch `main`, root directory `/`, no build command, deploy
+   command `cd apps/api && bun run deploy`. Build variables `BUN_VERSION=1.3.14` (the
+   `packageManager` version) and `HUSKY=0`, build secrets `ENVLESS_TOKEN` (a read-only key from
+   the envless dashboard) and `ENVLESS_KEY` (the workspace key, under CI and machine access
+   there). The build's API token needs D1 edit, because the deploy script applies the
+   migrations: the token Workers Builds makes by itself may not have it.
+2. **Make `opensend-web` by importing the same repository**, under exactly that name, with the
+   deploy command `cd apps/dashboard && bun run deploy` and the same variables and secrets.
+3. **Attach `opensend.sh` to `opensend-web`** once it exists (Settings, Domains). A deploy
+   leaves a custom domain the config does not list alone, which is how the `website` API keeps
+   its address.
+4. **Give the other services the addresses**: the callback of Google and of GitHub is under
    `https://api.opensend.sh`, the webhook of Polar posts there, and the Turnstile widget is made
    for `opensend.sh`.
 5. **Sending and the rest**: `NEXTMAIL_API_KEY` with `MAIL_FROM`, the Google and GitHub client
    ids and secrets, the Polar values, `OPEN_ROUTER_API_KEY`, and the two Turnstile keys for the
-   bot check on sign-in (Signing in). Each is a value in envless and nothing else.
-6. **Image hosting**: an R2 bucket bound as `FILES`. The config binds one in its `local`
-   environment only, on purpose: which bucket production uses is the owner's decision. It takes
-   a bucket made in the same account and an `r2_buckets` entry at the top level of
-   `wrangler.dashboard.jsonc` (`{ "binding": "FILES", "bucket_name": "<the bucket>" }`), next to
-   the `DB` binding. The bucket needs no public access and no domain of its own: the Worker
-   serves the copies itself under `<API_URL>/v1/files/`. Without the bucket everything else
-   works, the product says image hosting is not connected, and emails link every image where it
-   is.
-7. **wrangler on a machine.** On 2026-12-05 wrangler on the owner's Mac was signed in as a user
-   who sees the accounts "Benjamin" and "OpenEmail", while the product's database and his other
-   Workers are in the account "Bfzli". Every call for that account answered an authentication
-   error, so `bun run secrets:push` and the migration command work from there only after
-   `wrangler login` as the right user. Workers Builds does not need it.
+   bot check on sign-in (Signing in). Each is a value in envless (`server`, both environments)
+   and nothing else. While they are empty the product says each service is not connected.
+6. **The public repository.** The site's GitHub links and star count read
+   `PRODUCT_CONFIG`, which names `opensendhq/opensend`. That repository is private and empty,
+   so a visitor who follows the link gets GitHub's not-found page until it holds the code and
+   is public.
+
+The API and the site have to share the domain for two reasons: the session cookie stays on the
+API's host, and a browser sends it only with a request from the same site, and the signed-in
+marker is set for `COOKIE_DOMAIN`, so that the site can read what the API set (Signing in, The
+home address and a signed-in visitor).
 
 The Worker imports tRPC, Hono, zod, `zod-to-json-schema`, Better Auth, the infrastructure SDK
 and the AI SDK (`ai`), and loads the OpenRouter provider and the Polar SDK only when they are
