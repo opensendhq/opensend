@@ -1,0 +1,273 @@
+import { APP_PATHS } from '#api/constants/app-paths'
+import { DASHBOARD_IMAGE_SAMPLE_URL } from '#api/constants/dashboard-images'
+import { PRODUCT_API_URL, PRODUCT_SITE_URL } from '#api/constants/product-config'
+import type { DashboardEnv, DashboardInvoice } from '#api/types/interfaces/dashboard'
+import type {
+  DashboardDocsSnippets,
+  DashboardDocsStep,
+} from '#api/types/interfaces/dashboard-docs'
+import type {
+  DashboardDocsAskTurn,
+  DashboardDocsPerson,
+  DashboardDocsPlatformEvent,
+} from '#api/types/interfaces/dashboard-docs-world'
+import type { FakePlatformSuppression } from '#api/types/interfaces/fake-platform'
+
+export const DASHBOARD_DOCS_NOW: number = Date.UTC(2026, 10, 27, 9, 30, 0)
+
+export const DASHBOARD_DOCS_API_URL: string = PRODUCT_API_URL
+
+export const DASHBOARD_DOCS_APP_URL: string = PRODUCT_SITE_URL
+
+export const DASHBOARD_DOCS_SIGN_IN_URL: string = `${PRODUCT_SITE_URL}${APP_PATHS.DASHBOARD_SIGN_IN}`
+
+export const DASHBOARD_DOCS_OWNER_KEY: string = 'nm_live_docs_owner'
+
+export const DASHBOARD_DOCS_PERSON_KEY: string = 'signed-in'
+
+export const DASHBOARD_DOCS_PERSON: DashboardDocsPerson = {
+  name: 'Ada Lovelace',
+  email: 'ada@example.com',
+}
+
+export const DASHBOARD_DOCS_ENV: DashboardEnv = {
+  DASHBOARD_DEMO: 'on',
+  COOKIE_DOMAIN: 'localhost',
+  NEXTMAIL_API_KEY: DASHBOARD_DOCS_OWNER_KEY,
+  NEXTMAIL_API_URL: 'https://platform.example.com',
+  API_URL: DASHBOARD_DOCS_API_URL,
+  APP_URL: DASHBOARD_DOCS_APP_URL,
+  AUTH_SECRET: 'a secret that only the example world seals with',
+  POLAR_ACCESS_TOKEN: 'polar_oat_docs',
+  POLAR_WEBHOOK_SECRET: 'polar_whs_docs',
+  POLAR_PRO_PRODUCT_ID: 'prod_pro',
+  POLAR_BUSINESS_PRODUCT_ID: 'prod_max',
+}
+
+export const DASHBOARD_DOCS_ID_SHAPE: RegExp = /^([a-z]+)_(\d+)$/
+
+export const DASHBOARD_DOCS_ID_PAD: number = 2
+
+export const DASHBOARD_DOCS_SECRET_WORDS: number = 4
+
+export const DASHBOARD_DOCS_SECRET_WORD_LENGTH: number = 8
+
+export const DASHBOARD_DOCS_HASH_MULTIPLIER: number = 2_654_435_761
+
+export const DASHBOARD_DOCS_HOOK_STATUS: number = 200
+
+export const DASHBOARD_DOCS_NAME_SEPARATOR: string = '.'
+
+export const DASHBOARD_DOCS_KEY_STEP: string = 'apiKeys.create'
+
+export const DASHBOARD_DOCS_FREE_PLAN_CALLS: readonly string[] = ['workspace.close']
+
+export const DASHBOARD_DOCS_OWN_SERVER_CALLS: readonly string[] = ['server.get', 'server.update']
+
+export const DASHBOARD_DOCS_SERVER_LIMITS: Record<string, number> = {
+  transactional: 25_000,
+  contacts: 10_000,
+}
+
+export const DASHBOARD_DOCS_IMPORT_STARTED_CALLS: readonly string[] = ['imports.cancel']
+
+export const DASHBOARD_DOCS_IMPORT_DONE_CALLS: readonly string[] = ['imports.get', 'imports.list']
+
+export const DASHBOARD_DOCS_IMPORT_TICKS: number = 20
+
+export const DASHBOARD_DOCS_DESIGNED_CALLS: readonly string[] = ['templates.edit']
+
+export const DASHBOARD_DOCS_DESIGNED: Record<string, unknown> = {
+  id: 'tmpl_02',
+  design: {
+    body: [
+      { kind: 'Heading', id: 'headline', text: 'Your week at a glance' },
+      { kind: 'Text', id: 'summary', text: '{{SUMMARY}}' },
+    ],
+  },
+}
+
+export const DASHBOARD_DOCS_CHECKOUT_URL: string = 'https://pay.example.com/checkout/'
+
+export const DASHBOARD_DOCS_PORTAL_URL: string = 'https://pay.example.com/portal'
+
+export const DASHBOARD_DOCS_INVOICES: DashboardInvoice[] = [
+  {
+    id: 'ord_01',
+    number: 'INV-0011',
+    createdAt: Date.UTC(2026, 10, 1),
+    amountCents: 2000,
+    currency: 'usd',
+    paid: true,
+    product: 'Pro',
+  },
+]
+
+export const DASHBOARD_DOCS_LETTER: Record<string, unknown> = {
+  from: 'Acme <hello@mail.example.com>',
+  to: 'ada@example.com',
+  subject: 'Your receipt for November',
+  html: '<p>Thanks for your order.</p>',
+  tags: { category: 'receipt' },
+}
+
+export const DASHBOARD_DOCS_SCHEDULED_AT: string = '2026-12-04T09:00:00Z'
+
+export const DASHBOARD_DOCS_WEBHOOK_ID: string = 'wh_01'
+
+export const DASHBOARD_DOCS_AUTOMATION: Record<string, unknown> = {
+  name: 'Tell the CRM',
+  trigger: { kind: 'manual' },
+  steps: [{ id: 'tell_crm', kind: 'webhook', name: 'Tell the CRM', webhookId: 'wh_01' }],
+}
+
+export const DASHBOARD_DOCS_ENROLLMENT: Record<string, unknown> = {
+  email: 'ada@example.com',
+  data: { plan: 'pro' },
+}
+
+export const DASHBOARD_DOCS_STEPS: DashboardDocsStep[] = [
+  { call: DASHBOARD_DOCS_KEY_STEP, input: { name: 'Backend', access: 'full' } },
+  { call: 'webhooks.create', input: { url: 'https://example.com/webhooks/mail' } },
+  { call: 'webhooks.test', input: { id: DASHBOARD_DOCS_WEBHOOK_ID } },
+  { call: 'contactProperties.create', input: { key: 'plan', type: 'string', fallback: 'free' } },
+  {
+    call: 'topics.create',
+    input: { name: 'Release notes', description: 'What changed, as it ships.' },
+  },
+  {
+    call: 'contacts.create',
+    input: {
+      audienceIds: ['aud_01'],
+      email: 'ada@example.com',
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+    },
+  },
+  {
+    call: 'contacts.create',
+    input: {
+      audienceIds: ['aud_01'],
+      email: 'linus@example.com',
+      firstName: 'Linus',
+      lastName: 'Torvalds',
+      status: 'unsubscribed',
+    },
+  },
+  {
+    call: 'emails.send',
+    input: {
+      from: 'Acme <hello@mail.example.com>',
+      to: 'ada@example.com',
+      subject: 'Your trial ends in three days',
+      html: '<p>Your trial ends on Friday.</p>',
+      scheduledAt: DASHBOARD_DOCS_SCHEDULED_AT,
+    },
+  },
+  {
+    call: 'ask.save',
+    input: {
+      entries: [
+        { id: 'prompt-1', role: 'user', text: 'Which domains are not verified yet?' },
+        {
+          id: 'answer-1',
+          role: 'assistant',
+          text: 'Two domains are not verified yet: news.example.com is pending and example.org failed its last check.',
+        },
+      ],
+    },
+  },
+  { call: 'images.add', input: { url: DASHBOARD_IMAGE_SAMPLE_URL } },
+]
+
+export const DASHBOARD_DOCS_SUPPRESSIONS: Omit<FakePlatformSuppression, 'workspace'>[] = [
+  {
+    object: 'suppression',
+    id: 'sup_01',
+    email: 'old-address@example.net',
+    reason: 'bounce',
+    detail: '550 5.1.1 The email account does not exist.',
+    removable: true,
+    createdAt: '2026-11-20T14:02:11.000Z',
+  },
+  {
+    object: 'suppression',
+    id: 'sup_02',
+    email: 'not-interested@example.org',
+    reason: 'complaint',
+    detail: null,
+    removable: false,
+    createdAt: '2026-11-12T08:40:52.000Z',
+  },
+]
+
+export const DASHBOARD_DOCS_ROUTED_EVENT: string = 'email.routed'
+
+export const DASHBOARD_DOCS_ROUTED: Record<string, unknown> = {
+  routedMessageId: 'rm_01',
+  messageId: '<b7f1c2d4@mail.customer.example>',
+  from: 'grace@customer.example',
+  fromName: 'Grace Hopper',
+  subject: 'A question about my invoice',
+  to: 'support@mail.example.com',
+  recipient: 'support@mail.example.com',
+  size: 48_920,
+  spam: false,
+  content: {
+    text: 'Hello, could you send the invoice for November again? Thanks, Grace',
+    html: '<p>Hello, could you send the invoice for November again?</p><p>Thanks, Grace</p>',
+    truncated: false,
+    attachments: [
+      {
+        id: 'att_01',
+        filename: 'invoice-october.pdf',
+        mimeType: 'application/pdf',
+        size: 41_213,
+        url: 'https://files.example.com/att_01',
+      },
+    ],
+  },
+}
+
+export const DASHBOARD_DOCS_PLATFORM_EVENTS: DashboardDocsPlatformEvent[] = [
+  { type: 'email.sent', data: {} },
+  { type: 'email.delivered', data: { smtpResponse: '250 2.0.0 OK' } },
+  { type: 'email.delivery_delayed', data: { diagnostic: '451 4.7.1 Try again later.' } },
+  { type: 'email.bounced', data: { diagnostic: '550 5.1.1 The email account does not exist.' } },
+  { type: 'email.opened', data: {} },
+  { type: 'email.clicked', data: { url: 'https://example.com/receipts/november' } },
+  { type: 'email.complained', data: {} },
+  { type: 'email.failed', data: { error: 'The message was refused before it left.' } },
+]
+
+export const DASHBOARD_DOCS_ASK_TURNS: DashboardDocsAskTurn[] = [
+  { text: '', tool: 'domains_list', args: {} },
+  {
+    text: 'Two domains are not verified yet: news.example.com is pending and example.org failed its last check.',
+    tool: null,
+    args: {},
+  },
+]
+
+export const DASHBOARD_DOCS_FAILED: string = 'The example world could not be prepared'
+
+export const DASHBOARD_DOCS_SNIPPET_FOLDER: string = '../../test/docs'
+
+export const DASHBOARD_DOCS_SNIPPET_FILES: DashboardDocsSnippets = {
+  sdkSetup: 'sdk-setup.ts',
+  sdkOptions: 'sdk-options.ts',
+  firstEmail: 'first-email.ts',
+  sdkCalls: 'sdk-calls.ts',
+  sdkErrors: 'sdk-errors.ts',
+  sdkIdempotent: 'sdk-idempotent.ts',
+  webhookHandler: 'webhook-handler.ts',
+  eventFromPayment: 'event-from-payment.ts',
+  branchByPlan: 'branch-by-plan.ts',
+  sendAttachments: 'send-attachments.json',
+  sendTemplate: 'send-template.json',
+  templateDesign: 'template-design.ts',
+  templateStarter: 'template-starter.ts',
+  cliCommands: 'cli-commands.sh',
+  mcpCall: 'mcp-call.sh',
+  mcpCheck: 'mcp-check.sh',
+}

@@ -1,0 +1,201 @@
+import { APP_PATHS } from '#api/constants/app-paths'
+import { TRAILING_SLASHES } from '#api/constants/generals'
+import {
+  DASHBOARD_AUTH_ON,
+  DASHBOARD_HASH,
+  DASHBOARD_HEX_PAD,
+  DASHBOARD_HEX_RADIX,
+  DASHBOARD_ID_LENGTH,
+  DASHBOARD_SECRET_LENGTH,
+  DASHBOARD_UUID_DASH,
+} from '#api/constants/dashboard'
+import { DASHBOARD_STARTER_PLAN } from '#api/constants/dashboard-defaults'
+import { dashboardSelfHostedPlan } from '#api/constants/dashboard-plans'
+import { DASHBOARD_SEAL_MIN_SECRET } from '#api/constants/dashboard-platform'
+import { DASHBOARD_HTTP_METHODS, DASHBOARD_SIGN_UPS } from '#api/constants/dashboard-sets'
+import {
+  DASHBOARD_SOURCE_TIMEOUT_MS,
+  DASHBOARD_SOURCE_UNREACHABLE_STATUS,
+  DASHBOARD_SOURCE_WAIT_HEADERS,
+} from '#api/constants/dashboard-sources'
+import { DASHBOARD_WEBHOOK_TIMEOUT_MS } from '#api/constants/dashboard-webhooks'
+import { askModel } from '#api/lib/dashboard/ask-model'
+import { polarBilling } from '#api/lib/dashboard/billing-polar'
+import { dashboardDnsLookup } from '#api/lib/dashboard/dns'
+import { dashboardFilesFor } from '#api/lib/dashboard/files'
+import { imageDownload } from '#api/lib/dashboard/image-download'
+import { dashboardPlatform } from '#api/lib/dashboard/platform'
+import { platformDomains } from '#api/lib/dashboard/platform-domains'
+import {
+  platformDeliver,
+  platformDeliverMany,
+  platformMail,
+  platformScheduling,
+} from '#api/lib/dashboard/platform-send'
+import { platformSuppressions } from '#api/lib/dashboard/platform-suppressions'
+import { sealed, signedWith, unsealed } from '#api/lib/dashboard/seal'
+import { turnstileBotCheck } from '#api/lib/dashboard/bot-check'
+import type {
+  DashboardEnv,
+  DashboardPorts,
+  DashboardStore,
+} from '#api/types/interfaces/dashboard'
+import type { DashboardVaultPort } from '#api/types/interfaces/dashboard-imports'
+import type {
+  DashboardPlatform,
+  DashboardPlatformPorts,
+} from '#api/types/interfaces/dashboard-platform'
+import type { DashboardIdPrefix, DashboardSignUp } from '#api/types/types/dashboard-sets'
+
+const randomHex = (length: number): string => {
+  let hex = ''
+  while (hex.length < length) hex += crypto.randomUUID().replace(DASHBOARD_UUID_DASH, '')
+  return hex.slice(0, length)
+}
+
+export const dashboardHash = async (value: string): Promise<string> => {
+  const digest = await crypto.subtle.digest(DASHBOARD_HASH, new TextEncoder().encode(value))
+  return [...new Uint8Array(digest)]
+    .map((byte) => byte.toString(DASHBOARD_HEX_RADIX).padStart(DASHBOARD_HEX_PAD, '0'))
+    .join('')
+}
+
+const waitSecondsOf = (headers: Headers): number | null => {
+  for (const name of DASHBOARD_SOURCE_WAIT_HEADERS) {
+    const seconds = Number(headers.get(name) ?? Number.NaN)
+    if (Number.isFinite(seconds) && seconds >= 0) return seconds
+  }
+  return null
+}
+
+export const dashboardIsSelfHosted = (env: DashboardEnv): boolean =>
+  env.SELF_HOSTED === DASHBOARD_AUTH_ON
+
+export const dashboardSignUpsOf = (env: DashboardEnv): DashboardSignUp => {
+  if (env.AUTH_SIGN_UPS === DASHBOARD_SIGN_UPS.OPEN) return DASHBOARD_SIGN_UPS.OPEN
+  if (env.AUTH_SIGN_UPS === DASHBOARD_SIGN_UPS.CLOSED) return DASHBOARD_SIGN_UPS.CLOSED
+  return dashboardIsSelfHosted(env) ? DASHBOARD_SIGN_UPS.CLOSED : DASHBOARD_SIGN_UPS.OPEN
+}
+
+export const dashboardPorts = (): DashboardPorts => ({
+  starterPlan: DASHBOARD_STARTER_PLAN,
+  selfHosted: false,
+  passwords: false,
+  signUps: DASHBOARD_SIGN_UPS.OPEN,
+  now: () => Date.now(),
+  id: (prefix: DashboardIdPrefix) => `${prefix}_${randomHex(DASHBOARD_ID_LENGTH)}`,
+  secret: (prefix: string) => `${prefix}${randomHex(DASHBOARD_SECRET_LENGTH)}`,
+  hash: dashboardHash,
+  lookup: dashboardDnsLookup,
+  deliver: null,
+  scheduling: null,
+  suppressions: null,
+  deliverMany: null,
+  mail: null,
+  support: null,
+  domains: null,
+  release: null,
+  signInUrl: null,
+  apiUrl: null,
+  appUrl: null,
+  billing: null,
+  model: null,
+  sign: () => Promise.resolve(''),
+  post: async (url, body, headers) => {
+    const answer = await fetch(url, {
+      method: DASHBOARD_HTTP_METHODS.POST,
+      headers,
+      body,
+      redirect: 'manual',
+      signal: AbortSignal.timeout(DASHBOARD_WEBHOOK_TIMEOUT_MS),
+    })
+    return { status: answer.status }
+  },
+  read: async (url, headers) => {
+    try {
+      const answer = await fetch(url, {
+        headers,
+        redirect: 'manual',
+        signal: AbortSignal.timeout(DASHBOARD_SOURCE_TIMEOUT_MS),
+      })
+      return {
+        status: answer.status,
+        body: await answer.text(),
+        waitSeconds: waitSecondsOf(answer.headers),
+      }
+    } catch {
+      return { status: DASHBOARD_SOURCE_UNREACHABLE_STATUS, body: '', waitSeconds: null }
+    }
+  },
+  download: imageDownload(),
+  files: null,
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  vault: null,
+  botCheck: null,
+})
+
+export const vaultOf = (secret: string): DashboardVaultPort | null =>
+  secret.length < DASHBOARD_SEAL_MIN_SECRET
+    ? null
+    : {
+        seal: (plain) => sealed(secret, plain),
+        open: (value) => unsealed(secret, value),
+      }
+
+const platforms = new WeakMap<DashboardStore, DashboardPlatform | null>()
+
+export const dashboardPlatformFor = (
+  env: DashboardEnv,
+  store: DashboardStore,
+): DashboardPlatform | null => {
+  if (!platforms.has(store)) platforms.set(store, dashboardPlatform(env, store, { now: Date.now }))
+  return platforms.get(store) ?? null
+}
+
+export const platformPortsOf = (
+  platform: DashboardPlatform | null,
+  env: DashboardEnv,
+  store?: DashboardStore,
+): DashboardPlatformPorts =>
+  platform
+    ? {
+        deliver: platformDeliver(platform),
+        scheduling: platformScheduling(platform),
+        suppressions: platformSuppressions(platform),
+        deliverMany: platformDeliverMany(platform),
+        mail: env.MAIL_FROM ? platformMail(platform, env, store) : null,
+        domains: platformDomains(platform),
+        release: (workspaceId) => platform.release(workspaceId),
+      }
+    : {
+        deliver: null,
+        scheduling: null,
+        suppressions: null,
+        deliverMany: null,
+        mail: null,
+        domains: null,
+        release: null,
+      }
+
+export const dashboardPortsFor = (env: DashboardEnv, store: DashboardStore): DashboardPorts => ({
+  ...dashboardPorts(),
+  starterPlan: dashboardIsSelfHosted(env)
+    ? dashboardSelfHostedPlan(env.PLAN_LIMITS)
+    : DASHBOARD_STARTER_PLAN,
+  selfHosted: dashboardIsSelfHosted(env),
+  passwords: env.AUTH_PASSWORDS === DASHBOARD_AUTH_ON,
+  signUps: dashboardSignUpsOf(env),
+  ...platformPortsOf(dashboardPlatformFor(env, store), env, store),
+  signInUrl: env.APP_URL
+    ? `${env.APP_URL.replace(TRAILING_SLASHES, '')}${APP_PATHS.DASHBOARD_SIGN_IN}`
+    : null,
+  support: env.SUPPORT_EMAIL?.trim() || null,
+  apiUrl: env.API_URL ? env.API_URL.replace(TRAILING_SLASHES, '') : null,
+  appUrl: env.APP_URL ? env.APP_URL.replace(TRAILING_SLASHES, '') : null,
+  billing: polarBilling(env),
+  model: askModel(env),
+  files: dashboardFilesFor(env),
+  sign: (value) => signedWith(env.AUTH_SECRET ?? '', value),
+  vault: vaultOf(env.AUTH_SECRET ?? ''),
+  botCheck: turnstileBotCheck(env),
+})

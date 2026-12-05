@@ -1,0 +1,800 @@
+import {
+  DOCS_HTTP,
+  DOCS_JSON,
+  DOCS_TS,
+  DOCS_VIEWS,
+  docsAnswer,
+  docsCode,
+  docsExample,
+  docsList,
+  docsNote,
+  docsSteps,
+  docsTable,
+  docsText,
+  docsView,
+} from '@/constants/docs'
+import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import type { DocsPage } from '@/types/interfaces/docs'
+import { DASHBOARD_RECIPIENTS_MAX } from '@repo/api/constants/dashboard'
+import {
+  DASHBOARD_DESIGN_FONTS_MAX,
+  DASHBOARD_DESIGN_HTML_MAX,
+  DASHBOARD_DESIGN_OPERATIONS_MAX,
+} from '@repo/api/constants/dashboard-design'
+import {
+  DASHBOARD_ATTACHMENTS_MAX,
+  DASHBOARD_BATCH_MAX,
+  DASHBOARD_EMAIL_HEADERS_MAX,
+  DASHBOARD_EMAIL_TAGS_MAX,
+  DASHBOARD_IDEMPOTENCY_HEADER,
+} from '@repo/api/constants/dashboard-emails'
+import {
+  DASHBOARD_STARTER_STYLE_DESCRIPTIONS,
+  DASHBOARD_STARTER_STYLE_ORDER,
+} from '@repo/api/constants/dashboard-starter-kit'
+import {
+  DASHBOARD_IMAGE_ATTEMPTS_MAX,
+  DASHBOARD_IMAGE_MAX_MEGABYTES,
+  DASHBOARD_IMAGES_PER_SAVE,
+} from '@repo/api/constants/dashboard-images'
+import {
+  DASHBOARD_WEBHOOK_BACKOFF_MS,
+  DASHBOARD_WEBHOOK_DELIVERY_HEADER,
+  DASHBOARD_WEBHOOK_EVENT_HEADER,
+  DASHBOARD_WEBHOOK_SIGNATURE_HEADER,
+  DASHBOARD_WEBHOOK_TIMEOUT_MS,
+} from '@repo/api/constants/dashboard-webhooks'
+
+const MS_PER_MINUTE: number = 60_000
+
+const MS_PER_HOUR: number = 3_600_000
+
+const MS_PER_SECOND: number = 1_000
+
+const spanOf = (ms: number): string =>
+  ms % MS_PER_HOUR === 0 ? `${ms / MS_PER_HOUR} h` : `${ms / MS_PER_MINUTE} min`
+
+export const DOCS_RETRY_WAITS: string = DASHBOARD_WEBHOOK_BACKOFF_MS.map(spanOf).join(', ')
+
+export const DOCS_RETRY_TRIES: number = DASHBOARD_WEBHOOK_BACKOFF_MS.length + 1
+
+export const DOCS_HOOK_TIMEOUT_SECONDS: number = DASHBOARD_WEBHOOK_TIMEOUT_MS / MS_PER_SECOND
+
+export const DOCS_DELIVERY_HEADERS: string = Object.entries(DOCS_INDEX.delivery.headers)
+  .map(([name, value]) => `${name}: ${value}`)
+  .join('\n')
+
+export const DOCS_STARTER_STYLES: string[] = DASHBOARD_STARTER_STYLE_ORDER.map(
+  (style) => `\`${style}\`: ${DASHBOARD_STARTER_STYLE_DESCRIPTIONS[style]}`,
+)
+
+export const DOCS_PAGE_SENDING: DocsPage = {
+  slug: 'sending',
+  title: 'Sending email',
+  lede: 'One request sends an email. The same request takes attachments, a template, a time to send at and a key that makes a retry safe.',
+  sections: [
+    {
+      id: 'one',
+      title: 'Send one email',
+      blocks: [
+        docsText(
+          'An email needs a sender, at least one recipient, a subject and a body. The sender is an address on a domain the workspace has verified. The body is `html`, `text` or both.',
+        ),
+        docsExample('emails.send'),
+        docsList(
+          `\`to\`, \`cc\` and \`bcc\` each take one address or a list. One email goes to at most ${DASHBOARD_RECIPIENTS_MAX} addresses, counting all three together.`,
+          '`replyTo` is where a reply goes when it should not go to the sender. Without it the email gets the reply address of its template, then the default of the workspace, which you set in the settings of the workspace or with `workspace.update`.',
+          `\`headers\` adds up to ${DASHBOARD_EMAIL_HEADERS_MAX} headers of your own. The ones the platform writes itself are refused.`,
+          `\`tags\` are up to ${DASHBOARD_EMAIL_TAGS_MAX} labels of your own, such as \`{ "category": "receipt" }\`. They come back on the email and in every webhook about it.`,
+        ),
+        docsText('<refEmails>The Emails reference</refEmails> lists every field.'),
+      ],
+    },
+    {
+      id: 'attachments',
+      title: 'Attachments',
+      blocks: [
+        docsText(
+          `An email takes up to ${DASHBOARD_ATTACHMENTS_MAX} files, 10 MB together. Give each file as Base64 in \`content\`, or as an \`https://\` address in \`path\` that the file is fetched from. A file needs a \`filename\`, and \`contentType\` when the name does not say what it is.`,
+        ),
+        docsCode(DOCS_JSON, DOCS_INDEX.snippets.sendAttachments),
+        docsText(
+          'The email the API keeps lists the name, type and size of each file. The content of a file is not kept after sending.',
+        ),
+      ],
+    },
+    {
+      id: 'templates',
+      title: 'Send from a template',
+      blocks: [
+        docsText(
+          'Give `template` in place of `subject`, `html` and `text`. `id` is the id or the alias of a published template, and `variables` holds a value for each `{{NAME}}` in it. A value is escaped before it goes into the HTML.',
+        ),
+        docsCode(DOCS_JSON, DOCS_INDEX.snippets.sendTemplate),
+        docsText(
+          'A template that is not published is refused with `template_missing`, and a variable without a value with `template_variable_missing`. <templates>Templates</templates> explains publishing.',
+        ),
+        docsText(
+          'A template can carry a sender, a reply address and a default for a variable. Then `from` and `replyTo` can be left out of the request, and so can a variable that has a default. What you do give wins over the template.',
+        ),
+      ],
+    },
+    {
+      id: 'schedule',
+      title: 'Send later',
+      blocks: [
+        docsText(
+          'Give `scheduledAt` as an ISO 8601 time with an offset, up to 30 days ahead. The email is kept with the status `scheduled` and sent at that time.',
+        ),
+        docsText('Until then you can move it to another time, or cancel it.'),
+        docsExample('emails.update'),
+        docsExample('emails.cancel'),
+        docsText(
+          'Both work only while the email is still `scheduled`. After that the answer is `409` with the code `email_not_scheduled`.',
+        ),
+      ],
+    },
+    {
+      id: 'batch',
+      title: 'Send a batch',
+      blocks: [
+        docsText(
+          `One request sends up to ${DASHBOARD_BATCH_MAX} emails. Each takes the same fields as one email, without attachments or a schedule.`,
+        ),
+        docsExample('emails.batch'),
+        docsText(
+          'Every email is checked first, and one that is wrong refuses the whole batch. After that each email is accepted or refused by itself. The answer has one entry per email, in the order you sent them, with the id of the email or the reason it was refused.',
+        ),
+        docsAnswer('emails.batch'),
+      ],
+    },
+    {
+      id: 'idempotency',
+      title: 'Retry without sending twice',
+      blocks: [
+        docsText(
+          `A request can fail on the way back, after the email was accepted. To make a retry safe, send a key of your own with the request: the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header, or \`idempotencyKey\` in the body. A repeat with the same key answers with the first result and sends nothing.`,
+        ),
+        docsCode(DOCS_TS, DOCS_INDEX.snippets.sdkIdempotent),
+        docsList(
+          'A key is 1 to 256 letters, digits, `_`, `.`, `:` or `-`, and is kept for 24 hours.',
+          'The same key with a different request is refused with `idempotency_mismatch`.',
+          'A repeat that arrives while the first request is still being handled gets `idempotency_busy`. Try again in a moment.',
+          'When the first request was refused, the key is free again.',
+        ),
+      ],
+    },
+    {
+      id: 'status',
+      title: 'What happens to an email',
+      blocks: [
+        docsText(
+          'The `status` of an email is where it stands now, and `events` is everything that happened to it, oldest first.',
+        ),
+        docsTable(
+          'The statuses of an email',
+          ['Status', 'Meaning'],
+          [
+            ['`scheduled`', 'Kept until the time you set.'],
+            ['`queued`', 'Accepted by the API and handed to the sending platform.'],
+            ['`sent`', 'On its way to the receiving mail server.'],
+            ['`delivered`', 'Taken by the receiving mail server.'],
+            ['`delayed`', 'The receiving mail server asked to try again later.'],
+            ['`bounced`', 'Refused by the receiving mail server for good.'],
+            ['`complained`', 'Marked as spam by the recipient.'],
+            ['`failed`', 'It could not be sent at all.'],
+            ['`opened`, `clicked`', 'The recipient opened it or followed a link, when tracking is on.'],
+            ['`canceled`', 'Canceled while it was still scheduled.'],
+          ],
+        ),
+        docsExample('emails.get'),
+        docsAnswer('emails.get'),
+      ],
+    },
+  ],
+}
+
+export const DOCS_PAGE_RECEIVING: DocsPage = {
+  slug: 'receiving',
+  title: 'Receiving email',
+  lede: 'Mail sent to an address on one of your domains is kept, and your code can be told the moment it arrives.',
+  sections: [
+    {
+      id: 'how',
+      title: 'How mail arrives',
+      blocks: [
+        docsText(
+          'Once the DNS records of a domain are published, mail to any address on it is taken by the sending platform and handed to the API. The API keeps it as a received email of the workspace that has the domain.',
+        ),
+        docsText(
+          'A received email has the sender, the address it was sent to, the subject, the text and the HTML, whether it was judged to be spam, and a list of its files.',
+        ),
+        docsNote(
+          'The files of a received email are listed by name, type and size. Their content is not kept.',
+        ),
+      ],
+    },
+    {
+      id: 'read',
+      title: 'Read received mail',
+      blocks: [
+        docsText('List what arrived, newest first, for every domain or for one.'),
+        docsExample('inbound.list'),
+        docsText('Then read one in full.'),
+        docsExample('inbound.get'),
+        docsAnswer('inbound.get'),
+        docsText(
+          'Both need the scope `emails:read`. <refInbound>The reference</refInbound> lists every field.',
+        ),
+      ],
+    },
+    {
+      id: 'event',
+      title: 'Be told when mail arrives',
+      blocks: [
+        docsText(
+          'Add a <webhooks>webhook</webhooks> for the event `email.received`. Its `data.id` is the id of the received email, so one request reads the rest.',
+        ),
+        docsCode(
+          DOCS_JSON,
+          DOCS_INDEX.events.find((event) => event.type === 'email.received')?.payload ?? '',
+        ),
+      ],
+    },
+  ],
+}
+
+export const DOCS_PAGE_DOMAINS: DocsPage = {
+  slug: 'domains',
+  title: 'Domains',
+  lede: 'A domain is where your mail comes from. It can send once its DNS records are published and checked.',
+  sections: [
+    {
+      id: 'add',
+      title: 'Add a domain',
+      blocks: [
+        docsText(
+          'Give the name of the domain. A subdomain such as `mail.example.com` keeps the reputation of your sending apart from your main domain. `region` picks where mail is sent from: `us-east-1`, `eu-west-1` or `ap-northeast-1`.',
+        ),
+        docsExample('domains.create'),
+        docsText('The answer holds the records to publish.'),
+        docsAnswer('domains.create'),
+        docsNote(
+          'The record values in this example are placeholders. Publish the values in your own answer.',
+        ),
+      ],
+    },
+    {
+      id: 'verify',
+      title: 'Publish the records and verify',
+      blocks: [
+        docsSteps(
+          'Add each record at your DNS provider, with the type, host and value from the answer.',
+          'Ask for the records to be checked. DNS can take a while to spread, so a first check may still find nothing.',
+          'When every record is found, the domain is `verified` and can send.',
+        ),
+        docsExample('domains.verify'),
+        docsList(
+          '`pending`: not every record has been found yet.',
+          '`verified`: every record is in place.',
+          '`failed`: a record is there but wrong. Each record has its own `status`, so you can see which one.',
+        ),
+        docsText(
+          'The domain is also checked again by itself when the platform reports a change, and `events` keeps the history.',
+        ),
+      ],
+    },
+    {
+      id: 'tracking',
+      title: 'Open and click tracking',
+      blocks: [
+        docsText(
+          'Tracking is set per domain. With `openTracking` on, opens are counted and the event `email.opened` is sent. With `clickTracking` on, links are counted and `email.clicked` is sent.',
+        ),
+        docsExample('domains.update'),
+      ],
+    },
+    {
+      id: 'limits',
+      title: 'Limits and errors',
+      blocks: [
+        docsList(
+          'A plan allows a number of domains. One more is refused with `domain_limit`. <limits>Limits</limits> has the numbers.',
+          '`domain_taken`: the workspace already has that domain.',
+          '`domain_refused`: the platform would not take the domain, for example because another account holds it.',
+          '`domain_no_provider`: sending is not connected on this server, so there are no records to check.',
+        ),
+      ],
+    },
+  ],
+}
+
+export const DOCS_PAGE_TEMPLATES: DocsPage = {
+  slug: 'templates',
+  title: 'Templates',
+  lede: 'A template is an email you keep and reuse. It has variables, and it is sent in the version you published.',
+  sections: [
+    {
+      id: 'write',
+      title: 'Write a template',
+      blocks: [
+        docsText(
+          'A template has a name, a subject and HTML, and can have a plain text version for mail apps that show no HTML. `{{NAME}}` marks a variable in any of the three. A name is letters, digits and `_`, and does not start with a digit.',
+        ),
+        docsExample('templates.create'),
+        docsText(
+          'The answer lists the variables that were found, and an `alias`: a short name of your own to send with in place of the id. Without one it is made from the name.',
+        ),
+        docsAnswer('templates.create'),
+      ],
+    },
+    {
+      id: 'design',
+      title: 'Build it from blocks',
+      blocks: [
+        docsText(
+          'A template does not have to be written as HTML. Give `design` in place of `html`, and the HTML and the plain text are made from it, with markup that mail apps accept. A design has a `body` of blocks, a `style` for the whole message and a `preview`, the line shown beside the subject.',
+        ),
+        docsCode(DOCS_TS, DOCS_INDEX.snippets.templateDesign),
+        docsList(
+          '`Section`, `Row`, `Column` and `Container` hold other blocks in `children`. A `Row` takes `Column` blocks only, and a `Column` sits in a `Row` only.',
+          '`Text`, `Heading`, `Button`, `Link`, `Markdown`, `CodeBlock` and `CodeInline` hold `text`. `Img` shows a picture and `Hr` draws a line.',
+          `\`Html\` holds markup of your own in \`text\`, up to ${DASHBOARD_DESIGN_HTML_MAX.toLocaleString('en')} characters. It goes into the email as you wrote it.`,
+          '`style` takes CSS by property name, such as `fontSize` or `backgroundColor`. Only properties that work in mail are taken.',
+          'A variable can stand anywhere in `text`. In `href` and `src` it has to be the whole value, and what fills it has to be a full address: anything else is sent as `#`.',
+          'Every block gets an `id`. You can set your own to find a block again.',
+        ),
+        docsText(
+          '`html` and `text` belong to the design from then on. Sending one of them to a template built from blocks is refused with `template_designed`. Send `design` again to change it, or `design: null` to turn it into a template written as HTML, which keeps the HTML it has.',
+        ),
+        docsText(
+          'To change a part of a design, send what to change in place of the whole design. `templates.edit` takes a list of operations and runs them in order on the design that is saved. Each one names a block by its `id`.',
+        ),
+        docsExample('templates.edit'),
+        docsList(
+          '`insert` adds `block` under `parent`, or at the top level without one, at `index` or at the end.',
+          '`update` changes the fields in `set` and merges `style` into the style of the block. `null` takes a field or a property off.',
+          '`move` puts a block under `parent` at `index`. `remove` takes one out with everything inside it, and `duplicate` copies one right after itself with new ids.',
+          '`page` changes the `style`, the `preview` or the `fonts` of the whole message.',
+        ),
+        docsText(
+          `One request takes up to ${DASHBOARD_DESIGN_OPERATIONS_MAX} operations. The design has to hold after each one, by the rules a whole design follows. When one is refused nothing is saved, and the message names it by its place in the list, such as \`operations.2.id\`. The answer is the template, with the HTML and the plain text made again.`,
+        ),
+        docsText(
+          'A design can use a font of your own. Host the file on your domain or a CDN and list it in `fonts`: its `family`, the address of the file in `url`, its `format` and a `fallback`, the fonts to use where yours does not load. A block or the page uses the font by naming its family in `fontFamily`.',
+        ),
+        docsList(
+          '`url` is a full `https` address. A variable is not taken there.',
+          '`format` is `woff2`, `woff`, `truetype` or `opentype`.',
+          `\`weight\` and \`style\` say what the file holds: a weight from 100 to 900 in hundreds, or \`normal\` or \`bold\`, and \`normal\` or \`italic\`. List a family once for each file, up to ${DASHBOARD_DESIGN_FONTS_MAX} fonts in a design.`,
+          'Many mail apps load no web fonts. They show the fallback, so pick one that sits close to your font.',
+        ),
+        docsText(
+          'To see what a design makes without saving anything, render it. A variable you give a value is filled in, and the rest stay as written. The design in this example lists a font, so the answer has its `@font-face` rule in the head and the fallback after the family.',
+        ),
+        docsExample('templates.render'),
+        docsAnswer('templates.render'),
+      ],
+    },
+    {
+      id: 'starters',
+      title: 'Start from a ready-made template',
+      blocks: [
+        docsText(
+          'You do not have to begin with an empty page. There are ready-made templates, called starters, for the mail most products send: sign-in codes, receipts, shipping notices, invitations, reminders and more. Each one is built from blocks. List them, by `category` or with a text in `q`.',
+        ),
+        docsExample('templates.starters'),
+        docsText(
+          'In the list a starter has an `id`, what it is for, the `subject` it starts with and the `styles` it can be drawn in.',
+        ),
+        docsText(
+          'A style is a look: the same words and the same blocks, in other colours and type. To see a starter before you use it, ask for it in a style. The answer has its `variables`, its `design`, its `defaults` and the `html` and `text` it makes with the defaults filled in. A variable with a `default` is filled with it until a send gives a value of its own. One whose `default` is `null` has to come with every send. Nothing is saved.',
+        ),
+        docsExample('templates.starter'),
+        docsList(...DOCS_STARTER_STYLES),
+        docsText(
+          'To make a template from one, give its id as `starter` when you create the template, and a `style` when you do not want its default one.',
+        ),
+        docsCode(DOCS_TS, DOCS_INDEX.snippets.templateStarter),
+        docsText(
+          'The template gets the blocks of the starter, its subject and the defaults of its variables. From there it is a template built from blocks like any other: change it with `templates.update` or `templates.edit`, then publish it. A `subject` or `defaults` of your own take the place of the ones of the starter.',
+        ),
+        docsList(
+          '`starter` stands in place of `design`, `html` and `text`. Sending one of them with it is refused, and the message names `starter`.',
+          '`style` goes with `starter` only, and an id or a style that does not exist is refused the same way, by name.',
+          'A starter written for a mailing list ends with an unsubscribe link whose address is `{{unsubscribe_url}}`. That is the name a broadcast fills in for each contact.',
+        ),
+      ],
+    },
+    {
+      id: 'images',
+      title: 'Images are copied',
+      blocks: [
+        docsText(
+          'An email links its images by address, and an image stops showing once that address moves or goes away. So a copy is kept of every image of a template or a broadcast, and the email that goes out links the copy. What you saved keeps the address you gave.',
+        ),
+        docsList(
+          `A copy is made of a PNG, JPEG, GIF or WebP file of up to ${DASHBOARD_IMAGE_MAX_MEGABYTES} MB at a public \`https\` address: the \`src\` of an \`Img\` block or an \`<img>\` tag, and the background image of a block. An SVG, a variable and an address that is not public are linked as they are.`,
+          `Saving fetches nothing. A new address is noted as \`pending\`, up to ${DASHBOARD_IMAGES_PER_SAVE} for one save, and copied within about a minute. An email sent before that links the address as it is.`,
+          `A copy that cannot be made is tried ${DASHBOARD_IMAGE_ATTEMPTS_MAX} times. After that the image is \`failed\`, with the \`reason\` in words, and emails link the address as it is.`,
+        ),
+        docsText(
+          'To have the copy at once, add the image yourself. The answer has the address of the copy in `url`. The same address a second time answers with the copy that is there, and an image that failed is tried again.',
+        ),
+        docsExample('images.add'),
+        docsAnswer('images.add'),
+        docsText('The list shows what was copied and what was not. `status` narrows it.'),
+        docsExample('images.list'),
+        docsText(
+          'Deleting an image deletes its copy, so emails that were already sent stop showing it. An image that a template or a broadcast still uses is copied again the next time that one is saved.',
+        ),
+        docsExample('images.remove'),
+        docsNote(
+          'A workspace can switch this off with `hostImages: false` on `workspace.update`, and emails then link every image where it is. It is not recommended: an image that moves or is deleted on its own site stops loading in every email you have sent.',
+        ),
+      ],
+    },
+    {
+      id: 'defaults',
+      title: 'Give it a sender and defaults',
+      blocks: [
+        docsText(
+          'A template can hold what its emails have in common, so a send does not have to repeat it.',
+        ),
+        docsList(
+          '`from`: the sender of an email built from it, when the send names none.',
+          '`replyTo`: the address replies go to, when the send names none. Empty leaves it to the default of the workspace.',
+          '`defaults`: a value for a variable, by name, used when a send gives none for it.',
+          '`text`: the plain text version. A send that gives its own `text` replaces it.',
+        ),
+        docsExample('templates.update'),
+        docsText(
+          'They are part of the version: a change to one is sent after you publish again, like a change to the HTML.',
+        ),
+      ],
+    },
+    {
+      id: 'test',
+      title: 'Send a test',
+      blocks: [
+        docsText(
+          'A test sends the template as it is saved now, published or not, with "[Test]" before the subject. A variable takes the value you give, then its default, and stays in the message as `{{NAME}}` when it has neither. It needs a subject and a message, and it is a real email that counts as one.',
+        ),
+        docsExample('templates.test'),
+        docsText('To start a new template from an old one, copy it. The copy is a draft with a free alias.'),
+        docsExample('templates.duplicate'),
+      ],
+    },
+    {
+      id: 'publish',
+      title: 'Publish it',
+      blocks: [
+        docsText(
+          'A new template is a `draft` and cannot be sent. Publishing makes the version you saved the one that is sent.',
+        ),
+        docsExample('templates.publish'),
+        docsText(
+          'You can keep editing after that. Emails use the published version until you publish again, and `changed` is `true` while the saved version is newer than the published one.',
+        ),
+      ],
+    },
+    {
+      id: 'versions',
+      title: 'Versions',
+      blocks: [
+        docsText(
+          'Every publish that changes something is kept as a version, numbered from 1, and `version` on the template says how many there were. The last 50 are kept. Publishing what is already published makes no new version.',
+        ),
+        docsExample('templates.versions'),
+        docsText(
+          '`live` marks the version emails are built from now. One version comes back with everything it holds: the subject, the HTML, the plain text, the sender, the reply address and the defaults.',
+        ),
+        docsExample('templates.version'),
+        docsText(
+          'Restoring a version copies it into the version you edit. What is sent stays as it is until you publish again, so you can look at it, change it or send a test first.',
+        ),
+        docsExample('templates.restore'),
+      ],
+    },
+    {
+      id: 'send',
+      title: 'Send with it',
+      blocks: [
+        docsText(
+          'Name the template by id or alias when you send, with a value for each variable. <sending>Sending email</sending> shows the request.',
+        ),
+        docsList(
+          '`template_missing`: there is no published template with that id or alias.',
+          '`template_variable_missing`: a variable has no value and no default. The message names it.',
+          '`email_no_sender`: neither the send nor the template names a sender.',
+          '`alias_taken`: the workspace already has a template with that alias.',
+          '`template_designed`: `html` or `text` was sent to a template built from blocks.',
+          '`template_written`: `templates.edit` was sent to a template written as HTML. Give it a `design` with `templates.update` first.',
+        ),
+      ],
+    },
+  ],
+}
+
+export const DOCS_PAGE_BROADCASTS: DocsPage = {
+  slug: 'broadcasts',
+  title: 'Broadcasts and audiences',
+  lede: 'A broadcast is one email for a whole audience. Each person gets their own copy, with their name, what you know about them and their own unsubscribe link.',
+  sections: [
+    {
+      id: 'audience',
+      title: 'Make an audience',
+      blocks: [
+        docsText(
+          'An audience is a group of contacts. A broadcast goes to one audience, and a contact can be in many.',
+        ),
+        docsExample('audiences.create'),
+      ],
+    },
+    {
+      id: 'contacts',
+      title: 'Add contacts',
+      blocks: [
+        docsText(
+          'A contact is a person of the workspace: an address, with a first and last name when you know them. The workspace holds an address once, so a second contact with it is refused with `contact_taken`. Name the audiences to put a new contact in with `audienceIds`.',
+        ),
+        docsExample('contacts.create'),
+        docsText(
+          'Someone who is a contact already joins another audience with one call, by id or by address. Taking them out of an audience leaves them a contact.',
+        ),
+        docsExample('audiences.join'),
+        docsText(
+          'A contact is `subscribed` or `unsubscribed`, in every audience at once. Only subscribed contacts get a broadcast. A plan allows a number of contacts, counted once each however many audiences they are in, and one more is refused with `contact_limit`.',
+        ),
+        docsExample('contacts.get'),
+      ],
+    },
+    {
+      id: 'properties',
+      title: 'What you know about a contact',
+      blocks: [
+        docsText(
+          'A contact holds `properties`: values of your own by name, such as a plan. Give a property a type and a fallback and it is checked from then on: a value of another type is refused, and `{{plan}}` in a broadcast is filled with the value of each contact, or with the fallback for a contact who has none.',
+        ),
+        docsExample('contactProperties.create'),
+        docsText('A key you never defined still works: it takes any value and has no fallback.'),
+      ],
+    },
+    {
+      id: 'topics',
+      title: 'Let readers choose',
+      blocks: [
+        docsText(
+          'A topic is a kind of mail a reader can say yes or no to, such as product news. `defaultSubscription` says what holds for someone who never chose: `opt_in`, they get it, or `opt_out`, they only get it after they say yes.',
+        ),
+        docsExample('topics.create'),
+        docsText(
+          'Give a broadcast a `topicId` and it only reaches the subscribed contacts of its audience who get that topic. Its unsubscribe link then takes a reader out of the topic and not out of everything, and the page behind the link lists the topics with a tick each. What one contact chose is `topics` on the contact.',
+        ),
+        docsExample('contacts.update'),
+      ],
+    },
+    {
+      id: 'write',
+      title: 'Write the broadcast',
+      blocks: [
+        docsText(
+          'A broadcast starts as a draft: a name, an audience, a sender, a subject and a body, and a reply address when replies should not go to the sender. A broadcast with no reply address of its own gets the default of the workspace. Nothing is sent until you send it.',
+        ),
+        docsExample('broadcasts.create'),
+        docsText('These variables are filled in for each contact.'),
+        docsTable(
+          'The variables of a broadcast',
+          ['Variable', 'Filled with'],
+          [
+            ['`{{first_name}}`', 'The first name of the contact.'],
+            ['`{{last_name}}`', 'The last name of the contact.'],
+            ['`{{email}}`', 'The address of the contact.'],
+            ['`{{unsubscribe_url}}`', 'The unsubscribe link of this contact.'],
+            ['`{{plan}}`', 'A property of the contact, or its fallback.'],
+          ],
+        ),
+        docsText(
+          'What a contact wrote is escaped before it goes into the HTML. When the body has no `{{unsubscribe_url}}`, an unsubscribe link is added at the end.',
+        ),
+        docsText('A draft or a scheduled broadcast can still be changed.'),
+        docsExample('broadcasts.update'),
+      ],
+    },
+    {
+      id: 'design',
+      title: 'Build it from blocks',
+      blocks: [
+        docsText(
+          'A broadcast does not have to be written as HTML. Give `design` in place of `html` and `text`, and both are made from it, with markup that mail apps accept. It is the design a template takes: a `body` of blocks, a `style` for the whole message, a `preview` and the `fonts` it loads. <templates>Templates</templates> shows one and lists the blocks.',
+        ),
+        docsList(
+          'The variables of a broadcast stand anywhere in the `text` of a block. In `href` and `src` a variable has to be the whole value.',
+          'For an unsubscribe link of your own, give a `Link` or a `Button` the `href` `{{unsubscribe_url}}`. Without one, a link is added at the end of the message.',
+          '`html` and `text` belong to the design from then on. Sending one of them to a broadcast built from blocks is refused with `broadcast_designed`. Send `design` again to change it, or `design: null` to turn it into a broadcast written as HTML, which keeps the HTML and the plain text it has.',
+          'A design with no blocks is not sent: `broadcasts.send` answers `email_no_body`.',
+        ),
+      ],
+    },
+    {
+      id: 'test',
+      title: 'Try it first',
+      blocks: [
+        docsText(
+          'A test sends the draft to addresses you give, with "[Test]" before the subject, and leaves the broadcast as it is. An address that is a contact of the audience gets its own name and unsubscribe link, and any other gets the message with the names empty. The draft needs a sender, a subject and a message.',
+        ),
+        docsExample('broadcasts.test'),
+        docsText(
+          'A copy of a broadcast is a new draft with the same audience, sender, subject and message. It works on one that was already sent, which is how you send it again.',
+        ),
+        docsExample('broadcasts.duplicate'),
+      ],
+    },
+    {
+      id: 'send',
+      title: 'Send it',
+      blocks: [
+        docsText(
+          'Send the broadcast now, or give `scheduledAt` to start at a later time. It goes to everyone who is subscribed at that moment.',
+        ),
+        docsExample('broadcasts.send'),
+        docsList(
+          'A large broadcast goes out in parts. Its status is `sending` until the last part is out, then `sent`.',
+          '`recipients` is how many people it is for, `delivered` how many copies were delivered, and `failed` how many the platform refused.',
+          '`email_no_subject` and `email_no_body`: the broadcast has no subject yet, or no message.',
+          '`broadcast_empty`: nobody is subscribed to the audience.',
+          '`broadcast_sent`: it has already been sent, so it cannot be sent or changed again.',
+        ),
+      ],
+    },
+    {
+      id: 'unsubscribe',
+      title: 'Unsubscribing',
+      blocks: [
+        docsText(
+          'The unsubscribe link opens a page of yours on the API, where the reader confirms. The contact then becomes `unsubscribed` and gets no more broadcasts.',
+        ),
+        docsText(
+          'The page takes its title, message, button and accent colour from the workspace. Change them with `unsubscribePage`.',
+        ),
+        docsExample('workspace.get'),
+      ],
+    },
+  ],
+}
+
+export const DOCS_PAGE_SUPPRESSIONS: DocsPage = {
+  slug: 'suppressions',
+  title: 'Suppressions',
+  lede: 'The suppression list holds the addresses nothing is sent to. It protects the people on it, and your reputation as a sender.',
+  sections: [
+    {
+      id: 'reasons',
+      title: 'Why an address is on it',
+      blocks: [
+        docsList(
+          '`bounce`: mail to the address was refused for good.',
+          '`complaint`: the person marked your mail as spam.',
+          '`manual`: you put the address there.',
+        ),
+        docsText('The list belongs to the workspace and is kept by the sending platform.'),
+        docsExample('suppressions.list'),
+        docsAnswer('suppressions.list'),
+        docsText(
+          'This list is read in pages with a cursor: send the `next` of one page as `cursor` to get the page after it. `connected` is `false` when sending is not connected on this server, and the list is then empty.',
+        ),
+      ],
+    },
+    {
+      id: 'add',
+      title: 'Stop sending to an address',
+      blocks: [docsExample('suppressions.create')],
+    },
+    {
+      id: 'remove',
+      title: 'Send to an address again',
+      blocks: [
+        docsText(
+          'Take the entry off the list by its id. An address that complained stays: its entry has `removable` set to `false`.',
+        ),
+        docsExample('suppressions.remove'),
+      ],
+    },
+  ],
+}
+
+export const DOCS_PAGE_WEBHOOKS: DocsPage = {
+  slug: 'webhooks',
+  title: 'Webhooks',
+  lede: 'A webhook is an address of yours that gets a signed request when something happens to an email.',
+  sections: [
+    {
+      id: 'add',
+      title: 'Add an endpoint',
+      blocks: [
+        docsText(
+          'Give a public `https://` address that takes a POST, and the events you want. Without `events` the endpoint gets every event. An IP address, `localhost` and private names are refused with `webhook_url`.',
+        ),
+        docsExample('webhooks.create'),
+        docsText(
+          'The answer holds the `secret` that signs every request to this endpoint. It is shown this once, so store it now.',
+        ),
+        docsAnswer('webhooks.create'),
+      ],
+    },
+    {
+      id: 'request',
+      title: 'What your endpoint gets',
+      blocks: [
+        docsText('Each event is one POST with a JSON body and these headers.'),
+        docsCode(DOCS_HTTP, DOCS_DELIVERY_HEADERS),
+        docsList(
+          `\`${DASHBOARD_WEBHOOK_SIGNATURE_HEADER}\`: the time and the signature of the request.`,
+          `\`${DASHBOARD_WEBHOOK_EVENT_HEADER}\`: the type of the event.`,
+          `\`${DASHBOARD_WEBHOOK_DELIVERY_HEADER}\`: the id of this delivery. It is the same on every retry, so use it to ignore a repeat.`,
+        ),
+        docsText(
+          'The body has the id of the event, its `type`, when it happened, and `data`. For an email event `data` holds the id of the email, its sender, recipients, subject and tags, and a `detail`.',
+        ),
+        docsCode(DOCS_JSON, JSON.stringify(JSON.parse(DOCS_INDEX.delivery.body), null, 2)),
+      ],
+    },
+    {
+      id: 'verify',
+      title: 'Check the signature',
+      blocks: [
+        docsText(
+          'Anyone can post to a public address, so check that a request is yours before you trust it. The SDK does it in one call, on the raw body exactly as it arrived.',
+        ),
+        docsCode(DOCS_TS, DOCS_INDEX.snippets.webhookHandler),
+        docsText(
+          '`verifyWebhook` returns the event, or throws with the code `invalid_signature`. It also refuses a request older than five minutes, so a captured request cannot be replayed later. `toleranceSeconds` changes that window.',
+        ),
+        docsText('Without the SDK, check it by hand.'),
+        docsSteps(
+          `Read \`t\` and \`v1\` from the header, which looks like \`t=1795771800,v1=1ba91f...\`.`,
+          'Join `t`, a dot and the raw body: `1795771800.{"id":"evt_07",...}`.',
+          'Compute the HMAC-SHA256 of that text with your secret as the key, as lowercase hex.',
+          'Compare it with `v1` in constant time, and refuse the request when `t` is more than five minutes away from now.',
+        ),
+        docsNote(
+          `The example request above is real. Signed with the secret \`${DOCS_INDEX.delivery.secret}\`, its body gives exactly the signature shown, so you can test your own check against it.`,
+        ),
+      ],
+    },
+    {
+      id: 'retries',
+      title: 'Answers and retries',
+      blocks: [
+        docsText(
+          `Answer with any \`2xx\` status within ${DOCS_HOOK_TIMEOUT_SECONDS} seconds. Anything else counts as a failure, and so does a redirect: it is not followed.`,
+        ),
+        docsText(
+          `A failed delivery is tried again after ${DOCS_RETRY_WAITS}. After ${DOCS_RETRY_TRIES} tries it is marked \`failed\` and left alone.`,
+        ),
+        docsText(
+          'Every delivery is kept for 30 days with its state, the status your endpoint answered with, and what went wrong.',
+        ),
+        docsExample('webhooks.deliveries'),
+      ],
+    },
+    {
+      id: 'test',
+      title: 'Try it out',
+      blocks: [
+        docsText(
+          'Post one signed sample event to an endpoint, and get back what the endpoint answered.',
+        ),
+        docsExample('webhooks.test'),
+        docsText('To stop an endpoint without losing it, set its `status` to `disabled`.'),
+        docsExample('webhooks.update'),
+      ],
+    },
+    {
+      id: 'events',
+      title: 'Every event',
+      blocks: [docsView(DOCS_VIEWS.EVENTS)],
+    },
+  ],
+}
+

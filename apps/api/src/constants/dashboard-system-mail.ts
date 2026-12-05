@@ -1,0 +1,125 @@
+import { DASHBOARD_CODE_MINUTES } from '#api/constants/dashboard-auth'
+import { APP_PATHS } from '#api/constants/app-paths'
+import { fillPath } from '#api/constants/paths'
+import { PRODUCT_NAME, PRODUCT_SITE_URL } from '#api/constants/product-config'
+import type {
+  DashboardInvitationSlots,
+  DashboardSystemBrand,
+  DashboardSystemLetter,
+  DashboardSystemLetterSample,
+  DashboardSystemShades,
+} from '#api/types/interfaces/dashboard-system-mail'
+
+export const DASHBOARD_SYSTEM_LIGHT: DashboardSystemShades = {
+  page: '#fafafa',
+  card: '#ffffff',
+  edge: '#1c2024',
+  ink: '#1c2024',
+  muted: '#52565e',
+  rule: '#e0e1e6',
+  well: '#f9f9fb',
+  button: '#0a0a0b',
+  buttonInk: '#ffffff',
+}
+
+export const DASHBOARD_SYSTEM_DARK: DashboardSystemShades = {
+  page: '#000000',
+  card: '#0a0a0b',
+  edge: '#696e77',
+  ink: '#edeef0',
+  muted: '#b0b4ba',
+  rule: '#2e3135',
+  well: '#18191b',
+  button: '#ffffff',
+  buttonInk: '#000000',
+}
+
+export const DASHBOARD_SYSTEM_FONT: string = 'Geist'
+
+export const DASHBOARD_SYSTEM_FONT_FALLBACK: string =
+  "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+
+export const DASHBOARD_SYSTEM_SANS: string = `${DASHBOARD_SYSTEM_FONT}, ${DASHBOARD_SYSTEM_FONT_FALLBACK}`
+
+export const DASHBOARD_SYSTEM_MONO: string =
+  "'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace"
+
+export const DASHBOARD_SYSTEM_FONT_WEIGHTS: number[] = [400, 600]
+
+export const DASHBOARD_SYSTEM_WIDTH: string = '520px'
+
+export const DASHBOARD_SYSTEM_GUTTER: string = '28px'
+
+export const DASHBOARD_SYSTEM_MARK_COLUMN: string = '32px'
+
+export const DASHBOARD_SYSTEM_MARK_SIZE: number = 22
+
+export const DASHBOARD_SYSTEM_PASTE: string = 'Or paste this link into your browser:'
+
+export const DASHBOARD_SYSTEM_TEXT_RULE: string = '--'
+
+export const DASHBOARD_SYSTEM_TEXT_JOIN: string = ' · '
+
+export const DASHBOARD_SYSTEM_CACHE_JOIN: string = '\n'
+
+export const DASHBOARD_CODE_SLOT: string = 'code'
+
+export const DASHBOARD_INVITATION_SLOTS: DashboardInvitationSlots = {
+  WORKSPACE: 'workspace',
+  INVITER: 'inviter',
+  LINK: 'link',
+}
+
+export const DASHBOARD_CODE_LETTER: DashboardSystemLetter = {
+  id: 'sign-in-code',
+  subject: `{{code}} is your ${PRODUCT_NAME} sign-in code`,
+  preview: `It works for ${DASHBOARD_CODE_MINUTES} minutes and only once.`,
+  eyebrow: 'Sign in',
+  title: 'Your sign-in code',
+  lines: [`Enter this code to sign in to ${PRODUCT_NAME}.`],
+  code: '{{code}}',
+  notes: [
+    `It works for ${DASHBOARD_CODE_MINUTES} minutes and only once.`,
+    'If you did not ask for it, you can ignore this email. Nobody can sign in without the code.',
+  ],
+}
+
+export const DASHBOARD_INVITATION_LETTER: DashboardSystemLetter = {
+  id: 'invitation',
+  subject: 'You were invited to {{workspace}}',
+  preview: '{{inviter}} invited you to {{workspace}}.',
+  eyebrow: 'Invitation',
+  title: 'Join {{workspace}}',
+  lines: [
+    `{{inviter}} invited you to {{workspace}} on ${PRODUCT_NAME}.`,
+    'Sign in with this address to join.',
+  ],
+  action: { label: 'Sign in to join', href: '{{link}}' },
+  notes: ['If you do not know {{inviter}}, you can ignore this email.'],
+}
+
+export const DASHBOARD_SYSTEM_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
+  { letter: DASHBOARD_CODE_LETTER, values: { code: '481516' } },
+  {
+    letter: DASHBOARD_INVITATION_LETTER,
+    values: {
+      workspace: 'Acme',
+      inviter: 'Ada Lovelace',
+      link: 'https://example.com/sign-in',
+    },
+  },
+]
+
+export const DASHBOARD_SYSTEM_MAIL_PREVIEW_SUFFIX: string = '.html'
+
+export const dashboardSystemMailPreviewPath = (id: string): string =>
+  fillPath(APP_PATHS.BRAND_MAIL, { file: `${id}${DASHBOARD_SYSTEM_MAIL_PREVIEW_SUFFIX}` })
+
+export const DASHBOARD_SYSTEM_MAIL_PUBLIC_DIR: string = '../../dashboard/public'
+
+export const DASHBOARD_SYSTEM_PREVIEW_BRAND: DashboardSystemBrand = {
+  name: PRODUCT_NAME,
+  home: PRODUCT_SITE_URL,
+  mark: APP_PATHS.BRAND_MARK,
+  font: APP_PATHS.BRAND_FONT,
+}

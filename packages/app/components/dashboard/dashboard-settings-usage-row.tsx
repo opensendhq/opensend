@@ -1,0 +1,33 @@
+import type { DashboardSettingsUsageRowProps } from '@/types/interfaces/dashboard-settings'
+import { Badge } from '@repo/ui/components/badge'
+import { IconTile } from '@repo/ui/components/icon-tile'
+import { UsageMeter } from '@repo/ui/components/usage-meter'
+import { SETTINGS_ROW_CLASS } from '@repo/ui/constants/settings'
+import { TIMELINE_TONES, USAGE_WARN_SHARE } from '@repo/ui/constants/shell'
+
+export function DashboardSettingsUsageRow({ meter }: DashboardSettingsUsageRowProps) {
+  const share = meter.limit > 0 ? meter.used / meter.limit : 0
+  const full = share >= 1
+  const tone = full
+    ? TIMELINE_TONES.DANGER
+    : share >= USAGE_WARN_SHARE
+      ? TIMELINE_TONES.WARNING
+      : TIMELINE_TONES.NEUTRAL
+
+  return (
+    <div className={SETTINGS_ROW_CLASS}>
+      <IconTile icon={meter.icon} tone={tone} />
+      <UsageMeter
+        label={meter.label}
+        used={meter.used}
+        limit={meter.limit}
+        caption={meter.caption}
+        format={meter.format}
+        className="min-w-0 flex-1 basis-56"
+      />
+      <Badge variant={tone} className="w-24 justify-center max-sm:hidden">
+        {full ? 'At the limit' : `${Math.round(share * 100)}% used`}
+      </Badge>
+    </div>
+  )
+}

@@ -1,0 +1,116 @@
+import {
+  DASHBOARD_ERROR_KEYS,
+  DASHBOARD_ERROR_STATUS,
+  DASHBOARD_ERROR_TYPES,
+  DASHBOARD_FORBIDDEN_MESSAGE,
+  DASHBOARD_INTERNAL_MESSAGE,
+  DASHBOARD_UNAUTHORIZED_MESSAGE,
+} from '#api/constants/dashboard'
+import { DASHBOARD_REFUSAL_DETAILS } from '#api/constants/dashboard-refusals'
+import { DASHBOARD_ERROR_CODES, DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
+import { valuesOf } from '#api/constants/sets'
+import { inputProblemText } from '#api/lib/input-problems'
+import type { DashboardErrorBody, DashboardErrorOptions } from '#api/types/interfaces/dashboard'
+import type { DashboardToolFault } from '#api/types/interfaces/dashboard-surfaces'
+import type { DashboardErrorCode, DashboardRefusal } from '#api/types/types/dashboard-sets'
+import type { ZodError } from 'zod'
+
+export class DashboardError extends Error {
+  readonly kind: DashboardErrorCode
+  readonly code: string
+  readonly messageKey: string
+  readonly params: Record<string, string | number> | undefined
+
+  constructor({ kind, code, message, messageKey, params }: DashboardErrorOptions) {
+    super(message)
+    this.name = 'DashboardError'
+    this.kind = kind
+    this.code = code
+    this.messageKey = messageKey
+    this.params = params
+  }
+
+  get status(): number {
+    return DASHBOARD_ERROR_STATUS[this.kind]
+  }
+}
+
+const plain = (kind: DashboardErrorCode, message: string): DashboardError =>
+  new DashboardError({ kind, code: kind, message, messageKey: DASHBOARD_ERROR_KEYS[kind] })
+
+export const unauthorized = (): DashboardError =>
+  plain(DASHBOARD_ERROR_CODES.UNAUTHORIZED, DASHBOARD_UNAUTHORIZED_MESSAGE)
+
+export const forbidden = (): DashboardError =>
+  plain(DASHBOARD_ERROR_CODES.FORBIDDEN, DASHBOARD_FORBIDDEN_MESSAGE)
+
+export const notFound = (what: string, id: string): DashboardError =>
+  plain(DASHBOARD_ERROR_CODES.NOT_FOUND, `There is no ${what} with the id ${id}.`)
+
+export const refused = (refusal: DashboardRefusal): DashboardError =>
+  new DashboardError({ ...DASHBOARD_REFUSAL_DETAILS[refusal], code: refusal })
+
+export const refusedBecause = (refusal: DashboardRefusal, reason: string): DashboardError => {
+  const detail = DASHBOARD_REFUSAL_DETAILS[refusal]
+  return new DashboardError({
+    ...detail,
+    code: refusal,
+    message: `${detail.message} ${reason}`.trim(),
+    params: { reason },
+  })
+}
+
+export const invalidInput = (error: ZodError): DashboardError => {
+  const [first] = error.issues
+  return plain(
+    DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    first ? inputProblemText(first) : DASHBOARD_INTERNAL_MESSAGE,
+  )
+}
+
+export const refusedAt = (cause: DashboardError, label: string, index: number): DashboardError =>
+  new DashboardError({
+    kind: cause.kind,
+    code: cause.code,
+    message: `${label} ${index}: ${cause.message}`,
+    messageKey: cause.messageKey,
+    params: cause.params,
+  })
+
+export const invalidBecause = (message: string): DashboardError =>
+  plain(DASHBOARD_ERROR_CODES.VALIDATION_ERROR, message)
+
+export const dashboardErrorOf = (error: unknown): DashboardError =>
+  error instanceof DashboardError
+    ? error
+    : plain(DASHBOARD_ERROR_CODES.INTERNAL_ERROR, DASHBOARD_INTERNAL_MESSAGE)
+
+export const dashboardFaultOf = (error: DashboardError): DashboardToolFault => ({
+  type: DASHBOARD_ERROR_TYPES[error.kind],
+  code: error.code,
+  message: error.message,
+})
+
+export const dashboardErrorFrom = (fault: DashboardToolFault | null): DashboardError => {
+  const refusal = valuesOf(DASHBOARD_REFUSALS).find((code) => code === fault?.code)
+  if (fault && refusal) {
+    const detail = DASHBOARD_REFUSAL_DETAILS[refusal]
+    const reason = fault.message.startsWith(detail.message)
+      ? fault.message.slice(detail.message.length).trim()
+      : ''
+    return new DashboardError({
+      ...detail,
+      code: refusal,
+      message: fault.message,
+      params: reason ? { reason } : undefined,
+    })
+  }
+  const kind = valuesOf(DASHBOARD_ERROR_CODES).find((code) => code === fault?.code)
+  return fault && kind && kind !== DASHBOARD_ERROR_CODES.INTERNAL_ERROR
+    ? plain(kind, fault.message)
+    : plain(DASHBOARD_ERROR_CODES.INTERNAL_ERROR, DASHBOARD_INTERNAL_MESSAGE)
+}
+
+export const dashboardErrorBody = (error: DashboardError, requestId: string): DashboardErrorBody => ({
+  error: { ...dashboardFaultOf(error), requestId },
+})

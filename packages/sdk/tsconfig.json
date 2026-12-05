@@ -1,0 +1,48 @@
+{
+  "include": ["**/*.ts"],
+  "exclude": ["node_modules", "package"],
+  "compilerOptions": {
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "strict": true,
+    "esModuleInterop": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "paths": {
+      "@/*": [
+        "./*"
+      ],
+      "@repo/api/constants/api-paths": [
+        "../../apps/api/src/constants/api-paths.ts"
+      ],
+      "@repo/api/constants/app-config": [
+        "../../apps/api/src/constants/app-config.ts"
+      ],
+      "@repo/api/constants/docs-paths": [
+        "../../apps/api/src/constants/docs-paths.ts"
+      ],
+      "@repo/api/constants/paths": [
+        "../../apps/api/src/constants/paths.ts"
+      ],
+      "@repo/api/types/types/paths": [
+        "../../apps/api/src/types/types/paths.ts"
+      ]
+    },
+    "baseUrl": "./",
+    "typeRoots": [
+      "./node_modules/@types"
+    ]
+  }
+}

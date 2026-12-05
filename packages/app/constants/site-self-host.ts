@@ -1,0 +1,194 @@
+import { DASHBOARD_SERVICE_LABELS, DASHBOARD_SERVICE_LOOKS } from '@/constants/dashboard-plan'
+import { docsTable } from '@/constants/docs'
+import { SITE_PLATFORM_ENV_KEY } from '@/constants/site-platform'
+import { SITE_SELF_HOST_ENV } from '@/constants/site-self-host-env'
+import type { DashboardService } from '@/types/interfaces/dashboard-plan'
+import type { HomepageFact } from '@/types/interfaces/homepage'
+import type { SiteStep } from '@/types/interfaces/site'
+import type { SiteSelfHostStepIds } from '@/types/interfaces/site-self-host'
+import type { DocsBlock } from '@/types/types/docs'
+import {
+  AppWindow,
+  FolderSimple,
+  Globe,
+  HardDrives,
+  Key,
+  LockSimple,
+  PaperPlaneTilt,
+  Plugs,
+  SignIn,
+  SlidersHorizontal,
+  Sparkle,
+} from '@phosphor-icons/react'
+import { APP_NAME } from '@repo/api/constants/app-config'
+import { DASHBOARD_SERVICE_IDS, DASHBOARD_SERVICE_STATES } from '@repo/api/constants/dashboard-sets'
+import { valuesOf } from '@repo/api/constants/sets'
+import { m } from '@repo/messages/paraglide/messages'
+import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
+
+export const SITE_SELF_HOST_STEP_IDS: SiteSelfHostStepIds = {
+  SERVER: 'server',
+  DOMAIN: 'domain',
+  SECRET: 'secret',
+  SERVICES: 'services',
+}
+
+const named = (...names: string[]): string => names.map((name) => `\`${name}\``).join(', ')
+
+const tableOf = (rows: string[][]): DocsBlock[] => [
+  docsTable(
+    m['site.selfHost.valuesLabel'](),
+    [m['site.selfHost.valuesName'](), m['site.selfHost.valuesWhat']()],
+    rows,
+  ),
+]
+
+export const siteSelfHostServer = (): DocsBlock[] =>
+  tableOf([
+    [named(SITE_SELF_HOST_ENV.SERVER_DATA_DIR), m['site.selfHost.valueDataDir']()],
+    [
+      named(SITE_SELF_HOST_ENV.SERVER_HOST, SITE_SELF_HOST_ENV.SERVER_PORT),
+      m['site.selfHost.valueListen'](),
+    ],
+  ])
+
+export const siteSelfHostDomain = (): DocsBlock[] =>
+  tableOf([[named(SITE_SELF_HOST_ENV.SERVER_URL), m['site.selfHost.valueUrl']()]])
+
+export const siteSelfHostSecret = (): DocsBlock[] =>
+  tableOf([[named(SITE_SELF_HOST_ENV.AUTH_SECRET), m['site.selfHost.valueSecret']()]])
+
+export const siteSelfHostServices = (): DocsBlock[] =>
+  tableOf([
+    [named(SITE_PLATFORM_ENV_KEY), m['site.selfHost.valuePlatformKey']({ platform: APP_NAME })],
+    [named(SITE_SELF_HOST_ENV.MAIL_FROM), m['site.selfHost.valueMailFrom']()],
+    [
+      named(SITE_SELF_HOST_ENV.GOOGLE_CLIENT_ID, SITE_SELF_HOST_ENV.GOOGLE_CLIENT_SECRET),
+      m['site.selfHost.valueGoogle'](),
+    ],
+    [
+      named(SITE_SELF_HOST_ENV.GITHUB_CLIENT_ID, SITE_SELF_HOST_ENV.GITHUB_CLIENT_SECRET),
+      m['site.selfHost.valueGithub'](),
+    ],
+    [named(SITE_SELF_HOST_ENV.OPEN_ROUTER_API_KEY), m['site.selfHost.valueModel']()],
+  ])
+
+export const SITE_SELF_HOST_FACTS: HomepageFact[] = [
+  {
+    id: 'program',
+    icon: AppWindow,
+    title: () => m['site.selfHost.factProgramTitle'](),
+    line: () => m['site.selfHost.factProgramLine'](),
+  },
+  {
+    id: 'folder',
+    icon: FolderSimple,
+    title: () => m['site.selfHost.factFolderTitle'](),
+    line: () => m['site.selfHost.factFolderLine'](),
+  },
+  {
+    id: 'closed',
+    icon: LockSimple,
+    title: () => m['site.selfHost.factClosedTitle'](),
+    line: () => m['site.selfHost.factClosedLine'](),
+  },
+  {
+    id: 'secret',
+    icon: Key,
+    title: () => m['site.selfHost.factSecretTitle'](),
+    line: () => m['site.selfHost.factSecretLine'](),
+  },
+]
+
+export const SITE_SELF_HOST_STEPS: SiteStep[] = [
+  {
+    id: SITE_SELF_HOST_STEP_IDS.SERVER,
+    icon: HardDrives,
+    title: () => m['site.selfHost.needServerTitle'](),
+    line: () => m['site.selfHost.needServerLine'](),
+  },
+  {
+    id: SITE_SELF_HOST_STEP_IDS.DOMAIN,
+    icon: Globe,
+    title: () => m['site.selfHost.needDomainTitle'](),
+    line: () => m['site.selfHost.needDomainLine'](),
+  },
+  {
+    id: SITE_SELF_HOST_STEP_IDS.SECRET,
+    icon: Key,
+    title: () => m['site.selfHost.needSecretTitle'](),
+    line: () => m['site.selfHost.needSecretLine'](),
+  },
+  {
+    id: SITE_SELF_HOST_STEP_IDS.SERVICES,
+    icon: Plugs,
+    title: () => m['site.selfHost.needServicesTitle'](),
+    line: () => m['site.selfHost.needServicesLine'](),
+  },
+]
+
+export const SITE_SELF_HOST_OFF_FACTS: HomepageFact[] = [
+  {
+    id: 'sending',
+    icon: PaperPlaneTilt,
+    title: () => m['site.selfHost.offSendingTitle'](),
+    line: () => m['site.selfHost.offSendingLine']({ platform: APP_NAME }),
+  },
+  {
+    id: 'sign-in',
+    icon: SignIn,
+    title: () => m['site.selfHost.offSignInTitle'](),
+    line: () => m['site.selfHost.offSignInLine'](),
+  },
+  {
+    id: 'limits',
+    icon: SlidersHorizontal,
+    title: () => m['site.selfHost.offLimitsTitle'](),
+    line: () => m['site.selfHost.offLimitsLine'](),
+  },
+  {
+    id: 'assistant',
+    icon: Sparkle,
+    title: () => m['site.selfHost.offAssistantTitle'](),
+    line: () => m['site.selfHost.offAssistantLine'](),
+  },
+]
+
+export const SITE_SELF_HOST_LINKED_SERVICES: string[] = [
+  DASHBOARD_SERVICE_IDS.SENDING,
+  DASHBOARD_SERVICE_IDS.RECEIVING,
+]
+
+export const SITE_SELF_HOST_BUILT_IN_SERVICES: string[] = [
+  DASHBOARD_SERVICE_IDS.API,
+  DASHBOARD_SERVICE_IDS.WEBHOOKS,
+]
+
+export const siteSelfHostServiceList = (linked: boolean): DashboardService[] =>
+  valuesOf(DASHBOARD_SERVICE_IDS).map((id) => ({
+    id,
+    label: DASHBOARD_SERVICE_LABELS[id],
+    status:
+      DASHBOARD_SERVICE_LOOKS[
+        SITE_SELF_HOST_BUILT_IN_SERVICES.includes(id) ||
+        (linked && SITE_SELF_HOST_LINKED_SERVICES.includes(id))
+          ? DASHBOARD_SERVICE_STATES.OK
+          : DASHBOARD_SERVICE_STATES.OFF
+      ],
+  }))
+
+export const siteSelfHostQuestions = (): FaqEntry[] => [
+  { q: m['site.selfHost.questionSame'](), a: m['site.selfHost.answerSame']() },
+  {
+    q: m['site.selfHost.questionCost'](),
+    a: m['site.selfHost.answerCost']({ platform: APP_NAME }),
+  },
+  {
+    q: m['site.selfHost.questionWithout']({ platform: APP_NAME }),
+    a: m['site.selfHost.answerWithout']({ platform: APP_NAME }),
+  },
+  { q: m['site.selfHost.questionData'](), a: m['site.selfHost.answerData']() },
+  { q: m['site.selfHost.questionUpdates'](), a: m['site.selfHost.answerUpdates']() },
+  { q: m['site.selfHost.questionAgents'](), a: m['site.selfHost.answerAgents']() },
+  { q: m['site.selfHost.questionOneClick'](), a: m['site.selfHost.answerOneClick']() },
+]

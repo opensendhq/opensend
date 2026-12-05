@@ -1,0 +1,1 @@
+export type ClientRegistry = Record<symbol, import('@/core/Client').Nextmail | null | undefined>

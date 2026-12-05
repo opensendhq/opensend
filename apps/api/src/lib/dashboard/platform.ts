@@ -1,0 +1,276 @@
+import { API_PATHS } from '#api/constants/api-paths'
+import {
+  DASHBOARD_PLATFORM_EVENTS,
+  DASHBOARD_PLATFORM_FAILURE_MAX,
+  DASHBOARD_PLATFORM_HOOK_REFUSAL,
+  DASHBOARD_PLATFORM_KEY_KEY,
+  DASHBOARD_PLATFORM_KEY_SCOPES,
+  DASHBOARD_PLATFORM_LINK_ID,
+  DASHBOARD_PLATFORM_LOG_SCOPE,
+  DASHBOARD_PLATFORM_MAX_RETRIES,
+  DASHBOARD_PLATFORM_NO_ADDRESS,
+  DASHBOARD_PLATFORM_NO_SECRET,
+  DASHBOARD_PLATFORM_PROVISION_RETRY_MS,
+  DASHBOARD_PLATFORM_REFUSED_STATUSES,
+  DASHBOARD_PLATFORM_RETRY_POLICY,
+  DASHBOARD_PLATFORM_TIMEOUT_MS,
+  DASHBOARD_PLATFORM_UNREACHABLE,
+  DASHBOARD_PLATFORM_WORKSPACE_KEY,
+  DASHBOARD_SEAL_MIN_SECRET,
+} from '#api/constants/dashboard-platform'
+import {
+  DASHBOARD_COLLECTIONS,
+  DASHBOARD_PLATFORM_LINK_STATES,
+  DASHBOARD_PLATFORM_TENANCIES,
+  DASHBOARD_REFUSALS,
+} from '#api/constants/dashboard-sets'
+import { TRAILING_SLASHES } from '#api/constants/generals'
+import { fillPath } from '#api/constants/paths'
+import { valuesOf } from '#api/constants/sets'
+import { refused } from '#api/lib/dashboard/errors'
+import { sealed, unsealed } from '#api/lib/dashboard/seal'
+import { createLog } from '#api/lib/log'
+import type {
+  DashboardEnv,
+  DashboardPlatformLinkRow,
+  DashboardPorts,
+  DashboardStore,
+} from '#api/types/interfaces/dashboard'
+import type {
+  DashboardPlatform,
+  DashboardPlatformFailure,
+  DashboardPlatformHook,
+  DashboardPlatformOptions,
+  DashboardPlatformUnhooked,
+} from '#api/types/interfaces/dashboard-platform'
+import type { DashboardPlatformClient } from '#api/types/types/dashboard-platform'
+
+const log = createLog(DASHBOARD_PLATFORM_LOG_SCOPE)
+
+export const platformFailureOf = (error: unknown): DashboardPlatformFailure => {
+  const held = typeof error === 'object' && error !== null ? error : {}
+  const status = 'status' in held && typeof held.status === 'number' ? held.status : null
+  const code = 'code' in held && typeof held.code === 'string' ? held.code : ''
+  const message = error instanceof Error ? error.message : String(error)
+  const settled = status !== null && DASHBOARD_PLATFORM_REFUSED_STATUSES.includes(status)
+  return {
+    status: settled ? status : null,
+    code: settled && code ? code : DASHBOARD_PLATFORM_UNREACHABLE,
+    message: message.slice(0, DASHBOARD_PLATFORM_FAILURE_MAX),
+  }
+}
+
+export const platformUnreachable = (failure: DashboardPlatformFailure): boolean =>
+  failure.code === DASHBOARD_PLATFORM_UNREACHABLE
+
+const sameUrl = (left: string, right: string): boolean => {
+  try {
+    return new URL(left).toString() === new URL(right).toString()
+  } catch {
+    return false
+  }
+}
+
+export const dashboardPlatform = (
+  env: DashboardEnv,
+  store: DashboardStore,
+  ports: Pick<DashboardPorts, 'now'>,
+  options?: DashboardPlatformOptions,
+): DashboardPlatform | null => {
+  const ownerKey = (env.NEXTMAIL_API_KEY ?? '').trim()
+  if (!ownerKey) return null
+
+  const secret = env.AUTH_SECRET ?? ''
+  const shared = env.PLATFORM_TENANCY === DASHBOARD_PLATFORM_TENANCIES.SHARED
+  const address = (env.API_URL ?? '').replace(TRAILING_SLASHES, '')
+  let held: Promise<DashboardPlatformClient> | null = null
+
+  const client = (): Promise<DashboardPlatformClient> => {
+    held ??= import('@repo/sdk').then(({ createClient }) =>
+      createClient({
+        apiKey: ownerKey,
+        ...(env.NEXTMAIL_API_URL ? { baseUrl: env.NEXTMAIL_API_URL } : {}),
+        ...(options?.fetcher ? { fetch: options.fetcher } : {}),
+        maxRetries: options?.maxRetries ?? DASHBOARD_PLATFORM_MAX_RETRIES,
+        timeoutMs: DASHBOARD_PLATFORM_TIMEOUT_MS,
+        disableUpdateNotice: true,
+      }),
+    )
+    return held
+  }
+
+  const linkOf = (workspaceId: string): Promise<DashboardPlatformLinkRow | null> =>
+    store.get(DASHBOARD_COLLECTIONS.PLATFORM_LINKS, workspaceId, DASHBOARD_PLATFORM_LINK_ID)
+
+  const startedLink = async (workspaceId: string): Promise<DashboardPlatformLinkRow> => {
+    const found = await linkOf(workspaceId)
+    if (found) return found
+    const now = ports.now()
+    return store.put(DASHBOARD_COLLECTIONS.PLATFORM_LINKS, {
+      id: DASHBOARD_PLATFORM_LINK_ID,
+      workspaceId,
+      createdAt: now,
+      updatedAt: now,
+      platformWorkspaceId: null,
+      keyId: null,
+      keyToken: null,
+      webhookId: null,
+      webhookSecret: null,
+      state: DASHBOARD_PLATFORM_LINK_STATES.PENDING,
+      refusal: null,
+      attempts: 0,
+    })
+  }
+
+  const kept = (
+    link: DashboardPlatformLinkRow,
+    change: Partial<DashboardPlatformLinkRow>,
+  ): Promise<DashboardPlatformLinkRow> =>
+    store.put(DASHBOARD_COLLECTIONS.PLATFORM_LINKS, { ...link, ...change, updatedAt: ports.now() })
+
+  const ready = (link: DashboardPlatformLinkRow | null): link is DashboardPlatformLinkRow =>
+    link?.state === DASHBOARD_PLATFORM_LINK_STATES.READY && (shared || Boolean(link.keyToken))
+
+  const hooked = (link: DashboardPlatformLinkRow): boolean =>
+    Boolean(link.webhookId) && Boolean(link.webhookSecret)
+
+  const eventsUrl = (workspaceId: string): string =>
+    `${address}${fillPath(API_PATHS.DASHBOARD_PLATFORM_EVENTS, { workspaceId })}`
+
+  const mintedKey = async (
+    api: DashboardPlatformClient,
+    link: DashboardPlatformLinkRow,
+    remoteId: string,
+  ): Promise<string> => {
+    const key = await api.keys.create(
+      { name: link.workspaceId, workspaceId: remoteId, scopes: [...DASHBOARD_PLATFORM_KEY_SCOPES] },
+      { idempotencyKey: `${DASHBOARD_PLATFORM_KEY_KEY}${link.workspaceId}:${link.createdAt}` },
+    )
+    if (key.token) return key.token
+    return (await api.keys.rotate(key.id, { workspaceId: remoteId })).token
+  }
+
+  const subscribed = async (
+    api: DashboardPlatformClient,
+    workspaceId: string,
+    apiKey: string,
+  ): Promise<DashboardPlatformHook> => {
+    const url = eventsUrl(workspaceId)
+    const existing = (await api.webhooks.listAll({ apiKey })).find((hook) => sameUrl(hook.url, url))
+    if (existing) {
+      const rotated = await api.webhooks.rotateSecret(existing.id, { apiKey })
+      return { id: rotated.id, secret: rotated.secret }
+    }
+    const created = await api.webhooks.create(
+      {
+        url,
+        eventTypes: valuesOf(DASHBOARD_PLATFORM_EVENTS),
+        retryPolicy: DASHBOARD_PLATFORM_RETRY_POLICY,
+      },
+      { apiKey },
+    )
+    return { id: created.id, secret: created.secret }
+  }
+
+  const tokenOf = async (link: DashboardPlatformLinkRow): Promise<string | null> =>
+    shared ? ownerKey : unsealed(secret, link.keyToken)
+
+  const hookRefusal = async (
+    api: DashboardPlatformClient,
+    link: DashboardPlatformLinkRow,
+    token: string,
+  ): Promise<DashboardPlatformUnhooked | null> => {
+    try {
+      const hook = await subscribed(api, link.workspaceId, token)
+      await kept(link, { webhookId: hook.id, webhookSecret: await sealed(secret, hook.secret) })
+      return null
+    } catch (error) {
+      const refusal = `${DASHBOARD_PLATFORM_HOOK_REFUSAL}${platformFailureOf(error).code}`
+      log.warn('platform_hook_refused', { workspaceId: link.workspaceId, refusal })
+      return { link, refusal }
+    }
+  }
+
+  const provisioned = async (start: DashboardPlatformLinkRow): Promise<DashboardPlatformLinkRow> => {
+    let link = start
+    try {
+      if (secret.length < DASHBOARD_SEAL_MIN_SECRET) throw new Error(DASHBOARD_PLATFORM_NO_SECRET)
+      if (!address) throw new Error(DASHBOARD_PLATFORM_NO_ADDRESS)
+      const api = await client()
+      let token = await tokenOf(link)
+      if (!shared && !token) {
+        const remoteId =
+          link.platformWorkspaceId ??
+          (
+            await api.workspaces.create(
+              { name: link.workspaceId },
+              { idempotencyKey: `${DASHBOARD_PLATFORM_WORKSPACE_KEY}${link.workspaceId}:${link.createdAt}` },
+            )
+          ).id
+        link = await kept(link, { platformWorkspaceId: remoteId })
+        token = await mintedKey(api, link, remoteId)
+        link = await kept(link, { keyToken: await sealed(secret, token) })
+      }
+      if (!token) throw new Error(DASHBOARD_PLATFORM_NO_SECRET)
+      const unhooked = hooked(link) ? null : await hookRefusal(api, link, token)
+      return await kept(unhooked?.link ?? (await linkOf(link.workspaceId)) ?? link, {
+        state: DASHBOARD_PLATFORM_LINK_STATES.READY,
+        refusal: unhooked?.refusal ?? null,
+        attempts: link.attempts + 1,
+      })
+    } catch (error) {
+      const failure = platformFailureOf(error)
+      const local =
+        failure.message === DASHBOARD_PLATFORM_NO_SECRET ||
+        failure.message === DASHBOARD_PLATFORM_NO_ADDRESS
+      const refusal = local ? failure.message : failure.code
+      log.warn('platform_link_refused', { workspaceId: link.workspaceId, refusal })
+      return kept(link, {
+        state:
+          local || !platformUnreachable(failure)
+            ? DASHBOARD_PLATFORM_LINK_STATES.REFUSED
+            : DASHBOARD_PLATFORM_LINK_STATES.PENDING,
+        refusal,
+        attempts: link.attempts + 1,
+      })
+    }
+  }
+
+  const due = (link: DashboardPlatformLinkRow): boolean =>
+    link.attempts === 0 || ports.now() - link.updatedAt >= DASHBOARD_PLATFORM_PROVISION_RETRY_MS
+
+  const settledLink = async (workspaceId: string): Promise<DashboardPlatformLinkRow> => {
+    const link = await startedLink(workspaceId)
+    if ((ready(link) && hooked(link)) || !due(link)) return link
+    return provisioned(link)
+  }
+
+  return {
+    client,
+    linkOf,
+    keyFor: async (workspaceId) => {
+      const link = await settledLink(workspaceId)
+      const token = ready(link) ? await tokenOf(link) : null
+      if (token) return token
+      throw refused(
+        link.refusal === DASHBOARD_PLATFORM_UNREACHABLE
+          ? DASHBOARD_REFUSALS.PLATFORM_UNREACHABLE
+          : DASHBOARD_REFUSALS.PLATFORM_NOT_LINKED,
+      )
+    },
+    hookOf: async (workspaceId) => {
+      const link = await linkOf(workspaceId)
+      const hookSecret = await unsealed(secret, link?.webhookSecret ?? null)
+      return link?.webhookId && hookSecret ? { id: link.webhookId, secret: hookSecret } : null
+    },
+    release: async (workspaceId) => {
+      const link = await linkOf(workspaceId)
+      if (!link) return
+      if (!shared && link.platformWorkspaceId) {
+        const api = await client()
+        await api.workspaces.delete(link.platformWorkspaceId, { confirm: workspaceId })
+      }
+      await store.remove(DASHBOARD_COLLECTIONS.PLATFORM_LINKS, workspaceId, link.id)
+    },
+  }
+}

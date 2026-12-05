@@ -1,0 +1,44 @@
+export interface LanguageMarkProps {
+  language: string
+  className?: string
+}
+
+export interface CodeLanguages {
+  JSON: 'json'
+  HTTP: 'http'
+  BASH: 'bash'
+  TS: 'ts'
+  PYTHON: 'python'
+  RUBY: 'ruby'
+  PHP: 'php'
+  GO: 'go'
+  JAVA: 'java'
+  CSHARP: 'csharp'
+  HTML: 'html'
+  CSS: 'css'
+  TEXT: 'text'
+  PROMPT: 'prompt'
+}
+
+export interface HttpMethods {
+  GET: 'GET'
+  POST: 'POST'
+  PATCH: 'PATCH'
+  PUT: 'PUT'
+  DELETE: 'DELETE'
+}
+
+export interface TokenKinds {
+  PLAIN: 'plain'
+  KEY: 'key'
+  STRING: 'string'
+  NUMBER: 'number'
+  LITERAL: 'literal'
+  KEYWORD: 'keyword'
+  COMMENT: 'comment'
+  PUNCT: 'punct'
+  METHOD: 'method'
+  PATH: 'path'
+  FLAG: 'flag'
+  COMMAND: 'command'
+}

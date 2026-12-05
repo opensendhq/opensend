@@ -1,0 +1,16 @@
+{
+    "name": "@repo/sdk",
+    "version": "0.1.1",
+    "private": true,
+    "type": "module",
+    "packageManager": "bun@1.3.14",
+    "engines": {
+        "node": ">=20"
+    },
+    "scripts": {
+        "sdk:tsc": "tsc"
+    },
+    "devDependencies": {
+        "typescript": "^5.5.3"
+    }
+}

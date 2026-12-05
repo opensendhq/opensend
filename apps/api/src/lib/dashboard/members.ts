@@ -1,0 +1,273 @@
+import {
+  DASHBOARD_ASSIGNABLE_ROLES,
+  DASHBOARD_CALLS,
+  DASHBOARD_COLLECTIONS,
+  DASHBOARD_EFFECTS,
+  DASHBOARD_HTTP_METHODS,
+  DASHBOARD_ID_PREFIXES,
+  DASHBOARD_MEMBER_ROLES,
+  DASHBOARD_MEMBER_STATUSES,
+  DASHBOARD_NAMESPACES,
+  DASHBOARD_OBJECTS,
+  DASHBOARD_REFUSALS,
+  DASHBOARD_SCOPES,
+} from '#api/constants/dashboard-sets'
+import type {
+  DashboardIdInput,
+  DashboardMemberInviteInput,
+  DashboardMemberListInput,
+  DashboardMemberView,
+} from '#api/types/types/dashboard-views'
+import {
+  DASHBOARD_INVITATION_LETTER,
+  DASHBOARD_INVITATION_SLOTS,
+} from '#api/constants/dashboard-system-mail'
+import { systemBrandOf, systemLetterBody } from '#api/lib/dashboard/system-mail'
+import { byId, listOf, memberView, pageInput, removedView } from '#api/lib/dashboard/schemas'
+import type { DashboardContext, DashboardMemberRow } from '#api/types/interfaces/dashboard'
+import { isoOf, isoOrNull, pageOf, removedOf } from '#api/lib/dashboard/page'
+import { serverOwns, serverRowOf } from '#api/lib/dashboard/server'
+import { invitationUrlOf } from '#api/lib/dashboard/invitation'
+import { defineDashboardMethod } from '#api/lib/dashboard/method'
+import { DASHBOARD_LIMIT_IDS } from '#api/constants/dashboard'
+import { refuseWhenFull } from '#api/lib/dashboard/workspace'
+import { notFound, refused } from '#api/lib/dashboard/errors'
+import { PRODUCT_NAME } from '#api/constants/product-config'
+import { API_PATHS } from '#api/constants/api-paths'
+import { z } from 'zod'
+
+const memberViewOf = (
+  row: DashboardMemberRow,
+  invitationUrl: string | null,
+): DashboardMemberView => ({
+  object: DASHBOARD_OBJECTS.MEMBER,
+  id: row.id,
+  name: row.name,
+  email: row.email,
+  role: row.role,
+  status: row.status,
+  invitedBy: row.invitedBy,
+  invitedAt: isoOrNull(row.invitedAt),
+  lastActiveAt: isoOrNull(row.lastActiveAt),
+  invitationUrl,
+  createdAt: isoOf(row.createdAt),
+})
+
+const handsOutLinks = async (context: DashboardContext): Promise<boolean> =>
+  context.ports.passwords &&
+  serverOwns(context, await serverRowOf(context.store, context.ports))
+
+const memberViewFor = async (
+  context: DashboardContext,
+  row: DashboardMemberRow,
+  linked: boolean,
+): Promise<DashboardMemberView> =>
+  memberViewOf(row, linked ? await invitationUrlOf(context.ports, row) : null)
+
+const mailInvitation = async (context: DashboardContext, email: string): Promise<void> => {
+  if (!context.ports.mail || !context.ports.signInUrl) return
+  const workspace = await context.store.get(
+    DASHBOARD_COLLECTIONS.WORKSPACES,
+    context.actor.workspaceId,
+    context.actor.workspaceId,
+  )
+  const name = workspace?.name ?? PRODUCT_NAME
+  await context.ports.mail({
+    to: email,
+    ...(await systemLetterBody(DASHBOARD_INVITATION_LETTER, systemBrandOf(context.ports), {
+      [DASHBOARD_INVITATION_SLOTS.WORKSPACE]: name,
+      [DASHBOARD_INVITATION_SLOTS.INVITER]: context.actor.name,
+      [DASHBOARD_INVITATION_SLOTS.LINK]: context.ports.signInUrl,
+    })),
+  })
+}
+
+export const listMembers = async (context: DashboardContext, input: DashboardMemberListInput) => {
+  const page = await pageOf(
+    context,
+    DASHBOARD_COLLECTIONS.MEMBERS,
+    { ...input, oldestFirst: true },
+    { role: input.role, status: input.status },
+    (row) => row,
+  )
+  const linked = await handsOutLinks(context)
+  return {
+    ...page,
+    data: await Promise.all(page.data.map((row) => memberViewFor(context, row, linked))),
+  }
+}
+
+export const inviteMember = async (
+  context: DashboardContext,
+  input: DashboardMemberInviteInput,
+) => {
+  const email = input.email.trim().toLowerCase()
+  const taken = await context.store.list(DASHBOARD_COLLECTIONS.MEMBERS, {
+    workspaceId: context.actor.workspaceId,
+    filters: { email },
+    limit: 1,
+    offset: 0,
+  })
+  if (taken.total > 0) throw refused(DASHBOARD_REFUSALS.MEMBER_TAKEN)
+  const seated = await context.store.list(DASHBOARD_COLLECTIONS.MEMBERS, {
+    workspaceId: context.actor.workspaceId,
+    limit: 1,
+    offset: 0,
+  })
+  await refuseWhenFull(
+    context,
+    DASHBOARD_LIMIT_IDS.MEMBERS,
+    seated.total,
+    DASHBOARD_REFUSALS.MEMBER_LIMIT,
+  )
+  const now = context.ports.now()
+  const invited = await context.store.put(DASHBOARD_COLLECTIONS.MEMBERS, {
+    id: context.ports.id(DASHBOARD_ID_PREFIXES.MEMBER),
+    workspaceId: context.actor.workspaceId,
+    createdAt: now,
+    updatedAt: now,
+    userId: null,
+    name: input.name ?? email,
+    email,
+    role: input.role,
+    status: DASHBOARD_MEMBER_STATUSES.INVITED,
+    invitedBy: context.actor.name,
+    invitedAt: now,
+    lastActiveAt: null,
+  })
+  await mailInvitation(context, email)
+  return memberViewFor(context, invited, await handsOutLinks(context))
+}
+
+export const memberUpdateInput = byId.extend({
+  role: z
+    .nativeEnum({ ...DASHBOARD_ASSIGNABLE_ROLES })
+    .optional()
+    .describe('A new role: `admin`, `member` or `viewer`.'),
+  resend: z
+    .boolean()
+    .optional()
+    .describe('Send the invitation again. Only for someone who has not joined yet.'),
+})
+
+export const updateMember = async (
+  context: DashboardContext,
+  input: z.output<typeof memberUpdateInput>,
+) => {
+  const row = await context.store.get(
+    DASHBOARD_COLLECTIONS.MEMBERS,
+    context.actor.workspaceId,
+    input.id,
+  )
+  if (!row) throw notFound(DASHBOARD_OBJECTS.MEMBER, input.id)
+  if (input.role && row.role === DASHBOARD_MEMBER_ROLES.OWNER) {
+    throw refused(DASHBOARD_REFUSALS.OWNER_ROLE)
+  }
+  const now = context.ports.now()
+  const again = input.resend === true && row.status === DASHBOARD_MEMBER_STATUSES.INVITED
+  const saved = await context.store.put(DASHBOARD_COLLECTIONS.MEMBERS, {
+    ...row,
+    updatedAt: now,
+    role: input.role ?? row.role,
+    invitedAt: again ? now : row.invitedAt,
+  })
+  if (again) await mailInvitation(context, row.email)
+  return memberViewFor(context, saved, await handsOutLinks(context))
+}
+
+export const removeMember = async (context: DashboardContext, input: DashboardIdInput) => {
+  const row = await context.store.get(
+    DASHBOARD_COLLECTIONS.MEMBERS,
+    context.actor.workspaceId,
+    input.id,
+  )
+  if (!row) throw notFound(DASHBOARD_OBJECTS.MEMBER, input.id)
+  if (row.role === DASHBOARD_MEMBER_ROLES.OWNER) throw refused(DASHBOARD_REFUSALS.OWNER_STAYS)
+  await context.store.remove(DASHBOARD_COLLECTIONS.MEMBERS, row.workspaceId, row.id)
+  return removedOf(DASHBOARD_OBJECTS.MEMBER, row.id)
+}
+
+export const memberListInput = pageInput.extend({
+  role: z
+    .nativeEnum({ ...DASHBOARD_MEMBER_ROLES })
+    .optional()
+    .describe('Only members with this role.'),
+  status: z
+    .nativeEnum({ ...DASHBOARD_MEMBER_STATUSES })
+    .optional()
+    .describe('Only members in this state: `active` or `invited`.'),
+})
+
+export const memberInviteInput = z.object({
+  email: z.string().trim().email().describe('The address to invite.'),
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .describe('The name of the person, shown until they sign in.'),
+  role: z
+    .nativeEnum({ ...DASHBOARD_ASSIGNABLE_ROLES })
+    .default(DASHBOARD_ASSIGNABLE_ROLES.MEMBER)
+    .describe('What they may do: `admin`, `member` or `viewer`. Without it they join as a member.'),
+})
+
+export const membersInvite = defineDashboardMethod({
+  namespace: DASHBOARD_NAMESPACES.MEMBERS,
+  call: DASHBOARD_CALLS.INVITE,
+  title: 'Invite member',
+  description: 'Invites a person to the workspace by email, with the role they will hold.',
+  ask: 'Invite joan@example.com as an admin.',
+  effect: DASHBOARD_EFFECTS.WRITE,
+  scope: DASHBOARD_SCOPES.WORKSPACE_WRITE,
+  http: { method: DASHBOARD_HTTP_METHODS.POST, path: API_PATHS.DASHBOARD_MEMBERS },
+  input: memberInviteInput,
+  output: memberView,
+  sample: { email: 'joan@example.com', role: DASHBOARD_MEMBER_ROLES.ADMIN },
+  run: inviteMember,
+})
+
+export const membersList = defineDashboardMethod({
+  namespace: DASHBOARD_NAMESPACES.MEMBERS,
+  call: DASHBOARD_CALLS.LIST,
+  title: 'List members',
+  description: 'The people in the workspace and the invitations still waiting for an answer.',
+  ask: 'Who has not accepted their invitation yet?',
+  effect: DASHBOARD_EFFECTS.READ,
+  scope: DASHBOARD_SCOPES.WORKSPACE_READ,
+  http: { method: DASHBOARD_HTTP_METHODS.GET, path: API_PATHS.DASHBOARD_MEMBERS },
+  input: memberListInput,
+  output: listOf(memberView),
+  sample: { status: DASHBOARD_MEMBER_STATUSES.INVITED },
+  run: listMembers,
+})
+
+export const membersUpdate = defineDashboardMethod({
+  namespace: DASHBOARD_NAMESPACES.MEMBERS,
+  call: DASHBOARD_CALLS.UPDATE,
+  title: 'Update member',
+  description: 'Changes the role of a person, or sends an invitation again.',
+  ask: 'Make mem_grace an admin.',
+  effect: DASHBOARD_EFFECTS.WRITE,
+  scope: DASHBOARD_SCOPES.WORKSPACE_WRITE,
+  http: { method: DASHBOARD_HTTP_METHODS.PATCH, path: API_PATHS.DASHBOARD_MEMBER },
+  input: memberUpdateInput,
+  output: memberView,
+  sample: { id: 'mem_grace', role: DASHBOARD_MEMBER_ROLES.ADMIN },
+  run: updateMember,
+})
+
+export const membersRemove = defineDashboardMethod({
+  namespace: DASHBOARD_NAMESPACES.MEMBERS,
+  call: DASHBOARD_CALLS.REMOVE,
+  title: 'Remove member',
+  description: 'Removes a person, or withdraws an invitation, from the workspace.',
+  ask: 'Remove mem_alan from the workspace.',
+  effect: DASHBOARD_EFFECTS.DESTROY,
+  scope: DASHBOARD_SCOPES.WORKSPACE_WRITE,
+  http: { method: DASHBOARD_HTTP_METHODS.DELETE, path: API_PATHS.DASHBOARD_MEMBER },
+  input: byId,
+  output: removedView,
+  sample: { id: 'mem_alan' },
+  run: removeMember,
+})

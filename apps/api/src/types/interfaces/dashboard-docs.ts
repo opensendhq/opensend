@@ -1,0 +1,194 @@
+import type { DashboardStarterStyle } from '#api/types/types/dashboard-starters'
+
+export interface DashboardDocsField {
+  path: string
+  depth: number
+  type: string
+  required: boolean
+  description: string
+  values?: string[]
+  note?: string
+}
+
+export interface DashboardDocsExample {
+  curl: string
+  sdk: string
+  cli: string
+  mcp: string | null
+  response: string
+}
+
+export interface DashboardDocsMethodSummary {
+  name: string
+  call: string
+  title: string
+  verb: string
+  path: string
+  scope: string
+  effect: string
+  tool: string | null
+  command: string
+  signedIn: boolean
+}
+
+export interface DashboardDocsMethod extends DashboardDocsMethodSummary {
+  namespace: string
+  description: string
+  input: DashboardDocsField[]
+  output: DashboardDocsField[]
+  example: DashboardDocsExample
+}
+
+export interface DashboardDocsResourceCopy {
+  title: string
+  summary: string
+}
+
+export interface DashboardDocsResource extends DashboardDocsResourceCopy {
+  id: string
+  namespace: string
+  methods: DashboardDocsMethodSummary[]
+}
+
+export interface DashboardDocsScope {
+  id: string
+  description: string
+  access: string[]
+  roles: string[]
+  methods: string[]
+}
+
+export interface DashboardDocsError {
+  code: string
+  status: number
+  type: string
+  message: string
+}
+
+export interface DashboardDocsEvent {
+  type: string
+  description: string
+  payload: string
+}
+
+export interface DashboardDocsDelivery {
+  headers: Record<string, string>
+  body: string
+  secret: string
+}
+
+export interface DashboardDocsSdkCode {
+  code: string
+  message: string
+}
+
+export interface DashboardDocsSdkFacts {
+  package: string
+  version: string
+  keyEnv: string
+  urlEnv: string
+  timeoutSeconds: number
+  toleranceSeconds: number
+  signatureHeader: string
+  codes: DashboardDocsSdkCode[]
+}
+
+export interface DashboardDocsCliKind {
+  kind: string
+  hint: string
+}
+
+export interface DashboardDocsCliFacts {
+  bin: string
+  usage: string
+  configHomeEnv: string
+  configFolder: string
+  configName: string
+  kinds: DashboardDocsCliKind[]
+}
+
+export interface DashboardDocsSnippets {
+  sdkSetup: string
+  sdkOptions: string
+  firstEmail: string
+  sdkCalls: string
+  sdkErrors: string
+  sdkIdempotent: string
+  webhookHandler: string
+  eventFromPayment: string
+  branchByPlan: string
+  sendAttachments: string
+  sendTemplate: string
+  templateDesign: string
+  templateStarter: string
+  cliCommands: string
+  mcpCall: string
+  mcpCheck: string
+}
+
+export interface DashboardDocsIndex {
+  resources: DashboardDocsResource[]
+  scopes: DashboardDocsScope[]
+  kinds: DashboardDocsError[]
+  errors: DashboardDocsError[]
+  events: DashboardDocsEvent[]
+  delivery: DashboardDocsDelivery
+  sdk: DashboardDocsSdkFacts
+  cli: DashboardDocsCliFacts
+  snippets: DashboardDocsSnippets
+}
+
+export interface DashboardDocsStarterPick {
+  id: string
+  style: DashboardStarterStyle
+}
+
+export interface DashboardDocsStarter {
+  id: string
+  name: string
+  description: string
+  category: string
+  style: string
+  html: string
+}
+
+export interface DashboardDocsStarters {
+  total: number
+  looks: number
+  items: DashboardDocsStarter[]
+}
+
+export interface DashboardDocsReference {
+  index: DashboardDocsIndex
+  methods: Record<string, DashboardDocsMethod[]>
+  starters: DashboardDocsStarters
+}
+
+export interface DashboardDocsSent {
+  verb: string
+  url: string
+  body: string | null
+  headers: Record<string, string>
+}
+
+export interface DashboardDocsRun {
+  sent: DashboardDocsSent
+  status: number
+  body: unknown
+  signedIn: boolean
+}
+
+export interface DashboardDocsStep {
+  call: string
+  input: Record<string, unknown>
+}
+
+export interface DashboardDocsRendered {
+  code: string
+  argv: string[]
+}
+
+export interface DashboardDocsLimit {
+  text: string
+  values: Array<string | number>
+}

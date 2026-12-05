@@ -1,0 +1,6 @@
+export type * from '@/ts/roles/DeletedRoleResource'
+export type * from '@/ts/roles/PermissionResource'
+export type * from '@/ts/roles/RoleCreate'
+export type * from '@/ts/roles/RoleDeleteOptions'
+export type * from '@/ts/roles/RolePatch'
+export type * from '@/ts/roles/RoleResource'

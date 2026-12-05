@@ -1,0 +1,101 @@
+import {
+  STEP_LIST_DURATION_MS,
+  STEP_LIST_MS_PER_SECOND,
+  STEP_LIST_NUMBER_PAD,
+  STEP_LIST_NUMBER_WIDTH,
+} from '#ui/constants/tones'
+import { useStillMotion } from '#ui/hooks/use-still-motion'
+import { cn } from '#ui/lib/utils'
+import type { StepListProps } from '#ui/types/interfaces/tones'
+import { motion } from 'motion/react'
+import { ToggleGroup as ToggleGroupPrimitive } from 'radix-ui'
+
+export function StepList({
+  items,
+  value,
+  onValueChange,
+  label,
+  playing = false,
+  duration = STEP_LIST_DURATION_MS,
+  tone,
+  className,
+}: StepListProps) {
+  const still = useStillMotion()
+  const timed = playing && !still
+
+  return (
+    <ToggleGroupPrimitive.Root
+      type="single"
+      orientation="vertical"
+      value={value}
+      onValueChange={(next) => {
+        if (next) onValueChange(next)
+      }}
+      aria-label={label}
+      data-tone={tone}
+      className={cn('flex min-w-0 flex-col', className)}
+    >
+      {items.map((item, index) => {
+        const active = item.id === value
+        const Icon = item.icon
+
+        return (
+          <ToggleGroupPrimitive.Item
+            key={item.id}
+            value={item.id}
+            className="group/step focus-visible:bg-card hover:bg-card relative flex min-w-0 flex-1 cursor-pointer flex-col justify-center border-b px-6 py-6 text-left outline-none transition-hover last:border-b-0 sm:px-10 lg:px-16"
+          >
+            <span className="flex min-w-0 items-center gap-4">
+              <span
+                className={cn(
+                  'w-6 shrink-0 font-mono text-[13px] tabular-nums transition-hover',
+                  active ? 'text-tone-ink' : 'text-muted-foreground',
+                )}
+              >
+                {String(index + 1).padStart(STEP_LIST_NUMBER_WIDTH, STEP_LIST_NUMBER_PAD)}
+              </span>
+              <span
+                className={cn(
+                  'flex min-w-0 items-center gap-2.5 text-[21px] font-medium leading-7 tracking-[-0.02em] transition-hover',
+                  active
+                    ? 'text-foreground'
+                    : 'text-muted-foreground group-hover/step:text-foreground',
+                )}
+              >
+                <span aria-hidden className="flex shrink-0">
+                  <Icon className="size-5" />
+                </span>
+                <span className="truncate">{item.title}</span>
+              </span>
+            </span>
+            {item.description ? (
+              <span
+                className={cn(
+                  'grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-300',
+                  active ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+                )}
+              >
+                <span className="text-muted-foreground block overflow-hidden pl-10 text-[15px] leading-6">
+                  <span className="block max-w-[38ch] pt-2">{item.description}</span>
+                </span>
+              </span>
+            ) : null}
+            {active ? (
+              <motion.span
+                key={`${item.id}-${timed}`}
+                aria-hidden
+                initial={{ scaleX: timed ? 0 : 1 }}
+                animate={{ scaleX: 1 }}
+                transition={{
+                  duration: timed ? duration / STEP_LIST_MS_PER_SECOND : 0,
+                  ease: 'linear',
+                }}
+                className="bg-tone absolute inset-x-0 -bottom-px h-0.5 origin-left"
+              />
+            ) : null}
+          </ToggleGroupPrimitive.Item>
+        )
+      })}
+    </ToggleGroupPrimitive.Root>
+  )
+}

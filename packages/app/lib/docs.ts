@@ -1,0 +1,220 @@
+import {
+  DOCS_ARGUMENTS_ID,
+  DOCS_ERROR_CLASS,
+  DOCS_FACES,
+  DOCS_FIELD_PLACE_ORDER,
+  DOCS_FIELD_PLACES,
+  DOCS_FIELD_ROOT,
+  DOCS_HASH,
+  DOCS_INPUT_ID,
+  DOCS_KEY_ENV,
+  DOCS_PATH_PIECES,
+  DOCS_PATH_SLOT,
+  DOCS_URL_ENV,
+} from '@/constants/docs'
+import { docsFaceMethods, docsSdkArguments, docsSdkName } from '@/constants/docs-faces'
+import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_METHODS } from '@/constants/docs-methods.generated'
+import {
+  DOCS_API_PATH,
+  DOCS_DOCUMENTATION_TAB,
+  DOCS_MCP_PATH,
+  DOCS_MCP_TAB,
+  DOCS_NAV,
+  DOCS_NAV_LINKS,
+  DOCS_PAGES,
+  DOCS_REFERENCE_TAB,
+  DOCS_SDK_PATH,
+  DOCS_SDK_TAB,
+} from '@/constants/docs-nav'
+import { DOCS_FIELD_PLACE_TITLES } from '@/constants/docs-tester'
+import type {
+  DocsAnchor,
+  DocsFieldGroup,
+  DocsFieldSection,
+  DocsKeyed,
+  DocsNavLink,
+  DocsNavTab,
+  DocsPage,
+  DocsPiece,
+  DocsPlace,
+} from '@/types/interfaces/docs'
+import type { DocsFace, DocsFieldPlace } from '@/types/types/docs'
+import { DASHBOARD_BODY_METHODS } from '@repo/api/constants/dashboard'
+import { productTitle } from '@repo/api/constants/product-config'
+import type {
+  DashboardDocsMethod,
+  DashboardDocsResource,
+} from '@repo/api/types/interfaces/dashboard-docs'
+import { m } from '@repo/messages/paraglide/messages'
+import { markdownAlternate } from '@/lib/markdown'
+import { withShareMeta } from '@/lib/site-meta'
+import { canonicalPath } from '@repo/ui/lib/site-urls'
+import type { BreadcrumbItem } from '@repo/ui/types/interfaces/shell'
+import type { MetaDescriptor } from 'react-router'
+
+export const docsPageOf = (slug: string | undefined): DocsPage | undefined =>
+  DOCS_PAGES.find((page) => page.slug === (slug ?? ''))
+
+export const docsResourceOf = (id: string | undefined): DashboardDocsResource | undefined =>
+  DOCS_INDEX.resources.find((resource) => resource.id === id)
+
+export const docsMethodsOf = (id: string): DashboardDocsMethod[] => DOCS_METHODS[id] ?? []
+
+export const docsPageAnchors = (page: DocsPage): DocsAnchor[] =>
+  page.sections.map((section) => ({ id: section.id, label: section.title }))
+
+export const docsHashOf = (id: string): string => `${DOCS_HASH}${id}`
+
+export const docsNeighbours = (pathname: string): Array<DocsNavLink | null> => {
+  const path = canonicalPath(pathname)
+  const index = DOCS_NAV_LINKS.findIndex((link) => link.to === path)
+  if (index < 0) return [null, null]
+  return [DOCS_NAV_LINKS[index - 1] ?? null, DOCS_NAV_LINKS[index + 1] ?? null]
+}
+
+export const docsMeta = (
+  title: string,
+  description: string,
+  pathname: string,
+): MetaDescriptor[] =>
+  withShareMeta(pathname, [
+    { title: productTitle(m['docs.meta.title']({ page: title })) },
+    { name: 'description', content: description },
+    markdownAlternate(pathname),
+  ])
+
+export const docsKeyed = <Item>(items: Item[], textOf: (item: Item) => string): DocsKeyed<Item>[] => {
+  const seen = new Map<string, number>()
+  return items.map((item) => {
+    const base = textOf(item)
+    const count = seen.get(base) ?? 0
+    seen.set(base, count + 1)
+    return { key: count ? `${base}#${count}` : base, item }
+  })
+}
+
+export const docsInReference = (path: string): boolean =>
+  path === DOCS_API_PATH || path.startsWith(`${DOCS_API_PATH}/`)
+
+export const docsFaceOf = (pathname: string): DocsFace => {
+  const path = canonicalPath(pathname)
+  if (path.startsWith(`${DOCS_SDK_PATH}/`)) return DOCS_FACES.SDK
+  if (path.startsWith(`${DOCS_MCP_PATH}/`)) return DOCS_FACES.MCP
+  return DOCS_FACES.REST
+}
+
+const tabOf = (path: string): DocsNavTab => {
+  const face = docsFaceOf(path)
+  if (face === DOCS_FACES.SDK) return DOCS_SDK_TAB
+  if (face === DOCS_FACES.MCP) return DOCS_MCP_TAB
+  return docsInReference(path) ? DOCS_REFERENCE_TAB : DOCS_DOCUMENTATION_TAB
+}
+
+export const docsPlaceOf = (pathname: string): DocsPlace => {
+  const path = canonicalPath(pathname)
+  for (const tab of DOCS_NAV) {
+    for (const group of tab.groups) {
+      for (const item of group.items) {
+        if (item.to === path) return { tab, group, parent: null, item }
+        const child = item.items?.find((entry) => entry.to === path)
+        if (child) return { tab, group, parent: item, item: child }
+      }
+    }
+  }
+  return { tab: tabOf(path), group: null, parent: null, item: null }
+}
+
+export const docsCrumbsOf = (place: DocsPlace): BreadcrumbItem[] => [
+  { id: place.tab.id, label: place.tab.label(), href: place.tab.to },
+  ...(place.group ? [{ id: place.group.id, label: place.group.label() }] : []),
+  ...(place.parent
+    ? [{ id: place.parent.to, label: place.parent.label, href: place.parent.to }]
+    : []),
+]
+
+export const docsPathSlots = (path: string): string[] =>
+  [...path.matchAll(DOCS_PATH_SLOT)].map((match) => match[1] ?? '')
+
+export const docsPathPieces = (path: string): string[] =>
+  path.split(DOCS_PATH_PIECES).filter((piece) => piece !== '')
+
+export const docsIsSlot = (piece: string): boolean => docsPathSlots(piece).length > 0
+
+export const docsFieldRoot = (path: string): string => path.match(DOCS_FIELD_ROOT)?.[0] ?? path
+
+export const docsFieldGroups = (method: DashboardDocsMethod): DocsFieldGroup[] => {
+  const slots = docsPathSlots(method.path)
+  const rest: DocsFieldPlace = DASHBOARD_BODY_METHODS.includes(method.verb)
+    ? DOCS_FIELD_PLACES.BODY
+    : DOCS_FIELD_PLACES.QUERY
+  return DOCS_FIELD_PLACE_ORDER.map((place) => ({
+    place,
+    fields: method.input.filter(
+      (field) =>
+        (slots.includes(docsFieldRoot(field.path)) ? DOCS_FIELD_PLACES.PATH : rest) === place,
+    ),
+  })).filter((group) => group.fields.length > 0)
+}
+
+export const docsFieldSections = (face: DocsFace, method: DashboardDocsMethod): DocsFieldSection[] => {
+  if (face === DOCS_FACES.REST) {
+    return docsFieldGroups(method).map((group) => ({
+      id: group.place,
+      title: DOCS_FIELD_PLACE_TITLES[group.place],
+      fields: group.fields,
+    }))
+  }
+  if (method.input.length === 0) return []
+  return [
+    face === DOCS_FACES.SDK
+      ? { id: DOCS_INPUT_ID, title: () => m['docs.method.input'](), fields: method.input }
+      : {
+          id: DOCS_ARGUMENTS_ID,
+          title: () => m['docs.method.arguments'](),
+          fields: method.input,
+        },
+  ]
+}
+
+export const docsFaceMethodOf = (
+  face: DocsFace,
+  resource: string | undefined,
+  call: string | undefined,
+): DashboardDocsMethod | undefined =>
+  docsFaceMethods(face, docsMethodsOf(resource ?? '')).find((method) => method.call === call)
+
+export const docsFaceResourceOf = (
+  face: DocsFace,
+  id: string | undefined,
+): DashboardDocsResource | undefined => {
+  const resource = docsResourceOf(id)
+  return resource && docsFaceMethods(face, resource.methods).length > 0 ? resource : undefined
+}
+
+export const docsFacePieces = (face: DocsFace, method: DashboardDocsMethod): DocsPiece[] => {
+  if (face === DOCS_FACES.SDK) {
+    return [
+      { text: docsSdkName(method), quiet: false },
+      { text: `(${docsSdkArguments(method).join(', ')})`, quiet: true },
+    ]
+  }
+  if (face === DOCS_FACES.MCP) return [{ text: method.tool ?? '', quiet: false }]
+  return docsPathPieces(method.path).map((text) => ({ text, quiet: docsIsSlot(text) }))
+}
+
+export const docsReturnsNote = (face: DocsFace): string | null => {
+  if (face === DOCS_FACES.SDK) {
+    return `${m['docs.method.sdkAnswer']()} ${m['docs.method.sdkThrows']({ error: DOCS_ERROR_CLASS })}`
+  }
+  if (face === DOCS_FACES.MCP) {
+    return `${m['docs.method.toolAnswer']()} ${m['docs.method.toolRefused']()}`
+  }
+  return null
+}
+
+export const docsResourceNote = (face: DocsFace): string => {
+  if (face === DOCS_FACES.SDK) return m['docs.resource.sdkSetup']()
+  if (face === DOCS_FACES.MCP) return m['docs.resource.mcpSetup']()
+  return m['docs.resource.setup']({ url: DOCS_URL_ENV, key: DOCS_KEY_ENV })
+}

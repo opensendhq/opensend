@@ -1,0 +1,404 @@
+import { API_PATHS } from '#api/constants/api-paths'
+import {
+  DASHBOARD_AUTHORIZATION_HEADER,
+  DASHBOARD_DEMO_USER_ID,
+  DASHBOARD_DEMO_WORKSPACE_ID,
+  DASHBOARD_ERROR_STATUS,
+  DASHBOARD_GLOBAL_SCOPE,
+  DASHBOARD_HEX_RADIX,
+  DASHBOARD_ROLE_SCOPES,
+  DASHBOARD_SERVER_ROW_ID,
+} from '#api/constants/dashboard'
+import {
+  DASHBOARD_DOCS_API_URL,
+  DASHBOARD_DOCS_APP_URL,
+  DASHBOARD_DOCS_ASK_TURNS,
+  DASHBOARD_DOCS_AUTOMATION,
+  DASHBOARD_DOCS_CHECKOUT_URL,
+  DASHBOARD_DOCS_DESIGNED,
+  DASHBOARD_DOCS_DESIGNED_CALLS,
+  DASHBOARD_DOCS_ENROLLMENT,
+  DASHBOARD_DOCS_ENV,
+  DASHBOARD_DOCS_FAILED,
+  DASHBOARD_DOCS_FREE_PLAN_CALLS,
+  DASHBOARD_DOCS_HASH_MULTIPLIER,
+  DASHBOARD_DOCS_HOOK_STATUS,
+  DASHBOARD_DOCS_ID_PAD,
+  DASHBOARD_DOCS_ID_SHAPE,
+  DASHBOARD_DOCS_IMPORT_DONE_CALLS,
+  DASHBOARD_DOCS_IMPORT_STARTED_CALLS,
+  DASHBOARD_DOCS_IMPORT_TICKS,
+  DASHBOARD_DOCS_INVOICES,
+  DASHBOARD_DOCS_KEY_STEP,
+  DASHBOARD_DOCS_LETTER,
+  DASHBOARD_DOCS_NAME_SEPARATOR,
+  DASHBOARD_DOCS_NOW,
+  DASHBOARD_DOCS_OWN_SERVER_CALLS,
+  DASHBOARD_DOCS_OWNER_KEY,
+  DASHBOARD_DOCS_PERSON,
+  DASHBOARD_DOCS_PERSON_KEY,
+  DASHBOARD_DOCS_PLATFORM_EVENTS,
+  DASHBOARD_DOCS_PORTAL_URL,
+  DASHBOARD_DOCS_ROUTED,
+  DASHBOARD_DOCS_ROUTED_EVENT,
+  DASHBOARD_DOCS_SCHEDULED_AT,
+  DASHBOARD_DOCS_SECRET_WORD_LENGTH,
+  DASHBOARD_DOCS_SECRET_WORDS,
+  DASHBOARD_DOCS_SERVER_LIMITS,
+  DASHBOARD_DOCS_SIGN_IN_URL,
+  DASHBOARD_DOCS_STEPS,
+  DASHBOARD_DOCS_SUPPRESSIONS,
+  DASHBOARD_DOCS_WEBHOOK_ID,
+} from '#api/constants/dashboard-docs-world'
+import { DASHBOARD_STARTER_PLAN } from '#api/constants/dashboard-defaults'
+import {
+  DASHBOARD_ACTOR_KINDS,
+  DASHBOARD_COLLECTIONS,
+  DASHBOARD_ERROR_CODES,
+  DASHBOARD_HTTP_METHODS,
+  DASHBOARD_ID_PREFIXES,
+  DASHBOARD_MEMBER_ROLES,
+  DASHBOARD_MODES,
+  DASHBOARD_SIGN_UPS,
+} from '#api/constants/dashboard-sets'
+import { fillPath } from '#api/constants/paths'
+import { polarBilling } from '#api/lib/dashboard/billing-polar'
+import { memoryFiles } from '#api/lib/dashboard/files'
+import { advanceImports } from '#api/lib/dashboard/import-run'
+import { importsCreate } from '#api/lib/dashboard/imports'
+import { runDashboardMethod } from '#api/lib/dashboard/method'
+import { dashboardPlatform } from '#api/lib/dashboard/platform'
+import { dashboardPorts, platformPortsOf, vaultOf } from '#api/lib/dashboard/ports'
+import { signedWith } from '#api/lib/dashboard/seal'
+import { demoSeed } from '#api/lib/dashboard/seed'
+import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
+import { templatesUpdate } from '#api/lib/dashboard/templates'
+import { dashboardGroupApp } from '#api/routes/dashboard-group'
+import { fakeImages } from '#api/testing/fake-images'
+import { fakePlatform } from '#api/testing/fake-platform'
+import { fakeResend } from '#api/testing/fake-resend'
+import type {
+  DashboardContext,
+  DashboardMethod,
+  DashboardPorts,
+  DashboardSeed,
+  DashboardStore,
+} from '#api/types/interfaces/dashboard'
+import type { DashboardDocsRun, DashboardDocsSent } from '#api/types/interfaces/dashboard-docs'
+import type {
+  DashboardDocsAskTurn,
+  DashboardDocsEventRun,
+  DashboardDocsPost,
+  DashboardDocsWorld,
+} from '#api/types/interfaces/dashboard-docs-world'
+import { MockLanguageModelV1 } from 'ai/test'
+import { createOpenSend, OpenSendError } from '@open-send/opensend'
+import type { OpenSendFetch, OpenSendNamespaces } from '@open-send/opensend/types/types/client'
+
+const hexOf = (seed: number): string =>
+  Array.from({ length: DASHBOARD_DOCS_SECRET_WORDS }, (_, index) =>
+    (Math.imul(seed * DASHBOARD_DOCS_SECRET_WORDS + index + 1, DASHBOARD_DOCS_HASH_MULTIPLIER) >>> 0)
+      .toString(DASHBOARD_HEX_RADIX)
+      .padStart(DASHBOARD_DOCS_SECRET_WORD_LENGTH, '0'),
+  ).join('')
+
+const startsOf = (seed: DashboardSeed): Map<string, number> => {
+  const starts = new Map<string, number>()
+  for (const rows of Object.values(seed.rows)) {
+    for (const row of rows ?? []) {
+      const match = DASHBOARD_DOCS_ID_SHAPE.exec(row.id)
+      if (!match) continue
+      const [, prefix = '', digits = ''] = match
+      starts.set(prefix, Math.max(starts.get(prefix) ?? 0, Number(digits)))
+    }
+  }
+  return starts
+}
+
+const scripted = (turns: DashboardDocsAskTurn[], prompts: unknown[]): MockLanguageModelV1 => {
+  let turn = 0
+  return new MockLanguageModelV1({
+    doGenerate: async (options) => {
+      prompts.push(options.prompt)
+      const said = turns[Math.min(turn, turns.length - 1)]
+      turn += 1
+      return {
+        rawCall: { rawPrompt: null, rawSettings: {} },
+        finishReason: said?.tool ? 'tool-calls' : 'stop',
+        usage: { promptTokens: 1, completionTokens: 1 },
+        text: said?.text,
+        toolCalls: said?.tool
+          ? [
+              {
+                toolCallType: 'function',
+                toolCallId: `call_${turn}`,
+                toolName: said.tool,
+                args: JSON.stringify(said.args),
+              },
+            ]
+          : [],
+      }
+    },
+  })
+}
+
+const clientOf = (key: string, fetch: OpenSendFetch): OpenSendNamespaces =>
+  createOpenSend(key, { baseUrl: DASHBOARD_DOCS_API_URL, fetch }) as unknown as OpenSendNamespaces
+
+const called = (client: OpenSendNamespaces, name: string, input: unknown): Promise<unknown> => {
+  const [namespace = '', call = ''] = name.split(DASHBOARD_DOCS_NAME_SEPARATOR)
+  const run = client[namespace]?.[call]
+  if (!run) throw new Error(`${DASHBOARD_DOCS_FAILED}: ${name}`)
+  return run(input)
+}
+
+const tokenOf = (made: unknown): string =>
+  typeof made === 'object' && made !== null && 'token' in made ? String(made.token) : ''
+
+export const docsWorld = async (
+  turns: DashboardDocsAskTurn[] = DASHBOARD_DOCS_ASK_TURNS,
+): Promise<DashboardDocsWorld> => {
+  const seed = demoSeed(DASHBOARD_DOCS_NOW)
+  const store = memoryDashboardStore(seed)
+  const platform = fakePlatform(DASHBOARD_DOCS_OWNER_KEY, () => DASHBOARD_DOCS_NOW)
+  const counts = startsOf(seed)
+  const posts: DashboardDocsPost[] = []
+  const sent: DashboardDocsSent[] = []
+  const prompts: unknown[] = []
+  const model = scripted(turns, prompts)
+  let secrets = 0
+  const base: DashboardPorts = {
+    ...dashboardPorts(),
+    now: () => DASHBOARD_DOCS_NOW,
+    id: (prefix) => {
+      const next = (counts.get(prefix) ?? 0) + 1
+      counts.set(prefix, next)
+      return `${prefix}_${String(next).padStart(DASHBOARD_DOCS_ID_PAD, '0')}`
+    },
+    secret: (prefix) => {
+      secrets += 1
+      return `${prefix}${hexOf(secrets)}`
+    },
+    lookup: () => Promise.resolve([]),
+    read: fakeResend().read,
+    download: fakeImages().download,
+    files: memoryFiles(),
+    sleep: () => Promise.resolve(),
+    vault: vaultOf(DASHBOARD_DOCS_ENV.AUTH_SECRET ?? ''),
+    post: (url, body, headers) => {
+      posts.push({ url, body, headers })
+      return Promise.resolve({ status: DASHBOARD_DOCS_HOOK_STATUS })
+    },
+  }
+  const link = dashboardPlatform(DASHBOARD_DOCS_ENV, store, base, {
+    fetcher: platform.fetcher,
+    maxRetries: 0,
+  })
+  const billing = polarBilling(DASHBOARD_DOCS_ENV)
+  const ports: DashboardPorts = {
+    ...base,
+    ...platformPortsOf(link, DASHBOARD_DOCS_ENV),
+    signInUrl: DASHBOARD_DOCS_SIGN_IN_URL,
+    apiUrl: DASHBOARD_DOCS_API_URL,
+    appUrl: DASHBOARD_DOCS_APP_URL,
+    sign: (value) => signedWith(DASHBOARD_DOCS_ENV.AUTH_SECRET ?? '', value),
+    billing: billing && {
+      ...billing,
+      checkout: (request) => Promise.resolve(`${DASHBOARD_DOCS_CHECKOUT_URL}${request.planId}`),
+      portal: () => Promise.resolve(DASHBOARD_DOCS_PORTAL_URL),
+      invoices: () => Promise.resolve(DASHBOARD_DOCS_INVOICES),
+    },
+    model: () => Promise.resolve(model),
+  }
+  const app = dashboardGroupApp({
+    store: () => store,
+    ports: () => ports,
+    auth: () => null,
+    platform: () => link,
+  })
+  const through =
+    (signedIn: boolean): OpenSendFetch =>
+    async (input, init) => {
+      const request = new Request(input, init)
+      if (signedIn) request.headers.delete(DASHBOARD_AUTHORIZATION_HEADER)
+      sent.push({
+        verb: request.method,
+        url: request.url,
+        body: typeof init?.body === 'string' ? init.body : null,
+        headers: Object.fromEntries(request.headers),
+      })
+      return app.fetch(request, DASHBOARD_DOCS_ENV)
+    }
+  const event = async (type: string, data: Record<string, unknown>): Promise<void> => {
+    const text = JSON.stringify({
+      id: base.id(DASHBOARD_ID_PREFIXES.EVENT),
+      type,
+      createdAt: new Date(DASHBOARD_DOCS_NOW).toISOString(),
+      data,
+    })
+    const path = fillPath(API_PATHS.DASHBOARD_PLATFORM_EVENTS, {
+      workspaceId: DASHBOARD_DEMO_WORKSPACE_ID,
+    })
+    const answer = await app.fetch(
+      new Request(`${DASHBOARD_DOCS_API_URL}${path}`, {
+        method: DASHBOARD_HTTP_METHODS.POST,
+        headers: await platform.signed(platform.state.hooks[0]?.secret ?? '', text),
+        body: text,
+      }),
+      DASHBOARD_DOCS_ENV,
+    )
+    if (!answer.ok) throw new Error(`${DASHBOARD_DOCS_FAILED}: ${type} ${await answer.text()}`)
+  }
+
+  const person = clientOf(DASHBOARD_DOCS_PERSON_KEY, through(true))
+  let key = ''
+  for (const step of DASHBOARD_DOCS_STEPS) {
+    const made = await called(person, step.call, step.input)
+    if (step.call === DASHBOARD_DOCS_KEY_STEP) key = tokenOf(made)
+  }
+  const [workspace = ''] = Object.values(platform.state.workspaces)
+  platform.state.suppressions.push(
+    ...DASHBOARD_DOCS_SUPPRESSIONS.map((row) => ({ ...row, workspace })),
+  )
+  await event(DASHBOARD_DOCS_ROUTED_EVENT, DASHBOARD_DOCS_ROUTED)
+  if (!key || !workspace) throw new Error(DASHBOARD_DOCS_FAILED)
+  posts.length = 0
+  sent.length = 0
+  return { store, ports, platform, posts, sent, prompts, key, through, event }
+}
+
+const onStarterPlan = async (store: DashboardStore): Promise<void> => {
+  const workspace = await store.get(
+    DASHBOARD_COLLECTIONS.WORKSPACES,
+    DASHBOARD_DEMO_WORKSPACE_ID,
+    DASHBOARD_DEMO_WORKSPACE_ID,
+  )
+  if (!workspace) return
+  await store.put(DASHBOARD_COLLECTIONS.WORKSPACES, {
+    ...workspace,
+    plan: { ...workspace.plan, id: DASHBOARD_STARTER_PLAN.id },
+  })
+}
+
+const onOwnServer = async (world: DashboardDocsWorld): Promise<void> => {
+  world.ports.selfHosted = true
+  world.ports.passwords = true
+  await world.store.put(DASHBOARD_COLLECTIONS.SERVER, {
+    id: DASHBOARD_SERVER_ROW_ID,
+    workspaceId: DASHBOARD_GLOBAL_SCOPE,
+    createdAt: DASHBOARD_DOCS_NOW,
+    updatedAt: DASHBOARD_DOCS_NOW,
+    ownerUserId: DASHBOARD_DEMO_USER_ID,
+    signUps: DASHBOARD_SIGN_UPS.OPEN,
+    limits: DASHBOARD_DOCS_SERVER_LIMITS,
+  })
+}
+
+const ownerOf = (world: DashboardDocsWorld): DashboardContext => ({
+  store: world.store,
+  ports: world.ports,
+  actor: {
+    kind: DASHBOARD_ACTOR_KINDS.SESSION,
+    workspaceId: DASHBOARD_DEMO_WORKSPACE_ID,
+    userId: DASHBOARD_DEMO_USER_ID,
+    keyId: null,
+    name: DASHBOARD_DOCS_PERSON.name,
+    email: DASHBOARD_DOCS_PERSON.email,
+    image: null,
+    role: DASHBOARD_MEMBER_ROLES.OWNER,
+    scopes: DASHBOARD_ROLE_SCOPES[DASHBOARD_MEMBER_ROLES.OWNER],
+    domainId: null,
+    mode: DASHBOARD_MODES.LIVE,
+  },
+})
+
+const designed = async (world: DashboardDocsWorld): Promise<void> => {
+  await runDashboardMethod(templatesUpdate, ownerOf(world), DASHBOARD_DOCS_DESIGNED)
+}
+
+const importStarted = async (world: DashboardDocsWorld, done: boolean): Promise<void> => {
+  await runDashboardMethod(importsCreate, ownerOf(world), importsCreate.sample)
+  for (let tick = 0; done && tick < DASHBOARD_DOCS_IMPORT_TICKS; tick += 1) {
+    await advanceImports(world.store, world.ports)
+  }
+}
+
+export const docsWorldFor = async (
+  name: string,
+  turns: DashboardDocsAskTurn[] = DASHBOARD_DOCS_ASK_TURNS,
+): Promise<DashboardDocsWorld> => {
+  const world = await docsWorld(turns)
+  if (DASHBOARD_DOCS_FREE_PLAN_CALLS.includes(name)) await onStarterPlan(world.store)
+  if (DASHBOARD_DOCS_OWN_SERVER_CALLS.includes(name)) await onOwnServer(world)
+  if (DASHBOARD_DOCS_IMPORT_STARTED_CALLS.includes(name)) await importStarted(world, false)
+  if (DASHBOARD_DOCS_IMPORT_DONE_CALLS.includes(name)) await importStarted(world, true)
+  if (DASHBOARD_DOCS_DESIGNED_CALLS.includes(name)) await designed(world)
+  return world
+}
+
+const preparedFor = (method: DashboardMethod): Promise<DashboardDocsWorld> =>
+  docsWorldFor(method.name)
+
+const ranWithKey = async (method: DashboardMethod): Promise<DashboardDocsRun> => {
+  const world = await preparedFor(method)
+  const client = clientOf(world.key, world.through(false))
+  let status: number = DASHBOARD_DOCS_HOOK_STATUS
+  let body: unknown = null
+  try {
+    body = await called(client, method.name, method.sample)
+  } catch (cause) {
+    if (!(cause instanceof OpenSendError)) throw cause
+    status = cause.status ?? 0
+    body = { error: { code: cause.code, message: cause.message } }
+  }
+  const [first] = world.sent
+  if (!first) throw new Error(`${DASHBOARD_DOCS_FAILED}: ${method.name}`)
+  return { sent: first, status, body, signedIn: false }
+}
+
+export const docsRunOf = async (method: DashboardMethod): Promise<DashboardDocsRun> => {
+  const tried = await ranWithKey(method)
+  if (tried.status !== DASHBOARD_ERROR_STATUS[DASHBOARD_ERROR_CODES.FORBIDDEN]) return tried
+  const world = await preparedFor(method)
+  const body: unknown = await runDashboardMethod(method, ownerOf(world), method.sample)
+  return { sent: tried.sent, status: DASHBOARD_DOCS_HOOK_STATUS, body, signedIn: true }
+}
+
+export const docsEventRun = async (): Promise<DashboardDocsEventRun> => {
+  const world = await docsWorld()
+  const client = clientOf(world.key, world.through(false))
+  const idOf = (made: unknown): string =>
+    typeof made === 'object' && made !== null && 'id' in made ? String(made.id) : ''
+  const later = await called(client, 'emails.send', {
+    ...DASHBOARD_DOCS_LETTER,
+    scheduledAt: DASHBOARD_DOCS_SCHEDULED_AT,
+  })
+  await called(client, 'emails.cancel', { id: idOf(later) })
+  for (const happened of DASHBOARD_DOCS_PLATFORM_EVENTS) {
+    const made = await called(client, 'emails.send', DASHBOARD_DOCS_LETTER)
+    const row = await world.store.get(
+      DASHBOARD_COLLECTIONS.EMAILS,
+      DASHBOARD_DEMO_WORKSPACE_ID,
+      idOf(made),
+    )
+    await world.event(happened.type, {
+      emailId: row?.providerId ?? '',
+      recipients: row?.to ?? [],
+      tags: row?.tags ?? {},
+      ...happened.data,
+    })
+  }
+  await world.event(DASHBOARD_DOCS_ROUTED_EVENT, {
+    ...DASHBOARD_DOCS_ROUTED,
+    routedMessageId: 'rm_02',
+  })
+  const automation = idOf(await called(client, 'automations.create', DASHBOARD_DOCS_AUTOMATION))
+  await called(client, 'automations.publish', { id: automation })
+  await called(client, 'automations.enroll', { ...DASHBOARD_DOCS_ENROLLMENT, id: automation })
+  const hook = await world.store.get(
+    DASHBOARD_COLLECTIONS.WEBHOOKS,
+    DASHBOARD_DEMO_WORKSPACE_ID,
+    DASHBOARD_DOCS_WEBHOOK_ID,
+  )
+  return { posts: world.posts, secret: hook?.secret ?? '' }
+}

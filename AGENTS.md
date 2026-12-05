@@ -1,0 +1,1430 @@
+# Agent configuration
+
+This repository is an open-source email platform: an API for sending and receiving, a dashboard and
+a public site, built with a modern TypeScript stack in a monorepo setup on top of an email
+infrastructure SDK. Its name is written in one place, `apps/api/src/constants/product-config.ts`,
+and nowhere else (rule 13).
+
+This file is `AGENTS.md`, the name every coding agent looks for. `CLAUDE.md` imports it, so Claude
+Code loads it too. Do not rename either file: under any other name (it used to be `AGENT.md`) no
+tool loads it, and every rule below goes unread.
+
+This file holds the base of the project: the rules, the shape of the system and what must never
+happen. How each part works (its files, tables, limits and tests) lives in `docs/`, listed in
+[Where the details live](#where-the-details-live). Read the page for the area you touch before you
+change it. When you change how a part works, update its page in `docs/`, not this file: a note
+about one feature belongs here only when it is a rule every feature has to follow.
+
+The repository started as a copy of a larger mail product. Everything the new product does not use
+was removed on 2026-11-26: the old apps, their API, their scripts and their docs. If a name in an
+old note or commit message is not in the tree, it is gone on purpose. Do not bring it back.
+
+## Read this first: the house rules in one screen
+
+Every rule is spelled out in [House rules](#house-rules) below, and most are enforced by a gate.
+
+1. **Reuse the building blocks.** Search `packages/ui` before writing markup or a helper, and
+   `packages/client` before writing a request (rule 1).
+2. **No semicolons** at the end of statements (rule 2).
+3. **No comments**, in any file type. A hook strips them after every edit (rule 3).
+4. **No em dashes** in anything a person reads (rule 4).
+5. **Types and constants live in the trees**, in every app and package: no `type`, `interface`,
+   `enum`, inline object type or constant value outside `types/interfaces/<domain>.ts`,
+   `types/types/<domain>.ts` and `constants/<domain>.ts` (rule 5). That includes the constants
+   that hide inline: a default value (`{ size = 28 }`), a literal table (`['a', 'b'].includes(x)`)
+   and a regex. Every constant has an explicit type and nothing is written `as const`: a set of
+   strings is an interface, a keyed object typed with it, and a union derived from the interface.
+6. **No relative imports.** Use the tree alias: `@/` in `packages/app`, `apps/dashboard`,
+   `packages/sdk` and `scripts`, `#api/` in `apps/api`, `#server/` in `apps/server`, `#ui/` in
+   `packages/ui`, `#client/` in `packages/client`, `#messages/` in `packages/messages`,
+   `#opensend/` in `packages/opensend`.
+   An app reaches a package by its name, as `@repo/ui/components/button` (rule 6).
+7. **Every user-facing string goes through paraglide**, as an English message key, in the same change
+   (rule 7).
+8. **Names follow one convention**: kebab-case files named after what they export, named exports,
+   hooks in `hooks/use-<hook>.ts`, acronyms written as words (`AiChat`), no enums and no
+   `I` prefixes, and set keys that spell their value (rule 8).
+9. **Every toast has a description.** Import `toast` from `@repo/ui/lib/toast`, never from `sonner`, and
+   pass a `description` on every call, including each outcome of `toast.promise` (rule 9).
+10. **Enter submits every form.** A dialog or panel with inputs and a create or save button submits
+    on Enter: `DialogContent onFormSubmit`, or a `<form onSubmit>`, with a `type="submit"` button (rule 10).
+11. **Every path is a constant.** Routes, API endpoints, docs pages and third-party API
+    paths live in `*-paths.ts` registries (`APP_PATHS`, `API_PATHS`, `DOCS_PATHS`,
+    ...). Build params with `fillPath` and never write a path inline (rule 11).
+12. **Everything a person can do, a program can do.** An API method is declared once, and that one
+    declaration is its REST endpoint, its tRPC procedure, its OpenAPI operation, its MCP tool, its
+    assistant tool, its SDK method and its CLI command. Nothing is dashboard-only (rule 12).
+13. **The name comes from the config.** `PRODUCT_CONFIG` in
+    `apps/api/src/constants/product-config.ts` holds it; code reads `PRODUCT_NAME` and what is built
+    from it. No identifier contains the name, and no sentence needs a particular name to read right
+    (rule 13).
+14. **One branch, and commits have one format.** Everyone commits on `main` and pushes `main`, and
+    no other branch, worktree or pull request is ever created. A commit subject is a Conventional
+    Commit, `type(scope): what changed` (`feat: add booking analytics`). The git hooks refuse a
+    commit or a push on any other branch, and any other subject (rule 14).
+15. **Every dev port is one digit four times**, 1111 to 9999, set in `scripts/ports.sh` and shown in
+    the process name in `mprocs.yaml`. Browsers refuse 6666, so nothing a browser opens sits there
+    (rule 15).
+
+Check your own files before you finish. The same commands run in the git hooks:
+
+```bash
+bunx oxlint@1.80.0 --deny-warnings <files>
+bun scripts/comments/index.ts --check <files>
+```
+
+## Where the details live
+
+- `docs/dashboard.md` - the product: its homepage at `/`, the dashboard at `/dashboard`, the docs
+  at `/docs` and its API under `/v1`. Running both locally with nothing remote, the route groups, how a screen reads and
+  writes, the sections of the homepage, the pricing page, the pages behind the menus (their kit, their registry and
+  the rules a page follows) and where their copy lives, the Worker group, declaring a
+  method once for REST, tRPC, OpenAPI and MCP, the store and its D1 database, sign-in, the platform
+  link, sending and receiving, webhooks, contacts with their audiences, topics and properties,
+  broadcasts, automations and events, billing,
+  the assistant, the SDK and the CLI, coming from Resend (its dialect, enrolled keys, the import
+  and its webhook format), plan limits and roles, the blog and how a post is written, the pages
+  the build renders as HTML and what a host must serve for them, the checks, and what is not
+  built or not connected yet
+- `docs/design-system.md` - the look at `/design-system`: its tokens and typeface, how it is scoped
+  to a page, the `ds:` variant, the catalog and its `uses` inventory, the shell components screens
+  are built on, the anatomy of a dashboard page and the logo
+- `docs/house-rules.md` - the history behind rule 5
+
+## Project Structure
+
+This is a Bun workspace monorepo:
+
+- `apps/dashboard/` - The web app: a thin React Router 7 app (framework mode, on Vite, no server
+  at run time: its public pages are rendered to HTML when it is built) with its own root. It holds the homepage and its config, and serves the dashboard and
+  the design system from `packages/app`, against the API Worker
+- `apps/api/` - The API: Hono and tRPC, written for Cloudflare Workers. One Worker serves
+  REST under `/v1`, tRPC, the OpenAPI document, MCP and sign-in, and runs the one-minute schedule.
+  Every method is declared once under `src/lib/dashboard/`, and everything it stores sits behind a
+  store interface with a memory implementation and a D1 one. Local dev runs the same Worker under
+  `wrangler dev`. It has two hosts and no third: the Worker, which is our own cloud, and
+  `apps/server`
+- `apps/server/` - The same API on a server of one's own (`@repo/server`), for a team that hosts
+  the product itself: one Bun process that hands the API's two handlers a SQLite file where the
+  Worker has D1, a folder where it has R2 and a timer where it has the schedule, serves the built
+  web app from the same address, and starts the sending engine underneath when its package is
+  installed. It holds no product code and no route of its own (`docs/dashboard.md`, Hosting)
+- `packages/app/` - The product code the web app runs (`@repo/app`): the pages under `app/`, the
+  components, hooks, helpers, constants and types, and the script that writes the route files
+- `packages/ui/` - The building blocks (`@repo/ui`): components, the hooks and helpers that make no
+  request, their constants and types, and the styles. It never calls the API
+- `packages/client/` - The request layer (`@repo/client`): the dashboard's tRPC client and its
+  provider, sign-in, the errors a person is shown, and image picking and upload helpers
+- `packages/messages/` - The message catalog and its compiler (`@repo/messages`): `messages/en.json`,
+  `project.inlang` and the generated `paraglide` output
+- `packages/opensend/` - The product's own SDK and CLI. Its method table and its input table are
+  generated from the API's method list (`docs/dashboard.md`, The SDK and the CLI). Not published yet
+- `packages/sdk/` - The email infrastructure SDK the API is built on (`@repo/sdk`). It is a copy of
+  another project's source, trimmed to what the API reaches, and keeps that project's PascalCase
+  file convention. Treat it as a dependency: do not restyle it and do not add product code to it
+- `packages/tsconfig/` - Shared TypeScript configuration
+- `lint/house-rules.mjs` - The oxlint plugin behind the `house/` rules
+- `scripts/` - The dev scripts (`dev-dashboard.sh`, `dev-dashboard-api.sh`, `dev-dashboard-web.sh`,
+  `ports.sh`), the envless wrapper (`envless.sh`, `env-checks.sh`), the comment stripper, the commit
+  rules and the Claude Code hooks
+- `docs/` - How each part of the system works
+
+## Frequently Used Commands
+
+### Development
+
+- `bun run dev` (the same as `bun run dev:dashboard`) - Everything: the web app (Vite on
+  `DASHBOARD_PORT`, 4444) and the API Worker (one local workerd under `wrangler dev`, on `API_PORT`,
+  2222). Open `http://localhost:4444`. The ports are declared in `scripts/ports.sh` and nowhere else
+  (rule 15), and can be overridden per run:
+
+  ```bash
+  API_PORT=5555 DASHBOARD_PORT=7777 bun run dev
+  ```
+
+- `bun run dev` in `apps/dashboard` and `bun run dev:dashboard` in `apps/api` start one side alone.
+- `DASHBOARD_DB=0 bun run dev` keeps the data in memory, gone at every restart.
+- `bun run dev:remote` runs the local Worker on the real database, `opensend` on Cloudflare, with
+  the `prod` values of envless. What is done there stays (`docs/dashboard.md`, Run it). That
+  account also holds other products' databases, and the one this product had before
+  (`resendless`): never name any database but `opensend` in a wrangler command.
+- `bun run env:check` proves envless can be read from here.
+
+`bun run dev` keeps its data local: a SQLite (D1) file under `apps/api/.wrangler`, with the
+migrations in `apps/api/src/db/dashboard-migrations` applied on every start. Its values are not
+local: every one comes from envless (see Environment), so it needs `envless login` and
+`envless passphrase set` once. While no mail service is set there, sign in with any email address:
+no mail is sent and the page shows the code.
+
+A service the API talks to is switched on by giving its value in envless: `NEXTMAIL_API_KEY` with
+`MAIL_FROM` for sending, receiving, domains and emailed sign-in codes, `SUPPORT_EMAIL` for the
+address an answer to that mail goes to and the site's contact form writes to,
+`POLAR_ACCESS_TOKEN` for billing, `OPEN_ROUTER_API_KEY` for the assistant, the Google and GitHub
+client ids and secrets for those sign-ins, and `TURNSTILE_SITE_KEY` with `TURNSTILE_SECRET_KEY`
+for the bot check in front of the sign-in code and of the contact form. While a value is empty the product says that service is not
+connected, and nothing is faked. The full list is the Ports table in `docs/dashboard.md`.
+
+### Build & Deploy
+
+- `bun run build` - Build the web app into `apps/dashboard/build/client` (uses Turbo)
+
+Nothing deploys from a machine. That holds for people, and it is a hard rule for every coding
+agent: never run `wrangler deploy`, `wrangler versions upload` or `versions deploy`,
+`wrangler rollback`, `wrangler triggers deploy` or `wrangler pages deploy`, and never fake the
+Workers Builds environment. A Worker's secrets are the one exception: they may be set or removed
+from a machine with `wrangler secret put`, `bulk` or `delete`, which changes configuration and ships
+no code. In Claude Code a `PreToolUse` hook (`scripts/deploy-guard.sh`) and deny rules in
+`.claude/settings.json` refuse these commands.
+
+The product is not hosted anywhere yet: no Worker of it exists on Cloudflare. How it will ship
+is decided. On 2026-12-05 the owner chose the pipeline of his `website` project, and its pieces
+are in the tree:
+
+- Two Workers, `opensend-api` (`apps/api/wrangler.dashboard.jsonc`) and `opensend-web`, the
+  site, the docs and the dashboard as static files (`apps/dashboard/wrangler.jsonc`, with
+  `worker.ts` answering every address that is not a file with the app's empty shell). The site
+  is on the apex of the domain and the API on `api.`.
+- Each has a `deploy` script in its `package.json`, and `scripts/workers-ci` makes it refuse
+  anywhere but inside Workers Builds. Never run one, and never set the variable it looks for.
+- The API's script applies the migrations, sends the `prod` values of envless to the Worker
+  (`bun run secrets:push`, the one part that may run from a machine) and deploys.
+  `WORKER_SECRETS` in `apps/api/src/constants/worker-secrets.ts` says which names are sent, and
+  a new name in `DashboardEnv` does not typecheck until it is listed there.
+- The domain is `opensend.sh`. The owner bought it on 2026-12-05 and asked for it everywhere.
+  It is written once, as `DOMAIN` in `PRODUCT_CONFIG`, for what has to name our cloud whoever
+  runs the code: the address the SDK and the CLI call when given none, and the examples of the
+  docs (rule 13). What a running copy answers to still comes from its environment: `API_URL`,
+  `APP_URL`, `COOKIE_DOMAIN` and `VITE_PUBLIC_BACKEND_URL`, which the `prod` environment of
+  envless holds for `opensend.sh` and `api.opensend.sh` since that day, and a custom domain
+  attached to each Worker.
+
+Until the owner has made the repository on GitHub, connected the two Workers Builds projects and
+attached the two addresses, a push changes nothing that runs (`docs/dashboard.md`, Hosting,
+lists his steps).
+
+The owner said on 2026-11-29 where it will run. Our own cloud is on Cloudflare, as the Worker.
+Everyone else runs it on a server of their own, such as one at Hetzner, started by `apps/server`
+with the engine underneath, and is to install, run and upgrade it with one command each. Neither
+exists as a deployment yet, and neither package is published (`docs/dashboard.md`, Hosting).
+
+### Code Quality
+
+- `bunx oxlint@1.80.0 --deny-warnings <files>` - The commit gate, on your files
+- `bun scripts/comments/index.ts --check <files>` - The comment check, on your files
+- `bun run typecheck` in `apps/api`, `apps/dashboard` or `packages/opensend` - Typecheck that
+  project with tsgo. `apps/api` covers its tests and scripts, and `apps/dashboard` covers
+  `packages/app` and what it imports
+- `bun run test` in `apps/api` - The API tests. They run against the memory store, a local SQLite
+  file and stand-ins for the outside services, so they need nothing remote
+- `bun run lint` - oxlint over the whole tree, as `.husky/pre-commit` runs it. It changes no file
+- `bun run format`, `bun run check`, `bun run check:format` - Prettier over the tree. Never run
+  these (see Important restrictions)
+
+### Database
+
+The database is one Cloudflare D1 (SQLite) database, bound as `DB` in the API Worker. Product data
+is one table, `dashboard_rows` (a collection, a workspace, an id, two timestamps, a search text and
+the row as JSON), behind the `DashboardStore` interface, and sign-in has its own tables. Code never
+writes SQL outside the store: it calls `list`, `get`, `getMany`, `find`, `held`, `put`, `insert`,
+`insertMany`, `adjust`, `claimDue` and `remove`.
+
+- A migration is a numbered SQL file in `apps/api/src/db/dashboard-migrations`. `bun run dev`
+  applies what the local database lacks. There is no generator: write the file by hand.
+- A new field on a stored row ships with a migration that backfills the rows already there.
+- A new collection gets an entry in `DASHBOARD_SEARCH_FIELDS`, or the D1 store throws when it
+  builds the search text.
+- An index changes the plan of every query on the table. The store test asserts the plans, so run
+  it after adding one.
+
+How the store works, what each migration added and how the database is switched on:
+`docs/dashboard.md`.
+
+### Environment
+
+Every value lives in envless, in the product `opensend` (workspace `bfzli`), in two projects:
+`server`, which holds what the API reads, and `web`, which holds what the web app's dev server
+and build read (`VITE_PUBLIC_BACKEND_URL`, `APP_URL` and the other `VITE_PUBLIC_` names). Each
+has two environments: `local` and `prod`. `APP_URL` is in both projects, because both sides
+read it: change it in both. The owner made the product and its projects on 2026-12-05, and the
+values were copied there from the old product `resendless/server`, which is no longer read.
+There is no pull step and no file to pull into: no `.env`, no `.dev.vars`, and no default in a
+script. The commands read envless each time they start
+(`scripts/envless.sh <project> <environment> <command>`, which is `envless run`), and they
+refuse to start when a value they need is empty. The only way to change what a dev server reads
+is to change it there:
+
+```bash
+envless var list --workspace bfzli --product opensend --project server --env local
+envless var set NAME --workspace bfzli --product opensend --project server --env local
+```
+
+Passing the name on its own prompts for the value, which keeps it out of the process list and the
+shell history. From a script, pipe it in with `--stdin`. Every name the Worker and the web build
+read exists in both environments: the ones nobody has supplied yet are there with an empty value,
+which the code treats as "not connected". A new name is added to both environments in the change
+that starts reading it, and to `DashboardEnv`. Never commit a value, never print one, and never
+add a fallback for a missing one. What each name is for: `docs/dashboard.md`, Run it.
+
+`apps/server` is the one program that does not read envless: whoever hosts the product on a
+server of their own has none, so it reads plain environment variables and has defaults for what
+is not a secret (`docs/dashboard.md`, Hosting). A name the Worker reads is passed on by it only
+when `SERVER_PASSED_ENV` lists it, so a new name is added there too. Four names in `DashboardEnv`
+are set by `apps/server` and by nothing else: `SELF_HOSTED`, `AUTH_PASSWORDS`, `AUTH_SIGN_UPS`
+and `PLAN_LIMITS`. Our cloud leaves them empty. The last two only say what a new server starts
+with: once its owner changes them in the dashboard, the server's settings hold them
+(`docs/dashboard.md`, Hosting).
+
+## Tech Stack
+
+- **Frontend**: React Router 7 (framework mode) on Vite, React 19, TypeScript, TailwindCSS, Shadcn UI
+- **Backend**: Hono and tRPC on Cloudflare Workers, one Worker with a one-minute schedule. The
+  same handlers run under Bun in `apps/server`, for a team that hosts the product itself
+- **Database**: Cloudflare D1 (SQLite), bound as `DB`, behind a store interface with a memory twin
+- **Authentication**: Better Auth with its own tables: a six-digit code sent by email, Google and
+  GitHub. Our cloud has no passwords. No other sign-in is to be added without a decision recorded
+  in this file. One is recorded: on a server of one's own, the account its owner makes at setup
+  signs in with an email and a password, because a new server can send no code. The owner decided
+  that on 2026-11-29. It is on only where `AUTH_PASSWORDS` says so, which only `apps/server` sets,
+  nobody can sign up with a password, and such a server is closed to strangers unless its owner
+  opens it. On 2026-11-30 he decided how teammates get in before such a server sends mail: the
+  owner of the server copies an invitation's link, and the invited person chooses a password
+  there (`docs/dashboard.md`, Signing in)
+- **Sending, receiving and domains**: the email infrastructure SDK in `packages/sdk`, one platform
+  link per workspace. A team that hosts the product sends in one of two ways: through the
+  platform with its own key, or, later, through the engine behind the platform on a server of
+  its own, so that it pays the platform nothing. That engine was written on 2026-11-28 in the
+  platform's repository (`apps/engine` in `../nextmail`) and is reached with `NEXTMAIL_API_URL`
+  and a key, with no code here. It is unpublished and unproven with real mail, so the site still
+  says Soon (`docs/dashboard.md`, The engine). There is no third, "local" way: running with no
+  key is a development state, never something the site or the docs offer. No other service is a
+  sending provider: the owner ruled Resend out and took Cloudflare Email Service off the site on
+  2026-11-28 (`docs/dashboard.md`, What the page promises). No other provider is to be built or
+  offered without a decision recorded in this file
+- **Billing**: Polar. **Assistant**: OpenRouter through the AI SDK
+- **Package Manager**: Bun (v1.3+)
+- **Build Tool**: Turbo
+- **Linting**: Oxlint with the `house/` plugin in `lint/house-rules.mjs` (the commit gate), Prettier
+
+## Code Style & Conventions
+
+### Formatting
+
+- 2-space indentation
+- Single quotes
+- 100 character line width
+- No trailing semicolons (`.prettierrc` sets `semi: false`; see rule 2)
+- No code comments (see rule 3)
+- Build reusable components in `packages/ui/components` (see rule 1)
+- Uses Prettier with sort-imports and Tailwind plugins
+
+The House rules section below is the authority on code style. Everything above
+it covers commands, environment and architecture.
+
+### File Organization
+
+- TypeScript strict mode enabled
+- `bun add` pins the exact version (`bunfig.toml` sets `exact`)
+- Monorepo managed with Bun workspaces. A package can import only what its own `package.json`
+  declares, so add a dependency to the package that imports it
+
+## Development Setup
+
+1. Install dependencies: `bun install`
+2. Start development: `bun run dev`
+3. Open `http://localhost:4444` and sign in with any email address
+
+## Common Workflow
+
+1. Before committing, run `bunx oxlint@1.80.0 --deny-warnings <files>` on the files you changed
+2. After adding or changing an API method, run `bun run sdk:methods` in `apps/api`, which rewrites
+   the SDK's method and input tables, and `bun run docs:reference`, which rewrites the reference
+   the docs pages show. A test fails while either is stale
+3. After adding a route, run `bun run routes` in `apps/dashboard`, which writes its route file
+   and the list of public pages the build renders (`prerender-routes.json`). After adding a blog
+   post or a docs page, `bun run prerender:paths` there does the second alone. A blog post needs
+   its cover first: with `bun run dev` running, `bun run blog:covers` there draws the picture of
+   every post from `/blog/cover-sheet` (`docs/dashboard.md`, The blog)
+4. After editing `packages/messages/messages/en.json`, compile it:
+   `FORCE_COMPILE_MESSAGES=1 bun packages/messages/scripts/compile.ts`
+5. After changing a price or a rate in `DASHBOARD_PLANS`, run `bun run billing:sync` in
+   `apps/api`. It compares Polar's products and meter with the object and changes nothing unless
+   it is given `--apply`
+6. After changing a template starter or one of its looks, run `bun run site:templates` in
+   `apps/api`, then `bun run templates:shots` and `bun run prerender:paths` in `apps/dashboard`.
+   They rewrite what the public template pages show (`docs/dashboard.md`, The template gallery).
+   A test fails while the first is stale
+7. After changing a letter of the product's own mail or the look of that mail, run
+   `bun run mail:previews` in `apps/api`, which rewrites the two previews the catalog shows. A
+   test fails while they are stale. After changing the logo, run `bun run brand:assets` in
+   `apps/dashboard`, which draws the mark that mail carries
+8. Use `bun run dev` to start the app
+
+## Rules that hold in every feature
+
+How each part works is in `docs/dashboard.md`. These hold everywhere:
+
+- An API method is declared once, with `defineDashboardMethod`, and listed in
+  `apps/api/src/lib/dashboard/methods.ts`. REST, tRPC, the OpenAPI document, MCP, the assistant's
+  tools, the SDK and the CLI are all derived from that list (rule 12). Never hand-write a route, a
+  tool or an SDK method beside it.
+- A real screen shows no invented data. Every screen reads and writes through the API and has a
+  loading state, an empty state and an error state. What has no backend yet is marked "Soon" or is
+  disabled, and never looks as if it worked.
+- A service that is not connected is a missing port, and the method says so with its own error.
+  Never fake a result, a status or a delivery to make a screen look complete.
+- The product's own mail always names the support address as the address to reply to. A sign-in
+  code, an invitation and whatever system mail comes next leave from a no-reply sender, so
+  `platformMail` puts `SUPPORT_EMAIL` on each as Reply-To, unless the mail names its own, as a
+  message from the contact form does. The owner asked for that on 2026-12-05 and called it very
+  important. So the product's own mail goes through `ports.mail` and never around it
+  (`docs/dashboard.md`, The contact form).
+- The product's own mail has one look, the platform's, and it is built once. A letter is data (a
+  title, lines, a code or an action, notes) in `constants/dashboard-system-mail.ts`, and
+  `systemLetterBody` draws every letter with the same blocks: the logo and the name, the
+  typeface, the hard-edged card, and the colours of the light and the dark theme. The owner asked
+  for that on 2026-12-05 ("our platform templates ... match our platform"). New mail the product
+  sends for itself is a new letter, never markup of its own (`docs/dashboard.md`, The product's
+  own mail).
+- A test email is the one delivery that is simulated, and it always says so. An email sent with
+  a test key, or only to test addresses, never reaches the platform, carries `mode: test`
+  wherever it is shown or reported, and counts in no metric and on no bill. The owner chose to
+  have that sandbox built on 2026-12-05 (`docs/dashboard.md`, The sandbox). It is a way to test,
+  never a way to send, and nothing else in the product is simulated.
+- The plans, their prices by the month and by the year, their limits and what extra emails cost
+  live in `DASHBOARD_PLANS` (`apps/api/src/constants/dashboard-plans.ts`), and nowhere else. A
+  table, a page, a calculator or a sentence that needs one reads it from there, through the
+  helpers in that file, and a workspace's limits are read from it by plan id on every request.
+  Adding a plan or changing a number is the owner's decision, never a proposal. After a change,
+  `bun run billing:sync` in `apps/api` says what Polar still holds (`docs/dashboard.md`, Billing).
+  One plan is not in that table: `self_hosted`, which a workspace gets on a server of one's own.
+  It has the limits that server's owner set and none where he set none, and it is never sold
+  (the owner's decision of 2026-11-29). Its limits are read from the server's settings each time
+  a workspace is loaded, so a change holds for every workspace at once.
+- A plan changes only when the payment provider's signed event says so, never because a browser
+  came back from checkout.
+- An automation runs what was published, never the copy that is being edited, and a step that
+  sends or changes something is done once even when the schedule runs twice
+  (`docs/dashboard.md`, Automations).
+- The assistant never changes anything by itself. A change the model wants comes back as one
+  proposal, and it runs only after the person confirms it. Secrets are removed from everything the
+  model is shown.
+- A secret is stored as a hash or sealed, shown once when it is made, and never returned again.
+- A workspace is closed only by its owner, signed in, by typing its name, and not while it is on a
+  paid plan. Nothing else removes a whole workspace.
+- A refused input says what is wrong and names the field.
+- A webhook address is a public `https` host. The API refuses an IP literal, `localhost` and
+  private names.
+- Keep work out of module scope in Worker code: a cold isolate evaluates every module it imports
+  before it answers.
+- The look is black, white and grey, in one typeface, with one flat colour for each feature (its
+  tone), and it is the same on the site, the docs, the sign-in page, the dashboard and the
+  catalog. A tone fills a tag's icon tile, a pixel pattern, the line of an open step and a band,
+  and nothing else: buttons stay black and white, a status keeps its own colour, and the
+  dashboard shows no tone at all. A page title has no icon before it, and the icon tile of an
+  empty state is grey on every surface. No gradient, no
+  glow and no blurred layer, anywhere. The one exception is the fade at the top and the bottom
+  edge of an area that scrolls, which is a mask and not a colour (`ScrollFade`,
+  `docs/design-system.md`). A pattern is squares, dots or ticks with hard edges, drawn by
+  `PixelField` and the three ground classes, and never a smooth fade. Tags, stickers, stages,
+  numbered steps, strip cards and bands are shared components (`docs/design-system.md`, Tones and
+  pixels): use them, and never draw a second one.
+  A card paints with `bg-card`, and `bg-background` is the ground of a page only. A page
+  description is seven words at most and an empty state five. A page is keyboard first: each
+  action on it has a key, shown beside it (`docs/design-system.md`).
+- Every public page has a Markdown twin at its own address plus `.md`, and `llms.txt` lists
+  them. The build writes them (`packages/app/scripts/site-markdown.ts`): a docs page and a blog
+  post from their typed blocks, every other page from the HTML the build rendered. So a new
+  public page needs nothing but good markup: text in headings, paragraphs, lists and tables, a
+  closed answer still in the page, and a picture of the product inside `SiteWindow`, which the
+  twin describes by its label (`docs/dashboard.md`, Pages made at build time).
+- A tab switcher has an icon on every tab, underlined or not: the components require it. A switch
+  between kinds of one list is a filter in the toolbar, never tabs (`docs/design-system.md`).
+- An empty state is one block, `EmptySlot`, with its icon, wherever something can be empty: a
+  page, a card, a pane, a sheet, a menu. Its `size` fits it to the place. Never a bare line of
+  grey text, however small the area (`docs/design-system.md`, Empty states).
+- A table, an input, a dialog or a toolbar is one component with props. Never write a second copy
+  for another screen (rule 1).
+- A public page is rendered once at build time, with no browser, and the browser then takes over
+  that markup. So nothing on the homepage, a site page, the docs or the blog reads `window`,
+  `document` or `localStorage` while it renders, and what is drawn first depends on no clock, no
+  random number and no screen size. Effects and handlers are free. Where the build wrote
+  `__spa-fallback.html`, a host answers an address that is not a file with that one, never with
+  `index.html`, which is then the homepage. The self-host package's build renders no page ahead
+  of time, because it does not know the API's address (`docs/dashboard.md`, Pages made at build
+  time).
+
+## IMPORTANT RESTRICTIONS
+
+- **NEVER run project-wide format commands** (`bun run check`, `bun run format`, `bun run check:format`)
+- These commands format the entire codebase and cause unnecessary changes
+- Only use targeted linting/formatting on specific files when absolutely necessary
+- Focus on the specific task at hand without touching unrelated files
+
+---
+
+# House rules
+
+These override defaults and habits. Everything above is *how to run things*;
+everything below is *how to write things*.
+
+## 1. Everything is a component
+
+Nothing gets written inline that another screen could want. Before you write any
+markup, **search for an existing component and use it**. Only when nothing fits
+do you create one — in the shared tree, not next to the page that needed it.
+
+### Where components live
+
+Everything another app could want lives in a shared package, and an app keeps only
+its own routes, screens and content. There are no barrel files anywhere, so nothing
+is discoverable by autocomplete: you have to look.
+
+```
+packages/ui/components/          the building blocks. Look here FIRST.
+packages/ui/hooks/               hooks that make no request
+packages/ui/lib/                 helpers that make no request
+packages/client/providers/       the API client the dashboard screens share
+packages/client/lib/             the request layer: sign-in, shown errors, uploads
+packages/app/components/dashboard/       the dashboard's screens and their parts
+packages/app/components/design-system/   the catalog pages
+packages/app/components/homepage/        the public site
+packages/app/hooks/                  hooks for one product surface
+packages/app/lib/                    helpers for one product surface
+```
+
+Two questions place a file. If it makes no request and names no product idea, it
+goes in `packages/ui`. If it makes a request and every app would want it, it goes in
+`packages/client`. Everything else stays in `packages/app`. `packages/ui` has no dependency
+on `packages/client`, so a block cannot reach the API: give it a prop, or read a context the
+app fills, as `UiSettingsContext` carries the person's settings to `useAnimations`. A
+package never imports from an app.
+
+`packages/app` is the product code of the web app. `apps/dashboard` holds only what is its own
+(the root, the homepage route and its config) and reaches everything else as `@repo/app/...`. A
+page in `packages/app/app/` gets a two-line file at the same path in the app that re-exports it:
+write those with `bun run routes` in the app, never by hand.
+
+`packages/ui` is the only package with UI, and `apps/api` has no JSX.
+
+### How to check before you build
+
+```bash
+ls packages/ui/components
+grep -rn "ComponentName" packages/ui packages/app apps/dashboard --include='*.tsx' | head
+grep -rn "the-class-string-you-were-about-to-paste" packages/ui packages/app apps/dashboard
+```
+
+That third one matters most. A repeated class string is a component you failed
+to find.
+
+### What already exists in `packages/ui/components`
+
+The catalog at `/design-system` shows every component with its variants, and
+`packages/app/constants/design-system-inventory.generated.ts` lists them all with the screens that
+use each one. Look there before the folder listing (`docs/design-system.md`).
+
+Radix-backed primitives — `avatar` `button` `checkbox`
+`collapsible` `dialog` `dropdown-menu` `hint` `label`
+`navigation-menu` `page-tabs` `popover` `progress` `radio-group` `scroll-area`
+`segmented-tabs` `select` `separator` `sheet` `sidebar` `switch` `tabs` `toggle`
+`toggle-group` `tooltip`.
+
+Project composites, the ones most often reinvented — `data-table`
+`empty-slot` `panel-title`
+`entity-avatar` `kbd` `spinner` `copy-button` `search-field`
+`filter-select` `filter-trigger-label` `confirm-destructive`
+`date-time-fields` `row-menu` `more-menu`.
+
+A page header keeps its main action and its filters as buttons and puts everything else behind
+one three-dots button (`MoreMenu header` in `components/more-menu.tsx`), which is always the last
+control of the row. Every control in a header is 32px tall.
+`SegmentedTabs` has a fixed height in every size (`SEGMENTED_TABS_LIST_CLASSES` and its
+neighbours in `constants/ui.ts`), so never size one from a call site: the tabs of a studio, a
+panel or a header take `PANEL` and an icon each, a switch beside the inputs of a toolbar takes
+`TOOLBAR`, and `COMPACT` is for a small switch inside a row.
+A dropdown is `Select`, or `SearchSelect` when the choices are an array of options. Both are one
+component: from eight options it opens with a search field by itself, and with `custom` a person
+may also type a value of their own (an event name, a property). Never a native `<select>`, a
+`<datalist>` or an `<input list>`: `house/dropdowns-are-shared` refuses them. Keep each
+`SelectItem` a direct child of `SelectContent` or `SelectGroup`, since the items are read from
+there (`docs/design-system.md`, Dropdowns).
+A copy button shows on hover, like a row's pencil: `CopyButton` carries `copy-reveal` (opt out with
+`reveal={false}`), and `packages/ui/styles/globals.css` hides it inside a `group/setting` (every
+row with `SETTINGS_ROW_CLASS`), a `group/row` (every `DataTable` row) or a `group/copy` container on a fine pointer
+until that container is hovered or focused. Outside those groups it stays visible, so give a new
+container `COPY_REVEAL_GROUP_CLASS` (`CodeFigure` and `PropertyList` have it).
+
+Also: `calendar` `resizable` `input-otp`
+`badge` `skeleton` `textarea` `input` `toaster` `virtual-grid` (a windowed card
+grid inside a `ScrollArea`).
+
+The shared folder holds only what a screen of the product uses. Everything else was removed on
+2026-11-29, at the owner's request, with the catalog cards that showed it, so that no piece of the
+old product is left to be seen. Do not keep a component for later: add it with the screen that
+needs it.
+
+The pieces of the look, which carry a feature's tone (`docs/design-system.md`, Tones and
+pixels): `tone-tag` `sticker` `tone-tile` `pixel-field` `pixel-strip` `pixel-corner`
+`figure-stage` `step-list` `figure-tabs` `strip-card` `tone-band`.
+
+Radix is imported from the unified `radix-ui` package, never `@radix-ui/*`.
+
+### Rules for the components you write
+
+- One component per file, `kebab-case.tsx`, named `PascalCase` export. No
+  default exports.
+- Variants go through `class-variance-authority` in the component — not a
+  conditional class string at the call site. See `packages/ui/components/button.tsx`.
+- A shared class token is a constant (rule 5): it lives in `constants/<domain>.ts`
+  and is imported, never pasted. `SETTINGS_CARD_CLASS` and `SETTINGS_ROW_CLASS`
+  in `packages/ui/constants/settings.ts` are the canonical examples; every copy that used to
+  be pasted now imports them.
+- Import through the alias: `#ui/components/button` inside the package and
+  `@repo/ui/components/button` from an app. Never `../ui/button`; see rule 6 for the
+  alias every other tree uses and for the files that are exempt.
+- Extending an existing component beats forking it. If two things nearly match,
+  add a prop or a variant — do not create `thing-2.tsx`.
+- Shared state logic goes in `packages/ui/hooks/` as `use-*.ts`, or in
+  `packages/client/hooks/` when it makes a request, same rules.
+
+---
+
+## 2. No semicolons
+
+Statements do not end in `;`. Write it plain:
+
+```ts
+import { Button } from '@repo/ui/components/button'
+
+const label = t('settings.save')
+
+export function SaveButton({ onSave }: SaveButtonProps) {
+  return <Button onClick={onSave}>{label}</Button>
+}
+```
+
+Two things to know before you apply this:
+
+- **`.prettierrc` sets `"semi": false`.** Formatting a single file converges it
+  to the rule. Prettier runs in no hook, and there is no CI: the repository has
+  no GitHub workflows, on purpose, because of the Actions minutes. The gates are
+  the local git hooks, `.husky/pre-commit` and `.husky/pre-push`. Formatting is
+  therefore always something you choose, never something that happens to you.
+- **ASI hazards keep their leading semicolon.** A statement starting with `(`,
+  `[`, or a template literal needs a `;` in front of it or it joins the previous
+  line. There are ~17 such sites in the repo already.
+
+  ```ts
+  ;[out[i], out[j]] = [out[j], out[i]]
+  ```
+
+**Do not do a repo-wide reformat.** A bulk `bun run format` would rewrite files
+nobody is working on and collide with the other sessions live in
+this checkout. The semicolons have converged, but plenty of files differ from
+Prettier in other ways, so `prettier --check` reporting files is expected, not a
+regression.
+
+Everything else in `.prettierrc` stands: 2-space indent, single quotes, 100
+columns, sorted imports, Tailwind class sorting.
+
+---
+
+## 3. No comments
+
+There are no comments in this repository. Not `//`, `/* */`, `{/* */}`, `#`,
+`--` or `<!-- -->`, in any file type, and not in strings that are themselves
+code either: CSS in a template literal, a script injected into an iframe, SQL
+in a `sql` tag, a header written into a generated file. There is no exemption
+for a clever reason, a TODO, a section divider or a "why". If a block needs a
+paragraph to be understood, extract a well-named function or component.
+
+```ts
+const isAwaitingDkimPropagation = identity.dkimStatus === 'pending'
+if (isAwaitingDkimPropagation) return holdForRetry(identity)
+```
+
+### It is enforced, not requested
+
+`scripts/comments/` finds and removes comments in every format in the tree. It
+uses TypeScript's own parser for JS and TS, so a `//` in a URL, a regex or JSX
+text is never mistaken for one, and it keeps the surrounding layout intact.
+Three things run it:
+
+- **A Claude Code hook.** `.claude/settings.json` runs it after every `Edit`,
+  `MultiEdit` and `Write`. A comment you write is gone before your next step,
+  and the hook tells you which lines it took. The file on disk then differs from
+  what you wrote, so re-read it before editing it again.
+- **`.husky/pre-commit`** checks the staged content of every staged file and
+  refuses the commit.
+- **`.husky/pre-push`** checks every file on disk, tracked or not, which also
+  catches commits made with `--no-verify`.
+
+The hook cannot see files written through Bash (`sed`, heredocs, `cat >`). The
+git gates can. When one refuses:
+
+```bash
+bun scripts/comments/index.ts <files>
+bun scripts/comments/index.ts --check <files>
+bun scripts/comments/index.ts --all --check
+```
+
+The first strips, the second reports, the third reports on the whole tree.
+
+Do not work around it. Do not widen the directive list to keep prose alive, and
+do not move a comment into a string to hide it from the parser.
+
+### What survives
+
+Only what a tool reads. The list is `SCRIPT_DIRECTIVES` and its neighbours in
+`scripts/comments/constants.ts`, and nowhere else:
+
+- `oxlint-disable*` and `eslint-disable*`. Oxlint (pre-commit) reads them. The
+  rule list stays, a `-- reason` suffix is removed.
+- `@ts-expect-error` and `@ts-ignore`, bare. The reason after them is removed.
+  A stale `@ts-expect-error` is itself a type error, so never delete one blind.
+- Triple-slash references, `#__PURE__`, `@vite-ignore`, `prettier-ignore`, JSX
+  pragmas, test and coverage pragmas, source-map comments, and JSDoc type tags
+  in plain `.js` files, which `checkJs` reads.
+- `--> statement-breakpoint` in migration SQL.
+- Shebangs and anything inside a shell heredoc or a YAML block scalar, which is
+  string content.
+- Legal notices (`/*!`, `@license`, `SPDX-License-Identifier`, `Copyright (c)`).
+- Generated trees are skipped: `paraglide/`, `.react-router/`,
+  `worker-configuration.d.ts`, `*.generated.ts`.
+
+`biome-ignore` is not on the list, because nothing here runs Biome.
+
+Not comments, and left alone: code samples shown to a reader (the API reference
+and the catalog), text inside a prompt string, which the model reads, and
+Markdown, which is documentation.
+
+The database carries no comments either: no drizzle `.comment()`, no SQL
+`COMMENT ON`. Column and table meaning lives in the name. The tool cannot see a
+`.comment()` call, so this one is on you.
+
+---
+
+## 4. No em dashes in anything a person reads
+
+The em dash is the tell. A product whose empty states, toasts and marketing copy
+are stitched together with ` — ` reads as machine-written, however good the
+sentences are, and readers who have never heard the word "em dash" still notice
+that everything sounds the same.
+
+So: **no `—` in user-facing copy.** UI labels, empty states, toast messages,
+button text, page descriptions, error messages, docs prose, marketing pages,
+email templates. Anywhere a person can read the words.
+
+Rewrite rather than substitute. The dash is usually hiding one of three things,
+and each has a plain form:
+
+| Hiding | Before | After |
+| --- | --- | --- |
+| Two sentences, so split them | `Nothing is waiting on you — every inbox conversation ended with your reply.` | `Nothing is waiting on you. Every inbox conversation ended with your reply.` |
+| An aside, so use commas or brackets, or drop it | `The request failed — not your preferences.` | `The request failed, not your preferences.` |
+| A label glued to a value, so use a colon | `Delivered — 412 of 480` | `Delivered: 412 of 480` |
+
+Do not swap one affectation for another. A semicolon where the dash was is the
+same sentence wearing a different hat, and `--` is worse than either.
+
+The same applies to the rest of the house style everyone recognises: no
+"delve", no "it's not just X, it's Y", no three-item lists where two will do, no
+sentence that opens by restating the question.
+
+## 5. Types and constants live in one place
+
+This is a must, and oxlint enforces it (see below) in every app: `apps/dashboard`,
+`packages/app`, `apps/api/src`, `apps/api/scripts`, `apps/server/src` and `apps/server/test`. Outside
+its three trees, an app declares no `type`, `interface` or `enum`, writes no
+inline object type, and holds no constant value. That covers every file
+(components, pages, hooks, providers, stores, lib, utils, config, scripts,
+routes, services) at every depth: a `type` inside a function body counts, and so
+does `const k = 1024` inside one. They live in three trees per app, one file per
+domain, where the domain is the `components/` subfolder, route segment or `lib/`
+area the thing belongs to (`dashboard`, `design-system`, `homepage`, `hooks`, `lib`)
+and `generals` is for app-wide values:
+
+```
+packages/app/types/interfaces/<domain>.ts   interfaces
+packages/app/types/types/<domain>.ts        type aliases and enums
+packages/app/constants/<domain>.ts          constants, tables, palettes, copy blocks (.tsx if a value holds JSX)
+```
+
+`apps/api` has them under `src/` (`apps/api/src/constants/<domain>.ts`,
+`apps/api/src/types/interfaces/<domain>.ts`, `apps/api/src/types/types/<domain>.ts`).
+`apps/api/scripts` uses the `src/` trees. `packages/ui`, `packages/client`, `packages/messages`
+and `packages/opensend` have the same three trees at their root. A domain can sit on both sides:
+what the packages need is in the package's file, and what only the product needs stays in the app's
+file of the same name. Import each name from where it lives, and add a new value to the side that
+needs it.
+
+The packages and tools are held to the same rule, each with the trees its own
+layout already had (`LIBRARY_ROOTS` in `lint/constants.mjs`):
+
+```
+packages/sdk                               ts/<domain>/<Type>.ts (one type per file) and data/
+scripts/                                   the constants.ts and types.ts of each folder
+lint                                       lint/constants.mjs
+```
+
+A `*-paths.ts` registry (rule 11) counts as a tree there too.
+
+```ts
+import type { DashboardScreens } from '@/types/interfaces/dashboard'
+import type { DashboardScreen } from '@/types/types/dashboard'
+import { DASHBOARD_SCREENS } from '@/constants/dashboard'
+```
+
+Three shapes count, whatever they look like at the call site:
+
+- **A named type.** `type Props = …` above a component, or inside it.
+- **An inline object type.** `({ children }: { children: ReactNode })`,
+  `useState<{ id: string } | null>`, `as { data: Uint8Array }` and
+  `ComponentProps<'div'> & { inset?: boolean }` are all declarations; the
+  braces are the type. Name it, move it to `types/interfaces/<domain>.ts`, and
+  name a prop type after its component (`SheetContentProps`, not `Props`).
+- **A constant value, in any casing.** `const LIMIT = 50` at the top of a page,
+  `const settingsCardClass = '…'`, `const steps = [{ … }]` and `const k = 1024`
+  inside a function are the same thing. It moves to `constants/<domain>.ts`
+  under an UPPER_SNAKE name that says what it is (`BYTES_PER_KIBIBYTE`, not
+  `K`). So is a constant that never got a name, which is where they hide:
+  - a default value: `({ size = 28 })`, `(limit = 50)`,
+    `const { history = 'replace' } = options`, `useState(25)`. Default to a
+    named constant, or to the member of the set it belongs to
+    (`folder = FOLDERS.INBOX`). A user-facing default is a paraglide message
+    (rule 7), never an English literal.
+  - a literal table used in place: `['png', 'jpg'].includes(ext)`,
+    `for (const q of [0.85, 0.7])`, `new Set([...]).has(x)`,
+    `({ ACCEPTED: 'Accepted' })[status]`, `git(['rev-parse', 'HEAD'])`. Use
+    `[...NAME]` where the receiver changes the array.
+  - a regex: `/^\d+$/.test(value)` becomes `DIGITS_ONLY.test(value)`. Reuse the
+    constant that already holds the same regex.
+  - a `let` that never changes, and a destructured constant
+    (`const [a, b] = [1, 2]`).
+
+A value that needs a private helper moves with the helper. A value that is really
+computed at runtime is not a constant: give it a camelCase name and leave it where
+it is. Names are unique across all three trees, so grep before you add one.
+
+### The lint rules
+
+`lint/house-rules.mjs` is an oxlint JS plugin, loaded by `.oxlintrc.json`, with
+its tables in `lint/constants.mjs`. Its rule 5 rules cover every app
+(`APP_ROOTS`) and every package or tool (`LIBRARY_ROOTS`). The rule used to live
+only in prose and kept failing, and `docs/house-rules.md` says how:
+
+- `house/types-live-in-types`: any `type`, `interface`, `enum`, `declare
+  global` block, inline object type or inline mapped type outside the trees.
+- `house/constants-live-in-constants`: any `UPPER_SNAKE` const outside the
+  trees, and any const of any casing whose value is constant data (literals,
+  arrays and objects of them, templates of constants, `new
+  Set`/`Map`/`RegExp` of constants), at any depth; the same for a `let` or
+  `var` that never changes and for a destructured declaration.
+- `house/defaults-are-constants`: a parameter or destructuring default, or the
+  initial value of `useState`, `useRef` or `useReducer`, written as a literal.
+- `house/tables-are-constants`: an array, Set or Map holding literals, used in
+  an expression rather than named, or an object literal looked up
+  (`{...}[key]`) or iterated (`Object.entries({...})`) in place.
+- `house/regexes-are-constants`: a regex literal, or a `new RegExp` of
+  constants, written inline.
+- `house/string-sets-are-named`: a hand-written string-literal union or an
+  inline `z.enum([...])`, everywhere in the repo, the trees included.
+- `house/constants-have-types`: a constant in a constants tree with no
+  explicit type. A cast (`as T`) or `satisfies T` counts as one; a function or
+  a thunk is typed by its signature and needs none.
+
+`.husky/pre-commit` runs oxlint over the whole tree with `--deny-warnings`, so
+one violation anywhere stops every commit, and `.husky/pre-push` lints the
+whole tree again. Check your own work before you finish:
+
+```bash
+bunx oxlint@1.80.0 --deny-warnings <files>
+```
+
+Never switch a `house/` rule off, add an `ignorePatterns` entry, or put an
+`oxlint-disable` on a line to get a commit through. Move the declaration. If
+the rule is wrong about a case, fix `lint/house-rules.mjs` and prove it with a
+probe file that must fail and one that must pass. `.oxlintrc.json` has no
+`overrides` block and the tree is at zero, so a finding in your diff is yours.
+
+What the plugin already leaves alone, so no directive is ever needed: generated
+files and `.d.ts`; the root tool configs (`vite.config.ts`,
+`react-router.config.ts`); react-router route-module
+exports (`handle`, `links`, `meta`, `headers`, `config`); aliases (`const Sheet
+= SheetPrimitive.Root`); empty accumulators (`const out: string[] = []`);
+values the file mutates, and a `new Set` or `new Map` it hands to a function
+that may fill it; a `g` or `y` regex inside a function, whose `lastIndex` must
+not be shared; any value that references a function or component declared in
+the same file; in the PascalCase packages, a value built from imported PascalCase modules (a
+command set, a step list); the key union in `Omit` and `Pick`; a trivial
+default or initial value (`true`, `false`, `0`, `1`, `-1`, `''`, `[]`, `{}`,
+`null`); an array built only from named constants (`[LABELS.INBOX]`,
+`[...A, ...B]`) or holding only trivial values (`[false, true]`); and an
+array or object literal that is a property of a larger value (an option bag,
+an OpenAPI or CLI spec), which belongs to that value.
+
+### Every constant has a type, and nothing is `as const`
+
+No `as const`, anywhere, in any file. A constant carries an explicit type
+instead: a named interface or alias from the types trees, or a plain annotation
+(`: number`, `: string[]`, `: CSSProperties`). A type inferred from a literal is
+a type nobody wrote down, so nobody can find it, reuse it or check a value
+against it.
+
+Write down the type TypeScript would infer, named. An object's shape is an
+interface in the types tree, an array of them is `Element[]`, and a property
+that takes several members of a set uses the set's union alias. When the value
+goes straight into a library or app slot, that slot's type is the type
+(`Transition`, `Variants`, `CSSProperties`, `QueryMeta`, `TypewriterTimings`).
+An interface has no implicit index signature, which matters in two places: an
+object that goes into a `Record<string, ...>` slot (a header record, a URL
+filter schema, a Drizzle `columns` map) is a `type` alias of an object type
+instead, because an interface cannot fill that slot (Drizzle silently selects
+every column), and `Object.values` or `Object.entries` on an interface-typed
+set returns `any`, so read a set's values with `valuesOf` from
+`@repo/api/constants/sets` (`#api/constants/sets` in the API).
+
+A set of string members is declared once, as an interface of its members. The
+constant is typed with that interface, and the union comes from the interface.
+A member is then referenced by name and never retyped as a literal:
+
+```ts
+export interface ChartTypes {
+  AREA: 'area'
+  BAR: 'bar'
+  LINE: 'line'
+}
+
+export type ChartType = ChartTypes[keyof ChartTypes]
+
+export const CHART_TYPES: ChartTypes = {
+  AREA: 'area',
+  BAR: 'bar',
+  LINE: 'line',
+}
+```
+
+The interface lives in `types/interfaces/<domain>.ts`, the union in
+`types/types/<domain>.ts` and the object in `constants/<domain>.ts`. A typo in
+either the interface or the object fails to compile, because the two must
+agree. A discriminant names its member through the interface
+(`{ type: ChartTypes['AREA'] }`), and code builds values through the
+constant (`type: CHART_TYPES.AREA`).
+
+The tree holds no `as const`. A Claude Code hook (`scripts/house-lint`) rejects any
+edit that adds one.
+
+Both older shapes are wrong. `export type ChartType = 'area' | 'bar'` gives
+nothing to iterate and nothing to validate an incoming value against, and
+`export const CHART_TYPES = ['area', 'bar'] as const` fixes that but still
+leaves a single member nameless, which is how a renamed member survives as a
+string and crashes a screen at render time. Keys are the UPPER_SNAKE of the
+value (`'fade-in-blur'` is `FADE_IN_BLUR`, `'emails:send'` is `EMAILS_SEND`);
+a value starting with a digit moves the digits to the end (`'2xl'` is `XL2`).
+
+A few sets cannot spell their values in their keys (opaque codes, MIME sets, role-keyed sets); rule 8
+lists them.
+
+Consumers follow from the shape: `Object.values(X)` where a list is needed,
+`z.nativeEnum(X)` rather than `z.enum(X)`, `X.MEMBER` rather than the string.
+In every app the interface and the union live in the types trees and the object
+in `constants/<domain>.ts`, so the types trees never import a constant; in
+`packages/*` the interface, the union and the object sit together in that
+order.
+
+The rule has no shape exemptions. A union that mixes in other members keeps
+them and names the literal part (`ChartTypes[keyof ChartTypes]
+| null`). An inline field union (`role: 'system' |
+'user'`) becomes a named set and a named type. An inline `z.enum([...])`
+becomes a named set and `z.nativeEnum`. Name a set after what it holds
+(`CHAT_ROLES`), not after the field that happens to use it.
+
+A value sent over the wire is referenced through the set that *defines* the
+contract, never through a client lookalike. A render theme is `'light' |
+'dark'`; the user's theme preference also has `'system'`, so building one from
+the other is a bug even when the strings match today. When the web app
+needs a contract set, the set lives in `apps/api/src/constants/<domain>.ts` and
+its type in `apps/api/src/types/types/<domain>.ts`, and the client imports them
+as `@repo/api/constants/<domain>` and `@repo/api/types/types/<domain>`
+(both are wildcard entries in `apps/api/package.json` `exports`). Runtime
+helpers and zod schemas still come through their named `exports` entries
+(`@repo/api/schemas` for wire shapes); never import a router file into the
+client.
+
+Literals stay literal only in generated files and in documentation samples.
+Single-literal discriminants (`{ status: 'idle' }`), numeric arrays and arrays
+of objects are not string sets.
+
+Keep a domain file a leaf. A constant that needs a heavy runtime import (a
+prompt table, a language list) gets its own file, so that a boot module
+importing one small value does not drag 100KB in with it.
+
+In `apps/api` this is a hard rule, because the web bundle imports
+the server's constants files: from inside the app, a `constants/*.ts` file
+value-imports only other `#api/constants/*` files, and imports everything else
+with `import type`. A value import from `lib/`, `db/`, `routes/` or `trpc/`
+makes an import cycle that can crash the server at boot with a
+temporal-dead-zone error, and drags server code into the client. An external
+package is allowed only when it is a small leaf that the client never reaches.
+A value that needs anything else is computed at runtime: camelCase it and leave
+it where it is.
+
+Two carve-outs, both load-bearing:
+
+- Everything `packages/app/scripts/` and the route table reach at runtime is
+  executed by Bun, or by React Router's own loader, outside Vite. Today that is
+  `app/route-groups.ts`, `constants/app-routes.ts`, `constants/scripts.ts`,
+  `constants/system-paths.ts` and the `scripts` and `system-paths` files in the
+  types trees. They must not import anything Vite-only or any React component
+  module. Two scripts reach further, `scripts/prerender-paths.ts` and
+  `scripts/site-files.ts`: they list the public pages, so they load the site
+  map, the docs' navigation and the blog (`constants/homepage-site.ts`,
+  `constants/docs-nav.ts`, `constants/blog-posts.ts`), which Bun can load and
+  which must therefore stay free of anything Vite-only too (no CSS import, no
+  `import.meta.glob`). They import through `@/` like everything else, because Bun reads
+  tsconfig `paths` from the tsconfig nearest the importing file, whatever the
+  working directory. `bunx react-router routes` in `apps/dashboard` and a run of
+  the script you touched are the checks.
+- A registry of components is the one constant that value-imports components.
+  A file holds one component, so each component sits in its own file and the
+  registry, typed like any other constant, imports them. The registry holds
+  references, never JSX, so its file stays `.ts`.
+
+## 6. No relative imports
+
+No import starts with `./` or `../`. Every tree has an alias, and
+`house/imports-use-alias` in `lint/house-rules.mjs` fails the commit on one that
+does not use it. The message names the alias form to write.
+
+| Tree | Alias | Maps to |
+| --- | --- | --- |
+| `packages/app` | `@/*` | the package root, in `packages/app/tsconfig.json`. `apps/dashboard` maps it there too, so its files compile inside the app |
+| `apps/dashboard` | `@/*` | the app's own tree first, which is its pages under `app/`. Everything else it reaches as `@repo/app/*` |
+| `apps/api` | `#api/*` | `./src/*.ts`, a package.json `"imports"` entry |
+| `apps/server` | `#server/*` | `./src/*.ts`, the same kind of entry. It reaches the API as `@repo/api/...` |
+| `packages/ui` | `#ui/*` | the package root, one extension per folder, in the `"imports"` of its package.json |
+| `packages/client` | `#client/*` | the same, and it reaches the blocks as `@repo/ui/*` |
+| `packages/messages` | `#messages/*` | the same |
+| `packages/opensend` | `#opensend/*` | the package root, in the `"imports"` of its package.json |
+| `packages/sdk` | `@/*` | the package root |
+| `scripts` | `@/*`, and `@api/*` for `apps/api/src` | `scripts/tsconfig.json` |
+
+`#api/` is a Node subpath import, not a tsconfig path, so it resolves the
+same in tsc, Bun and Vite from any working directory. Two things
+follow from the pattern mapping to `./src/*.ts`: a directory module is imported
+as `#api/db/index`, not `#api/db`, and a target that is not a `.ts` file
+under `src` needs its own exact key.
+
+**`apps/api` cannot use `@/`.** The web app's typecheck compiles server
+sources, and TypeScript applies one `paths` map to every file in a program, so a
+server file importing `@/lib/utils` resolves to the product code's `lib/utils`,
+and it fails silently rather than loudly.
+
+The web tsconfigs also map the SDK's own `@/` prefixes (`@/core`,
+`@/data`, `@/helpers`, `@/prebuild`, `@/resources`, `@/ts`) to `packages/sdk`. A
+longer prefix wins, so never give the app or `packages/app` a top-level folder by
+one of those names. A package whose types reach the API's types (`packages/client`,
+`packages/opensend`) maps `@/*` to `packages/sdk` for the same reason.
+
+From `apps/dashboard` and `packages/app`, server code is reached only through the `exports` map,
+as `@repo/api/<subpath>`. Never a relative path into `apps/api`, and
+never `@/../api/src/...`, which resolves but is a relative path wearing a
+costume. A module the client needs gets an entry in `apps/api/package.json`
+`exports`; if it lives under `routes/`, move it to `lib/` first.
+
+No route module imports the generated `+types`. A page in `packages/app` compiles inside the app,
+which generates types for its own route table only, so a route takes its argument types
+from `react-router` (`ClientLoaderFunctionArgs`, `MetaArgs`, `LinksFunction`).
+
+A package never imports from an app, and `house/imports-use-alias` refuses `@/` inside one.
+`#ui/`, `#client/`, `#messages/` and `#opensend/` are Node subpath imports like `#api/`. A file
+whose extension differs from its folder's needs an exact key in the `exports` and `imports` of its
+package.json.
+
+`apps/dashboard` and `packages/app` reach a package by its name, as
+`@repo/ui/components/button`, and `@/` in each of them means its own tree and nothing else. A `@/`
+import of a file that lives in a package fails the lint with the path to write, in the app as well:
+a page there imports the product code as `@repo/app/components/...`. A file that lives in a shared
+package is never written again in `packages/app`: `house/shared-files-live-once` refuses it.
+
+Five files are exempt and import only packages or relative files: `app/routes.ts`,
+`react-router.config.ts` and `vite.config.ts` in `apps/dashboard`, and `app/route-groups.ts` and
+`constants/app-routes.ts` in `packages/app`. React Router loads the route table through its own
+vite-node, and Vite loads its own config the same way: no plugins, no alias support. Anything they
+import has to be relative or a package import, all the way down, and the lint
+rule cannot see that far: it flags an `@/` import in the files themselves
+and nothing else. The route files import only the
+path registry, through the package (`@repo/api/constants/app-paths` and
+`/paths`), which vite-node resolves like any package. Keep it that way.
+Nothing else catches a mistake here either, because tsc and oxlint both
+pass and it fails only at `bun run dev` and at build. Run
+`bunx react-router routes` in `apps/dashboard` when you touch them.
+
+## 7. Every user-facing string goes through paraglide
+
+If a person can read it, it is a message key. That covers button and menu
+labels, headings, body copy, placeholders, `aria-label`, `alt`, `title`, toast
+text, error and validation messages, empty states, and the `<title>` and meta
+description of every public page. It does not cover log lines, code samples,
+CSS class names or anything only a developer sees.
+
+The product is written in English, on every surface, and paraglide runs with one
+locale, `en`. Message keys keep copy in one checked place. Never add a locale, a
+translation file, a language preference or a per-language branch.
+
+Call it through `m` and never store the result:
+
+```tsx
+import { m } from '@repo/messages/paraglide/messages'
+
+<Button aria-label={m['common.actions.close']()}>{m['common.actions.cancel']()}</Button>
+```
+
+Inside a constants file, store a thunk instead of the string, as every constants
+file does, so copy is read when it renders:
+
+```ts
+export const COPY_ACTIONS = [{ value: 'copy', label: () => m['common.actions.copy']() }]
+```
+
+Adding a string is one change, not two, and it happens WHEN THE TEXT IS
+WRITTEN, not afterwards. Put the English in `packages/messages/messages/en.json` in the
+same change as the code that reads it. Never land code that reads a key that
+does not exist yet: paraglide compiles one module per key, so `m['x']()` on a
+missing key is `undefined()` and the screen throws for whoever opens it.
+Placeholders such as `{count}` and `{when}` are code. Removing a feature means
+removing its keys.
+
+No gate checks message keys at the moment: the checker went with the old apps
+and a new one has not been written. So two things are on you. A key called in
+code that `en.json` does not define renders as nothing or throws, and a key in
+`en.json` that no code reads is copy nobody sees.
+
+The prose of the docs pages is typed constants too (`packages/app/constants/docs-pages-*.ts`),
+because it is built from the API's constants and the generated reference. Their labels and table
+heads are message keys, under `docs`.
+
+The dashboard's own copy does not follow this rule yet. Its labels,
+descriptions and empty states are typed constants in
+`packages/app/constants/dashboard*.ts`, and moving them into `en.json` is open
+work (`docs/dashboard.md`, Not built yet). Until that is done, new dashboard
+copy goes beside the screen's existing copy, so the move stays one job. The
+homepage's copy is in `en.json`, under `homepage`, and that group is written by
+its own script: never edit it by hand.
+
+### What the server says is user-facing too
+
+An error message the API returns and the dashboard renders is read by a person,
+so it obeys this rule as well. An error whose only text is prose puts copy in
+the API, outside `en.json`.
+
+So a thrown error carries a KEY, and the client renders it:
+
+```ts
+throw refused(DASHBOARD_REFUSALS.DOMAIN_TAKEN)
+
+toast.error(title, { description: shownMessage(error, fallback) })
+```
+
+Every refusal in `DASHBOARD_REFUSAL_DETAILS` names a `messageKey` under
+`errors.dashboard`, with the English prose beside it for REST and logs:
+developers read those, not end users. `shownMessage` from
+`@repo/client/lib/shown-error` renders the keyed message first and the fallback
+the screen owns second, and never the server's raw text.
+`toast.error(error.message || ...)` is the WRONG shape: it prefers the server's
+prose to the message the app owns. A new refusal adds its key to `en.json` in
+the same change, or the person sees the fallback.
+
+### Two things nothing checks
+
+Only a person or a diff catches these:
+
+- A string that never became a key at all. Scan the source for bare English in
+  JSX, `aria-label`, `title`, `placeholder` and copy fields in constants.
+- A call that passes no arguments to a message that has a placeholder. Paraglide
+  compiles `{name}` to a read of `inputs.name`, so `m['x']()` throws for whoever
+  renders it. When a message gains a placeholder, grep every call to it.
+
+`packages/messages/project.inlang/settings.json` lists the one locale, and paraglide
+resolves every call to it (strategy `baseLocale`). `getLocale()` always answers
+`en`, so `Intl` formatting that passes it reads English.
+
+## 8. Names follow one convention
+
+Every name says what the thing is, in the casing its kind uses:
+
+| Kind | Form | Example |
+| --- | --- | --- |
+| Source file | kebab-case | `home-content.tsx`, `sender-profile.ts` |
+| Component | PascalCase, named after its file | `home-content.tsx` exports `HomeContent` |
+| Hook | `use` + PascalCase, in `hooks/use-<name>.ts` of its tree, named after it | `useIsMobile` in `use-is-mobile.ts` |
+| Function, variable, zod schema | camelCase | `convertJsonToHtml`, `sendEmailRequest` |
+| Type, interface | PascalCase, no `I`/`T` prefix | `OutgoingMessage`, not `IOutgoingMessage` |
+| Prop type | the component's name + `Props` | `TemplateCanvasProps` for `TemplateCanvas` |
+| Constant | UPPER_SNAKE | `BYTES_PER_KIBIBYTE` |
+| Copy thunk with no parameters | UPPER_SNAKE | `AUDIENCE_EMPTY_TITLE` |
+| Helper that takes arguments | camelCase, even in a constants file | `audienceEmptyCopy(name)` |
+| Keyed set key | the UPPER_SNAKE of its value | `'fade-in-blur'` is `FADE_IN_BLUR` |
+
+Acronyms are written as words: `Ai`, `Api`, `Html`, `Json`, `Oauth`, `Url`, `Id` (`AiChat`,
+`useAiSidebar`). Upstream names we vendor keep their spelling (`InputOTP*` from shadcn).
+
+There are no enums and no `as const`. A set of values is an interface, a constant typed with it and
+a union derived from the interface (rule 5).
+
+Only default-export where a framework demands it: React Router route modules under `app/` in
+`apps/dashboard` and `packages/app`, and tool configs. Everything else exports by name.
+
+A few set keys cannot spell their value and are named for their role instead. Leave them as they
+are: opaque codes (hex colours, ID prefixes like `'thr'`, durations like `'1d'`, SQLSTATE codes),
+MIME sets whose keys drop the `image/` prefix, sets keyed by role (`LIST_NAV_KEYS`), the path
+registries (rule 11), whose keys name the page or endpoint so a URL can change without renaming
+its key, and a value that is empty.
+
+Some names are deliberately left alone: `packages/sdk` uses PascalCase files by design, and each
+file there has one default export that its folder's barrel re-exports by name. The `app` route
+folders of the web app are route ids. tRPC procedure names and REST paths are API surface.
+
+Two `house/` rules enforce the mechanical part: `house/file-names-are-kebab-case` and
+`house/exports-are-named`. The rest is on you. Grep before you name something.
+
+## 9. Every toast has a description
+
+A toast is a title and a line that says what happened next or what to do about it. `20 marked as
+read` on its own is half a notification. The wrapper in `packages/ui/lib/toast.ts` enforces it:
+`ToastDetails` in `types/types/lib.ts` makes `description` a required, non-empty `ReactNode`, and
+`toast.promise` takes a `{ message, description }` object (or a function returning one) for both
+`success` and `error`, so a bare string does not compile.
+
+- Import `toast` from `@repo/ui/lib/toast`. Only that file and `packages/ui/components/toaster.tsx`
+  import `sonner`.
+- Never widen the type back to optional, never pass `description: ''` or `undefined`, and never
+  reach for `toast.custom` to dodge it. `toast.custom` is for toasts whose body is its own layout,
+  which carries its own second line.
+- The description is copy, so it is a paraglide key (rule 7) and follows rule 4.
+
+## 10. Enter submits every form
+
+Anything with an input and a create, save, add, rename or update button submits on Enter. That is
+an accessibility rule, not a nicety: a keyboard user should never have to tab to the button.
+
+- In a dialog, pass `onFormSubmit` to `DialogContent`. The frame becomes the `<form>`, the
+  `frameActions` and any `DialogFooter` sit inside it, and the primary button is `type="submit"`
+  with no `onClick`. Every other button in it stays `type="button"`.
+- Anywhere else, wrap the fields in `<form onSubmit={...}>` with `event.preventDefault()` and make
+  the action button `type="submit"`. Do not bind `onKeyDown` for Enter on each input.
+- `Textarea` keeps Enter for new lines and submits its form on `mod+Enter` by itself.
+- A disabled submit (empty required field, pending mutation) must also stop the Enter path, so
+  guard the handler with the same condition that disables the button.
+
+## 11. Every path is a constant
+
+A path is written once, in a registry, and everything else refers to its key. Change a URL in its
+registry and the router, every link, the API and the SDK follow.
+
+| Registry | File in `apps/api/src/constants` | Holds |
+| --- | --- | --- |
+| `APP_PATHS` | `app-paths.ts` | every web route, the public pages included |
+| `API_PATHS`, `AUTH_ENDPOINT_PATHS` | `api-paths.ts` | everything the Worker serves, as full Hono patterns, and the platform paths the SDK calls |
+| `DOCS_PATHS` | `docs-paths.ts` | the docs pages that code links to |
+| `GOOGLE_DNS_PATHS`, `GITHUB_API_PATHS` | `vendor-paths.ts` | third-party API paths |
+
+They live in the API package because every package imports it: `#api/constants/app-paths` inside
+the API, `@repo/api/constants/app-paths` everywhere else. A path that only one package uses and
+that is not a URL, such as a build script's file-system path, goes in that package's own
+`constants/<name>-paths.ts` (`SYSTEM_PATHS` in `packages/app`).
+
+- Keys name the role, not the URL: `DASHBOARD_API_KEYS: '/dashboard/api-keys'`. A URL can
+  then change without renaming a key. This is the one family of sets that does not spell its
+  values (rule 8).
+- Each registry is an interface of literal members in the matching
+  `types/interfaces/<name>-paths.ts` and an object typed with it. Add a key to both.
+- Params go through `fillPath(APP_PATHS.DASHBOARD_DOMAIN, { id })` from
+  `apps/api/src/constants/paths.ts`. It checks the params against the pattern and encodes each
+  value, so never encode a value first. Keep a query or a hash outside it.
+- Docs and SDK manifests show `openApiPath(pattern)`, which reads `/domains/{id}`.
+- The React Router table (`app/route-groups.ts`, `constants/app-routes.ts`) is built from
+  `APP_PATHS`. `bunx react-router routes --json` must not change when you refactor around it.
+
+`house/paths-are-constants` in `lint/house-rules.mjs` enforces it everywhere outside the registry
+files (any `*-paths.ts`). It flags a string that starts with `/` and a letter, a template that
+starts with one, and path segments appended to a registry key (`${APP_PATHS.DASHBOARD}/${id}`).
+Joining a file-system registry (`SYSTEM_PATHS` and the like) is allowed, and so are a trailing `/`
+or `/*` for a prefix check, a regex built from a key, and prose after a key.
+
+## 12. Everything a person can do, a program can do
+
+The dashboard is one way to use the product. A program is another, with the same reach: anything a
+person can do in the dashboard, a key can do over REST, a script can do through the SDK and the
+CLI, and an agent can do over MCP and in the assistant. A capability is finished when it is on all
+of them, documented, in the same change.
+
+That costs nothing extra here, because a method is declared once. `defineDashboardMethod` takes its
+namespace and call, its title and description, its effect, the scope it needs, its HTTP verb and
+path, its input and output schemas, a sample and the function that runs it. Listing it in
+`apps/api/src/lib/dashboard/methods.ts` and adding its one line to
+`apps/api/src/trpc/dashboard/index.ts` gives it every surface:
+
+| Surface | Where it comes from |
+| --- | --- |
+| REST | `routes/dashboard/rest.ts` mounts every listed method at its verb and path under `/v1` |
+| tRPC | the one line in `trpc/dashboard/index.ts`, which the dashboard calls |
+| OpenAPI | the document at `/v1/openapi.json`, built from the list |
+| MCP | one tool per method, named after its namespace and call |
+| Assistant | the same tools: a read runs, and a change comes back as a proposal to confirm |
+| SDK and CLI | `packages/opensend`, whose method and input tables `bun run sdk:methods` writes |
+| Reference | the API page in the dashboard, which reads the method catalog |
+| Docs | the pages under `/docs`, whose reference `bun run docs:reference` writes with examples it ran |
+
+So never build a capability beside the list: no hand-written route, no tRPC procedure with its own
+logic, no dashboard-only request. If the dashboard needs it, it is a method.
+
+The rules hold on every surface, because one function is behind them all: the scope the method
+checks, the member's role, a key limited to one domain, the plan limits and whose data it is.
+
+What is not a tool or a method, and why: signing in and its callbacks (a person does those), the
+events the platform and the payment provider post to us (other systems call them), the unsubscribe
+page (a recipient opens it), the copies of images under `/v1/files/` (a recipient's mail app opens
+them), the contact form of the public site at `/v1/support` (a visitor with no account and no key
+writes it, and it mails the team), and the assistant's own chat methods, which are on REST and tRPC but
+are not tools, because the assistant is not one of its own tools. Two methods are closed to
+programs on purpose. `workspace.close` answers only its signed-in owner and is not a tool, so a
+leaked key or a model's mistake cannot wipe a workspace. `server.update`, on a server of one's
+own, answers only the signed-in owner of that server and is not a tool either: a key belongs to
+one workspace, and the server's settings govern all of them. For the same reason only that owner
+is given the link of an invitation (`invitationUrl`), which makes an account. Anything else that
+only the dashboard can do is a gap: close it in the change that finds it.
+
+The gates are tests. `test/dashboard-sdk.test.ts` fails while the generated SDK tables differ from
+the list, `test/dashboard-group.test.ts` checks REST, the OpenAPI document, the catalog and MCP
+against it, and `test/dashboard-docs.test.ts` fails while the docs reference is stale, while a
+parameter or a returned field has no description, or while a printed example does not give the
+printed answer. It also sends every tool's example through the assistant, which is a client of the
+MCP layer and has no tool list of its own (`docs/dashboard.md`, Ask anything).
+`test/dashboard-coverage.test.ts` fails while a method has no screen in `packages/app`, or while a
+screen does something that is not also a tool, apart from the few a person alone may do. So a
+method ships with a `.describe()` on every field, a `sample` that runs and a screen
+(`docs/dashboard.md`, The docs).
+
+```bash
+cd apps/api && bun run sdk:methods && bun run docs:reference && bun run test
+```
+
+## 13. The product name lives in one config
+
+The name is written once, in `apps/api/src/constants/product-config.ts`, and everything else reads
+it:
+
+- `PRODUCT_CONFIG` holds `NAME`, `DOMAIN`, `KEY_PREFIX` (the start of every API key), `PACKAGE_SCOPE` (the
+  npm organisation the packages are published under, `open-send`), the repository's owner
+  and name (`opensendhq/opensend`) and `SOCIAL_HANDLE`, the
+  one handle of its accounts on X and LinkedIn. Below it, the same file derives the rest: `PRODUCT_NAME`, `PRODUCT_SLUG` (the name
+  in lowercase letters and digits), `PRODUCT_CLASS` (the name as the SDK's class is spelled),
+  `PRODUCT_ENV_PREFIX`, `PRODUCT_KEY_PREFIX`, `PRODUCT_PACKAGE` (the SDK's name on npm,
+  `@open-send/opensend`), `PRODUCT_SERVER_PACKAGE` and `PRODUCT_SERVER_COMMAND`,
+  `PRODUCT_REPOSITORY_URL`, `PRODUCT_X_URL`, `PRODUCT_LINKEDIN_URL` and `productTitle(page)` for a page title. Import them as `#api/constants/product-config` in `apps/api` and as
+  `@repo/api/constants/product-config` everywhere else. If you need a value it does not derive
+  yet, add it there.
+- Renaming the product is a change to `NAME`. These follow the name by hand, because a tool
+  outside the code reads them: the folder, the package name, the command and the import alias of
+  the SDK (`packages/opensend`, with its entries in `lint/constants.mjs` and `.husky/pre-push`),
+  the names its code exports and the names of its environment values, the Worker names in
+  `apps/api/wrangler.dashboard.jsonc`, and the server package with its install script (`name` and
+  `bin` in `apps/server/prebuild/package.json`, `NAME` and the scope in
+  `apps/server/deploy/install.sh`). A test in `apps/server` fails while the script and the config
+  disagree. The scope is also written in the `name` of `packages/opensend/package.json`, in the
+  dependency of `apps/api` and in every import of the SDK there. The logo is the paths in
+  `packages/ui/constants/product-logo.ts`.
+- The product was called Resendless until 2026-12-05. Nothing the product reads carries that
+  word any more. That evening the owner asked for it to be replaced everywhere before the first
+  deploy: the values moved to the envless product `opensend` (see Environment), production got
+  a new D1 database, `opensend`, and `DASHBOARD_SEAL_SALT` became `opensend:platform`. The salt
+  is now fixed for good: every secret production stores is sealed with it, so never change it
+  again, whatever the product is called later. A local database made before that day holds
+  sealed values nothing can read any more (start it afresh). The old database `resendless` and
+  the old envless product still exist, unread: removing them is the owner's.
+- The domain is in the config too: `DOMAIN`, with `PRODUCT_DOMAIN`, `PRODUCT_SITE_URL`,
+  `PRODUCT_API_HOST` and `PRODUCT_API_URL` derived from it (the site on the apex, the API on
+  `api.`). It names our cloud and nothing else: the default address of the SDK and the CLI, and
+  the examples in the docs. A running copy never reads it. Its own addresses come from the
+  environment (`API_URL`, `APP_URL`, `COOKIE_DOMAIN`), so the same build runs on any host, and
+  a page that shows the address of the API it talks to prints `BACKEND_URL`, never the config.
+  One thing follows the domain by hand, because it is published on its own:
+  `OPENSEND_DEFAULT_URL` in `packages/opensend/constants/client.ts`, which
+  `test/dashboard-sdk.test.ts` holds equal to `PRODUCT_API_URL`.
+- No sentence may need a particular name to read right: never put "a" or "an" directly before the
+  name. Put a noun after it or rephrase.
+- No identifier contains the name: a component is `AppMark`, a helper `productTitle`.
+- Anything people typed or pasted somewhere outside the product (a key, a webhook signature
+  header) follows the config and keeps working after a rename.
+
+`apps/api/src/constants/app-config.ts` is a second, older config, and it is not the product's. It
+holds the name and the hosts of the platform the SDK talks to. The SDK reads its origin from it,
+the homepage names the platform with `APP_NAME`, and a few shared blocks read it too. Do not add
+product values to it, and do not read it to name the product.
+
+The gate: `house/names-come-from-config` (oxlint) refuses the name or the domain in
+`app-config.ts` written inline in code. Nothing refuses the product's own name written inline yet,
+so that part is on you.
+
+Every workspace package but one is named `@repo/<folder>` (`@repo/api`, `@repo/ui`, `@repo/sdk`,
+...), and code imports them by those names. The exception is `packages/opensend`, which carries
+the name it will be published under, `@open-send/opensend`.
+
+## 14. One branch, and commits have one format
+
+There is one branch, `main`. Everyone, people and agents alike, commits on `main` and pushes `main`,
+and no other branch is ever created: not on this machine, not on GitHub, not for a worktree and not
+for a pull request. Code ships by pushing to it. Work in the one checkout, and because several
+sessions share it, stage only the files you changed (`git add <file>`, never `git add -A` or
+`git commit -a`).
+
+Every commit subject is a Conventional Commit: a type, an optional lowercase scope in brackets, an
+optional `!` for a breaking change, a colon and a space, then what changed.
+
+- Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` and
+  `revert`.
+- Examples: `feat: add booking analytics`, `fix(mcp): give every tool parameter its own type`,
+  `chore(workers): turn on invocation logs for every Worker`.
+- The merge and revert subjects git writes itself (`Merge branch ...`, `Revert "..."`) pass as they
+  are.
+
+`scripts/git-rules/` enforces both, in every client that runs the hooks, GitKraken included:
+`.husky/commit-msg` refuses a subject that breaks the format, `.husky/pre-commit` refuses a commit
+on any branch but `main` (a detached HEAD, as in a rebase, still commits), and `.husky/pre-push`
+refuses pushing any branch but `main` and checks every commit that is not on the remote yet, so a
+commit made with `--no-verify` is caught before it leaves. Deleting a branch on the remote still
+goes through, so an old one can be cleaned up. The tests are `bun test git-rules` in `scripts`.
+
+The hooks are the gate: nothing on the host enforces these rules.
+
+## 15. Every dev port is one digit four times
+
+A local dev server listens on a port from 1111 to 9999 with one digit repeated, so a number on
+screen tells you what it is. `scripts/ports.sh` declares each one, and each process in `mprocs.yaml`
+carries its port in its name.
+
+| Port | What listens | Variable |
+| --- | --- | --- |
+| 2222 | The API Worker | `API_PORT` |
+| 4444 | The web app | `DASHBOARD_PORT` |
+
+- 6666 is the one slot a browser cannot open. The Fetch standard lists it as a bad port, so Chrome
+  answers `ERR_UNSAFE_PORT` whatever is listening, and Node's built-in `fetch` refuses it too. It
+  stays empty, and only what no browser opens may ever sit there.
+- 1111, 3333, 5555, 7777, 8888 and 9999 are free. A new dev server takes one of them and declares
+  it in `scripts/ports.sh`, and never reaches for a number outside the set.
+- The API Worker's inspector is the one exception: `1` before the API port (12222,
+  `API_INSPECTOR_PORT`), since only a debugger connects to it.
+- The rule covers local dev servers and nothing else. The `localhost` samples in customer docs
+  stay as they are.
+
+## Reminders
+
+- Never run `bun run check`, `bun run format` or `bun run check:format`. They touch the whole
+  tree. Target single files.
+- Several Claude sessions work in this one checkout at once, all on `main`. Nobody creates a
+  branch or a worktree. Claim files and migration numbers before editing them, and commit only the
+  files you changed.
+- Never deploy from this machine (see Build & Deploy). Setting a Worker secret with
+  `wrangler secret put` or `bulk` is allowed.

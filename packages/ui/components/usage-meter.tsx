@@ -1,0 +1,31 @@
+import { Progress } from '#ui/components/progress'
+import { USAGE_WARN_SHARE } from '#ui/constants/shell'
+import { PROGRESS_TONES } from '#ui/constants/ui'
+import { cn } from '#ui/lib/utils'
+import type { UsageMeterProps } from '#ui/types/interfaces/shell'
+import { getLocale } from '@repo/messages/paraglide/runtime'
+
+export function UsageMeter({ label, used, limit, caption, format, className }: UsageMeterProps) {
+  const locale = getLocale()
+  const show = format ?? ((value: number) => value.toLocaleString(locale))
+  const share = limit > 0 ? used / limit : 0
+  const tone =
+    share >= 1
+      ? PROGRESS_TONES.ERROR
+      : share >= USAGE_WARN_SHARE
+        ? PROGRESS_TONES.WARN
+        : PROGRESS_TONES.DEFAULT
+
+  return (
+    <div className={cn('grid gap-1.5', className)}>
+      <div className="flex items-baseline justify-between gap-3 text-support leading-5">
+        <span className="text-foreground truncate font-medium">{label}</span>
+        <span className="text-muted-foreground shrink-0 font-mono text-xs tabular-nums">
+          {show(used)} / {show(limit)}
+        </span>
+      </div>
+      <Progress value={share * 100} tone={tone} size="sm" aria-label={label} />
+      {caption ? <p className="text-muted-foreground text-xs leading-4">{caption}</p> : null}
+    </div>
+  )
+}

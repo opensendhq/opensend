@@ -1,0 +1,238 @@
+import { DashboardSignInFrame } from '@/components/dashboard/dashboard-sign-in-frame'
+import {
+  DASHBOARD_SIGN_IN_CODE_INSTEAD,
+  DASHBOARD_SIGN_IN_CODE_TITLE,
+  DASHBOARD_SIGN_IN_DESCRIPTION,
+  DASHBOARD_SIGN_IN_ENTER_KEY,
+  DASHBOARD_SIGN_IN_HEADING,
+  DASHBOARD_SIGN_IN_OFF,
+  DASHBOARD_SIGN_IN_PASSWORD_ACTION,
+  DASHBOARD_SIGN_IN_PASSWORD_DESCRIPTION,
+  DASHBOARD_SIGN_IN_PASSWORD_LABEL,
+  DASHBOARD_SIGN_IN_PROVIDERS,
+  DASHBOARD_SIGN_IN_RULE_CLASS,
+  DASHBOARD_SIGN_IN_STEPS,
+  DASHBOARD_SIGN_IN_UNREACHABLE,
+  dashboardSignInLocalNote,
+} from '@/constants/dashboard-sign-in'
+import { useDashboardSignIn } from '@/hooks/use-dashboard-sign-in'
+import { ArrowLeft, Warning } from '@phosphor-icons/react'
+import { BotCheck } from '@repo/ui/components/bot-check'
+import { Button } from '@repo/ui/components/button'
+import { ProviderMark } from '@repo/ui/components/provider-mark'
+import { Field } from '@repo/ui/components/field'
+import { Input } from '@repo/ui/components/input'
+import { Kbd } from '@repo/ui/components/kbd'
+import { Notice } from '@repo/ui/components/notice'
+import { OtpCodeInput } from '@repo/ui/components/otp-code-input'
+import { useEffect, useId, useRef } from 'react'
+
+export function DashboardSignIn() {
+  const emailId = useId()
+  const passwordId = useId()
+  const problemId = useId()
+  const submit = useRef<HTMLButtonElement>(null)
+  const state = useDashboardSignIn()
+  const { options, prefilled, attempt } = state
+  const coding = state.step === DASHBOARD_SIGN_IN_STEPS.CODE
+
+  useEffect(() => {
+    if (coding && prefilled) submit.current?.focus()
+  }, [coding, prefilled, attempt])
+
+  const withPassword = options?.password === true
+  const mailOff = options !== undefined && !options.email
+  const closed = mailOff && !withPassword && !options.google && !options.github
+  const emailOff = mailOff && !withPassword
+  const providers = withPassword
+    ? DASHBOARD_SIGN_IN_PROVIDERS.filter((entry) => options[entry.id])
+    : DASHBOARD_SIGN_IN_PROVIDERS
+  const intro =
+    withPassword && providers.length === 0
+      ? DASHBOARD_SIGN_IN_PASSWORD_DESCRIPTION
+      : DASHBOARD_SIGN_IN_DESCRIPTION
+
+  return (
+    <DashboardSignInFrame
+      title={coding ? DASHBOARD_SIGN_IN_CODE_TITLE : DASHBOARD_SIGN_IN_HEADING}
+      description={coding ? `We sent it to ${state.email.trim().toLowerCase()}.` : intro}
+    >
+      <div role="alert" className="flex flex-col gap-2 empty:hidden">
+        {state.unreachable ? (
+          <Notice tone="bad" icon={Warning}>
+            {DASHBOARD_SIGN_IN_UNREACHABLE}
+          </Notice>
+        ) : null}
+        {closed ? (
+          <Notice tone="warn" icon={Warning}>
+            {DASHBOARD_SIGN_IN_OFF}
+          </Notice>
+        ) : null}
+        {state.fault ? (
+          <Notice tone="bad" icon={Warning}>
+            {state.fault}
+          </Notice>
+        ) : null}
+      </div>
+
+      {coding ? (
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(event) => {
+            event.preventDefault()
+            state.confirmCode()
+          }}
+        >
+          {state.localCode ? (
+            <Notice>{dashboardSignInLocalNote(state.localCode)}</Notice>
+          ) : null}
+          <OtpCodeInput
+            key={attempt}
+            value={state.code}
+            onChange={state.setCode}
+            onComplete={prefilled ? undefined : (code) => state.confirmCode(code)}
+            autoFocus={!prefilled}
+            label="Sign-in code"
+          />
+          {state.problem ? (
+            <p role="alert" className="text-destructive text-support leading-5">
+              {state.problem}
+            </p>
+          ) : null}
+          <Button ref={submit} type="submit" isLoading={state.busy}>
+            Sign in
+            <Kbd
+              aria-hidden
+              keys={DASHBOARD_SIGN_IN_ENTER_KEY}
+              tone="inverted"
+              className="hidden sm:inline-flex"
+            />
+          </Button>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Button type="button" variant="quiet" size="sm" onClick={state.startAgain}>
+              <ArrowLeft />
+              Another address
+            </Button>
+            <Button
+              type="button"
+              variant="quiet"
+              size="sm"
+              disabled={state.busy || state.waitSeconds > 0}
+              onClick={state.askForCode}
+            >
+              {state.waitSeconds > 0
+                ? `Send again in ${state.waitSeconds}s`
+                : 'Send again'}
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <>
+          <div className="flex flex-col gap-2 empty:hidden">
+            {providers.map((entry) => (
+              <Button
+                key={entry.id}
+                type="button"
+                variant="outline"
+                disabled={state.busy}
+                onClick={() => state.continueWith(entry.id)}
+              >
+                <ProviderMark provider={entry.id} />
+                {entry.label}
+              </Button>
+            ))}
+            {state.notice ? (
+              <p role="status" className="text-muted-foreground text-support leading-5">
+                {state.notice}
+              </p>
+            ) : null}
+          </div>
+          {providers.length > 0 ? (
+            <div
+              aria-hidden
+              className="text-muted-foreground flex items-center gap-3 text-xs"
+            >
+              <span className={DASHBOARD_SIGN_IN_RULE_CLASS} />
+              or
+              <span className={DASHBOARD_SIGN_IN_RULE_CLASS} />
+            </div>
+          ) : null}
+          <form
+            noValidate
+            className="flex flex-col gap-3"
+            onSubmit={(event) => {
+              event.preventDefault()
+              if (withPassword) state.signInWithPassword()
+              else state.askForCode()
+            }}
+          >
+            <Field
+              label="Email"
+              htmlFor={emailId}
+              error={withPassword ? undefined : state.problem}
+              errorId={withPassword ? undefined : problemId}
+              collapseError
+            >
+              <Input
+                id={emailId}
+                type="email"
+                name="email"
+                autoComplete="email"
+                autoFocus
+                placeholder="name@example.com"
+                value={state.email}
+                disabled={emailOff}
+                aria-invalid={state.problem ? true : undefined}
+                aria-describedby={problemId}
+                onChange={(event) => state.setEmail(event.target.value)}
+              />
+            </Field>
+            {withPassword ? (
+              <Field
+                label={DASHBOARD_SIGN_IN_PASSWORD_LABEL}
+                htmlFor={passwordId}
+                error={state.problem}
+                errorId={problemId}
+                collapseError
+              >
+                <Input
+                  id={passwordId}
+                  type="password"
+                  name="password"
+                  autoComplete="current-password"
+                  value={state.password}
+                  aria-invalid={state.problem ? true : undefined}
+                  aria-describedby={problemId}
+                  onChange={(event) => state.setPassword(event.target.value)}
+                />
+              </Field>
+            ) : null}
+            <Button type="submit" isLoading={state.busy} disabled={emailOff}>
+              {withPassword ? DASHBOARD_SIGN_IN_PASSWORD_ACTION : 'Continue with email'}
+              <Kbd
+                aria-hidden
+                keys={DASHBOARD_SIGN_IN_ENTER_KEY}
+                tone="inverted"
+                className="hidden sm:inline-flex"
+              />
+            </Button>
+            {withPassword && !mailOff ? (
+              <Button
+                type="button"
+                variant="quiet"
+                size="sm"
+                disabled={state.busy}
+                onClick={state.askForCode}
+              >
+                {DASHBOARD_SIGN_IN_CODE_INSTEAD}
+              </Button>
+            ) : null}
+          </form>
+        </>
+      )}
+      {state.botCheck ? (
+        <BotCheck siteKey={state.botCheck} round={state.botRound} onToken={state.setBotToken} />
+      ) : null}
+    </DashboardSignInFrame>
+  )
+}

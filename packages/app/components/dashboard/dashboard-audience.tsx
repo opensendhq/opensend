@@ -1,0 +1,307 @@
+import { DASHBOARD_EXPORT_CONTACTS } from '@/constants/dashboard-export'
+import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
+import { useDashboardExport } from '@/hooks/use-dashboard-export'
+import {
+  DASHBOARD_CONTACT_COLUMNS,
+  DASHBOARD_CONTACT_FIELDS,
+  DASHBOARD_CONTACT_STATUS_FILTERS,
+  DASHBOARD_FILTER_ALL,
+  dashboardEmpty,
+} from '@/constants/dashboard-lists'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { DASHBOARD_LIVE_MS, DASHBOARD_LOADING_TITLE } from '@/constants/dashboard-live'
+import {
+  BellSlash,
+  BellRinging,
+  Plus,
+  Trash,
+  UploadSimple,
+  UserMinus,
+} from '@phosphor-icons/react'
+import { DashboardContactsImport } from '@/components/dashboard/dashboard-contacts-import'
+import { DASHBOARD_CONTACTS_IMPORT_LABEL } from '@/constants/dashboard-contacts-import'
+import { MenuActionItem } from '@repo/ui/components/menu-action-item'
+import { DashboardContactSheet } from '@/components/dashboard/dashboard-contact-sheet'
+import { DASHBOARD_PEOPLE_MISSING_CODE } from '@/constants/dashboard-people'
+import { errorCode } from '@repo/client/lib/query-errors'
+import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
+import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
+import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
+import { DASHBOARD_CONTACT_STATUSES } from '@repo/api/constants/dashboard-sets'
+import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
+import { DashboardMissing } from '@/components/dashboard/dashboard-missing'
+import type { DashboardContact } from '@/types/interfaces/dashboard-lists'
+import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
+import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
+import { DashboardPager } from '@/components/dashboard/dashboard-pager'
+import { dashboardActionsColumn } from '@/constants/dashboard-columns'
+import { contactRowOf, dashboardFilterOf } from '@/lib/dashboard-rows'
+import { DASHBOARD_ACTION_KEYS } from '@/constants/dashboard-actions'
+import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import { ActionButton } from '@repo/ui/components/action-button'
+import { SearchField } from '@repo/ui/components/search-field'
+import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
+import { useDashboardList } from '@/hooks/use-dashboard-list'
+import { DataTable } from '@repo/ui/components/data-table'
+import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { valuesOf } from '@repo/api/constants/sets'
+import { toast } from '@repo/ui/lib/toast'
+import { useParams } from 'react-router'
+import { useState } from 'react'
+
+export function DashboardAudience() {
+  const api = useDashboard()
+  const queryClient = useQueryClient()
+  const { id = '' } = useParams()
+  const { creating, setCreating } = useDesignSystemCreate()
+  const rows = useDashboardList()
+  const [status, setStatus] = useState(DASHBOARD_FILTER_ALL)
+  const [removing, setRemoving] = useState<DashboardContact | null>(null)
+  const [opened, setOpened] = useState<string | null>(null)
+  const [importing, setImporting] = useState(false)
+  const audience = useQuery(
+    api.audiences.get.queryOptions({ id }, { refetchInterval: DASHBOARD_LIVE_MS.SLOW }),
+  )
+  const exporter = useDashboardExport(DASHBOARD_EXPORT_CONTACTS, (window) =>
+    queryClient.fetchQuery(
+      api.contacts.list.queryOptions({
+        audienceId: id,
+        q: rows.search,
+        status: dashboardFilterOf(status, valuesOf(DASHBOARD_CONTACT_STATUSES)),
+        limit: window.limit,
+        offset: window.offset,
+      }),
+    ),
+  )
+  const list = useQuery(
+    api.contacts.list.queryOptions(
+      {
+        audienceId: id,
+        q: rows.search,
+        status: dashboardFilterOf(status, valuesOf(DASHBOARD_CONTACT_STATUSES)),
+        ...rows.window,
+      },
+      { placeholderData: keepPreviousData, refetchInterval: DASHBOARD_LIVE_MS.SLOW },
+    ),
+  )
+  const refresh = () => {
+    void queryClient.invalidateQueries(api.contacts.pathFilter())
+    void queryClient.invalidateQueries(api.audiences.pathFilter())
+    void queryClient.invalidateQueries(api.workspace.pathFilter())
+  }
+  const create = useMutation(
+    api.contacts.create.mutationOptions({
+      onSuccess: (contact) => {
+        refresh()
+        toast.success('Contact added', { description: `${contact.email} is subscribed.` })
+      },
+      onError: dashboardFailed('Contact not added'),
+    }),
+  )
+  const join = useMutation(
+    api.audiences.join.mutationOptions({
+      onSuccess: (contact) => {
+        refresh()
+        toast.success('Contact added', {
+          description: `${contact.email} was a contact already and is in this audience now.`,
+        })
+      },
+      onError: dashboardFailed('Contact not added'),
+    }),
+  )
+  const leave = useMutation(
+    api.audiences.leave.mutationOptions({
+      onSuccess: (contact) => {
+        refresh()
+        toast.success('Removed from audience', {
+          description: `${contact.email} stays a contact.`,
+        })
+      },
+      onError: dashboardFailed('Not removed from audience'),
+    }),
+  )
+  const add = async (email: string, firstName: string, lastName: string) => {
+    const known = await queryClient
+      .fetchQuery(api.contacts.get.queryOptions({ id: email }, { staleTime: 0, retry: false }))
+      .catch((error: unknown) => {
+        if (errorCode(error) === DASHBOARD_PEOPLE_MISSING_CODE) return null
+        throw error
+      })
+    if (known) return join.mutateAsync({ id, contact: known.id })
+    return create.mutateAsync({ email, firstName, lastName, audienceIds: [id] })
+  }
+  const update = useMutation(
+    api.contacts.update.mutationOptions({
+      onSuccess: (contact) => {
+        refresh()
+        const subscribed = contact.status === DASHBOARD_CONTACT_STATUSES.SUBSCRIBED
+        toast.success(subscribed ? 'Contact subscribed' : 'Contact unsubscribed', {
+          description: subscribed
+            ? `${contact.email} gets broadcasts again.`
+            : `${contact.email} gets no more broadcasts.`,
+        })
+      },
+      onError: dashboardFailed('Contact not changed'),
+    }),
+  )
+  const remove = useMutation(
+    api.contacts.remove.mutationOptions({
+      onSuccess: () => {
+        refresh()
+        toast.success('Contact deleted', { description: 'They are gone from every audience.' })
+        setRemoving(null)
+      },
+      onError: dashboardFailed('Contact not deleted'),
+    }),
+  )
+
+  if (audience.isError) {
+    return (
+      <DashboardMissing
+        eyebrow="Audience"
+        description="This audience could not be loaded."
+        backHref={dashboardPath(DASHBOARD_SCREENS.AUDIENCES)}
+        onRetry={() => void audience.refetch()}
+      />
+    )
+  }
+
+  const narrowed = Boolean(rows.search) || status !== DASHBOARD_FILTER_ALL
+
+  return (
+    <ShellPage
+      eyebrow="Audience"
+      description="The people in this audience."
+      contentLabel="Contacts"
+      title={audience.data?.name ?? DASHBOARD_LOADING_TITLE}
+      actions={
+        <>
+          <DashboardExportMenu exporter={exporter}>
+            <MenuActionItem
+              icon={UploadSimple}
+              label={DASHBOARD_CONTACTS_IMPORT_LABEL}
+              onSelect={() => setImporting(true)}
+            />
+          </DashboardExportMenu>
+          <ActionButton size="sm" keys={DASHBOARD_ACTION_KEYS} onClick={() => setCreating(true)}>
+            <Plus />
+            Add contact
+          </ActionButton>
+        </>
+      }
+      toolbar={
+        <>
+          <SearchField
+            value={rows.query}
+            onChange={rows.setQuery}
+            aria-label="Search contacts"
+            placeholder="Search by address or name"
+            className={SEARCH_TOOLBAR_CLASS}
+          />
+          <DashboardFilterSelect
+            label="Status"
+            value={status}
+            onValueChange={rows.first(setStatus)}
+            options={DASHBOARD_CONTACT_STATUS_FILTERS}
+          />
+        </>
+      }
+    >
+      <div className="grid gap-3">
+        <DataTable
+          items={list.data?.data.map(contactRowOf)}
+          columns={[
+            ...DASHBOARD_CONTACT_COLUMNS,
+            dashboardActionsColumn<DashboardContact>((row) => {
+              const subscribed = row.status === DASHBOARD_CONTACT_STATUSES.SUBSCRIBED
+              return (
+                <DashboardRowMenu
+                  label={`Actions for ${row.email}`}
+                  actions={[
+                    {
+                      id: 'toggle',
+                      label: subscribed ? 'Unsubscribe' : 'Subscribe again',
+                      icon: subscribed ? BellSlash : BellRinging,
+                      onSelect: () =>
+                        update.mutate({
+                          id: row.id,
+                          status: subscribed
+                            ? DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED
+                            : DASHBOARD_CONTACT_STATUSES.SUBSCRIBED,
+                        }),
+                    },
+                    {
+                      id: 'leave',
+                      label: 'Remove from audience',
+                      icon: UserMinus,
+                      onSelect: () => leave.mutate({ id, contact: row.id }),
+                    },
+                    {
+                      id: 'delete',
+                      label: 'Delete contact',
+                      icon: Trash,
+                      destructive: true,
+                      onSelect: () => setRemoving(row),
+                    },
+                  ]}
+                />
+              )
+            }),
+          ]}
+          itemKey={(row) => row.id}
+          onRowClick={(row) => setOpened(row.id)}
+          rowLabel={(row) => row.email}
+          isLoading={list.isPending}
+          isError={list.isError}
+          onRetry={() => void list.refetch()}
+          empty={dashboardEmpty(DASHBOARD_SCREENS.AUDIENCE, narrowed)}
+        />
+        <DashboardPager
+          list={rows}
+          total={list.data?.total}
+          failed={list.isError}
+          noun="contacts"
+        />
+      </div>
+
+      <DashboardContactsImport
+        open={importing}
+        onOpenChange={setImporting}
+        audienceId={id}
+        audienceName={audience.data?.name}
+      />
+      <DashboardCreateDialog
+        open={creating}
+        onOpenChange={setCreating}
+        title="Add contact"
+        description="A new address is subscribed straight away."
+        fields={DASHBOARD_CONTACT_FIELDS}
+        submitLabel="Add contact"
+        onCreate={(values) =>
+          add(
+            (values.email ?? '').trim().toLowerCase(),
+            values.firstName ?? '',
+            values.lastName ?? '',
+          )
+        }
+      />
+
+      <DashboardRemoveDialog
+        open={removing !== null}
+        onOpenChange={(open) => {
+          if (!open) setRemoving(null)
+        }}
+        title={`Delete ${removing?.email ?? 'this contact'}?`}
+        description="They leave the workspace and every audience for good."
+        actionLabel="Delete contact"
+        busy={remove.isPending}
+        onConfirm={() => {
+          if (removing) remove.mutate({ id: removing.id })
+        }}
+      />
+
+      <DashboardContactSheet contactId={opened} onClose={() => setOpened(null)} />
+    </ShellPage>
+  )
+}

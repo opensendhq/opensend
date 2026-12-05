@@ -1,0 +1,107 @@
+import { DashboardAutomationRunSheet } from '@/components/dashboard/dashboard-automation-run-sheet'
+import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
+import { DashboardPager } from '@/components/dashboard/dashboard-pager'
+import {
+  DASHBOARD_EDITOR_RUN_COLUMNS,
+  DASHBOARD_EDITOR_RUN_EMPTY,
+  DASHBOARD_EDITOR_RUN_NOUN,
+  DASHBOARD_EDITOR_RUN_SEARCH,
+  DASHBOARD_EDITOR_RUN_STATUS_FILTERS,
+} from '@/constants/dashboard-automation-editor'
+import {
+  DASHBOARD_EDITOR_RUN_FILTER_LABEL,
+  DASHBOARD_EDITOR_RUN_SEARCH_LABEL,
+  editorRunRowLabel,
+} from '@/constants/dashboard-automation-editor-copy'
+import { DASHBOARD_RUN_PARAM } from '@/constants/dashboard-automation-text'
+import { DASHBOARD_FILTER_ALL, DASHBOARD_NO_MATCHES } from '@/constants/dashboard-lists'
+import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
+import { useDashboardList } from '@/hooks/use-dashboard-list'
+import { editorStepTitle } from '@/lib/dashboard-automation-editor'
+import { editorRunRowOf } from '@/lib/dashboard-automation-editor-runs'
+import { dashboardFilterOf } from '@/lib/dashboard-rows'
+import type { DashboardAutomationRunsProps } from '@/types/interfaces/dashboard-automation-editor'
+import { DASHBOARD_RUN_STATUSES } from '@repo/api/constants/dashboard-automations'
+import { valuesOf } from '@repo/api/constants/sets'
+import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { DataTable } from '@repo/ui/components/data-table'
+import { SearchField } from '@repo/ui/components/search-field'
+import { SHELL_TOOLBAR_CLASS } from '@repo/ui/constants/shell'
+import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useSearchParams } from 'react-router'
+
+export function DashboardAutomationRuns({ automationId, steps }: DashboardAutomationRunsProps) {
+  const api = useDashboard()
+  const rows = useDashboardList()
+  const [params, setParams] = useSearchParams()
+  const [status, setStatus] = useState(DASHBOARD_FILTER_ALL)
+  const opened = params.get(DASHBOARD_RUN_PARAM)
+  const setOpened = (runId: string | null) => {
+    setParams(
+      (current) => {
+        const kept = new URLSearchParams(current)
+        if (runId === null) kept.delete(DASHBOARD_RUN_PARAM)
+        else kept.set(DASHBOARD_RUN_PARAM, runId)
+        return kept
+      },
+      { replace: true },
+    )
+  }
+  const list = useQuery(
+    api.runs.list.queryOptions(
+      {
+        automationId,
+        q: rows.search,
+        status: dashboardFilterOf(status, valuesOf(DASHBOARD_RUN_STATUSES)),
+        ...rows.window,
+      },
+      { placeholderData: keepPreviousData, refetchInterval: DASHBOARD_LIVE_MS.STEADY },
+    ),
+  )
+  const names = Object.fromEntries(steps.map((step) => [step.id, editorStepTitle(step)]))
+  const narrowed = Boolean(rows.search) || status !== DASHBOARD_FILTER_ALL
+
+  return (
+    <div className="grid grid-cols-1 gap-3">
+      <div className={SHELL_TOOLBAR_CLASS}>
+        <SearchField
+          value={rows.query}
+          onChange={rows.setQuery}
+          aria-label={DASHBOARD_EDITOR_RUN_SEARCH_LABEL}
+          placeholder={DASHBOARD_EDITOR_RUN_SEARCH}
+          className={SEARCH_TOOLBAR_CLASS}
+        />
+        <DashboardFilterSelect
+          label={DASHBOARD_EDITOR_RUN_FILTER_LABEL}
+          value={status}
+          onValueChange={rows.first(setStatus)}
+          options={DASHBOARD_EDITOR_RUN_STATUS_FILTERS}
+        />
+      </div>
+      <DataTable
+        items={list.data?.data.map((run) => editorRunRowOf(run, names))}
+        columns={DASHBOARD_EDITOR_RUN_COLUMNS}
+        itemKey={(row) => row.id}
+        isLoading={list.isPending}
+        isError={list.isError}
+        onRetry={() => void list.refetch()}
+        onRowClick={(row) => setOpened(row.id)}
+        rowLabel={(row) => editorRunRowLabel(row.email)}
+        empty={narrowed ? DASHBOARD_NO_MATCHES : DASHBOARD_EDITOR_RUN_EMPTY}
+      />
+      <DashboardPager
+        list={rows}
+        total={list.data?.total}
+        failed={list.isError}
+        noun={DASHBOARD_EDITOR_RUN_NOUN}
+      />
+      <DashboardAutomationRunSheet
+        automationId={automationId}
+        runId={opened}
+        onClose={() => setOpened(null)}
+      />
+    </div>
+  )
+}

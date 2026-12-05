@@ -1,0 +1,144 @@
+import {
+  DOCS_JSON,
+  docsCode,
+  docsExample,
+  docsList,
+  docsNote,
+  docsTable,
+  docsText,
+} from '@/constants/docs'
+import type { DocsPage } from '@/types/interfaces/docs'
+import {
+  DASHBOARD_SANDBOX_DOMAIN,
+  DASHBOARD_SANDBOX_FOREIGN_DOMAIN,
+  DASHBOARD_SANDBOX_FOREIGN_OUTCOMES,
+  DASHBOARD_SANDBOX_ORDER,
+  DASHBOARD_TEST_KEY_PREFIX,
+  dashboardSandboxAddress,
+} from '@repo/api/constants/dashboard-sandbox'
+import { DASHBOARD_MODES, DASHBOARD_SANDBOX_OUTCOMES } from '@repo/api/constants/dashboard-sets'
+import type { DashboardSandboxOutcome } from '@repo/api/types/types/dashboard-sets'
+
+export const DOCS_SANDBOX_ENDS: Record<DashboardSandboxOutcome, string[]> = {
+  [DASHBOARD_SANDBOX_OUTCOMES.DELIVERED]: ['Sent, then delivered', '`delivered`'],
+  [DASHBOARD_SANDBOX_OUTCOMES.OPENED]: ['Delivered, then opened', '`opened`'],
+  [DASHBOARD_SANDBOX_OUTCOMES.CLICKED]: ['Delivered, opened, then a link is clicked', '`clicked`'],
+  [DASHBOARD_SANDBOX_OUTCOMES.DELAYED]: ['Delayed once, then delivered', '`delivered`'],
+  [DASHBOARD_SANDBOX_OUTCOMES.COMPLAINED]: ['Delivered, then marked as spam', '`complained`'],
+  [DASHBOARD_SANDBOX_OUTCOMES.BOUNCED]: ['Sent, then refused for good', '`bounced`'],
+  [DASHBOARD_SANDBOX_OUTCOMES.SUPPRESSED]: [
+    'Held back before sending, as an address on the suppression list is',
+    '`failed`',
+  ],
+  [DASHBOARD_SANDBOX_OUTCOMES.FAILED]: ['Fails before it is sent', '`failed`'],
+}
+
+export const DOCS_SANDBOX_ROWS: string[][] = DASHBOARD_SANDBOX_ORDER.map((outcome) => [
+  `\`${dashboardSandboxAddress(outcome)}\``,
+  ...DOCS_SANDBOX_ENDS[outcome],
+])
+
+export const DOCS_SANDBOX_FOREIGN: string = DASHBOARD_SANDBOX_FOREIGN_OUTCOMES.map(
+  (outcome) => `\`${outcome}@${DASHBOARD_SANDBOX_FOREIGN_DOMAIN}\``,
+).join(', ')
+
+export const DOCS_SANDBOX_KEY_BODY: string = JSON.stringify(
+  { name: 'Continuous integration', mode: DASHBOARD_MODES.TEST },
+  null,
+  2,
+)
+
+export const DOCS_SANDBOX_EMAIL_BODY: string = JSON.stringify(
+  {
+    from: 'Acme <hello@mail.example.com>',
+    to: dashboardSandboxAddress(DASHBOARD_SANDBOX_OUTCOMES.BOUNCED),
+    subject: 'Your receipt',
+    text: 'Thanks for your order.',
+  },
+  null,
+  2,
+)
+
+export const DOCS_PAGE_SANDBOX: DocsPage = {
+  slug: 'sandbox',
+  title: 'Sandbox',
+  lede: 'The sandbox lets you try the API without sending real email. A test key simulates everything it sends, and a test address ends the way its name says.',
+  sections: [
+    {
+      id: 'keys',
+      title: 'Test keys',
+      blocks: [
+        docsText(
+          `A test key starts with \`${DASHBOARD_TEST_KEY_PREFIX}\`. Make one in <dashboardKeys>API keys</dashboardKeys> by choosing Test mode, or send \`mode\` as \`test\` when you create a key.`,
+        ),
+        docsExample('apiKeys.create'),
+        docsText('For a test key, the body of that request is:'),
+        docsCode(DOCS_JSON, DOCS_SANDBOX_KEY_BODY),
+        docsList(
+          'Every email a test key sends is simulated. It reaches nobody and is never handed to the sending service.',
+          'The sender can be any address. A test key needs no verified domain, so you can try the API before your DNS records are in.',
+          'A test key only sends. It reads the emails of the sandbox and no others, and `key_test_access` refuses one with `full` access.',
+        ),
+      ],
+    },
+    {
+      id: 'addresses',
+      title: 'Test addresses',
+      blocks: [
+        docsText(
+          `A test address reaches nobody, with any key. It is on \`${DASHBOARD_SANDBOX_DOMAIN}\`, a domain nobody can own, and the name before the @ says how the email ends.`,
+        ),
+        docsTable('Test addresses', ['Address', 'What happens', 'Last status'], DOCS_SANDBOX_ROWS),
+        docsText(
+          `A label after a plus sign tells your tests apart: \`bounced+signup@${DASHBOARD_SANDBOX_DOMAIN}\` ends like \`bounced@${DASHBOARD_SANDBOX_DOMAIN}\`.`,
+        ),
+        docsList(
+          'With a live key every recipient of an email is a test address, or none is. A mix is refused with `sandbox_mixed`.',
+          'With a test key any mix is fine, and a real address counts as delivered.',
+          '`sandbox_address`: the name before the @ is not one of the test addresses.',
+        ),
+        docsNote(
+          `Coming from Resend: ${DOCS_SANDBOX_FOREIGN} are test addresses here too, so tests written for Resend keep reaching nobody.`,
+        ),
+      ],
+    },
+    {
+      id: 'email',
+      title: 'What a test email is',
+      blocks: [
+        docsText(
+          'A test email has `mode` set to `test`. Everything before the hand-over is real: the input is checked, a template is filled in, an idempotency key works and a scheduled email waits for its time.',
+        ),
+        docsExample('emails.send'),
+        docsText('Sent with this body, the same request ends as a bounce and reaches nobody:'),
+        docsCode(DOCS_JSON, DOCS_SANDBOX_EMAIL_BODY),
+        docsList(
+          'The answer says `queued`. The events follow at once: `sent`, then what the address stands for.',
+          'Your webhooks get the same events as for a real email, with `mode` set to `test` in `data`, so one endpoint can tell the two apart.',
+          'A list takes `mode`: `test` for the sandbox, `live` for real email.',
+          'Test emails are left out of the metrics and never touch the suppression list.',
+          'A test email starts no automation, so a test never sets off real mail.',
+        ),
+        docsExample('emails.list'),
+      ],
+    },
+    {
+      id: 'counting',
+      title: 'What it counts',
+      blocks: [
+        docsText(
+          'Test emails do not count towards your plan and are never charged. They have an allowance of their own: each month a workspace may send as many test emails as its plan allows transactional ones. Past that a send is refused with `sandbox_limit` until the first of the month.',
+        ),
+      ],
+    },
+    {
+      id: 'elsewhere',
+      title: 'In broadcasts and automations',
+      blocks: [
+        docsText(
+          `A contact with a test address is simulated too. Put \`bounced@${DASHBOARD_SANDBOX_DOMAIN}\` in an audience and a broadcast reaches everyone else, while that one copy ends as a bounce within a couple of minutes.`,
+        ),
+      ],
+    },
+  ],
+}

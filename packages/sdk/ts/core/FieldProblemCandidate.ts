@@ -1,0 +1,1 @@
+export type FieldProblemCandidate = { key?: unknown, error?: unknown }

@@ -1,0 +1,417 @@
+import { SYSTEM_PATHS } from '@/constants/system-paths'
+import type {
+  BlogCheckProblems,
+  TemplateCheckProblems,
+  HeadlessBrowserMedia,
+  HeadlessBrowserView,
+  SiteMarkdownGroup,
+} from '@/types/interfaces/scripts'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { m } from '@repo/messages/paraglide/messages'
+
+export const ROUTE_STUB_PACKAGE: string = '@repo/app'
+
+export const ROUTE_STUB_ENTRIES: string[] = ['root.tsx', 'entry.client.tsx', 'entry.server.tsx']
+
+export const ROUTE_STUB_EXTENSION: RegExp = /\.tsx?$/
+
+export const ROUTE_STUB_SHAPE: RegExp = /^export \{[^{}]*\} from '[^']+'$/
+
+export const ROUTE_STUB_CHECK_FLAG: string = '--check'
+
+export const ROUTE_STUB_ROUTES_COMMAND: string[] = ['bunx', 'react-router', 'routes', '--json']
+
+export const PRERENDER_SKIPPED: string[] = []
+
+export const PRERENDER_CHECK_FLAG: string = '--check'
+
+export const PRERENDER_COMMAND: string = 'bun run prerender:paths'
+
+export const BLOG_CHECK_SLUG: RegExp = /^[a-z0-9]+(-[a-z0-9]+)*$/
+
+export const BLOG_CHECK_DAY: RegExp = /^\d{4}-\d{2}-\d{2}$/
+
+export const BLOG_CHECK_EM_DASH: string = '\u2014'
+
+export const BLOG_CHECK_TAG: RegExp = /<([a-z][a-zA-Z]*)>/g
+
+export const BLOG_CHECK_PLAIN_TAGS: string[] = ['b', 'c']
+
+export const BLOG_CHECK_RESERVED_SLUGS: string[] = ['authors', 'covers', 'cover-sheet', 'rss.xml']
+
+export const BLOG_CHECK_SECURE: string = 'https://'
+
+export const BLOG_CHECK_INSIDE: string = '/'
+
+export const SITE_FILES_ROBOTS_BLOCKED: string[] = [
+  APP_PATHS.DASHBOARD,
+  APP_PATHS.DASHBOARD_SIGN_IN,
+  APP_PATHS.DASHBOARD_INVITATION,
+  APP_PATHS.DESIGN_SYSTEM,
+]
+
+export const SITE_FILES_ORIGIN_ENV: string = 'APP_URL'
+
+export const SITE_FILES_FEED_LIMIT: number = 50
+
+export const BLOG_CHECK_PROBLEMS: BlogCheckProblems = {
+  slug: 'the slug is not kebab-case',
+  reserved: 'the slug is a reserved word',
+  shared: 'two posts share this slug',
+  published: 'published is not a day written YYYY-MM-DD',
+  updated: 'updated is not a day written YYYY-MM-DD',
+  order: 'updated is before published',
+  author: 'the author is not in BLOG_AUTHORS',
+  summary: 'the summary is empty',
+  emDash: 'an em dash in the copy (rule 4)',
+  tag: (tag) => `<${tag}> is used in the text and is not one of the links`,
+  target: (target) => `${target} is neither a page of the site nor an https address`,
+  cover: (cover) => `the cover ${cover} is not in public. Run: bun run blog:covers`,
+  photo: (photo) => `the photo ${photo} is not in public`,
+}
+
+export const HEADLESS_BROWSER_ENV: string = 'CHROME_PATH'
+
+export const HEADLESS_BROWSER_PATHS: string[] = [
+  SYSTEM_PATHS.CHROME_MAC,
+  SYSTEM_PATHS.CHROMIUM_MAC,
+  SYSTEM_PATHS.CHROME_LINUX,
+  SYSTEM_PATHS.CHROMIUM_LINUX,
+]
+
+export const HEADLESS_BROWSER_FLAGS: string[] = [
+  '--headless=new',
+  '--remote-debugging-port=0',
+  '--no-first-run',
+  '--no-default-browser-check',
+  '--hide-scrollbars',
+]
+
+export const HEADLESS_BROWSER_PROFILE_FLAG: string = '--user-data-dir='
+
+export const HEADLESS_BROWSER_PROFILE_PREFIX: string = 'headless-browser-'
+
+export const HEADLESS_BROWSER_BLANK: string = 'about:blank'
+
+export const HEADLESS_BROWSER_SOCKET: RegExp = /DevTools listening on (ws:\S+)/
+
+export const BLOG_COVERS_COMMAND: string = 'bun run blog:covers'
+
+export const BLOG_COVERS_ORIGIN_FLAG: string = '--origin='
+
+export const BLOG_COVERS_PORT_ENV: string = 'DASHBOARD_PORT'
+
+export const BLOG_COVERS_LOCAL_ORIGIN: string = 'http://localhost:'
+
+export const BLOG_COVERS_FILE_TYPE: string = 'png'
+
+export const BLOG_COVERS_FILE_SUFFIX: string = '.png'
+
+export const BLOG_COVERS_ENCODING: BufferEncoding = 'base64'
+
+export const BLOG_COVERS_VIEW: HeadlessBrowserView = { width: 1320, height: 800 }
+
+export const BLOG_COVERS_MEDIA: HeadlessBrowserMedia[] = [
+  { name: 'prefers-reduced-motion', value: 'reduce' },
+  { name: 'prefers-color-scheme', value: 'light' },
+]
+
+export const BLOG_COVERS_WAIT_MS: number = 40000
+
+export const BLOG_COVERS_POLL_MS: number = 150
+
+export const BLOG_COVERS_SETTLE_MS: number = 700
+
+export const BLOG_COVERS_READY: string =
+  "document.fonts.status === 'loaded' ? document.querySelectorAll('[data-blog-cover]').length : 0"
+
+export const BLOG_COVERS_BOXES: string =
+  "JSON.stringify([...document.querySelectorAll('[data-blog-cover]')].map((node) => { const box = node.getBoundingClientRect(); return { slug: node.getAttribute('data-blog-cover'), x: box.left + window.scrollX, y: box.top + window.scrollY } }))"
+
+export const TEMPLATE_SHOTS_COMMAND: string = 'bun run templates:shots'
+
+export const TEMPLATE_SHOTS_THUMB_TYPE: string = 'webp'
+
+export const TEMPLATE_SHOTS_THUMB_QUALITY: number = 82
+
+export const TEMPLATE_SHOTS_CARD_TYPE: string = 'jpeg'
+
+export const TEMPLATE_SHOTS_CARD_QUALITY: number = 86
+
+export const TEMPLATE_SHOTS_READY: string = "document.readyState === 'complete'"
+
+export const TEMPLATE_SHOTS_SETTLE_MS: number = 120
+
+export const TEMPLATE_SHOTS_WAIT_MS: number = 15000
+
+export const TEMPLATE_SHOTS_RESERVED: string[] = ['preview', 'thumbs', 'cards', 'category']
+
+export const TEMPLATE_CHECK_PROBLEMS: TemplateCheckProblems = {
+  reserved: 'the id is a folder of the templates pages',
+  preview: (file) => `the preview ${file} is not in public. Run: bun run site:templates in apps/api`,
+  picture: (file) => `the picture ${file} is not in public. Run: bun run templates:shots`,
+}
+
+export const SITE_FILES_XML_HEAD: string = '<?xml version="1.0" encoding="UTF-8"?>'
+
+export const SITE_FILES_SITEMAP_OPEN: string =
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+
+export const SITE_FILES_SITEMAP_CLOSE: string = '</urlset>'
+
+export const SITE_FILES_FEED_OPEN: string =
+  '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">'
+
+export const SITE_FILES_FEED_CLOSE: string = '</rss>'
+
+export const SITE_FILES_XML_UNSAFE: RegExp = /[&<>"']/g
+
+export const SITE_FILES_XML_ENTITIES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&apos;',
+}
+
+export const SITE_FILES_ROBOTS_HEAD: string[] = ['User-agent: *', 'Allow: /']
+
+export const SITE_FILES_LINE: string = '\n'
+
+export const SITE_MARKDOWN_ROOT_TAG: string = 'root'
+
+export const SITE_MARKDOWN_MAIN_TAGS: string[] = ['main', 'body']
+
+export const SITE_MARKDOWN_SKIPPED_TAGS: string[] = [
+  'script',
+  'style',
+  'svg',
+  'noscript',
+  'template',
+  'canvas',
+  'iframe',
+  'video',
+  'audio',
+  'input',
+  'select',
+  'textarea',
+  'nav',
+  'head',
+  'link',
+  'meta',
+  'dialog',
+]
+
+export const SITE_MARKDOWN_SKIPPED_ROLES: string[] = ['tablist', 'tab', 'slider', 'tooltip', 'menu']
+
+export const SITE_MARKDOWN_BLOCK_TAGS: string[] = [
+  'address',
+  'article',
+  'aside',
+  'blockquote',
+  'caption',
+  'dd',
+  'details',
+  'div',
+  'dl',
+  'dt',
+  'fieldset',
+  'figcaption',
+  'figure',
+  'footer',
+  'form',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'header',
+  'hr',
+  'li',
+  'main',
+  'ol',
+  'p',
+  'pre',
+  'section',
+  'summary',
+  'table',
+  'ul',
+]
+
+export const SITE_MARKDOWN_HEADINGS: Record<string, number> = {
+  h1: 1,
+  h2: 2,
+  h3: 3,
+  h4: 4,
+  h5: 5,
+  h6: 6,
+}
+
+export const SITE_MARKDOWN_STRONG_TAGS: string[] = ['strong', 'b']
+
+export const SITE_MARKDOWN_EMPHASIS_TAGS: string[] = ['em', 'i']
+
+export const SITE_MARKDOWN_CODE_TAGS: string[] = ['code', 'kbd', 'samp']
+
+export const SITE_MARKDOWN_LIST_TAGS: string[] = ['ul', 'ol']
+
+export const SITE_MARKDOWN_CELL_TAGS: string[] = ['th', 'td']
+
+export const SITE_MARKDOWN_TERM_TAGS: string[] = ['dt', 'dd']
+
+export const SITE_MARKDOWN_ENTITY: RegExp = /&(#[xX][0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g
+
+export const SITE_MARKDOWN_ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+  copy: '\u00a9',
+  rarr: '\u2192',
+  larr: '\u2190',
+  hellip: '...',
+}
+
+export const SITE_MARKDOWN_HEX_ENTITY: string = '#x'
+
+export const SITE_MARKDOWN_NUMBER_ENTITY: string = '#'
+
+export const SITE_MARKDOWN_SPACES: RegExp = /\s+/g
+
+export const SITE_MARKDOWN_ENDS_SPACED: RegExp = /\s$/
+
+export const SITE_MARKDOWN_STARTS_SPACED: RegExp = /^\s/
+
+export const SITE_MARKDOWN_BREAKPOINTS: string[] = ['', 'sm:', 'md:', 'lg:', 'xl:']
+
+export const SITE_MARKDOWN_HIDDEN_CLASS: string = 'hidden'
+
+export const SITE_MARKDOWN_SHOWN_CLASSES: string[] = [
+  'block',
+  'flex',
+  'grid',
+  'inline',
+  'inline-flex',
+  'inline-block',
+  'inline-grid',
+  'contents',
+  'table',
+  'table-cell',
+  'table-row',
+]
+
+export const SITE_MARKDOWN_DATA_ADDRESS: string = 'data:'
+
+export const SITE_MARKDOWN_HASH: string = '#'
+
+export const SITE_MARKDOWN_LANGUAGE_CLASS: RegExp = /language-([a-z0-9]+)/
+
+export const SITE_MARKDOWN_TITLE: RegExp = /^# (.+)$/m
+
+export const SITE_MARKDOWN_PLAIN_START: RegExp = /^[A-Za-z0-9"'(]/
+
+export const SITE_MARKDOWN_DESCRIPTION_MAX: number = 220
+
+export const SITE_MARKDOWN_LINK: RegExp = /\[([^\]]*)\]\([^)]*\)/g
+
+export const SITE_MARKDOWN_RULE: string = '---'
+
+export const SITE_MARKDOWN_SKIP_ATTRIBUTE: string = 'data-markdown'
+
+export const SITE_MARKDOWN_SKIP_VALUE: string = 'skip'
+
+export const SITE_MARKDOWN_SKIP: Record<string, string> = {
+  [SITE_MARKDOWN_SKIP_ATTRIBUTE]: SITE_MARKDOWN_SKIP_VALUE,
+}
+
+export const SITE_MARKDOWN_ROW_TAGS: string[] = ['tr']
+
+export const SITE_MARKDOWN_CAPTION_TAGS: string[] = ['caption']
+
+export const SITE_MARKDOWN_TRAILING_LINES: RegExp = /\n+$/
+
+export const SITE_MARKDOWN_DOCS_PREFIX: string = `${APP_PATHS.DOCS}/`
+
+export const SITE_MARKDOWN_BLOG_PREFIX: string = `${APP_PATHS.BLOG}/`
+
+export const SITE_MARKDOWN_DEPTH_SPLIT: string = '/'
+
+export const SITE_MARKDOWN_GUIDE_DEPTH: number = 2
+
+export const SITE_MARKDOWN_REFERENCE_FACE: string = 'api'
+
+const depthOf = (path: string): number =>
+  path.split(SITE_MARKDOWN_DEPTH_SPLIT).filter((piece) => piece !== '').length
+
+const inDocs = (path: string): boolean =>
+  path === APP_PATHS.DOCS || path.startsWith(SITE_MARKDOWN_DOCS_PREFIX)
+
+const inBlog = (path: string): boolean =>
+  path === APP_PATHS.BLOG || path.startsWith(SITE_MARKDOWN_BLOG_PREFIX)
+
+export const SITE_MARKDOWN_GROUPS: SiteMarkdownGroup[] = [
+  {
+    id: 'docs',
+    title: () => m['site.llms.docs'](),
+    holds: (path) => inDocs(path) && depthOf(path) <= SITE_MARKDOWN_GUIDE_DEPTH,
+  },
+  {
+    id: 'reference',
+    title: () => m['site.llms.reference'](),
+    holds: (path) =>
+      inDocs(path) &&
+      depthOf(path) > SITE_MARKDOWN_GUIDE_DEPTH &&
+      path.split(SITE_MARKDOWN_DEPTH_SPLIT).filter((piece) => piece !== '')[1] ===
+        SITE_MARKDOWN_REFERENCE_FACE,
+  },
+  {
+    id: 'pages',
+    title: () => m['site.llms.pages'](),
+    holds: (path) => !inDocs(path) && !inBlog(path),
+  },
+  {
+    id: 'blog',
+    title: () => m['site.llms.blog'](),
+    holds: (path) => inBlog(path),
+  },
+]
+
+export const SITE_MARKDOWN_FULL_GROUPS: string[] = ['docs', 'reference']
+
+export const SITE_MARKDOWN_PAGE_BREAK: string = '\n\n---\n\n'
+
+export const SITE_MARKDOWN_COMMENT_TAG: string = '#comment'
+
+export const SITE_MARKDOWN_BOUNDARY_PREFIX: string = 'B:'
+
+export const SITE_MARKDOWN_SEGMENT_PREFIX: string = 'S:'
+
+export const SITE_MARKDOWN_BOUNDARY_END: string = `${SITE_MARKDOWN_DEPTH_SPLIT}$`
+
+export const SITE_MARKDOWN_LINE_CLASS: string = 'block'
+
+export const SITE_MARKDOWN_LINE_TAGS: string[] = ['div', 'p', 'br']
+
+export const SITE_MARKDOWN_OPENERS: string = '([{"\'$#@/-'
+
+export const SITE_MARKDOWN_CLOSERS: string = '.,;:!?)]}%"\'/-'
+
+export const SITE_MARKDOWN_PICTURE_ROLE: string = 'img'
+
+export const SITE_MARKDOWN_WORDED: RegExp = /[A-Za-z0-9]/
+
+export const BRAND_MARK_PIXELS: number = 88
+
+export const BRAND_MARK_FILE_TYPE: string = 'png'
+
+export const BRAND_MARK_CLEAR: Record<string, number> = { r: 0, g: 0, b: 0, a: 0 }
+
+export const BRAND_ASSETS_SETTLE_MS: number = 400
+
+export const BRAND_MARK_PAGE_PREFIX: string = 'data:text/html,'
+
+export const brandMarkDocument = (viewBox: string, path: string, colour: string): string =>
+  `<!doctype html><html><body style="margin:0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" width="${BRAND_MARK_PIXELS}" height="${BRAND_MARK_PIXELS}"><path d="${path}" fill="${colour}"/></svg></body></html>`

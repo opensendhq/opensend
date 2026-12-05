@@ -1,0 +1,31 @@
+# Claude Code instructions
+
+The project instructions live in `AGENTS.md` so that every coding agent reads the same file. Claude
+Code loads this file, and the import below pulls `AGENTS.md` in with it:
+
+@AGENTS.md
+
+## Claude Code specifics
+
+- Two hooks in `.claude/settings.json` run after every Edit, MultiEdit and Write. One strips comments
+  (rule 3) and rewrites the file, so re-read a file before editing it again. The other runs oxlint on
+  the file and reports any `house/` finding (rules 5, 6 and 11), and it rejects any edit that adds
+  `as const` (rule 5). Fix what it reports before moving on.
+- A third hook runs before every Bash and Monitor command: `scripts/deploy-guard.sh` (the rules are
+  in `scripts/deploy-guard.jq`) joins line continuations, drops quotes, and refuses any command that
+  deploys or rolls back with wrangler, whatever the runner or pinned version (deploy, publish,
+  versions upload/deploy, rollback, triggers deploy, pages deploy/publish/deployment create), or
+  that sets the Workers Builds CI variable. Deny rules back it up. Setting or removing a Worker
+  secret with `wrangler secret put`, `bulk` or `delete` is allowed: it changes configuration and
+  ships no code. Code ships
+  only through Workers Builds and Pages on a push to `main`, and a Worker only once it has its
+  Workers Builds trigger (see AGENTS.md, Build & Deploy). If you were only searching for those words,
+  split them in the pattern.
+- Commit on `main` and push `main`. Never create a branch, a worktree (an agent's
+  `isolation: "worktree"` included) or a pull request, even when your own defaults say to branch
+  first: this repository has one branch (AGENTS.md, rule 14). Stage only the files you changed.
+- The built-in Explore and Plan subagents do not load this file or `AGENTS.md`. When you delegate
+  work that will write code, copy the rules the task touches into the prompt, or use a
+  general-purpose agent, which loads them.
+- Before you finish, run `bunx oxlint@1.80.0 --deny-warnings <files>` on the files you changed. The
+  pre-commit hook runs the same command over the whole tree and refuses the commit on any finding.

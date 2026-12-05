@@ -1,0 +1,25 @@
+{
+  "extends": "@repo/tsconfig/base",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    "checkJs": false,
+    "types": [
+      "node",
+      "vite/client"
+    ]
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    "../tsconfig/server-interop.d.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "paraglide"
+  ]
+}

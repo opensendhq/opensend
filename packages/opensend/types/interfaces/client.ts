@@ -1,0 +1,76 @@
+import type { OpenSendFetch } from '#opensend/types/types/client'
+
+export interface OpenSendOptions {
+  baseUrl?: string
+  fetch?: OpenSendFetch
+  timeoutMs?: number
+}
+
+export interface OpenSendRequestOptions {
+  idempotencyKey?: string
+  signal?: AbortSignal
+}
+
+export interface OpenSendConfig {
+  apiKey: string
+  baseUrl: string
+  fetch: OpenSendFetch
+  timeoutMs: number
+}
+
+export interface OpenSendMethod {
+  name: string
+  namespace: string
+  call: string
+  verb: string
+  path: string
+  title: string
+}
+
+export interface OpenSendRequest {
+  verb: string
+  path: string
+  query: string
+  body: string | null
+  options: OpenSendRequestOptions
+}
+
+export interface OpenSendErrorDetail {
+  status: number | null
+  code: string
+  type: string | null
+  requestId: string | null
+}
+
+export interface OpenSendErrorCodes {
+  MISSING_KEY: 'missing_api_key'
+  MISSING_PARAMETER: 'missing_parameter'
+  NETWORK: 'network_error'
+  TIMEOUT: 'timeout'
+  UNEXPECTED: 'unexpected_response'
+  INVALID_SIGNATURE: 'invalid_signature'
+}
+
+export interface OpenSendWebhookCheck {
+  payload: string
+  signature: string | null | undefined
+  secret: string
+  toleranceSeconds?: number
+  now?: number
+}
+
+export interface OpenSendWebhookEvent {
+  id: string
+  type: string
+  createdAt: string
+  data: Record<string, unknown>
+}
+
+export interface OpenSendErrorBody {
+  error?: {
+    type?: string
+    code?: string
+    message?: string
+    requestId?: string
+  }
+}

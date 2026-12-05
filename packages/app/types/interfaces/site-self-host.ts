@@ -1,0 +1,26 @@
+export interface SiteSelfHostStepIds {
+  SERVER: 'server'
+  DOMAIN: 'domain'
+  SECRET: 'secret'
+  SERVICES: 'services'
+}
+
+export interface SiteSelfHostEnv {
+  SERVER_URL: 'SERVER_URL'
+  SERVER_DATA_DIR: 'SERVER_DATA_DIR'
+  SERVER_HOST: 'SERVER_HOST'
+  SERVER_PORT: 'SERVER_PORT'
+  AUTH_SECRET: 'AUTH_SECRET'
+  MAIL_FROM: 'MAIL_FROM'
+  GOOGLE_CLIENT_ID: 'GOOGLE_CLIENT_ID'
+  GOOGLE_CLIENT_SECRET: 'GOOGLE_CLIENT_SECRET'
+  GITHUB_CLIENT_ID: 'GITHUB_CLIENT_ID'
+  GITHUB_CLIENT_SECRET: 'GITHUB_CLIENT_SECRET'
+  OPEN_ROUTER_API_KEY: 'OPEN_ROUTER_API_KEY'
+  PLATFORM_TENANCY: 'PLATFORM_TENANCY'
+}
+
+export interface SiteSelfHostServicesProps {
+  linked?: boolean
+  className?: string
+}

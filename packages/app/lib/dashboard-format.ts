@@ -1,0 +1,34 @@
+import {
+  DASHBOARD_BYTES_PER_GIGABYTE,
+  DASHBOARD_COMPACT_NUMBER,
+  DASHBOARD_DAY_KEY_LENGTH,
+  DASHBOARD_MOMENT_FORMAT,
+  DASHBOARD_NEVER,
+  DASHBOARD_RESET_FORMAT,
+  DASHBOARD_RESET_LOCALE,
+  DASHBOARD_STORAGE_LIMIT_ID,
+} from '@/constants/dashboard-live'
+import { dashboardDayLabel } from '@/constants/dashboard-lists'
+import { relativeTimeOf } from '@repo/ui/lib/relative-time'
+
+export const dashboardAgo = (at: string | null): string =>
+  at === null ? DASHBOARD_NEVER : relativeTimeOf(at)
+
+export const dashboardDay = (at: string): string =>
+  dashboardDayLabel(at.slice(0, DASHBOARD_DAY_KEY_LENGTH))
+
+export const dashboardLongDay = (at: string): string =>
+  new Date(at).toLocaleDateString(DASHBOARD_RESET_LOCALE, DASHBOARD_RESET_FORMAT)
+
+export const dashboardCompact = (value: number): string => DASHBOARD_COMPACT_NUMBER.format(value)
+
+export const dashboardLimitValue = (id: string, value: number): string =>
+  id === DASHBOARD_STORAGE_LIMIT_ID
+    ? `${Number((value / DASHBOARD_BYTES_PER_GIGABYTE).toFixed(1))} GB`
+    : dashboardCompact(value)
+
+export const dashboardMoment = (at: string): string =>
+  new Date(at).toLocaleString(DASHBOARD_RESET_LOCALE, DASHBOARD_MOMENT_FORMAT)
+
+export const dashboardCountLabel = (count: number, one: string, many: string): string =>
+  count === 0 ? `No ${many}` : `${count.toLocaleString()} ${count === 1 ? one : many}`

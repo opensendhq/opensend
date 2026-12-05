@@ -1,0 +1,249 @@
+import {
+  DASHBOARD_EMAIL_LOOKS,
+  DASHBOARD_LOADING_TITLE,
+  DASHBOARD_PAGE_STACK_CLASS,
+} from '@/constants/dashboard-live'
+import {
+  ArrowBendUpRight,
+  CalendarBlank,
+  ListMagnifyingGlass,
+  Prohibit,
+  TreeStructure,
+} from '@phosphor-icons/react'
+import {
+  DASHBOARD_LOG_EMAIL_LOGS,
+  DASHBOARD_LOG_PARAMS,
+  dashboardLogsHref,
+} from '@/constants/dashboard-logs'
+import { MenuActionItem } from '@repo/ui/components/menu-action-item'
+import { MoreMenu } from '@repo/ui/components/more-menu'
+import { DASHBOARD_EMAIL_OPEN_RUN } from '@/constants/dashboard-automation-text'
+import { automationRunHref } from '@/lib/dashboard-automation-text'
+import { DASHBOARD_RESCHEDULE_FIELDS, dashboardMomentOf } from '@/constants/dashboard-lists'
+import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
+import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
+import { DashboardMessageTabs } from '@/components/dashboard/dashboard-message-tabs'
+import { DASHBOARD_EMAIL_STATUSES, DASHBOARD_MODES } from '@repo/api/constants/dashboard-sets'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { DashboardMissing } from '@/components/dashboard/dashboard-missing'
+import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import {
+  DASHBOARD_SCREENS,
+  DASHBOARD_TEST_EMAIL_LABEL,
+  dashboardPath,
+} from '@/constants/dashboard'
+import { SectionHeading } from '@repo/ui/components/section-heading'
+import { emailDetailsOf, emailEventsOf } from '@/lib/dashboard-rows'
+import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import { PropertyList } from '@repo/ui/components/property-list'
+import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { dashboardMoment } from '@/lib/dashboard-format'
+import { Timeline } from '@repo/ui/components/timeline'
+import { Link, useNavigate, useParams } from 'react-router'
+import { Button } from '@repo/ui/components/button'
+import { Badge } from '@repo/ui/components/badge'
+import { emailPace } from '@/lib/dashboard-live'
+import { toast } from '@repo/ui/lib/toast'
+import { useState } from 'react'
+
+export function DashboardEmail() {
+  const { id = '' } = useParams()
+  const api = useDashboard()
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const email = useQuery(
+    api.emails.get.queryOptions(
+      { id },
+      { refetchInterval: (query) => emailPace(query.state.data?.status) },
+    ),
+  )
+  const again = useMutation(
+    api.emails.send.mutationOptions({
+      onSuccess: (sent) => {
+        void queryClient.invalidateQueries(api.emails.pathFilter())
+        void queryClient.invalidateQueries(api.workspace.pathFilter())
+        toast.success('Email queued', {
+          description:
+            email.data && email.data.attachments.length > 0
+              ? `A new copy goes to ${sent.to.join(', ')}, without the attachments.`
+              : `A new copy goes to ${sent.to.join(', ')}.`,
+        })
+        void navigate(dashboardPath(DASHBOARD_SCREENS.EMAIL, sent.id), { viewTransition: true })
+      },
+      onError: dashboardFailed('Email not sent'),
+    }),
+  )
+  const logged = useQuery(api.logs.list.queryOptions({ resourceId: id, limit: 1 }))
+  const [cancelling, setCancelling] = useState(false)
+  const [moving, setMoving] = useState(false)
+  const move = useMutation(
+    api.emails.update.mutationOptions({
+      onSuccess: (moved) => {
+        void queryClient.invalidateQueries(api.emails.pathFilter())
+        toast.success('Email moved', {
+          description: moved.scheduledAt
+            ? `It is sent ${dashboardMoment(moved.scheduledAt)}.`
+            : 'It has a new time.',
+        })
+      },
+      onError: dashboardFailed('Email not moved'),
+    }),
+  )
+  const cancel = useMutation(
+    api.emails.cancel.mutationOptions({
+      onSuccess: () => {
+        setCancelling(false)
+        void queryClient.invalidateQueries(api.emails.pathFilter())
+        void queryClient.invalidateQueries(api.workspace.pathFilter())
+        toast.success('Email cancelled', { description: 'It will not be sent.' })
+      },
+      onError: dashboardFailed('Email not cancelled'),
+    }),
+  )
+
+  if (email.isError) {
+    return (
+      <DashboardMissing
+        eyebrow="Email"
+        description="This email could not be loaded."
+        backHref={dashboardPath(DASHBOARD_SCREENS.EMAILS)}
+        onRetry={() => void email.refetch()}
+      />
+    )
+  }
+
+  const data = email.data
+  const look = data ? DASHBOARD_EMAIL_LOOKS[data.status] : null
+
+  return (
+    <ShellPage
+      eyebrow="Email"
+      description="Content, delivery and events for one message."
+      title={
+        <span className="flex flex-wrap items-center gap-3">
+          {data?.subject ?? DASHBOARD_LOADING_TITLE}
+          {look ? <Badge variant={look.badge}>{look.label}</Badge> : null}
+          {data?.mode === DASHBOARD_MODES.TEST ? (
+            <Badge variant="neutral">{DASHBOARD_TEST_EMAIL_LABEL}</Badge>
+          ) : null}
+        </span>
+      }
+      actions={
+        <>
+          {logged.data && logged.data.total > 0 ? (
+            <MoreMenu header iconOnly>
+              <MenuActionItem
+                icon={ListMagnifyingGlass}
+                label={DASHBOARD_LOG_EMAIL_LOGS}
+                onSelect={() =>
+                  void navigate(dashboardLogsHref({ [DASHBOARD_LOG_PARAMS.RESOURCE]: id }), {
+                    viewTransition: true,
+                  })
+                }
+              />
+            </MoreMenu>
+          ) : null}
+          {data?.automation ? (
+            <Button asChild size="sm" variant="outline">
+              <Link
+                to={automationRunHref(data.automation.id, data.automation.runId)}
+                className="no-underline"
+              >
+                <TreeStructure />
+                {DASHBOARD_EMAIL_OPEN_RUN}
+              </Link>
+            </Button>
+          ) : null}
+          {data?.status === DASHBOARD_EMAIL_STATUSES.SCHEDULED ? (
+            <>
+              <Button
+                size="sm"
+                variant="outline"
+                data-demo="move-email"
+                disabled={move.isPending}
+                onClick={() => setMoving(true)}
+              >
+                <CalendarBlank />
+                Reschedule
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                data-demo="cancel-email"
+                disabled={cancel.isPending}
+                onClick={() => setCancelling(true)}
+              >
+                <Prohibit />
+                Cancel email
+              </Button>
+            </>
+          ) : null}
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={!data || again.isPending}
+            onClick={() => {
+              if (!data) return
+              again.mutate({
+                from: data.from,
+                to: data.to,
+                cc: data.cc.length > 0 ? data.cc : undefined,
+                bcc: data.bcc.length > 0 ? data.bcc : undefined,
+                replyTo: data.replyTo ?? undefined,
+                subject: data.subject,
+                html: data.html ?? undefined,
+                text: data.text ?? undefined,
+                headers: Object.keys(data.headers).length > 0 ? data.headers : undefined,
+                tags: Object.keys(data.tags).length > 0 ? data.tags : undefined,
+              })
+            }}
+          >
+            <ArrowBendUpRight />
+            Send again
+          </Button>
+        </>
+      }
+    >
+      <div className={DASHBOARD_PAGE_STACK_CLASS}>
+        <div className="bg-card rounded-surface border p-6">
+          <PropertyList items={data ? emailDetailsOf(data) : []} />
+        </div>
+        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <DashboardMessageTabs
+            subject={data?.subject ?? ''}
+            html={data?.html}
+            text={data?.text}
+            source={data}
+          />
+          <div>
+            <SectionHeading title="Events" description="What happened to this message." />
+            <div className="bg-card rounded-surface border p-5">
+              <Timeline items={data ? emailEventsOf(data).reverse() : []} />
+            </div>
+          </div>
+        </div>
+      </div>
+      <DashboardCreateDialog
+        open={moving}
+        onOpenChange={setMoving}
+        title="Reschedule email"
+        description="Pick the new time to send it."
+        fields={DASHBOARD_RESCHEDULE_FIELDS}
+        submitLabel="Reschedule"
+        onCreate={(values) =>
+          move.mutateAsync({ id, scheduledAt: dashboardMomentOf(values.scheduledAt) ?? '' })
+        }
+      />
+      <DashboardRemoveDialog
+        open={cancelling}
+        onOpenChange={setCancelling}
+        title="Cancel this email?"
+        description="It is taken off the schedule and never sent."
+        actionLabel="Cancel email"
+        cancelLabel="Keep it"
+        busy={cancel.isPending}
+        onConfirm={() => cancel.mutate({ id })}
+      />
+    </ShellPage>
+  )
+}

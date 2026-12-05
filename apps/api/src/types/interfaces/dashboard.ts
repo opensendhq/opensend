@@ -1,0 +1,1130 @@
+import type {
+  DashboardActorKind,
+  DashboardBroadcastStatus,
+  DashboardCall,
+  DashboardCollection,
+  DashboardContactStatus,
+  DashboardDomainRecordType,
+  DashboardDeliveryState,
+  DashboardDomainStatus,
+  DashboardEffect,
+  DashboardEmailStatus,
+  DashboardErrorCode,
+  DashboardHttpMethod,
+  DashboardIdPrefix,
+  DashboardKeyAccessLevel,
+  DashboardMode,
+  DashboardLogOutcome,
+  DashboardMemberRole,
+  DashboardMemberStatus,
+  DashboardMethodKind,
+  DashboardNamespace,
+  DashboardObjectName,
+  DashboardBillingInterval,
+  DashboardBotCheckOutcome,
+  DashboardPlanId,
+  DashboardPlatformLinkState,
+  DashboardRegion,
+  DashboardScope,
+  DashboardServiceId,
+  DashboardServiceState,
+  DashboardSignUp,
+  DashboardSuppressionReason,
+  DashboardTemplateLayout,
+  DashboardTemplateStatus,
+  DashboardWebhookEvent,
+  DashboardWebhookFormat,
+  DashboardWebhookStatus,
+} from '#api/types/types/dashboard-sets'
+import type { DashboardAskModel } from '#api/types/types/dashboard-ask'
+import type { DashboardDesign } from '#api/types/interfaces/dashboard-design'
+import type { DashboardEmailOrigin } from '#api/types/interfaces/dashboard-automations'
+import type {
+  DashboardBucket,
+  DashboardFilesPort,
+} from '#api/types/interfaces/dashboard-images'
+import type { DashboardDownload } from '#api/types/types/dashboard-images'
+import type { DashboardVaultPort } from '#api/types/interfaces/dashboard-imports'
+import type { DashboardObjects } from '#api/types/interfaces/dashboard-sets'
+import type { DashboardPlatform } from '#api/types/interfaces/dashboard-platform'
+import type { DashboardRows, DashboardStoreKind } from '#api/types/types/dashboard'
+import type { DashboardTopicChoice } from '#api/types/types/dashboard-people'
+import type { TimeRange } from '#api/types/types/ranges'
+import type { ExecutionContext } from 'hono'
+import type { z, ZodTypeAny } from 'zod'
+
+export interface DashboardRow {
+  id: string
+  workspaceId: string
+  createdAt: number
+  updatedAt: number
+}
+
+export interface DashboardEmailEventRow {
+  type: DashboardEmailStatus
+  at: number
+  detail: string
+}
+
+export interface DashboardEmailAttachmentRow {
+  filename: string
+  contentType: string | null
+  size: number | null
+}
+
+export interface DashboardEmailExtras {
+  cc: string[]
+  bcc: string[]
+  replyTo: string | null
+  headers: Record<string, string>
+  tags: Record<string, string>
+  attachments: DashboardEmailAttachmentRow[]
+  scheduledAt: number | null
+  templateId: string | null
+  automation: DashboardEmailOrigin | null
+}
+
+export interface DashboardEmailRow extends DashboardRow, DashboardEmailExtras {
+  from: string
+  to: string[]
+  subject: string
+  html: string | null
+  text: string | null
+  status: DashboardEmailStatus
+  mode: DashboardMode
+  domain: string
+  broadcastId: string | null
+  providerId: string | null
+  events: DashboardEmailEventRow[]
+}
+
+export interface DashboardEmailFile {
+  filename: string
+  content?: string
+  path?: string
+  contentType?: string
+}
+
+export interface DashboardIdempotencyRow extends DashboardRow {
+  count: number
+  fingerprint: string
+  answer: string | null
+}
+
+export interface DashboardHousekeepingRule {
+  collection: DashboardCollection
+  ageMs: number
+}
+
+export interface DashboardEmailContent {
+  subject: string
+  html: string | null
+  text: string | null
+  templateId: string | null
+  from: string
+  replyTo: string | null
+}
+
+export interface DashboardBatchFault {
+  code: string
+  message: string
+}
+
+export interface DashboardBatchItem {
+  index: number
+  id: string | null
+  status: DashboardEmailStatus | null
+  error: DashboardBatchFault | null
+}
+
+export interface DashboardBatchAnswer {
+  object: DashboardObjects['LIST']
+  data: DashboardBatchItem[]
+  sent: number
+  failed: number
+}
+
+export interface DashboardEmailReceipt {
+  id: string
+}
+
+export interface DashboardSendingDomain {
+  name: string
+  openTracking: boolean
+  clickTracking: boolean
+}
+
+export interface DashboardEmailDraft {
+  letter: DashboardOutgoing
+  domain: DashboardSendingDomain
+}
+
+export interface DashboardSandboxRunRow extends DashboardRow {
+  dueAt: number | null
+}
+
+export interface DashboardSandboxStep {
+  type: string
+  detail: string
+}
+
+export interface DashboardSandboxStaged {
+  letter: DashboardOutgoing
+  result: DashboardTransportResult | null
+}
+
+export interface DashboardEmailMove {
+  id: string
+  type: string
+  status: DashboardEmailStatus
+  at: number
+  detail: string
+  recipients: number
+}
+
+export interface DashboardSandboxName {
+  name: string
+  domain: string
+}
+
+export interface DashboardBatchDraft {
+  index: number
+  draft: DashboardEmailDraft
+}
+
+export interface DashboardBatchDrafts {
+  drafts: DashboardBatchDraft[]
+  refusals: DashboardBatchItem[]
+}
+
+export interface DashboardIdempotent<Answer> {
+  replayed: Answer | null
+  keep: (answer: Answer) => Promise<void>
+  drop: () => Promise<void>
+  dedupe: string | null
+}
+
+export interface DashboardServiceReport {
+  id: DashboardServiceId
+  state: DashboardServiceState
+}
+
+export interface DashboardSuppression {
+  id: string
+  email: string
+  reason: DashboardSuppressionReason
+  detail: string | null
+  removable: boolean
+  createdAt: number
+}
+
+export interface DashboardSuppressionQuery {
+  q?: string
+  reason?: DashboardSuppressionReason
+  limit: number
+  cursor?: string
+}
+
+export interface DashboardSuppressionPage {
+  items: DashboardSuppression[]
+  hasMore: boolean
+  next: string | null
+}
+
+export interface DashboardSuppressionPort {
+  list: (workspaceId: string, query: DashboardSuppressionQuery) => Promise<DashboardSuppressionPage>
+  add: (workspaceId: string, email: string) => Promise<DashboardSuppression>
+  remove: (workspaceId: string, id: string) => Promise<void>
+}
+
+export interface DashboardSchedulingPort {
+  cancel: (email: DashboardEmailRow) => Promise<DashboardTransportResult>
+  move: (email: DashboardEmailRow, at: number) => Promise<DashboardTransportResult>
+}
+
+export interface DashboardBroadcastRow extends DashboardRow {
+  name: string
+  subject: string
+  audienceId: string
+  topicId: string | null
+  status: DashboardBroadcastStatus
+  scheduledAt: number | null
+  sentAt: number | null
+  recipients: number
+  delivered: number
+  from: string
+  replyTo: string
+  html: string | null
+  text: string | null
+  design: DashboardDesign | null
+  cursor: number
+  failed: number
+}
+
+export interface DashboardContactRow extends DashboardRow {
+  email: string
+  firstName: string
+  lastName: string
+  status: DashboardContactStatus
+  unsubscribedAt: number | null
+  properties: Record<string, string | number | boolean>
+  audienceIds: string[]
+  topics: Record<string, DashboardTopicChoice>
+}
+
+export interface DashboardOutgoing {
+  email: DashboardEmailRow
+  headers: Record<string, string>
+  files: DashboardEmailFile[]
+  dedupe?: string
+  bulk?: boolean
+}
+
+export interface DashboardAudienceRow extends DashboardRow {
+  name: string
+  contacts: number
+  subscribed: number
+  unsubscribed: number
+}
+
+export interface DashboardTemplateBody {
+  subject: string
+  html: string
+  text: string | null
+  from: string
+  replyTo: string
+  defaults: Record<string, string>
+  design: DashboardDesign | null
+}
+
+export interface DashboardTemplateContent extends DashboardTemplateBody {
+  at: number
+}
+
+export interface DashboardTemplateRow extends DashboardRow, DashboardTemplateBody {
+  name: string
+  alias: string
+  status: DashboardTemplateStatus
+  layout: DashboardTemplateLayout
+  published: DashboardTemplateContent | null
+  version: number
+}
+
+export interface DashboardTemplateVersionRow extends DashboardRow, DashboardTemplateBody {
+  templateId: string
+  version: number
+  publishedAt: number
+}
+
+export interface DashboardDomainRecordRow {
+  id: string
+  type: DashboardDomainRecordType
+  host: string
+  value: string
+  priority: number | null
+  ttl: string
+  status: DashboardDomainStatus
+}
+
+export interface DashboardDomainEventRow {
+  id: string
+  title: string
+  at: number
+  status: DashboardDomainStatus
+  detail: string
+}
+
+export interface DashboardDomainRow extends DashboardRow {
+  name: string
+  status: DashboardDomainStatus
+  region: DashboardRegion
+  openTracking: boolean
+  clickTracking: boolean
+  platformDomainId: string | null
+  platformRouteId: string | null
+  records: DashboardDomainRecordRow[]
+  events: DashboardDomainEventRow[]
+}
+
+export interface DashboardPlatformLinkRow extends DashboardRow {
+  platformWorkspaceId: string | null
+  keyId: string | null
+  keyToken: string | null
+  webhookId: string | null
+  webhookSecret: string | null
+  state: DashboardPlatformLinkState
+  refusal: string | null
+  attempts: number
+}
+
+export interface DashboardPlatformEventRow extends DashboardRow {
+  type: string
+  seen: number
+}
+
+export interface DashboardInboundAttachment {
+  filename: string
+  mimeType: string
+  size: number
+}
+
+export interface DashboardInboundRow extends DashboardRow {
+  from: string
+  fromName: string | null
+  to: string
+  subject: string
+  text: string | null
+  html: string | null
+  truncated: boolean
+  spam: boolean
+  size: number
+  domain: string
+  messageId: string
+  providerId: string
+  attachments: DashboardInboundAttachment[]
+}
+
+export interface DashboardApiKeyRow extends DashboardRow {
+  name: string
+  access: DashboardKeyAccessLevel
+  mode: DashboardMode
+  hash: string
+  preview: string
+  lastUsedAt: number | null
+  domainId: string | null
+  domain: string | null
+}
+
+export interface DashboardApiKeyReach {
+  access: DashboardKeyAccessLevel
+  domainId?: string
+}
+
+export interface DashboardWebhookRow extends DashboardRow {
+  url: string
+  events: DashboardWebhookEvent[]
+  status: DashboardWebhookStatus
+  format?: DashboardWebhookFormat
+  secret: string
+  lastDeliveryAt: number | null
+  lastStatus: number | null
+}
+
+export interface DashboardWebhookDeliveryRow extends DashboardRow {
+  webhookId: string
+  eventId: string
+  type: DashboardWebhookEvent
+  body: string
+  state: DashboardDeliveryState
+  attempts: number
+  status: number
+  error: string
+  nextAttemptAt: number | null
+  lastAttemptAt: number | null
+}
+
+export interface DashboardPostResult {
+  status: number
+}
+
+export interface DashboardReadResult {
+  status: number
+  body: string
+  waitSeconds: number | null
+}
+
+export interface DashboardLogError {
+  type: string
+  code: string
+  message: string
+}
+
+export interface DashboardLogDetails {
+  error: DashboardLogError | null
+  resourceObject: string | null
+  resourceId: string | null
+  tool: string | null
+}
+
+export interface DashboardLogRow extends DashboardRow, DashboardLogDetails {
+  method: DashboardHttpMethod
+  path: string
+  status: number
+  outcome: DashboardLogOutcome
+  durationMs: number
+  keyId: string | null
+  userAgent: string
+  requestId: string
+}
+
+export interface DashboardMetricDayRow extends DashboardRow {
+  day: string
+  domain: string
+  sent: number
+  delivered: number
+  opened: number
+  clicked: number
+  bounced: number
+  complained: number
+}
+
+export interface DashboardPlanRow {
+  id: string
+  name: string
+  renewsAt: number
+  limits: Record<string, number>
+  interval?: DashboardBillingInterval
+  paidUntil?: number | null
+}
+
+export interface DashboardUsageReportRow extends DashboardRow {
+  limitId: string
+  units: number
+  dueAt: number | null
+}
+
+export interface DashboardCountedEmails {
+  id: string
+  count: number
+  dueAt?: number | null
+}
+
+export interface DashboardUsageReport {
+  id: string
+  workspaceId: string
+  units: number
+  at: number
+}
+
+export interface DashboardUnsubscribePageRow {
+  title: string
+  message: string
+  button: string
+  accent: string
+  askReason: boolean
+  showLogo: boolean
+}
+
+export interface DashboardStarterPlan {
+  id: string
+  name: string
+  limits: Record<string, number>
+}
+
+export interface DashboardPlanLimitsRead {
+  limits: Record<string, number>
+  unread: string[]
+}
+
+export interface DashboardPlanOffer extends DashboardStarterPlan {
+  id: DashboardPlanId
+  priceCents: number
+  yearlyPriceCents: number
+  extraEmailCents: number | null
+}
+
+export interface DashboardInvoice {
+  id: string
+  number: string
+  createdAt: number
+  amountCents: number
+  currency: string
+  paid: boolean
+  product: string
+}
+
+export interface DashboardBillingChange {
+  workspaceId: string
+  planId: DashboardPlanId | null
+  interval: DashboardBillingInterval
+  active: boolean
+  renewsAt: number | null
+}
+
+export interface DashboardBillingReading {
+  verified: boolean
+  change: DashboardBillingChange | null
+}
+
+export interface DashboardCheckoutRequest {
+  workspaceId: string
+  planId: DashboardPlanId
+  interval: DashboardBillingInterval
+  email: string
+  name: string
+  returnUrl: string
+}
+
+export interface DashboardBillingPort {
+  sold: (planId: DashboardPlanId, interval?: DashboardBillingInterval) => boolean
+  usage: (reports: DashboardUsageReport[]) => Promise<void>
+  checkout: (request: DashboardCheckoutRequest) => Promise<string>
+  portal: (workspaceId: string, returnUrl: string) => Promise<string>
+  invoices: (workspaceId: string) => Promise<DashboardInvoice[]>
+  read: (raw: string, headers: Headers) => Promise<DashboardBillingReading>
+}
+
+export interface DashboardWorkspaceRow extends DashboardRow {
+  name: string
+  slug: string
+  plan: DashboardPlanRow
+  usage: Record<string, number>
+  unsubscribePage: DashboardUnsubscribePageRow
+  billingEmail: string
+  replyTo: string
+  hostImages: boolean
+}
+
+export interface DashboardMemberRow extends DashboardRow {
+  userId: string | null
+  name: string
+  email: string
+  role: DashboardMemberRole
+  status: DashboardMemberStatus
+  invitedBy: string
+  invitedAt: number | null
+  lastActiveAt: number | null
+}
+
+export interface DashboardLimitIds {
+  TRANSACTIONAL: 'transactional'
+  MARKETING: 'marketing'
+  RECEIVED: 'received'
+  CONTACTS: 'contacts'
+  DOMAINS: 'domains'
+  MEMBERS: 'members'
+  REQUESTS: 'requests'
+  STORAGE: 'storage'
+}
+
+export interface DashboardStoreKinds {
+  MEMORY: 'memory'
+  D1: 'd1'
+}
+
+export interface DashboardQuery {
+  workspaceId: string
+  filters?: Record<string, string>
+  search?: string
+  since?: number
+  until?: number
+  limit: number
+  offset: number
+  oldestFirst?: boolean
+  after?: string
+  before?: string
+}
+
+export interface DashboardWindowInput {
+  range?: TimeRange
+  from?: string
+  to?: string
+}
+
+export interface DashboardListInput extends DashboardWindowInput {
+  q?: string
+  limit: number
+  offset: number
+  oldestFirst?: boolean
+  after?: string
+  before?: string
+}
+
+export interface DashboardListView<View> {
+  object: DashboardObjects['LIST']
+  data: View[]
+  total: number
+  hasMore: boolean
+}
+
+export interface DashboardPage<Row> {
+  rows: Row[]
+  total: number
+}
+
+export interface DashboardStore {
+  kind: DashboardStoreKind
+  list<Name extends DashboardCollection>(
+    collection: Name,
+    query: DashboardQuery,
+  ): Promise<DashboardPage<DashboardRows[Name]>>
+  get<Name extends DashboardCollection>(
+    collection: Name,
+    workspaceId: string,
+    id: string,
+  ): Promise<DashboardRows[Name] | null>
+  getMany<Name extends DashboardCollection>(
+    collection: Name,
+    workspaceId: string,
+    ids: string[],
+  ): Promise<DashboardRows[Name][]>
+  find<Name extends DashboardCollection>(
+    collection: Name,
+    field: string,
+    value: string,
+  ): Promise<DashboardRows[Name] | null>
+  findMany<Name extends DashboardCollection>(
+    collection: Name,
+    field: string,
+    value: string,
+  ): Promise<DashboardRows[Name][]>
+  put<Name extends DashboardCollection>(
+    collection: Name,
+    row: DashboardRows[Name],
+  ): Promise<DashboardRows[Name]>
+  putMany<Name extends DashboardCollection>(
+    collection: Name,
+    rows: DashboardRows[Name][],
+  ): Promise<void>
+  insert<Name extends DashboardCollection>(
+    collection: Name,
+    row: DashboardRows[Name],
+  ): Promise<boolean>
+  insertMany<Name extends DashboardCollection>(
+    collection: Name,
+    rows: DashboardRows[Name][],
+  ): Promise<string[]>
+  held(
+    collection: DashboardCollection,
+    workspaceId: string,
+    field: string,
+    values: string[],
+  ): Promise<string[]>
+  claimDue<Name extends DashboardCollection>(
+    collection: Name,
+    before: number,
+    until: number,
+    limit: number,
+  ): Promise<DashboardRows[Name][]>
+  adjust<Name extends DashboardCollection>(
+    collection: Name,
+    workspaceId: string,
+    id: string,
+    change: DashboardAdjustment,
+    create?: DashboardRows[Name],
+  ): Promise<boolean>
+  remove(collection: DashboardCollection, workspaceId: string, id: string): Promise<boolean>
+  removeBefore(collection: DashboardCollection, before: number, limit: number): Promise<number>
+  removeWorkspace(workspaceId: string): Promise<number>
+}
+
+export interface DashboardTransportResult {
+  accepted: boolean
+  detail: string
+  providerId?: string | null
+  status?: DashboardEmailStatus
+  unreachable?: boolean
+}
+
+export interface DashboardSendTracking {
+  opens: boolean
+  clicks: boolean
+}
+
+export interface DashboardDomainLinked {
+  platformDomainId: string
+  platformRouteId: string | null
+  status: DashboardDomainStatus
+  records: DashboardDomainRecordRow[]
+  detail: string
+}
+
+export interface DashboardDomainPort {
+  add: (domain: DashboardDomainRow) => Promise<DashboardDomainLinked>
+  check: (domain: DashboardDomainRow) => Promise<DashboardDomainLinked>
+  remove: (domain: DashboardDomainRow) => Promise<void>
+}
+
+export interface DashboardPorts {
+  starterPlan: DashboardStarterPlan
+  selfHosted: boolean
+  passwords: boolean
+  signUps: DashboardSignUp
+  now: () => number
+  id: (prefix: DashboardIdPrefix) => string
+  secret: (prefix: string) => string
+  hash: (value: string) => Promise<string>
+  lookup: (name: string, type: DashboardDomainRecordType) => Promise<string[]>
+  deliver:
+    | ((letter: DashboardOutgoing, tracking: DashboardSendTracking) => Promise<DashboardTransportResult>)
+    | null
+  scheduling: DashboardSchedulingPort | null
+  suppressions: DashboardSuppressionPort | null
+  mail: ((mail: DashboardSystemMail) => Promise<DashboardTransportResult>) | null
+  support: string | null
+  deliverMany:
+    | ((
+        batch: DashboardOutgoing[],
+        tracking: DashboardSendTracking,
+      ) => Promise<DashboardTransportResult[]>)
+    | null
+  domains: DashboardDomainPort | null
+  release: ((workspaceId: string) => Promise<void>) | null
+  signInUrl: string | null
+  apiUrl: string | null
+  appUrl: string | null
+  billing: DashboardBillingPort | null
+  model: (() => Promise<DashboardAskModel>) | null
+  sign: (value: string) => Promise<string>
+  post: (url: string, body: string, headers: Record<string, string>) => Promise<DashboardPostResult>
+  read: (url: string, headers: Record<string, string>) => Promise<DashboardReadResult>
+  download: (url: string) => Promise<DashboardDownload>
+  files: DashboardFilesPort | null
+  sleep: (ms: number) => Promise<void>
+  vault: DashboardVaultPort | null
+  botCheck: DashboardBotCheckPort | null
+}
+
+export interface DashboardBotCheckPort {
+  siteKey: string
+  passes: (token: string, address: string | null) => Promise<DashboardBotCheckOutcome>
+}
+
+export interface DashboardSystemMail {
+  to: string
+  subject: string
+  text: string
+  html?: string
+  replyTo?: string
+}
+
+export interface DashboardSessionUser {
+  id: string
+  name: string
+  email: string
+  image: string | null
+}
+
+export interface DashboardAuthOptions {
+  email: boolean
+  password: boolean
+  google: boolean
+  github: boolean
+  devCodes: boolean
+  botCheck: string | null
+}
+
+export interface DashboardInstanceUserInput {
+  email: string
+  password: string
+  name?: string
+}
+
+export interface DashboardInstanceOutcome {
+  done: boolean
+  problems: string[]
+}
+
+export interface DashboardInstanceProblems {
+  signInOff: string
+  noPassword: string
+  email: (value: string) => string
+  taken: (email: string) => string
+  unknown: (email: string) => string
+  tooLong: (max: number) => string
+  rule: (label: string) => string
+}
+
+export interface DashboardAuth {
+  options(request: Request): DashboardAuthOptions
+  handle(request: Request): Promise<Response>
+  userOf(request: Request): Promise<DashboardSessionUser | null>
+  devCodeFor(request: Request, email: string): string | null
+  userCount(): Promise<number>
+  createUser(input: DashboardInstanceUserInput): Promise<DashboardSessionUser | null>
+  setPassword(email: string, password: string): Promise<boolean>
+  userByEmail(email: string): Promise<DashboardSessionUser | null>
+  userById(id: string): Promise<DashboardSessionUser | null>
+}
+
+export interface DashboardWorker {
+  fetch: (request: Request, env: DashboardEnv, context: ExecutionContext) => Promise<Response>
+  scheduled: (controller: unknown, env: DashboardEnv, context: ExecutionContext) => Promise<void>
+}
+
+export interface DashboardActor {
+  kind: DashboardActorKind
+  workspaceId: string
+  userId: string | null
+  keyId: string | null
+  name: string
+  email: string
+  image: string | null
+  role: DashboardMemberRole | null
+  scopes: readonly DashboardScope[]
+  domainId: string | null
+  mode: DashboardMode
+}
+
+export interface DashboardContext {
+  actor: DashboardActor
+  store: DashboardStore
+  ports: DashboardPorts
+  defer?: (work: Promise<unknown>) => void
+}
+
+export interface DashboardMethodHttp {
+  method: DashboardHttpMethod
+  path: string
+}
+
+export interface DashboardMethodSpec<Input extends ZodTypeAny, Output extends ZodTypeAny> {
+  namespace: DashboardNamespace
+  call: DashboardCall
+  title: string
+  description: string
+  ask: string
+  effect: DashboardEffect
+  scope: DashboardScope
+  http: DashboardMethodHttp
+  input: Input
+  output: Output
+  sample: z.input<Input>
+  run: (context: DashboardContext, input: z.output<Input>) => Promise<z.input<Output>>
+}
+
+export interface DashboardMethod<
+  Input extends ZodTypeAny = ZodTypeAny,
+  Output extends ZodTypeAny = ZodTypeAny,
+> extends DashboardMethodSpec<Input, Output> {
+  name: string
+  kind: DashboardMethodKind
+}
+
+export interface DashboardRemoved {
+  object: DashboardObjectName
+  id: string
+  deleted: true
+}
+
+export interface DashboardErrorOptions {
+  kind: DashboardErrorCode
+  code: string
+  message: string
+  messageKey: string
+  params?: Record<string, string | number>
+}
+
+export interface DashboardRefusalDetail {
+  kind: DashboardErrorCode
+  message: string
+  messageKey: string
+}
+
+export interface DashboardErrorBody {
+  error: {
+    type: string
+    code: string
+    message: string
+    requestId: string
+  }
+}
+
+export interface DashboardSqlMeta {
+  changes?: number
+}
+
+export interface DashboardSqlResult<Row> {
+  results: Row[]
+  meta?: DashboardSqlMeta
+}
+
+export interface DashboardSqlStatement {
+  bind(...values: unknown[]): DashboardSqlStatement
+  all<Row>(): Promise<DashboardSqlResult<Row>>
+  first<Row>(): Promise<Row | null>
+  run(): Promise<DashboardSqlResult<unknown>>
+}
+
+export interface DashboardSqlDatabase {
+  prepare(sql: string): DashboardSqlStatement
+  batch(statements: DashboardSqlStatement[]): Promise<DashboardSqlResult<unknown>[]>
+}
+
+export interface DashboardSqlStatements {
+  UPSERT: string
+  INSERT_NEW: string
+  CLAIM_DUE: string
+  CREATE_OR: string
+  CHANGE: string
+  ONE: string
+  REMOVE: string
+  REMOVE_WORKSPACE: string
+  REMOVE_OLD: string
+  ROWS: string
+  COUNT: string
+  FIND: string
+  FIND_MANY: string
+  KEY: string
+  NEWEST: string
+  OLDEST: string
+  SCOPE: string
+  SINCE: string
+  UNTIL: string
+  SEARCH: string
+  AND: string
+  FIRST: string
+  BELOW: string
+  ABOVE: string
+  INSERT_ROWS: string
+  INSERT_ROW: string
+  INSERT_ROWS_NEW: string
+  HELD: string
+  HELD_FROM: string
+  MANY: string
+}
+
+export interface DashboardSqlClause {
+  sql: string
+  values: unknown[]
+}
+
+export interface DashboardSqlId {
+  id: string
+}
+
+export interface DashboardSqlValue {
+  value: string | null
+}
+
+export interface DashboardSqlCursor extends DashboardSqlClause {
+  oldest: boolean
+  backwards: boolean
+}
+
+export interface DashboardSqlRecord {
+  data: string
+}
+
+export interface DashboardSqlCount {
+  total: number
+}
+
+export interface DashboardAdjustment {
+  at: number
+  add?: Record<string, number>
+  set?: Record<string, unknown>
+}
+
+export interface DashboardThrottleRow extends DashboardRow {
+  count: number
+}
+
+export interface DashboardServerRow extends DashboardRow {
+  ownerUserId: string | null
+  signUps: DashboardSignUp
+  limits: Record<string, number>
+}
+
+export interface DashboardInvitationFound {
+  member: DashboardMemberRow
+  workspace: string
+  expiresAt: number
+}
+
+export interface DashboardInvitationDetails {
+  email: string
+  workspace: string
+  role: DashboardMemberRole
+  invitedBy: string
+  expiresAt: string
+  known: boolean
+}
+
+export interface DashboardInvitationAnswer {
+  status: number
+  body: Record<string, unknown>
+}
+
+export interface DashboardInvitationInput {
+  token: string
+  password: string
+  name?: string
+}
+
+export interface DashboardInstanceOwnerInput {
+  email: string
+  password?: string
+}
+
+export interface DashboardInstanceOwnerOutcome extends DashboardInstanceOutcome {
+  made: boolean
+  before: string | null
+}
+
+export interface DashboardInstanceServer {
+  saved: boolean
+  signUps: DashboardSignUp
+  limits: Record<string, number>
+}
+
+export interface DashboardEnv {
+  DB?: DashboardSqlDatabase
+  FILES?: DashboardBucket
+  COOKIE_DOMAIN?: string
+  DASHBOARD_DEMO?: string
+  API_URL?: string
+  APP_URL?: string
+  AUTH_SECRET?: string
+  AUTH_DEV_CODES?: string
+  GOOGLE_CLIENT_ID?: string
+  GOOGLE_CLIENT_SECRET?: string
+  GITHUB_CLIENT_ID?: string
+  GITHUB_CLIENT_SECRET?: string
+  OPEN_ROUTER_API_KEY?: string
+  OPEN_ROUTER_API_URL?: string
+  AI_CHAT_MODEL?: string
+  POLAR_ACCESS_TOKEN?: string
+  POLAR_SERVER?: string
+  POLAR_WEBHOOK_SECRET?: string
+  POLAR_PRO_PRODUCT_ID?: string
+  POLAR_BUSINESS_PRODUCT_ID?: string
+  POLAR_PRO_YEARLY_PRODUCT_ID?: string
+  POLAR_BUSINESS_YEARLY_PRODUCT_ID?: string
+  NEXTMAIL_API_KEY?: string
+  NEXTMAIL_API_URL?: string
+  PLATFORM_TENANCY?: string
+  MAIL_FROM?: string
+  SUPPORT_EMAIL?: string
+  TURNSTILE_SITE_KEY?: string
+  TURNSTILE_SECRET_KEY?: string
+  SELF_HOSTED?: string
+  AUTH_PASSWORDS?: string
+  AUTH_SIGN_UPS?: string
+  PLAN_LIMITS?: string
+}
+
+export interface DashboardSeedWorkspace {
+  id: string
+  name: string
+  slug: string
+  age: number
+  plan: Omit<DashboardPlanRow, 'renewsAt'>
+  usage: Record<string, number>
+  unsubscribePage: DashboardUnsubscribePageRow
+  billingEmail: string
+  replyTo: string
+  hostImages: boolean
+}
+
+export interface DashboardSeedMetricDomain {
+  domain: string
+  daily: number
+  delivered: number
+  opened: number
+  clicked: number
+  bounced: number
+  complained: number
+}
+
+export interface DashboardSeed {
+  workspace: DashboardWorkspaceRow
+  rows: { [Name in DashboardCollection]?: DashboardRows[Name][] }
+}
+
+export interface DashboardGroupSlots {
+  store: (env: DashboardEnv) => DashboardStore
+  ports: (env: DashboardEnv, store: DashboardStore) => DashboardPorts
+  auth: (env: DashboardEnv, store: DashboardStore, ports: DashboardPorts) => DashboardAuth | null
+  platform: (env: DashboardEnv, store: DashboardStore) => DashboardPlatform | null
+}

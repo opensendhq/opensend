@@ -1,0 +1,125 @@
+import type { HomepageFact } from '@/types/interfaces/homepage'
+import type { ToneIconProps } from '@repo/ui/types/interfaces/tones'
+import type { Language } from '@repo/ui/types/types/docs'
+import type { FeatureTone } from '@repo/ui/types/types/tones'
+import type { ComponentType, LazyExoticComponent, ReactNode } from 'react'
+
+export interface SitePageProps {
+  tone: FeatureTone
+  related?: boolean
+  closing?: boolean
+  children: ReactNode
+}
+
+export interface SiteHeroProps {
+  lead: string
+  rest: string
+  docs?: string
+  soon?: boolean
+  aside?: ReactNode
+  children?: ReactNode
+}
+
+export interface SiteIntroProps {
+  icon: ComponentType<ToneIconProps>
+  label: string
+  lead: string
+  rest?: string
+  className?: string
+  children?: ReactNode
+}
+
+export interface SiteStep {
+  id: string
+  icon: ComponentType<ToneIconProps>
+  title: () => string
+  line: () => string
+}
+
+export interface SiteStepsProps {
+  steps: SiteStep[]
+  label: string
+  figures: Record<string, ReactNode>
+  reversed?: boolean
+  cycleMs?: number
+  className?: string
+}
+
+export interface SiteFigureProps {
+  lead?: string
+  rest?: string
+  className?: string
+  children: ReactNode
+}
+
+export interface SiteWindowProps {
+  label: string
+  title?: ReactNode
+  className?: string
+  children: ReactNode
+}
+
+export interface SiteSnippetProps {
+  code: string
+  language?: Language
+  caption: ReactNode
+  copyLabel: string
+  className?: string
+}
+
+export interface SiteSamplesProps {
+  method: string
+  className?: string
+}
+
+export interface SiteMethodsProps {
+  resources: string[]
+  className?: string
+}
+
+export interface SiteBandProps {
+  icon: ComponentType<ToneIconProps>
+  label: string
+  lead: string
+  rest?: string
+  tone?: FeatureTone
+  facts?: HomepageFact[]
+  children?: ReactNode
+}
+
+export interface SiteCardProps {
+  icon: ComponentType<ToneIconProps>
+  title: string
+  className?: string
+  children: ReactNode
+}
+
+export interface SiteGateProps {
+  className?: string
+  children: ReactNode
+}
+
+export type SitePageView = LazyExoticComponent<ComponentType>
+
+export interface SiteStateProps {
+  code: string
+  icon: ComponentType<ToneIconProps>
+  label: string
+  lead: string
+  rest: string
+  tone?: FeatureTone
+  children?: ReactNode
+}
+
+export interface SiteStateLink {
+  id: string
+  to: string
+  icon: ComponentType<ToneIconProps>
+  tone: FeatureTone
+  title: () => string
+  line: () => string
+}
+
+export interface SiteOfflineProps {
+  onRetry: () => void
+}

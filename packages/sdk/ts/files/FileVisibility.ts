@@ -1,0 +1,1 @@
+export type { FileVisibility } from '@/data/constants/Files'

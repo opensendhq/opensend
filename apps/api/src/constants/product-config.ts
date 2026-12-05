@@ -1,0 +1,63 @@
+import { GITHUB_ORIGIN } from '#api/constants/open-source'
+import { LINKEDIN_COMPANY_ORIGIN, X_ORIGIN } from '#api/constants/social'
+import type { ProductConfig } from '#api/types/interfaces/product-config'
+
+export const PRODUCT_CONFIG: ProductConfig = {
+  NAME: 'OpenSend',
+  DOMAIN: 'opensend.sh',
+  KEY_PREFIX: 'os',
+  PACKAGE_SCOPE: 'open-send',
+  REPOSITORY_OWNER: 'opensendhq',
+  REPOSITORY_NAME: 'opensend',
+  SOCIAL_HANDLE: 'opensendhq',
+}
+
+export const PRODUCT_NAME: string = PRODUCT_CONFIG.NAME
+
+export const PRODUCT_DOMAIN: string = PRODUCT_CONFIG.DOMAIN
+
+export const PRODUCT_URL_SCHEME: string = 'https://'
+
+export const PRODUCT_API_LABEL: string = 'api'
+
+export const PRODUCT_SITE_URL: string = `${PRODUCT_URL_SCHEME}${PRODUCT_DOMAIN}`
+
+export const PRODUCT_API_HOST: string = `${PRODUCT_API_LABEL}.${PRODUCT_DOMAIN}`
+
+export const PRODUCT_API_URL: string = `${PRODUCT_URL_SCHEME}${PRODUCT_API_HOST}`
+
+export const PRODUCT_SLUG_UNSAFE: RegExp = /[^a-z0-9]/g
+
+export const PRODUCT_SLUG: string = PRODUCT_NAME.toLowerCase().replace(PRODUCT_SLUG_UNSAFE, '')
+
+export const PRODUCT_ENV_PREFIX: string = PRODUCT_SLUG.toUpperCase()
+
+export const PRODUCT_CLASS_UNSAFE: RegExp = /[^A-Za-z0-9]/g
+
+export const PRODUCT_CLASS: string = PRODUCT_NAME.replace(PRODUCT_CLASS_UNSAFE, '')
+
+export const PRODUCT_KEY_PREFIX: string = `${PRODUCT_CONFIG.KEY_PREFIX}_`
+
+export const PRODUCT_PACKAGE_PREFIX: string = PRODUCT_CONFIG.PACKAGE_SCOPE
+  ? `@${PRODUCT_CONFIG.PACKAGE_SCOPE}/`
+  : ''
+
+export const PRODUCT_PACKAGE: string = `${PRODUCT_PACKAGE_PREFIX}${PRODUCT_SLUG}`
+
+export const PRODUCT_SERVER_COMMAND: string = `${PRODUCT_SLUG}-server`
+
+export const PRODUCT_SERVER_PACKAGE: string = `${PRODUCT_PACKAGE_PREFIX}${PRODUCT_SERVER_COMMAND}`
+
+export const PRODUCT_REPOSITORY_OWNER: string = PRODUCT_CONFIG.REPOSITORY_OWNER
+
+export const PRODUCT_REPOSITORY_NAME: string = PRODUCT_CONFIG.REPOSITORY_NAME
+
+export const PRODUCT_REPOSITORY_URL: string = `${GITHUB_ORIGIN}/${PRODUCT_REPOSITORY_OWNER}/${PRODUCT_REPOSITORY_NAME}`
+
+export const PRODUCT_SOCIAL_HANDLE: string = PRODUCT_CONFIG.SOCIAL_HANDLE
+
+export const PRODUCT_X_URL: string = `${X_ORIGIN}/${PRODUCT_SOCIAL_HANDLE}`
+
+export const PRODUCT_LINKEDIN_URL: string = `${LINKEDIN_COMPANY_ORIGIN}/${PRODUCT_SOCIAL_HANDLE}`
+
+export const productTitle = (page: string): string => `${page} · ${PRODUCT_NAME}`

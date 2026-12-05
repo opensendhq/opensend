@@ -1,0 +1,633 @@
+export interface DashboardCollections {
+  EMAILS: 'emails'
+  BROADCASTS: 'broadcasts'
+  AUDIENCES: 'audiences'
+  TEMPLATES: 'templates'
+  AUTOMATIONS: 'automations'
+  DOMAINS: 'domains'
+  API_KEYS: 'api_keys'
+  WEBHOOKS: 'webhooks'
+  LOGS: 'logs'
+  METRIC_DAYS: 'metric_days'
+  WORKSPACES: 'workspaces'
+  MEMBERS: 'members'
+  THROTTLES: 'throttles'
+  PLATFORM_LINKS: 'platform_links'
+  PLATFORM_EVENTS: 'platform_events'
+  INBOUND: 'inbound'
+  WEBHOOK_DELIVERIES: 'webhook_deliveries'
+  CONTACTS: 'contacts'
+  IDEMPOTENCY: 'idempotency'
+  CHATS: 'chats'
+  AUTOMATION_FLOWS: 'automation_flows'
+  AUTOMATION_RUNS: 'automation_runs'
+  AUTOMATION_STATES: 'automation_states'
+  USAGE_REPORTS: 'usage_reports'
+  AUTOMATION_ENTRIES: 'automation_entries'
+  EVENTS: 'events'
+  EVENT_LOGS: 'event_logs'
+  TEMPLATE_VERSIONS: 'template_versions'
+  IMPORTS: 'imports'
+  IMPORT_REFS: 'import_refs'
+  MEMBERSHIPS: 'memberships'
+  CONTACT_ALIASES: 'contact_aliases'
+  TOPICS: 'topics'
+  CONTACT_PROPERTIES: 'contact_properties'
+  IMAGES: 'images'
+  SERVER: 'server'
+  SANDBOX_RUNS: 'sandbox_runs'
+}
+
+export interface DashboardModes {
+  LIVE: 'live'
+  TEST: 'test'
+}
+
+export interface DashboardSandboxOutcomes {
+  DELIVERED: 'delivered'
+  BOUNCED: 'bounced'
+  COMPLAINED: 'complained'
+  DELAYED: 'delayed'
+  FAILED: 'failed'
+  SUPPRESSED: 'suppressed'
+  OPENED: 'opened'
+  CLICKED: 'clicked'
+}
+
+export interface DashboardEmailStatuses {
+  QUEUED: 'queued'
+  SENT: 'sent'
+  DELIVERED: 'delivered'
+  DELAYED: 'delayed'
+  BOUNCED: 'bounced'
+  OPENED: 'opened'
+  CLICKED: 'clicked'
+  COMPLAINED: 'complained'
+  FAILED: 'failed'
+  SCHEDULED: 'scheduled'
+  CANCELED: 'canceled'
+}
+
+export interface DashboardPlatformLinkStates {
+  PENDING: 'pending'
+  READY: 'ready'
+  REFUSED: 'refused'
+}
+
+export interface DashboardPlatformTenancies {
+  OWN: 'own'
+  SHARED: 'shared'
+}
+
+export interface DashboardPlatformOutcomes {
+  ACCEPTED: 'accepted'
+  DUPLICATE: 'duplicate'
+  IGNORED: 'ignored'
+  UNVERIFIED: 'unverified'
+  UNAVAILABLE: 'unavailable'
+  TOO_LARGE: 'too_large'
+}
+
+export interface DashboardDeliveryStates {
+  PENDING: 'pending'
+  DELIVERED: 'delivered'
+  FAILED: 'failed'
+}
+
+export interface DashboardPlanIds {
+  FREE: 'free'
+  PRO: 'pro'
+  MAX: 'max'
+}
+
+export interface DashboardBillingIntervals {
+  MONTH: 'month'
+  YEAR: 'year'
+}
+
+export interface DashboardAskRoles {
+  USER: 'user'
+  ASSISTANT: 'assistant'
+}
+
+export interface DashboardSuppressionReasons {
+  BOUNCE: 'bounce'
+  COMPLAINT: 'complaint'
+  MANUAL: 'manual'
+}
+
+export interface DashboardServiceIds {
+  API: 'api'
+  SENDING: 'sending'
+  RECEIVING: 'receiving'
+  WEBHOOKS: 'webhooks'
+  PAYMENTS: 'payments'
+  ASSISTANT: 'assistant'
+  IMAGES: 'images'
+}
+
+export interface DashboardServiceStates {
+  OK: 'ok'
+  OFF: 'off'
+  DEGRADED: 'degraded'
+  DOWN: 'down'
+}
+
+export interface DashboardChangeStates {
+  WAITING: 'waiting'
+  BUSY: 'busy'
+  DONE: 'done'
+  DISMISSED: 'dismissed'
+  FAILED: 'failed'
+}
+
+export interface DashboardContactStatuses {
+  SUBSCRIBED: 'subscribed'
+  UNSUBSCRIBED: 'unsubscribed'
+}
+
+export interface DashboardBroadcastStatuses {
+  DRAFT: 'draft'
+  SCHEDULED: 'scheduled'
+  SENT: 'sent'
+  SENDING: 'sending'
+}
+
+export interface DashboardTemplateStatuses {
+  DRAFT: 'draft'
+  PUBLISHED: 'published'
+}
+
+export interface DashboardTemplateLayouts {
+  START: 'start'
+  CENTER: 'center'
+  SPLIT: 'split'
+}
+
+export interface DashboardDomainStatuses {
+  PENDING: 'pending'
+  VERIFIED: 'verified'
+  FAILED: 'failed'
+}
+
+export interface DashboardDomainRecordTypes {
+  MX: 'MX'
+  TXT: 'TXT'
+  CNAME: 'CNAME'
+}
+
+export interface DashboardRegions {
+  US_EAST_1: 'us-east-1'
+  EU_WEST_1: 'eu-west-1'
+  AP_NORTHEAST_1: 'ap-northeast-1'
+}
+
+export interface DashboardKeyAccess {
+  FULL: 'full'
+  SENDING: 'sending'
+}
+
+export interface DashboardBatchValidations {
+  STRICT: 'strict'
+  PERMISSIVE: 'permissive'
+}
+
+export interface DashboardImportSourceIds {
+  RESEND: 'resend'
+}
+
+export interface DashboardImportStatuses {
+  QUEUED: 'queued'
+  RUNNING: 'running'
+  COMPLETED: 'completed'
+  FAILED: 'failed'
+  CANCELED: 'canceled'
+}
+
+export interface DashboardImportResources {
+  DOMAINS: 'domains'
+  SUPPRESSIONS: 'suppressions'
+  AUDIENCES: 'audiences'
+  CONTACTS: 'contacts'
+  TEMPLATES: 'templates'
+  BROADCASTS: 'broadcasts'
+  WEBHOOKS: 'webhooks'
+  API_KEYS: 'api_keys'
+  TOPICS: 'topics'
+  CONTACT_PROPERTIES: 'contact_properties'
+  AUTOMATIONS: 'automations'
+  EVENTS: 'events'
+}
+
+export interface DashboardWebhookFormats {
+  NATIVE: 'native'
+  RESEND: 'resend'
+}
+
+export interface DashboardWebhookStatuses {
+  ENABLED: 'enabled'
+  DISABLED: 'disabled'
+}
+
+export interface DashboardWebhookEvents {
+  EMAIL_SENT: 'email.sent'
+  EMAIL_DELIVERED: 'email.delivered'
+  EMAIL_DELAYED: 'email.delayed'
+  EMAIL_BOUNCED: 'email.bounced'
+  EMAIL_OPENED: 'email.opened'
+  EMAIL_CLICKED: 'email.clicked'
+  EMAIL_COMPLAINED: 'email.complained'
+  EMAIL_FAILED: 'email.failed'
+  EMAIL_RECEIVED: 'email.received'
+  EMAIL_SCHEDULED: 'email.scheduled'
+  EMAIL_CANCELED: 'email.canceled'
+  AUTOMATION_ENTERED: 'automation.entered'
+  AUTOMATION_FINISHED: 'automation.finished'
+  AUTOMATION_STEP: 'automation.step'
+}
+
+export interface DashboardMemberRoles {
+  OWNER: 'owner'
+  ADMIN: 'admin'
+  MEMBER: 'member'
+  VIEWER: 'viewer'
+}
+
+export interface DashboardAssignableRoles {
+  ADMIN: 'admin'
+  MEMBER: 'member'
+  VIEWER: 'viewer'
+}
+
+export interface DashboardMemberStatuses {
+  ACTIVE: 'active'
+  INVITED: 'invited'
+}
+
+export interface DashboardScopes {
+  EMAILS_SEND: 'emails:send'
+  EMAILS_READ: 'emails:read'
+  BROADCASTS_READ: 'broadcasts:read'
+  BROADCASTS_WRITE: 'broadcasts:write'
+  AUDIENCES_READ: 'audiences:read'
+  AUDIENCES_WRITE: 'audiences:write'
+  TEMPLATES_READ: 'templates:read'
+  TEMPLATES_WRITE: 'templates:write'
+  AUTOMATIONS_READ: 'automations:read'
+  AUTOMATIONS_WRITE: 'automations:write'
+  METRICS_READ: 'metrics:read'
+  DOMAINS_READ: 'domains:read'
+  DOMAINS_WRITE: 'domains:write'
+  API_KEYS_READ: 'api_keys:read'
+  API_KEYS_WRITE: 'api_keys:write'
+  WEBHOOKS_READ: 'webhooks:read'
+  WEBHOOKS_WRITE: 'webhooks:write'
+  LOGS_READ: 'logs:read'
+  WORKSPACE_READ: 'workspace:read'
+  WORKSPACE_WRITE: 'workspace:write'
+  METHODS_READ: 'methods:read'
+  ACCOUNT_READ: 'account:read'
+  SUPPRESSIONS_READ: 'suppressions:read'
+  SUPPRESSIONS_WRITE: 'suppressions:write'
+  EVENTS_READ: 'events:read'
+  EVENTS_WRITE: 'events:write'
+  IMPORTS_READ: 'imports:read'
+  IMPORTS_WRITE: 'imports:write'
+  IMAGES_READ: 'images:read'
+  IMAGES_WRITE: 'images:write'
+}
+
+export interface DashboardEffects {
+  READ: 'read'
+  WRITE: 'write'
+  SEND: 'send'
+  DESTROY: 'destroy'
+}
+
+export interface DashboardMethodKinds {
+  QUERY: 'query'
+  MUTATION: 'mutation'
+}
+
+export interface DashboardActorKinds {
+  SESSION: 'session'
+  KEY: 'key'
+  DEMO: 'demo'
+}
+
+export interface DashboardHttpMethods {
+  GET: 'GET'
+  POST: 'POST'
+  PATCH: 'PATCH'
+  DELETE: 'DELETE'
+}
+
+export interface DashboardErrorCodes {
+  UNAUTHORIZED: 'unauthorized'
+  FORBIDDEN: 'forbidden'
+  NOT_FOUND: 'not_found'
+  VALIDATION_ERROR: 'validation_error'
+  CONFLICT: 'conflict'
+  LIMIT_REACHED: 'limit_reached'
+  UNAVAILABLE: 'unavailable'
+  INTERNAL_ERROR: 'internal_error'
+  RATE_LIMITED: 'rate_limited'
+}
+
+export interface DashboardObjects {
+  LIST: 'list'
+  EMAIL: 'email'
+  BROADCAST: 'broadcast'
+  AUDIENCE: 'audience'
+  TEMPLATE: 'template'
+  TEMPLATE_VERSION: 'template_version'
+  TEMPLATE_STARTER: 'template_starter'
+  AUTOMATION: 'automation'
+  METRICS: 'metrics'
+  DOMAIN: 'domain'
+  API_KEY: 'api_key'
+  WEBHOOK: 'webhook'
+  LOG: 'log'
+  WORKSPACE: 'workspace'
+  MEMBER: 'member'
+  METHOD: 'method'
+  ACCOUNT: 'account'
+  INBOUND_EMAIL: 'inbound_email'
+  WEBHOOK_DELIVERY: 'webhook_delivery'
+  CONTACT: 'contact'
+  PLAN: 'plan'
+  CHECKOUT: 'checkout'
+  INVOICE: 'invoice'
+  ASK_ANSWER: 'ask_answer'
+  SUPPRESSION: 'suppression'
+  CHAT: 'chat'
+  AUTOMATION_RUN: 'automation_run'
+  EVENT: 'event'
+  EVENT_RECEIPT: 'event_receipt'
+  IMPORT: 'import'
+  IMPORT_INVENTORY: 'import_inventory'
+  TOPIC: 'topic'
+  CONTACT_PROPERTY: 'contact_property'
+  IMAGE: 'image'
+  SERVER: 'server'
+}
+
+export interface DashboardIdPrefixes {
+  EMAIL: 'em'
+  BROADCAST: 'bc'
+  AUDIENCE: 'aud'
+  TEMPLATE: 'tmpl'
+  AUTOMATION: 'auto'
+  DOMAIN: 'dom'
+  API_KEY: 'key'
+  WEBHOOK: 'wh'
+  LOG: 'log'
+  MEMBER: 'mem'
+  WORKSPACE: 'ws'
+  REQUEST: 'req'
+  USER: 'usr'
+  INBOUND: 'in'
+  EVENT: 'evt'
+  CONTACT: 'con'
+  CHAT: 'chat'
+  RUN: 'run'
+  RECEIPT: 'rcp'
+  USAGE: 'use'
+  IMPORT: 'imp'
+  TOPIC: 'top'
+  IMAGE: 'img'
+}
+
+export interface DashboardNamespaces {
+  EMAILS: 'emails'
+  BROADCASTS: 'broadcasts'
+  AUDIENCES: 'audiences'
+  TEMPLATES: 'templates'
+  AUTOMATIONS: 'automations'
+  METRICS: 'metrics'
+  DOMAINS: 'domains'
+  API_KEYS: 'apiKeys'
+  WEBHOOKS: 'webhooks'
+  LOGS: 'logs'
+  WORKSPACE: 'workspace'
+  MEMBERS: 'members'
+  METHODS: 'methods'
+  ACCOUNT: 'account'
+  INBOUND: 'inbound'
+  CONTACTS: 'contacts'
+  BILLING: 'billing'
+  ASK: 'ask'
+  SUPPRESSIONS: 'suppressions'
+  RUNS: 'runs'
+  EVENTS: 'events'
+  IMPORTS: 'imports'
+  TOPICS: 'topics'
+  CONTACT_PROPERTIES: 'contactProperties'
+  IMAGES: 'images'
+  SERVER: 'server'
+}
+
+export interface DashboardCalls {
+  SEND: 'send'
+  CREATE: 'create'
+  GET: 'get'
+  LIST: 'list'
+  UPDATE: 'update'
+  REMOVE: 'remove'
+  VERIFY: 'verify'
+  PUBLISH: 'publish'
+  PAUSE: 'pause'
+  RESUME: 'resume'
+  INVITE: 'invite'
+  TEST: 'test'
+  DELIVERIES: 'deliveries'
+  PLANS: 'plans'
+  CHECKOUT: 'checkout'
+  PORTAL: 'portal'
+  CLOSE: 'close'
+  INVOICES: 'invoices'
+  BATCH: 'batch'
+  CANCEL: 'cancel'
+  RETRY: 'retry'
+  CHATS: 'chats'
+  CHAT: 'chat'
+  SAVE: 'save'
+  FORGET: 'forget'
+  DUPLICATE: 'duplicate'
+  ENROLL: 'enroll'
+  VERSIONS: 'versions'
+  VERSION: 'version'
+  STARTERS: 'starters'
+  STARTER: 'starter'
+  RESTORE: 'restore'
+  INSPECT: 'inspect'
+  RENDER: 'render'
+  EDIT: 'edit'
+  JOIN: 'join'
+  LEAVE: 'leave'
+  ADD: 'add'
+  UPLOAD: 'upload'
+}
+
+export interface DashboardLogOutcomes {
+  SUCCESS: 'success'
+  CLIENT_ERROR: 'client_error'
+  SERVER_ERROR: 'server_error'
+}
+
+export interface DashboardMetricEvents {
+  SENT: 'sent'
+  DELIVERED: 'delivered'
+  OPENED: 'opened'
+  CLICKED: 'clicked'
+  BOUNCED: 'bounced'
+  COMPLAINED: 'complained'
+}
+
+export interface DashboardRefusals {
+  DOMAIN_INVALID: 'domain_invalid'
+  DOMAIN_TAKEN: 'domain_taken'
+  DOMAIN_NO_PROVIDER: 'domain_no_provider'
+  EMAIL_NO_BODY: 'email_no_body'
+  EMAIL_DOMAIN_MISSING: 'email_domain_missing'
+  AUDIENCE_MISSING: 'audience_missing'
+  BROADCAST_SENT: 'broadcast_sent'
+  BROADCAST_PAST: 'broadcast_past'
+  ALIAS_TAKEN: 'alias_taken'
+  WEBHOOK_URL: 'webhook_url'
+  MEMBER_TAKEN: 'member_taken'
+  OWNER_STAYS: 'owner_stays'
+  WORKSPACE_NAME: 'workspace_name'
+  WORKSPACE_PAID: 'workspace_paid'
+  OWNER_ROLE: 'owner_role'
+  DOMAIN_LIMIT: 'domain_limit'
+  MEMBER_LIMIT: 'member_limit'
+  AUTOMATION_NOT_ACTIVE: 'automation_not_active'
+  AUTOMATION_ACTIVE: 'automation_active'
+  BODY_INVALID: 'body_invalid'
+  RANGE_INVALID: 'range_invalid'
+  ORIGIN_REFUSED: 'origin_refused'
+  SIGN_IN_OFF: 'sign_in_off'
+  SERVER_OWNER_ONLY: 'server_owner_only'
+  NOT_SELF_HOSTED: 'not_self_hosted'
+  PLATFORM_NOT_LINKED: 'platform_not_linked'
+  PLATFORM_UNREACHABLE: 'platform_unreachable'
+  SEND_REFUSED: 'send_refused'
+  DOMAIN_NOT_VERIFIED: 'domain_not_verified'
+  DOMAIN_REFUSED: 'domain_refused'
+  CONTACT_TAKEN: 'contact_taken'
+  CONTACT_LIMIT: 'contact_limit'
+  EMAIL_LIMIT: 'email_limit'
+  BROADCAST_EMPTY: 'broadcast_empty'
+  UNSUBSCRIBE_INVALID: 'unsubscribe_invalid'
+  BILLING_OFF: 'billing_off'
+  PLAN_UNSOLD: 'plan_unsold'
+  BILLING_UNREACHABLE: 'billing_unreachable'
+  ASK_OFF: 'ask_off'
+  ASK_UNREACHABLE: 'ask_unreachable'
+  ASK_BUSY: 'ask_busy'
+  ASK_CHANGE_UNKNOWN: 'ask_change_unknown'
+  EMAIL_NO_SUBJECT: 'email_no_subject'
+  EMAIL_NO_SENDER: 'email_no_sender'
+  EMAIL_RECIPIENTS_MANY: 'email_recipients_many'
+  EMAIL_NOT_SCHEDULED: 'email_not_scheduled'
+  EMAIL_SCHEDULE_PAST: 'email_schedule_past'
+  EMAIL_SCHEDULE_FAR: 'email_schedule_far'
+  TEMPLATE_MISSING: 'template_missing'
+  TEMPLATE_VARIABLE_MISSING: 'template_variable_missing'
+  TEMPLATE_DESIGNED: 'template_designed'
+  TEMPLATE_WRITTEN: 'template_written'
+  BROADCAST_DESIGNED: 'broadcast_designed'
+  ATTACHMENTS_TOO_LARGE: 'attachments_too_large'
+  IDEMPOTENCY_BUSY: 'idempotency_busy'
+  IDEMPOTENCY_MISMATCH: 'idempotency_mismatch'
+  EMAIL_CHANGE_REFUSED: 'email_change_refused'
+  SUPPRESSION_REFUSED: 'suppression_refused'
+  SUPPRESSION_MISSING: 'suppression_missing'
+  KEY_DOMAIN: 'key_domain'
+  KEY_DOMAIN_ACCESS: 'key_domain_access'
+  KEY_UNKNOWN: 'key_unknown'
+  KEY_ENROLLED: 'key_enrolled'
+  KEY_WIDER: 'key_wider'
+  KEY_TEST_ACCESS: 'key_test_access'
+  SANDBOX_MIXED: 'sandbox_mixed'
+  SANDBOX_ADDRESS: 'sandbox_address'
+  SANDBOX_LIMIT: 'sandbox_limit'
+  SOURCE_UNREACHABLE: 'source_unreachable'
+  CHAT_PERSONAL: 'chat_personal'
+  AUTOMATION_INCOMPLETE: 'automation_incomplete'
+  AUTOMATION_UNPUBLISHED: 'automation_unpublished'
+  AUTOMATION_OFF: 'automation_off'
+  AUTOMATION_LARGE: 'automation_large'
+  RUN_ENDED: 'run_ended'
+  RUN_NOT_FAILED: 'run_not_failed'
+  RUN_EXISTS: 'run_exists'
+  EVENT_TAKEN: 'event_taken'
+  EVENT_DATA: 'event_data'
+  CONTACT_MISSING: 'contact_missing'
+  PERSON_MISSING: 'person_missing'
+  IMPORT_OFF: 'import_off'
+  IMPORT_RUNNING: 'import_running'
+  IMPORT_ENDED: 'import_ended'
+  IMPORT_KEY_RESTRICTED: 'import_key_restricted'
+  PROPERTY_TAKEN: 'property_taken'
+  PROPERTY_LIMIT: 'property_limit'
+  TOPIC_MISSING: 'topic_missing'
+  TOPIC_LIMIT: 'topic_limit'
+  TOPIC_IN_USE: 'topic_in_use'
+  IMAGES_OFF: 'images_off'
+  IMAGE_URL: 'image_url'
+  IMAGE_LARGE: 'image_large'
+  IMAGE_KIND: 'image_kind'
+  IMAGE_SVG: 'image_svg'
+  SUPPORT_OFF: 'support_off'
+  SUPPORT_REFUSED: 'support_refused'
+  SUPPORT_BUSY: 'support_busy'
+  SUPPORT_UNDELIVERED: 'support_undelivered'
+}
+
+export interface DashboardRpcCodes {
+  PARSE_ERROR: -32700
+  INVALID_REQUEST: -32600
+  METHOD_NOT_FOUND: -32601
+  INVALID_PARAMS: -32602
+  INTERNAL_ERROR: -32603
+}
+
+export interface DashboardRpcMethods {
+  INITIALIZE: 'initialize'
+  PING: 'ping'
+  TOOLS_LIST: 'tools/list'
+  TOOLS_CALL: 'tools/call'
+}
+
+export interface DashboardAuthProviderIds {
+  EMAIL: 'email'
+  GOOGLE: 'google'
+  GITHUB: 'github'
+}
+
+export interface DashboardAuthRefusals {
+  EMAIL_UNVERIFIED: 'email_unverified'
+  TOO_MANY_CODES: 'too_many_codes'
+  MAIL_OFF: 'mail_off'
+  MAIL_FAILED: 'mail_failed'
+  SIGN_UPS_CLOSED: 'sign_ups_closed'
+  TOO_MANY_ATTEMPTS: 'too_many_attempts'
+  INVITATION_GONE: 'invitation_gone'
+  INVITATION_EXPIRED: 'invitation_expired'
+  ACCOUNT_EXISTS: 'account_exists'
+  PASSWORD_WEAK: 'password_weak'
+  BOT_CHECK_FAILED: 'bot_check_failed'
+}
+
+export interface DashboardBotCheckOutcomes {
+  PASSED: 'passed'
+  REFUSED: 'refused'
+  UNAVAILABLE: 'unavailable'
+}
+
+export interface DashboardSignUps {
+  OPEN: 'open'
+  CLOSED: 'closed'
+}

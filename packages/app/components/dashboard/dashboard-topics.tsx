@@ -1,0 +1,172 @@
+import {
+  DASHBOARD_PEOPLE_TABS,
+  DASHBOARD_TOPIC_COLUMNS,
+  DASHBOARD_TOPICS_BLANK,
+  dashboardTopicFields,
+  topicItemOf,
+} from '@/constants/dashboard-people'
+import {
+  DASHBOARD_TOPIC_CHOICES,
+  DASHBOARD_TOPIC_VISIBILITIES,
+} from '@repo/api/constants/dashboard-people'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
+import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
+import { DashboardPeopleTabs } from '@/components/dashboard/dashboard-people-tabs'
+import { DashboardTopicEdit } from '@/components/dashboard/dashboard-topic-edit'
+import type { DashboardTopicItem } from '@/types/interfaces/dashboard-people'
+import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
+import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
+import { DashboardPager } from '@/components/dashboard/dashboard-pager'
+import { dashboardActionsColumn } from '@/constants/dashboard-columns'
+import { DASHBOARD_ACTION_KEYS } from '@/constants/dashboard-actions'
+import { PencilSimple, Plus, Trash } from '@phosphor-icons/react'
+import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import { ActionButton } from '@repo/ui/components/action-button'
+import { DASHBOARD_NO_MATCHES } from '@/constants/dashboard-lists'
+import { SearchField } from '@repo/ui/components/search-field'
+import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
+import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
+import { useDashboardList } from '@/hooks/use-dashboard-list'
+import { DataTable } from '@repo/ui/components/data-table'
+import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { toast } from '@repo/ui/lib/toast'
+import { useState } from 'react'
+
+export function DashboardTopics() {
+  const api = useDashboard()
+  const queryClient = useQueryClient()
+  const { creating, setCreating } = useDesignSystemCreate()
+  const rows = useDashboardList()
+  const [editing, setEditing] = useState<string | null>(null)
+  const [removing, setRemoving] = useState<DashboardTopicItem | null>(null)
+  const list = useQuery(
+    api.topics.list.queryOptions(
+      { q: rows.search, ...rows.window },
+      { placeholderData: keepPreviousData, refetchInterval: DASHBOARD_LIVE_MS.SLOW },
+    ),
+  )
+  const refresh = () => void queryClient.invalidateQueries(api.topics.pathFilter())
+  const create = useMutation(
+    api.topics.create.mutationOptions({
+      onSuccess: (topic) => {
+        refresh()
+        toast.success('Topic created', {
+          description: `Send a broadcast on ${topic.name} to reach who gets it.`,
+        })
+      },
+      onError: dashboardFailed('Topic not created'),
+    }),
+  )
+  const remove = useMutation(
+    api.topics.remove.mutationOptions({
+      onSuccess: () => {
+        refresh()
+        toast.success('Topic deleted', { description: 'Readers no longer see it.' })
+        setRemoving(null)
+      },
+      onError: dashboardFailed('Topic not deleted'),
+    }),
+  )
+
+  return (
+    <ShellPage
+      title="Topics"
+      description="Kinds of mail readers can choose."
+      contentLabel="Results"
+      tabs={<DashboardPeopleTabs value={DASHBOARD_PEOPLE_TABS.TOPICS} />}
+      actions={
+        <ActionButton size="sm" keys={DASHBOARD_ACTION_KEYS} onClick={() => setCreating(true)}>
+          <Plus />
+          New topic
+        </ActionButton>
+      }
+      toolbar={
+        <SearchField
+          value={rows.query}
+          onChange={rows.setQuery}
+          aria-label="Search topics"
+          placeholder="Search by name"
+          className={SEARCH_TOOLBAR_CLASS}
+        />
+      }
+    >
+      <div className="grid gap-3">
+        <DataTable
+          items={list.data?.data.map(topicItemOf)}
+          columns={[
+            ...DASHBOARD_TOPIC_COLUMNS,
+            dashboardActionsColumn<DashboardTopicItem>((row) => (
+              <DashboardRowMenu
+                label={`Actions for ${row.name}`}
+                actions={[
+                  {
+                    id: 'edit',
+                    label: 'Edit',
+                    icon: PencilSimple,
+                    onSelect: () => setEditing(row.id),
+                  },
+                  {
+                    id: 'delete',
+                    label: 'Delete',
+                    icon: Trash,
+                    destructive: true,
+                    onSelect: () => setRemoving(row),
+                  },
+                ]}
+              />
+            )),
+          ]}
+          itemKey={(row) => row.id}
+          onRowClick={(row) => setEditing(row.id)}
+          rowLabel={(row) => row.name}
+          isLoading={list.isPending}
+          isError={list.isError}
+          onRetry={() => void list.refetch()}
+          empty={rows.search ? DASHBOARD_NO_MATCHES : DASHBOARD_TOPICS_BLANK}
+        />
+        <DashboardPager list={rows} total={list.data?.total} failed={list.isError} noun="topics" />
+      </div>
+
+      <DashboardCreateDialog
+        open={creating}
+        onOpenChange={setCreating}
+        title="New topic"
+        description="Readers can say yes or no to it."
+        fields={dashboardTopicFields()}
+        submitLabel="Create topic"
+        onCreate={(values) =>
+          create.mutateAsync({
+            name: values.name ?? '',
+            description: values.description ?? '',
+            defaultSubscription:
+              values.defaultSubscription === DASHBOARD_TOPIC_CHOICES.OPT_OUT
+                ? DASHBOARD_TOPIC_CHOICES.OPT_OUT
+                : DASHBOARD_TOPIC_CHOICES.OPT_IN,
+            visibility:
+              values.visibility === DASHBOARD_TOPIC_VISIBILITIES.PRIVATE
+                ? DASHBOARD_TOPIC_VISIBILITIES.PRIVATE
+                : DASHBOARD_TOPIC_VISIBILITIES.PUBLIC,
+          })
+        }
+      />
+
+      <DashboardTopicEdit id={editing} onClose={() => setEditing(null)} />
+
+      <DashboardRemoveDialog
+        open={removing !== null}
+        onOpenChange={(open) => {
+          if (!open) setRemoving(null)
+        }}
+        title={`Delete ${removing?.name ?? 'this topic'}?`}
+        description="Readers no longer see it. It cannot be deleted while a broadcast still uses it."
+        actionLabel="Delete topic"
+        busy={remove.isPending}
+        onConfirm={() => {
+          if (removing) remove.mutate({ id: removing.id })
+        }}
+      />
+    </ShellPage>
+  )
+}

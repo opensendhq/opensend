@@ -1,0 +1,75 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "opensend-api",
+  "main": "src/workers/dashboard.ts",
+  "compatibility_date": "2026-09-03",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "triggers": { "crons": ["* * * * *"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "opensend",
+      "database_id": "92814192-6a9d-4bec-bb03-e5e6c91f04eb",
+      "migrations_dir": "src/db/dashboard-migrations",
+    },
+  ],
+  "r2_buckets": [
+    {
+      "binding": "FILES",
+      "bucket_name": "opensend-files",
+    },
+  ],
+  "env": {
+    "local": {
+      "name": "opensend-api-local",
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "dashboard-local",
+          "database_id": "00000000-0000-4000-8000-000000000000",
+          "migrations_dir": "src/db/dashboard-migrations",
+        },
+      ],
+      "r2_buckets": [
+        {
+          "binding": "FILES",
+          "bucket_name": "dashboard-local-files",
+        },
+      ],
+    },
+    "memory": {
+      "name": "opensend-api-memory",
+      "d1_databases": [],
+    },
+    "remote": {
+      "name": "opensend-api-remote",
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "opensend",
+          "database_id": "92814192-6a9d-4bec-bb03-e5e6c91f04eb",
+          "migrations_dir": "src/db/dashboard-migrations",
+          "remote": true,
+        },
+      ],
+    },
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "redact_query_string": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": true,
+      "persist": true,
+    },
+    "traces": {
+      "enabled": false,
+      "head_sampling_rate": 1,
+      "persist": true,
+    },
+  },
+}

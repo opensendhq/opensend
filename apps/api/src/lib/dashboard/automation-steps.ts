@@ -1,0 +1,434 @@
+import {
+  DASHBOARD_ALREADY_MEMBER,
+  DASHBOARD_AUDIENCE_DATA_KEY,
+  DASHBOARD_AUTOMATION_PAUSE_REASONS,
+  DASHBOARD_AUTOMATION_STEP_KINDS,
+  DASHBOARD_AUTOMATION_WAIT_MAX_MS,
+  DASHBOARD_BRANCH_NONE,
+  DASHBOARD_CONTACTS_FULL,
+  DASHBOARD_DATE_FAR,
+  DASHBOARD_DATE_PASSED,
+  DASHBOARD_EVENT_ARRIVED,
+  DASHBOARD_EVENT_TIMED_OUT,
+  DASHBOARD_HASH_BASIS,
+  DASHBOARD_HASH_PRIME,
+  DASHBOARD_NOT_MEMBER,
+  DASHBOARD_NO_CONTACT,
+  DASHBOARD_PERCENT,
+  DASHBOARD_PROBLEM_AUDIENCE,
+  DASHBOARD_PROBLEM_WEBHOOK,
+  DASHBOARD_RUN_REASONS,
+  DASHBOARD_RUN_STATUSES,
+  DASHBOARD_RUN_STEP_SEPARATOR,
+  DASHBOARD_SIDE_EFFECT_STEPS,
+  DASHBOARD_STEP_MOVES,
+  DASHBOARD_STEP_OUTCOMES,
+  DASHBOARD_SYSTEM_EVENTS,
+  DASHBOARD_TEST_SKIPPED,
+  DASHBOARD_WAIT_STEPS,
+  dashboardBranchTaken,
+  dashboardEventId,
+  dashboardHookEventId,
+  dashboardNoDate,
+  dashboardWaitDetail,
+} from '#api/constants/dashboard-automations'
+import {
+  DASHBOARD_FIRST_NAME_KEY,
+  DASHBOARD_LAST_NAME_KEY,
+} from '#api/constants/dashboard-broadcasts'
+import {
+  DASHBOARD_COLLECTIONS,
+  DASHBOARD_CONTACT_STATUSES,
+  DASHBOARD_WEBHOOK_EVENTS,
+  DASHBOARD_WEBHOOK_STATUSES,
+} from '#api/constants/dashboard-sets'
+import { stepTitleOf } from '#api/lib/dashboard/automation-flow'
+import { sendStepEmail } from '#api/lib/dashboard/automation-send'
+import { eventDataFit } from '#api/lib/dashboard/event-rows'
+import { dateMomentOf, durationMs, nextClockTime } from '#api/lib/dashboard/automation-time'
+import {
+  conditionsHold,
+  slotValuesOf,
+  waitKeyOf,
+} from '#api/lib/dashboard/automation-values'
+import {
+  changeContact,
+  contactByEmail,
+  contactIdOf,
+  contactIn,
+  contactRoomLeft,
+  contactSignal,
+  contactSignalsOf,
+  dropContact,
+  joinAudience,
+  leaveAudience,
+  placeContact,
+} from '#api/lib/dashboard/contact-rows'
+import {
+  DASHBOARD_CONTACT_AUDIENCES_MAX,
+  DASHBOARD_CONTACT_AUDIENCES_MESSAGE,
+} from '#api/constants/dashboard-people'
+import { propertiesFitted, propertiesOf } from '#api/lib/dashboard/properties'
+import { isoOf } from '#api/lib/dashboard/page'
+import { filledSlots } from '#api/lib/dashboard/slots'
+import { deliverTo } from '#api/lib/dashboard/webhook-delivery'
+import type {
+  DashboardStepFrame,
+  DashboardStepResult,
+} from '#api/types/interfaces/dashboard-automations'
+import type {
+  DashboardAutomationPauseReason,
+  DashboardStepOutcome,
+} from '#api/types/types/dashboard-automations'
+
+const onward = (
+  frame: DashboardStepFrame,
+  outcome: DashboardStepOutcome,
+  detail: string,
+): DashboardStepResult => ({
+  move: DASHBOARD_STEP_MOVES.NEXT,
+  outcome,
+  detail,
+  to: frame.step.next ?? null,
+})
+
+const branched = (frame: DashboardStepFrame, yes: boolean, detail: string): DashboardStepResult => ({
+  move: DASHBOARD_STEP_MOVES.NEXT,
+  outcome: yes ? DASHBOARD_STEP_OUTCOMES.YES : DASHBOARD_STEP_OUTCOMES.NO,
+  detail,
+  to: (yes ? frame.step.yes : frame.step.no) ?? null,
+})
+
+const waiting = (until: number, waitKey: string | null): DashboardStepResult => ({
+  move: DASHBOARD_STEP_MOVES.WAIT,
+  outcome: DASHBOARD_STEP_OUTCOMES.WAITING,
+  detail: dashboardWaitDetail(isoOf(until)),
+  until,
+  waitKey,
+})
+
+const stopped = (
+  frame: DashboardStepFrame,
+  reason: DashboardAutomationPauseReason,
+  detail: string,
+): DashboardStepResult => ({
+  move: DASHBOARD_STEP_MOVES.HOLD,
+  outcome: DASHBOARD_STEP_OUTCOMES.FAILED,
+  detail,
+  pause: reason,
+})
+
+const failed = (detail: string): DashboardStepResult => ({
+  move: DASHBOARD_STEP_MOVES.END,
+  outcome: DASHBOARD_STEP_OUTCOMES.FAILED,
+  detail,
+  status: DASHBOARD_RUN_STATUSES.FAILED,
+  reason: DASHBOARD_RUN_REASONS.STEP_FAILED,
+})
+
+const shareOf = (text: string): number => {
+  let hash = DASHBOARD_HASH_BASIS
+  for (const mark of text) hash = Math.imul(hash ^ (mark.codePointAt(0) ?? 0), DASHBOARD_HASH_PRIME)
+  return (hash >>> 0) % DASHBOARD_PERCENT
+}
+
+const dateWait = (frame: DashboardStepFrame): DashboardStepResult => {
+  const { step, run, settings, person, now } = frame
+  const source = step.date ?? ''
+  const moment = dateMomentOf(
+    filledSlots(source, slotValuesOf(person, run, ''), false),
+    step.time,
+    settings.timezone,
+  )
+  if (moment === null) {
+    return {
+      move: DASHBOARD_STEP_MOVES.END,
+      outcome: DASHBOARD_STEP_OUTCOMES.FAILED,
+      detail: dashboardNoDate(source),
+      status: DASHBOARD_RUN_STATUSES.FAILED,
+      reason: DASHBOARD_RUN_REASONS.MISSING_VARIABLE,
+    }
+  }
+  const shift =
+    step.amount !== undefined && step.unit !== undefined ? durationMs(step.amount, step.unit) : 0
+  const until = moment + (step.before ? -shift : shift)
+  if (until <= now) return onward(frame, DASHBOARD_STEP_OUTCOMES.WAITED, DASHBOARD_DATE_PASSED)
+  if (until - now > DASHBOARD_AUTOMATION_WAIT_MAX_MS) return failed(DASHBOARD_DATE_FAR)
+  return waiting(until, null)
+}
+
+const waitStep = (frame: DashboardStepFrame, resumed: boolean): DashboardStepResult => {
+  const { step, run, settings, now } = frame
+  const eventful = step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.WAIT_FOR_EVENT
+  if (run.test) {
+    return eventful
+      ? branched(frame, false, DASHBOARD_TEST_SKIPPED)
+      : onward(frame, DASHBOARD_STEP_OUTCOMES.SKIPPED, DASHBOARD_TEST_SKIPPED)
+  }
+  if (resumed) {
+    if (!eventful) return onward(frame, DASHBOARD_STEP_OUTCOMES.WAITED, '')
+    return branched(
+      frame,
+      run.matched,
+      run.matched ? DASHBOARD_EVENT_ARRIVED : DASHBOARD_EVENT_TIMED_OUT,
+    )
+  }
+  if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.WAIT_UNTIL && step.date) return dateWait(frame)
+  if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.WAIT_UNTIL) {
+    return waiting(
+      nextClockTime(now, settings.timezone, step.time ?? '', step.days ?? []),
+      null,
+    )
+  }
+  const length =
+    step.amount !== undefined && step.unit !== undefined
+      ? durationMs(step.amount, step.unit)
+      : DASHBOARD_AUTOMATION_WAIT_MAX_MS
+  return waiting(
+    now + length,
+    eventful ? waitKeyOf(run.workspaceId, run.email, step.event ?? '') : null,
+  )
+}
+
+const updateContact = async (frame: DashboardStepFrame): Promise<DashboardStepResult> => {
+  const { session, step, person, run, now } = frame
+  if (!person.contact) return onward(frame, DASHBOARD_STEP_OUTCOMES.SKIPPED, DASHBOARD_NO_CONTACT)
+  const values = slotValuesOf(person, run, '')
+  const properties = Object.fromEntries(
+    Object.entries(step.properties ?? {}).map(([name, value]) => [
+      name,
+      typeof value === 'string' ? filledSlots(value, values, false) : value,
+    ]),
+  )
+  const fitted = propertiesFitted(
+    await propertiesOf(session.store, run.workspaceId),
+    properties,
+  )
+  if (fitted.problem) return failed(fitted.problem)
+  const saved = await changeContact(session.store, now, person.contact, {
+    firstName: step.firstName === undefined ? undefined : filledSlots(step.firstName, values, false),
+    lastName: step.lastName === undefined ? undefined : filledSlots(step.lastName, values, false),
+    status: step.subscription,
+    properties: fitted.values,
+  })
+  return {
+    ...onward(frame, DASHBOARD_STEP_OUTCOMES.DONE, ''),
+    signals: contactSignalsOf(person.contact, saved, run.depth + 1),
+  }
+}
+
+const deleteContact = async (frame: DashboardStepFrame): Promise<DashboardStepResult> => {
+  const { session, person, now } = frame
+  if (!person.contact) return onward(frame, DASHBOARD_STEP_OUTCOMES.SKIPPED, DASHBOARD_NO_CONTACT)
+  await dropContact(session.store, now, person.contact)
+  return { ...onward(frame, DASHBOARD_STEP_OUTCOMES.DONE, ''), contactId: null }
+}
+
+const addToAudience = async (frame: DashboardStepFrame): Promise<DashboardStepResult> => {
+  const { session, step, person, run, now } = frame
+  const { store } = session
+  const audienceId = step.audienceId ?? ''
+  const audience = await store.get(DASHBOARD_COLLECTIONS.AUDIENCES, run.workspaceId, audienceId)
+  if (!audience) {
+    return stopped(frame, DASHBOARD_AUTOMATION_PAUSE_REASONS.AUDIENCE, DASHBOARD_PROBLEM_AUDIENCE)
+  }
+  const held = person.contact ?? (await contactByEmail(store, run.workspaceId, run.email))
+  if (held?.audienceIds.includes(audienceId)) {
+    return onward(frame, DASHBOARD_STEP_OUTCOMES.SKIPPED, DASHBOARD_ALREADY_MEMBER)
+  }
+  if (held && held.audienceIds.length >= DASHBOARD_CONTACT_AUDIENCES_MAX) {
+    return failed(DASHBOARD_CONTACT_AUDIENCES_MESSAGE)
+  }
+  if (!held && !(await contactRoomLeft(store, run.workspaceId))) {
+    return failed(DASHBOARD_CONTACTS_FULL)
+  }
+  const values = slotValuesOf(person, run, '')
+  const made = held
+    ? await joinAudience(store, now, held, audienceId)
+    : await placeContact(store, {
+        id: await contactIdOf(run.workspaceId, run.email),
+        workspaceId: run.workspaceId,
+        createdAt: now,
+        updatedAt: now,
+        email: run.email,
+        firstName: values[DASHBOARD_FIRST_NAME_KEY] ?? '',
+        lastName: values[DASHBOARD_LAST_NAME_KEY] ?? '',
+        status: DASHBOARD_CONTACT_STATUSES.SUBSCRIBED,
+        unsubscribedAt: null,
+        properties: {},
+        audienceIds: [audienceId],
+        topics: {},
+      })
+  if (!made) return onward(frame, DASHBOARD_STEP_OUTCOMES.SKIPPED, DASHBOARD_ALREADY_MEMBER)
+  const joined = contactSignal(
+    made,
+    DASHBOARD_SYSTEM_EVENTS.CONTACT_JOINED,
+    audienceId,
+    { [DASHBOARD_AUDIENCE_DATA_KEY]: audienceId },
+    run.depth + 1,
+  )
+  return {
+    ...onward(frame, DASHBOARD_STEP_OUTCOMES.DONE, ''),
+    ...(run.contactId === null ? { contactId: made.id } : {}),
+    signals: held
+      ? [joined]
+      : [
+          contactSignal(made, DASHBOARD_SYSTEM_EVENTS.CONTACT_CREATED, null, {}, run.depth + 1),
+          joined,
+        ],
+  }
+}
+
+const removeFromAudience = async (frame: DashboardStepFrame): Promise<DashboardStepResult> => {
+  const { session, step, run, now } = frame
+  const audienceId = step.audienceId ?? ''
+  const member = await contactIn(session.store, run.workspaceId, audienceId, run.email)
+  if (!member) return onward(frame, DASHBOARD_STEP_OUTCOMES.SKIPPED, DASHBOARD_NOT_MEMBER)
+  const saved = await leaveAudience(session.store, now, member, audienceId)
+  return {
+    ...onward(frame, DASHBOARD_STEP_OUTCOMES.DONE, ''),
+    signals: [
+      contactSignal(
+        saved,
+        DASHBOARD_SYSTEM_EVENTS.CONTACT_LEFT,
+        audienceId,
+        { [DASHBOARD_AUDIENCE_DATA_KEY]: audienceId },
+        run.depth + 1,
+      ),
+    ],
+  }
+}
+
+const callWebhook = async (frame: DashboardStepFrame): Promise<DashboardStepResult> => {
+  const { session, automation, step, run, person } = frame
+  const { store, ports } = session
+  const hook = await store.get(DASHBOARD_COLLECTIONS.WEBHOOKS, run.workspaceId, step.webhookId ?? '')
+  if (!hook || hook.status !== DASHBOARD_WEBHOOK_STATUSES.ENABLED) {
+    return stopped(frame, DASHBOARD_AUTOMATION_PAUSE_REASONS.WEBHOOK, DASHBOARD_PROBLEM_WEBHOOK)
+  }
+  await deliverTo(
+    store,
+    ports,
+    hook,
+    DASHBOARD_WEBHOOK_EVENTS.AUTOMATION_STEP,
+    dashboardHookEventId(run.id, step.id),
+    {
+      automationId: automation.id,
+      automation: automation.name,
+      runId: run.id,
+      stepId: step.id,
+      step: stepTitleOf(step),
+      email: run.email,
+      contactId: person.contact?.id ?? null,
+      source: run.source,
+      data: run.data,
+    },
+  )
+  return onward(frame, DASHBOARD_STEP_OUTCOMES.DONE, '')
+}
+
+const sendEvent = async (frame: DashboardStepFrame): Promise<DashboardStepResult> => {
+  const { session, step, person, run } = frame
+  const name = step.event ?? ''
+  const values = slotValuesOf(person, run, '')
+  const known = await session.store.get(
+    DASHBOARD_COLLECTIONS.EVENTS,
+    run.workspaceId,
+    dashboardEventId(name),
+  )
+  const data = eventDataFit(
+    Object.fromEntries(
+      Object.entries(step.data ?? {}).map(([field, value]) => [
+        field,
+        typeof value === 'string' ? filledSlots(value, values, false) : value,
+      ]),
+    ),
+    known?.schema ?? null,
+  )
+  if (typeof data === 'string') return failed(data)
+  return {
+    ...onward(frame, DASHBOARD_STEP_OUTCOMES.DONE, ''),
+    signals: [
+      {
+        workspaceId: run.workspaceId,
+        name,
+        email: run.email,
+        contactId: person.contact?.id ?? null,
+        audienceId: null,
+        data,
+        depth: run.depth + 1,
+        logged: true,
+      },
+    ],
+  }
+}
+
+export const stepResult = async (
+  frame: DashboardStepFrame,
+  resumed: boolean,
+): Promise<DashboardStepResult> => {
+  const { session, step, run, person, now } = frame
+  if (DASHBOARD_WAIT_STEPS.includes(step.kind)) return waitStep(frame, resumed)
+  if (run.test && DASHBOARD_SIDE_EFFECT_STEPS.includes(step.kind)) {
+    return onward(frame, DASHBOARD_STEP_OUTCOMES.SKIPPED, DASHBOARD_TEST_SKIPPED)
+  }
+  if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL) return sendStepEmail(frame)
+  if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.CONDITION) {
+    const held = await conditionsHold(
+      session.store,
+      step.conditions ?? [],
+      step.match,
+      run,
+      person,
+      run.data,
+      now,
+    )
+    return branched(frame, held, '')
+  }
+  if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.BRANCH) {
+    for (const branch of step.branches ?? []) {
+      const held = await conditionsHold(
+        session.store,
+        branch.conditions ?? [],
+        branch.match,
+        run,
+        person,
+        run.data,
+        now,
+      )
+      if (held) {
+        return {
+          move: DASHBOARD_STEP_MOVES.NEXT,
+          outcome: DASHBOARD_STEP_OUTCOMES.YES,
+          detail: dashboardBranchTaken(branch.name),
+          to: branch.to ?? null,
+        }
+      }
+    }
+    return {
+      move: DASHBOARD_STEP_MOVES.NEXT,
+      outcome: DASHBOARD_STEP_OUTCOMES.NO,
+      detail: DASHBOARD_BRANCH_NONE,
+      to: step.no ?? null,
+    }
+  }
+  if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.SPLIT) {
+    const share = shareOf([run.id, step.id].join(DASHBOARD_RUN_STEP_SEPARATOR))
+    return branched(frame, share < (step.percent ?? 0), '')
+  }
+  if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.UPDATE_CONTACT) return updateContact(frame)
+  if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.DELETE_CONTACT) return deleteContact(frame)
+  if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.ADD_TO_AUDIENCE) return addToAudience(frame)
+  if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.REMOVE_FROM_AUDIENCE) {
+    return removeFromAudience(frame)
+  }
+  if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.WEBHOOK) return callWebhook(frame)
+  if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EVENT) return sendEvent(frame)
+  return {
+    move: DASHBOARD_STEP_MOVES.END,
+    outcome: DASHBOARD_STEP_OUTCOMES.DONE,
+    detail: '',
+    status: DASHBOARD_RUN_STATUSES.EXITED,
+    reason: DASHBOARD_RUN_REASONS.EXIT_STEP,
+  }
+}

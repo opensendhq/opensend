@@ -1,0 +1,182 @@
+#!/bin/sh
+
+ZERO='0000000000000000000000000000000000000000'
+DEFAULT_REF='refs/remotes/origin/main'
+OXLINT='oxlint@1.80.0'
+
+RANGES=''
+FULL=0
+PUSHED_SHA=''
+PUSHED_REFS=''
+PUSHED_SHAS=''
+
+while read -r LOCAL_REF LOCAL_SHA REMOTE_REF REMOTE_SHA; do
+    if [ "$LOCAL_SHA" = "$ZERO" ]; then
+        continue
+    fi
+
+    PUSHED_SHA="$LOCAL_SHA"
+    PUSHED_REFS="$PUSHED_REFS $REMOTE_REF"
+    PUSHED_SHAS="$PUSHED_SHAS $LOCAL_SHA"
+    BASE="$REMOTE_SHA"
+
+    if [ "$BASE" = "$ZERO" ] || ! git cat-file -e "$BASE" 2>/dev/null; then
+        BASE=$(git merge-base "$LOCAL_SHA" "$DEFAULT_REF" 2>/dev/null) || BASE=''
+    fi
+
+    if [ -z "$BASE" ]; then
+        FULL=1
+        break
+    fi
+
+    RANGES="$RANGES $BASE..$LOCAL_SHA"
+done
+
+if [ -n "$PUSHED_SHAS" ]; then
+    ( cd scripts && bun git-rules/index.ts push --refs "$PUSHED_REFS" --shas "$PUSHED_SHAS" ) || exit 1
+fi
+
+if [ "$FULL" -eq 0 ] && [ -z "$RANGES" ]; then
+    exit 0
+fi
+
+CHANGED=''
+
+if [ "$FULL" -eq 0 ]; then
+    for RANGE in $RANGES; do
+        CHANGED="$CHANGED$(git diff --name-only --diff-filter=ACDMR "$RANGE")
+"
+    done
+
+    CHANGED=$(printf '%s' "$CHANGED" | sort -u)
+
+    if printf '%s\n' "$CHANGED" | grep -Eq '^(bun\.lock|package\.json|tsconfig\.json|packages/tsconfig/)'; then
+        FULL=1
+    fi
+fi
+
+WORK=$(mktemp -d)
+STATUS=0
+
+Lint() {
+    bunx "$OXLINT" --deny-warnings
+}
+
+Tsgo() {
+    NAME=$1
+    PROJECT=$2
+    LOG="$WORK/tsgo-$NAME.log"
+
+    ( cd "$(git rev-parse --show-toplevel)" && node_modules/.bin/tsgo --noEmit -p "$PROJECT" ) > "$LOG" 2>&1 || {
+        cat "$LOG"
+        echo "pre-push: type errors in $NAME. Check with:"
+        echo "    node_modules/.bin/tsgo --noEmit -p $PROJECT"
+        return 1
+    }
+}
+
+Comments() {
+    (cd scripts && bun comments/index.ts --all --check) > "$WORK/comments.log" || {
+        cat "$WORK/comments.log"
+        echo 'pre-push: comments are not allowed (AGENTS.md rule 3). Strip them with bun scripts/comments/index.ts <files>'
+        return 1
+    }
+}
+
+Generated() {
+    ( cd apps/dashboard && bun ../../packages/messages/scripts/compile.ts && bunx react-router typegen ) > "$WORK/generated.log" 2>&1 || {
+        cat "$WORK/generated.log"
+        echo 'pre-push: the message catalog or the route types could not be generated, so the web app'
+        echo '  cannot be typechecked. Run both by hand:'
+        echo '    cd apps/dashboard && bun ../../packages/messages/scripts/compile.ts && bunx react-router typegen'
+        return 1
+    }
+}
+
+Routes() {
+    ( cd apps/dashboard && bun ../../packages/app/scripts/generate-route-stubs.ts --check ) > "$WORK/routes.log" 2>&1 || {
+        cat "$WORK/routes.log"
+        echo 'pre-push: apps/dashboard is out of step with the routes in packages/app. Write the'
+        echo '  route files with: cd apps/dashboard && bun run routes'
+        return 1
+    }
+}
+
+ApiTests() {
+    ( cd apps/api && bun run test ) > "$WORK/api-tests.log" 2>&1 || {
+        cat "$WORK/api-tests.log"
+        echo 'pre-push: the API tests fail. Run them with: cd apps/api && bun run test'
+        return 1
+    }
+}
+
+RuleTests() {
+    ( cd scripts && bun test git-rules ) > "$WORK/rule-tests.log" 2>&1 || {
+        cat "$WORK/rule-tests.log"
+        echo 'pre-push: the commit rule tests fail. Run them with: cd scripts && bun test git-rules'
+        return 1
+    }
+}
+
+FrozenLockfile() {
+    COPY="$WORK/lockfile"
+    mkdir -p "$COPY"
+
+    git ls-tree -r --name-only "$1" | grep -E '(^|/)package\.json$|^bun\.lock$|^bunfig\.toml$' | while read -r FILE; do
+        mkdir -p "$COPY/$(dirname "$FILE")"
+        git show "$1:$FILE" > "$COPY/$FILE"
+    done
+
+    ( cd "$COPY" && bun install --frozen-lockfile --dry-run --ignore-scripts ) > "$WORK/lockfile.log" 2>&1 || {
+        cat "$WORK/lockfile.log"
+        echo 'pre-push: bun.lock does not match the package.json files in this push, so an install with'
+        echo '  --frozen-lockfile would fail. Run bun install and commit bun.lock together with the'
+        echo '  package.json change.'
+        return 1
+    }
+}
+
+Touches() {
+    [ "$FULL" -eq 1 ] || printf '%s\n' "$CHANGED" | grep -q "^$1"
+}
+
+Lint &
+LINT_PID=$!
+
+Comments || STATUS=1
+
+if Touches 'apps/api/' || Touches 'packages/sdk/' || Touches 'packages/opensend/'; then
+    echo 'pre-push: typechecking apps/api'
+    Tsgo api apps/api/tsconfig.json || STATUS=1
+    echo 'pre-push: typechecking packages/opensend'
+    Tsgo opensend packages/opensend/tsconfig.json || STATUS=1
+    echo 'pre-push: running the API tests'
+    ApiTests || STATUS=1
+fi
+
+if Touches 'apps/dashboard/' || Touches 'apps/api/' || Touches 'packages/app/' || Touches 'packages/ui/' || Touches 'packages/client/' || Touches 'packages/messages/'; then
+    echo 'pre-push: checking the route files of apps/dashboard'
+    Routes || STATUS=1
+    echo 'pre-push: typechecking apps/dashboard'
+    Generated && Tsgo dashboard apps/dashboard/tsconfig.json || STATUS=1
+fi
+
+if Touches 'scripts/git-rules/'; then
+    echo 'pre-push: running the commit rule tests'
+    RuleTests || STATUS=1
+fi
+
+if [ -n "$PUSHED_SHA" ] && { [ "$FULL" -eq 1 ] || printf '%s\n' "$CHANGED" | grep -Eq '(^|/)package\.json$|^bun\.lock$'; }; then
+    echo 'pre-push: checking that bun.lock matches the package.json files'
+    FrozenLockfile "$PUSHED_SHA" || STATUS=1
+fi
+
+wait "$LINT_PID" || STATUS=1
+
+rm -rf "$WORK"
+
+if [ "$STATUS" -ne 0 ]; then
+    echo 'pre-push: fix the above before pushing'
+fi
+
+exit $STATUS

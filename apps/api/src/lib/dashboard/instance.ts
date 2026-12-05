@@ -1,0 +1,94 @@
+import { DASHBOARD_INSTANCE_PROBLEMS } from '#api/constants/dashboard-auth'
+import { dashboardAuthFor } from '#api/lib/dashboard/auth'
+import { passwordProblems } from '#api/lib/dashboard/invitation'
+import { dashboardPortsFor } from '#api/lib/dashboard/ports'
+import { serverKept, serverRowOf } from '#api/lib/dashboard/server'
+import { dashboardStoreFor } from '#api/lib/dashboard/store'
+import type {
+  DashboardAuth,
+  DashboardEnv,
+  DashboardInstanceOutcome,
+  DashboardInstanceOwnerInput,
+  DashboardInstanceOwnerOutcome,
+  DashboardInstanceServer,
+  DashboardInstanceUserInput,
+} from '#api/types/interfaces/dashboard'
+import { z } from 'zod'
+
+const authOf = (env: DashboardEnv): DashboardAuth | null => {
+  const store = dashboardStoreFor(env)
+  return dashboardAuthFor(env, store, dashboardPortsFor(env, store))
+}
+
+const emailProblems = (email: string): string[] =>
+  z.string().email().safeParse(email.trim()).success ? [] : [DASHBOARD_INSTANCE_PROBLEMS.email(email)]
+
+export const instanceUserCount = async (env: DashboardEnv): Promise<number> =>
+  (await authOf(env)?.userCount()) ?? 0
+
+export const createInstanceUser = async (
+  env: DashboardEnv,
+  input: DashboardInstanceUserInput,
+): Promise<DashboardInstanceOutcome> => {
+  const problems = [...emailProblems(input.email), ...passwordProblems(input.password)]
+  if (problems.length > 0) return { done: false, problems }
+  const auth = authOf(env)
+  if (!auth) return { done: false, problems: [DASHBOARD_INSTANCE_PROBLEMS.signInOff] }
+  const user = await auth.createUser(input)
+  if (user) return { done: true, problems: [] }
+  return { done: false, problems: [DASHBOARD_INSTANCE_PROBLEMS.taken(input.email.trim())] }
+}
+
+const notOwned = (problems: string[]): DashboardInstanceOwnerOutcome => ({
+  done: false,
+  problems,
+  made: false,
+  before: null,
+})
+
+export const instanceHasUser = async (env: DashboardEnv, email: string): Promise<boolean> =>
+  Boolean(await authOf(env)?.userByEmail(email))
+
+export const makeInstanceOwner = async (
+  env: DashboardEnv,
+  input: DashboardInstanceOwnerInput,
+): Promise<DashboardInstanceOwnerOutcome> => {
+  const auth = authOf(env)
+  if (!auth) return notOwned([DASHBOARD_INSTANCE_PROBLEMS.signInOff])
+  const unfit = emailProblems(input.email)
+  if (unfit.length > 0) return notOwned(unfit)
+  const known = await auth.userByEmail(input.email)
+  if (!known && input.password === undefined) {
+    return notOwned([DASHBOARD_INSTANCE_PROBLEMS.noPassword])
+  }
+  const weak = known ? [] : passwordProblems(input.password ?? '')
+  if (weak.length > 0) return notOwned(weak)
+  const user = known ?? (await auth.createUser({ email: input.email, password: input.password ?? '' }))
+  if (!user) return notOwned([DASHBOARD_INSTANCE_PROBLEMS.taken(input.email.trim())])
+  const store = dashboardStoreFor(env)
+  const ports = dashboardPortsFor(env, store)
+  const held = await serverRowOf(store, ports)
+  const earlier =
+    held.ownerUserId && held.ownerUserId !== user.id ? await auth.userById(held.ownerUserId) : null
+  await serverKept(store, ports, { ...held, ownerUserId: user.id })
+  return { done: true, problems: [], made: !known, before: earlier?.email ?? null }
+}
+
+export const instanceServer = async (env: DashboardEnv): Promise<DashboardInstanceServer> => {
+  const store = dashboardStoreFor(env)
+  const held = await serverRowOf(store, dashboardPortsFor(env, store))
+  return { saved: held.updatedAt > 0, signUps: held.signUps, limits: held.limits }
+}
+
+export const setInstancePassword = async (
+  env: DashboardEnv,
+  email: string,
+  password: string,
+): Promise<DashboardInstanceOutcome> => {
+  const problems = passwordProblems(password)
+  if (problems.length > 0) return { done: false, problems }
+  const auth = authOf(env)
+  if (!auth) return { done: false, problems: [DASHBOARD_INSTANCE_PROBLEMS.signInOff] }
+  if (await auth.setPassword(email, password)) return { done: true, problems: [] }
+  return { done: false, problems: [DASHBOARD_INSTANCE_PROBLEMS.unknown(email.trim())] }
+}

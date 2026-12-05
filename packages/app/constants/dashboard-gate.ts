@@ -1,0 +1,1 @@
+export const DASHBOARD_GATE_UNAUTHORIZED: string = 'UNAUTHORIZED'

@@ -1,0 +1,2 @@
+MSG_FILE="$(pwd)/$1"
+(cd scripts && bun git-rules/index.ts commit-msg "$MSG_FILE")

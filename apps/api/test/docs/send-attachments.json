@@ -1,0 +1,10 @@
+{
+  "from": "Acme <hello@mail.example.com>",
+  "to": "ada@example.com",
+  "subject": "Your invoice",
+  "text": "The invoice is attached.",
+  "attachments": [
+    { "filename": "invoice.pdf", "path": "https://example.com/invoices/2026-11.pdf" },
+    { "filename": "note.txt", "content": "VGhhbmsgeW91Lg==" }
+  ]
+}

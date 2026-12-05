@@ -1,0 +1,6 @@
+bun.lockb
+node_modules
+.next
+
+
+bunfig.toml

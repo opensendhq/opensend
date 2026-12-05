@@ -1,0 +1,44 @@
+{
+  "name": "@open-send/opensend-server",
+  "version": "0.1.0",
+  "license": "UNLICENSED",
+  "description": "The whole product on a server of your own: the dashboard, the API and its database in one process, with the sending engine underneath.",
+  "type": "module",
+  "bin": {
+    "opensend-server": "./server.js"
+  },
+  "exports": {
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "server.js",
+    "site",
+    "migrations",
+    "install.sh",
+    "cloud-init.sh",
+    "README.md"
+  ],
+  "engines": {
+    "bun": ">=1.3.0"
+  },
+  "peerDependencies": {
+    "@nextmail/engine": "^0.1.0"
+  },
+  "peerDependenciesMeta": {
+    "@nextmail/engine": {
+      "optional": true
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "self-hosted",
+    "email",
+    "email api",
+    "send email",
+    "transactional email",
+    "dashboard",
+    "bun"
+  ]
+}

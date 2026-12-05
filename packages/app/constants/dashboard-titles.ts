@@ -1,0 +1,28 @@
+import { DASHBOARD_SCREENS } from '@/constants/dashboard'
+import type { DashboardScreen } from '@/types/types/dashboard'
+
+export const DASHBOARD_PAGE_TITLES: Record<DashboardScreen, string> = {
+  [DASHBOARD_SCREENS.EMAILS]: 'Emails',
+  [DASHBOARD_SCREENS.EMAIL]: 'Email',
+  [DASHBOARD_SCREENS.BROADCASTS]: 'Broadcasts',
+  [DASHBOARD_SCREENS.AUDIENCES]: 'Audiences',
+  [DASHBOARD_SCREENS.TEMPLATES]: 'Templates',
+  [DASHBOARD_SCREENS.AUTOMATIONS]: 'Automations',
+  [DASHBOARD_SCREENS.AUTOMATION]: 'Automation',
+  [DASHBOARD_SCREENS.EVENTS]: 'Events',
+  [DASHBOARD_SCREENS.METRICS]: 'Metrics',
+  [DASHBOARD_SCREENS.DOMAINS]: 'Domains',
+  [DASHBOARD_SCREENS.DOMAIN]: 'Domain',
+  [DASHBOARD_SCREENS.API_KEYS]: 'API keys',
+  [DASHBOARD_SCREENS.WEBHOOKS]: 'Webhooks',
+  [DASHBOARD_SCREENS.LOGS]: 'Logs',
+  [DASHBOARD_SCREENS.SETTINGS]: 'Settings',
+  [DASHBOARD_SCREENS.PROFILE]: 'Profile',
+  [DASHBOARD_SCREENS.RECEIVED]: 'Received',
+  [DASHBOARD_SCREENS.SUPPRESSED]: 'Suppressed',
+  [DASHBOARD_SCREENS.RECEIVED_EMAIL]: 'Received email',
+  [DASHBOARD_SCREENS.AUDIENCE]: 'Audience',
+  [DASHBOARD_SCREENS.TEMPLATE]: 'Template',
+  [DASHBOARD_SCREENS.BROADCAST]: 'Broadcast',
+  [DASHBOARD_SCREENS.LOG]: 'Log',
+}

@@ -1,0 +1,13 @@
+import type { WorkerSecretValues } from '#api/types/types/worker-secrets'
+
+export interface WorkerSecretFates {
+  REQUIRED: 'required'
+  OPTIONAL: 'optional'
+  NEVER: 'never'
+}
+
+export interface WorkerSecretPlan {
+  values: WorkerSecretValues
+  missing: string[]
+  empty: string[]
+}

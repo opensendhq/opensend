@@ -1,0 +1,8 @@
+{
+  "from": "Acme <hello@mail.example.com>",
+  "to": "ada@example.com",
+  "template": {
+    "id": "monthly-receipt",
+    "variables": { "MONTH": "November", "PRICE": "$24.00" }
+  }
+}

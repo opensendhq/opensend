@@ -1,0 +1,1 @@
+export type ParsedSignature = { timestamp: number, signatures: Array<string> }

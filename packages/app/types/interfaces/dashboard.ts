@@ -1,0 +1,125 @@
+import type {
+  DashboardScreen,
+  DashboardSettingsTab,
+} from '@/types/types/dashboard'
+import type { Icon } from '@phosphor-icons/react'
+import type { BadgeProps } from '@repo/ui/types/interfaces/ui'
+import type { ComponentType } from 'react'
+
+export interface DashboardPanels {
+  ASK: 'ask'
+  DOCS: 'docs'
+}
+
+export interface DashboardScreens {
+  EMAILS: 'emails'
+  EMAIL: 'email'
+  BROADCASTS: 'broadcasts'
+  AUDIENCES: 'audiences'
+  TEMPLATES: 'templates'
+  AUTOMATIONS: 'automations'
+  AUTOMATION: 'automation'
+  EVENTS: 'events'
+  DOMAINS: 'domains'
+  DOMAIN: 'domain'
+  API_KEYS: 'api-keys'
+  WEBHOOKS: 'webhooks'
+  LOGS: 'logs'
+  METRICS: 'metrics'
+  SETTINGS: 'settings'
+  PROFILE: 'profile'
+  RECEIVED: 'received'
+  SUPPRESSED: 'suppressed'
+  RECEIVED_EMAIL: 'received-email'
+  AUDIENCE: 'audience'
+  TEMPLATE: 'template'
+  BROADCAST: 'broadcast'
+  LOG: 'log'
+}
+
+export interface DashboardScreenEntry {
+  id: DashboardScreen
+  title: string
+  parent?: DashboardScreen
+  nav: DashboardScreen
+}
+
+export interface DashboardSettingsTabs {
+  USAGE: 'usage'
+  BILLING: 'billing'
+  TEAM: 'team'
+  INTEGRATIONS: 'integrations'
+  UNSUBSCRIBE_PAGE: 'unsubscribe-page'
+  IMPORT: 'import'
+  DOCUMENTS: 'documents'
+  GENERAL: 'general'
+  SERVER: 'server'
+}
+
+export interface DashboardSettingsTabEntry {
+  id: DashboardSettingsTab
+  label: string
+  icon: Icon
+  Component: ComponentType
+}
+
+export interface DashboardSidebarProps {
+  activeId: DashboardScreen
+  onSearch: () => void
+}
+
+export interface DashboardDomainItem {
+  id: string
+  name: string
+  status: NonNullable<BadgeProps['variant']>
+  statusLabel: string
+  region: string
+  created: string
+}
+
+export interface DashboardReceivedRow {
+  id: string
+  from: string
+  to: string
+  subject: string
+  received: string
+}
+
+export interface DashboardRecord {
+  id: string
+  type: string
+  host: string
+  value: string
+  priority: string
+  ttl: string
+  status: NonNullable<BadgeProps['variant']>
+  statusLabel: string
+}
+
+export interface DashboardKey {
+  id: string
+  name: string
+  token: string
+  permission: string
+  domain: string
+  lastUsed: string
+  created: string
+}
+
+export interface DashboardLog {
+  id: string
+  method: string
+  path: string
+  status: number
+  duration: string
+  time: string
+  reason?: string
+  tool?: string
+}
+
+export interface DesignSystemDashboardScreen {
+  id: DashboardScreen
+  title: string
+  description: string
+  built: string
+}

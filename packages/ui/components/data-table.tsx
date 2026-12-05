@@ -1,0 +1,103 @@
+import type { DataTableProps } from '#ui/types/interfaces/ui'
+import { SelectionBulkBar } from '#ui/components/selection-bulk-bar'
+import { Pagination } from '#ui/components/pagination'
+import { useDataTable } from '#ui/hooks/use-data-table'
+import { cn } from '#ui/lib/utils'
+import { stepFocus } from '#ui/lib/focus-step'
+import { DATA_TABLE_ROW_LINK_SELECTOR } from '#ui/constants/focus'
+import { TABLE_STAMPED_CLASS } from '#ui/constants/tones'
+import { DataTableHead } from '#ui/components/data-table/data-table-head'
+import { DataTableBody } from '#ui/components/data-table/data-table-body'
+import { DataTableEmptyState } from '#ui/components/data-table/data-table-empty-state'
+
+export function DataTable<T>(props: DataTableProps<T>) {
+  const {
+    items,
+    columns,
+    loading,
+    pagination,
+    paginationNoun,
+    minWidth,
+    footer,
+    className,
+    fill,
+    selection,
+    bulkActions,
+    bulkCountLabel,
+    gridded = false,
+  } = props
+  const {
+    scrollerRef,
+    clipped,
+    dragging,
+    failed,
+    waiting,
+    firstLoad,
+    showingSlot,
+    picking,
+    ghostRows,
+  } = useDataTable(props)
+
+  return (
+    <div className={cn('flex flex-col gap-3', fill && 'min-h-0 flex-1')}>
+      <div
+        className={cn(
+          '@container bg-card flex flex-col overflow-hidden border',
+          gridded ? 'rounded-surface' : 'rounded-xl',
+          fill && 'min-h-0 grow',
+          className,
+        )}
+        {...(waiting
+          ? { role: 'status', 'aria-label': loading?.label ?? 'Loading', 'aria-busy': true }
+          : {})}
+      >
+        <div
+          ref={scrollerRef}
+          data-clipped={clipped || undefined}
+          className={cn(
+            'group/scroller style-scrollbar-x',
+            fill ? 'overflow-auto' : 'overflow-x-auto',
+            fill && !showingSlot && 'min-h-0 flex-1',
+            dragging && 'select-none',
+          )}
+        >
+          <table
+            className={cn(
+              'w-full table-auto border-collapse',
+              gridded && TABLE_STAMPED_CLASS,
+              minWidth,
+            )}
+            onKeyDown={(event) => stepFocus(event, DATA_TABLE_ROW_LINK_SELECTOR)}
+          >
+            <DataTableHead columns={columns} selection={selection} fill={fill} />
+            <DataTableBody table={props} waiting={waiting} picking={picking} ghostRows={ghostRows} />
+          </table>
+        </div>
+        {showingSlot && (
+          <div className="flex min-h-0 flex-1 flex-col border-t">
+            <DataTableEmptyState table={props} failed={failed} />
+          </div>
+        )}
+        {footer && !firstLoad && !failed && Boolean(items?.length) && (
+          <div className="border-t">{footer}</div>
+        )}
+      </div>
+
+      {pagination && !failed && (
+        <Pagination
+          page={pagination.page}
+          pageSize={pagination.pageSize}
+          total={pagination.total}
+          onPage={pagination.onPage}
+          onPageSize={pagination.onPageSize}
+          noun={paginationNoun}
+          isLoading={firstLoad}
+        />
+      )}
+
+      {selection && bulkActions && (
+        <SelectionBulkBar selection={selection} actions={bulkActions} countLabel={bulkCountLabel} />
+      )}
+    </div>
+  )
+}

@@ -1,0 +1,87 @@
+import {
+  DASHBOARD_CONTENT_TYPE_HEADER,
+  DASHBOARD_JSON_TYPE,
+  DASHBOARD_USER_AGENT_HEADER,
+} from '#api/constants/dashboard'
+import { DASHBOARD_WEBHOOK_EVENTS } from '#api/constants/dashboard-sets'
+import { PRODUCT_NAME, PRODUCT_SLUG } from '#api/constants/product-config'
+import type { DashboardWebhookEvent } from '#api/types/types/dashboard-sets'
+
+export const DASHBOARD_WEBHOOK_TIMEOUT_MS: number = 5_000
+
+export const DASHBOARD_WEBHOOK_BACKOFF_MS: readonly number[] = [
+  60_000, 300_000, 1_800_000, 7_200_000, 28_800_000,
+]
+
+export const DASHBOARD_WEBHOOK_SIGNATURE_HEADER: string = `${PRODUCT_SLUG}-signature`
+
+export const DASHBOARD_WEBHOOK_EVENT_HEADER: string = `${PRODUCT_SLUG}-event`
+
+export const DASHBOARD_WEBHOOK_DELIVERY_HEADER: string = `${PRODUCT_SLUG}-delivery`
+
+export const DASHBOARD_WEBHOOK_AGENT: string = `${PRODUCT_NAME}-Webhooks/1`
+
+export const DASHBOARD_WEBHOOK_SHARED_HEADERS: Record<string, string> = {
+  [DASHBOARD_CONTENT_TYPE_HEADER]: DASHBOARD_JSON_TYPE,
+  [DASHBOARD_USER_AGENT_HEADER]: DASHBOARD_WEBHOOK_AGENT,
+}
+
+export const DASHBOARD_WEBHOOK_SIGNATURE_VERSION: string = 'v1'
+
+export const DASHBOARD_WEBHOOK_SIGN: HmacImportParams = { name: 'HMAC', hash: 'SHA-256' }
+
+export const DASHBOARD_WEBHOOK_SIGN_USES: KeyUsage[] = ['sign']
+
+export const DASHBOARD_WEBHOOK_OK_MIN: number = 200
+
+export const DASHBOARD_WEBHOOK_OK_MAX: number = 299
+
+export const DASHBOARD_WEBHOOK_ERROR_MAX: number = 200
+
+export const DASHBOARD_WEBHOOK_LIST_MAX: number = 100
+
+export const DASHBOARD_WEBHOOK_MS_PER_SECOND: number = 1000
+
+export const DASHBOARD_WEBHOOK_UNREACHED: string = 'The endpoint did not answer.'
+
+export const DASHBOARD_PLATFORM_WEBHOOK_EVENTS: Record<string, DashboardWebhookEvent> = {
+  'email.sent': DASHBOARD_WEBHOOK_EVENTS.EMAIL_SENT,
+  'email.delivered': DASHBOARD_WEBHOOK_EVENTS.EMAIL_DELIVERED,
+  'email.delivery_delayed': DASHBOARD_WEBHOOK_EVENTS.EMAIL_DELAYED,
+  'email.bounced': DASHBOARD_WEBHOOK_EVENTS.EMAIL_BOUNCED,
+  'email.complained': DASHBOARD_WEBHOOK_EVENTS.EMAIL_COMPLAINED,
+  'email.opened': DASHBOARD_WEBHOOK_EVENTS.EMAIL_OPENED,
+  'email.clicked': DASHBOARD_WEBHOOK_EVENTS.EMAIL_CLICKED,
+  'email.failed': DASHBOARD_WEBHOOK_EVENTS.EMAIL_FAILED,
+  'email.suppressed': DASHBOARD_WEBHOOK_EVENTS.EMAIL_FAILED,
+}
+
+export const DASHBOARD_WEBHOOK_SAMPLE: Record<string, unknown> = {
+  emailId: 'em_test',
+  from: 'Acme <hello@mail.example.com>',
+  to: ['ada@example.com'],
+  subject: 'A test event',
+  test: true,
+}
+
+export const DASHBOARD_WEBHOOK_PROTOCOL: string = 'https:'
+
+export const DASHBOARD_WEBHOOK_HOST_DOT: string = '.'
+
+export const DASHBOARD_WEBHOOK_PRIVATE_HOST: RegExp =
+  /^(?:\d{1,3}(?:\.\d{1,3}){3}|\[.*\]|localhost|.*\.(?:localhost|local|internal|lan|home|corp))$/
+
+export const DASHBOARD_WEBHOOK_SVIX_ID_HEADER: string = 'svix-id'
+
+export const DASHBOARD_WEBHOOK_SVIX_TIME_HEADER: string = 'svix-timestamp'
+
+export const DASHBOARD_WEBHOOK_SVIX_SIGNATURE_HEADER: string = 'svix-signature'
+
+export const DASHBOARD_WEBHOOK_SVIX_SECRET: RegExp = /^whsec_[A-Za-z0-9+/]{16,200}={0,2}$/
+
+export const DASHBOARD_WEBHOOK_RESEND_TYPES: Partial<Record<DashboardWebhookEvent, string>> = {
+  [DASHBOARD_WEBHOOK_EVENTS.EMAIL_DELAYED]: 'email.delivery_delayed',
+}
+
+export const DASHBOARD_WEBHOOK_SECRET_NATIVE_MESSAGE: string =
+  'secret: only an endpoint in the `resend` format takes a secret of your own.'

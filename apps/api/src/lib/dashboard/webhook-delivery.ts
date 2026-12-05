@@ -1,0 +1,309 @@
+import { DASHBOARD_HEX_PAD, DASHBOARD_HEX_RADIX } from '#api/constants/dashboard'
+import {
+  DASHBOARD_COLLECTIONS,
+  DASHBOARD_DELIVERY_STATES,
+  DASHBOARD_WEBHOOK_EVENTS,
+  DASHBOARD_WEBHOOK_FORMATS,
+  DASHBOARD_WEBHOOK_STATUSES,
+} from '#api/constants/dashboard-sets'
+import {
+  DASHBOARD_WEBHOOK_BACKOFF_MS,
+  DASHBOARD_WEBHOOK_DELIVERY_HEADER,
+  DASHBOARD_WEBHOOK_ERROR_MAX,
+  DASHBOARD_WEBHOOK_EVENT_HEADER,
+  DASHBOARD_WEBHOOK_LIST_MAX,
+  DASHBOARD_WEBHOOK_MS_PER_SECOND,
+  DASHBOARD_WEBHOOK_OK_MAX,
+  DASHBOARD_WEBHOOK_OK_MIN,
+  DASHBOARD_WEBHOOK_RESEND_TYPES,
+  DASHBOARD_WEBHOOK_SHARED_HEADERS,
+  DASHBOARD_WEBHOOK_SIGN,
+  DASHBOARD_WEBHOOK_SIGN_USES,
+  DASHBOARD_WEBHOOK_SIGNATURE_HEADER,
+  DASHBOARD_WEBHOOK_SIGNATURE_VERSION,
+  DASHBOARD_WEBHOOK_SVIX_ID_HEADER,
+  DASHBOARD_WEBHOOK_SVIX_SIGNATURE_HEADER,
+  DASHBOARD_WEBHOOK_SVIX_TIME_HEADER,
+  DASHBOARD_WEBHOOK_UNREACHED,
+} from '#api/constants/dashboard-webhooks'
+import { DASHBOARD_WEBHOOK_SECRET_PREFIX } from '#api/constants/dashboard'
+import type {
+  DashboardPorts,
+  DashboardStore,
+  DashboardWebhookDeliveryRow,
+  DashboardWebhookRow,
+} from '#api/types/interfaces/dashboard'
+import type {
+  DashboardWebhookEvent,
+  DashboardWebhookFormat,
+} from '#api/types/types/dashboard-sets'
+
+const hexOf = (bytes: ArrayBuffer): string =>
+  [...new Uint8Array(bytes)]
+    .map((byte) => byte.toString(DASHBOARD_HEX_RADIX).padStart(DASHBOARD_HEX_PAD, '0'))
+    .join('')
+
+export const webhookSignature = async (secret: string, body: string, at: number): Promise<string> => {
+  const seconds = Math.floor(at / DASHBOARD_WEBHOOK_MS_PER_SECOND)
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    DASHBOARD_WEBHOOK_SIGN,
+    false,
+    DASHBOARD_WEBHOOK_SIGN_USES,
+  )
+  const signed = await crypto.subtle.sign(
+    DASHBOARD_WEBHOOK_SIGN.name,
+    key,
+    new TextEncoder().encode(`${seconds}.${body}`),
+  )
+  return `t=${seconds},${DASHBOARD_WEBHOOK_SIGNATURE_VERSION}=${hexOf(signed)}`
+}
+
+const bytesOf = (base64: string): Uint8Array<ArrayBuffer> =>
+  Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))
+
+export const svixSignature = async (
+  secret: string,
+  id: string,
+  body: string,
+  at: number,
+): Promise<string> => {
+  const seconds = Math.floor(at / DASHBOARD_WEBHOOK_MS_PER_SECOND)
+  const key = await crypto.subtle.importKey(
+    'raw',
+    bytesOf(secret.slice(DASHBOARD_WEBHOOK_SECRET_PREFIX.length)),
+    DASHBOARD_WEBHOOK_SIGN,
+    false,
+    DASHBOARD_WEBHOOK_SIGN_USES,
+  )
+  const signed = await crypto.subtle.sign(
+    DASHBOARD_WEBHOOK_SIGN.name,
+    key,
+    new TextEncoder().encode(`${id}.${seconds}.${body}`),
+  )
+  return `${DASHBOARD_WEBHOOK_SIGNATURE_VERSION},${btoa(String.fromCharCode(...new Uint8Array(signed)))}`
+}
+
+export const webhookFormatOf = (hook: DashboardWebhookRow): DashboardWebhookFormat =>
+  hook.format ?? DASHBOARD_WEBHOOK_FORMATS.NATIVE
+
+const headersOf = async (
+  hook: DashboardWebhookRow,
+  delivery: DashboardWebhookDeliveryRow,
+  now: number,
+): Promise<Record<string, string>> => {
+  if (webhookFormatOf(hook) === DASHBOARD_WEBHOOK_FORMATS.RESEND) {
+    return {
+      ...DASHBOARD_WEBHOOK_SHARED_HEADERS,
+      [DASHBOARD_WEBHOOK_SVIX_ID_HEADER]: delivery.id,
+      [DASHBOARD_WEBHOOK_SVIX_TIME_HEADER]: String(
+        Math.floor(now / DASHBOARD_WEBHOOK_MS_PER_SECOND),
+      ),
+      [DASHBOARD_WEBHOOK_SVIX_SIGNATURE_HEADER]: await svixSignature(
+        hook.secret,
+        delivery.id,
+        delivery.body,
+        now,
+      ),
+    }
+  }
+  return {
+    ...DASHBOARD_WEBHOOK_SHARED_HEADERS,
+    [DASHBOARD_WEBHOOK_SIGNATURE_HEADER]: await webhookSignature(hook.secret, delivery.body, now),
+    [DASHBOARD_WEBHOOK_EVENT_HEADER]: delivery.type,
+    [DASHBOARD_WEBHOOK_DELIVERY_HEADER]: delivery.id,
+  }
+}
+
+const textOf = (value: unknown): string => (typeof value === 'string' ? value : '')
+
+const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
+
+const resendDataOf = (
+  type: DashboardWebhookEvent,
+  data: Record<string, unknown>,
+  at: string,
+): Record<string, unknown> => {
+  if (type === DASHBOARD_WEBHOOK_EVENTS.EMAIL_RECEIVED) {
+    return {
+      email_id: textOf(data.id),
+      created_at: at,
+      from: textOf(data.from),
+      to: listOf(data.to),
+      bcc: [],
+      cc: [],
+      received_for: listOf(data.to),
+      message_id: '',
+      subject: textOf(data.subject),
+      attachments: [],
+    }
+  }
+  if (typeof data.emailId !== 'string') return data
+  const detail = textOf(data.detail)
+  return {
+    email_id: data.emailId,
+    created_at: textOf(data.createdAt) || at,
+    message_id: '',
+    from: textOf(data.from),
+    to: listOf(data.to),
+    subject: textOf(data.subject),
+    tags: data.tags ?? {},
+    ...(data.templateId ? { template_id: data.templateId } : {}),
+    ...(data.broadcastId ? { broadcast_id: data.broadcastId } : {}),
+    ...(type === DASHBOARD_WEBHOOK_EVENTS.EMAIL_BOUNCED
+      ? { bounce: { message: detail, type: '', subType: '' } }
+      : {}),
+    ...(type === DASHBOARD_WEBHOOK_EVENTS.EMAIL_CLICKED
+      ? { click: { link: detail, ipAddress: '', timestamp: at, userAgent: '' } }
+      : {}),
+    ...(type === DASHBOARD_WEBHOOK_EVENTS.EMAIL_FAILED ? { failed: { reason: detail } } : {}),
+  }
+}
+
+const bodyOf = (
+  hook: DashboardWebhookRow,
+  type: DashboardWebhookEvent,
+  eventId: string,
+  now: number,
+  data: Record<string, unknown>,
+): string => {
+  const at = new Date(now).toISOString()
+  return webhookFormatOf(hook) === DASHBOARD_WEBHOOK_FORMATS.RESEND
+    ? JSON.stringify({
+        type: DASHBOARD_WEBHOOK_RESEND_TYPES[type] ?? type,
+        created_at: at,
+        data: resendDataOf(type, data, at),
+      })
+    : JSON.stringify({ id: eventId, type, createdAt: at, data })
+}
+
+const delivered = (status: number): boolean =>
+  status >= DASHBOARD_WEBHOOK_OK_MIN && status <= DASHBOARD_WEBHOOK_OK_MAX
+
+export const attemptDelivery = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  hook: DashboardWebhookRow,
+  delivery: DashboardWebhookDeliveryRow,
+): Promise<DashboardWebhookDeliveryRow> => {
+  const now = ports.now()
+  let status = 0
+  let error = ''
+  try {
+    const answer = await ports.post(hook.url, delivery.body, await headersOf(hook, delivery, now))
+    status = answer.status
+  } catch (cause) {
+    error = (cause instanceof Error ? cause.message : DASHBOARD_WEBHOOK_UNREACHED).slice(
+      0,
+      DASHBOARD_WEBHOOK_ERROR_MAX,
+    )
+  }
+  const attempts = delivery.attempts + 1
+  const wait = DASHBOARD_WEBHOOK_BACKOFF_MS[attempts - 1]
+  const state = delivered(status)
+    ? DASHBOARD_DELIVERY_STATES.DELIVERED
+    : wait === undefined
+      ? DASHBOARD_DELIVERY_STATES.FAILED
+      : DASHBOARD_DELIVERY_STATES.PENDING
+  await store.put(DASHBOARD_COLLECTIONS.WEBHOOKS, {
+    ...hook,
+    updatedAt: now,
+    lastDeliveryAt: now,
+    lastStatus: status,
+  })
+  return store.put(DASHBOARD_COLLECTIONS.WEBHOOK_DELIVERIES, {
+    ...delivery,
+    updatedAt: now,
+    state,
+    attempts,
+    status,
+    error,
+    lastAttemptAt: now,
+    nextAttemptAt:
+      state === DASHBOARD_DELIVERY_STATES.PENDING && wait !== undefined ? now + wait : null,
+  })
+}
+
+export const deliverTo = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  hook: DashboardWebhookRow,
+  type: DashboardWebhookEvent,
+  eventId: string,
+  data: Record<string, unknown>,
+): Promise<DashboardWebhookDeliveryRow> => {
+  const id = `${eventId}:${hook.id}`
+  const held = await store.get(DASHBOARD_COLLECTIONS.WEBHOOK_DELIVERIES, hook.workspaceId, id)
+  if (held) return held
+  const now = ports.now()
+  const started = await store.put(DASHBOARD_COLLECTIONS.WEBHOOK_DELIVERIES, {
+    id,
+    workspaceId: hook.workspaceId,
+    createdAt: now,
+    updatedAt: now,
+    webhookId: hook.id,
+    eventId,
+    type,
+    body: bodyOf(hook, type, eventId, now, data),
+    state: DASHBOARD_DELIVERY_STATES.PENDING,
+    attempts: 0,
+    status: 0,
+    error: '',
+    nextAttemptAt: now,
+    lastAttemptAt: null,
+  })
+  return attemptDelivery(store, ports, hook, started)
+}
+
+export const emitWebhookEvent = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  workspaceId: string,
+  type: DashboardWebhookEvent,
+  eventId: string,
+  data: Record<string, unknown>,
+): Promise<void> => {
+  const hooks = await store.list(DASHBOARD_COLLECTIONS.WEBHOOKS, {
+    workspaceId,
+    filters: { status: DASHBOARD_WEBHOOK_STATUSES.ENABLED },
+    limit: DASHBOARD_WEBHOOK_LIST_MAX,
+    offset: 0,
+  })
+  await Promise.all(
+    hooks.rows
+      .filter((hook) => hook.events.includes(type))
+      .map((hook) => deliverTo(store, ports, hook, type, eventId, data)),
+  )
+}
+
+export const retryDueDeliveries = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+): Promise<number> => {
+  const now = ports.now()
+  const pending = await store.findMany(
+    DASHBOARD_COLLECTIONS.WEBHOOK_DELIVERIES,
+    'state',
+    DASHBOARD_DELIVERY_STATES.PENDING,
+  )
+  const due = pending.filter((delivery) => (delivery.nextAttemptAt ?? 0) <= now)
+  for (const delivery of due) {
+    const hook = await store.get(
+      DASHBOARD_COLLECTIONS.WEBHOOKS,
+      delivery.workspaceId,
+      delivery.webhookId,
+    )
+    if (!hook || hook.status !== DASHBOARD_WEBHOOK_STATUSES.ENABLED) {
+      await store.put(DASHBOARD_COLLECTIONS.WEBHOOK_DELIVERIES, {
+        ...delivery,
+        updatedAt: now,
+        state: DASHBOARD_DELIVERY_STATES.FAILED,
+        nextAttemptAt: null,
+      })
+      continue
+    }
+    await attemptDelivery(store, ports, hook, delivery)
+  }
+  return due.length
+}

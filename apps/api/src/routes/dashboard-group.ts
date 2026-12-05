@@ -1,0 +1,345 @@
+import { API_PATHS } from '#api/constants/api-paths'
+import {
+  DASHBOARD_ALLOW_HEADER,
+  DASHBOARD_CONTENT_LENGTH_HEADER,
+  DASHBOARD_CORS_EXPOSED,
+  DASHBOARD_CORS_HEADERS,
+  DASHBOARD_CORS_MAX_AGE_S,
+  DASHBOARD_ORIGIN_HEADER,
+  DASHBOARD_SAFE_METHODS,
+  DASHBOARD_SIGN_IN_OFF,
+  DASHBOARD_CHALLENGE,
+  DASHBOARD_CHALLENGE_HEADER,
+  DASHBOARD_ERROR_KEYS,
+  DASHBOARD_HEALTH_OK,
+  DASHBOARD_ID_LENGTH,
+  DASHBOARD_LIMIT_IDS,
+  DASHBOARD_LOG_SCOPE,
+  DASHBOARD_REQUEST_ID_HEADER,
+  DASHBOARD_ROUTE_MISSING_MESSAGE,
+  DASHBOARD_USAGE_FIELD,
+  DASHBOARD_USER_AGENT_HEADER,
+  DASHBOARD_USER_AGENT_MAX,
+  DASHBOARD_UUID_DASH,
+} from '#api/constants/dashboard'
+import {
+  DASHBOARD_AUTH_HTTP_METHODS,
+  DASHBOARD_INVITATION_TOKEN_PARAM,
+} from '#api/constants/dashboard-auth'
+import { DASHBOARD_BILLING_MAX_BYTES } from '#api/constants/dashboard-plans'
+import {
+  DASHBOARD_PLATFORM_MAX_BYTES,
+  DASHBOARD_PLATFORM_OUTCOME_STATUS,
+} from '#api/constants/dashboard-platform'
+import {
+  DASHBOARD_ACTOR_KINDS,
+  DASHBOARD_COLLECTIONS,
+  DASHBOARD_EFFECTS,
+  DASHBOARD_ERROR_CODES,
+  DASHBOARD_HTTP_METHODS,
+  DASHBOARD_ID_PREFIXES,
+  DASHBOARD_PLATFORM_OUTCOMES,
+  DASHBOARD_REFUSALS,
+} from '#api/constants/dashboard-sets'
+import { valuesOf } from '#api/constants/sets'
+import { dashboardAppOrigin } from '#api/lib/dashboard/auth'
+import {
+  DashboardError,
+  dashboardErrorBody,
+  dashboardErrorOf,
+  invalidInput,
+  refused,
+  unauthorized,
+} from '#api/lib/dashboard/errors'
+import { applyBillingChange } from '#api/lib/dashboard/billing'
+import { resolveDashboardActor } from '#api/lib/dashboard/identity'
+import { supportInput, supportOptions, supportSend } from '#api/lib/dashboard/support'
+import { fileResponse } from '#api/lib/dashboard/images'
+import {
+  acceptInvitation,
+  invitationDetails,
+  invitationInput,
+} from '#api/lib/dashboard/invitation'
+import { logDetailsOf, logOutcomeOf, logToolDetailsOf } from '#api/lib/dashboard/logs'
+import { dashboardToolName } from '#api/lib/dashboard/catalog'
+import { receivePlatformEvent } from '#api/lib/dashboard/platform-events'
+import {
+  unsubscribeAnswered,
+  unsubscribeGonePage,
+  unsubscribePageFor,
+  unsubscribeTarget,
+} from '#api/lib/dashboard/unsubscribe'
+import { dashboardRpcAnswers, dashboardRpcParseFault } from '#api/lib/dashboard/mcp'
+import { dashboardMethods, dashboardToolMethods } from '#api/lib/dashboard/methods'
+import { dashboardOpenApi } from '#api/lib/dashboard/openapi'
+import { createLog } from '#api/lib/log'
+import { dashboardResendDialect } from '#api/lib/dashboard/resend-dialect'
+import { dashboardResendRoutes } from '#api/routes/dashboard/resend'
+import { dashboardRestRoutes } from '#api/routes/dashboard/rest'
+import { dashboardRouter } from '#api/trpc/dashboard/index'
+import type {
+  DashboardAuth,
+  DashboardContext,
+  DashboardGroupSlots,
+} from '#api/types/interfaces/dashboard'
+import type { DashboardHonoEnv } from '#api/types/types/dashboard'
+import type {
+  DashboardHttpMethod,
+  DashboardPlatformOutcome,
+} from '#api/types/types/dashboard-sets'
+import { trpcServer } from '@hono/trpc-server'
+import { Hono, type Context, type MiddlewareHandler } from 'hono'
+import { cors } from 'hono/cors'
+
+const log = createLog(DASHBOARD_LOG_SCOPE)
+
+const dashboardCors: MiddlewareHandler<DashboardHonoEnv> = cors({
+  origin: (origin, c: Context<DashboardHonoEnv>) =>
+    origin && origin === dashboardAppOrigin(c.env) ? origin : null,
+  credentials: true,
+  allowHeaders: DASHBOARD_CORS_HEADERS,
+  exposeHeaders: DASHBOARD_CORS_EXPOSED,
+  maxAge: DASHBOARD_CORS_MAX_AGE_S,
+})
+
+const authOf = (slots: DashboardGroupSlots, c: Context<DashboardHonoEnv>): DashboardAuth | null => {
+  const store = slots.store(c.env)
+  const ports = slots.ports(c.env, store)
+  return slots.auth(c.env, store, ports)
+}
+
+const platformEvent = async (
+  slots: DashboardGroupSlots,
+  c: Context<DashboardHonoEnv>,
+): Promise<DashboardPlatformOutcome> => {
+  const declared = Number(c.req.header(DASHBOARD_CONTENT_LENGTH_HEADER) ?? 0)
+  if (declared > DASHBOARD_PLATFORM_MAX_BYTES) return DASHBOARD_PLATFORM_OUTCOMES.TOO_LARGE
+  const payload = await c.req.text()
+  if (payload.length > DASHBOARD_PLATFORM_MAX_BYTES) return DASHBOARD_PLATFORM_OUTCOMES.TOO_LARGE
+  const store = slots.store(c.env)
+  return receivePlatformEvent(
+    { workspaceId: c.req.param('workspaceId') ?? '', payload, headers: c.req.raw.headers },
+    { store, ports: slots.ports(c.env, store), platform: slots.platform(c.env, store) },
+  )
+}
+
+const requestIdOf = (c: Context<DashboardHonoEnv>): string =>
+  c.req.header(DASHBOARD_REQUEST_ID_HEADER) ||
+  `${DASHBOARD_ID_PREFIXES.REQUEST}_${crypto
+    .randomUUID()
+    .replace(DASHBOARD_UUID_DASH, '')
+    .slice(0, DASHBOARD_ID_LENGTH)}`
+
+const deferOf = (c: Context<DashboardHonoEnv>): DashboardContext['defer'] => {
+  try {
+    const held = c.executionCtx
+    return (work) => held.waitUntil(work)
+  } catch {
+    return undefined
+  }
+}
+
+const methodOf = (value: string): DashboardHttpMethod | null =>
+  valuesOf(DASHBOARD_HTTP_METHODS).find((method) => method === value) ?? null
+
+const requestScope =
+  (slots: DashboardGroupSlots): MiddlewareHandler<DashboardHonoEnv> =>
+  async (c, next) => {
+    const requestId = requestIdOf(c)
+    c.set('requestId', requestId)
+    c.header(DASHBOARD_REQUEST_ID_HEADER, requestId)
+    const store = slots.store(c.env)
+    const ports = slots.ports(c.env, store)
+    const auth = slots.auth(c.env, store, ports)
+    const actor = await resolveDashboardActor(c.req.raw, c.env, store, ports, auth)
+    if (
+      actor?.kind === DASHBOARD_ACTOR_KINDS.SESSION &&
+      !DASHBOARD_SAFE_METHODS.includes(c.req.method) &&
+      c.req.header(DASHBOARD_ORIGIN_HEADER) !== dashboardAppOrigin(c.env)
+    ) {
+      throw refused(DASHBOARD_REFUSALS.ORIGIN_REFUSED)
+    }
+    c.set('actor', actor)
+    c.set('context', actor ? { actor, store, ports, defer: deferOf(c) } : null)
+    const started = ports.now()
+    await next()
+    const method = methodOf(c.req.method)
+    if (actor?.kind !== DASHBOARD_ACTOR_KINDS.KEY || !method) return
+    const now = ports.now()
+    const details =
+      c.req.path === API_PATHS.DASHBOARD_MCP
+        ? await logToolDetailsOf(
+            await c.req.json().catch(() => undefined),
+            c.res,
+            (tool) =>
+              dashboardToolMethods().some(
+                (entry) =>
+                  dashboardToolName(entry) === tool && entry.effect !== DASHBOARD_EFFECTS.READ,
+              ),
+          )
+        : await logDetailsOf(c.res, method)
+    await store.put(DASHBOARD_COLLECTIONS.LOGS, {
+      id: ports.id(DASHBOARD_ID_PREFIXES.LOG),
+      workspaceId: actor.workspaceId,
+      createdAt: now,
+      updatedAt: now,
+      method,
+      path: c.req.path.slice(API_PATHS.DASHBOARD.length),
+      status: c.res.status,
+      outcome: logOutcomeOf(c.res.status),
+      durationMs: now - started,
+      keyId: actor.keyId,
+      userAgent: (c.req.header(DASHBOARD_USER_AGENT_HEADER) ?? '').slice(0, DASHBOARD_USER_AGENT_MAX),
+      requestId,
+      ...details,
+    })
+    await store.adjust(DASHBOARD_COLLECTIONS.WORKSPACES, actor.workspaceId, actor.workspaceId, {
+      at: now,
+      add: { [`${DASHBOARD_USAGE_FIELD}.${DASHBOARD_LIMIT_IDS.REQUESTS}`]: 1 },
+    })
+  }
+
+export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
+  new Hono<DashboardHonoEnv>()
+    .use('*', dashboardCors)
+    .get(API_PATHS.DASHBOARD_HEALTH, (c) => c.json({ status: DASHBOARD_HEALTH_OK }))
+    .get(API_PATHS.DASHBOARD_OPENAPI, (c) => c.json(dashboardOpenApi(dashboardMethods())))
+    .get(API_PATHS.DASHBOARD_SIGN_IN_OPTIONS, (c) =>
+      c.json(authOf(slots, c)?.options(c.req.raw) ?? DASHBOARD_SIGN_IN_OFF),
+    )
+    .get(API_PATHS.DASHBOARD_SUPPORT, (c) => {
+      const store = slots.store(c.env)
+      return c.json(supportOptions(slots.ports(c.env, store)))
+    })
+    .post(API_PATHS.DASHBOARD_SUPPORT, async (c) => {
+      if (c.req.header(DASHBOARD_ORIGIN_HEADER) !== dashboardAppOrigin(c.env)) {
+        throw refused(DASHBOARD_REFUSALS.SUPPORT_REFUSED)
+      }
+      const input = supportInput.safeParse(await c.req.json().catch(() => null))
+      if (!input.success) throw invalidInput(input.error)
+      const store = slots.store(c.env)
+      return c.json(await supportSend(store, slots.ports(c.env, store), input.data, c.req.raw))
+    })
+    .get(API_PATHS.DASHBOARD_SIGN_IN_DEV_CODE, (c) => {
+      const code = authOf(slots, c)?.devCodeFor(c.req.raw, c.req.query('email') ?? '')
+      return code ? c.json({ code }) : c.json({ code: null }, 404)
+    })
+    .get(API_PATHS.DASHBOARD_SIGN_IN_INVITATION, async (c) => {
+      const store = slots.store(c.env)
+      const ports = slots.ports(c.env, store)
+      const answer = await invitationDetails(
+        store,
+        ports,
+        slots.auth(c.env, store, ports),
+        c.req.query(DASHBOARD_INVITATION_TOKEN_PARAM) ?? '',
+      )
+      return c.json(answer.body, answer.status as never)
+    })
+    .post(API_PATHS.DASHBOARD_SIGN_IN_INVITATION, async (c) => {
+      const input = invitationInput.safeParse(await c.req.json().catch(() => null))
+      if (!input.success) throw invalidInput(input.error)
+      const store = slots.store(c.env)
+      const ports = slots.ports(c.env, store)
+      const answer = await acceptInvitation(
+        store,
+        ports,
+        slots.auth(c.env, store, ports),
+        input.data,
+      )
+      return c.json(answer.body, answer.status as never)
+    })
+    .on(DASHBOARD_AUTH_HTTP_METHODS, API_PATHS.DASHBOARD_AUTH_ALL, (c) => {
+      const auth = authOf(slots, c)
+      if (!auth) throw refused(DASHBOARD_REFUSALS.SIGN_IN_OFF)
+      return auth.handle(c.req.raw)
+    })
+    .post(API_PATHS.DASHBOARD_PLATFORM_EVENTS, async (c) => {
+      const outcome = await platformEvent(slots, c)
+      return c.json({ outcome }, DASHBOARD_PLATFORM_OUTCOME_STATUS[outcome])
+    })
+    .post(API_PATHS.DASHBOARD_BILLING_EVENTS, async (c) => {
+      const raw = await c.req.text()
+      const store = slots.store(c.env)
+      const ports = slots.ports(c.env, store)
+      if (!ports.billing || raw.length > DASHBOARD_BILLING_MAX_BYTES) {
+        return c.json({ outcome: DASHBOARD_PLATFORM_OUTCOMES.UNVERIFIED }, 401)
+      }
+      const reading = await ports.billing.read(raw, c.req.raw.headers)
+      if (!reading.verified) return c.json({ outcome: DASHBOARD_PLATFORM_OUTCOMES.UNVERIFIED }, 401)
+      const applied = reading.change
+        ? await applyBillingChange(store, ports.now(), reading.change)
+        : false
+      return c.json({
+        outcome: applied
+          ? DASHBOARD_PLATFORM_OUTCOMES.ACCEPTED
+          : DASHBOARD_PLATFORM_OUTCOMES.IGNORED,
+      })
+    })
+    .get(API_PATHS.DASHBOARD_UNSUBSCRIBE, async (c) => {
+      const store = slots.store(c.env)
+      const target = await unsubscribeTarget(store, slots.ports(c.env, store), c.req.param('token'))
+      return c.html(
+        target ? await unsubscribePageFor(store, target) : unsubscribeGonePage(),
+        target ? 200 : 404,
+      )
+    })
+    .post(API_PATHS.DASHBOARD_UNSUBSCRIBE, async (c) => {
+      const store = slots.store(c.env)
+      const ports = slots.ports(c.env, store)
+      const target = await unsubscribeTarget(store, ports, c.req.param('token'))
+      if (!target) return c.html(unsubscribeGonePage(), 404)
+      const form: Record<string, unknown> = await c.req
+        .parseBody({ all: true })
+        .catch((): Record<string, unknown> => ({}))
+      return c.html(await unsubscribeAnswered(store, ports, target, form))
+    })
+    .get(API_PATHS.DASHBOARD_FILE, (c) => {
+      const store = slots.store(c.env)
+      return fileResponse(slots.ports(c.env, store), c.req.param('key'))
+    })
+    .use(API_PATHS.DASHBOARD_ALL, requestScope(slots))
+    .post(API_PATHS.DASHBOARD_MCP, async (c) => {
+      const context = c.get('context')
+      if (!context) throw unauthorized()
+      const payload: unknown = await c.req.json().catch(() => undefined)
+      if (payload === undefined) return c.json(dashboardRpcParseFault(), 400)
+      const answers = await dashboardRpcAnswers(dashboardToolMethods(), context, payload)
+      if (answers.length === 0) return c.body(null, 202)
+      return c.json(Array.isArray(payload) ? answers : answers[0])
+    })
+    .all(API_PATHS.DASHBOARD_MCP, (c) => {
+      c.header(DASHBOARD_ALLOW_HEADER, DASHBOARD_HTTP_METHODS.POST)
+      return c.body(null, 405)
+    })
+    .use(
+      API_PATHS.DASHBOARD_TRPC_ALL,
+      trpcServer({
+        endpoint: API_PATHS.DASHBOARD_TRPC,
+        router: dashboardRouter,
+        createContext: (_, c) => ({ actor: c.get('actor'), context: c.get('context') }),
+        allowMethodOverride: true,
+        onError: ({ error }) => {
+          if (error.code === 'INTERNAL_SERVER_ERROR') log.error('procedure_failed', { error })
+        },
+      }),
+    )
+    .route(API_PATHS.DASHBOARD_RESEND, dashboardResendRoutes(dashboardResendDialect()))
+    .route(API_PATHS.DASHBOARD, dashboardRestRoutes(dashboardMethods()))
+    .all('*', (c) => {
+      const missing = new DashboardError({
+        kind: DASHBOARD_ERROR_CODES.NOT_FOUND,
+        code: DASHBOARD_ERROR_CODES.NOT_FOUND,
+        message: DASHBOARD_ROUTE_MISSING_MESSAGE,
+        messageKey: DASHBOARD_ERROR_KEYS[DASHBOARD_ERROR_CODES.NOT_FOUND],
+      })
+      return c.json(dashboardErrorBody(missing, c.get('requestId') ?? ''), 404)
+    })
+    .onError((cause, c) => {
+      if (cause instanceof Response) return cause
+      const error = dashboardErrorOf(cause)
+      if (error.kind === DASHBOARD_ERROR_CODES.INTERNAL_ERROR) log.error('handler_failed', { cause })
+      if (error.kind === DASHBOARD_ERROR_CODES.UNAUTHORIZED) {
+        c.header(DASHBOARD_CHALLENGE_HEADER, DASHBOARD_CHALLENGE)
+      }
+      return c.json(dashboardErrorBody(error, c.get('requestId') ?? ''), error.status as never)
+    })

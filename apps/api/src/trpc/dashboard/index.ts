@@ -1,0 +1,334 @@
+import { accountGet } from '#api/lib/dashboard/account'
+import {
+  apiKeysCreate,
+  apiKeysEnroll,
+  apiKeysList,
+  apiKeysRemove,
+} from '#api/lib/dashboard/api-keys'
+import {
+  audiencesCreate,
+  audiencesGet,
+  audiencesList,
+  audiencesRemove,
+  audiencesUpdate,
+} from '#api/lib/dashboard/audiences'
+import {
+  automationsCreate,
+  automationsDuplicate,
+  automationsEnroll,
+  automationsGet,
+  automationsList,
+  automationsPause,
+  automationsPublish,
+  automationsRemove,
+  automationsResume,
+  automationsTest,
+  automationsUpdate,
+} from '#api/lib/dashboard/automations'
+import {
+  eventsCreate,
+  eventsGet,
+  eventsList,
+  eventsRemove,
+  eventsSend,
+  eventsUpdate,
+} from '#api/lib/dashboard/events'
+import { runsCancel, runsGet, runsList, runsRetry } from '#api/lib/dashboard/runs'
+import {
+  broadcastsCreate,
+  broadcastsDuplicate,
+  broadcastsGet,
+  broadcastsList,
+  broadcastsRemove,
+  broadcastsSend,
+  broadcastsTest,
+  broadcastsUpdate,
+} from '#api/lib/dashboard/broadcasts'
+import {
+  domainsCreate,
+  domainsGet,
+  domainsList,
+  domainsRemove,
+  domainsUpdate,
+  domainsVerify,
+} from '#api/lib/dashboard/domains'
+import {
+  emailsBatch,
+  emailsCancel,
+  emailsGet,
+  emailsList,
+  emailsSend,
+  emailsUpdate,
+} from '#api/lib/dashboard/emails'
+import {
+  billingCheckout,
+  billingInvoices,
+  billingPlans,
+  billingPortal,
+} from '#api/lib/dashboard/billing'
+import {
+  contactPropertiesCreate,
+  contactPropertiesGet,
+  contactPropertiesList,
+  contactPropertiesRemove,
+  contactPropertiesUpdate,
+} from '#api/lib/dashboard/properties'
+import {
+  topicsCreate,
+  topicsGet,
+  topicsList,
+  topicsRemove,
+  topicsUpdate,
+} from '#api/lib/dashboard/topics'
+import {
+  audiencesJoin,
+  audiencesLeave,
+  contactsCreate,
+  contactsGet,
+  contactsList,
+  contactsRemove,
+  contactsUpdate,
+} from '#api/lib/dashboard/contacts'
+import {
+  importsCancel,
+  importsCreate,
+  importsGet,
+  importsInspect,
+  importsList,
+} from '#api/lib/dashboard/imports'
+import {
+  imagesAdd,
+  imagesGet,
+  imagesList,
+  imagesRemove,
+  imagesUpload,
+} from '#api/lib/dashboard/images'
+import { inboundGet, inboundList } from '#api/lib/dashboard/inbound'
+import { logsGet, logsList } from '#api/lib/dashboard/logs'
+import {
+  membersInvite,
+  membersList,
+  membersRemove,
+  membersUpdate,
+} from '#api/lib/dashboard/members'
+import { askChat, askChats, askForget, askSave } from '#api/lib/dashboard/chats'
+import { askSend, methodsList } from '#api/lib/dashboard/methods'
+import {
+  suppressionsCreate,
+  suppressionsList,
+  suppressionsRemove,
+} from '#api/lib/dashboard/suppressions'
+import { metricsGet } from '#api/lib/dashboard/metrics'
+import {
+  templatesCreate,
+  templatesDuplicate,
+  templatesEdit,
+  templatesGet,
+  templatesList,
+  templatesPublish,
+  templatesRemove,
+  templatesRender,
+  templatesRestore,
+  templatesTest,
+  templatesUpdate,
+  templatesVersion,
+  templatesVersions,
+} from '#api/lib/dashboard/templates'
+import { templatesStarter, templatesStarters } from '#api/lib/dashboard/starters'
+import {
+  webhooksCreate,
+  webhooksList,
+  webhooksRemove,
+  webhooksDeliveries,
+  webhooksTest,
+  webhooksUpdate,
+} from '#api/lib/dashboard/webhooks'
+import { serverGet, serverUpdate } from '#api/lib/dashboard/server'
+import { workspaceGet, workspaceUpdate } from '#api/lib/dashboard/workspace'
+import { workspaceClose } from '#api/lib/dashboard/workspace-close'
+import {
+  dashboardMutation,
+  dashboardQuery,
+  dashboardTrpcRouter,
+} from '#api/trpc/dashboard/trpc'
+
+export const dashboardRouter = dashboardTrpcRouter({
+  emails: dashboardTrpcRouter({
+    send: dashboardMutation(emailsSend),
+    batch: dashboardMutation(emailsBatch),
+    update: dashboardMutation(emailsUpdate),
+    cancel: dashboardMutation(emailsCancel),
+    get: dashboardQuery(emailsGet),
+    list: dashboardQuery(emailsList),
+  }),
+  broadcasts: dashboardTrpcRouter({
+    create: dashboardMutation(broadcastsCreate),
+    update: dashboardMutation(broadcastsUpdate),
+    send: dashboardMutation(broadcastsSend),
+    test: dashboardMutation(broadcastsTest),
+    duplicate: dashboardMutation(broadcastsDuplicate),
+    get: dashboardQuery(broadcastsGet),
+    list: dashboardQuery(broadcastsList),
+    remove: dashboardMutation(broadcastsRemove),
+  }),
+  audiences: dashboardTrpcRouter({
+    create: dashboardMutation(audiencesCreate),
+    list: dashboardQuery(audiencesList),
+    get: dashboardQuery(audiencesGet),
+    update: dashboardMutation(audiencesUpdate),
+    remove: dashboardMutation(audiencesRemove),
+    join: dashboardMutation(audiencesJoin),
+    leave: dashboardMutation(audiencesLeave),
+  }),
+  templates: dashboardTrpcRouter({
+    create: dashboardMutation(templatesCreate),
+    get: dashboardQuery(templatesGet),
+    list: dashboardQuery(templatesList),
+    update: dashboardMutation(templatesUpdate),
+    edit: dashboardMutation(templatesEdit),
+    publish: dashboardMutation(templatesPublish),
+    test: dashboardMutation(templatesTest),
+    render: dashboardMutation(templatesRender),
+    duplicate: dashboardMutation(templatesDuplicate),
+    versions: dashboardQuery(templatesVersions),
+    version: dashboardQuery(templatesVersion),
+    restore: dashboardMutation(templatesRestore),
+    remove: dashboardMutation(templatesRemove),
+    starters: dashboardQuery(templatesStarters),
+    starter: dashboardQuery(templatesStarter),
+  }),
+  automations: dashboardTrpcRouter({
+    create: dashboardMutation(automationsCreate),
+    update: dashboardMutation(automationsUpdate),
+    publish: dashboardMutation(automationsPublish),
+    pause: dashboardMutation(automationsPause),
+    resume: dashboardMutation(automationsResume),
+    test: dashboardMutation(automationsTest),
+    enroll: dashboardMutation(automationsEnroll),
+    duplicate: dashboardMutation(automationsDuplicate),
+    get: dashboardQuery(automationsGet),
+    list: dashboardQuery(automationsList),
+    remove: dashboardMutation(automationsRemove),
+  }),
+  runs: dashboardTrpcRouter({
+    list: dashboardQuery(runsList),
+    get: dashboardQuery(runsGet),
+    cancel: dashboardMutation(runsCancel),
+    retry: dashboardMutation(runsRetry),
+  }),
+  events: dashboardTrpcRouter({
+    send: dashboardMutation(eventsSend),
+    create: dashboardMutation(eventsCreate),
+    list: dashboardQuery(eventsList),
+    get: dashboardQuery(eventsGet),
+    update: dashboardMutation(eventsUpdate),
+    remove: dashboardMutation(eventsRemove),
+  }),
+  metrics: dashboardTrpcRouter({
+    get: dashboardQuery(metricsGet),
+  }),
+  domains: dashboardTrpcRouter({
+    create: dashboardMutation(domainsCreate),
+    verify: dashboardMutation(domainsVerify),
+    get: dashboardQuery(domainsGet),
+    list: dashboardQuery(domainsList),
+    update: dashboardMutation(domainsUpdate),
+    remove: dashboardMutation(domainsRemove),
+  }),
+  apiKeys: dashboardTrpcRouter({
+    create: dashboardMutation(apiKeysCreate),
+    enroll: dashboardMutation(apiKeysEnroll),
+    list: dashboardQuery(apiKeysList),
+    remove: dashboardMutation(apiKeysRemove),
+  }),
+  imports: dashboardTrpcRouter({
+    inspect: dashboardMutation(importsInspect),
+    create: dashboardMutation(importsCreate),
+    get: dashboardQuery(importsGet),
+    list: dashboardQuery(importsList),
+    cancel: dashboardMutation(importsCancel),
+  }),
+  images: dashboardTrpcRouter({
+    add: dashboardMutation(imagesAdd),
+    upload: dashboardMutation(imagesUpload),
+    list: dashboardQuery(imagesList),
+    get: dashboardQuery(imagesGet),
+    remove: dashboardMutation(imagesRemove),
+  }),
+  webhooks: dashboardTrpcRouter({
+    create: dashboardMutation(webhooksCreate),
+    list: dashboardQuery(webhooksList),
+    update: dashboardMutation(webhooksUpdate),
+    remove: dashboardMutation(webhooksRemove),
+    test: dashboardMutation(webhooksTest),
+    deliveries: dashboardQuery(webhooksDeliveries),
+  }),
+  ask: dashboardTrpcRouter({
+    send: dashboardMutation(askSend),
+    chats: dashboardQuery(askChats),
+    chat: dashboardQuery(askChat),
+    save: dashboardMutation(askSave),
+    forget: dashboardMutation(askForget),
+  }),
+  suppressions: dashboardTrpcRouter({
+    create: dashboardMutation(suppressionsCreate),
+    list: dashboardQuery(suppressionsList),
+    remove: dashboardMutation(suppressionsRemove),
+  }),
+  billing: dashboardTrpcRouter({
+    plans: dashboardQuery(billingPlans),
+    checkout: dashboardMutation(billingCheckout),
+    portal: dashboardMutation(billingPortal),
+    invoices: dashboardQuery(billingInvoices),
+  }),
+  contacts: dashboardTrpcRouter({
+    create: dashboardMutation(contactsCreate),
+    list: dashboardQuery(contactsList),
+    get: dashboardQuery(contactsGet),
+    update: dashboardMutation(contactsUpdate),
+    remove: dashboardMutation(contactsRemove),
+  }),
+  contactProperties: dashboardTrpcRouter({
+    create: dashboardMutation(contactPropertiesCreate),
+    list: dashboardQuery(contactPropertiesList),
+    get: dashboardQuery(contactPropertiesGet),
+    update: dashboardMutation(contactPropertiesUpdate),
+    remove: dashboardMutation(contactPropertiesRemove),
+  }),
+  topics: dashboardTrpcRouter({
+    create: dashboardMutation(topicsCreate),
+    list: dashboardQuery(topicsList),
+    get: dashboardQuery(topicsGet),
+    update: dashboardMutation(topicsUpdate),
+    remove: dashboardMutation(topicsRemove),
+  }),
+  inbound: dashboardTrpcRouter({
+    list: dashboardQuery(inboundList),
+    get: dashboardQuery(inboundGet),
+  }),
+  logs: dashboardTrpcRouter({
+    list: dashboardQuery(logsList),
+    get: dashboardQuery(logsGet),
+  }),
+  workspace: dashboardTrpcRouter({
+    get: dashboardQuery(workspaceGet),
+    update: dashboardMutation(workspaceUpdate),
+    close: dashboardMutation(workspaceClose),
+  }),
+  members: dashboardTrpcRouter({
+    invite: dashboardMutation(membersInvite),
+    list: dashboardQuery(membersList),
+    update: dashboardMutation(membersUpdate),
+    remove: dashboardMutation(membersRemove),
+  }),
+  server: dashboardTrpcRouter({
+    get: dashboardQuery(serverGet),
+    update: dashboardMutation(serverUpdate),
+  }),
+  methods: dashboardTrpcRouter({
+    list: dashboardQuery(methodsList),
+  }),
+  account: dashboardTrpcRouter({
+    get: dashboardQuery(accountGet),
+  }),
+})

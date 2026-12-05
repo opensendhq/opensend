@@ -1,0 +1,6 @@
+export type * from '@/ts/addresses/AddressBookPage'
+export type * from '@/ts/addresses/AddressBookResource'
+export type * from '@/ts/addresses/AddressEnvelope'
+export type * from '@/ts/addresses/AddressResource'
+export type * from '@/ts/addresses/AddressRole'
+export type * from '@/ts/addresses/SendableDomainResource'

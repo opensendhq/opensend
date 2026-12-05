@@ -1,0 +1,244 @@
+import { DASHBOARD_LIMIT_IDS } from '#api/constants/dashboard'
+import { countEmails } from '#api/lib/dashboard/plan-usage'
+import {
+  DASHBOARD_ADDRESS_AT,
+  DASHBOARD_INBOUND_BODY_MAX,
+  DASHBOARD_INBOUND_FILES_MAX,
+  DASHBOARD_PLATFORM_DOMAIN_EVENTS,
+  DASHBOARD_PLATFORM_EVENTS,
+  DASHBOARD_PLATFORM_EVENT_STATUSES,
+  DASHBOARD_PLATFORM_FAILURE_MAX,
+  DASHBOARD_PLATFORM_LOG_SCOPE,
+} from '#api/constants/dashboard-platform'
+import {
+  DASHBOARD_COLLECTIONS,
+  DASHBOARD_ID_PREFIXES,
+  DASHBOARD_PLATFORM_OUTCOMES,
+  DASHBOARD_WEBHOOK_EVENTS,
+} from '#api/constants/dashboard-sets'
+import { DASHBOARD_SYSTEM_EVENTS } from '#api/constants/dashboard-automations'
+import { systemSignal } from '#api/lib/dashboard/automation-engine'
+import { domainLinkedTo } from '#api/lib/dashboard/domains'
+import { emailMoved } from '#api/lib/dashboard/email-move'
+import { emitWebhookEvent } from '#api/lib/dashboard/webhook-delivery'
+import { createLog } from '#api/lib/log'
+import type {
+  DashboardPlatformDelivery,
+  DashboardPlatformDeps,
+  DashboardPlatformDomainData,
+  DashboardPlatformEmailData,
+  DashboardPlatformRoutedData,
+} from '#api/types/interfaces/dashboard-platform'
+import type {
+  DashboardEmailStatus,
+  DashboardPlatformOutcome,
+} from '#api/types/types/dashboard-sets'
+import type { WebhookPayload } from '@repo/sdk'
+
+const log = createLog(DASHBOARD_PLATFORM_LOG_SCOPE)
+
+const detailOf = (data: DashboardPlatformEmailData): string =>
+  (data.diagnostic ?? data.error ?? data.reason ?? data.smtpResponse ?? data.url ?? '').slice(
+    0,
+    DASHBOARD_PLATFORM_FAILURE_MAX,
+  )
+
+const momentOf = (payload: WebhookPayload<unknown>, now: number): number => {
+  const at = Date.parse(payload.createdAt)
+  return Number.isFinite(at) ? at : now
+}
+
+const emailEvent = async (
+  workspaceId: string,
+  payload: WebhookPayload<DashboardPlatformEmailData>,
+  status: DashboardEmailStatus,
+  deps: DashboardPlatformDeps,
+): Promise<DashboardPlatformOutcome> => {
+  const emailId = (payload.data.emailId ?? '').trim()
+  if (!emailId) return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
+  const row = await deps.store.find(DASHBOARD_COLLECTIONS.EMAILS, 'providerId', emailId)
+  if (!row || row.workspaceId !== workspaceId) {
+    log.warn('platform_event_uncorrelated', { workspaceId, type: payload.type })
+    return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
+  }
+  const now = deps.ports.now()
+  await emailMoved(deps.store, deps.ports, row, {
+    id: payload.id,
+    type: payload.type,
+    status,
+    at: momentOf(payload, now),
+    detail: detailOf(payload.data),
+    recipients: payload.data.recipients?.length ?? 1,
+  })
+  return DASHBOARD_PLATFORM_OUTCOMES.ACCEPTED
+}
+
+const domainEvent = async (
+  workspaceId: string,
+  payload: WebhookPayload<DashboardPlatformDomainData>,
+  deps: DashboardPlatformDeps,
+): Promise<DashboardPlatformOutcome> => {
+  const platformDomainId = (payload.data.domainId ?? '').trim()
+  if (!platformDomainId || !deps.ports.domains) return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
+  const row = await deps.store.find(
+    DASHBOARD_COLLECTIONS.DOMAINS,
+    'platformDomainId',
+    platformDomainId,
+  )
+  if (!row || row.workspaceId !== workspaceId) return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
+  const linked = await deps.ports.domains.check(row)
+  await deps.store.put(
+    DASHBOARD_COLLECTIONS.DOMAINS,
+    domainLinkedTo(row, linked, deps.ports.now()),
+  )
+  return DASHBOARD_PLATFORM_OUTCOMES.ACCEPTED
+}
+
+const clipped = (body: string | null | undefined): string | null =>
+  body ? body.slice(0, DASHBOARD_INBOUND_BODY_MAX) : null
+
+const routedEvent = async (
+  workspaceId: string,
+  payload: WebhookPayload<DashboardPlatformRoutedData>,
+  deps: DashboardPlatformDeps,
+): Promise<DashboardPlatformOutcome> => {
+  const { data } = payload
+  const routedId = (data.routedMessageId ?? '').trim()
+  const to = (data.recipient ?? data.to ?? '').trim().toLowerCase()
+  const domain = to.split(DASHBOARD_ADDRESS_AT).pop() ?? ''
+  if (!routedId || !domain) return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
+  const owned = await deps.store.list(DASHBOARD_COLLECTIONS.DOMAINS, {
+    workspaceId,
+    filters: { name: domain },
+    limit: 1,
+    offset: 0,
+  })
+  if (owned.total === 0) return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
+  const now = deps.ports.now()
+  const text = data.content?.text ?? null
+  const html = data.content?.html ?? null
+  const received = await deps.store.put(DASHBOARD_COLLECTIONS.INBOUND, {
+    id: deps.ports.id(DASHBOARD_ID_PREFIXES.INBOUND),
+    workspaceId,
+    createdAt: momentOf(payload, now),
+    updatedAt: now,
+    from: (data.from ?? '').trim().toLowerCase(),
+    fromName: data.fromName ?? null,
+    to,
+    subject: data.subject ?? '',
+    text: clipped(text),
+    html: clipped(html),
+    truncated:
+      Boolean(data.content?.truncated) ||
+      (text?.length ?? 0) > DASHBOARD_INBOUND_BODY_MAX ||
+      (html?.length ?? 0) > DASHBOARD_INBOUND_BODY_MAX,
+    spam: Boolean(data.spam),
+    size: data.size ?? 0,
+    domain,
+    messageId: data.messageId ?? '',
+    providerId: routedId,
+    attachments: (data.content?.attachments ?? [])
+      .slice(0, DASHBOARD_INBOUND_FILES_MAX)
+      .map((file) => ({
+        filename: file.filename ?? '',
+        mimeType: file.mimeType ?? '',
+        size: file.size ?? 0,
+      })),
+  })
+  await countEmails(deps.store, deps.ports, workspaceId, DASHBOARD_LIMIT_IDS.RECEIVED, [
+    { id: received.id, count: 1 },
+  ])
+  await emitWebhookEvent(
+    deps.store,
+    deps.ports,
+    workspaceId,
+    DASHBOARD_WEBHOOK_EVENTS.EMAIL_RECEIVED,
+    payload.id,
+    { id: received.id, from: received.from, to: received.to, subject: received.subject },
+  )
+  if (received.from) {
+    await systemSignal(deps.store, deps.ports, {
+      workspaceId,
+      name: DASHBOARD_SYSTEM_EVENTS.EMAIL_RECEIVED,
+      email: received.from,
+      contactId: null,
+      audienceId: null,
+      data: {
+        inbound_id: received.id,
+        to: received.to,
+        subject: received.subject,
+        message_id: received.messageId,
+      },
+      depth: 0,
+    })
+  }
+  return DASHBOARD_PLATFORM_OUTCOMES.ACCEPTED
+}
+
+const dispatched = (
+  workspaceId: string,
+  payload: WebhookPayload<unknown>,
+  deps: DashboardPlatformDeps,
+): Promise<DashboardPlatformOutcome> => {
+  if (payload.type === DASHBOARD_PLATFORM_EVENTS.EMAIL_ROUTED) {
+    return routedEvent(workspaceId, payload as WebhookPayload<DashboardPlatformRoutedData>, deps)
+  }
+  const status = DASHBOARD_PLATFORM_EVENT_STATUSES[payload.type]
+  if (status) {
+    return emailEvent(
+      workspaceId,
+      payload as WebhookPayload<DashboardPlatformEmailData>,
+      status,
+      deps,
+    )
+  }
+  if (DASHBOARD_PLATFORM_DOMAIN_EVENTS.includes(payload.type)) {
+    return domainEvent(workspaceId, payload as WebhookPayload<DashboardPlatformDomainData>, deps)
+  }
+  return Promise.resolve(DASHBOARD_PLATFORM_OUTCOMES.IGNORED)
+}
+
+export const receivePlatformEvent = async (
+  delivery: DashboardPlatformDelivery,
+  deps: DashboardPlatformDeps,
+): Promise<DashboardPlatformOutcome> => {
+  const { workspaceId } = delivery
+  const hook = await deps.platform?.hookOf(workspaceId)
+  if (!hook) return DASHBOARD_PLATFORM_OUTCOMES.UNVERIFIED
+
+  const { verifyWebhookSignature } = await import('@repo/sdk')
+  let payload: WebhookPayload<unknown>
+  try {
+    payload = await verifyWebhookSignature<unknown>({
+      payload: delivery.payload,
+      headers: delivery.headers,
+      secret: hook.secret,
+    })
+  } catch {
+    return DASHBOARD_PLATFORM_OUTCOMES.UNVERIFIED
+  }
+  if (!payload.id) return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
+
+  const now = deps.ports.now()
+  await deps.store.adjust(
+    DASHBOARD_COLLECTIONS.PLATFORM_EVENTS,
+    workspaceId,
+    payload.id,
+    { at: now, add: { seen: 1 } },
+    { id: payload.id, workspaceId, createdAt: now, updatedAt: now, type: payload.type, seen: 0 },
+  )
+  const mark = await deps.store.get(DASHBOARD_COLLECTIONS.PLATFORM_EVENTS, workspaceId, payload.id)
+  if ((mark?.seen ?? 1) > 1) return DASHBOARD_PLATFORM_OUTCOMES.DUPLICATE
+
+  try {
+    return await dispatched(workspaceId, payload, deps)
+  } catch (error) {
+    await deps.store.remove(DASHBOARD_COLLECTIONS.PLATFORM_EVENTS, workspaceId, payload.id)
+    log.error('platform_event_failed', {
+      workspaceId,
+      type: payload.type,
+      error: error instanceof Error ? error.message : String(error),
+    })
+    return DASHBOARD_PLATFORM_OUTCOMES.UNAVAILABLE
+  }
+}

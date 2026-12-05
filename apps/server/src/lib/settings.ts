@@ -1,0 +1,102 @@
+import { DASHBOARD_AUTH_SECRET_MIN, DASHBOARD_LIMIT_IDS } from '@repo/api/constants/dashboard'
+import { dashboardPlanLimitsOf } from '@repo/api/constants/dashboard-plans'
+import { DASHBOARD_SIGN_UPS } from '@repo/api/constants/dashboard-sets'
+import type { DashboardEnv } from '@repo/api/types/interfaces/dashboard'
+import {
+  SERVER_DEFAULT_DATA_DIR,
+  SERVER_DEFAULT_ENGINE,
+  SERVER_DEFAULT_HOST,
+  SERVER_DEFAULT_PORT,
+  SERVER_DEFAULT_SIGN_UPS,
+  SERVER_DIGITS,
+  SERVER_ENGINE_ENV_PREFIX,
+  SERVER_ENV,
+  SERVER_HTTP_PROTOCOLS,
+  SERVER_MAX_PORT,
+  SERVER_MIN_PORT,
+  SERVER_PASSED_ENV,
+  SERVER_PROBLEMS,
+  SERVER_SWITCHES,
+} from '#server/constants/server'
+import type { ServerSettingsResult } from '#server/types/interfaces/server'
+import type { ServerEnv } from '#server/types/types/server'
+
+const originOf = (value: string): string | null => {
+  if (!URL.canParse(value)) return null
+  const parsed = new URL(value)
+  const plain = parsed.pathname === '/' && !parsed.search && !parsed.hash && !parsed.username
+  return plain && SERVER_HTTP_PROTOCOLS.includes(parsed.protocol) ? parsed.origin : null
+}
+
+export const readServerSettings = (env: ServerEnv): ServerSettingsResult => {
+  const problems: string[] = []
+  const text = (variable: string): string => env[variable]?.trim() ?? ''
+
+  const given = text(SERVER_ENV.URL)
+  const url = given ? originOf(given) : null
+  if (!given) problems.push(SERVER_PROBLEMS.missing(SERVER_ENV.URL))
+  else if (!url) problems.push(SERVER_PROBLEMS.notUrl(SERVER_ENV.URL, given))
+
+  const secret = text(SERVER_ENV.AUTH_SECRET)
+  if (!secret) problems.push(SERVER_PROBLEMS.missing(SERVER_ENV.AUTH_SECRET))
+  else if (secret.length < DASHBOARD_AUTH_SECRET_MIN) {
+    problems.push(SERVER_PROBLEMS.shortSecret(SERVER_ENV.AUTH_SECRET, DASHBOARD_AUTH_SECRET_MIN))
+  }
+
+  const asked = text(SERVER_ENV.PORT)
+  const port = asked ? Number(asked) : SERVER_DEFAULT_PORT
+  if (asked && (!SERVER_DIGITS.test(asked) || port < SERVER_MIN_PORT || port > SERVER_MAX_PORT)) {
+    problems.push(
+      SERVER_PROBLEMS.notNumber(SERVER_ENV.PORT, asked, SERVER_MIN_PORT, SERVER_MAX_PORT),
+    )
+  }
+
+  const choices = Object.values(SERVER_SWITCHES) as string[]
+  const engine = text(SERVER_ENV.ENGINE) || SERVER_DEFAULT_ENGINE
+  if (!choices.includes(engine)) {
+    problems.push(SERVER_PROBLEMS.notChoice(SERVER_ENV.ENGINE, engine, choices))
+  }
+
+  const policies = Object.values(DASHBOARD_SIGN_UPS) as string[]
+  const signUps = text(SERVER_ENV.SIGN_UPS) || SERVER_DEFAULT_SIGN_UPS
+  if (!policies.includes(signUps)) {
+    problems.push(SERVER_PROBLEMS.notChoice(SERVER_ENV.SIGN_UPS, signUps, policies))
+  }
+
+  const planLimits = text(SERVER_ENV.PLAN_LIMITS)
+  const { unread } = dashboardPlanLimitsOf(planLimits)
+  if (unread.length > 0) {
+    const known = Object.values(DASHBOARD_LIMIT_IDS) as string[]
+    problems.push(SERVER_PROBLEMS.notLimits(SERVER_ENV.PLAN_LIMITS, unread, known))
+  }
+
+  const passed: DashboardEnv = {}
+  for (const name of SERVER_PASSED_ENV) {
+    const value = text(name)
+    if (value) Object.assign(passed, { [name]: value })
+  }
+
+  const engineEnv: Record<string, string> = {}
+  for (const name of Object.keys(env)) {
+    const value = text(name)
+    if (name.startsWith(SERVER_ENGINE_ENV_PREFIX) && value) engineEnv[name] = value
+  }
+
+  if (problems.length > 0 || !url) return { settings: null, problems }
+  return {
+    settings: {
+      url,
+      host: text(SERVER_ENV.HOST) || SERVER_DEFAULT_HOST,
+      port,
+      dataDir: text(SERVER_ENV.DATA_DIR) || SERVER_DEFAULT_DATA_DIR,
+      siteDir: text(SERVER_ENV.SITE_DIR) || null,
+      engine: engine === SERVER_SWITCHES.ON,
+      signUps,
+      signUpsGiven: text(SERVER_ENV.SIGN_UPS) !== '',
+      planLimits,
+      passed,
+      engineEnv,
+    },
+    problems,
+  }
+}

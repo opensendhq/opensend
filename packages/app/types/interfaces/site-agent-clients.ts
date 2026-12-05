@@ -1,0 +1,100 @@
+import type {
+  SiteAgentClientId,
+  SiteAgentClientKind,
+  SiteAgentWay,
+} from '@/types/types/site-agent-clients'
+import type { Icon } from '@phosphor-icons/react'
+import type { ToneIconProps } from '@repo/ui/types/interfaces/tones'
+import type { Language } from '@repo/ui/types/types/docs'
+import type { ComponentType } from 'react'
+
+export interface SiteAgentClientIds {
+  CLAUDE: 'claude'
+  CLAUDE_CODE: 'claude-code'
+  CURSOR: 'cursor'
+  CODEX: 'codex'
+  GITHUB_COPILOT: 'github-copilot'
+  GEMINI_CLI: 'gemini-cli'
+  V0: 'v0'
+  BOLT: 'bolt'
+  LOVABLE: 'lovable'
+  REPLIT: 'replit'
+}
+
+export interface SiteAgentClientKinds {
+  LOCAL: 'local'
+  HOSTED: 'hosted'
+}
+
+export interface SiteAgentWays {
+  COMMAND: 'command'
+  FILE: 'file'
+  APP: 'app'
+}
+
+export interface SiteAgentStepIds {
+  KEY: 'key'
+  SERVER: 'server'
+  ASK: 'ask'
+}
+
+export interface SiteAgentCallStepIds {
+  CALL: 'call'
+  CHECK: 'check'
+  ANSWER: 'answer'
+}
+
+export interface SiteAgentSetup {
+  way: SiteAgentWay
+  file?: string
+  language?: Language
+  code?: string
+  steps?: (() => string)[]
+  note?: () => string
+}
+
+export interface SiteAgentNote {
+  id: string
+  icon: Icon
+  title: (client: string) => string
+  line: (client: string) => string
+}
+
+export interface SiteAgentClient {
+  id: SiteAgentClientId
+  kind: SiteAgentClientKind
+  builder: boolean
+  docs: string
+  setups: SiteAgentSetup[]
+  notes: SiteAgentNote[]
+}
+
+export interface SiteAgentPrompt {
+  id: string
+  method: string
+  prompt: () => string
+  line: () => string
+}
+
+export interface SiteAgentTool {
+  resource: string
+  call: string
+  title: string
+  tool: string
+  effect: string
+}
+
+export interface SiteAgentEffect {
+  icon: ComponentType<ToneIconProps>
+  label: () => string
+}
+
+export interface SiteAgentClientPartProps {
+  client: SiteAgentClient
+  name: string
+}
+
+export interface SiteAgentClientStepsProps {
+  steps: (() => string)[]
+  label: string
+}

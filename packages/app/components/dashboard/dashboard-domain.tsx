@@ -1,0 +1,205 @@
+import {
+  DASHBOARD_DOMAIN_LOOKS,
+  DASHBOARD_LOADING_TITLE,
+  DASHBOARD_PAGE_STACK_CLASS,
+} from '@/constants/dashboard-live'
+import { DASHBOARD_RECORD_COLUMNS, DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
+import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
+import { SettingsSection } from '@repo/ui/components/settings/settings-section'
+import { DASHBOARD_DOMAIN_STATUSES } from '@repo/api/constants/dashboard-sets'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { DashboardMissing } from '@/components/dashboard/dashboard-missing'
+import { ArrowsClockwise, Info, Trash } from '@phosphor-icons/react'
+import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { SettingsRow } from '@repo/ui/components/settings/settings-row'
+import { SectionHeading } from '@repo/ui/components/section-heading'
+import { domainEventOf, recordRowOf } from '@/lib/dashboard-rows'
+import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import { DataTable } from '@repo/ui/components/data-table'
+import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { Timeline } from '@repo/ui/components/timeline'
+import { useNavigate, useParams } from 'react-router'
+import { Switch } from '@repo/ui/components/switch'
+import { Notice } from '@repo/ui/components/notice'
+import { Button } from '@repo/ui/components/button'
+import { Badge } from '@repo/ui/components/badge'
+import { domainPace } from '@/lib/dashboard-live'
+import { toast } from '@repo/ui/lib/toast'
+import { useState } from 'react'
+
+export function DashboardDomain() {
+  const { id = '' } = useParams()
+  const api = useDashboard()
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const domain = useQuery(
+    api.domains.get.queryOptions(
+      { id },
+      {
+        refetchInterval: (query) => domainPace(query.state.data ? [query.state.data.status] : []),
+      },
+    ),
+  )
+  const refresh = () => queryClient.invalidateQueries(api.domains.pathFilter())
+  const verify = useMutation(
+    api.domains.verify.mutationOptions({
+      onSuccess: (checked) => {
+        void refresh()
+        const verified = checked.status === DASHBOARD_DOMAIN_STATUSES.VERIFIED
+        toast.success(verified ? 'Domain verified' : 'Still pending', {
+          description: verified
+            ? `${checked.name} can send now.`
+            : 'Some records have not been found yet.',
+        })
+      },
+      onError: dashboardFailed('Not checked'),
+    }),
+  )
+  const update = useMutation(
+    api.domains.update.mutationOptions({
+      onSuccess: () => void refresh(),
+      onError: dashboardFailed('Not saved'),
+    }),
+  )
+
+  if (domain.isError) {
+    return (
+      <DashboardMissing
+        eyebrow="Domain"
+        description="This domain could not be loaded."
+        backHref={dashboardPath(DASHBOARD_SCREENS.DOMAINS)}
+        onRetry={() => void domain.refetch()}
+      />
+    )
+  }
+
+  const [removing, setRemoving] = useState(false)
+  const remove = useMutation(
+    api.domains.remove.mutationOptions({
+      onSuccess: () => {
+        void refresh()
+        void queryClient.invalidateQueries(api.workspace.pathFilter())
+        toast.success('Domain deleted', { description: 'Nothing can be sent from it any more.' })
+        void navigate(dashboardPath(DASHBOARD_SCREENS.DOMAINS), { viewTransition: true })
+      },
+      onError: dashboardFailed('Domain not deleted'),
+    }),
+  )
+
+  const data = domain.data
+  const look = data ? DASHBOARD_DOMAIN_LOOKS[data.status] : null
+  const settled = data?.status === DASHBOARD_DOMAIN_STATUSES.VERIFIED
+
+  return (
+    <ShellPage
+      eyebrow="Domain"
+      description="DNS records, tracking and verification history."
+      title={
+        <span className="flex flex-wrap items-center gap-3">
+          {data?.name ?? DASHBOARD_LOADING_TITLE}
+          {look ? <Badge variant={look.badge}>{look.label}</Badge> : null}
+        </span>
+      }
+      actions={
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={!data || verify.isPending}
+          onClick={() => verify.mutate({ id })}
+        >
+          <ArrowsClockwise />
+          Check again
+        </Button>
+      }
+    >
+      <div className={DASHBOARD_PAGE_STACK_CLASS}>
+        {data && !settled ? (
+          <Notice tone="warn" icon={Info}>
+            {data.records.length === 0
+              ? 'No sending provider is connected yet, so this domain has no records to publish.'
+              : 'Some records have not been found yet. Mail may land in spam until every record verifies.'}
+          </Notice>
+        ) : null}
+        <div>
+          <SectionHeading
+            title="DNS records"
+            description="Add these at your DNS provider. The copy button takes the whole value."
+          />
+          <DataTable
+            items={data?.records.map(recordRowOf)}
+            columns={DASHBOARD_RECORD_COLUMNS}
+            itemKey={(row) => row.id}
+            isLoading={domain.isPending}
+            empty={{ title: 'No records yet' }}
+          />
+        </div>
+        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <SettingsSection
+            title="Tracking"
+            description="What is added to every message sent from this domain."
+            className="mb-0"
+          >
+            <SettingsRow
+              label="Open tracking"
+              hint="Adds a one pixel image to every HTML message."
+              action={
+                <Switch
+                  checked={data?.openTracking ?? false}
+                  disabled={!data || update.isPending}
+                  onCheckedChange={(openTracking) => update.mutate({ id, openTracking })}
+                  aria-label="Open tracking"
+                />
+              }
+            />
+            <SettingsRow
+              label="Click tracking"
+              hint="Rewrites links so a click is counted before it lands."
+              action={
+                <Switch
+                  checked={data?.clickTracking ?? false}
+                  disabled={!data || update.isPending}
+                  onCheckedChange={(clickTracking) => update.mutate({ id, clickTracking })}
+                  aria-label="Click tracking"
+                />
+              }
+            />
+          </SettingsSection>
+          <div>
+            <SectionHeading title="History" />
+            <div className="bg-card rounded-surface border p-5">
+              <Timeline items={(data?.events ?? []).map(domainEventOf).reverse()} />
+            </div>
+          </div>
+        </div>
+        <SettingsSection title="Danger zone" className="mb-0">
+          <SettingsRow
+            label="Delete this domain"
+            hint="Sending from it stops at once. Its emails stay in the list."
+            action={
+              <Button
+                type="button"
+                size="sm"
+                variant="destructiveOutline"
+                data-demo="delete-domain"
+                disabled={!data || remove.isPending}
+                onClick={() => setRemoving(true)}
+              >
+                <Trash />
+                Delete domain
+              </Button>
+            }
+          />
+        </SettingsSection>
+      </div>
+      <DashboardRemoveDialog
+        open={removing}
+        onOpenChange={setRemoving}
+        title={`Delete ${data?.name ?? 'this domain'}?`}
+        description="Sending from it stops at once."
+        actionLabel="Delete domain"
+        busy={remove.isPending}
+        onConfirm={() => remove.mutate({ id })}
+      />
+    </ShellPage>
+  )
+}

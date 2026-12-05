@@ -1,0 +1,138 @@
+import {
+  DASHBOARD_ACCESS_SCOPES,
+  DASHBOARD_ACTIVE_STAMP_MS,
+  DASHBOARD_AUTHORIZATION_HEADER,
+  DASHBOARD_BEARER,
+  DASHBOARD_DEMO_ON,
+  DASHBOARD_DEMO_USER_ID,
+  DASHBOARD_DEMO_WORKSPACE_ID,
+  DASHBOARD_KEY_PREFIXES,
+  DASHBOARD_ROLE_SCOPES,
+  DASHBOARD_WORKSPACE_HEADER,
+} from '#api/constants/dashboard'
+import { DASHBOARD_TEST_KEY_SCOPES } from '#api/constants/dashboard-sandbox'
+import {
+  DASHBOARD_ACTOR_KINDS,
+  DASHBOARD_COLLECTIONS,
+  DASHBOARD_MODES,
+} from '#api/constants/dashboard-sets'
+import { enterWorkspaces, membershipsOf } from '#api/lib/dashboard/membership'
+import type {
+  DashboardActor,
+  DashboardAuth,
+  DashboardEnv,
+  DashboardPorts,
+  DashboardStore,
+} from '#api/types/interfaces/dashboard'
+
+export const dashboardBearerOf = (request: Request): string | null => {
+  const header = request.headers.get(DASHBOARD_AUTHORIZATION_HEADER)
+  if (!header || !DASHBOARD_BEARER.test(header)) return null
+  return header.replace(DASHBOARD_BEARER, '').trim()
+}
+
+const keyActor = async (
+  token: string,
+  store: DashboardStore,
+  ports: DashboardPorts,
+): Promise<DashboardActor | null> => {
+  if (!DASHBOARD_KEY_PREFIXES.some((prefix) => token.startsWith(prefix))) return null
+  const key = await store.find(DASHBOARD_COLLECTIONS.API_KEYS, 'hash', await ports.hash(token))
+  if (!key) return null
+  const now = ports.now()
+  const live = await store.adjust(DASHBOARD_COLLECTIONS.API_KEYS, key.workspaceId, key.id, {
+    at: now,
+    set: { lastUsedAt: now },
+  })
+  if (!live) return null
+  return {
+    kind: DASHBOARD_ACTOR_KINDS.KEY,
+    workspaceId: key.workspaceId,
+    userId: null,
+    keyId: key.id,
+    name: key.name,
+    email: '',
+    image: null,
+    role: null,
+    scopes:
+      key.mode === DASHBOARD_MODES.TEST
+        ? DASHBOARD_TEST_KEY_SCOPES
+        : DASHBOARD_ACCESS_SCOPES[key.access],
+    domainId: key.domainId,
+    mode: key.mode,
+  }
+}
+
+const sessionActor = async (
+  request: Request,
+  auth: DashboardAuth,
+  store: DashboardStore,
+  ports: DashboardPorts,
+): Promise<DashboardActor | null> => {
+  const user = await auth.userOf(request)
+  if (!user) return null
+  const joined = await membershipsOf(store, user.id)
+  const memberships = joined.length > 0 ? joined : await enterWorkspaces(store, ports, user)
+  const wanted = request.headers.get(DASHBOARD_WORKSPACE_HEADER)
+  const member = memberships.find((entry) => entry.workspaceId === wanted) ?? memberships[0]
+  if (!member) return null
+  const now = ports.now()
+  if (now - (member.lastActiveAt ?? 0) > DASHBOARD_ACTIVE_STAMP_MS) {
+    await store.adjust(DASHBOARD_COLLECTIONS.MEMBERS, member.workspaceId, member.id, {
+      at: now,
+      set: { lastActiveAt: now },
+    })
+  }
+  return {
+    kind: DASHBOARD_ACTOR_KINDS.SESSION,
+    workspaceId: member.workspaceId,
+    userId: user.id,
+    keyId: null,
+    name: user.name,
+    email: user.email,
+    image: user.image,
+    role: member.role,
+    scopes: DASHBOARD_ROLE_SCOPES[member.role],
+    domainId: null,
+    mode: DASHBOARD_MODES.LIVE,
+  }
+}
+
+const demoActor = async (store: DashboardStore): Promise<DashboardActor | null> => {
+  const owner = await store.get(
+    DASHBOARD_COLLECTIONS.MEMBERS,
+    DASHBOARD_DEMO_WORKSPACE_ID,
+    DASHBOARD_DEMO_USER_ID,
+  )
+  if (!owner) return null
+  return {
+    kind: DASHBOARD_ACTOR_KINDS.DEMO,
+    workspaceId: DASHBOARD_DEMO_WORKSPACE_ID,
+    userId: owner.id,
+    keyId: null,
+    name: owner.name,
+    email: owner.email,
+    image: null,
+    role: owner.role,
+    scopes: DASHBOARD_ROLE_SCOPES[owner.role],
+    domainId: null,
+    mode: DASHBOARD_MODES.LIVE,
+  }
+}
+
+export const dashboardDemoIsOn = (env: DashboardEnv): boolean =>
+  env.DASHBOARD_DEMO === DASHBOARD_DEMO_ON
+
+export const resolveDashboardActor = async (
+  request: Request,
+  env: DashboardEnv,
+  store: DashboardStore,
+  ports: DashboardPorts,
+  auth: DashboardAuth | null,
+): Promise<DashboardActor | null> => {
+  const bearer = dashboardBearerOf(request)
+  if (bearer !== null) return keyActor(bearer, store, ports)
+  const signedIn = auth ? await sessionActor(request, auth, store, ports) : null
+  if (signedIn) return signedIn
+  return dashboardDemoIsOn(env) ? demoActor(store) : null
+}

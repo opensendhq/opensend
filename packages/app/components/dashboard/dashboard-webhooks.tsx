@@ -1,0 +1,267 @@
+import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
+import { useDashboardExport } from '@/hooks/use-dashboard-export'
+import {
+  DASHBOARD_FILTER_ALL,
+  DASHBOARD_WEBHOOK_COLUMNS,
+  DASHBOARD_WEBHOOK_EVENT_SETS,
+  DASHBOARD_WEBHOOK_FIELDS,
+  DASHBOARD_WEBHOOK_STATUS_FILTERS,
+  dashboardEmpty,
+} from '@/constants/dashboard-lists'
+import {
+  DASHBOARD_DELIVERY_STATES,
+  DASHBOARD_WEBHOOK_FORMATS,
+  DASHBOARD_WEBHOOK_STATUSES,
+} from '@repo/api/constants/dashboard-sets'
+import { DashboardWebhookDeliveries } from '@/components/dashboard/dashboard-webhook-deliveries'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { DashboardSecretDialog } from '@/components/dashboard/dashboard-secret-dialog'
+import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
+import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
+import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
+import { ListChecks, PaperPlaneTilt, Pause, Play, Trash } from '@phosphor-icons/react'
+import { DashboardKeyAction } from '@/components/dashboard/dashboard-key-action'
+import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
+import type { DashboardWebhook } from '@/types/interfaces/dashboard-lists'
+import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
+import { DashboardPager } from '@/components/dashboard/dashboard-pager'
+import { dashboardActionsColumn } from '@/constants/dashboard-columns'
+import { dashboardFilterOf, webhookRowOf } from '@/lib/dashboard-rows'
+import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import { SearchField } from '@repo/ui/components/search-field'
+import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
+import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
+import { useDashboardList } from '@/hooks/use-dashboard-list'
+import { DataTable } from '@repo/ui/components/data-table'
+import { DASHBOARD_SCREENS } from '@/constants/dashboard'
+import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { valuesOf } from '@repo/api/constants/sets'
+import { toast } from '@repo/ui/lib/toast'
+import { useState } from 'react'
+
+export function DashboardWebhooks() {
+  const api = useDashboard()
+  const queryClient = useQueryClient()
+  const { creating, setCreating } = useDesignSystemCreate()
+  const rows = useDashboardList()
+  const [status, setStatus] = useState(DASHBOARD_FILTER_ALL)
+  const [secret, setSecret] = useState<string | null>(null)
+  const [removing, setRemoving] = useState<DashboardWebhook | null>(null)
+  const [watching, setWatching] = useState<DashboardWebhook | null>(null)
+  const exporter = useDashboardExport(DASHBOARD_SCREENS.WEBHOOKS, (window) =>
+    queryClient.fetchQuery(
+      api.webhooks.list.queryOptions({
+        q: rows.search,
+        status: dashboardFilterOf(status, valuesOf(DASHBOARD_WEBHOOK_STATUSES)),
+        limit: window.limit,
+        offset: window.offset,
+      }),
+    ),
+  )
+  const list = useQuery(
+    api.webhooks.list.queryOptions(
+      {
+        q: rows.search,
+        status: dashboardFilterOf(status, valuesOf(DASHBOARD_WEBHOOK_STATUSES)),
+        ...rows.window,
+      },
+      { placeholderData: keepPreviousData, refetchInterval: DASHBOARD_LIVE_MS.SLOW },
+    ),
+  )
+  const refresh = () => queryClient.invalidateQueries(api.webhooks.pathFilter())
+  const create = useMutation(
+    api.webhooks.create.mutationOptions({
+      onSuccess: (webhook) => {
+        void refresh()
+        setSecret(webhook.secret)
+      },
+      onError: dashboardFailed('Webhook not added'),
+    }),
+  )
+  const update = useMutation(
+    api.webhooks.update.mutationOptions({
+      onSuccess: (webhook) => {
+        void refresh()
+        const enabled = webhook.status === DASHBOARD_WEBHOOK_STATUSES.ENABLED
+        toast.success(enabled ? 'Webhook switched on' : 'Webhook switched off', {
+          description: enabled ? 'Events are posted to it again.' : 'Nothing is posted to it now.',
+        })
+      },
+      onError: dashboardFailed('Webhook not changed'),
+    }),
+  )
+  const remove = useMutation(
+    api.webhooks.remove.mutationOptions({
+      onSuccess: () => {
+        void refresh()
+        toast.success('Webhook deleted', { description: 'Nothing is posted to it any more.' })
+        setRemoving(null)
+      },
+      onError: dashboardFailed('Webhook not deleted'),
+    }),
+  )
+  const test = useMutation(
+    api.webhooks.test.mutationOptions({
+      onSuccess: (delivery) => {
+        void refresh()
+        if (delivery.state === DASHBOARD_DELIVERY_STATES.DELIVERED) {
+          toast.success('Test event delivered', {
+            description: `The endpoint answered ${delivery.status}.`,
+          })
+          return
+        }
+        toast.error('Test event not delivered', {
+          description: delivery.status
+            ? `The endpoint answered ${delivery.status}.`
+            : 'The endpoint did not answer.',
+        })
+      },
+      onError: dashboardFailed('Test event not sent'),
+    }),
+  )
+  const narrowed = Boolean(rows.search) || status !== DASHBOARD_FILTER_ALL
+
+  return (
+    <ShellPage
+      title="Webhooks"
+      description="Delivery events posted to your endpoints."
+      contentLabel="Results"
+      actions={
+        <>
+          <DashboardExportMenu exporter={exporter} />
+          <DashboardKeyAction
+            screen={DASHBOARD_SCREENS.WEBHOOKS}
+            onClick={() => setCreating(true)}
+          />
+        </>
+      }
+      toolbar={
+        <>
+          <SearchField
+            value={rows.query}
+            onChange={rows.setQuery}
+            aria-label="Search webhooks"
+            placeholder="Search by endpoint or event"
+            className={SEARCH_TOOLBAR_CLASS}
+          />
+          <DashboardFilterSelect
+            label="Status"
+            value={status}
+            onValueChange={rows.first(setStatus)}
+            options={DASHBOARD_WEBHOOK_STATUS_FILTERS}
+          />
+        </>
+      }
+    >
+      <div className="grid gap-3">
+        <DataTable
+          items={list.data?.data.map(webhookRowOf)}
+          columns={[
+            ...DASHBOARD_WEBHOOK_COLUMNS,
+            dashboardActionsColumn<DashboardWebhook>((row) => {
+              const enabled = row.status === DASHBOARD_WEBHOOK_STATUSES.ENABLED
+              return (
+                <DashboardRowMenu
+                  label={`Actions for ${row.url}`}
+                  actions={[
+                    {
+                      id: 'test',
+                      label: 'Send test event',
+                      icon: PaperPlaneTilt,
+                      onSelect: () => test.mutate({ id: row.id }),
+                    },
+                    {
+                      id: 'deliveries',
+                      label: 'See deliveries',
+                      icon: ListChecks,
+                      onSelect: () => setWatching(row),
+                    },
+                    {
+                      id: 'toggle',
+                      label: enabled ? 'Switch off' : 'Switch on',
+                      icon: enabled ? Pause : Play,
+                      onSelect: () =>
+                        update.mutate({
+                          id: row.id,
+                          status: enabled
+                            ? DASHBOARD_WEBHOOK_STATUSES.DISABLED
+                            : DASHBOARD_WEBHOOK_STATUSES.ENABLED,
+                        }),
+                    },
+                    {
+                      id: 'delete',
+                      label: 'Delete',
+                      icon: Trash,
+                      destructive: true,
+                      onSelect: () => setRemoving(row),
+                    },
+                  ]}
+                />
+              )
+            }),
+          ]}
+          itemKey={(row) => row.id}
+          isLoading={list.isPending}
+          isError={list.isError}
+          onRetry={() => void list.refetch()}
+          empty={dashboardEmpty(DASHBOARD_SCREENS.WEBHOOKS, narrowed, () => setCreating(true))}
+        />
+        <DashboardPager
+          list={rows}
+          total={list.data?.total}
+          failed={list.isError}
+          noun="webhooks"
+        />
+      </div>
+
+      <DashboardCreateDialog
+        open={creating}
+        onOpenChange={setCreating}
+        title="Add webhook"
+        description="We post each event to this address."
+        fields={DASHBOARD_WEBHOOK_FIELDS}
+        submitLabel="Add webhook"
+        onCreate={(values) =>
+          create.mutateAsync({
+            url: values.url ?? '',
+            events: DASHBOARD_WEBHOOK_EVENT_SETS[values.events ?? ''],
+            format: dashboardFilterOf(values.format ?? '', valuesOf(DASHBOARD_WEBHOOK_FORMATS)),
+            secret:
+              values.format === DASHBOARD_WEBHOOK_FORMATS.RESEND && values.secret?.trim()
+                ? values.secret.trim()
+                : undefined,
+          })
+        }
+      />
+
+      <DashboardSecretDialog
+        open={secret !== null}
+        onOpenChange={(open) => {
+          if (!open) setSecret(null)
+        }}
+        frameTitle="Webhooks"
+        title="Signing secret"
+        description="Copy it now. It is not shown again."
+        name="Signing secret"
+        value={secret ?? ''}
+        notice="Check each request against this secret, so nobody else can post to your endpoint."
+      />
+
+      <DashboardRemoveDialog
+        open={removing !== null}
+        onOpenChange={(open) => {
+          if (!open) setRemoving(null)
+        }}
+        title="Delete this webhook?"
+        description={`Nothing is posted to ${removing?.url ?? 'it'} any more. This cannot be undone.`}
+        actionLabel="Delete webhook"
+        busy={remove.isPending}
+        onConfirm={() => {
+          if (removing) remove.mutate({ id: removing.id })
+        }}
+      />
+      <DashboardWebhookDeliveries webhook={watching} onClose={() => setWatching(null)} />
+    </ShellPage>
+  )
+}

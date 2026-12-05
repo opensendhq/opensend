@@ -1,0 +1,202 @@
+import {
+  DASHBOARD_ADDRESS_DOMAIN,
+  DASHBOARD_AUTH_ON,
+  DASHBOARD_DOMAIN_NAME_FIELD,
+} from '#api/constants/dashboard'
+import {
+  DASHBOARD_PLATFORM_BROADCAST_STREAM,
+  DASHBOARD_PLATFORM_SEND_KEY,
+  DASHBOARD_PLATFORM_SENT_STATUSES,
+  DASHBOARD_PLATFORM_STREAM,
+  DASHBOARD_PLATFORM_TAG_EMAIL,
+  DASHBOARD_PLATFORM_TAG_WORKSPACE,
+} from '#api/constants/dashboard-platform'
+import {
+  DASHBOARD_COLLECTIONS,
+  DASHBOARD_DOMAIN_STATUSES,
+  DASHBOARD_EMAIL_STATUSES,
+} from '#api/constants/dashboard-sets'
+import { platformFailureOf, platformUnreachable } from '#api/lib/dashboard/platform'
+import type {
+  DashboardEmailFile,
+  DashboardEmailRow,
+  DashboardEnv,
+  DashboardOutgoing,
+  DashboardSchedulingPort,
+  DashboardSendTracking,
+  DashboardStore,
+  DashboardSystemMail,
+  DashboardTransportResult,
+} from '#api/types/interfaces/dashboard'
+import type { DashboardPlatform } from '#api/types/interfaces/dashboard-platform'
+import type { DashboardPlatformClient } from '#api/types/types/dashboard-platform'
+import type { AttachmentInput, EmailSend } from '@repo/sdk'
+
+const refusedResult = (error: unknown): DashboardTransportResult => {
+  const failure = platformFailureOf(error)
+  return {
+    accepted: false,
+    detail: failure.message,
+    providerId: null,
+    unreachable: platformUnreachable(failure),
+  }
+}
+
+const fileWire = (file: DashboardEmailFile): AttachmentInput =>
+  file.path
+    ? {
+        url: file.path,
+        filename: file.filename,
+        ...(file.contentType ? { contentType: file.contentType } : {}),
+      }
+    : {
+        filename: file.filename,
+        content: file.content ?? '',
+        ...(file.contentType ? { contentType: file.contentType } : {}),
+      }
+
+const wireOf = (
+  { email, headers, files, bulk }: DashboardOutgoing,
+  tracking: DashboardSendTracking,
+): EmailSend => {
+  const every = { ...email.headers, ...headers }
+  return {
+    from: email.from,
+    to: email.to,
+    ...(email.cc.length > 0 ? { cc: email.cc } : {}),
+    ...(email.bcc.length > 0 ? { bcc: email.bcc } : {}),
+    ...(email.replyTo ? { replyTo: email.replyTo } : {}),
+    subject: email.subject,
+    ...(email.html ? { html: email.html } : {}),
+    ...(email.text ? { text: email.text } : {}),
+    ...(Object.keys(every).length > 0 ? { headers: every } : {}),
+    ...(files.length > 0 ? { attachments: files.map(fileWire) } : {}),
+    ...(email.scheduledAt ? { scheduledAt: new Date(email.scheduledAt).toISOString() } : {}),
+    stream:
+      email.broadcastId || bulk ? DASHBOARD_PLATFORM_BROADCAST_STREAM : DASHBOARD_PLATFORM_STREAM,
+    tracking,
+    tags: {
+      ...email.tags,
+      [DASHBOARD_PLATFORM_TAG_EMAIL]: email.id,
+      [DASHBOARD_PLATFORM_TAG_WORKSPACE]: email.workspaceId,
+    },
+  }
+}
+
+const acceptedResult = (id: string, status: string): DashboardTransportResult => ({
+  accepted: true,
+  detail: '',
+  providerId: id,
+  status: DASHBOARD_PLATFORM_SENT_STATUSES[status] ?? DASHBOARD_EMAIL_STATUSES.QUEUED,
+})
+
+export const platformDeliver =
+  (platform: DashboardPlatform) =>
+  async (letter: DashboardOutgoing, tracking: DashboardSendTracking): Promise<DashboardTransportResult> => {
+    const apiKey = await platform.keyFor(letter.email.workspaceId)
+    const api = await platform.client()
+    try {
+      const sent = await api.emails.send(wireOf(letter, tracking), {
+        apiKey,
+        idempotencyKey: `${DASHBOARD_PLATFORM_SEND_KEY}${letter.dedupe ?? letter.email.id}`,
+      })
+      return acceptedResult(sent.id, sent.status)
+    } catch (error) {
+      return refusedResult(error)
+    }
+  }
+
+export const platformScheduling = (platform: DashboardPlatform): DashboardSchedulingPort => {
+  const asked = async (
+    email: DashboardEmailRow,
+    ask: (api: DashboardPlatformClient, id: string, apiKey: string | undefined) => Promise<unknown>,
+  ): Promise<DashboardTransportResult> => {
+    if (!email.providerId) return { accepted: true, detail: '', providerId: null }
+    const apiKey = await platform.keyFor(email.workspaceId)
+    const api = await platform.client()
+    try {
+      await ask(api, email.providerId, apiKey)
+      return { accepted: true, detail: '', providerId: email.providerId }
+    } catch (error) {
+      return refusedResult(error)
+    }
+  }
+
+  return {
+    cancel: (email) => asked(email, (api, id, apiKey) => api.emails.cancel(id, { apiKey })),
+    move: (email, at) =>
+      asked(email, (api, id, apiKey) => api.emails.reschedule(id, new Date(at), { apiKey })),
+  }
+}
+
+export const platformDeliverMany =
+  (platform: DashboardPlatform) =>
+  async (
+    batch: DashboardOutgoing[],
+    tracking: DashboardSendTracking,
+  ): Promise<DashboardTransportResult[]> => {
+    const [first] = batch
+    if (!first) return []
+    const apiKey = await platform.keyFor(first.email.workspaceId)
+    const api = await platform.client()
+    try {
+      const result = await api.emails.sendBatch(
+        batch.map((letter) => wireOf(letter, tracking)),
+        { apiKey, idempotencyKey: `${DASHBOARD_PLATFORM_SEND_KEY}${first.dedupe ?? first.email.id}` },
+      )
+      return batch.map((_, index) => {
+        const item = result.items.find((each) => each.index === index)
+        if (item?.status === 'ok') return acceptedResult(item.email.id, item.email.status)
+        return { accepted: false, detail: item?.error.message ?? '', providerId: null }
+      })
+    } catch (error) {
+      const failure = refusedResult(error)
+      return batch.map(() => failure)
+    }
+  }
+
+const senderKeyOf = async (
+  platform: DashboardPlatform,
+  env: DashboardEnv,
+  store: DashboardStore | undefined,
+): Promise<string | undefined> => {
+  if (!store || env.SELF_HOSTED !== DASHBOARD_AUTH_ON) return undefined
+  const name = DASHBOARD_ADDRESS_DOMAIN.exec(env.MAIL_FROM ?? '')?.[1]?.toLowerCase() ?? ''
+  if (!name) return undefined
+  const held = await store.findMany(
+    DASHBOARD_COLLECTIONS.DOMAINS,
+    DASHBOARD_DOMAIN_NAME_FIELD,
+    name,
+  )
+  const verified = held.find((domain) => domain.status === DASHBOARD_DOMAIN_STATUSES.VERIFIED)
+  return verified ? platform.keyFor(verified.workspaceId) : undefined
+}
+
+const replyToOf = (mail: DashboardSystemMail, env: DashboardEnv): Pick<EmailSend, 'replyTo'> => {
+  const address = mail.replyTo ?? env.SUPPORT_EMAIL?.trim()
+  return address ? { replyTo: address } : {}
+}
+
+export const platformMail =
+  (platform: DashboardPlatform, env: DashboardEnv, store?: DashboardStore) =>
+  async (mail: DashboardSystemMail): Promise<DashboardTransportResult> => {
+    const api = await platform.client()
+    try {
+      const apiKey = await senderKeyOf(platform, env, store)
+      const sent = await api.emails.send(
+        {
+          from: env.MAIL_FROM ?? '',
+          to: mail.to,
+          ...replyToOf(mail, env),
+          subject: mail.subject,
+          text: mail.text,
+          ...(mail.html ? { html: mail.html } : {}),
+          stream: DASHBOARD_PLATFORM_STREAM,
+        },
+        apiKey ? { apiKey } : {},
+      )
+      return { accepted: true, detail: '', providerId: sent.id }
+    } catch (error) {
+      return refusedResult(error)
+    }
+  }

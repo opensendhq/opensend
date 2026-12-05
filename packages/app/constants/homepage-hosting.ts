@@ -1,0 +1,48 @@
+import { HomepageMarkPlatform } from '@/components/homepage/homepage-mark-platform'
+import { HOMEPAGE_SIGN_IN_PATH } from '@/constants/homepage'
+import type { HomepageHostingHost, HomepageHostingWay } from '@/types/interfaces/homepage'
+import { Cloud, HardDrives } from '@phosphor-icons/react'
+import { APP_NAME, APP_SLUG } from '@repo/api/constants/app-config'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { fillPath } from '@repo/api/constants/paths'
+import { m } from '@repo/messages/paraglide/messages'
+
+export const HOMEPAGE_HOSTING_WAYS: HomepageHostingWay[] = [
+  {
+    id: 'cloud',
+    icon: Cloud,
+    title: () => m['homepage.selfHost.wayCloudTitle'](),
+    line: () => m['homepage.selfHost.wayCloudLine'](),
+    to: HOMEPAGE_SIGN_IN_PATH,
+    soon: false,
+  },
+  {
+    id: 'platform',
+    icon: HomepageMarkPlatform,
+    title: () => m['homepage.selfHost.wayPlatformTitle']({ platform: APP_NAME }),
+    line: () => m['homepage.selfHost.wayPlatformLine']({ platform: APP_NAME }),
+    to: fillPath(APP_PATHS.PROVIDER, { provider: APP_SLUG }),
+    soon: false,
+  },
+  {
+    id: 'engine',
+    icon: HardDrives,
+    title: () => m['homepage.selfHost.wayEngineTitle']({ platform: APP_NAME }),
+    line: () => m['homepage.selfHost.wayEngineLine']({ platform: APP_NAME }),
+    to: APP_PATHS.SELF_HOST,
+    soon: true,
+  },
+]
+
+export const HOMEPAGE_HOSTING_HOSTS: HomepageHostingHost[] = [
+  { id: 'hetzner', name: 'Hetzner' },
+  { id: 'digitalocean', name: 'DigitalOcean' },
+]
+
+export const HOMEPAGE_HOSTING_ROW_CLASS: string =
+  'hover:bg-background focus-visible:bg-background flex items-start gap-3.5 px-4 py-4 no-underline outline-none transition-hover'
+
+export const HOMEPAGE_HOSTING_CHIP_CLASS: string =
+  'inline-flex h-8 items-center gap-2 rounded-md border border-current/25 px-2.5 text-[13px] font-medium'
+
+export const HOMEPAGE_BAND_BADGE_CLASS: string = 'border-current/30 bg-transparent text-inherit'

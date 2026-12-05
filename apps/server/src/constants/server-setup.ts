@@ -1,0 +1,145 @@
+import { APP_SLUG } from '@repo/api/constants/app-config'
+import {
+  PRODUCT_NAME,
+  PRODUCT_SERVER_COMMAND,
+  PRODUCT_SERVER_PACKAGE,
+  PRODUCT_SLUG,
+} from '@repo/api/constants/product-config'
+import type { ServerSetupInput, ServerSetupProblems } from '#server/types/interfaces/server-setup'
+import type { ServerSystemPaths } from '#server/types/interfaces/server-system-paths'
+
+export const SERVER_COMMAND_NAME: string = PRODUCT_SERVER_COMMAND
+
+export const SERVER_SERVICE_NAME: string = PRODUCT_SLUG
+
+export const SERVER_SERVICE_USER: string = PRODUCT_SLUG
+
+export const SERVER_PACKAGES: string[] = [PRODUCT_SERVER_PACKAGE, `@${APP_SLUG}/engine`]
+
+export const SERVER_SETUP_URL_FLAG: string = '--url'
+
+export const SERVER_SETUP_ROOT_FLAG: string = '--root'
+
+export const SERVER_SETUP_DEFAULT_ROOT: string = '/'
+
+export const SERVER_SETUP_SECRET_BYTES: number = 32
+
+export const SERVER_SETUP_PRIVATE_MODE: number = 0o600
+
+export const SERVER_SETUP_PUBLIC_MODE: number = 0o644
+
+export const SERVER_SETUP_RUN_MODE: number = 0o755
+
+export const SERVER_SETUP_WRITTEN: string = 'written'
+
+export const SERVER_SETUP_KEPT: string = 'kept'
+
+export const SERVER_SETUP_HTTPS: string = 'https:'
+
+export const SERVER_FILE_LINE: string = '\n'
+
+export const SERVER_FIRST_BOOT_ADDRESS: string = 'https://mail.example.com'
+
+export const SERVER_FIRST_BOOT_LINE: string = `SERVER_URL=${SERVER_FIRST_BOOT_ADDRESS}`
+
+export const SERVER_FIRST_BOOT_HEAD_LINES: number = 2
+
+export const SERVER_SETUP_PROBLEMS: ServerSetupProblems = {
+  noUrl: (flag) => `Say where people will open it, with ${flag} https://mail.example.com.`,
+  notHttps: (value) =>
+    `"${value}" has to be an https address with a host name and nothing after it, such as https://mail.example.com.`,
+}
+
+export const serverSettingsFile = (input: ServerSetupInput, paths: ServerSystemPaths): string =>
+  [
+    `SERVER_URL=${input.url}`,
+    `AUTH_SECRET=${input.secret}`,
+    `SERVER_DATA_DIR=${paths.dataDir}`,
+    'SERVER_HOST=127.0.0.1',
+    'SERVER_PORT=3000',
+    'ENGINE_SMTP_HOST=0.0.0.0',
+    'ENGINE_SMTP_PORT=25',
+    `ENGINE_TLS_CERT=${paths.certificateFile}`,
+    `ENGINE_TLS_KEY=${paths.certificateKeyFile}`,
+    '',
+  ].join('\n')
+
+export const serverServiceUnit = (paths: ServerSystemPaths): string =>
+  [
+    '[Unit]',
+    `Description=${PRODUCT_NAME}`,
+    'After=network-online.target',
+    'Wants=network-online.target',
+    '',
+    '[Service]',
+    `User=${SERVER_SERVICE_USER}`,
+    `Group=${SERVER_SERVICE_USER}`,
+    `EnvironmentFile=${paths.settingsFile}`,
+    `WorkingDirectory=${paths.dataDir}`,
+    `ExecStart=${paths.runtime} ${paths.program} start`,
+    'Restart=on-failure',
+    'RestartSec=3',
+    'TimeoutStopSec=30',
+    'AmbientCapabilities=CAP_NET_BIND_SERVICE',
+    'CapabilityBoundingSet=CAP_NET_BIND_SERVICE',
+    'NoNewPrivileges=true',
+    'ProtectSystem=strict',
+    `ReadWritePaths=${paths.dataDir}`,
+    'ProtectHome=true',
+    'PrivateTmp=true',
+    '',
+    '[Install]',
+    'WantedBy=multi-user.target',
+    '',
+  ].join('\n')
+
+export const serverCertificateUnit = (host: string, paths: ServerSystemPaths): string => {
+  const owner = `-o ${SERVER_SERVICE_USER} -g ${SERVER_SERVICE_USER} -m 0600`
+  const issued = `${paths.proxyStore}/*/${host}/${host}`
+  return [
+    '[Unit]',
+    `Description=Copy the certificate of ${host} to ${PRODUCT_NAME}`,
+    '',
+    '[Service]',
+    'Type=oneshot',
+    `ExecStart=/bin/sh -c 'install ${owner} ${issued}.crt ${paths.certificateFile}'`,
+    `ExecStart=/bin/sh -c 'install ${owner} ${issued}.key ${paths.certificateKeyFile}'`,
+    '',
+  ].join('\n')
+}
+
+export const serverCertificateTimer = (): string =>
+  [
+    '[Unit]',
+    `Description=Keep the certificate of ${PRODUCT_NAME} current`,
+    '',
+    '[Timer]',
+    'OnBootSec=1min',
+    'OnUnitActiveSec=12h',
+    '',
+    '[Install]',
+    'WantedBy=timers.target',
+    '',
+  ].join('\n')
+
+export const serverProxyFile = (host: string): string =>
+  [`${host} {`, '\tencode zstd gzip', '\treverse_proxy 127.0.0.1:3000', '}', ''].join('\n')
+
+export const serverWrapper = (paths: ServerSystemPaths): string =>
+  [
+    '#!/bin/sh',
+    'set -eu',
+    'case "${1:-}" in',
+    `  upgrade) cd ${paths.appDir} && ${paths.runtime} update ${SERVER_PACKAGES.join(' ')} && systemctl restart ${SERVER_SERVICE_NAME} ;;`,
+    `  status) systemctl status ${SERVER_SERVICE_NAME} --no-pager ;;`,
+    `  logs) journalctl -u ${SERVER_SERVICE_NAME} -f ;;`,
+    `  start|stop|restart) systemctl "$1" ${SERVER_SERVICE_NAME} ;;`,
+    '  *)',
+    '    set -a',
+    `    . ${paths.settingsFile}`,
+    '    set +a',
+    `    exec runuser -u ${SERVER_SERVICE_USER} -- ${paths.runtime} ${paths.program} "$@"`,
+    '    ;;',
+    'esac',
+    '',
+  ].join('\n')

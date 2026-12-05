@@ -1,0 +1,30 @@
+import {
+  PIXEL_CORNER_CELL,
+  PIXEL_CORNER_CELLS,
+  PIXEL_CORNER_PITCH,
+  PIXEL_CORNER_VIEW,
+} from '#ui/constants/pixel'
+import { cn } from '#ui/lib/utils'
+import type { PixelCornerProps } from '#ui/types/interfaces/pixel'
+
+export function PixelCorner({ flipped = false, className }: PixelCornerProps) {
+  return (
+    <svg
+      aria-hidden
+      viewBox={PIXEL_CORNER_VIEW}
+      fill="currentColor"
+      className={cn('pointer-events-none size-10', flipped && '-scale-x-100', className)}
+    >
+      {PIXEL_CORNER_CELLS.map((cell) => (
+        <rect
+          key={`${cell.x}-${cell.y}`}
+          x={cell.x * PIXEL_CORNER_PITCH}
+          y={cell.y * PIXEL_CORNER_PITCH}
+          width={PIXEL_CORNER_CELL}
+          height={PIXEL_CORNER_CELL}
+          opacity={cell.alpha}
+        />
+      ))}
+    </svg>
+  )
+}

@@ -1,0 +1,1114 @@
+# The design system
+
+The new look of the product lives at `/design-system`. It is a catalog: every shared component is
+drawn there with the new tokens, grouped by what it is for, with the file to import beside it. The
+dashboard at `/dashboard` is built from nothing but those components, and it is the real product
+now: its screens read and write through the API (`docs/dashboard.md`). Nothing outside these two
+addresses has changed: the rest of the app keeps the look it had until the system is switched on
+for it (see Switching it on).
+
+The direction is a developer tool at night: black surfaces, one gray ramp, hairline borders, a
+solid white accent in the dark and a solid black one in the light, and colour only where it
+carries a state. It takes that direction from the email tools developers already use and copies
+none of them.
+
+Since 2026-11-28 it also has one flat colour for each feature, called a tone, and a pattern of
+squares. Both are described under Tones and pixels. The greys still carry every surface, control,
+table and line of text.
+
+## How it is scoped
+
+The system is a set of CSS custom properties that apply while the root element carries
+`data-design-system`. `useDesignSystemScope` (`packages/ui/hooks/use-design-system-scope.ts`) sets
+the attribute while a page is mounted and removes it when the page leaves, so menus, dialogs and
+toasts, which render in a portal on `body`, are inside the scope too. The attribute name is
+`DESIGN_SYSTEM_ATTRIBUTE` in `packages/ui/constants/design-system.ts`.
+
+The tokens are in `packages/ui/styles/design-system.css`, which `globals.css` imports:
+
+- `:root` and `.dark` hold the palette, which is harmless outside the scope: the gray ramp
+  (`--gray-1` to `--gray-12`), its transparent steps (`--gray-a2` to `--gray-a8`), the four status
+  colours (`--success-*`, `--warning-*`, `--danger-*`, `--info-*`, each with `solid`, `text`,
+  `surface` and `border`) and two elevations. They also hold the defaults of the shape tokens, set
+  to what the app looked like before.
+- `:root[data-design-system]` holds what does not depend on the theme: the typeface, the radii and
+  the hover timing.
+- `:root[data-design-system]:not(.dark)` and `:root[data-design-system].dark` remap the roles every
+  component already reads (`--background`, `--primary`, `--border`, `--accent-solid`, the sidebar
+  and panel colours and the rest) for light and for dark.
+
+The selectors carry the extra `:root` and `.dark` on purpose. `globals.css` sets a few of the same
+names later in the file and inside an `@supports` block, and the scope has to win over all of them.
+
+## The typeface
+
+The sans is Geist. It was one of five installed so the choice could be made on real screens. The
+homepage was built in it, and on 2026-11-27 the owner asked for the dashboard and the catalog to
+match the homepage, font included. So the other four packages, the `data-typeface` rules, the hook
+and the select at the foot of the catalog sidebar are gone, and `--typeface-sans` in
+`:root[data-design-system]` names Geist directly.
+
+The font file is loaded from the root (`packages/ui/styles/design-system-fonts.css`, linked
+through `DASHBOARD_ROOT_LINKS`), so every page has it: the site, the docs, the dashboard and the
+catalog. To change the typeface: install its package, replace the `@import` there and the family
+in `--typeface-sans`, and set `--type-tracking` and `--type-word-gap` for it.
+
+## Type
+
+Small text was hard to read for three reasons, and each has a rule now.
+
+- Size. Anything a person reads or clicks is 14px (`text-sm`): rows, buttons, fields, tabs, menus,
+  the navigation. Supporting text is `text-support` on a 20px line (`text-support leading-5`),
+  labels and captions are `text-xs` or `text-caption`, and nothing is smaller than 11px. A page
+  title is 26 on 32, in medium weight like the headings of the site.
+- The two small steps depend on the surface. On the site and the docs they are 13px and 12px. In
+  the app (the dashboard, the sign-in page and this catalog) they are one step larger, 14px and
+  13px, because there the whole page is small type. The owner asked for it on 2026-11-27: the
+  same typeface read less clearly in the dashboard than on the homepage, whose reading text is
+  17px. The surface is `data-surface` on the root, set by
+  `useDesignSystemScope(DESIGN_SYSTEM_SURFACES.APP)`, which reaches dialogs, menus and toasts too
+  because they are drawn under the same root. The sizes are four variables under
+  `:root[data-design-system][data-surface='app']` in `design-system.css` (`--text-xs`, its line
+  height, `--text-caption` and `--text-support`), and their site values are in the `@theme` block
+  of `globals.css`. Write `text-support` and `text-caption` in anything the app can draw, never
+  `text-[13px]` or `text-[12px]`, which stay the same size everywhere. `cn` knows both names as
+  sizes, so one still replaces another.
+- Spacing. The root of the scope sets `letter-spacing` and `word-spacing` from `--type-tracking`
+  and `--type-word-gap`. Both are zero for Geist, which is drawn for screens. A typeface that is
+  drawn tighter would set them there. Titles tighten instead (`tracking-[-0.03em]`). Mono text
+  resets both.
+- Case. Labels are sentence case, never small capitals: a table header, a group in the sidebar and
+  a field label are 12px medium. Small capitals at 11px were the hardest text on a page. The one
+  exception is a stamp: the label strip of a `StripCard`, the small label of a `Sticker`, a column
+  head in the site's footer and the "Works on" label are uppercase with wide tracking
+  (`STRIP_LABEL_CLASS`), at 11px or more. Nothing a person has to read to use a screen is set
+  that way, and the words stay sentence case in the source: the class does the capitals.
+
+Line height follows the size (a paragraph never inherits the 24px line of the body), secondary text
+keeps at least 7 to 1 against its ground in both themes (`--gray-11`, darkened in the light theme
+on 2026-11-27 from 5.8 to 1), and figures in tables are tabular. The
+scale and the rules are drawn on the Typography page. A shared component that both looks use keeps
+its old size and adds the new one with `ds:` (`text-[13px] ds:text-sm`).
+
+## Colour
+
+Black, white and grey carry the product: every surface, control, table and line of text. The
+accent of a control is the foreground itself (a black main button in the light, a white one in the
+dark), and the focus ring is grey. Three kinds of colour sit on top of that, and each says one
+thing:
+
+- A status keeps its own colour: a status badge, a status dot, a chart series, the usage meter
+  near its limit, a destructive action.
+- A feature has one flat colour, its tone (Tones and pixels, below). It marks what belongs to that
+  feature and nothing else.
+- A mark that names somebody else's language or tool keeps the colour its owner gave it, when it
+  has one: the tab of a code sample shows TypeScript in its blue (`LanguageMark`). The path and
+  the colour both come from `simple-icons` through `brand()` in `packages/ui/constants/docs.ts`,
+  so nobody types a hex. A mark whose colour is too dark to read on the dark ground (cURL, MCP)
+  is drawn in the text colour there (`BRAND_DIM_BELOW`). The owner asked for the official
+  colours on 2026-11-29. This is for marks only: never colour a label, a tab or a card with it.
+  Since 2026-12-05 the table also holds the marks of the agents the icon set has, under the ids
+  the site map gives them (`claude`, `claude-code`, `cursor`, `github-copilot`, `gemini-cli`,
+  `v0`, `replit`), for the homepage's agent prompt and its MCP band. The set has no mark for
+  Codex, Bolt or Lovable, so those are named in words: never draw one from memory. On a colour
+  band a mark takes the band's ink (`text-current!`).
+
+Two surfaces carry everything, and they are different colours in the light theme:
+
+| Role | Class | Light | Dark |
+| --- | --- | --- | --- |
+| The ground of a page, a sidebar, a shell | `bg-background` | off white, `#fafafa` | black |
+| A card: a table, a settings card, a field, a tile, a code block | `bg-card` | white | `#0a0a0b` |
+
+So a card-like surface paints with `bg-card`, never with `bg-background`, or it disappears into the
+page. A smaller surface inside a card (a row in a list card, an icon tile) may take
+`bg-background` to stand off it. This is the homepage's material, and the dashboard was moved to
+it on 2026-11-27.
+
+There is no gradient, no glow and no blurred layer anywhere in the product. The owner sent those
+back as machine-made (`docs/dashboard.md`, The look of the site). Dots, ticks and grid lines are
+drawn with a CSS gradient function because that is how CSS repeats a mark, and each is a flat mark
+with a hard edge, never a fade (`DOT_GROUND_CLASS`, `TICK_GROUND_CLASS` and `BAND_GRID_CLASS` in
+`packages/ui/constants/tones.ts`). Use those three and write no fourth.
+
+## Tones and pixels
+
+On 2026-11-28 the owner sent the site of chatwoot.com and asked for its ideas to be worked into
+this look, on every surface. He chose all four he was offered (pixel patterns, tags and stickers,
+numbered steps with strip cards, colour bands), a colour for each feature in place of the one
+blue the site had, and a homepage rebuilt from those pieces. The pieces live in `packages/ui`, so
+the site, the docs, the sign-in page, the dashboard and the catalog draw the same ones. The
+catalog shows them on the Tones and pixels page.
+
+### A tone
+
+A tone is one hue with eight roles. `FEATURE_TONES` (`packages/ui/constants/tones.ts`) names the
+five: neutral, blue, violet, green and amber. An element takes a tone through `data-tone`, which
+every piece below sets from its `tone` prop, and everything inside it reads the same one. So one
+attribute on a section colours its tag, its stage and its steps.
+
+| Role | Classes | Used for |
+| --- | --- | --- |
+| Solid | `bg-tone`, `text-tone` | An icon tile, the line of an open step, the squares of a pattern |
+| On | `text-tone-on` | The icon on a solid tile |
+| Ink | `text-tone-ink` | Text in the hue on the page ground: the number of an open step |
+| Soft | `bg-tone-soft` | The ground of a stage |
+| Line | `border-tone-line`, `text-tone-line` | The dithered edge of a stage |
+| Edge | `border-tone-edge`, `bg-tone-edge` | The border and the hard shadow of a tag and a sticker |
+| Band and band ink | `bg-tone-band`, `text-tone-band-ink` | A band and the text on it |
+
+The values are in `design-system.css`, once for the light theme and once for the dark, and the
+utilities come from `@theme inline` in `globals.css`. With no `data-tone` above it an element
+reads the neutral tone, which is the greys, so a piece used with no tone is black, white and grey.
+
+| Tone | Feature | On the site |
+| --- | --- | --- |
+| Blue | Sending, and the emails themselves | The hero, Send, the closing band, the Metrics tab of the console tour |
+| Amber | Templates | The Editor tab of the console tour |
+| Green | Broadcasts and the people they go to | The Broadcasts tab of the console tour |
+| Violet | Agents and automations | MCP, and the Automations and Assistant tabs of the console tour |
+| Neutral | Everything else | Developers, Hosting, pricing, questions |
+
+The site's table is `HOMEPAGE_SECTION_MARKS` (`packages/app/constants/homepage.ts`). Which
+feature has which hue was picked by the agent that built it, so it is the owner's to change. The
+dashboard has no table: it shows no tone.
+
+- A tone is flat. It is never a gradient, a glow or a wash.
+- A tone is not a status. Green here does not mean it worked and amber does not mean a warning,
+  which is why a tone fills a tile, a pattern, a line or a band and never a badge.
+- Buttons stay black and white. A tone never colours a button, a field, a table or a link in
+  running text.
+- The dashboard is quiet: it shows no tone anywhere. The owner took the icon tile out of the page
+  headers on 2026-11-29, and the same day asked for the tile of every empty state to be grey
+  ("all the empty states should be bg gray when the icon shows ... lets simplify it"). Do not
+  bring a tone into the dashboard without asking the owner.
+
+### The pieces
+
+| Piece | File in `packages/ui/components` | What it is |
+| --- | --- | --- |
+| `PixelField` | `pixel-field.tsx` | A canvas of squares in the text colour of its element. `pattern` is one of `PIXEL_PATTERNS` (`constants/pixel.ts`): `HERO` is empty on the left and full on the right, in clouds, `CLOUD` is clouds all over, `STRIP` is an even row of light squares, `SCATTER` is a few. Five more are dithered, each square on or off: `FRAME`, `EDGE_LEFT`, `EDGE_RIGHT`, `RISE` and `FALL`. `cell` and `gap` are pixels and `seed` changes the draw. With `alive` a few squares change strength now and then, while it is on screen and animations are on |
+| `PixelStrip` | `pixel-strip.tsx` | One thin row of grey squares, the rule between two parts of a page. The site's `HomepageDivider` is one. A docs page has a plain `Separator` under its head instead: the owner took the pixels out of that line on 2026-11-29 and put them at the foot of the docs sidebar, as a band of `RISE` |
+| `PixelCorner` | `pixel-corner.tsx` | The small cluster in the corner of a stage |
+| `ToneTag` | `tone-tag.tsx` | The name of a section: an icon tile and a word in an arrow shape with a hard edge under it. Sizes `SM` and `MD`, and `tilted` for a tag that sits on the edge of a band |
+| `Sticker` | `sticker.tsx` | A tilted badge with a hard shadow: an icon tile, a small label and a value |
+| `ToneTile` | `tone-tile.tsx` | An icon on the solid tone. It is the mark of a dashboard page. With `lively` it answers the cell around it (`TONE_TILE_GROUP_CLASS` on that cell): the tile lifts on a hard shadow in the tone's edge colour and its icon wiggles once |
+| `FigureStage` | `figure-stage.tsx` | The frame of a figure: the soft tone, a dithered edge, corner clusters and a plate in the page ground that holds one or two real components |
+| `StepList` | `step-list.tsx` | Numbered steps of which one is open. The open one shows its sentence, and while `playing` a line fills along its foot for `duration` milliseconds. The screen owns which step is open and changes its figure. Every step has an icon, like every tab |
+| `FigureTabs` | `figure-tabs.tsx` | A row of large tabs with icon tiles over a figure. It takes the items of `SegmentedToggle`. On a phone only the chosen tab shows its name |
+| `StripCard` | `strip-card.tsx` | A card with a label strip and a mark in a cell at its end, an optional well on dots for a small figure, a title, text and a row of ticks |
+| `ToneBand` | `tone-band.tsx` | A band across the page in the band colour of its tone, with a faint grid, and with dithered squares past both ends on a wide window. Text inside inherits the band's ink. A card inside sets `text-foreground` for itself |
+
+`StepList` and `FigureTabs` are toggle groups, so the arrow keys move through them and a screen
+reader hears one choice among several. Both change a figure and neither has panels of its own.
+
+`lib/pixel-field.ts` is the painter. A square gets a number from a hash of its column, its row and
+the seed, so a field is the same on every visit. A mosaic pattern turns an amount into one of
+seven strengths of the one colour (`PIXEL_ALPHAS`), and a dithered pattern switches a square on
+against a four by four Bayer matrix. The field paints again when its box changes size, when the
+theme changes and when a `data-tone` anywhere on the page changes, which is how the frame of a
+stage follows a section whose tone turns with its tabs (the console tour of the homepage).
+Without scripts it draws nothing, and only decoration is lost.
+
+- A pattern never carries meaning and never sits under running text at full strength. On a phone
+  the hero's field starts further right and is drawn at half strength.
+- One large field on a page (a hero or a panel), a `STRIP` between parts of a page, and a
+  `FRAME` only through `FigureStage`. `alive` is for a large field only.
+- A figure in a stage is a real component of the product, never a drawing of one.
+- Do not write a second tag, sticker or card for another screen: add a size or a prop.
+
+**Cells in colour.** On 2026-12-05 the owner asked for the feature cells to be coloured "like we
+did some sections" and for their icons to move on hover. A cell that stands for a feature takes
+that feature's family (`SITE_FEATURES_TONES` in `packages/app/constants/site-features.ts`: blue
+for sending and the API, green for audiences and what is sent to them, violet for agents and
+automations, amber for templates and for keys) as `data-tone`, and draws three shared things:
+a `ToneTile` with `lively`, a `PixelCorner` with `TONE_CELL_CORNER_CLASS` that shows in the top
+corner under the pointer, and the group class on the cell. The homepage's Features grid, the
+pricing page's "In every plan", the cards of `/features` and the six cells on the first page of
+the docs are built this way, and the fact lists use the lively tile in their section's tone.
+The page of a feature has the same tone as its cell, so five pages that were grey took their
+family's colour that day (domains, SMTP and logs blue, suppressions green, API keys amber). The
+movement is a transition on the shared hover and one keyframe (`tile-wiggle`), both off when
+animations are off.
+
+## Tables on a public page
+
+A table on the site, in the docs or in a blog post is `ResponsiveTable`, and it has one look,
+made on 2026-12-05 after the owner said the old one (a rounded card with a grey head) "doesn't
+match our theme". The classes are in `constants/tones.ts`, so a table written by hand takes
+the same ones (`SiteMethodsView` does).
+
+- The head is a row of stamps (`STRIP_LABEL_CLASS`) on the dot ground, and hairlines run both
+  ways, so it reads as cells like the plan cards and the footer.
+- Inside a column of text it is framed like a `StripCard` or a code card (`TABLE_FRAME_CLASS`).
+  As a whole part of a page it is `flush`: no frame, from rail to rail, with its first and last
+  cells on the page's inset. The pricing, status and security pages use that.
+- Below `md` a table becomes a list of rows whose labels are small stamps, unless `stacked` is
+  off, which keeps it a table for a short one.
+- A row has no hover unless the whole row is a link. The owner asked on 2026-12-05 why a table
+  with no action answered the pointer: a fill that follows the pointer promises a click. So
+  `TABLE_ROW_CLASS` is still, and a row that leads somewhere adds `TABLE_ROW_LINKED_CLASS` and
+  stretches its link over the row (`DATA_TABLE_ROW_LINK_CLASS`), with the cells that hold links
+  of their own raised above it (`TABLE_RAISED_CELL_CLASS`). `SiteMethodsView` is the one such
+  table: a row opens the method's page in the docs. `DataTable` already did the same: its rows
+  take the hover only with `rowHref` or `onRowClick`.
+- `DataTable`, the product's own table, has the same head since later that day, when the owner
+  asked for the dashboard to follow the homepage's look: stamps on the dot ground, in every
+  screen and in the product screens a site page shows. It keeps its soft frame and has no
+  upright hairlines, because its rows are picked and pointed at. Its `gridded` prop adds the
+  hairlines and the frame of a public table, for a table of content: the scopes matrix of the
+  security page is the one use.
+
+## A form on a public page
+
+The contact form (`SiteContactForm`, `docs/dashboard.md`, The contact form) is the one form the
+public site has, built on 2026-12-05, and it sets the look of the next one:
+
+- The plate is the hard edge (`EDGE_SURFACE_CLASS`), with a stamp on the dot ground for a head,
+  the same head a table has.
+- A choice among a few is `ChoiceChips` (`packages/ui/components/choice-chips.tsx`): a radio
+  group drawn as chips with an icon each, the chosen one filled black or white like a button.
+  Nothing opens over the page, which a `Select` would. It takes `options`, `value`,
+  `onValueChange` and a label, and the arrow keys move the choice.
+- A field is `Field` with its `error`, and the line for a problem is always there, so a problem
+  moves nothing. The send button holds its key, as on the sign-in page.
+- The plate keeps one size in every state. What takes the form's place (sent) lies over it, and
+  what switches it off (not connected) is said in the two lines the note stands in.
+- A public page is made at build time with no address, so a value that comes from the address
+  (the topic in `?topic=`) is read only once the browser has taken over: `useHydrated`
+  (`packages/ui/hooks/use-hydrated.ts`) is false in the build and in the first paint, and true
+  after it. Use it and never set state from the address in an effect.
+
+A questions list (`FaqList`) keeps a closed answer in the page and opens it by a grid row. The
+answer's pull towards its question is a negative margin on the panel, with the same amount as
+padding under the row: a negative margin inside the clipped wrapper cut the first line off,
+which the owner saw on 2026-12-05.
+
+## The product's own mail
+
+The sign-in code and the invitation are drawn in the platform's look since 2026-12-05
+(`docs/dashboard.md`, The product's own mail). The Brand page of the catalog shows both in the
+light and in the dark theme. What makes a mail read as the platform's: the hard-edged card, the
+logo mark and the name over a hairline, a stamp in small capitals over the title, Geist, a black
+button that turns white in the dark, and grey notes. A mail has no pixel field, no tone and no
+picture beside the mark: what a mail app cannot draw is left out.
+
+## Tokens a component reads
+
+Colours were already roles, so a component needed no change to follow them. Shape was not: buttons,
+inputs and selects were written as pills. Those classes now read a token, and the default of each
+token is the old value, so the app outside the scope is unchanged.
+
+| Utility | Token | Outside the scope | In the system |
+| --- | --- | --- | --- |
+| `rounded-control` | `--control-radius` | a pill | 8px |
+| `rounded-control-inset` | `--control-inset-radius` | a pill | 6px |
+| `rounded-area` | `--area-radius` | 16px | 8px |
+| `rounded-surface` | `--surface-radius` | `--radius` | 12px |
+| `bg-(--switch-thumb)` | `--switch-thumb`, `--switch-thumb-on` | white | follows the track |
+
+The utilities come from `@theme inline` in `globals.css`, next to `gray-1` to `gray-12`, the status
+colours (`bg-success-surface`, `text-danger-text`, `border-info-border`) and `shadow-raised` and
+`shadow-overlay`. `cn` knows the new radius and shadow names (`packages/ui/lib/utils.ts`), so a
+class passed from a call site still replaces the one in the component.
+
+A control that takes the control radius uses `rounded-control`, never `rounded-full`. What sits
+inside a control (the active segment of a segmented tab, a page number) uses
+`rounded-control-inset`. Keep `rounded-full` for what is round by nature: avatars, dots, switches,
+badges and chips.
+
+## The `ds:` variant
+
+Some differences are not a value. A radio shows a solid dot, a slider has a solid thumb, a disabled
+control dims, a page title is semibold. For those there is a variant, declared in `globals.css`:
+
+```css
+@custom-variant ds (&:where([data-design-system], [data-design-system] *));
+```
+
+`ds:disabled:opacity-50` applies inside the scope and nowhere else. The primary button's soft
+shadow, the outline button's white ground and hairline shadow, and the white ground of the search
+field, the select and the docs tables are `ds:` classes too. Reach for a token first, and
+for `ds:` only when the difference is structural. A `ds:` class adds nothing outside the scope, so
+it can never change a screen that has not been moved over.
+
+## The catalog
+
+The routes are `APP_PATHS.DESIGN_SYSTEM` (the overview) and `APP_PATHS.DESIGN_SYSTEM_PAGE` (one
+page per group of components). None is prerendered or indexed, all are exempt from the assistant
+suggestions and hide the assistant launcher. Their copy is typed constants and plain text, not
+message keys, because only people building the product read it.
+
+- `packages/app/constants/design-system-pages.ts` is the registry. A page is one entry: its id, its
+  group in the sidebar, its title, description and icon, and its blocks. Each block is loaded on
+  its own, so a page that fails does not take the others down.
+- `packages/app/components/design-system/pages/<page-id>/` holds the blocks of a page. A block is
+  a component that returns `DesignSystemExample` cards.
+- A card names what it shows: `<DesignSystemExample title="Slider" uses={['slider']}>`. `uses` is
+  the file under `packages/ui/components`, without the extension. The card prints each name with a
+  button that copies its import line (`import { Slider } from '@repo/ui/components/slider'`), which
+  is how a screen gets what it needs.
+- `bun run design-system` (in `apps/mailbox`) reads every `uses` and every component file and
+  writes `constants/design-system-inventory.generated.ts`: every component file, the names it
+  exports, and the page that draws it. The All components page, the import lines and the search
+  (`mod+k`, which also finds a component by an exported name such as `DialogContent`) are built
+  from it, so run it after adding a card or a component. It refuses a name that is not a real
+  file, and `--check` fails when the file is stale.
+
+To add a component to the catalog: draw it in a card on the page it belongs to, name its file in
+`uses`, and run the generator. To add a page: add its id to `DESIGN_SYSTEM_PAGE_IDS`, an entry to
+the registry and a folder with its block.
+
+The catalog sets the icon weight to regular through `IconContext`, where the rest of the app uses
+duotone, and gives charts a blue accent through `ChartAccentContext`.
+
+Icons are outlines. The owner asked on 2026-12-05 for "outline icons mostly everywhere", the
+GitHub mark and the star first, so the site, the docs and the blog draw no filled icon: an icon
+takes the regular weight of `DESIGN_SYSTEM_ICON_CONTEXT`, and `weight="fill"` is not written on
+a public page. Four fills are left on purpose, because each one says a state and not a style:
+the icon of the current item in the sidebar, the assistant's spark while it is asked something
+and beside its answers, the check of a change it has made, and the two warnings on a step of a
+flow. The marks on the sign-in buttons are the providers' own, as he asked the same day.
+
+## Charts
+
+The base app draws its charts on a small pixelated canvas with a dither pattern. The system draws
+them plain: smooth lines with a soft fill, solid columns and solid ranked bars. It is the same
+chart kit (`packages/ui/components/dither-kit`) with a second surface, so axes, grids, tooltips and
+every analytics component (`StatTile`, `ActivityArea`, `Columns`, `StackedColumns`, `RankedBars`,
+`EntityStack`) are shared and no chart exists twice.
+
+- `ChartSurfaceContext` (`dither-kit/chart-surface-context.tsx`) says which surface to draw. Its
+  default is `CHART_SURFACES.DITHER`, so the old screens do not change. The catalog layout and the
+  dashboard set it to `CHART_SURFACES.PLAIN`, and a new screen does the same in its layout.
+- `PlainCanvas` (`dither-kit/plain-canvas.tsx`) is the plain surface: an SVG that reads the same
+  scales and bands as the canvas. `AreaChart` and `BarChart` choose between the two.
+- A series may carry its own colour (`StackSeries.color`), which the metrics screen uses to give
+  delivered, opened, clicked, bounced and complained a fixed colour each. Without one, a series
+  takes its slot of the chart ink as before.
+- `EntityStack` takes `overlaid` for lines that each start from zero, `height` and `format`.
+- A chart sits flush in its panel. The labels of the y axis start at the left edge of the panel's
+  content, under its title, and the plot and its grid lines run to the right edge, under the
+  panel's action (`DEFAULT_MARGINS` has no right margin, `YAxis` anchors its labels at the start).
+  The first and the last label of the x axis stay inside the plot (`tickAnchor`), so nothing
+  sticks out past the edge. The owner asked for this on 2026-11-29 ("why the graph feels more
+  inside, we need to align everything"): the labels used to sit against the plot, 36px in from
+  the title, and the plot stopped 12px short on the right. A new chart takes the kit's margins
+  as they are and does not pad itself.
+
+## The shell
+
+The frame of a signed-in page is a set of components in `packages/ui/components/shell`, and the
+catalog itself is built on them. Since 2026-12-05 it carries three things of the public site,
+which the owner asked for so that the dashboard reads as the same product ("the same theme ...
+as homepage, put somewhere a little of decoration"): the names of the sidebar's groups are
+stamps, a band of grey pixels sits at the foot of the sidebar, as in the docs, and every table's
+head is a row of stamps on the dot ground. It still shows no tone: all of it is grey.
+
+- `AppShell` lays out a sidebar beside a column, holds whether the sidebar is collapsed, and turns
+  the sidebar into a sheet on a phone. It shares no state with the sidebar of the old screens.
+  With `framed`, the sidebar and the page sit in one rounded frame with a little room around it,
+  on a slightly different ground (`--shell-outer`), always, and not only while a panel is open.
+  A phone keeps the edge to edge layout. The `panel` opens beside that frame, on the right, 400px
+  wide or 520px with `panelWide`, and is a sheet on a narrow window. There is one panel at a
+  time: the dashboard puts the assistant or the reference of the page in it. What is passed as
+  `footer` is a thin bar under the frame. While a `Studio` is on the page the frame gives up its
+  own surface, so the studio's bar lies on the ground and the studio's frame is the only one.
+  The slot that holds the sidebar is a grid with one row that cannot grow past the frame: that is
+  what keeps the head and the foot of the sidebar in view and lets only the navigation scroll.
+- `ShellSidebar` takes a `header`, the navigation as children and a `footer`.
+- `ShellBrand` is the first row of the sidebar: the logo, an `actions` slot (the theme icon) and
+  the button that collapses the sidebar. Collapsed, it is the mark alone, which turns into the
+  button to open the sidebar again when pointed at. The logo is a link, with `href` and `label`
+  as props: the dashboard sends it to its own first page, and from that first page to the site,
+  with `?noredirect=1` so that the site does not send a signed-in person straight back
+  (`docs/dashboard.md`, The home address and a signed-in visitor).
+- `ShellNav` draws groups of items from data (`ShellNavGroupData`): an icon, a label, and
+  optionally a link, a count or a badge. Collapsed, an item is its icon with a hint. The highlight
+  of the current item slides to the next one.
+- `ShellWorkspaceSwitcher` lists the workspaces and, under them, any `groups` of links: the
+  dashboard puts the workspace's settings there (usage, billing, team and so on), so settings is
+  not an item in the navigation. `ShellUserMenu` and `ShellSearchButton` are the other two.
+- There is no top bar. `ShellMain` is the scrolling column and `ShellPage` the page container:
+  breadcrumbs, the title, a description, actions and a toolbar. `ShellMain` is positioned, and the
+  shell clips what leaves it, because text that is hidden for screen readers is placed absolutely:
+  without a positioned scroller around it, such text far down a long page made the whole window
+  scroll past the footer. Breadcrumbs show only on a page
+  that sits under another one (an email under Emails), never on a root page. The layout provides
+  them once through `ShellCrumbsContext` (`<Breadcrumbs ancestors items>`).
+- A page title is words only: no icon tile before it, on a list page or on the page of one
+  thing.
+- The controls of a header are one height, 32px: a small `Button` or `ActionButton`, an icon
+  button of size `iconSmall` (`UndoRedoButtons`), a `SelectTrigger size="sm"`, a `FilterMenu` or
+  `TimeRangeFilter` with `compact`, and a switch of size `PANEL`. Their order is the page's own
+  buttons, then the docs button the frame adds, then the three dots. `ShellPage` and `Studio`
+  keep that order by themselves: each holds a slot after the docs button
+  (`lib/shell-menu-slot-context.ts`), and `<MoreMenu header>` draws itself in that slot through a
+  portal, at 32px, wherever it is written among the actions. So a screen never places the three
+  dots by hand, and focus order is the order on screen. Without `header` the menu stays where it
+  is written, at the 36px of a toolbar.
+- `Studio` (`components/shell/studio.tsx`) is the frame of an editor: the place where one thing is
+  made, such as an automation, a template or a broadcast that is still a draft. While one is on the
+  page the sidebar tucks away (`AppShell` holds `studio` in its context, and `Studio` sets it while
+  it is mounted), so the work gets the whole window. It has a bar on the page ground (the way
+  back with its name, the title, badges, then the actions and the docs button of the layout) and
+  under it one rounded frame that fills the rest, in which the screen lays out its panes. Nothing
+  scrolls but the panes. The way back is a link with the go-to keys of the list in its hint. Its
+  parts: `StudioTitle` is the title, which becomes a field when it is clicked (Enter or leaving it
+  renames, Escape gives up). The field is exactly as wide and as high as the words it replaces,
+  with a ring in place of a border, so clicking the name moves nothing beside it: it sits in a
+  one-cell grid with a hidden copy of its text, which gives it its width. `StudioFigures` is a row of small totals with their detail in a hint,
+  and `StudioPane` is one pane with a title row. `SegmentedTabs` takes `barClassName` and
+  `trailing`, which is how a studio puts its tabs and its figures on one row above the panels.
+- `ShellMobileBar` is the one bar a phone gets: the button that opens the navigation, and the logo.
+  A studio hides it: its own bar has the way back.
+- `EmailPreview` (`components/email-preview.tsx`) draws a message the way an inbox shows it: the
+  subject and the sender on a small head, and the body under it as a sheet on the page ground, at
+  a desktop width or a phone's. HTML is only ever drawn inside `EmailBodyFrame`, and a message
+  with no HTML shows its plain text. The version history of a template uses it. The template and
+  the broadcast studios show `EmailPreviewBoard` instead (The email editor).
+- Beside them, at the root of `components`: `Breadcrumbs`, `CommandMenu`, `PropertyList`,
+  `Timeline`, `IconTile` and `UsageMeter`.
+- `ShellStatusBar` is the footer: a thin bar with two slots. On the dashboard it holds "Ask
+  anything" and nothing else. Docs and Status are in the account menu at the foot of the sidebar
+  (`ShellUserMenu`): Docs opens the developer docs, and Status opens the status page, with the
+  state of this workspace's services as a dot beside the word. The dot says the state in words
+  while the pointer is on it, and a screen reader hears it with the item. Every item of a shell
+  menu has an icon: `ShellMenuAction` requires one. An item takes `external` to open in a new
+  tab and `mark` for a small mark beside its label. The status page is the address
+  in `VITE_PUBLIC_STATUS_URL` (`statusPageHref` in `lib/site-urls.ts`), and the product's own
+  `/status` page while that is empty. The footer of the site links to the same place.
+- `PlanUsage` is the card at the foot of the sidebar: the plan and its limits as meters. With
+  `href` the whole card is one link (the plan's name is the link, stretched over the card), so
+  there is no "Manage" beside it. The foot of the sidebar has no line above it: the list above
+  fades out as it scrolls. The dashboard gives it the two sending limits only (emails and marketing), with no
+  reset date: every other limit is on the Usage tab of the settings. Given more items than
+  `visible` and both `moreLabel` and `lessLabel`, it shows the closest to their limit and unfolds
+  to all of them, which the catalog still shows.
+- `ScrollFade` (`components/scroll-fade.tsx`) is the area that scrolls: a `div` that fades its
+  content out at the top edge once something is above, and at the bottom edge while something is
+  below (`useScrollEdges`, and a mask of 32px). Every area that scrolls is one, so a list never
+  ends on a hard cut: the navigation of the sidebar, the page column (`ShellMain` does the same
+  on its `main`), the thread of the assistant, the body of a dialog, the panes of a studio, a
+  sheet's body and the preview of an email. Menus do not fade. Write a new scrolling area as
+  `<ScrollFade>`, never as a bare `overflow-y-auto`. With `horizontal` it scrolls sideways and
+  fades the left and the right edge instead (24px), as the row of the email preview board does.
+- A page has one width. `ShellPage` centres its content at 1320px on every screen of the
+  dashboard and the catalog (`SHELL_PAGE_CLASS`), so nothing shifts sideways from one page to the
+  next. There is no wide or narrow variant: a page that needs less lays its content out inside.
+- In a `SettingsRow` the `badge` sits beside the title and only an `action` goes to the end of
+  the row, so a mark such as "Soon" is read with the thing it is about.
+- A tab switcher has an icon on every tab. `SegmentedTabs`, `SegmentedToggle`, `SegmentedLinks`
+  and `PageTabs` require `icon` on an item, so a tab without one does not compile, and no icon
+  appears twice in one switcher. Tabs switch between different things: the parts of a page, or two
+  lists with their own columns, such as Automations and Events. A switch between kinds of one list
+  is a filter, not tabs: Sent, Received and Suppressed are the first filter of the Emails toolbar
+  (`DashboardEmailKindFilter`), and choosing one goes to that page.
+- A code card with several languages (`CodeSamples`) carries its tabs in the head of the card
+  (`CodeTabList`, through `CodeFigure tabbed`): each tab has the mark of its language, and the
+  line under the chosen one sits on the border of the head, not above it.
+- **Dropdowns.** A dropdown is `Select` (`SelectTrigger`, `SelectValue`, `SelectContent`,
+  `SelectItem`, and `SelectGroup` with a `SelectLabel`), or `SearchSelect`, which is the same
+  thing for an array of options. A screen never decides whether a list is searchable: with
+  `SELECT_SEARCH_FROM` options (eight) or more the same trigger opens a popover with a search
+  field and the list under it (`SearchList`, so the arrow keys, Enter and the ranking are the
+  ones of every other search), and a shorter list opens the plain menu. The rows look the same in
+  both: a label, an optional `description` under it and `hint` at its end, and a check on the
+  chosen one. `custom` lets a person type a value that is not in the list: the field then says
+  "Search or type your own", a row "Use ..." follows the matches, never ahead of them, so Enter
+  on a partly typed word still picks the match, and `custom.normalize` cleans what was typed
+  (an event name). `SELECT_ANY_TEXT` is `custom` with no cleaning. The items are read from the
+  `SelectItem` elements themselves (`lib/select.ts`), which is why they stay direct children of
+  `SelectContent` or `SelectGroup`: a `.map`, a condition and a fragment are fine, an item
+  wrapped in a component of its own is not counted. The owner asked for this on 2026-11-29, on a
+  native `<datalist>` in the automation trigger: "this is not our dropdown ... dropdown
+  everywhere with search when multiple items". The browser's own `<select>`, `<datalist>` and
+  `<input list>` are refused by `house/dropdowns-are-shared`.
+- A switch that goes to another page is `SegmentedLinks`, which is the same pill made of links:
+  the views of an API method in the docs (REST, SDK, MCP tool) are one, with `COMPACT` because it
+  sits in a row after the words "View as".
+- `ApiReference` is a language switcher over `ApiSections`, which prints one block of code per
+  action with its endpoint and a copy button. The homepage and the catalog show it with every
+  form. The dashboard builds its docs panel on both (`DashboardApi`): four tabs, Guide, API, SDKs
+  and MCP, and under SDKs a second row with one tab per built language, Node.js and the CLI.
+  Every tab starts with the title and the lede of its page under `/docs` and one link, "Open in
+  the docs", which opens that page in a new tab. Guide lists the sections of the page's topic as
+  links to them (`DASHBOARD_API_GUIDES`), and a screen with no topic has no Guide tab and starts
+  on API. The docs content is fetched when the panel first opens, so the dashboard's own bundle
+  does not carry it. The panel opens beside the frame, where the assistant also opens, on the
+  same see-through ground, from the docs button (a book) every page gets from its layout through
+  `ShellActionsContext`, from the command menu and with the D key: not while typing, not under an
+  open dialog or menu, and not as the second key of G then D. The same button and key close it,
+  and so does Escape. The button shows the D on its face, like the main action shows its N, and
+  its tooltip only names it. The panel opens on Guide every time, and on API where the page has
+  no guide: the tab is not remembered, the SDK language is.
+- `AskPanel` is what the dashboard puts in the panel. Its header holds a new chat, earlier chats
+  (`history`, `onHistory`) and close. The panel is always on the right: there is no docking. Under the thread are numbered
+  example prompts (the keys 1 to 9 pick one while the prompt is empty), and the prompt can carry
+  the page as context (`context`, a chip that toggles) and files (`onAttach`, `attachments`). The
+  screen owns the conversation and passes `messages` in, each with any content, so the panel works
+  with whatever assistant sits behind it. `AskActionCard` is the content an assistant answers with
+  when it wants to change something: what will happen, the details, and a button to confirm. The
+  dashboard still wires all of it to canned answers (`hooks/use-design-system-ask.ts`). The prompt takes
+  the focus when the panel opens and after a new chat, focus returns to the button that opened the
+  panel when it closes, and the thread scrolls inside the panel only. Where the panel is drawn as
+  an example on a page, pass `autoFocus={false}`.
+- `ThemeSwitch` sets the theme: auto (the device's, and the default), light or dark. It is one
+  icon, the current choice, and a click steps to the next one. There is no menu. It writes through the same `next-themes` provider as the rest of the app, and it
+  keeps the app's wipe: the new theme grows in a circle from the icon.
+
+Every word these components show comes in as a prop, so they carry no copy of their own, except
+`ThemeSwitch` and the sidebar toggle, which read message keys the product already has.
+
+## Keyboard
+
+Everything works without a pointer, and a page says which keys it has.
+
+- `Kbd` draws keys as caps, one per key, with an icon for a modifier or an arrow (Command, Shift,
+  Enter) and no plus sign between them. A sequence reads "G then E".
+- `ActionButton` (`components/action-button.tsx`) is the main action of a page: a button that
+  shows its key and binds it (`<ActionButton keys="n">`). The key is off while a dialog or a menu
+  is open. One per page, and on the dashboard it is always N. With `bind={false}` it shows and
+  announces the key but leaves the listening to its owner, which is how the docs button shows
+  the D that the dashboard's layout listens for. A key belongs on the face of its button: a
+  tooltip is not the place a person learns it.
+- `DropdownMenuItem` marks a link that leaves the tab by itself. When it is rendered `asChild`
+  around a link with `target="_blank"`, it adds `NewTabMark` (`components/new-tab-mark.tsx`) at
+  the end of the row: an arrow pointing up and right, and "Opens in a new tab" for a screen
+  reader. Never draw that arrow at a call site.
+- An `ActionButton` may sit inside a `Hint`: it keeps its own ref beside the one the tooltip
+  passes down, so the key still presses it. A `Toggle` inside a `Hint` shows that it is pressed
+  through `aria-pressed`, because the tooltip overwrites the `data-state` the toggle would use.
+- `CommandMenu` (`mod+k`) is one surface: a prompt, sections of commands, each with its keys, and
+  a row of hints. The dashboard builds its sections in `lib/design-system-commands.ts`: the action
+  of this page, every page (with its go-to keys), what can be created, the settings, the theme
+  and help. A command with an `href` navigates, one with `onSelect` runs.
+- `useKeySequence` (`hooks/use-key-sequence.ts`) binds a lead key and what follows it. The
+  dashboard uses it for G then a letter (`DASHBOARD_GO_KEYS`).
+- `ShortcutList` draws the keys of a product in sections. The dashboard opens it with `?`.
+- A person can hide the keys ("Keystrokes" on the profile page, or the command menu). The choice
+  is `app:key-hints` in the browser and `data-key-hints="off"` on the root
+  (`lib/key-hints.ts`, `useKeyHints`), and one rule in `design-system.css` hides every `Kbd`.
+  So draw a key with `Kbd` and nothing else, and it follows the choice. The shortcuts keep
+  working. Content that is about the keys keeps them: wrap it in `data-key-hints-keep`, as
+  `ShortcutList` and the pages of the catalog do.
+- `AppShell` adds a "Skip to content" button as the first stop (`skipLabel`), binds `mod+b` to
+  the sidebar, and `ShellMain` announces the title of the page after a navigation.
+- Up and Down, Home and End move between the items of the sidebar and between the rows of a
+  `DataTable`. Enter opens a row. `/` focuses the search of a list.
+- A dialog with a form focuses its first field, Enter submits it and Esc closes it.
+- A create dialog on the dashboard is open while the address carries `?new=1`
+  (`useDesignSystemCreate`), so the command menu can open it from any page.
+- The pages were checked with axe in both themes. What it found is fixed in the components:
+  status text and small captions now pass 4.5 to 1, a tab always has its panel, key caps and
+  avatars are labelled once.
+
+## Motion
+
+- The highlight of the current item in the sidebar, the underline of `PageTabs` and the pill of
+  `SegmentedTabs` slide to their new place (`TabIndicator`).
+- The icon of a sidebar item leans and grows a little when the item is pointed at or focused.
+- A link inside the shell navigates with a view transition: the page column fades out and the next
+  one rises in, while the sidebar stays still (`shell-main` in `design-system.css`). Pass
+  `viewTransition` to a `Link`, or `{ viewTransition: true }` to `navigate`.
+- The content of a tab fades in (`TabsContent`, which also gives the tab its panel to point at).
+- The frame, the ask panel and the sidebar change size over 200ms.
+- The theme wipe marks the root with `data-theme-wipe` while it runs, so the page column is part
+  of the wipe and not of a page transition.
+- Everything that changes when it is pointed at changes over the same time and on the same curve,
+  on the site, the docs and the dashboard. The tokens are `--hover-duration`, `--hover-ease` and
+  the two lists of properties, `--hover-colours` and `--hover-properties` (`globals.css`). A base
+  rule gives them to every button, link, control with a role and element with a `hover:` class,
+  and Tailwind's own `transition` utilities read the same duration and curve. A component that
+  needs a transition of its own writes `transition-hover`, and never `transition-colors`,
+  `transition-opacity` or `transition-transform` for a hover. The owner asked on 2026-12-05 for
+  one shared hover everywhere ("this is very important"), and those narrow utilities were what
+  made a copy button or the trigger of a select jump while its neighbours eased: 125 of them
+  were replaced that day. A class with a `duration-`, an `ease-` or a `delay-` of its own is an
+  animation and not a hover, and keeps its list. An element whose inline style already moves it
+  (a motion component) eases its colours only, so the two do not fight.
+- An underline that appears on hover is `EASED_UNDERLINE_CLASS` (`constants/ui.ts`): the line is
+  always there and its colour comes in, because the line itself cannot ease. Never
+  `hover:underline`.
+- A text that changes while a person does something, such as a figure under a slider, sits in
+  `SteadyText`. It stacks every text the slot can show (`sizers`), unseen, in one grid cell, and
+  draws the current one on top, so the slot is as wide and as tall as its largest text at every
+  width of the screen and nothing around it moves.
+
+All of it stops when the person has animations switched off, in the product ("Animations" on the
+profile page, or the command menu) or in the system. Either one puts `data-animations="off"` on
+the root: `installPreferences` (`lib/preferences.ts`) keeps it in step with the stored choice
+(`app:animations`), with the system setting and with other tabs. The styles and the motion library
+read that attribute, so use `motion-safe:` for an animation class and `useStillMotion` in code,
+and a new animation follows it without more work.
+
+**Entrances on the public pages.** The owner asked on 2026-12-05 for every marketing page to
+move: every section, "the hero especially", on phones as well, "even 404 page". One component
+does it, and it is CSS.
+
+- `Reveal` (`components/reveal.tsx`) puts `data-reveal` on its element, with the travel, the
+  delay and the length as custom properties, and `globals.css` plays `reveal-in`: the element
+  comes from transparent and from a short distance. No motion library is involved. So a page
+  rendered at build time plays its entrances at first paint, before any script runs, and with
+  scripts off everything is simply there.
+- `when="load"` plays once as the page opens, and is for what a hero holds. The default,
+  `seen`, plays at first paint when the element is in view then. One that is below the screen
+  when the script starts is hidden (`wait`) and plays (`show`) when its top comes within 40px
+  of the bottom edge. The observer counts everything above that line as seen
+  (`REVEAL_MARGIN`), so a jump to the end of a page or a fast scroll leaves nothing hidden above
+  the reader. There is one shared `IntersectionObserver` for each margin (`lib/reveal.ts`).
+- The props: `from` (`up`, `down`, `left`, `right`, or `still` for a fade), `delay`,
+  `distance`, `duration`, `index` with `stagger`, and `as` for the tag.
+- A group moves in turn. `data-cascade` on a `Reveal` plays its children one after another,
+  60ms apart (`--cascade-step`), up to the tenth. `data-cascade="deep"` moves the grandchildren
+  instead, which is what a hairline grid needs (`bg-border grid gap-px` with filled cells): the
+  cells stay, what is in them rises, and the grey ground never shows through.
+  `data-cascade-rows` does the same for the rows of a table inside it.
+- Where it is: `HomepageSection` is a `Reveal` that only fades, so every section of every
+  public page comes in. Inside the sections, the headings and ledes, the fact strips
+  (`HomepageFacts`, `HomepageFactList`, `HomepageBandFacts`), `SiteSignposts`, `SiteRelated`,
+  the side of a `SiteBand`, the plate of a `SiteFigure`, the rows of `FaqList`, the closing
+  band, the rows of the blog and the sections of a post and of a legal page each have their
+  own. The not-found, error and offline pages are built from the same blocks.
+- The hero. A `PixelField` with `alive` fills in over 1.6 seconds the first time it is seen,
+  its densest squares first, then twinkles, and a slanted wave of brighter squares crosses it
+  every 5.6 seconds (`PIXEL_INTRO_*` and `PIXEL_WAVE_*` in `constants/pixel.ts`). It draws only
+  while it is on screen. The console rises in, each of its views swaps with a short entrance
+  and its rows cascade, the open tab of `FigureTabs` draws a bar that fills until the next view
+  (`turn`, `data-turn`), and the two stickers drop in and then float (`data-float`). The
+  stickers show on phones too, smaller.
+- With animations off nothing waits and nothing plays: every rule is under
+  `:root:not([data-animations='off'])`, the component hides nothing when `prefersStillMotion()`
+  says so, and a pixel field is drawn settled.
+- A line in a hero takes `when="load"`. Never animate a container that has a hairline ground:
+  use `deep`. Never give a `Reveal` a threshold a tall section on a phone cannot reach: the
+  default is any pixel, and a part of a section that never reaches its threshold stays hidden.
+
+**Waiting.** The owner asked on 2026-12-05 for a loader "dotted to our thing", everywhere.
+`PixelLoader` is nine squares in a grid, lit in a diagonal wave in steps, in the text colour.
+`Spinner` draws it, so every spinner in the product is that loader, and so are the busy mark of
+a `Button`, the loading toast, the save mark and the waiting rows of the site's figures. A
+`Skeleton` is a block cut into small squares with a highlight that crosses it in steps, which
+is what a table shows while its rows load and what a lazily loaded part of a page shows. The
+app's first paint and the dashboard while it asks for the workspace show the loader alone in
+the middle of the page. Loaders keep moving when animations are off, like a spinner did. Never
+draw a round spinner or a pulsing grey bar again.
+
+A status is a round dot (`StatusDot`), and `square` draws it as a small square, which is what
+the public footer uses. A list of questions (`FaqList`) is a plain disclosure since 2026-12-05:
+a button with `aria-expanded`, and the answer always in the page, `inert` while closed, opened
+by a transition of the grid row. It was a Radix collapsible before, which leaves a closed
+answer out of the HTML, so a crawler and a page's Markdown twin had the questions without the
+answers.
+
+## Empty states
+
+An empty state is still: a small tile with an icon, a title, a line and at most two buttons. It
+has no illustration and nothing in it moves. The owner sent the first version back on 2026-11-29
+(three plates that drifted over a dotted floor): "we don't want this big animation". Do not bring
+an illustration back.
+
+The tile is grey (`bg-muted`) everywhere: a page with nothing in it yet, a search with no match,
+an error and every small area. There is no coloured variant. A second version filled the tile of
+a blank page with its feature's tone, and the owner sent that back the same day, 2026-11-29: "all
+the empty states should be bg gray when the icon shows". A page with nothing in it yet passes its
+feature's `icon`, as `<EmptySlot icon={Globe} ...>`. A table does the same through
+`empty={{ icon, title, description }}`, and `dashboardEmpty` builds that for every list from
+`DASHBOARD_BLANKS`.
+
+Everything that can be empty says so with `EmptySlot`, and never with a line of grey text. That
+holds for a whole page and for the smallest area alike, and `size` fits the block to the place:
+the default for a page or a table, `COMPACT` for a card, a pane or a sheet (the ranking in a
+metrics card, the variables under a preview, an email with no body, the conditions of a step),
+`MENU` for a list inside a menu or a popover (a search with no match, the assistant's earlier
+chats). The title is five words at most,
+with no full stop, and the line under it says what would fill the place. `NothingToRank`,
+`EmailPreview`, `SearchList` and `AskHistory` draw theirs themselves, so a screen that uses them
+gets it for free.
+
+## The dashboard
+
+The dashboard started as a preview with sample data at `/design-system/preview`. It now lives at
+`/dashboard`, one route per screen, and every screen reads and writes through the API
+(`docs/dashboard.md` covers the routes, the data and the API). A new screen starts as a copy of
+one of them (`packages/app/components/dashboard/`, with its constants in the
+`constants/dashboard*.ts` files). The screens are listed in `constants/dashboard-screens.ts`.
+
+The sidebar has two groups, Messaging (emails, broadcasts, audiences, templates, automations,
+metrics) and Developers (domains, API keys, webhooks, logs). Settings open from the workspace
+menu.
+
+Every list page has the same anatomy:
+
+1. A title and a description of seven words at most.
+2. One key action, a small `ActionButton` on N, whose label comes from
+   `constants/dashboard-actions.ts`. It opens a create dialog. Buttons in a page
+   header are the small size, and there is no export button.
+3. A toolbar that is always there, also when the list is empty: a search (`/` focuses it), then
+   the filters, then a grid and list switch where both make sense (templates). The search sits at
+   the start of the row and everything else at its end. The row is `SHELL_TOOLBAR_CLASS`
+   (`constants/shell.ts`, `ShellPage` draws it) and the search takes `SEARCH_TOOLBAR_CLASS`
+   (`constants/ui.ts`): it grows to 384px and no further, and its margin takes the space between.
+   That holds for every row that spans its container. On a phone the search fills the row.
+   The switch is a `SegmentedToggle`: it looks like segmented tabs but is one choice with no
+   panels, so use it, and not tabs, to change how the same list is drawn.
+4. A `DataTable`, or a grid of `ThumbCard` (a thumbnail well, a title, a caption and a badge). The
+   well on the templates page holds the email itself: `DashboardTemplateThumb` gives `EmailThumb`
+   the template's HTML with its defaults filled in, once the card is on screen (`useInView`), and
+   a template with nothing written shows the sheet of grey bars.
+5. Two empty states: the one with the feature's icon and the action when nothing exists yet, a
+   shorter one when the search or a filter matches nothing (`dashboardEmpty` picks between
+   them). Both have a grey tile.
+6. `contentLabel="Results"` on `ShellPage`, a hidden heading before the list, so headings do not
+   skip a level and a screen reader can jump past the toolbar.
+
+The simple create dialogs are one component driven by a list of fields
+(`dashboard/dashboard-create-dialog.tsx`). The dialog waits for the API and stays open when the
+API refuses, so the person can fix the value and press Enter again.
+
+"New template" opens a gallery in place of that dialog (`dashboard/dashboard-starter-gallery.tsx`,
+with its state in `hooks/use-dashboard-starter-gallery.ts`). It is one dialog, 60rem wide and as
+tall as the window allows: a name field, a search, the categories as a filter select, and under
+them the cards, which are the only part that scrolls.
+
+- **The cards.** The first two are the blank starts, "Blank, from blocks" and "Blank, HTML". The
+  rest are the ready-made templates the API lists (`templates.starters`, `docs/dashboard.md`,
+  Starters). A card is a `ThumbCard`: `selected` draws its ring and `detail` is the two lines of
+  plain words under its title. The sheet in its well is an `EmailThumb`. Given `html` it draws
+  the real message in a locked `EmailBodyFrame`, 640px wide and scaled down to the card, and
+  without it the grey bars, which is what a card shows while its preview loads.
+- **The grid** is a `VirtualGrid` inside a `ScrollArea`, so only the rows near the view are in
+  the page. The area carries the fade of every scrolling area (`SCROLL_FADE_CLASS` on a wrapper,
+  `useScrollEdges` on the viewport), since a `VirtualGrid` needs a `ScrollArea` and not a
+  `ScrollFade`.
+- **The looks.** A ready design comes in six looks. While one is picked, the foot shows all six
+  as small sheets (`DashboardStarterStyleChoice`, one `DashboardStarterLook` each): the real
+  message drawn in that look, with its name and a line about it in the hint. A click picks the
+  look and the picked card is drawn again in it. They are buttons with `aria-pressed`, and they
+  sit in the foot, whose height they do not change, so picking a card moves nothing.
+- **Previews** come from `templates.starter`. A card asks for its preview only while it is on
+  screen (`useInView`), and `hooks/use-dashboard-starter-previews.ts` sends the requests one
+  after another, so the API compiles one starter for a request and never a batch. What arrived is
+  kept for the session.
+- **Picking.** Picking a starter puts its name in the name field unless one was typed, and shows
+  the style select in the action band, with a line about each style: choosing one draws the
+  picked card again in that style. A search or a category that hides the picked card goes back
+  to the first blank card.
+- **Keys.** The cards are a listbox and one stop for the Tab key. The arrows, Home and End move
+  the pick and bring it into view, and Enter creates. Enter or the down arrow in the search goes
+  to the cards, to the first match. The band shows the arrow keys (`KeyHints`, a row of key caps
+  with a word each), the search shows its `/` and the create button its Enter.
+- **Empty.** A search with no match and a list that did not load each have their `EmptySlot`,
+  and the two blank cards stay above both. A card whose preview did not load says so in its well.
+
+The other screens: one email and one domain as pages, and three studios (`Studio`, above): one
+automation, drawn as a flow that can be edited, one template and one broadcast that is still a
+draft. Opening or creating one of those goes into its studio, and the way back leads to its list.
+Then metrics (a domain filter, an event filter and the shared time filter, with every figure, line and
+table following them), and settings as tabs chosen by `?tab=` (usage, billing, team, integrations,
+unsubscribe page, documents and general, one file per tab, registered in
+`constants/dashboard-settings-tabs.ts`).
+
+Around every screen: the sidebar with the logo, the theme icon, the workspace switcher, the
+search, the plan card and the account menu (profile, docs, status, the design system and sign
+out), and a bar under the frame with "Ask anything" (which opens the ask panel, `mod+j`).
+
+The API reference is generated, not written by hand. The panel asks the API for its own list of
+methods (`methods.list`), `constants/dashboard-api.ts` says which namespaces belong to which page,
+`lib/dashboard-api.ts` turns a method into an action (the route, the call and its sample values)
+and `lib/design-system-api.ts` prints each one in the ten forms. A method added to the API shows
+up in the panel with no change here. The Agents and cURL forms are real: they name the MCP
+endpoint and the API address of the running app. The package, the class, the command and the
+environment variables of the other forms come from one constant, `DESIGN_SYSTEM_API_SLUG`, and
+those packages do not exist yet. The catalog keeps one written sample (`DESIGN_SYSTEM_API_RESOURCES`)
+so the reference component can be shown without an API.
+
+New screens are added as new routes built on the shell. The old screens and their sidebar are left
+as they are until each is replaced.
+
+## The email editor
+
+A template or a broadcast built from blocks is edited in the Design tab of its studio. Both
+studios draw it with one component, `DashboardDesignEditor`
+(`components/dashboard/dashboard-design-editor.tsx`), and neither holds a copy of it. It is three
+panes in one container grid (`DASHBOARD_DESIGN_LAYOUT_CLASS`): the rail, the stage and the
+inspector. Below 48rem of container width only the stage is shown, with a line that says to widen
+the window. The catalog shows the parts on their own at `/design-system/email-editor`.
+
+- **The shared frame.** `DashboardDesignEditor` is the tabs (`SegmentedTabs`, with two switches
+  beside them while Design is open: light or dark, and desktop or phone) and everything in the
+  Design tab: the rail, the subject field over the canvas, the inspector, the note for a narrow
+  window and the render hook. It also sets `DashboardDesignImageHostingContext`, which tells the
+  inspector that it sits in the dashboard and may ask the API about images. Leaving the Design
+  tab saves first, so the other tabs show what is stored. A studio passes what is its own: the
+  tab items (every one has an icon), the subject and its placeholder, the names the inspector
+  offers as variables with the heading of that menu, the content of the Preview tab, and the
+  fields of the third tab, which the frame puts in one card that submits on Enter.
+  `dashboard-template-design.tsx` passes the template's variables, its preview with the defaults
+  and Settings (From, Reply to, Alias). `dashboard-broadcast-design.tsx` passes the names a
+  broadcast fills for each contact, the preview filled with the sample contact and Details
+  (Audience, Topic, From, Reply to). A third thing built from blocks gets its own small file like
+  these two, never a copy of the frame.
+- **The bar of a studio** shares its parts the same way: `DashboardDesignUndo` is undo and redo
+  with their keys, shown while a design is open, and `DashboardDesignConvertItem` with
+  `DashboardDesignConvertDialog` is the menu item and the question for "Turn into HTML" and
+  "Design with blocks". The second is also a button in the bar while the thing is written as
+  HTML, because blocks are the main way to build and nobody should have to find it in a menu.
+  The words that differ between a template and a broadcast are a `DashboardDesignConvertCopy`.
+- **A template with nothing in it** opens on `DashboardTemplateStart`: the gallery below drawn
+  inside the studio's frame, with a title, the search, the categories, the cards and a foot that
+  holds the keys, the look and one button. The toolbar and the cards are
+  `DashboardStarterBrowser`, which the dialog draws too, so there is one gallery in two frames.
+  `useDashboardStarterGallery` takes `named: false` here: the template has its name already.
+
+- **The model** is the API's: a `DashboardDesign` of `DashboardDesignBlock`s whose kinds are the
+  React Email components (`@repo/api/types/interfaces/dashboard-design`,
+  `@repo/api/constants/dashboard-design`). The panes never invent a field, a kind or a style
+  property: which fields a kind has is `DASHBOARD_DESIGN_KIND_FIELDS`, and the allowed style
+  properties and their value patterns are `DASHBOARD_DESIGN_STYLE_PROPERTIES`. A value that the
+  server would refuse stays in its field, marked, and is not written into the design.
+- **One place for each rule.** `lib/dashboard-design.ts` holds every change to a design (new
+  block, update, remove, duplicate, move among siblings, `designPlanAction`) and the two checks
+  the server also makes: `designFits(parent, kind)` (a Row takes Columns only, a Column sits in a
+  Row only, and only Section, Row, Column and Container take children) and `designIsLegal(body)`
+  (those, 500 blocks and 8 levels). The canvas and the layers call them before they change
+  anything. Never write that rule again in a component. The label and the icon of a kind are
+  `DASHBOARD_DESIGN_KIND_DETAILS` (`constants/dashboard-design-panels.tsx`), used by the palette,
+  the layers, the inspector and the canvas toolbar.
+- **The canvas** (`DashboardDesignCanvas`) paints the HTML `templates.render` answers, with its
+  marks (`data-block` on each block, `data-variable` around each variable in text, `data-page` on
+  the page wrapper), into a shadow root, so the app's styles and the email's never meet. It owns
+  that DOM: React renders nothing into it. The HTML is parsed and made inert first (scripts,
+  frames, event handlers and `javascript:` addresses are dropped), because Markdown lets raw HTML
+  through. A click selects, the selected block gets an outline in the foreground colour and a
+  small bar (drag handle, kind, a menu of actions with their keys), a double click or Enter edits
+  its text in place as plain text (mod+Enter or leaving commits, Escape cancels), and a variable
+  is one unit while editing. Dragging lands by parent and position, not by a flat index, and a
+  drop that would break a rule goes to the nearest legal place or is refused with a line that
+  says why. `width` and `scheme` choose the view (The views, below).
+- **The fence around the canvas.** Custom code is stored and compiled exactly as it was written,
+  and one member's code is painted in another member's session, so the canvas is the only fence.
+  It has three parts. `lib/dashboard-design-canvas-inert.ts` cleans the parsed document: it drops
+  `script`, frames, `object`, `embed`, `link`, `meta`, `base`, `foreignObject` and the SVG
+  animations that aim at `href`, every `on*` attribute, `srcdoc`, `ping`, `contenteditable`,
+  `autofocus`, the attributes that open something over the page without a script (`popover`,
+  `popovertarget`, `command`, `commandfor`, `interestfor`) and every `javascript:`, `vbscript:`
+  or non-image `data:` address in a URL attribute or a `srcset`, and it turns each `form` into a
+  `div`. `lib/dashboard-design-canvas-css.ts` reads every style sheet of the email with the
+  browser's own CSS parser and writes it out again without `@import`, without `@font-face` and
+  without any rule that names `:host`, `:scope`, `::slotted` or `::part`, the selectors that
+  reach the element the canvas hangs on. A font is still loaded, from a sheet in the document,
+  but never under a family name the app itself uses. And the host element has `contain: paint`:
+  every `position: fixed` or oversized box inside is measured against it and cut by it. That
+  rule is on the host on purpose, because the email's CSS can restyle anything inside the shadow
+  root and nothing outside it.
+- **A custom code block on the canvas.** Its wrapper carries `data-block` and `data-raw`. A tag
+  left open in the code would take the blocks after it with it, so the canvas cuts the code out
+  of the compiled HTML before parsing it and parses each block's code on its own, from the design
+  that HTML was made from (`render.body`, the `drawn` prop). Inside a wrapper the editor's marks
+  (`data-block`, `data-variable`, `data-page`, `data-raw`, `data-canvas-*`) are taken off, every
+  child is `inert` and whatever could take focus gets `tabindex="-1"`. So a click anywhere
+  selects the block, and nothing inside is edited, focused, followed or submitted. An image in
+  custom code that does not load becomes a transparent pixel of the same size, not the stand-in
+  a block image gets.
+- **The views.** The switches of the frame pass `width` and `scheme`. Inside the dashboard the
+  email's style sheets never meet a phone or a dark system, so the same CSS pass rewrites them.
+  Width queries (`min-width` and `max-width`, also with `device-`, with or without
+  `only screen and`) become container queries against `[data-canvas-device]`, the box the paper
+  sits in, which is as wide as a phone in the phone view. In the desktop view that box is never
+  narrower than 640px: a narrower pane scales it down with `zoom`
+  (`use-dashboard-design-canvas-fit.ts`), so phone rules do not fire because a window is small.
+  `prefers-color-scheme` goes through `schemedEmailCss` (`@repo/ui/lib/email-body-frame`), which
+  turns the scheme being shown on and the other one off, whatever the dashboard's theme or the
+  system says. The paper itself goes dark only when the email declares a dark scheme or paints
+  no colours of its own, the rule the Preview board follows. Other media queries are left alone.
+  A block that is hidden in the view being shown (`only`) keeps its row in Layers, with a small
+  device icon, and selecting it puts a line under the canvas that says where it shows.
+- **The rail** (`DashboardDesignRail`) has two tabs. Blocks is the palette: single blocks, column
+  pieces (there is no bare Row or Column to add: "Two columns" and "Three columns" add a Row with
+  its Columns, with `stack: true`, and Layout has a spacer too) and ready pieces: a hero, an
+  image beside text, a quote, a callout, a button row that stacks on a phone and a footer with
+  the unsubscribe link. Custom code is a block under More. A click
+  adds after the selection, a drag hands the block to the canvas through
+  `lib/dashboard-design-drag.ts`. Layers is the tree of the email, with reorder by drag under the
+  same rules.
+- **The inspector** (`DashboardDesignInspector`) shows the selected block: a breadcrumb up through
+  its parents, its own fields, then typography, spacing, size, background and border, then three
+  sections that stay closed until they hold a value or are opened, then its actions. Phone has
+  "Show on" (all devices, desktop only, phone only) and, for a Row, "Stack columns on a phone".
+  Dark mode has the text, background and border colour for dark, with the light value as the
+  placeholder. Advanced has the class names, checked against the API's pattern, with `r-` kept
+  for the email's own rules. The per-block phone overrides (`phone`) are in the model and have
+  no controls yet. With nothing selected it shows the page: preview text, width, padding,
+  background, the base type, web fonts, the page's dark background and text colour, and Custom
+  CSS. A custom code block has a Code section: `DashboardDesignCodeField` is the `CodeEditor`
+  with the variable menu and a button that opens `DashboardDesignCodeDialog`, the code beside a
+  live preview in a sandboxed `EmailBodyFrame` (mod+Enter applies, Escape leaves it as it was).
+  Custom CSS uses the same field and dialog, and its preview is the whole email with the CSS
+  being typed. Text over its limit, and CSS with a word the API bans, stays in the field with
+  the reason and is not written into the design. When the server refuses a design, the line
+  under the canvas shows its message. A text field offers the variables the studio passes in (a template's own names,
+  or the names a broadcast fills for each contact), under a heading that
+  `DashboardDesignVariablesHeadingContext` carries; an address takes a variable only
+  as its whole value, and says so. An image is added by its address or uploaded from the
+  computer. Under the address the inspector shows the image and says which host serves it, or
+  that no image shows there (`lib/dashboard-design-image.ts`,
+  `dashboard-design-image-source.tsx`). A new image has an empty address and a line that says
+  what to paste. Inside a studio four more parts follow (`docs/dashboard.md`, Image hosting):
+  - `DashboardDesignImageCopy` says what happens to the image: "Copying this image", "Copied.
+    Emails link our copy." or "Not copied." with the reason, "Emails link the address as it is."
+    and Try again. `use-dashboard-design-image.ts` asks `images.add` once for an address, after
+    the image has loaded in the browser and the address has stood still, and never for an
+    address that shows no image. It follows the image after that, so a copy removed in the
+    dialog reads "Its copy was removed." and is not made again by itself. With hosting off the
+    line says so, and an `http` address is told that only `https` is copied.
+  - `DashboardDesignImageLibrary` is "Your images": the ready images of the workspace as
+    thumbnails (`DashboardDesignImageThumbs`, the one component for a row of image buttons). A
+    click puts the address of one into the block. Empty, it is an `EmptySlot` with an icon.
+  - "Manage images" opens `DashboardImagesDialog`: a `DataTable` of every image with its status,
+    size and host, a search, paging, "Try again" on one that failed and "Remove" behind
+    `DashboardRemoveDialog`.
+  - Upload sits beside Manage images, above "Your images". It is a real button that opens a
+    hidden, labelled file input (`ImagePicker`), and the whole image part is a `FileDropZone`,
+    so a file dropped on it is taken too, under a dashed overlay that names the kinds and the
+    limit. `use-dashboard-image-upload.ts` checks the file first (`preflightImageFile` with the
+    `DESIGN_IMAGE` kind, which has no crop, and the 5 MB limit), calls `images.upload` and puts
+    the address of the file into the block. The line under the image reads "Uploading this
+    image", then "Uploaded. Emails link this file." (on a local API: only this computer can open
+    it), or "Not uploaded." with the reason, which is a toast as well
+    (`DashboardDesignImageNote` is the one line all these states use). An uploaded file is
+    named by its file name in "Your images", and the Images dialog has its own Upload button
+    and shows its status as Uploaded.
+  While storage is not connected none of these is drawn: the inspector says nothing about
+  copies and offers the other images of the email ("Used in this email"). The catalog shows the
+  inspector without the context, so it draws no part that needs the API.
+  Web fonts are added by address too, and stay where they are: the page inspector has a "Web fonts"
+  section that adds a font by the address of its file (`dashboard-design-fonts.tsx`), the font
+  select lists them above the email-safe stacks through `DashboardDesignFontsContext`, and the
+  canvas copies the `@font-face` rules of the compiled HTML into the document, because a browser
+  ignores them inside a shadow root.
+- **The preview** (`DashboardPreviewPane`) is a board, `EmailPreviewBoard`
+  (`packages/ui/components/email-preview-board.tsx`): the same message in four frames side by
+  side, desktop light, desktop dark, phone light and phone dark, each under its name. A frame is
+  680px or 390px wide, so the email's own `max-width` rules apply by themselves. In a pane
+  narrower than a desktop frame the frames are drawn smaller together (CSS `zoom`, never below
+  three quarters), so one fits with the edge of the next in view. The email inside still measures
+  680px or 390px. The row is a
+  horizontal `ScrollFade`, and inside it the frames scroll up and down together while their
+  names stay. The frames area takes the focus, and the arrow keys scroll it both ways. The two
+  switches in the title row of the pane, device and theme, bring a frame into view, and they
+  follow the row when it is scrolled by hand: the frame nearest the left edge is the chosen one.
+  Dark is made before the email is framed (`lockedEmailDocument(html, scheme)` in
+  `lib/email-body-frame.ts`): every `(prefers-color-scheme: dark)` in a `<style>` or a `media`
+  attribute becomes a feature that is always true and every `(prefers-color-scheme: light)` one
+  that never is, and the reverse for a light frame, so no frame follows the system. The default
+  colours go dark only when the email declares `color-scheme` with dark or sets no colour of its
+  own. An email with its own colours and no dark rules looks the same in both, and a line under
+  the board says that some mail apps darken more. A sheet takes the colours
+  of its scheme, whatever the theme of the dashboard. With nothing written the board is one
+  `EmptySlot`, and the catalog draws it with a sample that has dark rules and phone rules.
+- **State** is two hooks. `use-dashboard-design-editor.ts` holds the selection and the undo
+  history of the design (a `revision` that the canvas repaints on, and that the inspector's typed
+  drafts reset on through `FieldDraftReset`). It is given the design the draft holds, so a design
+  that arrives from outside (the assistant, a restored version) becomes a step of the same
+  history, and a design that goes away (the template became HTML) empties it. `use-dashboard-design-render.ts` asks the server for
+  the HTML a moment after the last change and keeps the previous one meanwhile. A studio gets the
+  first one through `use-dashboard-studio-design.ts`, which reads and writes the `design` of the
+  draft its autosave holds.
+- **A new kind of block** is added in the API first (the kind, its fields, the schema and the
+  compile), then in `DASHBOARD_DESIGN_KIND_DETAILS` and the palette. Nothing else needs to know.
+
+## Words on a page
+
+Two limits, counted in words, hold on every screen of the new look:
+
+- The description under a page title is seven words at most. "Every message this workspace has
+  sent." A page always has one, an empty page included.
+- An empty state is five words at most, for its title and for its line. "No domains yet" and
+  "Verify a domain to send."
+
+## Menus and dialogs
+
+Every control that takes input (a field, a select, a filter, a search) has the same hairline,
+`--input`, and no shadow, so two of them side by side match. A block of code is one surface with
+its caption on a hairline.
+
+Dropdown menus, context menus, selects, popovers, the command menu and dialogs share one floating
+surface: the popover colour of the theme (in the dark the same near-black as a card), a hairline
+and the overlay shadow. A dialog is that one surface with a title, the body and a band of actions
+at the foot, and its close button is a plain cross (Esc still closes it). All of it comes from the
+tokens and the `ds:` variant, so a menu or a dialog needs no classes of its own to match.
+
+Two things on the public site open over a page and do not use that soft surface: the menus of
+the header and the prompt card of the hero. Until 2026-12-05 they did, with a large radius and a
+blurred shadow, and the owner said of both that they did not match ("the dropdown somehow don't
+match the theme"). On a page made of hairline cells, tags and stickers, a soft bubble is the one
+thing from somewhere else. They take the edge of a tag and a sticker instead:
+
+- `EDGE_SURFACE_CLASS` (`constants/tones.ts`) is that edge: the card colour, a two pixel border
+  and a hard shadow, both in the edge colour of the tone, and no blur. `Sticker` is drawn with
+  it, `NavigationMenu` frames its panel with it, and `PopoverContent` takes it with
+  `surface={POPOVER_SURFACES.EDGE}`. The default, `SOFT`, is the surface above.
+- Inside such a panel there are no cards and no rounded rows. It is cells divided by hairlines.
+  The name of a group is a stamp (`STRIP_LABEL_CLASS`) on a line of its own, a row lights up
+  from edge to edge, and its icon tile turns solid under the pointer (`ListItemContent`). What
+  used to be a card beside the links is a cell whose head is a dot ground that holds a solid
+  tile (`ToneTile`), with the words on plain ground under it.
+- A panel that hangs from something inside a toned section takes that section's `data-tone`, so
+  its edge is the edge of the tag beside it. The hero's prompt card is blue for that reason. The
+  header is in no section, so its menus are neutral.
+- The dashboard does not use it. Its menus, selects and popovers stay soft.
+- Two more things take the edge since 2026-12-05. A `TooltipContent` with
+  `variant={TOOLTIP_LOOKS.EDGE}` is a small card with no arrow, for a state worth a sentence:
+  the footer's status opens one. A `DropdownMenuContent` with `EDGE_MENU_CLASS`, and
+  `EDGE_MENU_ITEM_CLASS` on its items, is a menu of square rows divided by hairlines: the menu
+  behind Copy page in the docs is one. Give either a `data-tone`, since both are drawn outside
+  the page's own tone.
+
+## The logo
+
+`ProductLogo` and `ProductMark` (`packages/ui/components`) draw the logo and its mark from the
+paths in `packages/ui/constants/product-logo.ts`. The logo is the owner's own drawing, given on
+2026-12-05 with the product's name: a mark and the name in lowercase letters. It is the only
+form of the logo, so the name is never set in capitals beside the mark. The letters take the
+text colour. The mark is the blue tone (`fill-tone` under `data-tone="blue"`), so it is the same
+blue as every blue thing on the site and the lighter one in the dark theme. `mono` draws the
+mark in the text colour too, for a mark inside a filled tile or a logo set in muted text. The
+tab icon is the mark in `PRODUCT_MARK_COLOR`, since a tab icon cannot read the page's tokens.
+The dashboard's sidebar, the site's header and footer, the docs bar, the sign-in page and the
+catalog show it (`docs/dashboard.md`, The homepage). On the site it carries a second line, "by"
+and the platform's logo. `AppLogo` draws that logo: the platform's mark in its own red and its
+name as outlines in the text colour. The outlines are one path in
+`apps/api/src/constants/app-logo.ts` (`APP_LOGO_NAME_PATH`), worked out on 2026-12-05 from the
+glyph table of the platform's own repository, which is how that repository draws its logo
+files. So the logo needs no font, and it changes only when that path is made again. A lockup with a credit to the project this one is built on
+existed and was removed on 2026-11-29, because no screen showed it.
+The old screens still draw `AppMark` and the name from `APP_CONFIG`: moving the whole product to
+the new name and mark is a change to that config and to the brand files it generates
+(`docs/naming.md`), and has not been made. When it is made, the credit needs its own entry in the
+config first, because today it reads the same name and mark the rename would replace.
+
+`ThemeSwitch` holds all three of its icons in the page and CSS shows one, by
+`data-theme-choice` on the root, which the pre-paint script sets from the stored choice. A page
+made at build time therefore shows the right icon from its first frame, where the old control
+swapped it when the browser took over. `PixelGlyphs` draws digits as squares (`PIXEL_GLYPHS`,
+five by seven), a few of them at a lighter strength and a few blinking: the code on the
+not-found, error and offline pages.
+
+The mark of another company is never drawn by hand. `LanguageMark` draws one from `BRANDS`
+(`constants/docs.ts`, paths and colours of the icon set), in that company's colour.
+`ProviderMark` draws the mark on a sign-in button: Google's G is the company's own file, kept as
+a data address in `constants/provider-marks.ts`, because its rules allow no redrawn and no
+one-colour G, and GitHub's is the one-colour mark its rules ask for. The owner asked on
+2026-12-05 for the two to be coloured, and GitHub's mark has no coloured form.
+
+## Switching it on
+
+One screen at a time: build the screen on `AppShell`, and call `useDesignSystemScope()` in its
+layout. Everything it renders, portals included, takes the system while it is mounted.
+
+For the whole app: move the three scoped blocks of `design-system.css` onto `:root` and `.dark`,
+replace the defaults of the shape tokens with the system's values, delete the attribute and the
+hook, and strip the `ds:` prefix from every class that has one, removing the class it overrode.
+Call sites that hard-code a pill (`rounded-full` on a control) then need the same swap to
+`rounded-control`, which is the bulk of the work.

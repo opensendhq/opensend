@@ -1,0 +1,1 @@
+export type PageEnvelope = Record<string, unknown> & { data?: Array<unknown>, hasMore?: unknown }

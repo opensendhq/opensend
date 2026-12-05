@@ -1,0 +1,60 @@
+{
+    "name": "@nextmail/sdk",
+    "version": "0.1.1",
+    "private": true,
+    "author": "Nextmail",
+    "license": "UNLICENSED",
+    "description": "The official TypeScript SDK for the Nextmail API. Send email and broadcasts, work with threads, drafts, labels, templates, rules, webhooks, tracking, contacts, audiences, sign-up forms, domains, suppressions, files, API keys, roles, members and mailbox imports from code.",
+    "type": "module",
+    "main": "./index.cjs",
+    "module": "./index.js",
+    "types": "./index.d.ts",
+    "exports": {
+        ".": {
+            "import": {
+                "types": "./index.d.ts",
+                "default": "./index.js"
+            },
+            "require": {
+                "types": "./index.d.cts",
+                "default": "./index.cjs"
+            }
+        },
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "index.js",
+        "index.cjs",
+        "index.d.ts",
+        "index.d.cts"
+    ],
+    "engines": {
+        "node": ">=20"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "scripts": {
+        "prepublishOnly": "bun -e \"const dirty=Bun.spawnSync(['git','status','--porcelain','--','..']).stdout.toString().trim();if(dirty){console.error('Refusing to publish: the worktree has uncommitted changes, so the published bytes cannot be traced back to a commit.');process.exit(1)}\""
+    },
+    "sideEffects": false,
+    "homepage": "https://nextmail.sh/docs/sdk",
+    "bugs": {
+        "url": "https://nextmail.sh/contact"
+    },
+    "keywords": [
+        "nextmail",
+        "sdk",
+        "api",
+        "api client",
+        "email",
+        "email api",
+        "send email",
+        "transactional email",
+        "inbox",
+        "mailbox",
+        "email templates",
+        "webhooks",
+        "typescript"
+    ]
+}

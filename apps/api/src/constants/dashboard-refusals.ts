@@ -1,0 +1,517 @@
+import { DASHBOARD_ERROR_CODES, DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
+import type { DashboardRefusalDetail } from '#api/types/interfaces/dashboard'
+import type { DashboardRefusal } from '#api/types/types/dashboard-sets'
+
+export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusalDetail> = {
+  [DASHBOARD_REFUSALS.DOMAIN_INVALID]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'Give a domain name such as mail.example.com, without a protocol or a path.',
+    messageKey: 'errors.dashboard.domainInvalid',
+  },
+  [DASHBOARD_REFUSALS.DOMAIN_TAKEN]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'This workspace already has that domain.',
+    messageKey: 'errors.dashboard.domainTaken',
+  },
+  [DASHBOARD_REFUSALS.DOMAIN_NO_PROVIDER]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'No sending provider is connected yet, so this domain has no records to check.',
+    messageKey: 'errors.dashboard.domainNoProvider',
+  },
+  [DASHBOARD_REFUSALS.EMAIL_NO_BODY]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'Give the email a text body, an HTML body, or both.',
+    messageKey: 'errors.dashboard.emailNoBody',
+  },
+  [DASHBOARD_REFUSALS.EMAIL_DOMAIN_MISSING]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'The from address must be on a domain this workspace has added and verified.',
+    messageKey: 'errors.dashboard.emailDomainMissing',
+  },
+  [DASHBOARD_REFUSALS.AUDIENCE_MISSING]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'There is no audience with that id in this workspace.',
+    messageKey: 'errors.dashboard.audienceMissing',
+  },
+  [DASHBOARD_REFUSALS.BROADCAST_SENT]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'This broadcast has already been sent.',
+    messageKey: 'errors.dashboard.broadcastSent',
+  },
+  [DASHBOARD_REFUSALS.BROADCAST_PAST]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'The time to send at must be in the future.',
+    messageKey: 'errors.dashboard.broadcastPast',
+  },
+  [DASHBOARD_REFUSALS.ALIAS_TAKEN]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'This workspace already has a template with that alias.',
+    messageKey: 'errors.dashboard.aliasTaken',
+  },
+  [DASHBOARD_REFUSALS.WEBHOOK_URL]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'Give a public https address, such as https://example.com/hooks/mail.',
+    messageKey: 'errors.dashboard.webhookUrl',
+  },
+  [DASHBOARD_REFUSALS.MEMBER_TAKEN]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'That person is already in this workspace.',
+    messageKey: 'errors.dashboard.memberTaken',
+  },
+  [DASHBOARD_REFUSALS.OWNER_STAYS]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'The owner of a workspace cannot be removed.',
+    messageKey: 'errors.dashboard.ownerStays',
+  },
+  [DASHBOARD_REFUSALS.WORKSPACE_NAME]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'Send the name of the workspace as confirm, exactly as it is written, to close it.',
+    messageKey: 'errors.dashboard.workspaceName',
+  },
+  [DASHBOARD_REFUSALS.WORKSPACE_PAID]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'This workspace is on a paid plan. Cancel the plan on the billing page, then close it.',
+    messageKey: 'errors.dashboard.workspacePaid',
+  },
+  [DASHBOARD_REFUSALS.OWNER_ROLE]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'The owner keeps that role until ownership is handed over.',
+    messageKey: 'errors.dashboard.ownerRole',
+  },
+  [DASHBOARD_REFUSALS.DOMAIN_LIMIT]: {
+    kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
+    message: 'This workspace has every domain its plan allows. Remove one, or move to a larger plan.',
+    messageKey: 'errors.dashboard.domainLimit',
+  },
+  [DASHBOARD_REFUSALS.EMAIL_LIMIT]: {
+    kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
+    message:
+      'This workspace has sent every email its plan allows this month. Sending starts again on the first of the month, or move to a larger plan.',
+    messageKey: 'errors.dashboard.emailLimit',
+  },
+  [DASHBOARD_REFUSALS.MEMBER_LIMIT]: {
+    kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
+    message: 'Every seat on this plan is taken. Remove someone, or move to a larger plan.',
+    messageKey: 'errors.dashboard.memberLimit',
+  },
+  [DASHBOARD_REFUSALS.AUTOMATION_NOT_ACTIVE]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'Only an active automation can be paused.',
+    messageKey: 'errors.dashboard.automationNotActive',
+  },
+  [DASHBOARD_REFUSALS.AUTOMATION_ACTIVE]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'This automation is already active.',
+    messageKey: 'errors.dashboard.automationActive',
+  },
+  [DASHBOARD_REFUSALS.BODY_INVALID]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'The body of the request is not valid JSON.',
+    messageKey: 'errors.dashboard.bodyInvalid',
+  },
+  [DASHBOARD_REFUSALS.ORIGIN_REFUSED]: {
+    kind: DASHBOARD_ERROR_CODES.FORBIDDEN,
+    message: 'A signed-in browser may only change things from the dashboard itself.',
+    messageKey: 'errors.dashboard.originRefused',
+  },
+  [DASHBOARD_REFUSALS.SIGN_IN_OFF]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'Signing in is not set up on this server yet.',
+    messageKey: 'errors.dashboard.signInOff',
+  },
+  [DASHBOARD_REFUSALS.SERVER_OWNER_ONLY]: {
+    kind: DASHBOARD_ERROR_CODES.FORBIDDEN,
+    message: 'Only the owner of this server, signed in, can change its settings.',
+    messageKey: 'errors.dashboard.serverOwnerOnly',
+  },
+  [DASHBOARD_REFUSALS.NOT_SELF_HOSTED]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'These settings exist only on a server a team hosts itself.',
+    messageKey: 'errors.dashboard.notSelfHosted',
+  },
+  [DASHBOARD_REFUSALS.RANGE_INVALID]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message:
+      'A custom range needs from and to as dates, such as 2026-11-01, with from on or before to.',
+    messageKey: 'errors.dashboard.rangeInvalid',
+  },
+  [DASHBOARD_REFUSALS.PLATFORM_NOT_LINKED]: {
+    kind: DASHBOARD_ERROR_CODES.UNAVAILABLE,
+    message: 'This workspace is still being connected to the sending platform. Try again shortly.',
+    messageKey: 'errors.dashboard.platformNotLinked',
+  },
+  [DASHBOARD_REFUSALS.PLATFORM_UNREACHABLE]: {
+    kind: DASHBOARD_ERROR_CODES.UNAVAILABLE,
+    message: 'The sending platform did not answer. Nothing was sent, so it is safe to try again.',
+    messageKey: 'errors.dashboard.platformUnreachable',
+  },
+  [DASHBOARD_REFUSALS.SEND_REFUSED]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'The sending platform refused this message.',
+    messageKey: 'errors.dashboard.sendRefused',
+  },
+  [DASHBOARD_REFUSALS.DOMAIN_NOT_VERIFIED]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'Verify the domain of the from address before sending from it.',
+    messageKey: 'errors.dashboard.domainNotVerified',
+  },
+  [DASHBOARD_REFUSALS.DOMAIN_REFUSED]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'The sending platform refused this domain. It may belong to another account.',
+    messageKey: 'errors.dashboard.domainRefused',
+  },
+  [DASHBOARD_REFUSALS.CONTACT_TAKEN]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'That address is already a contact here. Add that contact to an audience instead.',
+    messageKey: 'errors.dashboard.contactTaken',
+  },
+  [DASHBOARD_REFUSALS.CONTACT_LIMIT]: {
+    kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
+    message: 'This workspace has every contact its plan allows. Remove some, or move to a larger plan.',
+    messageKey: 'errors.dashboard.contactLimit',
+  },
+  [DASHBOARD_REFUSALS.BROADCAST_EMPTY]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'Nobody is subscribed to the audience of this broadcast, so there is no one to send it to.',
+    messageKey: 'errors.dashboard.broadcastEmpty',
+  },
+  [DASHBOARD_REFUSALS.UNSUBSCRIBE_INVALID]: {
+    kind: DASHBOARD_ERROR_CODES.NOT_FOUND,
+    message: 'This unsubscribe link is not valid any more.',
+    messageKey: 'errors.dashboard.unsubscribeInvalid',
+  },
+  [DASHBOARD_REFUSALS.BILLING_OFF]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'Payments are not connected yet, so plans cannot be changed here.',
+    messageKey: 'errors.dashboard.billingOff',
+  },
+  [DASHBOARD_REFUSALS.PLAN_UNSOLD]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'That plan cannot be bought here.',
+    messageKey: 'errors.dashboard.planUnsold',
+  },
+  [DASHBOARD_REFUSALS.BILLING_UNREACHABLE]: {
+    kind: DASHBOARD_ERROR_CODES.UNAVAILABLE,
+    message: 'The payment service did not answer. Nothing was charged, so it is safe to try again.',
+    messageKey: 'errors.dashboard.billingUnreachable',
+  },
+  [DASHBOARD_REFUSALS.ASK_OFF]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'Ask is not connected to a model yet, so nothing was looked up or changed.',
+    messageKey: 'errors.dashboard.askOff',
+  },
+  [DASHBOARD_REFUSALS.ASK_UNREACHABLE]: {
+    kind: DASHBOARD_ERROR_CODES.UNAVAILABLE,
+    message: 'The assistant did not answer. Nothing was changed, so it is safe to ask again.',
+    messageKey: 'errors.dashboard.askUnreachable',
+  },
+  [DASHBOARD_REFUSALS.ASK_BUSY]: {
+    kind: DASHBOARD_ERROR_CODES.RATE_LIMITED,
+    message: 'This workspace has asked a lot in the last hour. Try again in a little while.',
+    messageKey: 'errors.dashboard.askBusy',
+  },
+  [DASHBOARD_REFUSALS.ASK_CHANGE_UNKNOWN]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'That is not a change the assistant can carry out.',
+    messageKey: 'errors.dashboard.askChangeUnknown',
+  },
+  [DASHBOARD_REFUSALS.EMAIL_NO_SUBJECT]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'An email needs a subject, its own or the one of its template.',
+    messageKey: 'errors.dashboard.emailNoSubject',
+  },
+  [DASHBOARD_REFUSALS.EMAIL_NO_SENDER]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'An email needs a sender in `from`, its own or the one of its template.',
+    messageKey: 'errors.dashboard.emailNoSender',
+  },
+  [DASHBOARD_REFUSALS.EMAIL_RECIPIENTS_MANY]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'An email goes to at most 50 addresses, counting to, cc and bcc together.',
+    messageKey: 'errors.dashboard.emailRecipientsMany',
+  },
+  [DASHBOARD_REFUSALS.EMAIL_NOT_SCHEDULED]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'Only an email that is still scheduled can be cancelled or moved.',
+    messageKey: 'errors.dashboard.emailNotScheduled',
+  },
+  [DASHBOARD_REFUSALS.EMAIL_SCHEDULE_PAST]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'The time to send at has to be in the future.',
+    messageKey: 'errors.dashboard.emailSchedulePast',
+  },
+  [DASHBOARD_REFUSALS.EMAIL_SCHEDULE_FAR]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'An email can be scheduled at most 30 days ahead.',
+    messageKey: 'errors.dashboard.emailScheduleFar',
+  },
+  [DASHBOARD_REFUSALS.TEMPLATE_MISSING]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'There is no published template with that id or alias.',
+    messageKey: 'errors.dashboard.templateMissing',
+  },
+  [DASHBOARD_REFUSALS.TEMPLATE_VARIABLE_MISSING]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'The template needs a value for each of its variables. Missing:',
+    messageKey: 'errors.dashboard.templateVariableMissing',
+  },
+  [DASHBOARD_REFUSALS.TEMPLATE_DESIGNED]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message:
+      'This template is built from blocks, so its html and its text are made from its design. Send design to change it, or design: null to turn it into an HTML template.',
+    messageKey: 'errors.dashboard.templateDesigned',
+  },
+  [DASHBOARD_REFUSALS.TEMPLATE_WRITTEN]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message:
+      'This template is written as HTML, so it has no blocks to change. Send templates.update with a design to turn it into a template built from blocks.',
+    messageKey: 'errors.dashboard.templateWritten',
+  },
+  [DASHBOARD_REFUSALS.BROADCAST_DESIGNED]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message:
+      'This broadcast is built from blocks, so its html and its text are made from its design. Send design to change it, or design: null to turn it into a broadcast written as HTML.',
+    messageKey: 'errors.dashboard.broadcastDesigned',
+  },
+  [DASHBOARD_REFUSALS.ATTACHMENTS_TOO_LARGE]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'The attachments of one email can be 10 MB together at most.',
+    messageKey: 'errors.dashboard.attachmentsTooLarge',
+  },
+  [DASHBOARD_REFUSALS.IDEMPOTENCY_BUSY]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'A request with this idempotency key is still being handled. Try again in a moment.',
+    messageKey: 'errors.dashboard.idempotencyBusy',
+  },
+  [DASHBOARD_REFUSALS.IDEMPOTENCY_MISMATCH]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'This idempotency key was already used with a different request.',
+    messageKey: 'errors.dashboard.idempotencyMismatch',
+  },
+  [DASHBOARD_REFUSALS.EMAIL_CHANGE_REFUSED]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'The sending platform would not change this email.',
+    messageKey: 'errors.dashboard.emailChangeRefused',
+  },
+  [DASHBOARD_REFUSALS.SUPPRESSION_REFUSED]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'The sending platform would not change the suppression list.',
+    messageKey: 'errors.dashboard.suppressionRefused',
+  },
+  [DASHBOARD_REFUSALS.SUPPRESSION_MISSING]: {
+    kind: DASHBOARD_ERROR_CODES.NOT_FOUND,
+    message: 'That address is not on the suppression list.',
+    messageKey: 'errors.dashboard.suppressionMissing',
+  },
+  [DASHBOARD_REFUSALS.KEY_DOMAIN]: {
+    kind: DASHBOARD_ERROR_CODES.FORBIDDEN,
+    message: 'This API key may only send from the domain it was made for.',
+    messageKey: 'errors.dashboard.keyDomain',
+  },
+  [DASHBOARD_REFUSALS.KEY_DOMAIN_ACCESS]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'Only a key with sending access can be limited to one domain.',
+    messageKey: 'errors.dashboard.keyDomainAccess',
+  },
+  [DASHBOARD_REFUSALS.KEY_UNKNOWN]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'Resend does not know this key. Copy it again from where your program keeps it.',
+    messageKey: 'errors.dashboard.keyUnknown',
+  },
+  [DASHBOARD_REFUSALS.KEY_ENROLLED]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'This key is already enrolled.',
+    messageKey: 'errors.dashboard.keyEnrolled',
+  },
+  [DASHBOARD_REFUSALS.KEY_WIDER]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'This key can only send email at Resend, so it cannot have full access here.',
+    messageKey: 'errors.dashboard.keyWider',
+  },
+  [DASHBOARD_REFUSALS.KEY_TEST_ACCESS]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'A test key only sends, so it cannot have full access. Leave `access` as `sending`.',
+    messageKey: 'errors.dashboard.keyTestAccess',
+  },
+  [DASHBOARD_REFUSALS.SANDBOX_MIXED]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message:
+      'A test address cannot share an email with a real address. Send them as two emails, or use a test key.',
+    messageKey: 'errors.dashboard.sandboxMixed',
+  },
+  [DASHBOARD_REFUSALS.SANDBOX_ADDRESS]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'There is no test address with that name. The test addresses are:',
+    messageKey: 'errors.dashboard.sandboxAddress',
+  },
+  [DASHBOARD_REFUSALS.SANDBOX_LIMIT]: {
+    kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
+    message:
+      'This workspace has sent every test email it may send this month. Test emails start again on the first of the month.',
+    messageKey: 'errors.dashboard.sandboxLimit',
+  },
+  [DASHBOARD_REFUSALS.SOURCE_UNREACHABLE]: {
+    kind: DASHBOARD_ERROR_CODES.UNAVAILABLE,
+    message: 'Resend did not answer. Nothing was changed, so it is safe to try again.',
+    messageKey: 'errors.dashboard.sourceUnreachable',
+  },
+  [DASHBOARD_REFUSALS.CHAT_PERSONAL]: {
+    kind: DASHBOARD_ERROR_CODES.FORBIDDEN,
+    message: 'Chats belong to a signed-in person. An API key has none.',
+    messageKey: 'errors.dashboard.chatPersonal',
+  },
+  [DASHBOARD_REFUSALS.AUTOMATION_INCOMPLETE]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'The automation cannot be published yet.',
+    messageKey: 'errors.dashboard.automationIncomplete',
+  },
+  [DASHBOARD_REFUSALS.AUTOMATION_UNPUBLISHED]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'Publish the automation before you start it.',
+    messageKey: 'errors.dashboard.automationUnpublished',
+  },
+  [DASHBOARD_REFUSALS.AUTOMATION_OFF]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'Nobody can enter an automation that is not active.',
+    messageKey: 'errors.dashboard.automationOff',
+  },
+  [DASHBOARD_REFUSALS.AUTOMATION_LARGE]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'The flow is too large. Keep long emails in templates.',
+    messageKey: 'errors.dashboard.automationLarge',
+  },
+  [DASHBOARD_REFUSALS.RUN_ENDED]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'That run has already ended.',
+    messageKey: 'errors.dashboard.runEnded',
+  },
+  [DASHBOARD_REFUSALS.RUN_NOT_FAILED]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'Only a run that failed at one of its steps can be tried again.',
+    messageKey: 'errors.dashboard.runNotFailed',
+  },
+  [DASHBOARD_REFUSALS.RUN_EXISTS]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'This person is in the automation already, or may not enter it again.',
+    messageKey: 'errors.dashboard.runExists',
+  },
+  [DASHBOARD_REFUSALS.EVENT_TAKEN]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'This workspace already has an event with that name.',
+    messageKey: 'errors.dashboard.eventTaken',
+  },
+  [DASHBOARD_REFUSALS.EVENT_DATA]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'The data does not fit the schema of the event.',
+    messageKey: 'errors.dashboard.eventData',
+  },
+  [DASHBOARD_REFUSALS.CONTACT_MISSING]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'There is no contact with that id in this workspace.',
+    messageKey: 'errors.dashboard.contactMissing',
+  },
+  [DASHBOARD_REFUSALS.PERSON_MISSING]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'Give the address of the person, or the id of a contact.',
+    messageKey: 'errors.dashboard.personMissing',
+  },
+  [DASHBOARD_REFUSALS.IMPORT_OFF]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message:
+      'Imports are off: AUTH_SECRET is not set, so the key of the other account could not be kept sealed.',
+    messageKey: 'errors.dashboard.importOff',
+  },
+  [DASHBOARD_REFUSALS.IMPORT_RUNNING]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'An import is already running in this workspace. Wait for it, or cancel it.',
+    messageKey: 'errors.dashboard.importRunning',
+  },
+  [DASHBOARD_REFUSALS.IMPORT_ENDED]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'This import has already ended.',
+    messageKey: 'errors.dashboard.importEnded',
+  },
+  [DASHBOARD_REFUSALS.IMPORT_KEY_RESTRICTED]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message:
+      'This key can only send email at Resend, so it cannot read the account. Make a key with full access there and use that one.',
+    messageKey: 'errors.dashboard.importKeyRestricted',
+  },
+  [DASHBOARD_REFUSALS.PROPERTY_TAKEN]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'This workspace already has a contact property with that key.',
+    messageKey: 'errors.dashboard.propertyTaken',
+  },
+  [DASHBOARD_REFUSALS.PROPERTY_LIMIT]: {
+    kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
+    message: 'A workspace takes 100 contact properties at most. Delete one first.',
+    messageKey: 'errors.dashboard.propertyLimit',
+  },
+  [DASHBOARD_REFUSALS.TOPIC_MISSING]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'There is no topic with that id.',
+    messageKey: 'errors.dashboard.topicMissing',
+  },
+  [DASHBOARD_REFUSALS.TOPIC_LIMIT]: {
+    kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
+    message: 'A workspace takes 100 topics at most. Delete one first.',
+    messageKey: 'errors.dashboard.topicLimit',
+  },
+  [DASHBOARD_REFUSALS.TOPIC_IN_USE]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message:
+      'A broadcast that has not been sent yet uses this topic. Change or delete that broadcast first.',
+    messageKey: 'errors.dashboard.topicInUse',
+  },
+  [DASHBOARD_REFUSALS.IMAGES_OFF]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'Storage for images is not connected yet, so the image was not kept.',
+    messageKey: 'errors.dashboard.imagesOff',
+  },
+  [DASHBOARD_REFUSALS.IMAGE_URL]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message:
+      'The url has to be the public https address of an image, such as https://example.com/logo.png.',
+    messageKey: 'errors.dashboard.imageUrl',
+  },
+  [DASHBOARD_REFUSALS.IMAGE_LARGE]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'The content is larger than 5 MB, which is the most an image can be.',
+    messageKey: 'errors.dashboard.imageLarge',
+  },
+  [DASHBOARD_REFUSALS.IMAGE_KIND]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message:
+      'The content has to be a PNG, JPEG, GIF or WebP image. Its kind is read from the file itself, not from its name.',
+    messageKey: 'errors.dashboard.imageKind',
+  },
+  [DASHBOARD_REFUSALS.IMAGE_SVG]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message:
+      'The content is an SVG image, which is not taken. Send a PNG, JPEG, GIF or WebP image.',
+    messageKey: 'errors.dashboard.imageSvg',
+  },
+  [DASHBOARD_REFUSALS.SUPPORT_OFF]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message:
+      'The contact form is not connected on this server yet, so the message was not sent.',
+    messageKey: 'errors.dashboard.supportOff',
+  },
+  [DASHBOARD_REFUSALS.SUPPORT_REFUSED]: {
+    kind: DASHBOARD_ERROR_CODES.FORBIDDEN,
+    message:
+      'The message did not pass the check that keeps programs out of the contact form, so it was not sent.',
+    messageKey: 'errors.dashboard.supportRefused',
+  },
+  [DASHBOARD_REFUSALS.SUPPORT_BUSY]: {
+    kind: DASHBOARD_ERROR_CODES.RATE_LIMITED,
+    message: 'Too many messages came from here in the last hour. Try again in a little while.',
+    messageKey: 'errors.dashboard.supportBusy',
+  },
+  [DASHBOARD_REFUSALS.SUPPORT_UNDELIVERED]: {
+    kind: DASHBOARD_ERROR_CODES.UNAVAILABLE,
+    message:
+      'The mail service did not take the message. Nothing was sent, so it is safe to try again.',
+    messageKey: 'errors.dashboard.supportUndelivered',
+  },
+}

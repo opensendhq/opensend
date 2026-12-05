@@ -1,0 +1,157 @@
+import { BLOG_AUTHOR_IDS } from '@/constants/blog-author-ids'
+import { BLOG_COVER_SCENES } from '@/constants/blog-cover-scenes'
+import { BLOG_COVER_STICKER_PLATFORM } from '@/constants/blog-cover-stickers'
+import { BLOG_LINKS } from '@/constants/blog-links'
+import { BLOG_SLUGS } from '@/constants/blog-slugs'
+import { docsList, docsNote, docsTable, docsText } from '@/constants/docs'
+import { HOMEPAGE_COMPARE_READ_ON } from '@/constants/homepage-compare'
+import { blogDate } from '@/lib/blog'
+import type { BlogPost } from '@/types/interfaces/blog'
+import { Code, PaperPlaneTilt, Stack } from '@phosphor-icons/react'
+import { APP_DOMAIN, APP_NAME } from '@repo/api/constants/app-config'
+import { PRODUCT_NAME } from '@repo/api/constants/product-config'
+import { m } from '@repo/messages/paraglide/messages'
+import { FEATURE_TONES } from '@repo/ui/constants/tones'
+
+export const BLOG_PLATFORM_FEATURES_URL: string = `https://${APP_DOMAIN}/features`
+
+export const BLOG_PLATFORM_PRICING_URL: string = `https://${APP_DOMAIN}/pricing`
+
+export const BLOG_POST_PLATFORM: BlogPost = {
+  slug: BLOG_SLUGS.PLATFORM,
+  title: () => `What is ${APP_NAME}? The email platform under ${PRODUCT_NAME}`,
+  description: () =>
+    `${APP_NAME} is the email infrastructure ${PRODUCT_NAME} sends and receives through. What it does, how the two fit together and who pays whom.`,
+  published: '2026-12-05',
+  author: BLOG_AUTHOR_IDS.BENJAMIN,
+  topic: () => m['blog.topics.explainers'](),
+  cover: {
+    tone: FEATURE_TONES.VIOLET,
+    scene: BLOG_COVER_SCENES.STACK,
+    icons: [Code, PaperPlaneTilt, Stack],
+    words: [() => m['blog.covers.yourApp'](), () => PRODUCT_NAME, () => APP_NAME],
+    stickers: [BLOG_COVER_STICKER_PLATFORM],
+  },
+  links: BLOG_LINKS,
+  tldr: () => [
+    `${APP_NAME} is an email infrastructure with an API first. It signs, delivers and receives mail for the products built on it.`,
+    `${PRODUCT_NAME} is one of those products. It keeps the data and the rules, and ${APP_NAME} does the part that touches other mail servers.`,
+    `On our cloud you never deal with it. On a server of your own you set one key, and you pay ${APP_NAME} for what you send.`,
+    'Later the sending engine behind it will run on a server of your own. That part is not ready.',
+  ],
+  sections: () => [
+    {
+      id: 'what-it-is',
+      title: 'What it is',
+      blocks: [
+        docsText(
+          `${APP_NAME} is an email platform for developers and the agents they work with. Besides sending, it holds real inboxes, so a program can have an address of its own, read what arrives and answer.`,
+        ),
+        docsText(
+          `Its own site lists what it offers. This is what it said on ${blogDate(HOMEPAGE_COMPARE_READ_ON)}:`,
+        ),
+        docsList(
+          'An API that sends one email or many in one call, where a retry does not send twice.',
+          'Receiving, with a webhook that tells your endpoint when mail arrives.',
+          'Hosted inboxes that a mail app opens over IMAP and POP3, and SMTP for sending.',
+          'SDKs in TypeScript, Python, Ruby, PHP, Go, Java and C#, a command line tool and an MCP server.',
+        ),
+      ],
+    },
+    {
+      id: 'who-runs-it',
+      title: 'Who runs it',
+      blocks: [
+        docsText(
+          `We do. ${APP_NAME} came first, as the infrastructure. ${PRODUCT_NAME} is the product we built on top of it and published as open source. <postAnnouncement>Why we did that</postAnnouncement> is in the announcement.`,
+        ),
+      ],
+    },
+    {
+      id: 'how-they-fit',
+      title: 'How the two fit together',
+      blocks: [
+        docsText(
+          `${PRODUCT_NAME} keeps the data and the rules. ${APP_NAME} does the part that touches other mail servers.`,
+        ),
+        docsTable(
+          'Who does what',
+          ['Part', PRODUCT_NAME, APP_NAME],
+          [
+            [
+              'Sending',
+              'Checks the key, the plan and the request, and stores the email',
+              'Signs it and delivers it',
+            ],
+            [
+              'Domains',
+              'Shows the DNS records and their state',
+              'Issues the records and checks them',
+            ],
+            [
+              'Events',
+              'Counts each one once, shows it and posts your webhooks',
+              'Reports delivered, opened and bounced, each signed',
+            ],
+            [
+              'Receiving',
+              'Stores the email and tells your webhook',
+              'Accepts mail for your domains through a route it keeps',
+            ],
+            [
+              'Suppressions',
+              'Reads and changes the list',
+              'Keeps the list and refuses a send to an address on it',
+            ],
+          ],
+        ),
+        docsText(
+          'The <platform>page about the link</platform> has every detail, down to the scopes the key needs.',
+        ),
+      ],
+    },
+    {
+      id: 'a-workspace-each',
+      title: 'A workspace each',
+      blocks: [
+        docsText(
+          `${PRODUCT_NAME} makes a workspace at ${APP_NAME} for each workspace here, with a key of its own. So the suppressions, the limits and the reputation of two teams stay apart, even on one server.`,
+        ),
+        docsList(
+          'Each email is handed over with its own id as the key, so a retry cannot send it twice.',
+          'The key of a workspace and the secret of its webhook are stored sealed. A copy of the database alone cannot send.',
+          'The link is made the first time a workspace needs it. A retry still ends in one workspace, one key and one webhook.',
+        ),
+      ],
+    },
+    {
+      id: 'who-pays-whom',
+      title: 'Who pays whom',
+      blocks: [
+        docsList(
+          `<b>On our cloud</b> you pay for a plan of ${PRODUCT_NAME}, and that is all. The <pricing>pricing page</pricing> has the plans.`,
+          `<b>On a server of your own</b> nothing goes to us. You pay your host for the server and ${APP_NAME} for the mail you send.`,
+        ),
+        docsText(
+          `${APP_NAME} bills by use. Its pricing page says "Pay as you go" and "Start free, with no card", and lists the plans and the rates. Read them there, because prices change.`,
+        ),
+      ],
+    },
+    {
+      id: 'another-provider',
+      title: 'Can it send through someone else?',
+      blocks: [
+        docsText(
+          `No. ${APP_NAME} is what ${PRODUCT_NAME} sends through, on our cloud and on a server of your own. No other service is a sending provider, and running with no key is a development state: the console says sending is not connected, and nothing is sent.`,
+        ),
+        docsNote(
+          `What comes later is the sending engine behind ${APP_NAME}, on a server of your own. Then you pay ${APP_NAME} nothing. It is written, and it is not released: <postSelfHosted>the self-hosting post</postSelfHosted> says where it stands.`,
+        ),
+      ],
+    },
+  ],
+  references: [
+    { title: `${APP_NAME} features`, url: BLOG_PLATFORM_FEATURES_URL, publisher: APP_NAME },
+    { title: `${APP_NAME} pricing`, url: BLOG_PLATFORM_PRICING_URL, publisher: APP_NAME },
+  ],
+}

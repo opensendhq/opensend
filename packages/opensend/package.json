@@ -1,0 +1,33 @@
+{
+  "name": "@open-send/opensend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The OpenSend API for Node.js, Bun, Deno and edge runtimes, and its command line.",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "opensend": "./bin/opensend.ts"
+  },
+  "exports": {
+    ".": "./index.ts",
+    "./cli": "./lib/cli.ts",
+    "./constants/*": "./constants/*.ts",
+    "./types/*": "./types/*.ts",
+    "./package.json": "./package.json"
+  },
+  "imports": {
+    "#opensend/*": "./*.ts"
+  },
+  "scripts": {
+    "typecheck": "../../node_modules/.bin/tsgo --noEmit -p tsconfig.json",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@repo/api": "workspace:*",
+    "@repo/tsconfig": "workspace:*",
+    "@types/node": "^22.15.3",
+    "typescript": "^5.8.3"
+  }
+}

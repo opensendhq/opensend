@@ -1,0 +1,96 @@
+import {
+  DASHBOARD_IMPORT_MANY_REPLIES,
+  RESEND_CONTACT_SLOTS,
+  RESEND_DRAFT,
+  RESEND_PUBLISHED,
+  RESEND_VARIABLE,
+  RESEND_VARIABLE_NAME,
+  dashboardImportFallbackNote,
+  dashboardImportVariableNote,
+} from '#api/constants/dashboard-imports'
+import { DASHBOARD_SLOT } from '#api/constants/dashboard-emails'
+import { DASHBOARD_RESEND_SLOT_NAMES } from '#api/constants/dashboard-resend'
+import type {
+  DashboardSourceBroadcast,
+  DashboardSourceTemplate,
+  ResendBroadcastWire,
+  ResendTemplateWire,
+} from '#api/types/interfaces/dashboard-imports'
+
+export const resendTripled = (source: string): string =>
+  source.replace(DASHBOARD_SLOT, (_whole: string, name: string) => `{{{${name}}}}`)
+
+export const resendContactSlots = (source: string): string =>
+  source.replace(DASHBOARD_SLOT, (whole: string, name: string) => {
+    const slot = DASHBOARD_RESEND_SLOT_NAMES[name]
+    return slot ? `{{{${slot}}}}` : whole
+  })
+
+const textOf = (value: unknown): string => (typeof value === 'string' ? value : '')
+
+const firstReply = (raw: unknown, warnings: string[]): string => {
+  const replies: unknown[] = Array.isArray(raw) ? raw : raw ? [raw] : []
+  if (replies.length > 1) warnings.push(DASHBOARD_IMPORT_MANY_REPLIES)
+  return textOf(replies[0]).trim()
+}
+
+export const resendTemplateOf = (wire: ResendTemplateWire): DashboardSourceTemplate => {
+  const warnings: string[] = []
+  const defaults: Record<string, string> = {}
+  for (const variable of Array.isArray(wire.variables) ? wire.variables : []) {
+    const key = textOf(variable?.key)
+    const fallback = variable?.fallback_value
+    if (key && fallback !== null && fallback !== undefined) defaults[key] = String(fallback)
+  }
+  const rewritten = (source: string): string =>
+    source.replace(RESEND_VARIABLE, (whole: string, name: string, fallback?: string) => {
+      if (!RESEND_VARIABLE_NAME.test(name)) {
+        warnings.push(dashboardImportVariableNote(name))
+        return whole
+      }
+      if (fallback !== undefined && defaults[name] === undefined) defaults[name] = fallback.trim()
+      return `{{${name}}}`
+    })
+  const id = textOf(wire.id)
+  return {
+    id,
+    name: textOf(wire.name).trim() || id,
+    alias: textOf(wire.alias).trim(),
+    subject: rewritten(textOf(wire.subject)),
+    html: rewritten(textOf(wire.html)),
+    text: typeof wire.text === 'string' ? rewritten(wire.text) : null,
+    from: textOf(wire.from).trim(),
+    replyTo: firstReply(wire.reply_to, warnings),
+    defaults,
+    published: wire.status === RESEND_PUBLISHED,
+    warnings: [...new Set(warnings)],
+  }
+}
+
+export const resendBroadcastOf = (wire: ResendBroadcastWire): DashboardSourceBroadcast => {
+  const warnings: string[] = []
+  const rewritten = (source: string): string =>
+    source.replace(RESEND_VARIABLE, (whole: string, name: string, fallback?: string) => {
+      const slot = RESEND_CONTACT_SLOTS[name]
+      if (!slot) {
+        warnings.push(dashboardImportVariableNote(name))
+        return whole
+      }
+      if (fallback?.trim()) warnings.push(dashboardImportFallbackNote(name))
+      return `{{${slot}}}`
+    })
+  const id = textOf(wire.id)
+  return {
+    id,
+    name: textOf(wire.name).trim() || id,
+    segmentId: textOf(wire.segment_id) || textOf(wire.audience_id) || null,
+    topicId: textOf(wire.topic_id) || null,
+    subject: rewritten(textOf(wire.subject)),
+    from: textOf(wire.from).trim(),
+    replyTo: firstReply(wire.reply_to, warnings),
+    html: typeof wire.html === 'string' ? rewritten(wire.html) : null,
+    text: typeof wire.text === 'string' ? rewritten(wire.text) : null,
+    draft: wire.status === RESEND_DRAFT,
+    warnings: [...new Set(warnings)],
+  }
+}

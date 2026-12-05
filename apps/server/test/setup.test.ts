@@ -1,0 +1,267 @@
+import {
+  PRODUCT_PACKAGE_PREFIX,
+  PRODUCT_SERVER_PACKAGE,
+  PRODUCT_SLUG,
+} from '@repo/api/constants/product-config'
+import { afterEach, describe, expect, test } from 'bun:test'
+import { spawn } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import {
+  SERVER_COMMAND_NAME,
+  SERVER_FILE_LINE,
+  SERVER_FIRST_BOOT_ADDRESS,
+  SERVER_FIRST_BOOT_HEAD_LINES,
+  SERVER_FIRST_BOOT_LINE,
+  SERVER_PACKAGES,
+  SERVER_SERVICE_NAME,
+  SERVER_SERVICE_USER,
+  SERVER_SETUP_KEPT,
+  SERVER_SETUP_PRIVATE_MODE,
+  SERVER_SETUP_ROOT_FLAG,
+  SERVER_SETUP_RUN_MODE,
+  SERVER_SETUP_URL_FLAG,
+  SERVER_SETUP_WRITTEN,
+} from '#server/constants/server-setup'
+import { SERVER_PATHS } from '#server/constants/server-paths'
+import { serverSystemPaths } from '#server/constants/server-system-paths'
+import { SERVER_TEST_PATHS } from '#server/constants/server-test-paths'
+import {
+  SETUP_TEST_BUSY_FILE,
+  SETUP_TEST_BUSY_TRIES,
+  SETUP_TEST_CALLS_FILE,
+  SETUP_TEST_COPY_FILE,
+  SETUP_TEST_EXAMPLE_REFUSAL,
+  SETUP_TEST_FILE_MODE_MASK,
+  SETUP_TEST_NO_OWNER,
+  SETUP_TEST_PACKAGE_COMMAND,
+  SETUP_TEST_QUIET_COMMANDS,
+  SETUP_TEST_STDIO,
+  SETUP_TEST_STUBS,
+  SETUP_TEST_STUBS_DIR,
+  SETUP_TEST_STUB_BUSY,
+  SETUP_TEST_STUB_QUIET,
+  SETUP_TEST_STUB_RUNTIME,
+  SETUP_TEST_WALK_EMAIL,
+  SETUP_TEST_WALK_URL,
+  SETUP_TEST_HOST,
+  SETUP_TEST_ORIGIN,
+  SETUP_TEST_PORT_LINE,
+  SETUP_TEST_PROXY_TARGET,
+  SETUP_TEST_REFUSED_URLS,
+  SETUP_TEST_SECRET,
+  SETUP_TEST_SHELLS,
+  SETUP_TEST_SYNTAX_FLAG,
+  SETUP_TEST_TEMP_PREFIX,
+  SETUP_TEST_UNIT_LINES,
+  SETUP_TEST_URL,
+} from '#server/constants/setup-tests'
+import { firstBootScript } from '#server/lib/first-boot'
+import { runSetup, setupFiles } from '#server/lib/setup'
+import type { SetupWalk, SetupWalkInput } from '#server/types/interfaces/server-tests'
+
+const folders: string[] = []
+const paths = serverSystemPaths(SERVER_SERVICE_NAME, SERVER_COMMAND_NAME)
+
+const folder = (): string => {
+  const made = mkdtempSync(join(tmpdir(), SETUP_TEST_TEMP_PREFIX))
+  folders.push(made)
+  return made
+}
+
+const bodyOf = (path: string): string =>
+  setupFiles(SETUP_TEST_URL, SETUP_TEST_SECRET)?.find((file) => file.path === path)?.body ?? ''
+
+const parses = (shell: string, file: string): boolean =>
+  Bun.spawnSync([shell, SETUP_TEST_SYNTAX_FLAG, file]).exitCode === 0
+
+const installer = join(import.meta.dir, SERVER_PATHS.INSTALLER)
+const firstBoot = join(import.meta.dir, SERVER_PATHS.FIRST_BOOT)
+
+const walk = (given: SetupWalkInput = {}): Promise<SetupWalk> => {
+  const root = folder()
+  const stubs = join(root, SETUP_TEST_STUBS_DIR)
+  const calls = join(root, SETUP_TEST_CALLS_FILE)
+  const runtime = join(root, paths.runtime)
+  mkdirSync(stubs)
+  mkdirSync(join(runtime, '..'), { recursive: true })
+  mkdirSync(join(root, SERVER_TEST_PATHS.PROXY_FOLDER), { recursive: true })
+  const stubbed: Record<string, string> = {
+    ...Object.fromEntries(SETUP_TEST_QUIET_COMMANDS.map((name) => [name, SETUP_TEST_STUB_QUIET])),
+    ...SETUP_TEST_STUBS,
+    ...(given.busy ? { [SETUP_TEST_PACKAGE_COMMAND]: SETUP_TEST_STUB_BUSY } : {}),
+  }
+  for (const [name, body] of Object.entries(stubbed)) {
+    writeFileSync(join(stubs, name), body, { mode: SERVER_SETUP_RUN_MODE })
+  }
+  writeFileSync(runtime, SETUP_TEST_STUB_RUNTIME, { mode: SERVER_SETUP_RUN_MODE })
+  return new Promise((resolve) => {
+    const child = spawn('bash', [given.file ?? installer, ...(given.args ?? [])], {
+      detached: true,
+      stdio: SETUP_TEST_STDIO,
+      env: {
+        PATH: `${stubs}:${SERVER_TEST_PATHS.TOOL_FOLDERS}`,
+        INSTALL_ROOT: root,
+        CALLS: calls,
+        BUSY: join(root, SETUP_TEST_BUSY_FILE),
+      },
+    })
+    const said: string[] = []
+    child.stdout?.on('data', (chunk) => said.push(String(chunk)))
+    child.stderr?.on('data', (chunk) => said.push(String(chunk)))
+    child.on('close', (code) => {
+      const logged = Bun.spawnSync(['cat', calls]).stdout.toString()
+      resolve({ code, said: said.join(''), calls: logged.split(SERVER_FILE_LINE), root })
+    })
+  })
+}
+
+afterEach(() => {
+  for (const made of folders.splice(0)) rmSync(made, { recursive: true, force: true })
+})
+
+describe('the files of a server', () => {
+  test('agree with each other on the address, the port, the user and the certificate', () => {
+    const settings = bodyOf(paths.settingsFile)
+    expect(settings).toContain(`SERVER_URL=${SETUP_TEST_ORIGIN}\n`)
+    expect(settings).toContain(`AUTH_SECRET=${SETUP_TEST_SECRET}\n`)
+    expect(settings).toContain(`SERVER_DATA_DIR=${paths.dataDir}\n`)
+    expect(settings).toContain(`${SETUP_TEST_PORT_LINE}\n`)
+    expect(settings).toContain(`ENGINE_TLS_CERT=${paths.certificateFile}\n`)
+    expect(settings).toContain(`ENGINE_TLS_KEY=${paths.certificateKeyFile}\n`)
+
+    const proxy = bodyOf(paths.proxyFile)
+    expect(proxy.startsWith(`${SETUP_TEST_HOST} {`)).toBe(true)
+    expect(proxy).toContain(`reverse_proxy ${SETUP_TEST_PROXY_TARGET}`)
+
+    const unit = bodyOf(paths.serviceUnit)
+    expect(unit).toContain(`User=${SERVER_SERVICE_USER}\n`)
+    expect(unit).toContain(`EnvironmentFile=${paths.settingsFile}\n`)
+    expect(unit).toContain(`ExecStart=${paths.runtime} ${paths.program} start\n`)
+    expect(unit).toContain(`ReadWritePaths=${paths.dataDir}\n`)
+    expect(SETUP_TEST_UNIT_LINES.filter((line) => !unit.includes(`${line}\n`))).toEqual([])
+
+    const certificate = bodyOf(paths.certificateUnit)
+    expect(certificate).toContain(`${SETUP_TEST_HOST}/${SETUP_TEST_HOST}.crt ${paths.certificateFile}`)
+    expect(certificate).toContain(
+      `${SETUP_TEST_HOST}/${SETUP_TEST_HOST}.key ${paths.certificateKeyFile}`,
+    )
+    expect(certificate).toContain(`-o ${SERVER_SERVICE_USER} -g ${SERVER_SERVICE_USER} -m 0600`)
+  })
+
+  test('include a command that upgrades both packages and restarts the service', () => {
+    const wrapper = bodyOf(paths.wrapper)
+    expect(wrapper).toContain(`update ${SERVER_PACKAGES.join(' ')} && systemctl restart`)
+    expect(wrapper).toContain(`. ${paths.settingsFile}`)
+    expect(wrapper).toContain(`runuser -u ${SERVER_SERVICE_USER} -- ${paths.runtime} ${paths.program}`)
+  })
+
+  test('are refused for an address that is not a plain https host name', () => {
+    const taken = SETUP_TEST_REFUSED_URLS.filter(
+      (url) => setupFiles(url, SETUP_TEST_SECRET) !== null,
+    )
+    expect(taken).toEqual([])
+  })
+})
+
+describe('setting a server up', () => {
+  test('writes the files, keeps the secret on a second run, and makes the wrapper runnable', () => {
+    const root = folder()
+    const first = runSetup(SETUP_TEST_URL, root)
+    expect(first.done).toBe(true)
+    expect(first.lines.every((line) => line.startsWith(SERVER_SETUP_WRITTEN))).toBe(true)
+    const settings = join(root, paths.settingsFile)
+    const wrapper = join(root, paths.wrapper)
+    const secret = readFileSync(settings, 'utf8')
+    expect(statSync(settings).mode & SETUP_TEST_FILE_MODE_MASK).toBe(SERVER_SETUP_PRIVATE_MODE)
+    expect(statSync(wrapper).mode & SETUP_TEST_FILE_MODE_MASK).toBe(SERVER_SETUP_RUN_MODE)
+    expect(SETUP_TEST_SHELLS.every((shell) => parses(shell, wrapper))).toBe(true)
+
+    const second = runSetup(SETUP_TEST_URL, root)
+    expect(second.lines[0]).toBe(`${SERVER_SETUP_KEPT} ${paths.settingsFile}`)
+    expect(readFileSync(settings, 'utf8')).toBe(secret)
+    expect(second.lines.slice(1).every((line) => line.startsWith(SERVER_SETUP_WRITTEN))).toBe(true)
+  })
+
+  test('says what is missing, and writes nothing for an address it refuses', () => {
+    const root = folder()
+    const missing = runSetup(undefined, root)
+    expect(missing.done).toBe(false)
+    expect(missing.lines.join(' ')).toContain(SERVER_SETUP_URL_FLAG)
+    const [refused = ''] = SETUP_TEST_REFUSED_URLS
+    expect(runSetup(refused, root).done).toBe(false)
+    expect(Bun.spawnSync(['ls', '-A', root]).stdout.toString()).toBe('')
+  })
+})
+
+describe('the install script', () => {
+  test('parses, and names the product, the packages and the setup command as the program does', () => {
+    const file = installer
+    const script = readFileSync(file, 'utf8')
+    expect(parses('bash', file)).toBe(true)
+    expect(script).toContain(`\nNAME=${PRODUCT_SLUG}\n`)
+    const [server = '', engine = ''] = SERVER_PACKAGES
+    expect(server).toBe(PRODUCT_SERVER_PACKAGE)
+    expect(script).toContain(
+      `SERVER_PACKAGE="\${SERVER_PACKAGE:-${PRODUCT_PACKAGE_PREFIX}$NAME-server}"`,
+    )
+    expect(script).toContain(`ENGINE_PACKAGE="\${ENGINE_PACKAGE:-${engine}}"`)
+    expect(script).toContain(`setup ${SERVER_SETUP_URL_FLAG} "$URL"`)
+    expect(script).toContain('--password-stdin')
+  })
+
+  test('runs to the end with no terminal and no home folder, which is what a first boot is', async () => {
+    const done = await walk({ args: [SETUP_TEST_WALK_URL, SETUP_TEST_WALK_EMAIL] })
+    expect(done.said).not.toContain(SERVER_TEST_PATHS.TERMINAL)
+    expect(done.code).toBe(0)
+    expect(done.calls).toContain(
+      `bun HOME=${SERVER_TEST_PATHS.ROOT_HOME} add ${SERVER_PACKAGES.join(' ')}`,
+    )
+    expect(
+      done.calls.some((line) =>
+        line.endsWith(
+          `setup ${SERVER_SETUP_URL_FLAG} ${SETUP_TEST_WALK_URL} ${SERVER_SETUP_ROOT_FLAG} ${done.root}`,
+        ),
+      ),
+    ).toBe(true)
+    expect(done.calls).toContain(`systemctl enable --now ${SERVER_SERVICE_NAME}`)
+    expect(done.said).toContain(SETUP_TEST_NO_OWNER)
+    expect(done.said).toContain(`${SERVER_COMMAND_NAME} owner ${SETUP_TEST_WALK_EMAIL}`)
+  })
+
+  test('waits for a package manager that is busy, as one is right after a server starts', async () => {
+    const done = await walk({ args: [SETUP_TEST_WALK_URL], busy: true })
+    expect(done.code).toBe(0)
+    const asked = done.calls.filter((line) => line.startsWith(SETUP_TEST_PACKAGE_COMMAND))
+    expect(asked.length).toBeGreaterThan(SETUP_TEST_BUSY_TRIES + 1)
+    expect(done.calls).toContain(`systemctl enable --now ${SERVER_SERVICE_NAME}`)
+  })
+
+  test('refuses the example address, so a copied sample never sets a server up', async () => {
+    const done = await walk({ args: [SERVER_FIRST_BOOT_ADDRESS] })
+    expect(done.code).toBe(1)
+    expect(done.said).toContain(SETUP_TEST_EXAMPLE_REFUSAL)
+    expect(done.calls.join('')).toBe('')
+  })
+})
+
+describe('the first-boot file', () => {
+  test('is the installer with the address on its third line, and takes no arguments', async () => {
+    const written = readFileSync(firstBoot, 'utf8')
+    expect(written).toBe(firstBootScript(readFileSync(installer, 'utf8')))
+    expect(written.split(SERVER_FILE_LINE)[SERVER_FIRST_BOOT_HEAD_LINES]).toBe(SERVER_FIRST_BOOT_LINE)
+    expect(parses('bash', firstBoot)).toBe(true)
+
+    const untouched = await walk({ file: firstBoot })
+    expect(untouched.code).toBe(1)
+    expect(untouched.said).toContain(SETUP_TEST_EXAMPLE_REFUSAL)
+
+    const copy = join(folder(), SETUP_TEST_COPY_FILE)
+    writeFileSync(copy, written.replace(SERVER_FIRST_BOOT_ADDRESS, SETUP_TEST_WALK_URL))
+    const filled = await walk({ file: copy })
+    expect(filled.code).toBe(0)
+    expect(filled.calls).toContain(`systemctl enable --now ${SERVER_SERVICE_NAME}`)
+    expect(filled.said).toContain(SETUP_TEST_NO_OWNER)
+  })
+})

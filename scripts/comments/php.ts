@@ -1,0 +1,43 @@
+import { execFileSync } from 'node:child_process'
+
+import { PHP_SCANNER_ARGUMENTS } from '@/comments/constants'
+import { withoutLegalNotices } from '@/comments/hash'
+import type { CommentEdit } from '@/comments/types'
+
+const scanned = new Map<string, CommentEdit[] | null>()
+
+function runScanner(sources: string[]): Array<Array<[number, number]> | null> | null {
+  try {
+    const output = execFileSync('php', PHP_SCANNER_ARGUMENTS, {
+      input: JSON.stringify(sources),
+      encoding: 'utf8',
+      stdio: ['pipe', 'pipe', 'ignore'],
+      maxBuffer: 256 * 1024 * 1024,
+    })
+    return JSON.parse(output) as Array<Array<[number, number]> | null>
+  } catch {
+    return null
+  }
+}
+
+function editsOf(source: string, ranges: Array<[number, number]> | null | undefined) {
+  if (!ranges) return null
+  return withoutLegalNotices(
+    source,
+    ranges.map(([start, end]) => ({ start, end })),
+  )
+}
+
+export function primePhp(sources: string[]) {
+  const pending = [...new Set(sources)].filter((source) => !scanned.has(source))
+  if (pending.length === 0) return
+  const results = runScanner(pending)
+  if (!results) return
+  pending.forEach((source, index) => scanned.set(source, editsOf(source, results[index])))
+}
+
+export function scanPhp(source: string): CommentEdit[] | null {
+  const cached = scanned.get(source)
+  if (cached !== undefined) return cached
+  return editsOf(source, runScanner([source])?.[0])
+}

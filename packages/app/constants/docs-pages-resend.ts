@@ -1,0 +1,174 @@
+import {
+  DOCS_BASH,
+  DOCS_TS,
+  docsAnswer,
+  docsCode,
+  docsExample,
+  docsList,
+  docsNote,
+  docsSteps,
+  docsTable,
+  docsText,
+} from '@/constants/docs'
+import type { DocsPage } from '@/types/interfaces/docs'
+import { API_PATHS } from '@repo/api/constants/api-paths'
+import { PRODUCT_API_URL } from '@repo/api/constants/product-config'
+
+export const DOCS_RESEND_BASE: string = `${PRODUCT_API_URL}${API_PATHS.DASHBOARD_RESEND}`
+
+export const DOCS_RESEND_NODE: string = `import { Resend } from 'resend'
+
+const resend = new Resend(process.env.RESEND_API_KEY, {
+  baseUrl: '${DOCS_RESEND_BASE}',
+})
+
+await resend.emails.send({
+  from: 'Acme <hello@mail.example.com>',
+  to: 'ada@example.com',
+  subject: 'Your receipt',
+  html: '<p>Thanks for your order.</p>',
+})`
+
+export const DOCS_RESEND_ENV: string = `RESEND_BASE_URL=${DOCS_RESEND_BASE}`
+
+export const DOCS_RESEND_VERIFY: string = `const event = resend.webhooks.verify({
+  payload: await request.text(),
+  headers: {
+    id: request.headers.get('svix-id'),
+    timestamp: request.headers.get('svix-timestamp'),
+    signature: request.headers.get('svix-signature'),
+  },
+  webhookSecret: process.env.RESEND_WEBHOOK_SECRET,
+})`
+
+export const DOCS_PAGE_RESEND: DocsPage = {
+  slug: 'resend',
+  title: 'Coming from Resend',
+  lede: 'Keep the code and the keys you have. Point the Resend SDK at this API, bring the account over with one request, and move each domain when you are ready.',
+  sections: [
+    {
+      id: 'address',
+      title: 'Point your code here',
+      blocks: [
+        docsText(
+          `This API answers the calls of the Resend API under \`${API_PATHS.DASHBOARD_RESEND}\`, with the same paths, the same fields and the same errors. The official Resend SDKs take another address, so the code stays as it is.`,
+        ),
+        docsCode(DOCS_TS, DOCS_RESEND_NODE),
+        docsText('Or leave the code alone and set the address in the environment:'),
+        docsCode(DOCS_BASH, DOCS_RESEND_ENV),
+        docsTable(
+          'Where each SDK reads the address',
+          ['SDK', 'Setting', 'Ends in a slash'],
+          [
+            ['Node.js', '`RESEND_BASE_URL`, or `baseUrl`', 'No'],
+            ['Python', '`RESEND_API_URL`, or `resend.api_url`', 'No'],
+            ['Go, PHP, Ruby', '`RESEND_BASE_URL`', 'Yes'],
+          ],
+        ),
+        docsText(
+          'Emails, batches, received emails, domains, API keys, templates, broadcasts, segments, contacts with their segments and topics, topics, contact properties, webhooks and suppressions are answered. A call that is not answers `404` with `not_found` and says so, and a field that is not supported is refused by name. Nothing is dropped in silence.',
+        ),
+      ],
+    },
+    {
+      id: 'keys',
+      title: 'Keep your keys',
+      blocks: [
+        docsText(
+          'Resend shows a key once, so no import can copy one. Enroll the keys your programs hold instead: each is checked with Resend, kept here as a hash and works from then on, with the access it has there.',
+        ),
+        docsExample('apiKeys.enroll'),
+        docsList(
+          'A key that only sends at Resend only sends here. A key with full access can be narrowed with `access`.',
+          'An enrolled key still works at Resend until you delete it there. The address your program calls decides who sends.',
+          'In the dashboard: API keys, the three dots, Enroll a Resend key.',
+        ),
+      ],
+    },
+    {
+      id: 'import',
+      title: 'Bring the account over',
+      blocks: [
+        docsText(
+          'An import reads a Resend account with a key of full access and makes the same things here. Look first: `imports.inspect` counts what is there and says what comes over.',
+        ),
+        docsExample('imports.inspect'),
+        docsText(
+          'Each kind of thing comes back with a count and a note that says how it arrives, or why it stays behind. Then start the import. Name what to bring in `resources`, or leave it out to bring everything. It runs in the background, and `imports.get` shows how far it is.',
+        ),
+        docsExample('imports.create'),
+        docsAnswer('imports.get'),
+        docsTable(
+          'What an import brings',
+          ['At Resend', 'Here'],
+          [
+            ['Domains', 'The same domains, waiting for their DNS records'],
+            ['Suppression list', 'The same addresses on the list here'],
+            ['Segments', 'Audiences with the same names'],
+            ['Contacts', 'The same people, once each, subscribed or not, in the audience of each segment'],
+            ['Contact properties', 'The same properties with their types and fallbacks, and what each contact holds'],
+            ['Topics', 'The same topics, and what each contact chose'],
+            ['Templates', 'The same templates, published when they were, under the same alias'],
+            ['Broadcasts', 'The drafts. Sent ones stay at Resend'],
+            ['Webhooks', 'The same endpoints with the signing secret they already check'],
+            ['API keys', 'Their names, so you know which to enroll'],
+          ],
+        ),
+        docsList(
+          'Nothing arrives in a state that sends: a broadcast comes as a draft, and no contact starts an automation.',
+          'It reads politely. Resend limits a whole team to ten requests a second, so an import takes a few a second and waits when asked to.',
+          'The key is sealed while the import runs and wiped when it ends.',
+          'Run it again whenever you like. What is already here is left alone, what is new is added, and a contact who unsubscribed at Resend since is unsubscribed here.',
+          'The id something had at Resend keeps working in the calls above: a template, a segment, a domain, a contact, a topic.',
+          'What a contact holds and what they chose for a topic take one request for each contact, about four a second, so those two parts of a large account take hours. Leave them out with `resources` to finish sooner, and run the import again later for them.',
+        ),
+        docsNote(
+          'Automations and events are counted by `imports.inspect` and are not brought over yet.',
+        ),
+      ],
+    },
+    {
+      id: 'webhooks',
+      title: 'Webhooks that keep verifying',
+      blocks: [
+        docsText(
+          'An endpoint brought over by an import, or made through the calls above, is in the `resend` format: it gets the `svix-id`, `svix-timestamp` and `svix-signature` headers and the body Resend sends, signed with the secret it already has. The code that checks it does not change.',
+        ),
+        docsCode(DOCS_TS, DOCS_RESEND_VERIFY),
+        docsText(
+          'It is only told about mail sent from here, so it never hears of one email twice. <webhooks>Webhooks</webhooks> describes the format of this API, which a new endpoint gets unless you ask for `resend`.',
+        ),
+      ],
+    },
+    {
+      id: 'domains',
+      title: 'Move a domain',
+      blocks: [
+        docsText(
+          'A domain is verified by records in its DNS, and those are different here. That is the one step nobody can take for you.',
+        ),
+        docsSteps(
+          'Open the domain here and publish its records beside the ones you have. Your programs still call Resend, so mail goes on leaving from there meanwhile.',
+          'Verify the domain. It turns `verified` when every record is found.',
+          'Switch the address your programs use. From then on mail from that domain leaves from here.',
+          'Take the old records out when you are sure.',
+        ),
+        docsText('<domains>Domains</domains> has every record explained.'),
+      ],
+    },
+    {
+      id: 'differences',
+      title: 'What is different',
+      blocks: [
+        docsList(
+          'Mail you send here leaves from here, never through Resend. A domain sends once its records here are verified.',
+          'A value you pass for a template variable is escaped in HTML here. Resend puts it in as written.',
+          'A contact whose address exists already is refused when you create it again. Add that contact to a segment instead.',
+          '`topic_id` on a single email, an inline image by `content_id`, more than one `reply_to` and `send: true` on a new broadcast are refused with the name of the field. A broadcast takes `topic_id`.',
+          'A webhook is never read again with its secret. Make a new one to get a new secret.',
+          'Opens, clicks and the history of mail sent before the move stay at Resend.',
+        ),
+      ],
+    },
+  ],
+}

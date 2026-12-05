@@ -1,0 +1,148 @@
+import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
+import { useDashboardExport } from '@/hooks/use-dashboard-export'
+import {
+  DASHBOARD_DOMAIN_FIELDS,
+  DASHBOARD_DOMAIN_STATUS_FILTERS,
+  DASHBOARD_FILTER_ALL,
+  DASHBOARD_REGION_FILTERS,
+  dashboardEmpty,
+} from '@/constants/dashboard-lists'
+import { DASHBOARD_DOMAIN_COLUMNS, DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
+import { DASHBOARD_DOMAIN_STATUSES, DASHBOARD_REGIONS } from '@repo/api/constants/dashboard-sets'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
+import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
+import { DashboardKeyAction } from '@/components/dashboard/dashboard-key-action'
+import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
+import { DashboardPager } from '@/components/dashboard/dashboard-pager'
+import { dashboardFilterOf, domainRowOf } from '@/lib/dashboard-rows'
+import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import { SearchField } from '@repo/ui/components/search-field'
+import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
+import { useDashboardList } from '@/hooks/use-dashboard-list'
+import { DataTable } from '@repo/ui/components/data-table'
+import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { valuesOf } from '@repo/api/constants/sets'
+import { domainPace } from '@/lib/dashboard-live'
+import { toast } from '@repo/ui/lib/toast'
+import { useState } from 'react'
+
+export function DashboardDomains() {
+  const api = useDashboard()
+  const queryClient = useQueryClient()
+  const { creating, setCreating } = useDesignSystemCreate()
+  const rows = useDashboardList()
+  const [status, setStatus] = useState(DASHBOARD_FILTER_ALL)
+  const [region, setRegion] = useState(DASHBOARD_FILTER_ALL)
+  const exporter = useDashboardExport(DASHBOARD_SCREENS.DOMAINS, (window) =>
+    queryClient.fetchQuery(
+      api.domains.list.queryOptions({
+        q: rows.search,
+        status: dashboardFilterOf(status, valuesOf(DASHBOARD_DOMAIN_STATUSES)),
+        region: dashboardFilterOf(region, valuesOf(DASHBOARD_REGIONS)),
+        limit: window.limit,
+        offset: window.offset,
+      }),
+    ),
+  )
+  const list = useQuery(
+    api.domains.list.queryOptions(
+      {
+        q: rows.search,
+        status: dashboardFilterOf(status, valuesOf(DASHBOARD_DOMAIN_STATUSES)),
+        region: dashboardFilterOf(region, valuesOf(DASHBOARD_REGIONS)),
+        ...rows.window,
+      },
+      {
+        placeholderData: keepPreviousData,
+        refetchInterval: (query) =>
+          domainPace((query.state.data?.data ?? []).map((row) => row.status)),
+      },
+    ),
+  )
+  const create = useMutation(
+    api.domains.create.mutationOptions({
+      onSuccess: (domain) => {
+        void queryClient.invalidateQueries(api.domains.pathFilter())
+        void queryClient.invalidateQueries(api.workspace.pathFilter())
+        toast.success('Domain added', {
+          description: `Publish the DNS records to verify ${domain.name}.`,
+        })
+      },
+      onError: dashboardFailed('Domain not added'),
+    }),
+  )
+  const narrowed =
+    Boolean(rows.search) || status !== DASHBOARD_FILTER_ALL || region !== DASHBOARD_FILTER_ALL
+
+  return (
+    <ShellPage
+      title="Domains"
+      description="Send from your own verified domains."
+      contentLabel="Results"
+      actions={
+        <>
+          <DashboardExportMenu exporter={exporter} />
+          <DashboardKeyAction
+            screen={DASHBOARD_SCREENS.DOMAINS}
+            onClick={() => setCreating(true)}
+          />
+        </>
+      }
+      toolbar={
+        <>
+          <SearchField
+            value={rows.query}
+            onChange={rows.setQuery}
+            aria-label="Search domains"
+            placeholder="Search by domain"
+            className={SEARCH_TOOLBAR_CLASS}
+          />
+          <DashboardFilterSelect
+            label="Status"
+            value={status}
+            onValueChange={rows.first(setStatus)}
+            options={DASHBOARD_DOMAIN_STATUS_FILTERS}
+          />
+          <DashboardFilterSelect
+            label="Region"
+            value={region}
+            onValueChange={rows.first(setRegion)}
+            options={DASHBOARD_REGION_FILTERS}
+          />
+        </>
+      }
+    >
+      <div className="grid gap-3">
+        <DataTable
+          items={list.data?.data.map(domainRowOf)}
+          columns={DASHBOARD_DOMAIN_COLUMNS}
+          itemKey={(row) => row.id}
+          isLoading={list.isPending}
+          isError={list.isError}
+          onRetry={() => void list.refetch()}
+          rowHref={(row) => dashboardPath(DASHBOARD_SCREENS.DOMAIN, row.id)}
+          rowLabel={(row) => row.name}
+          empty={dashboardEmpty(DASHBOARD_SCREENS.DOMAINS, narrowed, () => setCreating(true))}
+        />
+        <DashboardPager list={rows} total={list.data?.total} failed={list.isError} noun="domains" />
+      </div>
+
+      <DashboardCreateDialog
+        open={creating}
+        onOpenChange={setCreating}
+        title="Add domain"
+        description="You verify it with DNS records next."
+        fields={DASHBOARD_DOMAIN_FIELDS}
+        submitLabel="Add domain"
+        onCreate={(values) =>
+          create.mutateAsync({
+            name: values.domain ?? '',
+            region: dashboardFilterOf(values.region ?? '', valuesOf(DASHBOARD_REGIONS)),
+          })
+        }
+      />
+    </ShellPage>
+  )
+}

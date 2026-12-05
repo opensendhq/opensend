@@ -1,0 +1,105 @@
+import type { ServerEnv } from '#server/types/types/server'
+
+export const SERVER_TEST_URL: string = 'http://localhost:3999'
+
+export const SERVER_TEST_SECRET: string = 'a-test-secret-that-is-long-enough-to-be-taken'
+
+export const SERVER_TEST_SETTINGS: ServerEnv = {
+  SERVER_URL: SERVER_TEST_URL,
+  AUTH_SECRET: SERVER_TEST_SECRET,
+  SERVER_PORT: '0',
+  SERVER_ENGINE: 'off',
+  AUTH_DEV_CODES: 'on',
+}
+
+export const SERVER_TEST_MINIMAL: ServerEnv = {
+  SERVER_URL: 'https://Mail.Example.com/',
+  AUTH_SECRET: SERVER_TEST_SECRET,
+  ENGINE_SMTP_PORT: '2525',
+  MAIL_FROM: 'hello@example.com',
+  UNRELATED: 'ignored',
+}
+
+export const SERVER_TEST_MINIMAL_URL: string = 'https://mail.example.com'
+
+export const SERVER_TEST_BROKEN: ServerEnv = {
+  SERVER_URL: 'https://mail.example.com/app',
+  AUTH_SECRET: 'short',
+  SERVER_PORT: '70000',
+  SERVER_ENGINE: 'maybe',
+}
+
+export const SERVER_TEST_BROKEN_NAMES: string[] = [
+  'SERVER_URL',
+  'AUTH_SECRET',
+  'SERVER_PORT',
+  'SERVER_ENGINE',
+]
+
+export const SERVER_TEST_TEMP_PREFIX: string = 'server-test-'
+
+export const SERVER_TEST_EMAIL: string = 'owner@example.com'
+
+export const SERVER_TEST_STRANGER: string = 'stranger@example.com'
+
+export const SERVER_TEST_PASSWORD: string = 'Correct-horse-9'
+
+export const SERVER_TEST_NEXT_PASSWORD: string = 'Another-horse-7'
+
+export const SERVER_TEST_WEAK_PASSWORD: string = 'short'
+
+export const SERVER_TEST_PLAN_LIMITS: string = 'members=3'
+
+export const SERVER_TEST_INVITED: string = 'grace@example.com'
+
+export const SERVER_TEST_INVITED_NAME: string = 'Grace Hopper'
+
+export const SERVER_TEST_TOKEN_PARAM: string = 'token'
+
+export const SERVER_TEST_DOMAIN: string = 'mail.example.com'
+
+export const SERVER_TEST_INDEX: string = '<!doctype html><title>the site</title>'
+
+export const SERVER_TEST_PAGE: string = '<!doctype html><title>a page made at build time</title>'
+
+export const SERVER_TEST_SHELL: string = '<!doctype html><title>the empty shell</title>'
+
+export const SERVER_TEST_PAGE_DIR: string = 'blog'
+
+export const SERVER_TEST_ASSET: string = 'console.log("asset")'
+
+export const SERVER_TEST_ASSETS_DIR: string = 'assets'
+
+export const SERVER_TEST_ASSET_FILE: string = 'app.js'
+
+export const SERVER_TEST_SECRET_FILE: string = 'secret.txt'
+
+export const SERVER_TEST_SECRET_TEXT: string = 'outside the site'
+
+export const SERVER_TEST_KNOWN_TABLE: string = 'dashboard_rows'
+
+export const SERVER_TEST_FILE_KEY: string = '../outside/logo.png'
+
+export const SERVER_TEST_FILE_TYPE: string = 'image/png'
+
+export const SERVER_TEST_FILE_BYTES: number[] = [137, 80, 78, 71]
+
+export const SERVER_TEST_ENGINE_KEY: string =
+  'nm_live_0123456789abcdef01234567_0123456789abcdefghijABCDEFGHIJ0123456789abc'
+
+export const SERVER_TEST_ENGINE_MARK: string = 'answered by the engine'
+
+export const SERVER_TEST_ENGINE_FAILURE: string = 'The engine could not take its port.'
+
+export const SERVER_TEST_PLATFORM_KEY: string =
+  'nm_live_89abcdef0123456789abcdef_ABCDEFGHIJ0123456789abcdefghij0123456789abc'
+
+export const SERVER_TEST_PROXY_PEER: string = '127.0.0.1'
+
+export const SERVER_TEST_REMOTE_PEER: string = '203.0.113.7'
+
+export const SERVER_TEST_FORWARDED: string = '198.51.100.1, 203.0.113.9'
+
+export const SERVER_TEST_NEAREST: string = '203.0.113.9'
+
+export const SERVER_TEST_HEX: RegExp = /^[0-9a-f]{64}$/

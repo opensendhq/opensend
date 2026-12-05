@@ -1,0 +1,1 @@
+export type ImportProgress = (uploadedBytes: number, totalBytes: number) => void

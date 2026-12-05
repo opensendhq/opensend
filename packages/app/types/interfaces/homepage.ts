@@ -1,0 +1,378 @@
+import type { DesignSystemMetricsTotals } from '@/types/interfaces/design-system-metrics'
+import type { HomepageSendKindEntry } from '@/types/interfaces/homepage-send'
+import type { DesignSystemApiLanguage } from '@/types/types/design-system-api'
+import type {
+  HomepageConsoleView,
+  HomepageDeliveryState,
+  HomepageDoor,
+  HomepageIcon,
+  HomepageBroadcastStage,
+  HomepageProvider,
+  HomepageSectionId,
+  HomepageSiteGroupKind,
+} from '@/types/types/homepage'
+import type { Icon } from '@phosphor-icons/react'
+import type { ApiReferenceSection } from '@repo/ui/types/interfaces/api-reference'
+import type { ButtonProps } from '@repo/ui/types/interfaces/ui'
+import type { StackRow, StackSeries } from '@repo/ui/types/types/analytics'
+import type { TimelineTone } from '@repo/ui/types/types/shell'
+import type { FeatureTone } from '@repo/ui/types/types/tones'
+import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
+import type { NavPanelNudge, RevealTag } from '@repo/ui/types/types/ui'
+import type { ReactNode } from 'react'
+
+export interface HomepageConsoleViews {
+  METRICS: 'metrics'
+  EMAILS: 'emails'
+  DOMAINS: 'domains'
+}
+
+export interface HomepageDoors {
+  CODE: 'code'
+  TERMINAL: 'terminal'
+  AGENT: 'agent'
+  REST: 'rest'
+}
+
+export interface HomepageProviders {
+  PLATFORM: 'platform'
+}
+
+export interface HomepageSiteGroupKinds {
+  ROWS: 'rows'
+  NAMES: 'names'
+}
+
+export interface HomepageDeliveryStates {
+  WAITING: 'waiting'
+  QUEUED: 'queued'
+  DELIVERED: 'delivered'
+  SCHEDULED: 'scheduled'
+}
+
+export interface HomepageDoorEntry {
+  id: HomepageDoor
+  language: DesignSystemApiLanguage
+  email: string
+  caption: () => string
+}
+
+export interface HomepageMarkProps {
+  className?: string
+}
+
+export interface HomepageProviderEntry {
+  id: HomepageProvider
+  icon: HomepageIcon
+  label: () => string
+  to: string
+}
+
+export interface HomepageProviderMarkProps {
+  provider: HomepageProviderEntry
+  className?: string
+}
+
+export interface HomepageDeliveryRun {
+  run: string
+  state: HomepageDeliveryState
+}
+
+export interface HomepageSiteLink {
+  id: string
+  title: () => string
+  lede: () => string
+  icon?: HomepageIcon
+  to?: string
+  href?: string
+  soon?: boolean
+  stars?: boolean
+}
+
+export interface HomepageSiteGroup {
+  id: string
+  title?: () => string
+  kind?: HomepageSiteGroupKind
+  className?: string
+  links: HomepageSiteLink[]
+}
+
+export interface HomepageSiteMenu {
+  id: string
+  label: () => string
+  overview?: HomepageSiteLink
+  lede?: () => string
+  nudge: NavPanelNudge
+  panelClassName: string
+  groups: HomepageSiteGroup[]
+  cards: HomepageSiteLink[]
+}
+
+export interface HomepageSitePage {
+  link: HomepageSiteLink
+  menu?: HomepageSiteMenu
+}
+
+export interface HomepageSiteLinkProps {
+  link: HomepageSiteLink
+  tone?: FeatureTone
+  className?: string
+  children: ReactNode
+}
+
+export interface HomepageNavPanelProps {
+  menu: HomepageSiteMenu
+}
+
+export interface HomepageNavGroupProps {
+  group: HomepageSiteGroup
+}
+
+export interface HomepageNavCardProps {
+  card: HomepageSiteLink
+}
+
+export interface HomepageFrameProps {
+  children: ReactNode
+}
+
+export interface HomepageDoorSample {
+  code: string
+  language: ApiReferenceSection['language']
+}
+
+export interface HomepageDeliveryMark {
+  tone: TimelineTone
+  label: () => string
+}
+
+export interface HomepageGithubButtonProps {
+  size?: ButtonProps['size']
+  variant?: ButtonProps['variant']
+  compact?: boolean
+  stars?: boolean
+  className?: string
+}
+
+export interface HomepageRepository {
+  stargazers_count: number
+}
+
+export interface HomepageKeptStars {
+  count: number
+  at: number
+}
+
+export interface HomepageHealth {
+  status?: string
+}
+
+export interface HomepageStarsProps {
+  className?: string
+}
+
+export interface HomepageStatusProps {
+  plain?: boolean
+}
+
+export interface HomepageSocialLink {
+  id: string
+  label: () => string
+  href: string
+  icon: HomepageIcon
+}
+
+export interface HomepageSocialLinksProps {
+  className?: string
+}
+
+export interface HomepageHomeLinkProps {
+  className?: string
+}
+
+export interface HomepageAgentStep {
+  id: string
+  tool: string
+  detail: () => string
+}
+
+export interface HomepageChart {
+  series: StackSeries[]
+  rows: StackRow[]
+  totals: DesignSystemMetricsTotals
+}
+
+export interface HomepageEmailRow {
+  id: string
+  to: string
+  subject: string
+  tone: TimelineTone
+  status: () => string
+  sent: () => string
+}
+
+export interface HomepageRecordRow {
+  id: string
+  type: string
+  name: string
+  value: string
+  tone: TimelineTone
+  status: () => string
+}
+
+export interface HomepageConsolePreviewProps {
+  view: HomepageConsoleView
+  frameless?: boolean
+}
+
+export interface HomepageSectionIds {
+  SEND: 'send'
+  CONSOLE: 'console'
+  AI: 'ai'
+  AGENTS: 'agents'
+  DEVELOPERS: 'developers'
+  FEATURES: 'features'
+  TEMPLATES: 'templates'
+  SELF_HOST: 'self-host'
+  PRICING: 'pricing'
+  OPEN_SOURCE: 'open-source'
+  QUESTIONS: 'questions'
+}
+
+export interface HomepageSectionProps {
+  id?: HomepageSectionId
+  tone?: FeatureTone
+  className?: string
+  children: ReactNode
+}
+
+export interface HomepageSectionMark {
+  tone: FeatureTone
+  icon: Icon
+  name: () => string
+}
+
+export interface HomepageIntroProps {
+  section: HomepageSectionId
+  lead: string
+  rest?: string
+  as?: RevealTag
+  tilted?: boolean
+  className?: string
+  children?: ReactNode
+}
+
+export interface HomepageFactsProps {
+  facts: HomepageFact[]
+  className?: string
+}
+
+export interface HomepageStep {
+  id: string
+  icon: Icon
+  title: () => string
+  line: () => string
+}
+
+export interface HomepageDividerProps {
+  className?: string
+}
+
+export interface HomepageHeadingProps {
+  lead: string
+  rest?: string
+  as?: RevealTag
+  className?: string
+}
+
+export interface HomepageQuestionsProps {
+  lead?: string
+  rest?: string
+  items?: FaqEntry[]
+}
+
+export interface HomepageFact {
+  id: string
+  icon: Icon
+  title: () => string
+  line: () => string
+}
+
+export interface HomepagePanelProps {
+  className?: string
+  contentClassName?: string
+  still?: boolean
+  children: ReactNode
+}
+
+export interface HomepageSendCodeProps {
+  sample: HomepageDoorSample
+  lines: number
+  playing: boolean
+  caption: ReactNode
+  onTyped: () => void
+}
+
+export interface HomepageSendDeliveryProps {
+  door: HomepageDoorEntry
+  sent: boolean
+  kind?: HomepageSendKindEntry
+}
+
+export interface HomepageBroadcastStages {
+  SCHEDULED: 'scheduled'
+  SENDING: 'sending'
+  SENT: 'sent'
+}
+
+export interface HomepageBroadcastLook {
+  tone: TimelineTone
+  label: () => string
+}
+
+export interface HomepageBroadcastRun {
+  stage: HomepageBroadcastStage
+  delivered: number
+  batches: number
+}
+
+export interface HomepageBroadcastCardProps {
+  run: HomepageBroadcastRun
+}
+
+export interface HomepageBroadcastCopiesProps {
+  run: HomepageBroadcastRun
+}
+
+export interface HomepageContact {
+  id: string
+  name: string
+  email: string
+}
+
+export interface HomepageHostingHost {
+  id: string
+  name: string
+}
+
+export interface HomepageHostChipsProps {
+  className?: string
+}
+
+export interface HomepageHostLinksProps {
+  className?: string
+}
+
+export interface HomepageHostingWay {
+  id: string
+  icon: HomepageIcon
+  title: () => string
+  line: () => string
+  to: string
+  soon: boolean
+}
+
+export interface HomepageStatusNote {
+  word: () => string
+  line: () => string
+}

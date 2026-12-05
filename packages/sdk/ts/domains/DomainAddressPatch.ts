@@ -1,0 +1,16 @@
+import type { AddressExpiryAction } from '@/ts/domains/AddressExpiryAction'
+import type { AddressGroupPosting } from '@/ts/domains/AddressGroupPosting'
+import type { DomainAddressDestination } from '@/ts/domains/DomainAddressDestination'
+
+export type DomainAddressPatch = {
+    label?: string | null
+    enabled?: boolean
+    destination?: DomainAddressDestination
+    keepOriginal?: boolean
+    webhookId?: string
+    tapWebhookIds?: Array<string> | null
+    expiresAt?: string | null
+    onExpiry?: AddressExpiryAction
+    groupPosting?: AddressGroupPosting
+    groupKeepCopy?: boolean
+}

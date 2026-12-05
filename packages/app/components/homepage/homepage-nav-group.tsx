@@ -1,0 +1,57 @@
+import { HomepageSiteLink } from '@/components/homepage/homepage-site-link'
+import { HOMEPAGE_STAR_SYMBOL } from '@/constants/homepage'
+import {
+  HOMEPAGE_NAV_GROUP_TITLE_CLASS,
+  HOMEPAGE_NAV_NAME_CLASS,
+  HOMEPAGE_SITE_GROUP_KINDS,
+} from '@/constants/homepage-site'
+import { useHomepageStars } from '@/hooks/use-homepage-stars'
+import { homepageStarsLabel } from '@/lib/homepage-stars'
+import type { HomepageNavGroupProps, HomepageSiteLink as SiteLink } from '@/types/interfaces/homepage'
+import { m } from '@repo/messages/paraglide/messages'
+import { ListItem, NavigationMenuLink } from '@repo/ui/components/navigation-menu'
+import { STRIP_LABEL_CLASS } from '@repo/ui/constants/tones'
+import { cn } from '@repo/ui/lib/utils'
+
+export function HomepageNavGroup({ group }: HomepageNavGroupProps) {
+  const plain = group.kind === HOMEPAGE_SITE_GROUP_KINDS.ROWS || !group.kind
+  const stars = useHomepageStars()
+  const badgeOf = (link: SiteLink): string | undefined => {
+    if (link.soon) return m['homepage.menu.soon']()
+    if (link.stars) return `${HOMEPAGE_STAR_SYMBOL} ${homepageStarsLabel(stars)}`
+    return undefined
+  }
+
+  return (
+    <div className={cn('min-w-0 flex-1', group.className)}>
+      {group.title ? (
+        <p className={cn(STRIP_LABEL_CLASS, HOMEPAGE_NAV_GROUP_TITLE_CLASS)}>{group.title()}</p>
+      ) : null}
+      <ul className="grid py-1.5">
+        {group.links.map((link) =>
+          plain ? (
+            <ListItem
+              key={link.id}
+              href={link.to ?? link.href}
+              target={link.href ? '_blank' : undefined}
+              rel={link.href ? 'noopener noreferrer' : undefined}
+              title={link.title()}
+              icon={link.icon}
+              badge={badgeOf(link)}
+            >
+              {link.lede()}
+            </ListItem>
+          ) : (
+            <li key={link.id}>
+              <NavigationMenuLink asChild>
+                <HomepageSiteLink link={link} className={HOMEPAGE_NAV_NAME_CLASS}>
+                  {link.title()}
+                </HomepageSiteLink>
+              </NavigationMenuLink>
+            </li>
+          ),
+        )}
+      </ul>
+    </div>
+  )
+}

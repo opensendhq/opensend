@@ -1,0 +1,1 @@
+export type ShellResult = { code: number, out: string }

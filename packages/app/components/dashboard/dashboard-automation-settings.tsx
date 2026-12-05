@@ -1,0 +1,272 @@
+import { DashboardAutomationOptionSelect } from '@/components/dashboard/dashboard-automation-option-select'
+import { DashboardAutomationWeekdays } from '@/components/dashboard/dashboard-automation-weekdays'
+import { DASHBOARD_EDITOR_REENTRY_OPTIONS } from '@/constants/dashboard-automation-editor'
+import {
+  DASHBOARD_EDITOR_SETTINGS_ABOUT,
+  DASHBOARD_EDITOR_SETTINGS_DESCRIPTION,
+  DASHBOARD_EDITOR_SETTINGS_DESCRIPTION_HINT,
+  DASHBOARD_EDITOR_SETTINGS_ENTRY,
+  DASHBOARD_EDITOR_SETTINGS_ENTRY_HINT,
+  DASHBOARD_EDITOR_SETTINGS_EXIT,
+  DASHBOARD_EDITOR_SETTINGS_EXIT_HINT,
+  DASHBOARD_EDITOR_SETTINGS_EXIT_PLACEHOLDER,
+  DASHBOARD_EDITOR_SETTINGS_FAILED_TITLE,
+  DASHBOARD_EDITOR_SETTINGS_HOURS,
+  DASHBOARD_EDITOR_SETTINGS_LEAVING,
+  DASHBOARD_EDITOR_SETTINGS_NAME,
+  DASHBOARD_EDITOR_SETTINGS_NAME_HINT,
+  DASHBOARD_EDITOR_SETTINGS_REENTRY,
+  DASHBOARD_EDITOR_SETTINGS_REENTRY_DAYS,
+  DASHBOARD_EDITOR_SETTINGS_REENTRY_DAYS_HINT,
+  DASHBOARD_EDITOR_SETTINGS_REENTRY_HINT,
+  DASHBOARD_EDITOR_SETTINGS_SAVE,
+  DASHBOARD_EDITOR_SETTINGS_SAVED_DETAIL,
+  DASHBOARD_EDITOR_SETTINGS_SAVED_TITLE,
+  DASHBOARD_EDITOR_SETTINGS_UNSUBSCRIBES,
+  DASHBOARD_EDITOR_SETTINGS_UNSUBSCRIBES_HINT,
+  DASHBOARD_EDITOR_SETTINGS_WINDOW,
+  DASHBOARD_EDITOR_SETTINGS_WINDOW_DAYS,
+  DASHBOARD_EDITOR_SETTINGS_WINDOW_FROM,
+  DASHBOARD_EDITOR_SETTINGS_WINDOW_HINT,
+  DASHBOARD_EDITOR_SETTINGS_WINDOW_SWITCH,
+  DASHBOARD_EDITOR_SETTINGS_WINDOW_TO,
+  DASHBOARD_EDITOR_SETTINGS_ZONE,
+  DASHBOARD_EDITOR_SETTINGS_ZONE_HINT,
+  DASHBOARD_EDITOR_SETTINGS_ZONE_PLACEHOLDER,
+} from '@/constants/dashboard-automation-editor-copy'
+import { useDashboardAutomationStore } from '@/hooks/use-dashboard-automation-store'
+import { editorClock } from '@/lib/dashboard-automation-editor'
+import {
+  editorSettingsDraft,
+  editorZoneOptions,
+  editorSettingsOf,
+  editorSettingsProblem,
+} from '@/lib/dashboard-automation-editor-settings'
+import { dashboardFailed } from '@/lib/dashboard-toasts'
+import type {
+  DashboardAutomationSettingsProps,
+  DashboardEditorSettingsDraft,
+} from '@/types/interfaces/dashboard-automation-editor'
+import { FloppyDisk, Warning } from '@phosphor-icons/react'
+import { DASHBOARD_NAME_MAX, DASHBOARD_TEXT_MAX } from '@repo/api/constants/dashboard'
+import {
+  DASHBOARD_AUTOMATION_DAYS_MAX,
+  DASHBOARD_AUTOMATION_REENTRIES,
+} from '@repo/api/constants/dashboard-automations'
+import { valuesOf } from '@repo/api/constants/sets'
+import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { Button } from '@repo/ui/components/button'
+import { Input } from '@repo/ui/components/input'
+import { Notice } from '@repo/ui/components/notice'
+import { SearchSelect } from '@repo/ui/components/search-select'
+import { SettingsRow } from '@repo/ui/components/settings/settings-row'
+import { SettingsSection } from '@repo/ui/components/settings/settings-section'
+import { Switch } from '@repo/ui/components/switch'
+import { SELECT_ANY_TEXT } from '@repo/ui/constants/select'
+import { toast } from '@repo/ui/lib/toast'
+import { useMutation } from '@tanstack/react-query'
+import { useMemo, useState } from 'react'
+
+export function DashboardAutomationSettings({ automation }: DashboardAutomationSettingsProps) {
+  const api = useDashboard()
+  const store = useDashboardAutomationStore(automation.id)
+  const zones = useMemo(
+    () => (typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []),
+    [],
+  )
+  const [edited, setEdited] = useState<DashboardEditorSettingsDraft | null>(null)
+  const saved = editorSettingsDraft(automation)
+  const draft = edited ?? saved
+  const changed = JSON.stringify(draft) !== JSON.stringify(saved)
+  const problem = editorSettingsProblem(draft)
+  const set = (change: Partial<DashboardEditorSettingsDraft>) => setEdited({ ...draft, ...change })
+  const save = useMutation(
+    api.automations.update.mutationOptions({
+      onSuccess: (answer) => {
+        store(answer)
+        setEdited(null)
+        toast.success(DASHBOARD_EDITOR_SETTINGS_SAVED_TITLE, {
+          description: DASHBOARD_EDITOR_SETTINGS_SAVED_DETAIL,
+        })
+      },
+      onError: dashboardFailed(DASHBOARD_EDITOR_SETTINGS_FAILED_TITLE),
+    }),
+  )
+  const blocked = !changed || problem !== null || save.isPending
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (blocked) return
+        save.mutate({
+          id: automation.id,
+          name: draft.name.trim(),
+          description: draft.description.trim(),
+          settings: editorSettingsOf(draft),
+        })
+      }}
+    >
+      {changed && problem ? (
+        <Notice tone="bad" icon={Warning} className="mb-4">
+          {problem}
+        </Notice>
+      ) : null}
+      <SettingsSection
+        title={DASHBOARD_EDITOR_SETTINGS_ABOUT}
+        action={
+          <Button type="submit" size="sm" data-demo="save-automation" disabled={blocked}>
+            <FloppyDisk />
+            {DASHBOARD_EDITOR_SETTINGS_SAVE}
+          </Button>
+        }
+      >
+        <SettingsRow
+          label={DASHBOARD_EDITOR_SETTINGS_NAME}
+          hint={DASHBOARD_EDITOR_SETTINGS_NAME_HINT}
+        >
+          <Input
+            value={draft.name}
+            maxLength={DASHBOARD_NAME_MAX}
+            aria-label={DASHBOARD_EDITOR_SETTINGS_NAME}
+            autoComplete="off"
+            className="max-w-sm"
+            onChange={(event) => set({ name: event.target.value })}
+          />
+        </SettingsRow>
+        <SettingsRow
+          label={DASHBOARD_EDITOR_SETTINGS_DESCRIPTION}
+          hint={DASHBOARD_EDITOR_SETTINGS_DESCRIPTION_HINT}
+        >
+          <Input
+            value={draft.description}
+            maxLength={DASHBOARD_TEXT_MAX}
+            aria-label={DASHBOARD_EDITOR_SETTINGS_DESCRIPTION}
+            autoComplete="off"
+            onChange={(event) => set({ description: event.target.value })}
+          />
+        </SettingsRow>
+      </SettingsSection>
+      <SettingsSection
+        title={DASHBOARD_EDITOR_SETTINGS_ENTRY}
+        description={DASHBOARD_EDITOR_SETTINGS_ENTRY_HINT}
+      >
+        <SettingsRow
+          label={DASHBOARD_EDITOR_SETTINGS_ZONE}
+          hint={DASHBOARD_EDITOR_SETTINGS_ZONE_HINT}
+        >
+          <SearchSelect
+            value={draft.timezone}
+            options={editorZoneOptions(zones, draft.timezone)}
+            placeholder={DASHBOARD_EDITOR_SETTINGS_ZONE_PLACEHOLDER}
+            ariaLabel={DASHBOARD_EDITOR_SETTINGS_ZONE}
+            custom={zones.length === 0 ? SELECT_ANY_TEXT : undefined}
+            className="max-w-sm"
+            onChange={(timezone) => set({ timezone })}
+          />
+        </SettingsRow>
+        <SettingsRow
+          label={DASHBOARD_EDITOR_SETTINGS_REENTRY}
+          hint={DASHBOARD_EDITOR_SETTINGS_REENTRY_HINT}
+        >
+          <div className="max-w-sm">
+            <DashboardAutomationOptionSelect
+              label={DASHBOARD_EDITOR_SETTINGS_REENTRY}
+              value={draft.reentry}
+              options={DASHBOARD_EDITOR_REENTRY_OPTIONS}
+              onChange={(next) => {
+                const reentry = valuesOf(DASHBOARD_AUTOMATION_REENTRIES).find(
+                  (value) => value === next,
+                )
+                if (reentry) set({ reentry })
+              }}
+            />
+          </div>
+        </SettingsRow>
+        {draft.reentry === DASHBOARD_AUTOMATION_REENTRIES.AFTER_EXIT ? (
+          <SettingsRow
+            label={DASHBOARD_EDITOR_SETTINGS_REENTRY_DAYS}
+            hint={DASHBOARD_EDITOR_SETTINGS_REENTRY_DAYS_HINT}
+          >
+            <Input
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={DASHBOARD_AUTOMATION_DAYS_MAX}
+              value={draft.reentryAfterDays}
+              aria-label={DASHBOARD_EDITOR_SETTINGS_REENTRY_DAYS}
+              className="max-w-32"
+              onChange={(event) => set({ reentryAfterDays: event.target.value })}
+            />
+          </SettingsRow>
+        ) : null}
+      </SettingsSection>
+      <SettingsSection title={DASHBOARD_EDITOR_SETTINGS_WINDOW}>
+        <SettingsRow
+          label={DASHBOARD_EDITOR_SETTINGS_WINDOW_SWITCH}
+          hint={DASHBOARD_EDITOR_SETTINGS_WINDOW_HINT}
+          action={
+            <Switch
+              checked={draft.windowOn}
+              aria-label={DASHBOARD_EDITOR_SETTINGS_WINDOW_SWITCH}
+              onCheckedChange={(windowOn) => set({ windowOn })}
+            />
+          }
+        />
+        {draft.windowOn ? (
+          <>
+            <SettingsRow label={DASHBOARD_EDITOR_SETTINGS_WINDOW_DAYS}>
+              <DashboardAutomationWeekdays
+                label={DASHBOARD_EDITOR_SETTINGS_WINDOW_DAYS}
+                value={draft.windowDays}
+                onChange={(windowDays) => set({ windowDays })}
+              />
+            </SettingsRow>
+            <SettingsRow label={DASHBOARD_EDITOR_SETTINGS_HOURS}>
+              <div className="flex max-w-sm items-center gap-2">
+                <Input
+                  type="time"
+                  value={draft.windowFrom}
+                  aria-label={DASHBOARD_EDITOR_SETTINGS_WINDOW_FROM}
+                  onChange={(event) => set({ windowFrom: editorClock(event.target.value) ?? '' })}
+                />
+                <Input
+                  type="time"
+                  value={draft.windowTo}
+                  aria-label={DASHBOARD_EDITOR_SETTINGS_WINDOW_TO}
+                  onChange={(event) => set({ windowTo: editorClock(event.target.value) ?? '' })}
+                />
+              </div>
+            </SettingsRow>
+          </>
+        ) : null}
+      </SettingsSection>
+      <SettingsSection title={DASHBOARD_EDITOR_SETTINGS_LEAVING} className="mb-0">
+        <SettingsRow
+          label={DASHBOARD_EDITOR_SETTINGS_EXIT}
+          hint={DASHBOARD_EDITOR_SETTINGS_EXIT_HINT}
+        >
+          <Input
+            value={draft.exitOn}
+            placeholder={DASHBOARD_EDITOR_SETTINGS_EXIT_PLACEHOLDER}
+            aria-label={DASHBOARD_EDITOR_SETTINGS_EXIT}
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(event) => set({ exitOn: event.target.value })}
+          />
+        </SettingsRow>
+        <SettingsRow
+          label={DASHBOARD_EDITOR_SETTINGS_UNSUBSCRIBES}
+          hint={DASHBOARD_EDITOR_SETTINGS_UNSUBSCRIBES_HINT}
+          action={
+            <Switch
+              checked={draft.respectUnsubscribes}
+              aria-label={DASHBOARD_EDITOR_SETTINGS_UNSUBSCRIBES}
+              onCheckedChange={(respectUnsubscribes) => set({ respectUnsubscribes })}
+            />
+          }
+        />
+      </SettingsSection>
+    </form>
+  )
+}

@@ -1,0 +1,113 @@
+import { DashboardSettingsBilling } from '@/components/dashboard/dashboard-settings-billing'
+import { DashboardSettingsDocuments } from '@/components/dashboard/dashboard-settings-documents'
+import { DashboardSettingsGeneral } from '@/components/dashboard/dashboard-settings-general'
+import { DashboardSettingsImport } from '@/components/dashboard/dashboard-settings-import'
+import { DashboardSettingsIntegrations } from '@/components/dashboard/dashboard-settings-integrations'
+import { DashboardSettingsServer } from '@/components/dashboard/dashboard-settings-server'
+import { DashboardSettingsTeam } from '@/components/dashboard/dashboard-settings-team'
+import { DashboardSettingsUnsubscribe } from '@/components/dashboard/dashboard-settings-unsubscribe'
+import { DashboardSettingsUsage } from '@/components/dashboard/dashboard-settings-usage'
+import {
+  DASHBOARD_SETTINGS_TAB_IDS,
+  dashboardSettingsPath,
+} from '@/constants/dashboard'
+import { DASHBOARD_SERVER_TAB_LABEL } from '@/constants/dashboard-server'
+import type { DashboardSettingsTabEntry } from '@/types/interfaces/dashboard'
+import type { DashboardSettingsTab } from '@/types/types/dashboard'
+import {
+  BellSlash,
+  CreditCard,
+  DownloadSimple,
+  Files,
+  Gauge,
+  GearSix,
+  HardDrives,
+  Plugs,
+  UsersThree,
+} from '@phosphor-icons/react'
+import type { ShellMenuGroup } from '@repo/ui/types/interfaces/shell'
+import type { PageTabItem } from '@repo/ui/types/types/ui'
+
+export const DASHBOARD_SETTINGS_TABS: DashboardSettingsTabEntry[] = [
+  {
+    id: DASHBOARD_SETTINGS_TAB_IDS.USAGE,
+    label: 'Usage',
+    icon: Gauge,
+    Component: DashboardSettingsUsage,
+  },
+  {
+    id: DASHBOARD_SETTINGS_TAB_IDS.BILLING,
+    label: 'Billing',
+    icon: CreditCard,
+    Component: DashboardSettingsBilling,
+  },
+  {
+    id: DASHBOARD_SETTINGS_TAB_IDS.TEAM,
+    label: 'Team',
+    icon: UsersThree,
+    Component: DashboardSettingsTeam,
+  },
+  {
+    id: DASHBOARD_SETTINGS_TAB_IDS.INTEGRATIONS,
+    label: 'Integrations',
+    icon: Plugs,
+    Component: DashboardSettingsIntegrations,
+  },
+  {
+    id: DASHBOARD_SETTINGS_TAB_IDS.UNSUBSCRIBE_PAGE,
+    label: 'Unsubscribe page',
+    icon: BellSlash,
+    Component: DashboardSettingsUnsubscribe,
+  },
+  {
+    id: DASHBOARD_SETTINGS_TAB_IDS.IMPORT,
+    label: 'Import',
+    icon: DownloadSimple,
+    Component: DashboardSettingsImport,
+  },
+  {
+    id: DASHBOARD_SETTINGS_TAB_IDS.DOCUMENTS,
+    label: 'Documents',
+    icon: Files,
+    Component: DashboardSettingsDocuments,
+  },
+  {
+    id: DASHBOARD_SETTINGS_TAB_IDS.GENERAL,
+    label: 'General',
+    icon: GearSix,
+    Component: DashboardSettingsGeneral,
+  },
+]
+
+export const DASHBOARD_SETTINGS_SERVER_TAB: DashboardSettingsTabEntry = {
+  id: DASHBOARD_SETTINGS_TAB_IDS.SERVER,
+  label: DASHBOARD_SERVER_TAB_LABEL,
+  icon: HardDrives,
+  Component: DashboardSettingsServer,
+}
+
+export const dashboardSettingsTabs = (selfHosted: boolean): DashboardSettingsTabEntry[] =>
+  selfHosted ? [...DASHBOARD_SETTINGS_TABS, DASHBOARD_SETTINGS_SERVER_TAB] : DASHBOARD_SETTINGS_TABS
+
+export const dashboardSettingsTabItems = (
+  tabs: DashboardSettingsTabEntry[],
+): PageTabItem<DashboardSettingsTab>[] =>
+  tabs.map((tab) => ({
+    value: tab.id,
+    label: tab.label,
+    icon: tab.icon,
+    href: dashboardSettingsPath(tab.id),
+  }))
+
+export const dashboardWorkspaceGroups = (tabs: DashboardSettingsTabEntry[]): ShellMenuGroup[] => [
+  {
+    id: 'settings',
+    heading: 'Settings',
+    actions: tabs.map((tab) => ({
+      id: tab.id,
+      label: tab.label,
+      icon: tab.icon,
+      href: dashboardSettingsPath(tab.id),
+    })),
+  },
+]

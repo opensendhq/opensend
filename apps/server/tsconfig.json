@@ -1,0 +1,29 @@
+{
+  "extends": "@repo/tsconfig/base",
+  "include": [
+    "src/**/*.ts",
+    "test/**/*.ts"
+  ],
+  "compilerOptions": {
+    "types": [
+      "node",
+      "bun"
+    ],
+    "lib": [
+      "ESNext",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "paths": {
+      "@/*": [
+        "../../packages/sdk/*"
+      ],
+      "@repo/api/constants/*": [
+        "../api/src/constants/*"
+      ],
+      "@repo/api/types/*": [
+        "../api/src/types/*"
+      ]
+    }
+  }
+}

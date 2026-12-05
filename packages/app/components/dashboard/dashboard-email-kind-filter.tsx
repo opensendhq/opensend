@@ -1,0 +1,26 @@
+import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
+import {
+  DASHBOARD_EMAIL_KINDS,
+  DASHBOARD_EMAIL_KIND_LABEL,
+  DASHBOARD_SCREENS,
+  dashboardPath,
+} from '@/constants/dashboard'
+import type { DashboardEmailKindFilterProps } from '@/types/interfaces/dashboard-lists'
+import { valuesOf } from '@repo/api/constants/sets'
+import { useNavigate } from 'react-router'
+
+export function DashboardEmailKindFilter({ value }: DashboardEmailKindFilterProps) {
+  const navigate = useNavigate()
+
+  return (
+    <DashboardFilterSelect
+      label={DASHBOARD_EMAIL_KIND_LABEL}
+      value={value}
+      options={DASHBOARD_EMAIL_KINDS}
+      onValueChange={(next) => {
+        const screen = valuesOf(DASHBOARD_SCREENS).find((candidate) => candidate === next)
+        if (screen && screen !== value) void navigate(dashboardPath(screen), { viewTransition: true })
+      }}
+    />
+  )
+}

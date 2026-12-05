@@ -1,0 +1,147 @@
+import {
+  SITE_FILES_LINE,
+  SITE_FILES_ORIGIN_ENV,
+  SITE_MARKDOWN_DESCRIPTION_MAX,
+  SITE_MARKDOWN_DOCS_PREFIX,
+  SITE_MARKDOWN_FULL_GROUPS,
+  SITE_MARKDOWN_GROUPS,
+  SITE_MARKDOWN_LINK,
+  SITE_MARKDOWN_PAGE_BREAK,
+  SITE_MARKDOWN_PLAIN_START,
+  SITE_MARKDOWN_TITLE,
+} from '@/constants/scripts'
+import { DOCS_MARKDOWN_GAP } from '@/constants/docs'
+import { SYSTEM_PATHS } from '@/constants/system-paths'
+import { blogPostPath, blogPosts } from '@/lib/blog'
+import { blogPostMarkdown } from '@/lib/blog-markdown'
+import { docsMarkdownAt } from '@/lib/docs-markdown'
+import { markdownPathOf } from '@/lib/markdown'
+import { siteDescriptionOf, siteMarkdownOf, siteTitleOf } from '@/lib/site-markdown'
+import { siteHtmlTree } from '@/scripts/site-html-tree'
+import type { SiteMarkdownEntry } from '@/types/interfaces/scripts'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { PRODUCT_NAME } from '@repo/api/constants/product-config'
+import { publicUrl } from '@repo/api/url-values'
+import { m } from '@repo/messages/paraglide/messages'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+
+const appDir = process.cwd()
+const outDir = join(appDir, SYSTEM_PATHS.BUILD_CLIENT_DIR)
+const origin = publicUrl(process.env[SITE_FILES_ORIGIN_ENV] ?? '')
+const listed = JSON.parse(
+  readFileSync(join(appDir, SYSTEM_PATHS.PRERENDER_ROUTES_FILE), 'utf8'),
+) as string[]
+
+const pages = [...new Set([APP_PATHS.HOME, ...listed])]
+
+const prerendered = listed.some(
+  (path) =>
+    path !== APP_PATHS.HOME && existsSync(join(outDir, path, SYSTEM_PATHS.PAGE_HTML_FILE)),
+)
+
+const write = (file: string, text: string): void => {
+  const target = join(outDir, file)
+  mkdirSync(dirname(target), { recursive: true })
+  writeFileSync(target, `${text}${SITE_FILES_LINE}`)
+}
+
+const twinOf = (path: string): string => markdownPathOf(path)
+
+const typedOf = (path: string): string | null => {
+  if (path === APP_PATHS.DOCS || path.startsWith(SITE_MARKDOWN_DOCS_PREFIX)) {
+    return docsMarkdownAt(path, origin)
+  }
+  const post = blogPosts().find((candidate) => blogPostPath(candidate) === path)
+  return post ? blogPostMarkdown(post, origin) : null
+}
+
+const plain = (text: string): string => text.replace(SITE_MARKDOWN_LINK, '$1')
+
+const clipped = (text: string): string =>
+  text.length > SITE_MARKDOWN_DESCRIPTION_MAX
+    ? `${text.slice(0, SITE_MARKDOWN_DESCRIPTION_MAX).trimEnd()}...`
+    : text
+
+const leadOf = (markdown: string): string =>
+  clipped(
+    plain(
+      markdown
+        .split(DOCS_MARKDOWN_GAP)
+        .slice(1)
+        .find((block) => SITE_MARKDOWN_PLAIN_START.test(block)) ?? '',
+    ).replaceAll(SITE_FILES_LINE, ' '),
+  )
+
+if (!existsSync(outDir)) {
+  console.error(`${SYSTEM_PATHS.BUILD_CLIENT_DIR} is not there. Build the site first.`)
+  process.exit(1)
+}
+
+const entries: SiteMarkdownEntry[] = []
+const texts = new Map<string, string>()
+const unrendered: string[] = []
+const empty: string[] = []
+
+for (const path of pages) {
+  const typed = typedOf(path)
+  const file = join(outDir, path, SYSTEM_PATHS.PAGE_HTML_FILE)
+  const rendered = existsSync(file) && (path !== APP_PATHS.HOME || listed.length === 0 || prerendered)
+  const tree = typed === null && rendered ? await siteHtmlTree(readFileSync(file, 'utf8')) : null
+  const drawn = tree ? siteMarkdownOf(tree, origin) : ''
+  const markdown = typed ?? drawn
+  if (!markdown.trim()) {
+    if (tree) empty.push(path)
+    else unrendered.push(path)
+    continue
+  }
+  const title =
+    SITE_MARKDOWN_TITLE.exec(markdown)?.[1] ?? (tree ? siteTitleOf(tree) : '') ?? path
+  const text = SITE_MARKDOWN_TITLE.test(markdown) ? markdown : `# ${title}${DOCS_MARKDOWN_GAP}${markdown}`
+  write(twinOf(path), text)
+  texts.set(path, text)
+  entries.push({
+    path,
+    title: plain(title),
+    description: (tree ? clipped(siteDescriptionOf(tree)) : '') || leadOf(text),
+  })
+}
+
+const line = (entry: SiteMarkdownEntry): string =>
+  `- [${entry.title}](${origin}${twinOf(entry.path)})${entry.description ? `: ${entry.description}` : ''}`
+
+write(
+  SYSTEM_PATHS.LLMS_FILE,
+  [
+    `# ${PRODUCT_NAME}`,
+    `> ${m['site.llms.summary']({ product: PRODUCT_NAME })}`,
+    m['site.llms.note'](),
+    ...SITE_MARKDOWN_GROUPS.flatMap((group) => {
+      const held = entries.filter((entry) => group.holds(entry.path))
+      return held.length > 0 ? [`## ${group.title()}`, held.map(line).join(SITE_FILES_LINE)] : []
+    }),
+  ].join(DOCS_MARKDOWN_GAP),
+)
+
+write(
+  SYSTEM_PATHS.LLMS_FULL_FILE,
+  SITE_MARKDOWN_GROUPS.filter((group) => SITE_MARKDOWN_FULL_GROUPS.includes(group.id))
+    .flatMap((group) => entries.filter((entry) => group.holds(entry.path)))
+    .map((entry) => texts.get(entry.path) ?? '')
+    .join(SITE_MARKDOWN_PAGE_BREAK),
+)
+
+if (empty.length > 0) {
+  console.error(
+    `site markdown: ${empty.length} pages were rendered but gave no Markdown: ${empty.slice(0, 8).join(', ')}`,
+  )
+  process.exit(1)
+}
+
+console.log(
+  `site markdown: ${entries.length} pages as Markdown, ${SYSTEM_PATHS.LLMS_FILE} and ${SYSTEM_PATHS.LLMS_FULL_FILE}${
+    unrendered.length > 0
+      ? `. ${unrendered.length} pages have no HTML in this build, so they have no Markdown either`
+      : ''
+  }`,
+)

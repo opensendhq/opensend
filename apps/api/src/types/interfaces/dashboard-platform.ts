@@ -1,0 +1,117 @@
+import type {
+  DashboardDomainPort,
+  DashboardPlatformLinkRow,
+  DashboardPorts,
+  DashboardStore,
+  DashboardSystemMail,
+  DashboardTransportResult,
+} from '#api/types/interfaces/dashboard'
+import type {
+  DashboardPlatformClient,
+  DashboardPlatformFetch,
+} from '#api/types/types/dashboard-platform'
+
+export interface DashboardPlatformEvents {
+  EMAIL_SENT: 'email.sent'
+  EMAIL_DELIVERED: 'email.delivered'
+  EMAIL_DELIVERY_DELAYED: 'email.delivery_delayed'
+  EMAIL_BOUNCED: 'email.bounced'
+  EMAIL_COMPLAINED: 'email.complained'
+  EMAIL_FAILED: 'email.failed'
+  EMAIL_SUPPRESSED: 'email.suppressed'
+  EMAIL_OPENED: 'email.opened'
+  EMAIL_CLICKED: 'email.clicked'
+  DOMAIN_VERIFIED: 'domain.verified'
+  DOMAIN_SENDING_CHANGED: 'domain.sending_changed'
+  EMAIL_ROUTED: 'email.routed'
+}
+
+export interface DashboardPlatform {
+  client: () => Promise<DashboardPlatformClient>
+  linkOf: (workspaceId: string) => Promise<DashboardPlatformLinkRow | null>
+  keyFor: (workspaceId: string) => Promise<string>
+  hookOf: (workspaceId: string) => Promise<DashboardPlatformHook | null>
+  release: (workspaceId: string) => Promise<void>
+}
+
+export interface DashboardPlatformHook {
+  id: string
+  secret: string
+}
+
+export interface DashboardPlatformUnhooked {
+  link: DashboardPlatformLinkRow
+  refusal: string
+}
+
+export interface DashboardPlatformOptions {
+  fetcher?: DashboardPlatformFetch
+  maxRetries?: number
+}
+
+export interface DashboardPlatformPorts {
+  deliver: DashboardPorts['deliver']
+  scheduling: DashboardPorts['scheduling']
+  suppressions: DashboardPorts['suppressions']
+  deliverMany: DashboardPorts['deliverMany']
+  mail: ((mail: DashboardSystemMail) => Promise<DashboardTransportResult>) | null
+  domains: DashboardDomainPort | null
+  release: DashboardPorts['release']
+}
+
+export interface DashboardPlatformDelivery {
+  workspaceId: string
+  payload: string
+  headers: Headers
+}
+
+export interface DashboardPlatformDeps {
+  store: DashboardStore
+  ports: DashboardPorts
+  platform: DashboardPlatform | null
+}
+
+export interface DashboardPlatformEmailData {
+  emailId?: string | null
+  recipients?: string[]
+  diagnostic?: string | null
+  error?: string
+  reason?: string
+  smtpResponse?: string | null
+  url?: string
+}
+
+export interface DashboardPlatformDomainData {
+  domainId?: string | null
+}
+
+export interface DashboardPlatformRoutedFile {
+  filename?: string
+  mimeType?: string
+  size?: number
+}
+
+export interface DashboardPlatformRoutedData {
+  routedMessageId?: string
+  messageId?: string
+  from?: string
+  fromName?: string | null
+  subject?: string
+  to?: string
+  recipient?: string
+  receivedAt?: string
+  size?: number
+  spam?: boolean
+  content?: {
+    text?: string | null
+    html?: string | null
+    truncated?: boolean
+    attachments?: DashboardPlatformRoutedFile[]
+  }
+}
+
+export interface DashboardPlatformFailure {
+  status: number | null
+  code: string
+  message: string
+}

@@ -1,0 +1,118 @@
+import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
+import { useDashboardExport } from '@/hooks/use-dashboard-export'
+import {
+  DASHBOARD_EMAIL_RANGE,
+  DASHBOARD_EMAIL_TIME,
+  DASHBOARD_FILTER_ALL,
+  DASHBOARD_RECEIVED_DOMAIN_ALL,
+  dashboardEmpty,
+} from '@/constants/dashboard-lists'
+import {
+  DASHBOARD_RECEIVED_COLUMNS,
+  DASHBOARD_SCREENS,
+  dashboardPath,
+} from '@/constants/dashboard'
+import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
+import { DASHBOARD_LIST_LIMIT, DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
+import { TimeRangeFilter } from '@repo/ui/components/analytics/time-range-filter'
+import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { DashboardPager } from '@/components/dashboard/dashboard-pager'
+import { dashboardWindowOf, receivedRowOf } from '@/lib/dashboard-rows'
+import { DashboardEmailKindFilter } from '@/components/dashboard/dashboard-email-kind-filter'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import { TIME_RANGE_LABELS } from '@repo/ui/constants/analytics'
+import { SearchField } from '@repo/ui/components/search-field'
+import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
+import { useDashboardList } from '@/hooks/use-dashboard-list'
+import { DataTable } from '@repo/ui/components/data-table'
+import { useState } from 'react'
+
+export function DashboardReceived() {
+  const api = useDashboard()
+  const queryClient = useQueryClient()
+  const rows = useDashboardList()
+  const [time, setTime] = useState(DASHBOARD_EMAIL_TIME)
+  const [domain, setDomain] = useState(DASHBOARD_FILTER_ALL)
+  const domains = useQuery(api.domains.list.queryOptions({ limit: DASHBOARD_LIST_LIMIT }))
+  const exporter = useDashboardExport(DASHBOARD_SCREENS.RECEIVED, (window) =>
+    queryClient.fetchQuery(
+      api.inbound.list.queryOptions({
+        q: rows.search,
+        domain: domain === DASHBOARD_FILTER_ALL ? undefined : domain,
+        ...dashboardWindowOf(time),
+        limit: window.limit,
+        offset: window.offset,
+      }),
+    ),
+  )
+  const list = useQuery(
+    api.inbound.list.queryOptions(
+      {
+        q: rows.search,
+        domain: domain === DASHBOARD_FILTER_ALL ? undefined : domain,
+        ...dashboardWindowOf(time),
+        ...rows.window,
+      },
+      { placeholderData: keepPreviousData, refetchInterval: DASHBOARD_LIVE_MS.STEADY },
+    ),
+  )
+  const narrowed =
+    Boolean(rows.search) || domain !== DASHBOARD_FILTER_ALL || time.range !== DASHBOARD_EMAIL_RANGE
+
+  return (
+    <ShellPage
+      title="Received"
+      description="Mail that arrived at your domains."
+      contentLabel="Results"
+      actions={<DashboardExportMenu exporter={exporter} />}
+      toolbar={
+        <>
+          <SearchField
+            value={rows.query}
+            onChange={rows.setQuery}
+            aria-label="Search received emails"
+            placeholder="Search by sender or subject"
+            className={SEARCH_TOOLBAR_CLASS}
+          />
+          <DashboardEmailKindFilter value={DASHBOARD_SCREENS.RECEIVED} />
+          <DashboardFilterSelect
+            label="Domain"
+            value={domain}
+            onValueChange={rows.first(setDomain)}
+            options={[
+              DASHBOARD_RECEIVED_DOMAIN_ALL,
+              ...(domains.data?.data ?? []).map((entry) => ({
+                value: entry.name,
+                label: entry.name,
+                description: '',
+              })),
+            ]}
+          />
+          <TimeRangeFilter
+            label="Dates"
+            text={TIME_RANGE_LABELS()[time.range]}
+            value={time}
+            onChange={rows.first(setTime)}
+            defaultRange={DASHBOARD_EMAIL_RANGE}
+          />
+        </>
+      }
+    >
+      <div className="grid gap-3">
+        <DataTable
+          items={list.data?.data.map(receivedRowOf)}
+          columns={DASHBOARD_RECEIVED_COLUMNS}
+          itemKey={(row) => row.id}
+          isLoading={list.isPending}
+          isError={list.isError}
+          onRetry={() => void list.refetch()}
+          rowHref={(row) => dashboardPath(DASHBOARD_SCREENS.RECEIVED_EMAIL, row.id)}
+          rowLabel={(row) => row.subject}
+          empty={dashboardEmpty(DASHBOARD_SCREENS.RECEIVED, narrowed)}
+        />
+        <DashboardPager list={rows} total={list.data?.total} failed={list.isError} noun="emails" />
+      </div>
+    </ShellPage>
+  )
+}

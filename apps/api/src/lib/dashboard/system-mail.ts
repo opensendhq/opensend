@@ -1,0 +1,402 @@
+import { APP_PATHS } from '#api/constants/app-paths'
+import {
+  DASHBOARD_DESIGN_ALIGNS,
+  DASHBOARD_DESIGN_FONT_FORMATS,
+  DASHBOARD_DESIGN_HEADINGS,
+  DASHBOARD_DESIGN_KINDS,
+  DASHBOARD_DESIGN_VALIGNS,
+} from '#api/constants/dashboard-design'
+import {
+  DASHBOARD_SYSTEM_CACHE_JOIN,
+  DASHBOARD_SYSTEM_DARK,
+  DASHBOARD_SYSTEM_FONT,
+  DASHBOARD_SYSTEM_FONT_FALLBACK,
+  DASHBOARD_SYSTEM_FONT_WEIGHTS,
+  DASHBOARD_SYSTEM_GUTTER,
+  DASHBOARD_SYSTEM_LETTER_SAMPLES,
+  DASHBOARD_SYSTEM_LIGHT,
+  DASHBOARD_SYSTEM_MARK_COLUMN,
+  DASHBOARD_SYSTEM_MARK_SIZE,
+  DASHBOARD_SYSTEM_MONO,
+  DASHBOARD_SYSTEM_PASTE,
+  DASHBOARD_SYSTEM_PREVIEW_BRAND,
+  DASHBOARD_SYSTEM_SANS,
+  DASHBOARD_SYSTEM_TEXT_JOIN,
+  DASHBOARD_SYSTEM_TEXT_RULE,
+  DASHBOARD_SYSTEM_WIDTH,
+  dashboardSystemMailPreviewPath,
+} from '#api/constants/dashboard-system-mail'
+import { PRODUCT_NAME } from '#api/constants/product-config'
+import { compileDesign } from '#api/lib/dashboard/design-render'
+import { filledSlots } from '#api/lib/dashboard/slots'
+import type { DashboardPorts } from '#api/types/interfaces/dashboard'
+import type {
+  DashboardDesign,
+  DashboardDesignBlock,
+  DashboardDesignFont,
+} from '#api/types/interfaces/dashboard-design'
+import type {
+  DashboardSystemBrand,
+  DashboardSystemLetter,
+  DashboardSystemLetterBody,
+  DashboardSystemMailPreview,
+} from '#api/types/interfaces/dashboard-system-mail'
+import type { DashboardDesignStyle } from '#api/types/types/dashboard-design'
+
+const light = DASHBOARD_SYSTEM_LIGHT
+const dark = DASHBOARD_SYSTEM_DARK
+const gutter = DASHBOARD_SYSTEM_GUTTER
+
+const compiled = new Map<string, Promise<string>>()
+
+export const systemBrandOf = (ports: DashboardPorts): DashboardSystemBrand => ({
+  name: PRODUCT_NAME,
+  home: ports.appUrl,
+  mark: ports.appUrl ? `${ports.appUrl}${APP_PATHS.BRAND_MARK}` : null,
+  font: ports.appUrl ? `${ports.appUrl}${APP_PATHS.BRAND_FONT}` : null,
+})
+
+const text = (
+  id: string,
+  value: string,
+  style: DashboardDesignStyle,
+  shade: string,
+): DashboardDesignBlock => ({
+  kind: DASHBOARD_DESIGN_KINDS.TEXT,
+  id,
+  text: value,
+  style: { margin: '0', ...style },
+  dark: { color: shade },
+})
+
+const fontsOf = (brand: DashboardSystemBrand): DashboardDesignFont[] =>
+  brand.font
+    ? DASHBOARD_SYSTEM_FONT_WEIGHTS.map((weight) => ({
+        family: DASHBOARD_SYSTEM_FONT,
+        fallback: DASHBOARD_SYSTEM_FONT_FALLBACK,
+        url: brand.font ?? '',
+        format: DASHBOARD_DESIGN_FONT_FORMATS.WOFF2,
+        weight,
+      }))
+    : []
+
+const headOf = (brand: DashboardSystemBrand): DashboardDesignBlock => ({
+  kind: DASHBOARD_DESIGN_KINDS.ROW,
+  id: 'head',
+  style: { borderBottom: `1px solid ${light.rule}` },
+  dark: { borderColor: dark.rule },
+  children: [
+    ...(brand.mark
+      ? [
+          {
+            kind: DASHBOARD_DESIGN_KINDS.COLUMN,
+            id: 'head-mark',
+            valign: DASHBOARD_DESIGN_VALIGNS.MIDDLE,
+            style: {
+              width: DASHBOARD_SYSTEM_MARK_COLUMN,
+              padding: `18px 0 18px ${gutter}`,
+            },
+            children: [
+              {
+                kind: DASHBOARD_DESIGN_KINDS.IMG,
+                id: 'mark',
+                src: brand.mark,
+                alt: brand.name,
+                width: DASHBOARD_SYSTEM_MARK_SIZE,
+                height: DASHBOARD_SYSTEM_MARK_SIZE,
+                style: { display: 'block' },
+              },
+            ],
+          },
+        ]
+      : []),
+    {
+      kind: DASHBOARD_DESIGN_KINDS.COLUMN,
+      id: 'head-name',
+      valign: DASHBOARD_DESIGN_VALIGNS.MIDDLE,
+      style: { padding: brand.mark ? `18px ${gutter} 18px 0` : `18px ${gutter}` },
+      children: [
+        text(
+          'name',
+          brand.name,
+          {
+            color: light.ink,
+            fontSize: '16px',
+            lineHeight: '22px',
+            fontWeight: '600',
+            letterSpacing: '-0.01em',
+          },
+          dark.ink,
+        ),
+      ],
+    },
+  ],
+})
+
+const codeOf = (code: string): DashboardDesignBlock => ({
+  kind: DASHBOARD_DESIGN_KINDS.ROW,
+  id: 'code',
+  style: { margin: '8px 0 20px' },
+  children: [
+    {
+      kind: DASHBOARD_DESIGN_KINDS.COLUMN,
+      id: 'code-cell',
+      align: DASHBOARD_DESIGN_ALIGNS.CENTER,
+      style: {
+        backgroundColor: light.well,
+        border: `1px solid ${light.rule}`,
+        borderRadius: '6px',
+        padding: '20px 16px',
+        textAlign: DASHBOARD_DESIGN_ALIGNS.CENTER,
+      },
+      dark: { backgroundColor: dark.well, borderColor: dark.rule },
+      children: [
+        text(
+          'code-value',
+          code,
+          {
+            color: light.ink,
+            fontFamily: DASHBOARD_SYSTEM_MONO,
+            fontSize: '32px',
+            lineHeight: '40px',
+            fontWeight: '600',
+            letterSpacing: '0.3em',
+            textAlign: DASHBOARD_DESIGN_ALIGNS.CENTER,
+          },
+          dark.ink,
+        ),
+      ],
+    },
+  ],
+})
+
+const actionOf = (label: string, href: string): DashboardDesignBlock[] => [
+  {
+    kind: DASHBOARD_DESIGN_KINDS.BUTTON,
+    id: 'action',
+    text: label,
+    href,
+    style: {
+      backgroundColor: light.button,
+      color: light.buttonInk,
+      border: `2px solid ${light.button}`,
+      borderRadius: '6px',
+      padding: '11px 20px',
+      fontSize: '15px',
+      lineHeight: '22px',
+      fontWeight: '600',
+      textDecoration: 'none',
+    },
+    dark: { backgroundColor: dark.button, color: dark.buttonInk, borderColor: dark.button },
+  },
+  text(
+    'action-link',
+    `${DASHBOARD_SYSTEM_PASTE} ${href}`,
+    {
+      margin: '14px 0 20px',
+      color: light.muted,
+      fontSize: '13px',
+      lineHeight: '20px',
+      wordBreak: 'break-all',
+    },
+    dark.muted,
+  ),
+]
+
+const mainOf = (letter: DashboardSystemLetter): DashboardDesignBlock => ({
+  kind: DASHBOARD_DESIGN_KINDS.ROW,
+  id: 'main',
+  children: [
+    {
+      kind: DASHBOARD_DESIGN_KINDS.COLUMN,
+      id: 'main-cell',
+      style: { padding: `26px ${gutter} 14px` },
+      children: [
+        text(
+          'eyebrow',
+          letter.eyebrow,
+          {
+            margin: '0 0 10px',
+            color: light.muted,
+            fontSize: '11px',
+            lineHeight: '16px',
+            fontWeight: '600',
+            letterSpacing: '0.14em',
+            textTransform: 'uppercase',
+          },
+          dark.muted,
+        ),
+        {
+          kind: DASHBOARD_DESIGN_KINDS.HEADING,
+          id: 'title',
+          as: DASHBOARD_DESIGN_HEADINGS.H1,
+          text: letter.title,
+          style: {
+            margin: '0 0 12px',
+            color: light.ink,
+            fontSize: '24px',
+            lineHeight: '30px',
+            fontWeight: '600',
+            letterSpacing: '-0.02em',
+          },
+          dark: { color: dark.ink },
+        },
+        ...letter.lines.map((line, index) =>
+          text(
+            `line-${index + 1}`,
+            line,
+            { margin: '0 0 12px', color: light.ink, fontSize: '15px', lineHeight: '24px' },
+            dark.ink,
+          ),
+        ),
+        ...(letter.code ? [codeOf(letter.code)] : []),
+        ...(letter.action ? actionOf(letter.action.label, letter.action.href) : []),
+        ...letter.notes.map((note, index) =>
+          text(
+            `note-${index + 1}`,
+            note,
+            { margin: '0 0 8px', color: light.muted, fontSize: '13px', lineHeight: '20px' },
+            dark.muted,
+          ),
+        ),
+      ],
+    },
+  ],
+})
+
+const hostOf = (address: string): string => {
+  try {
+    return new URL(address).host
+  } catch {
+    return address
+  }
+}
+
+const footOf = (brand: DashboardSystemBrand): DashboardDesignBlock => ({
+  kind: DASHBOARD_DESIGN_KINDS.CONTAINER,
+  id: 'foot',
+  style: { width: '100%', maxWidth: DASHBOARD_SYSTEM_WIDTH },
+  children: [
+    text(
+      'foot-name',
+      brand.name,
+      {
+        margin: '18px 0 0',
+        padding: '0 6px',
+        color: light.muted,
+        fontSize: '12px',
+        lineHeight: '18px',
+        fontWeight: '600',
+      },
+      dark.muted,
+    ),
+    ...(brand.home
+      ? [
+          {
+            kind: DASHBOARD_DESIGN_KINDS.LINK,
+            id: 'foot-home',
+            text: hostOf(brand.home),
+            href: brand.home,
+            style: {
+              display: 'block',
+              padding: '0 6px',
+              color: light.muted,
+              fontSize: '12px',
+              lineHeight: '18px',
+              textDecoration: 'underline',
+            },
+            dark: { color: dark.muted },
+          },
+        ]
+      : []),
+  ],
+})
+
+export const systemLetterDesign = (
+  letter: DashboardSystemLetter,
+  brand: DashboardSystemBrand,
+): DashboardDesign => {
+  const fonts = fontsOf(brand)
+
+  return {
+    preview: letter.preview,
+    style: {
+      backgroundColor: light.page,
+      padding: '32px 12px 40px',
+      color: light.ink,
+      fontFamily: DASHBOARD_SYSTEM_SANS,
+      fontSize: '15px',
+      lineHeight: '24px',
+    },
+    dark: { backgroundColor: dark.page, color: dark.ink },
+    ...(fonts.length > 0 ? { fonts } : {}),
+    body: [
+      {
+        kind: DASHBOARD_DESIGN_KINDS.CONTAINER,
+        id: 'card',
+        style: {
+          width: '100%',
+          maxWidth: DASHBOARD_SYSTEM_WIDTH,
+          backgroundColor: light.card,
+          border: `2px solid ${light.edge}`,
+          borderRadius: '6px',
+          borderCollapse: 'separate',
+          boxShadow: `3px 4px 0 0 ${light.edge}`,
+        },
+        dark: { backgroundColor: dark.card, borderColor: dark.edge },
+        children: [headOf(brand), mainOf(letter)],
+      },
+      footOf(brand),
+    ],
+  }
+}
+
+export const systemLetterText = (letter: DashboardSystemLetter, brand: DashboardSystemBrand): string =>
+  [
+    letter.title,
+    '',
+    ...letter.lines,
+    ...(letter.code ? ['', letter.code] : []),
+    ...(letter.action ? ['', `${letter.action.label}: ${letter.action.href}`] : []),
+    '',
+    ...letter.notes,
+    '',
+    DASHBOARD_SYSTEM_TEXT_RULE,
+    brand.home ? [brand.name, hostOf(brand.home)].join(DASHBOARD_SYSTEM_TEXT_JOIN) : brand.name,
+  ].join('\n')
+
+const htmlOf = (letter: DashboardSystemLetter, brand: DashboardSystemBrand): Promise<string> => {
+  const key = [letter.id, brand.name, brand.home, brand.mark, brand.font].join(
+    DASHBOARD_SYSTEM_CACHE_JOIN,
+  )
+  const held = compiled.get(key)
+  if (held) return held
+  const made = compileDesign(systemLetterDesign(letter, brand)).then((body) => body.html)
+  compiled.set(key, made)
+  made.catch(() => compiled.delete(key))
+  return made
+}
+
+export const systemLetterBody = async (
+  letter: DashboardSystemLetter,
+  brand: DashboardSystemBrand,
+  values: Record<string, string>,
+): Promise<DashboardSystemLetterBody> => ({
+  subject: filledSlots(letter.subject, values, false),
+  text: filledSlots(systemLetterText(letter, brand), values, false),
+  html: filledSlots(await htmlOf(letter, brand), values, true),
+})
+
+export const systemMailPreviews = async (): Promise<DashboardSystemMailPreview[]> => {
+  const previews: DashboardSystemMailPreview[] = []
+  for (const { letter, values } of DASHBOARD_SYSTEM_LETTER_SAMPLES) {
+    const body = await systemLetterBody(letter, DASHBOARD_SYSTEM_PREVIEW_BRAND, values)
+    previews.push({
+      id: letter.id,
+      path: dashboardSystemMailPreviewPath(letter.id),
+      subject: body.subject,
+      html: body.html,
+    })
+  }
+  return previews
+}

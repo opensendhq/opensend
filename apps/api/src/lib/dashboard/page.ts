@@ -1,0 +1,92 @@
+import { DASHBOARD_CURSOR_ONE_MESSAGE, DASHBOARD_DAY_KEY_LENGTH } from '#api/constants/dashboard'
+import { DASHBOARD_OBJECTS, DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
+import { TIME_RANGES } from '#api/constants/ranges'
+import { invalidBecause, refused } from '#api/lib/dashboard/errors'
+import { timeWindowOf } from '#api/lib/range-values'
+import type {
+  DashboardContext,
+  DashboardListInput,
+  DashboardListView,
+  DashboardRemoved,
+  DashboardWindowInput,
+} from '#api/types/interfaces/dashboard'
+import type { TimeWindowValue } from '#api/types/interfaces/ranges'
+import type { DashboardRows } from '#api/types/types/dashboard'
+import type { DashboardCollection, DashboardObjectName } from '#api/types/types/dashboard-sets'
+
+export const isoOf = (at: number): string => new Date(at).toISOString()
+
+export const isoOrNull = (at: number | null): string | null => (at === null ? null : isoOf(at))
+
+const definedOnly = (filters: Record<string, string | undefined>): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])),
+  )
+
+const dayOf = (value: string | undefined): string | null => {
+  const at = value ? Date.parse(value) : Number.NaN
+  return Number.isNaN(at) ? null : isoOf(at).slice(0, DASHBOARD_DAY_KEY_LENGTH)
+}
+
+export const windowOf = (input: DashboardWindowInput, now: Date): TimeWindowValue | null => {
+  if (!input.range || input.range === TIME_RANGES.ALL) return null
+  if (input.range !== TIME_RANGES.CUSTOM) {
+    return timeWindowOf({ range: input.range, offsetMinutes: 0 }, now)
+  }
+  const from = dayOf(input.from)
+  const to = dayOf(input.to)
+  if (!from || !to || from > to) throw refused(DASHBOARD_REFUSALS.RANGE_INVALID)
+  return timeWindowOf({ range: input.range, from, to, offsetMinutes: 0 }, now)
+}
+
+export const pageOf = async <Name extends DashboardCollection, View>(
+  context: DashboardContext,
+  collection: Name,
+  input: DashboardListInput,
+  filters: Record<string, string | undefined>,
+  view: (row: DashboardRows[Name]) => View,
+): Promise<DashboardListView<View>> => {
+  if (input.after !== undefined && input.before !== undefined) {
+    throw invalidBecause(DASHBOARD_CURSOR_ONE_MESSAGE)
+  }
+  const window = windowOf(input, new Date(context.ports.now()))
+  const cursor = input.after !== undefined || input.before !== undefined
+  const page = await context.store.list(collection, {
+    workspaceId: context.actor.workspaceId,
+    filters: definedOnly(filters),
+    search: input.q,
+    since: window?.from.getTime(),
+    until: window?.to.getTime(),
+    limit: cursor ? input.limit + 1 : input.limit,
+    offset: input.offset,
+    oldestFirst: input.oldestFirst,
+    after: input.after,
+    before: input.before,
+  })
+  const more = cursor && page.rows.length > input.limit
+  const kept = more && input.after === undefined ? page.rows.slice(1) : page.rows
+  return {
+    object: DASHBOARD_OBJECTS.LIST,
+    data: kept.slice(0, input.limit).map(view),
+    total: page.total,
+    hasMore: cursor ? more : input.offset + page.rows.length < page.total,
+  }
+}
+
+export const everyRow = async <Name extends DashboardCollection>(
+  context: DashboardContext,
+  collection: Name,
+): Promise<DashboardRows[Name][]> =>
+  (
+    await context.store.list(collection, {
+      workspaceId: context.actor.workspaceId,
+      limit: Number.MAX_SAFE_INTEGER,
+      offset: 0,
+    })
+  ).rows
+
+export const removedOf = (object: DashboardObjectName, id: string): DashboardRemoved => ({
+  object,
+  id,
+  deleted: true,
+})

@@ -1,0 +1,1 @@
+export type WebhookSignatureHeaders = Record<string, string | Array<string> | undefined>

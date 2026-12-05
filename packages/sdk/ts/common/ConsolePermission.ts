@@ -1,0 +1,1 @@
+export type { ConsolePermission } from '@/data/constants/Scopes'

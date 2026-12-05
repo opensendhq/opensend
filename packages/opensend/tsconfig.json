@@ -1,0 +1,30 @@
+{
+  "extends": "@repo/tsconfig/base",
+  "compilerOptions": {
+    "lib": [
+      "esnext",
+      "dom"
+    ],
+    "checkJs": false,
+    "types": [
+      "node"
+    ],
+    "paths": {
+      "@/*": [
+        "../sdk/*"
+      ],
+      "@repo/api/constants/*": [
+        "../../apps/api/src/constants/*"
+      ],
+      "@repo/api/types/*": [
+        "../../apps/api/src/types/*"
+      ]
+    }
+  },
+  "include": [
+    "**/*.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}

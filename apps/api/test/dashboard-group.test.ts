@@ -1,0 +1,856 @@
+import { beforeEach, describe, expect, test } from 'bun:test'
+import { API_PATHS } from '#api/constants/api-paths'
+import { DASHBOARD_ACCESS_SCOPES } from '#api/constants/dashboard'
+import { fillPath } from '#api/constants/paths'
+import { dashboardToolName } from '#api/lib/dashboard/catalog'
+import { dashboardMethods, dashboardToolMethods } from '#api/lib/dashboard/methods'
+import { dashboardPorts } from '#api/lib/dashboard/ports'
+import { demoSeed } from '#api/lib/dashboard/seed'
+import { d1DashboardStore } from '#api/lib/dashboard/store-d1'
+import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
+import { dashboardGroupApp } from '#api/routes/dashboard-group'
+import type {
+  DashboardEnv,
+  DashboardPorts,
+  DashboardStore,
+} from '#api/types/interfaces/dashboard'
+import { sqliteD1 } from '#api/testing/sqlite-d1'
+
+const ORIGIN = 'http://localhost'
+const DEMO: DashboardEnv = { DASHBOARD_DEMO: 'on', COOKIE_DOMAIN: 'localhost' }
+const CLOSED: DashboardEnv = { COOKIE_DOMAIN: 'localhost' }
+
+const STORES: Record<string, () => DashboardStore> = {
+  memory: () => memoryDashboardStore(demoSeed(Date.now())),
+  d1: () => d1DashboardStore(sqliteD1(), () => demoSeed(Date.now())),
+}
+
+let makeStore = STORES.memory!
+
+const appWith = (lookup: DashboardPorts['lookup'] = async () => []) => {
+  const store = makeStore()
+  const ports: DashboardPorts = { ...dashboardPorts(), lookup }
+  const app = dashboardGroupApp({ store: () => store, ports: () => ports, auth: () => null, platform: () => null })
+  const call = async (env: DashboardEnv, method: string, path: string, body?: unknown, token?: string) => {
+    const answer = await app.fetch(
+      new Request(`${ORIGIN}${path}`, {
+        method,
+        headers: {
+          ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      }),
+      env,
+    )
+    return { status: answer.status, body: (await answer.json()) as any }
+  }
+  return { store, call }
+}
+
+describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind) => {
+  beforeEach(() => {
+    makeStore = STORES[kind]!
+  })
+
+  test('says what is not connected, instead of calling everything normal', async () => {
+    const { call } = appWith()
+    const workspace = await call(DEMO, 'GET', API_PATHS.DASHBOARD_WORKSPACE)
+    expect(workspace.body.services).toEqual([
+      { id: 'api', state: 'ok' },
+      { id: 'sending', state: 'off' },
+      { id: 'receiving', state: 'off' },
+      { id: 'webhooks', state: 'ok' },
+      { id: 'payments', state: 'off' },
+      { id: 'assistant', state: 'off' },
+      { id: 'images', state: 'off' },
+    ])
+  })
+
+  test('answers an empty suppression list, and refuses to change it, while no provider is connected', async () => {
+    const { call } = appWith()
+    const listed = await call(DEMO, 'GET', API_PATHS.DASHBOARD_SUPPRESSIONS)
+    expect(listed.body).toEqual({ object: 'list', data: [], hasMore: false, next: null, connected: false })
+    const added = await call(DEMO, 'POST', API_PATHS.DASHBOARD_SUPPRESSIONS, { email: 'ada@example.com' })
+    expect(added.status).toBe(503)
+    expect(added.body.error.code).toBe('platform_not_linked')
+  })
+
+  test('refuses every request while no identity is installed', async () => {
+    const { call } = appWith()
+    const answer = await call(CLOSED, 'GET', API_PATHS.DASHBOARD_DOMAINS)
+    expect(answer.status).toBe(401)
+    expect(answer.body.error.code).toBe('unauthorized')
+  })
+
+  test('answers health without a credential', async () => {
+    const { call } = appWith()
+    expect((await call(CLOSED, 'GET', API_PATHS.DASHBOARD_HEALTH)).status).toBe(200)
+  })
+
+  test('lists, filters and searches the demo domains', async () => {
+    const { call } = appWith()
+    const all = await call(DEMO, 'GET', API_PATHS.DASHBOARD_DOMAINS)
+    expect(all.status).toBe(200)
+    expect(all.body.total).toBe(3)
+    expect(all.body.data[0].object).toBe('domain')
+    const pending = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_DOMAINS}?status=pending`)
+    expect(pending.body.data.map((domain: any) => domain.name)).toEqual(['news.example.com'])
+    const found = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_DOMAINS}?q=example.org`)
+    expect(found.body.total).toBe(1)
+  })
+
+  test('adds a domain, refuses a second copy and a bad name, then deletes it', async () => {
+    const { call } = appWith()
+    const made = await call(DEMO, 'POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'Send.Example.DEV' })
+    expect(made.status).toBe(200)
+    expect(made.body.name).toBe('send.example.dev')
+    expect(made.body.status).toBe('pending')
+    expect(made.body.records).toEqual([])
+    const twice = await call(DEMO, 'POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'send.example.dev' })
+    expect(twice.status).toBe(409)
+    const bad = await call(DEMO, 'POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'https://nope' })
+    expect(bad.status).toBe(422)
+    const gone = await call(DEMO, 'DELETE', fillPath(API_PATHS.DASHBOARD_DOMAIN, { id: made.body.id }))
+    expect(gone.body).toEqual({ object: 'domain', id: made.body.id, deleted: true })
+    const missing = await call(DEMO, 'GET', fillPath(API_PATHS.DASHBOARD_DOMAIN, { id: made.body.id }))
+    expect(missing.status).toBe(404)
+  })
+
+  test('verifies a domain only when DNS answers with every record', async () => {
+    const silent = appWith(async () => [])
+    const pending = await silent.call(
+      DEMO,
+      'POST',
+      fillPath(API_PATHS.DASHBOARD_DOMAIN_VERIFY, { id: 'dom_01' }),
+    )
+    expect(pending.body.status).toBe('pending')
+    const answering = appWith(async (name, type) =>
+      type === 'MX'
+        ? ['10 feedback.mail.example.net.']
+        : name.startsWith('send.')
+          ? ['v=spf1 include:mail.example.net ~all']
+          : name.startsWith('_dmarc.')
+            ? ['v=DMARC1; p=none;']
+            : ['p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQC8f2c41d09b7e45a1'],
+    )
+    const verified = await answering.call(
+      DEMO,
+      'POST',
+      fillPath(API_PATHS.DASHBOARD_DOMAIN_VERIFY, { id: 'dom_02' }),
+    )
+    expect(verified.body.status).toBe('verified')
+    expect(verified.body.records.every((record: any) => record.status === 'verified')).toBe(true)
+  })
+
+  test('creates a key that works as a bearer token, within its access, and logs its requests', async () => {
+    const { call } = appWith()
+    const sending = await call(DEMO, 'POST', API_PATHS.DASHBOARD_API_KEYS, { name: 'CI' })
+    expect(sending.body.token.startsWith('os_')).toBe(true)
+    expect(sending.body.access).toBe('sending')
+    const refused = await call(CLOSED, 'GET', API_PATHS.DASHBOARD_DOMAINS, undefined, sending.body.token)
+    expect(refused.status).toBe(403)
+    const full = await call(DEMO, 'POST', API_PATHS.DASHBOARD_API_KEYS, { name: 'Ops', access: 'full' })
+    const listed = await call(CLOSED, 'GET', API_PATHS.DASHBOARD_DOMAINS, undefined, full.body.token)
+    expect(listed.status).toBe(200)
+    expect(listed.body.total).toBe(3)
+    const keys = await call(DEMO, 'GET', API_PATHS.DASHBOARD_API_KEYS)
+    expect(keys.body.data.some((key: any) => 'token' in key || 'hash' in key)).toBe(false)
+    expect(keys.body.data.find((key: any) => key.id === full.body.id).lastUsedAt).not.toBeNull()
+  })
+
+  test('refuses an unknown bearer token even while the demo is on', async () => {
+    const { call } = appWith()
+    const answer = await call(DEMO, 'GET', API_PATHS.DASHBOARD_DOMAINS, undefined, 'os_nope')
+    expect(answer.status).toBe(401)
+  })
+
+  test('reports the workspace with live counts in its limits', async () => {
+    const { call } = appWith()
+    const workspace = await call(DEMO, 'GET', API_PATHS.DASHBOARD_WORKSPACE)
+    expect(workspace.body.name).toBe('Acme Mail')
+    expect(workspace.body.viewer.name).toBe('Ada Lovelace')
+    const limit = (id: string) => workspace.body.limits.find((entry: any) => entry.id === id)
+    expect(limit('domains')).toEqual({ id: 'domains', used: 3, limit: 5 })
+    expect(limit('members').used).toBe(6)
+    const today = new Date()
+    const from = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)).toISOString()
+    const month = await call(
+      DEMO,
+      'GET',
+      `${API_PATHS.DASHBOARD_METRICS}?range=custom&from=${from}&to=${today.toISOString()}`,
+    )
+    expect(month.status).toBe(200)
+    expect(limit('transactional').used + limit('marketing').used).toBe(month.body.totals.sent)
+    expect(limit('transactional').used).toBeGreaterThan(limit('marketing').used)
+  })
+
+  test('refuses a domain past what the plan allows, and takes one again after a delete', async () => {
+    const { call } = appWith()
+    const first = await call(DEMO, 'POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'one.example.net' })
+    const second = await call(DEMO, 'POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'two.example.net' })
+    expect([first.status, second.status]).toEqual([200, 200])
+    const third = await call(DEMO, 'POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'three.example.net' })
+    expect(third.status).toBe(403)
+    expect(third.body.error.code).toBe('domain_limit')
+    const removed = await call(
+      DEMO,
+      'DELETE',
+      fillPath(API_PATHS.DASHBOARD_DOMAIN, { id: first.body.id }),
+    )
+    expect(removed.status).toBe(200)
+    const again = await call(DEMO, 'POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'three.example.net' })
+    expect(again.status).toBe(200)
+  })
+
+  test('invites within the seats of the plan, changes a role, and keeps the owner as owner', async () => {
+    const { call } = appWith()
+    const owner = await call(DEMO, 'POST', API_PATHS.DASHBOARD_MEMBERS, {
+      email: 'root@example.com',
+      role: 'owner',
+    })
+    expect(owner.status).toBe(422)
+    const invited = await call(DEMO, 'POST', API_PATHS.DASHBOARD_MEMBERS, {
+      email: 'Hedy@Example.com',
+      role: 'viewer',
+    })
+    expect(invited.status).toBe(200)
+    expect(invited.body.email).toBe('hedy@example.com')
+    expect(invited.body.status).toBe('invited')
+    expect(invited.body.invitedBy).toBe('Ada Lovelace')
+    const twice = await call(DEMO, 'POST', API_PATHS.DASHBOARD_MEMBERS, { email: 'hedy@example.com' })
+    expect(twice.body.error.code).toBe('member_taken')
+    const promoted = await call(
+      DEMO,
+      'PATCH',
+      fillPath(API_PATHS.DASHBOARD_MEMBER, { id: invited.body.id }),
+      { role: 'admin' },
+    )
+    expect(promoted.body.role).toBe('admin')
+    const members = await call(DEMO, 'GET', API_PATHS.DASHBOARD_MEMBERS)
+    const top = members.body.data.find((member: any) => member.role === 'owner')
+    const demoted = await call(DEMO, 'PATCH', fillPath(API_PATHS.DASHBOARD_MEMBER, { id: top.id }), {
+      role: 'member',
+    })
+    expect(demoted.status).toBe(409)
+    expect(demoted.body.error.code).toBe('owner_role')
+    const removed = await call(DEMO, 'DELETE', fillPath(API_PATHS.DASHBOARD_MEMBER, { id: top.id }))
+    expect(removed.body.error.code).toBe('owner_stays')
+    for (const name of ['a', 'b', 'c']) {
+      const seat = await call(DEMO, 'POST', API_PATHS.DASHBOARD_MEMBERS, {
+        email: `${name}@example.com`,
+      })
+      expect(seat.status).toBe(200)
+    }
+    const full = await call(DEMO, 'POST', API_PATHS.DASHBOARD_MEMBERS, { email: 'd@example.com' })
+    expect(full.status).toBe(403)
+    expect(full.body.error.code).toBe('member_limit')
+  })
+
+  test('saves the steps of an automation in the copy that is edited, and reads them back', async () => {
+    const { call } = appWith()
+    const path = fillPath(API_PATHS.DASHBOARD_AUTOMATION, { id: 'auto_welcome' })
+    const before = await call(DEMO, 'GET', path)
+    expect(before.body.steps.map((step: any) => step.kind)).toEqual([
+      'send_email',
+      'delay',
+      'condition',
+      'send_email',
+      'delay',
+      'send_email',
+      'send_email',
+    ])
+    expect(before.body).toMatchObject({ status: 'active', version: 1, changed: false, problems: [] })
+    expect(before.body.stats).toMatchObject({ entered: 2480, active: 312 })
+    const saved = await call(DEMO, 'PATCH', path, {
+      steps: [...before.body.steps.slice(0, 2), { id: 'leave', kind: 'exit' }],
+    })
+    expect(saved.status).toBe(200)
+    expect(saved.body.changed).toBe(true)
+    const after = await call(DEMO, 'GET', path)
+    expect(after.body.steps.map((step: any) => step.kind)).toEqual(['send_email', 'delay', 'exit'])
+    expect(after.body.steps[1].next).toBe('opened')
+    expect(after.body.problems.map((problem: any) => problem.code)).toContain('unknown_step')
+    const bad = await call(DEMO, 'PATCH', path, { steps: [{ id: 'x', kind: 'teleport' }] })
+    expect(bad.status).toBe(422)
+    const listed = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_AUTOMATIONS}?status=paused`)
+    expect(listed.body.data.map((row: any) => row.id)).toEqual(['auto_winback'])
+    expect(listed.body.data[0].stats.entered).toBe(1140)
+    expect('steps' in listed.body.data[0]).toBe(false)
+  })
+
+  test('renames the workspace and saves its unsubscribe page, one without touching the other', async () => {
+    const { call } = appWith()
+    const renamed = await call(DEMO, 'PATCH', API_PATHS.DASHBOARD_WORKSPACE, { name: 'Acme Post' })
+    expect(renamed.body.name).toBe('Acme Post')
+    expect(renamed.body.unsubscribePage.title).toBe('You are unsubscribed')
+    const page = { ...renamed.body.unsubscribePage, title: 'Sorry to see you go', accent: '#30a46c' }
+    const saved = await call(DEMO, 'PATCH', API_PATHS.DASHBOARD_WORKSPACE, { unsubscribePage: page })
+    expect(saved.body.name).toBe('Acme Post')
+    expect(saved.body.unsubscribePage).toEqual(page)
+    const bad = await call(DEMO, 'PATCH', API_PATHS.DASHBOARD_WORKSPACE, {
+      unsubscribePage: { ...page, accent: 'green' },
+    })
+    expect(bad.status).toBe(422)
+    const read = await call(DEMO, 'GET', API_PATHS.DASHBOARD_WORKSPACE)
+    expect(read.body.unsubscribePage.accent).toBe('#30a46c')
+    const mailed = await call(DEMO, 'PATCH', API_PATHS.DASHBOARD_WORKSPACE, {
+      billingEmail: ' Accounts@Example.com ',
+    })
+    expect(mailed.body.billingEmail).toBe('accounts@example.com')
+    expect(mailed.body.name).toBe('Acme Post')
+    const wrong = await call(DEMO, 'PATCH', API_PATHS.DASHBOARD_WORKSPACE, { billingEmail: 'nope' })
+    expect(wrong.status).toBe(422)
+  })
+
+  test('serves the same methods over tRPC', async () => {
+    const { call } = appWith()
+    const listed = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_TRPC}/domains.list?input=${encodeURIComponent(JSON.stringify({ json: {} }))}`)
+    expect(listed.status).toBe(200)
+    expect(listed.body.result.data.json.total).toBe(3)
+    const closed = await call(CLOSED, 'GET', `${API_PATHS.DASHBOARD_TRPC}/domains.list?input=${encodeURIComponent(JSON.stringify({ json: {} }))}`)
+    expect(closed.status).toBe(401)
+  })
+
+  test('queues an email from a verified domain and counts it', async () => {
+    const { call } = appWith()
+    const refused = await call(DEMO, 'POST', API_PATHS.DASHBOARD_EMAILS, {
+      from: 'news@news.example.com',
+      to: 'ada@example.com',
+      subject: 'Hello',
+      text: 'Hi',
+    })
+    expect(refused.status).toBe(422)
+    const empty = await call(DEMO, 'POST', API_PATHS.DASHBOARD_EMAILS, {
+      from: 'Acme <hello@mail.example.com>',
+      to: 'ada@example.com',
+      subject: 'Hello',
+    })
+    expect(empty.status).toBe(422)
+    const usedOf = async () => {
+      const workspace = await call(DEMO, 'GET', API_PATHS.DASHBOARD_WORKSPACE)
+      return workspace.body.limits.find((entry: any) => entry.id === 'transactional').used
+    }
+    const before = await usedOf()
+    const sent = await call(DEMO, 'POST', API_PATHS.DASHBOARD_EMAILS, {
+      from: 'Acme <hello@mail.example.com>',
+      to: ['ada@example.com', 'grace@example.com'],
+      subject: 'Hello',
+      text: 'Hi',
+    })
+    expect(sent.status).toBe(200)
+    expect(sent.body.status).toBe('queued')
+    expect(sent.body.events).toHaveLength(1)
+    const listed = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_EMAILS}?q=hello&status=queued`)
+    expect(listed.body.data[0].id).toBe(sent.body.id)
+    expect('html' in listed.body.data[0]).toBe(false)
+    expect(await usedOf()).toBe(before + 2)
+    const today = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_METRICS}?range=today`)
+    expect(today.body.totals.sent).toBeGreaterThanOrEqual(2)
+    expect(today.body.days).toHaveLength(1)
+    expect(today.body.days[0].day).toBe(new Date().toISOString().slice(0, 10))
+    expect(today.body.from).toBe(`${today.body.days[0].day}T00:00:00.000Z`)
+  })
+
+  test('schedules a broadcast for its audience and refuses a second send of a sent one', async () => {
+    const { call } = appWith()
+    const missing = await call(DEMO, 'POST', API_PATHS.DASHBOARD_BROADCASTS, {
+      name: 'Nope',
+      audienceId: 'aud_none',
+    })
+    expect(missing.status).toBe(422)
+    const draft = await call(DEMO, 'POST', API_PATHS.DASHBOARD_BROADCASTS, {
+      name: 'December update',
+      audienceId: 'aud_03',
+    })
+    expect(draft.body.status).toBe('draft')
+    expect(draft.body.audienceName).toBe('Beta testers')
+    expect(draft.body.recipients).toBe(244)
+    const send = () =>
+      call(DEMO, 'POST', fillPath(API_PATHS.DASHBOARD_BROADCAST_SEND, { id: draft.body.id }), {})
+    const path = fillPath(API_PATHS.DASHBOARD_BROADCAST, { id: draft.body.id })
+    expect((await send()).body.error.code).toBe('email_no_subject')
+    await call(DEMO, 'PATCH', path, { subject: 'What is new in December' })
+    expect((await send()).body.error.code).toBe('email_no_body')
+    await call(DEMO, 'PATCH', path, { text: 'Hello {{first_name}}.' })
+    const scheduled = await send()
+    expect(scheduled.body.status).toBe('scheduled')
+    const again = await call(
+      DEMO,
+      'POST',
+      fillPath(API_PATHS.DASHBOARD_BROADCAST_SEND, { id: 'bc_04' }),
+      {},
+    )
+    expect(again.status).toBe(409)
+  })
+
+  test('edits a broadcast until it starts sending, and counts the new audience', async () => {
+    const { call } = appWith()
+    const draft = await call(DEMO, 'POST', API_PATHS.DASHBOARD_BROADCASTS, {
+      name: 'December update',
+      audienceId: 'aud_03',
+      text: 'First words',
+    })
+    const path = fillPath(API_PATHS.DASHBOARD_BROADCAST, { id: draft.body.id })
+    const edited = await call(DEMO, 'PATCH', path, {
+      subject: 'What is new in December',
+      html: '<p>Hello {{FIRST_NAME}}</p>',
+      text: null,
+    })
+    expect(edited.status).toBe(200)
+    expect(edited.body).toMatchObject({
+      name: 'December update',
+      subject: 'What is new in December',
+      html: '<p>Hello {{FIRST_NAME}}</p>',
+      text: null,
+      audienceId: 'aud_03',
+      recipients: 244,
+    })
+    const read = await call(DEMO, 'GET', path)
+    expect(read.body.subject).toBe('What is new in December')
+    const moved = await call(DEMO, 'PATCH', path, { audienceId: 'aud_01' })
+    expect(moved.body.audienceId).toBe('aud_01')
+    expect(moved.body.audienceName).not.toBe('Beta testers')
+    expect(moved.body.recipients).not.toBe(244)
+    expect((await call(DEMO, 'PATCH', path, { audienceId: 'aud_none' })).status).toBe(422)
+    expect((await call(DEMO, 'PATCH', path, { subject: ' ' })).status).toBe(422)
+    const sent = await call(DEMO, 'PATCH', fillPath(API_PATHS.DASHBOARD_BROADCAST, { id: 'bc_04' }), {
+      name: 'Too late',
+    })
+    expect(sent.status).toBe(409)
+    expect(sent.body.error.code).toBe('broadcast_sent')
+  })
+
+  test('creates templates with unique aliases, publishes and filters them', async () => {
+    const { call } = appWith()
+    const made = await call(DEMO, 'POST', API_PATHS.DASHBOARD_TEMPLATES, { name: 'Order Confirmation!' })
+    expect(made.body.alias).toBe('order-confirmation')
+    expect(made.body.status).toBe('draft')
+    const twice = await call(DEMO, 'POST', API_PATHS.DASHBOARD_TEMPLATES, { name: 'order confirmation' })
+    expect(twice.status).toBe(409)
+    const published = await call(
+      DEMO,
+      'POST',
+      fillPath(API_PATHS.DASHBOARD_TEMPLATE_PUBLISH, { id: made.body.id }),
+    )
+    expect(published.body.status).toBe('published')
+    const drafts = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_TEMPLATES}?status=draft`)
+    expect(drafts.body.total).toBe(2)
+  })
+
+  test('pauses only an active automation and resumes it', async () => {
+    const { call } = appWith()
+    const paused = await call(
+      DEMO,
+      'POST',
+      fillPath(API_PATHS.DASHBOARD_AUTOMATION_PAUSE, { id: 'auto_welcome' }),
+    )
+    expect(paused.body.status).toBe('paused')
+    const refused = await call(
+      DEMO,
+      'POST',
+      fillPath(API_PATHS.DASHBOARD_AUTOMATION_PAUSE, { id: 'auto_teams' }),
+    )
+    expect(refused.status).toBe(409)
+    const resumed = await call(
+      DEMO,
+      'POST',
+      fillPath(API_PATHS.DASHBOARD_AUTOMATION_RESUME, { id: 'auto_welcome' }),
+    )
+    expect(resumed.body.status).toBe('active')
+  })
+
+  test('adds a webhook over https only, shows its secret once and switches it off', async () => {
+    const { call } = appWith()
+    const plain = await call(DEMO, 'POST', API_PATHS.DASHBOARD_WEBHOOKS, { url: 'http://example.com/hook' })
+    expect(plain.status).toBe(422)
+    const made = await call(DEMO, 'POST', API_PATHS.DASHBOARD_WEBHOOKS, {
+      url: 'https://example.com/hooks/mail',
+      events: ['email.delivered', 'email.bounced'],
+    })
+    expect(made.body.secret.startsWith('whsec_')).toBe(true)
+    const listed = await call(DEMO, 'GET', API_PATHS.DASHBOARD_WEBHOOKS)
+    expect(listed.body.total).toBe(1)
+    expect('secret' in listed.body.data[0]).toBe(false)
+    const off = await call(DEMO, 'PATCH', fillPath(API_PATHS.DASHBOARD_WEBHOOK, { id: made.body.id }), {
+      status: 'disabled',
+    })
+    expect(off.body.status).toBe('disabled')
+  })
+
+  test('takes a custom range as days or timestamps and refuses one it cannot read', async () => {
+    const { call } = appWith()
+    const today = new Date().toISOString()
+    const start = new Date(Date.now() - 6 * 86_400_000).toISOString()
+    const asDays = await call(
+      DEMO,
+      'GET',
+      `${API_PATHS.DASHBOARD_METRICS}?range=custom&from=${start.slice(0, 10)}&to=${today.slice(0, 10)}`,
+    )
+    const asMoments = await call(
+      DEMO,
+      'GET',
+      `${API_PATHS.DASHBOARD_METRICS}?range=custom&from=${start}&to=${today}`,
+    )
+    expect(asDays.status).toBe(200)
+    expect(asDays.body.days).toHaveLength(7)
+    expect(asMoments.body.totals).toEqual(asDays.body.totals)
+    for (const query of ['range=custom', 'range=custom&from=soon&to=later', `range=custom&from=${today}&to=${start}`]) {
+      const refused = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_METRICS}?${query}`)
+      expect(refused.status).toBe(422)
+      expect(refused.body.error.code).toBe('range_invalid')
+    }
+    const listed = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_EMAILS}?range=custom&from=nope&to=nope`)
+    expect(listed.status).toBe(422)
+  })
+
+  test('answers metrics for a period with totals, rates, days and domains', async () => {
+    const { call } = appWith()
+    const month = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_METRICS}?range=month`)
+    expect(month.status).toBe(200)
+    expect(month.body.days.length).toBeGreaterThan(27)
+    expect(month.body.domains.map((entry: any) => entry.domain)).toEqual([
+      'mail.example.com',
+      'news.example.com',
+      'example.org',
+    ])
+    expect(month.body.rates.delivered).toBeGreaterThan(0.95)
+    const one = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_METRICS}?range=month&domain=example.org`)
+    expect(one.body.totals.sent).toBeLessThan(month.body.totals.sent)
+  })
+
+  test('logs and counts only what an API key asks, and lets the dashboard read it', async () => {
+    const { call } = appWith()
+    const requestsOf = async () => {
+      const workspace = await call(DEMO, 'GET', API_PATHS.DASHBOARD_WORKSPACE)
+      return workspace.body.limits.find((entry: any) => entry.id === 'requests').used
+    }
+    const before = await requestsOf()
+    const key = await call(DEMO, 'POST', API_PATHS.DASHBOARD_API_KEYS, { name: 'Ops', access: 'full' })
+    expect(await requestsOf()).toBe(before)
+    await call(CLOSED, 'GET', API_PATHS.DASHBOARD_DOMAINS, undefined, key.body.token)
+    await call(CLOSED, 'GET', fillPath(API_PATHS.DASHBOARD_DOMAIN, { id: 'nope' }), undefined, key.body.token)
+    expect(await requestsOf()).toBe(before + 2)
+    const logs = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_LOGS}?limit=2`)
+    expect(logs.body.total).toBe(9)
+    expect(logs.body.data.map((log: any) => [log.method, log.path, log.status, log.outcome])).toEqual([
+      ['GET', '/domains/nope', 404, 'client_error'],
+      ['GET', '/domains', 200, 'success'],
+    ])
+    const failed = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_LOGS}?outcome=client_error`)
+    expect(failed.body.total).toBe(4)
+  })
+
+  test('a log says why a request failed, what a change touched and which key asked', async () => {
+    const { call } = appWith()
+    const key = await call(DEMO, 'POST', API_PATHS.DASHBOARD_API_KEYS, { name: 'Ops', access: 'full' })
+    const missing = await call(
+      CLOSED,
+      'GET',
+      fillPath(API_PATHS.DASHBOARD_DOMAIN, { id: 'nope' }),
+      undefined,
+      key.body.token,
+    )
+    const made = await call(CLOSED, 'POST', API_PATHS.DASHBOARD_AUDIENCES, { name: 'Logged' }, key.body.token)
+    await call(CLOSED, 'GET', API_PATHS.DASHBOARD_AUDIENCES, undefined, key.body.token)
+    const mine = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_LOGS}?keyId=${key.body.id}`)
+    expect(mine.body.total).toBe(3)
+    const [read, change, fault] = mine.body.data
+    expect(fault.error).toEqual({
+      type: missing.body.error.type,
+      code: missing.body.error.code,
+      message: missing.body.error.message,
+    })
+    expect(fault.requestId).toBe(missing.body.error.requestId)
+    expect(fault.resource).toBeNull()
+    expect(change.error).toBeNull()
+    expect(change.resource).toEqual({ object: 'audience', id: made.body.id })
+    expect(change.requestId).toMatch(/^req_/)
+    expect(read.error).toBeNull()
+    expect(read.resource).toBeNull()
+    const touched = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_LOGS}?resourceId=${made.body.id}`)
+    expect(touched.body.data.map((log: any) => log.id)).toEqual([change.id])
+    const seeded = await call(DEMO, 'GET', fillPath(API_PATHS.DASHBOARD_LOG, { id: 'log_07' }))
+    expect(seeded.body.error.code).toBe('email_domain_missing')
+    expect(seeded.body.requestId).toBe('req_07')
+  })
+
+  test('a log names the tool an agent called, what it made and why a tool call failed', async () => {
+    const { call } = appWith()
+    const key = await call(DEMO, 'POST', API_PATHS.DASHBOARD_API_KEYS, { name: 'Agent', access: 'full' })
+    const tool = (id: number, name: string, input: Record<string, unknown>) =>
+      call(
+        CLOSED,
+        'POST',
+        API_PATHS.DASHBOARD_MCP,
+        { jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: input } },
+        key.body.token,
+      )
+    const made = await tool(1, 'audiences_create', { name: 'Made by an agent' })
+    const missing = await tool(2, 'domains_get', { id: 'nope' })
+    await tool(3, 'audiences_list', {})
+    await call(
+      CLOSED,
+      'POST',
+      API_PATHS.DASHBOARD_MCP,
+      { jsonrpc: '2.0', id: 4, method: 'tools/list' },
+      key.body.token,
+    )
+    expect(missing.status).toBe(200)
+    expect(missing.body.result.isError).toBe(true)
+    const mine = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_LOGS}?keyId=${key.body.id}`)
+    const [listed, read, failed, change] = mine.body.data
+    expect(mine.body.data.map((log: any) => log.path)).toEqual(['/mcp', '/mcp', '/mcp', '/mcp'])
+    expect(listed.tool).toBeNull()
+    expect(read.tool).toBe('audiences_list')
+    expect(read.resource).toBeNull()
+    expect(failed.tool).toBe('domains_get')
+    expect(failed.status).toBe(200)
+    expect(failed.error.code).toBe('not_found')
+    expect(failed.error.message).toBe(missing.body.result.structuredContent.error.message)
+    expect(change.tool).toBe('audiences_create')
+    expect(change.error).toBeNull()
+    expect(change.resource).toEqual({
+      object: 'audience',
+      id: made.body.result.structuredContent.id,
+    })
+    const byTool = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_LOGS}?tool=domains_get`)
+    expect(byTool.body.data.map((log: any) => log.id)).toEqual([failed.id])
+    const found = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_LOGS}?q=audiences_create`)
+    expect(found.body.data.map((log: any) => log.id)).toEqual([change.id])
+  })
+
+  test('lists every method with its route and tool name, also for a key that only sends', async () => {
+    const { call } = appWith()
+    const all = await call(DEMO, 'GET', API_PATHS.DASHBOARD_METHODS)
+    expect(all.status).toBe(200)
+    expect(all.body.total).toBe(dashboardMethods().length)
+    const send = all.body.data.find((card: any) => card.name === 'emails.send')
+    expect(send.http).toEqual({ method: 'POST', path: '/v1/emails' })
+    expect(send.tool).toBe('emails_send')
+    expect(send.scope).toBe('emails:send')
+    const keys = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_METHODS}?namespace=apiKeys`)
+    expect(keys.body.data.map((card: any) => card.tool)).toEqual([
+      'api_keys_create',
+      'api_keys_enroll',
+      'api_keys_list',
+      'api_keys_remove',
+    ])
+    expect(keys.body.data[1].http.path).toBe('/v1/api-keys/enroll')
+    expect(keys.body.data[3].http.path).toBe('/v1/api-keys/{id}')
+    const created = await call(DEMO, 'POST', API_PATHS.DASHBOARD_API_KEYS, {
+      name: 'Sender',
+      access: 'sending',
+    })
+    const viaKey = await call(DEMO, 'GET', API_PATHS.DASHBOARD_METHODS, undefined, created.body.token)
+    expect(viaKey.status).toBe(200)
+  })
+
+  test('describes every method in an OpenAPI document that needs no credential', async () => {
+    const { call } = appWith()
+    const answer = await call(CLOSED, 'GET', API_PATHS.DASHBOARD_OPENAPI)
+    expect(answer.status).toBe(200)
+    const document = answer.body
+    expect(document.openapi).toBe('3.1.0')
+    const operations = Object.values(document.paths).flatMap((verbs: any) => Object.values(verbs)) as any[]
+    expect(operations.map((operation) => operation.operationId).sort()).toEqual(
+      dashboardMethods()
+        .map((method) => method.name)
+        .sort(),
+    )
+    const one = document.paths['/v1/domains/{id}']
+    expect(Object.keys(one).sort()).toEqual(['delete', 'get', 'patch'])
+    expect(one.get.parameters).toEqual([
+      { name: 'id', in: 'path', required: true, schema: expect.objectContaining({ type: 'string' }) },
+    ])
+    expect(one.patch.requestBody.content['application/json'].schema.properties.id).toBeUndefined()
+    expect(one.patch.requestBody.content['application/json'].example.id).toBeUndefined()
+    const list = document.paths['/v1/emails'].get
+    expect(list.requestBody).toBeUndefined()
+    expect(list.parameters.map((parameter: any) => parameter.name)).toContain('limit')
+    expect(list.parameters.every((parameter: any) => parameter.in === 'query')).toBe(true)
+    const send = document.paths['/v1/emails'].post
+    expect(send.requestBody.required).toBe(true)
+    expect(send.requestBody.content['application/json'].schema.required).toContain('to')
+    expect(send['x-tool']).toBe('emails_send')
+    expect(send.responses['200'].content['application/json'].schema.properties.object).toBeDefined()
+    expect(send.responses['422'].content['application/json'].schema.$ref).toBe('#/components/schemas/Error')
+    expect(document.components.securitySchemes.bearer.scheme).toBe('bearer')
+  })
+
+  test('speaks MCP: one tool per method, called with the same checks', async () => {
+    const { call } = appWith()
+    const rpc = (body: unknown, env = DEMO, token?: string) =>
+      call(env, 'POST', API_PATHS.DASHBOARD_MCP, body, token)
+    const hello = await rpc({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'initialize',
+      params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 't', version: '1' } },
+    })
+    expect(hello.status).toBe(200)
+    expect(hello.body.result.protocolVersion).toBe('2025-03-26')
+    expect(hello.body.result.capabilities.tools).toBeDefined()
+    expect(hello.body.result.serverInfo.name).toBe('opensend')
+    expect(hello.body.result.capabilities.experimental['opensend/check']).toEqual({})
+    const newer = await rpc({ jsonrpc: '2.0', id: 2, method: 'initialize', params: { protocolVersion: '2099-01-01' } })
+    expect(newer.body.result.protocolVersion).toBe('2025-06-18')
+    const listed = await rpc({ jsonrpc: '2.0', id: 'a', method: 'tools/list' })
+    const tools = listed.body.result.tools
+    expect(tools).toHaveLength(dashboardToolMethods().length)
+    expect(new Set(tools.map((tool: any) => tool.name)).size).toBe(tools.length)
+    for (const tool of tools) {
+      expect(tool.name).toMatch(/^[a-z][a-z0-9_]*$/)
+      expect(tool.inputSchema.type).toBe('object')
+      expect(tool.description.length).toBeGreaterThan(10)
+    }
+    const remove = tools.find((tool: any) => tool.name === 'domains_remove')
+    expect(remove.annotations).toEqual(
+      expect.objectContaining({ readOnlyHint: false, destructiveHint: true }),
+    )
+    expect(tools.find((tool: any) => tool.name === 'domains_list').annotations.readOnlyHint).toBe(true)
+    expect(remove._meta).toEqual({ 'opensend/method': 'domains.remove' })
+    expect(tools.map((tool: any) => tool._meta['opensend/method']).sort()).toEqual(
+      dashboardToolMethods().map((method) => method.name).sort(),
+    )
+    const called = await rpc({
+      jsonrpc: '2.0',
+      id: 3,
+      method: 'tools/call',
+      params: { name: 'domains_list', arguments: { status: 'pending' } },
+    })
+    expect(called.body.result.isError).toBe(false)
+    expect(called.body.result.structuredContent.total).toBe(1)
+    expect(JSON.parse(called.body.result.content[0].text).data[0].name).toBe('news.example.com')
+    const invalid = await rpc({
+      jsonrpc: '2.0',
+      id: 4,
+      method: 'tools/call',
+      params: { name: 'domains_create', arguments: { name: 'not a domain' } },
+    })
+    expect(invalid.body.result.isError).toBe(true)
+    expect(invalid.body.result.content[0].text).toContain('domain_invalid')
+    const refusal = await call(DEMO, 'POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'not a domain' })
+    const { requestId, ...sameError } = refusal.body.error
+    expect(requestId).toBeDefined()
+    expect(invalid.body.result.structuredContent).toEqual({ error: sameError })
+    const domainsBefore = (await call(DEMO, 'GET', API_PATHS.DASHBOARD_DOMAINS)).body.total
+    const checked = await rpc({
+      jsonrpc: '2.0',
+      id: 41,
+      method: 'tools/call',
+      params: { name: 'domains_create', arguments: { name: 'checked.example.com' }, _meta: { 'opensend/check': true } },
+    })
+    expect(checked.body.result.isError).toBe(false)
+    expect(checked.body.result.structuredContent).toBeUndefined()
+    expect(checked.body.result.content[0].text).toContain('Nothing was run')
+    expect((await call(DEMO, 'GET', API_PATHS.DASHBOARD_DOMAINS)).body.total).toBe(domainsBefore)
+    const checkedBad = await rpc({
+      jsonrpc: '2.0',
+      id: 42,
+      method: 'tools/call',
+      params: { name: 'domains_create', arguments: {}, _meta: { 'opensend/check': true } },
+    })
+    expect(checkedBad.body.result.isError).toBe(true)
+    expect(checkedBad.body.result.structuredContent.error.code).toBe('validation_error')
+    const unknown = await rpc({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'nope' } })
+    expect(unknown.body.error.code).toBe(-32602)
+    const missing = await rpc({ jsonrpc: '2.0', id: 6, method: 'resources/list' })
+    expect(missing.body.error.code).toBe(-32601)
+    const malformed = await rpc({ id: 7, method: 'ping' })
+    expect(malformed.body.error.code).toBe(-32600)
+    const pinged = await rpc([
+      { jsonrpc: '2.0', id: 8, method: 'ping' },
+      { jsonrpc: '2.0', method: 'notifications/initialized' },
+      { jsonrpc: '2.0', id: 9, method: 'ping' },
+    ])
+    expect(pinged.body.map((answer: any) => answer.id)).toEqual([8, 9])
+  })
+
+  test('keeps MCP behind the same door as everything else', async () => {
+    const { call } = appWith()
+    const closed = await call(CLOSED, 'POST', API_PATHS.DASHBOARD_MCP, {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/list',
+    })
+    expect(closed.status).toBe(401)
+    const created = await call(DEMO, 'POST', API_PATHS.DASHBOARD_API_KEYS, {
+      name: 'Agent',
+      access: 'sending',
+    })
+    const narrow = await call(
+      CLOSED,
+      'POST',
+      API_PATHS.DASHBOARD_MCP,
+      { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'domains_list', arguments: {} } },
+      created.body.token,
+    )
+    expect(narrow.status).toBe(200)
+    expect(narrow.body.result.isError).toBe(true)
+    expect(narrow.body.result.content[0].text).toContain('forbidden')
+    expect(narrow.body.result.structuredContent.error).toMatchObject({ code: 'forbidden', type: 'permission_error' })
+    const offered = await call(
+      CLOSED,
+      'POST',
+      API_PATHS.DASHBOARD_MCP,
+      { jsonrpc: '2.0', id: 21, method: 'tools/list' },
+      created.body.token,
+    )
+    const narrowNames: string[] = offered.body.result.tools.map((tool: any) => tool.name)
+    expect(narrowNames.sort()).toEqual(
+      dashboardToolMethods()
+        .filter((method) => DASHBOARD_ACCESS_SCOPES.sending.includes(method.scope))
+        .map((method) => dashboardToolName(method))
+        .sort(),
+    )
+    expect(narrowNames).toContain('emails_send')
+    expect(narrowNames).not.toContain('domains_list')
+    const mayNot = await call(
+      CLOSED,
+      'POST',
+      API_PATHS.DASHBOARD_MCP,
+      {
+        jsonrpc: '2.0',
+        id: 22,
+        method: 'tools/call',
+        params: { name: 'domains_create', arguments: { name: 'x.example.com' }, _meta: { 'opensend/check': true } },
+      },
+      created.body.token,
+    )
+    expect(mayNot.body.result.structuredContent.error.code).toBe('forbidden')
+    const sent = await call(
+      CLOSED,
+      'POST',
+      API_PATHS.DASHBOARD_MCP,
+      {
+        jsonrpc: '2.0',
+        id: 3,
+        method: 'tools/call',
+        params: {
+          name: 'emails_send',
+          arguments: {
+            from: 'Acme <hello@mail.example.com>',
+            to: 'ada@example.com',
+            subject: 'From an agent',
+            text: 'Hello',
+          },
+        },
+      },
+      created.body.token,
+    )
+    expect(sent.body.result.isError).toBe(false)
+    expect(sent.body.result.structuredContent.status).toBe('queued')
+    const logs = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_LOGS}?q=mcp`)
+    expect(logs.body.total).toBe(4)
+  })
+
+  test('every method has a REST route under the group root and a unique name', () => {
+    const methods = dashboardMethods()
+    expect(new Set(methods.map((method) => method.name)).size).toBe(methods.length)
+    expect(new Set(methods.map((method) => `${method.http.method} ${method.http.path}`)).size).toBe(
+      methods.length,
+    )
+    expect(methods.every((method) => method.http.path.startsWith(API_PATHS.DASHBOARD))).toBe(true)
+  })
+})

@@ -1,0 +1,70 @@
+import {
+  DASHBOARD_ACTOR_KINDS,
+  DASHBOARD_CALLS,
+  DASHBOARD_COLLECTIONS,
+  DASHBOARD_EFFECTS,
+  DASHBOARD_HTTP_METHODS,
+  DASHBOARD_MEMBER_ROLES,
+  DASHBOARD_NAMESPACES,
+  DASHBOARD_OBJECTS,
+  DASHBOARD_REFUSALS,
+  DASHBOARD_SCOPES,
+} from '#api/constants/dashboard-sets'
+import type { DashboardContext } from '#api/types/interfaces/dashboard'
+import { defineDashboardMethod } from '#api/lib/dashboard/method'
+import { forbidden, refused } from '#api/lib/dashboard/errors'
+import { workspaceRowOf } from '#api/lib/dashboard/workspace'
+import { DASHBOARD_NAME_MAX } from '#api/constants/dashboard'
+import { everyRow, removedOf } from '#api/lib/dashboard/page'
+import { removeDomain } from '#api/lib/dashboard/domains'
+import { removeImagesOf } from '#api/lib/dashboard/image-rows'
+import { removedView } from '#api/lib/dashboard/schemas'
+import { API_PATHS } from '#api/constants/api-paths'
+import { z } from 'zod'
+
+export const workspaceCloseInput = z.object({
+  confirm: z
+    .string()
+    .trim()
+    .min(1)
+    .max(DASHBOARD_NAME_MAX)
+    .describe('The name of the workspace, exactly as it is written.'),
+})
+
+export const closeWorkspace = async (
+  context: DashboardContext,
+  input: z.output<typeof workspaceCloseInput>,
+) => {
+  const { actor } = context
+  if (actor.kind !== DASHBOARD_ACTOR_KINDS.SESSION || actor.role !== DASHBOARD_MEMBER_ROLES.OWNER) {
+    throw forbidden()
+  }
+  const workspace = await workspaceRowOf(context)
+  if (input.confirm !== workspace.name.trim()) throw refused(DASHBOARD_REFUSALS.WORKSPACE_NAME)
+  if (workspace.plan.id !== context.ports.starterPlan.id) {
+    throw refused(DASHBOARD_REFUSALS.WORKSPACE_PAID)
+  }
+  for (const domain of await everyRow(context, DASHBOARD_COLLECTIONS.DOMAINS)) {
+    await removeDomain(context, { id: domain.id })
+  }
+  await context.ports.release?.(workspace.id)
+  await removeImagesOf(context.store, context.ports, workspace.id)
+  await context.store.removeWorkspace(workspace.id)
+  return removedOf(DASHBOARD_OBJECTS.WORKSPACE, workspace.id)
+}
+
+export const workspaceClose = defineDashboardMethod({
+  namespace: DASHBOARD_NAMESPACES.WORKSPACE,
+  call: DASHBOARD_CALLS.CLOSE,
+  title: 'Close workspace',
+  description:
+    'Removes the workspace with every domain, key, email, contact and member in it. Only its owner can, signed in, by sending its name. It cannot be undone.',
+  ask: 'Close this workspace.',
+  effect: DASHBOARD_EFFECTS.DESTROY,
+  scope: DASHBOARD_SCOPES.WORKSPACE_WRITE,
+  http: { method: DASHBOARD_HTTP_METHODS.DELETE, path: API_PATHS.DASHBOARD_WORKSPACE },
+  input: workspaceCloseInput,
+  output: removedView,
+  sample: { confirm: 'Acme Mail' },
+  run: closeWorkspace,
+})

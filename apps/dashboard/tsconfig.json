@@ -1,0 +1,75 @@
+{
+  "extends": "@repo/tsconfig/base",
+  "compilerOptions": {
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    "checkJs": false,
+    "types": [
+      "node",
+      "vite/client"
+    ],
+    "paths": {
+      "@/*": [
+        "./*",
+        "../../packages/app/*",
+        "./.react-router/types/*"
+      ],
+      "@/core": [
+        "../../packages/sdk/core"
+      ],
+      "@/core/*": [
+        "../../packages/sdk/core/*"
+      ],
+      "@/data/*": [
+        "../../packages/sdk/data/*"
+      ],
+      "@/helpers": [
+        "../../packages/sdk/helpers"
+      ],
+      "@/helpers/*": [
+        "../../packages/sdk/helpers/*"
+      ],
+      "@/prebuild/*": [
+        "../../packages/sdk/prebuild/*"
+      ],
+      "@/resources": [
+        "../../packages/sdk/resources"
+      ],
+      "@/resources/*": [
+        "../../packages/sdk/resources/*"
+      ],
+      "@/ts": [
+        "../../packages/sdk/ts"
+      ],
+      "@/ts/*": [
+        "../../packages/sdk/ts/*"
+      ],
+      "@repo/api/constants/*": [
+        "../api/src/constants/*"
+      ],
+      "@repo/api/types/*": [
+        "../api/src/types/*"
+      ]
+    },
+    "rootDirs": [
+      ".",
+      "./.react-router/types"
+    ]
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    "../../packages/app/**/*.ts",
+    "../../packages/app/**/*.tsx",
+    "../../packages/tsconfig/server-interop.d.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "build",
+    "../../packages/app/node_modules",
+    "../../packages/app/scripts"
+  ]
+}

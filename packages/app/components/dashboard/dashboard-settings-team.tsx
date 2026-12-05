@@ -1,0 +1,366 @@
+import {
+  DASHBOARD_SETTINGS_ACTIONS_WIDTH,
+  DASHBOARD_SETTINGS_INVITATION_ACTIONS_WIDTH,
+  DASHBOARD_SETTINGS_INVITATION_COLUMNS,
+  DASHBOARD_SETTINGS_INVITATION_DAYS,
+  DASHBOARD_SETTINGS_INVITATION_LINK_ACTIONS_WIDTH,
+  DASHBOARD_SETTINGS_INVITATION_LINK_COPIED,
+  DASHBOARD_SETTINGS_INVITATION_LINK_LABEL,
+  DASHBOARD_SETTINGS_INVITATION_LINK_NOT_COPIED,
+  DASHBOARD_SETTINGS_INVITATION_LINK_NOT_COPIED_DESCRIPTION,
+  DASHBOARD_SETTINGS_INVITATION_RENEWED,
+  DASHBOARD_SETTINGS_INVITATIONS_DESCRIPTION,
+  DASHBOARD_SETTINGS_INVITATIONS_LINK_DESCRIPTION,
+  DASHBOARD_SETTINGS_MEMBER_COLUMNS,
+  DASHBOARD_SETTINGS_ROLE_DETAILS,
+  DASHBOARD_SETTINGS_ROLE_ORDER,
+  DASHBOARD_SETTINGS_SEATS_UNKNOWN,
+  dashboardInvitationLinkCopied,
+  dashboardInvitationMade,
+  dashboardInvitationRenewed,
+} from '@/constants/dashboard-settings'
+import {
+  DASHBOARD_LIST_LIMIT,
+  DASHBOARD_LIVE_MS,
+  DASHBOARD_MEMBERS_LIMIT_ID,
+} from '@/constants/dashboard-live'
+import type {
+  DashboardSettingsInvitation,
+  DashboardSettingsMember,
+} from '@/types/interfaces/dashboard-settings'
+import { DashboardSettingsTeamMemberActions } from '@/components/dashboard/dashboard-settings-team-member-actions'
+import { DashboardSettingsTeamInviteDialog } from '@/components/dashboard/dashboard-settings-team-invite-dialog'
+import type { DashboardAssignableRole } from '@repo/api/types/types/dashboard-sets'
+import { SettingsSection } from '@repo/ui/components/settings/settings-section'
+import { DASHBOARD_MEMBER_STATUSES } from '@repo/api/constants/dashboard-sets'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ConfirmDestructive } from '@repo/ui/components/confirm-destructive'
+import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { SettingsRow } from '@repo/ui/components/settings/settings-row'
+import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
+import { useDashboardServer } from '@/hooks/use-dashboard-server'
+import { SectionHeading } from '@repo/ui/components/section-heading'
+import { invitationRowOf, memberRowOf } from '@/lib/dashboard-rows'
+import { SearchField } from '@repo/ui/components/search-field'
+import { UserMinus, UserPlus } from '@phosphor-icons/react'
+import { DataTable } from '@repo/ui/components/data-table'
+import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { DATA_CELL_KINDS } from '@repo/ui/constants/ui'
+import { CopyButton } from '@repo/ui/components/copy-button'
+import { Button } from '@repo/ui/components/button'
+import { Badge } from '@repo/ui/components/badge'
+import { toast } from '@repo/ui/lib/toast'
+import { useState } from 'react'
+
+export function DashboardSettingsTeam() {
+  const api = useDashboard()
+  const queryClient = useQueryClient()
+  const workspace = useDashboardWorkspace()
+  const ownsServer = useDashboardServer().data?.owner === true
+  const [query, setQuery] = useState('')
+  const [inviting, setInviting] = useState(false)
+  const [leaving, setLeaving] = useState<DashboardSettingsMember | null>(null)
+  const [confirming, setConfirming] = useState(false)
+  const list = useQuery(
+    api.members.list.queryOptions(
+      { limit: DASHBOARD_LIST_LIMIT },
+      { refetchInterval: DASHBOARD_LIVE_MS.SLOW },
+    ),
+  )
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries(api.members.pathFilter()),
+      queryClient.invalidateQueries(api.workspace.pathFilter()),
+    ])
+
+  const viewer = workspace.data?.viewer.email ?? ''
+  const people = list.data?.data ?? []
+  const members = people
+    .filter((person) => person.status === DASHBOARD_MEMBER_STATUSES.ACTIVE)
+    .map((person) => memberRowOf(person, viewer))
+  const invitations = people
+    .filter((person) => person.status === DASHBOARD_MEMBER_STATUSES.INVITED)
+    .map(invitationRowOf)
+  const seats = workspace.data?.limits.find((limit) => limit.id === DASHBOARD_MEMBERS_LIMIT_ID)
+
+  const needle = query.trim().toLowerCase()
+  const shown = members.filter(
+    (member) =>
+      member.name.toLowerCase().includes(needle) || member.email.toLowerCase().includes(needle),
+  )
+
+  const update = useMutation(
+    api.members.update.mutationOptions({ onError: dashboardFailed('Team not changed') }),
+  )
+  const invite = useMutation(
+    api.members.invite.mutationOptions({
+      onSuccess: (member) => {
+        void refresh()
+        setInviting(false)
+        if (member.invitationUrl) {
+          toast.success('Invitation made', {
+            description: dashboardInvitationMade(member.email, DASHBOARD_SETTINGS_INVITATION_DAYS),
+          })
+          return
+        }
+        toast.success('Invitation sent', {
+          description: `${member.email} has ${DASHBOARD_SETTINGS_INVITATION_DAYS} days to accept it.`,
+        })
+      },
+      onError: dashboardFailed('Invitation not sent'),
+    }),
+  )
+  const remove = useMutation(
+    api.members.remove.mutationOptions({ onError: dashboardFailed('Team not changed') }),
+  )
+
+  const changeRole = (member: DashboardSettingsMember, role: DashboardAssignableRole) => {
+    if (member.role === role) return
+    update.mutate(
+      { id: member.id, role },
+      {
+        onSuccess: () => {
+          void refresh()
+          toast.success('Role changed', {
+            description: `${member.name} now has the ${DASHBOARD_SETTINGS_ROLE_DETAILS[role].label} role.`,
+          })
+        },
+      },
+    )
+  }
+
+  const askToRemove = (member: DashboardSettingsMember) => {
+    setLeaving(member)
+    setConfirming(true)
+  }
+
+  const removeMember = () => {
+    if (!leaving) return
+    remove.mutate(
+      { id: leaving.id },
+      {
+        onSuccess: () => {
+          void refresh()
+          setConfirming(false)
+          toast.success('Member removed', {
+            description: `${leaving.name} can no longer open this workspace.`,
+          })
+        },
+      },
+    )
+  }
+
+  const resend = (invitation: DashboardSettingsInvitation) => {
+    update.mutate(
+      { id: invitation.id, resend: true },
+      {
+        onSuccess: (member) => {
+          void refresh()
+          if (member.invitationUrl) {
+            toast.success(DASHBOARD_SETTINGS_INVITATION_RENEWED, {
+              description: dashboardInvitationRenewed(invitation.email),
+            })
+            return
+          }
+          toast.success('Invitation sent again', {
+            description: `${invitation.email} has ${DASHBOARD_SETTINGS_INVITATION_DAYS} more days to accept it.`,
+          })
+        },
+      },
+    )
+  }
+
+  const linked = invitations.some((invitation) => invitation.link !== null)
+
+  const copied = (invitation: DashboardSettingsInvitation, ok: boolean) => {
+    if (ok) {
+      toast.success(DASHBOARD_SETTINGS_INVITATION_LINK_COPIED, {
+        description: dashboardInvitationLinkCopied(invitation.email, invitation.expires),
+      })
+      return
+    }
+    toast.error(DASHBOARD_SETTINGS_INVITATION_LINK_NOT_COPIED, {
+      description: DASHBOARD_SETTINGS_INVITATION_LINK_NOT_COPIED_DESCRIPTION,
+    })
+  }
+
+  const revoke = (invitation: DashboardSettingsInvitation) => {
+    remove.mutate(
+      { id: invitation.id },
+      {
+        onSuccess: () => {
+          void refresh()
+          toast.success('Invitation revoked', {
+            description: `The link sent to ${invitation.email} no longer works.`,
+          })
+        },
+      },
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-8">
+      <div>
+        <SectionHeading
+          title="Members"
+          description={
+            seats
+              ? `${seats.used} of the ${seats.limit} seats on this plan are taken.`
+              : DASHBOARD_SETTINGS_SEATS_UNKNOWN
+          }
+          action={
+            <Button type="button" data-demo="invite" onClick={() => setInviting(true)}>
+              <UserPlus />
+              Invite
+            </Button>
+          }
+        />
+        <SearchField
+          value={query}
+          onChange={setQuery}
+          shortcut={false}
+          aria-label="Search members"
+          placeholder="Search by name or email"
+          className="mb-3 w-full sm:w-72"
+        />
+        <DataTable
+          items={list.data ? shown : undefined}
+          columns={[
+            ...DASHBOARD_SETTINGS_MEMBER_COLUMNS,
+            {
+              id: 'actions',
+              header: '',
+              headerLabel: 'Actions',
+              kind: DATA_CELL_KINDS.ACTIONS,
+              width: DASHBOARD_SETTINGS_ACTIONS_WIDTH,
+              cell: (row) => (
+                <DashboardSettingsTeamMemberActions
+                  member={row}
+                  onRole={changeRole}
+                  onRemove={askToRemove}
+                />
+              ),
+            },
+          ]}
+          itemKey={(row) => row.id}
+          isLoading={list.isPending}
+          isError={list.isError}
+          onRetry={() => void list.refetch()}
+          empty={{
+            tone: 'search',
+            title: 'Nobody matches that search',
+            description: 'Try a shorter word.',
+          }}
+        />
+      </div>
+      <div>
+        <SectionHeading
+          title="Pending invitations"
+          description={
+            linked
+              ? DASHBOARD_SETTINGS_INVITATIONS_LINK_DESCRIPTION
+              : DASHBOARD_SETTINGS_INVITATIONS_DESCRIPTION
+          }
+        />
+        <DataTable
+          items={list.data ? invitations : undefined}
+          columns={[
+            ...DASHBOARD_SETTINGS_INVITATION_COLUMNS,
+            {
+              id: 'actions',
+              header: '',
+              headerLabel: 'Actions',
+              kind: DATA_CELL_KINDS.CONTROL,
+              width: linked
+                ? DASHBOARD_SETTINGS_INVITATION_LINK_ACTIONS_WIDTH
+                : DASHBOARD_SETTINGS_INVITATION_ACTIONS_WIDTH,
+              cell: (row) => (
+                <>
+                  {row.link ? (
+                    <CopyButton
+                      value={row.link}
+                      label={DASHBOARD_SETTINGS_INVITATION_LINK_LABEL}
+                      variant="outline"
+                      reveal={false}
+                      onCopied={(ok) => copied(row, ok)}
+                    />
+                  ) : null}
+                  <Button
+                    type="button"
+                    size="tiny"
+                    variant="outline"
+                    data-demo={`resend-${row.id}`}
+                    disabled={update.isPending}
+                    onClick={() => resend(row)}
+                  >
+                    Resend
+                  </Button>
+                  <Button
+                    type="button"
+                    size="tiny"
+                    variant="quiet"
+                    data-demo={`revoke-${row.id}`}
+                    disabled={remove.isPending}
+                    onClick={() => revoke(row)}
+                  >
+                    Revoke
+                  </Button>
+                </>
+              ),
+            },
+          ]}
+          itemKey={(row) => row.id}
+          isLoading={list.isPending}
+          isError={list.isError}
+          onRetry={() => void list.refetch()}
+          empty={{
+            title: 'No pending invitations',
+            description: 'Invited people wait here.',
+            action: { label: 'Invite someone', onClick: () => setInviting(true) },
+          }}
+        />
+      </div>
+      <SettingsSection
+        title="Roles"
+        description="What each role may do in this workspace."
+        className="mb-0"
+      >
+        {DASHBOARD_SETTINGS_ROLE_ORDER.map((role) => {
+          const count = members.filter((member) => member.role === role).length
+          return (
+            <SettingsRow
+              key={role}
+              label={DASHBOARD_SETTINGS_ROLE_DETAILS[role].label}
+              icon={DASHBOARD_SETTINGS_ROLE_DETAILS[role].icon}
+              value={DASHBOARD_SETTINGS_ROLE_DETAILS[role].summary}
+              badge={
+                <Badge variant="neutral">
+                  {count} {count === 1 ? 'person' : 'people'}
+                </Badge>
+              }
+            />
+          )
+        })}
+      </SettingsSection>
+      <DashboardSettingsTeamInviteDialog
+        linked={ownsServer}
+        open={inviting}
+        onOpenChange={setInviting}
+        members={members.map((member) => member.email)}
+        invited={invitations.map((invitation) => invitation.email)}
+        busy={invite.isPending}
+        onInvite={(email, role) => invite.mutate({ email, role })}
+      />
+      <ConfirmDestructive
+        open={confirming}
+        onOpenChange={setConfirming}
+        frameTitle="Team"
+        title={`Remove ${leaving ? leaving.name : 'this member'}?`}
+        description="They lose access to this workspace at once. API keys they created keep working until you revoke them."
+        actionLabel="Remove member"
+        actionIcon={UserMinus}
+        onConfirm={removeMember}
+      />
+    </div>
+  )
+}

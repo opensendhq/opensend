@@ -1,0 +1,639 @@
+import { DASHBOARD_LIMIT_IDS } from '#api/constants/dashboard'
+import { refuseWhenSpent } from '#api/lib/dashboard/plan-usage'
+import { workspaceRowOf } from '#api/lib/dashboard/workspace'
+import {
+  DASHBOARD_BROADCAST_STATUSES,
+  DASHBOARD_CALLS,
+  DASHBOARD_COLLECTIONS,
+  DASHBOARD_EFFECTS,
+  DASHBOARD_HTTP_METHODS,
+  DASHBOARD_ID_PREFIXES,
+  DASHBOARD_NAMESPACES,
+  DASHBOARD_OBJECTS,
+  DASHBOARD_REFUSALS,
+  DASHBOARD_SCOPES,
+} from '#api/constants/dashboard-sets'
+import {
+  byId,
+  dashboardId,
+  dashboardName,
+  dashboardTime,
+  listOf,
+  pageInput,
+  removedView,
+} from '#api/lib/dashboard/schemas'
+import type {
+  DashboardAudienceRow,
+  DashboardBroadcastRow,
+  DashboardContext,
+} from '#api/types/interfaces/dashboard'
+import type { DashboardDesignedBody } from '#api/types/interfaces/dashboard-design'
+import {
+  DASHBOARD_BODY_MAX,
+  DASHBOARD_DEFAULT_SUBJECT,
+  DASHBOARD_NAME_MAX,
+  DASHBOARD_TEXT_MAX,
+} from '#api/constants/dashboard'
+import { everyRow, isoOf, isoOrNull, pageOf, removedOf } from '#api/lib/dashboard/page'
+import {
+  advanceBroadcast,
+  bodyWithLink,
+  unsubscribeTokenOf,
+} from '#api/lib/dashboard/broadcast-send'
+import { contactIn } from '#api/lib/dashboard/contact-rows'
+import { topicsKnown } from '#api/lib/dashboard/topics'
+import {
+  DASHBOARD_EMAIL_KEY,
+  DASHBOARD_FIRST_NAME_KEY,
+  DASHBOARD_LAST_NAME_KEY,
+  DASHBOARD_UNSUBSCRIBE_KEY,
+  dashboardUnsubscribeFooterHtml,
+  dashboardUnsubscribeFooterText,
+} from '#api/constants/dashboard-broadcasts'
+import { DASHBOARD_COPY_SUFFIX, DASHBOARD_TEST_SUBJECT } from '#api/constants/dashboard-automations'
+import {
+  DASHBOARD_BROADCAST_DESIGN_HOLDER,
+  DASHBOARD_DESIGNED_BLANK,
+} from '#api/constants/dashboard-design'
+import { DASHBOARD_LINE_BREAKS } from '#api/constants/dashboard-emails'
+import {
+  designAloneWhenChanged,
+  designAloneWhenMade,
+  designedBodyOf,
+} from '#api/lib/dashboard/design-body'
+import { designInput, designView } from '#api/lib/dashboard/design-schemas'
+import { emailAddress, emailAddresses } from '#api/lib/dashboard/email-input'
+import { emailView, sendEmail, sendingDomainOf } from '#api/lib/dashboard/emails'
+import { defineDashboardMethod } from '#api/lib/dashboard/method'
+import { notFound, refused } from '#api/lib/dashboard/errors'
+import { filledSlots } from '#api/lib/dashboard/slots'
+import { fillPath } from '#api/constants/paths'
+import { API_PATHS } from '#api/constants/api-paths'
+import { z } from 'zod'
+
+export const broadcastView = z.object({
+  object: z.literal(DASHBOARD_OBJECTS.BROADCAST),
+  id: z.string().describe('The id of the broadcast.'),
+  name: z.string().describe('The name of the broadcast. Recipients never see it.'),
+  subject: z.string().describe('The subject line.'),
+  audienceId: z.string().describe('The id of the audience it goes to.'),
+  audienceName: z.string().describe('The name of that audience.'),
+  topicId: z
+    .string()
+    .nullable()
+    .describe(
+      'The id of the topic it is sent on, or `null`. On a topic it only reaches the contacts who get that topic.',
+    ),
+  status: z
+    .nativeEnum({ ...DASHBOARD_BROADCAST_STATUSES })
+    .describe(
+      '`draft` until it is sent or scheduled, `scheduled` until its time, `sending` while it goes out, `sent` after that.',
+    ),
+  scheduledAt: dashboardTime
+    .nullable()
+    .describe('When it starts sending, or `null` when no time is set.'),
+  sentAt: dashboardTime.nullable().describe('When the last message was handed over, or `null`.'),
+  recipients: z
+    .number()
+    .int()
+    .nonnegative()
+    .describe('How many people are subscribed to its audience.'),
+  delivered: z.number().int().nonnegative().describe('How many messages were delivered.'),
+  failed: z.number().int().nonnegative().describe('How many could not be sent.'),
+  from: z.string().describe('The sender, such as `Acme <news@mail.example.com>`.'),
+  replyTo: z
+    .string()
+    .describe(
+      'The address replies go to. Empty when it is the default of the workspace, or the sender when there is none.',
+    ),
+  html: z.string().nullable().describe('The HTML of the message, or `null`.'),
+  text: z.string().nullable().describe('The plain text of the message, or `null`.'),
+  design: designView
+    .nullable()
+    .describe(
+      'The blocks the broadcast is built from, or `null` for a broadcast written as HTML. When it is set, `html` and `text` are made from it.',
+    ),
+  createdAt: dashboardTime.describe('When the broadcast was made.'),
+})
+
+export const broadcastListInput = pageInput.extend({
+  status: z
+    .nativeEnum({ ...DASHBOARD_BROADCAST_STATUSES })
+    .optional()
+    .describe('Only broadcasts in this state: `draft`, `scheduled`, `sending` or `sent`.'),
+  audienceId: dashboardId.optional().describe('Only broadcasts for this audience.'),
+})
+
+const broadcastReplyTo = z.union([z.literal(''), emailAddress])
+
+const broadcastCreateFields = z.object({
+  name: dashboardName.describe('A name to recognise the broadcast by. Recipients never see it.'),
+  audienceId: dashboardId.describe('The id of the audience to send to.'),
+  topicId: dashboardId
+    .nullable()
+    .optional()
+    .describe(
+      'The id of a topic. The broadcast then only reaches the contacts who get that topic, and its unsubscribe link takes a reader out of the topic and not out of everything.',
+    ),
+  subject: z
+    .string()
+    .trim()
+    .max(DASHBOARD_TEXT_MAX)
+    .default(DASHBOARD_DEFAULT_SUBJECT)
+    .describe(
+      'The subject line. `{{first_name}}`, `{{last_name}}` and `{{email}}` are filled in for each contact.',
+    ),
+  from: z
+    .string()
+    .trim()
+    .max(DASHBOARD_TEXT_MAX)
+    .default('')
+    .describe('The sender, on a verified domain, such as `Acme <news@mail.example.com>`.'),
+  replyTo: broadcastReplyTo
+    .optional()
+    .describe(
+      'The address replies go to, when it is not the sender. Empty to leave it to the default of the workspace.',
+    ),
+  html: z
+    .string()
+    .max(DASHBOARD_BODY_MAX)
+    .optional()
+    .describe(
+      'The HTML of the message. The same variables as the subject, and `{{unsubscribe_url}}` for the unsubscribe link. Leave it out with `design`.',
+    ),
+  text: z
+    .string()
+    .max(DASHBOARD_BODY_MAX)
+    .optional()
+    .describe(
+      'The plain text of the message, with the same variables. Leave it out with `design`.',
+    ),
+  design: designInput
+    .nullable()
+    .optional()
+    .describe(
+      'The message as blocks, in place of `html` and `text`, which are then made from it. The same variables stand in the text of a block, and `{{unsubscribe_url}}` as the whole `href` of a link. `null` or nothing for a broadcast written as HTML.',
+    ),
+})
+
+export const broadcastCreateInput = broadcastCreateFields.superRefine(
+  designAloneWhenMade(DASHBOARD_BROADCAST_DESIGN_HOLDER),
+)
+
+const broadcastUpdateFields = byId.extend({
+  name: dashboardName.optional().describe('A new name.'),
+  audienceId: dashboardId.optional().describe('The id of another audience to send to.'),
+  topicId: dashboardId
+    .nullable()
+    .optional()
+    .describe('The id of another topic, or `null` to send on no topic.'),
+  subject: z
+    .string()
+    .trim()
+    .min(1)
+    .max(DASHBOARD_TEXT_MAX)
+    .optional()
+    .describe('A new subject line.'),
+  from: z
+    .string()
+    .trim()
+    .max(DASHBOARD_TEXT_MAX)
+    .optional()
+    .describe('A new sender, on a verified domain.'),
+  replyTo: broadcastReplyTo
+    .optional()
+    .describe(
+      'A new address for replies. Empty to leave it to the default of the workspace, or to the sender when there is none.',
+    ),
+  html: z
+    .string()
+    .max(DASHBOARD_BODY_MAX)
+    .nullable()
+    .optional()
+    .describe(
+      'New HTML, or `null` to remove it. A broadcast built from blocks takes `design` in its place.',
+    ),
+  text: z
+    .string()
+    .max(DASHBOARD_BODY_MAX)
+    .nullable()
+    .optional()
+    .describe(
+      'New plain text, or `null` to remove it. A broadcast built from blocks takes `design` in its place.',
+    ),
+  design: designInput
+    .nullable()
+    .optional()
+    .describe(
+      'New blocks, as the whole design. The HTML and the plain text are made from them again. `null` turns the broadcast into one written as HTML, which keeps the HTML and the plain text it has unless they come with it.',
+    ),
+})
+
+export const broadcastUpdateInput = broadcastUpdateFields.superRefine(
+  designAloneWhenChanged(DASHBOARD_BROADCAST_DESIGN_HOLDER),
+)
+
+export const broadcastDuplicateInput = byId.extend({
+  name: dashboardName
+    .optional()
+    .describe('A name for the copy. Without it the name gets "(copy)" added.'),
+})
+
+export const broadcastTestInput = byId.extend({
+  to: emailAddresses.describe('Who gets the test: one address, or up to 50.'),
+})
+
+export const broadcastSendInput = byId.extend({
+  scheduledAt: z
+    .string()
+    .datetime()
+    .optional()
+    .describe(
+      'When to start sending, as an ISO 8601 time such as `2026-12-01T09:00:00Z`. Without it the broadcast starts now.',
+    ),
+})
+
+const audienceNames = async (context: DashboardContext): Promise<Map<string, string>> =>
+  new Map(
+    (await everyRow(context, DASHBOARD_COLLECTIONS.AUDIENCES)).map((audience) => [
+      audience.id,
+      audience.name,
+    ]),
+  )
+
+export const broadcastViewOf = (
+  row: DashboardBroadcastRow,
+  audiences: Map<string, string>,
+): z.input<typeof broadcastView> => ({
+  object: DASHBOARD_OBJECTS.BROADCAST,
+  id: row.id,
+  name: row.name,
+  subject: row.subject,
+  audienceId: row.audienceId,
+  audienceName: audiences.get(row.audienceId) ?? '',
+  topicId: row.topicId ?? null,
+  status: row.status,
+  scheduledAt: isoOrNull(row.scheduledAt),
+  sentAt: isoOrNull(row.sentAt),
+  recipients: row.recipients,
+  delivered: row.delivered,
+  failed: row.failed,
+  from: row.from,
+  replyTo: row.replyTo ?? '',
+  html: row.html,
+  text: row.text,
+  design: row.design ?? null,
+  createdAt: isoOf(row.createdAt),
+})
+
+const audienceOf = async (context: DashboardContext, id: string): Promise<DashboardAudienceRow> => {
+  const audience = await context.store.get(
+    DASHBOARD_COLLECTIONS.AUDIENCES,
+    context.actor.workspaceId,
+    id,
+  )
+  if (!audience) throw refused(DASHBOARD_REFUSALS.AUDIENCE_MISSING)
+  return audience
+}
+
+const broadcastOf = async (
+  context: DashboardContext,
+  id: string,
+): Promise<DashboardBroadcastRow> => {
+  const row = await context.store.get(
+    DASHBOARD_COLLECTIONS.BROADCASTS,
+    context.actor.workspaceId,
+    id,
+  )
+  if (!row) throw notFound(DASHBOARD_OBJECTS.BROADCAST, id)
+  return row
+}
+
+export const listBroadcasts = async (
+  context: DashboardContext,
+  input: z.output<typeof broadcastListInput>,
+) => {
+  const audiences = await audienceNames(context)
+  return pageOf(
+    context,
+    DASHBOARD_COLLECTIONS.BROADCASTS,
+    input,
+    { status: input.status, audienceId: input.audienceId },
+    (row) => broadcastViewOf(row, audiences),
+  )
+}
+
+export const getBroadcast = async (context: DashboardContext, input: z.output<typeof byId>) =>
+  broadcastViewOf(await broadcastOf(context, input.id), await audienceNames(context))
+
+const topicIdOf = async (
+  context: DashboardContext,
+  id: string | null | undefined,
+): Promise<string | null> => {
+  if (!id) return null
+  await topicsKnown(context.store, context.actor.workspaceId, [id])
+  return id
+}
+
+export const createBroadcast = async (
+  context: DashboardContext,
+  input: z.output<typeof broadcastCreateInput>,
+) => {
+  const audience = await audienceOf(context, input.audienceId)
+  const body = await designedBodyOf(
+    DASHBOARD_BROADCAST_DESIGN_HOLDER,
+    DASHBOARD_DESIGNED_BLANK,
+    input,
+  )
+  const now = context.ports.now()
+  const row = await context.store.put(DASHBOARD_COLLECTIONS.BROADCASTS, {
+    id: context.ports.id(DASHBOARD_ID_PREFIXES.BROADCAST),
+    workspaceId: context.actor.workspaceId,
+    createdAt: now,
+    updatedAt: now,
+    name: input.name,
+    subject: input.subject,
+    audienceId: audience.id,
+    topicId: await topicIdOf(context, input.topicId),
+    status: DASHBOARD_BROADCAST_STATUSES.DRAFT,
+    scheduledAt: null,
+    sentAt: null,
+    recipients: audience.subscribed,
+    delivered: 0,
+    from: input.from,
+    replyTo: input.replyTo ?? '',
+    ...body,
+    cursor: 0,
+    failed: 0,
+  })
+  return broadcastViewOf(row, new Map([[audience.id, audience.name]]))
+}
+
+const bodyOf = (row: DashboardBroadcastRow): DashboardDesignedBody => ({
+  design: row.design ?? null,
+  html: row.html,
+  text: row.text,
+})
+
+const editable = (row: DashboardBroadcastRow): boolean =>
+  row.status === DASHBOARD_BROADCAST_STATUSES.DRAFT ||
+  row.status === DASHBOARD_BROADCAST_STATUSES.SCHEDULED
+
+export const updateBroadcast = async (
+  context: DashboardContext,
+  input: z.output<typeof broadcastUpdateInput>,
+) => {
+  const row = await broadcastOf(context, input.id)
+  if (!editable(row)) throw refused(DASHBOARD_REFUSALS.BROADCAST_SENT)
+  const audience = await audienceOf(context, input.audienceId ?? row.audienceId)
+  const body = await designedBodyOf(DASHBOARD_BROADCAST_DESIGN_HOLDER, bodyOf(row), input)
+  const saved = await context.store.put(DASHBOARD_COLLECTIONS.BROADCASTS, {
+    ...row,
+    updatedAt: context.ports.now(),
+    name: input.name ?? row.name,
+    subject: input.subject ?? row.subject,
+    audienceId: audience.id,
+    topicId:
+      input.topicId === undefined ? (row.topicId ?? null) : await topicIdOf(context, input.topicId),
+    recipients: audience.subscribed,
+    from: input.from ?? row.from,
+    replyTo: input.replyTo ?? row.replyTo ?? '',
+    ...body,
+  })
+  return broadcastViewOf(saved, new Map([[audience.id, audience.name]]))
+}
+
+export const sendBroadcast = async (
+  context: DashboardContext,
+  input: z.output<typeof broadcastSendInput>,
+) => {
+  const row = await broadcastOf(context, input.id)
+  if (!editable(row)) throw refused(DASHBOARD_REFUSALS.BROADCAST_SENT)
+  const now = context.ports.now()
+  const at = input.scheduledAt ? Date.parse(input.scheduledAt) : now
+  if (at < now) throw refused(DASHBOARD_REFUSALS.BROADCAST_PAST)
+  const audience = await audienceOf(context, row.audienceId)
+  const names = new Map([[audience.id, audience.name]])
+  const sending = Boolean(context.ports.deliverMany)
+  if (!row.subject.trim()) throw refused(DASHBOARD_REFUSALS.EMAIL_NO_SUBJECT)
+  if (row.design ? row.design.body.length === 0 : !row.html && !row.text) {
+    throw refused(DASHBOARD_REFUSALS.EMAIL_NO_BODY)
+  }
+  if (sending) {
+    await sendingDomainOf(context, row.from)
+    if (audience.subscribed === 0) throw refused(DASHBOARD_REFUSALS.BROADCAST_EMPTY)
+    refuseWhenSpent(
+      await workspaceRowOf(context),
+      DASHBOARD_LIMIT_IDS.MARKETING,
+      audience.subscribed,
+    )
+  }
+  const scheduled = await context.store.put(DASHBOARD_COLLECTIONS.BROADCASTS, {
+    ...row,
+    updatedAt: now,
+    status: DASHBOARD_BROADCAST_STATUSES.SCHEDULED,
+    scheduledAt: at,
+    recipients: audience.subscribed,
+    cursor: 0,
+    failed: 0,
+  })
+  if (!sending || at > now) return broadcastViewOf(scheduled, names)
+  return broadcastViewOf(await advanceBroadcast(context.store, context.ports, scheduled), names)
+}
+
+export const duplicateBroadcast = async (
+  context: DashboardContext,
+  input: z.output<typeof broadcastDuplicateInput>,
+) => {
+  const row = await broadcastOf(context, input.id)
+  const audience = await audienceOf(context, row.audienceId)
+  const now = context.ports.now()
+  const copy = await context.store.put(DASHBOARD_COLLECTIONS.BROADCASTS, {
+    id: context.ports.id(DASHBOARD_ID_PREFIXES.BROADCAST),
+    workspaceId: context.actor.workspaceId,
+    createdAt: now,
+    updatedAt: now,
+    name: input.name ?? `${row.name}${DASHBOARD_COPY_SUFFIX}`.slice(0, DASHBOARD_NAME_MAX),
+    subject: row.subject,
+    audienceId: audience.id,
+    topicId: row.topicId ?? null,
+    status: DASHBOARD_BROADCAST_STATUSES.DRAFT,
+    scheduledAt: null,
+    sentAt: null,
+    recipients: audience.subscribed,
+    delivered: 0,
+    from: row.from,
+    replyTo: row.replyTo ?? '',
+    ...bodyOf(row),
+    cursor: 0,
+    failed: 0,
+  })
+  return broadcastViewOf(copy, new Map([[audience.id, audience.name]]))
+}
+
+export const testBroadcast = async (
+  context: DashboardContext,
+  input: z.output<typeof broadcastTestInput>,
+) => {
+  const row = await broadcastOf(context, input.id)
+  if (!row.from) throw refused(DASHBOARD_REFUSALS.EMAIL_NO_SENDER)
+  if (!row.subject.trim()) throw refused(DASHBOARD_REFUSALS.EMAIL_NO_SUBJECT)
+  const [first] = Array.isArray(input.to) ? input.to : [input.to]
+  const known = first
+    ? await contactIn(context.store, context.actor.workspaceId, row.audienceId, first)
+    : null
+  const token =
+    known && context.ports.apiUrl
+      ? await unsubscribeTokenOf(context.ports, known.workspaceId, known.id, row.topicId)
+      : ''
+  const link = token
+    ? `${context.ports.apiUrl}${fillPath(API_PATHS.DASHBOARD_UNSUBSCRIBE, { token })}`
+    : ''
+  const values: Record<string, string> = {
+    [DASHBOARD_FIRST_NAME_KEY]: known?.firstName ?? '',
+    [DASHBOARD_LAST_NAME_KEY]: known?.lastName ?? '',
+    [DASHBOARD_EMAIL_KEY]: known?.email ?? first ?? '',
+    [DASHBOARD_UNSUBSCRIBE_KEY]: link,
+  }
+  const html = bodyWithLink(row.html, link, dashboardUnsubscribeFooterHtml)
+  const text = bodyWithLink(row.text, link, dashboardUnsubscribeFooterText)
+  const subject = filledSlots(row.subject, values, false).replace(DASHBOARD_LINE_BREAKS, ' ').trim()
+  return sendEmail(context, {
+    from: row.from,
+    to: input.to,
+    ...(row.replyTo ? { replyTo: row.replyTo } : {}),
+    subject: `${DASHBOARD_TEST_SUBJECT}${subject}`,
+    ...(html ? { html: filledSlots(html, values, true) } : {}),
+    ...(text ? { text: filledSlots(text, values, false) } : {}),
+  })
+}
+
+export const removeBroadcast = async (context: DashboardContext, input: z.output<typeof byId>) => {
+  const row = await broadcastOf(context, input.id)
+  await context.store.remove(DASHBOARD_COLLECTIONS.BROADCASTS, row.workspaceId, row.id)
+  return removedOf(DASHBOARD_OBJECTS.BROADCAST, row.id)
+}
+
+export const broadcastsCreate = defineDashboardMethod({
+  namespace: DASHBOARD_NAMESPACES.BROADCASTS,
+  call: DASHBOARD_CALLS.CREATE,
+  title: 'Create broadcast',
+  description: 'Creates a draft broadcast for one audience. Nothing is sent until you send it.',
+  ask: 'Draft a broadcast called December product update for the Newsletter audience.',
+  effect: DASHBOARD_EFFECTS.WRITE,
+  scope: DASHBOARD_SCOPES.BROADCASTS_WRITE,
+  http: { method: DASHBOARD_HTTP_METHODS.POST, path: API_PATHS.DASHBOARD_BROADCASTS },
+  input: broadcastCreateInput,
+  output: broadcastView,
+  sample: { name: 'December product update', audienceId: 'aud_01', subject: 'What is new' },
+  run: createBroadcast,
+})
+
+export const broadcastsUpdate = defineDashboardMethod({
+  namespace: DASHBOARD_NAMESPACES.BROADCASTS,
+  call: DASHBOARD_CALLS.UPDATE,
+  title: 'Update broadcast',
+  description:
+    'Changes the name, audience, subject, sender, reply address or message of a broadcast that has not started sending.',
+  ask: 'Change the subject of bc_05 to What is new in December.',
+  effect: DASHBOARD_EFFECTS.WRITE,
+  scope: DASHBOARD_SCOPES.BROADCASTS_WRITE,
+  http: { method: DASHBOARD_HTTP_METHODS.PATCH, path: API_PATHS.DASHBOARD_BROADCAST },
+  input: broadcastUpdateInput,
+  output: broadcastView,
+  sample: { id: 'bc_05', subject: 'What is new in December' },
+  run: updateBroadcast,
+})
+
+export const broadcastsSend = defineDashboardMethod({
+  namespace: DASHBOARD_NAMESPACES.BROADCASTS,
+  call: DASHBOARD_CALLS.SEND,
+  title: 'Send broadcast',
+  description:
+    'Schedules a broadcast for now, or for a later time, to everyone subscribed to its audience.',
+  ask: 'Send bc_05 tomorrow at nine.',
+  effect: DASHBOARD_EFFECTS.SEND,
+  scope: DASHBOARD_SCOPES.BROADCASTS_WRITE,
+  http: { method: DASHBOARD_HTTP_METHODS.POST, path: API_PATHS.DASHBOARD_BROADCAST_SEND },
+  input: broadcastSendInput,
+  output: broadcastView,
+  sample: { id: 'bc_05' },
+  run: sendBroadcast,
+})
+
+export const broadcastsDuplicate = defineDashboardMethod({
+  namespace: DASHBOARD_NAMESPACES.BROADCASTS,
+  call: DASHBOARD_CALLS.DUPLICATE,
+  title: 'Duplicate broadcast',
+  description:
+    'Copies a broadcast into a new draft: its audience, sender, subject and message. It works on one that was already sent, and the copy is not scheduled.',
+  ask: 'Make a copy of the October update broadcast.',
+  effect: DASHBOARD_EFFECTS.WRITE,
+  scope: DASHBOARD_SCOPES.BROADCASTS_WRITE,
+  http: { method: DASHBOARD_HTTP_METHODS.POST, path: API_PATHS.DASHBOARD_BROADCAST_DUPLICATE },
+  input: broadcastDuplicateInput,
+  output: broadcastView,
+  sample: { id: 'bc_04' },
+  run: duplicateBroadcast,
+})
+
+export const broadcastsTest = defineDashboardMethod({
+  namespace: DASHBOARD_NAMESPACES.BROADCASTS,
+  call: DASHBOARD_CALLS.TEST,
+  title: 'Send test of broadcast',
+  description:
+    'Sends the broadcast as it is saved now to the addresses you give, with "[Test]" before the subject, and leaves the broadcast as it is. It needs a sender, a subject and a message. It is a real email and counts as one.',
+  ask: 'Send me a test of the winter sale broadcast.',
+  effect: DASHBOARD_EFFECTS.WRITE,
+  scope: DASHBOARD_SCOPES.EMAILS_SEND,
+  http: { method: DASHBOARD_HTTP_METHODS.POST, path: API_PATHS.DASHBOARD_BROADCAST_TEST },
+  input: broadcastTestInput,
+  output: emailView,
+  sample: { id: 'bc_05', to: 'you@example.com' },
+  run: testBroadcast,
+})
+
+export const broadcastsGet = defineDashboardMethod({
+  namespace: DASHBOARD_NAMESPACES.BROADCASTS,
+  call: DASHBOARD_CALLS.GET,
+  title: 'Retrieve broadcast',
+  description: 'One broadcast with its audience, its schedule and how many it reached.',
+  ask: 'How many people did bc_04 reach?',
+  effect: DASHBOARD_EFFECTS.READ,
+  scope: DASHBOARD_SCOPES.BROADCASTS_READ,
+  http: { method: DASHBOARD_HTTP_METHODS.GET, path: API_PATHS.DASHBOARD_BROADCAST },
+  input: byId,
+  output: broadcastView,
+  sample: { id: 'bc_04' },
+  run: getBroadcast,
+})
+
+export const broadcastsList = defineDashboardMethod({
+  namespace: DASHBOARD_NAMESPACES.BROADCASTS,
+  call: DASHBOARD_CALLS.LIST,
+  title: 'List broadcasts',
+  description: 'The broadcasts of the workspace, newest first, by status and audience.',
+  ask: 'Which broadcasts are scheduled?',
+  effect: DASHBOARD_EFFECTS.READ,
+  scope: DASHBOARD_SCOPES.BROADCASTS_READ,
+  http: { method: DASHBOARD_HTTP_METHODS.GET, path: API_PATHS.DASHBOARD_BROADCASTS },
+  input: broadcastListInput,
+  output: listOf(broadcastView),
+  sample: { status: DASHBOARD_BROADCAST_STATUSES.SCHEDULED },
+  run: listBroadcasts,
+})
+
+export const broadcastsRemove = defineDashboardMethod({
+  namespace: DASHBOARD_NAMESPACES.BROADCASTS,
+  call: DASHBOARD_CALLS.REMOVE,
+  title: 'Delete broadcast',
+  description: 'Deletes a broadcast. A scheduled one is never sent.',
+  ask: 'Delete the draft bc_05.',
+  effect: DASHBOARD_EFFECTS.DESTROY,
+  scope: DASHBOARD_SCOPES.BROADCASTS_WRITE,
+  http: { method: DASHBOARD_HTTP_METHODS.DELETE, path: API_PATHS.DASHBOARD_BROADCAST },
+  input: byId,
+  output: removedView,
+  sample: { id: 'bc_05' },
+  run: removeBroadcast,
+})

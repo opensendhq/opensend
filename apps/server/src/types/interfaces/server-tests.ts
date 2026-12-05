@@ -1,0 +1,46 @@
+import type { EngineModule } from '#server/types/interfaces/server'
+
+export interface ServerTestAnswer {
+  status: number
+  body: unknown
+  headers: Headers
+}
+
+export interface ServerTestBrowser {
+  call: (method: string, path: string, body?: unknown) => Promise<ServerTestAnswer>
+  signIn: (email: string) => Promise<void>
+}
+
+export interface ServerTestEngineCall {
+  path: string
+  authorization: string | null
+}
+
+export interface ServerTestEngine {
+  module: EngineModule
+  started: Record<string, string | undefined>[]
+  calls: ServerTestEngineCall[]
+  stops: number[]
+  key: string
+}
+
+export interface ServerTestTable {
+  name: string
+}
+
+export interface ServerTestMode {
+  journal_mode: string
+}
+
+export interface SetupWalkInput {
+  file?: string
+  args?: string[]
+  busy?: boolean
+}
+
+export interface SetupWalk {
+  code: number | null
+  said: string
+  calls: string[]
+  root: string
+}

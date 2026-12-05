@@ -1,0 +1,106 @@
+import type { FeatureTones, StickerTilts, ToneTagSizes } from '#ui/types/interfaces/tones'
+import type { StickerTilt, ToneTagSize } from '#ui/types/types/tones'
+
+export const FEATURE_TONES: FeatureTones = {
+  NEUTRAL: 'neutral',
+  BLUE: 'blue',
+  VIOLET: 'violet',
+  GREEN: 'green',
+  AMBER: 'amber',
+}
+
+export const TONE_TAG_SIZES: ToneTagSizes = {
+  SM: 'sm',
+  MD: 'md',
+}
+
+export const STICKER_TILTS: StickerTilts = {
+  NONE: 'none',
+  LEFT: 'left',
+  RIGHT: 'right',
+}
+
+export const TONE_TAG_SHAPE_CLASS: string =
+  '[clip-path:polygon(0_0,calc(100%-0.75rem)_0,100%_50%,calc(100%-0.75rem)_100%,0_100%)]'
+
+export const TONE_TAG_FACE_CLASSES: Record<ToneTagSize, string> = {
+  [TONE_TAG_SIZES.SM]: 'gap-1.5 py-[3px] pl-[3px] pr-4 text-[13px]',
+  [TONE_TAG_SIZES.MD]: 'gap-2 py-1 pl-1 pr-5 text-[15px]',
+}
+
+export const TONE_TAG_TILE_CLASSES: Record<ToneTagSize, string> = {
+  [TONE_TAG_SIZES.SM]: 'size-5 rounded-[4px] [&_svg]:size-3',
+  [TONE_TAG_SIZES.MD]: 'size-6 rounded-[5px] [&_svg]:size-3.5',
+}
+
+export const STICKER_TILT_CLASSES: Record<StickerTilt, string> = {
+  [STICKER_TILTS.NONE]: '',
+  [STICKER_TILTS.LEFT]: '-rotate-3',
+  [STICKER_TILTS.RIGHT]: 'rotate-2',
+}
+
+export const EDGE_SURFACE_CLASS: string =
+  'bg-card text-foreground border-tone-edge rounded-md border-2 shadow-[3px_4px_0_0_var(--tone-edge)]'
+
+export const STRIP_LABEL_CLASS: string = 'text-xs font-medium uppercase tracking-[0.14em]'
+
+export const EDGE_MENU_CLASS: string = `${EDGE_SURFACE_CLASS} space-y-0 overflow-hidden p-0 ds:shadow-[3px_4px_0_0_var(--tone-edge)]`
+
+export const EDGE_MENU_ITEM_CLASS: string =
+  'data-[highlighted]:bg-foreground/[0.05] items-start gap-3 rounded-none border-t px-3.5 py-2.5 first:border-t-0'
+
+export const TONE_TILE_GROUP_CLASS: string = 'group/tile'
+
+export const TONE_TILE_LIVELY_CLASS: string =
+  'transition-hover group-hover/tile:shadow-[3px_3px_0_0_var(--tone-edge)] group-focus-within/tile:shadow-[3px_3px_0_0_var(--tone-edge)] motion-safe:group-hover/tile:-translate-x-0.5 motion-safe:group-hover/tile:-translate-y-0.5 motion-safe:group-focus-within/tile:-translate-x-0.5 motion-safe:group-focus-within/tile:-translate-y-0.5 motion-safe:group-hover/tile:[&_svg]:animate-tile-wiggle'
+
+export const TONE_CELL_CORNER_CLASS: string =
+  'text-tone absolute right-0 top-0 size-12 opacity-0 transition-hover group-hover/tile:opacity-100 group-focus-within/tile:opacity-100'
+
+export const DOT_GROUND_CLASS: string =
+  'bg-[radial-gradient(var(--gray-a6)_1px,transparent_1px)] [background-size:14px_14px]'
+
+export const TICK_GROUND_CLASS: string =
+  'bg-[repeating-linear-gradient(to_right,var(--border)_0,var(--border)_1px,transparent_1px,transparent_14px)]'
+
+export const TABLE_FRAME_CLASS: string = 'bg-card rounded-surface min-w-0 overflow-hidden border'
+
+export const TABLE_FLUSH_FRAME_CLASS: string = 'bg-background min-w-0 overflow-hidden'
+
+export const TABLE_FLUSH_EDGE_CLASS: string =
+  'first:pl-6 last:pr-6 sm:first:pl-10 sm:last:pr-10 lg:first:pl-16 lg:last:pr-16'
+
+export const TABLE_FLUSH_INSET_CLASS: string = 'px-6 sm:px-10'
+
+export const TABLE_HEAD_ROW_CLASS: string = `${DOT_GROUND_CLASS} border-b`
+
+export const TABLE_HEAD_CELL_CLASS: string = `${STRIP_LABEL_CLASS} text-foreground py-3 text-left align-bottom text-[11px] leading-4 [&:not(:first-child)]:border-l`
+
+export const TABLE_ROW_CLASS: string = 'border-t align-top first:border-t-0'
+
+export const TABLE_ROW_LINKED_CLASS: string =
+  'hover:bg-foreground/[0.03] focus-within:bg-foreground/[0.03] relative transition-hover'
+
+export const TABLE_RAISED_CELL_CLASS: string = 'relative z-[1]'
+
+export const TABLE_CELL_CLASS: string = 'py-3 [&:not(:first-child)]:border-l'
+
+export const TABLE_LEAD_CELL_CLASS: string = 'text-foreground font-medium'
+
+export const TABLE_STAMPED_CLASS: string =
+  '[&_td:not(:first-child)]:border-l [&_th:not(:first-child)]:border-l'
+
+export const TABLE_STAMPED_HEAD_CLASS: string = `${TABLE_HEAD_ROW_CLASS} ${STRIP_LABEL_CLASS} text-foreground text-[11px] leading-4`
+
+export const TABLE_GROUP_CLASS: string = `${DOT_GROUND_CLASS} ${STRIP_LABEL_CLASS} text-muted-foreground px-4 py-2 text-left text-[11px] leading-4`
+
+export const BAND_GRID_CLASS: string =
+  'bg-[linear-gradient(to_right,color-mix(in_oklab,var(--tone-band-ink)_6%,transparent)_1px,transparent_1px),linear-gradient(to_bottom,color-mix(in_oklab,var(--tone-band-ink)_6%,transparent)_1px,transparent_1px)] [background-size:6.75rem_6.75rem]'
+
+export const STEP_LIST_DURATION_MS: number = 7000
+
+export const STEP_LIST_NUMBER_WIDTH: number = 2
+
+export const STEP_LIST_NUMBER_PAD: string = '0'
+
+export const STEP_LIST_MS_PER_SECOND: number = 1000

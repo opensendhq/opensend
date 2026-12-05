@@ -1,0 +1,85 @@
+import type { OpenSendErrorCodes } from '#opensend/types/interfaces/client'
+
+export const OPENSEND_VERSION: string = '0.1.0'
+
+export const OPENSEND_AGENT: string = `opensend-node/${OPENSEND_VERSION}`
+
+export const OPENSEND_KEY_ENV: string = 'OPENSEND_API_KEY'
+
+export const OPENSEND_URL_ENV: string = 'OPENSEND_API_URL'
+
+export const OPENSEND_DEFAULT_URL: string = 'https://api.opensend.sh'
+
+export const OPENSEND_TIMEOUT_MS: number = 30_000
+
+export const OPENSEND_BODY_VERBS: readonly string[] = ['POST', 'PATCH', 'PUT']
+
+export const OPENSEND_PATH_PARAM: RegExp = /:([A-Za-z][A-Za-z0-9]*)/g
+
+export const OPENSEND_TRAILING_SLASHES: RegExp = /\/+$/
+
+export const OPENSEND_ID_FIELD: string = 'id'
+
+export const OPENSEND_JSON_TYPE: string = 'application/json'
+
+export const OPENSEND_IDEMPOTENCY_HEADER: string = 'idempotency-key'
+
+export const OPENSEND_REQUEST_ID_HEADER: string = 'x-request-id'
+
+export const OPENSEND_TIMEOUT_NAME: string = 'TimeoutError'
+
+export const OPENSEND_ERROR_NAME: string = 'OpenSendError'
+
+export const OPENSEND_ERROR_CODES: OpenSendErrorCodes = {
+  MISSING_KEY: 'missing_api_key',
+  MISSING_PARAMETER: 'missing_parameter',
+  NETWORK: 'network_error',
+  TIMEOUT: 'timeout',
+  UNEXPECTED: 'unexpected_response',
+  INVALID_SIGNATURE: 'invalid_signature',
+}
+
+export const OPENSEND_MISSING_KEY: string =
+  'Give an API key: new OpenSend(key), or set OPENSEND_API_KEY.'
+
+export const OPENSEND_NETWORK_MESSAGE: string = 'The API could not be reached.'
+
+export const OPENSEND_TIMEOUT_MESSAGE: string = 'The API did not answer in time.'
+
+export const OPENSEND_UNEXPECTED_MESSAGE: string = 'The API answered with something unexpected.'
+
+export const opensendMissingParameter = (name: string, method: string): string =>
+  `${method} needs ${name}.`
+
+export const OPENSEND_SIGNATURE_HEADER: string = 'opensend-signature'
+
+export const OPENSEND_SIGNATURE_TIME: string = 't'
+
+export const OPENSEND_SIGNATURE_VERSION: string = 'v1'
+
+export const OPENSEND_SIGNATURE_PART: string = ','
+
+export const OPENSEND_SIGNATURE_PAIR: string = '='
+
+export const OPENSEND_SIGNATURE_TOLERANCE_S: number = 300
+
+export const OPENSEND_MS_PER_SECOND: number = 1000
+
+export const OPENSEND_HMAC: HmacImportParams = { name: 'HMAC', hash: 'SHA-256' }
+
+export const OPENSEND_HMAC_USES: KeyUsage[] = ['sign']
+
+export const OPENSEND_HEX_RADIX: number = 16
+
+export const OPENSEND_HEX_PAD: number = 2
+
+export const OPENSEND_SIGNATURE_MISSING: string =
+  'The webhook has no signature, or one that cannot be read.'
+
+export const OPENSEND_SIGNATURE_OLD: string =
+  'The webhook is too old, or the clocks are too far apart.'
+
+export const OPENSEND_SIGNATURE_WRONG: string =
+  'The signature does not match: the secret is wrong or the body was changed.'
+
+export const OPENSEND_SIGNATURE_BODY: string = 'The webhook body is not the JSON of an event.'

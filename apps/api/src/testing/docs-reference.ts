@@ -1,0 +1,81 @@
+import { DASHBOARD_DOCS_STARTER_PICKS } from '#api/constants/dashboard-docs'
+import {
+  DASHBOARD_DOCS_SNIPPET_FILES,
+  DASHBOARD_DOCS_SNIPPET_FOLDER,
+} from '#api/constants/dashboard-docs-world'
+import { DASHBOARD_STARTER_STYLE_ORDER } from '#api/constants/dashboard-starter-kit'
+import { docsReferenceOf } from '#api/lib/dashboard/docs-reference'
+import { dashboardMethods, dashboardToolMethods } from '#api/lib/dashboard/methods'
+import { starterDrawn, starterSpecs } from '#api/lib/dashboard/starters'
+import { docsEventRun, docsRunOf } from '#api/testing/docs-world'
+import type {
+  DashboardDocsReference,
+  DashboardDocsRun,
+  DashboardDocsSnippets,
+  DashboardDocsStarters,
+} from '#api/types/interfaces/dashboard-docs'
+import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+export const docsSnippetPath = (file: string): string =>
+  resolve(dirname(fileURLToPath(import.meta.url)), DASHBOARD_DOCS_SNIPPET_FOLDER, file)
+
+const snippetsRead = (): DashboardDocsSnippets => {
+  const read = (file: string): string => readFileSync(docsSnippetPath(file), 'utf8').trimEnd()
+  return {
+    sdkSetup: read(DASHBOARD_DOCS_SNIPPET_FILES.sdkSetup),
+    sdkOptions: read(DASHBOARD_DOCS_SNIPPET_FILES.sdkOptions),
+    firstEmail: read(DASHBOARD_DOCS_SNIPPET_FILES.firstEmail),
+    sdkCalls: read(DASHBOARD_DOCS_SNIPPET_FILES.sdkCalls),
+    sdkErrors: read(DASHBOARD_DOCS_SNIPPET_FILES.sdkErrors),
+    sdkIdempotent: read(DASHBOARD_DOCS_SNIPPET_FILES.sdkIdempotent),
+    webhookHandler: read(DASHBOARD_DOCS_SNIPPET_FILES.webhookHandler),
+    eventFromPayment: read(DASHBOARD_DOCS_SNIPPET_FILES.eventFromPayment),
+    branchByPlan: read(DASHBOARD_DOCS_SNIPPET_FILES.branchByPlan),
+    sendAttachments: read(DASHBOARD_DOCS_SNIPPET_FILES.sendAttachments),
+    sendTemplate: read(DASHBOARD_DOCS_SNIPPET_FILES.sendTemplate),
+    templateDesign: read(DASHBOARD_DOCS_SNIPPET_FILES.templateDesign),
+    templateStarter: read(DASHBOARD_DOCS_SNIPPET_FILES.templateStarter),
+    cliCommands: read(DASHBOARD_DOCS_SNIPPET_FILES.cliCommands),
+    mcpCall: read(DASHBOARD_DOCS_SNIPPET_FILES.mcpCall),
+    mcpCheck: read(DASHBOARD_DOCS_SNIPPET_FILES.mcpCheck),
+  }
+}
+
+const startersDrawn = async (): Promise<DashboardDocsStarters> => {
+  const items = await Promise.all(
+    DASHBOARD_DOCS_STARTER_PICKS.map(async (pick) => {
+      const drawn = await starterDrawn(pick)
+      return {
+        id: drawn.id,
+        name: drawn.name,
+        description: drawn.description,
+        category: drawn.category,
+        style: drawn.style,
+        html: drawn.html,
+      }
+    }),
+  )
+  return {
+    total: (await starterSpecs()).length,
+    looks: DASHBOARD_STARTER_STYLE_ORDER.length,
+    items,
+  }
+}
+
+export const builtDocsReference = async (): Promise<DashboardDocsReference> => {
+  const methods = dashboardMethods()
+  const runs = new Map<string, DashboardDocsRun>()
+  for (const method of methods) runs.set(method.name, await docsRunOf(method))
+  const { posts, secret } = await docsEventRun()
+  return docsReferenceOf({
+    methods,
+    tools: dashboardToolMethods(),
+    runs,
+    posts,
+    secret,
+    snippets: snippetsRead(),
+    starters: await startersDrawn(),
+  })
+}

@@ -1,0 +1,119 @@
+import type {
+  DashboardActor,
+  DashboardApiKeyRow,
+  DashboardAudienceRow,
+  DashboardBroadcastRow,
+  DashboardContactRow,
+  DashboardContext,
+  DashboardDomainRow,
+  DashboardEmailRow,
+  DashboardEnv,
+  DashboardIdempotencyRow,
+  DashboardInboundRow,
+  DashboardLimitIds,
+  DashboardLogRow,
+  DashboardMemberRow,
+  DashboardMetricDayRow,
+  DashboardPlatformEventRow,
+  DashboardPlatformLinkRow,
+  DashboardRow,
+  DashboardStoreKinds,
+  DashboardTemplateRow,
+  DashboardTemplateVersionRow,
+  DashboardSandboxRunRow,
+  DashboardServerRow,
+  DashboardThrottleRow,
+  DashboardWebhookDeliveryRow,
+  DashboardUsageReportRow,
+  DashboardWebhookRow,
+  DashboardWorkspaceRow,
+} from '#api/types/interfaces/dashboard'
+import type { DashboardChatRow } from '#api/types/interfaces/dashboard-ask'
+import type { DashboardImageRow } from '#api/types/interfaces/dashboard-images'
+import type {
+  DashboardContactAliasRow,
+  DashboardContactPropertyRow,
+  DashboardMembershipRow,
+  DashboardTopicRow,
+} from '#api/types/interfaces/dashboard-people'
+import type {
+  DashboardImportRefRow,
+  DashboardImportRow,
+} from '#api/types/interfaces/dashboard-imports'
+import type {
+  DashboardAutomationEntryRow,
+  DashboardAutomationFlowRow,
+  DashboardAutomationRow,
+  DashboardAutomationRunRow,
+  DashboardAutomationStateRow,
+  DashboardEventLogRow,
+  DashboardEventRow,
+} from '#api/types/interfaces/dashboard-automations'
+
+export type DashboardStoreKind = DashboardStoreKinds[keyof DashboardStoreKinds]
+
+export type DashboardLimitId = DashboardLimitIds[keyof DashboardLimitIds]
+
+export type DashboardRows = {
+  emails: DashboardEmailRow
+  broadcasts: DashboardBroadcastRow
+  audiences: DashboardAudienceRow
+  templates: DashboardTemplateRow
+  automations: DashboardAutomationRow
+  domains: DashboardDomainRow
+  api_keys: DashboardApiKeyRow
+  webhooks: DashboardWebhookRow
+  logs: DashboardLogRow
+  metric_days: DashboardMetricDayRow
+  workspaces: DashboardWorkspaceRow
+  members: DashboardMemberRow
+  throttles: DashboardThrottleRow
+  server: DashboardServerRow
+  platform_links: DashboardPlatformLinkRow
+  platform_events: DashboardPlatformEventRow
+  inbound: DashboardInboundRow
+  webhook_deliveries: DashboardWebhookDeliveryRow
+  contacts: DashboardContactRow
+  idempotency: DashboardIdempotencyRow
+  chats: DashboardChatRow
+  automation_flows: DashboardAutomationFlowRow
+  automation_runs: DashboardAutomationRunRow
+  automation_states: DashboardAutomationStateRow
+  usage_reports: DashboardUsageReportRow
+  automation_entries: DashboardAutomationEntryRow
+  events: DashboardEventRow
+  event_logs: DashboardEventLogRow
+  template_versions: DashboardTemplateVersionRow
+  imports: DashboardImportRow
+  import_refs: DashboardImportRefRow
+  memberships: DashboardMembershipRow
+  contact_aliases: DashboardContactAliasRow
+  topics: DashboardTopicRow
+  contact_properties: DashboardContactPropertyRow
+  images: DashboardImageRow
+  sandbox_runs: DashboardSandboxRunRow
+}
+
+export type DashboardHonoEnv = {
+  Bindings: DashboardEnv
+  Variables: {
+    requestId: string
+    actor: DashboardActor | null
+    context: DashboardContext | null
+  }
+}
+
+export type DashboardTrpcContext = {
+  actor: DashboardActor | null
+  context: DashboardContext | null
+}
+
+export type DashboardSeedEntry<Row extends DashboardRow> = Omit<
+  Row,
+  'workspaceId' | 'createdAt' | 'updatedAt'
+> & { age: number }
+
+export type DashboardMetricCounts = Pick<
+  DashboardMetricDayRow,
+  'sent' | 'delivered' | 'opened' | 'clicked' | 'bounced' | 'complained'
+>

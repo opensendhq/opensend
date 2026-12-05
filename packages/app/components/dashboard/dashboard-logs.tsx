@@ -1,0 +1,180 @@
+import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
+import { useDashboardExport } from '@/hooks/use-dashboard-export'
+import {
+  DASHBOARD_FILTER_ALL,
+  DASHBOARD_LOG_METHOD_FILTERS,
+  DASHBOARD_LOG_RANGE,
+  DASHBOARD_LOG_STATUS_FILTERS,
+  DASHBOARD_LOG_TIME,
+  dashboardEmpty,
+} from '@/constants/dashboard-lists'
+import {
+  DASHBOARD_LOG_ALL_KEYS,
+  DASHBOARD_LOG_OBJECT_CLEAR,
+  DASHBOARD_LOG_OBJECT_LABEL,
+  DASHBOARD_LOG_PARAMS,
+} from '@/constants/dashboard-logs'
+import { DASHBOARD_HTTP_METHODS, DASHBOARD_LOG_OUTCOMES } from '@repo/api/constants/dashboard-sets'
+import { DASHBOARD_LOG_COLUMNS, DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
+import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
+import { dashboardFilterOf, dashboardWindowOf, logRowOf } from '@/lib/dashboard-rows'
+import { TimeRangeFilter } from '@repo/ui/components/analytics/time-range-filter'
+import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { DashboardPager } from '@/components/dashboard/dashboard-pager'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import { TIME_RANGE_LABELS } from '@repo/ui/constants/analytics'
+import { FilterChip } from '@repo/ui/components/filter-chip'
+import { SearchField } from '@repo/ui/components/search-field'
+import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
+import { DASHBOARD_LIST_LIMIT, DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
+import { useDashboardList } from '@/hooks/use-dashboard-list'
+import { DataTable } from '@repo/ui/components/data-table'
+import { valuesOf } from '@repo/api/constants/sets'
+import { Cube } from '@phosphor-icons/react'
+import { useSearchParams } from 'react-router'
+import { useState } from 'react'
+
+export function DashboardLogs() {
+  const api = useDashboard()
+  const queryClient = useQueryClient()
+  const rows = useDashboardList()
+  const [params, setParams] = useSearchParams()
+  const [status, setStatus] = useState(DASHBOARD_FILTER_ALL)
+  const [method, setMethod] = useState(DASHBOARD_FILTER_ALL)
+  const [time, setTime] = useState(DASHBOARD_LOG_TIME)
+  const outcome = dashboardFilterOf(status, valuesOf(DASHBOARD_LOG_OUTCOMES))
+  const verb = dashboardFilterOf(method, valuesOf(DASHBOARD_HTTP_METHODS))
+  const keyId = params.get(DASHBOARD_LOG_PARAMS.KEY) ?? undefined
+  const resourceId = params.get(DASHBOARD_LOG_PARAMS.RESOURCE) ?? undefined
+  const keys = useQuery(api.apiKeys.list.queryOptions({ limit: DASHBOARD_LIST_LIMIT }))
+  const exporter = useDashboardExport(DASHBOARD_SCREENS.LOGS, (window) =>
+    queryClient.fetchQuery(
+      api.logs.list.queryOptions({
+        q: rows.search,
+        outcome,
+        method: verb,
+        keyId,
+        resourceId,
+        ...dashboardWindowOf(time),
+        limit: window.limit,
+        offset: window.offset,
+      }),
+    ),
+  )
+  const list = useQuery(
+    api.logs.list.queryOptions(
+      {
+        q: rows.search,
+        outcome,
+        method: verb,
+        keyId,
+        resourceId,
+        ...dashboardWindowOf(time),
+        ...rows.window,
+      },
+      { placeholderData: keepPreviousData, refetchInterval: DASHBOARD_LIVE_MS.STEADY },
+    ),
+  )
+  const narrowed =
+    Boolean(rows.search) ||
+    outcome !== undefined ||
+    verb !== undefined ||
+    keyId !== undefined ||
+    resourceId !== undefined ||
+    time.range !== DASHBOARD_LOG_RANGE
+
+  const narrowTo = (name: string) => (value: string | null) => {
+    rows.setPage(1)
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current)
+        if (value && value !== DASHBOARD_FILTER_ALL) next.set(name, value)
+        else next.delete(name)
+        return next
+      },
+      { replace: true },
+    )
+  }
+
+  return (
+    <ShellPage
+      title="Logs"
+      description="Every API request from your keys."
+      contentLabel="Results"
+      actions={<DashboardExportMenu exporter={exporter} />}
+      toolbar={
+        <>
+          <SearchField
+            value={rows.query}
+            onChange={rows.setQuery}
+            aria-label="Search logs"
+            placeholder="Search by path or tool"
+            className={SEARCH_TOOLBAR_CLASS}
+          />
+          {resourceId ? (
+            <FilterChip
+              icon={Cube}
+              label={DASHBOARD_LOG_OBJECT_LABEL}
+              value={resourceId}
+              removeLabel={DASHBOARD_LOG_OBJECT_CLEAR}
+              onRemove={() => narrowTo(DASHBOARD_LOG_PARAMS.RESOURCE)(null)}
+            />
+          ) : null}
+          <DashboardFilterSelect
+            label="API key"
+            value={keyId ?? DASHBOARD_FILTER_ALL}
+            onValueChange={narrowTo(DASHBOARD_LOG_PARAMS.KEY)}
+            options={[
+              { value: DASHBOARD_FILTER_ALL, label: DASHBOARD_LOG_ALL_KEYS, description: '' },
+              ...(keys.data?.data ?? []).map((key) => ({
+                value: key.id,
+                label: key.name,
+                description: '',
+              })),
+            ]}
+          />
+          <DashboardFilterSelect
+            label="Status"
+            value={status}
+            onValueChange={rows.first(setStatus)}
+            options={DASHBOARD_LOG_STATUS_FILTERS}
+          />
+          <DashboardFilterSelect
+            label="Method"
+            value={method}
+            onValueChange={rows.first(setMethod)}
+            options={DASHBOARD_LOG_METHOD_FILTERS}
+          />
+          <TimeRangeFilter
+            label="Dates"
+            text={TIME_RANGE_LABELS()[time.range]}
+            value={time}
+            onChange={rows.first(setTime)}
+            defaultRange={DASHBOARD_LOG_RANGE}
+          />
+        </>
+      }
+    >
+      <div className="grid gap-3">
+        <DataTable
+          items={list.data?.data.map(logRowOf)}
+          columns={DASHBOARD_LOG_COLUMNS}
+          itemKey={(row) => row.id}
+          rowHref={(row) => dashboardPath(DASHBOARD_SCREENS.LOG, row.id)}
+          rowLabel={(row) => `${row.method} /${row.path}`}
+          isLoading={list.isPending}
+          isError={list.isError}
+          onRetry={() => void list.refetch()}
+          empty={dashboardEmpty(DASHBOARD_SCREENS.LOGS, narrowed)}
+        />
+        <DashboardPager
+          list={rows}
+          total={list.data?.total}
+          failed={list.isError}
+          noun="requests"
+        />
+      </div>
+    </ShellPage>
+  )
+}

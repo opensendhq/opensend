@@ -1,0 +1,234 @@
+import { BLOG_AUTHOR_IDS } from '@/constants/blog-author-ids'
+import { BLOG_COVER_SCENES } from '@/constants/blog-cover-scenes'
+import { BLOG_COVER_STICKER_OPEN_SOURCE } from '@/constants/blog-cover-stickers'
+import { BLOG_LINKS } from '@/constants/blog-links'
+import { BLOG_SLUGS } from '@/constants/blog-slugs'
+import {
+  DOCS_BASH,
+  docsCode,
+  docsList,
+  docsNote,
+  docsTable,
+  docsText,
+} from '@/constants/docs'
+import { DOCS_RESEND_ENV } from '@/constants/docs-pages-resend'
+import { HOMEPAGE_COMPARE_READ_ON, HOMEPAGE_COMPARE_RESEND } from '@/constants/homepage-compare'
+import { blogDate } from '@/lib/blog'
+import { homepageCompared } from '@/lib/homepage-compare'
+import { homepageCount, homepageMoney } from '@/lib/homepage-pricing'
+import type { BlogPost } from '@/types/interfaces/blog'
+import type { HomepageCompared } from '@/types/interfaces/homepage-compare'
+import { LockKey, LockKeyOpen } from '@phosphor-icons/react'
+import { API_PATHS } from '@repo/api/constants/api-paths'
+import { APP_NAME } from '@repo/api/constants/app-config'
+import { PRODUCT_NAME } from '@repo/api/constants/product-config'
+import { m } from '@repo/messages/paraglide/messages'
+import { FEATURE_TONES } from '@repo/ui/constants/tones'
+
+export const BLOG_RESEND_POST_SIZES: number[] = [50_000, 75_000, 100_000, 200_000, 500_000]
+
+const compared = (): HomepageCompared[] =>
+  BLOG_RESEND_POST_SIZES.map((emails) => homepageCompared(HOMEPAGE_COMPARE_RESEND, emails))
+
+const wholeBill = (row: HomepageCompared): string =>
+  row.billCents === null
+    ? homepageMoney(row.theirsCents)
+    : `${homepageMoney(row.billCents)} with ${homepageCount(row.contacts)} contacts`
+
+const dearerAt = (): string[] =>
+  compared()
+    .filter((row) => row.oursCents > row.theirsCents)
+    .map((row) => homepageCount(row.emails))
+
+export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
+  slug: BLOG_SLUGS.ANNOUNCEMENT,
+  title: () => 'Why we are releasing an open source alternative to Resend',
+  description: () =>
+    `${PRODUCT_NAME} is an email platform whose code you can read, run on your own server and leave. Here is why we built it, what it does today and what it costs next to Resend.`,
+  published: '2026-12-05',
+  author: BLOG_AUTHOR_IDS.BENJAMIN,
+  topic: () => m['blog.topics.announcements'](),
+  cover: {
+    tone: FEATURE_TONES.BLUE,
+    scene: BLOG_COVER_SCENES.SWAP,
+    icons: [LockKey, LockKeyOpen],
+    words: [],
+    stickers: [BLOG_COVER_STICKER_OPEN_SOURCE],
+  },
+  links: BLOG_LINKS,
+  tldr: () => [
+    `${PRODUCT_NAME} is an open source email platform: one API that sends and receives, with broadcasts, audiences, automations and a dashboard around it.`,
+    `It answers Resend's own API calls, so an app written against the Resend SDK changes one setting and keeps its code.`,
+    'Marketing email is part of every plan, and the contacts a plan holds are not billed on top.',
+    'The same code runs on a server of your own. The packaged installer is not published yet.',
+    'Every method of the API is also a tool an agent can call over MCP.',
+  ],
+  sections: () => [
+    {
+      id: 'why',
+      title: 'Why we built it',
+      blocks: [
+        docsText(
+          `We run ${APP_NAME}, an email infrastructure with an API first. It signs, delivers and receives the mail of the products built on it. ${PRODUCT_NAME} is the product we built on top of it, and we are publishing all of its code.`,
+        ),
+        docsText('Three things decided that.'),
+        docsList(
+          `<b>Open source gave us our tools.</b> The runtime, the framework and the database under this product are other people's open work. Publishing ours gives some of that back.`,
+          `<b>Email is too important to rent blind.</b> Sign-in codes, receipts and invoices travel through it. You should be able to read the code that handles them and see what it keeps.`,
+          `<b>More people should be able to afford it.</b> A product that runs as one program on a small server, with its data in one folder, is within reach of a team that cannot justify one more subscription.`,
+        ),
+        docsText(`Who we are and how we work is on the <about>about page</about>.`),
+      ],
+    },
+    {
+      id: 'what-it-does',
+      title: 'What it does',
+      blocks: [
+        docsText(
+          'One API sends and receives. Around it are the parts a product needs sooner or later, and each has a page that shows it working.',
+        ),
+        docsTable(
+          'What the platform covers',
+          ['Part', 'What it covers'],
+          [
+            [
+              'Sending',
+              'The <emailApi>email API</emailApi>, SMTP, <templates>templates</templates> and a sandbox for tests',
+            ],
+            [
+              'Receiving',
+              '<inbound>Mail sent to your domain</inbound>, as an event you can read and a <webhooks>webhook</webhooks> you can act on',
+            ],
+            [
+              'Marketing',
+              '<broadcasts>Broadcasts</broadcasts>, <audiences>audiences</audiences> and <automations>automations</automations>, with unsubscribing and suppressions handled',
+            ],
+            ['Operations', '<domains>Domains</domains>, API keys, metrics and logs'],
+            [
+              'Agents',
+              'Every method as a <agents>tool over MCP</agents>, and an assistant in the dashboard',
+            ],
+          ],
+        ),
+        docsText(
+          'Nothing in that table is a screen without an API behind it. A method is declared once in the code, and that one declaration is its REST endpoint, its SDK method, its CLI command and its MCP tool.',
+        ),
+      ],
+    },
+    {
+      id: 'resend-api',
+      title: "It speaks Resend's API",
+      blocks: [
+        docsText(
+          `Resend showed how an email API should feel, and a lot of apps are written against its SDK. So ${PRODUCT_NAME} answers Resend's own calls in Resend's own shapes, under \`${API_PATHS.DASHBOARD_RESEND}\`. A program keeps its code and changes one value:`,
+        ),
+        docsCode(DOCS_BASH, DOCS_RESEND_ENV),
+        docsText(
+          `The keys your programs already hold can be enrolled, so they keep working here, and <migrate>one request brings the account over</migrate> in the background. What the dialect does not take is <resendDocs>listed in the docs</resendDocs>, call by call.`,
+        ),
+        docsNote(
+          `Resend is where a team can come from. It is never what ${PRODUCT_NAME} sends through: mail leaves through ${APP_NAME}, or through the engine on your own server.`,
+        ),
+      ],
+    },
+    {
+      id: 'cost',
+      title: 'What it costs next to Resend',
+      blocks: [
+        docsText(
+          `Prices are easy to make claims about, so here are the numbers. Ours come from the plans on the <pricing>pricing page</pricing>. Resend's were read from its own pricing page on ${blogDate(HOMEPAGE_COMPARE_READ_ON)}, and the table takes its cheapest option at each size.`,
+        ),
+        docsTable(
+          'A month of email, by size',
+          ['Emails a month', PRODUCT_NAME, 'Resend, email alone', 'Resend, whole bill'],
+          compared().map((row) => [
+            homepageCount(row.emails),
+            homepageMoney(row.oursCents),
+            homepageMoney(row.theirsCents),
+            wholeBill(row),
+          ]),
+        ),
+        ...(dearerAt().length > 0
+          ? [
+              docsText(
+                `For email alone the two are close, and we are not the cheaper one at every size: at ${dearerAt().join(' and ')} emails a month, Resend's own plan costs less.`,
+              ),
+            ]
+          : []),
+        docsText(
+          `The difference is in what the price covers. Resend bills marketing separately, by the number of contacts. Here broadcasts, audiences and automations are part of every plan, and the contacts a plan holds are included. The last column adds what Resend charges for that many contacts.`,
+        ),
+        docsNote(
+          'Compare on your own numbers before you move. Prices change, theirs and ours, and each pricing page says what is current.',
+        ),
+      ],
+    },
+    {
+      id: 'agents',
+      title: 'Built to be driven by an agent',
+      blocks: [
+        docsText(
+          'More and more email is set up by an agent on behalf of a person. So every method is a <agents>tool over MCP</agents>, under the same rules as the API: the scope of the key, the limits of the plan and whose data it is.',
+        ),
+        docsText(
+          'The assistant in the dashboard uses the same tools. It reads on its own, and a change comes back as one proposal that runs only after you confirm it.',
+        ),
+      ],
+    },
+    {
+      id: 'your-own-server',
+      title: 'Run it on your own server',
+      blocks: [
+        docsText(
+          `The same code runs outside our cloud. On a server of your own it is one program that serves the dashboard and the API, with a SQLite file where our cloud has a database and a folder where it has file storage.`,
+        ),
+        docsText(
+          `You choose how mail leaves: through ${APP_NAME} with a key of your own, or through the sending engine on the same server, which is the part still being finished. <selfHost>Both ways are on the self-hosting page</selfHost>.`,
+        ),
+        docsNote(
+          'The server and the engine are not published as packages yet, and the installer has only been tried on a development machine. <hosting>The self-hosting guide</hosting> says what is ready.',
+        ),
+      ],
+    },
+    {
+      id: 'your-data',
+      title: 'What we do with your data',
+      blocks: [
+        docsList(
+          'This site loads no analytics and no tracking script.',
+          'A secret is stored as a hash or sealed. It is shown once, when it is made, and never returned again.',
+          'What the assistant is shown has the secrets taken out first.',
+        ),
+        docsText(
+          'The <privacy>privacy page</privacy> lists every cookie this site sets and every request it makes, and the <security>security page</security> says how the product is built.',
+        ),
+      ],
+    },
+    {
+      id: 'where-it-stands',
+      title: 'Where it stands today',
+      blocks: [
+        docsText(
+          'This is a first release, and parts of it are not finished. We would rather say so here than have you find out.',
+        ),
+        docsList(
+          'The code is in <repository>the repository on GitHub</repository>. Issues and pull requests are welcome.',
+          'The SDK and the command line tool are built, and not published on npm yet.',
+          'Self-hosting works from the repository. The one-command installer waits for the packages.',
+        ),
+        docsText(
+          `New here? <postWhatItIs>What ${PRODUCT_NAME} is</postWhatItIs> is the short version, <postMigration>the migration guide</postMigration> is the practical one, and <postAlternatives>the comparison</postAlternatives> puts it next to six others.`,
+        ),
+        docsText('If something here is wrong or missing, <contact>tell us</contact>.'),
+      ],
+    },
+  ],
+  references: [
+    { title: 'Resend pricing', url: HOMEPAGE_COMPARE_RESEND.source, publisher: 'Resend' },
+    {
+      title: 'Model Context Protocol',
+      url: 'https://modelcontextprotocol.io/',
+      publisher: 'Model Context Protocol',
+    },
+  ],
+}

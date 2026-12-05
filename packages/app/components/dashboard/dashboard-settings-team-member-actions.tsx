@@ -1,0 +1,72 @@
+import {
+  DASHBOARD_SETTINGS_ASSIGNABLE_ROLES,
+  DASHBOARD_SETTINGS_ROLE_DETAILS,
+} from '@/constants/dashboard-settings'
+import type { DashboardSettingsTeamMemberActionsProps } from '@/types/interfaces/dashboard-settings'
+import { UserMinus, UserSwitch } from '@phosphor-icons/react'
+import { DASHBOARD_MEMBER_ROLES } from '@repo/api/constants/dashboard-sets'
+import {
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+} from '@repo/ui/components/dropdown-menu'
+import { MenuActionItem } from '@repo/ui/components/menu-action-item'
+import { RowActions } from '@repo/ui/components/row-actions'
+import { DROPDOWN_MENU_ITEM_VARIANTS } from '@repo/ui/constants/ui'
+
+export function DashboardSettingsTeamMemberActions({
+  member,
+  onRole,
+  onRemove,
+}: DashboardSettingsTeamMemberActionsProps) {
+  const owner = member.role === DASHBOARD_MEMBER_ROLES.OWNER
+
+  const pick = (value: string) => {
+    const role = DASHBOARD_SETTINGS_ASSIGNABLE_ROLES.find(
+      (candidate) => candidate === value,
+    )
+    if (role) onRole(member, role)
+  }
+
+  return (
+    <span data-demo={`member-actions-${member.id}`} className="contents">
+      <RowActions label={`Actions for ${member.name}`} always contentClassName="w-48">
+        {owner ? (
+          <MenuActionItem
+            icon={UserSwitch}
+            label="Change role"
+            reason="The owner keeps this role until ownership is handed over."
+            onSelect={() => undefined}
+          />
+        ) : (
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger data-demo="change-role">
+              <UserSwitch aria-hidden />
+              Change role
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="w-44">
+              <DropdownMenuRadioGroup value={member.role} onValueChange={pick}>
+                {DASHBOARD_SETTINGS_ASSIGNABLE_ROLES.map((role) => (
+                  <DropdownMenuRadioItem key={role} value={role} data-demo={`role-${role}`}>
+                    {DASHBOARD_SETTINGS_ROLE_DETAILS[role].label}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        )}
+        <DropdownMenuSeparator />
+        <MenuActionItem
+          icon={UserMinus}
+          label="Remove"
+          variant={DROPDOWN_MENU_ITEM_VARIANTS.DESTRUCTIVE}
+          reason={owner ? 'The owner cannot be removed.' : undefined}
+          onSelect={() => onRemove(member)}
+        />
+      </RowActions>
+    </span>
+  )
+}

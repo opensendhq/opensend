@@ -1,0 +1,1 @@
+export type GroupMemberInput = { addressId: string } | { email: string }

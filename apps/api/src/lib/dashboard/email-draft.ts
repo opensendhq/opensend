@@ -1,0 +1,242 @@
+import {
+  DASHBOARD_ADDRESS_DOMAIN,
+  DASHBOARD_EMAIL_QUEUED_DETAIL,
+  DASHBOARD_RECIPIENTS_MAX,
+} from '#api/constants/dashboard'
+import {
+  DASHBOARD_ATTACHMENTS_MAX_BYTES,
+  DASHBOARD_BASE64_BYTES,
+  DASHBOARD_BASE64_GROUP,
+  DASHBOARD_BASE64_PAD,
+  DASHBOARD_EMAIL_SCHEDULED_DETAIL,
+  DASHBOARD_LINE_BREAKS,
+  DASHBOARD_SCHEDULE_MAX_MS,
+} from '#api/constants/dashboard-emails'
+import {
+  DASHBOARD_COLLECTIONS,
+  DASHBOARD_DOMAIN_STATUSES,
+  DASHBOARD_EMAIL_STATUSES,
+  DASHBOARD_ID_PREFIXES,
+  DASHBOARD_IMPORT_RESOURCES,
+  DASHBOARD_MODES,
+  DASHBOARD_REFUSALS,
+  DASHBOARD_TEMPLATE_STATUSES,
+} from '#api/constants/dashboard-sets'
+import type { emailSendInput } from '#api/lib/dashboard/email-input'
+import { refused, refusedBecause } from '#api/lib/dashboard/errors'
+import { importedIdOf } from '#api/lib/dashboard/import-refs'
+import { sandboxDomainOf, sandboxModeOf } from '#api/lib/dashboard/sandbox'
+import { filledSlots, slotsIn } from '#api/lib/dashboard/slots'
+import { templateBodyOf } from '#api/lib/dashboard/template-body'
+import type {
+  DashboardContext,
+  DashboardDomainRow,
+  DashboardEmailContent,
+  DashboardEmailDraft,
+  DashboardEmailRow,
+  DashboardStore,
+  DashboardTemplateRow,
+} from '#api/types/interfaces/dashboard'
+import type { z } from 'zod'
+
+const many = (value: string | string[] | undefined): string[] => {
+  if (value === undefined) return []
+  return Array.isArray(value) ? value : [value]
+}
+
+const decodedSize = (content: string): number => {
+  const padding = content.endsWith(`${DASHBOARD_BASE64_PAD}${DASHBOARD_BASE64_PAD}`)
+    ? 2
+    : content.endsWith(DASHBOARD_BASE64_PAD)
+      ? 1
+      : 0
+  return Math.max(
+    0,
+    Math.floor((content.length / DASHBOARD_BASE64_GROUP) * DASHBOARD_BASE64_BYTES) - padding,
+  )
+}
+
+export const sendingDomainOf = async (
+  context: DashboardContext,
+  from: string,
+): Promise<DashboardDomainRow> => {
+  const domain = DASHBOARD_ADDRESS_DOMAIN.exec(from)?.[1]?.toLowerCase()
+  if (!domain) throw refused(DASHBOARD_REFUSALS.EMAIL_DOMAIN_MISSING)
+  const found = await context.store.list(DASHBOARD_COLLECTIONS.DOMAINS, {
+    workspaceId: context.actor.workspaceId,
+    filters: { name: domain, status: DASHBOARD_DOMAIN_STATUSES.VERIFIED },
+    limit: 1,
+    offset: 0,
+  })
+  const [row] = found.rows
+  if (!row) throw refused(DASHBOARD_REFUSALS.EMAIL_DOMAIN_MISSING)
+  if (context.actor.domainId && context.actor.domainId !== row.id) {
+    throw refused(DASHBOARD_REFUSALS.KEY_DOMAIN)
+  }
+  return row
+}
+
+export const publishedTemplateOf = async (
+  store: DashboardStore,
+  workspaceId: string,
+  id: string,
+): Promise<DashboardTemplateRow | null> => {
+  const direct = await store.get(DASHBOARD_COLLECTIONS.TEMPLATES, workspaceId, id)
+  const [aliased] = direct
+    ? []
+    : (
+        await store.list(DASHBOARD_COLLECTIONS.TEMPLATES, {
+          workspaceId,
+          filters: { alias: id },
+          limit: 1,
+          offset: 0,
+        })
+      ).rows
+  const imported =
+    direct || aliased
+      ? null
+      : await importedIdOf(store, workspaceId, DASHBOARD_IMPORT_RESOURCES.TEMPLATES, id)
+  const row =
+    direct ??
+    aliased ??
+    (imported ? await store.get(DASHBOARD_COLLECTIONS.TEMPLATES, workspaceId, imported) : null)
+  return row?.status === DASHBOARD_TEMPLATE_STATUSES.PUBLISHED ? row : null
+}
+
+const templateOf = async (context: DashboardContext, id: string): Promise<DashboardTemplateRow> => {
+  const row = await publishedTemplateOf(context.store, context.actor.workspaceId, id)
+  if (!row) throw refused(DASHBOARD_REFUSALS.TEMPLATE_MISSING)
+  return row
+}
+
+const contentOf = async (
+  context: DashboardContext,
+  input: z.output<typeof emailSendInput>,
+  replyTo: string,
+): Promise<DashboardEmailContent> => {
+  if (!input.template) {
+    if (!input.from) throw refused(DASHBOARD_REFUSALS.EMAIL_NO_SENDER)
+    if (!input.html && !input.text) throw refused(DASHBOARD_REFUSALS.EMAIL_NO_BODY)
+    if (!input.subject) throw refused(DASHBOARD_REFUSALS.EMAIL_NO_SUBJECT)
+    return {
+      subject: input.subject,
+      html: input.html ?? null,
+      text: input.text ?? null,
+      templateId: null,
+      from: input.from,
+      replyTo: input.replyTo ?? (replyTo || null),
+    }
+  }
+  const template = await templateOf(context, input.template.id)
+  const live = templateBodyOf(template.published ?? template)
+  const from = input.from ?? live.from
+  if (!from) throw refused(DASHBOARD_REFUSALS.EMAIL_NO_SENDER)
+  const values = {
+    ...live.defaults,
+    ...Object.fromEntries(
+      Object.entries(input.template.variables ?? {}).map(([name, value]) => [name, String(value)]),
+    ),
+  }
+  const plain = input.text ?? live.text
+  const needed = [
+    ...new Set([
+      ...(input.subject ? [] : slotsIn(live.subject)),
+      ...slotsIn(live.html),
+      ...(input.text === undefined && live.text ? slotsIn(live.text) : []),
+    ]),
+  ]
+  const missing = needed.filter((name) => values[name] === undefined)
+  if (missing.length > 0) {
+    throw refusedBecause(DASHBOARD_REFUSALS.TEMPLATE_VARIABLE_MISSING, missing.join(', '))
+  }
+  const subject =
+    input.subject ??
+    filledSlots(live.subject, values, false).replace(DASHBOARD_LINE_BREAKS, ' ').trim()
+  if (!subject) throw refused(DASHBOARD_REFUSALS.EMAIL_NO_SUBJECT)
+  if (!live.html && !plain) throw refused(DASHBOARD_REFUSALS.EMAIL_NO_BODY)
+  return {
+    subject,
+    html: live.html ? filledSlots(live.html, values, true) : null,
+    text: input.text ?? (live.text ? filledSlots(live.text, values, false) : null),
+    templateId: template.id,
+    from,
+    replyTo: input.replyTo ?? (live.replyTo || replyTo || null),
+  }
+}
+
+const scheduleOf = (at: string | undefined, now: number): number | null => {
+  if (at === undefined) return null
+  const moment = Date.parse(at)
+  if (!(moment > now)) throw refused(DASHBOARD_REFUSALS.EMAIL_SCHEDULE_PAST)
+  if (moment - now > DASHBOARD_SCHEDULE_MAX_MS) throw refused(DASHBOARD_REFUSALS.EMAIL_SCHEDULE_FAR)
+  return moment
+}
+
+export const scheduledMoment = (at: string, now: number): number => scheduleOf(at, now) ?? now
+
+export const draftOf = async (
+  context: DashboardContext,
+  input: z.output<typeof emailSendInput>,
+  now: number,
+  replyTo: string,
+): Promise<DashboardEmailDraft> => {
+  const content = await contentOf(context, input, replyTo)
+  const domain =
+    context.actor.mode === DASHBOARD_MODES.TEST
+      ? await sandboxDomainOf(context, content.from)
+      : await sendingDomainOf(context, content.from)
+  const to = many(input.to)
+  const cc = many(input.cc)
+  const bcc = many(input.bcc)
+  if (to.length + cc.length + bcc.length > DASHBOARD_RECIPIENTS_MAX) {
+    throw refused(DASHBOARD_REFUSALS.EMAIL_RECIPIENTS_MANY)
+  }
+  const mode = sandboxModeOf(context, [...to, ...cc, ...bcc])
+  const files = input.attachments ?? []
+  const sizes = files.map((file) => (file.content ? decodedSize(file.content) : null))
+  const weight = sizes.reduce<number>((sum, size) => sum + (size ?? 0), 0)
+  if (weight > DASHBOARD_ATTACHMENTS_MAX_BYTES) {
+    throw refused(DASHBOARD_REFUSALS.ATTACHMENTS_TOO_LARGE)
+  }
+  const scheduledAt = scheduleOf(input.scheduledAt, now)
+  const status =
+    scheduledAt === null ? DASHBOARD_EMAIL_STATUSES.QUEUED : DASHBOARD_EMAIL_STATUSES.SCHEDULED
+  const email: DashboardEmailRow = {
+    id: context.ports.id(DASHBOARD_ID_PREFIXES.EMAIL),
+    workspaceId: context.actor.workspaceId,
+    createdAt: now,
+    updatedAt: now,
+    from: content.from,
+    to,
+    cc,
+    bcc,
+    replyTo: content.replyTo,
+    subject: content.subject,
+    html: content.html,
+    text: content.text,
+    headers: input.headers ?? {},
+    tags: input.tags ?? {},
+    attachments: files.map((file, index) => ({
+      filename: file.filename,
+      contentType: file.contentType ?? null,
+      size: sizes[index] ?? null,
+    })),
+    scheduledAt,
+    templateId: content.templateId,
+    automation: null,
+    status,
+    mode,
+    domain: domain.name,
+    broadcastId: null,
+    providerId: null,
+    events: [
+      {
+        type: status,
+        at: now,
+        detail:
+          scheduledAt === null ? DASHBOARD_EMAIL_QUEUED_DETAIL : DASHBOARD_EMAIL_SCHEDULED_DETAIL,
+      },
+    ],
+  }
+  return { letter: { email, headers: {}, files }, domain }
+}

@@ -1,0 +1,39 @@
+{
+  "name": "@repo/client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./providers/*": "./providers/*.tsx",
+    "./hooks/*": "./hooks/*.ts",
+    "./lib/*": "./lib/*.ts",
+    "./constants/*": "./constants/*.ts",
+    "./types/*": "./types/*.ts",
+    "./package.json": "./package.json"
+  },
+  "imports": {
+    "#client/providers/*": "./providers/*.tsx",
+    "#client/hooks/*": "./hooks/*.ts",
+    "#client/lib/*": "./lib/*.ts",
+    "#client/constants/*": "./constants/*.ts",
+    "#client/types/*": "./types/*.ts"
+  },
+  "dependencies": {
+    "@repo/api": "workspace:*",
+    "@repo/messages": "workspace:*",
+    "@repo/ui": "workspace:*",
+    "@tanstack/react-query": "^5.74.4",
+    "@trpc/client": "^11.1.4",
+    "@trpc/tanstack-react-query": "^11.1.4",
+    "better-auth": "^1.3.4",
+    "react": "19.2.3",
+    "superjson": "^2.2.2"
+  },
+  "devDependencies": {
+    "@repo/tsconfig": "workspace:*",
+    "@types/node": "22.13.8",
+    "@types/react": "19.0.10",
+    "@types/react-dom": "19.0.4",
+    "vite": "^6.3.5"
+  }
+}

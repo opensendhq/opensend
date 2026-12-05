@@ -1,0 +1,339 @@
+import {
+  DASHBOARD_ACTOR_KINDS,
+  DASHBOARD_BILLING_INTERVALS,
+  DASHBOARD_DOMAIN_RECORD_TYPES,
+  DASHBOARD_DOMAIN_STATUSES,
+  DASHBOARD_KEY_ACCESS,
+  DASHBOARD_MODES,
+  DASHBOARD_MEMBER_ROLES,
+  DASHBOARD_MEMBER_STATUSES,
+  DASHBOARD_OBJECTS,
+  DASHBOARD_REGIONS,
+  DASHBOARD_SERVICE_IDS,
+  DASHBOARD_SERVICE_STATES,
+} from '#api/constants/dashboard-sets'
+import {
+  DASHBOARD_ID_MAX,
+  DASHBOARD_NAME_MAX,
+  DASHBOARD_PAGE_SIZE,
+  DASHBOARD_PAGE_SIZE_MAX,
+  DASHBOARD_SEARCH_MAX,
+  DASHBOARD_STORE_KINDS,
+} from '#api/constants/dashboard'
+import {
+  DASHBOARD_BUTTON_MAX,
+  DASHBOARD_HEX_COLOR,
+  DASHBOARD_MESSAGE_MAX,
+} from '#api/constants/dashboard-defaults'
+import { TIME_RANGES } from '#api/constants/ranges'
+import { z, type ZodTypeAny } from 'zod'
+
+export const dashboardId = z.string().trim().min(1).max(DASHBOARD_ID_MAX)
+
+export const dashboardName = z.string().trim().min(1).max(DASHBOARD_NAME_MAX)
+
+export const dashboardTime = z.string()
+
+export const byId = z.object({ id: dashboardId.describe('The id of the item.') })
+
+export const pageInput = z.object({
+  q: z
+    .string()
+    .trim()
+    .max(DASHBOARD_SEARCH_MAX)
+    .optional()
+    .describe('Text to search for. Only items that contain it are returned.'),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(DASHBOARD_PAGE_SIZE_MAX)
+    .default(DASHBOARD_PAGE_SIZE)
+    .describe('How many items to return, from 1 to 100. Without it you get 25.'),
+  offset: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .default(0)
+    .describe('How many items to skip. Use it with `limit` to read the next page.'),
+  after: dashboardId
+    .optional()
+    .describe(
+      'The id of the last item you have. The answer starts with the item that follows it, which reads a long list without skipping or repeating when it changes meanwhile.',
+    ),
+  before: dashboardId
+    .optional()
+    .describe(
+      'The id of the first item you have. The answer ends with the item just before it. Give this or `after`, not both.',
+    ),
+})
+
+export const windowInput = z.object({
+  range: z
+    .nativeEnum({ ...TIME_RANGES })
+    .optional()
+    .describe(
+      'The period to look at: `today`, `week`, `month`, `year`, `all` or `custom`. Without it there is no limit in time.',
+    ),
+  from: z
+    .string()
+    .trim()
+    .optional()
+    .describe('The first day of a `custom` period, as a date such as `2026-11-01`.'),
+  to: z
+    .string()
+    .trim()
+    .optional()
+    .describe('The last day of a `custom` period, as a date such as `2026-11-30`.'),
+})
+
+export const listOf = <Item extends ZodTypeAny>(item: Item) =>
+  z.object({
+    object: z.literal(DASHBOARD_OBJECTS.LIST),
+    data: z.array(item).describe('The items on this page.'),
+    total: z
+      .number()
+      .int()
+      .nonnegative()
+      .describe('How many items match in all, on every page together.'),
+    hasMore: z.boolean().describe('Whether more items follow this page.'),
+  })
+
+export const removedView = z.object({
+  object: z.nativeEnum({ ...DASHBOARD_OBJECTS }).describe('What kind of thing was removed.'),
+  id: z.string().describe('The id of what was removed.'),
+  deleted: z.literal(true).describe('Always `true`: it is gone for good.'),
+})
+
+export const domainRecordView = z.object({
+  id: z.string().describe('The id of the record.'),
+  type: z
+    .nativeEnum({ ...DASHBOARD_DOMAIN_RECORD_TYPES })
+    .describe('The type of DNS record: `MX`, `TXT` or `CNAME`.'),
+  host: z.string().describe('The name to publish the record under.'),
+  value: z.string().describe('What the record has to hold.'),
+  priority: z
+    .number()
+    .int()
+    .nullable()
+    .describe('The priority of an `MX` record, and `null` for the other types.'),
+  ttl: z
+    .string()
+    .describe('How long resolvers may keep the record, as your DNS provider writes it.'),
+  status: z
+    .nativeEnum({ ...DASHBOARD_DOMAIN_STATUSES })
+    .describe('Whether the record was found: `pending`, `verified` or `failed`.'),
+})
+
+export const domainEventView = z.object({
+  id: z.string().describe('The id of the event.'),
+  title: z.string().describe('What happened, in a few words.'),
+  at: dashboardTime.describe('When it happened.'),
+  status: z
+    .nativeEnum({ ...DASHBOARD_DOMAIN_STATUSES })
+    .describe('Where verification stood after it.'),
+  detail: z.string().describe('More about what happened.'),
+})
+
+export const domainView = z.object({
+  object: z.literal(DASHBOARD_OBJECTS.DOMAIN),
+  id: z.string().describe('The id of the domain.'),
+  name: z.string().describe('The domain name, such as `mail.example.com`.'),
+  status: z
+    .nativeEnum({ ...DASHBOARD_DOMAIN_STATUSES })
+    .describe(
+      'Where verification stands: `pending` until every record is found, `verified` after that, `failed` when a record is wrong.',
+    ),
+  region: z
+    .nativeEnum({ ...DASHBOARD_REGIONS })
+    .describe('The region mail from this domain is sent from.'),
+  openTracking: z.boolean().describe('Whether opens are counted for mail from this domain.'),
+  clickTracking: z.boolean().describe('Whether clicks are counted for mail from this domain.'),
+  records: z
+    .array(domainRecordView)
+    .describe('The DNS records to publish, each with whether it was found.'),
+  events: z.array(domainEventView).describe('What has happened to the domain since it was added.'),
+  createdAt: dashboardTime.describe('When the domain was added.'),
+})
+
+export const apiKeyView = z.object({
+  object: z.literal(DASHBOARD_OBJECTS.API_KEY),
+  id: z.string().describe('The id of the key.'),
+  name: z.string().describe('The name you gave the key.'),
+  access: z
+    .nativeEnum({ ...DASHBOARD_KEY_ACCESS })
+    .describe(
+      'What the key may do: `full` for everything, `sending` for sending email and nothing else.',
+    ),
+  mode: z
+    .nativeEnum({ ...DASHBOARD_MODES })
+    .describe(
+      '`live` for a key that sends real email, `test` for a key whose emails are simulated and reach nobody.',
+    ),
+  preview: z.string().describe('The start of the key, enough to recognise it.'),
+  domainId: z
+    .string()
+    .nullable()
+    .describe(
+      'The id of the one domain a sending key may send from, or `null` when it may send from any.',
+    ),
+  domain: z.string().nullable().describe('The name of that domain, or `null`.'),
+  lastUsedAt: dashboardTime
+    .nullable()
+    .describe('When the key last made a request, or `null` if it never has.'),
+  createdAt: dashboardTime.describe('When the key was made.'),
+})
+
+export const apiKeyCreatedView = apiKeyView.extend({
+  token: z.string().describe('The key itself. It is shown this once and cannot be read again.'),
+})
+
+export const memberView = z.object({
+  object: z.literal(DASHBOARD_OBJECTS.MEMBER),
+  id: z.string().describe('The id of the member.'),
+  name: z.string().describe('The name of the person.'),
+  email: z.string().describe('The address of the person.'),
+  role: z
+    .nativeEnum({ ...DASHBOARD_MEMBER_ROLES })
+    .describe('What the member may do: `owner`, `admin`, `member` or `viewer`.'),
+  status: z
+    .nativeEnum({ ...DASHBOARD_MEMBER_STATUSES })
+    .describe('`invited` until the person signs in, `active` after that.'),
+  invitedBy: z.string().describe('The name of who invited them.'),
+  invitedAt: dashboardTime
+    .nullable()
+    .describe('When the invitation was sent, or `null` for the person who made the workspace.'),
+  lastActiveAt: dashboardTime
+    .nullable()
+    .describe('When the member last used the workspace, or `null`.'),
+  invitationUrl: z
+    .string()
+    .nullable()
+    .describe(
+      'A link that lets an invited person choose a password and join without an emailed code, or `null`. Only the owner of a server a team hosts itself is given it, signed in, while the invitation is waiting.',
+    ),
+  createdAt: dashboardTime.describe('When the member was added.'),
+})
+
+export const limitView = z.object({
+  id: z.string().describe('Which limit this is, such as `domains` or `members`.'),
+  used: z.number().nonnegative().describe('How much of it is used in the current period.'),
+  limit: z.number().nonnegative().describe('How much the plan allows.'),
+})
+
+export const unsubscribePageView = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1)
+    .max(DASHBOARD_NAME_MAX)
+    .describe('The heading of the unsubscribe page.'),
+  message: z.string().trim().max(DASHBOARD_MESSAGE_MAX).describe('The sentence under the heading.'),
+  button: z.string().trim().max(DASHBOARD_BUTTON_MAX).describe('The words on the button.'),
+  accent: z
+    .string()
+    .regex(DASHBOARD_HEX_COLOR)
+    .describe('The colour of the button, as a hex colour such as `#111111`.'),
+  askReason: z.boolean().describe('Whether the page asks why the person is leaving.'),
+  showLogo: z.boolean().describe('Whether the page shows your logo.'),
+})
+
+export const workspaceView = z.object({
+  object: z.literal(DASHBOARD_OBJECTS.WORKSPACE),
+  id: z.string().describe('The id of the workspace.'),
+  name: z.string().describe('The name of the workspace.'),
+  slug: z.string().describe('The name in lowercase letters, digits and dashes.'),
+  plan: z
+    .object({
+      id: z
+        .string()
+        .describe(
+          'The id of the plan: `free`, `pro` or `max`, or `self_hosted` on a server a team hosts itself.',
+        ),
+      name: z.string().describe('The name of the plan.'),
+      renewsAt: dashboardTime.describe('When the counts of the current month start again.'),
+      interval: z
+        .nativeEnum({ ...DASHBOARD_BILLING_INTERVALS })
+        .nullable()
+        .describe('How the plan is paid: by the `month` or by the `year`. `null` when nobody pays for it.'),
+      paidUntil: dashboardTime.nullable().describe('Until when the plan is paid for, or `null`.'),
+      extraEmailCents: z
+        .number()
+        .nullable()
+        .describe(
+          'What every 1,000 emails past a limit cost on this plan, in cents of a US dollar, or `null`.',
+        ),
+      stopsAtLimit: z
+        .boolean()
+        .describe('Whether sending stops when the emails of the month are used up.'),
+    })
+    .describe('The plan the workspace is on.'),
+  limits: z.array(limitView).describe('Every limit of the plan, with how much of it is used.'),
+  usage: z
+    .array(
+      z.object({
+        id: z.string().describe('What is counted, such as `transactional` or `contacts`.'),
+        used: z.number().nonnegative().describe('How much of it is used in the current period.'),
+      }),
+    )
+    .describe('Everything that is counted, whether the plan limits it or not.'),
+  extra: z
+    .object({
+      emails: z
+        .number()
+        .int()
+        .describe('How many emails went past the limits of the plan this month.'),
+      cents: z.number().int().describe('What they cost so far, in cents of a US dollar.'),
+    })
+    .describe('What this month has used beyond the plan. Zero on a plan that stops at its limits.'),
+  viewer: z
+    .object({
+      name: z.string().describe('The name of the person, or of the API key.'),
+      email: z.string().describe('The address of the person. Empty for an API key.'),
+      image: z.string().nullable().describe('The address of their picture, or `null`.'),
+      kind: z
+        .nativeEnum({ ...DASHBOARD_ACTOR_KINDS })
+        .describe(
+          'How the request was signed: `session` for a signed-in person, `key` for an API key.',
+        ),
+      role: z
+        .nativeEnum({ ...DASHBOARD_MEMBER_ROLES })
+        .nullable()
+        .describe('Their role in the workspace, or `null` for an API key.'),
+    })
+    .describe('Who is asking.'),
+  storage: z
+    .nativeEnum({ ...DASHBOARD_STORE_KINDS })
+    .describe(
+      'Where the data is kept: `d1` for the database, `memory` when nothing outlives a restart.',
+    ),
+  services: z
+    .array(
+      z.object({
+        id: z
+          .nativeEnum({ ...DASHBOARD_SERVICE_IDS })
+          .describe(
+            'The part: `api`, `sending`, `receiving`, `webhooks`, `payments`, `assistant` or `images`, the storage that keeps copies of your images.',
+          ),
+        state: z
+          .nativeEnum({ ...DASHBOARD_SERVICE_STATES })
+          .describe(
+            '`ok` when it works, `off` when it is not connected, `degraded` or `down` when it fails.',
+          ),
+      }),
+    )
+    .describe('What the API is connected to, and whether each part works.'),
+  unsubscribePage: unsubscribePageView.describe('How the unsubscribe page of the workspace looks.'),
+  billingEmail: z.string().describe('Where invoices and billing notices are sent.'),
+  replyTo: z
+    .string()
+    .describe(
+      'The address replies go to when a message names none and its template has none. Empty for none.',
+    ),
+  hostImages: z
+    .boolean()
+    .describe(
+      'Whether a copy is kept of every image of your templates and broadcasts, and outgoing mail links the copy. It only happens while the `images` service is `ok`.',
+    ),
+  createdAt: dashboardTime.describe('When the workspace was made.'),
+})

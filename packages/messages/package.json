@@ -1,0 +1,30 @@
+{
+  "name": "@repo/messages",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./paraglide/*": "./paraglide/*.js",
+    "./messages/*": "./messages/*",
+    "./lib/*": "./lib/*.ts",
+    "./constants/*": "./constants/*.ts",
+    "./types/*": "./types/*.ts",
+    "./package.json": "./package.json"
+  },
+  "imports": {
+    "#messages/lib/*": "./lib/*.ts",
+    "#messages/constants/*": "./constants/*.ts",
+    "#messages/types/*": "./types/*.ts"
+  },
+  "dependencies": {
+    "@inlang/paraglide-js": "2.1.0"
+  },
+  "devDependencies": {
+    "@repo/tsconfig": "workspace:*",
+    "@types/node": "22.13.8",
+    "vite": "^6.3.5"
+  },
+  "scripts": {
+    "compile": "bun ./scripts/compile.ts"
+  }
+}

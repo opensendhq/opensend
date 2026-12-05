@@ -1,0 +1,470 @@
+import {
+  DASHBOARD_CALLS,
+  DASHBOARD_COLLECTIONS,
+  DASHBOARD_CONTACT_STATUSES,
+  DASHBOARD_EFFECTS,
+  DASHBOARD_HTTP_METHODS,
+  DASHBOARD_NAMESPACES,
+  DASHBOARD_OBJECTS,
+  DASHBOARD_REFUSALS,
+  DASHBOARD_SCOPES,
+} from '#api/constants/dashboard-sets'
+import type {
+  DashboardAudienceRow,
+  DashboardContactRow,
+  DashboardContext,
+} from '#api/types/interfaces/dashboard'
+import {
+  dashboardId,
+  dashboardTime,
+  listOf,
+  pageInput,
+  removedView,
+} from '#api/lib/dashboard/schemas'
+import {
+  DASHBOARD_AUDIENCE_DATA_KEY,
+  DASHBOARD_SYSTEM_EVENTS,
+} from '#api/constants/dashboard-automations'
+import {
+  DASHBOARD_CONTACT_AUDIENCES_MAX,
+  DASHBOARD_CONTACT_AUDIENCES_MESSAGE,
+  DASHBOARD_TOPIC_CHOICES,
+  dashboardMembershipId,
+} from '#api/constants/dashboard-people'
+import {
+  changeContact,
+  contactIdOf,
+  contactNamed,
+  contactRoomLeft,
+  contactSignal,
+  contactSignalsOf,
+  dropContact,
+  joinAudience,
+  leaveAudience,
+  placeContact,
+} from '#api/lib/dashboard/contact-rows'
+import {
+  contactPropertiesSchema,
+  contactPropertyChangesSchema,
+} from '#api/lib/dashboard/automation-schemas'
+import { isoOf, isoOrNull, pageOf, removedOf } from '#api/lib/dashboard/page'
+import { DASHBOARD_NAME_MAX } from '#api/constants/dashboard'
+import type { DashboardSystemEvent } from '#api/types/types/dashboard-automations'
+import { invalidBecause, notFound, refused } from '#api/lib/dashboard/errors'
+import { systemSignal } from '#api/lib/dashboard/automation-engine'
+import { propertiesOf, propertyProblem } from '#api/lib/dashboard/properties'
+import { defineDashboardMethod } from '#api/lib/dashboard/method'
+import { topicsKnown } from '#api/lib/dashboard/topics'
+import { API_PATHS } from '#api/constants/api-paths'
+import { z } from 'zod'
+
+export const contactView = z.object({
+  object: z.literal(DASHBOARD_OBJECTS.CONTACT),
+  id: z.string().describe('The id of the contact.'),
+  email: z.string().describe('The address of the contact. A workspace holds an address once.'),
+  firstName: z.string().describe('The first name of the contact. Empty when it is not known.'),
+  lastName: z.string().describe('The last name of the contact. Empty when it is not known.'),
+  status: z
+    .nativeEnum({ ...DASHBOARD_CONTACT_STATUSES })
+    .describe('`subscribed` while the contact gets broadcasts, `unsubscribed` after they leave.'),
+  unsubscribedAt: dashboardTime.nullable().describe('When the contact unsubscribed, or `null`.'),
+  properties: contactPropertiesSchema.describe(
+    'Values of your own on the contact, by name. Automations can test them, and broadcasts and automations fill `{{name}}` slots with them.',
+  ),
+  audienceIds: z.array(z.string()).describe('The ids of the audiences the contact is in.'),
+  topics: z
+    .record(z.nativeEnum({ ...DASHBOARD_TOPIC_CHOICES }))
+    .describe(
+      'What the contact chose for a topic, by the id of the topic: `opt_in` or `opt_out`. A topic that is not here follows its own default.',
+    ),
+  createdAt: dashboardTime.describe('When the contact was added.'),
+})
+
+const contactName = z.string().trim().max(DASHBOARD_NAME_MAX)
+
+const contactNamedBy = z
+  .string()
+  .trim()
+  .min(1)
+  .max(DASHBOARD_NAME_MAX)
+  .describe('The id of the contact, or their address.')
+
+export const contactRef = z.object({ id: contactNamedBy })
+
+export const contactListInput = pageInput.extend({
+  audienceId: dashboardId
+    .optional()
+    .describe('Only the contacts in this audience. Without it, every contact of the workspace.'),
+  status: z
+    .nativeEnum({ ...DASHBOARD_CONTACT_STATUSES })
+    .optional()
+    .describe('Only contacts in this state: `subscribed` or `unsubscribed`.'),
+})
+
+export const contactCreateInput = z.object({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email()
+    .max(DASHBOARD_NAME_MAX)
+    .describe('The address of the contact. A workspace holds an address once.'),
+  firstName: contactName
+    .default('')
+    .describe('The first name, used for `{{first_name}}` in broadcasts.'),
+  lastName: contactName
+    .default('')
+    .describe('The last name, used for `{{last_name}}` in broadcasts.'),
+  status: z
+    .nativeEnum({ ...DASHBOARD_CONTACT_STATUSES })
+    .default(DASHBOARD_CONTACT_STATUSES.SUBSCRIBED)
+    .describe('`subscribed` or `unsubscribed`. Without it the contact is subscribed.'),
+  properties: contactPropertiesSchema
+    .default({})
+    .describe(
+      'Values of your own, by name, such as `{ "plan": "pro" }`: text, numbers and true or false. Up to 50.',
+    ),
+  audienceIds: z
+    .array(dashboardId)
+    .max(DASHBOARD_CONTACT_AUDIENCES_MAX)
+    .default([])
+    .describe('The ids of the audiences to put the contact in. Without it, in none.'),
+  topics: z
+    .record(dashboardId, z.nativeEnum({ ...DASHBOARD_TOPIC_CHOICES }))
+    .default({})
+    .describe(
+      'What the contact chose for a topic, by the id of the topic: `opt_in` or `opt_out`. A topic left out follows its own default.',
+    ),
+})
+
+export const contactUpdateInput = contactRef.extend({
+  firstName: contactName.optional().describe('A new first name.'),
+  lastName: contactName.optional().describe('A new last name.'),
+  status: z
+    .nativeEnum({ ...DASHBOARD_CONTACT_STATUSES })
+    .optional()
+    .describe('`subscribed` or `unsubscribed`.'),
+  properties: contactPropertyChangesSchema
+    .optional()
+    .describe('Properties to set, by name. `null` removes one. The others stay as they are.'),
+  topics: z
+    .record(dashboardId, z.nativeEnum({ ...DASHBOARD_TOPIC_CHOICES }).nullable())
+    .optional()
+    .describe(
+      'Choices to set, by the id of the topic: `opt_in` or `opt_out`. `null` goes back to the default of the topic. The others stay as they are.',
+    ),
+})
+
+export const audienceMemberInput = z.object({
+  id: dashboardId.describe('The id of the audience.'),
+  contact: contactNamedBy,
+})
+
+export const contactViewOf = (row: DashboardContactRow): z.input<typeof contactView> => ({
+  object: DASHBOARD_OBJECTS.CONTACT,
+  id: row.id,
+  email: row.email,
+  firstName: row.firstName,
+  lastName: row.lastName,
+  status: row.status,
+  unsubscribedAt: isoOrNull(row.unsubscribedAt),
+  properties: row.properties ?? {},
+  audienceIds: row.audienceIds ?? [],
+  topics: row.topics ?? {},
+  createdAt: isoOf(row.createdAt),
+})
+
+const audienceOf = async (context: DashboardContext, id: string): Promise<DashboardAudienceRow> => {
+  const audience = await context.store.get(
+    DASHBOARD_COLLECTIONS.AUDIENCES,
+    context.actor.workspaceId,
+    id,
+  )
+  if (!audience) throw refused(DASHBOARD_REFUSALS.AUDIENCE_MISSING)
+  return audience
+}
+
+const contactOf = async (
+  context: DashboardContext,
+  reference: string,
+): Promise<DashboardContactRow> => {
+  const row = await contactNamed(context.store, context.actor.workspaceId, reference)
+  if (!row) throw notFound(DASHBOARD_OBJECTS.CONTACT, reference)
+  return row
+}
+
+const told = (
+  context: DashboardContext,
+  name: DashboardSystemEvent,
+  contact: DashboardContactRow,
+  audienceId: string | null,
+): Promise<void> =>
+  systemSignal(
+    context.store,
+    context.ports,
+    contactSignal(
+      contact,
+      name,
+      audienceId,
+      audienceId === null ? {} : { [DASHBOARD_AUDIENCE_DATA_KEY]: audienceId },
+      0,
+    ),
+  )
+
+export const listContacts = async (
+  context: DashboardContext,
+  input: z.output<typeof contactListInput>,
+) => {
+  const { audienceId } = input
+  if (!audienceId) {
+    return pageOf(
+      context,
+      DASHBOARD_COLLECTIONS.CONTACTS,
+      input,
+      { status: input.status },
+      contactViewOf,
+    )
+  }
+  await audienceOf(context, audienceId)
+  const members = await pageOf(
+    context,
+    DASHBOARD_COLLECTIONS.MEMBERSHIPS,
+    {
+      ...input,
+      after: input.after === undefined ? undefined : dashboardMembershipId(audienceId, input.after),
+      before:
+        input.before === undefined ? undefined : dashboardMembershipId(audienceId, input.before),
+    },
+    { audienceId, status: input.status },
+    (membership) => membership.contactId,
+  )
+  const contacts = await context.store.getMany(
+    DASHBOARD_COLLECTIONS.CONTACTS,
+    context.actor.workspaceId,
+    members.data,
+  )
+  const byId = new Map(contacts.map((contact) => [contact.id, contact]))
+  return {
+    ...members,
+    data: members.data.flatMap((id) => {
+      const contact = byId.get(id)
+      return contact ? [contactViewOf(contact)] : []
+    }),
+  }
+}
+
+export const getContact = async (context: DashboardContext, input: z.output<typeof contactRef>) =>
+  contactViewOf(await contactOf(context, input.id))
+
+export const createContact = async (
+  context: DashboardContext,
+  input: z.output<typeof contactCreateInput>,
+) => {
+  const { store, ports } = context
+  const { workspaceId } = context.actor
+  const audienceIds = [...new Set(input.audienceIds)]
+  for (const audienceId of audienceIds) await audienceOf(context, audienceId)
+  await topicsKnown(store, workspaceId, Object.keys(input.topics))
+  const problem = propertyProblem(await propertiesOf(store, workspaceId), input.properties)
+  if (problem) throw invalidBecause(problem)
+  if (await contactNamed(store, workspaceId, input.email)) {
+    throw refused(DASHBOARD_REFUSALS.CONTACT_TAKEN)
+  }
+  if (!(await contactRoomLeft(store, workspaceId))) throw refused(DASHBOARD_REFUSALS.CONTACT_LIMIT)
+  const now = ports.now()
+  const row = await placeContact(store, {
+    id: await contactIdOf(workspaceId, input.email),
+    workspaceId,
+    createdAt: now,
+    updatedAt: now,
+    email: input.email,
+    firstName: input.firstName,
+    lastName: input.lastName,
+    status: input.status,
+    unsubscribedAt: input.status === DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED ? now : null,
+    properties: input.properties,
+    audienceIds,
+    topics: input.topics,
+  })
+  if (!row) throw refused(DASHBOARD_REFUSALS.CONTACT_TAKEN)
+  await told(context, DASHBOARD_SYSTEM_EVENTS.CONTACT_CREATED, row, null)
+  for (const audienceId of row.audienceIds) {
+    await told(context, DASHBOARD_SYSTEM_EVENTS.CONTACT_JOINED, row, audienceId)
+  }
+  return contactViewOf(row)
+}
+
+export const updateContact = async (
+  context: DashboardContext,
+  input: z.output<typeof contactUpdateInput>,
+) => {
+  const row = await contactOf(context, input.id)
+  const { workspaceId } = context.actor
+  await topicsKnown(
+    context.store,
+    workspaceId,
+    Object.entries(input.topics ?? {}).flatMap(([id, choice]) => (choice === null ? [] : [id])),
+  )
+  if (input.properties) {
+    const problem = propertyProblem(await propertiesOf(context.store, workspaceId), input.properties)
+    if (problem) throw invalidBecause(problem)
+  }
+  const saved = await changeContact(context.store, context.ports.now(), row, {
+    firstName: input.firstName,
+    lastName: input.lastName,
+    status: input.status,
+    properties: input.properties,
+    topics: input.topics,
+  })
+  for (const signal of contactSignalsOf(row, saved, 0)) {
+    await systemSignal(context.store, context.ports, signal)
+  }
+  return contactViewOf(saved)
+}
+
+export const removeContact = async (
+  context: DashboardContext,
+  input: z.output<typeof contactRef>,
+) => {
+  const row = await contactOf(context, input.id)
+  await dropContact(context.store, context.ports.now(), row)
+  return removedOf(DASHBOARD_OBJECTS.CONTACT, row.id)
+}
+
+export const joinAudienceAs = async (
+  context: DashboardContext,
+  input: z.output<typeof audienceMemberInput>,
+) => {
+  const audience = await audienceOf(context, input.id)
+  const contact = await contactOf(context, input.contact)
+  if (contact.audienceIds.includes(audience.id)) return contactViewOf(contact)
+  if (contact.audienceIds.length >= DASHBOARD_CONTACT_AUDIENCES_MAX) {
+    throw invalidBecause(DASHBOARD_CONTACT_AUDIENCES_MESSAGE)
+  }
+  const saved = await joinAudience(context.store, context.ports.now(), contact, audience.id)
+  await told(context, DASHBOARD_SYSTEM_EVENTS.CONTACT_JOINED, saved, audience.id)
+  return contactViewOf(saved)
+}
+
+export const leaveAudienceAs = async (
+  context: DashboardContext,
+  input: z.output<typeof audienceMemberInput>,
+) => {
+  const audience = await audienceOf(context, input.id)
+  const contact = await contactOf(context, input.contact)
+  if (!contact.audienceIds.includes(audience.id)) return contactViewOf(contact)
+  const saved = await leaveAudience(context.store, context.ports.now(), contact, audience.id)
+  await told(context, DASHBOARD_SYSTEM_EVENTS.CONTACT_LEFT, saved, audience.id)
+  return contactViewOf(saved)
+}
+
+export const contactsCreate = defineDashboardMethod({
+  namespace: DASHBOARD_NAMESPACES.CONTACTS,
+  call: DASHBOARD_CALLS.CREATE,
+  title: 'Add contact',
+  description:
+    'Adds one person to the workspace, and to the audiences you name. They are subscribed unless you say otherwise. An address that is already a contact is refused: add that contact to an audience instead.',
+  ask: 'Add grace@example.com to the Newsletter audience.',
+  effect: DASHBOARD_EFFECTS.WRITE,
+  scope: DASHBOARD_SCOPES.AUDIENCES_WRITE,
+  http: { method: DASHBOARD_HTTP_METHODS.POST, path: API_PATHS.DASHBOARD_CONTACTS },
+  input: contactCreateInput,
+  output: contactView,
+  sample: { email: 'grace@example.com', firstName: 'Grace', audienceIds: ['aud_01'] },
+  run: createContact,
+})
+
+export const contactsList = defineDashboardMethod({
+  namespace: DASHBOARD_NAMESPACES.CONTACTS,
+  call: DASHBOARD_CALLS.LIST,
+  title: 'List contacts',
+  description:
+    'The people of the workspace, or of one audience, newest first, by address, name and status.',
+  ask: 'Who unsubscribed from the Newsletter audience?',
+  effect: DASHBOARD_EFFECTS.READ,
+  scope: DASHBOARD_SCOPES.AUDIENCES_READ,
+  http: { method: DASHBOARD_HTTP_METHODS.GET, path: API_PATHS.DASHBOARD_CONTACTS },
+  input: contactListInput,
+  output: listOf(contactView),
+  sample: { audienceId: 'aud_01', status: DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED },
+  run: listContacts,
+})
+
+export const contactsGet = defineDashboardMethod({
+  namespace: DASHBOARD_NAMESPACES.CONTACTS,
+  call: DASHBOARD_CALLS.GET,
+  title: 'Retrieve contact',
+  description:
+    'One person, by id or by address, with their properties, the audiences they are in and what they chose for each topic.',
+  ask: 'Which audiences is ada@example.com in?',
+  effect: DASHBOARD_EFFECTS.READ,
+  scope: DASHBOARD_SCOPES.AUDIENCES_READ,
+  http: { method: DASHBOARD_HTTP_METHODS.GET, path: API_PATHS.DASHBOARD_CONTACT },
+  input: contactRef,
+  output: contactView,
+  sample: { id: 'ada@example.com' },
+  run: getContact,
+})
+
+export const contactsUpdate = defineDashboardMethod({
+  namespace: DASHBOARD_NAMESPACES.CONTACTS,
+  call: DASHBOARD_CALLS.UPDATE,
+  title: 'Update contact',
+  description:
+    'Changes the name or the properties of a contact, or subscribes and unsubscribes them. It holds in every audience they are in.',
+  ask: 'Unsubscribe ada@example.com.',
+  effect: DASHBOARD_EFFECTS.WRITE,
+  scope: DASHBOARD_SCOPES.AUDIENCES_WRITE,
+  http: { method: DASHBOARD_HTTP_METHODS.PATCH, path: API_PATHS.DASHBOARD_CONTACT },
+  input: contactUpdateInput,
+  output: contactView,
+  sample: { id: 'ada@example.com', status: DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED },
+  run: updateContact,
+})
+
+export const contactsRemove = defineDashboardMethod({
+  namespace: DASHBOARD_NAMESPACES.CONTACTS,
+  call: DASHBOARD_CALLS.REMOVE,
+  title: 'Delete contact',
+  description: 'Removes a person from the workspace and from every audience, for good.',
+  ask: 'Delete the contact linus@example.com.',
+  effect: DASHBOARD_EFFECTS.DESTROY,
+  scope: DASHBOARD_SCOPES.AUDIENCES_WRITE,
+  http: { method: DASHBOARD_HTTP_METHODS.DELETE, path: API_PATHS.DASHBOARD_CONTACT },
+  input: contactRef,
+  output: removedView,
+  sample: { id: 'linus@example.com' },
+  run: removeContact,
+})
+
+export const audiencesJoin = defineDashboardMethod({
+  namespace: DASHBOARD_NAMESPACES.AUDIENCES,
+  call: DASHBOARD_CALLS.JOIN,
+  title: 'Add contact to audience',
+  description:
+    'Puts a contact of the workspace into an audience. A contact can be in many, and one that is already in it stays as it is.',
+  ask: 'Add ada@example.com to the Product updates audience.',
+  effect: DASHBOARD_EFFECTS.WRITE,
+  scope: DASHBOARD_SCOPES.AUDIENCES_WRITE,
+  http: { method: DASHBOARD_HTTP_METHODS.POST, path: API_PATHS.DASHBOARD_AUDIENCE_CONTACT },
+  input: audienceMemberInput,
+  output: contactView,
+  sample: { id: 'aud_02', contact: 'ada@example.com' },
+  run: joinAudienceAs,
+})
+
+export const audiencesLeave = defineDashboardMethod({
+  namespace: DASHBOARD_NAMESPACES.AUDIENCES,
+  call: DASHBOARD_CALLS.LEAVE,
+  title: 'Remove contact from audience',
+  description:
+    'Takes a contact out of one audience. The contact stays in the workspace and in their other audiences.',
+  ask: 'Take ada@example.com out of the Newsletter audience.',
+  effect: DASHBOARD_EFFECTS.WRITE,
+  scope: DASHBOARD_SCOPES.AUDIENCES_WRITE,
+  http: { method: DASHBOARD_HTTP_METHODS.DELETE, path: API_PATHS.DASHBOARD_AUDIENCE_CONTACT },
+  input: audienceMemberInput,
+  output: contactView,
+  sample: { id: 'aud_01', contact: 'ada@example.com' },
+  run: leaveAudienceAs,
+})

@@ -1,0 +1,67 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(wrangler deploy *)",
+      "Bash(npx wrangler deploy *)",
+      "Bash(bunx wrangler deploy *)",
+      "Bash(wrangler versions upload *)",
+      "Bash(npx wrangler versions upload *)",
+      "Bash(bunx wrangler versions upload *)",
+      "Bash(wrangler versions deploy *)",
+      "Bash(npx wrangler versions deploy *)",
+      "Bash(bunx wrangler versions deploy *)",
+      "Bash(wrangler rollback *)",
+      "Bash(npx wrangler rollback *)",
+      "Bash(bunx wrangler rollback *)",
+      "Bash(wrangler triggers deploy *)",
+      "Bash(npx wrangler triggers deploy *)",
+      "Bash(bunx wrangler triggers deploy *)",
+      "Bash(wrangler pages deploy *)",
+      "Bash(npx wrangler pages deploy *)",
+      "Bash(bunx wrangler pages deploy *)",
+      "Bash(wrangler publish *)",
+      "Bash(npx wrangler publish *)",
+      "Bash(bunx wrangler publish *)",
+      "Bash(wrangler pages publish *)",
+      "Bash(npx wrangler pages publish *)",
+      "Bash(bunx wrangler pages publish *)",
+      "Bash(wrangler pages deployment create *)",
+      "Bash(npx wrangler pages deployment create *)",
+      "Bash(bunx wrangler pages deployment create *)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|MultiEdit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR/scripts\" && bun comments/index.ts --hook",
+            "timeout": 30,
+            "statusMessage": "Stripping comments"
+          },
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR/scripts\" && bun house-lint/index.ts",
+            "timeout": 30,
+            "statusMessage": "Checking house rules"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Monitor",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/deploy-guard.sh\"",
+            "timeout": 10,
+            "statusMessage": "Checking for a local deploy"
+          }
+        ]
+      }
+    ]
+  }
+}

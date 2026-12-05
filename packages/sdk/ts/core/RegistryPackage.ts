@@ -1,0 +1,1 @@
+export type RegistryPackage = { 'dist-tags'?: { latest?: unknown } }
