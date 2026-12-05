@@ -3562,6 +3562,25 @@ exists since then:
 | --- | --- |
 | The repository | `opensendhq/os` on GitHub, private, holding the whole tree. Its history starts with one commit of that day: the tree here began as a copy of another product, and none of that product's 1,135 commits went there (locally their tip keeps the tag `mailbox-history`, which is never pushed). `origin` is that repository. `opensendhq/opensend` is a second, empty one, meant for the app alone without the public site, once the two are split |
 | The values | The envless product `opensend`, projects `server` and `web` (Where the values come from) |
+### What the Workers record
+
+Both configs switch on the same observability, which the owner chose for `opensend-api` in the
+Cloudflare dashboard on 2026-12-05: a log line for every request (`invocation_logs`, kept, at a
+sampling rate of 1), traces (kept, at a rate of 1) and issue detection. A deploy sets all of it
+from the config and replaces what the dashboard holds, so a setting changed in the dashboard is
+written into `apps/api/wrangler.dashboard.jsonc` and `apps/dashboard/wrangler.jsonc` in the same
+step, or the next push undoes it.
+
+- The dashboard prints the key of issue detection as `issue_detection`. Wrangler's key is
+  `observability.issues`, and it needs wrangler 4.134.0 or later (Cloudflare's page on the
+  configuration file, read that day). Both apps were on 4.129.0 and now pin 4.147.0, the
+  version the owner's `ip2geo` project deploys with the same block. An older wrangler warns
+  about the key and may not send it.
+- `redact_query_string` is on in both, so a log keeps no query string: an address can carry a
+  code or a token, as the callback of a sign-in provider does.
+- On the site only an address that is not a file reaches `worker.ts`, so only those requests
+  are logged and traced. A page, a picture or a script is served without it.
+
 | The Cloudflare token | In envless as `CLOUDFLARE_ADMIN_TOKEN` (`server`, `prod`). It is not named `CLOUDFLARE_API_TOKEN` on purpose: the deploy script runs under the same values, and a build must keep the token Workers Builds gives it. From a machine: `scripts/envless.sh server prod sh -c 'CLOUDFLARE_API_TOKEN="$CLOUDFLARE_ADMIN_TOKEN" <the wrangler command>'` |
 | The database | D1 `opensend`, every migration applied (The real database) |
 | File storage | R2 bucket `opensend-files`, bound as `FILES` at the top level of `wrangler.dashboard.jsonc`. It needs no public access and no domain of its own: the Worker serves the copies itself under `<API_URL>/v1/files/` |
