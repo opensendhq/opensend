@@ -3241,7 +3241,7 @@ command line is the MCP tools plus what a person at a terminal needs around them
   it came anywhere else or with `--json`. Help is text unless `--json` asks for it, and a command's help names the request it sends and
   its page in the docs (`request` and `docs` in the JSON). Notes for a
   person go to standard error. Text from the API, its error messages included, is cleaned of control and bidi characters
-  before it reaches a terminal, and widths count CJK and emoji as two columns. A record's list of
+  before it reaches a terminal, and widths count CJK and emoji as two columns. JSON, an answer or an error, writes the invisible and bidi characters and the C1 controls as `\uXXXX` escapes instead, which a program parses to the same text. A record's list of
   records, such as a domain's DNS records, prints as a table of its own. `--all` follows `after`,
   `cursor` or `offset` to the end of a list (follow-up pages drop `offset` and `before`, and a
   repeated cursor stops it), and `--max` stops it, with or without `--all`. A read answered with
@@ -3249,12 +3249,11 @@ command line is the MCP tools plus what a person at a terminal needs around them
   The fields of a record wrap at whole words under their column, up to eight lines, and a word
   of up to 256 columns stays whole, so a key's token copies in one piece. A table still cuts
   its cells.
-  `--dry-run` prints the verb, the address and the body, and needs no key. Each built-in command
+  `--dry-run` prints the verb, the address and the body, with the page size `--all` and `--max` send (100 unless `--limit` gives one), and needs no key. Each built-in command
   takes only its own flags, so `logout --dry-run` and `mcp serve --dry-run` are refused rather
   than acted on.
 - **Removals.** A method whose effect is `destroy`, and `api DELETE`, ask in a terminal and refuse
-  anywhere else unless they have `--yes`. `--no-input` refuses instead of asking, Ctrl+C at the
-  question exits 130 and Ctrl+D answers no. The docs examples of those methods carry `--yes`,
+  anywhere else unless they have `--yes`. `--no-input` refuses instead of asking, Ctrl+C at the question exits 130 and Ctrl+D answers no, ending the question's line so the error starts on its own. The docs examples of those methods carry `--yes`,
   because the docs test runs every example without a terminal.
 - **Exit codes.** 0 it worked, 1 the API refused or something failed, 2 a wrong command, flag or
   value (nothing was sent), 3 no key or a refused one, 4 not found, 5 rate limited, 6 the API
@@ -3262,8 +3261,7 @@ command line is the MCP tools plus what a person at a terminal needs around them
   error with its code, status and request id, as one JSON object with `--json`. Its `code` is the
   API's own when the API answered, and otherwise the code of the exit: `failed`, `usage`,
   `signed_out`, `not_found`, `rate_limited`, `unreachable` or `unconfirmed` (`CLI_EXIT_CODES`,
-  which a test holds equal to `CLI_EXIT_LINES`). A `401` adds a line that suggests
-  `opensend login`.
+  which a test holds equal to `CLI_EXIT_LINES`). A `401` adds a line that suggests `opensend login`. An address that does not parse, or is not `https` (`http` only on `localhost`, `127.0.0.1` or `[::1]`, the SDK's rule), exits 2 and names the address, before a key is read or anything is sent. A key a request header cannot carry exits 3 with the SDK's message and is never printed. A redirect from the API exits 6 with a line that names the address, in every command as in `login`.
 - **Profiles.** `login` signs in from the browser (Signing in a program, below): it registers
   itself, opens the consent page, waits on a one-time address on 127.0.0.1 for the answer that
   carries its own state (any other request there gets a 404 and changes nothing until the five
@@ -3281,26 +3279,30 @@ command line is the MCP tools plus what a person at a terminal needs around them
   `~/.config/opensend/config.json`, or under `XDG_CONFIG_HOME` when that is absolute. The file is
   0600, replaced whole through a temporary one, and changed under a lock file, so parallel
   logins keep every profile. `profile list|use`, `logout [--profile <name>|--all]` (which says
-  which profile is active after it) and `whoami` go with it. A command uses the profile
-  `--profile` names, then `OPENSEND_API_KEY` with `OPENSEND_API_URL`, then the active profile.
+  which profile is active after it) and `whoami` go with it. A command uses the profile `--profile` names, then `OPENSEND_API_KEY` with `OPENSEND_API_URL`, then the active profile, and reads no profiles file when the variable decides, so a broken one does not stop a CI job.
   Requests carry the user agent `opensend-cli/<version>`, so the logs tell them from the SDK.
 - **Agents.** `mcp serve` is a bridge over standard input and output: each JSON-RPC line goes to
   `POST /v1/mcp` with the key of the profile and its answer comes back as a line, so a client
   that starts a program holds no key in its settings. A redirect is not followed: it comes back
-  as an error that names the address, so the key never goes to another one. `mcp config <client>` prints the setup for
+  as an error that names the address, so the key never goes to another one. A call that runs out of time answers `The API did not answer in time.`, not that the API could not be reached, so a send that may have gone through does not look safe to retry. `mcp config <client>` prints the setup for
   Claude Code, Claude Desktop, Cursor, VS Code, Codex and Gemini CLI: the setup on standard
-  output, so it can go straight into a file, and the instructions on standard error. It names
-  `opensend` when a command of that name is on the `PATH` outside a `node_modules` folder,
-  `npx -y @open-send/cli` when it runs from npm's npx cache, and otherwise the full paths of the
-  program and the script, with a note on standard error, since those change at the next
-  upgrade. It carries `--profile` when one is given, and the Claude Code line quotes each word
+  output, so it can go straight into a file, and the instructions on standard error. For the
+  clients that start a program with the `PATH` of the shell (Claude Code, Cursor, VS Code, Codex
+  and Gemini CLI, `inheritsPath` in `constants/cli-mcp.ts`) it names `opensend` when a command of
+  that name is on the `PATH` outside a `node_modules` folder. A run that will not last, from
+  npm's npx cache, a `bunx-` folder or anywhere under the real path of the system's temporary
+  folder, gets `npx -y @open-send/cli`. Otherwise, and always for Claude Desktop, which starts
+  programs with the short `PATH` of a desktop app and so finds neither `opensend` nor a `node`
+  installed by a version manager, it names the full paths of the program (`process.execPath`)
+  and the script, with a note on standard error that they change when Node.js or the command
+  line is upgraded and the setup must be printed again. It carries `--profile` when one is given, and the Claude Code line quotes each word
   for the shell. The bridge answers messages as they finish, so a
   slow call does not hold up a ping. `mcp tools` lists the tools.
 - **The rest.** `api <verb> <path>` sends a request of one's own, `commands` lists every command,
   `completion bash|zsh|fish` prints a completion script, and `--help --json` describes any
   command to a program, with the request it sends and its docs page.
 - **Where it is.** The router is `lib/run.ts`, the parser `lib/args.ts`, the profiles
-  `lib/config.ts` and `lib/session.ts`, the bridge `lib/mcp.ts`. The copy is in
+  `lib/config.ts` and `lib/session.ts`, the bridge `lib/mcp.ts`, and the questions asked in a terminal `lib/prompt.ts`. The copy is in
   `constants/cli-copy.ts` and the clients in `constants/cli-mcp.ts`. The tests are
   `apps/api/test/cli.test.ts`, against the API in memory: a test inside the package would be held
   to rule 5 like its code. Locally: `bun packages/cli/bin/opensend.ts`.
@@ -3312,16 +3314,14 @@ command line is the MCP tools plus what a person at a terminal needs around them
   question, a closed pipe, paging with `--offset` or `--before`, `api DELETE`, parallel logins,
   list values with commas, prototype names as profiles and help printed as JSON into a pager. A
   deep check the same day added three more, each held by a test of its own: a redirect the
-  command line followed, a sign-in that the first request to its callback decided, and error text
-  printed raw.
+  command line followed, a sign-in that the first request to its callback decided, and error text printed raw. A check of the packed command line before its first release found thirteen more, each held by a test of its own: addresses without `https://` or with another scheme, keys a header cannot carry, Claude Desktop under a version manager, MCP calls that ran out of time reported as unreachable, a broken profiles file in front of `OPENSEND_API_KEY`, redirects in ordinary commands, the page size of a dry run, raw bidi characters in JSON, path comments in the bundle, bunx and temporary paths in a setup, the line after Ctrl+D and the moment the key prompt hides typing, and install lines naming the unscoped package `opensend`, which belongs to another project.
 
 The SDK is on npm since 2026-12-06: `@open-send/sdk` 1.0.0, built from `c568a1e38` (the annotated
 tag `sdk-v1.0.0`), with the placeholder `0.0.0-stage` npm gave it beside it (Releasing, below).
 The CLI is not on npm yet. Their workspace manifests stay private, and what npm gets is built
 from `prebuild/`. `bun run cli:npm` in `packages/cli` typechecks, runs `test/cli.test.ts`
 and builds `package/`: the manifest and README from `prebuild/`, the root `LICENSE` and
-`opensend.js`, the whole command bundled into one file with a `#!/usr/bin/env node` line, then
-`npm pack --dry-run` (four files). The manifest carries `mcpName` (`sh.opensend/opensend`), which
+`opensend.js`, the whole command bundled into one file with a `#!/usr/bin/env node` line and minified in whitespace and syntax, so it carries no comment naming the repository's folders (198 kB rather than 230 kB), then `npm pack --dry-run` (four files). The manifest carries `mcpName` (`sh.opensend/opensend`), which
 the MCP Registry reads from the published package, and `packages/cli/server.json` is the entry
 of the Registry: the hosted server, and the npm package run with `mcp serve`.
 The SDK's name on npm is `@open-send/sdk`: the npm organisation is `open-send`. (On 2026-12-05 the

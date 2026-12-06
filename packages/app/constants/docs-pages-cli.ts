@@ -171,7 +171,7 @@ export const DOCS_PAGE_CLI: DocsPage = {
         ),
         docsCode(DOCS_JSON, cursorSetup(), '~/.cursor/mcp.json'),
         docsNote(
-          `The setup names the \`${DOCS_CLI_BIN}\` command when it is installed, and \`npx -y ${DOCS_INDEX.cli.package}\` when you ran it with npx. From anywhere else it names the program and the script by their full paths, which change when either is upgraded. A desktop app may not search the folders your shell does: if one cannot start the command, write its full path instead, which \`command -v ${DOCS_CLI_BIN}\` prints.`,
+          `The setup names the \`${DOCS_CLI_BIN}\` command when it is installed, and \`npx -y ${DOCS_INDEX.cli.package}\` when you ran it with npx or bunx. From anywhere else it names the program and the script by their full paths, which change when either is upgraded. Claude Desktop does not look in the folders your shell does, so once the command line is installed, its setup names Node.js and the command line by their full paths: print it again after you upgrade either.`,
         ),
       ],
     },
