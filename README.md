@@ -1,7 +1,6 @@
 <div align='center'>
   <a href='https://opensend.sh'>
-    <img src='.github/logo-dark.svg#gh-dark-mode-only' alt='OpenSend' width='180'>
-    <img src='.github/logo-light.svg#gh-light-mode-only' alt='OpenSend' width='180'>
+    <img src='.github/logo.svg' alt='OpenSend' width='200'>
   </a>
   <br />
 </div>
@@ -107,6 +106,18 @@ Or leave the code as it is and set `RESEND_BASE_URL=https://api.opensend.sh/v1/r
 ## Self-hosting
 
 OpenSend also runs on a server of your own: the dashboard, the API and the database in one program, with Nextmail behind it for sending. The server package comes to npm soon, and [Self-hosting](https://opensend.sh/docs/self-hosting) describes how it works.
+
+### Performance
+
+The server is one Bun program with a SQLite database, and it needs little. It was measured with its own code on an Apple M2 laptop, sending test-mode emails and adding contacts, 8 requests at a time:
+
+| Measure | Result |
+| --- | --- |
+| Emails sent | about 970 a second |
+| Memory | about 170 MB at rest, 228 MB at the peak |
+| Disk | about 4.9 KB an email with its events, 1.45 KB a contact |
+
+A server with 1 vCPU, 1 GB of memory and 20 GB of disk is enough to start. With 2 vCPU, 2 GB and 40 GB it has room to grow.
 
 ## Documentation
 
