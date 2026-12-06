@@ -15,8 +15,7 @@
   },
   "include": [
     "**/*.ts",
-    "**/*.tsx",
-    "../tsconfig/server-interop.d.ts"
+    "**/*.tsx"
   ],
   "exclude": [
     "node_modules",

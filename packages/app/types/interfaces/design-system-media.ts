@@ -5,15 +5,3 @@ export interface DesignSystemMediaAttachment {
   file: File | null
 }
 
-export interface DesignSystemMediaPhoto {
-  name: string
-  type: string
-  width: number
-  height: number
-}
-
-export interface DesignSystemMediaPreviewProps {
-  file: File
-  alt: string
-  className?: string
-}

@@ -1,6 +1,6 @@
 {
   "name": "@open-send/sdk",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -25,8 +25,7 @@
     "sdk:copy": "cp -R ./prebuild/. ./package && cp ../../LICENSE ./package/LICENSE",
     "sdk:bundle": "bun build index.ts --target=node --format=esm --outfile=package/dist/index.mjs && bun build index.ts --target=node --format=cjs --outfile=package/dist/index.cjs",
     "sdk:types": "dts-bundle-generator --project tsconfig.build.json --export-referenced-types=false --no-banner -o package/dist/index.d.mts index.ts && cp package/dist/index.d.mts package/dist/index.d.cts",
-    "sdk:npm": "bun run typecheck && (cd ../../apps/api && bun test --timeout 30000 test/dashboard-sdk.test.ts) && bun run sdk:remove && bun run sdk:create-package && bun run sdk:copy && bun run sdk:bundle && bun run sdk:types && (cd package && npm pack --dry-run)",
-    "sdk:pack": "cd ./package && bun pm pack"
+    "sdk:npm": "bun run typecheck && (cd ../../apps/api && bun test --timeout 30000 test/dashboard-sdk.test.ts) && bun run sdk:remove && bun run sdk:create-package && bun run sdk:copy && bun run sdk:bundle && bun run sdk:types && (cd package && npm pack --dry-run)"
   },
   "devDependencies": {
     "@repo/tsconfig": "workspace:*",

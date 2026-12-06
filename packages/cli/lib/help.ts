@@ -14,6 +14,8 @@ import {
   CLI_NEEDED_MARK,
   cliGroupFoot,
   cliGroupUsage,
+  cliMethodDocs,
+  cliMethodRequest,
   cliMethodUsage,
   cliTopUsage,
 } from '#cli/constants/cli-copy'
@@ -22,6 +24,7 @@ import {
   commandMethods,
   commandOf,
   fieldsOf,
+  groupOf,
   groupsOf,
   kebabOf,
   paramsOf,
@@ -36,6 +39,9 @@ import type {
 } from '#cli/types/interfaces/cli'
 import { OPENSEND_EFFECTS } from '@open-send/sdk/constants/methods'
 import type { OpenSendMethod } from '@open-send/sdk/types/interfaces/client'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { fillPath, openApiPath } from '@repo/api/constants/paths'
+import { PRODUCT_SITE_URL } from '@repo/api/constants/product-config'
 
 export const wrapped = (text: string, width: number, indent: string = ''): string[] => {
   const lines: string[] = []
@@ -62,11 +68,24 @@ export const summaryOf = (method: OpenSendMethod): CliCommandSummary => ({
   tool: method.tool,
 })
 
+const requestLineOf = (method: OpenSendMethod): string =>
+  `${method.verb} ${openApiPath(method.path)}`
+
+const docsPageOf = (method: OpenSendMethod): string => {
+  const page = fillPath(APP_PATHS.DOCS_CLI_METHOD, {
+    resource: groupOf(method),
+    method: method.call,
+  })
+  return `${PRODUCT_SITE_URL}${page}`
+}
+
 export const methodHelpOf = (method: OpenSendMethod): CliMethodHelp => {
   const params = paramsOf(method)
   return {
     ...summaryOf(method),
     description: method.description,
+    request: requestLineOf(method),
+    docs: docsPageOf(method),
     arguments: params.map(kebabOf),
     flags: fieldsOf(method)
       .filter((field) => !params.includes(field.name))
@@ -96,6 +115,12 @@ const flagLines = (help: CliMethodHelp, width: number): string[] => {
   })
 }
 
+const requestLines = (help: CliMethodHelp, width: number): string[] => {
+  const parts = [cliMethodRequest(help.request), cliMethodDocs(help.docs)]
+  const line = parts.join(' ')
+  return line.length <= width ? [line] : parts
+}
+
 export const printMethodHelp = (io: CliIo, method: OpenSendMethod, json: boolean): void => {
   const help = methodHelpOf(method)
   if (json) {
@@ -113,6 +138,7 @@ export const printMethodHelp = (io: CliIo, method: OpenSendMethod, json: boolean
       ...(help.flags.length > 0 ? ['', CLI_FLAGS_HEADING, ...flagLines(help, width)] : []),
       '',
       ...(help.effect === OPENSEND_EFFECTS.DESTROY ? [CLI_DESTROY_NOTE] : []),
+      ...requestLines(help, width),
       CLI_METHOD_FOOT,
     ].join('\n'),
   )

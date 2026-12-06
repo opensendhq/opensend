@@ -327,6 +327,13 @@ export interface DocsMethodPageProps {
   resource: string
 }
 
+export interface DocsSameMethodProps {
+  method: DashboardDocsMethod
+  face: DocsFace
+  resource: string
+  className?: string
+}
+
 export interface DocsPiece {
   text: string
   quiet: boolean

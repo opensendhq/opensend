@@ -4,6 +4,11 @@ export const DASHBOARD_SDK_QUOTE: RegExp = /['\\\\]/g
 
 export const DASHBOARD_SDK_NEWLINE: RegExp = /\n/g
 
+export const DASHBOARD_SDK_SEE: string = '@see'
+
+export const dashboardSdkCallsLine = (verb: string, path: string): string =>
+  `Calls \`${verb} ${path}\`.`
+
 export const DASHBOARD_SDK_NEWLINE_ESCAPED: string = '\\n'
 
 export const DASHBOARD_SDK_METHODS_FILE: string = 'methods.generated.ts'
@@ -46,22 +51,16 @@ export const DASHBOARD_SDK_TYPE_NAMES: Record<string, string> = {
 }
 
 export const DASHBOARD_SDK_METHODS_HEAD: string[] = [
-  "import { OPENSEND_EFFECTS } from '#opensend/constants/methods'",
   "import type { OpenSendMethod } from '#opensend/types/interfaces/client'",
   '',
   'export const OPENSEND_METHODS: OpenSendMethod[] = [',
 ]
 
 export const DASHBOARD_SDK_INPUTS_HEAD: string[] = [
-  "import { OPENSEND_FIELD_KINDS } from '#opensend/constants/methods'",
   "import type { OpenSendInputField } from '#opensend/types/interfaces/methods'",
   '',
   'export const OPENSEND_INPUTS: Record<string, OpenSendInputField[]> = {',
 ]
-
-export const DASHBOARD_SDK_KINDS_NAME: string = 'OPENSEND_FIELD_KINDS'
-
-export const DASHBOARD_SDK_EFFECTS_NAME: string = 'OPENSEND_EFFECTS'
 
 export const DASHBOARD_SDK_ARRAY: string = 'array'
 

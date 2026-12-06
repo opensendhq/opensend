@@ -30,13 +30,6 @@ export interface ImagePreflightFile {
   accepts: readonly ImageMimeType[]
 }
 
-export interface ImageCrop {
-  x: number
-  y: number
-  width: number
-  height: number
-}
-
 export interface ImageCropShapes {
   CIRCLE: 'circle'
   ROUNDED: 'rounded'
@@ -46,13 +39,6 @@ export interface ImageCropShapes {
 export interface ImageCropFrame {
   aspect: number | null
   shape: ImageCropShape
-}
-
-export interface ImageRegion {
-  left: number
-  top: number
-  width: number
-  height: number
 }
 
 export interface ImageUploadPreset {

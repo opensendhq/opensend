@@ -9,6 +9,7 @@ import { fillPath } from '#api/constants/paths'
 import { refused } from '#api/lib/dashboard/errors'
 import { advanceImports } from '#api/lib/dashboard/import-run'
 import { dashboardPorts, vaultOf } from '#api/lib/dashboard/ports'
+import { webhookSecretOf } from '#api/lib/dashboard/webhook-delivery'
 import { demoSeed } from '#api/lib/dashboard/seed'
 import { d1DashboardStore } from '#api/lib/dashboard/store-d1'
 import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
@@ -111,7 +112,7 @@ describe.each(Object.keys(STORES))('an import from Resend on the %s store', (kin
   })
 
   test('brings an account over, and says what came and what did not', async () => {
-    const { call, finish, all, store } = worldWith()
+    const { call, finish, all, store, ports } = worldWith()
     const peopleBefore = (await store.get('workspaces', WS, WS))!.usage.contacts ?? 0
     const started = await call('POST', API_PATHS.DASHBOARD_IMPORTS, { apiKey: FAKE_RESEND_FULL_KEY })
     expect(started.status).toBe(200)
@@ -237,9 +238,10 @@ describe.each(Object.keys(STORES))('an import from Resend on the %s store', (kin
     expect(hook).toMatchObject({
       status: 'enabled',
       format: 'resend',
-      secret: FAKE_RESEND_HOOK_SECRET,
       events: ['email.sent', 'email.bounced'],
     })
+    expect(hook.secret).not.toBe(FAKE_RESEND_HOOK_SECRET)
+    expect(await webhookSecretOf(ports, hook)).toBe(FAKE_RESEND_HOOK_SECRET)
     const hookNotes = reportOf(done, 'webhooks').notes.map((note: any) => note.reason).join(' ')
     expect(hookNotes).toContain('contact.created')
 

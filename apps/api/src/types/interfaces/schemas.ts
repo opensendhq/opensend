@@ -4,7 +4,6 @@ export interface AvatarPlaceholders {
 }
 
 export interface UiPrefsLimits {
-  KEYS: number
   KEY: number
   STRING: number
   LIST: number

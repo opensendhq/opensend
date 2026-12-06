@@ -920,10 +920,13 @@ The API reference is generated, not written by hand. The panel asks the API for 
 methods (`methods.list`), `constants/dashboard-api.ts` says which namespaces belong to which page,
 `lib/dashboard-api.ts` turns a method into an action (the route, the call and its sample values)
 and `lib/design-system-api.ts` prints each one in the ten forms. A method added to the API shows
-up in the panel with no change here. The Agents and cURL forms are real: they name the MCP
-endpoint and the API address of the running app. The package, the class, the command and the
-environment variables of the other forms come from one constant, `DESIGN_SYSTEM_API_SLUG`, and
-those packages do not exist yet. The catalog keeps one written sample (`DESIGN_SYSTEM_API_RESOURCES`)
+up in the panel with no change here. The SDKs and MCP tabs list only the methods that surface
+has (no SDK call for the six only a signed-in person may call, no command or tool for a method
+that is not a tool), and the MCP snippet is the `name` and `arguments` of a `tools/call`. The
+Agents and cURL forms are real: they name the MCP endpoint and the API address of the running
+app. The package, the class, the command and the environment variables of the other forms come
+from one constant, `DESIGN_SYSTEM_API_SLUG`: the SDK is on npm as `@open-send/sdk`, and the
+command line is not published yet. The catalog keeps one written sample (`DESIGN_SYSTEM_API_RESOURCES`)
 so the reference component can be shown without an API.
 
 New screens are added as new routes built on the shell. The old screens and their sidebar are left

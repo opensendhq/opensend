@@ -6,10 +6,12 @@ import {
   OPENSEND_HTTP_SCHEME,
   OPENSEND_HTTPS_SCHEME,
   OPENSEND_INVALID_ADDRESS,
+  OPENSEND_INVALID_KEY,
   OPENSEND_INVALID_TIMEOUT,
   OPENSEND_LOOPBACK_NAMES,
   OPENSEND_TIMEOUT_MAX,
   OPENSEND_KEY_ENV,
+  OPENSEND_KEY_PATTERN,
   OPENSEND_MISSING_KEY,
   OPENSEND_TIMEOUT_MS,
   OPENSEND_TRAILING_SLASHES,
@@ -64,6 +66,7 @@ const configOf = (apiKey: string | undefined, options: OpenSendOptions): OpenSen
   if (inBrowser()) throw missing(OPENSEND_BROWSER_REFUSED, OPENSEND_ERROR_CODES.BROWSER)
   const key = (apiKey ?? fromEnv(OPENSEND_KEY_ENV) ?? '').trim()
   if (!key) throw missing(OPENSEND_MISSING_KEY, OPENSEND_ERROR_CODES.MISSING_KEY)
+  if (!OPENSEND_KEY_PATTERN.test(key)) throw invalid(OPENSEND_INVALID_KEY)
   const given = (options.baseUrl ?? fromEnv(OPENSEND_URL_ENV) ?? '')
     .trim()
     .replace(OPENSEND_TRAILING_SLASHES, '')

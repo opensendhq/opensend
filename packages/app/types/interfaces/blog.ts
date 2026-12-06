@@ -180,12 +180,6 @@ export interface BlogCoverRowsProps {
   className?: string
 }
 
-export interface BlogShellProps {
-  label: string
-  crumbs?: ReactNode
-  children: ReactNode
-}
-
 export interface BlogMetaInput {
   title: string
   description: string

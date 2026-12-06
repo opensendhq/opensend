@@ -11,6 +11,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { methodHelpOf } from '@open-send/cli/help'
 import { runCli } from '@open-send/cli/run'
 import {
   CLI_BIN,
@@ -30,14 +31,17 @@ import { OPENSEND_INPUTS } from '@open-send/sdk/constants/inputs.generated'
 import { OPENSEND_METHODS } from '@open-send/sdk/constants/methods.generated'
 import { API_PATHS } from '#api/constants/api-paths'
 import { APP_PATHS } from '#api/constants/app-paths'
+import { fillPath, openApiPath } from '#api/constants/paths'
 import {
   PRODUCT_API_URL,
   PRODUCT_DOMAIN,
   PRODUCT_KEY_PREFIX,
+  PRODUCT_SITE_URL,
   PRODUCT_SLUG,
 } from '#api/constants/product-config'
 import { valuesOf } from '#api/constants/sets'
 import { dashboardToolName } from '#api/lib/dashboard/catalog'
+import { docsResourceId } from '#api/lib/dashboard/docs-reference'
 import { dashboardToolMethods } from '#api/lib/dashboard/methods'
 import { dashboardPorts } from '#api/lib/dashboard/ports'
 import { signedWith } from '#api/lib/dashboard/seal'
@@ -167,6 +171,10 @@ describe('the command line', () => {
     for (const code of Object.values(CLI_EXITS)) expect(readme).toContain(`| ${code} |`)
     for (const client of CLI_MCP_CLIENTS) expect(readme).toContain(client.name)
     expect(readme.includes('\u2014')).toBe(false)
+    expect(readme.split('\n')[0]).toBe(`# ${CLI_PACKAGE}`)
+    expect(readme).toContain(`${PRODUCT_SITE_URL}${fillPath(APP_PATHS.DOCS_TOPIC, { topic: 'commands' })}`)
+    expect(readme).toContain('`--dry-run` prints the request')
+    for (const text of [readme, manifest.description]) expect(text).not.toContain('Every action')
   })
 
   test('carries one version, in its constant and in both manifests', () => {
@@ -505,6 +513,47 @@ describe('the command line', () => {
     expect(help.out[0]).toContain('--no-browser')
   })
 
+  test('waits for the answer that carries its own state, and cleans what the browser says', async () => {
+    const { fetcher, browser } = await served()
+    const authorizeOf = async (run: ReturnType<typeof terminal>) => {
+      for (let tries = 0; tries < 100 && !run.err.join('\n').includes(API_PATHS.DASHBOARD_OAUTH_AUTHORIZE); tries += 1) {
+        await Bun.sleep(10)
+      }
+      return run.err.join('\n').split(/\s+/).find((word) => word.includes(API_PATHS.DASHBOARD_OAUTH_AUTHORIZE))!
+    }
+
+    const patient = terminal(fetcher, { answer: '' })
+    const waiting = runCli(['login', '--api-url', ORIGIN, '--no-browser', '--profile', 'patient'], patient.io)
+    const shown = await authorizeOf(patient)
+    const asked = new URL(shown).searchParams
+    const callback = asked.get('redirect_uri')!
+    const state = asked.get('state')!
+    const near = `${state[0] === 'A' ? 'B' : 'A'}${state.slice(1)}`
+    const stray = [
+      `${callback}?error=${encodeURIComponent('\u001b]0;pwned\u0007')}`,
+      `${callback}?state=wrong&error=access_denied`,
+      `${callback}?state=${near}&error=access_denied`,
+      `${callback}?state=${near}&code=stolen`,
+      `${callback}?code=stolen`,
+      `${new URL(callback).origin}/elsewhere?state=${state}&code=stolen`,
+    ]
+    for (const address of stray) expect((await fetch(address)).status).toBe(404)
+    await browser(true)(shown)
+    expect(await waiting).toBe(0)
+    expect(patient.err.join('\n')).not.toContain('pwned')
+
+    const denied = terminal(fetcher, { answer: '' })
+    const refusing = runCli(['login', '--api-url', ORIGIN, '--no-browser', '--json'], denied.io)
+    const page = new URL(await authorizeOf(denied)).searchParams
+    const said = encodeURIComponent('\u001b]0;pwned\u0007access_denied‮')
+    const answered = await fetch(`${page.get('redirect_uri')}?state=${page.get('state')}&error=${said}`)
+    expect(answered.status).toBe(200)
+    expect(await refusing).toBe(CLI_EXITS.AUTH)
+    const message = JSON.parse(denied.err.at(-1)!).error.message as string
+    expect(message).toContain('access_denied')
+    for (const mark of ['\u001b', '\u0007', '‮']) expect(message).not.toContain(mark)
+  })
+
   test('holds up against the cases a review found', async () => {
     const { fetcher, key, seen, made } = await served()
     const env = keyed(key)
@@ -545,6 +594,11 @@ describe('the command line', () => {
     expect(shown.out[0]).not.toContain('\u001b')
     expect(shown.out[0]).not.toContain('\u0007')
     expect(shown.out[0]).not.toContain('‮')
+    const hostile = answering(400, { error: { message: '\u001b]0;pwned\u0007 Refused‮', code: 'bad\u001b[2J' } })
+    const refusedText = terminal(hostile, { env })
+    expect(await runCli(['domains', 'list'], refusedText.io)).toBe(CLI_EXITS.FAILED)
+    expect(refusedText.err.join('\n')).toContain('Refused')
+    for (const mark of ['\u001b', '\u0007', '‮']) expect(refusedText.err.join('\n')).not.toContain(mark)
 
     const whole = terminal(fetcher, { env })
     await runCli(['emails', 'list', '--limit', '100'], whole.io)
@@ -735,6 +789,31 @@ describe('the command line', () => {
     expect(sent).toHaveLength(1)
   })
 
+  test('follows no redirect, so neither a key nor a sign-in code goes to another address', async () => {
+    const modes: Array<string | undefined> = []
+    const moved = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+      modes.push(init?.redirect)
+      return new Response(null, { status: 307, headers: { location: 'https://elsewhere.example/v1/mcp' } })
+    }) as unknown as typeof fetch
+
+    const login = terminal(moved, { answer: '' })
+    expect(await runCli(['login', '--api-url', ORIGIN, '--no-browser'], login.io)).toBe(CLI_EXITS.UNREACHABLE)
+    expect(login.err.join('\n')).toContain(`The API at ${ORIGIN} answered with a redirect`)
+
+    const lines = [
+      JSON.stringify({ jsonrpc: '2.0', id: 4, method: 'tools/list' }),
+      JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }),
+    ]
+    const bridge = terminal(moved, { env: keyed(`${PRODUCT_KEY_PREFIX}moved`), lines })
+    expect(await runCli(['mcp', 'serve'], bridge.io)).toBe(0)
+    expect(bridge.out).toHaveLength(1)
+    expect(JSON.parse(bridge.out[0]!)).toMatchObject({
+      id: 4,
+      error: { code: -32000, message: expect.stringContaining(`The API at ${ORIGIN} answered with a redirect`) },
+    })
+    expect(modes).toEqual(['manual', 'manual', 'manual'])
+  })
+
   test('keeps the cases the release review found from failing quietly', async () => {
     const { fetcher, key, browser } = await served()
     const env = keyed(key)
@@ -825,17 +904,44 @@ describe('the command line', () => {
     expect(method.out[0]).toContain('Usage: opensend emails send [flags]')
     expect(method.out[0]).toContain('--to <a,b> (needed)')
     expect(method.out[0]).toContain('--scheduled-at <text>')
+    expect(method.out[0]).toContain(`Request: POST /v1/emails. Docs: ${PRODUCT_SITE_URL}/docs/cli/emails/send`)
     const removal = terminal(fetch, { tty: true })
     await runCli(['help', 'domains', 'remove'], removal.io)
     expect(removal.out[0]).toContain('Usage: opensend domains remove <id>')
     expect(removal.out[0]).toContain('--yes')
+    expect(removal.out[0]).toContain(`Request: DELETE /v1/domains/{id}. Docs: ${PRODUCT_SITE_URL}/docs/cli/domains/remove`)
+    const narrow = terminal(fetch, { tty: true, columns: 80 })
+    await runCli(['templates', 'restore', '--help'], narrow.io)
+    const lines = narrow.out[0]!.split('\n')
+    const asks = lines.indexOf('Request: POST /v1/templates/{id}/versions/{version}/restore.')
+    expect(asks).toBeGreaterThan(0)
+    expect(lines.slice(asks + 1, asks + 3)).toEqual([
+      `Docs: ${PRODUCT_SITE_URL}/docs/cli/templates/restore`,
+      'Every command also takes --json, --input, --dry-run and --profile.',
+    ])
     const group = terminal(fetch, { tty: true })
     await runCli(['emails'], group.io)
     expect(group.out[0]).toContain('Usage: opensend emails <action>')
     expect(group.out[0]).toContain('Cancel email')
     const json = terminal(fetch)
     await runCli(['templates', 'version', '--help', '--json'], json.io)
-    expect(JSON.parse(json.out[0]!)).toMatchObject({ command: 'opensend templates version', arguments: ['id', 'version'], tool: 'templates_version' })
+    expect(JSON.parse(json.out[0]!)).toMatchObject({
+      command: 'opensend templates version',
+      arguments: ['id', 'version'],
+      tool: 'templates_version',
+      request: 'GET /v1/templates/{id}/versions/{version}',
+      docs: `${PRODUCT_SITE_URL}/docs/cli/templates/version`,
+    })
+    const declared = new Map(dashboardToolMethods().map((one) => [one.name, one]))
+    for (const command of OPENSEND_METHODS.filter((one) => one.tool !== null)) {
+      const source = declared.get(command.name)!
+      const help = methodHelpOf(command)
+      expect({ name: command.name, request: help.request, docs: help.docs }).toEqual({
+        name: command.name,
+        request: `${source.http.method} ${openApiPath(source.http.path)}`,
+        docs: `${PRODUCT_SITE_URL}${fillPath(APP_PATHS.DOCS_CLI_METHOD, { resource: docsResourceId(source.namespace), method: source.call })}`,
+      })
+    }
     const flags = terminal(fetch)
     await runCli(['help', 'emails', 'send', '--json'], flags.io)
     expect(JSON.parse(flags.out[0]!).flags).toContainEqual(expect.objectContaining({ flag: '--to', kind: 'list', required: true }))

@@ -8,11 +8,10 @@ import {
   DESIGN_SYSTEM_VIEW_DEFAULT,
   DESIGN_SYSTEM_VIEW_ITEMS,
 } from '@/constants/design-system'
-import { Code, FileCode, TextAlignLeft } from '@phosphor-icons/react'
 import { PageTabs } from '@repo/ui/components/page-tabs'
 import { Pagination } from '@repo/ui/components/pagination'
 import { SegmentedTabs } from '@repo/ui/components/segmented-tabs'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@repo/ui/components/tabs'
+import { TabsContent } from '@repo/ui/components/tabs'
 import { PAGE_SIZES } from '@repo/ui/constants/lib'
 import type { PageSize } from '@repo/ui/types/types/lib'
 import { useState } from 'react'
@@ -51,7 +50,7 @@ export function DesignSystemTabs() {
           <span className="text-muted-foreground font-mono text-xs">iconOnly</span>
         </div>
       </DesignSystemExample>
-      <DesignSystemExample title="Page tabs" uses={['page-tabs']} bodyClassName="block">
+      <DesignSystemExample title="Page tabs" uses={['page-tabs', 'tabs']} bodyClassName="block">
         <PageTabs
           items={DESIGN_SYSTEM_PAGE_TAB_ITEMS}
           defaultValue={DESIGN_SYSTEM_TAB_DEFAULT}
@@ -71,33 +70,6 @@ export function DesignSystemTabs() {
             Endpoints that hear about every delivery event.
           </TabsContent>
         </PageTabs>
-      </DesignSystemExample>
-      <DesignSystemExample title="Tabs" uses={['tabs']} bodyClassName="block">
-        <Tabs defaultValue="html">
-          <TabsList>
-            <TabsTrigger value="html">
-              <Code aria-hidden />
-              HTML
-            </TabsTrigger>
-            <TabsTrigger value="text">
-              <TextAlignLeft aria-hidden />
-              Plain text
-            </TabsTrigger>
-            <TabsTrigger value="source">
-              <FileCode aria-hidden />
-              Source
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="html" className="text-muted-foreground mt-4 text-sm">
-            The message as a mail app draws it.
-          </TabsContent>
-          <TabsContent value="text" className="text-muted-foreground mt-4 text-sm">
-            The text part, for apps that show nothing else.
-          </TabsContent>
-          <TabsContent value="source" className="text-muted-foreground mt-4 text-sm">
-            Every header and every byte, as it left.
-          </TabsContent>
-        </Tabs>
       </DesignSystemExample>
       <DesignSystemExample title="Pagination" uses={['pagination']} bodyClassName="block">
         <Pagination

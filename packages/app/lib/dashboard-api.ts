@@ -4,6 +4,7 @@ import {
   DASHBOARD_API_LEADING_SLASH,
   DASHBOARD_API_SECTIONS,
 } from '@/constants/dashboard-api'
+import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import type { DashboardScreenEntry } from '@/types/interfaces/dashboard'
 import type { DashboardScreen } from '@/types/types/dashboard'
 import type {
@@ -31,6 +32,11 @@ const paramsOf = (sample: Record<string, unknown>): DesignSystemApiParams | unde
   return shown.length > 0 ? Object.fromEntries(shown) : undefined
 }
 
+const inSdk = (name: string): boolean =>
+  DOCS_INDEX.resources.some((resource) =>
+    resource.methods.some((method) => method.name === name && method.sdk),
+  )
+
 const operationOf = (method: DashboardApiMethod): DesignSystemApiOperation => {
   const id = method.sample[DASHBOARD_API_ID_FIELD]
   const target = typeof id === 'string' ? id : undefined
@@ -46,6 +52,8 @@ const operationOf = (method: DashboardApiMethod): DesignSystemApiOperation => {
     namespace: method.namespace,
     target,
     params: paramsOf(method.sample),
+    tool: method.tool,
+    sdk: inSdk(method.name),
   }
 }
 

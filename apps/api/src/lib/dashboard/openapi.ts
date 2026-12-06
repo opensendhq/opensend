@@ -1,20 +1,34 @@
+import { APP_PATHS } from '#api/constants/app-paths'
 import {
   DASHBOARD_API_VERSION,
   DASHBOARD_BEARER_SCHEME,
   DASHBOARD_BODY_METHODS,
   DASHBOARD_ERROR_RESPONSES,
   DASHBOARD_JSON_TYPE,
+  DASHBOARD_OPENAPI_IDEMPOTENCY_DETAIL,
+  DASHBOARD_OPENAPI_IDEMPOTENCY_HEADER,
+  DASHBOARD_OPENAPI_REFERENCE,
   DASHBOARD_OPENAPI_VERSION,
   DASHBOARD_PATH_PARAMETER,
 } from '#api/constants/dashboard'
-import { openApiPath } from '#api/constants/paths'
+import { DASHBOARD_IDEMPOTENCY_FIELD } from '#api/constants/dashboard-emails'
+import { DOCS_PATHS } from '#api/constants/docs-paths'
+import { fillPath, openApiPath } from '#api/constants/paths'
 import { PRODUCT_NAME } from '#api/constants/product-config'
-import { dashboardToolName, methodSchemaOf } from '#api/lib/dashboard/catalog'
+import {
+  dashboardCommandOf,
+  dashboardDocsPlaceOf,
+  dashboardSdkCallOf,
+  dashboardToolName,
+  methodSchemaOf,
+} from '#api/lib/dashboard/catalog'
 import type { DashboardMethod } from '#api/types/interfaces/dashboard'
 import type {
   DashboardJsonSchema,
   DashboardOpenApiDocument,
   DashboardOpenApiOperation,
+  DashboardOpenApiParameter,
+  DashboardOpenApiReach,
   DashboardOpenApiResponse,
   DashboardSplitInput,
 } from '#api/types/interfaces/dashboard-surfaces'
@@ -71,10 +85,27 @@ const failureResponses = (): Record<string, DashboardOpenApiResponse> =>
     ]),
   )
 
+const idempotencyHeaderOf = (input: DashboardJsonSchema): DashboardOpenApiParameter[] => {
+  const field = input.properties?.[DASHBOARD_IDEMPOTENCY_FIELD]
+  if (!field) return []
+  return [
+    {
+      name: DASHBOARD_OPENAPI_IDEMPOTENCY_HEADER,
+      in: 'header',
+      required: false,
+      description: DASHBOARD_OPENAPI_IDEMPOTENCY_DETAIL,
+      schema: field,
+    },
+  ]
+}
+
+const docsOf = (method: DashboardMethod, appUrl: string): string =>
+  `${appUrl}${fillPath(APP_PATHS.DOCS_API_METHOD, dashboardDocsPlaceOf(method))}`
+
 const operationOf = (
   method: DashboardMethod,
   path: string,
-  tool: boolean,
+  reach: DashboardOpenApiReach,
 ): DashboardOpenApiOperation => {
   const input = methodSchemaOf(method.input)
   const split = splitInput(path, input)
@@ -101,6 +132,7 @@ const operationOf = (
             required: required.includes(name),
             schema: split.rest.properties?.[name] ?? {},
           }))),
+      ...idempotencyHeaderOf(input),
     ],
     ...(carriesBody && split.restNames.length > 0
       ? {
@@ -122,9 +154,13 @@ const operationOf = (
       },
       ...failureResponses(),
     },
+    ...(reach.appUrl ? { externalDocs: { url: docsOf(method, reach.appUrl) } } : {}),
     'x-scope': method.scope,
     'x-effect': method.effect,
-    ...(tool ? { 'x-tool': dashboardToolName(method) } : {}),
+    ...(reach.sdk ? { 'x-sdk': dashboardSdkCallOf(method) } : {}),
+    ...(reach.tool
+      ? { 'x-tool': dashboardToolName(method), 'x-command': dashboardCommandOf(method) }
+      : {}),
   }
 }
 
@@ -134,11 +170,18 @@ const verbOf = (method: DashboardHttpMethod): Lowercase<DashboardHttpMethod> =>
 export const dashboardOpenApi = (
   methods: readonly DashboardMethod[],
   tools: readonly DashboardMethod[],
+  sdk: readonly DashboardMethod[],
+  appUrl: string | null,
 ): DashboardOpenApiDocument => {
   const paths: DashboardOpenApiDocument['paths'] = {}
   for (const method of methods) {
     const path = openApiPath(method.http.path)
-    paths[path] = { ...paths[path], [verbOf(method.http.method)]: operationOf(method, path, tools.includes(method)) }
+    const reach: DashboardOpenApiReach = {
+      tool: tools.includes(method),
+      sdk: sdk.includes(method),
+      appUrl,
+    }
+    paths[path] = { ...paths[path], [verbOf(method.http.method)]: operationOf(method, path, reach) }
   }
   return {
     openapi: DASHBOARD_OPENAPI_VERSION,
@@ -148,6 +191,14 @@ export const dashboardOpenApi = (
       description:
         'Every method the dashboard uses, with the same checks. Send an API key as a Bearer token.',
     },
+    ...(appUrl
+      ? {
+          externalDocs: {
+            description: DASHBOARD_OPENAPI_REFERENCE,
+            url: `${appUrl}${DOCS_PATHS.API}`,
+          },
+        }
+      : {}),
     tags: [...new Set(methods.map((method) => method.namespace))].map((name) => ({ name })),
     paths,
     components: {

@@ -7,10 +7,14 @@ import {
   DASHBOARD_OBJECTS,
   DASHBOARD_SCOPES,
 } from '#api/constants/dashboard-sets'
-import type { DashboardJsonSchema } from '#api/types/interfaces/dashboard-surfaces'
+import type {
+  DashboardDocsPlace,
+  DashboardJsonSchema,
+} from '#api/types/interfaces/dashboard-surfaces'
 import type { DashboardMethod } from '#api/types/interfaces/dashboard'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { DASHBOARD_CAMEL_HUMP } from '#api/constants/dashboard'
+import { PRODUCT_SLUG } from '#api/constants/product-config'
 import { API_PATHS } from '#api/constants/api-paths'
 import { zodToJsonSchema } from 'zod-to-json-schema'
 import { listOf } from '#api/lib/dashboard/schemas'
@@ -56,6 +60,23 @@ export const methodListInput = z.object({
 
 export const dashboardToolName = (method: DashboardMethod): string =>
   `${method.namespace}_${method.call}`.replace(DASHBOARD_CAMEL_HUMP, '_$1').toLowerCase()
+
+export const dashboardKebab = (name: string): string =>
+  name.replace(DASHBOARD_CAMEL_HUMP, '-$1').toLowerCase()
+
+export const dashboardSdkCallOf = (method: DashboardMethod): string =>
+  `${PRODUCT_SLUG}.${method.namespace}.${method.call}`
+
+export const dashboardCommandOf = (method: DashboardMethod): string =>
+  `${PRODUCT_SLUG} ${dashboardKebab(method.namespace)} ${dashboardKebab(method.call)}`
+
+export const dashboardRouteOf = (method: DashboardMethod): string =>
+  `${method.http.method} ${openApiPath(method.http.path)}`
+
+export const dashboardDocsPlaceOf = (method: DashboardMethod): DashboardDocsPlace => ({
+  resource: dashboardKebab(method.namespace),
+  method: method.call,
+})
 
 export const methodSchemaOf = (schema: z.ZodTypeAny): DashboardJsonSchema =>
   zodToJsonSchema(schema, { $refStrategy: 'none' }) as DashboardJsonSchema

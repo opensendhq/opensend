@@ -26,7 +26,6 @@ export function UnitInput({
     problem,
     errorId,
     text,
-    pending,
     markFocused,
     options,
     scrub,
@@ -45,7 +44,6 @@ export function UnitInput({
           </span>
         )}
         <input
-          data-native-undo={pending ? '' : undefined}
           value={text}
           placeholder={placeholder}
           aria-label={ariaLabel}

@@ -1,7 +1,4 @@
-import type {
-  DesignSystemMediaAttachment,
-  DesignSystemMediaPhoto,
-} from '@/types/interfaces/design-system-media'
+import type { DesignSystemMediaAttachment } from '@/types/interfaces/design-system-media'
 
 export const DESIGN_SYSTEM_MEDIA_PHOTO_SVG: string = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640">
   <defs>
@@ -16,17 +13,6 @@ export const DESIGN_SYSTEM_MEDIA_PHOTO_SVG: string = `<svg xmlns="http://www.w3.
   <path d="M0 470 240 300l170 120 130-90 420 250v60H0z" fill="#1f2937"/>
   <path d="M0 540 300 420l260 110 160-60 240 90v80H0z" fill="#111827"/>
 </svg>`
-
-export const DESIGN_SYSTEM_MEDIA_PHOTO_URL: string = `data:image/svg+xml,${encodeURIComponent(
-  DESIGN_SYSTEM_MEDIA_PHOTO_SVG,
-)}`
-
-export const DESIGN_SYSTEM_MEDIA_PHOTO: DesignSystemMediaPhoto = {
-  name: 'sample-photo.png',
-  type: 'image/png',
-  width: 960,
-  height: 640,
-}
 
 export const DESIGN_SYSTEM_MEDIA_MARK_SVG: string = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <rect width="64" height="64" rx="14" fill="#3b9eff"/>

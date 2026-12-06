@@ -4,6 +4,7 @@ import {
   OPENSEND_HEX_RADIX,
   OPENSEND_HMAC,
   OPENSEND_HMAC_USES,
+  OPENSEND_INVALID_TOLERANCE,
   OPENSEND_MS_PER_SECOND,
   OPENSEND_SIGNATURE_BODY,
   OPENSEND_SIGNATURE_MISSING,
@@ -53,6 +54,16 @@ const isEvent = (value: unknown): value is OpenSendWebhookEvent =>
   typeof value.type === 'string'
 
 export const verifyWebhook = async (check: OpenSendWebhookCheck): Promise<OpenSendWebhookEvent> => {
+  const tolerance = check.toleranceSeconds ?? OPENSEND_SIGNATURE_TOLERANCE_S
+  const now = check.now ?? Date.now()
+  if (!Number.isFinite(tolerance) || tolerance < 0 || !Number.isFinite(now)) {
+    throw new OpenSendError(OPENSEND_INVALID_TOLERANCE, {
+      status: null,
+      code: OPENSEND_ERROR_CODES.INVALID_OPTION,
+      type: null,
+      requestId: null,
+    })
+  }
   const parts = (check.signature ?? '')
     .split(OPENSEND_SIGNATURE_PART)
     .map((part) => part.trim().split(OPENSEND_SIGNATURE_PAIR))
@@ -64,8 +75,7 @@ export const verifyWebhook = async (check: OpenSendWebhookCheck): Promise<OpenSe
   if (!seconds || !Number.isFinite(at) || given.length === 0) {
     throw refused(OPENSEND_SIGNATURE_MISSING)
   }
-  const tolerance = check.toleranceSeconds ?? OPENSEND_SIGNATURE_TOLERANCE_S
-  const drift = Math.abs((check.now ?? Date.now()) / OPENSEND_MS_PER_SECOND - at)
+  const drift = Math.abs(now / OPENSEND_MS_PER_SECOND - at)
   if (drift > tolerance) throw refused(OPENSEND_SIGNATURE_OLD)
 
   if (!check.secret) throw refused(OPENSEND_SIGNATURE_NO_SECRET)

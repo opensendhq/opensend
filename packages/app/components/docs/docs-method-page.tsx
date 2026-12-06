@@ -4,14 +4,15 @@ import { DocsFaceSwitch } from '@/components/docs/docs-face-switch'
 import { DocsFields } from '@/components/docs/docs-fields'
 import { DocsHeading } from '@/components/docs/docs-heading'
 import { DocsPager } from '@/components/docs/docs-pager'
+import { DocsSameMethod } from '@/components/docs/docs-same-method'
 import { DocsTester } from '@/components/docs/docs-tester'
 import { DocsText } from '@/components/docs/docs-text'
 import {
-  DOCS_CODE_CLASS,
   DOCS_COLUMN_CLASS,
   DOCS_FACES,
   DOCS_JSON,
   DOCS_LEDE_CLASS,
+  DOCS_META_ROW_CLASS,
   DOCS_PARAGRAPH_CLASS,
   DOCS_RETURNS_ID,
   DOCS_SECTION_CLASS,
@@ -58,7 +59,9 @@ export function DocsMethodPage({ method, face, resource }: DocsMethodPageProps) 
               items={docsCrumbsOf(docsPlaceOf(pathname))}
               className="overflow-hidden"
             />
-            <DocsCopyPage markdown={(origin) => docsMethodMarkdown(method, origin, face)} />
+            <DocsCopyPage
+              markdown={(origin) => docsMethodMarkdown(method, resource, origin, face)}
+            />
           </div>
           <h1 className={cn(DOCS_TITLE_CLASS, 'mt-4')}>{method.title}</h1>
           <p className={DOCS_LEDE_CLASS}>
@@ -85,7 +88,8 @@ export function DocsMethodPage({ method, face, resource }: DocsMethodPageProps) 
               }
             />
           </div>
-          <div className="text-muted-foreground mt-4 flex flex-wrap items-center gap-2 text-[13px]">
+          <DocsSameMethod method={method} face={face} resource={resource} className="mt-3" />
+          <div className={cn(DOCS_META_ROW_CLASS, 'mt-4')}>
             <span>{m['docs.method.scope']()}</span>
             <ScopeChip scope={method.scope} />
             {(face === DOCS_FACES.MCP || face === DOCS_FACES.CLI) && effect ? (
@@ -93,12 +97,6 @@ export function DocsMethodPage({ method, face, resource }: DocsMethodPageProps) 
             ) : null}
             {method.signedIn ? (
               <Badge variant="outlineWarn">{m['docs.method.signedIn']()}</Badge>
-            ) : null}
-            {face === DOCS_FACES.SDK && method.command ? (
-              <span className="flex min-w-0 items-center gap-2 sm:ml-2">
-                <span>{m['docs.method.command']()}</span>
-                <code className={cn(DOCS_CODE_CLASS, 'truncate')}>{method.command}</code>
-              </span>
             ) : null}
           </div>
           {method.signedIn ? (

@@ -3,8 +3,6 @@ export interface ReleaseOnlys {
   CLI: 'cli'
 }
 
-export type ReleaseOnly = ReleaseOnlys[keyof ReleaseOnlys]
-
 export interface ReleaseTrack {
   code: string
   entry: string | null

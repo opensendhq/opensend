@@ -28,7 +28,7 @@ export function ColorInput({
   'aria-label': ariaLabel,
   className,
 }: ColorInputProps) {
-  const { draft, setDraft, text, pending, markFocused, markBlurred } = useFieldDraft(value ?? '')
+  const { draft, setDraft, text, markFocused, markBlurred } = useFieldDraft(value ?? '')
   const problem = draft === null ? null : (colourValueProblem(draft) ?? invalid ?? null)
   const generated = useId()
   const errorId = `${generated}-error`
@@ -57,7 +57,7 @@ export function ColorInput({
               style={value ? { backgroundColor: value } : undefined}
             />
           </PopoverTrigger>
-          <PopoverContent data-undo-scope="" align="start" className="flex w-60 flex-col gap-3 p-3">
+          <PopoverContent align="start" className="flex w-60 flex-col gap-3 p-3">
             <ColorPicker value={colourToHex(value) ?? COLOR_INPUT_EMPTY_HEX} onChange={choose} />
             {swatches && swatches.length > 0 && (
               <div className="flex flex-col gap-1.5">
@@ -79,7 +79,6 @@ export function ColorInput({
           </PopoverContent>
         </Popover>
         <input
-          data-native-undo={pending ? '' : undefined}
           value={text}
           placeholder={placeholder}
           aria-label={ariaLabel}

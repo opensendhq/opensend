@@ -7,6 +7,8 @@ import {
   CLI_LOOPBACK_NAMES,
   CLI_MS_PER_SECOND,
   CLI_READ_VERB,
+  CLI_REDIRECT_FROM,
+  CLI_REDIRECT_TO,
   CLI_RETRY_AFTER_HEADER,
   CLI_RETRY_BASE_MS,
   CLI_RETRY_MAX_MS,
@@ -46,6 +48,9 @@ export const siteOf = (address: string): string =>
 
 export const keysPageOf = (address: string): string =>
   `${siteOf(address)}${APP_PATHS.DASHBOARD_API_KEYS}`
+
+export const redirected = (answer: Response): boolean =>
+  answer.status >= CLI_REDIRECT_FROM && answer.status < CLI_REDIRECT_TO
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 

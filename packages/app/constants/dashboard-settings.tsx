@@ -458,6 +458,12 @@ export const DASHBOARD_SETTINGS_CONNECTIONS: DashboardSettingsConnection[] = [
   },
 ]
 
+export const DASHBOARD_SETTINGS_SDK_INSTALL: string = `npm install ${DOCS_INDEX.sdk.package}`
+
+export const DASHBOARD_SETTINGS_SDK_INSTALL_CAPTION: string = 'Install it'
+
+export const DASHBOARD_SETTINGS_SDK_INSTALL_COPY: string = 'Copy the command'
+
 export const dashboardSettingsCliCommands = (published: boolean): string =>
   [
     ...(published ? [`npm install --global ${DOCS_INDEX.cli.package}`] : []),

@@ -13,7 +13,7 @@ export function useUnitInput({ value, onChange, units, keywords, min }: UseUnitI
   const step = UNIT_STEPS[unit] ?? 1
   const clamp = (amount: number) => (min === undefined ? amount : Math.max(min, amount))
 
-  const { draft, setDraft, text, pending, markFocused, markBlurred } = useFieldDraft(shown)
+  const { draft, setDraft, text, markFocused, markBlurred } = useFieldDraft(shown)
   const rules = { units, keywords, min, defaultUnit: unit }
   const problem = draft === null ? null : lengthValueProblem(draft, rules)
   const generated = useId()
@@ -36,5 +36,5 @@ export function useUnitInput({ value, onChange, units, keywords, min }: UseUnitI
 
   const options = [...units, ...(keywords ?? [])]
 
-  return { keyword, unit, problem, errorId, text, pending, markFocused, options, ...actions }
+  return { keyword, unit, problem, errorId, text, markFocused, options, ...actions }
 }

@@ -230,6 +230,12 @@ export const DOCS_LIST_CLASS: string =
 export const DOCS_CODE_CLASS: string =
   'bg-muted text-foreground rounded-[5px] px-1.5 py-0.5 font-mono text-[0.86em] break-words'
 
+export const DOCS_META_ROW_CLASS: string =
+  'text-muted-foreground flex flex-wrap items-center gap-2 text-[13px]'
+
+export const DOCS_SAME_LINK_CLASS: string =
+  'hover:text-foreground focus-visible:ring-ring flex min-w-0 items-center gap-1.5 rounded-sm no-underline outline-none transition-hover focus-visible:ring-2'
+
 export const DOCS_LINK_CLASS: string =
   '[&_a]:text-foreground [&_a]:underline [&_a]:decoration-border [&_a]:underline-offset-4 [&_a]:hover:decoration-foreground'
 

@@ -6,6 +6,8 @@ import type {
 
 type None<Found extends never> = Found
 
+type Some<Found extends true> = Found
+
 type Gone<Published, Current> = {
   [Namespace in keyof Published]: Namespace extends keyof Current
     ? {
@@ -25,6 +27,10 @@ type Unfit<From, To> = {
       : `${Namespace & string}.${Call & string}`
   }[keyof From[Namespace] & keyof To[Namespace]]
 }[keyof From & keyof To]
+
+export type PublishedTypesAreRecorded = Some<
+  keyof PublishedInputs extends never ? false : keyof PublishedOutputs extends never ? false : true
+>
 
 export type PublishedMethodsRemain = None<Gone<PublishedInputs, OpenSendInputs>>
 

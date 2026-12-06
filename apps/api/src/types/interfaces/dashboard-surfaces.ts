@@ -4,6 +4,7 @@ import type {
   DashboardHttpMethod,
   DashboardRpcCode,
 } from '#api/types/types/dashboard-sets'
+import type { DashboardSurfaceValue } from '#api/types/types/dashboard-surfaces'
 
 export interface DashboardJsonSchema {
   type?: string | string[]
@@ -51,7 +52,24 @@ export interface DashboardOpenApiParameter {
   name: string
   in: string
   required: boolean
+  description?: string
   schema: DashboardJsonSchema
+}
+
+export interface DashboardOpenApiExternalDocs {
+  description?: string
+  url: string
+}
+
+export interface DashboardOpenApiReach {
+  tool: boolean
+  sdk: boolean
+  appUrl: string | null
+}
+
+export interface DashboardDocsPlace {
+  resource: string
+  method: string
 }
 
 export interface DashboardOpenApiMedia {
@@ -78,9 +96,12 @@ export interface DashboardOpenApiOperation {
   parameters: DashboardOpenApiParameter[]
   requestBody?: DashboardOpenApiBody
   responses: Record<string, DashboardOpenApiResponse>
+  externalDocs?: DashboardOpenApiExternalDocs
   'x-scope': string
   'x-effect': string
+  'x-sdk'?: string
   'x-tool'?: string
+  'x-command'?: string
 }
 
 export interface DashboardOpenApiInfo {
@@ -107,6 +128,7 @@ export interface DashboardOpenApiComponents {
 export interface DashboardOpenApiDocument {
   openapi: string
   info: DashboardOpenApiInfo
+  externalDocs?: DashboardOpenApiExternalDocs
   tags: DashboardOpenApiTag[]
   paths: Record<string, Partial<Record<Lowercase<DashboardHttpMethod>, DashboardOpenApiOperation>>>
   components: DashboardOpenApiComponents
@@ -214,9 +236,53 @@ export interface DashboardMcpStart {
   protocolVersion?: unknown
 }
 
+export interface DashboardSurfaceParts {
+  SDK: 'sdk'
+  CLI: 'cli'
+}
+
+export interface DashboardSurfaceBounds {
+  MIN_LENGTH: 'minLength'
+  MAX_LENGTH: 'maxLength'
+  MINIMUM: 'minimum'
+  MAXIMUM: 'maximum'
+  EXCLUSIVE_MINIMUM: 'exclusiveMinimum'
+  EXCLUSIVE_MAXIMUM: 'exclusiveMaximum'
+  MIN_ITEMS: 'minItems'
+  MAX_ITEMS: 'maxItems'
+}
+
+export interface DashboardSurfaceTextRules {
+  PATTERN: 'pattern'
+  FORMAT: 'format'
+}
+
+export interface DashboardSurfaceLimits {
+  minLength?: number
+  maxLength?: number
+  minimum?: number
+  maximum?: number
+  exclusiveMinimum?: number
+  exclusiveMaximum?: number
+  minItems?: number
+  maxItems?: number
+  pattern?: string
+  format?: string
+  integer?: boolean
+  values?: DashboardSurfaceValue[]
+  extraValues?: DashboardSurfaceValue[]
+}
+
 export interface DashboardSurfaceField {
   name: string
   kind: string
+  required: boolean
+  limits: DashboardSurfaceLimits
+}
+
+export interface DashboardSurfacePosition {
+  path: string
+  branches: DashboardJsonSchema[]
   required: boolean
 }
 
@@ -225,7 +291,11 @@ export interface DashboardSurfaceMethod {
   verb: string
   path: string
   tool: string | null
+  scope: string
+  idOnly: boolean
+  idFirst: boolean
   fields: DashboardSurfaceField[]
+  answers: string[]
 }
 
 export interface DashboardSurfaceBuiltIn {
@@ -247,10 +317,31 @@ export interface DashboardSurfaceCli {
   exits: DashboardSurfaceExit[]
 }
 
+export interface DashboardSurfaceCode {
+  code: string
+  type: string
+  status: number
+}
+
 export interface DashboardSurface {
   sdk: string
-  cli: string
+  cli: string | null
   methods: DashboardSurfaceMethod[]
-  commandLine: DashboardSurfaceCli
+  commandLine: DashboardSurfaceCli | null
   sdkCodes: string[]
+  apiCodes: DashboardSurfaceCode[]
+}
+
+export interface DashboardSurfaceAdditions {
+  sdk: string[]
+  cli: string[]
+}
+
+export interface DashboardSurfaceReleaseTrack {
+  released: string | null
+}
+
+export interface DashboardSurfaceReleaseState {
+  sdk: DashboardSurfaceReleaseTrack
+  cli: DashboardSurfaceReleaseTrack
 }

@@ -148,6 +148,95 @@ describe('the opensend package', () => {
     expect(refused(() => new OpenSend('os_test_key', { baseUrl: 'https://mail.example.com' }))).toBe('')
   })
 
+  test('follows no redirect, so the key never reaches another address, and says it was one', async () => {
+    const seen: RequestInit[] = []
+    const client = new OpenSend('os_test_key', {
+      baseUrl: ORIGIN,
+      fetch: (async (_input: RequestInfo | URL, init?: RequestInit) => {
+        seen.push(init ?? {})
+        return new Response(null, { status: 302, headers: { location: 'https://elsewhere.example/v1/emails' } })
+      }) as typeof fetch,
+    })
+    const error = await client.emails
+      .send({ from: 'a@example.com', to: 'b@example.com', subject: 'Hi', text: 'Hi' })
+      .catch((caught: unknown) => caught)
+    expect(seen[0]?.redirect).toBe('manual')
+    expect(error).toBeInstanceOf(OpenSendError)
+    expect((error as OpenSendError).code).toBe('unexpected_response')
+    expect((error as OpenSendError).status).toBe(302)
+    expect((error as OpenSendError).message).toContain('redirect')
+  })
+
+  test('joins its signals where AbortSignal.any is missing, as on some edge runtimes', async () => {
+    const any = AbortSignal.any
+    Object.defineProperty(AbortSignal, 'any', { value: undefined, configurable: true, writable: true })
+    try {
+      const hanging = ((_input: RequestInfo | URL, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(init.signal?.reason))
+        })) as typeof fetch
+      const controller = new AbortController()
+      const call = new OpenSend('os_test_key', { baseUrl: ORIGIN, fetch: hanging })
+        .emails.get('em_1', { signal: controller.signal })
+        .catch((error: unknown) => error)
+      controller.abort()
+      expect(((await call) as OpenSendError).code).toBe('aborted')
+      const late = await new OpenSend('os_test_key', { baseUrl: ORIGIN, fetch: hanging, timeoutMs: 5 })
+        .emails.get('em_1', { signal: new AbortController().signal })
+        .catch((error: unknown) => error)
+      expect((late as OpenSendError).code).toBe('timeout')
+      const answered = new OpenSend('os_test_key', {
+        baseUrl: ORIGIN,
+        fetch: (async () => Response.json({ object: 'email', id: 'em_1' })) as unknown as typeof fetch,
+      })
+      expect(await answered.emails.get('em_1', { signal: new AbortController().signal })).toMatchObject({ id: 'em_1' })
+    } finally {
+      Object.defineProperty(AbortSignal, 'any', { value: any, configurable: true, writable: true })
+    }
+  })
+
+  test('refuses a key a header cannot carry when the client is made, and never repeats it', () => {
+    for (const key of ['os_live_first\nos_live_second', 'os_live_key​', 'os live key', 'os_live_kéy']) {
+      let caught: unknown = null
+      try {
+        new OpenSend(key)
+      } catch (error) {
+        caught = error
+      }
+      expect(caught).toBeInstanceOf(OpenSendError)
+      expect((caught as OpenSendError).code).toBe('invalid_option')
+      expect((caught as OpenSendError).message).not.toContain('os_live')
+      expect((caught as OpenSendError).cause).toBeUndefined()
+    }
+  })
+
+  test('turns any error answer into its own error, even one whose body is null or of another shape', async () => {
+    for (const body of ['null', '[]', '{"error":null}', '{"error":{"code":7,"message":["x"]}}']) {
+      const client = new OpenSend('os_test_key', {
+        baseUrl: ORIGIN,
+        fetch: (async () =>
+          new Response(body, {
+            status: 500,
+            headers: { 'content-type': 'application/json', 'x-request-id': 'req_9' },
+          })) as unknown as typeof fetch,
+      })
+      const error = await client.emails.get('em_1').catch((caught: unknown) => caught)
+      expect(error).toBeInstanceOf(OpenSendError)
+      expect((error as OpenSendError).code).toBe('unexpected_response')
+      expect((error as OpenSendError).status).toBe(500)
+      expect((error as OpenSendError).requestId).toBe('req_9')
+    }
+  })
+
+  test('refuses a webhook tolerance or clock that is not a usable number, which would turn the age check off', async () => {
+    for (const given of [{ toleranceSeconds: Number.NaN }, { toleranceSeconds: -1 }, { now: Number.NaN }]) {
+      const error = await verifyWebhook({ payload: '{}', signature: 't=1,v1=abc', secret: 'whsec_x', ...given })
+        .catch((caught: unknown) => caught)
+      expect(error).toBeInstanceOf(OpenSendError)
+      expect((error as OpenSendError).code).toBe('invalid_option')
+    }
+  })
+
   test('names one lowest Node.js version, in the docs and in all four manifests', () => {
     const manifests = [
       'packages/opensend/package.json',

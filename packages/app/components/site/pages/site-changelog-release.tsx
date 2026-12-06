@@ -96,9 +96,9 @@ export function SiteChangelogRelease({ detail, release, latest }: SiteChangelogR
               <Badge variant="warning">{m['site.changelog.kindBreaking']()}</Badge>
             ) : null}
           </div>
-          {release.version && !published && detail.install ? (
+          {release.version && (latest || !published) && detail.install ? (
             <MoreLink to={detail.install} className={SITE_CHANGELOG_GET_CLASS}>
-              {m['site.changelog.howToGet']()}
+              {published ? m['site.changelog.howToInstall']() : m['site.changelog.howToGet']()}
             </MoreLink>
           ) : null}
         </div>

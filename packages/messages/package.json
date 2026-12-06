@@ -23,8 +23,5 @@
     "@repo/tsconfig": "workspace:*",
     "@types/node": "22.13.8",
     "vite": "^6.3.5"
-  },
-  "scripts": {
-    "compile": "bun ./scripts/compile.ts"
   }
 }

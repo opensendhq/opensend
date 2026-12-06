@@ -7,9 +7,11 @@ import {
   DESIGN_SYSTEM_API_LANGUAGES,
   DESIGN_SYSTEM_API_PLAIN_WORD,
   DESIGN_SYSTEM_API_RESOURCES,
+  DESIGN_SYSTEM_API_SDK_LANGUAGES,
   DESIGN_SYSTEM_API_SETUPS,
   DESIGN_SYSTEM_API_PACKAGE,
   DESIGN_SYSTEM_API_SLUG,
+  DESIGN_SYSTEM_API_TOOL_LANGUAGES,
   DESIGN_SYSTEM_API_UPPER,
   DESIGN_SYSTEM_API_URL_ENV,
   designSystemApiJson,
@@ -60,9 +62,15 @@ const input = (operation: DesignSystemApiOperation) =>
 
 const reads = (operation: DesignSystemApiOperation) => operation.method === HTTP_METHODS.GET
 
+const offeredIn = (language: DesignSystemApiLanguage, operation: DesignSystemApiOperation) => {
+  if (DESIGN_SYSTEM_API_TOOL_LANGUAGES.includes(language)) return operation.tool !== null
+  if (DESIGN_SYSTEM_API_SDK_LANGUAGES.includes(language)) return operation.sdk !== false
+  return true
+}
+
 const agents = (resource: DesignSystemApiResource, operation: DesignSystemApiOperation) =>
   designSystemApiJson({
-    tool: `${snake(resource.namespace)}_${snake(operation.call)}`,
+    name: operation.tool ?? `${snake(resource.namespace)}_${snake(operation.call)}`,
     arguments: input(operation),
   })
 
@@ -138,6 +146,7 @@ export const designSystemApiSections = (
   const entry = DESIGN_SYSTEM_API_LANGUAGE_LIST.find((candidate) => candidate.value === language)
   const setup = DESIGN_SYSTEM_API_SETUPS[language]
   const asked = language === DESIGN_SYSTEM_API_LANGUAGES.AGENTS
+  const offered = resource.operations.filter((operation) => offeredIn(language, operation))
 
   return [
     {
@@ -148,7 +157,7 @@ export const designSystemApiSections = (
       code: setup.code,
       language: setup.highlight,
     },
-    ...resource.operations.map((operation) => ({
+    ...offered.map((operation) => ({
       id: operation.id,
       title: operation.title,
       note: asked ? `Ask: "${operation.ask}"` : undefined,

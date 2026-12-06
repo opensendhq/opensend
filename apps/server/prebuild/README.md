@@ -1,7 +1,8 @@
-# opensend-server
+# @open-send/server
 
 The whole product on a server of your own: the dashboard, the API and its database in one
-process, with the sending engine underneath. It needs [Bun](https://bun.sh) 1.3 or newer.
+process, with the sending engine underneath. The command is `opensend-server`, and it needs
+[Bun](https://bun.sh) 1.3 or newer.
 
 This is a first release, and it has not yet run on a server that exchanges mail with the large
 mailbox providers. Treat it as new.
@@ -22,8 +23,8 @@ Two settings are required. Make the secret once and never change it: it signs ev
 ```bash
 export SERVER_URL=https://mail.example.com
 export AUTH_SECRET=$(openssl rand -hex 32)
-bunx opensend-server owner you@example.com
-bunx opensend-server start
+bunx -p @open-send/server opensend-server owner you@example.com
+bunx -p @open-send/server opensend-server start
 ```
 
 `owner` asks for a password twice and makes the first account, which owns the server. Open

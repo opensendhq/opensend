@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { API_PATHS } from '#api/constants/api-paths'
-import { DASHBOARD_ACCESS_SCOPES } from '#api/constants/dashboard'
-import { fillPath } from '#api/constants/paths'
+import { DASHBOARD_ACCESS_SCOPES, DASHBOARD_DAY_MS } from '#api/constants/dashboard'
+import { fillPath, openApiPath } from '#api/constants/paths'
+import { SECURITY_TXT_EXPIRES, SECURITY_TXT_RENEW_DAYS } from '#api/constants/security-txt'
 import { dashboardToolName } from '#api/lib/dashboard/catalog'
 import { dashboardToolOf } from '#api/lib/dashboard/mcp'
 import { dashboardMethods, dashboardToolMethods } from '#api/lib/dashboard/methods'
-import { dashboardPorts } from '#api/lib/dashboard/ports'
+import { dashboardPorts, vaultOf } from '#api/lib/dashboard/ports'
+import { sealed } from '#api/lib/dashboard/seal'
+import { FAKE_RESEND_HOOK_SECRET } from '#api/constants/fake-resend'
 import { demoSeed } from '#api/lib/dashboard/seed'
 import { d1DashboardStore } from '#api/lib/dashboard/store-d1'
 import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
@@ -16,6 +19,8 @@ import type {
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
 import { sqliteD1 } from '#api/testing/sqlite-d1'
+import { commandMethods, commandOf } from '@open-send/cli/names'
+import { OPENSEND_METHODS } from '@open-send/sdk/constants/methods.generated'
 
 const ORIGIN = 'http://localhost'
 const DEMO: DashboardEnv = { DASHBOARD_DEMO: 'on', COOKIE_DOMAIN: 'localhost' }
@@ -167,6 +172,76 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
     const { call } = appWith()
     const answer = await call(DEMO, 'GET', API_PATHS.DASHBOARD_DOMAINS, undefined, 'os_nope')
     expect(answer.status).toBe(401)
+  })
+
+  test('tells a key that is not valid apart from no credential at all, on every surface', async () => {
+    const { call, app } = appWith()
+    const noKey = 'Sign in, or send an API key as a Bearer token in the Authorization header.'
+    const badKey = 'The API key is not valid: it was revoked, mistyped, or made on another server.'
+    const none = await call(CLOSED, 'GET', API_PATHS.DASHBOARD_DOMAINS)
+    expect([none.status, none.body.error.code, none.body.error.message]).toEqual([401, 'unauthorized', noKey])
+    for (const token of ['os_made_up', 're_made_up_0123456789abcdef', 'not-a-key']) {
+      const refused = await call(CLOSED, 'GET', API_PATHS.DASHBOARD_DOMAINS, undefined, token)
+      expect({ token, status: refused.status, code: refused.body.error.code, message: refused.body.error.message }).toEqual({
+        token,
+        status: 401,
+        code: 'unauthorized',
+        message: badKey,
+      })
+    }
+    const key = await call(DEMO, 'POST', API_PATHS.DASHBOARD_API_KEYS, { name: 'Soon gone', access: 'full' })
+    expect((await call(CLOSED, 'GET', API_PATHS.DASHBOARD_DOMAINS, undefined, key.body.token)).status).toBe(200)
+    await call(DEMO, 'DELETE', fillPath(API_PATHS.DASHBOARD_API_KEY, { id: key.body.id }))
+    const revoked = await call(CLOSED, 'GET', API_PATHS.DASHBOARD_DOMAINS, undefined, key.body.token)
+    expect([revoked.status, revoked.body.error.message]).toEqual([401, badKey])
+    const bearer = { authorization: `Bearer ${key.body.token}`, 'content-type': 'application/json' }
+    const mcp = await app.fetch(
+      new Request(`${ORIGIN}${API_PATHS.DASHBOARD_MCP}`, {
+        method: 'POST',
+        headers: bearer,
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
+      }),
+      CLOSED,
+    )
+    expect(mcp.status).toBe(401)
+    expect(mcp.headers.get('www-authenticate')).toContain('resource_metadata=')
+    expect(((await mcp.json()) as any).error.message).toBe(badKey)
+    const trpc = await app.fetch(
+      new Request(`${ORIGIN}${API_PATHS.DASHBOARD_TRPC}/domains.list?input=${encodeURIComponent(JSON.stringify({ json: {} }))}`, {
+        headers: bearer,
+      }),
+      CLOSED,
+    )
+    expect(trpc.status).toBe(401)
+    expect(JSON.stringify(await trpc.json())).toContain(badKey)
+    const resend = await app.fetch(new Request(`${ORIGIN}${API_PATHS.DASHBOARD_RESEND_DOMAINS}`, { headers: bearer }), CLOSED)
+    expect(await resend.json()).toMatchObject({ name: 'invalid_api_key', message: badKey })
+    const resendNobody = await app.fetch(new Request(`${ORIGIN}${API_PATHS.DASHBOARD_RESEND_DOMAINS}`), CLOSED)
+    expect(await resendNobody.json()).toMatchObject({ name: 'missing_api_key', message: noKey })
+  })
+
+  test('keeps the request id a client sends only when it is short and plain', async () => {
+    const { app, call } = appWith()
+    const key = await call(DEMO, 'POST', API_PATHS.DASHBOARD_API_KEYS, { name: 'Ids', access: 'full' })
+    const asked = (id: string) =>
+      app.fetch(
+        new Request(`${ORIGIN}${API_PATHS.DASHBOARD_DOMAINS}`, {
+          headers: { authorization: `Bearer ${key.body.token}`, 'x-request-id': id },
+        }),
+        CLOSED,
+      )
+    expect((await asked('trace_01-AB')).headers.get('x-request-id')).toBe('trace_01-AB')
+    expect((await asked('x'.repeat(64))).headers.get('x-request-id')).toBe('x'.repeat(64))
+    const refused = ['x'.repeat(65), 'has space', 'semi;colon', '<b>', 'é']
+    for (const id of refused) {
+      const own = (await asked(id)).headers.get('x-request-id') ?? ''
+      expect({ id, own: /^req_[a-f0-9]{16}$/.test(own) }).toEqual({ id, own: true })
+    }
+    const logged = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_LOGS}?keyId=${key.body.id}&limit=50`)
+    const ids: string[] = logged.body.data.map((log: any) => log.requestId)
+    expect(ids).toContain('trace_01-AB')
+    expect(ids.filter((id) => refused.includes(id))).toEqual([])
+    expect(ids.every((id) => id.length <= 64)).toBe(true)
   })
 
   test('reports the workspace with live counts in its limits', async () => {
@@ -482,6 +557,65 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
     expect(off.body.status).toBe('disabled')
   })
 
+  test('keeps a signing secret sealed, signs with it, and still signs with one kept in clear before', async () => {
+    const posts: { body: string; headers: Record<string, string> }[] = []
+    const { call, store } = appWith(undefined, {
+      vault: vaultOf('a-test-secret-that-is-long-enough-for-sealing'),
+      post: (_url, body, headers) => {
+        posts.push({ body, headers })
+        return Promise.resolve({ status: 200 })
+      },
+    })
+    const signedHex = async (key: Uint8Array<ArrayBuffer>, text: string) => {
+      const imported = await crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+      return new Uint8Array(await crypto.subtle.sign('HMAC', imported, new TextEncoder().encode(text)))
+    }
+    const nativeOk = async (secret: string, post: (typeof posts)[number]) => {
+      const [stamp = '', signature] = (post.headers['opensend-signature'] ?? '').split(',')
+      const wanted = Buffer.from(await signedHex(new TextEncoder().encode(secret), `${stamp.slice(2)}.${post.body}`))
+      return signature === `v1=${wanted.toString('hex')}`
+    }
+    const testPath = (id: string) => fillPath(API_PATHS.DASHBOARD_WEBHOOK_TEST, { id })
+
+    const made = await call(DEMO, 'POST', API_PATHS.DASHBOARD_WEBHOOKS, { url: 'https://example.com/hooks/sealed' })
+    const secret: string = made.body.secret
+    expect(secret.startsWith('whsec_')).toBe(true)
+    const row = (await store.get('webhooks', 'ws_demo', made.body.id))!
+    expect(row.secret.startsWith('v1.')).toBe(true)
+    expect(row.secret).not.toContain(secret.slice('whsec_'.length))
+    const tested = await call(DEMO, 'POST', testPath(made.body.id))
+    expect(tested.body).toMatchObject({ state: 'delivered', status: 200, error: '' })
+    expect(await nativeOk(secret, posts.at(-1)!)).toBe(true)
+    expect((await store.get('webhooks', 'ws_demo', made.body.id))!.secret).toBe(row.secret)
+
+    await store.put('webhooks', { ...row, id: 'wh_clear', secret: 'whsec_kept_in_clear_before_sealing' })
+    expect((await call(DEMO, 'POST', testPath('wh_clear'))).body.state).toBe('delivered')
+    expect(await nativeOk('whsec_kept_in_clear_before_sealing', posts.at(-1)!)).toBe(true)
+
+    const resend = await call(DEMO, 'POST', API_PATHS.DASHBOARD_WEBHOOKS, {
+      url: 'https://example.com/hooks/resend',
+      format: 'resend',
+      secret: FAKE_RESEND_HOOK_SECRET,
+    })
+    expect(resend.body.secret).toBe(FAKE_RESEND_HOOK_SECRET)
+    expect((await store.get('webhooks', 'ws_demo', resend.body.id))!.secret.startsWith('v1.')).toBe(true)
+    expect((await call(DEMO, 'POST', testPath(resend.body.id))).body.state).toBe('delivered')
+    const svix = posts.at(-1)!
+    const svixKey = Uint8Array.from(atob(FAKE_RESEND_HOOK_SECRET.slice('whsec_'.length)), (char) => char.charCodeAt(0))
+    const svixWanted = Buffer.from(
+      await signedHex(svixKey, `${svix.headers['svix-id']}.${svix.headers['svix-timestamp']}.${svix.body}`),
+    ).toString('base64')
+    expect(svix.headers['svix-signature']).toBe(`v1,${svixWanted}`)
+
+    const elsewhere = await sealed('another-secret-that-is-long-enough-to-seal', 'whsec_sealed_elsewhere')
+    await store.put('webhooks', { ...row, id: 'wh_foreign', secret: elsewhere })
+    const sentBefore = posts.length
+    const foreign = await call(DEMO, 'POST', testPath('wh_foreign'))
+    expect(foreign.body).toMatchObject({ state: 'pending', status: 0, attempts: 1 })
+    expect(foreign.body.error).toContain('can no longer be read')
+    expect(posts).toHaveLength(sentBefore)
+  })
+
   test('takes a custom range as days or timestamps and refuses one it cannot read', async () => {
     const { call } = appWith()
     const today = new Date().toISOString()
@@ -699,6 +833,70 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
     expect(send.responses['200'].content['application/json'].schema.properties.object).toBeDefined()
     expect(send.responses['422'].content['application/json'].schema.$ref).toBe('#/components/schemas/Error')
     expect(document.components.securitySchemes.bearer.scheme).toBe('bearer')
+    expect(document.externalDocs).toBeUndefined()
+    expect(operations.some((operation) => operation.externalDocs)).toBe(false)
+  })
+
+  test('links each operation to its page, its SDK call, its tool and its command', async () => {
+    const { call } = appWith(undefined, { appUrl: 'https://app.opensend.test' })
+    const document = (await call(CLOSED, 'GET', API_PATHS.DASHBOARD_OPENAPI)).body
+    expect(document.externalDocs.url).toBe('https://app.opensend.test/docs/api')
+    const operations = Object.values(document.paths).flatMap((verbs: any) => Object.values(verbs)) as any[]
+    const byName = new Map(operations.map((operation) => [operation.operationId, operation]))
+    for (const method of dashboardMethods()) {
+      const resource = method.namespace.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
+      expect({ name: method.name, docs: byName.get(method.name).externalDocs }).toEqual({
+        name: method.name,
+        docs: { url: `https://app.opensend.test/docs/api/${resource}/${method.call}` },
+      })
+    }
+    expect(byName.get('contactProperties.create').externalDocs.url).toBe(
+      'https://app.opensend.test/docs/api/contact-properties/create',
+    )
+
+    const sdk = operations.filter((operation) => operation['x-sdk'])
+    expect(sdk.map((operation) => operation.operationId).sort()).toEqual(
+      OPENSEND_METHODS.map((method) => method.name).sort(),
+    )
+    expect(sdk.map((operation) => operation['x-sdk']).sort()).toEqual(
+      OPENSEND_METHODS.map((method) => `opensend.${method.namespace}.${method.call}`).sort(),
+    )
+    expect(byName.get('emails.send')['x-sdk']).toBe('opensend.emails.send')
+    expect(byName.get('workspace.close')['x-sdk']).toBeUndefined()
+    expect(byName.get('ask.send')['x-sdk']).toBe('opensend.ask.send')
+
+    const commands = new Map(commandMethods().map((method) => [method.name, commandOf(method)]))
+    const commanded = operations.filter((operation) => operation['x-command'])
+    expect(commanded.map((operation) => operation.operationId).sort()).toEqual(
+      dashboardToolMethods()
+        .map((method) => method.name)
+        .sort(),
+    )
+    for (const operation of commanded) {
+      expect({ name: operation.operationId, command: operation['x-command'] }).toEqual({
+        name: operation.operationId,
+        command: commands.get(operation.operationId),
+      })
+    }
+    expect(byName.get('apiKeys.create')['x-command']).toBe('opensend api-keys create')
+    expect(byName.get('ask.send')['x-command']).toBeUndefined()
+
+    const keyed = operations.filter((operation) =>
+      operation.parameters.some((parameter: any) => parameter.name === 'Idempotency-Key'),
+    )
+    expect(keyed.map((operation) => operation.operationId).sort()).toEqual([
+      'emails.batch',
+      'emails.send',
+      'events.send',
+    ])
+    expect(byName.get('emails.send').parameters).toContainEqual({
+      name: 'Idempotency-Key',
+      in: 'header',
+      required: false,
+      description: expect.stringContaining('idempotencyKey'),
+      schema: expect.objectContaining({ type: 'string' }),
+    })
+    expect(byName.get('emails.send').requestBody.content['application/json'].schema.properties.idempotencyKey).toBeDefined()
   })
 
   test('speaks MCP: one tool per method, called with the same checks', async () => {
@@ -732,7 +930,12 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
       expect.objectContaining({ readOnlyHint: false, destructiveHint: true }),
     )
     expect(tools.find((tool: any) => tool.name === 'domains_list').annotations.readOnlyHint).toBe(true)
-    expect(remove._meta).toEqual({ 'opensend/method': 'domains.remove', 'opensend/effect': 'destroy' })
+    expect(remove._meta).toEqual({
+      'opensend/method': 'domains.remove',
+      'opensend/effect': 'destroy',
+      'opensend/http': 'DELETE /v1/domains/{id}',
+    })
+    expect(tools.find((tool: any) => tool.name === 'emails_send')._meta['opensend/http']).toBe('POST /v1/emails')
     expect(tools.map((tool: any) => tool._meta['opensend/method']).sort()).toEqual(
       dashboardToolMethods().map((method) => method.name).sort(),
     )
@@ -944,15 +1147,27 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
       members_remove: [1, 1, 0],
     }
     const methods = dashboardToolMethods()
-    const tools = methods.map(dashboardToolOf)
+    const tools = methods.map((method) => dashboardToolOf(method, 'https://app.opensend.test'))
     for (const [index, tool] of tools.entries()) {
       const hints = tool.annotations
       const shown = [hints.destructiveHint, hints.idempotentHint, hints.openWorldHint].map(Number)
       const wanted = hints.readOnlyHint ? [0, 1, 0] : changes[tool.name]
       expect({ tool: tool.name, hints: shown }).toEqual({ tool: tool.name, hints: wanted! })
-      expect(tool._meta['opensend/effect']).toBe(methods[index]!.effect)
+      const method = methods[index]!
+      const resource = method.namespace.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
+      expect(tool._meta).toEqual({
+        'opensend/method': method.name,
+        'opensend/effect': method.effect,
+        'opensend/http': `${method.http.method} ${openApiPath(method.http.path)}`,
+        'opensend/docs': `https://app.opensend.test/docs/mcp/${resource}/${method.call}`,
+      })
+      expect(tool.description).toBe(method.description)
       expect(tool.inputSchema.$schema).toBeUndefined()
     }
+    expect(tools.find((tool) => tool.name === 'contact_properties_create')!._meta).toMatchObject({
+      'opensend/http': 'POST /v1/contact-properties',
+      'opensend/docs': 'https://app.opensend.test/docs/mcp/contact-properties/create',
+    })
     expect(tools.filter((tool) => !tool.annotations.readOnlyHint)).toHaveLength(Object.keys(changes).length)
 
     const { call, app } = appWith(undefined, { appUrl: 'https://app.opensend.test' })
@@ -994,6 +1209,13 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
     expect(hello.result.protocolVersion).toBe('2025-11-25')
     expect(hello.result.serverInfo.websiteUrl).toBe('https://app.opensend.test')
     expect(hello.result.serverInfo.icons[0]).toEqual({ src: 'https://app.opensend.test/favicon.svg', mimeType: 'image/svg+xml', sizes: ['any'] })
+    const listed = (await (await sent({ jsonrpc: '2.0', id: 4, method: 'tools/list' })).json()) as any
+    expect(listed.result.tools.find((tool: any) => tool.name === 'api_keys_create')._meta).toEqual({
+      'opensend/method': 'apiKeys.create',
+      'opensend/effect': 'write',
+      'opensend/http': 'POST /v1/api-keys',
+      'opensend/docs': 'https://app.opensend.test/docs/mcp/api-keys/create',
+    })
     const unknown = await sent({ jsonrpc: '2.0', id: 2, method: 'ping' }, { 'mcp-protocol-version': '1900-01-01' })
     expect(unknown.status).toBe(400)
     expect(((await unknown.json()) as any).error.message).toContain('2025-11-25')
@@ -1003,7 +1225,7 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
     const stream = await app.fetch(new Request(`${ORIGIN}${API_PATHS.DASHBOARD_MCP}`, { headers: bearer }), CLOSED)
     expect(stream.status).toBe(405)
     const logged = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_LOGS}?keyId=${key.body.id}`)
-    expect(logged.body.data.map((log: any) => log.status).sort()).toEqual([200, 200, 400])
+    expect(logged.body.data.map((log: any) => log.status).sort()).toEqual([200, 200, 200, 400])
   })
 
   test('takes a batch of MCP messages only from older clients, at most twenty, and logs every tool call in it', async () => {
@@ -1062,4 +1284,9 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
     )
     expect(methods.every((method) => method.http.path.startsWith(API_PATHS.DASHBOARD))).toBe(true)
   })
+})
+
+test('security.txt is moved a year ahead before it comes within the renewal days of its expiry', () => {
+  const daysLeft = Math.floor((Date.parse(SECURITY_TXT_EXPIRES) - Date.now()) / DASHBOARD_DAY_MS)
+  expect(daysLeft).toBeGreaterThanOrEqual(SECURITY_TXT_RENEW_DAYS)
 })

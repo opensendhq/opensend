@@ -647,7 +647,13 @@ type BroadcastsCreateInputDesignBody = {
 
 export interface OpenSendInputs {
   emails: {
-    /** Send email. Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated. */
+    /**
+     * Send email. Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated.
+     *
+     * Calls `POST /v1/emails`.
+     * @see https://opensend.sh/docs/sdk/emails/send
+     * @see https://opensend.sh/docs/api/emails/send
+     */
     send: {
       /** The sender, on a verified domain. An address, or a name and an address as `Acme <hello@mail.example.com>`. Needed unless a template gives one. */
       from?: string
@@ -698,7 +704,13 @@ export interface OpenSendInputs {
       /** A key of your own that makes a repeat of this request answer with the first result and send nothing. The `Idempotency-Key` header does the same. */
       idempotencyKey?: string
     }
-    /** Send emails in a batch. Sends up to a hundred emails in one request. Every email is checked first and one that is refused refuses the whole batch, unless `validation` is `permissive`: then the rest are sent and the refused one is listed with its reason. After that each email is accepted or refused by itself, and the answer says which. */
+    /**
+     * Send emails in a batch. Sends up to a hundred emails in one request. Every email is checked first and one that is refused refuses the whole batch, unless `validation` is `permissive`: then the rest are sent and the refused one is listed with its reason. After that each email is accepted or refused by itself, and the answer says which.
+     *
+     * Calls `POST /v1/emails/batch`.
+     * @see https://opensend.sh/docs/sdk/emails/batch
+     * @see https://opensend.sh/docs/api/emails/batch
+     */
     batch: {
       /** The emails to send, up to 100. Each takes the same fields as one email, without attachments or a schedule. */
       emails: Array<{
@@ -741,24 +753,48 @@ export interface OpenSendInputs {
       /** A key of your own that makes a repeat of this request answer with the first result and send nothing. The `Idempotency-Key` header does the same. */
       idempotencyKey?: string
     }
-    /** Reschedule email. Moves an email that is still scheduled to another time, at most 30 days ahead. */
+    /**
+     * Reschedule email. Moves an email that is still scheduled to another time, at most 30 days ahead.
+     *
+     * Calls `PATCH /v1/emails/{id}`.
+     * @see https://opensend.sh/docs/sdk/emails/update
+     * @see https://opensend.sh/docs/api/emails/update
+     */
     update: {
       /** The id of the item. */
       id: string
       /** The new time to send it, as an ISO 8601 time with an offset. Up to 30 days ahead. */
       scheduledAt: string
     }
-    /** Cancel email. Cancels an email that is still scheduled, so it is never sent. */
+    /**
+     * Cancel email. Cancels an email that is still scheduled, so it is never sent.
+     *
+     * Calls `POST /v1/emails/{id}/cancel`.
+     * @see https://opensend.sh/docs/sdk/emails/cancel
+     * @see https://opensend.sh/docs/api/emails/cancel
+     */
     cancel: {
       /** The id of the item. */
       id: string
     }
-    /** Retrieve email. One email with its body and every event that has happened to it. */
+    /**
+     * Retrieve email. One email with its body and every event that has happened to it.
+     *
+     * Calls `GET /v1/emails/{id}`.
+     * @see https://opensend.sh/docs/sdk/emails/get
+     * @see https://opensend.sh/docs/api/emails/get
+     */
     get: {
       /** The id of the item. */
       id: string
     }
-    /** List emails. The emails the workspace has sent, newest first, by status, time and search. */
+    /**
+     * List emails. The emails the workspace has sent, newest first, by status, time and search.
+     *
+     * Calls `GET /v1/emails`.
+     * @see https://opensend.sh/docs/sdk/emails/list
+     * @see https://opensend.sh/docs/api/emails/list
+     */
     list: {
       /** Text to search for. Only items that contain it are returned. */
       q?: string
@@ -783,7 +819,13 @@ export interface OpenSendInputs {
     }
   }
   broadcasts: {
-    /** Create broadcast. Creates a draft broadcast for one audience. Nothing is sent until you send it. */
+    /**
+     * Create broadcast. Creates a draft broadcast for one audience. Nothing is sent until you send it.
+     *
+     * Calls `POST /v1/broadcasts`.
+     * @see https://opensend.sh/docs/sdk/broadcasts/create
+     * @see https://opensend.sh/docs/api/broadcasts/create
+     */
     create: {
       /** A name to recognise the broadcast by. Recipients never see it. */
       name: string
@@ -821,7 +863,13 @@ export interface OpenSendInputs {
           body: BroadcastsCreateInputDesignBody[]
         } | null
     }
-    /** Update broadcast. Changes the name, audience, subject, sender, reply address or message of a broadcast that has not started sending. */
+    /**
+     * Update broadcast. Changes the name, audience, subject, sender, reply address or message of a broadcast that has not started sending.
+     *
+     * Calls `PATCH /v1/broadcasts/{id}`.
+     * @see https://opensend.sh/docs/sdk/broadcasts/update
+     * @see https://opensend.sh/docs/api/broadcasts/update
+     */
     update: {
       /** The id of the item. */
       id: string
@@ -861,33 +909,63 @@ export interface OpenSendInputs {
           body: BroadcastsCreateInputDesignBody[]
         } | null
     }
-    /** Send broadcast. Schedules a broadcast for now, or for a later time, to everyone subscribed to its audience. */
+    /**
+     * Send broadcast. Schedules a broadcast for now, or for a later time, to everyone subscribed to its audience.
+     *
+     * Calls `POST /v1/broadcasts/{id}/send`.
+     * @see https://opensend.sh/docs/sdk/broadcasts/send
+     * @see https://opensend.sh/docs/api/broadcasts/send
+     */
     send: {
       /** The id of the item. */
       id: string
       /** When to start sending, as an ISO 8601 time such as `2026-12-01T09:00:00Z`. Without it the broadcast starts now. */
       scheduledAt?: string
     }
-    /** Send test of broadcast. Sends the broadcast as it is saved now to the addresses you give, with "[Test]" before the subject, and leaves the broadcast as it is. It needs a sender, a subject and a message. It is a real email and counts as one. A test key may send it to test addresses only, and the email is then simulated. */
+    /**
+     * Send test of broadcast. Sends the broadcast as it is saved now to the addresses you give, with "[Test]" before the subject, and leaves the broadcast as it is. It needs a sender, a subject and a message. It is a real email and counts as one. A test key may send it to test addresses only, and the email is then simulated.
+     *
+     * Calls `POST /v1/broadcasts/{id}/test`.
+     * @see https://opensend.sh/docs/sdk/broadcasts/test
+     * @see https://opensend.sh/docs/api/broadcasts/test
+     */
     test: {
       /** The id of the item. */
       id: string
       /** Who gets the test: one address, or up to 50. */
       to: string | string[]
     }
-    /** Duplicate broadcast. Copies a broadcast into a new draft: its audience, sender, subject and message. It works on one that was already sent, and the copy is not scheduled. */
+    /**
+     * Duplicate broadcast. Copies a broadcast into a new draft: its audience, sender, subject and message. It works on one that was already sent, and the copy is not scheduled.
+     *
+     * Calls `POST /v1/broadcasts/{id}/duplicate`.
+     * @see https://opensend.sh/docs/sdk/broadcasts/duplicate
+     * @see https://opensend.sh/docs/api/broadcasts/duplicate
+     */
     duplicate: {
       /** The id of the item. */
       id: string
       /** A name for the copy. Without it the name gets "(copy)" added. */
       name?: string
     }
-    /** Retrieve broadcast. One broadcast with its audience, its schedule and how many it reached. */
+    /**
+     * Retrieve broadcast. One broadcast with its audience, its schedule and how many it reached.
+     *
+     * Calls `GET /v1/broadcasts/{id}`.
+     * @see https://opensend.sh/docs/sdk/broadcasts/get
+     * @see https://opensend.sh/docs/api/broadcasts/get
+     */
     get: {
       /** The id of the item. */
       id: string
     }
-    /** List broadcasts. The broadcasts of the workspace, newest first, by status and audience. */
+    /**
+     * List broadcasts. The broadcasts of the workspace, newest first, by status and audience.
+     *
+     * Calls `GET /v1/broadcasts`.
+     * @see https://opensend.sh/docs/sdk/broadcasts/list
+     * @see https://opensend.sh/docs/api/broadcasts/list
+     */
     list: {
       /** Text to search for. Only items that contain it are returned. */
       q?: string
@@ -904,19 +982,37 @@ export interface OpenSendInputs {
       /** Only broadcasts for this audience. */
       audienceId?: string
     }
-    /** Delete broadcast. Deletes a broadcast. A scheduled one is never sent. */
+    /**
+     * Delete broadcast. Deletes a broadcast. A scheduled one is never sent.
+     *
+     * Calls `DELETE /v1/broadcasts/{id}`.
+     * @see https://opensend.sh/docs/sdk/broadcasts/remove
+     * @see https://opensend.sh/docs/api/broadcasts/remove
+     */
     remove: {
       /** The id of the item. */
       id: string
     }
   }
   audiences: {
-    /** Create audience. Creates an empty audience that contacts can join and broadcasts can be sent to. */
+    /**
+     * Create audience. Creates an empty audience that contacts can join and broadcasts can be sent to.
+     *
+     * Calls `POST /v1/audiences`.
+     * @see https://opensend.sh/docs/sdk/audiences/create
+     * @see https://opensend.sh/docs/api/audiences/create
+     */
     create: {
       /** A name for the audience, such as `Newsletter`. */
       name: string
     }
-    /** List audiences. The audiences of the workspace with how many contacts each holds. */
+    /**
+     * List audiences. The audiences of the workspace with how many contacts each holds.
+     *
+     * Calls `GET /v1/audiences`.
+     * @see https://opensend.sh/docs/sdk/audiences/list
+     * @see https://opensend.sh/docs/api/audiences/list
+     */
     list: {
       /** Text to search for. Only items that contain it are returned. */
       q?: string
@@ -937,31 +1033,61 @@ export interface OpenSendInputs {
       /** Only the audiences this contact is in, by the id of the contact or their address. */
       contact?: string
     }
-    /** Retrieve audience. One audience with how many contacts it holds. */
+    /**
+     * Retrieve audience. One audience with how many contacts it holds.
+     *
+     * Calls `GET /v1/audiences/{id}`.
+     * @see https://opensend.sh/docs/sdk/audiences/get
+     * @see https://opensend.sh/docs/api/audiences/get
+     */
     get: {
       /** The id of the item. */
       id: string
     }
-    /** Rename audience. Gives an audience another name. Its contacts and its broadcasts stay as they are. */
+    /**
+     * Rename audience. Gives an audience another name. Its contacts and its broadcasts stay as they are.
+     *
+     * Calls `PATCH /v1/audiences/{id}`.
+     * @see https://opensend.sh/docs/sdk/audiences/update
+     * @see https://opensend.sh/docs/api/audiences/update
+     */
     update: {
       /** The id of the item. */
       id: string
       /** The new name of the audience. */
       name: string
     }
-    /** Delete audience. Deletes an audience. Its contacts stay in the workspace and in their other audiences. */
+    /**
+     * Delete audience. Deletes an audience. Its contacts stay in the workspace and in their other audiences.
+     *
+     * Calls `DELETE /v1/audiences/{id}`.
+     * @see https://opensend.sh/docs/sdk/audiences/remove
+     * @see https://opensend.sh/docs/api/audiences/remove
+     */
     remove: {
       /** The id of the item. */
       id: string
     }
-    /** Add contact to audience. Puts a contact of the workspace into an audience. A contact can be in many, and one that is already in it stays as it is. */
+    /**
+     * Add contact to audience. Puts a contact of the workspace into an audience. A contact can be in many, and one that is already in it stays as it is.
+     *
+     * Calls `POST /v1/audiences/{id}/contacts/{contact}`.
+     * @see https://opensend.sh/docs/sdk/audiences/join
+     * @see https://opensend.sh/docs/api/audiences/join
+     */
     join: {
       /** The id of the audience. */
       id: string
       /** The id of the contact, or their address. */
       contact: string
     }
-    /** Remove contact from audience. Takes a contact out of one audience. The contact stays in the workspace and in their other audiences. */
+    /**
+     * Remove contact from audience. Takes a contact out of one audience. The contact stays in the workspace and in their other audiences.
+     *
+     * Calls `DELETE /v1/audiences/{id}/contacts/{contact}`.
+     * @see https://opensend.sh/docs/sdk/audiences/leave
+     * @see https://opensend.sh/docs/api/audiences/leave
+     */
     leave: {
       /** The id of the audience. */
       id: string
@@ -970,7 +1096,13 @@ export interface OpenSendInputs {
     }
   }
   templates: {
-    /** Create template. Creates a draft template: a subject and HTML, and when you want them a plain text version, a sender, a reply address and defaults for its variables. Give `design` to build it from blocks, or `starter` to begin with a ready-made one. Its alias is made from its name unless you give one. */
+    /**
+     * Create template. Creates a draft template: a subject and HTML, and when you want them a plain text version, a sender, a reply address and defaults for its variables. Give `design` to build it from blocks, or `starter` to begin with a ready-made one. Its alias is made from its name unless you give one.
+     *
+     * Calls `POST /v1/templates`.
+     * @see https://opensend.sh/docs/sdk/templates/create
+     * @see https://opensend.sh/docs/api/templates/create
+     */
     create: {
       /** A name for the template. */
       name: string
@@ -1014,12 +1146,24 @@ export interface OpenSendInputs {
           [key: string]: string
         }
     }
-    /** Get template. One template with its subject, HTML, plain text, sender and defaults. */
+    /**
+     * Get template. One template with its subject, HTML, plain text, sender and defaults.
+     *
+     * Calls `GET /v1/templates/{id}`.
+     * @see https://opensend.sh/docs/sdk/templates/get
+     * @see https://opensend.sh/docs/api/templates/get
+     */
     get: {
       /** The id of the item. */
       id: string
     }
-    /** List templates. The templates of the workspace, newest first, by status and search. */
+    /**
+     * List templates. The templates of the workspace, newest first, by status and search.
+     *
+     * Calls `GET /v1/templates`.
+     * @see https://opensend.sh/docs/sdk/templates/list
+     * @see https://opensend.sh/docs/api/templates/list
+     */
     list: {
       /** Text to search for. Only items that contain it are returned. */
       q?: string
@@ -1034,7 +1178,13 @@ export interface OpenSendInputs {
       /** Only templates in this state: `draft` or `published`. */
       status?: 'draft' | 'published'
     }
-    /** Update template. Changes a template: its name, alias, subject, HTML, plain text, sender, reply address or the defaults of its variables. What was published keeps being sent until the template is published again. */
+    /**
+     * Update template. Changes a template: its name, alias, subject, HTML, plain text, sender, reply address or the defaults of its variables. What was published keeps being sent until the template is published again.
+     *
+     * Calls `PATCH /v1/templates/{id}`.
+     * @see https://opensend.sh/docs/sdk/templates/update
+     * @see https://opensend.sh/docs/api/templates/update
+     */
     update: {
       /** The id of the item. */
       id: string
@@ -1076,7 +1226,13 @@ export interface OpenSendInputs {
           [key: string]: string
         }
     }
-    /** Edit template design. Changes single blocks of a template built from blocks, in place of sending its whole design: add a block, change its fields, its style, its phone style or its dark mode colours, move it, take it out or copy it, or change the style, the dark mode colours, the preview, the fonts or the CSS of the whole message. The operations run in order, and when one is refused nothing is saved. The HTML and the plain text are made from the design again. */
+    /**
+     * Edit template design. Changes single blocks of a template built from blocks, in place of sending its whole design: add a block, change its fields, its style, its phone style or its dark mode colours, move it, take it out or copy it, or change the style, the dark mode colours, the preview, the fonts or the CSS of the whole message. The operations run in order, and when one is refused nothing is saved. The HTML and the plain text are made from the design again.
+     *
+     * Calls `POST /v1/templates/{id}/edit`.
+     * @see https://opensend.sh/docs/sdk/templates/edit
+     * @see https://opensend.sh/docs/api/templates/edit
+     */
     edit: {
       /** The id of the item. */
       id: string
@@ -1147,12 +1303,24 @@ export interface OpenSendInputs {
           css?: string | null
         }>
     }
-    /** Publish template. Publishes a template as it is now, so emails can use it. Later edits are not sent until it is published again. */
+    /**
+     * Publish template. Publishes a template as it is now, so emails can use it. Later edits are not sent until it is published again.
+     *
+     * Calls `POST /v1/templates/{id}/publish`.
+     * @see https://opensend.sh/docs/sdk/templates/publish
+     * @see https://opensend.sh/docs/api/templates/publish
+     */
     publish: {
       /** The id of the item. */
       id: string
     }
-    /** Send test of template. Sends the template as it is saved now, published or not, to the addresses you give, with "[Test]" before the subject. It needs a subject and a message. It is a real email and counts as one. A test key may send it to test addresses only, and the email is then simulated. */
+    /**
+     * Send test of template. Sends the template as it is saved now, published or not, to the addresses you give, with "[Test]" before the subject. It needs a subject and a message. It is a real email and counts as one. A test key may send it to test addresses only, and the email is then simulated.
+     *
+     * Calls `POST /v1/templates/{id}/test`.
+     * @see https://opensend.sh/docs/sdk/templates/test
+     * @see https://opensend.sh/docs/api/templates/test
+     */
     test: {
       /** The id of the item. */
       id: string
@@ -1165,7 +1333,13 @@ export interface OpenSendInputs {
           [key: string]: string
         }
     }
-    /** Render template design. Turns a design, the blocks a template can be built from, into the HTML and the plain text an email gets from it. Nothing is saved and nothing is sent. Give values for variables to see the message filled in. */
+    /**
+     * Render template design. Turns a design, the blocks a template can be built from, into the HTML and the plain text an email gets from it. Nothing is saved and nothing is sent. Give values for variables to see the message filled in.
+     *
+     * Calls `POST /v1/templates/render`.
+     * @see https://opensend.sh/docs/sdk/templates/render
+     * @see https://opensend.sh/docs/api/templates/render
+     */
     render: {
       /** The blocks to render, shaped like the `design` of a template. */
       design: {
@@ -1193,14 +1367,26 @@ export interface OpenSendInputs {
       /** `true` to mark every block in the HTML with `data-block` and its id, every variable in text with `data-variable` and its name, and the wrapper of custom code with `data-raw`, so an editor can find them. Leave it out for the HTML a template stores and sends. */
       marks?: boolean
     }
-    /** Duplicate template. Copies a template as it is saved now into a new draft, with a free alias. The copy is not published. */
+    /**
+     * Duplicate template. Copies a template as it is saved now into a new draft, with a free alias. The copy is not published.
+     *
+     * Calls `POST /v1/templates/{id}/duplicate`.
+     * @see https://opensend.sh/docs/sdk/templates/duplicate
+     * @see https://opensend.sh/docs/api/templates/duplicate
+     */
     duplicate: {
       /** The id of the item. */
       id: string
       /** A name for the copy. Without it the name gets "(copy)" added. */
       name?: string
     }
-    /** List template versions. The versions of one template, newest first. Every publish that changes something makes one, and the last 50 are kept. */
+    /**
+     * List template versions. The versions of one template, newest first. Every publish that changes something makes one, and the last 50 are kept.
+     *
+     * Calls `GET /v1/templates/{id}/versions`.
+     * @see https://opensend.sh/docs/sdk/templates/versions
+     * @see https://opensend.sh/docs/api/templates/versions
+     */
     versions: {
       /** The id of the item. */
       id: string
@@ -1209,26 +1395,50 @@ export interface OpenSendInputs {
       /** How many items to skip. Use it with `limit` to read the next page. */
       offset?: number
     }
-    /** Get template version. One version of a template with everything it holds: the subject, the HTML, the plain text, the sender, the reply address and the defaults. */
+    /**
+     * Get template version. One version of a template with everything it holds: the subject, the HTML, the plain text, the sender, the reply address and the defaults.
+     *
+     * Calls `GET /v1/templates/{id}/versions/{version}`.
+     * @see https://opensend.sh/docs/sdk/templates/version
+     * @see https://opensend.sh/docs/api/templates/version
+     */
     version: {
       /** The id of the item. */
       id: string
       /** The number of the version. The first publish is 1. */
       version: number
     }
-    /** Restore template version. Copies a version back into the template as the copy you edit. What is published keeps being sent until you publish again. */
+    /**
+     * Restore template version. Copies a version back into the template as the copy you edit. What is published keeps being sent until you publish again.
+     *
+     * Calls `POST /v1/templates/{id}/versions/{version}/restore`.
+     * @see https://opensend.sh/docs/sdk/templates/restore
+     * @see https://opensend.sh/docs/api/templates/restore
+     */
     restore: {
       /** The id of the item. */
       id: string
       /** The number of the version. The first publish is 1. */
       version: number
     }
-    /** Delete template. Deletes a template. Emails already sent with it keep their content. */
+    /**
+     * Delete template. Deletes a template. Emails already sent with it keep their content.
+     *
+     * Calls `DELETE /v1/templates/{id}`.
+     * @see https://opensend.sh/docs/sdk/templates/remove
+     * @see https://opensend.sh/docs/api/templates/remove
+     */
     remove: {
       /** The id of the item. */
       id: string
     }
-    /** List template starters. The ready-made templates a new template can start from, by kind and search. Each has a name, what it is for, the subject it starts with and the looks it can be drawn in. Its variables and its message come with `templates.starter`. */
+    /**
+     * List template starters. The ready-made templates a new template can start from, by kind and search. Each has a name, what it is for, the subject it starts with and the looks it can be drawn in. Its variables and its message come with `templates.starter`.
+     *
+     * Calls `GET /v1/template-starters`.
+     * @see https://opensend.sh/docs/sdk/templates/starters
+     * @see https://opensend.sh/docs/api/templates/starters
+     */
     starters: {
       /** How many items to return, from 1 to 100. Without it you get 25. */
       limit?: number
@@ -1239,7 +1449,13 @@ export interface OpenSendInputs {
       /** Only starters of this kind: `account`, `commerce`, `notify`, `marketing`, `events`, `hospitality`, `health`, `education`, `real-estate`, `nonprofit`, `travel`, `recruiting` or `community`. */
       category?: 'account' | 'commerce' | 'notify' | 'marketing' | 'events' | 'hospitality' | 'health' | 'education' | 'real-estate' | 'nonprofit' | 'travel' | 'recruiting' | 'community'
     }
-    /** Get template starter. One ready-made template drawn in one of its looks: its blocks, the defaults of its variables, and the HTML and the plain text it makes with those defaults filled in. Nothing is saved. To make a template from it, pass its id as `starter` to `templates.create`. */
+    /**
+     * Get template starter. One ready-made template drawn in one of its looks: its blocks, the defaults of its variables, and the HTML and the plain text it makes with those defaults filled in. Nothing is saved. To make a template from it, pass its id as `starter` to `templates.create`.
+     *
+     * Calls `GET /v1/template-starters/{id}`.
+     * @see https://opensend.sh/docs/sdk/templates/starter
+     * @see https://opensend.sh/docs/api/templates/starter
+     */
     starter: {
       /** The id of the starter, such as `welcome`. */
       id: string
@@ -1248,7 +1464,13 @@ export interface OpenSendInputs {
     }
   }
   automations: {
-    /** Create automation. Creates a draft automation: what starts it, its steps and its rules. Nothing runs until it is published. */
+    /**
+     * Create automation. Creates a draft automation: what starts it, its steps and its rules. Nothing runs until it is published.
+     *
+     * Calls `POST /v1/automations`.
+     * @see https://opensend.sh/docs/sdk/automations/create
+     * @see https://opensend.sh/docs/api/automations/create
+     */
     create: {
       /** A name for the automation. */
       name: string
@@ -1441,7 +1663,13 @@ export interface OpenSendInputs {
       /** The rules of the automation. What you leave out keeps its default. */
       settings?: AutomationsCreateInputSettings
     }
-    /** Update automation. Changes the copy you edit: the name, what starts it, its steps or its rules. What is running stays as it was until you publish. */
+    /**
+     * Update automation. Changes the copy you edit: the name, what starts it, its steps or its rules. What is running stays as it was until you publish.
+     *
+     * Calls `PATCH /v1/automations/{id}`.
+     * @see https://opensend.sh/docs/sdk/automations/update
+     * @see https://opensend.sh/docs/api/automations/update
+     */
     update: {
       /** The id of the item. */
       id: string
@@ -1636,24 +1864,48 @@ export interface OpenSendInputs {
       /** The rules to change. What you leave out stays as it is. */
       settings?: AutomationsCreateInputSettings
     }
-    /** Publish automation. Makes the copy you edit the one that runs, as a new version, and starts a draft. People already in it finish the version they entered on. It is refused while something is missing, and the answer says what. */
+    /**
+     * Publish automation. Makes the copy you edit the one that runs, as a new version, and starts a draft. People already in it finish the version they entered on. It is refused while something is missing, and the answer says what.
+     *
+     * Calls `POST /v1/automations/{id}/publish`.
+     * @see https://opensend.sh/docs/sdk/automations/publish
+     * @see https://opensend.sh/docs/api/automations/publish
+     */
     publish: {
       /** The id of the item. */
       id: string
     }
-    /** Pause automation. Pauses an active automation, so nobody new enters. The people already in it are held where they are, finish, or are taken out, as you choose. */
+    /**
+     * Pause automation. Pauses an active automation, so nobody new enters. The people already in it are held where they are, finish, or are taken out, as you choose.
+     *
+     * Calls `POST /v1/automations/{id}/pause`.
+     * @see https://opensend.sh/docs/sdk/automations/pause
+     * @see https://opensend.sh/docs/api/automations/pause
+     */
     pause: {
       /** The id of the item. */
       id: string
       /** What happens to the people already in it: `hold` keeps them where they are until you resume, `finish` lets them go on to the end, `cancel` ends their runs. Without it they are held. */
       runs?: 'hold' | 'finish' | 'cancel'
     }
-    /** Resume automation. Starts a paused automation again. The people who were held go on from where they stopped. */
+    /**
+     * Resume automation. Starts a paused automation again. The people who were held go on from where they stopped.
+     *
+     * Calls `POST /v1/automations/{id}/resume`.
+     * @see https://opensend.sh/docs/sdk/automations/resume
+     * @see https://opensend.sh/docs/api/automations/resume
+     */
     resume: {
       /** The id of the item. */
       id: string
     }
-    /** Test automation. Walks the copy you edit once, now, for one address. Its emails are really sent, with "[Test]" before the subject. Waits are skipped, a wait for an event takes its `no` path, and steps that change contacts or call webhooks are skipped. Nothing is counted. */
+    /**
+     * Test automation. Walks the copy you edit once, now, for one address. Its emails are really sent, with "[Test]" before the subject. Waits are skipped, a wait for an event takes its `no` path, and steps that change contacts or call webhooks are skipped. Nothing is counted.
+     *
+     * Calls `POST /v1/automations/{id}/test`.
+     * @see https://opensend.sh/docs/sdk/automations/test
+     * @see https://opensend.sh/docs/api/automations/test
+     */
     test: {
       /** The id of the item. */
       id: string
@@ -1664,7 +1916,13 @@ export interface OpenSendInputs {
           [key: string]: unknown
         }
     }
-    /** Enrol in automation. Starts a run of an active automation for one person, whatever its trigger is. The rule for entering again still holds. */
+    /**
+     * Enrol in automation. Starts a run of an active automation for one person, whatever its trigger is. The rule for entering again still holds.
+     *
+     * Calls `POST /v1/automations/{id}/enroll`.
+     * @see https://opensend.sh/docs/sdk/automations/enroll
+     * @see https://opensend.sh/docs/api/automations/enroll
+     */
     enroll: {
       /** The id of the item. */
       id: string
@@ -1677,19 +1935,37 @@ export interface OpenSendInputs {
           [key: string]: unknown
         }
     }
-    /** Duplicate automation. Copies the automation you edit into a new draft, with its trigger, steps and rules. */
+    /**
+     * Duplicate automation. Copies the automation you edit into a new draft, with its trigger, steps and rules.
+     *
+     * Calls `POST /v1/automations/{id}/duplicate`.
+     * @see https://opensend.sh/docs/sdk/automations/duplicate
+     * @see https://opensend.sh/docs/api/automations/duplicate
+     */
     duplicate: {
       /** The id of the item. */
       id: string
       /** A name for the copy. Without it the name gets "(copy)" added. */
       name?: string
     }
-    /** Retrieve automation. One automation: the copy you edit with what is missing in it, and what happened at each step. */
+    /**
+     * Retrieve automation. One automation: the copy you edit with what is missing in it, and what happened at each step.
+     *
+     * Calls `GET /v1/automations/{id}`.
+     * @see https://opensend.sh/docs/sdk/automations/get
+     * @see https://opensend.sh/docs/api/automations/get
+     */
     get: {
       /** The id of the item. */
       id: string
     }
-    /** List automations. The automations of the workspace, newest first, by status and search, each with what its runs have done. */
+    /**
+     * List automations. The automations of the workspace, newest first, by status and search, each with what its runs have done.
+     *
+     * Calls `GET /v1/automations`.
+     * @see https://opensend.sh/docs/sdk/automations/list
+     * @see https://opensend.sh/docs/api/automations/list
+     */
     list: {
       /** Text to search for. Only items that contain it are returned. */
       q?: string
@@ -1704,14 +1980,26 @@ export interface OpenSendInputs {
       /** Only automations in this state: `draft`, `active` or `paused`. */
       status?: 'draft' | 'active' | 'paused'
     }
-    /** Delete automation. Deletes an automation with its versions. The runs still going end at their next step. */
+    /**
+     * Delete automation. Deletes an automation with its versions. The runs still going end at their next step.
+     *
+     * Calls `DELETE /v1/automations/{id}`.
+     * @see https://opensend.sh/docs/sdk/automations/remove
+     * @see https://opensend.sh/docs/api/automations/remove
+     */
     remove: {
       /** The id of the item. */
       id: string
     }
   }
   runs: {
-    /** List runs. The runs of one automation, newest first: one for each time a person went through it, by status and address. */
+    /**
+     * List runs. The runs of one automation, newest first: one for each time a person went through it, by status and address.
+     *
+     * Calls `GET /v1/automations/{automationId}/runs`.
+     * @see https://opensend.sh/docs/sdk/runs/list
+     * @see https://opensend.sh/docs/api/runs/list
+     */
     list: {
       /** Text to search for. Only items that contain it are returned. */
       q?: string
@@ -1728,21 +2016,39 @@ export interface OpenSendInputs {
       /** Only runs in this state: `running`, `waiting`, `completed`, `exited`, `failed` or `canceled`. */
       status?: 'running' | 'waiting' | 'completed' | 'exited' | 'failed' | 'canceled'
     }
-    /** Retrieve run. One run with the data that started it and what each step did. */
+    /**
+     * Retrieve run. One run with the data that started it and what each step did.
+     *
+     * Calls `GET /v1/automations/{automationId}/runs/{id}`.
+     * @see https://opensend.sh/docs/sdk/runs/get
+     * @see https://opensend.sh/docs/api/runs/get
+     */
     get: {
       /** The id of the item. */
       id: string
       /** The id of the automation. */
       automationId: string
     }
-    /** Cancel run. Takes one person out of an automation. Emails already sent are not recalled. */
+    /**
+     * Cancel run. Takes one person out of an automation. Emails already sent are not recalled.
+     *
+     * Calls `POST /v1/automations/{automationId}/runs/{id}/cancel`.
+     * @see https://opensend.sh/docs/sdk/runs/cancel
+     * @see https://opensend.sh/docs/api/runs/cancel
+     */
     cancel: {
       /** The id of the item. */
       id: string
       /** The id of the automation. */
       automationId: string
     }
-    /** Retry run. Lets a run that failed go on from the step it failed at, on the version it entered with. An email it failed to send is really sent this time. It is refused for a run that did not fail. */
+    /**
+     * Retry run. Lets a run that failed go on from the step it failed at, on the version it entered with. An email it failed to send is really sent this time. It is refused for a run that did not fail.
+     *
+     * Calls `POST /v1/automations/{automationId}/runs/{id}/retry`.
+     * @see https://opensend.sh/docs/sdk/runs/retry
+     * @see https://opensend.sh/docs/api/runs/retry
+     */
     retry: {
       /** The id of the item. */
       id: string
@@ -1751,7 +2057,13 @@ export interface OpenSendInputs {
     }
   }
   events: {
-    /** Send event. Tells the workspace that something happened to one person. Every active automation that listens for the event starts a run, runs that wait for it go on, and runs it is an exit for end. The answer says how many of each. */
+    /**
+     * Send event. Tells the workspace that something happened to one person. Every active automation that listens for the event starts a run, runs that wait for it go on, and runs it is an exit for end. The answer says how many of each.
+     *
+     * Calls `POST /v1/events/send`.
+     * @see https://opensend.sh/docs/sdk/events/send
+     * @see https://opensend.sh/docs/api/events/send
+     */
     send: {
       /** The name of the event, such as `order.paid`. A new name is defined as it is sent. */
       name: string
@@ -1766,7 +2078,13 @@ export interface OpenSendInputs {
       /** A key of your own that makes a repeat of this request answer with the first result and start nothing. The `Idempotency-Key` header does the same. */
       idempotencyKey?: string
     }
-    /** Define event. Defines an event before it is sent, with the types its data has to carry. An event that is sent without being defined defines itself, with no types. */
+    /**
+     * Define event. Defines an event before it is sent, with the types its data has to carry. An event that is sent without being defined defines itself, with no types.
+     *
+     * Calls `POST /v1/events`.
+     * @see https://opensend.sh/docs/sdk/events/create
+     * @see https://opensend.sh/docs/api/events/create
+     */
     create: {
       /** A name for the event, such as `order.paid`: letters, digits, dots, dashes, colons and underscores. */
       name: string
@@ -1775,14 +2093,32 @@ export interface OpenSendInputs {
           [key: string]: 'string' | 'number' | 'boolean' | 'date'
         }
     }
-    /** List events. The events the workspace knows, newest first, each with how often it was sent and when last. */
+    /**
+     * List events. The events the workspace knows, newest first, each with how often it was sent and when last.
+     *
+     * Calls `GET /v1/events`.
+     * @see https://opensend.sh/docs/sdk/events/list
+     * @see https://opensend.sh/docs/api/events/list
+     */
     list: EventsListInput
-    /** Retrieve event. One event by its id or its name, with the latest times it was sent and what each one set off. */
+    /**
+     * Retrieve event. One event by its id or its name, with the latest times it was sent and what each one set off.
+     *
+     * Calls `GET /v1/events/{id}`.
+     * @see https://opensend.sh/docs/sdk/events/get
+     * @see https://opensend.sh/docs/api/events/get
+     */
     get: {
       /** The id or the name of the event. */
       id: string
     }
-    /** Update event. Changes the types the data of an event has to carry, or clears them. */
+    /**
+     * Update event. Changes the types the data of an event has to carry, or clears them.
+     *
+     * Calls `PATCH /v1/events/{id}`.
+     * @see https://opensend.sh/docs/sdk/events/update
+     * @see https://opensend.sh/docs/api/events/update
+     */
     update: {
       /** The id or the name of the event. */
       id: string
@@ -1791,14 +2127,26 @@ export interface OpenSendInputs {
           [key: string]: 'string' | 'number' | 'boolean' | 'date'
         } | null
     }
-    /** Delete event. Forgets an event and its types. Automations that listen for its name keep listening, what was received stays listed for ninety days, and sending it again defines it again. */
+    /**
+     * Delete event. Forgets an event and its types. Automations that listen for its name keep listening, what was received stays listed for ninety days, and sending it again defines it again.
+     *
+     * Calls `DELETE /v1/events/{id}`.
+     * @see https://opensend.sh/docs/sdk/events/remove
+     * @see https://opensend.sh/docs/api/events/remove
+     */
     remove: {
       /** The id or the name of the event. */
       id: string
     }
   }
   metrics: {
-    /** Retrieve metrics. Volume, delivery and engagement for a period: totals, rates, one row a day and one row a domain. */
+    /**
+     * Retrieve metrics. Volume, delivery and engagement for a period: totals, rates, one row a day and one row a domain.
+     *
+     * Calls `GET /v1/metrics`.
+     * @see https://opensend.sh/docs/sdk/metrics/get
+     * @see https://opensend.sh/docs/api/metrics/get
+     */
     get: {
       /** The period to count: `today`, `week`, `month`, `year`, `all` or `custom`. Without it you get the last month. */
       range?: 'today' | 'week' | 'month' | 'year' | 'all' | 'custom'
@@ -1811,7 +2159,13 @@ export interface OpenSendInputs {
     }
   }
   domains: {
-    /** Add domain. Adds a domain to the workspace and returns the DNS records to publish before it can send. */
+    /**
+     * Add domain. Adds a domain to the workspace and returns the DNS records to publish before it can send.
+     *
+     * Calls `POST /v1/domains`.
+     * @see https://opensend.sh/docs/sdk/domains/create
+     * @see https://opensend.sh/docs/api/domains/create
+     */
     create: {
       /** The domain to send from, such as `mail.example.com`. A subdomain keeps your main domain apart from your sending. */
       name: string
@@ -1822,17 +2176,35 @@ export interface OpenSendInputs {
       /** Whether to count clicks for mail from this domain. Without it, no. */
       clickTracking?: boolean
     }
-    /** Verify domain. Looks up every DNS record of the domain and marks each one verified or still pending. */
+    /**
+     * Verify domain. Looks up every DNS record of the domain and marks each one verified or still pending.
+     *
+     * Calls `POST /v1/domains/{id}/verify`.
+     * @see https://opensend.sh/docs/sdk/domains/verify
+     * @see https://opensend.sh/docs/api/domains/verify
+     */
     verify: {
       /** The id of the item. */
       id: string
     }
-    /** Retrieve domain. One domain with its DNS records and the history of its checks. */
+    /**
+     * Retrieve domain. One domain with its DNS records and the history of its checks.
+     *
+     * Calls `GET /v1/domains/{id}`.
+     * @see https://opensend.sh/docs/sdk/domains/get
+     * @see https://opensend.sh/docs/api/domains/get
+     */
     get: {
       /** The id of the item. */
       id: string
     }
-    /** List domains. The domains of the workspace, newest first, with their status and region. */
+    /**
+     * List domains. The domains of the workspace, newest first, with their status and region.
+     *
+     * Calls `GET /v1/domains`.
+     * @see https://opensend.sh/docs/sdk/domains/list
+     * @see https://opensend.sh/docs/api/domains/list
+     */
     list: {
       /** Text to search for. Only items that contain it are returned. */
       q?: string
@@ -1849,7 +2221,13 @@ export interface OpenSendInputs {
       /** Only domains in this region. */
       region?: 'us-east-1' | 'eu-west-1' | 'ap-northeast-1'
     }
-    /** Update domain. Switches open tracking and click tracking on or off for a domain. */
+    /**
+     * Update domain. Switches open tracking and click tracking on or off for a domain.
+     *
+     * Calls `PATCH /v1/domains/{id}`.
+     * @see https://opensend.sh/docs/sdk/domains/update
+     * @see https://opensend.sh/docs/api/domains/update
+     */
     update: {
       /** The id of the item. */
       id: string
@@ -1858,14 +2236,26 @@ export interface OpenSendInputs {
       /** Whether to count clicks for mail from this domain. */
       clickTracking?: boolean
     }
-    /** Delete domain. Removes a domain from the workspace. Mail can no longer be sent from it. */
+    /**
+     * Delete domain. Removes a domain from the workspace. Mail can no longer be sent from it.
+     *
+     * Calls `DELETE /v1/domains/{id}`.
+     * @see https://opensend.sh/docs/sdk/domains/remove
+     * @see https://opensend.sh/docs/api/domains/remove
+     */
     remove: {
       /** The id of the item. */
       id: string
     }
   }
   apiKeys: {
-    /** Create API key. Creates an API key. The token is in this answer and is never shown again, so store it now. A key with sending access can be limited to one domain: it then sends from that domain only. With `mode: test` the key belongs to the sandbox: what it sends is simulated and reaches nobody. */
+    /**
+     * Create API key. Creates an API key. The token is in this answer and is never shown again, so store it now. A key with sending access can be limited to one domain: it then sends from that domain only. With `mode: test` the key belongs to the sandbox: what it sends is simulated and reaches nobody.
+     *
+     * Calls `POST /v1/api-keys`.
+     * @see https://opensend.sh/docs/sdk/api-keys/create
+     * @see https://opensend.sh/docs/api/api-keys/create
+     */
     create: {
       /** A name to recognise the key by, such as the app that uses it. */
       name: string
@@ -1876,7 +2266,13 @@ export interface OpenSendInputs {
       /** `live` for a key that sends real email. `test` for a key of the sandbox: every email it sends is simulated, reaches nobody and needs no verified domain. A test key always has `sending` access. Without it the key is `live`. */
       mode?: 'live' | 'test'
     }
-    /** Enroll existing API key. Makes a key you already use at Resend work here, so a program that holds it only needs a new address. The key is checked with Resend, kept as a hash like any other key, and gets the access it has there unless you narrow it. */
+    /**
+     * Enroll existing API key. Makes a key you already use at Resend work here, so a program that holds it only needs a new address. The key is checked with Resend, kept as a hash like any other key, and gets the access it has there unless you narrow it.
+     *
+     * Calls `POST /v1/api-keys/enroll`.
+     * @see https://opensend.sh/docs/sdk/api-keys/enroll
+     * @see https://opensend.sh/docs/api/api-keys/enroll
+     */
     enroll: {
       /** A name to recognise the key by, such as the app that holds it. */
       name: string
@@ -1887,7 +2283,13 @@ export interface OpenSendInputs {
       /** The id of the one domain the key may send from. Only for a key with `sending` access. */
       domainId?: string
     }
-    /** List API keys. The API keys of the workspace, with what each may do and when it was last used. */
+    /**
+     * List API keys. The API keys of the workspace, with what each may do and when it was last used.
+     *
+     * Calls `GET /v1/api-keys`.
+     * @see https://opensend.sh/docs/sdk/api-keys/list
+     * @see https://opensend.sh/docs/api/api-keys/list
+     */
     list: {
       /** Text to search for. Only items that contain it are returned. */
       q?: string
@@ -1904,14 +2306,26 @@ export interface OpenSendInputs {
       /** Only keys in this mode: `live` or `test`. */
       mode?: 'live' | 'test'
     }
-    /** Revoke API key. Revokes an API key at once. Requests that use it are refused from then on. */
+    /**
+     * Revoke API key. Revokes an API key at once. Requests that use it are refused from then on.
+     *
+     * Calls `DELETE /v1/api-keys/{id}`.
+     * @see https://opensend.sh/docs/sdk/api-keys/remove
+     * @see https://opensend.sh/docs/api/api-keys/remove
+     */
     remove: {
       /** The id of the item. */
       id: string
     }
   }
   webhooks: {
-    /** Add webhook. Adds an endpoint that is told about the events you pick. The signing secret is in this answer and is never shown again. */
+    /**
+     * Add webhook. Adds an endpoint that is told about the events you pick. The signing secret is in this answer and is never shown again.
+     *
+     * Calls `POST /v1/webhooks`.
+     * @see https://opensend.sh/docs/sdk/webhooks/create
+     * @see https://opensend.sh/docs/api/webhooks/create
+     */
     create: {
       /** A public `https://` address of yours that takes a POST. */
       url: string
@@ -1922,7 +2336,13 @@ export interface OpenSendInputs {
       /** The signing secret the endpoint already checks with, as Resend gave it: `whsec_` and Base64. Only for the `resend` format. Without it a new secret is made. */
       secret?: string
     }
-    /** List webhooks. The endpoints of the workspace with the events each one receives. */
+    /**
+     * List webhooks. The endpoints of the workspace with the events each one receives.
+     *
+     * Calls `GET /v1/webhooks`.
+     * @see https://opensend.sh/docs/sdk/webhooks/list
+     * @see https://opensend.sh/docs/api/webhooks/list
+     */
     list: {
       /** Text to search for. Only items that contain it are returned. */
       q?: string
@@ -1937,7 +2357,13 @@ export interface OpenSendInputs {
       /** Only webhooks in this state: `enabled` or `disabled`. */
       status?: 'enabled' | 'disabled'
     }
-    /** Update webhook. Changes the address, the events or whether an endpoint is switched on. */
+    /**
+     * Update webhook. Changes the address, the events or whether an endpoint is switched on.
+     *
+     * Calls `PATCH /v1/webhooks/{id}`.
+     * @see https://opensend.sh/docs/sdk/webhooks/update
+     * @see https://opensend.sh/docs/api/webhooks/update
+     */
     update: {
       /** The id of the item. */
       id: string
@@ -1950,17 +2376,35 @@ export interface OpenSendInputs {
       /** `native` or `resend`: how events are written and signed from now on. */
       format?: 'native' | 'resend'
     }
-    /** Delete webhook. Deletes an endpoint. It is told about nothing from then on. */
+    /**
+     * Delete webhook. Deletes an endpoint. It is told about nothing from then on.
+     *
+     * Calls `DELETE /v1/webhooks/{id}`.
+     * @see https://opensend.sh/docs/sdk/webhooks/remove
+     * @see https://opensend.sh/docs/api/webhooks/remove
+     */
     remove: {
       /** The id of the item. */
       id: string
     }
-    /** Send test event. Posts one signed sample event to an endpoint and answers with what the endpoint said. */
+    /**
+     * Send test event. Posts one signed sample event to an endpoint and answers with what the endpoint said.
+     *
+     * Calls `POST /v1/webhooks/{id}/test`.
+     * @see https://opensend.sh/docs/sdk/webhooks/test
+     * @see https://opensend.sh/docs/api/webhooks/test
+     */
     test: {
       /** The id of the item. */
       id: string
     }
-    /** List webhook deliveries. What was posted to an endpoint, newest first, with the answer and the tries. */
+    /**
+     * List webhook deliveries. What was posted to an endpoint, newest first, with the answer and the tries.
+     *
+     * Calls `GET /v1/webhooks/{id}/deliveries`.
+     * @see https://opensend.sh/docs/sdk/webhooks/deliveries
+     * @see https://opensend.sh/docs/api/webhooks/deliveries
+     */
     deliveries: {
       /** Text to search for. Only items that contain it are returned. */
       q?: string
@@ -1977,14 +2421,26 @@ export interface OpenSendInputs {
     }
   }
   imports: {
-    /** Look into another account. Counts what a key can read in a Resend account: domains, contacts, templates, webhooks and the rest, and says which of them an import brings over. It reads and changes nothing, there or here, and the key is not kept. */
+    /**
+     * Look into another account. Counts what a key can read in a Resend account: domains, contacts, templates, webhooks and the rest, and says which of them an import brings over. It reads and changes nothing, there or here, and the key is not kept.
+     *
+     * Calls `POST /v1/imports/inspect`.
+     * @see https://opensend.sh/docs/sdk/imports/inspect
+     * @see https://opensend.sh/docs/api/imports/inspect
+     */
     inspect: {
       /** The service to read the account from. Without it, `resend`. */
       source?: 'resend'
       /** A key of the other account with full access. At Resend it starts with `re_`. It is used to read, never to send or to change anything there. */
       apiKey: string
     }
-    /** Start import. Brings a Resend account over: its domains, suppression list, segments as audiences, contacts, templates, draft broadcasts and webhooks, and the names of its API keys. It runs in the background and can be run again: what is already here is left alone. Nothing arrives in a state that sends, and the key is kept sealed only while the import runs. */
+    /**
+     * Start import. Brings a Resend account over: its domains, suppression list, segments as audiences, contacts, templates, draft broadcasts and webhooks, and the names of its API keys. It runs in the background and can be run again: what is already here is left alone. Nothing arrives in a state that sends, and the key is kept sealed only while the import runs.
+     *
+     * Calls `POST /v1/imports`.
+     * @see https://opensend.sh/docs/sdk/imports/create
+     * @see https://opensend.sh/docs/api/imports/create
+     */
     create: {
       /** The service to read the account from. Without it, `resend`. */
       source?: 'resend'
@@ -1993,12 +2449,24 @@ export interface OpenSendInputs {
       /** What to bring over: any of `domains`, `suppressions`, `audiences`, `contacts`, `templates`, `broadcasts`, `webhooks` and `api_keys`. Without it, all of them. */
       resources?: Array<'domains' | 'suppressions' | 'audiences' | 'contacts' | 'templates' | 'broadcasts' | 'webhooks' | 'api_keys' | 'topics' | 'contact_properties' | 'automations' | 'events'>
     }
-    /** Retrieve import. One import with where it stands and its report so far. */
+    /**
+     * Retrieve import. One import with where it stands and its report so far.
+     *
+     * Calls `GET /v1/imports/{id}`.
+     * @see https://opensend.sh/docs/sdk/imports/get
+     * @see https://opensend.sh/docs/api/imports/get
+     */
     get: {
       /** The id of the item. */
       id: string
     }
-    /** List imports. The imports of the workspace, newest first, each with its report. */
+    /**
+     * List imports. The imports of the workspace, newest first, each with its report.
+     *
+     * Calls `GET /v1/imports`.
+     * @see https://opensend.sh/docs/sdk/imports/list
+     * @see https://opensend.sh/docs/api/imports/list
+     */
     list: {
       /** Text to search for. Only items that contain it are returned. */
       q?: string
@@ -2013,26 +2481,50 @@ export interface OpenSendInputs {
       /** Only imports in this state. */
       status?: 'queued' | 'running' | 'completed' | 'failed' | 'canceled'
     }
-    /** Cancel import. Stops an import that is queued or running and wipes its key. What it already brought over stays. */
+    /**
+     * Cancel import. Stops an import that is queued or running and wipes its key. What it already brought over stays.
+     *
+     * Calls `POST /v1/imports/{id}/cancel`.
+     * @see https://opensend.sh/docs/sdk/imports/cancel
+     * @see https://opensend.sh/docs/api/imports/cancel
+     */
     cancel: {
       /** The id of the item. */
       id: string
     }
   }
   images: {
-    /** Add image. Copies the image at an address and answers with where the copy is served. Emails then link the copy in place of that address. The same address twice answers with the copy that is there, and an image that failed is tried again. */
+    /**
+     * Add image. Copies the image at an address and answers with where the copy is served. Emails then link the copy in place of that address. The same address twice answers with the copy that is there, and an image that failed is tried again.
+     *
+     * Calls `POST /v1/images`.
+     * @see https://opensend.sh/docs/sdk/images/add
+     * @see https://opensend.sh/docs/api/images/add
+     */
     add: {
       /** The public `https://` address of the image: a PNG, JPEG, GIF or WebP file of 5 MB at most. */
       url: string
     }
-    /** Upload image. Stores an image file and answers with the address it is served at, which is the address to write in an email. It takes a PNG, JPEG, GIF or WebP file of 5 MB at most, sent as Base64, and reads the kind from the file itself. The same file twice answers with the image that is there. */
+    /**
+     * Upload image. Stores an image file and answers with the address it is served at, which is the address to write in an email. It takes a PNG, JPEG, GIF or WebP file of 5 MB at most, sent as Base64, and reads the kind from the file itself. The same file twice answers with the image that is there.
+     *
+     * Calls `POST /v1/images/upload`.
+     * @see https://opensend.sh/docs/sdk/images/upload
+     * @see https://opensend.sh/docs/api/images/upload
+     */
     upload: {
       /** The name of the file, such as `logo.png`. The image is listed and found by it. What kind of image it is, is read from the file itself, never from the name. */
       name: string
       /** The file itself, encoded as Base64 with no `data:` prefix: a PNG, JPEG, GIF or WebP image of 5 MB at most. */
       content: string
     }
-    /** List images. The images of the workspace, copied from an address or uploaded, newest first, by status and search. */
+    /**
+     * List images. The images of the workspace, copied from an address or uploaded, newest first, by status and search.
+     *
+     * Calls `GET /v1/images`.
+     * @see https://opensend.sh/docs/sdk/images/list
+     * @see https://opensend.sh/docs/api/images/list
+     */
     list: {
       /** Text to search for. Only items that contain it are returned. */
       q?: string
@@ -2047,34 +2539,76 @@ export interface OpenSendInputs {
       /** Only images in this state: `pending`, `ready` or `failed`. */
       status?: 'pending' | 'ready' | 'failed'
     }
-    /** Retrieve image. One image: where it came from, whether it is ready and where it is served. */
+    /**
+     * Retrieve image. One image: where it came from, whether it is ready and where it is served.
+     *
+     * Calls `GET /v1/images/{id}`.
+     * @see https://opensend.sh/docs/sdk/images/get
+     * @see https://opensend.sh/docs/api/images/get
+     */
     get: {
       /** The id of the item. */
       id: string
     }
-    /** Delete image. Deletes the stored file and forgets the image. Emails that were already sent stop showing it, because they link that file. A copied image that a template or a broadcast still uses is copied again the next time that one is saved. An uploaded image has no address to copy it from: it comes back, at the same address, when the same file is uploaded again. */
+    /**
+     * Delete image. Deletes the stored file and forgets the image. Emails that were already sent stop showing it, because they link that file. A copied image that a template or a broadcast still uses is copied again the next time that one is saved. An uploaded image has no address to copy it from: it comes back, at the same address, when the same file is uploaded again.
+     *
+     * Calls `DELETE /v1/images/{id}`.
+     * @see https://opensend.sh/docs/sdk/images/remove
+     * @see https://opensend.sh/docs/api/images/remove
+     */
     remove: {
       /** The id of the item. */
       id: string
     }
   }
   billing: {
-    /** List plans. The plans, what each allows in a month, what it costs by the month and by the year, what emails past a limit cost, and which one the workspace is on. */
+    /**
+     * List plans. The plans, what each allows in a month, what it costs by the month and by the year, what emails past a limit cost, and which one the workspace is on.
+     *
+     * Calls `GET /v1/billing/plans`.
+     * @see https://opensend.sh/docs/sdk/billing/plans
+     * @see https://opensend.sh/docs/api/billing/plans
+     */
     plans: Record<string, never>
-    /** Start checkout. Answers with the address of a checkout page for a plan, paid by the month or by the year. The plan changes once it is paid. */
+    /**
+     * Start checkout. Answers with the address of a checkout page for a plan, paid by the month or by the year. The plan changes once it is paid.
+     *
+     * Calls `POST /v1/billing/checkout`.
+     * @see https://opensend.sh/docs/sdk/billing/checkout
+     * @see https://opensend.sh/docs/api/billing/checkout
+     */
     checkout: {
       /** The plan to buy: `pro` or `max`. */
       planId: 'free' | 'pro' | 'max'
       /** Pay by the `month` or by the `year`. By the month when left out. */
       interval?: 'month' | 'year'
     }
-    /** Open billing portal. Answers with the address of the page where the card, the plan and past invoices are managed. */
+    /**
+     * Open billing portal. Answers with the address of the page where the card, the plan and past invoices are managed.
+     *
+     * Calls `POST /v1/billing/portal`.
+     * @see https://opensend.sh/docs/sdk/billing/portal
+     * @see https://opensend.sh/docs/api/billing/portal
+     */
     portal: Record<string, never>
-    /** List invoices. What the workspace has been charged, newest first. */
+    /**
+     * List invoices. What the workspace has been charged, newest first.
+     *
+     * Calls `GET /v1/billing/invoices`.
+     * @see https://opensend.sh/docs/sdk/billing/invoices
+     * @see https://opensend.sh/docs/api/billing/invoices
+     */
     invoices: Record<string, never>
   }
   contacts: {
-    /** Add contact. Adds one person to the workspace, and to the audiences you name. They are subscribed unless you say otherwise. An address that is already a contact is refused: add that contact to an audience instead. */
+    /**
+     * Add contact. Adds one person to the workspace, and to the audiences you name. They are subscribed unless you say otherwise. An address that is already a contact is refused: add that contact to an audience instead.
+     *
+     * Calls `POST /v1/contacts`.
+     * @see https://opensend.sh/docs/sdk/contacts/create
+     * @see https://opensend.sh/docs/api/contacts/create
+     */
     create: {
       /** The address of the contact. A workspace holds an address once. */
       email: string
@@ -2095,7 +2629,13 @@ export interface OpenSendInputs {
           [key: string]: 'opt_in' | 'opt_out'
         }
     }
-    /** List contacts. The people of the workspace, or of one audience, newest first, by address, name and status. */
+    /**
+     * List contacts. The people of the workspace, or of one audience, newest first, by address, name and status.
+     *
+     * Calls `GET /v1/contacts`.
+     * @see https://opensend.sh/docs/sdk/contacts/list
+     * @see https://opensend.sh/docs/api/contacts/list
+     */
     list: {
       /** Text to search for. Only items that contain it are returned. */
       q?: string
@@ -2112,12 +2652,24 @@ export interface OpenSendInputs {
       /** Only contacts in this state: `subscribed` or `unsubscribed`. */
       status?: 'subscribed' | 'unsubscribed'
     }
-    /** Retrieve contact. One person, by id or by address, with their properties, the audiences they are in and what they chose for each topic. */
+    /**
+     * Retrieve contact. One person, by id or by address, with their properties, the audiences they are in and what they chose for each topic.
+     *
+     * Calls `GET /v1/contacts/{id}`.
+     * @see https://opensend.sh/docs/sdk/contacts/get
+     * @see https://opensend.sh/docs/api/contacts/get
+     */
     get: {
       /** The id of the contact, or their address. */
       id: string
     }
-    /** Update contact. Changes the name or the properties of a contact, or subscribes and unsubscribes them. It holds in every audience they are in. */
+    /**
+     * Update contact. Changes the name or the properties of a contact, or subscribes and unsubscribes them. It holds in every audience they are in.
+     *
+     * Calls `PATCH /v1/contacts/{id}`.
+     * @see https://opensend.sh/docs/sdk/contacts/update
+     * @see https://opensend.sh/docs/api/contacts/update
+     */
     update: {
       /** The id of the contact, or their address. */
       id: string
@@ -2136,14 +2688,26 @@ export interface OpenSendInputs {
           [key: string]: 'opt_in' | 'opt_out' | null
         }
     }
-    /** Delete contact. Removes a person from the workspace and from every audience, for good. */
+    /**
+     * Delete contact. Removes a person from the workspace and from every audience, for good.
+     *
+     * Calls `DELETE /v1/contacts/{id}`.
+     * @see https://opensend.sh/docs/sdk/contacts/remove
+     * @see https://opensend.sh/docs/api/contacts/remove
+     */
     remove: {
       /** The id of the contact, or their address. */
       id: string
     }
   }
   contactProperties: {
-    /** Create contact property. Names a value every contact can hold, with its type and what to use when a contact has none. From then on a value of another type is refused, and a broadcast fills `{{key}}` with the value or the fallback. */
+    /**
+     * Create contact property. Names a value every contact can hold, with its type and what to use when a contact has none. From then on a value of another type is refused, and a broadcast fills `{{key}}` with the value or the fallback.
+     *
+     * Calls `POST /v1/contact-properties`.
+     * @see https://opensend.sh/docs/sdk/contact-properties/create
+     * @see https://opensend.sh/docs/api/contact-properties/create
+     */
     create: {
       /** The name of the property, such as `plan`: letters, digits and underscores. */
       key: string
@@ -2152,28 +2716,58 @@ export interface OpenSendInputs {
       /** What fills `{{key}}` for a contact with no value. Without it, nothing. */
       fallback?: string | number | boolean | null
     }
-    /** List contact properties. The properties of the workspace, newest first, with their types and fallbacks. */
+    /**
+     * List contact properties. The properties of the workspace, newest first, with their types and fallbacks.
+     *
+     * Calls `GET /v1/contact-properties`.
+     * @see https://opensend.sh/docs/sdk/contact-properties/list
+     * @see https://opensend.sh/docs/api/contact-properties/list
+     */
     list: EventsListInput
-    /** Retrieve contact property. One property with its type and its fallback. */
+    /**
+     * Retrieve contact property. One property with its type and its fallback.
+     *
+     * Calls `GET /v1/contact-properties/{id}`.
+     * @see https://opensend.sh/docs/sdk/contact-properties/get
+     * @see https://opensend.sh/docs/api/contact-properties/get
+     */
     get: {
       /** The id of the item. */
       id: string
     }
-    /** Update contact property. Changes the fallback of a property. Its key and its type stay as they are. */
+    /**
+     * Update contact property. Changes the fallback of a property. Its key and its type stay as they are.
+     *
+     * Calls `PATCH /v1/contact-properties/{id}`.
+     * @see https://opensend.sh/docs/sdk/contact-properties/update
+     * @see https://opensend.sh/docs/api/contact-properties/update
+     */
     update: {
       /** The id of the item. */
       id: string
       /** The new fallback, or `null` for none. */
       fallback: string | number | boolean | null
     }
-    /** Delete contact property. Deletes a property. The values contacts hold under its key stay on them, with no type and no fallback. */
+    /**
+     * Delete contact property. Deletes a property. The values contacts hold under its key stay on them, with no type and no fallback.
+     *
+     * Calls `DELETE /v1/contact-properties/{id}`.
+     * @see https://opensend.sh/docs/sdk/contact-properties/remove
+     * @see https://opensend.sh/docs/api/contact-properties/remove
+     */
     remove: {
       /** The id of the item. */
       id: string
     }
   }
   topics: {
-    /** Create topic. Makes a kind of mail readers can say yes or no to, such as product news. A broadcast sent on a topic only reaches the contacts who get that topic. */
+    /**
+     * Create topic. Makes a kind of mail readers can say yes or no to, such as product news. A broadcast sent on a topic only reaches the contacts who get that topic.
+     *
+     * Calls `POST /v1/topics`.
+     * @see https://opensend.sh/docs/sdk/topics/create
+     * @see https://opensend.sh/docs/api/topics/create
+     */
     create: {
       /** A name for the topic, such as `Product news`. */
       name: string
@@ -2184,7 +2778,13 @@ export interface OpenSendInputs {
       /** `public` or `private`. Without it, `public`. */
       visibility?: 'public' | 'private'
     }
-    /** List topics. The topics of the workspace, newest first. Name a contact to see what that contact gets. */
+    /**
+     * List topics. The topics of the workspace, newest first. Name a contact to see what that contact gets.
+     *
+     * Calls `GET /v1/topics`.
+     * @see https://opensend.sh/docs/sdk/topics/list
+     * @see https://opensend.sh/docs/api/topics/list
+     */
     list: {
       /** Text to search for. Only items that contain it are returned. */
       q?: string
@@ -2199,12 +2799,24 @@ export interface OpenSendInputs {
       /** The id of a contact, or their address. Each topic then says in `subscription` whether that contact gets it. */
       contact?: string
     }
-    /** Retrieve topic. One topic with what holds for a contact who never chose. */
+    /**
+     * Retrieve topic. One topic with what holds for a contact who never chose.
+     *
+     * Calls `GET /v1/topics/{id}`.
+     * @see https://opensend.sh/docs/sdk/topics/get
+     * @see https://opensend.sh/docs/api/topics/get
+     */
     get: {
       /** The id of the item. */
       id: string
     }
-    /** Update topic. Changes the name, the description or who sees a topic. What holds for a contact who never chose cannot be changed. */
+    /**
+     * Update topic. Changes the name, the description or who sees a topic. What holds for a contact who never chose cannot be changed.
+     *
+     * Calls `PATCH /v1/topics/{id}`.
+     * @see https://opensend.sh/docs/sdk/topics/update
+     * @see https://opensend.sh/docs/api/topics/update
+     */
     update: {
       /** The id of the item. */
       id: string
@@ -2215,19 +2827,37 @@ export interface OpenSendInputs {
       /** `public` or `private`. */
       visibility?: 'public' | 'private'
     }
-    /** Delete topic. Deletes a topic. It is refused while a broadcast that has not been sent uses it, so nobody who opted out gets that mail. */
+    /**
+     * Delete topic. Deletes a topic. It is refused while a broadcast that has not been sent uses it, so nobody who opted out gets that mail.
+     *
+     * Calls `DELETE /v1/topics/{id}`.
+     * @see https://opensend.sh/docs/sdk/topics/remove
+     * @see https://opensend.sh/docs/api/topics/remove
+     */
     remove: {
       /** The id of the item. */
       id: string
     }
   }
   suppressions: {
-    /** Suppress an address. Adds an address to the suppression list, so nothing is sent to it any more. */
+    /**
+     * Suppress an address. Adds an address to the suppression list, so nothing is sent to it any more.
+     *
+     * Calls `POST /v1/suppressions`.
+     * @see https://opensend.sh/docs/sdk/suppressions/create
+     * @see https://opensend.sh/docs/api/suppressions/create
+     */
     create: {
       /** The address to stop sending to. */
       email: string
     }
-    /** List suppressed addresses. The addresses the workspace does not send to: the ones that bounced, the ones that complained and the ones added by hand. Newest first, a page at a time: pass next as cursor for the following page. */
+    /**
+     * List suppressed addresses. The addresses the workspace does not send to: the ones that bounced, the ones that complained and the ones added by hand. Newest first, a page at a time: pass next as cursor for the following page.
+     *
+     * Calls `GET /v1/suppressions`.
+     * @see https://opensend.sh/docs/sdk/suppressions/list
+     * @see https://opensend.sh/docs/api/suppressions/list
+     */
     list: {
       /** Only addresses that contain this text. */
       q?: string
@@ -2238,14 +2868,26 @@ export interface OpenSendInputs {
       /** The `next` value of the page before, to read the page after it. */
       cursor?: string
     }
-    /** Remove a suppressed address. Takes an address off the suppression list, so it can be sent to again. One that complained may not be removable. */
+    /**
+     * Remove a suppressed address. Takes an address off the suppression list, so it can be sent to again. One that complained may not be removable.
+     *
+     * Calls `DELETE /v1/suppressions/{id}`.
+     * @see https://opensend.sh/docs/sdk/suppressions/remove
+     * @see https://opensend.sh/docs/api/suppressions/remove
+     */
     remove: {
       /** The id of the item. */
       id: string
     }
   }
   inbound: {
-    /** List received emails. The mail that arrived at the domains of the workspace, newest first. A test key may not read it. */
+    /**
+     * List received emails. The mail that arrived at the domains of the workspace, newest first. A test key may not read it.
+     *
+     * Calls `GET /v1/inbound`.
+     * @see https://opensend.sh/docs/sdk/inbound/list
+     * @see https://opensend.sh/docs/api/inbound/list
+     */
     list: {
       /** Text to search for. Only items that contain it are returned. */
       q?: string
@@ -2266,14 +2908,26 @@ export interface OpenSendInputs {
       /** Only mail received on this domain. */
       domain?: string
     }
-    /** Retrieve received email. One received email with its text, its HTML and the names of its attachments. A test key may not read it. */
+    /**
+     * Retrieve received email. One received email with its text, its HTML and the names of its attachments. A test key may not read it.
+     *
+     * Calls `GET /v1/inbound/{id}`.
+     * @see https://opensend.sh/docs/sdk/inbound/get
+     * @see https://opensend.sh/docs/api/inbound/get
+     */
     get: {
       /** The id of the item. */
       id: string
     }
   }
   logs: {
-    /** List logs. Every request an API key has made, newest first, by method, outcome and time. */
+    /**
+     * List logs. Every request an API key has made, newest first, by method, outcome and time.
+     *
+     * Calls `GET /v1/logs`.
+     * @see https://opensend.sh/docs/sdk/logs/list
+     * @see https://opensend.sh/docs/api/logs/list
+     */
     list: {
       /** Text to search for. Only items that contain it are returned. */
       q?: string
@@ -2302,16 +2956,34 @@ export interface OpenSendInputs {
       /** Only MCP requests that called this tool. */
       tool?: string
     }
-    /** Retrieve log. One request: what was asked, what was answered and how long it took. */
+    /**
+     * Retrieve log. One request: what was asked, what was answered and how long it took.
+     *
+     * Calls `GET /v1/logs/{id}`.
+     * @see https://opensend.sh/docs/sdk/logs/get
+     * @see https://opensend.sh/docs/api/logs/get
+     */
     get: {
       /** The id of the item. */
       id: string
     }
   }
   workspace: {
-    /** Retrieve workspace. The workspace this credential acts for: its plan, every limit with what is used, and who is asking. */
+    /**
+     * Retrieve workspace. The workspace this credential acts for: its plan, every limit with what is used, and who is asking.
+     *
+     * Calls `GET /v1/workspace`.
+     * @see https://opensend.sh/docs/sdk/workspace/get
+     * @see https://opensend.sh/docs/api/workspace/get
+     */
     get: Record<string, never>
-    /** Update workspace. Renames the workspace, sets where invoices go, sets the reply address its messages get by default, switches image hosting on or off, or replaces the page a recipient sees after they unsubscribe. */
+    /**
+     * Update workspace. Renames the workspace, sets where invoices go, sets the reply address its messages get by default, switches image hosting on or off, or replaces the page a recipient sees after they unsubscribe.
+     *
+     * Calls `PATCH /v1/workspace`.
+     * @see https://opensend.sh/docs/sdk/workspace/update
+     * @see https://opensend.sh/docs/api/workspace/update
+     */
     update: {
       /** A new name for the workspace. */
       name?: string
@@ -2326,7 +2998,13 @@ export interface OpenSendInputs {
     }
   }
   members: {
-    /** Invite member. Invites a person to the workspace by email, with the role they will hold. */
+    /**
+     * Invite member. Invites a person to the workspace by email, with the role they will hold.
+     *
+     * Calls `POST /v1/members`.
+     * @see https://opensend.sh/docs/sdk/members/invite
+     * @see https://opensend.sh/docs/api/members/invite
+     */
     invite: {
       /** The address to invite. */
       email: string
@@ -2335,7 +3013,13 @@ export interface OpenSendInputs {
       /** What they may do: `admin`, `member` or `viewer`. Without it they join as a member. */
       role?: 'admin' | 'member' | 'viewer'
     }
-    /** List members. The people in the workspace and the invitations still waiting for an answer. */
+    /**
+     * List members. The people in the workspace and the invitations still waiting for an answer.
+     *
+     * Calls `GET /v1/members`.
+     * @see https://opensend.sh/docs/sdk/members/list
+     * @see https://opensend.sh/docs/api/members/list
+     */
     list: {
       /** Text to search for. Only items that contain it are returned. */
       q?: string
@@ -2352,7 +3036,13 @@ export interface OpenSendInputs {
       /** Only members in this state: `active` or `invited`. */
       status?: 'active' | 'invited'
     }
-    /** Update member. Changes the role of a person, or sends an invitation again. */
+    /**
+     * Update member. Changes the role of a person, or sends an invitation again.
+     *
+     * Calls `PATCH /v1/members/{id}`.
+     * @see https://opensend.sh/docs/sdk/members/update
+     * @see https://opensend.sh/docs/api/members/update
+     */
     update: {
       /** The id of the item. */
       id: string
@@ -2361,29 +3051,59 @@ export interface OpenSendInputs {
       /** Send the invitation again. Only for someone who has not joined yet. */
       resend?: boolean
     }
-    /** Remove member. Removes a person, or withdraws an invitation, from the workspace. */
+    /**
+     * Remove member. Removes a person, or withdraws an invitation, from the workspace.
+     *
+     * Calls `DELETE /v1/members/{id}`.
+     * @see https://opensend.sh/docs/sdk/members/remove
+     * @see https://opensend.sh/docs/api/members/remove
+     */
     remove: {
       /** The id of the item. */
       id: string
     }
   }
   server: {
-    /** Retrieve server settings. The settings of a server a team hosts itself: whether anybody may sign up, and what each workspace on it may use. */
+    /**
+     * Retrieve server settings. The settings of a server a team hosts itself: whether anybody may sign up, and what each workspace on it may use.
+     *
+     * Calls `GET /v1/server`.
+     * @see https://opensend.sh/docs/sdk/server/get
+     * @see https://opensend.sh/docs/api/server/get
+     */
     get: Record<string, never>
   }
   account: {
-    /** Retrieve account. Who is asking and every workspace they can open. For a person it also joins any workspace they were invited to. */
+    /**
+     * Retrieve account. Who is asking and every workspace they can open. For a person it also joins any workspace they were invited to.
+     *
+     * Calls `GET /v1/account`.
+     * @see https://opensend.sh/docs/sdk/account/get
+     * @see https://opensend.sh/docs/api/account/get
+     */
     get: Record<string, never>
   }
   methods: {
-    /** List methods. Everything this API can do: each method with its route, its tool name, the scope it needs and a sample input. */
+    /**
+     * List methods. Everything this API can do: each method with its route, its tool name, the scope it needs and a sample input.
+     *
+     * Calls `GET /v1/methods`.
+     * @see https://opensend.sh/docs/sdk/methods/list
+     * @see https://opensend.sh/docs/api/methods/list
+     */
     list: {
       /** Only the methods of this group. */
       namespace?: 'emails' | 'broadcasts' | 'audiences' | 'templates' | 'automations' | 'metrics' | 'domains' | 'apiKeys' | 'webhooks' | 'logs' | 'workspace' | 'members' | 'methods' | 'account' | 'inbound' | 'contacts' | 'billing' | 'ask' | 'suppressions' | 'runs' | 'events' | 'imports' | 'topics' | 'contactProperties' | 'images' | 'server'
     }
   }
   ask: {
-    /** Ask the assistant. Answers a question about the workspace by looking it up with the methods of this API. A change is never carried out by asking: the answer holds the change it proposes, and sending that back as run carries it out. */
+    /**
+     * Ask the assistant. Answers a question about the workspace by looking it up with the methods of this API. A change is never carried out by asking: the answer holds the change it proposes, and sending that back as run carries it out.
+     *
+     * Calls `POST /v1/ask`.
+     * @see https://opensend.sh/docs/sdk/ask/send
+     * @see https://opensend.sh/docs/api/ask/send
+     */
     send: {
       /** The conversation so far, oldest first. The last message is the question. */
       messages: Array<{

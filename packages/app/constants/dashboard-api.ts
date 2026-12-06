@@ -94,18 +94,6 @@ export const DASHBOARD_API_ID_SLOT: string = '{id}'
 
 export const DASHBOARD_API_LEADING_SLASH: RegExp = /^\/+/
 
-export const DASHBOARD_API_BUILT: DesignSystemApiLanguage[] = [
-  DESIGN_SYSTEM_API_LANGUAGES.AGENTS,
-  DESIGN_SYSTEM_API_LANGUAGES.CLI,
-  DESIGN_SYSTEM_API_LANGUAGES.CURL,
-  DESIGN_SYSTEM_API_LANGUAGES.NODE,
-]
-
-export const DASHBOARD_API_LANGUAGE_LIST: DesignSystemApiLanguageEntry[] =
-  DESIGN_SYSTEM_API_LANGUAGE_LIST.filter((entry) => DASHBOARD_API_BUILT.includes(entry.value))
-
-export const DASHBOARD_API_LANGUAGE: DesignSystemApiLanguage = DESIGN_SYSTEM_API_LANGUAGES.CURL
-
 export const DASHBOARD_API_TABS: DashboardApiTabs = {
   GUIDE: 'guide',
   API: 'api',

@@ -3,18 +3,10 @@ import { execFileSync } from 'node:child_process'
 import { relative, resolve } from 'node:path'
 
 import { applyEdits, lineNumberAt } from '@/comments/remove'
-import type { FileScan, HookInput, Language } from '@/comments/types'
+import type { FileScan, HookInput } from '@/comments/types'
 import { languageOf, scanSource } from '@/comments/scan'
 import { hasTypeScriptApi } from '@/comments/script'
-import {
-  COMMENT_GIT_ARGUMENTS,
-  HOOK_TOOLS,
-  LANGUAGES,
-  RUBY_SCANNER_MISSING,
-} from '@/comments/constants'
-import { primePhp } from '@/comments/php'
-import { primePython } from '@/comments/python'
-import { primeRuby, rubyScannerMissing } from '@/comments/ruby'
+import { COMMENT_GIT_ARGUMENTS, HOOK_TOOLS } from '@/comments/constants'
 
 function git(args: string[], cwd: string) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
@@ -51,18 +43,8 @@ function report(scans: FileScan[], verb: string) {
   return found
 }
 
-function primeBatchedScanners(paths: string[], readSource: (path: string) => string) {
-  const sourcesIn = (language: Language) =>
-    paths.filter((path) => languageOf(path) === language).map(readSource)
-  primePython(sourcesIn(LANGUAGES.PYTHON))
-  primeRuby(sourcesIn(LANGUAGES.RUBY))
-  primePhp(sourcesIn(LANGUAGES.PHP))
-  if (rubyScannerMissing()) console.error(RUBY_SCANNER_MISSING)
-}
-
 function runOnFiles(root: string, paths: string[], isCheck: boolean) {
   const readable = paths.filter((path) => languageOf(path) !== null && existsSync(resolve(root, path)))
-  primeBatchedScanners(readable, (path) => readFileSync(resolve(root, path), 'utf8'))
   const scans = readable.map((path) =>
     scanFile(path, (file) => readFileSync(resolve(root, file), 'utf8')),
   )
@@ -80,7 +62,6 @@ function runStaged(root: string) {
     .filter((path) => path && languageOf(path) !== null)
   const staged = new Map(paths.map((path) => [path, git(['show', `:${path}`], root)]))
   const readStaged = (path: string) => staged.get(path) ?? ''
-  primeBatchedScanners(paths, readStaged)
   const scans = paths.map((path) => scanFile(path, readStaged))
   const found = scans.filter((scan) => (scan.edits?.length ?? 0) > 0)
   if (found.length === 0) return 0

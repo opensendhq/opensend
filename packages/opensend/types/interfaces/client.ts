@@ -41,6 +41,10 @@ export interface OpenSendRequest {
   options: OpenSendRequestOptions
 }
 
+export interface OpenSendErrorCause {
+  cause?: unknown
+}
+
 export interface OpenSendErrorDetail {
   status: number | null
   code: string
@@ -73,13 +77,4 @@ export interface OpenSendWebhookEvent {
   type: string
   createdAt: string
   data: Record<string, unknown>
-}
-
-export interface OpenSendErrorBody {
-  error?: {
-    type?: string
-    code?: string
-    message?: string
-    requestId?: string
-  }
 }

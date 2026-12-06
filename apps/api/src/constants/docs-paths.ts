@@ -4,6 +4,7 @@ import { APP_PATHS } from '#api/constants/app-paths'
 export const DOCS_PATHS: DocsPaths = {
   SDK_CHANGELOG: '/docs/sdk/changelog',
   MCP: '/docs/mcp',
+  API: '/docs/api',
 }
 
 export const DOCS_PAGE_PREFIX: string = `${APP_PATHS.DOCS}/`

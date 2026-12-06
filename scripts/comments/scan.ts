@@ -12,9 +12,6 @@ import { scanDelimited } from '@/comments/delimited'
 import { scanScript } from '@/comments/script'
 import { scanMarkup } from '@/comments/markup'
 import { scanHash } from '@/comments/hash'
-import { scanRuby } from '@/comments/ruby'
-import { scanPython } from '@/comments/python'
-import { scanPhp } from '@/comments/php'
 import { scanCFamily } from '@/comments/c-family'
 
 export function languageOf(path: string): Language | null {
@@ -42,9 +39,6 @@ export function scanSource(path: string, source: string): CommentEdit[] | null {
     return scanDelimited(source, { lineComment: '//', quotes: ['"'], backslashEscapes: true })
   }
   if (language === LANGUAGES.MARKUP) return scanMarkup(source)
-  if (language === LANGUAGES.RUBY) return scanRuby(source)
-  if (language === LANGUAGES.PYTHON) return scanPython(source)
-  if (language === LANGUAGES.PHP) return scanPhp(source)
   if (language === LANGUAGES.GO) return scanCFamily(source, GO_SYNTAX)
   if (language === LANGUAGES.JAVA) return scanCFamily(source, JAVA_SYNTAX)
   if (language === LANGUAGES.CSHARP) return scanCFamily(source, CSHARP_SYNTAX)

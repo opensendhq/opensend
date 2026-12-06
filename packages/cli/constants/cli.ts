@@ -434,6 +434,12 @@ export const CLI_RETRY_MAX_MS: number = 10_000
 
 export const CLI_RETRY_AFTER_HEADER: string = 'retry-after'
 
+export const CLI_REDIRECT: RequestRedirect = 'manual'
+
+export const CLI_REDIRECT_FROM: number = 300
+
+export const CLI_REDIRECT_TO: number = 400
+
 export const CLI_MS_PER_SECOND: number = 1000
 
 export const CLI_DELETE_VERB: string = 'DELETE'

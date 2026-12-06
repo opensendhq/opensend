@@ -1,5 +1,7 @@
 import {
+  RELEASE_ANONYMOUS_NPMRC,
   RELEASE_BRANCH,
+  RELEASE_BUN_NODE_MARK,
   RELEASE_CHECK_STEPS,
   RELEASE_CLI_FILE,
   RELEASE_CLI_FOLDER,
@@ -9,6 +11,7 @@ import {
   RELEASE_MANIFEST_FILE,
   RELEASE_FLAG_START,
   RELEASE_MODULES_FOLDER,
+  RELEASE_NO_NODE,
   RELEASE_NO_TOKEN,
   RELEASE_NPM_CONFIG_ENV,
   RELEASE_NPM_TOKEN_ENV,
@@ -36,6 +39,7 @@ import {
   RELEASE_TSC_FLAGS,
   RELEASE_VIEW_TRIES,
   RELEASE_VIEW_WAIT_MS,
+  releaseNothing,
   releasePending,
   releaseSummary,
 } from '@/release/constants'
@@ -45,9 +49,18 @@ import { valuesOf } from '@api/constants/sets'
 import type { ReleasePacked, ReleaseState, ReleaseStep, ReleaseTrack } from '@/release/types'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { delimiter, dirname, join, resolve } from 'node:path'
 
 const root = resolve(import.meta.dir, '../..')
+const plainPath = (process.env.PATH ?? '')
+  .split(delimiter)
+  .filter((dir) => !dir.includes(RELEASE_BUN_NODE_MARK))
+  .join(delimiter)
+const plain = {
+  ...Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== RELEASE_NPM_TOKEN_ENV)),
+  PATH: plainPath,
+}
+const tokened = { ...process.env, PATH: plainPath }
 const given = process.argv.slice(2)
 const publishing = given.includes(RELEASE_PUBLISH_FLAG)
 const only = given.find((word) => !word.startsWith(RELEASE_FLAG_START)) ?? null
@@ -63,10 +76,12 @@ if (publishing && !(process.env[RELEASE_NPM_TOKEN_ENV] ?? '').trim()) {
 const npmrc = publishing
   ? join(mkdtempSync(join(tmpdir(), RELEASE_NPMRC_PREFIX)), RELEASE_NPMRC_FILE)
   : null
-if (npmrc) {
+const anonymous = npmrc ? join(dirname(npmrc), RELEASE_ANONYMOUS_NPMRC) : null
+if (npmrc && anonymous) {
   writeFileSync(npmrc, RELEASE_NPMRC_LINE, { mode: RELEASE_NPMRC_MODE })
+  writeFileSync(anonymous, '', { mode: RELEASE_NPMRC_MODE })
   const who = Bun.spawnSync(RELEASE_WHOAMI, {
-    env: { ...process.env, [RELEASE_NPM_CONFIG_ENV]: npmrc },
+    env: { ...tokened, [RELEASE_NPM_CONFIG_ENV]: npmrc },
     stdout: 'pipe',
     stderr: 'pipe',
   })
@@ -82,12 +97,14 @@ const fail = (message: string): never => {
   process.exit(1)
 }
 
+const node = Bun.which('node', { PATH: plainPath }) ?? fail(RELEASE_NO_NODE)
+
 const run = (step: ReleaseStep, base: string): string => {
   const folder = join(base, step.folder)
   process.stdout.write(`${step.label}... `)
   const done = Bun.spawnSync(step.command, {
     cwd: folder,
-    env: { ...process.env, ...step.env },
+    env: { ...plain, ...step.env },
     stdout: 'pipe',
     stderr: 'pipe',
   })
@@ -127,9 +144,7 @@ const state = JSON.parse(
 ) as ReleaseState
 const sdk = only !== RELEASE_ONLY.CLI && releasing('SDK', state.sdk)
 const cli = only !== RELEASE_ONLY.SDK && releasing('CLI', state.cli)
-if (!sdk && !cli) {
-  fail('both packages are already marked as published at the versions in the code. Raise a version and add its changelog entry first.')
-}
+if (!sdk && !cli) fail(releaseNothing(only))
 if (Date.parse(state.securityExpires) - Date.now() < SECURITY_TXT_RENEW_DAYS * RELEASE_DAY_MS) {
   fail(`security.txt expires on ${state.securityExpires}. Move SECURITY_TXT_EXPIRES in apps/api/src/constants/security-txt.ts a year ahead first.`)
 }
@@ -145,25 +160,31 @@ writeFileSync(join(smoke, RELEASE_SMOKE_TYPES_FILE), RELEASE_SMOKE_TYPES)
 const installed = [tarballs.sdk, tarballs.cli].flatMap((tarball) => (tarball ? [tarball] : []))
 run({ label: 'Install the tarballs', command: ['npm', 'install', '--no-audit', '--no-fund', ...installed], folder: smoke }, '')
 if (sdk) {
-  run({ label: 'Import the SDK as an ES module', command: ['node', '--input-type=module', '-e', RELEASE_SMOKE_ESM], folder: smoke }, '')
-  run({ label: 'Require the SDK from CommonJS', command: ['node', '-e', RELEASE_SMOKE_CJS], folder: smoke }, '')
+  run({ label: 'Import the SDK as an ES module on Node', command: [node, '--input-type=module', '-e', RELEASE_SMOKE_ESM], folder: smoke }, '')
+  run({ label: 'Require the SDK from CommonJS on Node', command: [node, '-e', RELEASE_SMOKE_CJS], folder: smoke }, '')
   run(
-    { label: 'Typecheck a program that uses it', command: ['node', join(folder, RELEASE_TSC), ...RELEASE_TSC_FLAGS, RELEASE_SMOKE_TYPES_FILE], folder: smoke },
+    { label: 'Typecheck a program that uses it', command: [node, join(folder, RELEASE_TSC), ...RELEASE_TSC_FLAGS, RELEASE_SMOKE_TYPES_FILE], folder: smoke },
     '',
   )
 }
 if (cli) {
   const cliFile = join(smoke, RELEASE_MODULES_FOLDER, RELEASE_CLI_PACKAGE, RELEASE_CLI_FILE)
-  const version = run({ label: 'Run the CLI', command: ['node', cliFile, '--version'], folder: smoke }, '').trim()
+  const version = run({ label: 'Run the CLI on Node', command: [node, cliFile, '--version'], folder: smoke }, '').trim()
   if (version !== state.cli.code) fail(`the packed CLI says ${version}, not ${state.cli.code}.`)
 }
 
-const published = (label: string, tarball: string, name: string, version: string, npmrc: string): void => {
+const published = (
+  label: string,
+  tarball: string,
+  name: string,
+  version: string,
+  npmrc: string,
+  anonymous: string,
+): void => {
   console.log(`Publish the ${label} ${version}...`)
-  const env = { ...process.env, [RELEASE_NPM_CONFIG_ENV]: npmrc }
   const done = Bun.spawnSync(['npm', 'publish', tarball, '--access', 'public'], {
     cwd: smoke,
-    env,
+    env: { ...tokened, [RELEASE_NPM_CONFIG_ENV]: npmrc },
     stdin: 'inherit',
     stdout: 'inherit',
     stderr: 'inherit',
@@ -172,7 +193,7 @@ const published = (label: string, tarball: string, name: string, version: string
   for (let tries = 1; tries <= RELEASE_VIEW_TRIES; tries += 1) {
     const seen = Bun.spawnSync(['npm', 'view', `${name}@${version}`, 'version'], {
       cwd: smoke,
-      env,
+      env: { ...plain, [RELEASE_NPM_CONFIG_ENV]: anonymous },
       stdout: 'pipe',
       stderr: 'pipe',
     })
@@ -182,10 +203,10 @@ const published = (label: string, tarball: string, name: string, version: string
   console.log(releasePending(label, name, version))
 }
 
-if (publishing) {
-  if (npmrc && tarballs.sdk) published('SDK', tarballs.sdk, PRODUCT_PACKAGE, state.sdk.code, npmrc)
-  if (npmrc && tarballs.cli) published('CLI', tarballs.cli, RELEASE_CLI_PACKAGE, state.cli.code, npmrc)
-  if (npmrc) rmSync(dirname(npmrc), { recursive: true, force: true })
+if (publishing && npmrc && anonymous) {
+  if (tarballs.sdk) published('SDK', tarballs.sdk, PRODUCT_PACKAGE, state.sdk.code, npmrc, anonymous)
+  if (tarballs.cli) published('CLI', tarballs.cli, RELEASE_CLI_PACKAGE, state.cli.code, npmrc, anonymous)
+  rmSync(dirname(npmrc), { recursive: true, force: true })
 }
 
 console.log(releaseSummary(commit, state, tarballs, publishing).join('\n'))

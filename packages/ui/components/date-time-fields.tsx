@@ -1,23 +1,15 @@
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '#ui/components/select'
-import type { ChoiceFieldProps, DateFieldProps, TimeFieldProps } from '#ui/types/interfaces/ui'
+import type { DateFieldProps } from '#ui/types/interfaces/ui'
 import { Popover, PopoverContent, PopoverTrigger } from '#ui/components/popover'
 import { useCalendarPreferences } from '#ui/hooks/use-calendar-preferences'
-import { CalendarBlank, Clock } from '@phosphor-icons/react'
-import { NONE, POPOVER_ALIGNS, SLOTS } from '#ui/constants/ui'
+import { CalendarBlank } from '@phosphor-icons/react'
+import { POPOVER_ALIGNS } from '#ui/constants/ui'
 import { Suspense, useCallback, useMemo, useState } from 'react'
 import { Button } from '#ui/components/button'
 import { lazyChunk } from '#ui/lib/lazy-chunk'
 import type { Matcher } from 'react-day-picker'
 import { m } from '@repo/messages/paraglide/messages'
-import { format, parse } from 'date-fns'
+import { format } from 'date-fns'
 import { cn } from '#ui/lib/utils'
-import { TIME_FORMATS } from '@repo/api/constants/settings'
 import { loadCalendar, preloadCalendar, parseDay } from '#ui/lib/date-time-fields'
 
 const Calendar = lazyChunk(async () => ({ default: (await loadCalendar()).Calendar }))
@@ -105,79 +97,3 @@ export const DateField = ({
     </Popover>
   )
 }
-export const TimeField = ({
-  value,
-  onChange,
-  timeFormat,
-  disabled,
-  id,
-  compact = false,
-  className,
-}: TimeFieldProps) => {
-  const prefs = useCalendarPreferences()
-  const activeTimeFormat = timeFormat ?? prefs.timeFormat
-
-  const label = useCallback(
-    (slot: string) => {
-      if (activeTimeFormat === TIME_FORMATS.H24) return slot
-      const parsed = parse(slot, 'HH:mm', new Date())
-      return Number.isNaN(parsed.getTime())
-        ? slot
-        : format(parsed, 'h:mm aa')
-    },
-    [activeTimeFormat],
-  )
-
-  const slots = useMemo(
-    () => (value && !SLOTS.includes(value) ? [value, ...SLOTS].sort() : SLOTS),
-    [value],
-  )
-
-  return (
-    <Select value={value} onValueChange={onChange} disabled={disabled}>
-      <SelectTrigger
-        id={id}
-        size={compact ? 'sm' : 'md'}
-        className={cn('w-full gap-2', compact && 'gap-1.5 px-1.5 text-caption', className)}
-      >
-        <Clock
-          className={cn('text-muted-foreground shrink-0', compact ? 'h-3.5 w-3.5' : 'h-4 w-4')}
-        />
-        <SelectValue placeholder={m['app.dateTimeFields.pickTime']()} />
-      </SelectTrigger>
-
-      <SelectContent className="max-h-[min(280px,var(--radix-select-content-available-height))]">
-        {slots.map((slot) => (
-          <SelectItem key={slot} value={slot}>
-            {label(slot)}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  )
-}
-export const ChoiceField = ({
-  value,
-  onChange,
-  options,
-  disabled,
-  id,
-  placeholder,
-}: ChoiceFieldProps) => (
-  <Select
-    value={value === '' ? NONE : value}
-    onValueChange={(next) => onChange(next === NONE ? '' : next)}
-    disabled={disabled}
-  >
-    <SelectTrigger id={id} className="w-full">
-      <SelectValue placeholder={placeholder} />
-    </SelectTrigger>
-    <SelectContent>
-      {options.map((option) => (
-        <SelectItem key={option.value || NONE} value={option.value || NONE}>
-          {option.label}
-        </SelectItem>
-      ))}
-    </SelectContent>
-  </Select>
-)

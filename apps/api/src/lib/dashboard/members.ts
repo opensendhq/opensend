@@ -22,6 +22,16 @@ import {
   DASHBOARD_INVITATION_LETTER,
   DASHBOARD_INVITATION_SLOTS,
 } from '#api/constants/dashboard-system-mail'
+import {
+  DASHBOARD_INVITATION_ADDRESS_BUSY,
+  DASHBOARD_INVITATION_ADDRESS_THROTTLE,
+  DASHBOARD_INVITATION_MAIL_WINDOW_MS,
+  DASHBOARD_INVITATION_MAILS_PER_ADDRESS,
+  DASHBOARD_INVITATION_MAILS_PER_WORKSPACE,
+  DASHBOARD_INVITATION_WORKSPACE_BUSY,
+  DASHBOARD_INVITATION_WORKSPACE_THROTTLE,
+} from '#api/constants/dashboard-auth'
+import { countedWithin } from '#api/lib/dashboard/auth-throttle'
 import { systemBrandOf, systemLetterBody } from '#api/lib/dashboard/system-mail'
 import { byId, listOf, memberView, pageInput, removedView } from '#api/lib/dashboard/schemas'
 import type { DashboardContext, DashboardMemberRow } from '#api/types/interfaces/dashboard'
@@ -31,7 +41,7 @@ import { invitationUrlOf } from '#api/lib/dashboard/invitation'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { DASHBOARD_LIMIT_IDS } from '#api/constants/dashboard'
 import { refuseWhenFull } from '#api/lib/dashboard/workspace'
-import { notFound, refused } from '#api/lib/dashboard/errors'
+import { notFound, rateLimited, refused } from '#api/lib/dashboard/errors'
 import { PRODUCT_NAME } from '#api/constants/product-config'
 import { API_PATHS } from '#api/constants/api-paths'
 import { z } from 'zod'
@@ -63,6 +73,33 @@ const memberViewFor = async (
   linked: boolean,
 ): Promise<DashboardMemberView> =>
   memberViewOf(row, linked ? await invitationUrlOf(context.ports, row) : null)
+
+const mailsInvitations = (context: DashboardContext): boolean =>
+  Boolean(context.ports.mail && context.ports.signInUrl)
+
+const admitInvitationMail = async (context: DashboardContext, email: string): Promise<void> => {
+  if (!mailsInvitations(context)) return
+  const toAddress = await countedWithin(
+    context.store,
+    context.ports,
+    DASHBOARD_INVITATION_ADDRESS_THROTTLE,
+    email,
+    DASHBOARD_INVITATION_MAIL_WINDOW_MS,
+  )
+  if (toAddress > DASHBOARD_INVITATION_MAILS_PER_ADDRESS) {
+    throw rateLimited(DASHBOARD_INVITATION_ADDRESS_BUSY)
+  }
+  const fromWorkspace = await countedWithin(
+    context.store,
+    context.ports,
+    DASHBOARD_INVITATION_WORKSPACE_THROTTLE,
+    context.actor.workspaceId,
+    DASHBOARD_INVITATION_MAIL_WINDOW_MS,
+  )
+  if (fromWorkspace > DASHBOARD_INVITATION_MAILS_PER_WORKSPACE) {
+    throw rateLimited(DASHBOARD_INVITATION_WORKSPACE_BUSY)
+  }
+}
 
 const mailInvitation = async (context: DashboardContext, email: string): Promise<void> => {
   if (!context.ports.mail || !context.ports.signInUrl) return
@@ -120,6 +157,7 @@ export const inviteMember = async (
     seated.total,
     DASHBOARD_REFUSALS.MEMBER_LIMIT,
   )
+  await admitInvitationMail(context, email)
   const now = context.ports.now()
   const invited = await context.store.put(DASHBOARD_COLLECTIONS.MEMBERS, {
     id: context.ports.id(DASHBOARD_ID_PREFIXES.MEMBER),
@@ -163,8 +201,9 @@ export const updateMember = async (
   if (input.role && row.role === DASHBOARD_MEMBER_ROLES.OWNER) {
     throw refused(DASHBOARD_REFUSALS.OWNER_ROLE)
   }
-  const now = context.ports.now()
   const again = input.resend === true && row.status === DASHBOARD_MEMBER_STATUSES.INVITED
+  if (again) await admitInvitationMail(context, row.email)
+  const now = context.ports.now()
   const saved = await context.store.put(DASHBOARD_COLLECTIONS.MEMBERS, {
     ...row,
     updatedAt: now,

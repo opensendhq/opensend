@@ -10,7 +10,6 @@ import type {
   ImageMimeTypeAliases,
   ImageOutputModes,
 } from '#api/types/interfaces/images'
-import type { ImageFrame } from '#api/types/interfaces/media'
 
 export const IMAGE_CONTAINERS: ImageContainers = {
   WEBP: 'webp',
@@ -53,10 +52,6 @@ export const LOSSLESS_FIRST_KINDS: Set<ImageUploadKind> = new Set<ImageUploadKin
   IMAGE_UPLOAD_KINDS.BRAND_MARK,
   IMAGE_UPLOAD_KINDS.BRAND_WORDMARK,
 ])
-
-export const TOO_MANY_PIXELS: string = 'That image is too large to process.'
-
-export const UNREADABLE: string = 'That file is not an image we can read.'
 
 export const IMAGE_MIME_TYPE_ALIASES: ImageMimeTypeAliases = {
   JPG: 'image/jpg',
@@ -195,8 +190,6 @@ export const MIB: number = KIB * KIB
 
 export const IMAGE_HEADER_BYTES: number = MIB
 
-export const IMAGE_KEEP_ORIGINAL_MAX_BYTES: number = MIB
-
 export const IMAGE_CROP_SHAPES: ImageCropShapes = {
   CIRCLE: 'circle',
   ROUNDED: 'rounded',
@@ -224,15 +217,7 @@ export const IMAGE_CROP_FRAMES: Record<ImageUploadKind, ImageCropFrame | null> =
   [IMAGE_UPLOAD_KINDS.TEMPLATE_IMAGE]: null,
 }
 
-export const IMAGE_CROP_TOLERANCE: number = 0.000001
-
-export const IMAGE_CROP_MIN_SOURCE_PX: number = 16
-
 export const IMAGE_CROP_MAX_EDGE: number = 4096
-
-export const IMAGE_CROP_DECODE_MAX_PIXELS: number = 32_000_000
-
-export const IMAGE_PREVIEW_BOX: ImageFrame = { width: 2048, height: 2048 }
 
 export const IMAGE_PREFLIGHT_PROBLEMS: ImagePreflightProblems = {
   EMPTY: 'empty',

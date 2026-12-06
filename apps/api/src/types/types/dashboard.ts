@@ -108,6 +108,7 @@ export type DashboardHonoEnv = {
 export type DashboardTrpcContext = {
   actor: DashboardActor | null
   context: DashboardContext | null
+  keySent: boolean
 }
 
 export type DashboardSeedEntry<Row extends DashboardRow> = Omit<

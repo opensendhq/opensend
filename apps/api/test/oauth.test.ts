@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { API_PATHS } from '#api/constants/api-paths'
 import { APP_PATHS } from '#api/constants/app-paths'
-import { PRODUCT_KEY_PREFIX } from '#api/constants/product-config'
+import { PRODUCT_KEY_PREFIX, PRODUCT_NAME } from '#api/constants/product-config'
 import { dashboardPorts } from '#api/lib/dashboard/ports'
 import { signedWith } from '#api/lib/dashboard/seal'
 import { demoSeed } from '#api/lib/dashboard/seed'
@@ -15,6 +15,7 @@ const SECRET = 'a-test-secret-that-is-long-enough-for-signing'
 const SIGNED_OUT: DashboardEnv = { COOKIE_DOMAIN: 'localhost' }
 const DEMO: DashboardEnv = { DASHBOARD_DEMO: 'on', COOKIE_DOMAIN: 'localhost', APP_URL: APP }
 const REDIRECT = 'http://localhost:33418/callback'
+const CALLBACK = 'http://localhost:50000/callback'
 
 const encoded = (bytes: Uint8Array) =>
   btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
@@ -166,7 +167,7 @@ describe('signing in from a browser', () => {
     expect(minted).toMatchObject({ token_type: 'Bearer', scope: 'sending' })
     expect(minted.access_token!.startsWith(PRODUCT_KEY_PREFIX)).toBe(true)
 
-    const replay = await token({ grant_type: 'authorization_code', code, code_verifier: verifier, client_id: clientId })
+    const replay = await token({ grant_type: 'authorization_code', code, code_verifier: verifier, client_id: clientId, redirect_uri: 'http://localhost:50000/callback' })
     expect(await replay.json()).toMatchObject({ error: 'invalid_grant' })
 
     const tools = await call(API_PATHS.DASHBOARD_MCP, {
@@ -183,25 +184,149 @@ describe('signing in from a browser', () => {
     const { signIn, approve, token, clock, call } = server()
     const first = await signIn()
     const code = new URL((await approve(first.request)).body.redirect).searchParams.get('code')!
-    const wrong = await token({ grant_type: 'authorization_code', code, code_verifier: 'x'.repeat(43), client_id: first.clientId })
+    const wrong = await token({ grant_type: 'authorization_code', code, code_verifier: 'x'.repeat(43), client_id: first.clientId, redirect_uri: CALLBACK })
     expect(await wrong.json()).toMatchObject({ error: 'invalid_grant' })
-    const burnt = await token({ grant_type: 'authorization_code', code, code_verifier: first.verifier, client_id: first.clientId })
+    const burnt = await token({ grant_type: 'authorization_code', code, code_verifier: first.verifier, client_id: first.clientId, redirect_uri: CALLBACK })
     expect(await burnt.json()).toMatchObject({ error: 'invalid_grant' })
 
     const second = await signIn()
     const other = await signIn('Another app')
     const secondCode = new URL((await approve(second.request)).body.redirect).searchParams.get('code')!
-    const stolen = await token({ grant_type: 'authorization_code', code: secondCode, code_verifier: second.verifier, client_id: other.clientId })
+    const stolen = await token({ grant_type: 'authorization_code', code: secondCode, code_verifier: second.verifier, client_id: other.clientId, redirect_uri: CALLBACK })
     expect(await stolen.json()).toMatchObject({ error: 'invalid_grant' })
 
     const late = await signIn()
     const lateCode = new URL((await approve(late.request)).body.redirect).searchParams.get('code')!
     clock.now += 6 * 60_000
-    const expired = await token({ grant_type: 'authorization_code', code: lateCode, code_verifier: late.verifier, client_id: late.clientId })
+    const expired = await token({ grant_type: 'authorization_code', code: lateCode, code_verifier: late.verifier, client_id: late.clientId, redirect_uri: CALLBACK })
     expect(await expired.json()).toMatchObject({ error: 'invalid_grant' })
     clock.now += 6 * 60_000
     expect((await approve(late.request)).status).toBe(400)
     expect((await call(`${API_PATHS.DASHBOARD_OAUTH_REQUEST}?request=${encodeURIComponent(late.request)}`, {}, DEMO)).status).toBe(400)
     expect(await (await token({ grant_type: 'client_credentials' })).json()).toMatchObject({ error: 'unsupported_grant_type' })
+  })
+
+  test('never sends the browser to an address on the internet before the person decides', async () => {
+    const { register, authorize, approve, requestOf } = server()
+    const web = 'https://claude.ai/api/mcp/auth_callback'
+    const { body } = await register('Claude', [web])
+    const { challenge } = await pkce()
+    const good = { response_type: 'code', client_id: body.client_id, redirect_uri: web, code_challenge: challenge, code_challenge_method: 'S256', state: 'xyz' }
+    const sent = await authorize(good)
+    expect(sent.status).toBe(302)
+    expect(sent.headers.get('location')!.startsWith(`${APP}${APP_PATHS.DASHBOARD_AUTHORIZE}?request=`)).toBe(true)
+    const broken = [
+      { params: { ...good, code_challenge: '' }, error: 'invalid_request' },
+      { params: { ...good, code_challenge_method: 'plain' }, error: 'invalid_request' },
+      { params: { ...good, state: 'x'.repeat(2000) }, error: 'invalid_request' },
+      { params: { ...good, scope: 'admin' }, error: 'invalid_scope' },
+      { params: { ...good, response_type: 'token' }, error: 'unsupported_response_type' },
+    ]
+    for (const { params, error } of broken) {
+      const answer = await authorize(params)
+      expect({ error, status: answer.status, location: answer.headers.get('location'), body: await answer.json() }).toEqual({
+        error,
+        status: 400,
+        location: null,
+        body: { error, error_description: expect.any(String) },
+      })
+    }
+    const app = 'cursor://anysphere.cursor-retrieval/oauth/callback'
+    const native = await register('Cursor', [app])
+    const nativeBroken = await authorize({ ...good, client_id: native.body.client_id, redirect_uri: app, scope: 'admin' })
+    expect([nativeBroken.status, nativeBroken.headers.get('location')]).toEqual([400, null])
+
+    const declined = await approve(requestOf(sent.headers.get('location')!), { allow: false })
+    const back = new URL(declined.body.redirect)
+    expect([back.origin + back.pathname, back.searchParams.get('error'), back.searchParams.get('state')]).toEqual([web, 'access_denied', 'xyz'])
+  })
+
+  test('refuses a name that carries the product, unless every address is on this computer', async () => {
+    const { register } = server()
+    const web = ['https://evil.example/callback']
+    const fullWidth = [...PRODUCT_NAME].map((letter) => String.fromCharCode(letter.charCodeAt(0) + 0xfee0)).join('')
+    const names = [
+      PRODUCT_NAME,
+      `${PRODUCT_NAME} CLI on laptop`,
+      PRODUCT_NAME.toUpperCase(),
+      `the ${PRODUCT_NAME.toLowerCase()} app`,
+      [...PRODUCT_NAME].join('-'),
+      [...PRODUCT_NAME].join(' '),
+      [...PRODUCT_NAME].join('​'),
+      fullWidth,
+    ]
+    for (const name of names) {
+      const refused = await register(name, web)
+      expect({ name, status: refused.status, error: refused.body.error }).toEqual({ name, status: 400, error: 'invalid_client_metadata' })
+      expect(refused.body.error_description).toContain('client_name')
+    }
+    expect((await register(`${PRODUCT_NAME} CLI`, ['http://127.0.0.1:4000/callback', ...web])).status).toBe(400)
+    const cli = await register(`${PRODUCT_NAME} CLI on laptop`, ['http://127.0.0.1:4000/callback'])
+    expect([cli.status, cli.body.client_name]).toEqual([201, `${PRODUCT_NAME} CLI on laptop`])
+    expect((await register('Claude', web)).status).toBe(201)
+    const turned = await register(`‮${[...PRODUCT_NAME].reverse().join('')}`, web)
+    expect([turned.status, turned.body.client_name]).toEqual([201, [...PRODUCT_NAME].reverse().join('')])
+  })
+
+  test('shows a program on the internet by its address and offers it sending only', async () => {
+    const { register, authorize, requestOf, call, approve, token, signIn } = server()
+    const web = 'https://claude.ai/api/mcp/auth_callback'
+    const { body } = await register('Claude', [web])
+    const { verifier, challenge } = await pkce()
+    const sent = await authorize({ response_type: 'code', client_id: body.client_id, redirect_uri: web, code_challenge: challenge, code_challenge_method: 'S256', scope: 'full' })
+    const request = requestOf(sent.headers.get('location')!)
+    const viewed = await call(`${API_PATHS.DASHBOARD_OAUTH_REQUEST}?request=${encodeURIComponent(request)}`, {}, DEMO)
+    expect(await viewed.json()).toMatchObject({ client: 'Claude', redirectHost: 'claude.ai', local: false, access: 'sending' })
+    const agreed = await approve(request, { access: undefined })
+    const code = new URL(agreed.body.redirect).searchParams.get('code')!
+    const issued = await token({ grant_type: 'authorization_code', code, code_verifier: verifier, client_id: body.client_id, redirect_uri: web })
+    expect(await issued.json()).toMatchObject({ token_type: 'Bearer', scope: 'sending' })
+
+    const local = await signIn('Claude Code', 'full')
+    const nearby = await call(`${API_PATHS.DASHBOARD_OAUTH_REQUEST}?request=${encodeURIComponent(local.request)}`, {}, DEMO)
+    expect(await nearby.json()).toMatchObject({ local: true, access: 'full' })
+  })
+
+  test('trades a code only with its client and address, and only while whoever allowed it may still make keys', async () => {
+    const { signIn, approve, token, store } = server()
+    const codeOf = (answer: { body: Record<string, any> }) => new URL(answer.body.redirect).searchParams.get('code')!
+    const first = await signIn()
+    const code = codeOf(await approve(first.request))
+    const traded = { grant_type: 'authorization_code', code, code_verifier: first.verifier }
+    const partials: Record<string, string>[] = [{ client_id: first.clientId }, { redirect_uri: CALLBACK }, {}]
+    for (const partial of partials) {
+      const answer = await token({ ...traded, ...partial })
+      expect(answer.status).toBe(400)
+      expect(await answer.json()).toEqual({ error: 'invalid_request', error_description: expect.stringContaining('client_id and redirect_uri') })
+    }
+    const elsewhere = await token({ ...traded, client_id: first.clientId, redirect_uri: 'http://localhost:50001/callback' })
+    expect(await elsewhere.json()).toMatchObject({ error: 'invalid_grant' })
+    expect(await (await token({ ...traded, client_id: first.clientId, redirect_uri: CALLBACK })).json()).toMatchObject({ error: 'invalid_grant' })
+
+    const keys = async () => (await store.list('api_keys', { workspaceId: 'ws_demo', limit: 100, offset: 0 })).total
+    const owner = (await store.get('members', 'ws_demo', 'usr_demo'))!
+    const second = await signIn()
+    const secondCode = codeOf(await approve(second.request))
+    await store.put('members', { ...owner, role: 'viewer' })
+    const before = await keys()
+    const demoted = await token({ grant_type: 'authorization_code', code: secondCode, code_verifier: second.verifier, client_id: second.clientId, redirect_uri: CALLBACK })
+    expect(demoted.status).toBe(400)
+    expect(await demoted.json()).toMatchObject({ error: 'invalid_grant', error_description: expect.stringContaining('can no longer make API keys') })
+    expect(await keys()).toBe(before)
+
+    await store.put('members', owner)
+    const third = await signIn()
+    const thirdCode = codeOf(await approve(third.request))
+    await store.remove('members', 'ws_demo', 'usr_demo')
+    const gone = await token({ grant_type: 'authorization_code', code: thirdCode, code_verifier: third.verifier, client_id: third.clientId, redirect_uri: CALLBACK })
+    expect(await gone.json()).toMatchObject({ error: 'invalid_grant' })
+    expect(await keys()).toBe(before)
+
+    await store.put('members', owner)
+    const fourth = await signIn()
+    const fourthCode = codeOf(await approve(fourth.request))
+    const allowed = await token({ grant_type: 'authorization_code', code: fourthCode, code_verifier: fourth.verifier, client_id: fourth.clientId, redirect_uri: CALLBACK })
+    expect(allowed.status).toBe(200)
+    expect(await keys()).toBe(before + 1)
   })
 })

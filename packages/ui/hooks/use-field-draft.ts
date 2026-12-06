@@ -21,7 +21,6 @@ export const useFieldDraft = (current: string) => {
     draft,
     setDraft,
     text: draft ?? current,
-    pending: draft !== null && draft !== current,
     markFocused: () => setFocused(true),
     markBlurred: () => setFocused(false),
   }

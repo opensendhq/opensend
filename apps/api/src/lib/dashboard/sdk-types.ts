@@ -5,6 +5,7 @@ import {
   DASHBOARD_SDK_NEWLINE,
   DASHBOARD_SDK_OUTPUTS_NAME,
   DASHBOARD_SDK_QUOTE,
+  DASHBOARD_SDK_SEE,
   DASHBOARD_SDK_TYPE_DOT,
   DASHBOARD_SDK_TYPE_GAPS,
   DASHBOARD_SDK_TYPE_HOIST_MIN,
@@ -13,7 +14,12 @@ import {
   DASHBOARD_SDK_TYPE_NAMES,
   DASHBOARD_SDK_TYPE_SIMPLE,
   DASHBOARD_SDK_TYPE_WORD,
+  dashboardSdkCallsLine,
 } from '#api/constants/dashboard-sdk'
+import { APP_PATHS } from '#api/constants/app-paths'
+import { fillPath, openApiPath } from '#api/constants/paths'
+import { PRODUCT_SITE_URL } from '#api/constants/product-config'
+import { docsKebab } from '#api/lib/dashboard/docs-examples'
 import type { DashboardMethod } from '#api/types/interfaces/dashboard'
 import type {
   DashboardJsonSchema,
@@ -44,6 +50,19 @@ const docOf = (text: unknown): string[] => {
 }
 
 const indented = (text: string, pad: string): string => text.split('\n').join(`\n${pad}`)
+
+const docTextOf = (method: DashboardMethod, mode: DashboardSdkTypeMode): string => {
+  const head = `${method.title}. ${method.description}`
+  if (mode !== DASHBOARD_SDK_TYPE_MODES.INPUT) return head
+  const place = { resource: docsKebab(method.namespace), method: method.call }
+  return [
+    head,
+    '',
+    dashboardSdkCallsLine(method.http.method, openApiPath(method.http.path)),
+    `${DASHBOARD_SDK_SEE} ${PRODUCT_SITE_URL}${fillPath(APP_PATHS.DOCS_SDK_METHOD, place)}`,
+    `${DASHBOARD_SDK_SEE} ${PRODUCT_SITE_URL}${fillPath(APP_PATHS.DOCS_API_METHOD, place)}`,
+  ].join('\n')
+}
 
 const unionOf = (parts: string[]): string => {
   const unique = [...new Set(parts)]
@@ -172,7 +191,7 @@ const blockOf = (
             seen.set(text, `${name}['${entry.method.namespace}']['${entry.method.call}']`)
           }
           return [
-            ...docOf(`${entry.method.title}. ${entry.method.description}`).map((line) => `    ${line}`),
+            ...docOf(docTextOf(entry.method, mode)).map((line) => `    ${line}`),
             `    ${keyOf(entry.method.call)}: ${known ?? indented(text, '    ')}`,
           ]
         }),

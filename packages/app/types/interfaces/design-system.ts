@@ -201,12 +201,6 @@ export interface DesignSystemProgressExample {
   tone: NonNullable<ProgressProps['tone']>
 }
 
-export interface DesignSystemScoreExample {
-  value: number
-  tone: StatusTone
-  label: string
-}
-
 export interface DesignSystemEmailRow {
   id: string
   to: string

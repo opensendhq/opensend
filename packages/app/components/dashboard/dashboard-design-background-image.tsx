@@ -20,7 +20,7 @@ export function DashboardDesignBackgroundImage({ style, onStyle }: DashboardDesi
   const id = useId()
   const errorId = `${id}-error`
   const current = designCssUrlValue(designStyleText(style, 'backgroundImage'))
-  const { text, pending, setDraft, markFocused, markBlurred } = useFieldDraft(current)
+  const { text, setDraft, markFocused, markBlurred } = useFieldDraft(current)
   const trimmed = text.trim()
   const problem =
     trimmed && !DASHBOARD_DESIGN_IMAGE_ADDRESS.test(trimmed)
@@ -59,7 +59,6 @@ export function DashboardDesignBackgroundImage({ style, onStyle }: DashboardDesi
       </label>
       <Input
         id={id}
-        data-native-undo={pending ? '' : undefined}
         value={text}
         placeholder={DASHBOARD_DESIGN_BACKGROUND_IMAGE_PLACEHOLDER}
         aria-invalid={problem !== null || undefined}

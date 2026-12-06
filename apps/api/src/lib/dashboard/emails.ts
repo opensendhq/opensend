@@ -63,7 +63,6 @@ import { addMetric } from '#api/lib/dashboard/metrics'
 import { API_PATHS } from '#api/constants/api-paths'
 import { z } from 'zod'
 
-export { emailBatchInput, emailSendInput, emailUpdateInput } from '#api/lib/dashboard/email-input'
 export { sendingDomainOf } from '#api/lib/dashboard/email-draft'
 
 export const emailEventView = z.object({

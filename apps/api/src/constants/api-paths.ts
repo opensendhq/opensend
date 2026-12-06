@@ -2,7 +2,6 @@ import type { ApiPaths } from '#api/types/interfaces/api-paths'
 
 export const API_PATHS: ApiPaths = {
   ROOT: '/',
-  API_HOST_PREFIX: '/_api',
   PING: '/ping',
   LANGUAGES: '/languages',
   EMAILS: '/emails',
@@ -469,8 +468,6 @@ export const API_PATHS: ApiPaths = {
   NOTIFICATIONS_CLEAR: '/notifications/clear',
   SIGNUPS: '/signups',
   SIGNUP_VERIFY: '/signups/:id/verify',
-  RESEND_COMPAT: '/compat/resend',
-  RESEND_COMPAT_EMAILS: '/compat/resend/emails',
   LIVE_EVENTS: '/live-events',
   SUBSCRIBE_FORM: '/subscribe/:formId',
   DASHBOARD: '/v1',

@@ -32,9 +32,6 @@ export const CLI_LOGIN_WAITING: string = 'Waiting for you to allow it in the bro
 export const CLI_LOGIN_TIMED_OUT: string =
   'No answer came from the browser within five minutes. Run login again.'
 
-export const CLI_LOGIN_STATE_WRONG: string =
-  'The browser answered for another sign-in. Run login again.'
-
 export const CLI_LOGIN_NO_CLIENT: string = 'The API did not register this command line. Try again.'
 
 export const CLI_LOGIN_USAGE: string[] = [
@@ -141,6 +138,12 @@ export const CLI_LOGIN_NOT_OFFERED: string = `This server does not offer sign-in
 
 export const cliLoginUnreachable = (address: string): string =>
   `The API at ${address} could not be reached. Check the address and your connection, then run login again.`
+
+export const cliLoginRedirected = (address: string): string =>
+  `The API at ${address} answered with a redirect, which the command line does not follow. Check the address, then run login again.`
+
+export const cliRedirected = (address: string): string =>
+  `The API at ${address} answered with a redirect, which the command line does not follow, so the key never goes to another address. Check the address of the profile or of ${OPENSEND_URL_ENV}.`
 
 export const CLI_SIGN_IN_AGAIN: string = `Run ${CLI_BIN} login to sign in again, or give another key in ${OPENSEND_KEY_ENV}.`
 
@@ -313,7 +316,7 @@ export const CLI_EXIT_LINES: CliExitLine[] = [
 ]
 
 export const cliTopUsage = (groups: string): string[] => [
-  `The ${PRODUCT_NAME} command line: every action of the API as a command.`,
+  `The ${PRODUCT_NAME} command line: every tool of the API as a command.`,
   '',
   `Usage: ${CLI_BIN} <command> [flags]`,
   '',
@@ -361,6 +364,10 @@ export const CLI_NEEDED_MARK: string = ' (needed)'
 
 export const CLI_DESTROY_NOTE: string =
   'It asks before it removes anything. Add --yes to skip the question.'
+
+export const cliMethodRequest = (request: string): string => `Request: ${request}.`
+
+export const cliMethodDocs = (docs: string): string => `Docs: ${docs}`
 
 export const CLI_METHOD_FOOT: string =
   'Every command also takes --json, --input, --dry-run and --profile.'

@@ -24,7 +24,9 @@ import {
   DASHBOARD_MCP_BATCH_MAX,
   DASHBOARD_MCP_BATCH_VERSIONS,
   DASHBOARD_MCP_CHECK_KEY,
+  DASHBOARD_MCP_DOCS_KEY,
   DASHBOARD_MCP_EFFECT_KEY,
+  DASHBOARD_MCP_HTTP_KEY,
   DASHBOARD_MCP_METHOD_KEY,
   DASHBOARD_MCP_VERSIONS,
   DASHBOARD_NAME_MAX,
@@ -48,11 +50,12 @@ import {
   PRODUCT_NAME,
 } from '@repo/api/constants/product-config'
 import { DOCS_HOOK_TIMEOUT_SECONDS, DOCS_RETRY_TRIES } from '@/constants/docs-pages-guides'
-import { DASHBOARD_ID_PREFIXES } from '@repo/api/constants/dashboard-sets'
+import { DASHBOARD_HTTP_METHODS, DASHBOARD_ID_PREFIXES } from '@repo/api/constants/dashboard-sets'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { siteNpmRelease } from '@/constants/site-changelog-npm'
+import { docsCliNotOut } from '@/constants/docs-pages-cli'
 import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
 import type { DocsBlock } from '@/types/types/docs'
 
@@ -192,7 +195,7 @@ export const DOCS_PAGE_API: DocsPage = {
       title: 'For tools',
       blocks: [
         docsList(
-          `\`GET ${API_PATHS.DASHBOARD_OPENAPI}\` is the whole API as an OpenAPI document. It needs no key.`,
+          `\`GET ${API_PATHS.DASHBOARD_OPENAPI}\` is the whole API as an OpenAPI document. It needs no key. Each operation links its page in these docs (\`externalDocs\`), and names its SDK call (\`x-sdk\`), its MCP tool (\`x-tool\`) and its command (\`x-command\`) when it has one.`,
           `\`GET ${API_PATHS.DASHBOARD_HEALTH}\` answers when the API is up. It needs no key.`,
           'The <refMethods>method catalog</refMethods> lists every method with its schemas, as the API itself.',
         ),
@@ -345,7 +348,12 @@ export const DOCS_PAGE_SDK: DocsPage = {
     {
       id: 'methods',
       title: 'Every method',
-      blocks: [docsView(DOCS_VIEWS.METHODS)],
+      blocks: [
+        docsText(
+          "The six methods that only a signed-in person may call have no call here: `workspace.close` and `server.update`, and the assistant's `ask.chats`, `ask.chat`, `ask.save` and `ask.forget`.",
+        ),
+        docsView(DOCS_VIEWS.METHODS),
+      ],
     },
   ],
 }
@@ -369,6 +377,7 @@ export const DOCS_PAGE_MCP: DocsPage = {
         docsText(
           `A client that starts a program instead of calling an address can run the command line: \`${DOCS_INDEX.cli.mcpServe}\` speaks MCP over standard input and output and passes each message on to this server, with the key of your active profile. The settings of the client then hold no key, and \`${DOCS_INDEX.cli.bin} mcp config <client>\` prints them. <cli>Command line</cli> lists the clients it knows.`,
         ),
+        ...docsCliNotOut(),
       ],
     },
     {
@@ -410,7 +419,7 @@ export const DOCS_PAGE_MCP: DocsPage = {
           '`tools/list` gives the tools the key may use and no others: a `sending` key sees the tools that send, and a full key sees them all. A call the key may not make still gets an answer, an error with the code `forbidden`.',
         ),
         docsText(
-          `Each tool carries the name of its method under \`_meta\`, as \`${DASHBOARD_MCP_METHOD_KEY}\`, so a program can tie a tool to the same method in this reference.`,
+          `Each tool carries the name of its method under \`_meta\`, as \`${DASHBOARD_MCP_METHOD_KEY}\`, and its request, as \`${DASHBOARD_MCP_HTTP_KEY}\`, such as \`${DASHBOARD_HTTP_METHODS.POST} ${API_PATHS.DASHBOARD_EMAILS}\`, so a program can tie a tool to the same method in this reference. When the server knows the address of its site, \`${DASHBOARD_MCP_DOCS_KEY}\` holds the address of the tool's page in these docs.`,
         ),
         docsCode(DOCS_BASH, DOCS_INDEX.snippets.mcpCall),
         docsText(
@@ -442,7 +451,7 @@ export const DOCS_PAGE_MCP: DocsPage = {
           `One \`POST\` to \`${API_PATHS.DASHBOARD_MCP}\` carries a JSON-RPC 2.0 message, or a list of them, and the answer is plain JSON.`,
           `The server speaks the protocol versions ${DASHBOARD_MCP_VERSIONS.map((version) => `\`${version}\``).join(', ')}. A request whose \`MCP-Protocol-Version\` header names another one is refused with \`400\`.`,
           'Each tool carries hints: `readOnlyHint` when it only reads, `destructiveHint` when it overwrites, removes or sends something that cannot be taken back, `idempotentHint` when repeating it changes nothing more, and `openWorldHint` when it reaches beyond the workspace, such as by sending email or calling another service.',
-          `\`_meta\` names the method behind each tool, as \`${DASHBOARD_MCP_METHOD_KEY}\`, and what it does to your data, as \`${DASHBOARD_MCP_EFFECT_KEY}\`: \`read\`, \`write\`, \`send\` or \`destroy\`.`,
+          `\`_meta\` names the method behind each tool, as \`${DASHBOARD_MCP_METHOD_KEY}\`, its request, as \`${DASHBOARD_MCP_HTTP_KEY}\`, and what it does to your data, as \`${DASHBOARD_MCP_EFFECT_KEY}\`: \`read\`, \`write\`, \`send\` or \`destroy\`. When the server knows the address of its site, \`${DASHBOARD_MCP_DOCS_KEY}\` is the address of the tool's page in these docs.`,
           `A list of messages in one request, a batch, is taken only from a client that speaks ${DASHBOARD_MCP_BATCH_VERSIONS.map((version) => `\`${version}\``).join(' or ')}, and holds at most ${DASHBOARD_MCP_BATCH_MAX} messages. From \`2025-06-18\` on, MCP has no batches. Every tool call in a batch has its own row in the logs and counts as one request.`,
           'It answers `initialize`, `ping`, `tools/list` and `tools/call`. It has tools only: no resources and no prompts.',
         ),

@@ -8,7 +8,6 @@ import type {
   DataColumn,
   DataRowTone,
   DataTableSlot,
-  DateTimeFieldsChoice,
   DropdownMenuItemVariant,
   EmptySlotAction,
   EmptySlotSize,
@@ -50,10 +49,8 @@ import type { sidebarMenuButtonVariants } from '#ui/components/sidebar'
 import type { copyButtonVariants } from '#ui/components/copy-button'
 import type { SelectCustom } from '#ui/types/interfaces/select'
 import type { copyFieldVariants } from '#ui/components/copy-field'
-import type { scoreRingVariants } from '#ui/components/score-ring'
 import type { controlTriggerVariants } from '#ui/lib/control-trigger'
 import type { ControlTriggerSize, ControlTriggerWidth } from '#ui/types/types/ui'
-import type { TimeFormat } from '#ui/types/types/hooks'
 import type { textareaVariants } from '#ui/components/textarea'
 import type { tooltipVariants } from '#ui/components/tooltip'
 import type { VariantProps } from 'class-variance-authority'
@@ -494,24 +491,10 @@ export interface UndoRedoButtonsProps {
   className?: string
 }
 
-export interface ScoreRingProps extends VariantProps<typeof scoreRingVariants> {
-  value: number | null
-  tone: StatusTone
-  label?: string
-  children: ReactNode
-  className?: string
-}
-
 export interface FilterTriggerLabelProps {
   iconOnly?: boolean
   text?: string
   icon?: Icon
-}
-
-export interface BrandArtNode {
-  tag: string
-  attrs: Record<string, string>
-  children?: BrandArtNode[]
 }
 
 export interface BrandMarkProps {
@@ -571,25 +554,6 @@ export interface DateFieldProps {
   compact?: boolean
   align?: PopoverAlign
   className?: string
-}
-
-export interface TimeFieldProps {
-  value: string
-  onChange: (next: string) => void
-  timeFormat?: TimeFormat
-  disabled?: boolean
-  id?: string
-  compact?: boolean
-  className?: string
-}
-
-export interface ChoiceFieldProps {
-  value: string
-  onChange: (next: string) => void
-  options: readonly DateTimeFieldsChoice[]
-  disabled?: boolean
-  id?: string
-  placeholder?: string
 }
 
 export interface DropdownMenuSubTriggerProps

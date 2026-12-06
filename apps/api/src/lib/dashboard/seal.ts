@@ -58,6 +58,9 @@ export const sealed = async (secret: string, plain: string): Promise<string> => 
   )
 }
 
+export const isSealed = (value: string): boolean =>
+  value.startsWith(`${DASHBOARD_SEAL_VERSION}${DASHBOARD_SEAL_SEPARATOR}`)
+
 export const unsealed = async (secret: string, value: string | null): Promise<string | null> => {
   const [version, iv, cipher] = (value ?? '').split(DASHBOARD_SEAL_SEPARATOR)
   if (version !== DASHBOARD_SEAL_VERSION || !iv || !cipher) return null

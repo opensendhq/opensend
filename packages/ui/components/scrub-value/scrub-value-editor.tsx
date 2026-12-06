@@ -33,7 +33,6 @@ export function ScrubValueEditor({
     <Hint label={problem}>
       <input
         autoFocus
-        data-native-undo=""
         value={editing}
         aria-label={ariaLabel}
         aria-invalid={problem !== null || undefined}

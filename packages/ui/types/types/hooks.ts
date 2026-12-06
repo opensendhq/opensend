@@ -1,4 +1,3 @@
-import type { UndoDirections } from '#ui/types/interfaces/hooks'
 import type { DATE_FORMATS, TIME_FORMATS, WEEK_STARTS } from '@repo/api/constants/settings'
 
 export type TimeFormat = (typeof TIME_FORMATS)[keyof typeof TIME_FORMATS]
@@ -20,5 +19,3 @@ export type CalendarPreferences = {
 }
 
 export type Origin = { clientX: number; clientY: number }
-
-export type UndoDirection = UndoDirections[keyof UndoDirections]

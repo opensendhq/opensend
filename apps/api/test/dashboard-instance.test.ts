@@ -1,7 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import { API_PATHS } from '#api/constants/api-paths'
 import { APP_PATHS } from '#api/constants/app-paths'
-import { DASHBOARD_DAY_MS, DASHBOARD_ROLE_SCOPES } from '#api/constants/dashboard'
+import {
+  DASHBOARD_DAY_MS,
+  DASHBOARD_GLOBAL_SCOPE,
+  DASHBOARD_ROLE_SCOPES,
+} from '#api/constants/dashboard'
 import { dashboardInvitationSigned } from '#api/constants/dashboard-auth'
 import { dashboardPlanLimitsOf } from '#api/constants/dashboard-plans'
 import { fillPath } from '#api/constants/paths'
@@ -15,7 +19,7 @@ import {
   makeInstanceOwner,
   setInstancePassword,
 } from '#api/lib/dashboard/instance'
-import { membersInvite, membersUpdate } from '#api/lib/dashboard/members'
+import { membersInvite, membersRemove, membersUpdate } from '#api/lib/dashboard/members'
 import { ensureHome } from '#api/lib/dashboard/membership'
 import { runDashboardMethod } from '#api/lib/dashboard/method'
 import {
@@ -752,6 +756,126 @@ describe('an invitation by email', () => {
     const joined = await runDashboardMethod(membersUpdate, context, { id: invited.id, resend: true })
     expect(mailed).toHaveLength(2)
     expect(joined.invitedAt).toBe(again.invitedAt)
+  })
+
+  test('is mailed three times a day at most to one address and twenty from one workspace, resends counted', async () => {
+    const store = memoryDashboardStore()
+    const mailed: string[] = []
+    const clock = { now: Date.UTC(2026, 11, 6, 9) }
+    const ports: DashboardPorts = {
+      ...dashboardPorts(),
+      now: () => clock.now,
+      signInUrl: `${APP}${APP_PATHS.DASHBOARD_SIGN_IN}`,
+      mail: (message) => {
+        mailed.push(message.to)
+        return Promise.resolve({ accepted: true, detail: '' })
+      },
+    }
+    const ownerOf = async (userId: string, email: string): Promise<DashboardContext> => {
+      const workspaceId = await ensureHome(store, ports, { id: userId, name: 'Owner', email, image: null })
+      const home = await store.get('workspaces', workspaceId, workspaceId)
+      await store.put('workspaces', { ...home!, plan: { ...home!.plan, id: 'max', name: 'Max' } })
+      return {
+        store,
+        ports,
+        actor: {
+          kind: 'session',
+          workspaceId,
+          userId,
+          keyId: null,
+          name: 'Owner',
+          email,
+          image: null,
+          role: 'owner',
+          scopes: DASHBOARD_ROLE_SCOPES.owner,
+          domainId: null,
+          mode: 'live',
+        },
+      }
+    }
+    const refusalOf = async (run: Promise<unknown>) => {
+      try {
+        await run
+        return null
+      } catch (cause) {
+        const error = cause as { status: number; code: string; message: string }
+        return { status: error.status, code: error.code, message: error.message }
+      }
+    }
+    const owner = await ownerOf('user_owner', OWNER)
+    const workspaceId = owner.actor.workspaceId
+
+    const grace = await runDashboardMethod(membersInvite, owner, { email: 'grace@example.com' })
+    await runDashboardMethod(membersUpdate, owner, { id: grace.id, resend: true })
+    await runDashboardMethod(membersUpdate, owner, { id: grace.id, resend: true })
+    expect(mailed).toEqual(['grace@example.com', 'grace@example.com', 'grace@example.com'])
+    const fourth = await refusalOf(
+      runDashboardMethod(membersUpdate, owner, { id: grace.id, resend: true, role: 'viewer' }),
+    )
+    expect(fourth).toMatchObject({ status: 429, code: 'rate_limited' })
+    expect(fourth?.message).toContain('An address can be sent 3 invitation emails a day')
+    expect((await store.get('members', workspaceId, grace.id))?.role).toBe('member')
+    await runDashboardMethod(membersRemove, owner, { id: grace.id })
+    const looped = await refusalOf(runDashboardMethod(membersInvite, owner, { email: 'Grace@Example.com' }))
+    expect(looped).toMatchObject({ status: 429, code: 'rate_limited' })
+    const kept = await store.list('members', { workspaceId, filters: { email: 'grace@example.com' }, limit: 1, offset: 0 })
+    expect(kept.total).toBe(0)
+    const elsewhere = await ownerOf('user_other', 'other@example.com')
+    expect(await refusalOf(runDashboardMethod(membersInvite, elsewhere, { email: 'grace@example.com' }))).toMatchObject({
+      code: 'rate_limited',
+    })
+    expect(mailed).toHaveLength(3)
+
+    for (let index = 0; index < 17; index++) {
+      await runDashboardMethod(membersInvite, owner, { email: `person${index}@example.com` })
+    }
+    expect(mailed).toHaveLength(20)
+    const over = await refusalOf(runDashboardMethod(membersInvite, owner, { email: 'one.more@example.com' }))
+    expect(over).toMatchObject({ status: 429, code: 'rate_limited' })
+    expect(over?.message).toContain('A workspace can send 20 invitation emails a day')
+    expect(mailed).toHaveLength(20)
+    expect(await runDashboardMethod(membersInvite, elsewhere, { email: 'one.more@example.com' })).toMatchObject({
+      email: 'one.more@example.com',
+    })
+    expect(mailed).toHaveLength(21)
+
+    clock.now += DASHBOARD_DAY_MS
+    await runDashboardMethod(membersInvite, owner, { email: 'grace@example.com' })
+    expect(mailed.at(-1)).toBe('grace@example.com')
+  })
+
+  test('is not limited where no mail is sent, as on a server that hands out links', async () => {
+    const store = memoryDashboardStore()
+    const ports: DashboardPorts = { ...dashboardPorts(), signInUrl: `${APP}${APP_PATHS.DASHBOARD_SIGN_IN}` }
+    const workspaceId = await ensureHome(store, ports, { id: 'user_links', name: 'Owner', email: OWNER, image: null })
+    const home = await store.get('workspaces', workspaceId, workspaceId)
+    await store.put('workspaces', { ...home!, plan: { ...home!.plan, id: 'max', name: 'Max' } })
+    const context: DashboardContext = {
+      store,
+      ports,
+      actor: {
+        kind: 'session',
+        workspaceId,
+        userId: 'user_links',
+        keyId: null,
+        name: 'Owner',
+        email: OWNER,
+        image: null,
+        role: 'owner',
+        scopes: DASHBOARD_ROLE_SCOPES.owner,
+        domainId: null,
+        mode: 'live',
+      },
+    }
+    const invited = await runDashboardMethod(membersInvite, context, { email: 'ada@example.com' })
+    for (let index = 0; index < 5; index++) {
+      await runDashboardMethod(membersUpdate, context, { id: invited.id, resend: true })
+    }
+    for (let index = 0; index < 25; index++) {
+      await runDashboardMethod(membersInvite, context, { email: `link${index}@example.com` })
+    }
+    expect((await store.list('throttles', { workspaceId: DASHBOARD_GLOBAL_SCOPE, limit: 10, offset: 0 })).total).toBe(0)
+    expect((await store.list('members', { workspaceId, limit: 50, offset: 0 })).total).toBe(27)
   })
 })
 

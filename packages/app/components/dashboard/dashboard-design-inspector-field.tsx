@@ -40,7 +40,7 @@ export function DashboardDesignInspectorField({
   const errorId = `${id}-error`
   const rule = DASHBOARD_DESIGN_FIELD_RULES[name]
   const current = typeof value === 'string' || typeof value === 'number' ? String(value) : ''
-  const { text, pending, setDraft, markFocused, markBlurred } = useFieldDraft(current)
+  const { text, setDraft, markFocused, markBlurred } = useFieldDraft(current)
 
   if (field.control === DASHBOARD_DESIGN_FIELD_CONTROLS.SWITCH) {
     return (
@@ -103,7 +103,6 @@ export function DashboardDesignInspectorField({
   const input = (
     <Input
       id={id}
-      data-native-undo={pending ? '' : undefined}
       value={text}
       placeholder={field.placeholder}
       maxLength={field.address ? DASHBOARD_DESIGN_URL_MAX : rule?.max}

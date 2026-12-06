@@ -18,6 +18,7 @@ import {
   dashboardAuthorizeDone,
   dashboardAuthorizeHeading,
   dashboardAuthorizeIntro,
+  dashboardAuthorizeNamed,
 } from '@/constants/dashboard-authorize'
 import {
   DASHBOARD_SIGN_IN_ENTER_KEY,
@@ -72,26 +73,26 @@ export function DashboardAuthorize() {
     )
   }
 
+  const who = view.local ? view.client : view.redirectHost
+
   if (state.outcome) {
     const allowed = state.outcome === DASHBOARD_AUTHORIZE_OUTCOMES.ALLOWED
 
     return (
       <DashboardSignInFrame
         title={allowed ? DASHBOARD_AUTHORIZE_DONE_TITLE : DASHBOARD_AUTHORIZE_DENIED_TITLE}
-        description={
-          allowed ? dashboardAuthorizeDone(view.client) : dashboardAuthorizeDenied(view.client)
-        }
+        description={allowed ? dashboardAuthorizeDone(who) : dashboardAuthorizeDenied(who)}
       >
         {allowed ? (
           <Notice tone={STATUS_TONES.GOOD} icon={CheckCircle}>
-            {dashboardAuthorizeDone(view.client)}
+            {dashboardAuthorizeDone(who)}
           </Notice>
         ) : null}
       </DashboardSignInFrame>
     )
   }
 
-  const heading = dashboardAuthorizeHeading(view.client)
+  const heading = dashboardAuthorizeHeading(who)
   const intro = dashboardAuthorizeIntro(view.redirectHost, view.local)
 
   if (state.framed) {
@@ -114,6 +115,11 @@ export function DashboardAuthorize() {
           state.allow()
         }}
       >
+        {view.local ? null : (
+          <Notice tone={STATUS_TONES.WARN} icon={Warning}>
+            {dashboardAuthorizeNamed(view.client, view.redirectHost)}
+          </Notice>
+        )}
         {view.workspaces.length > 1 ? (
           <Field label={DASHBOARD_AUTHORIZE_WORKSPACE_LABEL} htmlFor={workspaceFieldId} collapseError>
             <Select value={state.workspaceId} onValueChange={state.setWorkspaceId}>

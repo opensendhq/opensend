@@ -11,7 +11,9 @@ import {
   DASHBOARD_OAUTH_BAD_CHALLENGE,
   DASHBOARD_OAUTH_BAD_CLIENT,
   DASHBOARD_OAUTH_BAD_CODE,
+  DASHBOARD_OAUTH_BAD_EXCHANGE,
   DASHBOARD_OAUTH_BAD_GRANT_TYPE,
+  DASHBOARD_OAUTH_BAD_NAME,
   DASHBOARD_OAUTH_BAD_REDIRECT,
   DASHBOARD_OAUTH_BAD_REDIRECTS,
   DASHBOARD_OAUTH_BAD_REQUEST,
@@ -26,24 +28,27 @@ import {
   DASHBOARD_OAUTH_CODE_PREFIX,
   DASHBOARD_OAUTH_DASH,
   DASHBOARD_OAUTH_DEFAULT_ACCESS,
-  DASHBOARD_OAUTH_DELETE_CODE,
   DASHBOARD_OAUTH_DENIED,
   DASHBOARD_OAUTH_ERRORS,
   DASHBOARD_OAUTH_GRANT_TTL_MS,
   DASHBOARD_OAUTH_GRANT_TYPE,
+  DASHBOARD_OAUTH_GRANTOR_GONE,
+  DASHBOARD_OAUTH_HIDDEN,
   DASHBOARD_OAUTH_HTTP,
   DASHBOARD_OAUTH_HTTPS,
   DASHBOARD_OAUTH_LOOPBACK_HOSTS,
   DASHBOARD_OAUTH_MS_PER_SECOND,
+  DASHBOARD_OAUTH_NAME_FORM,
+  DASHBOARD_OAUTH_NAME_NOISE,
   DASHBOARD_OAUTH_NOT_ALLOWED,
   DASHBOARD_OAUTH_NOT_CONFIGURED,
   DASHBOARD_OAUTH_PADDING,
   DASHBOARD_OAUTH_PARAMS,
   DASHBOARD_OAUTH_PKCE_METHOD,
   DASHBOARD_OAUTH_PLUS,
-  DASHBOARD_OAUTH_PRINTABLE_FROM,
   DASHBOARD_OAUTH_REDIRECT_MAX,
   DASHBOARD_OAUTH_REDIRECTS_MAX,
+  DASHBOARD_OAUTH_REMOTE_ACCESS,
   DASHBOARD_OAUTH_REQUEST_PURPOSE,
   DASHBOARD_OAUTH_REQUEST_TTL_MS,
   DASHBOARD_OAUTH_RESOURCE_NAME_SUFFIX,
@@ -73,9 +78,11 @@ import { DOCS_PATHS } from '#api/constants/docs-paths'
 import { PRODUCT_NAME } from '#api/constants/product-config'
 import { getAccount } from '#api/lib/dashboard/account'
 import { createApiKey } from '#api/lib/dashboard/api-keys'
+import { membershipsOf } from '#api/lib/dashboard/membership'
 import { sameText } from '#api/lib/dashboard/seal'
 import type {
   DashboardContext,
+  DashboardMemberRow,
   DashboardPorts,
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
@@ -202,16 +209,23 @@ const withParams = (address: string, params: Record<string, string>): string => 
   return url.toString()
 }
 
-const cleanName = (given: unknown): string => {
-  const printable = [...textOf(given)]
-    .filter((char) => {
-      const code = char.charCodeAt(0)
-      return code >= DASHBOARD_OAUTH_PRINTABLE_FROM && code !== DASHBOARD_OAUTH_DELETE_CODE
-    })
-    .join('')
-  return printable.replace(DASHBOARD_OAUTH_SPACES, ' ').trim().slice(0, DASHBOARD_NAME_MAX) ||
-    DASHBOARD_OAUTH_UNNAMED
+const isLoopbackText = (text: string): boolean => {
+  const url = urlOf(text)
+  return url !== null && isLoopback(url)
 }
+
+const cleanName = (given: unknown): string =>
+  textOf(given)
+    .replace(DASHBOARD_OAUTH_HIDDEN, '')
+    .replace(DASHBOARD_OAUTH_SPACES, ' ')
+    .trim()
+    .slice(0, DASHBOARD_NAME_MAX) || DASHBOARD_OAUTH_UNNAMED
+
+const foldedName = (text: string): string =>
+  text.normalize(DASHBOARD_OAUTH_NAME_FORM).toLowerCase().replace(DASHBOARD_OAUTH_NAME_NOISE, '')
+
+const claimsProduct = (name: string): boolean =>
+  foldedName(name).includes(foldedName(PRODUCT_NAME))
 
 const accessOf = (value: unknown): DashboardKeyAccessLevel | null => {
   if (value === DASHBOARD_KEY_ACCESS.FULL) return DASHBOARD_KEY_ACCESS.FULL
@@ -292,6 +306,9 @@ export const registerOauthClient = async (
   }
   const now = ports.now()
   const name = cleanName(body.client_name)
+  if (claimsProduct(name) && !redirects.every(isLoopbackText)) {
+    return registrationFailure(400, DASHBOARD_OAUTH_ERRORS.INVALID_CLIENT_METADATA, DASHBOARD_OAUTH_BAD_NAME)
+  }
   const clientId = await signedToken(ports, DASHBOARD_OAUTH_CLIENT_PURPOSE, { n: name, r: redirects })
   if (!clientId) {
     return registrationFailure(503, DASHBOARD_OAUTH_ERRORS.TEMPORARILY_UNAVAILABLE, DASHBOARD_OAUTH_NOT_CONFIGURED)
@@ -344,14 +361,18 @@ export const authorizeOauth = async (
   }
   const state = query.get(DASHBOARD_OAUTH_PARAMS.STATE)
   const kept: Record<string, string> = state ? { [DASHBOARD_OAUTH_PARAMS.STATE]: state } : {}
-  const back = (error: DashboardOauthErrorCode, description: string): DashboardOauthAuthorized => ({
-    location: withParams(redirectUri, {
-      [DASHBOARD_OAUTH_PARAMS.ERROR]: error,
-      [DASHBOARD_OAUTH_PARAMS.ERROR_DESCRIPTION]: description,
-      ...kept,
-    }),
-    failure: null,
-  })
+  const local = isLoopbackText(redirectUri)
+  const back = (error: DashboardOauthErrorCode, description: string): DashboardOauthAuthorized =>
+    local
+      ? {
+          location: withParams(redirectUri, {
+            [DASHBOARD_OAUTH_PARAMS.ERROR]: error,
+            [DASHBOARD_OAUTH_PARAMS.ERROR_DESCRIPTION]: description,
+            ...kept,
+          }),
+          failure: null,
+        }
+      : { location: null, failure: oauthFailure(error, description) }
   if (query.get(DASHBOARD_OAUTH_PARAMS.RESPONSE_TYPE) !== DASHBOARD_OAUTH_RESPONSE_TYPE) {
     return back(DASHBOARD_OAUTH_ERRORS.UNSUPPORTED_RESPONSE_TYPE, DASHBOARD_OAUTH_BAD_RESPONSE_TYPE)
   }
@@ -416,6 +437,9 @@ export const oauthRequestOf = async (
   }
 }
 
+const proposedAccessOf = (request: DashboardOauthRequest): DashboardKeyAccessLevel =>
+  isLoopbackText(request.redirectUri) ? request.access : DASHBOARD_OAUTH_REMOTE_ACCESS
+
 const personOf = (context: DashboardContext | null): DashboardContext | null =>
   context &&
   (context.actor.kind === DASHBOARD_ACTOR_KINDS.SESSION ||
@@ -437,7 +461,7 @@ export const oauthRequestView = async (
     client: request.clientName,
     redirectHost: redirect ? redirect.host || redirect.protocol : request.redirectUri,
     local: redirect ? isLoopback(redirect) : false,
-    access: request.access,
+    access: proposedAccessOf(request),
     signedIn: person !== null,
     workspaces: (account?.workspaces ?? []).map((workspace) => ({
       id: workspace.id,
@@ -495,7 +519,7 @@ export const decideOauth = async (
     clientName: request.clientName,
     redirectUri: request.redirectUri,
     codeChallenge: request.codeChallenge,
-    access: accessOf(given.access) ?? request.access,
+    access: accessOf(given.access) ?? proposedAccessOf(request),
     userId: actor.userId,
     expiresAt: now + DASHBOARD_OAUTH_GRANT_TTL_MS,
   }
@@ -518,6 +542,17 @@ const tokenFailure = (error: DashboardOauthErrorCode, description: string): Dash
   body: oauthFailure(error, description),
 })
 
+const grantorOf = async (
+  store: DashboardStore,
+  grant: DashboardOauthGrantRow,
+): Promise<DashboardMemberRow | null> => {
+  if (!grant.userId) return null
+  const member = (await membershipsOf(store, grant.userId)).find(
+    (entry) => entry.workspaceId === grant.workspaceId,
+  )
+  return member && roleAllows(member.role) ? member : null
+}
+
 export const exchangeOauthCode = async (
   store: DashboardStore,
   ports: DashboardPorts,
@@ -531,21 +566,28 @@ export const exchangeOauthCode = async (
   if (!code || !DASHBOARD_OAUTH_VERIFIER.test(verifier)) {
     return tokenFailure(DASHBOARD_OAUTH_ERRORS.INVALID_REQUEST, DASHBOARD_OAUTH_BAD_VERIFIER)
   }
+  const clientId = form.get(DASHBOARD_OAUTH_PARAMS.CLIENT_ID) ?? ''
+  const redirectUri = form.get(DASHBOARD_OAUTH_PARAMS.REDIRECT_URI) ?? ''
+  if (!clientId || !redirectUri) {
+    return tokenFailure(DASHBOARD_OAUTH_ERRORS.INVALID_REQUEST, DASHBOARD_OAUTH_BAD_EXCHANGE)
+  }
   const grant = await store.find(DASHBOARD_COLLECTIONS.OAUTH_GRANTS, 'hash', await ports.hash(code))
   if (!grant) return tokenFailure(DASHBOARD_OAUTH_ERRORS.INVALID_GRANT, DASHBOARD_OAUTH_BAD_CODE)
   const removed = await store.remove(DASHBOARD_COLLECTIONS.OAUTH_GRANTS, grant.workspaceId, grant.id)
-  const clientId = form.get(DASHBOARD_OAUTH_PARAMS.CLIENT_ID)
-  const redirectUri = form.get(DASHBOARD_OAUTH_PARAMS.REDIRECT_URI)
   if (
     !removed ||
     grant.expiresAt < ports.now() ||
-    (clientId !== null && clientId !== grant.clientId) ||
-    (redirectUri !== null && redirectUri !== grant.redirectUri)
+    clientId !== grant.clientId ||
+    redirectUri !== grant.redirectUri
   ) {
     return tokenFailure(DASHBOARD_OAUTH_ERRORS.INVALID_GRANT, DASHBOARD_OAUTH_BAD_CODE)
   }
   if (!sameText(await challengeOf(verifier), grant.codeChallenge)) {
     return tokenFailure(DASHBOARD_OAUTH_ERRORS.INVALID_GRANT, DASHBOARD_OAUTH_BAD_VERIFIER)
+  }
+  const grantor = await grantorOf(store, grant)
+  if (!grantor) {
+    return tokenFailure(DASHBOARD_OAUTH_ERRORS.INVALID_GRANT, DASHBOARD_OAUTH_GRANTOR_GONE)
   }
   const created = await createApiKey(
     {
@@ -554,11 +596,11 @@ export const exchangeOauthCode = async (
         workspaceId: grant.workspaceId,
         userId: grant.userId,
         keyId: null,
-        name: '',
-        email: '',
+        name: grantor.name,
+        email: grantor.email,
         image: null,
-        role: null,
-        scopes: [],
+        role: grantor.role,
+        scopes: DASHBOARD_ROLE_SCOPES[grantor.role],
         domainId: null,
         mode: DASHBOARD_MODES.LIVE,
       },

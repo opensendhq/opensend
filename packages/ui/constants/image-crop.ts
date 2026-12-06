@@ -10,7 +10,7 @@ import {
   PHOTO_MIME_TYPES,
 } from '@repo/api/constants/images'
 import { INLINE_IMAGE_STORED_MAX_WIDTH } from '@repo/api/constants/inline-images'
-import type { ImageCrop, ImageCropFrame } from '@repo/api/types/interfaces/images'
+import type { ImageCropFrame } from '@repo/api/types/interfaces/images'
 import type { ImageFrame } from '@repo/api/types/interfaces/media'
 import type { ImagePreflightProblem, ImageUploadKind } from '@repo/api/types/types/images'
 import type {
@@ -22,16 +22,6 @@ import type {
 import type { ImageCropKind } from '#ui/types/types/image-crop'
 import { MAX_STORED_PIXELS } from '#ui/constants/editor'
 import { m } from '@repo/messages/paraglide/messages'
-
-export const IMAGE_CROP_JPEG_QUALITY: number = 0.92
-
-export const IMAGE_CROP_HALVING_RATIO: number = 2
-
-export const IMAGE_BITMAP_ORIENTATION: ImageOrientation = 'from-image'
-
-export const IMAGE_BITMAP_QUALITY: ResizeQuality = 'high'
-
-export const IMAGE_CROP_WHOLE: ImageCrop = { x: 0, y: 0, width: 1, height: 1 }
 
 export const PIXELS_PER_MEGAPIXEL: number = 1_000_000
 

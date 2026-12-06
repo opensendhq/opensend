@@ -7,7 +7,6 @@ import {
   DESIGN_SYSTEM_FILTERS_WEEK,
 } from '@/constants/design-system-filters'
 import { TIME_RANGES } from '@repo/api/constants/ranges'
-import type { TimePreset } from '@repo/api/types/types/ranges'
 import { TimeRangeDays } from '@repo/ui/components/analytics/time-range-days'
 import { TimeRangeFilter } from '@repo/ui/components/analytics/time-range-filter'
 import { TimeRangeOptions } from '@repo/ui/components/analytics/time-range-options'
@@ -18,13 +17,7 @@ import {
 import { FilterMenu } from '@repo/ui/components/filter-menu'
 import { MenuSectionHeading } from '@repo/ui/components/menu-section-heading'
 import { TIME_RANGE_LABELS } from '@repo/ui/constants/analytics'
-import { toggled } from '@repo/ui/lib/list-sort'
-import {
-  customDaysOf,
-  timeFilterOf,
-  timeRangeSpanLabel,
-  todayKey,
-} from '@repo/ui/lib/time-range'
+import { customDaysOf, todayKey } from '@repo/ui/lib/time-range'
 import type { TimeFilterValues } from '@repo/ui/types/interfaces/analytics'
 import { useState } from 'react'
 
@@ -38,9 +31,9 @@ export function DesignSystemFiltersTime() {
   )
   const labels = TIME_RANGE_LABELS()
 
-  const rangeLabel = (values: TimeFilterValues, fallback: TimePreset) =>
+  const rangeLabel = (values: TimeFilterValues) =>
     values.range === TIME_RANGES.CUSTOM
-      ? `${labels[values.range]}, ${timeRangeSpanLabel(timeFilterOf(values, fallback))}`
+      ? `${labels[values.range]}, ${values.from} to ${values.to}`
       : labels[values.range]
 
   return (
@@ -48,7 +41,7 @@ export function DesignSystemFiltersTime() {
       <DesignSystemFiltersRow
         tag="TimeRangeFilter"
         title="Usage"
-        description={`${rangeLabel(usage, TIME_RANGES.MONTH)}.`}
+        description={`${rangeLabel(usage)}.`}
       >
         <span data-demo="time-range" className="contents">
           <TimeRangeFilter
@@ -62,7 +55,7 @@ export function DesignSystemFiltersTime() {
       <DesignSystemFiltersRow
         tag="TimeRangeFilter limit"
         title="Logs"
-        description={`${rangeLabel(logs, TIME_RANGES.WEEK)}. Options past the limit stay in the list, switched off.`}
+        description={`${rangeLabel(logs)}. Options past the limit stay in the list, switched off.`}
       >
         <span data-demo="time-range-limit" className="contents">
           <TimeRangeFilter
@@ -77,7 +70,7 @@ export function DesignSystemFiltersTime() {
       <DesignSystemFiltersRow
         tag="TimeRangeOptions"
         title="Bookings"
-        description={`Created: ${rangeLabel(created, TIME_RANGES.ALL)}. The options sit under another section of one menu.`}
+        description={`Created: ${rangeLabel(created)}. The options sit under another section of one menu.`}
       >
         <span data-demo="time-range-options" className="contents">
           <FilterMenu label="Filters for bookings">
@@ -99,7 +92,10 @@ export function DesignSystemFiltersTime() {
                 key={option.value}
                 checked={states.includes(option.value)}
                 className="text-sm"
-                onCheckedChange={(checked) => setStates(toggled(states, option.value, checked))}
+                onCheckedChange={(checked) => {
+                  const rest = states.filter((one) => one !== option.value)
+                  setStates(checked ? [...rest, option.value] : rest)
+                }}
                 onSelect={(event) => event.preventDefault()}
               >
                 {option.label}

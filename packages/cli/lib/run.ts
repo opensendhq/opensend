@@ -25,7 +25,7 @@ import { printCommands, printGroupHelp, printMethodHelp, printTopHelp } from '#c
 import { mcp } from '#cli/lib/mcp'
 import { jsonOf, runMethod } from '#cli/lib/methods'
 import { actionOf, commandOf, methodsIn } from '#cli/lib/names'
-import { printJson } from '#cli/lib/output'
+import { cleanText, printJson } from '#cli/lib/output'
 import { raw } from '#cli/lib/raw'
 import type { CliBuiltInHelp, CliFailureAnswer, CliIo, CliParsed } from '#cli/types/interfaces/cli'
 import type { CliCommand } from '#cli/types/types/cli'
@@ -122,7 +122,7 @@ export const runCli = async (argv: readonly string[], io: CliIo): Promise<number
       const answer: CliFailureAnswer = { error: failure }
       io.err(JSON.stringify(answer, null, CLI_INDENT))
     } else {
-      io.err(cliFailureLines(failure).join('\n'))
+      io.err(cliFailureLines(failure).map(cleanText).join('\n'))
     }
     return exitOf(cause)
   }

@@ -115,6 +115,7 @@ export interface SiteReleaseTrack {
   code: string
   entry: string | null
   published: string | null
+  released: string | null
 }
 
 export interface SiteReleaseState {

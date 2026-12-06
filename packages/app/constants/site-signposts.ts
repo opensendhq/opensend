@@ -6,8 +6,6 @@ import type { Icon } from '@phosphor-icons/react'
 export const SITE_SIGNPOSTS_CLASS: string =
   'bg-background grid gap-4 py-10 sm:grid-cols-2 lg:grid-cols-3 lg:py-12'
 
-export const SITE_SIGNPOSTS_PAIRED_CLASS: string = 'lg:grid-cols-2'
-
 export const SITE_SIGNPOST_CARD_CLASS: string =
   'group-hover:border-gray-a8 group-focus-visible:border-gray-a8 h-full transition-hover'
 

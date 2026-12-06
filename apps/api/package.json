@@ -27,7 +27,6 @@
     "./image-values": "./src/lib/image-values.ts",
     "./image-crop": "./src/lib/image-crop.ts",
     "./text-match": "./src/lib/text-match.ts",
-    "./password-policy": "./src/lib/password-policy.ts",
     "./workers/dashboard": "./src/workers/dashboard.ts",
     "./lib/dashboard/sqlite-database": "./src/lib/dashboard/sqlite-database.ts",
     "./lib/dashboard/instance": "./src/lib/dashboard/instance.ts",

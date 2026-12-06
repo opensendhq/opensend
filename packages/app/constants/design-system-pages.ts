@@ -206,14 +206,6 @@ export const DESIGN_SYSTEM_PAGES: DesignSystemPageEntry[] = [
           })),
         ),
       },
-      {
-        id: 'design-system-row-selection',
-        Component: lazy(() =>
-          import('@/components/design-system/pages/selection/design-system-row-selection').then((module) => ({
-            default: module.DesignSystemRowSelection,
-          })),
-        ),
-      },
     ],
   },
   {

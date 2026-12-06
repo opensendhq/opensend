@@ -74,6 +74,15 @@ export const makeInstanceOwner = async (
   return { done: true, problems: [], made: !known, before: earlier?.email ?? null }
 }
 
+export const instanceOwner = async (env: DashboardEnv): Promise<string | null> => {
+  const auth = authOf(env)
+  if (!auth) return null
+  const store = dashboardStoreFor(env)
+  const held = await serverRowOf(store, dashboardPortsFor(env, store))
+  if (!held.ownerUserId) return null
+  return (await auth.userById(held.ownerUserId))?.email ?? null
+}
+
 export const instanceServer = async (env: DashboardEnv): Promise<DashboardInstanceServer> => {
   const store = dashboardStoreFor(env)
   const held = await serverRowOf(store, dashboardPortsFor(env, store))

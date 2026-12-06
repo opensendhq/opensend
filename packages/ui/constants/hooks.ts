@@ -1,6 +1,5 @@
 import type { DateFormat } from '#ui/types/types/hooks'
 import type { PresenceStates } from '#ui/types/interfaces/hooks'
-import type { UndoDirections } from '#ui/types/interfaces/hooks'
 
 export const PRESENCE_STATES: PresenceStates = {
   OPEN: 'open',
@@ -44,35 +43,5 @@ export const DRAG_SCROLL_IGNORE: string =
 export const SCRUB_PX_PER_STEP: number = 2
 
 export const SCRUB_THRESHOLD_PX: number = 3
-
-export const UNDO_HISTORY_LIMIT: number = 500
-
-export const UNDO_MERGE_WINDOW_MS: number = 1000
-
-export const UNDO_DIRECTIONS: UndoDirections = {
-  UNDO: 'undo',
-  REDO: 'redo',
-}
-
-export const NATIVE_UNDO_ATTRIBUTE: string = 'data-native-undo'
-
-export const NATIVE_UNDO_SELECTOR: string = `[${NATIVE_UNDO_ATTRIBUTE}]`
-
-export const UNDO_SCOPE_ATTRIBUTE: string = 'data-undo-scope'
-
-export const UNDO_SCOPE_SELECTOR: string = `[${UNDO_SCOPE_ATTRIBUTE}]`
-
-export const UNDO_TYPING_SELECTOR: string = 'input, textarea, select'
-
-export const UNDO_LETTER_PATTERN: RegExp = /^[a-z]$/i
-
-export const UNDO_ANY_LETTER_PATTERN: RegExp = /^\p{L}$/u
-
-export const UNDO_LATIN_LETTER_PATTERN: RegExp = /^\p{Script=Latin}$/u
-
-export const UNDO_KEY_CODE_LETTERS: Record<string, string> = {
-  KeyZ: 'z',
-  KeyY: 'y',
-}
 
 export const COPY_RESET_DELAY_MS: number = 2000

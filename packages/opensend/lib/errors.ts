@@ -1,5 +1,5 @@
 import { OPENSEND_ERROR_NAME } from '#opensend/constants/client'
-import type { OpenSendErrorDetail } from '#opensend/types/interfaces/client'
+import type { OpenSendErrorCause, OpenSendErrorDetail } from '#opensend/types/interfaces/client'
 
 export class OpenSendError extends Error {
   readonly status: number | null
@@ -7,7 +7,7 @@ export class OpenSendError extends Error {
   readonly type: string | null
   readonly requestId: string | null
 
-  constructor(message: string, detail: OpenSendErrorDetail, options?: ErrorOptions) {
+  constructor(message: string, detail: OpenSendErrorDetail, options?: OpenSendErrorCause) {
     super(message, options)
     this.name = OPENSEND_ERROR_NAME
     this.status = detail.status

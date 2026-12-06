@@ -1,4 +1,5 @@
 import { DASHBOARD_KEY_ACCESS } from '#api/constants/dashboard-sets'
+import { PRODUCT_NAME } from '#api/constants/product-config'
 import type {
   DashboardOauthErrorCodes,
   DashboardOauthParams,
@@ -65,6 +66,8 @@ export const DASHBOARD_OAUTH_SCOPES: string[] = [
 
 export const DASHBOARD_OAUTH_DEFAULT_ACCESS: DashboardKeyAccessLevel = DASHBOARD_KEY_ACCESS.FULL
 
+export const DASHBOARD_OAUTH_REMOTE_ACCESS: DashboardKeyAccessLevel = DASHBOARD_KEY_ACCESS.SENDING
+
 export const DASHBOARD_OAUTH_LOOPBACK_HOSTS: string[] = ['127.0.0.1', 'localhost', '[::1]']
 
 export const DASHBOARD_OAUTH_HTTP: string = 'http:'
@@ -97,9 +100,11 @@ export const DASHBOARD_OAUTH_CHALLENGE: RegExp = /^[A-Za-z0-9_-]{43,128}$/
 
 export const DASHBOARD_OAUTH_VERIFIER: RegExp = /^[A-Za-z0-9._~-]{43,128}$/
 
-export const DASHBOARD_OAUTH_PRINTABLE_FROM: number = 32
+export const DASHBOARD_OAUTH_HIDDEN: RegExp = /[\p{Cc}\p{Cf}]/gu
 
-export const DASHBOARD_OAUTH_DELETE_CODE: number = 127
+export const DASHBOARD_OAUTH_NAME_NOISE: RegExp = /[^\p{L}\p{N}]/gu
+
+export const DASHBOARD_OAUTH_NAME_FORM: string = 'NFKC'
 
 export const DASHBOARD_OAUTH_SPACES: RegExp = /\s+/g
 
@@ -120,8 +125,6 @@ export const DASHBOARD_OAUTH_CHALLENGE_PARAM: string = 'resource_metadata'
 export const DASHBOARD_OAUTH_CACHE_HEADER: string = 'Cache-Control'
 
 export const DASHBOARD_OAUTH_NO_STORE: string = 'no-store'
-
-export const DASHBOARD_OAUTH_FORM_TYPE: string = 'application/x-www-form-urlencoded'
 
 export const DASHBOARD_OAUTH_CORS_ORIGIN: string = '*'
 
@@ -172,3 +175,11 @@ export const DASHBOARD_OAUTH_NOT_ALLOWED: string =
 export const DASHBOARD_OAUTH_DENIED: string = 'The person declined.'
 
 export const DASHBOARD_OAUTH_BAD_BODY: string = 'The body is not valid.'
+
+export const DASHBOARD_OAUTH_BAD_NAME: string = `client_name cannot contain ${PRODUCT_NAME} unless every redirect_uri is on this computer.`
+
+export const DASHBOARD_OAUTH_BAD_EXCHANGE: string =
+  'Give client_id and redirect_uri, the same as when the sign-in started.'
+
+export const DASHBOARD_OAUTH_GRANTOR_GONE: string =
+  'Whoever allowed this can no longer make API keys in that workspace. Sign in again.'

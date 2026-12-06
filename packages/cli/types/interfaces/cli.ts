@@ -180,6 +180,8 @@ export interface CliMethodHelp {
   description: string
   effect: string
   tool: string | null
+  request: string
+  docs: string
   arguments: string[]
   flags: CliFlagHelp[]
 }
@@ -243,7 +245,6 @@ export interface CliRpcFault {
 
 export interface CliCallback {
   code: string | null
-  state: string | null
   error: string | null
 }
 

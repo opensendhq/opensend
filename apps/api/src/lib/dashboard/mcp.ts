@@ -1,3 +1,4 @@
+import { APP_PATHS } from '#api/constants/app-paths'
 import {
   DASHBOARD_API_VERSION,
   DASHBOARD_EFFECT_HINTS,
@@ -6,7 +7,9 @@ import {
   DASHBOARD_LOG_SCOPE,
   DASHBOARD_MCP_CHECKED,
   DASHBOARD_MCP_CHECK_KEY,
+  DASHBOARD_MCP_DOCS_KEY,
   DASHBOARD_MCP_EFFECT_KEY,
+  DASHBOARD_MCP_HTTP_KEY,
   DASHBOARD_MCP_INSTRUCTIONS,
   DASHBOARD_MCP_METHOD_KEY,
   DASHBOARD_MCP_NOTIFICATION_PREFIX,
@@ -22,8 +25,14 @@ import {
   DASHBOARD_RPC_CODES,
   DASHBOARD_RPC_METHODS,
 } from '#api/constants/dashboard-sets'
+import { fillPath } from '#api/constants/paths'
 import { PRODUCT_NAME, PRODUCT_SLUG } from '#api/constants/product-config'
-import { dashboardToolName, methodSchemaOf } from '#api/lib/dashboard/catalog'
+import {
+  dashboardDocsPlaceOf,
+  dashboardRouteOf,
+  dashboardToolName,
+  methodSchemaOf,
+} from '#api/lib/dashboard/catalog'
 import { dashboardErrorOf, dashboardFaultOf } from '#api/lib/dashboard/errors'
 import { checkedInput, runDashboardMethod } from '#api/lib/dashboard/method'
 import { createLog } from '#api/lib/log'
@@ -89,7 +98,17 @@ const toolSchemaOf = (method: DashboardMethod): DashboardJsonSchema =>
     ),
   )
 
-export const dashboardToolOf = (method: DashboardMethod): DashboardTool => {
+const toolDocsOf = (method: DashboardMethod, appUrl: string): string =>
+  `${appUrl}${fillPath(APP_PATHS.DOCS_MCP_METHOD, dashboardDocsPlaceOf(method))}`
+
+const toolMetaOf = (method: DashboardMethod, appUrl: string | null): Record<string, string> => ({
+  [DASHBOARD_MCP_METHOD_KEY]: method.name,
+  [DASHBOARD_MCP_EFFECT_KEY]: method.effect,
+  [DASHBOARD_MCP_HTTP_KEY]: dashboardRouteOf(method),
+  ...(appUrl ? { [DASHBOARD_MCP_DOCS_KEY]: toolDocsOf(method, appUrl) } : {}),
+})
+
+export const dashboardToolOf = (method: DashboardMethod, appUrl: string | null): DashboardTool => {
   const hints = dashboardToolHintsOf(method)
   return {
     name: dashboardToolName(method),
@@ -103,7 +122,7 @@ export const dashboardToolOf = (method: DashboardMethod): DashboardTool => {
       idempotentHint: hints.idempotent,
       openWorldHint: hints.openWorld,
     },
-    _meta: { [DASHBOARD_MCP_METHOD_KEY]: method.name, [DASHBOARD_MCP_EFFECT_KEY]: method.effect },
+    _meta: toolMetaOf(method, appUrl),
   }
 }
 
@@ -183,7 +202,10 @@ export const dashboardRpcAnswer = async (
   }
   if (message.method === DASHBOARD_RPC_METHODS.PING) return done(id, {})
   if (message.method === DASHBOARD_RPC_METHODS.TOOLS_LIST) {
-    return done(id, { tools: offeredTo(methods, context).map(dashboardToolOf) })
+    const appUrl = context.ports.appUrl
+    return done(id, {
+      tools: offeredTo(methods, context).map((method) => dashboardToolOf(method, appUrl)),
+    })
   }
   if (message.method !== DASHBOARD_RPC_METHODS.TOOLS_CALL) {
     return fault(id, DASHBOARD_RPC_CODES.METHOD_NOT_FOUND, `There is no method ${message.method}.`)

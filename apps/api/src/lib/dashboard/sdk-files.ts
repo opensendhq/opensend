@@ -1,9 +1,7 @@
 import {
   DASHBOARD_SDK_ARRAY,
   DASHBOARD_SDK_BOOLEAN,
-  DASHBOARD_SDK_EFFECTS_NAME,
   DASHBOARD_SDK_INPUTS_HEAD,
-  DASHBOARD_SDK_KINDS_NAME,
   DASHBOARD_SDK_METHODS_HEAD,
   DASHBOARD_SDK_NEWLINE,
   DASHBOARD_SDK_NEWLINE_ESCAPED,
@@ -20,7 +18,7 @@ import type {
   DashboardJsonSchema,
   DashboardSdkEntry,
 } from '#api/types/interfaces/dashboard-surfaces'
-import { OPENSEND_EFFECTS, OPENSEND_FIELD_KINDS } from '@open-send/sdk/constants/methods'
+import { OPENSEND_FIELD_KINDS } from '@open-send/sdk/constants/methods'
 import type { OpenSendFieldKind } from '@open-send/sdk/types/types/methods'
 
 const quoted = (text: string): string =>
@@ -61,16 +59,6 @@ export const sdkFieldKind = (schema: DashboardJsonSchema): OpenSendFieldKind => 
   return OPENSEND_FIELD_KINDS.TEXT
 }
 
-const effectName = (effect: string): string => {
-  const [name] = Object.entries(OPENSEND_EFFECTS).find(([, value]) => value === effect) ?? []
-  return `${DASHBOARD_SDK_EFFECTS_NAME}.${name ?? ''}`
-}
-
-const kindName = (kind: OpenSendFieldKind): string => {
-  const [name] = Object.entries(OPENSEND_FIELD_KINDS).find(([, value]) => value === kind) ?? []
-  return `${DASHBOARD_SDK_KINDS_NAME}.${name ?? ''}`
-}
-
 export const sdkIdOnly = (method: DashboardMethod): boolean => {
   const fields = Object.keys(methodSchemaOf(method.input).properties ?? {})
   return fields.length === 1 && fields[0] === OPENSEND_ID_FIELD
@@ -91,7 +79,7 @@ export const sdkMethodsFile = (
       `    path: ${quoted(method.http.path)},`,
       `    title: ${quoted(method.title)},`,
       `    description: ${quoted(method.description)},`,
-      `    effect: ${effectName(method.effect)},`,
+      `    effect: ${quoted(method.effect)},`,
       `    tool: ${tools.includes(method) ? quoted(dashboardToolName(method)) : String(null)},`,
       `    idOnly: ${String(sdkIdOnly(method))},`,
       '  },',
@@ -109,7 +97,7 @@ export const sdkInputsFile = (entries: readonly DashboardSdkEntry[]): string =>
         `  ${quoted(method.name)}: [`,
         ...fields.map(
           ([name, field]) =>
-            `    { name: ${quoted(name)}, kind: ${kindName(sdkFieldKind(field))}, required: ${String(schema.required?.includes(name) ?? false)}, description: ${quoted(typeof field.description === 'string' ? field.description : '')} },`,
+            `    { name: ${quoted(name)}, kind: ${quoted(sdkFieldKind(field))}, required: ${String(schema.required?.includes(name) ?? false)}, description: ${quoted(typeof field.description === 'string' ? field.description : '')} },`,
         ),
         '  ],',
       ]

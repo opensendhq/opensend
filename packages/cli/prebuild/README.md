@@ -1,8 +1,8 @@
-# opensend
+# @open-send/cli
 
-Every action of the OpenSend API as a command: send email, manage domains, contacts,
+Every tool of the OpenSend API as a command: send email, manage domains, contacts,
 broadcasts, templates, automations and webhooks, and read logs and metrics, from a terminal, a
-script or an agent. It needs Node.js 20.3 or newer.
+script or an agent. The command is `opensend`, and it needs Node.js 20.3 or newer.
 
 ## Install it
 
@@ -42,10 +42,12 @@ opensend emails list --all --max 500 --json | jq '.data | length'
 
 A command is `opensend <group> <action>`, then the ids its address needs, then the input as
 flags. `--input` takes the whole input as JSON instead, from a file with `@file.json` or from
-standard input with `-`. `--help` after any command lists its flags, and `opensend commands`
-lists every command. In a terminal it prints tables, and with `--json` or in a pipe the API's
-JSON as it came. `--dry-run` prints a request without sending it. A command that removes
-something asks first, or needs `--yes` when no one can answer.
+standard input with `-`. `--help` after any command lists its flags and names the request it
+sends and its page in the docs. `opensend commands` lists every command, and so does
+https://opensend.sh/docs/commands. In a terminal it prints tables, and with `--json` or in a
+pipe the API's JSON as it came. `--dry-run` prints the request without sending it: its verb,
+address and body. A command that removes something asks first, or needs `--yes` when no one
+can answer.
 
 `opensend api <verb> <path>` sends a request no command covers, and `opensend completion
 <bash|zsh|fish>` prints a completion script.

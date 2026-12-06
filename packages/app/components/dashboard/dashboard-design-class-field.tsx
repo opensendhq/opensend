@@ -18,7 +18,7 @@ import { useId } from 'react'
 export function DashboardDesignClassField({ value, onChange }: DashboardDesignClassFieldProps) {
   const id = useId()
   const errorId = `${id}-error`
-  const { text, pending, setDraft, markFocused, markBlurred } = useFieldDraft(value ?? '')
+  const { text, setDraft, markFocused, markBlurred } = useFieldDraft(value ?? '')
   const problem = designClassProblem(text)
 
   const type = (next: string) => {
@@ -33,7 +33,6 @@ export function DashboardDesignClassField({ value, onChange }: DashboardDesignCl
       </label>
       <Input
         id={id}
-        data-native-undo={pending ? '' : undefined}
         value={text}
         placeholder={DASHBOARD_DESIGN_CLASS_PLACEHOLDER}
         aria-invalid={problem !== null || undefined}

@@ -4,6 +4,7 @@ import {
   DASHBOARD_ERROR_TYPES,
   DASHBOARD_FORBIDDEN_MESSAGE,
   DASHBOARD_INTERNAL_MESSAGE,
+  DASHBOARD_KEY_REFUSED_MESSAGE,
   DASHBOARD_UNAUTHORIZED_MESSAGE,
 } from '#api/constants/dashboard'
 import { DASHBOARD_REFUSAL_DETAILS } from '#api/constants/dashboard-refusals'
@@ -40,6 +41,11 @@ const plain = (kind: DashboardErrorCode, message: string): DashboardError =>
 
 export const unauthorized = (): DashboardError =>
   plain(DASHBOARD_ERROR_CODES.UNAUTHORIZED, DASHBOARD_UNAUTHORIZED_MESSAGE)
+
+export const keyRefusalOf = (error: DashboardError, keySent: boolean): DashboardError =>
+  keySent && error.code === DASHBOARD_ERROR_CODES.UNAUTHORIZED
+    ? plain(DASHBOARD_ERROR_CODES.UNAUTHORIZED, DASHBOARD_KEY_REFUSED_MESSAGE)
+    : error
 
 export const forbidden = (): DashboardError =>
   plain(DASHBOARD_ERROR_CODES.FORBIDDEN, DASHBOARD_FORBIDDEN_MESSAGE)
@@ -79,6 +85,9 @@ export const refusedAt = (cause: DashboardError, label: string, index: number): 
 
 export const invalidBecause = (message: string): DashboardError =>
   plain(DASHBOARD_ERROR_CODES.VALIDATION_ERROR, message)
+
+export const rateLimited = (message: string): DashboardError =>
+  plain(DASHBOARD_ERROR_CODES.RATE_LIMITED, message)
 
 export const dashboardErrorOf = (error: unknown): DashboardError =>
   error instanceof DashboardError

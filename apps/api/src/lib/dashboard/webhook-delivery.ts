@@ -16,6 +16,7 @@ import {
   DASHBOARD_WEBHOOK_OK_MAX,
   DASHBOARD_WEBHOOK_OK_MIN,
   DASHBOARD_WEBHOOK_RESEND_TYPES,
+  DASHBOARD_WEBHOOK_SECRET_UNREADABLE,
   DASHBOARD_WEBHOOK_SHARED_HEADERS,
   DASHBOARD_WEBHOOK_SIGN,
   DASHBOARD_WEBHOOK_SIGN_USES,
@@ -27,6 +28,7 @@ import {
   DASHBOARD_WEBHOOK_UNREACHED,
 } from '#api/constants/dashboard-webhooks'
 import { DASHBOARD_WEBHOOK_SECRET_PREFIX } from '#api/constants/dashboard'
+import { isSealed } from '#api/lib/dashboard/seal'
 import type {
   DashboardPorts,
   DashboardStore,
@@ -88,8 +90,22 @@ export const svixSignature = async (
 export const webhookFormatOf = (hook: DashboardWebhookRow): DashboardWebhookFormat =>
   hook.format ?? DASHBOARD_WEBHOOK_FORMATS.NATIVE
 
+export const keptWebhookSecret = (ports: DashboardPorts, secret: string): Promise<string> =>
+  ports.vault ? ports.vault.seal(secret) : Promise.resolve(secret)
+
+export const webhookSecretOf = async (
+  ports: DashboardPorts,
+  hook: DashboardWebhookRow,
+): Promise<string> => {
+  if (!isSealed(hook.secret)) return hook.secret
+  const opened = ports.vault ? await ports.vault.open(hook.secret) : null
+  if (opened === null) throw new Error(DASHBOARD_WEBHOOK_SECRET_UNREADABLE)
+  return opened
+}
+
 const headersOf = async (
   hook: DashboardWebhookRow,
+  secret: string,
   delivery: DashboardWebhookDeliveryRow,
   now: number,
 ): Promise<Record<string, string>> => {
@@ -101,7 +117,7 @@ const headersOf = async (
         Math.floor(now / DASHBOARD_WEBHOOK_MS_PER_SECOND),
       ),
       [DASHBOARD_WEBHOOK_SVIX_SIGNATURE_HEADER]: await svixSignature(
-        hook.secret,
+        secret,
         delivery.id,
         delivery.body,
         now,
@@ -110,7 +126,7 @@ const headersOf = async (
   }
   return {
     ...DASHBOARD_WEBHOOK_SHARED_HEADERS,
-    [DASHBOARD_WEBHOOK_SIGNATURE_HEADER]: await webhookSignature(hook.secret, delivery.body, now),
+    [DASHBOARD_WEBHOOK_SIGNATURE_HEADER]: await webhookSignature(secret, delivery.body, now),
     [DASHBOARD_WEBHOOK_EVENT_HEADER]: delivery.type,
     [DASHBOARD_WEBHOOK_DELIVERY_HEADER]: delivery.id,
   }
@@ -191,7 +207,9 @@ export const attemptDelivery = async (
   let status = 0
   let error = ''
   try {
-    const answer = await ports.post(hook.url, delivery.body, await headersOf(hook, delivery, now))
+    const secret = await webhookSecretOf(ports, hook)
+    const headers = await headersOf(hook, secret, delivery, now)
+    const answer = await ports.post(hook.url, delivery.body, headers)
     status = answer.status
   } catch (cause) {
     error = (cause instanceof Error ? cause.message : DASHBOARD_WEBHOOK_UNREACHED).slice(

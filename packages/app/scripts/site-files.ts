@@ -33,6 +33,7 @@ import {
 import {
   siteChangelogFeedItems,
   siteChangelogNewestDay,
+  siteChangelogPublished,
   siteChangelogTrackOf,
 } from '@/lib/site-changelog'
 import type { SiteChangelogFeedItem } from '@/types/interfaces/site-changelog'
@@ -181,7 +182,7 @@ if (origin) {
       detail.feed,
       detail.path,
       detail.feedTitle(),
-      detail.description(false),
+      detail.description(siteChangelogPublished(detail)),
       siteChangelogFeedItems(track, origin),
     )
   }

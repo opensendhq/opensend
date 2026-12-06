@@ -63,6 +63,15 @@ export const DESIGN_SYSTEM_API_LANGUAGES: DesignSystemApiLanguages = {
 export const DESIGN_SYSTEM_API_DEFAULT_LANGUAGE: DesignSystemApiLanguage =
   DESIGN_SYSTEM_API_LANGUAGES.AGENTS
 
+export const DESIGN_SYSTEM_API_TOOL_LANGUAGES: DesignSystemApiLanguage[] = [
+  DESIGN_SYSTEM_API_LANGUAGES.AGENTS,
+  DESIGN_SYSTEM_API_LANGUAGES.CLI,
+]
+
+export const DESIGN_SYSTEM_API_SDK_LANGUAGES: DesignSystemApiLanguage[] = [
+  DESIGN_SYSTEM_API_LANGUAGES.NODE,
+]
+
 export const DESIGN_SYSTEM_API_LANGUAGE_LIST: DesignSystemApiLanguageEntry[] = [
   {
     value: DESIGN_SYSTEM_API_LANGUAGES.AGENTS,

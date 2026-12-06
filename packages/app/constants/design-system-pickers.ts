@@ -2,22 +2,10 @@ import type { DesignSystemPickersSender } from '@/types/interfaces/design-system
 import type { SearchListSection } from '@repo/ui/types/interfaces/search'
 import type { SearchSelectOption } from '@repo/ui/types/interfaces/ui'
 import type { SearchHaystacks } from '@repo/ui/types/types/search'
-import type { DateTimeFieldsChoice } from '@repo/ui/types/types/ui'
 
 export const DESIGN_SYSTEM_PICKERS_START_DATE: string = '2026-11-26'
 
 export const DESIGN_SYSTEM_PICKERS_LATEST_DATE: string = '2026-12-10'
-
-export const DESIGN_SYSTEM_PICKERS_START_TIME: string = '09:30'
-
-export const DESIGN_SYSTEM_PICKERS_AFTERNOON: string = '14:00'
-
-export const DESIGN_SYSTEM_PICKERS_REPEATS: DateTimeFieldsChoice[] = [
-  { value: '', label: 'Does not repeat' },
-  { value: 'daily', label: 'Every day' },
-  { value: 'weekly', label: 'Every week' },
-  { value: 'monthly', label: 'Every month' },
-]
 
 export const DESIGN_SYSTEM_PICKERS_INK: string = '#3b9eff'
 

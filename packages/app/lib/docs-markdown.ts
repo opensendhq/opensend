@@ -14,9 +14,12 @@ import {
 } from '@/constants/docs'
 import {
   DOCS_FACE_LIST_TITLES,
+  DOCS_FACE_OPTIONS,
   docsFaceLine,
   docsFaceMethodPath,
   docsFaceMethods,
+  docsFaceResourcePath,
+  docsOtherFaces,
   docsSdkTakesId,
 } from '@/constants/docs-faces'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
@@ -88,6 +91,14 @@ const samples = (list: CodeSample[]): string =>
     }),
   )
 
+const linkedFirst = (rows: string[][], links: string[], origin: string): string[][] =>
+  rows.map((cells, index) =>
+    cells.map((value, column) => {
+      const link = links[index]
+      return column === 0 && link ? `[\`${value}\`](${origin}${link})` : value
+    }),
+  )
+
 const view = (name: DocsView, origin: string): string => {
   if (name === DOCS_VIEWS.RESOURCES) {
     return DOCS_INDEX.resources
@@ -105,8 +116,8 @@ const view = (name: DocsView, origin: string): string => {
       ),
     )
   }
-  const { head, rows } = docsViewTable(name)
-  return table(head, rows, origin)
+  const { head, rows, links } = docsViewTable(name)
+  return table(head, links ? linkedFirst(rows, links, origin) : rows, origin)
 }
 
 const block = (
@@ -164,6 +175,31 @@ const fields = (list: DashboardDocsField[], input: boolean, origin: string): str
 export const docsPageMarkdown = (page: DocsPage, origin: string): string =>
   joined([`# ${page.title}`, linked(page.lede, origin), docsSectionsMarkdown(page.sections, origin)])
 
+const sameResource = (resource: DashboardDocsResource, origin: string, face: DocsFace): string => {
+  const faces = docsOtherFaces(face, resource.methods)
+  if (faces.length === 0) return ''
+  const links = faces.map(
+    (entry) =>
+      `[${DOCS_FACE_OPTIONS[entry].label()}](${origin}${docsFaceResourcePath(entry, resource.id)})`,
+  )
+  return `${m['docs.resource.same']()}: ${links.join(', ')}`
+}
+
+const sameMethod = (
+  method: DashboardDocsMethod,
+  resource: string,
+  origin: string,
+  face: DocsFace,
+): string => {
+  const faces = docsOtherFaces(face, [method])
+  if (faces.length === 0) return ''
+  const items = faces.map(
+    (entry) =>
+      `- ${DOCS_FACE_OPTIONS[entry].label()}: [\`${docsFaceLine(entry, method)}\`](${origin}${docsFaceMethodPath(entry, resource, method.call)})`,
+  )
+  return joined([`${m['docs.method.same']()}:`, items.join('\n')])
+}
+
 export const docsResourceMarkdown = (
   resource: DashboardDocsResource,
   methods: DashboardDocsMethod[],
@@ -173,6 +209,7 @@ export const docsResourceMarkdown = (
   joined([
     `# ${resource.title}`,
     resource.summary,
+    sameResource(resource, origin, face),
     `## ${DOCS_FACE_LIST_TITLES[face]()}`,
     methods
       .map(
@@ -191,12 +228,14 @@ const signedInNote = (method: DashboardDocsMethod, face: DocsFace): string => {
 
 export const docsMethodMarkdown = (
   method: DashboardDocsMethod,
+  resource: string,
   origin: string,
   face: DocsFace = DOCS_FACES.REST,
 ): string =>
   joined([
     `# ${method.title}`,
     `\`${docsFaceLine(face, method)}\``,
+    sameMethod(method, resource, origin, face),
     linked(method.description, origin),
     `${m['docs.method.scope']()}: \`${method.scope}\``,
     signedInNote(method, face),
@@ -233,5 +272,5 @@ export const docsMarkdownAt = (pathname: string, origin: string): string | null 
       : null
   }
   const method = docsFaceMethodOf(face, resourceId, call)
-  return method ? docsMethodMarkdown(method, origin, face) : null
+  return method ? docsMethodMarkdown(method, resourceId, origin, face) : null
 }

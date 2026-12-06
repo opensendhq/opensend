@@ -14,6 +14,7 @@ import {
   CLI_PACKAGE,
   CLI_POST_VERB,
   CLI_PROFILE_FLAG,
+  CLI_REDIRECT,
   CLI_RPC_PARSE_ERROR,
   CLI_RPC_SERVER_ERROR,
   CLI_RPC_VERSION,
@@ -26,6 +27,7 @@ import {
   CLI_RPC_PARSE_MESSAGE,
   cliMcpPathNote,
   cliNoProfile,
+  cliRedirected,
   cliServing,
   cliUnknownAction,
   cliUnknownClient,
@@ -37,7 +39,7 @@ import { usageError } from '#cli/lib/failure'
 import { jsonOf } from '#cli/lib/methods'
 import { commandMethods, commandOf } from '#cli/lib/names'
 import { printJson, tableOf, widthOf } from '#cli/lib/output'
-import { sessionOf } from '#cli/lib/session'
+import { redirected, sessionOf } from '#cli/lib/session'
 import { isRecord } from '#cli/lib/values'
 import type {
   CliIo,
@@ -93,12 +95,15 @@ export const forwarded = async (
         'user-agent': CLI_AGENT,
       },
       body: text,
+      redirect: CLI_REDIRECT,
       signal: AbortSignal.timeout(config.timeoutMs),
     })
     if (answer.status === CLI_ACCEPTED_STATUS) return null
     const body = await answer.text()
     if (answer.ok) return JSON.stringify(JSON.parse(body))
-    return notice ? null : faultOf(id, CLI_RPC_SERVER_ERROR, refusalOf(body))
+    if (notice) return null
+    const refusal = redirected(answer) ? cliRedirected(config.baseUrl) : refusalOf(body)
+    return faultOf(id, CLI_RPC_SERVER_ERROR, refusal)
   } catch {
     return notice ? null : faultOf(id, CLI_RPC_SERVER_ERROR, OPENSEND_NETWORK_MESSAGE)
   }

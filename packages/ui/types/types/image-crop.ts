@@ -1,10 +1,6 @@
-import type { EditorImageKinds, ImageCropRequest } from '#ui/types/interfaces/image-crop'
+import type { EditorImageKinds } from '#ui/types/interfaces/image-crop'
 import type { ImageHeader } from '@repo/api/types/interfaces/images'
 import type { ImageUploadKind } from '@repo/api/types/types/images'
-
-export type ImageCropSettle = (file: File | null) => void
-
-export type ImageCropListener = (request: ImageCropRequest | null) => void
 
 export type EditorImageKind = EditorImageKinds[keyof EditorImageKinds]
 

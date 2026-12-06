@@ -151,8 +151,6 @@ export const SHARE_PICTURES_READY: string =
 export const SHARE_PICTURES_BOXES: string =
   "JSON.stringify([...document.querySelectorAll('[data-share-card]')].map((node) => { const box = node.getBoundingClientRect(); return { slug: node.getAttribute('data-share-card'), x: box.left + window.scrollX, y: box.top + window.scrollY } }))"
 
-export const TEMPLATE_SHOTS_COMMAND: string = 'bun run templates:shots'
-
 export const TEMPLATE_SHOTS_THUMB_TYPE: string = 'webp'
 
 export const TEMPLATE_SHOTS_THUMB_QUALITY: number = 82

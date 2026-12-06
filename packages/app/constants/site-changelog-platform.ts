@@ -12,7 +12,11 @@ import {
   DASHBOARD_TEMPLATE_VERSIONS_MAX,
 } from '@repo/api/constants/dashboard'
 import { DASHBOARD_AUTOMATION_BRANCHES_MAX } from '@repo/api/constants/dashboard-automations'
-import { SITE_CHANGELOG_AREAS, SITE_CHANGELOG_KINDS } from '@/constants/site-changelog-sets'
+import {
+  SITE_CHANGELOG_AREAS,
+  SITE_CHANGELOG_KINDS,
+  SITE_CHANGELOG_SDK_PATH,
+} from '@/constants/site-changelog-sets'
 import { DASHBOARD_CONTACT_AUDIENCES_MAX } from '@repo/api/constants/dashboard-people'
 import { DASHBOARD_WEBHOOK_BACKOFF_MS } from '@repo/api/constants/dashboard-webhooks'
 import { DASHBOARD_IMAGE_MAX_MEGABYTES } from '@repo/api/constants/dashboard-images'
@@ -21,7 +25,7 @@ import type { DashboardPlanOffer } from '@repo/api/types/interfaces/dashboard'
 import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
 import { DASHBOARD_BATCH_MAX } from '@repo/api/constants/dashboard-emails'
 import { DASHBOARD_EXPORT_MAX_ROWS } from '@/constants/dashboard-export'
-import { PRODUCT_NAME } from '@repo/api/constants/product-config'
+import { PRODUCT_NAME, PRODUCT_PACKAGE } from '@repo/api/constants/product-config'
 import { getLocale } from '@repo/messages/paraglide/runtime'
 import { SITE_MIGRATE_SOURCE } from '@/constants/site-pages'
 import { APP_NAME } from '@repo/api/constants/app-config'
@@ -50,6 +54,13 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         area: SITE_CHANGELOG_AREAS.SITE,
         lead: () => m['site.changelog.notes.siteLiveLead'](),
         line: () => m['site.changelog.notes.siteLiveLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkNpmLead'](),
+        line: () => m['site.changelog.notes.sdkNpmLine']({ name: PRODUCT_PACKAGE }),
+        to: SITE_CHANGELOG_SDK_PATH,
       },
       {
         kind: SITE_CHANGELOG_KINDS.NEW,

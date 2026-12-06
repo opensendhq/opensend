@@ -67,13 +67,14 @@ export const RELEASE_SMOKE_MANIFEST: string = JSON.stringify({
 
 export const RELEASE_SMOKE_ESM: string = [
   `import { OpenSend, OpenSendError } from '${PRODUCT_PACKAGE}'`,
+  "if (typeof Bun !== 'undefined') process.exit(3)",
   "const client = new OpenSend('release_check_key', { fetch: async (input) => Response.json({ id: 'em_1', url: String(input) }) })",
   "const email = await client.emails.get('em_1')",
   "if (email.id !== 'em_1') process.exit(1)",
   "try { new OpenSend('release_check_key', { baseUrl: 'http://example.com' }); process.exit(1) } catch (error) { if (!(error instanceof OpenSendError)) process.exit(1) }",
 ].join('\n')
 
-export const RELEASE_SMOKE_CJS: string = `const { OpenSend } = require('${PRODUCT_PACKAGE}'); if (typeof OpenSend !== 'function') process.exit(1)`
+export const RELEASE_SMOKE_CJS: string = `if (typeof Bun !== 'undefined') process.exit(3); const { OpenSend } = require('${PRODUCT_PACKAGE}'); if (typeof OpenSend !== 'function') process.exit(1)`
 
 export const RELEASE_SMOKE_TYPES: string = [
   `import { OpenSend, type OpenSendInputs } from '${PRODUCT_PACKAGE}'`,
@@ -123,6 +124,18 @@ export const RELEASE_NO_TOKEN: string = `${RELEASE_NPM_TOKEN_ENV} is empty in en
 
 export const RELEASE_WHOAMI: string[] = ['npm', 'whoami']
 
+export const RELEASE_BUN_NODE_MARK: string = 'bun-node-'
+
+export const RELEASE_NO_NODE: string =
+  'Node.js is not on the PATH outside Bun, and the smoke tests run the packages on Node. Install it, with nvm or Homebrew, and run this again.'
+
+export const RELEASE_ANONYMOUS_NPMRC: string = 'anonymous.npmrc'
+
+export const releaseNothing = (only: string | null): string =>
+  only === null
+    ? 'both packages are already marked as published at the versions in the code. Raise a version and add its changelog entry first.'
+    : `the ${only === RELEASE_ONLY.SDK ? 'SDK' : 'CLI'} is already marked as published at the version in the code. Raise its version and add its changelog entry first.`
+
 export const releasePending = (label: string, name: string, version: string): string =>
   `npm took the ${label} ${version} and is checking it for malware before anyone can install it: its Versions tab says Validating, and a package that is new also gets a public placeholder version, 0.0.0-stage, which npm makes itself. The check takes minutes, sometimes most of an hour. Do not publish it again. When it ends the version is published by itself; if it waits under Staged Packages in your npm account settings instead, approve it there. Watch https://www.npmjs.com/package/${name}?activeTab=versions`
 
@@ -134,10 +147,11 @@ export const releaseSummary = (
   tarballs: ReleasePacked,
   published: boolean,
 ): string[] => {
-  const tags = [
-    ...(tarballs.sdk ? [`sdk-v${state.sdk.code}`] : []),
-    ...(tarballs.cli ? [`cli-v${state.cli.code}`] : []),
+  const tagged = [
+    ...(tarballs.sdk ? [{ tag: `sdk-v${state.sdk.code}`, name: `${PRODUCT_PACKAGE} ${state.sdk.code}`, part: RELEASE_ONLY.SDK }] : []),
+    ...(tarballs.cli ? [{ tag: `cli-v${state.cli.code}`, name: `${RELEASE_CLI_PACKAGE} ${state.cli.code}`, part: RELEASE_ONLY.CLI }] : []),
   ]
+  const tags = tagged.map((entry) => entry.tag)
   const publish = published
     ? [
         'npm took them:',
@@ -157,13 +171,14 @@ export const releaseSummary = (
     '',
     ...publish,
     '',
-    'Then tag the commit, set published on the changelog entries you released, run bun run sdk:surface in apps/api, commit, and push main with those tags named one by one. Never push every tag at once: a local tag such as mailbox-history must stay on this machine.',
-    ...tags.map((tag) => `  git tag ${tag} ${commit}`),
+    'Once npm serves them to everyone, tag the commit, set published on the changelog entries you released, record their surface in apps/api, commit, and push main with those tags named one by one. Never push every tag at once: a local tag such as mailbox-history must stay on this machine.',
+    ...tagged.map((entry) => `  git tag -a ${entry.tag} ${commit} -m "${entry.name}"`),
+    ...tagged.map((entry) => `  bun run sdk:surface ${entry.part}`),
     `  git push ${RELEASE_REMOTE} ${RELEASE_BRANCH} ${tags.join(' ')}`,
     ...(tarballs.cli
       ? [
           '',
-          `List this version in the MCP Registry: run mcp-publisher publish in packages/cli. The first time, run mcp-publisher login dns --domain ${PRODUCT_DOMAIN} before it, and add the TXT record it prints to ${PRODUCT_DOMAIN}.`,
+          `List this version in the MCP Registry once npm serves it to everyone: run mcp-publisher validate, then mcp-publisher publish, in packages/cli. The first time, sign in with the DNS of ${PRODUCT_DOMAIN}, which needs a key of your own and a TXT record on the apex: docs/dashboard.md, Releasing, step 6, has the commands.`,
         ]
       : []),
   ]

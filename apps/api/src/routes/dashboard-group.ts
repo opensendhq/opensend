@@ -22,6 +22,7 @@ import {
   DASHBOARD_MCP_VERSIONS,
   DASHBOARD_ORIGIN_HEADER,
   DASHBOARD_REQUEST_ID_HEADER,
+  DASHBOARD_REQUEST_ID_SHAPE,
   DASHBOARD_ROUTE_MISSING_MESSAGE,
   DASHBOARD_SAFE_METHODS,
   DASHBOARD_SIGN_IN_OFF,
@@ -57,11 +58,12 @@ import {
   dashboardErrorBody,
   dashboardErrorOf,
   invalidInput,
+  keyRefusalOf,
   refused,
   unauthorized,
 } from '#api/lib/dashboard/errors'
 import { applyBillingChange } from '#api/lib/dashboard/billing'
-import { resolveDashboardActor } from '#api/lib/dashboard/identity'
+import { dashboardBearerOf, resolveDashboardActor } from '#api/lib/dashboard/identity'
 import { supportInput, supportOptions, supportSend } from '#api/lib/dashboard/support'
 import { fileResponse } from '#api/lib/dashboard/images'
 import {
@@ -84,7 +86,11 @@ import {
   dashboardRpcParseFault,
   dashboardRpcVersionFault,
 } from '#api/lib/dashboard/mcp'
-import { dashboardMethods, dashboardToolMethods } from '#api/lib/dashboard/methods'
+import {
+  dashboardMethods,
+  dashboardSdkMethods,
+  dashboardToolMethods,
+} from '#api/lib/dashboard/methods'
 import { dashboardOpenApi } from '#api/lib/dashboard/openapi'
 import { createLog } from '#api/lib/log'
 import { dashboardResendDialect } from '#api/lib/dashboard/resend-dialect'
@@ -184,12 +190,14 @@ const platformEvent = async (
   )
 }
 
-const requestIdOf = (c: Context<DashboardHonoEnv>): string =>
-  c.req.header(DASHBOARD_REQUEST_ID_HEADER) ||
-  `${DASHBOARD_ID_PREFIXES.REQUEST}_${crypto
+const requestIdOf = (c: Context<DashboardHonoEnv>): string => {
+  const given = c.req.header(DASHBOARD_REQUEST_ID_HEADER) ?? ''
+  if (DASHBOARD_REQUEST_ID_SHAPE.test(given)) return given
+  return `${DASHBOARD_ID_PREFIXES.REQUEST}_${crypto
     .randomUUID()
     .replace(DASHBOARD_UUID_DASH, '')
     .slice(0, DASHBOARD_ID_LENGTH)}`
+}
 
 const deferOf = (c: Context<DashboardHonoEnv>): DashboardContext['defer'] => {
   try {
@@ -306,7 +314,16 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
       c.header(DASHBOARD_OAUTH_CACHE_HEADER, DASHBOARD_OAUTH_NO_STORE)
       return c.json(answer.body, answer.status as never)
     })
-    .get(API_PATHS.DASHBOARD_OPENAPI, (c) => c.json(dashboardOpenApi(dashboardMethods(), dashboardToolMethods())))
+    .get(API_PATHS.DASHBOARD_OPENAPI, (c) =>
+      c.json(
+        dashboardOpenApi(
+          dashboardMethods(),
+          dashboardToolMethods(),
+          dashboardSdkMethods(),
+          portsOf(slots, c).appUrl,
+        ),
+      ),
+    )
     .get(API_PATHS.DASHBOARD_SIGN_IN_OPTIONS, (c) =>
       c.json(authOf(slots, c)?.options(c.req.raw) ?? DASHBOARD_SIGN_IN_OFF),
     )
@@ -445,7 +462,11 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
       trpcServer({
         endpoint: API_PATHS.DASHBOARD_TRPC,
         router: dashboardRouter,
-        createContext: (_, c) => ({ actor: c.get('actor'), context: c.get('context') }),
+        createContext: (_, c) => ({
+          actor: c.get('actor'),
+          context: c.get('context'),
+          keySent: dashboardBearerOf(c.req.raw) !== null,
+        }),
         allowMethodOverride: true,
         onError: ({ error }) => {
           if (error.code === 'INTERNAL_SERVER_ERROR') log.error('procedure_failed', { error })
@@ -465,7 +486,8 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
     })
     .onError((cause, c) => {
       if (cause instanceof Response) return cause
-      const error = dashboardErrorOf(cause)
+      const keySent = dashboardBearerOf(c.req.raw) !== null
+      const error = keyRefusalOf(dashboardErrorOf(cause), keySent)
       if (error.kind === DASHBOARD_ERROR_CODES.INTERNAL_ERROR) log.error('handler_failed', { cause })
       if (error.kind === DASHBOARD_ERROR_CODES.UNAUTHORIZED) {
         c.header(DASHBOARD_CHALLENGE_HEADER, oauthChallenge(issuerOf(slots, c), c.req.path))

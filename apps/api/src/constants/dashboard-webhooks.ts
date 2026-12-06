@@ -44,6 +44,9 @@ export const DASHBOARD_WEBHOOK_MS_PER_SECOND: number = 1000
 
 export const DASHBOARD_WEBHOOK_UNREACHED: string = 'The endpoint did not answer.'
 
+export const DASHBOARD_WEBHOOK_SECRET_UNREADABLE: string =
+  'The signing secret of this endpoint can no longer be read, so nothing was sent. Add the endpoint again for a new secret.'
+
 export const DASHBOARD_PLATFORM_WEBHOOK_EVENTS: Record<string, DashboardWebhookEvent> = {
   'email.sent': DASHBOARD_WEBHOOK_EVENTS.EMAIL_SENT,
   'email.delivered': DASHBOARD_WEBHOOK_EVENTS.EMAIL_DELIVERED,

@@ -1,6 +1,6 @@
 import type { ChartInk, PageSize } from '#ui/types/types/lib'
 import type { AvatarLoadingStatus } from '#ui/types/types/ui'
-import type { ClipboardEvent, PointerEvent, RefObject, SetStateAction } from 'react'
+import type { ClipboardEvent, PointerEvent } from 'react'
 import type { AvatarPlaceholder } from '@repo/api/types/types/schemas'
 
 export interface AvatarFallbackInput {
@@ -117,60 +117,8 @@ export interface ScrubHandlers {
   onPointerCancel: (event: PointerEvent<HTMLElement>) => void
 }
 
-export interface UndoDirections {
-  UNDO: 'undo'
-  REDO: 'redo'
-}
-
-export interface UndoHistoryState<T> {
-  past: readonly T[]
-  present: T
-  future: readonly T[]
-  mergeKey: string | null
-  mergedAt: number
-  revision: number
-}
-
-export interface UndoHistoryOptions<T> {
-  mergeKeyOf?: (before: T, after: T) => string | null
-  isSame?: (before: T, after: T) => boolean
-  limit?: number
-  mergeWindowMs?: number
-}
-
-export interface UndoHistory<T> {
-  present: T
-  previous: T | null
-  next: T | null
-  canUndo: boolean
-  canRedo: boolean
-  revision: number
-  set: (update: SetStateAction<T>) => void
-  replace: (update: SetStateAction<T>) => void
-  reset: (next: T) => void
-  rewind: (to: T) => boolean
-  undo: () => void
-  redo: () => void
-}
-
-export interface UndoShortcutsOptions {
-  scope: RefObject<HTMLElement | null>
-  enabled?: boolean
-  canUndo: boolean
-  canRedo: boolean
-  onUndo: () => void
-  onRedo: () => void
-}
-
 export interface PresenceStates {
   OPEN: 'open'
   CLOSED: 'closed'
   STILL: 'still'
-}
-
-export interface UndoRecordOptions<T> {
-  mergeKeyOf?: (before: T, after: T) => string | null
-  isSame?: (before: T, after: T) => boolean
-  limit: number
-  mergeWindowMs: number
 }

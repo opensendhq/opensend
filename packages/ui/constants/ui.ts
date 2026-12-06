@@ -462,17 +462,6 @@ export const DATA_TABLE_GHOST_KEYS: string[] = Array.from(
   (_unused, index) => `ghost-row-${index}`,
 )
 
-export const STEP_MINUTES: number = 15
-
-export const SLOTS: string[] = Array.from({ length: (24 * 60) / STEP_MINUTES }, (_, i) => {
-  const minutes = i * STEP_MINUTES
-  const h = Math.floor(minutes / 60)
-  const m = minutes % 60
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
-})
-
-export const NONE: string = '__none__'
-
 export const ROW_ACTIONS_REVEAL: string =
   'opacity-0 transition-hover group-hover/row:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 any-pointer-coarse:opacity-100'
 
@@ -705,9 +694,6 @@ export const MENU_ITEM_CHECKED: string = 'data-[state=checked]:bg-[var(--accent-
 export const NESTED_LAYER_ATTR: string = 'data-nested-layer'
 
 export const NESTED_LAYER_SELECTOR: string = `[${NESTED_LAYER_ATTR}]`
-
-export const OVERLAY_SELECTOR: string =
-  '[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"]'
 
 export const REVEAL_DISTANCE: number = 16
 
@@ -1123,25 +1109,6 @@ export const BUTTON_KEY_HINT_TONES: Record<ButtonVariant, KbdTone> = {
   rowAction: 'ghost',
 }
 
-export const SCORE_RING_BOX: number = 40
-
-export const SCORE_RING_RADIUS: number = 17
-
-export const SCORE_RING_CENTER: number = SCORE_RING_BOX / 2
-
-export const SCORE_RING_STROKE: number = 3.5
-
-export const SCORE_RING_CIRCUMFERENCE: number = 2 * Math.PI * SCORE_RING_RADIUS
-
-export const SCORE_MAX: number = 100
-
-export const STATUS_TONE_STROKE: Record<StatusTone, string> = {
-  good: 'stroke-emerald-500 dark:stroke-emerald-400',
-  warn: 'stroke-amber-500',
-  muted: 'stroke-foreground/45',
-  bad: 'stroke-rose-500 dark:stroke-rose-400',
-}
-
 export const OTP_CODE_LENGTH: number = 6
 
 export const ANIMATED_NUMBER_DEFAULT_TAG: NonNullable<AnimatedNumberProps['as']> = 'span'
@@ -1171,8 +1138,6 @@ export const SHEET_DEFAULT_SIDE: NonNullable<SheetContentProps['side']> = 'right
 export const SIDEBAR_MENU_BUTTON_DEFAULT_VARIANT: NonNullable<SidebarMenuButtonProps['variant']> = 'default'
 
 export const SIDEBAR_MENU_BUTTON_DEFAULT_SIZE: NonNullable<SidebarMenuButtonProps['size']> = 'default'
-
-export const SPINNER_DEFAULT_SIZE: number = 24
 
 export const OTP_FIRST_GROUP_SLOTS: number[] = [0, 1, 2]
 

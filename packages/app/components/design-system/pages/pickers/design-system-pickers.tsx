@@ -23,8 +23,8 @@ export function DesignSystemPickers() {
   return (
     <>
       <DesignSystemExample
-        title="Date and time fields" uses={['date-time-fields']}
-        note="<DateField min max clearable compact> · <TimeField timeFormat> · <ChoiceField options>"
+        title="Date field" uses={['date-time-fields']}
+        note="<DateField min max clearable compact>"
         bodyClassName="grid items-end gap-4 md:grid-cols-3"
       >
         <DesignSystemDateFields />

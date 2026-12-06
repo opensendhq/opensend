@@ -101,6 +101,20 @@ export const DASHBOARD_INVITATION_STATUS: Record<string, number> = {
 
 export const DASHBOARD_INVITATION_CREATED: number = 201
 
+export const DASHBOARD_INVITATION_MAIL_WINDOW_MS: number = 86_400_000
+
+export const DASHBOARD_INVITATION_MAILS_PER_WORKSPACE: number = 20
+
+export const DASHBOARD_INVITATION_MAILS_PER_ADDRESS: number = 3
+
+export const DASHBOARD_INVITATION_WORKSPACE_THROTTLE: string = 'invitation-workspace'
+
+export const DASHBOARD_INVITATION_ADDRESS_THROTTLE: string = 'invitation-address'
+
+export const DASHBOARD_INVITATION_WORKSPACE_BUSY: string = `A workspace can send ${DASHBOARD_INVITATION_MAILS_PER_WORKSPACE} invitation emails a day, and this one has sent them all today. Try again tomorrow.`
+
+export const DASHBOARD_INVITATION_ADDRESS_BUSY: string = `An address can be sent ${DASHBOARD_INVITATION_MAILS_PER_ADDRESS} invitation emails a day, and this one has had them all today. Try again tomorrow.`
+
 export const dashboardInvitationSigned = (
   workspaceId: string,
   memberId: string,

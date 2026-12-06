@@ -96,6 +96,8 @@ export const DASHBOARD_WEBHOOK_SECRET_PREFIX: string = 'whsec_'
 
 export const DASHBOARD_REQUEST_ID_HEADER: string = 'x-request-id'
 
+export const DASHBOARD_REQUEST_ID_SHAPE: RegExp = /^[A-Za-z0-9_-]{1,64}$/
+
 export const DASHBOARD_AUTHORIZATION_HEADER: string = 'authorization'
 
 export const DASHBOARD_USER_AGENT_HEADER: string = 'user-agent'
@@ -246,6 +248,9 @@ export const DASHBOARD_ERROR_KEYS: Record<DashboardErrorCode, string> = {
 export const DASHBOARD_UNAUTHORIZED_MESSAGE: string =
   'Sign in, or send an API key as a Bearer token in the Authorization header.'
 
+export const DASHBOARD_KEY_REFUSED_MESSAGE: string =
+  'The API key is not valid: it was revoked, mistyped, or made on another server.'
+
 export const DASHBOARD_FORBIDDEN_MESSAGE: string = 'This credential may not do that.'
 
 export const DASHBOARD_INTERNAL_MESSAGE: string = 'Something went wrong on our side.'
@@ -350,6 +355,14 @@ export const DASHBOARD_OPENAPI_VERSION: string = '3.1.0'
 
 export const DASHBOARD_BEARER_SCHEME: string = 'bearer'
 
+export const DASHBOARD_OPENAPI_IDEMPOTENCY_HEADER: string = 'Idempotency-Key'
+
+export const DASHBOARD_OPENAPI_IDEMPOTENCY_DETAIL: string =
+  'The same as idempotencyKey in the body: a repeat of this request with the same key within a day answers with the first result.'
+
+export const DASHBOARD_OPENAPI_REFERENCE: string =
+  'The reference: every method with its fields, an example in each language and its errors.'
+
 export const DASHBOARD_CHALLENGE_HEADER: string = 'WWW-Authenticate'
 
 export const DASHBOARD_CHALLENGE: string = 'Bearer'
@@ -420,6 +433,10 @@ export const DASHBOARD_MCP_INSTRUCTIONS: string =
   'Every tool acts on one workspace, the one the credential of this connection belongs to, and with the reach of that credential: only the tools it may use are listed. A tool that changes, sends or deletes something says so in its description.'
 
 export const DASHBOARD_MCP_METHOD_KEY: string = `${PRODUCT_SLUG}/method`
+
+export const DASHBOARD_MCP_HTTP_KEY: string = `${PRODUCT_SLUG}/http`
+
+export const DASHBOARD_MCP_DOCS_KEY: string = `${PRODUCT_SLUG}/docs`
 
 export const DASHBOARD_MCP_CHECK_KEY: string = `${PRODUCT_SLUG}/check`
 

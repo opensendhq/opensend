@@ -4,7 +4,6 @@ import {
   DESIGN_SYSTEM_COUNTER_STEP,
   DESIGN_SYSTEM_NOTICES,
   DESIGN_SYSTEM_PROGRESS,
-  DESIGN_SYSTEM_SCORES,
 } from '@/constants/design-system'
 import { Info, Plus } from '@phosphor-icons/react'
 import { AnimatedNumber } from '@repo/ui/components/animated-number'
@@ -13,7 +12,6 @@ import { EmptySlot } from '@repo/ui/components/empty-slot'
 import { Notice } from '@repo/ui/components/notice'
 import { Progress } from '@repo/ui/components/progress'
 import { SaveIndicator } from '@repo/ui/components/save-indicator'
-import { ScoreRing } from '@repo/ui/components/score-ring'
 import { Skeleton } from '@repo/ui/components/skeleton'
 import { Spinner } from '@repo/ui/components/spinner'
 import { TextShimmer } from '@repo/ui/components/text-shimmer'
@@ -76,7 +74,7 @@ export function DesignSystemFeedback() {
         />
       </DesignSystemExample>
       
-      <DesignSystemExample title="Figures" uses={['animated-number', 'score-ring']}>
+      <DesignSystemExample title="Figures" uses={['animated-number']}>
         <div className="flex items-center gap-4">
           <AnimatedNumber
             value={count}
@@ -91,11 +89,6 @@ export function DesignSystemFeedback() {
             Add sends
           </Button>
         </div>
-        {DESIGN_SYSTEM_SCORES.map(({ value, tone, label }) => (
-          <ScoreRing key={label} value={value} tone={tone} label={label}>
-            {value}
-          </ScoreRing>
-        ))}
       </DesignSystemExample>
       <DesignSystemExample
         title="Empty states" uses={['empty-slot']}

@@ -1,5 +1,6 @@
 import {
   DOCS_CLIENT,
+  DOCS_FACE_ORDER,
   DOCS_FACES,
   DOCS_ID_FIELD,
   DOCS_OPTIONAL_MARK,
@@ -98,6 +99,9 @@ export const docsFaceMethods = <Method extends DashboardDocsMethodSummary>(
     : face === DOCS_FACES.SDK
       ? methods.filter((method) => method.sdk)
       : methods
+
+export const docsOtherFaces = (face: DocsFace, methods: DashboardDocsMethodSummary[]): DocsFace[] =>
+  DOCS_FACE_ORDER.filter((entry) => entry !== face && docsFaceMethods(entry, methods).length > 0)
 
 export const docsSdkArguments = (method: DashboardDocsMethod): string[] => {
   const top = method.input.filter((field) => field.depth === 0)

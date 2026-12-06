@@ -19,6 +19,7 @@ export const BLOG_POST_AGENTS: BlogPost = {
   description: () =>
     'What an agent needs from an email API: every method as a tool, a key that limits it, a way to check a call before it runs, and a log of what it did.',
   published: '2026-12-05',
+  updated: '2026-12-06',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topic: () => m['blog.topics.guides'](),
   cover: {
@@ -54,7 +55,7 @@ export const BLOG_POST_AGENTS: BlogPost = {
       title: 'Connecting a client',
       blocks: [
         docsText(
-          `The MCP server is part of the API, at \`${API_PATHS.DASHBOARD_MCP}\`. It speaks MCP over HTTP and takes the key in the \`Authorization\` header, like every other request. There is no OAuth step. Most clients need the address and that header, and nothing else:`,
+          `The MCP server is part of the API, at \`${API_PATHS.DASHBOARD_MCP}\`. It speaks MCP over HTTP and takes the key in the \`Authorization\` header, like every other request. A client that supports MCP sign-in can also get its key by signing in from your browser. Most clients need the address and that header, and nothing else:`,
         ),
         docsCode(DOCS_JSON, DOCS_MCP_CONFIG),
         docsText(

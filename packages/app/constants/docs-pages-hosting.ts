@@ -11,6 +11,7 @@ import {
   docsText,
 } from '@/constants/docs'
 import { SITE_SERVER_MEASURE, SITE_SERVER_SIZES, siteGigabytesPerMillion } from '@/constants/site-server-size'
+import { docsCliNotOut } from '@/constants/docs-pages-cli'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { APP_NAME, APP_SLUG } from '@repo/api/constants/app-config'
 import {
@@ -44,8 +45,8 @@ export const DOCS_HOSTING_BY_HAND: string = `bun add ${DOCS_HOSTING_PACKAGE} ${D
 export SERVER_URL=https://mail.example.com
 export AUTH_SECRET="$(openssl rand -hex 32)"
 
-bunx ${DOCS_HOSTING_COMMAND} owner you@example.com
-bunx ${DOCS_HOSTING_COMMAND} start`
+bunx -p ${DOCS_HOSTING_PACKAGE} ${DOCS_HOSTING_COMMAND} owner you@example.com
+bunx -p ${DOCS_HOSTING_PACKAGE} ${DOCS_HOSTING_COMMAND} start`
 
 export const DOCS_HOSTING_COMMANDS: string = `${DOCS_HOSTING_COMMAND} status
 ${DOCS_HOSTING_COMMAND} logs
@@ -325,6 +326,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
         docsCode(DOCS_BASH, DOCS_HOSTING_CLIENTS_ENV),
         docsText('The command line also signs in to your server from the browser:'),
         docsCode(DOCS_BASH, DOCS_HOSTING_CLI_LOGIN),
+        ...docsCliNotOut(),
       ],
     },
     {

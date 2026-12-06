@@ -73,6 +73,7 @@ import { signedWith } from '#api/lib/dashboard/seal'
 import { demoSeed } from '#api/lib/dashboard/seed'
 import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
 import { templatesUpdate } from '#api/lib/dashboard/templates'
+import { webhookSecretOf } from '#api/lib/dashboard/webhook-delivery'
 import { dashboardGroupApp } from '#api/routes/dashboard-group'
 import { fakeImages } from '#api/testing/fake-images'
 import { fakePlatform } from '#api/testing/fake-platform'
@@ -431,5 +432,5 @@ export const docsEventRun = async (): Promise<DashboardDocsEventRun> => {
     DASHBOARD_DEMO_WORKSPACE_ID,
     DASHBOARD_DOCS_WEBHOOK_ID,
   )
-  return { posts: world.posts, secret: hook?.secret ?? '' }
+  return { posts: world.posts, secret: hook ? await webhookSecretOf(world.ports, hook) : '' }
 }

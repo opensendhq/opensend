@@ -1,19 +1,16 @@
 import type { PageSize } from '#ui/types/types/lib'
 import type {
   HexColor,
-  RangeKey,
   ChartInkRgb,
   ChartInkSurface,
   PageSizeOptions,
 } from '#ui/types/types/lib'
 import type { AreaVariant } from '#ui/types/types/dither-kit'
 import { AREA_VARIANTS } from '#ui/constants/dither-kit'
-import { m } from '@repo/messages/paraglide/messages'
 import type {
   ChartInkSurfaces,
   GlassSources,
   GlassTrackKinds,
-  RangeKeys,
 } from '#ui/types/interfaces/lib'
 
 export const ACTIVE_WORKSPACE_HINT_KEY: string = 'app:active-workspace'
@@ -142,26 +139,6 @@ export const MINUTE_MS: number = 60 * 1000
 export const HOUR_MS: number = 60 * MINUTE_MS
 
 export const DAY_MS: number = 24 * HOUR_MS
-
-export const RANGE_PHRASES = (): Record<RangeKey, string> => ({
-  '1h': m['app.lib.rangePhraseHour'](),
-  '24h': m['app.lib.rangePhrase24Hours'](),
-  '7d': m['app.lib.rangePhrase7Days'](),
-  '30d': m['app.lib.rangePhrase30Days'](),
-  '90d': m['app.lib.rangePhrase90Days'](),
-  '1y': m['app.lib.rangePhraseYear'](),
-  all: m['app.lib.rangePhraseAllTime'](),
-})
-
-export const RANGE_KEYS: RangeKeys = {
-  H1: '1h',
-  H24: '24h',
-  D7: '7d',
-  D30: '30d',
-  D90: '90d',
-  Y1: '1y',
-  ALL: 'all',
-}
 
 export const PAGE_SIZES: PageSizeOptions = [25, 50, 75, 100]
 

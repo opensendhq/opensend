@@ -27,7 +27,11 @@ import { byId, dashboardTime, listOf, pageInput, removedView } from '#api/lib/da
 import { DASHBOARD_TEXT_MAX, DASHBOARD_WEBHOOK_SECRET_PREFIX } from '#api/constants/dashboard'
 import { isoOf, pageOf, removedOf } from '#api/lib/dashboard/page'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
-import { deliverTo, webhookFormatOf } from '#api/lib/dashboard/webhook-delivery'
+import {
+  deliverTo,
+  keptWebhookSecret,
+  webhookFormatOf,
+} from '#api/lib/dashboard/webhook-delivery'
 import { invalidBecause, notFound, refused } from '#api/lib/dashboard/errors'
 import { publicAddressOf } from '#api/lib/dashboard/public-address'
 import { API_PATHS } from '#api/constants/api-paths'
@@ -185,20 +189,23 @@ export const createWebhook = async (
     throw invalidBecause(DASHBOARD_WEBHOOK_SECRET_NATIVE_MESSAGE)
   }
   const now = context.ports.now()
+  const id = context.ports.id(DASHBOARD_ID_PREFIXES.WEBHOOK)
+  const url = secure(input.url)
+  const secret = input.secret ?? context.ports.secret(DASHBOARD_WEBHOOK_SECRET_PREFIX)
   const row = await context.store.put(DASHBOARD_COLLECTIONS.WEBHOOKS, {
-    id: context.ports.id(DASHBOARD_ID_PREFIXES.WEBHOOK),
+    id,
     workspaceId: context.actor.workspaceId,
     createdAt: now,
     updatedAt: now,
-    url: secure(input.url),
+    url,
     events: [...new Set(input.events)],
     status: DASHBOARD_WEBHOOK_STATUSES.ENABLED,
     format: input.format,
-    secret: input.secret ?? context.ports.secret(DASHBOARD_WEBHOOK_SECRET_PREFIX),
+    secret: await keptWebhookSecret(context.ports, secret),
     lastDeliveryAt: null,
     lastStatus: null,
   })
-  return { ...webhookViewOf(row), secret: row.secret }
+  return { ...webhookViewOf(row), secret }
 }
 
 export const testWebhook = async (context: DashboardContext, input: z.output<typeof byId>) => {

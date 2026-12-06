@@ -1,5 +1,4 @@
 import { cva } from 'class-variance-authority'
-import * as React from 'react'
 
 import type { BadgeProps } from '#ui/types/interfaces/ui'
 import { STATUS_TONE } from '#ui/constants/ui'

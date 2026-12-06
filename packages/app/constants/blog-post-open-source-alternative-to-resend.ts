@@ -46,6 +46,7 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
   description: () =>
     `${PRODUCT_NAME} is an email platform whose code you can read, run on your own server and leave. Here is why we built it, what it does today and what it costs next to Resend.`,
   published: '2026-12-05',
+  updated: '2026-12-06',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topic: () => m['blog.topics.announcements'](),
   cover: {
@@ -213,7 +214,7 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
         ),
         docsList(
           'The code is in <repository>the repository on GitHub</repository>. Issues and pull requests are welcome.',
-          'The SDK and the command line tool are built, and not published on npm yet.',
+          'The SDK is on npm. The command line tool is built and not on npm yet.',
           'Self-hosting works from the repository. The one-command installer waits for the packages.',
         ),
         docsText(

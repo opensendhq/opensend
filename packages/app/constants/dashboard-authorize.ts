@@ -62,6 +62,9 @@ export const dashboardAuthorizeHeading = (client: string): string =>
 export const dashboardAuthorizeIntro = (host: string, local: boolean): string =>
   `${local ? 'It runs on this computer' : `It sends you back to ${host}`}. It gets an API key of its own, which you can revoke on the API keys page.`
 
+export const dashboardAuthorizeNamed = (client: string, host: string): string =>
+  `It calls itself ${client}, a name the program chose for itself. Allow it only if you trust ${host}.`
+
 export const dashboardAuthorizeDone = (client: string): string =>
   `You can close this tab and go back to ${client}.`
 

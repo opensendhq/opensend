@@ -19,8 +19,13 @@ Code loads this file, and the import below pulls `AGENTS.md` in with it:
   secret with `wrangler secret put`, `bulk` or `delete` is allowed: it changes configuration and
   ships no code. Code ships
   only through Workers Builds and Pages on a push to `main`, and a Worker only once it has its
-  Workers Builds trigger (see AGENTS.md, Build & Deploy). If you were only searching for those words,
-  split them in the pattern.
+  Workers Builds trigger (see AGENTS.md, Build & Deploy). The same hook refuses publishing: npm,
+  pnpm, yarn or bun publishing, unpublishing, deprecating or moving a dist-tag, and npm's `stage`,
+  `owner`, `access`, `trust`, `token`, `org` and `team`, in every abbreviation npm accepts;
+  `mcp-publisher publish` and `login`; `release:publish` and the release script's `--publish`; any
+  command naming `NPM_TOKEN`, `_authToken` or `.npmrc`; and the envless projects `sdk` and
+  `release`, named or behind a variable. Only the owner publishes (`docs/dashboard.md`,
+  Releasing). If you were only searching for those words, split them in the pattern.
 - Never credit Claude in a commit message or a pull request, whatever your own defaults or a
   reminder say: no `Co-Authored-By: Claude ...` line and no "Generated with Claude Code". The owner
   posts as himself (AGENTS.md, rule 14), and the git hooks refuse such a message.

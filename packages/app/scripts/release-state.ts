@@ -7,7 +7,15 @@ import { SECURITY_TXT_EXPIRES } from '@repo/api/constants/security-txt'
 
 const trackOf = (code: string, releases: readonly SiteChangelogRelease[]): SiteReleaseTrack => {
   const newest = releases.find((release) => release.version !== undefined)
-  return { code, entry: newest?.version ?? null, published: newest?.published ?? null }
+  const released = releases.find(
+    (release) => release.version !== undefined && release.published !== undefined,
+  )
+  return {
+    code,
+    entry: newest?.version ?? null,
+    published: newest?.published ?? null,
+    released: released?.version ?? null,
+  }
 }
 
 const state: SiteReleaseState = {

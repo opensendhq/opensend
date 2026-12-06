@@ -46,7 +46,3 @@ export const TIME_RANGE_DAY_ROW_CLASS: string =
 export const TIME_RANGE_DAY_LABEL_CLASS: string = 'w-9 shrink-0'
 
 export const TIME_RANGE_DAY_FIELD_CLASS: string = 'flex-1'
-
-export const TIME_RANGE_DAY_FORMAT: string = 'd MMM'
-
-export const TIME_RANGE_DAY_YEAR_FORMAT: string = 'd MMM yyyy'

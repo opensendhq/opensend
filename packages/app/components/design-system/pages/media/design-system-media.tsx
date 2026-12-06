@@ -1,5 +1,4 @@
 import { DesignSystemExample } from '@/components/design-system/design-system-example'
-import { DesignSystemMediaCrop } from '@/components/design-system/pages/media/design-system-media-crop'
 import { DesignSystemMediaFiles } from '@/components/design-system/pages/media/design-system-media-files'
 import {
   DESIGN_SYSTEM_MEDIA_EMAIL_HTML,
@@ -14,7 +13,6 @@ export function DesignSystemMedia() {
   return (
     <>
       <DesignSystemMediaFiles />
-      <DesignSystemMediaCrop />
       <DesignSystemExample
         title="Email body"
         uses={['email-body-frame']}

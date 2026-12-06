@@ -14,6 +14,59 @@ const docs = (topic: string): string => fillPath(APP_PATHS.DOCS_TOPIC, { topic }
 export const SITE_CHANGELOG_SDK: SiteChangelogRelease[] = [
   {
     date: '2026-12-06',
+    version: '1.0.1',
+    title: () => m['site.changelog.releases.sdk101Title'](),
+    summary: () => m['site.changelog.releases.sdk101Summary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkRedirectsLead'](),
+        line: () => m['site.changelog.notes.sdkRedirectsLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkKeyCheckLead'](),
+        line: () => m['site.changelog.notes.sdkKeyCheckLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkEdgeLead'](),
+        line: () => m['site.changelog.notes.sdkEdgeLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkErrorBodiesLead'](),
+        line: () => m['site.changelog.notes.sdkErrorBodiesLine'](),
+        to: docs('errors'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkToleranceLead'](),
+        line: () => m['site.changelog.notes.sdkToleranceLine'](),
+        to: docs('webhooks'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkRequestLinksLead'](),
+        line: () => m['site.changelog.notes.sdkRequestLinksLine'](),
+        to: docs('sdk'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkBundleLead'](),
+        line: () => m['site.changelog.notes.sdkBundleLine'](),
+      },
+    ],
+  },
+  {
+    date: '2026-12-06',
     version: '1.0.0',
     published: '2026-12-06',
     title: () => m['site.changelog.releases.sdk100Title'](),

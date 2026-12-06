@@ -1,4 +1,6 @@
 import { DESIGN_SYSTEM_API_LANGUAGES } from '@/constants/design-system-api'
+import { siteCliNoted, siteNpmRelease } from '@/constants/site-changelog-npm'
+import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
 import {
   DESIGN_SYSTEM_METRICS_EVENT_LIST,
   DESIGN_SYSTEM_METRICS_EVENTS,
@@ -376,7 +378,10 @@ export const HOMEPAGE_DOOR_STEPS: HomepageStep[] = [
     id: HOMEPAGE_DOORS.TERMINAL,
     icon: TerminalWindow,
     title: () => m['homepage.send.doorTerminal'](),
-    line: () => m['homepage.send.doorTerminalLine'](),
+    line: () =>
+      siteNpmRelease(SITE_CHANGELOG_TRACKS.CLI)
+        ? m['homepage.send.doorTerminalLine']()
+        : m['homepage.send.doorTerminalSoonLine'](),
   },
   {
     id: HOMEPAGE_DOORS.AGENT,
@@ -401,8 +406,6 @@ export const HOMEPAGE_SECTION_CLASS: string = 'scroll-mt-14 border-b outline-non
 export const HOMEPAGE_SECTION_FADE: number = 0.7
 
 export const HOMEPAGE_INSET_CLASS: string = 'px-6 sm:px-10 lg:px-16'
-
-export const HOMEPAGE_STICKY_TOP_CLASS: string = 'top-20'
 
 export const HOMEPAGE_DISPLAY_CLASS: string =
   'text-foreground text-[clamp(2.5rem,5.6vw,4.5rem)] font-medium leading-[1.02] tracking-[-0.045em]'
@@ -576,7 +579,7 @@ export const HOMEPAGE_QUESTIONS = (): FaqEntry[] => [
     a: m['homepage.questions.migrateA']({ product: PRODUCT_NAME }),
   },
   { q: m['homepage.questions.agentQ'](), a: m['homepage.questions.agentA']() },
-  { q: m['homepage.questions.sdkQ'](), a: m['homepage.questions.sdkA']() },
+  { q: m['homepage.questions.sdkQ'](), a: siteCliNoted(m['homepage.questions.sdkA']()) },
   {
     q: m['homepage.questions.partQ']({ product: PRODUCT_NAME }),
     a: m['homepage.questions.partA']({ product: PRODUCT_NAME }),

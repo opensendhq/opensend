@@ -13,7 +13,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@repo/ui/components/dialog'
 import { Input } from '@repo/ui/components/input'
 import { Label } from '@repo/ui/components/label'
@@ -30,6 +29,7 @@ import { useState } from 'react'
 
 export function DesignSystemDialogs() {
   const [creating, setCreating] = useState(false)
+  const [bare, setBare] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
   const wait = () =>
@@ -38,12 +38,10 @@ export function DesignSystemDialogs() {
   return (
     <>
       <DesignSystemExample title="Dialog" uses={['dialog', 'confirm-destructive']} note="<Dialog> framed · bare">
+        <Button variant="outline" data-demo="dialog" onClick={() => setCreating(true)}>
+          Framed dialog
+        </Button>
         <Dialog open={creating} onOpenChange={setCreating}>
-          <DialogTrigger asChild>
-            <Button variant="outline" data-demo="dialog">
-              Framed dialog
-            </Button>
-          </DialogTrigger>
           <DialogContent
             frameTitle="API keys"
             onFormSubmit={() => setCreating(false)}
@@ -72,10 +70,10 @@ export function DesignSystemDialogs() {
             </div>
           </DialogContent>
         </Dialog>
-        <Dialog>
-          <DialogTrigger asChild>
-            <Button variant="outline">Bare dialog</Button>
-          </DialogTrigger>
+        <Button variant="outline" onClick={() => setBare(true)}>
+          Bare dialog
+        </Button>
+        <Dialog open={bare} onOpenChange={setBare}>
           <DialogContent framed={false} className="bg-popover shadow-overlay">
             <DialogHeader>
               <DialogTitle>Keyboard shortcuts are on</DialogTitle>

@@ -4,10 +4,8 @@ import {
   ALIAS_TREES,
   APP_CLASSES,
   APP_CODE_SCOPE,
-  APP_CONFIG_ALIAS_DOMAINS_FIELD,
   APP_CONFIG_DOMAIN_FIELD,
   APP_CONFIG_MAIL_DOMAIN_FIELD,
-  APP_CONFIG_QUOTED,
   APP_CONFIG_SDK_NAME_FIELD,
   APP_CONFIG_FILE,
   APP_CONFIG_NAME_FIELD,
@@ -1141,11 +1139,9 @@ const pathsAreConstants = {
 const readAppConfig = () => {
   try {
     const source = readFileSync(APP_CONFIG_SOURCE, 'utf8')
-    const aliases = APP_CONFIG_ALIAS_DOMAINS_FIELD.exec(source)?.[1] ?? ''
     const domains = [
       APP_CONFIG_DOMAIN_FIELD.exec(source)?.[1],
       APP_CONFIG_MAIL_DOMAIN_FIELD.exec(source)?.[1],
-      ...[...aliases.matchAll(APP_CONFIG_QUOTED)].map((match) => match[1]),
     ].filter(Boolean)
     return {
       name: APP_CONFIG_NAME_FIELD.exec(source)?.[1] ?? null,
@@ -1196,7 +1192,7 @@ const namesComeFromConfig = {
         const written = appNamePattern?.test(text) ? appConfig.name : appConfig.sdkName
         context.report({
           node,
-          message: `The product name "${written}" is written inline. Read it from app-config: APP_NAME for the product, APP_SDK_NAME for the name the published SDKs carry (a class, namespace or module in a code sample), or write {product} in copy and pass { product: APP_NAME }, so a rename stays one change in apps/api/src/constants/app-config.ts.`,
+          message: `The product name "${written}" is written inline. Read it from app-config: APP_NAME for the product, APP_CONFIG.SDK_NAME for the name the published SDKs carry (a class, namespace or module in a code sample), or write {product} in copy and pass { product: APP_NAME }, so a rename stays one change in apps/api/src/constants/app-config.ts.`,
         })
         return
       }
@@ -1204,7 +1200,7 @@ const namesComeFromConfig = {
       if (domain) {
         context.report({
           node,
-          message: `The domain "${domain}" is written inline. Use a value from app-config: APP_DOMAIN or a host built from it (APP_ORIGIN, APP_API_ORIGIN, ...) for the web app, APP_MAIL_DOMAIN or one built from it (APP_SUPPORT_EMAIL, APP_SMTP_HOST, ...) for mail, or write {appDomain} or {mailDomain} in copy.`,
+          message: `The domain "${domain}" is written inline. Use a value from app-config: APP_DOMAIN or a host built from it (APP_ORIGIN, APP_API_ORIGIN, ...) for the web app, APP_MAIL_DOMAIN for mail, or write {appDomain} or {mailDomain} in copy.`,
         })
       }
     }

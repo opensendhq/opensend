@@ -83,10 +83,11 @@ bun scripts/comments/index.ts --check <files>
   method once for REST, tRPC, OpenAPI and MCP, the store and its D1 database, sign-in, the platform
   link, sending and receiving, webhooks, contacts with their audiences, topics and properties,
   broadcasts, automations and events, billing,
-  the assistant, the SDK and the CLI, coming from Resend (its dialect, enrolled keys, the import
-  and its webhook format), plan limits and roles, the blog and how a post is written, the pages
-  the build renders as HTML and what a host must serve for them, the checks, and what is not
-  built or not connected yet
+  the assistant, the SDK and the CLI, signing in a program, releasing the SDK and the CLI and
+  the compatibility gate that holds them, the changelog, hosting, coming from Resend (its dialect,
+  enrolled keys, the import and its webhook format), plan limits and roles, the blog and how a
+  post is written, the pages the build renders as HTML and what a host must serve for them, the
+  checks, and what is not built or not connected yet
 - `docs/design-system.md` - the look at `/design-system`: its tokens and typeface, how it is scoped
   to a page, the `ds:` variant, the catalog and its `uses` inventory, the shell components screens
   are built on, the anatomy of a dashboard page and the logo
@@ -115,11 +116,12 @@ This is a Bun workspace monorepo:
 - `packages/ui/` - The building blocks (`@repo/ui`): components, the hooks and helpers that make no
   request, their constants and types, and the styles. It never calls the API
 - `packages/client/` - The request layer (`@repo/client`): the dashboard's tRPC client and its
-  provider, sign-in, the errors a person is shown, and image picking and upload helpers
+  provider, sign-in, the errors a person is shown and the contact form's request
 - `packages/messages/` - The message catalog and its compiler (`@repo/messages`): `messages/en.json`,
   `project.inlang` and the generated `paraglide` output
-- `packages/opensend/` - The product's own SDK. Its method table and its input table are
-  generated from the API's method list (`docs/dashboard.md`, The SDK and the CLI). Not published yet
+- `packages/opensend/` - The product's own SDK, on npm as `@open-send/sdk` (1.0.0 since
+  2026-12-06). Its method table and its input table are generated from the API's method list
+  (`docs/dashboard.md`, The SDK and the CLI)
 - `packages/cli/` - The command line (`@open-send/cli`, the command `opensend`): one command for
   each MCP tool, built on the SDK's tables, with profiles, sign-in and an MCP bridge for agents.
   Its tests are `apps/api/test/cli.test.ts` (`docs/dashboard.md`, The command line). Not
@@ -131,7 +133,7 @@ This is a Bun workspace monorepo:
 - `lint/house-rules.mjs` - The oxlint plugin behind the `house/` rules
 - `scripts/` - The dev scripts (`dev-dashboard.sh`, `dev-dashboard-api.sh`, `dev-dashboard-web.sh`,
   `ports.sh`), the envless wrapper (`envless.sh`, `env-checks.sh`), the comment stripper, the commit
-  rules and the Claude Code hooks
+  rules, the release check of the SDK and the CLI (`scripts/release`) and the Claude Code hooks
 - `docs/` - How each part of the system works
 
 ## Frequently Used Commands
@@ -218,8 +220,10 @@ and has passed its checks (`docs/dashboard.md`, Hosting, lists what exists and w
 
 The owner said on 2026-11-29 where it will run. Our own cloud is on Cloudflare, as the Worker.
 Everyone else runs it on a server of their own, such as one at Hetzner, started by `apps/server`
-with the engine underneath, and is to install, run and upgrade it with one command each. Neither
-exists as a deployment yet, and neither package is published (`docs/dashboard.md`, Hosting).
+with the engine underneath, and is to install, run and upgrade it with one command each. Our
+cloud is live since 2026-12-06. A server of one's own exists as no deployment yet, and neither of
+its packages, `@open-send/server` and the engine `@nextmail/engine`, is on npm
+(`docs/dashboard.md`, Hosting).
 
 ### Code Quality
 
@@ -356,7 +360,11 @@ it covers commands, environment and architecture.
 1. Before committing, run `bunx oxlint@1.80.0 --deny-warnings <files>` on the files you changed
 2. After adding or changing an API method, run `bun run sdk:methods` in `apps/api`, which rewrites
    the SDK's method, input and type tables, and `bun run docs:reference`, which rewrites the
-   reference the docs pages show. A test, or the typecheck, fails while either is stale
+   reference the docs pages show. A test, or the typecheck, fails while either is stale. Since the
+   SDK is on npm, a new method, field, tool or error code also raises `OPENSEND_VERSION`,
+   `CLI_VERSION` and `DASHBOARD_API_VERSION` to the next minor, with their changelog entries, and
+   removing or changing one is a major version: `test/surface.test.ts` refuses both otherwise
+   (`docs/dashboard.md`, Releasing)
 3. After adding a route, run `bun run routes` in `apps/web`, which writes its route file
    and the list of public pages the build renders (`prerender-routes.json`). After adding a blog
    post or a docs page, `bun run prerender:paths` there does the second alone. A blog post needs
@@ -532,7 +540,7 @@ packages/ui/components/          the building blocks. Look here FIRST.
 packages/ui/hooks/               hooks that make no request
 packages/ui/lib/                 helpers that make no request
 packages/client/providers/       the API client the dashboard screens share
-packages/client/lib/             the request layer: sign-in, shown errors, uploads
+packages/client/lib/             the request layer: sign-in, shown errors, the contact form
 packages/app/components/dashboard/       the dashboard's screens and their parts
 packages/app/components/design-system/   the catalog pages
 packages/app/components/homepage/        the public site
@@ -1434,8 +1442,8 @@ so that part is on you.
 
 Every workspace package but two is named `@repo/<folder>` (`@repo/api`, `@repo/ui`, `@repo/sdk`,
 ...), and code imports them by those names. The exceptions are `packages/opensend` and
-`packages/cli`, which carry the names they will be published under, `@open-send/sdk` and
-`@open-send/cli`. Keep the two SDKs apart: `@open-send/sdk` is the product's own, in
+`packages/cli`, which carry their npm names: `@open-send/sdk`, on npm since 2026-12-06, and
+`@open-send/cli`, not published yet. Keep the two SDKs apart: `@open-send/sdk` is the product's own, in
 `packages/opensend`, and `@repo/sdk` is the email infrastructure SDK in `packages/sdk`.
 
 ## 14. One branch, and commits have one format

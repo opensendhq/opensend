@@ -4,6 +4,9 @@ import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import { DASHBOARD_SOON } from '@/constants/dashboard-live'
 import {
   DASHBOARD_SETTINGS_CONNECTIONS,
+  DASHBOARD_SETTINGS_SDK_INSTALL,
+  DASHBOARD_SETTINGS_SDK_INSTALL_CAPTION,
+  DASHBOARD_SETTINGS_SDK_INSTALL_COPY,
   dashboardSettingsCliCommands,
 } from '@/constants/dashboard-settings'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
@@ -137,18 +140,34 @@ export function DashboardSettingsIntegrations() {
           description="A typed TypeScript client for Node.js, Bun, Deno and edge runtimes. Other languages can use the OpenAPI document."
           badge={<Badge variant="neutral">{sdk ? `v${sdk.version}` : DASHBOARD_SOON}</Badge>}
         >
-          <CodeFigure
-            code={DOCS_INDEX.snippets.firstEmail}
-            language={CODE_LANGUAGES.TS}
-            caption="Send an email with the SDK"
-            actions={
-              <CopyButton
-                value={DOCS_INDEX.snippets.firstEmail}
-                label="Copy the sample"
-                reveal={false}
+          <div className="grid gap-3">
+            {sdk ? (
+              <CodeFigure
+                code={DASHBOARD_SETTINGS_SDK_INSTALL}
+                language={CODE_LANGUAGES.BASH}
+                caption={DASHBOARD_SETTINGS_SDK_INSTALL_CAPTION}
+                actions={
+                  <CopyButton
+                    value={DASHBOARD_SETTINGS_SDK_INSTALL}
+                    label={DASHBOARD_SETTINGS_SDK_INSTALL_COPY}
+                    reveal={false}
+                  />
+                }
               />
-            }
-          />
+            ) : null}
+            <CodeFigure
+              code={DOCS_INDEX.snippets.firstEmail}
+              language={CODE_LANGUAGES.TS}
+              caption="Send an email with the SDK"
+              actions={
+                <CopyButton
+                  value={DOCS_INDEX.snippets.firstEmail}
+                  label="Copy the sample"
+                  reveal={false}
+                />
+              }
+            />
+          </div>
         </DashboardSettingsIntegrationsRow>
       </SettingsSection>
       <SettingsSection

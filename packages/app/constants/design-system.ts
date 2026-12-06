@@ -13,7 +13,6 @@ import type {
   DesignSystemOption,
   DesignSystemProgressExample,
   DesignSystemRadius,
-  DesignSystemScoreExample,
   DesignSystemPageIds,
   DesignSystemSegmentedSize,
   DesignSystemSpacingStep,
@@ -527,12 +526,6 @@ export const DESIGN_SYSTEM_PROGRESS: DesignSystemProgressExample[] = [
   { label: 'Delivered', value: 96, tone: PROGRESS_TONES.SUCCESS },
   { label: 'Storage', value: 78, tone: PROGRESS_TONES.WARN },
   { label: 'Bounce budget', value: 100, tone: PROGRESS_TONES.ERROR },
-]
-
-export const DESIGN_SYSTEM_SCORES: DesignSystemScoreExample[] = [
-  { value: 94, tone: STATUS_TONES.GOOD, label: 'Deliverability 94 of 100' },
-  { value: 61, tone: STATUS_TONES.WARN, label: 'Deliverability 61 of 100' },
-  { value: 23, tone: STATUS_TONES.BAD, label: 'Deliverability 23 of 100' },
 ]
 
 export const DESIGN_SYSTEM_COUNTER_START: number = 12480

@@ -1,5 +1,5 @@
 import { DOCS_FACES, DOCS_SURFACES, DOCS_VIEWS } from '@/constants/docs'
-import { docsFaceMethodPath, docsSdkName } from '@/constants/docs-faces'
+import { docsFaceMethodPath, docsFaceMethods, docsSdkName } from '@/constants/docs-faces'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DASHBOARD_CENTS_PER_DOLLAR, DASHBOARD_LIMIT_LABELS } from '@/constants/dashboard-live'
 import { dashboardSettingsCount, dashboardSettingsMoney } from '@/constants/dashboard-settings'
@@ -63,10 +63,7 @@ const headOn = (surface: DocsSurface): string => {
 export const docsSurfaceTable = (surface: DocsSurface): DocsTableView => {
   const groups = DOCS_INDEX.resources.map((resource) => ({
     resource,
-    methods: resource.methods.filter(
-      (method) =>
-        (surface !== DOCS_SURFACES.MCP && surface !== DOCS_SURFACES.CLI) || method.tool !== null,
-    ),
+    methods: docsFaceMethods(faceOn(surface), resource.methods),
   }))
   const listed = groups.filter((group) => group.methods.length > 0)
   const starts = listed.map((_, index) =>

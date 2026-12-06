@@ -102,6 +102,15 @@ const cliInstall = (): DocsBlock[] => {
       ]
 }
 
+export const docsCliNotOut = (): DocsBlock[] =>
+  siteNpmRelease(SITE_CHANGELOG_TRACKS.CLI)
+    ? []
+    : [
+        docsNote(
+          'The command line is not on npm yet. <changelogCli>Its changelog</changelogCli> says when it is out.',
+        ),
+      ]
+
 export const DOCS_PAGE_CLI: DocsPage = {
   slug: 'cli',
   title: 'Command line',
@@ -331,8 +340,8 @@ export const DOCS_PAGE_CLI_COMMANDS: DocsPage = {
       blocks: [
         docsList(
           `\`${DOCS_CLI_BIN} <group>\` lists the actions of a group.`,
-          '`--help` after a command lists its flags, marks the ones it needs and says what each is for.',
-          '`--help --json` prints the same as JSON, for a program or an agent that builds commands.',
+          '`--help` after a command lists its flags, marks the ones it needs, says what each is for, and names the request it sends and its page in these docs.',
+          '`--help --json` prints the same as JSON, with `request` and `docs`, for a program or an agent that builds commands.',
           `\`${DOCS_CLI_BIN} commands\` lists every command.`,
         ),
       ],

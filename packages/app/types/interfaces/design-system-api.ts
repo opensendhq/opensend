@@ -26,6 +26,8 @@ export interface DesignSystemApiOperation {
   namespace?: string
   target?: string
   params?: DesignSystemApiParams
+  tool?: string | null
+  sdk?: boolean
 }
 
 export interface DashboardApiSection {

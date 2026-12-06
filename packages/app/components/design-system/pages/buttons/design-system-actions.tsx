@@ -1,10 +1,10 @@
 import { DesignSystemExample } from '@/components/design-system/design-system-example'
 import { DesignSystemPanelActions } from '@/components/design-system/pages/buttons/design-system-panel-actions'
 import { DesignSystemSubmitForm } from '@/components/design-system/pages/buttons/design-system-submit-form'
-import { DesignSystemUndoHistory } from '@/components/design-system/pages/buttons/design-system-undo-history'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { MoreLink } from '@repo/ui/components/more-link'
 import { SubmitButton } from '@repo/ui/components/submit-button'
+import { UndoRedoButtons } from '@repo/ui/components/undo-redo-buttons'
 import { MORE_LINK_TONES } from '@repo/ui/constants/ui'
 
 export function DesignSystemActions() {
@@ -51,9 +51,14 @@ export function DesignSystemActions() {
         note="<UndoRedoButtons canUndo canRedo undoStep redoStep> · mod+z · mod+shift+z"
         bodyClassName="block"
       >
-        <div className="max-w-2xl">
-          <DesignSystemUndoHistory />
-        </div>
+        <UndoRedoButtons
+          canUndo
+          canRedo={false}
+          undoStep="Remove ada@example.com"
+          redoStep={null}
+          onUndo={() => undefined}
+          onRedo={() => undefined}
+        />
       </DesignSystemExample>
       <DesignSystemExample
         title="Panel actions" uses={['escape-close-button']}

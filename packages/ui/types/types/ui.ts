@@ -1,9 +1,4 @@
-import type {
-  PanelTitleSizes,
-  RevealStates,
-  RevealWhens,
-  TooltipLooks,
-} from '#ui/types/interfaces/ui'
+import type { PanelTitleSizes, RevealWhens } from '#ui/types/interfaces/ui'
 import type {
   AVATAR_LOADING_STATUSES,
   BULK_ACTION_KINDS,
@@ -19,7 +14,6 @@ import type {
   INPUT_MODALITIES,
   CONTROL_TRIGGER_SIZES,
   CONTROL_TRIGGER_WIDTHS,
-  POINTER_KINDS,
   POPOVER_ALIGNS,
   REVEAL_AMOUNTS,
   MORE_LINK_TONES,
@@ -137,8 +131,6 @@ export type DataColumn<T> = {
   hideBelow?: DataHideBelow
   className?: string
 }
-
-export type DateTimeFieldsChoice = { value: string; label: string }
 
 export type DialogFrameNaming =
   | { framed?: true; frameTitle: string; frameHeading?: never }
@@ -265,8 +257,6 @@ export type PageTabsProps<T extends string> = {
 
 export type InputModality = (typeof INPUT_MODALITIES)[keyof typeof INPUT_MODALITIES]
 
-export type PointerKind = (typeof POINTER_KINDS)[keyof typeof POINTER_KINDS]
-
 export type ControlTriggerSize = (typeof CONTROL_TRIGGER_SIZES)[keyof typeof CONTROL_TRIGGER_SIZES]
 
 export type ControlTriggerWidth = (typeof CONTROL_TRIGGER_WIDTHS)[keyof typeof CONTROL_TRIGGER_WIDTHS]
@@ -286,8 +276,6 @@ export type RevealTag = keyof typeof TAGS
 export type RevealFrom = keyof typeof TRAVEL
 
 export type RevealWhen = RevealWhens[keyof RevealWhens]
-
-export type RevealState = RevealStates[keyof RevealStates]
 
 export type RevealProps = React.ComponentPropsWithoutRef<'div'> & {
   as?: RevealTag
@@ -385,5 +373,3 @@ export type UseUnitInputOptions = Pick<
 export type UseBulkActionBarResult = ReturnType<typeof useBulkActionBar>
 
 export type PanelTitleSize = PanelTitleSizes[keyof PanelTitleSizes]
-
-export type TooltipLook = TooltipLooks[keyof TooltipLooks]

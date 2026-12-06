@@ -9,6 +9,9 @@ import {
   OPENSEND_JSON_TYPE,
   OPENSEND_NETWORK_MESSAGE,
   OPENSEND_PATH_PARAM,
+  OPENSEND_REDIRECT,
+  OPENSEND_REDIRECT_MESSAGE,
+  OPENSEND_REDIRECT_STATUSES,
   OPENSEND_REQUEST_ID_HEADER,
   OPENSEND_TIMEOUT_MESSAGE,
   OPENSEND_TIMEOUT_NAME,
@@ -19,7 +22,6 @@ import {
 import { OpenSendError } from '#opensend/lib/errors'
 import type {
   OpenSendConfig,
-  OpenSendErrorBody,
   OpenSendMethod,
   OpenSendRequest,
   OpenSendRequestOptions,
@@ -96,20 +98,45 @@ export const requestOf = (method: OpenSendMethod, args: readonly unknown[]): Ope
   }
 }
 
+const textOf = (value: unknown): string | null =>
+  typeof value === 'string' && value !== '' ? value : null
+
 const refusalOf = async (answer: Response): Promise<OpenSendError> => {
   const requestId = answer.headers.get(OPENSEND_REQUEST_ID_HEADER)
-  let body: OpenSendErrorBody = {}
+  let parsed: unknown = null
   try {
-    body = (await answer.json()) as OpenSendErrorBody
+    parsed = await answer.json()
   } catch {
-    body = {}
+    parsed = null
   }
-  return new OpenSendError(body.error?.message ?? OPENSEND_UNEXPECTED_MESSAGE, {
+  const error = isRecord(parsed) && isRecord(parsed.error) ? parsed.error : {}
+  return new OpenSendError(textOf(error.message) ?? OPENSEND_UNEXPECTED_MESSAGE, {
     status: answer.status,
-    code: body.error?.code ?? OPENSEND_ERROR_CODES.UNEXPECTED,
-    type: body.error?.type ?? null,
-    requestId: body.error?.requestId ?? requestId,
+    code: textOf(error.code) ?? OPENSEND_ERROR_CODES.UNEXPECTED,
+    type: textOf(error.type),
+    requestId: textOf(error.requestId) ?? requestId,
   })
+}
+
+const redirected = (answer: Response): OpenSendError =>
+  new OpenSendError(OPENSEND_REDIRECT_MESSAGE, {
+    status: answer.status,
+    code: OPENSEND_ERROR_CODES.UNEXPECTED,
+    type: null,
+    requestId: answer.headers.get(OPENSEND_REQUEST_ID_HEADER),
+  })
+
+const joined = (signals: AbortSignal[]): AbortSignal => {
+  if (typeof AbortSignal.any === 'function') return AbortSignal.any(signals)
+  const controller = new AbortController()
+  for (const signal of signals) {
+    if (signal.aborted) {
+      controller.abort(signal.reason)
+      break
+    }
+    signal.addEventListener('abort', () => controller.abort(signal.reason), { once: true })
+  }
+  return controller.signal
 }
 
 export const sent = async (
@@ -119,10 +146,10 @@ export const sent = async (
 ): Promise<unknown> => {
   const request = requestOf(method, args)
   const own = request.options.signal
-  let timeout: AbortSignal | undefined
+  const timeout = AbortSignal.timeout(config.timeoutMs)
+  const signal = own ? joined([timeout, own]) : timeout
   let answer: Response
   try {
-    timeout = AbortSignal.timeout(config.timeoutMs)
     answer = await config.fetch(`${config.baseUrl}${request.path}${request.query}`, {
       method: request.verb,
       headers: {
@@ -135,11 +162,13 @@ export const sent = async (
           : {}),
       },
       body: request.body,
-      signal: own ? AbortSignal.any([timeout, own]) : timeout,
+      redirect: OPENSEND_REDIRECT,
+      signal,
     })
   } catch (cause) {
     throw stopped(cause, own, timeout)
   }
+  if (OPENSEND_REDIRECT_STATUSES.includes(answer.status)) throw redirected(answer)
   if (!answer.ok) throw await refusalOf(answer)
   try {
     return (await answer.json()) as unknown

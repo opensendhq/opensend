@@ -1,6 +1,6 @@
 import { DASHBOARD_TRPC_CODES } from '#api/constants/dashboard'
 import { DASHBOARD_METHOD_KINDS } from '#api/constants/dashboard-sets'
-import { dashboardErrorOf } from '#api/lib/dashboard/errors'
+import { dashboardErrorOf, keyRefusalOf } from '#api/lib/dashboard/errors'
 import { runDashboardMethod } from '#api/lib/dashboard/method'
 import { trpcTransformer } from '#api/lib/trpc-transformer'
 import { isUiErrorCause } from '#api/lib/ui-error'
@@ -35,7 +35,7 @@ const answer = async <Input extends ZodTypeAny, Output extends ZodTypeAny>(
   try {
     return await runDashboardMethod(method, context.context, input)
   } catch (cause) {
-    const error = dashboardErrorOf(cause)
+    const error = keyRefusalOf(dashboardErrorOf(cause), context.keySent)
     throw new TRPCError({
       code: DASHBOARD_TRPC_CODES[error.kind],
       message: error.message,

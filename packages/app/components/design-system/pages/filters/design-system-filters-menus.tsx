@@ -27,7 +27,6 @@ import {
 } from '@repo/ui/constants/ui'
 import { controlTriggerVariants } from '@repo/ui/lib/control-trigger'
 import { cn } from '@repo/ui/lib/utils'
-import { toggled } from '@repo/ui/lib/list-sort'
 import { useState } from 'react'
 
 export function DesignSystemFiltersMenus() {
@@ -121,9 +120,10 @@ export function DesignSystemFiltersMenus() {
                 key={option.value}
                 checked={outcomes.includes(option.value)}
                 className="text-sm"
-                onCheckedChange={(checked) =>
-                  setOutcomes(toggled(outcomes, option.value, checked))
-                }
+                onCheckedChange={(checked) => {
+                  const rest = outcomes.filter((one) => one !== option.value)
+                  setOutcomes(checked ? [...rest, option.value] : rest)
+                }}
                 onSelect={(event) => event.preventDefault()}
               >
                 {option.label}

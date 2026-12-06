@@ -9,7 +9,7 @@ import {
 } from '#api/constants/dashboard-resend'
 import { DASHBOARD_ERROR_CODES, DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
 import { valuesOf } from '#api/constants/sets'
-import { dashboardErrorOf } from '#api/lib/dashboard/errors'
+import { dashboardErrorOf, keyRefusalOf } from '#api/lib/dashboard/errors'
 import { listedMethod } from '#api/lib/dashboard/method'
 import type { DashboardMethod } from '#api/types/interfaces/dashboard'
 import type {
@@ -48,7 +48,7 @@ export const resendFaultOf = (cause: unknown, credentialed: boolean): DashboardR
       message: cause.message,
     }
   }
-  const error = dashboardErrorOf(cause)
+  const error = keyRefusalOf(dashboardErrorOf(cause), credentialed)
   const refusal = valuesOf(DASHBOARD_REFUSALS).find((code) => code === error.code)
   const named = refusal ? DASHBOARD_RESEND_REFUSAL_ERRORS[refusal] : undefined
   const name =

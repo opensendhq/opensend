@@ -66,23 +66,7 @@ export interface NudgeModifiers {
   altKey: boolean
 }
 
-export interface RowPicks {
-  selected: string[]
-  anchor: string | null
-  span: string[]
-}
-
 export interface ChartInkSurfaces {
   LIGHT: 'light'
   DARK: 'dark'
-}
-
-export interface RangeKeys {
-  H1: '1h'
-  H24: '24h'
-  D7: '7d'
-  D30: '30d'
-  D90: '90d'
-  Y1: '1y'
-  ALL: 'all'
 }

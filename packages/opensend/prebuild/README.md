@@ -46,7 +46,7 @@ the call fails.
 | `OPENSEND_API_KEY` | `new OpenSend(key)` | The API key. Make one in the dashboard, under API keys |
 | `OPENSEND_API_URL` | `baseUrl` | The address of the API: `https://api.opensend.sh` unless you name your own server |
 | | `timeoutMs` | How long a call may take: 30 seconds unless you change it |
-| | `fetch` | A fetch of your own, for tests or a proxy |
+| | `fetch` | A fetch of your own, for tests or a proxy. It must honour `init.signal`, or a timeout cannot stop it |
 
 What you pass to `new OpenSend()` wins over the environment.
 
@@ -67,16 +67,20 @@ OPENSEND_API_KEY=os_... OPENSEND_API_URL=https://mail.example.com node app.js
 
 Make the key in your server's dashboard: a key of our cloud does not work on your server, and
 the other way round. The address must be `https`, or plain `http` on this computer
-(`localhost`, `127.0.0.1` or `[::1]`). The command line takes the same address with
-`opensend login --api-url https://mail.example.com`, and reads the same two variables.
+(`localhost`, `127.0.0.1` or `[::1]`). The command line, `@open-send/cli`, takes the same
+address with `opensend login --api-url https://mail.example.com` and reads the same two
+variables, once it is on npm.
 
 ## Calls
 
-- There is one call for each method of the API, written `opensend.<group>.<action>`, such as
-  `opensend.contacts.create(...)`. The inputs and the answers are typed from the API's own
-  schemas, and your editor shows the description of every field.
+- There is one call for each method an API key may call, written `opensend.<group>.<action>`,
+  such as `opensend.contacts.create(...)`. The inputs and the answers are typed from the API's
+  own schemas, and your editor shows the description of every field.
+- Each call is one request: `opensend.emails.send()` is `POST /v1/emails`. Your editor shows
+  the request of every call and links its page in the docs, where the same method is also
+  shown over REST, as a command and as an MCP tool.
 - A method whose address holds an id takes the id first: `opensend.emails.get('em_...')`, or
-  `opensend.runs.get('run_...', { automationId: 'aut_...' })` when it needs more.
+  `opensend.runs.get('run_...', { automationId: 'auto_...' })` when it needs more.
 - Every call takes `{ signal }` as its last argument, so an `AbortSignal` can give it up.
   `emails.send`, `emails.batch` and `events.send` also take `{ idempotencyKey }`: a repeat
   with the same key answers with the first result and sends nothing twice.
@@ -91,12 +95,12 @@ these:
 | --- | --- |
 | `missing_api_key` | No key was given, and none is in the environment |
 | `browser_refused` | The client was made in a web page. It runs on a server only |
-| `invalid_option` | An address that is not `https`, or a timeout that is not whole milliseconds |
+| `invalid_option` | An address that is not `https`, a timeout that is not whole milliseconds, or a key with a character a header cannot carry |
 | `missing_parameter` | A value the address needs, such as an id, is missing |
 | `network_error` | The API could not be reached. `cause` holds what failed |
 | `timeout` | The API did not answer in time |
 | `aborted` | Your signal gave the call up |
-| `unexpected_response` | The API answered with something that is not JSON |
+| `unexpected_response` | The API answered with something that is not JSON, or with a redirect, which the SDK does not follow so that your key never goes to another address |
 | `invalid_signature` | A webhook's signature is missing, too old or wrong |
 
 ## Webhooks
@@ -112,12 +116,18 @@ const event = await verifyWebhook({
 ```
 
 It checks the raw body against the signing secret of your endpoint, refuses a delivery more
-than five minutes old, and answers with the event.
+than five minutes old, and answers with the event. A retry can bring the same event twice:
+keep the ids of the events you handled, and skip one you have seen.
 
 ## Types
 
 `OpenSendInputs` and `OpenSendOutputs` name the input and the answer of every call, such as
-`OpenSendInputs['emails']['send']`, and `OpenSend` is the type of a client.
+`OpenSendInputs['emails']['send']`, and `OpenSend` is the type of a client. The types use the
+fetch types (`Request`, `Response`, `AbortSignal`): TypeScript's `DOM` library has them, and so
+does `@types/node` 20.10 or newer.
+
+An app that loads both the ES module and the CommonJS build has two `OpenSendError` classes:
+check `error.name === 'OpenSendError'` there instead of `instanceof`.
 
 ## Versions
 

@@ -1,6 +1,6 @@
 import type { OpenSendErrorCodes } from '#opensend/types/interfaces/client'
 
-export const OPENSEND_VERSION: string = '1.0.0'
+export const OPENSEND_VERSION: string = '1.0.1'
 
 export const OPENSEND_AGENT: string = `opensend-node/${OPENSEND_VERSION}`
 
@@ -58,6 +58,21 @@ export const OPENSEND_INVALID_ADDRESS: string =
 
 export const OPENSEND_INVALID_TIMEOUT: string =
   'Give timeoutMs as a whole number of milliseconds, from 1 to 2147483647.'
+
+export const OPENSEND_KEY_PATTERN: RegExp = /^[\x21-\x7e]+$/
+
+export const OPENSEND_INVALID_KEY: string =
+  'The API key holds a character a request header cannot carry, such as a space, a line break or an invisible character. Copy it again from the dashboard.'
+
+export const OPENSEND_REDIRECT: RequestRedirect = 'manual'
+
+export const OPENSEND_REDIRECT_STATUSES: number[] = [301, 302, 303, 307, 308]
+
+export const OPENSEND_REDIRECT_MESSAGE: string =
+  'The API answered with a redirect, which the client does not follow, so the key never goes to another address. Check baseUrl or OPENSEND_API_URL.'
+
+export const OPENSEND_INVALID_TOLERANCE: string =
+  'Give toleranceSeconds as a number of 0 or more, and now as a number of milliseconds.'
 
 export const OPENSEND_HTTPS_SCHEME: string = 'https:'
 

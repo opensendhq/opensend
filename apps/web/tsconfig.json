@@ -63,8 +63,7 @@
     "**/*.ts",
     "**/*.tsx",
     "../../packages/app/**/*.ts",
-    "../../packages/app/**/*.tsx",
-    "../../packages/tsconfig/server-interop.d.ts"
+    "../../packages/app/**/*.tsx"
   ],
   "exclude": [
     "node_modules",
