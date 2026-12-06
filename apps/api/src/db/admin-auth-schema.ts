@@ -82,6 +82,13 @@ export const adminAuthCodeCaps = sqliteTable('admin_auth_code_caps', {
   updatedAt: integer('updated_at').notNull(),
 })
 
+export const adminAccounts = sqliteTable('auth_users', {
+  id: text('id').primaryKey(),
+  email: text('email').notNull(),
+  emailVerified: integer('email_verified', { mode: 'boolean' }).notNull(),
+  admin: integer('admin', { mode: 'boolean' }).notNull(),
+})
+
 export const adminAuthSchema = {
   user: adminAuthUsers,
   session: adminAuthSessions,

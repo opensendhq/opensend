@@ -20,5 +20,6 @@ export const adminPortsFor = (env: AdminEnv, options?: DashboardPlatformOptions)
   return {
     mail: platform ? platformMail(platform, mailEnv) : null,
     appUrl: env.APP_URL ? env.APP_URL.replace(TRAILING_SLASHES, '') : null,
+    wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   }
 }

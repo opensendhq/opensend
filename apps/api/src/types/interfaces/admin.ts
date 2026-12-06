@@ -13,7 +13,6 @@ export interface AdminEnv {
   ADMIN_APP_URL?: string
   ADMIN_API_URL?: string
   ADMIN_AUTH_SECRET?: string
-  ADMIN_EMAILS?: string
   NEXTMAIL_API_KEY?: string
   NEXTMAIL_API_URL?: string
   MAIL_FROM?: string
@@ -29,6 +28,7 @@ export interface AdminWorker {
 export interface AdminPorts {
   mail: AdminMail | null
   appUrl: string | null
+  wait: (ms: number) => Promise<void>
 }
 
 export interface AdminAuthAnswer {
@@ -78,12 +78,12 @@ export interface AdminLogEvents {
   MISCONFIGURED: string
   ORIGIN_REFUSED: string
   HANDLER_THREW: string
-  CODE_UNLISTED: string
+  CODE_NOT_ADMIN: string
   CODE_CAPPED: string
   CODE_UNSENT: string
   CODE_LOCAL: string
-  USER_UNLISTED: string
-  SESSION_UNLISTED: string
+  USER_NOT_ADMIN: string
+  SESSION_NOT_ADMIN: string
   SIGNED_IN: string
 }
 

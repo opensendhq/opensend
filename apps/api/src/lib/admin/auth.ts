@@ -4,6 +4,7 @@ import {
   ADMIN_AUTH_FIELDS,
   ADMIN_AUTH_SEND_PATH,
   ADMIN_AUTH_VERIFY_PATH,
+  ADMIN_CODE_ANSWER_FLOOR_MS,
   ADMIN_CODE_TYPE,
   ADMIN_COOKIE_ATTRIBUTES,
   ADMIN_COOKIE_PREFIX,
@@ -12,11 +13,11 @@ import {
   ADMIN_LOG_EVENTS,
   ADMIN_LOG_SCOPE,
   ADMIN_METHODS,
+  ADMIN_NOT_ADMIN_SIGNAL,
   ADMIN_RATE_LIMITED_STATUS,
   ADMIN_SERVER_ERROR_STATUS,
   ADMIN_SESSION_REFRESH_SECONDS,
   ADMIN_SESSION_SECONDS,
-  ADMIN_UNLISTED_SIGNAL,
 } from '#api/constants/admin'
 import { ADMIN_API_PATHS } from '#api/constants/admin-api-paths'
 import { ADMIN_ERROR_CODES } from '#api/constants/admin-contract'
@@ -41,9 +42,10 @@ import { DASHBOARD_CODE_LETTER, DASHBOARD_CODE_SLOT } from '#api/constants/dashb
 import { PRODUCT_NAME } from '#api/constants/product-config'
 import { valuesOf } from '#api/constants/sets'
 import { adminAuthSchema } from '#api/db/admin-auth-schema'
+import { isAdminAccount } from '#api/lib/admin/accounts'
 import { adminCodeAdmitted } from '#api/lib/admin/auth-throttle'
 import { adminApiOrigin, adminAppOrigin } from '#api/lib/admin/config'
-import { adminEmailOf, isAdminEmail } from '#api/lib/admin/emails'
+import { adminEmailOf } from '#api/lib/admin/emails'
 import { adminPortsFor } from '#api/lib/admin/mail'
 import { networkOf } from '#api/lib/dashboard/auth-throttle'
 import { systemBrandOf, systemLetterBody } from '#api/lib/dashboard/system-mail'
@@ -179,7 +181,7 @@ export const createAdminAuth = (env: AdminEnv, ports: AdminPorts): AdminAuth | n
   })
   const secure = new URL(apiOrigin).protocol === DASHBOARD_HTTPS
   const devCodes = new Map<string, string>()
-  const listed = (email: string): boolean => isAdminEmail(env.ADMIN_EMAILS, email)
+  const holds = (email: string): Promise<boolean> => isAdminAccount(database, email)
   const showsCodes = (request: Request | undefined): boolean =>
     env.AUTH_DEV_CODES === DASHBOARD_AUTH_ON &&
     !ports.mail &&
@@ -225,9 +227,9 @@ export const createAdminAuth = (env: AdminEnv, ports: AdminPorts): AdminAuth | n
       before: createAuthMiddleware(async (context) => {
         if (context.path !== ADMIN_AUTH_SEND_PATH) return
         const email = emailIn(context.body)
-        if (listed(email)) return
-        log.warn(ADMIN_LOG_EVENTS.CODE_UNLISTED, { email, network: networkOf(context.request) })
-        throw new APIError('FORBIDDEN', { code: ADMIN_UNLISTED_SIGNAL })
+        if (await holds(email)) return
+        log.warn(ADMIN_LOG_EVENTS.CODE_NOT_ADMIN, { email, network: networkOf(context.request) })
+        throw new APIError('FORBIDDEN', { code: ADMIN_NOT_ADMIN_SIGNAL })
       }),
     },
     databaseHooks: {
@@ -235,8 +237,8 @@ export const createAdminAuth = (env: AdminEnv, ports: AdminPorts): AdminAuth | n
         create: {
           before: async (user) => {
             const email = adminEmailOf(user.email)
-            if (!user.emailVerified || !listed(email)) {
-              log.warn(ADMIN_LOG_EVENTS.USER_UNLISTED, { email })
+            if (!user.emailVerified || !(await holds(email))) {
+              log.warn(ADMIN_LOG_EVENTS.USER_NOT_ADMIN, { email })
               throw refusal('FORBIDDEN', ADMIN_ERROR_CODES.ADMIN_CODE_REFUSED)
             }
             return { data: { ...user, email, name: nameOf(user.name, email) } }
@@ -247,8 +249,8 @@ export const createAdminAuth = (env: AdminEnv, ports: AdminPorts): AdminAuth | n
         create: {
           before: async (session) => {
             const email = await emailOfUser(session.userId)
-            if (email && listed(email)) return
-            log.warn(ADMIN_LOG_EVENTS.SESSION_UNLISTED, { email, userId: session.userId })
+            if (email && (await holds(email))) return
+            log.warn(ADMIN_LOG_EVENTS.SESSION_NOT_ADMIN, { email, userId: session.userId })
             throw refusal('FORBIDDEN', ADMIN_ERROR_CODES.ADMIN_CODE_REFUSED)
           },
         },
@@ -295,6 +297,7 @@ export const createAdminAuth = (env: AdminEnv, ports: AdminPorts): AdminAuth | n
       devCodes: showsCodes(request),
     }),
     sendCode: async (request) => {
+      const started = Date.now()
       const fields = await fieldsOf(request, [ADMIN_AUTH_FIELDS.EMAIL])
       const email = adminEmailOf(fields?.[ADMIN_AUTH_FIELDS.EMAIL] ?? '')
       if (!email) return refused(ADMIN_ERROR_CODES.ADMIN_BAD_REQUEST)
@@ -309,10 +312,12 @@ export const createAdminAuth = (env: AdminEnv, ports: AdminPorts): AdminAuth | n
           [ADMIN_AUTH_FIELDS.TYPE]: ADMIN_CODE_TYPE,
         }),
       )
-      if (response.ok) return done()
-      const code = codeIn(await read(response))
-      if (code === ADMIN_UNLISTED_SIGNAL) return done()
-      return refused(refusalOf(response.status, code, ADMIN_ERROR_CODES.ADMIN_BAD_REQUEST))
+      const code = response.ok ? ADMIN_NOT_ADMIN_SIGNAL : codeIn(await read(response))
+      if (code !== ADMIN_NOT_ADMIN_SIGNAL) {
+        return refused(refusalOf(response.status, code, ADMIN_ERROR_CODES.ADMIN_BAD_REQUEST))
+      }
+      await ports.wait(Math.max(0, ADMIN_CODE_ANSWER_FLOOR_MS - (Date.now() - started)))
+      return done()
     },
     signIn: async (request) => {
       const fields = await fieldsOf(request, [ADMIN_AUTH_FIELDS.EMAIL, ADMIN_AUTH_FIELDS.CODE])
@@ -350,8 +355,8 @@ export const createAdminAuth = (env: AdminEnv, ports: AdminPorts): AdminAuth | n
       const user = sessionUserIn(await read(found))
       if (!user) return { admin: null, cookies }
       const email = adminEmailOf(user.email)
-      if (listed(email)) return { admin: { email, name: nameOf(user.name, email) }, cookies }
-      log.warn(ADMIN_LOG_EVENTS.SESSION_UNLISTED, { email, userId: user.id })
+      if (await holds(email)) return { admin: { email, name: nameOf(user.name, email) }, cookies }
+      log.warn(ADMIN_LOG_EVENTS.SESSION_NOT_ADMIN, { email, userId: user.id })
       const context = await auth.$context
       await context.internalAdapter.deleteSessions(user.id)
       return { admin: null, cookies: [] }

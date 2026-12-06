@@ -29,12 +29,12 @@ export const ADMIN_LOG_EVENTS: AdminLogEvents = {
   MISCONFIGURED: 'misconfigured',
   ORIGIN_REFUSED: 'origin_refused',
   HANDLER_THREW: 'handler_threw',
-  CODE_UNLISTED: 'sign_in_code_refused_unlisted',
+  CODE_NOT_ADMIN: 'sign_in_code_refused_not_admin',
   CODE_CAPPED: 'sign_in_code_capped',
   CODE_UNSENT: 'sign_in_code_unsent',
   CODE_LOCAL: 'sign_in_code_for_local_development',
-  USER_UNLISTED: 'user_refused_unlisted',
-  SESSION_UNLISTED: 'session_refused_unlisted',
+  USER_NOT_ADMIN: 'user_refused_not_admin',
+  SESSION_NOT_ADMIN: 'session_refused_not_admin',
   SIGNED_IN: 'signed_in',
 }
 
@@ -185,8 +185,6 @@ export const ADMIN_SESSION_SECONDS: number = 12 * 60 * 60
 
 export const ADMIN_SESSION_REFRESH_SECONDS: number = 60 * 60
 
-export const ADMIN_EMAILS_SPLIT: RegExp = /[\s,]+/
-
 export const ADMIN_EMAIL_AT: string = '@'
 
 export const ADMIN_AUTH_BODY_MAX_BYTES: number = 4096
@@ -201,7 +199,9 @@ export const ADMIN_AUTH_FIELDS: AdminAuthFields = {
 
 export const ADMIN_CODE_TYPE: string = 'sign-in'
 
-export const ADMIN_UNLISTED_SIGNAL: string = 'admin_unlisted'
+export const ADMIN_NOT_ADMIN_SIGNAL: string = 'admin_not_admin'
+
+export const ADMIN_CODE_ANSWER_FLOOR_MS: number = 1000
 
 export const ADMIN_CODE_THROTTLES: AdminCodeThrottles = {
   NETWORK: 'code-network',

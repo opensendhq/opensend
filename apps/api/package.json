@@ -8,6 +8,8 @@
   "scripts": {
     "dev:dashboard": "../../scripts/envless.sh server local ../../scripts/dev-dashboard-api.sh",
     "dev:admin": "../../scripts/envless.sh server local ../../scripts/dev-admin-api.sh",
+    "admin:role": "bun scripts/admin-role.ts",
+    "admin:role:prod": "../../scripts/envless.sh server prod sh -c 'CLOUDFLARE_API_TOKEN=\"${CLOUDFLARE_API_TOKEN:-$CLOUDFLARE_ADMIN_TOKEN}\" bun scripts/admin-role.ts --prod \"$@\"' --",
     "test": "bun test --isolate --timeout 30000",
     "typecheck": "../../node_modules/.bin/tsgo --noEmit -p tsconfig.json",
     "sdk:methods": "bun scripts/build-sdk-methods.ts",

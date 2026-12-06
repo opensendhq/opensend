@@ -27,8 +27,14 @@ export interface AdminTokenOptions {
   expiresIn?: string
 }
 
+export interface AdminWorldAccount {
+  admin?: boolean
+  verified?: boolean
+}
+
 export interface AdminWorldOptions {
   env?: AdminEnv
+  admins?: string[]
   mail?: AdminWorldMail
   ports?: (env: AdminEnv) => AdminPorts
   token?: string

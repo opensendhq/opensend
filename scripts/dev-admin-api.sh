@@ -22,7 +22,6 @@ export CLOUDFLARE_INCLUDE_PROCESS_ENV=true
 
 from_envless local
 need ADMIN_AUTH_SECRET
-need ADMIN_EMAILS
 need AUTH_DEV_CODES
 need ADMIN_API_URL
 need ADMIN_APP_URL

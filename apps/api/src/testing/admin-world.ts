@@ -4,10 +4,15 @@ import { ADMIN_ACCESS } from '#api/constants/admin-contract'
 import { ADMIN_METHODS } from '#api/constants/admin'
 import {
   ADMIN_WORLD,
+  ADMIN_WORLD_ACCOUNT_PREFIX,
+  ADMIN_WORLD_ACCOUNT_SQL,
+  ADMIN_WORLD_ADMINS,
   ADMIN_WORLD_CODE,
   ADMIN_WORLD_COOKIE_END,
   ADMIN_WORLD_COOKIE_GONE,
   ADMIN_WORLD_COOKIE_JOIN,
+  ADMIN_WORLD_FLAG_SQL,
+  ADMIN_WORLD_FORGET_SQL,
   ADMIN_WORLD_HOSTED,
   ADMIN_WORLD_KEY_ID,
   ADMIN_WORLD_KEY_USE,
@@ -31,6 +36,7 @@ import type { AdminEnv, AdminPorts } from '#api/types/interfaces/admin'
 import type {
   AdminCallAnswer,
   AdminTokenOptions,
+  AdminWorldAccount,
   AdminWorldOptions,
 } from '#api/types/interfaces/admin-world'
 import type { DashboardSystemMail } from '#api/types/interfaces/dashboard'
@@ -79,6 +85,28 @@ export const adminWorld = (options: AdminWorldOptions = {}) => {
   const db = sqliteD1()
   const env: AdminEnv = { ...ADMIN_WORLD_HOSTED, ...options.env, DB: db }
   const sent: DashboardSystemMail[] = []
+  const waits: number[] = []
+  let accounts = 0
+  const account = (email: string, held: AdminWorldAccount = {}): void => {
+    accounts += 1
+    db.raw
+      .query(ADMIN_WORLD_ACCOUNT_SQL)
+      .run(
+        `${ADMIN_WORLD_ACCOUNT_PREFIX}${accounts}`,
+        email,
+        email,
+        held.verified === false ? 0 : 1,
+        Date.now(),
+        held.admin === false ? 0 : 1,
+      )
+  }
+  const grant = (email: string): void => void db.raw.query(ADMIN_WORLD_FLAG_SQL).run(1, email)
+  const revoke = (email: string): void => void db.raw.query(ADMIN_WORLD_FLAG_SQL).run(0, email)
+  const forget = (email: string): void => void db.raw.query(ADMIN_WORLD_FORGET_SQL).run(email)
+  for (const email of options.admins ?? ADMIN_WORLD_ADMINS) account(email)
+  const wait = async (ms: number): Promise<void> => {
+    waits.push(ms)
+  }
   const mail: AdminPorts['mail'] =
     options.mail === ADMIN_WORLD_MAILS.OFF
       ? null
@@ -89,7 +117,10 @@ export const adminWorld = (options: AdminWorldOptions = {}) => {
           sent.push(letter)
           return { accepted: true, detail: '' }
         }
-  const made = createAdminAuth(env, options.ports ? options.ports(env) : { mail, appUrl: null })
+  const made = createAdminAuth(
+    env,
+    options.ports ? { ...options.ports(env), wait } : { mail, appUrl: null, wait },
+  )
   const auth = options.auth ? options.auth(made) : made
   const app = adminGroupApp({ auth: () => auth })
   const reachable = URL.canParse(env.ADMIN_API_URL ?? '') ? env.ADMIN_API_URL : ADMIN_WORLD.API
@@ -169,5 +200,5 @@ export const adminWorld = (options: AdminWorldOptions = {}) => {
 
   const rows = (table: string): any[] => db.raw.query(`SELECT * FROM ${table}`).all()
 
-  return { app, env, db, sent, browser, rows }
+  return { app, env, db, sent, waits, browser, rows, account, grant, revoke, forget }
 }

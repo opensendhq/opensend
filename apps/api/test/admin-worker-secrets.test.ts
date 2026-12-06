@@ -15,14 +15,13 @@ import {
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const ADMIN_ONLY = ['ADMIN_APP_URL', 'ADMIN_API_URL', 'ADMIN_AUTH_SECRET', 'ADMIN_EMAILS']
+const ADMIN_ONLY = ['ADMIN_APP_URL', 'ADMIN_API_URL', 'ADMIN_AUTH_SECRET']
 const MAIL = ['NEXTMAIL_API_KEY', 'NEXTMAIL_API_URL', 'MAIL_FROM', 'SUPPORT_EMAIL', 'APP_URL']
 
 const HOSTED = {
   ADMIN_APP_URL: 'https://adm.example.com',
   ADMIN_API_URL: 'https://api-adm.example.com',
   ADMIN_AUTH_SECRET: 'an-admin-secret',
-  ADMIN_EMAILS: 'ada@example.com',
 }
 
 const API_HOSTED = {
@@ -43,7 +42,7 @@ const everything = (): Record<string, string> =>
   )
 
 describe('the values the admin Worker is sent', () => {
-  test('the four admin values are required, the mail values optional, and everything else never', () => {
+  test('the three admin values are required, the mail values optional, and everything else never', () => {
     expect(namesWith(ADMIN_WORKER_SECRETS, WORKER_SECRET_FATES.REQUIRED)).toEqual(ADMIN_ONLY)
     expect(namesWith(ADMIN_WORKER_SECRETS, WORKER_SECRET_FATES.OPTIONAL)).toEqual(MAIL)
     const never = namesWith(ADMIN_WORKER_SECRETS, WORKER_SECRET_FATES.NEVER)
@@ -57,9 +56,9 @@ describe('the values the admin Worker is sent', () => {
   })
 
   test('names every required value that is empty and sends nothing in its place', () => {
-    const plan = workerSecretPlan({ ADMIN_AUTH_SECRET: 'a-secret', ADMIN_EMAILS: '' }, ADMIN_WORKER_SECRETS)
+    const plan = workerSecretPlan({ ADMIN_AUTH_SECRET: 'a-secret', ADMIN_API_URL: '' }, ADMIN_WORKER_SECRETS)
 
-    expect(plan.missing).toEqual(['ADMIN_APP_URL', 'ADMIN_API_URL', 'ADMIN_EMAILS'])
+    expect(plan.missing).toEqual(['ADMIN_APP_URL', 'ADMIN_API_URL'])
     expect(plan.values).toEqual({ ADMIN_AUTH_SECRET: 'a-secret' })
   })
 
@@ -74,7 +73,7 @@ describe('the values the admin Worker is sent', () => {
     expect(plan.empty).toEqual(['NEXTMAIL_API_URL', 'MAIL_FROM', 'SUPPORT_EMAIL', 'APP_URL'])
   })
 
-  test('with every name set, it gets its own nine and nothing of the product', () => {
+  test('with every name set, it gets its own eight and nothing of the product', () => {
     const plan = workerSecretPlan(everything(), ADMIN_WORKER_SECRETS)
 
     expect(Object.keys(plan.values)).toEqual([...ADMIN_ONLY, ...MAIL])
@@ -94,18 +93,18 @@ describe('the values the admin Worker is sent', () => {
 
   test('removes what never belongs on it and what was emptied, and keeps its required values', () => {
     const sync = workerSecretSync(
-      { ...HOSTED, ADMIN_EMAILS: '', MAIL_FROM: '', AUTH_SECRET: 'a-secret', AUTH_DEV_CODES: 'on' },
-      ['ADMIN_EMAILS', 'ADMIN_AUTH_SECRET', 'MAIL_FROM', 'AUTH_SECRET', 'AUTH_DEV_CODES', 'POLAR_ACCESS_TOKEN', 'SOMETHING_ELSE'],
+      { ...HOSTED, ADMIN_API_URL: '', MAIL_FROM: '', AUTH_SECRET: 'a-secret', AUTH_DEV_CODES: 'on' },
+      ['ADMIN_API_URL', 'ADMIN_AUTH_SECRET', 'MAIL_FROM', 'AUTH_SECRET', 'AUTH_DEV_CODES', 'POLAR_ACCESS_TOKEN', 'ADMIN_EMAILS'],
       ADMIN_WORKER_SECRETS,
     )
 
     expect(sync.remove).toEqual(['MAIL_FROM', 'AUTH_SECRET', 'AUTH_DEV_CODES', 'POLAR_ACCESS_TOKEN'])
-    expect(sync.unlisted).toEqual(['SOMETHING_ELSE'])
+    expect(sync.unlisted).toEqual(['ADMIN_EMAILS'])
   })
 })
 
 describe('the API Worker and the admin values', () => {
-  test('the API Worker never gets one of the four admin values', () => {
+  test('the API Worker never gets one of the three admin values', () => {
     for (const name of ADMIN_ONLY) {
       expect(WORKER_SECRETS[name as keyof typeof WORKER_SECRETS]).toBe(WORKER_SECRET_FATES.NEVER)
     }
@@ -131,6 +130,23 @@ describe('the API Worker and the admin values', () => {
 
 describe('which Worker a push goes to', () => {
   const read = (file: string): string => readFileSync(join(import.meta.dir, '..', file), 'utf8')
+
+  test('no Worker is sent a list of admins: who is an admin is a flag on the account', () => {
+    const gone = 'ADMIN_' + 'EMAILS'
+    expect(Object.keys(WORKER_SECRETS)).not.toContain(gone)
+    expect(Object.keys(ADMIN_WORKER_SECRETS)).not.toContain(gone)
+    for (const file of [
+      'src/types/interfaces/admin.ts',
+      'src/constants/admin.ts',
+      'src/constants/worker-secrets.ts',
+      'src/lib/admin/auth.ts',
+      'src/lib/admin/accounts.ts',
+      'src/lib/admin/emails.ts',
+      '../../scripts/dev-admin-api.sh',
+    ]) {
+      expect(read(file)).not.toContain(gone)
+    }
+  })
 
   test('each Worker has its own table and its own config, chosen together', () => {
     expect(WORKER_SECRET_TARGETS.API).toEqual({

@@ -29,8 +29,18 @@ export const ADMIN_WORLD_HOSTED: AdminEnv = {
   ADMIN_APP_URL: ADMIN_WORLD.PANEL,
   ADMIN_API_URL: ADMIN_WORLD.API,
   ADMIN_AUTH_SECRET: 'an-admin-secret-that-is-long-enough-for-tests-0123456789',
-  ADMIN_EMAILS: `${ADMIN_WORLD.ADA}, ${ADMIN_WORLD.GRACE}`,
 }
+
+export const ADMIN_WORLD_ADMINS: string[] = [ADMIN_WORLD.ADA, ADMIN_WORLD.GRACE]
+
+export const ADMIN_WORLD_ACCOUNT_SQL: string =
+  'INSERT INTO auth_users (id, name, email, email_verified, created_at, updated_at, admin) VALUES (?1, ?2, ?3, ?4, ?5, ?5, ?6)'
+
+export const ADMIN_WORLD_FLAG_SQL: string = 'UPDATE auth_users SET admin = ?1 WHERE email = ?2'
+
+export const ADMIN_WORLD_FORGET_SQL: string = 'DELETE FROM auth_users WHERE email = ?1'
+
+export const ADMIN_WORLD_ACCOUNT_PREFIX: string = 'account-'
 
 export const ADMIN_WORLD_LOCAL: AdminEnv = {
   ...ADMIN_WORLD_HOSTED,
