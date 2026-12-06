@@ -131,6 +131,9 @@ export const RELEASE_NO_NODE: string =
 
 export const RELEASE_ANONYMOUS_NPMRC: string = 'anonymous.npmrc'
 
+export const releaseDrift = (name: string, here: string, pushed: string): string =>
+  `the ${name} is ${here} in your working copy but ${pushed} in ${RELEASE_REMOTE}/${RELEASE_BRANCH}, and only what is pushed gets published. Commit and push first, then run this again.`
+
 export const releaseNothing = (only: string | null): string =>
   only === null
     ? 'both packages are already marked as published at the versions in the code. Raise a version and add its changelog entry first.'

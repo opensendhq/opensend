@@ -39,6 +39,7 @@ import {
   RELEASE_TSC_FLAGS,
   RELEASE_VIEW_TRIES,
   RELEASE_VIEW_WAIT_MS,
+  releaseDrift,
   releaseNothing,
   releasePending,
   releaseSummary,
@@ -142,6 +143,15 @@ for (const step of RELEASE_SETUP_STEPS) run(step, folder)
 const state = JSON.parse(
   run({ label: 'Read the versions', command: ['bun', RELEASE_STATE_SCRIPT], folder: RELEASE_STATE_FOLDER }, folder),
 ) as ReleaseState
+const here = JSON.parse(
+  run({ label: 'Read the versions in your working copy', command: ['bun', RELEASE_STATE_SCRIPT], folder: RELEASE_STATE_FOLDER }, root),
+) as ReleaseState
+const drifts = [
+  ...(only !== RELEASE_ONLY.CLI && here.sdk.code !== state.sdk.code ? [releaseDrift('SDK', here.sdk.code, state.sdk.code)] : []),
+  ...(only !== RELEASE_ONLY.SDK && here.cli.code !== state.cli.code ? [releaseDrift('CLI', here.cli.code, state.cli.code)] : []),
+]
+if (drifts.length > 0 && publishing) fail(drifts.join(' Also, '))
+for (const drift of drifts) console.warn(`Note: ${drift}`)
 const sdk = only !== RELEASE_ONLY.CLI && releasing('SDK', state.sdk)
 const cli = only !== RELEASE_ONLY.SDK && releasing('CLI', state.cli)
 if (!sdk && !cli) fail(releaseNothing(only))

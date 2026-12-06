@@ -1,3 +1,7 @@
+<p align="center">
+  <a href="https://opensend.sh"><img src="https://opensend.sh/favicon.svg" alt="OpenSend" width="68"></a>
+</p>
+
 # @open-send/cli
 
 Every tool of the OpenSend API as a command: send email, manage domains, contacts,
@@ -84,8 +88,8 @@ HTTP status and request id.
 
 ## Versions
 
-The command line follows semantic versioning: a minor version adds commands and flags, and a
-major version is the only one that removes or changes them. `opensend --version` prints yours.
+The command line follows semantic versioning: a minor version adds commands and flags and
+carries fixes too, and a major version is the only one that removes or changes them. `opensend --version` prints yours.
 
 - Guide: https://opensend.sh/docs/cli
 - Changelog: https://opensend.sh/changelog/cli

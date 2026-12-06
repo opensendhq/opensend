@@ -448,7 +448,9 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   or an error code, and the SDK, the CLI and `DASHBOARD_API_VERSION` move to it together. A major
   version is the only one that removes or renames a method, a field, a command or a flag, makes
   a field required, narrows a type, changes a verb, a path, an error code or an exit code, or
-  raises the lowest Node.js version. A patch fixes and rewords. From the first publication,
+  raises the lowest Node.js version. There are no patch versions: a fix or a rewording ships in
+  the next minor too, and all three move together, as 1.1.0, then 1.2.0 (the owner's decision of
+  2026-12-06, "no need to go low"). From the first publication,
   `test/surface.test.ts` and `test/surface-types.ts` in `apps/api` hold the code to what was
   published: a failure there means a major version or a change that must not ship. Only the
   owner publishes, and only what the release check built from a pushed commit:

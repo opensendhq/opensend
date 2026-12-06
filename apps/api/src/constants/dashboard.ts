@@ -349,7 +349,7 @@ export const DASHBOARD_TEMPLATE_LAYOUT_ORDER: readonly DashboardTemplateLayout[]
 
 export const DASHBOARD_USAGE_FIELD: string = 'usage'
 
-export const DASHBOARD_API_VERSION: string = '1.0.0'
+export const DASHBOARD_API_VERSION: string = '1.1.0'
 
 export const DASHBOARD_OPENAPI_VERSION: string = '3.1.0'
 

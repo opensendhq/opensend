@@ -3349,13 +3349,14 @@ install line and no steps from the repository, which is private.
 
 The versions follow the rule in AGENTS.md: the SDK, the CLI and `DASHBOARD_API_VERSION` move to
 the same new minor whenever a method, an optional field, a tool, a command, a flag or an error
-code is added, and a patch moves one package alone. `OPENSEND_VERSION` and `CLI_VERSION` are the
-versions, held equal to the manifests by the tests, and each version has its changelog entry
+code is added. There are no patch versions: on 2026-12-06 the owner asked for "1.1.0 1.2.0 no
+need to go low", so a fix ships in the next minor too, and every release moves all three.
+`OPENSEND_VERSION` and `CLI_VERSION` are the versions, held equal to the manifests by the tests, and each version has its changelog entry
 (The changelog).
 
-The CLI's 1.0.0 has to go out before the next minor. Until then a change to the CLI stays inside
-1.0.0 and edits its entry; once a method is added, the shared minor would make the CLI 1.1.0
-with 1.0.0 never released, and the changelog check refuses an older entry without `published`.
+The CLI was never published at 1.0.0: its first release is 1.1.0, beside the SDK's 1.1.0, and
+its one changelog entry says 1.1.0. Until it is out, a change to it edits that entry, since the
+changelog check refuses an older entry without `published`.
 
 1. Raise the versions and add the changelog entries, without `published`. Run the gates, commit
    and push `main`.
@@ -3426,7 +3427,8 @@ with 1.0.0 never released, and the changelog check refuses an older entry withou
    shape, answer path or code is gone or changed, when an optional field became required, a new
    field is required or a limit is tighter, and when the recording is missing. When anything was
    added it requires the minor of `OPENSEND_VERSION` to be above the recorded one (the same for
-   the CLI once its part is recorded), and a patch such as 1.0.1 with nothing added passes.
+   the CLI once its part is recorded), and a minor with nothing added, such as 1.1.0 with fixes
+   only, passes.
    `test/surface-types.ts` fails the typecheck when a published method is gone, when an input a
    published caller sends no longer fits, when an answer no longer fits what a published caller
    reads, and when the copied types are empty. It is stricter than the versioning rule in one

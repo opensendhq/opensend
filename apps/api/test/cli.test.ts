@@ -36,6 +36,7 @@ import {
   PRODUCT_API_URL,
   PRODUCT_DOMAIN,
   PRODUCT_KEY_PREFIX,
+  PRODUCT_NAME,
   PRODUCT_SITE_URL,
   PRODUCT_SLUG,
 } from '#api/constants/product-config'
@@ -171,7 +172,9 @@ describe('the command line', () => {
     for (const code of Object.values(CLI_EXITS)) expect(readme).toContain(`| ${code} |`)
     for (const client of CLI_MCP_CLIENTS) expect(readme).toContain(client.name)
     expect(readme.includes('\u2014')).toBe(false)
-    expect(readme.split('\n')[0]).toBe(`# ${CLI_PACKAGE}`)
+    expect(readme.split('\n')[0]).toBe('<p align="center">')
+    expect(readme).toContain(`<img src="${PRODUCT_SITE_URL}${APP_PATHS.FAVICON_VECTOR}" alt="${PRODUCT_NAME}" width="68">`)
+    expect(readme.split('\n')).toContain(`# ${CLI_PACKAGE}`)
     expect(readme).toContain(`${PRODUCT_SITE_URL}${fillPath(APP_PATHS.DOCS_TOPIC, { topic: 'commands' })}`)
     expect(readme).toContain('`--dry-run` prints the request')
     for (const text of [readme, manifest.description]) expect(text).not.toContain('Every action')

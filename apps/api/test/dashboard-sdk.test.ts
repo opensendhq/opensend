@@ -19,7 +19,13 @@ import {
   DASHBOARD_SDK_NODE_FLOOR,
   DASHBOARD_SDK_TYPES_FILE,
 } from '#api/constants/dashboard-sdk'
-import { PRODUCT_API_URL } from '#api/constants/product-config'
+import { APP_PATHS } from '#api/constants/app-paths'
+import {
+  PRODUCT_API_URL,
+  PRODUCT_NAME,
+  PRODUCT_PACKAGE,
+  PRODUCT_SITE_URL,
+} from '#api/constants/product-config'
 import { methodSchemaOf } from '#api/lib/dashboard/catalog'
 import { dashboardMethods, dashboardSdkMethods, dashboardToolMethods } from '#api/lib/dashboard/methods'
 import { OPENSEND_METHODS } from '@open-send/sdk/constants/methods.generated'
@@ -255,6 +261,14 @@ describe('the opensend package', () => {
     expect(manifest.version).toBe(OPENSEND_VERSION)
     const published = JSON.parse(readFileSync(join(PACKAGE, 'prebuild/package.json'), 'utf8'))
     expect(published.version).toBe(OPENSEND_VERSION)
+  })
+
+  test('opens its README with the mark, the size the repository uses, then its name', () => {
+    const readme = readFileSync(join(PACKAGE, 'prebuild/README.md'), 'utf8')
+    expect(readme.split('\n')[0]).toBe('<p align="center">')
+    expect(readme).toContain(`<img src="${PRODUCT_SITE_URL}${APP_PATHS.FAVICON_VECTOR}" alt="${PRODUCT_NAME}" width="68">`)
+    expect(readme.split('\n')).toContain(`# ${PRODUCT_PACKAGE}`)
+    expect(readme.includes('—')).toBe(false)
   })
 
   test('moves to each new minor version together with the command line and the API', () => {

@@ -10,9 +10,9 @@ const docs = (topic: string): string => fillPath(APP_PATHS.DOCS_TOPIC, { topic }
 export const SITE_CHANGELOG_CLI: SiteChangelogRelease[] = [
   {
     date: '2026-12-06',
-    version: '1.0.0',
-    title: () => m['site.changelog.releases.cli100Title'](),
-    summary: () => m['site.changelog.releases.cli100Summary'](),
+    version: '1.1.0',
+    title: () => m['site.changelog.releases.cli110Title'](),
+    summary: () => m['site.changelog.releases.cli110Summary'](),
     changes: [
       {
         kind: SITE_CHANGELOG_KINDS.NEW,

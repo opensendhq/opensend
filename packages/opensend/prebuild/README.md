@@ -1,3 +1,7 @@
+<p align="center">
+  <a href="https://opensend.sh"><img src="https://opensend.sh/favicon.svg" alt="OpenSend" width="68"></a>
+</p>
+
 # @open-send/sdk
 
 The TypeScript SDK of OpenSend, the open source email platform: send and receive email, and
@@ -132,7 +136,7 @@ check `error.name === 'OpenSendError'` there instead of `instanceof`.
 ## Versions
 
 The SDK follows semantic versioning. A minor version adds methods, optional fields or error
-codes, and a major version is the only one that removes or changes them. The hosted API keeps
+codes, and carries fixes too, and a major version is the only one that removes or changes them. The hosted API keeps
 every 1.x version working. It needs Node.js 20.3 or newer, and ships as ES modules and
 CommonJS.
 
