@@ -446,11 +446,11 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   owner publishes, and only what the release check built from a pushed commit:
   `bun run release:publish sdk` (or `cli`, or both with nothing) runs `release:check` and then
   publishes its tarballs with the npm token in envless (`NPM_TOKEN`, project `sdk`, environment
-  `prod`, a token limited to the `@open-send` scope). The first version of a package npm does not
-  have yet goes out under the owner's own npm login instead, with his second factor: npm stages a
-  package that a token creates and adds a public placeholder version, `0.0.0-stage`, which the
-  owner does not want. The deploy guard refuses that command, the token's name and the `sdk`
-  project to every agent (`docs/dashboard.md`, Releasing).
+  `prod`, a token limited to the `@open-send` scope). npm checks a new version for malware before
+  anyone can install it, and gives a package that is new a public placeholder version,
+  `0.0.0-stage`, of its own: nothing in the script causes or prevents either. The deploy guard
+  refuses that command, the token's name and the `sdk` project to every agent
+  (`docs/dashboard.md`, Releasing).
 - A webhook address is a public `https` host. The API refuses an IP literal, `localhost` and
   private names.
 - Keep work out of module scope in Worker code: a cold isolate evaluates every module it imports

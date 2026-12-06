@@ -3303,20 +3303,21 @@ and each version has its changelog entry (The changelog).
 4. The owner publishes. `bun run release:publish sdk` (or `cli`, or nothing for both) runs the same
    check and then publishes the tarballs it built, the SDK first, through a temporary npm config that
    reads `NPM_TOKEN` from the envless project `sdk` (environment `prod`). The file holds
-   `${NPM_TOKEN}`, never the token, and it waits until npm lists each version. The token is a
-   granular one, limited to the `@open-send` scope, with publish rights and the two-factor bypass,
-   and the owner sets it with
+   `${NPM_TOKEN}`, never the token, and it waits half a minute for npm to list each version. The
+   token is a granular one, limited to the `@open-send` scope, with publish rights and the
+   two-factor bypass, and the owner sets it with
    `envless var set NPM_TOKEN --workspace bfzli --product opensend --project sdk --env prod`.
-   A package npm does not have yet is the exception: its first version goes out under the
-   owner's own npm login, with no temporary config. The script asks npm whether each package
-   exists before the long checks, and when one is new it asks `npm whoami` under his own login
-   and stops with the way in (`npm login`, which asks for his second factor) when he is not
-   signed in. npm then asks for the second factor again as it publishes. The token is not used
-   for it, because npm staged the package that the token created on 2026-12-06 and put a public
-   placeholder version, `0.0.0-stage`, before 1.0.0, which a direct publish never makes. npm
-   plans to end direct publishing with a two-factor bypass token in January 2027 (the token will
-   only stage, and a maintainer approves with his second factor): from then on every version has
-   to go out the way a first one does, or be staged and approved.
+   npm checks every new version for malware before anyone can install it: its Versions tab says
+   Validating, and `npm view` answers 404 to everyone but the owner until the check ends, which
+   took three minutes for the SDK's 1.0.0 and can take most of an hour. A package that is new
+   also gets a public placeholder version, `0.0.0-stage` ("Temporary package placeholder for
+   staged publishing", two files), which npm makes itself, whoever publishes: both the token and
+   the owner's own login got one on 2026-12-06. When npm does not list a version within the half
+   minute, the script says npm is checking it and must not be published again, rather than
+   failing. The owner may remove a placeholder within 72 hours with
+   `npm unpublish <package>@0.0.0-stage`. npm plans to end direct publishing with a two-factor
+   bypass token in January 2027 (such a token will only stage, and a maintainer approves with
+   his second factor), and the script has to change with it.
    Agents cannot publish: `scripts/deploy-guard.jq` refuses `release:publish`, `--publish` on the
    release script, any command naming `NPM_TOKEN`, the `sdk` project of envless, and `publish`,
    `unpublish`, `deprecate`, `dist-tag` and `mcp-publisher publish` or `login`, whatever runs them.

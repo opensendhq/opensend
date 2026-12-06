@@ -123,13 +123,8 @@ export const RELEASE_NO_TOKEN: string = `${RELEASE_NPM_TOKEN_ENV} is empty in en
 
 export const RELEASE_WHOAMI: string[] = ['npm', 'whoami']
 
-export const RELEASE_NPM_MISSING: string = 'E404'
-
-export const releaseNoLogin = (names: string[]): string =>
-  `npm does not have ${names.join(' or ')} yet, and a first version goes out under your own npm login, not the token: npm stages a package that a token creates and puts a public placeholder version, 0.0.0-stage, before yours. Sign in once with npm login, which asks for your second factor, and run this again.`
-
-export const releaseOwnLogin = (names: string[], user: string): string =>
-  `npm does not have ${names.join(' or ')} yet, so the first version goes out under your own login, ${user}, and npm asks for your second factor when it publishes.`
+export const releasePending = (label: string, name: string, version: string): string =>
+  `npm took the ${label} ${version} and is checking it for malware before anyone can install it: its Versions tab says Validating, and a package that is new also gets a public placeholder version, 0.0.0-stage, which npm makes itself. The check takes minutes, sometimes most of an hour. Do not publish it again. When it ends the version is published by itself; if it waits under Staged Packages in your npm account settings instead, approve it there. Watch https://www.npmjs.com/package/${name}?activeTab=versions`
 
 export const RELEASE_TOKEN_REFUSED: string = `npm does not take the ${RELEASE_NPM_TOKEN_ENV} in envless (project sdk, environment prod): it is expired, revoked or mistyped. Make a granular token on npmjs.com with read and write rights on the @open-send scope, and set it again with: envless var set ${RELEASE_NPM_TOKEN_ENV} --workspace bfzli --product opensend --project sdk --env prod`
 
@@ -145,7 +140,7 @@ export const releaseSummary = (
   ]
   const publish = published
     ? [
-        'They are on npm now:',
+        'npm took them:',
         ...(tarballs.sdk ? [`  ${PRODUCT_PACKAGE}@${state.sdk.code}`] : []),
         ...(tarballs.cli ? [`  ${RELEASE_CLI_PACKAGE}@${state.cli.code}`] : []),
       ]

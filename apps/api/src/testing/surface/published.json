@@ -1,0 +1,3171 @@
+{
+  "sdk": "1.0.0",
+  "cli": "1.0.0",
+  "methods": [
+    {
+      "name": "emails.send",
+      "verb": "POST",
+      "path": "/v1/emails",
+      "tool": "emails_send",
+      "fields": [
+        {
+          "name": "from",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "to",
+          "kind": "list",
+          "required": true
+        },
+        {
+          "name": "cc",
+          "kind": "list",
+          "required": false
+        },
+        {
+          "name": "bcc",
+          "kind": "list",
+          "required": false
+        },
+        {
+          "name": "replyTo",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "subject",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "html",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "text",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "headers",
+          "kind": "json",
+          "required": false
+        },
+        {
+          "name": "tags",
+          "kind": "json",
+          "required": false
+        },
+        {
+          "name": "template",
+          "kind": "json",
+          "required": false
+        },
+        {
+          "name": "attachments",
+          "kind": "json",
+          "required": false
+        },
+        {
+          "name": "scheduledAt",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "idempotencyKey",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "emails.batch",
+      "verb": "POST",
+      "path": "/v1/emails/batch",
+      "tool": "emails_batch",
+      "fields": [
+        {
+          "name": "emails",
+          "kind": "json",
+          "required": true
+        },
+        {
+          "name": "validation",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "idempotencyKey",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "emails.update",
+      "verb": "PATCH",
+      "path": "/v1/emails/:id",
+      "tool": "emails_update",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "scheduledAt",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "emails.cancel",
+      "verb": "POST",
+      "path": "/v1/emails/:id/cancel",
+      "tool": "emails_cancel",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "emails.get",
+      "verb": "GET",
+      "path": "/v1/emails/:id",
+      "tool": "emails_get",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "emails.list",
+      "verb": "GET",
+      "path": "/v1/emails",
+      "tool": "emails_list",
+      "fields": [
+        {
+          "name": "q",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "offset",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "after",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "before",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "range",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "from",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "to",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "status",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "mode",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "broadcasts.create",
+      "verb": "POST",
+      "path": "/v1/broadcasts",
+      "tool": "broadcasts_create",
+      "fields": [
+        {
+          "name": "name",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "audienceId",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "topicId",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "subject",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "from",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "replyTo",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "html",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "text",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "design",
+          "kind": "json",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "broadcasts.update",
+      "verb": "PATCH",
+      "path": "/v1/broadcasts/:id",
+      "tool": "broadcasts_update",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "name",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "audienceId",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "topicId",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "subject",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "from",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "replyTo",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "html",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "text",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "design",
+          "kind": "json",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "broadcasts.send",
+      "verb": "POST",
+      "path": "/v1/broadcasts/:id/send",
+      "tool": "broadcasts_send",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "scheduledAt",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "broadcasts.test",
+      "verb": "POST",
+      "path": "/v1/broadcasts/:id/test",
+      "tool": "broadcasts_test",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "to",
+          "kind": "list",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "broadcasts.duplicate",
+      "verb": "POST",
+      "path": "/v1/broadcasts/:id/duplicate",
+      "tool": "broadcasts_duplicate",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "name",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "broadcasts.get",
+      "verb": "GET",
+      "path": "/v1/broadcasts/:id",
+      "tool": "broadcasts_get",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "broadcasts.list",
+      "verb": "GET",
+      "path": "/v1/broadcasts",
+      "tool": "broadcasts_list",
+      "fields": [
+        {
+          "name": "q",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "offset",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "after",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "before",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "status",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "audienceId",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "broadcasts.remove",
+      "verb": "DELETE",
+      "path": "/v1/broadcasts/:id",
+      "tool": "broadcasts_remove",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "audiences.create",
+      "verb": "POST",
+      "path": "/v1/audiences",
+      "tool": "audiences_create",
+      "fields": [
+        {
+          "name": "name",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "audiences.list",
+      "verb": "GET",
+      "path": "/v1/audiences",
+      "tool": "audiences_list",
+      "fields": [
+        {
+          "name": "q",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "offset",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "after",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "before",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "range",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "from",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "to",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "contact",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "audiences.get",
+      "verb": "GET",
+      "path": "/v1/audiences/:id",
+      "tool": "audiences_get",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "audiences.update",
+      "verb": "PATCH",
+      "path": "/v1/audiences/:id",
+      "tool": "audiences_update",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "name",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "audiences.remove",
+      "verb": "DELETE",
+      "path": "/v1/audiences/:id",
+      "tool": "audiences_remove",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "audiences.join",
+      "verb": "POST",
+      "path": "/v1/audiences/:id/contacts/:contact",
+      "tool": "audiences_join",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "contact",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "audiences.leave",
+      "verb": "DELETE",
+      "path": "/v1/audiences/:id/contacts/:contact",
+      "tool": "audiences_leave",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "contact",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "templates.create",
+      "verb": "POST",
+      "path": "/v1/templates",
+      "tool": "templates_create",
+      "fields": [
+        {
+          "name": "name",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "alias",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "subject",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "html",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "design",
+          "kind": "json",
+          "required": false
+        },
+        {
+          "name": "starter",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "style",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "text",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "from",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "replyTo",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "defaults",
+          "kind": "json",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "templates.get",
+      "verb": "GET",
+      "path": "/v1/templates/:id",
+      "tool": "templates_get",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "templates.list",
+      "verb": "GET",
+      "path": "/v1/templates",
+      "tool": "templates_list",
+      "fields": [
+        {
+          "name": "q",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "offset",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "after",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "before",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "status",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "templates.update",
+      "verb": "PATCH",
+      "path": "/v1/templates/:id",
+      "tool": "templates_update",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "name",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "alias",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "subject",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "html",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "design",
+          "kind": "json",
+          "required": false
+        },
+        {
+          "name": "text",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "from",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "replyTo",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "defaults",
+          "kind": "json",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "templates.edit",
+      "verb": "POST",
+      "path": "/v1/templates/:id/edit",
+      "tool": "templates_edit",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "operations",
+          "kind": "json",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "templates.publish",
+      "verb": "POST",
+      "path": "/v1/templates/:id/publish",
+      "tool": "templates_publish",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "templates.test",
+      "verb": "POST",
+      "path": "/v1/templates/:id/test",
+      "tool": "templates_test",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "to",
+          "kind": "list",
+          "required": true
+        },
+        {
+          "name": "from",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "variables",
+          "kind": "json",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "templates.render",
+      "verb": "POST",
+      "path": "/v1/templates/render",
+      "tool": "templates_render",
+      "fields": [
+        {
+          "name": "design",
+          "kind": "json",
+          "required": true
+        },
+        {
+          "name": "variables",
+          "kind": "json",
+          "required": false
+        },
+        {
+          "name": "marks",
+          "kind": "flag",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "templates.duplicate",
+      "verb": "POST",
+      "path": "/v1/templates/:id/duplicate",
+      "tool": "templates_duplicate",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "name",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "templates.versions",
+      "verb": "GET",
+      "path": "/v1/templates/:id/versions",
+      "tool": "templates_versions",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "limit",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "offset",
+          "kind": "number",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "templates.version",
+      "verb": "GET",
+      "path": "/v1/templates/:id/versions/:version",
+      "tool": "templates_version",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "version",
+          "kind": "number",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "templates.restore",
+      "verb": "POST",
+      "path": "/v1/templates/:id/versions/:version/restore",
+      "tool": "templates_restore",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "version",
+          "kind": "number",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "templates.remove",
+      "verb": "DELETE",
+      "path": "/v1/templates/:id",
+      "tool": "templates_remove",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "templates.starters",
+      "verb": "GET",
+      "path": "/v1/template-starters",
+      "tool": "templates_starters",
+      "fields": [
+        {
+          "name": "limit",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "offset",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "q",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "category",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "templates.starter",
+      "verb": "GET",
+      "path": "/v1/template-starters/:id",
+      "tool": "templates_starter",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "style",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "automations.create",
+      "verb": "POST",
+      "path": "/v1/automations",
+      "tool": "automations_create",
+      "fields": [
+        {
+          "name": "name",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "description",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "trigger",
+          "kind": "json",
+          "required": false
+        },
+        {
+          "name": "steps",
+          "kind": "json",
+          "required": false
+        },
+        {
+          "name": "settings",
+          "kind": "json",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "automations.update",
+      "verb": "PATCH",
+      "path": "/v1/automations/:id",
+      "tool": "automations_update",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "name",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "description",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "trigger",
+          "kind": "json",
+          "required": false
+        },
+        {
+          "name": "steps",
+          "kind": "json",
+          "required": false
+        },
+        {
+          "name": "settings",
+          "kind": "json",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "automations.publish",
+      "verb": "POST",
+      "path": "/v1/automations/:id/publish",
+      "tool": "automations_publish",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "automations.pause",
+      "verb": "POST",
+      "path": "/v1/automations/:id/pause",
+      "tool": "automations_pause",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "runs",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "automations.resume",
+      "verb": "POST",
+      "path": "/v1/automations/:id/resume",
+      "tool": "automations_resume",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "automations.test",
+      "verb": "POST",
+      "path": "/v1/automations/:id/test",
+      "tool": "automations_test",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "email",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "data",
+          "kind": "json",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "automations.enroll",
+      "verb": "POST",
+      "path": "/v1/automations/:id/enroll",
+      "tool": "automations_enroll",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "email",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "contactId",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "data",
+          "kind": "json",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "automations.duplicate",
+      "verb": "POST",
+      "path": "/v1/automations/:id/duplicate",
+      "tool": "automations_duplicate",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "name",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "automations.get",
+      "verb": "GET",
+      "path": "/v1/automations/:id",
+      "tool": "automations_get",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "automations.list",
+      "verb": "GET",
+      "path": "/v1/automations",
+      "tool": "automations_list",
+      "fields": [
+        {
+          "name": "q",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "offset",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "after",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "before",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "status",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "automations.remove",
+      "verb": "DELETE",
+      "path": "/v1/automations/:id",
+      "tool": "automations_remove",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "runs.list",
+      "verb": "GET",
+      "path": "/v1/automations/:automationId/runs",
+      "tool": "runs_list",
+      "fields": [
+        {
+          "name": "q",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "offset",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "after",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "before",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "automationId",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "status",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "runs.get",
+      "verb": "GET",
+      "path": "/v1/automations/:automationId/runs/:id",
+      "tool": "runs_get",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "automationId",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "runs.cancel",
+      "verb": "POST",
+      "path": "/v1/automations/:automationId/runs/:id/cancel",
+      "tool": "runs_cancel",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "automationId",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "runs.retry",
+      "verb": "POST",
+      "path": "/v1/automations/:automationId/runs/:id/retry",
+      "tool": "runs_retry",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "automationId",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "events.send",
+      "verb": "POST",
+      "path": "/v1/events/send",
+      "tool": "events_send",
+      "fields": [
+        {
+          "name": "name",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "email",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "contactId",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "data",
+          "kind": "json",
+          "required": false
+        },
+        {
+          "name": "idempotencyKey",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "events.create",
+      "verb": "POST",
+      "path": "/v1/events",
+      "tool": "events_create",
+      "fields": [
+        {
+          "name": "name",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "schema",
+          "kind": "json",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "events.list",
+      "verb": "GET",
+      "path": "/v1/events",
+      "tool": "events_list",
+      "fields": [
+        {
+          "name": "q",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "offset",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "after",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "before",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "events.get",
+      "verb": "GET",
+      "path": "/v1/events/:id",
+      "tool": "events_get",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "events.update",
+      "verb": "PATCH",
+      "path": "/v1/events/:id",
+      "tool": "events_update",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "schema",
+          "kind": "json",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "events.remove",
+      "verb": "DELETE",
+      "path": "/v1/events/:id",
+      "tool": "events_remove",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "metrics.get",
+      "verb": "GET",
+      "path": "/v1/metrics",
+      "tool": "metrics_get",
+      "fields": [
+        {
+          "name": "range",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "from",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "to",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "domain",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "domains.create",
+      "verb": "POST",
+      "path": "/v1/domains",
+      "tool": "domains_create",
+      "fields": [
+        {
+          "name": "name",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "region",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "openTracking",
+          "kind": "flag",
+          "required": false
+        },
+        {
+          "name": "clickTracking",
+          "kind": "flag",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "domains.verify",
+      "verb": "POST",
+      "path": "/v1/domains/:id/verify",
+      "tool": "domains_verify",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "domains.get",
+      "verb": "GET",
+      "path": "/v1/domains/:id",
+      "tool": "domains_get",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "domains.list",
+      "verb": "GET",
+      "path": "/v1/domains",
+      "tool": "domains_list",
+      "fields": [
+        {
+          "name": "q",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "offset",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "after",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "before",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "status",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "region",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "domains.update",
+      "verb": "PATCH",
+      "path": "/v1/domains/:id",
+      "tool": "domains_update",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "openTracking",
+          "kind": "flag",
+          "required": false
+        },
+        {
+          "name": "clickTracking",
+          "kind": "flag",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "domains.remove",
+      "verb": "DELETE",
+      "path": "/v1/domains/:id",
+      "tool": "domains_remove",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "apiKeys.create",
+      "verb": "POST",
+      "path": "/v1/api-keys",
+      "tool": "api_keys_create",
+      "fields": [
+        {
+          "name": "name",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "access",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "domainId",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "mode",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "apiKeys.enroll",
+      "verb": "POST",
+      "path": "/v1/api-keys/enroll",
+      "tool": "api_keys_enroll",
+      "fields": [
+        {
+          "name": "name",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "token",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "access",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "domainId",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "apiKeys.list",
+      "verb": "GET",
+      "path": "/v1/api-keys",
+      "tool": "api_keys_list",
+      "fields": [
+        {
+          "name": "q",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "offset",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "after",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "before",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "access",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "mode",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "apiKeys.remove",
+      "verb": "DELETE",
+      "path": "/v1/api-keys/:id",
+      "tool": "api_keys_remove",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "webhooks.create",
+      "verb": "POST",
+      "path": "/v1/webhooks",
+      "tool": "webhooks_create",
+      "fields": [
+        {
+          "name": "url",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "events",
+          "kind": "list",
+          "required": false
+        },
+        {
+          "name": "format",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "secret",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "webhooks.list",
+      "verb": "GET",
+      "path": "/v1/webhooks",
+      "tool": "webhooks_list",
+      "fields": [
+        {
+          "name": "q",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "offset",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "after",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "before",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "status",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "webhooks.update",
+      "verb": "PATCH",
+      "path": "/v1/webhooks/:id",
+      "tool": "webhooks_update",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "url",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "events",
+          "kind": "list",
+          "required": false
+        },
+        {
+          "name": "status",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "format",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "webhooks.remove",
+      "verb": "DELETE",
+      "path": "/v1/webhooks/:id",
+      "tool": "webhooks_remove",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "webhooks.test",
+      "verb": "POST",
+      "path": "/v1/webhooks/:id/test",
+      "tool": "webhooks_test",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "webhooks.deliveries",
+      "verb": "GET",
+      "path": "/v1/webhooks/:id/deliveries",
+      "tool": "webhooks_deliveries",
+      "fields": [
+        {
+          "name": "q",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "offset",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "after",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "before",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "imports.inspect",
+      "verb": "POST",
+      "path": "/v1/imports/inspect",
+      "tool": "imports_inspect",
+      "fields": [
+        {
+          "name": "source",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "apiKey",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "imports.create",
+      "verb": "POST",
+      "path": "/v1/imports",
+      "tool": "imports_create",
+      "fields": [
+        {
+          "name": "source",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "apiKey",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "resources",
+          "kind": "list",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "imports.get",
+      "verb": "GET",
+      "path": "/v1/imports/:id",
+      "tool": "imports_get",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "imports.list",
+      "verb": "GET",
+      "path": "/v1/imports",
+      "tool": "imports_list",
+      "fields": [
+        {
+          "name": "q",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "offset",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "after",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "before",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "status",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "imports.cancel",
+      "verb": "POST",
+      "path": "/v1/imports/:id/cancel",
+      "tool": "imports_cancel",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "images.add",
+      "verb": "POST",
+      "path": "/v1/images",
+      "tool": "images_add",
+      "fields": [
+        {
+          "name": "url",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "images.upload",
+      "verb": "POST",
+      "path": "/v1/images/upload",
+      "tool": "images_upload",
+      "fields": [
+        {
+          "name": "name",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "content",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "images.list",
+      "verb": "GET",
+      "path": "/v1/images",
+      "tool": "images_list",
+      "fields": [
+        {
+          "name": "q",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "offset",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "after",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "before",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "status",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "images.get",
+      "verb": "GET",
+      "path": "/v1/images/:id",
+      "tool": "images_get",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "images.remove",
+      "verb": "DELETE",
+      "path": "/v1/images/:id",
+      "tool": "images_remove",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "billing.plans",
+      "verb": "GET",
+      "path": "/v1/billing/plans",
+      "tool": "billing_plans",
+      "fields": []
+    },
+    {
+      "name": "billing.checkout",
+      "verb": "POST",
+      "path": "/v1/billing/checkout",
+      "tool": "billing_checkout",
+      "fields": [
+        {
+          "name": "planId",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "interval",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "billing.portal",
+      "verb": "POST",
+      "path": "/v1/billing/portal",
+      "tool": "billing_portal",
+      "fields": []
+    },
+    {
+      "name": "billing.invoices",
+      "verb": "GET",
+      "path": "/v1/billing/invoices",
+      "tool": "billing_invoices",
+      "fields": []
+    },
+    {
+      "name": "contacts.create",
+      "verb": "POST",
+      "path": "/v1/contacts",
+      "tool": "contacts_create",
+      "fields": [
+        {
+          "name": "email",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "firstName",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "lastName",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "status",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "properties",
+          "kind": "json",
+          "required": false
+        },
+        {
+          "name": "audienceIds",
+          "kind": "list",
+          "required": false
+        },
+        {
+          "name": "topics",
+          "kind": "json",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "contacts.list",
+      "verb": "GET",
+      "path": "/v1/contacts",
+      "tool": "contacts_list",
+      "fields": [
+        {
+          "name": "q",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "offset",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "after",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "before",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "audienceId",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "status",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "contacts.get",
+      "verb": "GET",
+      "path": "/v1/contacts/:id",
+      "tool": "contacts_get",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "contacts.update",
+      "verb": "PATCH",
+      "path": "/v1/contacts/:id",
+      "tool": "contacts_update",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "firstName",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "lastName",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "status",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "properties",
+          "kind": "json",
+          "required": false
+        },
+        {
+          "name": "topics",
+          "kind": "json",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "contacts.remove",
+      "verb": "DELETE",
+      "path": "/v1/contacts/:id",
+      "tool": "contacts_remove",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "contactProperties.create",
+      "verb": "POST",
+      "path": "/v1/contact-properties",
+      "tool": "contact_properties_create",
+      "fields": [
+        {
+          "name": "key",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "type",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "fallback",
+          "kind": "json",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "contactProperties.list",
+      "verb": "GET",
+      "path": "/v1/contact-properties",
+      "tool": "contact_properties_list",
+      "fields": [
+        {
+          "name": "q",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "offset",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "after",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "before",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "contactProperties.get",
+      "verb": "GET",
+      "path": "/v1/contact-properties/:id",
+      "tool": "contact_properties_get",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "contactProperties.update",
+      "verb": "PATCH",
+      "path": "/v1/contact-properties/:id",
+      "tool": "contact_properties_update",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "fallback",
+          "kind": "json",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "contactProperties.remove",
+      "verb": "DELETE",
+      "path": "/v1/contact-properties/:id",
+      "tool": "contact_properties_remove",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "topics.create",
+      "verb": "POST",
+      "path": "/v1/topics",
+      "tool": "topics_create",
+      "fields": [
+        {
+          "name": "name",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "description",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "defaultSubscription",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "visibility",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "topics.list",
+      "verb": "GET",
+      "path": "/v1/topics",
+      "tool": "topics_list",
+      "fields": [
+        {
+          "name": "q",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "offset",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "after",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "before",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "contact",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "topics.get",
+      "verb": "GET",
+      "path": "/v1/topics/:id",
+      "tool": "topics_get",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "topics.update",
+      "verb": "PATCH",
+      "path": "/v1/topics/:id",
+      "tool": "topics_update",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "name",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "description",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "visibility",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "topics.remove",
+      "verb": "DELETE",
+      "path": "/v1/topics/:id",
+      "tool": "topics_remove",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "suppressions.create",
+      "verb": "POST",
+      "path": "/v1/suppressions",
+      "tool": "suppressions_create",
+      "fields": [
+        {
+          "name": "email",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "suppressions.list",
+      "verb": "GET",
+      "path": "/v1/suppressions",
+      "tool": "suppressions_list",
+      "fields": [
+        {
+          "name": "q",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "reason",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "cursor",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "suppressions.remove",
+      "verb": "DELETE",
+      "path": "/v1/suppressions/:id",
+      "tool": "suppressions_remove",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "inbound.list",
+      "verb": "GET",
+      "path": "/v1/inbound",
+      "tool": "inbound_list",
+      "fields": [
+        {
+          "name": "q",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "offset",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "after",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "before",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "range",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "from",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "to",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "domain",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "inbound.get",
+      "verb": "GET",
+      "path": "/v1/inbound/:id",
+      "tool": "inbound_get",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "logs.list",
+      "verb": "GET",
+      "path": "/v1/logs",
+      "tool": "logs_list",
+      "fields": [
+        {
+          "name": "q",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "offset",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "after",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "before",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "range",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "from",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "to",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "method",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "outcome",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "keyId",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "resourceId",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "tool",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "logs.get",
+      "verb": "GET",
+      "path": "/v1/logs/:id",
+      "tool": "logs_get",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "workspace.get",
+      "verb": "GET",
+      "path": "/v1/workspace",
+      "tool": "workspace_get",
+      "fields": []
+    },
+    {
+      "name": "workspace.update",
+      "verb": "PATCH",
+      "path": "/v1/workspace",
+      "tool": "workspace_update",
+      "fields": [
+        {
+          "name": "name",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "unsubscribePage",
+          "kind": "json",
+          "required": false
+        },
+        {
+          "name": "billingEmail",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "replyTo",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "hostImages",
+          "kind": "flag",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "members.invite",
+      "verb": "POST",
+      "path": "/v1/members",
+      "tool": "members_invite",
+      "fields": [
+        {
+          "name": "email",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "name",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "role",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "members.list",
+      "verb": "GET",
+      "path": "/v1/members",
+      "tool": "members_list",
+      "fields": [
+        {
+          "name": "q",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "offset",
+          "kind": "number",
+          "required": false
+        },
+        {
+          "name": "after",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "before",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "role",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "status",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "members.update",
+      "verb": "PATCH",
+      "path": "/v1/members/:id",
+      "tool": "members_update",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "role",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "resend",
+          "kind": "flag",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "members.remove",
+      "verb": "DELETE",
+      "path": "/v1/members/:id",
+      "tool": "members_remove",
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "server.get",
+      "verb": "GET",
+      "path": "/v1/server",
+      "tool": "server_get",
+      "fields": []
+    },
+    {
+      "name": "account.get",
+      "verb": "GET",
+      "path": "/v1/account",
+      "tool": "account_get",
+      "fields": []
+    },
+    {
+      "name": "methods.list",
+      "verb": "GET",
+      "path": "/v1/methods",
+      "tool": "methods_list",
+      "fields": [
+        {
+          "name": "namespace",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "ask.send",
+      "verb": "POST",
+      "path": "/v1/ask",
+      "tool": null,
+      "fields": [
+        {
+          "name": "messages",
+          "kind": "json",
+          "required": true
+        },
+        {
+          "name": "page",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "run",
+          "kind": "json",
+          "required": false
+        }
+      ]
+    }
+  ],
+  "commandLine": {
+    "commands": [
+      "opensend emails send",
+      "opensend emails batch",
+      "opensend emails update",
+      "opensend emails cancel",
+      "opensend emails get",
+      "opensend emails list",
+      "opensend broadcasts create",
+      "opensend broadcasts update",
+      "opensend broadcasts send",
+      "opensend broadcasts test",
+      "opensend broadcasts duplicate",
+      "opensend broadcasts get",
+      "opensend broadcasts list",
+      "opensend broadcasts remove",
+      "opensend audiences create",
+      "opensend audiences list",
+      "opensend audiences get",
+      "opensend audiences update",
+      "opensend audiences remove",
+      "opensend audiences join",
+      "opensend audiences leave",
+      "opensend templates create",
+      "opensend templates get",
+      "opensend templates list",
+      "opensend templates update",
+      "opensend templates edit",
+      "opensend templates publish",
+      "opensend templates test",
+      "opensend templates render",
+      "opensend templates duplicate",
+      "opensend templates versions",
+      "opensend templates version",
+      "opensend templates restore",
+      "opensend templates remove",
+      "opensend templates starters",
+      "opensend templates starter",
+      "opensend automations create",
+      "opensend automations update",
+      "opensend automations publish",
+      "opensend automations pause",
+      "opensend automations resume",
+      "opensend automations test",
+      "opensend automations enroll",
+      "opensend automations duplicate",
+      "opensend automations get",
+      "opensend automations list",
+      "opensend automations remove",
+      "opensend runs list",
+      "opensend runs get",
+      "opensend runs cancel",
+      "opensend runs retry",
+      "opensend events send",
+      "opensend events create",
+      "opensend events list",
+      "opensend events get",
+      "opensend events update",
+      "opensend events remove",
+      "opensend metrics get",
+      "opensend domains create",
+      "opensend domains verify",
+      "opensend domains get",
+      "opensend domains list",
+      "opensend domains update",
+      "opensend domains remove",
+      "opensend api-keys create",
+      "opensend api-keys enroll",
+      "opensend api-keys list",
+      "opensend api-keys remove",
+      "opensend webhooks create",
+      "opensend webhooks list",
+      "opensend webhooks update",
+      "opensend webhooks remove",
+      "opensend webhooks test",
+      "opensend webhooks deliveries",
+      "opensend imports inspect",
+      "opensend imports create",
+      "opensend imports get",
+      "opensend imports list",
+      "opensend imports cancel",
+      "opensend images add",
+      "opensend images upload",
+      "opensend images list",
+      "opensend images get",
+      "opensend images remove",
+      "opensend billing plans",
+      "opensend billing checkout",
+      "opensend billing portal",
+      "opensend billing invoices",
+      "opensend contacts create",
+      "opensend contacts list",
+      "opensend contacts get",
+      "opensend contacts update",
+      "opensend contacts remove",
+      "opensend contact-properties create",
+      "opensend contact-properties list",
+      "opensend contact-properties get",
+      "opensend contact-properties update",
+      "opensend contact-properties remove",
+      "opensend topics create",
+      "opensend topics list",
+      "opensend topics get",
+      "opensend topics update",
+      "opensend topics remove",
+      "opensend suppressions create",
+      "opensend suppressions list",
+      "opensend suppressions remove",
+      "opensend inbound list",
+      "opensend inbound get",
+      "opensend logs list",
+      "opensend logs get",
+      "opensend workspace get",
+      "opensend workspace update",
+      "opensend members invite",
+      "opensend members list",
+      "opensend members update",
+      "opensend members remove",
+      "opensend server get",
+      "opensend account get",
+      "opensend methods list"
+    ],
+    "builtIns": [
+      {
+        "command": "login",
+        "switches": [
+          "help",
+          "json",
+          "noInput",
+          "withToken",
+          "noBrowser"
+        ],
+        "values": [
+          "profile",
+          "apiUrl"
+        ]
+      },
+      {
+        "command": "logout",
+        "switches": [
+          "help",
+          "json",
+          "all"
+        ],
+        "values": [
+          "profile"
+        ]
+      },
+      {
+        "command": "whoami",
+        "switches": [
+          "help",
+          "json"
+        ],
+        "values": [
+          "profile"
+        ]
+      },
+      {
+        "command": "profile",
+        "switches": [
+          "help",
+          "json"
+        ],
+        "values": []
+      },
+      {
+        "command": "commands",
+        "switches": [
+          "help",
+          "json"
+        ],
+        "values": []
+      },
+      {
+        "command": "help",
+        "switches": [
+          "json"
+        ],
+        "values": []
+      },
+      {
+        "command": "api",
+        "switches": [
+          "help",
+          "json",
+          "dryRun",
+          "yes",
+          "noInput"
+        ],
+        "values": [
+          "profile",
+          "input"
+        ]
+      },
+      {
+        "command": "mcp",
+        "switches": [
+          "help",
+          "json"
+        ],
+        "values": [
+          "profile"
+        ]
+      },
+      {
+        "command": "completion",
+        "switches": [
+          "help"
+        ],
+        "values": []
+      }
+    ],
+    "globalSwitches": [
+      "help",
+      "json",
+      "yes",
+      "dryRun",
+      "all",
+      "noInput"
+    ],
+    "globalValues": [
+      "profile",
+      "input",
+      "max"
+    ],
+    "exits": [
+      {
+        "code": 0,
+        "error": null
+      },
+      {
+        "code": 1,
+        "error": "failed"
+      },
+      {
+        "code": 2,
+        "error": "usage"
+      },
+      {
+        "code": 3,
+        "error": "signed_out"
+      },
+      {
+        "code": 4,
+        "error": "not_found"
+      },
+      {
+        "code": 5,
+        "error": "rate_limited"
+      },
+      {
+        "code": 6,
+        "error": "unreachable"
+      },
+      {
+        "code": 7,
+        "error": "unconfirmed"
+      },
+      {
+        "code": 130,
+        "error": null
+      }
+    ]
+  },
+  "sdkCodes": [
+    "missing_api_key",
+    "missing_parameter",
+    "network_error",
+    "timeout",
+    "unexpected_response",
+    "invalid_signature",
+    "aborted",
+    "invalid_option",
+    "browser_refused"
+  ]
+}
