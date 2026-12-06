@@ -1,10 +1,10 @@
 import { HomepageClosing } from '@/components/homepage/homepage-closing'
 import { HomepageDivider } from '@/components/homepage/homepage-divider'
 import { HomepageFrame } from '@/components/homepage/homepage-frame'
-import { HomepagePricingCompare } from '@/components/homepage/homepage-pricing-compare'
 import { HomepagePricingHead } from '@/components/homepage/homepage-pricing-head'
 import { HomepagePricingIncluded } from '@/components/homepage/homepage-pricing-included'
 import { HomepagePricingPlans } from '@/components/homepage/homepage-pricing-plans'
+import { HomepagePricingRivals } from '@/components/homepage/homepage-pricing-rivals'
 import { HomepagePricingTable } from '@/components/homepage/homepage-pricing-table'
 import { HomepagePricingVolume } from '@/components/homepage/homepage-pricing-volume'
 import { HomepageQuestions } from '@/components/homepage/homepage-questions'
@@ -33,12 +33,12 @@ export function HomepagePricingPage() {
           summaries={HOMEPAGE_PRICING_VOLUMES.map((volume) => homepageFitLine(interval, volume))}
           onStepChange={setStep}
         />
-        <HomepagePricingCompare emails={emails} />
         <HomepagePricingPlans interval={interval} emails={emails} />
       </HomepageSection>
       <HomepageDivider />
       <HomepagePricingTable />
       <HomepagePricingIncluded />
+      <HomepagePricingRivals />
       <HomepageQuestions
         lead={m['homepage.pricing.questionsLead']()}
         rest={m['homepage.pricing.questionsRest']()}

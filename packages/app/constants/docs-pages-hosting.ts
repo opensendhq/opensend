@@ -1,5 +1,7 @@
 import {
   DOCS_BASH,
+  DOCS_KEY_ENV,
+  DOCS_TS,
   DOCS_URL_ENV,
   docsCode,
   docsList,
@@ -8,10 +10,14 @@ import {
   docsTable,
   docsText,
 } from '@/constants/docs'
+import { SITE_SERVER_MEASURE, SITE_SERVER_SIZES, siteGigabytesPerMillion } from '@/constants/site-server-size'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { APP_NAME, APP_SLUG } from '@repo/api/constants/app-config'
 import {
+  PRODUCT_CLASS,
+  PRODUCT_KEY_PREFIX,
   PRODUCT_NAME,
+  PRODUCT_PACKAGE,
   PRODUCT_SERVER_COMMAND,
   PRODUCT_SERVER_PACKAGE,
   PRODUCT_SLUG,
@@ -47,6 +53,17 @@ ${DOCS_HOSTING_COMMAND} restart
 ${DOCS_HOSTING_COMMAND} upgrade`
 
 export const DOCS_HOSTING_MAIL_FROM: string = `MAIL_FROM="Acme <hello@mail.example.com>"`
+
+export const DOCS_HOSTING_ADDRESS: string = 'https://mail.example.com'
+
+export const DOCS_HOSTING_SDK: string = `import { ${PRODUCT_CLASS} } from '${PRODUCT_PACKAGE}'
+
+const ${PRODUCT_SLUG} = new ${PRODUCT_CLASS}(process.env.${DOCS_KEY_ENV}, { baseUrl: '${DOCS_HOSTING_ADDRESS}' })`
+
+export const DOCS_HOSTING_CLIENTS_ENV: string = `export ${DOCS_KEY_ENV}=${PRODUCT_KEY_PREFIX}...
+export ${DOCS_URL_ENV}=${DOCS_HOSTING_ADDRESS}`
+
+export const DOCS_HOSTING_CLI_LOGIN: string = `${PRODUCT_SLUG} login --api-url ${DOCS_HOSTING_ADDRESS}`
 
 export const DOCS_PAGE_HOSTING: DocsPage = {
   slug: 'self-hosting',
@@ -93,6 +110,30 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           'A name that points at it with an A record, such as `mail.example.com`. People open the dashboard there, and programs call the API there.',
           'Ports 80 and 443 open, for the certificate and for `https`.',
           'For your own engine: port 25 open in both directions, and a PTR record that names the server for its address. Many hosting companies keep port 25 closed on a new account until you ask them.',
+        ),
+      ],
+    },
+    {
+      id: 'size',
+      title: 'Server size',
+      blocks: [
+        docsTable(
+          'What the server needs',
+          ['', 'To start', 'With room to grow'],
+          [
+            ['CPU', `${SITE_SERVER_SIZES.SMALLEST.cpus} vCPU`, `${SITE_SERVER_SIZES.RECOMMENDED.cpus} vCPU`],
+            ['Memory', `${SITE_SERVER_SIZES.SMALLEST.memoryGb} GB`, `${SITE_SERVER_SIZES.RECOMMENDED.memoryGb} GB`],
+            ['Disk', `${SITE_SERVER_SIZES.SMALLEST.diskGb} GB SSD`, `${SITE_SERVER_SIZES.RECOMMENDED.diskGb} GB SSD`],
+          ],
+        ),
+        docsText(
+          `The smallest plan of most hosts is enough to start. Measured on ${SITE_SERVER_MEASURE.day} with test emails, the server held about ${SITE_SERVER_MEASURE.idleMb} MB of memory at rest and ${SITE_SERVER_MEASURE.peakMb} MB while it answered ${SITE_SERVER_MEASURE.parallel} requests at a time, and one core took about ${SITE_SERVER_MEASURE.emailsPerSecond} emails a second. Sending through ${APP_NAME} waits on the network far more than on the server.`,
+        ),
+        docsText(
+          `Nothing is deleted by itself, so the disk grows with what you send: about ${siteGigabytesPerMillion(SITE_SERVER_MEASURE.emailBytes)} GB for every million emails, which counts each email, its events and the request that sent it, and ${siteGigabytesPerMillion(SITE_SERVER_MEASURE.contactBytes)} GB for every million contacts, plus the attachments and the images you keep. All of it is in the one folder, so watch its size and back it up.`,
+        ),
+        docsNote(
+          'The sending engine is not in these numbers. It needs port 25 and memory of its own, and this page will say how much once it is released.',
         ),
       ],
     },
@@ -268,6 +309,22 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
         docsText(
           `To send through ${APP_NAME} instead, set \`${DOCS_HOSTING_PLATFORM_KEY}\` and add the domain the same way. The records are then the ones ${APP_NAME} asks for.`,
         ),
+      ],
+    },
+    {
+      id: 'clients',
+      title: 'The SDK and the command line',
+      blocks: [
+        docsText(
+          `Both talk to our cloud unless you name your server. Give them the address people open your dashboard at, your \`SERVER_URL\`, and a key made in your server's dashboard: a key of our cloud does not work there. They add \`/v1\` themselves.`,
+        ),
+        docsCode(DOCS_TS, DOCS_HOSTING_SDK),
+        docsText(
+          `Or leave the code alone and set two variables, which the SDK and the command line both read. What you pass in the code wins over them.`,
+        ),
+        docsCode(DOCS_BASH, DOCS_HOSTING_CLIENTS_ENV),
+        docsText('The command line also signs in to your server from the browser:'),
+        docsCode(DOCS_BASH, DOCS_HOSTING_CLI_LOGIN),
       ],
     },
     {

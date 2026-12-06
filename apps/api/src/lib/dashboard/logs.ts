@@ -4,6 +4,7 @@ import {
   DASHBOARD_EFFECTS,
   DASHBOARD_HTTP_METHODS,
   DASHBOARD_LOG_OUTCOMES,
+  DASHBOARD_MODES,
   DASHBOARD_NAMESPACES,
   DASHBOARD_OBJECTS,
   DASHBOARD_RPC_METHODS,
@@ -42,6 +43,9 @@ export const logView = z.object({
     .describe('`success` for a 2xx answer, `client_error` for 4xx, `server_error` for 5xx.'),
   durationMs: z.number().nonnegative().describe('How long the request took, in milliseconds.'),
   keyId: z.string().nullable().describe('The id of the API key that made it, or `null`.'),
+  mode: z
+    .nativeEnum({ ...DASHBOARD_MODES })
+    .describe('`test` when a test key made the request, otherwise `live`.'),
   userAgent: z.string().describe('What the client called itself.'),
   requestId: z
     .string()
@@ -101,6 +105,7 @@ export const logViewOf = (row: DashboardLogRow): z.input<typeof logView> => ({
   outcome: row.outcome,
   durationMs: row.durationMs,
   keyId: row.keyId,
+  mode: row.mode,
   userAgent: row.userAgent,
   requestId: row.requestId,
   error: row.error,
@@ -160,12 +165,11 @@ export const logDetailsOf = async (
   }
 }
 
-const toolCallIn = (payload: unknown): Record<string, unknown> | null => {
-  for (const message of Array.isArray(payload) ? payload : [payload]) {
-    if (isRecord(message) && message.method === DASHBOARD_RPC_METHODS.TOOLS_CALL) return message
-  }
-  return null
-}
+const toolCallsIn = (payload: unknown): Record<string, unknown>[] =>
+  (Array.isArray(payload) ? payload : [payload]).filter(
+    (message): message is Record<string, unknown> =>
+      isRecord(message) && message.method === DASHBOARD_RPC_METHODS.TOOLS_CALL,
+  )
 
 const answerTo = (body: unknown, id: unknown): Record<string, unknown> | null => {
   for (const answer of Array.isArray(body) ? body : [body]) {
@@ -174,25 +178,34 @@ const answerTo = (body: unknown, id: unknown): Record<string, unknown> | null =>
   return null
 }
 
+const toolCallDetails = (
+  call: Record<string, unknown>,
+  body: unknown,
+  changes: (tool: string) => boolean,
+): DashboardLogDetails => {
+  const tool = isRecord(call.params) ? textIn(call.params, 'name') : null
+  if (!tool) return DASHBOARD_LOG_NO_DETAILS
+  const named: DashboardLogDetails = { ...DASHBOARD_LOG_NO_DETAILS, tool }
+  const answer = answerTo(body, call.id)
+  const result = answer && isRecord(answer.result) ? answer.result : null
+  const content = result && isRecord(result.structuredContent) ? result.structuredContent : null
+  if (!result || !content) return named
+  if (result.isError === true) return { ...named, error: logErrorOf(content) }
+  return changes(tool) ? { ...named, ...logResourceOf(content) } : named
+}
+
 export const logToolDetailsOf = async (
   payload: unknown,
   response: Response,
   changes: (tool: string) => boolean,
-): Promise<DashboardLogDetails> => {
-  const call = toolCallIn(payload)
-  const tool = call && isRecord(call.params) ? textIn(call.params, 'name') : null
-  if (!call || !tool) return DASHBOARD_LOG_NO_DETAILS
-  const named: DashboardLogDetails = { ...DASHBOARD_LOG_NO_DETAILS, tool }
-  try {
-    const answer = answerTo(await response.clone().json(), call.id)
-    const result = answer && isRecord(answer.result) ? answer.result : null
-    const content = result && isRecord(result.structuredContent) ? result.structuredContent : null
-    if (!result || !content) return named
-    if (result.isError === true) return { ...named, error: logErrorOf(content) }
-    return changes(tool) ? { ...named, ...logResourceOf(content) } : named
-  } catch {
-    return named
-  }
+): Promise<DashboardLogDetails[]> => {
+  const calls = toolCallsIn(payload)
+  if (calls.length === 0) return [DASHBOARD_LOG_NO_DETAILS]
+  const body: unknown = await response
+    .clone()
+    .json()
+    .catch(() => null)
+  return calls.map((call) => toolCallDetails(call, body, changes))
 }
 
 export const listLogs = (context: DashboardContext, input: z.output<typeof logListInput>) =>

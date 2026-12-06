@@ -32,6 +32,7 @@ import {
   DASHBOARD_RUN_STEPS_MAX,
   DASHBOARD_RUN_STEP_SEPARATOR,
   DASHBOARD_RUN_WAIT_FIELD,
+  DASHBOARD_SANDBOX_SIGNAL_DEPTH,
   DASHBOARD_SIDE_EFFECT_STEPS,
   DASHBOARD_STEP_DETAIL_MAX,
   DASHBOARD_STEP_GONE,
@@ -47,6 +48,7 @@ import {
   DASHBOARD_COLLECTIONS,
   DASHBOARD_CONTACT_STATUSES,
   DASHBOARD_ID_PREFIXES,
+  DASHBOARD_MODES,
   DASHBOARD_WEBHOOK_EVENTS,
 } from '#api/constants/dashboard-sets'
 import { DASHBOARD_SQL_FIND_MAX } from '#api/constants/dashboard-sql'
@@ -80,6 +82,7 @@ import {
 } from '#api/lib/dashboard/automation-values'
 import { contactByEmail, membersOf } from '#api/lib/dashboard/contact-rows'
 import { isoOf } from '#api/lib/dashboard/page'
+import { sandboxOutcomeOf } from '#api/lib/dashboard/sandbox'
 import { createLog } from '#api/lib/log'
 import type {
   DashboardAutomationRow,
@@ -852,6 +855,14 @@ export const systemSignal = async (
   }
 }
 
+const activityDepthOf = (email: DashboardEmailRow): number => {
+  if (email.mode === DASHBOARD_MODES.TEST) return DASHBOARD_SANDBOX_SIGNAL_DEPTH
+  return email.automation ? email.automation.depth + 1 : 0
+}
+
+const activityHeard = (email: DashboardEmailRow, recipient: string): boolean =>
+  email.mode !== DASHBOARD_MODES.TEST || sandboxOutcomeOf(recipient) !== null
+
 export const emailActivity = async (
   store: DashboardStore,
   ports: DashboardPorts,
@@ -868,22 +879,24 @@ export const emailActivity = async (
   if (origin && counter && first) {
     countStep(session, email.workspaceId, origin.id, origin.stepId, counter, 1)
   }
-  try {
-    await signalled(session, {
-      workspaceId: email.workspaceId,
-      name,
-      email: recipient.toLowerCase(),
-      contactId: null,
-      audienceId: null,
-      data: { email_id: email.id, subject: email.subject, from: email.from },
-      depth: origin ? origin.depth + 1 : 0,
-    })
-  } catch (error) {
-    log.error('signal_failed', {
-      workspaceId: email.workspaceId,
-      name,
-      error: error instanceof Error ? error.message : String(error),
-    })
+  if (activityHeard(email, recipient)) {
+    try {
+      await signalled(session, {
+        workspaceId: email.workspaceId,
+        name,
+        email: recipient.toLowerCase(),
+        contactId: null,
+        audienceId: null,
+        data: { email_id: email.id, subject: email.subject, from: email.from },
+        depth: activityDepthOf(email),
+      })
+    } catch (error) {
+      log.error('signal_failed', {
+        workspaceId: email.workspaceId,
+        name,
+        error: error instanceof Error ? error.message : String(error),
+      })
+    }
   }
   await flushCounts(session)
 }

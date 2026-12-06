@@ -4,6 +4,7 @@ import { DashboardDesignRail } from '@/components/dashboard/dashboard-design-rai
 import { DashboardStudioField } from '@/components/dashboard/dashboard-studio-field'
 import {
   DASHBOARD_EDITOR_BAR_CLASS,
+  DASHBOARD_EDITOR_TABS_LIST_CLASS,
   DASHBOARD_EDITOR_PANEL_CLASS,
   DASHBOARD_EDITOR_SCROLL_AREA_CLASS,
   DASHBOARD_EDITOR_SCROLL_PANEL_CLASS,
@@ -47,7 +48,7 @@ import type { DashboardDesignTab } from '@/types/types/dashboard-design'
 import { DASHBOARD_TEXT_MAX } from '@repo/api/constants/dashboard'
 import { FieldDraftReset } from '@repo/ui/components/field-draft-reset'
 import { ScrollFade } from '@repo/ui/components/scroll-fade'
-import { SegmentedTabs, TabsContent } from '@repo/ui/components/segmented-tabs'
+import { PageTabs, TabsContent } from '@repo/ui/components/page-tabs'
 import { SegmentedToggle } from '@repo/ui/components/segmented-toggle'
 import { EMAIL_FRAME_SCHEMES, EMAIL_PREVIEW_DEVICES } from '@repo/ui/constants/mail'
 import { SEGMENTED_TABS_SIZES } from '@repo/ui/constants/ui'
@@ -84,9 +85,8 @@ export function DashboardDesignEditor({
 
   return (
     <FieldDraftReset.Provider value={editor.revision}>
-      <SegmentedTabs
+      <PageTabs
         items={tabs}
-        size={SEGMENTED_TABS_SIZES.PANEL}
         value={tab}
         onValueChange={(next) => {
           if (next !== DASHBOARD_DESIGN_TABS.DESIGN) onSubmit()
@@ -95,6 +95,7 @@ export function DashboardDesignEditor({
         aria-label={tabsLabel}
         className={DASHBOARD_EDITOR_TABS_CLASS}
         barClassName={DASHBOARD_EDITOR_BAR_CLASS}
+        listClassName={DASHBOARD_EDITOR_TABS_LIST_CLASS}
         trailing={
           designing ? (
             <div className="flex items-center gap-1.5">
@@ -228,7 +229,7 @@ export function DashboardDesignEditor({
             </div>
           </ScrollFade>
         </TabsContent>
-      </SegmentedTabs>
+      </PageTabs>
     </FieldDraftReset.Provider>
   )
 }

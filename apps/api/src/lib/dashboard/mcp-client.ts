@@ -2,6 +2,7 @@ import {
   DASHBOARD_API_VERSION,
   DASHBOARD_MCP_CHECK_KEY,
   DASHBOARD_MCP_CLIENT,
+  DASHBOARD_MCP_EFFECT_KEY,
   DASHBOARD_MCP_METHOD_KEY,
   DASHBOARD_MCP_SILENT,
   DASHBOARD_MCP_STARTED,
@@ -20,6 +21,7 @@ import type {
 import type { DashboardMcpTransport } from '#api/types/types/dashboard-ask'
 import type { DashboardEffect } from '#api/types/types/dashboard-sets'
 import { z } from 'zod'
+import { valuesOf } from '#api/constants/sets'
 
 const startShape = z.object({
   instructions: z.string().optional(),
@@ -59,6 +61,11 @@ const effectOf = (hints: z.output<typeof hintsShape> | undefined): DashboardEffe
   return hints.openWorldHint === false ? DASHBOARD_EFFECTS.WRITE : DASHBOARD_EFFECTS.SEND
 }
 
+const effectIn = (meta: Record<string, unknown> | undefined): DashboardEffect | undefined => {
+  const given = meta?.[DASHBOARD_MCP_EFFECT_KEY]
+  return valuesOf(DASHBOARD_EFFECTS).find((effect) => effect === given)
+}
+
 const toolOf = (tool: z.output<typeof toolShape>): DashboardMcpTool => {
   const call = tool._meta?.[DASHBOARD_MCP_METHOD_KEY]
   return {
@@ -67,7 +74,7 @@ const toolOf = (tool: z.output<typeof toolShape>): DashboardMcpTool => {
     title: tool.title ?? tool.name,
     description: tool.description ?? '',
     inputSchema: tool.inputSchema,
-    effect: effectOf(tool.annotations),
+    effect: effectIn(tool._meta) ?? effectOf(tool.annotations),
   }
 }
 

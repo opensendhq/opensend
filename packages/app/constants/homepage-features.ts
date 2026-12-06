@@ -1,17 +1,28 @@
 import { HOMEPAGE_SITE_MENUS } from '@/constants/homepage-site'
 import type { HomepageSiteLink } from '@/types/interfaces/homepage'
+import { m } from '@repo/messages/paraglide/messages'
 
 export const HOMEPAGE_FEATURE_IDS: string[] = [
   'email-api',
-  'inbound',
-  'domains',
-  'audiences',
-  'suppressions',
-  'webhooks',
-  'api-keys',
-  'logs',
   'migrate',
+  'templates',
+  'webhooks',
+  'inbound',
+  'sandbox',
+  'broadcasts',
+  'audiences',
+  'automations',
+  'domains',
+  'suppressions',
+  'smtp',
+  'api-keys',
+  'metrics',
+  'logs',
 ]
+
+export const HOMEPAGE_FEATURE_TITLES: Record<string, () => string> = {
+  sandbox: () => m['homepage.features.testMode'](),
+}
 
 export const HOMEPAGE_SITE_LINKS: HomepageSiteLink[] = HOMEPAGE_SITE_MENUS.flatMap((menu) =>
   menu.groups.flatMap((group) => group.links),

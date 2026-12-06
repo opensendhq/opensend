@@ -5,14 +5,22 @@ import {
 } from '#ui/components/dropdown-menu'
 import { FilterTriggerLabel } from '#ui/components/filter-trigger-label'
 import type { FilterMenuProps } from '#ui/types/interfaces/ui'
-import { filterTriggerClass } from '#ui/lib/filter-trigger-label'
+import { CONTROL_TRIGGER_WIDTHS } from '#ui/constants/ui'
+import { controlTriggerVariants } from '#ui/lib/control-trigger'
 
-export function FilterMenu({ label, text, icon, compact = false, children }: FilterMenuProps) {
+export function FilterMenu({
+  label,
+  text,
+  icon,
+  size,
+  width = CONTROL_TRIGGER_WIDTHS.FIT,
+  children,
+}: FilterMenuProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={label}
-        className={filterTriggerClass(compact ? 'h-8' : undefined)}
+        className={controlTriggerVariants({ size, width })}
       >
         <FilterTriggerLabel text={text} icon={icon} />
       </DropdownMenuTrigger>

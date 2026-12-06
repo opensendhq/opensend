@@ -24,3 +24,24 @@ export interface SiteSelfHostServicesProps {
   linked?: boolean
   className?: string
 }
+
+export interface SiteServerSize {
+  cpus: number
+  memoryGb: number
+  diskGb: number
+}
+
+export interface SiteServerSizes {
+  SMALLEST: SiteServerSize
+  RECOMMENDED: SiteServerSize
+}
+
+export interface SiteServerMeasure {
+  day: string
+  idleMb: number
+  peakMb: number
+  parallel: number
+  emailsPerSecond: number
+  emailBytes: number
+  contactBytes: number
+}

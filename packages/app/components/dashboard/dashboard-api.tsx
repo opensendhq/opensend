@@ -39,7 +39,7 @@ import { EmptySlot } from '@repo/ui/components/empty-slot'
 import { Hint } from '@repo/ui/components/hint'
 import { LedeSkeleton } from '@repo/ui/components/lede-skeleton'
 import { ScrollFade } from '@repo/ui/components/scroll-fade'
-import { SegmentedTabs, TabsContent } from '@repo/ui/components/segmented-tabs'
+import { PageTabs, TabsContent } from '@repo/ui/components/page-tabs'
 import {
   API_REFERENCE_BODY_CLASS,
   API_REFERENCE_PANEL_CLASS,
@@ -49,7 +49,7 @@ import {
   SHELL_PANEL_SURFACE_CLASS,
   SHELL_PANEL_TITLE_CLASS,
 } from '@repo/ui/constants/shell'
-import { SEGMENTED_TABS_SIZES, TONE_VALUES } from '@repo/ui/constants/ui'
+import { TONE_VALUES } from '@repo/ui/constants/ui'
 import { retryAction } from '@repo/ui/lib/empty-slot'
 import { cn } from '@repo/ui/lib/utils'
 import { useQuery } from '@tanstack/react-query'
@@ -136,14 +136,13 @@ export function DashboardApi({ screen, subject, onClose }: DashboardApiProps) {
           <LedeSkeleton />
         </div>
       ) : (
-        <SegmentedTabs
+        <PageTabs
           items={tabs}
-          size={SEGMENTED_TABS_SIZES.PANEL}
           value={tab}
           onValueChange={setTab}
           aria-label={DASHBOARD_API_TABS_LABEL}
           className="flex min-h-0 flex-1 flex-col"
-          listClassName="mx-4 mb-3 shrink-0"
+          listClassName="shrink-0 px-4"
         >
           <TabsContent value={tab} className={API_REFERENCE_PANEL_CLASS}>
             {tab === DASHBOARD_API_TABS.SDKS ? (
@@ -169,7 +168,7 @@ export function DashboardApi({ screen, subject, onClose }: DashboardApiProps) {
               </ScrollFade>
             )}
           </TabsContent>
-        </SegmentedTabs>
+        </PageTabs>
       )}
     </section>
   )

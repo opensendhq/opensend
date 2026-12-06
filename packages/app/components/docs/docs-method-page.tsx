@@ -32,6 +32,7 @@ import { CodeSamples } from '@repo/ui/components/code-samples'
 import { CopyButton } from '@repo/ui/components/copy-button'
 import { ScopeChip } from '@repo/ui/components/scope-chip'
 import { Separator } from '@repo/ui/components/separator'
+import { useScrollTrap } from '@repo/ui/hooks/use-scroll-trap'
 import { cn } from '@repo/ui/lib/utils'
 import { useState } from 'react'
 import { useLocation } from 'react-router'
@@ -39,6 +40,7 @@ import { useLocation } from 'react-router'
 export function DocsMethodPage({ method, face, resource }: DocsMethodPageProps) {
   const { pathname } = useLocation()
   const [trying, setTrying] = useState(false)
+  const examples = useScrollTrap<HTMLDivElement>()
   const sections = docsFieldSections(face, method)
   const overHttp = face === DOCS_FACES.REST
   const tried = overHttp && !method.signedIn
@@ -86,13 +88,13 @@ export function DocsMethodPage({ method, face, resource }: DocsMethodPageProps) 
           <div className="text-muted-foreground mt-4 flex flex-wrap items-center gap-2 text-[13px]">
             <span>{m['docs.method.scope']()}</span>
             <ScopeChip scope={method.scope} />
-            {face === DOCS_FACES.MCP && effect ? (
+            {(face === DOCS_FACES.MCP || face === DOCS_FACES.CLI) && effect ? (
               <Badge variant={DOCS_EFFECT_BADGES[method.effect]}>{effect()}</Badge>
             ) : null}
             {method.signedIn ? (
               <Badge variant="outlineWarn">{m['docs.method.signedIn']()}</Badge>
             ) : null}
-            {face === DOCS_FACES.SDK ? (
+            {face === DOCS_FACES.SDK && method.command ? (
               <span className="flex min-w-0 items-center gap-2 sm:ml-2">
                 <span>{m['docs.method.command']()}</span>
                 <code className={cn(DOCS_CODE_CLASS, 'truncate')}>{method.command}</code>
@@ -108,7 +110,9 @@ export function DocsMethodPage({ method, face, resource }: DocsMethodPageProps) 
         </div>
       </header>
       <aside className="min-w-0 xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:border-l">
-        <div className="grid grid-cols-1 gap-4 px-6 pb-4 sm:px-10 lg:px-14 xl:sticky xl:top-14 xl:max-h-[calc(100dvh-3.5rem)] xl:overflow-y-auto xl:p-6">
+        <div
+          ref={examples}
+          className="grid grid-cols-1 gap-4 px-6 pb-4 sm:px-10 lg:px-14 xl:sticky xl:top-14 xl:max-h-[calc(100dvh-3.5rem)] xl:overflow-y-auto xl:overscroll-contain xl:p-6">
           <CodeSamples samples={docsFaceSamples(face, method)} />
           <CodeFigure
             code={method.example.response}

@@ -3,6 +3,7 @@ import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_ACCESS_SCOPES } from '#api/constants/dashboard'
 import { fillPath } from '#api/constants/paths'
 import { dashboardToolName } from '#api/lib/dashboard/catalog'
+import { dashboardToolOf } from '#api/lib/dashboard/mcp'
 import { dashboardMethods, dashboardToolMethods } from '#api/lib/dashboard/methods'
 import { dashboardPorts } from '#api/lib/dashboard/ports'
 import { demoSeed } from '#api/lib/dashboard/seed'
@@ -27,9 +28,12 @@ const STORES: Record<string, () => DashboardStore> = {
 
 let makeStore = STORES.memory!
 
-const appWith = (lookup: DashboardPorts['lookup'] = async () => []) => {
+const appWith = (
+  lookup: DashboardPorts['lookup'] = async () => [],
+  extra: Partial<DashboardPorts> = {},
+) => {
   const store = makeStore()
-  const ports: DashboardPorts = { ...dashboardPorts(), lookup }
+  const ports: DashboardPorts = { ...dashboardPorts(), lookup, ...extra }
   const app = dashboardGroupApp({ store: () => store, ports: () => ports, auth: () => null, platform: () => null })
   const call = async (env: DashboardEnv, method: string, path: string, body?: unknown, token?: string) => {
     const answer = await app.fetch(
@@ -45,7 +49,7 @@ const appWith = (lookup: DashboardPorts['lookup'] = async () => []) => {
     )
     return { status: answer.status, body: (await answer.json()) as any }
   }
-  return { store, call }
+  return { store, call, app }
 }
 
 describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind) => {
@@ -575,6 +579,25 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
     expect(seeded.body.requestId).toBe('req_07')
   })
 
+  test('a log says whether a test key or a live key made the request', async () => {
+    const { call } = appWith()
+    const live = await call(DEMO, 'POST', API_PATHS.DASHBOARD_API_KEYS, { name: 'Live', access: 'sending' })
+    const trial = await call(DEMO, 'POST', API_PATHS.DASHBOARD_API_KEYS, {
+      name: 'Trial',
+      access: 'sending',
+      mode: 'test',
+    })
+    expect(trial.body.mode).toBe('test')
+    await call(CLOSED, 'GET', API_PATHS.DASHBOARD_DOMAINS, undefined, live.body.token)
+    await call(CLOSED, 'GET', API_PATHS.DASHBOARD_DOMAINS, undefined, trial.body.token)
+    const byLive = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_LOGS}?keyId=${live.body.id}`)
+    const byTrial = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_LOGS}?keyId=${trial.body.id}`)
+    expect(byLive.body.data.map((log: any) => log.mode)).toEqual(['live'])
+    expect(byTrial.body.data.map((log: any) => log.mode)).toEqual(['test'])
+    const seeded = await call(DEMO, 'GET', fillPath(API_PATHS.DASHBOARD_LOG, { id: 'log_07' }))
+    expect(seeded.body.mode).toBe('live')
+  })
+
   test('a log names the tool an agent called, what it made and why a tool call failed', async () => {
     const { call } = appWith()
     const key = await call(DEMO, 'POST', API_PATHS.DASHBOARD_API_KEYS, { name: 'Agent', access: 'full' })
@@ -694,7 +717,7 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
     expect(hello.body.result.serverInfo.name).toBe('opensend')
     expect(hello.body.result.capabilities.experimental['opensend/check']).toEqual({})
     const newer = await rpc({ jsonrpc: '2.0', id: 2, method: 'initialize', params: { protocolVersion: '2099-01-01' } })
-    expect(newer.body.result.protocolVersion).toBe('2025-06-18')
+    expect(newer.body.result.protocolVersion).toBe('2025-11-25')
     const listed = await rpc({ jsonrpc: '2.0', id: 'a', method: 'tools/list' })
     const tools = listed.body.result.tools
     expect(tools).toHaveLength(dashboardToolMethods().length)
@@ -709,7 +732,7 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
       expect.objectContaining({ readOnlyHint: false, destructiveHint: true }),
     )
     expect(tools.find((tool: any) => tool.name === 'domains_list').annotations.readOnlyHint).toBe(true)
-    expect(remove._meta).toEqual({ 'opensend/method': 'domains.remove' })
+    expect(remove._meta).toEqual({ 'opensend/method': 'domains.remove', 'opensend/effect': 'destroy' })
     expect(tools.map((tool: any) => tool._meta['opensend/method']).sort()).toEqual(
       dashboardToolMethods().map((method) => method.name).sort(),
     )
@@ -843,6 +866,192 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
     expect(sent.body.result.structuredContent.status).toBe('queued')
     const logs = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_LOGS}?q=mcp`)
     expect(logs.body.total).toBe(4)
+  })
+
+  test('tells MCP clients what each tool changes, sends or reaches, in the newest protocol', async () => {
+    const changes: Record<string, number[]> = {
+      emails_send: [1, 0, 1],
+      emails_batch: [1, 0, 1],
+      emails_update: [1, 1, 0],
+      emails_cancel: [1, 1, 0],
+      broadcasts_create: [0, 0, 0],
+      broadcasts_update: [1, 1, 0],
+      broadcasts_send: [1, 0, 1],
+      broadcasts_test: [1, 0, 1],
+      broadcasts_duplicate: [0, 0, 0],
+      broadcasts_remove: [1, 1, 0],
+      audiences_create: [0, 0, 0],
+      audiences_update: [1, 1, 0],
+      audiences_remove: [1, 1, 0],
+      audiences_join: [0, 0, 0],
+      audiences_leave: [1, 1, 0],
+      templates_create: [0, 0, 0],
+      templates_update: [1, 1, 0],
+      templates_edit: [1, 0, 0],
+      templates_publish: [1, 1, 0],
+      templates_test: [1, 0, 1],
+      templates_duplicate: [0, 0, 0],
+      templates_restore: [1, 1, 0],
+      templates_remove: [1, 1, 0],
+      automations_create: [0, 0, 0],
+      automations_update: [1, 1, 0],
+      automations_publish: [1, 1, 0],
+      automations_pause: [1, 1, 0],
+      automations_resume: [1, 1, 0],
+      automations_test: [1, 0, 1],
+      automations_enroll: [1, 0, 1],
+      automations_duplicate: [0, 0, 0],
+      automations_remove: [1, 1, 0],
+      runs_cancel: [1, 1, 0],
+      runs_retry: [1, 0, 1],
+      events_send: [1, 0, 1],
+      events_create: [0, 0, 0],
+      events_update: [1, 1, 0],
+      events_remove: [1, 1, 0],
+      domains_create: [0, 0, 0],
+      domains_verify: [0, 1, 1],
+      domains_update: [1, 1, 0],
+      domains_remove: [1, 1, 0],
+      api_keys_create: [1, 0, 0],
+      api_keys_enroll: [1, 0, 0],
+      api_keys_remove: [1, 1, 0],
+      webhooks_create: [1, 0, 0],
+      webhooks_update: [1, 1, 0],
+      webhooks_remove: [1, 1, 0],
+      webhooks_test: [0, 0, 1],
+      imports_inspect: [0, 0, 1],
+      imports_create: [0, 0, 1],
+      imports_cancel: [1, 1, 1],
+      images_add: [0, 0, 1],
+      images_upload: [0, 0, 0],
+      images_remove: [1, 1, 0],
+      billing_checkout: [0, 0, 1],
+      billing_portal: [0, 0, 1],
+      contacts_create: [0, 0, 0],
+      contacts_update: [1, 1, 0],
+      contacts_remove: [1, 1, 0],
+      contact_properties_create: [0, 0, 0],
+      contact_properties_update: [1, 1, 0],
+      contact_properties_remove: [1, 1, 0],
+      topics_create: [0, 0, 0],
+      topics_update: [1, 1, 0],
+      topics_remove: [1, 1, 0],
+      suppressions_create: [0, 0, 0],
+      suppressions_remove: [1, 1, 0],
+      workspace_update: [1, 1, 0],
+      members_invite: [0, 0, 1],
+      members_update: [1, 1, 0],
+      members_remove: [1, 1, 0],
+    }
+    const methods = dashboardToolMethods()
+    const tools = methods.map(dashboardToolOf)
+    for (const [index, tool] of tools.entries()) {
+      const hints = tool.annotations
+      const shown = [hints.destructiveHint, hints.idempotentHint, hints.openWorldHint].map(Number)
+      const wanted = hints.readOnlyHint ? [0, 1, 0] : changes[tool.name]
+      expect({ tool: tool.name, hints: shown }).toEqual({ tool: tool.name, hints: wanted! })
+      expect(tool._meta['opensend/effect']).toBe(methods[index]!.effect)
+      expect(tool.inputSchema.$schema).toBeUndefined()
+    }
+    expect(tools.filter((tool) => !tool.annotations.readOnlyHint)).toHaveLength(Object.keys(changes).length)
+
+    const { call, app } = appWith(undefined, { appUrl: 'https://app.opensend.test' })
+    const document = (await call(DEMO, 'GET', API_PATHS.DASHBOARD_OPENAPI)).body
+    const patterns: string[] = []
+    const collect = (value: unknown): void => {
+      if (Array.isArray(value)) value.forEach(collect)
+      else if (value && typeof value === 'object') {
+        for (const [field, inner] of Object.entries(value)) {
+          if (field === 'pattern' && typeof inner === 'string') patterns.push(inner)
+          else collect(inner)
+        }
+      }
+    }
+    collect(tools.map((tool) => tool.inputSchema))
+    collect(document)
+    expect(patterns.length).toBeGreaterThan(0)
+    for (const pattern of patterns) expect(() => new RegExp(pattern, 'u')).not.toThrow()
+
+    const names = tools.map((tool) => tool.name).sort()
+    const cards = (await call(DEMO, 'GET', API_PATHS.DASHBOARD_METHODS)).body.data
+    expect(cards.flatMap((card: any) => (card.tool === null ? [] : [card.tool])).sort()).toEqual(names)
+    expect(cards.find((card: any) => card.name === 'workspace.close').tool).toBeNull()
+    const operations = Object.values(document.paths).flatMap((verbs: any) => Object.values(verbs))
+    expect(operations.flatMap((operation: any) => (operation['x-tool'] ? [operation['x-tool']] : [])).sort()).toEqual(names)
+
+    const key = await call(DEMO, 'POST', API_PATHS.DASHBOARD_API_KEYS, { name: 'Agent', access: 'full' })
+    const bearer = { authorization: `Bearer ${key.body.token}` }
+    const sent = (body: unknown, headers: Record<string, string> = {}) =>
+      app.fetch(
+        new Request(`${ORIGIN}${API_PATHS.DASHBOARD_MCP}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', ...bearer, ...headers },
+          body: JSON.stringify(body),
+        }),
+        CLOSED,
+      )
+    const hello = (await (await sent({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25' } })).json()) as any
+    expect(hello.result.protocolVersion).toBe('2025-11-25')
+    expect(hello.result.serverInfo.websiteUrl).toBe('https://app.opensend.test')
+    expect(hello.result.serverInfo.icons[0]).toEqual({ src: 'https://app.opensend.test/favicon.svg', mimeType: 'image/svg+xml', sizes: ['any'] })
+    const unknown = await sent({ jsonrpc: '2.0', id: 2, method: 'ping' }, { 'mcp-protocol-version': '1900-01-01' })
+    expect(unknown.status).toBe(400)
+    expect(((await unknown.json()) as any).error.message).toContain('2025-11-25')
+    const known = await sent({ jsonrpc: '2.0', id: 3, method: 'ping' }, { 'mcp-protocol-version': '2025-06-18' })
+    expect(known.status).toBe(200)
+    expect((await sent({ jsonrpc: '2.0', method: 'notifications/initialized' })).status).toBe(202)
+    const stream = await app.fetch(new Request(`${ORIGIN}${API_PATHS.DASHBOARD_MCP}`, { headers: bearer }), CLOSED)
+    expect(stream.status).toBe(405)
+    const logged = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_LOGS}?keyId=${key.body.id}`)
+    expect(logged.body.data.map((log: any) => log.status).sort()).toEqual([200, 200, 400])
+  })
+
+  test('takes a batch of MCP messages only from older clients, at most twenty, and logs every tool call in it', async () => {
+    const { call, app } = appWith()
+    const key = await call(DEMO, 'POST', API_PATHS.DASHBOARD_API_KEYS, { name: 'Batch', access: 'full' })
+    const sent = (body: unknown, headers: Record<string, string> = {}) =>
+      app.fetch(
+        new Request(`${ORIGIN}${API_PATHS.DASHBOARD_MCP}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${key.body.token}`, ...headers },
+          body: JSON.stringify(body),
+        }),
+        CLOSED,
+      )
+    const ping = (id: number) => ({ jsonrpc: '2.0', id, method: 'ping' })
+    const newer = await sent([ping(1), ping(2)], { 'mcp-protocol-version': '2025-06-18' })
+    expect(newer.status).toBe(400)
+    expect(((await newer.json()) as any).error.message).toContain('2025-06-18')
+    const long = await sent(Array.from({ length: 21 }, (_, index) => ping(index)))
+    expect(long.status).toBe(400)
+    const two = await sent(
+      [
+        { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'domains_list', arguments: {} } },
+        { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'audiences_list', arguments: {} } },
+      ],
+      { 'mcp-protocol-version': '2025-03-26' },
+    )
+    expect(two.status).toBe(200)
+    expect(((await two.json()) as any[]).map((answer) => answer.id)).toEqual([1, 2])
+    const logged = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_LOGS}?keyId=${key.body.id}`)
+    expect(logged.body.data.flatMap((log: any) => (log.tool ? [log.tool] : [])).sort()).toEqual([
+      'audiences_list',
+      'domains_list',
+    ])
+  })
+
+  test('says where to report a security problem on our cloud, and stays quiet on a server of its own', async () => {
+    const cloud = appWith(undefined, { apiUrl: 'https://api.opensend.test' })
+    const answer = await cloud.app.fetch(new Request(`${ORIGIN}${API_PATHS.SECURITY_TXT}`), DEMO)
+    expect(answer.status).toBe(200)
+    expect(answer.headers.get('content-type')).toContain('text/plain')
+    const text = await answer.text()
+    expect(text).toContain('Contact: mailto:support@opensend.sh')
+    expect(text).toContain('Canonical: https://api.opensend.test/.well-known/security.txt')
+    const expires = Date.parse(/Expires: (\S+)/.exec(text)![1]!)
+    expect(expires).toBeGreaterThan(Date.now())
+    const own = appWith(undefined, { selfHosted: true })
+    expect((await own.app.fetch(new Request(`${ORIGIN}${API_PATHS.SECURITY_TXT}`), DEMO)).status).toBe(404)
   })
 
   test('every method has a REST route under the group root and a unique name', () => {

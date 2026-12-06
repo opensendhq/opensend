@@ -19,6 +19,7 @@ import { m } from '@repo/messages/paraglide/messages'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@repo/ui/components/sheet'
 import { SHELL_SKIP_CLASS } from '@repo/ui/constants/shell'
 import { useDesignSystemScope } from '@repo/ui/hooks/use-design-system-scope'
+import { useScrollTrap } from '@repo/ui/hooks/use-scroll-trap'
 import { cn } from '@repo/ui/lib/utils'
 import { useState } from 'react'
 import { useHotkeys } from 'react-hotkeys-hook'
@@ -30,6 +31,7 @@ export function DocsFrame({ children }: DocsFrameProps) {
   const { pathname } = useLocation()
   const [searching, setSearching] = useState(false)
   const [browsing, setBrowsing] = useState(false)
+  const sidebar = useScrollTrap<HTMLElement>()
   const { tab } = docsPlaceOf(pathname)
   const search = () => {
     setBrowsing(false)
@@ -48,7 +50,7 @@ export function DocsFrame({ children }: DocsFrameProps) {
           </a>
           <DocsTopBar active={tab.id} onSearch={search} onMenu={() => setBrowsing(true)} />
           <div className={cn(DOCS_RAILS_CLASS, 'flex min-w-0 flex-1')}>
-            <aside className={DOCS_SIDEBAR_CLASS}>
+            <aside ref={sidebar} className={DOCS_SIDEBAR_CLASS}>
               <DocsSidebar tab={tab} onSearch={search} />
             </aside>
             <main id={DOCS_MAIN_ID} tabIndex={-1} className="flex min-w-0 flex-1 flex-col outline-none">

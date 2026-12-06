@@ -155,7 +155,8 @@ describe('what the payment service should hold', () => {
 
   test('a product is in step only when its period, its price and its rate for an extra email match', () => {
     const [monthly] = billingProductsWanted()
-    expect(billingDifferences(monthly!, { interval: 'month', priceCents: monthly!.priceCents, unitAmount: '0.070000000000' })).toEqual([])
+    const padded = `${monthly!.unitAmount}000000`
+    expect(billingDifferences(monthly!, { interval: 'month', priceCents: monthly!.priceCents, unitAmount: padded })).toEqual([])
     expect(billingDifferences(monthly!, { interval: 'year', priceCents: 1500, unitAmount: null }).map((difference) => difference.what)).toEqual([
       'billing period',
       'price in cents',

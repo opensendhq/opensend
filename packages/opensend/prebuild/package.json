@@ -1,0 +1,50 @@
+{
+  "name": "@open-send/opensend",
+  "version": "1.0.0",
+  "description": "The TypeScript SDK of OpenSend: send and receive email, and manage broadcasts, contacts, templates, automations and webhooks from Node.js, Bun, Deno and edge runtimes.",
+  "license": "MIT",
+  "author": "OpenSend",
+  "homepage": "https://opensend.sh/docs/sdk",
+  "bugs": {
+    "url": "https://opensend.sh/support"
+  },
+  "keywords": [
+    "email",
+    "email api",
+    "send email",
+    "transactional email",
+    "broadcasts",
+    "webhooks",
+    "sdk",
+    "typescript"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.cts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.3.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

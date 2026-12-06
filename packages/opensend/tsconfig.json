@@ -12,12 +12,6 @@
     "paths": {
       "@/*": [
         "../sdk/*"
-      ],
-      "@repo/api/constants/*": [
-        "../../apps/api/src/constants/*"
-      ],
-      "@repo/api/types/*": [
-        "../../apps/api/src/types/*"
       ]
     }
   },

@@ -4,10 +4,7 @@ import { studioExportPage } from '@/lib/dashboard-studio'
 import {
   DASHBOARD_FILTER_ALL,
   DASHBOARD_TEMPLATE_COLUMNS,
-  DASHBOARD_TEMPLATE_LOOKS,
   DASHBOARD_TEMPLATE_STATUS_FILTERS,
-  DASHBOARD_VIEW_ITEMS,
-  DASHBOARD_VIEWS,
   dashboardEmpty,
 } from '@/constants/dashboard-lists'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -31,21 +28,15 @@ import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
 import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import { DashboardPager } from '@/components/dashboard/dashboard-pager'
 import { dashboardFilterOf, templateRowOf } from '@/lib/dashboard-rows'
-import { SegmentedToggle } from '@repo/ui/components/segmented-toggle'
 import { dashboardActionsColumn } from '@/constants/dashboard-columns'
-import type { DashboardView } from '@/types/types/dashboard-lists'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import { SearchField } from '@repo/ui/components/search-field'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
-import { DashboardTemplateThumb } from '@/components/dashboard/dashboard-template-thumb'
-import { ThumbCard } from '@repo/ui/components/thumb-card'
-import { EmptySlot } from '@repo/ui/components/empty-slot'
 import { DataTable } from '@repo/ui/components/data-table'
 import { CheckCircle, Copy, Trash } from '@phosphor-icons/react'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
-import { EMPTY_SLOT_SIZES, SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
+import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { valuesOf } from '@repo/api/constants/sets'
-import { Badge } from '@repo/ui/components/badge'
 import { toast } from '@repo/ui/lib/toast'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -63,7 +54,6 @@ export function DashboardTemplates() {
   const { creating, setCreating } = useDesignSystemCreate()
   const paging = useDashboardList()
   const [status, setStatus] = useState(DASHBOARD_FILTER_ALL)
-  const [view, setView] = useState<DashboardView>(DASHBOARD_VIEWS.GRID)
   const [removing, setRemoving] = useState<DashboardTemplate | null>(null)
   const list = useQuery(
     api.templates.list.queryOptions(
@@ -198,72 +188,26 @@ export function DashboardTemplates() {
             onValueChange={paging.first(setStatus)}
             options={DASHBOARD_TEMPLATE_STATUS_FILTERS}
           />
-          <SegmentedToggle
-            items={DASHBOARD_VIEW_ITEMS}
-            iconOnly
-            value={view}
-            onValueChange={setView}
-            aria-label="View"
-          />
         </>
       }
     >
       <div className="grid gap-3">
-        {view === DASHBOARD_VIEWS.LIST || list.isPending || list.isError ? (
-          <DataTable
-            items={rows}
-            columns={[
-              ...DASHBOARD_TEMPLATE_COLUMNS,
-              dashboardActionsColumn<DashboardTemplate>((row) => (
-                <DashboardRowMenu label={`Actions for ${row.name}`} actions={actionsFor(row)} />
-              )),
-            ]}
-            itemKey={(row) => row.id}
-            isLoading={list.isPending}
-            isError={list.isError}
-            onRetry={() => void list.refetch()}
-            rowHref={(row) => dashboardPath(DASHBOARD_SCREENS.TEMPLATE, row.id)}
-            rowLabel={(row) => row.name}
-            empty={empty}
-          />
-        ) : rows?.length ? (
-          <div className="@container">
-            <div className="@md:grid-cols-2 @3xl:grid-cols-3 grid gap-x-4 gap-y-6">
-              {rows.map((row) => (
-                <ThumbCard
-                  key={row.id}
-                  title={row.name}
-                  caption={row.alias}
-                  href={dashboardPath(DASHBOARD_SCREENS.TEMPLATE, row.id)}
-                  meta={
-                    <span className="flex items-center gap-1">
-                      <Badge variant={DASHBOARD_TEMPLATE_LOOKS[row.status].badge}>
-                        {DASHBOARD_TEMPLATE_LOOKS[row.status].label}
-                      </Badge>
-                      <DashboardRowMenu
-                        label={`Actions for ${row.name}`}
-                        actions={actionsFor(row)}
-                      />
-                    </span>
-                  }
-                >
-                  <DashboardTemplateThumb template={row} />
-                </ThumbCard>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <EmptySlot
-            framed
-            tone={empty.tone}
-            icon={empty.icon}
-            title={empty.title}
-            description={empty.description}
-            action={empty.action}
-            size={narrowed ? EMPTY_SLOT_SIZES.COMPACT : EMPTY_SLOT_SIZES.DEFAULT}
-            className="rounded-xl"
-          />
-        )}
+        <DataTable
+          items={rows}
+          columns={[
+            ...DASHBOARD_TEMPLATE_COLUMNS,
+            dashboardActionsColumn<DashboardTemplate>((row) => (
+              <DashboardRowMenu label={`Actions for ${row.name}`} actions={actionsFor(row)} />
+            )),
+          ]}
+          itemKey={(row) => row.id}
+          isLoading={list.isPending}
+          isError={list.isError}
+          onRetry={() => void list.refetch()}
+          rowHref={(row) => dashboardPath(DASHBOARD_SCREENS.TEMPLATE, row.id)}
+          rowLabel={(row) => row.name}
+          empty={empty}
+        />
         <DashboardPager
           list={paging}
           total={list.data?.total}

@@ -7,7 +7,7 @@ import { Eye, GearSix, ListDashes, PaintBrush } from '@phosphor-icons/react'
 import type { DesignSystemOption } from '@/types/interfaces/design-system'
 import { DASHBOARD_FIRST_NAME_SLOT } from '@repo/api/constants/dashboard-broadcasts'
 import type { DashboardDesignStyle } from '@repo/api/types/types/dashboard-design'
-import type { SegmentedTabItem } from '@repo/ui/types/types/ui'
+import type { PageTabItem } from '@repo/ui/types/types/ui'
 
 export const DASHBOARD_DESIGN_TABS: DashboardDesignTabs = {
   DESIGN: 'design',
@@ -15,7 +15,7 @@ export const DASHBOARD_DESIGN_TABS: DashboardDesignTabs = {
   SETTINGS: 'settings',
 }
 
-export const DASHBOARD_DESIGN_TAB_ITEMS: SegmentedTabItem<DashboardDesignTab>[] = [
+export const DASHBOARD_DESIGN_TAB_ITEMS: PageTabItem<DashboardDesignTab>[] = [
   { value: DASHBOARD_DESIGN_TABS.DESIGN, label: 'Design', icon: PaintBrush },
   { value: DASHBOARD_DESIGN_TABS.PREVIEW, label: 'Preview', icon: Eye },
   { value: DASHBOARD_DESIGN_TABS.SETTINGS, label: 'Settings', icon: GearSix },
@@ -23,7 +23,7 @@ export const DASHBOARD_DESIGN_TAB_ITEMS: SegmentedTabItem<DashboardDesignTab>[] 
 
 export const DASHBOARD_DESIGN_TABS_LABEL: string = 'Parts of the template'
 
-export const DASHBOARD_BROADCAST_DESIGN_TAB_ITEMS: SegmentedTabItem<DashboardDesignTab>[] = [
+export const DASHBOARD_BROADCAST_DESIGN_TAB_ITEMS: PageTabItem<DashboardDesignTab>[] = [
   { value: DASHBOARD_DESIGN_TABS.DESIGN, label: 'Design', icon: PaintBrush },
   { value: DASHBOARD_DESIGN_TABS.PREVIEW, label: 'Preview', icon: Eye },
   { value: DASHBOARD_DESIGN_TABS.SETTINGS, label: 'Details', icon: ListDashes },

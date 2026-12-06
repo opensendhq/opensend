@@ -1,6 +1,6 @@
 import type { HomepageSiteLinkProps } from '@/types/interfaces/homepage'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
-import { Link } from 'react-router'
+import { PageLink } from '@repo/ui/components/page-link'
 
 export function HomepageSiteLink({
   link,
@@ -25,8 +25,8 @@ export function HomepageSiteLink({
   }
 
   return (
-    <Link {...props} to={link.to ?? APP_PATHS.HOME} data-tone={tone} className={className}>
+    <PageLink {...props} to={link.to ?? APP_PATHS.HOME} data-tone={tone} className={className}>
       {children}
-    </Link>
+    </PageLink>
   )
 }

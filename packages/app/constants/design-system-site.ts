@@ -22,7 +22,7 @@ export const DESIGN_SYSTEM_SITE_QUESTIONS: FaqEntry[] = [
   },
   {
     q: 'Is there a test mode?',
-    a: 'Every account has a sandbox key. It accepts requests and sends nothing.',
+    a: 'Yes. Send with a test key, or to a test address, and the email is simulated. It reaches nobody.',
   },
   {
     q: 'Where do replies go?',

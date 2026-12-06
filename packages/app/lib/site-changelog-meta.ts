@@ -1,0 +1,46 @@
+import {
+  siteChangelogNewestDay,
+  siteChangelogPublished,
+  siteChangelogTrackOf,
+} from '@/lib/site-changelog'
+import { SITE_CHANGELOG_TRACK_DETAILS } from '@/constants/site-changelog'
+import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
+import type { SiteMetaExtra } from '@/types/interfaces/site-meta'
+import { siteCommandLine, siteSourceCode } from '@/lib/site-data'
+import { SITE_FEEDS } from '@repo/ui/constants/urls'
+import { BLOG_FEED_TYPE } from '@/constants/blog'
+
+export const siteChangelogMeta = (pathname: string): SiteMetaExtra => {
+  const track = siteChangelogTrackOf(pathname)
+  if (!track) return {}
+  const detail = SITE_CHANGELOG_TRACK_DETAILS[track]
+  const description = detail.description(siteChangelogPublished(detail))
+  const software =
+    detail.subject && detail.version
+      ? {
+          path: detail.path,
+          name: detail.subject,
+          version: detail.version,
+          description,
+        }
+      : null
+
+  return {
+    description,
+    modified: siteChangelogNewestDay(track) ?? undefined,
+    links: SITE_FEEDS
+      ? [
+          {
+            tagName: 'link',
+            rel: 'alternate',
+            type: BLOG_FEED_TYPE,
+            title: detail.feedTitle(),
+            href: detail.feed,
+          },
+        ]
+      : [],
+    data: software
+      ? [track === SITE_CHANGELOG_TRACKS.SDK ? siteSourceCode(software) : siteCommandLine(software)]
+      : [],
+  }
+}

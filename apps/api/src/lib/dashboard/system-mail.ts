@@ -1,11 +1,3 @@
-import { APP_PATHS } from '#api/constants/app-paths'
-import {
-  DASHBOARD_DESIGN_ALIGNS,
-  DASHBOARD_DESIGN_FONT_FORMATS,
-  DASHBOARD_DESIGN_HEADINGS,
-  DASHBOARD_DESIGN_KINDS,
-  DASHBOARD_DESIGN_VALIGNS,
-} from '#api/constants/dashboard-design'
 import {
   DASHBOARD_SYSTEM_CACHE_JOIN,
   DASHBOARD_SYSTEM_DARK,
@@ -15,9 +7,17 @@ import {
   DASHBOARD_SYSTEM_GUTTER,
   DASHBOARD_SYSTEM_LETTER_SAMPLES,
   DASHBOARD_SYSTEM_LIGHT,
-  DASHBOARD_SYSTEM_MARK_COLUMN,
-  DASHBOARD_SYSTEM_MARK_SIZE,
+  DASHBOARD_SYSTEM_DOTS_CLASS,
+  DASHBOARD_SYSTEM_DOTS_HEIGHT,
+  DASHBOARD_SYSTEM_DOTS_WIDTH,
+  DASHBOARD_SYSTEM_LOGO_CLASS,
+  DASHBOARD_SYSTEM_LOGO_HEIGHT,
+  DASHBOARD_SYSTEM_LOGO_WIDTH,
   DASHBOARD_SYSTEM_MONO,
+  DASHBOARD_SYSTEM_MONO_FALLBACK,
+  DASHBOARD_SYSTEM_MONO_FONT,
+  DASHBOARD_SYSTEM_MONO_WEIGHT,
+  DASHBOARD_SYSTEM_OUTLOOK_DARK,
   DASHBOARD_SYSTEM_PASTE,
   DASHBOARD_SYSTEM_PREVIEW_BRAND,
   DASHBOARD_SYSTEM_SANS,
@@ -26,22 +26,31 @@ import {
   DASHBOARD_SYSTEM_WIDTH,
   dashboardSystemMailPreviewPath,
 } from '#api/constants/dashboard-system-mail'
-import { PRODUCT_NAME } from '#api/constants/product-config'
-import { compileDesign } from '#api/lib/dashboard/design-render'
-import { filledSlots } from '#api/lib/dashboard/slots'
-import type { DashboardPorts } from '#api/types/interfaces/dashboard'
-import type {
-  DashboardDesign,
-  DashboardDesignBlock,
-  DashboardDesignFont,
-} from '#api/types/interfaces/dashboard-design'
+import {
+  DASHBOARD_DESIGN_ALIGNS,
+  DASHBOARD_DESIGN_DARK_MEDIA,
+  DASHBOARD_DESIGN_FONT_FORMATS,
+  DASHBOARD_DESIGN_HEADINGS,
+  DASHBOARD_DESIGN_KINDS,
+  DASHBOARD_DESIGN_VALIGNS,
+} from '#api/constants/dashboard-design'
 import type {
   DashboardSystemBrand,
   DashboardSystemLetter,
   DashboardSystemLetterBody,
   DashboardSystemMailPreview,
 } from '#api/types/interfaces/dashboard-system-mail'
+import type {
+  DashboardDesign,
+  DashboardDesignBlock,
+  DashboardDesignFont,
+} from '#api/types/interfaces/dashboard-design'
 import type { DashboardDesignStyle } from '#api/types/types/dashboard-design'
+import type { DashboardPorts } from '#api/types/interfaces/dashboard'
+import { compileDesign } from '#api/lib/dashboard/design-render'
+import { PRODUCT_NAME } from '#api/constants/product-config'
+import { filledSlots } from '#api/lib/dashboard/slots'
+import { APP_PATHS } from '#api/constants/app-paths'
 
 const light = DASHBOARD_SYSTEM_LIGHT
 const dark = DASHBOARD_SYSTEM_DARK
@@ -49,12 +58,20 @@ const gutter = DASHBOARD_SYSTEM_GUTTER
 
 const compiled = new Map<string, Promise<string>>()
 
-export const systemBrandOf = (ports: DashboardPorts): DashboardSystemBrand => ({
-  name: PRODUCT_NAME,
-  home: ports.appUrl,
-  mark: ports.appUrl ? `${ports.appUrl}${APP_PATHS.BRAND_MARK}` : null,
-  font: ports.appUrl ? `${ports.appUrl}${APP_PATHS.BRAND_FONT}` : null,
-})
+export const systemBrandOf = (ports: DashboardPorts): DashboardSystemBrand => {
+  const at = (path: string): string | null => (ports.appUrl ? `${ports.appUrl}${path}` : null)
+
+  return {
+    name: PRODUCT_NAME,
+    home: ports.appUrl,
+    logo: at(APP_PATHS.BRAND_LOGO),
+    logoDark: at(APP_PATHS.BRAND_LOGO_DARK),
+    font: at(APP_PATHS.BRAND_FONT),
+    mono: at(APP_PATHS.BRAND_FONT_MONO),
+    dots: at(APP_PATHS.BRAND_DOTS),
+    dotsDark: at(APP_PATHS.BRAND_DOTS_DARK),
+  }
+}
 
 const text = (
   id: string,
@@ -69,8 +86,8 @@ const text = (
   dark: { color: shade },
 })
 
-const fontsOf = (brand: DashboardSystemBrand): DashboardDesignFont[] =>
-  brand.font
+const fontsOf = (brand: DashboardSystemBrand): DashboardDesignFont[] => [
+  ...(brand.font
     ? DASHBOARD_SYSTEM_FONT_WEIGHTS.map((weight) => ({
         family: DASHBOARD_SYSTEM_FONT,
         fallback: DASHBOARD_SYSTEM_FONT_FALLBACK,
@@ -78,6 +95,57 @@ const fontsOf = (brand: DashboardSystemBrand): DashboardDesignFont[] =>
         format: DASHBOARD_DESIGN_FONT_FORMATS.WOFF2,
         weight,
       }))
+    : []),
+  ...(brand.mono
+    ? [
+        {
+          family: DASHBOARD_SYSTEM_MONO_FONT,
+          fallback: DASHBOARD_SYSTEM_MONO_FALLBACK,
+          url: brand.mono,
+          format: DASHBOARD_DESIGN_FONT_FORMATS.WOFF2,
+          weight: DASHBOARD_SYSTEM_MONO_WEIGHT,
+        },
+      ]
+    : []),
+]
+
+const swapsOf = (brand: DashboardSystemBrand): string => {
+  const rules = [
+    ...(brand.logoDark
+      ? [`.${DASHBOARD_SYSTEM_LOGO_CLASS}{content:url("${brand.logoDark}") !important}`]
+      : []),
+    ...(brand.dotsDark
+      ? [`.${DASHBOARD_SYSTEM_DOTS_CLASS}{content:url("${brand.dotsDark}") !important}`]
+      : []),
+  ]
+  if (rules.length === 0) return ''
+  return [
+    `${DASHBOARD_DESIGN_DARK_MEDIA}{${rules.join('')}}`,
+    ...rules.map((rule) => `${DASHBOARD_SYSTEM_OUTLOOK_DARK} ${rule}`),
+  ].join('')
+}
+
+const dotsOf = (brand: DashboardSystemBrand): DashboardDesignBlock[] =>
+  brand.dots
+    ? [
+        {
+          kind: DASHBOARD_DESIGN_KINDS.CONTAINER,
+          id: 'dots',
+          style: { width: '100%', maxWidth: DASHBOARD_SYSTEM_WIDTH },
+          children: [
+            {
+              kind: DASHBOARD_DESIGN_KINDS.IMG,
+              id: 'dots-band',
+              src: brand.dots,
+              alt: '',
+              width: DASHBOARD_SYSTEM_DOTS_WIDTH,
+              height: DASHBOARD_SYSTEM_DOTS_HEIGHT,
+              className: DASHBOARD_SYSTEM_DOTS_CLASS,
+              style: { display: 'block', width: '100%', height: 'auto', margin: '0 0 14px' },
+            },
+          ],
+        },
+      ]
     : []
 
 const headOf = (brand: DashboardSystemBrand): DashboardDesignBlock => ({
@@ -86,48 +154,35 @@ const headOf = (brand: DashboardSystemBrand): DashboardDesignBlock => ({
   style: { borderBottom: `1px solid ${light.rule}` },
   dark: { borderColor: dark.rule },
   children: [
-    ...(brand.mark
-      ? [
-          {
-            kind: DASHBOARD_DESIGN_KINDS.COLUMN,
-            id: 'head-mark',
-            valign: DASHBOARD_DESIGN_VALIGNS.MIDDLE,
-            style: {
-              width: DASHBOARD_SYSTEM_MARK_COLUMN,
-              padding: `18px 0 18px ${gutter}`,
-            },
-            children: [
-              {
-                kind: DASHBOARD_DESIGN_KINDS.IMG,
-                id: 'mark',
-                src: brand.mark,
-                alt: brand.name,
-                width: DASHBOARD_SYSTEM_MARK_SIZE,
-                height: DASHBOARD_SYSTEM_MARK_SIZE,
-                style: { display: 'block' },
-              },
-            ],
-          },
-        ]
-      : []),
     {
       kind: DASHBOARD_DESIGN_KINDS.COLUMN,
-      id: 'head-name',
+      id: 'head-logo',
       valign: DASHBOARD_DESIGN_VALIGNS.MIDDLE,
-      style: { padding: brand.mark ? `18px ${gutter} 18px 0` : `18px ${gutter}` },
+      style: { padding: `18px ${gutter}` },
       children: [
-        text(
-          'name',
-          brand.name,
-          {
-            color: light.ink,
-            fontSize: '16px',
-            lineHeight: '22px',
-            fontWeight: '600',
-            letterSpacing: '-0.01em',
-          },
-          dark.ink,
-        ),
+        brand.logo
+          ? {
+              kind: DASHBOARD_DESIGN_KINDS.IMG,
+              id: 'logo',
+              src: brand.logo,
+              alt: brand.name,
+              width: DASHBOARD_SYSTEM_LOGO_WIDTH,
+              height: DASHBOARD_SYSTEM_LOGO_HEIGHT,
+              className: DASHBOARD_SYSTEM_LOGO_CLASS,
+              style: { display: 'block' },
+            }
+          : text(
+              'name',
+              brand.name,
+              {
+                color: light.ink,
+                fontSize: '16px',
+                lineHeight: '22px',
+                fontWeight: '600',
+                letterSpacing: '-0.01em',
+              },
+              dark.ink,
+            ),
       ],
     },
   ],
@@ -317,12 +372,13 @@ export const systemLetterDesign = (
   brand: DashboardSystemBrand,
 ): DashboardDesign => {
   const fonts = fontsOf(brand)
+  const swaps = swapsOf(brand)
 
   return {
     preview: letter.preview,
     style: {
       backgroundColor: light.page,
-      padding: '32px 12px 40px',
+      padding: brand.dots ? '20px 12px 40px' : '32px 12px 40px',
       color: light.ink,
       fontFamily: DASHBOARD_SYSTEM_SANS,
       fontSize: '15px',
@@ -330,7 +386,9 @@ export const systemLetterDesign = (
     },
     dark: { backgroundColor: dark.page, color: dark.ink },
     ...(fonts.length > 0 ? { fonts } : {}),
+    ...(swaps ? { css: swaps } : {}),
     body: [
+      ...dotsOf(brand),
       {
         kind: DASHBOARD_DESIGN_KINDS.CONTAINER,
         id: 'card',
@@ -351,7 +409,10 @@ export const systemLetterDesign = (
   }
 }
 
-export const systemLetterText = (letter: DashboardSystemLetter, brand: DashboardSystemBrand): string =>
+export const systemLetterText = (
+  letter: DashboardSystemLetter,
+  brand: DashboardSystemBrand,
+): string =>
   [
     letter.title,
     '',
@@ -366,9 +427,17 @@ export const systemLetterText = (letter: DashboardSystemLetter, brand: Dashboard
   ].join('\n')
 
 const htmlOf = (letter: DashboardSystemLetter, brand: DashboardSystemBrand): Promise<string> => {
-  const key = [letter.id, brand.name, brand.home, brand.mark, brand.font].join(
-    DASHBOARD_SYSTEM_CACHE_JOIN,
-  )
+  const key = [
+    letter.id,
+    brand.name,
+    brand.home,
+    brand.logo,
+    brand.logoDark,
+    brand.font,
+    brand.mono,
+    brand.dots,
+    brand.dotsDark,
+  ].join(DASHBOARD_SYSTEM_CACHE_JOIN)
   const held = compiled.get(key)
   if (held) return held
   const made = compileDesign(systemLetterDesign(letter, brand)).then((body) => body.html)

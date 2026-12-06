@@ -1,4 +1,5 @@
 import {
+  GIT_AI_CREDIT,
   GIT_CHANGE_TYPES,
   GIT_COMMENT_LINE,
   GIT_COMMIT_EXAMPLES,
@@ -13,6 +14,14 @@ export const firstLineOf = (message: string): string =>
     .split('\n')
     .map((line) => line.trim())
     .find((line) => line !== '' && !GIT_COMMENT_LINE.test(line)) ?? ''
+
+export const creditsAi = (message: string): boolean =>
+  GIT_AI_CREDIT.test(
+    message
+      .split('\n')
+      .filter((line) => !GIT_COMMENT_LINE.test(line))
+      .join('\n'),
+  )
 
 export const subjectAllowed = (subject: string): boolean =>
   GIT_COMMIT_SUBJECT.test(subject) || GIT_GENERATED_SUBJECT.test(subject)

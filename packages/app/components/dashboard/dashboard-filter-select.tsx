@@ -6,6 +6,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@repo/ui/components/select'
+import { CONTROL_TRIGGER_WIDTHS } from '@repo/ui/constants/ui'
 
 export function DashboardFilterSelect({
   label,
@@ -15,10 +16,7 @@ export function DashboardFilterSelect({
 }: DashboardFilterSelectProps) {
   return (
     <Select value={value} onValueChange={onValueChange}>
-      <SelectTrigger
-        aria-label={label}
-        className="w-44 max-sm:w-auto max-sm:min-w-36 max-sm:flex-1"
-      >
+      <SelectTrigger aria-label={label} width={CONTROL_TRIGGER_WIDTHS.FILTER}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

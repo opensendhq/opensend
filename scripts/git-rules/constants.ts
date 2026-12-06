@@ -42,8 +42,21 @@ export const GIT_OUTPUT_LIMIT: number = 67108864
 export const GIT_RULE_ARGUMENTS: GitRuleArguments = {
   CURRENT_BRANCH: ['symbolic-ref', '--short', '-q', 'HEAD'],
   NEW_COMMITS: ['log', '--no-merges', '--format=%h %s'],
+  NEW_COMMIT_BODIES: ['log', '--no-merges', '--format=%h%x00%B%x1e'],
   NOT_ON_REMOTE: ['--not', '--remotes'],
 }
+
+export const GIT_RECORD_SEPARATOR: string = '\x1e'
+
+export const GIT_FIELD_SEPARATOR: string = '\0'
+
+export const GIT_AI_CREDIT: RegExp =
+  /^(co-authored-by:.*\b(claude|anthropic)\b|.*generated with \[?claude code)/im
+
+export const GIT_AI_CREDIT_REFUSAL: string = [
+  'This message credits an AI tool. Commits here are the owner\'s alone: no Co-Authored-By line for Claude or Anthropic, and no "Generated with Claude Code".',
+  'Take that line out and commit again. See AGENTS.md, rule 14.',
+].join('\n')
 
 export const GIT_RULES_CLI_OPTIONS: ParseArgsOptionsConfig = {
   refs: { type: 'string', default: '' },
@@ -107,3 +120,16 @@ export const GIT_RULES_TEST_MESSAGE: string =
   '# Please enter the commit message\n\nfix: keep the subject\n\nThe body can say anything.\n'
 
 export const GIT_RULES_TEST_MESSAGE_SUBJECT: string = 'fix: keep the subject'
+
+export const GIT_RULES_TEST_AI_CREDITS: string[] = [
+  'fix: keep the subject\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n',
+  'feat: add it\n\nco-authored-by: Claude <noreply@anthropic.com>',
+  'docs: say it\n\nGenerated with [Claude Code](https://claude.com/claude-code)\n',
+  'chore: tidy\n\nCo-authored-by: Someone <someone@anthropic.com>\n',
+]
+
+export const GIT_RULES_TEST_PEOPLE_MESSAGES: string[] = [
+  'fix: keep the subject\n\nCo-Authored-By: Ada Lovelace <ada@example.com>\n',
+  'feat: talk to the Claude API\n\nThe assistant calls the model.\n',
+  '# Co-Authored-By: Claude <noreply@anthropic.com>\nfix: a template comment is not part of the message\n',
+]

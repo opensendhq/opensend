@@ -15,7 +15,6 @@ import type {
   DashboardStatusLook,
   DashboardSuppressed,
   DashboardTemplate,
-  DashboardViews,
   DashboardWebhook,
 } from '@/types/interfaces/dashboard-lists'
 import {
@@ -39,14 +38,13 @@ import type {
   DashboardWebhookEvent,
   DashboardWebhookStatus,
 } from '@repo/api/types/types/dashboard-sets'
-import type { DataColumn, DataTableSlot, SegmentedTabItem } from '@repo/ui/types/types/ui'
+import type { DataColumn, DataTableSlot } from '@repo/ui/types/types/ui'
 import { DATA_CELL_KINDS, DATA_HIDE_BELOWS, TONE_VALUES } from '@repo/ui/constants/ui'
 import { DASHBOARD_PERMISSIONS, DASHBOARD_SCREENS } from '@/constants/dashboard'
 import type { TimeFilterValues } from '@repo/ui/types/interfaces/analytics'
 import type { DesignSystemOption } from '@/types/interfaces/design-system'
 import { EMAIL_THUMB_LAYOUTS } from '@repo/ui/constants/email-thumb'
 import { DASHBOARD_REGION_LABELS } from '@/constants/dashboard-live'
-import type { DashboardView } from '@/types/types/dashboard-lists'
 import { dashboardAction } from '@/constants/dashboard-actions'
 import type { TimePreset } from '@repo/api/types/types/ranges'
 import type { DashboardScreen } from '@/types/types/dashboard'
@@ -57,8 +55,6 @@ import {
   Layout,
   ListMagnifyingGlass,
   Megaphone,
-  Rows,
-  SquaresFour,
   TreeStructure,
   UsersThree,
   WebhooksLogo,
@@ -675,16 +671,6 @@ export const DASHBOARD_DESIGN_START_CHOICE: DashboardCreateField = {
   options: DASHBOARD_DESIGN_START_OPTIONS,
   initial: DASHBOARD_DESIGN_START_BLOCKS,
 }
-
-export const DASHBOARD_VIEWS: DashboardViews = {
-  GRID: 'grid',
-  LIST: 'list',
-}
-
-export const DASHBOARD_VIEW_ITEMS: SegmentedTabItem<DashboardView>[] = [
-  { value: DASHBOARD_VIEWS.GRID, label: 'Grid view', icon: SquaresFour },
-  { value: DASHBOARD_VIEWS.LIST, label: 'List view', icon: Rows },
-]
 
 export const DASHBOARD_WEBHOOK_LOOKS: Record<DashboardWebhookStatus, DashboardStatusLook> = {
   [DASHBOARD_WEBHOOK_STATUSES.ENABLED]: { label: 'Enabled', badge: 'success' },

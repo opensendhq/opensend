@@ -43,7 +43,7 @@ import {
   DASHBOARD_DESIGN_VALIGNS,
 } from '@repo/api/constants/dashboard-design'
 import type { DashboardDesignKind } from '@repo/api/types/types/dashboard-design'
-import type { SegmentedTabItem } from '@repo/ui/types/types/ui'
+import type { PageTabItem } from '@repo/ui/types/types/ui'
 
 export const DASHBOARD_DESIGN_KIND_DETAILS: Record<DashboardDesignKind, DashboardDesignKindDetail> =
   {
@@ -70,7 +70,7 @@ export const DASHBOARD_DESIGN_RAIL_TABS: DashboardDesignRailTabs = {
 
 export const DASHBOARD_DESIGN_RAIL_TAB: DashboardDesignRailTab = DASHBOARD_DESIGN_RAIL_TABS.BLOCKS
 
-export const DASHBOARD_DESIGN_RAIL_TAB_ITEMS: SegmentedTabItem<DashboardDesignRailTab>[] = [
+export const DASHBOARD_DESIGN_RAIL_TAB_ITEMS: PageTabItem<DashboardDesignRailTab>[] = [
   { value: DASHBOARD_DESIGN_RAIL_TABS.BLOCKS, label: 'Blocks', icon: SquaresFour },
   { value: DASHBOARD_DESIGN_RAIL_TABS.LAYERS, label: 'Layers', icon: Stack },
 ]
@@ -81,7 +81,7 @@ export const DASHBOARD_DESIGN_RAIL_ROOT_CLASS: string = 'flex h-full min-h-0 min
 
 export const DASHBOARD_DESIGN_RAIL_TABS_CLASS: string = 'flex min-h-0 flex-1 flex-col'
 
-export const DASHBOARD_DESIGN_RAIL_BAR_CLASS: string = 'shrink-0 border-b px-2 py-2'
+export const DASHBOARD_DESIGN_RAIL_LIST_CLASS: string = 'shrink-0 px-3'
 
 export const DASHBOARD_DESIGN_RAIL_PANEL_CLASS: string = 'mt-0 min-h-0 flex-1'
 

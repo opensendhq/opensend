@@ -18,6 +18,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "send",
           "tool": "emails_send",
           "command": "opensend emails send",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -30,6 +31,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "send",
           "tool": "emails_batch",
           "command": "opensend emails batch",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -42,6 +44,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "emails_update",
           "command": "opensend emails update",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -54,6 +57,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "destroy",
           "tool": "emails_cancel",
           "command": "opensend emails cancel",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -66,6 +70,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "emails_get",
           "command": "opensend emails get",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -78,6 +83,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "emails_list",
           "command": "opensend emails list",
+          "sdk": true,
           "signedIn": false
         }
       ]
@@ -98,6 +104,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "inbound_list",
           "command": "opensend inbound list",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -110,6 +117,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "inbound_get",
           "command": "opensend inbound get",
+          "sdk": true,
           "signedIn": false
         }
       ]
@@ -130,6 +138,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "domains_create",
           "command": "opensend domains create",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -142,6 +151,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "domains_verify",
           "command": "opensend domains verify",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -154,6 +164,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "domains_get",
           "command": "opensend domains get",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -166,6 +177,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "domains_list",
           "command": "opensend domains list",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -178,6 +190,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "domains_update",
           "command": "opensend domains update",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -190,6 +203,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "destroy",
           "tool": "domains_remove",
           "command": "opensend domains remove",
+          "sdk": true,
           "signedIn": false
         }
       ]
@@ -210,6 +224,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "templates_create",
           "command": "opensend templates create",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -222,6 +237,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "templates_get",
           "command": "opensend templates get",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -234,6 +250,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "templates_list",
           "command": "opensend templates list",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -246,6 +263,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "templates_update",
           "command": "opensend templates update",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -258,6 +276,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "templates_edit",
           "command": "opensend templates edit",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -270,6 +289,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "templates_publish",
           "command": "opensend templates publish",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -282,6 +302,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "templates_test",
           "command": "opensend templates test",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -294,6 +315,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "templates_render",
           "command": "opensend templates render",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -306,6 +328,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "templates_duplicate",
           "command": "opensend templates duplicate",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -318,6 +341,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "templates_versions",
           "command": "opensend templates versions",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -330,6 +354,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "templates_version",
           "command": "opensend templates version",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -342,6 +367,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "templates_restore",
           "command": "opensend templates restore",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -354,6 +380,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "destroy",
           "tool": "templates_remove",
           "command": "opensend templates remove",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -366,6 +393,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "templates_starters",
           "command": "opensend templates starters",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -378,6 +406,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "templates_starter",
           "command": "opensend templates starter",
+          "sdk": true,
           "signedIn": false
         }
       ]
@@ -398,6 +427,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "images_add",
           "command": "opensend images add",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -410,6 +440,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "images_upload",
           "command": "opensend images upload",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -422,6 +453,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "images_list",
           "command": "opensend images list",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -434,6 +466,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "images_get",
           "command": "opensend images get",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -446,6 +479,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "destroy",
           "tool": "images_remove",
           "command": "opensend images remove",
+          "sdk": true,
           "signedIn": false
         }
       ]
@@ -466,6 +500,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "broadcasts_create",
           "command": "opensend broadcasts create",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -478,6 +513,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "broadcasts_update",
           "command": "opensend broadcasts update",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -490,6 +526,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "send",
           "tool": "broadcasts_send",
           "command": "opensend broadcasts send",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -502,6 +539,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "broadcasts_test",
           "command": "opensend broadcasts test",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -514,6 +552,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "broadcasts_duplicate",
           "command": "opensend broadcasts duplicate",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -526,6 +565,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "broadcasts_get",
           "command": "opensend broadcasts get",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -538,6 +578,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "broadcasts_list",
           "command": "opensend broadcasts list",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -550,6 +591,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "destroy",
           "tool": "broadcasts_remove",
           "command": "opensend broadcasts remove",
+          "sdk": true,
           "signedIn": false
         }
       ]
@@ -570,6 +612,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "audiences_create",
           "command": "opensend audiences create",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -582,6 +625,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "audiences_list",
           "command": "opensend audiences list",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -594,6 +638,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "audiences_get",
           "command": "opensend audiences get",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -606,6 +651,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "audiences_update",
           "command": "opensend audiences update",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -618,6 +664,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "destroy",
           "tool": "audiences_remove",
           "command": "opensend audiences remove",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -630,6 +677,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "audiences_join",
           "command": "opensend audiences join",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -642,6 +690,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "audiences_leave",
           "command": "opensend audiences leave",
+          "sdk": true,
           "signedIn": false
         }
       ]
@@ -662,6 +711,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "contacts_create",
           "command": "opensend contacts create",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -674,6 +724,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "contacts_list",
           "command": "opensend contacts list",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -686,6 +737,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "contacts_get",
           "command": "opensend contacts get",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -698,6 +750,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "contacts_update",
           "command": "opensend contacts update",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -710,6 +763,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "destroy",
           "tool": "contacts_remove",
           "command": "opensend contacts remove",
+          "sdk": true,
           "signedIn": false
         }
       ]
@@ -730,6 +784,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "contact_properties_create",
           "command": "opensend contact-properties create",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -742,6 +797,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "contact_properties_list",
           "command": "opensend contact-properties list",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -754,6 +810,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "contact_properties_get",
           "command": "opensend contact-properties get",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -766,6 +823,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "contact_properties_update",
           "command": "opensend contact-properties update",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -778,6 +836,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "destroy",
           "tool": "contact_properties_remove",
           "command": "opensend contact-properties remove",
+          "sdk": true,
           "signedIn": false
         }
       ]
@@ -798,6 +857,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "topics_create",
           "command": "opensend topics create",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -810,6 +870,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "topics_list",
           "command": "opensend topics list",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -822,6 +883,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "topics_get",
           "command": "opensend topics get",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -834,6 +896,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "topics_update",
           "command": "opensend topics update",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -846,6 +909,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "destroy",
           "tool": "topics_remove",
           "command": "opensend topics remove",
+          "sdk": true,
           "signedIn": false
         }
       ]
@@ -866,6 +930,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "suppressions_create",
           "command": "opensend suppressions create",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -878,6 +943,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "suppressions_list",
           "command": "opensend suppressions list",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -890,6 +956,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "destroy",
           "tool": "suppressions_remove",
           "command": "opensend suppressions remove",
+          "sdk": true,
           "signedIn": false
         }
       ]
@@ -910,6 +977,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "automations_create",
           "command": "opensend automations create",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -922,6 +990,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "automations_update",
           "command": "opensend automations update",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -934,6 +1003,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "automations_publish",
           "command": "opensend automations publish",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -946,6 +1016,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "automations_pause",
           "command": "opensend automations pause",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -958,6 +1029,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "automations_resume",
           "command": "opensend automations resume",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -970,6 +1042,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "send",
           "tool": "automations_test",
           "command": "opensend automations test",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -982,6 +1055,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "send",
           "tool": "automations_enroll",
           "command": "opensend automations enroll",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -994,6 +1068,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "automations_duplicate",
           "command": "opensend automations duplicate",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1006,6 +1081,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "automations_get",
           "command": "opensend automations get",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1018,6 +1094,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "automations_list",
           "command": "opensend automations list",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1030,6 +1107,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "destroy",
           "tool": "automations_remove",
           "command": "opensend automations remove",
+          "sdk": true,
           "signedIn": false
         }
       ]
@@ -1050,6 +1128,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "runs_list",
           "command": "opensend runs list",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1062,6 +1141,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "runs_get",
           "command": "opensend runs get",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1074,6 +1154,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "destroy",
           "tool": "runs_cancel",
           "command": "opensend runs cancel",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1086,6 +1167,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "runs_retry",
           "command": "opensend runs retry",
+          "sdk": true,
           "signedIn": false
         }
       ]
@@ -1106,6 +1188,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "send",
           "tool": "events_send",
           "command": "opensend events send",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1118,6 +1201,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "events_create",
           "command": "opensend events create",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1130,6 +1214,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "events_list",
           "command": "opensend events list",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1142,6 +1227,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "events_get",
           "command": "opensend events get",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1154,6 +1240,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "events_update",
           "command": "opensend events update",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1166,6 +1253,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "destroy",
           "tool": "events_remove",
           "command": "opensend events remove",
+          "sdk": true,
           "signedIn": false
         }
       ]
@@ -1186,6 +1274,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "webhooks_create",
           "command": "opensend webhooks create",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1198,6 +1287,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "webhooks_list",
           "command": "opensend webhooks list",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1210,6 +1300,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "webhooks_update",
           "command": "opensend webhooks update",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1222,6 +1313,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "destroy",
           "tool": "webhooks_remove",
           "command": "opensend webhooks remove",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1234,6 +1326,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "webhooks_test",
           "command": "opensend webhooks test",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1246,6 +1339,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "webhooks_deliveries",
           "command": "opensend webhooks deliveries",
+          "sdk": true,
           "signedIn": false
         }
       ]
@@ -1266,6 +1360,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "metrics_get",
           "command": "opensend metrics get",
+          "sdk": true,
           "signedIn": false
         }
       ]
@@ -1286,6 +1381,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "logs_list",
           "command": "opensend logs list",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1298,6 +1394,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "logs_get",
           "command": "opensend logs get",
+          "sdk": true,
           "signedIn": false
         }
       ]
@@ -1318,6 +1415,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "api_keys_create",
           "command": "opensend api-keys create",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1330,6 +1428,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "api_keys_enroll",
           "command": "opensend api-keys enroll",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1342,6 +1441,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "api_keys_list",
           "command": "opensend api-keys list",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1354,6 +1454,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "destroy",
           "tool": "api_keys_remove",
           "command": "opensend api-keys remove",
+          "sdk": true,
           "signedIn": false
         }
       ]
@@ -1374,6 +1475,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "imports_inspect",
           "command": "opensend imports inspect",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1386,6 +1488,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "imports_create",
           "command": "opensend imports create",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1398,6 +1501,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "imports_get",
           "command": "opensend imports get",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1410,6 +1514,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "imports_list",
           "command": "opensend imports list",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1422,6 +1527,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "destroy",
           "tool": "imports_cancel",
           "command": "opensend imports cancel",
+          "sdk": true,
           "signedIn": false
         }
       ]
@@ -1442,6 +1548,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "workspace_get",
           "command": "opensend workspace get",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1454,6 +1561,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "workspace_update",
           "command": "opensend workspace update",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1465,7 +1573,8 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "scope": "workspace:write",
           "effect": "destroy",
           "tool": null,
-          "command": "opensend workspace close",
+          "command": null,
+          "sdk": false,
           "signedIn": true
         }
       ]
@@ -1486,6 +1595,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "members_invite",
           "command": "opensend members invite",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1498,6 +1608,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "members_list",
           "command": "opensend members list",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1510,6 +1621,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "members_update",
           "command": "opensend members update",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1522,6 +1634,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "destroy",
           "tool": "members_remove",
           "command": "opensend members remove",
+          "sdk": true,
           "signedIn": false
         }
       ]
@@ -1542,6 +1655,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "billing_plans",
           "command": "opensend billing plans",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1554,6 +1668,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "billing_checkout",
           "command": "opensend billing checkout",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1566,6 +1681,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "write",
           "tool": "billing_portal",
           "command": "opensend billing portal",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1578,6 +1694,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "billing_invoices",
           "command": "opensend billing invoices",
+          "sdk": true,
           "signedIn": false
         }
       ]
@@ -1598,6 +1715,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "server_get",
           "command": "opensend server get",
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1609,7 +1727,8 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "scope": "workspace:write",
           "effect": "write",
           "tool": null,
-          "command": "opensend server update",
+          "command": null,
+          "sdk": false,
           "signedIn": true
         }
       ]
@@ -1630,6 +1749,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "account_get",
           "command": "opensend account get",
+          "sdk": true,
           "signedIn": false
         }
       ]
@@ -1650,6 +1770,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "methods_list",
           "command": "opensend methods list",
+          "sdk": true,
           "signedIn": false
         }
       ]
@@ -1669,7 +1790,8 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "scope": "workspace:read",
           "effect": "send",
           "tool": null,
-          "command": "opensend ask send",
+          "command": null,
+          "sdk": true,
           "signedIn": false
         },
         {
@@ -1681,7 +1803,8 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "scope": "workspace:read",
           "effect": "read",
           "tool": null,
-          "command": "opensend ask chats",
+          "command": null,
+          "sdk": false,
           "signedIn": true
         },
         {
@@ -1693,7 +1816,8 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "scope": "workspace:read",
           "effect": "read",
           "tool": null,
-          "command": "opensend ask chat",
+          "command": null,
+          "sdk": false,
           "signedIn": true
         },
         {
@@ -1705,7 +1829,8 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "scope": "workspace:read",
           "effect": "write",
           "tool": null,
-          "command": "opensend ask save",
+          "command": null,
+          "sdk": false,
           "signedIn": true
         },
         {
@@ -1717,7 +1842,8 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "scope": "workspace:read",
           "effect": "destroy",
           "tool": null,
-          "command": "opensend ask forget",
+          "command": null,
+          "sdk": false,
           "signedIn": true
         }
       ]
@@ -3022,7 +3148,8 @@ export const DOCS_INDEX: DashboardDocsIndex = {
   },
   "sdk": {
     "package": "@open-send/opensend",
-    "version": "0.1.0",
+    "version": "1.0.0",
+    "node": "20.3.0",
     "keyEnv": "OPENSEND_API_KEY",
     "urlEnv": "OPENSEND_API_URL",
     "timeoutSeconds": 30,
@@ -3052,15 +3179,31 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       {
         "code": "invalid_signature",
         "message": "The signature of a webhook is missing, too old or wrong."
+      },
+      {
+        "code": "aborted",
+        "message": "The call was given up through its signal before the API answered."
+      },
+      {
+        "code": "invalid_option",
+        "message": "A setting of the client is wrong: an address that is not https, or a timeout that is not a whole number of milliseconds."
+      },
+      {
+        "code": "browser_refused",
+        "message": "The client was made in a web page, where anyone could read its key. It runs on a server only."
       }
     ]
   },
   "cli": {
     "bin": "opensend",
-    "usage": "Usage: opensend <command>\n\n  opensend login [--key <key>] [--url <address>]   Save the key, and the address of a server of your own\n  opensend logout                                  Forget them\n  opensend whoami                                  Say who the key belongs to\n  opensend methods                                 List every command\n  opensend <group> <action> [id] [--flags]         Call the API, for example:\n\n  opensend emails send --from \"Acme <hello@mail.example.com>\" --to ada@example.com \\\n    --subject \"Your receipt\" --text \"Thanks for your order.\"\n  opensend domains list\n  opensend emails get em_02c41d09b7e4\n\nEvery command takes --help, and --json with the whole input as JSON.\nOPENSEND_API_KEY and OPENSEND_API_URL win over what login saved.",
+    "package": "@open-send/cli",
+    "version": "1.0.0",
+    "usage": "The OpenSend command line: every action of the API as a command.\n\nUsage: opensend <command> [flags]\n\nSign in:\n  login                     Sign in from the browser, and save the key as a profile\n  logout                    Remove a profile\n  whoami                    Show the workspace the key belongs to\n  profile list|use          List the profiles, or choose the one to use\n\nThe API:\n  <group> <action>          Call one method, for example opensend emails send\n  commands                  List every command\n  api <verb> <path>         Send a request of your own\n\nAgents and the shell:\n  mcp serve|tools|config    Serve the tools to an agent, list them, or print a setup\n  completion bash|zsh|fish  Print the completion script of a shell\n\nGroups:\n  account, api-keys, audiences, automations, billing, broadcasts,\n  contact-properties, contacts, domains, emails, events, images, imports,\n  inbound, logs, members, methods, metrics, runs, server, suppressions,\n  templates, topics, webhooks, workspace\n\nFlags:\n  --json                    Print JSON. It is the default when the output is not a terminal\n  --input <json>            The whole input as JSON, as @file, or - for standard input\n  --profile <name>          Use this profile instead of the active one\n  --yes, -y                 Do not ask before removing something\n  --dry-run                 Print the request instead of sending it\n  --all                     Read every page of a list\n  --max <number>            Stop --all after this many items\n  --no-input                Never ask a question\n  --help, -h                Show help, as JSON with --json\n  --version                 Print the version\n\nRun opensend <group> to see its actions.\nOPENSEND_API_KEY, with OPENSEND_API_URL, wins over the active profile.",
     "configHomeEnv": "XDG_CONFIG_HOME",
     "configFolder": ".config",
     "configName": "config.json",
+    "defaultProfile": "default",
+    "mcpServe": "opensend mcp serve",
     "kinds": [
       {
         "kind": "text",
@@ -3080,7 +3223,134 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       },
       {
         "kind": "json",
-        "hint": "'<json>'"
+        "hint": "<json>"
+      }
+    ],
+    "flags": [
+      {
+        "flag": "--json",
+        "meaning": "Print JSON. It is the default when the output is not a terminal"
+      },
+      {
+        "flag": "--input <json>",
+        "meaning": "The whole input as JSON, as @file, or - for standard input"
+      },
+      {
+        "flag": "--profile <name>",
+        "meaning": "Use this profile instead of the active one"
+      },
+      {
+        "flag": "--yes, -y",
+        "meaning": "Do not ask before removing something"
+      },
+      {
+        "flag": "--dry-run",
+        "meaning": "Print the request instead of sending it"
+      },
+      {
+        "flag": "--all",
+        "meaning": "Read every page of a list"
+      },
+      {
+        "flag": "--max <number>",
+        "meaning": "Stop --all after this many items"
+      },
+      {
+        "flag": "--no-input",
+        "meaning": "Never ask a question"
+      },
+      {
+        "flag": "--help, -h",
+        "meaning": "Show help, as JSON with --json"
+      },
+      {
+        "flag": "--version",
+        "meaning": "Print the version"
+      }
+    ],
+    "exits": [
+      {
+        "code": 0,
+        "error": null,
+        "meaning": "It worked."
+      },
+      {
+        "code": 1,
+        "error": "failed",
+        "meaning": "The API refused the request, or something else failed."
+      },
+      {
+        "code": 2,
+        "error": "usage",
+        "meaning": "A command, a flag or a value is wrong. Nothing was sent."
+      },
+      {
+        "code": 3,
+        "error": "signed_out",
+        "meaning": "No key was found, or the API refused it."
+      },
+      {
+        "code": 4,
+        "error": "not_found",
+        "meaning": "What the command names does not exist."
+      },
+      {
+        "code": 5,
+        "error": "rate_limited",
+        "meaning": "Too many requests. Wait a moment, then try again."
+      },
+      {
+        "code": 6,
+        "error": "unreachable",
+        "meaning": "The API could not be reached, or failed on its side."
+      },
+      {
+        "code": 7,
+        "error": "unconfirmed",
+        "meaning": "A removal was not confirmed, so nothing was removed."
+      },
+      {
+        "code": 130,
+        "error": null,
+        "meaning": "Stopped with Ctrl+C."
+      }
+    ],
+    "clients": [
+      {
+        "id": "claude-code",
+        "name": "Claude Code",
+        "how": "Run this in a terminal:",
+        "config": "claude mcp add --scope user opensend -- opensend mcp serve"
+      },
+      {
+        "id": "claude-desktop",
+        "name": "Claude Desktop",
+        "how": "Add this to claude_desktop_config.json, which Settings, Developer, Edit Config opens:",
+        "config": "{\n  \"mcpServers\": {\n    \"opensend\": {\n      \"command\": \"opensend\",\n      \"args\": [\n        \"mcp\",\n        \"serve\"\n      ]\n    }\n  }\n}"
+      },
+      {
+        "id": "cursor",
+        "name": "Cursor",
+        "how": "Add this to ~/.cursor/mcp.json, or to .cursor/mcp.json in a project:",
+        "config": "{\n  \"mcpServers\": {\n    \"opensend\": {\n      \"command\": \"opensend\",\n      \"args\": [\n        \"mcp\",\n        \"serve\"\n      ]\n    }\n  }\n}"
+      },
+      {
+        "id": "vscode",
+        "name": "VS Code",
+        "how": "Add this to .vscode/mcp.json in a project:",
+        "config": "{\n  \"servers\": {\n    \"opensend\": {\n      \"type\": \"stdio\",\n      \"command\": \"opensend\",\n      \"args\": [\n        \"mcp\",\n        \"serve\"\n      ]\n    }\n  }\n}"
+      },
+      {
+        "id": "codex",
+        "name": "Codex",
+        "how": "Add this to ~/.codex/config.toml:",
+        "config": "[mcp_servers.opensend]\ncommand = \"opensend\"\nargs = [\"mcp\", \"serve\"]"
+      },
+      {
+        "id": "gemini",
+        "name": "Gemini CLI",
+        "how": "Add this to ~/.gemini/settings.json:",
+        "config": "{\n  \"mcpServers\": {\n    \"opensend\": {\n      \"command\": \"opensend\",\n      \"args\": [\n        \"mcp\",\n        \"serve\"\n      ]\n    }\n  }\n}"
       }
     ]
   },
@@ -3098,7 +3368,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     "sendTemplate": "{\n  \"from\": \"Acme <hello@mail.example.com>\",\n  \"to\": \"ada@example.com\",\n  \"template\": {\n    \"id\": \"monthly-receipt\",\n    \"variables\": { \"MONTH\": \"November\", \"PRICE\": \"$24.00\" }\n  }\n}",
     "templateDesign": "import { OpenSend } from '@open-send/opensend'\n\nconst opensend = new OpenSend()\n\nconst template = await opensend.templates.create({\n  name: 'Order shipped',\n  subject: 'Your order {{ORDER}} is on its way',\n  design: {\n    preview: 'Order {{ORDER}} has shipped',\n    style: { backgroundColor: '#f4f4f5', maxWidth: '600px', fontFamily: 'Arial, sans-serif' },\n    body: [\n      {\n        kind: 'Container',\n        style: { backgroundColor: '#ffffff', padding: '24px' },\n        children: [\n          { kind: 'Heading', as: 'h2', text: 'Thanks, {{NAME}}' },\n          { kind: 'Text', text: 'Your order {{ORDER}} left our warehouse today.' },\n          {\n            kind: 'Button',\n            href: '{{TRACKING_URL}}',\n            text: 'Follow your order',\n            style: { backgroundColor: '#111111', color: '#ffffff', padding: '12px 20px' },\n          },\n        ],\n      },\n    ],\n  },\n})\n\nconsole.log(template.variables, template.text)",
     "templateStarter": "import { OpenSend } from '@open-send/opensend'\n\nconst opensend = new OpenSend()\n\nconst starters = await opensend.templates.starters({ category: 'commerce' })\n\nconst template = await opensend.templates.create({\n  name: 'Shipping notice',\n  starter: 'order-shipped',\n  style: 'modern',\n})\n\nconsole.log(starters.total, template.subject, template.defaults)",
-    "cliCommands": "opensend emails list --status bounced --limit 20\nopensend domains update dom_02 --click-tracking\nopensend domains update dom_02 --click-tracking false\nopensend webhooks create --url https://example.com/hooks/mail --events email.delivered,email.bounced\nopensend emails send --tags '{\"category\":\"receipt\"}' --json '{\"from\":\"Acme <hello@mail.example.com>\",\"to\":\"ada@example.com\",\"subject\":\"Hi\",\"text\":\"Hello\"}'\nopensend emails send --help",
+    "cliCommands": "opensend emails list --status bounced --limit 20\nopensend domains update dom_02 --click-tracking\nopensend domains update dom_02 --click-tracking=false\nopensend webhooks create --url https://example.com/hooks/mail --events email.delivered,email.bounced\nopensend emails send --tags '{\"category\":\"receipt\"}' --input '{\"from\":\"Acme <hello@mail.example.com>\",\"to\":\"ada@example.com\",\"subject\":\"Hi\",\"text\":\"Hello\"}'\nopensend emails list --limit 1 --all --max 2\nopensend emails send --help",
     "mcpCall": "curl -X POST \"$OPENSEND_API_URL/v1/mcp\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"domains_list\",\"arguments\":{\"status\":\"pending\"}}}'",
     "mcpCheck": "curl -X POST \"$OPENSEND_API_URL/v1/mcp\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"domains_create\",\"arguments\":{\"name\":\"updates.example.com\"},\"_meta\":{\"opensend/check\":true}}}'"
   }

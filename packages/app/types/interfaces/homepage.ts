@@ -4,7 +4,6 @@ import type {
   HomepageDoor,
   HomepageIcon,
   HomepageBroadcastStage,
-  HomepageProvider,
   HomepageSectionId,
   HomepageSiteGroupKind,
 } from '@/types/types/homepage'
@@ -34,10 +33,6 @@ export interface HomepageDoors {
   REST: 'rest'
 }
 
-export interface HomepageProviders {
-  PLATFORM: 'platform'
-}
-
 export interface HomepageSiteGroupKinds {
   ROWS: 'rows'
   NAMES: 'names'
@@ -58,18 +53,6 @@ export interface HomepageDoorEntry {
 }
 
 export interface HomepageMarkProps {
-  className?: string
-}
-
-export interface HomepageProviderEntry {
-  id: HomepageProvider
-  icon: HomepageIcon
-  label: () => string
-  to: string
-}
-
-export interface HomepageProviderMarkProps {
-  provider: HomepageProviderEntry
   className?: string
 }
 
@@ -111,6 +94,7 @@ export interface HomepageSiteMenu {
 export interface HomepageSitePage {
   link: HomepageSiteLink
   menu?: HomepageSiteMenu
+  parent?: HomepageSiteLink
 }
 
 export interface HomepageSiteLinkProps
@@ -242,6 +226,7 @@ export interface HomepageSectionIds {
 
 export interface HomepageSectionProps {
   id?: HomepageSectionId
+  anchor?: string
   tone?: FeatureTone
   className?: string
   children: ReactNode
@@ -371,6 +356,35 @@ export interface HomepageHostingWay {
   line: () => string
   to: string
   soon: boolean
+}
+
+export interface HomepageStackPart {
+  id: string
+  name: () => string
+  mark?: string
+  icon?: HomepageIcon
+}
+
+export interface HomepageOwnedPart extends HomepageStackPart {
+  note: () => string
+}
+
+export interface HomepageStartStep {
+  id: string
+  icon: HomepageIcon
+  title: () => string
+  line: () => string
+}
+
+export interface HomepageStackMarkProps {
+  part: HomepageStackPart
+  className?: string
+}
+
+export interface HomepageHostingCardProps {
+  label: string
+  children: ReactNode
+  footer?: ReactNode
 }
 
 export interface HomepageStatusNote {

@@ -1,5 +1,5 @@
 import { CaretDown, FunnelSimple } from '@phosphor-icons/react'
-import { SELECT_CARET_CLASS } from '#ui/constants/ui'
+import { CONTROL_TRIGGER_ICON_CLASS, SELECT_CARET_CLASS } from '#ui/constants/ui'
 import type { FilterTriggerLabelProps } from '#ui/types/interfaces/ui'
 import { m } from '@repo/messages/paraglide/messages'
 
@@ -10,7 +10,7 @@ export function FilterTriggerLabel({
 }: FilterTriggerLabelProps) {
   return (
     <>
-      <Glyph className="size-3.5 shrink-0" />
+      <Glyph className={CONTROL_TRIGGER_ICON_CLASS} />
       {iconOnly ? null : (
         <span className="truncate">{text ?? m['app.filterTrigger.filters']()}</span>
       )}

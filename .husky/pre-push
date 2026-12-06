@@ -110,6 +110,16 @@ ApiTests() {
     }
 }
 
+Changelog() {
+    ( cd apps/web && bun ../../packages/app/scripts/prerender-paths.ts --check ) > "$WORK/changelog.log" 2>&1 || {
+        cat "$WORK/changelog.log"
+        echo 'pre-push: the changelog or the list of pages made at build time is wrong. A version of the SDK'
+        echo '  or the CLI needs its entry in packages/app/constants/site-changelog-*.ts. Check with:'
+        echo '    cd apps/web && bun run prerender:paths'
+        return 1
+    }
+}
+
 RuleTests() {
     ( cd scripts && bun test git-rules ) > "$WORK/rule-tests.log" 2>&1 || {
         cat "$WORK/rule-tests.log"
@@ -145,18 +155,22 @@ LINT_PID=$!
 
 Comments || STATUS=1
 
-if Touches 'apps/api/' || Touches 'packages/sdk/' || Touches 'packages/opensend/'; then
+if Touches 'apps/api/' || Touches 'packages/sdk/' || Touches 'packages/opensend/' || Touches 'packages/cli/'; then
     echo 'pre-push: typechecking apps/api'
     Tsgo api apps/api/tsconfig.json || STATUS=1
     echo 'pre-push: typechecking packages/opensend'
     Tsgo opensend packages/opensend/tsconfig.json || STATUS=1
+    echo 'pre-push: typechecking packages/cli'
+    Tsgo cli packages/cli/tsconfig.json || STATUS=1
     echo 'pre-push: running the API tests'
     ApiTests || STATUS=1
 fi
 
-if Touches 'apps/web/' || Touches 'apps/api/' || Touches 'packages/app/' || Touches 'packages/ui/' || Touches 'packages/client/' || Touches 'packages/messages/'; then
+if Touches 'apps/web/' || Touches 'apps/api/' || Touches 'packages/app/' || Touches 'packages/ui/' || Touches 'packages/client/' || Touches 'packages/messages/' || Touches 'packages/opensend/' || Touches 'packages/cli/'; then
     echo 'pre-push: checking the route files of apps/web'
     Routes || STATUS=1
+    echo 'pre-push: checking the changelog and the pages made at build time'
+    Changelog || STATUS=1
     echo 'pre-push: typechecking apps/web'
     Generated && Tsgo web apps/web/tsconfig.json || STATUS=1
 fi

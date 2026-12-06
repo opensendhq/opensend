@@ -13,6 +13,7 @@ import type {
   DashboardWorkspaceView,
 } from '#api/types/types/dashboard-views'
 import { DASHBOARD_LIMIT_IDS, DASHBOARD_NAME_MAX } from '#api/constants/dashboard'
+import { DASHBOARD_SANDBOX_USAGE } from '#api/constants/dashboard-sandbox'
 import {
   DASHBOARD_EXTRA_USAGE,
   dashboardExtraCents,
@@ -61,6 +62,14 @@ const countedUsage = async (context: DashboardContext): Promise<Record<string, n
   }
 }
 
+const sandboxLimitsOf = (
+  row: DashboardWorkspaceRow,
+  used: number,
+): DashboardWorkspaceView['limits'] => {
+  const limit = planLimitsOf(row)[DASHBOARD_LIMIT_IDS.TRANSACTIONAL]
+  return limit === undefined ? [] : [{ id: DASHBOARD_SANDBOX_USAGE, used, limit }]
+}
+
 export const workspaceViewOf = async (
   context: DashboardContext,
   row: DashboardWorkspaceRow,
@@ -69,6 +78,7 @@ export const workspaceViewOf = async (
   const rate = extraRateOf(row)
   const offer = dashboardPlanOffer(row.plan.id)
   const extraEmails = row.usage[DASHBOARD_EXTRA_USAGE] ?? 0
+  const tests = Math.max(0, row.usage[DASHBOARD_SANDBOX_USAGE] ?? 0)
   return {
     object: DASHBOARD_OBJECTS.WORKSPACE,
     id: row.id,
@@ -83,15 +93,21 @@ export const workspaceViewOf = async (
       extraEmailCents: rate ?? null,
       stopsAtLimit: stopsAtLimit(row),
     },
-    limits: Object.entries(planLimitsOf(row)).map(([id, limit]) => ({
-      id,
-      used: counted[id] ?? row.usage[id] ?? 0,
-      limit,
-    })),
-    usage: valuesOf(DASHBOARD_LIMIT_IDS).map((id) => ({
-      id,
-      used: Math.max(0, counted[id] ?? row.usage[id] ?? 0),
-    })),
+    limits: [
+      ...Object.entries(planLimitsOf(row)).map(([id, limit]) => ({
+        id,
+        used: counted[id] ?? row.usage[id] ?? 0,
+        limit,
+      })),
+      ...sandboxLimitsOf(row, tests),
+    ],
+    usage: [
+      ...valuesOf(DASHBOARD_LIMIT_IDS).map((id) => ({
+        id,
+        used: Math.max(0, counted[id] ?? row.usage[id] ?? 0),
+      })),
+      { id: DASHBOARD_SANDBOX_USAGE, used: tests },
+    ],
     extra: {
       emails: extraEmails,
       cents: offer ? dashboardExtraCents(offer, extraEmails) : 0,

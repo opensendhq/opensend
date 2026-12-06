@@ -65,13 +65,19 @@ import type {
   DashboardDocsSource,
 } from '#api/types/interfaces/dashboard-docs-world'
 import {
-  OPENSEND_BIN,
-  OPENSEND_CONFIG_FOLDER,
-  OPENSEND_CONFIG_HOME_ENV,
-  OPENSEND_CONFIG_NAME,
-  OPENSEND_KIND_HINTS,
-  OPENSEND_USAGE,
-} from '@open-send/opensend/constants/cli'
+  CLI_BIN,
+  CLI_CONFIG_FOLDER,
+  CLI_CONFIG_HOME_ENV,
+  CLI_CONFIG_NAME,
+  CLI_DEFAULT_PROFILE,
+  CLI_DOCS_COLUMNS,
+  CLI_KIND_HINTS,
+  CLI_PACKAGE,
+  CLI_VERSION,
+} from '@open-send/cli/constants/cli'
+import { CLI_EXIT_LINES, CLI_GLOBAL_FLAG_LINES } from '@open-send/cli/constants/cli-copy'
+import { CLI_MCP_CLIENTS, CLI_MCP_SERVE_ARGS } from '@open-send/cli/constants/cli-mcp'
+import { topUsageText } from '@open-send/cli/help'
 import {
   OPENSEND_ERROR_CODES,
   OPENSEND_KEY_ENV,
@@ -82,6 +88,7 @@ import {
   OPENSEND_URL_ENV,
   OPENSEND_VERSION,
 } from '@open-send/opensend/constants/client'
+import { DASHBOARD_SDK_NODE_FLOOR } from '#api/constants/dashboard-sdk'
 
 const pretty = (value: unknown): string => JSON.stringify(value, null, DASHBOARD_DOCS_INDENT)
 
@@ -102,7 +109,8 @@ const summaryOf = (source: DashboardDocsSource, method: DashboardMethod): Dashbo
   scope: method.scope,
   effect: method.effect,
   tool: source.tools.includes(method) ? dashboardToolName(method) : null,
-  command: docsCommandOf(method),
+  command: source.tools.includes(method) ? docsCommandOf(method) : null,
+  sdk: !method.person,
   signedIn: ranOf(source, method).signedIn,
 })
 
@@ -117,8 +125,8 @@ const detailOf = (source: DashboardDocsSource, method: DashboardMethod): Dashboa
     output: docsFieldsOf(methodSchemaOf(method.output)),
     example: {
       curl: docsCurlOf(run.sent),
-      sdk: docsSdkCallOf(method),
-      cli: docsCliOf(method, input).code,
+      sdk: method.person ? null : docsSdkCallOf(method),
+      cli: source.tools.includes(method) ? docsCliOf(method, input).code : null,
       mcp: docsToolCallOf(method, source.tools),
       response: pretty(run.body),
     },
@@ -178,6 +186,7 @@ const deliveryOf = (source: DashboardDocsSource): DashboardDocsDelivery => {
 const sdkFacts = (): DashboardDocsSdkFacts => ({
   package: PRODUCT_PACKAGE,
   version: OPENSEND_VERSION,
+  node: DASHBOARD_SDK_NODE_FLOOR,
   keyEnv: OPENSEND_KEY_ENV,
   urlEnv: OPENSEND_URL_ENV,
   timeoutSeconds: OPENSEND_TIMEOUT_MS / OPENSEND_MS_PER_SECOND,
@@ -190,12 +199,24 @@ const sdkFacts = (): DashboardDocsSdkFacts => ({
 })
 
 const cliFacts = (): DashboardDocsCliFacts => ({
-  bin: OPENSEND_BIN,
-  usage: OPENSEND_USAGE.join('\n'),
-  configHomeEnv: OPENSEND_CONFIG_HOME_ENV,
-  configFolder: OPENSEND_CONFIG_FOLDER,
-  configName: OPENSEND_CONFIG_NAME,
-  kinds: Object.entries(OPENSEND_KIND_HINTS).map(([kind, hint]) => ({ kind, hint })),
+  bin: CLI_BIN,
+  package: CLI_PACKAGE,
+  version: CLI_VERSION,
+  usage: topUsageText(CLI_DOCS_COLUMNS),
+  configHomeEnv: CLI_CONFIG_HOME_ENV,
+  configFolder: CLI_CONFIG_FOLDER,
+  configName: CLI_CONFIG_NAME,
+  defaultProfile: CLI_DEFAULT_PROFILE,
+  mcpServe: [CLI_BIN, ...CLI_MCP_SERVE_ARGS].join(' '),
+  kinds: Object.entries(CLI_KIND_HINTS).map(([kind, hint]) => ({ kind, hint })),
+  flags: CLI_GLOBAL_FLAG_LINES,
+  exits: CLI_EXIT_LINES,
+  clients: CLI_MCP_CLIENTS.map((client) => ({
+    id: client.id,
+    name: client.name,
+    how: client.how,
+    config: client.config(CLI_BIN, CLI_BIN, CLI_MCP_SERVE_ARGS),
+  })),
 })
 
 export const docsResourceId = (namespace: string): string => docsKebab(namespace)

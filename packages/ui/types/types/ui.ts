@@ -17,6 +17,8 @@ import type {
   ENTITY_KINDS,
   KBD_SEPARATORS,
   INPUT_MODALITIES,
+  CONTROL_TRIGGER_SIZES,
+  CONTROL_TRIGGER_WIDTHS,
   POINTER_KINDS,
   POPOVER_ALIGNS,
   REVEAL_AMOUNTS,
@@ -189,6 +191,7 @@ export type FilterSelectProps<T extends string> = {
   onValueChange: (value: T) => void
   heading: string
   'aria-label': string
+  edge?: boolean
   className?: string
 }
 
@@ -253,6 +256,8 @@ export type PageTabsProps<T extends string> = {
   onValueChange?: (value: T) => void
   className?: string
   listClassName?: string
+  barClassName?: string
+  trailing?: React.ReactNode
   hideList?: boolean
   'aria-label'?: string
   children?: React.ReactNode
@@ -261,6 +266,10 @@ export type PageTabsProps<T extends string> = {
 export type InputModality = (typeof INPUT_MODALITIES)[keyof typeof INPUT_MODALITIES]
 
 export type PointerKind = (typeof POINTER_KINDS)[keyof typeof POINTER_KINDS]
+
+export type ControlTriggerSize = (typeof CONTROL_TRIGGER_SIZES)[keyof typeof CONTROL_TRIGGER_SIZES]
+
+export type ControlTriggerWidth = (typeof CONTROL_TRIGGER_WIDTHS)[keyof typeof CONTROL_TRIGGER_WIDTHS]
 
 export type PopoverAlign = (typeof POPOVER_ALIGNS)[keyof typeof POPOVER_ALIGNS]
 

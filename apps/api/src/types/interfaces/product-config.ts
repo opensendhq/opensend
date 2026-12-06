@@ -6,4 +6,5 @@ export interface ProductConfig {
   REPOSITORY_OWNER: string
   REPOSITORY_NAME: string
   SOCIAL_HANDLE: string
+  SUPPORT_MAILBOX: string
 }

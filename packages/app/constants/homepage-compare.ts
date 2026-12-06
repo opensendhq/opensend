@@ -1,6 +1,6 @@
 import type { HomepageRival } from '@/types/interfaces/homepage-compare'
 
-export const HOMEPAGE_COMPARE_READ_ON: string = '2026-12-05'
+export const HOMEPAGE_COMPARE_READ_ON: string = '2026-12-06'
 
 export const HOMEPAGE_COMPARE_UNIT: number = 1_000
 
@@ -13,10 +13,6 @@ export const HOMEPAGE_COMPARE_DATE_FORMAT: Intl.DateTimeFormatOptions = {
   timeZone: 'UTC',
 }
 
-export const HOMEPAGE_COMPARE_HOST: RegExp = /^https?:\/\/(?:www\.)?/
-
-export const HOMEPAGE_COMPARE_TRAIL: RegExp = /\/$/
-
 export const HOMEPAGE_COMPARE_RESEND: HomepageRival = {
   id: 'resend',
   name: 'Resend',
@@ -24,6 +20,8 @@ export const HOMEPAGE_COMPARE_RESEND: HomepageRival = {
   freeEmails: 3_000,
   freeContacts: 1_000,
   floor: false,
+  contactsIncluded: false,
+  mark: 'resend',
   options: [
     { plan: 'Pro', cents: 2_000, emails: 50_000, extraCents: 90 },
     { plan: 'Pro', cents: 3_500, emails: 100_000, extraCents: 90 },
@@ -52,6 +50,8 @@ export const HOMEPAGE_COMPARE_MAILGUN: HomepageRival = {
   freeEmails: 3_000,
   freeContacts: 0,
   floor: true,
+  contactsIncluded: false,
+  mark: 'mailgun',
   options: [
     { plan: 'Basic', cents: 1_500, emails: 10_000, extraCents: 180 },
     { plan: 'Foundation', cents: 3_500, emails: 50_000, extraCents: 130 },
@@ -64,3 +64,65 @@ export const HOMEPAGE_COMPARE_RIVALS: HomepageRival[] = [
   HOMEPAGE_COMPARE_RESEND,
   HOMEPAGE_COMPARE_MAILGUN,
 ]
+
+export const HOMEPAGE_COMPARE_SENDIO: HomepageRival = {
+  id: 'sendio',
+  name: 'send.io',
+  source: 'https://send.io/pricing',
+  freeEmails: 5_000,
+  freeContacts: 0,
+  floor: false,
+  contactsIncluded: true,
+  mark: null,
+  options: [{ plan: 'Starter', cents: 1_000, emails: 50_000, extraCents: null }],
+  contacts: [],
+}
+
+export const HOMEPAGE_COMPARE_SENDGRID: HomepageRival = {
+  id: 'sendgrid',
+  name: 'SendGrid',
+  source: 'https://www.twilio.com/en-us/products/email-api/pricing',
+  freeEmails: 0,
+  freeContacts: 0,
+  floor: false,
+  contactsIncluded: false,
+  mark: null,
+  options: [
+    { plan: 'Essentials', cents: 1_995, emails: 50_000, extraCents: null },
+    { plan: 'Essentials', cents: 3_495, emails: 100_000, extraCents: null },
+  ],
+  contacts: [{ cents: 5_000, contacts: 20_000 }],
+}
+
+export const HOMEPAGE_COMPARE_POSTMARK: HomepageRival = {
+  id: 'postmark',
+  name: 'Postmark',
+  source: 'https://postmarkapp.com/pricing',
+  freeEmails: 100,
+  freeContacts: 0,
+  floor: false,
+  contactsIncluded: false,
+  mark: null,
+  options: [
+    { plan: 'Basic', cents: 1_500, emails: 10_000, extraCents: 180 },
+    { plan: 'Basic', cents: 5_500, emails: 50_000, extraCents: 180 },
+  ],
+  contacts: [],
+}
+
+export const HOMEPAGE_COMPARE_TABLE: HomepageRival[] = [
+  HOMEPAGE_COMPARE_RESEND,
+  HOMEPAGE_COMPARE_SENDIO,
+  HOMEPAGE_COMPARE_SENDGRID,
+  HOMEPAGE_COMPARE_MAILGUN,
+  HOMEPAGE_COMPARE_POSTMARK,
+]
+
+export const HOMEPAGE_COMPARE_SMALL: number = 10_000
+
+export const HOMEPAGE_COMPARE_LARGE: number = 50_000
+
+export const HOMEPAGE_COMPARE_CONTACTS: number = 15_000
+
+export const HOMEPAGE_COMPARE_OURS_ID: string = 'ours'
+

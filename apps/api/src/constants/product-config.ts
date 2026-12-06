@@ -10,6 +10,7 @@ export const PRODUCT_CONFIG: ProductConfig = {
   REPOSITORY_OWNER: 'opensendhq',
   REPOSITORY_NAME: 'opensend',
   SOCIAL_HANDLE: 'opensendhq',
+  SUPPORT_MAILBOX: 'support',
 }
 
 export const PRODUCT_NAME: string = PRODUCT_CONFIG.NAME
@@ -25,6 +26,8 @@ export const PRODUCT_SITE_URL: string = `${PRODUCT_URL_SCHEME}${PRODUCT_DOMAIN}`
 export const PRODUCT_API_HOST: string = `${PRODUCT_API_LABEL}.${PRODUCT_DOMAIN}`
 
 export const PRODUCT_API_URL: string = `${PRODUCT_URL_SCHEME}${PRODUCT_API_HOST}`
+
+export const PRODUCT_SUPPORT_EMAIL: string = `${PRODUCT_CONFIG.SUPPORT_MAILBOX}@${PRODUCT_DOMAIN}`
 
 export const PRODUCT_SLUG_UNSAFE: RegExp = /[^a-z0-9]/g
 

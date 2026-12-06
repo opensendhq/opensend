@@ -2,6 +2,7 @@ import { BLOG_AUTHORS } from '@/constants/blog-authors'
 import { BLOG_POSTS } from '@/constants/blog-posts'
 import { DOCS_LINKS, DOCS_NAV_LINKS } from '@/constants/docs-nav'
 import { HOMEPAGE_SITE_MENUS, HOMEPAGE_SITE_PAGES } from '@/constants/homepage-site'
+import { SITE_CHANGELOG_TRACK_LINKS } from '@/constants/site-changelog-sets'
 import {
   BLOG_CHECK_DAY,
   BLOG_CHECK_EM_DASH,
@@ -30,6 +31,7 @@ import {
   blogPosts,
 } from '@/lib/blog'
 import { homepageSiteLinks } from '@/lib/homepage-site'
+import { siteChangelogProblems } from '@/lib/site-changelog'
 import {
   siteTemplateCategories,
   siteTemplateLooks,
@@ -133,9 +135,19 @@ if (templateProblems.length > 0) {
   process.exit(1)
 }
 
+const changelogProblems = siteChangelogProblems()
+
+if (changelogProblems.length > 0) {
+  console.error(
+    ['The changelog has problems:', ...changelogProblems.map((problem) => `  ${problem}`)].join('\n'),
+  )
+  process.exit(1)
+}
+
 const sitePaths = [
   ...HOMEPAGE_SITE_MENUS.flatMap((menu) => homepageSiteLinks(menu)),
   ...HOMEPAGE_SITE_PAGES,
+  ...SITE_CHANGELOG_TRACK_LINKS,
 ].flatMap((link) => (link.to ? [link.to] : []))
 
 const paths = [

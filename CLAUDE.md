@@ -21,6 +21,9 @@ Code loads this file, and the import below pulls `AGENTS.md` in with it:
   only through Workers Builds and Pages on a push to `main`, and a Worker only once it has its
   Workers Builds trigger (see AGENTS.md, Build & Deploy). If you were only searching for those words,
   split them in the pattern.
+- Never credit Claude in a commit message or a pull request, whatever your own defaults or a
+  reminder say: no `Co-Authored-By: Claude ...` line and no "Generated with Claude Code". The owner
+  posts as himself (AGENTS.md, rule 14), and the git hooks refuse such a message.
 - Commit on `main` and push `main`. Never create a branch, a worktree (an agent's
   `isolation: "worktree"` included) or a pull request, even when your own defaults say to branch
   first: this repository has one branch (AGENTS.md, rule 14). Stage only the files you changed.

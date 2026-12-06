@@ -1,50 +1,36 @@
 import { HomepageHeading } from '@/components/homepage/homepage-heading'
-import { HomepageHostChips } from '@/components/homepage/homepage-host-chips'
+import { HomepageHostingCard } from '@/components/homepage/homepage-hosting-card'
 import { HomepageSection } from '@/components/homepage/homepage-section'
+import { HomepageStackMark } from '@/components/homepage/homepage-stack-mark'
 import {
   HOMEPAGE_BAND_TAG_CLASS,
-  HOMEPAGE_CLONE_SAMPLE,
   HOMEPAGE_INSET_CLASS,
   HOMEPAGE_SECTION_IDS,
   HOMEPAGE_SECTION_MARKS,
   HOMEPAGE_SIGN_IN_PATH,
-  HOMEPAGE_TERMINAL_CARET,
-  HOMEPAGE_TERMINAL_CHARS_PER_SECOND,
 } from '@/constants/homepage'
 import {
-  HOMEPAGE_BAND_BADGE_CLASS,
+  HOMEPAGE_HOSTING_PART_CLASS,
   HOMEPAGE_HOSTING_ROW_CLASS,
+  HOMEPAGE_HOSTING_TILE_CLASS,
   HOMEPAGE_HOSTING_WAYS,
+  HOMEPAGE_OWNED_PARTS,
+  HOMEPAGE_START_STEPS,
 } from '@/constants/homepage-hosting'
 import { HomepageInvertedContext } from '@/lib/homepage-inverted-context'
-import { homepageTyped } from '@/lib/homepage-typed'
 import { ArrowRight } from '@phosphor-icons/react'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
 import { Badge } from '@repo/ui/components/badge'
 import { Button } from '@repo/ui/components/button'
-import { CodeFigure } from '@repo/ui/components/code-figure'
-import { CopyButton } from '@repo/ui/components/copy-button'
 import { MoreLink } from '@repo/ui/components/more-link'
 import { ToneBand } from '@repo/ui/components/tone-band'
 import { ToneTag } from '@repo/ui/components/tone-tag'
-import { CODE_LANGUAGES } from '@repo/ui/constants/docs'
 import { TIMELINE_TONES } from '@repo/ui/constants/shell'
-import { STRIP_LABEL_CLASS } from '@repo/ui/constants/tones'
-import { useTypedCount } from '@repo/ui/hooks/use-typed-count'
 import { cn } from '@repo/ui/lib/utils'
-import { useInView } from 'motion/react'
-import { useRef } from 'react'
 import { Link } from 'react-router'
 
 export function HomepageSelfHost() {
-  const terminal = useRef<HTMLDivElement>(null)
-  const seen = useInView(terminal, { once: true, amount: 0.5 })
-  const typed = useTypedCount(
-    HOMEPAGE_CLONE_SAMPLE.length,
-    seen,
-    HOMEPAGE_TERMINAL_CHARS_PER_SECOND,
-  )
   const mark = HOMEPAGE_SECTION_MARKS[HOMEPAGE_SECTION_IDS.SELF_HOST]
 
   return (
@@ -56,14 +42,9 @@ export function HomepageSelfHost() {
               {mark.name()}
             </ToneTag>
           </div>
-          <div
-            className={cn(
-              HOMEPAGE_INSET_CLASS,
-              'grid gap-12 py-16 lg:grid-cols-2 lg:gap-16 lg:py-24',
-            )}
-          >
-            <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-12">
-              <div className="order-1 min-w-0">
+          <div className={cn(HOMEPAGE_INSET_CLASS, 'grid gap-12 py-16 lg:gap-16 lg:py-24')}>
+            <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
+              <div className="min-w-0">
                 <HomepageHeading
                   lead={m['homepage.selfHost.lead']()}
                   rest={m['homepage.selfHost.rest']()}
@@ -83,33 +64,12 @@ export function HomepageSelfHost() {
                   </Button>
                 </div>
               </div>
-              <div className="order-3 grid min-w-0 gap-4">
-                <p className="text-[15px] font-medium leading-6 tracking-[-0.01em]">
-                  {m['homepage.selfHost.runLead']()}{' '}
-                  <span className="opacity-75">{m['homepage.selfHost.runRest']()}</span>
-                </p>
-                <div ref={terminal} className="min-w-0">
-                  <CodeFigure
-                    code={homepageTyped(HOMEPAGE_CLONE_SAMPLE, typed, HOMEPAGE_TERMINAL_CARET)}
-                    language={CODE_LANGUAGES.BASH}
-                    caption={m['homepage.selfHost.terminal']()}
-                    className="text-foreground shadow-overlay"
-                    actions={
-                      <CopyButton
-                        value={HOMEPAGE_CLONE_SAMPLE}
-                        label={m['homepage.selfHost.copy']()}
-                        reveal={false}
-                      />
-                    }
-                  />
-                </div>
-              </div>
-            </div>
-            <div className="order-2 grid min-w-0 content-start gap-6">
-              <div className="bg-card text-foreground rounded-surface shadow-overlay overflow-hidden border">
-                <p className={cn(STRIP_LABEL_CLASS, 'text-muted-foreground border-b px-4 py-3')}>
-                  {m['homepage.selfHost.waysLabel']()}
-                </p>
+              <HomepageHostingCard
+                label={m['homepage.selfHost.waysLabel']()}
+                footer={
+                  <MoreLink to={APP_PATHS.PRICING}>{m['homepage.selfHost.cloudLink']()}</MoreLink>
+                }
+              >
                 <ol className="divide-y">
                   {HOMEPAGE_HOSTING_WAYS.map((way, index) => {
                     const Mark = way.icon
@@ -117,7 +77,7 @@ export function HomepageSelfHost() {
                     return (
                       <li key={way.id}>
                         <Link to={way.to} className={HOMEPAGE_HOSTING_ROW_CLASS}>
-                          <span className="bg-background flex size-9 shrink-0 items-center justify-center rounded-lg border">
+                          <span className={HOMEPAGE_HOSTING_TILE_CLASS}>
                             <Mark aria-hidden className="size-[18px]" />
                           </span>
                           <span className="min-w-0 flex-1">
@@ -144,22 +104,58 @@ export function HomepageSelfHost() {
                     )
                   })}
                 </ol>
-                <p className="border-t px-4 py-3">
-                  <MoreLink to={APP_PATHS.PRICING}>{m['homepage.selfHost.cloudLink']()}</MoreLink>
-                </p>
-              </div>
-              <div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <p className="text-[15px] font-medium leading-6 tracking-[-0.01em]">
-                    {m['homepage.selfHost.bootLead']()}{' '}
-                    <span className="opacity-75">{m['homepage.selfHost.bootRest']()}</span>
-                  </p>
-                  <Badge variant={TIMELINE_TONES.NEUTRAL} className={HOMEPAGE_BAND_BADGE_CLASS}>
-                    {m['homepage.menu.soon']()}
-                  </Badge>
-                </div>
-                <HomepageHostChips className="mt-3.5" />
-              </div>
+              </HomepageHostingCard>
+            </div>
+            <div className="grid gap-6 lg:grid-cols-2">
+              <HomepageHostingCard label={m['homepage.selfHost.ownLabel']()}>
+                <ul className="divide-y">
+                  {HOMEPAGE_OWNED_PARTS.map((part) => (
+                    <li key={part.id} className={HOMEPAGE_HOSTING_PART_CLASS}>
+                      <span className={HOMEPAGE_HOSTING_TILE_CLASS}>
+                        <HomepageStackMark part={part} className="size-[18px]" />
+                      </span>
+                      <span className="text-foreground min-w-0 flex-1 text-sm font-medium">
+                        {part.name()}
+                      </span>
+                      <span className="text-muted-foreground max-w-[60%] text-right text-[13px] leading-5">
+                        {part.note()}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </HomepageHostingCard>
+              <HomepageHostingCard
+                label={m['homepage.selfHost.startLabel']()}
+                footer={<MoreLink to={APP_PATHS.SELF_HOST}>{m['homepage.selfHost.guide']()}</MoreLink>}
+              >
+                <ol className="divide-y">
+                  {HOMEPAGE_START_STEPS.map((step, index) => {
+                    const Icon = step.icon
+
+                    return (
+                      <li key={step.id} className={HOMEPAGE_HOSTING_PART_CLASS}>
+                        <span className={HOMEPAGE_HOSTING_TILE_CLASS}>
+                          <Icon aria-hidden className="size-[18px]" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="text-foreground flex items-baseline gap-2 text-sm font-medium">
+                            <span
+                              aria-hidden
+                              className="text-muted-foreground font-mono text-xs tabular-nums"
+                            >
+                              {index + 1}
+                            </span>
+                            {step.title()}
+                          </span>
+                          <span className="text-muted-foreground mt-0.5 block text-[13px] leading-5">
+                            {step.line()}
+                          </span>
+                        </span>
+                      </li>
+                    )
+                  })}
+                </ol>
+              </HomepageHostingCard>
             </div>
           </div>
         </HomepageInvertedContext>

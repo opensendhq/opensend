@@ -37,7 +37,7 @@ Every rule is spelled out in [House rules](#house-rules) below, and most are enf
 6. **No relative imports.** Use the tree alias: `@/` in `packages/app`, `apps/web`,
    `packages/sdk` and `scripts`, `#api/` in `apps/api`, `#server/` in `apps/server`, `#ui/` in
    `packages/ui`, `#client/` in `packages/client`, `#messages/` in `packages/messages`,
-   `#opensend/` in `packages/opensend`.
+   `#opensend/` in `packages/opensend`, `#cli/` in `packages/cli`.
    An app reaches a package by its name, as `@repo/ui/components/button` (rule 6).
 7. **Every user-facing string goes through paraglide**, as an English message key, in the same change
    (rule 7).
@@ -61,7 +61,8 @@ Every rule is spelled out in [House rules](#house-rules) below, and most are enf
 14. **One branch, and commits have one format.** Everyone commits on `main` and pushes `main`, and
     no other branch, worktree or pull request is ever created. A commit subject is a Conventional
     Commit, `type(scope): what changed` (`feat: add booking analytics`). The git hooks refuse a
-    commit or a push on any other branch, and any other subject (rule 14).
+    commit or a push on any other branch, any other subject, and a message that credits an AI tool:
+    commits are the owner's alone (rule 14).
 15. **Every dev port is one digit four times**, 1111 to 9999, set in `scripts/ports.sh` and shown in
     the process name in `mprocs.yaml`. Browsers refuse 6666, so nothing a browser opens sits there
     (rule 15).
@@ -117,8 +118,12 @@ This is a Bun workspace monorepo:
   provider, sign-in, the errors a person is shown, and image picking and upload helpers
 - `packages/messages/` - The message catalog and its compiler (`@repo/messages`): `messages/en.json`,
   `project.inlang` and the generated `paraglide` output
-- `packages/opensend/` - The product's own SDK and CLI. Its method table and its input table are
+- `packages/opensend/` - The product's own SDK. Its method table and its input table are
   generated from the API's method list (`docs/dashboard.md`, The SDK and the CLI). Not published yet
+- `packages/cli/` - The command line (`@open-send/cli`, the command `opensend`): one command for
+  each MCP tool, built on the SDK's tables, with profiles, sign-in and an MCP bridge for agents.
+  Its tests are `apps/api/test/cli.test.ts` (`docs/dashboard.md`, The command line). Not
+  published yet
 - `packages/sdk/` - The email infrastructure SDK the API is built on (`@repo/sdk`). It is a copy of
   another project's source, trimmed to what the API reaches, and keeps that project's PascalCase
   file convention. Treat it as a dependency: do not restyle it and do not add product code to it
@@ -134,11 +139,11 @@ This is a Bun workspace monorepo:
 ### Development
 
 - `bun run dev` - Everything, in mprocs, one pane per process, as in the owner's `website`
-  project: `web 4444` (the web app, Vite on `DASHBOARD_PORT`) and `api 2222` (the API
-  Worker, one local workerd under `wrangler dev`, on `API_PORT`). Open `http://localhost:4444`.
-  `mprocs.yaml` lists the panes, and two more wait there to be started in place of `api 2222`:
-  `api remote 2222` and `api memory 2222`. The ports are declared in `scripts/ports.sh` and
-  nowhere else (rule 15), and can be overridden per run:
+  project: `web 1111` (the web app, Vite on `DASHBOARD_PORT`) and `api 2222` (the API
+  Worker, one local workerd under `wrangler dev`, on `API_PORT`). Open `http://localhost:1111`.
+  `mprocs.yaml` lists those two panes and no other: the owner removed the runs on the real
+  database and in memory on 2026-12-06, and nothing offers them. The ports are declared in
+  `scripts/ports.sh` and nowhere else (rule 15), and can be overridden per run:
 
   ```bash
   API_PORT=5555 DASHBOARD_PORT=7777 bun run dev
@@ -147,11 +152,8 @@ This is a Bun workspace monorepo:
 - `bun run dev:dashboard` starts the same two in one terminal with no panes, for a shell that
   cannot draw them. An agent uses this one, or one side alone: mprocs needs a terminal.
 - `bun run dev` in `apps/web` and `bun run dev:dashboard` in `apps/api` start one side alone.
-- `DASHBOARD_DB=0 bun run dev` keeps the data in memory, gone at every restart.
-- `bun run dev:remote` runs the local Worker on the real database, `opensend` on Cloudflare, with
-  the `prod` values of envless. What is done there stays (`docs/dashboard.md`, Run it). That
-  account also holds other products' databases, and the one this product had before
-  (`resendless`): never name any database but `opensend` in a wrangler command.
+- The Cloudflare account also holds other products' databases, and the one this product had
+  before (`resendless`): never name any database but `opensend` in a wrangler command.
 - `bun run env:check` proves envless can be read from here.
 
 `bun run dev` keeps its data local: a SQLite (D1) file under `apps/api/.wrangler`, with the
@@ -180,7 +182,8 @@ from a machine with `wrangler secret put`, `bulk` or `delete`, which changes con
 no code. In Claude Code a `PreToolUse` hook (`scripts/deploy-guard.sh`) and deny rules in
 `.claude/settings.json` refuse these commands.
 
-The site runs on Cloudflare since 2026-12-06, and the API waits for its first build. On
+The site and the API run on Cloudflare since 2026-12-06 (the API's code went live at 07:51 UTC
+that day). On
 2026-12-05 the owner chose the pipeline of his `website` project, and its pieces are in the
 tree:
 
@@ -210,7 +213,7 @@ Worker `opensend-api` as an empty placeholder with its secrets and `api.opensend
 Cloudflare token in envless, `CLOUDFLARE_ADMIN_TOKEN`, for what may run from a machine. On
 2026-12-06 the owner imported the repository as `opensend-web`, and the site went live on
 `opensend.sh` (`www.` redirects there). **A push to `main` now ships the site to the public
-address**, and the API the same way once its first build has run: push only what is finished
+address**, and the API the same way: push only what is finished
 and has passed its checks (`docs/dashboard.md`, Hosting, lists what exists and what is left).
 
 The owner said on 2026-11-29 where it will run. Our own cloud is on Cloudflare, as the Worker.
@@ -222,7 +225,7 @@ exists as a deployment yet, and neither package is published (`docs/dashboard.md
 
 - `bunx oxlint@1.80.0 --deny-warnings <files>` - The commit gate, on your files
 - `bun scripts/comments/index.ts --check <files>` - The comment check, on your files
-- `bun run typecheck` in `apps/api`, `apps/web` or `packages/opensend` - Typecheck that
+- `bun run typecheck` in `apps/api`, `apps/web`, `packages/opensend` or `packages/cli` - Typecheck that
   project with tsgo. `apps/api` covers its tests and scripts, and `apps/web` covers
   `packages/app` and what it imports
 - `bun run test` in `apps/api` - The API tests. They run against the memory store, a local SQLite
@@ -299,7 +302,11 @@ with: once its owner changes them in the dashboard, the server's settings hold t
   nobody can sign up with a password, and such a server is closed to strangers unless its owner
   opens it. On 2026-11-30 he decided how teammates get in before such a server sends mail: the
   owner of the server copies an invitation's link, and the invited person chooses a password
-  there (`docs/dashboard.md`, Signing in)
+  there (`docs/dashboard.md`, Signing in). On 2026-12-06 he asked for a browser sign-in for the
+  command line and MCP clients: an OAuth 2.1 flow in the API (dynamic registration, PKCE) in
+  which a signed-in person allows a program on `/dashboard/authorize` and the API makes an API
+  key for it. It signs no person in: it hands a program a key (`docs/dashboard.md`, Signing in a
+  program)
 - **Sending, receiving and domains**: the email infrastructure SDK in `packages/sdk`, one platform
   link per workspace. A team that hosts the product sends in one of two ways: through the
   platform with its own key, or, later, through the engine behind the platform on a server of
@@ -342,14 +349,14 @@ it covers commands, environment and architecture.
 
 1. Install dependencies: `bun install`
 2. Start development: `bun run dev`
-3. Open `http://localhost:4444` and sign in with any email address
+3. Open `http://localhost:1111` and sign in with any email address
 
 ## Common Workflow
 
 1. Before committing, run `bunx oxlint@1.80.0 --deny-warnings <files>` on the files you changed
 2. After adding or changing an API method, run `bun run sdk:methods` in `apps/api`, which rewrites
-   the SDK's method and input tables, and `bun run docs:reference`, which rewrites the reference
-   the docs pages show. A test fails while either is stale
+   the SDK's method, input and type tables, and `bun run docs:reference`, which rewrites the
+   reference the docs pages show. A test, or the typecheck, fails while either is stale
 3. After adding a route, run `bun run routes` in `apps/web`, which writes its route file
    and the list of public pages the build renders (`prerender-routes.json`). After adding a blog
    post or a docs page, `bun run prerender:paths` there does the second alone. A blog post needs
@@ -367,7 +374,8 @@ it covers commands, environment and architecture.
 7. After changing a letter of the product's own mail or the look of that mail, run
    `bun run mail:previews` in `apps/api`, which rewrites the two previews the catalog shows. A
    test fails while they are stale. After changing the logo, run `bun run brand:assets` in
-   `apps/web`, which draws the mark that mail carries and the site's icons
+   `apps/web`, which draws the wordmark and the dot band that mail carries, copies its two
+   typefaces and draws the site's icons
 8. After adding a public page, or changing the title or the first line of one, run
    `bun run share:pictures` in `apps/web` with `bun run dev` running. It draws the picture
    a shared link to that page shows, and the build fails while a page names one that is not
@@ -427,6 +435,19 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
 - A workspace is closed only by its owner, signed in, by typing its name, and not while it is on a
   paid plan. Nothing else removes a whole workspace.
 - A refused input says what is wrong and names the field.
+- The SDK and the command line follow semantic versioning, and once a version is on npm the API
+  keeps everything it calls. A minor version adds a method, an optional field, a command, a flag
+  or an error code, and the SDK, the CLI and `DASHBOARD_API_VERSION` move to it together. A major
+  version is the only one that removes or renames a method, a field, a command or a flag, makes
+  a field required, narrows a type, changes a verb, a path, an error code or an exit code, or
+  raises the lowest Node.js version. A patch fixes and rewords. From the first publication,
+  `test/surface.test.ts` and `test/surface-types.ts` in `apps/api` hold the code to what was
+  published: a failure there means a major version or a change that must not ship. Only the
+  owner publishes, and only what the release check built from a pushed commit:
+  `bun run release:publish sdk` (or `cli`, or both with nothing) runs `release:check` and then
+  publishes its tarballs with the npm token in envless (`NPM_TOKEN`, project `sdk`, environment
+  `prod`, a token limited to the `@open-send` scope). The deploy guard refuses that command, the
+  token's name and the `sdk` project to every agent (`docs/dashboard.md`, Releasing).
 - A webhook address is a public `https` host. The API refuses an IP literal, `localhost` and
   private names.
 - Keep work out of module scope in Worker code: a cold isolate evaluates every module it imports
@@ -453,7 +474,16 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   closed answer still in the page, and a picture of the product inside `SiteWindow`, which the
   twin describes by its label (`docs/dashboard.md`, Pages made at build time).
 - A tab switcher has an icon on every tab, underlined or not: the components require it. A switch
-  between kinds of one list is a filter in the toolbar, never tabs (`docs/design-system.md`).
+  between kinds of one list is a filter in the toolbar, never tabs. The views of a page or a
+  studio are underlined tabs, `PageTabs`: on a page under the title (`ShellPage tabs`), as on
+  Audiences, never a switch in the header. A list is drawn as a list: no grid of cards and no
+  grid and list switch. The owner set both on 2026-12-06 (`docs/design-system.md`).
+- The item you are on does nothing. The sidebar entry of the page shown, the open tab, the chosen
+  option, the current workspace and the page itself among search results keep the default
+  cursor, and a click on one changes nothing but closing the menu or dialog it sits in. A link to
+  a page of the app is `PageLink`, never React Router's `Link`, in a menu, a sidebar, a header, a
+  footer or a tab list, and code that navigates by itself asks `useCurrentPage` first. The owner
+  called it a main rule on 2026-12-06 (`docs/design-system.md`, The item you are on).
 - An empty state is one block, `EmptySlot`, with its icon, wherever something can be empty: a
   page, a card, a pane, a sheet, a menu. Its `size` fits it to the place. Never a bare line of
   grey text, however small the area (`docs/design-system.md`, Empty states).
@@ -548,15 +578,16 @@ Project composites, the ones most often reinvented — `data-table`
 `empty-slot` `panel-title`
 `entity-avatar` `kbd` `spinner` `copy-button` `search-field`
 `filter-select` `filter-trigger-label` `confirm-destructive`
-`date-time-fields` `row-menu` `more-menu`.
+`date-time-fields` `row-menu` `more-menu` `page-link`.
 
 A page header keeps its main action and its filters as buttons and puts everything else behind
 one three-dots button (`MoreMenu header` in `components/more-menu.tsx`), which is always the last
 control of the row. Every control in a header is 32px tall.
 `SegmentedTabs` has a fixed height in every size (`SEGMENTED_TABS_LIST_CLASSES` and its
-neighbours in `constants/ui.ts`), so never size one from a call site: the tabs of a studio, a
-panel or a header take `PANEL` and an icon each, a switch beside the inputs of a toolbar takes
-`TOOLBAR`, and `COMPACT` is for a small switch inside a row.
+neighbours in `constants/ui.ts`), so never size one from a call site: a switch inside content
+(code languages, a demo) takes `PANEL` and an icon each, a switch beside the inputs of a toolbar
+takes `TOOLBAR`, and `COMPACT` is for a small switch inside a row. The views of a page, a studio
+or a panel are `PageTabs`, underlined, and never segmented.
 A dropdown is `Select`, or `SearchSelect` when the choices are an array of options. Both are one
 component: from eight options it opens with a search field by itself, and with `custom` a person
 may also type a value of their own (an event name, a property). Never a native `<select>`, a
@@ -767,8 +798,8 @@ packages/app/constants/<domain>.ts          constants, tables, palettes, copy bl
 
 `apps/api` has them under `src/` (`apps/api/src/constants/<domain>.ts`,
 `apps/api/src/types/interfaces/<domain>.ts`, `apps/api/src/types/types/<domain>.ts`).
-`apps/api/scripts` uses the `src/` trees. `packages/ui`, `packages/client`, `packages/messages`
-and `packages/opensend` have the same three trees at their root. A domain can sit on both sides:
+`apps/api/scripts` uses the `src/` trees. `packages/ui`, `packages/client`, `packages/messages`,
+`packages/opensend` and `packages/cli` have the same three trees at their root. A domain can sit on both sides:
 what the packages need is in the package's file, and what only the product needs stays in the app's
 file of the same name. Import each name from where it lives, and add a new value to the side that
 needs it.
@@ -1021,6 +1052,7 @@ does not use it. The message names the alias form to write.
 | `packages/client` | `#client/*` | the same, and it reaches the blocks as `@repo/ui/*` |
 | `packages/messages` | `#messages/*` | the same |
 | `packages/opensend` | `#opensend/*` | the package root, in the `"imports"` of its package.json |
+| `packages/cli` | `#cli/*` | the same. It reaches the SDK as `@open-send/opensend/...` and the API's constants as `@repo/api/...` |
 | `packages/sdk` | `@/*` | the package root |
 | `scripts` | `@/*`, and `@api/*` for `apps/api/src` | `scripts/tsconfig.json` |
 
@@ -1039,7 +1071,7 @@ The web tsconfigs also map the SDK's own `@/` prefixes (`@/core`,
 `@/data`, `@/helpers`, `@/prebuild`, `@/resources`, `@/ts`) to `packages/sdk`. A
 longer prefix wins, so never give the app or `packages/app` a top-level folder by
 one of those names. A package whose types reach the API's types (`packages/client`,
-`packages/opensend`) maps `@/*` to `packages/sdk` for the same reason.
+`packages/opensend`, `packages/cli`) maps `@/*` to `packages/sdk` for the same reason.
 
 From `apps/web` and `packages/app`, server code is reached only through the `exports` map,
 as `@repo/api/<subpath>`. Never a relative path into `apps/api`, and
@@ -1052,7 +1084,7 @@ which generates types for its own route table only, so a route takes its argumen
 from `react-router` (`ClientLoaderFunctionArgs`, `MetaArgs`, `LinksFunction`).
 
 A package never imports from an app, and `house/imports-use-alias` refuses `@/` inside one.
-`#ui/`, `#client/`, `#messages/` and `#opensend/` are Node subpath imports like `#api/`. A file
+`#ui/`, `#client/`, `#messages/`, `#opensend/` and `#cli/` are Node subpath imports like `#api/`. A file
 whose extension differs from its folder's needs an exact key in the `exports` and `imports` of its
 package.json.
 
@@ -1124,8 +1156,9 @@ descriptions and empty states are typed constants in
 `packages/app/constants/dashboard*.ts`, and moving them into `en.json` is open
 work (`docs/dashboard.md`, Not built yet). Until that is done, new dashboard
 copy goes beside the screen's existing copy, so the move stays one job. The
-homepage's copy is in `en.json`, under `homepage`, and that group is written by
-its own script: never edit it by hand.
+homepage's copy is in `en.json`, under `homepage`. No script writes that group
+any more, so its keys are edited like any other: read the file fresh, change only
+your keys, keep its one-line format, then compile.
 
 ### What the server says is user-facing too
 
@@ -1287,7 +1320,8 @@ path, its input and output schemas, a sample and the function that runs it. List
 | OpenAPI | the document at `/v1/openapi.json`, built from the list |
 | MCP | one tool per method, named after its namespace and call |
 | Assistant | the same tools: a read runs, and a change comes back as a proposal to confirm |
-| SDK and CLI | `packages/opensend`, whose method and input tables `bun run sdk:methods` writes |
+| SDK | `packages/opensend`, whose method, input and type tables `bun run sdk:methods` writes, leaving out the few methods only a signed-in person may call |
+| CLI | `packages/cli`, one command for each MCP tool, read from those two tables |
 | Reference | the API page in the dashboard, which reads the method catalog |
 | Docs | the pages under `/docs`, whose reference `bun run docs:reference` writes with examples it ran |
 
@@ -1298,6 +1332,7 @@ The rules hold on every surface, because one function is behind them all: the sc
 checks, the member's role, a key limited to one domain, the plan limits and whose data it is.
 
 What is not a tool or a method, and why: signing in and its callbacks (a person does those), the
+OAuth endpoints that sign a program in (a person allows it on the consent page), the
 events the platform and the payment provider post to us (other systems call them), the unsubscribe
 page (a recipient opens it), the copies of images under `/v1/files/` (a recipient's mail app opens
 them), the contact form of the public site at `/v1/support` (a visitor with no account and no key
@@ -1342,13 +1377,20 @@ it:
   yet, add it there.
 - Renaming the product is a change to `NAME`. These follow the name by hand, because a tool
   outside the code reads them: the folder, the package name, the command and the import alias of
-  the SDK (`packages/opensend`, with its entries in `lint/constants.mjs` and `.husky/pre-push`),
+  the SDK (`packages/opensend`, with its entries in `lint/constants.mjs` and `.husky/pre-push`) and
+  of the command line (`packages/cli`, the same entries, and the `bin` of its `package.json` and
+  of `prebuild/package.json`, whose `README.md` names the command too), the SDK's
+  `prebuild/package.json` and `README.md`, and `packages/cli/server.json`, the entry of the MCP
+  Registry, whose name `test/cli.test.ts` holds to the domain,
   the names its code exports and the names of its environment values, the Worker names in
   `apps/api/wrangler.dashboard.jsonc`, and the server package with its install script (`name` and
   `bin` in `apps/server/prebuild/package.json`, `NAME` and the scope in
   `apps/server/deploy/install.sh`). A test in `apps/server` fails while the script and the config
-  disagree. The scope is also written in the `name` of `packages/opensend/package.json`, in the
-  dependency of `apps/api` and in every import of the SDK there. The logo is the paths in
+  disagree. The scope is also written in the `name` of `packages/opensend/package.json` and of
+  `packages/cli/package.json` and its `prebuild/package.json`, in the dependencies of `apps/api`
+  and `packages/cli`, and in every import of the SDK and the CLI there. The copyright line of `LICENSE` names it too: the code is MIT, the owner's
+  choice of 2026-12-06. So do `README.md` and its logo in `.github/`, drawn from the paths of
+  `product-logo.ts`, which the public repository `opensendhq/opensend` shows too. The logo is the paths in
   `packages/ui/constants/product-logo.ts`.
 - The product was called Resendless until 2026-12-05. Nothing the product reads carries that
   word any more. That evening the owner asked for it to be replaced everywhere before the first
@@ -1382,9 +1424,10 @@ The gate: `house/names-come-from-config` (oxlint) refuses the name or the domain
 `app-config.ts` written inline in code. Nothing refuses the product's own name written inline yet,
 so that part is on you.
 
-Every workspace package but one is named `@repo/<folder>` (`@repo/api`, `@repo/ui`, `@repo/sdk`,
-...), and code imports them by those names. The exception is `packages/opensend`, which carries
-the name it will be published under, `@open-send/opensend`.
+Every workspace package but two is named `@repo/<folder>` (`@repo/api`, `@repo/ui`, `@repo/sdk`,
+...), and code imports them by those names. The exceptions are `packages/opensend` and
+`packages/cli`, which carry the names they will be published under, `@open-send/opensend` and
+`@open-send/cli`.
 
 ## 14. One branch, and commits have one format
 
@@ -1411,6 +1454,12 @@ refuses pushing any branch but `main` and checks every commit that is not on the
 commit made with `--no-verify` is caught before it leaves. Deleting a branch on the remote still
 goes through, so an old one can be cleaned up. The tests are `bun test git-rules` in `scripts`.
 
+Commits are the owner's alone. No commit message and no pull request credits an AI tool: no
+`Co-Authored-By` line for Claude or Anthropic and no "Generated with Claude Code", whatever a tool
+adds by itself. The owner asked for it on 2026-12-06 ("please only post as us"). `.husky/commit-msg`
+refuses such a message, and `.husky/pre-push` refuses a commit carrying one that is not on the
+remote yet.
+
 The hooks are the gate: nothing on the host enforces these rules.
 
 ## 15. Every dev port is one digit four times
@@ -1421,13 +1470,13 @@ carries its port in its name.
 
 | Port | What listens | Variable |
 | --- | --- | --- |
+| 1111 | The web app | `DASHBOARD_PORT` |
 | 2222 | The API Worker | `API_PORT` |
-| 4444 | The web app | `DASHBOARD_PORT` |
 
 - 6666 is the one slot a browser cannot open. The Fetch standard lists it as a bad port, so Chrome
   answers `ERR_UNSAFE_PORT` whatever is listening, and Node's built-in `fetch` refuses it too. It
   stays empty, and only what no browser opens may ever sit there.
-- 1111, 3333, 5555, 7777, 8888 and 9999 are free. A new dev server takes one of them and declares
+- 3333, 4444, 5555, 7777, 8888 and 9999 are free. A new dev server takes one of them and declares
   it in `scripts/ports.sh`, and never reaches for a number outside the set.
 - The API Worker's inspector is the one exception: `1` before the API port (12222,
   `API_INSPECTOR_PORT`), since only a debugger connects to it.

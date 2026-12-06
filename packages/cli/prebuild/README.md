@@ -1,0 +1,104 @@
+# opensend
+
+Every action of the OpenSend API as a command: send email, manage domains, contacts,
+broadcasts, templates, automations and webhooks, and read logs and metrics, from a terminal, a
+script or an agent. It needs Node.js 20.3 or newer.
+
+## Install it
+
+```bash
+npm install --global @open-send/cli
+```
+
+Or run it once without installing: `npx @open-send/cli --help`.
+
+## Sign in
+
+```bash
+opensend login
+```
+
+It opens the dashboard in your browser. You pick the workspace and the access, `full` or
+`sending`, and a key made for this computer is saved as a profile in
+`~/.config/opensend/config.json`, which only you can read. Keep one profile for each
+workspace or server, and pick one with `--profile`.
+
+- `--no-browser` prints the address to open instead of opening it.
+- `--with-token` takes a key you made in the dashboard instead: it asks for it without showing
+  it in a terminal, and reads it from standard input in a script.
+- `--api-url https://mail.example.com` signs in to a server of your own.
+- In a CI job, set `OPENSEND_API_KEY`, and `OPENSEND_API_URL` for a server of your own. They
+  take over from the saved profile, so the job needs no login.
+
+## Use it
+
+```bash
+opensend whoami
+opensend domains list
+opensend emails send --from "Acme <hello@mail.example.com>" --to ada@example.com \
+  --subject "Your receipt" --text "Thanks for your order."
+opensend emails list --all --max 500 --json | jq '.data | length'
+```
+
+A command is `opensend <group> <action>`, then the ids its address needs, then the input as
+flags. `--input` takes the whole input as JSON instead, from a file with `@file.json` or from
+standard input with `-`. `--help` after any command lists its flags, and `opensend commands`
+lists every command. In a terminal it prints tables, and with `--json` or in a pipe the API's
+JSON as it came. `--dry-run` prints a request without sending it. A command that removes
+something asks first, or needs `--yes` when no one can answer.
+
+`opensend api <verb> <path>` sends a request no command covers, and `opensend completion
+<bash|zsh|fish>` prints a completion script.
+
+## Agents
+
+```bash
+opensend mcp config claude-code
+opensend mcp serve
+```
+
+`mcp serve` speaks MCP over standard input and output with the key of your profile, so the
+settings of the agent hold no key. `mcp config <client>` prints the setup for Claude Code,
+Claude Desktop, Cursor, VS Code, Codex and Gemini CLI. The setup names the `opensend` command
+when it is installed, and `npx -y @open-send/cli` when you ran it with npx. An agent can also
+connect to the hosted server at `https://api.opensend.sh/v1/mcp` and sign in from the browser.
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| 0 | It worked. |
+| 1 | The API refused the request, or something else failed. |
+| 2 | A command, a flag or a value is wrong. Nothing was sent. |
+| 3 | No key was found, or the API refused it. |
+| 4 | What the command names does not exist. |
+| 5 | Too many requests. |
+| 6 | The API could not be reached, or failed on its side. |
+| 7 | A removal was not confirmed, so nothing was removed. |
+| 130 | You stopped it with Ctrl-C. |
+
+With `--json`, an error is one JSON object, `{ "error": { ... } }`, with its code, message,
+HTTP status and request id.
+
+## Versions
+
+The command line follows semantic versioning: a minor version adds commands and flags, and a
+major version is the only one that removes or changes them. `opensend --version` prints yours.
+
+- Guide: https://opensend.sh/docs/cli
+- Changelog: https://opensend.sh/changelog/cli
+
+## Security
+
+The command line keeps your keys in a file only you can read, and sends them only over `https`,
+or over plain `http` to this computer. Report a vulnerability privately to
+support@opensend.sh, not in a public issue. https://opensend.sh/.well-known/security.txt says
+the same.
+
+## Support
+
+Questions and problems: https://opensend.sh/contact, or support@opensend.sh.
+
+## License
+
+MIT

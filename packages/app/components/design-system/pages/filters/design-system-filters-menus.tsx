@@ -5,7 +5,6 @@ import {
   DESIGN_SYSTEM_FILTERS_DEFAULT_DIRECTION,
   DESIGN_SYSTEM_FILTERS_DIRECTIONS,
   DESIGN_SYSTEM_FILTERS_FILE_KINDS,
-  DESIGN_SYSTEM_FILTERS_ICON_TRIGGER_CLASS,
   DESIGN_SYSTEM_FILTERS_OUTCOMES,
 } from '@/constants/design-system-filters'
 import {
@@ -21,7 +20,13 @@ import { FilterMenu } from '@repo/ui/components/filter-menu'
 import { FilterSelect } from '@repo/ui/components/filter-select'
 import { FilterTriggerLabel } from '@repo/ui/components/filter-trigger-label'
 import { MenuSectionHeading } from '@repo/ui/components/menu-section-heading'
-import { filterTriggerClass } from '@repo/ui/lib/filter-trigger-label'
+import {
+  CONTROL_TRIGGER_ICON_ONLY_CLASSES,
+  CONTROL_TRIGGER_SIZES,
+  CONTROL_TRIGGER_WIDTHS,
+} from '@repo/ui/constants/ui'
+import { controlTriggerVariants } from '@repo/ui/lib/control-trigger'
+import { cn } from '@repo/ui/lib/utils'
 import { toggled } from '@repo/ui/lib/list-sort'
 import { useState } from 'react'
 
@@ -153,7 +158,7 @@ export function DesignSystemFiltersMenus() {
             <DropdownMenuTrigger
               aria-label="Filter the files"
               data-demo="filter-trigger"
-              className={filterTriggerClass()}
+              className={controlTriggerVariants({ width: CONTROL_TRIGGER_WIDTHS.FIT })}
             >
               <FilterTriggerLabel />
             </DropdownMenuTrigger>
@@ -162,7 +167,10 @@ export function DesignSystemFiltersMenus() {
           <DropdownMenu>
             <DropdownMenuTrigger
               aria-label="Filter the files"
-              className={filterTriggerClass(DESIGN_SYSTEM_FILTERS_ICON_TRIGGER_CLASS)}
+              className={cn(
+                controlTriggerVariants({ width: CONTROL_TRIGGER_WIDTHS.FIT }),
+                CONTROL_TRIGGER_ICON_ONLY_CLASSES[CONTROL_TRIGGER_SIZES.MD],
+              )}
             >
               <FilterTriggerLabel iconOnly />
             </DropdownMenuTrigger>

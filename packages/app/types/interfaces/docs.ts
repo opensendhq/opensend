@@ -109,12 +109,14 @@ export interface DocsTabs {
   DOCUMENTATION: 'documentation'
   REFERENCE: 'reference'
   SDK: 'sdk'
+  CLI: 'cli'
   MCP: 'mcp'
 }
 
 export interface DocsFaces {
   REST: 'rest'
   SDK: 'sdk'
+  CLI: 'cli'
   MCP: 'mcp'
 }
 
@@ -281,6 +283,7 @@ export interface DocsSearchSection {
 export interface DocsSearchRowProps {
   entry: DocsSearchEntry
   query: string
+  current?: boolean
 }
 
 export interface DocsSearchHint {

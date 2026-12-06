@@ -4,19 +4,40 @@ import {
   PIXEL_GLYPH_LIVE_EVERY,
   PIXEL_GLYPH_ON,
   PIXEL_GLYPH_SPACE,
+  PIXEL_GLYPH_WIDTHS,
   PIXEL_GLYPHS,
 } from '#ui/constants/pixel'
 import type { PixelGlyphCell } from '#ui/types/interfaces/pixel'
 
-export const pixelGlyphColumns = (text: string): number =>
-  Math.max(0, Array.from(text).length * (PIXEL_GLYPH_COLUMNS + PIXEL_GLYPH_SPACE) - PIXEL_GLYPH_SPACE)
+const widthOf = (character: string): number => PIXEL_GLYPH_WIDTHS[character] ?? PIXEL_GLYPH_COLUMNS
 
-export const pixelGlyphCells = (text: string): PixelGlyphCell[] =>
-  Array.from(text).flatMap((character, place) =>
+const startsOf = (characters: string[]): number[] =>
+  characters.reduce<number[]>(
+    (starts, character, place) => [
+      ...starts,
+      place === 0 ? 0 : (starts[place - 1] ?? 0) + widthOf(characters[place - 1] ?? character) + PIXEL_GLYPH_SPACE,
+    ],
+    [],
+  )
+
+export const pixelGlyphColumns = (text: string): number => {
+  const characters = Array.from(text)
+  return Math.max(
+    0,
+    characters.reduce((total, character) => total + widthOf(character) + PIXEL_GLYPH_SPACE, 0) -
+      PIXEL_GLYPH_SPACE,
+  )
+}
+
+export const pixelGlyphCells = (text: string): PixelGlyphCell[] => {
+  const characters = Array.from(text)
+  const starts = startsOf(characters)
+
+  return characters.flatMap((character, place) =>
     (PIXEL_GLYPHS[character] ?? []).flatMap((row, y) =>
       Array.from(row).flatMap((mark, column) => {
         if (mark !== PIXEL_GLYPH_ON) return []
-        const x = place * (PIXEL_GLYPH_COLUMNS + PIXEL_GLYPH_SPACE) + column
+        const x = (starts[place] ?? 0) + column
         const seed = x * 7 + y * 13 + place * 3
         return [
           {
@@ -29,3 +50,4 @@ export const pixelGlyphCells = (text: string): PixelGlyphCell[] =>
       }),
     ),
   )
+}

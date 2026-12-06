@@ -30,7 +30,7 @@ import type {
 const ORIGIN = 'http://localhost'
 const OWNER = 'nm_live_owner'
 const WORKSPACE = 'ws_demo'
-const SIGN_IN = 'https://app.opensend.test/sign-in'
+const SIGN_IN = 'https://app.opensend.test/auth'
 const ENV: DashboardEnv = {
   DASHBOARD_DEMO: 'on',
   COOKIE_DOMAIN: 'localhost',

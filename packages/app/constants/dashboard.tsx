@@ -13,7 +13,7 @@ import { DATA_CELL_KINDS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
 import type { BreadcrumbItem, CommandMenuSection, PropertyListItem, ShellMenuAction, ShellNavGroupData, ShellUser, ShellWorkspace, TimelineItem } from '@repo/ui/types/interfaces/shell'
 import type { DashboardStatusLook } from '@/types/interfaces/dashboard-lists'
 import type { IconTileSize, TimelineTone } from '@repo/ui/types/types/shell'
-import type { SegmentedLinkItem } from '@repo/ui/types/interfaces/ui'
+import type { PageTabItem } from '@repo/ui/types/types/ui'
 import type { DataColumn } from '@repo/ui/types/types/ui'
 
 export const DASHBOARD_SCREENS: DashboardScreens = {
@@ -328,7 +328,7 @@ export const DASHBOARD_EMAIL_KINDS: DesignSystemOption[] = [
 
 export const DASHBOARD_EMAIL_KIND_LABEL: string = 'Sent, received or suppressed'
 
-export const DASHBOARD_AUTOMATIONS_VIEWS: SegmentedLinkItem[] = [
+export const DASHBOARD_AUTOMATIONS_TAB_ITEMS: PageTabItem<DashboardScreen>[] = [
   {
     value: DASHBOARD_SCREENS.AUTOMATIONS,
     label: 'Automations',
@@ -491,6 +491,7 @@ export const DASHBOARD_LOG_COLUMNS: DataColumn<DashboardLog>[] = [
         {row.tool ? (
           <span className="text-muted-foreground min-w-0 truncate">{row.tool}</span>
         ) : null}
+        {row.test ? <Badge variant="neutral">{DASHBOARD_TEST_EMAIL_LABEL}</Badge> : null}
       </span>
     ),
   },
@@ -575,8 +576,8 @@ export const DESIGN_SYSTEM_DASHBOARD_SCREENS: DesignSystemDashboardScreen[] = [
   {
     id: DASHBOARD_SCREENS.TEMPLATES,
     title: 'Templates',
-    description: 'A grid of cards that switches to a table, with a search and a status filter.',
-    built: 'ShellPage, ActionButton, SearchField, Select, SegmentedTabs, ThumbCard, EmailThumb',
+    description: 'A table with a search and a status filter.',
+    built: 'ShellPage, ActionButton, SearchField, Select, DataTable',
   },
   {
     id: DASHBOARD_SCREENS.BROADCASTS,

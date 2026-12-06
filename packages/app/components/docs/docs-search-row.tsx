@@ -5,13 +5,13 @@ import { textWords } from '@repo/api/text-match'
 import { HighlightedText } from '@repo/ui/components/highlighted-text'
 import { MethodTag } from '@repo/ui/components/method-tag'
 
-export function DocsSearchRow({ entry, query }: DocsSearchRowProps) {
+export function DocsSearchRow({ entry, query, current }: DocsSearchRowProps) {
   const terms = textWords(query)
   const Icon = DOCS_SEARCH_ICONS[entry.kind]
   const snippet = terms.length > 0 ? docsSnippet(entry.body, terms) : entry.body
 
   return (
-    <span className="flex min-w-0 flex-1 items-start gap-3">
+    <span data-current={current || undefined} className="flex min-w-0 flex-1 items-start gap-3">
       <span className="flex h-5 w-10 shrink-0 items-center justify-center">
         {entry.verb ? (
           <MethodTag method={entry.verb} />

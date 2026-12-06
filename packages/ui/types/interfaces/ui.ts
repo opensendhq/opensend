@@ -51,7 +51,8 @@ import type { copyButtonVariants } from '#ui/components/copy-button'
 import type { SelectCustom } from '#ui/types/interfaces/select'
 import type { copyFieldVariants } from '#ui/components/copy-field'
 import type { scoreRingVariants } from '#ui/components/score-ring'
-import type { selectTriggerVariants } from '#ui/components/select'
+import type { controlTriggerVariants } from '#ui/lib/control-trigger'
+import type { ControlTriggerSize, ControlTriggerWidth } from '#ui/types/types/ui'
 import type { TimeFormat } from '#ui/types/types/hooks'
 import type { textareaVariants } from '#ui/components/textarea'
 import type { tooltipVariants } from '#ui/components/tooltip'
@@ -404,7 +405,7 @@ export interface HintProps
 
 export interface SelectTriggerProps
   extends React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger>,
-    VariantProps<typeof selectTriggerVariants> {}
+    VariantProps<typeof controlTriggerVariants> {}
 
 export interface TextareaProps
   extends React.ComponentProps<'textarea'>,
@@ -994,8 +995,27 @@ export interface FilterMenuProps {
   label: string
   text?: string
   icon?: Icon
-  compact?: boolean
+  size?: ControlTriggerSize
+  width?: ControlTriggerWidth
   children: ReactNode
+}
+
+export interface ControlTriggerSizes {
+  SM: 'sm'
+  MD: 'md'
+  LG: 'lg'
+}
+
+export interface MenuSectionTones {
+  FILTER: 'filter'
+  GROUP: 'group'
+  STAMP: 'stamp'
+}
+
+export interface ControlTriggerWidths {
+  FILL: 'fill'
+  FILTER: 'filter'
+  FIT: 'fit'
 }
 
 export interface SwitchFieldProps {
@@ -1196,6 +1216,7 @@ export interface DataTableHeadProps<T> {
   columns: DataColumn<T>[]
   selection?: RowSelection
   fill?: boolean
+  gridded?: boolean
 }
 
 export interface DataTableGhostRowProps<T> {

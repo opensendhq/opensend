@@ -40,22 +40,6 @@
         },
       ],
     },
-    "memory": {
-      "name": "opensend-api-memory",
-      "d1_databases": [],
-    },
-    "remote": {
-      "name": "opensend-api-remote",
-      "d1_databases": [
-        {
-          "binding": "DB",
-          "database_name": "opensend",
-          "database_id": "92814192-6a9d-4bec-bb03-e5e6c91f04eb",
-          "migrations_dir": "src/db/dashboard-migrations",
-          "remote": true,
-        },
-      ],
-    },
   },
   "observability": {
     "enabled": true,

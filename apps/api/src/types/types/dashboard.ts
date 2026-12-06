@@ -30,6 +30,7 @@ import type {
 } from '#api/types/interfaces/dashboard'
 import type { DashboardChatRow } from '#api/types/interfaces/dashboard-ask'
 import type { DashboardImageRow } from '#api/types/interfaces/dashboard-images'
+import type { DashboardOauthGrantRow } from '#api/types/interfaces/dashboard-oauth'
 import type {
   DashboardContactAliasRow,
   DashboardContactPropertyRow,
@@ -92,6 +93,7 @@ export type DashboardRows = {
   contact_properties: DashboardContactPropertyRow
   images: DashboardImageRow
   sandbox_runs: DashboardSandboxRunRow
+  oauth_grants: DashboardOauthGrantRow
 }
 
 export type DashboardHonoEnv = {

@@ -7,7 +7,6 @@ import {
   DASHBOARD_AUTOMATIONS_STARTER_FIELD,
 } from '@/constants/dashboard-automations'
 import {
-  DASHBOARD_AUTOMATIONS_VIEWS,
   DASHBOARD_SCREENS,
   dashboardPath,
 } from '@/constants/dashboard'
@@ -27,14 +26,13 @@ import {
   DATA_COLUMN_ALIGNS,
   DATA_HIDE_BELOWS,
   SEARCH_TOOLBAR_CLASS,
-  SEGMENTED_TABS_SIZES,
 } from '@repo/ui/constants/ui'
 import { automationRowOf, dashboardFilterOf } from '@/lib/dashboard-rows'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
 import { DashboardPager } from '@/components/dashboard/dashboard-pager'
 import { dashboardActionsColumn } from '@/constants/dashboard-columns'
-import { SegmentedLinks } from '@repo/ui/components/segmented-links'
+import { DashboardAutomationsTabs } from '@/components/dashboard/dashboard-automations-tabs'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import { SearchField } from '@repo/ui/components/search-field'
 import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
@@ -181,20 +179,13 @@ export function DashboardAutomations() {
       description="Flows that start from a trigger."
       contentLabel="Results"
       actions={
-        <>
-          <SegmentedLinks
-            aria-label="Automations"
-            size={SEGMENTED_TABS_SIZES.PANEL}
-            items={DASHBOARD_AUTOMATIONS_VIEWS}
-            value={DASHBOARD_SCREENS.AUTOMATIONS}
-          />
-          <DashboardKeyAction
-            screen={DASHBOARD_SCREENS.AUTOMATIONS}
-            data-demo="create-automation"
-            onClick={() => setCreating(true)}
-          />
-        </>
+        <DashboardKeyAction
+          screen={DASHBOARD_SCREENS.AUTOMATIONS}
+          data-demo="create-automation"
+          onClick={() => setCreating(true)}
+        />
       }
+      tabs={<DashboardAutomationsTabs value={DASHBOARD_SCREENS.AUTOMATIONS} />}
       toolbar={
         <>
           <SearchField

@@ -1,6 +1,6 @@
 import type { OpenSendErrorCodes } from '#opensend/types/interfaces/client'
 
-export const OPENSEND_VERSION: string = '0.1.0'
+export const OPENSEND_VERSION: string = '1.0.0'
 
 export const OPENSEND_AGENT: string = `opensend-node/${OPENSEND_VERSION}`
 
@@ -37,6 +37,9 @@ export const OPENSEND_ERROR_CODES: OpenSendErrorCodes = {
   TIMEOUT: 'timeout',
   UNEXPECTED: 'unexpected_response',
   INVALID_SIGNATURE: 'invalid_signature',
+  ABORTED: 'aborted',
+  INVALID_OPTION: 'invalid_option',
+  BROWSER: 'browser_refused',
 }
 
 export const OPENSEND_MISSING_KEY: string =
@@ -48,8 +51,37 @@ export const OPENSEND_TIMEOUT_MESSAGE: string = 'The API did not answer in time.
 
 export const OPENSEND_UNEXPECTED_MESSAGE: string = 'The API answered with something unexpected.'
 
+export const OPENSEND_ABORTED_MESSAGE: string = 'The call was given up before the API answered.'
+
+export const OPENSEND_INVALID_ADDRESS: string =
+  'Give the API an address that starts with https://, or http:// on this computer.'
+
+export const OPENSEND_INVALID_TIMEOUT: string =
+  'Give timeoutMs as a whole number of milliseconds, from 1 to 2147483647.'
+
+export const OPENSEND_HTTPS_SCHEME: string = 'https:'
+
+export const OPENSEND_HTTP_SCHEME: string = 'http:'
+
+export const OPENSEND_LOOPBACK_NAMES: string[] = ['localhost', '127.0.0.1', '[::1]']
+
+export const OPENSEND_TIMEOUT_MAX: number = 2_147_483_647
+
+export const OPENSEND_BROWSER_GLOBALS: string[] = ['window', 'document']
+
+export const OPENSEND_BROWSER_REFUSED: string =
+  'The SDK runs on a server. In a web page anyone could read your API key, so call your own server from the page and the SDK from there.'
+
+export const OPENSEND_SIGNATURE_NO_SECRET: string =
+  'No signing secret was given, so the signature cannot be checked. Pass the secret of your webhook endpoint.'
+
 export const opensendMissingParameter = (name: string, method: string): string =>
   `${method} needs ${name}.`
+
+export const OPENSEND_DOT_SEGMENTS: string[] = ['.', '..']
+
+export const opensendDotParameter = (name: string, method: string): string =>
+  `${method} cannot take . or .. as ${name}.`
 
 export const OPENSEND_SIGNATURE_HEADER: string = 'opensend-signature'
 

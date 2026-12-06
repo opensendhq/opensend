@@ -9,6 +9,7 @@ import {
   COMMAND_MENU_OPTION_CLASS,
 } from '#ui/constants/shell'
 import { KBD_SEPARATORS } from '#ui/constants/ui'
+import { useCurrentPage } from '#ui/hooks/use-current-page'
 import type { CommandMenuItem, CommandMenuProps } from '#ui/types/interfaces/shell'
 
 const commandHaystacks = (item: CommandMenuItem) => [item.label, item.hint, ...(item.keywords ?? [])]
@@ -25,6 +26,8 @@ export function CommandMenu({
   emptyLabel,
   hints,
 }: CommandMenuProps) {
+  const isCurrent = useCurrentPage()
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -42,7 +45,10 @@ export function CommandMenu({
             const Icon = item.icon
 
             return (
-              <span className="flex min-w-0 flex-1 items-center gap-2.5">
+              <span
+                data-current={isCurrent(item.href) || undefined}
+                className="flex min-w-0 flex-1 items-center gap-2.5"
+              >
                 {Icon ? <Icon aria-hidden className="text-muted-foreground size-4 shrink-0" /> : null}
                 <span className="min-w-0 flex-1 truncate">{item.label}</span>
                 {item.hint ? (
@@ -54,6 +60,7 @@ export function CommandMenu({
           }}
           onSelect={(item) => {
             onOpenChange(false)
+            if (isCurrent(item.href)) return
             item.onSelect?.()
             onSelect?.(item)
           }}

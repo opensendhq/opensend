@@ -400,6 +400,7 @@ export const logRowOf = (log: DashboardApiLog): DashboardLog => ({
   time: dashboardAgo(log.createdAt),
   reason: log.error?.code,
   tool: log.tool ?? undefined,
+  test: log.mode === DASHBOARD_MODES.TEST,
 })
 
 export const logDetailsOf = (log: DashboardApiLog, keyName: string | null): PropertyListItem[] => [

@@ -733,6 +733,7 @@ const seedLog = (
   outcome,
   durationMs,
   keyId: 'key_01',
+  mode: DASHBOARD_MODES.LIVE,
   userAgent: 'curl/8.7.1',
   requestId: id.replace(DASHBOARD_ID_PREFIXES.LOG, DASHBOARD_ID_PREFIXES.REQUEST),
   ...details,

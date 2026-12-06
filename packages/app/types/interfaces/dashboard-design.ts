@@ -20,7 +20,7 @@ import type {
   DashboardDesignStyle,
 } from '@repo/api/types/types/dashboard-design'
 import type { EmailFrameScheme } from '@repo/ui/types/types/mail'
-import type { SegmentedTabItem } from '@repo/ui/types/types/ui'
+import type { PageTabItem } from '@repo/ui/types/types/ui'
 import type { ReactNode } from 'react'
 
 export interface DashboardDesignTabs {
@@ -178,7 +178,7 @@ export interface DashboardDesignEditorState {
 }
 
 export interface DashboardDesignEditorProps {
-  tabs: SegmentedTabItem<DashboardDesignTab>[]
+  tabs: PageTabItem<DashboardDesignTab>[]
   tabsLabel: string
   design: DashboardDesign
   editor: DashboardDesignEditorState

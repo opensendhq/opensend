@@ -9,3 +9,4 @@ export type {
   OpenSendWebhookEvent,
 } from '#opensend/types/interfaces/client'
 export type { OpenSendClient } from '#opensend/types/types/client'
+export type { OpenSendInputs, OpenSendOutputs } from '#opensend/types/interfaces/api.generated'

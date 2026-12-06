@@ -14,6 +14,6 @@ export interface SiteLegalSection extends DocsSection {
 export interface SiteLegalProps {
   lead: string
   rest: string
-  notice: string
+  since: string
   sections: SiteLegalSection[]
 }

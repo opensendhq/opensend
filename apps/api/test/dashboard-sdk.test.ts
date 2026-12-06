@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { mkdtempSync, readFileSync, statSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -10,16 +9,24 @@ import {
   createOpenSend,
   verifyWebhook,
 } from '@open-send/opensend'
-import { runCli } from '@open-send/opensend/cli'
-import { OPENSEND_DEFAULT_URL } from '@open-send/opensend/constants/client'
+import { OPENSEND_DEFAULT_URL, OPENSEND_VERSION } from '@open-send/opensend/constants/client'
 import { API_PATHS } from '#api/constants/api-paths'
-import { DASHBOARD_SDK_INPUTS_FILE, DASHBOARD_SDK_METHODS_FILE } from '#api/constants/dashboard-sdk'
+import { DASHBOARD_API_VERSION } from '#api/constants/dashboard'
+import { CLI_VERSION } from '@open-send/cli/constants/cli'
+import {
+  DASHBOARD_SDK_INPUTS_FILE,
+  DASHBOARD_SDK_METHODS_FILE,
+  DASHBOARD_SDK_NODE_FLOOR,
+  DASHBOARD_SDK_TYPES_FILE,
+} from '#api/constants/dashboard-sdk'
 import { PRODUCT_API_URL } from '#api/constants/product-config'
 import { methodSchemaOf } from '#api/lib/dashboard/catalog'
-import { dashboardMethods } from '#api/lib/dashboard/methods'
+import { dashboardMethods, dashboardSdkMethods, dashboardToolMethods } from '#api/lib/dashboard/methods'
+import { OPENSEND_METHODS } from '@open-send/opensend/constants/methods.generated'
 import { dashboardPorts } from '#api/lib/dashboard/ports'
 import { webhookSignature } from '#api/lib/dashboard/webhook-delivery'
 import { sdkInputsFile, sdkMethodsFile } from '#api/lib/dashboard/sdk-files'
+import { sdkTypesFile } from '#api/lib/dashboard/sdk-types'
 import { demoSeed } from '#api/lib/dashboard/seed'
 import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
 import { dashboardGroupApp } from '#api/routes/dashboard-group'
@@ -54,18 +61,134 @@ const served = async () => {
   return { fetcher, seen, key, made }
 }
 
-const terminal = (fetcher: typeof fetch, env: Record<string, string | undefined> = {}) => {
-  const out: string[] = []
-  const err: string[] = []
-  const home = mkdtempSync(join(tmpdir(), 'opensend-cli-'))
-  const io = { out: (text: string) => void out.push(text), err: (text: string) => void err.push(text), env, home, fetch: fetcher }
-  return { io, out, err, home }
-}
-
 describe('the opensend package', () => {
+  test('reads the options after an id when the id is the whole input, and sends no query', async () => {
+    const seen: Request[] = []
+    const controller = new AbortController()
+    const client = new OpenSend('os_test_key', {
+      baseUrl: ORIGIN,
+      fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
+        seen.push(new Request(input, init))
+        return Response.json({ object: 'email', id: 'em_1' })
+      }) as typeof fetch,
+    })
+    await client.emails.get('em_1', { signal: controller.signal })
+    const url = new URL(seen[0]?.url ?? '')
+    expect(url.pathname).toBe('/v1/emails/em_1')
+    expect(url.search).toBe('')
+  })
+
+  test('tells a caller who gave up from a timeout and a lost network, and keeps the cause', async () => {
+    const hanging = ((_input: RequestInfo | URL, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        if (init?.signal?.aborted) reject(init.signal.reason)
+        init?.signal?.addEventListener('abort', () => reject(init.signal?.reason))
+      })) as typeof fetch
+    const controller = new AbortController()
+    controller.abort()
+    const caller = new OpenSend('os_test_key', { baseUrl: ORIGIN, fetch: hanging })
+    const aborted = await caller.emails.get('em_1', { signal: controller.signal }).catch((error: unknown) => error)
+    expect(aborted).toBeInstanceOf(OpenSendError)
+    expect((aborted as OpenSendError).code).toBe('aborted')
+    expect((aborted as OpenSendError).cause).toBeDefined()
+    const slow = new OpenSend('os_test_key', { baseUrl: ORIGIN, fetch: hanging, timeoutMs: 5 })
+    const late = await slow.emails.get('em_1').catch((error: unknown) => error)
+    expect((late as OpenSendError).code).toBe('timeout')
+    const broken = new OpenSend('os_test_key', {
+      baseUrl: ORIGIN,
+      fetch: (async () => {
+        throw new TypeError('fetch failed')
+      }) as unknown as typeof fetch,
+    })
+    const lost = await broken.emails.get('em_1').catch((error: unknown) => error)
+    expect((lost as OpenSendError).code).toBe('network_error')
+    expect((lost as OpenSendError).cause).toBeInstanceOf(TypeError)
+  })
+
+  test('refuses to run in a web page, where anyone could read the key', () => {
+    const page = globalThis as Record<string, unknown>
+    page.window = {}
+    page.document = {}
+    try {
+      expect(() => new OpenSend('os_test_key')).toThrow(OpenSendError)
+      try {
+        new OpenSend('os_test_key')
+      } catch (error) {
+        expect((error as OpenSendError).code).toBe('browser_refused')
+      }
+    } finally {
+      delete page.window
+      delete page.document
+    }
+    expect(() => new OpenSend('os_test_key')).not.toThrow()
+  })
+
+  test('says a webhook cannot be checked without its signing secret, as an error of its own', async () => {
+    const at = Math.floor(Date.now() / 1000)
+    const checked = await verifyWebhook({ payload: '{}', signature: `t=${at},v1=abc`, secret: '' }).catch((error: unknown) => error)
+    expect(checked).toBeInstanceOf(OpenSendError)
+    expect((checked as OpenSendError).code).toBe('invalid_signature')
+    expect((checked as OpenSendError).message).toContain('signing secret')
+  })
+
+  test('refuses an address that is not https and a timeout that is not whole milliseconds', () => {
+    const refused = (make: () => unknown): string => {
+      try {
+        make()
+        return ''
+      } catch (error) {
+        return error instanceof OpenSendError ? error.code : 'other'
+      }
+    }
+    expect(refused(() => new OpenSend('os_test_key', { baseUrl: 'api.opensend.sh' }))).toBe('invalid_option')
+    expect(refused(() => new OpenSend('os_test_key', { baseUrl: 'http://api.opensend.sh' }))).toBe('invalid_option')
+    expect(refused(() => new OpenSend('os_test_key', { timeoutMs: 0 }))).toBe('invalid_option')
+    expect(refused(() => new OpenSend('os_test_key', { timeoutMs: Number.POSITIVE_INFINITY }))).toBe('invalid_option')
+    expect(refused(() => new OpenSend('os_test_key', { baseUrl: 'http://localhost:2222' }))).toBe('')
+    expect(refused(() => new OpenSend('os_test_key', { baseUrl: 'https://mail.example.com' }))).toBe('')
+  })
+
+  test('names one lowest Node.js version, in the docs and in all four manifests', () => {
+    const manifests = [
+      'packages/opensend/package.json',
+      'packages/opensend/prebuild/package.json',
+      'packages/cli/package.json',
+      'packages/cli/prebuild/package.json',
+    ]
+    for (const manifest of manifests) {
+      const engines = JSON.parse(readFileSync(join(import.meta.dir, '../../..', manifest), 'utf8')).engines
+      expect({ manifest, node: engines.node }).toEqual({ manifest, node: `>=${DASHBOARD_SDK_NODE_FLOOR}` })
+    }
+  })
+
+  test('carries one version, in its constant and in its manifest', () => {
+    const manifest = JSON.parse(readFileSync(join(PACKAGE, 'package.json'), 'utf8'))
+    expect(manifest.version).toBe(OPENSEND_VERSION)
+    const published = JSON.parse(readFileSync(join(PACKAGE, 'prebuild/package.json'), 'utf8'))
+    expect(published.version).toBe(OPENSEND_VERSION)
+  })
+
+  test('moves to each new minor version together with the command line and the API', () => {
+    const minorOf = (version: string) => version.split('.').slice(0, 2).join('.')
+    expect(minorOf(CLI_VERSION)).toBe(minorOf(OPENSEND_VERSION))
+    expect(minorOf(DASHBOARD_API_VERSION)).toBe(minorOf(OPENSEND_VERSION))
+  })
+
+  test('carries the types of every method, generated from the same schemas, and up to date', () => {
+    const written = readFileSync(join(PACKAGE, 'types/interfaces', DASHBOARD_SDK_TYPES_FILE), 'utf8')
+    expect(written).toBe(sdkTypesFile(dashboardSdkMethods()))
+  })
+
+  test('leaves out the methods only a signed-in person may call, since it sends a key', () => {
+    const personal = dashboardMethods().filter((method) => method.person).map((method) => method.name)
+    expect(personal.length).toBeGreaterThan(0)
+    expect(OPENSEND_METHODS.filter((method) => personal.includes(method.name))).toEqual([])
+    expect(OPENSEND_METHODS).toHaveLength(dashboardMethods().length - personal.length)
+  })
+
   test('is generated from the methods of the API, and is up to date', () => {
-    const methods = dashboardMethods()
-    expect(readFileSync(join(PACKAGE, 'constants', DASHBOARD_SDK_METHODS_FILE), 'utf8')).toBe(sdkMethodsFile(methods))
+    const methods = dashboardSdkMethods()
+    expect(readFileSync(join(PACKAGE, 'constants', DASHBOARD_SDK_METHODS_FILE), 'utf8')).toBe(sdkMethodsFile(methods, dashboardToolMethods()))
     expect(readFileSync(join(PACKAGE, 'constants', DASHBOARD_SDK_INPUTS_FILE), 'utf8')).toBe(
       sdkInputsFile(methods.map((method) => ({ method, schema: methodSchemaOf(method.input) }))),
     )
@@ -163,92 +286,4 @@ describe('the opensend package', () => {
     expect(await refused({ payload, signature, secret, now: at + 3_600_000, toleranceSeconds: 7_200 })).toBe('accepted')
   })
 
-  test('has a command for every method, with typed flags and help', async () => {
-    const { fetcher, key } = await served()
-    const env = { OPENSEND_API_KEY: key, OPENSEND_API_URL: ORIGIN }
-    const listed = terminal(fetcher, env)
-    expect(await runCli(['domains', 'list', '--limit', '1'], listed.io)).toBe(0)
-    expect(JSON.parse(listed.out[0]!).data).toHaveLength(1)
-
-    const sending = terminal(fetcher, env)
-    const code = await runCli(
-      ['emails', 'send', '--from', 'Acme <hello@mail.example.com>', '--to', 'ada@example.com,grace@example.com', '--subject=Hi there', '--text', 'Hello', '--tags', '{"kind":"cli"}'],
-      sending.io,
-    )
-    expect(code).toBe(0)
-    const sent = JSON.parse(sending.out[0]!)
-    expect(sent).toMatchObject({ to: ['ada@example.com', 'grace@example.com'], subject: 'Hi there', tags: { kind: 'cli' } })
-
-    const one = terminal(fetcher, env)
-    expect(await runCli(['emails', 'get', sent.id], one.io)).toBe(0)
-    expect(JSON.parse(one.out[0]!).id).toBe(sent.id)
-
-    const whole = terminal(fetcher, env)
-    expect(await runCli(['api-keys', 'create', '--json', '{"name":"From JSON","access":"sending"}'], whole.io)).toBe(0)
-    expect(JSON.parse(whole.out[0]!).token.startsWith('os_')).toBe(true)
-
-    const help = terminal(fetcher, env)
-    expect(await runCli(['emails', 'send', '--help'], help.io)).toBe(0)
-    expect(help.out[0]).toContain('Usage: opensend emails send [--flags]')
-    expect(help.out[0]).toContain('--to <a,b>  (needed)')
-    expect(help.out[0]).toContain('--scheduled-at <text>')
-    const group = terminal(fetcher, env)
-    await runCli(['emails'], group.io)
-    expect(group.out[0]).toContain('opensend emails cancel')
-    const all = terminal(fetcher, env)
-    await runCli(['methods'], all.io)
-    expect(all.out[0]!.split('\n')).toHaveLength(dashboardMethods().length)
-    const usage = terminal(fetcher, env)
-    await runCli([], usage.io)
-    expect(usage.out[0]).toContain('opensend login')
-    expect(usage.out[0]).toContain('api-keys')
-  })
-
-  test('says what is wrong with a command, on the error stream and with a failing exit code', async () => {
-    const { fetcher, key } = await served()
-    const env = { OPENSEND_API_KEY: key, OPENSEND_API_URL: ORIGIN }
-    const cases: Array<[string[], string]> = [
-      [['emails', 'send', '--colour', 'red'], 'takes no --colour'],
-      [['domains', 'list', '--limit', 'many'], '--limit takes a number'],
-      [['emails', 'send', '--tags', 'nope'], '--tags takes JSON'],
-      [['emails', 'send', '--from'], '--from needs a value'],
-      [['nothing', 'here'], 'There is no command nothing'],
-      [['emails', 'vanish'], 'emails has no action vanish'],
-      [['domains', 'get', 'dom_nothing'], 'not_found'],
-      [['domains', 'list', '--json', '[1]'], '--json takes one JSON object'],
-    ]
-    for (const [argv, said] of cases) {
-      const { io, out, err } = terminal(fetcher, env)
-      expect(await runCli(argv, io)).toBe(1)
-      expect(out).toHaveLength(0)
-      expect(err[0]).toContain(said)
-    }
-    const signedOut = terminal(fetcher)
-    expect(await runCli(['domains', 'list'], signedOut.io)).toBe(1)
-    expect(signedOut.err[0]).toContain('Not signed in')
-  })
-
-  test('signs in, keeps the key in a file only its owner can read, and signs out', async () => {
-    const { fetcher, key } = await served()
-    const { io, out, err, home } = terminal(fetcher)
-    expect(await runCli(['login', '--key', key, '--url', `${ORIGIN}/`], io)).toBe(0)
-    const path = join(home, '.config', 'opensend', 'config.json')
-    expect(out[0]).toContain(`Saved to ${path}`)
-    expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ apiKey: key, baseUrl: ORIGIN })
-    expect(statSync(path).mode & 0o777).toBe(0o600)
-
-    expect(await runCli(['whoami'], io)).toBe(0)
-    expect(JSON.parse(out[1]!).object).toBe('account')
-    expect(await runCli(['domains', 'list'], io)).toBe(0)
-
-    expect(await runCli(['logout'], io)).toBe(0)
-    expect(await runCli(['domains', 'list'], io)).toBe(1)
-    expect(err.at(-1)).toContain('Not signed in')
-
-    const wrong = terminal(fetcher)
-    expect(await runCli(['login', '--key', 'os_not_a_key', '--url', ORIGIN], wrong.io)).toBe(1)
-    expect(wrong.err[0]).toContain('unauthorized')
-    expect(await runCli(['login'], wrong.io)).toBe(1)
-    expect(wrong.err[1]).toContain('Give --key')
-  })
 })

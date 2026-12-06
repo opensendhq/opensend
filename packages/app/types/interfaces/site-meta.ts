@@ -1,3 +1,5 @@
+import type { MetaDescriptor } from 'react-router'
+
 export interface SiteCrumb {
   name: string
   path: string
@@ -8,6 +10,21 @@ export interface SiteShareOptions {
   kind?: string
   trail?: SiteCrumb[]
   data?: Record<string, unknown>[]
+  modified?: string
+}
+
+export interface SiteMetaExtra {
+  description?: string
+  modified?: string
+  links?: MetaDescriptor[]
+  data?: Record<string, unknown>[]
+}
+
+export interface SiteSoftwareEntry {
+  path: string
+  name: string
+  version: string
+  description: string
 }
 
 export interface SitePageEntry {
@@ -17,4 +34,5 @@ export interface SitePageEntry {
   description: string
   image: string | null
   crumbed: boolean
+  modified?: string
 }

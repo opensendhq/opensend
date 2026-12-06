@@ -196,6 +196,7 @@ dashboard has no table: it shows no tone.
 | `FigureStage` | `figure-stage.tsx` | The frame of a figure: the soft tone, a dithered edge, corner clusters and a plate in the page ground that holds one or two real components |
 | `StepList` | `step-list.tsx` | Numbered steps of which one is open. The open one shows its sentence, and while `playing` a line fills along its foot for `duration` milliseconds. The screen owns which step is open and changes its figure. Every step has an icon, like every tab |
 | `FigureTabs` | `figure-tabs.tsx` | A row of large tabs with icon tiles over a figure. It takes the items of `SegmentedToggle`. On a phone only the chosen tab shows its name |
+| `FigureLinks` | `figure-links.tsx` | The same hairline cells, tiles and sliding line, made of links, for tabs that are pages of their own (the changelog's tracks). Each item may carry a `meta` line, a version or a day, and `keepLabels` shows every name on a phone. The cell, tile and line classes are constants in `constants/tones.ts` that both read |
 | `StripCard` | `strip-card.tsx` | A card with a label strip and a mark in a cell at its end, an optional well on dots for a small figure, a title, text and a row of ticks |
 | `ToneBand` | `tone-band.tsx` | A band across the page in the band colour of its tone, with a faint grid, and with dithered squares past both ends on a wide window. Text inside inherits the band's ink. A card inside sets `text-foreground` for itself |
 
@@ -252,12 +253,15 @@ the same ones (`SiteMethodsView` does).
   of their own raised above it (`TABLE_RAISED_CELL_CLASS`). `SiteMethodsView` is the one such
   table: a row opens the method's page in the docs. `DataTable` already did the same: its rows
   take the hover only with `rowHref` or `onRowClick`.
-- `DataTable`, the product's own table, has the same head since later that day, when the owner
-  asked for the dashboard to follow the homepage's look: stamps on the dot ground, in every
-  screen and in the product screens a site page shows. It keeps its soft frame and has no
-  upright hairlines, because its rows are picked and pointed at. Its `gridded` prop adds the
-  hairlines and the frame of a public table, for a table of content: the scopes matrix of the
-  security page is the one use.
+- `DataTable`, the product's own table, has a plain head: its labels in sentence case, 12px
+  medium in the muted grey, and one hairline under the row, with no dots and no fill
+  (`DATA_TABLE_HEAD_ROW_CLASS`). On 2026-12-05 it had been given the stamped head on the dot
+  ground, and on 2026-12-06 the owner said of it "we dont like this dotted table header, let's
+  make sure we have different here and more simple". It keeps its soft frame and has no upright
+  hairlines, because its rows are picked and pointed at. Its `gridded` prop adds the hairlines,
+  the frame and the stamped head of a public table, for a table of content: the scopes matrix of
+  the security page is the one use. An empty or failed table shows its slot under that one
+  hairline, never a second one.
 
 ## A form on a public page
 
@@ -288,10 +292,12 @@ which the owner saw on 2026-12-05.
 
 The sign-in code and the invitation are drawn in the platform's look since 2026-12-05
 (`docs/dashboard.md`, The product's own mail). The Brand page of the catalog shows both in the
-light and in the dark theme. What makes a mail read as the platform's: the hard-edged card, the
-logo mark and the name over a hairline, a stamp in small capitals over the title, Geist, a black
-button that turns white in the dark, and grey notes. A mail has no pixel field, no tone and no
-picture beside the mark: what a mail app cannot draw is left out.
+light and in the dark theme. What makes a mail read as the platform's: a band of grey dots that a
+blue wave crosses above the card, the hard-edged card, the site's wordmark over a hairline, a
+stamp in small capitals over the title, Geist with the code in Geist Mono, a black button that
+turns white in the dark, and grey notes. The band and the wordmark are pictures, each in a light
+and a dark version, because a mail app draws neither SVG nor a canvas. A mail has no tone and no
+other picture: what a mail app cannot draw is left out.
 
 ## Tokens a component reads
 
@@ -348,7 +354,7 @@ message keys, because only people building the product read it.
   the file under `packages/ui/components`, without the extension. The card prints each name with a
   button that copies its import line (`import { Slider } from '@repo/ui/components/slider'`), which
   is how a screen gets what it needs.
-- `bun run design-system` (in `apps/mailbox`) reads every `uses` and every component file and
+- `bun run design-system` (in `apps/web`) reads every `uses` and every component file and
   writes `constants/design-system-inventory.generated.ts`: every component file, the names it
   exports, and the page that draws it. The All components page, the import lines and the search
   (`mod+k`, which also finds a component by an exported name such as `DialogContent`) are built
@@ -440,7 +446,16 @@ head is a row of stamps on the dot ground. It still shows no tone: all of it is 
   thing.
 - The controls of a header are one height, 32px: a small `Button` or `ActionButton`, an icon
   button of size `iconSmall` (`UndoRedoButtons`), a `SelectTrigger size="sm"`, a `FilterMenu` or
-  `TimeRangeFilter` with `compact`, and a switch of size `PANEL`. Their order is the page's own
+  `TimeRangeFilter` with `size="sm"`, and a switch of size `PANEL`.
+- Every control that opens a choice has one look: `controlTriggerVariants`
+  (`lib/control-trigger.ts`), used by `SelectTrigger`, `FilterMenu`, `TimeRangeFilter`,
+  `FilterSelect` and `MoreMenu`. The card fill, the value in the foreground, a muted icon before
+  it, the muted caret at the end, and one hover and open fill. `size` is `sm` (32px, in a header),
+  `md` (36px, in a toolbar) or `lg`, and `width` is `fill`, `filter` (176px, every filter of a
+  toolbar, so the row does not shift when a range is picked) or `fit`. The search field and a
+  filter chip stand on the same box (`CONTROL_BOX_CLASS`). On 2026-12-06 the owner saw the time
+  filter beside two selects and asked why they did not match: it was a see-through ghost button
+  with grey text. Their order is the page's own
   buttons, then the docs button the frame adds, then the three dots. `ShellPage` and `Studio`
   keep that order by themselves: each holds a slot after the docs button
   (`lib/shell-menu-slot-context.ts`), and `<MoreMenu header>` draws itself in that slot through a
@@ -458,8 +473,11 @@ head is a row of stamps on the dot ground. It still shows no tone: all of it is 
   renames, Escape gives up). The field is exactly as wide and as high as the words it replaces,
   with a ring in place of a border, so clicking the name moves nothing beside it: it sits in a
   one-cell grid with a hidden copy of its text, which gives it its width. `StudioFigures` is a row of small totals with their detail in a hint,
-  and `StudioPane` is one pane with a title row. `SegmentedTabs` takes `barClassName` and
-  `trailing`, which is how a studio puts its tabs and its figures on one row above the panels.
+  and `StudioPane` is one pane with a title row. `PageTabs` takes `barClassName` and
+  `trailing`, which is how a studio puts its underlined tabs and its figures on one row above the
+  panels: `DASHBOARD_EDITOR_BAR_CLASS` stretches the list to the height of the bar, so the line
+  under the chosen tab sits on the border, and `DASHBOARD_EDITOR_TABS_LIST_CLASS` drops the
+  list's own line.
 - `ShellMobileBar` is the one bar a phone gets: the button that opens the navigation, and the logo.
   A studio hides it: its own bar has the way back.
 - `EmailPreview` (`components/email-preview.tsx`) draws a message the way an inbox shows it: the
@@ -504,6 +522,15 @@ head is a row of stamps on the dot ground. It still shows no tone: all of it is 
   lists with their own columns, such as Automations and Events. A switch between kinds of one list
   is a filter, not tabs: Sent, Received and Suppressed are the first filter of the Emails toolbar
   (`DashboardEmailKindFilter`), and choosing one goes to that page.
+- The views of a page or of a studio are underlined `PageTabs`, everywhere. On a page they sit
+  under the title, in `ShellPage tabs`: Audiences, Contacts, Topics and Properties, and Automations
+  and Events (`DashboardAutomationsTabs`). In a studio they are the bar above the panels (Flow,
+  Runs and Settings; Design, Preview and Settings), the rail of the email editor (Blocks and
+  Layers) and the docs panel (Guide, API, SDKs and MCP). A view is never a segmented switch in a
+  header. `SegmentedTabs` is left for a switch inside content, such as the languages of
+  `ApiReference` or a demo on the homepage, and `SegmentedToggle` for one value, such as desktop
+  or phone. The owner asked for this on 2026-12-06 ("let's maintain the views within the pages
+  consistent, everywhere"), and for the studios too ("Underlined everywhere").
 - A code card with several languages (`CodeSamples`) carries its tabs in the head of the card
   (`CodeTabList`, through `CodeFigure tabbed`): each tab has the mark of its language, and the
   line under the chosen one sits on the border of the head, not above it.
@@ -526,7 +553,9 @@ head is a row of stamps on the dot ground. It still shows no tone: all of it is 
   `<input list>` are refused by `house/dropdowns-are-shared`.
 - A switch that goes to another page is `SegmentedLinks`, which is the same pill made of links:
   the views of an API method in the docs (REST, SDK, MCP tool) are one, with `COMPACT` because it
-  sits in a row after the words "View as".
+  sits in a row after the words "View as". On the public site the big version of that is
+  `FigureLinks`, the hairline cells of `FigureTabs` made of links: the changelog's Platform, SDK
+  and CLI.
 - `ApiReference` is a language switcher over `ApiSections`, which prints one block of code per
   action with its endpoint and a copy button. The homepage and the catalog show it with every
   form. The dashboard builds its docs panel on both (`DashboardApi`): four tabs, Guide, API, SDKs
@@ -603,6 +632,36 @@ Everything works without a pointer, and a page says which keys it has.
   status text and small captions now pass 4.5 to 1, a tab always has its panel, key caps and
   avatars are labelled once.
 
+## The item you are on
+
+The item that stands for the page shown or the choice already made does nothing: the sidebar
+entry of the page, the open tab, the chosen option of a dropdown, the current workspace in the
+workspace menu, and the page itself among the results of Search. It keeps the default cursor, and
+a click on it changes nothing, except that the menu, sheet or dialog it sits in closes. The owner
+asked for it on 2026-12-06 and called it a main rule ("we should have cursor default and no click
+action on that everywhere").
+
+- A link to a page of the app is `PageLink` (`components/page-link.tsx`): React Router's `Link`
+  with one difference. When its address is the page shown (`useCurrentPage` in
+  `hooks/use-current-page.ts` compares the path and the query, and a link with a hash is never
+  current), it marks itself `aria-current="page"` and `data-current`, and cancels its navigation
+  after the click handler it was given has run. That order is what lets a Radix menu item, a
+  `NavigationMenu` link or a `SheetClose` wrapped around it still close. `current` forces it, for
+  a tab whose value is the chosen one. The sidebar, the workspace and account menus, `PageTabs`,
+  `SegmentedLinks`, the breadcrumbs, the docs' sidebar and tabs, the site's header, footer and
+  phone menu and the template filters all use it. Never put React Router's `Link` in an item of a
+  menu, a sidebar, a header, a footer or a tab list.
+- Code that navigates by itself asks `useCurrentPage` first: `CommandMenu` closes and stops when
+  the chosen row is the page shown, so do the docs search and the go-to keys of the dashboard.
+- A choice that is not a link guards itself: Radix's tabs, selects and radio items ignore the
+  chosen value, `SearchSelect` returns early when the value does not change, the workspace menu
+  gives the current workspace no `onSelect`, and the button of the current page in a pager is
+  disabled.
+- The cursor is one rule in `styles/globals.css`, beside the rule that gives every control the
+  pointer: `[data-current]`, an active tab, a checked option, menu radio item or radio, an option
+  holding `[data-chosen]` or `[data-current]`, and a label around a checked radio get
+  `cursor: default`, with `!important` because some components still carry `cursor-pointer`.
+
 ## Motion
 
 - The highlight of the current item in the sidebar, the underline of `PageTabs` and the pill of
@@ -622,7 +681,10 @@ Everything works without a pointer, and a page says which keys it has.
   except while it is the timed line that fills.
 - A dropdown, a popover and a select open with one motion, `menu-liquid` (`MENU_MOTION_CLASS`):
   the surface grows out of the control that opened it, a little past its size and back, in
-  300ms, and leaves in 130ms. The rows of a dropdown come in one after another, 24ms apart.
+  300ms, and leaves in 130ms. The rows of a dropdown and the options of a select come in one
+  after another, 24ms apart, starting from the side the surface opens on: a menu that opens
+  upward, as the profile menu does, fills from the row next to its button and its rows rise with
+  it. The owner found that menu looked unanimated while it filled from the far edge.
   The panel of the site's header does the same from its top edge (`nav-liquid`). With reduced
   motion each only fades. The keyframes and both classes are in `globals.css`. Never paste the
   old `animate-in zoom-in-95 ...` list on a new surface.
@@ -782,22 +844,21 @@ menu.
 
 Every list page has the same anatomy:
 
-1. A title and a description of seven words at most.
+1. A title and a description of seven words at most, and under them, when the page has views,
+   its underlined `PageTabs` (`ShellPage tabs`), never a switch in the header.
 2. One key action, a small `ActionButton` on N, whose label comes from
    `constants/dashboard-actions.ts`. It opens a create dialog. Buttons in a page
    header are the small size, and there is no export button.
 3. A toolbar that is always there, also when the list is empty: a search (`/` focuses it), then
-   the filters, then a grid and list switch where both make sense (templates). The search sits at
+   the filters. The search sits at
    the start of the row and everything else at its end. The row is `SHELL_TOOLBAR_CLASS`
    (`constants/shell.ts`, `ShellPage` draws it) and the search takes `SEARCH_TOOLBAR_CLASS`
    (`constants/ui.ts`): it grows to 384px and no further, and its margin takes the space between.
    That holds for every row that spans its container. On a phone the search fills the row.
-   The switch is a `SegmentedToggle`: it looks like segmented tabs but is one choice with no
-   panels, so use it, and not tabs, to change how the same list is drawn.
-4. A `DataTable`, or a grid of `ThumbCard` (a thumbnail well, a title, a caption and a badge). The
-   well on the templates page holds the email itself: `DashboardTemplateThumb` gives `EmailThumb`
-   the template's HTML with its defaults filled in, once the card is on screen (`useInView`), and
-   a template with nothing written shows the sheet of grey bars.
+4. A `DataTable`. A list is drawn as a list: no page shows its items as a grid of cards, and none
+   has a switch between the two. The owner removed the grid of Templates on 2026-12-06 ("we
+   have only list items ... everywhere"). A picker of designs, such as the starter gallery, is
+   not a list and keeps its cards.
 5. Two empty states: the one with the feature's icon and the action when nothing exists yet, a
    shorter one when the search or a filter matches nothing (`dashboardEmpty` picks between
    them). Both have a grey tile.
@@ -877,7 +938,7 @@ panes in one container grid (`DASHBOARD_DESIGN_LAYOUT_CLASS`): the rail, the sta
 inspector. Below 48rem of container width only the stage is shown, with a line that says to widen
 the window. The catalog shows the parts on their own at `/design-system/email-editor`.
 
-- **The shared frame.** `DashboardDesignEditor` is the tabs (`SegmentedTabs`, with two switches
+- **The shared frame.** `DashboardDesignEditor` is the tabs (`PageTabs`, with two switches
   beside them while Design is open: light or dark, and desktop or phone) and everything in the
   Design tab: the rail, the subject field over the canvas, the inspector, the note for a narrow
   window and the render hook. It also sets `DashboardDesignImageHostingContext`, which tells the
@@ -1105,7 +1166,9 @@ thing from somewhere else. They take the edge of a tag and a sticker instead:
   the footer's status opens one. A `DropdownMenuContent` with `EDGE_MENU_CLASS`, and
   `EDGE_MENU_ITEM_CLASS` on its items, is a menu of square rows divided by hairlines: the menu
   behind Copy page in the docs is one. Give either a `data-tone`, since both are drawn outside
-  the page's own tone.
+  the page's own tone. Since 2026-12-06 `FilterSelect` takes `edge` for the same look, with its
+  heading as a stamp (`MenuSectionHeading edge`, `MENU_SECTION_TONES.STAMP`): the changelog's
+  area filter is one. The dashboard's filters keep the soft menu.
 
 ## The logo
 
@@ -1135,7 +1198,8 @@ config first, because today it reads the same name and mark the rename would rep
 made at build time therefore shows the right icon from its first frame, where the old control
 swapped it when the browser took over. `PixelGlyphs` draws digits as squares (`PIXEL_GLYPHS`,
 five by seven), a few of them at a lighter strength and a few blinking: the code on the
-not-found, error and offline pages.
+not-found, error and offline pages, and the version on the changelog. A dot is one column wide
+(`PIXEL_GLYPH_WIDTHS`). The blinking stops with reduced motion or with animations off.
 
 The mark of another company is never drawn by hand. `LanguageMark` draws one from `BRANDS`
 (`constants/docs.ts`, paths and colours of the icon set), in that company's colour.

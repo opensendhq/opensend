@@ -2,14 +2,14 @@
 
 set -euo pipefail
 
-PROJECT="${1:?name the envless project first: server or web}"
+PROJECT="${1:?name the envless project first: server, web or sdk}"
 ENVIRONMENT="${2:?name the envless environment second: local or prod}"
 shift 2
 
 case "$PROJECT" in
-  server | web) ;;
+  server | web | sdk) ;;
   *)
-    printf '%s\n' "The envless project is \"server\" (the API) or \"web\" (the site and the dashboard), not \"$PROJECT\"." >&2
+    printf '%s\n' "The envless project is \"server\" (the API), \"web\" (the site and the dashboard) or \"sdk\" (the npm token that releases the SDK and the CLI), not \"$PROJECT\"." >&2
     exit 1
     ;;
 esac

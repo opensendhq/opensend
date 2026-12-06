@@ -115,6 +115,7 @@ export interface DashboardLog {
   time: string
   reason?: string
   tool?: string
+  test?: boolean
 }
 
 export interface DesignSystemDashboardScreen {

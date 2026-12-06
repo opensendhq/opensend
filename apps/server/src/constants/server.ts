@@ -1,3 +1,4 @@
+import { API_PATHS } from '@repo/api/constants/api-paths'
 import { APP_SLUG } from '@repo/api/constants/app-config'
 import { DASHBOARD_SIGN_UPS } from '@repo/api/constants/dashboard-sets'
 import { PRODUCT_SLUG } from '@repo/api/constants/product-config'
@@ -199,6 +200,12 @@ export const SERVER_STOP_GRACE_MS: number = 10_000
 export const SERVER_SITE_INDEX: string = 'index.html'
 
 export const SERVER_SITE_FALLBACK: string = '__spa-fallback.html'
+
+export const SERVER_API_DISCOVERY: string[] = [
+  API_PATHS.OAUTH_SERVER_METADATA,
+  API_PATHS.OAUTH_RESOURCE_METADATA,
+  API_PATHS.OAUTH_RESOURCE_METADATA_MCP,
+]
 
 export const SERVER_SITE_METHODS: string[] = ['GET', 'HEAD']
 

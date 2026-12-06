@@ -52,6 +52,7 @@ import { publishedTemplateOf } from '#api/lib/dashboard/email-draft'
 import { emailPlain } from '#api/lib/dashboard/email-shape'
 import { handOver } from '#api/lib/dashboard/hand-over'
 import { countMetric } from '#api/lib/dashboard/metrics'
+import { sandboxOutcomeOf } from '#api/lib/dashboard/sandbox'
 import { filledSlots, slotsIn } from '#api/lib/dashboard/slots'
 import { templateBodyOf } from '#api/lib/dashboard/template-body'
 import type {
@@ -138,6 +139,9 @@ const threadHeaders = (frame: DashboardStepFrame): Record<string, string> => {
     : {}
 }
 
+const simulatedFor = (person: string, to: string): boolean =>
+  sandboxOutcomeOf(person) !== null || sandboxOutcomeOf(to) !== null
+
 export const sendStepEmail = async (frame: DashboardStepFrame): Promise<DashboardStepResult> => {
   const { session, automation, settings, run, step, person, now } = frame
   const { store, ports } = session
@@ -175,11 +179,6 @@ export const sendStepEmail = async (frame: DashboardStepFrame): Promise<Dashboar
   if (!domain) {
     return held(frame, DASHBOARD_AUTOMATION_PAUSE_REASONS.SENDER, DASHBOARD_PROBLEM_SENDER)
   }
-  const counted = marketing ? DASHBOARD_LIMIT_IDS.MARKETING : DASHBOARD_LIMIT_IDS.TRANSACTIONAL
-  const workspace = await workspaceNow(store, now, run.workspaceId)
-  if (workspace && emailRoomOf(workspace, counted) < 1) {
-    return held(frame, DASHBOARD_AUTOMATION_PAUSE_REASONS.LIMIT, DASHBOARD_PROBLEM_LIMIT)
-  }
   const link = await unsubscribeLinkOf(frame)
   const base = slotValuesOf(person, run, link)
   const values = {
@@ -192,6 +191,13 @@ export const sendStepEmail = async (frame: DashboardStepFrame): Promise<Dashboar
       ]),
     ),
     [DASHBOARD_UNSUBSCRIBE_KEY]: link,
+  }
+  const to = step.to ? filledSlots(step.to, values, false) : run.email
+  const simulated = simulatedFor(run.email, to)
+  const counted = marketing ? DASHBOARD_LIMIT_IDS.MARKETING : DASHBOARD_LIMIT_IDS.TRANSACTIONAL
+  const workspace = await workspaceNow(store, now, run.workspaceId)
+  if (!simulated && workspace && emailRoomOf(workspace, counted) < 1) {
+    return held(frame, DASHBOARD_AUTOMATION_PAUSE_REASONS.LIMIT, DASHBOARD_PROBLEM_LIMIT)
   }
   const rendered = renderedOf(frame, values, link, source)
   if (rendered === null) {
@@ -219,12 +225,12 @@ export const sendStepEmail = async (frame: DashboardStepFrame): Promise<Dashboar
     createdAt: now,
     updatedAt: now,
     from,
-    to: [step.to ? filledSlots(step.to, values, false) : run.email],
+    to: [to],
     subject: rendered.subject,
     html: rendered.html,
     text: rendered.text,
     status: DASHBOARD_EMAIL_STATUSES.QUEUED,
-    mode: DASHBOARD_MODES.LIVE,
+    mode: simulated ? DASHBOARD_MODES.TEST : DASHBOARD_MODES.LIVE,
     domain: domain.name,
     broadcastId: null,
     providerId: null,

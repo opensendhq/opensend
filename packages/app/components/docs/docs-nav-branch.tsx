@@ -19,7 +19,7 @@ import { SHELL_NAV_INDICATOR_CLASS } from '@repo/ui/constants/shell'
 import { TAB_INDICATOR_VARIANTS } from '@repo/ui/constants/ui'
 import { cn } from '@repo/ui/lib/utils'
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { PageLink } from '@repo/ui/components/page-link'
 
 export function DocsNavBranch({ item, path, onNavigate }: DocsNavBranchProps) {
   const children = item.items ?? []
@@ -40,7 +40,7 @@ export function DocsNavBranch({ item, path, onNavigate }: DocsNavBranchProps) {
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       <div className="relative flex items-center">
-        <Link
+        <PageLink
           ref={item.to === path ? current : undefined}
           to={item.to}
           aria-current={item.to === path ? 'page' : undefined}
@@ -58,7 +58,7 @@ export function DocsNavBranch({ item, path, onNavigate }: DocsNavBranchProps) {
             />
           ) : null}
           <span className="min-w-0 flex-1 truncate">{item.label}</span>
-        </Link>
+        </PageLink>
         <CollapsibleTrigger asChild>
           <button
             type="button"
@@ -80,7 +80,7 @@ export function DocsNavBranch({ item, path, onNavigate }: DocsNavBranchProps) {
         <ul className="mt-0.5 mb-2 ml-[15px] border-l">
           {children.map((child) => (
             <li key={child.to}>
-              <Link
+              <PageLink
                 ref={child.to === path ? current : undefined}
                 to={child.to}
                 aria-current={child.to === path ? 'page' : undefined}
@@ -96,7 +96,7 @@ export function DocsNavBranch({ item, path, onNavigate }: DocsNavBranchProps) {
                 ) : null}
                 <span className="min-w-0 flex-1 truncate">{child.label}</span>
                 {child.verb ? <MethodTag method={child.verb} /> : null}
-              </Link>
+              </PageLink>
             </li>
           ))}
         </ul>

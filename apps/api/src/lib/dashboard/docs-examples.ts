@@ -1,7 +1,6 @@
 import {
   DASHBOARD_DOCS_BARE_WORD,
   DASHBOARD_DOCS_CONTINUE,
-  DASHBOARD_DOCS_FALSE,
   DASHBOARD_DOCS_FLAG_MARK,
   DASHBOARD_DOCS_ID_FIELD,
   DASHBOARD_DOCS_IDENTIFIER,
@@ -15,15 +14,17 @@ import {
   DASHBOARD_DOCS_STEP,
   DASHBOARD_DOCS_UPPER,
 } from '#api/constants/dashboard-docs'
-import { DASHBOARD_HTTP_METHODS } from '#api/constants/dashboard-sets'
+import { DASHBOARD_EFFECTS, DASHBOARD_HTTP_METHODS } from '#api/constants/dashboard-sets'
+import { PATH_PARAM } from '#api/constants/paths'
 import { PRODUCT_SLUG } from '#api/constants/product-config'
 import { dashboardToolName } from '#api/lib/dashboard/catalog'
 import { sdkFieldKind } from '#api/lib/dashboard/sdk-files'
 import type { DashboardMethod } from '#api/types/interfaces/dashboard'
 import type { DashboardDocsRendered, DashboardDocsSent } from '#api/types/interfaces/dashboard-docs'
 import type { DashboardJsonSchema } from '#api/types/interfaces/dashboard-surfaces'
-import { OPENSEND_BIN, OPENSEND_FIELD_KINDS } from '@open-send/opensend/constants/cli'
+import { CLI_BIN, CLI_FALSE, CLI_FLAG_EQUALS, CLI_YES_FLAG } from '@open-send/cli/constants/cli'
 import { OPENSEND_KEY_ENV, OPENSEND_URL_ENV } from '@open-send/opensend/constants/client'
+import { OPENSEND_FIELD_KINDS } from '@open-send/opensend/constants/methods'
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -89,34 +90,44 @@ export const docsSdkCallOf = (method: DashboardMethod): string => {
 }
 
 export const docsCommandOf = (method: DashboardMethod): string =>
-  `${OPENSEND_BIN} ${docsKebab(method.namespace)} ${docsKebab(method.call)}`
+  `${CLI_BIN} ${docsKebab(method.namespace)} ${docsKebab(method.call)}`
 
 export const docsCliOf = (
   method: DashboardMethod,
   schema: DashboardJsonSchema,
 ): DashboardDocsRendered => {
-  const { [DASHBOARD_DOCS_ID_FIELD]: id, ...rest } = sampleOf(method)
-  const named = typeof id === 'string'
-  const pairs = Object.entries(named ? rest : sampleOf(method)).map(([name, value]) => {
-    const flag = `${DASHBOARD_DOCS_FLAG_MARK}${docsKebab(name)}`
-    const kind = sdkFieldKind(schema.properties?.[name] ?? {})
-    if (kind === OPENSEND_FIELD_KINDS.FLAG) {
-      return value === false ? [flag, DASHBOARD_DOCS_FALSE] : [flag]
-    }
-    if (kind === OPENSEND_FIELD_KINDS.JSON) return [flag, JSON.stringify(value)]
-    if (kind === OPENSEND_FIELD_KINDS.LIST) {
-      const items: unknown[] = Array.isArray(value) ? value : [value]
-      return [flag, items.map(String).join(DASHBOARD_DOCS_LIST_SEPARATOR)]
-    }
-    return [flag, String(value)]
-  })
-  const words = [docsKebab(method.namespace), docsKebab(method.call), ...(named ? [id] : [])]
-  const head = [OPENSEND_BIN, ...words].map(shellWord).join(' ')
-  const tails = pairs.map((pair) => pair.map(shellWord).join(' '))
+  const sample = sampleOf(method)
+  const params = [...method.http.path.matchAll(PATH_PARAM)]
+    .map((match) => match[1] ?? '')
+    .filter((name) => typeof sample[name] === 'string' || typeof sample[name] === 'number')
+  const positional = new Set(params)
+  const pairs = Object.entries(sample)
+    .filter(([name]) => !positional.has(name))
+    .map(([name, value]) => {
+      const flag = `${DASHBOARD_DOCS_FLAG_MARK}${docsKebab(name)}`
+      const kind = sdkFieldKind(schema.properties?.[name] ?? {})
+      if (kind === OPENSEND_FIELD_KINDS.FLAG) {
+        return value === false ? [`${flag}${CLI_FLAG_EQUALS}${CLI_FALSE}`] : [flag]
+      }
+      if (kind === OPENSEND_FIELD_KINDS.JSON) return [flag, JSON.stringify(value)]
+      if (kind === OPENSEND_FIELD_KINDS.LIST) {
+        const items: unknown[] = Array.isArray(value) ? value : [value]
+        return [flag, items.map(String).join(DASHBOARD_DOCS_LIST_SEPARATOR)]
+      }
+      return [flag, String(value)]
+    })
+  const words = [
+    docsKebab(method.namespace),
+    docsKebab(method.call),
+    ...params.map((name) => String(sample[name])),
+  ]
+  const confirmed = method.effect === DASHBOARD_EFFECTS.DESTROY ? [[CLI_YES_FLAG]] : []
+  const head = [CLI_BIN, ...words].map(shellWord).join(' ')
+  const tails = [...pairs, ...confirmed].map((pair) => pair.map(shellWord).join(' '))
   const flat = [head, ...tails].join(' ')
   return {
     code: flat.length <= DASHBOARD_DOCS_INLINE_MAX ? flat : [head, ...tails].join(DASHBOARD_DOCS_CONTINUE),
-    argv: [...words, ...pairs.flat()],
+    argv: [...words, ...pairs.flat(), ...confirmed.flat()],
   }
 }
 

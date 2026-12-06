@@ -1,29 +1,26 @@
 import {
   DATA_CELL_KINDS,
   DATA_COLUMN_ALIGNS,
+  DATA_TABLE_GRIDDED_HEAD_ROW_CLASS,
   DATA_TABLE_HEAD_ROW_CLASS,
   DATA_TABLE_SELECT_CELL,
   HIDE_BELOW,
   KIND,
 } from '#ui/constants/ui'
 import type { DataTableHeadProps } from '#ui/types/interfaces/ui'
-import { Checkbox } from '#ui/components/checkbox'
 import { m } from '@repo/messages/paraglide/messages'
+import { Checkbox } from '#ui/components/checkbox'
 import { cn } from '#ui/lib/utils'
 
-export function DataTableHead<T>({ columns, selection, fill }: DataTableHeadProps<T>) {
+export function DataTableHead<T>({ columns, selection, fill, gridded }: DataTableHeadProps<T>) {
   return (
     <thead className={cn(fill && 'bg-card sticky top-0 z-10')}>
-      <tr className={DATA_TABLE_HEAD_ROW_CLASS}>
+      <tr className={gridded ? DATA_TABLE_GRIDDED_HEAD_ROW_CLASS : DATA_TABLE_HEAD_ROW_CLASS}>
         {selection && (
           <th scope="col" className={cn(DATA_TABLE_SELECT_CELL, 'py-2.5')}>
             <Checkbox
               checked={
-                selection.allSelected
-                  ? true
-                  : selection.someSelected
-                    ? 'indeterminate'
-                    : false
+                selection.allSelected ? true : selection.someSelected ? 'indeterminate' : false
               }
               onCheckedChange={selection.toggleAll}
               disabled={selection.total === 0}

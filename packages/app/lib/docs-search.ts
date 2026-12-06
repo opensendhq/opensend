@@ -97,7 +97,7 @@ const referenceEntries = (): DocsSearchEntry[] =>
       verb: method.verb,
       keywords: [
         method.name,
-        method.command,
+        method.command ?? '',
         method.tool ?? '',
         method.scope,
         method.input.map((field) => field.path).join(' '),

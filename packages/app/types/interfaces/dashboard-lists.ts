@@ -61,15 +61,6 @@ export interface DashboardTemplate {
   updated: string
 }
 
-export interface DashboardTemplateThumbProps {
-  template: DashboardTemplate
-}
-
-export interface DashboardViews {
-  GRID: 'grid'
-  LIST: 'list'
-}
-
 export interface DashboardWebhook {
   id: string
   url: string

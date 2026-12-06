@@ -1,14 +1,20 @@
 import {
   DASHBOARD_API_VERSION,
+  DASHBOARD_EFFECT_HINTS,
   DASHBOARD_INTERNAL_MESSAGE,
+  DASHBOARD_JSON_SCHEMA_DIALECT_KEY,
   DASHBOARD_LOG_SCOPE,
   DASHBOARD_MCP_CHECKED,
   DASHBOARD_MCP_CHECK_KEY,
+  DASHBOARD_MCP_EFFECT_KEY,
   DASHBOARD_MCP_INSTRUCTIONS,
   DASHBOARD_MCP_METHOD_KEY,
   DASHBOARD_MCP_NOTIFICATION_PREFIX,
   DASHBOARD_MCP_VERSIONS,
+  DASHBOARD_REPLACE_HINTS,
+  DASHBOARD_REPLACING_VERBS,
   DASHBOARD_RPC_VERSION,
+  dashboardMcpIcons,
 } from '#api/constants/dashboard'
 import {
   DASHBOARD_EFFECTS,
@@ -23,12 +29,14 @@ import { checkedInput, runDashboardMethod } from '#api/lib/dashboard/method'
 import { createLog } from '#api/lib/log'
 import type { DashboardContext, DashboardMethod } from '#api/types/interfaces/dashboard'
 import type {
+  DashboardJsonSchema,
   DashboardMcpStart,
   DashboardRpcAnswer,
   DashboardRpcMessage,
   DashboardTool,
   DashboardToolCall,
   DashboardToolFailure,
+  DashboardToolHints,
   DashboardToolResult,
 } from '#api/types/interfaces/dashboard-surfaces'
 import type { DashboardRpcCode } from '#api/types/types/dashboard-sets'
@@ -56,20 +64,48 @@ const done = (id: string | number | null, result: unknown): DashboardRpcAnswer =
 export const dashboardRpcParseFault = (): DashboardRpcAnswer =>
   fault(null, DASHBOARD_RPC_CODES.PARSE_ERROR, 'The body is not valid JSON.')
 
-export const dashboardToolOf = (method: DashboardMethod): DashboardTool => ({
-  name: dashboardToolName(method),
-  title: method.title,
-  description: method.description,
-  inputSchema: { type: 'object', ...methodSchemaOf(method.input) },
-  annotations: {
-    title: method.title,
-    readOnlyHint: method.effect === DASHBOARD_EFFECTS.READ,
-    destructiveHint: method.effect === DASHBOARD_EFFECTS.DESTROY,
-    idempotentHint: method.effect === DASHBOARD_EFFECTS.READ,
-    openWorldHint: method.effect === DASHBOARD_EFFECTS.SEND,
-  },
-  _meta: { [DASHBOARD_MCP_METHOD_KEY]: method.name },
+export const dashboardRpcBatchFault = (message: string): DashboardRpcAnswer =>
+  fault(null, DASHBOARD_RPC_CODES.INVALID_REQUEST, message)
+
+export const dashboardRpcVersionFault = (asked: string): DashboardRpcAnswer =>
+  fault(
+    null,
+    DASHBOARD_RPC_CODES.INVALID_REQUEST,
+    `This server does not speak MCP ${asked}. It speaks ${DASHBOARD_MCP_VERSIONS.join(', ')}.`,
+  )
+
+export const dashboardToolHintsOf = (method: DashboardMethod): DashboardToolHints => ({
+  ...(method.effect === DASHBOARD_EFFECTS.WRITE &&
+  DASHBOARD_REPLACING_VERBS.includes(method.http.method)
+    ? DASHBOARD_REPLACE_HINTS
+    : DASHBOARD_EFFECT_HINTS[method.effect]),
+  ...method.hints,
 })
+
+const toolSchemaOf = (method: DashboardMethod): DashboardJsonSchema =>
+  Object.fromEntries(
+    Object.entries({ type: 'object', ...methodSchemaOf(method.input) }).filter(
+      ([key]) => key !== DASHBOARD_JSON_SCHEMA_DIALECT_KEY,
+    ),
+  )
+
+export const dashboardToolOf = (method: DashboardMethod): DashboardTool => {
+  const hints = dashboardToolHintsOf(method)
+  return {
+    name: dashboardToolName(method),
+    title: method.title,
+    description: method.description,
+    inputSchema: toolSchemaOf(method),
+    annotations: {
+      title: method.title,
+      readOnlyHint: method.effect === DASHBOARD_EFFECTS.READ,
+      destructiveHint: hints.destructive,
+      idempotentHint: hints.idempotent,
+      openWorldHint: hints.openWorld,
+    },
+    _meta: { [DASHBOARD_MCP_METHOD_KEY]: method.name, [DASHBOARD_MCP_EFFECT_KEY]: method.effect },
+  }
+}
 
 const offeredTo = (
   methods: readonly DashboardMethod[],
@@ -77,7 +113,7 @@ const offeredTo = (
 ): readonly DashboardMethod[] =>
   methods.filter((method) => context.actor.scopes.includes(method.scope))
 
-const started = (params: unknown): unknown => {
+const started = (params: unknown, appUrl: string | null): unknown => {
   const asked = isRecord(params) ? (params as DashboardMcpStart).protocolVersion : undefined
   const [latest] = DASHBOARD_MCP_VERSIONS
   return {
@@ -87,7 +123,12 @@ const started = (params: unknown): unknown => {
       tools: { listChanged: false },
       experimental: { [DASHBOARD_MCP_CHECK_KEY]: {} },
     },
-    serverInfo: { name: PRODUCT_SLUG, title: PRODUCT_NAME, version: DASHBOARD_API_VERSION },
+    serverInfo: {
+      name: PRODUCT_SLUG,
+      title: PRODUCT_NAME,
+      version: DASHBOARD_API_VERSION,
+      ...(appUrl ? { websiteUrl: appUrl, icons: dashboardMcpIcons(appUrl) } : {}),
+    },
     instructions: DASHBOARD_MCP_INSTRUCTIONS,
   }
 }
@@ -137,7 +178,9 @@ export const dashboardRpcAnswer = async (
   if (message.id === undefined || message.method.startsWith(DASHBOARD_MCP_NOTIFICATION_PREFIX)) {
     return null
   }
-  if (message.method === DASHBOARD_RPC_METHODS.INITIALIZE) return done(id, started(message.params))
+  if (message.method === DASHBOARD_RPC_METHODS.INITIALIZE) {
+    return done(id, started(message.params, context.ports.appUrl))
+  }
   if (message.method === DASHBOARD_RPC_METHODS.PING) return done(id, {})
   if (message.method === DASHBOARD_RPC_METHODS.TOOLS_LIST) {
     return done(id, { tools: offeredTo(methods, context).map(dashboardToolOf) })

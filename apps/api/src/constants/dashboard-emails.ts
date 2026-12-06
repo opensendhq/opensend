@@ -62,7 +62,9 @@ export const DASHBOARD_ATTACHMENT_TYPE_MAX: number = 120
 
 export const DASHBOARD_ATTACHMENT_PATH_MAX: number = 2_000
 
-export const DASHBOARD_ATTACHMENT_PATH_START: string = 'https://'
+export const DASHBOARD_ATTACHMENT_PATH_START: RegExp = /^https:\/\//
+
+export const DASHBOARD_ATTACHMENT_PATH_HTTPS: string = 'Give an address that starts with https://.'
 
 export const DASHBOARD_ATTACHMENT_ONE_SOURCE: string =
   'An attachment has either content, in base64, or a path to fetch it from.'

@@ -58,7 +58,7 @@ export const dashboardApiDocsOf = (screen: string): DashboardApiDocsContent => {
       ),
       [DESIGN_SYSTEM_API_LANGUAGES.CLI]: faceLeadOf(
         screen,
-        DOCS_FACES.SDK,
+        DOCS_FACES.CLI,
         DASHBOARD_API_LANGUAGE_PAGES[DESIGN_SYSTEM_API_LANGUAGES.CLI],
       ),
       [DESIGN_SYSTEM_API_LANGUAGES.CURL]: faceLeadOf(

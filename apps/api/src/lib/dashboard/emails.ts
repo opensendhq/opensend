@@ -141,6 +141,12 @@ const batchItemView = z.object({
     .nativeEnum({ ...DASHBOARD_EMAIL_STATUSES })
     .nullable()
     .describe('The status of the email, or `null` when it was refused.'),
+  mode: z
+    .nativeEnum({ ...DASHBOARD_MODES })
+    .nullable()
+    .describe(
+      '`live` for a real email, `test` for an email of the sandbox, or `null` when it was refused.',
+    ),
   error: z
     .object({
       code: z.string().describe('The code of the refusal.'),
@@ -277,14 +283,7 @@ export const sendEmail = async (
   input: z.output<typeof emailSendInput>,
 ) => {
   const guard = await idempotent<DashboardEmailReceipt>(context, DASHBOARD_CALLS.SEND, input)
-  if (guard.replayed) {
-    const sent = await context.store.get(
-      DASHBOARD_COLLECTIONS.EMAILS,
-      context.actor.workspaceId,
-      guard.replayed.id,
-    )
-    if (sent) return emailViewOf(sent)
-  }
+  if (guard.replayed) return emailViewOf(await emailRowOf(context, guard.replayed.id))
   try {
     const workspace = await workspaceRowOf(context)
     const draft = await draftOf(context, input, context.ports.now(), workspace.replyTo ?? '')
@@ -330,6 +329,7 @@ const draftsOf = async (
         index,
         id: null,
         status: null,
+        mode: null,
         error: { code: error.code, message: error.message },
       })
     }
@@ -345,6 +345,7 @@ const refusedItem = (index: number, result: DashboardTransportResult): Dashboard
     index,
     id: null,
     status: null,
+    mode: null,
     error: { code, message: result.detail || DASHBOARD_REFUSAL_DETAILS[code].message },
   }
 }
@@ -382,7 +383,7 @@ const batchSent = async (
       }
       const row = acceptedRow(batch[position]?.email ?? draft.letter.email, result, now)
       accepted.push(row)
-      items.push({ index, id: row.id, status: row.status, error: null })
+      items.push({ index, id: row.id, status: row.status, mode: row.mode, error: null })
     })
     await context.store.putMany(DASHBOARD_COLLECTIONS.EMAILS, accepted)
     const real = accepted.filter((row) => row.mode !== DASHBOARD_MODES.TEST)

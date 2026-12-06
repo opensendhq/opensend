@@ -1,6 +1,14 @@
 import {
+  OPENSEND_BROWSER_GLOBALS,
+  OPENSEND_BROWSER_REFUSED,
   OPENSEND_DEFAULT_URL,
   OPENSEND_ERROR_CODES,
+  OPENSEND_HTTP_SCHEME,
+  OPENSEND_HTTPS_SCHEME,
+  OPENSEND_INVALID_ADDRESS,
+  OPENSEND_INVALID_TIMEOUT,
+  OPENSEND_LOOPBACK_NAMES,
+  OPENSEND_TIMEOUT_MAX,
   OPENSEND_KEY_ENV,
   OPENSEND_MISSING_KEY,
   OPENSEND_TIMEOUT_MS,
@@ -17,13 +25,43 @@ import type {
   OpenSendNamespaces,
 } from '#opensend/types/types/client'
 
-const fromEnv = (name: string): string | undefined =>
-  typeof process === 'undefined' ? undefined : process.env[name]
+const fromEnv = (name: string): string | undefined => {
+  try {
+    return typeof process === 'undefined' ? undefined : process.env[name]
+  } catch {
+    return undefined
+  }
+}
 
 const missing = (message: string, code: string): OpenSendError =>
   new OpenSendError(message, { status: null, code, type: null, requestId: null })
 
+const invalid = (message: string): OpenSendError =>
+  missing(message, OPENSEND_ERROR_CODES.INVALID_OPTION)
+
+const addressOf = (given: string): string => {
+  if (!given) return OPENSEND_DEFAULT_URL
+  const url = URL.canParse(given) ? new URL(given) : null
+  const safe =
+    url !== null &&
+    (url.protocol === OPENSEND_HTTPS_SCHEME ||
+      (url.protocol === OPENSEND_HTTP_SCHEME && OPENSEND_LOOPBACK_NAMES.includes(url.hostname)))
+  if (!safe) throw invalid(OPENSEND_INVALID_ADDRESS)
+  return given
+}
+
+const timeoutOf = (value: number | undefined): number => {
+  if (value === undefined) return OPENSEND_TIMEOUT_MS
+  if (!Number.isInteger(value) || value < 1 || value > OPENSEND_TIMEOUT_MAX) {
+    throw invalid(OPENSEND_INVALID_TIMEOUT)
+  }
+  return value
+}
+
+const inBrowser = (): boolean => OPENSEND_BROWSER_GLOBALS.every((name) => name in globalThis)
+
 const configOf = (apiKey: string | undefined, options: OpenSendOptions): OpenSendConfig => {
+  if (inBrowser()) throw missing(OPENSEND_BROWSER_REFUSED, OPENSEND_ERROR_CODES.BROWSER)
   const key = (apiKey ?? fromEnv(OPENSEND_KEY_ENV) ?? '').trim()
   if (!key) throw missing(OPENSEND_MISSING_KEY, OPENSEND_ERROR_CODES.MISSING_KEY)
   const given = (options.baseUrl ?? fromEnv(OPENSEND_URL_ENV) ?? '')
@@ -31,9 +69,9 @@ const configOf = (apiKey: string | undefined, options: OpenSendOptions): OpenSen
     .replace(OPENSEND_TRAILING_SLASHES, '')
   return {
     apiKey: key,
-    baseUrl: given || OPENSEND_DEFAULT_URL,
+    baseUrl: addressOf(given),
     fetch: options.fetch ?? ((input, init) => fetch(input, init)),
-    timeoutMs: options.timeoutMs ?? OPENSEND_TIMEOUT_MS,
+    timeoutMs: timeoutOf(options.timeoutMs),
   }
 }
 
@@ -52,10 +90,10 @@ export const createOpenSend = (
   options: OpenSendOptions = {},
 ): OpenSendClient => namespacesOf(configOf(apiKey, options)) as unknown as OpenSendClient
 
-class OpenSendApi {
+class OpenSendBase {
   constructor(apiKey?: string, options: OpenSendOptions = {}) {
     Object.assign(this, namespacesOf(configOf(apiKey, options)))
   }
 }
 
-export const OpenSend: OpenSendConstructor = OpenSendApi as unknown as OpenSendConstructor
+export class OpenSend extends (OpenSendBase as unknown as OpenSendConstructor) {}

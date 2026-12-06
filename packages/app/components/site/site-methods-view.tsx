@@ -81,12 +81,14 @@ export function SiteMethodsView({ resources, className }: SiteMethodsProps) {
                     ) : null}
                   </td>
                   <td className={cn(SITE_METHOD_CELL_CLASS, TABLE_RAISED_CELL_CLASS, 'font-mono text-xs')}>
-                    <Link
-                      to={docsFaceMethodPath(DOCS_FACES.SDK, resource.id, method.call)}
-                      className="text-muted-foreground hover:text-foreground no-underline"
-                    >
-                      {method.command}
-                    </Link>
+                    {method.command ? (
+                      <Link
+                        to={docsFaceMethodPath(DOCS_FACES.CLI, resource.id, method.call)}
+                        className="text-muted-foreground hover:text-foreground no-underline"
+                      >
+                        {method.command}
+                      </Link>
+                    ) : null}
                   </td>
                 </tr>
               )),

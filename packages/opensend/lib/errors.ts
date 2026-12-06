@@ -7,8 +7,8 @@ export class OpenSendError extends Error {
   readonly type: string | null
   readonly requestId: string | null
 
-  constructor(message: string, detail: OpenSendErrorDetail) {
-    super(message)
+  constructor(message: string, detail: OpenSendErrorDetail, options?: ErrorOptions) {
+    super(message, options)
     this.name = OPENSEND_ERROR_NAME
     this.status = detail.status
     this.code = detail.code

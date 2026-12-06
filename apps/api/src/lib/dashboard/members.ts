@@ -219,6 +219,7 @@ export const membersInvite = defineDashboardMethod({
   description: 'Invites a person to the workspace by email, with the role they will hold.',
   ask: 'Invite joan@example.com as an admin.',
   effect: DASHBOARD_EFFECTS.WRITE,
+  hints: { openWorld: true },
   scope: DASHBOARD_SCOPES.WORKSPACE_WRITE,
   http: { method: DASHBOARD_HTTP_METHODS.POST, path: API_PATHS.DASHBOARD_MEMBERS },
   input: memberInviteInput,

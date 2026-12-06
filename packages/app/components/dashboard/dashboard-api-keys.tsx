@@ -93,13 +93,15 @@ export function DashboardApiKeys() {
     ),
   )
   const sendingOnly = permission === DASHBOARD_KEY_ACCESS.SENDING
+  const access = dashboardFilterOf(filter, valuesOf(DASHBOARD_KEY_ACCESS))
+  const mode = access ? DASHBOARD_MODES.LIVE : dashboardFilterOf(filter, [DASHBOARD_MODES.TEST])
 
   const exporter = useDashboardExport(DASHBOARD_SCREENS.API_KEYS, (window) =>
     queryClient.fetchQuery(
       api.apiKeys.list.queryOptions({
         q: rows.search,
-        access: dashboardFilterOf(filter, valuesOf(DASHBOARD_KEY_ACCESS)),
-        mode: dashboardFilterOf(filter, [DASHBOARD_MODES.TEST]),
+        access,
+        mode,
         limit: window.limit,
         offset: window.offset,
       }),
@@ -109,8 +111,8 @@ export function DashboardApiKeys() {
     api.apiKeys.list.queryOptions(
       {
         q: rows.search,
-        access: dashboardFilterOf(filter, valuesOf(DASHBOARD_KEY_ACCESS)),
-        mode: dashboardFilterOf(filter, [DASHBOARD_MODES.TEST]),
+        access,
+        mode,
         ...rows.window,
       },
       { placeholderData: keepPreviousData, refetchInterval: DASHBOARD_LIVE_MS.SLOW },

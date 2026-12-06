@@ -1,8 +1,8 @@
 import {
+  DOCS_API_URL,
   DOCS_BASH,
   DOCS_HTTP,
   DOCS_KEY_ENV,
-  DOCS_API_URL,
   DOCS_TS,
   DOCS_URL_ENV,
   DOCS_VIEWS,
@@ -17,6 +17,14 @@ import {
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { PRODUCT_KEY_PREFIX, PRODUCT_NAME } from '@repo/api/constants/product-config'
+import { siteNpmRelease } from '@/constants/site-changelog-npm'
+import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
+import type { DocsBlock } from '@/types/types/docs'
+
+const startSdkInstall = (): DocsBlock[] =>
+  siteNpmRelease(SITE_CHANGELOG_TRACKS.SDK)
+    ? [docsCode(DOCS_BASH, `npm install ${DOCS_INDEX.sdk.package}`)]
+    : [docsNote('The SDK is not on npm yet: <changelogSdk>its changelog</changelogSdk> says when it is out.')]
 
 export const DOCS_PAGE_START: DocsPage = {
   slug: '',
@@ -96,8 +104,9 @@ export const DOCS_PAGE_START: DocsPage = {
       title: 'Use the SDK',
       blocks: [
         docsText(
-          'In TypeScript the same request is one call. Every method of the API is a method of the client, with the same name and the same input.',
+          'In TypeScript the same request is one call. Every method a key may call is a method of the client, with the same name and the same input.',
         ),
+        ...startSdkInstall(),
         docsCode(DOCS_TS, DOCS_INDEX.snippets.firstEmail),
         docsText('<sdk>The SDK page</sdk> covers options, errors and webhooks.'),
       ],
@@ -134,6 +143,9 @@ export const DOCS_PAGE_AUTHENTICATION: DocsPage = {
         ),
         docsExample('account.get'),
         docsAnswer('account.get'),
+        docsText(
+          'The command line and MCP clients can also sign in from the browser: you allow them in the dashboard, and each gets a key of its own. <cli>The command line</cli> and <mcp>MCP</mcp> show how.',
+        ),
       ],
     },
     {
@@ -142,7 +154,7 @@ export const DOCS_PAGE_AUTHENTICATION: DocsPage = {
       blocks: [
         docsText('A key has one of two levels of access. You choose it when you make the key.'),
         docsList(
-          '`full`: every method of the API.',
+          '`full`: every method a key may call.',
           '`sending`: sending email, and nothing else. It can also read the method catalog and its own account.',
         ),
         docsText(
@@ -174,7 +186,7 @@ export const DOCS_PAGE_AUTHENTICATION: DocsPage = {
           '`viewer`: reads everything and changes nothing.',
         ),
         docsNote(
-          'A few methods answer a signed-in person only, and refuse every key: closing the workspace, and the kept chats of the assistant. Their pages in the reference say so.',
+          'A few methods answer a signed-in person only, and refuse every key: closing the workspace, changing the settings of a server of your own, and the kept chats of the assistant. Their pages in the reference say so.',
         ),
       ],
     },

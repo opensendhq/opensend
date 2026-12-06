@@ -14,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@repo/ui/components/select'
+import { CONTROL_TRIGGER_SIZES, CONTROL_TRIGGER_WIDTHS } from '@repo/ui/constants/ui'
 import { TimeRangeFilter } from '@repo/ui/components/analytics/time-range-filter'
 import { StackedColumns } from '@repo/ui/components/analytics/stacked-columns'
 import { ActivityArea } from '@repo/ui/components/analytics/activity-area'
@@ -61,10 +62,10 @@ export function DashboardMetrics() {
         <>
           <Select value={domain} onValueChange={setDomain}>
             <SelectTrigger
-              size="sm"
+              size={CONTROL_TRIGGER_SIZES.SM}
+              width={CONTROL_TRIGGER_WIDTHS.FILTER}
               aria-label="Domain"
               data-demo="metrics-domain"
-              className="w-48"
             >
               <SelectValue />
             </SelectTrigger>
@@ -79,7 +80,7 @@ export function DashboardMetrics() {
           </Select>
           <span data-demo="metrics-time" className="contents">
             <TimeRangeFilter
-              compact
+              size={CONTROL_TRIGGER_SIZES.SM}
               label="Dates"
               text={TIME_RANGE_LABELS()[time.range]}
               value={time}
@@ -124,7 +125,12 @@ export function DashboardMetrics() {
             hint={view.hint}
             action={
               <Select value={event} onValueChange={setEvent}>
-                <SelectTrigger aria-label="Events" data-demo="metrics-event" className="h-8 w-40">
+                <SelectTrigger
+                  aria-label="Events"
+                  data-demo="metrics-event"
+                  size={CONTROL_TRIGGER_SIZES.SM}
+                  width={CONTROL_TRIGGER_WIDTHS.FILTER}
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

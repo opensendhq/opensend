@@ -178,29 +178,31 @@ export function DashboardEmail() {
               </Button>
             </>
           ) : null}
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={!data || again.isPending}
-            onClick={() => {
-              if (!data) return
-              again.mutate({
-                from: data.from,
-                to: data.to,
-                cc: data.cc.length > 0 ? data.cc : undefined,
-                bcc: data.bcc.length > 0 ? data.bcc : undefined,
-                replyTo: data.replyTo ?? undefined,
-                subject: data.subject,
-                html: data.html ?? undefined,
-                text: data.text ?? undefined,
-                headers: Object.keys(data.headers).length > 0 ? data.headers : undefined,
-                tags: Object.keys(data.tags).length > 0 ? data.tags : undefined,
-              })
-            }}
-          >
-            <ArrowBendUpRight />
-            Send again
-          </Button>
+          {data?.mode === DASHBOARD_MODES.TEST ? null : (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!data || again.isPending}
+              onClick={() => {
+                if (!data || data.mode === DASHBOARD_MODES.TEST) return
+                again.mutate({
+                  from: data.from,
+                  to: data.to,
+                  cc: data.cc.length > 0 ? data.cc : undefined,
+                  bcc: data.bcc.length > 0 ? data.bcc : undefined,
+                  replyTo: data.replyTo ?? undefined,
+                  subject: data.subject,
+                  html: data.html ?? undefined,
+                  text: data.text ?? undefined,
+                  headers: Object.keys(data.headers).length > 0 ? data.headers : undefined,
+                  tags: Object.keys(data.tags).length > 0 ? data.tags : undefined,
+                })
+              }}
+            >
+              <ArrowBendUpRight />
+              Send again
+            </Button>
+          )}
         </>
       }
     >

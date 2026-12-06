@@ -69,6 +69,7 @@ const agents = (resource: DesignSystemApiResource, operation: DesignSystemApiOpe
 const cli = (resource: DesignSystemApiResource, operation: DesignSystemApiOperation) => {
   const flags = pairs(operation).map(([key, value]) => {
     if (isGroup(value)) return `  --${kebab(key)} '${JSON.stringify(value)}'`
+    if (typeof value === 'boolean') return value ? `  --${kebab(key)}` : `  --${kebab(key)}=false`
     const text = Array.isArray(value) ? value.join(',') : String(value)
     return `  --${kebab(key)} ${DESIGN_SYSTEM_API_PLAIN_WORD.test(text) ? text : wrap(text, '"')}`
   })

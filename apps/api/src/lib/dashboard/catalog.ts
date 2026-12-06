@@ -40,7 +40,10 @@ export const methodCardView = z.object({
       path: z.string().describe('The path, with `{id}` where an id goes.'),
     })
     .describe('How to call it over HTTP.'),
-  tool: z.string().describe('The name of the same method as an MCP tool.'),
+  tool: z
+    .string()
+    .nullable()
+    .describe('The name of the same method as an MCP tool, or null for the few that are not tools.'),
   sample: z.record(z.unknown()).describe('An input that works, to start from.'),
 })
 
@@ -57,7 +60,10 @@ export const dashboardToolName = (method: DashboardMethod): string =>
 export const methodSchemaOf = (schema: z.ZodTypeAny): DashboardJsonSchema =>
   zodToJsonSchema(schema, { $refStrategy: 'none' }) as DashboardJsonSchema
 
-export const methodCardOf = (method: DashboardMethod): z.input<typeof methodCardView> => ({
+export const methodCardOf = (
+  method: DashboardMethod,
+  tools: readonly DashboardMethod[],
+): z.input<typeof methodCardView> => ({
   object: DASHBOARD_OBJECTS.METHOD,
   name: method.name,
   namespace: method.namespace,
@@ -69,11 +75,14 @@ export const methodCardOf = (method: DashboardMethod): z.input<typeof methodCard
   effect: method.effect,
   scope: method.scope,
   http: { method: method.http.method, path: openApiPath(method.http.path) },
-  tool: dashboardToolName(method),
+  tool: tools.includes(method) ? dashboardToolName(method) : null,
   sample: { ...(method.sample as Record<string, unknown>) },
 })
 
-export const catalogMethod = (all: () => readonly DashboardMethod[]) =>
+export const catalogMethod = (
+  all: () => readonly DashboardMethod[],
+  tools: () => readonly DashboardMethod[],
+) =>
   defineDashboardMethod({
     namespace: DASHBOARD_NAMESPACES.METHODS,
     call: DASHBOARD_CALLS.LIST,
@@ -90,7 +99,7 @@ export const catalogMethod = (all: () => readonly DashboardMethod[]) =>
     run: async (_context, input) => {
       const cards = all()
         .filter((method) => !input.namespace || method.namespace === input.namespace)
-        .map(methodCardOf)
+        .map((method) => methodCardOf(method, tools()))
       return { object: DASHBOARD_OBJECTS.LIST, data: cards, total: cards.length, hasMore: false }
     },
   })

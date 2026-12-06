@@ -3,6 +3,7 @@ import {
   DASHBOARD_COLLECTIONS,
   DASHBOARD_EFFECTS,
   DASHBOARD_HTTP_METHODS,
+  DASHBOARD_MODES,
   DASHBOARD_NAMESPACES,
   DASHBOARD_OBJECTS,
   DASHBOARD_SCOPES,
@@ -11,7 +12,7 @@ import { byId, dashboardTime, listOf, pageInput, windowInput } from '#api/lib/da
 import type { DashboardContext, DashboardInboundRow } from '#api/types/interfaces/dashboard'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { isoOf, pageOf } from '#api/lib/dashboard/page'
-import { notFound } from '#api/lib/dashboard/errors'
+import { forbidden, notFound } from '#api/lib/dashboard/errors'
 import { API_PATHS } from '#api/constants/api-paths'
 import { z } from 'zod'
 
@@ -75,10 +76,26 @@ const inboundViewOf = (row: DashboardInboundRow): z.input<typeof inboundView> =>
   files: row.attachments,
 })
 
-export const listInbound = (context: DashboardContext, input: z.output<typeof inboundListInput>) =>
-  pageOf(context, DASHBOARD_COLLECTIONS.INBOUND, input, { domain: input.domain }, inboundSummaryOf)
+const refuseSandbox = (context: DashboardContext): void => {
+  if (context.actor.mode === DASHBOARD_MODES.TEST) throw forbidden()
+}
+
+export const listInbound = async (
+  context: DashboardContext,
+  input: z.output<typeof inboundListInput>,
+) => {
+  refuseSandbox(context)
+  return pageOf(
+    context,
+    DASHBOARD_COLLECTIONS.INBOUND,
+    input,
+    { domain: input.domain },
+    inboundSummaryOf,
+  )
+}
 
 export const getInbound = async (context: DashboardContext, input: z.output<typeof byId>) => {
+  refuseSandbox(context)
   const row = await context.store.get(
     DASHBOARD_COLLECTIONS.INBOUND,
     context.actor.workspaceId,
@@ -92,7 +109,8 @@ export const inboundList = defineDashboardMethod({
   namespace: DASHBOARD_NAMESPACES.INBOUND,
   call: DASHBOARD_CALLS.LIST,
   title: 'List received emails',
-  description: 'The mail that arrived at the domains of the workspace, newest first.',
+  description:
+    'The mail that arrived at the domains of the workspace, newest first. A test key may not read it.',
   ask: 'Show what arrived at mail.example.com today.',
   effect: DASHBOARD_EFFECTS.READ,
   scope: DASHBOARD_SCOPES.EMAILS_READ,
@@ -107,7 +125,8 @@ export const inboundGet = defineDashboardMethod({
   namespace: DASHBOARD_NAMESPACES.INBOUND,
   call: DASHBOARD_CALLS.GET,
   title: 'Retrieve received email',
-  description: 'One received email with its text, its HTML and the names of its attachments.',
+  description:
+    'One received email with its text, its HTML and the names of its attachments. A test key may not read it.',
   ask: 'Show me in_01.',
   effect: DASHBOARD_EFFECTS.READ,
   scope: DASHBOARD_SCOPES.EMAILS_READ,

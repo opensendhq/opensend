@@ -1,6 +1,5 @@
 import { Check, CaretDown, CaretUp } from '@phosphor-icons/react'
 import { Select as SelectPrimitive } from 'radix-ui'
-import { cva } from 'class-variance-authority'
 import * as React from 'react'
 
 import { PopoverTrigger } from '#ui/components/popover'
@@ -17,7 +16,6 @@ import {
   MENU_MOTION_CLASS,
   MENU_SIDE_OFFSET,
   SELECT_CARET_CLASS,
-  SELECT_TRIGGER_CLASS,
   SELECT_CONTENT_DEFAULT_POSITION,
 } from '#ui/constants/ui'
 import type { SelectProps } from '#ui/types/interfaces/select'
@@ -25,6 +23,7 @@ import type { SelectItemProps, SelectTriggerProps } from '#ui/types/interfaces/u
 import { keepKeysInLayer } from '#ui/lib/layer-stack'
 import { selectContentOf, selectCount, selectSectionsOf } from '#ui/lib/select'
 import { SelectContext } from '#ui/lib/select-context'
+import { controlTriggerVariants } from '#ui/lib/control-trigger'
 import { cn } from '#ui/lib/utils'
 
 function Select({ children, custom, ...props }: SelectProps) {
@@ -80,25 +79,13 @@ const SelectValue = React.forwardRef<
 })
 SelectValue.displayName = SelectPrimitive.Value.displayName
 
-const selectTriggerVariants = cva(SELECT_TRIGGER_CLASS, {
-  variants: {
-    size: {
-      sm: 'h-8 px-3 text-sm',
-      md: 'h-9 px-3 text-sm',
-      lg: 'h-11 px-4 text-[15px]',
-    },
-  },
-  defaultVariants: {
-    size: 'md',
-  },
-})
 
 const SelectTrigger = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Trigger>,
   SelectTriggerProps
->(({ className, size, children, onKeyDown, disabled, ...props }, ref) => {
+>(({ className, size, width, children, onKeyDown, disabled, ...props }, ref) => {
   const select = React.use(SelectContext)
-  const classes = cn(selectTriggerVariants({ size }), className)
+  const classes = cn(controlTriggerVariants({ size, width }), className)
 
   if (!select) {
     return (
@@ -319,7 +306,6 @@ export {
   SelectGroup,
   SelectValue,
   SelectTrigger,
-  selectTriggerVariants,
   SelectContent,
   SelectLabel,
   SelectItem,

@@ -4,7 +4,6 @@ import type {
   HomepageDeliveryStates,
   HomepageDoors,
   HomepageMarkProps,
-  HomepageProviders,
   HomepageSectionIds,
   HomepageSiteGroupKinds,
 } from '@/types/interfaces/homepage'
@@ -17,8 +16,6 @@ export type HomepageConsoleView = HomepageConsoleViews[keyof HomepageConsoleView
 export type HomepageDoor = HomepageDoors[keyof HomepageDoors]
 
 export type HomepageDeliveryState = HomepageDeliveryStates[keyof HomepageDeliveryStates]
-
-export type HomepageProvider = HomepageProviders[keyof HomepageProviders]
 
 export type HomepageSiteGroupKind = HomepageSiteGroupKinds[keyof HomepageSiteGroupKinds]
 

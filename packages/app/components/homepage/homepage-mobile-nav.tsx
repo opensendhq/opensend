@@ -19,7 +19,8 @@ import {
 } from '@repo/ui/components/sheet'
 import { ThemeSwitch } from '@repo/ui/components/theme-switch'
 import { Fragment, useState } from 'react'
-import { Link, useLocation } from 'react-router'
+import { PageLink } from '@repo/ui/components/page-link'
+import { useLocation } from 'react-router'
 
 export function HomepageMobileNav() {
   const { pathname } = useLocation()
@@ -69,26 +70,28 @@ export function HomepageMobileNav() {
             <Fragment key={menu.id}>
               <HomepageMobileMenu menu={menu} />
               {menu.id === HOMEPAGE_NAV_PRICING_AFTER ? (
-                <Link
-                  to={APP_PATHS.PRICING}
-                  className="text-foreground focus-visible:ring-ring block rounded-lg border-b px-2 py-3.5 text-[15px] font-medium no-underline outline-none focus-visible:ring-2"
-                >
-                  {HOMEPAGE_LINK_PRICING.title()}
-                </Link>
+                <SheetClose asChild>
+                  <PageLink
+                    to={APP_PATHS.PRICING}
+                    className="text-foreground focus-visible:ring-ring block rounded-lg border-b px-2 py-3.5 text-[15px] font-medium no-underline outline-none focus-visible:ring-2"
+                  >
+                    {HOMEPAGE_LINK_PRICING.title()}
+                  </PageLink>
+                </SheetClose>
               ) : null}
             </Fragment>
           ))}
         </nav>
         <div className="grid shrink-0 gap-2 border-t p-4">
           <Button asChild size="lg">
-            <Link to={HOMEPAGE_SIGN_IN_PATH} className="no-underline">
+            <PageLink to={HOMEPAGE_SIGN_IN_PATH} className="no-underline">
               {m['homepage.nav.getStarted']()}
-            </Link>
+            </PageLink>
           </Button>
           <Button asChild size="lg" variant="outline">
-            <Link to={HOMEPAGE_SIGN_IN_PATH} className="no-underline">
+            <PageLink to={HOMEPAGE_SIGN_IN_PATH} className="no-underline">
               {m['homepage.nav.signIn']()}
-            </Link>
+            </PageLink>
           </Button>
           <HomepageGithubButton size="lg" variant="outline" />
         </div>

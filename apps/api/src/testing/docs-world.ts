@@ -84,7 +84,11 @@ import type {
   DashboardSeed,
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
-import type { DashboardDocsRun, DashboardDocsSent } from '#api/types/interfaces/dashboard-docs'
+import type {
+  DashboardDocsClient,
+  DashboardDocsRun,
+  DashboardDocsSent,
+} from '#api/types/interfaces/dashboard-docs'
 import type {
   DashboardDocsAskTurn,
   DashboardDocsEventRun,
@@ -93,7 +97,12 @@ import type {
 } from '#api/types/interfaces/dashboard-docs-world'
 import { MockLanguageModelV1 } from 'ai/test'
 import { createOpenSend, OpenSendError } from '@open-send/opensend'
+import { OPENSEND_TIMEOUT_MS } from '@open-send/opensend/constants/client'
+import { sent } from '@open-send/opensend/request'
+import type { OpenSendMethod } from '@open-send/opensend/types/interfaces/client'
+import type { OpenSendEffect } from '@open-send/opensend/types/types/methods'
 import type { OpenSendFetch, OpenSendNamespaces } from '@open-send/opensend/types/types/client'
+import { dashboardMethods } from '#api/lib/dashboard/methods'
 
 const hexOf = (seed: number): string =>
   Array.from({ length: DASHBOARD_DOCS_SECRET_WORDS }, (_, index) =>
@@ -142,14 +151,36 @@ const scripted = (turns: DashboardDocsAskTurn[], prompts: unknown[]): MockLangua
   })
 }
 
-const clientOf = (key: string, fetch: OpenSendFetch): OpenSendNamespaces =>
-  createOpenSend(key, { baseUrl: DASHBOARD_DOCS_API_URL, fetch }) as unknown as OpenSendNamespaces
+const clientOf = (key: string, fetch: OpenSendFetch): DashboardDocsClient => ({
+  namespaces: createOpenSend(key, { baseUrl: DASHBOARD_DOCS_API_URL, fetch }) as unknown as OpenSendNamespaces,
+  raw: (method, input) =>
+    sent(
+      { apiKey: key, baseUrl: DASHBOARD_DOCS_API_URL, fetch, timeoutMs: OPENSEND_TIMEOUT_MS },
+      method,
+      [input],
+    ),
+})
 
-const called = (client: OpenSendNamespaces, name: string, input: unknown): Promise<unknown> => {
+const entryOf = (method: DashboardMethod): OpenSendMethod => ({
+  name: method.name,
+  namespace: method.namespace,
+  call: method.call,
+  verb: method.http.method,
+  path: method.http.path,
+  title: method.title,
+  description: method.description,
+  effect: method.effect as OpenSendEffect,
+  tool: null,
+  idOnly: false,
+})
+
+const called = (client: DashboardDocsClient, name: string, input: unknown): Promise<unknown> => {
   const [namespace = '', call = ''] = name.split(DASHBOARD_DOCS_NAME_SEPARATOR)
-  const run = client[namespace]?.[call]
-  if (!run) throw new Error(`${DASHBOARD_DOCS_FAILED}: ${name}`)
-  return run(input)
+  const run = client.namespaces[namespace]?.[call]
+  if (run) return run(input)
+  const method = dashboardMethods().find((candidate) => candidate.name === name)
+  if (!method) throw new Error(`${DASHBOARD_DOCS_FAILED}: ${name}`)
+  return client.raw(entryOf(method), input)
 }
 
 const tokenOf = (made: unknown): string =>

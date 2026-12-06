@@ -27,6 +27,8 @@ export const HOMEPAGE_PRICING_VOLUMES: number[] = [
 
 export const HOMEPAGE_PRICING_START: number = 5
 
+export const HOMEPAGE_SOLO_SEATS: number = 1
+
 export const HOMEPAGE_PRICING_LAST: number = HOMEPAGE_PRICING_VOLUMES.length - 1
 
 export const HOMEPAGE_PRICING_MOST: number = HOMEPAGE_PRICING_VOLUMES[HOMEPAGE_PRICING_LAST] ?? 0

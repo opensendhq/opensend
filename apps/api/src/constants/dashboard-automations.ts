@@ -477,6 +477,8 @@ export const DASHBOARD_AUTOMATIONS_PER_TICK: number = 10
 
 export const DASHBOARD_AUTOMATION_DEPTH_MAX: number = 3
 
+export const DASHBOARD_SANDBOX_SIGNAL_DEPTH: number = DASHBOARD_AUTOMATION_DEPTH_MAX + 1
+
 export const DASHBOARD_EVENT_LOG_RECENT: number = 25
 
 export const DASHBOARD_FLOW_DRAFT: string = 'draft'

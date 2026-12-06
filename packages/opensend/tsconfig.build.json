@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true
+  },
+  "include": [
+    "index.ts",
+    "types/**/*.ts",
+    "constants/**/*.ts",
+    "lib/**/*.ts"
+  ]
+}

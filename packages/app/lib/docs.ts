@@ -2,6 +2,9 @@ import {
   DOCS_ARGUMENTS_ID,
   DOCS_ERROR_CLASS,
   DOCS_FACES,
+  DOCS_FLAG_MARK,
+  DOCS_FLAGS_ID,
+  DOCS_FLAGS_TAIL,
   DOCS_FIELD_PLACE_ORDER,
   DOCS_FIELD_PLACES,
   DOCS_FIELD_ROOT,
@@ -10,6 +13,7 @@ import {
   DOCS_KEY_ENV,
   DOCS_PATH_PIECES,
   DOCS_PATH_SLOT,
+  DOCS_UPPER,
   DOCS_URL_ENV,
 } from '@/constants/docs'
 import { docsFaceMethods, docsSdkArguments, docsSdkName } from '@/constants/docs-faces'
@@ -17,6 +21,8 @@ import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DOCS_METHODS } from '@/constants/docs-methods.generated'
 import {
   DOCS_API_PATH,
+  DOCS_CLI_PATH,
+  DOCS_CLI_TAB,
   DOCS_DOCUMENTATION_TAB,
   DOCS_MCP_PATH,
   DOCS_MCP_TAB,
@@ -44,6 +50,7 @@ import type { DocsFace, DocsFieldPlace } from '@/types/types/docs'
 import { DASHBOARD_BODY_METHODS } from '@repo/api/constants/dashboard'
 import { productTitle } from '@repo/api/constants/product-config'
 import type {
+  DashboardDocsField,
   DashboardDocsMethod,
   DashboardDocsResource,
 } from '@repo/api/types/interfaces/dashboard-docs'
@@ -127,6 +134,7 @@ export const docsInReference = (path: string): boolean =>
 export const docsFaceOf = (pathname: string): DocsFace => {
   const path = canonicalPath(pathname)
   if (path.startsWith(`${DOCS_SDK_PATH}/`)) return DOCS_FACES.SDK
+  if (path.startsWith(`${DOCS_CLI_PATH}/`)) return DOCS_FACES.CLI
   if (path.startsWith(`${DOCS_MCP_PATH}/`)) return DOCS_FACES.MCP
   return DOCS_FACES.REST
 }
@@ -134,6 +142,7 @@ export const docsFaceOf = (pathname: string): DocsFace => {
 const tabOf = (path: string): DocsNavTab => {
   const face = docsFaceOf(path)
   if (face === DOCS_FACES.SDK) return DOCS_SDK_TAB
+  if (face === DOCS_FACES.CLI) return DOCS_CLI_TAB
   if (face === DOCS_FACES.MCP) return DOCS_MCP_TAB
   return docsInReference(path) ? DOCS_REFERENCE_TAB : DOCS_DOCUMENTATION_TAB
 }
@@ -184,6 +193,24 @@ export const docsFieldGroups = (method: DashboardDocsMethod): DocsFieldGroup[] =
   })).filter((group) => group.fields.length > 0)
 }
 
+const docsKebab = (name: string): string =>
+  name.replace(DOCS_UPPER, (letter) => `-${letter.toLowerCase()}`)
+
+export const docsCliFields = (method: DashboardDocsMethod): DashboardDocsField[] => {
+  const ids = docsPathSlots(method.path)
+  return method.input.map((field) => {
+    if (field.depth > 0) return field
+    if (ids.includes(field.path)) return { ...field, path: `<${docsKebab(field.path)}>` }
+    return { ...field, path: `${DOCS_FLAG_MARK}${docsKebab(field.path)}` }
+  })
+}
+
+export const docsCliTail = (method: DashboardDocsMethod): string => {
+  const ids = docsPathSlots(method.path)
+  const flagged = method.input.some((field) => field.depth === 0 && !ids.includes(field.path))
+  return `${ids.map((id) => ` <${docsKebab(id)}>`).join('')}${flagged ? DOCS_FLAGS_TAIL : ''}`
+}
+
 export const docsFieldSections = (face: DocsFace, method: DashboardDocsMethod): DocsFieldSection[] => {
   if (face === DOCS_FACES.REST) {
     return docsFieldGroups(method).map((group) => ({
@@ -193,6 +220,9 @@ export const docsFieldSections = (face: DocsFace, method: DashboardDocsMethod): 
     }))
   }
   if (method.input.length === 0) return []
+  if (face === DOCS_FACES.CLI) {
+    return [{ id: DOCS_FLAGS_ID, title: () => m['docs.method.flags'](), fields: docsCliFields(method) }]
+  }
   return [
     face === DOCS_FACES.SDK
       ? { id: DOCS_INPUT_ID, title: () => m['docs.method.input'](), fields: method.input }
@@ -226,6 +256,12 @@ export const docsFacePieces = (face: DocsFace, method: DashboardDocsMethod): Doc
       { text: `(${docsSdkArguments(method).join(', ')})`, quiet: true },
     ]
   }
+  if (face === DOCS_FACES.CLI) {
+    return [
+      { text: method.command ?? '', quiet: false },
+      { text: docsCliTail(method), quiet: true },
+    ]
+  }
   if (face === DOCS_FACES.MCP) return [{ text: method.tool ?? '', quiet: false }]
   return docsPathPieces(method.path).map((text) => ({ text, quiet: docsIsSlot(text) }))
 }
@@ -233,6 +269,9 @@ export const docsFacePieces = (face: DocsFace, method: DashboardDocsMethod): Doc
 export const docsReturnsNote = (face: DocsFace): string | null => {
   if (face === DOCS_FACES.SDK) {
     return `${m['docs.method.sdkAnswer']()} ${m['docs.method.sdkThrows']({ error: DOCS_ERROR_CLASS })}`
+  }
+  if (face === DOCS_FACES.CLI) {
+    return `${m['docs.method.cliAnswer']()} ${m['docs.method.cliRefused']()}`
   }
   if (face === DOCS_FACES.MCP) {
     return `${m['docs.method.toolAnswer']()} ${m['docs.method.toolRefused']()}`
@@ -242,6 +281,7 @@ export const docsReturnsNote = (face: DocsFace): string | null => {
 
 export const docsResourceNote = (face: DocsFace): string => {
   if (face === DOCS_FACES.SDK) return m['docs.resource.sdkSetup']()
+  if (face === DOCS_FACES.CLI) return m['docs.resource.cliSetup']({ key: DOCS_KEY_ENV })
   if (face === DOCS_FACES.MCP) return m['docs.resource.mcpSetup']()
   return m['docs.resource.setup']({ url: DOCS_URL_ENV, key: DOCS_KEY_ENV })
 }

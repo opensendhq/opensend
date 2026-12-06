@@ -1,5 +1,15 @@
 import { TabIndicator } from '#ui/components/tab-indicator'
-import { FIGURE_TAB_LINE_CLASS } from '#ui/constants/tones'
+import {
+  FIGURE_TAB_CELL_ACTIVE_CLASS,
+  FIGURE_TAB_CELL_CLASS,
+  FIGURE_TAB_CELL_IDLE_CLASS,
+  FIGURE_TAB_LABEL_CLASS,
+  FIGURE_TAB_LINE_CLASS,
+  FIGURE_TAB_TILE_ACTIVE_CLASS,
+  FIGURE_TAB_TILE_CLASS,
+  FIGURE_TAB_TILE_IDLE_CLASS,
+  FIGURE_TABS_ROW_CLASS,
+} from '#ui/constants/tones'
 import { ICON_LIFT_CLASS, TAB_INDICATOR_VARIANTS } from '#ui/constants/ui'
 import { cn } from '#ui/lib/utils'
 import type { FigureTabsProps } from '#ui/types/interfaces/tones'
@@ -27,7 +37,7 @@ export function FigureTabs<T extends string>({
       }}
       aria-label={ariaLabel}
       data-tone={tone}
-      className={cn('bg-border flex gap-px', className)}
+      className={cn(FIGURE_TABS_ROW_CLASS, className)}
     >
       {items.map((item) => {
         const active = item.value === value
@@ -38,28 +48,21 @@ export function FigureTabs<T extends string>({
             value={item.value}
             disabled={item.disabled}
             className={cn(
-              'group/tab group/nav relative flex h-14 min-w-0 cursor-pointer items-center gap-3 px-4 text-left outline-none transition-hover sm:h-16 sm:flex-1 sm:px-5',
-              active
-                ? 'bg-card text-foreground flex-1'
-                : 'bg-background text-muted-foreground hover:bg-card hover:text-foreground focus-visible:bg-card focus-visible:text-foreground',
+              FIGURE_TAB_CELL_CLASS,
+              active ? FIGURE_TAB_CELL_ACTIVE_CLASS : FIGURE_TAB_CELL_IDLE_CLASS,
             )}
           >
             <span
               aria-hidden
               className={cn(
-                'flex size-8 shrink-0 items-center justify-center rounded-[7px] transition-hover [&_svg]:size-[18px]',
-                active
-                  ? 'bg-tone text-tone-on shadow-[0_2px_0_0_var(--tone-edge)]'
-                  : 'bg-gray-a3 text-muted-foreground group-hover/tab:text-foreground',
+                FIGURE_TAB_TILE_CLASS,
+                active ? FIGURE_TAB_TILE_ACTIVE_CLASS : FIGURE_TAB_TILE_IDLE_CLASS,
               )}
             >
               <item.icon className={ICON_LIFT_CLASS} />
             </span>
             <span
-              className={cn(
-                'min-w-0 truncate text-[15px] font-medium tracking-[-0.01em] sm:text-[17px]',
-                active ? null : 'max-sm:sr-only',
-              )}
+              className={cn(FIGURE_TAB_LABEL_CLASS, active ? null : 'max-sm:sr-only')}
             >
               {item.label}
             </span>

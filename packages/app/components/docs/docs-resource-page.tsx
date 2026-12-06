@@ -65,7 +65,7 @@ export function DocsResourcePage({ resource, methods, face }: DocsResourcePagePr
                       {docsFaceName(face, method)}
                     </code>
                   </span>
-                  {face === DOCS_FACES.MCP && effect ? (
+                  {(face === DOCS_FACES.MCP || face === DOCS_FACES.CLI) && effect ? (
                     <Badge variant={DOCS_EFFECT_BADGES[method.effect]} className="max-sm:hidden">
                       {effect()}
                     </Badge>

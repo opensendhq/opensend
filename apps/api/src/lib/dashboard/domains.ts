@@ -318,6 +318,7 @@ export const domainsVerify = defineDashboardMethod({
     'Looks up every DNS record of the domain and marks each one verified or still pending.',
   ask: 'Check the DNS records of dom_02 again.',
   effect: DASHBOARD_EFFECTS.WRITE,
+  hints: { openWorld: true, idempotent: true },
   scope: DASHBOARD_SCOPES.DOMAINS_WRITE,
   http: { method: DASHBOARD_HTTP_METHODS.POST, path: API_PATHS.DASHBOARD_DOMAIN_VERIFY },
   input: byId,

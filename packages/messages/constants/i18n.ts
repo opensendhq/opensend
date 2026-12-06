@@ -1,4 +1,4 @@
-export const WEB_DEV_PORT: number = 4444
+export const WEB_DEV_PORT: number = 1111
 
 export const DEV_SERVER_PROBE_MS: number = 250
 

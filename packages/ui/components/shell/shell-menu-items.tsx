@@ -1,7 +1,7 @@
 import { DropdownMenuItem } from '#ui/components/dropdown-menu'
 import { DROPDOWN_MENU_ITEM_VARIANTS } from '#ui/constants/ui'
 import type { ShellMenuItemsProps } from '#ui/types/interfaces/shell'
-import { Link } from 'react-router'
+import { PageLink } from '#ui/components/page-link'
 
 export function ShellMenuItems({ actions }: ShellMenuItemsProps) {
   return (
@@ -31,14 +31,14 @@ export function ShellMenuItems({ actions }: ShellMenuItemsProps) {
 
         return action.href ? (
           <DropdownMenuItem key={action.id} variant={variant} asChild>
-            <Link
+            <PageLink
               to={action.href}
               viewTransition
-              aria-current={action.current ? 'page' : undefined}
+              current={action.current || undefined}
               className="aria-[current=page]:text-foreground aria-[current=page]:bg-(--glass-fill) no-underline"
             >
               {face}
-            </Link>
+            </PageLink>
           </DropdownMenuItem>
         ) : (
           <DropdownMenuItem key={action.id} variant={variant} onSelect={action.onSelect}>

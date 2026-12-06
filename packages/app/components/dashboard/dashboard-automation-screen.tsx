@@ -8,6 +8,7 @@ import {
   DASHBOARD_EDITOR_BACK,
   DASHBOARD_EDITOR_BACK_HINT,
   DASHBOARD_EDITOR_BAR_CLASS,
+  DASHBOARD_EDITOR_TABS_LIST_CLASS,
   DASHBOARD_EDITOR_CHANGED,
   DASHBOARD_EDITOR_EYEBROW,
   DASHBOARD_EDITOR_FIGURES_LABEL,
@@ -60,12 +61,11 @@ import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { Badge } from '@repo/ui/components/badge'
 import { Notice } from '@repo/ui/components/notice'
 import { ScrollFade } from '@repo/ui/components/scroll-fade'
-import { SegmentedTabs, TabsContent } from '@repo/ui/components/segmented-tabs'
+import { PageTabs, TabsContent } from '@repo/ui/components/page-tabs'
 import { Studio } from '@repo/ui/components/shell/studio'
 import { StudioFigures } from '@repo/ui/components/shell/studio-figures'
 import { StudioTitle } from '@repo/ui/components/shell/studio-title'
 import { Skeleton } from '@repo/ui/components/skeleton'
-import { SEGMENTED_TABS_SIZES } from '@repo/ui/constants/ui'
 import { useMutation, useQuery } from '@tanstack/react-query'
 
 export function DashboardAutomationScreen({ id }: DashboardAutomationScreenProps) {
@@ -138,14 +138,14 @@ export function DashboardAutomationScreen({ id }: DashboardAutomationScreenProps
       }
       actions={data ? <DashboardAutomationActions automation={data} editor={editor} /> : null}
     >
-      <SegmentedTabs
+      <PageTabs
         items={DASHBOARD_EDITOR_TAB_ITEMS}
-        size={SEGMENTED_TABS_SIZES.PANEL}
         value={tab}
         onValueChange={setTab}
         aria-label={DASHBOARD_EDITOR_TABS_LABEL}
         className={DASHBOARD_EDITOR_TABS_CLASS}
         barClassName={DASHBOARD_EDITOR_BAR_CLASS}
+        listClassName={DASHBOARD_EDITOR_TABS_LIST_CLASS}
         trailing={
           <StudioFigures
             aria-label={DASHBOARD_EDITOR_FIGURES_LABEL}
@@ -216,7 +216,7 @@ export function DashboardAutomationScreen({ id }: DashboardAutomationScreenProps
             </div>
           </ScrollFade>
         </TabsContent>
-      </SegmentedTabs>
+      </PageTabs>
     </Studio>
   )
 }

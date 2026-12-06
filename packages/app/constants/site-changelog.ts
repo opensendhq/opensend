@@ -1,115 +1,215 @@
-import { DASHBOARD_EXPORT_MAX_ROWS } from '@/constants/dashboard-export'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
-import { docsPagePath } from '@/constants/docs-nav'
-import { SITE_ASK_PATH } from '@/constants/site-ask'
-import { SITE_MIGRATE_SOURCE } from '@/constants/site-pages'
-import type {
-  SiteChangelogAreaDetail,
-  SiteChangelogAreas,
-  SiteChangelogDay,
-  SiteChangelogEntry,
-  SiteChangelogFilters,
-} from '@/types/interfaces/site-changelog'
-import type { SiteChangelogArea, SiteChangelogFilter } from '@/types/types/site-changelog'
 import {
+  Browser,
   Code,
   FlowArrow,
+  HardDrives,
   Layout,
   Megaphone,
+  Package,
   PaperPlaneTilt,
   Robot,
   SlidersHorizontal,
+  Stack,
+  TerminalWindow,
   UsersThree,
 } from '@phosphor-icons/react'
-import { APP_PATHS } from '@repo/api/constants/app-paths'
-import { DASHBOARD_BATCH_MAX } from '@repo/api/constants/dashboard-emails'
-import { DASHBOARD_WEBHOOK_BACKOFF_MS } from '@repo/api/constants/dashboard-webhooks'
-import { fillPath } from '@repo/api/constants/paths'
+import {
+  SITE_CHANGELOG_AREAS,
+  SITE_CHANGELOG_CLI_PATH,
+  SITE_CHANGELOG_KINDS,
+  SITE_CHANGELOG_SDK_PATH,
+  SITE_CHANGELOG_TRACKS,
+} from '@/constants/site-changelog-sets'
+import type {
+  SiteChangelogAreaDetail,
+  SiteChangelogKindDetail,
+  SiteChangelogProblems,
+  SiteChangelogTrackDetail,
+} from '@/types/interfaces/site-changelog'
+import type {
+  SiteChangelogArea,
+  SiteChangelogKind,
+  SiteChangelogTrack,
+} from '@/types/types/site-changelog'
+import { SITE_CHANGELOG_PLATFORM } from '@/constants/site-changelog-platform'
+import { SITE_CHANGELOG_SDK } from '@/constants/site-changelog-sdk'
+import { SITE_CHANGELOG_CLI } from '@/constants/site-changelog-cli'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
-import { valuesOf } from '@repo/api/constants/sets'
+import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
-import { getLocale } from '@repo/messages/paraglide/runtime'
-import { TIMELINE_TONES } from '@repo/ui/constants/shell'
-import { FEATURE_TONES } from '@repo/ui/constants/tones'
-import type { TimelineItem } from '@repo/ui/types/interfaces/shell'
-import type { FilterSelectItem } from '@repo/ui/types/types/ui'
+import { fillPath } from '@repo/api/constants/paths'
 
-const feature = (slug: string): string => fillPath(APP_PATHS.FEATURE, { feature: slug })
+const docs = (topic: string): string => fillPath(APP_PATHS.DOCS_TOPIC, { topic })
 
-const toolCount = (): number =>
-  DOCS_INDEX.resources.flatMap((resource) => resource.methods).filter((method) => method.tool)
-    .length
+const npmStatus = (published: boolean, version: string): string =>
+  published ? m['site.changelog.statusOn']({ version }) : m['site.changelog.statusOff']({ version })
 
-export const SITE_CHANGELOG_AREAS: SiteChangelogAreas = {
-  EMAILS: 'emails',
-  TEMPLATES: 'templates',
-  BROADCASTS: 'broadcasts',
-  AUDIENCES: 'audiences',
-  AUTOMATIONS: 'automations',
-  AGENTS: 'agents',
-  DEVELOPERS: 'developers',
-  OPERATIONS: 'operations',
-}
-
-export const SITE_CHANGELOG_FILTERS: SiteChangelogFilters = {
-  ...SITE_CHANGELOG_AREAS,
-  ALL: 'all',
-}
+const versionRest = (published: boolean, subject: string, version: string): string =>
+  published
+    ? m['site.changelog.versionRestOn']({ subject, version })
+    : m['site.changelog.versionRestOff']({ subject, version })
 
 export const SITE_CHANGELOG_AREA_DETAILS: Record<SiteChangelogArea, SiteChangelogAreaDetail> = {
   [SITE_CHANGELOG_AREAS.EMAILS]: {
     label: () => m['site.changelog.areaEmails'](),
     icon: PaperPlaneTilt,
-    tone: FEATURE_TONES.BLUE,
   },
   [SITE_CHANGELOG_AREAS.TEMPLATES]: {
     label: () => m['site.changelog.areaTemplates'](),
     icon: Layout,
-    tone: FEATURE_TONES.AMBER,
   },
   [SITE_CHANGELOG_AREAS.BROADCASTS]: {
     label: () => m['site.changelog.areaBroadcasts'](),
     icon: Megaphone,
-    tone: FEATURE_TONES.GREEN,
   },
   [SITE_CHANGELOG_AREAS.AUDIENCES]: {
     label: () => m['site.changelog.areaAudiences'](),
     icon: UsersThree,
-    tone: FEATURE_TONES.GREEN,
   },
   [SITE_CHANGELOG_AREAS.AUTOMATIONS]: {
     label: () => m['site.changelog.areaAutomations'](),
     icon: FlowArrow,
-    tone: FEATURE_TONES.VIOLET,
   },
-  [SITE_CHANGELOG_AREAS.AGENTS]: {
-    label: () => m['site.changelog.areaAgents'](),
-    icon: Robot,
-    tone: FEATURE_TONES.VIOLET,
-  },
+  [SITE_CHANGELOG_AREAS.AGENTS]: { label: () => m['site.changelog.areaAgents'](), icon: Robot },
   [SITE_CHANGELOG_AREAS.DEVELOPERS]: {
     label: () => m['site.changelog.areaDevelopers'](),
     icon: Code,
-    tone: FEATURE_TONES.NEUTRAL,
   },
   [SITE_CHANGELOG_AREAS.OPERATIONS]: {
     label: () => m['site.changelog.areaOperations'](),
     icon: SlidersHorizontal,
-    tone: FEATURE_TONES.NEUTRAL,
+  },
+  [SITE_CHANGELOG_AREAS.HOSTING]: {
+    label: () => m['site.changelog.areaHosting'](),
+    icon: HardDrives,
+  },
+  [SITE_CHANGELOG_AREAS.SITE]: { label: () => m['site.changelog.areaSite'](), icon: Browser },
+}
+
+export const SITE_CHANGELOG_KIND_DETAILS: Record<SiteChangelogKind, SiteChangelogKindDetail> = {
+  [SITE_CHANGELOG_KINDS.BREAKING]: {
+    label: () => m['site.changelog.kindBreaking'](),
+    mark: 'bg-warning-text',
+  },
+  [SITE_CHANGELOG_KINDS.NEW]: { label: () => m['site.changelog.kindNew'](), mark: 'bg-foreground' },
+  [SITE_CHANGELOG_KINDS.IMPROVED]: {
+    label: () => m['site.changelog.kindImproved'](),
+    mark: 'bg-gray-a8',
+  },
+  [SITE_CHANGELOG_KINDS.FIXED]: {
+    label: () => m['site.changelog.kindFixed'](),
+    mark: 'ring-foreground ring-[1.5px] ring-inset',
   },
 }
 
-export const SITE_CHANGELOG_THIRD_DAY: string = '2026-11-28'
+export const SITE_CHANGELOG_KIND_ORDER: SiteChangelogKind[] = [
+  SITE_CHANGELOG_KINDS.BREAKING,
+  SITE_CHANGELOG_KINDS.NEW,
+  SITE_CHANGELOG_KINDS.IMPROVED,
+  SITE_CHANGELOG_KINDS.FIXED,
+]
 
-export const SITE_CHANGELOG_SECOND_DAY: string = '2026-11-27'
+export const SITE_CHANGELOG_TRACK_ORDER: SiteChangelogTrack[] = [
+  SITE_CHANGELOG_TRACKS.PLATFORM,
+  SITE_CHANGELOG_TRACKS.SDK,
+  SITE_CHANGELOG_TRACKS.CLI,
+]
 
-export const SITE_CHANGELOG_FIRST_DAY: string = '2026-11-26'
+export const SITE_CHANGELOG_INSTALL_HASH: string = '#install'
 
-export const SITE_CHANGELOG_LATEST_COUNT: number = 5
+export const SITE_CHANGELOG_VERSION_PREFIX: string = 'v'
+
+export const SITE_CHANGELOG_VERSION_PATTERN: RegExp = /^\d+\.\d+\.\d+$/
+
+export const SITE_CHANGELOG_VERSION_SEPARATOR: string = '.'
+
+export const SITE_CHANGELOG_SECURE_START: string = 'https://'
+
+export const SITE_CHANGELOG_CODE_HTML: string = '<code>$1</code>'
+
+export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChangelogTrackDetail> = {
+  [SITE_CHANGELOG_TRACKS.PLATFORM]: {
+    track: SITE_CHANGELOG_TRACKS.PLATFORM,
+    path: APP_PATHS.CHANGELOG,
+    feed: APP_PATHS.CHANGELOG_FEED,
+    docs: APP_PATHS.DOCS,
+    install: null,
+    icon: Stack,
+    label: () => m['site.changelog.trackPlatform'](),
+    title: () => m['homepage.pages.changelogTitle'](),
+    lead: () => m['site.changelog.platformLead'](),
+    rest: () => m['site.changelog.platformRest']({ product: PRODUCT_NAME }),
+    description: () => m['site.changelog.platformDescription']({ product: PRODUCT_NAME }),
+    feedTitle: () => m['site.changelog.feedTitle']({ product: PRODUCT_NAME }),
+    subject: null,
+    version: null,
+    releases: SITE_CHANGELOG_PLATFORM,
+  },
+  [SITE_CHANGELOG_TRACKS.SDK]: {
+    track: SITE_CHANGELOG_TRACKS.SDK,
+    path: SITE_CHANGELOG_SDK_PATH,
+    feed: fillPath(APP_PATHS.CHANGELOG_TRACK_FEED, { track: SITE_CHANGELOG_TRACKS.SDK }),
+    docs: docs('sdk'),
+    install: `${docs('sdk')}${SITE_CHANGELOG_INSTALL_HASH}`,
+    icon: Package,
+    label: () => m['site.changelog.trackSdk'](),
+    title: () => m['homepage.pages.changelogSdkTitle'](),
+    lead: () => m['site.changelog.sdkLead'](),
+    rest: (published) => versionRest(published, DOCS_INDEX.sdk.package, DOCS_INDEX.sdk.version),
+    description: (published) =>
+      m['site.changelog.sdkDescription']({
+        subject: DOCS_INDEX.sdk.package,
+        product: PRODUCT_NAME,
+        status: npmStatus(published, DOCS_INDEX.sdk.version),
+      }),
+    feedTitle: () =>
+      m['site.changelog.feedTrackTitle']({
+        product: PRODUCT_NAME,
+        track: m['site.changelog.trackSdk'](),
+      }),
+    subject: DOCS_INDEX.sdk.package,
+    version: DOCS_INDEX.sdk.version,
+    releases: SITE_CHANGELOG_SDK,
+  },
+  [SITE_CHANGELOG_TRACKS.CLI]: {
+    track: SITE_CHANGELOG_TRACKS.CLI,
+    path: SITE_CHANGELOG_CLI_PATH,
+    feed: fillPath(APP_PATHS.CHANGELOG_TRACK_FEED, { track: SITE_CHANGELOG_TRACKS.CLI }),
+    docs: docs('cli'),
+    install: `${docs('cli')}${SITE_CHANGELOG_INSTALL_HASH}`,
+    icon: TerminalWindow,
+    label: () => m['site.changelog.trackCli'](),
+    title: () => m['homepage.pages.changelogCliTitle'](),
+    lead: () => m['site.changelog.cliLead'](),
+    rest: (published) => versionRest(published, DOCS_INDEX.cli.bin, DOCS_INDEX.cli.version),
+    description: (published) =>
+      m['site.changelog.cliDescription']({
+        subject: DOCS_INDEX.cli.bin,
+        product: PRODUCT_NAME,
+        status: npmStatus(published, DOCS_INDEX.cli.version),
+      }),
+    feedTitle: () =>
+      m['site.changelog.feedTrackTitle']({
+        product: PRODUCT_NAME,
+        track: m['site.changelog.trackCli'](),
+      }),
+    subject: DOCS_INDEX.cli.bin,
+    version: DOCS_INDEX.cli.version,
+    releases: SITE_CHANGELOG_CLI,
+  },
+}
 
 export const SITE_CHANGELOG_DATE_FORMAT: Intl.DateTimeFormatOptions = {
   day: 'numeric',
   month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+}
+
+export const SITE_CHANGELOG_DAY_FORMAT: Intl.DateTimeFormatOptions = {
+  day: 'numeric',
+  month: 'short',
   year: 'numeric',
   timeZone: 'UTC',
 }
@@ -120,189 +220,121 @@ export const SITE_CHANGELOG_SHORT_FORMAT: Intl.DateTimeFormatOptions = {
   timeZone: 'UTC',
 }
 
-export const SITE_CHANGELOG_DAY_CLASS: string =
-  'bg-border grid gap-px lg:grid-cols-[minmax(0,3fr)_minmax(0,9fr)]'
-
-export const SITE_CHANGELOG_ENTRIES: SiteChangelogEntry[] = [
-  {
-    id: 'migrate',
-    date: SITE_CHANGELOG_THIRD_DAY,
-    area: SITE_CHANGELOG_AREAS.DEVELOPERS,
-    title: () => m['homepage.pages.migrateTitle'](),
-    line: () => m['site.changelog.migrateLine']({ product: PRODUCT_NAME }),
-    more: () => m['homepage.pages.migrateTitle'](),
-    to: fillPath(APP_PATHS.MIGRATE_PROVIDER, { provider: SITE_MIGRATE_SOURCE }),
-  },
-  {
-    id: 'contacts',
-    date: SITE_CHANGELOG_THIRD_DAY,
-    area: SITE_CHANGELOG_AREAS.AUDIENCES,
-    title: () => m['site.changelog.contactsTitle'](),
-    line: () => m['site.changelog.contactsLine'](),
-    more: () => m['homepage.pages.audiencesTitle'](),
-    to: feature('audiences'),
-  },
-  {
-    id: 'editor',
-    date: SITE_CHANGELOG_THIRD_DAY,
-    area: SITE_CHANGELOG_AREAS.TEMPLATES,
-    title: () => m['site.changelog.editorTitle'](),
-    line: () => m['site.changelog.editorLine'](),
-    more: () => m['homepage.pages.templatesTitle'](),
-    to: feature('templates'),
-  },
-  {
-    id: 'logs',
-    date: SITE_CHANGELOG_THIRD_DAY,
-    area: SITE_CHANGELOG_AREAS.OPERATIONS,
-    title: () => m['site.changelog.logsTitle'](),
-    line: () => m['site.changelog.logsLine'](),
-    more: () => m['homepage.pages.logsTitle'](),
-    to: feature('logs'),
-  },
-  {
-    id: 'export',
-    date: SITE_CHANGELOG_THIRD_DAY,
-    area: SITE_CHANGELOG_AREAS.OPERATIONS,
-    title: () => m['site.changelog.exportTitle'](),
-    line: () =>
-      m['site.changelog.exportLine']({
-        count: new Intl.NumberFormat(getLocale()).format(DASHBOARD_EXPORT_MAX_ROWS),
-      }),
-  },
-  {
-    id: 'automations',
-    date: SITE_CHANGELOG_SECOND_DAY,
-    area: SITE_CHANGELOG_AREAS.AUTOMATIONS,
-    title: () => m['site.changelog.automationsTitle'](),
-    line: () => m['site.changelog.automationsLine'](),
-    more: () => m['homepage.pages.automationsTitle'](),
-    to: feature('automations'),
-  },
-  {
-    id: 'docs',
-    date: SITE_CHANGELOG_SECOND_DAY,
-    area: SITE_CHANGELOG_AREAS.DEVELOPERS,
-    title: () => m['site.changelog.docsTitle'](),
-    line: () => m['site.changelog.docsLine'](),
-    more: () => m['homepage.pages.docsApiTitle'](),
-    to: docsPagePath('api'),
-  },
-  {
-    id: 'sending',
-    date: SITE_CHANGELOG_FIRST_DAY,
-    area: SITE_CHANGELOG_AREAS.EMAILS,
-    title: () => m['site.changelog.sendingTitle'](),
-    line: () => m['site.changelog.sendingLine']({ count: DASHBOARD_BATCH_MAX }),
-    more: () => m['homepage.pages.emailApiTitle'](),
-    to: feature('email-api'),
-  },
-  {
-    id: 'domains',
-    date: SITE_CHANGELOG_FIRST_DAY,
-    area: SITE_CHANGELOG_AREAS.OPERATIONS,
-    title: () => m['site.changelog.domainsTitle'](),
-    line: () => m['site.changelog.domainsLine'](),
-    more: () => m['homepage.pages.domainsTitle'](),
-    to: feature('domains'),
-  },
-  {
-    id: 'webhooks',
-    date: SITE_CHANGELOG_FIRST_DAY,
-    area: SITE_CHANGELOG_AREAS.DEVELOPERS,
-    title: () => m['site.changelog.webhooksTitle'](),
-    line: () =>
-      m['site.changelog.webhooksLine']({ count: DASHBOARD_WEBHOOK_BACKOFF_MS.length }),
-    more: () => m['homepage.pages.webhooksTitle'](),
-    to: feature('webhooks'),
-  },
-  {
-    id: 'broadcasts',
-    date: SITE_CHANGELOG_FIRST_DAY,
-    area: SITE_CHANGELOG_AREAS.BROADCASTS,
-    title: () => m['site.changelog.broadcastsTitle'](),
-    line: () => m['site.changelog.broadcastsLine'](),
-    more: () => m['homepage.pages.broadcastsTitle'](),
-    to: feature('broadcasts'),
-  },
-  {
-    id: 'ask',
-    date: SITE_CHANGELOG_FIRST_DAY,
-    area: SITE_CHANGELOG_AREAS.AGENTS,
-    title: () => m['homepage.pages.askTitle'](),
-    line: () => m['site.changelog.askLine'](),
-    more: () => m['homepage.pages.askTitle'](),
-    to: SITE_ASK_PATH,
-  },
-  {
-    id: 'mcp',
-    date: SITE_CHANGELOG_FIRST_DAY,
-    area: SITE_CHANGELOG_AREAS.AGENTS,
-    title: () => m['site.changelog.mcpTitle'](),
-    line: () => m['site.changelog.mcpLine']({ count: toolCount() }),
-    more: () => m['homepage.pages.agentsTitle'](),
-    to: APP_PATHS.AGENTS,
-  },
-  {
-    id: 'sdk',
-    date: SITE_CHANGELOG_FIRST_DAY,
-    area: SITE_CHANGELOG_AREAS.DEVELOPERS,
-    title: () => m['site.changelog.sdkTitle'](),
-    line: () => m['site.changelog.sdkLine'](),
-    more: () => m['homepage.pages.docsSdkTitle'](),
-    to: docsPagePath('sdk'),
-  },
-]
-
-const inArea = (filter: SiteChangelogFilter): SiteChangelogEntry[] =>
-  SITE_CHANGELOG_ENTRIES.filter(
-    (entry) => filter === SITE_CHANGELOG_FILTERS.ALL || entry.area === filter,
-  )
-
-export const siteChangelogCount = (count: number): string =>
-  count === 1
-    ? m['site.changelog.changesOne']({ count })
-    : m['site.changelog.changesMany']({ count })
-
-export const siteChangelogDate = (date: string): string =>
-  new Intl.DateTimeFormat(getLocale(), SITE_CHANGELOG_DATE_FORMAT).format(new Date(date))
-
-export const siteChangelogShort = (date: string): string =>
-  new Intl.DateTimeFormat(getLocale(), SITE_CHANGELOG_SHORT_FORMAT).format(new Date(date))
-
-export const siteChangelogDays = (filter: SiteChangelogFilter): SiteChangelogDay[] => {
-  const days: SiteChangelogDay[] = []
-  for (const entry of inArea(filter)) {
-    const day = days.find((item) => item.date === entry.date)
-    if (day) day.entries.push(entry)
-    else days.push({ date: entry.date, entries: [entry] })
-  }
-  return days
+export const SITE_CHANGELOG_PROBLEMS: SiteChangelogProblems = {
+  empty: 'the track has no release',
+  anchors: 'two releases share an anchor',
+  newest: (version) =>
+    `the newest release is not ${version}, the version in the code. Add its entry`,
+  day: (anchor) => `${anchor}: the date is not a day written YYYY-MM-DD`,
+  published: (anchor) => `${anchor}: published is not a day written YYYY-MM-DD`,
+  unpublished: (anchor) => `${anchor}: an older version has no published day, and only the newest may wait for npm`,
+  early: (anchor) => `${anchor}: published comes before the day the version was built`,
+  version: (anchor) => `${anchor}: a version belongs on every SDK and CLI release and on no other`,
+  order: (anchor) => `${anchor}: the list is not newest first`,
+  climb: (anchor) => `${anchor}: the versions do not climb`,
+  changes: (anchor) => `${anchor}: the release has no change`,
+  title: (anchor) => `${anchor}: the release has no title`,
+  area: (anchor) => `${anchor}: a platform change has no area`,
+  emDash: (anchor) => `${anchor}: an em dash in the copy (rule 4)`,
+  target: (target) => `${target} is neither a page of the site nor an https address`,
+  label: (target) => `${target} has no page title to show, so give the change a more label`,
 }
 
-export const siteChangelogArea = (filter: SiteChangelogFilter): SiteChangelogAreaDetail | null =>
-  filter === SITE_CHANGELOG_FILTERS.ALL ? null : SITE_CHANGELOG_AREA_DETAILS[filter]
+export const SITE_CHANGELOG_RELEASE_CLASS: string =
+  'bg-border grid gap-px lg:grid-cols-[minmax(0,3fr)_minmax(0,9fr)]'
 
-export const siteChangelogLatest = (): TimelineItem[] =>
-  SITE_CHANGELOG_ENTRIES.slice(0, SITE_CHANGELOG_LATEST_COUNT).map((entry) => ({
-    id: entry.id,
-    title: entry.title(),
-    time: siteChangelogShort(entry.date),
-    description: SITE_CHANGELOG_AREA_DETAILS[entry.area].label(),
-    tone: TIMELINE_TONES.NEUTRAL,
-  }))
+export const SITE_CHANGELOG_META_CELL_CLASS: string =
+  'bg-background z-10 px-6 py-3 max-lg:sticky max-lg:top-14 max-lg:shadow-[0_1px_0_0_var(--border)] sm:px-10 lg:py-12 lg:pl-16 lg:pr-6'
 
-export const SITE_CHANGELOG_FILTER_ITEMS = (): FilterSelectItem<SiteChangelogFilter>[] => [
-  {
-    value: SITE_CHANGELOG_FILTERS.ALL,
-    label: m['site.changelog.filterAll'](),
-    description: siteChangelogCount(SITE_CHANGELOG_ENTRIES.length),
-  },
-  ...valuesOf(SITE_CHANGELOG_AREAS).map(
-    (area): FilterSelectItem<SiteChangelogFilter> => ({
-      value: area,
-      label: SITE_CHANGELOG_AREA_DETAILS[area].label(),
-      description: siteChangelogCount(inArea(area).length),
-    }),
-  ),
-]
+export const SITE_CHANGELOG_META_STACK_CLASS: string =
+  'flex flex-wrap items-center gap-x-3 gap-y-1.5 lg:sticky lg:top-20 lg:block'
+
+export const SITE_CHANGELOG_HEADING_ROW_CLASS: string = 'flex items-center gap-1.5'
+
+export const SITE_CHANGELOG_HEADING_CLASS: string =
+  'text-foreground font-mono text-[15px] font-medium leading-6 tabular-nums'
+
+export const SITE_CHANGELOG_ANCHOR_CLASS: string =
+  'underline-offset-4 outline-none hover:underline focus-visible:underline'
+
+export const SITE_CHANGELOG_SECOND_CLASS: string =
+  'text-muted-foreground font-mono text-[13px] leading-5 tabular-nums lg:mt-1'
+
+export const SITE_CHANGELOG_CHIPS_CLASS: string = 'flex flex-wrap items-center gap-2 lg:mt-4'
+
+export const SITE_CHANGELOG_GET_CLASS: string = 'lg:mt-4'
+
+export const SITE_CHANGELOG_BODY_CELL_CLASS: string =
+  'bg-background px-6 pb-9 pt-6 sm:px-10 lg:px-10 lg:py-12'
+
+export const SITE_CHANGELOG_TITLE_CLASS: string =
+  'text-foreground text-balance text-[19px] font-medium leading-7 tracking-[-0.02em] lg:text-[22px]'
+
+export const SITE_CHANGELOG_SUMMARY_CLASS: string =
+  'text-muted-foreground mt-2 max-w-[62ch] text-pretty text-[15px] leading-6'
+
+export const SITE_CHANGELOG_GROUPS_CLASS: string = 'mt-6 grid gap-6'
+
+export const SITE_CHANGELOG_GROUP_HEAD_CLASS: string =
+  'text-foreground flex items-center gap-2 text-[13px] font-medium leading-5'
+
+export const SITE_CHANGELOG_COUNT_CLASS: string = 'text-muted-foreground font-normal tabular-nums'
+
+export const SITE_CHANGELOG_LINES_CLASS: string = 'mt-3 grid max-w-[68ch] gap-3.5 border-l pl-4'
+
+export const SITE_CHANGELOG_LEAD_CLASS: string = 'text-foreground text-[15px] font-medium leading-6'
+
+export const SITE_CHANGELOG_LINE_CLASS: string = 'text-muted-foreground text-[15px] leading-6'
+
+export const SITE_CHANGELOG_MORE_CLASS: string = 'mt-1'
+
+export const SITE_CHANGELOG_MARK_CLASS: string = 'size-2 shrink-0 rounded-[1px]'
+
+export const SITE_CHANGELOG_STATUS_CLASS: string = 'gap-1.5'
+
+export const SITE_CHANGELOG_OFF_MARK_CLASS: string = 'bg-gray-a8'
+
+export const SITE_CHANGELOG_ON_MARK_CLASS: string = 'bg-success-text'
+
+export const SITE_CHANGELOG_TOOLBAR_CLASS: string =
+  'bg-background flex min-h-14 flex-wrap items-center justify-between gap-3 py-3'
+
+export const SITE_CHANGELOG_TOOLS_CLASS: string = 'flex min-w-0 flex-wrap items-center gap-2'
+
+export const SITE_CHANGELOG_SUMMARY_LINE_CLASS: string =
+  'text-muted-foreground text-sm tabular-nums'
+
+export const SITE_CHANGELOG_END_CLASS: string =
+  'bg-background flex flex-wrap items-center justify-between gap-x-8 gap-y-4 py-8'
+
+export const SITE_CHANGELOG_END_LINKS_CLASS: string = 'flex flex-wrap gap-x-6 gap-y-2'
+
+export const SITE_CHANGELOG_EMPTY_CLASS: string = 'py-12'
+
+export const SITE_CHANGELOG_PLATE_CLASS: string = 'justify-self-start lg:justify-self-end'
+
+export const SITE_CHANGELOG_PLATE_FIELD_CLASS: string = 'p-6 sm:p-9'
+
+export const SITE_CHANGELOG_PLATE_GLYPHS_CLASS: string = 'text-tone h-24 lg:h-28'
+
+export const SITE_CHANGELOG_PLATE_FOOT_CLASS: string =
+  'bg-card text-foreground flex items-center gap-2 border-t-2 border-tone-edge px-4 py-2.5 font-mono text-xs'
+
+export const SITE_CHANGELOG_PULSE_CLASS: string = 'flex h-24 items-end gap-6 lg:h-28'
+
+export const SITE_CHANGELOG_PULSE_COLUMN_CLASS: string =
+  'block w-2.5 bg-[repeating-linear-gradient(to_top,currentColor_0_10px,transparent_10px_14px)] outline-none transition-hover hover:opacity-70 focus-visible:opacity-70'
+
+export const SITE_CHANGELOG_PULSE_NEWEST_CLASS: string = 'text-tone'
+
+export const SITE_CHANGELOG_PULSE_OLDER_CLASS: string = 'text-gray-a8'
+
+export const SITE_CHANGELOG_PULSE_FOOT_MARK_CLASS: string = 'bg-tone'
+
+export const SITE_CHANGELOG_PULSE_PITCH: number = 14
+
+export const SITE_CHANGELOG_PULSE_GAP: number = 4
+
+export const SITE_CHANGELOG_TAB_SHORT_CLASS: string = 'sm:hidden'
+
+export const SITE_CHANGELOG_TAB_LONG_CLASS: string = 'max-sm:hidden'

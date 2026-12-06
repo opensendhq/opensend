@@ -12,11 +12,14 @@ export const DASHBOARD_SIGN_IN_STEPS: DashboardSignInSteps = {
   CODE: 'code',
 }
 
-export const DASHBOARD_SIGN_IN_TITLE: string = 'Sign in'
+export const DASHBOARD_SIGN_IN_TITLE: string = 'Sign in or sign up'
 
-export const DASHBOARD_SIGN_IN_HEADING: string = `Sign in to ${PRODUCT_NAME}`
+export const DASHBOARD_SIGN_IN_HEADING: string = 'Sign in or create an account'
 
-export const DASHBOARD_SIGN_IN_DESCRIPTION: string = 'Use Google, GitHub or your email.'
+export const DASHBOARD_SIGN_IN_PASSWORD_HEADING: string = `Sign in to ${PRODUCT_NAME}`
+
+export const DASHBOARD_SIGN_IN_DESCRIPTION: string =
+  'Use Google, GitHub or your email. A new address gets a workspace of its own.'
 
 export const DASHBOARD_SIGN_IN_CODE_TITLE: string = 'Enter the code'
 

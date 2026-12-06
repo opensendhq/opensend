@@ -260,6 +260,9 @@ export const DASHBOARD_DOCS_SDK_CODES: Record<
   timeout: 'The API did not answer in time.',
   unexpected_response: 'The API answered with something that is not JSON.',
   invalid_signature: 'The signature of a webhook is missing, too old or wrong.',
+  aborted: 'The call was given up through its signal before the API answered.',
+  invalid_option: 'A setting of the client is wrong: an address that is not https, or a timeout that is not a whole number of milliseconds.',
+  browser_refused: 'The client was made in a web page, where anyone could read its key. It runs on a server only.',
 }
 
 export const DASHBOARD_DOCS_INDEX_FILE: string = 'docs-index.generated.ts'
@@ -338,8 +341,6 @@ export const DASHBOARD_DOCS_PATH_SEPARATOR: string = '.'
 export const DASHBOARD_DOCS_FLAG_MARK: string = '--'
 
 export const DASHBOARD_DOCS_LIST_SEPARATOR: string = ','
-
-export const DASHBOARD_DOCS_FALSE: string = 'false'
 
 export const DASHBOARD_DOCS_DELIVERY_EVENT: DashboardWebhookEvent =
   DASHBOARD_WEBHOOK_EVENTS.EMAIL_DELIVERED

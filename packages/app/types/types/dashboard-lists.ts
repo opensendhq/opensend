@@ -1,9 +1,4 @@
-import type {
-  DashboardFieldKinds,
-  DashboardViews,
-} from '@/types/interfaces/dashboard-lists'
-
-export type DashboardView = DashboardViews[keyof DashboardViews]
+import type { DashboardFieldKinds } from '@/types/interfaces/dashboard-lists'
 
 export type DashboardFieldKind =
   DashboardFieldKinds[keyof DashboardFieldKinds]

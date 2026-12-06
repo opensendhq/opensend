@@ -116,7 +116,7 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
             [
               PRODUCT_NAME,
               'An open source email platform that sends and receives',
-              'Yes',
+              'Yes, MIT',
               'Yes, from <repository>the repository</repository>',
             ],
           ],

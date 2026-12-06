@@ -66,16 +66,23 @@ export const DOCS_TABS: DocsTabs = {
   DOCUMENTATION: 'documentation',
   REFERENCE: 'reference',
   SDK: 'sdk',
+  CLI: 'cli',
   MCP: 'mcp',
 }
 
 export const DOCS_FACES: DocsFaces = {
   REST: 'rest',
   SDK: 'sdk',
+  CLI: 'cli',
   MCP: 'mcp',
 }
 
-export const DOCS_FACE_ORDER: DocsFace[] = [DOCS_FACES.REST, DOCS_FACES.SDK, DOCS_FACES.MCP]
+export const DOCS_FACE_ORDER: DocsFace[] = [
+  DOCS_FACES.REST,
+  DOCS_FACES.SDK,
+  DOCS_FACES.CLI,
+  DOCS_FACES.MCP,
+]
 
 export const DOCS_FACE_LANGUAGES: Record<DocsFace, CodeSampleLanguage[]> = {
   [DOCS_FACES.REST]: [
@@ -84,7 +91,8 @@ export const DOCS_FACE_LANGUAGES: Record<DocsFace, CodeSampleLanguage[]> = {
     CODE_SAMPLE_LANGUAGES.CLI,
     CODE_SAMPLE_LANGUAGES.MCP,
   ],
-  [DOCS_FACES.SDK]: [CODE_SAMPLE_LANGUAGES.TYPESCRIPT, CODE_SAMPLE_LANGUAGES.CLI],
+  [DOCS_FACES.SDK]: [CODE_SAMPLE_LANGUAGES.TYPESCRIPT],
+  [DOCS_FACES.CLI]: [CODE_SAMPLE_LANGUAGES.CLI],
   [DOCS_FACES.MCP]: [CODE_SAMPLE_LANGUAGES.MCP],
 }
 
@@ -99,6 +107,14 @@ export const DOCS_OPTIONAL_MARK: string = '?'
 export const DOCS_INPUT_ID: string = 'input'
 
 export const DOCS_ARGUMENTS_ID: string = 'arguments'
+
+export const DOCS_FLAGS_ID: string = 'flags'
+
+export const DOCS_UPPER: RegExp = /[A-Z]/g
+
+export const DOCS_FLAG_MARK: string = '--'
+
+export const DOCS_FLAGS_TAIL: string = ' [flags]'
 
 export const DOCS_FIELD_PLACES: DocsFieldPlaces = {
   PATH: 'path',
@@ -158,7 +174,7 @@ export const DOCS_SIDEBAR_CLASS: string =
   'sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-[17rem] shrink-0 flex-col border-r lg:flex'
 
 export const DOCS_PANE_CLASS: string =
-  'top-14 shrink-0 self-start xl:sticky xl:h-[calc(100dvh-3.5rem)] xl:overflow-y-auto'
+  'top-14 shrink-0 self-start xl:sticky xl:h-[calc(100dvh-3.5rem)] xl:overflow-y-auto xl:overscroll-contain'
 
 export const DOCS_ARTICLE_CLASS: string = 'min-w-0 flex-1 px-6 pt-10 pb-24 sm:px-10 lg:px-14 lg:pt-12'
 
@@ -393,8 +409,12 @@ export const docsSamplesOf = (method: DashboardDocsMethod | undefined): CodeSamp
   method
     ? [
         { language: CODE_SAMPLE_LANGUAGES.CURL, code: method.example.curl },
-        { language: CODE_SAMPLE_LANGUAGES.TYPESCRIPT, code: method.example.sdk },
-        { language: CODE_SAMPLE_LANGUAGES.CLI, code: method.example.cli },
+        ...(method.example.sdk === null
+          ? []
+          : [{ language: CODE_SAMPLE_LANGUAGES.TYPESCRIPT, code: method.example.sdk }]),
+        ...(method.example.cli === null
+          ? []
+          : [{ language: CODE_SAMPLE_LANGUAGES.CLI, code: method.example.cli }]),
         ...(method.example.mcp === null
           ? []
           : [{ language: CODE_SAMPLE_LANGUAGES.MCP, code: method.example.mcp }]),

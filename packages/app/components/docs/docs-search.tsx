@@ -16,6 +16,7 @@ import {
   COMMAND_MENU_LIST_CLASS,
 } from '@repo/ui/constants/shell'
 import { KBD_SEPARATORS } from '@repo/ui/constants/ui'
+import { useCurrentPage } from '@repo/ui/hooks/use-current-page'
 import { isSearching } from '@repo/ui/lib/search-list'
 import { useDeferredValue, useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -28,6 +29,7 @@ export function DocsSearch({ open, onOpenChange }: DocsSearchProps) {
   const [query, setQuery] = useState('')
   const shown = useDeferredValue(query)
   const navigate = useNavigate()
+  const isCurrent = useCurrentPage()
   const sections = isSearching(shown) ? docsSearchResults(shown) : docsSearchStarters()
 
   const leave = (next: boolean) => {
@@ -52,10 +54,12 @@ export function DocsSearch({ open, onOpenChange }: DocsSearchProps) {
           filter={false}
           query={query}
           onQueryChange={setQuery}
-          renderItem={(entry) => <DocsSearchRow entry={entry} query={shown} />}
+          renderItem={(entry) => (
+            <DocsSearchRow entry={entry} query={shown} current={isCurrent(entry.to)} />
+          )}
           onSelect={(entry) => {
             leave(false)
-            void navigate(entry.to)
+            if (!isCurrent(entry.to)) void navigate(entry.to)
           }}
           placeholder={m['docs.search.placeholder']()}
           ariaLabel={m['docs.search.title']()}

@@ -375,6 +375,17 @@
   }
 
   --animate-tile-wiggle: tile-wiggle 560ms var(--hover-ease) both;
+
+  @keyframes marquee-x {
+    from {
+      translate: 0 0;
+    }
+    to {
+      translate: -50% 0;
+    }
+  }
+
+  --animate-marquee-x: marquee-x 48s linear infinite;
 }
 
 @utility transition-hover {
@@ -758,6 +769,17 @@ html {
     [data-disabled='true']
   ) {
     cursor: default;
+  }
+
+  :where(
+    [data-current],
+    [role='tab'][data-state='active'],
+    [role='option']:is([data-state='checked'], :has([data-chosen], [data-current])),
+    [role='menuitemradio'][data-state='checked'],
+    [role='radio']:is([data-state='checked'], [data-state='on']),
+    label:has([role='radio'][data-state='checked'])
+  ) {
+    cursor: default !important;
   }
 }
 
@@ -1362,8 +1384,14 @@ html:has(meta[name='app-host']) [data-provisional-hero] {
   }
 }
 
-.pixel-glyph-live {
-  animation: pixel-blink 2.4s steps(3, jump-none) infinite;
+@media (prefers-reduced-motion: no-preference) {
+  .pixel-glyph-live {
+    animation: pixel-blink 2.4s steps(3, jump-none) infinite;
+  }
+}
+
+[data-animations='off'] .pixel-glyph-live {
+  animation: none;
 }
 
 @keyframes pixel-corner {
@@ -1445,7 +1473,7 @@ html:has(meta[name='app-host']) [data-provisional-hero] {
 @keyframes menu-row-in {
   from {
     opacity: 0;
-    translate: 0 -5px;
+    translate: 0 var(--menu-row-from-y, -5px);
   }
 }
 
@@ -1460,6 +1488,7 @@ html:has(meta[name='app-host']) [data-provisional-hero] {
 
   .menu-liquid[data-side='top'] {
     --menu-from-y: 6px;
+    --menu-row-from-y: 5px;
   }
 
   .menu-liquid[data-side='left'] {
@@ -1472,6 +1501,8 @@ html:has(meta[name='app-host']) [data-provisional-hero] {
 
   .nav-liquid {
     transform-origin: top center;
+    --tw-duration: var(--nav-panel-duration);
+    --tw-ease: var(--nav-panel-ease);
   }
 
   .nav-liquid[data-state='open'] {
@@ -1482,7 +1513,7 @@ html:has(meta[name='app-host']) [data-provisional-hero] {
     animation: menu-fade-out 120ms var(--hover-ease) both;
   }
 
-  .menu-liquid[data-state='open'] {
+  .menu-liquid:is([data-state='open'], [data-state='delayed-open'], [data-state='instant-open']) {
     animation: menu-fade-in 120ms var(--hover-ease) backwards;
   }
 
@@ -1491,7 +1522,7 @@ html:has(meta[name='app-host']) [data-provisional-hero] {
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .menu-liquid[data-state='open'] {
+    .menu-liquid:is([data-state='open'], [data-state='delayed-open'], [data-state='instant-open']) {
       animation: menu-pour-in 300ms var(--glass-ease) backwards;
     }
 
@@ -1507,36 +1538,68 @@ html:has(meta[name='app-host']) [data-provisional-hero] {
       animation: nav-pour-out 140ms var(--hover-ease) both;
     }
 
-    .menu-liquid[data-state='open'] [role^='menuitem'] {
+    .menu-liquid:is([data-state='open'], [data-state='delayed-open'], [data-state='instant-open']) :is([role^='menuitem'], [role='option']) {
       animation: menu-row-in 280ms var(--glass-ease) backwards;
       animation-delay: calc(30ms + var(--menu-row, 0) * 24ms);
     }
 
-    .menu-liquid [role^='menuitem']:nth-child(2) {
+    .menu-liquid :is([role^='menuitem'], [role='option']):nth-child(2 of [role^='menuitem'], [role='option']) {
       --menu-row: 1;
     }
 
-    .menu-liquid [role^='menuitem']:nth-child(3) {
+    .menu-liquid :is([role^='menuitem'], [role='option']):nth-child(3 of [role^='menuitem'], [role='option']) {
       --menu-row: 2;
     }
 
-    .menu-liquid [role^='menuitem']:nth-child(4) {
+    .menu-liquid :is([role^='menuitem'], [role='option']):nth-child(4 of [role^='menuitem'], [role='option']) {
       --menu-row: 3;
     }
 
-    .menu-liquid [role^='menuitem']:nth-child(5) {
+    .menu-liquid :is([role^='menuitem'], [role='option']):nth-child(5 of [role^='menuitem'], [role='option']) {
       --menu-row: 4;
     }
 
-    .menu-liquid [role^='menuitem']:nth-child(6) {
+    .menu-liquid :is([role^='menuitem'], [role='option']):nth-child(6 of [role^='menuitem'], [role='option']) {
       --menu-row: 5;
     }
 
-    .menu-liquid [role^='menuitem']:nth-child(7) {
+    .menu-liquid :is([role^='menuitem'], [role='option']):nth-child(7 of [role^='menuitem'], [role='option']) {
       --menu-row: 6;
     }
 
-    .menu-liquid [role^='menuitem']:nth-child(n + 8) {
+    .menu-liquid :is([role^='menuitem'], [role='option']):nth-child(n + 8 of [role^='menuitem'], [role='option']) {
+      --menu-row: 7;
+    }
+
+    .menu-liquid[data-side='top'] :is([role^='menuitem'], [role='option']):nth-last-child(1 of [role^='menuitem'], [role='option']) {
+      --menu-row: 0;
+    }
+
+    .menu-liquid[data-side='top'] :is([role^='menuitem'], [role='option']):nth-last-child(2 of [role^='menuitem'], [role='option']) {
+      --menu-row: 1;
+    }
+
+    .menu-liquid[data-side='top'] :is([role^='menuitem'], [role='option']):nth-last-child(3 of [role^='menuitem'], [role='option']) {
+      --menu-row: 2;
+    }
+
+    .menu-liquid[data-side='top'] :is([role^='menuitem'], [role='option']):nth-last-child(4 of [role^='menuitem'], [role='option']) {
+      --menu-row: 3;
+    }
+
+    .menu-liquid[data-side='top'] :is([role^='menuitem'], [role='option']):nth-last-child(5 of [role^='menuitem'], [role='option']) {
+      --menu-row: 4;
+    }
+
+    .menu-liquid[data-side='top'] :is([role^='menuitem'], [role='option']):nth-last-child(6 of [role^='menuitem'], [role='option']) {
+      --menu-row: 5;
+    }
+
+    .menu-liquid[data-side='top'] :is([role^='menuitem'], [role='option']):nth-last-child(7 of [role^='menuitem'], [role='option']) {
+      --menu-row: 6;
+    }
+
+    .menu-liquid[data-side='top'] :is([role^='menuitem'], [role='option']):nth-last-child(n + 8 of [role^='menuitem'], [role='option']) {
       --menu-row: 7;
     }
   }

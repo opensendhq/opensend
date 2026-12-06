@@ -1,7 +1,7 @@
 {
   "name": "@open-send/opensend-server",
   "version": "0.1.0",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "description": "The whole product on a server of your own: the dashboard, the API and its database in one process, with the sending engine underneath.",
   "type": "module",
   "bin": {

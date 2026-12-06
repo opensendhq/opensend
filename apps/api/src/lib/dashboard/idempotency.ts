@@ -4,13 +4,20 @@ import {
   DASHBOARD_IDEMPOTENCY_SEPARATOR,
   DASHBOARD_IDEMPOTENCY_TTL_MS,
 } from '#api/constants/dashboard-emails'
-import { DASHBOARD_COLLECTIONS, DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
+import {
+  DASHBOARD_COLLECTIONS,
+  DASHBOARD_MODES,
+  DASHBOARD_REFUSALS,
+} from '#api/constants/dashboard-sets'
 import { refused } from '#api/lib/dashboard/errors'
 import type {
   DashboardContext,
   DashboardIdempotencyRow,
   DashboardIdempotent,
 } from '#api/types/interfaces/dashboard'
+
+const namespaceOf = (context: DashboardContext): string[] =>
+  context.actor.mode === DASHBOARD_MODES.TEST ? [DASHBOARD_MODES.TEST] : []
 
 const once = <Answer>(): DashboardIdempotent<Answer> => ({
   replayed: null,
@@ -29,7 +36,9 @@ export const idempotent = async <Answer>(
 
   const { store, ports } = context
   const { workspaceId } = context.actor
-  const id = await ports.hash([workspaceId, call, key].join(DASHBOARD_IDEMPOTENCY_SEPARATOR))
+  const id = await ports.hash(
+    [...namespaceOf(context), workspaceId, call, key].join(DASHBOARD_IDEMPOTENCY_SEPARATOR),
+  )
   const fingerprint = await ports.hash(
     JSON.stringify({ ...input, [DASHBOARD_IDEMPOTENCY_FIELD]: undefined }),
   )

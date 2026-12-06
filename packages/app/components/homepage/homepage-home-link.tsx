@@ -6,11 +6,11 @@ import { m } from '@repo/messages/paraglide/messages'
 import { AppLogo } from '@repo/ui/components/app-logo'
 import { ProductLogo } from '@repo/ui/components/product-logo'
 import { cn } from '@repo/ui/lib/utils'
-import { Link } from 'react-router'
+import { PageLink } from '@repo/ui/components/page-link'
 
 export function HomepageHomeLink({ className }: HomepageHomeLinkProps) {
   return (
-    <Link
+    <PageLink
       to={APP_PATHS.HOME}
       aria-label={m['homepage.nav.home']({ product: PRODUCT_NAME })}
       className={cn(
@@ -23,6 +23,6 @@ export function HomepageHomeLink({ className }: HomepageHomeLinkProps) {
         {m['homepage.nav.by']()}
         <AppLogo label={APP_NAME} className="text-foreground h-[15px]" />
       </span>
-    </Link>
+    </PageLink>
   )
 }

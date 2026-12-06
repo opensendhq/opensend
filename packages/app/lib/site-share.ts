@@ -9,6 +9,7 @@ import {
   docsResourcePath,
 } from '@/constants/docs-nav'
 import { HOMEPAGE_SITE_MENUS, HOMEPAGE_SITE_PAGES } from '@/constants/homepage-site'
+import { SITE_CHANGELOG_TRACK_LINKS } from '@/constants/site-changelog-sets'
 import {
   SHARE_CARD_HOME_ID,
   SHARE_CARD_ID_ENDS,
@@ -100,9 +101,29 @@ const otherDrafts = (): ShareCardDraft[] => [
   },
 ]
 
+const trackDrafts = (): ShareCardDraft[] =>
+  SITE_CHANGELOG_TRACK_LINKS.flatMap((link) =>
+    link.to
+      ? [
+          {
+            path: link.to,
+            label: m['homepage.pages.changelogTitle'](),
+            title: link.title(),
+            lede: link.lede(),
+          },
+        ]
+      : [],
+  )
+
 export const shareCards = (): ShareCard[] => {
   const seen = new Set<string>()
-  const drafts = [homeDraft(), ...siteDrafts(), ...docsDrafts(), ...otherDrafts()].filter(
+  const drafts = [
+    homeDraft(),
+    ...siteDrafts(),
+    ...docsDrafts(),
+    ...otherDrafts(),
+    ...trackDrafts(),
+  ].filter(
     (draft) => {
       if (seen.has(draft.path)) return false
       seen.add(draft.path)

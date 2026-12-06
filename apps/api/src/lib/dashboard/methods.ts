@@ -273,7 +273,10 @@ const coreMethods: readonly DashboardMethod[] = [
   listedMethod(accountGet),
 ]
 
-export const methodsList = catalogMethod(() => everyMethod)
+export const methodsList = catalogMethod(
+  () => everyMethod,
+  () => toolMethods,
+)
 
 export const dashboardAskConnection: DashboardAskConnect = (context) =>
   dashboardMcpConnection(dashboardLocalTransport(toolMethods, context))
@@ -296,3 +299,6 @@ const everyMethod: readonly DashboardMethod[] = [
 export const dashboardMethods = (): readonly DashboardMethod[] => everyMethod
 
 export const dashboardToolMethods = (): readonly DashboardMethod[] => toolMethods
+
+export const dashboardSdkMethods = (): readonly DashboardMethod[] =>
+  everyMethod.filter((method) => !method.person)

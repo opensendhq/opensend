@@ -6,6 +6,7 @@ import {
   DASHBOARD_PLAN_SUMMARY_IDS,
   DASHBOARD_RESET_LOCALE,
   DASHBOARD_STORAGE_LIMIT_ID,
+  DASHBOARD_UNLIMITED_WORD,
 } from '@/constants/dashboard-live'
 import {
   DASHBOARD_SETTINGS_INTERVAL_WORDS,
@@ -233,9 +234,10 @@ export const planSummaryOf = (plan: DashboardApiPlan): string =>
   [
     ...DASHBOARD_PLAN_SUMMARY_IDS.flatMap((id) => {
       const limit = plan.limits[id]
-      return limit === undefined
-        ? []
-        : [`${dashboardLimitValue(id, limit)} ${DASHBOARD_LIMIT_LABELS[id]?.toLowerCase() ?? id}`]
+      const label = DASHBOARD_LIMIT_LABELS[id]?.toLowerCase() ?? id
+      return [
+        `${limit === undefined ? DASHBOARD_UNLIMITED_WORD : dashboardLimitValue(id, limit)} ${label}`,
+      ]
     }),
     ...(plan.extraEmailCents === null ? [] : [`then ${dashboardExtraRate(plan.extraEmailCents)}`]),
   ].join(', ')

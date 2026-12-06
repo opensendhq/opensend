@@ -54,6 +54,13 @@ export interface BlogCoverBox {
   y: number
 }
 
+export interface BrandDotsLevels {
+  CLEAR: 0
+  DOT: 1
+  BLUE: 2
+  SOFT: 3
+}
+
 export interface BrandIcon {
   path: string
   pixels: number
@@ -102,4 +109,16 @@ export interface SiteMarkdownGroup {
 export interface SiteMarkdownScope {
   origin: string
   segments: Map<string, SiteMarkdownNode>
+}
+
+export interface SiteReleaseTrack {
+  code: string
+  entry: string | null
+  published: string | null
+}
+
+export interface SiteReleaseState {
+  sdk: SiteReleaseTrack
+  cli: SiteReleaseTrack
+  securityExpires: string
 }

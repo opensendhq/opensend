@@ -6,19 +6,22 @@ import {
   SHELL_NAV_ITEM_CLASS,
 } from '#ui/constants/shell'
 import { TAB_INDICATOR_VARIANTS } from '#ui/constants/ui'
+import { useCurrentPage } from '#ui/hooks/use-current-page'
 import { useShell } from '#ui/hooks/use-shell'
 import { cn } from '#ui/lib/utils'
 import type { ShellNavItemProps } from '#ui/types/interfaces/shell'
-import { Link } from 'react-router'
+import { PageLink } from '#ui/components/page-link'
 
 export function ShellNavItem({ item, active, indicatorId, onSelect }: ShellNavItemProps) {
   const { collapsed, setMobileOpen } = useShell()
+  const isCurrent = useCurrentPage()
   const Icon = item.icon
   const className = cn(SHELL_NAV_ITEM_CLASS, collapsed && 'justify-center px-0')
+  const here = !item.disabled && isCurrent(item.href)
 
   const choose = () => {
     setMobileOpen(false)
-    onSelect?.(item)
+    if (!here) onSelect?.(item)
   }
 
   const face = (
@@ -48,7 +51,7 @@ export function ShellNavItem({ item, active, indicatorId, onSelect }: ShellNavIt
   return (
     <Hint label={collapsed ? item.label : undefined} side="right">
       {item.href && !item.disabled ? (
-        <Link
+        <PageLink
           to={item.href}
           viewTransition
           aria-current={active ? 'page' : undefined}
@@ -57,7 +60,7 @@ export function ShellNavItem({ item, active, indicatorId, onSelect }: ShellNavIt
           onClick={choose}
         >
           {face}
-        </Link>
+        </PageLink>
       ) : (
         <button
           type="button"

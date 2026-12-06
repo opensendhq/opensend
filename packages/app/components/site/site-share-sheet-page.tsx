@@ -1,13 +1,11 @@
-import { SiteShareCard } from '@/components/site/site-share-card'
-import { SiteShareHomeConsole } from '@/components/site/site-share-home-console'
-import { SiteShareHomeGrid } from '@/components/site/site-share-home-grid'
-import { SiteShareHomeHeadline } from '@/components/site/site-share-home-headline'
-import { DESIGN_SYSTEM_ICON_CONTEXT } from '@/constants/design-system'
-import { SHARE_SHEET_CLASS } from '@/constants/site-share'
-import { shareCards } from '@/lib/site-share'
-import { IconContext } from '@phosphor-icons/react'
-import { m } from '@repo/messages/paraglide/messages'
+import { SHARE_CARD_HOME_ID, SHARE_SHEET_CLASS } from '@/constants/site-share'
 import { useDesignSystemScope } from '@repo/ui/hooks/use-design-system-scope'
+import { DESIGN_SYSTEM_ICON_CONTEXT } from '@/constants/design-system'
+import { SiteShareHome } from '@/components/site/site-share-home'
+import { SiteShareCard } from '@/components/site/site-share-card'
+import { m } from '@repo/messages/paraglide/messages'
+import { IconContext } from '@phosphor-icons/react'
+import { shareCards } from '@/lib/site-share'
 
 export function SiteShareSheetPage() {
   useDesignSystemScope()
@@ -20,16 +18,13 @@ export function SiteShareSheetPage() {
           <h1 className="text-foreground text-base font-medium">{m['site.share.sheetTitle']()}</h1>
           <p className="text-muted-foreground">{m['site.share.sheetLine']()}</p>
         </div>
-        {cards.slice(0, 1).map((card) => (
-          <figure key={card.path} data-share-drafts className="grid gap-10">
-            <SiteShareHomeConsole card={card} />
-            <SiteShareHomeGrid card={card} />
-            <SiteShareHomeHeadline card={card} />
-          </figure>
-        ))}
         {cards.map((card) => (
           <figure key={card.id} className="grid max-w-full gap-3 overflow-x-auto">
-            <SiteShareCard card={card} />
+            {card.id === SHARE_CARD_HOME_ID ? (
+              <SiteShareHome card={card} />
+            ) : (
+              <SiteShareCard card={card} />
+            )}
             <figcaption className="text-muted-foreground text-[13px]">{card.path}</figcaption>
           </figure>
         ))}

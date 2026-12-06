@@ -41,8 +41,14 @@ export const DASHBOARD_SYSTEM_FONT_FALLBACK: string =
 
 export const DASHBOARD_SYSTEM_SANS: string = `${DASHBOARD_SYSTEM_FONT}, ${DASHBOARD_SYSTEM_FONT_FALLBACK}`
 
-export const DASHBOARD_SYSTEM_MONO: string =
-  "'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace"
+export const DASHBOARD_SYSTEM_MONO_FONT: string = 'Geist Mono'
+
+export const DASHBOARD_SYSTEM_MONO_FALLBACK: string =
+  "ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace"
+
+export const DASHBOARD_SYSTEM_MONO: string = `'${DASHBOARD_SYSTEM_MONO_FONT}', ${DASHBOARD_SYSTEM_MONO_FALLBACK}`
+
+export const DASHBOARD_SYSTEM_MONO_WEIGHT: number = 600
 
 export const DASHBOARD_SYSTEM_FONT_WEIGHTS: number[] = [400, 600]
 
@@ -50,9 +56,19 @@ export const DASHBOARD_SYSTEM_WIDTH: string = '520px'
 
 export const DASHBOARD_SYSTEM_GUTTER: string = '28px'
 
-export const DASHBOARD_SYSTEM_MARK_COLUMN: string = '32px'
+export const DASHBOARD_SYSTEM_LOGO_WIDTH: number = 132
 
-export const DASHBOARD_SYSTEM_MARK_SIZE: number = 22
+export const DASHBOARD_SYSTEM_LOGO_HEIGHT: number = 28
+
+export const DASHBOARD_SYSTEM_DOTS_WIDTH: number = 520
+
+export const DASHBOARD_SYSTEM_DOTS_HEIGHT: number = 48
+
+export const DASHBOARD_SYSTEM_LOGO_CLASS: string = 'system-logo'
+
+export const DASHBOARD_SYSTEM_DOTS_CLASS: string = 'system-dots'
+
+export const DASHBOARD_SYSTEM_OUTLOOK_DARK: string = '[data-ogsc]'
 
 export const DASHBOARD_SYSTEM_PASTE: string = 'Or paste this link into your browser:'
 
@@ -105,7 +121,7 @@ export const DASHBOARD_SYSTEM_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
     values: {
       workspace: 'Acme',
       inviter: 'Ada Lovelace',
-      link: 'https://example.com/sign-in',
+      link: `https://example.com${APP_PATHS.DASHBOARD_SIGN_IN}`,
     },
   },
 ]
@@ -120,6 +136,10 @@ export const DASHBOARD_SYSTEM_MAIL_PUBLIC_DIR: string = '../../web/public'
 export const DASHBOARD_SYSTEM_PREVIEW_BRAND: DashboardSystemBrand = {
   name: PRODUCT_NAME,
   home: PRODUCT_SITE_URL,
-  mark: APP_PATHS.BRAND_MARK,
+  logo: APP_PATHS.BRAND_LOGO,
+  logoDark: APP_PATHS.BRAND_LOGO_DARK,
   font: APP_PATHS.BRAND_FONT,
+  mono: APP_PATHS.BRAND_FONT_MONO,
+  dots: APP_PATHS.BRAND_DOTS,
+  dotsDark: APP_PATHS.BRAND_DOTS_DARK,
 }

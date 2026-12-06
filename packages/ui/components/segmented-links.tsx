@@ -12,7 +12,7 @@ import {
 } from '#ui/constants/ui'
 import type { SegmentedLinksProps } from '#ui/types/interfaces/ui'
 import { TabIndicator } from '#ui/components/tab-indicator'
-import { Link } from 'react-router'
+import { PageLink } from '#ui/components/page-link'
 import { cn } from '#ui/lib/utils'
 import { useId } from 'react'
 
@@ -39,11 +39,11 @@ export function SegmentedLinks({
 
           return (
             <li key={item.value} className={SEGMENTED_LINKS_ITEM_CLASS}>
-              <Link
+              <PageLink
                 to={item.href}
                 preventScrollReset
                 state={PAGE_SCROLL_KEEP_STATE}
-                aria-current={active ? 'page' : undefined}
+                current={active}
                 data-state={active ? 'active' : 'inactive'}
                 data-glass-item
                 className={cn(
@@ -64,7 +64,7 @@ export function SegmentedLinks({
                   <item.icon className={SEGMENTED_TABS_ICON_CLASSES[size]} />
                 </span>
                 <span className="relative z-10">{item.label}</span>
-              </Link>
+              </PageLink>
             </li>
           )
         })}

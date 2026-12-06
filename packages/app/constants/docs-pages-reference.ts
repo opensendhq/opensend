@@ -1,13 +1,12 @@
 import {
+  DOCS_API_URL,
   DOCS_BASH,
   DOCS_CLASS,
   DOCS_CLIENT,
   DOCS_JSON,
   DOCS_KEY_ENV,
-  DOCS_API_URL,
   DOCS_PACKAGE,
   DOCS_SETUP_SDK,
-  DOCS_TEXT,
   DOCS_TS,
   DOCS_URL_ENV,
   DOCS_VIEWS,
@@ -15,7 +14,6 @@ import {
   docsCode,
   docsExample,
   docsList,
-  docsMethodNamed,
   docsNote,
   docsTable,
   docsText,
@@ -23,7 +21,10 @@ import {
 } from '@/constants/docs'
 import {
   DASHBOARD_BODY_MAX,
+  DASHBOARD_MCP_BATCH_MAX,
+  DASHBOARD_MCP_BATCH_VERSIONS,
   DASHBOARD_MCP_CHECK_KEY,
+  DASHBOARD_MCP_EFFECT_KEY,
   DASHBOARD_MCP_METHOD_KEY,
   DASHBOARD_MCP_VERSIONS,
   DASHBOARD_NAME_MAX,
@@ -51,6 +52,9 @@ import { DASHBOARD_ID_PREFIXES } from '@repo/api/constants/dashboard-sets'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import type { DocsPage } from '@/types/interfaces/docs'
+import { siteNpmRelease } from '@/constants/site-changelog-npm'
+import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
+import type { DocsBlock } from '@/types/types/docs'
 
 const numbered = (value: number): string => value.toLocaleString('en-US')
 
@@ -69,13 +73,13 @@ export const DOCS_ERROR_BODY: string = JSON.stringify(
   2,
 )
 
-export const DOCS_CLI_LOGIN: string = [
-  `${DOCS_INDEX.cli.bin} login --key ${PRODUCT_KEY_PREFIX}...`,
-  `${DOCS_INDEX.cli.bin} whoami`,
-  `${DOCS_INDEX.cli.bin} logout`,
-].join('\n')
+export const DOCS_MCP_SIGN_IN_COMMAND: string = `claude mcp add --transport http ${DOCS_INDEX.cli.bin} ${DOCS_API_URL}${API_PATHS.DASHBOARD_MCP}`
 
-export const DOCS_CLI_CONFIG_PATH: string = `~/${DOCS_INDEX.cli.configFolder}/${DOCS_INDEX.cli.bin}/${DOCS_INDEX.cli.configName}`
+export const DOCS_MCP_SIGN_IN_CONFIG: string = JSON.stringify(
+  { mcpServers: { [DOCS_INDEX.cli.bin]: { url: `${DOCS_API_URL}${API_PATHS.DASHBOARD_MCP}` } } },
+  null,
+  2,
+)
 
 export const DOCS_MCP_CONFIG: string = JSON.stringify(
   {
@@ -158,7 +162,7 @@ export const DOCS_PAGE_API: DocsPage = {
           '`total` is how many there are in all, and `hasMore` says whether another page follows. To read everything, raise `offset` by `limit` until `hasMore` is `false`.',
         ),
         docsText(
-          'Some lists take a period: `range` is `today`, `week`, `month`, `year`, `all` or `custom`, and `custom` needs `from` and `to` as dates. The suppression list is the one list with a cursor, explained in <suppressions>Suppressions</suppressions>.',
+          'Some lists take a period: `range` is `today`, `week`, `month`, `year`, `all` or `custom`, and `custom` needs `from` and `to` as dates. Most lists also take `after` or `before`, the id of the last or the first item you have, which reads a long list without skipping or repeating an item when it changes meanwhile. The suppression list pages with `cursor` and `next` instead, explained in <suppressions>Suppressions</suppressions>, and the versions and the starters of templates page with `offset` alone.',
         ),
       ],
     },
@@ -205,20 +209,32 @@ export const DOCS_PAGE_API: DocsPage = {
   ],
 }
 
+const sdkInstall = (): DocsBlock[] =>
+  siteNpmRelease(SITE_CHANGELOG_TRACKS.SDK)
+    ? [
+        docsCode(DOCS_BASH, `npm install ${DOCS_PACKAGE}`),
+        docsText(
+          `\`bun add ${DOCS_PACKAGE}\`, \`pnpm add ${DOCS_PACKAGE}\` and \`deno add npm:${DOCS_PACKAGE}\` work the same way.`,
+        ),
+      ]
+    : [
+        docsNote(
+          `The package is not on npm yet. It will install as \`${DOCS_PACKAGE}\`, and <changelogSdk>its changelog</changelogSdk> says when it is out.`,
+        ),
+      ]
+
 export const DOCS_PAGE_SDK: DocsPage = {
   slug: 'sdk',
   title: 'SDK',
-  lede: `The API as a typed TypeScript client: every method, with the same names and the same input.`,
+  lede: 'The API as a typed TypeScript client: every method a key may call, with the same names and the same input.',
   sections: [
     {
       id: 'install',
       title: 'Get it',
       blocks: [
-        docsNote(
-          `The package is not on npm yet. Until it is published, use it from the repository, where it lives in \`packages/${DOCS_CLIENT}\`. After that it installs as \`${DOCS_PACKAGE}\`.`,
-        ),
+        ...sdkInstall(),
         docsText(
-          `It runs wherever \`fetch\` does: Node.js 20 or newer, Bun, Deno and edge runtimes. It has no dependencies. This is version ${DOCS_INDEX.sdk.version}.`,
+          `It runs wherever \`fetch\` does: Node.js ${DOCS_INDEX.sdk.node} or newer, Bun, Deno and edge runtimes, as ES modules or CommonJS. It has no dependencies. This is version ${DOCS_INDEX.sdk.version}.`,
         ),
       ],
     },
@@ -226,6 +242,9 @@ export const DOCS_PAGE_SDK: DocsPage = {
       id: 'client',
       title: 'Make a client',
       blocks: [
+        docsNote(
+          'It runs on a server. In a web page it refuses to start, with `browser_refused`, because anyone who opens the page could read the key: call your own server from the page, and the SDK from there.',
+        ),
         docsText(
           `With nothing given, the client reads the key from \`${DOCS_KEY_ENV}\` and calls our cloud, at \`${DOCS_API_URL}\`. Set \`${DOCS_URL_ENV}\` to reach a server of your own.`,
         ),
@@ -303,6 +322,18 @@ export const DOCS_PAGE_SDK: DocsPage = {
       ],
     },
     {
+      id: 'versions',
+      title: 'Versions',
+      blocks: [
+        docsText(
+          'The SDK follows semantic versioning. A minor version adds methods, optional fields and error codes. A major version is the only one that removes or changes one, or raises the lowest version of Node.js.',
+        ),
+        docsText(
+          'The hosted API keeps every 1.x version working, so a client you installed keeps working while the API grows. <changelogSdk>The SDK changelog</changelogSdk> lists every version and the day it reached npm.',
+        ),
+      ],
+    },
+    {
       id: 'languages',
       title: 'Other languages',
       blocks: [
@@ -319,83 +350,10 @@ export const DOCS_PAGE_SDK: DocsPage = {
   ],
 }
 
-export const DOCS_PAGE_CLI: DocsPage = {
-  slug: 'cli',
-  title: 'Command line',
-  lede: 'Every method of the API as a command, for a terminal or a script.',
-  sections: [
-    {
-      id: 'install',
-      title: 'Get it',
-      blocks: [
-        docsNote(
-          `The command comes with the SDK package, which is not on npm yet. Until it is published, run it from the repository, in \`packages/${DOCS_CLIENT}\`.`,
-        ),
-        docsCode(DOCS_TEXT, DOCS_INDEX.cli.usage),
-      ],
-    },
-    {
-      id: 'login',
-      title: 'Sign in',
-      blocks: [
-        docsText(
-          'Give the key once. It is checked with a request, then saved. On a server of your own, give its address as well, with `--url`. Leave the key out and the command asks for it.',
-        ),
-        docsCode(DOCS_BASH, DOCS_CLI_LOGIN),
-        docsList(
-          `The key and the address are saved in \`${DOCS_CLI_CONFIG_PATH}\`, or under \`$${DOCS_INDEX.cli.configHomeEnv}\` when that is set. Only you can read the file.`,
-          `\`${DOCS_KEY_ENV}\` and \`${DOCS_URL_ENV}\` in the environment win over the saved values, which suits a script or a CI job.`,
-          '`whoami` says who the key belongs to, and `logout` forgets the saved values.',
-        ),
-      ],
-    },
-    {
-      id: 'commands',
-      title: 'Run a command',
-      blocks: [
-        docsText(
-          `A command is \`${DOCS_INDEX.cli.bin} <group> <action>\`, then the id when the method acts on one thing, then the input as flags. A flag is the name of the field with dashes: \`scheduledAt\` is \`--scheduled-at\`.`,
-        ),
-        docsCode(DOCS_BASH, DOCS_INDEX.snippets.cliCommands),
-        docsTable(
-          'How a flag takes its value',
-          ['Field', 'Flag'],
-          [
-            ['Text or a number', '`--subject "Your receipt"`, `--limit 20`'],
-            ['A switch', '`--click-tracking` for yes, `--click-tracking false` for no'],
-            ['A list', '`--to a@example.com,b@example.com`, or the flag once per value'],
-            ['An object', '`--tags \'{"category":"receipt"}\'`, as JSON'],
-          ],
-        ),
-        docsList(
-          '`--json` takes the whole input as one JSON object. A flag beside it wins over the same field in it.',
-          '`--help` after a command lists its flags and marks the ones it needs.',
-          `\`${DOCS_INDEX.cli.bin} <group>\` lists the actions of a group, and \`${DOCS_INDEX.cli.bin} methods\` lists every command.`,
-        ),
-      ],
-    },
-    {
-      id: 'output',
-      title: 'Output',
-      blocks: [
-        docsText(
-          'A command prints the answer of the API as JSON and ends with status 0. When it fails it prints the code and the message of the error on the error stream and ends with status 1, so a script can stop on it.',
-        ),
-        docsCode(DOCS_BASH, `${docsMethodNamed('emails.get')?.example.cli ?? ''} | jq -r .status`),
-      ],
-    },
-    {
-      id: 'every',
-      title: 'Every command',
-      blocks: [docsView(DOCS_VIEWS.COMMANDS)],
-    },
-  ],
-}
-
 export const DOCS_PAGE_MCP: DocsPage = {
   slug: 'mcp',
   title: 'MCP',
-  lede: 'An agent can use the API as tools. Each method is one tool, and the key decides what the agent may do.',
+  lede: 'An agent can use the API as tools, one for each method apart from the few named below, and the key decides what the agent may do.',
   sections: [
     {
       id: 'connect',
@@ -407,6 +365,37 @@ export const DOCS_PAGE_MCP: DocsPage = {
         docsCode(DOCS_JSON, DOCS_MCP_CONFIG),
         docsNote(
           'Give an agent a key of its own. A `sending` key lets it send and nothing else, and revoking the key cuts the agent off.',
+        ),
+        docsText(
+          `A client that starts a program instead of calling an address can run the command line: \`${DOCS_INDEX.cli.mcpServe}\` speaks MCP over standard input and output and passes each message on to this server, with the key of your active profile. The settings of the client then hold no key, and \`${DOCS_INDEX.cli.bin} mcp config <client>\` prints them. <cli>Command line</cli> lists the clients it knows.`,
+        ),
+      ],
+    },
+    {
+      id: 'sign-in',
+      title: 'Sign in from the browser',
+      blocks: [
+        docsText(
+          'A client can also connect with the address alone. The server answers that a sign-in is needed, and the client opens the dashboard in your browser. You choose the workspace and whether it may do everything or only send, then allow it. A key is made for that client, named after it, and handed to it. The key is on the API keys page like any other, and revoking it signs the client out.',
+        ),
+        docsCode(DOCS_BASH, DOCS_MCP_SIGN_IN_COMMAND),
+        docsCode(DOCS_JSON, DOCS_MCP_SIGN_IN_CONFIG),
+        docsTable(
+          'Where a client finds the sign-in',
+          ['What', 'Address'],
+          [
+            ['The protected resource', `\`${API_PATHS.OAUTH_RESOURCE_METADATA_MCP}\``],
+            ['The authorization server', `\`${API_PATHS.OAUTH_SERVER_METADATA}\``],
+            ['Registration', `\`${API_PATHS.DASHBOARD_OAUTH_REGISTER}\``],
+            ['Authorization', `\`${API_PATHS.DASHBOARD_OAUTH_AUTHORIZE}\``],
+            ['Token', `\`${API_PATHS.DASHBOARD_OAUTH_TOKEN}\``],
+          ],
+        ),
+        docsList(
+          'It follows the authorization of the MCP spec: a client registers itself, then signs in with an authorization code and PKCE (S256), as a public client with no secret.',
+          'The scope is `full` or `sending`, and the person can narrow it on the consent page.',
+          'The token is an API key. It does not expire, so there is no refresh token: revoking it ends it.',
+          'A request without a key is answered with 401 and a `WWW-Authenticate` header that names the first address of the table.',
         ),
       ],
     },
@@ -451,7 +440,10 @@ export const DOCS_PAGE_MCP: DocsPage = {
       blocks: [
         docsList(
           `One \`POST\` to \`${API_PATHS.DASHBOARD_MCP}\` carries a JSON-RPC 2.0 message, or a list of them, and the answer is plain JSON.`,
-          `The server speaks the protocol versions ${DASHBOARD_MCP_VERSIONS.map((version) => `\`${version}\``).join(', ')}.`,
+          `The server speaks the protocol versions ${DASHBOARD_MCP_VERSIONS.map((version) => `\`${version}\``).join(', ')}. A request whose \`MCP-Protocol-Version\` header names another one is refused with \`400\`.`,
+          'Each tool carries hints: `readOnlyHint` when it only reads, `destructiveHint` when it overwrites, removes or sends something that cannot be taken back, `idempotentHint` when repeating it changes nothing more, and `openWorldHint` when it reaches beyond the workspace, such as by sending email or calling another service.',
+          `\`_meta\` names the method behind each tool, as \`${DASHBOARD_MCP_METHOD_KEY}\`, and what it does to your data, as \`${DASHBOARD_MCP_EFFECT_KEY}\`: \`read\`, \`write\`, \`send\` or \`destroy\`.`,
+          `A list of messages in one request, a batch, is taken only from a client that speaks ${DASHBOARD_MCP_BATCH_VERSIONS.map((version) => `\`${version}\``).join(' or ')}, and holds at most ${DASHBOARD_MCP_BATCH_MAX} messages. From \`2025-06-18\` on, MCP has no batches. Every tool call in a batch has its own row in the logs and counts as one request.`,
           'It answers `initialize`, `ping`, `tools/list` and `tools/call`. It has tools only: no resources and no prompts.',
         ),
       ],
@@ -461,7 +453,7 @@ export const DOCS_PAGE_MCP: DocsPage = {
       title: 'What is not a tool',
       blocks: [
         docsText(
-          'Closing a workspace is not a tool, so a mistake of a model cannot wipe one. The assistant and its kept chats are not tools either: the assistant is not one of its own tools.',
+          'Three groups of methods are not tools. Closing a workspace is not one, so a mistake of a model cannot wipe one. Changing the settings of a server of your own is not one either: a key belongs to one workspace, and those settings govern them all. And the assistant and its kept chats are not tools, since the assistant is not one of its own tools.',
         ),
       ],
     },

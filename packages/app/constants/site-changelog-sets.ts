@@ -1,0 +1,69 @@
+import type {
+  SiteChangelogAreas,
+  SiteChangelogFilters,
+  SiteChangelogKinds,
+  SiteChangelogTracks,
+} from '@/types/interfaces/site-changelog'
+import type { HomepageSiteLink } from '@/types/interfaces/homepage'
+import { Package, TerminalWindow } from '@phosphor-icons/react'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { m } from '@repo/messages/paraglide/messages'
+import { fillPath } from '@repo/api/constants/paths'
+
+export const SITE_CHANGELOG_TRACKS: SiteChangelogTracks = {
+  PLATFORM: 'platform',
+  SDK: 'sdk',
+  CLI: 'cli',
+}
+
+export const SITE_CHANGELOG_KINDS: SiteChangelogKinds = {
+  BREAKING: 'breaking',
+  NEW: 'new',
+  IMPROVED: 'improved',
+  FIXED: 'fixed',
+}
+
+export const SITE_CHANGELOG_AREAS: SiteChangelogAreas = {
+  EMAILS: 'emails',
+  TEMPLATES: 'templates',
+  BROADCASTS: 'broadcasts',
+  AUDIENCES: 'audiences',
+  AUTOMATIONS: 'automations',
+  AGENTS: 'agents',
+  DEVELOPERS: 'developers',
+  OPERATIONS: 'operations',
+  HOSTING: 'hosting',
+  SITE: 'site',
+}
+
+export const SITE_CHANGELOG_FILTERS: SiteChangelogFilters = {
+  ...SITE_CHANGELOG_AREAS,
+  ALL: 'all',
+}
+
+export const SITE_CHANGELOG_SECONDS_PER_MINUTE: number = 60
+
+export const SITE_CHANGELOG_SDK_PATH: string = fillPath(APP_PATHS.CHANGELOG_TRACK, {
+  track: SITE_CHANGELOG_TRACKS.SDK,
+})
+
+export const SITE_CHANGELOG_CLI_PATH: string = fillPath(APP_PATHS.CHANGELOG_TRACK, {
+  track: SITE_CHANGELOG_TRACKS.CLI,
+})
+
+export const SITE_CHANGELOG_TRACK_LINKS: HomepageSiteLink[] = [
+  {
+    id: 'changelog-sdk',
+    title: () => m['homepage.pages.changelogSdkTitle'](),
+    lede: () => m['homepage.pages.changelogSdkLede'](),
+    icon: Package,
+    to: SITE_CHANGELOG_SDK_PATH,
+  },
+  {
+    id: 'changelog-cli',
+    title: () => m['homepage.pages.changelogCliTitle'](),
+    lede: () => m['homepage.pages.changelogCliLede'](),
+    icon: TerminalWindow,
+    to: SITE_CHANGELOG_CLI_PATH,
+  },
+]

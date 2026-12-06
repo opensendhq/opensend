@@ -3,6 +3,7 @@ import type { HexColor } from '#ui/types/types/lib'
 import type { MenuSectionReset } from '#ui/types/interfaces/ui'
 import type { TimePreset, TimeRange } from '@repo/api/types/types/ranges'
 import type { AreaVariant } from '#ui/types/types/dither-kit'
+import type { ControlTriggerSize, ControlTriggerWidth } from '#ui/types/types/ui'
 import type { ReactNode } from 'react'
 
 export interface ActivityAreaProps {
@@ -84,7 +85,8 @@ export interface TimeRangeOptionsProps {
 export interface TimeRangeFilterProps extends TimeRangeOptionsProps {
   label: string
   text?: string
-  compact?: boolean
+  size?: ControlTriggerSize
+  width?: ControlTriggerWidth
 }
 
 export interface TimeRangeSpan {

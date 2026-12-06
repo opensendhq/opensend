@@ -6,7 +6,7 @@ import { TabIndicator } from '@repo/ui/components/tab-indicator'
 import { SHELL_NAV_INDICATOR_CLASS } from '@repo/ui/constants/shell'
 import { TAB_INDICATOR_VARIANTS } from '@repo/ui/constants/ui'
 import { useEffect, useRef } from 'react'
-import { Link } from 'react-router'
+import { PageLink } from '@repo/ui/components/page-link'
 
 export function DocsNavRow({ item, path, onNavigate }: DocsNavRowProps) {
   const active = item.to === path
@@ -17,7 +17,7 @@ export function DocsNavRow({ item, path, onNavigate }: DocsNavRowProps) {
   }, [active])
 
   return (
-    <Link
+    <PageLink
       ref={row}
       to={item.to}
       aria-current={active ? 'page' : undefined}
@@ -38,6 +38,6 @@ export function DocsNavRow({ item, path, onNavigate }: DocsNavRowProps) {
           <span className="sr-only">{m['docs.nav.outside']()}</span>
         </>
       ) : null}
-    </Link>
+    </PageLink>
   )
 }

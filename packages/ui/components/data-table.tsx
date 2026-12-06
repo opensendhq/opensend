@@ -1,14 +1,14 @@
-import type { DataTableProps } from '#ui/types/interfaces/ui'
-import { SelectionBulkBar } from '#ui/components/selection-bulk-bar'
-import { Pagination } from '#ui/components/pagination'
-import { useDataTable } from '#ui/hooks/use-data-table'
-import { cn } from '#ui/lib/utils'
-import { stepFocus } from '#ui/lib/focus-step'
-import { DATA_TABLE_ROW_LINK_SELECTOR } from '#ui/constants/focus'
-import { TABLE_STAMPED_CLASS } from '#ui/constants/tones'
+import { DataTableEmptyState } from '#ui/components/data-table/data-table-empty-state'
 import { DataTableHead } from '#ui/components/data-table/data-table-head'
 import { DataTableBody } from '#ui/components/data-table/data-table-body'
-import { DataTableEmptyState } from '#ui/components/data-table/data-table-empty-state'
+import { SelectionBulkBar } from '#ui/components/selection-bulk-bar'
+import { DATA_TABLE_ROW_LINK_SELECTOR } from '#ui/constants/focus'
+import type { DataTableProps } from '#ui/types/interfaces/ui'
+import { TABLE_STAMPED_CLASS } from '#ui/constants/tones'
+import { useDataTable } from '#ui/hooks/use-data-table'
+import { Pagination } from '#ui/components/pagination'
+import { stepFocus } from '#ui/lib/focus-step'
+import { cn } from '#ui/lib/utils'
 
 export function DataTable<T>(props: DataTableProps<T>) {
   const {
@@ -69,12 +69,17 @@ export function DataTable<T>(props: DataTableProps<T>) {
             )}
             onKeyDown={(event) => stepFocus(event, DATA_TABLE_ROW_LINK_SELECTOR)}
           >
-            <DataTableHead columns={columns} selection={selection} fill={fill} />
-            <DataTableBody table={props} waiting={waiting} picking={picking} ghostRows={ghostRows} />
+            <DataTableHead columns={columns} selection={selection} fill={fill} gridded={gridded} />
+            <DataTableBody
+              table={props}
+              waiting={waiting}
+              picking={picking}
+              ghostRows={ghostRows}
+            />
           </table>
         </div>
         {showingSlot && (
-          <div className="flex min-h-0 flex-1 flex-col border-t">
+          <div className="flex min-h-0 flex-1 flex-col">
             <DataTableEmptyState table={props} failed={failed} />
           </div>
         )}

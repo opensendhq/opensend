@@ -7,6 +7,7 @@ import {
   OPENSEND_MS_PER_SECOND,
   OPENSEND_SIGNATURE_BODY,
   OPENSEND_SIGNATURE_MISSING,
+  OPENSEND_SIGNATURE_NO_SECRET,
   OPENSEND_SIGNATURE_OLD,
   OPENSEND_SIGNATURE_PAIR,
   OPENSEND_SIGNATURE_PART,
@@ -67,6 +68,7 @@ export const verifyWebhook = async (check: OpenSendWebhookCheck): Promise<OpenSe
   const drift = Math.abs((check.now ?? Date.now()) / OPENSEND_MS_PER_SECOND - at)
   if (drift > tolerance) throw refused(OPENSEND_SIGNATURE_OLD)
 
+  if (!check.secret) throw refused(OPENSEND_SIGNATURE_NO_SECRET)
   const key = await crypto.subtle.importKey(
     'raw',
     new TextEncoder().encode(check.secret),

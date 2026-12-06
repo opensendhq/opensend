@@ -5,6 +5,7 @@ import {
   DASHBOARD_SIGN_IN_DESCRIPTION,
   DASHBOARD_SIGN_IN_ENTER_KEY,
   DASHBOARD_SIGN_IN_HEADING,
+  DASHBOARD_SIGN_IN_PASSWORD_HEADING,
   DASHBOARD_SIGN_IN_OFF,
   DASHBOARD_SIGN_IN_PASSWORD_ACTION,
   DASHBOARD_SIGN_IN_PASSWORD_DESCRIPTION,
@@ -54,7 +55,13 @@ export function DashboardSignIn() {
 
   return (
     <DashboardSignInFrame
-      title={coding ? DASHBOARD_SIGN_IN_CODE_TITLE : DASHBOARD_SIGN_IN_HEADING}
+      title={
+        coding
+          ? DASHBOARD_SIGN_IN_CODE_TITLE
+          : withPassword
+            ? DASHBOARD_SIGN_IN_PASSWORD_HEADING
+            : DASHBOARD_SIGN_IN_HEADING
+      }
       description={coding ? `We sent it to ${state.email.trim().toLowerCase()}.` : intro}
     >
       <div role="alert" className="flex flex-col gap-2 empty:hidden">

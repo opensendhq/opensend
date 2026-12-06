@@ -100,6 +100,23 @@ export interface FigureTabsProps<T extends string = string> {
   'aria-label': string
 }
 
+export interface FigureLinkItem {
+  value: string
+  label: ReactNode
+  href: string
+  icon: ComponentType<ToneIconProps>
+  meta?: ReactNode
+}
+
+export interface FigureLinksProps {
+  items: FigureLinkItem[]
+  value: string
+  tone?: FeatureTone
+  keepLabels?: boolean
+  className?: string
+  'aria-label': string
+}
+
 export interface ToneTileProps {
   icon: ComponentType<ToneIconProps>
   tone?: FeatureTone

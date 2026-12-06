@@ -185,6 +185,7 @@ export const forgetChat = async (context: DashboardContext, input: z.output<type
 }
 
 export const askChats = defineDashboardMethod({
+  person: true,
   namespace: DASHBOARD_NAMESPACES.ASK,
   call: DASHBOARD_CALLS.CHATS,
   title: 'List chats',
@@ -200,6 +201,7 @@ export const askChats = defineDashboardMethod({
 })
 
 export const askChat = defineDashboardMethod({
+  person: true,
   namespace: DASHBOARD_NAMESPACES.ASK,
   call: DASHBOARD_CALLS.CHAT,
   title: 'Retrieve chat',
@@ -215,6 +217,7 @@ export const askChat = defineDashboardMethod({
 })
 
 export const askSave = defineDashboardMethod({
+  person: true,
   namespace: DASHBOARD_NAMESPACES.ASK,
   call: DASHBOARD_CALLS.SAVE,
   title: 'Keep chat',
@@ -239,6 +242,7 @@ export const askSave = defineDashboardMethod({
 })
 
 export const askForget = defineDashboardMethod({
+  person: true,
   namespace: DASHBOARD_NAMESPACES.ASK,
   call: DASHBOARD_CALLS.FORGET,
   title: 'Forget chat',

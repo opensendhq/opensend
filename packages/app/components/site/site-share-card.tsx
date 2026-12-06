@@ -1,4 +1,4 @@
-import { BLOG_COVER_ART_CLASS, BLOG_COVER_CELL, BLOG_COVER_FIELD_CLASS } from '@/constants/blog-covers'
+import { SiteShareGround } from '@/components/site/site-share-ground'
 import {
   SHARE_CARD_BRAND_CLASS,
   SHARE_CARD_LABEL_CLASS,
@@ -11,26 +11,11 @@ import {
 } from '@/constants/site-share'
 import type { SiteShareCardProps } from '@/types/interfaces/site-share'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
-import { PixelField } from '@repo/ui/components/pixel-field'
 import { ProductLogo } from '@repo/ui/components/product-logo'
-import { PIXEL_PATTERNS } from '@repo/ui/constants/pixel'
-import { cn } from '@repo/ui/lib/utils'
 
 export function SiteShareCard({ card, className }: SiteShareCardProps) {
   return (
-    <div
-      data-share-card={card.id}
-      data-tone={card.tone}
-      className={cn(BLOG_COVER_ART_CLASS, className)}
-    >
-      <div aria-hidden className={BLOG_COVER_FIELD_CLASS}>
-        <PixelField
-          pattern={PIXEL_PATTERNS.CLOUD}
-          cell={BLOG_COVER_CELL}
-          seed={card.seed}
-          alive={false}
-        />
-      </div>
+    <SiteShareGround card={card} className={className}>
       <div className={SHARE_CARD_PLATE_CLASS}>
         <div className={SHARE_CARD_BRAND_CLASS}>
           <ProductLogo label={PRODUCT_NAME} className={SHARE_CARD_LOGO_CLASS} />
@@ -47,6 +32,6 @@ export function SiteShareCard({ card, className }: SiteShareCardProps) {
         </p>
         {card.lede ? <p className={SHARE_CARD_LEDE_CLASS}>{card.lede}</p> : null}
       </div>
-    </div>
+    </SiteShareGround>
   )
 }

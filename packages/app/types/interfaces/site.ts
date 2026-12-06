@@ -11,12 +11,22 @@ export interface SitePageProps {
   children: ReactNode
 }
 
+export interface SiteHeroTag {
+  icon: ComponentType<ToneIconProps>
+  label: string
+}
+
 export interface SiteHeroProps {
   lead: string
   rest: string
   docs?: string
   soon?: boolean
   aside?: ReactNode
+  wideAside?: boolean
+  tag?: SiteHeroTag
+  actions?: ReactNode
+  steady?: boolean
+  swapKey?: string
   children?: ReactNode
 }
 
@@ -100,6 +110,12 @@ export interface SiteGateProps {
 }
 
 export type SitePageView = LazyExoticComponent<ComponentType>
+
+export interface SitePageModule {
+  default: ComponentType
+}
+
+export type SitePageLoader = () => Promise<SitePageModule>
 
 export interface SiteStateProps {
   code: string

@@ -97,7 +97,7 @@ const NavigationMenuViewport = React.forwardRef<
       data-nav-frame
       className={cn(
         EDGE_SURFACE_CLASS,
-        'nav-liquid h-(--radix-navigation-menu-viewport-height) md:w-(--radix-navigation-menu-viewport-width) translate-x-(--nav-panel-x) duration-(--nav-panel-duration) ease-(--nav-panel-ease) relative mt-4 w-full overflow-hidden transition-[width,height,translate] md:box-content',
+        'nav-liquid h-(--radix-navigation-menu-viewport-height) md:w-(--radix-navigation-menu-viewport-width) translate-x-(--nav-panel-x) relative mt-4 w-full overflow-hidden transition-[width,height,translate] md:box-content',
         className,
       )}
       ref={ref}

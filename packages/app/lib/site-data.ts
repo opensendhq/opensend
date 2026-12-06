@@ -1,12 +1,14 @@
 import { BLOG_LANGUAGE, BLOG_SCHEMA_CONTEXT } from '@/constants/blog'
 import { HOMEPAGE_CENTS_PER_UNIT, HOMEPAGE_PRICE_FORMAT } from '@/constants/homepage'
 import {
+  SITE_META_CODE_LANGUAGE,
+  SITE_META_CODE_RUNTIMES,
   SITE_META_PRICE_DIGITS,
   SITE_META_SOFTWARE_CATEGORY,
   SITE_META_SOFTWARE_SYSTEM,
 } from '@/constants/site-meta'
 import type { BlogStructuredData } from '@/types/interfaces/blog'
-import type { SiteCrumb, SitePageEntry } from '@/types/interfaces/site-meta'
+import type { SiteCrumb, SitePageEntry, SiteSoftwareEntry } from '@/types/interfaces/site-meta'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { DASHBOARD_PLAN_ORDER, DASHBOARD_PLANS } from '@repo/api/constants/dashboard-plans'
 import {
@@ -82,6 +84,32 @@ export const sitePage = (page: SitePageEntry): Record<string, unknown> =>
     primaryImageOfPage: page.image,
     image: page.image,
     breadcrumb: page.crumbed ? { '@id': siteNamed(page.path, 'crumbs') } : null,
+    dateModified: page.modified ?? null,
+  })
+
+export const siteSourceCode = (entry: SiteSoftwareEntry): Record<string, unknown> =>
+  siteFilled({
+    '@type': 'SoftwareSourceCode',
+    '@id': siteNamed(entry.path, 'software'),
+    name: entry.name,
+    version: entry.version,
+    description: entry.description,
+    programmingLanguage: SITE_META_CODE_LANGUAGE,
+    runtimePlatform: SITE_META_CODE_RUNTIMES,
+    url: siteAbsolute(entry.path),
+    publisher: { '@id': siteNamed(APP_PATHS.HOME, 'organization') },
+  })
+
+export const siteCommandLine = (entry: SiteSoftwareEntry): Record<string, unknown> =>
+  siteFilled({
+    '@type': 'SoftwareApplication',
+    '@id': siteNamed(entry.path, 'software'),
+    name: entry.name,
+    softwareVersion: entry.version,
+    description: entry.description,
+    applicationCategory: SITE_META_SOFTWARE_CATEGORY,
+    url: siteAbsolute(entry.path),
+    publisher: { '@id': siteNamed(APP_PATHS.HOME, 'organization') },
   })
 
 export const siteSoftware = (description: string): Record<string, unknown> =>

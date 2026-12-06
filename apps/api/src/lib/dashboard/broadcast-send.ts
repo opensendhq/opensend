@@ -34,6 +34,7 @@ import { topicAllows } from '#api/lib/dashboard/topics'
 import { emailPlain } from '#api/lib/dashboard/email-shape'
 import { handOverMany } from '#api/lib/dashboard/hand-over'
 import { countMetric } from '#api/lib/dashboard/metrics'
+import { sandboxOutcomeOf } from '#api/lib/dashboard/sandbox'
 import { filledSlots, slotsIn } from '#api/lib/dashboard/slots'
 import type {
   DashboardBroadcastRow,
@@ -138,12 +139,14 @@ const letterFor = async (
   }
 }
 
+const simulatedOnly = (readers: DashboardContactRow[]): boolean =>
+  readers.every((contact) => sandboxOutcomeOf(contact.email) !== null)
+
 export const advanceBroadcast = async (
   store: DashboardStore,
   ports: DashboardPorts,
   broadcast: DashboardBroadcastRow,
 ): Promise<DashboardBroadcastRow> => {
-  if (!ports.deliverMany) return broadcast
   const now = ports.now()
   const workspace = await workspaceNow(store, now, broadcast.workspaceId)
   const room = workspace
@@ -170,6 +173,7 @@ export const advanceBroadcast = async (
   const readers = broadcast.topicId
     ? page.rows.filter((contact) => topicAllows(topic, contact))
     : page.rows
+  if (!ports.deliverMany && !simulatedOnly(readers)) return broadcast
   const fallbacks = propertyFallbacks(await propertiesOf(store, broadcast.workspaceId))
   const batch = await Promise.all(
     readers.map((contact) => letterFor(ports, broadcast, contact, now, replyTo, fallbacks)),
@@ -220,7 +224,6 @@ export const advanceDueBroadcasts = async (
   store: DashboardStore,
   ports: DashboardPorts,
 ): Promise<number> => {
-  if (!ports.deliverMany) return 0
   const now = ports.now()
   const waiting = [
     ...(await store.findMany(

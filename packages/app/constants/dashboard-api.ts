@@ -14,7 +14,7 @@ import type {
 } from '@/types/types/design-system-api'
 import { BookOpenText, Code, Package, Robot } from '@phosphor-icons/react'
 import { DASHBOARD_NAMESPACES } from '@repo/api/constants/dashboard-sets'
-import type { SegmentedTabItem } from '@repo/ui/types/types/ui'
+import type { PageTabItem } from '@repo/ui/types/types/ui'
 
 export const DASHBOARD_API_SECTIONS: Record<string, DashboardApiSection> = {
   [DASHBOARD_SCREENS.EMAILS]: { title: 'Emails API', namespaces: [DASHBOARD_NAMESPACES.EMAILS] },
@@ -113,7 +113,7 @@ export const DASHBOARD_API_TABS: DashboardApiTabs = {
   MCP: 'mcp',
 }
 
-export const DASHBOARD_API_TAB_ITEMS: SegmentedTabItem<DashboardApiTab>[] = [
+export const DASHBOARD_API_TAB_ITEMS: PageTabItem<DashboardApiTab>[] = [
   { value: DASHBOARD_API_TABS.GUIDE, label: 'Guide', icon: BookOpenText },
   { value: DASHBOARD_API_TABS.API, label: 'API', icon: Code },
   { value: DASHBOARD_API_TABS.SDKS, label: 'SDKs', icon: Package },

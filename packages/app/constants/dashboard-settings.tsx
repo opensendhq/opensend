@@ -26,11 +26,9 @@ import { Badge } from '@repo/ui/components/badge'
 import { EntityAvatar } from '@repo/ui/components/entity-avatar'
 import { MetaChip } from '@repo/ui/components/meta-chip'
 import { Progress } from '@repo/ui/components/progress'
-import { CODE_SAMPLE_LANGUAGES } from '@repo/ui/constants/code-samples'
 import { DATA_CELL_KINDS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
-import type { CodeSample } from '@repo/ui/types/interfaces/code-samples'
-import type { CodeSampleLanguage } from '@repo/ui/types/types/code-samples'
 import type { DataColumn, SegmentedTabItem } from '@repo/ui/types/types/ui'
+import { DOCS_INDEX } from '@/constants/docs-index.generated'
 
 export const dashboardSettingsCount = (value: number): string =>
   value.toLocaleString('en-US')
@@ -460,76 +458,9 @@ export const DASHBOARD_SETTINGS_CONNECTIONS: DashboardSettingsConnection[] = [
   },
 ]
 
-export const DASHBOARD_SETTINGS_CLI_INSTALL: string = `curl -fsSL https://cli.example.com/install.sh | sh
-mailer login
-mailer emails send --to grace@example.com --subject "Welcome aboard"`
-
-export const DASHBOARD_SETTINGS_SDK_SAMPLES: CodeSample[] = [
-  {
-    language: CODE_SAMPLE_LANGUAGES.TYPESCRIPT,
-    code: `const { data, error } = await mail.emails.send({
-  from: 'Acme <hello@mail.example.com>',
-  to: ['grace@example.com'],
-  subject: 'Welcome aboard',
-  html: '<p>Your account is ready.</p>',
-})`,
-  },
-  {
-    language: CODE_SAMPLE_LANGUAGES.PYTHON,
-    code: `email = mail.emails.send(
-    from_="Acme <hello@mail.example.com>",
-    to=["grace@example.com"],
-    subject="Welcome aboard",
-    html="<p>Your account is ready.</p>",
-)`,
-  },
-  {
-    language: CODE_SAMPLE_LANGUAGES.RUBY,
-    code: `email = mail.emails.send(
-  from: "Acme <hello@mail.example.com>",
-  to: ["grace@example.com"],
-  subject: "Welcome aboard",
-  html: "<p>Your account is ready.</p>"
-)`,
-  },
-  {
-    language: CODE_SAMPLE_LANGUAGES.PHP,
-    code: `$email = $mail->emails->send(
-    from: 'Acme <hello@mail.example.com>',
-    to: ['grace@example.com'],
-    subject: 'Welcome aboard',
-    html: '<p>Your account is ready.</p>',
-);`,
-  },
-  {
-    language: CODE_SAMPLE_LANGUAGES.GO,
-    code: `email, err := mail.Emails.Send(ctx, map[string]any{
-    "from":    "Acme <hello@mail.example.com>",
-    "to":      []string{"grace@example.com"},
-    "subject": "Welcome aboard",
-    "html":    "<p>Your account is ready.</p>",
-})`,
-  },
-  {
-    language: CODE_SAMPLE_LANGUAGES.JAVA,
-    code: `Map<String, Object> email = mail.emails().send(Map.of(
-    "from", "Acme <hello@mail.example.com>",
-    "to", List.of("grace@example.com"),
-    "subject", "Welcome aboard",
-    "html", "<p>Your account is ready.</p>"
-));`,
-  },
-  {
-    language: CODE_SAMPLE_LANGUAGES.CSHARP,
-    code: `var email = await mail.Emails.SendAsync(new Dictionary<string, object>
-{
-    ["from"] = "Acme <hello@mail.example.com>",
-    ["to"] = new[] { "grace@example.com" },
-    ["subject"] = "Welcome aboard",
-    ["html"] = "<p>Your account is ready.</p>",
-});`,
-  },
-]
-
-export const DASHBOARD_SETTINGS_SDK_DEFAULT: CodeSampleLanguage =
-  CODE_SAMPLE_LANGUAGES.TYPESCRIPT
+export const dashboardSettingsCliCommands = (published: boolean): string =>
+  [
+    ...(published ? [`npm install --global ${DOCS_INDEX.cli.package}`] : []),
+    `${DOCS_INDEX.cli.bin} login`,
+    `${DOCS_INDEX.cli.bin} emails send --from "Acme <hello@mail.example.com>" --to grace@example.com --subject "Welcome aboard" --text "Your account is ready."`,
+  ].join('\n')

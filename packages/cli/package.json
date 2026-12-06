@@ -1,0 +1,41 @@
+{
+  "name": "@open-send/cli",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Every action of the API as a command, with profiles, sign-in and an MCP bridge.",
+  "engines": {
+    "node": ">=20.3.0"
+  },
+  "bin": {
+    "opensend": "./bin/opensend.ts"
+  },
+  "exports": {
+    "./run": "./lib/run.ts",
+    "./help": "./lib/help.ts",
+    "./names": "./lib/names.ts",
+    "./constants/*": "./constants/*.ts",
+    "./types/*": "./types/*.ts",
+    "./package.json": "./package.json"
+  },
+  "imports": {
+    "#cli/*": "./*.ts"
+  },
+  "scripts": {
+    "typecheck": "../../node_modules/.bin/tsgo --noEmit -p tsconfig.json",
+    "cli:remove": "rm -rf ./package",
+    "cli:create-package": "mkdir package",
+    "cli:copy": "cp -R ./prebuild/. ./package && cp ../../LICENSE ./package/LICENSE",
+    "cli:bundle": "bun build bin/opensend.ts --target=node --banner='#!/usr/bin/env node' --outfile=package/opensend.js && chmod 755 ./package/opensend.js",
+    "cli:npm": "bun run typecheck && (cd ../../apps/api && bun test --timeout 30000 test/cli.test.ts) && bun run cli:remove && bun run cli:create-package && bun run cli:copy && bun run cli:bundle && (cd package && npm pack --dry-run)",
+    "cli:pack": "cd ./package && bun pm pack"
+  },
+  "devDependencies": {
+    "@open-send/opensend": "workspace:*",
+    "@repo/api": "workspace:*",
+    "@repo/tsconfig": "workspace:*",
+    "@types/bun": "1.4.2",
+    "@types/node": "^22.15.3",
+    "typescript": "^5.8.3"
+  }
+}

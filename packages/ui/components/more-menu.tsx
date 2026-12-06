@@ -3,11 +3,17 @@ import { CaretDown, DotsThree } from '@phosphor-icons/react'
 import type { MoreMenuProps } from '#ui/types/interfaces/ui'
 import { MoreMenuSplit } from '#ui/components/more-menu/more-menu-split'
 import { Spinner } from '#ui/components/spinner'
-import { SELECT_CARET_CLASS } from '#ui/constants/ui'
+import {
+  CONTROL_TRIGGER_ICON_CLASS,
+  CONTROL_TRIGGER_ICON_ONLY_CLASSES,
+  CONTROL_TRIGGER_SIZES,
+  CONTROL_TRIGGER_WIDTHS,
+  SELECT_CARET_CLASS,
+} from '#ui/constants/ui'
 import { Hint } from '#ui/components/hint'
 import { m } from '@repo/messages/paraglide/messages'
 import { cn } from '#ui/lib/utils'
-import { filterTriggerClass } from '#ui/lib/filter-trigger-label'
+import { controlTriggerVariants } from '#ui/lib/control-trigger'
 import { ShellMenuSlotContext } from '#ui/lib/shell-menu-slot-context'
 import { use } from 'react'
 import { createPortal } from 'react-dom'
@@ -25,6 +31,8 @@ export function MoreMenu({
   const slot = use(ShellMenuSlotContext)
   const placed = header && slot !== undefined
 
+  const size = placed ? CONTROL_TRIGGER_SIZES.SM : CONTROL_TRIGGER_SIZES.MD
+
   const menu = (
     <DropdownMenu>
       {action ? (
@@ -34,18 +42,15 @@ export function MoreMenu({
           <DropdownMenuTrigger
             aria-label={iconOnly ? name : undefined}
             aria-busy={busy || undefined}
-            className={filterTriggerClass(
-              cn(
-                placed && 'h-8',
-                iconOnly && 'justify-center gap-0 px-0',
-                iconOnly && (placed ? 'w-8' : 'w-9'),
-              ),
+            className={cn(
+              controlTriggerVariants({ size, width: CONTROL_TRIGGER_WIDTHS.FIT }),
+              iconOnly && CONTROL_TRIGGER_ICON_ONLY_CLASSES[size],
             )}
           >
             {busy ? (
               <Spinner className="size-3.5" />
             ) : (
-              <DotsThree weight="bold" className="size-3.5 shrink-0" />
+              <DotsThree weight="bold" className={CONTROL_TRIGGER_ICON_CLASS} />
             )}
             {iconOnly ? null : <span className="truncate">{name}</span>}
             {iconOnly ? null : <CaretDown aria-hidden className={SELECT_CARET_CLASS} />}

@@ -1,6 +1,8 @@
 import {
   DASHBOARD_COLLECTIONS,
+  DASHBOARD_EFFECTS,
   DASHBOARD_ERROR_CODES,
+  DASHBOARD_HTTP_METHODS,
   DASHBOARD_KEY_ACCESS,
   DASHBOARD_MEMBER_ROLES,
   DASHBOARD_SCOPES,
@@ -17,7 +19,9 @@ import type {
 } from '#api/types/interfaces/dashboard'
 import type {
   DashboardCollection,
+  DashboardEffect,
   DashboardErrorCode,
+  DashboardHttpMethod,
   DashboardKeyAccessLevel,
   DashboardMemberRole,
   DashboardScope,
@@ -26,6 +30,8 @@ import type {
 import type { DashboardLimitId } from '#api/types/types/dashboard'
 import type { ErrorType } from '#api/types/types/rest'
 import type { TrpcCode } from '#api/types/types/ui-error'
+import { APP_PATHS } from '#api/constants/app-paths'
+import type { DashboardServerIcon, DashboardToolHints } from '#api/types/interfaces/dashboard-surfaces'
 
 export const DASHBOARD_STORE_KINDS: DashboardStoreKinds = {
   MEMORY: 'memory',
@@ -198,6 +204,7 @@ export const DASHBOARD_SEARCH_FIELDS: Record<DashboardCollection, readonly strin
   [DASHBOARD_COLLECTIONS.IMAGES]: ['source'],
   [DASHBOARD_COLLECTIONS.SERVER]: [],
   [DASHBOARD_COLLECTIONS.SANDBOX_RUNS]: [],
+  [DASHBOARD_COLLECTIONS.OAUTH_GRANTS]: [],
 }
 
 export const DASHBOARD_ERROR_STATUS: Record<DashboardErrorCode, number> = {
@@ -355,7 +362,57 @@ export const DASHBOARD_CAMEL_HUMP: RegExp = /([A-Z])/g
 
 export const DASHBOARD_RPC_VERSION: string = '2.0'
 
-export const DASHBOARD_MCP_VERSIONS: readonly string[] = ['2025-06-18', '2025-03-26', '2024-11-05']
+export const DASHBOARD_MCP_VERSIONS: readonly string[] = [
+  '2025-11-25',
+  '2025-06-18',
+  '2025-03-26',
+  '2024-11-05',
+]
+
+export const DASHBOARD_MCP_VERSION_HEADER: string = 'mcp-protocol-version'
+
+export const DASHBOARD_MCP_BATCH_VERSIONS: string[] = ['2025-03-26', '2024-11-05']
+
+export const DASHBOARD_MCP_BATCH_MAX: number = 20
+
+export const DASHBOARD_MCP_BATCH_REFUSED: string =
+  'MCP has no batches from protocol version 2025-06-18 on. Send one message in each request.'
+
+export const DASHBOARD_MCP_BATCH_TOO_LONG: string = `A batch holds at most ${DASHBOARD_MCP_BATCH_MAX} messages. Send the rest in another request.`
+
+export const DASHBOARD_MCP_QUIET_STATUSES: number[] = [202, 405]
+
+export const DASHBOARD_MCP_EFFECT_KEY: string = `${PRODUCT_SLUG}/effect`
+
+export const DASHBOARD_JSON_SCHEMA_DIALECT_KEY: string = '$schema'
+
+export const DASHBOARD_EFFECT_HINTS: Record<DashboardEffect, DashboardToolHints> = {
+  [DASHBOARD_EFFECTS.READ]: { destructive: false, idempotent: true, openWorld: false },
+  [DASHBOARD_EFFECTS.WRITE]: { destructive: false, idempotent: false, openWorld: false },
+  [DASHBOARD_EFFECTS.SEND]: { destructive: true, idempotent: false, openWorld: true },
+  [DASHBOARD_EFFECTS.DESTROY]: { destructive: true, idempotent: true, openWorld: false },
+}
+
+export const DASHBOARD_REPLACE_HINTS: DashboardToolHints = {
+  destructive: true,
+  idempotent: true,
+  openWorld: false,
+}
+
+export const DASHBOARD_REPLACING_VERBS: DashboardHttpMethod[] = [
+  DASHBOARD_HTTP_METHODS.PATCH,
+  DASHBOARD_HTTP_METHODS.DELETE,
+]
+
+export const DASHBOARD_SVG_TYPE: string = 'image/svg+xml'
+
+export const DASHBOARD_PNG_TYPE: string = 'image/png'
+
+export const dashboardMcpIcons = (appUrl: string): DashboardServerIcon[] => [
+  { src: `${appUrl}${APP_PATHS.FAVICON_VECTOR}`, mimeType: DASHBOARD_SVG_TYPE, sizes: ['any'] },
+  { src: `${appUrl}${APP_PATHS.BRAND_ICON_SMALL}`, mimeType: DASHBOARD_PNG_TYPE, sizes: ['192x192'] },
+  { src: `${appUrl}${APP_PATHS.BRAND_ICON}`, mimeType: DASHBOARD_PNG_TYPE, sizes: ['512x512'] },
+]
 
 export const DASHBOARD_MCP_NOTIFICATION_PREFIX: string = 'notifications/'
 

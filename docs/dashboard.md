@@ -8,52 +8,42 @@ switched on.
 
 ```bash
 bun run dev                # the web app and the API, each in its own pane, data in a local SQLite database
-DASHBOARD_DB=0 bun run dev # the same, data kept in memory and gone at every restart
 bun run dev:dashboard      # the same two in one terminal, with no panes
-bun run dev:remote         # one terminal, on the real database on Cloudflare (see below)
 ```
 
 `bun run dev` opens mprocs (`bunx mprocs@0.9.6`, the version the owner's `website` project
-pins), and `mprocs.yaml` lists its panes, each named with its port (rule 15). `web 4444`
-and `api 2222` start by themselves. `api remote 2222` and `api memory 2222` wait to be started
-in place of `api 2222`. A pane is restarted alone, which one terminal cannot do. The owner asked
+pins), and `mprocs.yaml` lists its two panes, each named with its port (rule 15): `web 1111`
+and `api 2222`. The owner removed the other two on 2026-12-06 (an API on the real database and
+one with its data in memory) and asked that nothing offer a way to run them again. A pane is
+restarted alone, which one terminal cannot do. The owner asked
 on 2026-12-05 why the command did not open the apps the way `website` does, and it has since.
 `bun run dev:dashboard` is the runner it replaced (`scripts/dev-dashboard.sh`): both processes
 in one terminal, for a shell that cannot draw panes.
 
-Open `http://localhost:4444` and sign in with any email address. While no mail service is set in
+Open `http://localhost:1111` and sign in with any email address. While no mail service is set in
 envless, no email is sent: the sign-in page fills the code in by itself and shows it in a note, so
 Enter twice is enough. Once `NEXTMAIL_API_KEY` and `MAIL_FROM` have values there, the code comes by
 email instead. A new address gets a new, empty workspace.
 There is no demo data.
 
-The web app listens on `DASHBOARD_PORT` (4444) and the API on `API_PORT` (2222), both from
+The web app listens on `DASHBOARD_PORT` (1111) and the API on `API_PORT` (2222), both from
 `scripts/ports.sh`. To start one side alone: `bun run dev` in `apps/web`, and
-`bun run dev:dashboard`, `bun run dev:dashboard:memory` or `bun run dev:dashboard:remote` in
-`apps/api`.
+`bun run dev:dashboard` in `apps/api`.
 
-Every command but the last keeps its data local. They need no Cloudflare login and use no remote
-binding: the Worker runs under `wrangler dev` with one local D1 database and one local R2 bucket
-for the copies of images, both kept under `apps/api/.wrangler` (the `local` environment of the
-config), or with no binding at all (the `memory` environment, where the copies are kept in memory
-too). They read the `local` values of envless.
-
-`bun run dev:remote` runs the same local Worker on the real database (the `remote` environment,
-whose binding has `"remote": true`), with the `prod` values of envless, so with the secret and the
-service keys the hosted Worker will have. It needs `wrangler login` to the account that owns the
-database (`CLOUDFLARE_ACCOUNT_ID` in envless names it). The web app and the two addresses stay
-local. What is done there is real and stays, and since `AUTH_DEV_CODES` is `off` in `prod`, nobody
-can sign in there until a mail service or a sign-in provider is set. One thing to know before
-sending from it: the platform does not take a webhook at a local address
-(`webhook_url_not_public`), so a workspace linked from a local run gets no delivery events until
-the API has a public address and the link is tried again. Use the local database to try sending.
+Both keep their data local. They need no Cloudflare login and use no remote binding: the Worker
+runs under `wrangler dev` with one local D1 database and one local R2 bucket for the copies of
+images, both kept under `apps/api/.wrangler` (the `local` environment of the config, the only
+one besides the hosted Worker). They read the `local` values of envless, and the dev scripts set
+`APP_URL`, `API_URL` and `VITE_PUBLIC_BACKEND_URL` from the two ports. The platform does not take
+a webhook at a local address (`webhook_url_not_public`), so a workspace linked from a local run
+gets no delivery events.
 
 ### Where the values come from
 
 Every value is in envless: workspace `bfzli`, product `opensend`, in two projects with the
 environments `local` and `prod` each. `server` holds what the API reads (31 names on
 2026-12-05) and `web` what the web app's dev server and build read (`APP_URL`,
-`VITE_PUBLIC_BACKEND_URL`, `VITE_PUBLIC_APP_URL`, `VITE_PUBLIC_STATUS_URL`). `APP_URL` is in
+`VITE_PUBLIC_BACKEND_URL`, `VITE_PUBLIC_STATUS_URL`). `APP_URL` is in
 both, because the build writes the site's own address from it. The owner made the product and
 the two projects that day, as his other products have them, and the values were copied from
 `resendless/server`, which still holds its copy and is read by nothing.
@@ -195,7 +185,7 @@ const create = useMutation(
   key with every error and the app renders that key (`errors.dashboard.*`), so the wording lives in
   `en.json`.
 - The frame waits for `workspace.get` before it draws anything of the product. A 401 sends the
-  visitor to `/sign-in?next=<the page they asked for>`, and after signing in they land on that
+  visitor to `/auth?next=<the page they asked for>`, and after signing in they land on that
   page. Any other failure draws `DashboardGate` with a retry, and the status dot says the API is
   unreachable. Requests the server refused (401, 403, 404, 409, 422) are not retried, so both
   happen at once.
@@ -222,6 +212,26 @@ The production build is `bun run build` in `apps/web`, and its output is static 
 `build/client`: every public page as HTML of its own, and one empty shell for everything else
 (Pages made at build time). `vite.config.ts` there keeps only the `errors.dashboard.*` messages
 for keyed errors, so the build does not carry the whole catalog for the sake of one lookup.
+
+**Pages load before the click.** Since 2026-12-06 (the owner: "on hover prefetch the pages ... but
+not at once all") the root layout mounts `LinkPrefetch` (`packages/ui/components/link-prefetch.tsx`).
+It watches the whole document, so no link has to opt in:
+
+- On hover (80ms), keyboard focus or a press of any router link (`a[data-discover]`, which React
+  Router writes on every relative `Link`), it renders React Router's own `PrefetchPageLinks` for
+  that page: the route's module and everything it imports are preloaded, so the click finds them
+  loaded. A site page also has its body warmed, because those bodies are lazy chunks of their own
+  behind the one `site.tsx` route: `warmSitePage` calls the page's loader in
+  `SITE_PAGE_LOADERS` (`constants/site-pages.ts`), and `SITE_PAGE_VIEWS` is made from the same
+  loaders, so nothing is fetched twice.
+- A second after a page opens, the links inside its `<nav>` elements that are on screen are
+  preloaded one at a time in idle time, 200ms apart, at most eight per page view and never twice
+  in a session.
+- Pointing, focus and a press preload whenever the browser is online and does not ask to save
+  data (Save-Data). The pass over the links on screen also skips 2G and `prefers-reduced-data`.
+  The build-time render draws nothing for either.
+
+Data is not prefetched: a dashboard screen still asks for its data when it opens.
 
 ## The homepage
 
@@ -269,6 +279,14 @@ some decoration on the first page of the docs, a menu behind Copy page ("copy pa
 markdown, open in chatgpt and all the options", "this is very important"), a Markdown file for
 every public page, and the platform's real logo under ours where the words "by Nextmail" were.
 
+On 2026-12-06 he sent screenshots of opensend.cc, another open-source Resend alternative that turned out
+to use the same name (he had not known it existed), and asked for three of its ideas: a strip of the parts
+the product is built on, a grid that tells everything the product does ("also put test mode"), and its
+self-hosting block, what you end up with and how you get there, matched to ours with "no duplicates". He
+said to borrow the ideas and remake them better. The Stack strip, the grid of fifteen and the two cards in
+the Hosting band are that, in this site's look and words, with nothing listed that the product does not
+have: SMTP keeps its Soon, and the one-command install says it is coming.
+
 `apps/web/app/home.tsx` is the route, and everything it draws is in
 `packages/app/components/homepage/`, with its data in `constants/homepage.ts` and, one file for
 each part, `constants/homepage-site.ts`, `homepage-console.tsx`, `homepage-send.ts`,
@@ -282,17 +300,17 @@ files of the same names under `types/interfaces` and `types/types`.
 | Section | Component | Tone | Shape |
 | --- | --- | --- | --- |
 | Hero | `HomepageHero` | blue | A pixel field behind the tag "Open source email platform", which is a link to the repository and carries its star count (`HomepageSourceTag`), the headline "Email for developers, agents and marketing teams", one sentence and one row: Get started as a split button (`HomepageGetStarted`), whose second half opens a hard-edged menu, "Set it up from your agent": the sentence to paste, a Copy row, four coding agents as links to their pages and "6 more agents". That half shows three agent marks beside its arrow, and they turn through every agent that has a mark (`HomepageAgentTicker`, `HOMEPAGE_TICKER_AGENTS`), so that the button says what the menu holds: the owner asked for that when he saw a bare arrow. Beside it `HomepageHostLinks`: "or self-host on", the marks of the hosts of `HOMEPAGE_INSTALL_HOSTS` as links to the self-hosting page, each with its name on hover, and a server icon for any other server, with no words, which is also his wording. Until the evening of 2026-12-05 the agents stood in the row as logos with a card on hover (`HomepageAgentPrompt`, deleted since). With the hosts added the owner found two "or" groups in one row messy and asked for the dropdown on Get started, with "or self-host" beside it. The hero has no "Star on GitHub" button: the star count is in the tag, where he asked for it the same day. Then the console in a window that rises from the foot of the section, with `FigureTabs` over it (Emails, Metrics, Domains) and two stickers on its top edge |
-| Works on | `HomepageWorksOn` | | Two rows. The first: the platform (`HOMEPAGE_PROVIDERS`) as a link with its mark, and "Your server", a link to the self-hosting page. The second, on a dotted ground: "One-click installs" with the hosts of `HOMEPAGE_INSTALL_HOSTS` (`constants/homepage-hosts.ts`: Hetzner, DigitalOcean and Fly.io, each with its own mark). The owner asked for both rows on 2026-12-05: the cell said "Your own sending server" and Soon before, and he named the hosts as the installs "we want to have". The row carried a Soon badge and "and more to come" until that evening, when he told us to drop both ("we already have a lot"). So the row no longer says that none of the three is built: what exists today is one file at first boot on a host that takes user data (On a server of one's own), and the self-hosting page still says so in its questions |
+| Stack | `HomepageWorksOn` | | One strip. On the left "Open source stack. Your server or ours.", a link to the self-hosting page. On the right the parts it is made of and the places it runs, each a mark in a tile (`HomepageStackMark`), moving slowly in a loop (`HOMEPAGE_STACK_PARTS` in `constants/homepage-stack.ts`: Bun, Hono, React Router, SQLite, Better Auth, Cloudflare Workers, the platform, then the one-click hosts of `HOMEPAGE_INSTALL_HOSTS`). The list is drawn twice and moved by `animate-marquee-x` (`packages/ui/styles/globals.css`); the second copy is hidden from screen readers, the strip stops under the pointer, and it stands still for a reader who asked for less motion. It replaced, on 2026-12-06, the two rows that named the platform, "Your server" and the one-click hosts |
 | Send | `HomepageSend` | blue | `StepList` of the four ways to call (`HOMEPAGE_DOOR_STEPS`: SDK, API, CLI, MCP) beside a `FigureStage` with tabs for the kind of email (`HOMEPAGE_SEND_KIND_ENTRIES`: transactional, marketing, template, scheduled), the call being typed and the email landing, then four facts in a strip (`HomepageFacts`) |
 | Templates | `HomepageTemplates` | amber | A stage with six ready-made templates, each drawn by the API in another of its looks (`HomepageTemplateGallery`, `SITE_STARTERS`), beside four facts as a list with icon tiles (`HomepageFactList`) |
 | AI | `HomepageAi` | violet | "AI first.": the tag, one sentence and a link to the assistant's page beside four facts as a list (`HOMEPAGE_AI_FACTS`). Then one wide stage (`HomepageAiBuild`): the assistant's own panel pieces (`AskMessage`, `AskActionCard`, `AskComposer` with the page-context chip) running a request for a welcome email, two reads with their real tool names and the proposal "Create the template Welcome", beside the design it proposes (`HomepageAiCanvas`), whose five blocks turn from dotted bars into the email one after another. Confirm works, and marks the design Created. Then four strip cards on where the AI is (`HOMEPAGE_AI_PLACES`), with the number of tools counted from the generated method index |
 | MCP | `HomepageAgents` | violet | A `ToneBand` with the heading, "Connect your agent", the address of the MCP server with a copy button, the ten clients as links and the MCP file. Then one wide stage (`HomepageMcpRun`): an agent's window where a request is typed and a tool is called, joined to the console's window, which shows what the call did. Then four `StripCard`s (`HomepageFactCards`) |
 | Developers | `HomepageDevelopers` | neutral | Two stages side by side: a webhook delivery being retried until the endpoint answers (`SiteWebhooksAttempts`, the figure of the webhooks page) and the sandbox, a table of emails to test addresses that each end the way their name says (`HomepageSandbox`). Then four facts in a strip |
 | Console | `HomepageShowcase` | the open tab's | `FigureTabs` over one wide stage: Editor, Automations, Broadcasts, Metrics and Assistant (`HOMEPAGE_PRODUCT_ENTRIES`). The section takes the tone of the open tab |
-| Features | `HomepageFeatures` | neutral | Nine features in a grid of three, each a cell with its icon in a tile of its family's colour, its name and one sentence, linked to its page (`HOMEPAGE_FEATURE_IDS`, read from the site map, coloured by `siteFeaturesTone`). Pointing at a cell lifts the tile on a hard shadow, wiggles the icon once and shows a pixel corner in the same colour (`docs/design-system.md`, Tones and pixels) |
+| Features | `HomepageFeatures` | neutral | Every feature, fifteen of them, in a grid of three, each a cell with its icon in a tile of its family's colour, its name and one sentence, linked to its page (`HOMEPAGE_FEATURE_IDS`, read from the site map, coloured by `siteFeaturesTone`): the email API, migrating from Resend, templates, webhooks, inbound mail, test mode, broadcasts, audiences, automations, domains, suppressions, SMTP, API keys, metrics and logs. Test mode is the sandbox, whose page is titled Sandbox, so `HOMEPAGE_FEATURE_TITLES` names its cell. A page marked `soon` in the site map (SMTP) shows the Soon badge. Pointing at a cell lifts the tile on a hard shadow, wiggles the icon once and shows a pixel corner in the same colour (`docs/design-system.md`, Tones and pixels) |
 | Price | `HomepagePrice` | neutral | A heading whose percentage is worked out ("Up to 87% less than Resend." on the day it was written), then one cell for each plan at its own allowance: what it costs against Resend, and three bars, here, Resend and Mailgun, drawn to the largest of the three (`HomepagePriceBar`). Under them the basis of the numbers, the day they were read and a link to each provider's own pricing page (The price comparison, below) |
 | Open source | `HomepageOpenSource` | neutral | "Yours to change.", a button to the repository and a link to the About page, three numbered cells (`HOMEPAGE_SHAPE_STEPS`: add a method, remove one, keep it small) and four facts in a strip (`HOMEPAGE_TRUST_FACTS`: nothing held back, privacy first, secrets sealed, same code). Each sentence is one the About page or this file also makes |
-| Hosting | `HomepageSelfHost` | neutral | The dark band: "Three ways to run it.", "Use our cloud" and "Host it yourself", and the terminal, on one side. On the other, one card with the three ways as numbered rows that are links (`HOMEPAGE_HOSTING_WAYS`: we host it, you host it on the platform, you host it without the platform, which is marked Soon), and under it the line for a cloud server, "one file and one command", marked Soon, with the marks of the two hosts it was written for (`HomepageHostChips`, `HOMEPAGE_HOSTING_HOSTS`). Below `lg` the card comes before the terminal |
+| Hosting | `HomepageSelfHost` | neutral | The dark band. "Three ways to run it." with "Use our cloud" and "Host it yourself", beside one card with the three ways as numbered rows that are links (`HOMEPAGE_HOSTING_WAYS`: we host it, you host it on the platform, you host it without the platform, which is marked Soon). Below them two cards of the same kind (`HomepageHostingCard`): "What you own" (`HOMEPAGE_OWNED_PARTS`: Bun, SQLite, a folder, Better Auth and the platform, each with what it is for) and "How you start" (`HOMEPAGE_START_STEPS`: run it, make the owner account, connect sending, send the first email), whose footer links to the self-hosting page. The two cards replaced, on 2026-12-06, the typed terminal and the line about one-command installs, which `/self-host` still shows. Below `lg` every card stacks |
 | Questions | `HomepageQuestionGroups` | neutral | Thirty-six questions in six groups of six, each group a cell with a tile in its colour, its name as a stamp and its own `FaqList` (`HOMEPAGE_QUESTION_GROUP_MARKS`, `homepageQuestionGroups` in `lib/homepage-questions.ts`). Most answers are the sentences a site page already gives, read from the same message key, so a fact is written once. `HomepageQuestions`, with one list beside the intro, stays the questions block of every other page |
 | Closing | `HomepageClosing` | blue | A band with the hero's pixel field, one sentence and the two buttons |
 
@@ -317,9 +335,11 @@ time a page is drawn, from two tables:
   pricing page listed them on `HOMEPAGE_COMPARE_READ_ON`, with the address of that page. Resend's
   table is whole: its plans for emails, its rate for extra emails and its marketing plans by
   contacts. Mailgun's holds the lowest price of each plan and its rate for extra emails, so its
-  figures are marked `floor` and printed with "from" or "starts at". Postmark and SendGrid are
-  not in it, because on that day their pages stated one tier or only a starting price, which is
-  not enough to work out a volume.
+  figures are marked `floor` and printed with "from" or "starts at". On 2026-12-06 the owner
+  asked for send.io and "similar services" too, so the file also holds send.io (credits that
+  cover every email, contacts included), SendGrid (its Email API plans and its Marketing
+  Campaigns plan by contacts) and Postmark, read that day. A rate for extra emails that a page
+  does not publish is `null`, and a volume that would need it is not priced.
 
 `homepageCompared(rival, emails)` (`lib/homepage-compare.ts`) gives both prices and the saving
 for a volume. Against Resend the headline figure is the whole bill: its plan for the emails plus
@@ -328,13 +348,24 @@ kinds of email. The figure for the emails alone is printed beside it, because it
 at some sizes not in our favour: at 100,000 emails a month Resend's plan was $35 and ours $37.50
 on the day the table was read. A sentence that would be untrue is never chosen. When the price is
 the same the block says so, and when it is higher it says by how much. No percentage and no price
-of another provider is typed into a message: they are parameters.
+of another provider is typed into a message: they are parameters. A plan with no cap on contacts
+is compared at `HOMEPAGE_COMPARE_CONTACTS` (15,000).
 
-The pricing page draws it as `HomepagePricingCompare`, one cell for each provider, under the
-slider. The homepage's Price section draws the same data at the allowance of each plan
-(`lib/homepage-price.ts`), and its heading takes the largest saving among the paid plans. The
-blog reads the same tables in three posts (the announcement, the comparison of alternatives and
-the one on what Resend costs). To bring the numbers up to date, read the two pricing pages
+The pricing page draws it as `HomepagePricingRivals`, a section of its own after "What every plan
+includes", which the owner asked for on 2026-12-06: lower on the page, simpler, and with each
+provider's logo. It is one table, `ResponsiveTable`, with our row first and one row for each of
+`HOMEPAGE_COMPARE_TABLE` (Resend, send.io, SendGrid, Mailgun, Postmark), in two columns: 10,000
+emails a month, and 50,000 emails a month to 15,000 contacts. A provider that keeps no contact
+lists shows its price for the emails with "no contact lists". The links to the five pricing
+pages sit under it. Only Resend and Mailgun show a logo, from `simple-icons`, through
+`LanguageMark`. SendGrid's and Amazon's were taken out of `simple-icons` because Twilio and
+Amazon refuse their use, and Postmark and send.io publish none, so those rows show the name
+alone. Amazon SES is left out: it is a sending service with no product around it, and its
+icons may only be used in architecture diagrams. The homepage's Price section draws Resend and
+Mailgun (`HOMEPAGE_COMPARE_RIVALS`) at the allowance of each plan (`lib/homepage-price.ts`),
+and its heading takes the largest saving among the paid plans. The blog reads the same tables
+in three posts (the announcement, the comparison of alternatives and the one on what Resend
+costs). To bring the numbers up to date, read the five pricing pages
 again, change the tables and the date, and look at each of those places. A change to
 `DASHBOARD_PLANS` moves every figure by itself.
 
@@ -710,9 +741,18 @@ What the groups hold:
   written in the code. `/status` asks this installation's API from the visitor's browser and keeps no
   history. The blog is not one of these pages any more: it has routes, authors and a section of
   its own (The blog).
-- **Legal** (`/terms`, `/privacy`). Drafts written from what the code does, each under a notice
-  that it is not in force because the hosted service is not open. The legal entity, the governing
-  law and the liability terms are the owner's to add.
+- **Legal** (`/terms`, `/privacy`). In force since 2026-12-06 (`SITE_LEGAL_IN_FORCE` in
+  `constants/site-legal.ts`, shown as a dated line at the top of both pages). Written from what
+  the code does, and from the owner's three answers of that day: the business is {product} (the
+  name from the config), the service is offered in every country with no country's law and no
+  court chosen, and he accepts no responsibility, so the software, the service and the site come
+  as they are, with no warranty and no liability as far as the law allows. The privacy page names
+  every service that receives data, the cookies, how long each thing is kept, the grounds and the
+  rights a person has, and has a section on signing in with Google or GitHub: the scopes asked for
+  (`openid`, `email`, `profile`; `read:user`, `user:email`), that the access tokens are stored
+  encrypted and used for nothing else, the Limited Use statement Google asks for, and how to take
+  the access back. Requests go through the contact form, so it has to deliver. Change the date
+  when the text changes.
 
 **The pricing page.** `/pricing` has a route module of its own (`apps/web/app/pricing.tsx`)
 and is drawn by `HomepagePricingPage` from the `homepage-pricing-*.tsx` files. Every number on it
@@ -809,9 +849,8 @@ before the page is public:
   and the name `opensend` is the agent's reading, and the links lead to a page that is not
   there until he makes the repository public.
 - **The SDK and the CLI are built and not published.**
-  `import { OpenSend } from '@open-send/opensend'` and the `opensend` command work from the
-  workspace and not from npm (The SDK and the CLI,
-  below).
+  `import { OpenSend } from '@open-send/opensend'` and the `opensend` command
+  (`@open-send/cli`) work from the workspace and not from npm (The SDK and the CLI, below).
 - **SMTP is not built.** The Features menu marks it "Soon".
 - One question on the homepage and one on the Migrate from Resend page say that Resend is a
   trademark of its owner and that the product is independent of it. Keep both: the site still
@@ -826,8 +865,8 @@ Checked against the API on 2026-11-27, and true as written: a send can be a batc
 carry files, tags and headers, and repeat safely with a key. A template send that lacks a value is
 refused, uses the published copy and escapes values in HTML. A broadcast goes out a hundred
 contacts at a time, fills in each contact's names and address, adds an unsubscribe link when the
-HTML has none and carries the one-click unsubscribe headers. Every method is an MCP tool, a key's
-scopes limit an agent, and the assistant runs reads by itself and asks before a change.
+HTML has none and carries the one-click unsubscribe headers. Every method but seven is an MCP
+tool, a key's scopes limit an agent, and the assistant runs reads by itself and asks before a change.
 
 The page is drawn in the browser, like the rest of this app, and the HTML the app serves first
 carries the root's `noindex`. Before the homepage is meant to be found, prerender it: add
@@ -877,7 +916,10 @@ leaves): the request id the answer carried, why it failed (`error`, the `type`, 
 something made or changed (`resource`, the `object` and `id` of the answer). A request to
 `/v1/mcp` is one path for every tool, so its row also names the tool that was called (`tool`),
 carries the tool's own error although the HTTP status is 200, and has a `resource` only when the
-tool is not a read. `logs.list` filters by `keyId`, `resourceId` and `tool`, and a tool's name is
+tool is not a read. Since 2026-12-06 a row also says whether a test key made the request (`mode`, `live` or
+`test`, written once on the fields every row of a request shares, so each tool call of an MCP
+batch carries it). `0026_log_mode.sql` gives the rows that were there `live`, and the Logs list
+and a log's page show a Test label. `logs.list` filters by `keyId`, `resourceId` and `tool`, and a tool's name is
 in the search text. Nothing of the request's body is kept, so a log never holds a key or a
 message. `0023_log_details.sql` and `0024_log_tool.sql` give the rows that were there the new
 fields, empty, and neither is applied to the real database yet. In the dashboard a failed log
@@ -899,6 +941,16 @@ answers with `isError`.
 ## Signing in
 
 Sign-in is Better Auth, with its own tables in the dashboard database.
+
+The page is `/auth` (`APP_PATHS.DASHBOARD_SIGN_IN`), and it is the one page for signing in and
+for signing up: a new address gets a workspace of its own. The owner asked on 2026-12-06 for
+that address and for wording that covers both ("because is both sign in and register so we
+dont confuse the user"), so it is headed "Sign in or create an account", its tab says "Sign in or
+sign up", and only a server of one's own with passwords on keeps "Sign in to" and the name,
+because nobody signs up there. It was `/sign-in` until then. The site Worker answers that old
+address, and `/login` and `/signup`, with a 301 to `/auth` that keeps the query, so an old link
+with `?next=` still lands where it pointed (`WEB_WORKER_MOVED` in `constants/web-worker.ts`).
+The site header still says "Sign in" beside "Get started": both open `/auth`.
 `lib/dashboard/auth.ts` builds it and `/v1/auth/*` is its handler. There are three ways in, and
 all three end in the same session cookie:
 
@@ -1047,8 +1099,8 @@ cannot see a session. Three small parts do it:
 - **The same script guards the dashboard.** The owner opened a dashboard address without being
   signed in on 2026-12-05, saw the shell with "Cannot reach the API", and asked that this never
   be shown and that the move to sign-in be "the fastest possible". Since then, a page load of
-  any address under `/dashboard` without the marker is replaced by `/sign-in?next=` and that
-  address before anything is painted, and a page load of `/sign-in` with the marker is replaced
+  any address under `/dashboard` without the marker is replaced by `/auth?next=` and that
+  address before anything is painted, and a page load of `/auth` with the marker is replaced
   by the address in `next`, or by `/dashboard`. Measured that day: the first frame is hidden and
   the second is already the other page.
 - **The frame is still the judge.** `DashboardFrame` draws the shell only once the workspace
@@ -1070,8 +1122,8 @@ signed in, and the frame removes the marker (`DashboardSignedOut`, with `forgetS
 costs one detour and never loops. The privacy page lists the cookie
 (`site.privacy.cookiesSignedIn`).
 
-It needs the address the API trusts. Locally that is `http://localhost:4444`. The dev server
-also answers on `http://127.0.0.1:4444`, which is the address Vite prints, but the API allows
+It needs the address the API trusts. Locally that is `http://localhost:1111`. The dev server
+also answers on `http://127.0.0.1:1111`, which is the address Vite prints, but the API allows
 only the origin in `APP_URL`, so on that address nobody can sign in and nothing is redirected.
 
 ### People, workspaces and roles
@@ -1161,7 +1213,8 @@ image addresses of what was saved (The email API, Image hosting). From the list 
 | The method list | `GET /v1/methods`, `methods.list` | `lib/dashboard/catalog.ts` |
 | The docs panel on every page | The docs button, or D | Reads `methods.list` |
 | The assistant's tools | Ask anything, through that client | `lib/dashboard/ask.ts` |
-| The SDK and the CLI | `packages/opensend` | `scripts/build-sdk-methods.ts` |
+| The SDK | `packages/opensend` | `scripts/build-sdk-methods.ts` |
+| The CLI | `packages/cli`, one command for each MCP tool | the SDK's two generated tables |
 
 Every list method takes the same paging (`pageInput`, read by `pageOf` in `lib/dashboard/page.ts`):
 `limit` and `offset`, or a cursor. `after` is the id of the last item the caller has and the
@@ -1196,7 +1249,29 @@ The MCP endpoint is the streamable HTTP transport answered with plain JSON: `ini
 
 - `tools/list` gives only the tools the caller's scopes allow. A call to any other tool still
   answers, with `forbidden`.
-- A tool carries the name of its method under `_meta`, as `opensend/method`.
+- A tool carries the name of its method under `_meta`, as `opensend/method`, and what it does
+  to the data as `opensend/effect` (`read`, `write`, `send` or `destroy`).
+- Its hints come from the effect and the verb: a read is read-only, a `PATCH`, a removal and a
+  cancel are destructive and idempotent, a send is destructive and open-world, and any other
+  write is additive. A method overrides them with `hints` in its spec: the test sends and a
+  retried run send for real, publishing, pausing, resuming, editing and restoring replace what
+  was there, creating a key or a webhook gives something away, and imports, billing, adding an
+  image by address, invitations, checking a domain and testing a webhook reach another service.
+  `test/dashboard-group.test.ts` holds the whole table.
+- Seven methods are not tools: closing a workspace, the settings of a server of one's own and
+  the five methods of the assistant. The method list gives them `tool: null`, and the OpenAPI
+  document no `x-tool`.
+- The server speaks the versions in `DASHBOARD_MCP_VERSIONS`, newest first (`2025-11-25`),
+  answers `initialize` with the one asked for when it knows it, and refuses with `400` a request
+  whose `MCP-Protocol-Version` header names another. Its `serverInfo` carries `websiteUrl` and
+  icons from `APP_URL` when that is set. Input schemas carry no `$schema`, and every pattern
+  compiles with the `u` flag, which a test holds for the tools and the OpenAPI document.
+- The `202` of a notification and the `405` a client gets when it opens a stream are neither
+  logged nor counted.
+- A batch (a list of messages in one request) is refused with `400` when the client names a
+  protocol from `2025-06-18` on, which has no batches, and holds at most 20 messages
+  (`DASHBOARD_MCP_BATCH_MAX`) for older clients. Each tool call in it gets its own row in the
+  logs and counts as one request, so a batch cannot hide calls or the count.
 - A refused call has `isError`, the reason as text, and the same error as
   `structuredContent.error` (`type`, `code`, `message`, as in the REST body).
 - A call with `_meta: { "opensend/check": true }` checks the caller's permission and the input
@@ -1210,8 +1285,8 @@ An agent connects with:
 { "mcpServers": { "opensend": { "url": "https://<api>/v1/mcp", "headers": { "Authorization": "Bearer os_..." } } } }
 ```
 
-A sending SDK and a CLI do not exist yet. When they are written, generate them from
-`/v1/openapi.json` or from `methods.list`, so they stay one more surface of the same list.
+The SDK and the CLI read two tables written from the same list (The SDK and the CLI), so they
+stay one more surface of it.
 
 ## Storage
 
@@ -1280,7 +1355,7 @@ Eastern Europe, in the owner's Cloudflare account ("Bfzli"). It was made on 2026
 evening before the first deploy, when the owner asked for a new database in place of the one
 that carried the product's old name (`resendless`, made on 2026-11-27, which still exists and
 is read by nothing). `wrangler.dashboard.jsonc` binds it as `DB` at the top level, which is the
-hosted Worker, and in the `remote` environment, which is `bun run dev:remote`. Every migration
+hosted Worker, and nowhere else: no local run reaches it. Every migration
 was applied to it that day, and from then on the deploy script applies the ones it lacks.
 
 That account also holds the databases of other products, `mailbox-prod` and `nextmail-prod`
@@ -2747,10 +2822,15 @@ store only ever deletes by age from those six collections, whatever it is asked.
 holds, for Free, Pro and Max: the price by the month and by the year, the eight limits, and what
 1,000 emails past a limit cost (`null` when sending stops instead). The file also holds the maths
 every surface uses (`dashboardPlanCostCents`, `dashboardPlanFor`, `dashboardPlanMonthsFree`), so
-no page works a price out by itself. The owner chose the numbers on 2026-11-27: $0, $20 and $90 a
-month, a year for the price of ten months, 5,000, 75,000 and 200,000 emails of each kind, and no
-daily cap. The two rates for extra emails ($0.70 and $0.45 per 1,000) were picked to sit under
-the going rate and are his to change.
+no page works a price out by itself. The owner set the numbers on 2026-12-06: Free, Pro and Max
+at $0, $10 and $30 a month (a year for the price of ten months); 100, 10,000 and 50,000 emails of
+each kind a month; 500 and 20,000 contacts and no cap on Max; 2 and 50 domains and no cap on Max;
+the owner alone on Free, 5 seats on Pro and no cap on Max; and $0.60 and $0.40 for each 1,000
+emails past the limit on Pro and Max, while Free stops. A limit missing from a plan means no
+limit, and every page shows it as "Unlimited". The limits are read by plan id, so a change holds
+for every workspace at once, those already past a new limit included: they keep what they have
+and cannot add more. (From 2026-11-27 to 2026-12-06 the prices were $20 and $90, with 5,000,
+75,000 and 200,000 emails of each kind.)
 
 What reads the object, so that one edit changes all of it:
 
@@ -2804,9 +2884,13 @@ to put in envless for each product it makes. With `--apply --prices` it also giv
 exist the prices of the object. What a price change does to people already subscribed is Polar's
 rule, and its docs do not say: try it in the sandbox first.
 
-Not run against Polar from here: that needs the owner's account, and making products there is his
-to do. The script is typed against Polar's SDK and its comparison is tested, and it has never met
-the real service. `test/dashboard-billing.test.ts` covers the methods with a stand-in port and the
+On 2026-12-06 the owner gave a temporary token, and `billing:sync --apply` made the meter and the
+four products in Polar's production organisation, OpenSend. Their ids are in envless `prod`, with
+the secret of a webhook made the same day that sends all nine `subscription.*` events to
+`https://api.opensend.sh/v1/billing/events`. They reach the Worker with the next deploy, or at once
+with `bun run secrets:push`. `bun run billing:sync` with the owner's own token reports all four in
+step. Not tried yet: a real checkout, a delivered webhook and a metered charge. The `local`
+environment points at Polar's sandbox and has no products. `test/dashboard-billing.test.ts` covers the methods with a stand-in port and the
 event with correctly and wrongly signed bodies, and `test/dashboard-plans.test.ts` covers the
 limits, the month, the stop, the extra and its reports, on both stores.
 
@@ -2835,7 +2919,8 @@ pointed at another MCP server by giving it another transport.
 - **Changing.** Any other tool is never carried out by asking. The model's call is sent to the
   layer as a check (`opensend/check`), so a wrong input goes back to the model to correct, and
   a good one comes back in the answer as `proposal` (the method, its title and the input). What
-  the change does to the data (`write`, `send` or `destroy`) is read from the tool's hints. The panel shows it as a card, and confirming sends it back as `run`, which
+  the change does to the data (`write`, `send` or `destroy`) is read from the tool's
+  `opensend/effect`, and from its hints only for a tool that has none. The panel shows it as a card, and confirming sends it back as `run`, which
   carries it out with no model involved. So a secret a change returns (a new API key, a webhook's
   signing secret) is shown to the person and never sent to the model. One proposal per answer.
 - **What the model is told.** The product, the workspace's name, the person's name, the day and,
@@ -2940,19 +3025,37 @@ The two letters are `DASHBOARD_CODE_LETTER` and `DASHBOARD_INVITATION_LETTER` in
 letter into a `DashboardDesign`, the format a customer's template has, so it is built from the
 same blocks (Container, Row, Column, Img, Heading, Text, Button, Link) and compiled by the same
 `compileDesign`. The look is the platform's: the hard-edged card of a tag (a two pixel edge and
-a hard shadow), the logo mark and the name over a hairline, the stamp in small capitals, the
+a hard shadow), the site's wordmark over a hairline, the stamp in small capitals, the
 code in a well, a black button, and a footer with the name and the site. Its colours are the
 platform's own tokens, written once for the light and once for the dark theme
 (`DASHBOARD_SYSTEM_LIGHT`, `DASHBOARD_SYSTEM_DARK`), and the dark ones go into the design's
 `dark` colours, so a reader in dark mode gets the dark letter. A test passes every letter
 through `designInput`, the check a customer's design passes.
 
-**What it needs from the web app.** Two files in `apps/web/public/brand`: `mark.png`, the
-logo mark, because a mail app shows no SVG, and `geist.woff2`, the typeface. `bun run
-brand:assets` in `apps/web` writes both (`packages/app/scripts/brand-assets.ts`: the mark
-is drawn from `PRODUCT_MARK_PATH` by a headless browser, the font is copied from the package the
-site loads it from). A letter links them by the web app's address (`systemBrandOf`, from
-`ports.appUrl`), and without an address it shows the name alone in the reader's own typeface.
+**What it needs from the web app.** Six files in `apps/web/public/brand`, all written by
+`bun run brand:assets` in `apps/web` (`packages/app/scripts/brand-assets.ts`):
+
+- `logo.png` and `logo-dark.png`: the site's wordmark, the mark with the letters of
+  `ProductLogo`, drawn by a headless browser at twice its size, with dark letters for a light
+  mail and light letters for a dark one. A mail app shows no SVG, so the logo is a picture.
+- `dots.gif` and `dots-dark.gif`: the band above the card, a field of grey dots that a blue wave
+  crosses every three seconds. The owner asked for it on 2026-12-06 ("in the gray area some dotted
+  animation with blue ... so official"). It is an animated GIF because a GIF plays in nearly every
+  mail app (Outlook on Windows shows its first frame) where CSS animation does not. The frames
+  are drawn in code (`lib/brand-dots.ts`) and written by `lib/gif-encoder.ts`, a small encoder of
+  our own, so the script needs no image tool. About 16 KB each.
+- `geist.woff2` and `geist-mono.woff2`, the typefaces, copied from the packages the site loads
+  them from. The code of the sign-in mail is set in Geist Mono.
+
+A letter links them by the web app's address (`systemBrandOf`, from `ports.appUrl`). A light
+mail shows `logo.png` and `dots.gif`, and the letter's own CSS swaps in the dark pictures with
+`content: url()` under `prefers-color-scheme: dark` and Outlook.com's `[data-ogsc]`. Apple Mail,
+iOS Mail and Outlook.com follow it. Gmail ignores both and keeps the light pictures. Without an
+address there are no pictures and the name is written as text. Which mail apps show Geist: those
+that load a web font at all (Apple Mail, iOS Mail, Outlook on the Mac, Thunderbird). Gmail and
+Outlook on Windows use the reader's own typeface, and nothing in a mail can change that. A mail app
+that runs in a browser may only use a font from another address when that address allows it, so
+`_headers` gives `/brand/*` `Access-Control-Allow-Origin: *`.
 
 **Sending.** `systemLetterBody` compiles a letter once for an isolate, keeps the HTML, and
 fills the slots of each mail with `filledSlots`, the function that fills a template: what a
@@ -2970,8 +3073,9 @@ and the letter without an address.
 
 ## The SDK and the CLI
 
-`packages/opensend` is the product's own package: the API for Node.js, Bun, Deno and edge
-runtimes, and a command line. It has no dependencies, and nothing of the API's code is in it.
+`packages/opensend` is the product's own SDK: the API for Node.js, Bun, Deno and edge runtimes.
+It has no dependencies, and nothing of the API's code is in it. The command line is a package of
+its own, `packages/cli` (The command line, below), built on it.
 
 ```ts
 import { OpenSend } from '@open-send/opensend'
@@ -2981,52 +3085,288 @@ const sent = await opensend.emails.send({ from, to, subject, html }, { idempoten
 const email = await opensend.emails.get(sent.id)
 ```
 
-- **One table, generated.** `constants/methods.generated.ts` (name, verb, path) and `constants/inputs.generated.ts`
-  (the fields of each input and their kind) are written by `bun scripts/build-sdk-methods.ts` in
-  `apps/api`, from the same method list everything else comes from. Run it after adding or
-  changing a method: `test/dashboard-sdk.test.ts` fails while the two files are out of date.
-- **Calls.** `opensend.<namespace>.<call>(input, options?)`, or `(id, input?, options?)` for a
-  method whose path has an id. What a path needs is taken from the input, the rest is the query
-  of a GET or DELETE and the JSON body of anything else. The types are the API's own
-  (`DashboardInputs` and `DashboardOutputs`), so they cannot drift.
+- **Generated tables.** `bun run sdk:methods` in `apps/api` writes three files from the method
+  list everything else comes from: `constants/methods.generated.ts` (name, verb, path, title,
+  description, effect, the name of its MCP tool or `null`, and `idOnly` when the id is the whole
+  input), `constants/inputs.generated.ts` (the fields of each input, with their kind, whether
+  they are needed and their description) and `types/interfaces/api.generated.ts`
+  (`OpenSendInputs` and `OpenSendOutputs`, printed from each method's zod schemas through JSON
+  Schema, with the description of each field as a doc comment that an editor shows). Run it
+  after adding or changing a method: `test/dashboard-sdk.test.ts` fails while a file is stale,
+  and `test/sdk-types.ts`, which `bun run typecheck` compiles, fails while an input differs from
+  the API's own tRPC type or an answer of the API does not fit the SDK's type.
+- **What it leaves out.** A method declared with `person: true` answers a signed-in person only,
+  so the SDK has no call for it: closing a workspace, the settings of a server of one's own and
+  the four methods of the assistant's kept chats (`dashboardSdkMethods()`). Their pages in the
+  docs show no SDK call. `ask.send` stays.
+- **Calls.** `opensend.<namespace>.<call>(input, options?)`, `(id, input?, options?)` for a
+  method whose path has an id, and `(id, options?)` when the id is the whole input. What a path
+  needs is taken from the input, the rest is the query of a GET or DELETE and the JSON body of
+  anything else. Every call takes `{ signal }`, and only `emails.send`, `emails.batch` and
+  `events.send` take `{ idempotencyKey }` too: the type of the options follows whether the input
+  has that field. `test/sdk-calls.ts` holds these shapes.
 - **Settings.** The key, or `OPENSEND_API_KEY`. The address is our cloud,
   `OPENSEND_DEFAULT_URL` (`https://api.opensend.sh`), unless `baseUrl` or `OPENSEND_API_URL`
   names another, which is how a server of one's own is reached. The command line does the same:
-  `login` asks for the key only, and saves an address only when `--url` or the environment
-  gives one. The constant is written by hand in the
+  `login` saves an address only when `--api-url` gives one. The constant is written by hand in the
   package, because the package is published by itself and imports nothing of the API, and
-  `test/dashboard-sdk.test.ts` holds it equal to `PRODUCT_API_URL`. `fetch` and `timeoutMs`
-  (30 seconds) can be given too.
-- **Errors.** Everything that fails throws `OpenSendError` with `status`, `code`, `type` and
-  `requestId`: the API's own code, or `network_error`, `timeout`, `missing_parameter`.
+  `test/dashboard-sdk.test.ts` holds it equal to `PRODUCT_API_URL`. The address must be `https`,
+  or `http` on `localhost`, `127.0.0.1` or `[::1]`. `fetch` and `timeoutMs` (30 seconds, a whole
+  number of milliseconds) can be given too, and a setting that breaks these rules is refused with
+  `invalid_option` when the client is made.
+- **Servers only.** The owner decided on 2026-12-06 that the SDK runs on a server and never in
+  a web page, where anyone could read its key. Made with both `window` and `document` present,
+  the client throws `browser_refused`. Deno, Bun, Node.js and edge runtimes have no `document`,
+  so they are not refused. A test runner that fakes a page, such as jsdom, is refused too: test
+  the code that calls the SDK in a Node environment.
+- **Errors.** Everything that fails throws `OpenSendError` with `status`, `code`, `type`,
+  `requestId` and the `cause` underneath: the API's own code, or `missing_api_key`,
+  `browser_refused`, `invalid_option`, `missing_parameter`, `network_error`, `timeout`,
+  `aborted` (the caller's signal gave the call up) or `unexpected_response`. `DASHBOARD_DOCS_SDK_CODES` describes each
+  for the docs. It does not retry: an opt-in `maxRetries`, a timeout per call and a paging helper
+  are planned for 1.1.0.
 - **Webhooks.** `verifyWebhook({ payload, signature, secret })` checks a delivery the way "A
   workspace's own webhooks" describes it (the raw body, the `opensend-signature` header and the
-  endpoint's signing secret) and answers with the event, or throws `invalid_signature`. It
+  endpoint's signing secret) and answers with the event, or throws `invalid_signature`, also
+  when no secret is given. It
   refuses a delivery more than five minutes old.
-- **The command line.** `opensend <group> <action> [id] [--flags]`, one command per method:
-  `opensend emails send --from ... --to a@x.com,b@y.com --subject ... --text ...`. A flag is
-  typed from the method's input (a number, a switch, a list split on commas, JSON), `--json`
-  takes the whole input, and every command has `--help`. `opensend login` checks the key and
-  saves it with the address in `~/.config/opensend/config.json`, readable by its owner only.
-  The two environment values win over the file. Locally: `bun packages/opensend/bin/opensend.ts`.
+- **The npm package.** `bun run sdk:npm` in `packages/opensend` typechecks, runs the SDK tests and
+  builds `package/`: the manifest and README from `prebuild/`, the root `LICENSE`,
+  `dist/index.mjs` and `dist/index.cjs` from `bun build`, and `dist/index.d.mts` with its copy
+  `index.d.cts`, one self-contained declaration file from `dts-bundle-generator`
+  (`tsconfig.build.json`). It ends with `npm pack --dry-run`: seven files. `.` is the only entry,
+  with `import` and `require` conditions. The lowest Node.js is 20.3.0, the first with
+  `AbortSignal.any`: `DASHBOARD_SDK_NODE_FLOOR`, which `test/dashboard-sdk.test.ts` holds equal to
+  the `engines` of all four manifests. On 2026-12-06 the packed SDK and the bundled CLI ran on
+  Node.js 20.3.0 and 24.
 
-It is not published: `"private": true` is still set and nothing builds a package for npm. Its
-name there is `@open-send/opensend`: the npm organisation is `open-send`. (On 2026-12-05 the
+### The command line
+
+`packages/cli` is `@open-send/cli`, with the command `opensend`. The owner asked for it on
+2026-12-06, with the CLI of `../mailbox` as the model: "mcp, and cli are the same, they allow the
+user to do all the actions like sdk do, but also more manage everything with it, sdk is more of
+sending broadcasting and the APIs that the user need". So the SDK keeps every method, and the
+command line is the MCP tools plus what a person at a terminal needs around them.
+
+- **The commands are the MCP tools.** One command for each method with a tool (119 today):
+  `opensend <group> <action> [ids] [flags]`. Closing a workspace, the settings of a server of
+  one's own and the assistant's chat stay out, as they do for agents, and their docs show no
+  command. `test/cli.test.ts` holds the commands equal to `dashboardToolMethods()`, and fails
+  while an input field takes the name of a flag of the command line itself.
+- **Input.** Ids are words, in the order of the path, and fill the ids no flag gave. A flag is
+  the field in kebab case, typed from the input's kind: a number, a switch (alone, or
+  `--x=false`, and it never takes the next word), a list split on commas outside quotes and
+  angle brackets, or JSON. A value flag never takes the next flag as its value: write
+  `--subject=--x` to mean it. `--input` takes the whole input as JSON, as `@file` or as `-` for
+  standard input, and a flag wins over it. `--` ends the flags. The SDK refuses `.` and `..` as
+  an id, because the URL would collapse onto another path. A text flag whose value starts with
+  `@` and names a file that exists is refused, so `--html @mail.html` cannot send the words
+  `@mail.html`: a file goes in through `--input @file.json`. A field that takes more than one
+  kind of value, such as a property's `fallback`, is JSON (`--fallback 5`,
+  `--fallback '"Paris"'`).
+- **Output.** A table or a list of fields when standard output is a terminal, the API's JSON as
+  it came anywhere else or with `--json`. Help is text unless `--json` asks for it. Notes for a
+  person go to standard error. Text from the API is cleaned of control and bidi characters before
+  it reaches a terminal, and widths count CJK and emoji as two columns. A record's list of
+  records, such as a domain's DNS records, prints as a table of its own. `--all` follows `after`,
+  `cursor` or `offset` to the end of a list (follow-up pages drop `offset` and `before`, and a
+  repeated cursor stops it), and `--max` stops it, with or without `--all`. A read answered with
+  429, 502, 503 or 504 is tried up to three times in all, after the wait `Retry-After` asks for.
+  The fields of a record wrap at whole words under their column, up to eight lines, and a word
+  of up to 256 columns stays whole, so a key's token copies in one piece. A table still cuts
+  its cells.
+  `--dry-run` prints the verb, the address and the body, and needs no key. Each built-in command
+  takes only its own flags, so `logout --dry-run` and `mcp serve --dry-run` are refused rather
+  than acted on.
+- **Removals.** A method whose effect is `destroy`, and `api DELETE`, ask in a terminal and refuse
+  anywhere else unless they have `--yes`. `--no-input` refuses instead of asking, Ctrl+C at the
+  question exits 130 and Ctrl+D answers no. The docs examples of those methods carry `--yes`,
+  because the docs test runs every example without a terminal.
+- **Exit codes.** 0 it worked, 1 the API refused or something failed, 2 a wrong command, flag or
+  value (nothing was sent), 3 no key or a refused one, 4 not found, 5 rate limited, 6 the API
+  could not be reached or failed, 7 a removal not confirmed, 130 Ctrl+C. The error is on standard
+  error with its code, status and request id, as one JSON object with `--json`. Its `code` is the
+  API's own when the API answered, and otherwise the code of the exit: `failed`, `usage`,
+  `signed_out`, `not_found`, `rate_limited`, `unreachable` or `unconfirmed` (`CLI_EXIT_CODES`,
+  which a test holds equal to `CLI_EXIT_LINES`). A `401` adds a line that suggests
+  `opensend login`.
+- **Profiles.** `login` signs in from the browser (Signing in a program, below): it registers
+  itself, opens the consent page, waits on a one-time address on 127.0.0.1 for the answer and
+  trades the code for a key named "OpenSend CLI on <computer>". `--no-browser` prints the address
+  instead of opening it, and `--with-token` takes a key the person made: a hidden prompt in a
+  terminal, standard input anywhere else. Not in a terminal and without `--with-token`, it
+  refuses rather than wait. Without `--api-url` it reads `OPENSEND_API_URL`. A server that
+  answers the registration with `404` or `405` has no browser sign-in, as an older copy does, and
+  `login` exits 3 with a hint to use `--with-token`. One it cannot reach exits 6. The key is
+  checked with `account.get` and saved with its address
+  (`--api-url`, https unless it is this computer) and its workspace as a profile (`--profile`, a
+  name of letters, digits, dots, dashes and underscores, `default` when none is given) in
+  `~/.config/opensend/config.json`, or under `XDG_CONFIG_HOME` when that is absolute. The file is
+  0600, replaced whole through a temporary one, and changed under a lock file, so parallel
+  logins keep every profile. `profile list|use`, `logout [--profile <name>|--all]` (which says
+  which profile is active after it) and `whoami` go with it. A command uses the profile
+  `--profile` names, then `OPENSEND_API_KEY` with `OPENSEND_API_URL`, then the active profile.
+  Requests carry the user agent `opensend-cli/<version>`, so the logs tell them from the SDK.
+- **Agents.** `mcp serve` is a bridge over standard input and output: each JSON-RPC line goes to
+  `POST /v1/mcp` with the key of the profile and its answer comes back as a line, so a client
+  that starts a program holds no key in its settings. `mcp config <client>` prints the setup for
+  Claude Code, Claude Desktop, Cursor, VS Code, Codex and Gemini CLI: the setup on standard
+  output, so it can go straight into a file, and the instructions on standard error. It names
+  `opensend` when a command of that name is on the `PATH` outside a `node_modules` folder,
+  `npx -y @open-send/cli` when it runs from npm's npx cache, and otherwise the full paths of the
+  program and the script, with a note on standard error, since those change at the next
+  upgrade. It carries `--profile` when one is given, and the Claude Code line quotes each word
+  for the shell. The bridge answers messages as they finish, so a
+  slow call does not hold up a ping. `mcp tools` lists the tools.
+- **The rest.** `api <verb> <path>` sends a request of one's own, `commands` lists every command,
+  `completion bash|zsh|fish` prints a completion script, and `--help --json` describes any
+  command to a program.
+- **Where it is.** The router is `lib/run.ts`, the parser `lib/args.ts`, the profiles
+  `lib/config.ts` and `lib/session.ts`, the bridge `lib/mcp.ts`. The copy is in
+  `constants/cli-copy.ts` and the clients in `constants/cli-mcp.ts`. The tests are
+  `apps/api/test/cli.test.ts`, against the API in memory: a test inside the package would be held
+  to rule 5 like its code. Locally: `bun packages/cli/bin/opensend.ts`.
+- **Checked.** On 2026-12-06 a second agent read the whole command line against the API in
+  memory and against the CLI of `../mailbox`. What it found is fixed and held by the test "holds
+  up against the cases a review found" in `test/cli.test.ts`: `--help` that ran a built-in
+  command, ids of `.` and `..`, built-ins that ignored a flag, a value flag that took the next
+  flag, escape sequences from the API, standard input cut between bytes, Ctrl+C and Ctrl+D at a
+  question, a closed pipe, paging with `--offset` or `--before`, `api DELETE`, parallel logins,
+  list values with commas, prototype names as profiles and help printed as JSON into a pager.
+
+Neither package is on npm yet. Their workspace manifests stay private, and what npm gets is
+built from `prebuild/`. `bun run cli:npm` in `packages/cli` typechecks, runs `test/cli.test.ts`
+and builds `package/`: the manifest and README from `prebuild/`, the root `LICENSE` and
+`opensend.js`, the whole command bundled into one file with a `#!/usr/bin/env node` line, then
+`npm pack --dry-run` (four files). The manifest carries `mcpName` (`sh.opensend/opensend`), which
+the MCP Registry reads from the published package, and `packages/cli/server.json` is the entry
+of the Registry: the hosted server, and the npm package run with `mcp serve`.
+The SDK's name on npm is `@open-send/opensend`: the npm organisation is `open-send`. (On 2026-12-05 the
 owner first gave `open-email` and corrected it that evening: "that was a wrong cache".) The
 scope is `PACKAGE_SCOPE` in
 `PRODUCT_CONFIG`, and `PRODUCT_PACKAGE` is the whole name. The command is still `opensend`, the
 key of the MCP server in a client's config is still `opensend`, and the server package is
-`@open-send/opensend-server` with the command `opensend-server`. Publishing needs a build that bundles the types (they point into
-`apps/api` today) and adds the `#!` line to the command. TypeScript is the only SDK: the in-app
-reference and the catalog offer agents, the command line, cURL and Node.js and nothing else, their
-command line and Node.js tabs say the package is not on npm yet, and the docs say the same on the
-SDK page. When the package is published, put the install lines back in `DESIGN_SYSTEM_API_SETUPS`.
+`@open-send/opensend-server` with the command `opensend-server`. TypeScript is the only SDK: the
+in-app reference and the catalog offer agents, the command line, cURL and Node.js and nothing
+else.
+
+One switch says whether a package is on npm: `siteNpmRelease(track)` in
+`packages/app/constants/site-changelog-npm.ts`, the newest changelog entry of the track that has
+`published`. The docs' Get it sections, Getting started, the in-app reference, the Integrations
+settings and `llms.txt` read it. Until then they say the package is not on npm yet and give no
+install line and no steps from the repository, which is private.
+
+### Releasing
+
+The versions follow the rule in AGENTS.md: the SDK, the CLI and `DASHBOARD_API_VERSION` move to
+the same new minor whenever the method list grows, and a patch moves one package alone.
+`OPENSEND_VERSION` and `CLI_VERSION` are the versions, held equal to the manifests by the tests,
+and each version has its changelog entry (The changelog).
+
+1. Raise the versions and add the changelog entries, without `published`. Run the gates, commit
+   and push `main`.
+2. Wait until Workers Builds has shipped the API and the site.
+3. Run `bun run release:check` at the root, or `bun run release:check sdk` (or `cli`) for one
+   package. It fetches `origin/main`, clones that commit into a
+   temporary folder (a plain clone, never a worktree or a branch), installs and compiles the
+   messages. It releases each package whose newest changelog entry has the version in the code
+   and no `published`, so a patch of one package goes out alone, and it stops when the code and
+   a changelog disagree, when both packages are already published, or when `security.txt`
+   expires within 60 days. It then typechecks the API, the SDK and the CLI, runs the API tests,
+   builds both packages, packs the ones it releases, installs those tarballs into a project of
+   their own in another folder, imports the SDK as an ES module and from CommonJS, typechecks a
+   program against it, and runs the CLI. It ends with the tarballs, the lines that publish them,
+   the tags and one push that names them. No hook runs it.
+4. The owner publishes. `bun run release:publish sdk` (or `cli`, or nothing for both) runs the same
+   check and then publishes the tarballs it built, the SDK first, through a temporary npm config that
+   reads `NPM_TOKEN` from the envless project `sdk` (environment `prod`). The file holds
+   `${NPM_TOKEN}`, never the token, and it waits until npm lists each version. The token is a
+   granular one, limited to the `@open-send` scope, with publish rights and the two-factor bypass,
+   and the owner sets it with
+   `envless var set NPM_TOKEN --workspace bfzli --product opensend --project sdk --env prod`.
+   Agents cannot publish: `scripts/deploy-guard.jq` refuses `release:publish`, `--publish` on the
+   release script, any command naming `NPM_TOKEN`, the `sdk` project of envless, and `publish`,
+   `unpublish`, `deprecate`, `dist-tag` and `mcp-publisher publish` or `login`, whatever runs them.
+5. Tag the commit (`sdk-v1.0.0`, `cli-v1.0.0`), set `published` on the entries released, run
+   `bun run sdk:surface` in `apps/api`, commit, and push `main` with those tags named one by one,
+   as the check prints it: `git push origin main sdk-v1.0.0 cli-v1.0.0`. Never `git push --tags`:
+   the local tag `mailbox-history` holds 1,135 commits of the old history that must not reach
+   GitHub. The push rules check branches only, so tags pass. `sdk:surface` records what the packages offer in `apps/api/src/testing/surface/`:
+   `published.json` (every method with its verb, path, tool and fields, every command, the flags
+   of the built-in commands and of every command, the exit codes with their JSON codes and the
+   SDK's codes) and `published-types.generated.ts`, a copy of the SDK's types. From then on
+   `test/surface.test.ts` fails when a published method, field, command, flag or code is gone or
+   changed, when an optional field became required or a new field is required, and lists what
+   was added. `test/surface-types.ts` fails the typecheck when a published method is gone, when
+   an input a published caller sends no longer fits, or when an answer no longer fits what a
+   published caller reads. Until the first publication the snapshot is absent and the copied
+   types are empty, so both pass.
+6. Each time the CLI goes out, list its version in the MCP Registry: `mcp-publisher publish` in
+   `packages/cli` sends `server.json`, whose version the tests hold to the CLI's. The first time,
+   `mcp-publisher login dns --domain opensend.sh` asks for a DNS TXT record on `opensend.sh`
+   that proves the namespace `sh.opensend`. The owner does both, and the check prints them.
+
+The manifests carry no `repository` while the source is private. A repository link would not
+bring provenance by itself: npm shows provenance only for a package published from CI with an
+OIDC token (trusted publishing), and this repository has no workflows, by rule. A package
+published by hand carries none.
+
+`/.well-known/security.txt` says where to report a vulnerability: `support@opensend.sh`
+(`PRODUCT_SUPPORT_EMAIL`, the `SUPPORT_MAILBOX` of `PRODUCT_CONFIG` at the domain), with an
+`Expires` a year ahead (`SECURITY_TXT_EXPIRES` in `apps/api/src/constants/security-txt.ts`) and
+the security page as its policy. The site Worker (`apps/web/worker.ts`) and the API Worker serve
+it. A server of one's own serves none, since our address is not the one to write to about a
+stranger's server. Both npm READMEs name the same address.
+
+
+## Signing in a program
+
+On 2026-12-06 the owner asked for a browser sign-in for the command line and for MCP clients,
+"somehow in background that generates then those tokens keys that were created for that". It is
+an OAuth 2.1 authorization server inside the API, as the MCP authorization spec describes it. It
+signs no person in: a person who is already signed in allows a program, and the program gets an
+API key made for it.
+
+| Address | Does |
+| --- | --- |
+| `/.well-known/oauth-protected-resource` and `.../v1/mcp` | Says which server signs in for the API and for MCP |
+| `/.well-known/oauth-authorization-server` | The endpoints below, PKCE `S256`, public clients only, scopes `full` and `sending` |
+| `POST /v1/oauth/register` | Dynamic client registration |
+| `GET /v1/oauth/authorize` | Checks the request and sends the browser to the consent page |
+| `GET /v1/oauth/request` | What the consent page shows, and the workspaces of the person |
+| `POST /v1/oauth/decision` | The person allows or denies, signed in, from the app's origin |
+| `POST /v1/oauth/token` | Trades the code and its verifier for the key |
+
+- **Nothing stored until the person allows.** A client id is the client's name and redirect
+  addresses, signed with `AUTH_SECRET` (`ports.sign`), and so is the request the consent page
+  carries (ten minutes). Registration writes nothing, so anyone may register. Without
+  `AUTH_SECRET` the endpoints answer `temporarily_unavailable`.
+- **Redirect addresses.** https, http on this computer (127.0.0.1, localhost, [::1], any port at
+  sign-in, as RFC 8252 asks) or an app's own scheme. No fragment, and no `javascript:`, `data:`
+  or `file:`.
+- **The consent page** is `/dashboard/authorize` (`DashboardAuthorize`), outside the dashboard
+  frame like the invitation page, so the early redirect sends a signed-out visitor to sign in
+  and back. It shows the client's name and where it sends the browser back, and lets the person
+  pick the workspace and `full` or `sending`. A role that cannot make keys cannot allow. Framed
+  inside another site it refuses to show the buttons.
+- **The grant** is a row in `oauth_grants`: the hash of the code, the client, the redirect, the
+  PKCE challenge, the access and the person, for five minutes. The token endpoint finds it by
+  the hash, removes it before it checks anything (a code works once, even when the check fails),
+  then makes the key with `createApiKey`, named after the client, live, with the access chosen.
+- **The key is the token.** It has no expiry and there is no refresh token: revoking it on the
+  API keys page signs the program out.
+- **Discovery.** A request without a key is answered 401 with
+  `WWW-Authenticate: Bearer resource_metadata="..."`. The public endpoints answer CORS from any
+  origin, without credentials, for clients that run in a browser. On a server of one's own,
+  `apps/server` sends the `/.well-known/` paths to the API too.
+- **Tests.** `test/oauth.test.ts` runs the whole flow against the API in memory, with the
+  refusals, and `test/cli.test.ts` signs the command line in through a fake browser.
 
 ## The docs
 
 The public documentation is served by the web app under `/docs`. It is developer documentation and
-nothing else: 16 pages of prose, a page for each of the 25 API resources and a page for each of
-the 123 methods (`bun run docs:reference` prints both counts). The owner asked for that shape on 2026-11-27, after an earlier version that sat
+nothing else: 22 pages of prose, a page for each of the 26 API resources and a page for each of
+the 126 methods (`bun run docs:reference` prints both counts). The owner asked for that shape on 2026-11-27, after an earlier version that sat
 inside the marketing frame with a flat list of links ("no search no structure").
 
 Four route modules in `packages/app/app/docs` draw the pages inside `DocsFrame`, which is the
@@ -3051,11 +3391,12 @@ The frame is the docs' own, not the site's (`components/docs/docs-frame.tsx`):
   and the theme, which is the shared one-click `ThemeSwitch`, then the repository with its star
   count, Sign in as an outline button and Get started. The star count came back here on
   2026-12-05, when the owner asked for it everywhere.
-  The tabs are the parts of the docs, Documentation, API reference, SDKs and MCP, and the bar marks
-  the one the page belongs to. The owner asked for the last two as tabs of their own, and for the
-  theme and the status up here, on 2026-11-29.
+  The tabs are the parts of the docs, Documentation, API reference, SDKs, CLI and MCP, and the bar
+  marks the one the page belongs to. The owner asked for SDKs and MCP as tabs of their own, and for
+  the theme and the status up here, on 2026-11-29. The CLI tab came with the command line on
+  2026-12-06.
 - **The sidebar** holds the search button and the pages of the open tab in groups, and ends in a
-  band of pixels (`PixelField`), which is decoration and nothing else. In the three reference tabs
+  band of pixels (`PixelField`), which is decoration and nothing else. In the four reference tabs
   a resource opens to its methods, with the verb beside each in the API reference. The MCP tab
   also lists the pages for each client under "Connect a client": those are pages of the site, so
   they carry an arrow and stay out of the pager. On a phone the same sidebar is a sheet behind the
@@ -3083,13 +3424,14 @@ The frame is the docs' own, not the site's (`components/docs/docs-frame.tsx`):
 - The first thing the Tab key reaches is a link that skips to the page (`DOCS_MAIN_ID`).
 
 Everything the sidebar, the tabs, the pager, the breadcrumb and the search show comes from one
-constant, `DOCS_NAV` in `constants/docs-nav.ts`: four tabs, each a list of groups, each a list of
-items, and a resource item carries its methods. The groups of the three reference tabs follow the
+constant, `DOCS_NAV` in `constants/docs-nav.ts`: five tabs, each a list of groups, each a list of
+items, and a resource item carries its methods. The groups of the four reference tabs follow the
 dashboard's own menu (`DOCS_RESOURCE_AREAS`, by namespace, built by `docsAreaGroups(face)`), and a
 resource that no area names yet lands in "More", so a new one never disappears.
 `docsPlaceOf(path)` in `lib/docs.ts` answers where a page sits. The SDK, the command line and the
 MCP pages of prose keep their addresses (`/docs/sdk`, `/docs/cli`, `/docs/mcp`) and open their
-own tabs.
+own tabs. The command line's tab has four pages of prose (`constants/docs-pages-cli.ts`): the
+command line, sign in and profiles, commands and input, output and scripts.
 
 **Search** is the dialog behind `mod+K` and `/` (`DocsSearch`, on the shared `SearchList`). Its
 index is built in the browser the first time it opens (`lib/docs-search.ts`), from the same
@@ -3102,28 +3444,30 @@ pages. Ranking is the shared `rankSections`, and each group shows its best `DOCS
 its parameters split into path, query and body by `docsFieldGroups`, and what it returns) and the
 example request and answer on the right, which stay in view while the page scrolls.
 
-**One method, three views.** A method is one declaration behind REST, the SDK and MCP (rule 12),
-so its page exists three times, and a switch under the title ("View as", `DocsFaceSwitch`, on
-the shared `SegmentedLinks`) goes from one to the next. The set is `DOCS_FACES` (`rest`, `sdk`,
-`mcp`), and everything a view needs is in `constants/docs-faces.ts`:
+**One method, four views.** A method is one declaration behind REST, the SDK, the command line and
+MCP (rule 12), so its page exists four times, and a switch under the title ("View as",
+`DocsFaceSwitch`, on the shared `SegmentedLinks`) goes from one to the next. The set is
+`DOCS_FACES` (`rest`, `sdk`, `cli`, `mcp`), and everything a view needs is in
+`constants/docs-faces.ts`:
 
 | View | The bar shows | Fields | Examples | Also says |
 | --- | --- | --- | --- | --- |
 | REST | the verb and the path, with "Try it" | path, query and body | cURL, TypeScript, CLI, MCP | |
-| SDK | the call as the client takes it, `opensend.audiences.join(id, input)` | one list, "Input" | TypeScript and CLI | the command, that the call resolves to the answer, and what it throws |
+| SDK | the call as the client takes it, `opensend.audiences.join(id, input)` | one list, "Input" | TypeScript | the command, that the call resolves to the answer, and what it throws |
+| CLI | the command with its ids, `opensend audiences join <id> <contact> [flags]` | one list, "Flags", each field as its flag | the command | its effect, how the answer prints and that a refusal ends with an exit code |
 | MCP | the tool name | one list, "Arguments" | the `tools/call` | what the tool does to the world (its effect, which is the hint a client is given), and how an answer and a refusal come back |
 
 - The SDK call is spelled by `docsSdkCall`, from the same rule as the client's types
   (`OpenSendCallOf` in `packages/opensend`): a required `id` goes first on its own, the rest
   is one object, and the object is marked optional when nothing in it is required. If that type
   changes, change `docsSdkArguments` with it.
-- A method without a tool has no MCP view: the switch leaves it out, the MCP tab does not list it,
-  and its address shows the missing page (`docsFaceMethods`). A resource with no tool at all, as
-  the assistant's chats, has no MCP page.
+- A method without a tool has no MCP view and no CLI view: the switch leaves them out, the two
+  tabs do not list it, and their addresses show the missing page (`docsFaceMethods`). A resource
+  with no tool at all, as the assistant's chats, has neither page.
 - The tester is on the REST view only, because it sends an HTTP request.
 - The tables of every method on the SDK, command line and MCP pages link each row to its own
   view (`docsSurfaceTable`), and so do the tool and the command in the method table of a site
-  page. The command line has no view of its own: its command is on the SDK view.
+  page.
 - Copy page copies the view that is open (`docsMethodMarkdown(method, origin, face)`).
 - Search lists a method once, on its REST page, and finds it by its tool and its command too.
 
@@ -3320,6 +3664,70 @@ anything and stops on: a slug that is not kebab-case, taken or reserved, a date 
 day, `updated` before `published`, an author that does not exist, an empty summary, an em dash,
 a `<tag>` in the text that is not one of the post's links, a link that is neither a page of the
 site nor `https`, and a cover (either size) or a photo that is not in `public`.
+
+## The changelog
+
+Since 2026-12-06 (the owner: "a changelog page for the platform, then tabs ... for the CLI and
+the SDK as versions, we show the version number for them") the changelog has three tracks, each a
+page of its own: the platform by day at `/changelog`, and the SDK and the CLI by version at
+`/changelog/sdk` and `/changelog/cli`. One route serves all three (`APP_PATHS.CHANGELOG_TRACK`,
+`/changelog/:track?`), so a switch between tracks keeps the page mounted: the line under the tab
+slides, the hero's words fade in place and the scroll stays. Two route ids would remount the whole
+frame. The two track pages are `SITE_CHANGELOG_TRACK_LINKS` (`constants/site-changelog-sets.ts`),
+which `homepageSitePage` finds after the menus and returns with the Docs menu and the Changelog
+link as their parent, so the header marks Docs and the breadcrumb reads Docs, Changelog, SDK
+changelog. Their share cards are appended at the end of `shareCards`, so no other card changes
+tone.
+
+**A release is typed data.** Each track's releases are a list in a file of its own, newest
+first: `constants/site-changelog-platform.ts`, `-sdk.ts` and `-cli.ts`. A release has a `date`
+(YYYY-MM-DD), for the SDK and the CLI a `version` and, once that version is on npm, a `published`
+day, a `title`, an optional `summary` and its `changes`. A change has a `kind` (`breaking`,
+`new`, `improved` or `fixed`, drawn in that order), an `area` (required on the platform, where it
+feeds the area filter), a `lead`, a `line` and, when it changed a page, `to`. The link's label is
+that page's own title (`siteChangelogMoreOf`) unless `more` names one. The copy is message keys
+under `site.changelog.releases` and `site.changelog.notes`, a number in it is read from the
+constant that holds it, and a line may hold `code` in backticks. A platform day lists at most
+eight changes, so each is worth reading. Say what a person can now do, and say plainly what is not
+published yet.
+
+**Versions come from the code.** The SDK's and the CLI's version are `DOCS_INDEX.sdk.version` and
+`DOCS_INDEX.cli.version`, which `bun run docs:reference` writes from `OPENSEND_VERSION` and
+`CLI_VERSION`, so nothing on the page types a version. While the newest release has no
+`published` day, every place says Not on npm yet beside Latest, the release reads Built {date}
+with a link to the docs' Get it section, and no npm command is shown. Setting `published` turns
+the chip into On npm and the date into Published {date}. Showing the pinned install command then
+needs the CLI's npm name in `cliFacts` first.
+
+**The check.** `prerender-paths.ts` runs `siteChangelogProblems()` before it writes anything and
+stops the build on: a track with no release, two releases with one anchor, a newest SDK or CLI
+release that is not the version in the code, a date or a `published` that is not a day, a version
+on a platform day or none on an SDK or CLI release, a list that is not newest first, versions that
+do not climb, a release with no title or no change, a platform change with no area, an em dash,
+and a link that is neither a page of the site nor `https`, or that has no title to show. So a bump
+of `OPENSEND_VERSION` or `CLI_VERSION` without its entry cannot ship.
+
+**What the build writes.** Three RSS feeds (`site-files.ts`): `/changelog/rss.xml` with every
+track, and `/changelog/sdk/rss.xml` and `/changelog/cli/rss.xml` with one each, an item per
+release that links to its anchor. The site route's `meta` reads `siteChangelogMeta` for the three
+pages: a longer description, `dateModified`, the feed as `<link rel="alternate">` behind
+`SITE_FEEDS`, and a `SoftwareSourceCode` node for the SDK or a `SoftwareApplication` node for the
+CLI. The sitemap gives each page its newest day as `lastmod`. The Markdown twins are written from
+the data (`siteChangelogMarkdown`), not from the HTML, and Copy page on the page uses the same
+function. `llms.txt` lists the combined feed under For programs.
+
+**The page.** `SiteChangelog` draws the hero with a pixel plate on every track, so the three are
+the same height: the version for the SDK and the CLI (`SiteChangelogPlate`), a column of squares
+per day for the platform (`SiteChangelogPulse`). Under it come the track bar (`FigureLinks`, each
+cell with its newest version or day), the toolbar (the count, the platform's area filter on a
+hard-edged `FilterSelect`, and Copy page), one `SiteChangelogRelease` per release and an end row
+that links the other two tracks. A release's meta cell holds its anchor, a copy-link button,
+Latest, the npm status and Breaking when there is one. It sticks beside the body on a desktop and
+pins under the header on a phone.
+
+To add a release, put it at the top of its track's list with its keys in `en.json`, compile, and
+run `bun run prerender:paths` in `apps/web`, which runs the check. A new SDK or CLI version needs
+its entry in the same change as the version bump.
 
 ## The template gallery and the React Email page
 
@@ -3549,8 +3957,8 @@ keys (rule 7) has not been done.
 
 ## Hosting
 
-The site runs on Cloudflare since 2026-12-06, on `opensend.sh`, and the API waits for its first
-build (below). On 2026-12-05 the owner decided how it will be hosted and asked for the
+The site and the API run on Cloudflare since 2026-12-06: the site on `opensend.sh`, and the API
+on `api.opensend.sh`, whose code went live at 07:51 UTC that day. On 2026-12-05 the owner decided how it will be hosted and asked for the
 pieces to be built: the same pipeline as the Workers of his `website` project, with the site on
 the apex of the domain and the API on `api.`. Later that day he bought the domain,
 `opensend.sh`, and asked for it everywhere. It is `DOMAIN` in `PRODUCT_CONFIG`, from which
@@ -3626,7 +4034,8 @@ in `DashboardEnv` does not typecheck until it has one.
   value and running the push.
 - **Never**: `AUTH_DEV_CODES`, `DASHBOARD_DEMO` and the four names only `apps/server` sets. They
   are for a developer's machine or a server of one's own. The `prod` environment of envless
-  still holds `AUTH_DEV_CODES`, because `bun run dev:remote` reads it there, and it is `off`.
+  still holds `AUTH_DEV_CODES` (`off`) from the local run on the real database, which was removed
+  on 2026-12-06, and nothing reads it there.
   That is the reason the list exists: a script that pushed every value would hand the Worker a
   switch that is only for a local run. (The code would still show no code on a public host,
   since it also asks for a local address and no mail service.) The push removes any of them it
@@ -3681,7 +4090,9 @@ compresses it with Brotli, but by default it tells a browser to check each file 
 visit (`max-age=0, must-revalidate`). `apps/web/public/_headers`, which the build copies
 into the static files, gives everything under `/assets/` a year and `immutable`: each of those
 names carries a hash of its content, and a new build writes new names. Pages, pictures and text
-files keep the default, so a new build shows at once. Wrangler reads the file when it uploads
+files keep the default, so a new build shows at once. A second rule gives everything under
+`/brand/` `Access-Control-Allow-Origin: *`, so that a mail app running in a browser may load the
+typefaces the product's own mail asks for (The product's own mail). Wrangler reads the file when it uploads
 the site and does not serve it, and the file holds at most 100 rules. Workers Builds can also
 keep Bun's download cache between builds (Settings, Build, Build cache), which shortens
 `bun install`: it is switched on for each Worker in the dashboard.
@@ -3973,7 +4384,8 @@ Not proven, or not built:
 - **An invitation never expires for someone who signs in.** The seven days hold for a link.
   `acceptInvitations` takes any waiting invitation of the address, however old, as it always
   did.
-- **The licence, the names and where the install line lives** are the owner's.
+- **The names and where the install line lives** are the owner's. The licence is MIT: `LICENSE`
+  at the root and in the public repository `opensendhq/opensend`, his choice of 2026-12-06.
 
 ## Checks
 

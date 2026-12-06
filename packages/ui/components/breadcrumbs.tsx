@@ -1,7 +1,7 @@
 import { cn } from '#ui/lib/utils'
 import type { BreadcrumbsProps } from '#ui/types/interfaces/shell'
 import { CaretRight } from '@phosphor-icons/react'
-import { Link } from 'react-router'
+import { PageLink } from '#ui/components/page-link'
 
 export function Breadcrumbs({
   items,
@@ -27,13 +27,13 @@ export function Breadcrumbs({
                 <CaretRight aria-hidden className="text-muted-foreground/60 size-3 shrink-0" />
               ) : null}
               {item.href && !last ? (
-                <Link
+                <PageLink
                   to={item.href}
                   viewTransition
                   className="text-muted-foreground hover:text-foreground no-underline"
                 >
                   {item.label}
-                </Link>
+                </PageLink>
               ) : (
                 <span
                   aria-current={last ? 'page' : undefined}

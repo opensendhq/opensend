@@ -8,6 +8,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@repo/ui/components/collapsible'
+import { SheetClose } from '@repo/ui/components/sheet'
 
 export function HomepageMobileMenu({ menu }: HomepageNavPanelProps) {
   return (
@@ -20,9 +21,11 @@ export function HomepageMobileMenu({ menu }: HomepageNavPanelProps) {
         <ul className="grid gap-0.5 pb-3">
           {homepageSiteLinks(menu).map((link) => (
             <li key={link.id}>
-              <HomepageSiteLink link={link} className={HOMEPAGE_MOBILE_LINK_CLASS}>
-                {link.title()}
-              </HomepageSiteLink>
+              <SheetClose asChild>
+                <HomepageSiteLink link={link} className={HOMEPAGE_MOBILE_LINK_CLASS}>
+                  {link.title()}
+                </HomepageSiteLink>
+              </SheetClose>
             </li>
           ))}
         </ul>

@@ -71,7 +71,11 @@ const failureResponses = (): Record<string, DashboardOpenApiResponse> =>
     ]),
   )
 
-const operationOf = (method: DashboardMethod, path: string): DashboardOpenApiOperation => {
+const operationOf = (
+  method: DashboardMethod,
+  path: string,
+  tool: boolean,
+): DashboardOpenApiOperation => {
   const input = methodSchemaOf(method.input)
   const split = splitInput(path, input)
   const carriesBody = DASHBOARD_BODY_METHODS.includes(method.http.method)
@@ -120,18 +124,21 @@ const operationOf = (method: DashboardMethod, path: string): DashboardOpenApiOpe
     },
     'x-scope': method.scope,
     'x-effect': method.effect,
-    'x-tool': dashboardToolName(method),
+    ...(tool ? { 'x-tool': dashboardToolName(method) } : {}),
   }
 }
 
 const verbOf = (method: DashboardHttpMethod): Lowercase<DashboardHttpMethod> =>
   method.toLowerCase() as Lowercase<DashboardHttpMethod>
 
-export const dashboardOpenApi = (methods: readonly DashboardMethod[]): DashboardOpenApiDocument => {
+export const dashboardOpenApi = (
+  methods: readonly DashboardMethod[],
+  tools: readonly DashboardMethod[],
+): DashboardOpenApiDocument => {
   const paths: DashboardOpenApiDocument['paths'] = {}
   for (const method of methods) {
     const path = openApiPath(method.http.path)
-    paths[path] = { ...paths[path], [verbOf(method.http.method)]: operationOf(method, path) }
+    paths[path] = { ...paths[path], [verbOf(method.http.method)]: operationOf(method, path, tools.includes(method)) }
   }
   return {
     openapi: DASHBOARD_OPENAPI_VERSION,

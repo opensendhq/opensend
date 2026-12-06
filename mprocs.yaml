@@ -1,5 +1,5 @@
 procs:
-    'web 4444':
+    'web 1111':
         shell: bun run dev
         cwd: <CONFIG_DIR>/apps/web
         stop: SIGINT
@@ -7,13 +7,3 @@ procs:
         shell: bun run dev:dashboard
         cwd: <CONFIG_DIR>/apps/api
         stop: SIGINT
-    'api remote 2222':
-        shell: bun run dev:dashboard:remote
-        cwd: <CONFIG_DIR>/apps/api
-        stop: SIGINT
-        autostart: false
-    'api memory 2222':
-        shell: bun run dev:dashboard:memory
-        cwd: <CONFIG_DIR>/apps/api
-        stop: SIGINT
-        autostart: false

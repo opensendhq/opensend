@@ -3,9 +3,12 @@ import { readFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 
 import {
+  GIT_AI_CREDIT_REFUSAL,
   GIT_BRANCH_REF_PREFIX,
+  GIT_FIELD_SEPARATOR,
   GIT_LIST_SEPARATOR,
   GIT_OUTPUT_LIMIT,
+  GIT_RECORD_SEPARATOR,
   GIT_RULE_ARGUMENTS,
   GIT_RULE_MODES,
   GIT_RULES_CLI_OPTIONS,
@@ -14,6 +17,7 @@ import {
 import {
   branchAllowed,
   branchRefusal,
+  creditsAi,
   firstLineOf,
   subjectAllowed,
   subjectRefusal,
@@ -45,8 +49,12 @@ const refuse = (problems: string[]): void => {
 }
 
 const checkMessage = (file: string): void => {
-  const subject = firstLineOf(readFileSync(file, 'utf8'))
-  refuse(subjectAllowed(subject) ? [] : [subjectRefusal(subject)])
+  const message = readFileSync(file, 'utf8')
+  const subject = firstLineOf(message)
+  refuse([
+    ...(subjectAllowed(subject) ? [] : [subjectRefusal(subject)]),
+    ...(creditsAi(message) ? [GIT_AI_CREDIT_REFUSAL] : []),
+  ])
 }
 
 const checkBranch = (): void => {
@@ -75,8 +83,26 @@ const commitProblems = (shas: string[]): string[] => {
     .map((commit) => `${commit.sha}: ${subjectRefusal(commit.subject)}`)
 }
 
+const creditProblems = (shas: string[]): string[] => {
+  if (shas.length === 0) return []
+  return git([...GIT_RULE_ARGUMENTS.NEW_COMMIT_BODIES, ...shas, ...GIT_RULE_ARGUMENTS.NOT_ON_REMOTE])
+    .split(GIT_RECORD_SEPARATOR)
+    .map((record) => record.trim())
+    .filter(Boolean)
+    .map((record) => {
+      const [sha, ...body] = record.split(GIT_FIELD_SEPARATOR)
+      return { sha, body: body.join(GIT_FIELD_SEPARATOR) }
+    })
+    .filter((commit) => creditsAi(commit.body))
+    .map((commit) => `${commit.sha}: ${GIT_AI_CREDIT_REFUSAL}`)
+}
+
 const checkPush = (): void =>
-  refuse([...refProblems(listOf(values.refs)), ...commitProblems(listOf(values.shas))])
+  refuse([
+    ...refProblems(listOf(values.refs)),
+    ...commitProblems(listOf(values.shas)),
+    ...creditProblems(listOf(values.shas)),
+  ])
 
 const [mode, target] = positionals
 

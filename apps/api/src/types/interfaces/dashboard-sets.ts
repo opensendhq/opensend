@@ -36,6 +36,7 @@ export interface DashboardCollections {
   IMAGES: 'images'
   SERVER: 'server'
   SANDBOX_RUNS: 'sandbox_runs'
+  OAUTH_GRANTS: 'oauth_grants'
 }
 
 export interface DashboardModes {
@@ -396,6 +397,7 @@ export interface DashboardIdPrefixes {
   IMPORT: 'imp'
   TOPIC: 'top'
   IMAGE: 'img'
+  OAUTH_GRANT: 'grant'
 }
 
 export interface DashboardNamespaces {

@@ -585,6 +585,7 @@ export const broadcastsTest = defineDashboardMethod({
     'Sends the broadcast as it is saved now to the addresses you give, with "[Test]" before the subject, and leaves the broadcast as it is. It needs a sender, a subject and a message. It is a real email and counts as one.',
   ask: 'Send me a test of the winter sale broadcast.',
   effect: DASHBOARD_EFFECTS.WRITE,
+  hints: { destructive: true, openWorld: true },
   scope: DASHBOARD_SCOPES.EMAILS_SEND,
   http: { method: DASHBOARD_HTTP_METHODS.POST, path: API_PATHS.DASHBOARD_BROADCAST_TEST },
   input: broadcastTestInput,

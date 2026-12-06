@@ -12,6 +12,7 @@ need VITE_PUBLIC_BACKEND_URL
 needs_local VITE_PUBLIC_BACKEND_URL
 
 export VITE_PUBLIC_BACKEND_URL="http://localhost:$API_PORT"
+export APP_URL="http://localhost:$DASHBOARD_PORT"
 
 cd "$ROOT/apps/web"
 

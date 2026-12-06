@@ -84,7 +84,7 @@ export const BLOG_POST_PRICING: BlogPost = {
             option.plan,
             homepageMoney(option.cents),
             homepageCount(option.emails),
-            homepageMoney(option.extraCents),
+            option.extraCents === null ? 'Not published' : homepageMoney(option.extraCents),
           ]),
         ),
         docsText(

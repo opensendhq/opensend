@@ -54,6 +54,7 @@ export const closeWorkspace = async (
 }
 
 export const workspaceClose = defineDashboardMethod({
+  person: true,
   namespace: DASHBOARD_NAMESPACES.WORKSPACE,
   call: DASHBOARD_CALLS.CLOSE,
   title: 'Close workspace',

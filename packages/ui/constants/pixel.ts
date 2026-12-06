@@ -190,7 +190,10 @@ export const PIXEL_GLYPH_LIVE_EVERY: number = 5
 
 export const PIXEL_GLYPH_ON: string = '1'
 
+export const PIXEL_GLYPH_WIDTHS: Record<string, number> = { '.': 1 }
+
 export const PIXEL_GLYPHS: Record<string, string[]> = {
+  '.': ['0', '0', '0', '0', '0', '0', '1'],
   '0': ['01110', '10001', '10011', '10101', '11001', '10001', '01110'],
   '1': ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
   '2': ['01110', '10001', '00001', '00010', '00100', '01000', '11111'],

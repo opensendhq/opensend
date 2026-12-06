@@ -10,12 +10,8 @@ import {
   DOCS_PAGE_TEMPLATES,
   DOCS_PAGE_WEBHOOKS,
 } from '@/constants/docs-pages-guides'
-import {
-  DOCS_PAGE_API,
-  DOCS_PAGE_CLI,
-  DOCS_PAGE_MCP,
-  DOCS_PAGE_SDK,
-} from '@/constants/docs-pages-reference'
+import { DOCS_PAGE_CLI } from '@/constants/docs-pages-cli'
+import { DOCS_PAGE_API, DOCS_PAGE_MCP, DOCS_PAGE_SDK } from '@/constants/docs-pages-reference'
 import { DOCS_PAGE_AUTHENTICATION } from '@/constants/docs-pages-start'
 import type { DocsPage } from '@/types/interfaces/docs'
 import type { DesignSystemApiLanguage } from '@/types/types/design-system-api'

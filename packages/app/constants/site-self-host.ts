@@ -2,6 +2,7 @@ import { DASHBOARD_SERVICE_LABELS, DASHBOARD_SERVICE_LOOKS } from '@/constants/d
 import { docsTable } from '@/constants/docs'
 import { SITE_PLATFORM_ENV_KEY } from '@/constants/site-platform'
 import { SITE_SELF_HOST_ENV } from '@/constants/site-self-host-env'
+import { SITE_SERVER_SIZES } from '@/constants/site-server-size'
 import type { DashboardService } from '@/types/interfaces/dashboard-plan'
 import type { HomepageFact } from '@/types/interfaces/homepage'
 import type { SiteStep } from '@/types/interfaces/site'
@@ -105,7 +106,12 @@ export const SITE_SELF_HOST_STEPS: SiteStep[] = [
     id: SITE_SELF_HOST_STEP_IDS.SERVER,
     icon: HardDrives,
     title: () => m['site.selfHost.needServerTitle'](),
-    line: () => m['site.selfHost.needServerLine'](),
+    line: () =>
+      m['site.selfHost.needServerLine']({
+        cpus: SITE_SERVER_SIZES.SMALLEST.cpus,
+        memory: SITE_SERVER_SIZES.SMALLEST.memoryGb,
+        disk: SITE_SERVER_SIZES.SMALLEST.diskGb,
+      }),
   },
   {
     id: SITE_SELF_HOST_STEP_IDS.DOMAIN,

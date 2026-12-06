@@ -1,3 +1,4 @@
+import type { OpenSendEffect } from '#opensend/types/types/methods'
 import type { OpenSendFetch } from '#opensend/types/types/client'
 
 export interface OpenSendOptions {
@@ -16,6 +17,7 @@ export interface OpenSendConfig {
   baseUrl: string
   fetch: OpenSendFetch
   timeoutMs: number
+  agent?: string
 }
 
 export interface OpenSendMethod {
@@ -25,6 +27,10 @@ export interface OpenSendMethod {
   verb: string
   path: string
   title: string
+  description: string
+  effect: OpenSendEffect
+  tool: string | null
+  idOnly: boolean
 }
 
 export interface OpenSendRequest {
@@ -49,6 +55,9 @@ export interface OpenSendErrorCodes {
   TIMEOUT: 'timeout'
   UNEXPECTED: 'unexpected_response'
   INVALID_SIGNATURE: 'invalid_signature'
+  ABORTED: 'aborted'
+  INVALID_OPTION: 'invalid_option'
+  BROWSER: 'browser_refused'
 }
 
 export interface OpenSendWebhookCheck {

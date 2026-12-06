@@ -212,6 +212,7 @@ export const serverGet = defineDashboardMethod({
 })
 
 export const serverUpdate = defineDashboardMethod({
+  person: true,
   namespace: DASHBOARD_NAMESPACES.SERVER,
   call: DASHBOARD_CALLS.UPDATE,
   title: 'Update server settings',

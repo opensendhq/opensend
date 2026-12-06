@@ -1,8 +1,3 @@
-import { describe, expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { APP_PATHS } from '#api/constants/app-paths'
 import {
   DASHBOARD_CODE_LETTER,
   DASHBOARD_INVITATION_LETTER,
@@ -11,27 +6,46 @@ import {
   DASHBOARD_SYSTEM_LIGHT,
   DASHBOARD_SYSTEM_MAIL_PUBLIC_DIR,
 } from '#api/constants/dashboard-system-mail'
-import { PRODUCT_NAME } from '#api/constants/product-config'
-import { designInput } from '#api/lib/dashboard/design-schemas'
 import {
   systemBrandOf,
   systemLetterBody,
   systemLetterDesign,
   systemMailPreviews,
 } from '#api/lib/dashboard/system-mail'
-import { dashboardPorts } from '#api/lib/dashboard/ports'
 import type { DashboardSystemBrand } from '#api/types/interfaces/dashboard-system-mail'
+import { designInput } from '#api/lib/dashboard/design-schemas'
+import { PRODUCT_NAME } from '#api/constants/product-config'
+import { dashboardPorts } from '#api/lib/dashboard/ports'
+import { APP_PATHS } from '#api/constants/app-paths'
+import { dirname, join, resolve } from 'node:path'
+import { describe, expect, test } from 'bun:test'
+import { fileURLToPath } from 'node:url'
+import { readFileSync } from 'node:fs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const folder = resolve(here, DASHBOARD_SYSTEM_MAIL_PUBLIC_DIR)
 
+const HOME = 'https://opensend.test'
 const BRAND: DashboardSystemBrand = {
   name: PRODUCT_NAME,
-  home: 'https://opensend.test',
-  mark: 'https://opensend.test/brand/mark.png',
-  font: 'https://opensend.test/brand/geist.woff2',
+  home: HOME,
+  logo: `${HOME}${APP_PATHS.BRAND_LOGO}`,
+  logoDark: `${HOME}${APP_PATHS.BRAND_LOGO_DARK}`,
+  font: `${HOME}${APP_PATHS.BRAND_FONT}`,
+  mono: `${HOME}${APP_PATHS.BRAND_FONT_MONO}`,
+  dots: `${HOME}${APP_PATHS.BRAND_DOTS}`,
+  dotsDark: `${HOME}${APP_PATHS.BRAND_DOTS_DARK}`,
 }
-const BARE: DashboardSystemBrand = { name: PRODUCT_NAME, home: null, mark: null, font: null }
+const BARE: DashboardSystemBrand = {
+  name: PRODUCT_NAME,
+  home: null,
+  logo: null,
+  logoDark: null,
+  font: null,
+  mono: null,
+  dots: null,
+  dotsDark: null,
+}
 
 describe("the product's own mail", () => {
   test('every letter is a design the product itself would take', () => {
@@ -46,10 +60,14 @@ describe("the product's own mail", () => {
   test('carries the logo, the name, the typeface and both themes', async () => {
     const body = await systemLetterBody(DASHBOARD_CODE_LETTER, BRAND, { code: '481516' })
     expect(body.subject).toBe(`481516 is your ${PRODUCT_NAME} sign-in code`)
-    expect(body.html).toContain('src="https://opensend.test/brand/mark.png"')
+    expect(body.html).toContain(`src="${BRAND.logo}"`)
     expect(body.html).toContain(`alt="${PRODUCT_NAME}"`)
+    expect(body.html).toContain(`src="${BRAND.dots}"`)
+    expect(body.html).toContain(`content:url("${BRAND.logoDark}")`)
+    expect(body.html).toContain(`content:url("${BRAND.dotsDark}")`)
     expect(body.html).toContain('@font-face')
-    expect(body.html).toContain('https://opensend.test/brand/geist.woff2')
+    expect(body.html).toContain(`${BRAND.font}`)
+    expect(body.html).toContain(`${BRAND.mono}`)
     expect(body.html).toContain('name="color-scheme"')
     expect(body.html).toContain('prefers-color-scheme: dark')
     expect(body.html.toLowerCase()).toContain(DASHBOARD_SYSTEM_LIGHT.edge)
@@ -68,24 +86,22 @@ describe("the product's own mail", () => {
     expect(body.html).toContain(PRODUCT_NAME)
     expect(body.html).toContain('204060')
     expect(systemBrandOf(dashboardPorts())).toEqual(BARE)
-    expect(systemBrandOf({ ...dashboardPorts(), appUrl: 'https://opensend.test' })).toEqual({
-      ...BRAND,
-      mark: `https://opensend.test${APP_PATHS.BRAND_MARK}`,
-      font: `https://opensend.test${APP_PATHS.BRAND_FONT}`,
-    })
+    expect(systemBrandOf({ ...dashboardPorts(), appUrl: HOME })).toEqual(BRAND)
   })
 
   test('writes what a person typed as text, never as markup or as a script address', async () => {
     const body = await systemLetterBody(DASHBOARD_INVITATION_LETTER, BRAND, {
       workspace: 'Acme <b>& sons</b>',
       inviter: 'Ada "the first" Lovelace',
-      link: 'https://opensend.test/sign-in?next=%2Fdashboard',
+      link: `${HOME}${APP_PATHS.DASHBOARD_SIGN_IN}?next=%2Fdashboard`,
     })
     expect(body.subject).toBe('You were invited to Acme <b>& sons</b>')
     expect(body.html).toContain('Acme &lt;b&gt;&amp; sons&lt;/b&gt;')
     expect(body.html).not.toContain('<b>& sons</b>')
-    expect(body.html).toContain('href="https://opensend.test/sign-in?next=%2Fdashboard"')
-    expect(body.text).toContain('Sign in to join: https://opensend.test/sign-in?next=%2Fdashboard')
+    expect(body.html).toContain(`href="${HOME}${APP_PATHS.DASHBOARD_SIGN_IN}?next=%2Fdashboard"`)
+    expect(body.text).toContain(
+      `Sign in to join: ${HOME}${APP_PATHS.DASHBOARD_SIGN_IN}?next=%2Fdashboard`,
+    )
 
     const unsafe = await systemLetterBody(DASHBOARD_INVITATION_LETTER, BRAND, {
       workspace: 'Acme',

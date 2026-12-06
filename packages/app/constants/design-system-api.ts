@@ -17,6 +17,9 @@ import {
 } from '@repo/api/constants/product-config'
 import { CODE_LANGUAGES, HTTP_METHODS } from '@repo/ui/constants/docs'
 import { BACKEND_URL } from '@repo/ui/constants/urls'
+import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { siteNpmRelease } from '@/constants/site-changelog-npm'
+import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
 
 export const DESIGN_SYSTEM_API_SLUG: string = PRODUCT_SLUG
 
@@ -104,7 +107,9 @@ export const DESIGN_SYSTEM_API_SETUPS: Record<DesignSystemApiLanguage, DesignSys
   },
   [DESIGN_SYSTEM_API_LANGUAGES.CLI]: {
     title: 'Sign in',
-    note: `Every method of the API is a command. The command comes with the SDK package, which is not on npm yet: until it is published, run it from the repository, in packages/${DESIGN_SYSTEM_API_SLUG}.`,
+    note: siteNpmRelease(SITE_CHANGELOG_TRACKS.CLI)
+      ? `Every tool of the API is a command. Install it with npm install --global ${DOCS_INDEX.cli.package}.`
+      : 'Every tool of the API is a command. The command line is not on npm yet.',
     caption: 'Terminal',
     highlight: CODE_LANGUAGES.BASH,
     code: `${DESIGN_SYSTEM_API_SLUG} login`,
@@ -118,7 +123,11 @@ export const DESIGN_SYSTEM_API_SETUPS: Record<DesignSystemApiLanguage, DesignSys
   },
   [DESIGN_SYSTEM_API_LANGUAGES.NODE]: {
     title: 'Set up',
-    note: `Works in Node.js, Bun, Deno and edge runtimes. The package is not on npm yet: until it is published, use it from the repository, in packages/${DESIGN_SYSTEM_API_SLUG}. It reads the key and the address of the API from the environment.`,
+    note: `Works in Node.js ${DOCS_INDEX.sdk.node} and newer, Bun, Deno and edge runtimes. ${
+      siteNpmRelease(SITE_CHANGELOG_TRACKS.SDK)
+        ? `Install it with npm install ${DOCS_INDEX.sdk.package}.`
+        : 'The package is not on npm yet.'
+    } It reads the key and the address of the API from the environment.`,
     caption: 'Terminal',
     highlight: CODE_LANGUAGES.BASH,
     code: `export ${DESIGN_SYSTEM_API_KEY_ENV}="${DESIGN_SYSTEM_API_KEY}"\nexport ${DESIGN_SYSTEM_API_URL_ENV}="${BACKEND_URL}"`,

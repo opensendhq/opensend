@@ -26,10 +26,10 @@ import {
   ChartLine,
   Code,
   EnvelopeSimple,
+  Eye,
   GearSix,
   Globe,
   Key,
-  ListBullets,
   SquaresFour,
   WebhooksLogo,
 } from '@phosphor-icons/react'
@@ -484,12 +484,11 @@ export const DESIGN_SYSTEM_SEGMENTED_ITEMS: SegmentedTabItem[] = [
 ]
 
 export const DESIGN_SYSTEM_VIEW_ITEMS: SegmentedTabItem[] = [
-  { value: 'list', label: 'List', icon: ListBullets },
-  { value: 'grid', label: 'Grid', icon: SquaresFour },
+  { value: 'preview', label: 'Preview', icon: Eye },
   { value: 'code', label: 'Code', icon: Code },
 ]
 
-export const DESIGN_SYSTEM_VIEW_DEFAULT: string = 'list'
+export const DESIGN_SYSTEM_VIEW_DEFAULT: string = 'preview'
 
 export const DESIGN_SYSTEM_SEGMENTED_SIZES: DesignSystemSegmentedSize[] = [
   { size: SEGMENTED_TABS_SIZES.COMPACT, label: 'Compact, 28' },

@@ -11,7 +11,7 @@ import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import { ThemeSwitch } from '@repo/ui/components/theme-switch'
 import { cn } from '@repo/ui/lib/utils'
-import { Link } from 'react-router'
+import { PageLink } from '@repo/ui/components/page-link'
 
 export function HomepageHeader() {
   return (
@@ -36,14 +36,14 @@ export function HomepageHeader() {
             className="max-sm:hidden"
           />
           <Button asChild variant="outline" size="sm" className="max-sm:hidden">
-            <Link to={HOMEPAGE_SIGN_IN_PATH} className="no-underline">
+            <PageLink to={HOMEPAGE_SIGN_IN_PATH} className="no-underline">
               {m['homepage.nav.signIn']()}
-            </Link>
+            </PageLink>
           </Button>
           <Button asChild size="sm">
-            <Link to={HOMEPAGE_SIGN_IN_PATH} className="no-underline">
+            <PageLink to={HOMEPAGE_SIGN_IN_PATH} className="no-underline">
               {m['homepage.nav.getStarted']()}
-            </Link>
+            </PageLink>
           </Button>
           <HomepageMobileNav />
         </div>

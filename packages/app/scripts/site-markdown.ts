@@ -17,6 +17,7 @@ import { blogPostPath, blogPosts } from '@/lib/blog'
 import { blogPostMarkdown } from '@/lib/blog-markdown'
 import { docsMarkdownAt } from '@/lib/docs-markdown'
 import { markdownPathOf } from '@/lib/markdown'
+import { siteChangelogMarkdown, siteChangelogTrackOf } from '@/lib/site-changelog'
 import { siteDescriptionOf, siteMarkdownOf, siteTitleOf } from '@/lib/site-markdown'
 import { siteHtmlTree } from '@/scripts/site-html-tree'
 import type { SiteMarkdownEntry } from '@/types/interfaces/scripts'
@@ -27,6 +28,12 @@ import { publicUrl } from '@repo/api/url-values'
 import { m } from '@repo/messages/paraglide/messages'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { docsPagePath } from '@/constants/docs-nav'
+import { DOCS_PAGE_CLI } from '@/constants/docs-pages-cli'
+import { DOCS_PAGE_SDK } from '@/constants/docs-pages-reference'
+import { siteNpmRelease } from '@/constants/site-changelog-npm'
+import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
 
 const appDir = process.cwd()
 const outDir = join(appDir, SYSTEM_PATHS.BUILD_CLIENT_DIR)
@@ -56,7 +63,9 @@ const typedOf = (path: string): string | null => {
     return docsMarkdownAt(path, origin)
   }
   const post = blogPosts().find((candidate) => blogPostPath(candidate) === path)
-  return post ? blogPostMarkdown(post, origin) : null
+  if (post) return blogPostMarkdown(post, origin)
+  const track = siteChangelogTrackOf(path)
+  return track ? siteChangelogMarkdown(track, origin) : null
 }
 
 const plain = (text: string): string => text.replace(SITE_MARKDOWN_LINK, '$1')
@@ -132,8 +141,19 @@ write(
             `- [${m['site.llms.mcp']()}](${backend}${API_PATHS.DASHBOARD_MCP}): ${m['site.llms.mcpLine']()}`,
           ]
         : []),
+      ...(siteNpmRelease(SITE_CHANGELOG_TRACKS.SDK)
+        ? [
+            `- [${m['site.llms.sdk']()}](${origin}${twinOf(docsPagePath(DOCS_PAGE_SDK.slug))}): ${m['site.llms.sdkLine']({ install: `npm install ${DOCS_INDEX.sdk.package}` })}`,
+          ]
+        : []),
+      ...(siteNpmRelease(SITE_CHANGELOG_TRACKS.CLI)
+        ? [
+            `- [${m['site.llms.cli']()}](${origin}${twinOf(docsPagePath(DOCS_PAGE_CLI.slug))}): ${m['site.llms.cliLine']({ install: `npm install --global ${DOCS_INDEX.cli.package}` })}`,
+          ]
+        : []),
       `- [${m['site.llms.sitemap']()}](${origin}${APP_PATHS.SITEMAP}): ${m['site.llms.sitemapLine']()}`,
       `- [${m['site.llms.feed']()}](${origin}${APP_PATHS.BLOG_FEED}): ${m['site.llms.feedLine']()}`,
+      `- [${m['site.llms.changelogFeed']()}](${origin}${APP_PATHS.CHANGELOG_FEED}): ${m['site.llms.changelogFeedLine']()}`,
     ].join(SITE_FILES_LINE),
   ].join(DOCS_MARKDOWN_GAP),
 )

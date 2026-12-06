@@ -4,6 +4,7 @@ import { instanceServer } from '@repo/api/lib/dashboard/instance'
 import type { DashboardEnv } from '@repo/api/types/interfaces/dashboard'
 import { handleDashboardRequest, handleDashboardSchedule } from '@repo/api/workers/dashboard'
 import {
+  SERVER_API_DISCOVERY,
   SERVER_CLIENT_ADDRESS_HEADER,
   SERVER_DEFAULT_HOST,
   SERVER_ENV,
@@ -73,7 +74,9 @@ const overruledOf = async (settings: ServerSettings, env: DashboardEnv): Promise
 }
 
 const isApi = (pathname: string): boolean =>
-  pathname === API_PATHS.DASHBOARD || pathname.startsWith(`${API_PATHS.DASHBOARD}/`)
+  pathname === API_PATHS.DASHBOARD ||
+  pathname.startsWith(`${API_PATHS.DASHBOARD}/`) ||
+  SERVER_API_DISCOVERY.includes(pathname)
 
 export const startServer = async (
   settings: ServerSettings,

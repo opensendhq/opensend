@@ -109,6 +109,8 @@ export const DASHBOARD_STORAGE_LIMIT_ID: string = 'storage'
 
 export const DASHBOARD_PLAN_SUMMARY_IDS: string[] = ['transactional', 'domains', 'members']
 
+export const DASHBOARD_UNLIMITED_WORD: string = 'unlimited'
+
 export const DASHBOARD_CENTS_PER_DOLLAR: number = 100
 
 export const DASHBOARD_PLAN_SUFFIX: string = 'plan'

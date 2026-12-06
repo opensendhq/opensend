@@ -1,8 +1,10 @@
 import {
+  siBetterauth,
   siBun,
   siClaude,
   siClaudecode,
   siCloudflare,
+  siCloudflareworkers,
   siComposer,
   siCurl,
   siCursor,
@@ -17,10 +19,12 @@ import {
   siGo,
   siGooglegemini,
   siHetzner,
+  siHono,
   siJavascript,
   siJson,
   siLaravel,
   siModelcontextprotocol,
+  siMailgun,
   siNodedotjs,
   siNpm,
   siOpenjdk,
@@ -31,12 +35,14 @@ import {
   siPoetry,
   siPypi,
   siPython,
+  siReactrouter,
   siReplit,
   siResend,
   siRuby,
   siRubygems,
   siRubyonrails,
   siRust,
+  siSqlite,
   siSymfony,
   siTypescript,
   siUv,
@@ -323,6 +329,8 @@ export const BRAND_DIM_BELOW: number = 0.08
 
 export const BRAND_FLY_PURPLE: string = '996BEC'
 
+export const BRAND_BETTER_AUTH_BLACK: string = '000000'
+
 const channelOf = (hex: string, at: number): number => {
   const value = Number.parseInt(hex.slice(at, at + 2), 16) / 255
   return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
@@ -379,6 +387,7 @@ export const BRANDS: Record<string, Brand> = {
   mcp: brand(siModelcontextprotocol),
   cloudflare: brand(siCloudflare),
   resend: brand(siResend),
+  mailgun: brand(siMailgun),
   bash: brand(siGnubash),
   json: brand(siJson),
 
@@ -390,6 +399,11 @@ export const BRANDS: Record<string, Brand> = {
   hetzner: brand(siHetzner),
   digitalocean: brand(siDigitalocean),
   fly: brand(siFlydotio, BRAND_FLY_PURPLE),
+  hono: brand(siHono),
+  'react-router': brand(siReactrouter),
+  sqlite: brand(siSqlite),
+  'better-auth': brand(siBetterauth, BRAND_BETTER_AUTH_BLACK),
+  'cloudflare-workers': brand(siCloudflareworkers),
   'github-copilot': brand(siGithubcopilot),
   'gemini-cli': brand(siGooglegemini),
   v0: brand(siV0),

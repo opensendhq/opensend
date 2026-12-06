@@ -11,7 +11,7 @@ import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-d
 import { DashboardEventDetail } from '@/components/dashboard/dashboard-event-detail'
 import { DashboardKeyAction } from '@/components/dashboard/dashboard-key-action'
 import { DASHBOARD_LIST_LIMIT, DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
-import { DASHBOARD_AUTOMATIONS_VIEWS, DASHBOARD_SCREENS } from '@/constants/dashboard'
+import { DASHBOARD_SCREENS } from '@/constants/dashboard'
 import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
 import type { DashboardEventItem } from '@/types/interfaces/dashboard-events'
 import { ListPlus, PaperPlaneTilt, Trash } from '@phosphor-icons/react'
@@ -20,10 +20,10 @@ import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
 import { DashboardPager } from '@/components/dashboard/dashboard-pager'
 import { dashboardActionsColumn } from '@/constants/dashboard-columns'
 import { MenuActionItem } from '@repo/ui/components/menu-action-item'
-import { SegmentedLinks } from '@repo/ui/components/segmented-links'
+import { DashboardAutomationsTabs } from '@/components/dashboard/dashboard-automations-tabs'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import { SearchField } from '@repo/ui/components/search-field'
-import { SEARCH_TOOLBAR_CLASS, SEGMENTED_TABS_SIZES } from '@repo/ui/constants/ui'
+import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
 import { dashboardEmpty } from '@/constants/dashboard-lists'
 import { DataTable } from '@repo/ui/components/data-table'
@@ -86,12 +86,6 @@ export function DashboardEvents() {
       contentLabel="Results"
       actions={
         <>
-          <SegmentedLinks
-            aria-label="Automations"
-            size={SEGMENTED_TABS_SIZES.PANEL}
-            items={DASHBOARD_AUTOMATIONS_VIEWS}
-            value={DASHBOARD_SCREENS.EVENTS}
-          />
           <MoreMenu header iconOnly>
             <MenuActionItem
               icon={ListPlus}
@@ -106,6 +100,7 @@ export function DashboardEvents() {
           />
         </>
       }
+      tabs={<DashboardAutomationsTabs value={DASHBOARD_SCREENS.EVENTS} />}
       toolbar={
         <SearchField
           value={rows.query}

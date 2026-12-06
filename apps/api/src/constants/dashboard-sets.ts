@@ -91,6 +91,7 @@ export const DASHBOARD_COLLECTIONS: DashboardCollections = {
   IMAGES: 'images',
   SERVER: 'server',
   SANDBOX_RUNS: 'sandbox_runs',
+  OAUTH_GRANTS: 'oauth_grants',
 }
 
 export const DASHBOARD_MODES: DashboardModes = {
@@ -451,6 +452,7 @@ export const DASHBOARD_ID_PREFIXES: DashboardIdPrefixes = {
   IMPORT: 'imp',
   TOPIC: 'top',
   IMAGE: 'img',
+  OAUTH_GRANT: 'grant',
 }
 
 export const DASHBOARD_NAMESPACES: DashboardNamespaces = {

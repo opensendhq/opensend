@@ -52,6 +52,7 @@ import type { DashboardTopicChoice } from '#api/types/types/dashboard-people'
 import type { TimeRange } from '#api/types/types/ranges'
 import type { ExecutionContext } from 'hono'
 import type { z, ZodTypeAny } from 'zod'
+import type { DashboardToolHints } from '#api/types/interfaces/dashboard-surfaces'
 
 export interface DashboardRow {
   id: string
@@ -134,6 +135,7 @@ export interface DashboardBatchItem {
   index: number
   id: string | null
   status: DashboardEmailStatus | null
+  mode: DashboardMode | null
   error: DashboardBatchFault | null
 }
 
@@ -453,6 +455,7 @@ export interface DashboardLogRow extends DashboardRow, DashboardLogDetails {
   outcome: DashboardLogOutcome
   durationMs: number
   keyId: string | null
+  mode: DashboardMode
   userAgent: string
   requestId: string
 }
@@ -876,6 +879,8 @@ export interface DashboardMethodSpec<Input extends ZodTypeAny, Output extends Zo
   ask: string
   effect: DashboardEffect
   scope: DashboardScope
+  person?: boolean
+  hints?: Partial<DashboardToolHints>
   http: DashboardMethodHttp
   input: Input
   output: Output

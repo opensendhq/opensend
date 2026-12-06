@@ -1,6 +1,7 @@
 import { DesignSystemExample } from '@/components/design-system/design-system-example'
 import { DESIGN_SYSTEM_SEGMENTED_SIZES } from '@/constants/design-system'
 import {
+  DESIGN_SYSTEM_FIGURE_LINK_METAS,
   DESIGN_SYSTEM_LINKS_NAV_LINKS,
   DESIGN_SYSTEM_LINKS_NAV_SECTIONS,
   DESIGN_SYSTEM_LINKS_VIEW_DEFAULT,
@@ -17,6 +18,7 @@ import {
   NavigationMenuTrigger,
   navigationMenuTriggerStyle,
 } from '@repo/ui/components/navigation-menu'
+import { FigureLinks } from '@repo/ui/components/figure-links'
 import { SegmentedLinks } from '@repo/ui/components/segmented-links'
 import type { SegmentedLinkItem } from '@repo/ui/types/interfaces/ui'
 import { Link, useLocation } from 'react-router'
@@ -56,6 +58,26 @@ export function DesignSystemLinks() {
             {pathname}
             {search}
           </code>
+        </p>
+      </DesignSystemExample>
+      <DesignSystemExample
+        title="Figure links" uses={['figure-links']}
+        note="<FigureLinks items value keepLabels> · the hairline cells of FigureTabs, where every cell is a link"
+        bodyClassName="flex-col items-stretch gap-4"
+      >
+        <FigureLinks
+          items={keepingHash(DESIGN_SYSTEM_LINKS_VIEWS).map((item) => ({
+            ...item,
+            meta: DESIGN_SYSTEM_FIGURE_LINK_METAS[item.value],
+          }))}
+          value={view}
+          keepLabels
+          className="border-y"
+          aria-label="Figure links"
+        />
+        <p className="text-muted-foreground text-sm">
+          The public site's tab row when each tab is a page of its own, as the changelog's tracks
+          are. A meta line under each label carries a version, a day or a count.
         </p>
       </DesignSystemExample>
       <DesignSystemExample

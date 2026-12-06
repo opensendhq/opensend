@@ -4,6 +4,7 @@ import {
   DASHBOARD_ATTACHMENT_NAME_MAX,
   DASHBOARD_ATTACHMENT_ONE_SOURCE,
   DASHBOARD_ATTACHMENT_PATH_MAX,
+  DASHBOARD_ATTACHMENT_PATH_HTTPS,
   DASHBOARD_ATTACHMENT_PATH_START,
   DASHBOARD_ATTACHMENT_TYPE_MAX,
   DASHBOARD_ATTACHMENTS_MAX,
@@ -93,7 +94,7 @@ const attachmentInput = z
       .trim()
       .url()
       .max(DASHBOARD_ATTACHMENT_PATH_MAX)
-      .startsWith(DASHBOARD_ATTACHMENT_PATH_START)
+      .regex(DASHBOARD_ATTACHMENT_PATH_START, DASHBOARD_ATTACHMENT_PATH_HTTPS)
       .optional()
       .describe('An `https://` address to fetch the file from. Give this or `content`, not both.'),
     contentType: z

@@ -7,6 +7,8 @@ export const SITE_DISPLAY_CLASS: string =
 export const SITE_HERO_SPLIT_CLASS: string =
   'grid items-center gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]'
 
+export const SITE_HERO_STEADY_LEDE_CLASS: string = 'max-sm:min-h-[3lh] sm:min-h-[2lh]'
+
 export const SITE_STEPS_CLASS: string =
   'bg-border grid gap-px lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'
 

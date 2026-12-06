@@ -57,6 +57,7 @@ import { ChartAccentContext } from '@repo/ui/hooks/use-chart-ink'
 import { DESIGN_SYSTEM_SURFACES } from '@repo/ui/constants/design-system'
 import { useDesignSystemScope } from '@repo/ui/hooks/use-design-system-scope'
 import { useKeyHints } from '@repo/ui/hooks/use-key-hints'
+import { useCurrentPage } from '@repo/ui/hooks/use-current-page'
 import { useKeySequence } from '@repo/ui/hooks/use-key-sequence'
 import { useStoredAnimations } from '@repo/ui/hooks/use-stored-animations'
 import { useThemeTransition } from '@repo/ui/hooks/use-theme-transition'
@@ -107,10 +108,13 @@ export function DashboardFrame() {
     preventDefault: true,
   })
 
+  const isCurrent = useCurrentPage()
   const going = useKeySequence(DASHBOARD_GO_KEY, (key) => {
     const target = DASHBOARD_GO_KEYS[key]
     if (!target || overlayIsOpen()) return false
-    void navigate(dashboardPath(target), { viewTransition: true })
+    if (!isCurrent(dashboardPath(target))) {
+      void navigate(dashboardPath(target), { viewTransition: true })
+    }
     return true
   })
 

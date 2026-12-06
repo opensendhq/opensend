@@ -20,6 +20,8 @@ import type {
   RevealFrom,
   RevealWhen,
   TextShimmerProps,
+  ControlTriggerSize,
+  ControlTriggerWidth,
 } from '#ui/types/types/ui'
 import { MagnifyingGlass, Prohibit, Tray, WarningCircle } from '@phosphor-icons/react'
 import type {
@@ -57,6 +59,9 @@ import type {
   ToneValues,
   InputModalities,
   PointerKinds,
+  ControlTriggerSizes,
+  ControlTriggerWidths,
+  MenuSectionTones,
   BoxSidesSet,
   SpacingRingVariants,
   MenuPointerPlacement,
@@ -298,6 +303,9 @@ export const SOCIAL_PLATFORMS: SocialPlatforms = {
   LINKEDIN: 'linkedin',
   DISCORD: 'discord',
 }
+
+export const CHOICE_ROW_CLASS: string =
+  'hover:bg-muted/50 flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-hover'
 
 export const STATUS_TONES: StatusTones = {
   GOOD: 'good',
@@ -620,6 +628,12 @@ export const MENU_ITEM_SELECTOR: string =
 
 export const SCROLL_EDGE_TOLERANCE_PX: number = 2
 
+export const SCROLL_TRAP_SLACK_PX: number = 1
+
+export const SCROLL_TRAP_OVERFLOWS: string[] = ['auto', 'scroll']
+
+export const SCROLL_TRAP_POSITIONS: string[] = ['sticky', 'fixed']
+
 export const SCROLL_FADE_CLASS: string =
   '[--fade-top:0px] [--fade-bottom:0px] data-[fade-top]:[--fade-top:32px] data-[fade-bottom]:[--fade-bottom:32px] [mask-image:linear-gradient(to_bottom,transparent,black_var(--fade-top),black_calc(100%_-_var(--fade-bottom)),transparent)]'
 
@@ -822,7 +836,10 @@ export const DATA_TABLE_ROW_LINK_CLASS: string =
 
 export const DATA_TABLE_SELECT_CELL: string = 'w-px whitespace-nowrap pl-4 pr-1 text-left leading-none'
 
-export const DATA_TABLE_HEAD_ROW_CLASS: string = `${TABLE_STAMPED_HEAD_CLASS} [--row-fill:var(--card)]`
+export const DATA_TABLE_HEAD_ROW_CLASS: string =
+  'text-muted-foreground border-b text-xs leading-4 [--row-fill:var(--card)]'
+
+export const DATA_TABLE_GRIDDED_HEAD_ROW_CLASS: string = `${TABLE_STAMPED_HEAD_CLASS} [--row-fill:var(--card)]`
 
 export const DATA_TABLE_ROW_HOVER_CLASS: string =
   'hover:bg-accent/50 hover:[--row-fill:color-mix(in_oklab,var(--accent)_50%,var(--background))]'
@@ -855,13 +872,53 @@ export const NAVIGATION_MENU_ITEM_TITLE_CLASS: string = 'text-foreground text-su
 export const NAVIGATION_MENU_LIST_ITEM_CLASS: string =
   'group/item group/nav flex select-none items-start gap-3 px-4 py-2 no-underline transition-hover'
 
-export const SEARCH_SHELL_CLASS: string =
-  'text-muted-foreground ds:border-input ds:bg-card flex h-9 min-w-0 items-center gap-2 rounded-control border px-3 transition-hover'
+export const CONTROL_BOX_CLASS: string = 'border-input bg-card rounded-control border'
+
+export const CONTROL_TRIGGER_CLASS: string = `${CONTROL_BOX_CLASS} text-foreground data-placeholder:text-muted-foreground flex cursor-pointer items-center gap-1.5 whitespace-nowrap transition-hover hover:bg-accent data-[state=open]:bg-accent disabled:pointer-events-none disabled:cursor-default disabled:opacity-50 [&>[data-select-value]]:line-clamp-1`
+
+export const CONTROL_TRIGGER_SIZES: ControlTriggerSizes = {
+  SM: 'sm',
+  MD: 'md',
+  LG: 'lg',
+}
+
+export const MENU_SECTION_TONES: MenuSectionTones = {
+  FILTER: 'filter',
+  GROUP: 'group',
+  STAMP: 'stamp',
+}
+
+export const CONTROL_TRIGGER_WIDTHS: ControlTriggerWidths = {
+  FILL: 'fill',
+  FILTER: 'filter',
+  FIT: 'fit',
+}
+
+export const CONTROL_TRIGGER_SIZE_CLASSES: Record<ControlTriggerSize, string> = {
+  [CONTROL_TRIGGER_SIZES.SM]: 'h-8 px-3 text-sm',
+  [CONTROL_TRIGGER_SIZES.MD]: 'h-9 px-3 text-sm',
+  [CONTROL_TRIGGER_SIZES.LG]: 'h-11 px-4 text-[15px]',
+}
+
+export const CONTROL_TRIGGER_WIDTH_CLASSES: Record<ControlTriggerWidth, string> = {
+  [CONTROL_TRIGGER_WIDTHS.FILL]: 'w-full',
+  [CONTROL_TRIGGER_WIDTHS.FILTER]: 'w-44 max-sm:w-auto max-sm:min-w-36 max-sm:flex-1',
+  [CONTROL_TRIGGER_WIDTHS.FIT]: 'w-auto shrink-0',
+}
+
+export const CONTROL_TRIGGER_ICON_ONLY_CLASSES: Record<ControlTriggerSize, string> = {
+  [CONTROL_TRIGGER_SIZES.SM]: 'size-8 justify-center gap-0 px-0',
+  [CONTROL_TRIGGER_SIZES.MD]: 'size-9 justify-center gap-0 px-0',
+  [CONTROL_TRIGGER_SIZES.LG]: 'size-11 justify-center gap-0 px-0',
+}
+
+export const CONTROL_TRIGGER_ICON_CLASS: string = 'text-muted-foreground size-3.5 shrink-0'
+
+export const SEARCH_SHELL_CLASS: string = `${CONTROL_BOX_CLASS} text-muted-foreground flex h-9 min-w-0 items-center gap-2 px-3 transition-hover`
 
 export const SEARCH_TOOLBAR_CLASS: string = 'min-w-[220px] flex-1 sm:mr-auto sm:max-w-sm'
 
-export const FILTER_CHIP_CLASS: string =
-  'on-panel flex h-9 min-w-0 max-w-full items-center gap-1.5 rounded-control border py-1 pl-3 pr-1 text-support'
+export const FILTER_CHIP_CLASS: string = `${CONTROL_BOX_CLASS} flex h-9 min-w-0 max-w-full items-center gap-1.5 py-1 pl-3 pr-1 text-sm`
 
 export const FILTER_CHIP_REMOVE_CLASS: string =
   'text-muted-foreground hover:bg-foreground/10 hover:text-foreground focus-visible:ring-ring flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-control-inset transition-hover focus-visible:outline-none focus-visible:ring-2'
@@ -869,8 +926,6 @@ export const FILTER_CHIP_REMOVE_CLASS: string =
 export const TAB_PANEL_ENTER_CLASS: string =
   'animate-in fade-in-0 duration-(--glass-duration) ease-(--glass-ease) motion-safe:slide-in-from-bottom-1 motion-reduce:duration-[120ms]'
 
-export const SELECT_TRIGGER_CLASS: string =
-  'border-input ring-offset-background data-placeholder:text-muted-foreground focus:ring-ring shadow-xs ds:shadow-none focus:outline-hidden flex w-full cursor-pointer items-center justify-between gap-1.5 whitespace-nowrap rounded-control border bg-transparent ds:bg-card transition-hover focus:ring-1 disabled:pointer-events-none disabled:cursor-default ds:disabled:opacity-50 [&>[data-select-value]]:line-clamp-1'
 
 export const SELECT_CARET_CLASS: string = 'text-muted-foreground ms-auto size-3 shrink-0'
 

@@ -1,5 +1,11 @@
 import { DashboardMissing } from '@/components/dashboard/dashboard-missing'
-import { DASHBOARD_SCREENS, dashboardLogBadge, dashboardPath } from '@/constants/dashboard'
+import {
+  DASHBOARD_SCREENS,
+  DASHBOARD_TEST_EMAIL_LABEL,
+  dashboardLogBadge,
+  dashboardPath,
+} from '@/constants/dashboard'
+import { DASHBOARD_MODES } from '@repo/api/constants/dashboard-sets'
 import {
   DASHBOARD_JSON_INDENT,
   DASHBOARD_LIST_LIMIT,
@@ -66,6 +72,9 @@ export function DashboardLog() {
             </span>
           ) : null}
           {data ? <Badge variant={dashboardLogBadge(data.status)}>{data.status}</Badge> : null}
+          {data?.mode === DASHBOARD_MODES.TEST ? (
+            <Badge variant="neutral">{DASHBOARD_TEST_EMAIL_LABEL}</Badge>
+          ) : null}
         </span>
       }
       actions={

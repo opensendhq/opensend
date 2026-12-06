@@ -11,7 +11,7 @@ import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import { ThemeSwitch } from '@repo/ui/components/theme-switch'
 import { cn } from '@repo/ui/lib/utils'
-import { Link } from 'react-router'
+import { PageLink } from '@repo/ui/components/page-link'
 
 export function DocsTopBar({ active, onSearch, onMenu }: DocsTopBarProps) {
   return (
@@ -19,12 +19,12 @@ export function DocsTopBar({ active, onSearch, onMenu }: DocsTopBarProps) {
       <div className={cn(DOCS_RAILS_CLASS, DOCS_BAR_HEIGHT_CLASS, 'flex items-center')}>
         <div className={DOCS_BRAND_CLASS}>
           <HomepageHomeLink />
-          <Link
+          <PageLink
             to={APP_PATHS.DOCS}
             className="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-sm border-l pl-3 text-[13px] font-medium no-underline outline-none transition-hover focus-visible:ring-2"
           >
             {m['docs.bar.docs']()}
-          </Link>
+          </PageLink>
         </div>
         <div className="hidden h-full min-w-0 flex-1 px-3 lg:flex">
           <DocsTabs active={active} />
@@ -38,14 +38,14 @@ export function DocsTopBar({ active, onSearch, onMenu }: DocsTopBarProps) {
           </div>
           <HomepageGithubButton compact size="sm" variant="outline" className="max-md:hidden" />
           <Button asChild variant="outline" size="sm" className="max-md:hidden">
-            <Link to={HOMEPAGE_SIGN_IN_PATH} className="no-underline">
+            <PageLink to={HOMEPAGE_SIGN_IN_PATH} className="no-underline">
               {m['homepage.nav.signIn']()}
-            </Link>
+            </PageLink>
           </Button>
           <Button asChild size="sm" className="max-sm:hidden">
-            <Link to={HOMEPAGE_SIGN_IN_PATH} className="no-underline">
+            <PageLink to={HOMEPAGE_SIGN_IN_PATH} className="no-underline">
               {m['homepage.nav.getStarted']()}
-            </Link>
+            </PageLink>
           </Button>
           <Button
             type="button"

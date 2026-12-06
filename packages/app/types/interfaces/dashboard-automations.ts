@@ -3,6 +3,7 @@ import type {
   DashboardAutomationStarterId,
 } from '@/types/types/dashboard-automations'
 import type { DashboardAutomationStatus } from '@repo/api/types/types/dashboard-automations'
+import type { DashboardScreen } from '@/types/types/dashboard'
 
 export interface DashboardAutomationItem {
   id: string
@@ -43,4 +44,8 @@ export interface DashboardAutomationStarter {
   description: string
   name: string
   draft: DashboardAutomationDraft
+}
+
+export interface DashboardAutomationsTabsProps {
+  value: DashboardScreen
 }

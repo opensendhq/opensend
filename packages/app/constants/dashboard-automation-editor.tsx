@@ -81,11 +81,11 @@ import type {
 import { Badge } from '@repo/ui/components/badge'
 import { FLOW_EDGE_TONES, FLOW_NODE_TONES } from '@repo/ui/constants/flow'
 import { TIMELINE_TONES } from '@repo/ui/constants/shell'
-import { DATA_CELL_KINDS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
+import { CHOICE_ROW_CLASS, DATA_CELL_KINDS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
 import type { FlowControlLabels } from '@repo/ui/types/interfaces/flow'
 import type { SearchSelectOption } from '@repo/ui/types/interfaces/ui'
 import type { TimelineTone } from '@repo/ui/types/types/shell'
-import type { DataColumn, DataTableSlot, SegmentedTabItem } from '@repo/ui/types/types/ui'
+import type { DataColumn, DataTableSlot, PageTabItem, SegmentedTabItem } from '@repo/ui/types/types/ui'
 
 export const DASHBOARD_EDITOR_TABS: DashboardEditorTabs = {
   FLOW: 'flow',
@@ -146,7 +146,7 @@ export const DASHBOARD_EDITOR_CONTENT_MODES: DashboardEditorContentModes = {
 
 export const DASHBOARD_EDITOR_TAB_PARAM: string = 'tab'
 
-export const DASHBOARD_EDITOR_TAB_ITEMS: SegmentedTabItem<DashboardEditorTab>[] = [
+export const DASHBOARD_EDITOR_TAB_ITEMS: PageTabItem<DashboardEditorTab>[] = [
   { value: DASHBOARD_EDITOR_TABS.FLOW, label: 'Flow', icon: FlowArrow },
   { value: DASHBOARD_EDITOR_TABS.RUNS, label: 'Runs', icon: ListChecks },
   { value: DASHBOARD_EDITOR_TABS.SETTINGS, label: 'Settings', icon: GearSix },
@@ -222,7 +222,9 @@ export const DASHBOARD_EDITOR_LAST_REASON: string = 'This step ends a path. Add 
 export const DASHBOARD_EDITOR_TABS_CLASS: string = 'flex h-full min-h-0 flex-col'
 
 export const DASHBOARD_EDITOR_BAR_CLASS: string =
-  'flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b px-2.5 py-2'
+  'flex min-h-12 shrink-0 items-stretch justify-between gap-x-4 border-b px-4'
+
+export const DASHBOARD_EDITOR_TABS_LIST_CLASS: string = 'w-auto min-w-0 items-end shadow-none'
 
 export const DASHBOARD_EDITOR_NOTICE_CLASS: string = 'shrink-0 border-b px-3 py-2.5'
 
@@ -962,8 +964,7 @@ export const DASHBOARD_EDITOR_STEP_FACTS: readonly DashboardStepCounter[] = [
 export const DASHBOARD_EDITOR_CONDITION_CLASS: string =
   'bg-muted/40 grid min-w-0 gap-2 rounded-lg border p-2.5'
 
-export const DASHBOARD_EDITOR_PAUSE_CHOICE_CLASS: string =
-  'hover:bg-muted/50 flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-hover'
+export const DASHBOARD_EDITOR_PAUSE_CHOICE_CLASS: string = CHOICE_ROW_CLASS
 
 export const DASHBOARD_EDITOR_NO_STEPS: DashboardApiAutomationStep[] = []
 

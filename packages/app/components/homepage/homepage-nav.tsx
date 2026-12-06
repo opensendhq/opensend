@@ -17,7 +17,8 @@ import {
   navigationMenuTriggerStyle,
 } from '@repo/ui/components/navigation-menu'
 import { Fragment } from 'react'
-import { Link, useLocation } from 'react-router'
+import { PageLink } from '@repo/ui/components/page-link'
+import { useLocation } from 'react-router'
 
 export function HomepageNav() {
   const { pathname } = useLocation()
@@ -42,13 +43,13 @@ export function HomepageNav() {
             {menu.id === HOMEPAGE_NAV_PRICING_AFTER ? (
               <NavigationMenuItem>
                 <NavigationMenuLink asChild>
-                  <Link
+                  <PageLink
                     to={APP_PATHS.PRICING}
                     aria-current={page?.link.id === HOMEPAGE_LINK_PRICING.id ? 'page' : undefined}
                     className={navigationMenuTriggerStyle()}
                   >
                     {m['homepage.menu.pricing']()}
-                  </Link>
+                  </PageLink>
                 </NavigationMenuLink>
               </NavigationMenuItem>
             ) : null}

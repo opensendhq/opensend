@@ -1,7 +1,7 @@
 import { DashboardDesignLayers } from '@/components/dashboard/dashboard-design-layers'
 import { DashboardDesignPalette } from '@/components/dashboard/dashboard-design-palette'
 import {
-  DASHBOARD_DESIGN_RAIL_BAR_CLASS,
+  DASHBOARD_DESIGN_RAIL_LIST_CLASS,
   DASHBOARD_DESIGN_RAIL_LABEL,
   DASHBOARD_DESIGN_RAIL_PANEL_CLASS,
   DASHBOARD_DESIGN_RAIL_ROOT_CLASS,
@@ -15,8 +15,7 @@ import { designAncestorIds } from '@/lib/dashboard-design-layers'
 import type { DashboardDesignRailProps } from '@/types/interfaces/dashboard-design'
 import type { DashboardDesignRailTab } from '@/types/types/dashboard-design-panels'
 import { ScrollFade } from '@repo/ui/components/scroll-fade'
-import { SegmentedTabs, TabsContent } from '@repo/ui/components/segmented-tabs'
-import { SEGMENTED_TABS_SIZES } from '@repo/ui/constants/ui'
+import { PageTabs, TabsContent } from '@repo/ui/components/page-tabs'
 import { cn } from '@repo/ui/lib/utils'
 import { useState } from 'react'
 
@@ -45,14 +44,13 @@ export function DashboardDesignRail({
 
   return (
     <div className={cn(DASHBOARD_DESIGN_RAIL_ROOT_CLASS, className)}>
-      <SegmentedTabs
+      <PageTabs
         items={DASHBOARD_DESIGN_RAIL_TAB_ITEMS}
-        size={SEGMENTED_TABS_SIZES.COMPACT}
         value={tab}
         onValueChange={setTab}
         aria-label={DASHBOARD_DESIGN_RAIL_LABEL}
         className={DASHBOARD_DESIGN_RAIL_TABS_CLASS}
-        barClassName={DASHBOARD_DESIGN_RAIL_BAR_CLASS}
+        listClassName={DASHBOARD_DESIGN_RAIL_LIST_CLASS}
       >
         <TabsContent
           value={DASHBOARD_DESIGN_RAIL_TABS.BLOCKS}
@@ -83,7 +81,7 @@ export function DashboardDesignRail({
             />
           </ScrollFade>
         </TabsContent>
-      </SegmentedTabs>
+      </PageTabs>
     </div>
   )
 }

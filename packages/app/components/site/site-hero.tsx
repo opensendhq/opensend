@@ -4,7 +4,11 @@ import {
   HOMEPAGE_LEDE_CLASS,
   HOMEPAGE_SIGN_IN_PATH,
 } from '@/constants/homepage'
-import { SITE_DISPLAY_CLASS, SITE_HERO_SPLIT_CLASS } from '@/constants/site'
+import {
+  SITE_DISPLAY_CLASS,
+  SITE_HERO_SPLIT_CLASS,
+  SITE_HERO_STEADY_LEDE_CLASS,
+} from '@/constants/site'
 import { SitePageContext } from '@/lib/site-page-context'
 import type { SiteHeroProps } from '@/types/interfaces/site'
 import { ArrowRight, BookOpenText, SquaresFour } from '@phosphor-icons/react'
@@ -20,10 +24,22 @@ import { cn } from '@repo/ui/lib/utils'
 import { use } from 'react'
 import { Link } from 'react-router'
 
-export function SiteHero({ lead, rest, docs, soon = false, aside, children }: SiteHeroProps) {
+export function SiteHero({
+  lead,
+  rest,
+  docs,
+  soon = false,
+  aside,
+  wideAside = false,
+  tag,
+  actions,
+  steady = false,
+  swapKey,
+  children,
+}: SiteHeroProps) {
   const page = use(SitePageContext)
-  const Mark = page?.link.icon ?? SquaresFour
-  const label = page?.menu?.label() ?? page?.link.title()
+  const Mark = tag?.icon ?? page?.link.icon ?? SquaresFour
+  const label = tag?.label ?? page?.menu?.label() ?? page?.link.title()
 
   return (
     <HomepageSection className="relative isolate overflow-hidden">
@@ -39,7 +55,7 @@ export function SiteHero({ lead, rest, docs, soon = false, aside, children }: Si
           children ? 'pb-0 lg:pb-0' : null,
         )}
       >
-        <div className="min-w-0">
+        <div key={swapKey ? `${swapKey}-text` : undefined} className="min-w-0">
           {Mark && label ? (
             <Reveal when="load" className="flex flex-wrap items-center gap-3">
               <ToneTag icon={Mark}>{label}</ToneTag>
@@ -58,28 +74,43 @@ export function SiteHero({ lead, rest, docs, soon = false, aside, children }: Si
           <Reveal when="load"
             as="p"
             delay={0.12}
-            className={cn(HOMEPAGE_LEDE_CLASS, 'mt-6 max-w-[48ch] text-pretty')}
+            className={cn(
+              HOMEPAGE_LEDE_CLASS,
+              'mt-6 max-w-[48ch] text-pretty',
+              steady ? SITE_HERO_STEADY_LEDE_CLASS : null,
+            )}
           >
             {rest}
           </Reveal>
           <Reveal when="load" delay={0.18} className="mt-9 flex flex-wrap gap-3">
-            <Button asChild size="lg">
-              <Link to={HOMEPAGE_SIGN_IN_PATH} className="group no-underline">
-                {m['homepage.nav.getStarted']()}
-                <ArrowRight className="transition-hover motion-safe:group-hover:translate-x-0.5" />
-              </Link>
-            </Button>
-            {docs ? (
-              <Button asChild size="lg" variant="outline">
-                <Link to={docs} className="no-underline">
-                  <BookOpenText />
-                  {m['site.kit.readDocs']()}
-                </Link>
-              </Button>
-            ) : null}
+            {actions ?? (
+              <>
+                <Button asChild size="lg">
+                  <Link to={HOMEPAGE_SIGN_IN_PATH} className="group no-underline">
+                    {m['homepage.nav.getStarted']()}
+                    <ArrowRight className="transition-hover motion-safe:group-hover:translate-x-0.5" />
+                  </Link>
+                </Button>
+                {docs ? (
+                  <Button asChild size="lg" variant="outline">
+                    <Link to={docs} className="no-underline">
+                      <BookOpenText />
+                      {m['site.kit.readDocs']()}
+                    </Link>
+                  </Button>
+                ) : null}
+              </>
+            )}
           </Reveal>
         </div>
-        {aside ? <div className="min-w-0">{aside}</div> : null}
+        {aside ? (
+          <div
+            key={swapKey ? `${swapKey}-aside` : undefined}
+            className={cn('min-w-0', wideAside ? 'max-lg:hidden' : null)}
+          >
+            {aside}
+          </div>
+        ) : null}
       </div>
       {children ? (
         <div className={cn(HOMEPAGE_INSET_CLASS, 'relative mt-14 lg:mt-16')}>{children}</div>

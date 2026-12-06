@@ -13,6 +13,29 @@ export interface DashboardJsonSchema {
   [keyword: string]: unknown
 }
 
+export interface DashboardSdkTypeModes {
+  INPUT: 'input'
+  OUTPUT: 'output'
+}
+
+export interface DashboardSdkTypePrinter {
+  counts: Map<string, number>
+  names: Map<string, string>
+  firstPath: Map<string, string>
+}
+
+export interface DashboardSdkTypeSchemas {
+  method: DashboardMethod
+  input: DashboardJsonSchema
+  output: DashboardJsonSchema
+}
+
+export interface DashboardSdkTypeEntry {
+  method: DashboardMethod
+  input: string
+  output: string
+}
+
 export interface DashboardSdkEntry {
   method: DashboardMethod
   schema: DashboardJsonSchema
@@ -57,7 +80,7 @@ export interface DashboardOpenApiOperation {
   responses: Record<string, DashboardOpenApiResponse>
   'x-scope': string
   'x-effect': string
-  'x-tool': string
+  'x-tool'?: string
 }
 
 export interface DashboardOpenApiInfo {
@@ -87,6 +110,18 @@ export interface DashboardOpenApiDocument {
   tags: DashboardOpenApiTag[]
   paths: Record<string, Partial<Record<Lowercase<DashboardHttpMethod>, DashboardOpenApiOperation>>>
   components: DashboardOpenApiComponents
+}
+
+export interface DashboardToolHints {
+  destructive: boolean
+  idempotent: boolean
+  openWorld: boolean
+}
+
+export interface DashboardServerIcon {
+  src: string
+  mimeType: string
+  sizes: string[]
 }
 
 export interface DashboardToolAnnotations {
@@ -177,4 +212,45 @@ export interface DashboardMcpConnection {
 
 export interface DashboardMcpStart {
   protocolVersion?: unknown
+}
+
+export interface DashboardSurfaceField {
+  name: string
+  kind: string
+  required: boolean
+}
+
+export interface DashboardSurfaceMethod {
+  name: string
+  verb: string
+  path: string
+  tool: string | null
+  fields: DashboardSurfaceField[]
+}
+
+export interface DashboardSurfaceBuiltIn {
+  command: string
+  switches: string[]
+  values: string[]
+}
+
+export interface DashboardSurfaceExit {
+  code: number
+  error: string | null
+}
+
+export interface DashboardSurfaceCli {
+  commands: string[]
+  builtIns: DashboardSurfaceBuiltIn[]
+  globalSwitches: string[]
+  globalValues: string[]
+  exits: DashboardSurfaceExit[]
+}
+
+export interface DashboardSurface {
+  sdk: string
+  cli: string
+  methods: DashboardSurfaceMethod[]
+  commandLine: DashboardSurfaceCli
+  sdkCodes: string[]
 }

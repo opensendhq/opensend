@@ -2,7 +2,7 @@ export interface HomepageRivalOption {
   plan: string
   cents: number
   emails: number
-  extraCents: number
+  extraCents: number | null
 }
 
 export interface HomepageRivalContacts {
@@ -19,6 +19,22 @@ export interface HomepageRival {
   floor: boolean
   options: HomepageRivalOption[]
   contacts: HomepageRivalContacts[]
+  contactsIncluded: boolean
+  mark: string | null
+}
+
+export interface HomepageRivalCell {
+  cents: number | null
+  lists: boolean
+}
+
+export interface HomepageRivalLine {
+  id: string
+  name: string
+  mark: string | null
+  source: string | null
+  small: HomepageRivalCell
+  large: HomepageRivalCell
 }
 
 export interface HomepageCompared {
@@ -31,10 +47,6 @@ export interface HomepageCompared {
   marketingCents: number | null
   billCents: number | null
   billSaving: number | null
-}
-
-export interface HomepageCompareProps {
-  emails: number
 }
 
 export interface HomepagePriceRival {

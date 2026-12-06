@@ -35,6 +35,13 @@ export const DESIGN_SYSTEM_LINKS_VIEWS: SegmentedLinkItem[] = [
   { value: 'settings', label: 'Settings', href: '?view=settings', icon: GearSix },
 ]
 
+export const DESIGN_SYSTEM_FIGURE_LINK_METAS: Record<string, string> = {
+  overview: '4 views',
+  emails: '128',
+  metrics: '30d',
+  settings: 'v0.1.0',
+}
+
 export const DESIGN_SYSTEM_LINKS_NAV_SECTIONS: DesignSystemLinksNavSection[] = [
   {
     id: 'product',

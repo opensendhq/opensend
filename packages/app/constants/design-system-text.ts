@@ -59,5 +59,5 @@ export const DESIGN_SYSTEM_TEXT_LOG_LINES: string[] = Array.from({ length: 28 },
 export const DESIGN_SYSTEM_TEXT_STEADY: string[] = [
   'Free fits.',
   'Pro fits. $37.50 a month.',
-  'Max fits, and it covers 200,000 emails of each kind for $90 a month, with 60,000 contacts and 1,000 domains.',
+  'Max fits, and it covers 50,000 emails of each kind for $30 a month, with unlimited contacts and domains.',
 ]

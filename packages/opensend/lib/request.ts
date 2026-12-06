@@ -1,6 +1,8 @@
 import {
+  OPENSEND_ABORTED_MESSAGE,
   OPENSEND_AGENT,
   OPENSEND_BODY_VERBS,
+  OPENSEND_DOT_SEGMENTS,
   OPENSEND_ERROR_CODES,
   OPENSEND_ID_FIELD,
   OPENSEND_IDEMPOTENCY_HEADER,
@@ -11,6 +13,7 @@ import {
   OPENSEND_TIMEOUT_MESSAGE,
   OPENSEND_TIMEOUT_NAME,
   OPENSEND_UNEXPECTED_MESSAGE,
+  opensendDotParameter,
   opensendMissingParameter,
 } from '#opensend/constants/client'
 import { OpenSendError } from '#opensend/lib/errors'
@@ -25,8 +28,24 @@ import type {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-const failed = (message: string, code: string): OpenSendError =>
-  new OpenSendError(message, { status: null, code, type: null, requestId: null })
+const failed = (message: string, code: string, cause?: unknown): OpenSendError =>
+  new OpenSendError(
+    message,
+    { status: null, code, type: null, requestId: null },
+    cause === undefined ? undefined : { cause },
+  )
+
+const stopped = (
+  cause: unknown,
+  own: AbortSignal | undefined,
+  timeout: AbortSignal | undefined,
+): OpenSendError => {
+  if (own?.aborted) return failed(OPENSEND_ABORTED_MESSAGE, OPENSEND_ERROR_CODES.ABORTED, cause)
+  const late = timeout?.aborted || (cause instanceof Error && cause.name === OPENSEND_TIMEOUT_NAME)
+  return late
+    ? failed(OPENSEND_TIMEOUT_MESSAGE, OPENSEND_ERROR_CODES.TIMEOUT, cause)
+    : failed(OPENSEND_NETWORK_MESSAGE, OPENSEND_ERROR_CODES.NETWORK, cause)
+}
 
 const queryOf = (input: Record<string, unknown>): string => {
   const params = new URLSearchParams()
@@ -45,12 +64,13 @@ const queryOf = (input: Record<string, unknown>): string => {
 export const requestOf = (method: OpenSendMethod, args: readonly unknown[]): OpenSendRequest => {
   const [first, second, third] = args
   const named = typeof first === 'string'
-  const given = named ? second : first
+  const bare = named && method.idOnly
+  const given = named ? (bare ? undefined : second) : first
   const input: Record<string, unknown> = {
     ...(isRecord(given) ? given : {}),
     ...(named ? { [OPENSEND_ID_FIELD]: first } : {}),
   }
-  const last = named ? third : second
+  const last = named && !bare ? third : second
   const options: OpenSendRequestOptions = isRecord(last) ? last : {}
   const path = method.path.replace(OPENSEND_PATH_PARAM, (_whole: string, name: string) => {
     const value = input[name]
@@ -59,6 +79,9 @@ export const requestOf = (method: OpenSendMethod, args: readonly unknown[]): Ope
         opensendMissingParameter(name, method.name),
         OPENSEND_ERROR_CODES.MISSING_PARAMETER,
       )
+    }
+    if (OPENSEND_DOT_SEGMENTS.includes(String(value))) {
+      throw failed(opensendDotParameter(name, method.name), OPENSEND_ERROR_CODES.MISSING_PARAMETER)
     }
     delete input[name]
     return encodeURIComponent(String(value))
@@ -95,40 +118,42 @@ export const sent = async (
   args: readonly unknown[],
 ): Promise<unknown> => {
   const request = requestOf(method, args)
-  const timeout = AbortSignal.timeout(config.timeoutMs)
+  const own = request.options.signal
+  let timeout: AbortSignal | undefined
   let answer: Response
   try {
+    timeout = AbortSignal.timeout(config.timeoutMs)
     answer = await config.fetch(`${config.baseUrl}${request.path}${request.query}`, {
       method: request.verb,
       headers: {
         authorization: `Bearer ${config.apiKey}`,
         accept: OPENSEND_JSON_TYPE,
-        'user-agent': OPENSEND_AGENT,
+        'user-agent': config.agent ?? OPENSEND_AGENT,
         ...(request.body === null ? {} : { 'content-type': OPENSEND_JSON_TYPE }),
         ...(request.options.idempotencyKey
           ? { [OPENSEND_IDEMPOTENCY_HEADER]: request.options.idempotencyKey }
           : {}),
       },
       body: request.body,
-      signal: request.options.signal
-        ? AbortSignal.any([timeout, request.options.signal])
-        : timeout,
+      signal: own ? AbortSignal.any([timeout, own]) : timeout,
     })
   } catch (cause) {
-    const late = cause instanceof Error && cause.name === OPENSEND_TIMEOUT_NAME
-    throw late
-      ? failed(OPENSEND_TIMEOUT_MESSAGE, OPENSEND_ERROR_CODES.TIMEOUT)
-      : failed(OPENSEND_NETWORK_MESSAGE, OPENSEND_ERROR_CODES.NETWORK)
+    throw stopped(cause, own, timeout)
   }
   if (!answer.ok) throw await refusalOf(answer)
   try {
     return (await answer.json()) as unknown
-  } catch {
-    throw new OpenSendError(OPENSEND_UNEXPECTED_MESSAGE, {
-      status: answer.status,
-      code: OPENSEND_ERROR_CODES.UNEXPECTED,
-      type: null,
-      requestId: answer.headers.get(OPENSEND_REQUEST_ID_HEADER),
-    })
+  } catch (cause) {
+    if (own?.aborted || timeout.aborted) throw stopped(cause, own, timeout)
+    throw new OpenSendError(
+      OPENSEND_UNEXPECTED_MESSAGE,
+      {
+        status: answer.status,
+        code: OPENSEND_ERROR_CODES.UNEXPECTED,
+        type: null,
+        requestId: answer.headers.get(OPENSEND_REQUEST_ID_HEADER),
+      },
+      { cause },
+    )
   }
 }

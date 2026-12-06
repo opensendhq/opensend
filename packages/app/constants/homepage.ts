@@ -3,7 +3,6 @@ import {
   DESIGN_SYSTEM_METRICS_EVENT_LIST,
   DESIGN_SYSTEM_METRICS_EVENTS,
 } from '@/constants/design-system-metrics'
-import { HomepageMarkPlatform } from '@/components/homepage/homepage-mark-platform'
 import type {
   HomepageAgentStep,
   HomepageBroadcastLook,
@@ -14,8 +13,6 @@ import type {
   HomepageDoorEntry,
   HomepageDoors,
   HomepageFact,
-  HomepageProviderEntry,
-  HomepageProviders,
   HomepageSectionIds,
   HomepageSectionMark,
   HomepageStatusNote,
@@ -27,7 +24,6 @@ import type {
   HomepageBroadcastStage,
   HomepageDeliveryState,
   HomepageDoor,
-  HomepageProvider,
   HomepageSectionId,
 } from '@/types/types/homepage'
 import {
@@ -54,9 +50,8 @@ import {
   Wrench,
 } from '@phosphor-icons/react'
 import { API_PATHS } from '@repo/api/constants/api-paths'
-import { APP_NAME, APP_SLUG } from '@repo/api/constants/app-config'
+import { APP_NAME } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
-import { fillPath } from '@repo/api/constants/paths'
 import {
   PRODUCT_NAME,
   PRODUCT_REPOSITORY_NAME,
@@ -143,23 +138,6 @@ export const HOMEPAGE_DOOR_ENTRIES: Record<HomepageDoor, HomepageDoorEntry> = {
     language: DESIGN_SYSTEM_API_LANGUAGES.CURL,
     email: 'em_c7f3120a9d58',
     caption: () => m['homepage.send.captionRest'](),
-  },
-}
-
-export const HOMEPAGE_PROVIDERS: HomepageProviders = {
-  PLATFORM: 'platform',
-}
-
-export const HOMEPAGE_PROVIDER_ORDER: HomepageProvider[] = [
-  HOMEPAGE_PROVIDERS.PLATFORM,
-]
-
-export const HOMEPAGE_PROVIDER_ENTRIES: Record<HomepageProvider, HomepageProviderEntry> = {
-  [HOMEPAGE_PROVIDERS.PLATFORM]: {
-    id: HOMEPAGE_PROVIDERS.PLATFORM,
-    icon: HomepageMarkPlatform,
-    label: () => APP_NAME,
-    to: fillPath(APP_PATHS.PROVIDER, { provider: APP_SLUG }),
   },
 }
 
@@ -272,8 +250,6 @@ export const HOMEPAGE_LIVE_STATUS: StatusState = {
 }
 
 export const HOMEPAGE_RESPONSE_STATUS: number = 200
-
-export const HOMEPAGE_TERMINAL_CHARS_PER_SECOND: number = 36
 
 export const HOMEPAGE_TERMINAL_CARET: string = '\u258d'
 

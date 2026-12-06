@@ -1,12 +1,14 @@
 import { DashboardCountBadge } from '@/components/dashboard/dashboard-count-badge'
 import { DashboardSettingsIntegrationsRow } from '@/components/dashboard/dashboard-settings-integrations-row'
-import { DashboardSettingsIntegrationsSdks } from '@/components/dashboard/dashboard-settings-integrations-sdks'
 import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import { DASHBOARD_SOON } from '@/constants/dashboard-live'
 import {
-  DASHBOARD_SETTINGS_CLI_INSTALL,
   DASHBOARD_SETTINGS_CONNECTIONS,
+  dashboardSettingsCliCommands,
 } from '@/constants/dashboard-settings'
+import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { siteNpmRelease } from '@/constants/site-changelog-npm'
+import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
 import {
   DESIGN_SYSTEM_API_LANGUAGES,
   DESIGN_SYSTEM_API_SETUPS,
@@ -36,6 +38,9 @@ export function DashboardSettingsIntegrations() {
   const keys = useQuery(api.apiKeys.list.queryOptions({ limit: 1 }))
   const webhooks = useQuery(api.webhooks.list.queryOptions({ limit: 1 }))
   const mcp = DESIGN_SYSTEM_API_SETUPS[DESIGN_SYSTEM_API_LANGUAGES.AGENTS]
+  const cli = siteNpmRelease(SITE_CHANGELOG_TRACKS.CLI)
+  const sdk = siteNpmRelease(SITE_CHANGELOG_TRACKS.SDK)
+  const commands = dashboardSettingsCliCommands(cli !== null)
 
   return (
     <div className="flex flex-col gap-8">
@@ -104,7 +109,7 @@ export function DashboardSettingsIntegrations() {
         <DashboardSettingsIntegrationsRow
           icon={Robot}
           title="MCP server"
-          description="Lets an AI agent call every method of the API, with the reach of the key you give it."
+          description="Lets an AI agent use the API as tools, with the reach of the key you give it."
         >
           <CodeFigure
             code={mcp.code}
@@ -116,29 +121,34 @@ export function DashboardSettingsIntegrations() {
         <DashboardSettingsIntegrationsRow
           icon={Terminal}
           title="Command line tool"
-          description="Send a test, follow the logs and manage domains from a terminal."
-          badge={<Badge variant="neutral">{DASHBOARD_SOON}</Badge>}
+          description="Every tool of the API as a command, for a terminal, a script or an agent."
+          badge={<Badge variant="neutral">{cli ? `v${cli.version}` : DASHBOARD_SOON}</Badge>}
         >
           <CodeFigure
-            code={DASHBOARD_SETTINGS_CLI_INSTALL}
+            code={commands}
             language={CODE_LANGUAGES.BASH}
-            caption="Install it, sign in and send"
-            actions={
-              <CopyButton
-                value={DASHBOARD_SETTINGS_CLI_INSTALL}
-                label="Copy the commands"
-                reveal={false}
-              />
-            }
+            caption={cli ? 'Install it, sign in and send' : 'Sign in and send'}
+            actions={<CopyButton value={commands} label="Copy the commands" reveal={false} />}
           />
         </DashboardSettingsIntegrationsRow>
         <DashboardSettingsIntegrationsRow
           icon={Package}
-          title="SDKs"
-          description="Typed libraries with the same methods in every language. Pick one to see a first call."
-          badge={<Badge variant="neutral">{DASHBOARD_SOON}</Badge>}
+          title="SDK"
+          description="A typed TypeScript client for Node.js, Bun, Deno and edge runtimes. Other languages can use the OpenAPI document."
+          badge={<Badge variant="neutral">{sdk ? `v${sdk.version}` : DASHBOARD_SOON}</Badge>}
         >
-          <DashboardSettingsIntegrationsSdks />
+          <CodeFigure
+            code={DOCS_INDEX.snippets.firstEmail}
+            language={CODE_LANGUAGES.TS}
+            caption="Send an email with the SDK"
+            actions={
+              <CopyButton
+                value={DOCS_INDEX.snippets.firstEmail}
+                label="Copy the sample"
+                reveal={false}
+              />
+            }
+          />
         </DashboardSettingsIntegrationsRow>
       </SettingsSection>
       <SettingsSection

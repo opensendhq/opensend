@@ -18,8 +18,12 @@ export interface DashboardSystemLetter {
 export interface DashboardSystemBrand {
   name: string
   home: string | null
-  mark: string | null
+  logo: string | null
+  logoDark: string | null
   font: string | null
+  mono: string | null
+  dots: string | null
+  dotsDark: string | null
 }
 
 export interface DashboardSystemShades {

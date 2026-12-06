@@ -1,4 +1,11 @@
 import type { DashboardStarterStyle } from '#api/types/types/dashboard-starters'
+import type { OpenSendMethod } from '@open-send/opensend/types/interfaces/client'
+import type { OpenSendNamespaces } from '@open-send/opensend/types/types/client'
+
+export interface DashboardDocsClient {
+  namespaces: OpenSendNamespaces
+  raw: (method: OpenSendMethod, input: unknown) => Promise<unknown>
+}
 
 export interface DashboardDocsField {
   path: string
@@ -12,8 +19,8 @@ export interface DashboardDocsField {
 
 export interface DashboardDocsExample {
   curl: string
-  sdk: string
-  cli: string
+  sdk: string | null
+  cli: string | null
   mcp: string | null
   response: string
 }
@@ -27,7 +34,8 @@ export interface DashboardDocsMethodSummary {
   scope: string
   effect: string
   tool: string | null
-  command: string
+  command: string | null
+  sdk: boolean
   signedIn: boolean
 }
 
@@ -85,6 +93,7 @@ export interface DashboardDocsSdkCode {
 export interface DashboardDocsSdkFacts {
   package: string
   version: string
+  node: string
   keyEnv: string
   urlEnv: string
   timeoutSeconds: number
@@ -98,13 +107,38 @@ export interface DashboardDocsCliKind {
   hint: string
 }
 
+export interface DashboardDocsCliFlag {
+  flag: string
+  meaning: string
+}
+
+export interface DashboardDocsCliExit {
+  code: number
+  error: string | null
+  meaning: string
+}
+
+export interface DashboardDocsCliClient {
+  id: string
+  name: string
+  how: string
+  config: string
+}
+
 export interface DashboardDocsCliFacts {
   bin: string
+  package: string
+  version: string
   usage: string
   configHomeEnv: string
   configFolder: string
   configName: string
+  defaultProfile: string
+  mcpServe: string
   kinds: DashboardDocsCliKind[]
+  flags: DashboardDocsCliFlag[]
+  exits: DashboardDocsCliExit[]
+  clients: DashboardDocsCliClient[]
 }
 
 export interface DashboardDocsSnippets {

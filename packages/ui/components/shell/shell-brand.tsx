@@ -5,7 +5,7 @@ import { useShell } from '#ui/hooks/use-shell'
 import type { ShellBrandProps } from '#ui/types/interfaces/shell'
 import { SidebarSimple } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
-import { Link } from 'react-router'
+import { PageLink } from '#ui/components/page-link'
 
 export function ShellBrand({ logo, mark, href, label, actions }: ShellBrandProps) {
   const { collapsed, setCollapsed } = useShell()
@@ -32,14 +32,14 @@ export function ShellBrand({ logo, mark, href, label, actions }: ShellBrandProps
 
   return (
     <div className="flex h-9 items-center justify-between gap-2 pl-1.5">
-      <Link
+      <PageLink
         to={href}
         viewTransition
         aria-label={label}
         className="text-foreground flex min-w-0 items-center no-underline"
       >
         {logo}
-      </Link>
+      </PageLink>
       <div className="flex shrink-0 items-center gap-0.5">
         {actions}
         <Hint label={toggleLabel} keys={SHELL_COLLAPSE_KEYS}>

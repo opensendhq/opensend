@@ -51,8 +51,48 @@ export const EDGE_MENU_CLASS: string = `${EDGE_SURFACE_CLASS} ${EDGE_GLASS_FILL_
 
 export const FIGURE_TAB_LINE_CLASS: string = 'bg-tone bottom-0 rounded-none'
 
+export const FIGURE_TABS_ROW_CLASS: string = 'bg-border flex gap-px'
+
+export const FIGURE_TAB_CELL_CLASS: string =
+  'group/tab group/nav relative flex h-14 min-w-0 cursor-pointer items-center gap-3 px-4 text-left outline-none transition-hover sm:h-16 sm:flex-1 sm:px-5'
+
+export const FIGURE_TAB_CELL_ACTIVE_CLASS: string = 'bg-card text-foreground flex-1 cursor-default'
+
+export const FIGURE_TAB_CELL_IDLE_CLASS: string =
+  'bg-background text-muted-foreground hover:bg-card hover:text-foreground focus-visible:bg-card focus-visible:text-foreground'
+
+export const FIGURE_TAB_TILE_CLASS: string =
+  'flex size-8 shrink-0 items-center justify-center rounded-[7px] transition-hover [&_svg]:size-[18px]'
+
+export const FIGURE_TAB_TILE_ACTIVE_CLASS: string =
+  'bg-tone text-tone-on shadow-[0_2px_0_0_var(--tone-edge)]'
+
+export const FIGURE_TAB_TILE_IDLE_CLASS: string =
+  'bg-gray-a3 text-muted-foreground group-hover/tab:text-foreground'
+
+export const FIGURE_TAB_LABEL_CLASS: string =
+  'min-w-0 truncate text-[15px] font-medium tracking-[-0.01em] sm:text-[17px]'
+
+export const FIGURE_LINK_ITEM_CLASS: string = 'flex min-w-0 sm:flex-1'
+
+export const FIGURE_LINK_CELL_CLASS: string = 'w-full no-underline max-sm:gap-2 max-sm:px-3'
+
+export const FIGURE_LINK_TILE_CLASS: string = 'max-sm:size-7 max-sm:[&_svg]:size-4'
+
+export const FIGURE_LINK_TEXT_CLASS: string =
+  'flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-3'
+
+export const FIGURE_LINK_META_CLASS: string =
+  'text-muted-foreground truncate font-mono text-[11px] leading-4 tabular-nums sm:ml-auto sm:text-xs'
+
 export const EDGE_MENU_ITEM_CLASS: string =
   'items-start gap-3 rounded-none border-t px-3.5 py-2.5 first:border-t-0'
+
+export const EDGE_MENU_CHOICE_CLASS: string = `${EDGE_MENU_ITEM_CLASS} pr-9`
+
+export const EDGE_MENU_STAMP_ROW_CLASS: string = 'border-b px-3.5 py-2'
+
+export const EDGE_MENU_STAMP_LABEL_CLASS: string = `${STRIP_LABEL_CLASS} text-muted-foreground text-[11px] leading-4`
 
 export const TONE_TILE_GROUP_CLASS: string = 'group/tile'
 

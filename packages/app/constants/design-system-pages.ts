@@ -282,10 +282,10 @@ export const DESIGN_SYSTEM_PAGES: DesignSystemPageEntry[] = [
         ),
       },
       {
-        id: 'design-system-view-switch',
+        id: 'design-system-segmented-toggle',
         Component: lazy(() =>
-          import('@/components/design-system/pages/filters/design-system-view-switch').then((module) => ({
-            default: module.DesignSystemViewSwitch,
+          import('@/components/design-system/pages/filters/design-system-segmented-toggle').then((module) => ({
+            default: module.DesignSystemSegmentedToggle,
           })),
         ),
       },

@@ -12,5 +12,17 @@
       permissionDecisionReason: "Nothing deploys from this machine (AGENTS.md, Build & Deploy). Workers deploy only through Workers Builds on a push to main, and the web client through Pages. Setting a Worker secret with wrangler secret put or bulk is allowed. If you were only searching for these words, split them in your pattern."
     }
   }
+  elif ($cmd | test("(^|[^A-Za-z0-9_-])(npm|pnpm|yarn|bun)(@\\S*)?(\\s[^|;&]*)?\\s(publish|unpublish|deprecate|dist-tag)([^A-Za-z0-9_-]|$)"))
+    or ($cmd | test("(^|[^A-Za-z0-9_-])mcp-publisher(\\s[^|;&]*)?\\s(publish|login)([^A-Za-z0-9_-]|$)"))
+    or ($cmd | test("release:publish|scripts/release/index\\.ts(\\s[^|;&]*)?\\s--publish"))
+    or ($cmd | test("(^|[^A-Za-z0-9_-])NPM_TOKEN([^A-Za-z0-9_]|$)"))
+    or ($cmd | test("envless\\.sh\\s+(release|sdk)([^A-Za-z0-9_-]|$)|--project(\\s+|=)(release|sdk)([^A-Za-z0-9_-]|$)"))
+  then {
+    hookSpecificOutput: {
+      hookEventName: "PreToolUse",
+      permissionDecision: "deny",
+      permissionDecisionReason: "Only the owner publishes packages and registry entries, from his own machine with bun run release:publish and the npm token in envless (AGENTS.md, Build & Deploy). Build and pack instead: npm pack --dry-run, bun pm pack and bun run release:check are allowed. If you were only searching for these words, split them in your pattern."
+    }
+  }
   else empty
   end

@@ -86,6 +86,7 @@ export const withShareMeta = (
           description,
           image,
           crumbed: trail.length > 0,
+          modified: options.modified,
         }),
         ...(trail.length > 0 ? [siteCrumbs(path, trail)] : []),
         ...(options.data ?? []),

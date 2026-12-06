@@ -18,6 +18,8 @@ import {
   SITE_FILES_XML_HEAD,
   SITE_FILES_XML_UNSAFE,
 } from '@/constants/scripts'
+import { SITE_CHANGELOG_TRACK_DETAILS, SITE_CHANGELOG_TRACK_ORDER } from '@/constants/site-changelog'
+import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
 import { SYSTEM_PATHS } from '@/constants/system-paths'
 import {
   blogAuthorFor,
@@ -28,6 +30,12 @@ import {
   blogPosts,
   blogPostsBy,
 } from '@/lib/blog'
+import {
+  siteChangelogFeedItems,
+  siteChangelogNewestDay,
+  siteChangelogTrackOf,
+} from '@/lib/site-changelog'
+import type { SiteChangelogFeedItem } from '@/types/interfaces/site-changelog'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { publicUrl } from '@repo/api/url-values'
@@ -60,8 +68,42 @@ const changedOn = (path: string): string | null => {
   if (post) return blogChanged(post)
   if (path === APP_PATHS.BLOG) return newest(blogPosts().map(blogChanged))
   const author = blogAuthors().find((candidate) => blogAuthorPath(candidate) === path)
-  return author ? newest(blogPostsBy(author).map(blogChanged)) : null
+  if (author) return newest(blogPostsBy(author).map(blogChanged))
+  const track = siteChangelogTrackOf(path)
+  return track ? siteChangelogNewestDay(track) : null
 }
+
+const changelogFeed = (
+  file: string,
+  self: string,
+  page: string,
+  title: string,
+  description: string,
+  items: SiteChangelogFeedItem[],
+): void =>
+  write(file, [
+    SITE_FILES_XML_HEAD,
+    SITE_FILES_FEED_OPEN,
+    '  <channel>',
+    `    <title>${safe(title)}</title>`,
+    `    <link>${safe(`${origin}${page}`)}</link>`,
+    `    <description>${safe(description)}</description>`,
+    `    <language>${BLOG_LANGUAGE}</language>`,
+    ...(items[0] ? [`    <lastBuildDate>${new Date(`${items[0].day}${BLOG_DAY_START}`).toUTCString()}</lastBuildDate>`] : []),
+    `    <atom:link href="${safe(`${origin}${self}`)}" rel="self" type="application/rss+xml" />`,
+    ...items.slice(0, SITE_FILES_FEED_LIMIT).flatMap((item) => [
+      '    <item>',
+      `      <title>${safe(item.title)}</title>`,
+      `      <link>${safe(item.link)}</link>`,
+      `      <guid isPermaLink="true">${safe(item.link)}</guid>`,
+      `      <pubDate>${new Date(`${item.day}${BLOG_DAY_START}`).toUTCString()}</pubDate>`,
+      `      <category>${safe(item.category)}</category>`,
+      `      <description>${safe(item.html)}</description>`,
+      '    </item>',
+    ]),
+    '  </channel>',
+    SITE_FILES_FEED_CLOSE,
+  ])
 
 if (!existsSync(outDir)) {
   console.error(`${SYSTEM_PATHS.BUILD_CLIENT_DIR} is not there. Build the site first.`)
@@ -121,6 +163,28 @@ if (origin) {
     '  </channel>',
     SITE_FILES_FEED_CLOSE,
   ])
+
+  const everything = SITE_CHANGELOG_TRACK_DETAILS[SITE_CHANGELOG_TRACKS.PLATFORM]
+  changelogFeed(
+    join(SYSTEM_PATHS.CHANGELOG_DIR, SYSTEM_PATHS.RSS_FILE),
+    everything.feed,
+    everything.path,
+    everything.feedTitle(),
+    m['site.changelog.feedLine']({ product: PRODUCT_NAME }),
+    siteChangelogFeedItems(null, origin),
+  )
+  for (const track of SITE_CHANGELOG_TRACK_ORDER) {
+    const detail = SITE_CHANGELOG_TRACK_DETAILS[track]
+    if (detail.feed === everything.feed) continue
+    changelogFeed(
+      join(SYSTEM_PATHS.CHANGELOG_DIR, track, SYSTEM_PATHS.RSS_FILE),
+      detail.feed,
+      detail.path,
+      detail.feedTitle(),
+      detail.description(false),
+      siteChangelogFeedItems(track, origin),
+    )
+  }
 }
 
 const unpictured = origin
@@ -142,6 +206,6 @@ if (unpictured.length > 0) {
 
 console.log(
   origin
-    ? `site files: robots, a sitemap of ${pages.length} pages and the blog feed`
+    ? `site files: robots, a sitemap of ${pages.length} pages, the blog feed and the changelog feeds`
     : `site files: robots only, because ${SITE_FILES_ORIGIN_ENV} is empty`,
 )

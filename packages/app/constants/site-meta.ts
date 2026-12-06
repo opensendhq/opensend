@@ -12,4 +12,8 @@ export const SITE_META_SOFTWARE_CATEGORY: string = 'DeveloperApplication'
 
 export const SITE_META_SOFTWARE_SYSTEM: string = 'Web'
 
+export const SITE_META_CODE_LANGUAGE: string = 'TypeScript'
+
+export const SITE_META_CODE_RUNTIMES: string[] = ['Node.js', 'Bun', 'Deno']
+
 export const SITE_META_PRICE_DIGITS: number = 2

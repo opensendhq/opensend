@@ -1,0 +1,38 @@
+{
+  "name": "@open-send/cli",
+  "version": "1.0.0",
+  "description": "Every action of the OpenSend API as a command, with profiles, sign-in and an MCP bridge for agents.",
+  "license": "MIT",
+  "author": "OpenSend",
+  "homepage": "https://opensend.sh/docs/cli",
+  "bugs": {
+    "url": "https://opensend.sh/support"
+  },
+  "mcpName": "sh.opensend/opensend",
+  "type": "module",
+  "bin": {
+    "opensend": "./opensend.js"
+  },
+  "exports": {
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "opensend.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.3.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "email",
+    "email api",
+    "send email",
+    "cli",
+    "mcp",
+    "agents"
+  ]
+}

@@ -243,6 +243,7 @@ export const imagesAdd = defineDashboardMethod({
     'Copies the image at an address and answers with where the copy is served. Emails then link the copy in place of that address. The same address twice answers with the copy that is there, and an image that failed is tried again.',
   ask: 'Copy the logo at cdn.example.com/logo.png.',
   effect: DASHBOARD_EFFECTS.WRITE,
+  hints: { openWorld: true },
   scope: DASHBOARD_SCOPES.IMAGES_WRITE,
   http: { method: DASHBOARD_HTTP_METHODS.POST, path: API_PATHS.DASHBOARD_IMAGES },
   input: imageAddInput,

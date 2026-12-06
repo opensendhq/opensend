@@ -15,7 +15,7 @@ import { m } from '@repo/messages/paraglide/messages'
 import { DOCS_NAV } from '@/constants/docs-nav'
 import { LayoutGroup } from 'motion/react'
 import { cn } from '@repo/ui/lib/utils'
-import { Link } from 'react-router'
+import { PageLink } from '@repo/ui/components/page-link'
 import { useId } from 'react'
 
 export function DocsTabs({ active, onNavigate, stacked }: DocsTabsProps) {
@@ -28,7 +28,7 @@ export function DocsTabs({ active, onNavigate, stacked }: DocsTabsProps) {
         className={stacked ? DOCS_TABS_STACKED_CLASS : DOCS_TABS_INLINE_CLASS}
       >
         {DOCS_NAV.map((tab) => (
-          <Link
+          <PageLink
             key={tab.id}
             to={tab.to}
             aria-current={tab.id === active ? 'true' : undefined}
@@ -48,7 +48,7 @@ export function DocsTabs({ active, onNavigate, stacked }: DocsTabsProps) {
                 className={DOCS_TAB_LINE_CLASS}
               />
             ) : null}
-          </Link>
+          </PageLink>
         ))}
       </nav>
     </LayoutGroup>

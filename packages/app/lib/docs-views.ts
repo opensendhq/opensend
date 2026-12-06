@@ -43,13 +43,16 @@ export const docsErrorsTable = (label: string, errors: DashboardDocsError[]): Do
 })
 
 const nameOn = (surface: DocsSurface, method: DashboardDocsMethodSummary): string => {
-  if (surface === DOCS_SURFACES.CLI) return method.command
+  if (surface === DOCS_SURFACES.CLI) return method.command ?? ''
   if (surface === DOCS_SURFACES.MCP) return method.tool ?? ''
   return `${docsSdkName(method)}()`
 }
 
-const faceOn = (surface: DocsSurface): DocsFace =>
-  surface === DOCS_SURFACES.MCP ? DOCS_FACES.MCP : DOCS_FACES.SDK
+const faceOn = (surface: DocsSurface): DocsFace => {
+  if (surface === DOCS_SURFACES.MCP) return DOCS_FACES.MCP
+  if (surface === DOCS_SURFACES.CLI) return DOCS_FACES.CLI
+  return DOCS_FACES.SDK
+}
 
 const headOn = (surface: DocsSurface): string => {
   if (surface === DOCS_SURFACES.CLI) return m['docs.tables.command']()
@@ -61,7 +64,8 @@ export const docsSurfaceTable = (surface: DocsSurface): DocsTableView => {
   const groups = DOCS_INDEX.resources.map((resource) => ({
     resource,
     methods: resource.methods.filter(
-      (method) => surface !== DOCS_SURFACES.MCP || method.tool !== null,
+      (method) =>
+        (surface !== DOCS_SURFACES.MCP && surface !== DOCS_SURFACES.CLI) || method.tool !== null,
     ),
   }))
   const listed = groups.filter((group) => group.methods.length > 0)
@@ -105,9 +109,10 @@ export const docsPlansTable = (): DocsTableView => {
       ],
       ...Object.keys(first?.limits ?? {}).map((limit) => [
         DASHBOARD_LIMIT_LABELS[limit] ?? limit,
-        ...plans.map((plan) =>
-          dashboardLimitValue(limit, plan.limits[limit as keyof typeof plan.limits] ?? 0),
-        ),
+        ...plans.map((plan) => {
+          const value = plan.limits[limit as keyof typeof plan.limits]
+          return value === undefined ? m['docs.tables.unlimited']() : dashboardLimitValue(limit, value)
+        }),
       ]),
       [
         m['docs.tables.pastLimit'](),

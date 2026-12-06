@@ -1,10 +1,10 @@
-import { TabIndicator } from '#ui/components/tab-indicator'
 import { SCROLL_FADE_X_CLASS, TAB_INDICATOR_VARIANTS } from '#ui/constants/ui'
-import type { PageTabsProps } from '#ui/types/types/ui'
-import { TabsContent } from '#ui/components/tabs'
+import { TabIndicator } from '#ui/components/tab-indicator'
 import { useScrollEdges } from '#ui/hooks/use-scroll-edges'
+import type { PageTabsProps } from '#ui/types/types/ui'
+import { PageLink } from '#ui/components/page-link'
+import { TabsContent } from '#ui/components/tabs'
 import { Tabs as TabsPrimitive } from 'radix-ui'
-import { Link } from 'react-router'
 import { cn } from '#ui/lib/utils'
 import * as React from 'react'
 
@@ -15,6 +15,8 @@ export function PageTabs<T extends string>({
   onValueChange,
   className,
   listClassName,
+  barClassName,
+  trailing,
   hideList = false,
   'aria-label': ariaLabel,
   children,
@@ -46,6 +48,57 @@ export function PageTabs<T extends string>({
     list.scrollLeft = start - (list.clientWidth - active.offsetWidth) / 2
   }, [selected])
 
+  const list = hideList ? null : (
+    <TabsPrimitive.List
+      ref={setList}
+      aria-label={ariaLabel}
+      data-fade-left={edges.left || undefined}
+      data-fade-right={edges.right || undefined}
+      className={cn(
+        'relative flex w-full items-center gap-6 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--border)]',
+        (edges.left || edges.right) && SCROLL_FADE_X_CLASS,
+        listClassName,
+      )}
+    >
+      {items.map((item) => {
+        const face = (
+          <>
+            <item.icon className="size-3.5 shrink-0" />
+            {typeof item.label === 'function' ? item.label() : item.label}
+
+            {item.value === selected && (
+              <TabIndicator
+                layoutId={indicatorId}
+                variant={TAB_INDICATOR_VARIANTS.UNDERLINE}
+                className="bottom-0"
+                withinTrack
+              />
+            )}
+          </>
+        )
+        const linked = item.href !== undefined && !item.disabled
+
+        return (
+          <TabsPrimitive.Trigger
+            key={item.value}
+            value={item.value}
+            disabled={item.disabled}
+            asChild={linked}
+            className="ring-offset-background focus-visible:ring-ring text-muted-foreground hover:text-foreground data-[state=active]:text-foreground text-support ds:text-sm transition-hover relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap px-0.5 pb-2.5 pt-1 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-offset-0 disabled:pointer-events-none disabled:cursor-default"
+          >
+            {linked ? (
+              <PageLink to={item.href as string} current={item.value === selected}>
+                {face}
+              </PageLink>
+            ) : (
+              face
+            )}
+          </TabsPrimitive.Trigger>
+        )
+      })}
+    </TabsPrimitive.List>
+  )
+
   return (
     <TabsPrimitive.Root
       value={value}
@@ -57,49 +110,13 @@ export function PageTabs<T extends string>({
       }}
       className={className}
     >
-      {hideList ? null : (
-        <TabsPrimitive.List
-          ref={setList}
-          aria-label={ariaLabel}
-          data-fade-left={edges.left || undefined}
-          data-fade-right={edges.right || undefined}
-          className={cn(
-            'relative flex w-full items-center gap-6 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--border)]',
-            (edges.left || edges.right) && SCROLL_FADE_X_CLASS,
-            listClassName,
-          )}
-        >
-          {items.map((item) => {
-            const face = (
-              <>
-                <item.icon className="size-3.5 shrink-0" />
-                {typeof item.label === 'function' ? item.label() : item.label}
-
-                {item.value === selected && (
-                  <TabIndicator
-                    layoutId={indicatorId}
-                    variant={TAB_INDICATOR_VARIANTS.UNDERLINE}
-                    className="bottom-0"
-                    withinTrack
-                  />
-                )}
-              </>
-            )
-            const linked = item.href !== undefined && !item.disabled
-
-            return (
-              <TabsPrimitive.Trigger
-                key={item.value}
-                value={item.value}
-                disabled={item.disabled}
-                asChild={linked}
-                className="ring-offset-background focus-visible:ring-ring text-muted-foreground hover:text-foreground data-[state=active]:text-foreground relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap px-0.5 pb-2.5 pt-1 text-support font-medium ds:text-sm transition-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-offset-0 disabled:pointer-events-none disabled:cursor-default"
-              >
-                {linked ? <Link to={item.href as string}>{face}</Link> : face}
-              </TabsPrimitive.Trigger>
-            )
-          })}
-        </TabsPrimitive.List>
+      {barClassName || trailing ? (
+        <div className={barClassName}>
+          {list}
+          {trailing}
+        </div>
+      ) : (
+        list
       )}
       {children}
     </TabsPrimitive.Root>

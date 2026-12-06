@@ -2,6 +2,7 @@ import { type RouteConfigEntry, layout, route } from '@react-router/dev/routes'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import {
   BLOG_PAGE_ROUTES,
+  DASHBOARD_AUTHORIZE_ROUTE_FILE,
   DASHBOARD_INDEX_ROUTE_FILE,
   DASHBOARD_INVITATION_ROUTE_FILE,
   DASHBOARD_LAYOUT_ROUTE_FILE,
@@ -28,6 +29,9 @@ export const dashboardRoutes: RouteConfigEntry[] = [
   route(APP_PATHS.DASHBOARD_SIGN_IN, DASHBOARD_SIGN_IN_ROUTE_FILE, { id: 'dashboard-sign-in' }),
   route(APP_PATHS.DASHBOARD_INVITATION, DASHBOARD_INVITATION_ROUTE_FILE, {
     id: 'dashboard-invitation',
+  }),
+  route(APP_PATHS.DASHBOARD_AUTHORIZE, DASHBOARD_AUTHORIZE_ROUTE_FILE, {
+    id: 'dashboard-authorize',
   }),
   layout(DASHBOARD_LAYOUT_ROUTE_FILE, { id: 'dashboard' }, [
     route(APP_PATHS.DASHBOARD, DASHBOARD_INDEX_ROUTE_FILE, { id: 'dashboard-index' }),

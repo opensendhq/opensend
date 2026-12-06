@@ -45,70 +45,34 @@ export const SHARE_SHEET_CLASS: string =
 
 export const SITE_SHARE_PLATFORM_IDS: string[] = [
   'email-api',
+  'inbound',
   'templates',
   'broadcasts',
   'audiences',
   'automations',
-  'metrics',
 ]
 
 export const SITE_SHARE_PLATFORM_LINKS: HomepageSiteLink[] = SITE_SHARE_PLATFORM_IDS.flatMap((id) =>
   HOMEPAGE_SITE_LINKS.filter((link) => link.id === id).slice(0, 1),
 )
 
-export const SITE_SHARE_STICKER_TOP_LEFT: BlogCoverStickerSlot = {
-  className: 'absolute left-[52px] top-[44px] z-40 origin-top-left scale-[2]',
-  tilt: STICKER_TILTS.LEFT,
-}
-
 export const SITE_SHARE_STICKER_TOP_RIGHT: BlogCoverStickerSlot = {
   className: 'absolute right-[56px] top-[44px] z-40 origin-top-right scale-[2]',
   tilt: STICKER_TILTS.RIGHT,
 }
 
-export const SITE_SHARE_CONSOLE_CLASS: string = 'absolute left-[100px] top-[176px] w-[1000px] overflow-hidden'
+export const SITE_SHARE_HOME_LOGO_CLASS: string = 'h-[44px] self-start'
 
-export const SITE_SHARE_CONSOLE_BAR_CLASS: string =
-  'border-tone-edge flex items-center justify-between border-b-[3px] px-8 py-[18px]'
+export const SITE_SHARE_HOME_TITLE_CLASS: string =
+  'text-foreground mt-6 max-w-[880px] text-[58px] font-medium leading-[1.05] tracking-[-0.04em] text-balance'
 
-export const SITE_SHARE_CONSOLE_SIDE_CLASS: string =
-  'border-tone-edge grid w-[340px] shrink-0 content-start gap-1 border-r-[3px] p-4'
+export const SITE_SHARE_CELLS_CLASS: string =
+  'border-gray-6 mt-auto grid grid-cols-3 overflow-hidden rounded-[12px] border-2'
 
-export const SITE_SHARE_CONSOLE_ROW_CLASS: string = 'flex items-center gap-4 rounded-[12px] px-3 py-[7px]'
+export const SITE_SHARE_CELL_CLASS: string =
+  'border-gray-6 flex h-[64px] items-center gap-3 px-4 [&:not(:nth-child(3n+1))]:border-l-2 [&:nth-child(n+4)]:border-t-2'
 
-export const SITE_SHARE_CONSOLE_ROW_ACTIVE_CLASS: string = 'bg-gray-3'
+export const SITE_SHARE_CELL_TILE_CLASS: string = 'size-[40px] rounded-[10px] [&_svg]:size-[22px]'
 
-export const SITE_SHARE_CONSOLE_TILE_CLASS: string = 'size-[40px] rounded-[10px] [&_svg]:size-[22px]'
-
-export const SITE_SHARE_CONSOLE_NAME_CLASS: string =
-  'text-foreground text-[24px] font-medium tracking-[-0.02em]'
-
-export const SITE_SHARE_CONSOLE_MAIN_CLASS: string = 'grid min-w-0 flex-1 content-start p-8'
-
-export const SITE_SHARE_MAIL_CLASS: string = 'border-gray-5 grid gap-4 rounded-[16px] border-2 p-7'
-
-export const SITE_SHARE_LOGO_PLATE_CLASS: string = 'absolute left-[80px] top-[52px] px-8 py-5'
-
-export const SITE_SHARE_GRID_CLASS: string = 'absolute inset-x-[92px] top-[190px] grid grid-cols-3 gap-7'
-
-export const SITE_SHARE_GRID_PLATE_CLASS: string = 'flex flex-col gap-5 px-7 pt-7 pb-8'
-
-export const SITE_SHARE_GRID_TILE_CLASS: string = 'size-[76px] rounded-[16px] [&_svg]:size-[40px]'
-
-export const SITE_SHARE_GRID_NAME_CLASS: string =
-  'text-foreground text-[34px] font-medium leading-none tracking-[-0.03em]'
-
-export const SITE_SHARE_HEADLINE_PLATE_CLASS: string = `${BLOG_COVER_PLATE_CLASS} relative flex h-[490px] w-[1060px] flex-col px-[56px] py-[46px]`
-
-export const SITE_SHARE_HEADLINE_TITLE_CLASS: string =
-  'text-foreground mt-8 max-w-[860px] text-[64px] font-medium leading-[1.04] tracking-[-0.045em] text-balance'
-
-export const SITE_SHARE_CHIPS_CLASS: string = 'mt-auto grid grid-cols-3 gap-3'
-
-export const SITE_SHARE_CHIP_CLASS: string =
-  'border-gray-5 flex items-center gap-3 rounded-[12px] border-2 px-3 py-2.5'
-
-export const SITE_SHARE_CHIP_TILE_CLASS: string = 'size-[38px] rounded-[9px] [&_svg]:size-[20px]'
-
-export const SITE_SHARE_CHIP_NAME_CLASS: string =
-  'text-foreground text-[23px] font-medium tracking-[-0.02em]'
+export const SITE_SHARE_CELL_NAME_CLASS: string =
+  'text-foreground text-[28px] font-medium leading-none tracking-[-0.02em]'

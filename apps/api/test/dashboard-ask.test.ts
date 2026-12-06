@@ -300,9 +300,8 @@ describe('ask on the dashboard group', () => {
     expect(offered).toHaveLength(dashboardToolMethods().length)
     for (const tool of listed) {
       const given = offered.find((candidate) => candidate.name === tool.name)
-      const { $schema, ...schema } = tool.inputSchema
-      expect($schema).toBeDefined()
-      expect({ name: tool.name, parameters: given.parameters }).toEqual({ name: tool.name, parameters: schema })
+      expect(tool.inputSchema.$schema).toBeUndefined()
+      expect({ name: tool.name, parameters: given.parameters }).toEqual({ name: tool.name, parameters: tool.inputSchema })
       expect(given.description).toBe(`${tool.title}. ${tool.description}`)
     }
     const started = (await call('POST', API_PATHS.DASHBOARD_MCP, { jsonrpc: '2.0', id: 2, method: 'initialize' })).body.result

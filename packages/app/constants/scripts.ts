@@ -1,13 +1,19 @@
-import { SYSTEM_PATHS } from '@/constants/system-paths'
 import type {
   BlogCheckProblems,
+  BrandDotsLevels,
   BrandIcon,
   HeadlessBrowserMedia,
   HeadlessBrowserView,
   SiteMarkdownGroup,
   TemplateCheckProblems,
 } from '@/types/interfaces/scripts'
+import {
+  DASHBOARD_SYSTEM_LOGO_HEIGHT,
+  DASHBOARD_SYSTEM_LOGO_WIDTH,
+} from '@repo/api/constants/dashboard-system-mail'
+import type { BrandDotsLook } from '@/types/interfaces/gif'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { SYSTEM_PATHS } from '@/constants/system-paths'
 import { m } from '@repo/messages/paraglide/messages'
 
 export const ROUTE_STUB_PACKAGE: string = '@repo/app'
@@ -165,7 +171,8 @@ export const TEMPLATE_SHOTS_RESERVED: string[] = ['preview', 'thumbs', 'cards', 
 
 export const TEMPLATE_CHECK_PROBLEMS: TemplateCheckProblems = {
   reserved: 'the id is a folder of the templates pages',
-  preview: (file) => `the preview ${file} is not in public. Run: bun run site:templates in apps/api`,
+  preview: (file) =>
+    `the preview ${file} is not in public. Run: bun run site:templates in apps/api`,
   picture: (file) => `the picture ${file} is not in public. Run: bun run templates:shots`,
 }
 
@@ -447,8 +454,6 @@ export const SITE_MARKDOWN_PICTURE_ROLE: string = 'img'
 
 export const SITE_MARKDOWN_WORDED: RegExp = /[A-Za-z0-9]/
 
-export const BRAND_MARK_PIXELS: number = 88
-
 export const BRAND_MARK_FILE_TYPE: string = 'png'
 
 export const BRAND_MARK_CLEAR: Record<string, number> = { r: 0, g: 0, b: 0, a: 0 }
@@ -500,5 +505,65 @@ export const brandIconDocument = (
 export const brandFaviconDocument = (viewBox: string, path: string, colour: string): string =>
   `<!doctype html><html><body style="margin:0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" width="${BRAND_FAVICON_PIXELS}" height="${BRAND_FAVICON_PIXELS}"><path d="${path}" fill="${colour}"/></svg></body></html>`
 
-export const brandMarkDocument = (viewBox: string, path: string, colour: string): string =>
-  `<!doctype html><html><body style="margin:0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" width="${BRAND_MARK_PIXELS}" height="${BRAND_MARK_PIXELS}"><path d="${path}" fill="${colour}"/></svg></body></html>`
+export const BRAND_DOTS_SCALE: number = 2
+
+export const BRAND_DOTS_PITCH: number = 24
+
+export const BRAND_DOTS_SIZE: number = 6
+
+export const BRAND_DOTS_INSET: number = (BRAND_DOTS_PITCH - BRAND_DOTS_SIZE) / 2
+
+export const BRAND_DOTS_SWEEP_FRAMES: number = 28
+
+export const BRAND_DOTS_FRAME_DELAY: number = 6
+
+export const BRAND_DOTS_REST_DELAY: number = 150
+
+export const BRAND_DOTS_WAVE: number = 0.14
+
+export const BRAND_DOTS_CORE: number = 0.4
+
+export const BRAND_DOTS_TILT: number = 0.3
+
+export const BRAND_DOTS_LEVELS: BrandDotsLevels = {
+  CLEAR: 0,
+  DOT: 1,
+  BLUE: 2,
+  SOFT: 3,
+}
+
+export const BRAND_DOTS_LIGHT: BrandDotsLook = {
+  palette: [
+    [250, 250, 250],
+    [205, 207, 214],
+    [47, 82, 224],
+    [151, 169, 240],
+  ],
+}
+
+export const BRAND_DOTS_DARK: BrandDotsLook = {
+  palette: [
+    [0, 0, 0],
+    [52, 54, 60],
+    [74, 107, 240],
+    [37, 57, 140],
+  ],
+}
+
+export const BRAND_LOGO_SCALE: number = 2
+
+export const BRAND_LOGO_PIXEL_WIDTH: number = DASHBOARD_SYSTEM_LOGO_WIDTH * BRAND_LOGO_SCALE
+
+export const BRAND_LOGO_PIXEL_HEIGHT: number = DASHBOARD_SYSTEM_LOGO_HEIGHT * BRAND_LOGO_SCALE
+
+export const brandLogoDocument = (
+  viewBox: string,
+  markPath: string,
+  lettersPath: string,
+  markColour: string,
+  inkColour: string,
+  width: number,
+  height: number,
+): string =>
+  `<!doctype html><html><body style="margin:0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" width="${width}" height="${height}" preserveAspectRatio="xMinYMid meet"><path fill="${markColour}" d="${markPath}"/><path fill="${inkColour}" d="${lettersPath}"/></svg></body></html>`
+

@@ -68,7 +68,11 @@ export function ShellWorkspaceSwitcher({
           {heading}
         </DropdownMenuLabel>
         {workspaces.map((workspace) => (
-          <DropdownMenuItem key={workspace.id} onSelect={() => onSelect?.(workspace)}>
+          <DropdownMenuItem
+            key={workspace.id}
+            data-current={workspace.id === current.id || undefined}
+            onSelect={workspace.id === current.id ? undefined : () => onSelect?.(workspace)}
+          >
             <EntityAvatar
               id={workspace.id}
               src={workspace.imageUrl}

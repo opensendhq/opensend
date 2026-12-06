@@ -8,6 +8,8 @@ export const DASHBOARD_SIGN_IN_ROUTE_FILE: string = 'dashboard/sign-in.tsx'
 
 export const DASHBOARD_INVITATION_ROUTE_FILE: string = 'dashboard/invitation.tsx'
 
+export const DASHBOARD_AUTHORIZE_ROUTE_FILE: string = 'dashboard/authorize.tsx'
+
 export const DASHBOARD_PAGE_ROUTES: Array<[path: string, file: string, id: string]> = [
   [APP_PATHS.DASHBOARD_EMAILS, 'dashboard/emails.tsx', 'dashboard-emails'],
   [APP_PATHS.DASHBOARD_RECEIVED, 'dashboard/received.tsx', 'dashboard-received'],
@@ -46,6 +48,8 @@ export const DOCS_PAGE_ROUTES: Array<[path: string, file: string, id: string]> =
   [APP_PATHS.DOCS_API_METHOD, 'docs/method.tsx', 'docs-method'],
   [APP_PATHS.DOCS_SDK_RESOURCE, 'docs/resource.tsx', 'docs-sdk-resource'],
   [APP_PATHS.DOCS_SDK_METHOD, 'docs/method.tsx', 'docs-sdk-method'],
+  [APP_PATHS.DOCS_CLI_RESOURCE, 'docs/resource.tsx', 'docs-cli-resource'],
+  [APP_PATHS.DOCS_CLI_METHOD, 'docs/method.tsx', 'docs-cli-method'],
   [APP_PATHS.DOCS_MCP_RESOURCE, 'docs/resource.tsx', 'docs-mcp-resource'],
   [APP_PATHS.DOCS_MCP_METHOD, 'docs/method.tsx', 'docs-mcp-method'],
   [APP_PATHS.DOCS_TOPIC, 'docs/topic.tsx', 'docs-topic'],
@@ -76,7 +80,7 @@ export const PRODUCT_SITE_ROUTES: Array<[path: string, id: string]> = [
   [APP_PATHS.REACT_EMAIL, 'site-react-email'],
   [APP_PATHS.AGENTS, 'site-agents'],
   [APP_PATHS.AGENT_CLIENT, 'site-agent-client'],
-  [APP_PATHS.CHANGELOG, 'site-changelog'],
+  [APP_PATHS.CHANGELOG_TRACK, 'site-changelog'],
   [APP_PATHS.ABOUT, 'site-about'],
   [APP_PATHS.CONTACT, 'site-contact'],
   [APP_PATHS.SECURITY, 'site-security'],

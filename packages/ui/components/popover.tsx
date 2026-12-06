@@ -8,10 +8,10 @@ import * as React from 'react'
 
 import { cn } from '#ui/lib/utils'
 import { EDGE_SURFACE_CLASS } from '#ui/constants/tones'
-import { MENU_SIDE_OFFSET, POPOVER_ALIGNS, POPOVER_SURFACES } from '#ui/constants/ui'
+import { MENU_MOTION_CLASS, MENU_SIDE_OFFSET, POPOVER_ALIGNS, POPOVER_SURFACES } from '#ui/constants/ui'
 
 const popoverContentVariants = cva(
-  'menu-liquid z-99999 w-72 max-w-[calc(100vw-1rem)] outline-none',
+  cn(MENU_MOTION_CLASS, 'z-99999 w-72 max-w-[calc(100vw-1rem)] outline-none'),
   {
     variants: {
       surface: {

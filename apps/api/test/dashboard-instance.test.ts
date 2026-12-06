@@ -34,7 +34,7 @@ import type {
   DashboardPorts,
 } from '#api/types/interfaces/dashboard'
 
-const APP = 'http://localhost:4444'
+const APP = 'http://localhost:1111'
 const API = 'http://localhost:2222'
 const OWNER = 'owner@example.com'
 const PASSWORD = 'Correct-horse-9'
@@ -45,6 +45,12 @@ const BASE: DashboardEnv = {
   APP_URL: APP,
   API_URL: API,
   AUTH_DEV_CODES: 'on',
+}
+
+const onPro = async (env: DashboardEnv, workspaceId: string) => {
+  const store = dashboardStoreFor(env)
+  const row = await store.get('workspaces', workspaceId, workspaceId)
+  await store.put('workspaces', { ...row!, plan: { ...row!.plan, id: 'pro', name: 'Pro' } })
 }
 
 const worldOf = (extra: DashboardEnv = {}) => {
@@ -274,6 +280,7 @@ describe('a server closed to new accounts', () => {
     const owner = browser()
     expect((await owner.withCode(OWNER)).status).toBe(200)
     const home = await owner.call('GET', API_PATHS.DASHBOARD_WORKSPACE)
+    await onPro(env, home.body.id)
     const invited = await owner.call('POST', API_PATHS.DASHBOARD_MEMBERS, {
       email: 'grace@example.com',
       role: 'member',
@@ -315,7 +322,7 @@ describe('plans on a server of one\'s own', () => {
     const limits = Object.fromEntries(
       workspace.body.limits.map((entry: any) => [entry.id, entry.limit]),
     )
-    expect(limits).toEqual({ members: 2, transactional: 100 })
+    expect(limits).toEqual({ members: 2, transactional: 100, test: 100 })
 
     const first = await owner.call('POST', API_PATHS.DASHBOARD_MEMBERS, {
       email: 'grace@example.com',
@@ -678,9 +685,11 @@ describe('an invitation link', () => {
   })
 
   test('does not exist where nobody signs in with a password', async () => {
-    const { browser } = worldOf()
+    const { env, browser } = worldOf()
     const person = browser()
     await person.withCode('ada@example.com')
+    const home = await person.call('GET', API_PATHS.DASHBOARD_WORKSPACE)
+    await onPro(env, home.body.id)
     const invited = await person.call('POST', API_PATHS.DASHBOARD_MEMBERS, { email: 'grace@example.com' })
     expect(invited.status).toBe(200)
     expect(invited.body.invitationUrl).toBeNull()
@@ -711,6 +720,8 @@ describe('an invitation by email', () => {
       email: OWNER,
       image: null,
     })
+    const home = await store.get('workspaces', workspaceId, workspaceId)
+    await store.put('workspaces', { ...home!, plan: { ...home!.plan, id: 'pro', name: 'Pro' } })
     const context: DashboardContext = {
       store,
       ports,

@@ -4,7 +4,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as sdk from '@open-send/opensend'
 import { createOpenSend, verifyWebhook } from '@open-send/opensend'
-import { runCli } from '@open-send/opensend/cli'
+import { runCli } from '@open-send/cli/run'
 import { OPENSEND_ERROR_CODES as sdkCodes } from '@open-send/opensend/constants/client'
 import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_MCP_CHECK_KEY } from '#api/constants/dashboard'
@@ -188,11 +188,13 @@ describe('the docs reference', () => {
   })
 
   test('the CLI example of every method is valid shell and prints the documented answer', async () => {
-    for (const method of withKey) {
+    const commands = withKey.filter((documentedMethod) => documentedMethod.example.cli !== null)
+    expect(commands).toHaveLength(withKey.filter((documentedMethod) => documentedMethod.tool !== null).length)
+    for (const method of commands) {
       const world = await docsWorldFor(method.name)
       const out: string[] = []
       const err: string[] = []
-      const code = await runCli(wordsOf(method.example.cli, 'opensend'), {
+      const code = await runCli(wordsOf(method.example.cli!, 'opensend'), {
         out: (text) => out.push(text),
         err: (text) => err.push(text),
         env: { OPENSEND_API_KEY: world.key, OPENSEND_API_URL: DASHBOARD_DOCS_API_URL },
@@ -201,7 +203,7 @@ describe('the docs reference', () => {
       })
       expect({ name: method.name, code, err }).toEqual({ name: method.name, code: 0, err: [] })
       expect({ name: method.name, answer: JSON.parse(out.join('\n')) }).toEqual({ name: method.name, answer: JSON.parse(method.example.response) })
-      expect(method.example.cli.startsWith(method.command)).toBe(true)
+      expect(method.example.cli!.startsWith(method.command!)).toBe(true)
     }
   })
 
@@ -338,11 +340,14 @@ describe('the docs reference', () => {
     ).rejects.toThrow()
   })
 
-  test('every documented command is one the command line lists', async () => {
+  test('every documented command is one the command line lists, and only the tools have one', async () => {
     const out: string[] = []
-    await runCli(['methods'], { out: (text) => out.push(text), err: () => undefined, env: {}, home: '/nowhere' })
-    const listed = out.join('\n')
-    for (const method of documented) expect(listed).toContain(`${method.command}  `)
+    await runCli(['commands', '--json'], { out: (text) => out.push(text), err: () => undefined, env: {}, home: '/nowhere' })
+    const listed = (JSON.parse(out.join('\n')) as Array<{ command: string }>).map((row) => row.command)
+    expect(documented.flatMap((method) => (method.command === null ? [] : [method.command])).sort()).toEqual([...listed].sort())
+    for (const method of documented) {
+      expect({ name: method.name, command: method.command === null }).toEqual({ name: method.name, command: method.tool === null })
+    }
   })
 })
 
@@ -538,6 +543,8 @@ return { template, sent }`
     expect(reference.index.sdk.keyEnv).toBe('OPENSEND_API_KEY')
     expect(reference.index.sdk.urlEnv).toBe('OPENSEND_API_URL')
     expect(reference.index.sdk.codes.map((entry) => entry.code).sort()).toEqual(Object.values(sdkCodes).sort())
-    expect(reference.index.cli.usage).toContain('opensend login')
+    expect(reference.index.cli.usage).toContain('Usage: opensend <command>')
+    expect(reference.index.cli.usage).toContain('  login ')
+    expect(reference.index.cli.mcpServe).toBe('opensend mcp serve')
   })
 })

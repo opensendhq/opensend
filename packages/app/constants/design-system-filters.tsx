@@ -33,8 +33,6 @@ export const DESIGN_SYSTEM_FILTERS_FILE_KINDS: DesignSystemFiltersChoice[] = [
   { value: 'archive', label: 'Archives' },
 ]
 
-export const DESIGN_SYSTEM_FILTERS_ICON_TRIGGER_CLASS: string = 'w-9 justify-center gap-0 px-0'
-
 export const DESIGN_SYSTEM_FILTERS_MONTH: TimeFilterValues = {
   range: TIME_RANGES.MONTH,
   from: '',

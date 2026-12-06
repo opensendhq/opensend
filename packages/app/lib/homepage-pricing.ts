@@ -7,6 +7,7 @@ import {
   HOMEPAGE_MONEY_FORMAT,
   HOMEPAGE_MONTHS_FORMAT,
   HOMEPAGE_PRICING_TABLE_LIMITS,
+  HOMEPAGE_SOLO_SEATS,
 } from '@/constants/homepage-pricing'
 import type { HomepagePlanQuestions } from '@/types/interfaces/homepage-questions'
 import { DASHBOARD_LIMIT_IDS } from '@repo/api/constants/dashboard'
@@ -38,8 +39,10 @@ export const homepageMoney = (cents: number): string =>
     cents % HOMEPAGE_CENTS_PER_UNIT === 0 ? HOMEPAGE_PRICE_FORMAT : HOMEPAGE_MONEY_FORMAT,
   ).format(cents / HOMEPAGE_CENTS_PER_UNIT)
 
-const limitOf = (plan: DashboardPlanOffer, id: string): string =>
-  homepageCount(plan.limits[id] ?? 0)
+const limitOf = (plan: DashboardPlanOffer, id: string): string => {
+  const limit = plan.limits[id]
+  return limit === undefined ? m['homepage.pricing.unlimited']() : homepageCount(limit)
+}
 
 const unitText = (): string => homepageCount(DASHBOARD_EXTRA_EMAILS_UNIT)
 
@@ -47,7 +50,9 @@ export const homepagePlanLines = (plan: DashboardPlanOffer): string[] => [
   m['homepage.pricing.emails']({ count: limitOf(plan, DASHBOARD_LIMIT_IDS.TRANSACTIONAL) }),
   m['homepage.pricing.contacts']({ count: limitOf(plan, DASHBOARD_LIMIT_IDS.CONTACTS) }),
   m['homepage.pricing.domains']({ count: limitOf(plan, DASHBOARD_LIMIT_IDS.DOMAINS) }),
-  m['homepage.pricing.members']({ count: limitOf(plan, DASHBOARD_LIMIT_IDS.MEMBERS) }),
+  plan.limits[DASHBOARD_LIMIT_IDS.MEMBERS] === HOMEPAGE_SOLO_SEATS
+    ? m['homepage.pricing.soloMember']()
+    : m['homepage.pricing.members']({ count: limitOf(plan, DASHBOARD_LIMIT_IDS.MEMBERS) }),
 ]
 
 export const homepagePlanPast = (plan: DashboardPlanOffer): string =>

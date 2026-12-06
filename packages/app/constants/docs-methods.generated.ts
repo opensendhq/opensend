@@ -12,6 +12,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "send",
       "tool": "emails_send",
       "command": "opensend emails send",
+      "sdk": true,
       "signedIn": false,
       "namespace": "emails",
       "description": "Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated.",
@@ -426,6 +427,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "send",
       "tool": "emails_batch",
       "command": "opensend emails batch",
+      "sdk": true,
       "signedIn": false,
       "namespace": "emails",
       "description": "Sends up to a hundred emails in one request. Every email is checked first and one that is refused refuses the whole batch, unless `validation` is `permissive`: then the rest are sent and the refused one is listed with its reason. After that each email is accepted or refused by itself, and the answer says which.",
@@ -602,6 +604,17 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           ]
         },
         {
+          "path": "data[].mode",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "`live` for a real email, `test` for an email of the sandbox, or `null` when it was refused.",
+          "values": [
+            "live",
+            "test"
+          ]
+        },
+        {
           "path": "data[].error",
           "depth": 1,
           "type": "object | null",
@@ -642,7 +655,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.emails.batch({\n  emails: [\n    {\n      from: 'Acme <hello@mail.example.com>',\n      to: 'ada@example.com',\n      subject: 'Your receipt for November',\n      html: '<p>Thanks for your order.</p>',\n    },\n  ],\n})",
         "cli": "opensend emails batch \\\n  --emails '[{\"from\":\"Acme <hello@mail.example.com>\",\"to\":\"ada@example.com\",\"subject\":\"Your receipt for November\",\"html\":\"<p>Thanks for your order.</p>\"}]'",
         "mcp": "{\n  \"name\": \"emails_batch\",\n  \"arguments\": {\n    \"emails\": [\n      {\n        \"from\": \"Acme <hello@mail.example.com>\",\n        \"to\": \"ada@example.com\",\n        \"subject\": \"Your receipt for November\",\n        \"html\": \"<p>Thanks for your order.</p>\"\n      }\n    ]\n  }\n}",
-        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"index\": 0,\n      \"id\": \"em_10\",\n      \"status\": \"queued\",\n      \"error\": null\n    }\n  ],\n  \"sent\": 1,\n  \"failed\": 0\n}"
+        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"index\": 0,\n      \"id\": \"em_10\",\n      \"status\": \"queued\",\n      \"mode\": \"live\",\n      \"error\": null\n    }\n  ],\n  \"sent\": 1,\n  \"failed\": 0\n}"
       }
     },
     {
@@ -655,6 +668,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "emails_update",
       "command": "opensend emails update",
+      "sdk": true,
       "signedIn": false,
       "namespace": "emails",
       "description": "Moves an email that is still scheduled to another time, at most 30 days ahead.",
@@ -935,6 +949,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "destroy",
       "tool": "emails_cancel",
       "command": "opensend emails cancel",
+      "sdk": true,
       "signedIn": false,
       "namespace": "emails",
       "description": "Cancels an email that is still scheduled, so it is never sent.",
@@ -1193,7 +1208,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/emails/em_09/cancel\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'",
         "sdk": "await opensend.emails.cancel('em_09')",
-        "cli": "opensend emails cancel em_09",
+        "cli": "opensend emails cancel em_09 --yes",
         "mcp": "{\n  \"name\": \"emails_cancel\",\n  \"arguments\": {\n    \"id\": \"em_09\"\n  }\n}",
         "response": "{\n  \"object\": \"email\",\n  \"id\": \"em_09\",\n  \"from\": \"Acme <hello@mail.example.com>\",\n  \"to\": [\n    \"ada@example.com\"\n  ],\n  \"subject\": \"Your trial ends in three days\",\n  \"status\": \"canceled\",\n  \"mode\": \"live\",\n  \"domain\": \"mail.example.com\",\n  \"cc\": [],\n  \"bcc\": [],\n  \"replyTo\": null,\n  \"scheduledAt\": \"2026-12-04T09:00:00.000Z\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"html\": \"<p>Your trial ends on Friday.</p>\",\n  \"text\": null,\n  \"headers\": {},\n  \"tags\": {},\n  \"attachments\": [],\n  \"templateId\": null,\n  \"automation\": null,\n  \"events\": [\n    {\n      \"type\": \"scheduled\",\n      \"at\": \"2026-11-27T09:30:00.000Z\",\n      \"detail\": \"Scheduled. It is sent at the time you set.\"\n    },\n    {\n      \"type\": \"canceled\",\n      \"at\": \"2026-11-27T09:30:00.000Z\",\n      \"detail\": \"Cancelled before it was sent.\"\n    }\n  ]\n}"
       }
@@ -1208,6 +1223,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "emails_get",
       "command": "opensend emails get",
+      "sdk": true,
       "signedIn": false,
       "namespace": "emails",
       "description": "One email with its body and every event that has happened to it.",
@@ -1481,6 +1497,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "emails_list",
       "command": "opensend emails list",
+      "sdk": true,
       "signedIn": false,
       "namespace": "emails",
       "description": "The emails the workspace has sent, newest first, by status, time and search.",
@@ -1743,9 +1760,10 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "inbound_list",
       "command": "opensend inbound list",
+      "sdk": true,
       "signedIn": false,
       "namespace": "inbound",
-      "description": "The mail that arrived at the domains of the workspace, newest first.",
+      "description": "The mail that arrived at the domains of the workspace, newest first. A test key may not read it.",
       "input": [
         {
           "path": "q",
@@ -1948,9 +1966,10 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "inbound_get",
       "command": "opensend inbound get",
+      "sdk": true,
       "signedIn": false,
       "namespace": "inbound",
-      "description": "One received email with its text, its HTML and the names of its attachments.",
+      "description": "One received email with its text, its HTML and the names of its attachments. A test key may not read it.",
       "input": [
         {
           "path": "id",
@@ -2116,6 +2135,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "domains_create",
       "command": "opensend domains create",
+      "sdk": true,
       "signedIn": false,
       "namespace": "domains",
       "description": "Adds a domain to the workspace and returns the DNS records to publish before it can send.",
@@ -2356,6 +2376,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "domains_verify",
       "command": "opensend domains verify",
+      "sdk": true,
       "signedIn": false,
       "namespace": "domains",
       "description": "Looks up every DNS record of the domain and marks each one verified or still pending.",
@@ -2568,6 +2589,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "domains_get",
       "command": "opensend domains get",
+      "sdk": true,
       "signedIn": false,
       "namespace": "domains",
       "description": "One domain with its DNS records and the history of its checks.",
@@ -2780,6 +2802,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "domains_list",
       "command": "opensend domains list",
+      "sdk": true,
       "signedIn": false,
       "namespace": "domains",
       "description": "The domains of the workspace, newest first, with their status and region.",
@@ -3075,6 +3098,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "domains_update",
       "command": "opensend domains update",
+      "sdk": true,
       "signedIn": false,
       "namespace": "domains",
       "description": "Switches open tracking and click tracking on or off for a domain.",
@@ -3301,6 +3325,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "destroy",
       "tool": "domains_remove",
       "command": "opensend domains remove",
+      "sdk": true,
       "signedIn": false,
       "namespace": "domains",
       "description": "Removes a domain from the workspace. Mail can no longer be sent from it.",
@@ -3377,7 +3402,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/domains/dom_02\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.domains.remove('dom_02')",
-        "cli": "opensend domains remove dom_02",
+        "cli": "opensend domains remove dom_02 --yes",
         "mcp": "{\n  \"name\": \"domains_remove\",\n  \"arguments\": {\n    \"id\": \"dom_02\"\n  }\n}",
         "response": "{\n  \"object\": \"domain\",\n  \"id\": \"dom_02\",\n  \"deleted\": true\n}"
       }
@@ -3394,6 +3419,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "templates_create",
       "command": "opensend templates create",
+      "sdk": true,
       "signedIn": false,
       "namespace": "templates",
       "description": "Creates a draft template: a subject and HTML, and when you want them a plain text version, a sender, a reply address and defaults for its variables. Give `design` to build it from blocks, or `starter` to begin with a ready-made one. Its alias is made from its name unless you give one.",
@@ -4244,6 +4270,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "templates_get",
       "command": "opensend templates get",
+      "sdk": true,
       "signedIn": false,
       "namespace": "templates",
       "description": "One template with its subject, HTML, plain text, sender and defaults.",
@@ -4709,6 +4736,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "templates_list",
       "command": "opensend templates list",
+      "sdk": true,
       "signedIn": false,
       "namespace": "templates",
       "description": "The templates of the workspace, newest first, by status and search.",
@@ -5244,6 +5272,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "templates_update",
       "command": "opensend templates update",
+      "sdk": true,
       "signedIn": false,
       "namespace": "templates",
       "description": "Changes a template: its name, alias, subject, HTML, plain text, sender, reply address or the defaults of its variables. What was published keeps being sent until the template is published again.",
@@ -6079,6 +6108,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "templates_edit",
       "command": "opensend templates edit",
+      "sdk": true,
       "signedIn": false,
       "namespace": "templates",
       "description": "Changes single blocks of a template built from blocks, in place of sending its whole design: add a block, change its fields, its style, its phone style or its dark mode colours, move it, take it out or copy it, or change the style, the dark mode colours, the preview, the fonts or the CSS of the whole message. The operations run in order, and when one is refused nothing is saved. The HTML and the plain text are made from the design again.",
@@ -7046,6 +7076,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "templates_publish",
       "command": "opensend templates publish",
+      "sdk": true,
       "signedIn": false,
       "namespace": "templates",
       "description": "Publishes a template as it is now, so emails can use it. Later edits are not sent until it is published again.",
@@ -7511,6 +7542,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "templates_test",
       "command": "opensend templates test",
+      "sdk": true,
       "signedIn": false,
       "namespace": "templates",
       "description": "Sends the template as it is saved now, published or not, to the addresses you give, with \"[Test]\" before the subject. It needs a subject and a message. It is a real email and counts as one.",
@@ -7806,6 +7838,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "templates_render",
       "command": "opensend templates render",
+      "sdk": true,
       "signedIn": false,
       "namespace": "templates",
       "description": "Turns a design, the blocks a template can be built from, into the HTML and the plain text an email gets from it. Nothing is saved and nothing is sent. Give values for variables to see the message filled in.",
@@ -8167,6 +8200,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "templates_duplicate",
       "command": "opensend templates duplicate",
+      "sdk": true,
       "signedIn": false,
       "namespace": "templates",
       "description": "Copies a template as it is saved now into a new draft, with a free alias. The copy is not published.",
@@ -8640,6 +8674,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "templates_versions",
       "command": "opensend templates versions",
+      "sdk": true,
       "signedIn": false,
       "namespace": "templates",
       "description": "The versions of one template, newest first. Every publish that changes something makes one, and the last 50 are kept.",
@@ -8758,6 +8793,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "templates_version",
       "command": "opensend templates version",
+      "sdk": true,
       "signedIn": false,
       "namespace": "templates",
       "description": "One version of a template with everything it holds: the subject, the HTML, the plain text, the sender, the reply address and the defaults.",
@@ -9157,7 +9193,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/templates/tmpl_06/versions/1\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.templates.version('tmpl_06', {\n  version: 1,\n})",
-        "cli": "opensend templates version tmpl_06 --version 1",
+        "cli": "opensend templates version tmpl_06 1",
         "mcp": "{\n  \"name\": \"templates_version\",\n  \"arguments\": {\n    \"id\": \"tmpl_06\",\n    \"version\": 1\n  }\n}",
         "response": "{\n  \"object\": \"template_version\",\n  \"templateId\": \"tmpl_06\",\n  \"version\": 1,\n  \"subject\": \"Welcome to Acme\",\n  \"publishedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"live\": true,\n  \"html\": \"<h1>Welcome, {{NAME}}</h1><p>Here is how to get started.</p>\",\n  \"text\": null,\n  \"from\": \"\",\n  \"replyTo\": \"\",\n  \"defaults\": {},\n  \"design\": null\n}"
       }
@@ -9172,6 +9208,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "templates_restore",
       "command": "opensend templates restore",
+      "sdk": true,
       "signedIn": false,
       "namespace": "templates",
       "description": "Copies a version back into the template as the copy you edit. What is published keeps being sent until you publish again.",
@@ -9629,7 +9666,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/templates/tmpl_06/versions/1/restore\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'",
         "sdk": "await opensend.templates.restore('tmpl_06', {\n  version: 1,\n})",
-        "cli": "opensend templates restore tmpl_06 --version 1",
+        "cli": "opensend templates restore tmpl_06 1",
         "mcp": "{\n  \"name\": \"templates_restore\",\n  \"arguments\": {\n    \"id\": \"tmpl_06\",\n    \"version\": 1\n  }\n}",
         "response": "{\n  \"object\": \"template\",\n  \"id\": \"tmpl_06\",\n  \"name\": \"Welcome email\",\n  \"alias\": \"welcome-email\",\n  \"status\": \"published\",\n  \"subject\": \"Welcome to Acme\",\n  \"html\": \"<h1>Welcome, {{NAME}}</h1><p>Here is how to get started.</p>\",\n  \"text\": null,\n  \"from\": \"\",\n  \"replyTo\": \"\",\n  \"defaults\": {},\n  \"design\": null,\n  \"layout\": \"start\",\n  \"variables\": [\n    \"NAME\"\n  ],\n  \"version\": 1,\n  \"publishedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"changed\": false,\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"createdAt\": \"2026-11-27T07:30:00.000Z\"\n}"
       }
@@ -9644,6 +9681,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "destroy",
       "tool": "templates_remove",
       "command": "opensend templates remove",
+      "sdk": true,
       "signedIn": false,
       "namespace": "templates",
       "description": "Deletes a template. Emails already sent with it keep their content.",
@@ -9720,7 +9758,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/templates/tmpl_01\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.templates.remove('tmpl_01')",
-        "cli": "opensend templates remove tmpl_01",
+        "cli": "opensend templates remove tmpl_01 --yes",
         "mcp": "{\n  \"name\": \"templates_remove\",\n  \"arguments\": {\n    \"id\": \"tmpl_01\"\n  }\n}",
         "response": "{\n  \"object\": \"template\",\n  \"id\": \"tmpl_01\",\n  \"deleted\": true\n}"
       }
@@ -9735,6 +9773,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "templates_starters",
       "command": "opensend templates starters",
+      "sdk": true,
       "signedIn": false,
       "namespace": "templates",
       "description": "The ready-made templates a new template can start from, by kind and search. Each has a name, what it is for, the subject it starts with and the looks it can be drawn in. Its variables and its message come with `templates.starter`.",
@@ -9920,6 +9959,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "templates_starter",
       "command": "opensend templates starter",
+      "sdk": true,
       "signedIn": false,
       "namespace": "templates",
       "description": "One ready-made template drawn in one of its looks: its blocks, the defaults of its variables, and the HTML and the plain text it makes with those defaults filled in. Nothing is saved. To make a template from it, pass its id as `starter` to `templates.create`.",
@@ -10430,6 +10470,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "images_add",
       "command": "opensend images add",
+      "sdk": true,
       "signedIn": false,
       "namespace": "images",
       "description": "Copies the image at an address and answers with where the copy is served. Emails then link the copy in place of that address. The same address twice answers with the copy that is there, and an image that failed is tried again.",
@@ -10555,6 +10596,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "images_upload",
       "command": "opensend images upload",
+      "sdk": true,
       "signedIn": false,
       "namespace": "images",
       "description": "Stores an image file and answers with the address it is served at, which is the address to write in an email. It takes a PNG, JPEG, GIF or WebP file of 5 MB at most, sent as Base64, and reads the kind from the file itself. The same file twice answers with the image that is there.",
@@ -10687,6 +10729,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "images_list",
       "command": "opensend images list",
+      "sdk": true,
       "signedIn": false,
       "namespace": "images",
       "description": "The images of the workspace, copied from an address or uploaded, newest first, by status and search.",
@@ -10883,6 +10926,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "images_get",
       "command": "opensend images get",
+      "sdk": true,
       "signedIn": false,
       "namespace": "images",
       "description": "One image: where it came from, whether it is ready and where it is served.",
@@ -11008,6 +11052,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "destroy",
       "tool": "images_remove",
       "command": "opensend images remove",
+      "sdk": true,
       "signedIn": false,
       "namespace": "images",
       "description": "Deletes the stored file and forgets the image. Emails that were already sent stop showing it, because they link that file. A copied image that a template or a broadcast still uses is copied again the next time that one is saved. An uploaded image has no address to copy it from: it comes back, at the same address, when the same file is uploaded again.",
@@ -11084,7 +11129,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/images/img_366370f5fd51b418111aa30a\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.images.remove('img_366370f5fd51b418111aa30a')",
-        "cli": "opensend images remove img_366370f5fd51b418111aa30a",
+        "cli": "opensend images remove img_366370f5fd51b418111aa30a --yes",
         "mcp": "{\n  \"name\": \"images_remove\",\n  \"arguments\": {\n    \"id\": \"img_366370f5fd51b418111aa30a\"\n  }\n}",
         "response": "{\n  \"object\": \"image\",\n  \"id\": \"img_366370f5fd51b418111aa30a\",\n  \"deleted\": true\n}"
       }
@@ -11101,6 +11146,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "broadcasts_create",
       "command": "opensend broadcasts create",
+      "sdk": true,
       "signedIn": false,
       "namespace": "broadcasts",
       "description": "Creates a draft broadcast for one audience. Nothing is sent until you send it.",
@@ -11926,6 +11972,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "broadcasts_update",
       "command": "opensend broadcasts update",
+      "sdk": true,
       "signedIn": false,
       "namespace": "broadcasts",
       "description": "Changes the name, audience, subject, sender, reply address or message of a broadcast that has not started sending.",
@@ -12759,6 +12806,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "send",
       "tool": "broadcasts_send",
       "command": "opensend broadcasts send",
+      "sdk": true,
       "signedIn": false,
       "namespace": "broadcasts",
       "description": "Schedules a broadcast for now, or for a later time, to everyone subscribed to its audience.",
@@ -13228,6 +13276,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "broadcasts_test",
       "command": "opensend broadcasts test",
+      "sdk": true,
       "signedIn": false,
       "namespace": "broadcasts",
       "description": "Sends the broadcast as it is saved now to the addresses you give, with \"[Test]\" before the subject, and leaves the broadcast as it is. It needs a sender, a subject and a message. It is a real email and counts as one.",
@@ -13508,6 +13557,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "broadcasts_duplicate",
       "command": "opensend broadcasts duplicate",
+      "sdk": true,
       "signedIn": false,
       "namespace": "broadcasts",
       "description": "Copies a broadcast into a new draft: its audience, sender, subject and message. It works on one that was already sent, and the copy is not scheduled.",
@@ -13978,6 +14028,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "broadcasts_get",
       "command": "opensend broadcasts get",
+      "sdk": true,
       "signedIn": false,
       "namespace": "broadcasts",
       "description": "One broadcast with its audience, its schedule and how many it reached.",
@@ -14440,6 +14491,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "broadcasts_list",
       "command": "opensend broadcasts list",
+      "sdk": true,
       "signedIn": false,
       "namespace": "broadcasts",
       "description": "The broadcasts of the workspace, newest first, by status and audience.",
@@ -14982,6 +15034,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "destroy",
       "tool": "broadcasts_remove",
       "command": "opensend broadcasts remove",
+      "sdk": true,
       "signedIn": false,
       "namespace": "broadcasts",
       "description": "Deletes a broadcast. A scheduled one is never sent.",
@@ -15058,7 +15111,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/broadcasts/bc_05\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.broadcasts.remove('bc_05')",
-        "cli": "opensend broadcasts remove bc_05",
+        "cli": "opensend broadcasts remove bc_05 --yes",
         "mcp": "{\n  \"name\": \"broadcasts_remove\",\n  \"arguments\": {\n    \"id\": \"bc_05\"\n  }\n}",
         "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_05\",\n  \"deleted\": true\n}"
       }
@@ -15075,6 +15128,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "audiences_create",
       "command": "opensend audiences create",
+      "sdk": true,
       "signedIn": false,
       "namespace": "audiences",
       "description": "Creates an empty audience that contacts can join and broadcasts can be sent to.",
@@ -15157,6 +15211,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "audiences_list",
       "command": "opensend audiences list",
+      "sdk": true,
       "signedIn": false,
       "namespace": "audiences",
       "description": "The audiences of the workspace with how many contacts each holds.",
@@ -15335,6 +15390,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "audiences_get",
       "command": "opensend audiences get",
+      "sdk": true,
       "signedIn": false,
       "namespace": "audiences",
       "description": "One audience with how many contacts it holds.",
@@ -15417,6 +15473,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "audiences_update",
       "command": "opensend audiences update",
+      "sdk": true,
       "signedIn": false,
       "namespace": "audiences",
       "description": "Gives an audience another name. Its contacts and its broadcasts stay as they are.",
@@ -15507,6 +15564,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "destroy",
       "tool": "audiences_remove",
       "command": "opensend audiences remove",
+      "sdk": true,
       "signedIn": false,
       "namespace": "audiences",
       "description": "Deletes an audience. Its contacts stay in the workspace and in their other audiences.",
@@ -15583,7 +15641,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/audiences/aud_03\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.audiences.remove('aud_03')",
-        "cli": "opensend audiences remove aud_03",
+        "cli": "opensend audiences remove aud_03 --yes",
         "mcp": "{\n  \"name\": \"audiences_remove\",\n  \"arguments\": {\n    \"id\": \"aud_03\"\n  }\n}",
         "response": "{\n  \"object\": \"audience\",\n  \"id\": \"aud_03\",\n  \"deleted\": true\n}"
       }
@@ -15598,6 +15656,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "audiences_join",
       "command": "opensend audiences join",
+      "sdk": true,
       "signedIn": false,
       "namespace": "audiences",
       "description": "Puts a contact of the workspace into an audience. A contact can be in many, and one that is already in it stays as it is.",
@@ -15705,7 +15764,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/audiences/aud_02/contacts/ada%40example.com\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'",
         "sdk": "await opensend.audiences.join('aud_02', {\n  contact: 'ada@example.com',\n})",
-        "cli": "opensend audiences join aud_02 --contact ada@example.com",
+        "cli": "opensend audiences join aud_02 ada@example.com",
         "mcp": "{\n  \"name\": \"audiences_join\",\n  \"arguments\": {\n    \"id\": \"aud_02\",\n    \"contact\": \"ada@example.com\"\n  }\n}",
         "response": "{\n  \"object\": \"contact\",\n  \"id\": \"con_486cf92a1e02a43d335e2ff1\",\n  \"email\": \"ada@example.com\",\n  \"firstName\": \"Ada\",\n  \"lastName\": \"Lovelace\",\n  \"status\": \"subscribed\",\n  \"unsubscribedAt\": null,\n  \"properties\": {},\n  \"audienceIds\": [\n    \"aud_01\",\n    \"aud_02\"\n  ],\n  \"topics\": {},\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
       }
@@ -15720,6 +15779,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "audiences_leave",
       "command": "opensend audiences leave",
+      "sdk": true,
       "signedIn": false,
       "namespace": "audiences",
       "description": "Takes a contact out of one audience. The contact stays in the workspace and in their other audiences.",
@@ -15827,7 +15887,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/audiences/aud_01/contacts/ada%40example.com\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.audiences.leave('aud_01', {\n  contact: 'ada@example.com',\n})",
-        "cli": "opensend audiences leave aud_01 --contact ada@example.com",
+        "cli": "opensend audiences leave aud_01 ada@example.com",
         "mcp": "{\n  \"name\": \"audiences_leave\",\n  \"arguments\": {\n    \"id\": \"aud_01\",\n    \"contact\": \"ada@example.com\"\n  }\n}",
         "response": "{\n  \"object\": \"contact\",\n  \"id\": \"con_486cf92a1e02a43d335e2ff1\",\n  \"email\": \"ada@example.com\",\n  \"firstName\": \"Ada\",\n  \"lastName\": \"Lovelace\",\n  \"status\": \"subscribed\",\n  \"unsubscribedAt\": null,\n  \"properties\": {},\n  \"audienceIds\": [],\n  \"topics\": {},\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
       }
@@ -15844,6 +15904,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "contacts_create",
       "command": "opensend contacts create",
+      "sdk": true,
       "signedIn": false,
       "namespace": "contacts",
       "description": "Adds one person to the workspace, and to the audiences you name. They are subscribed unless you say otherwise. An address that is already a contact is refused: add that contact to an audience instead.",
@@ -16009,6 +16070,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "contacts_list",
       "command": "opensend contacts list",
+      "sdk": true,
       "signedIn": false,
       "namespace": "contacts",
       "description": "The people of the workspace, or of one audience, newest first, by address, name and status.",
@@ -16201,6 +16263,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "contacts_get",
       "command": "opensend contacts get",
+      "sdk": true,
       "signedIn": false,
       "namespace": "contacts",
       "description": "One person, by id or by address, with their properties, the audiences they are in and what they chose for each topic.",
@@ -16315,6 +16378,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "contacts_update",
       "command": "opensend contacts update",
+      "sdk": true,
       "signedIn": false,
       "namespace": "contacts",
       "description": "Changes the name or the properties of a contact, or subscribes and unsubscribes them. It holds in every audience they are in.",
@@ -16470,6 +16534,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "destroy",
       "tool": "contacts_remove",
       "command": "opensend contacts remove",
+      "sdk": true,
       "signedIn": false,
       "namespace": "contacts",
       "description": "Removes a person from the workspace and from every audience, for good.",
@@ -16546,7 +16611,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/contacts/linus%40example.com\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.contacts.remove('linus@example.com')",
-        "cli": "opensend contacts remove linus@example.com",
+        "cli": "opensend contacts remove linus@example.com --yes",
         "mcp": "{\n  \"name\": \"contacts_remove\",\n  \"arguments\": {\n    \"id\": \"linus@example.com\"\n  }\n}",
         "response": "{\n  \"object\": \"contact\",\n  \"id\": \"con_0123594d7690360bf2986a91\",\n  \"deleted\": true\n}"
       }
@@ -16563,6 +16628,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "contact_properties_create",
       "command": "opensend contact-properties create",
+      "sdk": true,
       "signedIn": false,
       "namespace": "contactProperties",
       "description": "Names a value every contact can hold, with its type and what to use when a contact has none. From then on a value of another type is refused, and a broadcast fills `{{key}}` with the value or the fallback.",
@@ -16648,7 +16714,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/contact-properties\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"key\": \"company\",\n  \"type\": \"string\",\n  \"fallback\": \"your company\"\n}'",
         "sdk": "await opensend.contactProperties.create({\n  key: 'company',\n  type: 'string',\n  fallback: 'your company',\n})",
-        "cli": "opensend contact-properties create \\\n  --key company \\\n  --type string \\\n  --fallback 'your company'",
+        "cli": "opensend contact-properties create \\\n  --key company \\\n  --type string \\\n  --fallback '\"your company\"'",
         "mcp": "{\n  \"name\": \"contact_properties_create\",\n  \"arguments\": {\n    \"key\": \"company\",\n    \"type\": \"string\",\n    \"fallback\": \"your company\"\n  }\n}",
         "response": "{\n  \"object\": \"contact_property\",\n  \"id\": \"prop_company\",\n  \"key\": \"company\",\n  \"type\": \"string\",\n  \"fallback\": \"your company\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
       }
@@ -16663,6 +16729,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "contact_properties_list",
       "command": "opensend contact-properties list",
+      "sdk": true,
       "signedIn": false,
       "namespace": "contactProperties",
       "description": "The properties of the workspace, newest first, with their types and fallbacks.",
@@ -16802,6 +16869,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "contact_properties_get",
       "command": "opensend contact-properties get",
+      "sdk": true,
       "signedIn": false,
       "namespace": "contactProperties",
       "description": "One property with its type and its fallback.",
@@ -16882,6 +16950,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "contact_properties_update",
       "command": "opensend contact-properties update",
+      "sdk": true,
       "signedIn": false,
       "namespace": "contactProperties",
       "description": "Changes the fallback of a property. Its key and its type stay as they are.",
@@ -16954,7 +17023,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X PATCH \"$OPENSEND_API_URL/v1/contact-properties/prop_plan\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"fallback\": \"trial\"\n}'",
         "sdk": "await opensend.contactProperties.update('prop_plan', {\n  fallback: 'trial',\n})",
-        "cli": "opensend contact-properties update prop_plan --fallback trial",
+        "cli": "opensend contact-properties update prop_plan --fallback '\"trial\"'",
         "mcp": "{\n  \"name\": \"contact_properties_update\",\n  \"arguments\": {\n    \"id\": \"prop_plan\",\n    \"fallback\": \"trial\"\n  }\n}",
         "response": "{\n  \"object\": \"contact_property\",\n  \"id\": \"prop_plan\",\n  \"key\": \"plan\",\n  \"type\": \"string\",\n  \"fallback\": \"trial\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
       }
@@ -16969,6 +17038,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "destroy",
       "tool": "contact_properties_remove",
       "command": "opensend contact-properties remove",
+      "sdk": true,
       "signedIn": false,
       "namespace": "contactProperties",
       "description": "Deletes a property. The values contacts hold under its key stay on them, with no type and no fallback.",
@@ -17045,7 +17115,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/contact-properties/prop_plan\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.contactProperties.remove('prop_plan')",
-        "cli": "opensend contact-properties remove prop_plan",
+        "cli": "opensend contact-properties remove prop_plan --yes",
         "mcp": "{\n  \"name\": \"contact_properties_remove\",\n  \"arguments\": {\n    \"id\": \"prop_plan\"\n  }\n}",
         "response": "{\n  \"object\": \"contact_property\",\n  \"id\": \"prop_plan\",\n  \"deleted\": true\n}"
       }
@@ -17062,6 +17132,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "topics_create",
       "command": "opensend topics create",
+      "sdk": true,
       "signedIn": false,
       "namespace": "topics",
       "description": "Makes a kind of mail readers can say yes or no to, such as product news. A broadcast sent on a topic only reaches the contacts who get that topic.",
@@ -17193,6 +17264,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "topics_list",
       "command": "opensend topics list",
+      "sdk": true,
       "signedIn": false,
       "namespace": "topics",
       "description": "The topics of the workspace, newest first. Name a contact to see what that contact gets.",
@@ -17361,6 +17433,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "topics_get",
       "command": "opensend topics get",
+      "sdk": true,
       "signedIn": false,
       "namespace": "topics",
       "description": "One topic with what holds for a contact who never chose.",
@@ -17462,6 +17535,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "topics_update",
       "command": "opensend topics update",
+      "sdk": true,
       "signedIn": false,
       "namespace": "topics",
       "description": "Changes the name, the description or who sees a topic. What holds for a contact who never chose cannot be changed.",
@@ -17590,6 +17664,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "destroy",
       "tool": "topics_remove",
       "command": "opensend topics remove",
+      "sdk": true,
       "signedIn": false,
       "namespace": "topics",
       "description": "Deletes a topic. It is refused while a broadcast that has not been sent uses it, so nobody who opted out gets that mail.",
@@ -17666,7 +17741,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/topics/top_01\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.topics.remove('top_01')",
-        "cli": "opensend topics remove top_01",
+        "cli": "opensend topics remove top_01 --yes",
         "mcp": "{\n  \"name\": \"topics_remove\",\n  \"arguments\": {\n    \"id\": \"top_01\"\n  }\n}",
         "response": "{\n  \"object\": \"topic\",\n  \"id\": \"top_01\",\n  \"deleted\": true\n}"
       }
@@ -17683,6 +17758,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "suppressions_create",
       "command": "opensend suppressions create",
+      "sdk": true,
       "signedIn": false,
       "namespace": "suppressions",
       "description": "Adds an address to the suppression list, so nothing is sent to it any more.",
@@ -17770,6 +17846,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "suppressions_list",
       "command": "opensend suppressions list",
+      "sdk": true,
       "signedIn": false,
       "namespace": "suppressions",
       "description": "The addresses the workspace does not send to: the ones that bounced, the ones that complained and the ones added by hand. Newest first, a page at a time: pass next as cursor for the following page.",
@@ -17919,6 +17996,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "destroy",
       "tool": "suppressions_remove",
       "command": "opensend suppressions remove",
+      "sdk": true,
       "signedIn": false,
       "namespace": "suppressions",
       "description": "Takes an address off the suppression list, so it can be sent to again. One that complained may not be removable.",
@@ -17995,7 +18073,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/suppressions/sup_01\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.suppressions.remove('sup_01')",
-        "cli": "opensend suppressions remove sup_01",
+        "cli": "opensend suppressions remove sup_01 --yes",
         "mcp": "{\n  \"name\": \"suppressions_remove\",\n  \"arguments\": {\n    \"id\": \"sup_01\"\n  }\n}",
         "response": "{\n  \"object\": \"suppression\",\n  \"id\": \"sup_01\",\n  \"deleted\": true\n}"
       }
@@ -18012,6 +18090,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "automations_create",
       "command": "opensend automations create",
+      "sdk": true,
       "signedIn": false,
       "namespace": "automations",
       "description": "Creates a draft automation: what starts it, its steps and its rules. Nothing runs until it is published.",
@@ -20808,6 +20887,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "automations_update",
       "command": "opensend automations update",
+      "sdk": true,
       "signedIn": false,
       "namespace": "automations",
       "description": "Changes the copy you edit: the name, what starts it, its steps or its rules. What is running stays as it was until you publish.",
@@ -23612,6 +23692,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "automations_publish",
       "command": "opensend automations publish",
+      "sdk": true,
       "signedIn": false,
       "namespace": "automations",
       "description": "Makes the copy you edit the one that runs, as a new version, and starts a draft. People already in it finish the version they entered on. It is refused while something is missing, and the answer says what.",
@@ -25183,6 +25264,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "automations_pause",
       "command": "opensend automations pause",
+      "sdk": true,
       "signedIn": false,
       "namespace": "automations",
       "description": "Pauses an active automation, so nobody new enters. The people already in it are held where they are, finish, or are taken out, as you choose.",
@@ -26766,6 +26848,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "automations_resume",
       "command": "opensend automations resume",
+      "sdk": true,
       "signedIn": false,
       "namespace": "automations",
       "description": "Starts a paused automation again. The people who were held go on from where they stopped.",
@@ -28337,6 +28420,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "send",
       "tool": "automations_test",
       "command": "opensend automations test",
+      "sdk": true,
       "signedIn": false,
       "namespace": "automations",
       "description": "Walks the copy you edit once, now, for one address. Its emails are really sent, with \"[Test]\" before the subject. Waits are skipped, a wait for an event takes its `no` path, and steps that change contacts or call webhooks are skipped. Nothing is counted.",
@@ -28599,6 +28683,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "send",
       "tool": "automations_enroll",
       "command": "opensend automations enroll",
+      "sdk": true,
       "signedIn": false,
       "namespace": "automations",
       "description": "Starts a run of an active automation for one person, whatever its trigger is. The rule for entering again still holds.",
@@ -28869,6 +28954,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "automations_duplicate",
       "command": "opensend automations duplicate",
+      "sdk": true,
       "signedIn": false,
       "namespace": "automations",
       "description": "Copies the automation you edit into a new draft, with its trigger, steps and rules.",
@@ -30448,6 +30534,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "automations_get",
       "command": "opensend automations get",
+      "sdk": true,
       "signedIn": false,
       "namespace": "automations",
       "description": "One automation: the copy you edit with what is missing in it, and what happened at each step.",
@@ -32019,6 +32106,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "automations_list",
       "command": "opensend automations list",
+      "sdk": true,
       "signedIn": false,
       "namespace": "automations",
       "description": "The automations of the workspace, newest first, by status and search, each with what its runs have done.",
@@ -32726,6 +32814,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "destroy",
       "tool": "automations_remove",
       "command": "opensend automations remove",
+      "sdk": true,
       "signedIn": false,
       "namespace": "automations",
       "description": "Deletes an automation with its versions. The runs still going end at their next step.",
@@ -32802,7 +32891,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/automations/auto_teams\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.automations.remove('auto_teams')",
-        "cli": "opensend automations remove auto_teams",
+        "cli": "opensend automations remove auto_teams --yes",
         "mcp": "{\n  \"name\": \"automations_remove\",\n  \"arguments\": {\n    \"id\": \"auto_teams\"\n  }\n}",
         "response": "{\n  \"object\": \"automation\",\n  \"id\": \"auto_teams\",\n  \"deleted\": true\n}"
       }
@@ -32819,6 +32908,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "runs_list",
       "command": "opensend runs list",
+      "sdk": true,
       "signedIn": false,
       "namespace": "runs",
       "description": "The runs of one automation, newest first: one for each time a person went through it, by status and address.",
@@ -33044,7 +33134,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/automations/auto_welcome/runs?status=waiting\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.runs.list({\n  automationId: 'auto_welcome',\n  status: 'waiting',\n})",
-        "cli": "opensend runs list --automation-id auto_welcome --status waiting",
+        "cli": "opensend runs list auto_welcome --status waiting",
         "mcp": "{\n  \"name\": \"runs_list\",\n  \"arguments\": {\n    \"automationId\": \"auto_welcome\",\n    \"status\": \"waiting\"\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"automation_run\",\n      \"id\": \"run_02\",\n      \"automationId\": \"auto_welcome\",\n      \"version\": 1,\n      \"email\": \"alan@example.com\",\n      \"contactId\": null,\n      \"status\": \"waiting\",\n      \"stepId\": \"wait_open\",\n      \"source\": \"user.signed_up\",\n      \"test\": false,\n      \"reason\": null,\n      \"detail\": \"\",\n      \"wakeAt\": \"2026-11-28T09:30:00.000Z\",\n      \"startedAt\": \"2026-11-26T09:30:00.000Z\",\n      \"finishedAt\": null\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
       }
@@ -33059,6 +33149,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "runs_get",
       "command": "opensend runs get",
+      "sdk": true,
       "signedIn": false,
       "namespace": "runs",
       "description": "One run with the data that started it and what each step did.",
@@ -33299,7 +33390,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/automations/auto_welcome/runs/run_01\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.runs.get('run_01', {\n  automationId: 'auto_welcome',\n})",
-        "cli": "opensend runs get run_01 --automation-id auto_welcome",
+        "cli": "opensend runs get auto_welcome run_01",
         "mcp": "{\n  \"name\": \"runs_get\",\n  \"arguments\": {\n    \"automationId\": \"auto_welcome\",\n    \"id\": \"run_01\"\n  }\n}",
         "response": "{\n  \"object\": \"automation_run\",\n  \"id\": \"run_01\",\n  \"automationId\": \"auto_welcome\",\n  \"version\": 1,\n  \"email\": \"grace@example.com\",\n  \"contactId\": null,\n  \"status\": \"completed\",\n  \"stepId\": null,\n  \"source\": \"user.signed_up\",\n  \"test\": false,\n  \"reason\": null,\n  \"detail\": \"\",\n  \"wakeAt\": null,\n  \"startedAt\": \"2026-11-19T09:30:00.000Z\",\n  \"finishedAt\": \"2026-11-24T09:30:00.000Z\",\n  \"data\": {\n    \"first_name\": \"Grace\",\n    \"plan\": \"free\"\n  },\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"name\": \"Welcome to Acme\",\n      \"outcome\": \"sent\",\n      \"detail\": \"\",\n      \"emailId\": null,\n      \"at\": \"2026-11-19T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"wait_open\",\n      \"kind\": \"delay\",\n      \"name\": \"Delay\",\n      \"outcome\": \"waited\",\n      \"detail\": \"\",\n      \"emailId\": null,\n      \"at\": \"2026-11-21T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"opened\",\n      \"kind\": \"condition\",\n      \"name\": \"Opened the welcome?\",\n      \"outcome\": \"yes\",\n      \"detail\": \"\",\n      \"emailId\": null,\n      \"at\": \"2026-11-21T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"guide\",\n      \"kind\": \"send_email\",\n      \"name\": \"Getting started guide\",\n      \"outcome\": \"sent\",\n      \"detail\": \"\",\n      \"emailId\": null,\n      \"at\": \"2026-11-21T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"kind\": \"delay\",\n      \"name\": \"Delay\",\n      \"outcome\": \"waited\",\n      \"detail\": \"\",\n      \"emailId\": null,\n      \"at\": \"2026-11-24T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"invite\",\n      \"kind\": \"send_email\",\n      \"name\": \"Invite your team\",\n      \"outcome\": \"sent\",\n      \"detail\": \"\",\n      \"emailId\": null,\n      \"at\": \"2026-11-24T09:30:00.000Z\"\n    }\n  ]\n}"
       }
@@ -33314,6 +33405,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "destroy",
       "tool": "runs_cancel",
       "command": "opensend runs cancel",
+      "sdk": true,
       "signedIn": false,
       "namespace": "runs",
       "description": "Takes one person out of an automation. Emails already sent are not recalled.",
@@ -33554,7 +33646,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/automations/auto_welcome/runs/run_02/cancel\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'",
         "sdk": "await opensend.runs.cancel('run_02', {\n  automationId: 'auto_welcome',\n})",
-        "cli": "opensend runs cancel run_02 --automation-id auto_welcome",
+        "cli": "opensend runs cancel auto_welcome run_02 --yes",
         "mcp": "{\n  \"name\": \"runs_cancel\",\n  \"arguments\": {\n    \"automationId\": \"auto_welcome\",\n    \"id\": \"run_02\"\n  }\n}",
         "response": "{\n  \"object\": \"automation_run\",\n  \"id\": \"run_02\",\n  \"automationId\": \"auto_welcome\",\n  \"version\": 1,\n  \"email\": \"alan@example.com\",\n  \"contactId\": null,\n  \"status\": \"canceled\",\n  \"stepId\": null,\n  \"source\": \"user.signed_up\",\n  \"test\": false,\n  \"reason\": \"canceled\",\n  \"detail\": \"Cancelled by a person.\",\n  \"wakeAt\": null,\n  \"startedAt\": \"2026-11-26T09:30:00.000Z\",\n  \"finishedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"first_name\": \"Alan\",\n    \"plan\": \"pro\"\n  },\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"name\": \"Welcome to Acme\",\n      \"outcome\": \"sent\",\n      \"detail\": \"\",\n      \"emailId\": null,\n      \"at\": \"2026-11-26T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"wait_open\",\n      \"kind\": \"delay\",\n      \"name\": \"Delay\",\n      \"outcome\": \"waiting\",\n      \"detail\": \"\",\n      \"emailId\": null,\n      \"at\": \"2026-11-26T09:30:00.000Z\"\n    }\n  ]\n}"
       }
@@ -33569,6 +33661,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "runs_retry",
       "command": "opensend runs retry",
+      "sdk": true,
       "signedIn": false,
       "namespace": "runs",
       "description": "Lets a run that failed go on from the step it failed at, on the version it entered with. An email it failed to send is really sent this time. It is refused for a run that did not fail.",
@@ -33809,7 +33902,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/automations/auto_receipt/runs/run_03/retry\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'",
         "sdk": "await opensend.runs.retry('run_03', {\n  automationId: 'auto_receipt',\n})",
-        "cli": "opensend runs retry run_03 --automation-id auto_receipt",
+        "cli": "opensend runs retry auto_receipt run_03",
         "mcp": "{\n  \"name\": \"runs_retry\",\n  \"arguments\": {\n    \"automationId\": \"auto_receipt\",\n    \"id\": \"run_03\"\n  }\n}",
         "response": "{\n  \"object\": \"automation_run\",\n  \"id\": \"run_03\",\n  \"automationId\": \"auto_receipt\",\n  \"version\": 1,\n  \"email\": \"katherine@example.com\",\n  \"contactId\": null,\n  \"status\": \"waiting\",\n  \"stepId\": \"wait_review\",\n  \"source\": \"order.paid\",\n  \"test\": false,\n  \"reason\": null,\n  \"detail\": \"\",\n  \"wakeAt\": \"2026-11-30T09:30:00.000Z\",\n  \"startedAt\": \"2026-11-27T04:30:00.000Z\",\n  \"finishedAt\": null,\n  \"data\": {\n    \"order_id\": \"1038\"\n  },\n  \"steps\": [\n    {\n      \"id\": \"receipt\",\n      \"kind\": \"send_email\",\n      \"name\": \"Receipt\",\n      \"outcome\": \"failed\",\n      \"detail\": \"No value for total. Send it in the data of the event, or set it on the step.\",\n      \"emailId\": null,\n      \"at\": \"2026-11-27T04:30:00.000Z\"\n    },\n    {\n      \"id\": \"receipt\",\n      \"kind\": \"send_email\",\n      \"name\": \"Receipt\",\n      \"outcome\": \"sent\",\n      \"detail\": \"\",\n      \"emailId\": \"em_10\",\n      \"at\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"wait_review\",\n      \"kind\": \"delay\",\n      \"name\": \"Delay\",\n      \"outcome\": \"waiting\",\n      \"detail\": \"Until 2026-11-30T09:30:00.000Z.\",\n      \"emailId\": null,\n      \"at\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ]\n}"
       }
@@ -33826,6 +33919,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "send",
       "tool": "events_send",
       "command": "opensend events send",
+      "sdk": true,
       "signedIn": false,
       "namespace": "events",
       "description": "Tells the workspace that something happened to one person. Every active automation that listens for the event starts a run, runs that wait for it go on, and runs it is an exit for end. The answer says how many of each.",
@@ -33958,6 +34052,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "events_create",
       "command": "opensend events create",
+      "sdk": true,
       "signedIn": false,
       "namespace": "events",
       "description": "Defines an event before it is sent, with the types its data has to carry. An event that is sent without being defined defines itself, with no types.",
@@ -34046,6 +34141,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "events_list",
       "command": "opensend events list",
+      "sdk": true,
       "signedIn": false,
       "namespace": "events",
       "description": "The events the workspace knows, newest first, each with how often it was sent and when last.",
@@ -34187,6 +34283,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "events_get",
       "command": "opensend events get",
+      "sdk": true,
       "signedIn": false,
       "namespace": "events",
       "description": "One event by its id or its name, with the latest times it was sent and what each one set off.",
@@ -34346,6 +34443,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "events_update",
       "command": "opensend events update",
+      "sdk": true,
       "signedIn": false,
       "namespace": "events",
       "description": "Changes the types the data of an event has to carry, or clears them.",
@@ -34435,6 +34533,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "destroy",
       "tool": "events_remove",
       "command": "opensend events remove",
+      "sdk": true,
       "signedIn": false,
       "namespace": "events",
       "description": "Forgets an event and its types. Automations that listen for its name keep listening, what was received stays listed for ninety days, and sending it again defines it again.",
@@ -34511,7 +34610,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/events/cart.abandoned\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.events.remove('cart.abandoned')",
-        "cli": "opensend events remove cart.abandoned",
+        "cli": "opensend events remove cart.abandoned --yes",
         "mcp": "{\n  \"name\": \"events_remove\",\n  \"arguments\": {\n    \"id\": \"cart.abandoned\"\n  }\n}",
         "response": "{\n  \"object\": \"event\",\n  \"id\": \"evt_cart.abandoned\",\n  \"deleted\": true\n}"
       }
@@ -34528,6 +34627,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "webhooks_create",
       "command": "opensend webhooks create",
+      "sdk": true,
       "signedIn": false,
       "namespace": "webhooks",
       "description": "Adds an endpoint that is told about the events you pick. The signing secret is in this answer and is never shown again.",
@@ -34697,6 +34797,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "webhooks_list",
       "command": "opensend webhooks list",
+      "sdk": true,
       "signedIn": false,
       "namespace": "webhooks",
       "description": "The endpoints of the workspace with the events each one receives.",
@@ -34887,6 +34988,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "webhooks_update",
       "command": "opensend webhooks update",
+      "sdk": true,
       "signedIn": false,
       "namespace": "webhooks",
       "description": "Changes the address, the events or whether an endpoint is switched on.",
@@ -35060,6 +35162,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "destroy",
       "tool": "webhooks_remove",
       "command": "opensend webhooks remove",
+      "sdk": true,
       "signedIn": false,
       "namespace": "webhooks",
       "description": "Deletes an endpoint. It is told about nothing from then on.",
@@ -35136,7 +35239,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/webhooks/wh_01\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.webhooks.remove('wh_01')",
-        "cli": "opensend webhooks remove wh_01",
+        "cli": "opensend webhooks remove wh_01 --yes",
         "mcp": "{\n  \"name\": \"webhooks_remove\",\n  \"arguments\": {\n    \"id\": \"wh_01\"\n  }\n}",
         "response": "{\n  \"object\": \"webhook\",\n  \"id\": \"wh_01\",\n  \"deleted\": true\n}"
       }
@@ -35151,6 +35254,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "webhooks_test",
       "command": "opensend webhooks test",
+      "sdk": true,
       "signedIn": false,
       "namespace": "webhooks",
       "description": "Posts one signed sample event to an endpoint and answers with what the endpoint said.",
@@ -35275,6 +35379,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "webhooks_deliveries",
       "command": "opensend webhooks deliveries",
+      "sdk": true,
       "signedIn": false,
       "namespace": "webhooks",
       "description": "What was posted to an endpoint, newest first, with the answer and the tries.",
@@ -35468,6 +35573,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "metrics_get",
       "command": "opensend metrics get",
+      "sdk": true,
       "signedIn": false,
       "namespace": "metrics",
       "description": "Volume, delivery and engagement for a period: totals, rates, one row a day and one row a domain.",
@@ -35756,6 +35862,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "logs_list",
       "command": "opensend logs list",
+      "sdk": true,
       "signedIn": false,
       "namespace": "logs",
       "description": "Every request an API key has made, newest first, by method, outcome and time.",
@@ -35958,6 +36065,17 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "The id of the API key that made it, or `null`."
         },
         {
+          "path": "data[].mode",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "`test` when a test key made the request, otherwise `live`.",
+          "values": [
+            "live",
+            "test"
+          ]
+        },
+        {
           "path": "data[].userAgent",
           "depth": 1,
           "type": "string",
@@ -36054,7 +36172,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.logs.list({\n  outcome: 'client_error',\n})",
         "cli": "opensend logs list --outcome client_error",
         "mcp": "{\n  \"name\": \"logs_list\",\n  \"arguments\": {\n    \"outcome\": \"client_error\"\n  }\n}",
-        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"log\",\n      \"id\": \"log_07\",\n      \"method\": \"POST\",\n      \"path\": \"/emails\",\n      \"status\": 422,\n      \"outcome\": \"client_error\",\n      \"durationMs\": 9,\n      \"keyId\": \"key_01\",\n      \"userAgent\": \"curl/8.7.1\",\n      \"requestId\": \"req_07\",\n      \"error\": {\n        \"type\": \"validation_error\",\n        \"code\": \"email_domain_missing\",\n        \"message\": \"The from address must be on a domain this workspace has added and verified.\"\n      },\n      \"resource\": null,\n      \"tool\": null,\n      \"createdAt\": \"2026-11-27T09:28:00.000Z\"\n    },\n    {\n      \"object\": \"log\",\n      \"id\": \"log_05\",\n      \"method\": \"POST\",\n      \"path\": \"/emails\",\n      \"status\": 422,\n      \"outcome\": \"client_error\",\n      \"durationMs\": 17,\n      \"keyId\": \"key_01\",\n      \"userAgent\": \"curl/8.7.1\",\n      \"requestId\": \"req_05\",\n      \"error\": {\n        \"type\": \"validation_error\",\n        \"code\": \"email_domain_missing\",\n        \"message\": \"The from address must be on a domain this workspace has added and verified.\"\n      },\n      \"resource\": null,\n      \"tool\": null,\n      \"createdAt\": \"2026-11-27T09:23:00.000Z\"\n    },\n    {\n      \"object\": \"log\",\n      \"id\": \"log_04\",\n      \"method\": \"DELETE\",\n      \"path\": \"/api-keys/key_09\",\n      \"status\": 404,\n      \"outcome\": \"client_error\",\n      \"durationMs\": 21,\n      \"keyId\": \"key_01\",\n      \"userAgent\": \"curl/8.7.1\",\n      \"requestId\": \"req_04\",\n      \"error\": {\n        \"type\": \"not_found_error\",\n        \"code\": \"not_found\",\n        \"message\": \"There is no api_key with the id key_09.\"\n      },\n      \"resource\": null,\n      \"tool\": null,\n      \"createdAt\": \"2026-11-27T09:21:00.000Z\"\n    }\n  ],\n  \"total\": 3,\n  \"hasMore\": false\n}"
+        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"log\",\n      \"id\": \"log_07\",\n      \"method\": \"POST\",\n      \"path\": \"/emails\",\n      \"status\": 422,\n      \"outcome\": \"client_error\",\n      \"durationMs\": 9,\n      \"keyId\": \"key_01\",\n      \"mode\": \"live\",\n      \"userAgent\": \"curl/8.7.1\",\n      \"requestId\": \"req_07\",\n      \"error\": {\n        \"type\": \"validation_error\",\n        \"code\": \"email_domain_missing\",\n        \"message\": \"The from address must be on a domain this workspace has added and verified.\"\n      },\n      \"resource\": null,\n      \"tool\": null,\n      \"createdAt\": \"2026-11-27T09:28:00.000Z\"\n    },\n    {\n      \"object\": \"log\",\n      \"id\": \"log_05\",\n      \"method\": \"POST\",\n      \"path\": \"/emails\",\n      \"status\": 422,\n      \"outcome\": \"client_error\",\n      \"durationMs\": 17,\n      \"keyId\": \"key_01\",\n      \"mode\": \"live\",\n      \"userAgent\": \"curl/8.7.1\",\n      \"requestId\": \"req_05\",\n      \"error\": {\n        \"type\": \"validation_error\",\n        \"code\": \"email_domain_missing\",\n        \"message\": \"The from address must be on a domain this workspace has added and verified.\"\n      },\n      \"resource\": null,\n      \"tool\": null,\n      \"createdAt\": \"2026-11-27T09:23:00.000Z\"\n    },\n    {\n      \"object\": \"log\",\n      \"id\": \"log_04\",\n      \"method\": \"DELETE\",\n      \"path\": \"/api-keys/key_09\",\n      \"status\": 404,\n      \"outcome\": \"client_error\",\n      \"durationMs\": 21,\n      \"keyId\": \"key_01\",\n      \"mode\": \"live\",\n      \"userAgent\": \"curl/8.7.1\",\n      \"requestId\": \"req_04\",\n      \"error\": {\n        \"type\": \"not_found_error\",\n        \"code\": \"not_found\",\n        \"message\": \"There is no api_key with the id key_09.\"\n      },\n      \"resource\": null,\n      \"tool\": null,\n      \"createdAt\": \"2026-11-27T09:21:00.000Z\"\n    }\n  ],\n  \"total\": 3,\n  \"hasMore\": false\n}"
       }
     },
     {
@@ -36067,6 +36185,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "logs_get",
       "command": "opensend logs get",
+      "sdk": true,
       "signedIn": false,
       "namespace": "logs",
       "description": "One request: what was asked, what was answered and how long it took.",
@@ -36147,6 +36266,17 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "string | null",
           "required": true,
           "description": "The id of the API key that made it, or `null`."
+        },
+        {
+          "path": "mode",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "`test` when a test key made the request, otherwise `live`.",
+          "values": [
+            "live",
+            "test"
+          ]
         },
         {
           "path": "userAgent",
@@ -36231,7 +36361,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.logs.get('log_07')",
         "cli": "opensend logs get log_07",
         "mcp": "{\n  \"name\": \"logs_get\",\n  \"arguments\": {\n    \"id\": \"log_07\"\n  }\n}",
-        "response": "{\n  \"object\": \"log\",\n  \"id\": \"log_07\",\n  \"method\": \"POST\",\n  \"path\": \"/emails\",\n  \"status\": 422,\n  \"outcome\": \"client_error\",\n  \"durationMs\": 9,\n  \"keyId\": \"key_01\",\n  \"userAgent\": \"curl/8.7.1\",\n  \"requestId\": \"req_07\",\n  \"error\": {\n    \"type\": \"validation_error\",\n    \"code\": \"email_domain_missing\",\n    \"message\": \"The from address must be on a domain this workspace has added and verified.\"\n  },\n  \"resource\": null,\n  \"tool\": null,\n  \"createdAt\": \"2026-11-27T09:28:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"log\",\n  \"id\": \"log_07\",\n  \"method\": \"POST\",\n  \"path\": \"/emails\",\n  \"status\": 422,\n  \"outcome\": \"client_error\",\n  \"durationMs\": 9,\n  \"keyId\": \"key_01\",\n  \"mode\": \"live\",\n  \"userAgent\": \"curl/8.7.1\",\n  \"requestId\": \"req_07\",\n  \"error\": {\n    \"type\": \"validation_error\",\n    \"code\": \"email_domain_missing\",\n    \"message\": \"The from address must be on a domain this workspace has added and verified.\"\n  },\n  \"resource\": null,\n  \"tool\": null,\n  \"createdAt\": \"2026-11-27T09:28:00.000Z\"\n}"
       }
     }
   ],
@@ -36246,6 +36376,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "api_keys_create",
       "command": "opensend api-keys create",
+      "sdk": true,
       "signedIn": false,
       "namespace": "apiKeys",
       "description": "Creates an API key. The token is in this answer and is never shown again, so store it now. A key with sending access can be limited to one domain: it then sends from that domain only. With `mode: test` the key belongs to the sandbox: what it sends is simulated and reaches nobody.",
@@ -36394,6 +36525,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "api_keys_enroll",
       "command": "opensend api-keys enroll",
+      "sdk": true,
       "signedIn": false,
       "namespace": "apiKeys",
       "description": "Makes a key you already use at Resend work here, so a program that holds it only needs a new address. The key is checked with Resend, kept as a hash like any other key, and gets the access it has there unless you narrow it.",
@@ -36531,6 +36663,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "api_keys_list",
       "command": "opensend api-keys list",
+      "sdk": true,
       "signedIn": false,
       "namespace": "apiKeys",
       "description": "The API keys of the workspace, with what each may do and when it was last used.",
@@ -36723,6 +36856,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "destroy",
       "tool": "api_keys_remove",
       "command": "opensend api-keys remove",
+      "sdk": true,
       "signedIn": false,
       "namespace": "apiKeys",
       "description": "Revokes an API key at once. Requests that use it are refused from then on.",
@@ -36799,7 +36933,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/api-keys/key_03\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.apiKeys.remove('key_03')",
-        "cli": "opensend api-keys remove key_03",
+        "cli": "opensend api-keys remove key_03 --yes",
         "mcp": "{\n  \"name\": \"api_keys_remove\",\n  \"arguments\": {\n    \"id\": \"key_03\"\n  }\n}",
         "response": "{\n  \"object\": \"api_key\",\n  \"id\": \"key_03\",\n  \"deleted\": true\n}"
       }
@@ -36816,6 +36950,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "imports_inspect",
       "command": "opensend imports inspect",
+      "sdk": true,
       "signedIn": false,
       "namespace": "imports",
       "description": "Counts what a key can read in a Resend account: domains, contacts, templates, webhooks and the rest, and says which of them an import brings over. It reads and changes nothing, there or here, and the key is not kept.",
@@ -36931,6 +37066,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "imports_create",
       "command": "opensend imports create",
+      "sdk": true,
       "signedIn": false,
       "namespace": "imports",
       "description": "Brings a Resend account over: its domains, suppression list, segments as audiences, contacts, templates, draft broadcasts and webhooks, and the names of its API keys. It runs in the background and can be run again: what is already here is left alone. Nothing arrives in a state that sends, and the key is kept sealed only while the import runs.",
@@ -37172,6 +37308,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "imports_get",
       "command": "opensend imports get",
+      "sdk": true,
       "signedIn": false,
       "namespace": "imports",
       "description": "One import with where it stands and its report so far.",
@@ -37383,6 +37520,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "imports_list",
       "command": "opensend imports list",
+      "sdk": true,
       "signedIn": false,
       "namespace": "imports",
       "description": "The imports of the workspace, newest first, each with its report.",
@@ -37667,6 +37805,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "destroy",
       "tool": "imports_cancel",
       "command": "opensend imports cancel",
+      "sdk": true,
       "signedIn": false,
       "namespace": "imports",
       "description": "Stops an import that is queued or running and wipes its key. What it already brought over stays.",
@@ -37863,7 +38002,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/imports/imp_01/cancel\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'",
         "sdk": "await opensend.imports.cancel('imp_01')",
-        "cli": "opensend imports cancel imp_01",
+        "cli": "opensend imports cancel imp_01 --yes",
         "mcp": "{\n  \"name\": \"imports_cancel\",\n  \"arguments\": {\n    \"id\": \"imp_01\"\n  }\n}",
         "response": "{\n  \"object\": \"import\",\n  \"id\": \"imp_01\",\n  \"source\": \"resend\",\n  \"status\": \"canceled\",\n  \"resources\": [\n    \"templates\"\n  ],\n  \"step\": null,\n  \"report\": [\n    {\n      \"resource\": \"templates\",\n      \"found\": 0,\n      \"created\": 0,\n      \"reused\": 0,\n      \"skipped\": 0,\n      \"notes\": []\n    }\n  ],\n  \"error\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"finishedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
       }
@@ -37880,6 +38019,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "workspace_get",
       "command": "opensend workspace get",
+      "sdk": true,
       "signedIn": false,
       "namespace": "workspace",
       "description": "The workspace this credential acts for: its plan, every limit with what is used, and who is asking.",
@@ -38229,7 +38369,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.workspace.get()",
         "cli": "opensend workspace get",
         "mcp": "{\n  \"name\": \"workspace_get\",\n  \"arguments\": {}\n}",
-        "response": "{\n  \"object\": \"workspace\",\n  \"id\": \"ws_demo\",\n  \"name\": \"Acme Mail\",\n  \"slug\": \"acme-mail\",\n  \"plan\": {\n    \"id\": \"growth\",\n    \"name\": \"Growth\",\n    \"renewsAt\": \"2026-12-01T00:00:00.000Z\",\n    \"interval\": null,\n    \"paidUntil\": null,\n    \"extraEmailCents\": null,\n    \"stopsAtLimit\": false\n  },\n  \"limits\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325,\n      \"limit\": 30000\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185,\n      \"limit\": 10000\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3,\n      \"limit\": 5\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6,\n      \"limit\": 10\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900,\n      \"limit\": 1000000\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234179686,\n      \"limit\": 10737418240\n    }\n  ],\n  \"usage\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234179686\n    }\n  ],\n  \"extra\": {\n    \"emails\": 0,\n    \"cents\": 0\n  },\n  \"viewer\": {\n    \"name\": \"Backend\",\n    \"email\": \"\",\n    \"image\": null,\n    \"kind\": \"key\",\n    \"role\": null\n  },\n  \"storage\": \"memory\",\n  \"services\": [\n    {\n      \"id\": \"api\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"sending\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"receiving\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"webhooks\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"payments\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"assistant\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"images\",\n      \"state\": \"ok\"\n    }\n  ],\n  \"unsubscribePage\": {\n    \"title\": \"You are unsubscribed\",\n    \"message\": \"You will not get any more emails from this list. It can take a day to reach every sender.\",\n    \"button\": \"Subscribe again\",\n    \"accent\": \"#0a0a0b\",\n    \"askReason\": true,\n    \"showLogo\": true\n  },\n  \"billingEmail\": \"billing@example.com\",\n  \"replyTo\": \"\",\n  \"hostImages\": true,\n  \"createdAt\": \"2026-01-15T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"workspace\",\n  \"id\": \"ws_demo\",\n  \"name\": \"Acme Mail\",\n  \"slug\": \"acme-mail\",\n  \"plan\": {\n    \"id\": \"growth\",\n    \"name\": \"Growth\",\n    \"renewsAt\": \"2026-12-01T00:00:00.000Z\",\n    \"interval\": null,\n    \"paidUntil\": null,\n    \"extraEmailCents\": null,\n    \"stopsAtLimit\": false\n  },\n  \"limits\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325,\n      \"limit\": 30000\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185,\n      \"limit\": 10000\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3,\n      \"limit\": 5\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6,\n      \"limit\": 10\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900,\n      \"limit\": 1000000\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234179686,\n      \"limit\": 10737418240\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0,\n      \"limit\": 30000\n    }\n  ],\n  \"usage\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234179686\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0\n    }\n  ],\n  \"extra\": {\n    \"emails\": 0,\n    \"cents\": 0\n  },\n  \"viewer\": {\n    \"name\": \"Backend\",\n    \"email\": \"\",\n    \"image\": null,\n    \"kind\": \"key\",\n    \"role\": null\n  },\n  \"storage\": \"memory\",\n  \"services\": [\n    {\n      \"id\": \"api\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"sending\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"receiving\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"webhooks\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"payments\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"assistant\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"images\",\n      \"state\": \"ok\"\n    }\n  ],\n  \"unsubscribePage\": {\n    \"title\": \"You are unsubscribed\",\n    \"message\": \"You will not get any more emails from this list. It can take a day to reach every sender.\",\n    \"button\": \"Subscribe again\",\n    \"accent\": \"#0a0a0b\",\n    \"askReason\": true,\n    \"showLogo\": true\n  },\n  \"billingEmail\": \"billing@example.com\",\n  \"replyTo\": \"\",\n  \"hostImages\": true,\n  \"createdAt\": \"2026-01-15T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -38242,6 +38382,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "workspace_update",
       "command": "opensend workspace update",
+      "sdk": true,
       "signedIn": false,
       "namespace": "workspace",
       "description": "Renames the workspace, sets where invoices go, sets the reply address its messages get by default, switches image hosting on or off, or replaces the page a recipient sees after they unsubscribe.",
@@ -38674,7 +38815,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.workspace.update({\n  name: 'Acme Mail',\n})",
         "cli": "opensend workspace update --name 'Acme Mail'",
         "mcp": "{\n  \"name\": \"workspace_update\",\n  \"arguments\": {\n    \"name\": \"Acme Mail\"\n  }\n}",
-        "response": "{\n  \"object\": \"workspace\",\n  \"id\": \"ws_demo\",\n  \"name\": \"Acme Mail\",\n  \"slug\": \"acme-mail\",\n  \"plan\": {\n    \"id\": \"growth\",\n    \"name\": \"Growth\",\n    \"renewsAt\": \"2026-12-01T00:00:00.000Z\",\n    \"interval\": null,\n    \"paidUntil\": null,\n    \"extraEmailCents\": null,\n    \"stopsAtLimit\": false\n  },\n  \"limits\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325,\n      \"limit\": 30000\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185,\n      \"limit\": 10000\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3,\n      \"limit\": 5\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6,\n      \"limit\": 10\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900,\n      \"limit\": 1000000\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234179686,\n      \"limit\": 10737418240\n    }\n  ],\n  \"usage\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234179686\n    }\n  ],\n  \"extra\": {\n    \"emails\": 0,\n    \"cents\": 0\n  },\n  \"viewer\": {\n    \"name\": \"Backend\",\n    \"email\": \"\",\n    \"image\": null,\n    \"kind\": \"key\",\n    \"role\": null\n  },\n  \"storage\": \"memory\",\n  \"services\": [\n    {\n      \"id\": \"api\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"sending\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"receiving\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"webhooks\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"payments\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"assistant\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"images\",\n      \"state\": \"ok\"\n    }\n  ],\n  \"unsubscribePage\": {\n    \"title\": \"You are unsubscribed\",\n    \"message\": \"You will not get any more emails from this list. It can take a day to reach every sender.\",\n    \"button\": \"Subscribe again\",\n    \"accent\": \"#0a0a0b\",\n    \"askReason\": true,\n    \"showLogo\": true\n  },\n  \"billingEmail\": \"billing@example.com\",\n  \"replyTo\": \"\",\n  \"hostImages\": true,\n  \"createdAt\": \"2026-01-15T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"workspace\",\n  \"id\": \"ws_demo\",\n  \"name\": \"Acme Mail\",\n  \"slug\": \"acme-mail\",\n  \"plan\": {\n    \"id\": \"growth\",\n    \"name\": \"Growth\",\n    \"renewsAt\": \"2026-12-01T00:00:00.000Z\",\n    \"interval\": null,\n    \"paidUntil\": null,\n    \"extraEmailCents\": null,\n    \"stopsAtLimit\": false\n  },\n  \"limits\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325,\n      \"limit\": 30000\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185,\n      \"limit\": 10000\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3,\n      \"limit\": 5\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6,\n      \"limit\": 10\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900,\n      \"limit\": 1000000\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234179686,\n      \"limit\": 10737418240\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0,\n      \"limit\": 30000\n    }\n  ],\n  \"usage\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234179686\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0\n    }\n  ],\n  \"extra\": {\n    \"emails\": 0,\n    \"cents\": 0\n  },\n  \"viewer\": {\n    \"name\": \"Backend\",\n    \"email\": \"\",\n    \"image\": null,\n    \"kind\": \"key\",\n    \"role\": null\n  },\n  \"storage\": \"memory\",\n  \"services\": [\n    {\n      \"id\": \"api\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"sending\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"receiving\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"webhooks\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"payments\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"assistant\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"images\",\n      \"state\": \"ok\"\n    }\n  ],\n  \"unsubscribePage\": {\n    \"title\": \"You are unsubscribed\",\n    \"message\": \"You will not get any more emails from this list. It can take a day to reach every sender.\",\n    \"button\": \"Subscribe again\",\n    \"accent\": \"#0a0a0b\",\n    \"askReason\": true,\n    \"showLogo\": true\n  },\n  \"billingEmail\": \"billing@example.com\",\n  \"replyTo\": \"\",\n  \"hostImages\": true,\n  \"createdAt\": \"2026-01-15T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -38686,7 +38827,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "scope": "workspace:write",
       "effect": "destroy",
       "tool": null,
-      "command": "opensend workspace close",
+      "command": null,
+      "sdk": false,
       "signedIn": true,
       "namespace": "workspace",
       "description": "Removes the workspace with every domain, key, email, contact and member in it. Only its owner can, signed in, by sending its name. It cannot be undone.",
@@ -38762,8 +38904,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       ],
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/workspace?confirm=Acme+Mail\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
-        "sdk": "await opensend.workspace.close({\n  confirm: 'Acme Mail',\n})",
-        "cli": "opensend workspace close --confirm 'Acme Mail'",
+        "sdk": null,
+        "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"workspace\",\n  \"id\": \"ws_demo\",\n  \"deleted\": true\n}"
       }
@@ -38780,6 +38922,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "members_invite",
       "command": "opensend members invite",
+      "sdk": true,
       "signedIn": false,
       "namespace": "members",
       "description": "Invites a person to the workspace by email, with the role they will hold.",
@@ -38918,6 +39061,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "members_list",
       "command": "opensend members list",
+      "sdk": true,
       "signedIn": false,
       "namespace": "members",
       "description": "The people in the workspace and the invitations still waiting for an answer.",
@@ -39121,6 +39265,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "members_update",
       "command": "opensend members update",
+      "sdk": true,
       "signedIn": false,
       "namespace": "members",
       "description": "Changes the role of a person, or sends an invitation again.",
@@ -39260,6 +39405,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "destroy",
       "tool": "members_remove",
       "command": "opensend members remove",
+      "sdk": true,
       "signedIn": false,
       "namespace": "members",
       "description": "Removes a person, or withdraws an invitation, from the workspace.",
@@ -39336,7 +39482,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/members/mem_alan\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.members.remove('mem_alan')",
-        "cli": "opensend members remove mem_alan",
+        "cli": "opensend members remove mem_alan --yes",
         "mcp": "{\n  \"name\": \"members_remove\",\n  \"arguments\": {\n    \"id\": \"mem_alan\"\n  }\n}",
         "response": "{\n  \"object\": \"member\",\n  \"id\": \"mem_alan\",\n  \"deleted\": true\n}"
       }
@@ -39353,6 +39499,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "billing_plans",
       "command": "opensend billing plans",
+      "sdk": true,
       "signedIn": false,
       "namespace": "billing",
       "description": "The plans, what each allows in a month, what it costs by the month and by the year, what emails past a limit cost, and which one the workspace is on.",
@@ -39471,7 +39618,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.billing.plans()",
         "cli": "opensend billing plans",
         "mcp": "{\n  \"name\": \"billing_plans\",\n  \"arguments\": {}\n}",
-        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"plan\",\n      \"id\": \"free\",\n      \"name\": \"Free\",\n      \"priceCents\": 0,\n      \"yearlyPriceCents\": 0,\n      \"extraEmailCents\": null,\n      \"limits\": {\n        \"transactional\": 5000,\n        \"marketing\": 5000,\n        \"received\": 5000,\n        \"contacts\": 2000,\n        \"domains\": 5,\n        \"members\": 5,\n        \"requests\": 100000,\n        \"storage\": 1073741824\n      },\n      \"current\": false,\n      \"sold\": false,\n      \"soldYearly\": false\n    },\n    {\n      \"object\": \"plan\",\n      \"id\": \"pro\",\n      \"name\": \"Pro\",\n      \"priceCents\": 2000,\n      \"yearlyPriceCents\": 20000,\n      \"extraEmailCents\": 70,\n      \"limits\": {\n        \"transactional\": 75000,\n        \"marketing\": 75000,\n        \"received\": 75000,\n        \"contacts\": 15000,\n        \"domains\": 25,\n        \"members\": 15,\n        \"requests\": 1000000,\n        \"storage\": 10737418240\n      },\n      \"current\": false,\n      \"sold\": true,\n      \"soldYearly\": false\n    },\n    {\n      \"object\": \"plan\",\n      \"id\": \"max\",\n      \"name\": \"Max\",\n      \"priceCents\": 9000,\n      \"yearlyPriceCents\": 90000,\n      \"extraEmailCents\": 45,\n      \"limits\": {\n        \"transactional\": 200000,\n        \"marketing\": 200000,\n        \"received\": 200000,\n        \"contacts\": 60000,\n        \"domains\": 1000,\n        \"members\": 50,\n        \"requests\": 10000000,\n        \"storage\": 107374182400\n      },\n      \"current\": false,\n      \"sold\": true,\n      \"soldYearly\": false\n    }\n  ],\n  \"connected\": true,\n  \"interval\": null\n}"
+        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"plan\",\n      \"id\": \"free\",\n      \"name\": \"Free\",\n      \"priceCents\": 0,\n      \"yearlyPriceCents\": 0,\n      \"extraEmailCents\": null,\n      \"limits\": {\n        \"transactional\": 100,\n        \"marketing\": 100,\n        \"received\": 100,\n        \"contacts\": 500,\n        \"domains\": 2,\n        \"members\": 1,\n        \"requests\": 100000,\n        \"storage\": 1073741824\n      },\n      \"current\": false,\n      \"sold\": false,\n      \"soldYearly\": false\n    },\n    {\n      \"object\": \"plan\",\n      \"id\": \"pro\",\n      \"name\": \"Pro\",\n      \"priceCents\": 1000,\n      \"yearlyPriceCents\": 10000,\n      \"extraEmailCents\": 60,\n      \"limits\": {\n        \"transactional\": 10000,\n        \"marketing\": 10000,\n        \"received\": 10000,\n        \"contacts\": 20000,\n        \"domains\": 50,\n        \"members\": 5,\n        \"requests\": 1000000,\n        \"storage\": 10737418240\n      },\n      \"current\": false,\n      \"sold\": true,\n      \"soldYearly\": false\n    },\n    {\n      \"object\": \"plan\",\n      \"id\": \"max\",\n      \"name\": \"Max\",\n      \"priceCents\": 3000,\n      \"yearlyPriceCents\": 30000,\n      \"extraEmailCents\": 40,\n      \"limits\": {\n        \"transactional\": 50000,\n        \"marketing\": 50000,\n        \"received\": 50000,\n        \"requests\": 10000000,\n        \"storage\": 107374182400\n      },\n      \"current\": false,\n      \"sold\": true,\n      \"soldYearly\": false\n    }\n  ],\n  \"connected\": true,\n  \"interval\": null\n}"
       }
     },
     {
@@ -39484,6 +39631,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "billing_checkout",
       "command": "opensend billing checkout",
+      "sdk": true,
       "signedIn": false,
       "namespace": "billing",
       "description": "Answers with the address of a checkout page for a plan, paid by the month or by the year. The plan changes once it is paid.",
@@ -39546,6 +39694,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "write",
       "tool": "billing_portal",
       "command": "opensend billing portal",
+      "sdk": true,
       "signedIn": false,
       "namespace": "billing",
       "description": "Answers with the address of the page where the card, the plan and past invoices are managed.",
@@ -39584,6 +39733,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "billing_invoices",
       "command": "opensend billing invoices",
+      "sdk": true,
       "signedIn": false,
       "namespace": "billing",
       "description": "What the workspace has been charged, newest first.",
@@ -39680,6 +39830,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "server_get",
       "command": "opensend server get",
+      "sdk": true,
       "signedIn": false,
       "namespace": "server",
       "description": "The settings of a server a team hosts itself: whether anybody may sign up, and what each workspace on it may use.",
@@ -39756,7 +39907,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "scope": "workspace:write",
       "effect": "write",
       "tool": null,
-      "command": "opensend server update",
+      "command": null,
+      "sdk": false,
       "signedIn": true,
       "namespace": "server",
       "description": "Opens or closes sign-ups, or changes what each workspace may use. Only the owner of the server can, signed in: a key belongs to one workspace, and these settings govern all of them.",
@@ -39877,8 +40029,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       ],
       "example": {
         "curl": "curl -X PATCH \"$OPENSEND_API_URL/v1/server\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"signUps\": \"closed\",\n  \"limits\": {\n    \"transactional\": 50000,\n    \"members\": 25\n  }\n}'",
-        "sdk": "await opensend.server.update({\n  signUps: 'closed',\n  limits: {\n    transactional: 50000,\n    members: 25,\n  },\n})",
-        "cli": "opensend server update \\\n  --sign-ups closed \\\n  --limits '{\"transactional\":50000,\"members\":25}'",
+        "sdk": null,
+        "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"server\",\n  \"selfHosted\": true,\n  \"owner\": true,\n  \"signUps\": \"closed\",\n  \"limits\": [\n    {\n      \"id\": \"transactional\",\n      \"limit\": 50000\n    },\n    {\n      \"id\": \"marketing\",\n      \"limit\": null\n    },\n    {\n      \"id\": \"contacts\",\n      \"limit\": 10000\n    },\n    {\n      \"id\": \"domains\",\n      \"limit\": null\n    },\n    {\n      \"id\": \"members\",\n      \"limit\": 25\n    }\n  ]\n}"
       }
@@ -39895,6 +40047,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "account_get",
       "command": "opensend account get",
+      "sdk": true,
       "signedIn": false,
       "namespace": "account",
       "description": "Who is asking and every workspace they can open. For a person it also joins any workspace they were invited to.",
@@ -40016,6 +40169,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "effect": "read",
       "tool": "methods_list",
       "command": "opensend methods list",
+      "sdk": true,
       "signedIn": false,
       "namespace": "methods",
       "description": "Everything this API can do: each method with its route, its tool name, the scope it needs and a sample input.",
@@ -40282,9 +40436,9 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         {
           "path": "data[].tool",
           "depth": 1,
-          "type": "string",
+          "type": "string | null",
           "required": true,
-          "description": "The name of the same method as an MCP tool."
+          "description": "The name of the same method as an MCP tool, or null for the few that are not tools."
         },
         {
           "path": "data[].sample",
@@ -40327,7 +40481,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "scope": "workspace:read",
       "effect": "send",
       "tool": null,
-      "command": "opensend ask send",
+      "command": null,
+      "sdk": true,
       "signedIn": false,
       "namespace": "ask",
       "description": "Answers a question about the workspace by looking it up with the methods of this API. A change is never carried out by asking: the answer holds the change it proposes, and sending that back as run carries it out.",
@@ -40492,7 +40647,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/ask\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"text\": \"Which domains are not verified yet?\"\n    }\n  ]\n}'",
         "sdk": "await opensend.ask.send({\n  messages: [\n    {\n      role: 'user',\n      text: 'Which domains are not verified yet?',\n    },\n  ],\n})",
-        "cli": "opensend ask send \\\n  --messages '[{\"role\":\"user\",\"text\":\"Which domains are not verified yet?\"}]'",
+        "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"ask_answer\",\n  \"text\": \"Two domains are not verified yet: news.example.com is pending and example.org failed its last check.\",\n  \"steps\": [\n    {\n      \"call\": \"domains.list\",\n      \"title\": \"List domains\",\n      \"ok\": true\n    }\n  ],\n  \"proposal\": null,\n  \"result\": null\n}"
       }
@@ -40506,7 +40661,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "scope": "workspace:read",
       "effect": "read",
       "tool": null,
-      "command": "opensend ask chats",
+      "command": null,
+      "sdk": false,
       "signedIn": true,
       "namespace": "ask",
       "description": "The chats the signed-in person kept with the assistant, the latest first.",
@@ -40564,8 +40720,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       ],
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/ask/chats\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
-        "sdk": "await opensend.ask.chats()",
-        "cli": "opensend ask chats",
+        "sdk": null,
+        "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"chat\",\n      \"id\": \"chat_01\",\n      \"title\": \"Which domains are not verified yet?\",\n      \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ]\n}"
       }
@@ -40579,7 +40735,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "scope": "workspace:read",
       "effect": "read",
       "tool": null,
-      "command": "opensend ask chat",
+      "command": null,
+      "sdk": false,
       "signedIn": true,
       "namespace": "ask",
       "description": "One kept chat with everything that was said in it.",
@@ -40785,8 +40942,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       ],
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/ask/chats/chat_01\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
-        "sdk": "await opensend.ask.chat('chat_01')",
-        "cli": "opensend ask chat chat_01",
+        "sdk": null,
+        "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"chat\",\n  \"id\": \"chat_01\",\n  \"title\": \"Which domains are not verified yet?\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"entries\": [\n    {\n      \"id\": \"prompt-1\",\n      \"role\": \"user\",\n      \"text\": \"Which domains are not verified yet?\"\n    },\n    {\n      \"id\": \"answer-1\",\n      \"role\": \"assistant\",\n      \"text\": \"Two domains are not verified yet: news.example.com is pending and example.org failed its last check.\"\n    }\n  ]\n}"
       }
@@ -40800,7 +40957,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "scope": "workspace:read",
       "effect": "write",
       "tool": null,
-      "command": "opensend ask save",
+      "command": null,
+      "sdk": false,
       "signedIn": true,
       "namespace": "ask",
       "description": "Keeps a chat for the signed-in person: a new one, or with an id the whole of an earlier one again. The fifty latest are kept.",
@@ -41007,8 +41165,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       ],
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/ask/chats\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"entries\": [\n    {\n      \"id\": \"prompt-1\",\n      \"role\": \"user\",\n      \"text\": \"Which domains are not verified yet?\"\n    }\n  ]\n}'",
-        "sdk": "await opensend.ask.save({\n  entries: [\n    {\n      id: 'prompt-1',\n      role: 'user',\n      text: 'Which domains are not verified yet?',\n    },\n  ],\n})",
-        "cli": "opensend ask save \\\n  --entries '[{\"id\":\"prompt-1\",\"role\":\"user\",\"text\":\"Which domains are not verified yet?\"}]'",
+        "sdk": null,
+        "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"chat\",\n  \"id\": \"chat_02\",\n  \"title\": \"Which domains are not verified yet?\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
       }
@@ -41022,7 +41180,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "scope": "workspace:read",
       "effect": "destroy",
       "tool": null,
-      "command": "opensend ask forget",
+      "command": null,
+      "sdk": false,
       "signedIn": true,
       "namespace": "ask",
       "description": "Deletes one kept chat for good.",
@@ -41098,8 +41257,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       ],
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/ask/chats/chat_01\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
-        "sdk": "await opensend.ask.forget('chat_01')",
-        "cli": "opensend ask forget chat_01",
+        "sdk": null,
+        "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"chat\",\n  \"id\": \"chat_01\",\n  \"deleted\": true\n}"
       }

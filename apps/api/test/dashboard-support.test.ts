@@ -19,7 +19,7 @@ import { API_PATHS } from '#api/constants/api-paths'
 import { describe, expect, test } from 'bun:test'
 import { valuesOf } from '#api/constants/sets'
 
-const APP = 'http://localhost:4444'
+const APP = 'http://localhost:1111'
 const API = 'http://localhost:2222'
 const SUPPORT = 'support@opensend.test'
 const ENV: DashboardEnv = {

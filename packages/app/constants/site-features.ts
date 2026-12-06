@@ -128,7 +128,7 @@ export const siteFeaturesFaces = (method: DashboardDocsMethodSummary): PropertyL
     value: `${DOCS_CLIENT}.${method.name}()`,
     mono: true,
   },
-  { id: 'cli', label: m['site.features.faceCli'](), value: method.command, mono: true },
+  { id: 'cli', label: m['site.features.faceCli'](), value: method.command ?? '', mono: true },
   { id: 'mcp', label: m['site.features.faceMcp'](), value: method.tool ?? '', mono: true },
   {
     id: 'assistant',

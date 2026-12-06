@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { API_PATHS } from '#api/constants/api-paths'
+import { APP_PATHS } from '#api/constants/app-paths'
 import { APP_DOMAIN } from '#api/constants/app-config'
 import {
   DASHBOARD_SESSION_TOKEN_SUFFIX,
@@ -21,7 +22,7 @@ import type {
   DashboardSystemMail,
 } from '#api/types/interfaces/dashboard'
 
-const APP = 'http://localhost:4444'
+const APP = 'http://localhost:1111'
 const API = 'http://localhost:2222'
 const BASE: DashboardEnv = {
   AUTH_SECRET: 'a-secret-that-is-long-enough-for-tests-0123456789',
@@ -115,6 +116,14 @@ const worldOf = (kind: string, options: WorldOptions = {}) => {
   return { browser, sent, store, env }
 }
 
+const onPlan = async (store: { get: Function; put: Function }, workspaceId: string, id: string, name: string) => {
+  const row = await store.get('workspaces', workspaceId, workspaceId)
+  await store.put('workspaces', { ...row, plan: { ...row.plan, id, name } })
+}
+
+const onPro = (store: { get: Function; put: Function }, workspaceId: string) =>
+  onPlan(store, workspaceId, 'pro', 'Pro')
+
 describe.each(['memory', 'd1'])('signing in on the %s store', (kind) => {
   test('nobody gets in without a session, a key or the demo', async () => {
     const { browser } = worldOf(kind)
@@ -122,7 +131,8 @@ describe.each(['memory', 'd1'])('signing in on the %s store', (kind) => {
     for (const path of [API_PATHS.DASHBOARD_WORKSPACE, API_PATHS.DASHBOARD_ACCOUNT, API_PATHS.DASHBOARD_DOMAINS]) {
       const answer = await visitor.call('GET', path)
       expect(answer.status).toBe(401)
-      expect(answer.headers.get('www-authenticate')).toBe('Bearer')
+      expect(answer.headers.get('www-authenticate')).toStartWith('Bearer resource_metadata="')
+      expect(answer.headers.get('www-authenticate')).toEndWith(`${API_PATHS.OAUTH_RESOURCE_METADATA}"`)
     }
   })
 
@@ -328,7 +338,7 @@ describe.each(['memory', 'd1'])('signing in on the %s store', (kind) => {
   })
 
   test('only the signed-in owner closes a workspace, by its name, and nothing else goes with it', async () => {
-    const { browser } = worldOf(kind)
+    const { browser, store } = worldOf(kind)
     const ada = browser()
     const grace = browser()
     await ada.signIn('ada@example.com')
@@ -338,6 +348,7 @@ describe.each(['memory', 'd1'])('signing in on the %s store', (kind) => {
     await grace.call('POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'mail.example.org' })
     const key = await ada.call('POST', API_PATHS.DASHBOARD_API_KEYS, { name: 'Server', access: 'full' })
     const withKey = { authorization: `Bearer ${key.body.token}`, origin: '' }
+    await onPro(store, home.body.id)
     await ada.call('POST', API_PATHS.DASHBOARD_MEMBERS, { email: 'linus@example.org', role: 'admin' })
     const linus = browser()
     await linus.signIn('linus@example.org')
@@ -354,6 +365,7 @@ describe.each(['memory', 'd1'])('signing in on the %s store', (kind) => {
     expect((await ada.call('DELETE', API_PATHS.DASHBOARD_WORKSPACE)).status).toBe(422)
     expect((await ada.call('GET', API_PATHS.DASHBOARD_DOMAINS)).body.total).toBe(1)
 
+    await onPlan(store, home.body.id, 'free', 'Free')
     const closed = await ada.call('DELETE', named)
     expect(closed.status).toBe(200)
     expect(closed.body).toEqual({ object: 'workspace', id: home.body.id, deleted: true })
@@ -390,10 +402,11 @@ describe.each(['memory', 'd1'])('signing in on the %s store', (kind) => {
   })
 
   test('an invited person joins with the role they were given, and loses it when removed', async () => {
-    const { browser } = worldOf(kind)
+    const { browser, store } = worldOf(kind)
     const ada = browser()
     await ada.signIn('ada@example.com')
     const home = await ada.call('GET', API_PATHS.DASHBOARD_WORKSPACE)
+    await onPro(store, home.body.id)
     await ada.call('POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'mail.example.com' })
     const invited = await ada.call('POST', API_PATHS.DASHBOARD_MEMBERS, {
       email: 'Linus@Example.org',
@@ -435,13 +448,14 @@ describe.each(['memory', 'd1'])('signing in on the %s store', (kind) => {
   })
 
   test('a person with a workspace of their own can join another and switch between them', async () => {
-    const { browser } = worldOf(kind)
+    const { browser, store } = worldOf(kind)
     const ada = browser()
     const grace = browser()
     await ada.signIn('ada@example.com')
     await grace.signIn('grace@example.com')
     const adas = await ada.call('GET', API_PATHS.DASHBOARD_WORKSPACE)
     const graces = await grace.call('GET', API_PATHS.DASHBOARD_WORKSPACE)
+    await onPro(store, adas.body.id)
     await ada.call('POST', API_PATHS.DASHBOARD_MEMBERS, { email: 'grace@example.com', role: 'member' })
     const before = await grace.call('GET', API_PATHS.DASHBOARD_WORKSPACE, undefined, {
       'x-workspace': adas.body.id,
@@ -514,7 +528,7 @@ describe.each(['memory', 'd1'])('signing in with Google or GitHub on the %s stor
     const begun = await visitor.call('POST', API_PATHS.DASHBOARD_AUTH_SOCIAL, {
       provider,
       callbackURL: `${APP}/dashboard`,
-      errorCallbackURL: `${APP}/sign-in`,
+      errorCallbackURL: `${APP}${APP_PATHS.DASHBOARD_SIGN_IN}`,
     })
     return { begun, url: begun.body?.url ? new URL(begun.body.url) : null }
   }
@@ -578,7 +592,7 @@ describe.each(['memory', 'd1'])('signing in with Google or GitHub on the %s stor
     const { url } = await start(stranger, 'github')
     const done = await finish(stranger, 'github', url?.searchParams.get('state') ?? '')
     expect(done.status).toBe(302)
-    expect(done.headers.get('location')).toContain(`${APP}/sign-in`)
+    expect(done.headers.get('location')).toContain(`${APP}${APP_PATHS.DASHBOARD_SIGN_IN}`)
     expect(done.headers.get('location')).toContain('error')
     expect((await stranger.call('GET', API_PATHS.DASHBOARD_WORKSPACE)).status).toBe(401)
 
@@ -596,7 +610,7 @@ describe.each(['memory', 'd1'])('signing in with Google or GitHub on the %s stor
     const victim = browser()
     const pushed = await finish(victim, 'github', begun.url?.searchParams.get('state') ?? '')
     expect(pushed.status).toBe(302)
-    expect(pushed.headers.get('location')).toBe(`${APP}/sign-in?error=state_mismatch`)
+    expect(pushed.headers.get('location')).toBe(`${APP}${APP_PATHS.DASHBOARD_SIGN_IN}?error=state_mismatch`)
     expect((await victim.call('GET', API_PATHS.DASHBOARD_WORKSPACE)).status).toBe(401)
     const own = await finish(attacker, 'github', begun.url?.searchParams.get('state') ?? '')
     expect(own.headers.get('location')).toBe(`${APP}/dashboard`)

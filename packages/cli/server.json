@@ -1,0 +1,66 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "sh.opensend/opensend",
+  "title": "OpenSend",
+  "description": "Send email, manage domains, contacts, broadcasts, templates and automations from an agent.",
+  "version": "1.0.0",
+  "websiteUrl": "https://opensend.sh/docs/mcp",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.opensend.sh/v1/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Optional. An API key as Bearer os_... Without it, the client signs in through the browser.",
+          "isRequired": false,
+          "isSecret": true,
+          "value": "Bearer {api_key}",
+          "variables": {
+            "api_key": {
+              "description": "An API key from the dashboard",
+              "isRequired": true,
+              "isSecret": true
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "@open-send/cli",
+      "version": "1.0.0",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        },
+        {
+          "type": "positional",
+          "value": "serve"
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "OPENSEND_API_KEY",
+          "description": "An API key from the dashboard. Without it, the profile saved by opensend login is used.",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "OPENSEND_API_URL",
+          "description": "The address of a server of your own. Without it, https://api.opensend.sh.",
+          "isRequired": false,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}

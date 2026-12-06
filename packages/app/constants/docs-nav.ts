@@ -17,8 +17,13 @@ import {
   DOCS_PAGE_WEBHOOKS,
 } from '@/constants/docs-pages-guides'
 import {
-  DOCS_PAGE_API,
   DOCS_PAGE_CLI,
+  DOCS_PAGE_CLI_COMMANDS,
+  DOCS_PAGE_CLI_PROFILES,
+  DOCS_PAGE_CLI_SCRIPTING,
+} from '@/constants/docs-pages-cli'
+import {
+  DOCS_PAGE_API,
   DOCS_PAGE_ERRORS,
   DOCS_PAGE_LIMITS,
   DOCS_PAGE_MCP,
@@ -38,12 +43,13 @@ import type {
 } from '@/types/interfaces/docs'
 import type { HomepageSiteLink } from '@/types/interfaces/homepage'
 import type { DocsFace } from '@/types/types/docs'
-import { BookOpenText, Code, Package, PlugsConnected } from '@phosphor-icons/react'
+import { BookOpenText, Code, Package, PlugsConnected, Terminal } from '@phosphor-icons/react'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { DASHBOARD_NAMESPACES } from '@repo/api/constants/dashboard-sets'
 import { fillPath } from '@repo/api/constants/paths'
 import type { DashboardDocsResource } from '@repo/api/types/interfaces/dashboard-docs'
 import { m } from '@repo/messages/paraglide/messages'
+import { SITE_CHANGELOG_CLI_PATH, SITE_CHANGELOG_SDK_PATH } from '@/constants/site-changelog-sets'
 
 export const docsPagePath = (slug: string): string =>
   slug ? fillPath(APP_PATHS.DOCS_TOPIC, { topic: slug }) : APP_PATHS.DOCS
@@ -100,7 +106,14 @@ export const DOCS_INTEGRATE_PAGES: DocsPage[] = [DOCS_PAGE_WEBHOOKS, DOCS_PAGE_R
 
 export const DOCS_HOSTING_PAGES: DocsPage[] = [DOCS_PAGE_HOSTING]
 
-export const DOCS_SDK_PAGES: DocsPage[] = [DOCS_PAGE_SDK, DOCS_PAGE_CLI]
+export const DOCS_SDK_PAGES: DocsPage[] = [DOCS_PAGE_SDK]
+
+export const DOCS_CLI_PAGES: DocsPage[] = [
+  DOCS_PAGE_CLI,
+  DOCS_PAGE_CLI_PROFILES,
+  DOCS_PAGE_CLI_COMMANDS,
+  DOCS_PAGE_CLI_SCRIPTING,
+]
 
 export const DOCS_MCP_PAGES: DocsPage[] = [DOCS_PAGE_MCP]
 
@@ -112,6 +125,7 @@ export const DOCS_PAGES: DocsPage[] = [
   ...DOCS_INTEGRATE_PAGES,
   ...DOCS_HOSTING_PAGES,
   ...DOCS_SDK_PAGES,
+  ...DOCS_CLI_PAGES,
   ...DOCS_MCP_PAGES,
   DOCS_PAGE_API,
   ...DOCS_OVERVIEW_PAGES,
@@ -120,6 +134,8 @@ export const DOCS_PAGES: DocsPage[] = [
 export const DOCS_API_PATH: string = docsPagePath(DOCS_PAGE_API.slug)
 
 export const DOCS_SDK_PATH: string = docsPagePath(DOCS_PAGE_SDK.slug)
+
+export const DOCS_CLI_PATH: string = docsPagePath(DOCS_PAGE_CLI.slug)
 
 export const DOCS_MCP_PATH: string = docsPagePath(DOCS_PAGE_MCP.slug)
 
@@ -240,6 +256,17 @@ export const DOCS_SDK_TAB: DocsNavTab = {
   ],
 }
 
+export const DOCS_CLI_TAB: DocsNavTab = {
+  id: DOCS_TABS.CLI,
+  label: () => m['docs.tabs.cli'](),
+  icon: Terminal,
+  to: DOCS_CLI_PATH,
+  groups: [
+    { id: 'start', label: () => m['docs.nav.start'](), items: DOCS_CLI_PAGES.map(pageItem) },
+    ...docsAreaGroups(DOCS_FACES.CLI),
+  ],
+}
+
 export const DOCS_MCP_TAB: DocsNavTab = {
   id: DOCS_TABS.MCP,
   label: () => m['docs.tabs.mcp'](),
@@ -260,6 +287,7 @@ export const DOCS_NAV: DocsNavTab[] = [
   DOCS_DOCUMENTATION_TAB,
   DOCS_REFERENCE_TAB,
   DOCS_SDK_TAB,
+  DOCS_CLI_TAB,
   DOCS_MCP_TAB,
 ]
 
@@ -291,4 +319,6 @@ export const DOCS_LINKS: Record<string, string> = {
   dashboardKeys: APP_PATHS.DASHBOARD_API_KEYS,
   dashboardDomains: APP_PATHS.DASHBOARD_DOMAINS,
   dashboardWebhooks: APP_PATHS.DASHBOARD_WEBHOOKS,
+  changelogSdk: SITE_CHANGELOG_SDK_PATH,
+  changelogCli: SITE_CHANGELOG_CLI_PATH,
 }

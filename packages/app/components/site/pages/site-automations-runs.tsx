@@ -26,7 +26,9 @@ export function SiteAutomationsRuns() {
               <Mark className="size-4" />
             </span>
           ) : null}
-          <span className="min-w-0 flex-1 truncate">{tab?.label}</span>
+          <span className="min-w-0 flex-1 truncate">
+            {typeof tab?.label === 'function' ? tab.label() : tab?.label}
+          </span>
         </>
       }
     >
