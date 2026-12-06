@@ -1,12 +1,9 @@
 <div align='center'>
   <a href='https://opensend.sh'>
-    <picture>
-      <source media='(prefers-color-scheme: dark)' srcset='.github/logo-dark.svg'>
-      <img src='.github/logo-light.svg' alt='OpenSend' width='180'>
-    </picture>
+    <img src='.github/logo-dark.svg#gh-dark-mode-only' alt='OpenSend' width='180'>
+    <img src='.github/logo-light.svg#gh-light-mode-only' alt='OpenSend' width='180'>
   </a>
   <br />
-  <sub>by <a href='https://nextmail.sh'>Nextmail</a></sub>
 </div>
 
 <p align='center'>OpenSend is an open source email platform: an API, an SDK, a command line and an MCP server for sending and receiving email, with a dashboard for templates, broadcasts, audiences and automations.</p>
@@ -128,14 +125,11 @@ Every page of the site and the docs has a Markdown twin at its own address plus 
 
 TypeScript on Bun. The API is Hono and tRPC on Cloudflare Workers, with D1 for its data. The site, the docs and the dashboard are React Router 7 and React 19.
 
-## Contact and security
+## Contact
 
-Questions and ideas go through the [contact page](https://opensend.sh/contact), or to [@opensendhq](https://x.com/opensendhq) on X and [OpenSend](https://www.linkedin.com/company/opensendhq) on LinkedIn. To report a vulnerability, read [Security](https://opensend.sh/security) first.
+For anything at all, write to us through the [contact page](https://opensend.sh/contact).
 
-## This repository
-
-The source code of OpenSend is published here soon. Until then the platform runs at [opensend.sh](https://opensend.sh), and the docs cover every method of its API.
-
-## Licence
-
-MIT. See [LICENSE](LICENSE).
+- **Security**: to report a vulnerability, read [Security](https://opensend.sh/security) first.
+- **This repository**: the source code of OpenSend is published here soon. Until then the platform runs at [opensend.sh](https://opensend.sh), and the docs cover every method of its API.
+- **Licence**: open source under the MIT licence. See [LICENSE](LICENSE).
+- **Elsewhere**: [@opensendhq](https://x.com/opensendhq) on X and [OpenSend](https://www.linkedin.com/company/opensendhq) on LinkedIn.
