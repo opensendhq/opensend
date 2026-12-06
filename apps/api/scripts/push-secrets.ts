@@ -58,6 +58,7 @@ const namesOf = (text: string): string[] | null => {
 
 const listing = spawnSync(wrangler, WORKER_SECRETS_LIST_COMMAND, {
   cwd: workerFolder,
+  env: onNode,
   encoding: 'utf8',
   stdio: ['ignore', 'pipe', 'inherit'],
 })
@@ -65,6 +66,7 @@ const present = listing.status === 0 ? namesOf(listing.stdout) : null
 
 const sent = spawnSync(wrangler, WORKER_SECRETS_COMMAND, {
   cwd: workerFolder,
+  env: onNode,
   input: JSON.stringify(plan.values),
   stdio: ['pipe', 'inherit', 'inherit'],
 })
@@ -81,6 +83,7 @@ const sync = workerSecretSync(process.env, present ?? [])
 for (const name of sync.remove) {
   const removed = spawnSync(wrangler, [...WORKER_SECRETS_DELETE_COMMAND, name, ...WORKER_SECRETS_CONFIG], {
     cwd: workerFolder,
+    env: onNode,
     stdio: ['ignore', 'inherit', 'inherit'],
   })
   if (removed.status !== 0) process.exit(removed.status ?? 1)
