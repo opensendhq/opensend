@@ -14,8 +14,8 @@ import { usageError } from '#cli/lib/failure'
 import { camelOf, fieldsOf, kebabOf } from '#cli/lib/names'
 import type { CliFlagSpec, CliParsed } from '#cli/types/interfaces/cli'
 import type { CliFlag } from '#cli/types/types/cli'
-import { OPENSEND_FIELD_KINDS } from '@open-send/opensend/constants/methods'
-import type { OpenSendMethod } from '@open-send/opensend/types/interfaces/client'
+import { OPENSEND_FIELD_KINDS } from '@open-send/sdk/constants/methods'
+import type { OpenSendMethod } from '@open-send/sdk/types/interfaces/client'
 
 const isFlag = (token: string): boolean =>
   token.startsWith(CLI_SHORT_MARK) && token !== CLI_STDIN_MARK

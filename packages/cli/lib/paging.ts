@@ -9,7 +9,7 @@ import { fieldsOf } from '#cli/lib/names'
 import { isList, isRecord } from '#cli/lib/values'
 import type { CliListAnswer } from '#cli/types/interfaces/cli'
 import type { CliPageField } from '#cli/types/types/cli'
-import type { OpenSendMethod } from '@open-send/opensend/types/interfaces/client'
+import type { OpenSendMethod } from '@open-send/sdk/types/interfaces/client'
 
 const nextOf = (
   field: CliPageField,

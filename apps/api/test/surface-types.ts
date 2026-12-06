@@ -1,4 +1,4 @@
-import type { OpenSendInputs, OpenSendOutputs } from '@open-send/opensend'
+import type { OpenSendInputs, OpenSendOutputs } from '@open-send/sdk'
 import type {
   OpenSendInputs as PublishedInputs,
   OpenSendOutputs as PublishedOutputs,

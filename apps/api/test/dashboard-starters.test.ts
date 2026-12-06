@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
-import * as sdk from '@open-send/opensend'
+import * as sdk from '@open-send/sdk'
 import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_BODY_MAX, DASHBOARD_TEMPLATE_VARIABLES_MAX, DASHBOARD_TEXT_MAX } from '#api/constants/dashboard'
 import { DASHBOARD_DESIGN_ID, DASHBOARD_DESIGN_WHOLE_SLOT } from '#api/constants/dashboard-design'

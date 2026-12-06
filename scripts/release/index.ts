@@ -11,6 +11,7 @@ import {
   RELEASE_MODULES_FOLDER,
   RELEASE_NO_TOKEN,
   RELEASE_NPM_CONFIG_ENV,
+  RELEASE_NPM_MISSING,
   RELEASE_NPM_TOKEN_ENV,
   RELEASE_NPMRC_FILE,
   RELEASE_NPMRC_LINE,
@@ -36,6 +37,8 @@ import {
   RELEASE_TSC_FLAGS,
   RELEASE_VIEW_TRIES,
   RELEASE_VIEW_WAIT_MS,
+  releaseNoLogin,
+  releaseOwnLogin,
   releaseSummary,
 } from '@/release/constants'
 import { PRODUCT_PACKAGE } from '@api/constants/product-config'
@@ -132,6 +135,23 @@ if (!sdk && !cli) {
 if (Date.parse(state.securityExpires) - Date.now() < SECURITY_TXT_RENEW_DAYS * RELEASE_DAY_MS) {
   fail(`security.txt expires on ${state.securityExpires}. Move SECURITY_TXT_EXPIRES in apps/api/src/constants/security-txt.ts a year ahead first.`)
 }
+
+const onNpm = (name: string): boolean => {
+  const seen = Bun.spawnSync(['npm', 'view', name, 'version'], { cwd: root, stdout: 'pipe', stderr: 'pipe' })
+  if (seen.exitCode === 0) return true
+  if (seen.stderr.toString().includes(RELEASE_NPM_MISSING)) return false
+  return fail(`npm could not say whether ${name} exists. ${seen.stderr.toString().trim()}`)
+}
+const firstSdk = publishing && sdk && !onNpm(PRODUCT_PACKAGE)
+const firstCli = publishing && cli && !onNpm(RELEASE_CLI_PACKAGE)
+const firsts = [...(firstSdk ? [PRODUCT_PACKAGE] : []), ...(firstCli ? [RELEASE_CLI_PACKAGE] : [])]
+const ownLogin = { ...process.env, [RELEASE_NPM_TOKEN_ENV]: '' }
+if (firsts.length > 0) {
+  const own = Bun.spawnSync(RELEASE_WHOAMI, { cwd: root, env: ownLogin, stdout: 'pipe', stderr: 'pipe' })
+  if (own.exitCode !== 0) fail(releaseNoLogin(firsts))
+  console.log(releaseOwnLogin(firsts, own.stdout.toString().trim()))
+}
+
 for (const step of RELEASE_CHECK_STEPS) run(step, folder)
 
 const tarballs: ReleasePacked = {
@@ -157,9 +177,9 @@ if (cli) {
   if (version !== state.cli.code) fail(`the packed CLI says ${version}, not ${state.cli.code}.`)
 }
 
-const published = (label: string, tarball: string, name: string, version: string, npmrc: string): void => {
+const published = (label: string, tarball: string, name: string, version: string, npmrc: string | null): void => {
   console.log(`Publish the ${label} ${version}...`)
-  const env = { ...process.env, [RELEASE_NPM_CONFIG_ENV]: npmrc }
+  const env = npmrc ? { ...process.env, [RELEASE_NPM_CONFIG_ENV]: npmrc } : ownLogin
   const done = Bun.spawnSync(['npm', 'publish', tarball, '--access', 'public'], {
     cwd: smoke,
     env,
@@ -184,8 +204,8 @@ const published = (label: string, tarball: string, name: string, version: string
 }
 
 if (publishing) {
-  if (npmrc && tarballs.sdk) published('SDK', tarballs.sdk, PRODUCT_PACKAGE, state.sdk.code, npmrc)
-  if (npmrc && tarballs.cli) published('CLI', tarballs.cli, RELEASE_CLI_PACKAGE, state.cli.code, npmrc)
+  if (npmrc && tarballs.sdk) published('SDK', tarballs.sdk, PRODUCT_PACKAGE, state.sdk.code, firstSdk ? null : npmrc)
+  if (npmrc && tarballs.cli) published('CLI', tarballs.cli, RELEASE_CLI_PACKAGE, state.cli.code, firstCli ? null : npmrc)
   if (npmrc) rmSync(dirname(npmrc), { recursive: true, force: true })
 }
 

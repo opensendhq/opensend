@@ -7,8 +7,8 @@ import {
 } from '#cli/constants/cli'
 import type { CliFailure } from '#cli/types/interfaces/cli'
 import type { CliExit } from '#cli/types/types/cli'
-import { OpenSendError } from '@open-send/opensend'
-import { OPENSEND_ERROR_CODES } from '@open-send/opensend/constants/client'
+import { OpenSendError } from '@open-send/sdk'
+import { OPENSEND_ERROR_CODES } from '@open-send/sdk/constants/client'
 
 export class CliError extends Error {
   readonly exit: CliExit

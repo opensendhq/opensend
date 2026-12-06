@@ -1,4 +1,4 @@
-import { OpenSend } from '@open-send/opensend'
+import { OpenSend } from '@open-send/sdk'
 
 export const madeFromAKey = (key: string): OpenSend => new OpenSend(key)
 

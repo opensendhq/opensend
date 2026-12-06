@@ -446,8 +446,11 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   owner publishes, and only what the release check built from a pushed commit:
   `bun run release:publish sdk` (or `cli`, or both with nothing) runs `release:check` and then
   publishes its tarballs with the npm token in envless (`NPM_TOKEN`, project `sdk`, environment
-  `prod`, a token limited to the `@open-send` scope). The deploy guard refuses that command, the
-  token's name and the `sdk` project to every agent (`docs/dashboard.md`, Releasing).
+  `prod`, a token limited to the `@open-send` scope). The first version of a package npm does not
+  have yet goes out under the owner's own npm login instead, with his second factor: npm stages a
+  package that a token creates and adds a public placeholder version, `0.0.0-stage`, which the
+  owner does not want. The deploy guard refuses that command, the token's name and the `sdk`
+  project to every agent (`docs/dashboard.md`, Releasing).
 - A webhook address is a public `https` host. The API refuses an IP literal, `localhost` and
   private names.
 - Keep work out of module scope in Worker code: a cold isolate evaluates every module it imports
@@ -1052,7 +1055,7 @@ does not use it. The message names the alias form to write.
 | `packages/client` | `#client/*` | the same, and it reaches the blocks as `@repo/ui/*` |
 | `packages/messages` | `#messages/*` | the same |
 | `packages/opensend` | `#opensend/*` | the package root, in the `"imports"` of its package.json |
-| `packages/cli` | `#cli/*` | the same. It reaches the SDK as `@open-send/opensend/...` and the API's constants as `@repo/api/...` |
+| `packages/cli` | `#cli/*` | the same. It reaches the SDK as `@open-send/sdk/...` and the API's constants as `@repo/api/...` |
 | `packages/sdk` | `@/*` | the package root |
 | `scripts` | `@/*`, and `@api/*` for `apps/api/src` | `scripts/tsconfig.json` |
 
@@ -1371,24 +1374,29 @@ it:
   one handle of its accounts on X and LinkedIn. Below it, the same file derives the rest: `PRODUCT_NAME`, `PRODUCT_SLUG` (the name
   in lowercase letters and digits), `PRODUCT_CLASS` (the name as the SDK's class is spelled),
   `PRODUCT_ENV_PREFIX`, `PRODUCT_KEY_PREFIX`, `PRODUCT_PACKAGE` (the SDK's name on npm,
-  `@open-send/opensend`), `PRODUCT_SERVER_PACKAGE` and `PRODUCT_SERVER_COMMAND`,
+  `@open-send/sdk`), `PRODUCT_SERVER_PACKAGE` (`@open-send/server`) and `PRODUCT_SERVER_COMMAND`
+  (`opensend-server`),
   `PRODUCT_REPOSITORY_URL`, `PRODUCT_X_URL`, `PRODUCT_LINKEDIN_URL` and `productTitle(page)` for a page title. Import them as `#api/constants/product-config` in `apps/api` and as
   `@repo/api/constants/product-config` everywhere else. If you need a value it does not derive
   yet, add it there.
+- The packages on npm are named for what they are, under the scope that carries the name:
+  `@open-send/sdk`, `@open-send/cli` and `@open-send/server`. The owner chose that on 2026-12-06
+  ("the lib is already opensend in the name"), so a rename never puts the name back into them.
 - Renaming the product is a change to `NAME`. These follow the name by hand, because a tool
-  outside the code reads them: the folder, the package name, the command and the import alias of
+  outside the code reads them: the folder, the command and the import alias of
   the SDK (`packages/opensend`, with its entries in `lint/constants.mjs` and `.husky/pre-push`) and
   of the command line (`packages/cli`, the same entries, and the `bin` of its `package.json` and
   of `prebuild/package.json`, whose `README.md` names the command too), the SDK's
   `prebuild/package.json` and `README.md`, and `packages/cli/server.json`, the entry of the MCP
   Registry, whose name `test/cli.test.ts` holds to the domain,
   the names its code exports and the names of its environment values, the Worker names in
-  `apps/api/wrangler.dashboard.jsonc`, and the server package with its install script (`name` and
-  `bin` in `apps/server/prebuild/package.json`, `NAME` and the scope in
-  `apps/server/deploy/install.sh`). A test in `apps/server` fails while the script and the config
-  disagree. The scope is also written in the `name` of `packages/opensend/package.json` and of
-  `packages/cli/package.json` and its `prebuild/package.json`, in the dependencies of `apps/api`
-  and `packages/cli`, and in every import of the SDK and the CLI there. The copyright line of `LICENSE` names it too: the code is MIT, the owner's
+  `apps/api/wrangler.dashboard.jsonc`, and the server's command with its install script (`bin` in
+  `apps/server/prebuild/package.json`, `NAME` in `apps/server/deploy/install.sh`). A test in
+  `apps/server` fails while the script and the config disagree, the package it installs included.
+  The scope is also written in the `name` of `packages/opensend/package.json`,
+  `packages/cli/package.json`, their `prebuild/package.json` and
+  `apps/server/prebuild/package.json`, in the dependencies of `apps/api` and `packages/cli`, and
+  in every import of the SDK and the CLI there. The copyright line of `LICENSE` names it too: the code is MIT, the owner's
   choice of 2026-12-06. So do `README.md` and its logo in `.github/`, drawn from the paths of
   `product-logo.ts`, which the public repository `opensendhq/opensend` shows too. The logo is the paths in
   `packages/ui/constants/product-logo.ts`.
@@ -1426,8 +1434,9 @@ so that part is on you.
 
 Every workspace package but two is named `@repo/<folder>` (`@repo/api`, `@repo/ui`, `@repo/sdk`,
 ...), and code imports them by those names. The exceptions are `packages/opensend` and
-`packages/cli`, which carry the names they will be published under, `@open-send/opensend` and
-`@open-send/cli`.
+`packages/cli`, which carry the names they will be published under, `@open-send/sdk` and
+`@open-send/cli`. Keep the two SDKs apart: `@open-send/sdk` is the product's own, in
+`packages/opensend`, and `@repo/sdk` is the email infrastructure SDK in `packages/sdk`.
 
 ## 14. One branch, and commits have one format
 

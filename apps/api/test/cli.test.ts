@@ -26,8 +26,8 @@ import {
 } from '@open-send/cli/constants/cli'
 import { CLI_EXIT_LINES } from '@open-send/cli/constants/cli-copy'
 import { CLI_MCP_CLIENTS } from '@open-send/cli/constants/cli-mcp'
-import { OPENSEND_INPUTS } from '@open-send/opensend/constants/inputs.generated'
-import { OPENSEND_METHODS } from '@open-send/opensend/constants/methods.generated'
+import { OPENSEND_INPUTS } from '@open-send/sdk/constants/inputs.generated'
+import { OPENSEND_METHODS } from '@open-send/sdk/constants/methods.generated'
 import { API_PATHS } from '#api/constants/api-paths'
 import { APP_PATHS } from '#api/constants/app-paths'
 import {

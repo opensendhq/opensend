@@ -14,14 +14,14 @@ import {
   DASHBOARD_SDK_QUOTE,
 } from '#api/constants/dashboard-sdk'
 import { dashboardToolName, methodSchemaOf } from '#api/lib/dashboard/catalog'
-import { OPENSEND_ID_FIELD } from '@open-send/opensend/constants/client'
+import { OPENSEND_ID_FIELD } from '@open-send/sdk/constants/client'
 import type { DashboardMethod } from '#api/types/interfaces/dashboard'
 import type {
   DashboardJsonSchema,
   DashboardSdkEntry,
 } from '#api/types/interfaces/dashboard-surfaces'
-import { OPENSEND_EFFECTS, OPENSEND_FIELD_KINDS } from '@open-send/opensend/constants/methods'
-import type { OpenSendFieldKind } from '@open-send/opensend/types/types/methods'
+import { OPENSEND_EFFECTS, OPENSEND_FIELD_KINDS } from '@open-send/sdk/constants/methods'
+import type { OpenSendFieldKind } from '@open-send/sdk/types/types/methods'
 
 const quoted = (text: string): string =>
   `'${text

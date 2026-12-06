@@ -1,4 +1,4 @@
-import { OPENSEND_SIGNATURE_HEADER, OpenSendError, verifyWebhook } from '@open-send/opensend'
+import { OPENSEND_SIGNATURE_HEADER, OpenSendError, verifyWebhook } from '@open-send/sdk'
 
 export default {
   async fetch(request: Request): Promise<Response> {

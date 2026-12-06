@@ -49,8 +49,8 @@ import type { CliClientRow, CliToolRow } from '#cli/types/types/cli'
 import {
   OPENSEND_NETWORK_MESSAGE,
   OPENSEND_UNEXPECTED_MESSAGE,
-} from '@open-send/opensend/constants/client'
-import type { OpenSendConfig } from '@open-send/opensend/types/interfaces/client'
+} from '@open-send/sdk/constants/client'
+import type { OpenSendConfig } from '@open-send/sdk/types/interfaces/client'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { existsSync } from 'node:fs'
 import { delimiter, join, sep } from 'node:path'

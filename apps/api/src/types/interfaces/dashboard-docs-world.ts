@@ -10,7 +10,7 @@ import type {
   DashboardDocsStarters,
 } from '#api/types/interfaces/dashboard-docs'
 import type { FakePlatform } from '#api/types/interfaces/fake-platform'
-import type { OpenSendFetch } from '@open-send/opensend/types/types/client'
+import type { OpenSendFetch } from '@open-send/sdk/types/types/client'
 
 export interface DashboardDocsPost {
   url: string

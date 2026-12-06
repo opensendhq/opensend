@@ -23,8 +23,8 @@ import type { DashboardMethod } from '#api/types/interfaces/dashboard'
 import type { DashboardDocsRendered, DashboardDocsSent } from '#api/types/interfaces/dashboard-docs'
 import type { DashboardJsonSchema } from '#api/types/interfaces/dashboard-surfaces'
 import { CLI_BIN, CLI_FALSE, CLI_FLAG_EQUALS, CLI_YES_FLAG } from '@open-send/cli/constants/cli'
-import { OPENSEND_KEY_ENV, OPENSEND_URL_ENV } from '@open-send/opensend/constants/client'
-import { OPENSEND_FIELD_KINDS } from '@open-send/opensend/constants/methods'
+import { OPENSEND_KEY_ENV, OPENSEND_URL_ENV } from '@open-send/sdk/constants/client'
+import { OPENSEND_FIELD_KINDS } from '@open-send/sdk/constants/methods'
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)

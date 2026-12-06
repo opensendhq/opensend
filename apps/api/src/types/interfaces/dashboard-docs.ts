@@ -1,6 +1,6 @@
 import type { DashboardStarterStyle } from '#api/types/types/dashboard-starters'
-import type { OpenSendMethod } from '@open-send/opensend/types/interfaces/client'
-import type { OpenSendNamespaces } from '@open-send/opensend/types/types/client'
+import type { OpenSendMethod } from '@open-send/sdk/types/interfaces/client'
+import type { OpenSendNamespaces } from '@open-send/sdk/types/types/client'
 
 export interface DashboardDocsClient {
   namespaces: OpenSendNamespaces

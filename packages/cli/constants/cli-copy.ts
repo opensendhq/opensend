@@ -15,7 +15,7 @@ import type { CliCommand } from '#cli/types/types/cli'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { valuesOf } from '@repo/api/constants/sets'
-import { OPENSEND_KEY_ENV, OPENSEND_URL_ENV } from '@open-send/opensend/constants/client'
+import { OPENSEND_KEY_ENV, OPENSEND_URL_ENV } from '@open-send/sdk/constants/client'
 
 export const CLI_NOT_SIGNED_IN: string = `Not signed in. Run ${CLI_BIN} login, or set ${OPENSEND_KEY_ENV}.`
 

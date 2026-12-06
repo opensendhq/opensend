@@ -1,4 +1,4 @@
-import { OpenSend } from '@open-send/opensend'
+import { OpenSend } from '@open-send/sdk'
 
 const opensend = new OpenSend()
 

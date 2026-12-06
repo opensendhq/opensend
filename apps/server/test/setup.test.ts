@@ -1,8 +1,4 @@
-import {
-  PRODUCT_PACKAGE_PREFIX,
-  PRODUCT_SERVER_PACKAGE,
-  PRODUCT_SLUG,
-} from '@repo/api/constants/product-config'
+import { PRODUCT_SERVER_PACKAGE, PRODUCT_SLUG } from '@repo/api/constants/product-config'
 import { afterEach, describe, expect, test } from 'bun:test'
 import { spawn } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -203,9 +199,7 @@ describe('the install script', () => {
     expect(script).toContain(`\nNAME=${PRODUCT_SLUG}\n`)
     const [server = '', engine = ''] = SERVER_PACKAGES
     expect(server).toBe(PRODUCT_SERVER_PACKAGE)
-    expect(script).toContain(
-      `SERVER_PACKAGE="\${SERVER_PACKAGE:-${PRODUCT_PACKAGE_PREFIX}$NAME-server}"`,
-    )
+    expect(script).toContain(`SERVER_PACKAGE="\${SERVER_PACKAGE:-${PRODUCT_SERVER_PACKAGE}}"`)
     expect(script).toContain(`ENGINE_PACKAGE="\${ENGINE_PACKAGE:-${engine}}"`)
     expect(script).toContain(`setup ${SERVER_SETUP_URL_FLAG} "$URL"`)
     expect(script).toContain('--password-stdin')

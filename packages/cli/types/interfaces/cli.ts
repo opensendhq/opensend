@@ -4,9 +4,9 @@ import type {
   CliKeySource,
   CliMcpClientId,
 } from '#cli/types/types/cli'
-import type { OpenSendConfig } from '@open-send/opensend/types/interfaces/client'
-import type { OpenSendFieldKind } from '@open-send/opensend/types/types/methods'
-import type { OpenSendFetch } from '@open-send/opensend/types/types/client'
+import type { OpenSendConfig } from '@open-send/sdk/types/interfaces/client'
+import type { OpenSendFieldKind } from '@open-send/sdk/types/types/methods'
+import type { OpenSendFetch } from '@open-send/sdk/types/types/client'
 
 export interface CliIo {
   out: (text: string) => void

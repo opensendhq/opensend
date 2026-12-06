@@ -16,10 +16,10 @@ import { confirmRemoval, dryRunOf, jsonOf, printDryRun } from '#cli/lib/methods'
 import { printAnswer } from '#cli/lib/output'
 import { addressFor, sessionOf } from '#cli/lib/session'
 import type { CliIo, CliParsed } from '#cli/types/interfaces/cli'
-import { OPENSEND_BODY_VERBS } from '@open-send/opensend/constants/client'
-import { OPENSEND_EFFECTS } from '@open-send/opensend/constants/methods'
-import { sent } from '@open-send/opensend/request'
-import type { OpenSendMethod } from '@open-send/opensend/types/interfaces/client'
+import { OPENSEND_BODY_VERBS } from '@open-send/sdk/constants/client'
+import { OPENSEND_EFFECTS } from '@open-send/sdk/constants/methods'
+import { sent } from '@open-send/sdk/request'
+import type { OpenSendMethod } from '@open-send/sdk/types/interfaces/client'
 
 export const raw = async (io: CliIo, parsed: CliParsed): Promise<void> => {
   const [, given, written, extra] = parsed.words

@@ -9,7 +9,7 @@ mailbox providers. Treat it as new.
 ## Install it
 
 ```bash
-bun add @open-send/opensend-server @nextmail/engine
+bun add @open-send/server @nextmail/engine
 ```
 
 The second package is the engine that signs and delivers the mail. Leave it out if you send

@@ -49,7 +49,7 @@ import type {
 } from '#cli/types/interfaces/cli'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { DASHBOARD_OAUTH_PARAMS } from '@repo/api/constants/dashboard-oauth'
-import type { OpenSendFetch } from '@open-send/opensend/types/types/client'
+import type { OpenSendFetch } from '@open-send/sdk/types/types/client'
 import { createServer } from 'node:http'
 
 const base64Url = (bytes: Uint8Array): string => {

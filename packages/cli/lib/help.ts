@@ -34,8 +34,8 @@ import type {
   CliMethodHelp,
   CliTopHelp,
 } from '#cli/types/interfaces/cli'
-import { OPENSEND_EFFECTS } from '@open-send/opensend/constants/methods'
-import type { OpenSendMethod } from '@open-send/opensend/types/interfaces/client'
+import { OPENSEND_EFFECTS } from '@open-send/sdk/constants/methods'
+import type { OpenSendMethod } from '@open-send/sdk/types/interfaces/client'
 
 export const wrapped = (text: string, width: number, indent: string = ''): string[] => {
   const lines: string[] = []

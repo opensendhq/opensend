@@ -96,12 +96,12 @@ import type {
   DashboardDocsWorld,
 } from '#api/types/interfaces/dashboard-docs-world'
 import { MockLanguageModelV1 } from 'ai/test'
-import { createOpenSend, OpenSendError } from '@open-send/opensend'
-import { OPENSEND_TIMEOUT_MS } from '@open-send/opensend/constants/client'
-import { sent } from '@open-send/opensend/request'
-import type { OpenSendMethod } from '@open-send/opensend/types/interfaces/client'
-import type { OpenSendEffect } from '@open-send/opensend/types/types/methods'
-import type { OpenSendFetch, OpenSendNamespaces } from '@open-send/opensend/types/types/client'
+import { createOpenSend, OpenSendError } from '@open-send/sdk'
+import { OPENSEND_TIMEOUT_MS } from '@open-send/sdk/constants/client'
+import { sent } from '@open-send/sdk/request'
+import type { OpenSendMethod } from '@open-send/sdk/types/interfaces/client'
+import type { OpenSendEffect } from '@open-send/sdk/types/types/methods'
+import type { OpenSendFetch, OpenSendNamespaces } from '@open-send/sdk/types/types/client'
 import { dashboardMethods } from '#api/lib/dashboard/methods'
 
 const hexOf = (seed: number): string =>

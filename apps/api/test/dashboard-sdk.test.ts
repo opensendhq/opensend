@@ -8,8 +8,8 @@ import {
   OpenSendError,
   createOpenSend,
   verifyWebhook,
-} from '@open-send/opensend'
-import { OPENSEND_DEFAULT_URL, OPENSEND_VERSION } from '@open-send/opensend/constants/client'
+} from '@open-send/sdk'
+import { OPENSEND_DEFAULT_URL, OPENSEND_VERSION } from '@open-send/sdk/constants/client'
 import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_API_VERSION } from '#api/constants/dashboard'
 import { CLI_VERSION } from '@open-send/cli/constants/cli'
@@ -22,7 +22,7 @@ import {
 import { PRODUCT_API_URL } from '#api/constants/product-config'
 import { methodSchemaOf } from '#api/lib/dashboard/catalog'
 import { dashboardMethods, dashboardSdkMethods, dashboardToolMethods } from '#api/lib/dashboard/methods'
-import { OPENSEND_METHODS } from '@open-send/opensend/constants/methods.generated'
+import { OPENSEND_METHODS } from '@open-send/sdk/constants/methods.generated'
 import { dashboardPorts } from '#api/lib/dashboard/ports'
 import { webhookSignature } from '#api/lib/dashboard/webhook-delivery'
 import { sdkInputsFile, sdkMethodsFile } from '#api/lib/dashboard/sdk-files'

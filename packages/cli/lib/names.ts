@@ -1,9 +1,9 @@
 import { CLI_BIN, CLI_DASHED, CLI_UPPER } from '#cli/constants/cli'
-import { OPENSEND_PATH_PARAM } from '@open-send/opensend/constants/client'
-import { OPENSEND_INPUTS } from '@open-send/opensend/constants/inputs.generated'
-import { OPENSEND_METHODS } from '@open-send/opensend/constants/methods.generated'
-import type { OpenSendMethod } from '@open-send/opensend/types/interfaces/client'
-import type { OpenSendInputField } from '@open-send/opensend/types/interfaces/methods'
+import { OPENSEND_PATH_PARAM } from '@open-send/sdk/constants/client'
+import { OPENSEND_INPUTS } from '@open-send/sdk/constants/inputs.generated'
+import { OPENSEND_METHODS } from '@open-send/sdk/constants/methods.generated'
+import type { OpenSendMethod } from '@open-send/sdk/types/interfaces/client'
+import type { OpenSendInputField } from '@open-send/sdk/types/interfaces/methods'
 
 export const kebabOf = (name: string): string =>
   name.replace(CLI_UPPER, (letter) => `-${letter.toLowerCase()}`)

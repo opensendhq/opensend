@@ -1,5 +1,5 @@
 {
-  "name": "@open-send/opensend",
+  "name": "@open-send/sdk",
   "version": "1.0.0",
   "private": true,
   "license": "MIT",

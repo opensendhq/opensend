@@ -123,6 +123,14 @@ export const RELEASE_NO_TOKEN: string = `${RELEASE_NPM_TOKEN_ENV} is empty in en
 
 export const RELEASE_WHOAMI: string[] = ['npm', 'whoami']
 
+export const RELEASE_NPM_MISSING: string = 'E404'
+
+export const releaseNoLogin = (names: string[]): string =>
+  `npm does not have ${names.join(' or ')} yet, and a first version goes out under your own npm login, not the token: npm stages a package that a token creates and puts a public placeholder version, 0.0.0-stage, before yours. Sign in once with npm login, which asks for your second factor, and run this again.`
+
+export const releaseOwnLogin = (names: string[], user: string): string =>
+  `npm does not have ${names.join(' or ')} yet, so the first version goes out under your own login, ${user}, and npm asks for your second factor when it publishes.`
+
 export const RELEASE_TOKEN_REFUSED: string = `npm does not take the ${RELEASE_NPM_TOKEN_ENV} in envless (project sdk, environment prod): it is expired, revoked or mistyped. Make a granular token on npmjs.com with read and write rights on the @open-send scope, and set it again with: envless var set ${RELEASE_NPM_TOKEN_ENV} --workspace bfzli --product opensend --project sdk --env prod`
 
 export const releaseSummary = (

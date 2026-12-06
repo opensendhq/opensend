@@ -16,9 +16,9 @@ import {
 } from '@open-send/cli/constants/cli'
 import { CLI_EXIT_LINES } from '@open-send/cli/constants/cli-copy'
 import { commandMethods, commandOf } from '@open-send/cli/names'
-import { OPENSEND_ERROR_CODES, OPENSEND_VERSION } from '@open-send/opensend/constants/client'
-import { OPENSEND_INPUTS } from '@open-send/opensend/constants/inputs.generated'
-import { OPENSEND_METHODS } from '@open-send/opensend/constants/methods.generated'
+import { OPENSEND_ERROR_CODES, OPENSEND_VERSION } from '@open-send/sdk/constants/client'
+import { OPENSEND_INPUTS } from '@open-send/sdk/constants/inputs.generated'
+import { OPENSEND_METHODS } from '@open-send/sdk/constants/methods.generated'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 

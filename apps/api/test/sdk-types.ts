@@ -1,4 +1,4 @@
-import type { OpenSendInputs, OpenSendOutputs } from '@open-send/opensend'
+import type { OpenSendInputs, OpenSendOutputs } from '@open-send/sdk'
 import type { DashboardInputs, DashboardOutputs } from '#api/types/types/dashboard-trpc'
 
 type Same<Left, Right> = [Left] extends [Right] ? ([Right] extends [Left] ? true : false) : false

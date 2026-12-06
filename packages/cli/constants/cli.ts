@@ -19,8 +19,8 @@ import type {
   CliPageField,
 } from '#cli/types/types/cli'
 import { PRODUCT_PACKAGE_PREFIX, PRODUCT_SLUG } from '@repo/api/constants/product-config'
-import { OPENSEND_FIELD_KINDS } from '@open-send/opensend/constants/methods'
-import type { OpenSendFieldKind } from '@open-send/opensend/types/types/methods'
+import { OPENSEND_FIELD_KINDS } from '@open-send/sdk/constants/methods'
+import type { OpenSendFieldKind } from '@open-send/sdk/types/types/methods'
 
 export const CLI_BIN: string = PRODUCT_SLUG
 

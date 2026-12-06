@@ -1,4 +1,4 @@
-# @open-send/opensend
+# @open-send/sdk
 
 The TypeScript SDK of OpenSend, the open source email platform: send and receive email, and
 manage broadcasts, contacts, templates, automations and webhooks from Node.js, Bun, Deno and
@@ -10,16 +10,16 @@ read your API key: call your own server from the page, and the SDK from there.
 ## Install
 
 ```bash
-npm install @open-send/opensend
+npm install @open-send/sdk
 ```
 
-`bun add @open-send/opensend`, `pnpm add @open-send/opensend` and
-`deno add npm:@open-send/opensend` work the same way.
+`bun add @open-send/sdk`, `pnpm add @open-send/sdk` and
+`deno add npm:@open-send/sdk` work the same way.
 
 ## Send an email
 
 ```ts
-import { OpenSend } from '@open-send/opensend'
+import { OpenSend } from '@open-send/sdk'
 
 const opensend = new OpenSend('os_...')
 
@@ -102,7 +102,7 @@ these:
 ## Webhooks
 
 ```ts
-import { OPENSEND_SIGNATURE_HEADER, verifyWebhook } from '@open-send/opensend'
+import { OPENSEND_SIGNATURE_HEADER, verifyWebhook } from '@open-send/sdk'
 
 const event = await verifyWebhook({
   payload: rawBody,

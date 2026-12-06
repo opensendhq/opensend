@@ -31,7 +31,7 @@
     "cli:pack": "cd ./package && bun pm pack"
   },
   "devDependencies": {
-    "@open-send/opensend": "workspace:*",
+    "@open-send/sdk": "workspace:*",
     "@repo/api": "workspace:*",
     "@repo/tsconfig": "workspace:*",
     "@types/bun": "1.4.2",

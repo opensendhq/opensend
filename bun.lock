@@ -55,7 +55,7 @@
       },
       "devDependencies": {
         "@open-send/cli": "workspace:*",
-        "@open-send/opensend": "workspace:*",
+        "@open-send/sdk": "workspace:*",
         "@repo/tsconfig": "workspace:*",
         "@types/bun": "1.4.2",
         "@types/node": "^22.9.0",
@@ -149,7 +149,7 @@
         "opensend": "./bin/opensend.ts",
       },
       "devDependencies": {
-        "@open-send/opensend": "workspace:*",
+        "@open-send/sdk": "workspace:*",
         "@repo/api": "workspace:*",
         "@repo/tsconfig": "workspace:*",
         "@types/bun": "1.4.2",
@@ -192,7 +192,7 @@
       },
     },
     "packages/opensend": {
-      "name": "@open-send/opensend",
+      "name": "@open-send/sdk",
       "version": "1.0.0",
       "devDependencies": {
         "@repo/tsconfig": "workspace:*",
@@ -536,7 +536,7 @@
 
     "@open-send/cli": ["@open-send/cli@workspace:packages/cli"],
 
-    "@open-send/opensend": ["@open-send/opensend@workspace:packages/opensend"],
+    "@open-send/sdk": ["@open-send/sdk@workspace:packages/opensend"],
 
     "@openrouter/ai-sdk-provider": ["@openrouter/ai-sdk-provider@0.7.5", "", { "dependencies": { "@ai-sdk/provider": "1.1.3", "@ai-sdk/provider-utils": "2.2.8" }, "peerDependencies": { "ai": "4.3.19", "zod": "3.25.67" } }, "sha512-zm8vBhQ+GhxN03Y41xviB0nDa20uN77QnMXsIwDeJPqsul8+KycrYFxY4ulXpumeKxjKyOhfyA7a7CJpcYq2ng=="],
 
@@ -1622,7 +1622,7 @@
 
     "@open-send/cli/@types/node": ["@types/node@22.15.29", "", { "dependencies": { "undici-types": "6.21.0" } }, "sha512-LNdjOkUDlU1RZb8e1kOIUpN1qQUlzGkEtbVNo53vbrwDg5om6oduhm4SiUaPW5ASTXhAiP0jInWG8Qx9fVlOeQ=="],
 
-    "@open-send/opensend/@types/node": ["@types/node@22.15.29", "", { "dependencies": { "undici-types": "6.21.0" } }, "sha512-LNdjOkUDlU1RZb8e1kOIUpN1qQUlzGkEtbVNo53vbrwDg5om6oduhm4SiUaPW5ASTXhAiP0jInWG8Qx9fVlOeQ=="],
+    "@open-send/sdk/@types/node": ["@types/node@22.15.29", "", { "dependencies": { "undici-types": "6.21.0" } }, "sha512-LNdjOkUDlU1RZb8e1kOIUpN1qQUlzGkEtbVNo53vbrwDg5om6oduhm4SiUaPW5ASTXhAiP0jInWG8Qx9fVlOeQ=="],
 
     "@openrouter/ai-sdk-provider/zod": ["zod@3.25.67", "", {}, "sha512-idA2YXwpCdqUSKRCACDE6ItZD9TZzy3OZMtpfLoh6oPR47lipysRrJfjzMqFxQ3uJuUPyUeWe1r9vLH33xO/Qw=="],
 
@@ -1706,7 +1706,7 @@
 
     "@open-send/cli/@types/node/undici-types": ["undici-types@6.21.0", "", {}, "sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ=="],
 
-    "@open-send/opensend/@types/node/undici-types": ["undici-types@6.21.0", "", {}, "sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ=="],
+    "@open-send/sdk/@types/node/undici-types": ["undici-types@6.21.0", "", {}, "sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ=="],
 
     "@react-router/dev/wrangler/@cloudflare/kv-asset-handler": ["@cloudflare/kv-asset-handler@0.4.0", "", { "dependencies": { "mime": "3.0.0" } }, "sha512-+tv3z+SPp+gqTIcImN9o0hqE9xyfQjI1XD9pL6NuKjua9B1y7mNYv0S9cP+QEbA4ppVgGZEmKOvHX5G5Ei1CVA=="],
 

@@ -849,7 +849,7 @@ before the page is public:
   and the name `opensend` is the agent's reading, and the links lead to a page that is not
   there until he makes the repository public.
 - **The SDK and the CLI are built and not published.**
-  `import { OpenSend } from '@open-send/opensend'` and the `opensend` command
+  `import { OpenSend } from '@open-send/sdk'` and the `opensend` command
   (`@open-send/cli`) work from the workspace and not from npm (The SDK and the CLI, below).
 - **SMTP is not built.** The Features menu marks it "Soon".
 - One question on the homepage and one on the Migrate from Resend page say that Resend is a
@@ -3096,7 +3096,7 @@ It has no dependencies, and nothing of the API's code is in it. The command line
 its own, `packages/cli` (The command line, below), built on it.
 
 ```ts
-import { OpenSend } from '@open-send/opensend'
+import { OpenSend } from '@open-send/sdk'
 
 const opensend = new OpenSend('os_...')
 const sent = await opensend.emails.send({ from, to, subject, html }, { idempotencyKey: 'order-1042' })
@@ -3259,12 +3259,17 @@ and builds `package/`: the manifest and README from `prebuild/`, the root `LICEN
 `npm pack --dry-run` (four files). The manifest carries `mcpName` (`sh.opensend/opensend`), which
 the MCP Registry reads from the published package, and `packages/cli/server.json` is the entry
 of the Registry: the hosted server, and the npm package run with `mcp serve`.
-The SDK's name on npm is `@open-send/opensend`: the npm organisation is `open-send`. (On 2026-12-05 the
+The SDK's name on npm is `@open-send/sdk`: the npm organisation is `open-send`. (On 2026-12-05 the
 owner first gave `open-email` and corrected it that evening: "that was a wrong cache".) The
 scope is `PACKAGE_SCOPE` in
-`PRODUCT_CONFIG`, and `PRODUCT_PACKAGE` is the whole name. The command is still `opensend`, the
-key of the MCP server in a client's config is still `opensend`, and the server package is
-`@open-send/opensend-server` with the command `opensend-server`. TypeScript is the only SDK: the
+`PRODUCT_CONFIG`, and `PRODUCT_PACKAGE` is the whole name. The packages are named for what they
+are under the scope: on 2026-12-06 the owner renamed the SDK from `@open-send/opensend` and the
+server from `@open-send/opensend-server` ("the lib is already opensend in the name"). The first
+release run that day had already put `@open-send/opensend` 1.0.0 on npm, and he removed it. The
+command is still `opensend`, the key of the MCP server in a client's config is still `opensend`,
+and the server package is `@open-send/server` with the command `opensend-server`. Do not confuse
+`@open-send/sdk` with `@repo/sdk`, the email infrastructure SDK in `packages/sdk`. TypeScript is
+the only SDK: the
 in-app reference and the catalog offer agents, the command line, cURL and Node.js and nothing
 else.
 
@@ -3302,6 +3307,16 @@ and each version has its changelog entry (The changelog).
    granular one, limited to the `@open-send` scope, with publish rights and the two-factor bypass,
    and the owner sets it with
    `envless var set NPM_TOKEN --workspace bfzli --product opensend --project sdk --env prod`.
+   A package npm does not have yet is the exception: its first version goes out under the
+   owner's own npm login, with no temporary config. The script asks npm whether each package
+   exists before the long checks, and when one is new it asks `npm whoami` under his own login
+   and stops with the way in (`npm login`, which asks for his second factor) when he is not
+   signed in. npm then asks for the second factor again as it publishes. The token is not used
+   for it, because npm staged the package that the token created on 2026-12-06 and put a public
+   placeholder version, `0.0.0-stage`, before 1.0.0, which a direct publish never makes. npm
+   plans to end direct publishing with a two-factor bypass token in January 2027 (the token will
+   only stage, and a maintainer approves with his second factor): from then on every version has
+   to go out the way a first one does, or be staged and approved.
    Agents cannot publish: `scripts/deploy-guard.jq` refuses `release:publish`, `--publish` on the
    release script, any command naming `NPM_TOKEN`, the `sdk` project of envless, and `publish`,
    `unpublish`, `deprecate`, `dist-tag` and `mcp-publisher publish` or `login`, whatever runs them.
@@ -4304,7 +4319,7 @@ the engine at all (`mail_failed`).
 **The package.** `bun run server:npm` in `apps/server` builds the web app in its portable form
 and writes `package/`: the whole server as one bundle (`server.js`), the built site, the
 migrations, and the manifest and README of `prebuild/`. `bun run server:pack` makes
-`package/open-send-opensend-server-<version>.tgz`. The engine is an optional peer, so a server that
+`package/open-send-server-<version>.tgz`. The engine is an optional peer, so a server that
 sends through the platform installs one package and one that sends by itself installs two.
 Neither package is published, and only the owner publishes.
 

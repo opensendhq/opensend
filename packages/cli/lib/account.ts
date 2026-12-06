@@ -47,10 +47,10 @@ import type {
   CliProfileRow,
   CliWhoami,
 } from '#cli/types/types/cli'
-import { OPENSEND_DEFAULT_URL, OPENSEND_URL_ENV } from '@open-send/opensend/constants/client'
-import { OPENSEND_METHODS } from '@open-send/opensend/constants/methods.generated'
-import { sent } from '@open-send/opensend/request'
-import type { OpenSendConfig } from '@open-send/opensend/types/interfaces/client'
+import { OPENSEND_DEFAULT_URL, OPENSEND_URL_ENV } from '@open-send/sdk/constants/client'
+import { OPENSEND_METHODS } from '@open-send/sdk/constants/methods.generated'
+import { sent } from '@open-send/sdk/request'
+import type { OpenSendConfig } from '@open-send/sdk/types/interfaces/client'
 
 const accountOf = async (config: OpenSendConfig): Promise<CliAccount> => {
   const method = OPENSEND_METHODS.find((candidate) => candidate.name === CLI_ACCOUNT_METHOD)

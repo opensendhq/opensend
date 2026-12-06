@@ -9,7 +9,7 @@ import type {
   DashboardDocsResourceCopy,
   DashboardDocsStarterPick,
 } from '#api/types/interfaces/dashboard-docs'
-import type { OpenSendErrorCodes } from '@open-send/opensend/types/interfaces/client'
+import type { OpenSendErrorCodes } from '@open-send/sdk/types/interfaces/client'
 import type {
   DashboardErrorCode,
   DashboardNamespace,

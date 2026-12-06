@@ -24,9 +24,9 @@ import {
   OPENSEND_TIMEOUT_MS,
   OPENSEND_TRAILING_SLASHES,
   OPENSEND_URL_ENV,
-} from '@open-send/opensend/constants/client'
-import type { OpenSendConfig } from '@open-send/opensend/types/interfaces/client'
-import type { OpenSendFetch } from '@open-send/opensend/types/types/client'
+} from '@open-send/sdk/constants/client'
+import type { OpenSendConfig } from '@open-send/sdk/types/interfaces/client'
+import type { OpenSendFetch } from '@open-send/sdk/types/types/client'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { PRODUCT_SITE_URL } from '@repo/api/constants/product-config'
 

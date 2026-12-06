@@ -87,7 +87,7 @@ import {
   OPENSEND_TIMEOUT_MS,
   OPENSEND_URL_ENV,
   OPENSEND_VERSION,
-} from '@open-send/opensend/constants/client'
+} from '@open-send/sdk/constants/client'
 import { DASHBOARD_SDK_NODE_FLOOR } from '#api/constants/dashboard-sdk'
 
 const pretty = (value: unknown): string => JSON.stringify(value, null, DASHBOARD_DOCS_INDENT)

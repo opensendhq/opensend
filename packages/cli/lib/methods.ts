@@ -15,9 +15,9 @@ import { everyPage } from '#cli/lib/paging'
 import { addressFor, sessionOf } from '#cli/lib/session'
 import type { CliIo, CliParsed } from '#cli/types/interfaces/cli'
 import type { CliDryRun } from '#cli/types/types/cli'
-import { OPENSEND_EFFECTS } from '@open-send/opensend/constants/methods'
-import { requestOf, sent } from '@open-send/opensend/request'
-import type { OpenSendMethod } from '@open-send/opensend/types/interfaces/client'
+import { OPENSEND_EFFECTS } from '@open-send/sdk/constants/methods'
+import { requestOf, sent } from '@open-send/sdk/request'
+import type { OpenSendMethod } from '@open-send/sdk/types/interfaces/client'
 
 export const jsonOf = (io: CliIo, parsed: CliParsed): boolean =>
   has(parsed, CLI_FLAGS.JSON) || io.tty !== true
