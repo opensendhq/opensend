@@ -104,9 +104,6 @@ export const CLI_HELP_USAGE: string[] = [
 
 export const CLI_CONFIG_BUSY: string = 'Another command is changing the saved profiles. Try again.'
 
-export const CLI_HTTP_REFUSED: string =
-  'The address must use https. Plain http is only for this computer (localhost).'
-
 export const cliProfileNameBad = (name: string): string =>
   `${name} is not a profile name. Use letters, digits, dots, dashes and underscores.`
 
@@ -242,9 +239,18 @@ export const cliServing = (address: string): string =>
   `Serving the ${PRODUCT_NAME} tools of ${address} over standard input and output.`
 
 export const cliMcpPathNote = (command: string): string =>
-  `If the app cannot find ${command}, write its full path instead, which command -v ${command} prints.`
+  `The app finds ${command} in the folders of its PATH, as your shell does. If it cannot find it, start the app from a terminal where ${command} runs.`
 
 export const CLI_MCP_FULL_PATHS_NOTE: string = `${CLI_BIN} is not installed as a command, so this setup names the program and the script by their full paths, which change when either is upgraded. Install it with npm install --global ${CLI_PACKAGE}, then print the setup again.`
+
+export const cliMcpPinnedNote = (client: string): string =>
+  `${client} does not look in the folders your shell does, so this setup names the program and the script by their full paths. Those change when Node.js or the command line is upgraded: print the setup again after an upgrade.`
+
+export const cliMcpNpxNote = (client: string): string =>
+  `${client} does not look in the folders your shell does, so it may not find npx. If it cannot start the server, install the command line with npm install --global ${CLI_PACKAGE}, then print the setup again.`
+
+export const cliAddressRefused = (address: string): string =>
+  `${address} is not an address the command line can use. Give the whole address of the API, starting with https://, or with http:// on this computer.`
 
 export const cliFailureLines = (failure: CliFailure): string[] => [
   `${CLI_ERROR_PREFIX}${failure.message}`,

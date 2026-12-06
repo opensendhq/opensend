@@ -14,6 +14,7 @@
     "./run": "./lib/run.ts",
     "./help": "./lib/help.ts",
     "./names": "./lib/names.ts",
+    "./prompt": "./lib/prompt.ts",
     "./constants/*": "./constants/*.ts",
     "./types/*": "./types/*.ts",
     "./package.json": "./package.json"
@@ -26,7 +27,7 @@
     "cli:remove": "rm -rf ./package",
     "cli:create-package": "mkdir package",
     "cli:copy": "cp -R ./prebuild/. ./package && cp ../../LICENSE ./package/LICENSE",
-    "cli:bundle": "bun build bin/opensend.ts --target=node --banner='#!/usr/bin/env node' --outfile=package/opensend.js && chmod 755 ./package/opensend.js",
+    "cli:bundle": "bun build bin/opensend.ts --target=node --minify-whitespace --minify-syntax --banner='#!/usr/bin/env node' --outfile=package/opensend.js && chmod 755 ./package/opensend.js",
     "cli:npm": "bun run typecheck && (cd ../../apps/api && bun test --timeout 30000 test/cli.test.ts) && bun run cli:remove && bun run cli:create-package && bun run cli:copy && bun run cli:bundle && (cd package && npm pack --dry-run)"
   },
   "devDependencies": {

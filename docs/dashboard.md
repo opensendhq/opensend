@@ -4515,9 +4515,37 @@ the service whether or not an owner was made, and says how to make one. A wrong 
 longer stops it either. `INSTALL_ROOT` puts everything under another folder, which is how the
 tests run it.
 
+**In containers.** The owner chose "Docker image first" on 2026-12-06, and three files in
+`apps/server/deploy` are that way: `Dockerfile`, `compose.yaml` and `docker-entrypoint.sh`.
+
+- **The image** is built from the repository, in two stages. The first installs the workspace
+  and runs `bun run server:build` in `apps/server`, which is `server:npm` without the typecheck
+  and the tests. The second holds Bun, the package that build made, placed where npm would put
+  it (`/opt/<product>/node_modules/<package>`), and the start script under the name of the
+  server's command, so `docker compose exec <product> <command> owner you@example.com` is the
+  same command as on a Linux server. It runs as the image's own user and not as root, keeps
+  everything in `/data`, and has a health check that asks `/v1/health`. `.dockerignore` at the
+  root keeps the build to the 37 MB the repository tracks.
+- **The engine is a build argument.** `ENGINE_PACKAGE` names what `bun add` installs beside the
+  server. It is empty until the engine is published, and the image then sends through the
+  platform with `NEXTMAIL_API_KEY`, or says that sending is not connected. That is the order
+  the owner gave for a new server: the platform first, the engine as the other choice.
+- **The start script makes the secret.** With no `AUTH_SECRET` it writes one to
+  `/data/auth-secret` at the first start, readable by the server's user only, and hands the
+  same one to every later start and every command, so nobody has to invent a secret to try the
+  image. A secret that is given is used, and then no file is written.
+- **The group** (`compose.yaml`) is three containers: the server, Caddy in front of it for
+  `https`, and a third from the server's image that copies Caddy's certificate to where the
+  engine reads it, as the timer does on a Linux server (`<command> certificate <name>`: the
+  newest certificate and its key, again every twelve hours). It runs as root, because Caddy's
+  files are root's, and it sees two volumes and nothing else. `SERVER_NAME` is the one value
+  the group needs: `SERVER_NAME=mail.example.com docker compose up -d --build`. An upgrade is
+  the same command on a newer copy of the repository. The data, the secret and the proxy's
+  certificates are in named volumes and outlive the containers.
+
 Checked, on one machine:
 
-- `bun test` in `apps/server` (30 tests): the settings, the database file and its migrations,
+- `bun test` in `apps/server` (35 tests): the settings, the database file and its migrations,
   the file folder, the API and the site on one address, a page made at build time served as
   itself with the empty shell for every other path, the owner made at setup signing in with
   a password and still there after a restart on the same folder and port, who owns the server
@@ -4577,6 +4605,20 @@ Checked, on one machine:
     at a terminal and made the account. After a reboot everything was up.
   - The service held about 75 MB of memory once settled and 140 MB at its peak, the installed
     packages took 68 MB of disk, and the whole server used 1.3 GB of its disk.
+- By hand the same day, in containers: Docker 29 in a third virtual machine (3 CPUs, 4 GB).
+  The image built from the repository in under two minutes and is 318 MB, or 363 MB with the
+  engine. `docker compose up -d --build` started the three containers. The server answered
+  through Caddy on 443 with 80 sent there, ran as the image's own user, had made its secret,
+  and the engine answered on port 25 with STARTTLS from the copied certificate. The owner was
+  made with `docker compose exec` at a terminal, signed in, and a test key sent an email that
+  ended `delivered`. After the containers were removed and made again, the secret, the owner
+  and the data were still there. Without the engine the same image started, said that sending
+  and receiving are not connected, and listened on no mail port. The server's container held
+  about 100 MB of memory.
+- The same tests cover the start script of the container: it parses in `sh`
+  and `bash`, makes a secret once and hands the same one to a later command, writes none when
+  one is given, and copies the newest of two certificates with its own key. The image and the
+  group are held to the names the program uses.
 
 Not proven, or not built:
 
@@ -4585,6 +4627,9 @@ Not proven, or not built:
   another mail server, a host's own way of handing over user data, an x86 server and npm
   itself are still untried. `upgrade` took a newer version from the stand-in, and needs the
   packages to be published before it can take one from npm.
+- **No image is published.** The image is built from the repository, so the group of
+  containers starts for whoever has the source, and the repository is not public yet. Which
+  registry an image is pulled from, and under which name, is the owner's to choose.
 - **A forgotten password is the operator's to reset**, with `password <email>` on the server.
   Nothing emails a reset, and an account that signs in by code cannot give itself a password.
 - **An invitation link does not prove an address.** Whoever the owner hands a link to becomes

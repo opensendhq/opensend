@@ -1,4 +1,5 @@
 import type {
+  CloudflareAccessPaths,
   GithubApiPaths,
   GoogleDnsPaths,
   ResendApiPaths,
@@ -16,6 +17,10 @@ export const GITHUB_API_PATHS: GithubApiPaths = {
 export const TURNSTILE_PATHS: TurnstilePaths = {
   SITEVERIFY: '/turnstile/v0/siteverify',
   SCRIPT: '/turnstile/v0/api.js',
+}
+
+export const CLOUDFLARE_ACCESS_PATHS: CloudflareAccessPaths = {
+  CERTS: '/cdn-cgi/access/certs',
 }
 
 export const RESEND_API_PATHS: ResendApiPaths = {

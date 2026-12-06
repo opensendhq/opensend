@@ -25,18 +25,26 @@ const nextOf = (
   return typeof id === 'string' ? { [field]: id } : null
 }
 
+const namesOf = (method: OpenSendMethod): Set<string> =>
+  new Set(fieldsOf(method).map((field) => field.name))
+
+export const firstPageOf = (
+  method: OpenSendMethod,
+  input: Record<string, unknown>,
+): Record<string, unknown> =>
+  namesOf(method).has(CLI_PAGE_FIELDS.LIMIT) && input[CLI_PAGE_FIELDS.LIMIT] === undefined
+    ? { ...input, [CLI_PAGE_FIELDS.LIMIT]: CLI_PAGE_LIMIT }
+    : input
+
 export const everyPage = async (
   call: (input: Record<string, unknown>) => Promise<unknown>,
   method: OpenSendMethod,
   input: Record<string, unknown>,
   max: number,
 ): Promise<unknown> => {
-  const names = new Set(fieldsOf(method).map((field) => field.name))
+  const names = namesOf(method)
   const field = CLI_PAGE_ORDER.find((candidate) => names.has(candidate))
-  const sized =
-    names.has(CLI_PAGE_FIELDS.LIMIT) && input[CLI_PAGE_FIELDS.LIMIT] === undefined
-      ? { ...input, [CLI_PAGE_FIELDS.LIMIT]: CLI_PAGE_LIMIT }
-      : input
+  const sized = firstPageOf(method, input)
   const first = await call(sized)
   if (field === undefined || !isList(first)) return first
   const base = Object.fromEntries(

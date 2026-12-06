@@ -24,7 +24,8 @@ opensend login
 
 It opens the dashboard in your browser. You pick the workspace and the access, `full` or
 `sending`, and a key made for this computer is saved as a profile in
-`~/.config/opensend/config.json`, which only you can read. Keep one profile for each
+`~/.config/opensend/config.json`, which only you can read. When `XDG_CONFIG_HOME` holds a full
+path, the file moves to `$XDG_CONFIG_HOME/opensend/config.json`. Keep one profile for each
 workspace or server, and pick one with `--profile`.
 
 - `--no-browser` prints the address to open instead of opening it.
@@ -66,8 +67,11 @@ opensend mcp serve
 `mcp serve` speaks MCP over standard input and output with the key of your profile, so the
 settings of the agent hold no key. `mcp config <client>` prints the setup for Claude Code,
 Claude Desktop, Cursor, VS Code, Codex and Gemini CLI. The setup names the `opensend` command
-when it is installed, and `npx -y @open-send/cli` when you ran it with npx. An agent can also
-connect to the hosted server at `https://api.opensend.sh/v1/mcp` and sign in from the browser.
+when it is installed, and `npx -y @open-send/cli` when you ran it with npx or bunx. Claude
+Desktop does not look in the folders your shell does, so its setup names Node.js and the
+command line by their full paths instead: print it again after you upgrade either. An agent
+can also connect to the hosted server at `https://api.opensend.sh/v1/mcp` and sign in from the
+browser.
 
 ## Exit codes
 
@@ -83,8 +87,8 @@ connect to the hosted server at `https://api.opensend.sh/v1/mcp` and sign in fro
 | 7 | A removal was not confirmed, so nothing was removed. |
 | 130 | You stopped it with Ctrl-C. |
 
-With `--json`, an error is one JSON object, `{ "error": { ... } }`, with its code, message,
-HTTP status and request id.
+With `--json`, an error goes to standard error as one JSON object, `{ "error": { ... } }`,
+with its code, message, HTTP status and request id.
 
 ## Versions
 

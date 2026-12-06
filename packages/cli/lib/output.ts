@@ -6,6 +6,7 @@ import {
   CLI_DELETED_FIELD,
   CLI_DELETE_CODE,
   CLI_ELLIPSIS,
+  CLI_HEX_RADIX,
   CLI_HIDDEN_COLUMNS,
   CLI_ID_FIELD,
   CLI_INDENT,
@@ -19,6 +20,9 @@ import {
   CLI_TABLE_MAX_COLUMNS,
   CLI_TABLE_SAMPLE,
   CLI_TABLE_SPACER,
+  CLI_UNICODE_ESCAPE,
+  CLI_UNICODE_ESCAPE_DIGITS,
+  CLI_UNICODE_ESCAPE_PAD,
   CLI_UNSEEN,
   CLI_WHOLE_WORD_MAX,
   CLI_WIDE,
@@ -31,9 +35,6 @@ import { CLI_NOTHING, cliItems, cliMore, cliRemoved } from '#cli/constants/cli-c
 import { kebabOf } from '#cli/lib/names'
 import { isList, isRecord } from '#cli/lib/values'
 import type { CliIo, CliWideRange } from '#cli/types/interfaces/cli'
-
-export const printJson = (io: CliIo, value: unknown): void =>
-  io.out(JSON.stringify(value, null, CLI_INDENT))
 
 export const widthOf = (io: CliIo): number =>
   io.columns !== undefined && io.columns > 0 ? io.columns : CLI_DEFAULT_COLUMNS
@@ -54,6 +55,27 @@ export const cleanText = (text: string): string => {
   }
   return clean
 }
+
+const hiddenInJson = (code: number): boolean =>
+  within(CLI_UNSEEN, code) || (code >= CLI_DELETE_CODE && code < CLI_C1_TO)
+
+export const jsonText = (value: unknown): string => {
+  const text = JSON.stringify(value, null, CLI_INDENT) ?? String(value)
+  let safe = ''
+  let from = 0
+  for (let index = 0; index < text.length; index += 1) {
+    const code = text.charCodeAt(index)
+    if (!hiddenInJson(code)) continue
+    const digits = code
+      .toString(CLI_HEX_RADIX)
+      .padStart(CLI_UNICODE_ESCAPE_DIGITS, CLI_UNICODE_ESCAPE_PAD)
+    safe += `${text.slice(from, index)}${CLI_UNICODE_ESCAPE}${digits}`
+    from = index + 1
+  }
+  return from === 0 ? text : `${safe}${text.slice(from)}`
+}
+
+export const printJson = (io: CliIo, value: unknown): void => io.out(jsonText(value))
 
 const columnsOfChar = (char: string): number => {
   const code = pointOf(char)

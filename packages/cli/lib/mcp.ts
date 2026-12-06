@@ -2,6 +2,7 @@ import {
   CLI_ACCEPTED_STATUS,
   CLI_AGENT,
   CLI_BIN,
+  CLI_BUNX_PREFIX,
   CLI_CLIENT_COLUMNS,
   CLI_COMMANDS,
   CLI_FLAGS,
@@ -25,7 +26,9 @@ import {
   CLI_MCP_USAGE,
   CLI_NO_STDIN,
   CLI_RPC_PARSE_MESSAGE,
+  cliMcpNpxNote,
   cliMcpPathNote,
+  cliMcpPinnedNote,
   cliNoProfile,
   cliRedirected,
   cliServing,
@@ -44,12 +47,14 @@ import { isRecord } from '#cli/lib/values'
 import type {
   CliIo,
   CliLauncher,
+  CliMcpClient,
   CliParsed,
   CliRpcFault,
 } from '#cli/types/interfaces/cli'
 import type { CliClientRow, CliToolRow } from '#cli/types/types/cli'
 import {
   OPENSEND_NETWORK_MESSAGE,
+  OPENSEND_TIMEOUT_MESSAGE,
   OPENSEND_UNEXPECTED_MESSAGE,
 } from '@open-send/sdk/constants/client'
 import type { OpenSendConfig } from '@open-send/sdk/types/interfaces/client'
@@ -85,6 +90,7 @@ export const forwarded = async (
   }
   const id = isRecord(message) && message.id !== undefined ? message.id : null
   const notice = isRecord(message) && message.id === undefined
+  const timeout = AbortSignal.timeout(config.timeoutMs)
   try {
     const answer = await config.fetch(`${config.baseUrl}${API_PATHS.DASHBOARD_MCP}`, {
       method: CLI_POST_VERB,
@@ -96,7 +102,7 @@ export const forwarded = async (
       },
       body: text,
       redirect: CLI_REDIRECT,
-      signal: AbortSignal.timeout(config.timeoutMs),
+      signal: timeout,
     })
     if (answer.status === CLI_ACCEPTED_STATUS) return null
     const body = await answer.text()
@@ -105,7 +111,9 @@ export const forwarded = async (
     const refusal = redirected(answer) ? cliRedirected(config.baseUrl) : refusalOf(body)
     return faultOf(id, CLI_RPC_SERVER_ERROR, refusal)
   } catch {
-    return notice ? null : faultOf(id, CLI_RPC_SERVER_ERROR, OPENSEND_NETWORK_MESSAGE)
+    if (notice) return null
+    const reason = timeout.aborted ? OPENSEND_TIMEOUT_MESSAGE : OPENSEND_NETWORK_MESSAGE
+    return faultOf(id, CLI_RPC_SERVER_ERROR, reason)
   }
 }
 
@@ -144,15 +152,32 @@ const installed = (io: CliIo): boolean =>
     .filter((folder) => folder !== '' && !folder.split(sep).includes(CLI_NODE_MODULES))
     .some((folder) => existsSync(join(folder, CLI_BIN)))
 
-const launcherOf = (io: CliIo): CliLauncher => {
+const temporary = (io: CliIo, script: string): boolean => {
+  const folders = script.split(sep)
+  return (
+    folders.includes(CLI_NPX_CACHE) ||
+    folders.some((folder) => folder.startsWith(CLI_BUNX_PREFIX)) ||
+    (io.temp !== undefined && script.startsWith(`${io.temp}${sep}`))
+  )
+}
+
+const launcherOf = (io: CliIo, client: CliMcpClient): CliLauncher => {
   const script = io.self?.args[0]
-  if (!io.self || script === undefined || installed(io)) {
+  if (!io.self || script === undefined || (client.inheritsPath && installed(io))) {
     return { command: CLI_BIN, args: [], note: cliMcpPathNote(CLI_BIN) }
   }
-  if (script.split(sep).includes(CLI_NPX_CACHE)) {
-    return { command: CLI_NPX, args: [CLI_NPX_YES, CLI_PACKAGE], note: cliMcpPathNote(CLI_NPX) }
+  if (temporary(io, script)) {
+    return {
+      command: CLI_NPX,
+      args: [CLI_NPX_YES, CLI_PACKAGE],
+      note: client.inheritsPath ? cliMcpPathNote(CLI_NPX) : cliMcpNpxNote(client.name),
+    }
   }
-  return { command: io.self.command, args: io.self.args, note: CLI_MCP_FULL_PATHS_NOTE }
+  return {
+    command: io.self.command,
+    args: io.self.args,
+    note: client.inheritsPath ? CLI_MCP_FULL_PATHS_NOTE : cliMcpPinnedNote(client.name),
+  }
 }
 
 const printSetup = async (
@@ -176,7 +201,7 @@ const printSetup = async (
   if (profile !== undefined && !profileNamed(await readConfig(io), profile)) {
     throw usageError(cliNoProfile(profile))
   }
-  const launcher = launcherOf(io)
+  const launcher = launcherOf(io, entry)
   const args = [
     ...launcher.args,
     ...CLI_MCP_SERVE_ARGS,

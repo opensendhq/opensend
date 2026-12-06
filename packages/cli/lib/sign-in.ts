@@ -124,6 +124,7 @@ const posted = async (
   type: string,
   body: string,
 ): Promise<CliPosted> => {
+  const origin = new URL(url).origin
   let answer: Response
   try {
     answer = await fetcher(url, {
@@ -133,11 +134,9 @@ const posted = async (
       redirect: CLI_REDIRECT,
     })
   } catch {
-    throw new CliError(cliLoginUnreachable(new URL(url).origin), CLI_EXITS.UNREACHABLE)
+    throw new CliError(cliLoginUnreachable(origin), CLI_EXITS.UNREACHABLE)
   }
-  if (redirected(answer)) {
-    throw new CliError(cliLoginRedirected(new URL(url).origin), CLI_EXITS.UNREACHABLE)
-  }
+  if (redirected(answer)) throw new CliError(cliLoginRedirected(origin), CLI_EXITS.UNREACHABLE)
   return { status: answer.status, body: await answer.json().catch(() => null) }
 }
 

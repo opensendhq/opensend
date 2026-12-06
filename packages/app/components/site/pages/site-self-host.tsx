@@ -25,6 +25,7 @@ import {
   SITE_SELF_HOST_PATH_STEPS,
   SITE_SELF_HOST_STEP_IDS,
   SITE_SELF_HOST_STEPS,
+  SITE_SELF_HOST_TRIO_CLASS,
   siteSelfHostDomain,
   siteSelfHostQuestions,
   siteSelfHostSecret,
@@ -35,6 +36,7 @@ import {
   ArrowRight,
   CheckCircle,
   Cloud,
+  Cube,
   DownloadSimple,
   Engine,
   Equals,
@@ -97,7 +99,7 @@ export function SiteSelfHost() {
           lead={m['site.selfHost.installLead']()}
           rest={m['site.selfHost.installRest']()}
         />
-        <ul className={cn(HOMEPAGE_INSET_CLASS, SITE_SELF_HOST_PAIR_CLASS)}>
+        <ul className={cn(HOMEPAGE_INSET_CLASS, SITE_SELF_HOST_TRIO_CLASS)}>
           <li className="grid min-w-0">
             <StripCard
               ticks
@@ -122,6 +124,17 @@ export function SiteSelfHost() {
             >
               <p>{m['site.selfHost.installBootBody']()}</p>
               <HomepageHostChips className="text-foreground mt-4" />
+            </StripCard>
+          </li>
+          <li className="grid min-w-0">
+            <StripCard
+              ticks
+              tone={FEATURE_TONES.NEUTRAL}
+              label={m['site.selfHost.installDockerLabel']()}
+              mark={<Cube aria-hidden />}
+              title={m['site.selfHost.installDockerTitle']()}
+            >
+              <p>{m['site.selfHost.installDockerBody']()}</p>
             </StripCard>
           </li>
         </ul>

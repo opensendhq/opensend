@@ -4,6 +4,7 @@ import {
   cliConfirm,
   cliFlagNotNumber,
   cliNeedsYes,
+  cliRedirected,
 } from '#cli/constants/cli-copy'
 import { has, lastOf } from '#cli/lib/args'
 import { CliError, usageError } from '#cli/lib/failure'
@@ -11,12 +12,12 @@ import { printMethodHelp } from '#cli/lib/help'
 import { inputOf } from '#cli/lib/input'
 import { commandOf, kebabOf } from '#cli/lib/names'
 import { printAnswer, printJson } from '#cli/lib/output'
-import { everyPage } from '#cli/lib/paging'
-import { addressFor, sessionOf } from '#cli/lib/session'
+import { everyPage, firstPageOf } from '#cli/lib/paging'
+import { addressFor, called, sessionOf } from '#cli/lib/session'
 import type { CliIo, CliParsed } from '#cli/types/interfaces/cli'
 import type { CliDryRun } from '#cli/types/types/cli'
 import { OPENSEND_EFFECTS } from '@open-send/sdk/constants/methods'
-import { requestOf, sent } from '@open-send/sdk/request'
+import { requestOf } from '@open-send/sdk/request'
 import type { OpenSendMethod } from '@open-send/sdk/types/interfaces/client'
 
 export const jsonOf = (io: CliIo, parsed: CliParsed): boolean =>
@@ -84,8 +85,11 @@ export const runMethod = async (
     return
   }
   const input = await inputOf(io, method, parsed)
+  const paging = has(parsed, CLI_FLAGS.ALL) || lastOf(parsed, CLI_FLAGS.MAX) !== undefined
+  const max = maxOf(parsed)
   if (has(parsed, CLI_FLAGS.DRY_RUN)) {
-    printDryRun(io, dryRunOf(await addressFor(io, parsed), method, input), json)
+    const shown = paging ? firstPageOf(method, input) : input
+    printDryRun(io, dryRunOf(await addressFor(io, parsed), method, shown), json)
     return
   }
   const session = await sessionOf(io, parsed)
@@ -100,8 +104,7 @@ export const runMethod = async (
     )
   }
   const call = (given: Record<string, unknown>): Promise<unknown> =>
-    sent(session.config, method, [given])
-  const paging = has(parsed, CLI_FLAGS.ALL) || lastOf(parsed, CLI_FLAGS.MAX) !== undefined
-  const answer = paging ? await everyPage(call, method, input, maxOf(parsed)) : await call(input)
+    called(session.config, method, [given], cliRedirected)
+  const answer = paging ? await everyPage(call, method, input, max) : await call(input)
   printAnswer(io, answer, json)
 }

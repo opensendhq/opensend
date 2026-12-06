@@ -8,7 +8,10 @@ import {
 import type { CliFailure } from '#cli/types/interfaces/cli'
 import type { CliExit } from '#cli/types/types/cli'
 import { OpenSendError } from '@open-send/sdk'
-import { OPENSEND_ERROR_CODES } from '@open-send/sdk/constants/client'
+import {
+  OPENSEND_ERROR_CODES,
+  OPENSEND_REDIRECT_STATUSES,
+} from '@open-send/sdk/constants/client'
 
 export class CliError extends Error {
   readonly exit: CliExit
@@ -21,9 +24,20 @@ export class CliError extends Error {
 
 export const usageError = (message: string): CliError => new CliError(message, CLI_EXITS.USAGE)
 
+const isRedirect = (cause: OpenSendError): boolean =>
+  cause.code === OPENSEND_ERROR_CODES.UNEXPECTED &&
+  cause.status !== null &&
+  OPENSEND_REDIRECT_STATUSES.includes(cause.status)
+
+export const redirectedAt = (cause: unknown, line: string): unknown =>
+  cause instanceof OpenSendError && isRedirect(cause)
+    ? new CliError(line, CLI_EXITS.UNREACHABLE)
+    : cause
+
 const sdkExitOf = (cause: OpenSendError): CliExit => {
   if (cause.code === OPENSEND_ERROR_CODES.MISSING_KEY) return CLI_EXITS.AUTH
   if (cause.code === OPENSEND_ERROR_CODES.MISSING_PARAMETER) return CLI_EXITS.USAGE
+  if (isRedirect(cause)) return CLI_EXITS.UNREACHABLE
   const byStatus = cause.status === null ? undefined : CLI_STATUS_EXITS[cause.status]
   if (byStatus !== undefined) return byStatus
   if (cause.code === OPENSEND_ERROR_CODES.NETWORK || cause.code === OPENSEND_ERROR_CODES.TIMEOUT) {

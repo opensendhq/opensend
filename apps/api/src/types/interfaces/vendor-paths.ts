@@ -11,6 +11,10 @@ export interface TurnstilePaths {
   SCRIPT: '/turnstile/v0/api.js'
 }
 
+export interface CloudflareAccessPaths {
+  CERTS: '/cdn-cgi/access/certs'
+}
+
 export interface ResendApiPaths {
   API_KEYS: '/api-keys'
   DOMAINS: '/domains'

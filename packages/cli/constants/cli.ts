@@ -367,6 +367,8 @@ export const CLI_DEFAULT_OPENER: string[] = ['xdg-open']
 
 export const CLI_ENTER_KEYS: string[] = ['\r', '\n']
 
+export const CLI_LINE_END: string = '\n'
+
 export const CLI_END_KEY: string = '\u0004'
 
 export const CLI_ESCAPE_KEY: string = '\u001b'
@@ -420,10 +422,6 @@ export const CLI_PIPE_CLOSED: string = 'EPIPE'
 
 export const CLI_PROFILE_NAME: RegExp = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
 
-export const CLI_HTTP_SCHEME: string = 'http:'
-
-export const CLI_LOOPBACK_NAMES: string[] = ['localhost', '127.0.0.1', '[::1]']
-
 export const CLI_RETRY_STATUSES: number[] = [429, 502, 503, 504]
 
 export const CLI_RETRY_TRIES: number = 3
@@ -469,6 +467,16 @@ export const CLI_NPX: string = 'npx'
 export const CLI_NPX_CACHE: string = '_npx'
 
 export const CLI_NPX_YES: string = '-y'
+
+export const CLI_BUNX_PREFIX: string = 'bunx-'
+
+export const CLI_UNICODE_ESCAPE: string = '\\u'
+
+export const CLI_HEX_RADIX: number = 16
+
+export const CLI_UNICODE_ESCAPE_DIGITS: number = 4
+
+export const CLI_UNICODE_ESCAPE_PAD: string = '0'
 
 export const CLI_SHELL_SAFE: RegExp = /^[\w./:=@%+,-]+$/
 

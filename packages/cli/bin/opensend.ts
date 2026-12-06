@@ -1,79 +1,15 @@
-import {
-  CLI_DEFAULT_OPENER,
-  CLI_END_KEY,
-  CLI_ENTER_KEYS,
-  CLI_ERASE_KEYS,
-  CLI_ESCAPE_END,
-  CLI_ESCAPE_KEY,
-  CLI_EXITS,
-  CLI_INTERRUPT_KEY,
-  CLI_OPENERS,
-  CLI_PIPE_CLOSED,
-  CLI_PRINTABLE_FROM,
-} from '#cli/constants/cli'
+import { CLI_DEFAULT_OPENER, CLI_EXITS, CLI_OPENERS, CLI_PIPE_CLOSED } from '#cli/constants/cli'
+import { asking, askingSecret } from '#cli/lib/prompt'
 import { runCli } from '#cli/lib/run'
 import { spawn } from 'node:child_process'
 import { realpathSync } from 'node:fs'
-import { homedir, hostname } from 'node:os'
+import { homedir, hostname, tmpdir } from 'node:os'
 import { createInterface } from 'node:readline'
 
 const interrupted = (): never => {
   process.stderr.write('\n')
   process.exit(CLI_EXITS.INTERRUPTED)
 }
-
-const ask = (question: string): Promise<string> =>
-  new Promise((resolve) => {
-    const lines = createInterface({ input: process.stdin, output: process.stderr })
-    const answered: string[] = []
-    lines.on('SIGINT', interrupted)
-    lines.on('close', () => resolve(answered[0] ?? ''))
-    lines.question(question, (answer) => {
-      answered.push(answer)
-      lines.close()
-    })
-  })
-
-const askSecret = (question: string): Promise<string> =>
-  new Promise((resolve) => {
-    const input = process.stdin
-    process.stderr.write(question)
-    input.setRawMode(true)
-    input.setEncoding('utf8')
-    input.resume()
-    let typed = ''
-    let escaping = false
-    const done = (): void => {
-      input.setRawMode(false)
-      input.pause()
-      input.off('data', heard)
-      process.stderr.write('\n')
-      resolve(typed)
-    }
-    const heard = (chunk: string): void => {
-      for (const key of chunk) {
-        if (key === CLI_INTERRUPT_KEY) {
-          input.setRawMode(false)
-          interrupted()
-        }
-        if (escaping) {
-          escaping = !CLI_ESCAPE_END.test(key)
-          continue
-        }
-        if (key === CLI_ESCAPE_KEY) {
-          escaping = true
-          continue
-        }
-        if (CLI_ENTER_KEYS.includes(key) || key === CLI_END_KEY) {
-          done()
-          return
-        }
-        if (CLI_ERASE_KEYS.includes(key)) typed = typed.slice(0, -1)
-        else if ((key.codePointAt(0) ?? 0) >= CLI_PRINTABLE_FROM) typed = `${typed}${key}`
-      }
-    }
-    input.on('data', heard)
-  })
 
 const read = async (): Promise<string> => {
   const chunks: Buffer[] = []
@@ -97,6 +33,14 @@ const openUrl = (url: string): Promise<boolean> =>
     })
   })
 
+const realTemp = (): string => {
+  try {
+    return realpathSync(tmpdir())
+  } catch {
+    return tmpdir()
+  }
+}
+
 const script = process.argv[1]
 
 process.stdout.on('error', (cause: NodeJS.ErrnoException) => {
@@ -113,11 +57,12 @@ process.exitCode = await runCli(process.argv.slice(2), {
   home: homedir(),
   tty: process.stdout.isTTY === true,
   columns: process.stdout.columns,
-  ask: interactive ? ask : undefined,
-  askSecret: interactive ? askSecret : undefined,
+  ask: interactive ? asking(process.stdin, process.stderr, interrupted) : undefined,
+  askSecret: interactive ? askingSecret(process.stdin, process.stderr, interrupted) : undefined,
   read,
   lines,
   openUrl,
   machine: hostname(),
+  temp: realTemp(),
   ...(script ? { self: { command: process.execPath, args: [realpathSync(script)] } } : {}),
 })

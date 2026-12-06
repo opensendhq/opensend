@@ -8,17 +8,16 @@ import {
   CLI_QUERY_MARK,
   CLI_READ_VERB,
 } from '#cli/constants/cli'
-import { CLI_API_USAGE, cliBadVerb, cliTooManyWords } from '#cli/constants/cli-copy'
+import { CLI_API_USAGE, cliBadVerb, cliRedirected, cliTooManyWords } from '#cli/constants/cli-copy'
 import { has } from '#cli/lib/args'
 import { usageError } from '#cli/lib/failure'
 import { wholeInputOf } from '#cli/lib/input'
 import { confirmRemoval, dryRunOf, jsonOf, printDryRun } from '#cli/lib/methods'
 import { printAnswer } from '#cli/lib/output'
-import { addressFor, sessionOf } from '#cli/lib/session'
+import { addressFor, called, sessionOf } from '#cli/lib/session'
 import type { CliIo, CliParsed } from '#cli/types/interfaces/cli'
 import { OPENSEND_BODY_VERBS } from '@open-send/sdk/constants/client'
 import { OPENSEND_EFFECTS } from '@open-send/sdk/constants/methods'
-import { sent } from '@open-send/sdk/request'
 import type { OpenSendMethod } from '@open-send/sdk/types/interfaces/client'
 
 export const raw = async (io: CliIo, parsed: CliParsed): Promise<void> => {
@@ -56,5 +55,5 @@ export const raw = async (io: CliIo, parsed: CliParsed): Promise<void> => {
   }
   const session = await sessionOf(io, parsed)
   if (verb === CLI_DELETE_VERB) await confirmRemoval(io, parsed, CLI_API_COMMAND, method.title, '')
-  printAnswer(io, await sent(session.config, method, [input]), json)
+  printAnswer(io, await called(session.config, method, [input], cliRedirected), json)
 }

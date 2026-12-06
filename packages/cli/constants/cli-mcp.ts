@@ -29,6 +29,7 @@ export const CLI_MCP_CLIENTS: CliMcpClient[] = [
     id: CLI_MCP_CLIENT_IDS.CLAUDE_CODE,
     name: 'Claude Code',
     how: 'Run this in a terminal:',
+    inheritsPath: true,
     config: (server, command, args) =>
       `claude mcp add --scope user ${server} -- ${[command, ...args].map(shellWord).join(' ')}`,
   },
@@ -36,18 +37,21 @@ export const CLI_MCP_CLIENTS: CliMcpClient[] = [
     id: CLI_MCP_CLIENT_IDS.CLAUDE_DESKTOP,
     name: 'Claude Desktop',
     how: 'Add this to claude_desktop_config.json, which Settings, Developer, Edit Config opens:',
+    inheritsPath: false,
     config: serversJson,
   },
   {
     id: CLI_MCP_CLIENT_IDS.CURSOR,
     name: 'Cursor',
     how: 'Add this to ~/.cursor/mcp.json, or to .cursor/mcp.json in a project:',
+    inheritsPath: true,
     config: serversJson,
   },
   {
     id: CLI_MCP_CLIENT_IDS.VSCODE,
     name: 'VS Code',
     how: 'Add this to .vscode/mcp.json in a project:',
+    inheritsPath: true,
     config: (server, command, args) =>
       JSON.stringify(
         { servers: { [server]: { type: CLI_MCP_STDIO, command, args } } },
@@ -59,6 +63,7 @@ export const CLI_MCP_CLIENTS: CliMcpClient[] = [
     id: CLI_MCP_CLIENT_IDS.CODEX,
     name: 'Codex',
     how: 'Add this to ~/.codex/config.toml:',
+    inheritsPath: true,
     config: (server, command, args) =>
       `[mcp_servers.${server}]\ncommand = ${JSON.stringify(command)}\nargs = [${quotedList(args)}]`,
   },
@@ -66,6 +71,7 @@ export const CLI_MCP_CLIENTS: CliMcpClient[] = [
     id: CLI_MCP_CLIENT_IDS.GEMINI,
     name: 'Gemini CLI',
     how: 'Add this to ~/.gemini/settings.json:',
+    inheritsPath: true,
     config: serversJson,
   },
 ]

@@ -16,9 +16,11 @@ import {
   CLI_PROFILE_USE_NEEDS,
   CLI_SIGNED_OUT_ALL,
   cliKeyHint,
+  cliLoginRedirected,
   cliNoProfile,
   cliProfileNameBad,
   cliProfileUsed,
+  cliRedirected,
   cliReplaced,
   cliSignedIn,
   cliSignedOut,
@@ -30,7 +32,15 @@ import { profileNamed, readConfig, updateConfig } from '#cli/lib/config'
 import { usageError } from '#cli/lib/failure'
 import { jsonOf } from '#cli/lib/methods'
 import { printJson, recordLines, tableOf, widthOf } from '#cli/lib/output'
-import { addressOf, checkedAddress, keysPageOf, sessionOf, settingsOf } from '#cli/lib/session'
+import {
+  addressOf,
+  called,
+  checkedAddress,
+  checkedKey,
+  keysPageOf,
+  sessionOf,
+  settingsOf,
+} from '#cli/lib/session'
 import { browserKey } from '#cli/lib/sign-in'
 import { isRecord } from '#cli/lib/values'
 import type {
@@ -49,13 +59,15 @@ import type {
 } from '#cli/types/types/cli'
 import { OPENSEND_DEFAULT_URL, OPENSEND_URL_ENV } from '@open-send/sdk/constants/client'
 import { OPENSEND_METHODS } from '@open-send/sdk/constants/methods.generated'
-import { sent } from '@open-send/sdk/request'
 import type { OpenSendConfig } from '@open-send/sdk/types/interfaces/client'
 
-const accountOf = async (config: OpenSendConfig): Promise<CliAccount> => {
+const accountOf = async (
+  config: OpenSendConfig,
+  redirectLine: (address: string) => string,
+): Promise<CliAccount> => {
   const method = OPENSEND_METHODS.find((candidate) => candidate.name === CLI_ACCOUNT_METHOD)
   if (!method) return {}
-  const answer = await sent(config, method, [])
+  const answer = await called(config, method, [], redirectLine)
   return isRecord(answer) ? (answer as CliAccount) : {}
 }
 
@@ -92,7 +104,9 @@ export const login = async (io: CliIo, parsed: CliParsed): Promise<void> => {
   )
   const apiKey = (await keyOf(io, parsed, address)).trim()
   if (!apiKey) throw usageError(CLI_KEY_EMPTY)
-  const workspace = currentOf(await accountOf(settingsOf(io, apiKey, address)))?.name ?? null
+  checkedKey(apiKey)
+  const account = await accountOf(settingsOf(io, apiKey, address), cliLoginRedirected)
+  const workspace = currentOf(account)?.name ?? null
   const profile: CliProfile = {
     apiKey,
     ...(address === OPENSEND_DEFAULT_URL ? {} : { baseUrl: address }),
@@ -150,7 +164,7 @@ export const logout = async (io: CliIo, parsed: CliParsed): Promise<void> => {
 
 export const whoami = async (io: CliIo, parsed: CliParsed): Promise<void> => {
   const session = await sessionOf(io, parsed)
-  const account = await accountOf(session.config)
+  const account = await accountOf(session.config, cliRedirected)
   const workspace = currentOf(account)
   const answer: CliWhoami = {
     profile: session.profile,

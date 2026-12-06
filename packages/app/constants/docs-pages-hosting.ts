@@ -40,6 +40,11 @@ doctl compute droplet create mail --image <image> --size <size> --ssh-keys <key>
 
 export const DOCS_HOSTING_OWNER: string = `ssh -t root@<server> ${DOCS_HOSTING_COMMAND} owner you@example.com`
 
+export const DOCS_HOSTING_CONTAINERS: string = `cd apps/server/deploy
+echo SERVER_NAME=mail.example.com > .env
+docker compose up -d --build
+docker compose exec ${PRODUCT_SLUG} ${DOCS_HOSTING_COMMAND} owner you@example.com`
+
 export const DOCS_HOSTING_BY_HAND: string = `bun add ${DOCS_HOSTING_PACKAGE} ${DOCS_HOSTING_ENGINE}
 
 export SERVER_URL=https://mail.example.com
@@ -176,6 +181,24 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
         docsCode(DOCS_BASH, DOCS_HOSTING_OWNER),
         docsText(
           'What happened at the first boot is in `/var/log/cloud-init-output.log` on the server. The server needs an IPv4 address, because the runtime is downloaded from a host that has no IPv6.',
+        ),
+      ],
+    },
+    {
+      id: 'containers',
+      title: 'With Docker',
+      blocks: [
+        docsText(
+          'The source holds an image and a group of three containers: the server, Caddy for `https`, and one that hands the certificate to the mail port. The group needs one value, the name people open.',
+        ),
+        docsCode(DOCS_BASH, DOCS_HOSTING_CONTAINERS),
+        docsSteps(
+          'The third line builds the image from the source, which takes a few minutes the first time, and starts the containers.',
+          'The server makes its secret at the first start and keeps it with the data, in a volume.',
+          'The last line makes the first account. It asks for a password twice.',
+        ),
+        docsText(
+          `The image holds the server alone, so it sends through ${APP_NAME} once you set \`${DOCS_HOSTING_PLATFORM_KEY}\`. The engine joins the image when it is released. To upgrade, fetch the newer source and run the third line again: the data stays in its volume.`,
         ),
       ],
     },

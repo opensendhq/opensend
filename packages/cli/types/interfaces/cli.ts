@@ -23,12 +23,23 @@ export interface CliIo {
   openUrl?: (url: string) => Promise<boolean>
   machine?: string
   self?: CliSelf
+  temp?: string
   sleep?: (ms: number) => Promise<void>
+  timeoutMs?: number
 }
 
 export interface CliSelf {
   command: string
   args: string[]
+}
+
+export interface CliKeys {
+  setRawMode: (raw: boolean) => unknown
+  setEncoding: (encoding: BufferEncoding) => unknown
+  resume: () => unknown
+  pause: () => unknown
+  on: (event: string, listener: (chunk: string) => void) => unknown
+  off: (event: string, listener: (chunk: string) => void) => unknown
 }
 
 export interface CliProfile {
@@ -57,6 +68,13 @@ export interface CliSession {
   profile: string | null
   source: CliKeySource
   config: OpenSendConfig
+}
+
+export interface CliCredentials {
+  profile: string | null
+  source: CliKeySource
+  apiKey: string
+  baseUrl: string
 }
 
 export interface CliCommands {
@@ -153,6 +171,7 @@ export interface CliMcpClient {
   id: CliMcpClientId
   name: string
   how: string
+  inheritsPath: boolean
   config: (server: string, command: string, args: readonly string[]) => string
 }
 

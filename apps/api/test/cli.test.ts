@@ -3,15 +3,19 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   statSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { PassThrough, Writable } from 'node:stream'
 import { methodHelpOf } from '@open-send/cli/help'
+import { asking, askingSecret } from '@open-send/cli/prompt'
 import { runCli } from '@open-send/cli/run'
 import {
   CLI_BIN,
@@ -23,10 +27,16 @@ import {
   CLI_GLOBAL_SWITCHES,
   CLI_GLOBAL_VALUES,
   CLI_PACKAGE,
+  CLI_PAGE_LIMIT,
   CLI_VERSION,
 } from '@open-send/cli/constants/cli'
 import { CLI_EXIT_LINES } from '@open-send/cli/constants/cli-copy'
 import { CLI_MCP_CLIENTS } from '@open-send/cli/constants/cli-mcp'
+import {
+  OPENSEND_INVALID_KEY,
+  OPENSEND_NETWORK_MESSAGE,
+  OPENSEND_TIMEOUT_MESSAGE,
+} from '@open-send/sdk/constants/client'
 import { OPENSEND_INPUTS } from '@open-send/sdk/constants/inputs.generated'
 import { OPENSEND_METHODS } from '@open-send/sdk/constants/methods.generated'
 import { API_PATHS } from '#api/constants/api-paths'
@@ -109,6 +119,8 @@ type Setup = {
   home?: string
   openUrl?: (url: string) => Promise<boolean>
   self?: { command: string; args: string[] }
+  temp?: string
+  timeoutMs?: number
   columns?: number
 }
 
@@ -126,6 +138,8 @@ const terminal = (fetcher: typeof fetch, setup: Setup = {}) => {
     tty: setup.tty ?? false,
     columns: setup.columns ?? 100,
     ...(setup.self ? { self: setup.self } : {}),
+    ...(setup.temp ? { temp: setup.temp } : {}),
+    ...(setup.timeoutMs ? { timeoutMs: setup.timeoutMs } : {}),
     ...(setup.answer === undefined
       ? {}
       : { ask: async (question: string) => (asked.push(question), setup.answer ?? '') }),
@@ -178,6 +192,10 @@ describe('the command line', () => {
     expect(readme).toContain(`${PRODUCT_SITE_URL}${fillPath(APP_PATHS.DOCS_TOPIC, { topic: 'commands' })}`)
     expect(readme).toContain('`--dry-run` prints the request')
     for (const text of [readme, manifest.description]) expect(text).not.toContain('Every action')
+    const prose = readme.replace(/\s+/g, ' ')
+    expect(prose).toContain(`When \`XDG_CONFIG_HOME\` holds a full path, the file moves to \`$XDG_CONFIG_HOME/${CLI_BIN}/${CLI_CONFIG_NAME}\``)
+    expect(prose).toContain('With `--json`, an error goes to standard error as one JSON object')
+    expect(prose).toContain('Claude Desktop does not look in the folders your shell does')
   })
 
   test('carries one version, in its constant and in both manifests', () => {
@@ -966,5 +984,364 @@ describe('the command line', () => {
     expect(await runCli(['api', 'FETCH', API_PATHS.DASHBOARD_DOMAINS], verb.io)).toBe(CLI_EXITS.USAGE)
     const path = terminal(fetcher, { env })
     expect(await runCli(['api', 'GET', 'domains'], path.io)).toBe(CLI_EXITS.USAGE)
+  })
+
+  test('refuses an address it cannot use, before it asks for a key or sends anything', async () => {
+    const sent: string[] = []
+    const watching = (async (input: RequestInfo | URL) => {
+      sent.push(String(input))
+      return new Response('{}', { headers: { 'content-type': 'application/json' } })
+    }) as unknown as typeof fetch
+    const key = `${PRODUCT_KEY_PREFIX}checked`
+    const call = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })
+    const cases: Array<[string, string[], Setup]> = [
+      ['mail.example.com', ['login', '--no-browser', '--api-url', 'mail.example.com'], { answer: '' }],
+      ['mail.example.com', ['login', '--with-token', '--api-url', 'mail.example.com'], { secret: key }],
+      ['ftp://mail.example.com', ['login', '--with-token', '--api-url', 'ftp://mail.example.com'], { stdin: key }],
+      ['api.example.com', ['domains', 'list'], { env: { OPENSEND_API_KEY: key, OPENSEND_API_URL: 'api.example.com' } }],
+      ['api.example.com', ['domains', 'list', '--dry-run'], { env: { OPENSEND_API_URL: 'api.example.com' } }],
+      ['localhost:2222', ['mcp', 'serve'], { env: { OPENSEND_API_KEY: key, OPENSEND_API_URL: 'localhost:2222' }, lines: [call] }],
+    ]
+    for (const [address, argv, setup] of cases) {
+      const run = terminal(watching, setup)
+      expect({ argv, exit: await runCli(argv, run.io) }).toEqual({ argv, exit: CLI_EXITS.USAGE })
+      expect(run.err.join('\n')).toContain(`${address} is not an address the command line can use`)
+      expect({ argv, asked: run.asked, out: run.out }).toEqual({ argv, asked: [], out: [] })
+    }
+
+    const saved = terminal(watching)
+    const folder = join(saved.home, CLI_CONFIG_FOLDER, CLI_BIN)
+    mkdirSync(folder, { recursive: true, mode: 0o700 })
+    writeFileSync(
+      join(folder, CLI_CONFIG_NAME),
+      JSON.stringify({ active: 'own', profiles: { own: { apiKey: key, baseUrl: 'mail.example.com' } } }),
+      { mode: 0o600 },
+    )
+    expect(await runCli(['whoami', '--json'], saved.io)).toBe(CLI_EXITS.USAGE)
+    expect(JSON.parse(saved.err[0]!).error).toMatchObject({
+      code: 'usage',
+      message: expect.stringContaining('mail.example.com is not an address'),
+    })
+    expect(sent).toEqual([])
+
+    for (const address of ['http://localhost:9', 'http://127.0.0.1:9', 'http://[::1]:9', 'https://mail.example.com']) {
+      const near = terminal(watching, { env: { OPENSEND_API_KEY: key, OPENSEND_API_URL: address } })
+      expect({ address, exit: await runCli(['whoami'], near.io) }).toEqual({ address, exit: 0 })
+      expect(sent.at(-1)!.startsWith(`${address}/`)).toBe(true)
+    }
+  })
+
+  test('refuses a key a request header cannot carry, without printing it', async () => {
+    const { fetcher, key, seen } = await served()
+    const before = seen.length
+    const hidden = `${key}​`
+    const fromEnv = terminal(fetcher, { env: keyed(hidden) })
+    expect(await runCli(['domains', 'list'], fromEnv.io)).toBe(CLI_EXITS.AUTH)
+    expect(fromEnv.err.join('\n')).toContain(OPENSEND_INVALID_KEY)
+    expect(fromEnv.err.join('\n')).not.toContain(key)
+
+    const twoLines = terminal(fetcher, { stdin: `${key}\n${key}\n` })
+    expect(await runCli(['login', '--with-token', '--api-url', ORIGIN], twoLines.io)).toBe(CLI_EXITS.AUTH)
+    expect(twoLines.err.join('\n')).toContain(OPENSEND_INVALID_KEY)
+    expect(twoLines.err.join('\n')).not.toContain(key)
+    expect(existsSync(join(twoLines.home, CLI_CONFIG_FOLDER, CLI_BIN, CLI_CONFIG_NAME))).toBe(false)
+
+    const lines = [JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/list' })]
+    const bridge = terminal(fetcher, { env: keyed(hidden), lines })
+    expect(await runCli(['mcp', 'serve'], bridge.io)).toBe(CLI_EXITS.AUTH)
+    expect(bridge.out).toEqual([])
+    expect(bridge.err.join('\n')).toContain(OPENSEND_INVALID_KEY)
+
+    const saved = terminal(fetcher)
+    const folder = join(saved.home, CLI_CONFIG_FOLDER, CLI_BIN)
+    mkdirSync(folder, { recursive: true, mode: 0o700 })
+    writeFileSync(
+      join(folder, CLI_CONFIG_NAME),
+      JSON.stringify({ active: 'default', profiles: { default: { apiKey: `${key} ${key}`, baseUrl: ORIGIN } } }),
+      { mode: 0o600 },
+    )
+    expect(await runCli(['whoami', '--json'], saved.io)).toBe(CLI_EXITS.AUTH)
+    expect(JSON.parse(saved.err[0]!).error).toEqual({ code: 'signed_out', message: OPENSEND_INVALID_KEY, status: null, requestId: null })
+    expect(seen.length).toBe(before)
+
+    const dry = terminal(fetcher, { env: keyed(hidden) })
+    expect(await runCli(['domains', 'list', '--dry-run'], dry.io)).toBe(0)
+    expect(seen.length).toBe(before)
+  })
+
+  test('answers an MCP call that ran out of time as a timeout, not as an API it could not reach', async () => {
+    const stalled = (async (_input: RequestInfo | URL, init?: RequestInit) =>
+      new Promise<Response>((_done, fail) => {
+        init?.signal?.addEventListener('abort', () => fail(new Error('stopped')), { once: true })
+      })) as unknown as typeof fetch
+    const call = JSON.stringify({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'emails_send', arguments: {} } })
+    const env = keyed(`${PRODUCT_KEY_PREFIX}slow`)
+    const slow = terminal(stalled, { env, lines: [call], timeoutMs: 20 })
+    expect(await runCli(['mcp', 'serve'], slow.io)).toBe(0)
+    expect(JSON.parse(slow.out[0]!)).toEqual({ jsonrpc: '2.0', id: 9, error: { code: -32000, message: OPENSEND_TIMEOUT_MESSAGE } })
+    const offline = (async () => {
+      throw new TypeError('offline')
+    }) as unknown as typeof fetch
+    const down = terminal(offline, { env, lines: [call] })
+    expect(await runCli(['mcp', 'serve'], down.io)).toBe(0)
+    expect(JSON.parse(down.out[0]!).error.message).toBe(OPENSEND_NETWORK_MESSAGE)
+  })
+
+  test('lets the environment take over from a profiles file it cannot read', async () => {
+    const { fetcher, key } = await served()
+    const home = mkdtempSync(join(HOMES, 'broken-'))
+    const folder = join(home, CLI_CONFIG_FOLDER, CLI_BIN)
+    mkdirSync(folder, { recursive: true, mode: 0o700 })
+    writeFileSync(join(folder, CLI_CONFIG_NAME), '{ not json')
+    const listed = terminal(fetcher, { home, env: keyed(key) })
+    expect(await runCli(['domains', 'list'], listed.io)).toBe(0)
+    const who = terminal(fetcher, { home, env: keyed(key) })
+    expect(await runCli(['whoami'], who.io)).toBe(0)
+    expect(JSON.parse(who.out[0]!).source).toBe('env')
+    const dry = terminal(fetcher, { home, env: keyed(key) })
+    expect(await runCli(['domains', 'list', '--dry-run'], dry.io)).toBe(0)
+    const named = terminal(fetcher, { home, env: keyed(key) })
+    expect(await runCli(['whoami', '--profile', 'default'], named.io)).toBe(CLI_EXITS.FAILED)
+    expect(named.err[0]).toContain('not valid JSON')
+    const keyless = terminal(fetcher, { home })
+    expect(await runCli(['domains', 'list'], keyless.io)).toBe(CLI_EXITS.FAILED)
+  })
+
+  test('stops at a redirect from the API with the exit code of the network, and names the address', async () => {
+    const moved = (async () =>
+      new Response(null, {
+        status: 308,
+        headers: { location: 'https://elsewhere.example/v1/domains', 'x-request-id': 'req_moved' },
+      })) as unknown as typeof fetch
+    const env = keyed(`${PRODUCT_KEY_PREFIX}moved`)
+    for (const argv of [['domains', 'list'], ['whoami'], ['api', 'GET', API_PATHS.DASHBOARD_DOMAINS]]) {
+      const run = terminal(moved, { env })
+      expect({ argv, exit: await runCli(argv, run.io) }).toEqual({ argv, exit: CLI_EXITS.UNREACHABLE })
+      expect(run.err.join('\n')).toContain(`The API at ${ORIGIN} answered with a redirect`)
+      expect(run.err.join('\n')).toContain('OPENSEND_API_URL')
+      expect(run.err.join('\n')).not.toContain('baseUrl')
+    }
+    const json = terminal(moved, { env })
+    expect(await runCli(['domains', 'list', '--json'], json.io)).toBe(CLI_EXITS.UNREACHABLE)
+    expect(JSON.parse(json.err[0]!).error).toMatchObject({ code: 'unreachable' })
+    const login = terminal(moved, { stdin: `${PRODUCT_KEY_PREFIX}moved` })
+    expect(await runCli(['login', '--with-token', '--api-url', ORIGIN], login.io)).toBe(CLI_EXITS.UNREACHABLE)
+    expect(login.err.join('\n')).toContain(`The API at ${ORIGIN} answered with a redirect`)
+    expect(login.err.join('\n')).toContain('run login again')
+    expect(existsSync(join(login.home, CLI_CONFIG_FOLDER, CLI_BIN, CLI_CONFIG_NAME))).toBe(false)
+  })
+
+  test('prints the page size that --all and --max ask for in a dry run', async () => {
+    const { fetcher, key, seen } = await served()
+    const listed = `${ORIGIN}${API_PATHS.DASHBOARD_DOMAINS}`
+    const cases: Array<[string[], string]> = [
+      [['--all'], `?limit=${CLI_PAGE_LIMIT}`],
+      [['--max', '5'], `?limit=${CLI_PAGE_LIMIT}`],
+      [['--all', '--limit', '5'], '?limit=5'],
+      [[], ''],
+    ]
+    for (const [flags, query] of cases) {
+      const dry = terminal(fetcher, { env: keyed(key) })
+      expect(await runCli(['domains', 'list', ...flags, '--dry-run'], dry.io)).toBe(0)
+      expect({ flags, url: JSON.parse(dry.out[0]!).url }).toEqual({ flags, url: `${listed}${query}` })
+      const before = seen.length
+      const real = terminal(fetcher, { env: keyed(key) })
+      expect(await runCli(['domains', 'list', ...flags], real.io)).toBe(0)
+      expect({ flags, url: seen[before]!.url }).toEqual({ flags, url: `${listed}${query}` })
+    }
+    const zero = terminal(fetcher, { env: keyed(key) })
+    expect(await runCli(['domains', 'list', '--max', '0', '--dry-run'], zero.io)).toBe(CLI_EXITS.USAGE)
+  })
+
+  test('escapes invisible and control characters in the JSON it prints, which parses the same', async () => {
+    const hidden = 'a‮b​c\u0085d⁦e﻿f'
+    const marks = ['‮', '​', '\u0085', '⁦', '﻿']
+    const env = keyed(`${PRODUCT_KEY_PREFIX}json`)
+    const page = { object: 'list', data: [{ id: 'em_1', subject: hidden }], hasMore: false }
+    const listed = terminal(answering(200, page), { env, tty: true })
+    expect(await runCli(['emails', 'list', '--json'], listed.io)).toBe(0)
+    for (const mark of marks) expect(listed.out[0]).not.toContain(mark)
+    expect(listed.out[0]).toContain('a\\u202eb\\u200bc\\u0085d\\u2066e\\ufefff')
+    expect(JSON.parse(listed.out[0]!).data[0].subject).toBe(hidden)
+    const refusal = { error: { message: `Refused ${hidden}`, code: 'refused' } }
+    const refused = terminal(answering(400, refusal), { env, tty: true })
+    expect(await runCli(['domains', 'list', '--json'], refused.io)).toBe(CLI_EXITS.FAILED)
+    for (const mark of marks) expect(refused.err[0]).not.toContain(mark)
+    expect(JSON.parse(refused.err[0]!).error.message).toBe(`Refused ${hidden}`)
+  })
+
+  test('names full paths for an app that does not search the folders of the shell, and npx for a run that will not last', async () => {
+    const folder = mkdtempSync(join(HOMES, 'version-manager-'))
+    const release = join(folder, 'versions', 'node', 'v24.0.0')
+    const runtime = join(release, 'bin', 'node')
+    const script = join(release, 'lib', 'node_modules', '@open-send', 'cli', 'opensend.js')
+    mkdirSync(dirname(script), { recursive: true })
+    mkdirSync(dirname(runtime), { recursive: true })
+    writeFileSync(script, '')
+    symlinkSync(script, join(dirname(runtime), CLI_BIN))
+    const setupOf = async (client: string, setup: Setup) => {
+      const run = terminal(fetch, setup)
+      expect(await runCli(['mcp', 'config', client], run.io)).toBe(0)
+      return { out: run.out[0]!, note: run.err.join('\n') }
+    }
+    const installed: Setup = { env: { PATH: dirname(runtime) }, self: { command: runtime, args: [script] } }
+    const desktop = await setupOf('claude-desktop', installed)
+    expect(JSON.parse(desktop.out).mcpServers[CLI_BIN]).toEqual({ command: runtime, args: [script, 'mcp', 'serve'] })
+    expect(desktop.note).toContain('Claude Desktop does not look in the folders your shell does')
+    expect(desktop.note).toContain('print the setup again after an upgrade')
+    for (const client of CLI_MCP_CLIENTS.filter((one) => one.inheritsPath)) {
+      const shell = await setupOf(client.id, installed)
+      expect({ client: client.id, paths: shell.out.includes(runtime), note: shell.note.includes('command -v') }).toEqual({
+        client: client.id,
+        paths: false,
+        note: false,
+      })
+    }
+    expect(CLI_MCP_CLIENTS.filter((one) => !one.inheritsPath).map((one) => one.id)).toEqual(['claude-desktop'])
+
+    const temp = mkdtempSync(join(HOMES, 'temp-'))
+    const bunx = join(folder, 'bunx-501-@open-send', 'cli@1.1.0', 'node_modules', '@open-send', 'cli', 'opensend.js')
+    const unpacked = join(temp, 'unpacked', 'opensend.js')
+    for (const args of [[bunx], [unpacked]]) {
+      const passing: Setup = { env: { PATH: '' }, temp, self: { command: runtime, args } }
+      const code = await setupOf('claude-code', passing)
+      expect(code.out).toBe(`claude mcp add --scope user ${CLI_BIN} -- npx -y ${CLI_PACKAGE} mcp serve`)
+      const app = await setupOf('claude-desktop', passing)
+      expect(JSON.parse(app.out).mcpServers[CLI_BIN]).toEqual({ command: 'npx', args: ['-y', CLI_PACKAGE, 'mcp', 'serve'] })
+      expect(app.note).toContain(`npm install --global ${CLI_PACKAGE}`)
+    }
+    const kept = await setupOf('claude-code', { env: { PATH: '' }, temp, self: { command: runtime, args: [script] } })
+    expect(kept.out).toBe(`claude mcp add --scope user ${CLI_BIN} -- ${runtime} ${script} mcp serve`)
+  })
+
+  test('ends the line of a question that got no answer, and hides a key from the first keystroke', async () => {
+    const screenOf = () => {
+      const said: string[] = []
+      const screen = new Writable({
+        write(chunk, _encoding, done) {
+          said.push(String(chunk))
+          done()
+        },
+      })
+      return { said, screen }
+    }
+    const closed = new PassThrough()
+    const quiet = screenOf()
+    const ended = asking(closed, quiet.screen, () => undefined)('Remove it? ')
+    closed.end()
+    expect(await ended).toBe('')
+    expect(quiet.said.join('')).toBe('Remove it? \n')
+
+    const typed = new PassThrough()
+    const answered = screenOf()
+    const replied = asking(typed, answered.screen, () => undefined)('Remove it? ')
+    typed.write('y\n')
+    expect(await replied).toBe('y')
+    expect(answered.said.join('')).toBe('Remove it? ')
+
+    const steps: string[] = []
+    const listeners: Array<(chunk: string) => void> = []
+    const keys = {
+      setRawMode: (raw: boolean) => void steps.push(`raw ${raw}`),
+      setEncoding: () => undefined,
+      resume: () => undefined,
+      pause: () => undefined,
+      on: (_event: string, listener: (chunk: string) => void) => void listeners.push(listener),
+      off: () => undefined,
+    }
+    const screen = { write: (text: string) => (steps.push(`write ${text}`), true) } as unknown as NodeJS.WritableStream
+    const secret = askingSecret(keys, screen, () => undefined)('API key: ')
+    expect(steps.slice(0, 2)).toEqual(['raw true', 'write API key: '])
+    for (const listener of listeners) listener(`${PRODUCT_KEY_PREFIX}typed\r`)
+    expect(await secret).toBe(`${PRODUCT_KEY_PREFIX}typed`)
+    expect(steps).toContain('raw false')
+    expect(steps.join('\n')).not.toContain(`${PRODUCT_KEY_PREFIX}typed`)
+  })
+
+  test('never tells anyone to install or run the unscoped package of the same name', async () => {
+    const root = join(import.meta.dir, '../../..')
+    const bareRun = new RegExp(`\\b(?:npx|bunx|pnpx)\\s+(?:-{1,2}[\\w-]+(?:=\\S+)?\\s+)*${CLI_BIN}(?![\\w/-])`)
+    const bareInstall = new RegExp(
+      `\\b(?:npm|pnpm|yarn|bun)\\s+(?:install|i|add|global\\s+add)\\b(?:\\s+-{1,2}[\\w-]+)*\\s+${CLI_BIN}(?![\\w/-])`,
+    )
+    const texts: Array<[string, string]> = []
+    const readmes = ['README.md', 'packages/cli/prebuild/README.md', 'packages/opensend/prebuild/README.md', 'apps/server/prebuild/README.md']
+    for (const file of readmes) texts.push([file, readFileSync(join(root, file), 'utf8')])
+    const constants = join(root, 'packages/app/constants')
+    const binNamed = /\$\{(?:DOCS_CLI_BIN|DOCS_INDEX\.cli\.bin|CLI_BIN|PRODUCT_SLUG)\}/g
+    for (const file of readdirSync(constants).filter((name) => name.endsWith('.ts'))) {
+      texts.push([file, readFileSync(join(constants, file), 'utf8').replace(binNamed, CLI_BIN)])
+    }
+    const folder = mkdtempSync(join(HOMES, 'setups-'))
+    const script = join(folder, 'opensend.js')
+    writeFileSync(script, '')
+    mkdirSync(join(folder, 'bin'))
+    symlinkSync(script, join(folder, 'bin', CLI_BIN))
+    const launches: Setup[] = [
+      {},
+      { env: { PATH: join(folder, 'bin') }, self: { command: process.execPath, args: [script] } },
+      { env: { PATH: '' }, self: { command: process.execPath, args: [join(folder, '_npx', 'a1', 'opensend.js')] } },
+      { env: { PATH: '' }, self: { command: process.execPath, args: [join(folder, 'bunx-501-cli', 'opensend.js')] } },
+      { env: { PATH: '' }, temp: folder, self: { command: process.execPath, args: [script] } },
+      { env: { PATH: '' }, self: { command: process.execPath, args: [script] } },
+    ]
+    for (const client of CLI_MCP_CLIENTS) {
+      for (const launch of launches) {
+        const run = terminal(fetch, launch)
+        expect(await runCli(['mcp', 'config', client.id], run.io)).toBe(0)
+        texts.push([`mcp config ${client.id}`, [...run.out, ...run.err].join('\n')])
+      }
+    }
+    for (const argv of [['--help'], ['mcp'], ['login', '--help'], ['help', 'mcp']]) {
+      const run = terminal(fetch, { tty: true })
+      await runCli(argv, run.io)
+      texts.push([argv.join(' '), [...run.out, ...run.err].join('\n')])
+    }
+    for (const [where, text] of texts) {
+      expect({ where, run: bareRun.exec(text)?.[0] ?? null, install: bareInstall.exec(text)?.[0] ?? null }).toEqual({
+        where,
+        run: null,
+        install: null,
+      })
+    }
+    for (const sample of [`npx ${CLI_BIN} --help`, `npx -y ${CLI_BIN}@1.1.0 mcp serve`, `bunx ${CLI_BIN}`]) {
+      expect({ sample, found: bareRun.test(sample) }).toEqual({ sample, found: true })
+    }
+    for (const sample of [`npm install --global ${CLI_BIN}`, `npm i -g ${CLI_BIN}`, `bun add -g ${CLI_BIN}`, `yarn global add ${CLI_BIN}`]) {
+      expect({ sample, found: bareInstall.test(sample) }).toEqual({ sample, found: true })
+    }
+    for (const sample of [`npx -y ${CLI_PACKAGE} mcp serve`, `npm install --global ${CLI_PACKAGE}`, `bunx -p ${CLI_PACKAGE} ${CLI_BIN} --help`]) {
+      expect({ sample, found: bareRun.test(sample) || bareInstall.test(sample) }).toEqual({ sample, found: false })
+    }
+  })
+
+  test('bundles into one minified file that answers as the source does', async () => {
+    const root = join(import.meta.dir, '../../../packages/cli')
+    const script: string = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).scripts['cli:bundle']
+    expect(script).toContain('--minify-whitespace --minify-syntax')
+    const folder = realpathSync(mkdtempSync(join(HOMES, 'bundle-')))
+    const bundle = join(folder, 'opensend.js')
+    writeFileSync(join(folder, 'package.json'), '{"type":"module"}')
+    const [build = ''] = script.split(' && ')
+    const command = build
+      .replace('bun build', `'${process.execPath}' build`)
+      .replace('--outfile=package/opensend.js', `--outfile='${bundle}'`)
+    expect(Bun.spawnSync(['sh', '-c', command], { cwd: root }).exitCode).toBe(0)
+    const text = readFileSync(bundle, 'utf8')
+    expect(text.split('\n')[0]).toBe('#!/usr/bin/env node')
+    expect(text).not.toContain('../../apps/')
+    expect(text).not.toMatch(/^\/\/ /m)
+    const runtime = Bun.which('node') ?? process.execPath
+    const home = mkdtempSync(join(HOMES, 'bundle-home-'))
+    mkdirSync(join(folder, 'bin'))
+    symlinkSync(bundle, join(folder, 'bin', CLI_BIN))
+    const env = { PATH: join(folder, 'bin'), HOME: home }
+    const commands = [['--help'], ['commands'], ['completion', 'zsh'], ['mcp', 'config', 'cursor'], ['domains', 'list', '--all', '--dry-run']]
+    for (const argv of commands) {
+      const ran = Bun.spawnSync([runtime, bundle, ...argv], { env, cwd: home })
+      const source = terminal(fetch, { home, env, self: { command: runtime, args: [bundle] } })
+      const exit = await runCli(argv, source.io)
+      expect({ argv, exit: ran.exitCode, out: ran.stdout.toString() }).toEqual({ argv, exit, out: `${source.out.join('\n')}\n` })
+    }
   })
 })

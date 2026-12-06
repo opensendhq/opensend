@@ -58,7 +58,7 @@ const gutter = DASHBOARD_SYSTEM_GUTTER
 
 const compiled = new Map<string, Promise<string>>()
 
-export const systemBrandOf = (ports: DashboardPorts): DashboardSystemBrand => {
+export const systemBrandOf = (ports: Pick<DashboardPorts, 'appUrl'>): DashboardSystemBrand => {
   const at = (path: string): string | null => (ports.appUrl ? `${ports.appUrl}${path}` : null)
 
   return {
