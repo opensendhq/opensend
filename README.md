@@ -1,7 +1,141 @@
-# OpenSend
+<div align='center'>
+  <a href='https://opensend.sh'>
+    <picture>
+      <source media='(prefers-color-scheme: dark)' srcset='.github/logo-dark.svg'>
+      <img src='.github/logo-light.svg' alt='OpenSend' width='180'>
+    </picture>
+  </a>
+  <br />
+  <sub>by <a href='https://nextmail.sh'>Nextmail</a></sub>
+</div>
 
-Open source email platform: an API to send and receive email, a dashboard, and a server of your own.
+<p align='center'>OpenSend is an open source email platform: an API, an SDK, a command line and an MCP server for sending and receiving email, with a dashboard for templates, broadcasts, audiences and automations.</p>
 
-https://opensend.sh
+<p align='center'>
+  <a href='https://opensend.sh'><b>Website</b></a> •
+  <a href='https://opensend.sh/dashboard'><b>Dashboard</b></a> •
+  <a href='https://opensend.sh/docs'><b>Documentation</b></a> •
+  <a href='https://opensend.sh/docs/api'><b>API Reference</b></a>
+</p>
 
-MIT licence, see [LICENSE](LICENSE).
+<p align='center'>
+  <a href='https://opensend.sh'><img src='.github/banner.png' alt='Email for developers, agents and marketing teams: email API, inbound, templates, broadcasts, audiences and automations' width='100%'></a>
+</p>
+
+## About
+
+OpenSend sends and receives email for your app, your agents and your marketing team. It is open source under the MIT licence, it answers the calls of the Resend API, and it runs on our cloud at [opensend.sh](https://opensend.sh) or, soon, on a server of your own.
+
+## Features
+
+- **Sending**: one request sends an email, with attachments, a template, a time to send at and a key that makes a retry safe.
+- **Receiving**: mail sent to your domains is kept, and your code is told the moment it arrives.
+- **Templates**: design an email in the dashboard or write its HTML, give it variables, and send the version you published.
+- **Broadcasts**: one email for a whole audience, where each person gets their own copy, with their name and their own unsubscribe link.
+- **Audiences and contacts**: the people you write to, with topics and properties of your own.
+- **Automations**: flows of emails, waits and conditions that walk each person through, started by an event from your app.
+- **Webhooks**: a signed request to an address of yours whenever something happens to an email.
+- **Sandbox**: test keys and test addresses that simulate sending, so you can try everything without real email.
+- **Assistant**: ask about your workspace in plain words. A change it wants to make comes back as a proposal for you to confirm.
+- **Agents**: every method of the API is also an MCP tool, and the key decides what an agent may do.
+
+## Quick start
+
+1. Open the [dashboard](https://opensend.sh/dashboard) and sign in with your email address.
+2. Make an API key on the [API keys](https://opensend.sh/dashboard/api-keys) page. It starts with `os_` and is shown once.
+3. Add your domain and publish the DNS records it lists, as [Domains](https://opensend.sh/docs/domains) describes. To try first without real email, use a test key in the [sandbox](https://opensend.sh/docs/sandbox).
+4. Send your first email:
+
+```bash
+export OPENSEND_API_URL="https://api.opensend.sh"
+export OPENSEND_API_KEY="os_..."
+
+curl -X POST "$OPENSEND_API_URL/v1/emails" \
+  -H "Authorization: Bearer $OPENSEND_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "from": "Acme <hello@mail.example.com>",
+    "to": "ada@example.com",
+    "subject": "Your receipt for November",
+    "html": "<p>Thanks for your order.</p>"
+  }'
+```
+
+The answer is the email with its `id` and its `status`. [Getting started](https://opensend.sh/docs) has the rest.
+
+## Every way in
+
+Every method is declared once, and its REST endpoint, its MCP tool, its SDK method and its command all come from that one declaration. Whatever the dashboard can do, a program can do too.
+
+| Way in | Where | Status |
+| --- | --- | --- |
+| REST API | `https://api.opensend.sh/v1`, described by [`/v1/openapi.json`](https://api.opensend.sh/v1/openapi.json) | Live |
+| MCP server | `https://api.opensend.sh/v1/mcp` ([MCP](https://opensend.sh/docs/mcp)) | Live |
+| Dashboard | [opensend.sh/dashboard](https://opensend.sh/dashboard) | Live |
+| TypeScript SDK | `@open-send/opensend` ([SDK](https://opensend.sh/docs/sdk)) | Soon on npm |
+| Command line | `@open-send/cli`, the `opensend` command ([Command line](https://opensend.sh/docs/cli)) | Soon on npm |
+
+To give an agent the API, add the MCP server to its client. This is the entry for Claude Code, in `.mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "opensend": {
+      "type": "http",
+      "url": "https://api.opensend.sh/v1/mcp",
+      "headers": {
+        "Authorization": "Bearer os_..."
+      }
+    }
+  }
+}
+```
+
+Give an agent a key of its own. A `sending` key lets it send and nothing else, and revoking the key cuts the agent off.
+
+## Coming from Resend
+
+Keep your code and your keys. OpenSend answers the calls of the Resend API under `/v1/resend`, with the same paths, fields and errors, so the official Resend SDKs only need another address:
+
+```ts
+import { Resend } from 'resend'
+
+const resend = new Resend(process.env.RESEND_API_KEY, {
+  baseUrl: 'https://api.opensend.sh/v1/resend',
+})
+```
+
+Or leave the code as it is and set `RESEND_BASE_URL=https://api.opensend.sh/v1/resend`. The keys your programs hold can be enrolled, the account comes over with one request, and each domain moves when you are ready. [Coming from Resend](https://opensend.sh/docs/resend) walks through it.
+
+## Self-hosting
+
+OpenSend also runs on a server of your own: the dashboard, the API and the database in one program, with Nextmail behind it for sending. The server package comes to npm soon, and [Self-hosting](https://opensend.sh/docs/self-hosting) describes how it works.
+
+## Documentation
+
+| Start | Email | Build |
+| --- | --- | --- |
+| [Getting started](https://opensend.sh/docs) | [Sending email](https://opensend.sh/docs/sending) | [API reference](https://opensend.sh/docs/api) |
+| [Authentication](https://opensend.sh/docs/authentication) | [Receiving email](https://opensend.sh/docs/receiving) | [SDK](https://opensend.sh/docs/sdk) |
+| [Domains](https://opensend.sh/docs/domains) | [Templates](https://opensend.sh/docs/templates) | [Command line](https://opensend.sh/docs/cli) |
+| [Sandbox](https://opensend.sh/docs/sandbox) | [Broadcasts and audiences](https://opensend.sh/docs/broadcasts) | [MCP](https://opensend.sh/docs/mcp) |
+| [Errors](https://opensend.sh/docs/errors) | [Automations](https://opensend.sh/docs/automations) | [Webhooks](https://opensend.sh/docs/webhooks) |
+| [Limits](https://opensend.sh/docs/limits) | [Suppressions](https://opensend.sh/docs/suppressions) | [Coming from Resend](https://opensend.sh/docs/resend) |
+
+Every page of the site and the docs has a Markdown twin at its own address plus `.md`, and [llms.txt](https://opensend.sh/llms.txt) lists them for agents.
+
+## Stack
+
+TypeScript on Bun. The API is Hono and tRPC on Cloudflare Workers, with D1 for its data. The site, the docs and the dashboard are React Router 7 and React 19.
+
+## Contact and security
+
+Questions and ideas go through the [contact page](https://opensend.sh/contact), or to [@opensendhq](https://x.com/opensendhq) on X and [OpenSend](https://www.linkedin.com/company/opensendhq) on LinkedIn. To report a vulnerability, read [Security](https://opensend.sh/security) first.
+
+## This repository
+
+The source code of OpenSend is published here soon. Until then the platform runs at [opensend.sh](https://opensend.sh), and the docs cover every method of its API.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
