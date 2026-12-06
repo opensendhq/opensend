@@ -7545,7 +7545,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "templates",
-      "description": "Sends the template as it is saved now, published or not, to the addresses you give, with \"[Test]\" before the subject. It needs a subject and a message. It is a real email and counts as one.",
+      "description": "Sends the template as it is saved now, published or not, to the addresses you give, with \"[Test]\" before the subject. It needs a subject and a message. It is a real email and counts as one. A test key may send it to test addresses only, and the email is then simulated.",
       "input": [
         {
           "path": "id",
@@ -13279,7 +13279,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "broadcasts",
-      "description": "Sends the broadcast as it is saved now to the addresses you give, with \"[Test]\" before the subject, and leaves the broadcast as it is. It needs a sender, a subject and a message. It is a real email and counts as one.",
+      "description": "Sends the broadcast as it is saved now to the addresses you give, with \"[Test]\" before the subject, and leaves the broadcast as it is. It needs a sender, a subject and a message. It is a real email and counts as one. A test key may send it to test addresses only, and the email is then simulated.",
       "input": [
         {
           "path": "id",

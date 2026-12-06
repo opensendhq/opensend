@@ -63,7 +63,12 @@ import {
 } from '#api/lib/dashboard/design-body'
 import { designInput, designView } from '#api/lib/dashboard/design-schemas'
 import { emailAddress, emailAddresses } from '#api/lib/dashboard/email-input'
-import { emailView, sendEmail, sendingDomainOf } from '#api/lib/dashboard/emails'
+import {
+  emailView,
+  refuseTestKeyPreview,
+  sendEmail,
+  sendingDomainOf,
+} from '#api/lib/dashboard/emails'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { notFound, refused } from '#api/lib/dashboard/errors'
 import { filledSlots } from '#api/lib/dashboard/slots'
@@ -475,6 +480,7 @@ export const testBroadcast = async (
   context: DashboardContext,
   input: z.output<typeof broadcastTestInput>,
 ) => {
+  refuseTestKeyPreview(context, input.to)
   const row = await broadcastOf(context, input.id)
   if (!row.from) throw refused(DASHBOARD_REFUSALS.EMAIL_NO_SENDER)
   if (!row.subject.trim()) throw refused(DASHBOARD_REFUSALS.EMAIL_NO_SUBJECT)
@@ -582,7 +588,7 @@ export const broadcastsTest = defineDashboardMethod({
   call: DASHBOARD_CALLS.TEST,
   title: 'Send test of broadcast',
   description:
-    'Sends the broadcast as it is saved now to the addresses you give, with "[Test]" before the subject, and leaves the broadcast as it is. It needs a sender, a subject and a message. It is a real email and counts as one.',
+    'Sends the broadcast as it is saved now to the addresses you give, with "[Test]" before the subject, and leaves the broadcast as it is. It needs a sender, a subject and a message. It is a real email and counts as one. A test key may send it to test addresses only, and the email is then simulated.',
   ask: 'Send me a test of the winter sale broadcast.',
   effect: DASHBOARD_EFFECTS.WRITE,
   hints: { destructive: true, openWorld: true },

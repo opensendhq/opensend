@@ -868,7 +868,7 @@ export interface OpenSendInputs {
       /** When to start sending, as an ISO 8601 time such as `2026-12-01T09:00:00Z`. Without it the broadcast starts now. */
       scheduledAt?: string
     }
-    /** Send test of broadcast. Sends the broadcast as it is saved now to the addresses you give, with "[Test]" before the subject, and leaves the broadcast as it is. It needs a sender, a subject and a message. It is a real email and counts as one. */
+    /** Send test of broadcast. Sends the broadcast as it is saved now to the addresses you give, with "[Test]" before the subject, and leaves the broadcast as it is. It needs a sender, a subject and a message. It is a real email and counts as one. A test key may send it to test addresses only, and the email is then simulated. */
     test: {
       /** The id of the item. */
       id: string
@@ -1152,7 +1152,7 @@ export interface OpenSendInputs {
       /** The id of the item. */
       id: string
     }
-    /** Send test of template. Sends the template as it is saved now, published or not, to the addresses you give, with "[Test]" before the subject. It needs a subject and a message. It is a real email and counts as one. */
+    /** Send test of template. Sends the template as it is saved now, published or not, to the addresses you give, with "[Test]" before the subject. It needs a subject and a message. It is a real email and counts as one. A test key may send it to test addresses only, and the email is then simulated. */
     test: {
       /** The id of the item. */
       id: string
@@ -2602,7 +2602,7 @@ export interface OpenSendOutputs {
     update: OpenSendOutputs['broadcasts']['create']
     /** Send broadcast. Schedules a broadcast for now, or for a later time, to everyone subscribed to its audience. */
     send: OpenSendOutputs['broadcasts']['create']
-    /** Send test of broadcast. Sends the broadcast as it is saved now to the addresses you give, with "[Test]" before the subject, and leaves the broadcast as it is. It needs a sender, a subject and a message. It is a real email and counts as one. */
+    /** Send test of broadcast. Sends the broadcast as it is saved now to the addresses you give, with "[Test]" before the subject, and leaves the broadcast as it is. It needs a sender, a subject and a message. It is a real email and counts as one. A test key may send it to test addresses only, and the email is then simulated. */
     test: OpenSendOutputs['emails']['send']
     /** Duplicate broadcast. Copies a broadcast into a new draft: its audience, sender, subject and message. It works on one that was already sent, and the copy is not scheduled. */
     duplicate: OpenSendOutputs['broadcasts']['create']
@@ -2835,7 +2835,7 @@ export interface OpenSendOutputs {
     edit: OpenSendOutputs['templates']['create']
     /** Publish template. Publishes a template as it is now, so emails can use it. Later edits are not sent until it is published again. */
     publish: OpenSendOutputs['templates']['create']
-    /** Send test of template. Sends the template as it is saved now, published or not, to the addresses you give, with "[Test]" before the subject. It needs a subject and a message. It is a real email and counts as one. */
+    /** Send test of template. Sends the template as it is saved now, published or not, to the addresses you give, with "[Test]" before the subject. It needs a subject and a message. It is a real email and counts as one. A test key may send it to test addresses only, and the email is then simulated. */
     test: OpenSendOutputs['emails']['send']
     /** Render template design. Turns a design, the blocks a template can be built from, into the HTML and the plain text an email gets from it. Nothing is saved and nothing is sent. Give values for variables to see the message filled in. */
     render: {

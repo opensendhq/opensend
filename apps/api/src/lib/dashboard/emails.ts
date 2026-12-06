@@ -32,6 +32,7 @@ import {
 } from '#api/constants/dashboard-emails'
 import {
   dashboardErrorOf,
+  forbidden,
   notFound,
   refused,
   refusedAt,
@@ -54,6 +55,7 @@ import {
   dropSandboxRun,
   moveSandboxRun,
   refuseWhenSandboxSpent,
+  sandboxOutcomeOf,
   sandboxSettling,
 } from '#api/lib/dashboard/sandbox'
 import { countSent, workspaceRowOf } from '#api/lib/dashboard/workspace'
@@ -203,6 +205,12 @@ export const emailViewOf = (row: DashboardEmailRow): z.input<typeof emailView> =
     : null,
   events: row.events.map((event) => ({ ...event, at: isoOf(event.at) })),
 })
+
+export const refuseTestKeyPreview = (context: DashboardContext, to: string | string[]): void => {
+  if (context.actor.mode !== DASHBOARD_MODES.TEST) return
+  const everyone = Array.isArray(to) ? to : [to]
+  if (everyone.some((address) => sandboxOutcomeOf(address) === null)) throw forbidden()
+}
 
 const emailRowOf = async (context: DashboardContext, id: string): Promise<DashboardEmailRow> => {
   const row = await context.store.get(DASHBOARD_COLLECTIONS.EMAILS, context.actor.workspaceId, id)

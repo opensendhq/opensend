@@ -36,6 +36,12 @@ const ENV: DashboardEnv = {
   API_URL: 'https://api.opensend.test',
   AUTH_SECRET: 'a secret that is long enough to seal with',
 }
+const OFFLINE: DashboardEnv = {
+  DASHBOARD_DEMO: 'on',
+  COOKIE_DOMAIN: 'localhost',
+  API_URL: 'https://api.opensend.test',
+  AUTH_SECRET: 'a secret that is long enough to seal with',
+}
 
 const STORES: Record<string, () => DashboardStore> = {
   memory: () => memoryDashboardStore(demoSeed(Date.now())),
@@ -44,7 +50,7 @@ const STORES: Record<string, () => DashboardStore> = {
 
 let makeStore = STORES.memory!
 
-const world = () => {
+const world = (env: DashboardEnv = ENV) => {
   const store = makeStore()
   const api = fakePlatform(OWNER, Date.now)
   const clock = { now: Date.now() }
@@ -57,10 +63,12 @@ const world = () => {
       return { status: 200 }
     },
   }
-  const platform = dashboardPlatform(ENV, store, base, { fetcher: api.fetcher, maxRetries: 0 })
+  const platform = env.NEXTMAIL_API_KEY
+    ? dashboardPlatform(env, store, base, { fetcher: api.fetcher, maxRetries: 0 })
+    : null
   const ports: DashboardPorts = {
     ...base,
-    ...platformPortsOf(platform, ENV, store),
+    ...platformPortsOf(platform, env, store),
     apiUrl: 'https://api.opensend.test',
     sign: (value) => signedWith(ENV.AUTH_SECRET ?? '', value),
   }
@@ -80,7 +88,7 @@ const world = () => {
         },
         body: body === undefined ? undefined : JSON.stringify(body),
       }),
-      ENV,
+      env,
     )
     return { status: answer.status, body: (await answer.json()) as any }
   }
@@ -89,7 +97,22 @@ const world = () => {
   const testKey = async () =>
     (await call('POST', API_PATHS.DASHBOARD_API_KEYS, { name: 'Sandbox', mode: 'test' })).body
       .token as string
-  return { store, api, call, ports, clock, told, usage, testKey }
+  const automation = async (body: Record<string, unknown>) => {
+    const made = await call('POST', API_PATHS.DASHBOARD_AUTOMATIONS, { settings: { reentry: 'always' }, ...body })
+    expect(made.status).toBe(200)
+    const live = await call('POST', fillPath(API_PATHS.DASHBOARD_AUTOMATION_PUBLISH, { id: made.body.id }))
+    expect(live.body.status).toBe('active')
+    return made.body.id as string
+  }
+  const runs = async (automationId: string) =>
+    (await call('GET', fillPath(API_PATHS.DASHBOARD_RUNS, { automationId }))).body.data as any[]
+  const event = (name: string, email: string) => call('POST', API_PATHS.DASHBOARD_EVENT_SEND, { name, email })
+  const tests = async () => (await call('GET', `${API_PATHS.DASHBOARD_EMAILS}?mode=test`)).body.data as any[]
+  const settle = () => {
+    clock.now += DASHBOARD_SANDBOX_GRACE_MS + 1
+    return advanceSandbox(store, ports)
+  }
+  return { store, api, call, ports, clock, told, usage, testKey, automation, runs, event, tests, settle }
 }
 
 const address = dashboardSandboxAddress
@@ -408,6 +431,257 @@ describe.each(Object.keys(STORES))('the sandbox on the %s store', (kind) => {
     const after = await usage()
     expect((after.marketing ?? 0) - (before.marketing ?? 0)).toBe(1)
     expect((after.test ?? 0) - (before.test ?? 0)).toBe(1)
+  })
+
+  test('keeps received mail from a test key', async () => {
+    const { call, store, clock, testKey } = world()
+    const token = await testKey()
+    await store.put('inbound', {
+      id: 'in_private',
+      workspaceId: WORKSPACE,
+      createdAt: clock.now,
+      updatedAt: clock.now,
+      from: 'grace@example.com',
+      fromName: 'Grace',
+      to: 'support@mail.example.com',
+      subject: 'The contract',
+      text: 'Signed and attached.',
+      html: null,
+      truncated: false,
+      spam: false,
+      size: 120,
+      domain: 'mail.example.com',
+      messageId: '<contract@example.com>',
+      providerId: 'rm_private',
+      attachments: [],
+    })
+    const received = fillPath(API_PATHS.DASHBOARD_INBOUND_EMAIL, { id: 'in_private' })
+
+    const listed = await call('GET', API_PATHS.DASHBOARD_INBOUND, undefined, token)
+    expect(listed.status).toBe(403)
+    expect(listed.body.error.code).toBe('forbidden')
+    const read = await call('GET', received, undefined, token)
+    expect(read.status).toBe(403)
+    expect(JSON.stringify([listed.body, read.body])).not.toContain('contract')
+
+    const all = await call('GET', API_PATHS.DASHBOARD_INBOUND)
+    expect(all.body.data.map((email: any) => email.id)).toContain('in_private')
+    expect((await call('GET', received)).body.subject).toBe('The contract')
+  })
+
+  test('keeps the idempotency keys of the sandbox apart from the real ones', async () => {
+    const { call, api, testKey } = world()
+    const token = await testKey()
+    const order = { ...letter, to: 'ada@example.com', idempotencyKey: 'order-7' }
+    const simulated = await call('POST', API_PATHS.DASHBOARD_EMAILS, order, token)
+    expect(simulated.body.mode).toBe('test')
+    const real = await call('POST', API_PATHS.DASHBOARD_EMAILS, order)
+    expect(real.body.mode).toBe('live')
+    expect(real.body.id).not.toBe(simulated.body.id)
+    expect(api.state.emails).toHaveLength(1)
+    expect((await call('POST', API_PATHS.DASHBOARD_EMAILS, order, token)).body.id).toBe(simulated.body.id)
+
+    const invoice = { ...letter, to: 'grace@example.com', text: 'Your invoice', idempotencyKey: 'invoice-8' }
+    const live = await call('POST', API_PATHS.DASHBOARD_EMAILS, invoice)
+    const probe = await call('POST', API_PATHS.DASHBOARD_EMAILS, invoice, token)
+    expect(probe.body.id).not.toBe(live.body.id)
+    expect(probe.body.mode).toBe('test')
+    expect(api.state.emails).toHaveLength(2)
+
+    const batch = { emails: [{ ...letter, to: 'linus@example.com' }], idempotencyKey: 'batch-9' }
+    const tested = await call('POST', API_PATHS.DASHBOARD_EMAIL_BATCH, batch, token)
+    const sent = await call('POST', API_PATHS.DASHBOARD_EMAIL_BATCH, batch)
+    expect(sent.body.data[0].id).not.toBe(tested.body.data[0].id)
+    expect(api.state.emails).toHaveLength(3)
+  })
+
+  test('lets the simulated events of a test email start no automation', async () => {
+    const { api, automation, runs, event, tests, settle } = world()
+    await automation({
+      name: 'Welcome',
+      trigger: { kind: 'event', event: 'sandbox.joined' },
+      steps: [{ id: 'hello', kind: 'send_email', from: letter.from, subject: 'Hello', html: '<p>Hello</p>' }],
+    })
+    const alert = await automation({
+      name: 'Bounce alert',
+      trigger: { kind: 'event', event: 'email.bounced' },
+      steps: [
+        { id: 'tell', kind: 'send_email', from: letter.from, to: 'ops@acme.example', subject: 'A bounce', html: '<p>A bounce</p>' },
+      ],
+    })
+    expect((await event('sandbox.joined', address('bounced'))).body.started).toBe(1)
+    await settle()
+
+    const hello = (await tests()).find((email) => email.subject === 'Hello')
+    expect(hello).toMatchObject({ status: 'bounced', to: [address('bounced')] })
+    expect(await runs(alert)).toHaveLength(0)
+    expect(api.state.emails).toHaveLength(0)
+  })
+
+  test('keeps everything a run for a test address sends in the sandbox, and lets its own events move it on', async () => {
+    const { api, automation, runs, event, tests, settle } = world()
+    const flow = await automation({
+      name: 'Onboarding',
+      trigger: { kind: 'event', event: 'sandbox.onboarded' },
+      steps: [
+        { id: 'hello', kind: 'send_email', from: letter.from, subject: 'Hello', html: '<p>Hello</p>', next: 'read' },
+        { id: 'read', kind: 'wait_for_event', event: 'email.opened', amount: 1, unit: 'days', yes: 'tell', no: null },
+        { id: 'tell', kind: 'send_email', from: letter.from, to: 'ops@acme.example', subject: 'Read', html: '<p>Read</p>' },
+      ],
+    })
+    expect((await event('sandbox.onboarded', address('opened'))).body.started).toBe(1)
+    await settle()
+
+    const [run] = await runs(flow)
+    expect(run.status).toBe('completed')
+    const told = (await tests()).find((email) => email.subject === 'Read')
+    expect(told).toMatchObject({ mode: 'test', to: ['ops@acme.example'] })
+    expect(api.state.emails).toHaveLength(0)
+  })
+
+  test('never lets a simulated event move on a run for a real address', async () => {
+    const { api, automation, runs, event, settle } = world()
+    const watch = await automation({
+      name: 'Delivery check',
+      trigger: { kind: 'event', event: 'sandbox.watched' },
+      steps: [
+        { id: 'arrived', kind: 'wait_for_event', event: 'email.delivered', amount: 1, unit: 'days', yes: 'thanks', no: null },
+        { id: 'thanks', kind: 'send_email', from: letter.from, subject: 'Arrived', html: '<p>Arrived</p>' },
+      ],
+    })
+    await automation({
+      name: 'Notice',
+      trigger: { kind: 'event', event: 'sandbox.noticed' },
+      steps: [
+        { id: 'tell', kind: 'send_email', from: letter.from, to: 'ops@acme.example', subject: 'Notice', html: '<p>Notice</p>' },
+      ],
+    })
+    expect((await event('sandbox.watched', 'ops@acme.example')).body.started).toBe(1)
+    expect((await event('sandbox.noticed', address('delivered'))).body.started).toBe(1)
+    await settle()
+
+    const [run] = await runs(watch)
+    expect(run.status).toBe('waiting')
+    expect(api.state.emails).toHaveLength(0)
+  })
+
+  test('shows the allowance of test emails beside the limits of the plan', async () => {
+    const { call, usage, testKey } = world()
+    await call('POST', API_PATHS.DASHBOARD_EMAILS, { ...letter, to: 'ada@example.com' }, await testKey())
+    const workspace = (await call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body
+    const used = (await usage()).test
+    expect(used).toBeGreaterThan(0)
+    const transactional = workspace.limits.find((limit: any) => limit.id === 'transactional')
+    expect(workspace.limits.find((limit: any) => limit.id === 'test')).toEqual({
+      id: 'test',
+      used,
+      limit: transactional.limit,
+    })
+    expect(workspace.usage.find((entry: any) => entry.id === 'test')).toEqual({ id: 'test', used })
+  })
+
+  test('says the mode of every email of a batch, and none for a refused one', async () => {
+    const { call } = world()
+    const batch = await call('POST', API_PATHS.DASHBOARD_EMAIL_BATCH, {
+      validation: 'permissive',
+      emails: [
+        { ...letter, to: 'ada@example.com' },
+        { ...letter, to: address('delivered') },
+        { ...letter, to: [address('delivered'), 'ada@example.com'] },
+      ],
+    })
+    expect(batch.status).toBe(200)
+    expect(batch.body.data.map((item: any) => item.mode)).toEqual(['live', 'test', null])
+    expect(batch.body.data[2].error.code).toBe('sandbox_mixed')
+  })
+
+  test('sends a broadcast to test addresses when no sending service is connected', async () => {
+    const { call, store, ports, tests, settle } = world(OFFLINE)
+    const testers = (await call('POST', API_PATHS.DASHBOARD_AUDIENCES, { name: 'Testers' })).body
+    const readers = (await call('POST', API_PATHS.DASHBOARD_AUDIENCES, { name: 'Readers' })).body
+    for (const email of [address('delivered'), address('opened')]) {
+      await call('POST', API_PATHS.DASHBOARD_CONTACTS, { email, audienceIds: [testers.id] })
+    }
+    await call('POST', API_PATHS.DASHBOARD_CONTACTS, { email: 'ada@example.com', audienceIds: [readers.id] })
+    const broadcast = async (audienceId: string) => {
+      const draft = await call('POST', API_PATHS.DASHBOARD_BROADCASTS, {
+        name: 'Trial',
+        subject: 'Trial',
+        audienceId,
+        from: 'news@mail.example.com',
+        text: 'Hello',
+      })
+      const sent = await call('POST', fillPath(API_PATHS.DASHBOARD_BROADCAST_SEND, { id: draft.body.id }), {})
+      expect(sent.status).toBe(200)
+      return draft.body.id as string
+    }
+    const read = async (id: string) => (await call('GET', fillPath(API_PATHS.DASHBOARD_BROADCAST, { id }))).body
+    const simulated = await broadcast(testers.id)
+    const waiting = await broadcast(readers.id)
+    await advanceDueBroadcasts(store, ports)
+
+    expect(await read(simulated)).toMatchObject({ status: 'sent', recipients: 2, failed: 0 })
+    expect((await read(waiting)).status).toBe('scheduled')
+    expect(await tests()).toHaveLength(2)
+    await settle()
+    expect((await tests()).map((email) => email.status).sort()).toEqual(['delivered', 'opened'])
+  })
+
+  test('lets a run for a test address go on once the real allowance is spent', async () => {
+    const { call, api, store, automation, runs, event, tests } = world()
+    const flow = await automation({
+      name: 'Receipt',
+      trigger: { kind: 'event', event: 'sandbox.paid' },
+      steps: [{ id: 'receipt', kind: 'send_email', from: letter.from, subject: 'Receipt', html: '<p>Thanks</p>' }],
+    })
+    const workspace = (await store.get('workspaces', WORKSPACE, WORKSPACE))!
+    const free = dashboardPlanOffer('free')!.limits
+    await store.put('workspaces', {
+      ...workspace,
+      plan: { ...workspace.plan, id: 'free' },
+      usage: { ...workspace.usage, transactional: free.transactional!, marketing: free.marketing! },
+    })
+    expect((await event('sandbox.paid', address('delivered'))).body.started).toBe(1)
+
+    const [run] = await runs(flow)
+    expect(run.status).toBe('completed')
+    expect((await call('GET', fillPath(API_PATHS.DASHBOARD_AUTOMATION, { id: flow }))).body.status).toBe('active')
+    expect((await tests()).map((email) => email.subject)).toContain('Receipt')
+    expect(api.state.emails).toHaveLength(0)
+  })
+
+  test('lets a test key preview a broadcast or a template to test addresses only', async () => {
+    const { call, api, testKey } = world()
+    const token = await testKey()
+    const audience = (await call('POST', API_PATHS.DASHBOARD_AUDIENCES, { name: 'Readers' })).body
+    await call('POST', API_PATHS.DASHBOARD_CONTACTS, {
+      email: 'ada@example.com',
+      firstName: 'Ada',
+      audienceIds: [audience.id],
+    })
+    const draft = await call('POST', API_PATHS.DASHBOARD_BROADCASTS, {
+      name: 'News',
+      subject: 'News for {{first_name}}',
+      audienceId: audience.id,
+      from: 'news@mail.example.com',
+      html: '<p>Hello {{first_name}}</p>',
+    })
+    const broadcast = fillPath(API_PATHS.DASHBOARD_BROADCAST_TEST, { id: draft.body.id })
+
+    const probe = await call('POST', broadcast, { to: 'ada@example.com' }, token)
+    expect(probe.status).toBe(403)
+    expect(JSON.stringify(probe.body)).not.toContain('Ada')
+    expect((await call('POST', broadcast, { to: [address('delivered'), 'ada@example.com'] }, token)).status).toBe(403)
+    const preview = await call('POST', broadcast, { to: address('delivered') }, token)
+    expect(preview.status).toBe(200)
+    expect(preview.body.mode).toBe('test')
+
+    const template = fillPath(API_PATHS.DASHBOARD_TEMPLATE_TEST, { id: 'tmpl_06' })
+    expect((await call('POST', template, { to: 'ada@example.com', from: letter.from }, token)).status).toBe(403)
+    const sample = await call('POST', template, { to: address('delivered'), from: letter.from }, token)
+    expect(sample.status).toBe(200)
+    expect(sample.body.mode).toBe('test')
+    expect(api.state.emails).toHaveLength(0)
   })
 })
 

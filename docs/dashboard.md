@@ -2137,7 +2137,12 @@ prefix check of `identity.ts`. A test key always has `sending` access (`key_test
 refuses `full`), and its scopes are those of a sending key plus `emails:read`
 (`DASHBOARD_TEST_KEY_SCOPES`), so it can read back what it sent. It sees the emails of the
 sandbox and no others: `emails.list` forces `mode: test` for it and `emails.get`, `emails.update`
-and `emails.cancel` answer not found for a live email. Every email it sends is a test, whoever
+and `emails.cancel` answer not found for a live email. It reads no received mail either:
+`inbound.list` and `inbound.get` refuse it with the general 403. It renders a broadcast or a
+template only for test addresses (`refuseTestKeyPreview` in `emails.ts`, called first by
+`broadcasts.test` and `templates.test`), so a preview never shows a real contact's name or
+unsubscribe link. Its idempotency keys are kept apart from live ones (`idempotency.ts` puts the
+mode into the stored key), so neither side can replay the other's email. Every email it sends is a test, whoever
 it is for, and the sender needs no verified domain (`sandboxDomainOf`): any address with a
 domain will do, and a key limited to one domain is still held to it. Everything a sending key
 can reach that sends (`emails.send`, `emails.batch`, `templates.test`, `broadcasts.test`) goes
@@ -2166,12 +2171,16 @@ recipient's ending (`DASHBOARD_SANDBOX_STEPS`: `email.sent`, then for example `e
 and `email.complained`), in the order of `DASHBOARD_SANDBOX_ORDER`, each type once. A step goes
 through `emailMoved` (`lib/dashboard/email-move.ts`), the same function the platform's events go
 through, so the status, the timeline, the workspace's webhooks and the delivered count of a
-broadcast behave as they do for a real email. One thing is held back: a test email raises no
-automation event, so it can neither start an automation nor satisfy a wait. An automation that
-starts on "email delivered" would otherwise answer a simulated delivery with real mail. The
-exception is a test email that an automation sent itself, to a contact with a test address
-inside a run: its events count for that run, and what the run sends next goes to the same test
-address. For
+broadcast behave as they do for a real email. One thing is held back: a simulated event never
+starts an automation. It carries a depth above the maximum (`DASHBOARD_SANDBOX_SIGNAL_DEPTH`), so
+no trigger takes it, and it is announced only when its recipient is a test address, so it can
+only move on or end the run of a test address. An automation that starts on "email delivered"
+would otherwise answer a simulated delivery with real mail, and on 2026-12-06 a check showed a
+simulated bounce doing exactly that. Everything a run sends is a test when its person or its
+recipient is a test address, and such a run goes on once the live allowance is spent, since its
+emails draw on the test allowance. A broadcast page made only of test addresses goes out,
+simulated, even with no sending service connected, while a page with any real address waits for
+the service. For
 an email sent with the Email API the run is played at once (`sandboxSettling`: after the answer
 when the request can defer work, so the answer says `queued` and the events follow). For
 everything else, and as a net under the first case, the schedule plays the runs that are due
@@ -2183,7 +2192,10 @@ list and is never reported to the payment service. It does not count towards the
 counts in `usage.test` instead, which resets with the month, and a workspace may send as many
 test emails a month as its plan allows transactional ones (`sandboxRoomOf`: the number is read
 from the plan, so there is no new number in `DASHBOARD_PLANS`). Past that a send is refused
-with `sandbox_limit`. On a server of one's own with no limit set there is none. That rule was
+with `sandbox_limit`. On a server of one's own with no limit set there is none.
+`workspace.get` shows the allowance as a `test` row in `limits` and `usage`, with the
+transactional number as its limit. Each item of the `emails.batch` answer says its `mode`
+(`null` for a refused one), and a request log says the mode of the key that made it. That rule was
 picked by the agent that built it: the owner chose the feature, not its accounting, and Resend,
 whose test emails do count against the quota, is stricter.
 
@@ -2208,7 +2220,13 @@ automation, because it only has sending access.
 that nothing reaches the platform, counts or enters the metrics, every ending, labels and
 Resend's addresses, the refusals, a scheduled test email that is moved and cancelled, a batch
 of real and test emails, the allowance, that a test email starts no automation, a broadcast to
-an audience with a test address in it, and the migration. On 2026-12-05 the same calls were made by hand against a local Worker
+an audience with a test address in it, and the migration. Since 2026-12-06 it also holds the
+fixes of that day's check, each with a test that fails without its fix: received mail kept from a
+test key, idempotency kept apart by mode, simulated events that start no automation and never
+move a run for a real address, runs for a test address kept in the sandbox, the allowance row,
+the mode of batch items, a broadcast to test addresses with no sending service, a run for a test
+address past the live allowance, and previews to test addresses only. "Send again" is hidden on
+a test email, and the access filter of the API keys page lists live keys only. On 2026-12-05 the same calls were made by hand against a local Worker
 (`wrangler dev` with the memory store and the demo workspace) and the dashboard was opened on
 it: the answers and the screens matched. It has not run against the real database.
 

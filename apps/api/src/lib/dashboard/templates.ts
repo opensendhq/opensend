@@ -63,7 +63,7 @@ import { designAfter, designOperations } from '#api/lib/dashboard/design-operati
 import { compileDesign } from '#api/lib/dashboard/design-render'
 import { designInput, designView, designWithIds } from '#api/lib/dashboard/design-schemas'
 import { emailAddress, emailAddresses, emailSender } from '#api/lib/dashboard/email-input'
-import { emailView, sendEmail } from '#api/lib/dashboard/emails'
+import { emailView, refuseTestKeyPreview, sendEmail } from '#api/lib/dashboard/emails'
 import { isoOf, isoOrNull, pageOf, removedOf } from '#api/lib/dashboard/page'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { notFound, refused } from '#api/lib/dashboard/errors'
@@ -627,6 +627,7 @@ export const testTemplate = async (
   context: DashboardContext,
   input: z.output<typeof templateTestInput>,
 ) => {
+  refuseTestKeyPreview(context, input.to)
   const row = await templateOf(context, input.id)
   const body = templateBodyOf(row)
   const from = input.from ?? body.from
@@ -808,7 +809,7 @@ export const templatesTest = defineDashboardMethod({
   call: DASHBOARD_CALLS.TEST,
   title: 'Send test of template',
   description:
-    'Sends the template as it is saved now, published or not, to the addresses you give, with "[Test]" before the subject. It needs a subject and a message. It is a real email and counts as one.',
+    'Sends the template as it is saved now, published or not, to the addresses you give, with "[Test]" before the subject. It needs a subject and a message. It is a real email and counts as one. A test key may send it to test addresses only, and the email is then simulated.',
   ask: 'Send me a test of the welcome template.',
   effect: DASHBOARD_EFFECTS.WRITE,
   hints: { destructive: true, openWorld: true },
