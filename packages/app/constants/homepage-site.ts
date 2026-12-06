@@ -64,10 +64,10 @@ export const HOMEPAGE_SITE_GROUP_KINDS: HomepageSiteGroupKinds = {
 }
 
 export const HOMEPAGE_NAV_NAME_CLASS: string =
-  'text-foreground hover:bg-foreground/[0.05] focus-visible:bg-foreground/[0.05] flex items-center gap-2 px-4 py-1.5 text-[13px] font-medium leading-5 no-underline outline-none transition-hover'
+  'text-foreground flex items-center gap-2 px-4 py-1.5 text-[13px] font-medium leading-5 no-underline transition-hover'
 
 export const HOMEPAGE_NAV_CARD_CLASS: string =
-  'group/card hover:bg-foreground/[0.04] focus-visible:bg-foreground/[0.04] flex h-full w-full flex-col no-underline outline-none transition-hover'
+  'group/card flex h-full w-full flex-col no-underline transition-hover'
 
 export const HOMEPAGE_NAV_GROUP_TITLE_CLASS: string =
   'text-muted-foreground flex min-h-9 items-center border-b px-4'

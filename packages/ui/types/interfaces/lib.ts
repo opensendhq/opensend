@@ -1,10 +1,30 @@
-import type { Settle } from '#ui/types/types/lib'
+import type { GlassSource, Settle } from '#ui/types/types/lib'
 
 export interface TrackBox {
   left: number
   top: number
   width: number
   height: number
+}
+
+export interface GlassTrackKinds {
+  HOVER: 'hover'
+  HIGHLIGHT: 'highlight'
+}
+
+export interface GlassSources {
+  POINTER: 'pointer'
+  FOCUS: 'focus'
+}
+
+export interface GlassTrackState {
+  item: HTMLElement | null
+  last: HTMLElement | null
+  hover: HTMLElement | null
+  watched: HTMLElement | null
+  box: TrackBox | null
+  lead: GlassSource
+  leaving: number
 }
 
 export interface PageItem {

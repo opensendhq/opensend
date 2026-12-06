@@ -1434,6 +1434,12 @@ export interface InputModalities {
   KEYBOARD: 'keyboard'
 }
 
+export interface PointerKinds {
+  MOUSE: 'mouse'
+  PEN: 'pen'
+  TOUCH: 'touch'
+}
+
 export interface BoxSidesSet {
   TOP: 'top'
   RIGHT: 'right'

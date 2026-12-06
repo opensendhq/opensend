@@ -1,6 +1,3 @@
-import type { DesignSystemMetricsTotals } from '@/types/interfaces/design-system-metrics'
-import type { HomepageSendKindEntry } from '@/types/interfaces/homepage-send'
-import type { DesignSystemApiLanguage } from '@/types/types/design-system-api'
 import type {
   HomepageConsoleView,
   HomepageDeliveryState,
@@ -11,15 +8,18 @@ import type {
   HomepageSectionId,
   HomepageSiteGroupKind,
 } from '@/types/types/homepage'
-import type { Icon } from '@phosphor-icons/react'
+import type { DesignSystemMetricsTotals } from '@/types/interfaces/design-system-metrics'
 import type { ApiReferenceSection } from '@repo/ui/types/interfaces/api-reference'
-import type { ButtonProps } from '@repo/ui/types/interfaces/ui'
+import type { DesignSystemApiLanguage } from '@/types/types/design-system-api'
+import type { HomepageSendKindEntry } from '@/types/interfaces/homepage-send'
 import type { StackRow, StackSeries } from '@repo/ui/types/types/analytics'
+import type { NavPanelNudge, RevealTag } from '@repo/ui/types/types/ui'
+import type { ButtonProps } from '@repo/ui/types/interfaces/ui'
 import type { TimelineTone } from '@repo/ui/types/types/shell'
 import type { FeatureTone } from '@repo/ui/types/types/tones'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
-import type { NavPanelNudge, RevealTag } from '@repo/ui/types/types/ui'
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
+import type { Icon } from '@phosphor-icons/react'
 
 export interface HomepageConsoleViews {
   METRICS: 'metrics'
@@ -113,7 +113,8 @@ export interface HomepageSitePage {
   menu?: HomepageSiteMenu
 }
 
-export interface HomepageSiteLinkProps {
+export interface HomepageSiteLinkProps
+  extends Omit<ComponentProps<'a'>, 'href' | 'children' | 'className'> {
   link: HomepageSiteLink
   tone?: FeatureTone
   className?: string

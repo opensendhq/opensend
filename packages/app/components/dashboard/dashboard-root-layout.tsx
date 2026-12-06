@@ -8,6 +8,7 @@ import { DashboardProviders } from '@/providers/dashboard-providers'
 import type { DashboardRootLayoutProps } from '@/types/interfaces/dashboard-root'
 import { getLocale } from '@repo/messages/paraglide/runtime'
 import { DESIGN_SYSTEM_ATTRIBUTE } from '@repo/ui/constants/design-system'
+import { installGlassTracks } from '@repo/ui/lib/glass-track'
 import { installInputModality } from '@repo/ui/lib/input-modality'
 import { installChunkReload } from '@repo/ui/lib/lazy-chunk'
 import { installPreferences } from '@repo/ui/lib/preferences'
@@ -20,6 +21,8 @@ export function DashboardRootLayout({ children }: DashboardRootLayoutProps) {
   }, [])
 
   useEffect(() => installInputModality(), [])
+
+  useEffect(() => installGlassTracks(), [])
 
   useEffect(() => installChunkReload(), [])
 

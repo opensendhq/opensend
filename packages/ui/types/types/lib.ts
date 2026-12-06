@@ -1,4 +1,10 @@
-import type { CHART_INK_SURFACES, PAGE_SIZES, RANGE_KEYS } from '#ui/constants/lib'
+import type {
+  CHART_INK_SURFACES,
+  GLASS_SOURCES,
+  GLASS_TRACK_KINDS,
+  PAGE_SIZES,
+  RANGE_KEYS,
+} from '#ui/constants/lib'
 import type { UI_PREF_WRITE_MODES } from '#ui/constants/ui-prefs'
 import type { AreaVariant } from '#ui/types/types/dither-kit'
 import type { ExternalToast } from 'sonner'
@@ -26,6 +32,10 @@ export type ChartInk = {
 export type Oklch = { L: number; C: number; h: number }
 
 export type RangeKey = (typeof RANGE_KEYS)[keyof typeof RANGE_KEYS]
+
+export type GlassTrackKind = (typeof GLASS_TRACK_KINDS)[keyof typeof GLASS_TRACK_KINDS]
+
+export type GlassSource = (typeof GLASS_SOURCES)[keyof typeof GLASS_SOURCES]
 
 export type PageSize = (typeof PAGE_SIZES)[number]
 

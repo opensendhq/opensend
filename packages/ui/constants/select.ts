@@ -26,7 +26,7 @@ export const SELECT_MENU_LIST_CLASS: string =
   'max-h-none min-h-0 flex-1 px-1 pb-1 [&_[role=group]+[role=group]]:mt-1 [&_[role=group]+[role=group]]:border-t [&_[role=group]+[role=group]]:pt-1'
 
 export const SELECT_MENU_OPTION_CLASS: string =
-  'text-sm data-[active=true]:bg-[var(--glass-fill)] has-[[data-chosen]]:bg-[var(--accent-wash)]/55 has-[[data-chosen]]:data-[active=true]:bg-[var(--accent-wash)]'
+  'text-sm has-[[data-chosen]]:bg-[var(--accent-wash)]/55'
 
 export const SELECT_MENU_VARS: CSSProperties = {
   '--radix-select-trigger-width': 'var(--radix-popover-trigger-width)',

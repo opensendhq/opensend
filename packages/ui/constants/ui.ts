@@ -56,6 +56,7 @@ import type {
   StatusTones,
   ToneValues,
   InputModalities,
+  PointerKinds,
   BoxSidesSet,
   SpacingRingVariants,
   MenuPointerPlacement,
@@ -668,8 +669,6 @@ export const TOOLTIP_LOOKS: TooltipLooks = {
   EDGE: 'edge',
 }
 
-export const MENU_ITEM_HIGHLIGHT: string = 'data-[highlighted]:bg-[var(--glass-fill)]'
-
 export const MENU_MOTION_CLASS: string = 'menu-liquid'
 
 export const ICON_LIFT_CLASS: string =
@@ -687,8 +686,7 @@ export const CHECKBOX_BOX_ON: string = 'bg-primary text-primary-foreground'
 
 export const CHECKBOX_UNAVAILABLE: string = 'aria-disabled:cursor-default aria-disabled:opacity-45'
 
-export const MENU_ITEM_CHECKED: string =
-  'data-[state=checked]:bg-[var(--accent-wash)]/55 data-[state=checked]:data-[highlighted]:bg-[var(--accent-wash)]'
+export const MENU_ITEM_CHECKED: string = 'data-[state=checked]:bg-[var(--accent-wash)]/55'
 
 export const NESTED_LAYER_ATTR: string = 'data-nested-layer'
 
@@ -761,6 +759,12 @@ export const INPUT_MODALITY_ATTRIBUTE: string = 'data-input'
 export const INPUT_MODALITIES: InputModalities = {
   POINTER: 'pointer',
   KEYBOARD: 'keyboard',
+}
+
+export const POINTER_KINDS: PointerKinds = {
+  MOUSE: 'mouse',
+  PEN: 'pen',
+  TOUCH: 'touch',
 }
 
 export const KEYBOARD_MODALITY_KEYS: ReadonlySet<string> = new Set([
@@ -849,7 +853,7 @@ export const FIELD_ERROR_COLLAPSE_CLASS: string =
 export const NAVIGATION_MENU_ITEM_TITLE_CLASS: string = 'text-foreground text-support font-medium leading-5'
 
 export const NAVIGATION_MENU_LIST_ITEM_CLASS: string =
-  'group/item group/nav flex select-none items-start gap-3 px-4 py-2 no-underline outline-none transition-hover'
+  'group/item group/nav flex select-none items-start gap-3 px-4 py-2 no-underline transition-hover'
 
 export const SEARCH_SHELL_CLASS: string =
   'text-muted-foreground ds:border-input ds:bg-card flex h-9 min-w-0 items-center gap-2 rounded-control border px-3 transition-hover'

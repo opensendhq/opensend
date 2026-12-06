@@ -39,13 +39,22 @@ export function SearchListOptionRow<T>({
     },
   }
   return href ? (
-    <a href={href} tabIndex={-1} data-active={isActive || undefined} {...rowProps}>
+    <a
+      href={href}
+      tabIndex={-1}
+      data-active={isActive || undefined}
+      data-highlighted={isActive || undefined}
+      data-glass-item
+      {...rowProps}
+    >
       {renderItem(option.item)}
     </a>
   ) : (
     <div
       data-active={isActive || undefined}
+      data-highlighted={isActive || undefined}
       data-disabled={option.disabled || undefined}
+      data-glass-item
       {...rowProps}
     >
       {renderItem(option.item)}

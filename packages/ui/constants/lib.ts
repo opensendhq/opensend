@@ -9,7 +9,12 @@ import type {
 import type { AreaVariant } from '#ui/types/types/dither-kit'
 import { AREA_VARIANTS } from '#ui/constants/dither-kit'
 import { m } from '@repo/messages/paraglide/messages'
-import type { ChartInkSurfaces, RangeKeys } from '#ui/types/interfaces/lib'
+import type {
+  ChartInkSurfaces,
+  GlassSources,
+  GlassTrackKinds,
+  RangeKeys,
+} from '#ui/types/interfaces/lib'
 
 export const ACTIVE_WORKSPACE_HINT_KEY: string = 'app:active-workspace'
 
@@ -58,6 +63,79 @@ export const OTHER_VARIANT: AreaVariant = AREA_VARIANTS.GRADIENT
 export const IN_GAMUT: number = 1e-4
 
 export const TAB_TRACK_SELECTOR: string = '[role="tablist"],[data-glass-track]'
+
+export const GLASS_TRACK_KINDS: GlassTrackKinds = {
+  HOVER: 'hover',
+  HIGHLIGHT: 'highlight',
+}
+
+export const GLASS_SOURCES: GlassSources = {
+  POINTER: 'pointer',
+  FOCUS: 'focus',
+}
+
+export const GLASS_TRACK_ATTRIBUTE: string = 'data-glass-track'
+
+export const GLASS_ARMED_ATTRIBUTE: string = 'data-glass-armed'
+
+export const GLASS_HIGHLIGHTED_ATTRIBUTE: string = 'data-highlighted'
+
+export const GLASS_TRACK_SELECTOR: string = '[data-glass-track]'
+
+export const GLASS_ITEM_SELECTOR: string = '[data-glass-item]'
+
+export const GLASS_HIGHLIGHTED_SELECTOR: string = '[data-glass-item][data-highlighted]'
+
+export const GLASS_OPEN_SELECTOR: string = '[data-glass-item][data-state="open"]'
+
+export const GLASS_SKIP_SELECTOR: string = '[data-state="active"]'
+
+export const GLASS_DISABLED_SELECTOR: string = '[data-disabled],[disabled],[aria-disabled="true"]'
+
+export const GLASS_FOCUS_VISIBLE_SELECTOR: string = ':focus-visible'
+
+export const GLASS_PSEUDO: string = '::before'
+
+export const GLASS_X_PROPERTY: string = '--glass-x'
+
+export const GLASS_Y_PROPERTY: string = '--glass-y'
+
+export const GLASS_W_PROPERTY: string = '--glass-w'
+
+export const GLASS_H_PROPERTY: string = '--glass-h'
+
+export const GLASS_RADIUS_PROPERTY: string = '--glass-radius'
+
+export const GLASS_ON_PROPERTY: string = '--glass-on'
+
+export const GLASS_SHOWN: string = '1'
+
+export const GLASS_DIMMED: string = '0.45'
+
+export const GLASS_HIDDEN: string = '0'
+
+export const GLASS_COLLAPSED: string = '0px'
+
+export const GLASS_VISIBLE_OPACITY: number = 0.05
+
+export const GLASS_SCALE_SNAP: number = 0.01
+
+export const GLASS_TRACK_LEAVE_GRACE_MS: number = 80
+
+export const GLASS_OBSERVED_ATTRIBUTES: string[] = [
+  'data-highlighted',
+  'data-state',
+  'data-disabled',
+  'aria-disabled',
+  'disabled',
+]
+
+export const GLASS_MUTATION_OPTIONS: MutationObserverInit = {
+  subtree: true,
+  childList: true,
+  attributes: true,
+  attributeFilter: GLASS_OBSERVED_ATTRIBUTES,
+}
 
 export const MINUTE_MS: number = 60 * 1000
 

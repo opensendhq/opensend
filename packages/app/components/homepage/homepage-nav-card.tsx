@@ -12,7 +12,7 @@ export function HomepageNavCard({ card }: HomepageNavCardProps) {
   return (
     <li className="flex flex-1">
       <NavigationMenuLink asChild>
-        <HomepageSiteLink link={card} className={HOMEPAGE_NAV_CARD_CLASS}>
+        <HomepageSiteLink link={card} className={HOMEPAGE_NAV_CARD_CLASS} data-glass-item>
           <span
             className={cn(
               DOT_GROUND_CLASS,

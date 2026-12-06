@@ -1,5 +1,6 @@
 import { SearchListGroups } from '#ui/components/search-list/search-list-groups'
 import { SearchListField } from '#ui/components/search-list/search-list-field'
+import { GLASS_TRACK_KINDS } from '#ui/constants/lib'
 import { SEARCH_LIST_EMPTY_CLASS, SEARCH_LIST_LISTBOX_CLASS } from '#ui/constants/search'
 import { EmptySlot } from '#ui/components/empty-slot'
 import { EMPTY_SLOT_SIZES } from '#ui/constants/ui'
@@ -52,6 +53,7 @@ export function SearchList<T>(props: SearchListProps<T>) {
           id={listId}
           role="listbox"
           aria-label={label}
+          data-glass-track={GLASS_TRACK_KINDS.HIGHLIGHT}
           className={cn('relative', SEARCH_LIST_LISTBOX_CLASS, listClassName)}
         >
           <SearchListGroups

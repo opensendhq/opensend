@@ -44,7 +44,7 @@ export function HomepageNavGroup({ group }: HomepageNavGroupProps) {
           ) : (
             <li key={link.id}>
               <NavigationMenuLink asChild>
-                <HomepageSiteLink link={link} className={HOMEPAGE_NAV_NAME_CLASS}>
+                <HomepageSiteLink link={link} className={HOMEPAGE_NAV_NAME_CLASS} data-glass-item>
                   {link.title()}
                 </HomepageSiteLink>
               </NavigationMenuLink>

@@ -626,6 +626,21 @@ Everything works without a pointer, and a page says which keys it has.
   The panel of the site's header does the same from its top edge (`nav-liquid`). With reduced
   motion each only fades. The keyframes and both classes are in `globals.css`. Never paste the
   old `animate-in zoom-in-95 ...` list on a new surface.
+- One soft fill slides from row to row under the pointer and the keyboard, in every dropdown,
+  select and searchable list (the command menu and the docs search too), in the panels of the
+  site's header and in the segmented tabs. The owner asked for it on 2026-12-06 ("there is no
+  transition in between of the links"). A surface is a track (`data-glass-track`, put on the
+  element that scrolls) and a row is an item (`data-glass-item`). `installGlassTracks`
+  (`lib/glass-track.ts`, installed by the root layout after the page has loaded) writes the
+  fill's place into the `--glass-*` variables, and `globals.css` draws it on the track's
+  `::before`, so it scales and scrolls with the surface. A track of the kind `highlight` (a Radix
+  menu or select, `SearchList`) follows the row marked `data-highlighted`, so arrow keys and
+  typing move it as well as the mouse. A `hover` track (the header's panels, the tabs) follows
+  the pointer and keyboard focus. The active tab and disabled rows get no fill, touch never shows
+  it, and with reduced motion it jumps instead of sliding. A row inside a track never paints a
+  hover or highlight background of its own, which is what made the highlight jump. A colour that
+  marks state (a checked row, a chosen option) stays. A hard-edged surface sets its fill with
+  `EDGE_GLASS_FILL_CLASS`, the 5% of the site's menus.
 - Every pixel pattern moves, on the site and in the docs: a `PixelField` is alive unless it is
   given `alive={false}`. It draws itself in when it is first seen (900ms), then a pattern of
   loose squares twinkles and a wave crosses it every four seconds, and a dithered one (the

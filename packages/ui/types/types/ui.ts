@@ -17,6 +17,7 @@ import type {
   ENTITY_KINDS,
   KBD_SEPARATORS,
   INPUT_MODALITIES,
+  POINTER_KINDS,
   POPOVER_ALIGNS,
   REVEAL_AMOUNTS,
   MORE_LINK_TONES,
@@ -258,6 +259,8 @@ export type PageTabsProps<T extends string> = {
 }
 
 export type InputModality = (typeof INPUT_MODALITIES)[keyof typeof INPUT_MODALITIES]
+
+export type PointerKind = (typeof POINTER_KINDS)[keyof typeof POINTER_KINDS]
 
 export type PopoverAlign = (typeof POPOVER_ALIGNS)[keyof typeof POPOVER_ALIGNS]
 

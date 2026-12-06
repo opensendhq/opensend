@@ -6,6 +6,7 @@ import * as React from 'react'
 import { PopoverTrigger } from '#ui/components/popover'
 import { SelectMenu } from '#ui/components/select/select-menu'
 import { SelectSearchable } from '#ui/components/select/select-searchable'
+import { GLASS_TRACK_KINDS } from '#ui/constants/lib'
 import { LIST_NAV_KEY_SET } from '#ui/constants/search'
 import { SELECT_PARTS, SELECT_SEARCH_FROM } from '#ui/constants/select'
 import {
@@ -13,7 +14,6 @@ import {
   MENU_ITEM_CHECKED,
   MENU_ITEM_GAP,
   MENU_ITEM_RADIUS,
-  MENU_ITEM_HIGHLIGHT,
   MENU_MOTION_CLASS,
   MENU_SIDE_OFFSET,
   SELECT_CARET_CLASS,
@@ -230,6 +230,7 @@ const SelectContent = Object.assign(
             <SelectScrollUpButton />
 
             <SelectPrimitive.Viewport
+              data-glass-track={GLASS_TRACK_KINDS.HIGHLIGHT}
               className={cn(
                 'p-1',
                 MENU_ITEM_GAP,
@@ -269,9 +270,9 @@ const SelectItem = Object.assign(
     ({ className, children, description, hint, keywords: _keywords, ...props }, ref) => (
       <SelectPrimitive.Item
         ref={ref}
+        data-glass-item
         className={cn(
           MENU_ITEM_RADIUS,
-          MENU_ITEM_HIGHLIGHT,
           'focus:text-accent-foreground outline-hidden data-disabled:pointer-events-none data-disabled:cursor-default relative flex w-full cursor-pointer select-none items-center py-1.5 pl-2 pr-8 text-sm transition-hover',
           MENU_ITEM_CHECKED,
           description && 'flex-col items-start gap-0.5',

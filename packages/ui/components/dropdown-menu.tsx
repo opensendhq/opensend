@@ -10,7 +10,6 @@ import {
   MENU_ITEM_CHECKED,
   MENU_ITEM_GAP,
   MENU_ITEM_RADIUS,
-  MENU_ITEM_HIGHLIGHT,
   MENU_ITEM_ICON_LIFT,
   MENU_MOTION_CLASS,
   MENU_COLLISION_PADDING,
@@ -27,6 +26,7 @@ import type {
   KbdProps,
 } from '#ui/types/interfaces/ui'
 import type { DropdownMenuProps } from '#ui/types/types/ui'
+import { GLASS_TRACK_KINDS } from '#ui/constants/lib'
 import { startedInsideNestedLayer } from '#ui/components/menu-layers'
 import { runMenuShortcut, shortcutOf } from '#ui/lib/menu-shortcuts'
 import { LayerChainContext } from '#ui/lib/layer-chain-context'
@@ -61,10 +61,10 @@ const DropdownMenuSubTrigger = React.forwardRef<
 >(({ className, inset, children, ...props }, ref) => (
   <DropdownMenuPrimitive.SubTrigger
     ref={ref}
+    data-glass-item
     className={cn(
       MENU_ITEM_RADIUS,
-      MENU_ITEM_HIGHLIGHT,
-      'focus:text-accent-foreground data-[state=open]:text-accent-foreground outline-hidden flex cursor-pointer select-none items-center gap-2 px-2 py-1.5 text-sm transition-hover data-[state=open]:bg-[var(--glass-fill)] [&>svg]:pointer-events-none [&>svg]:size-4 [&>svg]:shrink-0',
+      'focus:text-accent-foreground data-[state=open]:text-accent-foreground outline-hidden flex cursor-pointer select-none items-center gap-2 px-2 py-1.5 text-sm transition-hover [&>svg]:pointer-events-none [&>svg]:size-4 [&>svg]:shrink-0',
       inset && 'pl-8',
       className,
     )}
@@ -92,6 +92,7 @@ const DropdownMenuSubContent = React.forwardRef<
   ) => (
     <DropdownMenuPrimitive.SubContent
       ref={ref}
+      data-glass-track={GLASS_TRACK_KINDS.HIGHLIGHT}
       sideOffset={sideOffset}
       alignOffset={alignOffset}
       collisionPadding={collisionPadding}
@@ -130,6 +131,7 @@ const DropdownMenuContent = React.forwardRef<
         <DropdownMenuPrimitive.Content
           key={point ? `${point.x}:${point.y}` : undefined}
           ref={ref}
+          data-glass-track={GLASS_TRACK_KINDS.HIGHLIGHT}
           sideOffset={sideOffset}
           collisionPadding={collisionPadding}
           onKeyDown={(event) => {
@@ -176,9 +178,9 @@ const DropdownMenuItem = React.forwardRef<
     return (
       <DropdownMenuPrimitive.Item
         ref={ref}
+        data-glass-item
         className={cn(
           MENU_ITEM_RADIUS,
-          MENU_ITEM_HIGHLIGHT,
           MENU_ITEM_ICON_LIFT,
           'group/nav focus:text-accent-foreground outline-hidden data-disabled:pointer-events-none data-disabled:cursor-default relative flex cursor-pointer select-none items-center gap-2 px-2 py-1.5 text-sm transition-hover [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
           inset && 'pl-8',
@@ -208,9 +210,9 @@ const DropdownMenuCheckboxItem = React.forwardRef<
 >(({ className, children, checked, ...props }, ref) => (
   <DropdownMenuPrimitive.CheckboxItem
     ref={ref}
+    data-glass-item
     className={cn(
       MENU_ITEM_RADIUS,
-      MENU_ITEM_HIGHLIGHT,
       'focus:text-accent-foreground outline-hidden data-disabled:pointer-events-none data-disabled:cursor-default relative flex cursor-pointer select-none items-center py-1.5 pl-2 pr-8 text-sm transition-hover',
       MENU_ITEM_CHECKED,
       className,
@@ -230,9 +232,9 @@ const DropdownMenuRadioItem = React.forwardRef<
 >(({ className, children, ...props }, ref) => (
   <DropdownMenuPrimitive.RadioItem
     ref={ref}
+    data-glass-item
     className={cn(
       MENU_ITEM_RADIUS,
-      MENU_ITEM_HIGHLIGHT,
       'focus:text-accent-foreground outline-hidden data-disabled:pointer-events-none data-disabled:cursor-default relative flex cursor-pointer select-none items-center py-1.5 pl-2 pr-8 text-sm transition-hover',
       MENU_ITEM_CHECKED,
       className,

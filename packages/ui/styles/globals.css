@@ -678,25 +678,16 @@ html {
       border-radius var(--hover-duration) var(--hover-ease);
   }
 
-  [data-glass-item]:focus-visible {
+  [data-glass-item]:focus-visible:not([role^='menuitem'], [role='option']) {
     outline: 2px solid var(--accent-ring);
     outline-offset: -2px;
   }
-}
-
-[data-glass-item]:focus-visible {
-  outline: 2px solid var(--accent-ring);
-  outline-offset: -2px;
 }
 
 :root[data-input='pointer'] :focus-visible:not(input, textarea, select, [contenteditable='true']) {
   outline: none;
   --tw-ring-shadow: 0 0 #0000;
   --tw-ring-offset-shadow: 0 0 #0000;
-}
-
-:root[data-pointer] [data-glass-item]:focus-visible {
-  outline: none;
 }
 
 @layer base {
@@ -818,11 +809,19 @@ html {
     transition: opacity var(--hover-duration) var(--hover-ease);
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    [data-glass-track][data-glass-armed]::before {
+      transition: opacity var(--hover-duration) var(--hover-ease);
+    }
+  }
+
   @media (forced-colors: active) {
     [data-glass-track]::before {
       forced-color-adjust: none;
-      background-color: Highlight;
-      opacity: calc(var(--glass-on) * 0.25);
+      background-color: transparent;
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+      opacity: var(--glass-on);
     }
   }
 }

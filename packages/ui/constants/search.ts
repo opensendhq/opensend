@@ -41,6 +41,6 @@ export const SEARCH_LIST_LISTBOX_CLASS: string = 'max-h-72 overflow-y-auto overf
 export const SEARCH_LIST_HEADING_CLASS: string = 'text-muted-foreground px-2 pb-1 pt-2 text-xs font-medium'
 
 export const SEARCH_LIST_OPTION_CLASS: string =
-  'relative flex cursor-pointer select-none items-center gap-2 rounded-lg px-2 py-1.5 text-support outline-none transition-hover data-[active=true]:bg-[var(--accent-wash)]/55 data-[active=true]:text-accent-foreground data-[disabled=true]:cursor-default data-[disabled=true]:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0'
+  'relative flex cursor-pointer select-none items-center gap-2 rounded-lg px-2 py-1.5 text-support outline-none transition-hover data-[active=true]:text-accent-foreground data-[disabled=true]:cursor-default data-[disabled=true]:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0'
 
 export const SEARCH_LIST_EMPTY_CLASS: string = 'text-muted-foreground text-support'

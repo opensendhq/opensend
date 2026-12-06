@@ -158,11 +158,8 @@ const ListItem = React.forwardRef<React.ElementRef<'a'>, NavigationMenuListItemP
           <Link
             ref={ref}
             to={href}
-            className={cn(
-              NAVIGATION_MENU_LIST_ITEM_CLASS,
-              'hover:bg-foreground/[0.05] focus-visible:bg-foreground/[0.05]',
-              className,
-            )}
+            data-glass-item
+            className={cn(NAVIGATION_MENU_LIST_ITEM_CLASS, className)}
             {...props}
           >
             {inner}
