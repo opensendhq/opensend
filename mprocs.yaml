@@ -1,7 +1,7 @@
 procs:
-    'dashboard 4444':
+    'web 4444':
         shell: bun run dev
-        cwd: <CONFIG_DIR>/apps/dashboard
+        cwd: <CONFIG_DIR>/apps/web
         stop: SIGINT
     'api 2222':
         shell: bun run dev:dashboard

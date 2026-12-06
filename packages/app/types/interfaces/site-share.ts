@@ -1,4 +1,7 @@
+import type { BlogCoverStickerSlot } from '@/types/interfaces/blog'
+import type { Icon } from '@phosphor-icons/react'
 import type { FeatureTone } from '@repo/ui/types/types/tones'
+import type { ReactNode } from 'react'
 
 export interface ShareCard {
   id: string
@@ -20,4 +23,17 @@ export interface ShareCardDraft {
 export interface SiteShareCardProps {
   card: ShareCard
   className?: string
+}
+
+export interface SiteShareGroundProps {
+  card: ShareCard
+  className?: string
+  children: ReactNode
+}
+
+export interface SiteShareStickerProps {
+  slot: BlogCoverStickerSlot
+  icon: Icon
+  label: string
+  value: string
 }

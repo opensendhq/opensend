@@ -18,7 +18,7 @@ import { starterSpecs } from '#api/lib/dashboard/starters'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const constants = resolve(here, '../../../packages/app/constants')
-const folder = resolve(here, '../../dashboard/public', DASHBOARD_SITE_TEMPLATES_PREVIEW_DIR)
+const folder = resolve(here, '../../web/public', DASHBOARD_SITE_TEMPLATES_PREVIEW_DIR)
 
 describe('the templates the public site shows', () => {
   test('the generated file is what the starters make now (run bun run site:templates)', async () => {

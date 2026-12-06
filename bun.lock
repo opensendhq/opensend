@@ -65,8 +65,19 @@
         "zod-to-json-schema": "3.24.6",
       },
     },
-    "apps/dashboard": {
-      "name": "@repo/dashboard",
+    "apps/server": {
+      "name": "@repo/server",
+      "version": "0.1.0",
+      "dependencies": {
+        "@repo/api": "workspace:*",
+      },
+      "devDependencies": {
+        "@repo/tsconfig": "workspace:*",
+        "@types/bun": "1.4.2",
+      },
+    },
+    "apps/web": {
+      "name": "@repo/web",
       "version": "0.1.0",
       "dependencies": {
         "@phosphor-icons/react": "2.1.10",
@@ -100,17 +111,6 @@
         "vite": "^6.3.5",
         "vite-tsconfig-paths": "^5.1.4",
         "wrangler": "4.147.0",
-      },
-    },
-    "apps/server": {
-      "name": "@repo/server",
-      "version": "0.1.0",
-      "dependencies": {
-        "@repo/api": "workspace:*",
-      },
-      "devDependencies": {
-        "@repo/tsconfig": "workspace:*",
-        "@types/bun": "1.4.2",
       },
     },
     "packages/app": {
@@ -715,8 +715,6 @@
 
     "@repo/client": ["@repo/client@workspace:packages/client"],
 
-    "@repo/dashboard": ["@repo/dashboard@workspace:apps/dashboard"],
-
     "@repo/messages": ["@repo/messages@workspace:packages/messages"],
 
     "@repo/sdk": ["@repo/sdk@workspace:packages/sdk"],
@@ -726,6 +724,8 @@
     "@repo/tsconfig": ["@repo/tsconfig@workspace:packages/tsconfig"],
 
     "@repo/ui": ["@repo/ui@workspace:packages/ui"],
+
+    "@repo/web": ["@repo/web@workspace:apps/web"],
 
     "@rollup/rollup-android-arm-eabi": ["@rollup/rollup-android-arm-eabi@4.44.1", "", { "os": "android", "cpu": "arm" }, "sha512-JAcBr1+fgqx20m7Fwe1DxPUl/hPkee6jA6Pl7n1v2EFiktAHenTaXl5aIFjUIEsfn9w3HE4gK1lEgNGMzBDs1w=="],
 
@@ -1607,11 +1607,11 @@
 
     "@repo/client/@types/node": ["@types/node@22.13.8", "", { "dependencies": { "undici-types": "6.20.0" } }, "sha512-G3EfaZS+iOGYWLLRCEAXdWK9my08oHNZ+FHluRiggIYJPOXzhOiDgpVCUHaUvyIC5/fj7C/p637jdzC666AOKQ=="],
 
-    "@repo/dashboard/@types/node": ["@types/node@22.13.8", "", { "dependencies": { "undici-types": "6.20.0" } }, "sha512-G3EfaZS+iOGYWLLRCEAXdWK9my08oHNZ+FHluRiggIYJPOXzhOiDgpVCUHaUvyIC5/fj7C/p637jdzC666AOKQ=="],
-
     "@repo/messages/@types/node": ["@types/node@22.13.8", "", { "dependencies": { "undici-types": "6.20.0" } }, "sha512-G3EfaZS+iOGYWLLRCEAXdWK9my08oHNZ+FHluRiggIYJPOXzhOiDgpVCUHaUvyIC5/fj7C/p637jdzC666AOKQ=="],
 
     "@repo/ui/@types/node": ["@types/node@22.13.8", "", { "dependencies": { "undici-types": "6.20.0" } }, "sha512-G3EfaZS+iOGYWLLRCEAXdWK9my08oHNZ+FHluRiggIYJPOXzhOiDgpVCUHaUvyIC5/fj7C/p637jdzC666AOKQ=="],
+
+    "@repo/web/@types/node": ["@types/node@22.13.8", "", { "dependencies": { "undici-types": "6.20.0" } }, "sha512-G3EfaZS+iOGYWLLRCEAXdWK9my08oHNZ+FHluRiggIYJPOXzhOiDgpVCUHaUvyIC5/fj7C/p637jdzC666AOKQ=="],
 
     "@types/pg/@types/node": ["@types/node@22.13.8", "", { "dependencies": { "undici-types": "6.20.0" } }, "sha512-G3EfaZS+iOGYWLLRCEAXdWK9my08oHNZ+FHluRiggIYJPOXzhOiDgpVCUHaUvyIC5/fj7C/p637jdzC666AOKQ=="],
 
@@ -1685,11 +1685,11 @@
 
     "@repo/client/@types/node/undici-types": ["undici-types@6.20.0", "", {}, "sha512-Ny6QZ2Nju20vw1SRHe3d9jVu6gJ+4e3+MMpqu7pqE5HT6WsTSlce++GQmK5UXS8mzV8DSYHrQH+Xrf2jVcuKNg=="],
 
-    "@repo/dashboard/@types/node/undici-types": ["undici-types@6.20.0", "", {}, "sha512-Ny6QZ2Nju20vw1SRHe3d9jVu6gJ+4e3+MMpqu7pqE5HT6WsTSlce++GQmK5UXS8mzV8DSYHrQH+Xrf2jVcuKNg=="],
-
     "@repo/messages/@types/node/undici-types": ["undici-types@6.20.0", "", {}, "sha512-Ny6QZ2Nju20vw1SRHe3d9jVu6gJ+4e3+MMpqu7pqE5HT6WsTSlce++GQmK5UXS8mzV8DSYHrQH+Xrf2jVcuKNg=="],
 
     "@repo/ui/@types/node/undici-types": ["undici-types@6.20.0", "", {}, "sha512-Ny6QZ2Nju20vw1SRHe3d9jVu6gJ+4e3+MMpqu7pqE5HT6WsTSlce++GQmK5UXS8mzV8DSYHrQH+Xrf2jVcuKNg=="],
+
+    "@repo/web/@types/node/undici-types": ["undici-types@6.20.0", "", {}, "sha512-Ny6QZ2Nju20vw1SRHe3d9jVu6gJ+4e3+MMpqu7pqE5HT6WsTSlce++GQmK5UXS8mzV8DSYHrQH+Xrf2jVcuKNg=="],
 
     "@types/pg/@types/node/undici-types": ["undici-types@6.20.0", "", {}, "sha512-Ny6QZ2Nju20vw1SRHe3d9jVu6gJ+4e3+MMpqu7pqE5HT6WsTSlce++GQmK5UXS8mzV8DSYHrQH+Xrf2jVcuKNg=="],
 

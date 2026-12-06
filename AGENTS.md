@@ -34,7 +34,7 @@ Every rule is spelled out in [House rules](#house-rules) below, and most are enf
    that hide inline: a default value (`{ size = 28 }`), a literal table (`['a', 'b'].includes(x)`)
    and a regex. Every constant has an explicit type and nothing is written `as const`: a set of
    strings is an interface, a keyed object typed with it, and a union derived from the interface.
-6. **No relative imports.** Use the tree alias: `@/` in `packages/app`, `apps/dashboard`,
+6. **No relative imports.** Use the tree alias: `@/` in `packages/app`, `apps/web`,
    `packages/sdk` and `scripts`, `#api/` in `apps/api`, `#server/` in `apps/server`, `#ui/` in
    `packages/ui`, `#client/` in `packages/client`, `#messages/` in `packages/messages`,
    `#opensend/` in `packages/opensend`.
@@ -95,7 +95,7 @@ bun scripts/comments/index.ts --check <files>
 
 This is a Bun workspace monorepo:
 
-- `apps/dashboard/` - The web app: a thin React Router 7 app (framework mode, on Vite, no server
+- `apps/web/` - The web app: a thin React Router 7 app (framework mode, on Vite, no server
   at run time: its public pages are rendered to HTML when it is built) with its own root. It holds the homepage and its config, and serves the dashboard and
   the design system from `packages/app`, against the API Worker
 - `apps/api/` - The API: Hono and tRPC, written for Cloudflare Workers. One Worker serves
@@ -134,7 +134,7 @@ This is a Bun workspace monorepo:
 ### Development
 
 - `bun run dev` - Everything, in mprocs, one pane per process, as in the owner's `website`
-  project: `dashboard 4444` (the web app, Vite on `DASHBOARD_PORT`) and `api 2222` (the API
+  project: `web 4444` (the web app, Vite on `DASHBOARD_PORT`) and `api 2222` (the API
   Worker, one local workerd under `wrangler dev`, on `API_PORT`). Open `http://localhost:4444`.
   `mprocs.yaml` lists the panes, and two more wait there to be started in place of `api 2222`:
   `api remote 2222` and `api memory 2222`. The ports are declared in `scripts/ports.sh` and
@@ -146,7 +146,7 @@ This is a Bun workspace monorepo:
 
 - `bun run dev:dashboard` starts the same two in one terminal with no panes, for a shell that
   cannot draw them. An agent uses this one, or one side alone: mprocs needs a terminal.
-- `bun run dev` in `apps/dashboard` and `bun run dev:dashboard` in `apps/api` start one side alone.
+- `bun run dev` in `apps/web` and `bun run dev:dashboard` in `apps/api` start one side alone.
 - `DASHBOARD_DB=0 bun run dev` keeps the data in memory, gone at every restart.
 - `bun run dev:remote` runs the local Worker on the real database, `opensend` on Cloudflare, with
   the `prod` values of envless. What is done there stays (`docs/dashboard.md`, Run it). That
@@ -170,7 +170,7 @@ connected, and nothing is faked. The full list is the Ports table in `docs/dashb
 
 ### Build & Deploy
 
-- `bun run build` - Build the web app into `apps/dashboard/build/client` (uses Turbo)
+- `bun run build` - Build the web app into `apps/web/build/client` (uses Turbo)
 
 Nothing deploys from a machine. That holds for people, and it is a hard rule for every coding
 agent: never run `wrangler deploy`, `wrangler versions upload` or `versions deploy`,
@@ -185,13 +185,15 @@ The site runs on Cloudflare since 2026-12-06, and the API waits for its first bu
 tree:
 
 - Two Workers, `opensend-api` (`apps/api/wrangler.dashboard.jsonc`) and `opensend-web`, the
-  site, the docs and the dashboard as static files (`apps/dashboard/wrangler.jsonc`, with
+  site, the docs and the dashboard as static files (`apps/web/wrangler.jsonc`, with
   `worker.ts` answering every address that is not a file with the app's empty shell). The site
   is on the apex of the domain and the API on `api.`.
 - Each has a `deploy` script in its `package.json`, and `scripts/workers-ci` makes it refuse
   anywhere but inside Workers Builds. Never run one, and never set the variable it looks for.
-- The API's script applies the migrations, sends the `prod` values of envless to the Worker
-  (`bun run secrets:push`, the one part that may run from a machine) and deploys.
+- The API's script applies the migrations, syncs the `prod` values of envless to the Worker
+  (`bun run secrets:push`, at the root or in `apps/api`, the one part that may run from a
+  machine: it sends what is set and removes what was emptied) and deploys. After changing a
+  value in envless, run it to make the Worker hold the change at once.
   `WORKER_SECRETS` in `apps/api/src/constants/worker-secrets.ts` says which names are sent, and
   a new name in `DashboardEnv` does not typecheck until it is listed there.
 - The domain is `opensend.sh`. The owner bought it on 2026-12-05 and asked for it everywhere.
@@ -220,8 +222,8 @@ exists as a deployment yet, and neither package is published (`docs/dashboard.md
 
 - `bunx oxlint@1.80.0 --deny-warnings <files>` - The commit gate, on your files
 - `bun scripts/comments/index.ts --check <files>` - The comment check, on your files
-- `bun run typecheck` in `apps/api`, `apps/dashboard` or `packages/opensend` - Typecheck that
-  project with tsgo. `apps/api` covers its tests and scripts, and `apps/dashboard` covers
+- `bun run typecheck` in `apps/api`, `apps/web` or `packages/opensend` - Typecheck that
+  project with tsgo. `apps/api` covers its tests and scripts, and `apps/web` covers
   `packages/app` and what it imports
 - `bun run test` in `apps/api` - The API tests. They run against the memory store, a local SQLite
   file and stand-ins for the outside services, so they need nothing remote
@@ -348,7 +350,7 @@ it covers commands, environment and architecture.
 2. After adding or changing an API method, run `bun run sdk:methods` in `apps/api`, which rewrites
    the SDK's method and input tables, and `bun run docs:reference`, which rewrites the reference
    the docs pages show. A test fails while either is stale
-3. After adding a route, run `bun run routes` in `apps/dashboard`, which writes its route file
+3. After adding a route, run `bun run routes` in `apps/web`, which writes its route file
    and the list of public pages the build renders (`prerender-routes.json`). After adding a blog
    post or a docs page, `bun run prerender:paths` there does the second alone. A blog post needs
    its cover first: with `bun run dev` running, `bun run blog:covers` there draws the picture of
@@ -359,15 +361,15 @@ it covers commands, environment and architecture.
    `apps/api`. It compares Polar's products and meter with the object and changes nothing unless
    it is given `--apply`
 6. After changing a template starter or one of its looks, run `bun run site:templates` in
-   `apps/api`, then `bun run templates:shots` and `bun run prerender:paths` in `apps/dashboard`.
+   `apps/api`, then `bun run templates:shots` and `bun run prerender:paths` in `apps/web`.
    They rewrite what the public template pages show (`docs/dashboard.md`, The template gallery).
    A test fails while the first is stale
 7. After changing a letter of the product's own mail or the look of that mail, run
    `bun run mail:previews` in `apps/api`, which rewrites the two previews the catalog shows. A
    test fails while they are stale. After changing the logo, run `bun run brand:assets` in
-   `apps/dashboard`, which draws the mark that mail carries and the site's icons
+   `apps/web`, which draws the mark that mail carries and the site's icons
 8. After adding a public page, or changing the title or the first line of one, run
-   `bun run share:pictures` in `apps/dashboard` with `bun run dev` running. It draws the picture
+   `bun run share:pictures` in `apps/web` with `bun run dev` running. It draws the picture
    a shared link to that page shows, and the build fails while a page names one that is not
    there (`docs/dashboard.md`, Pages made at build time)
 9. Use `bun run dev` to start the app
@@ -512,7 +514,7 @@ on `packages/client`, so a block cannot reach the API: give it a prop, or read a
 app fills, as `UiSettingsContext` carries the person's settings to `useAnimations`. A
 package never imports from an app.
 
-`packages/app` is the product code of the web app. `apps/dashboard` holds only what is its own
+`packages/app` is the product code of the web app. `apps/web` holds only what is its own
 (the root, the homepage route and its config) and reaches everything else as `@repo/app/...`. A
 page in `packages/app/app/` gets a two-line file at the same path in the app that re-exports it:
 write those with `bun run routes` in the app, never by hand.
@@ -523,8 +525,8 @@ write those with `bun run routes` in the app, never by hand.
 
 ```bash
 ls packages/ui/components
-grep -rn "ComponentName" packages/ui packages/app apps/dashboard --include='*.tsx' | head
-grep -rn "the-class-string-you-were-about-to-paste" packages/ui packages/app apps/dashboard
+grep -rn "ComponentName" packages/ui packages/app apps/web --include='*.tsx' | head
+grep -rn "the-class-string-you-were-about-to-paste" packages/ui packages/app apps/web
 ```
 
 That third one matters most. A repeated class string is a component you failed
@@ -746,7 +748,7 @@ sentence that opens by restating the question.
 
 ## 5. Types and constants live in one place
 
-This is a must, and oxlint enforces it (see below) in every app: `apps/dashboard`,
+This is a must, and oxlint enforces it (see below) in every app: `apps/web`,
 `packages/app`, `apps/api/src`, `apps/api/scripts`, `apps/server/src` and `apps/server/test`. Outside
 its three trees, an app declares no `type`, `interface` or `enum`, writes no
 inline object type, and holds no constant value. That covers every file
@@ -996,7 +998,7 @@ Two carve-outs, both load-bearing:
   which must therefore stay free of anything Vite-only too (no CSS import, no
   `import.meta.glob`). They import through `@/` like everything else, because Bun reads
   tsconfig `paths` from the tsconfig nearest the importing file, whatever the
-  working directory. `bunx react-router routes` in `apps/dashboard` and a run of
+  working directory. `bunx react-router routes` in `apps/web` and a run of
   the script you touched are the checks.
 - A registry of components is the one constant that value-imports components.
   A file holds one component, so each component sits in its own file and the
@@ -1011,8 +1013,8 @@ does not use it. The message names the alias form to write.
 
 | Tree | Alias | Maps to |
 | --- | --- | --- |
-| `packages/app` | `@/*` | the package root, in `packages/app/tsconfig.json`. `apps/dashboard` maps it there too, so its files compile inside the app |
-| `apps/dashboard` | `@/*` | the app's own tree first, which is its pages under `app/`. Everything else it reaches as `@repo/app/*` |
+| `packages/app` | `@/*` | the package root, in `packages/app/tsconfig.json`. `apps/web` maps it there too, so its files compile inside the app |
+| `apps/web` | `@/*` | the app's own tree first, which is its pages under `app/`. Everything else it reaches as `@repo/app/*` |
 | `apps/api` | `#api/*` | `./src/*.ts`, a package.json `"imports"` entry |
 | `apps/server` | `#server/*` | `./src/*.ts`, the same kind of entry. It reaches the API as `@repo/api/...` |
 | `packages/ui` | `#ui/*` | the package root, one extension per folder, in the `"imports"` of its package.json |
@@ -1039,7 +1041,7 @@ longer prefix wins, so never give the app or `packages/app` a top-level folder b
 one of those names. A package whose types reach the API's types (`packages/client`,
 `packages/opensend`) maps `@/*` to `packages/sdk` for the same reason.
 
-From `apps/dashboard` and `packages/app`, server code is reached only through the `exports` map,
+From `apps/web` and `packages/app`, server code is reached only through the `exports` map,
 as `@repo/api/<subpath>`. Never a relative path into `apps/api`, and
 never `@/../api/src/...`, which resolves but is a relative path wearing a
 costume. A module the client needs gets an entry in `apps/api/package.json`
@@ -1054,14 +1056,14 @@ A package never imports from an app, and `house/imports-use-alias` refuses `@/` 
 whose extension differs from its folder's needs an exact key in the `exports` and `imports` of its
 package.json.
 
-`apps/dashboard` and `packages/app` reach a package by its name, as
+`apps/web` and `packages/app` reach a package by its name, as
 `@repo/ui/components/button`, and `@/` in each of them means its own tree and nothing else. A `@/`
 import of a file that lives in a package fails the lint with the path to write, in the app as well:
 a page there imports the product code as `@repo/app/components/...`. A file that lives in a shared
 package is never written again in `packages/app`: `house/shared-files-live-once` refuses it.
 
 Five files are exempt and import only packages or relative files: `app/routes.ts`,
-`react-router.config.ts` and `vite.config.ts` in `apps/dashboard`, and `app/route-groups.ts` and
+`react-router.config.ts` and `vite.config.ts` in `apps/web`, and `app/route-groups.ts` and
 `constants/app-routes.ts` in `packages/app`. React Router loads the route table through its own
 vite-node, and Vite loads its own config the same way: no plugins, no alias support. Anything they
 import has to be relative or a package import, all the way down, and the lint
@@ -1071,7 +1073,7 @@ path registry, through the package (`@repo/api/constants/app-paths` and
 `/paths`), which vite-node resolves like any package. Keep it that way.
 Nothing else catches a mistake here either, because tsc and oxlint both
 pass and it fails only at `bun run dev` and at build. Run
-`bunx react-router routes` in `apps/dashboard` when you touch them.
+`bunx react-router routes` in `apps/web` when you touch them.
 
 ## 7. Every user-facing string goes through paraglide
 
@@ -1186,7 +1188,7 @@ There are no enums and no `as const`. A set of values is an interface, a constan
 a union derived from the interface (rule 5).
 
 Only default-export where a framework demands it: React Router route modules under `app/` in
-`apps/dashboard` and `packages/app`, and tool configs. Everything else exports by name.
+`apps/web` and `packages/app`, and tool configs. Everything else exports by name.
 
 A few set keys cannot spell their value and are named for their role instead. Leave them as they
 are: opaque codes (hex colours, ID prefixes like `'thr'`, durations like `'1d'`, SQLSTATE codes),

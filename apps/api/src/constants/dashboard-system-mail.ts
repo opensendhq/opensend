@@ -115,7 +115,7 @@ export const DASHBOARD_SYSTEM_MAIL_PREVIEW_SUFFIX: string = '.html'
 export const dashboardSystemMailPreviewPath = (id: string): string =>
   fillPath(APP_PATHS.BRAND_MAIL, { file: `${id}${DASHBOARD_SYSTEM_MAIL_PREVIEW_SUFFIX}` })
 
-export const DASHBOARD_SYSTEM_MAIL_PUBLIC_DIR: string = '../../dashboard/public'
+export const DASHBOARD_SYSTEM_MAIL_PUBLIC_DIR: string = '../../web/public'
 
 export const DASHBOARD_SYSTEM_PREVIEW_BRAND: DashboardSystemBrand = {
   name: PRODUCT_NAME,

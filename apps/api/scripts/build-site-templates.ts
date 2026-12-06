@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const constants = resolve(here, '../../../packages/app/constants')
-const folder = resolve(here, '../../dashboard/public', DASHBOARD_SITE_TEMPLATES_PREVIEW_DIR)
+const folder = resolve(here, '../../web/public', DASHBOARD_SITE_TEMPLATES_PREVIEW_DIR)
 
 const templates = await siteTemplates()
 const previews = await siteTemplatePreviews()

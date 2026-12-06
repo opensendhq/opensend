@@ -14,7 +14,7 @@ bun run dev:remote         # one terminal, on the real database on Cloudflare (s
 ```
 
 `bun run dev` opens mprocs (`bunx mprocs@0.9.6`, the version the owner's `website` project
-pins), and `mprocs.yaml` lists its panes, each named with its port (rule 15). `dashboard 4444`
+pins), and `mprocs.yaml` lists its panes, each named with its port (rule 15). `web 4444`
 and `api 2222` start by themselves. `api remote 2222` and `api memory 2222` wait to be started
 in place of `api 2222`. A pane is restarted alone, which one terminal cannot do. The owner asked
 on 2026-12-05 why the command did not open the apps the way `website` does, and it has since.
@@ -28,7 +28,7 @@ email instead. A new address gets a new, empty workspace.
 There is no demo data.
 
 The web app listens on `DASHBOARD_PORT` (4444) and the API on `API_PORT` (2222), both from
-`scripts/ports.sh`. To start one side alone: `bun run dev` in `apps/dashboard`, and
+`scripts/ports.sh`. To start one side alone: `bun run dev` in `apps/web`, and
 `bun run dev:dashboard`, `bun run dev:dashboard:memory` or `bun run dev:dashboard:remote` in
 `apps/api`.
 
@@ -87,12 +87,12 @@ scripts check what they cannot start without (`scripts/env-checks.sh`): that the
 through envless with the right environment, that `AUTH_SECRET` and the addresses have values, and
 that a dev server's addresses are local, so `local` can never be pointed at the real product by a
 wrong value. They then set the addresses from `scripts/ports.sh`, so a port given for one run
-still works. `apps/dashboard/vite.config.ts` throws when `VITE_PUBLIC_BACKEND_URL` is empty, in dev
+still works. `apps/web/vite.config.ts` throws when `VITE_PUBLIC_BACKEND_URL` is empty, in dev
 and in a build, so a bundle is never built against a guessed API. The one exception is the
 build for a server of one's own (`bun run build:portable`), which builds no address in on
 purpose: that bundle uses the address the page was opened from.
 
-`bun run build` in `apps/dashboard` uses `prod`, and `ENVLESS_ENV=local bun run build` the local
+`bun run build` in `apps/web` uses `prod`, and `ENVLESS_ENV=local bun run build` the local
 values. `prod` holds the address of the API since 2026-12-05 (`https://api.opensend.sh`). With
 an empty one the build stops and says that it is empty.
 
@@ -115,7 +115,7 @@ request. `scripts/dev-dashboard-web.sh` starts the web app the same way.
 
 ## The web app
 
-`apps/dashboard` is a thin React Router app (`ssr: false`, with every public page rendered at
+`apps/web` is a thin React Router app (`ssr: false`, with every public page rendered at
 build time: Pages made at build time) with its own root and its own route table. Its routes come from the group helpers in
 `packages/app/app/route-groups.ts`:
 
@@ -125,7 +125,7 @@ build time: Pages made at build time) with its own root and its own route table.
 
 The app's own files are the root, the two entries, the
 homepage route at `/` (`app/home.tsx`, see The homepage) and the not-found page. Every other file
-under `apps/dashboard/app` is a two-line stub written by `bun run routes`.
+under `apps/web/app` is a two-line stub written by `bun run routes`.
 
 The screens are in `packages/app/components/dashboard/`. A row of a list opens the page for one
 item wherever there is one: an email, a received email, a broadcast, an audience, a template, an
@@ -218,7 +218,7 @@ const create = useMutation(
   `packages/client/lib/dashboard-auth.ts`. Signing out clears the cached data and the chosen
   workspace.
 
-The production build is `bun run build` in `apps/dashboard`, and its output is static files in
+The production build is `bun run build` in `apps/web`, and its output is static files in
 `build/client`: every public page as HTML of its own, and one empty shell for everything else
 (Pages made at build time). `vite.config.ts` there keeps only the `errors.dashboard.*` messages
 for keyed errors, so the build does not carry the whole catalog for the sake of one lookup.
@@ -269,7 +269,7 @@ some decoration on the first page of the docs, a menu behind Copy page ("copy pa
 markdown, open in chatgpt and all the options", "this is very important"), a Markdown file for
 every public page, and the platform's real logo under ours where the words "by Nextmail" were.
 
-`apps/dashboard/app/home.tsx` is the route, and everything it draws is in
+`apps/web/app/home.tsx` is the route, and everything it draws is in
 `packages/app/components/homepage/`, with its data in `constants/homepage.ts` and, one file for
 each part, `constants/homepage-site.ts`, `homepage-console.tsx`, `homepage-send.ts`,
 `homepage-agents.ts`, `homepage-templates.ts`, `homepage-developers.ts`, `homepage-product.ts`,
@@ -425,7 +425,7 @@ The site, the docs, the sign-in page, the dashboard and the catalog share one lo
 for the homepage first, and on 2026-11-27 the owner asked for everything else to match it ("the
 font, the design system, the everything"), so its tokens moved out of a site-only scope into the
 design system itself (`packages/ui/styles/design-system.css`, `docs/design-system.md`). There is
-no `data-site` attribute any more, and `apps/dashboard/app/app.css` holds only the `@source` lines.
+no `data-site` attribute any more, and `apps/web/app/app.css` holds only the `@source` lines.
 
 - **No gradient, no glow, no blurred layer and no floating header.** The owner sent back a version
   that had them as machine-made, with no structure (2026-11-27). Life comes from the product
@@ -600,7 +600,7 @@ either a path of ours (`to`) or an address elsewhere (`href`). Three things are 
   state as a stamp (Operational, Outage or Checking), the sentence above and one line on what
   was checked (`HOMEPAGE_STATUS_NOTES`). Those three are every state a public page can know,
   so no other is drawn. On the support page it is a pill.
-- **A page for every link.** `apps/dashboard/app/site.tsx` serves every path in
+- **A page for every link.** `apps/web/app/site.tsx` serves every path in
   `PRODUCT_SITE_ROUTES` (`constants/app-routes.ts`, routed by `productSiteRoutes` in
   `app/route-groups.ts`), and `HomepageSitePage` finds the link whose path was asked for
   (`homepageSitePage`). A path that is in no menu draws the not-found page (below). The docs links lead
@@ -664,7 +664,7 @@ The rules a page follows, and that a new one has to follow:
   limit shows up by itself.
 - **Only one page names Resend:** `/migrate/resend`. Its tables are the blocks of the docs page
   `resend`, read from `DOCS_PAGE_RESEND`, so the site and the docs cannot say two things.
-- **Tailwind has to be told where they are.** `apps/dashboard/app/app.css` names
+- **Tailwind has to be told where they are.** `apps/web/app/app.css` names
   `components/site` and `constants/site*` as sources. A class written anywhere else for these
   pages is not generated.
 
@@ -714,7 +714,7 @@ What the groups hold:
   that it is not in force because the hosted service is not open. The legal entity, the governing
   law and the liability terms are the owner's to add.
 
-**The pricing page.** `/pricing` has a route module of its own (`apps/dashboard/app/pricing.tsx`)
+**The pricing page.** `/pricing` has a route module of its own (`apps/web/app/pricing.tsx`)
 and is drawn by `HomepagePricingPage` from the `homepage-pricing-*.tsx` files. Every number on it
 is read from `DASHBOARD_PLANS` through the helpers beside it (Billing, below), and its copy is
 `homepage.pricing.*` with the numbers passed in as parameters, so no price or limit is typed into
@@ -831,7 +831,7 @@ scopes limit an agent, and the assistant runs reads by itself and asks before a 
 
 The page is drawn in the browser, like the rest of this app, and the HTML the app serves first
 carries the root's `noindex`. Before the homepage is meant to be found, prerender it: add
-`prerender: [APP_PATHS.HOME]` to `apps/dashboard/react-router.config.ts` (it builds, checked on
+`prerender: [APP_PATHS.HOME]` to `apps/web/react-router.config.ts` (it builds, checked on
 2026-11-26) and make the host serve `build/client/__spa-fallback.html` for every other path,
 because `index.html` then holds the homepage.
 
@@ -2947,9 +2947,9 @@ platform's own tokens, written once for the light and once for the dark theme
 `dark` colours, so a reader in dark mode gets the dark letter. A test passes every letter
 through `designInput`, the check a customer's design passes.
 
-**What it needs from the web app.** Two files in `apps/dashboard/public/brand`: `mark.png`, the
+**What it needs from the web app.** Two files in `apps/web/public/brand`: `mark.png`, the
 logo mark, because a mail app shows no SVG, and `geist.woff2`, the typeface. `bun run
-brand:assets` in `apps/dashboard` writes both (`packages/app/scripts/brand-assets.ts`: the mark
+brand:assets` in `apps/web` writes both (`packages/app/scripts/brand-assets.ts`: the mark
 is drawn from `PRODUCT_MARK_PATH` by a headless browser, the font is copied from the package the
 site loads it from). A letter links them by the web app's address (`systemBrandOf`, from
 `ports.appUrl`), and without an address it shows the name alone in the reader's own typeface.
@@ -2962,7 +2962,7 @@ the same letter, and `platformMail` sends all three. `DashboardSystemMail` has a
 `html` for that.
 
 **Seeing them.** `bun run mail:previews` in `apps/api` writes each letter with sample values to
-`apps/dashboard/public/brand/mail/<id>.html`. The Brand page of the catalog shows both, each
+`apps/web/public/brand/mail/<id>.html`. The Brand page of the catalog shows both, each
 once in a frame set to the light scheme and once in one set to the dark scheme
 (`DesignSystemBrandMail`), and the files open by themselves too. `test/dashboard-system-mail.test.ts`
 fails while a preview is stale, and checks the logo, the typeface, both themes, the escaping
@@ -3041,7 +3041,7 @@ layout route (`docsRoutes` in `app/route-groups.ts`):
 
 The two reference modules serve three paths each (`DOCS_PAGE_ROUTES` gives each its own route id),
 and read which view to draw from the address (`docsFaceOf`). The running dev server learns a new
-route only when `apps/dashboard/app/routes.ts` itself changes, so after adding one to the table,
+route only when `apps/web/app/routes.ts` itself changes, so after adding one to the table,
 save that file or restart the web side.
 
 The frame is the docs' own, not the site's (`components/docs/docs-frame.tsx`):
@@ -3182,7 +3182,7 @@ number in the prose is read from the API's constants and an example from the gen
 neither can go stale. In text, backticks make code and `<page>words</page>` links to a page
 (`DOCS_LINKS` in `constants/docs-nav.ts`). The chrome (labels, table heads, everything the tester
 says) is in `en.json` under `docs`. A new folder that holds Tailwind classes for these pages needs
-a `@source` line in `apps/dashboard/app/app.css`. A new page of prose is a constant in
+a `@source` line in `apps/web/app/app.css`. A new page of prose is a constant in
 `docs-pages-*.ts` and one entry in a list of `constants/docs-nav.ts`: the sidebar, the pager and
 the search follow.
 
@@ -3253,7 +3253,7 @@ the source again before you touch such a sentence, and set `updated`.
 **Authors** are `BLOG_AUTHORS` (`constants/blog-authors.ts`): a name, a bio as messages under
 `blog.authors.<id>`, a photo, `profiles`, links that are drawn on the profile and sent as
 `sameAs`, and a `role` line, which may be `null`. A photo is a square JPEG at
-`apps/dashboard/public/blog/authors/<id>.jpg` with its metadata removed. The one author is the
+`apps/web/public/blog/authors/<id>.jpg` with its metadata removed. The one author is the
 owner, under his first name and with no role line: on 2026-12-05 he asked for "Benjamin" in
 place of a line that named the team, with his own links. The two links are the ones his other
 product's blog publishes for him (LinkedIn and his site). To add an author: the id in
@@ -3300,7 +3300,7 @@ have a system for", as his other site has.
   first sits top left and the second bottom right.
 - `/blog/cover-sheet` (`BlogCoverSheetPage`) draws the cover of every post at full size. It is
   not indexed, not in the sitemap and not rendered at build time.
-- `bun run blog:covers` in `apps/dashboard` opens that page in a headless Chrome, with reduced
+- `bun run blog:covers` in `apps/web` opens that page in a headless Chrome, with reduced
   motion and the light theme, and writes two files for each post: `public/blog/covers/<slug>.png`
   at 1200 by 630, which link previews and the JSON-LD name, and `public/blog/covers/2x/<slug>.png`
   at twice that. It removes the file of a post that is gone. It needs the site running: it reads
@@ -3341,12 +3341,12 @@ nothing is written twice. What the site needs from them is generated:
    `lib/dashboard/site-templates.ts`) writes `packages/app/constants/site-templates.generated.ts`:
    every starter with its name, description, kind, subject, preview line, default look,
    variables, the kinds of block it uses and its plain text, and no HTML. It also writes one
-   file for each look of each starter, `apps/dashboard/public/templates/preview/<id>/<look>.html`
+   file for each look of each starter, `apps/web/public/templates/preview/<id>/<look>.html`
    (378 files, 4 MB), which the template page shows in a frame. In those files every picture
    is a grey placeholder and no link can be clicked, so a preview loads nothing from another
    site and leads nowhere. `test/dashboard-site-templates.test.ts` fails while the data or a
    preview is stale, and while a preview would load something from elsewhere.
-2. `bun run templates:shots` in `apps/dashboard` (`packages/app/scripts/template-shots.ts`)
+2. `bun run templates:shots` in `apps/web` (`packages/app/scripts/template-shots.ts`)
    opens the default look of each in a headless Chrome and writes a thumbnail
    (`public/templates/thumbs/<id>.webp`, 640 by 800) and a share picture
    (`public/templates/cards/<id>.jpg`, 1200 by 630). It reads the files from disk, so it needs
@@ -3390,7 +3390,7 @@ Now `react-router.config.ts` lists every public page in `prerender`, and the bui
 as HTML of its own: 596 pages, the homepage, the site pages, the docs with the whole reference,
 the blog and the templates. The homepage is 1,400 words in that file. A full build takes about twenty seconds.
 
-- **The list** is `apps/dashboard/prerender-routes.json`, written by
+- **The list** is `apps/web/prerender-routes.json`, written by
   `bun run prerender:paths` there (`packages/app/scripts/prerender-paths.ts`) from the site
   map, the docs' navigation and the blog. `bun run routes` and both builds run it, so a new
   page is in the list by itself, and `--check` fails while the file is stale. A public page
@@ -3404,7 +3404,7 @@ the blog and the templates. The homepage is 1,400 words in that file. A full bui
 - **Two files, not one.** `index.html` is now the homepage. The empty shell that every other
   address needs (the dashboard, the sign-in page, an unknown path) is `__spa-fallback.html`,
   and a host must answer with that one: React Router reloads the page for ever when it is
-  handed the homepage's HTML at another address. `apps/dashboard/worker.ts` does it on
+  handed the homepage's HTML at another address. `apps/web/worker.ts` does it on
   Cloudflare, with `html_handling: drop-trailing-slash` in `wrangler.jsonc` so that `/blog` is
   served as `/blog` and matches its canonical address, and `siteHandler` in
   `apps/server/src/lib/site.ts` does it on a server of one's own, with a test, and falls back
@@ -3451,7 +3451,7 @@ the blog and the templates. The homepage is 1,400 words in that file. A full bui
   reference, the roots of the SDK and MCP references, the templates and the blog. A card is the
   tone ground with the pixel cloud and one hard-edged plate: the logo, a stamp with the
   section, the page's title and its first line (`SiteShareCard`). `/share-sheet` shows them all
-  at full size, and with `bun run dev` running `bun run share:pictures` in `apps/dashboard`
+  at full size, and with `bun run dev` running `bun run share:pictures` in `apps/web`
   draws each into `public/share/<id>.png` and removes the ones no page has any more
   (`packages/app/scripts/share-pictures.ts`, three megabytes in all). A page takes the card of
   its own address, or of the nearest address above it: a method of the reference shows its
@@ -3462,11 +3462,11 @@ the blog and the templates. The homepage is 1,400 words in that file. A full bui
   and a class in a file it does not read is never written.
 - **Icons a crawler can fetch.** The page's icon used to be an inline `data:` address, which a
   browser draws and a search engine cannot fetch, so a result would have shown no icon.
-  `bun run brand:assets` in `apps/dashboard` now also writes `favicon.ico` (the mark at 48
+  `bun run brand:assets` in `apps/web` now also writes `favicon.ico` (the mark at 48
   pixels), `favicon.svg`, `apple-touch-icon.png`, `brand/icon-192.png` and `icon-512.png` on a
   white plate, and `site.webmanifest` with the name from the config. `DASHBOARD_ROOT_LINKS`
   points at those files, and the organisation's logo in the graph is the large icon.
-- **An address that does not exist answers 404.** `apps/dashboard/worker.ts` still sends the
+- **An address that does not exist answers 404.** `apps/web/worker.ts` still sends the
   shell for an address that is not a file, so the browser draws the page that says so, and
   since 2026-12-05 it sends it with status 404 unless the address belongs to the app itself:
   `WEB_WORKER_APP_PATHS` in `constants/web-worker.ts` (the dashboard, sign-in, an invitation,
@@ -3538,7 +3538,7 @@ Every other method is behind a button or a screen.
 
 Nobody outside can start the product from a clone with one command. `bun run dev` reads the
 owner's values from envless and stops without them. The way that needs none is three commands:
-`bun install`, `bun run build:portable` in `apps/dashboard`, then `bun run start` in
+`bun install`, `bun run build:portable` in `apps/web`, then `bun run start` in
 `apps/server` with `SERVER_URL` and `AUTH_SECRET` set. Nobody has run that from a fresh clone.
 The terminal on the homepage's Hosting band and on `/self-host` still prints `bun run dev`
 (`HOMEPAGE_CLONE_SAMPLE`). A `start` script at the root that does the three steps would make
@@ -3571,7 +3571,7 @@ so a push to `main` is the only thing that ships:
 | Worker | What it is | Config | Deploy command of its Workers Builds project | Build secrets |
 | --- | --- | --- | --- | --- |
 | `opensend-api` | The API: REST, tRPC, MCP, sign-in and the one-minute schedule | `apps/api/wrangler.dashboard.jsonc` | `cd apps/api && bun run deploy` | `ENVLESS_TOKEN`, `ENVLESS_KEY` |
-| `opensend-web` | The site, the docs and the dashboard, as static files: each public page is HTML of its own, and `worker.ts` answers every other path with the app's empty shell | `apps/dashboard/wrangler.jsonc` | `cd apps/dashboard && bun run deploy` | `ENVLESS_TOKEN`, `ENVLESS_KEY` |
+| `opensend-web` | The site, the docs and the dashboard, as static files: each public page is HTML of its own, and `worker.ts` answers every other path with the app's empty shell | `apps/web/wrangler.jsonc` | `cd apps/web && bun run deploy` | `ENVLESS_TOKEN`, `ENVLESS_KEY` |
 
 Both projects: branch `main`, root directory `/`, no build command, preview builds off, and the
 build variables `BUN_VERSION` (the `packageManager` version) and `HUSKY=0`. The envless CLI the
@@ -3595,7 +3595,7 @@ What `bun run deploy` does in `apps/api`, in order, each step stopping the rest 
    account. Inside a build the build's token is already set, and it is the one used.
 4. `wrangler deploy`.
 
-In `apps/dashboard` it is the guard, then `bun run build` (the `prod` values, so
+In `apps/web` it is the guard, then `bun run build` (the `prod` values, so
 `VITE_PUBLIC_BACKEND_URL` is built in), then `wrangler deploy`.
 
 ### Which values the Worker gets
@@ -3606,17 +3606,37 @@ in `DashboardEnv` does not typecheck until it has one.
 
 - **Required**: `AUTH_SECRET`, `API_URL`, `APP_URL`, `COOKIE_DOMAIN`. The push refuses while one
   is empty and names it.
-- **Optional**: everything that switches a service on. Sent while it has a value. A value that
-  is emptied in envless is not removed from the Worker by the push: delete it there
-  (`wrangler secret delete`), or the service stays on.
+- **Optional**: everything that switches a service on. Sent while it has a value, and removed
+  from the Worker once it is emptied in envless, so switching a service off is emptying its
+  value and running the push.
 - **Never**: `AUTH_DEV_CODES`, `DASHBOARD_DEMO` and the four names only `apps/server` sets. They
   are for a developer's machine or a server of one's own. The `prod` environment of envless
   still holds `AUTH_DEV_CODES`, because `bun run dev:remote` reads it there, and it is `off`.
   That is the reason the list exists: a script that pushed every value would hand the Worker a
   switch that is only for a local run. (The code would still show no code on a public host,
-  since it also asks for a local address and no mail service.)
+  since it also asks for a local address and no mail service.) The push removes any of them it
+  finds on the Worker.
 
-`test/worker-secrets.test.ts` holds the three rules.
+So the push is a sync: after it, the Worker holds the `prod` values of envless and nothing a
+fate rules out. It reads the Worker's secret names first (`wrangler secret list`), sends every
+set value in one `wrangler secret bulk`, then deletes what has to go (`wrangler secret delete`,
+which answers its own question when nobody is at the terminal). A name on the Worker that
+`WORKER_SECRETS` does not list is reported and left alone. When the names cannot be read, as
+for a Worker that does not exist yet, it sends the values and removes nothing. It names no
+value, only names. Run it from the root or from `apps/api` after changing a value in envless:
+
+```bash
+bun run secrets:push
+```
+
+A build runs the same script before every deploy, so a push to `main` syncs too. The script
+runs wrangler on Node and not on Bun: under `bun run`, Bun puts its own `node` first on the
+`PATH`, and wrangler run that way prints nothing for `secret list` while exiting cleanly, so
+the script drops that entry from the `PATH` it hands wrangler, as `scripts/dev-dashboard-api.sh`
+does. It was checked against the live Worker on 2026-12-06: a throwaway value put under an
+empty optional name was removed, and the nine set values stayed.
+
+`test/worker-secrets.test.ts` holds the rules, the removals included.
 
 ### What the Workers record
 
@@ -3624,7 +3644,7 @@ Both configs switch on the same observability, which the owner chose for `opense
 Cloudflare dashboard on 2026-12-05: a log line for every request (`invocation_logs`, kept, at a
 sampling rate of 1), traces (kept, at a rate of 1) and issue detection. A deploy sets all of it
 from the config and replaces what the dashboard holds, so a setting changed in the dashboard is
-written into `apps/api/wrangler.dashboard.jsonc` and `apps/dashboard/wrangler.jsonc` in the same
+written into `apps/api/wrangler.dashboard.jsonc` and `apps/web/wrangler.jsonc` in the same
 step, or the next push undoes it.
 
 - The dashboard prints the key of issue detection as `issue_detection`. Wrangler's key is
@@ -3643,7 +3663,7 @@ There are three caches, and one of them is off on purpose.
 
 Cloudflare answers every file of the site from its cache (`cf-cache-status: HIT`) and
 compresses it with Brotli, but by default it tells a browser to check each file again on every
-visit (`max-age=0, must-revalidate`). `apps/dashboard/public/_headers`, which the build copies
+visit (`max-age=0, must-revalidate`). `apps/web/public/_headers`, which the build copies
 into the static files, gives everything under `/assets/` a year and `immutable`: each of those
 names carries a hash of its content, and a new build writes new names. Pages, pictures and text
 files keep the default, so a new build shows at once. Wrangler reads the file when it uploads
@@ -3692,8 +3712,10 @@ What is left, in order:
    itself does not have it (What ships it): add **D1, Edit** to that token under My Profile,
    API Tokens, or choose a token that has it in the build settings.
 2. **Done on 2026-12-06: `opensend-web` and its addresses.** The owner imported the
-   repository under that name, with the deploy command `cd apps/dashboard && bun run deploy`
-   and the same variables and secrets. `opensend.sh` and `www.opensend.sh` were then attached
+   repository under that name, with the deploy command `cd apps/web && bun run deploy`
+   and the same variables and secrets. The web app's folder was `apps/dashboard` until later
+   that day, when the owner asked for `apps/web`, as in his other projects: the deploy command
+   in the Worker's build settings had to change with it, or the build stops at its first `cd`. `opensend.sh` and `www.opensend.sh` were then attached
    through the Cloudflare API, as `api.` was, and the redirect rule above sends `www` to the
    apex. A deploy leaves a custom domain the config does not list alone, which is how the
    `website` API keeps its address.
@@ -3756,7 +3778,7 @@ them what Cloudflare gives the Worker:
 
 Everything the API answers is under `/v1`, and no page of the web app is, so one address serves
 both: a path under `/v1` goes to the API and everything else to the web app. The web app is
-built for that with `bun run build:portable` in `apps/dashboard`, which builds no address in:
+built for that with `bun run build:portable` in `apps/web`, which builds no address in:
 `BACKEND_URL` then is the address the page was opened from.
 
 | Command | What it does |
@@ -3773,7 +3795,7 @@ built for that with `bun run build:portable` in `apps/dashboard`, which builds n
 | `AUTH_SECRET` | required | At least 32 characters. Signs every session |
 | `SERVER_HOST`, `SERVER_PORT` | `127.0.0.1`, `3000` | Where it listens. It expects a proxy in front that does `https` |
 | `SERVER_DATA_DIR` | `data` | The folder for the database, the files and the engine |
-| `SERVER_SITE_DIR` | the packed site, or the build in `apps/dashboard` | The folder of the built web app |
+| `SERVER_SITE_DIR` | the packed site, or the build in `apps/web` | The folder of the built web app |
 | `SERVER_SIGN_UPS` | `closed` | What a new server starts with. `open` lets anyone who reaches the address make an account |
 | `SERVER_PLAN_LIMITS` | none | The limits a new server starts with, as `name=number` pairs with the names of `DASHBOARD_LIMIT_IDS` |
 | `SERVER_ENGINE` | `on` | `off` never starts the engine |
@@ -3944,11 +3966,11 @@ Not proven, or not built:
 cd apps/api && bun run test
 cd apps/api && bun run typecheck
 cd apps/server && bun run test && bun run typecheck
-cd apps/dashboard && bun run typecheck
+cd apps/web && bun run typecheck
 cd packages/opensend && bun run typecheck
-cd apps/dashboard && bun ../../packages/app/scripts/generate-route-stubs.ts --check
-cd apps/dashboard && bun ../../packages/app/scripts/prerender-paths.ts --check
-cd apps/dashboard && bun ../../packages/app/scripts/generate-design-system-inventory.ts --check
+cd apps/web && bun ../../packages/app/scripts/generate-route-stubs.ts --check
+cd apps/web && bun ../../packages/app/scripts/prerender-paths.ts --check
+cd apps/web && bun ../../packages/app/scripts/generate-design-system-inventory.ts --check
 bunx oxlint@1.80.0 --deny-warnings <the files you changed>
 ```
 

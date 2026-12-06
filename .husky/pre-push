@@ -84,20 +84,20 @@ Comments() {
 }
 
 Generated() {
-    ( cd apps/dashboard && bun ../../packages/messages/scripts/compile.ts && bunx react-router typegen ) > "$WORK/generated.log" 2>&1 || {
+    ( cd apps/web && bun ../../packages/messages/scripts/compile.ts && bunx react-router typegen ) > "$WORK/generated.log" 2>&1 || {
         cat "$WORK/generated.log"
         echo 'pre-push: the message catalog or the route types could not be generated, so the web app'
         echo '  cannot be typechecked. Run both by hand:'
-        echo '    cd apps/dashboard && bun ../../packages/messages/scripts/compile.ts && bunx react-router typegen'
+        echo '    cd apps/web && bun ../../packages/messages/scripts/compile.ts && bunx react-router typegen'
         return 1
     }
 }
 
 Routes() {
-    ( cd apps/dashboard && bun ../../packages/app/scripts/generate-route-stubs.ts --check ) > "$WORK/routes.log" 2>&1 || {
+    ( cd apps/web && bun ../../packages/app/scripts/generate-route-stubs.ts --check ) > "$WORK/routes.log" 2>&1 || {
         cat "$WORK/routes.log"
-        echo 'pre-push: apps/dashboard is out of step with the routes in packages/app. Write the'
-        echo '  route files with: cd apps/dashboard && bun run routes'
+        echo 'pre-push: apps/web is out of step with the routes in packages/app. Write the'
+        echo '  route files with: cd apps/web && bun run routes'
         return 1
     }
 }
@@ -154,11 +154,11 @@ if Touches 'apps/api/' || Touches 'packages/sdk/' || Touches 'packages/opensend/
     ApiTests || STATUS=1
 fi
 
-if Touches 'apps/dashboard/' || Touches 'apps/api/' || Touches 'packages/app/' || Touches 'packages/ui/' || Touches 'packages/client/' || Touches 'packages/messages/'; then
-    echo 'pre-push: checking the route files of apps/dashboard'
+if Touches 'apps/web/' || Touches 'apps/api/' || Touches 'packages/app/' || Touches 'packages/ui/' || Touches 'packages/client/' || Touches 'packages/messages/'; then
+    echo 'pre-push: checking the route files of apps/web'
     Routes || STATUS=1
-    echo 'pre-push: typechecking apps/dashboard'
-    Generated && Tsgo dashboard apps/dashboard/tsconfig.json || STATUS=1
+    echo 'pre-push: typechecking apps/web'
+    Generated && Tsgo web apps/web/tsconfig.json || STATUS=1
 fi
 
 if Touches 'scripts/git-rules/'; then

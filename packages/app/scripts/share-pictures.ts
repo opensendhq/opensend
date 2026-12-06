@@ -38,7 +38,7 @@ const origin = given
 
 if (!origin) {
   console.error(
-    `No address to draw from. Run ${SHARE_PICTURES_COMMAND} in apps/dashboard, or pass ${BLOG_COVERS_ORIGIN_FLAG}<address of a running copy of the site>.`,
+    `No address to draw from. Run ${SHARE_PICTURES_COMMAND} in apps/web, or pass ${BLOG_COVERS_ORIGIN_FLAG}<address of a running copy of the site>.`,
   )
   process.exit(1)
 }

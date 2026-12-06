@@ -13,7 +13,7 @@ needs_local VITE_PUBLIC_BACKEND_URL
 
 export VITE_PUBLIC_BACKEND_URL="http://localhost:$API_PORT"
 
-cd "$ROOT/apps/dashboard"
+cd "$ROOT/apps/web"
 
 [ -f ../../packages/messages/paraglide/messages.js ] || bun ../../packages/messages/scripts/compile.ts
 
