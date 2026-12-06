@@ -321,6 +321,8 @@ export const TILES: Record<string, { short: string; className: string }> = {
 
 export const BRAND_DIM_BELOW: number = 0.08
 
+export const BRAND_FLY_PURPLE: string = '996BEC'
+
 const channelOf = (hex: string, at: number): number => {
   const value = Number.parseInt(hex.slice(at, at + 2), 16) / 255
   return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
@@ -329,11 +331,14 @@ const channelOf = (hex: string, at: number): number => {
 const luminanceOf = (hex: string): number =>
   0.2126 * channelOf(hex, 0) + 0.7152 * channelOf(hex, 2) + 0.0722 * channelOf(hex, 4)
 
-const brand = (icon: { path: string; title: string; hex: string }): Brand => ({
+const brand = (
+  icon: { path: string; title: string; hex: string },
+  hex: string = icon.hex,
+): Brand => ({
   path: icon.path,
   title: icon.title,
-  hex: `#${icon.hex}`,
-  dim: luminanceOf(icon.hex) < BRAND_DIM_BELOW,
+  hex: `#${hex}`,
+  dim: luminanceOf(hex) < BRAND_DIM_BELOW,
 })
 
 export const BRANDS: Record<string, Brand> = {
@@ -384,7 +389,7 @@ export const BRANDS: Record<string, Brand> = {
   github: brand(siGithub),
   hetzner: brand(siHetzner),
   digitalocean: brand(siDigitalocean),
-  fly: brand(siFlydotio),
+  fly: brand(siFlydotio, BRAND_FLY_PURPLE),
   'github-copilot': brand(siGithubcopilot),
   'gemini-cli': brand(siGooglegemini),
   v0: brand(siV0),

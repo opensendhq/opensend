@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import { WORKER_SECRETS, WORKER_SECRET_FATES } from '#api/constants/worker-secrets'
-import { workerSecretPlan } from '#api/lib/dashboard/worker-secrets'
+import { workerSecretPlan, workerSecretSync } from '#api/lib/dashboard/worker-secrets'
 
 const HOSTED = {
   AUTH_SECRET: 'a-secret',
@@ -49,5 +49,40 @@ describe('the values the Worker is sent', () => {
     const plan = workerSecretPlan({ ...HOSTED, HOME: 'a-folder', ENVLESS_TOKEN: 'a-token' })
 
     expect(plan.values).toEqual(HOSTED)
+  })
+})
+
+describe('what the push removes from the Worker', () => {
+  test('removes a value emptied in envless and keeps the ones still set', () => {
+    const sync = workerSecretSync({ ...HOSTED, MAIL_FROM: 'a@example.com', NEXTMAIL_API_KEY: '' }, [
+      'AUTH_SECRET',
+      'MAIL_FROM',
+      'NEXTMAIL_API_KEY',
+    ])
+
+    expect(sync.remove).toEqual(['NEXTMAIL_API_KEY'])
+    expect(sync.unlisted).toEqual([])
+  })
+
+  test('never removes a required value, even an empty one', () => {
+    const sync = workerSecretSync({ AUTH_SECRET: '' }, ['AUTH_SECRET', 'API_URL'])
+
+    expect(sync.remove).toEqual([])
+  })
+
+  test('removes the switches that never belong on the Worker', () => {
+    const sync = workerSecretSync({ ...HOSTED, AUTH_DEV_CODES: 'on' }, [
+      'AUTH_DEV_CODES',
+      'SELF_HOSTED',
+    ])
+
+    expect(sync.remove).toEqual(['AUTH_DEV_CODES', 'SELF_HOSTED'])
+  })
+
+  test('leaves a name the table does not list where it is and reports it', () => {
+    const sync = workerSecretSync(HOSTED, ['AUTH_SECRET', 'SOMETHING_ELSE', 'toString'])
+
+    expect(sync.remove).toEqual([])
+    expect(sync.unlisted).toEqual(['SOMETHING_ELSE', 'toString'])
   })
 })

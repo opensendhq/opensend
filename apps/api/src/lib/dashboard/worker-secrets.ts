@@ -1,6 +1,6 @@
 import { WORKER_SECRETS, WORKER_SECRET_FATES } from '#api/constants/worker-secrets'
-import type { WorkerSecretPlan } from '#api/types/interfaces/worker-secrets'
-import type { WorkerSecretSource } from '#api/types/types/worker-secrets'
+import type { WorkerSecretPlan, WorkerSecretSync } from '#api/types/interfaces/worker-secrets'
+import type { WorkerSecretFate, WorkerSecretSource } from '#api/types/types/worker-secrets'
 
 export const workerSecretPlan = (source: WorkerSecretSource): WorkerSecretPlan => {
   const sendable = Object.entries(WORKER_SECRETS).filter(
@@ -16,5 +16,22 @@ export const workerSecretPlan = (source: WorkerSecretSource): WorkerSecretPlan =
     empty: sendable
       .filter(([name, fate]) => fate === WORKER_SECRET_FATES.OPTIONAL && !source[name])
       .map(([name]) => name),
+  }
+}
+
+export const workerSecretSync = (
+  source: WorkerSecretSource,
+  present: string[],
+): WorkerSecretSync => {
+  const fates: Record<string, WorkerSecretFate> = WORKER_SECRETS
+  const listed = (name: string): boolean => Object.hasOwn(fates, name)
+  const removable = (name: string): boolean =>
+    listed(name) &&
+    (fates[name] === WORKER_SECRET_FATES.NEVER ||
+      (fates[name] === WORKER_SECRET_FATES.OPTIONAL && !source[name]))
+
+  return {
+    remove: present.filter(removable),
+    unlisted: present.filter((name) => !listed(name)),
   }
 }

@@ -97,7 +97,7 @@ const NavigationMenuViewport = React.forwardRef<
       data-nav-frame
       className={cn(
         EDGE_SURFACE_CLASS,
-        'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in data-[state=closed]:fade-out data-[state=open]:slide-in-from-top-1 data-[state=closed]:slide-out-to-top-1 data-[state=open]:duration-(--nav-panel-duration) data-[state=closed]:duration-(--nav-panel-duration) h-(--radix-navigation-menu-viewport-height) md:w-(--radix-navigation-menu-viewport-width) translate-x-(--nav-panel-x) duration-(--nav-panel-duration) ease-(--nav-panel-ease) relative mt-4 w-full overflow-hidden transition-[width,height,translate] md:box-content',
+        'nav-liquid h-(--radix-navigation-menu-viewport-height) md:w-(--radix-navigation-menu-viewport-width) translate-x-(--nav-panel-x) duration-(--nav-panel-duration) ease-(--nav-panel-ease) relative mt-4 w-full overflow-hidden transition-[width,height,translate] md:box-content',
         className,
       )}
       ref={ref}

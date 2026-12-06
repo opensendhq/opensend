@@ -46,6 +46,8 @@ export const STRIP_LABEL_CLASS: string = 'text-xs font-medium uppercase tracking
 
 export const EDGE_MENU_CLASS: string = `${EDGE_SURFACE_CLASS} space-y-0 overflow-hidden p-0 ds:shadow-[3px_4px_0_0_var(--tone-edge)]`
 
+export const FIGURE_TAB_LINE_CLASS: string = 'bg-tone bottom-0 rounded-none'
+
 export const EDGE_MENU_ITEM_CLASS: string =
   'data-[highlighted]:bg-foreground/[0.05] items-start gap-3 rounded-none border-t px-3.5 py-2.5 first:border-t-0'
 

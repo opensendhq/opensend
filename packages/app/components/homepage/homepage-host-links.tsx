@@ -1,11 +1,11 @@
 import { HOMEPAGE_PROMPT_BUTTON_CLASS } from '@/constants/homepage-agents'
 import { HOMEPAGE_INSTALL_HOSTS } from '@/constants/homepage-hosts'
 import type { HomepageHostLinksProps } from '@/types/interfaces/homepage'
+import { HardDrives } from '@phosphor-icons/react'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
 import { LanguageMark } from '@repo/ui/components/docs/language-mark'
 import { Hint } from '@repo/ui/components/hint'
-import { MoreLink } from '@repo/ui/components/more-link'
 import { TOOLTIP_LOOKS } from '@repo/ui/constants/ui'
 import { cn } from '@repo/ui/lib/utils'
 import { Link } from 'react-router'
@@ -32,9 +32,19 @@ export function HomepageHostLinks({ className }: HomepageHostLinksProps) {
           </Link>
         </Hint>
       ))}
-      <MoreLink to={APP_PATHS.SELF_HOST} className="ml-1">
-        {m['homepage.hero.hostMore']()}
-      </MoreLink>
+      <Hint
+        label={m['homepage.hero.hostOwn']()}
+        variant={TOOLTIP_LOOKS.EDGE}
+        className="w-auto px-3 py-2"
+      >
+        <Link
+          to={APP_PATHS.SELF_HOST}
+          aria-label={m['homepage.hero.hostOwn']()}
+          className={HOMEPAGE_PROMPT_BUTTON_CLASS}
+        >
+          <HardDrives aria-hidden className="text-foreground size-[18px]" />
+        </Link>
+      </Hint>
     </div>
   )
 }

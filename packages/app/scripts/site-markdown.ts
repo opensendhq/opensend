@@ -1,4 +1,5 @@
 import {
+  SITE_FILES_BACKEND_ENV,
   SITE_FILES_LINE,
   SITE_FILES_ORIGIN_ENV,
   SITE_MARKDOWN_DESCRIPTION_MAX,
@@ -19,6 +20,7 @@ import { markdownPathOf } from '@/lib/markdown'
 import { siteDescriptionOf, siteMarkdownOf, siteTitleOf } from '@/lib/site-markdown'
 import { siteHtmlTree } from '@/scripts/site-html-tree'
 import type { SiteMarkdownEntry } from '@/types/interfaces/scripts'
+import { API_PATHS } from '@repo/api/constants/api-paths'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { publicUrl } from '@repo/api/url-values'
@@ -29,6 +31,7 @@ import { dirname, join } from 'node:path'
 const appDir = process.cwd()
 const outDir = join(appDir, SYSTEM_PATHS.BUILD_CLIENT_DIR)
 const origin = publicUrl(process.env[SITE_FILES_ORIGIN_ENV] ?? '')
+const backend = publicUrl(process.env[SITE_FILES_BACKEND_ENV] ?? '')
 const listed = JSON.parse(
   readFileSync(join(appDir, SYSTEM_PATHS.PRERENDER_ROUTES_FILE), 'utf8'),
 ) as string[]
@@ -120,6 +123,18 @@ write(
       const held = entries.filter((entry) => group.holds(entry.path))
       return held.length > 0 ? [`## ${group.title()}`, held.map(line).join(SITE_FILES_LINE)] : []
     }),
+    `## ${m['site.llms.programs']()}`,
+    [
+      `- [${m['site.llms.full']()}](${origin}${APP_PATHS.LLMS_FULL}): ${m['site.llms.fullLine']()}`,
+      ...(backend
+        ? [
+            `- [${m['site.llms.openapi']()}](${backend}${API_PATHS.DASHBOARD_OPENAPI}): ${m['site.llms.openapiLine']()}`,
+            `- [${m['site.llms.mcp']()}](${backend}${API_PATHS.DASHBOARD_MCP}): ${m['site.llms.mcpLine']()}`,
+          ]
+        : []),
+      `- [${m['site.llms.sitemap']()}](${origin}${APP_PATHS.SITEMAP}): ${m['site.llms.sitemapLine']()}`,
+      `- [${m['site.llms.feed']()}](${origin}${APP_PATHS.BLOG_FEED}): ${m['site.llms.feedLine']()}`,
+    ].join(SITE_FILES_LINE),
   ].join(DOCS_MARKDOWN_GAP),
 )
 

@@ -2,6 +2,7 @@ import {
   PIXEL_CORNER_CELL,
   PIXEL_CORNER_CELLS,
   PIXEL_CORNER_PITCH,
+  PIXEL_CORNER_TURN_MS,
   PIXEL_CORNER_VIEW,
 } from '#ui/constants/pixel'
 import { cn } from '#ui/lib/utils'
@@ -23,6 +24,8 @@ export function PixelCorner({ flipped = false, className }: PixelCornerProps) {
           width={PIXEL_CORNER_CELL}
           height={PIXEL_CORNER_CELL}
           opacity={cell.alpha}
+          style={{ animationDelay: `${(cell.x + cell.y) * PIXEL_CORNER_TURN_MS}ms` }}
+          className="pixel-corner-cell"
         />
       ))}
     </svg>

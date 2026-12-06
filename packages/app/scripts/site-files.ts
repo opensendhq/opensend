@@ -5,8 +5,13 @@ import {
   SITE_FILES_FEED_OPEN,
   SITE_FILES_LINE,
   SITE_FILES_ORIGIN_ENV,
+  SITE_FILES_PICTURE,
+  SITE_FILES_PICTURE_SHOWN,
+  SITE_FILES_ROBOTS_AGENTS,
+  SITE_FILES_ROBOTS_ALLOW,
   SITE_FILES_ROBOTS_BLOCKED,
   SITE_FILES_ROBOTS_HEAD,
+  SITE_FILES_ROBOTS_SIGNAL,
   SITE_FILES_SITEMAP_CLOSE,
   SITE_FILES_SITEMAP_OPEN,
   SITE_FILES_XML_ENTITIES,
@@ -63,9 +68,16 @@ if (!existsSync(outDir)) {
   process.exit(1)
 }
 
+const blocked = SITE_FILES_ROBOTS_BLOCKED.map((path) => `Disallow: ${path}`)
+
 write(SYSTEM_PATHS.ROBOTS_FILE, [
   ...SITE_FILES_ROBOTS_HEAD,
-  ...SITE_FILES_ROBOTS_BLOCKED.map((path) => `Disallow: ${path}`),
+  ...blocked,
+  '',
+  ...SITE_FILES_ROBOTS_AGENTS.map((agent) => `User-agent: ${agent}`),
+  SITE_FILES_ROBOTS_SIGNAL,
+  SITE_FILES_ROBOTS_ALLOW,
+  ...blocked,
   ...(origin ? ['', `Sitemap: ${origin}${APP_PATHS.SITEMAP}`] : []),
 ])
 
@@ -109,6 +121,23 @@ if (origin) {
     '  </channel>',
     SITE_FILES_FEED_CLOSE,
   ])
+}
+
+const unpictured = origin
+  ? pages.flatMap((path) => {
+      const file = join(outDir, path, SYSTEM_PATHS.PAGE_HTML_FILE)
+      if (!existsSync(file)) return []
+      const picture = SITE_FILES_PICTURE.exec(readFileSync(file, 'utf8'))?.[1]
+      if (!picture || !picture.startsWith(origin)) return []
+      return existsSync(join(outDir, picture.slice(origin.length))) ? [] : [`${path} (${picture})`]
+    })
+  : []
+
+if (unpictured.length > 0) {
+  console.error(
+    `site files: ${unpictured.length} pages name a share picture the build does not hold: ${unpictured.slice(0, SITE_FILES_PICTURE_SHOWN).join(', ')}. Draw them with bun run share:pictures.`,
+  )
+  process.exit(1)
 }
 
 console.log(

@@ -41,6 +41,7 @@ import {
   PRODUCT_SOCIAL_HANDLE,
   PRODUCT_X_URL,
 } from '@repo/api/constants/product-config'
+import { sharePicturePath } from '@/lib/site-share'
 import { m } from '@repo/messages/paraglide/messages'
 import { SITE_FEEDS, SITE_URL } from '@repo/ui/constants/urls'
 import type { MetaDescriptor } from 'react-router'
@@ -165,7 +166,7 @@ export const blogIndexMeta = (): MetaDescriptor[] =>
     description: m['blog.metaLine']({ product: PRODUCT_NAME }),
     path: APP_PATHS.BLOG,
     kind: BLOG_WEBSITE,
-    image: null,
+    image: sharePicturePath(APP_PATHS.BLOG),
     data: graph(
       organization(),
       filled({

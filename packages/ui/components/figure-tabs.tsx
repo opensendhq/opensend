@@ -1,6 +1,10 @@
+import { TabIndicator } from '#ui/components/tab-indicator'
+import { FIGURE_TAB_LINE_CLASS } from '#ui/constants/tones'
+import { ICON_LIFT_CLASS, TAB_INDICATOR_VARIANTS } from '#ui/constants/ui'
 import { cn } from '#ui/lib/utils'
 import type { FigureTabsProps } from '#ui/types/interfaces/tones'
 import { ToggleGroup as ToggleGroupPrimitive } from 'radix-ui'
+import { useId } from 'react'
 import type { CSSProperties } from 'react'
 
 export function FigureTabs<T extends string>({
@@ -12,6 +16,8 @@ export function FigureTabs<T extends string>({
   className,
   'aria-label': ariaLabel,
 }: FigureTabsProps<T>) {
+  const lineId = useId()
+
   return (
     <ToggleGroupPrimitive.Root
       type="single"
@@ -32,7 +38,7 @@ export function FigureTabs<T extends string>({
             value={item.value}
             disabled={item.disabled}
             className={cn(
-              'group/tab relative flex h-14 min-w-0 cursor-pointer items-center gap-3 px-4 text-left outline-none transition-hover sm:h-16 sm:flex-1 sm:px-5',
+              'group/tab group/nav relative flex h-14 min-w-0 cursor-pointer items-center gap-3 px-4 text-left outline-none transition-hover sm:h-16 sm:flex-1 sm:px-5',
               active
                 ? 'bg-card text-foreground flex-1'
                 : 'bg-background text-muted-foreground hover:bg-card hover:text-foreground focus-visible:bg-card focus-visible:text-foreground',
@@ -47,7 +53,7 @@ export function FigureTabs<T extends string>({
                   : 'bg-gray-a3 text-muted-foreground group-hover/tab:text-foreground',
               )}
             >
-              <item.icon />
+              <item.icon className={ICON_LIFT_CLASS} />
             </span>
             <span
               className={cn(
@@ -57,12 +63,19 @@ export function FigureTabs<T extends string>({
             >
               {item.label}
             </span>
-            {active ? (
+            {active && turn ? (
               <span
                 aria-hidden
-                data-turn={turn ? '' : undefined}
-                style={turn ? ({ '--turn': `${turn}ms` } as CSSProperties) : undefined}
+                data-turn=""
+                style={{ '--turn': `${turn}ms` } as CSSProperties}
                 className="bg-tone absolute inset-x-0 bottom-0 h-0.5"
+              />
+            ) : null}
+            {active && !turn ? (
+              <TabIndicator
+                layoutId={lineId}
+                variant={TAB_INDICATOR_VARIANTS.UNDERLINE}
+                className={FIGURE_TAB_LINE_CLASS}
               />
             ) : null}
           </ToggleGroupPrimitive.Item>

@@ -13,6 +13,7 @@
     "blog:covers": ". ../../scripts/ports.sh && bun ../../packages/app/scripts/blog-covers.ts",
     "templates:shots": "bun ../../packages/app/scripts/template-shots.ts",
     "brand:assets": "bun ../../packages/app/scripts/brand-assets.ts",
+    "share:pictures": ". ../../scripts/ports.sh && bun ../../packages/app/scripts/share-pictures.ts",
     "typecheck": "../../node_modules/.bin/tsgo --noEmit -p tsconfig.json"
   },
   "dependencies": {

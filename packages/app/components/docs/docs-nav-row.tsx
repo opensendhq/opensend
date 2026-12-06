@@ -1,7 +1,10 @@
-import { DOCS_NAV_ROW_CLASS } from '@/constants/docs'
+import { DOCS_NAV_PILL_ID, DOCS_NAV_ROW_CLASS } from '@/constants/docs'
 import type { DocsNavRowProps } from '@/types/interfaces/docs'
 import { ArrowUpRight } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
+import { TabIndicator } from '@repo/ui/components/tab-indicator'
+import { SHELL_NAV_INDICATOR_CLASS } from '@repo/ui/constants/shell'
+import { TAB_INDICATOR_VARIANTS } from '@repo/ui/constants/ui'
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 
@@ -21,6 +24,13 @@ export function DocsNavRow({ item, path, onNavigate }: DocsNavRowProps) {
       onClick={onNavigate}
       className={DOCS_NAV_ROW_CLASS}
     >
+      {active ? (
+        <TabIndicator
+          layoutId={DOCS_NAV_PILL_ID}
+          variant={TAB_INDICATOR_VARIANTS.PILL}
+          className={SHELL_NAV_INDICATOR_CLASS}
+        />
+      ) : null}
       <span className="min-w-0 flex-1 truncate">{item.label}</span>
       {item.outside ? (
         <>

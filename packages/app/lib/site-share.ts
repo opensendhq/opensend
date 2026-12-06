@@ -1,0 +1,146 @@
+import { BLOG_COVER_SEED_SPAN, BLOG_COVER_SEED_STEP } from '@/constants/blog-covers'
+import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import {
+  DOCS_DOCUMENTATION_TAB,
+  DOCS_NAV,
+  DOCS_PAGES,
+  DOCS_REFERENCE_TAB,
+  docsPagePath,
+  docsResourcePath,
+} from '@/constants/docs-nav'
+import { HOMEPAGE_SITE_MENUS, HOMEPAGE_SITE_PAGES } from '@/constants/homepage-site'
+import {
+  SHARE_CARD_HOME_ID,
+  SHARE_CARD_ID_ENDS,
+  SHARE_CARD_ID_GAPS,
+  SHARE_CARD_ID_JOIN,
+  SHARE_CARD_TONES,
+} from '@/constants/site-share'
+import { siteTemplateLooks, siteTemplates } from '@/lib/templates'
+import type { ShareCard, ShareCardDraft } from '@/types/interfaces/site-share'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { fillPath } from '@repo/api/constants/paths'
+import { PRODUCT_NAME } from '@repo/api/constants/product-config'
+import { m } from '@repo/messages/paraglide/messages'
+import { FEATURE_TONES } from '@repo/ui/constants/tones'
+
+const idOf = (path: string): string =>
+  path.toLowerCase().replace(SHARE_CARD_ID_GAPS, SHARE_CARD_ID_JOIN).replace(SHARE_CARD_ID_ENDS, '') ||
+  SHARE_CARD_HOME_ID
+
+const seedOf = (id: string): number =>
+  [...id].reduce(
+    (seed, letter) => (seed * BLOG_COVER_SEED_STEP + letter.charCodeAt(0)) % BLOG_COVER_SEED_SPAN,
+    id.length,
+  )
+
+const docsLede = (path: string): string =>
+  DOCS_PAGES.find((page) => docsPagePath(page.slug) === path)?.lede ??
+  DOCS_INDEX.resources.find((resource) => docsResourcePath(resource.id) === path)?.summary ??
+  ''
+
+const homeDraft = (): ShareCardDraft => ({
+  path: APP_PATHS.HOME,
+  label: m['homepage.hero.badge'](),
+  title: m['homepage.hero.title'](),
+  lede: m['homepage.hero.lede'](),
+})
+
+const siteDrafts = (): ShareCardDraft[] => [
+  ...HOMEPAGE_SITE_MENUS.flatMap((menu) =>
+    [
+      ...(menu.overview ? [menu.overview] : []),
+      ...menu.groups.flatMap((group) => group.links),
+      ...menu.cards,
+    ].flatMap((link) =>
+      link.to
+        ? [{ path: link.to, label: menu.label(), title: link.title(), lede: link.lede() }]
+        : [],
+    ),
+  ),
+  ...HOMEPAGE_SITE_PAGES.flatMap((link) =>
+    link.to
+      ? [{ path: link.to, label: PRODUCT_NAME, title: link.title(), lede: link.lede() }]
+      : [],
+  ),
+]
+
+const docsDrafts = (): ShareCardDraft[] =>
+  DOCS_NAV.flatMap((tab) => [
+    { path: tab.to, label: m['site.share.docs'](), title: tab.label(), lede: docsLede(tab.to) },
+    ...(tab.id === DOCS_DOCUMENTATION_TAB.id || tab.id === DOCS_REFERENCE_TAB.id
+      ? tab.groups.flatMap((group) =>
+          group.items
+            .filter((item) => !item.outside)
+            .map((item) => ({
+              path: item.to,
+              label: tab.label(),
+              title: item.label,
+              lede: docsLede(item.to),
+            })),
+        )
+      : []),
+  ])
+
+const otherDrafts = (): ShareCardDraft[] => [
+  {
+    path: APP_PATHS.TEMPLATES,
+    label: PRODUCT_NAME,
+    title: m['templates.metaTitle'](),
+    lede: m['templates.metaLine']({
+      count: siteTemplates().length,
+      looks: siteTemplateLooks().length,
+    }),
+  },
+  {
+    path: APP_PATHS.BLOG,
+    label: PRODUCT_NAME,
+    title: m['blog.label'](),
+    lede: m['blog.metaLine']({ product: PRODUCT_NAME }),
+  },
+]
+
+export const shareCards = (): ShareCard[] => {
+  const seen = new Set<string>()
+  const drafts = [homeDraft(), ...siteDrafts(), ...docsDrafts(), ...otherDrafts()].filter(
+    (draft) => {
+      if (seen.has(draft.path)) return false
+      seen.add(draft.path)
+      return true
+    },
+  )
+
+  return drafts.map((draft, index) => {
+    const id = idOf(draft.path)
+
+    return {
+      ...draft,
+      id,
+      tone:
+        draft.path === APP_PATHS.HOME
+          ? FEATURE_TONES.BLUE
+          : (SHARE_CARD_TONES[index % SHARE_CARD_TONES.length] ?? FEATURE_TONES.BLUE),
+      seed: seedOf(id),
+    }
+  })
+}
+
+export const shareCardFor = (pathname: string): ShareCard | null => {
+  const cards = shareCards()
+  const exact = cards.find((card) => card.path === pathname)
+  if (exact) return exact
+
+  return (
+    cards
+      .filter((card) => card.path !== APP_PATHS.HOME && pathname.startsWith(`${card.path}/`))
+      .sort((left, right) => right.path.length - left.path.length)[0] ?? null
+  )
+}
+
+export const shareCardPath = (card: ShareCard): string =>
+  fillPath(APP_PATHS.SHARE_PICTURE, { card: card.id })
+
+export const sharePicturePath = (pathname: string): string | null => {
+  const card = shareCardFor(pathname) ?? shareCardFor(APP_PATHS.HOME)
+  return card ? shareCardPath(card) : null
+}

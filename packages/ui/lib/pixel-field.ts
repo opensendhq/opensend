@@ -44,6 +44,7 @@ import {
   PIXEL_TWINKLE_SALT,
   PIXEL_TWINKLE_SHARE,
   PIXEL_WAVE_BOOST,
+  PIXEL_WAVE_REACH,
   PIXEL_WAVE_EVERY_MS,
   PIXEL_WAVE_FIRST_MS,
   PIXEL_WAVE_IDLE,
@@ -137,9 +138,10 @@ export const pixelLevel = (
   grid: PixelGrid,
   seed: number,
   shift: number,
+  lift: number = 0,
 ): number => {
   const look = PIXEL_LOOKS[pattern]
-  const amount = pixelAmount(pattern, col, row, grid, seed)
+  const amount = clampUnit(pixelAmount(pattern, col, row, grid, seed) + lift)
   if (amount <= PIXEL_FLOOR) return 0
 
   if (look.mode === PIXEL_MODES.DITHER) {
@@ -161,6 +163,7 @@ export const createPixelField = (
   if (!context) return null
 
   const look = PIXEL_LOOKS[options.pattern]
+  const dithered = look.mode === PIXEL_MODES.DITHER
   const grid: PixelGrid = { cols: 0, rows: 0 }
   let cellPx = 0
   let gapPx = 0
@@ -181,21 +184,33 @@ export const createPixelField = (
     return shown < 1 ? Math.max(1, Math.ceil(level * shown)) : level
   }
 
-  const lifted = (level: number, col: number, row: number): number => {
-    if (wave === PIXEL_WAVE_IDLE) return level
+  const nearWave = (col: number, row: number): number => {
+    if (wave === PIXEL_WAVE_IDLE) return 0
     const along = ((col + 0.5) / grid.cols) * (1 - PIXEL_WAVE_TILT)
     const across = ((row + 0.5) / grid.rows) * PIXEL_WAVE_TILT
     const distance = Math.abs(along + across - wave)
-    if (distance >= PIXEL_WAVE_WIDTH) return level
-    const boost = Math.ceil(PIXEL_WAVE_BOOST * (1 - distance / PIXEL_WAVE_WIDTH))
-    return Math.min(PIXEL_ALPHAS.length, level + boost)
+    return distance >= PIXEL_WAVE_WIDTH ? 0 : 1 - distance / PIXEL_WAVE_WIDTH
   }
+
+  const lifted = (level: number, near: number): number =>
+    dithered || near === 0
+      ? level
+      : Math.min(PIXEL_ALPHAS.length, level + Math.ceil(PIXEL_WAVE_BOOST * near))
 
   const fillCell = (col: number, row: number) => {
     const index = row * grid.cols + col
-    const base = pixelLevel(options.pattern, col, row, grid, options.seed, shifts[index] ?? 0)
+    const near = nearWave(col, row)
+    const base = pixelLevel(
+      options.pattern,
+      col,
+      row,
+      grid,
+      options.seed,
+      shifts[index] ?? 0,
+      dithered ? near * PIXEL_WAVE_REACH : 0,
+    )
     if (!base) return
-    const level = lifted(staged(base, index), col, row)
+    const level = lifted(staged(base, index), near)
     if (!level) return
     context.globalAlpha = PIXEL_ALPHAS[level - 1] ?? 1
     context.fillRect(
@@ -324,13 +339,11 @@ export const createPixelField = (
 
   return {
     play: () => {
-      const mosaic = look.mode === PIXEL_MODES.MOSAIC
       let twinkling = 0
       let sweeping = 0
       let first = 0
       const idle = () => {
-        if (!mosaic) return
-        twinkling = window.setInterval(twinkle, PIXEL_TWINKLE_MS)
+        if (!dithered) twinkling = window.setInterval(twinkle, PIXEL_TWINKLE_MS)
         first = window.setTimeout(sweep, PIXEL_WAVE_FIRST_MS)
         sweeping = window.setInterval(sweep, PIXEL_WAVE_EVERY_MS)
       }

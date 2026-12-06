@@ -47,20 +47,43 @@ export const WORKER_SECRETS_WRANGLER: string = 'node_modules/.bin/wrangler'
 
 export const WORKER_SECRETS_COMMAND: string[] = ['secret', 'bulk', '-c', 'wrangler.dashboard.jsonc']
 
+export const WORKER_SECRETS_CONFIG: string[] = ['-c', 'wrangler.dashboard.jsonc']
+
+export const WORKER_SECRETS_LIST_COMMAND: string[] = [
+  'secret',
+  'list',
+  '--format',
+  'json',
+  '-c',
+  'wrangler.dashboard.jsonc',
+]
+
+export const WORKER_SECRETS_DELETE_COMMAND: string[] = ['secret', 'delete']
+
+export const WORKER_SECRETS_BUN_NODE_SHIM: RegExp = /\/bun-node-[0-9a-f]*\/*$/
+
 export const WORKER_SECRETS_ENVIRONMENT_VARIABLE: string = 'ENVLESS_ENVIRONMENT'
 
 export const WORKER_SECRETS_ENVIRONMENT: string = 'prod'
 
 export const WORKER_SECRETS_USAGE: string =
-  'Usage: bun run secrets:push in apps/api, which reads the prod values from envless and sends them to the Worker.'
+  'Usage: bun run secrets:push, at the root or in apps/api, which makes the Worker hold the prod values of envless.'
 
 export const WORKER_SECRETS_WRONG_ENVIRONMENT: string =
-  'The Worker takes the prod values of envless and no others. Run this through bun run secrets:push in apps/api.'
+  'The Worker takes the prod values of envless and no others. Run this through bun run secrets:push, at the root or in apps/api.'
 
 export const WORKER_SECRETS_MISSING: string =
   'These values are empty in the prod environment of envless, and the Worker cannot run without them:'
 
 export const WORKER_SECRETS_PUSHED: string = 'Sent to the Worker:'
 
-export const WORKER_SECRETS_LEFT_EMPTY: string =
-  'Empty in envless, so not sent. A value sent earlier stays on the Worker until it is deleted there:'
+export const WORKER_SECRETS_LEFT_EMPTY: string = 'Empty in envless, so not sent:'
+
+export const WORKER_SECRETS_REMOVED: string =
+  'Removed from the Worker, because envless holds no value for them or they never belong on it:'
+
+export const WORKER_SECRETS_UNLISTED: string =
+  'On the Worker but not in WORKER_SECRETS, so left alone. Remove one with wrangler secret delete <name> -c wrangler.dashboard.jsonc in apps/api:'
+
+export const WORKER_SECRETS_LIST_FAILED: string =
+  'Could not read which secrets the Worker holds, so nothing was removed from it.'

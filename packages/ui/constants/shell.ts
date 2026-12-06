@@ -1,4 +1,4 @@
-import { SCROLL_FADE_AREA_CLASS } from '#ui/constants/ui'
+import { ICON_LIFT_CLASS, SCROLL_FADE_AREA_CLASS } from '#ui/constants/ui'
 import type {
   IconTileSizes,
   ShellContextValue,
@@ -41,8 +41,7 @@ export const SHELL_SIDEBAR_COLLAPSED_WIDTH_CLASS: string = 'w-14'
 export const SHELL_NAV_ITEM_CLASS: string =
   'text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring aria-[current=page]:text-foreground group/nav relative isolate flex h-8 w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-md px-2 text-left text-sm font-medium no-underline outline-none transition-hover focus-visible:ring-2 aria-disabled:pointer-events-none aria-disabled:opacity-50'
 
-export const SHELL_NAV_ICON_CLASS: string =
-  'size-4 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-safe:group-hover/nav:-rotate-6 motion-safe:group-hover/nav:scale-[1.15] motion-safe:group-focus-visible/nav:-rotate-6 motion-safe:group-focus-visible/nav:scale-[1.15]'
+export const SHELL_NAV_ICON_CLASS: string = `size-4 shrink-0 ${ICON_LIFT_CLASS}`
 
 export const SHELL_NAV_INDICATOR_CLASS: string = 'bg-accent -z-10 rounded-md'
 

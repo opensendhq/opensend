@@ -129,7 +129,7 @@ export const templateMeta = (template: DashboardSiteTemplate | null): MetaDescri
         { title: productTitle(title) },
         { name: 'description', content: description },
       ],
-      templateCardPath(template),
+      { picture: templateCardPath(template) },
     ),
     {
       'script:ld+json': graph(

@@ -1,4 +1,10 @@
-import { DOCS_NAV_ROW_CLASS, DOCS_NAV_SUB_ROW_CLASS } from '@/constants/docs'
+import {
+  DOCS_NAV_LINE_CLASS,
+  DOCS_NAV_LINE_ID,
+  DOCS_NAV_PILL_ID,
+  DOCS_NAV_ROW_CLASS,
+  DOCS_NAV_SUB_ROW_CLASS,
+} from '@/constants/docs'
 import type { DocsNavBranchProps } from '@/types/interfaces/docs'
 import { CaretRight } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
@@ -8,6 +14,9 @@ import {
   CollapsibleTrigger,
 } from '@repo/ui/components/collapsible'
 import { MethodTag } from '@repo/ui/components/method-tag'
+import { TabIndicator } from '@repo/ui/components/tab-indicator'
+import { SHELL_NAV_INDICATOR_CLASS } from '@repo/ui/constants/shell'
+import { TAB_INDICATOR_VARIANTS } from '@repo/ui/constants/ui'
 import { cn } from '@repo/ui/lib/utils'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
@@ -41,6 +50,13 @@ export function DocsNavBranch({ item, path, onNavigate }: DocsNavBranchProps) {
           }}
           className={cn(DOCS_NAV_ROW_CLASS, 'pr-9')}
         >
+          {item.to === path ? (
+            <TabIndicator
+              layoutId={DOCS_NAV_PILL_ID}
+              variant={TAB_INDICATOR_VARIANTS.PILL}
+              className={SHELL_NAV_INDICATOR_CLASS}
+            />
+          ) : null}
           <span className="min-w-0 flex-1 truncate">{item.label}</span>
         </Link>
         <CollapsibleTrigger asChild>
@@ -71,6 +87,13 @@ export function DocsNavBranch({ item, path, onNavigate }: DocsNavBranchProps) {
                 onClick={onNavigate}
                 className={DOCS_NAV_SUB_ROW_CLASS}
               >
+                {child.to === path ? (
+                  <TabIndicator
+                    layoutId={DOCS_NAV_LINE_ID}
+                    variant={TAB_INDICATOR_VARIANTS.MARKER}
+                    className={DOCS_NAV_LINE_CLASS}
+                  />
+                ) : null}
                 <span className="min-w-0 flex-1 truncate">{child.label}</span>
                 {child.verb ? <MethodTag method={child.verb} /> : null}
               </Link>

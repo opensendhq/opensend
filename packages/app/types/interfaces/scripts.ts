@@ -54,6 +54,27 @@ export interface BlogCoverBox {
   y: number
 }
 
+export interface BrandIcon {
+  path: string
+  pixels: number
+}
+
+export interface BrandManifestIcon {
+  src: string
+  sizes: string
+  type: string
+}
+
+export interface BrandManifest {
+  name: string
+  short_name: string
+  start_url: string
+  display: string
+  background_color: string
+  theme_color: string
+  icons: BrandManifestIcon[]
+}
+
 export interface TemplateCheckProblems {
   reserved: string
   preview: (file: string) => string

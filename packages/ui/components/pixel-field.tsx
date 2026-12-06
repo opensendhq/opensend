@@ -18,7 +18,7 @@ export function PixelField({
   cell = PIXEL_CELL,
   gap = PIXEL_GAP,
   seed = PIXEL_SEED,
-  alive = false,
+  alive = true,
   className,
   style,
 }: PixelFieldProps) {

@@ -608,6 +608,33 @@ Everything works without a pointer, and a page says which keys it has.
 - The highlight of the current item in the sidebar, the underline of `PageTabs` and the pill of
   `SegmentedTabs` slide to their new place (`TabIndicator`).
 - The icon of a sidebar item leans and grows a little when the item is pointed at or focused.
+  It is one class, `ICON_LIFT_CLASS` (`constants/ui.ts`), on an icon inside a row that carries
+  `group/nav`: the dashboard's sidebar, the tabs of the docs, the rows of the site's header
+  menus, the icon tiles of `FigureTabs` and the steps of `StepList`. A row of a dropdown lifts
+  its first icon by itself (`MENU_ITEM_ICON_LIFT`).
+- The docs move the same way since 2026-12-05, when the owner asked for it: the grey pill of
+  the current page and the line of the current method in the sidebar, the line of the section
+  being read in the list on the right, and the line under the current tab all slide
+  (`TabIndicator` with a `layoutId`, inside a `LayoutGroup` so the phone's copy of the list has
+  its own). The sidebar's list is a `motion.div` with `layoutScroll`, or the line would start
+  from the wrong place after the list scrolled. The list on the right is one component,
+  `DocsTocNav`, which the blog uses too. The line under a `FigureTabs` tab slides as well,
+  except while it is the timed line that fills.
+- A dropdown, a popover and a select open with one motion, `menu-liquid` (`MENU_MOTION_CLASS`):
+  the surface grows out of the control that opened it, a little past its size and back, in
+  300ms, and leaves in 130ms. The rows of a dropdown come in one after another, 24ms apart.
+  The panel of the site's header does the same from its top edge (`nav-liquid`). With reduced
+  motion each only fades. The keyframes and both classes are in `globals.css`. Never paste the
+  old `animate-in zoom-in-95 ...` list on a new surface.
+- Every pixel pattern moves, on the site and in the docs: a `PixelField` is alive unless it is
+  given `alive={false}`. It draws itself in when it is first seen (900ms), then a pattern of
+  loose squares twinkles and a wave crosses it every four seconds, and a dithered one (the
+  frame of a `FigureStage`, the edges of a `ToneBand`, the rise at the foot of the docs'
+  sidebar) swells where the wave passes. The squares of a `PixelCorner` blink in turn. Three
+  things stay still on purpose: the band in the dashboard's sidebar, and the pictures that
+  are drawn into files (a blog cover, a share picture). The owner said on 2026-12-05 that the
+  hero's grid started late and slowly and that the other patterns did not move at all: the
+  times are the `PIXEL_INTRO_MS` and `PIXEL_WAVE_*` constants in `constants/pixel.ts`.
 - A link inside the shell navigates with a view transition: the page column fades out and the next
   one rises in, while the sidebar stays still (`shell-main` in `design-system.css`). Pass
   `viewTransition` to a `Link`, or `{ viewTransition: true }` to `navigate`.

@@ -133,15 +133,19 @@ This is a Bun workspace monorepo:
 
 ### Development
 
-- `bun run dev` (the same as `bun run dev:dashboard`) - Everything: the web app (Vite on
-  `DASHBOARD_PORT`, 4444) and the API Worker (one local workerd under `wrangler dev`, on `API_PORT`,
-  2222). Open `http://localhost:4444`. The ports are declared in `scripts/ports.sh` and nowhere else
-  (rule 15), and can be overridden per run:
+- `bun run dev` - Everything, in mprocs, one pane per process, as in the owner's `website`
+  project: `dashboard 4444` (the web app, Vite on `DASHBOARD_PORT`) and `api 2222` (the API
+  Worker, one local workerd under `wrangler dev`, on `API_PORT`). Open `http://localhost:4444`.
+  `mprocs.yaml` lists the panes, and two more wait there to be started in place of `api 2222`:
+  `api remote 2222` and `api memory 2222`. The ports are declared in `scripts/ports.sh` and
+  nowhere else (rule 15), and can be overridden per run:
 
   ```bash
   API_PORT=5555 DASHBOARD_PORT=7777 bun run dev
   ```
 
+- `bun run dev:dashboard` starts the same two in one terminal with no panes, for a shell that
+  cannot draw them. An agent uses this one, or one side alone: mprocs needs a terminal.
 - `bun run dev` in `apps/dashboard` and `bun run dev:dashboard` in `apps/api` start one side alone.
 - `DASHBOARD_DB=0 bun run dev` keeps the data in memory, gone at every restart.
 - `bun run dev:remote` runs the local Worker on the real database, `opensend` on Cloudflare, with
@@ -176,7 +180,7 @@ from a machine with `wrangler secret put`, `bulk` or `delete`, which changes con
 no code. In Claude Code a `PreToolUse` hook (`scripts/deploy-guard.sh`) and deny rules in
 `.claude/settings.json` refuse these commands.
 
-No code of the product runs anywhere yet, and what a first deploy needs is set up. On
+The site runs on Cloudflare since 2026-12-06, and the API waits for its first build. On
 2026-12-05 the owner chose the pipeline of his `website` project, and its pieces are in the
 tree:
 
@@ -201,9 +205,11 @@ tree:
 The repository is `opensendhq/os` on GitHub (`origin`), private, and it started from one commit
 on 2026-12-05. The same evening production got its database (`opensend`), its file storage, the
 Worker `opensend-api` as an empty placeholder with its secrets and `api.opensend.sh`, and a
-Cloudflare token in envless, `CLOUDFLARE_ADMIN_TOKEN`, for what may run from a machine. Until
-the owner has connected the two Workers Builds projects to the repository, a push changes
-nothing that runs (`docs/dashboard.md`, Hosting, lists what exists and his steps).
+Cloudflare token in envless, `CLOUDFLARE_ADMIN_TOKEN`, for what may run from a machine. On
+2026-12-06 the owner imported the repository as `opensend-web`, and the site went live on
+`opensend.sh` (`www.` redirects there). **A push to `main` now ships the site to the public
+address**, and the API the same way once its first build has run: push only what is finished
+and has passed its checks (`docs/dashboard.md`, Hosting, lists what exists and what is left).
 
 The owner said on 2026-11-29 where it will run. Our own cloud is on Cloudflare, as the Worker.
 Everyone else runs it on a server of their own, such as one at Hetzner, started by `apps/server`
@@ -359,8 +365,12 @@ it covers commands, environment and architecture.
 7. After changing a letter of the product's own mail or the look of that mail, run
    `bun run mail:previews` in `apps/api`, which rewrites the two previews the catalog shows. A
    test fails while they are stale. After changing the logo, run `bun run brand:assets` in
-   `apps/dashboard`, which draws the mark that mail carries
-8. Use `bun run dev` to start the app
+   `apps/dashboard`, which draws the mark that mail carries and the site's icons
+8. After adding a public page, or changing the title or the first line of one, run
+   `bun run share:pictures` in `apps/dashboard` with `bun run dev` running. It draws the picture
+   a shared link to that page shows, and the build fails while a page names one that is not
+   there (`docs/dashboard.md`, Pages made at build time)
+9. Use `bun run dev` to start the app
 
 ## Rules that hold in every feature
 

@@ -60,4 +60,4 @@ export const PRODUCT_X_URL: string = `${X_ORIGIN}/${PRODUCT_SOCIAL_HANDLE}`
 
 export const PRODUCT_LINKEDIN_URL: string = `${LINKEDIN_COMPANY_ORIGIN}/${PRODUCT_SOCIAL_HANDLE}`
 
-export const productTitle = (page: string): string => `${page} · ${PRODUCT_NAME}`
+export const productTitle = (page: string): string => `${page} - ${PRODUCT_NAME}`

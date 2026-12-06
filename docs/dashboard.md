@@ -7,12 +7,19 @@ switched on.
 ## Run it
 
 ```bash
-bun run dev                # the API and the web app, data in a local SQLite database
+bun run dev                # the web app and the API, each in its own pane, data in a local SQLite database
 DASHBOARD_DB=0 bun run dev # the same, data kept in memory and gone at every restart
-bun run dev:remote         # the same, on the real database on Cloudflare (see below)
+bun run dev:dashboard      # the same two in one terminal, with no panes
+bun run dev:remote         # one terminal, on the real database on Cloudflare (see below)
 ```
 
-`bun run dev:dashboard` is the same command under its older name.
+`bun run dev` opens mprocs (`bunx mprocs@0.9.6`, the version the owner's `website` project
+pins), and `mprocs.yaml` lists its panes, each named with its port (rule 15). `dashboard 4444`
+and `api 2222` start by themselves. `api remote 2222` and `api memory 2222` wait to be started
+in place of `api 2222`. A pane is restarted alone, which one terminal cannot do. The owner asked
+on 2026-12-05 why the command did not open the apps the way `website` does, and it has since.
+`bun run dev:dashboard` is the runner it replaced (`scripts/dev-dashboard.sh`): both processes
+in one terminal, for a shell that cannot draw panes.
 
 Open `http://localhost:4444` and sign in with any email address. While no mail service is set in
 envless, no email is sent: the sign-in page fills the code in by itself and shows it in a note, so
@@ -25,7 +32,7 @@ The web app listens on `DASHBOARD_PORT` (4444) and the API on `API_PORT` (2222),
 `bun run dev:dashboard`, `bun run dev:dashboard:memory` or `bun run dev:dashboard:remote` in
 `apps/api`.
 
-The first two commands keep their data local. They need no Cloudflare login and use no remote
+Every command but the last keeps its data local. They need no Cloudflare login and use no remote
 binding: the Worker runs under `wrangler dev` with one local D1 database and one local R2 bucket
 for the copies of images, both kept under `apps/api/.wrangler` (the `local` environment of the
 config), or with no binding at all (the `memory` environment, where the copies are kept in memory
@@ -274,8 +281,8 @@ files of the same names under `types/interfaces` and `types/types`.
 
 | Section | Component | Tone | Shape |
 | --- | --- | --- | --- |
-| Hero | `HomepageHero` | blue | A pixel field behind the tag "Open source email platform", which is a link to the repository and carries its star count (`HomepageSourceTag`), the headline "Email for developers, agents and marketing teams", one sentence and one row: Get started, and right after it the agent prompt (`HomepageAgentPrompt`), "or set it up from", the logos of four coding agents as buttons and "6 more", then `HomepageHostLinks`, "or self-host on", the marks of the hosts of `HOMEPAGE_INSTALL_HOSTS` as links to the self-hosting page, each with its name on hover, and "any server", which the owner asked for later that day. The owner asked for that row and for the star count in the tag on 2026-12-05, so the hero has no "Star on GitHub" button any more. Pointing at a logo, or pressing it, opens a card with one sentence to paste, a Copy button and a link to that agent's page. Then the console in a window that rises from the foot of the section, with `FigureTabs` over it (Emails, Metrics, Domains) and two stickers on its top edge |
-| Works on | `HomepageWorksOn` | | Two rows. The first: the platform (`HOMEPAGE_PROVIDERS`) as a link with its mark, and "Your server", a link to the self-hosting page. The second, on a dotted ground and marked Soon: "One-click installs" with the hosts of `HOMEPAGE_INSTALL_HOSTS` (`constants/homepage-hosts.ts`: Hetzner, DigitalOcean and Fly.io, each with its own mark) and "and more to come". The owner asked for both on 2026-12-05: the cell said "Your own sending server" and Soon before, and he named the hosts as the installs "we want to have". None of the three is built, which is why the row says Soon: what exists is one file at first boot on a host that takes user data (On a server of one's own) |
+| Hero | `HomepageHero` | blue | A pixel field behind the tag "Open source email platform", which is a link to the repository and carries its star count (`HomepageSourceTag`), the headline "Email for developers, agents and marketing teams", one sentence and one row: Get started as a split button (`HomepageGetStarted`), whose second half opens a hard-edged menu, "Set it up from your agent": the sentence to paste, a Copy row, four coding agents as links to their pages and "6 more agents". That half shows three agent marks beside its arrow, and they turn through every agent that has a mark (`HomepageAgentTicker`, `HOMEPAGE_TICKER_AGENTS`), so that the button says what the menu holds: the owner asked for that when he saw a bare arrow. Beside it `HomepageHostLinks`: "or self-host on", the marks of the hosts of `HOMEPAGE_INSTALL_HOSTS` as links to the self-hosting page, each with its name on hover, and a server icon for any other server, with no words, which is also his wording. Until the evening of 2026-12-05 the agents stood in the row as logos with a card on hover (`HomepageAgentPrompt`, deleted since). With the hosts added the owner found two "or" groups in one row messy and asked for the dropdown on Get started, with "or self-host" beside it. The hero has no "Star on GitHub" button: the star count is in the tag, where he asked for it the same day. Then the console in a window that rises from the foot of the section, with `FigureTabs` over it (Emails, Metrics, Domains) and two stickers on its top edge |
+| Works on | `HomepageWorksOn` | | Two rows. The first: the platform (`HOMEPAGE_PROVIDERS`) as a link with its mark, and "Your server", a link to the self-hosting page. The second, on a dotted ground: "One-click installs" with the hosts of `HOMEPAGE_INSTALL_HOSTS` (`constants/homepage-hosts.ts`: Hetzner, DigitalOcean and Fly.io, each with its own mark). The owner asked for both rows on 2026-12-05: the cell said "Your own sending server" and Soon before, and he named the hosts as the installs "we want to have". The row carried a Soon badge and "and more to come" until that evening, when he told us to drop both ("we already have a lot"). So the row no longer says that none of the three is built: what exists today is one file at first boot on a host that takes user data (On a server of one's own), and the self-hosting page still says so in its questions |
 | Send | `HomepageSend` | blue | `StepList` of the four ways to call (`HOMEPAGE_DOOR_STEPS`: SDK, API, CLI, MCP) beside a `FigureStage` with tabs for the kind of email (`HOMEPAGE_SEND_KIND_ENTRIES`: transactional, marketing, template, scheduled), the call being typed and the email landing, then four facts in a strip (`HomepageFacts`) |
 | Templates | `HomepageTemplates` | amber | A stage with six ready-made templates, each drawn by the API in another of its looks (`HomepageTemplateGallery`, `SITE_STARTERS`), beside four facts as a list with icon tiles (`HomepageFactList`) |
 | AI | `HomepageAi` | violet | "AI first.": the tag, one sentence and a link to the assistant's page beside four facts as a list (`HOMEPAGE_AI_FACTS`). Then one wide stage (`HomepageAiBuild`): the assistant's own panel pieces (`AskMessage`, `AskActionCard`, `AskComposer` with the page-context chip) running a request for a welcome email, two reads with their real tool names and the proposal "Create the template Welcome", beside the design it proposes (`HomepageAiCanvas`), whose five blocks turn from dotted bars into the email one after another. Confirm works, and marks the design Created. Then four strip cards on where the AI is (`HOMEPAGE_AI_PLACES`), with the number of tools counted from the generated method index |
@@ -335,17 +342,18 @@ again, change the tables and the date, and look at each of those places. A chang
 product's name, the address of this installation's MCP server (`BACKEND_URL` and
 `API_PATHS.DASHBOARD_MCP`) and the header an agent sends (`HOMEPAGE_AGENT_HEADER`, which names
 the key's environment variable and never a key). It says everything an agent needs, because the
-docs are drawn in the browser and an agent that fetches a page gets no text. The card is one
-`Popover` anchored under the row (`useHomepagePrompt`), with the hard edge of a tag in the hero's
-tone: a strip with the agent's mark, "Paste in" and the Copy button, the sentence, and a foot
-with the link to that agent's page. The logos are square tiles, and the open one has the edge
-too. A mouse opens the card by pointing at a logo
-and closes it by leaving the row and the card, a press pins it open, which is what a phone and
-a keyboard use, and Escape or a press elsewhere closes it. The agents in the row are
+docs are drawn in the browser and an agent that fetches a page gets no text. It is shown in the
+menu of the Get started button (`HomepageGetStarted`), which has the hard edge of a tag in the
+hero's tone: a stamp, the sentence, a row that copies it and stays open to say Copied, then the
+agents as links to their pages. The menu lines up with the left edge of the button, whose width
+it reads when it opens. The agents in the menu are
 `HOMEPAGE_PROMPT_AGENT_IDS`, the coding agents whose mark the icon set has (`BRANDS` in
 `packages/ui/constants/docs.ts`, drawn by `LanguageMark`): Claude Code, Cursor, GitHub Copilot
-and Gemini CLI. Codex, Bolt and Lovable have no mark there, so they are behind "6 more", which
-opens the page of all ten. The MCP band shows the same marks before the names it has them for.
+and Gemini CLI. Codex, Bolt and Lovable have no mark there, so they are behind "6 more agents",
+which opens the page of all ten. The MCP band shows the same marks before the names it has them
+for. A mark takes the colour the icon set gives it, with one exception: Fly.io's is drawn in the
+purple of its own logo file (`BRAND_FLY_PURPLE`), which the owner asked for, since the set's
+colour for it is a navy that reads as black.
 
 **The templates.** `bun run docs:reference` draws six ready-made templates with the function
 behind `templates.starter` (`starterDrawn`), one in each look, and writes them with the number
@@ -527,8 +535,10 @@ why the header showed none ("everywhere we need to show the stars ... if 0 stars
 have, or not found, we show 0"): GitHub answers 60 requests an hour from one address, and any
 failure used to hide the number. Now the last count that arrived is kept in the browser
 (`HOMEPAGE_STARS_STORAGE_KEY`, by repository) and GitHub is asked at most every ten minutes
-(`HOMEPAGE_STARS_KEEP_MS`). A repository GitHub does not know is 0, a request that fails shows
-the kept count, and with none kept it shows 0. The first paint is 0 too, since the page is made
+(`HOMEPAGE_STARS_KEEP_MS`). A repository GitHub does not know is 0, and that answer is not kept,
+so the count shows on the first load after the repository appears. GitHub also answers "not
+found" for a private repository, which is why a private one with stars still reads 0. A request
+that fails shows the kept count, and with none kept it shows 0. The first paint is 0 too, since the page is made
 at build time, and the kept count takes its place once the browser has taken over.
 
 ### The header, the footer and the pages behind them
@@ -766,8 +776,9 @@ before the page is public:
   as a mode with no provider. With no key the API still stores mail and sends nothing (Ports,
   below). That is how a developer runs it, and never something the page, the docs or the
   dashboard offer as a way to use the product.
-- **"Our cloud" does not exist yet.** The product is not hosted anywhere (Hosting, below), so
-  "Use our cloud", the three plans and "What we run is what you clone" describe what is planned.
+- **"Our cloud" does not exist yet.** Only the site is hosted, and nobody can sign in there yet
+  (Hosting, below), so "Use our cloud", the three plans and "What we run is what you clone"
+  describe what is planned.
   The numbers on the plans are whatever `DASHBOARD_PLANS` holds, and those are the owner's to set.
   Since 2026-12-05 the Hosting band says it twice more, at the owner's request ("that they can
   self host, and that we host for them in case they want"): the button "Use our cloud", which
@@ -3412,6 +3423,61 @@ the blog and the templates. The homepage is 1,400 words in that file. A full bui
   `robots.txt` always (the dashboard, the sign-in pages and the catalog are closed to crawlers),
   and `sitemap.xml` with the blog's dates and `blog/rss.xml` when `APP_URL` is set. Without an
   address there is no sitemap and no feed, and the script says so.
+- **Crawlers are named, and told what they may do.** Since 2026-12-05 `robots.txt` has a
+  second group that names the crawlers of search and of assistants (`SITE_FILES_ROBOTS_AGENTS`
+  in `constants/scripts.ts`: OpenAI's three, Anthropic's three, Perplexity's two,
+  Google-Extended, Applebot-Extended and five more) with the same rules as everyone, because a
+  crawler that finds its own group reads no other. Both groups carry a content signal,
+  `search=yes, ai-input=yes, ai-train=yes`: the site and the docs may be indexed, quoted in an
+  answer and trained on. That last word was my choice, since a model that has read the docs
+  writes working code for the SDK. It is one constant, `SITE_FILES_ROBOTS_SIGNAL`. The two
+  drawing sheets (`/blog/cover-sheet`, `/share-sheet`) are closed like the dashboard. One thing
+  is outside the code: Cloudflare can block AI crawlers for a whole zone in its own dashboard,
+  and that setting wins over this file.
+- **What a crawler reads in the head.** `withShareMeta` (`lib/site-meta.ts`) gives every public
+  page the same set: its canonical address, `robots` with `max-image-preview:large` (without
+  it a search result shows a small picture), a link to its Markdown twin, the Open Graph and
+  Twitter tags with the page's own picture, and one JSON-LD graph. The graph holds the
+  organisation with its logo and accounts, the site, and the page: a `WebPage`, or a
+  `TechArticle` for a docs page, with a `BreadcrumbList` when the trail has two steps or more
+  (Documentation, API reference, Emails, Send email). The homepage and the pricing page add a
+  `SoftwareApplication` whose offers are the plans of `DASHBOARD_PLANS`, and the homepage adds
+  a `FAQPage` of its 36 questions. It carries no rating and no review, because there are none.
+  The helpers are in `lib/site-data.ts`. The blog and the templates keep the graphs they had.
+- **A picture for every page.** Until 2026-12-05 every page outside the blog showed the cover
+  of one post when its link was shared. The owner asked for a picture of its own for each, in
+  the look of the covers. `shareCards()` in `lib/site-share.ts` lists them, 87 that day: the
+  homepage, every page of the site map, every guide of the docs, every resource of the API
+  reference, the roots of the SDK and MCP references, the templates and the blog. A card is the
+  tone ground with the pixel cloud and one hard-edged plate: the logo, a stamp with the
+  section, the page's title and its first line (`SiteShareCard`). `/share-sheet` shows them all
+  at full size, and with `bun run dev` running `bun run share:pictures` in `apps/dashboard`
+  draws each into `public/share/<id>.png` and removes the ones no page has any more
+  (`packages/app/scripts/share-pictures.ts`, three megabytes in all). A page takes the card of
+  its own address, or of the nearest address above it: a method of the reference shows its
+  resource's picture, and an SDK or MCP page the picture of its tab. A blog post keeps its
+  cover and a template its card. `site-files.ts` fails the build while a page names a picture
+  the build does not hold, so a new page is never shared with a broken image. The constants
+  file is `site-share.ts` because `app.css` gives Tailwind the files named `constants/site*`,
+  and a class in a file it does not read is never written.
+- **Icons a crawler can fetch.** The page's icon used to be an inline `data:` address, which a
+  browser draws and a search engine cannot fetch, so a result would have shown no icon.
+  `bun run brand:assets` in `apps/dashboard` now also writes `favicon.ico` (the mark at 48
+  pixels), `favicon.svg`, `apple-touch-icon.png`, `brand/icon-192.png` and `icon-512.png` on a
+  white plate, and `site.webmanifest` with the name from the config. `DASHBOARD_ROOT_LINKS`
+  points at those files, and the organisation's logo in the graph is the large icon.
+- **An address that does not exist answers 404.** `apps/dashboard/worker.ts` still sends the
+  shell for an address that is not a file, so the browser draws the page that says so, and
+  since 2026-12-05 it sends it with status 404 unless the address belongs to the app itself:
+  `WEB_WORKER_APP_PATHS` in `constants/web-worker.ts` (the dashboard, sign-in, an invitation,
+  the catalog and the two sheets). Before, every mistyped address answered 200, which a search
+  engine reads as a real page with nothing on it. A new route that is drawn only in the
+  browser goes into that list, or it answers 404 to a crawler while it works for a person.
+  Tried against nine requests with a stand-in for the files, and on a built copy served
+  locally. `siteHandler` in `apps/server` was not changed.
+- **A last section in `llms.txt`.** "For programs" lists the docs in one file, the OpenAPI
+  document and the MCP server at the API's address (`VITE_PUBLIC_BACKEND_URL` at build time,
+  left out when it is empty), the sitemap and the blog's feed.
 - **A Markdown twin for every page.** The owner asked on 2026-12-05 for every public page to
   have a `.md`. `packages/app/scripts/site-markdown.ts` runs last in both builds and writes, for
   each address of the list, the same page as Markdown at that address plus `.md`
@@ -3430,7 +3496,7 @@ the blog and the templates. The homepage is 1,400 words in that file. A full bui
   the ten posts and the templates: 596 twins, an index of 56 KB and a full file just under 1 MB. A portable build
   has no HTML to convert, so it writes only the twins of the docs and the blog (468 when the
   blog had one post) and says in one line that the other 41 pages have none. A page that was rendered and gives no Markdown fails the build. A
-  docs page names its twin in its head (`markdownAlternate`). To keep a new page's twin good:
+  Every public page names its twin in its head (`markdownAlternate`, added by `withShareMeta`). To keep a new page's twin good:
   put text in headings, paragraphs, lists and tables, keep an answer in the page when it is
   closed (`FaqList` does, see `docs/design-system.md`), and wrap a picture of the product in
   `SiteWindow`.
@@ -3483,8 +3549,8 @@ keys (rule 7) has not been done.
 
 ## Hosting
 
-No code of the product runs anywhere yet: what a first deploy needs was set up on 2026-12-05
-(below), and the first build has not run. That day the owner decided how it will be hosted and asked for the
+The site runs on Cloudflare since 2026-12-06, on `opensend.sh`, and the API waits for its first
+build (below). On 2026-12-05 the owner decided how it will be hosted and asked for the
 pieces to be built: the same pipeline as the Workers of his `website` project, with the site on
 the apex of the domain and the API on `api.`. Later that day he bought the domain,
 `opensend.sh`, and asked for it everywhere. It is `DOMAIN` in `PRODUCT_CONFIG`, from which
@@ -3544,24 +3610,14 @@ in `DashboardEnv` does not typecheck until it has one.
   is emptied in envless is not removed from the Worker by the push: delete it there
   (`wrangler secret delete`), or the service stays on.
 - **Never**: `AUTH_DEV_CODES`, `DASHBOARD_DEMO` and the four names only `apps/server` sets. They
-  are for a developer's machine or a server of one's own. `AUTH_DEV_CODES` is `on` in the
-  `prod` environment of envless, because `bun run dev:remote` reads it there, which is the
-  reason the list exists: a script that pushed every value would have switched it on for the
-  Worker. (The code would still show no code on a public host, since it also asks for a local
-  address and no mail service.)
+  are for a developer's machine or a server of one's own. The `prod` environment of envless
+  still holds `AUTH_DEV_CODES`, because `bun run dev:remote` reads it there, and it is `off`.
+  That is the reason the list exists: a script that pushed every value would hand the Worker a
+  switch that is only for a local run. (The code would still show no code on a public host,
+  since it also asks for a local address and no mail service.)
 
 `test/worker-secrets.test.ts` holds the three rules.
 
-### What was set up on 2026-12-05, and what is still the owner's
-
-That evening the owner asked for the first deploy to be prepared: he had made two repositories
-and a Cloudflare token, and said he would connect the Workers to the repository himself. What
-exists since then:
-
-| Thing | State |
-| --- | --- |
-| The repository | `opensendhq/os` on GitHub, private, holding the whole tree. Its history starts with one commit of that day: the tree here began as a copy of another product, and none of that product's 1,135 commits went there (locally their tip keeps the tag `mailbox-history`, which is never pushed). `origin` is that repository. `opensendhq/opensend` is a second, empty one, meant for the app alone without the public site, once the two are split |
-| The values | The envless product `opensend`, projects `server` and `web` (Where the values come from) |
 ### What the Workers record
 
 Both configs switch on the same observability, which the owner chose for `opensend-api` in the
@@ -3581,12 +3637,48 @@ step, or the next push undoes it.
 - On the site only an address that is not a file reaches `worker.ts`, so only those requests
   are logged and traced. A page, a picture or a script is served without it.
 
+### Caching
+
+There are three caches, and one of them is off on purpose.
+
+Cloudflare answers every file of the site from its cache (`cf-cache-status: HIT`) and
+compresses it with Brotli, but by default it tells a browser to check each file again on every
+visit (`max-age=0, must-revalidate`). `apps/dashboard/public/_headers`, which the build copies
+into the static files, gives everything under `/assets/` a year and `immutable`: each of those
+names carries a hash of its content, and a new build writes new names. Pages, pictures and text
+files keep the default, so a new build shows at once. Wrangler reads the file when it uploads
+the site and does not serve it, and the file holds at most 100 rules. Workers Builds can also
+keep Bun's download cache between builds (Settings, Build, Build cache), which shortens
+`bun install`: it is switched on for each Worker in the dashboard.
+
+Workers Cache, the Cache setting of a Worker, is off in both configs (`"cache": { "enabled":
+false }`), so that a deploy turns it off again if someone switches it on in the dashboard. On the
+site it would cache nothing new, since its files are cached already, and it would bill every
+request for a static file, which costs nothing today (Cloudflare's page on Workers Cache,
+Pricing, read on 2026-12-06). On the API it would be a leak: with it on, a `200` that names no
+`Cache-Control` is kept for two hours under its path, and a request from the dashboard carries
+a session cookie, which does not make the cache step aside (only `Authorization` and a
+`Set-Cookie` in the answer do). One person's data would be served to the next caller of the
+same path. Only the copies of images under `/v1/files/` say they may be kept
+(`DASHBOARD_FILE_HEADERS`, a year, `immutable`). Turning it on for the API needs every answer
+that belongs to a person or a key to say `Cache-Control: private, no-store` first.
+
+### What was set up on 2026-12-05, and what is still the owner's
+
+That evening the owner asked for the first deploy to be prepared: he had made two repositories
+and a Cloudflare token, and said he would connect the Workers to the repository himself. What
+exists since then:
+
+| Thing | State |
+| --- | --- |
+| The repository | `opensendhq/os` on GitHub, private, holding the whole tree. Its history starts with one commit of that day: the tree here began as a copy of another product, and none of that product's 1,135 commits went there (locally their tip keeps the tag `mailbox-history`, which is never pushed). `origin` is that repository. `opensendhq/opensend` is a second, empty one, meant for the app alone without the public site, once the two are split |
+| The values | The envless product `opensend`, projects `server` and `web` (Where the values come from) |
 | The Cloudflare token | In envless as `CLOUDFLARE_ADMIN_TOKEN` (`server`, `prod`). It is not named `CLOUDFLARE_API_TOKEN` on purpose: the deploy script runs under the same values, and a build must keep the token Workers Builds gives it. From a machine: `scripts/envless.sh server prod sh -c 'CLOUDFLARE_API_TOKEN="$CLOUDFLARE_ADMIN_TOKEN" <the wrangler command>'` |
 | The database | D1 `opensend`, every migration applied (The real database) |
 | File storage | R2 bucket `opensend-files`, bound as `FILES` at the top level of `wrangler.dashboard.jsonc`. It needs no public access and no domain of its own: the Worker serves the copies itself under `<API_URL>/v1/files/` |
 | `opensend-api` | Exists as the empty placeholder wrangler makes for secrets, with the six `prod` values that are not empty, and with `api.opensend.sh` attached. No code of the product is in it until its first build, so the address answers an error (HTTP 500) until then |
-| `opensend-web` | Does not exist. It is made when the owner imports the repository for it |
-| The zone | `opensend.sh` is in the same account. It holds mail records for the platform (MX, SPF, DKIM, DMARC) and, since that evening, the record of `api.` |
+| `opensend-web` | Live since 2026-12-06. The owner made it that morning by importing the repository, and its first build put the site in it. `opensend.sh` and `www.opensend.sh` are attached to it |
+| The zone | `opensend.sh` is in the same account. It holds mail records for the platform (MX, SPF, DKIM, DMARC), the records the custom domains made (`api.`, the apex and `www.`), and one redirect rule (phase `http_request_dynamic_redirect`) that sends `www.opensend.sh` to the apex with a 301, keeping the path and the query |
 
 What is left, in order:
 
@@ -3599,11 +3691,23 @@ What is left, in order:
    because the deploy script applies the migrations, and the token Workers Builds makes by
    itself does not have it (What ships it): add **D1, Edit** to that token under My Profile,
    API Tokens, or choose a token that has it in the build settings.
-2. **Make `opensend-web` by importing the same repository**, under exactly that name, with the
-   deploy command `cd apps/dashboard && bun run deploy` and the same variables and secrets.
-3. **Attach `opensend.sh` to `opensend-web`** once it exists (Settings, Domains). A deploy
-   leaves a custom domain the config does not list alone, which is how the `website` API keeps
-   its address.
+2. **Done on 2026-12-06: `opensend-web` and its addresses.** The owner imported the
+   repository under that name, with the deploy command `cd apps/dashboard && bun run deploy`
+   and the same variables and secrets. `opensend.sh` and `www.opensend.sh` were then attached
+   through the Cloudflare API, as `api.` was, and the redirect rule above sends `www` to the
+   apex. A deploy leaves a custom domain the config does not list alone, which is how the
+   `website` API keeps its address.
+3. **Build watch paths**, on each Worker (Settings, Build, Build watch paths), so that a push
+   builds only the Worker it changes. `opensend-api` includes `apps/api/*`, `packages/sdk/*`,
+   `packages/opensend/*` (its source imports the SDK), `packages/tsconfig/*`,
+   `scripts/envless.sh`, `scripts/workers-ci/*`, `package.json`, `bun.lock` and `bunfig.toml`,
+   and excludes `apps/api/test/*` and `*.md`. `opensend-web` includes `*`, because the site
+   reaches every package and the API's source through `@repo/api`, and excludes
+   `apps/server/*`, `apps/api/test/*`, `apps/api/scripts/*`, `docs/*` and `*.md`. No code
+   imports a Markdown file, so skipping them misses nothing. The Builds API that could set
+   these from a machine accepts only a token owned by a user, and `CLOUDFLARE_ADMIN_TOKEN` is
+   owned by the account: the API answers it `Invalid token`, as Cloudflare's reference says it
+   will.
 4. **Give the other services the addresses**: the callback of Google and of GitHub is under
    `https://api.opensend.sh`, the webhook of Polar posts there, and the Turnstile widget is made
    for `opensend.sh`.

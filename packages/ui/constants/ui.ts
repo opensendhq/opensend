@@ -670,6 +670,14 @@ export const TOOLTIP_LOOKS: TooltipLooks = {
 
 export const MENU_ITEM_HIGHLIGHT: string = 'data-[highlighted]:bg-[var(--glass-fill)]'
 
+export const MENU_MOTION_CLASS: string = 'menu-liquid'
+
+export const ICON_LIFT_CLASS: string =
+  'transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-safe:group-hover/nav:-rotate-6 motion-safe:group-hover/nav:scale-[1.15] motion-safe:group-focus-visible/nav:-rotate-6 motion-safe:group-focus-visible/nav:scale-[1.15] motion-safe:group-data-[highlighted]/nav:-rotate-6 motion-safe:group-data-[highlighted]/nav:scale-[1.15]'
+
+export const MENU_ITEM_ICON_LIFT: string =
+  '[&>svg:first-child]:transition-transform [&>svg:first-child]:duration-300 [&>svg:first-child]:ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-safe:data-[highlighted]:[&>svg:first-child]:-rotate-6 motion-safe:data-[highlighted]:[&>svg:first-child]:scale-[1.15]'
+
 export const MENU_ITEM_UNAVAILABLE: string = 'aria-disabled:opacity-45'
 
 export const CHECKBOX_BOX: string =
@@ -841,7 +849,7 @@ export const FIELD_ERROR_COLLAPSE_CLASS: string =
 export const NAVIGATION_MENU_ITEM_TITLE_CLASS: string = 'text-foreground text-support font-medium leading-5'
 
 export const NAVIGATION_MENU_LIST_ITEM_CLASS: string =
-  'group/item flex select-none items-start gap-3 px-4 py-2 no-underline outline-none transition-hover'
+  'group/item group/nav flex select-none items-start gap-3 px-4 py-2 no-underline outline-none transition-hover'
 
 export const SEARCH_SHELL_CLASS: string =
   'text-muted-foreground ds:border-input ds:bg-card flex h-9 min-w-0 items-center gap-2 rounded-control border px-3 transition-hover'

@@ -1,5 +1,6 @@
 import type { ListItemContentProps } from '#ui/types/interfaces/ui'
-import { NAVIGATION_MENU_ITEM_TITLE_CLASS } from '#ui/constants/ui'
+import { ICON_LIFT_CLASS, NAVIGATION_MENU_ITEM_TITLE_CLASS } from '#ui/constants/ui'
+import { cn } from '#ui/lib/utils'
 
 export function ListItemContent({
   icon: Icon,
@@ -12,7 +13,7 @@ export function ListItemContent({
     <>
       {Icon && (
         <span className="bg-card text-foreground group-hover/item:border-tone group-hover/item:bg-tone group-hover/item:text-tone-on group-focus-visible/item:border-tone group-focus-visible/item:bg-tone group-focus-visible/item:text-tone-on mt-px flex size-7 shrink-0 items-center justify-center rounded-[6px] border transition-hover">
-          <Icon className={iconClassName} />
+          <Icon className={cn(iconClassName, ICON_LIFT_CLASS)} />
         </span>
       )}
       <span className="min-w-0 flex-1">

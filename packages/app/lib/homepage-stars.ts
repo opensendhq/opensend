@@ -54,7 +54,7 @@ export const homepageStars = async (): Promise<number> => {
     const response = await fetch(`${GITHUB_API_ORIGIN}${path}`, {
       headers: HOMEPAGE_GITHUB_HEADERS,
     })
-    if (response.status === HOMEPAGE_REPOSITORY_MISSING_STATUS) return keep(0)
+    if (response.status === HOMEPAGE_REPOSITORY_MISSING_STATUS) return 0
     if (!response.ok) return kept?.count ?? 0
     const repository = (await response.json()) as HomepageRepository
     return keep(typeof repository.stargazers_count === 'number' ? repository.stargazers_count : 0)

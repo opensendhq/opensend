@@ -11,6 +11,8 @@ import {
   MENU_ITEM_GAP,
   MENU_ITEM_RADIUS,
   MENU_ITEM_HIGHLIGHT,
+  MENU_ITEM_ICON_LIFT,
+  MENU_MOTION_CLASS,
   MENU_COLLISION_PADDING,
   MENU_POINTER_PLACEMENT,
   MENU_SIDE_OFFSET,
@@ -95,7 +97,8 @@ const DropdownMenuSubContent = React.forwardRef<
       collisionPadding={collisionPadding}
       className={cn(
         MENU_CONTENT_RADIUS,
-        'bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-99999 min-w-32 max-w-(--radix-dropdown-menu-content-available-width) overflow-hidden border p-1 shadow-lg ds:shadow-overlay',
+        MENU_MOTION_CLASS,
+        'bg-popover text-popover-foreground z-99999 min-w-32 max-w-(--radix-dropdown-menu-content-available-width) overflow-hidden border p-1 shadow-lg ds:shadow-overlay',
         '[--surface:var(--popover)]',
         MENU_ITEM_GAP,
         className,
@@ -140,7 +143,8 @@ const DropdownMenuContent = React.forwardRef<
           }}
           className={cn(
             MENU_CONTENT_RADIUS,
-            'bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-99999 isolate min-w-32 max-w-(--radix-dropdown-menu-content-available-width) border p-1 shadow-md ds:shadow-overlay',
+            MENU_MOTION_CLASS,
+            'bg-popover text-popover-foreground z-99999 isolate min-w-32 max-w-(--radix-dropdown-menu-content-available-width) border p-1 shadow-md ds:shadow-overlay',
 
             '[--surface:var(--popover)]',
 
@@ -175,7 +179,8 @@ const DropdownMenuItem = React.forwardRef<
         className={cn(
           MENU_ITEM_RADIUS,
           MENU_ITEM_HIGHLIGHT,
-          'focus:text-accent-foreground outline-hidden data-disabled:pointer-events-none data-disabled:cursor-default relative flex cursor-pointer select-none items-center gap-2 px-2 py-1.5 text-sm transition-hover [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+          MENU_ITEM_ICON_LIFT,
+          'group/nav focus:text-accent-foreground outline-hidden data-disabled:pointer-events-none data-disabled:cursor-default relative flex cursor-pointer select-none items-center gap-2 px-2 py-1.5 text-sm transition-hover [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
           inset && 'pl-8',
           variant === DROPDOWN_MENU_ITEM_VARIANTS.WARNING && WARNING_ITEM,
           variant === DROPDOWN_MENU_ITEM_VARIANTS.DESTRUCTIVE && DESTRUCTIVE_ITEM,

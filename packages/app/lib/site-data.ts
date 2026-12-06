@@ -1,0 +1,119 @@
+import { BLOG_LANGUAGE, BLOG_SCHEMA_CONTEXT } from '@/constants/blog'
+import { HOMEPAGE_CENTS_PER_UNIT, HOMEPAGE_PRICE_FORMAT } from '@/constants/homepage'
+import {
+  SITE_META_PRICE_DIGITS,
+  SITE_META_SOFTWARE_CATEGORY,
+  SITE_META_SOFTWARE_SYSTEM,
+} from '@/constants/site-meta'
+import type { BlogStructuredData } from '@/types/interfaces/blog'
+import type { SiteCrumb, SitePageEntry } from '@/types/interfaces/site-meta'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { DASHBOARD_PLAN_ORDER, DASHBOARD_PLANS } from '@repo/api/constants/dashboard-plans'
+import {
+  PRODUCT_LINKEDIN_URL,
+  PRODUCT_NAME,
+  PRODUCT_REPOSITORY_URL,
+  PRODUCT_X_URL,
+} from '@repo/api/constants/product-config'
+import { SITE_URL } from '@repo/ui/constants/urls'
+import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
+
+export const siteAbsolute = (path: string | null): string | null =>
+  path && SITE_URL ? `${SITE_URL}${path}` : null
+
+export const siteNamed = (path: string, name: string): string => `${SITE_URL}${path}#${name}`
+
+export const siteFilled = (entry: Record<string, unknown>): Record<string, unknown> =>
+  Object.fromEntries(
+    Object.entries(entry).filter(
+      ([, value]) => value !== null && value !== '' && !(Array.isArray(value) && value.length === 0),
+    ),
+  )
+
+export const siteGraph = (...entries: Record<string, unknown>[]): BlogStructuredData => ({
+  '@context': BLOG_SCHEMA_CONTEXT,
+  '@graph': entries,
+})
+
+export const siteOrganization = (): Record<string, unknown> =>
+  siteFilled({
+    '@type': 'Organization',
+    '@id': siteNamed(APP_PATHS.HOME, 'organization'),
+    name: PRODUCT_NAME,
+    url: siteAbsolute(APP_PATHS.HOME),
+    logo: siteAbsolute(APP_PATHS.BRAND_ICON),
+    sameAs: [PRODUCT_REPOSITORY_URL, PRODUCT_X_URL, PRODUCT_LINKEDIN_URL],
+  })
+
+export const siteWebsite = (): Record<string, unknown> =>
+  siteFilled({
+    '@type': 'WebSite',
+    '@id': siteNamed(APP_PATHS.HOME, 'website'),
+    name: PRODUCT_NAME,
+    url: siteAbsolute(APP_PATHS.HOME),
+    inLanguage: BLOG_LANGUAGE,
+    publisher: { '@id': siteNamed(APP_PATHS.HOME, 'organization') },
+  })
+
+export const siteCrumbs = (path: string, trail: SiteCrumb[]): Record<string, unknown> => ({
+  '@type': 'BreadcrumbList',
+  '@id': siteNamed(path, 'crumbs'),
+  itemListElement: trail.map((crumb, index) =>
+    siteFilled({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: crumb.name,
+      item: siteAbsolute(crumb.path),
+    }),
+  ),
+})
+
+export const sitePage = (page: SitePageEntry): Record<string, unknown> =>
+  siteFilled({
+    '@type': page.kind,
+    '@id': siteNamed(page.path, 'page'),
+    url: siteAbsolute(page.path),
+    name: page.title,
+    headline: page.title,
+    description: page.description,
+    inLanguage: BLOG_LANGUAGE,
+    isPartOf: { '@id': siteNamed(APP_PATHS.HOME, 'website') },
+    publisher: { '@id': siteNamed(APP_PATHS.HOME, 'organization') },
+    primaryImageOfPage: page.image,
+    image: page.image,
+    breadcrumb: page.crumbed ? { '@id': siteNamed(page.path, 'crumbs') } : null,
+  })
+
+export const siteSoftware = (description: string): Record<string, unknown> =>
+  siteFilled({
+    '@type': 'SoftwareApplication',
+    '@id': siteNamed(APP_PATHS.HOME, 'software'),
+    name: PRODUCT_NAME,
+    description,
+    url: siteAbsolute(APP_PATHS.HOME),
+    applicationCategory: SITE_META_SOFTWARE_CATEGORY,
+    operatingSystem: SITE_META_SOFTWARE_SYSTEM,
+    codeRepository: PRODUCT_REPOSITORY_URL,
+    publisher: { '@id': siteNamed(APP_PATHS.HOME, 'organization') },
+    offers: DASHBOARD_PLAN_ORDER.map((id) =>
+      siteFilled({
+        '@type': 'Offer',
+        name: DASHBOARD_PLANS[id].name,
+        price: (DASHBOARD_PLANS[id].priceCents / HOMEPAGE_CENTS_PER_UNIT).toFixed(
+          SITE_META_PRICE_DIGITS,
+        ),
+        priceCurrency: HOMEPAGE_PRICE_FORMAT.currency ?? null,
+        url: siteAbsolute(APP_PATHS.PRICING),
+      }),
+    ),
+  })
+
+export const siteQuestions = (path: string, entries: FaqEntry[]): Record<string, unknown> => ({
+  '@type': 'FAQPage',
+  '@id': siteNamed(path, 'questions'),
+  mainEntity: entries.map((entry) => ({
+    '@type': 'Question',
+    name: entry.q,
+    acceptedAnswer: { '@type': 'Answer', text: entry.a },
+  })),
+})

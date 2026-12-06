@@ -11,3 +11,13 @@ export interface WorkerSecretPlan {
   missing: string[]
   empty: string[]
 }
+
+export interface WorkerSecretSync {
+  remove: string[]
+  unlisted: string[]
+}
+
+export interface WorkerSecretListed {
+  name: string
+  type: string
+}

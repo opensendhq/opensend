@@ -4,6 +4,7 @@ import {
   STEP_LIST_NUMBER_PAD,
   STEP_LIST_NUMBER_WIDTH,
 } from '#ui/constants/tones'
+import { ICON_LIFT_CLASS } from '#ui/constants/ui'
 import { useStillMotion } from '#ui/hooks/use-still-motion'
 import { cn } from '#ui/lib/utils'
 import type { StepListProps } from '#ui/types/interfaces/tones'
@@ -43,7 +44,7 @@ export function StepList({
           <ToggleGroupPrimitive.Item
             key={item.id}
             value={item.id}
-            className="group/step focus-visible:bg-card hover:bg-card relative flex min-w-0 flex-1 cursor-pointer flex-col justify-center border-b px-6 py-6 text-left outline-none transition-hover last:border-b-0 sm:px-10 lg:px-16"
+            className="group/step group/nav focus-visible:bg-card hover:bg-card relative flex min-w-0 flex-1 cursor-pointer flex-col justify-center border-b px-6 py-6 text-left outline-none transition-hover last:border-b-0 sm:px-10 lg:px-16"
           >
             <span className="flex min-w-0 items-center gap-4">
               <span
@@ -63,7 +64,7 @@ export function StepList({
                 )}
               >
                 <span aria-hidden className="flex shrink-0">
-                  <Icon className="size-5" />
+                  <Icon className={cn('size-5', ICON_LIFT_CLASS)} />
                 </span>
                 <span className="truncate">{item.title}</span>
               </span>

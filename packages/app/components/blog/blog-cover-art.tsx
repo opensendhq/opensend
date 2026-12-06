@@ -31,6 +31,7 @@ export function BlogCoverArt({ post, className }: BlogCoverArtProps) {
           pattern={PIXEL_PATTERNS.CLOUD}
           cell={BLOG_COVER_CELL}
           seed={blogCoverSeed(post)}
+          alive={false}
         />
       </div>
       <div className={BLOG_COVER_SCENE_CLASS}>

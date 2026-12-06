@@ -1,10 +1,11 @@
 import { SYSTEM_PATHS } from '@/constants/system-paths'
 import type {
   BlogCheckProblems,
-  TemplateCheckProblems,
+  BrandIcon,
   HeadlessBrowserMedia,
   HeadlessBrowserView,
   SiteMarkdownGroup,
+  TemplateCheckProblems,
 } from '@/types/interfaces/scripts'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
@@ -48,9 +49,17 @@ export const SITE_FILES_ROBOTS_BLOCKED: string[] = [
   APP_PATHS.DASHBOARD_SIGN_IN,
   APP_PATHS.DASHBOARD_INVITATION,
   APP_PATHS.DESIGN_SYSTEM,
+  APP_PATHS.BLOG_COVER_SHEET,
+  APP_PATHS.SHARE_SHEET,
 ]
 
 export const SITE_FILES_ORIGIN_ENV: string = 'APP_URL'
+
+export const SITE_FILES_BACKEND_ENV: string = 'VITE_PUBLIC_BACKEND_URL'
+
+export const SITE_FILES_PICTURE: RegExp = /<meta property="og:image" content="([^"]+)"/
+
+export const SITE_FILES_PICTURE_SHOWN: number = 8
 
 export const SITE_FILES_FEED_LIMIT: number = 50
 
@@ -128,6 +137,14 @@ export const BLOG_COVERS_READY: string =
 export const BLOG_COVERS_BOXES: string =
   "JSON.stringify([...document.querySelectorAll('[data-blog-cover]')].map((node) => { const box = node.getBoundingClientRect(); return { slug: node.getAttribute('data-blog-cover'), x: box.left + window.scrollX, y: box.top + window.scrollY } }))"
 
+export const SHARE_PICTURES_COMMAND: string = 'bun run share:pictures'
+
+export const SHARE_PICTURES_READY: string =
+  "(() => { const sheet = document.querySelector('[data-share-count]'); const shown = document.querySelectorAll('[data-share-card]').length; return document.fonts.status === 'loaded' && sheet && shown === Number(sheet.getAttribute('data-share-count')) ? shown : 0 })()"
+
+export const SHARE_PICTURES_BOXES: string =
+  "JSON.stringify([...document.querySelectorAll('[data-share-card]')].map((node) => { const box = node.getBoundingClientRect(); return { slug: node.getAttribute('data-share-card'), x: box.left + window.scrollX, y: box.top + window.scrollY } }))"
+
 export const TEMPLATE_SHOTS_COMMAND: string = 'bun run templates:shots'
 
 export const TEMPLATE_SHOTS_THUMB_TYPE: string = 'webp'
@@ -174,7 +191,34 @@ export const SITE_FILES_XML_ENTITIES: Record<string, string> = {
   "'": '&apos;',
 }
 
-export const SITE_FILES_ROBOTS_HEAD: string[] = ['User-agent: *', 'Allow: /']
+export const SITE_FILES_ROBOTS_SIGNAL: string =
+  'Content-Signal: search=yes, ai-input=yes, ai-train=yes'
+
+export const SITE_FILES_ROBOTS_ALLOW: string = 'Allow: /'
+
+export const SITE_FILES_ROBOTS_HEAD: string[] = [
+  'User-agent: *',
+  SITE_FILES_ROBOTS_SIGNAL,
+  SITE_FILES_ROBOTS_ALLOW,
+]
+
+export const SITE_FILES_ROBOTS_AGENTS: string[] = [
+  'GPTBot',
+  'OAI-SearchBot',
+  'ChatGPT-User',
+  'ClaudeBot',
+  'Claude-SearchBot',
+  'Claude-User',
+  'PerplexityBot',
+  'Perplexity-User',
+  'Google-Extended',
+  'Applebot-Extended',
+  'Amazonbot',
+  'CCBot',
+  'DuckAssistBot',
+  'MistralAI-User',
+  'meta-externalagent',
+]
 
 export const SITE_FILES_LINE: string = '\n'
 
@@ -412,6 +456,49 @@ export const BRAND_MARK_CLEAR: Record<string, number> = { r: 0, g: 0, b: 0, a: 0
 export const BRAND_ASSETS_SETTLE_MS: number = 400
 
 export const BRAND_MARK_PAGE_PREFIX: string = 'data:text/html,'
+
+export const BRAND_ICONS: BrandIcon[] = [
+  { path: APP_PATHS.BRAND_ICON, pixels: 512 },
+  { path: APP_PATHS.BRAND_ICON_SMALL, pixels: 192 },
+  { path: APP_PATHS.TOUCH_ICON, pixels: 180 },
+]
+
+export const BRAND_MANIFEST_ICONS: BrandIcon[] = [
+  { path: APP_PATHS.BRAND_ICON_SMALL, pixels: 192 },
+  { path: APP_PATHS.BRAND_ICON, pixels: 512 },
+]
+
+export const BRAND_FAVICON_PIXELS: number = 48
+
+export const BRAND_ICON_MARK_SHARE: number = 0.56
+
+export const BRAND_ICON_PLATE: string = '#ffffff'
+
+export const BRAND_ICON_MIME: string = 'image/png'
+
+export const BRAND_MANIFEST_DISPLAY: string = 'standalone'
+
+export const BRAND_MANIFEST_COLOR: string = '#0a0a0a'
+
+export const BRAND_MANIFEST_INDENT: number = 2
+
+export const BRAND_ICO_HEAD_BYTES: number = 22
+
+export const BRAND_ICO_BITS: number = 32
+
+export const brandMarkSvg = (viewBox: string, path: string, colour: string): string =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}"><path fill="${colour}" d="${path}"/></svg>`
+
+export const brandIconDocument = (
+  viewBox: string,
+  path: string,
+  colour: string,
+  pixels: number,
+): string =>
+  `<!doctype html><html><body style="margin:0"><div style="width:${pixels}px;height:${pixels}px;background:${BRAND_ICON_PLATE};display:flex;align-items:center;justify-content:center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" width="${Math.round(pixels * BRAND_ICON_MARK_SHARE)}" height="${Math.round(pixels * BRAND_ICON_MARK_SHARE)}"><path d="${path}" fill="${colour}"/></svg></div></body></html>`
+
+export const brandFaviconDocument = (viewBox: string, path: string, colour: string): string =>
+  `<!doctype html><html><body style="margin:0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" width="${BRAND_FAVICON_PIXELS}" height="${BRAND_FAVICON_PIXELS}"><path d="${path}" fill="${colour}"/></svg></body></html>`
 
 export const brandMarkDocument = (viewBox: string, path: string, colour: string): string =>
   `<!doctype html><html><body style="margin:0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" width="${BRAND_MARK_PIXELS}" height="${BRAND_MARK_PIXELS}"><path d="${path}" fill="${colour}"/></svg></body></html>`

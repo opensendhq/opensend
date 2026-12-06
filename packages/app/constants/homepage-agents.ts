@@ -28,6 +28,7 @@ import {
 } from '@repo/api/constants/dashboard-sets'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
+import { BRANDS } from '@repo/ui/constants/docs'
 import { TIMELINE_TONES } from '@repo/ui/constants/shell'
 
 export const HOMEPAGE_AGENT_ADDRESS: string = DESIGN_SYSTEM_API_MCP_URL
@@ -53,14 +54,31 @@ export const HOMEPAGE_AGENT_CLIENTS: HomepageSiteLink[] = [
 export const HOMEPAGE_PROMPT_MORE: number =
   HOMEPAGE_AGENT_CLIENTS.length - HOMEPAGE_PROMPT_AGENTS.length
 
-export const HOMEPAGE_PROMPT_CLOSE_MS: number = 220
-
-export const HOMEPAGE_PROMPT_POINTER: string = 'mouse'
-
 export const HOMEPAGE_PROMPT_BUTTON_CLASS: string =
   'bg-card hover:border-tone-edge focus-visible:ring-ring aria-expanded:border-tone-edge flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[7px] border outline-none transition-hover focus-visible:ring-2 aria-expanded:shadow-[2px_2px_0_0_var(--tone-edge)]'
 
-export const HOMEPAGE_PROMPT_CARD_CLASS: string = 'w-[35rem] max-w-[calc(100vw-2rem)]'
+export const HOMEPAGE_TICKER_AGENTS: HomepageSiteLink[] = HOMEPAGE_AGENT_CLIENTS.filter(
+  (link) => BRANDS[link.id] !== undefined,
+)
+
+export const HOMEPAGE_TICKER_SLOTS: number[] = [0, 1, 2]
+
+export const HOMEPAGE_TICKER_MS: number = 1800
+
+export const HOMEPAGE_TICKER_TILE_CLASS: string =
+  'bg-background text-foreground ring-primary flex size-[22px] shrink-0 items-center justify-center rounded-[6px] ring-2'
+
+export const HOMEPAGE_START_MENU_CLASS: string = 'w-[23rem] max-w-[calc(100vw-1.5rem)]'
+
+export const HOMEPAGE_START_STAMP_CLASS: string =
+  'text-muted-foreground border-b px-3.5 py-2.5 text-[11px] leading-4'
+
+export const HOMEPAGE_START_PROMPT_CLASS: string =
+  'text-foreground select-all break-words px-3.5 py-3 text-[13px] leading-[1.55]'
+
+export const HOMEPAGE_START_ITEM_CLASS: string = 'items-center text-[13.5px] leading-5'
+
+export const HOMEPAGE_START_ICON_CLASS: string = 'size-4 shrink-0'
 
 export const homepageAgentPrompt = (): string =>
   m['homepage.hero.agentPrompt']({

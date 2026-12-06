@@ -10,9 +10,7 @@ import {
 import { HardDrives } from '@phosphor-icons/react'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
-import { Badge } from '@repo/ui/components/badge'
 import { LanguageMark } from '@repo/ui/components/docs/language-mark'
-import { TIMELINE_TONES } from '@repo/ui/constants/shell'
 import { DOT_GROUND_CLASS, STRIP_LABEL_CLASS } from '@repo/ui/constants/tones'
 import { cn } from '@repo/ui/lib/utils'
 import { Link } from 'react-router'
@@ -47,11 +45,8 @@ export function HomepageWorksOn() {
           to={APP_PATHS.SELF_HOST}
           className={cn(DOT_GROUND_CLASS, HOMEPAGE_WORKS_ON_HOSTS_CLASS)}
         >
-          <span className="flex items-center gap-2.5">
-            <span className={cn(STRIP_LABEL_CLASS, 'whitespace-nowrap')}>
-              {m['homepage.hero.oneClick']()}
-            </span>
-            <Badge variant={TIMELINE_TONES.NEUTRAL}>{m['homepage.menu.soon']()}</Badge>
+          <span className={cn(STRIP_LABEL_CLASS, 'whitespace-nowrap')}>
+            {m['homepage.hero.oneClick']()}
           </span>
           <span className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
             {HOMEPAGE_INSTALL_HOSTS.map((host) => (
@@ -60,7 +55,6 @@ export function HomepageWorksOn() {
                 {host.name}
               </span>
             ))}
-            <span className="text-[13px] leading-5">{m['homepage.hero.oneClickMore']()}</span>
           </span>
         </Link>
       </div>

@@ -66,6 +66,8 @@ export const TEMPLATE_PAGE_ROUTES: Array<[path: string, file: string, id: string
 
 export const PRODUCT_SITE_ROUTE_FILE: string = 'site.tsx'
 
+export const SHARE_SHEET_ROUTE_FILE: string = 'share-sheet.tsx'
+
 export const PRODUCT_SITE_ROUTES: Array<[path: string, id: string]> = [
   [APP_PATHS.FEATURES, 'site-features'],
   [APP_PATHS.FEATURE, 'site-feature'],

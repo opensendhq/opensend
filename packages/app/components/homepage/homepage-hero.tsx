@@ -1,5 +1,5 @@
-import { HomepageAgentPrompt } from '@/components/homepage/homepage-agent-prompt'
 import { HomepageConsolePreview } from '@/components/homepage/homepage-console-preview'
+import { HomepageGetStarted } from '@/components/homepage/homepage-get-started'
 import { HomepageHostLinks } from '@/components/homepage/homepage-host-links'
 import { HomepageSection } from '@/components/homepage/homepage-section'
 import { HomepageSourceTag } from '@/components/homepage/homepage-source-tag'
@@ -9,7 +9,6 @@ import {
   HOMEPAGE_DISPLAY_CLASS,
   HOMEPAGE_INSET_CLASS,
   HOMEPAGE_LEDE_CLASS,
-  HOMEPAGE_SIGN_IN_PATH,
   HOMEPAGE_STICKER_DROP,
   HOMEPAGE_STICKER_LATE_FLOAT,
   HOMEPAGE_STICKER_ROW_CLASS,
@@ -18,9 +17,8 @@ import { HOMEPAGE_CONSOLE_DEFAULT_VIEW, HOMEPAGE_CONSOLE_TABS } from '@/constant
 import { useHomepageStars } from '@/hooks/use-homepage-stars'
 import { homepageStarsLabel } from '@/lib/homepage-stars'
 import type { HomepageConsoleView } from '@/types/types/homepage'
-import { ArrowRight, GithubLogo, Plugs } from '@phosphor-icons/react'
+import { GithubLogo, Plugs } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
-import { Button } from '@repo/ui/components/button'
 import { FigureTabs } from '@repo/ui/components/figure-tabs'
 import { PixelField } from '@repo/ui/components/pixel-field'
 import { Reveal } from '@repo/ui/components/reveal'
@@ -31,7 +29,6 @@ import { useAliveValue } from '@repo/ui/hooks/use-alive-value'
 import { useCycle } from '@repo/ui/hooks/use-cycle'
 import { cn } from '@repo/ui/lib/utils'
 import { useRef, useState } from 'react'
-import { Link } from 'react-router'
 
 export function HomepageHero() {
   const frame = useRef<HTMLDivElement>(null)
@@ -58,13 +55,7 @@ export function HomepageHero() {
           <span className="text-foreground">{m['homepage.hero.ledeStrong']()}</span>
         </Reveal>
         <Reveal when="load" delay={0.18} className="mt-9 flex flex-wrap items-center gap-x-5 gap-y-4">
-          <Button asChild size="lg">
-            <Link to={HOMEPAGE_SIGN_IN_PATH} className="group no-underline">
-              {m['homepage.nav.getStarted']()}
-              <ArrowRight className="transition-hover motion-safe:group-hover:translate-x-0.5" />
-            </Link>
-          </Button>
-          <HomepageAgentPrompt tone={FEATURE_TONES.BLUE} />
+          <HomepageGetStarted tone={FEATURE_TONES.BLUE} />
           <HomepageHostLinks />
         </Reveal>
       </div>

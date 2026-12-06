@@ -14,6 +14,7 @@ import {
   MENU_ITEM_GAP,
   MENU_ITEM_RADIUS,
   MENU_ITEM_HIGHLIGHT,
+  MENU_MOTION_CLASS,
   MENU_SIDE_OFFSET,
   SELECT_CARET_CLASS,
   SELECT_TRIGGER_CLASS,
@@ -217,7 +218,8 @@ const SelectContent = Object.assign(
             }}
             className={cn(
               MENU_CONTENT_RADIUS,
-              'bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 max-h-(--radix-select-content-available-height) max-w-(--radix-select-content-available-width) origin-(--radix-select-content-transform-origin) z-99999 relative min-w-32 overflow-y-auto overflow-x-hidden border shadow-md ds:shadow-overlay',
+              MENU_MOTION_CLASS,
+              'bg-popover text-popover-foreground max-h-(--radix-select-content-available-height) max-w-(--radix-select-content-available-width) origin-(--radix-select-content-transform-origin) z-99999 relative min-w-32 overflow-y-auto overflow-x-hidden border shadow-md ds:shadow-overlay',
               className,
             )}
             position={position}

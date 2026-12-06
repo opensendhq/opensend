@@ -293,6 +293,11 @@ export interface DocsTocProps {
   anchors: DocsAnchor[]
 }
 
+export interface DocsTocNavProps {
+  anchors: DocsAnchor[]
+  className?: string
+}
+
 export interface DocsCopyPageProps {
   markdown: (origin: string) => string
 }

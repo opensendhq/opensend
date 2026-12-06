@@ -28,7 +28,7 @@ export function ShellSidebar({ header, footer, children, className }: ShellSideb
         aria-hidden
         className="text-gray-a6 pointer-events-none h-12 min-h-0 shrink select-none"
       >
-        <PixelField pattern={PIXEL_PATTERNS.RISE} cell={PIXEL_EDGE_CELL} />
+        <PixelField pattern={PIXEL_PATTERNS.RISE} cell={PIXEL_EDGE_CELL} alive={false} />
       </div>
       {footer ? <div className="flex shrink-0 flex-col gap-1.5 p-2">{footer}</div> : null}
     </aside>

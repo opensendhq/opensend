@@ -174,13 +174,13 @@ export const DOCS_LEDE_CLASS: string = 'text-muted-foreground mt-3 text-base lea
 export const DOCS_GROUP_LABEL_CLASS: string = 'text-foreground px-2 pb-1.5 text-xs font-medium'
 
 export const DOCS_NAV_ROW_CLASS: string =
-  'text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring aria-[current=page]:bg-accent aria-[current=page]:text-foreground flex min-h-8 w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm leading-5 outline-none transition-hover focus-visible:ring-2 aria-[current=page]:font-medium'
+  'text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring aria-[current=page]:text-foreground relative isolate flex min-h-8 w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm leading-5 outline-none transition-hover focus-visible:ring-2 aria-[current=page]:font-medium'
 
 export const DOCS_NAV_SUB_ROW_CLASS: string =
-  'text-muted-foreground hover:text-foreground focus-visible:ring-ring aria-[current=page]:text-foreground -ml-px flex min-h-7 min-w-0 items-center gap-2 border-l border-transparent py-1 pr-2 pl-3 text-[13px] leading-5 outline-none transition-hover focus-visible:ring-2 aria-[current=page]:border-foreground aria-[current=page]:font-medium'
+  'text-muted-foreground hover:text-foreground focus-visible:ring-ring aria-[current=page]:text-foreground relative -ml-px flex min-h-7 min-w-0 items-center gap-2 border-l border-transparent py-1 pr-2 pl-3 text-[13px] leading-5 outline-none transition-hover focus-visible:ring-2 aria-[current=page]:font-medium'
 
 export const DOCS_TOC_LINK_CLASS: string =
-  'text-muted-foreground hover:text-foreground aria-[current=location]:border-foreground aria-[current=location]:text-foreground -ml-px block border-l border-transparent py-1 pl-3 text-[13px] leading-5 transition-hover aria-[current=location]:font-medium'
+  'text-muted-foreground hover:text-foreground aria-[current=location]:text-foreground relative -ml-px block border-l border-transparent py-1 pl-3 text-[13px] leading-5 transition-hover aria-[current=location]:font-medium'
 
 export const DOCS_TABS_INLINE_CLASS: string = 'flex h-full items-stretch'
 
@@ -189,8 +189,19 @@ export const DOCS_TABS_STACKED_CLASS: string = 'grid grid-cols-2 gap-1'
 export const DOCS_TAB_CLASS: string =
   'text-muted-foreground hover:text-foreground focus-visible:ring-ring aria-[current=true]:text-foreground relative flex items-center gap-2 text-sm no-underline outline-none transition-hover focus-visible:ring-2 aria-[current=true]:font-medium'
 
-export const DOCS_TAB_INLINE_CLASS: string =
-  'aria-[current=true]:after:bg-foreground rounded-sm px-3 aria-[current=true]:after:absolute aria-[current=true]:after:inset-x-3 aria-[current=true]:after:-bottom-px aria-[current=true]:after:h-px'
+export const DOCS_TAB_INLINE_CLASS: string = 'rounded-sm px-3'
+
+export const DOCS_TAB_LINE_CLASS: string = 'inset-x-3 h-px rounded-none'
+
+export const DOCS_NAV_LINE_CLASS: string = 'bg-foreground inset-y-0 -left-px w-px rounded-none'
+
+export const DOCS_NAV_PILL_ID: string = 'docs-nav-pill'
+
+export const DOCS_NAV_LINE_ID: string = 'docs-nav-line'
+
+export const DOCS_TOC_LINE_ID: string = 'docs-toc-line'
+
+export const DOCS_TAB_LINE_ID: string = 'docs-tab-line'
 
 export const DOCS_TAB_STACKED_CLASS: string =
   'aria-[current=true]:bg-accent h-9 justify-center gap-1.5 rounded-md border px-1.5 text-[13px]'

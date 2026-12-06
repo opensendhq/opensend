@@ -43,6 +43,7 @@ export interface SystemPaths {
   BLOG_FEED_FILE: 'blog/rss.xml'
   BLOG_COVERS_DIR: 'blog/covers'
   BLOG_COVERS_LARGE_DIR: 'blog/covers/2x'
+  SHARE_DIR: 'share'
   GEIST_FONT_SOURCE: '../../packages/ui/node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2'
   CHROME_MAC: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
   CHROMIUM_MAC: '/Applications/Chromium.app/Contents/MacOS/Chromium'

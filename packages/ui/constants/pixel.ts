@@ -115,7 +115,7 @@ export const PIXEL_TWINKLE_SHARE: number = 0.012
 
 export const PIXEL_TWINKLE_SALT: number = 9173
 
-export const PIXEL_INTRO_MS: number = 1600
+export const PIXEL_INTRO_MS: number = 900
 
 export const PIXEL_INTRO_SOFT: number = 0.22
 
@@ -123,17 +123,19 @@ export const PIXEL_INTRO_DENSITY: number = 0.72
 
 export const PIXEL_INTRO_SALT: number = 4099
 
-export const PIXEL_WAVE_MS: number = 1900
+export const PIXEL_WAVE_MS: number = 1400
 
-export const PIXEL_WAVE_EVERY_MS: number = 5600
+export const PIXEL_WAVE_EVERY_MS: number = 4200
 
-export const PIXEL_WAVE_FIRST_MS: number = 900
+export const PIXEL_WAVE_FIRST_MS: number = 250
 
 export const PIXEL_WAVE_WIDTH: number = 0.14
 
 export const PIXEL_WAVE_TILT: number = 0.3
 
 export const PIXEL_WAVE_BOOST: number = 2
+
+export const PIXEL_WAVE_REACH: number = 0.34
 
 export const PIXEL_WAVE_IDLE: number = -1
 
@@ -148,6 +150,8 @@ export const PIXEL_FIELD_CLASS: string = 'pointer-events-none block size-full'
 export const PIXEL_CORNER_PITCH: number = 10
 
 export const PIXEL_CORNER_CELL: number = 8
+
+export const PIXEL_CORNER_TURN_MS: number = 140
 
 export const PIXEL_CORNER_VIEW: string = '0 0 40 40'
 

@@ -6,6 +6,7 @@ import {
   designSystemRoutes,
   docsRoutes,
   productSiteRoutes,
+  shareRoutes,
   templateRoutes,
 } from '@repo/app/app/route-groups'
 
@@ -15,6 +16,7 @@ export default [
   ...productSiteRoutes,
   ...blogRoutes,
   ...templateRoutes,
+  ...shareRoutes,
   ...docsRoutes,
   ...dashboardRoutes,
   ...designSystemRoutes,

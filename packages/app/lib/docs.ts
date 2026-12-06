@@ -33,6 +33,7 @@ import type {
   DocsFieldGroup,
   DocsFieldSection,
   DocsKeyed,
+  DocsNavItem,
   DocsNavLink,
   DocsNavTab,
   DocsPage,
@@ -47,8 +48,9 @@ import type {
   DashboardDocsResource,
 } from '@repo/api/types/interfaces/dashboard-docs'
 import { m } from '@repo/messages/paraglide/messages'
-import { markdownAlternate } from '@/lib/markdown'
+import { SITE_META_ARTICLE_KIND } from '@/constants/site-meta'
 import { withShareMeta } from '@/lib/site-meta'
+import type { SiteCrumb } from '@/types/interfaces/site-meta'
 import { canonicalPath } from '@repo/ui/lib/site-urls'
 import type { BreadcrumbItem } from '@repo/ui/types/interfaces/shell'
 import type { MetaDescriptor } from 'react-router'
@@ -73,16 +75,41 @@ export const docsNeighbours = (pathname: string): Array<DocsNavLink | null> => {
   return [DOCS_NAV_LINKS[index - 1] ?? null, DOCS_NAV_LINKS[index + 1] ?? null]
 }
 
+export const docsTrail = (pathname: string, title: string): SiteCrumb[] => {
+  const path = canonicalPath(pathname)
+  const root = DOCS_DOCUMENTATION_TAB
+  const holds = (item: DocsNavItem): boolean =>
+    item.to === path || (item.items ?? []).some((child) => child.to === path)
+  const tab = DOCS_NAV.find((candidate) =>
+    candidate.groups.some((group) => group.items.some(holds)),
+  )
+  const parent = tab?.groups
+    .flatMap((group) => group.items)
+    .find((item) => (item.items ?? []).some((child) => child.to === path))
+
+  return [
+    { name: root.label(), path: root.to },
+    ...(tab && tab.to !== root.to && tab.to !== path
+      ? [{ name: tab.label(), path: tab.to }]
+      : []),
+    ...(parent ? [{ name: parent.label, path: parent.to }] : []),
+    ...(path === root.to ? [] : [{ name: title, path }]),
+  ]
+}
+
 export const docsMeta = (
   title: string,
   description: string,
   pathname: string,
 ): MetaDescriptor[] =>
-  withShareMeta(pathname, [
-    { title: productTitle(m['docs.meta.title']({ page: title })) },
-    { name: 'description', content: description },
-    markdownAlternate(pathname),
-  ])
+  withShareMeta(
+    pathname,
+    [
+      { title: productTitle(m['docs.meta.title']({ page: title })) },
+      { name: 'description', content: description },
+    ],
+    { kind: SITE_META_ARTICLE_KIND, trail: docsTrail(pathname, title) },
+  )
 
 export const docsKeyed = <Item>(items: Item[], textOf: (item: Item) => string): DocsKeyed<Item>[] => {
   const seen = new Map<string, number>()
