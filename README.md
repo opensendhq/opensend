@@ -1,9 +1,6 @@
-<div align='center'>
-  <a href='https://opensend.sh'>
-    <img src='.github/logo.svg' alt='OpenSend' width='72'>
-  </a>
-  <br />
-</div>
+<p align='center'>
+  <a href='https://opensend.sh'><img src='.github/logo.svg' alt='OpenSend' width='68'></a>
+</p>
 
 <p align='center'>OpenSend is an open source email platform: an API, an SDK, a command line and an MCP server for sending and receiving email, with a dashboard for templates, broadcasts, audiences and automations.</p>
 
