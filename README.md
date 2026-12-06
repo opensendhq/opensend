@@ -31,6 +31,7 @@ OpenSend sends and receives email for your app, your agents and your marketing t
 - **Audiences and contacts**: the people you write to, with topics and properties of your own.
 - **Automations**: flows of emails, waits and conditions that walk each person through, started by an event from your app.
 - **Webhooks**: a signed request to an address of yours whenever something happens to an email.
+- **Sandbox**: test keys and test addresses that simulate sending, so you can try everything without real email.
 - **Assistant**: ask about your workspace in plain words. A change it wants to make comes back as a proposal for you to confirm.
 - **Agents**: every method of the API is also an MCP tool, and the key decides what an agent may do.
 
@@ -38,7 +39,7 @@ OpenSend sends and receives email for your app, your agents and your marketing t
 
 1. Open the [dashboard](https://opensend.sh/dashboard) and sign in with your email address.
 2. Make an API key on the [API keys](https://opensend.sh/dashboard/api-keys) page. It starts with `os_` and is shown once.
-3. Add your domain and publish the DNS records it lists, as [Domains](https://opensend.sh/docs/domains) describes.
+3. Add your domain and publish the DNS records it lists, as [Domains](https://opensend.sh/docs/domains) describes. To try first without real email, use a test key in the [sandbox](https://opensend.sh/docs/sandbox).
 4. Send your first email:
 
 ```bash
@@ -125,9 +126,10 @@ A server with 1 vCPU, 1 GB of memory and 20 GB of disk is enough to start. With 
 | [Getting started](https://opensend.sh/docs) | [Sending email](https://opensend.sh/docs/sending) | [API reference](https://opensend.sh/docs/api) |
 | [Authentication](https://opensend.sh/docs/authentication) | [Receiving email](https://opensend.sh/docs/receiving) | [SDK](https://opensend.sh/docs/sdk) |
 | [Domains](https://opensend.sh/docs/domains) | [Templates](https://opensend.sh/docs/templates) | [Command line](https://opensend.sh/docs/cli) |
-| [Errors](https://opensend.sh/docs/errors) | [Broadcasts and audiences](https://opensend.sh/docs/broadcasts) | [MCP](https://opensend.sh/docs/mcp) |
-| [Limits](https://opensend.sh/docs/limits) | [Automations](https://opensend.sh/docs/automations) | [Webhooks](https://opensend.sh/docs/webhooks) |
-| [Self-hosting](https://opensend.sh/docs/self-hosting) | [Suppressions](https://opensend.sh/docs/suppressions) | [Coming from Resend](https://opensend.sh/docs/resend) |
+| [Sandbox](https://opensend.sh/docs/sandbox) | [Broadcasts and audiences](https://opensend.sh/docs/broadcasts) | [MCP](https://opensend.sh/docs/mcp) |
+| [Errors](https://opensend.sh/docs/errors) | [Automations](https://opensend.sh/docs/automations) | [Webhooks](https://opensend.sh/docs/webhooks) |
+| [Limits](https://opensend.sh/docs/limits) | [Suppressions](https://opensend.sh/docs/suppressions) | [Coming from Resend](https://opensend.sh/docs/resend) |
+| [Self-hosting](https://opensend.sh/docs/self-hosting) | | |
 
 Every page of the site and the docs has a Markdown twin at its own address plus `.md`, and [llms.txt](https://opensend.sh/llms.txt) lists them for agents.
 
