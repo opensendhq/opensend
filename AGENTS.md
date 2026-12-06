@@ -1491,14 +1491,16 @@ carries its port in its name.
 | --- | --- | --- |
 | 1111 | The web app | `DASHBOARD_PORT` |
 | 2222 | The API Worker | `API_PORT` |
+| 3333 | The admin panel (reserved: the panel is not built yet) | `ADMIN_PORT` |
+| 4444 | The admin API Worker (`bun run dev:admin` in `apps/api`) | `ADMIN_API_PORT` |
 
 - 6666 is the one slot a browser cannot open. The Fetch standard lists it as a bad port, so Chrome
   answers `ERR_UNSAFE_PORT` whatever is listening, and Node's built-in `fetch` refuses it too. It
   stays empty, and only what no browser opens may ever sit there.
-- 3333, 4444, 5555, 7777, 8888 and 9999 are free. A new dev server takes one of them and declares
+- 5555, 7777, 8888 and 9999 are free. A new dev server takes one of them and declares
   it in `scripts/ports.sh`, and never reaches for a number outside the set.
-- The API Worker's inspector is the one exception: `1` before the API port (12222,
-  `API_INSPECTOR_PORT`), since only a debugger connects to it.
+- A Worker's inspector is the one exception: `1` before its port (12222, `API_INSPECTOR_PORT`,
+  and 14444, `ADMIN_API_INSPECTOR_PORT`), since only a debugger connects to it.
 - The rule covers local dev servers and nothing else. The `localhost` samples in customer docs
   stay as they are.
 

@@ -4,8 +4,9 @@ import { platformMail } from '#api/lib/dashboard/platform-send'
 import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
 import type { AdminEnv, AdminPorts } from '#api/types/interfaces/admin'
 import type { DashboardEnv } from '#api/types/interfaces/dashboard'
+import type { DashboardPlatformOptions } from '#api/types/interfaces/dashboard-platform'
 
-export const adminPortsFor = (env: AdminEnv): AdminPorts => {
+export const adminPortsFor = (env: AdminEnv, options?: DashboardPlatformOptions): AdminPorts => {
   const mailEnv: DashboardEnv = {
     NEXTMAIL_API_KEY: env.NEXTMAIL_API_KEY,
     NEXTMAIL_API_URL: env.NEXTMAIL_API_URL,
@@ -13,7 +14,7 @@ export const adminPortsFor = (env: AdminEnv): AdminPorts => {
     SUPPORT_EMAIL: env.SUPPORT_EMAIL,
   }
   const platform = env.MAIL_FROM
-    ? dashboardPlatform(mailEnv, memoryDashboardStore(), { now: Date.now })
+    ? dashboardPlatform(mailEnv, memoryDashboardStore(), { now: Date.now }, options)
     : null
 
   return {

@@ -1,4 +1,4 @@
-import type { WorkerSecretValues } from '#api/types/types/worker-secrets'
+import type { WorkerSecretFateTable, WorkerSecretValues } from '#api/types/types/worker-secrets'
 
 export interface WorkerSecretFates {
   REQUIRED: 'required'
@@ -20,4 +20,15 @@ export interface WorkerSecretSync {
 export interface WorkerSecretListed {
   name: string
   type: string
+}
+
+export interface WorkerSecretTarget {
+  config: string
+  table: WorkerSecretFateTable
+  hosted: string[]
+}
+
+export interface WorkerSecretTargets {
+  API: WorkerSecretTarget
+  ADMIN: WorkerSecretTarget
 }

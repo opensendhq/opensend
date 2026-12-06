@@ -9,9 +9,15 @@ import type {
   AdminLogEvents,
   AdminMethods,
 } from '#api/types/interfaces/admin'
-import type { AdminHealthBody, AdminSignInOptions } from '#api/types/interfaces/admin-contract'
+import type {
+  AdminDevCodeBody,
+  AdminDoneBody,
+  AdminHealthBody,
+  AdminSignInOptions,
+} from '#api/types/interfaces/admin-contract'
 import type { AdminCookieAttributes } from '#api/types/types/admin'
 import type { AdminErrorCode } from '#api/types/types/admin-contract'
+import type { ContentfulStatusCode } from 'hono/utils/http-status'
 
 export const ADMIN_WORKER_NAME: string = `${PRODUCT_SLUG}-api-admin`
 
@@ -82,6 +88,10 @@ export const ADMIN_SECURITY_HEADERS: Readonly<Record<string, string>> = {
 }
 
 export const ADMIN_HEALTH_BODY: AdminHealthBody = { status: 'ok' }
+
+export const ADMIN_DONE_BODY: AdminDoneBody = { success: true }
+
+export const ADMIN_NO_DEV_CODE: AdminDevCodeBody = { code: null }
 
 export const ADMIN_SIGN_IN_OFF: AdminSignInOptions = { signIn: false, devCodes: false }
 
@@ -210,7 +220,7 @@ export const ADMIN_AUTH_VERIFY_PATH: string = ADMIN_API_PATHS.AUTH_SIGN_IN_CODE.
 
 export const ADMIN_DEV_CODE_EMAIL_PARAM: string = 'email'
 
-export const ADMIN_DEV_CODE_MISSING_STATUS: number = 404
+export const ADMIN_DEV_CODE_MISSING_STATUS: ContentfulStatusCode = 404
 
 export const ADMIN_RATE_LIMITED_STATUS: number = 429
 

@@ -41,6 +41,10 @@ describe('the values the Worker is sent', () => {
       'AUTH_PASSWORDS',
       'AUTH_SIGN_UPS',
       'PLAN_LIMITS',
+      'ADMIN_APP_URL',
+      'ADMIN_API_URL',
+      'ADMIN_AUTH_SECRET',
+      'ADMIN_EMAILS',
     ])
     for (const name of kept) expect(plan.values[name]).toBeUndefined()
   })

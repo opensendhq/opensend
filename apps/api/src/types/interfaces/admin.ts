@@ -98,6 +98,8 @@ export interface AdminAuthFields {
   TYPE: string
 }
 
-export interface AdminThrottleCount {
-  count: number
+export interface AdminSessionUser {
+  id: string
+  email: string
+  name: string
 }

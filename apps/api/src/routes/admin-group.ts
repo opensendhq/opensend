@@ -1,0 +1,208 @@
+import {
+  ADMIN_CORS_ALLOW_HEADERS,
+  ADMIN_CORS_ALLOW_METHODS,
+  ADMIN_CORS_EXPOSE_HEADERS,
+  ADMIN_CORS_MAX_AGE_SECONDS,
+  ADMIN_DEV_CODE_EMAIL_PARAM,
+  ADMIN_DEV_CODE_MISSING_STATUS,
+  ADMIN_DONE_BODY,
+  ADMIN_FETCH_SITE_HEADER,
+  ADMIN_FOREIGN_FETCH_SITE,
+  ADMIN_HEALTH_BODY,
+  ADMIN_LOG_EVENTS,
+  ADMIN_LOG_SCOPE,
+  ADMIN_METHODS,
+  ADMIN_NO_DEV_CODE,
+  ADMIN_SAFE_METHODS,
+  ADMIN_SECURE_PROTOCOL,
+  ADMIN_SECURITY_HEADERS,
+  ADMIN_SIGN_IN_OFF,
+  ADMIN_TRANSPORT_SECURITY,
+  ADMIN_TRANSPORT_SECURITY_HEADER,
+} from '#api/constants/admin'
+import { ADMIN_API_PATHS } from '#api/constants/admin-api-paths'
+import { ADMIN_ACCESS, ADMIN_ERROR_CODES } from '#api/constants/admin-contract'
+import { DASHBOARD_ORIGIN_HEADER, DASHBOARD_REQUEST_ID_HEADER } from '#api/constants/dashboard'
+import { DASHBOARD_SET_COOKIE_HEADER } from '#api/constants/dashboard-auth'
+import { adminAccessRefusal } from '#api/lib/admin/access'
+import { adminAccessReturnUrl } from '#api/lib/admin/access-return'
+import { adminAppOrigin } from '#api/lib/admin/config'
+import { adminErrorBody, adminErrorStatus, adminRequestId } from '#api/lib/admin/errors'
+import { createLog } from '#api/lib/log'
+import type { AdminAuthAnswer, AdminGroupSlots } from '#api/types/interfaces/admin'
+import type { AdminDoneBody, AdminSessionBody } from '#api/types/interfaces/admin-contract'
+import type { AdminHonoEnv } from '#api/types/types/admin'
+import type { AdminErrorCode } from '#api/types/types/admin-contract'
+import { Hono, type Context, type MiddlewareHandler } from 'hono'
+import { cors } from 'hono/cors'
+import type { ContentfulStatusCode } from 'hono/utils/http-status'
+
+const log = createLog(ADMIN_LOG_SCOPE)
+
+const requestIdOf = (c: Context<AdminHonoEnv>): string =>
+  c.get('requestId') ?? adminRequestId(c.req.header(DASHBOARD_REQUEST_ID_HEADER))
+
+const refusedWith = (c: Context<AdminHonoEnv>, code: AdminErrorCode): Response =>
+  c.json(adminErrorBody(code, requestIdOf(c)), adminErrorStatus(code) as ContentfulStatusCode)
+
+const withHeader = (response: Response, name: string, value: string): Response => {
+  try {
+    response.headers.set(name, value)
+    return response
+  } catch {
+    const copy = new Response(response.body, response)
+    copy.headers.set(name, value)
+    return copy
+  }
+}
+
+const withSecurityHeaders = (answer: Response, url: string): Response => {
+  let response = answer
+  for (const [name, value] of Object.entries(ADMIN_SECURITY_HEADERS)) {
+    response = withHeader(response, name, value)
+  }
+  if (new URL(url).protocol === ADMIN_SECURE_PROTOCOL) {
+    response = withHeader(response, ADMIN_TRANSPORT_SECURITY_HEADER, ADMIN_TRANSPORT_SECURITY)
+  }
+  return response
+}
+
+const scoped: MiddlewareHandler<AdminHonoEnv> = async (c, next) => {
+  const requestId = adminRequestId(c.req.header(DASHBOARD_REQUEST_ID_HEADER))
+  c.set('requestId', requestId)
+  c.set('appOrigin', adminAppOrigin(c.env))
+  c.header(DASHBOARD_REQUEST_ID_HEADER, requestId)
+  await next()
+  const response = withSecurityHeaders(c.res, c.req.url)
+  if (response !== c.res) c.res = response
+}
+
+const adminCors: MiddlewareHandler<AdminHonoEnv> = cors({
+  origin: (origin, c: Context<AdminHonoEnv>) =>
+    origin && origin === c.var.appOrigin ? origin : null,
+  credentials: true,
+  allowHeaders: ADMIN_CORS_ALLOW_HEADERS,
+  exposeHeaders: ADMIN_CORS_EXPOSE_HEADERS,
+  allowMethods: ADMIN_CORS_ALLOW_METHODS,
+  maxAge: ADMIN_CORS_MAX_AGE_SECONDS,
+})
+
+const accessRefusalOf = async (
+  c: Context<AdminHonoEnv>,
+  appOrigin: string | null,
+): Promise<Response | null> => {
+  const code = await adminAccessRefusal(c.req.raw, appOrigin)
+  if (!code) return null
+  c.header(ADMIN_ACCESS.MARK_HEADER, ADMIN_ACCESS.REFUSED_VALUE)
+  return refusedWith(c, code)
+}
+
+const markedPassed = (answer: Response): Response =>
+  withHeader(answer, ADMIN_ACCESS.MARK_HEADER, ADMIN_ACCESS.PASSED_VALUE)
+
+const throughAccess: MiddlewareHandler<AdminHonoEnv> = async (c, next) => {
+  const refusal = await accessRefusalOf(c, c.var.appOrigin)
+  if (refusal) return refusal
+  await next()
+  const response = markedPassed(c.res)
+  if (response !== c.res) c.res = response
+}
+
+const configured: MiddlewareHandler<AdminHonoEnv> = async (c, next) => {
+  if (c.var.appOrigin) return next()
+  log.error(ADMIN_LOG_EVENTS.MISCONFIGURED, {})
+  return refusedWith(c, ADMIN_ERROR_CODES.ADMIN_UNAVAILABLE)
+}
+
+const unmatched = async (c: Context<AdminHonoEnv>): Promise<Response> => {
+  if (c.req.method === ADMIN_METHODS.OPTIONS) {
+    return withSecurityHeaders(refusedWith(c, ADMIN_ERROR_CODES.ADMIN_NOT_FOUND), c.req.url)
+  }
+  const appOrigin = adminAppOrigin(c.env)
+  const refusal = await accessRefusalOf(c, appOrigin)
+  const missing = appOrigin
+    ? ADMIN_ERROR_CODES.ADMIN_NOT_FOUND
+    : ADMIN_ERROR_CODES.ADMIN_UNAVAILABLE
+  return withSecurityHeaders(refusal ?? markedPassed(refusedWith(c, missing)), c.req.url)
+}
+
+const fromPanel: MiddlewareHandler<AdminHonoEnv> = async (c, next) => {
+  const origin = c.req.header(DASHBOARD_ORIGIN_HEADER)
+  const reads = ADMIN_SAFE_METHODS.includes(c.req.method)
+  const requestedWith = c.req.header(ADMIN_ACCESS.REQUESTED_WITH_HEADER)
+  const foreign =
+    (origin !== undefined && origin !== c.var.appOrigin) ||
+    c.req.header(ADMIN_FETCH_SITE_HEADER) === ADMIN_FOREIGN_FETCH_SITE ||
+    (!reads && origin === undefined) ||
+    (!reads && requestedWith !== ADMIN_ACCESS.REQUESTED_WITH_VALUE)
+  if (!foreign) return next()
+  log.warn(ADMIN_LOG_EVENTS.ORIGIN_REFUSED, {
+    method: c.req.method,
+    path: c.req.path,
+    origin: origin ?? null,
+    requestedWith: requestedWith ?? null,
+  })
+  return refusedWith(c, ADMIN_ERROR_CODES.ADMIN_ORIGIN_REFUSED)
+}
+
+const answered = (
+  c: Context<AdminHonoEnv>,
+  answer: AdminAuthAnswer | null,
+  body: AdminDoneBody | AdminSessionBody = ADMIN_DONE_BODY,
+): Response => {
+  if (!answer) return refusedWith(c, ADMIN_ERROR_CODES.ADMIN_SIGN_IN_OFF)
+  for (const cookie of answer.cookies) {
+    c.header(DASHBOARD_SET_COOKIE_HEADER, cookie, { append: true })
+  }
+  return answer.refusal ? refusedWith(c, answer.refusal) : c.json(body)
+}
+
+export const adminGroupApp = (slots: AdminGroupSlots) =>
+  new Hono<AdminHonoEnv>()
+    .use('*', scoped)
+    .use('*', adminCors)
+    .use('*', throughAccess)
+    .use('*', configured)
+    .get(ADMIN_API_PATHS.ACCESS_RETURN, (c) =>
+      c.redirect(
+        adminAccessReturnUrl(c.var.appOrigin ?? '', c.req.query(ADMIN_ACCESS.RETURN_PARAM)),
+      ),
+    )
+    .use('*', fromPanel)
+    .get(ADMIN_API_PATHS.HEALTH, (c) => c.json(ADMIN_HEALTH_BODY))
+    .get(ADMIN_API_PATHS.SIGN_IN_OPTIONS, (c) =>
+      c.json(slots.auth(c.env)?.options(c.req.raw) ?? ADMIN_SIGN_IN_OFF),
+    )
+    .get(ADMIN_API_PATHS.SIGN_IN_DEV_CODE, (c) => {
+      const email = c.req.query(ADMIN_DEV_CODE_EMAIL_PARAM) ?? ''
+      const code = slots.auth(c.env)?.devCodeFor(c.req.raw, email) ?? null
+      return code ? c.json({ code }) : c.json(ADMIN_NO_DEV_CODE, ADMIN_DEV_CODE_MISSING_STATUS)
+    })
+    .get(ADMIN_API_PATHS.SESSION, async (c) => {
+      const found = (await slots.auth(c.env)?.adminOf(c.req.raw)) ?? null
+      const answer: AdminAuthAnswer | null = found && {
+        cookies: found.cookies,
+        refusal: found.admin ? null : ADMIN_ERROR_CODES.ADMIN_SIGNED_OUT,
+      }
+      return answered(c, answer, found?.admin ?? ADMIN_DONE_BODY)
+    })
+    .post(ADMIN_API_PATHS.AUTH_SEND_CODE, async (c) =>
+      answered(c, (await slots.auth(c.env)?.sendCode(c.req.raw)) ?? null),
+    )
+    .post(ADMIN_API_PATHS.AUTH_SIGN_IN_CODE, async (c) => {
+      const answer = (await slots.auth(c.env)?.signIn(c.req.raw)) ?? null
+      return answered(c, answer, answer?.admin ?? ADMIN_DONE_BODY)
+    })
+    .post(ADMIN_API_PATHS.AUTH_SIGN_OUT, async (c) =>
+      answered(c, (await slots.auth(c.env)?.signOut(c.req.raw)) ?? null),
+    )
+    .all('*', (c) => refusedWith(c, ADMIN_ERROR_CODES.ADMIN_NOT_FOUND))
+    .notFound(unmatched)
+    .onError((error, c) => {
+      log.error(ADMIN_LOG_EVENTS.HANDLER_THREW, {
+        method: c.req.method,
+        path: c.req.path,
+        error: error instanceof Error ? error.message : String(error),
+      })
+      return refusedWith(c, ADMIN_ERROR_CODES.ADMIN_FAILED)
+    })

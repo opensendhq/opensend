@@ -1,11 +1,41 @@
-import { WORKER_SECRETS, WORKER_SECRET_FATES } from '#api/constants/worker-secrets'
-import type { WorkerSecretPlan, WorkerSecretSync } from '#api/types/interfaces/worker-secrets'
-import type { WorkerSecretFate, WorkerSecretSource } from '#api/types/types/worker-secrets'
+import {
+  WORKER_SECRET_FATES,
+  WORKER_SECRET_TARGETS,
+  WORKER_SECRETS,
+  WORKER_SECRETS_ADMIN_FLAG,
+  WORKER_SECRETS_HOSTED_PROTOCOL,
+} from '#api/constants/worker-secrets'
+import type {
+  WorkerSecretPlan,
+  WorkerSecretSync,
+  WorkerSecretTarget,
+} from '#api/types/interfaces/worker-secrets'
+import type {
+  WorkerSecretFateTable,
+  WorkerSecretSource,
+} from '#api/types/types/worker-secrets'
 
-export const workerSecretPlan = (source: WorkerSecretSource): WorkerSecretPlan => {
-  const sendable = Object.entries(WORKER_SECRETS).filter(
-    ([, fate]) => fate !== WORKER_SECRET_FATES.NEVER,
-  )
+export const workerSecretTarget = (flags: string[]): WorkerSecretTarget =>
+  flags.includes(WORKER_SECRETS_ADMIN_FLAG) ? WORKER_SECRET_TARGETS.ADMIN : WORKER_SECRET_TARGETS.API
+
+const isHosted = (value: string): boolean => {
+  try {
+    return new URL(value).protocol === WORKER_SECRETS_HOSTED_PROTOCOL
+  } catch {
+    return false
+  }
+}
+
+export const workerSecretsNotHosted = (
+  source: WorkerSecretSource,
+  target: WorkerSecretTarget,
+): string[] => target.hosted.filter((name) => Boolean(source[name]) && !isHosted(source[name] ?? ''))
+
+export const workerSecretPlan = (
+  source: WorkerSecretSource,
+  table: WorkerSecretFateTable = WORKER_SECRETS,
+): WorkerSecretPlan => {
+  const sendable = Object.entries(table).filter(([, fate]) => fate !== WORKER_SECRET_FATES.NEVER)
   const given = sendable.filter(([name]) => Boolean(source[name]))
 
   return {
@@ -22,8 +52,8 @@ export const workerSecretPlan = (source: WorkerSecretSource): WorkerSecretPlan =
 export const workerSecretSync = (
   source: WorkerSecretSource,
   present: string[],
+  fates: WorkerSecretFateTable = WORKER_SECRETS,
 ): WorkerSecretSync => {
-  const fates: Record<string, WorkerSecretFate> = WORKER_SECRETS
   const listed = (name: string): boolean => Object.hasOwn(fates, name)
   const removable = (name: string): boolean =>
     listed(name) &&

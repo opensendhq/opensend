@@ -1,7 +1,7 @@
 import {
+  WORKER_SECRETS_BULK_COMMAND,
   WORKER_SECRETS_BUN_NODE_SHIM,
-  WORKER_SECRETS_COMMAND,
-  WORKER_SECRETS_CONFIG,
+  WORKER_SECRETS_CONFIG_FLAG,
   WORKER_SECRETS_DELETE_COMMAND,
   WORKER_SECRETS_ENVIRONMENT,
   WORKER_SECRETS_ENVIRONMENT_VARIABLE,
@@ -9,15 +9,21 @@ import {
   WORKER_SECRETS_LIST_COMMAND,
   WORKER_SECRETS_LIST_FAILED,
   WORKER_SECRETS_MISSING,
+  WORKER_SECRETS_NOT_HOSTED,
   WORKER_SECRETS_PUSH_FLAG,
   WORKER_SECRETS_PUSHED,
   WORKER_SECRETS_REMOVED,
-  WORKER_SECRETS_UNLISTED,
   WORKER_SECRETS_USAGE,
   WORKER_SECRETS_WRANGLER,
   WORKER_SECRETS_WRONG_ENVIRONMENT,
+  workerSecretsUnlisted,
 } from '#api/constants/worker-secrets'
-import { workerSecretPlan, workerSecretSync } from '#api/lib/dashboard/worker-secrets'
+import {
+  workerSecretPlan,
+  workerSecretSync,
+  workerSecretTarget,
+  workerSecretsNotHosted,
+} from '#api/lib/dashboard/worker-secrets'
 import type { WorkerSecretListed } from '#api/types/interfaces/worker-secrets'
 import { spawnSync } from 'node:child_process'
 import { delimiter, dirname, resolve } from 'node:path'
@@ -34,9 +40,15 @@ if (process.env[WORKER_SECRETS_ENVIRONMENT_VARIABLE] !== WORKER_SECRETS_ENVIRONM
   refuse(WORKER_SECRETS_WRONG_ENVIRONMENT)
 }
 
-const plan = workerSecretPlan(process.env)
+const target = workerSecretTarget(process.argv)
+const config = [WORKER_SECRETS_CONFIG_FLAG, target.config]
+const plan = workerSecretPlan(process.env, target.table)
 
 if (plan.missing.length > 0) refuse(`${WORKER_SECRETS_MISSING} ${plan.missing.join(', ')}`)
+
+const notHosted = workerSecretsNotHosted(process.env, target)
+
+if (notHosted.length > 0) refuse(`${WORKER_SECRETS_NOT_HOSTED} ${notHosted.join(', ')}`)
 
 const workerFolder = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const wrangler = resolve(workerFolder, WORKER_SECRETS_WRANGLER)
@@ -56,7 +68,7 @@ const namesOf = (text: string): string[] | null => {
   }
 }
 
-const listing = spawnSync(wrangler, WORKER_SECRETS_LIST_COMMAND, {
+const listing = spawnSync(wrangler, [...WORKER_SECRETS_LIST_COMMAND, ...config], {
   cwd: workerFolder,
   env: onNode,
   encoding: 'utf8',
@@ -64,7 +76,7 @@ const listing = spawnSync(wrangler, WORKER_SECRETS_LIST_COMMAND, {
 })
 const present = listing.status === 0 ? namesOf(listing.stdout) : null
 
-const sent = spawnSync(wrangler, WORKER_SECRETS_COMMAND, {
+const sent = spawnSync(wrangler, [...WORKER_SECRETS_BULK_COMMAND, ...config], {
   cwd: workerFolder,
   env: onNode,
   input: JSON.stringify(plan.values),
@@ -78,10 +90,10 @@ if (plan.empty.length > 0) console.log(`${WORKER_SECRETS_LEFT_EMPTY} ${plan.empt
 
 if (present === null) console.log(WORKER_SECRETS_LIST_FAILED)
 
-const sync = workerSecretSync(process.env, present ?? [])
+const sync = workerSecretSync(process.env, present ?? [], target.table)
 
 for (const name of sync.remove) {
-  const removed = spawnSync(wrangler, [...WORKER_SECRETS_DELETE_COMMAND, name, ...WORKER_SECRETS_CONFIG], {
+  const removed = spawnSync(wrangler, [...WORKER_SECRETS_DELETE_COMMAND, name, ...config], {
     cwd: workerFolder,
     env: onNode,
     stdio: ['ignore', 'inherit', 'inherit'],
@@ -90,4 +102,6 @@ for (const name of sync.remove) {
 }
 
 if (sync.remove.length > 0) console.log(`${WORKER_SECRETS_REMOVED} ${sync.remove.join(', ')}`)
-if (sync.unlisted.length > 0) console.log(`${WORKER_SECRETS_UNLISTED} ${sync.unlisted.join(', ')}`)
+if (sync.unlisted.length > 0) {
+  console.log(`${workerSecretsUnlisted(target.config)} ${sync.unlisted.join(', ')}`)
+}

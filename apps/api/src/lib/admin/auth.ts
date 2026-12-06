@@ -53,6 +53,7 @@ import type {
   AdminAuthAnswer,
   AdminEnv,
   AdminPorts,
+  AdminSessionUser,
 } from '#api/types/interfaces/admin'
 import type { DashboardSqlDatabase } from '#api/types/interfaces/dashboard'
 import type { AdminAuthFieldValues } from '#api/types/types/admin'
@@ -150,10 +151,14 @@ const emailIn = (body: unknown): string =>
     ? adminEmailOf(body.email)
     : ''
 
-const signedInName = (body: unknown, email: string): string => {
+const sessionUserIn = (body: unknown): AdminSessionUser | null => {
   const user: unknown = typeof body === 'object' && body !== null ? Reflect.get(body, 'user') : null
-  const name: unknown = typeof user === 'object' && user !== null ? Reflect.get(user, 'name') : ''
-  return nameOf(typeof name === 'string' ? name : '', email)
+  if (typeof user !== 'object' || user === null) return null
+  const id: unknown = Reflect.get(user, 'id')
+  const email: unknown = Reflect.get(user, 'email')
+  const name: unknown = Reflect.get(user, 'name')
+  if (typeof id !== 'string' || typeof email !== 'string') return null
+  return { id, email, name: typeof name === 'string' ? name : '' }
 }
 
 const refusalOf = (status: number, code: string, fallback: AdminErrorCode): AdminErrorCode => {
@@ -329,7 +334,7 @@ export const createAdminAuth = (env: AdminEnv, ports: AdminPorts): AdminAuth | n
       log.warn(ADMIN_LOG_EVENTS.SIGNED_IN, { email, network: networkOf(request) })
       return {
         ...done(response.headers.getSetCookie()),
-        admin: { email, name: signedInName(body, email) },
+        admin: { email, name: nameOf(sessionUserIn(body)?.name, email) },
       }
     },
     signOut: async (request) => {
@@ -340,10 +345,10 @@ export const createAdminAuth = (env: AdminEnv, ports: AdminPorts): AdminAuth | n
       return done(response.headers.getSetCookie())
     },
     adminOf: async (request) => {
-      const found = await auth.api.getSession({ headers: request.headers, returnHeaders: true })
-      const cookies = found.headers?.getSetCookie() ?? []
-      if (!found.response) return { admin: null, cookies }
-      const { user } = found.response
+      const found = await auth.api.getSession({ headers: request.headers, asResponse: true })
+      const cookies = found.headers.getSetCookie()
+      const user = sessionUserIn(await read(found))
+      if (!user) return { admin: null, cookies }
       const email = adminEmailOf(user.email)
       if (listed(email)) return { admin: { email, name: nameOf(user.name, email) }, cookies }
       log.warn(ADMIN_LOG_EVENTS.SESSION_UNLISTED, { email, userId: user.id })
