@@ -68,7 +68,7 @@ Every method is declared once, and its REST endpoint, its MCP tool, its SDK meth
 | REST API | `https://api.opensend.sh/v1`, described by [`/v1/openapi.json`](https://api.opensend.sh/v1/openapi.json) | Live |
 | MCP server | `https://api.opensend.sh/v1/mcp` ([MCP](https://opensend.sh/docs/mcp)) | Live |
 | Dashboard | [opensend.sh/dashboard](https://opensend.sh/dashboard) | Live |
-| TypeScript SDK | `@open-send/sdk`, for your server: it refuses to start in a web page ([SDK](https://opensend.sh/docs/sdk)) | Soon on npm |
+| TypeScript SDK | [`@open-send/sdk`](https://www.npmjs.com/package/@open-send/sdk), for your server: it refuses to start in a web page ([SDK](https://opensend.sh/docs/sdk)) | Live, 1.0.0 on npm |
 | Command line | `@open-send/cli`, the `opensend` command ([Command line](https://opensend.sh/docs/cli)) | Soon on npm |
 
 To give an agent the API, add the MCP server to its client. This is the entry for Claude Code, in `.mcp.json`:
