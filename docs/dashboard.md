@@ -3598,6 +3598,21 @@ What `bun run deploy` does in `apps/api`, in order, each step stopping the rest 
 In `apps/web` it is the guard, then `bun run build` (the `prod` values, so
 `VITE_PUBLIC_BACKEND_URL` is built in), then `wrangler deploy`.
 
+Everything of ours runs on Bun, and wrangler alone starts on Node, as in the owner's `ip2geo`
+project, whose `scripts/wrangler.ts` finds a Node for wrangler for the same reason, and in
+`website`, whose functions Worker builds on Node 22. Every wrangler step of both scripts goes
+through `scripts/on-node.sh`, which drops Bun's own `node` from the `PATH` before it runs the
+command: `bun run` puts that stand-in first, so wrangler's `#!/usr/bin/env node` would start it
+on Bun. Wrangler on Bun 1.3.14 failed three ways on 2026-12-06. The first build of
+`opensend-api` applied the migrations and sent the secrets, then `wrangler deploy` printed its
+banner and stopped before bundling, and the build reported success with no code uploaded (the
+site went through). `wrangler dev` stopped with `Unexpected server response: 101`, and
+`wrangler secret list` printed nothing. Bun 1.4.5 fixed the last two on a Mac, which is no proof
+for Linux, and the owner's projects all pin 1.3.14, so the version stayed. A build that says
+Ready while the Worker answers `1101` is the first case: check that the deploy step printed
+`Uploaded` and `Deployed`. `scripts/dev-dashboard-api.sh` and the secrets sync drop the stand-in
+the same way.
+
 ### Which values the Worker gets
 
 `WORKER_SECRETS` in `apps/api/src/constants/worker-secrets.ts` gives every name of
