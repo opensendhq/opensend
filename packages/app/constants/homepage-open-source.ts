@@ -49,7 +49,3 @@ export const HOMEPAGE_TRUST_FACTS: HomepageFact[] = [
     line: () => m['homepage.openSource.sameLine'](),
   },
 ]
-
-export const HOMEPAGE_SHAPE_NUMBER_WIDTH: number = 2
-
-export const HOMEPAGE_SHAPE_NUMBER_PAD: string = '0'

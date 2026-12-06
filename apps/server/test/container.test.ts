@@ -1,0 +1,181 @@
+import { PRODUCT_SERVER_PACKAGE } from '@repo/api/constants/product-config'
+import { afterEach, describe, expect, test } from 'bun:test'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { SERVER_COMMANDS } from '#server/constants/server'
+import { SERVER_PATHS } from '#server/constants/server-paths'
+import {
+  SERVER_COMMAND_NAME,
+  SERVER_FILE_LINE,
+  SERVER_SETUP_PRIVATE_MODE,
+  SERVER_SETUP_RUN_MODE,
+} from '#server/constants/server-setup'
+import { SERVER_TEST_PATHS } from '#server/constants/server-test-paths'
+import {
+  CONTAINER_TEST_CERT_FILE,
+  CONTAINER_TEST_CERTIFICATE_COMMAND,
+  CONTAINER_TEST_CERTIFICATE_WORDS,
+  CONTAINER_TEST_DATA_DIR,
+  CONTAINER_TEST_HOST,
+  CONTAINER_TEST_KEY_FILE,
+  CONTAINER_TEST_NAME_REFUSAL,
+  CONTAINER_TEST_ONCE,
+  CONTAINER_TEST_PROGRAM,
+  CONTAINER_TEST_RUNTIME,
+  CONTAINER_TEST_SECRET,
+  CONTAINER_TEST_SECRET_FILE,
+  CONTAINER_TEST_SECRET_SHAPE,
+  CONTAINER_TEST_STORE_DIR,
+  CONTAINER_TEST_STUB_RUNTIME,
+  CONTAINER_TEST_TLS_DIR,
+  SETUP_TEST_CALLS_FILE,
+  SETUP_TEST_CERTIFICATE_KINDS,
+  SETUP_TEST_COPY_COMMAND,
+  SETUP_TEST_FILE_MODE_MASK,
+  SETUP_TEST_ISSUERS,
+  SETUP_TEST_OLD_AGE_MS,
+  SETUP_TEST_SHELLS,
+  SETUP_TEST_STUB_COPY,
+  SETUP_TEST_STUBS_DIR,
+  SETUP_TEST_SYNTAX_FLAG,
+  SETUP_TEST_TEMP_PREFIX,
+  SETUP_TEST_WALK_EMAIL,
+} from '#server/constants/setup-tests'
+
+const folders: string[] = []
+const start = join(import.meta.dir, SERVER_PATHS.CONTAINER_START)
+
+const folder = (): string => {
+  const made = mkdtempSync(join(tmpdir(), SETUP_TEST_TEMP_PREFIX))
+  folders.push(made)
+  for (const name of [SETUP_TEST_STUBS_DIR, CONTAINER_TEST_DATA_DIR, CONTAINER_TEST_TLS_DIR]) {
+    mkdirSync(join(made, name))
+  }
+  writeFileSync(join(made, SETUP_TEST_STUBS_DIR, CONTAINER_TEST_RUNTIME), CONTAINER_TEST_STUB_RUNTIME, {
+    mode: SERVER_SETUP_RUN_MODE,
+  })
+  writeFileSync(join(made, SETUP_TEST_STUBS_DIR, SETUP_TEST_COPY_COMMAND), SETUP_TEST_STUB_COPY, {
+    mode: SERVER_SETUP_RUN_MODE,
+  })
+  return made
+}
+
+const started = (root: string, words: string[], extra: Record<string, string> = {}) =>
+  Bun.spawnSync(['sh', start, ...words], {
+    env: {
+      PATH: `${join(root, SETUP_TEST_STUBS_DIR)}:${SERVER_TEST_PATHS.TOOL_FOLDERS}`,
+      CALLS: join(root, SETUP_TEST_CALLS_FILE),
+      SERVER_PROGRAM: CONTAINER_TEST_PROGRAM,
+      SERVER_DATA_DIR: join(root, CONTAINER_TEST_DATA_DIR),
+      PROXY_STORE: join(root, CONTAINER_TEST_STORE_DIR),
+      TLS_DIR: join(root, CONTAINER_TEST_TLS_DIR),
+      TLS_ONCE: CONTAINER_TEST_ONCE,
+      ...extra,
+    },
+  })
+
+const called = (secret: string, ...words: string[]): string =>
+  ['bun', `AUTH_SECRET=${secret}`, CONTAINER_TEST_PROGRAM, ...words].join(' ')
+
+const callsOf = (root: string): string[] =>
+  readFileSync(join(root, SETUP_TEST_CALLS_FILE), 'utf8').split(SERVER_FILE_LINE).filter(Boolean)
+
+afterEach(() => {
+  for (const made of folders.splice(0)) rmSync(made, { recursive: true, force: true })
+})
+
+describe('the start script of the container', () => {
+  test('parses in the shells an image can have', () => {
+    const parsed = SETUP_TEST_SHELLS.filter(
+      (shell) => Bun.spawnSync([shell, SETUP_TEST_SYNTAX_FLAG, start]).exitCode === 0,
+    )
+    expect(parsed).toEqual(SETUP_TEST_SHELLS)
+  })
+
+  test('makes a secret at the first start, keeps it private, and hands the same one to every later command', () => {
+    const root = folder()
+    const kept = join(root, CONTAINER_TEST_DATA_DIR, CONTAINER_TEST_SECRET_FILE)
+    expect(started(root, [SERVER_COMMANDS.START]).exitCode).toBe(0)
+    const secret = readFileSync(kept, 'utf8')
+    expect(CONTAINER_TEST_SECRET_SHAPE.test(secret)).toBe(true)
+    expect(statSync(kept).mode & SETUP_TEST_FILE_MODE_MASK).toBe(SERVER_SETUP_PRIVATE_MODE)
+
+    expect(started(root, [SERVER_COMMANDS.OWNER, SETUP_TEST_WALK_EMAIL]).exitCode).toBe(0)
+    expect(readFileSync(kept, 'utf8')).toBe(secret)
+    expect(callsOf(root)).toEqual([
+      called(secret, SERVER_COMMANDS.START),
+      called(secret, SERVER_COMMANDS.OWNER, SETUP_TEST_WALK_EMAIL),
+    ])
+  })
+
+  test('uses the secret it is given, and then writes none', () => {
+    const root = folder()
+    const done = started(root, [SERVER_COMMANDS.START], { AUTH_SECRET: CONTAINER_TEST_SECRET })
+    expect(done.exitCode).toBe(0)
+    expect(existsSync(join(root, CONTAINER_TEST_DATA_DIR, CONTAINER_TEST_SECRET_FILE))).toBe(false)
+    expect(callsOf(root)).toEqual([called(CONTAINER_TEST_SECRET, SERVER_COMMANDS.START)])
+  })
+
+  test('copies the newest certificate with its own key, fails while the proxy holds none, and asks for the name', () => {
+    const root = folder()
+    expect(started(root, CONTAINER_TEST_CERTIFICATE_WORDS).exitCode).toBe(1)
+
+    const [older = '', newer = ''] = SETUP_TEST_ISSUERS
+    for (const issuer of SETUP_TEST_ISSUERS) {
+      const held = join(root, CONTAINER_TEST_STORE_DIR, issuer, CONTAINER_TEST_HOST)
+      mkdirSync(held, { recursive: true })
+      for (const kind of SETUP_TEST_CERTIFICATE_KINDS) {
+        writeFileSync(join(held, `${CONTAINER_TEST_HOST}.${kind}`), `${issuer} ${kind}`)
+      }
+    }
+    const [crt = '', key = ''] = SETUP_TEST_CERTIFICATE_KINDS
+    const past = new Date(Date.now() - SETUP_TEST_OLD_AGE_MS)
+    utimesSync(
+      join(root, CONTAINER_TEST_STORE_DIR, older, CONTAINER_TEST_HOST, `${CONTAINER_TEST_HOST}.${crt}`),
+      past,
+      past,
+    )
+    expect(started(root, CONTAINER_TEST_CERTIFICATE_WORDS).exitCode).toBe(0)
+    const tls = join(root, CONTAINER_TEST_TLS_DIR)
+    expect(readFileSync(join(tls, CONTAINER_TEST_CERT_FILE), 'utf8')).toBe(`${newer} ${crt}`)
+    expect(readFileSync(join(tls, CONTAINER_TEST_KEY_FILE), 'utf8')).toBe(`${newer} ${key}`)
+    expect(existsSync(join(root, SETUP_TEST_CALLS_FILE))).toBe(false)
+
+    const unnamed = started(root, [CONTAINER_TEST_CERTIFICATE_COMMAND])
+    expect(unnamed.exitCode).not.toBe(0)
+    expect(unnamed.stderr.toString()).toContain(CONTAINER_TEST_NAME_REFUSAL)
+  })
+})
+
+describe('the image and the group of containers', () => {
+  test('name the program, its folders and its health address as the start script and the server do', () => {
+    const image = readFileSync(join(import.meta.dir, SERVER_PATHS.CONTAINER_IMAGE), 'utf8')
+    const group = readFileSync(join(import.meta.dir, SERVER_PATHS.CONTAINER_GROUP), 'utf8')
+    const script = readFileSync(start, 'utf8')
+    const tls = SERVER_PATHS.CONTAINER_TLS
+
+    expect(SERVER_PATHS.CONTAINER_PROGRAM).toContain(`node_modules/${PRODUCT_SERVER_PACKAGE}/`)
+    expect(script).toContain(`:-${SERVER_PATHS.CONTAINER_PROGRAM}}`)
+    expect(script).toContain(`:-${SERVER_PATHS.CONTAINER_DATA}}`)
+    expect(script).toContain(`:-${tls}}`)
+    expect(image).toContain(`./node_modules/${PRODUCT_SERVER_PACKAGE}\n`)
+    expect(image).toContain(`ENTRYPOINT ["${SERVER_COMMAND_NAME}"]\n`)
+    expect(image).toContain(`CMD ["${SERVER_COMMANDS.START}"]\n`)
+    expect(image).toContain(`SERVER_DATA_DIR=${SERVER_PATHS.CONTAINER_DATA} `)
+    expect(image).toContain(SERVER_PATHS.CONTAINER_HEALTH)
+    expect(group).toContain(`data:${SERVER_PATHS.CONTAINER_DATA}\n`)
+    expect(group).toContain(`ENGINE_TLS_CERT: ${tls}/${CONTAINER_TEST_CERT_FILE}\n`)
+    expect(group).toContain(`ENGINE_TLS_KEY: ${tls}/${CONTAINER_TEST_KEY_FILE}\n`)
+    expect(group).toContain(`command: ${CONTAINER_TEST_CERTIFICATE_COMMAND} `)
+  })
+})

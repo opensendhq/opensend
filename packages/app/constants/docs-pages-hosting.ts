@@ -76,7 +76,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       title: 'What you run',
       blocks: [
         docsNote(
-          'Not released yet. The server and the engine are not published as packages, and the installer has only been tried on a development machine. Read this page as a preview of what is built.',
+          'Not released yet. The server and the engine are not published as packages, and the installer has only run on test servers of our own, with Ubuntu 24.04 and Debian 12. Read this page as a preview of what is built.',
         ),
         docsText(
           `One program, \`${DOCS_HOSTING_COMMAND}\`, serves the dashboard, this API and these docs from one address. It keeps everything in one folder: a SQLite database, the files of your emails and what the engine stores. It also runs the schedule that sends broadcasts and moves automations along, once a minute.`,
@@ -190,7 +190,11 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           [
             ['`status`, `logs`', 'Shows whether the service runs, or follows what it writes'],
             ['`start`, `stop`, `restart`', 'Controls the service'],
-            ['`upgrade`', 'Installs the newest server and engine, then restarts'],
+            [
+              '`upgrade`',
+              'Installs the newest server and engine, writes the service files of that version, then restarts',
+            ],
+            ['`owner`', 'Says who owns the server'],
             [
               '`owner <email>`',
               'Makes the account that owns the server. For an account that exists, it hands the server to that account',

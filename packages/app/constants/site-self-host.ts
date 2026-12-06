@@ -20,6 +20,8 @@ import {
   SignIn,
   SlidersHorizontal,
   Sparkle,
+  TerminalWindow,
+  UserCircle,
 } from '@phosphor-icons/react'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { DASHBOARD_SERVICE_IDS, DASHBOARD_SERVICE_STATES } from '@repo/api/constants/dashboard-sets'
@@ -98,6 +100,35 @@ export const SITE_SELF_HOST_FACTS: HomepageFact[] = [
     icon: Key,
     title: () => m['site.selfHost.factSecretTitle'](),
     line: () => m['site.selfHost.factSecretLine'](),
+  },
+]
+
+export const SITE_SELF_HOST_PAIR_CLASS: string = 'bg-background grid gap-4 py-10 md:grid-cols-2'
+
+export const SITE_SELF_HOST_PATH_STEPS: HomepageFact[] = [
+  {
+    id: 'install',
+    icon: TerminalWindow,
+    title: () => m['site.selfHost.pathInstallTitle'](),
+    line: () => m['site.selfHost.pathInstallLine'](),
+  },
+  {
+    id: 'owner',
+    icon: UserCircle,
+    title: () => m['homepage.selfHost.startOwnerTitle'](),
+    line: () => m['homepage.selfHost.startOwnerLine'](),
+  },
+  {
+    id: 'sending',
+    icon: Globe,
+    title: () => m['homepage.selfHost.startSendingTitle'](),
+    line: () => m['homepage.selfHost.startSendingLine']({ platform: APP_NAME }),
+  },
+  {
+    id: 'send',
+    icon: PaperPlaneTilt,
+    title: () => m['homepage.selfHost.startSendTitle'](),
+    line: () => m['homepage.selfHost.startSendLine'](),
   },
 ]
 

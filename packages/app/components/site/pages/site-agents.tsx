@@ -6,6 +6,7 @@ import { HomepageSection } from '@/components/homepage/homepage-section'
 import { SiteAgentsClients } from '@/components/site/pages/site-agents-clients'
 import { SiteAgentsSending } from '@/components/site/pages/site-agents-sending'
 import { SiteBand } from '@/components/site/site-band'
+import { SiteBuiltFor } from '@/components/site/site-built-for'
 import { SiteFigure } from '@/components/site/site-figure'
 import { SiteHero } from '@/components/site/site-hero'
 import { SiteIntro } from '@/components/site/site-intro'
@@ -28,6 +29,7 @@ import {
   siteAgentsQuestions,
 } from '@/constants/site-agent-clients'
 import { SITE_ASK_PATH } from '@/constants/site-ask'
+import { SITE_BUILT_FOR_IDS } from '@/constants/site-built-for'
 import {
   ArrowRight,
   ArrowsLeftRight,
@@ -58,6 +60,7 @@ export function SiteAgents() {
           />
         }
       />
+      <SiteBuiltFor current={SITE_BUILT_FOR_IDS.AGENTS} />
       <HomepageSection>
         <HomepageFacts facts={SITE_AGENT_FACTS} />
       </HomepageSection>

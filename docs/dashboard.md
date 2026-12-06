@@ -4372,6 +4372,7 @@ built for that with `bun run build:portable` in `apps/web`, which builds no addr
 | Command | What it does |
 | --- | --- |
 | `start` | Starts the server and runs until it is stopped |
+| `owner` | Says who owns the server, and ends with an error while nobody does. The installer asks it, so a second run does not say that a server with an owner has none |
 | `owner <email>` | Makes the account that owns the server, with a password. For an account that exists it asks for no password and hands the server to it |
 | `password <email>` | Gives an account a new password and signs it out everywhere |
 | `setup --url <address>` | Writes the files of a Linux server (below) |
@@ -4460,7 +4461,24 @@ wrapper, `<product>-server`, that adds `status`, `logs`, `start`, `stop`, `resta
 `upgrade` and runs every other command as the service user with the settings loaded.
 `deploy/install.sh https://mail.example.com you@example.com` is the one line for a new Debian or
 Ubuntu server: it installs Caddy and Bun, makes the user and the folders, installs the two
-packages, runs `setup`, asks for the owner's password and starts everything.
+packages, runs `setup`, asks for the owner's password and starts everything. Run a second
+time it keeps the settings, asks the program whether the server has its owner, and starts the
+service again so that what it just installed is what runs.
+
+Three things in those files were changed on 2026-12-06, when they first ran on Linux (below):
+
+- **`upgrade` writes the files again.** It updates the two packages, runs `setup` with the
+  address in the settings file, reloads systemd and restarts the service, so a new version
+  brings its own service, proxy entry, certificate unit and wrapper. Until then it only
+  updated the packages, and a server kept the files of the version it was installed with.
+- **`setup` replaces a file, it does not write into it.** Each file is written beside the old
+  one and moved over it. `upgrade` runs from the wrapper, and a shell that is reading a file
+  must not have it rewritten under it.
+- **The certificate unit copies the newest certificate.** Caddy keeps one folder for each
+  authority it got a certificate from, and it falls back to a second authority when the first
+  one fails. The unit used to name every folder at once, which fails as soon as there are two.
+  It now takes the newest certificate and the key beside it. In a unit file `$$` is a dollar
+  sign and `%%` a percent sign, and a test runs the line with two folders and with none.
 
 **A cloud server, at its first boot.** The owner asked on 2026-12-05 for self-hosting "with one
 click on hetzner, digitalocean, and similar services". `deploy/cloud-init.sh` is the installer
@@ -4499,17 +4517,20 @@ tests run it.
 
 Checked, on one machine:
 
-- `bun test` in `apps/server` (28 tests): the settings, the database file and its migrations,
+- `bun test` in `apps/server` (30 tests): the settings, the database file and its migrations,
   the file folder, the API and the site on one address, a page made at build time served as
   itself with the empty shell for every other path, the owner made at setup signing in with
-  a password and still there after a restart on the same folder and port, a stranger refused,
+  a password and still there after a restart on the same folder and port, who owns the server
+  before and after, a stranger refused,
   limits from the settings, settings changed in the dashboard that hold after a restart and are
   named in the log, an invited person joining by link, a new password, the caller's address, an
   engine that is started, stopped and reached, the generated files of a Linux server, the
   install script's syntax and names, and the script and the first-boot file run from start to
   end with stand-ins for the system's commands, in a session with no terminal and no home
   folder: it reaches the line that starts the service, waits for a busy package manager and
-  refuses the example address. The stand-ins prove the order of the steps, not the steps.
+  refuses the example address, and on a server that has its owner it starts the service again
+  and says nothing about an owner. The certificate unit's line is run with two authorities and
+  with none. The stand-ins prove the order of the steps, not the steps.
 - `test/dashboard-instance.test.ts` in `apps/api` (25 tests): passwords and changing one while
   signed in, closed sign-ups with an invitation, the limit on guessing, the self-hosted plan,
   the server's settings and who may change them, limits that reach workspaces that exist, the
@@ -4532,11 +4553,38 @@ Checked, on one machine:
   log named both settings, a stranger was emailed a code through the engine, DKIM signed, and
   signed in with it, and an invitation was emailed as well. No page logged an error.
 
+- By hand on 2026-12-06, on two Linux servers: virtual machines on the owner's Mac (Lima, arm64),
+  each with 1 CPU, 1 GB of memory and 20 GB of disk, which is the smallest size the site names.
+  The two packages came by name from a stand-in for npm on the Mac, since neither is published,
+  and the address was `https://mail.opensend.localhost`, a name Caddy signs with its own
+  authority.
+  - Ubuntu 24.04, `install.sh` with an address and an email: 36 seconds from a bare server to
+    a running one. It asked for the owner's password at the terminal and made the account.
+    Caddy answered on 80 and 443 and sent 80 to 443, the service ran as its own user on
+    3000 with the engine on port 25, the certificate was copied and STARTTLS on port 25 used
+    it, and mail for another domain was refused. From the Mac: the sign-in options offered a
+    password and nothing else, a wrong password got 401, the owner signed in, the workspace
+    was on the `self_hosted` plan with sending and receiving connected through the engine, a
+    test key sent an email that ended `delivered`, and a headless Chrome signed in on the
+    page, saw that email and called no other host. A second run kept the settings, said
+    nothing about an owner and started the service again. With a newer version in the
+    stand-in, `upgrade` installed it, wrote the files again and restarted, `password` changed
+    the password and the old one was refused, and after a reboot everything was up with its
+    data.
+  - Debian 12, the first-boot file with the address on its third line, run at the first boot
+    with no terminal and no home folder: it ended with the service running and said that
+    nobody owns the server. `owner` said the same until `owner <email>` asked for a password
+    at a terminal and made the account. After a reboot everything was up.
+  - The service held about 75 MB of memory once settled and 140 MB at its peak, the installed
+    packages took 68 MB of disk, and the whole server used 1.3 GB of its disk.
+
 Not proven, or not built:
 
-- **No Linux server has run any of it.** The service, the proxy entry, the certificate copy,
-  the wrapper and `install.sh` were written on a Mac with no Docker: their content and their
-  shell syntax are tested, and nothing else. `upgrade` also needs the packages to be published.
+- **No server on the internet has run it.** The two runs above were on virtual machines that
+  nothing outside the Mac could reach. So a certificate from a public authority, port 25 from
+  another mail server, a host's own way of handing over user data, an x86 server and npm
+  itself are still untried. `upgrade` took a newer version from the stand-in, and needs the
+  packages to be published before it can take one from npm.
 - **A forgotten password is the operator's to reset**, with `password <email>` on the server.
   Nothing emails a reset, and an account that signs in by code cannot give itself a password.
 - **An invitation link does not prove an address.** Whoever the owner hands a link to becomes

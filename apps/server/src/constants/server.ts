@@ -87,6 +87,11 @@ export const SERVER_OWNER_MADE: string =
 export const SERVER_OWNER_HANDED: string =
   'That account owns this server now. Its password is unchanged: the password command changes it.'
 
+export const SERVER_OWNER_NONE: string =
+  'Nobody owns this server yet. Make that account with: owner <email>'
+
+export const serverOwnerIs = (email: string): string => `${email} owns this server.`
+
 export const serverOwnerBefore = (email: string): string =>
   `${email} owned the server until now and keeps its account.`
 
@@ -100,6 +105,7 @@ export const SERVER_UNKNOWN_COMMAND: string = 'That is not a command.'
 
 export const SERVER_USAGE: string[] = [
   'start             start the server and run until it is stopped (the default)',
+  'owner             say who owns the server',
   'owner <email>     make the account that owns the server, or hand the server to an account',
   'password <email>  give an account a new password',
   'setup --url <address>  write the settings, the service and the proxy entry of a Linux server',

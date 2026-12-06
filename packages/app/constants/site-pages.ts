@@ -87,6 +87,14 @@ export const SITE_PAGE_LOADERS: Record<string, SitePageLoader> = {
     })),
   [APP_PATHS.AGENTS]: () =>
     import('@/components/site/pages/site-agents').then((module) => ({ default: module.SiteAgents })),
+  [APP_PATHS.DEVELOPERS]: () =>
+    import('@/components/site/pages/site-developers').then((module) => ({
+      default: module.SiteDevelopers,
+    })),
+  [APP_PATHS.MARKETING]: () =>
+    import('@/components/site/pages/site-marketing').then((module) => ({
+      default: module.SiteMarketing,
+    })),
   [APP_PATHS.ABOUT]: () =>
     import('@/components/site/pages/site-about').then((module) => ({ default: module.SiteAbout })),
   [APP_PATHS.CONTACT]: () =>

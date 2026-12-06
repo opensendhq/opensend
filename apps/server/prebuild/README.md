@@ -49,6 +49,7 @@ you invite them or open sign-ups.
 | Command | What it does |
 | --- | --- |
 | `start` | Starts the server and runs until it is stopped |
+| `owner` | Says who owns the server |
 | `owner <email>` | Makes the account that owns the server, with a password. For an account that exists, hands the server to it |
 | `password <email>` | Gives an account a new password and signs it out everywhere |
 | `setup --url <address>` | Writes the settings, the service and the proxy entry of a Linux server |
@@ -110,7 +111,11 @@ opensend-server upgrade
 opensend-server password someone@example.com
 ```
 
-This part was written and never run on a real server. Read `install.sh` before you trust it.
+`upgrade` installs the newest version of both packages, writes the service files of that
+version and restarts. Running `install.sh` again does no harm: it keeps your settings.
+
+This part has run on test servers of our own, with Ubuntu 24.04 and Debian 12, and never yet
+on a server that faces the internet. Read `install.sh` before you trust it.
 
 ## On a cloud server, at its first boot
 

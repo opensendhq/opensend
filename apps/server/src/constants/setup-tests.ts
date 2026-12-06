@@ -100,3 +100,69 @@ export const SETUP_TEST_STUBS: Record<string, string> = {
 export const SETUP_TEST_EXAMPLE_REFUSAL: string = 'your own address'
 
 export const SETUP_TEST_NO_OWNER: string = 'nobody owns it yet'
+
+export const SETUP_TEST_STUB_OWNED: string = [
+  '#!/bin/sh',
+  '[ "$*" = "owner" ] && exit 0',
+  'exit 1',
+  '',
+].join('\n')
+
+export const SETUP_TEST_STUB_COPY: string = ['#!/bin/sh', 'shift 6', 'cp "$1" "$2"', ''].join('\n')
+
+export const SETUP_TEST_COPY_COMMAND: string = 'install'
+
+export const SETUP_TEST_ISSUERS: string[] = [
+  'acme-v02.api.letsencrypt.org-directory',
+  'acme.zerossl.com-v2-dv90',
+]
+
+export const SETUP_TEST_CERTIFICATE_KINDS: string[] = ['crt', 'key']
+
+export const SETUP_TEST_OLD_AGE_MS: number = 3_600_000
+
+export const CONTAINER_TEST_HOST: string = 'mail.acme.test'
+
+export const CONTAINER_TEST_SECRET: string = 'a-secret-the-operator-gave-that-is-long-enough'
+
+export const CONTAINER_TEST_SECRET_FILE: string = 'auth-secret'
+
+export const CONTAINER_TEST_SECRET_SHAPE: RegExp = /^[0-9a-f]{64}$/
+
+export const CONTAINER_TEST_PROGRAM: string = 'server.js'
+
+export const CONTAINER_TEST_RUNTIME: string = 'bun'
+
+export const CONTAINER_TEST_STUB_RUNTIME: string = [
+  '#!/bin/sh',
+  'echo "bun AUTH_SECRET=$AUTH_SECRET $*" >>"$CALLS"',
+  '',
+].join('\n')
+
+export const CONTAINER_TEST_DATA_DIR: string = 'data'
+
+export const CONTAINER_TEST_STORE_DIR: string = 'store'
+
+export const CONTAINER_TEST_TLS_DIR: string = 'tls'
+
+export const CONTAINER_TEST_CERT_FILE: string = 'cert.pem'
+
+export const CONTAINER_TEST_KEY_FILE: string = 'key.pem'
+
+export const CONTAINER_TEST_ONCE: string = 'yes'
+
+export const CONTAINER_TEST_CERTIFICATE_COMMAND: string = 'certificate'
+
+export const CONTAINER_TEST_CERTIFICATE_WORDS: string[] = [
+  CONTAINER_TEST_CERTIFICATE_COMMAND,
+  CONTAINER_TEST_HOST,
+]
+
+export const CONTAINER_TEST_NAME_REFUSAL: string = 'host name'
+
+export const SETUP_TEST_UNIT_START: string = "ExecStart=/bin/sh -c '"
+
+export const SETUP_TEST_UNIT_ESCAPES: string[][] = [
+  ['$$', '$'],
+  ['%%', '%'],
+]

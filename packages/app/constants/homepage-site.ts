@@ -1,10 +1,12 @@
 import { HomepageMarkPlatform } from '@/components/homepage/homepage-mark-platform'
+import { SITE_BUILT_FOR_IDS, SITE_BUILT_FOR_STRIP } from '@/constants/site-built-for'
 import type {
   HomepageSiteGroupKinds,
   HomepageSiteLink,
   HomepageSiteMenu,
   HomepageSocialLink,
 } from '@/types/interfaces/homepage'
+import type { SiteBuiltForLink } from '@/types/interfaces/site-built-for'
 import type { HomepageIcon } from '@/types/types/homepage'
 import {
   AppWindow,
@@ -15,6 +17,7 @@ import {
   ChartLine,
   ChatCircle,
   ClockCounterClockwise,
+  Code,
   Flask,
   CreditCard,
   FlowArrow,
@@ -34,6 +37,7 @@ import {
   PaperPlaneTilt,
   Plugs,
   PlugsConnected,
+  PresentationChart,
   Prohibit,
   Pulse,
   Robot,
@@ -65,6 +69,11 @@ export const HOMEPAGE_SITE_GROUP_KINDS: HomepageSiteGroupKinds = {
 
 export const HOMEPAGE_NAV_NAME_CLASS: string =
   'text-foreground flex items-center gap-2 px-4 py-1.5 text-[13px] font-medium leading-5 no-underline transition-hover'
+
+export const HOMEPAGE_NAV_STRIP_CLASS: string = 'flex min-h-11 items-center gap-1 border-t pl-4 pr-2'
+
+export const HOMEPAGE_NAV_STRIP_NAME_CLASS: string =
+  'text-foreground flex items-center gap-2 px-2.5 py-1.5 text-[13px] font-medium leading-5 no-underline transition-hover'
 
 export const HOMEPAGE_NAV_CARD_CLASS: string =
   'group/card flex h-full w-full flex-col no-underline transition-hover'
@@ -134,6 +143,36 @@ const HOMEPAGE_LINK_MCP: HomepageSiteLink = {
   icon: PlugsConnected,
   to: topic('mcp'),
 }
+
+const HOMEPAGE_LINK_DEVELOPERS: SiteBuiltForLink = {
+  id: SITE_BUILT_FOR_IDS.DEVELOPERS,
+  title: () => m['homepage.pages.developersTitle'](),
+  lede: () => m['homepage.pages.developersLede'](),
+  icon: Code,
+  to: APP_PATHS.DEVELOPERS,
+}
+
+const HOMEPAGE_LINK_AGENTS: SiteBuiltForLink = {
+  id: SITE_BUILT_FOR_IDS.AGENTS,
+  title: () => m['homepage.pages.agentsTitle'](),
+  lede: () => m['homepage.pages.agentsLede'](),
+  icon: Robot,
+  to: APP_PATHS.AGENTS,
+}
+
+const HOMEPAGE_LINK_MARKETING: SiteBuiltForLink = {
+  id: SITE_BUILT_FOR_IDS.MARKETING,
+  title: () => m['homepage.pages.marketingTitle'](),
+  lede: () => m['homepage.pages.marketingLede'](),
+  icon: PresentationChart,
+  to: APP_PATHS.MARKETING,
+}
+
+export const HOMEPAGE_BUILT_FOR_LINKS: SiteBuiltForLink[] = [
+  HOMEPAGE_LINK_DEVELOPERS,
+  HOMEPAGE_LINK_AGENTS,
+  HOMEPAGE_LINK_MARKETING,
+]
 
 export const HOMEPAGE_PROVIDER_LINKS: HomepageSiteLink[] = [
   {
@@ -286,6 +325,11 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
       },
     ],
     cards: [],
+    strip: {
+      id: SITE_BUILT_FOR_STRIP,
+      title: () => m['homepage.menu.builtFor'](),
+      links: HOMEPAGE_BUILT_FOR_LINKS,
+    },
   },
   {
     id: 'self-host',
@@ -311,13 +355,7 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
   {
     id: 'ai',
     label: () => m['homepage.menu.ai'](),
-    overview: {
-      id: 'agents',
-      title: () => m['homepage.pages.agentsTitle'](),
-      lede: () => m['homepage.pages.agentsLede'](),
-      icon: Robot,
-      to: APP_PATHS.AGENTS,
-    },
+    overview: HOMEPAGE_LINK_AGENTS,
     nudge: 4,
     panelClassName: 'w-[38rem]',
     groups: [

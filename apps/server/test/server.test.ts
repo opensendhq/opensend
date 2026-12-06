@@ -17,12 +17,14 @@ import {
   SERVER_FORWARDED_HEADER,
   SERVER_OWNER_HANDED,
   SERVER_OWNER_MADE,
+  SERVER_OWNER_NONE,
   SERVER_PASSWORD_SET,
   SERVER_PRIVATE_FILE_MODE,
   SERVER_SENDINGS,
   SERVER_SITE_FALLBACK,
   SERVER_SITE_INDEX,
   SERVER_UNKNOWN_ADDRESS,
+  serverOwnerIs,
 } from '#server/constants/server'
 import { SERVER_TEST_PATHS } from '#server/constants/server-test-paths'
 import {
@@ -68,7 +70,7 @@ import {
 } from '#server/constants/server-tests'
 import { folderBucket } from '#server/lib/bucket'
 import { applyMigrations, migrationsFolder, openServerDatabase } from '#server/lib/database'
-import { changePassword, hasAccount, makeOwner } from '#server/lib/owner'
+import { changePassword, hasAccount, makeOwner, shownOwner } from '#server/lib/owner'
 import { clientAddress, startServer } from '#server/lib/server'
 import { readServerSettings } from '#server/lib/settings'
 import type {
@@ -359,9 +361,17 @@ describe('the server', () => {
     const weak = await makeOwner(settingsFor(dataDir), SERVER_TEST_EMAIL, SERVER_TEST_WEAK_PASSWORD)
     expect(weak.done).toBe(false)
     expect(weak.lines.length).toBeGreaterThan(0)
+    expect(await shownOwner(settingsFor(dataDir))).toEqual({
+      done: false,
+      lines: [SERVER_OWNER_NONE],
+    })
     expect(await makeOwner(settingsFor(dataDir), SERVER_TEST_EMAIL, SERVER_TEST_PASSWORD)).toEqual({
       done: true,
       lines: [SERVER_OWNER_MADE],
+    })
+    expect(await shownOwner(settingsFor(dataDir))).toEqual({
+      done: true,
+      lines: [serverOwnerIs(SERVER_TEST_EMAIL)],
     })
     expect(await makeOwner(settingsFor(dataDir), SERVER_TEST_EMAIL)).toEqual({
       done: true,

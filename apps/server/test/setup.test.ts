@@ -1,7 +1,16 @@
 import { PRODUCT_SERVER_PACKAGE, PRODUCT_SLUG } from '@repo/api/constants/product-config'
 import { afterEach, describe, expect, test } from 'bun:test'
 import { spawn } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
@@ -13,6 +22,7 @@ import {
   SERVER_PACKAGES,
   SERVER_SERVICE_NAME,
   SERVER_SERVICE_USER,
+  SERVER_SETUP_FRESH_SUFFIX,
   SERVER_SETUP_KEPT,
   SERVER_SETUP_PRIVATE_MODE,
   SERVER_SETUP_ROOT_FLAG,
@@ -27,18 +37,26 @@ import {
   SETUP_TEST_BUSY_FILE,
   SETUP_TEST_BUSY_TRIES,
   SETUP_TEST_CALLS_FILE,
+  SETUP_TEST_CERTIFICATE_KINDS,
+  SETUP_TEST_COPY_COMMAND,
   SETUP_TEST_COPY_FILE,
   SETUP_TEST_EXAMPLE_REFUSAL,
   SETUP_TEST_FILE_MODE_MASK,
+  SETUP_TEST_ISSUERS,
   SETUP_TEST_NO_OWNER,
+  SETUP_TEST_OLD_AGE_MS,
   SETUP_TEST_PACKAGE_COMMAND,
   SETUP_TEST_QUIET_COMMANDS,
   SETUP_TEST_STDIO,
   SETUP_TEST_STUBS,
   SETUP_TEST_STUBS_DIR,
   SETUP_TEST_STUB_BUSY,
+  SETUP_TEST_STUB_COPY,
+  SETUP_TEST_STUB_OWNED,
   SETUP_TEST_STUB_QUIET,
   SETUP_TEST_STUB_RUNTIME,
+  SETUP_TEST_UNIT_ESCAPES,
+  SETUP_TEST_UNIT_START,
   SETUP_TEST_WALK_EMAIL,
   SETUP_TEST_WALK_URL,
   SETUP_TEST_HOST,
@@ -92,6 +110,9 @@ const walk = (given: SetupWalkInput = {}): Promise<SetupWalk> => {
     writeFileSync(join(stubs, name), body, { mode: SERVER_SETUP_RUN_MODE })
   }
   writeFileSync(runtime, SETUP_TEST_STUB_RUNTIME, { mode: SERVER_SETUP_RUN_MODE })
+  if (given.owned) {
+    writeFileSync(join(root, paths.wrapper), SETUP_TEST_STUB_OWNED, { mode: SERVER_SETUP_RUN_MODE })
+  }
   return new Promise((resolve) => {
     const child = spawn('bash', [given.file ?? installer, ...(given.args ?? [])], {
       detached: true,
@@ -111,6 +132,21 @@ const walk = (given: SetupWalkInput = {}): Promise<SetupWalk> => {
       resolve({ code, said: said.join(''), calls: logged.split(SERVER_FILE_LINE), root })
     })
   })
+}
+
+const certificateCopy = (root: string): string => {
+  const line =
+    bodyOf(paths.certificateUnit)
+      .split(SERVER_FILE_LINE)
+      .find((entry) => entry.startsWith(SETUP_TEST_UNIT_START)) ?? ''
+  const plain = SETUP_TEST_UNIT_ESCAPES.reduce(
+    (text, [written = '', read = '']) => text.replaceAll(written, read),
+    line.slice(SETUP_TEST_UNIT_START.length, -1),
+  )
+  return [paths.proxyStore, paths.certificateKeyFile, paths.certificateFile].reduce(
+    (text, path) => text.replaceAll(path, join(root, path)),
+    plain,
+  )
 }
 
 afterEach(() => {
@@ -139,16 +175,51 @@ describe('the files of a server', () => {
     expect(SETUP_TEST_UNIT_LINES.filter((line) => !unit.includes(`${line}\n`))).toEqual([])
 
     const certificate = bodyOf(paths.certificateUnit)
-    expect(certificate).toContain(`${SETUP_TEST_HOST}/${SETUP_TEST_HOST}.crt ${paths.certificateFile}`)
-    expect(certificate).toContain(
-      `${SETUP_TEST_HOST}/${SETUP_TEST_HOST}.key ${paths.certificateKeyFile}`,
-    )
+    expect(certificate).toContain(`${SETUP_TEST_HOST}/${SETUP_TEST_HOST}.crt`)
+    expect(certificate).toContain(paths.certificateFile)
+    expect(certificate).toContain(paths.certificateKeyFile)
     expect(certificate).toContain(`-o ${SERVER_SERVICE_USER} -g ${SERVER_SERVICE_USER} -m 0600`)
   })
 
-  test('include a command that upgrades both packages and restarts the service', () => {
+  test('copy the newest certificate with its own key when the proxy holds two, and fail while it holds none', () => {
+    const root = folder()
+    const stubs = join(root, SETUP_TEST_STUBS_DIR)
+    const env = { PATH: `${stubs}:${SERVER_TEST_PATHS.TOOL_FOLDERS}` }
+    mkdirSync(stubs)
+    mkdirSync(join(root, paths.certificateDir), { recursive: true })
+    writeFileSync(join(stubs, SETUP_TEST_COPY_COMMAND), SETUP_TEST_STUB_COPY, {
+      mode: SERVER_SETUP_RUN_MODE,
+    })
+    const copy = certificateCopy(root)
+    expect(Bun.spawnSync(['sh', '-c', copy], { env }).exitCode).not.toBe(0)
+
+    const [older = '', newer = ''] = SETUP_TEST_ISSUERS
+    for (const issuer of SETUP_TEST_ISSUERS) {
+      const held = join(root, paths.proxyStore, issuer, SETUP_TEST_HOST)
+      mkdirSync(held, { recursive: true })
+      for (const kind of SETUP_TEST_CERTIFICATE_KINDS) {
+        writeFileSync(join(held, `${SETUP_TEST_HOST}.${kind}`), `${issuer} ${kind}`)
+      }
+    }
+    const [issued = ''] = SETUP_TEST_CERTIFICATE_KINDS
+    const past = new Date(Date.now() - SETUP_TEST_OLD_AGE_MS)
+    utimesSync(
+      join(root, paths.proxyStore, older, SETUP_TEST_HOST, `${SETUP_TEST_HOST}.${issued}`),
+      past,
+      past,
+    )
+    expect(Bun.spawnSync(['sh', '-c', copy], { env }).exitCode).toBe(0)
+    const [crt = '', key = ''] = SETUP_TEST_CERTIFICATE_KINDS
+    expect(readFileSync(join(root, paths.certificateFile), 'utf8')).toBe(`${newer} ${crt}`)
+    expect(readFileSync(join(root, paths.certificateKeyFile), 'utf8')).toBe(`${newer} ${key}`)
+  })
+
+  test('include a command that upgrades both packages, writes the files again and restarts the service', () => {
     const wrapper = bodyOf(paths.wrapper)
-    expect(wrapper).toContain(`update ${SERVER_PACKAGES.join(' ')} && systemctl restart`)
+    expect(wrapper).toContain(`update ${SERVER_PACKAGES.join(' ')}\n`)
+    expect(wrapper).toContain(`${paths.program} setup ${SERVER_SETUP_URL_FLAG} "$SERVER_URL"\n`)
+    expect(wrapper).toContain('systemctl daemon-reload\n')
+    expect(wrapper).toContain(`systemctl restart ${SERVER_SERVICE_NAME}\n`)
     expect(wrapper).toContain(`. ${paths.settingsFile}`)
     expect(wrapper).toContain(`runuser -u ${SERVER_SERVICE_USER} -- ${paths.runtime} ${paths.program}`)
   })
@@ -174,10 +245,13 @@ describe('setting a server up', () => {
     expect(statSync(wrapper).mode & SETUP_TEST_FILE_MODE_MASK).toBe(SERVER_SETUP_RUN_MODE)
     expect(SETUP_TEST_SHELLS.every((shell) => parses(shell, wrapper))).toBe(true)
 
+    const before = statSync(wrapper).ino
     const second = runSetup(SETUP_TEST_URL, root)
     expect(second.lines[0]).toBe(`${SERVER_SETUP_KEPT} ${paths.settingsFile}`)
     expect(readFileSync(settings, 'utf8')).toBe(secret)
     expect(second.lines.slice(1).every((line) => line.startsWith(SERVER_SETUP_WRITTEN))).toBe(true)
+    expect(statSync(wrapper).ino).not.toBe(before)
+    expect(existsSync(`${wrapper}${SERVER_SETUP_FRESH_SUFFIX}`)).toBe(false)
   })
 
   test('says what is missing, and writes nothing for an address it refuses', () => {
@@ -219,9 +293,17 @@ describe('the install script', () => {
         ),
       ),
     ).toBe(true)
-    expect(done.calls).toContain(`systemctl enable --now ${SERVER_SERVICE_NAME}`)
+    expect(done.calls).toContain(`systemctl enable ${SERVER_SERVICE_NAME}`)
+    expect(done.calls).toContain(`systemctl restart ${SERVER_SERVICE_NAME}`)
     expect(done.said).toContain(SETUP_TEST_NO_OWNER)
     expect(done.said).toContain(`${SERVER_COMMAND_NAME} owner ${SETUP_TEST_WALK_EMAIL}`)
+  })
+
+  test('run again on a server that has its owner, starts it again and says nothing about an owner', async () => {
+    const done = await walk({ args: [SETUP_TEST_WALK_URL], owned: true })
+    expect(done.code).toBe(0)
+    expect(done.calls).toContain(`systemctl restart ${SERVER_SERVICE_NAME}`)
+    expect(done.said).not.toContain(SETUP_TEST_NO_OWNER)
   })
 
   test('waits for a package manager that is busy, as one is right after a server starts', async () => {
@@ -229,7 +311,7 @@ describe('the install script', () => {
     expect(done.code).toBe(0)
     const asked = done.calls.filter((line) => line.startsWith(SETUP_TEST_PACKAGE_COMMAND))
     expect(asked.length).toBeGreaterThan(SETUP_TEST_BUSY_TRIES + 1)
-    expect(done.calls).toContain(`systemctl enable --now ${SERVER_SERVICE_NAME}`)
+    expect(done.calls).toContain(`systemctl restart ${SERVER_SERVICE_NAME}`)
   })
 
   test('refuses the example address, so a copied sample never sets a server up', async () => {
@@ -255,7 +337,7 @@ describe('the first-boot file', () => {
     writeFileSync(copy, written.replace(SERVER_FIRST_BOOT_ADDRESS, SETUP_TEST_WALK_URL))
     const filled = await walk({ file: copy })
     expect(filled.code).toBe(0)
-    expect(filled.calls).toContain(`systemctl enable --now ${SERVER_SERVICE_NAME}`)
+    expect(filled.calls).toContain(`systemctl restart ${SERVER_SERVICE_NAME}`)
     expect(filled.said).toContain(SETUP_TEST_NO_OWNER)
   })
 })

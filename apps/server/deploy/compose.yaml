@@ -1,0 +1,52 @@
+name: opensend
+
+services:
+  opensend:
+    image: ${OPENSEND_IMAGE:-opensend-server}
+    build:
+      context: ../../..
+      dockerfile: apps/server/deploy/Dockerfile
+      args:
+        ENGINE_PACKAGE: ${ENGINE_PACKAGE:-}
+    restart: unless-stopped
+    environment:
+      SERVER_URL: https://${SERVER_NAME:?Set SERVER_NAME to the name people open, such as mail.example.com}
+      NEXTMAIL_API_KEY: ${NEXTMAIL_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
+      ENGINE_TLS_CERT: /tls/cert.pem
+      ENGINE_TLS_KEY: /tls/key.pem
+    volumes:
+      - data:/data
+      - tls:/tls:ro
+    ports:
+      - '25:25'
+
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${SERVER_NAME} --to opensend:3000
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - proxy:/data
+
+  certificate:
+    image: ${OPENSEND_IMAGE:-opensend-server}
+    restart: unless-stopped
+    user: root
+    command: certificate ${SERVER_NAME}
+    healthcheck:
+      disable: true
+    depends_on:
+      - opensend
+    volumes:
+      - proxy:/proxy:ro
+      - tls:/tls
+
+volumes:
+  data:
+  proxy:
+  tls:

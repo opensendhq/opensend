@@ -36,7 +36,7 @@ export function DocsTopBar({ active, onSearch, onMenu }: DocsTopBarProps) {
             </span>
             <ThemeSwitch />
           </div>
-          <HomepageGithubButton compact size="sm" variant="outline" className="max-md:hidden" />
+          <HomepageGithubButton compact size="sm" variant="ghost" className="max-md:hidden" />
           <Button asChild variant="outline" size="sm" className="max-md:hidden">
             <PageLink to={HOMEPAGE_SIGN_IN_PATH} className="no-underline">
               {m['homepage.nav.signIn']()}

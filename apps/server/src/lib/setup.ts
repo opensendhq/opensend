@@ -1,9 +1,10 @@
 import { randomBytes } from 'node:crypto'
-import { chmodSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import {
   SERVER_COMMAND_NAME,
   SERVER_SERVICE_NAME,
+  SERVER_SETUP_FRESH_SUFFIX,
   SERVER_SETUP_HTTPS,
   SERVER_SETUP_KEPT,
   SERVER_SETUP_PRIVATE_MODE,
@@ -68,9 +69,11 @@ export const runSetup = (url: string | undefined, root: string): ServerSetupResu
       lines.push(`${SERVER_SETUP_KEPT} ${file.path}`)
       continue
     }
+    const fresh = `${target}${SERVER_SETUP_FRESH_SUFFIX}`
     mkdirSync(dirname(target), { recursive: true })
-    writeFileSync(target, file.body, { mode: file.mode })
-    chmodSync(target, file.mode)
+    writeFileSync(fresh, file.body, { mode: file.mode })
+    chmodSync(fresh, file.mode)
+    renameSync(fresh, target)
     lines.push(`${SERVER_SETUP_WRITTEN} ${file.path}`)
   }
   return { done: true, lines }

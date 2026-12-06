@@ -20,7 +20,7 @@ import {
   SERVER_SETUP_ROOT_FLAG,
   SERVER_SETUP_URL_FLAG,
 } from '#server/constants/server-setup'
-import { changePassword, hasAccount, makeOwner } from '#server/lib/owner'
+import { changePassword, hasAccount, makeOwner, shownOwner } from '#server/lib/owner'
 import { readPassword } from '#server/lib/password-prompt'
 import { startServer } from '#server/lib/server'
 import { readServerSettings } from '#server/lib/settings'
@@ -84,10 +84,9 @@ if (command === SERVER_COMMANDS.SETUP) {
   )
 }
 if (command === SERVER_COMMANDS.OWNER) {
-  const settings = target ? settingsOrExit() : null
-  if (settings && target && (await hasAccount(settings, target))) {
-    said(await makeOwner(settings, target))
-  }
+  const settings = settingsOrExit()
+  if (!target) said(await shownOwner(settings))
+  if (target && (await hasAccount(settings, target))) said(await makeOwner(settings, target))
   await withPassword(target, flags, makeOwner)
 }
 if (command === SERVER_COMMANDS.PASSWORD) await withPassword(target, flags, changePassword)

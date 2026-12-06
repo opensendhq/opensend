@@ -34,6 +34,10 @@ export const SERVER_SETUP_WRITTEN: string = 'written'
 
 export const SERVER_SETUP_KEPT: string = 'kept'
 
+export const SERVER_SETUP_FRESH_SUFFIX: string = '.new'
+
+export const SERVER_SETUP_NEWEST_KEY: string = '"$${crt%%.crt}.key"'
+
 export const SERVER_SETUP_HTTPS: string = 'https:'
 
 export const SERVER_FILE_LINE: string = '\n'
@@ -95,15 +99,19 @@ export const serverServiceUnit = (paths: ServerSystemPaths): string =>
 
 export const serverCertificateUnit = (host: string, paths: ServerSystemPaths): string => {
   const owner = `-o ${SERVER_SERVICE_USER} -g ${SERVER_SERVICE_USER} -m 0600`
-  const issued = `${paths.proxyStore}/*/${host}/${host}`
+  const issued = `${paths.proxyStore}/*/${host}/${host}.crt`
+  const copy = [
+    `crt="$$(ls -t ${issued} | head -n 1)"`,
+    `install ${owner} "$$crt" ${paths.certificateFile}`,
+    `install ${owner} ${SERVER_SETUP_NEWEST_KEY} ${paths.certificateKeyFile}`,
+  ].join(' && ')
   return [
     '[Unit]',
     `Description=Copy the certificate of ${host} to ${PRODUCT_NAME}`,
     '',
     '[Service]',
     'Type=oneshot',
-    `ExecStart=/bin/sh -c 'install ${owner} ${issued}.crt ${paths.certificateFile}'`,
-    `ExecStart=/bin/sh -c 'install ${owner} ${issued}.key ${paths.certificateKeyFile}'`,
+    `ExecStart=/bin/sh -c '${copy}'`,
     '',
   ].join('\n')
 }
@@ -130,7 +138,14 @@ export const serverWrapper = (paths: ServerSystemPaths): string =>
     '#!/bin/sh',
     'set -eu',
     'case "${1:-}" in',
-    `  upgrade) cd ${paths.appDir} && ${paths.runtime} update ${SERVER_PACKAGES.join(' ')} && systemctl restart ${SERVER_SERVICE_NAME} ;;`,
+    '  upgrade)',
+    `    cd ${paths.appDir}`,
+    `    ${paths.runtime} update ${SERVER_PACKAGES.join(' ')}`,
+    `    . ${paths.settingsFile}`,
+    `    ${paths.runtime} ${paths.program} setup ${SERVER_SETUP_URL_FLAG} "$SERVER_URL"`,
+    '    systemctl daemon-reload',
+    `    systemctl restart ${SERVER_SERVICE_NAME}`,
+    '    ;;',
     `  status) systemctl status ${SERVER_SERVICE_NAME} --no-pager ;;`,
     `  logs) journalctl -u ${SERVER_SERVICE_NAME} -f ;;`,
     `  start|stop|restart) systemctl "$1" ${SERVER_SERVICE_NAME} ;;`,

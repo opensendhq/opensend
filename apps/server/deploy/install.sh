@@ -18,6 +18,7 @@ CADDYFILE="$ROOT/etc/caddy/Caddyfile"
 
 export HOME="${HOME:-/root}"
 export DEBIAN_FRONTEND=noninteractive
+export NEEDRESTART_SUSPEND=1
 
 say() { printf '\033[1;36m[%s]\033[0m %s\n' "$NAME" "$1"; }
 die() { printf '\033[1;31m[%s]\033[0m %s\n' "$NAME" "$1" >&2; exit 1; }
@@ -92,7 +93,8 @@ done
   say "no certificate yet: check that the name points here and that ports 80 and 443 are open. Mail will use it once it arrives."
 
 OWNED=no
-if [ -n "$EMAIL" ] && terminal; then
+"$COMMAND" owner >/dev/null 2>&1 && OWNED=yes
+if [ "$OWNED" = no ] && [ -n "$EMAIL" ] && terminal; then
   printf 'Password for %s: ' "$EMAIL" >/dev/tty
   IFS= read -rs FIRST </dev/tty
   printf '\nPassword again: ' >/dev/tty
@@ -105,7 +107,8 @@ if [ -n "$EMAIL" ] && terminal; then
   fi
 fi
 
-systemctl enable --now "$NAME"
+systemctl enable "$NAME"
+systemctl restart "$NAME"
 
 say "it is running at $URL"
 [ "$OWNED" = yes ] ||

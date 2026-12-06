@@ -32,3 +32,25 @@ export const SITE_METHOD_HEAD_CLASS: string = `${TABLE_HEAD_CELL_CLASS} px-4`
 export const SITE_MS_PER_DAY: number = 86_400_000
 
 export const SITE_MS_PER_HOUR: number = 3_600_000
+
+export const SITE_STEP_CELLS_CLASS: string = 'bg-border grid gap-px'
+
+export const SITE_STEP_CELLS_COLUMNS: Record<number, string> = {
+  3: 'lg:grid-cols-3',
+  4: 'sm:grid-cols-2 lg:grid-cols-4',
+}
+
+export const SITE_STEP_CELL_CLASS: string =
+  'bg-background px-6 py-9 sm:px-10 lg:py-11 lg:first:pl-16 lg:last:pr-16'
+
+export const SITE_STEP_CELL_TITLE_CLASS: string =
+  'text-foreground mt-6 text-[19px] font-medium leading-6 tracking-[-0.02em]'
+
+export const SITE_STEP_CELL_LINE_CLASS: string = 'text-muted-foreground mt-2 text-[15px] leading-6'
+
+export const SITE_STEP_CELL_NUMBER_CLASS: string =
+  'text-muted-foreground font-mono text-xs tabular-nums'
+
+export const SITE_STEP_CELL_NUMBER_WIDTH: number = 2
+
+export const SITE_STEP_CELL_NUMBER_PAD: string = '0'

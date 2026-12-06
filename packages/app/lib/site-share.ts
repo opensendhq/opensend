@@ -8,7 +8,11 @@ import {
   docsPagePath,
   docsResourcePath,
 } from '@/constants/docs-nav'
-import { HOMEPAGE_SITE_MENUS, HOMEPAGE_SITE_PAGES } from '@/constants/homepage-site'
+import {
+  HOMEPAGE_BUILT_FOR_LINKS,
+  HOMEPAGE_SITE_MENUS,
+  HOMEPAGE_SITE_PAGES,
+} from '@/constants/homepage-site'
 import { SITE_CHANGELOG_TRACK_LINKS } from '@/constants/site-changelog-sets'
 import {
   SHARE_CARD_HOME_ID,
@@ -115,6 +119,14 @@ const trackDrafts = (): ShareCardDraft[] =>
       : [],
   )
 
+const builtForDrafts = (): ShareCardDraft[] =>
+  HOMEPAGE_BUILT_FOR_LINKS.map((link) => ({
+    path: link.to,
+    label: m['homepage.menu.builtFor'](),
+    title: link.title(),
+    lede: link.lede(),
+  }))
+
 export const shareCards = (): ShareCard[] => {
   const seen = new Set<string>()
   const drafts = [
@@ -123,6 +135,7 @@ export const shareCards = (): ShareCard[] => {
     ...docsDrafts(),
     ...otherDrafts(),
     ...trackDrafts(),
+    ...builtForDrafts(),
   ].filter(
     (draft) => {
       if (seen.has(draft.path)) return false

@@ -109,6 +109,11 @@ export interface SiteGateProps {
   children: ReactNode
 }
 
+export interface SiteStepCellsProps {
+  steps: HomepageFact[]
+  className?: string
+}
+
 export type SitePageView = LazyExoticComponent<ComponentType>
 
 export interface SitePageModule {

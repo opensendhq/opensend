@@ -89,6 +89,7 @@ export interface HomepageSiteMenu {
   panelClassName: string
   groups: HomepageSiteGroup[]
   cards: HomepageSiteLink[]
+  strip?: HomepageSiteGroup
 }
 
 export interface HomepageSitePage {

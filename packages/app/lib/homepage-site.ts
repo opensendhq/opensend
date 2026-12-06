@@ -20,6 +20,7 @@ export const homepageSiteLinks = (menu: HomepageSiteMenu): HomepageSiteLink[] =>
     ...(menu.overview ? [menu.overview] : []),
     ...menu.groups.flatMap((group) => group.links),
     ...menu.cards,
+    ...(menu.strip?.links ?? []),
   ]
 
   return links.filter((link) => {
@@ -43,11 +44,16 @@ export const homepageFooterLinks = (menu: HomepageSiteMenu): HomepageSiteLink[] 
   return homepageSiteLinks({
     ...menu,
     cards: menu.cards.filter((card) => !listed.has(keyOf(card))),
+    strip: menu.strip
+      ? { ...menu.strip, links: menu.strip.links.filter((link) => !listed.has(keyOf(link))) }
+      : undefined,
   })
 }
 
 export const homepageSitePage = (pathname: string): HomepageSitePage | null => {
   const path = canonicalPath(pathname)
+  const owner = HOMEPAGE_SITE_MENUS.find((menu) => menu.overview?.to === path)
+  if (owner?.overview) return { link: owner.overview, menu: owner }
 
   for (const menu of HOMEPAGE_SITE_MENUS) {
     const link = homepageSiteLinks(menu).find((candidate) => candidate.to === path)

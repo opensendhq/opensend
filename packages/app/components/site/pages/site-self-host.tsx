@@ -11,6 +11,7 @@ import { SiteIntro } from '@/components/site/site-intro'
 import { SitePage } from '@/components/site/site-page'
 import { SiteSamples } from '@/components/site/site-samples'
 import { SiteSnippet } from '@/components/site/site-snippet'
+import { SiteStepCells } from '@/components/site/site-step-cells'
 import { SiteSteps } from '@/components/site/site-steps'
 import { DOCS_BASH } from '@/constants/docs'
 import { docsPagePath } from '@/constants/docs-nav'
@@ -20,6 +21,8 @@ import { HOMEPAGE_PROVIDER_LINKS } from '@/constants/homepage-site'
 import {
   SITE_SELF_HOST_FACTS,
   SITE_SELF_HOST_OFF_FACTS,
+  SITE_SELF_HOST_PAIR_CLASS,
+  SITE_SELF_HOST_PATH_STEPS,
   SITE_SELF_HOST_STEP_IDS,
   SITE_SELF_HOST_STEPS,
   siteSelfHostDomain,
@@ -34,7 +37,10 @@ import {
   Cloud,
   DownloadSimple,
   Engine,
+  Equals,
+  HardDrives,
   ListChecks,
+  ListNumbers,
   MagnifyingGlass,
   PaperPlaneTilt,
   PlugsConnected,
@@ -73,12 +79,25 @@ export function SiteSelfHost() {
       </HomepageSection>
       <HomepageSection className="bg-border grid gap-px">
         <SiteIntro
+          icon={ListNumbers}
+          label={m['site.selfHost.pathLabel']()}
+          lead={m['site.selfHost.pathLead']()}
+          rest={m['site.selfHost.pathRest']()}
+        >
+          <MoreLink to={guide} className="mt-8">
+            {m['site.selfHost.installGuide']()}
+          </MoreLink>
+        </SiteIntro>
+        <SiteStepCells steps={SITE_SELF_HOST_PATH_STEPS} />
+      </HomepageSection>
+      <HomepageSection className="bg-border grid gap-px">
+        <SiteIntro
           icon={DownloadSimple}
           label={m['site.selfHost.installLabel']()}
           lead={m['site.selfHost.installLead']()}
           rest={m['site.selfHost.installRest']()}
         />
-        <ul className={cn(HOMEPAGE_INSET_CLASS, 'bg-background grid gap-4 py-10 md:grid-cols-2')}>
+        <ul className={cn(HOMEPAGE_INSET_CLASS, SITE_SELF_HOST_PAIR_CLASS)}>
           <li className="grid min-w-0">
             <StripCard
               ticks
@@ -122,7 +141,7 @@ export function SiteSelfHost() {
           lead={m['site.selfHost.waysLead']()}
           rest={m['site.selfHost.waysRest']({ platform: APP_NAME })}
         />
-        <ul className={cn(HOMEPAGE_INSET_CLASS, 'bg-background grid gap-4 py-10 md:grid-cols-2')}>
+        <ul className={cn(HOMEPAGE_INSET_CLASS, SITE_SELF_HOST_PAIR_CLASS)}>
           <li className="grid min-w-0">
             <StripCard
               ticks
@@ -204,6 +223,37 @@ export function SiteSelfHost() {
       >
         <SiteSelfHostServices className="shadow-overlay" />
       </SiteBand>
+      <HomepageSection className="bg-border grid gap-px">
+        <SiteIntro
+          icon={Equals}
+          label={m['site.selfHost.sameLabel']()}
+          lead={m['site.selfHost.sameLead']()}
+          rest={m['site.selfHost.sameRest']()}
+        />
+        <ul className={cn(HOMEPAGE_INSET_CLASS, SITE_SELF_HOST_PAIR_CLASS)}>
+          <li className="grid min-w-0">
+            <StripCard
+              ticks
+              label={m['site.selfHost.sameCloudLabel']()}
+              mark={<Cloud aria-hidden />}
+              title={m['site.selfHost.sameCloudTitle']()}
+            >
+              {m['site.selfHost.sameCloudBody']()}
+            </StripCard>
+          </li>
+          <li className="grid min-w-0">
+            <StripCard
+              ticks
+              tone={FEATURE_TONES.NEUTRAL}
+              label={m['site.selfHost.sameServerLabel']()}
+              mark={<HardDrives aria-hidden />}
+              title={m['site.selfHost.sameServerTitle']()}
+            >
+              {m['site.selfHost.sameServerBody']()}
+            </StripCard>
+          </li>
+        </ul>
+      </HomepageSection>
       <HomepageSection className="bg-border grid gap-px">
         <SiteIntro
           icon={MagnifyingGlass}
