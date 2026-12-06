@@ -5,7 +5,6 @@
 @source '../constants';
 @source '../hooks';
 @source '../lib';
-@source '../config';
 
 @plugin "tailwindcss-animate";
 @plugin "tailwind-scrollbar" {
@@ -48,16 +47,8 @@
   inherits: true;
   initial-value: 0;
 }
-@property --stream-caret {
-  syntax: '<number>';
-  inherits: true;
-  initial-value: 1;
-}
-
 :root {
-  --font-app-sans:
-    'DM Sans Variable', 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui,
-    sans-serif;
+  --font-app-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --font-dm-sans: var(--font-app-sans);
   --font-geist-mono:
     'Geist Mono Variable', 'Geist Mono', ui-monospace, SFMono-Regular, 'SF Mono', Consolas,
@@ -65,11 +56,7 @@
   --font-dm-mono:
     'DM Mono', ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', Menlo,
     monospace;
-  --font-app-serif:
-    'App Title', 'Instrument Serif', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
-  --font-display-serif: var(--font-app-serif);
   --font-app-heading: var(--font-dm-sans);
-  --font-logo: 'App Logo', var(--font-app-sans);
 
   --background: hsl(0 0% 100%);
   --foreground: hsl(240 10% 3.9%);
@@ -479,12 +466,6 @@ html {
   transition: background-color 9999999s step-end 0s;
 }
 
-.display-face {
-  font-family: var(--font-display-serif);
-  letter-spacing: -0.015em;
-  font-weight: 400;
-}
-
 .title-face {
   font-family: var(--font-app-heading);
   letter-spacing: -0.015em;
@@ -497,58 +478,22 @@ html {
   --glass-fill: var(--accent-wash);
 }
 
-.on-panel {
-  --surface: var(--panelLight);
-}
-
-.dark .on-panel {
-  --surface: var(--panelDark);
-}
-
-[data-sidebar='sidebar'],
-.on-panel {
+[data-sidebar='sidebar'] {
   --accent-wash: color-mix(in oklab, var(--accent-solid) 8%, var(--surface));
 }
 
-.dark [data-sidebar='sidebar'],
-.dark .on-panel {
+.dark [data-sidebar='sidebar'] {
   --accent-wash: color-mix(in oklab, var(--accent-solid) 14%, var(--surface));
 }
 
 @supports (color: oklch(from white max(l, 0.5) c h)) {
-  :root:not(.dark) [data-sidebar='sidebar'],
-  :root:not(.dark) .on-panel {
+  :root:not(.dark) [data-sidebar='sidebar'] {
     --accent-wash: color-mix(in oklab, var(--glass-tint) 8%, var(--surface));
   }
 
-  .dark [data-sidebar='sidebar'],
-  .dark .on-panel {
+  .dark [data-sidebar='sidebar'] {
     --accent-wash: color-mix(in oklab, var(--glass-tint) 20%, var(--surface));
   }
-}
-
-.accent-selected {
-  position: relative;
-  background-color: var(--accent-wash);
-}
-
-.accent-selected::before {
-  content: '';
-  position: absolute;
-  inset-block: 20%;
-  inset-inline-start: 0;
-  width: 2px;
-  border-radius: 9999px;
-  background-color: currentColor;
-  pointer-events: none;
-}
-
-[role='menuitem'].accent-selected::before,
-[role='menuitemradio'].accent-selected::before,
-[role='menuitemcheckbox'].accent-selected::before,
-[role='option'].accent-selected::before,
-[role='tab'].accent-selected::before {
-  content: none;
 }
 
 @keyframes nav-swap-in {
@@ -856,22 +801,6 @@ html {
   *[class^='text-'] {
     @apply bg-foreground/20 animate-pulse select-none rounded-md text-transparent;
   }
-
-  .skeleton-bg {
-    @apply bg-foreground/10;
-  }
-
-  .skeleton-div {
-    @apply bg-foreground/20 animate-pulse;
-  }
-}
-
-.ProseMirror {
-  @apply outline-none;
-}
-
-.tiptap p {
-  margin-bottom: 0.3rem;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -1044,33 +973,6 @@ html:has(meta[name='app-host']) [data-provisional-hero] {
   transition-delay: 0ms !important;
 }
 
-@keyframes feature-glow {
-  0%,
-  100% {
-    filter: drop-shadow(0 0 2px color-mix(in oklab, var(--plan-brand, currentColor) 45%, transparent));
-  }
-
-  50% {
-    filter: drop-shadow(0 0 7px color-mix(in oklab, var(--plan-brand, currentColor) 90%, transparent));
-  }
-}
-
-.feature-glow {
-  color: var(--plan-brand, currentColor);
-  filter: drop-shadow(0 0 4px color-mix(in oklab, var(--plan-brand, currentColor) 70%, transparent));
-  animation: feature-glow 2.6s ease-in-out infinite;
-}
-
-[data-animations='off'] .feature-glow {
-  animation: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .feature-glow {
-    animation: none;
-  }
-}
-
 @keyframes usage-rail-drift {
   to {
     background-position-x: 12px;
@@ -1089,52 +991,6 @@ html:has(meta[name='app-host']) [data-provisional-hero] {
 }
 
 [data-animations='off'] .usage-rail-stream {
-  animation: none;
-}
-
-@keyframes stream-caret-blink {
-  0%,
-  100% {
-    --stream-caret: 1;
-  }
-  50% {
-    --stream-caret: 0;
-  }
-}
-
-@keyframes stream-tail-in {
-  from {
-    opacity: 0.2;
-    filter: blur(2px);
-  }
-  to {
-    opacity: 1;
-    filter: blur(0);
-  }
-}
-
-[data-streaming] {
-  animation: stream-caret-blink 1.05s linear infinite;
-}
-
-[data-streaming] .stream-tail {
-  animation: stream-tail-in 200ms ease-out both;
-}
-
-[data-streaming] .stream-caret::after {
-  content: '';
-  display: inline-block;
-  width: 0.32em;
-  height: 0.95em;
-  margin-left: 0.14em;
-  vertical-align: -0.12em;
-  border-radius: 1px;
-  background: currentColor;
-  opacity: var(--stream-caret);
-}
-
-[data-animations='off'] [data-streaming],
-[data-animations='off'] [data-streaming] .stream-tail {
   animation: none;
 }
 

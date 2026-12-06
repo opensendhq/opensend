@@ -56,11 +56,9 @@
     "#ui/components/toggle-group/toggle-group-context": "./components/toggle-group/toggle-group-context.ts"
   },
   "dependencies": {
-    "@fontsource-variable/dm-sans": "5.3.0",
     "@fontsource-variable/geist": "5.3.0",
     "@fontsource-variable/geist-mono": "5.2.6",
     "@fontsource/dm-mono": "5.3.0",
-    "@fontsource/instrument-serif": "5.3.0",
     "@phosphor-icons/react": "2.1.10",
     "@repo/api": "workspace:*",
     "@repo/messages": "workspace:*",
