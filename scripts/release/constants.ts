@@ -18,6 +18,12 @@ export const RELEASE_BRANCH: string = 'main'
 
 export const RELEASE_FOLDER_PREFIX: string = `${PRODUCT_SLUG}-release-`
 
+export const RELEASE_TARBALLS_PREFIX: string = `${PRODUCT_SLUG}-tarballs-`
+
+export const RELEASE_INTERRUPT_SIGNAL: NodeJS.Signals = 'SIGINT'
+
+export const RELEASE_INTERRUPTED_EXIT: number = 130
+
 export const RELEASE_CLI_PACKAGE: string = `${PRODUCT_PACKAGE_PREFIX}cli`
 
 export const RELEASE_CLI_FILE: string = `${PRODUCT_SLUG}.js`
@@ -169,8 +175,8 @@ export const releaseSummary = (
   return [
     '',
     `The release check passed on ${commit}.`,
-    ...(tarballs.sdk ? [`  SDK ${state.sdk.code}: ${tarballs.sdk}`] : []),
-    ...(tarballs.cli ? [`  CLI ${state.cli.code}: ${tarballs.cli}`] : []),
+    ...(!published && tarballs.sdk ? [`  SDK ${state.sdk.code}: ${tarballs.sdk}`] : []),
+    ...(!published && tarballs.cli ? [`  CLI ${state.cli.code}: ${tarballs.cli}`] : []),
     '',
     ...publish,
     '',

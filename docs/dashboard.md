@@ -3494,8 +3494,11 @@ to it edits that entry, since the changelog check refuses an older entry without
    their own in another folder, imports the SDK as an ES module and from CommonJS, typechecks a
    program against it, and runs the CLI. The smoke runs use Node itself, found on the PATH without
    the `node` that `bun run` puts first (that one is Bun), and fail when they find Bun. It ends
-   with the tarballs, the lines that publish them, the tags and one push that names them. No hook
-   runs it.
+   with the tarballs, the lines that publish them, the tags and one push that names them. Its
+   clone and its smoke project are removed when it ends, however it ends (Ctrl+C included): a
+   check that passes keeps only its tarballs, in a small folder of their own, for a publish by
+   hand, and a publish keeps nothing. Until 2026-12-07 every run left its clone behind, 16 GB by
+   then. No hook runs it.
 4. The owner publishes. `bun run release:publish sdk` (or `cli`, or nothing for both) runs the same
    check and then publishes the tarballs it built, the SDK first, through a temporary npm config that
    reads `NPM_TOKEN` from the envless project `sdk` (environment `prod`). The file holds

@@ -32,6 +32,9 @@ import {
   RELEASE_SMOKE_TYPES,
   RELEASE_SMOKE_TYPES_FILE,
   RELEASE_STATE_FOLDER,
+  RELEASE_TARBALLS_PREFIX,
+  RELEASE_INTERRUPT_SIGNAL,
+  RELEASE_INTERRUPTED_EXIT,
   RELEASE_TOKEN_REFUSED,
   RELEASE_WHOAMI,
   RELEASE_STATE_SCRIPT,
@@ -74,9 +77,16 @@ if (publishing && !(process.env[RELEASE_NPM_TOKEN_ENV] ?? '').trim()) {
   process.exit(1)
 }
 
+const leftovers = new Set<string>()
+process.on('exit', () => {
+  for (const path of leftovers) rmSync(path, { recursive: true, force: true })
+})
+process.on(RELEASE_INTERRUPT_SIGNAL, () => process.exit(RELEASE_INTERRUPTED_EXIT))
+
 const npmrc = publishing
   ? join(mkdtempSync(join(tmpdir(), RELEASE_NPMRC_PREFIX)), RELEASE_NPMRC_FILE)
   : null
+if (npmrc) leftovers.add(dirname(npmrc))
 const anonymous = npmrc ? join(dirname(npmrc), RELEASE_ANONYMOUS_NPMRC) : null
 if (npmrc && anonymous) {
   writeFileSync(npmrc, RELEASE_NPMRC_LINE, { mode: RELEASE_NPMRC_MODE })
@@ -136,6 +146,7 @@ const commit = run(
   '',
 ).trim()
 const folder = mkdtempSync(join(tmpdir(), RELEASE_FOLDER_PREFIX))
+leftovers.add(folder)
 run({ label: 'Clone it', command: ['git', 'clone', '--quiet', '--no-checkout', root, folder], folder: root }, '')
 run({ label: 'Check it out', command: ['git', 'checkout', '--quiet', '--detach', commit], folder }, '')
 for (const step of RELEASE_SETUP_STEPS) run(step, folder)
@@ -160,11 +171,14 @@ if (Date.parse(state.securityExpires) - Date.now() < SECURITY_TXT_RENEW_DAYS * R
 }
 for (const step of RELEASE_CHECK_STEPS) run(step, folder)
 
+const tarballFolder = mkdtempSync(join(tmpdir(), RELEASE_TARBALLS_PREFIX))
+leftovers.add(tarballFolder)
 const tarballs: ReleasePacked = {
-  sdk: sdk ? packed('Pack the SDK', join(folder, RELEASE_SDK_FOLDER, RELEASE_PACKAGE_FOLDER), folder) : null,
-  cli: cli ? packed('Pack the CLI', join(folder, RELEASE_CLI_FOLDER, RELEASE_PACKAGE_FOLDER), folder) : null,
+  sdk: sdk ? packed('Pack the SDK', join(folder, RELEASE_SDK_FOLDER, RELEASE_PACKAGE_FOLDER), tarballFolder) : null,
+  cli: cli ? packed('Pack the CLI', join(folder, RELEASE_CLI_FOLDER, RELEASE_PACKAGE_FOLDER), tarballFolder) : null,
 }
 const smoke = mkdtempSync(join(tmpdir(), RELEASE_SMOKE_PREFIX))
+leftovers.add(smoke)
 writeFileSync(join(smoke, RELEASE_MANIFEST_FILE), RELEASE_SMOKE_MANIFEST)
 writeFileSync(join(smoke, RELEASE_SMOKE_TYPES_FILE), RELEASE_SMOKE_TYPES)
 const installed = [tarballs.sdk, tarballs.cli].flatMap((tarball) => (tarball ? [tarball] : []))
@@ -216,7 +230,7 @@ const published = (
 if (publishing && npmrc && anonymous) {
   if (tarballs.sdk) published('SDK', tarballs.sdk, PRODUCT_PACKAGE, state.sdk.code, npmrc, anonymous)
   if (tarballs.cli) published('CLI', tarballs.cli, RELEASE_CLI_PACKAGE, state.cli.code, npmrc, anonymous)
-  rmSync(dirname(npmrc), { recursive: true, force: true })
 }
 
 console.log(releaseSummary(commit, state, tarballs, publishing).join('\n'))
+if (!publishing) leftovers.delete(tarballFolder)
