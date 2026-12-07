@@ -184,7 +184,16 @@ https. The panel's Worker holds no secret.
   Every `deploy` script runs the split check before it ships, and the two admin ones run the smoke
   check after, because Workers Builds waits for neither the hook nor anything else.
 
-## Hosting: what the owner does once
+## Hosting
+
+Live since 2026-12-07. The owner created both Workers in the dashboard and connected them to the
+repository, and both addresses were attached through the Cloudflare API that morning. The first
+`bun run admin:smoke` from outside passed all 56 checks, and the owner signed in the same hour.
+The panel's build was first connected to `opensendhq/opensend`, the public repository with only a
+README, and failed with `cd: can't cd to apps/admin`: every build of this product comes from
+`opensendhq/os`.
+
+The settings, for a rebuild from nothing:
 
 1. **Workers Builds for the admin API.** In Workers and Pages, create an application from the
    repository: `opensendhq/os`, branch `main`, name `opensend-api-admin`, root directory `/`, no
@@ -194,7 +203,8 @@ https. The panel's Worker holds no secret.
 2. **Workers Builds for the panel**: the same, with the name `opensend-admin` and the deploy
    command `cd apps/admin && bun run deploy`. Its build reads only `VITE_PUBLIC_ADMIN_BACKEND_URL`
    from the `prod` environment of `web`.
-3. **Build watch paths**, so a push builds only what it changes:
+3. **Build watch paths** (not set yet, so every push builds both), so a push builds only what it
+   changes:
    - `opensend-api-admin` includes `apps/api/*`, `packages/sdk/*`, `packages/tsconfig/*`,
      `scripts/*`, `package.json`, `bun.lock` and `bunfig.toml`, and excludes `apps/api/test/*` and
      `*.md`.
