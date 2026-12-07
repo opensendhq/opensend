@@ -1,5 +1,10 @@
-import type { FeatureTones, StickerTilts, ToneTagSizes } from '#ui/types/interfaces/tones'
-import type { StickerTilt, ToneTagSize } from '#ui/types/types/tones'
+import type {
+  FeatureTones,
+  StepListSizes,
+  StickerTilts,
+  ToneTagSizes,
+} from '#ui/types/interfaces/tones'
+import type { StepListSize, StickerTilt, ToneTagSize } from '#ui/types/types/tones'
 
 export const FEATURE_TONES: FeatureTones = {
   NEUTRAL: 'neutral',
@@ -149,3 +154,38 @@ export const STEP_LIST_NUMBER_WIDTH: number = 2
 export const STEP_LIST_NUMBER_PAD: string = '0'
 
 export const STEP_LIST_MS_PER_SECOND: number = 1000
+
+export const STEP_LIST_SIZES: StepListSizes = {
+  DEFAULT: 'default',
+  COMPACT: 'compact',
+}
+
+export const STEP_LIST_ITEM_CLASSES: Record<StepListSize, string> = {
+  [STEP_LIST_SIZES.DEFAULT]: 'px-6 py-6 sm:px-10 lg:px-16',
+  [STEP_LIST_SIZES.COMPACT]: 'px-4 py-3.5 sm:px-5',
+}
+
+export const STEP_LIST_NUMBER_CLASSES: Record<StepListSize, string> = {
+  [STEP_LIST_SIZES.DEFAULT]: 'w-6 text-[13px]',
+  [STEP_LIST_SIZES.COMPACT]: 'w-5 text-xs',
+}
+
+export const STEP_LIST_TITLE_CLASSES: Record<StepListSize, string> = {
+  [STEP_LIST_SIZES.DEFAULT]: 'text-[21px] leading-7 tracking-[-0.02em]',
+  [STEP_LIST_SIZES.COMPACT]: 'text-[15px] leading-6',
+}
+
+export const STEP_LIST_ICON_CLASSES: Record<StepListSize, string> = {
+  [STEP_LIST_SIZES.DEFAULT]: 'size-5',
+  [STEP_LIST_SIZES.COMPACT]: 'size-4',
+}
+
+export const STEP_LIST_DESCRIPTION_CLASSES: Record<StepListSize, string> = {
+  [STEP_LIST_SIZES.DEFAULT]: 'pl-10 text-[15px] leading-6',
+  [STEP_LIST_SIZES.COMPACT]: 'pl-9 text-sm leading-6',
+}
+
+export const STEP_LIST_SENTENCE_CLASSES: Record<StepListSize, string> = {
+  [STEP_LIST_SIZES.DEFAULT]: 'max-w-[38ch] pt-2',
+  [STEP_LIST_SIZES.COMPACT]: 'pt-1',
+}

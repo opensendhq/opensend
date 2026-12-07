@@ -78,6 +78,9 @@ const textOf = (block: DocsBlock): string[] => {
     return block.items
   }
   if (block.kind === DOCS_BLOCK_KINDS.TABLE) return [...block.head, ...block.rows.flat()]
+  if (block.kind === DOCS_BLOCK_KINDS.WALKTHROUGH) {
+    return block.steps.flatMap((step) => [step.title, step.text])
+  }
   return []
 }
 

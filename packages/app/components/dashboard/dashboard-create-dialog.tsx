@@ -1,5 +1,6 @@
 import { DashboardCreateFieldRow } from '@/components/dashboard/dashboard-create-field'
 import {
+  DASHBOARD_CREATE_CANCEL,
   DASHBOARD_FIELD_KINDS,
   DASHBOARD_FIELD_NONE,
   DASHBOARD_MORE_FIELDS_LABEL,
@@ -99,10 +100,15 @@ export function DashboardCreateDialog({
           <>
             <DialogClose asChild>
               <Button type="button" variant="ghost">
-                Cancel
+                {DASHBOARD_CREATE_CANCEL}
               </Button>
             </DialogClose>
-            <Button type="submit" defaultAction disabled={!ready || busy}>
+            <Button
+              type="submit"
+              defaultAction
+              data-demo="create-submit"
+              disabled={!ready || busy}
+            >
               {submitLabel}
             </Button>
           </>

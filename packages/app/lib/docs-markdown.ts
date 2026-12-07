@@ -25,6 +25,7 @@ import {
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DOCS_LINKS, docsResourcePath } from '@/constants/docs-nav'
 import { DOCS_PAGE_START } from '@/constants/docs-pages-start'
+import { DOCS_SCENE_LABELS } from '@/constants/docs-scenes'
 import {
   docsFaceMethodOf,
   docsFaceOf,
@@ -35,7 +36,7 @@ import {
   docsReturnsNote,
 } from '@/lib/docs'
 import { docsViewTable } from '@/lib/docs-views'
-import type { DocsPage, DocsSection } from '@/types/interfaces/docs'
+import type { DocsPage, DocsSection, DocsWalkthroughBlock } from '@/types/interfaces/docs'
 import type { DocsBlock, DocsFace, DocsView } from '@/types/types/docs'
 import type {
   DashboardDocsField,
@@ -120,6 +121,18 @@ const view = (name: DocsView, origin: string): string => {
   return table(head, links ? linkedFirst(rows, links, origin) : rows, origin)
 }
 
+const walkthrough = (
+  item: DocsWalkthroughBlock,
+  origin: string,
+  links: Record<string, string>,
+): string =>
+  item.steps
+    .map(
+      (step, index) =>
+        `${index + 1}. ${step.title}: ${docsLinked(step.text, origin, links)}\n   ${m['docs.walkthrough.picture']({ label: DOCS_SCENE_LABELS[step.scene]() })}`,
+    )
+    .join('\n')
+
 const block = (
   item: DocsBlock,
   origin: string,
@@ -140,6 +153,7 @@ const block = (
   if (item.kind === DOCS_BLOCK_KINDS.SAMPLES) return samples(item.samples)
   if (item.kind === DOCS_BLOCK_KINDS.NOTE) return `> ${docsLinked(item.text, origin, links)}`
   if (item.kind === DOCS_BLOCK_KINDS.TABLE) return table(item.head, item.rows, origin, links)
+  if (item.kind === DOCS_BLOCK_KINDS.WALKTHROUGH) return walkthrough(item, origin, links)
   return view(item.view, origin)
 }
 

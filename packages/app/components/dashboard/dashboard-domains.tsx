@@ -8,6 +8,16 @@ import {
   dashboardEmpty,
 } from '@/constants/dashboard-lists'
 import { DASHBOARD_DOMAIN_COLUMNS, DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
+import {
+  DASHBOARD_DOMAIN_ADD_DESCRIPTION,
+  DASHBOARD_DOMAIN_ADD_TITLE,
+  DASHBOARD_DOMAINS_DESCRIPTION,
+  DASHBOARD_DOMAINS_REGION_LABEL,
+  DASHBOARD_DOMAINS_SEARCH_LABEL,
+  DASHBOARD_DOMAINS_SEARCH_PLACEHOLDER,
+  DASHBOARD_DOMAINS_STATUS_LABEL,
+} from '@/constants/dashboard-domain-copy'
+import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
 import { DASHBOARD_DOMAIN_STATUSES, DASHBOARD_REGIONS } from '@repo/api/constants/dashboard-sets'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
@@ -78,14 +88,15 @@ export function DashboardDomains() {
 
   return (
     <ShellPage
-      title="Domains"
-      description="Send from your own verified domains."
+      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.DOMAINS]}
+      description={DASHBOARD_DOMAINS_DESCRIPTION}
       contentLabel="Results"
       actions={
         <>
           <DashboardExportMenu exporter={exporter} />
           <DashboardKeyAction
             screen={DASHBOARD_SCREENS.DOMAINS}
+            data-demo="add-domain"
             onClick={() => setCreating(true)}
           />
         </>
@@ -95,18 +106,18 @@ export function DashboardDomains() {
           <SearchField
             value={rows.query}
             onChange={rows.setQuery}
-            aria-label="Search domains"
-            placeholder="Search by domain"
+            aria-label={DASHBOARD_DOMAINS_SEARCH_LABEL}
+            placeholder={DASHBOARD_DOMAINS_SEARCH_PLACEHOLDER}
             className={SEARCH_TOOLBAR_CLASS}
           />
           <DashboardFilterSelect
-            label="Status"
+            label={DASHBOARD_DOMAINS_STATUS_LABEL}
             value={status}
             onValueChange={rows.first(setStatus)}
             options={DASHBOARD_DOMAIN_STATUS_FILTERS}
           />
           <DashboardFilterSelect
-            label="Region"
+            label={DASHBOARD_DOMAINS_REGION_LABEL}
             value={region}
             onValueChange={rows.first(setRegion)}
             options={DASHBOARD_REGION_FILTERS}
@@ -132,10 +143,10 @@ export function DashboardDomains() {
       <DashboardCreateDialog
         open={creating}
         onOpenChange={setCreating}
-        title="Add domain"
-        description="You verify it with DNS records next."
+        title={DASHBOARD_DOMAIN_ADD_TITLE}
+        description={DASHBOARD_DOMAIN_ADD_DESCRIPTION}
         fields={DASHBOARD_DOMAIN_FIELDS}
-        submitLabel="Add domain"
+        submitLabel={DASHBOARD_DOMAIN_ADD_TITLE}
         onCreate={(values) =>
           create.mutateAsync({
             name: values.domain ?? '',

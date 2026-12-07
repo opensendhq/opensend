@@ -190,6 +190,8 @@ export const DASHBOARD_FIELD_NONE: string = 'none'
 
 export const DASHBOARD_MORE_FIELDS_LABEL: string = 'More options'
 
+export const DASHBOARD_CREATE_CANCEL: string = 'Cancel'
+
 export const DASHBOARD_PAIR_LINES: RegExp = /\n+/
 
 export const DASHBOARD_PAIR_LIST: RegExp = /[\s,]+/

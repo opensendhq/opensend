@@ -6,6 +6,9 @@ import type {
   DocsListBlock,
   DocsNoteBlock,
   DocsSamplesBlock,
+  DocsSceneFocus,
+  DocsSceneMarks,
+  DocsScenes,
   DocsSearchKinds,
   DocsStepsBlock,
   DocsSurfaces,
@@ -15,6 +18,7 @@ import type {
   DocsTextBlock,
   DocsViewBlock,
   DocsViews,
+  DocsWalkthroughBlock,
 } from '@/types/interfaces/docs'
 
 export type DocsBlockKind = DocsBlockKinds[keyof DocsBlockKinds]
@@ -33,6 +37,16 @@ export type DocsSearchKind = DocsSearchKinds[keyof DocsSearchKinds]
 
 export type DocsTesterAuth = DocsTesterAuths[keyof DocsTesterAuths]
 
+export type DocsScene = DocsScenes[keyof DocsScenes]
+
+export type DocsSceneMark = DocsSceneMarks[keyof DocsSceneMarks]
+
+export type DocsSceneDomainsProps = DocsSceneFocus
+
+export type DocsSceneDomainsPageProps = DocsSceneFocus
+
+export type DocsSceneDomainAddProps = DocsSceneFocus
+
 export type DocsBlock =
   | DocsTextBlock
   | DocsListBlock
@@ -42,3 +56,4 @@ export type DocsBlock =
   | DocsNoteBlock
   | DocsTableBlock
   | DocsViewBlock
+  | DocsWalkthroughBlock

@@ -3834,7 +3834,8 @@ world. A method that only a signed-in person may call is marked so, and the test
 is refused there.
 
 The prose lives in typed constants, `packages/app/constants/docs-pages-*.ts`, as blocks (text,
-list, steps, code, samples, note, table, view) that `components/docs/docs-blocks.tsx` draws. A
+list, steps, code, samples, note, table, view, walkthrough) that `components/docs/docs-blocks.tsx`
+draws. A
 number in the prose is read from the API's constants and an example from the generated files, so
 neither can go stale. In text, backticks make code and `<page>words</page>` links to a page
 (`DOCS_LINKS` in `constants/docs-nav.ts`). The chrome (labels, table heads, everything the tester
@@ -3842,6 +3843,26 @@ says) is in `en.json` under `docs`. A new folder that holds Tailwind classes for
 a `@source` line in `apps/web/app/app.css`. A new page of prose is a constant in
 `docs-pages-*.ts` and one entry in a list of `constants/docs-nav.ts`: the sidebar, the pager and
 the search follow.
+
+**Walkthroughs.** On 2026-12-07 the owner asked for guides that show the real screens while they
+explain them, on the Domains guide first so he can judge the look before the rest. A
+walkthrough, `docsWalkthrough(label, tone, ...steps)`, is a picture on the feature's stage
+(`FigureStage`) over numbered steps (`StepList` at its compact size). Each step names a scene and
+a mark:
+
+- **A scene** (`DOCS_SCENES`, drawn by `DocsWalkthroughPicture`) is a screen of the dashboard
+  rebuilt from the components, columns and copy that screen uses, with sample rows, inside an
+  inert `SiteWindow` of a fixed height, so the page does not move when the step changes. A key
+  action is drawn with `bind={false}`, so no shortcut of the dashboard fires on a docs page, and a
+  dialog is `DialogFrame` inside a `Dialog` root with no portal and no scrim of its own. The
+  screens' sentences are constants both sides read (`constants/dashboard-domain-copy.ts`), so a
+  picture never says something the screen does not.
+- **A mark** (`DOCS_SCENE_MARKS`) rings the control to press and shows the number of its step. Its
+  value is the `data-demo` attribute of that control on the real screen, and
+  `test/docs-walkthrough.test.ts` in `apps/api` fails when the dashboard no longer has it.
+- The first step is open when the page is built, so the picture is in the HTML. The Markdown twin
+  lists the steps with the label of each picture, and the search and the blog's word count read
+  the steps.
 
 After changing a method, a description, a sample, an error, a scope or a snippet:
 

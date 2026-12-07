@@ -4,6 +4,17 @@ import {
   DASHBOARD_PAGE_STACK_CLASS,
 } from '@/constants/dashboard-live'
 import { DASHBOARD_RECORD_COLUMNS, DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
+import {
+  DASHBOARD_DOMAIN_CHECK_AGAIN,
+  DASHBOARD_DOMAIN_DESCRIPTION,
+  DASHBOARD_DOMAIN_EYEBROW,
+  DASHBOARD_DOMAIN_NO_RECORDS,
+  DASHBOARD_DOMAIN_RECORDS_DESCRIPTION,
+  DASHBOARD_DOMAIN_RECORDS_EMPTY,
+  DASHBOARD_DOMAIN_RECORDS_MISSING,
+  DASHBOARD_DOMAIN_RECORDS_TITLE,
+  DASHBOARD_DOMAIN_TITLE_CLASS,
+} from '@/constants/dashboard-domain-copy'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { SettingsSection } from '@repo/ui/components/settings/settings-section'
 import { DASHBOARD_DOMAIN_STATUSES } from '@repo/api/constants/dashboard-sets'
@@ -62,17 +73,6 @@ export function DashboardDomain() {
     }),
   )
 
-  if (domain.isError) {
-    return (
-      <DashboardMissing
-        eyebrow="Domain"
-        description="This domain could not be loaded."
-        backHref={dashboardPath(DASHBOARD_SCREENS.DOMAINS)}
-        onRetry={() => void domain.refetch()}
-      />
-    )
-  }
-
   const [removing, setRemoving] = useState(false)
   const remove = useMutation(
     api.domains.remove.mutationOptions({
@@ -86,16 +86,27 @@ export function DashboardDomain() {
     }),
   )
 
+  if (domain.isError) {
+    return (
+      <DashboardMissing
+        eyebrow={DASHBOARD_DOMAIN_EYEBROW}
+        description="This domain could not be loaded."
+        backHref={dashboardPath(DASHBOARD_SCREENS.DOMAINS)}
+        onRetry={() => void domain.refetch()}
+      />
+    )
+  }
+
   const data = domain.data
   const look = data ? DASHBOARD_DOMAIN_LOOKS[data.status] : null
   const settled = data?.status === DASHBOARD_DOMAIN_STATUSES.VERIFIED
 
   return (
     <ShellPage
-      eyebrow="Domain"
-      description="DNS records, tracking and verification history."
+      eyebrow={DASHBOARD_DOMAIN_EYEBROW}
+      description={DASHBOARD_DOMAIN_DESCRIPTION}
       title={
-        <span className="flex flex-wrap items-center gap-3">
+        <span className={DASHBOARD_DOMAIN_TITLE_CLASS}>
           {data?.name ?? DASHBOARD_LOADING_TITLE}
           {look ? <Badge variant={look.badge}>{look.label}</Badge> : null}
         </span>
@@ -104,11 +115,12 @@ export function DashboardDomain() {
         <Button
           size="sm"
           variant="outline"
+          data-demo="check-domain"
           disabled={!data || verify.isPending}
           onClick={() => verify.mutate({ id })}
         >
           <ArrowsClockwise />
-          Check again
+          {DASHBOARD_DOMAIN_CHECK_AGAIN}
         </Button>
       }
     >
@@ -116,21 +128,21 @@ export function DashboardDomain() {
         {data && !settled ? (
           <Notice tone="warn" icon={Info}>
             {data.records.length === 0
-              ? 'No sending provider is connected yet, so this domain has no records to publish.'
-              : 'Some records have not been found yet. Mail may land in spam until every record verifies.'}
+              ? DASHBOARD_DOMAIN_NO_RECORDS
+              : DASHBOARD_DOMAIN_RECORDS_MISSING}
           </Notice>
         ) : null}
-        <div>
+        <div data-demo="dns-records">
           <SectionHeading
-            title="DNS records"
-            description="Add these at your DNS provider. The copy button takes the whole value."
+            title={DASHBOARD_DOMAIN_RECORDS_TITLE}
+            description={DASHBOARD_DOMAIN_RECORDS_DESCRIPTION}
           />
           <DataTable
             items={data?.records.map(recordRowOf)}
             columns={DASHBOARD_RECORD_COLUMNS}
             itemKey={(row) => row.id}
             isLoading={domain.isPending}
-            empty={{ title: 'No records yet' }}
+            empty={{ title: DASHBOARD_DOMAIN_RECORDS_EMPTY }}
           />
         </div>
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">

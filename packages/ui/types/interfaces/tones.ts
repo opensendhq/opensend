@@ -1,4 +1,4 @@
-import type { FeatureTone, StickerTilt, ToneTagSize } from '#ui/types/types/tones'
+import type { FeatureTone, StepListSize, StickerTilt, ToneTagSize } from '#ui/types/types/tones'
 import type { SegmentedTabItem } from '#ui/types/types/ui'
 import type { IconWeight } from '@phosphor-icons/react'
 import type { ComponentType, ReactNode } from 'react'
@@ -19,6 +19,11 @@ export interface ToneIconProps {
 export interface ToneTagSizes {
   SM: 'sm'
   MD: 'md'
+}
+
+export interface StepListSizes {
+  DEFAULT: 'default'
+  COMPACT: 'compact'
 }
 
 export interface StickerTilts {
@@ -68,6 +73,7 @@ export interface StepListProps {
   playing?: boolean
   duration?: number
   tone?: FeatureTone
+  size?: StepListSize
   className?: string
 }
 

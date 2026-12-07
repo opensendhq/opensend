@@ -97,6 +97,11 @@ export interface DashboardRecord {
   statusLabel: string
 }
 
+export interface DashboardRecordValueProps {
+  value: string
+  reveal?: boolean
+}
+
 export interface DashboardKey {
   id: string
   name: string

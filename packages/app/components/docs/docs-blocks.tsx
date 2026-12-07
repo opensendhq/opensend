@@ -1,5 +1,6 @@
 import { DocsText } from '@/components/docs/docs-text'
 import { DocsView } from '@/components/docs/docs-view'
+import { DocsWalkthrough } from '@/components/docs/docs-walkthrough'
 import {
   DOCS_BLOCK_KINDS,
   DOCS_LANGUAGE_LABELS,
@@ -78,6 +79,9 @@ const drawn = (block: DocsBlock, links?: Record<string, string>): ReactNode => {
         cell={(value) => <DocsText text={value} links={links} />}
       />
     )
+  }
+  if (block.kind === DOCS_BLOCK_KINDS.WALKTHROUGH) {
+    return <DocsWalkthrough block={block} links={links} />
   }
   return <DocsView view={block.view} />
 }

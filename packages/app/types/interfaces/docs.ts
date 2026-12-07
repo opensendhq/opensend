@@ -2,6 +2,8 @@ import type {
   DocsBlock,
   DocsFace,
   DocsFieldPlace,
+  DocsScene,
+  DocsSceneMark,
   DocsSearchKind,
   DocsTab,
   DocsTesterAuth,
@@ -17,6 +19,7 @@ import type {
 import type { CodeSample } from '@repo/ui/types/interfaces/code-samples'
 import type { ResponsiveTableGroup } from '@repo/ui/types/interfaces/ui'
 import type { Language } from '@repo/ui/types/types/docs'
+import type { FeatureTone } from '@repo/ui/types/types/tones'
 import type { ReactNode } from 'react'
 
 export interface DocsBlockKinds {
@@ -28,6 +31,29 @@ export interface DocsBlockKinds {
   NOTE: 'note'
   TABLE: 'table'
   VIEW: 'view'
+  WALKTHROUGH: 'walkthrough'
+}
+
+export interface DocsScenes {
+  DOMAINS: 'domains'
+  DOMAIN_ADD: 'domain-add'
+  DOMAIN_PENDING: 'domain-pending'
+  DOMAIN_VERIFIED: 'domain-verified'
+}
+
+export interface DocsSceneMarks {
+  ADD_DOMAIN: 'add-domain'
+  CREATE_SUBMIT: 'create-submit'
+  DNS_RECORDS: 'dns-records'
+  CHECK_DOMAIN: 'check-domain'
+}
+
+export interface DocsWalkthroughStep {
+  id: string
+  title: string
+  text: string
+  scene: DocsScene
+  mark: DocsSceneMark
 }
 
 export interface DocsViews {
@@ -90,6 +116,37 @@ export interface DocsTableBlock {
 export interface DocsViewBlock {
   kind: DocsBlockKinds['VIEW']
   view: DocsView
+}
+
+export interface DocsWalkthroughBlock {
+  kind: DocsBlockKinds['WALKTHROUGH']
+  label: string
+  tone: FeatureTone
+  steps: DocsWalkthroughStep[]
+}
+
+export interface DocsWalkthroughProps {
+  block: DocsWalkthroughBlock
+  links?: Record<string, string>
+}
+
+export interface DocsSceneFocus {
+  mark: DocsSceneMark
+  step: number
+}
+
+export interface DocsWalkthroughPictureProps extends DocsSceneFocus {
+  scene: DocsScene
+}
+
+export interface DocsWalkthroughMarkProps extends DocsSceneFocus {
+  id: DocsSceneMark
+  className?: string
+  children: ReactNode
+}
+
+export interface DocsSceneDomainProps extends DocsSceneFocus {
+  verified: boolean
 }
 
 export interface DocsSection {

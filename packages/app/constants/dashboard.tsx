@@ -1,3 +1,4 @@
+import { DashboardRecordValue } from '@/components/dashboard/dashboard-record-value'
 import type { DesignSystemOption } from '@/types/interfaces/design-system'
 import type { DesignSystemDashboardScreen, DashboardDomainItem, DashboardKey, DashboardLog, DashboardPanels, DashboardReceivedRow, DashboardRecord, DashboardScreens, DashboardSettingsTabs } from '@/types/interfaces/dashboard'
 import type { DashboardAppPath, DashboardScreen, DashboardSettingsTab } from '@/types/types/dashboard'
@@ -6,7 +7,6 @@ import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { DASHBOARD_MODES } from '@repo/api/constants/dashboard-sets'
 import { fillPath } from '@repo/api/constants/paths'
 import { Badge } from '@repo/ui/components/badge'
-import { CopyButton } from '@repo/ui/components/copy-button'
 import { MethodTag } from '@repo/ui/components/method-tag'
 import { ICON_TILE_SIZES, TIMELINE_TONES } from '@repo/ui/constants/shell'
 import { DATA_CELL_KINDS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
@@ -371,12 +371,7 @@ export const DASHBOARD_RECORD_COLUMNS: DataColumn<DashboardRecord>[] = [
     header: 'Value',
     kind: DATA_CELL_KINDS.MONO,
     width: 'w-[38%]',
-    cell: (row) => (
-      <span className="flex min-w-0 items-center gap-1">
-        <span className="min-w-0 truncate">{row.value}</span>
-        <CopyButton value={row.value} />
-      </span>
-    ),
+    cell: (row) => <DashboardRecordValue value={row.value} />,
   },
   {
     id: 'priority',

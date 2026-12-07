@@ -12,8 +12,10 @@ import {
   docsTable,
   docsText,
   docsView,
+  docsWalkthrough,
 } from '@/constants/docs'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { DASHBOARD_RECIPIENTS_MAX } from '@repo/api/constants/dashboard'
 import {
@@ -53,6 +55,7 @@ const MS_PER_SECOND: number = 1_000
 
 const spanOf = (ms: number): string =>
   ms % MS_PER_HOUR === 0 ? `${ms / MS_PER_HOUR} h` : `${ms / MS_PER_MINUTE} min`
+import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
 export const DOCS_RETRY_WAITS: string = DASHBOARD_WEBHOOK_BACKOFF_MS.map(spanOf).join(', ')
 
@@ -249,6 +252,45 @@ export const DOCS_PAGE_DOMAINS: DocsPage = {
   title: 'Domains',
   lede: 'A domain is where your mail comes from. It can send once its DNS records are published and checked.',
   sections: [
+    {
+      id: 'dashboard',
+      title: 'In the dashboard',
+      blocks: [
+        docsText('Four steps add a domain without code. Choose a step to see its screen.'),
+        docsWalkthrough(
+          'Add a domain in the dashboard',
+          FEATURE_TONES.BLUE,
+          {
+            id: 'open',
+            title: 'Open Domains',
+            text: 'Open Domains in the sidebar, then press Add domain or `N`.',
+            scene: DOCS_SCENES.DOMAINS,
+            mark: DOCS_SCENE_MARKS.ADD_DOMAIN,
+          },
+          {
+            id: 'name',
+            title: 'Name the domain',
+            text: 'Type the domain, such as `mail.example.com`, choose the region it sends from and press Enter. A subdomain keeps the reputation of your sending apart from your main domain.',
+            scene: DOCS_SCENES.DOMAIN_ADD,
+            mark: DOCS_SCENE_MARKS.CREATE_SUBMIT,
+          },
+          {
+            id: 'publish',
+            title: 'Publish the records',
+            text: 'The domain opens with its DNS records. Add each one at your DNS provider with its type, host and value. The copy button beside a value takes all of it.',
+            scene: DOCS_SCENES.DOMAIN_PENDING,
+            mark: DOCS_SCENE_MARKS.DNS_RECORDS,
+          },
+          {
+            id: 'verify',
+            title: 'Verify it',
+            text: 'Once the records are published, press Check again. DNS can take a while to spread. When every record is found, the domain is Verified and can send.',
+            scene: DOCS_SCENES.DOMAIN_VERIFIED,
+            mark: DOCS_SCENE_MARKS.CHECK_DOMAIN,
+          },
+        ),
+      ],
+    },
     {
       id: 'add',
       title: 'Add a domain',

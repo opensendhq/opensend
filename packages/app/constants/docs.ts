@@ -18,6 +18,8 @@ import type {
   DocsTextBlock,
   DocsViewBlock,
   DocsViews,
+  DocsWalkthroughBlock,
+  DocsWalkthroughStep,
 } from '@/types/interfaces/docs'
 import type { DocsFace, DocsFieldPlace, DocsView } from '@/types/types/docs'
 import {
@@ -32,6 +34,7 @@ import { CODE_LANGUAGES } from '@repo/ui/constants/docs'
 import type { CodeSample } from '@repo/ui/types/interfaces/code-samples'
 import type { CodeSampleLanguage } from '@repo/ui/types/types/code-samples'
 import type { Language } from '@repo/ui/types/types/docs'
+import type { FeatureTone } from '@repo/ui/types/types/tones'
 
 export const DOCS_BLOCK_KINDS: DocsBlockKinds = {
   TEXT: 'text',
@@ -42,6 +45,7 @@ export const DOCS_BLOCK_KINDS: DocsBlockKinds = {
   NOTE: 'note',
   TABLE: 'table',
   VIEW: 'view',
+  WALKTHROUGH: 'walkthrough',
 }
 
 export const DOCS_VIEWS: DocsViews = {
@@ -405,6 +409,12 @@ export const docsTable = (label: string, head: string[], rows: string[][]): Docs
 })
 
 export const docsView = (view: DocsView): DocsViewBlock => ({ kind: DOCS_BLOCK_KINDS.VIEW, view })
+
+export const docsWalkthrough = (
+  label: string,
+  tone: FeatureTone,
+  ...steps: DocsWalkthroughStep[]
+): DocsWalkthroughBlock => ({ kind: DOCS_BLOCK_KINDS.WALKTHROUGH, label, tone, steps })
 
 export const docsMethodNamed = (name: string): DashboardDocsMethod | undefined =>
   Object.values(DOCS_METHODS)

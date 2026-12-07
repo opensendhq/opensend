@@ -39,6 +39,9 @@ const blockText = (block: DocsBlock): string => {
   }
   if (block.kind === DOCS_BLOCK_KINDS.TABLE) return block.rows.flat().join(' ')
   if (block.kind === DOCS_BLOCK_KINDS.CODE) return block.code
+  if (block.kind === DOCS_BLOCK_KINDS.WALKTHROUGH) {
+    return block.steps.map((step) => `${step.title} ${step.text}`).join(' ')
+  }
   return ''
 }
 
