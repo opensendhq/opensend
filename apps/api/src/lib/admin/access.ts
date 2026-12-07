@@ -11,10 +11,10 @@ import type { AdminErrorCode } from '#api/types/types/admin-contract'
 
 const log = createLog(ADMIN_LOG_SCOPE)
 
-const isLocalPanel = (appOrigin: string | null): boolean => {
-  if (!appOrigin) return false
+const isLoopback = (address: string | null): boolean => {
+  if (!address) return false
   try {
-    const { protocol, hostname } = new URL(appOrigin)
+    const { protocol, hostname } = new URL(address)
     return protocol === ADMIN_LOCAL_PROTOCOL && ADMIN_LOCAL_HOSTNAMES.includes(hostname)
   } catch {
     return false
@@ -25,7 +25,7 @@ export const adminAccessRefusal = async (
   request: Request,
   appOrigin: string | null,
 ): Promise<AdminErrorCode | null> => {
-  if (isLocalPanel(appOrigin)) return null
+  if (isLoopback(appOrigin) && isLoopback(request.url)) return null
   const token = request.headers.get(ADMIN_ACCESS_APPLICATION.TOKEN_HEADER)
   try {
     if (token && (await verifyAdminAccessToken(token))) return null

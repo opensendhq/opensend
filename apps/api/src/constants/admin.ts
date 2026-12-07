@@ -32,6 +32,7 @@ export const ADMIN_LOG_EVENTS: AdminLogEvents = {
   CODE_NOT_ADMIN: 'sign_in_code_refused_not_admin',
   CODE_CAPPED: 'sign_in_code_capped',
   CODE_UNSENT: 'sign_in_code_unsent',
+  GUESS_CAPPED: 'sign_in_guess_capped',
   CODE_LOCAL: 'sign_in_code_for_local_development',
   USER_NOT_ADMIN: 'user_refused_not_admin',
   SESSION_NOT_ADMIN: 'session_refused_not_admin',
@@ -163,12 +164,6 @@ export const ADMIN_ERROR_DETAILS: Record<AdminErrorCode, AdminErrorDetail> = {
     message: 'Codes cannot be sent yet, because no mail service is connected.',
     messageKey: 'errors.admin.mailOff',
   },
-  [ADMIN_ERROR_CODES.ADMIN_MAIL_FAILED]: {
-    status: 502,
-    type: ERROR_TYPES.API_ERROR,
-    message: 'The code could not be sent. Try again in a moment.',
-    messageKey: 'errors.admin.mailFailed',
-  },
   [ADMIN_ERROR_CODES.ADMIN_FAILED]: {
     status: 500,
     type: ERROR_TYPES.API_ERROR,
@@ -201,7 +196,24 @@ export const ADMIN_CODE_TYPE: string = 'sign-in'
 
 export const ADMIN_NOT_ADMIN_SIGNAL: string = 'admin_not_admin'
 
-export const ADMIN_CODE_ANSWER_FLOOR_MS: number = 1000
+export const ADMIN_CODE_ANSWER_FLOOR_MS: number = 500
+
+export const ADMIN_CODE_IDENTIFIER_PREFIX: string = `${ADMIN_CODE_TYPE}-otp-`
+
+export const ADMIN_FORWARD_HEADER: string = 'x-admin-forward'
+
+export const ADMIN_CODE_MODEL: string = 'verification'
+
+export const ADMIN_ROW_ID_FIELD: string = 'id'
+
+export const ADMIN_GUESS_THROTTLES: AdminCodeThrottles = {
+  NETWORK: 'guess-network',
+  EMAIL: 'guess-email',
+}
+
+export const ADMIN_GUESSES_PER_ADDRESS: number = 10
+
+export const ADMIN_GUESSES_PER_NETWORK: number = 30
 
 export const ADMIN_CODE_THROTTLES: AdminCodeThrottles = {
   NETWORK: 'code-network',

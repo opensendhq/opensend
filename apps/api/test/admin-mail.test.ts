@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
-import { ADMIN_ERROR_CODES } from '#api/constants/admin-contract'
+import { ADMIN_LOG_EVENTS } from '#api/constants/admin'
 import { ADMIN_WORLD } from '#api/constants/admin-world'
 import { APP_PATHS } from '#api/constants/app-paths'
 import { DASHBOARD_CODE_LETTER, DASHBOARD_CODE_SLOT } from '#api/constants/dashboard-system-mail'
@@ -82,12 +82,15 @@ describe('the mail the admin sign-in sends', () => {
     expect(platform.state.calls).toEqual([])
   })
 
-  test('a platform that refuses the letter is an error for the admin', async () => {
+  test('a platform that refuses the letter changes nothing in the answer and is logged as an error', async () => {
     const { browser, platform } = wired()
+    const errors = spyOn(console, 'error').mockImplementation(() => {})
     platform.state.down = true
     const asked = await browser().askCode(ADA)
-    expect(asked.status).toBe(502)
-    expect(asked.body.error.code).toBe(ADMIN_ERROR_CODES.ADMIN_MAIL_FAILED)
+    expect(asked.status).toBe(200)
+    expect(asked.body).toEqual({ success: true })
+    expect(platform.state.emails).toEqual([])
+    expect(errors.mock.calls.map((call) => call[1])).toContain(ADMIN_LOG_EVENTS.CODE_UNSENT)
   })
 
   test('without a key or a sender there is no mail port, and without a site the letter has no pictures', () => {

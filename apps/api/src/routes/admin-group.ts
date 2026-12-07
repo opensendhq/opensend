@@ -31,7 +31,7 @@ import { adminErrorBody, adminErrorStatus, adminRequestId } from '#api/lib/admin
 import { createLog } from '#api/lib/log'
 import type { AdminAuthAnswer, AdminGroupSlots } from '#api/types/interfaces/admin'
 import type { AdminDoneBody, AdminSessionBody } from '#api/types/interfaces/admin-contract'
-import type { AdminHonoEnv } from '#api/types/types/admin'
+import type { AdminDefer, AdminHonoEnv } from '#api/types/types/admin'
 import type { AdminErrorCode } from '#api/types/types/admin-contract'
 import { Hono, type Context, type MiddlewareHandler } from 'hono'
 import { cors } from 'hono/cors'
@@ -145,6 +145,15 @@ const fromPanel: MiddlewareHandler<AdminHonoEnv> = async (c, next) => {
   return refusedWith(c, ADMIN_ERROR_CODES.ADMIN_ORIGIN_REFUSED)
 }
 
+const deferOf = (c: Context<AdminHonoEnv>): AdminDefer => {
+  try {
+    const held = c.executionCtx
+    return (work) => held.waitUntil(work)
+  } catch {
+    return (work) => void work
+  }
+}
+
 const answered = (
   c: Context<AdminHonoEnv>,
   answer: AdminAuthAnswer | null,
@@ -187,7 +196,7 @@ export const adminGroupApp = (slots: AdminGroupSlots) =>
       return answered(c, answer, found?.admin ?? ADMIN_DONE_BODY)
     })
     .post(ADMIN_API_PATHS.AUTH_SEND_CODE, async (c) =>
-      answered(c, (await slots.auth(c.env)?.sendCode(c.req.raw)) ?? null),
+      answered(c, (await slots.auth(c.env)?.sendCode(c.req.raw, deferOf(c))) ?? null),
     )
     .post(ADMIN_API_PATHS.AUTH_SIGN_IN_CODE, async (c) => {
       const answer = (await slots.auth(c.env)?.signIn(c.req.raw)) ?? null

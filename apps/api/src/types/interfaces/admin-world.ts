@@ -37,6 +37,7 @@ export interface AdminWorldOptions {
   admins?: string[]
   mail?: AdminWorldMail
   ports?: (env: AdminEnv) => AdminPorts
+  holds?: boolean
   token?: string
   host?: string
   panel?: string

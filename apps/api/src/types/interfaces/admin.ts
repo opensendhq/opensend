@@ -3,7 +3,7 @@ import type {
   AdminSignInOptions,
 } from '#api/types/interfaces/admin-contract'
 import type { DashboardSqlDatabase } from '#api/types/interfaces/dashboard'
-import type { AdminMail } from '#api/types/types/admin'
+import type { AdminDefer, AdminMail } from '#api/types/types/admin'
 import type { AdminErrorCode } from '#api/types/types/admin-contract'
 import type { ErrorType } from '#api/types/types/rest'
 import type { ExecutionContext } from 'hono'
@@ -47,7 +47,7 @@ export interface AdminSessionAnswer {
 
 export interface AdminAuth {
   options(request: Request): AdminSignInOptions
-  sendCode(request: Request): Promise<AdminAuthAnswer>
+  sendCode(request: Request, defer: AdminDefer): Promise<AdminAuthAnswer>
   signIn(request: Request): Promise<AdminSignInAnswer>
   signOut(request: Request): Promise<AdminAuthAnswer>
   adminOf(request: Request): Promise<AdminSessionAnswer>
@@ -81,6 +81,7 @@ export interface AdminLogEvents {
   CODE_NOT_ADMIN: string
   CODE_CAPPED: string
   CODE_UNSENT: string
+  GUESS_CAPPED: string
   CODE_LOCAL: string
   USER_NOT_ADMIN: string
   SESSION_NOT_ADMIN: string
@@ -96,6 +97,11 @@ export interface AdminAuthFields {
   EMAIL: string
   CODE: string
   TYPE: string
+}
+
+export interface AdminCodeMade {
+  response: Response
+  code: string
 }
 
 export interface AdminSessionUser {

@@ -7,7 +7,7 @@ export const isAdminAccount = async (database: AdminDatabase, email: string): Pr
   const address = adminEmailOf(email)
   if (!address) return false
   const held = await database
-    .select({ id: adminAccounts.id })
+    .select({ email: adminAccounts.email })
     .from(adminAccounts)
     .where(
       and(

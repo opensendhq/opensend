@@ -93,6 +93,9 @@ export const adminRoleGrantSql = (address: string): string =>
 export const adminRoleRevokeSql = (address: string): string =>
   `UPDATE auth_users SET admin = 0 WHERE email = '${safe(address)}'`
 
+export const adminRoleSessionsSql = (address: string): string =>
+  `DELETE FROM admin_auth_sessions WHERE user_id IN (SELECT id FROM admin_auth_users WHERE email = '${safe(address)}')`
+
 const lineOf = (account: AdminRoleAccount): string => {
   const verified = account.verified
     ? ADMIN_ROLE_MESSAGES.VERIFIED
@@ -104,14 +107,14 @@ const changed = async (
   request: AdminRoleRequest,
   query: AdminRoleQuery,
   print: AdminRolePrint,
-  sql: string,
+  statements: string[],
   wanted: number,
 ): Promise<number> => {
   if (!request.apply) {
     print(ADMIN_ROLE_MESSAGES.DRY_RUN)
     return 0
   }
-  await query(sql)
+  for (const sql of statements) await query(sql)
   const [after] = await query(adminRoleFindSql(request.address))
   const done = after !== undefined && Number(after.admin) === wanted
   print(done ? ADMIN_ROLE_MESSAGES.APPLIED : ADMIN_ROLE_MESSAGES.NOT_APPLIED)
@@ -138,12 +141,13 @@ export const runAdminRole = async (
   const holds = Number(account.admin) === 1
   if (request.command === ADMIN_ROLE_COMMANDS.REVOKE) {
     print(`  ${holds ? ADMIN_ROLE_MESSAGES.REVOKE : ADMIN_ROLE_MESSAGES.NOT_HELD}`)
-    return holds ? changed(request, query, print, adminRoleRevokeSql(request.address), 0) : 0
+    const statements = [adminRoleRevokeSql(request.address), adminRoleSessionsSql(request.address)]
+    return changed(request, query, print, statements, 0)
   }
   if (!account.verified) {
     print(ADMIN_ROLE_MESSAGES.UNVERIFIED)
     return 1
   }
   print(`  ${holds ? ADMIN_ROLE_MESSAGES.HELD : ADMIN_ROLE_MESSAGES.GRANT}`)
-  return holds ? 0 : changed(request, query, print, adminRoleGrantSql(request.address), 1)
+  return holds ? 0 : changed(request, query, print, [adminRoleGrantSql(request.address)], 1)
 }

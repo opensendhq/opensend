@@ -32,6 +32,8 @@ interface WholeOutcome {
   session: WholeAnswer
   lineBreak: WholeAnswer
   preflight: WholeAnswer
+  loopbackHosted: WholeAnswer[]
+  loopbackLocal: WholeAnswer[]
 }
 
 interface Outcome {
@@ -50,6 +52,15 @@ const API = 'https://api-adm.example.test'
 const RESULT_MARK = 'ADMIN_ACCESS_WORKERD_RESULT '
 const WHOLE_MARK = 'ADMIN_WORKER_WORKERD_RESULT '
 const STAND_IN_HOST = 'stand-in.test'
+const LOCAL_API = 'http://localhost:4444'
+const LOOPBACK_PANELS = [
+  'http://localhost:3333',
+  'http://127.1:3333',
+  'http://LOCALHOST',
+  'http://0x7f.0.0.1',
+  'http://user@localhost',
+  'http://[0:0:0:0:0:0:0:1]:3333',
+]
 const ELSEWHERE = 'https://elsewhere.test/keys'
 const TEAM_KID = 'team-key'
 const ALG = ADMIN_ACCESS_KEYS.ALGORITHM
@@ -127,8 +138,10 @@ const wholeEntry = `import worker from ${JSON.stringify(joinPath(API_ROOT, 'src/
 const env = { ADMIN_APP_URL: ${JSON.stringify(PANEL)}, ADMIN_API_URL: ${JSON.stringify(API)} }
 const context = { waitUntil() {}, passThroughOnException() {} }
 
-const ask = async (path, init) => {
-  const response = await worker.fetch(new Request(${JSON.stringify(API)} + path, init), env, context)
+const ask = (path, init) => askAt(env, ${JSON.stringify(API)} + path, init)
+
+const askAt = async (settings, address, init) => {
+  const response = await worker.fetch(new Request(address, init), settings, context)
   const body = await response.json().catch(() => null)
   return {
     status: response.status,
@@ -153,7 +166,14 @@ export default {
       method: 'OPTIONS',
       headers: { origin: ${JSON.stringify(PANEL)}, 'access-control-request-method': 'POST' },
     })
-    console.log(${JSON.stringify(WHOLE_MARK)} + JSON.stringify({ none, valid, forged, session, lineBreak, preflight }))
+    const loopbackHosted = []
+    const loopbackLocal = []
+    for (const panel of ${JSON.stringify(LOOPBACK_PANELS)}) {
+      const settings = { ADMIN_APP_URL: panel, ADMIN_API_URL: ${JSON.stringify(API)} }
+      loopbackHosted.push(await askAt(settings, ${JSON.stringify(`${API}${ADMIN_API_PATHS.HEALTH}`)}))
+      loopbackLocal.push(await askAt(settings, ${JSON.stringify(`${LOCAL_API}${ADMIN_API_PATHS.HEALTH}`)}))
+    }
+    console.log(${JSON.stringify(WHOLE_MARK)} + JSON.stringify({ none, valid, forged, session, lineBreak, preflight, loopbackHosted, loopbackLocal }))
   },
 }
 `
@@ -321,6 +341,23 @@ describe("the whole admin Worker in Cloudflare's own runtime", () => {
       origin: null,
       code: ADMIN_ERROR_CODES.ADMIN_SIGN_IN_OFF,
     })
+  })
+
+  test('a loopback panel address opens the Worker only to a request that is itself on a loopback host', () => {
+    expect(whole?.loopbackHosted).toHaveLength(LOOPBACK_PANELS.length)
+    for (const answer of whole?.loopbackHosted ?? []) {
+      expect(answer).toEqual({
+        status: 403,
+        mark: ADMIN_ACCESS.REFUSED_VALUE,
+        worker: ADMIN_WORKER_NAME,
+        origin: null,
+        code: ADMIN_ERROR_CODES.ADMIN_ACCESS_REQUIRED,
+      })
+    }
+    expect(whole?.loopbackLocal).toHaveLength(LOOPBACK_PANELS.length)
+    for (const answer of whole?.loopbackLocal ?? []) {
+      expect(answer).toMatchObject({ status: 200, mark: ADMIN_ACCESS.PASSED_VALUE, code: null })
+    }
   })
 
   test('a preflight from the panel is answered by the Worker without a token', () => {

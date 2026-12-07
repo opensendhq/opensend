@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, mock, setSystemTime, spyOn, te
 import {
   ADMIN_AUTH_BODY_MAX_BYTES,
   ADMIN_CODE_ANSWER_FLOOR_MS,
+  ADMIN_GUESSES_PER_ADDRESS,
+  ADMIN_GUESSES_PER_NETWORK,
   ADMIN_COOKIE_PREFIX,
   ADMIN_ERROR_DETAILS,
   ADMIN_LOG_EVENTS,
@@ -21,6 +23,8 @@ import { valuesOf } from '#api/constants/sets'
 import { forgetAdminAccessKeys } from '#api/lib/admin/access-keys'
 import { adminAuthSchema } from '#api/db/admin-auth-schema'
 import { isAdminAccount } from '#api/lib/admin/accounts'
+import { adminAuthSettings } from '#api/lib/admin/auth'
+import { adminAnswerWait } from '#api/lib/admin/auth-throttle'
 import { adminEmailOf } from '#api/lib/admin/emails'
 import { createDashboardAuth } from '#api/lib/dashboard/auth'
 import { dashboardPorts } from '#api/lib/dashboard/ports'
@@ -28,6 +32,7 @@ import { d1DashboardStore } from '#api/lib/dashboard/store-d1'
 import { dashboardGroupApp } from '#api/routes/dashboard-group'
 import type { DashboardEnv, DashboardPorts, DashboardSystemMail } from '#api/types/interfaces/dashboard'
 import type { AdminDatabase } from '#api/types/types/admin'
+import type { Adapter, BetterAuthOptions } from 'better-auth'
 import { drizzle } from 'drizzle-orm/d1'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -288,6 +293,8 @@ describe('who is an admin', () => {
     expect(await isAdminAccount(database, 'nobody@example.test')).toBe(false)
     expect(await isAdminAccount(database, 'ada@example.tes')).toBe(false)
     expect(await isAdminAccount(database, '%')).toBe(false)
+    expect(await isAdminAccount(database, 'ad_@example.test')).toBe(false)
+    expect(await isAdminAccount(database, 'ada@example.t%')).toBe(false)
     expect(await isAdminAccount(database, '')).toBe(false)
     expect(await isAdminAccount(database, '   ')).toBe(false)
   })
@@ -465,38 +472,257 @@ describe('who is an admin', () => {
     expect((await browser().askCode(ADA)).status).toBe(200)
     expect((await browser().askCode(EVE)).status).toBe(200)
     expect(waits).toEqual([ADMIN_CODE_ANSWER_FLOOR_MS, ADMIN_CODE_ANSWER_FLOOR_MS])
-    expect(ADMIN_CODE_ANSWER_FLOOR_MS).toBe(1000)
+    expect(ADMIN_CODE_ANSWER_FLOOR_MS).toBe(500)
   })
 
-  test('the time the mail took is taken off the wait, and a slow mail waits no longer', async () => {
-    for (const [took, waited] of [
-      [400, 600],
-      [1000, 0],
-      [2500, 0],
-    ] as const) {
-      setSystemTime(new Date(WINDOW_START))
-      const slow = adminWorld({
-        token: await access.tokenFor({ expiresIn: '48h' }),
-        ports: () => ({
-          appUrl: null,
-          wait: async () => {},
-          mail: async () => {
-            setSystemTime(new Date(Date.now() + took))
-            return { accepted: true, detail: '' }
-          },
-        }),
-      })
-      expect((await slow.browser().askCode(ADA)).status).toBe(200)
-      expect((await slow.browser().askCode(EVE)).status).toBe(200)
-      expect(slow.waits).toEqual([waited, ADMIN_CODE_ANSWER_FLOOR_MS])
-    }
+  test('the time the work took is taken off the wait, and slow work waits no longer', () => {
+    expect(adminAnswerWait(1000, 1000)).toBe(500)
+    expect(adminAnswerWait(1000, 1120)).toBe(380)
+    expect(adminAnswerWait(1000, 1500)).toBe(0)
+    expect(adminAnswerWait(1000, 4000)).toBe(0)
   })
 
   test('a refusal does not wait', async () => {
-    const { browser, waits } = hosted({ mail: 'failing' })
-    expectRefusal(await browser().askCode(ADA), CODES.ADMIN_MAIL_FAILED)
+    const { browser, waits } = hosted({ mail: 'off' })
+    expectRefusal(await browser().askCode(ADA), CODES.ADMIN_MAIL_OFF)
     expectRefusal(await browser().call('POST', SEND, {}), CODES.ADMIN_BAD_REQUEST)
     expect(waits).toEqual([])
+  })
+})
+
+describe('guessing a code', () => {
+  const wrongFor = (right: string, index: number): string =>
+    String((Number(right) + 1 + index) % 1_000_000).padStart(6, '0')
+
+  test('two hundred guesses at once are compared ten times at most, and then the right code in a second burst signs nobody in', async () => {
+    const { browser, rows } = await at(WINDOW_START)
+    const eve = browser('198.51.100.40')
+    await eve.askCode(ADA)
+    const right = eve.codeFor(ADA)
+    const first = await Promise.all(
+      Array.from({ length: 200 }, (_, index) => eve.enterCode(ADA, wrongFor(right, index))),
+    )
+    const compared = first.filter((answer) => codeOf(answer) === CODES.ADMIN_CODE_REFUSED)
+    const capped = first.filter((answer) => codeOf(answer) === CODES.ADMIN_TOO_MANY_ATTEMPTS)
+    expect(compared.length).toBeGreaterThan(0)
+    expect(compared.length).toBeLessThanOrEqual(ADMIN_GUESSES_PER_ADDRESS)
+    expect(compared.length + capped.length).toBe(200)
+    expect(capped.every((answer) => answer.status === 429)).toBe(true)
+    const second = await Promise.all([
+      ...Array.from({ length: 99 }, (_, index) => eve.enterCode(ADA, wrongFor(right, 500 + index))),
+      eve.enterCode(ADA, right),
+      ...Array.from({ length: 100 }, (_, index) => eve.enterCode(ADA, wrongFor(right, 700 + index))),
+    ])
+    expect(second.map((answer) => codeOf(answer))).toEqual(
+      Array.from({ length: 200 }, () => CODES.ADMIN_TOO_MANY_ATTEMPTS),
+    )
+    expect([...first, ...second].flatMap((answer) => answer.cookies)).toEqual([])
+    expect(rows('admin_auth_sessions')).toEqual([])
+    const counts = rows('admin_auth_code_caps')
+    expect(counts.find((row) => row.id.startsWith('guess-network:'))?.count).toBe(400)
+    expect(counts.find((row) => row.id.startsWith('guess-email:'))?.count).toBe(ADMIN_GUESSES_PER_NETWORK)
+    later(MINUTE + 1000)
+    expectRefusal(await browser('198.51.100.41').enterCode(ADA, right), CODES.ADMIN_TOO_MANY_ATTEMPTS)
+    expect(loggedEvents()).toContain(ADMIN_LOG_EVENTS.GUESS_CAPPED)
+    expect(ADMIN_GUESSES_PER_ADDRESS).toBe(10)
+  })
+
+  test('the cap holds over many bursts and many codes, and lifts with the window', async () => {
+    const { browser, rows } = await at(WINDOW_START)
+    const eve = browser('198.51.100.42')
+    let compared = 0
+    for (let round = 0; round < 4; round += 1) {
+      later(MINUTE + 1000)
+      await browser().askCode(ADA)
+      const right = eve.codeFor(ADA)
+      const answers = await Promise.all(
+        Array.from({ length: 100 }, (_, index) => eve.enterCode(ADA, wrongFor(right, index))),
+      )
+      compared += answers.filter((answer) => codeOf(answer) === CODES.ADMIN_CODE_REFUSED).length
+    }
+    expect(compared).toBeLessThanOrEqual(ADMIN_GUESSES_PER_ADDRESS)
+    expect(rows('admin_auth_sessions')).toEqual([])
+    later(DASHBOARD_CODE_WINDOW_MS)
+    const ada = browser('198.51.100.43')
+    expect((await ada.signIn(ADA)).status).toBe(200)
+  })
+
+  test('one network is capped over every address it tries', async () => {
+    const { browser } = await at(WINDOW_START)
+    const eve = browser('198.51.100.44')
+    const answers = await Promise.all(
+      Array.from({ length: 60 }, (_, index) => eve.enterCode(`someone-${index}@elsewhere.test`, '000000')),
+    )
+    const compared = answers.filter((answer) => codeOf(answer) === CODES.ADMIN_CODE_REFUSED)
+    const capped = answers.filter((answer) => codeOf(answer) === CODES.ADMIN_TOO_MANY_ATTEMPTS)
+    expect(compared.length).toBeLessThanOrEqual(ADMIN_GUESSES_PER_NETWORK)
+    expect(capped.length).toBeGreaterThanOrEqual(60 - ADMIN_GUESSES_PER_NETWORK)
+    expect(compared.length + capped.length).toBe(60)
+    expect(ADMIN_GUESSES_PER_NETWORK).toBe(30)
+    later(MINUTE + 1000)
+    const elsewhere = await browser('198.51.100.45').enterCode('someone-new@elsewhere.test', '000000')
+    expectRefusal(elsewhere, CODES.ADMIN_CODE_REFUSED)
+  })
+
+  test('an admin who mistypes a few times still gets in', async () => {
+    const { browser } = hosted()
+    const ada = browser()
+    await ada.askCode(ADA)
+    const right = ada.codeFor(ADA)
+    for (let miss = 0; miss < 3; miss += 1) await ada.enterCode(ADA, wrongFor(right, miss))
+    expect((await ada.enterCode(ADA, right)).status).toBe(200)
+  })
+
+  test('asking again makes the first code useless', async () => {
+    const { browser, rows } = hosted()
+    const ada = browser()
+    await ada.askCode(ADA)
+    const first = ada.codeFor(ADA)
+    await ada.askCode(ADA)
+    const second = ada.codeFor(ADA)
+    expect(rows('admin_auth_verifications')).toHaveLength(1)
+    if (first !== second) {
+      expectRefusal(await browser().enterCode(ADA, first), CODES.ADMIN_CODE_REFUSED)
+    }
+    expect((await ada.enterCode(ADA, second)).status).toBe(200)
+    await ada.call('POST', SIGN_OUT, {})
+    expectRefusal(await browser().enterCode(ADA, first), CODES.ADMIN_CODE_REFUSED)
+    expectRefusal(await browser().enterCode(ADA, second), CODES.ADMIN_CODE_REFUSED)
+    expect(rows('admin_auth_sessions')).toEqual([])
+  })
+
+  test('five wrong guesses burn the newest code, and no older code takes its place', async () => {
+    const { browser, rows } = hosted()
+    const ada = browser()
+    await ada.askCode(ADA)
+    const first = ada.codeFor(ADA)
+    await ada.askCode(ADA)
+    const second = ada.codeFor(ADA)
+    const misses = Array.from({ length: 10 }, (_, index) => String(index).repeat(6))
+      .filter((code) => code !== first && code !== second)
+      .slice(0, 5)
+    for (const miss of misses) expectRefusal(await ada.enterCode(ADA, miss), CODES.ADMIN_CODE_REFUSED)
+    expectRefusal(await ada.enterCode(ADA, second), CODES.ADMIN_CODE_REFUSED)
+    expect(rows('admin_auth_verifications')).toEqual([])
+    expectRefusal(await ada.enterCode(ADA, first), CODES.ADMIN_CODE_REFUSED)
+    expect(rows('admin_auth_sessions')).toEqual([])
+  })
+
+  test('the right code sent five times at once signs in once', async () => {
+    const { browser, rows } = hosted()
+    const ada = browser()
+    await ada.askCode(ADA)
+    const right = ada.codeFor(ADA)
+    const answers = await Promise.all(
+      Array.from({ length: 5 }, () => browser().enterCode(ADA, right)),
+    )
+    expect(answers.filter((answer) => answer.status === 200)).toHaveLength(1)
+    for (const answer of answers.filter((entry) => entry.status !== 200)) {
+      expectRefusal(answer, CODES.ADMIN_CODE_REFUSED)
+      expect(answer.cookies).toEqual([])
+    }
+    expect(rows('admin_auth_sessions')).toHaveLength(1)
+    expect(rows('admin_auth_verifications')).toEqual([])
+  })
+
+  test('asking for someone who is not an admin leaves no code behind either', async () => {
+    const { browser, rows, revoke } = hosted()
+    const grace = browser()
+    await grace.askCode(GRACE)
+    const held = grace.codeFor(GRACE)
+    expect(rows('admin_auth_verifications')).toHaveLength(1)
+    revoke(GRACE)
+    await browser().askCode(GRACE)
+    expect(rows('admin_auth_verifications')).toEqual([])
+    expectRefusal(await grace.enterCode(GRACE, held), CODES.ADMIN_CODE_REFUSED)
+  })
+
+  test('codes asked for at the same moment stay within the cap and leave one live code', async () => {
+    const { browser, sent, rows } = await at(WINDOW_START)
+    const answers = await Promise.all(Array.from({ length: 12 }, () => browser().askCode(ADA)))
+    const accepted = answers.filter((answer) => answer.status === 200)
+    expect(accepted).toHaveLength(DASHBOARD_CODES_PER_WINDOW)
+    expect(sent).toHaveLength(DASHBOARD_CODES_PER_WINDOW)
+    expect(rows('admin_auth_verifications')).toHaveLength(1)
+    expect(rows('admin_auth_code_caps').find((row) => row.id.startsWith('code-email:'))?.count).toBe(12)
+    const codes = sent.map((letter) => /\b(\d{6})\b/.exec(letter.text)?.[1] ?? '')
+    later(MINUTE + 1000)
+    const entered = []
+    for (const code of new Set(codes)) entered.push((await browser().enterCode(ADA, code)).status)
+    expect(entered.filter((status) => status === 200)).toHaveLength(1)
+  })
+})
+
+describe('what the sign-in library is told', () => {
+  test('the client address comes from the header Cloudflare sets, and nothing else is switched on', () => {
+    const { made } = hosted()
+    expect(made).not.toBeNull()
+    const settings = made ? adminAuthSettings(made) : null
+    expect(settings?.advanced?.ipAddress).toEqual({ ipAddressHeaders: ['cf-connecting-ip'] })
+    expect(settings?.advanced?.cookiePrefix).toBe(ADMIN_COOKIE_PREFIX)
+    expect(settings?.advanced?.useSecureCookies).toBe(true)
+    expect(settings?.advanced?.defaultCookieAttributes).toEqual({ sameSite: 'strict', httpOnly: true })
+    expect(settings?.emailAndPassword).toEqual({ enabled: false })
+    expect(settings?.socialProviders).toBeUndefined()
+    expect(settings?.session).toEqual({ expiresIn: ADMIN_SESSION_SECONDS, updateAge: ADMIN_SESSION_REFRESH_SECONDS })
+    expect(settings?.rateLimit).toMatchObject({ enabled: true, storage: 'database', window: 60, max: 60 })
+    expect(settings?.rateLimit?.customRules).toEqual({
+      '/email-otp/send-verification-otp': { window: 60, max: 5 },
+      '/sign-in/email-otp': { window: 60, max: 10 },
+    })
+    expect(settings?.plugins?.map((plugin) => plugin.id)).toEqual(['email-otp'])
+    expect(settings?.trustedOrigins).toEqual([ADMIN_WORLD.PANEL])
+    expect(settings?.basePath).toBe(ADMIN_API_PATHS.AUTH)
+    expect(settings?.baseURL).toBe(ADMIN_WORLD.API)
+  })
+
+  test('the store under the library takes over one delete only: a code row by its id, which must still be there', async () => {
+    const { made, browser, rows } = hosted()
+    const settings = made ? adminAuthSettings(made) : null
+    const database = settings?.database
+    expect(typeof database).toBe('function')
+    const store = (database as (options: BetterAuthOptions) => Adapter)(settings ?? {})
+    await browser().askCode(ADA)
+    const [row] = rows('admin_auth_verifications')
+    await expect(
+      store.delete({ model: 'verification', where: [{ field: 'id', value: 'no-such-row' }] }),
+    ).rejects.toMatchObject({ body: { code: CODES.ADMIN_CODE_REFUSED } })
+    await store.delete({ model: 'session', where: [{ field: 'id', value: 'no-such-session' }] })
+    await store.delete({ model: 'verification', where: [{ field: 'identifier', value: row.identifier }] })
+    expect(rows('admin_auth_verifications')).toEqual([])
+    await browser().askCode(ADA)
+    const [again] = rows('admin_auth_verifications')
+    await store.delete({ model: 'verification', where: [{ field: 'id', value: again.id }] })
+    expect(rows('admin_auth_verifications')).toEqual([])
+  })
+
+  test('an admin user row is refused for an address that is not verified, even for an admin account', async () => {
+    const { made } = hosted()
+    const before = (made ? adminAuthSettings(made) : null)?.databaseHooks?.user?.create?.before
+    expect(typeof before).toBe('function')
+    const user = { id: 'u', name: '', email: ADA, emailVerified: false, createdAt: new Date(), updatedAt: new Date() }
+    await expect(Promise.resolve(before?.(user as never, undefined as never))).rejects.toMatchObject({
+      body: { code: CODES.ADMIN_CODE_REFUSED },
+    })
+    const allowed = await before?.({ ...user, emailVerified: true } as never, undefined as never)
+    expect(allowed).toMatchObject({ data: { email: ADA, name: 'ada' } })
+    await expect(
+      Promise.resolve(before?.({ ...user, email: EVE, emailVerified: true } as never, undefined as never)),
+    ).rejects.toMatchObject({ body: { code: CODES.ADMIN_CODE_REFUSED } })
+  })
+
+  test('the body cap is four kilobytes: 4096 bytes are read, one more is not', async () => {
+    const { browser, rows } = hosted()
+    const bodyOf = (bytes: number): string => {
+      const frame = JSON.stringify({ email: EVE, pad: '' })
+      return JSON.stringify({ email: EVE, pad: 'x'.repeat(bytes - frame.length) })
+    }
+    expect(new TextEncoder().encode(bodyOf(4096)).byteLength).toBe(4096)
+    expect(ADMIN_AUTH_BODY_MAX_BYTES).toBe(4096)
+    expect((await browser().call('POST', SEND, bodyOf(4096))).status).toBe(200)
+    expectRefusal(await browser().call('POST', SEND, bodyOf(4097)), CODES.ADMIN_BAD_REQUEST)
+    expectRefusal(await browser().call('POST', SEND, bodyOf(4 * 1024 * 1024)), CODES.ADMIN_BAD_REQUEST)
+    expect(rows('admin_auth_code_caps').find((row) => row.id.startsWith('code-email:'))?.count).toBe(1)
   })
 })
 
@@ -758,9 +984,38 @@ describe('the admin session', () => {
     expect(ada.jar.size).toBe(0)
     expectRefusal(await ada.call('GET', SESSION), CODES.ADMIN_SIGNED_OUT)
     expectRefusal(await ada.call('GET', SESSION, undefined, { cookie: held }), CODES.ADMIN_SIGNED_OUT)
-    const again = await ada.call('POST', SIGN_OUT, {})
-    expect(again.status).toBe(200)
-    expect(again.body).toEqual({ success: true })
+    expectRefusal(await ada.call('POST', SIGN_OUT, {}), CODES.ADMIN_SIGNED_OUT)
+  })
+
+  test('a spelling of a sign-in path that the router also takes is the same route, never a way around it', async () => {
+    const { browser, rows } = hosted()
+    const ada = browser()
+    await ada.signIn(ADA)
+    expect(rows('admin_auth_sessions')).toHaveLength(1)
+    const out = await ada.call('POST', '/auth/sign%2Dout', {})
+    expect(out.status).toBe(200)
+    expect(rows('admin_auth_sessions')).toEqual([])
+    expectRefusal(await ada.call('GET', SESSION), CODES.ADMIN_SIGNED_OUT)
+    await ada.askCode(ADA)
+    const spellings = [
+      '/auth/sign-in/email%2Dotp',
+      '/auth/sign%2Din/email-otp',
+      '/auth/%73ign-in/email-otp',
+      '/auth/sign-in/email-otp?x=1',
+      '/auth/sign-in/email-ot%70',
+    ]
+    for (const path of spellings) {
+      expectRefusal(await ada.call('POST', path, { email: ADA, otp: '000000' }), CODES.ADMIN_CODE_REFUSED)
+    }
+    expect(rows('admin_auth_rate_limits').map((row) => row.key.replace(/^[^/]*/, '')).toSorted()).toEqual(
+      ['/email-otp/send-verification-otp', '/sign-in/email-otp', '/sign-out'].toSorted(),
+    )
+    expect(rows('admin_auth_code_caps').find((row) => row.id.startsWith('guess-email:'))?.count).toBe(spellings.length + 1)
+    const asked = await ada.call('POST', '/auth/email-otp/send-verification%2Dotp', { email: GRACE })
+    expect(asked.status).toBe(200)
+    expect(rows('admin_auth_verifications').map((row) => row.identifier).toSorted()).toEqual(
+      [`sign-in-otp-${ADA}`, `sign-in-otp-${GRACE}`].toSorted(),
+    )
   })
 
   test('a made-up or tampered cookie is no session', async () => {
@@ -917,14 +1172,23 @@ describe('the admin and the product are two worlds', () => {
     expect(admin.rows('admin_auth_users')).toHaveLength(1)
   })
 
-  test('the admin reads one product table and writes none: it works with the others gone and that one locked', async () => {
-    const { admin } = both()
-    for (const table of OTHER_PRODUCT_TABLES) admin.db.raw.exec(`DROP TABLE ${table}`)
+  const READ_COLUMNS = ['email', 'email_verified', 'admin']
+
+  const narrowed = (world: ReturnType<typeof hosted>, columns: string[]): void => {
+    for (const table of OTHER_PRODUCT_TABLES) world.db.raw.exec(`DROP TABLE ${table}`)
+    world.db.raw.exec('ALTER TABLE auth_users RENAME TO auth_users_whole')
+    world.db.raw.exec(`CREATE TABLE auth_users AS SELECT ${columns.join(', ')} FROM auth_users_whole`)
+    world.db.raw.exec('DROP TABLE auth_users_whole')
     for (const change of ['INSERT', 'UPDATE', 'DELETE']) {
-      admin.db.raw.exec(
+      world.db.raw.exec(
         `CREATE TRIGGER auth_users_locked_${change} BEFORE ${change} ON auth_users BEGIN SELECT RAISE(ABORT, 'auth_users is read-only in this test'); END`,
       )
     }
+  }
+
+  test('of the product the admin reads three columns of one table and writes nothing: it works with only those, locked', async () => {
+    const { admin } = both()
+    narrowed(admin, READ_COLUMNS)
     expect(() => admin.revoke(GRACE)).toThrow('read-only')
     const ada = admin.browser()
     expect((await ada.askCode(EVE)).status).toBe(200)
@@ -934,7 +1198,34 @@ describe('the admin and the product are two worlds', () => {
     expect((await grace.signIn(GRACE)).status).toBe(200)
     expect((await grace.call('POST', SIGN_OUT, {})).status).toBe(200)
     expect((await ada.call('GET', SESSION)).status).toBe(200)
+    expect(admin.sent.map((letter) => letter.to)).toEqual([ADA, GRACE])
   })
+
+  for (const missing of READ_COLUMNS) {
+    test(`without the ${missing} column nobody is let in and nobody is signed out: the read fails, closed`, async () => {
+      const { admin } = both()
+      const ada = admin.browser()
+      expect((await ada.signIn(ADA)).status).toBe(200)
+      const grace = admin.browser()
+      await grace.askCode(GRACE)
+      narrowed(admin, READ_COLUMNS.filter((column) => column !== missing))
+      logged = []
+      const entered = await grace.enterCode(GRACE, grace.codeFor(GRACE))
+      expect(entered.status).toBe(500)
+      expect(entered.body.error.code).toBe(CODES.ADMIN_FAILED)
+      expect(entered.cookies).toEqual([])
+      const asked = await admin.browser().askCode(GRACE)
+      expect(asked.status).toBe(500)
+      expect(asked.body.error.code).toBe(CODES.ADMIN_FAILED)
+      const read = await ada.call('GET', SESSION)
+      expect(read.status).toBe(500)
+      expect(read.body.error.code).toBe(CODES.ADMIN_FAILED)
+      expect(read.cookies).toEqual([])
+      expect(admin.rows('admin_auth_sessions')).toHaveLength(1)
+      expect(admin.sent.map((letter) => letter.to)).toEqual([ADA, GRACE])
+      expect(loggedEvents()).not.toContain(ADMIN_LOG_EVENTS.SESSION_NOT_ADMIN)
+    })
+  }
 
   test('with the product account table gone, nobody is an admin and the answer says nothing', async () => {
     const { admin } = both()
@@ -1001,6 +1292,12 @@ describe('the admin and the product are two worlds', () => {
       ['/sign-up/email', { email: 'mallory@elsewhere.test', password: 'a-long-password-1', name: 'M', admin: true }],
       ['/change-email', { newEmail: ADA, admin: true }],
       ['/sign-in/email-otp', { email: EVE, otp: '000000', admin: true }],
+      ['/email-otp/verify-email', { email: EVE, otp: '000000', admin: true }],
+      ['/send-verification-email', { email: EVE, admin: true }],
+      ['/set-password', { newPassword: 'a-long-password-123456', admin: true }],
+      ['/forget-password/email-otp', { email: EVE, admin: true }],
+      ['/link-social', { provider: 'google', admin: true }],
+      ['/delete-user', { admin: true }],
     ]
     for (const [path, body] of attempts) {
       await product('POST', `${API_PATHS.DASHBOARD_AUTH}${path}`, body, cookie)
@@ -1019,6 +1316,7 @@ describe('the admin and the product are two worlds', () => {
     for (const [method, path] of [
       ['GET', `${API_PATHS.DASHBOARD_AUTH}/get-session`],
       ['GET', `${API_PATHS.DASHBOARD_AUTH}/list-sessions`],
+      ['GET', `${API_PATHS.DASHBOARD_AUTH}/list-accounts`],
       ['GET', API_PATHS.DASHBOARD_ACCOUNT],
       ['GET', API_PATHS.DASHBOARD_WORKSPACE],
       ['GET', API_PATHS.DASHBOARD_MEMBERS],
@@ -1073,13 +1371,63 @@ describe('when sign-in is off or mail is not there', () => {
     expect((await browser().signIn(ADA)).status).toBe(200)
   })
 
-  test('a code that could not be sent is an error, never a silent success', async () => {
-    const { browser, rows } = hosted({ mail: 'failing' })
-    const ada = browser()
-    expectRefusal(await ada.askCode(ADA), CODES.ADMIN_MAIL_FAILED)
-    expect(loggedEvents()).toContain(ADMIN_LOG_EVENTS.CODE_UNSENT)
-    expect(rows('admin_auth_sessions')).toEqual([])
+  test('the mail leaves after the answer: a code that could not be sent is logged, and the answer is the same', async () => {
+    const working = hosted()
+    const fine = await working.browser('203.0.113.50').askCode(ADA)
+    for (const failure of ['refused', 'thrown']) {
+      const world = adminWorld({
+        token: access.valid,
+        ports: () => ({
+          appUrl: null,
+          wait: async () => {},
+          mail: async () => {
+            if (failure === 'thrown') throw new Error('the platform is down')
+            return { accepted: false, detail: 'refused by the stand-in' }
+          },
+        }),
+      })
+      logged = []
+      const asked = await world.browser('203.0.113.50').askCode(ADA)
+      expect(comparable(asked)).toEqual(comparable(fine))
+      const line = logged.find((entry) => entry[1] === ADMIN_LOG_EVENTS.CODE_UNSENT)
+      expect(line?.[2]).toMatchObject({ email: ADA })
+      expect(JSON.stringify(line)).toContain(failure === 'thrown' ? 'the platform is down' : 'refused by the stand-in')
+      expect(world.rows('admin_auth_verifications')).toHaveLength(1)
+    }
+    expect(Object.values(CODES)).not.toContain('admin_mail_failed')
   })
+
+  test('the answer does not wait for the mail, for an admin or for anyone else', async () => {
+    const released: (() => void)[] = []
+    const letters: string[] = []
+    const world = adminWorld({
+      token: access.valid,
+      holds: true,
+      ports: () => ({
+        appUrl: null,
+        wait: async () => {},
+        mail: (letter) =>
+          new Promise((resolve) => {
+            released.push(() => {
+              letters.push(letter.to)
+              resolve({ accepted: true, detail: '' })
+            })
+          }),
+      }),
+    })
+    const admin = await world.browser().askCode(ADA)
+    const other = await world.browser().askCode(EVE)
+    expect(admin.status).toBe(200)
+    expect(comparable(other)).toEqual(comparable(admin))
+    expect(letters).toEqual([])
+    expect(world.background).toHaveLength(1)
+    expect(world.rows('admin_auth_verifications')).toHaveLength(1)
+    for (let turn = 0; turn < 50 && released.length === 0; turn += 1) await Promise.resolve()
+    expect(released).toHaveLength(1)
+    released[0]?.()
+    await world.settle()
+    expect(letters).toEqual([ADA])
+  }, 3000)
 
   test('with no mail service on a public address no code is made and the page is told', async () => {
     for (const devCodes of ['on', 'off', undefined]) {
@@ -1115,6 +1463,16 @@ describe('local development', () => {
     expect((await ada.call('GET', SESSION)).body).toEqual({ email: ADA, name: 'ada' })
   })
 
+  test('the local code is there the moment the answer is, with nothing left to run after it', async () => {
+    const { browser, background } = local({ holds: true })
+    const ada = browser()
+    expect((await ada.askCode(ADA)).status).toBe(200)
+    expect(background).toEqual([])
+    const shown = await ada.call('GET', `${ADMIN_API_PATHS.SIGN_IN_DEV_CODE}?email=${ADA}`)
+    expect(shown.status).toBe(200)
+    expect((await ada.enterCode(ADA, shown.body.code)).status).toBe(200)
+  })
+
   test('an unlisted address is shown no code, locally too', async () => {
     const { browser } = local()
     const eve = browser()
@@ -1130,9 +1488,18 @@ describe('local development', () => {
       { env: { AUTH_DEV_CODES: undefined } },
       { env: { AUTH_DEV_CODES: 'ON' } },
       { env: { AUTH_DEV_CODES: 'true' } },
-      { host: 'http://admin-api.internal.test:4444' },
-      { host: 'http://localhost.evil.test:4444' },
     ]
+    for (const host of ['http://admin-api.internal.test:4444', 'http://localhost.evil.test:4444']) {
+      const ada = local({ host }).browser()
+      for (const answer of [
+        await ada.call('GET', ADMIN_API_PATHS.SIGN_IN_OPTIONS),
+        await ada.askCode(ADA),
+        await ada.call('GET', `${ADMIN_API_PATHS.SIGN_IN_DEV_CODE}?email=${ADA}`),
+      ]) {
+        expect(answer.status).toBe(403)
+        expect(answer.body.error.code).toBe(CODES.ADMIN_ACCESS_REQUIRED)
+      }
+    }
     for (const options of off) {
       const { browser } = local(options)
       const ada = browser()

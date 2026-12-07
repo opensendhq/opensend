@@ -241,7 +241,7 @@ describe('every path of the admin API is behind Cloudflare Access', () => {
     expect((await call(ADMIN_API_PATHS.ACCESS_RETURN, { token: VALID })).status).toBe(302)
     expect((await call(ADMIN_API_PATHS.AUTH_SEND_CODE, { token: VALID, method: 'POST' })).status).toBe(400)
     expect((await call(ADMIN_API_PATHS.AUTH_SIGN_IN_CODE, { token: VALID, method: 'POST' })).status).toBe(400)
-    expect((await call(ADMIN_API_PATHS.AUTH_SIGN_OUT, { token: VALID, method: 'POST' })).status).toBe(200)
+    expect((await call(ADMIN_API_PATHS.AUTH_SIGN_OUT, { token: VALID, method: 'POST' })).status).toBe(401)
 
     for (const path of concretePaths()) {
       for (const method of METHODS) {
@@ -539,11 +539,45 @@ describe('the local switch', () => {
   })
 
   test('a missing or unreadable panel origin is checked', async () => {
-    const request = new Request(`${API}${SESSION}`)
+    const request = new Request(`http://localhost:4444${SESSION}`)
     expect(await adminAccessRefusal(request, null)).toBe(REQUIRED)
     expect(await adminAccessRefusal(request, '')).toBe(REQUIRED)
     expect(await adminAccessRefusal(request, 'not an origin')).toBe(REQUIRED)
+    expect(await adminAccessRefusal(request, PANEL)).toBe(REQUIRED)
+    expect(await adminAccessRefusal(request, 'https://localhost:3333')).toBe(REQUIRED)
     expect(await adminAccessRefusal(request, 'http://localhost:3333')).toBeNull()
+  })
+
+  test('a loopback panel address opens nothing on a request that is not itself on a loopback host', async () => {
+    const loopbacks = [
+      'http://localhost:3333',
+      'http://127.0.0.1:3333',
+      'http://127.1:3333',
+      'http://LOCALHOST',
+      'http://0x7f.0.0.1',
+      'http://user@localhost',
+      'http://[::1]:3333',
+      'http://[0:0:0:0:0:0:0:1]:3333',
+    ]
+    const hosted = [API, 'https://localhost:4444', 'http://api-adm.example.test', 'http://localhost.evil.example:4444', 'http://10.0.0.5:4444']
+    for (const panel of loopbacks) {
+      configure({ ADMIN_APP_URL: panel, ADMIN_API_URL: API })
+      for (const base of hosted) {
+        for (const path of [HEALTH, SESSION, ADMIN_API_PATHS.AUTH_SEND_CODE, '/%0A']) {
+          for (const method of ['GET', 'POST']) {
+            await expectAccessRefusal(await call(path, { method, origin: panel }, base), method, REQUIRED)
+          }
+        }
+        expect(await adminAccessRefusal(new Request(`${base}${SESSION}`), panel)).toBe(REQUIRED)
+      }
+      for (const local of ['http://localhost:4444', 'http://127.0.0.1:4444', 'http://[::1]:4444']) {
+        expect(await adminAccessRefusal(new Request(`${local}${SESSION}`), panel)).toBeNull()
+      }
+      const passed = await call(HEALTH, { token: VALID, origin: null })
+      expect(passed.status).toBe(200)
+      expect(passed.headers.get(MARK)).toBe(ADMIN_ACCESS.PASSED_VALUE)
+    }
+    expect(served).toHaveBeenCalledTimes(1)
   })
 })
 

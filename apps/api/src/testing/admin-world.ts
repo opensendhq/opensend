@@ -41,6 +41,7 @@ import type {
 } from '#api/types/interfaces/admin-world'
 import type { DashboardSystemMail } from '#api/types/interfaces/dashboard'
 import type { AdminWorldHeaders } from '#api/types/types/admin-world'
+import type { ExecutionContext } from 'hono'
 import { SignJWT, exportJWK, generateKeyPair } from 'jose'
 import type { JSONWebKeySet } from 'jose'
 
@@ -123,6 +124,14 @@ export const adminWorld = (options: AdminWorldOptions = {}) => {
   )
   const auth = options.auth ? options.auth(made) : made
   const app = adminGroupApp({ auth: () => auth })
+  const background: Promise<unknown>[] = []
+  const context = {
+    waitUntil: (work: Promise<unknown>): void => void background.push(work),
+    passThroughOnException: (): void => {},
+  } as ExecutionContext
+  const settle = async (): Promise<void> => {
+    await Promise.all(background.splice(0))
+  }
   const reachable = URL.canParse(env.ADMIN_API_URL ?? '') ? env.ADMIN_API_URL : ADMIN_WORLD.API
   const host = options.host ?? reachable
   const panel = options.panel ?? env.ADMIN_APP_URL ?? ADMIN_WORLD.PANEL
@@ -173,7 +182,9 @@ export const adminWorld = (options: AdminWorldOptions = {}) => {
           body: body === undefined ? undefined : payload,
         }),
         env,
+        context,
       )
+      if (!options.holds) await settle()
       const cookies = answer.headers.getSetCookie()
       kept(cookies)
       return {
@@ -200,5 +211,20 @@ export const adminWorld = (options: AdminWorldOptions = {}) => {
 
   const rows = (table: string): any[] => db.raw.query(`SELECT * FROM ${table}`).all()
 
-  return { app, env, db, sent, waits, browser, rows, account, grant, revoke, forget }
+  return {
+    app,
+    env,
+    db,
+    sent,
+    waits,
+    background,
+    settle,
+    made,
+    browser,
+    rows,
+    account,
+    grant,
+    revoke,
+    forget,
+  }
 }

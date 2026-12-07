@@ -1,4 +1,11 @@
-import { ADMIN_CODE_THROTTLES, ADMIN_THROTTLE_KEPT_WINDOWS } from '#api/constants/admin'
+import {
+  ADMIN_CODE_ANSWER_FLOOR_MS,
+  ADMIN_CODE_THROTTLES,
+  ADMIN_GUESS_THROTTLES,
+  ADMIN_GUESSES_PER_ADDRESS,
+  ADMIN_GUESSES_PER_NETWORK,
+  ADMIN_THROTTLE_KEPT_WINDOWS,
+} from '#api/constants/admin'
 import {
   DASHBOARD_CODE_WINDOW_MS,
   DASHBOARD_CODES_PER_NETWORK,
@@ -48,3 +55,23 @@ export const adminCodeAdmitted = async (
   const forAddress = await counted(database, ADMIN_CODE_THROTTLES.EMAIL, email, now)
   return forAddress <= DASHBOARD_CODES_PER_WINDOW
 }
+
+export const adminGuessAdmitted = async (
+  database: AdminDatabase,
+  email: string,
+  request: Request,
+): Promise<boolean> => {
+  const now = Date.now()
+  const fromNetwork = await counted(
+    database,
+    ADMIN_GUESS_THROTTLES.NETWORK,
+    networkOf(request),
+    now,
+  )
+  if (fromNetwork > ADMIN_GUESSES_PER_NETWORK) return false
+  const forAddress = await counted(database, ADMIN_GUESS_THROTTLES.EMAIL, email, now)
+  return forAddress <= ADMIN_GUESSES_PER_ADDRESS
+}
+
+export const adminAnswerWait = (started: number, now: number): number =>
+  Math.max(0, ADMIN_CODE_ANSWER_FLOOR_MS - (now - started))

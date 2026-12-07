@@ -22,7 +22,6 @@ export interface AdminErrorCodes {
   ADMIN_TOO_MANY_ATTEMPTS: 'admin_too_many_attempts'
   ADMIN_CODE_REFUSED: 'admin_code_refused'
   ADMIN_MAIL_OFF: 'admin_mail_off'
-  ADMIN_MAIL_FAILED: 'admin_mail_failed'
   ADMIN_FAILED: 'admin_failed'
 }
 

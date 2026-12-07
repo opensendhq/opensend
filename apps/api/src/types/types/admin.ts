@@ -25,4 +25,6 @@ export type AdminCookieAttributes = NonNullable<
 
 export type AdminAuthFieldValues = Record<string, string>
 
+export type AdminDefer = (work: Promise<unknown>) => void
+
 export type AdminDatabase = DrizzleD1Database<typeof adminAuthSchema>

@@ -13,6 +13,7 @@ import {
   adminRoleRequest,
   adminRoleRevokeSql,
   adminRoleRowsOf,
+  adminRoleSessionsSql,
   adminRoleTargetOf,
   runAdminRole,
 } from '#api/lib/admin/role'
@@ -165,9 +166,37 @@ describe('the command that grants and takes the flag', () => {
     expect(await run('revoke', GRACE, '--apply')).toBe(0)
     expect(printed.at(-1)).toBe(ADMIN_ROLE_MESSAGES.APPLIED)
     expect(flags()).toEqual({ [ADA]: 1, [GRACE]: 0, [NEW]: 1 })
+    printed.length = 0
     expect(await run('revoke', GRACE, '--apply')).toBe(0)
-    expect(printed.at(-1)).toContain(ADMIN_ROLE_MESSAGES.NOT_HELD)
+    expect(printed.join('\n')).toContain(ADMIN_ROLE_MESSAGES.NOT_HELD)
+    expect(printed.at(-1)).toBe(ADMIN_ROLE_MESSAGES.APPLIED)
     expect(await run('revoke', 'nobody@example.test', '--apply')).toBe(1)
+  })
+
+  test('taking the flag away deletes the admin sessions of that address, so off and on again leaves none alive', async () => {
+    const { db, run } = world()
+    db.raw.exec('UPDATE auth_users SET admin = 1')
+    db.raw.exec(
+      "INSERT INTO admin_auth_users (id, name, email, email_verified, created_at, updated_at) VALUES ('a1', 'Ada', 'ada@example.test', 1, 1, 1), ('a2', 'Grace', 'grace@example.test', 1, 1, 1)",
+    )
+    db.raw.exec(
+      "INSERT INTO admin_auth_sessions (id, expires_at, token, created_at, updated_at, user_id) VALUES ('s1', 9999999999999, 't1', 1, 1, 'a1'), ('s2', 9999999999999, 't2', 1, 1, 'a1'), ('s3', 9999999999999, 't3', 1, 1, 'a2')",
+    )
+    const sessions = (): string[] =>
+      (db.raw.query('SELECT id FROM admin_auth_sessions ORDER BY id').all() as { id: string }[]).map((row) => row.id)
+    expect(await run('revoke', ADA)).toBe(0)
+    expect(sessions()).toEqual(['s1', 's2', 's3'])
+    expect(await run('revoke', ADA, '--apply')).toBe(0)
+    expect(sessions()).toEqual(['s3'])
+    expect(await run('grant', ADA, '--apply')).toBe(0)
+    expect(sessions()).toEqual(['s3'])
+    db.raw.exec("INSERT INTO admin_auth_sessions (id, expires_at, token, created_at, updated_at, user_id) VALUES ('s4', 9999999999999, 't4', 1, 1, 'a1')")
+    db.raw.query('UPDATE auth_users SET admin = 0 WHERE email = ?1').run(ADA)
+    expect(await run('revoke', ADA, '--apply')).toBe(0)
+    expect(sessions()).toEqual(['s3'])
+    expect(adminRoleSessionsSql(ADA)).toBe(
+      "DELETE FROM admin_auth_sessions WHERE user_id IN (SELECT id FROM admin_auth_users WHERE email = 'ada@example.test')",
+    )
   })
 
   test('a write that does not read back as expected is reported, not called applied', async () => {
@@ -213,7 +242,7 @@ describe('what the command takes', () => {
     for (const address of hostile) {
       expect(adminRoleAddress(address)).toBeNull()
       expect(adminRoleRequest(['grant', address, '--apply'])).toBeNull()
-      for (const build of [adminRoleFindSql, adminRoleGrantSql, adminRoleRevokeSql]) {
+      for (const build of [adminRoleFindSql, adminRoleGrantSql, adminRoleRevokeSql, adminRoleSessionsSql]) {
         expect(() => build(address)).toThrow()
       }
     }
