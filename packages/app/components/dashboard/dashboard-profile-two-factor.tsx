@@ -4,6 +4,10 @@ import { DASHBOARD_LOADING_TITLE } from '@/constants/dashboard-live'
 import {
   DASHBOARD_BACKUP_CODES_LABEL,
   DASHBOARD_BACKUP_CODES_NEW,
+  DASHBOARD_PROGRAMS_HINT,
+  DASHBOARD_PROGRAMS_LABEL,
+  DASHBOARD_PROGRAMS_OFF_VALUE,
+  DASHBOARD_PROGRAMS_ON_VALUE,
   DASHBOARD_TWO_FACTOR_APP_LABEL,
   DASHBOARD_TWO_FACTOR_CODE_MODES,
   DASHBOARD_TWO_FACTOR_DESCRIPTION,
@@ -16,6 +20,7 @@ import {
   DASHBOARD_TWO_FACTOR_SETUP_STEPS,
   DASHBOARD_TWO_FACTOR_TITLE,
   DASHBOARD_TWO_FACTOR_TURN_OFF,
+  DASHBOARD_TWO_FACTOR_TURN_ON,
   DASHBOARD_TWO_FACTOR_UNREACHABLE,
   dashboardBackupCodesValue,
   dashboardTwoFactorOnValue,
@@ -25,7 +30,7 @@ import { useDashboardTwoFactor } from '@/hooks/use-dashboard-two-factor'
 import { useDashboardTwoFactorSetup } from '@/hooks/use-dashboard-two-factor-setup'
 import { dashboardDay } from '@/lib/dashboard-format'
 import type { DashboardTwoFactorCodeMode } from '@/types/types/dashboard-two-factor'
-import { Info, Password, ShieldCheck } from '@phosphor-icons/react'
+import { Info, Password, ShieldCheck, TerminalWindow } from '@phosphor-icons/react'
 import { Badge } from '@repo/ui/components/badge'
 import { Button } from '@repo/ui/components/button'
 import { Notice } from '@repo/ui/components/notice'
@@ -140,6 +145,36 @@ export function DashboardProfileTwoFactor() {
               onClick={() => ask(DASHBOARD_TWO_FACTOR_CODE_MODES.CODES)}
             >
               {DASHBOARD_BACKUP_CODES_NEW}
+            </Button>
+          }
+        />
+      ) : null}
+      {held.enabled ? (
+        <SettingsRow
+          label={DASHBOARD_PROGRAMS_LABEL}
+          icon={TerminalWindow}
+          badge={
+            <Badge variant={held.programs ? 'outlineGood' : 'outlineMuted'}>
+              {held.programs ? DASHBOARD_TWO_FACTOR_ON : DASHBOARD_TWO_FACTOR_OFF}
+            </Badge>
+          }
+          value={held.programs ? DASHBOARD_PROGRAMS_ON_VALUE : DASHBOARD_PROGRAMS_OFF_VALUE}
+          hint={DASHBOARD_PROGRAMS_HINT}
+          action={
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              data-demo="two-factor-programs"
+              onClick={() =>
+                ask(
+                  held.programs
+                    ? DASHBOARD_TWO_FACTOR_CODE_MODES.PROGRAMS_OFF
+                    : DASHBOARD_TWO_FACTOR_CODE_MODES.PROGRAMS_ON,
+                )
+              }
+            >
+              {held.programs ? DASHBOARD_TWO_FACTOR_TURN_OFF : DASHBOARD_TWO_FACTOR_TURN_ON}
             </Button>
           }
         />

@@ -16,6 +16,8 @@ export interface DashboardTwoFactorSetupSteps {
 export interface DashboardTwoFactorCodeModes {
   DISABLE: 'disable'
   CODES: 'codes'
+  PROGRAMS_ON: 'programs-on'
+  PROGRAMS_OFF: 'programs-off'
 }
 
 export interface DashboardTwoFactorSetupState {
@@ -63,6 +65,8 @@ export interface DashboardTwoFactorCodeCopy {
   description: string
   action: string
   failed: string
+  doneTitle: string
+  doneDescription: string
 }
 
 export interface DashboardTwoFactorGateProps {

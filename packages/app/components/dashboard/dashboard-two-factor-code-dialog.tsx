@@ -4,8 +4,6 @@ import {
   DASHBOARD_TWO_FACTOR_CODE_MODES,
   DASHBOARD_TWO_FACTOR_CODES_DESCRIPTION,
   DASHBOARD_TWO_FACTOR_CODES_TITLE,
-  DASHBOARD_TWO_FACTOR_DISABLED_DESCRIPTION,
-  DASHBOARD_TWO_FACTOR_DISABLED_TITLE,
   DASHBOARD_TWO_FACTOR_DONE,
   DASHBOARD_TWO_FACTOR_FAILED,
   DASHBOARD_TWO_FACTOR_PROOF_LABEL,
@@ -20,6 +18,7 @@ import { Warning } from '@phosphor-icons/react'
 import {
   twoFactorBackupCodes,
   twoFactorDisable,
+  twoFactorPrograms,
 } from '@repo/client/lib/dashboard-two-factor'
 import { Button } from '@repo/ui/components/button'
 import {
@@ -65,15 +64,18 @@ export function DashboardTwoFactorCodeDialog({
 
   const refused = (refusal: string) => setProblem(dashboardTwoFactorProblem(refusal))
 
-  const turnOff = () =>
-    twoFactorDisable(code).then(({ refusal }) => {
-      if (refusal) return refused(refusal)
-      onOpenChange(false)
-      toast.success(DASHBOARD_TWO_FACTOR_DISABLED_TITLE, {
-        description: DASHBOARD_TWO_FACTOR_DISABLED_DESCRIPTION,
-      })
-      void queryClient.invalidateQueries()
-    })
+  const settled = (refusal: string) => {
+    if (refusal) return refused(refusal)
+    onOpenChange(false)
+    toast.success(copy.doneTitle, { description: copy.doneDescription })
+    void queryClient.invalidateQueries()
+  }
+
+  const changed = (): Promise<void> => {
+    if (disabling) return twoFactorDisable(code).then(({ refusal }) => settled(refusal))
+    const on = mode === DASHBOARD_TWO_FACTOR_CODE_MODES.PROGRAMS_ON
+    return twoFactorPrograms(on, code).then(({ refusal }) => settled(refusal))
+  }
 
   const renew = () =>
     twoFactorBackupCodes(code).then(({ data, refusal }) => {
@@ -90,7 +92,7 @@ export function DashboardTwoFactorCodeDialog({
     }
     setBusy(true)
     setProblem('')
-    void (disabling ? turnOff() : renew())
+    void (mode === DASHBOARD_TWO_FACTOR_CODE_MODES.CODES ? renew() : changed())
       .catch(() => setProblem(DASHBOARD_TWO_FACTOR_FAILED))
       .finally(() => setBusy(false))
   }
@@ -106,6 +108,10 @@ export function DashboardTwoFactorCodeDialog({
         }}
         onInteractOutside={(event) => {
           if (saving) event.preventDefault()
+        }}
+        onCloseAutoFocus={() => {
+          setMade([])
+          setCode('')
         }}
         frameActions={
           saving ? (

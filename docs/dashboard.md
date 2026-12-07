@@ -926,8 +926,9 @@ A request goes through `requestScope` first. It gives the request an id (`x-requ
 digits, `_` or `-`, otherwise one it makes), picks the
 store and the ports, and works out who is asking (`resolveDashboardActor`):
 
-- A Bearer token must be an API key this API stored. An unknown or revoked token is 401 with "The API key is not valid: it was revoked, mistyped,
-  or made on another server.", and a request with no credential at all keeps "Sign in, or send
+- A Bearer token must be an API key this API stored. An unknown, revoked or expired token is 401
+  with "The API key is not valid: it expired, was revoked, was mistyped, or was made on another
+  server.", and a request with no credential at all keeps "Sign in, or send
   an API key as a Bearer token in the Authorization header." A key acts for its
   workspace with the scopes of its access level (`DASHBOARD_ACCESS_SCOPES`): full access holds
   every scope, and a sending key may send email, list the methods and read its own account. A
@@ -1152,9 +1153,15 @@ would skip it, and it asks for a password to turn on, which our accounts mostly 
   and for a signed-in person whether it is on, since when, how many backup codes are left,
   whether the sign-in is recent and which of their workspaces require it.
 - **Wrong codes are capped**: 5 for one account in 15 minutes and 20 in a day, and 30 from one
-  network in 15 minutes (`twoFactorSlot`), beside Better Auth's 20 a minute on these routes. A
-  right code gives its try back. The fifth wrong one in a row mails the person, because whoever
-  typed it had already passed the first step.
+  network in 15 minutes (`twoFactorSlot`), beside Better Auth's 20 a minute on the code routes
+  under `/two-factor/` (not on the status read). Only a try that is let in counts: a refused one
+  is given back at once, so hammering a paused account does not use up its day, and a right code
+  gives its try back to the account and to the network. A backup code is checked even while
+  codes from the app are paused, with only the network cap in front of it: it is 50 bits, so
+  guessing one is hopeless, and it is the owner's way in while someone who passed the first step
+  spends the day's tries. The fifth wrong code of a day mails the person, once a day, so a guesser
+  who stays under the pause is reported too, because whoever typed it had already passed the
+  first step. `.../enable` checks that a setup is waiting before it counts a try.
 - **A code works once.** The 30-second step a code matched is claimed in the `throttles`
   collection, so the same code is refused for the rest of its window, and a backup code is
   removed as it is used, under a claim of its own.
@@ -1163,6 +1170,13 @@ would skip it, and it asks for a password to turn on, which our accounts mostly 
   be used to lock its owner out, and the setup lasts an hour. It shows the ten backup codes once,
   signs the person's other sessions out and mails a notice. Turning it off (`.../disable`) and
   making new backup codes (`.../backup-codes`) each take a code from the app or a backup code.
+  A setup is refused once one is confirmed, even by a session that has not seen it switched on,
+  and backup codes are written as one field (`adjust`), so a used one cannot come back and the
+  other fields of the row are left alone.
+- **A program's sign-in reads the account.** The token exchange decides whether a workspace that
+  requires two-factor lets the person in from their own two-factor row, not from the copy on the
+  membership (`twoFactorConfirmed`, read by `grantorOf` in `oauth.ts`), so a copy that has not
+  caught up never refuses someone who has it on.
   Turning it off signs the other sessions out and mails a notice, and a used backup code mails
   how many are left. All four letters are in `constants/dashboard-system-mail.ts`.
 - **What is stored**: the app's key, sealed with `AUTH_SECRET` (`seal.ts`), and the backup codes
@@ -1183,11 +1197,32 @@ would skip it, and it asks for a password to turn on, which our accounts mostly 
   has two-factor on (`twoFactor` on each member row, put right at every request). Both answer a
   signed-in person only and are not tools, so neither a key nor the assistant learns who has no
   second step or switches the rule off.
+- **Programs can be asked for the code.** On 2026-12-07 the owner asked that the command line
+  and MCP ask for the code too, with access that lasts one hour, as something a person turns on,
+  and that turning it on or off take a code. A person with two-factor on turns on "Command line
+  and MCP" on the profile page (`POST /v1/auth/two-factor/programs` with `{ on, code }`). From
+  then on the consent page of a program sign-in (Signing in a program) asks for a code from the
+  app or a backup code before Allow (`confirm` in `GET /v1/oauth/request`, `code` in the
+  decision, 422 for a missing or wrong code, 429 past the caps). The key the program gets lasts
+  one hour: `expiresAt` on the key row (migration 0031 gives every older key none),
+  `expires_in: 3600` in the token answer, and the name
+  `<program>, for one hour`. After the hour the key answers 401 with the `WWW-Authenticate`
+  challenge, so an MCP client signs in again by itself and the command line says to run `login`
+  again. An expired key is removed when it is next used, when the keys are listed and when the
+  workspace gets a new hour key, so the API keys page never shows a dead one. The switch takes a
+  session, never a key, so no program can turn off what limits it, and turning two-factor off
+  ends it. A key that an hour key makes, or a Resend key it enrolls, expires with it, so an hour
+  never becomes a key that lasts (`createApiKey` keeps the earlier of the two ends). Keys a
+  person makes on the API keys page are not affected, since they are for servers, and neither
+  are keys a program was given before the switch was turned on.
 - **Losing both the app and the codes.** The backup codes are the way back. Past them, an
   operator turns it off with `resetTwoFactor` on `DashboardAuth`, reached through
   `resetInstanceTwoFactor` in `lib/dashboard/instance.ts`, which also signs the account out
-  everywhere. On a server of one's own that is the `two-factor <email>` command. On our cloud
-  nothing calls it yet (Not built yet).
+  everywhere and mails the person the same notice as turning it off. On a server of one's own
+  that is the `two-factor <email>` command. On our cloud nothing calls it yet (Not built yet).
+  Until it does, someone who can read a person's mailbox for a moment can sign in, turn
+  two-factor on with an app of their own and keep the account: the notice goes to that same
+  mailbox, and nobody can undo it. The reset in the admin panel closes that.
 
 The screens: the profile page's Two-factor authentication section
 (`components/dashboard/dashboard-profile-two-factor.tsx`: set up with a QR code, which is
@@ -3619,8 +3654,9 @@ API key made for it.
   removes it before it checks anything (a code works once, even when the check fails), requires
   both to match, checks that whoever allowed it is still a member whose role may make keys, then
   makes the key with `createApiKey`, named after the client, live, with the access chosen.
-- **The key is the token.** It has no expiry and there is no refresh token: revoking it on the
-  API keys page signs the program out.
+- **The key is the token.** There is no refresh token: revoking it on the API keys page signs the
+  program out. It has no expiry, unless the person asks programs for their two-factor code: then
+  the consent page takes a code and the key lasts one hour (Two-factor authentication).
 - **Discovery.** A request without a key is answered 401 with
   `WWW-Authenticate: Bearer resource_metadata="..."`. The public endpoints answer CORS from any
   origin, without credentials, for clients that run in a browser. On a server of one's own,

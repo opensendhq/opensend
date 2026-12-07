@@ -328,7 +328,9 @@ with: once its owner changes them in the dashboard, the server's settings hold t
   program). On 2026-12-06 he asked for two-factor authentication: an authenticator app with
   backup codes, off until a person turns it on, which the owner of a workspace can require from
   everyone in it. It is a second step after any way in, never a way in of its own
-  (`docs/dashboard.md`, Two-factor authentication)
+  (`docs/dashboard.md`, Two-factor authentication). On 2026-12-07 he added that the command line
+  and MCP ask for that code too, as something a person turns on, with access that then lasts one
+  hour, and that turning it on or off takes a code
 - **Sending, receiving and domains**: the email infrastructure SDK in `packages/sdk`, one platform
   link per workspace. A team that hosts the product sends in one of two ways: through the
   platform with its own key, or, later, through the engine behind the platform on a server of

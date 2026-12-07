@@ -18,6 +18,7 @@ import {
   DASHBOARD_SIGN_IN_RESEND_SECONDS,
   DASHBOARD_SIGN_IN_SECOND_EXPIRED,
   DASHBOARD_SIGN_IN_SECOND_MS,
+  DASHBOARD_SIGN_IN_STATUS_RETRIES,
   DASHBOARD_SIGN_IN_STEPS,
   DASHBOARD_SIGN_IN_TOO_MANY,
   DASHBOARD_SIGN_IN_TOO_MANY_STATUS,
@@ -113,12 +114,18 @@ export function useDashboardSignIn(): DashboardSignInState {
   }
 
   const afterFirstStep = async () => {
-    const now = await twoFactorStatus().catch(() => null)
+    const now = await queryClient
+      .fetchQuery({
+        queryKey: DASHBOARD_TWO_FACTOR_QUERY,
+        queryFn: twoFactorStatus,
+        staleTime: 0,
+        retry: DASHBOARD_SIGN_IN_STATUS_RETRIES,
+      })
+      .catch(() => null)
     if (now?.state !== DASHBOARD_TWO_FACTOR_STATES.PENDING) {
       enter()
       return
     }
-    queryClient.setQueryData(DASHBOARD_TWO_FACTOR_QUERY, now)
     setSecond('')
     setByBackup(false)
     setProblem('')

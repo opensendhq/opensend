@@ -176,15 +176,15 @@ export const DASHBOARD_BACKUP_CODE_LETTER: DashboardSystemLetter = {
 export const DASHBOARD_TWO_FACTOR_ATTEMPTS_LETTER: DashboardSystemLetter = {
   id: 'two-factor-attempts',
   subject: `Wrong two-factor codes were entered for your ${PRODUCT_NAME} account`,
-  preview: 'Codes are not accepted for a few minutes now.',
+  preview: 'Wrong codes were entered for your account today.',
   eyebrow: 'Security',
-  title: 'Too many wrong codes',
+  title: 'Wrong codes were entered',
   lines: [
-    'A wrong two-factor code was entered several times in a row for your account, so codes are not accepted for a few minutes.',
+    'A wrong two-factor code was entered several times today for your account. After too many, codes from your authenticator app are paused for a while, and backup codes still work.',
     'If it happened while signing in, whoever tried had already passed the first step: they can read your email, or they know your password.',
   ],
   notes: [
-    'If it was you, wait a few minutes and try again.',
+    'If it was you, wait a few minutes and try again, or use a backup code.',
     'If it was not you, secure your mailbox, then reply to this email.',
   ],
 }

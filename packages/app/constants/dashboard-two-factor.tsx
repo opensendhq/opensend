@@ -30,6 +30,8 @@ export const DASHBOARD_TWO_FACTOR_SETUP_STEPS: DashboardTwoFactorSetupSteps = {
 export const DASHBOARD_TWO_FACTOR_CODE_MODES: DashboardTwoFactorCodeModes = {
   DISABLE: 'disable',
   CODES: 'codes',
+  PROGRAMS_ON: 'programs-on',
+  PROGRAMS_OFF: 'programs-off',
 }
 
 export const DASHBOARD_TWO_FACTOR_TITLE: string = 'Two-factor authentication'
@@ -61,6 +63,17 @@ export const dashboardBackupCodesValue = (left: number): string =>
   `${left} of ${DASHBOARD_BACKUP_CODE_COUNT} left. Each one signs you in once.`
 
 export const DASHBOARD_BACKUP_CODES_NEW: string = 'New codes'
+
+export const DASHBOARD_PROGRAMS_LABEL: string = 'Command line and MCP'
+
+export const DASHBOARD_PROGRAMS_ON_VALUE: string =
+  'A program asks for your code each time it signs in, and acts for one hour.'
+
+export const DASHBOARD_PROGRAMS_OFF_VALUE: string =
+  'A program that signs in keeps its key until you revoke it.'
+
+export const DASHBOARD_PROGRAMS_HINT: string =
+  'MCP clients sign in again by themselves. The command line asks you to run login again.'
 
 export const DASHBOARD_TWO_FACTOR_NAMES: Intl.ListFormat = new Intl.ListFormat('en', {
   style: 'long',
@@ -178,6 +191,8 @@ export const DASHBOARD_TWO_FACTOR_CODE_COPY: Record<
       'Enter a code from your app or a backup code. Every other session of yours is signed out.',
     action: 'Turn off',
     failed: 'Two-factor authentication is still on',
+    doneTitle: 'Two-factor authentication is off',
+    doneDescription: 'Signing in no longer asks for a code. Your other sessions were signed out.',
   },
   [DASHBOARD_TWO_FACTOR_CODE_MODES.CODES]: {
     title: 'Make new backup codes?',
@@ -185,6 +200,26 @@ export const DASHBOARD_TWO_FACTOR_CODE_COPY: Record<
       'Enter a code from your app or a backup code. The backup codes you have now stop working.',
     action: 'Make new codes',
     failed: 'Backup codes not changed',
+    doneTitle: 'New backup codes made',
+    doneDescription: 'The codes you had before no longer work.',
+  },
+  [DASHBOARD_TWO_FACTOR_CODE_MODES.PROGRAMS_ON]: {
+    title: 'Ask programs for your code?',
+    description:
+      'The command line and MCP clients then ask for your code each time they sign in, and their access lasts one hour. Enter a code from your app or a backup code.',
+    action: 'Turn on',
+    failed: 'Programs are not asked',
+    doneTitle: 'Programs ask for your code',
+    doneDescription: 'A program that signs in from now on can act for one hour.',
+  },
+  [DASHBOARD_TWO_FACTOR_CODE_MODES.PROGRAMS_OFF]: {
+    title: 'Stop asking programs for your code?',
+    description:
+      'Programs then sign in without your code, and their keys work until you revoke them. Enter a code from your app or a backup code.',
+    action: 'Turn off',
+    failed: 'Programs are still asked',
+    doneTitle: 'Programs no longer ask for your code',
+    doneDescription: 'A program that signs in from now on keeps its key until you revoke it.',
   },
 }
 

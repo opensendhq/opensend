@@ -44,6 +44,10 @@ const keyActor = async (
   const key = await store.find(DASHBOARD_COLLECTIONS.API_KEYS, 'hash', await ports.hash(token))
   if (!key) return null
   const now = ports.now()
+  if (typeof key.expiresAt === 'number' && key.expiresAt <= now) {
+    await store.remove(DASHBOARD_COLLECTIONS.API_KEYS, key.workspaceId, key.id)
+    return null
+  }
   const live = await store.adjust(DASHBOARD_COLLECTIONS.API_KEYS, key.workspaceId, key.id, {
     at: now,
     set: { lastUsedAt: now },
@@ -64,6 +68,7 @@ const keyActor = async (
         : DASHBOARD_ACCESS_SCOPES[key.access],
     domainId: key.domainId,
     mode: key.mode,
+    expiresAt: key.expiresAt ?? null,
   }
 }
 

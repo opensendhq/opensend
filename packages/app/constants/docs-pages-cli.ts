@@ -205,6 +205,9 @@ export const DOCS_PAGE_CLI_PROFILES: DocsPage = {
           '`--no-browser` prints the address instead of opening it. Open it in a browser on the same computer, because the answer comes back to it.',
           '`--with-token` takes a key you made yourself: it asks for it without showing it, or reads it from standard input.',
         ),
+        docsNote(
+          'If your profile page asks programs for your two-factor code, the browser asks for it before you allow the command line, and the key lasts one hour. After that a command says so, and `login` signs it in again.',
+        ),
         docsText('In a script or a CI job, pipe the key in:'),
         docsCode(DOCS_BASH, DOCS_CLI_PIPED_LOGIN),
       ],

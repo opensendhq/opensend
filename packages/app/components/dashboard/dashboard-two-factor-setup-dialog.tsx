@@ -51,6 +51,7 @@ export function DashboardTwoFactorSetupDialog({
         onInteractOutside={(event) => {
           if (saving) event.preventDefault()
         }}
+        onCloseAutoFocus={() => state.reset()}
         frameActions={
           saving ? (
             <DialogClose asChild>

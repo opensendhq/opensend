@@ -9,14 +9,17 @@ import {
   DASHBOARD_TWO_FACTOR_DISABLE_PATH,
   DASHBOARD_TWO_FACTOR_ENABLE_PATH,
   DASHBOARD_TWO_FACTOR_FIELDS,
+  DASHBOARD_TWO_FACTOR_CHECKS,
   DASHBOARD_TWO_FACTOR_FRESH_MS,
   DASHBOARD_TWO_FACTOR_PATH,
   DASHBOARD_TWO_FACTOR_PLUGIN,
+  DASHBOARD_TWO_FACTOR_PROGRAMS_PATH,
   DASHBOARD_TWO_FACTOR_RATE_MAX,
   DASHBOARD_TWO_FACTOR_RATE_WINDOW_S,
   DASHBOARD_TWO_FACTOR_SETUP_PATH,
   DASHBOARD_TWO_FACTOR_SIGNED_OUT,
   DASHBOARD_TWO_FACTOR_STATES,
+  DASHBOARD_TWO_FACTOR_STEP_PREFIX,
   DASHBOARD_TWO_FACTOR_VERIFY_PATH,
 } from '#api/constants/dashboard-two-factor'
 import { authRefusal, authRefusalBody } from '#api/lib/dashboard/auth-refusal'
@@ -25,10 +28,12 @@ import {
   confirmTwoFactor,
   dropTwoFactor,
   membersMarked,
-  passTwoFactor,
+  programsSet,
   renewBackupCodes,
   requiredBy,
+  setupLive,
   startTwoFactor,
+  twoFactorAttempt,
   twoFactorHeldOf,
   twoFactorMissed,
   twoFactorNoticed,
@@ -37,10 +42,10 @@ import {
   twoFactorSlotFreed,
 } from '#api/lib/dashboard/two-factor'
 import type {
+  DashboardTwoFactorAttempt,
   DashboardTwoFactorCodes,
   DashboardTwoFactorDeps,
   DashboardTwoFactorHeld,
-  DashboardTwoFactorPass,
   DashboardTwoFactorPassed,
   DashboardTwoFactorSlot,
   DashboardTwoFactorStatus,
@@ -48,6 +53,11 @@ import type {
 import type { BetterAuthPlugin, GenericEndpointContext } from 'better-auth'
 import { APIError, createAuthEndpoint, getSessionFromCtx } from 'better-auth/api'
 import { deleteSessionCookie, setSessionCookie } from 'better-auth/cookies'
+
+const onIn = (body: unknown): boolean | null => {
+  const on: unknown = typeof body === 'object' && body !== null ? Reflect.get(body, 'on') : null
+  return typeof on === 'boolean' ? on : null
+}
 
 const codeIn = (body: unknown): string =>
   typeof body === 'object' && body !== null && 'code' in body && typeof body.code === 'string'
@@ -98,16 +108,16 @@ export const dashboardTwoFactor = (deps: DashboardTwoFactorDeps) => {
   const passedOf = async (
     ctx: GenericEndpointContext,
     held: DashboardTwoFactorHeld,
-  ): Promise<DashboardTwoFactorPass> => {
-    const slot = await slotOf(ctx, held)
+  ): Promise<DashboardTwoFactorAttempt> => {
     const person = { id: held.userId, email: held.email }
-    const passed = await passTwoFactor(deps, person, codeIn(ctx.body))
-    if (!passed) {
-      await twoFactorMissed(deps, person, slot)
+    const attempt = await twoFactorAttempt(deps, person, codeIn(ctx.body), ctx.request)
+    if (attempt.check === DASHBOARD_TWO_FACTOR_CHECKS.BLOCKED) {
+      throw authRefusal('TOO_MANY_REQUESTS', DASHBOARD_AUTH_REFUSALS.TOO_MANY_ATTEMPTS)
+    }
+    if (attempt.check === DASHBOARD_TWO_FACTOR_CHECKS.WRONG) {
       throw authRefusal('BAD_REQUEST', DASHBOARD_AUTH_REFUSALS.TWO_FACTOR_CODE_WRONG)
     }
-    await twoFactorSlotFreed(deps, held.userId)
-    return passed
+    return attempt
   }
 
   const othersSignedOut = async (
@@ -147,7 +157,7 @@ export const dashboardTwoFactor = (deps: DashboardTwoFactorDeps) => {
     },
     rateLimit: [
       {
-        pathMatcher: (path) => path.startsWith(DASHBOARD_TWO_FACTOR_PATH),
+        pathMatcher: (path) => path.startsWith(DASHBOARD_TWO_FACTOR_STEP_PREFIX),
         window: DASHBOARD_TWO_FACTOR_RATE_WINDOW_S,
         max: DASHBOARD_TWO_FACTOR_RATE_MAX,
       },
@@ -184,6 +194,7 @@ export const dashboardTwoFactor = (deps: DashboardTwoFactorDeps) => {
             backupCodes: row?.backupCodes.length ?? 0,
             fresh: now - held.createdAt <= DASHBOARD_TWO_FACTOR_FRESH_MS,
             required: await requiredBy(store, held.userId),
+            programs: row?.confirmedAt !== null && row?.programs === true,
           }
           return ctx.json(status)
         },
@@ -197,7 +208,9 @@ export const dashboardTwoFactor = (deps: DashboardTwoFactorDeps) => {
           if (ports.now() - held.createdAt > DASHBOARD_TWO_FACTOR_FRESH_MS) {
             throw authRefusal('FORBIDDEN', DASHBOARD_AUTH_REFUSALS.SIGN_IN_STALE)
           }
-          return ctx.json(await startTwoFactor(deps, { id: held.userId, email: held.email }))
+          const made = await startTwoFactor(deps, { id: held.userId, email: held.email })
+          if (!made) throw authRefusal('CONFLICT', DASHBOARD_AUTH_REFUSALS.TWO_FACTOR_ON)
+          return ctx.json(made)
         },
       ),
       twoFactorEnable: createAuthEndpoint(
@@ -206,13 +219,16 @@ export const dashboardTwoFactor = (deps: DashboardTwoFactorDeps) => {
         async (ctx) => {
           const held = await personOf(ctx)
           if (held.enabled) throw authRefusal('CONFLICT', DASHBOARD_AUTH_REFUSALS.TWO_FACTOR_ON)
+          if (!setupLive(await twoFactorRowOf(store, held.userId), ports.now())) {
+            throw authRefusal('CONFLICT', DASHBOARD_AUTH_REFUSALS.TWO_FACTOR_SETUP_GONE)
+          }
           const slot = await slotOf(ctx, held)
           const codes = await confirmTwoFactor(deps, held.userId, codeIn(ctx.body))
           if (codes === DASHBOARD_AUTH_REFUSALS.TWO_FACTOR_CODE_WRONG) {
             await twoFactorMissed(deps, { id: held.userId, email: held.email }, slot)
             throw authRefusal('BAD_REQUEST', codes)
           }
-          await twoFactorSlotFreed(deps, held.userId)
+          await twoFactorSlotFreed(deps, held.userId, ctx.request)
           if (!Array.isArray(codes)) throw authRefusal('CONFLICT', codes)
           await ctx.context.internalAdapter.updateSession(held.token, {
             [DASHBOARD_TWO_FACTOR_FIELDS.VERIFIED_AT]: ports.now(),
@@ -267,6 +283,19 @@ export const dashboardTwoFactor = (deps: DashboardTwoFactorDeps) => {
           await membersMarked(deps, held.userId, false)
           await twoFactorNoticed(deps, held.email, DASHBOARD_TWO_FACTOR_OFF_LETTER)
           return ctx.json({ enabled: false })
+        },
+      ),
+      twoFactorPrograms: createAuthEndpoint(
+        DASHBOARD_TWO_FACTOR_PROGRAMS_PATH,
+        { method: DASHBOARD_HTTP_METHODS.POST },
+        async (ctx) => {
+          const held = await personOf(ctx)
+          if (!held.enabled) throw authRefusal('CONFLICT', DASHBOARD_AUTH_REFUSALS.TWO_FACTOR_OFF)
+          const on = onIn(ctx.body)
+          if (on === null) throw new APIError('BAD_REQUEST')
+          await passedOf(ctx, held)
+          await programsSet(deps, held.userId, on)
+          return ctx.json({ programs: on })
         },
       ),
       twoFactorBackupCodes: createAuthEndpoint(

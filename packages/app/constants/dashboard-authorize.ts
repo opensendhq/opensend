@@ -56,6 +56,26 @@ export const DASHBOARD_AUTHORIZE_DENIED_TITLE: string = 'Access denied'
 
 export const DASHBOARD_AUTHORIZE_FORBIDDEN_STATUS: number = 403
 
+export const DASHBOARD_AUTHORIZE_CODE_STATUS: number = 422
+
+export const DASHBOARD_AUTHORIZE_BUSY_STATUS: number = 429
+
+export const DASHBOARD_AUTHORIZE_CODE_LABEL: string = 'Code from your authenticator app'
+
+export const DASHBOARD_AUTHORIZE_CODE_PLACEHOLDER: string = '6 digits, or a backup code'
+
+export const DASHBOARD_AUTHORIZE_CODE_HINT: string =
+  'Your account asks for a code before a program can act. Its access lasts one hour.'
+
+export const DASHBOARD_AUTHORIZE_CODE_NEEDED: string =
+  'Enter a code from your authenticator app, or a backup code.'
+
+export const DASHBOARD_AUTHORIZE_CODE_WRONG: string =
+  'That code is not right. Check the app and try the next one.'
+
+export const DASHBOARD_AUTHORIZE_CODE_BUSY: string =
+  'Too many wrong codes. Wait a few minutes, then try again.'
+
 export const dashboardAuthorizeHeading = (client: string): string =>
   `${client} wants to use ${PRODUCT_NAME}`
 

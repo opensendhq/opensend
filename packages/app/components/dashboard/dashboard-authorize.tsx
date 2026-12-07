@@ -5,6 +5,9 @@ import {
   DASHBOARD_AUTHORIZE_BROKEN_DESCRIPTION,
   DASHBOARD_AUTHORIZE_BROKEN_TITLE,
   DASHBOARD_AUTHORIZE_CHOICES,
+  DASHBOARD_AUTHORIZE_CODE_HINT,
+  DASHBOARD_AUTHORIZE_CODE_LABEL,
+  DASHBOARD_AUTHORIZE_CODE_PLACEHOLDER,
   DASHBOARD_AUTHORIZE_DENIED_TITLE,
   DASHBOARD_AUTHORIZE_DENY,
   DASHBOARD_AUTHORIZE_DONE_TITLE,
@@ -28,6 +31,7 @@ import { useDashboardAuthorize } from '@/hooks/use-dashboard-authorize'
 import { CheckCircle, Warning } from '@phosphor-icons/react'
 import { Button } from '@repo/ui/components/button'
 import { Field } from '@repo/ui/components/field'
+import { Input } from '@repo/ui/components/input'
 import { Kbd } from '@repo/ui/components/kbd'
 import { Notice } from '@repo/ui/components/notice'
 import { RadioGroup, RadioGroupItem } from '@repo/ui/components/radio-group'
@@ -44,6 +48,7 @@ import { useId } from 'react'
 
 export function DashboardAuthorize() {
   const workspaceFieldId = useId()
+  const codeFieldId = useId()
   const state = useDashboardAuthorize()
   const { view } = state
 
@@ -157,6 +162,26 @@ export function DashboardAuthorize() {
             ))}
           </RadioGroup>
         </div>
+        {state.confirm ? (
+          <Field
+            label={DASHBOARD_AUTHORIZE_CODE_LABEL}
+            htmlFor={codeFieldId}
+            collapseError
+          >
+            <Input
+              id={codeFieldId}
+              name="two-factor-code"
+              autoComplete="one-time-code"
+              autoCapitalize="none"
+              spellCheck={false}
+              autoFocus
+              placeholder={DASHBOARD_AUTHORIZE_CODE_PLACEHOLDER}
+              value={state.code}
+              onChange={(event) => state.setCode(event.target.value)}
+            />
+            <p className="text-muted-foreground mt-1.5 text-xs">{DASHBOARD_AUTHORIZE_CODE_HINT}</p>
+          </Field>
+        ) : null}
         {state.allowed ? null : (
           <Notice tone={STATUS_TONES.WARN} icon={Warning}>
             {DASHBOARD_AUTHORIZE_NOT_ALLOWED}

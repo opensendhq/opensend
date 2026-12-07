@@ -32,6 +32,7 @@ import type {
   DashboardApiKeyReach,
   DashboardApiKeyRow,
   DashboardContext,
+  DashboardStore,
 } from '#api/types/interfaces/dashboard'
 import {
   DASHBOARD_FOREIGN_KEY,
@@ -63,14 +64,38 @@ export const apiKeyViewOf = (row: DashboardApiKeyRow): DashboardApiKeyView => ({
 export const apiKeyPreview = (token: string, prefix: string = DASHBOARD_KEY_PREFIX): string =>
   `${prefix}...${token.slice(-DASHBOARD_PREVIEW_TAIL)}`
 
-export const listApiKeys = (context: DashboardContext, input: DashboardApiKeyListInput) =>
-  pageOf(
+export const expiredKeysRemoved = async (
+  store: DashboardStore,
+  workspaceId: string,
+  now: number,
+): Promise<void> => {
+  const held = await store.list(DASHBOARD_COLLECTIONS.API_KEYS, {
+    workspaceId,
+    limit: Number.MAX_SAFE_INTEGER,
+    offset: 0,
+  })
+  for (const row of held.rows) {
+    if (typeof row.expiresAt === 'number' && row.expiresAt <= now) {
+      await store.remove(DASHBOARD_COLLECTIONS.API_KEYS, workspaceId, row.id)
+    }
+  }
+}
+
+const earliestOf = (first: number | null, second: number | null): number | null => {
+  if (first === null) return second
+  return second === null ? first : Math.min(first, second)
+}
+
+export const listApiKeys = async (context: DashboardContext, input: DashboardApiKeyListInput) => {
+  await expiredKeysRemoved(context.store, context.actor.workspaceId, context.ports.now())
+  return pageOf(
     context,
     DASHBOARD_COLLECTIONS.API_KEYS,
     input,
     { access: input.access, mode: input.mode },
     apiKeyViewOf,
   )
+}
 
 const keyDomainOf = async (context: DashboardContext, input: DashboardApiKeyReach) => {
   if (!input.domainId) return null
@@ -89,6 +114,7 @@ const keyDomainOf = async (context: DashboardContext, input: DashboardApiKeyReac
 export const createApiKey = async (
   context: DashboardContext,
   input: DashboardApiKeyCreateInput,
+  lifetimeMs: number | null = null,
 ) => {
   const test = input.mode === DASHBOARD_MODES.TEST
   if (test && input.access !== DASHBOARD_KEY_ACCESS.SENDING) {
@@ -111,6 +137,10 @@ export const createApiKey = async (
     lastUsedAt: null,
     domainId: domain?.id ?? null,
     domain: domain?.name ?? null,
+    expiresAt: earliestOf(
+      lifetimeMs === null ? null : now + lifetimeMs,
+      context.actor.expiresAt ?? null,
+    ),
   })
   return { ...apiKeyViewOf(row), token }
 }
@@ -141,6 +171,7 @@ export const enrollApiKey = async (context: DashboardContext, input: DashboardAp
     lastUsedAt: null,
     domainId: domain?.id ?? null,
     domain: domain?.name ?? null,
+    expiresAt: context.actor.expiresAt ?? null,
   })
   return apiKeyViewOf(row)
 }

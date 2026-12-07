@@ -27,6 +27,7 @@ import { signedWith } from '#api/lib/dashboard/seal'
 import { d1DashboardStore } from '#api/lib/dashboard/store-d1'
 import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
 import { systemBrandOf, systemLetterDesign } from '#api/lib/dashboard/system-mail'
+import { startTwoFactor } from '#api/lib/dashboard/two-factor'
 import {
   backupCodeOf,
   base32Of,
@@ -52,6 +53,7 @@ const API = 'http://localhost:2222'
 const SECRET = 'a-secret-that-is-long-enough-for-tests-0123456789'
 const BASE: DashboardEnv = { AUTH_SECRET: SECRET, APP_URL: APP, API_URL: API }
 const MINUTE = 60_000
+const DAY = 24 * 60 * MINUTE
 const PASSWORD = 'Correct-horse-9'
 
 const worldOf = (kind: string, extra: DashboardEnv = {}) => {
@@ -125,7 +127,7 @@ const worldOf = (kind: string, extra: DashboardEnv = {}) => {
       } catch {
         parsed = text
       }
-      return { status: answer.status, body: parsed, cookies, location: answer.headers.get('location') }
+      return { status: answer.status, body: parsed, cookies, location: answer.headers.get('location'), headers: answer.headers }
     }
     const codeFor = (email: string): string => {
       const mail = [...sent].reverse().find((entry) => entry.to === email && /sign-in code/.test(entry.subject))
@@ -158,9 +160,13 @@ const worldOf = (kind: string, extra: DashboardEnv = {}) => {
   }
 
   const codeOf = (secret: string) => totpCodeAt(secret, totpStepAt(now()))
+  const wrongOf = async (secret: string) => ((await codeOf(secret)) === '000000' ? '111111' : '000000')
+  const toMorning = () => {
+    clock.ahead += DAY - (now() % DAY) + 60 * MINUTE
+  }
   const noticesTo = (email: string, subject: string) =>
     sent.filter((mail) => mail.to === email && mail.subject === subject)
-  return { browser, sent, store, env, auth, clock, now, codeOf, noticesTo }
+  return { browser, sent, store, env, auth, ports, clock, now, codeOf, wrongOf, toMorning, noticesTo }
 }
 
 afterEach(() => {
@@ -262,6 +268,7 @@ describe.each(['memory', 'd1'])('two-factor authentication on the %s store', (ki
       backupCodes: 0,
       fresh: false,
       required: [],
+      programs: false,
     })
     await ada.firstStep('ada@example.com')
     expect(await ada.status()).toEqual({
@@ -272,6 +279,7 @@ describe.each(['memory', 'd1'])('two-factor authentication on the %s store', (ki
       backupCodes: 0,
       fresh: true,
       required: [],
+      programs: false,
     })
   })
 
@@ -377,6 +385,7 @@ describe.each(['memory', 'd1'])('two-factor authentication on the %s store', (ki
       backupCodes: 0,
       fresh: false,
       required: [],
+      programs: false,
     })
     for (const path of [API_PATHS.DASHBOARD_WORKSPACE, API_PATHS.DASHBOARD_ACCOUNT, API_PATHS.DASHBOARD_DOMAINS]) {
       expect((await ada.call('GET', path)).status).toBe(401)
@@ -491,6 +500,74 @@ describe.each(['memory', 'd1'])('two-factor authentication on the %s store', (ki
     const ada = browser()
     await ada.firstStep('ada@example.com')
     expect((await ada.secondStep(await codeOf(secret))).status).toBe(200)
+  })
+
+  test('refused tries use up nothing, and a backup code still gets in while codes from the app are paused', async () => {
+    const { browser, codeOf, wrongOf, clock, toMorning } = worldOf(kind)
+    toMorning()
+    const { secret, backupCodes } = await browser().turnOn('ada@example.com')
+    const eve = browser()
+    await eve.firstStep('ada@example.com')
+    const statuses: number[] = []
+    for (let attempt = 0; attempt < 17; attempt += 1) statuses.push((await eve.secondStep(await wrongOf(secret))).status)
+    expect(statuses.filter((status) => status === 400)).toHaveLength(5)
+    expect(statuses.filter((status) => status === 429)).toHaveLength(12)
+    clock.ahead += 2 * MINUTE
+    for (let attempt = 0; attempt < 12; attempt += 1) expect((await eve.secondStep(await wrongOf(secret))).status).toBe(429)
+
+    clock.ahead += 2 * MINUTE
+    const ada = browser()
+    await ada.firstStep('ada@example.com')
+    expect((await ada.secondStep(await codeOf(secret))).status).toBe(429)
+    const [backup = ''] = backupCodes
+    expect((await ada.secondStep(backup)).status).toBe(200)
+
+    clock.ahead += 16 * MINUTE
+    const later = browser()
+    await later.firstStep('ada@example.com')
+    expect((await later.secondStep(await codeOf(secret))).status).toBe(200)
+  })
+
+  test('a guesser who stays under the pause is still reported, once a day', async () => {
+    const { browser, wrongOf, clock, toMorning, noticesTo } = worldOf(kind)
+    toMorning()
+    const { secret } = await browser().turnOn('ada@example.com')
+    const subject = `Wrong two-factor codes were entered for your ${PRODUCT_NAME} account`
+    const eve = browser()
+    await eve.firstStep('ada@example.com')
+    for (let attempt = 0; attempt < 4; attempt += 1) expect((await eve.secondStep(await wrongOf(secret))).status).toBe(400)
+    expect(noticesTo('ada@example.com', subject)).toHaveLength(0)
+
+    clock.ahead += 16 * MINUTE
+    await eve.firstStep('ada@example.com')
+    expect((await eve.secondStep(await wrongOf(secret))).status).toBe(400)
+    expect(noticesTo('ada@example.com', subject)).toHaveLength(1)
+    for (let attempt = 0; attempt < 3; attempt += 1) expect((await eve.secondStep(await wrongOf(secret))).status).toBe(400)
+    expect(noticesTo('ada@example.com', subject)).toHaveLength(1)
+  })
+
+  test('confirming a setup that is not there counts no try, and a setup never replaces a confirmed one', async () => {
+    const { browser, store, ports, codeOf, clock, now } = worldOf(kind)
+    clock.ahead += 15 * MINUTE - (now() % (15 * MINUTE)) + MINUTE
+    const ada = browser()
+    await ada.firstStep('ada@example.com')
+    const statuses: number[] = []
+    for (let round = 0; round < 3; round += 1) {
+      for (let attempt = 0; attempt < 12; attempt += 1) {
+        statuses.push((await ada.call('POST', API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_ENABLE, { code: '123456' })).status)
+      }
+      clock.ahead += 2 * MINUTE
+    }
+    expect(statuses.every((status) => status === 409)).toBe(true)
+    const setup = await ada.call('POST', API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_SETUP, {})
+    expect(setup.status).toBe(200)
+    const enabled = await ada.call('POST', API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_ENABLE, { code: await codeOf(setup.body.secret) })
+    expect(enabled.status).toBe(200)
+
+    const userId = (await ada.call('GET', API_PATHS.DASHBOARD_ACCOUNT)).body.user.id
+    const confirmed = await store.get('two_factors', '_', userId)
+    expect(await startTwoFactor({ store, ports, secret: SECRET }, { id: userId, email: 'ada@example.com' })).toBeNull()
+    expect(await store.get('two_factors', '_', userId)).toEqual(confirmed)
   })
 
   test('right codes do not use up the tries', async () => {
@@ -766,6 +843,147 @@ describe.each(['memory', 'd1'])('two-factor authentication on the %s store', (ki
     expect(shut.body.workspaces.find((entry: any) => entry.id === workspace.id)).toMatchObject({ allowed: false })
   })
 
+  test('a program sign-in reads two-factor from the account, not from the copy on the membership', async () => {
+    const { browser, store } = worldOf(kind)
+    const ada = browser()
+    await ada.turnOn('ada@example.com')
+    const workspace = (await ada.call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body
+    const inside = { 'x-workspace': workspace.id }
+    expect((await ada.call('PATCH', API_PATHS.DASHBOARD_WORKSPACE_SECURITY, { requireTwoFactor: true })).status).toBe(200)
+    const encoded = (bytes: Uint8Array) =>
+      btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+    const verifier = encoded(crypto.getRandomValues(new Uint8Array(32)))
+    const challenge = encoded(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))))
+    const redirect = 'http://localhost:50000/callback'
+    const client = (await ada.call('POST', API_PATHS.DASHBOARD_OAUTH_REGISTER, { client_name: 'Tool', redirect_uris: [redirect] })).body
+    const request = await app_authorize(ada, client.client_id, redirect, challenge)
+    const decided = await ada.call('POST', API_PATHS.DASHBOARD_OAUTH_DECISION, { request, workspaceId: workspace.id, access: 'full', allow: true }, inside)
+    expect(decided.status).toBe(200)
+    const [member] = await store.findMany('members', 'email', 'ada@example.com')
+    if (member) await store.adjust('members', member.workspaceId, member.id, { at: Date.now(), set: { twoFactor: false } })
+    const exchanged = await browser().call('POST', API_PATHS.DASHBOARD_OAUTH_TOKEN, {
+      grant_type: 'authorization_code',
+      code: new URL(decided.body.redirect).searchParams.get('code') ?? '',
+      code_verifier: verifier,
+      client_id: client.client_id,
+      redirect_uri: redirect,
+    })
+    expect(exchanged.status).toBe(200)
+  })
+
+  test('with programs asked, a program sign-in takes a code and its key lasts one hour', async () => {
+    const { browser, codeOf, clock, store } = worldOf(kind)
+    const ada = browser()
+    const { secret } = await ada.turnOn('ada@example.com')
+    const workspace = (await ada.call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body
+    const inside = { 'x-workspace': workspace.id }
+    expect((await ada.status()).programs).toBe(false)
+
+    const bare = await ada.call('POST', API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_PROGRAMS, { on: true })
+    expect(bare.status).toBe(400)
+    const shapeless = await ada.call('POST', API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_PROGRAMS, { on: 'yes', code: await codeOf(secret) })
+    expect(shapeless.status).toBe(400)
+    expect((await ada.status()).programs).toBe(false)
+    const on = await ada.call('POST', API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_PROGRAMS, { on: true, code: await codeOf(secret) })
+    expect(on.status).toBe(200)
+    expect(on.body).toEqual({ programs: true })
+    expect((await ada.status()).programs).toBe(true)
+    clock.ahead += MINUTE
+
+    const encoded = (bytes: Uint8Array) =>
+      btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+    const verifier = encoded(crypto.getRandomValues(new Uint8Array(32)))
+    const challenge = encoded(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))))
+    const redirect = 'http://localhost:50000/callback'
+    const client = (await ada.call('POST', API_PATHS.DASHBOARD_OAUTH_REGISTER, { client_name: 'Tool', redirect_uris: [redirect] })).body
+    const signIn = async (code?: string) => {
+      const request = await app_authorize(ada, client.client_id, redirect, challenge)
+      const view = await ada.call('GET', `${API_PATHS.DASHBOARD_OAUTH_REQUEST}?request=${encodeURIComponent(request)}`, undefined, inside)
+      const decided = await ada.call(
+        'POST',
+        API_PATHS.DASHBOARD_OAUTH_DECISION,
+        { request, workspaceId: workspace.id, access: 'full', allow: true, ...(code === undefined ? {} : { code }) },
+        inside,
+      )
+      return { view: view.body, decided }
+    }
+    const exchange = async (redirectTo: string) =>
+      browser().call('POST', API_PATHS.DASHBOARD_OAUTH_TOKEN, {
+        grant_type: 'authorization_code',
+        code: new URL(redirectTo).searchParams.get('code') ?? '',
+        code_verifier: verifier,
+        client_id: client.client_id,
+        redirect_uri: redirect,
+      })
+
+    const asked = await signIn()
+    expect(asked.view.confirm).toBe(true)
+    expect(asked.decided.status).toBe(422)
+    const right = await codeOf(secret)
+    expect((await signIn(right === '000000' ? '111111' : '000000')).decided.status).toBe(422)
+    const allowed = await signIn(right)
+    expect(allowed.decided.status).toBe(200)
+    const token = await exchange(allowed.decided.body.redirect)
+    expect(token.status).toBe(200)
+    expect(token.body).toMatchObject({ token_type: 'Bearer', scope: 'full', expires_in: 3600 })
+    const withKey = { authorization: `Bearer ${token.body.access_token}` }
+    expect((await browser().call('GET', API_PATHS.DASHBOARD_WORKSPACE, undefined, withKey)).status).toBe(200)
+    const listed = await ada.call('GET', API_PATHS.DASHBOARD_API_KEYS, undefined, inside)
+    expect(listed.body.data.map((key: any) => key.name)).toContain('Tool, for one hour')
+
+    const minted = await browser().call('POST', API_PATHS.DASHBOARD_API_KEYS, { name: 'kept', access: 'full' }, withKey)
+    expect(minted.status).toBe(200)
+    const mintedKey = { authorization: `Bearer ${minted.body.token}` }
+    clock.ahead += 59 * MINUTE
+    expect((await browser().call('GET', API_PATHS.DASHBOARD_WORKSPACE, undefined, withKey)).status).toBe(200)
+    expect((await browser().call('GET', API_PATHS.DASHBOARD_WORKSPACE, undefined, mintedKey)).status).toBe(200)
+    clock.ahead += 2 * MINUTE
+    const over = await browser().call('GET', API_PATHS.DASHBOARD_WORKSPACE, undefined, withKey)
+    expect(over.status).toBe(401)
+    expect(over.headers.get('www-authenticate')).toStartWith('Bearer resource_metadata="')
+    expect((await browser().call('GET', API_PATHS.DASHBOARD_WORKSPACE, undefined, mintedKey)).status).toBe(401)
+    expect((await ada.call('GET', API_PATHS.DASHBOARD_API_KEYS, undefined, inside)).body.data).toEqual([])
+
+    clock.ahead += MINUTE
+    const second = await signIn(await codeOf(secret))
+    const secondToken = await exchange(second.decided.body.redirect)
+    clock.ahead += 61 * MINUTE
+    expect((await ada.call('GET', API_PATHS.DASHBOARD_API_KEYS, undefined, inside)).body.data).toEqual([])
+    expect(await store.find('api_keys', 'hash', 'nothing')).toBeNull()
+    expect((await browser().call('GET', API_PATHS.DASHBOARD_WORKSPACE, undefined, { authorization: `Bearer ${secondToken.body.access_token}` })).status).toBe(401)
+
+    const off = await ada.call('POST', API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_PROGRAMS, { on: false, code: await codeOf(secret) })
+    expect(off.status).toBe(200)
+    expect((await ada.status()).programs).toBe(false)
+    const free = await signIn()
+    expect(free.view.confirm).toBe(false)
+    expect(free.decided.status).toBe(200)
+    const lasting = await exchange(free.decided.body.redirect)
+    expect(lasting.body.expires_in).toBeUndefined()
+    clock.ahead += 3 * 60 * MINUTE
+    expect((await browser().call('GET', API_PATHS.DASHBOARD_WORKSPACE, undefined, { authorization: `Bearer ${lasting.body.access_token}` })).status).toBe(200)
+  })
+
+  test('programs cannot be asked without two-factor, and turning two-factor off ends it', async () => {
+    const { browser, codeOf, clock } = worldOf(kind)
+    const ada = browser()
+    await ada.firstStep('ada@example.com')
+    const early = await ada.call('POST', API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_PROGRAMS, { on: true, code: '123456' })
+    expect(early.status).toBe(409)
+    expect(early.body.code).toBe('two_factor_off')
+    const setup = await ada.call('POST', API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_SETUP, {})
+    await ada.call('POST', API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_ENABLE, { code: await codeOf(setup.body.secret) })
+    clock.ahead += MINUTE
+    await ada.call('POST', API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_PROGRAMS, { on: true, code: await codeOf(setup.body.secret) })
+    expect((await ada.status()).programs).toBe(true)
+    clock.ahead += MINUTE
+    await ada.call('POST', API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_DISABLE, { code: await codeOf(setup.body.secret) })
+    expect((await ada.status()).programs).toBe(false)
+    const key = await ada.call('POST', API_PATHS.DASHBOARD_API_KEYS, { name: 'ci', access: 'full' })
+    const viaKey = await browser().call('POST', API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_PROGRAMS, { on: false }, { authorization: `Bearer ${key.body.token}` })
+    expect(viaKey.status).toBe(401)
+  })
+
   test('the copy of who has it on, kept on each membership, follows the person', async () => {
     const { browser, store, codeOf } = worldOf(kind)
     const ada = browser()
@@ -782,11 +1000,12 @@ describe.each(['memory', 'd1'])('two-factor authentication on the %s store', (ki
   })
 
   test('an operator can turn it off for someone who lost everything, which signs them out', async () => {
-    const { browser, auth, store } = worldOf(kind)
+    const { browser, auth, store, noticesTo } = worldOf(kind)
     const ada = browser()
     await ada.turnOn('ada@example.com')
     expect(await auth.resetTwoFactor('nobody@example.com')).toBe(false)
     expect(await auth.resetTwoFactor(' Ada@Example.com ')).toBe(true)
+    expect(noticesTo('ada@example.com', DASHBOARD_TWO_FACTOR_OFF_LETTER.subject)).toHaveLength(1)
     expect((await ada.call('GET', API_PATHS.DASHBOARD_WORKSPACE)).status).toBe(401)
     const back = browser()
     await back.firstStep('ada@example.com')

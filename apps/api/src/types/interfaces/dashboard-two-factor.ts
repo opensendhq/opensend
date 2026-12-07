@@ -66,6 +66,7 @@ export interface DashboardTwoFactorFound {
 export interface DashboardTwoFactorSlot {
   admitted: boolean
   count: number
+  today: number
 }
 
 export interface DashboardTwoFactorChecks {

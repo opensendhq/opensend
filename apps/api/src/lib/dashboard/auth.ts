@@ -47,7 +47,11 @@ import {
   DASHBOARD_STATE_SECONDS,
 } from '#api/constants/dashboard-auth'
 import { API_PATHS } from '#api/constants/api-paths'
-import { DASHBOARD_CODE_LETTER, DASHBOARD_CODE_SLOT } from '#api/constants/dashboard-system-mail'
+import {
+  DASHBOARD_CODE_LETTER,
+  DASHBOARD_CODE_SLOT,
+  DASHBOARD_TWO_FACTOR_OFF_LETTER,
+} from '#api/constants/dashboard-system-mail'
 import {
   DASHBOARD_TWO_FACTOR_FIELDS,
   DASHBOARD_TWO_FACTOR_OPEN_PATHS,
@@ -78,7 +82,9 @@ import { sessionCookieIn, sessionHintsFor } from '#api/lib/dashboard/session-hin
 import {
   dropTwoFactor,
   membersMarked,
+  twoFactorAttempt,
   twoFactorHeldOf,
+  twoFactorNoticed,
   twoFactorOn,
 } from '#api/lib/dashboard/two-factor'
 import { dashboardTwoFactor } from '#api/lib/dashboard/two-factor-auth'
@@ -545,8 +551,11 @@ export const createDashboardAuth = (
       })
       await dropTwoFactor(store, found.user.id)
       await membersMarked(twoFactor, found.user.id, false)
+      await twoFactorNoticed(twoFactor, found.user.email, DASHBOARD_TWO_FACTOR_OFF_LETTER)
       return true
     },
+    twoFactorCheck: async (person, code, request) =>
+      (await twoFactorAttempt(twoFactor, person, code, request)).check,
   }
 }
 

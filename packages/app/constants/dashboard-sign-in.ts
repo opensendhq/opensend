@@ -80,6 +80,8 @@ export const DASHBOARD_SIGN_IN_RESEND_SECONDS: number = 30
 
 export const DASHBOARD_SIGN_IN_SECOND_MS: number = 1000
 
+export const DASHBOARD_SIGN_IN_STATUS_RETRIES: number = 2
+
 export const DASHBOARD_SIGN_IN_CODE_LENGTH: number = 6
 
 export const DASHBOARD_SIGN_IN_INTERNAL: RegExp = /^\/dashboard(\/|\?|$)/

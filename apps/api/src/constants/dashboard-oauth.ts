@@ -181,5 +181,16 @@ export const DASHBOARD_OAUTH_BAD_NAME: string = `client_name cannot contain ${PR
 export const DASHBOARD_OAUTH_BAD_EXCHANGE: string =
   'Give client_id and redirect_uri, the same as when the sign-in started.'
 
+export const DASHBOARD_OAUTH_CODE_NEEDED: string =
+  'Enter a code from your authenticator app, or a backup code, to allow it.'
+
+export const DASHBOARD_OAUTH_CODE_WRONG: string =
+  'That code is not right. Check the app and try the next one.'
+
+export const DASHBOARD_OAUTH_CODE_BUSY: string =
+  'Too many wrong codes. Wait a few minutes, then try again.'
+
+export const DASHBOARD_PROGRAM_HOUR_SECONDS: number = 3600
+
 export const DASHBOARD_OAUTH_GRANTOR_GONE: string =
   'Whoever allowed this can no longer make API keys in that workspace. Sign in again.'

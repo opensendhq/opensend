@@ -177,7 +177,7 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
   test('tells a key that is not valid apart from no credential at all, on every surface', async () => {
     const { call, app } = appWith()
     const noKey = 'Sign in, or send an API key as a Bearer token in the Authorization header.'
-    const badKey = 'The API key is not valid: it was revoked, mistyped, or made on another server.'
+    const badKey = 'The API key is not valid: it expired, was revoked, was mistyped, or was made on another server.'
     const none = await call(CLOSED, 'GET', API_PATHS.DASHBOARD_DOMAINS)
     expect([none.status, none.body.error.code, none.body.error.message]).toEqual([401, 'unauthorized', noKey])
     for (const token of ['os_made_up', 're_made_up_0123456789abcdef', 'not-a-key']) {

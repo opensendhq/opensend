@@ -53,6 +53,7 @@ import {
 import { valuesOf } from '#api/constants/sets'
 import { SECURITY_TXT_TYPE, securityTxt } from '#api/constants/security-txt'
 import { dashboardAppOrigin } from '#api/lib/dashboard/auth'
+import { DASHBOARD_TWO_FACTOR_CHECKS } from '#api/constants/dashboard-two-factor'
 import {
   DashboardError,
   dashboardErrorBody,
@@ -520,7 +521,12 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
     })
     .post(API_PATHS.DASHBOARD_OAUTH_DECISION, async (c) => {
       const body: unknown = await c.req.json().catch(() => null)
-      const answer = await decideOauth(c.get('context'), body)
+      const auth = authOf(slots, c)
+      const answer = await decideOauth(c.get('context'), body, (person, code) =>
+        auth
+          ? auth.twoFactorCheck(person, code, c.req.raw)
+          : Promise.resolve(DASHBOARD_TWO_FACTOR_CHECKS.WRONG),
+      )
       return c.json(answer.body, answer.status as never)
     })
     .use(

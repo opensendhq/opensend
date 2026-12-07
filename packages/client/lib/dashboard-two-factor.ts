@@ -15,13 +15,13 @@ import { BACKEND_URL } from '@repo/ui/constants/urls'
 
 const answered = async <Body>(
   path: string,
-  code?: string,
+  sent: Record<string, unknown> = {},
 ): Promise<DashboardTwoFactorAnswer<Body>> => {
   const answer = await fetch(`${BACKEND_URL}${path}`, {
     method: DASHBOARD_HTTP_METHODS.POST,
     credentials: 'include',
     headers: { [DASHBOARD_CONTENT_TYPE_HEADER]: DASHBOARD_JSON_TYPE },
-    body: JSON.stringify(code === undefined ? {} : { code }),
+    body: JSON.stringify(sent),
   })
   const body: unknown = await answer.json().catch(() => null)
   if (answer.ok) return { data: body as Body, refusal: '' }
@@ -42,20 +42,26 @@ export const twoFactorSetup = (): Promise<DashboardTwoFactorAnswer<DashboardTwoF
 export const twoFactorEnable = (
   code: string,
 ): Promise<DashboardTwoFactorAnswer<DashboardTwoFactorCodes>> =>
-  answered(API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_ENABLE, code)
+  answered(API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_ENABLE, { code })
 
 export const twoFactorVerify = (
   code: string,
 ): Promise<DashboardTwoFactorAnswer<DashboardTwoFactorPassed>> =>
-  answered(API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_VERIFY, code)
+  answered(API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_VERIFY, { code })
 
 export const twoFactorDisable = (code: string): Promise<DashboardTwoFactorAnswer<unknown>> =>
-  answered(API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_DISABLE, code)
+  answered(API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_DISABLE, { code })
 
 export const twoFactorBackupCodes = (
   code: string,
 ): Promise<DashboardTwoFactorAnswer<DashboardTwoFactorCodes>> =>
-  answered(API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_BACKUP_CODES, code)
+  answered(API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_BACKUP_CODES, { code })
+
+export const twoFactorPrograms = (
+  on: boolean,
+  code: string,
+): Promise<DashboardTwoFactorAnswer<unknown>> =>
+  answered(API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_PROGRAMS, { on, code })
 
 export const secondStepHinted = (): boolean =>
   typeof document !== 'undefined' &&

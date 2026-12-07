@@ -32,7 +32,11 @@ import {
   DASHBOARD_OAUTH_ERRORS,
   DASHBOARD_OAUTH_GRANT_TTL_MS,
   DASHBOARD_OAUTH_GRANT_TYPE,
+  DASHBOARD_OAUTH_CODE_BUSY,
+  DASHBOARD_OAUTH_CODE_NEEDED,
+  DASHBOARD_OAUTH_CODE_WRONG,
   DASHBOARD_OAUTH_GRANTOR_GONE,
+  DASHBOARD_PROGRAM_HOUR_SECONDS,
   DASHBOARD_OAUTH_HIDDEN,
   DASHBOARD_OAUTH_HTTP,
   DASHBOARD_OAUTH_HTTPS,
@@ -76,8 +80,14 @@ import {
 } from '#api/constants/dashboard-sets'
 import { DOCS_PATHS } from '#api/constants/docs-paths'
 import { PRODUCT_NAME } from '#api/constants/product-config'
+import {
+  DASHBOARD_PROGRAM_HOUR_MS,
+  DASHBOARD_TWO_FACTOR_CHECKS,
+  dashboardProgramKeyName,
+} from '#api/constants/dashboard-two-factor'
 import { getAccount } from '#api/lib/dashboard/account'
-import { createApiKey } from '#api/lib/dashboard/api-keys'
+import { createApiKey, expiredKeysRemoved } from '#api/lib/dashboard/api-keys'
+import { programsAsked, twoFactorConfirmed } from '#api/lib/dashboard/two-factor'
 import { membershipsOf } from '#api/lib/dashboard/membership'
 import { sameText } from '#api/lib/dashboard/seal'
 import type {
@@ -100,6 +110,7 @@ import type {
   DashboardOauthServerMetadata,
 } from '#api/types/interfaces/dashboard-oauth'
 import type { DashboardOauthErrorCode } from '#api/types/types/dashboard-oauth'
+import type { DashboardTwoFactorConfirm } from '#api/types/types/dashboard-two-factor'
 import type { DashboardKeyAccessLevel, DashboardMemberRole } from '#api/types/types/dashboard-sets'
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -449,6 +460,11 @@ export const oauthRequestOf = async (
 const proposedAccessOf = (request: DashboardOauthRequest): DashboardKeyAccessLevel =>
   isLoopbackText(request.redirectUri) ? request.access : DASHBOARD_OAUTH_REMOTE_ACCESS
 
+const askedFor = async (person: DashboardContext): Promise<boolean> =>
+  person.actor.kind === DASHBOARD_ACTOR_KINDS.SESSION &&
+  person.actor.userId !== null &&
+  (await programsAsked(person.store, person.actor.userId))
+
 const personOf = (context: DashboardContext | null): DashboardContext | null =>
   context &&
   (context.actor.kind === DASHBOARD_ACTOR_KINDS.SESSION ||
@@ -472,6 +488,7 @@ export const oauthRequestView = async (
     local: redirect ? isLoopback(redirect) : false,
     access: proposedAccessOf(request),
     signedIn: person !== null,
+    confirm: person ? await askedFor(person) : false,
     workspaces: await Promise.all(
       (account?.workspaces ?? []).map(async (workspace) => ({
         id: workspace.id,
@@ -488,6 +505,7 @@ export const oauthRequestView = async (
 export const decideOauth = async (
   context: DashboardContext | null,
   body: unknown,
+  confirm: DashboardTwoFactorConfirm,
 ): Promise<DashboardOauthAnswer> => {
   const person = personOf(context)
   if (!person) {
@@ -520,6 +538,20 @@ export const decideOauth = async (
   ) {
     return { status: 403, body: oauthFailure(DASHBOARD_OAUTH_ERRORS.ACCESS_DENIED, DASHBOARD_OAUTH_NOT_ALLOWED) }
   }
+  const asked = await askedFor(person)
+  if (asked) {
+    const typed = textOf(given.code).trim()
+    if (!typed) {
+      return { status: 422, body: oauthFailure(DASHBOARD_OAUTH_ERRORS.ACCESS_DENIED, DASHBOARD_OAUTH_CODE_NEEDED) }
+    }
+    const check = await confirm({ id: actor.userId ?? '', email: actor.email }, typed)
+    if (check === DASHBOARD_TWO_FACTOR_CHECKS.BLOCKED) {
+      return { status: 429, body: oauthFailure(DASHBOARD_OAUTH_ERRORS.ACCESS_DENIED, DASHBOARD_OAUTH_CODE_BUSY) }
+    }
+    if (check !== DASHBOARD_TWO_FACTOR_CHECKS.PASSED) {
+      return { status: 422, body: oauthFailure(DASHBOARD_OAUTH_ERRORS.ACCESS_DENIED, DASHBOARD_OAUTH_CODE_WRONG) }
+    }
+  }
   const code = ports.secret(DASHBOARD_OAUTH_CODE_PREFIX)
   const now = ports.now()
   const grant: DashboardOauthGrantRow = {
@@ -535,6 +567,7 @@ export const decideOauth = async (
     access: accessOf(given.access) ?? proposedAccessOf(request),
     userId: actor.userId,
     expiresAt: now + DASHBOARD_OAUTH_GRANT_TTL_MS,
+    keyLifetimeMs: asked ? DASHBOARD_PROGRAM_HOUR_MS : null,
   }
   await store.put(DASHBOARD_COLLECTIONS.OAUTH_GRANTS, grant)
   return {
@@ -564,7 +597,8 @@ const grantorOf = async (
     (entry) => entry.workspaceId === grant.workspaceId,
   )
   if (!member || !roleAllows(member.role)) return null
-  return (await shutTo(store, grant.workspaceId, member.twoFactor === true)) ? null : member
+  const twoFactor = await twoFactorConfirmed(store, grant.userId)
+  return (await shutTo(store, grant.workspaceId, twoFactor)) ? null : member
 }
 
 export const exchangeOauthCode = async (
@@ -603,6 +637,7 @@ export const exchangeOauthCode = async (
   if (!grantor) {
     return tokenFailure(DASHBOARD_OAUTH_ERRORS.INVALID_GRANT, DASHBOARD_OAUTH_GRANTOR_GONE)
   }
+  if (grant.keyLifetimeMs) await expiredKeysRemoved(store, grant.workspaceId, ports.now())
   const created = await createApiKey(
     {
       actor: {
@@ -621,7 +656,12 @@ export const exchangeOauthCode = async (
       store,
       ports,
     },
-    { name: grant.clientName, access: grant.access, mode: DASHBOARD_MODES.LIVE },
+    {
+      name: grant.keyLifetimeMs ? dashboardProgramKeyName(grant.clientName) : grant.clientName,
+      access: grant.access,
+      mode: DASHBOARD_MODES.LIVE,
+    },
+    grant.keyLifetimeMs ?? null,
   )
   return {
     status: 200,
@@ -629,6 +669,7 @@ export const exchangeOauthCode = async (
       access_token: created.token,
       token_type: DASHBOARD_OAUTH_TOKEN_TYPE,
       scope: grant.access,
+      ...(grant.keyLifetimeMs ? { expires_in: DASHBOARD_PROGRAM_HOUR_SECONDS } : {}),
     },
   }
 }

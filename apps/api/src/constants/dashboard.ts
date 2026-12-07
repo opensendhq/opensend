@@ -250,7 +250,7 @@ export const DASHBOARD_UNAUTHORIZED_MESSAGE: string =
   'Sign in, or send an API key as a Bearer token in the Authorization header.'
 
 export const DASHBOARD_KEY_REFUSED_MESSAGE: string =
-  'The API key is not valid: it was revoked, mistyped, or made on another server.'
+  'The API key is not valid: it expired, was revoked, was mistyped, or was made on another server.'
 
 export const DASHBOARD_FORBIDDEN_MESSAGE: string = 'This credential may not do that.'
 

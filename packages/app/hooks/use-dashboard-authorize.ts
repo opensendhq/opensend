@@ -1,4 +1,9 @@
 import {
+  DASHBOARD_AUTHORIZE_BUSY_STATUS,
+  DASHBOARD_AUTHORIZE_CODE_BUSY,
+  DASHBOARD_AUTHORIZE_CODE_NEEDED,
+  DASHBOARD_AUTHORIZE_CODE_STATUS,
+  DASHBOARD_AUTHORIZE_CODE_WRONG,
   DASHBOARD_AUTHORIZE_FAILED,
   DASHBOARD_AUTHORIZE_FORBIDDEN_STATUS,
   DASHBOARD_AUTHORIZE_NOT_ALLOWED,
@@ -31,6 +36,7 @@ export const useDashboardAuthorize = (): DashboardAuthorizeState => {
   const [access, setAccess] = useState<DashboardKeyAccessLevel>(DASHBOARD_OAUTH_DEFAULT_ACCESS)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
+  const [code, setCode] = useState('')
   const [outcome, setOutcome] = useState<DashboardAuthorizeOutcome | null>(null)
 
   useEffect(() => {
@@ -64,18 +70,29 @@ export const useDashboardAuthorize = (): DashboardAuthorizeState => {
   const loading = settled !== request
   const allowed = view?.workspaces.find((one) => one.id === workspaceId)?.allowed ?? false
 
+  const confirm = view?.confirm === true
+
+  const refusalOf = (status: number): string => {
+    if (status === DASHBOARD_AUTHORIZE_FORBIDDEN_STATUS) return DASHBOARD_AUTHORIZE_NOT_ALLOWED
+    if (status === DASHBOARD_AUTHORIZE_CODE_STATUS) return DASHBOARD_AUTHORIZE_CODE_WRONG
+    if (status === DASHBOARD_AUTHORIZE_BUSY_STATUS) return DASHBOARD_AUTHORIZE_CODE_BUSY
+    return DASHBOARD_AUTHORIZE_FAILED
+  }
+
   const decide = (allow: boolean): void => {
     if (!view || busy || (allow && !allowed)) return
+    const typed = code.trim()
+    if (allow && confirm && typed === '') {
+      setProblem(DASHBOARD_AUTHORIZE_CODE_NEEDED)
+      return
+    }
     setBusy(true)
     setProblem('')
-    oauthDecided({ request, workspaceId, access, allow })
+    oauthDecided({ request, workspaceId, access, allow, ...(allow && confirm ? { code: typed } : {}) })
       .then((sent) => {
         if (!sent.redirect) {
-          setProblem(
-            sent.status === DASHBOARD_AUTHORIZE_FORBIDDEN_STATUS
-              ? DASHBOARD_AUTHORIZE_NOT_ALLOWED
-              : DASHBOARD_AUTHORIZE_FAILED,
-          )
+          if (sent.status === DASHBOARD_AUTHORIZE_CODE_STATUS) setCode('')
+          setProblem(refusalOf(sent.status))
           return
         }
         setOutcome(allow ? DASHBOARD_AUTHORIZE_OUTCOMES.ALLOWED : DASHBOARD_AUTHORIZE_OUTCOMES.DENIED)
@@ -95,6 +112,12 @@ export const useDashboardAuthorize = (): DashboardAuthorizeState => {
     access,
     setAccess,
     allowed,
+    confirm,
+    code,
+    setCode: (next) => {
+      setCode(next)
+      setProblem('')
+    },
     busy,
     problem,
     outcome,

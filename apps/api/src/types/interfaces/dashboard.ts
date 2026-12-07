@@ -873,6 +873,7 @@ export interface DashboardActor {
   mode: DashboardMode
   twoFactor?: boolean
   locked?: DashboardRefusalDetail | null
+  expiresAt?: number | null
 }
 
 export interface DashboardContext {

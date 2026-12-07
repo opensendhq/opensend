@@ -389,6 +389,9 @@ export const DOCS_PAGE_MCP: DocsPage = {
         ),
         docsCode(DOCS_BASH, DOCS_MCP_SIGN_IN_COMMAND),
         docsCode(DOCS_JSON, DOCS_MCP_SIGN_IN_CONFIG),
+        docsNote(
+          'If your profile page asks programs for your two-factor code, the browser asks for it before you allow the client, and its access lasts one hour. After that the client signs in again by itself, and asks for a new code.',
+        ),
         docsTable(
           'Where a client finds the sign-in',
           ['What', 'Address'],

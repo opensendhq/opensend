@@ -17,6 +17,7 @@ import {
 import {
   DASHBOARD_BACKUP_CODE_PURPOSE,
   DASHBOARD_TWO_FACTOR_ATTEMPTS,
+  DASHBOARD_TWO_FACTOR_CHECKS,
   DASHBOARD_TWO_FACTOR_DAY_ATTEMPTS,
   DASHBOARD_TWO_FACTOR_DAY_THROTTLE,
   DASHBOARD_TWO_FACTOR_FIELDS,
@@ -47,6 +48,7 @@ import { createLog } from '#api/lib/log'
 import type { DashboardStore } from '#api/types/interfaces/dashboard'
 import type { DashboardSystemLetter } from '#api/types/interfaces/dashboard-system-mail'
 import type {
+  DashboardTwoFactorAttempt,
   DashboardTwoFactorDeps,
   DashboardTwoFactorFound,
   DashboardTwoFactorHeld,
@@ -104,10 +106,37 @@ export const twoFactorRowOf = (
 ): Promise<DashboardTwoFactorRow | null> =>
   store.get(DASHBOARD_COLLECTIONS.TWO_FACTORS, DASHBOARD_GLOBAL_SCOPE, userId)
 
+const networkFreed = (deps: DashboardTwoFactorDeps, request: Request | undefined): Promise<void> =>
+  refundedWithin(
+    deps.store,
+    deps.ports,
+    DASHBOARD_TWO_FACTOR_NETWORK_THROTTLE,
+    networkOf(request),
+    DASHBOARD_CODE_WINDOW_MS,
+  )
+
+export const twoFactorSlotFreed = async (
+  deps: DashboardTwoFactorDeps,
+  userId: string,
+  request: Request | undefined,
+): Promise<void> => {
+  const { store, ports } = deps
+  await networkFreed(deps, request)
+  await refundedWithin(store, ports, DASHBOARD_TWO_FACTOR_DAY_THROTTLE, userId, DASHBOARD_DAY_MS)
+  await refundedWithin(
+    store,
+    ports,
+    DASHBOARD_TWO_FACTOR_THROTTLE,
+    userId,
+    DASHBOARD_CODE_WINDOW_MS,
+  )
+}
+
 export const twoFactorSlot = async (
   deps: DashboardTwoFactorDeps,
   userId: string,
   request: Request | undefined,
+  backup = false,
 ): Promise<DashboardTwoFactorSlot> => {
   const { store, ports } = deps
   const fromNetwork = await countedWithin(
@@ -117,7 +146,10 @@ export const twoFactorSlot = async (
     networkOf(request),
     DASHBOARD_CODE_WINDOW_MS,
   )
-  if (fromNetwork > DASHBOARD_TWO_FACTOR_NETWORK_ATTEMPTS) return { admitted: false, count: 0 }
+  if (fromNetwork > DASHBOARD_TWO_FACTOR_NETWORK_ATTEMPTS) {
+    await networkFreed(deps, request)
+    return { admitted: false, count: 0, today: 0 }
+  }
   const today = await countedWithin(
     store,
     ports,
@@ -132,26 +164,11 @@ export const twoFactorSlot = async (
     userId,
     DASHBOARD_CODE_WINDOW_MS,
   )
-  return {
-    admitted:
-      today <= DASHBOARD_TWO_FACTOR_DAY_ATTEMPTS && lately <= DASHBOARD_TWO_FACTOR_ATTEMPTS,
-    count: lately,
-  }
-}
-
-export const twoFactorSlotFreed = async (
-  deps: DashboardTwoFactorDeps,
-  userId: string,
-): Promise<void> => {
-  const { store, ports } = deps
-  await refundedWithin(store, ports, DASHBOARD_TWO_FACTOR_DAY_THROTTLE, userId, DASHBOARD_DAY_MS)
-  await refundedWithin(
-    store,
-    ports,
-    DASHBOARD_TWO_FACTOR_THROTTLE,
-    userId,
-    DASHBOARD_CODE_WINDOW_MS,
-  )
+  const admitted =
+    backup ||
+    (today <= DASHBOARD_TWO_FACTOR_DAY_ATTEMPTS && lately <= DASHBOARD_TWO_FACTOR_ATTEMPTS)
+  if (!admitted) await twoFactorSlotFreed(deps, userId, request)
+  return { admitted, count: lately, today }
 }
 
 export const twoFactorNoticed = async (
@@ -178,7 +195,7 @@ export const twoFactorMissed = async (
   person: DashboardTwoFactorPerson,
   slot: DashboardTwoFactorSlot,
 ): Promise<void> => {
-  if (slot.count !== DASHBOARD_TWO_FACTOR_ATTEMPTS) return
+  if (slot.today !== DASHBOARD_TWO_FACTOR_ATTEMPTS) return
   log.warn('two_factor_attempts_spent', { userId: person.id })
   await twoFactorNoticed(deps, person.email, DASHBOARD_TWO_FACTOR_ATTEMPTS_LETTER)
 }
@@ -227,10 +244,22 @@ const matchedStep = async (
   return step !== null && (await claimed(deps, row.id, String(step)))
 }
 
+export const setupLive = (row: DashboardTwoFactorRow | null, now: number): boolean =>
+  row !== null && row.confirmedAt === null && now - row.startedAt <= DASHBOARD_TWO_FACTOR_SETUP_MS
+
+export const twoFactorConfirmed = async (
+  store: DashboardStore,
+  userId: string,
+): Promise<boolean> => {
+  const row = await twoFactorRowOf(store, userId)
+  return row !== null && row.confirmedAt !== null
+}
+
 export const startTwoFactor = async (
   deps: DashboardTwoFactorDeps,
   person: DashboardTwoFactorPerson,
-): Promise<DashboardTwoFactorSetup> => {
+): Promise<DashboardTwoFactorSetup | null> => {
+  if (await twoFactorConfirmed(deps.store, person.id)) return null
   const secret = totpSecret()
   const now = deps.ports.now()
   await deps.store.put(DASHBOARD_COLLECTIONS.TWO_FACTORS, {
@@ -242,6 +271,7 @@ export const startTwoFactor = async (
     startedAt: now,
     confirmedAt: null,
     backupCodes: [],
+    programs: false,
   })
   return { secret, uri: totpUriOf(secret, PRODUCT_NAME, person.email) }
 }
@@ -253,9 +283,7 @@ export const confirmTwoFactor = async (
 ): Promise<string[] | DashboardAuthRefusal> => {
   const row = await twoFactorRowOf(deps.store, userId)
   const now = deps.ports.now()
-  if (!row || row.confirmedAt !== null || now - row.startedAt > DASHBOARD_TWO_FACTOR_SETUP_MS) {
-    return DASHBOARD_AUTH_REFUSALS.TWO_FACTOR_SETUP_GONE
-  }
+  if (!row || !setupLive(row, now)) return DASHBOARD_AUTH_REFUSALS.TWO_FACTOR_SETUP_GONE
   if (!(await matchedStep(deps, row, typedCodeOf(typed)))) {
     return DASHBOARD_AUTH_REFUSALS.TWO_FACTOR_CODE_WRONG
   }
@@ -271,6 +299,30 @@ export const confirmTwoFactor = async (
   return codes.map(shownBackupCode)
 }
 
+const backupCodesSet = (
+  deps: DashboardTwoFactorDeps,
+  userId: string,
+  hashes: string[],
+): Promise<boolean> =>
+  deps.store.adjust(DASHBOARD_COLLECTIONS.TWO_FACTORS, DASHBOARD_GLOBAL_SCOPE, userId, {
+    at: deps.ports.now(),
+    set: { backupCodes: hashes },
+  })
+
+const backupCodesWithout = async (
+  deps: DashboardTwoFactorDeps,
+  row: DashboardTwoFactorRow,
+  hash: string,
+): Promise<string[]> => {
+  const left = row.backupCodes.filter((held) => held !== hash)
+  await backupCodesSet(deps, row.id, left)
+  const after = await twoFactorRowOf(deps.store, row.id)
+  if (!after?.backupCodes.includes(hash)) return after?.backupCodes ?? left
+  const fresh = after.backupCodes.filter((held) => held !== hash)
+  await backupCodesSet(deps, row.id, fresh)
+  return fresh
+}
+
 const spentBackupCode = async (
   deps: DashboardTwoFactorDeps,
   row: DashboardTwoFactorRow,
@@ -280,12 +332,7 @@ const spentBackupCode = async (
   const hash = plain ? await backupHashOf(deps, row.id, plain) : ''
   if (!hash || !row.backupCodes.includes(hash)) return null
   if (!(await claimed(deps, row.id, hash))) return null
-  const left = row.backupCodes.filter((held) => held !== hash)
-  await deps.store.put(DASHBOARD_COLLECTIONS.TWO_FACTORS, {
-    ...row,
-    updatedAt: deps.ports.now(),
-    backupCodes: left,
-  })
+  const left = await backupCodesWithout(deps, row, hash)
   return { backup: true, left: left.length }
 }
 
@@ -320,13 +367,42 @@ export const renewBackupCodes = async (
   const codes = newBackupCodes()
   const hashes = await backupHashesOf(deps, userId, codes)
   if (hashes.length === 0) return []
-  await deps.store.put(DASHBOARD_COLLECTIONS.TWO_FACTORS, {
-    ...row,
-    updatedAt: deps.ports.now(),
-    backupCodes: hashes,
-  })
+  if (!(await backupCodesSet(deps, userId, hashes))) return []
   return codes.map(shownBackupCode)
 }
+
+export const twoFactorAttempt = async (
+  deps: DashboardTwoFactorDeps,
+  person: DashboardTwoFactorPerson,
+  code: string,
+  request: Request | undefined,
+): Promise<DashboardTwoFactorAttempt> => {
+  const backup = !isTotpCode(typedCodeOf(code))
+  const slot = await twoFactorSlot(deps, person.id, request, backup)
+  if (!slot.admitted) return { check: DASHBOARD_TWO_FACTOR_CHECKS.BLOCKED, left: 0 }
+  const passed = await passTwoFactor(deps, person, code)
+  if (!passed) {
+    await twoFactorMissed(deps, person, slot)
+    return { check: DASHBOARD_TWO_FACTOR_CHECKS.WRONG, left: 0 }
+  }
+  await twoFactorSlotFreed(deps, person.id, request)
+  return { check: DASHBOARD_TWO_FACTOR_CHECKS.PASSED, left: passed.left }
+}
+
+export const programsAsked = async (store: DashboardStore, userId: string): Promise<boolean> => {
+  const row = await twoFactorRowOf(store, userId)
+  return row !== null && row.confirmedAt !== null && row.programs === true
+}
+
+export const programsSet = (
+  deps: DashboardTwoFactorDeps,
+  userId: string,
+  on: boolean,
+): Promise<boolean> =>
+  deps.store.adjust(DASHBOARD_COLLECTIONS.TWO_FACTORS, DASHBOARD_GLOBAL_SCOPE, userId, {
+    at: deps.ports.now(),
+    set: { programs: on },
+  })
 
 export const dropTwoFactor = (store: DashboardStore, userId: string): Promise<boolean> =>
   store.remove(DASHBOARD_COLLECTIONS.TWO_FACTORS, DASHBOARD_GLOBAL_SCOPE, userId)
