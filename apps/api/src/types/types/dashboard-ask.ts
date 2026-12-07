@@ -5,9 +5,9 @@ import type {
   DashboardRpcMessage,
 } from '#api/types/interfaces/dashboard-surfaces'
 import type { createOpenRouter } from '@openrouter/ai-sdk-provider'
-import type { LanguageModelV1 } from 'ai'
+import type { LanguageModel } from 'ai'
 
-export type DashboardAskModel = LanguageModelV1
+export type DashboardAskModel = LanguageModel
 
 export type DashboardAskCompatibility = NonNullable<
   Parameters<typeof createOpenRouter>[0]

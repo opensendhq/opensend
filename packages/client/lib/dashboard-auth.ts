@@ -60,7 +60,7 @@ export const localSignInCode = async (email: string): Promise<string | null> => 
 export const signInProviders = async (): Promise<string[]> => {
   const { data, error } = await dashboardAuth.listAccounts()
   if (error) throw new Error(`The account list answered ${error.status}.`)
-  return (data ?? []).map((account) => account.provider)
+  return (data ?? []).map((account) => account.providerId)
 }
 
 export const refusalOf = (body: unknown): string =>

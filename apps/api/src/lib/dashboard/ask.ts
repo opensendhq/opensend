@@ -50,7 +50,7 @@ import { countedWithin } from '#api/lib/dashboard/auth-throttle'
 import { workspaceRowOf } from '#api/lib/dashboard/workspace'
 import { PRODUCT_NAME } from '#api/constants/product-config'
 import { API_PATHS } from '#api/constants/api-paths'
-import { generateText, jsonSchema, tool } from 'ai'
+import { generateText, isStepCount, jsonSchema, tool } from 'ai'
 import { isoOf } from '#api/lib/dashboard/page'
 import { z } from 'zod'
 
@@ -203,7 +203,7 @@ const toolsFor = (connection: DashboardMcpConnection, turn: DashboardAskTurn) =>
       offered.name,
       tool({
         description: `${offered.title}. ${offered.description}`,
-        parameters: jsonSchema(schemaForModel(offered.inputSchema)),
+        inputSchema: jsonSchema(schemaForModel(offered.inputSchema)),
         execute: async (args: unknown): Promise<unknown> =>
           offered.effect === DASHBOARD_EFFECTS.READ
             ? looked(connection, offered, args, turn)
@@ -271,8 +271,8 @@ export const answerAsk = async (
       }),
       messages: messages.map((message) => ({ role: message.role, content: message.text })),
       tools: toolsFor(connection, turn),
-      maxSteps: DASHBOARD_ASK_STEPS_MAX,
-      maxTokens: DASHBOARD_ASK_TOKENS_MAX,
+      stopWhen: isStepCount(DASHBOARD_ASK_STEPS_MAX),
+      maxOutputTokens: DASHBOARD_ASK_TOKENS_MAX,
       maxRetries: DASHBOARD_ASK_RETRIES,
       abortSignal: AbortSignal.timeout(DASHBOARD_ASK_TIMEOUT_MS),
     })

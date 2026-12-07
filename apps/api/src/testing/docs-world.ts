@@ -96,7 +96,8 @@ import type {
   DashboardDocsPost,
   DashboardDocsWorld,
 } from '#api/types/interfaces/dashboard-docs-world'
-import { MockLanguageModelV1 } from 'ai/test'
+import type { DashboardDocsModelResult } from '#api/types/types/dashboard-docs-world'
+import { MockLanguageModelV3 } from 'ai/test'
 import { createOpenSend, OpenSendError } from '@open-send/sdk'
 import { OPENSEND_TIMEOUT_MS } from '@open-send/sdk/constants/client'
 import { sent } from '@open-send/sdk/request'
@@ -125,28 +126,31 @@ const startsOf = (seed: DashboardSeed): Map<string, number> => {
   return starts
 }
 
-const scripted = (turns: DashboardDocsAskTurn[], prompts: unknown[]): MockLanguageModelV1 => {
+const scripted = (turns: DashboardDocsAskTurn[], prompts: unknown[]): MockLanguageModelV3 => {
   let turn = 0
-  return new MockLanguageModelV1({
-    doGenerate: async (options) => {
+  return new MockLanguageModelV3({
+    doGenerate: async (options): Promise<DashboardDocsModelResult> => {
       prompts.push(options.prompt)
       const said = turns[Math.min(turn, turns.length - 1)]
       turn += 1
+      const content: DashboardDocsModelResult['content'] = []
+      if (said?.text) content.push({ type: 'text', text: said.text })
+      if (said?.tool) {
+        content.push({
+          type: 'tool-call',
+          toolCallId: `call_${turn}`,
+          toolName: said.tool,
+          input: JSON.stringify(said.args),
+        })
+      }
       return {
-        rawCall: { rawPrompt: null, rawSettings: {} },
-        finishReason: said?.tool ? 'tool-calls' : 'stop',
-        usage: { promptTokens: 1, completionTokens: 1 },
-        text: said?.text,
-        toolCalls: said?.tool
-          ? [
-              {
-                toolCallType: 'function',
-                toolCallId: `call_${turn}`,
-                toolName: said.tool,
-                args: JSON.stringify(said.args),
-              },
-            ]
-          : [],
+        content,
+        finishReason: { unified: said?.tool ? 'tool-calls' : 'stop', raw: undefined },
+        usage: {
+          inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
+          outputTokens: { total: 1, text: 1, reasoning: 0 },
+        },
+        warnings: [],
       }
     },
   })

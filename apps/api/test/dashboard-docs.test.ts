@@ -257,7 +257,7 @@ describe('the docs reference', () => {
         const shown = (asked.prompts[1] as any[])
           .filter((message) => message.role === 'tool')
           .flatMap((message) => message.content)
-          .map((part) => part.result)
+          .map((part) => part.output.value)
         expect({ name: method.name, shown }).toEqual({
           name: method.name,
           shown: [JSON.parse(JSON.stringify(shownToModel(documentedAnswer)))],

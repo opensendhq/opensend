@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { MockLanguageModelV1 } from 'ai/test'
+import { MockLanguageModelV3 } from 'ai/test'
 import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_READ_SCOPES, DASHBOARD_ROLE_SCOPES } from '#api/constants/dashboard'
 import { DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
@@ -39,24 +39,33 @@ const OWNER: any = {
 
 type Turn = { text?: string; calls?: Array<{ name: string; args: unknown }>; fail?: boolean }
 
+type Generated = Awaited<ReturnType<MockLanguageModelV3['doGenerate']>>
+
 const scripted = (turns: Turn[]) => {
   const seen: any[] = []
-  const model = new MockLanguageModelV1({
-    doGenerate: async (options) => {
+  const model = new MockLanguageModelV3({
+    doGenerate: async (options): Promise<Generated> => {
       const turn = turns[Math.min(seen.length, turns.length - 1)]!
       seen.push(options)
       if (turn.fail) throw new Error('the provider is down')
-      return {
-        rawCall: { rawPrompt: null, rawSettings: {} },
-        finishReason: turn.calls?.length ? 'tool-calls' : 'stop',
-        usage: { promptTokens: 1, completionTokens: 1 },
-        text: turn.text,
-        toolCalls: (turn.calls ?? []).map((call, index) => ({
-          toolCallType: 'function',
+      const content: Generated['content'] = []
+      if (turn.text) content.push({ type: 'text', text: turn.text })
+      for (const [index, call] of (turn.calls ?? []).entries()) {
+        content.push({
+          type: 'tool-call',
           toolCallId: `call_${seen.length}_${index}`,
           toolName: call.name,
-          args: JSON.stringify(call.args),
-        })),
+          input: JSON.stringify(call.args),
+        })
+      }
+      return {
+        content,
+        finishReason: { unified: turn.calls?.length ? 'tool-calls' : 'stop', raw: undefined },
+        usage: {
+          inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
+          outputTokens: { total: 1, text: 1, reasoning: 0 },
+        },
+        warnings: [],
       }
     },
   })
@@ -121,11 +130,11 @@ describe('ask on the dashboard group', () => {
     const system = JSON.stringify(seen[0].prompt[0])
     expect(system).toContain('They are on this page of the dashboard: Domains.')
     expect(system).toContain('Never say that a change was made')
-    const offered = seen[0].mode.tools.map((tool: any) => tool.name)
+    const offered = seen[0].tools.map((tool: any) => tool.name)
     expect(offered).toContain('emails_send')
     expect(offered).toContain('methods_list')
     expect(offered).not.toContain('ask_send')
-    expect(seen[0].mode.tools.find((tool: any) => tool.name === 'emails_send').parameters.$schema).toBeUndefined()
+    expect(seen[0].tools.find((tool: any) => tool.name === 'emails_send').inputSchema.$schema).toBeUndefined()
   })
 
   test('never carries out a change by asking: it comes back as a proposal', async () => {
@@ -275,7 +284,7 @@ describe('ask on the dashboard group', () => {
       { messages: [{ role: 'user', text: 'What can I do?' }] },
       dashboardAskConnection,
     )
-    const offered: string[] = seen[0].mode.tools.map((tool: any) => tool.name)
+    const offered: string[] = seen[0].tools.map((tool: any) => tool.name)
     expect(offered).toContain('domains_list')
     expect(offered).not.toContain('emails_send')
     expect(offered).not.toContain('api_keys_create')
@@ -295,13 +304,13 @@ describe('ask on the dashboard group', () => {
     const { ask, call, seen } = asking([{ text: 'Fine.' }])
     await ask('What can you do?')
     const listed = (await call('POST', API_PATHS.DASHBOARD_MCP, { jsonrpc: '2.0', id: 1, method: 'tools/list' })).body.result.tools
-    const offered: any[] = seen[0].mode.tools
+    const offered: any[] = seen[0].tools
     expect(offered.map((tool) => tool.name).sort()).toEqual(listed.map((tool: any) => tool.name).sort())
     expect(offered).toHaveLength(dashboardToolMethods().length)
     for (const tool of listed) {
       const given = offered.find((candidate) => candidate.name === tool.name)
       expect(tool.inputSchema.$schema).toBeUndefined()
-      expect({ name: tool.name, parameters: given.parameters }).toEqual({ name: tool.name, parameters: tool.inputSchema })
+      expect({ name: tool.name, parameters: given.inputSchema }).toEqual({ name: tool.name, parameters: tool.inputSchema })
       expect(given.description).toBe(`${tool.title}. ${tool.description}`)
     }
     const started = (await call('POST', API_PATHS.DASHBOARD_MCP, { jsonrpc: '2.0', id: 2, method: 'initialize' })).body.result
@@ -324,7 +333,7 @@ describe('ask on the dashboard group', () => {
           return dashboardLocalTransport(few, context)(message)
         }),
     )
-    expect(seen[0].mode.tools.map((tool: any) => tool.name).sort()).toEqual(['domains_create', 'domains_list'])
+    expect(seen[0].tools.map((tool: any) => tool.name).sort()).toEqual(['domains_create', 'domains_list'])
     expect(answer.steps).toEqual([{ call: 'domains.list', title: 'List domains', ok: true }])
     expect(frames.map((frame) => frame.method)).toEqual([
       'initialize',
@@ -475,7 +484,7 @@ describe('ask on the dashboard group', () => {
   test('keeps the chat methods away from the assistant and from agents', async () => {
     const { ask, call, seen } = asking([{ text: 'Fine.' }])
     await ask('Hello')
-    const offered: string[] = seen[0].mode.tools.map((tool: any) => tool.name)
+    const offered: string[] = seen[0].tools.map((tool: any) => tool.name)
     expect(offered.filter((name) => name.startsWith('ask_'))).toEqual([])
     const tools = await call('POST', API_PATHS.DASHBOARD_MCP, { jsonrpc: '2.0', id: 1, method: 'tools/list' })
     expect(tools.body.result.tools.filter((tool: any) => tool.name.startsWith('ask_'))).toEqual([])
