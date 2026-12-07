@@ -1,77 +1,86 @@
 import {
   ADMIN_CODE_ANSWER_FLOOR_MS,
-  ADMIN_CODE_THROTTLES,
-  ADMIN_GUESS_THROTTLES,
-  ADMIN_GUESSES_PER_ADDRESS,
-  ADMIN_GUESSES_PER_NETWORK,
+  ADMIN_DAILY_THROTTLES_LIKE,
+  ADMIN_LOG_EVENTS,
+  ADMIN_LOG_SCOPE,
   ADMIN_THROTTLE_KEPT_WINDOWS,
 } from '#api/constants/admin'
-import {
-  DASHBOARD_CODE_WINDOW_MS,
-  DASHBOARD_CODES_PER_NETWORK,
-  DASHBOARD_CODES_PER_WINDOW,
-} from '#api/constants/dashboard'
+import { ADMIN_CODE_CAPS, ADMIN_GUESS_CAPS } from '#api/constants/admin-caps'
+import { DASHBOARD_CODE_WINDOW_MS } from '#api/constants/dashboard'
+import { DAY_MS } from '#api/constants/generals'
 import { adminAuthCodeCaps } from '#api/db/admin-auth-schema'
-import { networkOf } from '#api/lib/dashboard/auth-throttle'
+import { adminNetworkOf } from '#api/lib/admin/network'
+import { createLog } from '#api/lib/log'
+import type { AdminCap } from '#api/types/interfaces/admin'
 import type { AdminDatabase } from '#api/types/types/admin'
-import { lt, sql } from 'drizzle-orm'
+import { and, lt, notLike, or, sql } from 'drizzle-orm'
 
-const counted = async (
-  database: AdminDatabase,
-  kind: string,
-  subject: string,
-  now: number,
-): Promise<number> => {
-  const window = Math.floor(now / DASHBOARD_CODE_WINDOW_MS)
+const log = createLog(ADMIN_LOG_SCOPE)
+
+const counted = async (database: AdminDatabase, id: string, now: number): Promise<number> => {
   const [row] = await database
     .insert(adminAuthCodeCaps)
-    .values({ id: `${kind}:${subject}:${window}`, count: 1, updatedAt: now })
+    .values({ id, count: 1, updatedAt: now })
     .onConflictDoUpdate({
       target: adminAuthCodeCaps.id,
       set: { count: sql`${adminAuthCodeCaps.count} + 1`, updatedAt: now },
     })
     .returning({ count: adminAuthCodeCaps.count })
-  await database
-    .delete(adminAuthCodeCaps)
-    .where(
-      lt(adminAuthCodeCaps.updatedAt, now - ADMIN_THROTTLE_KEPT_WINDOWS * DASHBOARD_CODE_WINDOW_MS),
-    )
   return row?.count ?? Number.POSITIVE_INFINITY
 }
 
-export const adminCodeAdmitted = async (
-  database: AdminDatabase,
-  email: string,
-  request: Request,
-): Promise<boolean> => {
-  const now = Date.now()
-  const fromNetwork = await counted(
-    database,
-    ADMIN_CODE_THROTTLES.NETWORK,
-    networkOf(request),
-    now,
-  )
-  if (fromNetwork > DASHBOARD_CODES_PER_NETWORK) return false
-  const forAddress = await counted(database, ADMIN_CODE_THROTTLES.EMAIL, email, now)
-  return forAddress <= DASHBOARD_CODES_PER_WINDOW
+const forgetOld = async (database: AdminDatabase, now: number): Promise<void> => {
+  await database
+    .delete(adminAuthCodeCaps)
+    .where(
+      or(
+        lt(adminAuthCodeCaps.updatedAt, now - ADMIN_THROTTLE_KEPT_WINDOWS * DAY_MS),
+        and(
+          lt(
+            adminAuthCodeCaps.updatedAt,
+            now - ADMIN_THROTTLE_KEPT_WINDOWS * DASHBOARD_CODE_WINDOW_MS,
+          ),
+          notLike(adminAuthCodeCaps.id, ADMIN_DAILY_THROTTLES_LIKE),
+        ),
+      ),
+    )
 }
 
-export const adminGuessAdmitted = async (
+const admitted = async (
   database: AdminDatabase,
+  caps: AdminCap[],
+  event: string,
   email: string,
   request: Request,
 ): Promise<boolean> => {
   const now = Date.now()
-  const fromNetwork = await counted(
-    database,
-    ADMIN_GUESS_THROTTLES.NETWORK,
-    networkOf(request),
-    now,
-  )
-  if (fromNetwork > ADMIN_GUESSES_PER_NETWORK) return false
-  const forAddress = await counted(database, ADMIN_GUESS_THROTTLES.EMAIL, email, now)
-  return forAddress <= ADMIN_GUESSES_PER_ADDRESS
+  const network = adminNetworkOf(request)
+  await forgetOld(database, now)
+  for (const cap of caps) {
+    const subject = cap.perNetwork ? network : email
+    const window = Math.floor(now / cap.windowMs)
+    const count = await counted(database, `${cap.kind}:${subject}:${window}`, now)
+    if (count === cap.max + 1) {
+      log.error(event, { cap: cap.kind, limit: cap.max, email, network })
+    }
+    if (count > cap.max) return false
+  }
+  return true
 }
+
+export const adminCodeAdmitted = (
+  database: AdminDatabase,
+  email: string,
+  request: Request,
+): Promise<boolean> =>
+  admitted(database, ADMIN_CODE_CAPS, ADMIN_LOG_EVENTS.CODE_CAPPED, email, request)
+
+export const adminGuessAdmitted = (
+  database: AdminDatabase,
+  email: string,
+  request: Request,
+): Promise<boolean> =>
+  admitted(database, ADMIN_GUESS_CAPS, ADMIN_LOG_EVENTS.GUESS_CAPPED, email, request)
 
 export const adminAnswerWait = (started: number, now: number): number =>
   Math.max(0, ADMIN_CODE_ANSWER_FLOOR_MS - (now - started))

@@ -81,6 +81,7 @@ export interface AdminLogEvents {
   CODE_NOT_ADMIN: string
   CODE_CAPPED: string
   CODE_UNSENT: string
+  CODE_UNMADE: string
   GUESS_CAPPED: string
   CODE_LOCAL: string
   USER_NOT_ADMIN: string
@@ -91,6 +92,14 @@ export interface AdminLogEvents {
 export interface AdminCodeThrottles {
   NETWORK: string
   EMAIL: string
+  EMAIL_DAY: string
+}
+
+export interface AdminCap {
+  kind: string
+  perNetwork: boolean
+  max: number
+  windowMs: number
 }
 
 export interface AdminAuthFields {

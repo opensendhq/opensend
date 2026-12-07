@@ -54,7 +54,7 @@ import {
 import { adminApiOrigin, adminAppOrigin } from '#api/lib/admin/config'
 import { adminEmailOf } from '#api/lib/admin/emails'
 import { adminPortsFor } from '#api/lib/admin/mail'
-import { networkOf } from '#api/lib/dashboard/auth-throttle'
+import { adminNetworkOf } from '#api/lib/admin/network'
 import { systemBrandOf, systemLetterBody } from '#api/lib/dashboard/system-mail'
 import { createLog } from '#api/lib/log'
 import type {
@@ -66,13 +66,13 @@ import type {
   AdminSessionUser,
 } from '#api/types/interfaces/admin'
 import type { DashboardSqlDatabase } from '#api/types/interfaces/dashboard'
-import type { AdminAuthFieldValues, AdminDefer, AdminMail } from '#api/types/types/admin'
+import type { AdminAuthFieldValues, AdminMail } from '#api/types/types/admin'
 import type { AdminErrorCode } from '#api/types/types/admin-contract'
 import { betterAuth, type Adapter, type BetterAuthOptions } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { APIError } from 'better-auth/api'
 import { createAuthMiddleware, emailOTP } from 'better-auth/plugins'
-import { and, desc, eq, notInArray } from 'drizzle-orm'
+import { and, desc, eq, notInArray, type SQL } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 
 const log = createLog(ADMIN_LOG_SCOPE)
@@ -96,6 +96,12 @@ const nameOf = (name: string | undefined, email: string): string =>
 const done = (cookies: string[] = []): AdminAuthAnswer => ({ refusal: null, cookies })
 
 const refused = (code: AdminErrorCode): AdminAuthAnswer => ({ refusal: code, cookies: [] })
+
+const afterAnswer = (work: () => Promise<void>): Promise<void> =>
+  new Promise<void>((resolve) => setTimeout(resolve)).then(work)
+
+const ofAddress = (email: string): SQL =>
+  eq(adminAuthVerifications.identifier, `${ADMIN_CODE_IDENTIFIER_PREFIX}${email}`)
 
 const cappedText = async (request: Request): Promise<string | null> => {
   const reader = request.body?.getReader()
@@ -274,7 +280,10 @@ export const createAdminAuth = (env: AdminEnv, ports: AdminPorts): AdminAuth | n
         if (context.path !== ADMIN_AUTH_SEND_PATH) return
         const email = emailIn(context.body)
         if (await holds(email)) return
-        log.warn(ADMIN_LOG_EVENTS.CODE_NOT_ADMIN, { email, network: networkOf(context.request) })
+        log.warn(ADMIN_LOG_EVENTS.CODE_NOT_ADMIN, {
+          email,
+          network: adminNetworkOf(context.request),
+        })
         throw new APIError('FORBIDDEN', { code: ADMIN_NOT_ADMIN_SIGNAL })
       }),
     },
@@ -358,14 +367,38 @@ export const createAdminAuth = (env: AdminEnv, ports: AdminPorts): AdminAuth | n
     }
   }
 
-  const delivered = (email: string, code: string, defer: AdminDefer): void => {
+  const issue = async (request: Request, email: string): Promise<void> => {
+    const { response, code } = await codeMade(request, email)
+    if (!response.ok || !code) {
+      const refusal = codeIn(await read(response))
+      if (refusal === ADMIN_NOT_ADMIN_SIGNAL) return
+      log.error(ADMIN_LOG_EVENTS.CODE_UNMADE, { email, status: response.status, code: refusal })
+      return
+    }
+    const newest = database
+      .select({ id: adminAuthVerifications.id })
+      .from(adminAuthVerifications)
+      .where(ofAddress(email))
+      .orderBy(desc(adminAuthVerifications.createdAt), desc(adminAuthVerifications.id))
+      .limit(1)
+    await database
+      .delete(adminAuthVerifications)
+      .where(and(ofAddress(email), notInArray(adminAuthVerifications.id, newest)))
     if (ports.mail) {
-      defer(mailed(ports.mail, email, code))
+      await mailed(ports.mail, email, code)
       return
     }
     devCodes.set(email, code)
     log.warn(ADMIN_LOG_EVENTS.CODE_LOCAL, { email, code })
   }
+
+  const issued = (request: Request, email: string): Promise<void> =>
+    issue(request, email).catch((error: unknown) => {
+      log.error(ADMIN_LOG_EVENTS.CODE_UNMADE, {
+        email,
+        detail: error instanceof Error ? error.message : String(error),
+      })
+    })
 
   const made: AdminAuth = {
     options: (request) => ({
@@ -379,30 +412,17 @@ export const createAdminAuth = (env: AdminEnv, ports: AdminPorts): AdminAuth | n
       if (!email) return refused(ADMIN_ERROR_CODES.ADMIN_BAD_REQUEST)
       if (!ports.mail && !showsCodes(request)) return refused(ADMIN_ERROR_CODES.ADMIN_MAIL_OFF)
       if (!(await adminCodeAdmitted(database, email, request))) {
-        log.warn(ADMIN_LOG_EVENTS.CODE_CAPPED, { email, network: networkOf(request) })
         return refused(ADMIN_ERROR_CODES.ADMIN_TOO_MANY_ATTEMPTS)
       }
-      const identifier = `${ADMIN_CODE_IDENTIFIER_PREFIX}${email}`
-      const ofAddress = eq(adminAuthVerifications.identifier, identifier)
-      await database.delete(adminAuthVerifications).where(ofAddress)
-      const { response, code: fresh } = await codeMade(request, email)
-      const code = response.ok ? ADMIN_NOT_ADMIN_SIGNAL : codeIn(await read(response))
-      if (code !== ADMIN_NOT_ADMIN_SIGNAL) {
-        return refused(refusalOf(response.status, code, ADMIN_ERROR_CODES.ADMIN_BAD_REQUEST))
+      await database.delete(adminAuthVerifications).where(ofAddress(email))
+      const admin = await holds(email)
+      if (!admin) {
+        log.warn(ADMIN_LOG_EVENTS.CODE_NOT_ADMIN, { email, network: adminNetworkOf(request) })
       }
-      if (fresh) {
-        const newest = database
-          .select({ id: adminAuthVerifications.id })
-          .from(adminAuthVerifications)
-          .where(ofAddress)
-          .orderBy(desc(adminAuthVerifications.createdAt), desc(adminAuthVerifications.id))
-          .limit(1)
-        await database
-          .delete(adminAuthVerifications)
-          .where(and(ofAddress, notInArray(adminAuthVerifications.id, newest)))
-        delivered(email, fresh, defer)
-      }
+      const local = showsCodes(request)
+      if (admin && local) await issued(request, email)
       await ports.wait(adminAnswerWait(started, Date.now()))
+      if (admin && !local) defer(afterAnswer(() => issued(request, email)))
       return done()
     },
     signIn: async (request) => {
@@ -412,7 +432,6 @@ export const createAdminAuth = (env: AdminEnv, ports: AdminPorts): AdminAuth | n
         return { ...refused(ADMIN_ERROR_CODES.ADMIN_BAD_REQUEST), admin: null }
       }
       if (!(await adminGuessAdmitted(database, email, request))) {
-        log.warn(ADMIN_LOG_EVENTS.GUESS_CAPPED, { email, network: networkOf(request) })
         return { ...refused(ADMIN_ERROR_CODES.ADMIN_TOO_MANY_ATTEMPTS), admin: null }
       }
       const response = await auth.handler(
@@ -426,7 +445,7 @@ export const createAdminAuth = (env: AdminEnv, ports: AdminPorts): AdminAuth | n
         const code = refusalOf(response.status, codeIn(body), ADMIN_ERROR_CODES.ADMIN_CODE_REFUSED)
         return { ...refused(code), admin: null }
       }
-      log.warn(ADMIN_LOG_EVENTS.SIGNED_IN, { email, network: networkOf(request) })
+      log.warn(ADMIN_LOG_EVENTS.SIGNED_IN, { email, network: adminNetworkOf(request) })
       return {
         ...done(response.headers.getSetCookie()),
         admin: { email, name: nameOf(sessionUserIn(body)?.name, email) },

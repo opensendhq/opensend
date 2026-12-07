@@ -72,9 +72,14 @@ renewed after an hour of use). A product session never works on the admin API, n
   mail. The mail goes out after the answer; a failed send is logged as `code_unsent`.
 - A code lasts 10 minutes and burns after 5 wrong guesses. Asking for a new one makes every earlier
   one useless, and a code signs in once, even when it is sent several times at once.
-- Limits, counted in one atomic step each, in fixed 15-minute windows: 5 codes per address and 20
-  per network; 10 guesses per address and 30 per network. A network is an IPv4 address or an IPv6
-  /64.
+- Limits, counted in one atomic step each: in fixed 15-minute windows, 5 codes per address and 20
+  per network, and 10 guesses per address and 30 per network; per UTC day, 20 codes and 30 guesses
+  per address. A network is an IPv4 address or an IPv6 /64 (`adminNetworkOf`). The first request
+  over a limit writes one error line to the Worker's log, which is the alert. With these limits a
+  guesser has at most 30 tries a day at a six-digit code: about one chance in 33,000 a day, and each
+  try needs a code that is mailed to the admin.
+- An admin's code is made and mailed after the answer, so asking for a code costs every address the
+  same work before it is answered.
 - The API serves three of Better Auth's routes and no others: send a code, sign in with a code,
   sign out. Its answers are its own shapes, and the session token is never in a body.
 
@@ -202,8 +207,11 @@ https. The panel's Worker holds no secret.
 
 ## Limits
 
-- Someone past Cloudflare Access can keep an admin from signing in for up to 15 minutes, by using
-  up the address's codes or guesses: any limit per address allows that.
+- Someone past Cloudflare Access can keep an admin from signing in until the next UTC day, by using
+  up the address's codes or guesses: any limit per address allows that. The rows are in
+  `admin_auth_code_caps`; deleting that address's rows lifts it.
+- The work done after an admin's code request runs in the same isolate, so a request sent right
+  after it can be a few milliseconds slower than after anyone else's.
 - A wrong guess for an admin's address costs the database one more write than for anyone else's,
   so with a slow database the time of a wrong-code answer can hint that an address is an admin. The
   attacker must be past Access to try.

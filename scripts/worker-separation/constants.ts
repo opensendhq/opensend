@@ -137,11 +137,6 @@ export const SEPARATION_SHARED_WITH_ADMIN: SeparationSharedFile[] = [
     reason: 'turns a refused input into its sentence, for the error class the mail platform client throws',
   },
   {
-    file: 'apps/api/src/lib/dashboard/auth-throttle.ts',
-    reason:
-      'networkOf, which reads the network of a caller from a request, for the limits of the admin sign-in: its counters work on the store they are handed, and the admin hands them none',
-  },
-  {
     file: 'apps/api/src/lib/dashboard/system-mail.ts',
     reason: 'draws the one letter of the product, so the admin sign-in code looks like every other mail: it reads no store',
   },
@@ -2117,7 +2112,6 @@ export const SEPARATION_PINNED: SeparationPinned = {
   sharedWithAdmin: [
     'apps/api/src/lib/log.ts',
     'apps/api/src/lib/input-problems.ts',
-    'apps/api/src/lib/dashboard/auth-throttle.ts',
     'apps/api/src/lib/dashboard/system-mail.ts',
     'apps/api/src/lib/dashboard/design-render.ts',
     'apps/api/src/lib/dashboard/design-fonts.ts',

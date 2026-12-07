@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, mock, setSystemTime, spyOn, te
 import {
   ADMIN_AUTH_BODY_MAX_BYTES,
   ADMIN_CODE_ANSWER_FLOOR_MS,
+  ADMIN_CODES_PER_ADDRESS_PER_DAY,
   ADMIN_GUESSES_PER_ADDRESS,
+  ADMIN_GUESSES_PER_ADDRESS_PER_DAY,
   ADMIN_GUESSES_PER_NETWORK,
   ADMIN_COOKIE_PREFIX,
   ADMIN_ERROR_DETAILS,
@@ -18,6 +20,7 @@ import {
   DASHBOARD_CODES_PER_NETWORK,
   DASHBOARD_CODES_PER_WINDOW,
 } from '#api/constants/dashboard'
+import { DAY_MS } from '#api/constants/generals'
 import { PRODUCT_SLUG } from '#api/constants/product-config'
 import { valuesOf } from '#api/constants/sets'
 import { forgetAdminAccessKeys } from '#api/lib/admin/access-keys'
@@ -488,6 +491,50 @@ describe('who is an admin', () => {
     expectRefusal(await browser().call('POST', SEND, {}), CODES.ADMIN_BAD_REQUEST)
     expect(waits).toEqual([])
   })
+
+  test('before the answer an admin costs the database what anyone else does, and the code is made after it', async () => {
+    for (const world of [hosted({ holds: true }), local({ mail: 'on', holds: true })]) {
+      const statements: string[] = []
+      const answered: number[] = []
+      const prepare = world.db.prepare
+      spyOn(world.db, 'prepare').mockImplementation((sql: string) => {
+        statements.push(sql)
+        return prepare(sql)
+      })
+      spyOn(world.waits, 'push').mockImplementation(() => answered.push(statements.length))
+      const asked = async (email: string) => {
+        statements.length = 0
+        answered.length = 0
+        const answer = await world.browser().askCode(email)
+        return { answer, before: statements.slice(0, answered[0]), all: [...statements] }
+      }
+      const other = await asked(EVE)
+      const admin = await asked(ADA)
+      expect(world.rows('admin_auth_verifications')).toEqual([])
+      expect(world.sent).toEqual([])
+      expect(world.background).toHaveLength(1)
+      expect(comparable(admin.answer)).toEqual(comparable(other.answer))
+      expect(admin.before.length).toBeGreaterThan(3)
+      expect(admin.before).toEqual(other.before)
+      expect(admin.all).toEqual(admin.before)
+      expect(other.all).toEqual(other.before)
+      await world.settle()
+      expect(statements.length).toBeGreaterThan(admin.before.length)
+      expect(world.rows('admin_auth_verifications')).toHaveLength(1)
+      expect(world.sent.map((letter) => letter.to)).toEqual([ADA])
+    }
+  })
+
+  test('an admin whose flag goes off between the answer and the code gets no code, and that is no error', async () => {
+    const world = hosted({ holds: true })
+    expect((await world.browser().askCode(GRACE)).status).toBe(200)
+    world.revoke(GRACE)
+    await world.settle()
+    expect(world.rows('admin_auth_verifications')).toEqual([])
+    expect(world.sent).toEqual([])
+    expect(loggedEvents()).toContain(ADMIN_LOG_EVENTS.CODE_NOT_ADMIN)
+    expect(loggedEvents()).not.toContain(ADMIN_LOG_EVENTS.CODE_UNMADE)
+  })
 })
 
 describe('guessing a code', () => {
@@ -559,9 +606,73 @@ describe('guessing a code', () => {
     expect(capped.length).toBeGreaterThanOrEqual(60 - ADMIN_GUESSES_PER_NETWORK)
     expect(compared.length + capped.length).toBe(60)
     expect(ADMIN_GUESSES_PER_NETWORK).toBe(30)
+    const lines = logged.filter((entry) => entry[1] === ADMIN_LOG_EVENTS.GUESS_CAPPED)
+    expect(lines.map((entry) => entry[2])).toEqual([
+      expect.objectContaining({ cap: 'guess-network', limit: 30, network: '198.51.100.44' }),
+    ])
+    expect(console.error).toHaveBeenCalledWith('[admin]', ADMIN_LOG_EVENTS.GUESS_CAPPED, lines[0]?.[2])
     later(MINUTE + 1000)
     const elsewhere = await browser('198.51.100.45').enterCode('someone-new@elsewhere.test', '000000')
     expectRefusal(elsewhere, CODES.ADMIN_CODE_REFUSED)
+  })
+
+  test('one IPv6 /64 is one network, however its addresses are written', async () => {
+    const { browser, rows } = await at(WINDOW_START)
+    const answers = await Promise.all(
+      Array.from({ length: 60 }, (_, index) =>
+        browser(`2001:db8::${(index + 1).toString(16)}:1`).enterCode(`someone-${index}@elsewhere.test`, '000000'),
+      ),
+    )
+    const compared = answers.filter((answer) => codeOf(answer) === CODES.ADMIN_CODE_REFUSED)
+    const capped = answers.filter((answer) => codeOf(answer) === CODES.ADMIN_TOO_MANY_ATTEMPTS)
+    expect(compared.length).toBeLessThanOrEqual(ADMIN_GUESSES_PER_NETWORK)
+    expect(capped.length).toBeGreaterThanOrEqual(60 - ADMIN_GUESSES_PER_NETWORK)
+    const networks = rows('admin_auth_code_caps').filter((row) => row.id.startsWith('guess-network:'))
+    expect(networks).toHaveLength(1)
+    expect(networks[0].id.startsWith('guess-network:2001:db8:0:0::/64:')).toBe(true)
+    expect(networks[0].count).toBe(60)
+    const lines = logged.filter((entry) => entry[1] === ADMIN_LOG_EVENTS.GUESS_CAPPED)
+    expect(lines.map((entry) => entry[2])).toEqual([
+      expect.objectContaining({ cap: 'guess-network', network: '2001:db8:0:0::/64' }),
+    ])
+    later(MINUTE + 1000)
+    const mapped = await browser('::ffff:198.51.100.46').enterCode('someone-new@elsewhere.test', '000000')
+    expectRefusal(mapped, CODES.ADMIN_CODE_REFUSED)
+    const next = await browser('2001:db8:0:1::1').enterCode('someone-else@elsewhere.test', '000000')
+    expectRefusal(next, CODES.ADMIN_CODE_REFUSED)
+    expect(rows('admin_auth_code_caps').map((row) => row.id)).toContainEqual(
+      expect.stringMatching(/^guess-network:198\.51\.100\.46:/),
+    )
+  })
+
+  test('an address gets thirty compared guesses a day, then none until the next day, and that is logged once as an error', async () => {
+    const { browser } = await at(WINDOW_START)
+    const eve = browser('198.51.100.60')
+    const statuses: number[] = []
+    for (let window = 0; window < 4; window += 1) {
+      for (let round = 0; round < 2; round += 1) {
+        await browser().askCode(ADA)
+        const right = eve.codeFor(ADA)
+        for (let miss = 0; miss < 5; miss += 1) {
+          statuses.push((await eve.enterCode(ADA, wrongFor(right, miss))).status)
+        }
+        later(MINUTE + 1000)
+      }
+      later(DASHBOARD_CODE_WINDOW_MS)
+    }
+    expect(statuses.filter((status) => status === 400)).toHaveLength(ADMIN_GUESSES_PER_ADDRESS_PER_DAY)
+    expect(statuses.slice(ADMIN_GUESSES_PER_ADDRESS_PER_DAY)).toEqual(Array.from({ length: 10 }, () => 429))
+    expect(ADMIN_GUESSES_PER_ADDRESS_PER_DAY).toBe(30)
+    const ada = browser('198.51.100.61')
+    await ada.askCode(ADA)
+    expectRefusal(await ada.enterCode(ADA, ada.codeFor(ADA)), CODES.ADMIN_TOO_MANY_ATTEMPTS)
+    const lines = logged.filter((entry) => entry[1] === ADMIN_LOG_EVENTS.GUESS_CAPPED)
+    expect(lines.map((entry) => entry[2])).toEqual([
+      { cap: 'day-guess-email', limit: 30, email: ADA, network: '198.51.100.60' },
+    ])
+    expect(console.error).toHaveBeenCalledWith('[admin]', ADMIN_LOG_EVENTS.GUESS_CAPPED, lines[0]?.[2])
+    later(DAY_MS)
+    expect((await ada.signIn(ADA)).status).toBe(200)
   })
 
   test('an admin who mistypes a few times still gets in', async () => {
@@ -739,7 +850,11 @@ describe('how many codes can be asked for', () => {
       expect(statuses).toEqual([200, 200, 200, 200, 200, 429, 429])
       expect(sent).toHaveLength(email === ADA ? DASHBOARD_CODES_PER_WINDOW : 0)
       const capped = logged.filter((entry) => entry[1] === ADMIN_LOG_EVENTS.CODE_CAPPED)
-      expect(capped.map((entry) => (entry[2] as { email: string }).email)).toEqual([email, email])
+      expect(capped.map((entry) => entry[2])).toEqual([
+        { cap: 'code-email', limit: DASHBOARD_CODES_PER_WINDOW, email, network: '203.0.113.6' },
+      ])
+      expect(console.error).toHaveBeenCalledWith('[admin]', ADMIN_LOG_EVENTS.CODE_CAPPED, capped[0]?.[2])
+      expect(console.warn).not.toHaveBeenCalledWith('[admin]', ADMIN_LOG_EVENTS.CODE_CAPPED, expect.anything())
       logged = []
       later(MINUTE + 1000)
       expect((await browser().askCode(GRACE)).status).toBe(200)
@@ -774,13 +889,13 @@ describe('how many codes can be asked for', () => {
     expect((await office.askCode(ADA)).status).toBe(200)
   })
 
-  test('beside the caps, one network address gets five code requests and ten code entries a minute', async () => {
-    const { browser } = await at(WINDOW_START)
+  test('beside the caps, one network address gets ten code entries a minute, and its asks reach the library only for an admin, after the answer', async () => {
+    const { browser, sent } = await at(WINDOW_START)
     const asks: number[] = []
     for (let asked = 0; asked < 7; asked += 1) {
       asks.push((await browser().askCode(`someone-${asked}@elsewhere.test`)).status)
     }
-    expect(asks).toEqual([200, 200, 200, 200, 200, 429, 429])
+    expect(asks).toEqual([200, 200, 200, 200, 200, 200, 200])
     expect(logged.filter((entry) => entry[1] === ADMIN_LOG_EVENTS.CODE_CAPPED)).toEqual([])
     const entries: number[] = []
     for (let entered = 0; entered < 12; entered += 1) {
@@ -789,21 +904,67 @@ describe('how many codes can be asked for', () => {
     expect(entries).toEqual([400, 400, 400, 400, 400, 400, 400, 400, 400, 400, 429, 429])
     const refused = await browser().enterCode(ADA, '000000')
     expectRefusal(refused, CODES.ADMIN_TOO_MANY_ATTEMPTS)
+    const admins: CallAnswer[] = []
+    for (let asked = 0; asked < 6; asked += 1) {
+      admins.push(await browser().askCode(asked < 3 ? ADA : GRACE))
+    }
+    for (const answer of admins) expect(comparable(answer)).toEqual(comparable(admins[0] as CallAnswer))
+    expect(sent.map((letter) => letter.to)).toEqual([ADA, ADA, ADA, GRACE, GRACE])
+    const unmade = logged.filter((entry) => entry[1] === ADMIN_LOG_EVENTS.CODE_UNMADE)
+    expect(unmade.map((entry) => entry[2])).toEqual([{ email: GRACE, status: 429, code: '' }])
     later(MINUTE + 1000)
     expect((await browser().askCode(ADA)).status).toBe(200)
+    expect(sent).toHaveLength(6)
   })
 
-  test('the counters live in the admin tables and old ones are removed', async () => {
-    const { browser, rows } = await at(WINDOW_START)
+  test('an address gets twenty codes a day, listed or not, and the cap lifts the next day', async () => {
+    for (const email of [ADA, EVE]) {
+      const { browser, sent } = await at(WINDOW_START)
+      const statuses: number[] = []
+      for (let window = 0; window < 5; window += 1) {
+        for (let asked = 0; asked < DASHBOARD_CODES_PER_WINDOW; asked += 1) {
+          statuses.push((await browser().askCode(email)).status)
+        }
+        later(DASHBOARD_CODE_WINDOW_MS)
+      }
+      expect(statuses.filter((status) => status === 200)).toHaveLength(ADMIN_CODES_PER_ADDRESS_PER_DAY)
+      expect(statuses.slice(ADMIN_CODES_PER_ADDRESS_PER_DAY)).toEqual(Array.from({ length: 5 }, () => 429))
+      expect(ADMIN_CODES_PER_ADDRESS_PER_DAY).toBe(20)
+      expect(sent).toHaveLength(email === ADA ? ADMIN_CODES_PER_ADDRESS_PER_DAY : 0)
+      const capped = logged.filter((entry) => entry[1] === ADMIN_LOG_EVENTS.CODE_CAPPED)
+      expect(capped.map((entry) => entry[2])).toEqual([
+        expect.objectContaining({ cap: 'day-code-email', limit: 20, email }),
+      ])
+      logged = []
+      later(DAY_MS)
+      expect((await browser().askCode(email)).status).toBe(200)
+    }
+  })
+
+  test('the counters live in the admin tables and old ones are removed, a day counter after two days', async () => {
+    setSystemTime(new Date(WINDOW_START))
+    const { browser, rows } = await at(WINDOW_START, { token: await access.tokenFor({ expiresIn: '72h' }) })
     await browser('198.51.100.30').askCode(ADA)
     expect(rows('admin_auth_code_caps').map((row) => [row.id.split(':')[0], row.count])).toEqual([
       ['code-network', 1],
       ['code-email', 1],
+      ['day-code-email', 1],
     ])
     later(3 * DASHBOARD_CODE_WINDOW_MS)
     await browser('198.51.100.31').askCode(GRACE)
-    expect(rows('admin_auth_code_caps')).toHaveLength(2)
-    expect(JSON.stringify(rows('admin_auth_code_caps'))).not.toContain(ADA)
+    expect(rows('admin_auth_code_caps')).toHaveLength(4)
+    const left = rows('admin_auth_code_caps').filter((row) => row.id.includes(ADA))
+    expect(left.map((row) => row.id.split(':')[0])).toEqual(['day-code-email'])
+    expect(JSON.stringify(rows('admin_auth_code_caps'))).not.toContain('198.51.100.30')
+    setSystemTime(new Date(WINDOW_START + 2 * DAY_MS - 1000))
+    await browser('198.51.100.32').askCode(EVE)
+    expect(rows('admin_auth_code_caps').filter((row) => row.id.includes(ADA))).toHaveLength(1)
+    setSystemTime(new Date(WINDOW_START + 2 * DAY_MS + 1000))
+    await browser('198.51.100.33').askCode(EVE)
+    const kept = rows('admin_auth_code_caps').map((row) => row.id.split(':').slice(0, 2).join(':'))
+    expect(kept).not.toContain(`day-code-email:${ADA}`)
+    expect(kept).toContain(`day-code-email:${GRACE}`)
+    expect(kept).not.toContain(`code-email:${GRACE}`)
   })
 })
 
@@ -1397,7 +1558,7 @@ describe('when sign-in is off or mail is not there', () => {
     expect(Object.values(CODES)).not.toContain('admin_mail_failed')
   })
 
-  test('the answer does not wait for the mail, for an admin or for anyone else', async () => {
+  test('the code is made and mailed after the answer, and the answer waits for neither, for an admin or for anyone else', async () => {
     const released: (() => void)[] = []
     const letters: string[] = []
     const world = adminWorld({
@@ -1416,14 +1577,15 @@ describe('when sign-in is off or mail is not there', () => {
       }),
     })
     const admin = await world.browser().askCode(ADA)
+    expect(world.rows('admin_auth_verifications')).toEqual([])
     const other = await world.browser().askCode(EVE)
     expect(admin.status).toBe(200)
     expect(comparable(other)).toEqual(comparable(admin))
     expect(letters).toEqual([])
     expect(world.background).toHaveLength(1)
-    expect(world.rows('admin_auth_verifications')).toHaveLength(1)
-    for (let turn = 0; turn < 50 && released.length === 0; turn += 1) await Promise.resolve()
+    for (let turn = 0; turn < 50 && released.length === 0; turn += 1) await Bun.sleep(1)
     expect(released).toHaveLength(1)
+    expect(world.rows('admin_auth_verifications')).toHaveLength(1)
     released[0]?.()
     await world.settle()
     expect(letters).toEqual([ADA])
