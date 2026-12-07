@@ -92,6 +92,9 @@ bun scripts/comments/index.ts --check <files>
   to a page, the `ds:` variant, the catalog and its `uses` inventory, the shell components screens
   are built on, the anatomy of a dashboard page and the logo
 - `docs/house-rules.md` - the history behind rule 5
+- `docs/admin.md` - the admin: its two Workers, Cloudflare Access in front of them, its sign-in
+  and who is an admin, the panel, running it locally, its values, the split and smoke checks,
+  and what the owner connects once
 
 ## Project Structure
 
@@ -100,6 +103,8 @@ This is a Bun workspace monorepo:
 - `apps/web/` - The web app: a thin React Router 7 app (framework mode, on Vite, no server
   at run time: its public pages are rendered to HTML when it is built) with its own root. It holds the homepage and its config, and serves the dashboard and
   the design system from `packages/app`, against the API Worker
+- `apps/admin/` - The admin panel: a second thin React Router 7 app, static files served by its own
+  Worker, against the admin API (`docs/admin.md`). Nothing outside it imports it
 - `apps/api/` - The API: Hono and tRPC, written for Cloudflare Workers. One Worker serves
   REST under `/v1`, tRPC, the OpenAPI document, MCP and sign-in, and runs the one-minute schedule.
   Every method is declared once under `src/lib/dashboard/`, and everything it stores sits behind a
@@ -193,6 +198,10 @@ tree:
   site, the docs and the dashboard as static files (`apps/web/wrangler.jsonc`, with
   `worker.ts` answering every address that is not a file with the app's empty shell). The site
   is on the apex of the domain and the API on `api.`.
+- Two more, the admin (`docs/admin.md`): `opensend-admin`, the panel (`apps/admin/wrangler.jsonc`),
+  and `opensend-api-admin`, its API (`apps/api/wrangler.admin.jsonc`, `bun run deploy:admin`),
+  both behind Cloudflare Access on `adm.` and `api-adm.`. Admin code and product code never share a
+  Worker: `bun run separation:check` runs on every push and in every `deploy` script.
 - Each has a `deploy` script in its `package.json`, and `scripts/workers-ci` makes it refuse
   anywhere but inside Workers Builds. Never run one, and never set the variable it looks for.
 - The API's script applies the migrations, syncs the `prod` values of envless to the Worker

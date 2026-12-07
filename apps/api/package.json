@@ -20,9 +20,9 @@
     "billing:sync": "../../scripts/envless.sh server ${ENVLESS_ENV:-prod} bun scripts/billing-sync.ts",
     "secrets:push": "../../scripts/envless.sh server prod sh -c 'CLOUDFLARE_API_TOKEN=\"${CLOUDFLARE_API_TOKEN:-$CLOUDFLARE_ADMIN_TOKEN}\" bun scripts/push-secrets.ts --push'",
     "db:migrate:prod": "../../scripts/on-node.sh node_modules/.bin/wrangler d1 migrations apply opensend --remote -c wrangler.dashboard.jsonc",
-    "deploy": "bun ../../scripts/workers-ci/index.ts && bun run db:migrate:prod && ../../scripts/envless.sh server prod sh -c 'bun scripts/push-secrets.ts --push && ../../scripts/on-node.sh node_modules/.bin/wrangler deploy -c wrangler.dashboard.jsonc'",
+    "deploy": "bun ../../scripts/workers-ci/index.ts && bun ../../scripts/worker-separation/index.ts && bun run db:migrate:prod && ../../scripts/envless.sh server prod sh -c 'bun scripts/push-secrets.ts --push && ../../scripts/on-node.sh node_modules/.bin/wrangler deploy -c wrangler.dashboard.jsonc'",
     "secrets:push:admin": "../../scripts/envless.sh server prod sh -c 'CLOUDFLARE_API_TOKEN=\"${CLOUDFLARE_API_TOKEN:-$CLOUDFLARE_ADMIN_TOKEN}\" bun scripts/push-secrets.ts --push --admin'",
-    "deploy:admin": "bun ../../scripts/workers-ci/index.ts && ../../scripts/envless.sh server prod sh -c 'bun scripts/push-secrets.ts --push --admin && ../../scripts/on-node.sh node_modules/.bin/wrangler deploy -c wrangler.admin.jsonc'"
+    "deploy:admin": "bun ../../scripts/workers-ci/index.ts && bun ../../scripts/worker-separation/index.ts && ../../scripts/envless.sh server prod sh -c 'bun scripts/push-secrets.ts --push --admin && ../../scripts/on-node.sh node_modules/.bin/wrangler deploy -c wrangler.admin.jsonc' && bun ../../scripts/admin-smoke/index.ts"
   },
   "exports": {
     "./schemas": "./src/lib/schemas.ts",

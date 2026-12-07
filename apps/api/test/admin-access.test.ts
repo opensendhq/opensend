@@ -669,11 +669,17 @@ describe('the Worker as configured', () => {
     const build = scripts['deploy:admin'] ?? ''
     const steps = build.split(' && ')
     expect(steps[0]).toBe('bun ../../scripts/workers-ci/index.ts')
-    expect(steps[1]).toContain('bun scripts/push-secrets.ts --push --admin')
-    expect(steps[2]).toBe(
+    expect(steps[1]).toBe('bun ../../scripts/worker-separation/index.ts')
+    expect(steps[2]).toContain('bun scripts/push-secrets.ts --push --admin')
+    expect(steps[3]).toBe(
       `../../scripts/on-node.sh node_modules/.bin/${upload} -c wrangler.admin.jsonc'`,
     )
-    expect(steps).toHaveLength(3)
+    expect(steps[4]).toBe('bun ../../scripts/admin-smoke/index.ts')
+    expect(steps).toHaveLength(5)
+    expect(scripts.deploy?.split(' && ').slice(0, 2)).toEqual([
+      'bun ../../scripts/workers-ci/index.ts',
+      'bun ../../scripts/worker-separation/index.ts',
+    ])
     expect(build).not.toContain('migrat')
     expect(build).not.toContain('wrangler.dashboard.jsonc')
     expect(scripts.deploy).not.toContain('wrangler.admin.jsonc')

@@ -128,6 +128,32 @@ RuleTests() {
     }
 }
 
+Separation() {
+    bun run separation:check > "$WORK/separation.log" 2>&1 || {
+        cat "$WORK/separation.log"
+        echo 'pre-push: admin code and product code would share a Worker (scripts/worker-separation). Check with:'
+        echo '    bun run separation:check'
+        return 1
+    }
+}
+
+GateTests() {
+    ( cd scripts && bun test worker-separation admin-smoke ) > "$WORK/gate-tests.log" 2>&1 || {
+        cat "$WORK/gate-tests.log"
+        echo 'pre-push: the tests of the separation check or of the admin smoke check fail. Run them with:'
+        echo '    cd scripts && bun test worker-separation admin-smoke'
+        return 1
+    }
+}
+
+AdminPanel() {
+    ( cd apps/admin && bun ../../packages/messages/scripts/compile.ts && bun run test ) > "$WORK/admin.log" 2>&1 || {
+        cat "$WORK/admin.log"
+        echo 'pre-push: the admin panel tests fail. Run them with: cd apps/admin && bun run test'
+        return 1
+    }
+}
+
 FrozenLockfile() {
     COPY="$WORK/lockfile"
     mkdir -p "$COPY"
@@ -155,6 +181,14 @@ LINT_PID=$!
 
 Comments || STATUS=1
 
+echo 'pre-push: checking that admin code and product code stay in their own Workers'
+Separation || STATUS=1
+
+if Touches 'scripts/worker-separation/' || Touches 'scripts/admin-smoke/'; then
+    echo 'pre-push: running the tests of the separation and smoke checks'
+    GateTests || STATUS=1
+fi
+
 if Touches 'apps/api/' || Touches 'packages/sdk/' || Touches 'packages/opensend/' || Touches 'packages/cli/'; then
     echo 'pre-push: typechecking apps/api'
     Tsgo api apps/api/tsconfig.json || STATUS=1
@@ -173,6 +207,13 @@ if Touches 'apps/web/' || Touches 'apps/api/' || Touches 'packages/app/' || Touc
     Changelog || STATUS=1
     echo 'pre-push: typechecking apps/web'
     Generated && Tsgo web apps/web/tsconfig.json || STATUS=1
+fi
+
+if Touches 'apps/admin/' || Touches 'apps/api/' || Touches 'packages/app/' || Touches 'packages/ui/' || Touches 'packages/messages/'; then
+    echo 'pre-push: typechecking apps/admin'
+    ( cd apps/admin && bun ../../packages/messages/scripts/compile.ts ) > "$WORK/admin-messages.log" 2>&1 && Tsgo admin apps/admin/tsconfig.json || STATUS=1
+    echo 'pre-push: running the admin panel tests'
+    AdminPanel || STATUS=1
 fi
 
 if Touches 'scripts/git-rules/'; then
