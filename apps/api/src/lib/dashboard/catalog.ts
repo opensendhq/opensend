@@ -13,10 +13,10 @@ import type {
 } from '#api/types/interfaces/dashboard-surfaces'
 import type { DashboardMethod } from '#api/types/interfaces/dashboard'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
+import { dashboardJsonSchema } from '#api/lib/dashboard/json-schema'
 import { DASHBOARD_CAMEL_HUMP } from '#api/constants/dashboard'
 import { PRODUCT_SLUG } from '#api/constants/product-config'
 import { API_PATHS } from '#api/constants/api-paths'
-import { zodToJsonSchema } from 'zod-to-json-schema'
 import { listOf } from '#api/lib/dashboard/schemas'
 import { openApiPath } from '#api/constants/paths'
 import { z } from 'zod'
@@ -48,7 +48,7 @@ export const methodCardView = z.object({
     .string()
     .nullable()
     .describe('The name of the same method as an MCP tool, or null for the few that are not tools.'),
-  sample: z.record(z.unknown()).describe('An input that works, to start from.'),
+  sample: z.record(z.string(), z.unknown()).describe('An input that works, to start from.'),
 })
 
 export const methodListInput = z.object({
@@ -78,8 +78,7 @@ export const dashboardDocsPlaceOf = (method: DashboardMethod): DashboardDocsPlac
   method: method.call,
 })
 
-export const methodSchemaOf = (schema: z.ZodTypeAny): DashboardJsonSchema =>
-  zodToJsonSchema(schema, { $refStrategy: 'none' }) as DashboardJsonSchema
+export const methodSchemaOf = (schema: z.ZodType): DashboardJsonSchema => dashboardJsonSchema(schema)
 
 export const methodCardOf = (
   method: DashboardMethod,

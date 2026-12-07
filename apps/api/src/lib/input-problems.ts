@@ -1,6 +1,21 @@
-import { z, type ZodError, type ZodIssue } from 'zod'
-import { INPUT_CHOICE_QUOTES, INPUT_CHOICE_SEPARATOR, INPUT_DATETIME_EXAMPLE, INPUT_TYPE_WORDS, INPUT_UNKNOWN_TYPE_WORDS, INPUT_VALUE_SUBJECT, MAX_INPUT_OPTIONS_SHOWN } from '#api/constants/input-problems'
+import { z } from 'zod'
+import {
+  INPUT_CHOICE_QUOTES,
+  INPUT_CHOICE_SEPARATOR,
+  INPUT_DATETIME_EXAMPLE,
+  INPUT_DECIMAL,
+  INPUT_MISSING_SUFFIX,
+  INPUT_NUMBER,
+  INPUT_RECEIVED,
+  INPUT_STOCK_TYPE_MESSAGE,
+  INPUT_TYPE_WORDS,
+  INPUT_UNKNOWN_TYPE_WORDS,
+  INPUT_VALUE_SUBJECT,
+  INPUT_WHOLE,
+  MAX_INPUT_OPTIONS_SHOWN,
+} from '#api/constants/input-problems'
 import type { InputProblem, InputProblemOptions } from '#api/types/interfaces/input-problems'
+import type { InputIssue, InputIssuePath } from '#api/types/types/input-problems'
 
 const listed = (options: readonly unknown[]): string => {
   const shown = options.slice(0, MAX_INPUT_OPTIONS_SHOWN).map(String).join(', ')
@@ -18,24 +33,27 @@ const typeWords = (type: string): string => {
   return `one of: ${listed(choices)}`
 }
 
-const fieldOf = (root: string, path: readonly (string | number)[]): string =>
-  [root, ...path].filter((part) => part !== '').join('.')
+const fieldOf = (root: string, path: InputIssuePath): string =>
+  [root, ...path.map(String)].filter((part) => part !== '').join('.')
 
 const counted = (amount: number | bigint, one: string, many: string): string =>
   `${amount} ${Number(amount) === 1 ? one : many}`
 
-const sizeWords = (issue: z.ZodTooSmallIssue | z.ZodTooBigIssue, name: string): string => {
-  const small = issue.code === z.ZodIssueCode.too_small
-  const limit = issue.code === z.ZodIssueCode.too_small ? issue.minimum : issue.maximum
+const sizeWords = (
+  issue: z.core.$ZodIssueTooSmall | z.core.$ZodIssueTooBig,
+  name: string,
+): string => {
+  const small = issue.code === 'too_small'
+  const limit = issue.code === 'too_small' ? issue.minimum : issue.maximum
   const bound = issue.exact ? 'exactly' : small ? 'at least' : 'at most'
-  if (issue.type === 'string') {
+  if (issue.origin === 'string') {
     if (small && !issue.exact && Number(limit) === 1) return `${name} cannot be empty.`
     return `${name} takes ${bound} ${counted(limit, 'character', 'characters')}.`
   }
-  if (issue.type === 'array' || issue.type === 'set') {
+  if (issue.origin === 'array' || issue.origin === 'set') {
     return `${name} takes ${bound} ${counted(limit, 'item', 'items')}.`
   }
-  if (issue.type === 'date') return `${name} is too ${small ? 'early' : 'late'}.`
+  if (issue.origin === 'date') return `${name} is too ${small ? 'early' : 'late'}.`
   const edge = issue.exact
     ? 'exactly'
     : small
@@ -48,64 +66,88 @@ const sizeWords = (issue: z.ZodTooSmallIssue | z.ZodTooBigIssue, name: string): 
   return `${name} has to be ${edge} ${limit}.`
 }
 
-const formatWords = (issue: z.ZodInvalidStringIssue, name: string): string => {
-  const check = issue.validation
-  if (typeof check !== 'string') {
-    if ('includes' in check) return `${name} has to contain "${check.includes}".`
-    if ('startsWith' in check) return `${name} has to start with "${check.startsWith}".`
-    return `${name} has to end with "${check.endsWith}".`
-  }
-  if (check === 'email') return `${name} is not an email address.`
-  if (check === 'url') return `${name} is not a web address.`
-  if (check === 'datetime') {
+const formatWords = (issue: z.core.$ZodIssueInvalidStringFormat, name: string): string => {
+  if ('includes' in issue) return `${name} has to contain "${issue.includes}".`
+  if ('prefix' in issue) return `${name} has to start with "${issue.prefix}".`
+  if ('suffix' in issue) return `${name} has to end with "${issue.suffix}".`
+  if (issue.format === 'email') return `${name} is not an email address.`
+  if (issue.format === 'url') return `${name} is not a web address.`
+  if (issue.format === 'datetime') {
     return `${name} has to be a time with its offset, such as ${INPUT_DATETIME_EXAMPLE}.`
   }
   return `${name} is not in the format this takes.`
 }
 
-const wordsFor = (issue: ZodIssue, name: string): string => {
+const receivedOf = (issue: z.core.$ZodIssueInvalidType): string => {
+  const received = INPUT_RECEIVED.exec(issue.message)?.[1] ?? INPUT_UNKNOWN_TYPE_WORDS
+  return issue.expected === INPUT_WHOLE && received === INPUT_NUMBER ? INPUT_DECIMAL : received
+}
+
+const wordsFor = (issue: InputIssue, name: string): string => {
   switch (issue.code) {
-    case z.ZodIssueCode.invalid_type:
-      return issue.received === z.ZodParsedType.undefined
+    case 'invalid_type': {
+      const received = receivedOf(issue)
+      return received === 'undefined'
         ? `${name} is missing. It takes ${typeWords(issue.expected)}.`
-        : `${name} has to be ${typeWords(issue.expected)}, not ${typeWords(issue.received)}.`
-    case z.ZodIssueCode.invalid_literal:
-      return `${name} has to be ${JSON.stringify(issue.expected)}.`
-    case z.ZodIssueCode.unrecognized_keys:
+        : `${name} has to be ${typeWords(issue.expected)}, not ${typeWords(received)}.`
+    }
+    case 'invalid_value':
+      if (issue.values.length === 1) return `${name} has to be ${JSON.stringify(issue.values[0])}.`
+      return isMissing(issue)
+        ? `${name} is missing. It takes one of: ${listed(issue.values)}.`
+        : `${name} has to be one of: ${listed(issue.values)}.`
+    case 'unrecognized_keys':
       return `${name} does not take ${listed(issue.keys.map((key) => `"${key}"`))}.`
-    case z.ZodIssueCode.invalid_union_discriminator:
-    case z.ZodIssueCode.invalid_enum_value:
-      return `${name} has to be one of: ${listed(issue.options)}.`
-    case z.ZodIssueCode.invalid_string:
+    case 'invalid_union':
+      return 'options' in issue && Array.isArray(issue.options) && issue.options.length > 0
+        ? `${name} has to be one of: ${listed(issue.options)}.`
+        : `${name} is not valid.`
+    case 'invalid_format':
       return formatWords(issue, name)
-    case z.ZodIssueCode.too_small:
-    case z.ZodIssueCode.too_big:
+    case 'too_small':
+    case 'too_big':
       return sizeWords(issue, name)
-    case z.ZodIssueCode.invalid_date:
-      return `${name} is not a date.`
-    case z.ZodIssueCode.not_multiple_of:
-      return `${name} has to be a multiple of ${issue.multipleOf}.`
-    case z.ZodIssueCode.not_finite:
-      return `${name} has to be a finite number.`
+    case 'not_multiple_of':
+      return `${name} has to be a multiple of ${issue.divisor}.`
     default:
       return `${name} is not valid.`
   }
 }
 
-const isStockMessage = (issue: ZodIssue): boolean =>
-  z.defaultErrorMap(issue, { data: undefined, defaultError: issue.message }).message ===
-  issue.message
+const localeMessageOf = (issue: z.core.$ZodRawIssue): string | undefined => {
+  const made = z.config().localeError?.(issue)
+  return typeof made === 'string' ? made : made?.message
+}
 
-const closestBranch = (errors: readonly ZodError[]): readonly ZodIssue[] =>
-  errors.reduce<readonly ZodIssue[] | null>(
-    (best, entry) => (best === null || entry.issues.length < best.length ? entry.issues : best),
+const missingMessageOf = (issue: z.core.$ZodRawIssue): string | undefined => {
+  if (issue.code !== 'invalid_value' || issue.input !== undefined) return undefined
+  const stock = localeMessageOf(issue)
+  return stock === undefined ? undefined : `${stock}${INPUT_MISSING_SUFFIX}`
+}
+
+z.config({ customError: missingMessageOf })
+
+const stockMessageOf = (issue: InputIssue): string | undefined =>
+  localeMessageOf(issue as unknown as z.core.$ZodRawIssue)
+
+const isMissing = (issue: InputIssue): boolean => issue.message.endsWith(INPUT_MISSING_SUFFIX)
+
+const isStockMessage = (issue: InputIssue): boolean => {
+  if (issue.code === 'invalid_type') return INPUT_STOCK_TYPE_MESSAGE.test(issue.message)
+  const stock = stockMessageOf(issue)
+  return stock === issue.message || `${stock}${INPUT_MISSING_SUFFIX}` === issue.message
+}
+
+const closestBranch = (branches: readonly (readonly InputIssue[])[]): readonly InputIssue[] =>
+  branches.reduce<readonly InputIssue[] | null>(
+    (best, entry) => (best === null || entry.length < best.length ? entry : best),
     null,
   ) ?? []
 
-const problemsOf = (issue: ZodIssue, root: string, subject: string): InputProblem[] => {
-  if (issue.code === z.ZodIssueCode.invalid_union) {
-    const nested = closestBranch(issue.unionErrors).flatMap((entry) =>
-      problemsOf(entry, root, subject),
+const problemsOf = (issue: InputIssue, root: string, subject: string): InputProblem[] => {
+  if (issue.code === 'invalid_union') {
+    const nested = closestBranch(issue.errors).flatMap((entry) =>
+      problemsOf({ ...entry, path: [...issue.path, ...entry.path] }, root, subject),
     )
     if (nested.length > 0) return nested
   }
@@ -115,12 +157,15 @@ const problemsOf = (issue: ZodIssue, root: string, subject: string): InputProble
   ]
 }
 
-export const inputProblemOf = (issue: ZodIssue, options: InputProblemOptions = {}): InputProblem => {
+export const inputProblemOf = (
+  issue: InputIssue,
+  options: InputProblemOptions = {},
+): InputProblem => {
   const [first] = problemsOf(issue, options.root ?? '', options.subject ?? INPUT_VALUE_SUBJECT)
   return first ?? { field: fieldOf(options.root ?? '', issue.path), message: issue.message }
 }
 
-export const inputProblemText = (issue: ZodIssue, options: InputProblemOptions = {}): string => {
+export const inputProblemText = (issue: InputIssue, options: InputProblemOptions = {}): string => {
   const found = inputProblemOf(issue, options)
   return isStockMessage(issue) || !found.field ? found.message : `${found.field}: ${found.message}`
 }

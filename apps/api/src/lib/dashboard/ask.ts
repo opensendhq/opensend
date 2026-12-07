@@ -66,7 +66,7 @@ const askRun = z.object({
     .min(1)
     .max(DASHBOARD_ASK_CALL_MAX)
     .describe('The name of the method to run, such as `domains.create`.'),
-  input: z.record(z.unknown()).describe('The input for that method.'),
+  input: z.record(z.string(), z.unknown()).describe('The input for that method.'),
 })
 
 export const askInput = z.object({
@@ -100,7 +100,7 @@ const askProposalView = z.object({
   effect: z
     .nativeEnum({ ...DASHBOARD_EFFECTS })
     .describe('What it does to your data: `write`, `send` or `destroy`.'),
-  input: z.record(z.unknown()).describe('The input it would be run with.'),
+  input: z.record(z.string(), z.unknown()).describe('The input it would be run with.'),
 })
 
 export const askView = z.object({
@@ -110,7 +110,7 @@ export const askView = z.object({
   proposal: askProposalView
     .nullable()
     .describe('A change the assistant wants to make and is waiting for a yes on, or `null`.'),
-  result: z.record(z.unknown()).nullable().describe('What a confirmed change returned, or `null`.'),
+  result: z.record(z.string(), z.unknown()).nullable().describe('What a confirmed change returned, or `null`.'),
 })
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

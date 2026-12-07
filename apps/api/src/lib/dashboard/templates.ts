@@ -107,7 +107,7 @@ export const templateView = z.object({
       'The address replies go to when the send names none. Empty to leave it to the default of the workspace.',
     ),
   defaults: z
-    .record(z.string())
+    .record(z.string(), z.string())
     .describe('A value for a variable, by name, used when a send gives none for it.'),
   design: designView
     .nullable()
@@ -253,7 +253,7 @@ export const templateEditInput = byId.extend({
 export const templateRenderInput = z.object({
   design: designInput.describe('The blocks to render, shaped like the `design` of a template.'),
   variables: z
-    .record(z.string().max(DASHBOARD_VARIABLE_MAX))
+    .record(z.string(), z.string().max(DASHBOARD_VARIABLE_MAX))
     .optional()
     .describe(
       'A value for a variable, by name. A variable with no value stays in the result as `{{NAME}}`.',
@@ -283,7 +283,7 @@ export const templateTestInput = byId.extend({
     .optional()
     .describe('The sender of the test, on a verified domain. Without it, the one of the template.'),
   variables: z
-    .record(z.string().max(DASHBOARD_VARIABLE_MAX))
+    .record(z.string(), z.string().max(DASHBOARD_VARIABLE_MAX))
     .optional()
     .describe(
       'A value for a variable, by name, for this test only. A variable with no value and no default stays in the message as `{{NAME}}`.',
@@ -294,7 +294,7 @@ export const templateVersionsInput = byId.merge(pageInput.pick({ limit: true, of
 
 export const templateVersionInput = byId.extend({
   version: z.coerce
-    .number()
+    .number<number>()
     .int()
     .min(1)
     .describe('The number of the version. The first publish is 1.'),
@@ -315,7 +315,7 @@ export const templateVersionView = templateVersionSummaryView.extend({
   from: z.string().describe('The sender that version gives an email. Empty for none.'),
   replyTo: z.string().describe('The reply address of that version. Empty for none.'),
   defaults: z
-    .record(z.string())
+    .record(z.string(), z.string())
     .describe('The default of each variable in that version, by name.'),
   design: designView
     .nullable()

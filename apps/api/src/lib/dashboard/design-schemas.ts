@@ -350,16 +350,7 @@ const holdsBlocks = (kind: DashboardDesignKind): boolean =>
 export const designIssueAt = (
   issue: ZodIssue,
   placed: (trail: DashboardDesignTrail) => DashboardDesignTrail,
-): ZodIssue =>
-  issue.code === z.ZodIssueCode.invalid_union
-    ? {
-        ...issue,
-        path: placed(issue.path),
-        unionErrors: issue.unionErrors.map(
-          (error) => new z.ZodError(error.issues.map((inner) => designIssueAt(inner, placed))),
-        ),
-      }
-    : { ...issue, path: placed(issue.path) }
+): ZodIssue => ({ ...issue, path: placed(issue.path) })
 
 const blocksOf = (
   raw: unknown[],
@@ -385,7 +376,7 @@ const blocksOf = (
     const parsed = designBlock.safeParse(entry)
     if (!parsed.success) {
       for (const found of parsed.error.issues) {
-        ctx.addIssue(designIssueAt(found, (trail) => [...here, ...trail]))
+        ctx.addIssue(designIssueAt(found, (trail) => [...here, ...trail]) as z.core.$ZodRawIssue)
       }
       return []
     }
@@ -405,9 +396,10 @@ const blocksOf = (
     if (block.text !== undefined && block.text.length > longest) {
       ctx.addIssue({
         code: z.ZodIssueCode.too_big,
-        type: 'string',
+        origin: 'string',
         maximum: longest,
         inclusive: true,
+        input: block.text,
         path: [...here, DASHBOARD_DESIGN_TEXT_FIELD],
       })
     }
@@ -553,7 +545,7 @@ export const designInput = z
     return shaped
   })
 
-const viewStyle = z.record(z.union([z.string(), z.number()]))
+const viewStyle = z.record(z.string(), z.union([z.string(), z.number()]))
 
 const designBlockView = z.object({
   kind: z.nativeEnum({ ...DASHBOARD_DESIGN_KINDS }).describe(DASHBOARD_DESIGN_NOTES.kind),
@@ -610,7 +602,7 @@ export const designView = z.object({
   fonts: z.array(designFontView).optional().describe(DASHBOARD_DESIGN_PAGE_NOTES.fonts),
   css: z.string().optional().describe(DASHBOARD_DESIGN_PAGE_NOTES.css),
   body: z.array(designBlockView).describe(DASHBOARD_DESIGN_PAGE_NOTES.body),
-}) as unknown as z.ZodType<DashboardDesign>
+}) as unknown as z.ZodType<DashboardDesign, DashboardDesign>
 
 const idsIn = (blocks: DashboardDesignBlockDraft[], into: Set<string>): Set<string> => {
   for (const block of blocks) {

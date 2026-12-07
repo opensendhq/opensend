@@ -44,14 +44,14 @@ export const pageInput = z.object({
     .optional()
     .describe('Text to search for. Only items that contain it are returned.'),
   limit: z.coerce
-    .number()
+    .number<number>()
     .int()
     .min(1)
     .max(DASHBOARD_PAGE_SIZE_MAX)
     .default(DASHBOARD_PAGE_SIZE)
     .describe('How many items to return, from 1 to 100. Without it you get 25.'),
   offset: z.coerce
-    .number()
+    .number<number>()
     .int()
     .min(0)
     .default(0)

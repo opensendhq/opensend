@@ -88,7 +88,7 @@ export const templateStarterDrawnView = templateStarterView.extend({
     'The blocks of the message in that look, shaped like the `design` of a template.',
   ),
   defaults: z
-    .record(z.string())
+    .record(z.string(), z.string())
     .describe(
       'The default of every variable that has one, by name. A template made from the starter gets them.',
     ),

@@ -51,7 +51,7 @@ export const planView = z.object({
     .describe(
       'What every 1,000 emails past a limit cost, in cents of a US dollar. `null` when sending stops at the limit instead.',
     ),
-  limits: z.record(z.number()).describe('What the plan allows in a month, by limit id.'),
+  limits: z.record(z.string(), z.number()).describe('What the plan allows in a month, by limit id.'),
   current: z.boolean().describe('Whether the workspace is on this plan now.'),
   sold: z
     .boolean()

@@ -31,9 +31,9 @@ const answer = async <Input extends ZodTypeAny, Output extends ZodTypeAny>(
   method: DashboardMethod<Input, Output>,
   context: DashboardTrpcContext,
   input: z.output<Input>,
-): Promise<z.output<Output>> => {
+): Promise<z.input<Output>> => {
   try {
-    return await runDashboardMethod(method, context.context, input)
+    return (await runDashboardMethod(method, context.context, input)) as z.input<Output>
   } catch (cause) {
     const error = keyRefusalOf(dashboardErrorOf(cause), context.keySent)
     throw new TRPCError({
@@ -54,7 +54,7 @@ export const dashboardQuery = <Input extends ZodTypeAny, Output extends ZodTypeA
   return t.procedure
     .input(method.input)
     .output(method.output)
-    .query(({ ctx, input }) => answer(method, ctx, input as z.output<Input>))
+    .query(({ ctx, input }) => answer(method, ctx, input as z.output<Input>) as never)
 }
 
 export const dashboardMutation = <Input extends ZodTypeAny, Output extends ZodTypeAny>(
@@ -66,5 +66,5 @@ export const dashboardMutation = <Input extends ZodTypeAny, Output extends ZodTy
   return t.procedure
     .input(method.input)
     .output(method.output)
-    .mutation(({ ctx, input }) => answer(method, ctx, input as z.output<Input>))
+    .mutation(({ ctx, input }) => answer(method, ctx, input as z.output<Input>) as never)
 }

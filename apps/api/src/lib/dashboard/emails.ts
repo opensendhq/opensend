@@ -115,8 +115,8 @@ export const emailAttachmentView = z.object({
 export const emailView = emailSummaryView.extend({
   html: z.string().nullable().describe('The message as HTML, or `null`.'),
   text: z.string().nullable().describe('The message as plain text, or `null`.'),
-  headers: z.record(z.string()).describe('The extra headers you sent, by name.'),
-  tags: z.record(z.string()).describe('The tags you sent, by name.'),
+  headers: z.record(z.string(), z.string()).describe('The extra headers you sent, by name.'),
+  tags: z.record(z.string(), z.string()).describe('The tags you sent, by name.'),
   attachments: z
     .array(emailAttachmentView)
     .describe('The files that were attached. Their content is not kept.'),

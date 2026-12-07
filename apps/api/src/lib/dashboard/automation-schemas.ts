@@ -60,7 +60,7 @@ const weekdaysSchema = z.array(z.nativeEnum({ ...DASHBOARD_WEEKDAYS })).max(DASH
 const oneLine = z.string().trim().max(DASHBOARD_TEXT_MAX).regex(DASHBOARD_ONE_LINE)
 
 export const eventDataSchema = z
-  .record(z.unknown())
+  .record(z.string(), z.unknown())
   .refine(
     (data) => JSON.stringify(data).length <= DASHBOARD_EVENT_DATA_MAX_BYTES,
     DASHBOARD_EVENT_DATA_LARGE,
@@ -299,7 +299,7 @@ export const stepSchema = z.object({
       'For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`.',
     ),
   variables: z
-    .record(z.string().max(DASHBOARD_VARIABLE_MAX))
+    .record(z.string(), z.string().max(DASHBOARD_VARIABLE_MAX))
     .optional()
     .describe(
       'For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot with no value takes the default of the template.',
@@ -576,7 +576,7 @@ export const runSummaryView = z.object({
 })
 
 export const runView = runSummaryView.extend({
-  data: z.record(z.unknown()).describe('The data of what started it.'),
+  data: z.record(z.string(), z.unknown()).describe('The data of what started it.'),
   steps: z.array(runStepView).describe('What each step did, oldest first.'),
 })
 
@@ -607,7 +607,7 @@ export const eventReceiptView = z.object({
   name: z.string().describe('The name of the event.'),
   email: z.string().describe('The address of the person it was about.'),
   contactId: z.string().nullable().describe('The id of their contact, or `null`.'),
-  data: z.record(z.unknown()).describe('The data that came with it.'),
+  data: z.record(z.string(), z.unknown()).describe('The data that came with it.'),
   started: count.describe('How many runs it started.'),
   resumed: count.describe('How many waiting runs it let go on.'),
   exited: count.describe('How many runs it ended.'),

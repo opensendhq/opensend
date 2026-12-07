@@ -58,7 +58,7 @@ export const suppressionListInput = z.object({
     .optional()
     .describe('Only entries with this reason: `bounce`, `complaint` or `manual`.'),
   limit: z.coerce
-    .number()
+    .number<number>()
     .int()
     .min(1)
     .max(DASHBOARD_PAGE_SIZE_MAX)

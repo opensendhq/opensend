@@ -29,7 +29,7 @@ import type {
 } from '#api/types/interfaces/dashboard-surfaces'
 import type { DashboardSdkTypeMode } from '#api/types/types/dashboard-surfaces'
 import type { ZodTypeAny } from 'zod'
-import { zodToJsonSchema } from 'zod-to-json-schema'
+import { dashboardJsonSchema } from '#api/lib/dashboard/json-schema'
 
 const literal = (value: unknown): string =>
   typeof value === 'string'
@@ -145,12 +145,8 @@ const printObject = (
   return printer.names.get(text) ?? text
 }
 
-const schemaOf = (schema: ZodTypeAny, mode: DashboardSdkTypeMode): DashboardJsonSchema =>
-  zodToJsonSchema(schema, {
-    $refStrategy: 'none',
-    pipeStrategy: mode,
-    effectStrategy: 'input',
-  }) as DashboardJsonSchema
+const schemaOf = (schema: ZodTypeAny, _mode: DashboardSdkTypeMode): DashboardJsonSchema =>
+  dashboardJsonSchema(schema)
 
 const printerOf = (): DashboardSdkTypePrinter => ({
   counts: new Map(),

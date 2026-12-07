@@ -53,4 +53,4 @@ export type DashboardDesignOperationField =
 
 export type DashboardDesignStyleChanges = Record<string, string | number | null>
 
-export type DashboardDesignTrail = (string | number)[]
+export type DashboardDesignTrail = PropertyKey[]

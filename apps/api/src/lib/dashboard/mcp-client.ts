@@ -25,7 +25,7 @@ import { valuesOf } from '#api/constants/sets'
 
 const startShape = z.object({
   instructions: z.string().optional(),
-  capabilities: z.object({ experimental: z.record(z.unknown()).optional() }).optional(),
+  capabilities: z.object({ experimental: z.record(z.string(), z.unknown()).optional() }).optional(),
 })
 
 const hintsShape = z.object({
@@ -38,9 +38,9 @@ const toolShape = z.object({
   name: z.string(),
   title: z.string().optional(),
   description: z.string().optional(),
-  inputSchema: z.record(z.unknown()),
+  inputSchema: z.record(z.string(), z.unknown()),
   annotations: hintsShape.optional(),
-  _meta: z.record(z.unknown()).optional(),
+  _meta: z.record(z.string(), z.unknown()).optional(),
 })
 
 const listShape = z.object({ tools: z.array(toolShape) })

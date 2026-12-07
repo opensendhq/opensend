@@ -117,7 +117,7 @@ const templateInput = z.object({
     .max(DASHBOARD_TEXT_MAX)
     .describe('The id or the alias of a published template.'),
   variables: z
-    .record(z.union([z.string().max(DASHBOARD_VARIABLE_MAX), z.number()]))
+    .record(z.string(), z.union([z.string().max(DASHBOARD_VARIABLE_MAX), z.number()]))
     .optional()
     .describe(
       'A value for each `{{NAME}}` in the template, by name. A variable with a default in the template can be left out.',

@@ -73,7 +73,7 @@ export const contactView = z.object({
   ),
   audienceIds: z.array(z.string()).describe('The ids of the audiences the contact is in.'),
   topics: z
-    .record(z.nativeEnum({ ...DASHBOARD_TOPIC_CHOICES }))
+    .record(z.string(), z.nativeEnum({ ...DASHBOARD_TOPIC_CHOICES }))
     .describe(
       'What the contact chose for a topic, by the id of the topic: `opt_in` or `opt_out`. A topic that is not here follows its own default.',
     ),

@@ -47,7 +47,7 @@ const chatChange = z.object({
     .nativeEnum({ ...DASHBOARD_EFFECTS })
     .describe('What it does to your data: `write`, `send` or `destroy`.'),
   input: z
-    .record(z.unknown())
+    .record(z.string(), z.unknown())
     .refine(
       (input) => JSON.stringify(input).length <= DASHBOARD_CHAT_INPUT_MAX,
       DASHBOARD_CHAT_INPUT_LARGE,

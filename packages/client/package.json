@@ -23,8 +23,8 @@
     "@repo/messages": "workspace:*",
     "@repo/ui": "workspace:*",
     "@tanstack/react-query": "^5.74.4",
-    "@trpc/client": "^11.1.4",
-    "@trpc/tanstack-react-query": "^11.1.4",
+    "@trpc/client": "11.36.6",
+    "@trpc/tanstack-react-query": "11.36.6",
     "better-auth": "^1.3.4",
     "react": "19.2.3",
     "superjson": "^2.2.2"

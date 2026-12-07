@@ -199,7 +199,7 @@ describe('every path of the admin API is behind Cloudflare Access', () => {
     expect(served).toHaveBeenCalledTimes(0)
   })
 
-  test('a path holding an encoded line break, which Hono runs no middleware for, refuses too', async () => {
+  test('a path holding an encoded line break refuses too', async () => {
     for (const path of LINE_BREAK_PATHS) {
       for (const method of METHODS) {
         await expectAccessRefusal(await call(path, { method }), method, REQUIRED)
@@ -215,7 +215,7 @@ describe('every path of the admin API is behind Cloudflare Access', () => {
 
   test('a preflight to a line-break path reads no key and reaches nothing', async () => {
     const response = await call('/%0A', { method: 'OPTIONS', token: VALID })
-    expect(response.status).toBe(404)
+    expect(response.status).toBe(204)
     expect(response.headers.get(MARK)).toBeNull()
     expect(served).toHaveBeenCalledTimes(0)
   })

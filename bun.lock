@@ -51,7 +51,7 @@
     "apps/api": {
       "name": "@repo/api",
       "dependencies": {
-        "@hono/trpc-server": "^0.3.4",
+        "@hono/trpc-server": "0.4.2",
         "@openrouter/ai-sdk-provider": "^0.7.5",
         "@polar-sh/sdk": "0.49.0",
         "@react-email/body": "0.0.11",
@@ -73,16 +73,16 @@
         "@react-email/section": "0.0.16",
         "@react-email/text": "0.1.4",
         "@repo/sdk": "workspace:*",
-        "@trpc/server": "^11.1.4",
+        "@trpc/server": "11.36.6",
         "ai": "^4.3.19",
         "better-auth": "^1.3.4",
         "drizzle-orm": "^0.43.1",
-        "hono": "^4.7.8",
+        "hono": "4.13.23",
         "jose": "5.10.0",
         "react": "19.2.3",
         "react-dom": "19.2.3",
         "superjson": "^2.2.2",
-        "zod": "^3.25.42",
+        "zod": "4.6.7",
       },
       "devDependencies": {
         "@open-send/cli": "workspace:*",
@@ -94,7 +94,6 @@
         "resend": "6.41.0",
         "typescript": "^5.8.3",
         "wrangler": "4.147.0",
-        "zod-to-json-schema": "3.24.6",
       },
     },
     "apps/server": {
@@ -120,16 +119,16 @@
         "@repo/ui": "workspace:*",
         "@tailwindcss/vite": "4.1.11",
         "@tanstack/react-query": "^5.74.4",
-        "@trpc/client": "^11.1.4",
-        "@trpc/server": "^11.1.4",
-        "@trpc/tanstack-react-query": "^11.1.4",
+        "@trpc/client": "11.36.6",
+        "@trpc/server": "11.36.6",
+        "@trpc/tanstack-react-query": "11.36.6",
         "next-themes": "0.4.4",
         "nuqs": "^2.5.0",
         "react": "19.2.3",
         "react-dom": "19.2.3",
         "react-router": "^7.6.1",
         "superjson": "^2.2.2",
-        "zod": "^3.25.42",
+        "zod": "4.6.7",
       },
       "devDependencies": {
         "@repo/tsconfig": "workspace:*",
@@ -194,8 +193,8 @@
         "@repo/messages": "workspace:*",
         "@repo/ui": "workspace:*",
         "@tanstack/react-query": "^5.74.4",
-        "@trpc/client": "^11.1.4",
-        "@trpc/tanstack-react-query": "^11.1.4",
+        "@trpc/client": "11.36.6",
+        "@trpc/tanstack-react-query": "11.36.6",
         "better-auth": "^1.3.4",
         "react": "19.2.3",
         "superjson": "^2.2.2",
@@ -464,7 +463,7 @@
 
     "@hexagon/base64": ["@hexagon/base64@1.1.28", "", {}, "sha512-lhqDEAvWixy3bZ+UOYbPwUbBkwBq5C1LAJ/xPC8Oi+lL54oyakv/npbA0aU2hgCsx/1NUd4IBvV03+aUBWxerw=="],
 
-    "@hono/trpc-server": ["@hono/trpc-server@0.3.4", "", { "peerDependencies": { "@trpc/server": "11.4.3", "hono": "4.8.3" } }, "sha512-xFOPjUPnII70FgicDzOJy1ufIoBTu8eF578zGiDOrYOrYN8CJe140s9buzuPkX+SwJRYK8LjEBHywqZtxdm8aA=="],
+    "@hono/trpc-server": ["@hono/trpc-server@0.4.2", "", { "peerDependencies": { "@trpc/server": "^10.10.0 || >11.0.0-rc", "hono": ">=4.0.0" } }, "sha512-3TDrc42CZLgcTFkXQba+y7JlRWRiyw1AqhLqztWyNS2IFT+3bHld0lxKdGBttCtGKHYx0505dM67RMazjhdZqw=="],
 
     "@img/colour": ["@img/colour@1.1.0", "", {}, "sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ=="],
 
@@ -860,11 +859,11 @@
 
     "@tanstack/react-query": ["@tanstack/react-query@5.81.5", "", { "dependencies": { "@tanstack/query-core": "5.81.5" }, "peerDependencies": { "react": "19.1.0" } }, "sha512-lOf2KqRRiYWpQT86eeeftAGnjuTR35myTP8MXyvHa81VlomoAWNEd8x5vkcAfQefu0qtYCvyqLropFZqgI2EQw=="],
 
-    "@trpc/client": ["@trpc/client@11.4.3", "", { "peerDependencies": { "@trpc/server": "11.4.3", "typescript": "5.8.3" } }, "sha512-i2suttUCfColktXT8bqex5kHW5jpT15nwUh0hGSDiW1keN621kSUQKcLJ095blqQAUgB+lsmgSqSMmB4L9shQQ=="],
+    "@trpc/client": ["@trpc/client@11.36.6", "", { "peerDependencies": { "@trpc/server": "11.36.6", "typescript": ">=5.7.2" } }, "sha512-FRv8GOXAlQfY5F4IX9mhOaz+/d5oeNzLoJJQ53pnhDtlkZmaRC5iJSJbl0qhlV3zsbGZ70Xx8TP2FceCvedppQ=="],
 
-    "@trpc/server": ["@trpc/server@11.4.3", "", { "peerDependencies": { "typescript": "5.8.3" } }, "sha512-wnWq3wiLlMOlYkaIZz+qbuYA5udPTLS4GVVRyFkr6aT83xpdCHyVtURT+u4hSoIrOXQM9OPCNXSXsAujWZDdaw=="],
+    "@trpc/server": ["@trpc/server@11.36.6", "", { "peerDependencies": { "@types/aws-lambda": "*", "@types/express": "*", "@types/ws": "*", "fastify": "*", "next": "*", "typescript": ">=5.7.2" }, "optionalPeers": ["@types/aws-lambda", "@types/express", "@types/ws", "fastify", "next"] }, "sha512-q5aqG53SfWVTBggDQbtEds96BAA4ZAaoQGEPHaAhRlxDVjopdydn3F4zzB2lh7ZkWtBBI55y2hpjedjoT396aA=="],
 
-    "@trpc/tanstack-react-query": ["@trpc/tanstack-react-query@11.4.3", "", { "peerDependencies": { "@tanstack/react-query": "5.81.5", "@trpc/client": "11.4.3", "@trpc/server": "11.4.3", "react": "19.1.0", "react-dom": "19.1.0", "typescript": "5.8.3" } }, "sha512-aYPp12wE9IrakccGWoQU/waZuWr3FLw9RtagsqJmX9NKHpQOVzoDvHA1W0amwyTQSAfL98Bn5rWmD7KTdr5AWg=="],
+    "@trpc/tanstack-react-query": ["@trpc/tanstack-react-query@11.36.6", "", { "peerDependencies": { "@tanstack/react-query": "^5.106.0", "@trpc/client": "11.36.6", "@trpc/server": "11.36.6", "react": ">=18.2.0", "typescript": ">=5.7.2" } }, "sha512-w56NrCx+leZfgIAqcwJPe52trWDlBEmmpEXLGOHTPJcL6XokFE53BkoGly6FFWkaOk/gMjbW1EEMNeczUkVlsw=="],
 
     "@turbo/darwin-64": ["@turbo/darwin-64@2.10.12", "", { "os": "darwin", "cpu": "x64" }, "sha512-9nKgKoF6ZOUsM+or0OtNf+TTJSfGvDNP7ZFv/ZGWVwOSCkumyctQiTeHwB4UNljHTnC41AqylgbunLDHoccNrA=="],
 
@@ -1174,7 +1173,7 @@
 
     "hasown": ["hasown@2.0.2", "", { "dependencies": { "function-bind": "1.1.2" } }, "sha512-0hJU9SCPvmMzIBdZFqNPXWa6dqh7WdH0cII9y+CyS8rG3nL48Bclra9HmKhVVUHyPWNH5Y7xDwAB7bfgSjkUMQ=="],
 
-    "hono": ["hono@4.8.3", "", {}, "sha512-jYZ6ZtfWjzBdh8H/0CIFfCBHaFL75k+KMzaM177hrWWm2TWL39YMYaJgB74uK/niRc866NMlH9B8uCvIo284WQ=="],
+    "hono": ["hono@4.13.23", "", {}, "sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg=="],
 
     "hosted-git-info": ["hosted-git-info@6.1.3", "", { "dependencies": { "lru-cache": "7.18.3" } }, "sha512-HVJyzUrLIL1c0QmviVh5E8VGyUS7xCFPS6yydaVd1UegW+ibV/CohqTH9MkOLDp5o+rb82DMo77PTuc9F/8GKw=="],
 
@@ -1612,7 +1611,7 @@
 
     "youch-core": ["youch-core@0.3.3", "", { "dependencies": { "@poppinss/exception": "1.2.2", "error-stack-parser-es": "1.0.5" } }, "sha512-ho7XuGjLaJ2hWHoK8yFnsUGy2Y5uDpqSTq1FkHLK4/oqKtyUU1AFbOOxY4IpC9f0fTLjwYbslUz0Po5BpD1wrA=="],
 
-    "zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
+    "zod": ["zod@4.6.7", "", {}, "sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg=="],
 
     "zod-to-json-schema": ["zod-to-json-schema@3.24.6", "", { "peerDependencies": { "zod": "3.25.67" } }, "sha512-h/z3PKvcTcTetyjl1fkj79MHNEjm+HpD6NXheWjzOekY7kV+lwDYnHw+ivHkijnCSMz1yJaWBD9vu/Fcmk+vEg=="],
 
