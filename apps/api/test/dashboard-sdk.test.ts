@@ -12,7 +12,6 @@ import {
 import { OPENSEND_DEFAULT_URL, OPENSEND_VERSION } from '@open-send/sdk/constants/client'
 import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_API_VERSION } from '#api/constants/dashboard'
-import { CLI_VERSION } from '@open-send/cli/constants/cli'
 import {
   DASHBOARD_SDK_INPUTS_FILE,
   DASHBOARD_SDK_METHODS_FILE,
@@ -271,9 +270,8 @@ describe('the opensend package', () => {
     expect(readme.includes('—')).toBe(false)
   })
 
-  test('moves to each new minor version together with the command line and the API', () => {
+  test('moves to each new minor version together with the API, while the command line keeps its own', () => {
     const minorOf = (version: string) => version.split('.').slice(0, 2).join('.')
-    expect(minorOf(CLI_VERSION)).toBe(minorOf(OPENSEND_VERSION))
     expect(minorOf(DASHBOARD_API_VERSION)).toBe(minorOf(OPENSEND_VERSION))
   })
 

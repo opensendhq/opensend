@@ -3347,16 +3347,15 @@ install line and no steps from the repository, which is private.
 
 ### Releasing
 
-The versions follow the rule in AGENTS.md: the SDK, the CLI and `DASHBOARD_API_VERSION` move to
-the same new minor whenever a method, an optional field, a tool, a command, a flag or an error
-code is added. There are no patch versions: on 2026-12-06 the owner asked for "1.1.0 1.2.0 no
-need to go low", so a fix ships in the next minor too, and every release moves all three.
-`OPENSEND_VERSION` and `CLI_VERSION` are the versions, held equal to the manifests by the tests, and each version has its changelog entry
-(The changelog).
-
-The CLI was never published at 1.0.0: its first release is 1.1.0, beside the SDK's 1.1.0, and
-its one changelog entry says 1.1.0. Until it is out, a change to it edits that entry, since the
-changelog check refuses an older entry without `published`.
+The versions follow the rule in AGENTS.md: the SDK and `DASHBOARD_API_VERSION` move to the same
+new minor whenever a method, an optional field, a tool or an error code is added, and the
+command line keeps a version of its own, raising its minor when it gains a command or a flag.
+On 2026-12-07 the owner set the CLI's first release to 1.0.0 while the SDK was at 1.1.0: "cli is
+not published at all, it doesn't follow the sdk". There are no patch versions: on 2026-12-06 he
+asked for "1.1.0 1.2.0 no need to go low", so a fix ships in the next minor too.
+`OPENSEND_VERSION` and `CLI_VERSION` are the versions, held equal to the manifests by the tests,
+and each version has its changelog entry (The changelog). Until the CLI's 1.0.0 is out, a change
+to it edits that entry, since the changelog check refuses an older entry without `published`.
 
 1. Raise the versions and add the changelog entries, without `published`. Run the gates, commit
    and push `main`.

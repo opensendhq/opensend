@@ -445,12 +445,14 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
 - A refused input says what is wrong and names the field.
 - The SDK and the command line follow semantic versioning, and once a version is on npm the API
   keeps everything it calls. A minor version adds a method, an optional field, a command, a flag
-  or an error code, and the SDK, the CLI and `DASHBOARD_API_VERSION` move to it together. A major
-  version is the only one that removes or renames a method, a field, a command or a flag, makes
+  or an error code. The SDK and `DASHBOARD_API_VERSION` move to it together, and the command line
+  keeps a version of its own, which started at 1.0.0 and raises its minor when it gains a command
+  or a flag (the owner's decision of 2026-12-07: "cli is not published at all, it doesn't follow
+  the sdk"). A major version is the only one that removes or renames a method, a field, a command or a flag, makes
   a field required, narrows a type, changes a verb, a path, an error code or an exit code, or
   raises the lowest Node.js version. There are no patch versions: a fix or a rewording ships in
-  the next minor too, and all three move together, as 1.1.0, then 1.2.0 (the owner's decision of
-  2026-12-06, "no need to go low"). From the first publication,
+  the next minor too, as 1.1.0, then 1.2.0 (the owner's decision of 2026-12-06, "no need to go
+  low"). From the first publication,
   `test/surface.test.ts` and `test/surface-types.ts` in `apps/api` hold the code to what was
   published: a failure there means a major version or a change that must not ship. Only the
   owner publishes, and only what the release check built from a pushed commit:
