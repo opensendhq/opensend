@@ -86,6 +86,7 @@ A password is asked for twice, or read from standard input with `--password-stdi
 | `SERVER_SIGN_UPS` | `closed` | What a new server starts with: `open` lets anyone who reaches the address make an account. After the first start, change it under Settings, Server |
 | `SERVER_PLAN_LIMITS` | none | The limits a new server starts with, as `name=number` pairs, such as `members=10, domains=5`. `transactional`, `marketing`, `contacts`, `domains` and `members` stop at their number. `received`, `requests` and `storage` are only shown. What is not named has no limit. After the first start, change them under Settings, Server |
 | `SERVER_ENGINE` | `on` | `off` never starts the engine |
+| `SERVER_TRUSTED_PROXIES` | none | Addresses or ranges, such as `172.16.0.0/12`, of a proxy that is not on the same machine. The server then reads the visitor's address from what that proxy forwards, so limits per address stay per visitor |
 | `SERVER_SETUP_CODE` | made by the server | The code the setup page asks for, when you want to choose it: at least 12 letters or digits, with dashes, dots and underscores allowed between them |
 | `NEXTMAIL_API_KEY` | none | A key for the hosted platform, for a server that is set up without the dashboard. With one, the engine is not started. A choice saved under Settings, Server replaces it |
 | `MAIL_FROM` | none | The address sign-in codes and invitations are sent from. Add its domain in the dashboard and verify it first: the server's own mail leaves through that workspace |

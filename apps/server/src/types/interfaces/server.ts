@@ -11,6 +11,7 @@ export interface ServerEnvNames {
   SIGN_UPS: 'SERVER_SIGN_UPS'
   PLAN_LIMITS: 'SERVER_PLAN_LIMITS'
   SETUP_CODE: 'SERVER_SETUP_CODE'
+  TRUSTED_PROXIES: 'SERVER_TRUSTED_PROXIES'
   AUTH_SECRET: 'AUTH_SECRET'
 }
 
@@ -51,6 +52,7 @@ export interface ServerSettings {
   signUpsGiven: boolean
   planLimits: string
   setupCode: string | null
+  trustedProxies: string[]
   passed: DashboardEnv
   engineEnv: Record<string, string>
 }
@@ -68,6 +70,7 @@ export interface ServerProblems {
   notChoice: (variable: string, value: string, members: string[]) => string
   notLimits: (variable: string, unread: string[], known: string[]) => string
   notCode: (variable: string, min: number) => string
+  notProxies: (variable: string, unread: string[]) => string
 }
 
 export interface ServerInstance {

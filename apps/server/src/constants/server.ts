@@ -12,7 +12,7 @@ import type {
   ServerSendings,
   ServerSwitches,
 } from '#server/types/interfaces/server'
-import type { ServerHostFacts, ServerSwitch } from '#server/types/types/server'
+import type { ServerHostFacts, ServerIpFamily, ServerSwitch } from '#server/types/types/server'
 
 export const SERVER_ENV: ServerEnvNames = {
   URL: 'SERVER_URL',
@@ -24,6 +24,7 @@ export const SERVER_ENV: ServerEnvNames = {
   SIGN_UPS: 'SERVER_SIGN_UPS',
   PLAN_LIMITS: 'SERVER_PLAN_LIMITS',
   SETUP_CODE: 'SERVER_SETUP_CODE',
+  TRUSTED_PROXIES: 'SERVER_TRUSTED_PROXIES',
   AUTH_SECRET: 'AUTH_SECRET',
 }
 
@@ -247,6 +248,18 @@ export const SERVER_FORWARDED_SEPARATOR: string = ','
 
 export const SERVER_LOOPBACK_ADDRESSES: string[] = ['127.0.0.1', '::1', '::ffff:127.0.0.1']
 
+export const SERVER_IPV4_MAPPED: string = '::ffff:'
+
+export const SERVER_CIDR_SEPARATOR: string = '/'
+
+export const SERVER_LIST_SEPARATOR: string = ','
+
+export const SERVER_PREFIX_DIGITS: RegExp = /^\d{1,3}$/
+
+export const SERVER_PREFIX_MAX: Record<number, number> = { 4: 32, 6: 128 }
+
+export const SERVER_IP_FAMILIES: Record<number, ServerIpFamily> = { 4: 'ipv4', 6: 'ipv6' }
+
 export const SERVER_UNKNOWN_ADDRESS: string = '0.0.0.0'
 
 export const SERVER_WILDCARD_HOSTS: string[] = ['0.0.0.0', '::']
@@ -271,6 +284,8 @@ export const SERVER_PROBLEMS: ServerProblems = {
     `${variable} is "${value}", and it must be one of: ${members.join(', ')}.`,
   notLimits: (variable, unread, known) =>
     `${variable} cannot be read at: ${unread.join(', ')}. Write it as name=number, with names from: ${known.join(', ')}.`,
+  notProxies: (variable, unread) =>
+    `${variable} cannot be read at: ${unread.join(', ')}. Write addresses or ranges such as 172.16.0.0/12, separated by commas.`,
   notCode: (variable, min) =>
     `${variable} must be at least ${min} letters or digits, with nothing but dashes, dots and underscores between them. Whoever has it makes the account that owns the server.`,
 }

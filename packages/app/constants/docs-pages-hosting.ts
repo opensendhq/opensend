@@ -285,6 +285,11 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
               `A key of your ${APP_NAME} account, for a server that is set up without the dashboard. With it the server sends through ${APP_NAME} and the engine stays off, until the owner chooses in the dashboard`,
             ],
             [
+              '`SERVER_TRUSTED_PROXIES`',
+              'None',
+              'Addresses or ranges of a proxy on another machine or in another container, such as `172.16.0.0/12`. The server then reads the visitor\'s address from what that proxy forwards. The group of containers sets it',
+            ],
+            [
               '`SERVER_SETUP_CODE`',
               'Made by the server',
               'The code the setup page asks for, when you want to choose it: at least 12 letters or digits',

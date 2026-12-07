@@ -1,5 +1,6 @@
 import type { DashboardHost } from '@repo/api/types/interfaces/dashboard-host'
 import type { handleDashboardRequest } from '@repo/api/workers/dashboard'
+import type { BlockList } from 'node:net'
 import type {
   ServerLogLevels,
   ServerSendings,
@@ -11,6 +12,8 @@ export type ServerSwitch = ServerSwitches[keyof ServerSwitches]
 export type ServerSending = ServerSendings[keyof ServerSendings]
 
 export type ServerHostFacts = Omit<DashboardHost, 'setupCode' | 'platformUrl'>
+
+export type ServerIpFamily = NonNullable<Parameters<BlockList['check']>[1]>
 
 export type ServerLogLevel = ServerLogLevels[keyof ServerLogLevels]
 

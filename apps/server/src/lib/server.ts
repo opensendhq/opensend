@@ -10,6 +10,7 @@ import {
 import type { DashboardEnv } from '@repo/api/types/interfaces/dashboard'
 import type { DashboardInstanceSending } from '@repo/api/types/interfaces/dashboard-host'
 import { handleDashboardRequest, handleDashboardSchedule } from '@repo/api/workers/dashboard'
+import type { BlockList } from 'node:net'
 import {
   SERVER_API_DISCOVERY,
   SERVER_CLIENT_ADDRESS_HEADER,
@@ -17,7 +18,6 @@ import {
   SERVER_ENV,
   SERVER_FORWARDED_HEADER,
   SERVER_FORWARDED_SEPARATOR,
-  SERVER_LOOPBACK_ADDRESSES,
   SERVER_OVERRULED,
   SERVER_PLATFORM_KEY_ENV,
   SERVER_SCHEDULE_MS,
@@ -31,6 +31,7 @@ import { engineEnvOf, loadEngine } from '#server/lib/engine-underneath'
 import { openInstance } from '#server/lib/instance'
 import { consoleSink, errorText, serverLog } from '#server/lib/log'
 import { setupAddress } from '#server/lib/owner'
+import { isTrustedPeer, trustedProxiesOf } from '#server/lib/proxies'
 import { builtSiteFolder, siteHandler } from '#server/lib/site'
 import type {
   EngineModule,
@@ -82,9 +83,13 @@ const hostOf = (plan: ServerPlan, installed: boolean): ServerHostFacts => ({
   running: plan.sending === SERVER_SENDINGS.NONE ? null : plan.sending,
 })
 
-export const clientAddress = (request: Request, peer: string | null): string => {
+export const clientAddress = (
+  request: Request,
+  peer: string | null,
+  trusted: BlockList | null = null,
+): string => {
   const forwarded = request.headers.get(SERVER_FORWARDED_HEADER)
-  if (peer && forwarded && SERVER_LOOPBACK_ADDRESSES.includes(peer)) {
+  if (peer && forwarded && isTrustedPeer(peer, trusted)) {
     const nearest = forwarded.split(SERVER_FORWARDED_SEPARATOR).at(-1)?.trim()
     if (nearest) return nearest
   }
@@ -167,6 +172,7 @@ export const startServer = async (
     const chosen = await instanceSending(instance.env)
     await applied(planOf(settings, chosen, installed))
     const site = siteHandler(settings.siteDir ?? builtSiteFolder())
+    const trusted = trustedProxiesOf(settings.trustedProxies)
     const overruled = await overruledOf(settings, live.env, chosen)
 
     const contextOf = (): ServerRequestContext =>
@@ -210,7 +216,7 @@ export const startServer = async (
       const target = `${pathname}${search}`
       if (isApi(pathname)) {
         const inner = new Request(new URL(target, settings.url), request)
-        inner.headers.set(SERVER_CLIENT_ADDRESS_HEADER, clientAddress(request, peer))
+        inner.headers.set(SERVER_CLIENT_ADDRESS_HEADER, clientAddress(request, peer, trusted))
         return toApi(inner)
       }
       const engine = live.engine

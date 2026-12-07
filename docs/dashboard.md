@@ -4547,6 +4547,7 @@ built for that with `bun run build:portable` in `apps/web`, which builds no addr
 | `SERVER_SIGN_UPS` | `closed` | What a new server starts with. `open` lets anyone who reaches the address make an account |
 | `SERVER_PLAN_LIMITS` | none | The limits a new server starts with, as `name=number` pairs with the names of `DASHBOARD_LIMIT_IDS` |
 | `SERVER_ENGINE` | `on` | `off` never starts the engine |
+| `SERVER_TRUSTED_PROXIES` | none | Addresses or ranges, such as `172.16.0.0/12`, whose `X-Forwarded-For` the server believes, besides the machine itself. The group of containers sets the private ranges, because its proxy reaches the server from another container (2026-12-07) |
 | `SERVER_SETUP_CODE` | made from the secret | The code the setup page asks for, when the person who installs the server wants to choose it: at least 12 letters or digits, with dashes, dots and underscores allowed. A server refuses to start with a shorter one |
 
 It reads plain environment variables, not envless: whoever hosts it has none. It always sets
@@ -4772,7 +4773,12 @@ tests run it.
   files are root's, and it sees two volumes and nothing else. `SERVER_NAME` is the one value
   the group needs: `SERVER_NAME=mail.example.com docker compose up -d --build`. An upgrade is
   the same command on a newer copy of the repository. The data, the secret and the proxy's
-  certificates are in named volumes and outlive the containers. `SETUP_CODE` beside
+  certificates are in named volumes and outlive the containers. The server believes the
+  client address Caddy forwards (`SERVER_TRUSTED_PROXIES`, set to the private ranges, since
+  nothing but the proxy reaches port 3000 there). Until 2026-12-07 it believed only a proxy on
+  the same machine, so in containers every visitor had Caddy's address, and every limit per
+  address, on sign-in codes, passwords and second steps, was one limit for the whole server.
+  `SETUP_CODE` beside
   `SERVER_NAME` gives the setup page a code of one's own. Without it,
   `docker compose exec <product> <command> owner` prints the address of the setup page with the
   server's code, and the server's log has the same line (`setup_needed`).

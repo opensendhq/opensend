@@ -51,6 +51,7 @@ import {
   SETUP_TEST_TEMP_PREFIX,
   SETUP_TEST_WALK_EMAIL,
   CONTAINER_TEST_SETUP_CODE,
+  CONTAINER_TEST_TRUSTED,
 } from '#server/constants/setup-tests'
 
 const folders: string[] = []
@@ -179,5 +180,6 @@ describe('the image and the group of containers', () => {
     expect(group).toContain(`ENGINE_TLS_KEY: ${tls}/${CONTAINER_TEST_KEY_FILE}\n`)
     expect(group).toContain(`command: ${CONTAINER_TEST_CERTIFICATE_COMMAND} `)
     expect(group).toContain(`${SERVER_ENV.SETUP_CODE}: ${CONTAINER_TEST_SETUP_CODE}\n`)
+    expect(group).toContain(`${SERVER_ENV.TRUSTED_PROXIES}: ${CONTAINER_TEST_TRUSTED}\n`)
   })
 })

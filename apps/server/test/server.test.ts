@@ -26,6 +26,7 @@ import {
   SERVER_TWO_FACTOR_OFF,
   SERVER_TWO_FACTOR_WAS_OFF,
   SERVER_PRIVATE_FILE_MODE,
+  SERVER_PROBLEMS,
   SERVER_SENDINGS,
   SERVER_SITE_FALLBACK,
   SERVER_SITE_INDEX,
@@ -38,6 +39,13 @@ import {
   SERVER_TEST_ASSET,
   SERVER_TEST_ASSET_FILE,
   SERVER_TEST_ASSETS_DIR,
+  SERVER_TEST_BAD_RANGES,
+  SERVER_TEST_CONTAINER_PEER,
+  SERVER_TEST_LAN_PEER,
+  SERVER_TEST_MAPPED_PEER,
+  SERVER_TEST_PRIVATE_RANGES,
+  SERVER_TEST_RANGE_SETTING,
+  SERVER_TEST_UNREAD_RANGES,
   SERVER_TEST_BROKEN,
   SERVER_TEST_BROKEN_NAMES,
   SERVER_TEST_COMPANY,
@@ -88,6 +96,7 @@ import {
   shownOwner,
   turnOffTwoFactor,
 } from '#server/lib/owner'
+import { trustedProxiesOf } from '#server/lib/proxies'
 import { clientAddress, startServer } from '#server/lib/server'
 import { readServerSettings } from '#server/lib/settings'
 import type {
@@ -253,6 +262,7 @@ describe('reading the settings', () => {
       signUpsGiven: false,
       planLimits: '',
       setupCode: null,
+      trustedProxies: [],
       passed: {
         AUTH_SECRET: SERVER_TEST_MINIMAL.AUTH_SECRET,
         MAIL_FROM: SERVER_TEST_MINIMAL.MAIL_FROM,
@@ -505,6 +515,32 @@ describe('the server', () => {
       [SERVER_ENV.SETUP_CODE]: 'a phrase with spaces in it',
     })
     expect(spaced.settings).toBeNull()
+  })
+
+  test('takes the client address from a proxy in a trusted range too, as in the group of containers', () => {
+    const forwarded = new Request(SERVER_TEST_URL, {
+      headers: { [SERVER_FORWARDED_HEADER]: SERVER_TEST_FORWARDED },
+    })
+    const trusted = trustedProxiesOf(SERVER_TEST_PRIVATE_RANGES)
+    expect(clientAddress(forwarded, SERVER_TEST_CONTAINER_PEER, trusted)).toBe(SERVER_TEST_NEAREST)
+    expect(clientAddress(forwarded, SERVER_TEST_MAPPED_PEER, trusted)).toBe(SERVER_TEST_NEAREST)
+    expect(clientAddress(forwarded, SERVER_TEST_CONTAINER_PEER)).toBe(SERVER_TEST_CONTAINER_PEER)
+    expect(clientAddress(forwarded, SERVER_TEST_LAN_PEER, trusted)).toBe(SERVER_TEST_LAN_PEER)
+    expect(clientAddress(forwarded, SERVER_TEST_REMOTE_PEER, trusted)).toBe(SERVER_TEST_REMOTE_PEER)
+
+    const read = readServerSettings({
+      ...SERVER_TEST_SETTINGS,
+      [SERVER_ENV.TRUSTED_PROXIES]: SERVER_TEST_RANGE_SETTING,
+    })
+    expect(read.settings?.trustedProxies).toEqual(SERVER_TEST_PRIVATE_RANGES)
+    const refused = readServerSettings({
+      ...SERVER_TEST_SETTINGS,
+      [SERVER_ENV.TRUSTED_PROXIES]: SERVER_TEST_BAD_RANGES,
+    })
+    expect(refused.settings).toBeNull()
+    expect(refused.problems).toEqual([
+      SERVER_PROBLEMS.notProxies(SERVER_ENV.TRUSTED_PROXIES, SERVER_TEST_UNREAD_RANGES),
+    ])
   })
 
   test('takes the client address from the proxy in front of it, and from nobody else', () => {

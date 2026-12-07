@@ -186,6 +186,8 @@ export const CONTAINER_TEST_NAME_REFUSAL: string = 'host name'
 
 export const CONTAINER_TEST_SETUP_CODE: string = '${SETUP_CODE:-}'
 
+export const CONTAINER_TEST_TRUSTED: string = '10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7'
+
 export const SETUP_TEST_UNIT_START: string = "ExecStart=/bin/sh -c '"
 
 export const SETUP_TEST_UNIT_ESCAPES: string[][] = [

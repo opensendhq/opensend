@@ -114,4 +114,18 @@ export const SERVER_TEST_FORWARDED: string = '198.51.100.1, 203.0.113.9'
 
 export const SERVER_TEST_NEAREST: string = '203.0.113.9'
 
+export const SERVER_TEST_CONTAINER_PEER: string = '172.18.0.4'
+
+export const SERVER_TEST_MAPPED_PEER: string = '::ffff:172.18.0.4'
+
+export const SERVER_TEST_LAN_PEER: string = '192.168.1.20'
+
+export const SERVER_TEST_PRIVATE_RANGES: string[] = ['10.0.0.0/8', '172.16.0.0/12', 'fc00::/7']
+
+export const SERVER_TEST_RANGE_SETTING: string = '10.0.0.0/8, 172.16.0.0/12 ,fc00::/7,'
+
+export const SERVER_TEST_BAD_RANGES: string = '172.16.0.0/40,not-an-address,10.0.0.0/8'
+
+export const SERVER_TEST_UNREAD_RANGES: string[] = ['172.16.0.0/40', 'not-an-address']
+
 export const SERVER_TEST_HEX: RegExp = /^[0-9a-f]{64}$/

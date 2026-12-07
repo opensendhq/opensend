@@ -22,6 +22,7 @@ import {
   SERVER_PROBLEMS,
   SERVER_SWITCHES,
 } from '#server/constants/server'
+import { proxyEntries, unreadProxies } from '#server/lib/proxies'
 import type { ServerSettingsResult } from '#server/types/interfaces/server'
 import type { ServerEnv } from '#server/types/types/server'
 
@@ -79,6 +80,12 @@ export const readServerSettings = (env: ServerEnv): ServerSettingsResult => {
     problems.push(SERVER_PROBLEMS.notCode(SERVER_ENV.SETUP_CODE, DASHBOARD_SETUP_CODE_MIN))
   }
 
+  const trustedProxies = proxyEntries(text(SERVER_ENV.TRUSTED_PROXIES))
+  const unreadRanges = unreadProxies(trustedProxies)
+  if (unreadRanges.length > 0) {
+    problems.push(SERVER_PROBLEMS.notProxies(SERVER_ENV.TRUSTED_PROXIES, unreadRanges))
+  }
+
   const passed: DashboardEnv = {}
   for (const name of SERVER_PASSED_ENV) {
     const value = text(name)
@@ -104,6 +111,7 @@ export const readServerSettings = (env: ServerEnv): ServerSettingsResult => {
       signUpsGiven: text(SERVER_ENV.SIGN_UPS) !== '',
       planLimits,
       setupCode: setupCode || null,
+      trustedProxies,
       passed,
       engineEnv,
     },
