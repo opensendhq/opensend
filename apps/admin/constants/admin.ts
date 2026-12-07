@@ -1,0 +1,65 @@
+import type { AdminNavIds, AdminSessionState, AdminSignInSteps } from '@/types/interfaces/admin'
+import type { AdminHeaders, AdminKeyedMessages } from '@/types/types/admin'
+import { m } from '@repo/messages/paraglide/messages'
+
+export const ADMIN_API_ORIGIN: string = import.meta.env.VITE_PUBLIC_ADMIN_BACKEND_URL
+
+export const ADMIN_SESSION_QUERY: string[] = ['admin', 'session']
+
+export const ADMIN_OPTIONS_QUERY: string[] = ['admin', 'sign-in-options']
+
+export const ADMIN_SIGNED_OUT_STATE: AdminSessionState = { admin: null }
+
+export const ADMIN_JSON_HEADERS: AdminHeaders = { 'content-type': 'application/json' }
+
+export const ADMIN_SIGN_IN_STEPS: AdminSignInSteps = {
+  EMAIL: 'email',
+  CODE: 'code',
+}
+
+export const ADMIN_NAV_IDS: AdminNavIds = {
+  OVERVIEW: 'overview',
+}
+
+export const ADMIN_NAV_GROUP: string = 'admin'
+
+export const ADMIN_SIGN_OUT_ACTION: string = 'sign-out'
+
+export const ADMIN_NOT_FOUND_STATUS: number = 404
+
+export const ADMIN_STATE_PAGE_CLASS: string =
+  'bg-background text-foreground grid min-h-svh w-full place-items-center p-6'
+
+export const ADMIN_KEYED_MESSAGES: AdminKeyedMessages = {
+  'errors.admin.accessRequired': m['errors.admin.accessRequired'],
+  'errors.admin.accessUnavailable': m['errors.admin.accessUnavailable'],
+  'errors.admin.unavailable': m['errors.admin.unavailable'],
+  'errors.admin.originRefused': m['errors.admin.originRefused'],
+  'errors.admin.notFound': m['errors.admin.notFound'],
+  'errors.admin.signedOut': m['errors.admin.signedOut'],
+  'errors.admin.signInOff': m['errors.admin.signInOff'],
+  'errors.admin.badRequest': m['errors.admin.badRequest'],
+  'errors.admin.tooManyAttempts': m['errors.admin.tooManyAttempts'],
+  'errors.admin.codeRefused': m['errors.admin.codeRefused'],
+  'errors.admin.mailOff': m['errors.admin.mailOff'],
+  'errors.admin.failed': m['errors.admin.failed'],
+}
+
+export const ADMIN_CONTENT_POLICY_FIXED: string[] = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "manifest-src 'self'",
+  "form-action 'self'",
+  "base-uri 'none'",
+  "object-src 'none'",
+]
+
+export const ADMIN_CONTENT_POLICY_JOIN: string = '; '
+
+export const adminContentPolicy = (apiOrigin: string): string =>
+  [...ADMIN_CONTENT_POLICY_FIXED, `connect-src 'self' ${new URL(apiOrigin).origin}`].join(
+    ADMIN_CONTENT_POLICY_JOIN,
+  )

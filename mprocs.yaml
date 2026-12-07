@@ -7,3 +7,11 @@ procs:
         shell: bun run dev:dashboard
         cwd: <CONFIG_DIR>/apps/api
         stop: SIGINT
+    'admin 3333':
+        shell: bun run dev
+        cwd: <CONFIG_DIR>/apps/admin
+        stop: SIGINT
+    'admin-api 4444':
+        shell: bun run dev:admin
+        cwd: <CONFIG_DIR>/apps/api
+        stop: SIGINT

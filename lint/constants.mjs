@@ -10,6 +10,7 @@ export const APP_ROOTS = [
   '/apps/api/scripts/',
   '/apps/server/src/',
   '/apps/server/test/',
+  '/apps/admin/',
 ]
 export const TREE_DIRS = ['types/', 'constants/']
 export const APP_TREE_HINT = {
@@ -121,6 +122,7 @@ export const TABLE_HOMES = new Set([
 ])
 export const ALIAS_TREES = [
   { marker: '/apps/web/', prefix: '@/', from: '' },
+  { marker: '/apps/admin/', prefix: '@/', from: '' },
   { marker: '/packages/app/', prefix: '@/', from: '' },
   { marker: '/apps/api/', prefix: '#api/', from: 'src/' },
   { marker: '/apps/server/', prefix: '#server/', from: 'src/' },
@@ -136,6 +138,9 @@ export const LOADER_FILES = new Set([
   'apps/web/app/routes.ts',
   'apps/web/react-router.config.ts',
   'apps/web/vite.config.ts',
+  'apps/admin/app/routes.ts',
+  'apps/admin/react-router.config.ts',
+  'apps/admin/vite.config.ts',
   'packages/app/app/route-groups.ts',
   'packages/app/constants/app-routes.ts',
 ])
@@ -152,7 +157,7 @@ export const ALIAS_EXEMPT_DIRS = [
 export const ESCAPES_ALIAS = /^@\/\.\.\//
 export const WEB_ALIAS = '@/'
 export const WEB_ROOT = '/packages/app/'
-export const PRODUCT_APP_ROOTS = ['/apps/web/']
+export const PRODUCT_APP_ROOTS = ['/apps/web/', '/apps/admin/']
 export const PRODUCT_PACKAGE = 'packages/app/'
 export const SHARED_PACKAGES = [
   'packages/ui/',
@@ -170,10 +175,12 @@ export const KEBAB_FILE =
   /^[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*)*\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/
 export const FRAMEWORK_ROUTE_DIRS = [
   '/apps/web/app/',
+  '/apps/admin/app/',
   '/packages/app/app/',
 ]
 export const NAMED_EXPORT_ROOTS = [
   '/apps/web/',
+  '/apps/admin/',
   '/packages/app/',
   '/packages/ui/',
   '/packages/client/',
@@ -186,6 +193,7 @@ export const NAMED_EXPORT_ROOTS = [
 ]
 export const PATH_SCOPE_ROOTS = [
   '/apps/web/',
+  '/apps/admin/',
   '/packages/app/',
   '/packages/ui/',
   '/packages/client/',

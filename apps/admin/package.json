@@ -1,0 +1,39 @@
+{
+  "name": "@repo/admin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "../../scripts/envless.sh web local ../../scripts/dev-admin-web.sh",
+    "build": "../../scripts/envless.sh web ${ENVLESS_ENV:-prod} sh -c 'bun ../../packages/messages/scripts/compile.ts && react-router build'",
+    "deploy": "bun ../../scripts/workers-ci/index.ts && bun run build && ../../scripts/on-node.sh node_modules/.bin/wrangler deploy -c wrangler.jsonc",
+    "typecheck": "../../node_modules/.bin/tsgo --noEmit -p tsconfig.json",
+    "test": "sh -c '[ -f ../../packages/messages/paraglide/messages.js ] || bun ../../packages/messages/scripts/compile.ts; bun test --isolate --timeout 30000 ./test'"
+  },
+  "dependencies": {
+    "@phosphor-icons/react": "2.1.10",
+    "@react-router/dev": "^7.6.1",
+    "@repo/api": "workspace:*",
+    "@repo/app": "workspace:*",
+    "@repo/messages": "workspace:*",
+    "@repo/ui": "workspace:*",
+    "@tailwindcss/vite": "4.1.11",
+    "@tanstack/react-query": "^5.74.4",
+    "next-themes": "0.4.4",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-router": "^7.6.1"
+  },
+  "devDependencies": {
+    "@repo/tsconfig": "workspace:*",
+    "@types/bun": "1.4.2",
+    "@types/node": "22.13.8",
+    "@types/react": "19.0.10",
+    "@types/react-dom": "19.0.4",
+    "tailwindcss": "4.1.11",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vite-tsconfig-paths": "^5.1.4",
+    "wrangler": "4.147.0"
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "extends": "@repo/tsconfig/base",
+  "compilerOptions": {
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    "checkJs": false,
+    "types": [
+      "node",
+      "vite/client",
+      "bun"
+    ],
+    "paths": {
+      "@/*": [
+        "./*",
+        "../../packages/app/*"
+      ],
+      "@/core": [
+        "../../packages/sdk/core"
+      ],
+      "@/core/*": [
+        "../../packages/sdk/core/*"
+      ],
+      "@/data/*": [
+        "../../packages/sdk/data/*"
+      ],
+      "@/helpers": [
+        "../../packages/sdk/helpers"
+      ],
+      "@/helpers/*": [
+        "../../packages/sdk/helpers/*"
+      ],
+      "@/prebuild/*": [
+        "../../packages/sdk/prebuild/*"
+      ],
+      "@/resources": [
+        "../../packages/sdk/resources"
+      ],
+      "@/resources/*": [
+        "../../packages/sdk/resources/*"
+      ],
+      "@/ts": [
+        "../../packages/sdk/ts"
+      ],
+      "@/ts/*": [
+        "../../packages/sdk/ts/*"
+      ],
+      "@repo/api/constants/*": [
+        "../api/src/constants/*"
+      ],
+      "@repo/api/types/*": [
+        "../api/src/types/*"
+      ]
+    }
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.tsx"
+  ],
+  "exclude": [
+    "node_modules",
+    "build",
+    ".react-router"
+  ]
+}

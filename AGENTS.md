@@ -1530,7 +1530,7 @@ carries its port in its name.
 | --- | --- | --- |
 | 1111 | The web app | `DASHBOARD_PORT` |
 | 2222 | The API Worker | `API_PORT` |
-| 3333 | The admin panel (reserved: the panel is not built yet) | `ADMIN_PORT` |
+| 3333 | The admin panel (`bun run dev` in `apps/admin`) | `ADMIN_PORT` |
 | 4444 | The admin API Worker (`bun run dev:admin` in `apps/api`) | `ADMIN_API_PORT` |
 
 - 6666 is the one slot a browser cannot open. The Fetch standard lists it as a bad port, so Chrome
