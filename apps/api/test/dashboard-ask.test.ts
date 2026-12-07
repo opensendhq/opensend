@@ -130,6 +130,7 @@ describe('ask on the dashboard group', () => {
     const system = JSON.stringify(seen[0].prompt[0])
     expect(system).toContain('They are on this page of the dashboard: Domains.')
     expect(system).toContain('Never say that a change was made')
+    expect(seen[0].temperature).toBe(0)
     const offered = seen[0].tools.map((tool: any) => tool.name)
     expect(offered).toContain('emails_send')
     expect(offered).toContain('methods_list')

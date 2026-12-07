@@ -14,6 +14,8 @@ export const DASHBOARD_ASK_STEPS_MAX: number = 8
 
 export const DASHBOARD_ASK_TOKENS_MAX: number = 1_200
 
+export const DASHBOARD_ASK_TEMPERATURE: number = 0
+
 export const DASHBOARD_ASK_RETRIES: number = 1
 
 export const DASHBOARD_ASK_TIMEOUT_MS: number = 60_000

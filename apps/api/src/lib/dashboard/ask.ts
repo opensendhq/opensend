@@ -15,6 +15,7 @@ import {
   DASHBOARD_ASK_SECRET_FIELDS,
   DASHBOARD_ASK_SPACES,
   DASHBOARD_ASK_STEPS_MAX,
+  DASHBOARD_ASK_TEMPERATURE,
   DASHBOARD_ASK_TEXT_MAX,
   DASHBOARD_ASK_THROTTLE_KIND,
   DASHBOARD_ASK_TIMEOUT_MS,
@@ -273,6 +274,7 @@ export const answerAsk = async (
       tools: toolsFor(connection, turn),
       stopWhen: isStepCount(DASHBOARD_ASK_STEPS_MAX),
       maxOutputTokens: DASHBOARD_ASK_TOKENS_MAX,
+      temperature: DASHBOARD_ASK_TEMPERATURE,
       maxRetries: DASHBOARD_ASK_RETRIES,
       abortSignal: AbortSignal.timeout(DASHBOARD_ASK_TIMEOUT_MS),
     })
