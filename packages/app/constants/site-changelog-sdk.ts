@@ -13,6 +13,21 @@ const docs = (topic: string): string => fillPath(APP_PATHS.DOCS_TOPIC, { topic }
 
 export const SITE_CHANGELOG_SDK: SiteChangelogRelease[] = [
   {
+    date: '2026-12-07',
+    version: '1.2.0',
+    title: () => m['site.changelog.releases.sdk120Title'](),
+    summary: () => m['site.changelog.releases.sdk120Summary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkReadmeCliLead'](),
+        line: () => m['site.changelog.notes.sdkReadmeCliLine'](),
+        to: docs('cli'),
+      },
+    ],
+  },
+  {
     date: '2026-12-06',
     version: '1.1.0',
     published: '2026-12-06',
