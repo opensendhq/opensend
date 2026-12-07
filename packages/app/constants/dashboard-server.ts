@@ -1,3 +1,8 @@
+import type { DashboardServerSendingChoice } from '@/types/interfaces/dashboard-server'
+import { APP_NAME } from '@repo/api/constants/app-config'
+import { DASHBOARD_SERVER_SENDINGS } from '@repo/api/constants/dashboard-host'
+import type { DashboardServerSending } from '@repo/api/types/types/dashboard-host'
+
 export const DASHBOARD_SERVER_TAB_LABEL: string = 'Server'
 
 export const DASHBOARD_SERVER_NOT_OWNER: string =
@@ -61,3 +66,60 @@ export const DASHBOARD_SERVER_NOT_DIGIT: RegExp = /\D/g
 export const DASHBOARD_SERVER_LIMIT_DIGITS: number = 15
 
 export const dashboardServerLimitLabel = (label: string): string => `${label}: limit`
+
+export const DASHBOARD_SERVER_SENDING_TITLE: string = 'How this server sends'
+
+export const DASHBOARD_SERVER_SENDING_DESCRIPTION: string = `Through ${APP_NAME} with a key, or with the engine on this server.`
+
+export const DASHBOARD_SERVER_SENDING_CHOICES: DashboardServerSendingChoice[] = [
+  {
+    value: DASHBOARD_SERVER_SENDINGS.PLATFORM,
+    label: APP_NAME,
+    description: `${APP_NAME} delivers the mail. This server holds one of its API keys.`,
+  },
+  {
+    value: DASHBOARD_SERVER_SENDINGS.ENGINE,
+    label: `${APP_NAME} Engine`,
+    description:
+      'This server delivers the mail itself. It needs port 25 open both ways and DNS records of its own.',
+  },
+]
+
+export const DASHBOARD_SERVER_SENDING_RUNNING: Record<DashboardServerSending, string> = {
+  [DASHBOARD_SERVER_SENDINGS.PLATFORM]: `Set to send through ${APP_NAME}.`,
+  [DASHBOARD_SERVER_SENDINGS.ENGINE]: 'The engine is running on this server.',
+}
+
+export const DASHBOARD_SERVER_SENDING_OFF: string =
+  'This server cannot send yet. Choose how it sends, then add a domain.'
+
+export const DASHBOARD_SERVER_SENDING_FROM_FILE: string =
+  'This comes from the settings the server started with. A choice saved here replaces it.'
+
+export const DASHBOARD_SERVER_SENDING_NO_ENGINE: string = 'The engine is not installed on this server.'
+
+export const dashboardServerSendingLocked = (domains: number): string =>
+  domains === 1
+    ? 'This server has 1 domain, registered with the way it sends now. Remove it to change the way.'
+    : `This server has ${domains} domains, registered with the way it sends now. Remove them to change the way.`
+
+export const DASHBOARD_SERVER_SENDING_KEY_LABEL: string = `${APP_NAME} API key`
+
+export const DASHBOARD_SERVER_SENDING_KEY_NEW: string = 'Kept sealed on this server.'
+
+export const DASHBOARD_SERVER_SENDING_KEY_SAVED: string = 'A key is saved. Type another to replace it.'
+
+export const DASHBOARD_SERVER_SENDING_KEY_MISSING: string = 'Enter the API key.'
+
+export const DASHBOARD_SERVER_SENDING_KEY_REFUSED: string = `${APP_NAME} did not accept this key. Check that it is whole and still active.`
+
+export const DASHBOARD_SERVER_SENDING_SAVE: string = 'Save'
+
+export const DASHBOARD_SERVER_SENDING_FAILED: string = 'Sending not saved'
+
+export const DASHBOARD_SERVER_SENDING_SAVED_TITLE: string = 'Sending saved'
+
+export const DASHBOARD_SERVER_SENDING_SAVED_DESCRIPTION: string =
+  'The server sends this way from now on. Add a domain to start sending.'
+
+export const DASHBOARD_SERVER_SENDING_ERROR_TITLE: string = 'How the server sends did not load'

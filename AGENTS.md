@@ -306,18 +306,32 @@ with: once its owner changes them in the dashboard, the server's settings hold t
   nobody can sign up with a password, and such a server is closed to strangers unless its owner
   opens it. On 2026-11-30 he decided how teammates get in before such a server sends mail: the
   owner of the server copies an invitation's link, and the invited person chooses a password
-  there (`docs/dashboard.md`, Signing in). On 2026-12-06 he asked for a browser sign-in for the
+  there (`docs/dashboard.md`, Signing in). On 2026-12-06 he chose a first-run setup screen for
+  such a server: while it has no owner, its sign-in page sends every visitor to `/setup`, which
+  makes the owner's account with a password. The page asks for a setup code, which the server
+  printed or its installer was given: that part was not his words, he was told it would be
+  built that way, and without it the first stranger to find the address would own the server.
+  The page makes that one account, once, and lets nobody else in
+  (`docs/dashboard.md`, On a server of one's own). On 2026-12-06 he asked for a browser sign-in for the
   command line and MCP clients: an OAuth 2.1 flow in the API (dynamic registration, PKCE) in
   which a signed-in person allows a program on `/dashboard/authorize` and the API makes an API
   key for it. It signs no person in: it hands a program a key (`docs/dashboard.md`, Signing in a
-  program)
+  program). On 2026-12-06 he asked for two-factor authentication: an authenticator app with
+  backup codes, off until a person turns it on, which the owner of a workspace can require from
+  everyone in it. It is a second step after any way in, never a way in of its own
+  (`docs/dashboard.md`, Two-factor authentication)
 - **Sending, receiving and domains**: the email infrastructure SDK in `packages/sdk`, one platform
   link per workspace. A team that hosts the product sends in one of two ways: through the
   platform with its own key, or, later, through the engine behind the platform on a server of
   its own, so that it pays the platform nothing. That engine was written on 2026-11-28 in the
   platform's repository (`apps/engine` in `../nextmail`) and is reached with `NEXTMAIL_API_URL`
   and a key, with no code here. It is unpublished and unproven with real mail, so the site still
-  says Soon (`docs/dashboard.md`, The engine). There is no third, "local" way: running with no
+  says Soon (`docs/dashboard.md`, The engine). On 2026-12-06 the owner decided that the owner
+  of such a server chooses between the two in the dashboard, the platform first and the engine
+  as the other choice. How that was built was not his words and he was told of it: the
+  platform's key is kept sealed in the server's settings, a choice saved there overrules
+  `NEXTMAIL_API_KEY` in the settings file, and the way can change only while the server has no
+  domain (`docs/dashboard.md`, On a server of one's own). There is no third, "local" way: running with no
   key is a development state, never something the site or the docs offer. No other service is a
   sending provider: the owner ruled Resend out and took Cloudflare Email Service off the site on
   2026-11-28 (`docs/dashboard.md`, What the page promises). No other provider is to be built or
@@ -440,6 +454,10 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   proposal, and it runs only after the person confirms it. Secrets are removed from everything the
   model is shown.
 - A secret is stored as a hash or sealed, shown once when it is made, and never returned again.
+- A sign-in ends at the second step. For an account with two-factor authentication on, a session
+  that has not passed its code is nobody: read the person behind a request with `auth.userOf`
+  and nothing else, and a new way in needs no code of its own (`docs/dashboard.md`,
+  Two-factor authentication).
 - A workspace is closed only by its owner, signed in, by typing its name, and not while it is on a
   paid plan. Nothing else removes a whole workspace.
 - A refused input says what is wrong and names the field.
@@ -1347,6 +1365,8 @@ The rules hold on every surface, because one function is behind them all: the sc
 checks, the member's role, a key limited to one domain, the plan limits and whose data it is.
 
 What is not a tool or a method, and why: signing in and its callbacks (a person does those), the
+setup of a new server of one's own (a person does it once, with the code the server printed), the
+link for a forgotten password on such a server (the person it is mailed to opens it), the
 OAuth endpoints that sign a program in (a person allows it on the consent page), the
 events the platform and the payment provider post to us (other systems call them), the unsubscribe
 page (a recipient opens it), the copies of images under `/v1/files/` (a recipient's mail app opens
@@ -1357,7 +1377,15 @@ programs on purpose. `workspace.close` answers only its signed-in owner and is n
 leaked key or a model's mistake cannot wipe a workspace. `server.update`, on a server of one's
 own, answers only the signed-in owner of that server and is not a tool either: a key belongs to
 one workspace, and the server's settings govern all of them. For the same reason only that owner
-is given the link of an invitation (`invitationUrl`), which makes an account. Anything else that
+is given the link of an invitation (`invitationUrl`), which makes an account. The two-factor
+rule of a workspace is closed the same way: `workspace.edit`, which makes a workspace let in only
+people who have it on, answers only its signed-in owner, and `workspace.inspect`, which says who
+has it on, answers a signed-in person, so that neither a leaked key nor a model can switch the rule
+off or learn who has no second step. One read waits
+for a release: `server.inspect`, which says how a server of one's own sends, answers a
+signed-in person until the next minor version of the SDK and the command line can carry it,
+because a new method in what the published packages offer moves all three versions
+(`docs/dashboard.md`, On a server of one's own). Anything else that
 only the dashboard can do is a gap: close it in the change that finds it.
 
 The gates are tests. `test/dashboard-sdk.test.ts` fails while the generated SDK tables differ from

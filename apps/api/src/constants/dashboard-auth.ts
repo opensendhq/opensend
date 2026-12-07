@@ -25,6 +25,13 @@ export const DASHBOARD_AUTH_MESSAGES: Record<string, string> = {
   account_exists: 'This address already has an account. Sign in to join the workspace.',
   password_weak: 'That password does not meet the rules.',
   bot_check_failed: 'The check that you are a person did not pass. Try again.',
+  two_factor_needed: 'Enter the code from your authenticator app to finish signing in.',
+  two_factor_expired: 'That sign-in took too long. Start again.',
+  two_factor_code_wrong: 'That code is not right. Check the app and the time on your phone, then try again.',
+  two_factor_on: 'Two-factor authentication is already on for this account.',
+  two_factor_off: 'Two-factor authentication is not on for this account.',
+  two_factor_setup_gone: 'That setup was not started or has expired. Start it again.',
+  sign_in_stale: 'Sign in again to set up two-factor authentication. It can only be set up shortly after you sign in.',
 }
 
 export const DASHBOARD_SESSION_TOKEN_SUFFIX: string = 'session_token'
@@ -38,6 +45,10 @@ export const DASHBOARD_COOKIE_HTTP_ONLY: RegExp = /^httponly$/i
 export const DASHBOARD_COOKIE_DOMAIN_ATTRIBUTE: RegExp = /^domain=/i
 
 export const DASHBOARD_COOKIE_EXPIRED: RegExp = /^max-age=0$/i
+
+export const DASHBOARD_COOKIE_LIFETIME: RegExp = /^(max-age|expires)=/i
+
+export const DASHBOARD_COOKIE_GONE: string = 'Max-Age=0'
 
 export const DASHBOARD_COOKIE_DOMAIN_NAME: RegExp = /^\.?(?=.*[a-z])[a-z0-9-]+(\.[a-z0-9-]+)+$/i
 

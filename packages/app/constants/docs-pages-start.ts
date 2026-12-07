@@ -17,6 +17,7 @@ import {
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { PRODUCT_KEY_PREFIX, PRODUCT_NAME } from '@repo/api/constants/product-config'
+import { DASHBOARD_BACKUP_CODE_COUNT } from '@repo/api/constants/dashboard-two-factor'
 import { siteNpmRelease } from '@/constants/site-changelog-npm'
 import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
 import type { DocsBlock } from '@/types/types/docs'
@@ -186,7 +187,22 @@ export const DOCS_PAGE_AUTHENTICATION: DocsPage = {
           '`viewer`: reads everything and changes nothing.',
         ),
         docsNote(
-          'A few methods answer a signed-in person only, and refuse every key: closing the workspace, changing the settings of a server of your own, and the kept chats of the assistant. Their pages in the reference say so.',
+          'A few methods answer a signed-in person only, and refuse every key: closing the workspace, changing the settings of a server of your own, the two-factor rule of a workspace, and the kept chats of the assistant. Their pages in the reference say so.',
+        ),
+      ],
+    },
+    {
+      id: 'two-factor',
+      title: 'Two-factor authentication',
+      blocks: [
+        docsText(
+          `A person can add an authenticator app to their sign-in on their profile page, with ${DASHBOARD_BACKUP_CODE_COUNT} backup codes for the day the phone is gone. The owner of a workspace can require it from everyone in it, under Settings, Security.`,
+        ),
+        docsText(
+          'API keys are not people, so the rule never stops a key: a program keeps working when its workspace starts to require two-factor authentication. Keep keys on servers, and revoke one the moment it may have leaked.',
+        ),
+        docsNote(
+          'The rule, and the list of who has two-factor authentication on, are read and changed by a signed-in person only. A key cannot learn which people have no second step, or switch the rule off.',
         ),
       ],
     },

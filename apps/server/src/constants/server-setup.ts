@@ -20,6 +20,8 @@ export const SERVER_SETUP_URL_FLAG: string = '--url'
 
 export const SERVER_SETUP_ROOT_FLAG: string = '--root'
 
+export const SERVER_SETUP_CODE_FLAG: string = '--setup-code'
+
 export const SERVER_SETUP_DEFAULT_ROOT: string = '/'
 
 export const SERVER_SETUP_SECRET_BYTES: number = 32
@@ -46,12 +48,16 @@ export const SERVER_FIRST_BOOT_ADDRESS: string = 'https://mail.example.com'
 
 export const SERVER_FIRST_BOOT_LINE: string = `SERVER_URL=${SERVER_FIRST_BOOT_ADDRESS}`
 
+export const SERVER_FIRST_BOOT_CODE_LINE: string = 'SETUP_CODE='
+
 export const SERVER_FIRST_BOOT_HEAD_LINES: number = 2
 
 export const SERVER_SETUP_PROBLEMS: ServerSetupProblems = {
   noUrl: (flag) => `Say where people will open it, with ${flag} https://mail.example.com.`,
   notHttps: (value) =>
     `"${value}" has to be an https address with a host name and nothing after it, such as https://mail.example.com.`,
+  notCode: (flag, min) =>
+    `The code after ${flag} needs at least ${min} letters or digits, with nothing but dashes, dots and underscores between them.`,
 }
 
 export const serverSettingsFile = (input: ServerSetupInput, paths: ServerSystemPaths): string =>
@@ -65,6 +71,7 @@ export const serverSettingsFile = (input: ServerSetupInput, paths: ServerSystemP
     'ENGINE_SMTP_PORT=25',
     `ENGINE_TLS_CERT=${paths.certificateFile}`,
     `ENGINE_TLS_KEY=${paths.certificateKeyFile}`,
+    ...(input.setupCode ? [`SERVER_SETUP_CODE=${input.setupCode}`] : []),
     '',
   ].join('\n')
 

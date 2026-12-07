@@ -47,6 +47,7 @@ export interface DashboardSystemLetterBody {
 export interface DashboardSystemLetterSample {
   letter: DashboardSystemLetter
   values: Record<string, string>
+  label?: string
 }
 
 export interface DashboardInvitationSlots {

@@ -85,6 +85,7 @@ export const DASHBOARD_SEED_WORKSPACE: DashboardSeedWorkspace = {
   billingEmail: 'billing@example.com',
   replyTo: '',
   hostImages: true,
+  requireTwoFactor: false,
 }
 
 export const DASHBOARD_SEED_MEMBERS: DashboardSeedEntry<DashboardMemberRow>[] = [
@@ -98,6 +99,7 @@ export const DASHBOARD_SEED_MEMBERS: DashboardSeedEntry<DashboardMemberRow>[] = 
     invitedBy: '',
     invitedAt: null,
     lastActiveAt: 0,
+    twoFactor: true,
     age: 316 * DASHBOARD_SEED_DAY,
   },
   {
@@ -110,6 +112,7 @@ export const DASHBOARD_SEED_MEMBERS: DashboardSeedEntry<DashboardMemberRow>[] = 
     invitedBy: '',
     invitedAt: null,
     lastActiveAt: 12,
+    twoFactor: true,
     age: 316 * DASHBOARD_SEED_DAY,
   },
   {
@@ -122,6 +125,7 @@ export const DASHBOARD_SEED_MEMBERS: DashboardSeedEntry<DashboardMemberRow>[] = 
     invitedBy: '',
     invitedAt: null,
     lastActiveAt: 2 * DASHBOARD_SEED_HOUR,
+    twoFactor: false,
     age: 262 * DASHBOARD_SEED_DAY,
   },
   {
@@ -134,6 +138,7 @@ export const DASHBOARD_SEED_MEMBERS: DashboardSeedEntry<DashboardMemberRow>[] = 
     invitedBy: '',
     invitedAt: null,
     lastActiveAt: DASHBOARD_SEED_DAY,
+    twoFactor: false,
     age: 177 * DASHBOARD_SEED_DAY,
   },
   {
@@ -146,6 +151,7 @@ export const DASHBOARD_SEED_MEMBERS: DashboardSeedEntry<DashboardMemberRow>[] = 
     invitedBy: '',
     invitedAt: null,
     lastActiveAt: 3 * DASHBOARD_SEED_DAY,
+    twoFactor: false,
     age: 100 * DASHBOARD_SEED_DAY,
   },
   {
@@ -158,6 +164,7 @@ export const DASHBOARD_SEED_MEMBERS: DashboardSeedEntry<DashboardMemberRow>[] = 
     invitedBy: 'Ada Lovelace',
     invitedAt: 2 * DASHBOARD_SEED_DAY,
     lastActiveAt: null,
+    twoFactor: false,
     age: 2 * DASHBOARD_SEED_DAY,
   },
 ]

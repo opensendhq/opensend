@@ -1,4 +1,5 @@
 import { API_PATHS } from '#api/constants/api-paths'
+import { APP_NAME } from '#api/constants/app-config'
 import {
   DASHBOARD_GLOBAL_SCOPE,
   DASHBOARD_LIMIT_IDS,
@@ -6,6 +7,7 @@ import {
   DASHBOARD_SERVER_LIMIT_MAX,
   DASHBOARD_SERVER_ROW_ID,
 } from '#api/constants/dashboard'
+import { DASHBOARD_SERVER_KEY_MAX, DASHBOARD_SERVER_SENDINGS } from '#api/constants/dashboard-host'
 import {
   DASHBOARD_ACTOR_KINDS,
   DASHBOARD_CALLS,
@@ -18,8 +20,14 @@ import {
   DASHBOARD_SCOPES,
   DASHBOARD_SIGN_UPS,
 } from '#api/constants/dashboard-sets'
-import { refused } from '#api/lib/dashboard/errors'
+import { forbidden, refused } from '#api/lib/dashboard/errors'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
+import {
+  noteServerSendingChanged,
+  serverSendingAfter,
+  serverSendingView,
+  serverSendingViewOf,
+} from '#api/lib/dashboard/server-sending'
 import type {
   DashboardContext,
   DashboardPorts,
@@ -36,6 +44,8 @@ export const serverSeed = (ports: DashboardPorts): DashboardServerRow => ({
   ownerUserId: null,
   signUps: ports.signUps,
   limits: ports.starterPlan.limits,
+  sending: null,
+  platformKey: null,
 })
 
 export const serverRowOf = async (
@@ -160,6 +170,21 @@ export const serverUpdateInput = z.object({
     .describe(
       'Limits for every workspace on the server, the ones that exist already included. Send only the ones to change.',
     ),
+  sending: z
+    .nativeEnum({ ...DASHBOARD_SERVER_SENDINGS })
+    .optional()
+    .describe(
+      `How the server sends: \`platform\` through ${APP_NAME} with a key, \`engine\` with the engine on this server. It can change only while the server has no domain, because a domain is registered with one of them.`,
+    ),
+  platformKey: z
+    .string()
+    .trim()
+    .min(1)
+    .max(DASHBOARD_SERVER_KEY_MAX)
+    .optional()
+    .describe(
+      `The API key of ${APP_NAME} the server sends with. It is kept sealed on the server and never returned.`,
+    ),
 })
 
 const limitsAfter = (
@@ -185,14 +210,20 @@ export const updateServer = async (
   if (!ports.selfHosted) throw refused(DASHBOARD_REFUSALS.NOT_SELF_HOSTED)
   const held = await serverRowOf(store, ports)
   if (!serverOwns(context, held)) throw refused(DASHBOARD_REFUSALS.SERVER_OWNER_ONLY)
-  return serverViewOf(
-    context,
-    await serverKept(store, ports, {
-      ...held,
-      signUps: input.signUps ?? held.signUps,
-      limits: limitsAfter(held.limits, input.limits ?? {}),
-    }),
-  )
+  const sending = await serverSendingAfter(context, held, input)
+  const kept = await serverKept(store, ports, {
+    ...held,
+    ...sending,
+    signUps: input.signUps ?? held.signUps,
+    limits: limitsAfter(held.limits, input.limits ?? {}),
+  })
+  if (sending) noteServerSendingChanged(store)
+  return serverViewOf(context, kept)
+}
+
+export const inspectServer = async (context: DashboardContext) => {
+  if (context.actor.kind !== DASHBOARD_ACTOR_KINDS.SESSION) throw forbidden()
+  return serverSendingViewOf(context, await serverRowOf(context.store, context.ports))
 }
 
 export const serverGet = defineDashboardMethod({
@@ -211,13 +242,29 @@ export const serverGet = defineDashboardMethod({
   run: getServer,
 })
 
+export const serverInspect = defineDashboardMethod({
+  person: true,
+  namespace: DASHBOARD_NAMESPACES.SERVER,
+  call: DASHBOARD_CALLS.INSPECT,
+  title: 'Inspect how the server sends',
+  description: `How a server a team hosts itself sends email: through ${APP_NAME} with a key, or with the engine on the server. It says whether a key is saved and never the key, and it answers a signed-in person.`,
+  ask: 'How does this server send email?',
+  effect: DASHBOARD_EFFECTS.READ,
+  scope: DASHBOARD_SCOPES.WORKSPACE_READ,
+  http: { method: DASHBOARD_HTTP_METHODS.GET, path: API_PATHS.DASHBOARD_SERVER_SENDING },
+  input: z.object({}),
+  output: serverSendingView,
+  sample: {},
+  run: inspectServer,
+})
+
 export const serverUpdate = defineDashboardMethod({
   person: true,
   namespace: DASHBOARD_NAMESPACES.SERVER,
   call: DASHBOARD_CALLS.UPDATE,
   title: 'Update server settings',
   description:
-    'Opens or closes sign-ups, or changes what each workspace may use. Only the owner of the server can, signed in: a key belongs to one workspace, and these settings govern all of them.',
+    'Opens or closes sign-ups, changes what each workspace may use, or chooses how the server sends. Only the owner of the server can, signed in: a key belongs to one workspace, and these settings govern all of them.',
   ask: 'Close this server to new accounts.',
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.WORKSPACE_WRITE,

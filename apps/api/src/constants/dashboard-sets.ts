@@ -92,6 +92,7 @@ export const DASHBOARD_COLLECTIONS: DashboardCollections = {
   SERVER: 'server',
   SANDBOX_RUNS: 'sandbox_runs',
   OAUTH_GRANTS: 'oauth_grants',
+  TWO_FACTORS: 'two_factors',
 }
 
 export const DASHBOARD_MODES: DashboardModes = {
@@ -676,6 +677,17 @@ export const DASHBOARD_AUTH_REFUSALS: DashboardAuthRefusals = {
   ACCOUNT_EXISTS: 'account_exists',
   PASSWORD_WEAK: 'password_weak',
   BOT_CHECK_FAILED: 'bot_check_failed',
+  TWO_FACTOR_NEEDED: 'two_factor_needed',
+  TWO_FACTOR_EXPIRED: 'two_factor_expired',
+  TWO_FACTOR_CODE_WRONG: 'two_factor_code_wrong',
+  TWO_FACTOR_ON: 'two_factor_on',
+  TWO_FACTOR_OFF: 'two_factor_off',
+  TWO_FACTOR_SETUP_GONE: 'two_factor_setup_gone',
+  SIGN_IN_STALE: 'sign_in_stale',
+  SETUP_DONE: 'setup_done',
+  SETUP_CODE_WRONG: 'setup_code_wrong',
+  RESET_OFF: 'reset_off',
+  RESET_GONE: 'reset_gone',
 }
 
 export const DASHBOARD_BOT_CHECK_OUTCOMES: DashboardBotCheckOutcomes = {

@@ -1,7 +1,9 @@
 import { nextMonthOf } from '#api/lib/dashboard/plan-usage'
 import {
+  DASHBOARD_DAY_MS,
   DASHBOARD_EMAIL_AT,
   DASHBOARD_HOME_HASH_LENGTH,
+  DASHBOARD_INVITATION_DAYS,
   DASHBOARD_MEMBER_EMAIL_FIELD,
   DASHBOARD_MEMBER_USER_FIELD,
   DASHBOARD_SLUG_EDGES,
@@ -33,17 +35,21 @@ export const membershipsOf = async (
     (member) => member.status === DASHBOARD_MEMBER_STATUSES.ACTIVE,
   )
 
+export const invitationOpen = (member: DashboardMemberRow, now: number): boolean =>
+  member.status === DASHBOARD_MEMBER_STATUSES.INVITED &&
+  member.userId === null &&
+  (member.invitedAt === null ||
+    now < member.invitedAt + DASHBOARD_INVITATION_DAYS * DASHBOARD_DAY_MS)
+
 export const acceptInvitations = async (
   store: DashboardStore,
   ports: DashboardPorts,
   user: DashboardSessionUser,
 ): Promise<number> => {
+  const now = ports.now()
   const invited = (
     await store.findMany(DASHBOARD_COLLECTIONS.MEMBERS, DASHBOARD_MEMBER_EMAIL_FIELD, user.email)
-  ).filter(
-    (member) => member.status === DASHBOARD_MEMBER_STATUSES.INVITED && member.userId === null,
-  )
-  const now = ports.now()
+  ).filter((member) => invitationOpen(member, now))
   for (const member of invited) {
     await store.adjust(DASHBOARD_COLLECTIONS.MEMBERS, member.workspaceId, member.id, {
       at: now,
@@ -52,6 +58,7 @@ export const acceptInvitations = async (
         name: displayNameOf(user.name, user.email),
         status: DASHBOARD_MEMBER_STATUSES.ACTIVE,
         lastActiveAt: now,
+        twoFactor: user.twoFactor === true,
       },
     })
   }
@@ -85,6 +92,7 @@ export const ensureHome = async (
       billingEmail: user.email,
       replyTo: '',
       hostImages: true,
+      requireTwoFactor: false,
     })
   }
   await store.put(DASHBOARD_COLLECTIONS.MEMBERS, {
@@ -100,6 +108,7 @@ export const ensureHome = async (
     invitedBy: '',
     invitedAt: null,
     lastActiveAt: now,
+    twoFactor: user.twoFactor === true,
   })
   return workspaceId
 }

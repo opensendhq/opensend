@@ -1552,3 +1552,14 @@ export interface ChoiceChipsProps {
   'aria-labelledby'?: string
   'aria-label'?: string
 }
+
+export interface QrCodeProps {
+  value: string
+  label: string
+  className?: string
+}
+
+export interface QrCodeShape {
+  size: number
+  path: string
+}

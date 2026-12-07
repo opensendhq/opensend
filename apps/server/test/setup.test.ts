@@ -17,11 +17,13 @@ import {
   SERVER_COMMAND_NAME,
   SERVER_FILE_LINE,
   SERVER_FIRST_BOOT_ADDRESS,
+  SERVER_FIRST_BOOT_CODE_LINE,
   SERVER_FIRST_BOOT_HEAD_LINES,
   SERVER_FIRST_BOOT_LINE,
   SERVER_PACKAGES,
   SERVER_SERVICE_NAME,
   SERVER_SERVICE_USER,
+  SERVER_SETUP_CODE_FLAG,
   SERVER_SETUP_FRESH_SUFFIX,
   SERVER_SETUP_KEPT,
   SERVER_SETUP_PRIVATE_MODE,
@@ -38,6 +40,9 @@ import {
   SETUP_TEST_BUSY_TRIES,
   SETUP_TEST_CALLS_FILE,
   SETUP_TEST_CERTIFICATE_KINDS,
+  SETUP_TEST_CODE_REFUSALS,
+  SETUP_TEST_CODE_VARIABLE,
+  SETUP_TEST_COMMAND_LINE,
   SETUP_TEST_COPY_COMMAND,
   SETUP_TEST_COPY_FILE,
   SETUP_TEST_EXAMPLE_REFUSAL,
@@ -45,8 +50,11 @@ import {
   SETUP_TEST_ISSUERS,
   SETUP_TEST_NO_OWNER,
   SETUP_TEST_OLD_AGE_MS,
+  SETUP_TEST_OWN_CODE,
   SETUP_TEST_PACKAGE_COMMAND,
   SETUP_TEST_QUIET_COMMANDS,
+  SETUP_TEST_SETUP_LINE,
+  SETUP_TEST_SHORT_CODE,
   SETUP_TEST_STDIO,
   SETUP_TEST_STUBS,
   SETUP_TEST_STUBS_DIR,
@@ -55,7 +63,9 @@ import {
   SETUP_TEST_STUB_OWNED,
   SETUP_TEST_STUB_QUIET,
   SETUP_TEST_STUB_RUNTIME,
+  SETUP_TEST_STUB_UNOWNED,
   SETUP_TEST_UNIT_ESCAPES,
+  SETUP_TEST_UNSAFE_CODE,
   SETUP_TEST_UNIT_START,
   SETUP_TEST_WALK_EMAIL,
   SETUP_TEST_WALK_URL,
@@ -110,9 +120,11 @@ const walk = (given: SetupWalkInput = {}): Promise<SetupWalk> => {
     writeFileSync(join(stubs, name), body, { mode: SERVER_SETUP_RUN_MODE })
   }
   writeFileSync(runtime, SETUP_TEST_STUB_RUNTIME, { mode: SERVER_SETUP_RUN_MODE })
-  if (given.owned) {
-    writeFileSync(join(root, paths.wrapper), SETUP_TEST_STUB_OWNED, { mode: SERVER_SETUP_RUN_MODE })
-  }
+  writeFileSync(
+    join(root, paths.wrapper),
+    given.owned ? SETUP_TEST_STUB_OWNED : SETUP_TEST_STUB_UNOWNED,
+    { mode: SERVER_SETUP_RUN_MODE },
+  )
   return new Promise((resolve) => {
     const child = spawn('bash', [given.file ?? installer, ...(given.args ?? [])], {
       detached: true,
@@ -121,6 +133,7 @@ const walk = (given: SetupWalkInput = {}): Promise<SetupWalk> => {
         PATH: `${stubs}:${SERVER_TEST_PATHS.TOOL_FOLDERS}`,
         INSTALL_ROOT: root,
         CALLS: calls,
+        ...(given.code === undefined ? {} : { [SETUP_TEST_CODE_VARIABLE]: given.code }),
         BUSY: join(root, SETUP_TEST_BUSY_FILE),
       },
     })
@@ -261,7 +274,21 @@ describe('setting a server up', () => {
     expect(missing.lines.join(' ')).toContain(SERVER_SETUP_URL_FLAG)
     const [refused = ''] = SETUP_TEST_REFUSED_URLS
     expect(runSetup(refused, root).done).toBe(false)
+    const weak = runSetup(SETUP_TEST_URL, root, SETUP_TEST_SHORT_CODE)
+    expect(weak.done).toBe(false)
+    expect(weak.lines.join(' ')).toContain(SERVER_SETUP_CODE_FLAG)
     expect(Bun.spawnSync(['ls', '-A', root]).stdout.toString()).toBe('')
+  })
+
+  test('writes a setup code it is given into the settings, and none otherwise', () => {
+    const plain = folder()
+    expect(runSetup(SETUP_TEST_URL, plain).done).toBe(true)
+    expect(readFileSync(join(plain, paths.settingsFile), 'utf8')).not.toContain('SERVER_SETUP_CODE')
+    const coded = folder()
+    expect(runSetup(SETUP_TEST_URL, coded, SETUP_TEST_OWN_CODE).done).toBe(true)
+    expect(readFileSync(join(coded, paths.settingsFile), 'utf8')).toContain(
+      `SERVER_SETUP_CODE=${SETUP_TEST_OWN_CODE}\n`,
+    )
   })
 })
 
@@ -296,7 +323,31 @@ describe('the install script', () => {
     expect(done.calls).toContain(`systemctl enable ${SERVER_SERVICE_NAME}`)
     expect(done.calls).toContain(`systemctl restart ${SERVER_SERVICE_NAME}`)
     expect(done.said).toContain(SETUP_TEST_NO_OWNER)
-    expect(done.said).toContain(`${SERVER_COMMAND_NAME} owner ${SETUP_TEST_WALK_EMAIL}`)
+    expect(done.said).toContain(SETUP_TEST_SETUP_LINE)
+    expect(done.said).toContain(SETUP_TEST_COMMAND_LINE)
+    expect(done.said.split(SETUP_TEST_NO_OWNER)).toHaveLength(2)
+  })
+
+  test('hands a setup code it is given to the setup command, and refuses a weak one before it installs anything', async () => {
+    const done = await walk({ args: [SETUP_TEST_WALK_URL], code: SETUP_TEST_OWN_CODE })
+    expect(done.code).toBe(0)
+    expect(
+      done.calls.some((line) =>
+        line.endsWith(
+          `setup ${SERVER_SETUP_URL_FLAG} ${SETUP_TEST_WALK_URL} ${SERVER_SETUP_CODE_FLAG} ${SETUP_TEST_OWN_CODE} ${SERVER_SETUP_ROOT_FLAG} ${done.root}`,
+        ),
+      ),
+    ).toBe(true)
+
+    const [tooShort = '', unsafe = ''] = SETUP_TEST_CODE_REFUSALS
+    const short = await walk({ args: [SETUP_TEST_WALK_URL], code: SETUP_TEST_SHORT_CODE })
+    expect(short.code).toBe(1)
+    expect(short.said).toContain(tooShort)
+    expect(short.calls.join('')).toBe('')
+    const shell = await walk({ args: [SETUP_TEST_WALK_URL], code: SETUP_TEST_UNSAFE_CODE })
+    expect(shell.code).toBe(1)
+    expect(shell.said).toContain(unsafe)
+    expect(shell.calls.join('')).toBe('')
   })
 
   test('run again on a server that has its owner, starts it again and says nothing about an owner', async () => {
@@ -326,7 +377,9 @@ describe('the first-boot file', () => {
   test('is the installer with the address on its third line, and takes no arguments', async () => {
     const written = readFileSync(firstBoot, 'utf8')
     expect(written).toBe(firstBootScript(readFileSync(installer, 'utf8')))
-    expect(written.split(SERVER_FILE_LINE)[SERVER_FIRST_BOOT_HEAD_LINES]).toBe(SERVER_FIRST_BOOT_LINE)
+    const lines = written.split(SERVER_FILE_LINE)
+    expect(lines[SERVER_FIRST_BOOT_HEAD_LINES]).toBe(SERVER_FIRST_BOOT_LINE)
+    expect(lines[SERVER_FIRST_BOOT_HEAD_LINES + 1]).toBe(SERVER_FIRST_BOOT_CODE_LINE)
     expect(parses('bash', firstBoot)).toBe(true)
 
     const untouched = await walk({ file: firstBoot })
@@ -339,5 +392,19 @@ describe('the first-boot file', () => {
     expect(filled.code).toBe(0)
     expect(filled.calls).toContain(`systemctl restart ${SERVER_SERVICE_NAME}`)
     expect(filled.said).toContain(SETUP_TEST_NO_OWNER)
+    expect(filled.calls.join(SERVER_FILE_LINE)).not.toContain(SERVER_SETUP_CODE_FLAG)
+
+    const coded = join(folder(), SETUP_TEST_COPY_FILE)
+    writeFileSync(
+      coded,
+      written
+        .replace(SERVER_FIRST_BOOT_ADDRESS, SETUP_TEST_WALK_URL)
+        .replace(SERVER_FIRST_BOOT_CODE_LINE, `${SERVER_FIRST_BOOT_CODE_LINE}${SETUP_TEST_OWN_CODE}`),
+    )
+    const withCode = await walk({ file: coded })
+    expect(withCode.code).toBe(0)
+    expect(withCode.calls.join(SERVER_FILE_LINE)).toContain(
+      `${SERVER_SETUP_CODE_FLAG} ${SETUP_TEST_OWN_CODE}`,
+    )
   })
 })

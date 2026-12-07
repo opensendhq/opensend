@@ -122,7 +122,7 @@ import {
   membersUpdate,
 } from '#api/lib/dashboard/members'
 import { metricsGet } from '#api/lib/dashboard/metrics'
-import { serverGet, serverUpdate } from '#api/lib/dashboard/server'
+import { serverGet, serverInspect, serverUpdate } from '#api/lib/dashboard/server'
 import {
   templatesCreate,
   templatesDuplicate,
@@ -149,6 +149,7 @@ import {
 } from '#api/lib/dashboard/webhooks'
 import { workspaceGet, workspaceUpdate } from '#api/lib/dashboard/workspace'
 import { workspaceClose } from '#api/lib/dashboard/workspace-close'
+import { workspaceEdit, workspaceInspect } from '#api/lib/dashboard/workspace-security'
 import type { DashboardMethod } from '#api/types/interfaces/dashboard'
 import type { DashboardAskConnect } from '#api/types/types/dashboard-ask'
 
@@ -288,7 +289,10 @@ const toolMethods: readonly DashboardMethod[] = [...coreMethods, listedMethod(me
 const everyMethod: readonly DashboardMethod[] = [
   ...toolMethods,
   listedMethod(workspaceClose),
+  listedMethod(workspaceInspect),
+  listedMethod(workspaceEdit),
   listedMethod(serverUpdate),
+  listedMethod(serverInspect),
   listedMethod(askSend),
   listedMethod(askChats),
   listedMethod(askChat),

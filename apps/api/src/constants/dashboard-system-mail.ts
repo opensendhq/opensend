@@ -1,3 +1,4 @@
+import { DASHBOARD_RESET_LINK_SLOT, DASHBOARD_RESET_MINUTES } from '#api/constants/dashboard-host'
 import { DASHBOARD_CODE_MINUTES } from '#api/constants/dashboard-auth'
 import { APP_PATHS } from '#api/constants/app-paths'
 import { fillPath } from '#api/constants/paths'
@@ -114,6 +115,87 @@ export const DASHBOARD_INVITATION_LETTER: DashboardSystemLetter = {
   notes: ['If you do not know {{inviter}}, you can ignore this email.'],
 }
 
+export const DASHBOARD_PASSWORD_RESET_LETTER: DashboardSystemLetter = {
+  id: 'password-reset',
+  subject: `Choose a new password for ${PRODUCT_NAME}`,
+  preview: `The link works once, for ${DASHBOARD_RESET_MINUTES} minutes.`,
+  eyebrow: 'Password',
+  title: 'Choose a new password',
+  lines: [
+    `Someone asked for a new password for your ${PRODUCT_NAME} account.`,
+    'Open the link to choose one. Every session of the account is signed out when you do.',
+  ],
+  action: { label: 'Choose a new password', href: '{{link}}' },
+  notes: [
+    `The link works once, for ${DASHBOARD_RESET_MINUTES} minutes.`,
+    'If you did not ask for it, you can ignore this email. Your password stays as it is.',
+  ],
+}
+
+export const DASHBOARD_BACKUP_CODES_LEFT_SLOT: string = 'left'
+
+export const DASHBOARD_TWO_FACTOR_ON_LETTER: DashboardSystemLetter = {
+  id: 'two-factor-on',
+  subject: `Two-factor authentication is on for your ${PRODUCT_NAME} account`,
+  preview: 'Signing in now also asks for a code from your authenticator app.',
+  eyebrow: 'Security',
+  title: 'Two-factor authentication is on',
+  lines: [
+    `From now on, signing in to ${PRODUCT_NAME} also asks for a code from your authenticator app.`,
+    'Keep your backup codes somewhere safe. Each one signs you in once when you cannot reach the app.',
+  ],
+  notes: ['If you did not turn it on, reply to this email right away.'],
+}
+
+export const DASHBOARD_TWO_FACTOR_OFF_LETTER: DashboardSystemLetter = {
+  id: 'two-factor-off',
+  subject: `Two-factor authentication is off for your ${PRODUCT_NAME} account`,
+  preview: 'Signing in no longer asks for a code from your authenticator app.',
+  eyebrow: 'Security',
+  title: 'Two-factor authentication is off',
+  lines: [
+    `Signing in to ${PRODUCT_NAME} no longer asks for a code from your authenticator app.`,
+    'Every other session of your account was signed out.',
+  ],
+  notes: ['If you did not turn it off, reply to this email right away.'],
+}
+
+export const DASHBOARD_BACKUP_CODE_LETTER: DashboardSystemLetter = {
+  id: 'backup-code-used',
+  subject: `A backup code was used on your ${PRODUCT_NAME} account`,
+  preview: 'Backup codes left: {{left}}.',
+  eyebrow: 'Security',
+  title: 'A backup code was used',
+  lines: [
+    'One of your backup codes was entered in place of a code from your authenticator app. Each backup code works once.',
+    'Backup codes left: {{left}}. You can make a new set on your profile page.',
+  ],
+  notes: ['If this was not you, reply to this email right away.'],
+}
+
+export const DASHBOARD_TWO_FACTOR_ATTEMPTS_LETTER: DashboardSystemLetter = {
+  id: 'two-factor-attempts',
+  subject: `Wrong two-factor codes were entered for your ${PRODUCT_NAME} account`,
+  preview: 'Codes are not accepted for a few minutes now.',
+  eyebrow: 'Security',
+  title: 'Too many wrong codes',
+  lines: [
+    'A wrong two-factor code was entered several times in a row for your account, so codes are not accepted for a few minutes.',
+    'If it happened while signing in, whoever tried had already passed the first step: they can read your email, or they know your password.',
+  ],
+  notes: [
+    'If it was you, wait a few minutes and try again.',
+    'If it was not you, secure your mailbox, then reply to this email.',
+  ],
+}
+
+export const DASHBOARD_TWO_FACTOR_LETTERS: DashboardSystemLetter[] = [
+  DASHBOARD_TWO_FACTOR_ON_LETTER,
+  DASHBOARD_TWO_FACTOR_OFF_LETTER,
+  DASHBOARD_BACKUP_CODE_LETTER,
+  DASHBOARD_TWO_FACTOR_ATTEMPTS_LETTER,
+]
+
 export const DASHBOARD_SYSTEM_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
   { letter: DASHBOARD_CODE_LETTER, values: { code: '481516' } },
   {
@@ -123,6 +205,21 @@ export const DASHBOARD_SYSTEM_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
       inviter: 'Ada Lovelace',
       link: `https://example.com${APP_PATHS.DASHBOARD_SIGN_IN}`,
     },
+  },
+  { letter: DASHBOARD_TWO_FACTOR_ON_LETTER, values: {}, label: 'Two-factor on' },
+  { letter: DASHBOARD_TWO_FACTOR_OFF_LETTER, values: {}, label: 'Two-factor off' },
+  {
+    letter: DASHBOARD_BACKUP_CODE_LETTER,
+    values: { [DASHBOARD_BACKUP_CODES_LEFT_SLOT]: '9' },
+    label: 'Backup code used',
+  },
+  { letter: DASHBOARD_TWO_FACTOR_ATTEMPTS_LETTER, values: {}, label: 'Wrong two-factor codes' },
+  {
+    letter: DASHBOARD_PASSWORD_RESET_LETTER,
+    values: {
+      [DASHBOARD_RESET_LINK_SLOT]: `https://example.com${APP_PATHS.DASHBOARD_PASSWORD_RESET}?token=sample`,
+    },
+    label: 'Password reset',
   },
 ]
 

@@ -48,6 +48,7 @@ export interface DashboardSettingsTabs {
   USAGE: 'usage'
   BILLING: 'billing'
   TEAM: 'team'
+  SECURITY: 'security'
   INTEGRATIONS: 'integrations'
   UNSUBSCRIBE_PAGE: 'unsubscribe-page'
   IMPORT: 'import'

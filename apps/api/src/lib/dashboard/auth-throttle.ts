@@ -66,6 +66,23 @@ export const countedWithin = async (
   return row?.count ?? 0
 }
 
+export const refundedWithin = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  kind: string,
+  subject: string,
+  windowMs: number,
+): Promise<void> => {
+  const now = ports.now()
+  const who = await ports.hash(`${kind}:${subject}`)
+  await store.adjust(
+    DASHBOARD_COLLECTIONS.THROTTLES,
+    DASHBOARD_GLOBAL_SCOPE,
+    `${kind}:${who}:${Math.floor(now / windowMs)}`,
+    { at: now, add: { count: -1 } },
+  )
+}
+
 const counted = (
   store: DashboardStore,
   ports: DashboardPorts,

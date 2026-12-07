@@ -4,12 +4,14 @@ import {
   DASHBOARD_PLATFORM_FAILURE_MAX,
   DASHBOARD_PLATFORM_HOOK_REFUSAL,
   DASHBOARD_PLATFORM_KEY_KEY,
+  DASHBOARD_PLATFORM_KEY_REFUSED_STATUSES,
   DASHBOARD_PLATFORM_KEY_SCOPES,
   DASHBOARD_PLATFORM_LINK_ID,
   DASHBOARD_PLATFORM_LOG_SCOPE,
   DASHBOARD_PLATFORM_MAX_RETRIES,
   DASHBOARD_PLATFORM_NO_ADDRESS,
   DASHBOARD_PLATFORM_NO_SECRET,
+  DASHBOARD_PLATFORM_PROBE_TIMEOUT_MS,
   DASHBOARD_PLATFORM_PROVISION_RETRY_MS,
   DASHBOARD_PLATFORM_REFUSED_STATUSES,
   DASHBOARD_PLATFORM_RETRY_POLICY,
@@ -62,6 +64,29 @@ export const platformFailureOf = (error: unknown): DashboardPlatformFailure => {
 
 export const platformUnreachable = (failure: DashboardPlatformFailure): boolean =>
   failure.code === DASHBOARD_PLATFORM_UNREACHABLE
+
+export const platformKeyRefused = async (
+  key: string,
+  baseUrl: string | null,
+  options?: DashboardPlatformOptions,
+): Promise<boolean> => {
+  const { createClient } = await import('@repo/sdk')
+  const api = createClient({
+    apiKey: key,
+    ...(baseUrl ? { baseUrl } : {}),
+    ...(options?.fetcher ? { fetch: options.fetcher } : {}),
+    maxRetries: 0,
+    timeoutMs: DASHBOARD_PLATFORM_PROBE_TIMEOUT_MS,
+    disableUpdateNotice: true,
+  })
+  try {
+    await api.workspaces.list()
+    return false
+  } catch (error) {
+    const { status } = platformFailureOf(error)
+    return status !== null && DASHBOARD_PLATFORM_KEY_REFUSED_STATUSES.includes(status)
+  }
+}
 
 const sameUrl = (left: string, right: string): boolean => {
   try {

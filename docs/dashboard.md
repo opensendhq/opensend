@@ -997,14 +997,17 @@ all three end in the same session cookie:
 | GitHub | `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` | Callback `<API_URL>/v1/auth/callback/github` |
 
 There is no password and no separate sign-up: the first time an address is proved, the account is
-made. `GET /v1/sign-in/options` tells the page which ways are on.
+made. `GET /v1/sign-in/options` tells the page which ways are on. An account with two-factor
+authentication on gives a code from its app as well (Two-factor authentication, below).
 
 A server of one's own has a fourth way in, and two things more (Hosting, On a server of one's
 own). None of them is on in our cloud:
 
 - **A password.** With `AUTH_PASSWORDS=on` an account that has a password signs in with its
   email and that password (`/v1/auth/sign-in/email`). Nobody can sign up with one: the first
-  account is made at setup (`createInstanceUser` in `lib/dashboard/instance.ts`), with the
+  account is made at setup, on the setup page of a new server (`/setup`, which the sign-in page
+  sends every visitor to while the server has no owner) or by the `owner` command
+  (`lib/dashboard/setup.ts`, `lib/dashboard/instance.ts`), with the
   password rules of `constants/auth.ts`, and `setInstancePassword` replaces a password and signs
   that account out everywhere. Ten wrong tries in fifteen minutes for one address from one
   network stop that pair, and thirty from one network stop the network, so someone guessing
@@ -1014,6 +1017,20 @@ own). None of them is on in our cloud:
   `/v1/auth/change-password`): it needs the current one, holds the new one to the same rules
   (`password_weak` otherwise), allows five tries a minute and signs the other sessions out. An
   account with no password, which signs in by code, is told so and shown no form.
+- **A forgotten password.** Where passwords are on and the server sends its own mail, the
+  sign-in page links to `/reset-password` (`components/dashboard/dashboard-password-reset.tsx`).
+  `POST /v1/sign-in/password-reset` with an address answers 202 whether or not it has an
+  account, and mails an account a link that works once, for 30 minutes
+  (`DASHBOARD_PASSWORD_RESET_LETTER`, drawn like every other letter of the product). The link is
+  `<APP_URL>/reset-password?token=<user>.<until>.<signature>`, an HMAC with `AUTH_SECRET` over
+  the account, its address and the time it ends, so nothing is stored for it. `GET` with the
+  token says whose link it is, and `PATCH` with a password that meets the rules sets it
+  (`setPassword`, which signs every session of the account out) and writes the time down, so
+  every link made before that moment is dead, the one just used included
+  (`lib/dashboard/password-reset.ts`). Three links in fifteen minutes for one address and ten
+  from one network. It changes the password and nothing else: an account with two-factor
+  authentication still needs its code afterwards. Where the server sends no mail the request
+  answers `reset_off`, the page says to ask the owner, and the sign-in page shows no link.
 - **Closed sign-ups.** Whether an address nobody invited gets an account is one of the server's
   settings (`serverRowOf` in `lib/dashboard/server.ts`), read at every request for a code and
   every new account. While it says `closed`, a stranger who asks for a code is told the server
@@ -1109,6 +1126,75 @@ Rules the code holds, each with a test in `test/dashboard-auth.test.ts`:
 - **The site is told that a browser is signed in, and nothing more.** The marker described below
   is set with the session cookie, lasts as long, is cleared with it and names nobody. It is the
   only one of the two that a page can read.
+
+### Two-factor authentication
+
+The owner asked on 2026-12-06 for two-factor authentication: off by default, turned on by each
+person, and required by the owner of a workspace from everyone in it, "so without it nothing would
+work". It is an authenticator app (TOTP: six digits, thirty seconds, SHA-1, the kind every app
+reads) with ten backup codes. It is a Better Auth plugin of our own
+(`lib/dashboard/two-factor-auth.ts`, with `two-factor.ts` and `totp.ts`), not the library's
+`twoFactor` plugin: that one guards the password route only, so a code by email, Google or GitHub
+would skip it, and it asks for a password to turn on, which our accounts mostly do not have.
+
+- **A session is nobody until the second step.** Every first step (a code by email, Google,
+  GitHub, a password) makes its session as before. For an account with two-factor on, that
+  session waits: `userOf` returns nobody, so `/v1`, tRPC and MCP answer 401, `/v1/auth/get-session`
+  answers `null`, and every other sign-in route answers 403 `two_factor_needed`, apart from
+  signing out, the status and the code (`DASHBOARD_TWO_FACTOR_OPEN_PATHS`). The gate is on the
+  session, so a new way in needs nothing of its own. The account's `two_factor_enabled` and the
+  session's `two_factor_verified_at` are columns of the sign-in tables (migration 0028).
+- **The code comes within ten minutes**, to `POST /v1/auth/two-factor/verify` with `{ code }`: a
+  code from the app, or a backup code. A right one replaces the waiting session with a new one
+  that carries the stamp, so the token a first step handed out never becomes a signed-in one.
+  After ten minutes the waiting session is removed and the answer is 401 `two_factor_expired`.
+  `GET /v1/auth/two-factor` says where a browser stands: `signed_out`, `pending` or `signed_in`,
+  and for a signed-in person whether it is on, since when, how many backup codes are left,
+  whether the sign-in is recent and which of their workspaces require it.
+- **Wrong codes are capped**: 5 for one account in 15 minutes and 20 in a day, and 30 from one
+  network in 15 minutes (`twoFactorSlot`), beside Better Auth's 20 a minute on these routes. A
+  right code gives its try back. The fifth wrong one in a row mails the person, because whoever
+  typed it had already passed the first step.
+- **A code works once.** The 30-second step a code matched is claimed in the `throttles`
+  collection, so the same code is refused for the rest of its window, and a backup code is
+  removed as it is used, under a claim of its own.
+- **Turning it on** (`POST /v1/auth/two-factor/setup`, then `.../enable` with the first code) is
+  allowed within 15 minutes of signing in only (`sign_in_stale`), so a session left open cannot
+  be used to lock its owner out, and the setup lasts an hour. It shows the ten backup codes once,
+  signs the person's other sessions out and mails a notice. Turning it off (`.../disable`) and
+  making new backup codes (`.../backup-codes`) each take a code from the app or a backup code.
+  Turning it off signs the other sessions out and mails a notice, and a used backup code mails
+  how many are left. All four letters are in `constants/dashboard-system-mail.ts`.
+- **What is stored**: the app's key, sealed with `AUTH_SECRET` (`seal.ts`), and the backup codes
+  as HMACs with it, in the `two_factors` collection, one row per person in the workspace `_`.
+  Changing `AUTH_SECRET` therefore ends every two-factor setup, one more reason it never changes.
+- **The marker cookies.** While a sign-in waits for its code, `opensend_signed_in` is cleared and
+  `opensend_two_factor=1` is set for ten minutes beside it (`sessionHintsFor`). The sign-in page
+  then asks for the code at once, and the pre-paint redirect keeps the dashboard closed. Neither
+  cookie names anybody, and the privacy page lists both.
+- **A workspace can require it.** `workspace.edit` (`PATCH /v1/workspace/security`) sets
+  `requireTwoFactor` on the workspace row. Only its owner can, signed in, with two-factor on for
+  their own account. A member without it then has `account:read` there and nothing more
+  (`identity.ts`): every other method answers 403 `forbidden` with the key
+  `errors.dashboard.twoFactorRequired`, and the frame shows the lock page instead of the shell.
+  That page sets two-factor up in place, offers the person's other workspaces and signing out.
+  API keys are not people and keep working, so the rule never stops a program.
+  `workspace.inspect` (`GET`) gives the rule and, to an owner or an admin, who in the workspace
+  has two-factor on (`twoFactor` on each member row, put right at every request). Both answer a
+  signed-in person only and are not tools, so neither a key nor the assistant learns who has no
+  second step or switches the rule off.
+- **Losing both the app and the codes.** The backup codes are the way back. Past them, an
+  operator turns it off with `resetTwoFactor` on `DashboardAuth`, reached through
+  `resetInstanceTwoFactor` in `lib/dashboard/instance.ts`, which also signs the account out
+  everywhere. On a server of one's own that is the `two-factor <email>` command. On our cloud
+  nothing calls it yet (Not built yet).
+
+The screens: the profile page's Two-factor authentication section
+(`components/dashboard/dashboard-profile-two-factor.tsx`: set up with a QR code, which is
+`QrCode` in `packages/ui`, drawn from `uqr`, then turn off and new backup codes), the code step
+of the sign-in page with a switch to a backup code, the lock page
+(`dashboard-two-factor-gate.tsx`) and Settings, Security (`dashboard-settings-security.tsx`). The
+tests are `test/dashboard-two-factor.test.ts`, and one in `apps/server` for the command.
 
 ### The home address and a signed-in visitor
 
@@ -3460,6 +3546,37 @@ public repository. `test/dashboard-group.test.ts` fails while `Expires` is withi
 `SECURITY_TXT_RENEW_DAYS` of today.
 
 
+### A snapshot of the source
+
+The owner asked on 2026-12-06 to "publish a snapshot per release": the source of a released
+commit, put into the public repository `opensendhq/opensend` as one commit. `bun run snapshot`
+at the root (`scripts/snapshot`, with its own tests: `bun test snapshot` in `scripts`) makes
+the folder for that and stops there. It pushes nothing, so the push stays the owner's, like
+publishing.
+
+- **What it takes.** What git tracks at a commit, through `git archive`, so nothing
+  uncommitted, nothing ignored and no `.git`. The commit has to be on the remote already
+  (`origin/main` by default): a snapshot is of what was pushed.
+- **Where it writes.** A new folder in the temp folder, or the one given with `--out`, which
+  may not be inside the checkout and may not hold anything.
+- **What it leaves out, always.** `.claude`, the settings and hooks of coding agents.
+- **What it leaves out until the owner says otherwise** (`SNAPSHOT_OWNER_DECIDES`, each with its
+  reason, printed by `--help` and after every run): `packages/sdk`, which is a copy of another
+  project's source whose licence he has to confirm, and without which the API does not build,
+  and `AGENTS.md`, `CLAUDE.md`, `docs/dashboard.md` and `docs/design-system.md`, which carry
+  his quoted decisions and internal operations detail. `--include <path>` takes one of them,
+  and names no other path.
+- **Secrets.** A commit that tracks a file whose name looks like one (`.env`, a key file) is
+  refused whole, with the list.
+- **The public repository's own files.** `README.md`, `LICENSE`, `SECURITY.md` and `.github`
+  are in the source too, so the snapshot's copies replace the ones kept there by hand.
+
+It prints a subject for the commit there, with the versions it read from the snapshot
+(`chore(release): source of <commit> (SDK 1.1.0, CLI 1.1.0, API 1.1.0, server 0.1.0)`). A run
+on 2026-12-06 took 3000 files, 30 MB. Not decided, and the owner's: which of the five paths go
+public, and that the dev scripts in the snapshot name the envless workspace
+(`scripts/env-checks.sh`).
+
 ## Signing in a program
 
 On 2026-12-06 the owner asked for a browser sign-in for the command line and for MCP clients,
@@ -4099,7 +4216,9 @@ email is refused (a topic holds for broadcasts), DNS for a moved domain is publi
 Resend's OAuth is not used (the import takes a pasted key). The dialect's gaps are in its table.
 Sending through Resend is not on this list, because it is not going to be built (the owner,
 2026-11-28): a moved domain sends from here once its records are published.
-A person cannot yet make a second workspace of their own, change their name or picture, or delete
+On our cloud nobody can yet turn two-factor authentication off for a person who lost both their
+app and their backup codes: `resetInstanceTwoFactor` is the function, and the admin panel is the
+place to call it from. A person cannot yet make a second workspace of their own, change their name or picture, or delete
 their account. One method has no place in the dashboard: `emails.batch`, which is for programs.
 Every other method is behind a button or a screen.
 
@@ -4371,10 +4490,11 @@ built for that with `bun run build:portable` in `apps/web`, which builds no addr
 | Command | What it does |
 | --- | --- |
 | `start` | Starts the server and runs until it is stopped |
-| `owner` | Says who owns the server, and ends with an error while nobody does. The installer asks it, so a second run does not say that a server with an owner has none |
-| `owner <email>` | Makes the account that owns the server, with a password. For an account that exists it asks for no password and hands the server to it |
+| `owner` | Says who owns the server. While nobody does it ends with an error and prints the address of the setup page with the setup code in it, which is what the installer shows at its end |
+| `owner <email>` | Makes the account that owns the server, with a password, where no browser is at hand. For an account that exists it asks for no password and hands the server to it |
 | `password <email>` | Gives an account a new password and signs it out everywhere |
-| `setup --url <address>` | Writes the files of a Linux server (below) |
+| `two-factor <email>` | Turns two-factor authentication off for an account that lost its app and its backup codes, and signs it out everywhere (`resetInstanceTwoFactor`). It answers that nothing changed for an account without it |
+| `setup --url <address>` | Writes the files of a Linux server (below). `--setup-code <code>` writes a setup code of one's own into the settings file |
 | `version`, `help` | Show the version, or this list |
 
 | Variable | Default | What it is |
@@ -4387,27 +4507,65 @@ built for that with `bun run build:portable` in `apps/web`, which builds no addr
 | `SERVER_SIGN_UPS` | `closed` | What a new server starts with. `open` lets anyone who reaches the address make an account |
 | `SERVER_PLAN_LIMITS` | none | The limits a new server starts with, as `name=number` pairs with the names of `DASHBOARD_LIMIT_IDS` |
 | `SERVER_ENGINE` | `on` | `off` never starts the engine |
+| `SERVER_SETUP_CODE` | made from the secret | The code the setup page asks for, when the person who installs the server wants to choose it: at least 12 letters or digits, with dashes, dots and underscores allowed. A server refuses to start with a shorter one |
 
 It reads plain environment variables, not envless: whoever hosts it has none. It always sets
 `SELF_HOSTED` and `AUTH_PASSWORDS`, sets `AUTH_SIGN_UPS` and `PLAN_LIMITS` from the two settings
 above, passes on the values the Worker reads when they are set (`SERVER_PASSED_ENV`), and passes
 every `ENGINE_` value to the engine.
 
+Four things about the machine reach the API in the process and not as values: a setup code its
+settings give, whether the engine is installed, how the server sends right now, and where its
+settings say the platform is (`instanceHosted` in `lib/dashboard/instance.ts`, kept for each store
+in `lib/dashboard/host.ts`). They are not names of `DashboardEnv`, because no Worker has them, so
+nothing has to be added to envless or to the Worker's secret table for them.
+
 **The owner and who else gets in.** A new server can send no mail, so no code can reach the
-first person. `owner` makes that account with a password, and the sign-in page then asks for an
-email and a password (Signing in). That account owns the server (`makeInstanceOwner` in
-`lib/dashboard/instance.ts` writes its id into the server's settings), and the command run for
-another account that exists hands the server over. Sign-ups are closed until the owner opens
-them, so everyone else comes in by invitation: the owner copies the link beside a waiting
-invitation on the Team tab and sends it by hand, and the person chooses a password and joins
-(Signing in, An invitation link).
+first person. The owner is made on the setup page (below) or, where no browser is at hand, by
+`owner <email>` with a password, and the sign-in page then asks for an email and a password
+(Signing in). That account owns the server (its id is written into the server's settings), and
+the command run for another account that exists hands the server over. Sign-ups are closed
+until the owner opens them, so everyone else comes in by invitation: the owner copies the link
+beside a waiting invitation on the Team tab and sends it by hand, and the person chooses a
+password and joins (Signing in, An invitation link).
+
+**The setup page.** The owner asked on 2026-12-06 for "a first-run setup screen on the server's
+port: the company name, the owner's account, then workspaces", with no billing and no sign-up,
+and then the choice of how to send. While a server has no owner, its sign-in page sends every
+visitor to `/setup` (`useDashboardSetupRedirect`, which asks only where passwords are on, so our
+cloud makes no extra request). The page has two steps
+(`components/dashboard/dashboard-setup.tsx`):
+
+1. **The account.** The setup code, the company, a name, an email and a password. `POST
+   /v1/sign-in/setup` (`lib/dashboard/setup.ts`) makes the account, writes it into the server's
+   settings as the owner, gives the first workspace the company's name and answers 201. The page
+   then signs in with the password.
+2. **How the server sends.** The same form as the Server tab (below), with the platform chosen
+   first, as the owner asked, and a Later button.
+
+A setup page that anyone could finish would give the server to whoever finds its address first,
+so finishing it needs the **setup code**. It is the first 16 characters of an HMAC of the word
+`setup` with `AUTH_SECRET`, in four groups, so nothing is stored and every start of the same
+server prints the same code. The server writes it to its log when it starts without an owner
+(`setup_needed`, with the address of the page and the code in it as `?code=`, which the page
+reads into the field), `owner` prints the same line, and the installer ends with it. A person
+who cannot read the server's output, as at a first boot, gives a code of their own instead
+(`SERVER_SETUP_CODE`, or `SETUP_CODE` in the first-boot file and in the group of containers).
+The code is compared in constant time with spaces, dashes and letter case ignored, ten wrong
+tries in fifteen minutes stop a network and 200 stop everyone, and once the server has an
+owner the page says so and the request answers 409 (`setup_done`): the code is of no use
+after that. `GET /v1/sign-in/setup` says only whether setup is needed. Neither request is a
+method or a tool, for the reason signing in is not: a person does it, once.
 
 **The server's settings.** One row in the collection `server` (`lib/dashboard/server.ts`) holds
-who owns the server, whether sign-ups are open and the limits. `server.get` reads it for
+who owns the server, whether sign-ups are open, the limits, and since 2026-12-06 how the server
+sends (`sending`) with the platform's key, sealed (`platformKey`; `0029_server_sending.sql`
+gives the rows that were there both fields, empty). `server.get` reads it for
 anybody in a workspace and says whether the caller is the owner. `server.update` changes it and
 answers only the owner, signed in: a key gets 403 (`server_owner_only`) whatever its access,
 because a key belongs to one workspace and these settings govern all of them, and the method
-is not a tool. Where the product is not hosted by a team itself, `server.get` says so
+is not a tool. `server.inspect` (`GET /v1/server/sending`) says how the server sends, to a
+signed-in person only. Where the product is not hosted by a team itself, `server.get` says so
 (`selfHosted: false`, no limits) and `server.update` answers `not_self_hosted`. The dashboard
 shows the settings as the Server tab of Settings, on such a server only
 (`components/dashboard/dashboard-settings-server.tsx`): everybody sees them, the owner changes
@@ -4428,13 +4586,41 @@ five limits that stop something (`DASHBOARD_SERVER_LIMIT_IDS`): `transactional`,
 `contacts`, `domains` and `members`. `received`, `requests` and `storage` can still be given a
 number in `SERVER_PLAN_LIMITS`, where they are only shown.
 
-**Sending.** With `NEXTMAIL_API_KEY` it uses the platform, which is the first way of
-self-hosting. Without one, and with the engine's package installed, it starts the engine in the
-same process (`runEngine`) and hands the API its address and its first key, so nobody copies
-either. The engine's API stays on the machine. Its tracking links and its download links are
-public, so the server forwards the paths the engine names (`publicPaths`) to it. The engine's
-secret is made once and kept in `<data>/engine/secret`. With neither, sending is not connected
-and the product says so.
+**Sending.** There are two ways, and the owner of the server chooses between them in the
+dashboard, on the setup page or on the Server tab (`DashboardServerSending`): the platform with
+one of its API keys, or the engine on the server itself. That is his order of 2026-12-06: the
+platform "selected by default", the engine as the other choice.
+
+- **What decides.** A choice saved in the dashboard decides (`sending` in the server's
+  settings). While there is none, the settings the server started with do, as before: with
+  `NEXTMAIL_API_KEY` it uses the platform, without one and with the engine's package installed
+  it starts the engine, and with neither it cannot send and the product says so. A key in the
+  settings file that the dashboard has overruled is named in the log at every start
+  (`settings_overruled`), like the other two settings.
+- **The key.** `server.update` takes `sending` and `platformKey`. The key is asked about at
+  the platform before it is kept (`platformKeyRefused`: one `GET` of the workspace list, and a
+  401 or 403 means no), sealed with `AUTH_SECRET` like every other secret, and never returned:
+  `server.inspect` says only that one is saved. A platform that cannot be reached at that
+  moment does not stop the save.
+- **The engine.** The server starts it in the same process (`runEngine`) and hands the API its
+  address and its first key, so nobody copies either. The engine's API stays on the machine.
+  Its tracking links and its download links are public, so the server forwards the paths the
+  engine names (`publicPaths`) to it. The engine's secret is made once and kept in
+  `<data>/engine/secret`. It can be chosen only where its package is installed, which the form
+  says.
+- **The switch happens at once.** `apps/server` reads the choice at every start
+  (`instanceSending`, the one place the key is unsealed) and again the moment `server.update`
+  changes it (`instanceSendingChanged`): it starts or stops the engine, hands the API a new
+  environment over a new view of the same database, so that the store, the platform link and
+  the sign-in are all built again, and only then lets the answer and the next request through.
+  A way that cannot start leaves the server running without sending and writes
+  `sending_failed` to the log. Sessions are in the database and outlive the switch.
+- **Not once there are domains.** A domain is registered with one way of sending, with DNS
+  records of its own, and each workspace is linked to it (`platform_links`). So the way can
+  change only while no workspace of the server has a domain: `server.inspect` gives the count,
+  the form says so, and `server.update` refuses otherwise. A change frees the links of the way
+  that is left, so every workspace is linked again where the mail now goes. A new key for the
+  same way needs none of that.
 
 The server's own mail, which is sign-in codes and invitations, needs `MAIL_FROM`. On our cloud
 it leaves with the platform key of the product itself. On a server of one's own the domain of
@@ -4458,11 +4644,15 @@ a systemd service that runs as its own user and may bind port 25, a proxy entry 
 unit and a timer that copy Caddy's certificate to where the engine reads it for STARTTLS, and a
 wrapper, `<product>-server`, that adds `status`, `logs`, `start`, `stop`, `restart` and
 `upgrade` and runs every other command as the service user with the settings loaded.
-`deploy/install.sh https://mail.example.com you@example.com` is the one line for a new Debian or
+`deploy/install.sh https://mail.example.com` is the one line for a new Debian or
 Ubuntu server: it installs Caddy and Bun, makes the user and the folders, installs the two
-packages, runs `setup`, asks for the owner's password and starts everything. Run a second
+packages, runs `setup`, starts everything and ends with the address of the setup page and its
+code, which it asks the program for (`owner`). With an email as a second word and a terminal
+it asks for the owner's password instead, as it did before the setup page existed. Run a second
 time it keeps the settings, asks the program whether the server has its owner, and starts the
-service again so that what it just installed is what runs.
+service again so that what it just installed is what runs. `SETUP_CODE` in its environment is
+handed to `setup`, and a code that is too short or holds anything a shell could read stops it
+before it installs anything.
 
 Three things in those files were changed on 2026-12-06, when they first ran on Linux (below):
 
@@ -4481,36 +4671,38 @@ Three things in those files were changed on 2026-12-06, when they first ran on L
 
 **A cloud server, at its first boot.** The owner asked on 2026-12-05 for self-hosting "with one
 click on hetzner, digitalocean, and similar services". `deploy/cloud-init.sh` is the installer
-with one line added, `SERVER_URL=https://mail.example.com` on its third line, so it needs no
-arguments: a host that takes user data runs it once, as root, when the server starts for the
-first time. `bun run server:first-boot` in `apps/server` writes it from `install.sh`
+with two lines added, `SERVER_URL=https://mail.example.com` on its third line and `SETUP_CODE=`
+on its fourth, so it needs no arguments: a host that takes user data runs it once, as root,
+when the server starts for the first time. `bun run server:first-boot` in `apps/server` writes it from `install.sh`
 (`firstBootScript` in `src/lib/first-boot.ts`), and a test fails while the two differ. Nothing
 is fetched from an address of ours, on purpose: the repository's address was a guess until that
 day, and a first boot that downloads a script and runs it as root must not depend on a guess.
 What a person does:
 
-1. Change the address on line 3.
+1. Change the address on line 3, and write a setup code of their own on line 4: at least 12
+   letters or digits, which only they know.
 2. Give the file to the host as user data, in the form of its console or with its tool:
    `hcloud server create --name <name> --type <type> --image <image> --ssh-key <key> --user-data-from-file cloud-init.sh`,
    or `doctl compute droplet create <name> --image <image> --size <size> --ssh-keys <key> --user-data-file cloud-init.sh`.
    Both flags are from the hosts' own references, read on 2026-12-05.
 3. Point the name at the server. Caddy asks for the certificate again by itself until it gets one.
-4. Make the owner from a terminal, `ssh -t root@<server> <product>-server owner you@example.com`,
-   because nothing at a first boot can ask for a password. The server is already running then,
-   and a test makes the owner beside a running server.
+4. Open the address, where the setup page asks for that code and makes the owner. Nothing
+   needs a terminal any more. With line 4 left empty the server makes its own code, and
+   `ssh root@<server> <product>-server owner` prints the address with it.
 
 What happened is in `/var/log/cloud-init-output.log` on the server. It is not one click: no host
-has a link that carries user data, a marketplace entry needs a listing with the host, and the
-last step needs a terminal. What would remove that step is a setup code in the user data that
-the first visitor trades for the owner's account, which is not built and is the owner's call,
-since it opens a way to make an account without a password typed on the server.
+has a link that carries user data, and a marketplace entry needs a listing with the host. The
+setup code in the user data is what removed the terminal step, built on 2026-12-06 after the
+owner chose the setup screen. A code in user data can be read by whoever can read the server's
+metadata, which is the same people who could read a password there, and unlike a password it
+is of no use once the owner exists.
 
 A first boot has no terminal, no home folder and a package manager that is often busy, and the
 installer was written for none of the three. Since 2026-12-05 it sets `HOME` when there is none
 (Bun's own installer stops without one, after it has unpacked the program), tests the terminal
 by opening it (the old test passed with no terminal, and the script then stopped before it
 started the service), waits for `apt-get` and tries again, refuses the example address, starts
-the service whether or not an owner was made, and says how to make one. A wrong password no
+the service whether or not an owner was made, and says where the server is set up. A wrong password no
 longer stops it either. `INSTALL_ROOT` puts everything under another folder, which is how the
 tests run it.
 
@@ -4540,11 +4732,14 @@ tests run it.
   files are root's, and it sees two volumes and nothing else. `SERVER_NAME` is the one value
   the group needs: `SERVER_NAME=mail.example.com docker compose up -d --build`. An upgrade is
   the same command on a newer copy of the repository. The data, the secret and the proxy's
-  certificates are in named volumes and outlive the containers.
+  certificates are in named volumes and outlive the containers. `SETUP_CODE` beside
+  `SERVER_NAME` gives the setup page a code of one's own. Without it,
+  `docker compose exec <product> <command> owner` prints the address of the setup page with the
+  server's code, and the server's log has the same line (`setup_needed`).
 
 Checked, on one machine:
 
-- `bun test` in `apps/server` (35 tests): the settings, the database file and its migrations,
+- `bun test` in `apps/server` (42 tests): the settings, the database file and its migrations,
   the file folder, the API and the site on one address, a page made at build time served as
   itself with the empty shell for every other path, the owner made at setup signing in with
   a password and still there after a restart on the same folder and port, who owns the server
@@ -4557,7 +4752,26 @@ Checked, on one machine:
   folder: it reaches the line that starts the service, waits for a busy package manager and
   refuses the example address, and on a server that has its owner it starts the service again
   and says nothing about an owner. The certificate unit's line is run with two authorities and
-  with none. The stand-ins prove the order of the steps, not the steps.
+  with none. The stand-ins prove the order of the steps, not the steps. Since 2026-12-06 also:
+  a new server says where it is set up and with which code, the browser's request makes the
+  owner and names the workspace, the code is gone after that and after a restart, a code from
+  the settings is taken and a short one refused, the installer hands a code to `setup` and
+  refuses a weak one before it installs anything, the owner switches from the engine to the
+  platform and back while the server runs, the saved key is used after a restart and never
+  appears in the log, and a way that cannot start leaves the server up without sending.
+- `test/dashboard-setup.test.ts`, `test/dashboard-server-sending.test.ts` and
+  `test/dashboard-invitation-age.test.ts` in `apps/api` (17 tests): the setup request from a
+  wrong code to a second try, the limit on guessing, a key that is sealed, asked about at the
+  platform and never returned, the engine only where it is installed, no change of way while a
+  domain exists, the migration, and an invitation that is seven days old.
+- By hand on 2026-12-06, in headless Chrome against the built package on this machine, 24
+  checks, all passed: a visitor of a new server lands on `/setup`, a wrong code, an empty
+  company and a weak password are each named on their field, the link from the log fills the
+  code in, the account step is followed by the sending step with the platform chosen and the
+  engine said to be missing, a key the stand-in platform refuses is not kept and one it accepts
+  opens the dashboard in a workspace named after the company, the Server tab says how the
+  server sends and that a key is saved, there is no Billing tab, `/setup` then says the server
+  is set up, and a signed-out visitor gets the sign-in page. No page logged an error.
 - `test/dashboard-instance.test.ts` in `apps/api` (25 tests): passwords and changing one while
   signed in, closed sign-ups with an invitation, the limit on guessing, the self-hosted plan,
   the server's settings and who may change them, limits that reach workspaces that exist, the
@@ -4613,7 +4827,29 @@ Checked, on one machine:
   ended `delivered`. After the containers were removed and made again, the secret, the owner
   and the data were still there. Without the engine the same image started, said that sending
   and receiving are not connected, and listened on no mail port. The server's container held
-  about 100 MB of memory.
+  about 100 MB of memory. The commands of the guide were then run word for word, with the name
+  in a `.env` file beside `compose.yaml`.
+- By hand on 2026-12-07, on two new virtual servers of the same size, with the package built
+  that day and the engine as it was on 2026-11-29:
+  - Ubuntu 24.04, `install.sh` with an address only: 35 seconds, and it ended with the
+    address of the setup page and its code. In headless Chrome, 23 checks, all passed: the
+    page found by every visitor, a wrong code, an empty company and a weak password each
+    named, the link filling the code in, the sending step with the engine installed and
+    running, the engine kept, the workspace named after the company, the Server tab, no
+    Billing tab, `/setup` done afterwards. Then over the API: a password sign-in, the
+    `self_hosted` plan with sending and receiving connected through the engine, and a test
+    key whose email ended `delivered`. The log held `setup_needed` once and
+    `sending_changed` once.
+  - Debian 12, the first-boot file with an address on line 3 and a code of our own on line
+    4, run at the first boot with no terminal and no home folder: it ended with the setup
+    page and that code, the code was in the settings file, and the same 23 checks passed
+    with the code typed by hand in capitals with spaces. No terminal was opened on either
+    server.
+- **Building the image needs far more memory than running it.** The build of the web app
+  peaked at about 4.3 GB. In the 4 GB machine one build of three was killed for it, and with
+  4 GB of swap added the next one passed in a minute and a half. So a server of the smallest
+  size the site names can run the image and cannot build it: it needs an image that was built
+  elsewhere.
 - The same tests cover the start script of the container: it parses in `sh`
   and `bash`, makes a secret once and hands the same one to a later command, writes none when
   one is given, and copies the newest of two certificates with its own key. The image and the
@@ -4627,17 +4863,28 @@ Not proven, or not built:
   itself are still untried. `upgrade` took a newer version from the stand-in, and needs the
   packages to be published before it can take one from npm.
 - **No image is published.** The image is built from the repository, so the group of
-  containers starts for whoever has the source, and the repository is not public yet. Which
-  registry an image is pulled from, and under which name, is the owner's to choose.
-- **A forgotten password is the operator's to reset**, with `password <email>` on the server.
-  Nothing emails a reset, and an account that signs in by code cannot give itself a password.
+  containers starts for whoever has the source and about 5 GB of memory to build it with, and
+  the repository is not public yet. Which registry an image is pulled from, and under which
+  name, is the owner's to choose. Until there is one, the Docker way is for a large machine.
+- **A forgotten password on a server that sends no mail is the operator's to reset**, with
+  `password <email>` on the server. Once the server sends its own mail (`MAIL_FROM`), the
+  sign-in page offers a link by email (Signing in, A forgotten password), built on 2026-12-06.
+  No run has mailed that link through a real engine yet: the tests take it from a stand-in for
+  the mail port.
 - **An invitation link does not prove an address.** Whoever the owner hands a link to becomes
   that address on the server. That is why only the owner is given links.
-- **The Billing tab is still shown on such a server**, with plans nobody can buy there. The
-  Usage tab and the sidebar card point at the Server tab instead.
-- **An invitation never expires for someone who signs in.** The seven days hold for a link.
-  `acceptInvitations` takes any waiting invitation of the address, however old, as it always
-  did.
+- **`server.inspect` is not in the SDK, the command line or the tools.** How the server sends
+  is read by a signed-in person only, because adding a method to what the published packages
+  offer is a new minor version of all three, and that is the release's to schedule
+  (Releasing). Until then it is the one read that only the dashboard has.
+- **A key of another account of the platform is not noticed.** A new key for the same way is
+  taken as the same account. Workspaces that were linked under the old account keep their old
+  links, so a move to another account means removing the domains first, like a change of way.
+
+Closed on 2026-12-06: the Billing tab is not shown on such a server any more
+(`dashboardSettingsTabs`), and an invitation that is seven days old no longer admits someone
+who signs in by code, on a closed server or an open one (`invitationOpen` in
+`lib/dashboard/membership.ts`, which the request for a code and `acceptInvitations` both ask).
 - **The names and where the install line lives** are the owner's. The licence is MIT: `LICENSE`
   at the root and in the public repository `opensendhq/opensend`, his choice of 2026-12-06.
 

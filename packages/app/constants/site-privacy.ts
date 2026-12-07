@@ -2,6 +2,7 @@ import { DASHBOARD_INBOUND_BODY_MAX } from '@repo/api/constants/dashboard-platfo
 import { DASHBOARD_HOUSEKEEPING } from '@repo/api/constants/dashboard-emails'
 import { DASHBOARD_COLLECTIONS } from '@repo/api/constants/dashboard-sets'
 import { DASHBOARD_SESSION_SECONDS } from '@repo/api/constants/dashboard'
+import { DASHBOARD_TWO_FACTOR_PENDING_MINUTES } from '@repo/api/constants/dashboard-two-factor'
 import { DASHBOARD_CHATS_KEPT } from '@repo/api/constants/dashboard-ask'
 import type { SiteLegalSection } from '@/types/interfaces/site-legal'
 import { SITE_MS_PER_DAY, SITE_MS_PER_HOUR } from '@/constants/site'
@@ -83,6 +84,7 @@ export const sitePrivacySections = (): SiteLegalSection[] => [
         }),
         m['site.privacy.cookiesSignedIn'](),
         m['site.privacy.cookiesState'](),
+        m['site.privacy.cookiesTwoFactor']({ minutes: DASHBOARD_TWO_FACTOR_PENDING_MINUTES }),
       ),
       docsText(m['site.privacy.cookiesStorage']()),
       docsText(m['site.privacy.cookiesNone']()),
@@ -109,6 +111,7 @@ export const sitePrivacySections = (): SiteLegalSection[] => [
         m['site.privacy.accountSession'](),
         m['site.privacy.accountProvider'](),
         m['site.privacy.accountCode'](),
+        m['site.privacy.accountTwoFactor'](),
       ),
       docsText(m['site.privacy.accountPassword']()),
       docsText(m['site.privacy.accountWhy']()),

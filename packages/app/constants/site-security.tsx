@@ -35,6 +35,10 @@ import {
 } from '@repo/api/constants/dashboard'
 import { DASHBOARD_SEAL_CIPHER, DASHBOARD_SEAL_KEY_BITS } from '@repo/api/constants/dashboard-platform'
 import {
+  DASHBOARD_BACKUP_CODE_COUNT,
+  DASHBOARD_TWO_FACTOR_ATTEMPTS,
+} from '@repo/api/constants/dashboard-two-factor'
+import {
   DASHBOARD_ERROR_CODES,
   DASHBOARD_KEY_ACCESS,
   DASHBOARD_MEMBER_ROLES,
@@ -206,6 +210,11 @@ export const SITE_SECURITY_CODE_FACTS = (): PropertyListItem[] => [
     id: 'password',
     label: m['site.security.signInPassword'](),
     value: m['site.security.signInNone'](),
+  },
+  {
+    id: 'second',
+    label: m['site.security.signInSecond'](),
+    value: m['site.security.signInSecondValue'](),
   },
 ]
 
@@ -426,6 +435,11 @@ export const SITE_SECURITY_RULES: SiteSecurityRule[] = [
     file: 'apps/api/src/lib/dashboard/workspace-close.ts',
   },
   {
+    id: 'two-factor',
+    rule: () => m['site.security.ruleTwoFactor'](),
+    file: 'apps/api/src/lib/dashboard/identity.ts',
+  },
+  {
     id: 'logs',
     rule: () => m['site.security.ruleLogs'](),
     file: 'apps/api/src/routes/dashboard-group.ts',
@@ -452,6 +466,13 @@ export const SITE_SECURITY_QUESTIONS = (): FaqEntry[] => [
   {
     q: m['site.security.passwordQ'](),
     a: m['site.security.passwordA']({ guesses: DASHBOARD_CODE_ATTEMPTS }),
+  },
+  {
+    q: m['site.security.twoFactorQ'](),
+    a: m['site.security.twoFactorA']({
+      codes: DASHBOARD_BACKUP_CODE_COUNT,
+      attempts: DASHBOARD_TWO_FACTOR_ATTEMPTS,
+    }),
   },
   { q: m['site.security.leakedQ'](), a: m['site.security.leakedA']() },
   { q: m['site.security.leftQ'](), a: m['site.security.leftA']() },

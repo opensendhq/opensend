@@ -1,4 +1,8 @@
 import { DASHBOARD_AUTH_SECRET_MIN, DASHBOARD_LIMIT_IDS } from '@repo/api/constants/dashboard'
+import {
+  DASHBOARD_SETUP_CODE_MIN,
+  dashboardSetupCodeFits,
+} from '@repo/api/constants/dashboard-host'
 import { dashboardPlanLimitsOf } from '@repo/api/constants/dashboard-plans'
 import { DASHBOARD_SIGN_UPS } from '@repo/api/constants/dashboard-sets'
 import type { DashboardEnv } from '@repo/api/types/interfaces/dashboard'
@@ -70,6 +74,11 @@ export const readServerSettings = (env: ServerEnv): ServerSettingsResult => {
     problems.push(SERVER_PROBLEMS.notLimits(SERVER_ENV.PLAN_LIMITS, unread, known))
   }
 
+  const setupCode = text(SERVER_ENV.SETUP_CODE)
+  if (setupCode && !dashboardSetupCodeFits(setupCode)) {
+    problems.push(SERVER_PROBLEMS.notCode(SERVER_ENV.SETUP_CODE, DASHBOARD_SETUP_CODE_MIN))
+  }
+
   const passed: DashboardEnv = {}
   for (const name of SERVER_PASSED_ENV) {
     const value = text(name)
@@ -94,6 +103,7 @@ export const readServerSettings = (env: ServerEnv): ServerSettingsResult => {
       signUps,
       signUpsGiven: text(SERVER_ENV.SIGN_UPS) !== '',
       planLimits,
+      setupCode: setupCode || null,
       passed,
       engineEnv,
     },

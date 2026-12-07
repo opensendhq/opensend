@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
 SERVER_URL=https://mail.example.com
+SETUP_CODE=
 
 set -euo pipefail
 
@@ -9,6 +10,7 @@ SERVER_PACKAGE="${SERVER_PACKAGE:-@open-send/server}"
 ENGINE_PACKAGE="${ENGINE_PACKAGE:-@nextmail/engine}"
 URL="${1:-${SERVER_URL:-}}"
 EMAIL="${2:-${OWNER_EMAIL:-}}"
+CODE="${SETUP_CODE:-}"
 ROOT="${INSTALL_ROOT:-}"
 
 APP_DIR="$ROOT/opt/$NAME"
@@ -42,8 +44,13 @@ case "$URL" in
   https://example.com | https://*.example.com | https://*.example.com/)
     die "Put your own address in place of the example, such as https://mail.your-domain.com" ;;
   https://*.*) ;;
-  *) die "Say where people will open it: install.sh https://mail.example.com you@example.com" ;;
+  *) die "Say where people will open it: install.sh https://mail.example.com" ;;
 esac
+case "$CODE" in
+  *[!A-Za-z0-9._-]*) die "The setup code may hold letters, digits, dashes, dots and underscores, and nothing else." ;;
+esac
+PLAIN="${CODE//-/}"
+[ -z "$CODE" ] || [ "${#PLAIN}" -ge 12 ] || die "The setup code needs at least 12 letters or digits."
 
 say "installing what it needs"
 packages update -qq
@@ -74,7 +81,7 @@ cd "$APP_DIR"
 "$BUN" add "$SERVER_PACKAGE" "$ENGINE_PACKAGE"
 
 say "writing the settings, the service and the proxy entry"
-"$BUN" "$APP_DIR/node_modules/.bin/$NAME-server" setup --url "$URL" ${ROOT:+--root "$ROOT"}
+"$BUN" "$APP_DIR/node_modules/.bin/$NAME-server" setup --url "$URL" ${CODE:+--setup-code "$CODE"} ${ROOT:+--root "$ROOT"}
 
 grep -qF "import $SETTINGS_DIR/Caddyfile" "$CADDYFILE" 2>/dev/null ||
   printf '\nimport %s/Caddyfile\n' "$SETTINGS_DIR" >>"$CADDYFILE"
@@ -113,7 +120,9 @@ systemctl enable "$NAME"
 systemctl restart "$NAME"
 
 say "it is running at $URL"
-[ "$OWNED" = yes ] ||
-  say "nobody owns it yet. Make that account from a terminal: $NAME-server owner ${EMAIL:-you@example.com}"
+if [ "$OWNED" = no ]; then
+  say "nobody owns it yet"
+  { "$COMMAND" owner 2>/dev/null || true; } | tail -n +2 | while IFS= read -r LINE; do say "$LINE"; done
+fi
 say "next: open port 25 both ways, give this address a PTR record, and add your domain in the dashboard"
 say "commands: $NAME-server status | logs | restart | upgrade | owner <email> | password <email>"

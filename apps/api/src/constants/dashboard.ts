@@ -207,6 +207,7 @@ export const DASHBOARD_SEARCH_FIELDS: Record<DashboardCollection, readonly strin
   [DASHBOARD_COLLECTIONS.SERVER]: [],
   [DASHBOARD_COLLECTIONS.SANDBOX_RUNS]: [],
   [DASHBOARD_COLLECTIONS.OAUTH_GRANTS]: [],
+  [DASHBOARD_COLLECTIONS.TWO_FACTORS]: [],
 }
 
 export const DASHBOARD_ERROR_STATUS: Record<DashboardErrorCode, number> = {

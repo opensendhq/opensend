@@ -172,6 +172,7 @@ export const inviteMember = async (
     invitedBy: context.actor.name,
     invitedAt: now,
     lastActiveAt: null,
+    twoFactor: false,
   })
   await mailInvitation(context, email)
   return memberViewFor(context, invited, await handsOutLinks(context))

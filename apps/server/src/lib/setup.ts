@@ -1,9 +1,14 @@
+import {
+  DASHBOARD_SETUP_CODE_MIN,
+  dashboardSetupCodeFits,
+} from '@repo/api/constants/dashboard-host'
 import { randomBytes } from 'node:crypto'
 import { chmodSync, existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import {
   SERVER_COMMAND_NAME,
   SERVER_SERVICE_NAME,
+  SERVER_SETUP_CODE_FLAG,
   SERVER_SETUP_FRESH_SUFFIX,
   SERVER_SETUP_HTTPS,
   SERVER_SETUP_KEPT,
@@ -32,11 +37,15 @@ const publicHostOf = (value: string): string | null => {
   return plain && named && !parsed.username ? parsed.hostname : null
 }
 
-export const setupFiles = (url: string, secret: string): ServerSetupFile[] | null => {
+export const setupFiles = (
+  url: string,
+  secret: string,
+  setupCode: string | null = null,
+): ServerSetupFile[] | null => {
   const host = publicHostOf(url)
   if (!host) return null
   const paths = serverSystemPaths(SERVER_SERVICE_NAME, SERVER_COMMAND_NAME)
-  const input = { url: new URL(url).origin, secret }
+  const input = { url: new URL(url).origin, secret, setupCode }
   const shown = SERVER_SETUP_PUBLIC_MODE
   return [
     {
@@ -58,9 +67,18 @@ export const setupFiles = (url: string, secret: string): ServerSetupFile[] | nul
   ]
 }
 
-export const runSetup = (url: string | undefined, root: string): ServerSetupResult => {
+export const runSetup = (
+  url: string | undefined,
+  root: string,
+  setupCode?: string,
+): ServerSetupResult => {
   if (!url) return { done: false, lines: [SERVER_SETUP_PROBLEMS.noUrl(SERVER_SETUP_URL_FLAG)] }
-  const files = setupFiles(url, randomBytes(SERVER_SETUP_SECRET_BYTES).toString('hex'))
+  if (setupCode !== undefined && !dashboardSetupCodeFits(setupCode)) {
+    const problem = SERVER_SETUP_PROBLEMS.notCode(SERVER_SETUP_CODE_FLAG, DASHBOARD_SETUP_CODE_MIN)
+    return { done: false, lines: [problem] }
+  }
+  const secret = randomBytes(SERVER_SETUP_SECRET_BYTES).toString('hex')
+  const files = setupFiles(url, secret, setupCode ?? null)
   if (!files) return { done: false, lines: [SERVER_SETUP_PROBLEMS.notHttps(url)] }
   const lines: string[] = []
   for (const file of files) {

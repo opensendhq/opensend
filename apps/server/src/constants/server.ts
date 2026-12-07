@@ -1,7 +1,7 @@
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { APP_SLUG } from '@repo/api/constants/app-config'
 import { DASHBOARD_SIGN_UPS } from '@repo/api/constants/dashboard-sets'
-import { PRODUCT_SLUG } from '@repo/api/constants/product-config'
+import { PRODUCT_SERVER_COMMAND, PRODUCT_SLUG } from '@repo/api/constants/product-config'
 import type { DashboardEnv } from '@repo/api/types/interfaces/dashboard'
 import type {
   ServerCommands,
@@ -12,7 +12,7 @@ import type {
   ServerSendings,
   ServerSwitches,
 } from '#server/types/interfaces/server'
-import type { ServerSwitch } from '#server/types/types/server'
+import type { ServerHostFacts, ServerSwitch } from '#server/types/types/server'
 
 export const SERVER_ENV: ServerEnvNames = {
   URL: 'SERVER_URL',
@@ -23,6 +23,7 @@ export const SERVER_ENV: ServerEnvNames = {
   ENGINE: 'SERVER_ENGINE',
   SIGN_UPS: 'SERVER_SIGN_UPS',
   PLAN_LIMITS: 'SERVER_PLAN_LIMITS',
+  SETUP_CODE: 'SERVER_SETUP_CODE',
   AUTH_SECRET: 'AUTH_SECRET',
 }
 
@@ -43,6 +44,8 @@ export const SERVER_LOG_LEVELS: ServerLogLevels = {
   ERROR: 'error',
 }
 
+export const SERVER_HOST_IDLE: ServerHostFacts = { engine: false, running: null }
+
 export const SERVER_DEFAULT_HOST: string = '127.0.0.1'
 
 export const SERVER_DEFAULT_PORT: number = 3000
@@ -59,6 +62,7 @@ export const SERVER_COMMANDS: ServerCommands = {
   START: 'start',
   OWNER: 'owner',
   PASSWORD: 'password',
+  TWO_FACTOR: 'two-factor',
   SETUP: 'setup',
   HELP: 'help',
   VERSION: 'version',
@@ -87,8 +91,12 @@ export const SERVER_OWNER_MADE: string =
 export const SERVER_OWNER_HANDED: string =
   'That account owns this server now. Its password is unchanged: the password command changes it.'
 
-export const SERVER_OWNER_NONE: string =
-  'Nobody owns this server yet. Make that account with: owner <email>'
+export const SERVER_OWNER_NONE: string = 'Nobody owns this server yet.'
+
+export const SERVER_OWNER_BY_COMMAND: string = `Or make that account here with: ${PRODUCT_SERVER_COMMAND} owner <email>`
+
+export const serverSetupAt = (url: string, code: string): string =>
+  `Set it up in a browser at ${url} (the setup code is ${code})`
 
 export const serverOwnerIs = (email: string): string => `${email} owns this server.`
 
@@ -101,13 +109,20 @@ export const SERVER_OVERRULED: string =
 export const SERVER_PASSWORD_SET: string =
   'The password is set, and every session of that account is signed out.'
 
+export const SERVER_TWO_FACTOR_OFF: string =
+  'Two-factor authentication is off for that account, and every session of it is signed out. It can set it up again on its profile page.'
+
+export const SERVER_TWO_FACTOR_WAS_OFF: string =
+  'That account has no two-factor authentication. Nothing was changed.'
+
 export const SERVER_UNKNOWN_COMMAND: string = 'That is not a command.'
 
 export const SERVER_USAGE: string[] = [
   'start             start the server and run until it is stopped (the default)',
-  'owner             say who owns the server',
+  'owner             say who owns the server, or how to set it up while nobody does',
   'owner <email>     make the account that owns the server, or hand the server to an account',
   'password <email>  give an account a new password',
+  'two-factor <email>  turn two-factor authentication off for an account that lost its app and its backup codes',
   'setup --url <address>  write the settings, the service and the proxy entry of a Linux server',
   'version           show the version',
   'help              show this text',
@@ -160,6 +175,8 @@ export const SERVER_PASSED_ENV: (keyof DashboardEnv)[] = [
   'TURNSTILE_SITE_KEY',
   'TURNSTILE_SECRET_KEY',
 ]
+
+export const SERVER_PLATFORM_KEY_ENV: keyof DashboardEnv = 'NEXTMAIL_API_KEY'
 
 export const SERVER_ENGINE_ENV_PREFIX: string = 'ENGINE_'
 
@@ -254,4 +271,6 @@ export const SERVER_PROBLEMS: ServerProblems = {
     `${variable} is "${value}", and it must be one of: ${members.join(', ')}.`,
   notLimits: (variable, unread, known) =>
     `${variable} cannot be read at: ${unread.join(', ')}. Write it as name=number, with names from: ${known.join(', ')}.`,
+  notCode: (variable, min) =>
+    `${variable} must be at least ${min} letters or digits, with nothing but dashes, dots and underscores between them. Whoever has it makes the account that owns the server.`,
 }

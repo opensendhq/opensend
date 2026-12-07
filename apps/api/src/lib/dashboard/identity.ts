@@ -12,6 +12,10 @@ import {
 } from '#api/constants/dashboard'
 import { DASHBOARD_TEST_KEY_SCOPES } from '#api/constants/dashboard-sandbox'
 import {
+  DASHBOARD_LOCKED_SCOPES,
+  DASHBOARD_TWO_FACTOR_LOCK,
+} from '#api/constants/dashboard-two-factor'
+import {
   DASHBOARD_ACTOR_KINDS,
   DASHBOARD_COLLECTIONS,
   DASHBOARD_MODES,
@@ -63,6 +67,11 @@ const keyActor = async (
   }
 }
 
+const requiresTwoFactor = async (store: DashboardStore, workspaceId: string): Promise<boolean> => {
+  const workspace = await store.get(DASHBOARD_COLLECTIONS.WORKSPACES, workspaceId, workspaceId)
+  return workspace?.requireTwoFactor === true
+}
+
 const sessionActor = async (
   request: Request,
   auth: DashboardAuth,
@@ -77,12 +86,16 @@ const sessionActor = async (
   const member = memberships.find((entry) => entry.workspaceId === wanted) ?? memberships[0]
   if (!member) return null
   const now = ports.now()
-  if (now - (member.lastActiveAt ?? 0) > DASHBOARD_ACTIVE_STAMP_MS) {
+  const twoFactor = user.twoFactor === true
+  const idle = now - (member.lastActiveAt ?? 0) > DASHBOARD_ACTIVE_STAMP_MS
+  const drifted = (member.twoFactor ?? false) !== twoFactor
+  if (idle || drifted) {
     await store.adjust(DASHBOARD_COLLECTIONS.MEMBERS, member.workspaceId, member.id, {
       at: now,
-      set: { lastActiveAt: now },
+      set: { ...(idle ? { lastActiveAt: now } : {}), ...(drifted ? { twoFactor } : {}) },
     })
   }
+  const locked = twoFactor ? false : await requiresTwoFactor(store, member.workspaceId)
   return {
     kind: DASHBOARD_ACTOR_KINDS.SESSION,
     workspaceId: member.workspaceId,
@@ -92,9 +105,11 @@ const sessionActor = async (
     email: user.email,
     image: user.image,
     role: member.role,
-    scopes: DASHBOARD_ROLE_SCOPES[member.role],
+    scopes: locked ? DASHBOARD_LOCKED_SCOPES : DASHBOARD_ROLE_SCOPES[member.role],
     domainId: null,
     mode: DASHBOARD_MODES.LIVE,
+    twoFactor,
+    locked: locked ? DASHBOARD_TWO_FACTOR_LOCK : null,
   }
 }
 

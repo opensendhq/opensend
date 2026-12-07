@@ -10,6 +10,7 @@ import type { DashboardInvitationDetails } from '@repo/api/types/interfaces/dash
 export const DASHBOARD_SIGN_IN_STEPS: DashboardSignInSteps = {
   EMAIL: 'email',
   CODE: 'code',
+  SECOND: 'second',
 }
 
 export const DASHBOARD_SIGN_IN_TITLE: string = 'Sign in or sign up'
@@ -22,6 +23,39 @@ export const DASHBOARD_SIGN_IN_DESCRIPTION: string =
   'Use Google, GitHub or your email. A new address gets a workspace of its own.'
 
 export const DASHBOARD_SIGN_IN_CODE_TITLE: string = 'Enter the code'
+
+export const DASHBOARD_SIGN_IN_SECOND_TITLE: string = 'Two-factor authentication'
+
+export const dashboardSignInSecondDescription = (account: string): string =>
+  account
+    ? `Enter the code from your authenticator app for ${account}.`
+    : 'Enter the code from your authenticator app.'
+
+export const dashboardSignInBackupDescription = (account: string): string =>
+  account ? `Enter one of the backup codes of ${account}.` : 'Enter one of your backup codes.'
+
+export const DASHBOARD_SIGN_IN_SECOND_LABEL: string = 'Code from your authenticator app'
+
+export const DASHBOARD_SIGN_IN_BACKUP_LABEL: string = 'Backup code'
+
+export const DASHBOARD_SIGN_IN_BACKUP_PLACEHOLDER: string = 'xxxxx-xxxxx'
+
+export const DASHBOARD_SIGN_IN_USE_BACKUP: string = 'Use a backup code'
+
+export const DASHBOARD_SIGN_IN_USE_APP: string = 'Use the app instead'
+
+export const DASHBOARD_SIGN_IN_ANOTHER_ACCOUNT: string = 'Another account'
+
+export const DASHBOARD_SIGN_IN_SECOND_EXPIRED: string = 'That sign-in took too long. Start again.'
+
+export const DASHBOARD_SIGN_IN_EXPIRED_REFUSALS: string[] = ['two_factor_expired', '401']
+
+export const DASHBOARD_SIGN_IN_LOST: string =
+  'No app and no backup code left? Only support can turn two-factor authentication off for you.'
+
+export const DASHBOARD_SIGN_IN_CHECKING_TITLE: string = 'One moment'
+
+export const DASHBOARD_SIGN_IN_CHECKING_DESCRIPTION: string = 'Checking where your sign-in stands.'
 
 export const DASHBOARD_SIGN_IN_PROVIDERS: DashboardSignInProviderEntry[] = [
   {

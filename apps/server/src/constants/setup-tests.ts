@@ -108,6 +108,30 @@ export const SETUP_TEST_STUB_OWNED: string = [
   '',
 ].join('\n')
 
+export const SETUP_TEST_SETUP_LINE: string =
+  'Set it up in a browser at https://mail.acme.test/setup?code=1a2b-3c4d-5e6f-7a8b (the setup code is 1a2b-3c4d-5e6f-7a8b)'
+
+export const SETUP_TEST_COMMAND_LINE: string = 'Or make that account here with a command'
+
+export const SETUP_TEST_STUB_UNOWNED: string = [
+  '#!/bin/sh',
+  'echo "Nobody owns this server yet."',
+  `echo "${SETUP_TEST_SETUP_LINE}"`,
+  `echo "${SETUP_TEST_COMMAND_LINE}"`,
+  'exit 1',
+  '',
+].join('\n')
+
+export const SETUP_TEST_OWN_CODE: string = 'Blue-Kettle-Harbor-42'
+
+export const SETUP_TEST_SHORT_CODE: string = 'too-short'
+
+export const SETUP_TEST_UNSAFE_CODE: string = 'a phrase; with a shell in it'
+
+export const SETUP_TEST_CODE_REFUSALS: string[] = ['at least 12', 'nothing else']
+
+export const SETUP_TEST_CODE_VARIABLE: string = 'SETUP_CODE'
+
 export const SETUP_TEST_STUB_COPY: string = ['#!/bin/sh', 'shift 6', 'cp "$1" "$2"', ''].join('\n')
 
 export const SETUP_TEST_COPY_COMMAND: string = 'install'
@@ -159,6 +183,8 @@ export const CONTAINER_TEST_CERTIFICATE_WORDS: string[] = [
 ]
 
 export const CONTAINER_TEST_NAME_REFUSAL: string = 'host name'
+
+export const CONTAINER_TEST_SETUP_CODE: string = '${SETUP_CODE:-}'
 
 export const SETUP_TEST_UNIT_START: string = "ExecStart=/bin/sh -c '"
 

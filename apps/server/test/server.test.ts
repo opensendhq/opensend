@@ -1,4 +1,6 @@
 import { API_PATHS } from '@repo/api/constants/api-paths'
+import { totpCodeAt, totpStepAt } from '@repo/api/lib/dashboard/totp'
+import type { DashboardTwoFactorSetup } from '@repo/api/types/interfaces/dashboard-two-factor'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { afterEach, describe, expect, test } from 'bun:test'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -15,16 +17,21 @@ import {
   SERVER_ENV,
   SERVER_FILES_DIR,
   SERVER_FORWARDED_HEADER,
+  SERVER_OWNER_BY_COMMAND,
   SERVER_OWNER_HANDED,
   SERVER_OWNER_MADE,
   SERVER_OWNER_NONE,
   SERVER_PASSWORD_SET,
+  SERVER_PLATFORM_KEY_ENV,
+  SERVER_TWO_FACTOR_OFF,
+  SERVER_TWO_FACTOR_WAS_OFF,
   SERVER_PRIVATE_FILE_MODE,
   SERVER_SENDINGS,
   SERVER_SITE_FALLBACK,
   SERVER_SITE_INDEX,
   SERVER_UNKNOWN_ADDRESS,
   serverOwnerIs,
+  serverSetupAt,
 } from '#server/constants/server'
 import { SERVER_TEST_PATHS } from '#server/constants/server-test-paths'
 import {
@@ -33,6 +40,7 @@ import {
   SERVER_TEST_ASSETS_DIR,
   SERVER_TEST_BROKEN,
   SERVER_TEST_BROKEN_NAMES,
+  SERVER_TEST_COMPANY,
   SERVER_TEST_DOMAIN,
   SERVER_TEST_EMAIL,
   SERVER_TEST_ENGINE_FAILURE,
@@ -53,6 +61,7 @@ import {
   SERVER_TEST_MINIMAL_URL,
   SERVER_TEST_NEAREST,
   SERVER_TEST_NEXT_PASSWORD,
+  SERVER_TEST_OWN_SETUP_CODE,
   SERVER_TEST_PASSWORD,
   SERVER_TEST_PLAN_LIMITS,
   SERVER_TEST_PLATFORM_KEY,
@@ -62,6 +71,8 @@ import {
   SERVER_TEST_SECRET_TEXT,
   SERVER_TEST_SHELL,
   SERVER_TEST_SETTINGS,
+  SERVER_TEST_SETUP_ADDRESS,
+  SERVER_TEST_SETUP_CODE,
   SERVER_TEST_TEMP_PREFIX,
   SERVER_TEST_TOKEN_PARAM,
   SERVER_TEST_STRANGER,
@@ -70,7 +81,13 @@ import {
 } from '#server/constants/server-tests'
 import { folderBucket } from '#server/lib/bucket'
 import { applyMigrations, migrationsFolder, openServerDatabase } from '#server/lib/database'
-import { changePassword, hasAccount, makeOwner, shownOwner } from '#server/lib/owner'
+import {
+  changePassword,
+  hasAccount,
+  makeOwner,
+  shownOwner,
+  turnOffTwoFactor,
+} from '#server/lib/owner'
 import { clientAddress, startServer } from '#server/lib/server'
 import { readServerSettings } from '#server/lib/settings'
 import type {
@@ -235,6 +252,7 @@ describe('reading the settings', () => {
       signUps: 'closed',
       signUpsGiven: false,
       planLimits: '',
+      setupCode: null,
       passed: {
         AUTH_SECRET: SERVER_TEST_MINIMAL.AUTH_SECRET,
         MAIL_FROM: SERVER_TEST_MINIMAL.MAIL_FROM,
@@ -361,10 +379,12 @@ describe('the server', () => {
     const weak = await makeOwner(settingsFor(dataDir), SERVER_TEST_EMAIL, SERVER_TEST_WEAK_PASSWORD)
     expect(weak.done).toBe(false)
     expect(weak.lines.length).toBeGreaterThan(0)
-    expect(await shownOwner(settingsFor(dataDir))).toEqual({
-      done: false,
-      lines: [SERVER_OWNER_NONE],
-    })
+    const unowned = await shownOwner(settingsFor(dataDir))
+    expect(unowned.done).toBe(false)
+    expect(unowned.lines).toHaveLength(3)
+    expect(unowned.lines[0]).toBe(SERVER_OWNER_NONE)
+    expect(unowned.lines[1]).toContain(` ${SERVER_TEST_SETUP_ADDRESS}`)
+    expect(unowned.lines[2]).toBe(SERVER_OWNER_BY_COMMAND)
     expect(await makeOwner(settingsFor(dataDir), SERVER_TEST_EMAIL, SERVER_TEST_PASSWORD)).toEqual({
       done: true,
       lines: [SERVER_OWNER_MADE],
@@ -421,6 +441,70 @@ describe('the server', () => {
     expect(account.status).toBe(200)
     expect(JSON.stringify(account.body)).toContain(SERVER_TEST_EMAIL)
     expect((await browser.call('GET', API_PATHS.DASHBOARD_WORKSPACE)).status).toBe(200)
+  })
+
+  test('says where a new server is set up and with which code, and the browser makes its owner there', async () => {
+    const dataDir = join(folder(), 'data')
+    const first = await started(settingsFor(dataDir))
+    const code = first.setupCode ?? ''
+    expect(code).toMatch(SERVER_TEST_SETUP_CODE)
+    expect(logged.filter((entry) => entry.event === 'setup_needed').map((entry) => entry.fields)).toEqual([
+      { open: `${SERVER_TEST_SETUP_ADDRESS}${code}`, code },
+    ])
+    expect((await shownOwner(settingsFor(dataDir))).lines[1]).toBe(
+      serverSetupAt(`${SERVER_TEST_SETUP_ADDRESS}${code}`, code),
+    )
+
+    const browser = browserOf(first)
+    expect((await browser.call('GET', API_PATHS.DASHBOARD_SIGN_IN_SETUP)).body).toEqual({ needed: true })
+    const setUp = (given: string): Promise<ServerTestAnswer> =>
+      browser.call('POST', API_PATHS.DASHBOARD_SIGN_IN_SETUP, {
+        code: given,
+        company: SERVER_TEST_COMPANY,
+        email: SERVER_TEST_EMAIL,
+        password: SERVER_TEST_PASSWORD,
+      })
+    expect((await setUp(SERVER_TEST_OWN_SETUP_CODE)).status).toBe(403)
+    expect((await setUp(code)).status).toBe(201)
+    expect((await browser.call('GET', API_PATHS.DASHBOARD_SIGN_IN_SETUP)).body).toEqual({ needed: false })
+    await browser.signIn(SERVER_TEST_EMAIL)
+    const workspace = await browser.call('GET', API_PATHS.DASHBOARD_WORKSPACE)
+    expect(JSON.stringify(workspace.body)).toContain(SERVER_TEST_COMPANY)
+    expect(await shownOwner(settingsFor(dataDir))).toEqual({
+      done: true,
+      lines: [serverOwnerIs(SERVER_TEST_EMAIL)],
+    })
+    expect((await setUp(code)).status).toBe(409)
+    await stopped(first)
+
+    logged.length = 0
+    const second = await started(settingsFor(dataDir))
+    expect(second.setupCode).toBeNull()
+    expect(logged.filter((entry) => entry.event === 'setup_needed')).toEqual([])
+  })
+
+  test('takes the setup code its settings give, as a first boot does, and refuses one that is too short', async () => {
+    const settings = settingsFor(join(folder(), 'data'), {
+      [SERVER_ENV.SETUP_CODE]: SERVER_TEST_OWN_SETUP_CODE,
+    })
+    const server = await started(settings)
+    expect(server.setupCode).toBe(SERVER_TEST_OWN_SETUP_CODE)
+    const made = await browserOf(server).call('POST', API_PATHS.DASHBOARD_SIGN_IN_SETUP, {
+      code: SERVER_TEST_OWN_SETUP_CODE.toLowerCase(),
+      company: SERVER_TEST_COMPANY,
+      email: SERVER_TEST_EMAIL,
+      password: SERVER_TEST_PASSWORD,
+    })
+    expect(made.status).toBe(201)
+
+    const short = readServerSettings({ ...SERVER_TEST_SETTINGS, [SERVER_ENV.SETUP_CODE]: 'abc-123' })
+    expect(short.settings).toBeNull()
+    expect(short.problems.join(' ')).toContain(SERVER_ENV.SETUP_CODE)
+    const spaced = readServerSettings({
+      ...SERVER_TEST_SETTINGS,
+      [SERVER_ENV.SETUP_CODE]: 'a phrase with spaces in it',
+    })
+    expect(spaced.settings).toBeNull()
   })
 
   test('takes the client address from the proxy in front of it, and from nobody else', () => {
@@ -490,6 +574,46 @@ describe('a server of one\'s own', () => {
       password: SERVER_TEST_NEXT_PASSWORD,
     })
     expect(fresh.status).toBe(200)
+  })
+
+  test('asks an owner who has two-factor for the code after the password, and the command turns it off', async () => {
+    const settings = settingsFor(join(folder(), 'data'))
+    await makeOwner(settings, SERVER_TEST_EMAIL, SERVER_TEST_PASSWORD)
+    expect((await turnOffTwoFactor(settings, SERVER_TEST_STRANGER)).done).toBe(false)
+    expect(await turnOffTwoFactor(settings, SERVER_TEST_EMAIL)).toEqual({
+      done: true,
+      lines: [SERVER_TWO_FACTOR_WAS_OFF],
+    })
+    const server = await started(settings)
+    const owner = browserOf(server)
+    await owner.signIn(SERVER_TEST_EMAIL)
+    const setup = await owner.call('POST', API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_SETUP, {})
+    expect(setup.status).toBe(200)
+    const { secret } = setup.body as DashboardTwoFactorSetup
+    const enabled = await owner.call('POST', API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_ENABLE, {
+      code: await totpCodeAt(secret, totpStepAt(Date.now())),
+    })
+    expect(enabled.status).toBe(200)
+    const later = browserOf(server)
+    await later.signIn(SERVER_TEST_EMAIL)
+    expect((await later.call('GET', API_PATHS.DASHBOARD_WORKSPACE)).status).toBe(401)
+    expect((await later.call('GET', API_PATHS.DASHBOARD_AUTH_TWO_FACTOR)).body).toMatchObject({
+      state: 'pending',
+    })
+    await stopped(server)
+
+    expect(await turnOffTwoFactor(settings, SERVER_TEST_EMAIL)).toEqual({
+      done: true,
+      lines: [SERVER_TWO_FACTOR_OFF],
+    })
+    const again = await started(settings)
+    const back = browserOf(again)
+    await back.signIn(SERVER_TEST_EMAIL)
+    expect((await back.call('GET', API_PATHS.DASHBOARD_WORKSPACE)).status).toBe(200)
+    expect((await back.call('GET', API_PATHS.DASHBOARD_AUTH_TWO_FACTOR)).body).toMatchObject({
+      state: 'signed_in',
+      enabled: false,
+    })
   })
 
   test('takes its settings from the dashboard once the owner changes them, and says so at the next start', async () => {
@@ -632,6 +756,98 @@ describe('sending', () => {
     const bare = await started(settingsFor(join(folder(), 'data')), engine)
     expect(bare.sending).toBe(SERVER_SENDINGS.NONE)
     expect(engine.started).toEqual([])
+  })
+
+  test('follows its owner when he chooses how it sends, at once and at every start after', async () => {
+    const dataDir = join(folder(), 'data')
+    const engine = engineStandIn()
+    const settings = settingsFor(dataDir, { [SERVER_ENV.ENGINE]: 'on' })
+    await makeOwner(settings, SERVER_TEST_EMAIL, SERVER_TEST_PASSWORD)
+    const server = await started(settings, engine)
+    expect(server.sending).toBe(SERVER_SENDINGS.ENGINE)
+    const owner = browserOf(server)
+    await owner.signIn(SERVER_TEST_EMAIL)
+    const first = await owner.call('GET', API_PATHS.DASHBOARD_SERVER_SENDING)
+    expect(first.body).toMatchObject({ way: null, running: 'engine', engine: true, key: false })
+    expect((await owner.call('GET', SERVER_TEST_PATHS.TRACKED)).body).toBe(SERVER_TEST_ENGINE_MARK)
+
+    const keyed = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, {
+      sending: 'platform',
+      platformKey: SERVER_TEST_PLATFORM_KEY,
+    })
+    expect(keyed.status).toBe(200)
+    expect(server.sending).toBe(SERVER_SENDINGS.PLATFORM)
+    expect(engine.stops).toHaveLength(1)
+    const second = await owner.call('GET', API_PATHS.DASHBOARD_SERVER_SENDING)
+    expect(second.status).toBe(200)
+    expect(second.body).toMatchObject({ way: 'platform', running: 'platform', key: true })
+    expect((await owner.call('GET', SERVER_TEST_PATHS.TRACKED)).body).not.toBe(SERVER_TEST_ENGINE_MARK)
+    const changes = logged.filter((entry) => entry.event === 'sending_changed')
+    expect(changes.map((entry) => entry.fields.sending)).toEqual([SERVER_SENDINGS.PLATFORM])
+    expect(JSON.stringify(logged)).not.toContain(SERVER_TEST_PLATFORM_KEY)
+
+    const back = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { sending: 'engine' })
+    expect(back.status).toBe(200)
+    expect(server.sending).toBe(SERVER_SENDINGS.ENGINE)
+    expect(engine.started).toHaveLength(2)
+    await stopped(server)
+
+    const again = engineStandIn()
+    const restarted = await started(
+      settingsFor(dataDir, { [SERVER_ENV.ENGINE]: 'on', NEXTMAIL_API_KEY: SERVER_TEST_PLATFORM_KEY }),
+      again,
+    )
+    expect(restarted.sending).toBe(SERVER_SENDINGS.ENGINE)
+    expect(again.started).toHaveLength(1)
+    expect(restarted.overruled).toEqual([SERVER_PLATFORM_KEY_ENV])
+  })
+
+  test('keeps the key its owner saved in the dashboard, and sends with it after a restart', async () => {
+    const dataDir = join(folder(), 'data')
+    const settings = settingsFor(dataDir)
+    await makeOwner(settings, SERVER_TEST_EMAIL, SERVER_TEST_PASSWORD)
+    const server = await started(settings)
+    expect(server.sending).toBe(SERVER_SENDINGS.NONE)
+    const owner = browserOf(server)
+    await owner.signIn(SERVER_TEST_EMAIL)
+    const unfit = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { sending: 'engine' })
+    expect(unfit.status).toBe(422)
+    expect(server.sending).toBe(SERVER_SENDINGS.NONE)
+    const keyed = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, {
+      platformKey: SERVER_TEST_PLATFORM_KEY,
+    })
+    expect(keyed.status).toBe(200)
+    expect(server.sending).toBe(SERVER_SENDINGS.PLATFORM)
+    await stopped(server)
+
+    const restarted = await started(settingsFor(dataDir))
+    expect(restarted.sending).toBe(SERVER_SENDINGS.PLATFORM)
+    expect(restarted.overruled).toEqual([])
+    const again = browserOf(restarted)
+    await again.signIn(SERVER_TEST_EMAIL)
+    const shown = await again.call('GET', API_PATHS.DASHBOARD_SERVER_SENDING)
+    expect(shown.body).toMatchObject({ way: 'platform', running: 'platform', key: true })
+  })
+
+  test('stays up without sending when the way its owner chose cannot start', async () => {
+    const dataDir = join(folder(), 'data')
+    const settings = settingsFor(dataDir, {
+      [SERVER_ENV.ENGINE]: 'on',
+      NEXTMAIL_API_KEY: SERVER_TEST_PLATFORM_KEY,
+    })
+    await makeOwner(settings, SERVER_TEST_EMAIL, SERVER_TEST_PASSWORD)
+    const server = await started(settings, engineStandIn(true))
+    expect(server.sending).toBe(SERVER_SENDINGS.PLATFORM)
+    const owner = browserOf(server)
+    await owner.signIn(SERVER_TEST_EMAIL)
+    const chosen = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { sending: 'engine' })
+    expect(chosen.status).toBe(200)
+    expect(server.sending).toBe(SERVER_SENDINGS.NONE)
+    const failures = logged.filter((entry) => entry.event === 'sending_failed')
+    expect(failures.map((entry) => entry.fields.error)).toEqual([SERVER_TEST_ENGINE_FAILURE])
+    expect((await owner.call('GET', API_PATHS.DASHBOARD_HEALTH)).status).toBe(200)
+    const shown = await owner.call('GET', API_PATHS.DASHBOARD_SERVER_SENDING)
+    expect(shown.body).toMatchObject({ way: 'engine', running: null })
   })
 
   test('does not start when the engine cannot, and leaves the folder free for the next try', async () => {

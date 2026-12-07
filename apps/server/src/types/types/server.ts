@@ -1,3 +1,4 @@
+import type { DashboardHost } from '@repo/api/types/interfaces/dashboard-host'
 import type { handleDashboardRequest } from '@repo/api/workers/dashboard'
 import type {
   ServerLogLevels,
@@ -8,6 +9,8 @@ import type {
 export type ServerSwitch = ServerSwitches[keyof ServerSwitches]
 
 export type ServerSending = ServerSendings[keyof ServerSendings]
+
+export type ServerHostFacts = Omit<DashboardHost, 'setupCode' | 'platformUrl'>
 
 export type ServerLogLevel = ServerLogLevels[keyof ServerLogLevels]
 

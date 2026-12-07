@@ -2,6 +2,7 @@ import { DashboardSettingsBilling } from '@/components/dashboard/dashboard-setti
 import { DashboardSettingsDocuments } from '@/components/dashboard/dashboard-settings-documents'
 import { DashboardSettingsGeneral } from '@/components/dashboard/dashboard-settings-general'
 import { DashboardSettingsImport } from '@/components/dashboard/dashboard-settings-import'
+import { DashboardSettingsSecurity } from '@/components/dashboard/dashboard-settings-security'
 import { DashboardSettingsIntegrations } from '@/components/dashboard/dashboard-settings-integrations'
 import { DashboardSettingsServer } from '@/components/dashboard/dashboard-settings-server'
 import { DashboardSettingsTeam } from '@/components/dashboard/dashboard-settings-team'
@@ -12,6 +13,7 @@ import {
   dashboardSettingsPath,
 } from '@/constants/dashboard'
 import { DASHBOARD_SERVER_TAB_LABEL } from '@/constants/dashboard-server'
+import { DASHBOARD_SECURITY_TAB_LABEL } from '@/constants/dashboard-two-factor'
 import type { DashboardSettingsTabEntry } from '@/types/interfaces/dashboard'
 import type { DashboardSettingsTab } from '@/types/types/dashboard'
 import {
@@ -23,6 +25,7 @@ import {
   GearSix,
   HardDrives,
   Plugs,
+  ShieldCheck,
   UsersThree,
 } from '@phosphor-icons/react'
 import type { ShellMenuGroup } from '@repo/ui/types/interfaces/shell'
@@ -46,6 +49,12 @@ export const DASHBOARD_SETTINGS_TABS: DashboardSettingsTabEntry[] = [
     label: 'Team',
     icon: UsersThree,
     Component: DashboardSettingsTeam,
+  },
+  {
+    id: DASHBOARD_SETTINGS_TAB_IDS.SECURITY,
+    label: DASHBOARD_SECURITY_TAB_LABEL,
+    icon: ShieldCheck,
+    Component: DashboardSettingsSecurity,
   },
   {
     id: DASHBOARD_SETTINGS_TAB_IDS.INTEGRATIONS,
@@ -87,7 +96,12 @@ export const DASHBOARD_SETTINGS_SERVER_TAB: DashboardSettingsTabEntry = {
 }
 
 export const dashboardSettingsTabs = (selfHosted: boolean): DashboardSettingsTabEntry[] =>
-  selfHosted ? [...DASHBOARD_SETTINGS_TABS, DASHBOARD_SETTINGS_SERVER_TAB] : DASHBOARD_SETTINGS_TABS
+  selfHosted
+    ? [
+        ...DASHBOARD_SETTINGS_TABS.filter((tab) => tab.id !== DASHBOARD_SETTINGS_TAB_IDS.BILLING),
+        DASHBOARD_SETTINGS_SERVER_TAB,
+      ]
+    : DASHBOARD_SETTINGS_TABS
 
 export const dashboardSettingsTabItems = (
   tabs: DashboardSettingsTabEntry[],

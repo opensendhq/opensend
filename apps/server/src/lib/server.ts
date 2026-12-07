@@ -1,7 +1,14 @@
 import { API_PATHS } from '@repo/api/constants/api-paths'
+import { DASHBOARD_SERVER_SENDINGS } from '@repo/api/constants/dashboard-host'
 import { dashboardPlanLimitsOf } from '@repo/api/constants/dashboard-plans'
-import { instanceServer } from '@repo/api/lib/dashboard/instance'
+import {
+  instanceSending,
+  instanceSendingChanged,
+  instanceServer,
+  instanceSetupCode,
+} from '@repo/api/lib/dashboard/instance'
 import type { DashboardEnv } from '@repo/api/types/interfaces/dashboard'
+import type { DashboardInstanceSending } from '@repo/api/types/interfaces/dashboard-host'
 import { handleDashboardRequest, handleDashboardSchedule } from '@repo/api/workers/dashboard'
 import {
   SERVER_API_DISCOVERY,
@@ -12,6 +19,7 @@ import {
   SERVER_FORWARDED_SEPARATOR,
   SERVER_LOOPBACK_ADDRESSES,
   SERVER_OVERRULED,
+  SERVER_PLATFORM_KEY_ENV,
   SERVER_SCHEDULE_MS,
   SERVER_SENDINGS,
   SERVER_SITE_METHODS,
@@ -22,32 +30,57 @@ import {
 import { engineEnvOf, loadEngine } from '#server/lib/engine-underneath'
 import { openInstance } from '#server/lib/instance'
 import { consoleSink, errorText, serverLog } from '#server/lib/log'
+import { setupAddress } from '#server/lib/owner'
 import { builtSiteFolder, siteHandler } from '#server/lib/site'
 import type {
   EngineModule,
   EngineUnderneath,
   RunningServer,
+  ServerLive,
   ServerParts,
+  ServerPlan,
   ServerSettings,
 } from '#server/types/interfaces/server'
 import type {
+  ServerHostFacts,
   ServerRequestContext,
   ServerSchedule,
-  ServerSending,
 } from '#server/types/types/server'
 
-const engineFor = async (
+const moduleFor = async (
   settings: ServerSettings,
   parts: ServerParts,
 ): Promise<EngineModule | null> => {
-  if (settings.passed.NEXTMAIL_API_KEY || !settings.engine) return null
+  if (!settings.engine) return null
   return parts.engine === undefined ? loadEngine() : parts.engine
 }
 
-const sendingOf = (settings: ServerSettings, engine: EngineUnderneath | null): ServerSending => {
-  if (engine) return SERVER_SENDINGS.ENGINE
-  return settings.passed.NEXTMAIL_API_KEY ? SERVER_SENDINGS.PLATFORM : SERVER_SENDINGS.NONE
+const planOf = (
+  settings: ServerSettings,
+  chosen: DashboardInstanceSending,
+  installed: boolean,
+): ServerPlan => {
+  const underneath = installed ? SERVER_SENDINGS.ENGINE : SERVER_SENDINGS.NONE
+  if (chosen.way === DASHBOARD_SERVER_SENDINGS.PLATFORM && chosen.key) {
+    return { sending: SERVER_SENDINGS.PLATFORM, key: chosen.key }
+  }
+  if (chosen.way === DASHBOARD_SERVER_SENDINGS.ENGINE) return { sending: underneath, key: '' }
+  const given = settings.passed.NEXTMAIL_API_KEY ?? ''
+  return given ? { sending: SERVER_SENDINGS.PLATFORM, key: given } : { sending: underneath, key: '' }
 }
+
+const connectionOf = (plan: ServerPlan, engine: EngineUnderneath | null): DashboardEnv => {
+  if (plan.sending === SERVER_SENDINGS.PLATFORM) return { NEXTMAIL_API_KEY: plan.key }
+  if (plan.sending === SERVER_SENDINGS.ENGINE && engine) {
+    return { NEXTMAIL_API_URL: engine.localUrl, NEXTMAIL_API_KEY: engine.ownerKey ?? '' }
+  }
+  return { NEXTMAIL_API_URL: '', NEXTMAIL_API_KEY: '' }
+}
+
+const hostOf = (plan: ServerPlan, installed: boolean): ServerHostFacts => ({
+  engine: installed,
+  running: plan.sending === SERVER_SENDINGS.NONE ? null : plan.sending,
+})
 
 export const clientAddress = (request: Request, peer: string | null): string => {
   const forwarded = request.headers.get(SERVER_FORWARDED_HEADER)
@@ -61,15 +94,21 @@ export const clientAddress = (request: Request, peer: string | null): string => 
 const limitsText = (limits: Record<string, number>): string =>
   JSON.stringify(Object.entries(limits).sort(([left], [right]) => left.localeCompare(right)))
 
-const overruledOf = async (settings: ServerSettings, env: DashboardEnv): Promise<string[]> => {
+const overruledOf = async (
+  settings: ServerSettings,
+  env: DashboardEnv,
+  chosen: DashboardInstanceSending,
+): Promise<string[]> => {
   const held = await instanceServer(env)
   if (!held.saved) return []
   const given = dashboardPlanLimitsOf(settings.planLimits).limits
+  const key = settings.passed.NEXTMAIL_API_KEY ?? ''
   return [
     ...(settings.signUpsGiven && settings.signUps !== held.signUps ? [SERVER_ENV.SIGN_UPS] : []),
     ...(settings.planLimits && limitsText(given) !== limitsText(held.limits)
       ? [SERVER_ENV.PLAN_LIMITS]
       : []),
+    ...(key && chosen.way !== null && chosen.key !== key ? [SERVER_PLATFORM_KEY_ENV] : []),
   ]
 }
 
@@ -86,19 +125,49 @@ export const startServer = async (
   const instance = openInstance(settings)
   const pending = new Set<Promise<void>>()
   const schedules: ServerSchedule[] = []
-  const engines: EngineUnderneath[] = []
+  const switching = new WeakSet<DashboardEnv>()
+  const live: ServerLive = {
+    env: instance.env,
+    engine: null,
+    sending: SERVER_SENDINGS.NONE,
+    settled: Promise.resolve(),
+  }
 
   try {
     const { migrations } = instance
-    const module = await engineFor(settings, parts)
-    if (module) engines.push(await module.runEngine(engineEnvOf(settings)))
-    const engine = engines[0] ?? null
-    const env: DashboardEnv = {
-      ...instance.env,
-      ...(engine ? { NEXTMAIL_API_URL: engine.localUrl, NEXTMAIL_API_KEY: engine.ownerKey ?? '' } : {}),
+    const module = await moduleFor(settings, parts)
+    const installed = module !== null
+
+    const applied = async (plan: ServerPlan): Promise<void> => {
+      const running = live.engine
+      if (plan.sending !== SERVER_SENDINGS.ENGINE && running) {
+        live.engine = null
+        await running.stop()
+      }
+      if (plan.sending === SERVER_SENDINGS.ENGINE && !live.engine && module) {
+        live.engine = await module.runEngine(engineEnvOf(settings))
+      }
+      live.env = instance.envWith(connectionOf(plan, live.engine), hostOf(plan, installed))
+      live.sending = plan.sending
     }
+
+    const switched = async (): Promise<void> => {
+      const plan = planOf(settings, await instanceSending(instance.env), installed)
+      try {
+        await applied(plan)
+        log.info('sending_changed', { sending: live.sending })
+      } catch (error) {
+        log.error('sending_failed', { sending: plan.sending, error: errorText(error) })
+        await applied({ sending: SERVER_SENDINGS.NONE, key: '' }).catch((failure: unknown) =>
+          log.error('sending_failed', { sending: SERVER_SENDINGS.NONE, error: errorText(failure) }),
+        )
+      }
+    }
+
+    const chosen = await instanceSending(instance.env)
+    await applied(planOf(settings, chosen, installed))
     const site = siteHandler(settings.siteDir ?? builtSiteFolder())
-    const overruled = await overruledOf(settings, env)
+    const overruled = await overruledOf(settings, live.env, chosen)
 
     const contextOf = (): ServerRequestContext =>
       ({
@@ -124,14 +193,27 @@ export const startServer = async (
       })
     }
 
+    const toApi = async (request: Request): Promise<Response> => {
+      await live.settled
+      const env = live.env
+      const response = await handleDashboardRequest(request, env, contextOf())
+      if (instanceSendingChanged(env) && !switching.has(env)) {
+        switching.add(env)
+        live.settled = live.settled.then(switched)
+      }
+      await live.settled
+      return response
+    }
+
     const answered = (request: Request, peer: string | null): Promise<Response> | Response => {
       const { pathname, search } = new URL(request.url)
       const target = `${pathname}${search}`
       if (isApi(pathname)) {
         const inner = new Request(new URL(target, settings.url), request)
         inner.headers.set(SERVER_CLIENT_ADDRESS_HEADER, clientAddress(request, peer))
-        return handleDashboardRequest(inner, env, contextOf())
+        return toApi(inner)
       }
+      const engine = live.engine
       const shown = engine?.publicPaths ?? []
       if (engine && shown.some((prefix) => pathname.startsWith(prefix))) {
         return toEngine(request, target, engine.localUrl)
@@ -163,7 +245,7 @@ export const startServer = async (
     const runs: Promise<void>[] = []
     const runSchedule = async (): Promise<void> => {
       if (runs.length > 0) return
-      const run = handleDashboardSchedule(null, env)
+      const run = handleDashboardSchedule(null, live.env)
         .catch((error: unknown) => log.error('schedule_failed', { error: errorText(error) }))
         .finally(() => {
           runs.length = 0
@@ -175,33 +257,44 @@ export const startServer = async (
 
     const port = http.port ?? settings.port
     const local = SERVER_WILDCARD_HOSTS.includes(settings.host) ? SERVER_DEFAULT_HOST : settings.host
-    const sending = sendingOf(settings, engine)
     if (overruled.length > 0) {
       log.warn('settings_overruled', { settings: overruled, why: SERVER_OVERRULED })
     }
-    log.info('server_started', { url: settings.url, port, sending, migrations: migrations.length })
+    log.info('server_started', {
+      url: settings.url,
+      port,
+      sending: live.sending,
+      migrations: migrations.length,
+    })
+    const setupCode = await instanceSetupCode(live.env)
+    if (setupCode) {
+      log.info('setup_needed', { open: setupAddress(settings, setupCode), code: setupCode })
+    }
 
     return {
       url: settings.url,
       localUrl: `http://${local}:${port}`,
       port,
-      sending,
+      get sending() {
+        return live.sending
+      },
       migrations,
       overruled,
+      setupCode,
       runSchedule,
       stop: async () => {
         for (const schedule of schedules) clearInterval(schedule)
         closing.push(Date.now())
         await Promise.race([Promise.allSettled(inFlight), Bun.sleep(SERVER_STOP_GRACE_MS)])
         await http.stop(true)
-        await Promise.allSettled([...runs, ...pending])
-        await engine?.stop()
+        await Promise.allSettled([...runs, ...pending, live.settled])
+        await live.engine?.stop()
         instance.close()
       },
     }
   } catch (error) {
     for (const schedule of schedules) clearInterval(schedule)
-    await Promise.allSettled(engines.map((engine) => engine.stop()))
+    await live.engine?.stop().catch(() => undefined)
     instance.close()
     throw error
   }

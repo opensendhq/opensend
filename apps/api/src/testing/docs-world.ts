@@ -323,6 +323,8 @@ const onOwnServer = async (world: DashboardDocsWorld): Promise<void> => {
     ownerUserId: DASHBOARD_DEMO_USER_ID,
     signUps: DASHBOARD_SIGN_UPS.OPEN,
     limits: DASHBOARD_DOCS_SERVER_LIMITS,
+    sending: null,
+    platformKey: null,
   })
 }
 
@@ -341,6 +343,7 @@ const ownerOf = (world: DashboardDocsWorld): DashboardContext => ({
     scopes: DASHBOARD_ROLE_SCOPES[DASHBOARD_MEMBER_ROLES.OWNER],
     domainId: null,
     mode: DASHBOARD_MODES.LIVE,
+    twoFactor: true,
   },
 })
 

@@ -63,7 +63,7 @@ export const signInProviders = async (): Promise<string[]> => {
   return (data ?? []).map((account) => account.provider)
 }
 
-const refusalOf = (body: unknown): string =>
+export const refusalOf = (body: unknown): string =>
   typeof body === 'object' && body !== null && 'code' in body && typeof body.code === 'string'
     ? body.code
     : ''

@@ -244,6 +244,15 @@ const scopeAccessOf = (scope: string): DashboardKeyAccessLevel | null => {
 const roleAllows = (role: DashboardMemberRole | null): boolean =>
   role !== null && DASHBOARD_ROLE_SCOPES[role].includes(DASHBOARD_SCOPES.API_KEYS_WRITE)
 
+const shutTo = async (
+  store: DashboardStore,
+  workspaceId: string,
+  twoFactor: boolean,
+): Promise<boolean> =>
+  !twoFactor &&
+  (await store.get(DASHBOARD_COLLECTIONS.WORKSPACES, workspaceId, workspaceId))?.requireTwoFactor ===
+    true
+
 export const oauthIssuerOf = (ports: DashboardPorts, address: string): string =>
   ports.apiUrl ?? new URL(address).origin
 
@@ -463,12 +472,16 @@ export const oauthRequestView = async (
     local: redirect ? isLoopback(redirect) : false,
     access: proposedAccessOf(request),
     signedIn: person !== null,
-    workspaces: (account?.workspaces ?? []).map((workspace) => ({
-      id: workspace.id,
-      name: workspace.name,
-      current: workspace.current,
-      allowed: roleAllows(workspace.role ?? null),
-    })),
+    workspaces: await Promise.all(
+      (account?.workspaces ?? []).map(async (workspace) => ({
+        id: workspace.id,
+        name: workspace.name,
+        current: workspace.current,
+        allowed:
+          roleAllows(workspace.role ?? null) &&
+          !(person && (await shutTo(person.store, workspace.id, person.actor.twoFactor === true))),
+      })),
+    ),
   }
 }
 
@@ -550,7 +563,8 @@ const grantorOf = async (
   const member = (await membershipsOf(store, grant.userId)).find(
     (entry) => entry.workspaceId === grant.workspaceId,
   )
-  return member && roleAllows(member.role) ? member : null
+  if (!member || !roleAllows(member.role)) return null
+  return (await shutTo(store, grant.workspaceId, member.twoFactor === true)) ? null : member
 }
 
 export const exchangeOauthCode = async (

@@ -38909,6 +38909,230 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "mcp": null,
         "response": "{\n  \"object\": \"workspace\",\n  \"id\": \"ws_demo\",\n  \"deleted\": true\n}"
       }
+    },
+    {
+      "name": "workspace.inspect",
+      "call": "inspect",
+      "title": "Retrieve workspace security",
+      "verb": "GET",
+      "path": "/v1/workspace/security",
+      "scope": "workspace:read",
+      "effect": "read",
+      "tool": null,
+      "command": null,
+      "sdk": false,
+      "signedIn": true,
+      "namespace": "workspace",
+      "description": "Whether the workspace requires two-factor authentication, and for an owner or an admin, who in it has it on. It answers a signed-in person only: a key is never told which people have no second step.",
+      "input": [],
+      "output": [
+        {
+          "path": "object",
+          "depth": 0,
+          "type": "\"workspace_security\"",
+          "required": true,
+          "description": "Always `workspace_security`."
+        },
+        {
+          "path": "requireTwoFactor",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether the workspace lets in only people who have two-factor authentication on. API keys are not people and keep working either way."
+        },
+        {
+          "path": "viewer",
+          "depth": 0,
+          "type": "object",
+          "required": true,
+          "description": "The person asking."
+        },
+        {
+          "path": "viewer.owner",
+          "depth": 1,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether the person asking owns the workspace, and so may change the rule."
+        },
+        {
+          "path": "viewer.twoFactor",
+          "depth": 1,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether the person asking has two-factor authentication on."
+        },
+        {
+          "path": "members",
+          "depth": 0,
+          "type": "object[] | null",
+          "required": true,
+          "description": "Everyone in the workspace, with whether each has two-factor authentication on. `null` for someone who may not manage the workspace: an owner or an admin is given the list."
+        },
+        {
+          "path": "members[].id",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The id of the member."
+        },
+        {
+          "path": "members[].name",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The name of the person."
+        },
+        {
+          "path": "members[].email",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The address of the person."
+        },
+        {
+          "path": "members[].role",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "What the member may do: `owner`, `admin`, `member` or `viewer`.",
+          "values": [
+            "owner",
+            "admin",
+            "member",
+            "viewer"
+          ]
+        },
+        {
+          "path": "members[].twoFactor",
+          "depth": 1,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether this person has two-factor authentication on."
+        }
+      ],
+      "example": {
+        "curl": "curl \"$OPENSEND_API_URL/v1/workspace/security\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
+        "sdk": null,
+        "cli": null,
+        "mcp": null,
+        "response": "{\n  \"object\": \"workspace_security\",\n  \"requireTwoFactor\": false,\n  \"viewer\": {\n    \"owner\": true,\n    \"twoFactor\": true\n  },\n  \"members\": [\n    {\n      \"id\": \"usr_demo\",\n      \"name\": \"Ada Lovelace\",\n      \"email\": \"ada@example.com\",\n      \"role\": \"owner\",\n      \"twoFactor\": true\n    },\n    {\n      \"id\": \"mem_grace\",\n      \"name\": \"Grace Hopper\",\n      \"email\": \"grace@example.com\",\n      \"role\": \"admin\",\n      \"twoFactor\": true\n    },\n    {\n      \"id\": \"mem_linus\",\n      \"name\": \"Linus Torvalds\",\n      \"email\": \"linus@example.org\",\n      \"role\": \"member\",\n      \"twoFactor\": false\n    },\n    {\n      \"id\": \"mem_margaret\",\n      \"name\": \"Margaret Hamilton\",\n      \"email\": \"margaret@example.net\",\n      \"role\": \"member\",\n      \"twoFactor\": false\n    },\n    {\n      \"id\": \"mem_alan\",\n      \"name\": \"Alan Turing\",\n      \"email\": \"alan@example.com\",\n      \"role\": \"viewer\",\n      \"twoFactor\": false\n    }\n  ]\n}"
+      }
+    },
+    {
+      "name": "workspace.edit",
+      "call": "edit",
+      "title": "Update workspace security",
+      "verb": "PATCH",
+      "path": "/v1/workspace/security",
+      "scope": "workspace:write",
+      "effect": "write",
+      "tool": null,
+      "command": null,
+      "sdk": false,
+      "signedIn": true,
+      "namespace": "workspace",
+      "description": "Sets whether the workspace lets in only people who have two-factor authentication on. Only its owner can, signed in and with two-factor authentication on for their own account, so that neither a leaked key nor an assistant can switch the rule off.",
+      "input": [
+        {
+          "path": "requireTwoFactor",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "`true` to let in only people who have two-factor authentication on, `false` to let everyone in again. With `true`, a member without it can open nothing in the workspace until they turn it on."
+        }
+      ],
+      "output": [
+        {
+          "path": "object",
+          "depth": 0,
+          "type": "\"workspace_security\"",
+          "required": true,
+          "description": "Always `workspace_security`."
+        },
+        {
+          "path": "requireTwoFactor",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether the workspace lets in only people who have two-factor authentication on. API keys are not people and keep working either way."
+        },
+        {
+          "path": "viewer",
+          "depth": 0,
+          "type": "object",
+          "required": true,
+          "description": "The person asking."
+        },
+        {
+          "path": "viewer.owner",
+          "depth": 1,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether the person asking owns the workspace, and so may change the rule."
+        },
+        {
+          "path": "viewer.twoFactor",
+          "depth": 1,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether the person asking has two-factor authentication on."
+        },
+        {
+          "path": "members",
+          "depth": 0,
+          "type": "object[] | null",
+          "required": true,
+          "description": "Everyone in the workspace, with whether each has two-factor authentication on. `null` for someone who may not manage the workspace: an owner or an admin is given the list."
+        },
+        {
+          "path": "members[].id",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The id of the member."
+        },
+        {
+          "path": "members[].name",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The name of the person."
+        },
+        {
+          "path": "members[].email",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The address of the person."
+        },
+        {
+          "path": "members[].role",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "What the member may do: `owner`, `admin`, `member` or `viewer`.",
+          "values": [
+            "owner",
+            "admin",
+            "member",
+            "viewer"
+          ]
+        },
+        {
+          "path": "members[].twoFactor",
+          "depth": 1,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether this person has two-factor authentication on."
+        }
+      ],
+      "example": {
+        "curl": "curl -X PATCH \"$OPENSEND_API_URL/v1/workspace/security\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"requireTwoFactor\": true\n}'",
+        "sdk": null,
+        "cli": null,
+        "mcp": null,
+        "response": "{\n  \"object\": \"workspace_security\",\n  \"requireTwoFactor\": true,\n  \"viewer\": {\n    \"owner\": true,\n    \"twoFactor\": true\n  },\n  \"members\": [\n    {\n      \"id\": \"usr_demo\",\n      \"name\": \"Ada Lovelace\",\n      \"email\": \"ada@example.com\",\n      \"role\": \"owner\",\n      \"twoFactor\": true\n    },\n    {\n      \"id\": \"mem_grace\",\n      \"name\": \"Grace Hopper\",\n      \"email\": \"grace@example.com\",\n      \"role\": \"admin\",\n      \"twoFactor\": true\n    },\n    {\n      \"id\": \"mem_linus\",\n      \"name\": \"Linus Torvalds\",\n      \"email\": \"linus@example.org\",\n      \"role\": \"member\",\n      \"twoFactor\": false\n    },\n    {\n      \"id\": \"mem_margaret\",\n      \"name\": \"Margaret Hamilton\",\n      \"email\": \"margaret@example.net\",\n      \"role\": \"member\",\n      \"twoFactor\": false\n    },\n    {\n      \"id\": \"mem_alan\",\n      \"name\": \"Alan Turing\",\n      \"email\": \"alan@example.com\",\n      \"role\": \"viewer\",\n      \"twoFactor\": false\n    }\n  ]\n}"
+      }
     }
   ],
   "members": [
@@ -39911,7 +40135,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": false,
       "signedIn": true,
       "namespace": "server",
-      "description": "Opens or closes sign-ups, or changes what each workspace may use. Only the owner of the server can, signed in: a key belongs to one workspace, and these settings govern all of them.",
+      "description": "Opens or closes sign-ups, changes what each workspace may use, or chooses how the server sends. Only the owner of the server can, signed in: a key belongs to one workspace, and these settings govern all of them.",
       "input": [
         {
           "path": "signUps",
@@ -39970,6 +40194,25 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "required": false,
           "description": "People a workspace may have, invitations included. `null` removes the limit.",
           "note": "From 0 to 999,999,999,999,999."
+        },
+        {
+          "path": "sending",
+          "depth": 0,
+          "type": "string",
+          "required": false,
+          "description": "How the server sends: `platform` through Nextmail with a key, `engine` with the engine on this server. It can change only while the server has no domain, because a domain is registered with one of them.",
+          "values": [
+            "platform",
+            "engine"
+          ]
+        },
+        {
+          "path": "platformKey",
+          "depth": 0,
+          "type": "string",
+          "required": false,
+          "description": "The API key of Nextmail the server sends with. It is kept sealed on the server and never returned.",
+          "note": "Up to 512 characters."
         }
       ],
       "output": [
@@ -40033,6 +40276,81 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"server\",\n  \"selfHosted\": true,\n  \"owner\": true,\n  \"signUps\": \"closed\",\n  \"limits\": [\n    {\n      \"id\": \"transactional\",\n      \"limit\": 50000\n    },\n    {\n      \"id\": \"marketing\",\n      \"limit\": null\n    },\n    {\n      \"id\": \"contacts\",\n      \"limit\": 10000\n    },\n    {\n      \"id\": \"domains\",\n      \"limit\": null\n    },\n    {\n      \"id\": \"members\",\n      \"limit\": 25\n    }\n  ]\n}"
+      }
+    },
+    {
+      "name": "server.inspect",
+      "call": "inspect",
+      "title": "Inspect how the server sends",
+      "verb": "GET",
+      "path": "/v1/server/sending",
+      "scope": "workspace:read",
+      "effect": "read",
+      "tool": null,
+      "command": null,
+      "sdk": false,
+      "signedIn": true,
+      "namespace": "server",
+      "description": "How a server a team hosts itself sends email: through Nextmail with a key, or with the engine on the server. It says whether a key is saved and never the key, and it answers a signed-in person.",
+      "input": [],
+      "output": [
+        {
+          "path": "object",
+          "depth": 0,
+          "type": "\"server_sending\"",
+          "required": true,
+          "description": "Always `server_sending`."
+        },
+        {
+          "path": "way",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "What the owner chose in the dashboard: `platform` to send through Nextmail with a key, `engine` to send with the engine on this server. `null` while nothing was chosen there, and the settings the server started with decide.",
+          "values": [
+            "platform",
+            "engine"
+          ]
+        },
+        {
+          "path": "running",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "How the server sends right now, or `null` while it cannot send.",
+          "values": [
+            "platform",
+            "engine"
+          ]
+        },
+        {
+          "path": "key",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether an API key of Nextmail is saved on the server. The key itself is never returned."
+        },
+        {
+          "path": "engine",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether the engine is installed on this server, so that it can be chosen."
+        },
+        {
+          "path": "domains",
+          "depth": 0,
+          "type": "integer",
+          "required": true,
+          "description": "How many domains the workspaces of this server have. A domain is registered with one way of sending, so the way can change only while this is 0."
+        }
+      ],
+      "example": {
+        "curl": "curl \"$OPENSEND_API_URL/v1/server/sending\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
+        "sdk": null,
+        "cli": null,
+        "mcp": null,
+        "response": "{\n  \"object\": \"server_sending\",\n  \"way\": null,\n  \"running\": null,\n  \"key\": false,\n  \"engine\": false,\n  \"domains\": 3\n}"
       }
     }
   ],

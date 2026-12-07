@@ -92,6 +92,8 @@ export type DashboardApiServer = DashboardOutputs['server']['get']
 
 export type DashboardApiServerLimits = NonNullable<DashboardInputs['server']['update']['limits']>
 
+export type DashboardApiServerSending = DashboardOutputs['server']['inspect']
+
 export type DashboardApiMetrics = DashboardOutputs['metrics']['get']
 
 export type DashboardApiMethod = DashboardOutputs['methods']['list']['data'][number]

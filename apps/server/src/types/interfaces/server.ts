@@ -1,5 +1,5 @@
 import type { DashboardEnv } from '@repo/api/types/interfaces/dashboard'
-import type { ServerLogLevel, ServerSending } from '#server/types/types/server'
+import type { ServerHostFacts, ServerLogLevel, ServerSending } from '#server/types/types/server'
 
 export interface ServerEnvNames {
   URL: 'SERVER_URL'
@@ -10,6 +10,7 @@ export interface ServerEnvNames {
   ENGINE: 'SERVER_ENGINE'
   SIGN_UPS: 'SERVER_SIGN_UPS'
   PLAN_LIMITS: 'SERVER_PLAN_LIMITS'
+  SETUP_CODE: 'SERVER_SETUP_CODE'
   AUTH_SECRET: 'AUTH_SECRET'
 }
 
@@ -49,6 +50,7 @@ export interface ServerSettings {
   signUps: string
   signUpsGiven: boolean
   planLimits: string
+  setupCode: string | null
   passed: DashboardEnv
   engineEnv: Record<string, string>
 }
@@ -65,18 +67,33 @@ export interface ServerProblems {
   notNumber: (variable: string, value: string, min: number, max: number) => string
   notChoice: (variable: string, value: string, members: string[]) => string
   notLimits: (variable: string, unread: string[], known: string[]) => string
+  notCode: (variable: string, min: number) => string
 }
 
 export interface ServerInstance {
   env: DashboardEnv
+  envWith: (extra: DashboardEnv, host: ServerHostFacts) => DashboardEnv
   migrations: string[]
   close: () => void
+}
+
+export interface ServerPlan {
+  sending: ServerSending
+  key: string
+}
+
+export interface ServerLive {
+  env: DashboardEnv
+  engine: EngineUnderneath | null
+  sending: ServerSending
+  settled: Promise<void>
 }
 
 export interface ServerCommands {
   START: 'start'
   OWNER: 'owner'
   PASSWORD: 'password'
+  TWO_FACTOR: 'two-factor'
   SETUP: 'setup'
   HELP: 'help'
   VERSION: 'version'
@@ -122,6 +139,7 @@ export interface RunningServer {
   sending: ServerSending
   migrations: string[]
   overruled: string[]
+  setupCode: string | null
   runSchedule: () => Promise<void>
   stop: () => Promise<void>
 }

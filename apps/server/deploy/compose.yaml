@@ -11,6 +11,7 @@ services:
     restart: unless-stopped
     environment:
       SERVER_URL: https://${SERVER_NAME:?Set SERVER_NAME to the name people open, such as mail.example.com}
+      SERVER_SETUP_CODE: ${SETUP_CODE:-}
       NEXTMAIL_API_KEY: ${NEXTMAIL_API_KEY:-}
       MAIL_FROM: ${MAIL_FROM:-}
       SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}

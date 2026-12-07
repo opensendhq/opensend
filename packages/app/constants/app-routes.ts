@@ -8,6 +8,10 @@ export const DASHBOARD_SIGN_IN_ROUTE_FILE: string = 'dashboard/sign-in.tsx'
 
 export const DASHBOARD_INVITATION_ROUTE_FILE: string = 'dashboard/invitation.tsx'
 
+export const DASHBOARD_SETUP_ROUTE_FILE: string = 'dashboard/setup.tsx'
+
+export const DASHBOARD_PASSWORD_RESET_ROUTE_FILE: string = 'dashboard/password-reset.tsx'
+
 export const DASHBOARD_AUTHORIZE_ROUTE_FILE: string = 'dashboard/authorize.tsx'
 
 export const DASHBOARD_PAGE_ROUTES: Array<[path: string, file: string, id: string]> = [

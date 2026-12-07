@@ -7,6 +7,7 @@ import {
   DASHBOARD_SIGN_IN_CODE_LENGTH,
   DASHBOARD_SIGN_IN_ERROR_PARAM,
   DASHBOARD_SIGN_IN_ERRORS,
+  DASHBOARD_SIGN_IN_EXPIRED_REFUSALS,
   DASHBOARD_SIGN_IN_FAILED,
   DASHBOARD_SIGN_IN_HOME,
   DASHBOARD_SIGN_IN_INTERNAL,
@@ -15,14 +16,20 @@ import {
   DASHBOARD_SIGN_IN_NOT_SENT,
   DASHBOARD_SIGN_IN_PROVIDERS,
   DASHBOARD_SIGN_IN_RESEND_SECONDS,
+  DASHBOARD_SIGN_IN_SECOND_EXPIRED,
   DASHBOARD_SIGN_IN_SECOND_MS,
   DASHBOARD_SIGN_IN_STEPS,
   DASHBOARD_SIGN_IN_TOO_MANY,
   DASHBOARD_SIGN_IN_TOO_MANY_STATUS,
 } from '@/constants/dashboard-sign-in'
+import {
+  DASHBOARD_TWO_FACTOR_QUERY,
+  dashboardTwoFactorProblem,
+} from '@/constants/dashboard-two-factor'
 import type { DashboardSignInState } from '@/types/interfaces/dashboard-sign-in'
 import type { DashboardSignInStep } from '@/types/types/dashboard-sign-in'
 import { DASHBOARD_AUTH_PROVIDER_IDS } from '@repo/api/constants/dashboard-sets'
+import { DASHBOARD_TWO_FACTOR_STATES } from '@repo/api/constants/dashboard-two-factor'
 import type { DashboardAuthProviderId } from '@repo/api/types/types/dashboard-sets'
 import {
   botCheckHeaders,
@@ -31,6 +38,11 @@ import {
   rememberSignedInHint,
   signInOptions,
 } from '@repo/client/lib/dashboard-auth'
+import {
+  secondStepHinted,
+  twoFactorStatus,
+  twoFactorVerify,
+} from '@repo/client/lib/dashboard-two-factor'
 import { chooseWorkspace } from '@repo/client/lib/dashboard-workspace'
 import { EMAIL } from '@repo/ui/constants/lib'
 import { isOtpComplete } from '@repo/ui/lib/input-otp'
@@ -63,9 +75,13 @@ export function useDashboardSignIn(): DashboardSignInState {
   const [waitSeconds, setWaitSeconds] = useState(0)
   const [attempt, setAttempt] = useState(0)
   const [botRound, setBotRound] = useState(0)
+  const [second, setSecond] = useState('')
+  const [byBackup, setByBackup] = useState(false)
+  const [hinted] = useState(secondStepHinted)
   const botToken = useRef('')
   const botWait = useRef<number | null>(null)
   const options = useQuery({ queryKey: ['dashboard', 'sign-in-options'], queryFn: signInOptions })
+  const standing = useQuery({ queryKey: DASHBOARD_TWO_FACTOR_QUERY, queryFn: twoFactorStatus })
   const session = dashboardAuth.useSession()
   const next = dashboardNextOf(params)
   const signedIn = Boolean(session.data)
@@ -75,6 +91,8 @@ export function useDashboardSignIn(): DashboardSignInState {
     rememberSignedInHint()
     void navigate(next, { replace: true })
   }, [signedIn, navigate, next])
+
+  const owed = standing.data?.state === DASHBOARD_TWO_FACTOR_STATES.PENDING
 
   useEffect(() => {
     if (waitSeconds <= 0) return
@@ -87,6 +105,25 @@ export function useDashboardSignIn(): DashboardSignInState {
 
   const address = email.trim().toLowerCase()
   const botCheck = options.data?.botCheck ?? null
+
+  const enter = () => {
+    chooseWorkspace(null)
+    queryClient.clear()
+    void navigate(next, { replace: true })
+  }
+
+  const afterFirstStep = async () => {
+    const now = await twoFactorStatus().catch(() => null)
+    if (now?.state !== DASHBOARD_TWO_FACTOR_STATES.PENDING) {
+      enter()
+      return
+    }
+    queryClient.setQueryData(DASHBOARD_TWO_FACTOR_QUERY, now)
+    setSecond('')
+    setByBackup(false)
+    setProblem('')
+    setAttempt((count) => count + 1)
+  }
 
   const sendCode = (token: string) => {
     setBusy(true)
@@ -184,9 +221,7 @@ export function useDashboardSignIn(): DashboardSignInState {
           return
         }
         setPassword('')
-        chooseWorkspace(null)
-        queryClient.clear()
-        void navigate(next, { replace: true })
+        return afterFirstStep()
       })
       .catch(() => setProblem(DASHBOARD_SIGN_IN_FAILED))
       .finally(() => setBusy(false))
@@ -210,12 +245,59 @@ export function useDashboardSignIn(): DashboardSignInState {
           setAttempt((count) => count + 1)
           return
         }
-        chooseWorkspace(null)
-        queryClient.clear()
-        void navigate(next, { replace: true })
+        return afterFirstStep()
       })
       .catch(() => setProblem(DASHBOARD_SIGN_IN_FAILED))
       .finally(() => setBusy(false))
+  }
+
+  const startAgain = () => {
+    setStep(DASHBOARD_SIGN_IN_STEPS.EMAIL)
+    setCode('')
+    setSecond('')
+    setByBackup(false)
+    setProblem('')
+    setLocalCode('')
+    setPrefilled(false)
+  }
+
+  const confirmSecond = (typed: string = second) => {
+    const given = typed.trim()
+    if (busy || given === '') return
+    if (!byBackup && !isOtpComplete(given, DASHBOARD_SIGN_IN_CODE_LENGTH)) return
+    setBusy(true)
+    setProblem('')
+    void twoFactorVerify(given)
+      .then(({ data, refusal }) => {
+        if (data) {
+          rememberSignedInHint()
+          enter()
+          return
+        }
+        setSecond('')
+        setAttempt((count) => count + 1)
+        if (!DASHBOARD_SIGN_IN_EXPIRED_REFUSALS.includes(refusal)) {
+          setProblem(dashboardTwoFactorProblem(refusal))
+          return
+        }
+        queryClient.removeQueries({ queryKey: DASHBOARD_TWO_FACTOR_QUERY })
+        startAgain()
+        setFault(DASHBOARD_SIGN_IN_SECOND_EXPIRED)
+      })
+      .catch(() => setProblem(DASHBOARD_SIGN_IN_FAILED))
+      .finally(() => setBusy(false))
+  }
+
+  const leaveSecond = () => {
+    if (busy) return
+    setBusy(true)
+    void dashboardAuth
+      .signOut()
+      .finally(() => {
+        queryClient.removeQueries({ queryKey: DASHBOARD_TWO_FACTOR_QUERY })
+        setBusy(false)
+        startAgain()
+      })
   }
 
   const continueWith = (provider: DashboardAuthProviderId) => {
@@ -248,7 +330,7 @@ export function useDashboardSignIn(): DashboardSignInState {
   }
 
   return {
-    step,
+    step: owed ? DASHBOARD_SIGN_IN_STEPS.SECOND : step,
     options: options.data,
     unreachable: options.isError,
     email,
@@ -264,6 +346,22 @@ export function useDashboardSignIn(): DashboardSignInState {
     waitSeconds,
     botCheck,
     botRound,
+    checking: hinted && standing.isPending,
+    account: standing.data?.email ?? '',
+    second,
+    byBackup,
+    setSecond: (value) => {
+      setSecond(value)
+      setProblem('')
+    },
+    setByBackup: (on) => {
+      setByBackup(on)
+      setSecond('')
+      setProblem('')
+      setAttempt((count) => count + 1)
+    },
+    confirmSecond,
+    leaveSecond,
     setBotToken: receiveBotToken,
     setEmail: (value) => {
       setEmail(value)
@@ -282,13 +380,7 @@ export function useDashboardSignIn(): DashboardSignInState {
     askForCode,
     signInWithPassword,
     confirmCode,
-    startAgain: () => {
-      setStep(DASHBOARD_SIGN_IN_STEPS.EMAIL)
-      setCode('')
-      setProblem('')
-      setLocalCode('')
-      setPrefilled(false)
-    },
+    startAgain,
     continueWith,
   }
 }

@@ -1,3 +1,4 @@
+import { DashboardServerSending } from '@/components/dashboard/dashboard-server-sending'
 import { DASHBOARD_LIMIT_LABELS } from '@/constants/dashboard-live'
 import {
   DASHBOARD_SERVER_CLOSED_DESCRIPTION,
@@ -19,6 +20,8 @@ import {
   DASHBOARD_SERVER_OPENED_DESCRIPTION,
   DASHBOARD_SERVER_OPENED_TITLE,
   DASHBOARD_SERVER_RETRY,
+  DASHBOARD_SERVER_SENDING_DESCRIPTION,
+  DASHBOARD_SERVER_SENDING_TITLE,
   DASHBOARD_SERVER_SIGN_UPS_FAILED,
   DASHBOARD_SERVER_SIGN_UPS_HINT,
   DASHBOARD_SERVER_SIGN_UPS_LABEL,
@@ -149,6 +152,14 @@ export function DashboardSettingsServer() {
             </Notice>
           ) : null}
         </SettingsRow>
+      </SettingsSection>
+      <SettingsSection
+        title={DASHBOARD_SERVER_SENDING_TITLE}
+        description={DASHBOARD_SERVER_SENDING_DESCRIPTION}
+      >
+        <div className="px-5 py-4">
+          <DashboardServerSending />
+        </div>
       </SettingsSection>
       <form noValidate onSubmit={save}>
         <SettingsSection

@@ -8,6 +8,7 @@ export const authUsers = sqliteTable('auth_users', {
   image: text('image'),
   createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
   updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+  twoFactorEnabled: integer('two_factor_enabled', { mode: 'boolean' }).notNull().default(false),
 })
 
 export const authSessions = sqliteTable(
@@ -23,6 +24,7 @@ export const authSessions = sqliteTable(
     userId: text('user_id')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
+    twoFactorVerifiedAt: integer('two_factor_verified_at'),
   },
   (table) => [index('auth_sessions_user').on(table.userId)],
 )

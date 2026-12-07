@@ -24,7 +24,7 @@ import { polarBilling } from '#api/lib/dashboard/billing-polar'
 import { dashboardDnsLookup } from '#api/lib/dashboard/dns'
 import { dashboardFilesFor } from '#api/lib/dashboard/files'
 import { imageDownload } from '#api/lib/dashboard/image-download'
-import { dashboardPlatform } from '#api/lib/dashboard/platform'
+import { dashboardPlatform, platformKeyRefused } from '#api/lib/dashboard/platform'
 import { platformDomains } from '#api/lib/dashboard/platform-domains'
 import {
   platformDeliver,
@@ -132,6 +132,7 @@ export const dashboardPorts = (): DashboardPorts => ({
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   vault: null,
   botCheck: null,
+  platformKeyRefused: null,
 })
 
 export const vaultOf = (secret: string): DashboardVaultPort | null =>
@@ -198,4 +199,5 @@ export const dashboardPortsFor = (env: DashboardEnv, store: DashboardStore): Das
   sign: (value) => signedWith(env.AUTH_SECRET ?? '', value),
   vault: vaultOf(env.AUTH_SECRET ?? ''),
   botCheck: turnstileBotCheck(env),
+  platformKeyRefused: (key, baseUrl) => platformKeyRefused(key, baseUrl),
 })

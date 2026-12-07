@@ -10,7 +10,10 @@ const CALL = /\bapi\.(\w+)\.(\w+)\.(?:queryOptions|mutationOptions|infiniteQuery
 const FOR_PROGRAMS = ['emails.batch', 'templates.edit']
 const FOR_PEOPLE = [
   'workspace.close',
+  'workspace.inspect',
+  'workspace.edit',
   'server.update',
+  'server.inspect',
   'ask.send',
   'ask.chats',
   'ask.chat',

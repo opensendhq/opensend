@@ -5,6 +5,7 @@ import { DashboardHydrateFallback } from '@/components/dashboard/dashboard-hydra
 import { DashboardSidebar } from '@/components/dashboard/dashboard-sidebar'
 import { DashboardSignedOut } from '@/components/dashboard/dashboard-signed-out'
 import { DashboardStatusBar } from '@/components/dashboard/dashboard-status-bar'
+import { DashboardTwoFactorGate } from '@/components/dashboard/dashboard-two-factor-gate'
 import { SiteOffline } from '@/components/site/site-offline'
 import {
   DESIGN_SYSTEM_COMMAND_HINTS,
@@ -32,6 +33,7 @@ import {
 } from '@/constants/dashboard-commands'
 import { DASHBOARD_SCREEN_LIST } from '@/constants/dashboard-screens'
 import { DASHBOARD_GATE_UNAUTHORIZED } from '@/constants/dashboard-gate'
+import { DASHBOARD_TWO_FACTOR_GATE_KEY } from '@/constants/dashboard-two-factor'
 import { useDashboardSettingsTabs } from '@/hooks/use-dashboard-settings-tabs'
 import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
 import { dashboardSignInPath } from '@/lib/dashboard-session'
@@ -41,7 +43,7 @@ import { dashboardTrailOf } from '@/lib/dashboard-screens'
 import { dashboardWorkspaceGroups } from '@/constants/dashboard-settings-tabs'
 import { dashboardCommands } from '@/lib/design-system-commands'
 import { IconContext } from '@phosphor-icons/react'
-import { errorCode } from '@repo/client/lib/query-errors'
+import { errorCode, errorData } from '@repo/client/lib/query-errors'
 import { Breadcrumbs } from '@repo/ui/components/breadcrumbs'
 import { CommandMenu } from '@repo/ui/components/command-menu'
 import { Dialog, DialogContent } from '@repo/ui/components/dialog'
@@ -164,6 +166,9 @@ export function DashboardFrame() {
   if (workspace.isPending && !unreachable) return <DashboardHydrateFallback />
   if (workspace.isError && errorCode(workspace.error) === DASHBOARD_GATE_UNAUTHORIZED) {
     return <DashboardSignedOut to={dashboardSignInPath(`${pathname}${search}`)} />
+  }
+  if (workspace.isError && errorData(workspace.error)?.messageKey === DASHBOARD_TWO_FACTOR_GATE_KEY) {
+    return <DashboardTwoFactorGate onOpened={() => void workspace.refetch()} />
   }
   if (unreachable) return <SiteOffline onRetry={() => void workspace.refetch()} />
 

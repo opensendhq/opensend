@@ -11,7 +11,11 @@ import { DASHBOARD_REFUSAL_DETAILS } from '#api/constants/dashboard-refusals'
 import { DASHBOARD_ERROR_CODES, DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
 import { valuesOf } from '#api/constants/sets'
 import { inputProblemText } from '#api/lib/input-problems'
-import type { DashboardErrorBody, DashboardErrorOptions } from '#api/types/interfaces/dashboard'
+import type {
+  DashboardErrorBody,
+  DashboardErrorOptions,
+  DashboardRefusalDetail,
+} from '#api/types/interfaces/dashboard'
 import type { DashboardToolFault } from '#api/types/interfaces/dashboard-surfaces'
 import type { DashboardErrorCode, DashboardRefusal } from '#api/types/types/dashboard-sets'
 import type { ZodError } from 'zod'
@@ -55,6 +59,9 @@ export const notFound = (what: string, id: string): DashboardError =>
 
 export const refused = (refusal: DashboardRefusal): DashboardError =>
   new DashboardError({ ...DASHBOARD_REFUSAL_DETAILS[refusal], code: refusal })
+
+export const refusedWith = (detail: DashboardRefusalDetail): DashboardError =>
+  new DashboardError({ ...detail, code: detail.kind })
 
 export const refusedBecause = (refusal: DashboardRefusal, reason: string): DashboardError => {
   const detail = DASHBOARD_REFUSAL_DETAILS[refusal]

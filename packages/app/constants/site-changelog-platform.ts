@@ -12,6 +12,7 @@ import {
   DASHBOARD_TEMPLATE_VERSIONS_MAX,
 } from '@repo/api/constants/dashboard'
 import { DASHBOARD_AUTOMATION_BRANCHES_MAX } from '@repo/api/constants/dashboard-automations'
+import { DASHBOARD_BACKUP_CODE_COUNT } from '@repo/api/constants/dashboard-two-factor'
 import {
   SITE_CHANGELOG_AREAS,
   SITE_CHANGELOG_KINDS,
@@ -75,6 +76,14 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.legalLead'](),
         line: () => m['site.changelog.notes.legalLine'](),
         to: APP_PATHS.PRIVACY,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.twoFactorLead'](),
+        line: () =>
+          m['site.changelog.notes.twoFactorLine']({ codes: DASHBOARD_BACKUP_CODE_COUNT }),
+        to: docs('authentication'),
       },
       {
         kind: SITE_CHANGELOG_KINDS.IMPROVED,

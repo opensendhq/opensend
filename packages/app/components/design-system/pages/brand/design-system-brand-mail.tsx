@@ -15,10 +15,10 @@ import { cn } from '@repo/ui/lib/utils'
 export function DesignSystemBrandMail() {
   return (
     <>
-      {DASHBOARD_SYSTEM_LETTER_SAMPLES.map(({ letter }) => (
+      {DASHBOARD_SYSTEM_LETTER_SAMPLES.map(({ letter, label }) => (
         <DesignSystemExample
           key={letter.id}
-          title={`Mail: ${letter.eyebrow}`}
+          title={`Mail: ${label ?? letter.eyebrow}`}
           uses={[]}
           note="The product's own mail, built from the email blocks by systemLetterDesign"
           bodyClassName="grid items-start gap-4 lg:grid-cols-2"

@@ -1,21 +1,25 @@
 import { DASHBOARD_AUTH_ON } from '@repo/api/constants/dashboard'
+import { instanceHosted } from '@repo/api/lib/dashboard/instance'
+import { sqliteDatabaseOver } from '@repo/api/lib/dashboard/sqlite-database'
+import type { DashboardEnv } from '@repo/api/types/interfaces/dashboard'
 import { join } from 'node:path'
-import { SERVER_FILES_DIR } from '#server/constants/server'
+import { SERVER_FILES_DIR, SERVER_HOST_IDLE } from '#server/constants/server'
 import { folderBucket } from '#server/lib/bucket'
 import { applyMigrations, migrationsFolder, openServerDatabase } from '#server/lib/database'
 import type { ServerInstance, ServerSettings } from '#server/types/interfaces/server'
+import type { ServerHostFacts } from '#server/types/types/server'
 
 export const openInstance = (settings: ServerSettings): ServerInstance => {
   const db = openServerDatabase(settings.dataDir)
   try {
     const migrations = applyMigrations(db.raw, migrationsFolder())
-    return {
-      migrations,
-      close: () => db.raw.close(),
-      env: {
+    const files = folderBucket(join(settings.dataDir, SERVER_FILES_DIR))
+    const envWith = (extra: DashboardEnv, host: ServerHostFacts): DashboardEnv => {
+      const env: DashboardEnv = {
         ...settings.passed,
-        DB: db,
-        FILES: folderBucket(join(settings.dataDir, SERVER_FILES_DIR)),
+        ...extra,
+        DB: sqliteDatabaseOver(db.raw),
+        FILES: files,
         API_URL: settings.url,
         APP_URL: settings.url,
         COOKIE_DOMAIN: new URL(settings.url).hostname,
@@ -23,7 +27,19 @@ export const openInstance = (settings: ServerSettings): ServerInstance => {
         AUTH_PASSWORDS: DASHBOARD_AUTH_ON,
         AUTH_SIGN_UPS: settings.signUps,
         PLAN_LIMITS: settings.planLimits,
-      },
+      }
+      instanceHosted(env, {
+        setupCode: settings.setupCode,
+        platformUrl: settings.passed.NEXTMAIL_API_URL ?? null,
+        ...host,
+      })
+      return env
+    }
+    return {
+      migrations,
+      close: () => db.raw.close(),
+      env: envWith({}, SERVER_HOST_IDLE),
+      envWith,
     }
   } catch (error) {
     db.raw.close()

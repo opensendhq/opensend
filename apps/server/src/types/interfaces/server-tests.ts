@@ -37,6 +37,7 @@ export interface SetupWalkInput {
   args?: string[]
   busy?: boolean
   owned?: boolean
+  code?: string
 }
 
 export interface SetupWalk {

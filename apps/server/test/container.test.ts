@@ -12,7 +12,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { SERVER_COMMANDS } from '#server/constants/server'
+import { SERVER_COMMANDS, SERVER_ENV } from '#server/constants/server'
 import { SERVER_PATHS } from '#server/constants/server-paths'
 import {
   SERVER_COMMAND_NAME,
@@ -50,6 +50,7 @@ import {
   SETUP_TEST_SYNTAX_FLAG,
   SETUP_TEST_TEMP_PREFIX,
   SETUP_TEST_WALK_EMAIL,
+  CONTAINER_TEST_SETUP_CODE,
 } from '#server/constants/setup-tests'
 
 const folders: string[] = []
@@ -177,5 +178,6 @@ describe('the image and the group of containers', () => {
     expect(group).toContain(`ENGINE_TLS_CERT: ${tls}/${CONTAINER_TEST_CERT_FILE}\n`)
     expect(group).toContain(`ENGINE_TLS_KEY: ${tls}/${CONTAINER_TEST_KEY_FILE}\n`)
     expect(group).toContain(`command: ${CONTAINER_TEST_CERTIFICATE_COMMAND} `)
+    expect(group).toContain(`${SERVER_ENV.SETUP_CODE}: ${CONTAINER_TEST_SETUP_CODE}\n`)
   })
 })

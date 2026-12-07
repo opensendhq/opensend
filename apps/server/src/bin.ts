@@ -16,11 +16,12 @@ import {
 } from '#server/constants/server'
 import { consoleSink, errorText } from '#server/lib/log'
 import {
+  SERVER_SETUP_CODE_FLAG,
   SERVER_SETUP_DEFAULT_ROOT,
   SERVER_SETUP_ROOT_FLAG,
   SERVER_SETUP_URL_FLAG,
 } from '#server/constants/server-setup'
-import { changePassword, hasAccount, makeOwner, shownOwner } from '#server/lib/owner'
+import { changePassword, hasAccount, makeOwner, shownOwner, turnOffTwoFactor } from '#server/lib/owner'
 import { readPassword } from '#server/lib/password-prompt'
 import { startServer } from '#server/lib/server'
 import { readServerSettings } from '#server/lib/settings'
@@ -80,7 +81,11 @@ if (command === SERVER_COMMANDS.VERSION) said({ done: true, lines: [SERVER_VERSI
 if (command === SERVER_COMMANDS.HELP) said({ done: true, lines: SERVER_USAGE })
 if (command === SERVER_COMMANDS.SETUP) {
   said(
-    runSetup(given(SERVER_SETUP_URL_FLAG), given(SERVER_SETUP_ROOT_FLAG) ?? SERVER_SETUP_DEFAULT_ROOT),
+    runSetup(
+      given(SERVER_SETUP_URL_FLAG),
+      given(SERVER_SETUP_ROOT_FLAG) ?? SERVER_SETUP_DEFAULT_ROOT,
+      given(SERVER_SETUP_CODE_FLAG),
+    ),
   )
 }
 if (command === SERVER_COMMANDS.OWNER) {
@@ -90,6 +95,13 @@ if (command === SERVER_COMMANDS.OWNER) {
   await withPassword(target, flags, makeOwner)
 }
 if (command === SERVER_COMMANDS.PASSWORD) await withPassword(target, flags, changePassword)
+if (command === SERVER_COMMANDS.TWO_FACTOR) {
+  said(
+    target
+      ? await turnOffTwoFactor(settingsOrExit(), target)
+      : { done: false, lines: [SERVER_OWNER_NEEDS_EMAIL] },
+  )
+}
 if (command !== SERVER_COMMANDS.START) {
   said({ done: false, lines: [SERVER_UNKNOWN_COMMAND, ...SERVER_USAGE] })
 }

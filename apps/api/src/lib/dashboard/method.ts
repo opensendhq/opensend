@@ -3,7 +3,7 @@ import {
   DASHBOARD_HTTP_METHODS,
   DASHBOARD_METHOD_KINDS,
 } from '#api/constants/dashboard-sets'
-import { forbidden, invalidInput, unauthorized } from '#api/lib/dashboard/errors'
+import { forbidden, invalidInput, refusedWith, unauthorized } from '#api/lib/dashboard/errors'
 import { imagesNoticed } from '#api/lib/dashboard/image-discovery'
 import type {
   DashboardContext,
@@ -28,7 +28,9 @@ export const checkedInput = <Input extends ZodTypeAny, Output extends ZodTypeAny
   context: DashboardContext,
   raw: unknown,
 ): z.output<Input> => {
-  if (!context.actor.scopes.includes(method.scope)) throw forbidden()
+  if (!context.actor.scopes.includes(method.scope)) {
+    throw context.actor.locked ? refusedWith(context.actor.locked) : forbidden()
+  }
   const input = method.input.safeParse(raw ?? {})
   if (!input.success) throw invalidInput(input.error)
   return input.data as z.output<Input>

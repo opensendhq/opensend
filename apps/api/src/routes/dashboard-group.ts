@@ -64,6 +64,15 @@ import {
 } from '#api/lib/dashboard/errors'
 import { applyBillingChange } from '#api/lib/dashboard/billing'
 import { dashboardBearerOf, resolveDashboardActor } from '#api/lib/dashboard/identity'
+import { DASHBOARD_RESET_TOKEN_PARAM } from '#api/constants/dashboard-host'
+import {
+  askPasswordReset,
+  completePasswordReset,
+  resetAskInput,
+  resetDetails,
+  resetInput,
+} from '#api/lib/dashboard/password-reset'
+import { completeSetup, setupInput, setupState } from '#api/lib/dashboard/setup'
 import { supportInput, supportOptions, supportSend } from '#api/lib/dashboard/support'
 import { fileResponse } from '#api/lib/dashboard/images'
 import {
@@ -361,6 +370,63 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
       const store = slots.store(c.env)
       const ports = slots.ports(c.env, store)
       const answer = await acceptInvitation(
+        store,
+        ports,
+        slots.auth(c.env, store, ports),
+        input.data,
+      )
+      return c.json(answer.body, answer.status as never)
+    })
+    .get(API_PATHS.DASHBOARD_SIGN_IN_SETUP, async (c) => {
+      const store = slots.store(c.env)
+      const ports = slots.ports(c.env, store)
+      return c.json(await setupState(store, ports, slots.auth(c.env, store, ports)))
+    })
+    .post(API_PATHS.DASHBOARD_SIGN_IN_SETUP, async (c) => {
+      const input = setupInput.safeParse(await c.req.json().catch(() => null))
+      if (!input.success) throw invalidInput(input.error)
+      const store = slots.store(c.env)
+      const ports = slots.ports(c.env, store)
+      const answer = await completeSetup(
+        store,
+        ports,
+        slots.auth(c.env, store, ports),
+        input.data,
+        c.req.raw,
+      )
+      return c.json(answer.body, answer.status as never)
+    })
+    .get(API_PATHS.DASHBOARD_SIGN_IN_PASSWORD_RESET, async (c) => {
+      const store = slots.store(c.env)
+      const ports = slots.ports(c.env, store)
+      const answer = await resetDetails(
+        store,
+        ports,
+        slots.auth(c.env, store, ports),
+        c.req.query(DASHBOARD_RESET_TOKEN_PARAM) ?? '',
+      )
+      return c.json(answer.body, answer.status as never)
+    })
+    .post(API_PATHS.DASHBOARD_SIGN_IN_PASSWORD_RESET, async (c) => {
+      const input = resetAskInput.safeParse(await c.req.json().catch(() => null))
+      if (!input.success) throw invalidInput(input.error)
+      const store = slots.store(c.env)
+      const ports = slots.ports(c.env, store)
+      const answer = await askPasswordReset(
+        store,
+        ports,
+        slots.auth(c.env, store, ports),
+        input.data,
+        c.req.raw,
+      )
+      return c.json(answer.body, answer.status as never)
+    })
+    .patch(API_PATHS.DASHBOARD_SIGN_IN_PASSWORD_RESET, async (c) => {
+      const input = resetInput.safeParse(await c.req.json().catch(() => null))
+      if (!input.success) throw invalidInput(input.error)
+      const store = slots.store(c.env)
+      const ports = slots.ports(c.env, store)
+      const answer = await completePasswordReset(
         store,
         ports,
         slots.auth(c.env, store, ports),

@@ -446,6 +446,11 @@ export const DESIGN_SYSTEM_UNITS: string[] = ['px', 'rem', '%']
 
 export const DESIGN_SYSTEM_SAMPLE_KEY: string = 'key_live_8f2c41d09b7e45a1'
 
+export const DESIGN_SYSTEM_SAMPLE_TOTP_URI: string =
+  'otpauth://totp/Example:ada%40example.com?secret=JBSWY3DPEHPK3PXP&issuer=Example&algorithm=SHA1&digits=6&period=30'
+
+export const DESIGN_SYSTEM_SAMPLE_TOTP_SECRET: string = 'JBSWY3DPEHPK3PXP'
+
 export const DESIGN_SYSTEM_SAMPLE_RECORD: string = 'v=spf1 include:send.example.com ~all'
 
 export const DESIGN_SYSTEM_SLIDER_DEFAULT: number[] = [40]

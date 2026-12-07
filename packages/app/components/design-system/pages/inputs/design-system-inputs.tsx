@@ -3,6 +3,8 @@ import {
   DESIGN_SYSTEM_INPUT_SIZES,
   DESIGN_SYSTEM_SAMPLE_KEY,
   DESIGN_SYSTEM_SAMPLE_RECORD,
+  DESIGN_SYSTEM_SAMPLE_TOTP_SECRET,
+  DESIGN_SYSTEM_SAMPLE_TOTP_URI,
   DESIGN_SYSTEM_UNITS,
 } from '@/constants/design-system'
 import { ArrowsHorizontal } from '@phosphor-icons/react'
@@ -13,6 +15,7 @@ import { Input } from '@repo/ui/components/input'
 import { Label } from '@repo/ui/components/label'
 import { OtpCodeInput } from '@repo/ui/components/otp-code-input'
 import { PasswordInput } from '@repo/ui/components/password-input'
+import { QrCode } from '@repo/ui/components/qr-code'
 import { SearchField } from '@repo/ui/components/search-field'
 import { Textarea } from '@repo/ui/components/textarea'
 import { UnitInput } from '@repo/ui/components/unit-input'
@@ -125,6 +128,15 @@ export function DesignSystemInputs() {
             Copy the key
           </CopyButton>
         </div>
+      </DesignSystemExample>
+      <DesignSystemExample
+        title="QR code"
+        uses={['qr-code', 'copy-field']}
+        note="<QrCode value label> · black on white in both themes, so every camera reads it"
+        bodyClassName="flex flex-col items-center gap-4 sm:flex-row sm:items-start"
+      >
+        <QrCode value={DESIGN_SYSTEM_SAMPLE_TOTP_URI} label="QR code for an authenticator app" />
+        <CopyField name="the setup key" value={DESIGN_SYSTEM_SAMPLE_TOTP_SECRET} className="w-full min-w-0 flex-1" />
       </DesignSystemExample>
     </>
   )

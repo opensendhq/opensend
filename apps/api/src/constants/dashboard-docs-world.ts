@@ -62,7 +62,11 @@ export const DASHBOARD_DOCS_KEY_STEP: string = 'apiKeys.create'
 
 export const DASHBOARD_DOCS_FREE_PLAN_CALLS: readonly string[] = ['workspace.close']
 
-export const DASHBOARD_DOCS_OWN_SERVER_CALLS: readonly string[] = ['server.get', 'server.update']
+export const DASHBOARD_DOCS_OWN_SERVER_CALLS: readonly string[] = [
+  'server.get',
+  'server.update',
+  'server.inspect',
+]
 
 export const DASHBOARD_DOCS_SERVER_LIMITS: Record<string, number> = {
   transactional: 25_000,

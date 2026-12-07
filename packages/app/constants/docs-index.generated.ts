@@ -1576,6 +1576,32 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "command": null,
           "sdk": false,
           "signedIn": true
+        },
+        {
+          "name": "workspace.inspect",
+          "call": "inspect",
+          "title": "Retrieve workspace security",
+          "verb": "GET",
+          "path": "/v1/workspace/security",
+          "scope": "workspace:read",
+          "effect": "read",
+          "tool": null,
+          "command": null,
+          "sdk": false,
+          "signedIn": true
+        },
+        {
+          "name": "workspace.edit",
+          "call": "edit",
+          "title": "Update workspace security",
+          "verb": "PATCH",
+          "path": "/v1/workspace/security",
+          "scope": "workspace:write",
+          "effect": "write",
+          "tool": null,
+          "command": null,
+          "sdk": false,
+          "signedIn": true
         }
       ]
     },
@@ -1726,6 +1752,19 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "path": "/v1/server",
           "scope": "workspace:write",
           "effect": "write",
+          "tool": null,
+          "command": null,
+          "sdk": false,
+          "signedIn": true
+        },
+        {
+          "name": "server.inspect",
+          "call": "inspect",
+          "title": "Inspect how the server sends",
+          "verb": "GET",
+          "path": "/v1/server/sending",
+          "scope": "workspace:read",
+          "effect": "read",
           "tool": null,
           "command": null,
           "sdk": false,
@@ -2215,6 +2254,8 @@ export const DOCS_INDEX: DashboardDocsIndex = {
         "workspace.get",
         "members.list",
         "server.get",
+        "workspace.inspect",
+        "server.inspect",
         "ask.send",
         "ask.chats",
         "ask.chat",
@@ -2240,6 +2281,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
         "members.update",
         "members.remove",
         "workspace.close",
+        "workspace.edit",
         "server.update"
       ]
     },

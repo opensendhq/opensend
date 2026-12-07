@@ -1,6 +1,9 @@
+import { APP_PATHS } from '@repo/api/constants/app-paths'
 import type { ServerEnv } from '#server/types/types/server'
 
 export const SERVER_TEST_URL: string = 'http://localhost:3999'
+
+export const SERVER_TEST_SETUP_ADDRESS: string = `${SERVER_TEST_URL}${APP_PATHS.DASHBOARD_SETUP}?code=`
 
 export const SERVER_TEST_SECRET: string = 'a-test-secret-that-is-long-enough-to-be-taken'
 
@@ -10,6 +13,7 @@ export const SERVER_TEST_SETTINGS: ServerEnv = {
   SERVER_PORT: '0',
   SERVER_ENGINE: 'off',
   AUTH_DEV_CODES: 'on',
+  NEXTMAIL_API_URL: 'http://127.0.0.1:1',
 }
 
 export const SERVER_TEST_MINIMAL: ServerEnv = {
@@ -27,6 +31,7 @@ export const SERVER_TEST_BROKEN: ServerEnv = {
   AUTH_SECRET: 'short',
   SERVER_PORT: '70000',
   SERVER_ENGINE: 'maybe',
+  SERVER_SETUP_CODE: 'too-short',
 }
 
 export const SERVER_TEST_BROKEN_NAMES: string[] = [
@@ -34,9 +39,16 @@ export const SERVER_TEST_BROKEN_NAMES: string[] = [
   'AUTH_SECRET',
   'SERVER_PORT',
   'SERVER_ENGINE',
+  'SERVER_SETUP_CODE',
 ]
 
 export const SERVER_TEST_TEMP_PREFIX: string = 'server-test-'
+
+export const SERVER_TEST_SETUP_CODE: RegExp = /^[0-9a-f]{4}(-[0-9a-f]{4}){3}$/
+
+export const SERVER_TEST_OWN_SETUP_CODE: string = 'Blue-Kettle-Harbor-42'
+
+export const SERVER_TEST_COMPANY: string = 'Acme Mail'
 
 export const SERVER_TEST_EMAIL: string = 'owner@example.com'
 

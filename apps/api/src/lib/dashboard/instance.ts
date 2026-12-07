@@ -1,8 +1,12 @@
 import { DASHBOARD_INSTANCE_PROBLEMS } from '#api/constants/dashboard-auth'
+import { DASHBOARD_SERVER_SENDINGS } from '#api/constants/dashboard-host'
 import { dashboardAuthFor } from '#api/lib/dashboard/auth'
+import { noteDashboardHost } from '#api/lib/dashboard/host'
 import { passwordProblems } from '#api/lib/dashboard/invitation'
 import { dashboardPortsFor } from '#api/lib/dashboard/ports'
 import { serverKept, serverRowOf } from '#api/lib/dashboard/server'
+import { serverSendingChanged } from '#api/lib/dashboard/server-sending'
+import { setupCodeOf, setupNeeded } from '#api/lib/dashboard/setup'
 import { dashboardStoreFor } from '#api/lib/dashboard/store'
 import type {
   DashboardAuth,
@@ -13,6 +17,11 @@ import type {
   DashboardInstanceServer,
   DashboardInstanceUserInput,
 } from '#api/types/interfaces/dashboard'
+import type {
+  DashboardHost,
+  DashboardInstanceSending,
+} from '#api/types/interfaces/dashboard-host'
+import type { DashboardInstanceTwoFactorOutcome } from '#api/types/interfaces/dashboard-two-factor'
 import { z } from 'zod'
 
 const authOf = (env: DashboardEnv): DashboardAuth | null => {
@@ -83,10 +92,45 @@ export const instanceOwner = async (env: DashboardEnv): Promise<string | null> =
   return (await auth.userById(held.ownerUserId))?.email ?? null
 }
 
+export const instanceHosted = (env: DashboardEnv, host: DashboardHost): void =>
+  noteDashboardHost(dashboardStoreFor(env), host)
+
+export const instanceSetupCode = async (env: DashboardEnv): Promise<string | null> => {
+  const store = dashboardStoreFor(env)
+  const ports = dashboardPortsFor(env, store)
+  if (!(await setupNeeded(store, ports, dashboardAuthFor(env, store, ports)))) return null
+  return (await setupCodeOf(store, ports)) || null
+}
+
+export const instanceSending = async (env: DashboardEnv): Promise<DashboardInstanceSending> => {
+  const store = dashboardStoreFor(env)
+  const ports = dashboardPortsFor(env, store)
+  const held = await serverRowOf(store, ports)
+  const sealed = held.sending === DASHBOARD_SERVER_SENDINGS.PLATFORM ? held.platformKey : null
+  return { way: held.sending, key: (await ports.vault?.open(sealed)) ?? null }
+}
+
+export const instanceSendingChanged = (env: DashboardEnv): boolean =>
+  serverSendingChanged(dashboardStoreFor(env))
+
 export const instanceServer = async (env: DashboardEnv): Promise<DashboardInstanceServer> => {
   const store = dashboardStoreFor(env)
   const held = await serverRowOf(store, dashboardPortsFor(env, store))
   return { saved: held.updatedAt > 0, signUps: held.signUps, limits: held.limits }
+}
+
+export const resetInstanceTwoFactor = async (
+  env: DashboardEnv,
+  email: string,
+): Promise<DashboardInstanceTwoFactorOutcome> => {
+  const auth = authOf(env)
+  if (!auth) {
+    return { done: false, problems: [DASHBOARD_INSTANCE_PROBLEMS.signInOff], wasOn: false }
+  }
+  if (!(await auth.userByEmail(email))) {
+    return { done: false, problems: [DASHBOARD_INSTANCE_PROBLEMS.unknown(email.trim())], wasOn: false }
+  }
+  return { done: true, problems: [], wasOn: await auth.resetTwoFactor(email) }
 }
 
 export const setInstancePassword = async (

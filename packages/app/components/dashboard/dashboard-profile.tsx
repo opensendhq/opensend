@@ -9,6 +9,7 @@ import {
   DASHBOARD_PROFILE_TITLE,
 } from '@/constants/dashboard-profile'
 import { DashboardProfilePassword } from '@/components/dashboard/dashboard-profile-password'
+import { DashboardProfileTwoFactor } from '@/components/dashboard/dashboard-profile-two-factor'
 import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
 import { CopyButton } from '@repo/ui/components/copy-button'
 import { SegmentedToggle } from '@repo/ui/components/segmented-toggle'
@@ -39,6 +40,7 @@ export function DashboardProfile() {
           action={viewer ? <CopyButton value={viewer.email} label="Copy your email" /> : undefined}
         />
       </SettingsSection>
+      <DashboardProfileTwoFactor />
       <DashboardProfilePassword />
       <SettingsSection title="Customization" description={DASHBOARD_PROFILE_SAVED} className="mb-0">
         <SettingsRow

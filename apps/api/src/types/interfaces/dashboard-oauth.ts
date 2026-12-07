@@ -55,6 +55,7 @@ export interface DashboardOauthGrantRow extends DashboardRow {
   access: DashboardKeyAccessLevel
   userId: string | null
   expiresAt: number
+  keyLifetimeMs?: number | null
 }
 
 export interface DashboardOauthFailureBody {
@@ -112,6 +113,7 @@ export interface DashboardOauthRequestView {
   local: boolean
   access: DashboardKeyAccessLevel
   signedIn: boolean
+  confirm: boolean
   workspaces: DashboardOauthWorkspace[]
 }
 
@@ -120,6 +122,7 @@ export interface DashboardOauthDecision {
   workspaceId: string
   access: DashboardKeyAccessLevel
   allow: boolean
+  code?: string
 }
 
 export interface DashboardOauthDecided {

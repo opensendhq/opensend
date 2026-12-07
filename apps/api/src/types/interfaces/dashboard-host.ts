@@ -1,0 +1,67 @@
+import type { DashboardServerSending } from '#api/types/types/dashboard-host'
+
+export interface DashboardServerSendings {
+  PLATFORM: 'platform'
+  ENGINE: 'engine'
+}
+
+export interface DashboardHostObjects {
+  SERVER_SENDING: 'server_sending'
+}
+
+export interface DashboardHost {
+  setupCode: string | null
+  engine: boolean
+  running: DashboardServerSending | null
+  platformUrl: string | null
+}
+
+export interface DashboardInstanceSending {
+  way: DashboardServerSending | null
+  key: string | null
+}
+
+export interface DashboardServerSendingInput {
+  sending?: DashboardServerSending
+  platformKey?: string
+}
+
+export interface DashboardServerSendingKept {
+  sending: DashboardServerSending
+  platformKey: string | null
+}
+
+export interface DashboardServerSendingProblems {
+  noEngine: string
+  noKey: string
+  noVault: string
+  keyRefused: string
+  domains: (count: number) => string
+}
+
+export interface DashboardSetupState {
+  needed: boolean
+}
+
+export interface DashboardResetAsk {
+  email: string
+}
+
+export interface DashboardResetInput {
+  token: string
+  password: string
+}
+
+export interface DashboardResetFound {
+  userId: string
+  email: string
+  mark: string
+}
+
+export interface DashboardSetupInput {
+  code: string
+  company: string
+  email: string
+  password: string
+  name?: string
+}

@@ -37,6 +37,7 @@ import type {
   DashboardWebhookStatus,
 } from '#api/types/types/dashboard-sets'
 import type { DashboardAskModel } from '#api/types/types/dashboard-ask'
+import type { DashboardServerSending } from '#api/types/types/dashboard-host'
 import type { DashboardDesign } from '#api/types/interfaces/dashboard-design'
 import type { DashboardEmailOrigin } from '#api/types/interfaces/dashboard-automations'
 import type {
@@ -53,6 +54,8 @@ import type { TimeRange } from '#api/types/types/ranges'
 import type { ExecutionContext } from 'hono'
 import type { z, ZodTypeAny } from 'zod'
 import type { DashboardToolHints } from '#api/types/interfaces/dashboard-surfaces'
+import type { DashboardTwoFactorPerson } from '#api/types/interfaces/dashboard-two-factor'
+import type { DashboardTwoFactorCheck } from '#api/types/types/dashboard-two-factor'
 
 export interface DashboardRow {
   id: string
@@ -395,6 +398,7 @@ export interface DashboardApiKeyRow extends DashboardRow {
   lastUsedAt: number | null
   domainId: string | null
   domain: string | null
+  expiresAt?: number | null
 }
 
 export interface DashboardApiKeyReach {
@@ -576,6 +580,7 @@ export interface DashboardWorkspaceRow extends DashboardRow {
   billingEmail: string
   replyTo: string
   hostImages: boolean
+  requireTwoFactor: boolean
 }
 
 export interface DashboardMemberRow extends DashboardRow {
@@ -587,6 +592,7 @@ export interface DashboardMemberRow extends DashboardRow {
   invitedBy: string
   invitedAt: number | null
   lastActiveAt: number | null
+  twoFactor: boolean
 }
 
 export interface DashboardLimitIds {
@@ -776,6 +782,7 @@ export interface DashboardPorts {
   sleep: (ms: number) => Promise<void>
   vault: DashboardVaultPort | null
   botCheck: DashboardBotCheckPort | null
+  platformKeyRefused: ((key: string, baseUrl: string | null) => Promise<boolean>) | null
 }
 
 export interface DashboardBotCheckPort {
@@ -796,6 +803,7 @@ export interface DashboardSessionUser {
   name: string
   email: string
   image: string | null
+  twoFactor?: boolean
 }
 
 export interface DashboardAuthOptions {
@@ -838,6 +846,12 @@ export interface DashboardAuth {
   setPassword(email: string, password: string): Promise<boolean>
   userByEmail(email: string): Promise<DashboardSessionUser | null>
   userById(id: string): Promise<DashboardSessionUser | null>
+  resetTwoFactor(email: string): Promise<boolean>
+  twoFactorCheck(
+    person: DashboardTwoFactorPerson,
+    code: string,
+    request: Request,
+  ): Promise<DashboardTwoFactorCheck>
 }
 
 export interface DashboardWorker {
@@ -857,6 +871,8 @@ export interface DashboardActor {
   scopes: readonly DashboardScope[]
   domainId: string | null
   mode: DashboardMode
+  twoFactor?: boolean
+  locked?: DashboardRefusalDetail | null
 }
 
 export interface DashboardContext {
@@ -1019,6 +1035,8 @@ export interface DashboardServerRow extends DashboardRow {
   ownerUserId: string | null
   signUps: DashboardSignUp
   limits: Record<string, number>
+  sending: DashboardServerSending | null
+  platformKey: string | null
 }
 
 export interface DashboardInvitationFound {
@@ -1110,6 +1128,7 @@ export interface DashboardSeedWorkspace {
   billingEmail: string
   replyTo: string
   hostImages: boolean
+  requireTwoFactor: boolean
 }
 
 export interface DashboardSeedMetricDomain {

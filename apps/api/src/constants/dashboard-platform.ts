@@ -20,6 +20,10 @@ export const DASHBOARD_PLATFORM_MAX_RETRIES: number = 1
 
 export const DASHBOARD_PLATFORM_TIMEOUT_MS: number = 10_000
 
+export const DASHBOARD_PLATFORM_PROBE_TIMEOUT_MS: number = 5_000
+
+export const DASHBOARD_PLATFORM_KEY_REFUSED_STATUSES: readonly number[] = [401, 403]
+
 export const DASHBOARD_PLATFORM_PROVISION_RETRY_MS: number = 60_000
 
 export const DASHBOARD_PLATFORM_WORKSPACE_KEY: string = `${PRODUCT_SLUG}-workspace:`

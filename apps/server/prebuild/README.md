@@ -14,7 +14,7 @@ bun add @open-send/server @nextmail/engine
 ```
 
 The second package is the engine that signs and delivers the mail. Leave it out if you send
-through the hosted platform with a key of your own (`NEXTMAIL_API_KEY`).
+through the hosted platform with a key of your own, which you give on the setup page.
 
 ## Start it
 
@@ -23,13 +23,29 @@ Two settings are required. Make the secret once and never change it: it signs ev
 ```bash
 export SERVER_URL=https://mail.example.com
 export AUTH_SECRET=$(openssl rand -hex 32)
-bunx -p @open-send/server opensend-server owner you@example.com
 bunx -p @open-send/server opensend-server start
 ```
 
-`owner` asks for a password twice and makes the first account, which owns the server. Open
-`SERVER_URL` and sign in with that address and password. Nobody else can make an account until
-you invite them or open sign-ups.
+## Set it up
+
+A new server has no account, so its first page is the setup page, at `SERVER_URL/setup`. The
+server writes that address to its output when it starts, with the setup code in it, and
+`opensend-server owner` prints it again for as long as nobody owns the server.
+
+1. Enter the setup code, or open the link that carries it.
+2. Name your company, which names the first workspace, and make the account that owns the
+   server: an email and a password.
+3. Choose how the server sends: through the hosted platform with an API key of your account
+   there, or with the engine on the server. This can wait, and it is under Settings, Server
+   afterwards.
+
+The setup code keeps a stranger who finds the address first from taking the server. It works
+until the server has its owner and never again. To choose it yourself, set `SERVER_SETUP_CODE`
+before the first start. Nobody else can make an account until you invite them or open
+sign-ups.
+
+Without a browser, `opensend-server owner you@example.com` makes the same account and asks for
+its password twice.
 
 ## Who gets in
 
@@ -41,18 +57,20 @@ you invite them or open sign-ups.
   in with an emailed code, so the server has to send mail first (`MAIL_FROM`, below).
 - **Limits** for every workspace are on the same page: emails and broadcast emails a month,
   contacts, domains and people. A change holds at once for every workspace on the server.
-- **Passwords**: everyone changes their own on their profile page. For a forgotten one, run
-  `password <email>` on the server.
+- **Passwords**: everyone changes their own on their profile page. For a forgotten one, the
+  sign-in page emails a link that works once, for 30 minutes, as soon as the server sends its
+  own mail (`MAIL_FROM`). Before that, run `password <email>` on the server.
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
 | `start` | Starts the server and runs until it is stopped |
-| `owner` | Says who owns the server |
+| `owner` | Says who owns the server. While nobody does, prints the setup page and the setup code |
 | `owner <email>` | Makes the account that owns the server, with a password. For an account that exists, hands the server to it |
 | `password <email>` | Gives an account a new password and signs it out everywhere |
-| `setup --url <address>` | Writes the settings, the service and the proxy entry of a Linux server |
+| `two-factor <email>` | Turns two-factor authentication off for an account that lost its app and its backup codes, and signs it out everywhere |
+| `setup --url <address>` | Writes the settings, the service and the proxy entry of a Linux server. `--setup-code <code>` sets a setup code of your own |
 | `version`, `help` | Show the version, or this list |
 
 A password is asked for twice, or read from standard input with `--password-stdin`.
@@ -68,14 +86,24 @@ A password is asked for twice, or read from standard input with `--password-stdi
 | `SERVER_SIGN_UPS` | `closed` | What a new server starts with: `open` lets anyone who reaches the address make an account. After the first start, change it under Settings, Server |
 | `SERVER_PLAN_LIMITS` | none | The limits a new server starts with, as `name=number` pairs, such as `members=10, domains=5`. `transactional`, `marketing`, `contacts`, `domains` and `members` stop at their number. `received`, `requests` and `storage` are only shown. What is not named has no limit. After the first start, change them under Settings, Server |
 | `SERVER_ENGINE` | `on` | `off` never starts the engine |
-| `NEXTMAIL_API_KEY` | none | A key for the hosted platform. With one, the engine is not started |
+| `SERVER_SETUP_CODE` | made by the server | The code the setup page asks for, when you want to choose it: at least 12 letters or digits, with dashes, dots and underscores allowed between them |
+| `NEXTMAIL_API_KEY` | none | A key for the hosted platform, for a server that is set up without the dashboard. With one, the engine is not started. A choice saved under Settings, Server replaces it |
 | `MAIL_FROM` | none | The address sign-in codes and invitations are sent from. Add its domain in the dashboard and verify it first: the server's own mail leaves through that workspace |
 | `SUPPORT_EMAIL` | none | Your own support address. A reply to the server's own mail goes there, and so does what a visitor writes in the contact form of the site. Without it the form says it is not connected |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | none | The two keys of a Cloudflare Turnstile widget made for your address. With both set, asking for a sign-in code needs a passed check |
 
-Once the owner has changed sign-ups or the limits in the dashboard, the dashboard holds them.
-A settings file that still says something else is named in the log at every start
-(`settings_overruled`).
+Once the owner has changed sign-ups, the limits or how the server sends in the dashboard, the
+dashboard holds them. A settings file that still says something else is named in the log at
+every start (`settings_overruled`).
+
+## How it sends
+
+Under Settings, Server the owner chooses between the hosted platform, with an API key, and the
+engine on the server. The server asks the platform whether a key is good before it keeps it,
+keeps it sealed and never shows it again. The change holds at once, with no restart.
+
+Choose before you add a domain. A domain is registered with one way of sending and has DNS
+records of its own, so the way can change only while the server has no domain.
 
 Every setting of the engine is passed on to it by its own name, such as `ENGINE_HOSTNAME` (the
 mail host name, which is the host of `SERVER_URL` unless you say otherwise), `ENGINE_TLS_CERT`
@@ -95,13 +123,14 @@ On a new Debian or Ubuntu server, as root, with a name that already points at it
 and `cloud-init.sh` are in this package and in the repository under `apps/server/deploy`:
 
 ```bash
-./install.sh https://mail.example.com you@example.com
+./install.sh https://mail.example.com
 ```
 
 It installs Caddy for `https` and Bun, makes a user and the folders, installs the two packages
 into `/opt/opensend`, writes the settings with a new secret to `/etc/opensend/server.env`,
 adds a systemd service that runs as its own user and may use port 25, copies Caddy's certificate
-to where the engine reads it, asks for your password and starts everything. After that:
+to where the engine reads it, starts everything and ends with the address of the setup page and
+its code. After that:
 
 ```bash
 opensend-server status
@@ -119,20 +148,22 @@ on a server that faces the internet. Read `install.sh` before you trust it.
 
 ## On a cloud server, at its first boot
 
-`cloud-init.sh` is the same installer with your address on its third line, so it takes no
-arguments. Change that line, then give the file to your host as user data. It runs once, as
-root, when the server starts for the first time:
+`cloud-init.sh` is the same installer with your address on its third line and a setup code of
+your own on its fourth, so it takes no arguments. Change the address, write a code of at least
+12 letters or digits that only you know, then give the file to your host as user data. It runs
+once, as root, when the server starts for the first time:
 
 ```bash
 hcloud server create --name mail --type <type> --image <image> --ssh-key <key> --user-data-from-file cloud-init.sh
 doctl compute droplet create mail --image <image> --size <size> --ssh-keys <key> --user-data-file cloud-init.sh
 ```
 
-Then point the name at the server and make the account that owns it. A first boot cannot ask
-for a password, so that one step needs a terminal:
+Then point the name at the server, open it, and set it up with your code. Nothing needs a
+terminal. With the fourth line left empty the server makes a code itself, and this prints the
+setup page with it:
 
 ```bash
-ssh -t root@<server> opensend-server owner you@example.com
+ssh root@<server> opensend-server owner
 ```
 
 What happened at the first boot is in `/var/log/cloud-init-output.log`. The server needs an IPv4

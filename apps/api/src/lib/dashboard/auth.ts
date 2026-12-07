@@ -22,7 +22,6 @@ import {
 import {
   DASHBOARD_AUTH_CALLBACK_PREFIX,
   DASHBOARD_AUTH_CHANGE_PASSWORD_PATH,
-  DASHBOARD_AUTH_MESSAGES,
   DASHBOARD_AUTH_MODELS,
   DASHBOARD_AUTH_PASSWORD_PATH,
   DASHBOARD_AUTH_SEND_PATH,
@@ -38,6 +37,7 @@ import {
   DASHBOARD_NEW_PASSWORD_FIELD,
   DASHBOARD_ORIGIN_MESSAGE,
   DASHBOARD_PASSWORD_RATE_MAX,
+  DASHBOARD_SESSION_TOKEN_SUFFIX,
   DASHBOARD_SET_COOKIE_HEADER,
   DASHBOARD_COOKIE_SECURE,
   DASHBOARD_STATE_COOKIE,
@@ -48,24 +48,40 @@ import {
 } from '#api/constants/dashboard-auth'
 import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_CODE_LETTER, DASHBOARD_CODE_SLOT } from '#api/constants/dashboard-system-mail'
+import {
+  DASHBOARD_TWO_FACTOR_FIELDS,
+  DASHBOARD_TWO_FACTOR_OPEN_PATHS,
+  DASHBOARD_TWO_FACTOR_STATES,
+} from '#api/constants/dashboard-two-factor'
 import { systemBrandOf, systemLetterBody } from '#api/lib/dashboard/system-mail'
 import { APP_PATHS } from '#api/constants/app-paths'
 import {
   DASHBOARD_AUTH_REFUSALS,
   DASHBOARD_BOT_CHECK_OUTCOMES,
   DASHBOARD_COLLECTIONS,
-  DASHBOARD_MEMBER_STATUSES,
   DASHBOARD_REFUSALS,
   DASHBOARD_SIGN_UPS,
 } from '#api/constants/dashboard-sets'
 import { PRODUCT_NAME, PRODUCT_SLUG } from '#api/constants/product-config'
 import { GOOGLE_PROMPT } from '#api/constants/social-auth'
 import { dashboardAuthSchema } from '#api/db/dashboard-auth-schema'
+import { authRefusal, authRefusalBody } from '#api/lib/dashboard/auth-refusal'
 import { codeAdmitted, passwordAdmitted } from '#api/lib/dashboard/auth-throttle'
 import { passwordProblems } from '#api/lib/dashboard/invitation'
-import { displayNameOf, enterWorkspaces } from '#api/lib/dashboard/membership'
+import {
+  displayNameOf,
+  enterWorkspaces,
+  invitationOpen,
+} from '#api/lib/dashboard/membership'
 import { serverRowOf } from '#api/lib/dashboard/server'
-import { sessionHintFor } from '#api/lib/dashboard/session-hint'
+import { sessionCookieIn, sessionHintsFor } from '#api/lib/dashboard/session-hint'
+import {
+  dropTwoFactor,
+  membersMarked,
+  twoFactorHeldOf,
+  twoFactorOn,
+} from '#api/lib/dashboard/two-factor'
+import { dashboardTwoFactor } from '#api/lib/dashboard/two-factor-auth'
 import { createLog } from '#api/lib/log'
 import type {
   DashboardAuth,
@@ -76,20 +92,16 @@ import type {
   DashboardSqlDatabase,
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
-import type { DashboardAuthRefusal } from '#api/types/types/dashboard-sets'
+import type { DashboardTwoFactorDeps } from '#api/types/interfaces/dashboard-two-factor'
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { memoryAdapter } from 'better-auth/adapters/memory'
-import { APIError } from 'better-auth/api'
 import { createAuthMiddleware, emailOTP } from 'better-auth/plugins'
 import { drizzle } from 'drizzle-orm/d1'
 
 const log = createLog(DASHBOARD_LOG_SCOPE)
 
-const refusal = (
-  status: ConstructorParameters<typeof APIError>[0],
-  code: DashboardAuthRefusal,
-): APIError => new APIError(status, { message: DASHBOARD_AUTH_MESSAGES[code] ?? code, code })
+const refusal = authRefusal
 
 const originOf = (url: string | undefined): string | null => {
   if (!url) return null
@@ -155,6 +167,7 @@ export const createDashboardAuth = (
   const closed = async (): Promise<boolean> =>
     (await serverRowOf(store, ports)).signUps === DASHBOARD_SIGN_UPS.CLOSED
   const admitting: string[] = []
+  const twoFactor: DashboardTwoFactorDeps = { store, ports, secret }
 
   const invited = async (address: string): Promise<boolean> => {
     const rows = await store.findMany(
@@ -162,9 +175,8 @@ export const createDashboardAuth = (
       DASHBOARD_MEMBER_EMAIL_FIELD,
       address,
     )
-    return rows.some(
-      (member) => member.status === DASHBOARD_MEMBER_STATUSES.INVITED && member.userId === null,
-    )
+    const now = ports.now()
+    return rows.some((member) => invitationOpen(member, now))
   }
 
   const auth = betterAuth({
@@ -287,6 +299,14 @@ export const createDashboardAuth = (
       },
       session: {
         create: {
+          before: async (session, context) => {
+            if (context?.path !== DASHBOARD_AUTH_CHANGE_PASSWORD_PATH) return
+            const held = context.context.session
+            if (!held || held.user.id !== session.userId) return
+            const stamp = twoFactorHeldOf(held, ports.now()).verifiedAt
+            if (stamp === null) return
+            return { data: { ...session, [DASHBOARD_TWO_FACTOR_FIELDS.VERIFIED_AT]: stamp } }
+          },
           after: async (session, context) => {
             try {
               const user = await context?.context.internalAdapter.findUserById(session.userId)
@@ -335,6 +355,7 @@ export const createDashboardAuth = (
           log.warn('sign_in_code_for_local_development', { email: address, code: otp })
         },
       }),
+      dashboardTwoFactor(twoFactor),
     ],
   })
 
@@ -355,9 +376,31 @@ export const createDashboardAuth = (
     return Boolean(state) && Boolean(held) && held === (await ports.hash(state ?? ''))
   }
 
-  const hinted = (response: Response): Response => {
-    const hint = sessionHintFor(response.headers.getSetCookie(), env.COOKIE_DOMAIN)
-    return hint ? withCookie(response, hint) : response
+  const owesSecondStep = async (headers: Headers): Promise<boolean> => {
+    const found = await auth.api.getSession({ headers, query: { disableRefresh: true } })
+    if (!found) return false
+    return twoFactorHeldOf(found, ports.now()).state !== DASHBOARD_TWO_FACTOR_STATES.SIGNED_IN
+  }
+
+  const hinted = async (response: Response): Promise<Response> => {
+    const session = sessionCookieIn(response.headers.getSetCookie())
+    if (!session) return response
+    const pending =
+      !session.ended &&
+      (await owesSecondStep(new Headers({ [DASHBOARD_COOKIE_HEADER]: session.pair })))
+    return sessionHintsFor(session, env.COOKIE_DOMAIN, pending).reduce(withCookie, response)
+  }
+
+  const secondStepOwed = async (request: Request, path: string): Promise<Response | null> => {
+    if (DASHBOARD_TWO_FACTOR_OPEN_PATHS.includes(path)) return null
+    if (path.startsWith(DASHBOARD_AUTH_CALLBACK_PREFIX)) return null
+    const cookies = request.headers.get(DASHBOARD_COOKIE_HEADER) ?? ''
+    if (!cookies.includes(DASHBOARD_SESSION_TOKEN_SUFFIX)) return null
+    if (!(await owesSecondStep(request.headers))) return null
+    if (path === API_PATHS.DASHBOARD_AUTH_SESSION) return Response.json(null)
+    return Response.json(authRefusalBody(DASHBOARD_AUTH_REFUSALS.TWO_FACTOR_NEEDED), {
+      status: DASHBOARD_FORBIDDEN,
+    })
   }
 
   const handled = async (request: Request): Promise<Response> => {
@@ -369,6 +412,8 @@ export const createDashboardAuth = (
         { status: DASHBOARD_FORBIDDEN },
       )
     }
+    const owed = await secondStepOwed(request, url.pathname)
+    if (owed) return owed
     const returning = url.pathname.startsWith(DASHBOARD_AUTH_CALLBACK_PREFIX)
     if (returning && !(await startedHere(request, url.searchParams.get(DASHBOARD_STATE_PARAM)))) {
       const back = new URL(`${appOrigin}${APP_PATHS.DASHBOARD_SIGN_IN}`)
@@ -407,11 +452,14 @@ export const createDashboardAuth = (
     userOf: async (request): Promise<DashboardSessionUser | null> => {
       const found = await auth.api.getSession({ headers: request.headers })
       if (!found) return null
+      const held = twoFactorHeldOf(found, ports.now())
+      if (held.state !== DASHBOARD_TWO_FACTOR_STATES.SIGNED_IN) return null
       return {
         id: found.user.id,
         name: found.user.name,
         email: found.user.email,
         image: found.user.image ?? null,
+        twoFactor: held.enabled,
       }
     },
     devCodeFor: (request, email) =>
@@ -486,6 +534,18 @@ export const createDashboardAuth = (
       const found = await context.internalAdapter.findUserById(id)
       if (!found) return null
       return { id: found.id, name: found.name, email: found.email, image: found.image ?? null }
+    },
+    resetTwoFactor: async (address: string): Promise<boolean> => {
+      const context = await auth.$context
+      const found = await context.internalAdapter.findUserByEmail(address.trim().toLowerCase())
+      if (!found || !twoFactorOn(found.user)) return false
+      await context.internalAdapter.deleteSessions(found.user.id)
+      await context.internalAdapter.updateUser(found.user.id, {
+        [DASHBOARD_TWO_FACTOR_FIELDS.ENABLED]: false,
+      })
+      await dropTwoFactor(store, found.user.id)
+      await membersMarked(twoFactor, found.user.id, false)
+      return true
     },
   }
 }

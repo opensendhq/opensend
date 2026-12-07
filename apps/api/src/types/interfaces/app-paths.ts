@@ -79,6 +79,8 @@ export interface AppPaths {
   DASHBOARD_AUTHORIZE: '/dashboard/authorize'
   DASHBOARD_SIGN_IN_LEGACY: '/sign-in'
   DASHBOARD_INVITATION: '/invitation'
+  DASHBOARD_SETUP: '/setup'
+  DASHBOARD_PASSWORD_RESET: '/reset-password'
   LOGIN: '/login'
   SIGNUP: '/signup'
   DOCS: '/docs'

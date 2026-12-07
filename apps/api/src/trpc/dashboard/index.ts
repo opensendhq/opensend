@@ -143,9 +143,10 @@ import {
   webhooksTest,
   webhooksUpdate,
 } from '#api/lib/dashboard/webhooks'
-import { serverGet, serverUpdate } from '#api/lib/dashboard/server'
+import { serverGet, serverInspect, serverUpdate } from '#api/lib/dashboard/server'
 import { workspaceGet, workspaceUpdate } from '#api/lib/dashboard/workspace'
 import { workspaceClose } from '#api/lib/dashboard/workspace-close'
+import { workspaceEdit, workspaceInspect } from '#api/lib/dashboard/workspace-security'
 import {
   dashboardMutation,
   dashboardQuery,
@@ -314,6 +315,8 @@ export const dashboardRouter = dashboardTrpcRouter({
     get: dashboardQuery(workspaceGet),
     update: dashboardMutation(workspaceUpdate),
     close: dashboardMutation(workspaceClose),
+    inspect: dashboardQuery(workspaceInspect),
+    edit: dashboardMutation(workspaceEdit),
   }),
   members: dashboardTrpcRouter({
     invite: dashboardMutation(membersInvite),
@@ -324,6 +327,7 @@ export const dashboardRouter = dashboardTrpcRouter({
   server: dashboardTrpcRouter({
     get: dashboardQuery(serverGet),
     update: dashboardMutation(serverUpdate),
+    inspect: dashboardQuery(serverInspect),
   }),
   methods: dashboardTrpcRouter({
     list: dashboardQuery(methodsList),

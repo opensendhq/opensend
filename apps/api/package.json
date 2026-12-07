@@ -35,6 +35,7 @@
     "./workers/dashboard": "./src/workers/dashboard.ts",
     "./lib/dashboard/sqlite-database": "./src/lib/dashboard/sqlite-database.ts",
     "./lib/dashboard/instance": "./src/lib/dashboard/instance.ts",
+    "./lib/dashboard/totp": "./src/lib/dashboard/totp.ts",
     "./constants/*": "./src/constants/*.ts",
     "./types/*": "./src/types/*.ts"
   },

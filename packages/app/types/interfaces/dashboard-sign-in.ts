@@ -9,6 +9,7 @@ import type { DashboardSignInStep } from '@/types/types/dashboard-sign-in'
 export interface DashboardSignInSteps {
   EMAIL: 'email'
   CODE: 'code'
+  SECOND: 'second'
 }
 
 export interface DashboardSignInProviderEntry {
@@ -34,6 +35,14 @@ export interface DashboardSignInState {
   waitSeconds: number
   botCheck: string | null
   botRound: number
+  checking: boolean
+  account: string
+  second: string
+  byBackup: boolean
+  setSecond: (code: string) => void
+  setByBackup: (on: boolean) => void
+  confirmSecond: (code?: string) => void
+  leaveSecond: () => void
   setBotToken: (token: string) => void
   setEmail: (email: string) => void
   setPassword: (password: string) => void

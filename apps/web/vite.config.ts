@@ -73,6 +73,7 @@ const sharedDependencies = [
   'simple-icons',
   'sonner',
   'tailwind-merge',
+  'uqr',
   'virtua',
 ]
 

@@ -32,25 +32,27 @@ export const DOCS_HOSTING_ENGINE: string = `@${APP_SLUG}/engine`
 
 export const DOCS_HOSTING_PLATFORM_KEY: string = `${APP_SLUG.toUpperCase()}_API_KEY`
 
-export const DOCS_HOSTING_INSTALL: string =
-  'sudo bash install.sh https://mail.example.com you@example.com'
+export const DOCS_HOSTING_INSTALL: string = 'sudo bash install.sh https://mail.example.com'
+
+export const DOCS_HOSTING_SETUP_PAGE: string = 'https://mail.example.com/setup'
 
 export const DOCS_HOSTING_FIRST_BOOT: string = `hcloud server create --name mail --type <type> --image <image> --ssh-key <key> --user-data-from-file cloud-init.sh
 doctl compute droplet create mail --image <image> --size <size> --ssh-keys <key> --user-data-file cloud-init.sh`
 
-export const DOCS_HOSTING_OWNER: string = `ssh -t root@<server> ${DOCS_HOSTING_COMMAND} owner you@example.com`
+export const DOCS_HOSTING_OWNER: string = `ssh root@<server> ${DOCS_HOSTING_COMMAND} owner`
+
+export const DOCS_HOSTING_OWNER_BY_COMMAND: string = `${DOCS_HOSTING_COMMAND} owner you@example.com`
 
 export const DOCS_HOSTING_CONTAINERS: string = `cd apps/server/deploy
 echo SERVER_NAME=mail.example.com > .env
 docker compose up -d --build
-docker compose exec ${PRODUCT_SLUG} ${DOCS_HOSTING_COMMAND} owner you@example.com`
+docker compose exec ${PRODUCT_SLUG} ${DOCS_HOSTING_COMMAND} owner`
 
 export const DOCS_HOSTING_BY_HAND: string = `bun add ${DOCS_HOSTING_PACKAGE} ${DOCS_HOSTING_ENGINE}
 
 export SERVER_URL=https://mail.example.com
 export AUTH_SECRET="$(openssl rand -hex 32)"
 
-bunx -p ${DOCS_HOSTING_PACKAGE} ${DOCS_HOSTING_COMMAND} owner you@example.com
 bunx -p ${DOCS_HOSTING_PACKAGE} ${DOCS_HOSTING_COMMAND} start`
 
 export const DOCS_HOSTING_COMMANDS: string = `${DOCS_HOSTING_COMMAND} status
@@ -147,21 +149,38 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       id: 'install',
       title: 'Install it',
       blocks: [
-        docsText(
-          'The installer takes the address people will open and the email of the first account.',
-        ),
+        docsText('The installer takes the address people will open.'),
         docsCode(DOCS_BASH, DOCS_HOSTING_INSTALL),
         docsSteps(
           'It installs Caddy, which serves `https` and renews the certificate, and Bun, which runs the server.',
           `It makes a user named \`${PRODUCT_SLUG}\` for the server to run as, and its folders.`,
           'It installs the server and the engine.',
           'It writes the settings with a new secret, a service that starts with the machine, and the proxy entry.',
-          'It asks for the password of the first account, then starts everything.',
+          'It starts everything, and ends with the address of the setup page and the setup code.',
         ),
         docsText(
-          'Open the address and sign in with that email and password. On any other machine with Bun, the same can be done by hand: two settings are required, and the server then listens on `127.0.0.1:3000` behind a proxy of your choice.',
+          'On any other machine with Bun, the same can be done by hand: two settings are required, and the server then listens on `127.0.0.1:3000` behind a proxy of your choice. It writes the address of its setup page to its output when it starts.',
         ),
         docsCode(DOCS_BASH, DOCS_HOSTING_BY_HAND),
+      ],
+    },
+    {
+      id: 'setup',
+      title: 'Set it up',
+      blocks: [
+        docsText(
+          'A new server has no account yet, so its first page is the setup page. Opening the address takes you there.',
+        ),
+        docsCode(DOCS_BASH, DOCS_HOSTING_SETUP_PAGE),
+        docsSteps(
+          'Enter the setup code. The installer printed it, the link it printed fills it in, and the `owner` command prints both again while the server has no owner.',
+          'Name your company, which names the first workspace, and make the account that owns the server: an email and a password.',
+          `Choose how the server sends: through ${APP_NAME} with an API key of your account there, or with the engine on the server itself. This step can wait, and it is under Settings, Server afterwards.`,
+        ),
+        docsText(
+          'The setup code is what keeps a stranger who finds the address first from taking the server. It works until the server has its owner, and never again. Where no browser is at hand, the same account is made with a command, which asks for the password twice.',
+        ),
+        docsCode(DOCS_BASH, DOCS_HOSTING_OWNER_BY_COMMAND),
       ],
     },
     {
@@ -169,15 +188,19 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       title: 'On a cloud server',
       blocks: [
         docsText(
-          'A host that takes user data, such as Hetzner or DigitalOcean, can run the installer by itself when the server starts for the first time. `cloud-init.sh` is the same installer with your address on its third line, so it takes no arguments.',
+          'A host that takes user data, such as Hetzner or DigitalOcean, can run the installer by itself when the server starts for the first time. `cloud-init.sh` is the same installer with your address on its third line and a setup code of your own on its fourth, so it takes no arguments.',
         ),
         docsSteps(
           'Change the address on line 3 of `cloud-init.sh`.',
+          'Write a setup code on line 4: at least 12 letters or digits that only you know. Dashes, dots and underscores may sit between them.',
           'Create the server with that file as its user data, in the form of the host or with its tool.',
           'Point the name at the server. The certificate arrives by itself once the name resolves.',
-          'Make the first account from a terminal. A first boot cannot ask for a password, so this one step is yours.',
+          'Open the address and set the server up with your code. Nothing needs a terminal.',
         ),
         docsCode(DOCS_BASH, DOCS_HOSTING_FIRST_BOOT),
+        docsText(
+          'With line 4 left empty the server makes a code itself, and this prints the setup page with it:',
+        ),
         docsCode(DOCS_BASH, DOCS_HOSTING_OWNER),
         docsText(
           'What happened at the first boot is in `/var/log/cloud-init-output.log` on the server. The server needs an IPv4 address, because the runtime is downloaded from a host that has no IPv6.',
@@ -193,12 +216,12 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
         ),
         docsCode(DOCS_BASH, DOCS_HOSTING_CONTAINERS),
         docsSteps(
-          'The third line builds the image from the source, which takes a few minutes the first time, and starts the containers.',
+          'The third line builds the image from the source and starts the containers. The build takes a few minutes and about 5 GB of memory, far more than the server needs to run, so build it on a machine that has them.',
           'The server makes its secret at the first start and keeps it with the data, in a volume.',
-          'The last line makes the first account. It asks for a password twice.',
+          'The last line prints the address of the setup page with the setup code. To choose the code yourself, put `SETUP_CODE` beside `SERVER_NAME` before the first start.',
         ),
         docsText(
-          `The image holds the server alone, so it sends through ${APP_NAME} once you set \`${DOCS_HOSTING_PLATFORM_KEY}\`. The engine joins the image when it is released. To upgrade, fetch the newer source and run the third line again: the data stays in its volume.`,
+          `The image holds the server alone, so it sends through ${APP_NAME} once you give it an API key, on the setup page or under Settings, Server. The engine joins the image when it is released. To upgrade, fetch the newer source and run the third line again: the data stays in its volume.`,
         ),
       ],
     },
@@ -217,14 +240,21 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
               '`upgrade`',
               'Installs the newest server and engine, writes the service files of that version, then restarts',
             ],
-            ['`owner`', 'Says who owns the server'],
+            [
+              '`owner`',
+              'Says who owns the server. While nobody does, it prints the setup page and the setup code',
+            ],
             [
               '`owner <email>`',
-              'Makes the account that owns the server. For an account that exists, it hands the server to that account',
+              'Makes the account that owns the server, with a password asked at the terminal. For an account that exists, it hands the server to that account',
             ],
             [
               '`password <email>`',
               'Gives an account a new password and signs it out everywhere',
+            ],
+            [
+              '`two-factor <email>`',
+              'Turns two-factor authentication off for an account that lost its app and its backup codes, and signs it out everywhere',
             ],
           ],
         ),
@@ -252,7 +282,12 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
             [
               `\`${DOCS_HOSTING_PLATFORM_KEY}\``,
               'None',
-              `A key of your ${APP_NAME} account. With it the server sends through ${APP_NAME} and the engine stays off`,
+              `A key of your ${APP_NAME} account, for a server that is set up without the dashboard. With it the server sends through ${APP_NAME} and the engine stays off, until the owner chooses in the dashboard`,
+            ],
+            [
+              '`SERVER_SETUP_CODE`',
+              'Made by the server',
+              'The code the setup page asks for, when you want to choose it: at least 12 letters or digits',
             ],
             [
               '`MAIL_FROM`',
@@ -278,7 +313,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           ],
         ),
         docsText(
-          'The last two only give a new server its first values. Once the owner changes them in the dashboard, the dashboard holds them, and the server says in its log at every start that the file no longer applies.',
+          `\`SERVER_SIGN_UPS\`, \`SERVER_PLAN_LIMITS\` and \`${DOCS_HOSTING_PLATFORM_KEY}\` only give a new server its first values. Once the owner changes one of them in the dashboard, the dashboard holds it, and the server says in its log at every start that the file no longer applies.`,
         ),
       ],
     },
@@ -287,13 +322,13 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       title: 'Who gets in',
       blocks: [
         docsText(
-          'The account made at install owns the server. It signs in with its email and password, because a new server cannot email a code yet.',
+          'The account made on the setup page owns the server. It signs in with its email and password, because a new server cannot email a code yet.',
         ),
         docsList(
           'Sign-ups are closed, so people come in by invitation. Invite someone under Settings, Team.',
           'While the server sends no mail, copy the link beside the invitation and send it yourself. The person opens it, chooses a password and joins. A link works once and for seven days, sending the invitation again replaces it, and only the owner of the server is shown it.',
           'To let anybody make an account, switch on Open sign-ups under Settings, Server. A new person signs in with an emailed code, so the server has to send mail first.',
-          `Everyone changes their own password on their profile page. For a forgotten one, run \`${DOCS_HOSTING_COMMAND} password <email>\` on the server.`,
+          `Everyone changes their own password on their profile page. For a forgotten one, the sign-in page emails a link once the server sends its own mail. Before that, run \`${DOCS_HOSTING_COMMAND} password <email>\` on the server.`,
         ),
         docsText(
           'The server settings are read and changed through <refServer>the API</refServer> too. Only the owner changes them, signed in: a key belongs to one workspace, and these settings govern all of them.',
@@ -335,7 +370,10 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
         ),
         docsCode(DOCS_BASH, DOCS_HOSTING_MAIL_FROM),
         docsText(
-          `To send through ${APP_NAME} instead, set \`${DOCS_HOSTING_PLATFORM_KEY}\` and add the domain the same way. The records are then the ones ${APP_NAME} asks for.`,
+          `To send through ${APP_NAME} instead, choose it under Settings, Server and give it an API key of your account there. The server asks ${APP_NAME} whether the key is good before it keeps it, sealed, and it never shows the key again. Add the domain the same way: the records are then the ones ${APP_NAME} asks for.`,
+        ),
+        docsNote(
+          'Choose before you add a domain. A domain is registered with one way of sending and has DNS records of its own, so the way can change only while the server has no domain. To change it later, remove the domains, switch, and add them again.',
         ),
       ],
     },
@@ -363,7 +401,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
         docsList(
           'There are no plans to buy. Every workspace is on the `self_hosted` plan with the limits its server sets.',
           `The examples in these docs name our cloud. On your server the address is your own \`SERVER_URL\`: set \`${DOCS_URL_ENV}\` to it, or give the client \`baseUrl\`.`,
-          'An account made at install, or through an invitation link, signs in with a password. The hosted product has no passwords.',
+          'An account made at setup, or through an invitation link, signs in with a password. The hosted product has no passwords.',
           'Delivery is yours to earn: a new address has no reputation with the large mail providers, so start with small volumes.',
         ),
       ],
