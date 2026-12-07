@@ -3438,7 +3438,8 @@ command line is the MCP tools plus what a person at a terminal needs around them
   command line followed, a sign-in that the first request to its callback decided, and error text printed raw. A check of the packed command line before its first release found thirteen more, each held by a test of its own: addresses without `https://` or with another scheme, keys a header cannot carry, Claude Desktop under a version manager, MCP calls that ran out of time reported as unreachable, a broken profiles file in front of `OPENSEND_API_KEY`, redirects in ordinary commands, the page size of a dry run, raw bidi characters in JSON, path comments in the bundle, bunx and temporary paths in a setup, the line after Ctrl+D and the moment the key prompt hides typing, and install lines naming the unscoped package `opensend`, which belongs to another project.
 
 The SDK is on npm since 2026-12-06: `@open-send/sdk` 1.0.0, built from `c568a1e38` (the annotated
-tag `sdk-v1.0.0`), then 1.1.0 from `227e8b100` (`sdk-v1.1.0`). The CLI is on npm since
+tag `sdk-v1.0.0`), then 1.1.0 from `227e8b100` (`sdk-v1.1.0`) and 1.2.0, the README only, from
+`0d7e34975` (`sdk-v1.2.0`). The CLI is on npm since
 2026-12-07: `@open-send/cli` 1.0.0, built from `5e76ca7bc` (`cli-v1.0.0`). npm made a
 placeholder version `0.0.0-stage` for each new package, which its owner may remove within 72
 hours (Releasing, below). Their workspace manifests stay private, and what npm gets is built
