@@ -883,10 +883,10 @@ before the page is public:
   changed together. By then the GitHub account `openemailhq` answered 404 and `opensendhq`
   existed, as the organisation "OpenSend" with no public repository. So the owner is certain
   and the name `opensend` is the agent's reading.
-- **The SDK is on npm, and the CLI is not yet.** `@open-send/sdk` 1.0.0 is on npm since
-  2026-12-06, and the docs, the Integrations settings and `llms.txt` give its install line. The
-  `opensend` command (`@open-send/cli`) works from the workspace only, and every page says so
-  until its changelog entry has `published` (The SDK and the CLI, below).
+- **The SDK and the CLI are on npm.** `@open-send/sdk` since 2026-12-06 and `@open-send/cli`
+  (the `opensend` command) since 2026-12-07. The docs, the Integrations settings and `llms.txt`
+  give both install lines, because both changelog entries have `published` (The SDK and the
+  CLI, below).
 - **SMTP is not built.** The Features menu marks it "Soon".
 - One question on the homepage and one on the Migrate from Resend page say that Resend is a
   trademark of its owner and that the product is independent of it. Keep both: the site still
@@ -3403,8 +3403,10 @@ command line is the MCP tools plus what a person at a terminal needs around them
   command line followed, a sign-in that the first request to its callback decided, and error text printed raw. A check of the packed command line before its first release found thirteen more, each held by a test of its own: addresses without `https://` or with another scheme, keys a header cannot carry, Claude Desktop under a version manager, MCP calls that ran out of time reported as unreachable, a broken profiles file in front of `OPENSEND_API_KEY`, redirects in ordinary commands, the page size of a dry run, raw bidi characters in JSON, path comments in the bundle, bunx and temporary paths in a setup, the line after Ctrl+D and the moment the key prompt hides typing, and install lines naming the unscoped package `opensend`, which belongs to another project.
 
 The SDK is on npm since 2026-12-06: `@open-send/sdk` 1.0.0, built from `c568a1e38` (the annotated
-tag `sdk-v1.0.0`), with the placeholder `0.0.0-stage` npm gave it beside it (Releasing, below).
-The CLI is not on npm yet. Their workspace manifests stay private, and what npm gets is built
+tag `sdk-v1.0.0`), then 1.1.0 from `227e8b100` (`sdk-v1.1.0`). The CLI is on npm since
+2026-12-07: `@open-send/cli` 1.0.0, built from `5e76ca7bc` (`cli-v1.0.0`). npm made a
+placeholder version `0.0.0-stage` for each new package, which its owner may remove within 72
+hours (Releasing, below). Their workspace manifests stay private, and what npm gets is built
 from `prebuild/`. `bun run cli:npm` in `packages/cli` typechecks, runs `test/cli.test.ts`
 and builds `package/`: the manifest and README from `prebuild/`, the root `LICENSE` and
 `opensend.js`, the whole command bundled into one file with a `#!/usr/bin/env node` line and minified in whitespace and syntax, so it carries no comment naming the repository's folders (198 kB rather than 230 kB), then `npm pack --dry-run` (four files). The manifest carries `mcpName` (`sh.opensend/opensend`), which
@@ -4208,9 +4210,7 @@ design is not found by itself,
 and copies are not counted towards the storage figure of a plan. Also: attachments
 of received mail, the platform's own statistics, SMTP, connections to other tools, the documents
 tab, files in the assistant, and SDKs in languages other than TypeScript. The dashboard marks each
-of these "Soon" or leaves it out instead of showing made-up data. The command line tool is built
-and says "Soon" in the Integrations settings until its package is on npm. The SDK shows its
-version there, with its install line, since 2026-12-06.
+of these "Soon" or leaves it out instead of showing made-up data.
 Coming from Resend: automations and events are counted and left behind, `topic_id` on a single
 email is refused (a topic holds for broadcasts), DNS for a moved domain is published by hand, and
 Resend's OAuth is not used (the import takes a pasted key). The dialect's gaps are in its table.

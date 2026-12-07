@@ -925,8 +925,8 @@ has (no SDK call for the six only a signed-in person may call, no command or too
 that is not a tool), and the MCP snippet is the `name` and `arguments` of a `tools/call`. The
 Agents and cURL forms are real: they name the MCP endpoint and the API address of the running
 app. The package, the class, the command and the environment variables of the other forms come
-from one constant, `DESIGN_SYSTEM_API_SLUG`: the SDK is on npm as `@open-send/sdk`, and the
-command line is not published yet. The catalog keeps one written sample (`DESIGN_SYSTEM_API_RESOURCES`)
+from one constant, `DESIGN_SYSTEM_API_SLUG`: the SDK is on npm as `@open-send/sdk` and the
+command line as `@open-send/cli`. The catalog keeps one written sample (`DESIGN_SYSTEM_API_RESOURCES`)
 so the reference component can be shown without an API.
 
 New screens are added as new routes built on the shell. The old screens and their sidebar are left

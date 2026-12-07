@@ -124,8 +124,8 @@ This is a Bun workspace monorepo:
   (`docs/dashboard.md`, The SDK and the CLI)
 - `packages/cli/` - The command line (`@open-send/cli`, the command `opensend`): one command for
   each MCP tool, built on the SDK's tables, with profiles, sign-in and an MCP bridge for agents.
-  Its tests are `apps/api/test/cli.test.ts` (`docs/dashboard.md`, The command line). Not
-  published yet
+  Its tests are `apps/api/test/cli.test.ts` (`docs/dashboard.md`, The command line). On npm
+  since 2026-12-07, at a version of its own (1.0.0 first)
 - `packages/sdk/` - The email infrastructure SDK the API is built on (`@repo/sdk`). It is a copy of
   another project's source, trimmed to what the API reaches, and keeps that project's PascalCase
   file convention. Treat it as a dependency: do not restyle it and do not add product code to it
@@ -375,10 +375,11 @@ it covers commands, environment and architecture.
 2. After adding or changing an API method, run `bun run sdk:methods` in `apps/api`, which rewrites
    the SDK's method, input and type tables, and `bun run docs:reference`, which rewrites the
    reference the docs pages show. A test, or the typecheck, fails while either is stale. Since the
-   SDK is on npm, a new method, field, tool or error code also raises `OPENSEND_VERSION`,
-   `CLI_VERSION` and `DASHBOARD_API_VERSION` to the next minor, with their changelog entries, and
-   removing or changing one is a major version: `test/surface.test.ts` refuses both otherwise
-   (`docs/dashboard.md`, Releasing)
+   SDK is on npm, a new method, field, tool or error code also raises `OPENSEND_VERSION` and
+   `DASHBOARD_API_VERSION` to the next minor, and `CLI_VERSION` to its own next minor when the
+   command line gains a command or a flag (a new tool is a new command), each with its changelog
+   entry; removing or changing one is a major version: `test/surface.test.ts` refuses both
+   otherwise (`docs/dashboard.md`, Releasing)
 3. After adding a route, run `bun run routes` in `apps/web`, which writes its route file
    and the list of public pages the build renders (`prerender-routes.json`). After adding a blog
    post or a docs page, `bun run prerender:paths` there does the second alone. A blog post needs
@@ -481,6 +482,14 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   `0.0.0-stage`, of its own: nothing in the script causes or prevents either. The deploy guard
   refuses that command, the token's name and the `sdk` project to every agent
   (`docs/dashboard.md`, Releasing).
+- Every new version of the SDK or the command line has its changelog entry, written in the
+  change that raises the version: `packages/app/constants/site-changelog-sdk.ts` or
+  `site-changelog-cli.ts`, newest first, with its date and each change marked new, improved,
+  fixed or breaking, as the SDK's 1.1.0 and the CLI's 1.0.0 have it. Its copy is message keys
+  under `site.changelog` in `en.json`. `published` is set only once npm serves the version to
+  everyone (Releasing, step 5), and the release check refuses a version whose entry is missing.
+  A change of the API that everyone sees goes into the platform changelog
+  (`site-changelog-platform.ts`) on its day (`docs/dashboard.md`, The changelog).
 - A webhook address is a public `https` host. The API refuses an IP literal, `localhost` and
   private names.
 - Keep work out of module scope in Worker code: a cold isolate evaluates every module it imports
@@ -1475,7 +1484,7 @@ so that part is on you.
 Every workspace package but two is named `@repo/<folder>` (`@repo/api`, `@repo/ui`, `@repo/sdk`,
 ...), and code imports them by those names. The exceptions are `packages/opensend` and
 `packages/cli`, which carry their npm names: `@open-send/sdk`, on npm since 2026-12-06, and
-`@open-send/cli`, not published yet. Keep the two SDKs apart: `@open-send/sdk` is the product's own, in
+`@open-send/cli`, on npm since 2026-12-07. Keep the two SDKs apart: `@open-send/sdk` is the product's own, in
 `packages/opensend`, and `@repo/sdk` is the email infrastructure SDK in `packages/sdk`.
 
 ## 14. One branch, and commits have one format

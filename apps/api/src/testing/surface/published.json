@@ -1,6 +1,6 @@
 {
   "sdk": "1.1.0",
-  "cli": null,
+  "cli": "1.0.0",
   "methods": [
     {
       "name": "emails.send",
@@ -14487,7 +14487,271 @@
       ]
     }
   ],
-  "commandLine": null,
+  "commandLine": {
+    "commands": [
+      "opensend emails send",
+      "opensend emails batch",
+      "opensend emails update",
+      "opensend emails cancel",
+      "opensend emails get",
+      "opensend emails list",
+      "opensend broadcasts create",
+      "opensend broadcasts update",
+      "opensend broadcasts send",
+      "opensend broadcasts test",
+      "opensend broadcasts duplicate",
+      "opensend broadcasts get",
+      "opensend broadcasts list",
+      "opensend broadcasts remove",
+      "opensend audiences create",
+      "opensend audiences list",
+      "opensend audiences get",
+      "opensend audiences update",
+      "opensend audiences remove",
+      "opensend audiences join",
+      "opensend audiences leave",
+      "opensend templates create",
+      "opensend templates get",
+      "opensend templates list",
+      "opensend templates update",
+      "opensend templates edit",
+      "opensend templates publish",
+      "opensend templates test",
+      "opensend templates render",
+      "opensend templates duplicate",
+      "opensend templates versions",
+      "opensend templates version",
+      "opensend templates restore",
+      "opensend templates remove",
+      "opensend templates starters",
+      "opensend templates starter",
+      "opensend automations create",
+      "opensend automations update",
+      "opensend automations publish",
+      "opensend automations pause",
+      "opensend automations resume",
+      "opensend automations test",
+      "opensend automations enroll",
+      "opensend automations duplicate",
+      "opensend automations get",
+      "opensend automations list",
+      "opensend automations remove",
+      "opensend runs list",
+      "opensend runs get",
+      "opensend runs cancel",
+      "opensend runs retry",
+      "opensend events send",
+      "opensend events create",
+      "opensend events list",
+      "opensend events get",
+      "opensend events update",
+      "opensend events remove",
+      "opensend metrics get",
+      "opensend domains create",
+      "opensend domains verify",
+      "opensend domains get",
+      "opensend domains list",
+      "opensend domains update",
+      "opensend domains remove",
+      "opensend api-keys create",
+      "opensend api-keys enroll",
+      "opensend api-keys list",
+      "opensend api-keys remove",
+      "opensend webhooks create",
+      "opensend webhooks list",
+      "opensend webhooks update",
+      "opensend webhooks remove",
+      "opensend webhooks test",
+      "opensend webhooks deliveries",
+      "opensend imports inspect",
+      "opensend imports create",
+      "opensend imports get",
+      "opensend imports list",
+      "opensend imports cancel",
+      "opensend images add",
+      "opensend images upload",
+      "opensend images list",
+      "opensend images get",
+      "opensend images remove",
+      "opensend billing plans",
+      "opensend billing checkout",
+      "opensend billing portal",
+      "opensend billing invoices",
+      "opensend contacts create",
+      "opensend contacts list",
+      "opensend contacts get",
+      "opensend contacts update",
+      "opensend contacts remove",
+      "opensend contact-properties create",
+      "opensend contact-properties list",
+      "opensend contact-properties get",
+      "opensend contact-properties update",
+      "opensend contact-properties remove",
+      "opensend topics create",
+      "opensend topics list",
+      "opensend topics get",
+      "opensend topics update",
+      "opensend topics remove",
+      "opensend suppressions create",
+      "opensend suppressions list",
+      "opensend suppressions remove",
+      "opensend inbound list",
+      "opensend inbound get",
+      "opensend logs list",
+      "opensend logs get",
+      "opensend workspace get",
+      "opensend workspace update",
+      "opensend members invite",
+      "opensend members list",
+      "opensend members update",
+      "opensend members remove",
+      "opensend server get",
+      "opensend account get",
+      "opensend methods list"
+    ],
+    "builtIns": [
+      {
+        "command": "login",
+        "switches": [
+          "help",
+          "json",
+          "noInput",
+          "withToken",
+          "noBrowser"
+        ],
+        "values": [
+          "profile",
+          "apiUrl"
+        ]
+      },
+      {
+        "command": "logout",
+        "switches": [
+          "help",
+          "json",
+          "all"
+        ],
+        "values": [
+          "profile"
+        ]
+      },
+      {
+        "command": "whoami",
+        "switches": [
+          "help",
+          "json"
+        ],
+        "values": [
+          "profile"
+        ]
+      },
+      {
+        "command": "profile",
+        "switches": [
+          "help",
+          "json"
+        ],
+        "values": []
+      },
+      {
+        "command": "commands",
+        "switches": [
+          "help",
+          "json"
+        ],
+        "values": []
+      },
+      {
+        "command": "help",
+        "switches": [
+          "json"
+        ],
+        "values": []
+      },
+      {
+        "command": "api",
+        "switches": [
+          "help",
+          "json",
+          "dryRun",
+          "yes",
+          "noInput"
+        ],
+        "values": [
+          "profile",
+          "input"
+        ]
+      },
+      {
+        "command": "mcp",
+        "switches": [
+          "help",
+          "json"
+        ],
+        "values": [
+          "profile"
+        ]
+      },
+      {
+        "command": "completion",
+        "switches": [
+          "help"
+        ],
+        "values": []
+      }
+    ],
+    "globalSwitches": [
+      "help",
+      "json",
+      "yes",
+      "dryRun",
+      "all",
+      "noInput"
+    ],
+    "globalValues": [
+      "profile",
+      "input",
+      "max"
+    ],
+    "exits": [
+      {
+        "code": 0,
+        "error": null
+      },
+      {
+        "code": 1,
+        "error": "failed"
+      },
+      {
+        "code": 2,
+        "error": "usage"
+      },
+      {
+        "code": 3,
+        "error": "signed_out"
+      },
+      {
+        "code": 4,
+        "error": "not_found"
+      },
+      {
+        "code": 5,
+        "error": "rate_limited"
+      },
+      {
+        "code": 6,
+        "error": "unreachable"
+      },
+      {
+        "code": 7,
+        "error": "unconfirmed"
+      },
+      {
+        "code": 130,
+        "error": null
+      }
+    ]
+  },
   "sdkCodes": [
     "missing_api_key",
     "missing_parameter",

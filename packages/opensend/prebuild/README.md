@@ -73,7 +73,7 @@ Make the key in your server's dashboard: a key of our cloud does not work on you
 the other way round. The address must be `https`, or plain `http` on this computer
 (`localhost`, `127.0.0.1` or `[::1]`). The command line, `@open-send/cli`, takes the same
 address with `opensend login --api-url https://mail.example.com` and reads the same two
-variables, once it is on npm.
+variables.
 
 ## Calls
 
