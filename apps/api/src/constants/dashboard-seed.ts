@@ -86,6 +86,8 @@ export const DASHBOARD_SEED_WORKSPACE: DashboardSeedWorkspace = {
   replyTo: '',
   hostImages: true,
   requireTwoFactor: false,
+  image: null,
+  named: true,
 }
 
 export const DASHBOARD_SEED_MEMBERS: DashboardSeedEntry<DashboardMemberRow>[] = [

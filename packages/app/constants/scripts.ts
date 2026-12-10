@@ -28,6 +28,24 @@ export const ROUTE_STUB_CHECK_FLAG: string = '--check'
 
 export const ROUTE_STUB_ROUTES_COMMAND: string[] = ['bunx', 'react-router', 'routes', '--json']
 
+export const SHARED_PUBLIC_SOURCE: string = '../web/public'
+
+export const SHARED_PUBLIC_FILES: string[] = [
+  '_headers',
+  'apple-touch-icon.png',
+  'favicon.ico',
+  'favicon.svg',
+  'site.webmanifest',
+  'brand/dots-dark.gif',
+  'brand/dots.gif',
+  'brand/geist-mono.woff2',
+  'brand/geist.woff2',
+  'brand/icon-192.png',
+  'brand/icon-512.png',
+  'brand/logo-dark.png',
+  'brand/logo.png',
+]
+
 export const PRERENDER_SKIPPED: string[] = []
 
 export const PRERENDER_CHECK_FLAG: string = '--check'
@@ -116,7 +134,7 @@ export const BLOG_COVERS_COMMAND: string = 'bun run blog:covers'
 
 export const BLOG_COVERS_ORIGIN_FLAG: string = '--origin='
 
-export const BLOG_COVERS_PORT_ENV: string = 'DASHBOARD_PORT'
+export const BLOG_COVERS_PORT_ENV: string = 'SITE_PORT'
 
 export const BLOG_COVERS_LOCAL_ORIGIN: string = 'http://localhost:'
 

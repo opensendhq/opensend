@@ -8,9 +8,8 @@ import {
   DASHBOARD_LOADING_TITLE,
   DASHBOARD_PLAN_SUFFIX,
 } from '@/constants/dashboard-live'
-import { DashboardSettingsUsageRow } from '@/components/dashboard/dashboard-settings-usage-row'
+import { DashboardUsageGroups } from '@/components/dashboard/dashboard-usage-groups'
 import { DASHBOARD_SETTINGS_TAB_IDS, dashboardSettingsPath } from '@/constants/dashboard'
-import { SettingsSection } from '@repo/ui/components/settings/settings-section'
 import { dashboardPeriodOf, dashboardUsageViewOf } from '@/lib/dashboard-usage'
 import { DESIGN_SYSTEM_CHART_ACCENT } from '@/constants/design-system-data'
 import { ArrowRight, CalendarBlank, Warning } from '@phosphor-icons/react'
@@ -100,18 +99,7 @@ export function DashboardSettingsUsage() {
             </Notice>
           ) : null}
         </div>
-        {(view?.groups ?? []).map((group) => (
-          <SettingsSection
-            key={group.id}
-            title={group.title}
-            description={group.description}
-            className="mb-0"
-          >
-            {group.meters.map((meter) => (
-              <DashboardSettingsUsageRow key={meter.id} meter={meter} />
-            ))}
-          </SettingsSection>
-        ))}
+        {view ? <DashboardUsageGroups groups={view.groups} /> : null}
         <Panel
           title="Emails sent each day"
           hint={span ? `${span.label}. Today is still counting.` : DASHBOARD_LOADING_TITLE}

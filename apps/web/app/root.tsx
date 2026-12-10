@@ -1,7 +1,7 @@
 import '@/app/app.css'
 import { DashboardHydrateFallback } from '@repo/app/components/dashboard/dashboard-hydrate-fallback'
 import { DashboardRootError } from '@repo/app/components/dashboard/dashboard-root-error'
-import { DashboardRootLayout } from '@repo/app/components/dashboard/dashboard-root-layout'
+import { SiteRootLayout } from '@repo/app/components/site/site-root-layout'
 import {
   DASHBOARD_ROOT_LINKS,
   DASHBOARD_ROOT_META,
@@ -13,7 +13,7 @@ export const links: LinksFunction = () => DASHBOARD_ROOT_LINKS
 
 export const meta: MetaFunction = () => DASHBOARD_ROOT_META
 
-export const Layout = DashboardRootLayout
+export const Layout = SiteRootLayout
 
 export const HydrateFallback = DashboardHydrateFallback
 

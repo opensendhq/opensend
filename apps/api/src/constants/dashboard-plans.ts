@@ -243,7 +243,19 @@ export const DASHBOARD_BILLING_EVENT_PREFIX: string = 'subscription.'
 
 export const DASHBOARD_BILLING_LIVE_STATUSES: readonly string[] = ['active', 'trialing']
 
+export const DASHBOARD_BILLING_PENDING_STATUSES: readonly string[] = ['incomplete', 'incomplete_expired']
+
+export const DASHBOARD_BILLING_ENDED_STATUSES: readonly string[] = ['canceled', 'unpaid']
+
 export const DASHBOARD_BILLING_ENDED_EVENT: string = 'subscription.revoked'
+
+export const DASHBOARD_BILLING_CANCELED_EVENT: string = 'subscription.canceled'
+
+export const DASHBOARD_BILLING_UNCANCELED_EVENT: string = 'subscription.uncanceled'
+
+export const DASHBOARD_BILLING_OVERDUE_STATUS: string = 'past_due'
+
+export const DASHBOARD_BILLING_RENEWAL_SLACK_MS: number = 86_400_000
 
 export const DASHBOARD_BILLING_SIGN: HmacImportParams = { name: 'HMAC', hash: 'SHA-256' }
 

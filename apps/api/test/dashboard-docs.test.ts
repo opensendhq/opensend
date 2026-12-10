@@ -41,6 +41,8 @@ import type { DashboardDocsMethod } from '#api/types/interfaces/dashboard-docs'
 
 const GENERATED = resolve(dirname(fileURLToPath(import.meta.url)), '../../../packages/app/constants')
 const PERSON_ONLY = [
+  'workspace.create',
+  'account.update',
   'workspace.close',
   'workspace.inspect',
   'workspace.edit',

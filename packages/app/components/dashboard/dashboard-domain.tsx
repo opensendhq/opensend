@@ -13,7 +13,13 @@ import {
   DASHBOARD_DOMAIN_RECORDS_EMPTY,
   DASHBOARD_DOMAIN_RECORDS_MISSING,
   DASHBOARD_DOMAIN_RECORDS_TITLE,
+  DASHBOARD_DOMAIN_CLICK_TRACKING,
+  DASHBOARD_DOMAIN_CLICK_TRACKING_HINT,
+  DASHBOARD_DOMAIN_OPEN_TRACKING,
+  DASHBOARD_DOMAIN_OPEN_TRACKING_HINT,
   DASHBOARD_DOMAIN_TITLE_CLASS,
+  DASHBOARD_DOMAIN_TRACKING_DESCRIPTION,
+  DASHBOARD_DOMAIN_TRACKING_TITLE,
 } from '@/constants/dashboard-domain-copy'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { SettingsSection } from '@repo/ui/components/settings/settings-section'
@@ -147,31 +153,33 @@ export function DashboardDomain() {
         </div>
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
           <SettingsSection
-            title="Tracking"
-            description="What is added to every message sent from this domain."
+            title={DASHBOARD_DOMAIN_TRACKING_TITLE}
+            description={DASHBOARD_DOMAIN_TRACKING_DESCRIPTION}
             className="mb-0"
           >
             <SettingsRow
-              label="Open tracking"
-              hint="Adds a one pixel image to every HTML message."
+              label={DASHBOARD_DOMAIN_OPEN_TRACKING}
+              hint={DASHBOARD_DOMAIN_OPEN_TRACKING_HINT}
               action={
                 <Switch
+                  data-demo="open-tracking"
                   checked={data?.openTracking ?? false}
                   disabled={!data || update.isPending}
                   onCheckedChange={(openTracking) => update.mutate({ id, openTracking })}
-                  aria-label="Open tracking"
+                  aria-label={DASHBOARD_DOMAIN_OPEN_TRACKING}
                 />
               }
             />
             <SettingsRow
-              label="Click tracking"
-              hint="Rewrites links so a click is counted before it lands."
+              label={DASHBOARD_DOMAIN_CLICK_TRACKING}
+              hint={DASHBOARD_DOMAIN_CLICK_TRACKING_HINT}
               action={
                 <Switch
+                  data-demo="click-tracking"
                   checked={data?.clickTracking ?? false}
                   disabled={!data || update.isPending}
                   onCheckedChange={(clickTracking) => update.mutate({ id, clickTracking })}
-                  aria-label="Click tracking"
+                  aria-label={DASHBOARD_DOMAIN_CLICK_TRACKING}
                 />
               }
             />

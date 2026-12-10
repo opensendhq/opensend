@@ -7,6 +7,13 @@ export interface DashboardServerSendingChoice {
   description: string
 }
 
+export interface DashboardServerSendingChoicesProps {
+  value: DashboardServerSending
+  blocked: Partial<Record<DashboardServerSending, string>>
+  disabled: boolean
+  onValueChange: (value: string) => void
+}
+
 export interface DashboardServerSendingProps {
   initial?: DashboardServerSending
   wide?: boolean

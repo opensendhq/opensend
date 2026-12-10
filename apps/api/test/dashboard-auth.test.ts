@@ -174,7 +174,7 @@ describe.each(['memory', 'd1'])('signing in on the %s store', (kind) => {
     const account = await ada.call('GET', API_PATHS.DASHBOARD_ACCOUNT)
     expect(account.body.user.email).toBe('ada@example.com')
     expect(account.body.workspaces).toEqual([
-      { id: workspace.body.id, name: "ada's workspace", role: 'owner', current: true },
+      { id: workspace.body.id, name: "ada's workspace", image: null, plan: 'free', role: 'owner', current: true },
     ])
     const team = await ada.call('GET', API_PATHS.DASHBOARD_MEMBERS)
     expect(team.body.data.map((member: any) => [member.email, member.role, member.status])).toEqual([
@@ -418,7 +418,7 @@ describe.each(['memory', 'd1'])('signing in on the %s store', (kind) => {
     await linus.signIn('linus@example.org')
     const account = await linus.call('GET', API_PATHS.DASHBOARD_ACCOUNT)
     expect(account.body.workspaces).toEqual([
-      { id: home.body.id, name: "ada's workspace", role: 'viewer', current: true },
+      { id: home.body.id, name: "ada's workspace", image: null, plan: 'pro', role: 'viewer', current: true },
     ])
     const seen = await linus.call('GET', API_PATHS.DASHBOARD_WORKSPACE)
     expect(seen.body.viewer.role).toBe('viewer')
@@ -787,6 +787,36 @@ describe.each(['memory', 'd1'])('the edges of signing in on the %s store', (kind
     }
     const read = await visitor.call('GET', API_PATHS.DASHBOARD_HEALTH, undefined, { origin: 'https://evil.example' })
     expect(read.headers.get('access-control-allow-origin')).toBeNull()
+  })
+
+  test('the site may call with cookies too once it has an address of its own, and nobody else', async () => {
+    const SITE = 'http://localhost:5555'
+    const { browser } = worldOf(kind, { env: { SITE_URL: SITE } })
+    const visitor = browser()
+    const preflight = (origin: string) =>
+      visitor.call('OPTIONS', API_PATHS.DASHBOARD_DOMAINS, undefined, {
+        origin,
+        'access-control-request-method': 'POST',
+        'access-control-request-headers': 'content-type,x-workspace',
+      })
+    for (const origin of [APP, SITE]) {
+      const ours = await preflight(origin)
+      expect(ours.headers.get('access-control-allow-origin')).toBe(origin)
+      expect(ours.headers.get('access-control-allow-credentials')).toBe('true')
+    }
+    expect((await preflight('https://evil.example')).headers.get('access-control-allow-origin')).toBeNull()
+
+    const ada = browser()
+    await ada.signIn('ada@example.com')
+    const fromSite = await ada.call('POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'site.example.com' }, { origin: SITE })
+    expect(fromSite.status).toBe(200)
+    const elsewhere = await ada.call('POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'evil.example.com' }, { origin: 'https://evil.example' })
+    expect(elsewhere.body.error.code).toBe('origin_refused')
+
+    const alone = worldOf(kind).browser()
+    await alone.signIn('ada@example.com')
+    const refused = await alone.call('POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'site.example.com' }, { origin: SITE })
+    expect(refused.body.error.code).toBe('origin_refused')
   })
 
   test('a code that could not be sent is an error, not a silent success', async () => {

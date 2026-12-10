@@ -13,14 +13,18 @@ import {
   docsNote,
   docsText,
   docsView,
+  docsWalkthrough,
 } from '@/constants/docs'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
+import { DASHBOARD_TEAM_INVITE, DASHBOARD_TEAM_SEE_PLANS } from '@/constants/dashboard-list-copy'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { PRODUCT_KEY_PREFIX, PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { DASHBOARD_BACKUP_CODE_COUNT } from '@repo/api/constants/dashboard-two-factor'
 import { siteNpmRelease } from '@/constants/site-changelog-npm'
 import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
 import type { DocsBlock } from '@/types/types/docs'
+import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
 const startSdkInstall = (): DocsBlock[] =>
   siteNpmRelease(SITE_CHANGELOG_TRACKS.SDK)
@@ -46,7 +50,32 @@ export const DOCS_PAGE_START: DocsPage = {
       title: 'Make an API key',
       blocks: [
         docsText(
-          `Open <dashboardKeys>API keys</dashboardKeys> in the dashboard and make a key. A key starts with \`${PRODUCT_KEY_PREFIX}\` and is shown once, so store it when you make it.`,
+          `Open <dashboardKeys>API keys</dashboardKeys> in the dashboard and make a key. A key starts with \`${PRODUCT_KEY_PREFIX}\` and is shown once, so store it when you make it. Choose a step to see its screen.`,
+        ),
+        docsWalkthrough(
+          'Make an API key in the dashboard',
+          FEATURE_TONES.AMBER,
+          {
+            id: 'open',
+            title: 'Open API keys',
+            text: 'Open API keys in the sidebar, then press New API key or `N`.',
+            scene: DOCS_SCENES.API_KEYS,
+            mark: DOCS_SCENE_MARKS.CREATE_KEY,
+          },
+          {
+            id: 'name',
+            title: 'Name the key',
+            text: 'Name it after the program that will hold it and choose what it may do. Sending access is enough to send email. Then press Enter.',
+            scene: DOCS_SCENES.API_KEY_CREATE,
+            mark: DOCS_SCENE_MARKS.CREATE_KEY_SUBMIT,
+          },
+          {
+            id: 'copy',
+            title: 'Copy the key',
+            text: 'The key is shown this once. Copy it and store it where your program reads it.',
+            scene: DOCS_SCENES.API_KEY_SHOWN,
+            mark: DOCS_SCENE_MARKS.COPY_SECRET,
+          },
         ),
         docsText(
           'A key with `full` access may call every method. A key with `sending` access may only send. <authentication>Authentication</authentication> has the details.',
@@ -140,7 +169,7 @@ export const DOCS_PAGE_AUTHENTICATION: DocsPage = {
         docsText('Put the key in the `Authorization` header of every request.'),
         docsCode(DOCS_HTTP, `Authorization: Bearer ${PRODUCT_KEY_PREFIX}...`),
         docsText(
-          'Without a key, or with one that is wrong or revoked, the answer is `401` with the code `unauthorized`. To see who a key is and what it may do, ask for the account.',
+          'Without a key, or with one that is wrong, expired or revoked, the answer is `401` with the code `unauthorized`. To see who a key is and what it may do, ask for the account.',
         ),
         docsExample('account.get'),
         docsAnswer('account.get'),
@@ -183,11 +212,39 @@ export const DOCS_PAGE_AUTHENTICATION: DocsPage = {
         ),
         docsList(
           '`owner` and `admin`: everything.',
-          '`member`: reads everything, and writes emails, broadcasts, audiences, templates, automations and events.',
+          '`member`: reads everything, and writes emails, broadcasts, audiences, templates, images, automations and events.',
           '`viewer`: reads everything and changes nothing.',
         ),
         docsNote(
-          'A few methods answer a signed-in person only, and refuse every key: closing the workspace, changing the settings of a server of your own, the two-factor rule of a workspace, and the kept chats of the assistant. Their pages in the reference say so.',
+          'A few methods answer a signed-in person only, and refuse every key: making another workspace and closing one, changing your own name and picture, the settings of a server of your own, the two-factor rule of a workspace, and the kept chats of the assistant. Their pages in the reference say so.',
+        ),
+        docsText(
+          `People join by invitation, and teammates come with a paid plan. The free plan is for you alone: its Team tab shows ${DASHBOARD_TEAM_SEE_PLANS} where ${DASHBOARD_TEAM_INVITE} would be. Choose a step to see its screen.`,
+        ),
+        docsWalkthrough(
+          'Invite a teammate in the dashboard',
+          FEATURE_TONES.NEUTRAL,
+          {
+            id: 'open',
+            title: 'Open the team',
+            text: 'Open Settings, then Team, and press Invite.',
+            scene: DOCS_SCENES.TEAM,
+            mark: DOCS_SCENE_MARKS.INVITE,
+          },
+          {
+            id: 'invite',
+            title: 'Send the invitation',
+            text: 'Type their email, choose a role and press Enter. The invitation is mailed to them, and they join with the role you chose.',
+            scene: DOCS_SCENES.TEAM_INVITE,
+            mark: DOCS_SCENE_MARKS.INVITE_SUBMIT,
+          },
+        ),
+        docsText(
+          'A program invites with the same method. `members.update` changes a role or sends an invitation again, `members.remove` takes a person out or withdraws an invitation, and `members.list` shows who is in and who has not answered yet.',
+        ),
+        docsExample('members.invite'),
+        docsText(
+          'An invitation needs a free seat on the plan. With none, and the free plan never has one, `members.invite` answers `403` with the code `member_limit`. When a paid plan is over for good, cancelled or left unpaid, the teammates of the workspace and its open invitations are removed, and its owner stays. A renewal that failed and is still being retried removes nobody.',
         ),
       ],
     },
@@ -204,6 +261,48 @@ export const DOCS_PAGE_AUTHENTICATION: DocsPage = {
         docsNote(
           'The rule, and the list of who has two-factor authentication on, are read and changed by a signed-in person only. A key cannot learn which people have no second step, or switch the rule off.',
         ),
+        docsText(
+          'The command line and MCP clients sign in from the browser and get a key of their own. A person with two-factor authentication on can ask them for the code too: on the profile page, switch on Command line and MCP, which takes a code itself.',
+        ),
+        docsList(
+          'From then on the page that allows a program asks for a code from the app, or a backup code, before Allow.',
+          'The key the program gets lasts one hour. After that it answers `401` like a revoked key: an MCP client signs in again by itself, and the command line asks you to run `login` again.',
+          'A key that such a program makes, or a Resend key it enrolls, ends with it, so an hour never becomes a key that lasts.',
+          'Keys you make on the API keys page are for servers and never expire. Keys a program was given before you switched this on keep working until you revoke them.',
+        ),
+        docsText('Turning it on takes a minute. Choose a step to see its screen.'),
+        docsWalkthrough(
+          'Turn on two-factor authentication in the dashboard',
+          FEATURE_TONES.NEUTRAL,
+          {
+            id: 'profile',
+            title: 'Open your profile',
+            text: 'Open your profile page and press Set up beside Authenticator app.',
+            scene: DOCS_SCENES.TWO_FACTOR,
+            mark: DOCS_SCENE_MARKS.TWO_FACTOR_ON,
+          },
+          {
+            id: 'scan',
+            title: 'Scan the code',
+            text: 'Scan the QR code with your authenticator app, or enter the key by hand. Then type the six digits the app shows.',
+            scene: DOCS_SCENES.TWO_FACTOR_SETUP,
+            mark: DOCS_SCENE_MARKS.TWO_FACTOR_SETUP,
+          },
+          {
+            id: 'on',
+            title: 'Turn it on',
+            text: `Press Turn on. You are shown ${DASHBOARD_BACKUP_CODE_COUNT} backup codes: keep them where you keep passwords.`,
+            scene: DOCS_SCENES.TWO_FACTOR_SETUP,
+            mark: DOCS_SCENE_MARKS.TWO_FACTOR_CONFIRM,
+          },
+          {
+            id: 'require',
+            title: 'Require it from everyone',
+            text: 'The owner of a workspace opens Settings, then Security, and presses Require it. From then on the workspace lets in only people who have it on.',
+            scene: DOCS_SCENES.SECURITY,
+            mark: DOCS_SCENE_MARKS.REQUIRE_TWO_FACTOR,
+          },
+        ),
       ],
     },
     {
@@ -214,6 +313,7 @@ export const DOCS_PAGE_AUTHENTICATION: DocsPage = {
           'A key is shown once, when it is made. Only a hash of it is stored, so it cannot be read again.',
           'Keep it on a server. A key in a browser or an app can be read by anyone who has the app.',
           'Revoke a key the moment it may have leaked. It stops working at once.',
+          'A key lasts until you revoke it. The one exception is the key of a program that signed in with your two-factor code: it ends after one hour, and the list no longer shows it.',
           'The <refLogs>logs</refLogs> list every request a key made, so you can see what a key was used for.',
         ),
         docsExample('apiKeys.remove'),

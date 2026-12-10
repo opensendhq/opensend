@@ -1,10 +1,9 @@
+import { DashboardAuthorizeAccess } from '@/components/dashboard/dashboard-authorize-access'
 import { DashboardSignInFrame } from '@/components/dashboard/dashboard-sign-in-frame'
 import {
-  DASHBOARD_AUTHORIZE_ACCESS_LABEL,
   DASHBOARD_AUTHORIZE_ALLOW,
   DASHBOARD_AUTHORIZE_BROKEN_DESCRIPTION,
   DASHBOARD_AUTHORIZE_BROKEN_TITLE,
-  DASHBOARD_AUTHORIZE_CHOICES,
   DASHBOARD_AUTHORIZE_CODE_HINT,
   DASHBOARD_AUTHORIZE_CODE_LABEL,
   DASHBOARD_AUTHORIZE_CODE_PLACEHOLDER,
@@ -34,7 +33,6 @@ import { Field } from '@repo/ui/components/field'
 import { Input } from '@repo/ui/components/input'
 import { Kbd } from '@repo/ui/components/kbd'
 import { Notice } from '@repo/ui/components/notice'
-import { RadioGroup, RadioGroupItem } from '@repo/ui/components/radio-group'
 import {
   Select,
   SelectContent,
@@ -43,7 +41,7 @@ import {
   SelectValue,
 } from '@repo/ui/components/select'
 import { Spinner } from '@repo/ui/components/spinner'
-import { CHOICE_ROW_CLASS, STATUS_TONES } from '@repo/ui/constants/ui'
+import { STATUS_TONES } from '@repo/ui/constants/ui'
 import { useId } from 'react'
 
 export function DashboardAuthorize() {
@@ -141,27 +139,7 @@ export function DashboardAuthorize() {
             </Select>
           </Field>
         ) : null}
-        <div className="flex flex-col gap-2">
-          <span className="text-sm font-medium">{DASHBOARD_AUTHORIZE_ACCESS_LABEL}</span>
-          <RadioGroup
-            value={state.access}
-            aria-label={DASHBOARD_AUTHORIZE_ACCESS_LABEL}
-            onValueChange={(next) => {
-              const picked = DASHBOARD_AUTHORIZE_CHOICES.find((choice) => choice.value === next)
-              if (picked) state.setAccess(picked.value)
-            }}
-          >
-            {DASHBOARD_AUTHORIZE_CHOICES.map((choice) => (
-              <label key={choice.value} className={CHOICE_ROW_CLASS}>
-                <RadioGroupItem value={choice.value} className="mt-0.5" />
-                <span className="min-w-0">
-                  <span className="block text-sm font-medium">{choice.label}</span>
-                  <span className="text-muted-foreground block text-xs">{choice.description}</span>
-                </span>
-              </label>
-            ))}
-          </RadioGroup>
-        </div>
+        <DashboardAuthorizeAccess value={state.access} onValueChange={state.setAccess} />
         {state.confirm ? (
           <Field
             label={DASHBOARD_AUTHORIZE_CODE_LABEL}
@@ -193,7 +171,13 @@ export function DashboardAuthorize() {
           </Notice>
         ) : null}
         <div className="flex gap-2">
-          <Button type="submit" className="flex-1" isLoading={state.busy} disabled={!state.allowed}>
+          <Button
+            type="submit"
+            className="flex-1"
+            data-demo="authorize-allow"
+            isLoading={state.busy}
+            disabled={!state.allowed}
+          >
             {DASHBOARD_AUTHORIZE_ALLOW}
             <Kbd
               aria-hidden

@@ -67,7 +67,12 @@ export function DashboardTwoFactorSetupDialog({
                 </Button>
               </DialogClose>
               {scanning ? (
-                <Button type="submit" defaultAction isLoading={state.busy}>
+                <Button
+                  type="submit"
+                  defaultAction
+                  data-demo="two-factor-confirm"
+                  isLoading={state.busy}
+                >
                   {DASHBOARD_TWO_FACTOR_TURN_ON}
                 </Button>
               ) : null}

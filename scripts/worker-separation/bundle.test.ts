@@ -185,7 +185,7 @@ describe('the full check, which builds every Worker as a dry run with the real w
           )
         }),
       )
-      expect(run.lines.at(-1)).toContain('4 Workers walked, 4 bundles compared')
+      expect(run.lines.at(-1)).toContain('5 Workers walked, 5 bundles compared')
       expect(run.code).toBe(0)
     },
     SEPARATION_BUNDLE_TIMEOUT_MS,

@@ -98,17 +98,17 @@ const toolSchemaOf = (method: DashboardMethod): DashboardJsonSchema =>
     ),
   )
 
-const toolDocsOf = (method: DashboardMethod, appUrl: string): string =>
-  `${appUrl}${fillPath(APP_PATHS.DOCS_MCP_METHOD, dashboardDocsPlaceOf(method))}`
+const toolDocsOf = (method: DashboardMethod, siteUrl: string): string =>
+  `${siteUrl}${fillPath(APP_PATHS.DOCS_MCP_METHOD, dashboardDocsPlaceOf(method))}`
 
-const toolMetaOf = (method: DashboardMethod, appUrl: string | null): Record<string, string> => ({
+const toolMetaOf = (method: DashboardMethod, siteUrl: string | null): Record<string, string> => ({
   [DASHBOARD_MCP_METHOD_KEY]: method.name,
   [DASHBOARD_MCP_EFFECT_KEY]: method.effect,
   [DASHBOARD_MCP_HTTP_KEY]: dashboardRouteOf(method),
-  ...(appUrl ? { [DASHBOARD_MCP_DOCS_KEY]: toolDocsOf(method, appUrl) } : {}),
+  ...(siteUrl ? { [DASHBOARD_MCP_DOCS_KEY]: toolDocsOf(method, siteUrl) } : {}),
 })
 
-export const dashboardToolOf = (method: DashboardMethod, appUrl: string | null): DashboardTool => {
+export const dashboardToolOf = (method: DashboardMethod, siteUrl: string | null): DashboardTool => {
   const hints = dashboardToolHintsOf(method)
   return {
     name: dashboardToolName(method),
@@ -122,7 +122,7 @@ export const dashboardToolOf = (method: DashboardMethod, appUrl: string | null):
       idempotentHint: hints.idempotent,
       openWorldHint: hints.openWorld,
     },
-    _meta: toolMetaOf(method, appUrl),
+    _meta: toolMetaOf(method, siteUrl),
   }
 }
 
@@ -132,7 +132,7 @@ const offeredTo = (
 ): readonly DashboardMethod[] =>
   methods.filter((method) => context.actor.scopes.includes(method.scope))
 
-const started = (params: unknown, appUrl: string | null): unknown => {
+const started = (params: unknown, siteUrl: string | null): unknown => {
   const asked = isRecord(params) ? (params as DashboardMcpStart).protocolVersion : undefined
   const [latest] = DASHBOARD_MCP_VERSIONS
   return {
@@ -146,7 +146,7 @@ const started = (params: unknown, appUrl: string | null): unknown => {
       name: PRODUCT_SLUG,
       title: PRODUCT_NAME,
       version: DASHBOARD_API_VERSION,
-      ...(appUrl ? { websiteUrl: appUrl, icons: dashboardMcpIcons(appUrl) } : {}),
+      ...(siteUrl ? { websiteUrl: siteUrl, icons: dashboardMcpIcons(siteUrl) } : {}),
     },
     instructions: DASHBOARD_MCP_INSTRUCTIONS,
   }
@@ -198,13 +198,13 @@ export const dashboardRpcAnswer = async (
     return null
   }
   if (message.method === DASHBOARD_RPC_METHODS.INITIALIZE) {
-    return done(id, started(message.params, context.ports.appUrl))
+    return done(id, started(message.params, context.ports.siteUrl))
   }
   if (message.method === DASHBOARD_RPC_METHODS.PING) return done(id, {})
   if (message.method === DASHBOARD_RPC_METHODS.TOOLS_LIST) {
-    const appUrl = context.ports.appUrl
+    const siteUrl = context.ports.siteUrl
     return done(id, {
-      tools: offeredTo(methods, context).map((method) => dashboardToolOf(method, appUrl)),
+      tools: offeredTo(methods, context).map((method) => dashboardToolOf(method, siteUrl)),
     })
   }
   if (message.method !== DASHBOARD_RPC_METHODS.TOOLS_CALL) {

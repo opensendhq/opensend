@@ -61,6 +61,7 @@ export const siteTermsSections = (): SiteLegalSection[] => [
         m['site.terms.plansPolar']({ product: PRODUCT_NAME }),
         m['site.terms.plansChange'](),
         m['site.terms.plansCancel'](),
+        m['site.terms.plansEnd'](),
         m['site.terms.plansCount'](),
       ),
     ],

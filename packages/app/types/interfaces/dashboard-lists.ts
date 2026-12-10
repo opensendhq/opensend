@@ -17,6 +17,7 @@ import type { ActionButtonProps } from '@repo/ui/types/interfaces/action-button'
 import type { BadgeProps } from '@repo/ui/types/interfaces/ui'
 import type { EmailThumbLayout } from '@repo/ui/types/types/email-thumb'
 import type { Icon } from '@phosphor-icons/react'
+import type { PropertyListItem, TimelineItem } from '@repo/ui/types/interfaces/shell'
 
 export interface DashboardStatusLook {
   label: string
@@ -133,6 +134,23 @@ export interface DashboardCreateFieldRowProps {
   files: File[]
   onChange: (value: string) => void
   onFiles: (files: File[]) => void
+}
+
+export interface DashboardCreateFieldsProps {
+  fields: DashboardCreateField[]
+  valueOf: (field: DashboardCreateField) => string
+  filesOf: (field: DashboardCreateField) => File[]
+  onChange: (field: DashboardCreateField, value: string) => void
+  onFiles: (field: DashboardCreateField, files: File[]) => void
+}
+
+export interface DashboardFactsCardProps {
+  items: PropertyListItem[]
+  columns?: number
+}
+
+export interface DashboardEmailEventsProps {
+  items: TimelineItem[]
 }
 
 export interface DashboardAttachment {

@@ -1647,6 +1647,27 @@ describe.each(Object.keys(STORES))('the email API on the %s store', (kind) => {
     const again = await call('POST', API_PATHS.DASHBOARD_EMAILS, letter, { 'Idempotency-Key': 'old-1' })
     expect(again.body.id).not.toBe(sent.body.id)
   })
+
+  test('keeps the logs for good: a delivery to a webhook and a received event outlive every clean-up', async () => {
+    const { call, event, store, clock } = linked()
+    const hook = await call('POST', API_PATHS.DASHBOARD_WEBHOOKS, { url: 'https://hooks.acme.test/mail' })
+    const sent = await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
+    const row = await store.get('emails', WORKSPACE, sent.body.id)
+    await event({ id: 'evt_kept', type: 'email.delivered', createdAt: new Date().toISOString(), data: { emailId: row!.providerId } })
+    const received = await call('POST', API_PATHS.DASHBOARD_EVENT_SEND, { name: 'order.paid', email: 'ada@example.com' })
+    expect(received.status).toBe(200)
+    const deliveries = fillPath(API_PATHS.DASHBOARD_WEBHOOK_DELIVERIES, { id: hook.body.id })
+    const before = (await call('GET', deliveries)).body.total
+    expect(before).toBeGreaterThanOrEqual(1)
+    const logged = (await store.list('event_logs', { workspaceId: WORKSPACE, limit: 5, offset: 0 })).total
+    expect(logged).toBeGreaterThanOrEqual(1)
+
+    clock.now += 400 * 86_400_000
+    await tidyOldRows(store, clock.now)
+
+    expect((await call('GET', deliveries)).body.total).toBe(before)
+    expect((await store.list('event_logs', { workspaceId: WORKSPACE, limit: 5, offset: 0 })).total).toBe(logged)
+  })
 })
 
 describe.each(Object.keys(STORES))('a template built from blocks on the %s store', (kind) => {

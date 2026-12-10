@@ -120,6 +120,12 @@ const originOf = (url: string | undefined): string | null => {
 
 export const dashboardAppOrigin = (env: DashboardEnv): string | null => originOf(env.APP_URL)
 
+export const dashboardWebOrigins = (env: DashboardEnv): string[] => [
+  ...new Set(
+    [originOf(env.APP_URL), originOf(env.SITE_URL)].filter((origin) => origin !== null),
+  ),
+]
+
 const cookieOf = (request: Request, name: string): string | null => {
   const pairs = (request.headers.get(DASHBOARD_COOKIE_HEADER) ?? '').split(DASHBOARD_COOKIE_SPLIT)
   const found = pairs.find((pair) => pair.startsWith(`${name}=`))
@@ -157,6 +163,7 @@ export const createDashboardAuth = (
 ): DashboardAuth | null => {
   const secret = env.AUTH_SECRET ?? ''
   const appOrigin = dashboardAppOrigin(env)
+  const webOrigins = dashboardWebOrigins(env)
   const apiOrigin = originOf(env.API_URL)
   if (secret.length < DASHBOARD_AUTH_SECRET_MIN || !appOrigin || !apiOrigin) return null
 
@@ -192,7 +199,7 @@ export const createDashboardAuth = (
     secret,
     database: databaseOf(env.DB),
     telemetry: { enabled: false },
-    trustedOrigins: [appOrigin],
+    trustedOrigins: webOrigins,
     emailAndPassword: {
       enabled: passwords,
       disableSignUp: true,
@@ -412,7 +419,7 @@ export const createDashboardAuth = (
   const handled = async (request: Request): Promise<Response> => {
     const url = new URL(request.url)
     const origin = request.headers.get(DASHBOARD_ORIGIN_HEADER)
-    if (!DASHBOARD_SAFE_METHODS.includes(request.method) && origin && origin !== appOrigin) {
+    if (!DASHBOARD_SAFE_METHODS.includes(request.method) && origin && !webOrigins.includes(origin)) {
       return Response.json(
         { code: DASHBOARD_REFUSALS.ORIGIN_REFUSED, message: DASHBOARD_ORIGIN_MESSAGE },
         { status: DASHBOARD_FORBIDDEN },
@@ -540,6 +547,21 @@ export const createDashboardAuth = (
       const found = await context.internalAdapter.findUserById(id)
       if (!found) return null
       return { id: found.id, name: found.name, email: found.email, image: found.image ?? null }
+    },
+    updateUser: async (id, changes): Promise<DashboardSessionUser | null> => {
+      const context = await auth.$context
+      const found = await context.internalAdapter.findUserById(id)
+      if (!found) return null
+      await context.internalAdapter.updateUser(id, changes)
+      const saved = await context.internalAdapter.findUserById(id)
+      if (!saved) return null
+      return {
+        id: saved.id,
+        name: saved.name,
+        email: saved.email,
+        image: saved.image ?? null,
+        twoFactor: twoFactorOn(saved),
+      }
     },
     resetTwoFactor: async (address: string): Promise<boolean> => {
       const context = await auth.$context

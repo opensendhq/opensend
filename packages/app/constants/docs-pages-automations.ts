@@ -11,10 +11,13 @@ import {
   docsNote,
   docsTable,
   docsText,
+  docsWalkthrough,
 } from '@/constants/docs'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
 import type { DashboardAutomationStarterId } from '@/types/types/dashboard-automations'
 import type { DocsPage } from '@/types/interfaces/docs'
+import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import {
   DASHBOARD_AUTOMATION_BRANCHES_MAX,
   DASHBOARD_AUTOMATION_DAYS_MAX,
@@ -80,6 +83,52 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
   lede: 'An automation walks each person through a flow of emails, waits and conditions. Something starts it, such as an event from your app, and from there it runs by itself.',
   sections: [
     {
+      id: 'dashboard',
+      title: 'In the dashboard',
+      blocks: [
+        docsText('Five steps make an automation without code. Choose a step to see its screen.'),
+        docsWalkthrough(
+          'Make an automation in the dashboard',
+          FEATURE_TONES.VIOLET,
+          {
+            id: 'open',
+            title: 'Open Automations',
+            text: 'Open Automations in the sidebar, then press New automation or `N`.',
+            scene: DOCS_SCENES.AUTOMATIONS,
+            mark: DOCS_SCENE_MARKS.CREATE_AUTOMATION,
+          },
+          {
+            id: 'start',
+            title: 'Pick a start',
+            text: 'Name it and pick where to start: a blank flow, or a ready-made one such as the Welcome series. Then press Enter.',
+            scene: DOCS_SCENES.AUTOMATION_NEW,
+            mark: DOCS_SCENE_MARKS.CREATE_SUBMIT,
+          },
+          {
+            id: 'test',
+            title: 'Test it',
+            text: 'The flow opens as a draft. Change its steps, then press Test to walk one address through the copy you are editing. Its emails are really sent, with "[Test]" before the subject.',
+            scene: DOCS_SCENES.AUTOMATION_STUDIO,
+            mark: DOCS_SCENE_MARKS.TEST_AUTOMATION,
+          },
+          {
+            id: 'publish',
+            title: 'Publish it',
+            text: 'Press Publish. Publishing a draft also starts it, and it runs the published flow from then on.',
+            scene: DOCS_SCENES.AUTOMATION_STUDIO,
+            mark: DOCS_SCENE_MARKS.PUBLISH_AUTOMATION,
+          },
+          {
+            id: 'pause',
+            title: 'Pause and resume',
+            text: 'A published automation is Active. Pause stops new people from entering, and you choose what happens to the people already inside.',
+            scene: DOCS_SCENES.AUTOMATION_ACTIVE,
+            mark: DOCS_SCENE_MARKS.AUTOMATION_TOGGLE,
+          },
+        ),
+      ],
+    },
+    {
       id: 'parts',
       title: 'What an automation is made of',
       blocks: [
@@ -129,6 +178,32 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
           'When a contact has the address, the run is for that contact: its names fill the email and its subscription is respected. Without one, the run is for the bare address.',
           `The data takes up to ${DOCS_EVENT_DATA_KB} KB. Its values fill \`{{name}}\` slots and can be tested by conditions.`,
           'With `idempotencyKey`, or the `Idempotency-Key` header, a repeat of the request answers with the first result and starts nothing.',
+        ),
+        docsText('To try an event by hand, send it from the dashboard.'),
+        docsWalkthrough(
+          'Send an event from the dashboard',
+          FEATURE_TONES.VIOLET,
+          {
+            id: 'open',
+            title: 'Open the events',
+            text: 'Open Automations, then Events, and press Send event.',
+            scene: DOCS_SCENES.EVENTS,
+            mark: DOCS_SCENE_MARKS.SEND_EVENT,
+          },
+          {
+            id: 'fill',
+            title: 'Say what happened',
+            text: 'Type the name of the event and the address it is about. Data is optional, and is written as JSON.',
+            scene: DOCS_SCENES.EVENT_SEND,
+            mark: DOCS_SCENE_MARKS.SEND_EVENT_FIELDS,
+          },
+          {
+            id: 'send',
+            title: 'Send it',
+            text: 'Press Enter. Every active automation that listens for the event starts a run.',
+            scene: DOCS_SCENES.EVENT_SEND,
+            mark: DOCS_SCENE_MARKS.SEND_EVENT_SUBMIT,
+          },
         ),
         docsText('These events are sent by the workspace itself. A trigger or a wait can name them.'),
         docsTable(
@@ -421,6 +496,27 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
       id: 'runs',
       title: 'Runs',
       blocks: [
+        docsText(
+          'A run is one person going through an automation. Each automation lists its own, and a run is kept forever with what each step did.',
+        ),
+        docsWalkthrough(
+          'Follow a run in the dashboard',
+          FEATURE_TONES.VIOLET,
+          {
+            id: 'runs',
+            title: 'Open the runs',
+            text: 'Open the automation and choose Runs. There is one line for each person, with where they are now.',
+            scene: DOCS_SCENES.AUTOMATION_RUNS,
+            mark: DOCS_SCENE_MARKS.RUNS_LIST,
+          },
+          {
+            id: 'run',
+            title: 'Read one run',
+            text: 'Choose a line to see each step the run took. A run that waits can be canceled there, and a failed one tried again.',
+            scene: DOCS_SCENES.AUTOMATION_RUN,
+            mark: DOCS_SCENE_MARKS.RUN_STEPS,
+          },
+        ),
         docsExample('runs.list'),
         docsTable(
           'The status of a run',
@@ -480,7 +576,9 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
           'A value that can be read as its type is converted: `"49"` becomes `49`, and a date becomes an ISO 8601 time.',
           '`event_data`: a value does not fit. The message names it.',
         ),
-        docsText('An event answers with the latest times it was sent and what each one set off.'),
+        docsText(
+          'Every event you send is kept forever. An event answers with the latest times it was sent and what each one set off.',
+        ),
         docsExample('events.get'),
       ],
     },

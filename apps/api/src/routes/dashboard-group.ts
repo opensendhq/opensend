@@ -52,7 +52,7 @@ import {
 } from '#api/constants/dashboard-sets'
 import { valuesOf } from '#api/constants/sets'
 import { SECURITY_TXT_TYPE, securityTxt } from '#api/constants/security-txt'
-import { dashboardAppOrigin } from '#api/lib/dashboard/auth'
+import { dashboardWebOrigins } from '#api/lib/dashboard/auth'
 import { DASHBOARD_TWO_FACTOR_CHECKS } from '#api/constants/dashboard-two-factor'
 import {
   DashboardError,
@@ -63,7 +63,7 @@ import {
   refused,
   unauthorized,
 } from '#api/lib/dashboard/errors'
-import { applyBillingChange } from '#api/lib/dashboard/billing'
+import { settleBillingChange } from '#api/lib/dashboard/workspace-orders'
 import { dashboardBearerOf, resolveDashboardActor } from '#api/lib/dashboard/identity'
 import { DASHBOARD_RESET_TOKEN_PARAM } from '#api/constants/dashboard-host'
 import {
@@ -148,7 +148,7 @@ const log = createLog(DASHBOARD_LOG_SCOPE)
 
 const dashboardCors: MiddlewareHandler<DashboardHonoEnv> = cors({
   origin: (origin, c: Context<DashboardHonoEnv>) =>
-    origin && origin === dashboardAppOrigin(c.env) ? origin : null,
+    origin && dashboardWebOrigins(c.env).includes(origin) ? origin : null,
   credentials: true,
   allowHeaders: DASHBOARD_CORS_HEADERS,
   exposeHeaders: DASHBOARD_CORS_EXPOSED,
@@ -234,12 +234,15 @@ const requestScope =
     if (
       actor?.kind === DASHBOARD_ACTOR_KINDS.SESSION &&
       !DASHBOARD_SAFE_METHODS.includes(c.req.method) &&
-      c.req.header(DASHBOARD_ORIGIN_HEADER) !== dashboardAppOrigin(c.env)
+      !dashboardWebOrigins(c.env).includes(c.req.header(DASHBOARD_ORIGIN_HEADER) ?? '')
     ) {
       throw refused(DASHBOARD_REFUSALS.ORIGIN_REFUSED)
     }
     c.set('actor', actor)
-    c.set('context', actor ? { actor, store, ports, defer: deferOf(c) } : null)
+    c.set(
+      'context',
+      actor ? { actor, store, ports, people: auth, defer: deferOf(c) } : null,
+    )
     const started = ports.now()
     await next()
     const method = methodOf(c.req.method)
@@ -300,7 +303,7 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
       return c.body(securityTxt(canonical), 200, { 'content-type': SECURITY_TXT_TYPE })
     })
     .get(API_PATHS.OAUTH_SERVER_METADATA, (c) =>
-      c.json(oauthServerMetadata(issuerOf(slots, c), portsOf(slots, c).appUrl)),
+      c.json(oauthServerMetadata(issuerOf(slots, c), portsOf(slots, c).siteUrl)),
     )
     .get(API_PATHS.OAUTH_RESOURCE_METADATA, (c) =>
       c.json(oauthResourceMetadata(issuerOf(slots, c), '')),
@@ -330,7 +333,7 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
           dashboardMethods(),
           dashboardToolMethods(),
           dashboardSdkMethods(),
-          portsOf(slots, c).appUrl,
+          portsOf(slots, c).siteUrl,
         ),
       ),
     )
@@ -342,7 +345,7 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
       return c.json(supportOptions(slots.ports(c.env, store)))
     })
     .post(API_PATHS.DASHBOARD_SUPPORT, async (c) => {
-      if (c.req.header(DASHBOARD_ORIGIN_HEADER) !== dashboardAppOrigin(c.env)) {
+      if (!dashboardWebOrigins(c.env).includes(c.req.header(DASHBOARD_ORIGIN_HEADER) ?? '')) {
         throw refused(DASHBOARD_REFUSALS.SUPPORT_REFUSED)
       }
       const input = supportInput.safeParse(await c.req.json().catch(() => null))
@@ -454,7 +457,7 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
       const reading = await ports.billing.read(raw, c.req.raw.headers)
       if (!reading.verified) return c.json({ outcome: DASHBOARD_PLATFORM_OUTCOMES.UNVERIFIED }, 401)
       const applied = reading.change
-        ? await applyBillingChange(store, ports.now(), reading.change)
+        ? await settleBillingChange(store, ports, reading.change)
         : false
       return c.json({
         outcome: applied

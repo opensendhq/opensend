@@ -132,7 +132,7 @@ describe('the shared lists and the floors', () => {
 })
 
 describe('what the check is told to expect is written out a second time', () => {
-  test('the four Workers, the two of the admin, every shared file and the arguments of git and of the build', () => {
+  test('the five Workers, the two of the admin, every shared file and the arguments of git and of the build', () => {
     expect(SEPARATION_RULES.expected).toEqual(SEPARATION_PINNED.expected)
     expect(SEPARATION_RULES.admin).toEqual(SEPARATION_PINNED.admin)
     expect(SEPARATION_RULES.sharedWithProduct.map((entry) => entry.file)).toEqual(

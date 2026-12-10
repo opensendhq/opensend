@@ -49,7 +49,6 @@ export const IMAGE_UPLOAD_KINDS: ImageUploadKinds = {
 }
 
 export const LOSSLESS_FIRST_KINDS: Set<ImageUploadKind> = new Set<ImageUploadKind>([
-  IMAGE_UPLOAD_KINDS.BRAND_MARK,
   IMAGE_UPLOAD_KINDS.BRAND_WORDMARK,
 ])
 
@@ -107,6 +106,10 @@ export const IMAGE_INPUT_MAX_BYTES: number = 100 * 1024 * 1024
 
 export const ASSISTANT_IMAGE_EDGE: number = 512
 
+export const PICTURE_EDGE: number = 256
+
+export const PICTURE_MAX_OUTPUT_BYTES: number = 64 * 1024
+
 export const MAIL_IMAGE_MAX_WIDTH: number = 1200
 
 export const MAIL_IMAGE_MAX_HEIGHT: number = 1800
@@ -127,9 +130,9 @@ export const IMAGE_OUTPUT_MODES: ImageOutputModes = {
 export const IMAGE_UPLOAD_PRESETS: Record<ImageUploadKind, ImageUploadPreset> = {
   [IMAGE_UPLOAD_KINDS.USER_AVATAR]: {
     accepts: PHOTO_MIME_TYPES,
-    maxWidth: 512,
-    maxHeight: 512,
-    maxOutputBytes: 96 * 1024,
+    maxWidth: PICTURE_EDGE,
+    maxHeight: PICTURE_EDGE,
+    maxOutputBytes: PICTURE_MAX_OUTPUT_BYTES,
     output: IMAGE_OUTPUT_MODES.WEBP,
   },
   [IMAGE_UPLOAD_KINDS.CONTACT_PHOTO]: {
@@ -140,10 +143,10 @@ export const IMAGE_UPLOAD_PRESETS: Record<ImageUploadKind, ImageUploadPreset> = 
     output: IMAGE_OUTPUT_MODES.WEBP,
   },
   [IMAGE_UPLOAD_KINDS.BRAND_MARK]: {
-    accepts: LOGO_MIME_TYPES,
-    maxWidth: 512,
-    maxHeight: 512,
-    maxOutputBytes: 64 * 1024,
+    accepts: PHOTO_MIME_TYPES,
+    maxWidth: PICTURE_EDGE,
+    maxHeight: PICTURE_EDGE,
+    maxOutputBytes: PICTURE_MAX_OUTPUT_BYTES,
     output: IMAGE_OUTPUT_MODES.WEBP,
   },
   [IMAGE_UPLOAD_KINDS.BRAND_WORDMARK]: {

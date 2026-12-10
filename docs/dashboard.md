@@ -7,15 +7,20 @@ switched on.
 ## Run it
 
 ```bash
-bun run dev                # the web app and the API, each in its own pane, data in a local SQLite database
-bun run dev:dashboard      # the same two in one terminal, with no panes
+bun run dev                # the app, the site, the API and the admin pair, each in its own pane, data in a local SQLite database
+bun run dev:dashboard      # the app and the API in one terminal, with no panes
 ```
 
 `bun run dev` opens mprocs (`bunx mprocs@0.9.6`, the version the owner's `website` project
-pins), and `mprocs.yaml` lists its two panes, each named with its port (rule 15): `web 1111`
-and `api 2222`. The owner removed the other two on 2026-12-06 (an API on the real database and
+pins), and `mprocs.yaml` lists its five panes, each named with its port (rule 15): `dashboard 1111`,
+`web 5555` and `api 2222` for the product (Two apps, under Hosting, says why there are two web
+apps), `admin 3333` and `admin-api 4444` for the admin panel
+(`docs/admin.md`). The owner removed two others on 2026-12-06 (an API on the real database and
 one with its data in memory) and asked that nothing offer a way to run them again. A pane is
-restarted alone, which one terminal cannot do. The owner asked
+restarted alone, which one terminal cannot do. Every pane has `autorestart: true`: one that ends on
+its own is started again, and `x` on a pane stops it for good (`s` starts it). That was added on
+2026-12-10, after the owner found the admin pair down at a start and had to start both by hand. The
+owner asked
 on 2026-12-05 why the command did not open the apps the way `website` does, and it has since.
 `bun run dev:dashboard` is the runner it replaced (`scripts/dev-dashboard.sh`): both processes
 in one terminal, for a shell that cannot draw panes.
@@ -26,9 +31,9 @@ Enter twice is enough. Once `NEXTMAIL_API_KEY` and `MAIL_FROM` have values there
 email instead. A new address gets a new, empty workspace.
 There is no demo data.
 
-The web app listens on `DASHBOARD_PORT` (1111) and the API on `API_PORT` (2222), both from
-`scripts/ports.sh`. To start one side alone: `bun run dev` in `apps/web`, and
-`bun run dev:dashboard` in `apps/api`.
+The app listens on `DASHBOARD_PORT` (1111), the site on `SITE_PORT` (5555) and the API on
+`API_PORT` (2222), all from `scripts/ports.sh`. To start one side alone: `bun run dev` in
+`apps/dashboard` or `apps/web`, and `bun run dev:dashboard` in `apps/api`.
 
 Both keep their data local. They need no Cloudflare login and use no remote binding: the Worker
 runs under `wrangler dev` with one local D1 database and one local R2 bucket for the copies of
@@ -199,10 +204,13 @@ const create = useMutation(
   (ghost rows, then "Could not load" with a retry, or the empty state). A detail page returns
   `DashboardMissing` with a retry and a way back. A write passes `onError: dashboardFailed(...)`
   and the dialog stays open. Paging is hidden while its list has failed.
-- The profile page (`/dashboard/profile`, G then P, also in the account menu) shows who is
-  signed in and three preferences: the theme, animations and keystrokes. All three live in the
-  browser, not in the account, and `DASHBOARD_PREPAINT` applies them before the first paint.
-  `docs/design-system.md` says how a component follows them.
+- The profile page (`/dashboard/profile`, G then P, also in the account menu) holds the account
+  and three preferences. The account (`dashboard-profile-account.tsx`) is the person's picture,
+  their name with a Save button, and their address in a field nobody can type in, with a copy
+  button: the address a person signs in with cannot be changed. Both changes go through
+  `account.update` (People, workspaces and roles). The preferences are the theme, animations and
+  keystrokes. All three live in the browser, not in the account, and `DASHBOARD_PREPAINT` applies
+  them before the first paint. `docs/design-system.md` says how a component follows them.
 - The sign-in page is `components/dashboard/dashboard-sign-in.tsx` with its state in
   `hooks/use-dashboard-sign-in.ts`, on the auth client in
   `packages/client/lib/dashboard-auth.ts`. Signing out clears the cached data and the chosen
@@ -210,7 +218,8 @@ const create = useMutation(
 
 The production build is `bun run build` in `apps/web`, and its output is static files in
 `build/client`: every public page as HTML of its own, and one empty shell for everything else
-(Pages made at build time). `vite.config.ts` there keeps only the `errors.dashboard.*` messages
+(Pages made at build time). `apps/dashboard` builds the same way into its own `build/client`,
+where the one page is the shell (`index.html`) (Two apps). `vite.config.ts` there keeps only the `errors.dashboard.*` messages
 for keyed errors, so the build does not carry the whole catalog for the sake of one lookup.
 
 **Pages load before the click.** Since 2026-12-06 (the owner: "on hover prefetch the pages ... but
@@ -1289,7 +1298,9 @@ A person can be in several workspaces. `lib/dashboard/membership.ts` holds the r
 
 - The first time a person arrives with no workspace, one is made for them (`ensureHome`) on the
   plan in `DASHBOARD_STARTER_PLAN`, and they own it. Its id comes from the person's id, so making
-  it twice is harmless.
+  it twice is harmless. It starts with a name made from the person's and with `named: false`,
+  and the dashboard asks its owner for a real name before anything else (A workspace's name and
+  picture, below).
 - Sending an invitation again (`members.update` with `resend`) mails it again and starts its
   seven days anew. Until 2026-11-30 it only moved the date and mailed nothing. While mail is
   connected, invitation mail is limited to 3 a day for one address, whichever workspace sends it,
@@ -1304,11 +1315,140 @@ A person can be in several workspaces. `lib/dashboard/membership.ts` holds the r
 - Membership is read on every request. Removing someone, or changing their role, takes effect on
   their next click.
 
-`account.get` returns the person and their workspaces, and the sidebar's switcher is drawn from
-it.
+`account.get` returns the person and their workspaces, each with its picture, and the sidebar's
+switcher is drawn from it.
 
-The starter plan's numbers (3,000 emails a month, 3 domains, 5 seats and the rest) are
-placeholders in one constant, `constants/dashboard-defaults.ts`. They are the owner's to set.
+### More workspaces, and a workspace's name and picture
+
+The owner asked for all of this on 2026-12-10: more than one workspace for a person, made in a
+dialog that walks through the steps, the same steps at a first sign-in (the name required, the
+picture optional), and a name and a picture that can be changed afterwards, for a workspace and
+for a person.
+
+- `workspace.create` (`POST /v1/workspace`, `lib/dashboard/workspace-create.ts`) makes another
+  workspace, owned by whoever asks. It answers a signed-in person only, in any role and in any
+  workspace, and is not a tool: a key belongs to one workspace and can own none. Its answer is
+  `id`, `workspace` and `checkout`. `workspace` is the entry `account.get` lists for a workspace
+  when one was made, and the dashboard then sends its id in `x-workspace`.
+- **One person has one free workspace, and every other one is paid for before it exists.** The
+  owner set the first half on 2026-12-10 ("no more free workspace, one is free, other requires
+  paid to be created"), in place of a first version that allowed three, and the second half the
+  same day, in place of a version that made the workspace first and locked it until the payment
+  ("they cannot create that, it requires them to pay for it directly"). While a person owns no
+  workspace on the free plan, `workspace.create` makes one on it and answers it with
+  `checkout: null`. Once they own one, it needs `planId` (and takes `interval`): without it the
+  answer is 403 `workspace_limit`, and with it the billing port has to sell that plan
+  (`billing_off`, `plan_unsold` otherwise). Then nothing is made. The method writes an order, a
+  row of the collection `workspace_orders` with the id the workspace will have, the name, the
+  picture as it was sent, the plan, and who asked, opens a checkout for that id, and answers
+  `workspace: null` with the checkout's address in `checkout`. A workspace a person was only
+  invited to does not count. A server of one's own sells nothing and sets no number: every
+  workspace there is on its one plan.
+- The workspace is made by the payment. `POST /v1/billing/events` calls `settleBillingChange`
+  (`lib/dashboard/workspace-orders.ts`): when the event says a subscription is active and an
+  order has the customer's id, the workspace and its owner are written from the order, with the
+  picture, on the plan that was paid, and the order is removed. Then the event is applied as
+  for any workspace (Billing). The order is looked for first and the member row has the id the
+  order chose, so the same event twice, or a second attempt after a failed one, ends in the same
+  rows. An event that is not a payment makes nothing.
+- One person has one order at a time. Asking again before paying keeps the id and replaces the
+  name, the picture and the plan, so an abandoned checkout leaves one small row and is taken up
+  again by the next attempt. An order whose workspace already exists is dropped and never used
+  again. The checkout returns to `/dashboard?workspace=<id>` (`DASHBOARD_WORKSPACE_PARAM`).
+- The plan `none` is `DASHBOARD_UNPAID_PLAN` (`constants/dashboard-defaults.ts`): the name "No
+  plan" and every limit 0, so nothing is sent and nothing is added in such a workspace, by a key
+  as well (`stopsAtLimit` holds for it). It is where a paid workspace lands when its plan ends
+  and its owner already has a free one: `applyBillingChange` gives it `none` then, and the free
+  plan otherwise, so nobody keeps two free workspaces by paying for one month. A signed-in
+  person in it holds only `DASHBOARD_UNPAID_SCOPES` (the account, the workspace itself and so
+  the billing methods and `workspace.close`, and the method list) and is refused the rest with
+  `DASHBOARD_PLAN_LOCK`, "This workspace has no plan" (`lib/dashboard/identity.ts`, the same
+  place as the two-factor lock, which comes first). `workspace.close` closes it, since it is on
+  no paid plan, and paying for a plan again opens it.
+- **The free plan has no teammates** (the owner: "the free plan has no team members, please
+  make sure to check those everywhere", and, asked what happens to a team when a plan ends, "we
+  lock that second workspace and remove the members"). Its limit of members is 1, so
+  `members.invite` answers `member_limit` there, and an invitation is accepted only while the
+  plan has a free seat (`seatFree` in `lib/dashboard/membership.ts`). When a subscription is
+  over, `applyBillingChange` removes every member row of the workspace but the owner's, the
+  open invitations with them: a first workspace falls to free and is the owner's alone again,
+  and a second one is locked on `none` as well. Someone removed this way gets a workspace of
+  their own at their next request, as anyone with no workspace does.
+- Over means over. The reader (`lib/dashboard/billing-polar.ts`) marks a change `ended` for the
+  event `subscription.revoked` and for the statuses `canceled` and `unpaid`, and only an ended
+  change removes anybody. A renewal that failed and is being tried again (`past_due`), a pause
+  and a trial that ran out take the plan away as before and keep the team, so a card that
+  expired does not cost a customer their teammates: on a first workspace they go on working
+  within the free limits, on a second one they are locked out with everyone else, and either
+  way they are there again when the payment succeeds. That line is mine and not the owner's
+  words; removing at the first failed payment is one condition in `applyBillingChange`.
+- The dashboard asks for the plan as a third step of the dialog, only when the person already
+  owns a free workspace (it reads `plan` on the workspaces of `account.get`):
+  `dashboard-workspace-plan.tsx` lists the paid plans the billing port sells, by the month or
+  the year, and the last button reads Continue to payment and leaves for the checkout page.
+  Back from it, `use-dashboard-arriving-workspace.ts` reads the id in the address and
+  `DashboardFrame` draws `dashboard-workspace-arriving.tsx` ("Your new workspace is on its
+  way") in place of the dashboard. It asks `account.get` every four seconds, and when the
+  workspace is listed it is chosen, the address is cleaned and a toast says so. The screen has
+  a way back to the workspace the person was in: whoever takes it is still watched for, for
+  fifteen minutes, and a toast says when the workspace is in the menu. `/dashboard` sends on to
+  the first screen and keeps the query string (`app/dashboard/index.tsx`). It used to drop it,
+  and the id with it, which a click through the whole flow found.
+- While a workspace is on `none`, `DashboardFrame` draws `dashboard-plan-gate.tsx` in place of
+  the dashboard: a plan choice for its owner that goes through `billing.checkout`, a line for
+  anyone else, the person's other workspaces, and Close this workspace. It asks for the
+  workspace every four seconds and gives way by itself when the payment has arrived. The
+  workspace menu captions such a workspace "Needs a plan".
+- The Team tab says "The free plan is for you alone. Teammates come with a paid plan." and
+  offers See plans in place of Invite, and on a paid plan Invite is off while every seat is
+  taken. The pricing page says "No team members" for the free plan and "seats in every paid
+  plan".
+- A workspace row holds `named` and `image` (migration `0032_workspace_identity.sql` gives every
+  older row `named: true` and no picture). `workspace.get` answers both. `named` is `false` only
+  on a workspace `ensureHome` made and nobody has named: `workspace.update` with a `name` makes it
+  `true`, and so does the setup of a server of one's own, which names the first workspace after
+  the company. A workspace made with `workspace.create` is named from the start.
+- A picture reaches the API as the content of a square WebP file in Base64, at most
+  `PICTURE_EDGE` (256) pixels a side and `PICTURE_MAX_OUTPUT_BYTES` (64 KB), in the `image` field
+  of `workspace.update`, `workspace.create` and `account.update`; `null` removes it.
+  `lib/dashboard/pictures.ts` reads the kind and the size from the file itself and refuses
+  anything else with 422 and the rule (`DASHBOARD_PICTURE_MESSAGE`). The file goes to the same
+  storage as the copies of email images (`ports.files`) under a key of the same shape, made from
+  whose picture it is and what is in it, so the same picture twice is one file and a new picture
+  has a new address. It is served from `/v1/files/`, and the file it replaces is removed. With no
+  storage connected the answer is `images_off`. A picture is not a row of the image library.
+- `account.update` (`PATCH /v1/account`) changes the name and the picture of the person asking.
+  It answers a signed-in person only and is not a tool, because a key is not a person. The name
+  and the picture live in the sign-in tables, so the method writes them through `people` on the
+  context, which is the sign-in layer's `updateUser`, and then gives the person's member row in
+  every workspace the new name. A picture from Google or GitHub is an address elsewhere and is
+  left alone when it is replaced.
+- The first-sign-in screen is `components/dashboard/dashboard-welcome.tsx`. `DashboardFrame`
+  draws it in place of the dashboard while the open workspace is not named and the person is its
+  owner, so it comes before every dashboard page, the one that allows a program in included.
+  Nobody else is asked: a person who arrives through an invitation sees the workspace as it is.
+- The steps are one component and one hook (`dashboard-workspace-steps.tsx`,
+  `use-dashboard-workspace-steps.ts`): the name, then the picture. The welcome screen and the
+  dialog behind Create workspace in the workspace menu
+  (`dashboard-workspace-create-dialog.tsx`) both draw them, the first saving with
+  `workspace.update` and the second with `workspace.create`. Enter moves on at every step.
+- A picture is chosen with `PictureField` and cropped in `ImageCropDialog`, both in
+  `packages/ui` and both taken from the platform's own code (`docs/design-system.md`, Pictures).
+  The browser does the work: any image up to 100 MB is read, cropped to a square, drawn at 256
+  pixels and written as WebP, at a lower quality until it fits, so what is uploaded is a few
+  kilobytes whatever was chosen. A browser that cannot write WebP from a canvas (Safari) loads
+  an encoder for it (`lib/image-webp-codec.ts`, the package `@jsquash/webp`), and only then.
+- An email image is not touched by any of this: it is kept in the format it came in, because
+  some mail apps draw no WebP.
+
+`test/dashboard-workspaces.test.ts` covers this section on both stores: the first sign-in and
+its name, pictures, the order and the payment that makes the workspace, the lock of a workspace
+with no plan, the end of a plan and the teammates, an invitation with no seat, and a server of
+one's own.
+
+The starter plan's numbers (100 emails of each kind a month, 2 domains, one seat and the rest)
+are one constant, `DASHBOARD_STARTER_PLAN` in `constants/dashboard-defaults.ts`, and the owner
+set them (Billing).
 
 ### Closing a workspace
 
@@ -1323,18 +1463,20 @@ removes a workspace for good. The rules, in the order they are checked:
   asks the person to type it.
 - A workspace on a paid plan is refused (`workspace_paid`) until the plan is cancelled on the
   billing page, so nobody keeps paying for a workspace that is gone. "Paid" means any plan but
-  the one a new workspace gets (`ports.starterPlan`): Free on our cloud, `self_hosted` on a
-  server of one's own. Until 2026-11-30 the check named Free, so no workspace on such a server
-  could be closed.
+  the one a new workspace gets (`ports.starterPlan`: Free on our cloud, `self_hosted` on a
+  server of one's own) and `none`, the plan of a workspace whose paid plan has ended (More
+  workspaces). Until 2026-11-30 the check named Free, so no workspace on such a server could be
+  closed.
 - Then its domains are removed the way `domains.remove` removes them (on the platform too), the
   platform link is released (`release` in `lib/dashboard/platform.ts` deletes the workspace's own
   platform workspace, unless tenancy is shared) and every row with its id goes in one statement
   (`removeWorkspace` on the store). If the platform cannot be reached nothing is removed.
 
-Its members lose it on their next request. The owner is not left without a workspace: the next
-request makes their home workspace again, empty and on the starter plan. It has the same id as
-before, so a new platform link is given a key of its own (the link's creation time is part of the
-key the platform uses to recognise a repeated request).
+Its members lose it on their next request, and its picture is removed from storage. The owner
+is not left without a workspace when it was their only one: the next request makes their home
+workspace again, empty, unnamed and on the starter plan, so the dashboard asks for its name. It
+has the same id as before, so a new platform link is given a key of its own (the link's creation
+time is part of the key the platform uses to recognise a repeated request).
 
 ## Methods
 
@@ -1493,7 +1635,12 @@ Two more calls exist for work that must happen once:
 
 Other writes replace the whole row (`put`), so two people editing the same row at the same moment
 get the last write. That is good enough for now and is the first thing to tighten when sign-in
-arrives.
+arrives. The workspace row is the exception since 2026-12-10: nothing replaces it whole any more.
+The settings (`updateWorkspace`), the start of a new month (`periodOf`) and a plan change from
+billing (`applyBillingChange`) each `adjust` the fields they change, as the counters and the
+two-factor rule already did. Before, one of them working from a copy read a moment earlier could
+write an old `requireTwoFactor` or an old count back.
+`apps/api/test/dashboard-workspace-writes.test.ts` makes that happen on purpose, on both stores.
 
 ### Changing the shape of a row
 
@@ -2809,7 +2956,7 @@ developer sees (triggers, steps, conditions, rules) is on the docs page `/docs/a
 | `automation_states` | What only the engine writes, and only with `adjust`: the counters, the counts of each step, and `dueAt` with the cursor of a sweep. Keeping it apart is what stops an edit from undoing a count |
 | `automation_runs` | One row for each time a person goes through: where they are, `dueAt`, the data, and what each step did |
 | `automation_entries` | One marker for a person in an automation, made with `insert`, which is what lets exactly one of two events at once start a run |
-| `events`, `event_logs` | The event names with their types, and each event that was received (kept ninety days) |
+| `events`, `event_logs` | The event names with their types, and each event that was received (kept forever) |
 
 **Editing and publishing.** `automations.update` writes the draft. `automations.publish` checks
 it (`flowProblems`, then the things only the store knows: a verified sender, a published template,
@@ -2996,9 +3143,16 @@ that are due), hands the reports of extra emails that are due to the payment ser
 (`reportExtraEmails`), moves up to two imports one slice forward (`advanceImports`, Coming from
 Resend), copies up to ten images that are waiting (`copyDueImages`, The email API, Image hosting),
 and deletes rows that are safe to forget (`lib/dashboard/housekeeping.ts`):
-idempotency keys and throttle counters after a day, platform event ids after a week, webhook
-deliveries after thirty days, and received events and reports of extra emails after ninety. The
-store only ever deletes by age from those six collections, whatever it is asked. Nothing else waits on the schedule. `wrangler dev` does not fire it by itself: locally, call
+idempotency keys and throttle counters after a day, platform event ids after a week, and reports
+of extra emails after ninety days. The store only ever deletes by age from those four collections,
+whatever it is asked: both stores refuse any collection that `DASHBOARD_HOUSEKEEPING` does not
+name. **Logs are kept forever.** On 2026-12-10 the owner decided that every kind of log stays for
+good, so webhook deliveries (thirty days until then) and received events (ninety) left the list,
+and nothing deletes sent or received mail, request logs or automation runs either. The index
+`dashboard_rows_age` and the `REMOVE_OLD` statement still name the six collections of migration
+0012: the statement has to repeat the index's own condition for SQLite to use it, and the guard
+in `removeBefore` is what keeps the two log collections out. The customer docs say so on the
+Limits page (How long things are kept), and the privacy page lists what is still deleted. Nothing else waits on the schedule. `wrangler dev` does not fire it by itself: locally, call
 `curl "http://localhost:2222/cdn-cgi/handler/scheduled"`.
 
 ## Billing
@@ -3060,9 +3214,17 @@ prices, set `extraEmailCents` to `null` on Pro and Max and run `bun run billing:
   (`webhook-id`, `webhook-timestamp`, `webhook-signature`, at most five minutes old), reads the
   subscription's product, status and customer, and sets the workspace's plan and how it is paid
   (`interval`, `paidUntil`). `subscription.revoked`, or a status that is not `active` or
-  `trialing`, puts it back on Free. A cancelled subscription keeps its plan until Polar revokes
-  it at the end of the paid period. The month of the counts is not touched by any of this: a
-  plan paid by the year still counts by the calendar month.
+  `trialing`, takes the paid plan away: the workspace is back on Free, or on `none` when its
+  owner already has a free workspace (More workspaces). A cancelled subscription keeps its plan
+  until Polar revokes it at the end of the paid period. Two statuses are not read as a change at
+  all, `incomplete` and `incomplete_expired`: a subscription whose first payment has not gone
+  through gave nothing and so takes nothing away, and Polar does not promise the order its
+  events arrive in, so such an event can come after the one that says the plan is paid. A
+  subscription that is over (`subscription.revoked`, or the status `canceled` or `unpaid`) also
+  removes the workspace's teammates, which a failed renewal alone does not. An event that says
+  a subscription is active for an id that has an order and no workspace makes that workspace
+  first. The month of the counts is not touched by any of this: a plan paid by the year still
+  counts by the calendar month.
 - **Extra emails** reach Polar as events named `extra_emails`, each with `emails` (how many) and
   the workspace as the external customer. Polar adds them up with a meter and bills them with a
   metered price on the product. Only what is past the plan is sent, so what a plan includes stays
@@ -3084,9 +3246,80 @@ the secret of a webhook made the same day that sends all nine `subscription.*` e
 `https://api.opensend.sh/v1/billing/events`. They reach the Worker with the next deploy, or at once
 with `bun run secrets:push`. `bun run billing:sync` with the owner's own token reports all four in
 step. Not tried yet: a real checkout, a delivered webhook and a metered charge. The `local`
-environment points at Polar's sandbox and has no products. `test/dashboard-billing.test.ts` covers the methods with a stand-in port and the
-event with correctly and wrongly signed bodies, and `test/dashboard-plans.test.ts` covers the
+environment points at Polar's sandbox and has no products. `test/dashboard-billing.test.ts` covers the methods with a stand-in port, the
+event with correctly and wrongly signed bodies, the statuses that change nothing and the ones
+that end a subscription, and `test/dashboard-plans.test.ts` covers the
 limits, the month, the stop, the extra and its reports, on both stores.
+
+### Emails about a plan and its limits
+
+The owner asked for these on 2026-12-10: "all emails on plan renew, change, all the cases and
+what goes on, close to the limit and everything that is helpful for the team to know or the owner
+to know, with existing templates". So a workspace's people are told what happens to its plan and
+when a month's emails run out, with the letters the product already draws its own mail with.
+
+| Letter (`DASHBOARD_NOTICE_KINDS`) | Sent when | To |
+| --- | --- | --- |
+| `plan_started` | A workspace on no paid plan gets one | The owner and the billing address |
+| `workspace_ready` | A payment made a workspace that was ordered (More workspaces) | The same |
+| `plan_changed` | The paid plan or its period (month, year) changes | The same |
+| `plan_renewed` | The day a plan is paid until moves on by more than a day | The same |
+| `plan_cancelled` | A cancellation is set for the end of the paid period | The same |
+| `plan_kept` | That cancellation is undone | The same |
+| `payment_failed` | A renewal could not be taken (`past_due`) | The same |
+| `payment_recovered` | A plan that was on hold is paid again | The same |
+| `plan_ended` | A subscription is over | The same |
+| `access_ended` | A subscription is over | Each teammate who was removed, not people only invited |
+| `usage_near` | A month's emails of one kind pass four fifths of the plan | The owner and the admins |
+| `usage_reached` | They pass the whole number | The owner and the admins |
+
+- **The letters** are `DASHBOARD_NOTICE_LETTERS` in `constants/dashboard-notices.ts`, twelve
+  `DashboardSystemLetter`s with slots, drawn by `systemLetterBody` like the sign-in code and the
+  invitation (The product's own mail). Each has a sample, so `bun run mail:previews` writes its
+  preview and the Brand page of the catalog shows it in both themes. What differs from case to
+  case is a sentence in a slot, and those sentences are constants of the same file: what happens
+  to the workspace (back to free, or locked), how many teammates went, and what the next email
+  past a limit does (stops, or costs so much a thousand).
+- **What happened to a plan** is worked out where the plan is changed. `changeBilling`
+  (`lib/dashboard/billing.ts`, what `applyBillingChange` answers `true` or `false` from) compares
+  the plan before with the event and answers a `DashboardBillingOutcome` with one of eight events
+  (`DASHBOARD_BILLING_EVENTS`): started, changed, renewed, cancelled, kept, failed, recovered,
+  ended. The same event twice changes nothing the second time, so it sends nothing. For the three
+  it could not otherwise see, the plan of a workspace row now also holds `cancelsAt` (the day a
+  cancelled plan ends) and `held` (the paid plan that is on hold while a payment is retried).
+  The API shows neither. The reader in `lib/dashboard/billing-polar.ts` gives a change two more
+  marks for them: `cancels` (the event `subscription.canceled` or `uncanceled`, or the field
+  `cancel_at_period_end` when the payload has it) and `overdue` (the status `past_due`).
+- **Close to a limit** is noticed where emails are counted. `countEmails` hands what it counted
+  to `usageNoticed`, which queues `usage_near` the moment a kind of email passes four fifths of
+  the plan's number for the month (`DASHBOARD_NOTICE_NEAR_SHARE`) and `usage_reached` when it
+  passes all of it. The three kinds are the emails an app sends, the ones sent to audiences and
+  the ones received. Received mail on a plan that stops is not told about, since nothing happens
+  to it past the number. Where plans are sold and the plan stops, the letter adds that a paid
+  plan includes more. A failure to queue never fails the count.
+- **The outbox.** A letter is not sent where it is decided. `noticed` (`lib/dashboard/notices.ts`)
+  writes a row to the collection `notices` for each address, with `store.insert`, under an id
+  made from the workspace, the kind, the address and a mark that is the same for the same real
+  event (the plan and its dates and the day, or the limit and the month). So two deliveries of one
+  event, or two sends that cross a limit at once, queue one letter. `sendDueNotices` runs in the
+  minute job after the usage reports: it claims 50 due rows, sends each through `ports.mail`, and
+  marks it done. A letter that is not accepted comes due again after five minutes, five times in
+  all. Rows are removed after 40 days (`DASHBOARD_HOUSEKEEPING`), which is longer than the month
+  a usage mark has to last.
+- Migration `0033_notices.sql` makes `notices` a collection the store can claim from and tidy:
+  it builds the two partial indexes again with the list the queries name. The list of the due
+  index had fallen behind the query when `sandbox_runs` was added, so no claim used the index.
+  Both now name the same seven collections, and the store test reads the plan of the real query.
+- **Links.** The button of a billing letter opens Settings, Billing, and of a usage letter
+  Settings, Usage, with `workspace=<id>` in the address. The dashboard opens that workspace
+  first when the person is in it (`use-dashboard-arriving-workspace.ts`), and drops the name
+  when they are not. The return from a checkout adds `paid=1`, the one case in which it waits
+  for a workspace that does not exist yet.
+- Nothing is queued where the product sends no mail of its own (`ports.mail`) or has no address
+  for the dashboard (`ports.appUrl`). A server of one's own sells no plans, so it sends only the
+  two letters about limits, and only when its owner set numbers.
+- `test/dashboard-notices.test.ts` covers every letter on both stores: who is told, the words
+  that differ, one letter for a repeated event, the retries and the tidying.
 
 ## Ask anything
 
@@ -3845,24 +4078,83 @@ a `@source` line in `apps/web/app/app.css`. A new page of prose is a constant in
 the search follow.
 
 **Walkthroughs.** On 2026-12-07 the owner asked for guides that show the real screens while they
-explain them, on the Domains guide first so he can judge the look before the rest. A
+explain them, on the Domains guide first so the look could be judged before the rest. On
+2026-12-10 the owner asked for the rest, then for all of the docs, and every page with a screen
+behind it has one or more since: Getting started and Sandbox (making a key), Authentication
+(inviting someone, two-factor authentication), Sending email (and moving a scheduled email),
+Receiving email, Domains (and tracking), Templates (and the version history), Broadcasts and
+audiences (and properties and topics), Automations (and sending an event, and the runs),
+Suppressions, Webhooks, Coming from Resend (enrolling a key, the import), the CLI and MCP (the
+page that allows a program in), Self-hosting (the setup form), Errors (the logs) and Limits (the
+usage). The API and SDK pages have none: nothing in the dashboard belongs to them. A
 walkthrough, `docsWalkthrough(label, tone, ...steps)`, is a picture on the feature's stage
-(`FigureStage`) over numbered steps (`StepList` at its compact size). Each step names a scene and
-a mark:
+(`FigureStage`) over numbered steps (`StepList` at its compact size). Its tone is the feature's
+(`SITE_FEATURES_TONES`). Each step names a scene and a mark, and may name an icon of its own in
+place of the one its mark has (`DOCS_SCENE_MARK_ICONS`):
 
-- **A scene** (`DOCS_SCENES`, drawn by `DocsWalkthroughPicture`) is a screen of the dashboard
-  rebuilt from the components, columns and copy that screen uses, with sample rows, inside an
-  inert `SiteWindow` of a fixed height, so the page does not move when the step changes. A key
-  action is drawn with `bind={false}`, so no shortcut of the dashboard fires on a docs page, and a
-  dialog is `DialogFrame` inside a `Dialog` root with no portal and no scrim of its own. The
-  screens' sentences are constants both sides read (`constants/dashboard-domain-copy.ts`), so a
-  picture never says something the screen does not.
+- **A scene** (`DOCS_SCENES`) is a screen of the dashboard rebuilt from the components, columns
+  and copy that screen uses, with sample rows, inside an inert `SiteWindow` of a fixed height, so
+  the page does not move when the step changes. `DOCS_SCENE_PICTURES` in
+  `constants/docs-scene-pictures.ts` names the component that draws each scene, and one component
+  may draw several: it is given the scene and decides. A key action is drawn with `bind={false}`,
+  so no shortcut of the dashboard fires on a docs page, and a dialog is `DialogFrame` inside a
+  `Dialog` root with no portal and no scrim of its own.
+- **The kit** in `components/docs` keeps a new scene short. `DocsSceneWindow` is the window with
+  the scene's label. `DocsScenePage` is a list page (title, description, search, tabs, the action
+  and a table), `DocsSceneKeyAction` the marked action of a screen. `DocsSceneDialog` lays a
+  dialog over a page in one grid cell, so the dimmed layer covers whatever is taller, with
+  `DocsSceneSubmit` as its Cancel and marked button. `DocsSceneCreate` is the create dialog of a
+  screen with its fields filled in, `DocsSceneSecret` the dialog that shows a key or a signing
+  secret once. `DocsSceneSheet` is a panel that slides over a page from the right (the version
+  history, one run). `DocsSceneStudio` is the real `Studio` bar around a body, for templates,
+  broadcasts and automations: their pictures show the bar, the tabs and the Preview pane, the
+  flow or the runs, and not the block editor. Give it `sheet` and the panel lies over the
+  studio. `DocsSceneSignIn` is the form side of the pages a signed-out person sees (allowing a
+  program in, the setup of a server).
+- **Nothing is written twice.** A sentence the screen and the picture both show is a constant
+  both read: `constants/dashboard-domain-copy.ts`, `dashboard-api-key-copy.ts`,
+  `dashboard-mail-copy.ts`, `dashboard-webhook-copy.ts`, `dashboard-list-copy.ts` and the new
+  names in `dashboard-import.ts`, `dashboard-logs.ts`, `dashboard-events.tsx` and
+  `dashboard-live.ts`. A part both draw is one component: `DashboardCreateFields` (the body of
+  every create dialog), `DashboardApiKeyFields`, `DashboardApiKeyEnrollFields`,
+  `DashboardFactsCard`, `DashboardEmailEvents`, `DashboardEventSendFields`,
+  `DashboardTeamInviteFields`, `DashboardTemplateVersionChoices`, `DashboardUsageGroups`,
+  `DashboardSignInBody`, `DashboardAuthorizeAccess`, `DashboardSetupInputs`,
+  `DashboardServerSendingChoices`, `DashboardLogTitle` and `DashboardLogReason`. So a picture
+  never says something the screen does not. When a mark sits inside such a part, the picture
+  puts the part together from the same pieces instead (the run, the tracking of a domain).
+- **Sample rows** come from what the site and the catalog already show (`constants/site-*.ts`,
+  `design-system-data.tsx`), gathered in `constants/docs-scene-samples.ts`. The import's pictures
+  read the answers the reference printed for `imports.inspect` and `imports.get`
+  (`docsSceneInventory`, `docsSceneImport`), the usage reads the one for `workspace.get`
+  (`docsSceneUsage`) and the run the one for `runs.get`. That file may import anything.
+  `docs-scenes.ts`
+  may not: the scripts that list the public pages load it through the guides, so it holds ids,
+  labels, classes and plain strings only.
+- **A table shows the columns a narrow screen shows** (`docsSceneNarrow` drops every column with
+  a `hideBelow`), because the window is about 540px wide and the columns hide by the width of
+  their container. A facts card takes two columns there (`DOCS_SCENE_FACT_COLUMNS`).
 - **A mark** (`DOCS_SCENE_MARKS`) rings the control to press and shows the number of its step. Its
-  value is the `data-demo` attribute of that control on the real screen, and
-  `test/docs-walkthrough.test.ts` in `apps/api` fails when the dashboard no longer has it.
-- The first step is open when the page is built, so the picture is in the HTML. The Markdown twin
-  lists the steps with the label of each picture, and the search and the blog's word count read
-  the steps.
+  value is the `data-demo` attribute of that control on the real screen, written there as a
+  literal, and `test/docs-walkthrough.test.ts` in `apps/api` fails when the dashboard no longer
+  has it. A mark around a block (a table, a card, the fields of a dialog) takes
+  `DOCS_WALKTHROUGH_BLOCK_MARK_CLASS`. A ring inside a card or a table cell is clipped, so ring
+  the whole block from outside.
+- **The picture scrolls to its mark** when the step opens (`docsSceneScrollTop`). A block taller
+  than the window stays where it is while its top is in the upper half, so a dialog keeps its
+  title in view.
+- The first step is open when the page is built, so the picture is in the HTML, and nothing in a
+  first scene may need the browser to look right. A filter there is `DashboardFilterSelect`,
+  which prints the chosen label itself for that reason, and `EmailBodyFrame` waits for the page
+  to be live (`useHydrated`) before it fills its frame, because the server cannot lock the HTML
+  of an email. A number there is under a thousand or goes through a formatter with a fixed
+  locale, and a date is a written string. A search field in a picture takes `shortcut={false}`,
+  so the slash key stays the page's own. The Markdown twin lists the steps with
+  the label of each picture, and the search and the blog's word count read the steps.
+- To add one: the label in `en.json` under `docs.scenes`, the scene and its marks in the two
+  interfaces of `types/interfaces/docs.ts` and in `constants/docs-scenes.ts`, an icon for each
+  new mark, the component and its line in `DOCS_SCENE_PICTURES`, the `data-demo` on the real
+  control, then the block in the guide.
 
 After changing a method, a description, a sample, an error, a scope or a snippet:
 
@@ -4277,17 +4569,28 @@ email is refused (a topic holds for broadcasts), DNS for a moved domain is publi
 Resend's OAuth is not used (the import takes a pasted key). The dialect's gaps are in its table.
 Sending through Resend is not on this list, because it is not going to be built (the owner,
 2026-11-28): a moved domain sends from here once its records are published.
+The two apps (Hosting, Two apps): the cut-over to `app.opensend.sh` has not happened and is the
+owner's to start, `apps/web` keeps its dashboard routes until it has held, a link from one app
+to the other is handed over by the page it lands on and is not written with the other host in
+it, and on a server of one's own the sidebar's logo leads to the public site's homepage.
 On our cloud nobody can yet turn two-factor authentication off for a person who lost both their
 app and their backup codes: `resetInstanceTwoFactor` is the function, and the admin panel is the
-place to call it from. A person cannot yet make a second workspace of their own, change their name or picture, or delete
-their account. One method has no place in the dashboard: `emails.batch`, which is for programs.
+place to call it from. A person cannot yet delete their account or change the address they sign
+in with. The emails about a plan and its limits cannot be turned off, and there is none for
+contacts, domains or seats that run out, for a person whose invitation was withdrawn, or ahead of
+a renewal. An order for another workspace that is never paid stays, one row for that person,
+until they order again. An image of an email is kept in the format it came in: only the pictures of people and
+of workspaces are made WebP. One method has no place in the dashboard: `emails.batch`, which is
+for programs.
 Every other method is behind a button or a screen.
 
 Nobody outside can clone the product yet: the public repository holds no code (What the page
 promises, above). Even with the code, `bun run dev` reads the owner's values from envless and
 stops without them. The way that needs none is three commands:
-`bun install`, `bun run build:portable` in `apps/web`, then `bun run start` in
-`apps/server` with `SERVER_URL` and `AUTH_SECRET` set. Nobody has run that from a fresh clone.
+`bun install`, `bun run server:site` in `apps/server` (it is `bun run build:portable` in
+`apps/dashboard`), then `bun run start` in `apps/server` with `SERVER_URL` and `AUTH_SECRET` set.
+On 2026-12-10 the last two ran from this tree, and the first-run setup, the dashboard and its
+server settings worked in a browser. Nobody has run the three from a fresh clone.
 The terminal on the homepage's Hosting band and on `/self-host` still prints `bun run dev`
 (`HOMEPAGE_CLONE_SAMPLE`). A `start` script at the root that does the three steps would make
 that line true, and whether the site shows it is the owner's call.
@@ -4320,6 +4623,7 @@ so a push to `main` is the only thing that ships:
 | --- | --- | --- | --- | --- |
 | `opensend-api` | The API: REST, tRPC, MCP, sign-in and the one-minute schedule | `apps/api/wrangler.dashboard.jsonc` | `cd apps/api && bun run deploy` | `ENVLESS_TOKEN`, `ENVLESS_KEY` |
 | `opensend-web` | The site, the docs and the dashboard, as static files: each public page is HTML of its own, and `worker.ts` answers every other path with the app's empty shell | `apps/web/wrangler.jsonc` | `cd apps/web && bun run deploy` | `ENVLESS_TOKEN`, `ENVLESS_KEY` |
+| `opensend-dashboard` | The dashboard alone, for `app.opensend.sh`. Not connected yet (Two apps, below) | `apps/dashboard/wrangler.jsonc` | `cd apps/dashboard && bun run deploy` | `ENVLESS_TOKEN`, `ENVLESS_KEY` |
 
 Both projects: branch `main`, root directory `/`, no build command, preview builds off, and the
 build variables `BUN_VERSION` (the `packageManager` version) and `HUSKY=0`. The envless CLI the
@@ -4360,6 +4664,89 @@ for Linux, and the owner's projects all pin 1.3.14, so the version stayed. A bui
 Ready while the Worker answers `1101` is the first case: check that the deploy step printed
 `Uploaded` and `Deployed`. `scripts/dev-dashboard-api.sh` and the secrets sync drop the stand-in
 the same way.
+
+### Two apps
+
+On 2026-12-10 the owner asked for two apps that share everything: "homepage marketing and app
+should be two apps, all shared same system". The question had waited since 2026-12-05, when he
+first thought of moving the platform to `app.` as the version people host themselves.
+
+**What there is.** `apps/web` is the site (marketing pages, docs, blog, templates, design system)
+and stays the Worker `opensend-web` on `opensend.sh`. `apps/dashboard` is the app (the dashboard
+with sign-in, setup, invitation, password reset and the page that allows a program), the Worker
+`opensend-dashboard`, meant for `app.opensend.sh`. Both are thin: a root, the route table, the
+configs and a Worker. Every page, component, constant and message is in `packages/app`,
+`packages/ui` and `packages/messages`, and the route groups in `packages/app/app/route-groups.ts`
+decide which app serves what. Keeping the site in `apps/web` was my choice: the live Worker, its
+domain, its 13 MB of public files and its picture scripts stay where they are, and the only new
+thing in production is one Worker. The app's public files (icons, the manifest, the brand files
+the product's mail loads, `_headers`) are copied from `apps/web/public` by
+`packages/app/scripts/shared-public.ts` before every dev start and build, so there is one copy in
+git.
+
+**An address works on both hosts.** A path belongs to one app (`WEB_WORKER_DASHBOARD_PATHS` in
+`packages/app/constants/web-worker.ts` lists the app's), and the other app sends it over:
+
+- Before the first paint, the script in the page head (`DASHBOARD_BOOT_REDIRECT`) replaces the
+  location: the site sends a dashboard path to the app, the app sends every other path to the
+  site, and the app's own root opens the dashboard. `?noredirect=1` on the root still means "show
+  me the site". The same script still guards the dashboard and the sign-in page.
+- For a link followed inside a page, each app's catch-all route draws `SiteMoved`, which does the
+  same, and draws the not-found page when the path belongs here and is unknown. The app also has
+  an index route on the same file (`apps/dashboard/app/routes.ts`), because a catch-all does not
+  answer `/` when the root route already matches it: without it the sidebar's logo, which links
+  to `/?noredirect=1`, drew an empty page in the app. A real click in a browser found that on
+  2026-12-10; loading the address had always worked, because the script in the head runs first.
+- The app's Worker also answers a path that is not its own with a 302 to the site.
+
+So no link in the code names a host: `packages/ui/constants/urls.ts` knows which part a build
+serves (`SERVES_SITE`, `SERVES_DASHBOARD`) and where the other part is (`APP_URL`, `SITE_URL`), from
+what its Vite config builds in. `apps/api/test/web-surfaces.test.ts` runs the script in all three
+shapes, asks `surfaceTargetOf` where a followed link leads in each, and checks that the app has
+its index route.
+
+**The API trusts two origins.** `SITE_URL` is a new optional value beside `APP_URL`
+(`dashboardWebOrigins` in `lib/dashboard/auth.ts`): sign-in, the origin check of a signed-in
+change, CORS and the support form take both, because the docs tester and the contact form call
+from the site. Links to the docs (MCP tool metadata, the OpenAPI document, the OAuth metadata)
+use `ports.siteUrl`, which is `SITE_URL`, or the public site on a server of one's own, or
+`APP_URL`. Links to the app (sign-in, invitation, password reset, the page that allows a program,
+the return from billing) keep `APP_URL`. The signed-in marker cookie is set on `COOKIE_DOMAIN`, so
+both hosts read it.
+
+**The switch is two values, not a commit.** Until they are set, production is exactly as before:
+`apps/web` still serves the dashboard itself, because its route table only drops the dashboard
+routes when its build is given `VITE_PUBLIC_APP_URL`. That is why any push is safe. The dev
+scripts set the values from the ports, so `bun run dev` already runs the two apps apart. The
+cut-over, in order:
+
+1. The owner makes the Workers Builds project `opensend-dashboard`: the same repository, branch
+   `main`, root `/`, deploy command `cd apps/dashboard && bun run deploy`, the build variables and
+   the two build secrets of the other projects. Its first build uploads the app.
+2. `app.opensend.sh` is attached to that Worker (through the API, as the apex was).
+3. In envless `server` `prod`: `APP_URL` becomes `https://app.opensend.sh` and `SITE_URL` is set
+   to `https://opensend.sh`, then `bun run secrets:push` in `apps/api`. From then on the app on
+   `app.` works, mail links lead there, and the dashboard on `opensend.sh` keeps working too.
+4. In envless `web` `prod`: `VITE_PUBLIC_APP_URL` is set to `https://app.opensend.sh`. The next
+   push builds the site without the dashboard, and every old dashboard address on `opensend.sh`
+   lands on `app.`.
+
+Google and GitHub sign-in need no change: their callbacks are on the API's host. After step 4 has
+held for a while, the dashboard routes, their 30 route files and the dashboard paths of
+`WEB_WORKER_APP_PATHS` can leave `apps/web`. That clean-up is not done.
+
+**Checked, and not.** On 2026-12-10, in a headless browser, with the app built and served as
+files beside the site and a scratch API: sign-in with a local code, both steps of a new
+account, a click on the sidebar's logo (the homepage, which stays), Sign in and Get started on
+the site (the app's sign-in page, or the dashboard for a person who is signed in), the homepage
+with and without `?noredirect=1`, a docs link followed inside the dashboard, and all of it
+signed out. The five panes of `bun run dev` were started together once: all five listened
+after 9 seconds, each app held the other's address and the API allowed both origins. The
+server of `apps/server` ran with the dashboard-only bundle (Hosting it yourself). Both
+production builds ran with the `prod` values: the site in its combined form (746 pages, the
+dashboard still in it, which is what a push ships until the cut-over) and the app (420 files,
+7 MB, one page, no site page in it). Nothing of this ran on Cloudflare: the new Worker has
+never been deployed, and the cut-over has not happened.
 
 ### Which values the Worker gets
 
@@ -4545,8 +4932,16 @@ them what Cloudflare gives the Worker:
 
 Everything the API answers is under `/v1`, and no page of the web app is, so one address serves
 both: a path under `/v1` goes to the API and everything else to the web app. The web app is
-built for that with `bun run build:portable` in `apps/web`, which builds no address in:
-`BACKEND_URL` then is the address the page was opened from.
+built for that with `bun run build:portable` in `apps/dashboard`, which builds no address in:
+`BACKEND_URL` then is the address the page was opened from. Since 2026-12-10 that web app is the
+dashboard alone (Two apps): the server ships no marketing page and no docs, an address that is
+not the dashboard's is sent to the public site, and the docs links the API hands out
+(`ports.siteUrl`) name the public docs on a server of one's own. Two things follow, and neither
+is decided otherwise yet. Such a server has no contact form, because the form is a page of the
+site: `SUPPORT_EMAIL` there only names where an answer to the server's own mail goes (the
+hosting page of the docs and the package's README say so since that day). And the sidebar's
+logo, which leads to the homepage from the dashboard's first page, leads to the public site's
+homepage there.
 
 | Command | What it does |
 | --- | --- |
@@ -4564,7 +4959,7 @@ built for that with `bun run build:portable` in `apps/web`, which builds no addr
 | `AUTH_SECRET` | required | At least 32 characters. Signs every session |
 | `SERVER_HOST`, `SERVER_PORT` | `127.0.0.1`, `3000` | Where it listens. It expects a proxy in front that does `https` |
 | `SERVER_DATA_DIR` | `data` | The folder for the database, the files and the engine |
-| `SERVER_SITE_DIR` | the packed site, or the build in `apps/web` | The folder of the built web app |
+| `SERVER_SITE_DIR` | the packed site, or the build in `apps/dashboard` | The folder of the built dashboard app |
 | `SERVER_SIGN_UPS` | `closed` | What a new server starts with. `open` lets anyone who reaches the address make an account |
 | `SERVER_PLAN_LIMITS` | none | The limits a new server starts with, as `name=number` pairs with the names of `DASHBOARD_LIMIT_IDS` |
 | `SERVER_ENGINE` | `on` | `off` never starts the engine |
@@ -4693,8 +5088,8 @@ the key of the workspace that has that domain verified (`senderKeyOf` in
 Until 2026-11-30 it always used the server's own key, and a code could not be emailed through
 the engine at all (`mail_failed`).
 
-**The package.** `bun run server:npm` in `apps/server` builds the web app in its portable form
-and writes `package/`: the whole server as one bundle (`server.js`), the built site, the
+**The package.** `bun run server:npm` in `apps/server` builds the dashboard app in its portable
+form and writes `package/`: the whole server as one bundle (`server.js`), the built dashboard, the
 migrations, and the manifest and README of `prebuild/`. `bun run server:pack` makes
 `package/open-send-server-<version>.tgz`. The engine is an optional peer, so a server that
 sends through the platform installs one package and one that sends by itself installs two.

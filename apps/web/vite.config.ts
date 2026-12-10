@@ -81,6 +81,7 @@ export default defineConfig(({ command }) => ({
   define: {
     'import.meta.env.VITE_PUBLIC_BACKEND_URL': JSON.stringify(builtIn('VITE_PUBLIC_BACKEND_URL')),
     'import.meta.env.VITE_PUBLIC_SITE_URL': JSON.stringify(process.env.APP_URL ?? ''),
+    'import.meta.env.VITE_PUBLIC_APP_URL': JSON.stringify(process.env.VITE_PUBLIC_APP_URL ?? ''),
   },
   plugins: [keyedMessagesInBuild(), reactRouter(), tsconfigPaths(), tailwindcss()],
   resolve: {

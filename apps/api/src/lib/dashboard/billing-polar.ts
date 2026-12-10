@@ -1,5 +1,7 @@
 import {
+  DASHBOARD_BILLING_CANCELED_EVENT,
   DASHBOARD_BILLING_ENDED_EVENT,
+  DASHBOARD_BILLING_ENDED_STATUSES,
   DASHBOARD_BILLING_EVENT_PREFIX,
   DASHBOARD_BILLING_EXTRA_EVENT,
   DASHBOARD_BILLING_EXTRA_PROPERTY,
@@ -7,7 +9,9 @@ import {
   DASHBOARD_BILLING_ID_HEADER,
   DASHBOARD_BILLING_INVOICE_LIMIT,
   DASHBOARD_BILLING_LIVE_STATUSES,
+  DASHBOARD_BILLING_PENDING_STATUSES,
   DASHBOARD_BILLING_MS_PER_SECOND,
+  DASHBOARD_BILLING_OVERDUE_STATUS,
   DASHBOARD_BILLING_SIGN,
   DASHBOARD_BILLING_SIGN_USES,
   DASHBOARD_BILLING_SIGNATURE_HEADER,
@@ -15,6 +19,7 @@ import {
   DASHBOARD_BILLING_TIME_HEADER,
   DASHBOARD_BILLING_TIMEOUT_MS,
   DASHBOARD_BILLING_TOLERANCE_S,
+  DASHBOARD_BILLING_UNCANCELED_EVENT,
   DASHBOARD_USAGE_REPORTS_PER_CALL,
 } from '#api/constants/dashboard-plans'
 import { DASHBOARD_BILLING_INTERVALS, DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
@@ -185,19 +190,33 @@ export const polarBilling = (env: DashboardEnv): DashboardBillingPort | null => 
       const data: DashboardBillingSubscription = envelope.data ?? {}
       const workspaceId = textOf(data.customer?.external_id ?? data.customer?.externalId)
       const product = productOf(textOf(data.product_id ?? data.productId))
-      if (!type.startsWith(DASHBOARD_BILLING_EVENT_PREFIX) || !workspaceId || !product) {
-        return { verified: true, change: null }
-      }
+      const status = textOf(data.status)
+      const told =
+        type.startsWith(DASHBOARD_BILLING_EVENT_PREFIX) &&
+        !DASHBOARD_BILLING_PENDING_STATUSES.includes(status)
+      if (!told || !workspaceId || !product) return { verified: true, change: null }
       const ends = Date.parse(textOf(data.current_period_end ?? data.currentPeriodEnd))
+      const ended =
+        type === DASHBOARD_BILLING_ENDED_EVENT || DASHBOARD_BILLING_ENDED_STATUSES.includes(status)
+      const flagged = data.cancel_at_period_end ?? data.cancelAtPeriodEnd
+      const cancels =
+        type === DASHBOARD_BILLING_CANCELED_EVENT
+          ? true
+          : type === DASHBOARD_BILLING_UNCANCELED_EVENT
+            ? false
+            : typeof flagged === 'boolean'
+              ? flagged
+              : undefined
       return {
         verified: true,
         change: {
           workspaceId,
           planId: product.planId,
           interval: product.interval,
-          active:
-            type !== DASHBOARD_BILLING_ENDED_EVENT &&
-            DASHBOARD_BILLING_LIVE_STATUSES.includes(textOf(data.status)),
+          active: !ended && DASHBOARD_BILLING_LIVE_STATUSES.includes(status),
+          ended,
+          overdue: status === DASHBOARD_BILLING_OVERDUE_STATUS,
+          ...(cancels === undefined ? {} : { cancels }),
           renewsAt: Number.isFinite(ends) ? ends : null,
         },
       }

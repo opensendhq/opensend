@@ -243,12 +243,21 @@ export const workspaceView = z.object({
   id: z.string().describe('The id of the workspace.'),
   name: z.string().describe('The name of the workspace.'),
   slug: z.string().describe('The name in lowercase letters, digits and dashes.'),
+  image: z
+    .string()
+    .nullable()
+    .describe('The address of the picture of the workspace, or `null` when it has none.'),
+  named: z
+    .boolean()
+    .describe(
+      '`false` while the workspace still has the name it was given when its owner first signed in. The dashboard asks the owner for a name then. An update that sends a name makes it `true`.',
+    ),
   plan: z
     .object({
       id: z
         .string()
         .describe(
-          'The id of the plan: `free`, `pro` or `max`, or `self_hosted` on a server a team hosts itself.',
+          'The id of the plan: `free`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan and can do nothing.',
         ),
       name: z.string().describe('The name of the plan.'),
       renewsAt: dashboardTime.describe('When the counts of the current month start again.'),

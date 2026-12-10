@@ -102,6 +102,24 @@ Routes() {
     }
 }
 
+DashboardRoutes() {
+    ( cd apps/dashboard && bun ../../packages/app/scripts/generate-route-stubs.ts --check ) > "$WORK/dashboard-routes.log" 2>&1 || {
+        cat "$WORK/dashboard-routes.log"
+        echo 'pre-push: apps/dashboard is out of step with the routes in packages/app. Write the'
+        echo '  route files with: cd apps/dashboard && bun run routes'
+        return 1
+    }
+}
+
+DashboardGenerated() {
+    ( cd apps/dashboard && bunx react-router typegen ) > "$WORK/dashboard-generated.log" 2>&1 || {
+        cat "$WORK/dashboard-generated.log"
+        echo 'pre-push: the route types of the dashboard app could not be generated, so it cannot be'
+        echo '  typechecked. Run it by hand: cd apps/dashboard && bunx react-router typegen'
+        return 1
+    }
+}
+
 ApiTests() {
     ( cd apps/api && bun run test ) > "$WORK/api-tests.log" 2>&1 || {
         cat "$WORK/api-tests.log"
@@ -200,13 +218,17 @@ if Touches 'apps/api/' || Touches 'packages/sdk/' || Touches 'packages/opensend/
     ApiTests || STATUS=1
 fi
 
-if Touches 'apps/web/' || Touches 'apps/api/' || Touches 'packages/app/' || Touches 'packages/ui/' || Touches 'packages/client/' || Touches 'packages/messages/' || Touches 'packages/opensend/' || Touches 'packages/cli/'; then
+if Touches 'apps/web/' || Touches 'apps/dashboard/' || Touches 'apps/api/' || Touches 'packages/app/' || Touches 'packages/ui/' || Touches 'packages/client/' || Touches 'packages/messages/' || Touches 'packages/opensend/' || Touches 'packages/cli/'; then
     echo 'pre-push: checking the route files of apps/web'
     Routes || STATUS=1
+    echo 'pre-push: checking the route files of apps/dashboard'
+    DashboardRoutes || STATUS=1
     echo 'pre-push: checking the changelog and the pages made at build time'
     Changelog || STATUS=1
     echo 'pre-push: typechecking apps/web'
     Generated && Tsgo web apps/web/tsconfig.json || STATUS=1
+    echo 'pre-push: typechecking apps/dashboard'
+    DashboardGenerated && Tsgo dashboard apps/dashboard/tsconfig.json || STATUS=1
 fi
 
 if Touches 'apps/admin/' || Touches 'apps/api/' || Touches 'packages/app/' || Touches 'packages/ui/' || Touches 'packages/messages/'; then

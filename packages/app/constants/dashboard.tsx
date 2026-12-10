@@ -253,7 +253,7 @@ export const DASHBOARD_EMAIL_PROPERTIES: PropertyListItem[] = [
   { id: 'from', label: 'From', value: 'Acme <hello@mail.example.com>' },
   { id: 'to', label: 'To', value: 'grace@example.com' },
   { id: 'subject', label: 'Subject', value: 'Confirm your new address' },
-  { id: 'id', label: 'Email ID', value: 'em_02c41d09b7e4', copy: 'em_02c41d09b7e4', mono: true },
+  { id: 'id', label: 'Email ID', value: 'em_02c41d09b7e4', copy: 'em_02c41d09b7e4', field: true },
   { id: 'sent', label: 'Sent', value: '25 Nov 2026, 14:02' },
   { id: 'domain', label: 'Domain', value: 'mail.example.com' },
 ]

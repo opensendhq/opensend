@@ -19,7 +19,9 @@ import type {
   DocsViewBlock,
   DocsViews,
   DocsWalkthroughBlock,
+  DocsWalkthroughPictureProps,
 } from '@/types/interfaces/docs'
+import type { ComponentType } from 'react'
 
 export type DocsBlockKind = DocsBlockKinds[keyof DocsBlockKinds]
 
@@ -46,6 +48,64 @@ export type DocsSceneDomainsProps = DocsSceneFocus
 export type DocsSceneDomainsPageProps = DocsSceneFocus
 
 export type DocsSceneDomainAddProps = DocsSceneFocus
+
+export type DocsSceneDomainProps = DocsWalkthroughPictureProps
+
+export type DocsSceneApiKeysPageProps = DocsSceneFocus
+
+export type DocsSceneApiKeysProps = DocsWalkthroughPictureProps
+
+export type DocsSceneEmailsPageProps = DocsSceneFocus
+
+export type DocsSceneEmailsProps = DocsWalkthroughPictureProps
+
+export type DocsSceneEmailProps = DocsWalkthroughPictureProps
+
+export type DocsSceneReceivedProps = DocsWalkthroughPictureProps
+
+export type DocsSceneReceivedEmailProps = DocsWalkthroughPictureProps
+
+export type DocsSceneSuppressedProps = DocsWalkthroughPictureProps
+
+export type DocsSceneWebhooksProps = DocsWalkthroughPictureProps
+
+export type DocsSceneTemplatesProps = DocsWalkthroughPictureProps
+
+export type DocsSceneTemplateProps = DocsWalkthroughPictureProps
+
+export type DocsSceneAudiencesProps = DocsWalkthroughPictureProps
+
+export type DocsSceneAudienceProps = DocsWalkthroughPictureProps
+
+export type DocsSceneBroadcastsProps = DocsWalkthroughPictureProps
+
+export type DocsSceneBroadcastProps = DocsWalkthroughPictureProps
+
+export type DocsSceneAutomationsProps = DocsWalkthroughPictureProps
+
+export type DocsSceneAutomationProps = DocsWalkthroughPictureProps
+
+export type DocsSceneImportProps = DocsWalkthroughPictureProps
+
+export type DocsSceneAuthorizeProps = DocsWalkthroughPictureProps
+
+export type DocsSceneSetupProps = DocsWalkthroughPictureProps
+
+export type DocsSceneLogsProps = DocsWalkthroughPictureProps
+
+export type DocsSceneTeamProps = DocsWalkthroughPictureProps
+
+export type DocsSceneTwoFactorProps = DocsWalkthroughPictureProps
+
+export type DocsScenePeopleProps = DocsWalkthroughPictureProps
+
+export type DocsSceneEventsProps = DocsWalkthroughPictureProps
+
+export type DocsSceneApiKeyEnrollProps = DocsWalkthroughPictureProps
+
+export type DocsSceneUsageProps = DocsWalkthroughPictureProps
+
+export type DocsScenePictures = Record<DocsScene, ComponentType<DocsWalkthroughPictureProps>>
 
 export type DocsBlock =
   | DocsTextBlock

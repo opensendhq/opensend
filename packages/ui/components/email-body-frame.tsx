@@ -4,6 +4,7 @@ import {
   EMAIL_FRAME_PENDING_CLASS,
   EMAIL_FRAME_SANDBOX,
 } from '#ui/constants/mail'
+import { useHydrated } from '#ui/hooks/use-hydrated'
 import { fittedFrameHeight, lockedEmailDocument } from '#ui/lib/email-body-frame'
 import type { EmailBodyFrameProps } from '#ui/types/interfaces/mail'
 import { cn } from '#ui/lib/utils'
@@ -11,7 +12,11 @@ import type { SyntheticEvent } from 'react'
 import { useMemo, useState } from 'react'
 
 export function EmailBodyFrame({ html, title, scheme, className }: EmailBodyFrameProps) {
-  const page = useMemo(() => lockedEmailDocument(html, scheme), [html, scheme])
+  const hydrated = useHydrated()
+  const page = useMemo(
+    () => (hydrated ? lockedEmailDocument(html, scheme) : ''),
+    [html, scheme, hydrated],
+  )
   const [height, setHeight] = useState(EMAIL_FRAME_MIN_HEIGHT)
   const [drawn, setDrawn] = useState(false)
 

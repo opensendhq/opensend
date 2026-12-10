@@ -1,17 +1,26 @@
 procs:
-    'web 1111':
+    'dashboard 1111':
+        shell: bun run dev
+        cwd: <CONFIG_DIR>/apps/dashboard
+        stop: SIGINT
+        autorestart: true
+    'web 5555':
         shell: bun run dev
         cwd: <CONFIG_DIR>/apps/web
         stop: SIGINT
+        autorestart: true
     'api 2222':
         shell: bun run dev:dashboard
         cwd: <CONFIG_DIR>/apps/api
         stop: SIGINT
+        autorestart: true
     'admin 3333':
         shell: bun run dev
         cwd: <CONFIG_DIR>/apps/admin
         stop: SIGINT
+        autorestart: true
     'admin-api 4444':
         shell: bun run dev:admin
         cwd: <CONFIG_DIR>/apps/api
         stop: SIGINT
+        autorestart: true

@@ -1,4 +1,6 @@
-import { DASHBOARD_SETTINGS_TAB_PARAM } from '@/constants/dashboard'
+import { DASHBOARD_SCREENS, DASHBOARD_SETTINGS_TAB_PARAM } from '@/constants/dashboard'
+import { DASHBOARD_SETTINGS_DESCRIPTION } from '@/constants/dashboard-list-copy'
+import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
 import { dashboardSettingsTabItems } from '@/constants/dashboard-settings-tabs'
 import { useDashboardSettingsTabs } from '@/hooks/use-dashboard-settings-tabs'
 import { PageTabs, TabsContent } from '@repo/ui/components/page-tabs'
@@ -15,8 +17,8 @@ export function DashboardSettings() {
 
   return (
     <ShellPage
-      title="Settings"
-      description="Usage, billing, team and workspace options."
+      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.SETTINGS]}
+      description={DASHBOARD_SETTINGS_DESCRIPTION}
     >
       <PageTabs
         aria-label="Settings"

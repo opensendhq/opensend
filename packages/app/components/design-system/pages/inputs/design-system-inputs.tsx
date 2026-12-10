@@ -5,6 +5,7 @@ import {
   DESIGN_SYSTEM_SAMPLE_RECORD,
   DESIGN_SYSTEM_SAMPLE_TOTP_SECRET,
   DESIGN_SYSTEM_SAMPLE_TOTP_URI,
+  DESIGN_SYSTEM_SAMPLE_WORKSPACE_ID,
   DESIGN_SYSTEM_UNITS,
 } from '@/constants/design-system'
 import { ArrowsHorizontal } from '@phosphor-icons/react'
@@ -121,6 +122,18 @@ export function DesignSystemInputs() {
         <div className="divide-y rounded-lg border px-3">
           <CopyField variant="row" name="TXT" value={DESIGN_SYSTEM_SAMPLE_RECORD} />
           <CopyField variant="row" name="Key" value={DESIGN_SYSTEM_SAMPLE_KEY} />
+        </div>
+        <div className="grid gap-2 md:col-span-2">
+          <Label>Workspace ID</Label>
+          <CopyField
+            variant="field"
+            name="Workspace ID"
+            value={DESIGN_SYSTEM_SAMPLE_WORKSPACE_ID}
+            className="max-w-md"
+          />
+          <p className="text-muted-foreground text-support leading-5">
+            An ID is always shown this way: a field nobody can type in, with its copy button.
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-3 md:col-span-2">
           <CopyButton value={DESIGN_SYSTEM_SAMPLE_KEY}>Copy</CopyButton>

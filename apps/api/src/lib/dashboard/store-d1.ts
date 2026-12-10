@@ -1,4 +1,5 @@
 import { DASHBOARD_STORE_KINDS } from '#api/constants/dashboard'
+import { DASHBOARD_HOUSEKEEPING } from '#api/constants/dashboard-emails'
 import { DASHBOARD_COLLECTIONS } from '#api/constants/dashboard-sets'
 import {
   DASHBOARD_SQL,
@@ -305,6 +306,7 @@ const rawStore = (db: DashboardSqlDatabase): DashboardStore => {
       return changesOf(result) > 0
     },
     async removeBefore(collection: DashboardCollection, before: number, limit: number) {
+      if (!DASHBOARD_HOUSEKEEPING.some((rule) => rule.collection === collection)) return 0
       const result = await db.prepare(DASHBOARD_SQL.REMOVE_OLD).bind(collection, before, limit).run()
       return changesOf(result)
     },

@@ -18,6 +18,13 @@ export interface DashboardSetupFields {
   PASSWORD: 'password'
 }
 
+export interface DashboardSetupInputsProps {
+  values: DashboardSetupValues
+  problems: DashboardSetupProblems
+  autoFocus: boolean
+  onChange: (field: DashboardSetupField, value: string) => void
+}
+
 export interface DashboardSetupFormState {
   step: DashboardSetupStep
   finish: () => void

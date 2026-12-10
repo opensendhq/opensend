@@ -1,7 +1,7 @@
+import { DashboardServerSendingChoices } from '@/components/dashboard/dashboard-server-sending-choices'
 import {
   DASHBOARD_SERVER_ERROR_DESCRIPTION,
   DASHBOARD_SERVER_RETRY,
-  DASHBOARD_SERVER_SENDING_CHOICES,
   DASHBOARD_SERVER_SENDING_ERROR_TITLE,
   DASHBOARD_SERVER_SENDING_FROM_FILE,
   DASHBOARD_SERVER_SENDING_KEY_LABEL,
@@ -10,7 +10,6 @@ import {
   DASHBOARD_SERVER_SENDING_OFF,
   DASHBOARD_SERVER_SENDING_RUNNING,
   DASHBOARD_SERVER_SENDING_SAVE,
-  DASHBOARD_SERVER_SENDING_TITLE,
 } from '@/constants/dashboard-server'
 import { useDashboardServerSending } from '@/hooks/use-dashboard-server-sending'
 import type { DashboardServerSendingProps } from '@/types/interfaces/dashboard-server'
@@ -21,10 +20,8 @@ import { EmptySlot } from '@repo/ui/components/empty-slot'
 import { Field } from '@repo/ui/components/field'
 import { Notice } from '@repo/ui/components/notice'
 import { PasswordInput } from '@repo/ui/components/password-input'
-import { RadioGroup, RadioGroupItem } from '@repo/ui/components/radio-group'
 import { Spinner } from '@repo/ui/components/spinner'
-import { BLOCKED_CONTROL_CLASS, CHOICE_ROW_CLASS, STATUS_TONES } from '@repo/ui/constants/ui'
-import { cn } from '@repo/ui/lib/utils'
+import { STATUS_TONES } from '@repo/ui/constants/ui'
 import { useId } from 'react'
 
 export function DashboardServerSending({ initial, wide, onSaved }: DashboardServerSendingProps) {
@@ -63,35 +60,12 @@ export function DashboardServerSending({ initial, wide, onSaved }: DashboardServ
           {DASHBOARD_SERVER_SENDING_OFF}
         </Notice>
       )}
-      <RadioGroup
+      <DashboardServerSendingChoices
         value={state.way}
-        aria-label={DASHBOARD_SERVER_SENDING_TITLE}
+        blocked={state.blocked}
         disabled={!state.owner}
         onValueChange={state.choose}
-      >
-        {DASHBOARD_SERVER_SENDING_CHOICES.map((choice) => {
-          const blocked = state.blocked[choice.value]
-          return (
-            <label
-              key={choice.value}
-              className={cn(CHOICE_ROW_CLASS, blocked && BLOCKED_CONTROL_CLASS)}
-            >
-              <RadioGroupItem
-                value={choice.value}
-                disabled={Boolean(blocked)}
-                data-demo={`server-sending-${choice.value}`}
-                className="mt-0.5"
-              />
-              <span className="min-w-0">
-                <span className="block text-sm font-medium">{choice.label}</span>
-                <span className="text-muted-foreground block text-xs">
-                  {blocked ?? choice.description}
-                </span>
-              </span>
-            </label>
-          )
-        })}
-      </RadioGroup>
+      />
       {state.way === DASHBOARD_SERVER_SENDINGS.PLATFORM ? (
         <Field
           label={DASHBOARD_SERVER_SENDING_KEY_LABEL}

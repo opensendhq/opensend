@@ -60,6 +60,12 @@ export interface DashboardSignInFrameProps {
   children: ReactNode
 }
 
+export interface DashboardSignInBodyProps {
+  title: string
+  description: string
+  children: ReactNode
+}
+
 export interface DashboardPasswordRulesProps {
   password: string
   id?: string

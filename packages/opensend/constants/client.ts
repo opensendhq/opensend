@@ -1,6 +1,6 @@
 import type { OpenSendErrorCodes } from '#opensend/types/interfaces/client'
 
-export const OPENSEND_VERSION: string = '1.2.0'
+export const OPENSEND_VERSION: string = '1.3.0'
 
 export const OPENSEND_AGENT: string = `opensend-node/${OPENSEND_VERSION}`
 

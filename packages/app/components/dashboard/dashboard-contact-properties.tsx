@@ -12,6 +12,15 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
 import { DashboardPeopleTabs } from '@/components/dashboard/dashboard-people-tabs'
+import {
+  DASHBOARD_PROPERTIES_DESCRIPTION,
+  DASHBOARD_PROPERTIES_SEARCH_LABEL,
+  DASHBOARD_PROPERTIES_SEARCH_PLACEHOLDER,
+  DASHBOARD_PROPERTIES_TITLE,
+  DASHBOARD_PROPERTY_NEW,
+  DASHBOARD_PROPERTY_NEW_DESCRIPTION,
+  DASHBOARD_PROPERTY_NEW_SUBMIT,
+} from '@/constants/dashboard-list-copy'
 import type { DashboardPropertyItem } from '@/types/interfaces/dashboard-people'
 import { DASHBOARD_PROPERTY_TYPES } from '@repo/api/constants/dashboard-people'
 import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
@@ -74,22 +83,27 @@ export function DashboardContactProperties() {
 
   return (
     <ShellPage
-      title="Properties"
-      description="Values a contact can hold."
+      title={DASHBOARD_PROPERTIES_TITLE}
+      description={DASHBOARD_PROPERTIES_DESCRIPTION}
       contentLabel="Results"
       tabs={<DashboardPeopleTabs value={DASHBOARD_PEOPLE_TABS.PROPERTIES} />}
       actions={
-        <ActionButton size="sm" keys={DASHBOARD_ACTION_KEYS} onClick={() => setCreating(true)}>
+        <ActionButton
+          size="sm"
+          keys={DASHBOARD_ACTION_KEYS}
+          data-demo="new-property"
+          onClick={() => setCreating(true)}
+        >
           <Plus />
-          New property
+          {DASHBOARD_PROPERTY_NEW}
         </ActionButton>
       }
       toolbar={
         <SearchField
           value={rows.query}
           onChange={rows.setQuery}
-          aria-label="Search properties"
-          placeholder="Search by key"
+          aria-label={DASHBOARD_PROPERTIES_SEARCH_LABEL}
+          placeholder={DASHBOARD_PROPERTIES_SEARCH_PLACEHOLDER}
           className={SEARCH_TOOLBAR_CLASS}
         />
       }
@@ -139,10 +153,10 @@ export function DashboardContactProperties() {
       <DashboardCreateDialog
         open={creating}
         onOpenChange={setCreating}
-        title="New property"
-        description="Its key and type cannot change later."
+        title={DASHBOARD_PROPERTY_NEW}
+        description={DASHBOARD_PROPERTY_NEW_DESCRIPTION}
         fields={DASHBOARD_PROPERTY_FIELDS}
-        submitLabel="Create property"
+        submitLabel={DASHBOARD_PROPERTY_NEW_SUBMIT}
         onCreate={(values) => {
           const type =
             valuesOf(DASHBOARD_PROPERTY_TYPES).find((known) => known === values.type) ??

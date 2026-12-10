@@ -12,6 +12,12 @@ import {
   DASHBOARD_SCREENS,
   dashboardPath,
 } from '@/constants/dashboard'
+import {
+  DASHBOARD_RECEIVED_DESCRIPTION,
+  DASHBOARD_RECEIVED_SEARCH_LABEL,
+  DASHBOARD_RECEIVED_SEARCH_PLACEHOLDER,
+} from '@/constants/dashboard-mail-copy'
+import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
 import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
 import { DASHBOARD_LIST_LIMIT, DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
 import { TimeRangeFilter } from '@repo/ui/components/analytics/time-range-filter'
@@ -62,8 +68,8 @@ export function DashboardReceived() {
 
   return (
     <ShellPage
-      title="Received"
-      description="Mail that arrived at your domains."
+      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.RECEIVED]}
+      description={DASHBOARD_RECEIVED_DESCRIPTION}
       contentLabel="Results"
       actions={<DashboardExportMenu exporter={exporter} />}
       toolbar={
@@ -71,8 +77,8 @@ export function DashboardReceived() {
           <SearchField
             value={rows.query}
             onChange={rows.setQuery}
-            aria-label="Search received emails"
-            placeholder="Search by sender or subject"
+            aria-label={DASHBOARD_RECEIVED_SEARCH_LABEL}
+            placeholder={DASHBOARD_RECEIVED_SEARCH_PLACEHOLDER}
             className={SEARCH_TOOLBAR_CLASS}
           />
           <DashboardEmailKindFilter value={DASHBOARD_SCREENS.RECEIVED} />
@@ -99,7 +105,7 @@ export function DashboardReceived() {
         </>
       }
     >
-      <div className="grid gap-3">
+      <div className="grid gap-3" data-demo="received-list">
         <DataTable
           items={list.data?.data.map(receivedRowOf)}
           columns={DASHBOARD_RECEIVED_COLUMNS}

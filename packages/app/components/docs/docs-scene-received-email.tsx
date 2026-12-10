@@ -1,0 +1,52 @@
+import { DashboardFactsCard } from '@/components/dashboard/dashboard-facts-card'
+import { DashboardMessageTabs } from '@/components/dashboard/dashboard-message-tabs'
+import { DocsSceneWindow } from '@/components/docs/docs-scene-window'
+import { DocsWalkthroughMark } from '@/components/docs/docs-walkthrough-mark'
+import { DASHBOARD_PAGE_STACK_CLASS } from '@/constants/dashboard-live'
+import {
+  DASHBOARD_RECEIVED_EMAIL_DESCRIPTION,
+  DASHBOARD_RECEIVED_EMAIL_EYEBROW,
+} from '@/constants/dashboard-mail-copy'
+import { DOCS_SCENE_RECEIVED_FACTS } from '@/constants/docs-scene-samples'
+import {
+  DOCS_SCENE_FACT_COLUMNS,
+  DOCS_SCENE_MARKS,
+  DOCS_SCENE_PAGE_CLASS,
+  DOCS_WALKTHROUGH_BLOCK_MARK_CLASS,
+} from '@/constants/docs-scenes'
+import { SITE_INBOUND_EMAIL_HTML, SITE_INBOUND_EMAIL_SUBJECT } from '@/constants/site-inbound'
+import type { DocsSceneReceivedEmailProps } from '@/types/types/docs'
+import { ShellPage } from '@repo/ui/components/shell/shell-page'
+
+export function DocsSceneReceivedEmail({ scene, mark, step }: DocsSceneReceivedEmailProps) {
+  return (
+    <DocsSceneWindow scene={scene}>
+      <ShellPage
+        eyebrow={DASHBOARD_RECEIVED_EMAIL_EYEBROW}
+        description={DASHBOARD_RECEIVED_EMAIL_DESCRIPTION}
+        className={DOCS_SCENE_PAGE_CLASS}
+        title={SITE_INBOUND_EMAIL_SUBJECT}
+      >
+        <div className={DASHBOARD_PAGE_STACK_CLASS}>
+          <DocsWalkthroughMark
+            id={DOCS_SCENE_MARKS.RECEIVED_FACTS}
+            mark={mark}
+            step={step}
+            className={DOCS_WALKTHROUGH_BLOCK_MARK_CLASS}
+          >
+            <DashboardFactsCard
+              items={DOCS_SCENE_RECEIVED_FACTS()}
+              columns={DOCS_SCENE_FACT_COLUMNS}
+            />
+          </DocsWalkthroughMark>
+          <DashboardMessageTabs
+            subject={SITE_INBOUND_EMAIL_SUBJECT}
+            html={SITE_INBOUND_EMAIL_HTML}
+            text=""
+            source={undefined}
+          />
+        </div>
+      </ShellPage>
+    </DocsSceneWindow>
+  )
+}

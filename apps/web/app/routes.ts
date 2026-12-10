@@ -10,6 +10,8 @@ import {
   templateRoutes,
 } from '@repo/app/app/route-groups'
 
+const dashboardElsewhere = Boolean(process.env.VITE_PUBLIC_APP_URL)
+
 export default [
   index('home.tsx'),
   route(APP_PATHS.PRICING, 'pricing.tsx', { id: 'site-pricing' }),
@@ -18,7 +20,7 @@ export default [
   ...templateRoutes,
   ...shareRoutes,
   ...docsRoutes,
-  ...dashboardRoutes,
+  ...(dashboardElsewhere ? [] : dashboardRoutes),
   ...designSystemRoutes,
   route(APP_PATHS.NOT_FOUND, 'not-found.tsx'),
 ] satisfies RouteConfig

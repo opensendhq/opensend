@@ -2,6 +2,12 @@ import {
   DASHBOARD_SIGN_IN_INTERNAL,
   DASHBOARD_SIGN_IN_NEXT_PARAM,
 } from '@/constants/dashboard-sign-in'
+import {
+  DASHBOARD_SURFACE_HOME,
+  DASHBOARD_SURFACE_ORIGIN,
+  DASHBOARD_SURFACE_PATHS,
+  SITE_SURFACE_ORIGIN,
+} from '@/constants/web-surfaces'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import {
   DASHBOARD_SIGNED_IN_COOKIE,
@@ -36,8 +42,15 @@ export const DASHBOARD_BOOT_REDIRECT: string = [
   "try{var h=location.pathname.replace(/\\/+$/,''),",
   `k=/(^|;\\s*)${DASHBOARD_SIGNED_IN_COOKIE}=${DASHBOARD_SIGNED_IN_VALUE}(;|$)/.test(document.cookie),`,
   "g=function(u){document.documentElement.style.visibility='hidden';location.replace(u)},",
-  `n=new URLSearchParams(location.search).get('${DASHBOARD_SIGN_IN_NEXT_PARAM}')||'';`,
-  `if(h===''&&k&&!/[?&]${DASHBOARD_NO_REDIRECT_PARAM}(=|&|$)/.test(location.search))g('${APP_PATHS.DASHBOARD}');`,
+  `n=new URLSearchParams(location.search).get('${DASHBOARD_SIGN_IN_NEXT_PARAM}')||'',`,
+  `r=/[?&]${DASHBOARD_NO_REDIRECT_PARAM}(=|&|$)/.test(location.search),`,
+  `A=${JSON.stringify(DASHBOARD_SURFACE_ORIGIN)},S=${JSON.stringify(SITE_SURFACE_ORIGIN)},`,
+  `P=${JSON.stringify(DASHBOARD_SURFACE_PATHS)},d=false,i=0,`,
+  'w=location.pathname+location.search+location.hash;',
+  "for(;i<P.length;i++)if(h===P[i]||h.indexOf(P[i]+'/')===0)d=true;",
+  'if(d&&A)g(A+w);',
+  `else if(!d&&S)g(h===''&&!r?${JSON.stringify(DASHBOARD_SURFACE_HOME)}:S+w);`,
+  `else if(h===''&&k&&!r)g(A+'${APP_PATHS.DASHBOARD}');`,
   `else if((h==='${APP_PATHS.DASHBOARD}'||h.indexOf('${APP_PATHS.DASHBOARD}/')===0)&&!k)`,
   `g('${APP_PATHS.DASHBOARD_SIGN_IN}?${DASHBOARD_SIGN_IN_NEXT_PARAM}='+encodeURIComponent(location.pathname+location.search));`,
   `else if(h==='${APP_PATHS.DASHBOARD_SIGN_IN}'&&k)`,

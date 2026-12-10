@@ -133,7 +133,7 @@ export const completeSetup = async (
   if (home) {
     await store.adjust(DASHBOARD_COLLECTIONS.WORKSPACES, home.workspaceId, home.workspaceId, {
       at: ports.now(),
-      set: { name: input.company },
+      set: { name: input.company, named: true },
     })
   }
   return { status: DASHBOARD_SETUP_CREATED, body: { email: user.email } }

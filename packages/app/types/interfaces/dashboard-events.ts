@@ -27,6 +27,17 @@ export interface DashboardEventDataReading {
   problem: string | null
 }
 
+export interface DashboardEventSendFieldsProps {
+  name: string
+  email: string
+  text: string
+  problem: string | null
+  known: string[]
+  onName: (name: string) => void
+  onEmail: (email: string) => void
+  onText: (text: string) => void
+}
+
 export interface DashboardEventSendDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void

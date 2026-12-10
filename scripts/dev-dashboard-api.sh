@@ -29,6 +29,7 @@ needs_local APP_URL
 
 export API_URL="http://localhost:$API_PORT"
 export APP_URL="http://localhost:$DASHBOARD_PORT"
+export SITE_URL="http://localhost:$SITE_PORT"
 
 WRANGLER="$API_DIR/node_modules/.bin/wrangler"
 

@@ -127,8 +127,8 @@ export function DashboardAutomationInspector({
                 id: 'id',
                 label: DASHBOARD_EDITOR_STEP_ID_LABEL,
                 value: step.id,
-                mono: true,
                 copy: step.id,
+                field: true,
               },
             ]}
           />

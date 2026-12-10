@@ -1,4 +1,5 @@
 import { DashboardStatus } from '@/components/dashboard/dashboard-status'
+import { DashboardWorkspaceCreateDialog } from '@/components/dashboard/dashboard-workspace-create-dialog'
 import { statusPageHref } from '@repo/ui/lib/site-urls'
 import {
   DASHBOARD_BRAND_HOME,
@@ -27,6 +28,11 @@ import {
 } from '@/constants/dashboard-live'
 import { DASHBOARD_PATH } from '@/constants/design-system-pages'
 import { DASHBOARD_SETTINGS_ROLE_DETAILS } from '@/constants/dashboard-settings'
+import {
+  DASHBOARD_WORKSPACE_CREATE_ACTION,
+  DASHBOARD_WORKSPACE_CREATE_ACTION_ID,
+  DASHBOARD_WORKSPACE_UNPAID_CAPTION,
+} from '@/constants/dashboard-workspace-copy'
 import { dashboardWorkspaceGroups } from '@/constants/dashboard-settings-tabs'
 import { useDashboardSettingsTabs } from '@/hooks/use-dashboard-settings-tabs'
 import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
@@ -34,6 +40,9 @@ import { DASHBOARD_SENDING_LIMITS } from '@repo/api/constants/dashboard-plans'
 import { limitItemOf } from '@/lib/dashboard-rows'
 import { dashboardSignInPath } from '@/lib/dashboard-session'
 import type { DashboardSidebarProps } from '@/types/interfaces/dashboard'
+import { Plus } from '@phosphor-icons/react'
+import { DASHBOARD_UNPAID_PLAN } from '@repo/api/constants/dashboard-defaults'
+import { DASHBOARD_ACTOR_KINDS } from '@repo/api/constants/dashboard-sets'
 import { dashboardAuth } from '@repo/client/lib/dashboard-auth'
 import { chooseWorkspace } from '@repo/client/lib/dashboard-workspace'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
@@ -48,8 +57,13 @@ import { ShellWorkspaceSwitcher } from '@repo/ui/components/shell/shell-workspac
 import { PlanUsage } from '@repo/ui/components/plan-usage'
 import { ThemeSwitch } from '@repo/ui/components/theme-switch'
 import { useShell } from '@repo/ui/hooks/use-shell'
-import type { ShellUser, ShellWorkspace } from '@repo/ui/types/interfaces/shell'
+import type {
+  ShellMenuAction,
+  ShellUser,
+  ShellWorkspace,
+} from '@repo/ui/types/interfaces/shell'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 
 export function DashboardSidebar({ activeId, onSearch }: DashboardSidebarProps) {
@@ -60,20 +74,39 @@ export function DashboardSidebar({ activeId, onSearch }: DashboardSidebarProps) 
   const current = useDashboardWorkspace()
   const workspace = current.data
   const failed = current.isError && !workspace
+  const [creating, setCreating] = useState(false)
   const account = useQuery(api.account.get.queryOptions({})).data
   const workspaces: ShellWorkspace[] = account?.workspaces.length
     ? account.workspaces.map((entry) => ({
         id: entry.id,
         name: entry.name,
-        caption: entry.role ? DASHBOARD_SETTINGS_ROLE_DETAILS[entry.role].label : undefined,
+        caption:
+          (entry.id === workspace?.id ? workspace.plan.id : entry.plan) === DASHBOARD_UNPAID_PLAN.id
+            ? DASHBOARD_WORKSPACE_UNPAID_CAPTION
+            : entry.role
+              ? DASHBOARD_SETTINGS_ROLE_DETAILS[entry.role].label
+              : undefined,
+        imageUrl: entry.image,
       }))
     : [
         {
           id: workspace?.id ?? DASHBOARD_WORKSPACE_ID,
           name: workspace?.name ?? (failed ? DASHBOARD_WORKSPACE_FAILED : DASHBOARD_WORKSPACE_LOADING),
           caption: failed ? DASHBOARD_WORKSPACE_FAILED_CAPTION : DASHBOARD_WORKSPACE_CAPTION,
+          imageUrl: workspace?.image,
         },
       ]
+  const workspaceActions: ShellMenuAction[] =
+    workspace?.viewer.kind === DASHBOARD_ACTOR_KINDS.SESSION
+      ? [
+          {
+            id: DASHBOARD_WORKSPACE_CREATE_ACTION_ID,
+            label: DASHBOARD_WORKSPACE_CREATE_ACTION,
+            icon: Plus,
+            onSelect: () => setCreating(true),
+          },
+        ]
+      : []
   const user: ShellUser = workspace
     ? {
         id: workspace.viewer.email,
@@ -127,8 +160,9 @@ export function DashboardSidebar({ activeId, onSearch }: DashboardSidebarProps) 
   }))
 
   return (
-    <ShellSidebar
-      header={
+    <>
+      <ShellSidebar
+        header={
         <>
           <ShellBrand
             href={atRoot ? DASHBOARD_SITE_HREF : DASHBOARD_PATH}
@@ -141,6 +175,7 @@ export function DashboardSidebar({ activeId, onSearch }: DashboardSidebarProps) 
             workspaces={workspaces}
             currentId={workspace?.id ?? workspaces[0]?.id ?? DASHBOARD_WORKSPACE_ID}
             onSelect={openWorkspace}
+            actions={workspaceActions}
             groups={groups}
             heading="Workspaces"
             aria-label="Switch workspace"
@@ -170,6 +205,8 @@ export function DashboardSidebar({ activeId, onSearch }: DashboardSidebarProps) 
       }
     >
       <ShellNav aria-label="Workspace" groups={DASHBOARD_NAV} activeId={activeId} />
-    </ShellSidebar>
+      </ShellSidebar>
+      <DashboardWorkspaceCreateDialog open={creating} onOpenChange={setCreating} />
+    </>
   )
 }

@@ -1,3 +1,4 @@
+import { DASHBOARD_SECRET_DONE } from '@/constants/dashboard-live'
 import type { DashboardSecretDialogProps } from '@/types/interfaces/dashboard-live'
 import { Info } from '@phosphor-icons/react'
 import { Button } from '@repo/ui/components/button'
@@ -29,7 +30,7 @@ export function DashboardSecretDialog({
         frameActions={
           <DialogClose asChild>
             <Button type="button" defaultAction>
-              Done
+              {DASHBOARD_SECRET_DONE}
             </Button>
           </DialogClose>
         }
@@ -39,7 +40,9 @@ export function DashboardSecretDialog({
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-3">
-          <CopyField name={name} value={value} />
+          <div data-demo="copy-secret">
+            <CopyField name={name} value={value} />
+          </div>
           <Notice tone="warn" icon={Info}>
             {notice}
           </Notice>

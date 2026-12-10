@@ -87,6 +87,8 @@ export const DASHBOARD_ACCESS_LABELS: Record<DashboardKeyAccessLevel, string> = 
   [DASHBOARD_KEY_ACCESS.SENDING]: 'Sending access',
 }
 
+export const DASHBOARD_SECRET_DONE: string = 'Done'
+
 export const DASHBOARD_BYTES_PER_GIGABYTE: number = 1_073_741_824
 
 export const DASHBOARD_COMPACT_NUMBER: Intl.NumberFormat = new Intl.NumberFormat('en', {

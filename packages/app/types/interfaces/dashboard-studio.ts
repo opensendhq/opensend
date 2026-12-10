@@ -123,6 +123,18 @@ export interface DashboardTemplateActionsProps {
   starting?: boolean
 }
 
+export interface DashboardTemplateVersionChoice {
+  version: number
+  published: string
+  live: boolean
+}
+
+export interface DashboardTemplateVersionChoicesProps {
+  rows: DashboardTemplateVersionChoice[]
+  value: number
+  onPick: (version: number) => void
+}
+
 export interface DashboardTemplateVersionsProps {
   templateId: string
   open: boolean

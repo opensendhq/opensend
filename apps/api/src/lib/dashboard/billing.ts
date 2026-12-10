@@ -4,6 +4,8 @@ import {
   DASHBOARD_COLLECTIONS,
   DASHBOARD_EFFECTS,
   DASHBOARD_HTTP_METHODS,
+  DASHBOARD_MEMBER_ROLES,
+  DASHBOARD_MEMBER_STATUSES,
   DASHBOARD_NAMESPACES,
   DASHBOARD_OBJECTS,
   DASHBOARD_PLAN_IDS,
@@ -13,9 +15,24 @@ import {
 import type {
   DashboardBillingChange,
   DashboardContext,
+  DashboardMemberRow,
+  DashboardPlanOffer,
+  DashboardPlanRow,
+  DashboardStarterPlan,
   DashboardStore,
+  DashboardWorkspaceRow,
 } from '#api/types/interfaces/dashboard'
-import { DASHBOARD_PLAN_ORDER, DASHBOARD_PLANS } from '#api/constants/dashboard-plans'
+import type { DashboardBillingOutcome } from '#api/types/interfaces/dashboard-notices'
+import type { DashboardBillingEvent } from '#api/types/types/dashboard-notices'
+import { DASHBOARD_UNPAID_PLAN } from '#api/constants/dashboard-defaults'
+import { DASHBOARD_BILLING_EVENTS } from '#api/constants/dashboard-notices'
+import {
+  DASHBOARD_BILLING_RENEWAL_SLACK_MS,
+  DASHBOARD_PLAN_ORDER,
+  DASHBOARD_PLANS,
+  dashboardPlanOffer,
+} from '#api/constants/dashboard-plans'
+import { membershipsOf } from '#api/lib/dashboard/membership'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { workspaceRowOf } from '#api/lib/dashboard/workspace'
 import { nextMonthOf } from '#api/lib/dashboard/plan-usage'
@@ -26,9 +43,9 @@ import { refused } from '#api/lib/dashboard/errors'
 import { isoOf } from '#api/lib/dashboard/page'
 import { z } from 'zod'
 
-const planId = z.nativeEnum({ ...DASHBOARD_PLAN_IDS })
+export const planId = z.nativeEnum({ ...DASHBOARD_PLAN_IDS })
 
-const billingInterval = z.nativeEnum({ ...DASHBOARD_BILLING_INTERVALS })
+export const billingInterval = z.nativeEnum({ ...DASHBOARD_BILLING_INTERVALS })
 
 export const planView = z.object({
   object: z.literal(DASHBOARD_OBJECTS.PLAN),
@@ -162,34 +179,133 @@ export const listInvoices = async (context: DashboardContext) => {
   }
 }
 
-export const applyBillingChange = async (
+export const unpaidPlanOf = async (
+  store: DashboardStore,
+  workspace: DashboardWorkspaceRow,
+): Promise<DashboardStarterPlan> => {
+  const free = DASHBOARD_PLANS[DASHBOARD_PLAN_IDS.FREE]
+  const owners = await store.list(DASHBOARD_COLLECTIONS.MEMBERS, {
+    workspaceId: workspace.id,
+    filters: { role: DASHBOARD_MEMBER_ROLES.OWNER },
+    limit: 1,
+    offset: 0,
+  })
+  const ownerId = owners.rows[0]?.userId
+  if (!ownerId) return free
+  const others = (await membershipsOf(store, ownerId)).filter(
+    (member) =>
+      member.role === DASHBOARD_MEMBER_ROLES.OWNER && member.workspaceId !== workspace.id,
+  )
+  const rows = await Promise.all(
+    others.map((member) =>
+      store.get(DASHBOARD_COLLECTIONS.WORKSPACES, member.workspaceId, member.workspaceId),
+    ),
+  )
+  return rows.some((row) => row?.plan.id === free.id) ? DASHBOARD_UNPAID_PLAN : free
+}
+
+const teammatesRemoved = async (
+  store: DashboardStore,
+  workspaceId: string,
+): Promise<DashboardMemberRow[]> => {
+  const members = await store.list(DASHBOARD_COLLECTIONS.MEMBERS, {
+    workspaceId,
+    limit: Number.MAX_SAFE_INTEGER,
+    offset: 0,
+  })
+  const gone = members.rows.filter((member) => member.role !== DASHBOARD_MEMBER_ROLES.OWNER)
+  for (const member of gone) {
+    await store.remove(DASHBOARD_COLLECTIONS.MEMBERS, workspaceId, member.id)
+  }
+  return gone.filter((member) => member.status === DASHBOARD_MEMBER_STATUSES.ACTIVE)
+}
+
+const paidPlanOf = (id: string | null | undefined): DashboardPlanOffer | null => {
+  const offer = id ? dashboardPlanOffer(id) : null
+  return offer && offer.id !== DASHBOARD_PLAN_IDS.FREE ? offer : null
+}
+
+const cancelsAtOf = (before: DashboardPlanRow, change: DashboardBillingChange): number | null => {
+  if (!change.active || !change.planId) return null
+  if (change.cancels === undefined) return before.cancelsAt ?? null
+  return change.cancels ? (change.renewsAt ?? before.paidUntil ?? null) : null
+}
+
+const billingEventOf = (
+  before: DashboardPlanRow,
+  change: DashboardBillingChange,
+  cancelsAt: number | null,
+): DashboardBillingEvent | null => {
+  const was = paidPlanOf(before.id)
+  if (change.active && change.planId) {
+    if (!was) {
+      return before.held ? DASHBOARD_BILLING_EVENTS.RECOVERED : DASHBOARD_BILLING_EVENTS.STARTED
+    }
+    if (was.id !== change.planId || (before.interval ?? null) !== change.interval) {
+      return DASHBOARD_BILLING_EVENTS.CHANGED
+    }
+    const cancelled = before.cancelsAt ?? null
+    if (cancelsAt !== null && cancelled === null) return DASHBOARD_BILLING_EVENTS.CANCELLED
+    if (cancelsAt === null && cancelled !== null) return DASHBOARD_BILLING_EVENTS.KEPT
+    const renewed =
+      change.renewsAt !== null &&
+      typeof before.paidUntil === 'number' &&
+      change.renewsAt > before.paidUntil + DASHBOARD_BILLING_RENEWAL_SLACK_MS
+    return renewed ? DASHBOARD_BILLING_EVENTS.RENEWED : null
+  }
+  if (change.ended) return was || before.held ? DASHBOARD_BILLING_EVENTS.ENDED : null
+  return was && change.overdue ? DASHBOARD_BILLING_EVENTS.FAILED : null
+}
+
+export const changeBilling = async (
   store: DashboardStore,
   now: number,
   change: DashboardBillingChange,
-): Promise<boolean> => {
+): Promise<DashboardBillingOutcome | null> => {
   const workspace = await store.get(
     DASHBOARD_COLLECTIONS.WORKSPACES,
     change.workspaceId,
     change.workspaceId,
   )
-  if (!workspace) return false
-  const plan =
-    DASHBOARD_PLANS[change.active && change.planId ? change.planId : DASHBOARD_PLAN_IDS.FREE]
-  await store.put(DASHBOARD_COLLECTIONS.WORKSPACES, {
-    ...workspace,
-    updatedAt: now,
-    plan: {
-      id: plan.id,
-      name: plan.name,
-      limits: plan.limits,
-      renewsAt: now < workspace.plan.renewsAt ? workspace.plan.renewsAt : nextMonthOf(now),
-      ...(change.active && change.planId
-        ? { interval: change.interval, paidUntil: change.renewsAt }
-        : {}),
-    },
+  if (!workspace) return null
+  const before = workspace.plan
+  const was = paidPlanOf(before.id)
+  const paying = change.active && change.planId ? DASHBOARD_PLANS[change.planId] : null
+  const offer = paying ?? (await unpaidPlanOf(store, workspace))
+  const cancelsAt = cancelsAtOf(before, change)
+  const held = paying || change.ended ? null : (was?.id ?? before.held ?? null)
+  const event = billingEventOf(before, change, cancelsAt)
+  const plan: DashboardPlanRow = {
+    id: offer.id,
+    name: offer.name,
+    limits: offer.limits,
+    renewsAt: now < before.renewsAt ? before.renewsAt : nextMonthOf(now),
+    ...(paying ? { interval: change.interval, paidUntil: change.renewsAt } : {}),
+    ...(paying && cancelsAt !== null ? { cancelsAt } : {}),
+    ...(held ? { held } : {}),
+  }
+  await store.adjust(DASHBOARD_COLLECTIONS.WORKSPACES, workspace.id, workspace.id, {
+    at: now,
+    set: { plan },
   })
-  return true
+  const removed = change.ended && !paying ? await teammatesRemoved(store, workspace.id) : []
+  const falls =
+    event === DASHBOARD_BILLING_EVENTS.CANCELLED ? (await unpaidPlanOf(store, workspace)).id : plan.id
+  return {
+    workspace,
+    plan,
+    event,
+    about: (paying ?? was ?? paidPlanOf(before.held))?.name ?? before.name,
+    falls,
+    removed,
+  }
 }
+
+export const applyBillingChange = async (
+  store: DashboardStore,
+  now: number,
+  change: DashboardBillingChange,
+): Promise<boolean> => (await changeBilling(store, now, change)) !== null
 
 export const billingPlans = defineDashboardMethod({
   namespace: DASHBOARD_NAMESPACES.BILLING,

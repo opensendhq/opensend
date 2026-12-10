@@ -21,16 +21,23 @@ import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-s
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
 import { DASHBOARD_SUPPRESSION_REASONS } from '@repo/api/constants/dashboard-sets'
 import { DASHBOARD_SCREENS } from '@/constants/dashboard'
+import {
+  DASHBOARD_SUPPRESSED_DESCRIPTION,
+  DASHBOARD_SUPPRESSED_SEARCH_LABEL,
+  DASHBOARD_SUPPRESSED_SEARCH_PLACEHOLDER,
+  DASHBOARD_SUPPRESSION_ADD_DESCRIPTION,
+  DASHBOARD_SUPPRESSION_ADD_TITLE,
+} from '@/constants/dashboard-mail-copy'
+import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
+import { DashboardKeyAction } from '@/components/dashboard/dashboard-key-action'
 import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
 import { dashboardFilterOf, suppressedRowOf } from '@/lib/dashboard-rows'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
 import { dashboardActionsColumn } from '@/constants/dashboard-columns'
-import { DASHBOARD_ACTION_KEYS } from '@/constants/dashboard-actions'
 import { DashboardEmailKindFilter } from '@/components/dashboard/dashboard-email-kind-filter'
 import { useDashboardSearch } from '@/hooks/use-dashboard-search'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
-import { ActionButton } from '@repo/ui/components/action-button'
 import { LoadMoreRow } from '@repo/ui/components/load-more-row'
 import { SearchField } from '@repo/ui/components/search-field'
 import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
@@ -38,7 +45,7 @@ import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
 import { DataTable } from '@repo/ui/components/data-table'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { valuesOf } from '@repo/api/constants/sets'
-import { Plus, Trash } from '@phosphor-icons/react'
+import { Trash } from '@phosphor-icons/react'
 import { toast } from '@repo/ui/lib/toast'
 import { useState } from 'react'
 
@@ -100,21 +107,18 @@ export function DashboardSuppressed() {
 
   return (
     <ShellPage
-      title="Suppressed"
-      description="Addresses you no longer send to."
+      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.SUPPRESSED]}
+      description={DASHBOARD_SUPPRESSED_DESCRIPTION}
       contentLabel="Results"
       actions={
         <>
           <DashboardExportMenu exporter={exporter} />
-          <ActionButton
-            size="sm"
-            keys={DASHBOARD_ACTION_KEYS}
+          <DashboardKeyAction
+            screen={DASHBOARD_SCREENS.SUPPRESSED}
+            data-demo="suppress-address"
             disabled={!connected}
             onClick={() => setCreating(true)}
-          >
-            <Plus />
-            Suppress address
-          </ActionButton>
+          />
         </>
       }
       toolbar={
@@ -122,8 +126,8 @@ export function DashboardSuppressed() {
           <SearchField
             value={query}
             onChange={setQuery}
-            aria-label="Search suppressed addresses"
-            placeholder="Search by address"
+            aria-label={DASHBOARD_SUPPRESSED_SEARCH_LABEL}
+            placeholder={DASHBOARD_SUPPRESSED_SEARCH_PLACEHOLDER}
             className={SEARCH_TOOLBAR_CLASS}
           />
           <DashboardEmailKindFilter value={DASHBOARD_SCREENS.SUPPRESSED} />
@@ -136,7 +140,7 @@ export function DashboardSuppressed() {
         </>
       }
     >
-      <div className="grid gap-3">
+      <div className="grid gap-3" data-demo="suppressed-list">
         <DataTable
           items={pages?.flatMap((page) => page.data.map(suppressedRowOf))}
           columns={[
@@ -180,10 +184,10 @@ export function DashboardSuppressed() {
       <DashboardCreateDialog
         open={creating}
         onOpenChange={setCreating}
-        title="Suppress address"
-        description="Nothing is sent to it any more."
+        title={DASHBOARD_SUPPRESSION_ADD_TITLE}
+        description={DASHBOARD_SUPPRESSION_ADD_DESCRIPTION}
         fields={DASHBOARD_SUPPRESSION_FIELDS}
-        submitLabel="Suppress address"
+        submitLabel={DASHBOARD_SUPPRESSION_ADD_TITLE}
         onCreate={(values) => create.mutateAsync({ email: values.email ?? '' })}
       />
 

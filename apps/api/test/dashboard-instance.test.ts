@@ -9,6 +9,7 @@ import {
 import { dashboardInvitationSigned } from '#api/constants/dashboard-auth'
 import { dashboardPlanLimitsOf } from '#api/constants/dashboard-plans'
 import { fillPath } from '#api/constants/paths'
+import { PRODUCT_SITE_URL } from '#api/constants/product-config'
 import { dashboardAuthFor } from '#api/lib/dashboard/auth'
 import { passwordAdmitted } from '#api/lib/dashboard/auth-throttle'
 import {
@@ -304,6 +305,23 @@ describe('a server closed to new accounts', () => {
     const { env, browser } = worldOf()
     expect((await browser().withCode('ada@example.com')).status).toBe(200)
     expect(await instanceUserCount(env)).toBe(1)
+  })
+})
+
+describe('where the docs links of a server lead', () => {
+  const store = memoryDashboardStore()
+  const siteOf = (env: DashboardEnv): string | null => dashboardPortsFor(env, store).siteUrl
+
+  test('a site address of its own wins, and without one a hosted API names the app', () => {
+    expect(siteOf({ APP_URL: 'https://app.example.com/', SITE_URL: 'https://example.com/' })).toBe('https://example.com')
+    expect(siteOf({ APP_URL: 'https://app.example.com/' })).toBe('https://app.example.com')
+    expect(siteOf({})).toBeNull()
+  })
+
+  test('a server of one\'s own ships no docs, so its links lead to the public ones', () => {
+    expect(siteOf({ APP_URL: 'https://mail.example.com', SELF_HOSTED: 'on' })).toBe(PRODUCT_SITE_URL)
+    expect(siteOf({ APP_URL: 'https://mail.example.com', SELF_HOSTED: 'on', SITE_URL: 'https://docs.example.com' })).toBe('https://docs.example.com')
+    expect(dashboardPortsFor({ APP_URL: 'https://mail.example.com', SELF_HOSTED: 'on' }, store).appUrl).toBe('https://mail.example.com')
   })
 })
 

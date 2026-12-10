@@ -103,6 +103,15 @@ export interface DashboardSettingsTeamMemberActionsProps {
   onRemove: (member: DashboardSettingsMember) => void
 }
 
+export interface DashboardTeamInviteFieldsProps {
+  email: string
+  role: DashboardAssignableRole
+  problem: string
+  autoFocus: boolean
+  onEmail: (email: string) => void
+  onRole: (role: string) => void
+}
+
 export interface DashboardSettingsTeamInviteDialogProps {
   linked?: boolean
   open: boolean

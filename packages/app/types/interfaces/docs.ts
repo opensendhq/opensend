@@ -9,6 +9,8 @@ import type {
   DocsTesterAuth,
   DocsView,
 } from '@/types/types/docs'
+import type { DashboardCreateField } from '@/types/interfaces/dashboard-lists'
+import type { DashboardScreen } from '@/types/types/dashboard'
 import type { Icon } from '@phosphor-icons/react'
 import type {
   DashboardDocsField,
@@ -17,6 +19,7 @@ import type {
   DashboardDocsResource,
 } from '@repo/api/types/interfaces/dashboard-docs'
 import type { CodeSample } from '@repo/ui/types/interfaces/code-samples'
+import type { StudioBack } from '@repo/ui/types/interfaces/shell'
 import type { ResponsiveTableGroup } from '@repo/ui/types/interfaces/ui'
 import type { Language } from '@repo/ui/types/types/docs'
 import type { FeatureTone } from '@repo/ui/types/types/tones'
@@ -39,13 +42,125 @@ export interface DocsScenes {
   DOMAIN_ADD: 'domain-add'
   DOMAIN_PENDING: 'domain-pending'
   DOMAIN_VERIFIED: 'domain-verified'
+  API_KEYS: 'api-keys'
+  API_KEY_CREATE: 'api-key-create'
+  API_KEY_SHOWN: 'api-key-shown'
+  API_KEY_TEST: 'api-key-test'
+  API_KEY_TEST_SHOWN: 'api-key-test-shown'
+  EMAILS: 'emails'
+  EMAIL_SEND: 'email-send'
+  EMAIL_SENT: 'email-sent'
+  RECEIVED: 'received'
+  RECEIVED_EMAIL: 'received-email'
+  SUPPRESSED: 'suppressed'
+  SUPPRESSION_ADD: 'suppression-add'
+  SUPPRESSED_ADDED: 'suppressed-added'
+  WEBHOOKS: 'webhooks'
+  WEBHOOK_ADD: 'webhook-add'
+  WEBHOOK_SECRET: 'webhook-secret'
+  WEBHOOK_DELIVERIES: 'webhook-deliveries'
+  TEMPLATES: 'templates'
+  TEMPLATE_STUDIO: 'template-studio'
+  AUDIENCES: 'audiences'
+  AUDIENCE: 'audience'
+  BROADCAST_NEW: 'broadcast-new'
+  BROADCAST_STUDIO: 'broadcast-studio'
+  AUTOMATIONS: 'automations'
+  AUTOMATION_NEW: 'automation-new'
+  AUTOMATION_STUDIO: 'automation-studio'
+  AUTOMATION_ACTIVE: 'automation-active'
+  IMPORT_KEY: 'import-key'
+  IMPORT_PICK: 'import-pick'
+  IMPORT_REPORT: 'import-report'
+  AUTHORIZE_CLI: 'authorize-cli'
+  AUTHORIZE_MCP: 'authorize-mcp'
+  SETUP: 'setup'
+  SETUP_SENDING: 'setup-sending'
+  LOGS: 'logs'
+  LOG: 'log'
+  TEAM: 'team'
+  TEAM_INVITE: 'team-invite'
+  TWO_FACTOR: 'two-factor'
+  TWO_FACTOR_SETUP: 'two-factor-setup'
+  SECURITY: 'security'
+  EMAIL_SCHEDULED: 'email-scheduled'
+  DOMAIN_TRACKING: 'domain-tracking'
+  TEMPLATE_VERSIONS: 'template-versions'
+  PROPERTIES: 'properties'
+  PROPERTY_NEW: 'property-new'
+  TOPICS: 'topics'
+  TOPIC_NEW: 'topic-new'
+  EVENTS: 'events'
+  EVENT_SEND: 'event-send'
+  AUTOMATION_RUNS: 'automation-runs'
+  AUTOMATION_RUN: 'automation-run'
+  API_KEY_ENROLL: 'api-key-enroll'
+  USAGE: 'usage'
 }
 
 export interface DocsSceneMarks {
   ADD_DOMAIN: 'add-domain'
   CREATE_SUBMIT: 'create-submit'
+  CREATE_FIELDS: 'create-fields'
   DNS_RECORDS: 'dns-records'
   CHECK_DOMAIN: 'check-domain'
+  CREATE_KEY: 'create-key'
+  CREATE_KEY_FIELDS: 'create-key-fields'
+  CREATE_KEY_SUBMIT: 'create-key-submit'
+  COPY_SECRET: 'copy-secret'
+  SEND_EMAIL: 'send-email'
+  EMAIL_KIND: 'email-kind'
+  EMAIL_EVENTS: 'email-events'
+  RECEIVED_LIST: 'received-list'
+  RECEIVED_FACTS: 'received-facts'
+  SUPPRESS_ADDRESS: 'suppress-address'
+  SUPPRESSED_LIST: 'suppressed-list'
+  ADD_WEBHOOK: 'add-webhook'
+  WEBHOOK_DELIVERIES: 'webhook-deliveries'
+  NEW_TEMPLATE: 'new-template'
+  TEST_TEMPLATE: 'test-template'
+  PUBLISH_TEMPLATE: 'publish-template'
+  NEW_AUDIENCE: 'new-audience'
+  ADD_CONTACT: 'add-contact'
+  NEW_BROADCAST: 'new-broadcast'
+  TEST_BROADCAST: 'test-broadcast'
+  SEND_BROADCAST: 'send-broadcast'
+  CREATE_AUTOMATION: 'create-automation'
+  TEST_AUTOMATION: 'test-automation'
+  PUBLISH_AUTOMATION: 'publish-automation'
+  AUTOMATION_TOGGLE: 'automation-toggle'
+  IMPORT_LOOK: 'import-look'
+  IMPORT_START: 'import-start'
+  IMPORT_REPORT: 'import-report'
+  AUTHORIZE_ACCESS: 'authorize-access'
+  AUTHORIZE_ALLOW: 'authorize-allow'
+  SETUP_FIELDS: 'setup-fields'
+  SETUP_SUBMIT: 'setup-submit'
+  SERVER_SENDING: 'server-sending'
+  LOGS_LIST: 'logs-list'
+  LOG_REASON: 'log-reason'
+  INVITE: 'invite'
+  INVITE_SUBMIT: 'invite-submit'
+  TWO_FACTOR_ON: 'two-factor-on'
+  TWO_FACTOR_SETUP: 'two-factor-setup'
+  TWO_FACTOR_CONFIRM: 'two-factor-confirm'
+  REQUIRE_TWO_FACTOR: 'require-two-factor'
+  MOVE_EMAIL: 'move-email'
+  CANCEL_EMAIL: 'cancel-email'
+  OPEN_TRACKING: 'open-tracking'
+  CLICK_TRACKING: 'click-tracking'
+  TEMPLATE_VERSIONS: 'template-versions'
+  RESTORE_TEMPLATE_VERSION: 'restore-template-version'
+  NEW_PROPERTY: 'new-property'
+  NEW_TOPIC: 'new-topic'
+  SEND_EVENT: 'send-event'
+  SEND_EVENT_FIELDS: 'send-event-fields'
+  SEND_EVENT_SUBMIT: 'send-event-submit'
+  RUNS_LIST: 'runs-list'
+  RUN_STEPS: 'run-steps'
+  ENROLL_KEY_FIELDS: 'enroll-key-fields'
+  ENROLL_KEY_SUBMIT: 'enroll-key-submit'
+  USAGE_METERS: 'usage-meters'
 }
 
 export interface DocsWalkthroughStep {
@@ -54,6 +169,7 @@ export interface DocsWalkthroughStep {
   text: string
   scene: DocsScene
   mark: DocsSceneMark
+  icon?: Icon
 }
 
 export interface DocsViews {
@@ -145,8 +261,94 @@ export interface DocsWalkthroughMarkProps extends DocsSceneFocus {
   children: ReactNode
 }
 
-export interface DocsSceneDomainProps extends DocsSceneFocus {
-  verified: boolean
+export interface DocsSceneWindowProps {
+  scene: DocsScene
+  children: ReactNode
+}
+
+export interface DocsSceneDialogProps {
+  frameTitle: string
+  title: string
+  description: string
+  actions: ReactNode
+  page: ReactNode
+  wide?: boolean
+  children: ReactNode
+}
+
+export interface DocsSceneSheetProps {
+  title: string
+  page: ReactNode
+  children: ReactNode
+}
+
+export interface DocsSceneSubmitProps extends DocsSceneFocus {
+  id: DocsSceneMark
+  label: string
+}
+
+export interface DocsScenePageProps {
+  screen: DashboardScreen
+  description: string
+  searchLabel: string
+  searchPlaceholder: string
+  action?: ReactNode
+  toolbar?: ReactNode
+  tabs?: ReactNode
+  eyebrow?: string
+  title?: string
+  children: ReactNode
+}
+
+export interface DocsSceneSignInProps {
+  scene: DocsScene
+  title: string
+  description: string
+  children: ReactNode
+}
+
+export interface DocsSceneStudioProps {
+  scene: DocsScene
+  label: string
+  back: StudioBack
+  name: string
+  meta: ReactNode
+  actions: ReactNode
+  sheetTitle?: string
+  sheet?: ReactNode
+  children: ReactNode
+}
+
+export interface DocsSceneSuppressedPageProps extends DocsSceneFocus {
+  added: boolean
+}
+
+export interface DocsSceneWebhooksPageProps extends DocsSceneFocus {
+  added: boolean
+}
+
+export interface DocsSceneKeyActionProps extends DocsSceneFocus {
+  id: DocsSceneMark
+  screen: DashboardScreen
+}
+
+export interface DocsSceneSecretProps extends DocsSceneFocus {
+  frameTitle: string
+  title: string
+  description: string
+  name: string
+  value: string
+  notice: string
+  page: ReactNode
+}
+
+export interface DocsSceneCreateProps extends DocsWalkthroughPictureProps {
+  title: string
+  description: string
+  submitLabel: string
+  fields: DashboardCreateField[]
+  values: Record<string, string>
+  page: ReactNode
 }
 
 export interface DocsSection {

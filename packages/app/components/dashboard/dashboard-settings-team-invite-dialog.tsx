@@ -1,10 +1,15 @@
+import { DashboardTeamInviteFields } from '@/components/dashboard/dashboard-team-invite-fields'
+import {
+  DASHBOARD_TEAM_FRAME_TITLE,
+  DASHBOARD_TEAM_INVITE_SUBMIT,
+  DASHBOARD_TEAM_INVITE_TITLE,
+} from '@/constants/dashboard-list-copy'
+import { DASHBOARD_CREATE_CANCEL } from '@/constants/dashboard-lists'
 import {
   DASHBOARD_SETTINGS_ASSIGNABLE_ROLES,
   DASHBOARD_SETTINGS_DEFAULT_ROLE,
-  DASHBOARD_SETTINGS_FIELD_LABEL_CLASS,
   DASHBOARD_SETTINGS_INVITE_DESCRIPTION,
   DASHBOARD_SETTINGS_INVITE_LINK_DESCRIPTION,
-  DASHBOARD_SETTINGS_ROLE_DETAILS,
 } from '@/constants/dashboard-settings'
 import type { DashboardSettingsTeamInviteDialogProps } from '@/types/interfaces/dashboard-settings'
 import { PaperPlaneTilt } from '@phosphor-icons/react'
@@ -17,18 +22,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@repo/ui/components/dialog'
-import { Field } from '@repo/ui/components/field'
-import { Input } from '@repo/ui/components/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@repo/ui/components/select'
 import { EMAIL } from '@repo/ui/constants/lib'
 import { useResetOnOpen } from '@repo/ui/hooks/use-reset-on-open'
-import { useId, useState } from 'react'
+import { useState } from 'react'
 
 export function DashboardSettingsTeamInviteDialog({
   linked,
@@ -39,9 +35,6 @@ export function DashboardSettingsTeamInviteDialog({
   busy,
   onInvite,
 }: DashboardSettingsTeamInviteDialogProps) {
-  const emailId = useId()
-  const problemId = useId()
-  const roleId = useId()
   const [email, setEmail] = useState('')
   const [role, setRole] = useState(DASHBOARD_SETTINGS_DEFAULT_ROLE)
   const [problem, setProblem] = useState('')
@@ -80,78 +73,41 @@ export function DashboardSettingsTeamInviteDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        frameTitle="Team"
+        frameTitle={DASHBOARD_TEAM_FRAME_TITLE}
         onFormSubmit={invite}
         frameActions={
           <>
             <DialogClose asChild>
               <Button type="button" variant="ghost">
-                Cancel
+                {DASHBOARD_CREATE_CANCEL}
               </Button>
             </DialogClose>
-            <Button type="submit" defaultAction disabled={busy}>
+            <Button type="submit" defaultAction data-demo="invite-submit" disabled={busy}>
               <PaperPlaneTilt />
-              Send invitation
+              {DASHBOARD_TEAM_INVITE_SUBMIT}
             </Button>
           </>
         }
       >
         <DialogHeader>
-          <DialogTitle>Invite someone</DialogTitle>
+          <DialogTitle>{DASHBOARD_TEAM_INVITE_TITLE}</DialogTitle>
           <DialogDescription>
             {linked
               ? DASHBOARD_SETTINGS_INVITE_LINK_DESCRIPTION
               : DASHBOARD_SETTINGS_INVITE_DESCRIPTION}
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-3">
-          <Field
-            label="Email"
-            htmlFor={emailId}
-            error={problem}
-            errorId={problemId}
-            collapseError
-            labelClassName={DASHBOARD_SETTINGS_FIELD_LABEL_CLASS}
-          >
-            <Input
-              id={emailId}
-              type="email"
-              autoFocus
-              autoComplete="off"
-              placeholder="name@example.com"
-              value={email}
-              aria-invalid={problem ? true : undefined}
-              aria-describedby={problemId}
-              onChange={(event) => {
-                setEmail(event.target.value)
-                setProblem('')
-              }}
-            />
-          </Field>
-          <Field
-            label="Role"
-            htmlFor={roleId}
-            collapseError
-            labelClassName={DASHBOARD_SETTINGS_FIELD_LABEL_CLASS}
-          >
-            <Select value={role} onValueChange={pickRole}>
-              <SelectTrigger id={roleId} aria-label="Role">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="w-(--radix-select-trigger-width)">
-                {DASHBOARD_SETTINGS_ASSIGNABLE_ROLES.map((option) => (
-                  <SelectItem
-                    key={option}
-                    value={option}
-                    description={DASHBOARD_SETTINGS_ROLE_DETAILS[option].summary}
-                  >
-                    {DASHBOARD_SETTINGS_ROLE_DETAILS[option].label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-        </div>
+        <DashboardTeamInviteFields
+          email={email}
+          role={role}
+          problem={problem}
+          autoFocus
+          onEmail={(value) => {
+            setEmail(value)
+            setProblem('')
+          }}
+          onRole={pickRole}
+        />
       </DialogContent>
     </Dialog>
   )

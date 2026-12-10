@@ -1,9 +1,10 @@
-import { nextMonthOf } from '#api/lib/dashboard/plan-usage'
+import { nextMonthOf, planLimitsOf, withServerLimits } from '#api/lib/dashboard/plan-usage'
 import {
   DASHBOARD_DAY_MS,
   DASHBOARD_EMAIL_AT,
   DASHBOARD_HOME_HASH_LENGTH,
   DASHBOARD_INVITATION_DAYS,
+  DASHBOARD_LIMIT_IDS,
   DASHBOARD_MEMBER_EMAIL_FIELD,
   DASHBOARD_MEMBER_USER_FIELD,
   DASHBOARD_SLUG_EDGES,
@@ -19,9 +20,11 @@ import {
 } from '#api/constants/dashboard-sets'
 import type {
   DashboardMemberRow,
+  DashboardOpenedWorkspace,
   DashboardPorts,
   DashboardSessionUser,
   DashboardStore,
+  DashboardWorkspaceRow,
 } from '#api/types/interfaces/dashboard'
 
 export const displayNameOf = (name: string, email: string): string =>
@@ -41,6 +44,20 @@ export const invitationOpen = (member: DashboardMemberRow, now: number): boolean
   (member.invitedAt === null ||
     now < member.invitedAt + DASHBOARD_INVITATION_DAYS * DASHBOARD_DAY_MS)
 
+const seatFree = async (store: DashboardStore, workspaceId: string): Promise<boolean> => {
+  const workspace = await store.get(DASHBOARD_COLLECTIONS.WORKSPACES, workspaceId, workspaceId)
+  if (!workspace) return false
+  const limit = planLimitsOf(await withServerLimits(store, workspace))[DASHBOARD_LIMIT_IDS.MEMBERS]
+  if (limit === undefined) return true
+  const seated = await store.list(DASHBOARD_COLLECTIONS.MEMBERS, {
+    workspaceId,
+    filters: { status: DASHBOARD_MEMBER_STATUSES.ACTIVE },
+    limit: 1,
+    offset: 0,
+  })
+  return seated.total < limit
+}
+
 export const acceptInvitations = async (
   store: DashboardStore,
   ports: DashboardPorts,
@@ -50,7 +67,10 @@ export const acceptInvitations = async (
   const invited = (
     await store.findMany(DASHBOARD_COLLECTIONS.MEMBERS, DASHBOARD_MEMBER_EMAIL_FIELD, user.email)
   ).filter((member) => invitationOpen(member, now))
+  let joined = 0
   for (const member of invited) {
+    if (!(await seatFree(store, member.workspaceId))) continue
+    joined += 1
     await store.adjust(DASHBOARD_COLLECTIONS.MEMBERS, member.workspaceId, member.id, {
       at: now,
       set: {
@@ -62,11 +82,60 @@ export const acceptInvitations = async (
       },
     })
   }
-  return invited.length
+  return joined
 }
 
-const slugOf = (name: string): string =>
+export const slugOf = (name: string): string =>
   name.toLowerCase().replace(DASHBOARD_SLUG_UNSAFE, '-').replace(DASHBOARD_SLUG_EDGES, '')
+
+export const openedWorkspace = (
+  ports: DashboardPorts,
+  user: DashboardSessionUser,
+  opened: DashboardOpenedWorkspace,
+): DashboardWorkspaceRow => {
+  const now = ports.now()
+  return {
+    id: opened.id,
+    workspaceId: opened.id,
+    createdAt: now,
+    updatedAt: now,
+    name: opened.name,
+    slug: opened.slug,
+    image: opened.image,
+    named: opened.named,
+    plan: { ...(opened.plan ?? ports.starterPlan), renewsAt: nextMonthOf(now) },
+    usage: {},
+    unsubscribePage: DASHBOARD_UNSUBSCRIBE_PAGE,
+    billingEmail: user.email,
+    replyTo: '',
+    hostImages: true,
+    requireTwoFactor: false,
+  }
+}
+
+export const ownerOf = (
+  ports: DashboardPorts,
+  user: DashboardSessionUser,
+  workspaceId: string,
+  memberId: string,
+): DashboardMemberRow => {
+  const now = ports.now()
+  return {
+    id: memberId,
+    workspaceId,
+    createdAt: now,
+    updatedAt: now,
+    userId: user.id,
+    name: displayNameOf(user.name, user.email),
+    email: user.email,
+    role: DASHBOARD_MEMBER_ROLES.OWNER,
+    status: DASHBOARD_MEMBER_STATUSES.ACTIVE,
+    invitedBy: '',
+    invitedAt: null,
+    lastActiveAt: now,
+    twoFactor: user.twoFactor === true,
+  }
+}
 
 export const ensureHome = async (
   store: DashboardStore,
@@ -75,41 +144,24 @@ export const ensureHome = async (
 ): Promise<string> => {
   const mark = (await ports.hash(user.id)).slice(0, DASHBOARD_HOME_HASH_LENGTH)
   const workspaceId = `${DASHBOARD_ID_PREFIXES.WORKSPACE}_${mark}`
-  const now = ports.now()
   const name = displayNameOf(user.name, user.email)
   const known = await store.get(DASHBOARD_COLLECTIONS.WORKSPACES, workspaceId, workspaceId)
   if (!known) {
-    await store.put(DASHBOARD_COLLECTIONS.WORKSPACES, {
-      id: workspaceId,
-      workspaceId,
-      createdAt: now,
-      updatedAt: now,
-      name: dashboardHomeName(name),
-      slug: slugOf(name) || mark,
-      plan: { ...ports.starterPlan, renewsAt: nextMonthOf(now) },
-      usage: {},
-      unsubscribePage: DASHBOARD_UNSUBSCRIBE_PAGE,
-      billingEmail: user.email,
-      replyTo: '',
-      hostImages: true,
-      requireTwoFactor: false,
-    })
+    await store.put(
+      DASHBOARD_COLLECTIONS.WORKSPACES,
+      openedWorkspace(ports, user, {
+        id: workspaceId,
+        name: dashboardHomeName(name),
+        slug: slugOf(name) || mark,
+        image: null,
+        named: false,
+      }),
+    )
   }
-  await store.put(DASHBOARD_COLLECTIONS.MEMBERS, {
-    id: `${DASHBOARD_ID_PREFIXES.MEMBER}_${mark}`,
-    workspaceId,
-    createdAt: now,
-    updatedAt: now,
-    userId: user.id,
-    name,
-    email: user.email,
-    role: DASHBOARD_MEMBER_ROLES.OWNER,
-    status: DASHBOARD_MEMBER_STATUSES.ACTIVE,
-    invitedBy: '',
-    invitedAt: null,
-    lastActiveAt: now,
-    twoFactor: user.twoFactor === true,
-  })
+  await store.put(
+    DASHBOARD_COLLECTIONS.MEMBERS,
+    ownerOf(ports, user, workspaceId, `${DASHBOARD_ID_PREFIXES.MEMBER}_${mark}`),
+  )
   return workspaceId
 }
 

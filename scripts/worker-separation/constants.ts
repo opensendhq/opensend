@@ -54,6 +54,8 @@ export const SEPARATION_ADMIN_API_WORKER: string = `${PRODUCT_SLUG}-api-admin`
 
 export const SEPARATION_WEB_WORKER: string = `${PRODUCT_SLUG}-web`
 
+export const SEPARATION_DASHBOARD_WORKER: string = `${PRODUCT_SLUG}-dashboard`
+
 export const SEPARATION_ADMIN_PANEL_WORKER: string = `${PRODUCT_SLUG}-admin`
 
 export const SEPARATION_ADMIN_WORKERS: string[] = [
@@ -65,6 +67,7 @@ export const SEPARATION_EXPECTED_WORKERS: string[] = [
   SEPARATION_API_WORKER,
   SEPARATION_ADMIN_API_WORKER,
   SEPARATION_WEB_WORKER,
+  SEPARATION_DASHBOARD_WORKER,
   SEPARATION_ADMIN_PANEL_WORKER,
 ]
 
@@ -210,6 +213,7 @@ export const SEPARATION_FLOORS: SeparationFloor[] = [
     ],
   },
   { worker: SEPARATION_WEB_WORKER, least: 4, files: ['apps/web/worker.ts'] },
+  { worker: SEPARATION_DASHBOARD_WORKER, least: 4, files: ['apps/dashboard/worker.ts'] },
   { worker: SEPARATION_ADMIN_PANEL_WORKER, least: 1, files: ['apps/admin/worker.ts'] },
 ]
 
@@ -735,6 +739,16 @@ export const SEPARATION_FIXTURE_FILES: SeparationFixtureFile[] = [
   },
   { path: 'apps/web/worker.ts', text: SEPARATION_FIXTURE_PANEL_WORKER },
   {
+    path: 'apps/dashboard/package.json',
+    text: fixtureManifest('@repo/dashboard', { scripts: { ship: fixtureShip('wrangler.jsonc') } }),
+  },
+  { path: 'apps/dashboard/tsconfig.json', text: SEPARATION_FIXTURE_APP_TSCONFIG },
+  {
+    path: 'apps/dashboard/wrangler.jsonc',
+    text: fixtureConfig(SEPARATION_DASHBOARD_WORKER, './worker.ts', SEPARATION_FIXTURE_ASSETS),
+  },
+  { path: 'apps/dashboard/worker.ts', text: SEPARATION_FIXTURE_PANEL_WORKER },
+  {
     path: 'apps/admin/package.json',
     text: fixtureManifest('@repo/admin', { scripts: { ship: fixtureShip('wrangler.jsonc') } }),
   },
@@ -752,6 +766,9 @@ export const SEPARATION_FIXTURE_LINKS: SeparationFixtureLink[] = [
   { path: 'apps/web/node_modules/@repo/api', target: 'apps/api' },
   { path: 'apps/web/node_modules/@repo/app', target: 'packages/app' },
   { path: 'apps/web/node_modules/@repo/tsconfig', target: 'packages/tsconfig' },
+  { path: 'apps/dashboard/node_modules/@repo/api', target: 'apps/api' },
+  { path: 'apps/dashboard/node_modules/@repo/app', target: 'packages/app' },
+  { path: 'apps/dashboard/node_modules/@repo/tsconfig', target: 'packages/tsconfig' },
   { path: 'apps/admin/node_modules/@repo/api', target: 'apps/api' },
   { path: 'apps/admin/node_modules/@repo/app', target: 'packages/app' },
   { path: 'apps/admin/node_modules/@repo/tsconfig', target: 'packages/tsconfig' },
@@ -787,6 +804,7 @@ export const SEPARATION_FIXTURE_RULES: SeparationRuleSet = {
       ],
     },
     { worker: SEPARATION_WEB_WORKER, least: 2, files: ['apps/web/worker.ts'] },
+    { worker: SEPARATION_DASHBOARD_WORKER, least: 2, files: ['apps/dashboard/worker.ts'] },
     { worker: SEPARATION_ADMIN_PANEL_WORKER, least: 2, files: ['apps/admin/worker.ts'] },
   ],
 }
@@ -795,6 +813,7 @@ export const SEPARATION_FIXTURE_WALKED: Record<string, number> = {
   [SEPARATION_ADMIN_PANEL_WORKER]: 3,
   [SEPARATION_ADMIN_API_WORKER]: 13,
   [SEPARATION_API_WORKER]: 11,
+  [SEPARATION_DASHBOARD_WORKER]: 3,
   [SEPARATION_WEB_WORKER]: 3,
 }
 
@@ -1601,6 +1620,7 @@ export const SEPARATION_FIXTURE_TSCONFIG_WORKERS: string[] = [
   SEPARATION_ADMIN_PANEL_WORKER,
   SEPARATION_ADMIN_API_WORKER,
   SEPARATION_API_WORKER,
+  SEPARATION_DASHBOARD_WORKER,
   SEPARATION_WEB_WORKER,
 ]
 
@@ -2082,6 +2102,7 @@ export const SEPARATION_GIT_FOUND: string[] = [
   'apps/admin/wrangler.jsonc',
   'apps/api/wrangler.admin.jsonc',
   'apps/api/wrangler.dashboard.jsonc',
+  'apps/dashboard/wrangler.jsonc',
   'apps/web/wrangler.jsonc',
   'apps/wrangler.json',
   'packages/kept/wrangler.jsonc',
@@ -2092,6 +2113,7 @@ export const SEPARATION_WALK_FOUND: string[] = [
   'apps/admin/wrangler.jsonc',
   'apps/api/wrangler.admin.jsonc',
   'apps/api/wrangler.dashboard.jsonc',
+  'apps/dashboard/wrangler.jsonc',
   'apps/web/wrangler.jsonc',
   'apps/wrangler.json',
   'dist/worker/wrangler.json',
@@ -2105,6 +2127,7 @@ export const SEPARATION_PINNED: SeparationPinned = {
     `${PRODUCT_SLUG}-api`,
     `${PRODUCT_SLUG}-api-admin`,
     `${PRODUCT_SLUG}-web`,
+    `${PRODUCT_SLUG}-dashboard`,
     `${PRODUCT_SLUG}-admin`,
   ],
   admin: [`${PRODUCT_SLUG}-api-admin`, `${PRODUCT_SLUG}-admin`],
@@ -2415,7 +2438,7 @@ export const SEPARATION_TEST_SCRIPT: string = 'bun scripts/worker-separation/ind
 export const SEPARATION_TEST_STATIC_SUMMARY: string = 'static only, the bundles were not compared'
 
 export const SEPARATION_TEST_PASSED: RegExp = new RegExp(
-  `^separation: 4 Workers walked, 4 bundles compared: ${SEPARATION_MESSAGES.PASSED}$`,
+  `^separation: 5 Workers walked, 5 bundles compared: ${SEPARATION_MESSAGES.PASSED}$`,
 )
 
 export const SEPARATION_TEST_WORKER_LINE: RegExp =

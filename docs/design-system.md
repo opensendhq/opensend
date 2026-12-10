@@ -1124,6 +1124,41 @@ the window. The catalog shows the parts on their own at `/design-system/email-ed
 - **A new kind of block** is added in the API first (the kind, its fields, the schema and the
   compile), then in `DASHBOARD_DESIGN_KIND_DETAILS` and the palette. Nothing else needs to know.
 
+## IDs
+
+An ID is shown in a field of its own that nobody can type in, with its copy button inside:
+`<CopyField variant="field" name value />`. It is the look of a text input, greyed, and it takes
+no focus: the copy button is what a keyboard reaches. In a list of facts it is `field: true` on
+the item of a `PropertyList`, which draws the same field. The owner set this as a rule on
+2026-12-10 ("ids everywhere, this is a rule"): the workspace's ID in the General settings, and
+the IDs of an email, a received email, a broadcast, a log, a request, a run, a step and a
+contact. The address a person signs in with is shown the same way on the profile page, because
+it cannot be changed either. A new screen that names an ID uses the field, never bare text. A
+column of a table is the one place an ID stays text, with the copy button the row shows on
+hover: that reading was not the owner's words.
+
+## Pictures
+
+A person and a workspace each have a picture, and one pair of components sets both:
+
+- `PictureField` (`components/picture-field.tsx`) draws the picture, or the drawn avatar while
+  there is none, beside a button that chooses a file and one that removes the picture. `kind` is
+  `IMAGE_UPLOAD_KINDS.USER_AVATAR` for a person (round) or `BRAND_MARK` for a workspace (a
+  rounded square, with `square`). It checks the file (`preflightImageFile`: a PNG, JPEG, WebP or
+  GIF of at most 100 MB), asks the crop dialog for a cut, and hands the result to `onPicked`.
+  It makes no request: the screen uploads what it is given.
+- `ImageCropDialog` (`components/image-crop-dialog.tsx`, with its parts in the folder of the same
+  name) is mounted once, in `DashboardLayout`, and opens when `requestImageCrop` is called. The
+  image is dragged, zoomed with the wheel, a pinch, the slider or plus and minus, and moved with
+  the arrow keys, inside a frame of the kind's shape. Enter saves. The dialog, its hooks and its
+  maths (`lib/image-crop-view.ts`) come from the platform's own product, where the owner pointed
+  ("like in ../nextmail"), cut down to the framed crop this product uses.
+- What comes out is always a WebP file of at most 256 by 256 pixels (`IMAGE_UPLOAD_PRESETS`),
+  written at the first quality of `IMAGE_CROP_WEBP_QUALITIES` that fits the preset's size
+  (`lib/image-crop-render.ts`, `lib/image-webp.ts`). The browser writes it from a canvas. Where
+  a browser gives back another format when asked for WebP, as Safari does, the encoder of
+  `@jsquash/webp` is loaded for that one picture (`lib/image-webp-codec.ts`), and nowhere else.
+
 ## Words on a page
 
 Two limits, counted in words, hold on every screen of the new look:

@@ -73,6 +73,12 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
     message: 'This workspace is on a paid plan. Cancel the plan on the billing page, then close it.',
     messageKey: 'errors.dashboard.workspacePaid',
   },
+  [DASHBOARD_REFUSALS.WORKSPACE_LIMIT]: {
+    kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
+    message:
+      'You already have your free workspace, and one person has one. Another workspace is paid for before it exists: send planId, the plan to buy for it.',
+    messageKey: 'errors.dashboard.workspaceLimit',
+  },
   [DASHBOARD_REFUSALS.OWNER_ROLE]: {
     kind: DASHBOARD_ERROR_CODES.CONFLICT,
     message: 'The owner keeps that role until ownership is handed over.',
@@ -514,4 +520,11 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
       'The mail service did not take the message. Nothing was sent, so it is safe to try again.',
     messageKey: 'errors.dashboard.supportUndelivered',
   },
+}
+
+export const DASHBOARD_PLAN_LOCK: DashboardRefusalDetail = {
+  kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
+  message:
+    'This workspace has no plan, so nothing can be done in it. Its owner chooses a paid plan for it, or closes it.',
+  messageKey: 'errors.dashboard.workspaceUnpaid',
 }

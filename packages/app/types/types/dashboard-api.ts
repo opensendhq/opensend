@@ -2,6 +2,8 @@ import type { DashboardInputs, DashboardOutputs } from '@repo/api/types/types/da
 
 export type DashboardApiWorkspace = DashboardOutputs['workspace']['get']
 
+export type DashboardApiAccount = DashboardOutputs['account']['get']
+
 export type DashboardApiLimit = DashboardApiWorkspace['limits'][number]
 
 export type DashboardApiService = DashboardApiWorkspace['services'][number]

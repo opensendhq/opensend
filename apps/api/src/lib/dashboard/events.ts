@@ -324,7 +324,7 @@ export const eventsRemove = defineDashboardMethod({
   call: DASHBOARD_CALLS.REMOVE,
   title: 'Delete event',
   description:
-    'Forgets an event and its types. Automations that listen for its name keep listening, what was received stays listed for ninety days, and sending it again defines it again.',
+    'Forgets an event and its types. Automations that listen for its name keep listening, what was received stays listed, and sending it again defines it again.',
   ask: 'Delete the event cart.abandoned.',
   effect: DASHBOARD_EFFECTS.DESTROY,
   scope: DASHBOARD_SCOPES.EVENTS_WRITE,

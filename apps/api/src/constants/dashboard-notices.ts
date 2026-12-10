@@ -1,0 +1,438 @@
+import { APP_PATHS } from '#api/constants/app-paths'
+import { DASHBOARD_LIMIT_IDS } from '#api/constants/dashboard'
+import { DASHBOARD_BILLING_INTERVALS } from '#api/constants/dashboard-sets'
+import { PRODUCT_NAME } from '#api/constants/product-config'
+import type {
+  DashboardBillingEvents,
+  DashboardNoticeKinds,
+  DashboardNoticeSlots,
+  DashboardNoticeTabs,
+} from '#api/types/interfaces/dashboard-notices'
+import type {
+  DashboardSystemLetter,
+  DashboardSystemLetterAction,
+  DashboardSystemLetterSample,
+} from '#api/types/interfaces/dashboard-system-mail'
+import type { DashboardLimitId } from '#api/types/types/dashboard'
+import type {
+  DashboardBillingEvent,
+  DashboardNoticeKind,
+} from '#api/types/types/dashboard-notices'
+import type { DashboardBillingInterval } from '#api/types/types/dashboard-sets'
+
+export const DASHBOARD_NOTICE_KINDS: DashboardNoticeKinds = {
+  PLAN_STARTED: 'plan_started',
+  WORKSPACE_READY: 'workspace_ready',
+  PLAN_CHANGED: 'plan_changed',
+  PLAN_RENEWED: 'plan_renewed',
+  PLAN_CANCELLED: 'plan_cancelled',
+  PLAN_KEPT: 'plan_kept',
+  PAYMENT_FAILED: 'payment_failed',
+  PAYMENT_RECOVERED: 'payment_recovered',
+  PLAN_ENDED: 'plan_ended',
+  ACCESS_ENDED: 'access_ended',
+  USAGE_NEAR: 'usage_near',
+  USAGE_REACHED: 'usage_reached',
+}
+
+export const DASHBOARD_BILLING_EVENTS: DashboardBillingEvents = {
+  STARTED: 'started',
+  CHANGED: 'changed',
+  RENEWED: 'renewed',
+  CANCELLED: 'cancelled',
+  KEPT: 'kept',
+  FAILED: 'failed',
+  RECOVERED: 'recovered',
+  ENDED: 'ended',
+}
+
+export const DASHBOARD_BILLING_NOTICES: Record<DashboardBillingEvent, DashboardNoticeKind> = {
+  [DASHBOARD_BILLING_EVENTS.STARTED]: DASHBOARD_NOTICE_KINDS.PLAN_STARTED,
+  [DASHBOARD_BILLING_EVENTS.CHANGED]: DASHBOARD_NOTICE_KINDS.PLAN_CHANGED,
+  [DASHBOARD_BILLING_EVENTS.RENEWED]: DASHBOARD_NOTICE_KINDS.PLAN_RENEWED,
+  [DASHBOARD_BILLING_EVENTS.CANCELLED]: DASHBOARD_NOTICE_KINDS.PLAN_CANCELLED,
+  [DASHBOARD_BILLING_EVENTS.KEPT]: DASHBOARD_NOTICE_KINDS.PLAN_KEPT,
+  [DASHBOARD_BILLING_EVENTS.FAILED]: DASHBOARD_NOTICE_KINDS.PAYMENT_FAILED,
+  [DASHBOARD_BILLING_EVENTS.RECOVERED]: DASHBOARD_NOTICE_KINDS.PAYMENT_RECOVERED,
+  [DASHBOARD_BILLING_EVENTS.ENDED]: DASHBOARD_NOTICE_KINDS.PLAN_ENDED,
+}
+
+export const DASHBOARD_NOTICE_SLOTS: DashboardNoticeSlots = {
+  WORKSPACE: 'workspace',
+  PLAN: 'plan',
+  PERIOD: 'period',
+  DATE: 'date',
+  STATE: 'state',
+  TEAM: 'team',
+  OWNER: 'owner',
+  WHAT: 'what',
+  USED: 'used',
+  LIMIT: 'limit',
+  NEXT: 'next',
+  LINK: 'link',
+}
+
+export const DASHBOARD_NOTICE_TABS: DashboardNoticeTabs = {
+  USAGE: 'usage',
+  BILLING: 'billing',
+}
+
+export const DASHBOARD_NOTICE_TAB_PARAM: string = 'tab'
+
+export const DASHBOARD_NOTICE_ID_PREFIX: string = 'ntc'
+
+export const DASHBOARD_NOTICE_ID_LENGTH: number = 24
+
+export const DASHBOARD_NOTICE_MARK_JOIN: string = '\n'
+
+export const DASHBOARD_NOTICE_NEAR_SHARE: number = 0.8
+
+export const DASHBOARD_NOTICES_PER_TICK: number = 50
+
+export const DASHBOARD_NOTICE_LEASE_MS: number = 300_000
+
+export const DASHBOARD_NOTICE_TRIES: number = 5
+
+export const DASHBOARD_NOTICE_DAY_MS: number = 86_400_000
+
+export const DASHBOARD_NOTICE_KEEP_MS: number = 40 * 86_400_000
+
+export const DASHBOARD_NOTICE_DATE_LOCALE: string = 'en-GB'
+
+export const DASHBOARD_NOTICE_DATE_FORMAT: Intl.DateTimeFormatOptions = {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+}
+
+export const DASHBOARD_NOTICE_NUMBER_LOCALE: string = 'en-US'
+
+export const DASHBOARD_NOTICE_CURRENCY: string = '$'
+
+export const DASHBOARD_NOTICE_CENTS: number = 100
+
+export const DASHBOARD_NOTICE_MONEY_DIGITS: number = 2
+
+export const DASHBOARD_NOTICE_DATED: DashboardNoticeKind[] = [
+  DASHBOARD_NOTICE_KINDS.PLAN_STARTED,
+  DASHBOARD_NOTICE_KINDS.WORKSPACE_READY,
+  DASHBOARD_NOTICE_KINDS.PLAN_CHANGED,
+  DASHBOARD_NOTICE_KINDS.PLAN_RENEWED,
+  DASHBOARD_NOTICE_KINDS.PLAN_CANCELLED,
+  DASHBOARD_NOTICE_KINDS.PLAN_KEPT,
+  DASHBOARD_NOTICE_KINDS.PAYMENT_RECOVERED,
+]
+
+export const DASHBOARD_NOTICE_PERIODS: Record<DashboardBillingInterval, string> = {
+  [DASHBOARD_BILLING_INTERVALS.MONTH]: 'by the month',
+  [DASHBOARD_BILLING_INTERVALS.YEAR]: 'by the year',
+}
+
+export const DASHBOARD_NOTICE_WHAT: Partial<Record<DashboardLimitId, string>> = {
+  [DASHBOARD_LIMIT_IDS.TRANSACTIONAL]: 'emails from your app',
+  [DASHBOARD_LIMIT_IDS.MARKETING]: 'emails to audiences',
+  [DASHBOARD_LIMIT_IDS.RECEIVED]: 'received emails',
+}
+
+export const DASHBOARD_NOTICE_CANCEL_FREE: string = 'the workspace goes back to the free plan.'
+
+export const DASHBOARD_NOTICE_CANCEL_LOCKED: string =
+  'the workspace is locked until a plan is paid again, or you close it.'
+
+export const DASHBOARD_NOTICE_HOLD_FREE: string =
+  'Until it is paid, the workspace has the limits of the free plan. Your teammates keep their place.'
+
+export const DASHBOARD_NOTICE_HOLD_LOCKED: string =
+  'Until it is paid, the workspace is locked: nothing is sent from it and nobody can work in it. Your teammates keep their place.'
+
+export const DASHBOARD_NOTICE_ENDED_FREE: string =
+  'The workspace is back on the free plan, with its limits.'
+
+export const DASHBOARD_NOTICE_ENDED_LOCKED: string =
+  'The workspace is locked until a plan is paid again, or you close it. You already have your free workspace, and one person has one.'
+
+export const dashboardNoticeTeam = (count: number): string => {
+  if (count === 0) return 'Open invitations, if there were any, were withdrawn.'
+  if (count === 1) {
+    return 'Its one teammate was removed and told so, and open invitations were withdrawn.'
+  }
+  return `Its ${count} teammates were removed and told so, and open invitations were withdrawn.`
+}
+
+export const dashboardNoticeNearStops = (limit: string, date: string): string =>
+  `At ${limit}, sending them stops until the count starts again on ${date}.`
+
+export const dashboardNoticeNearCharged = (limit: string, rate: string, date: string): string =>
+  `Past ${limit} nothing stops: every 1,000 more cost ${rate}. The count starts again on ${date}.`
+
+export const dashboardNoticeReachedStops = (date: string): string =>
+  `Sending them has stopped, and starts again on ${date}.`
+
+export const dashboardNoticeReachedCharged = (rate: string, date: string): string =>
+  `Nothing stops. Every 1,000 more cost ${rate}, until the count starts again on ${date}.`
+
+export const DASHBOARD_NOTICE_PAID_MORE: string =
+  ' A paid plan includes more and does not stop at the limit.'
+
+const BILLING: string = 'Billing'
+
+const OPEN_BILLING: DashboardSystemLetterAction = { label: 'Open billing', href: '{{link}}' }
+
+const SEE_USAGE: DashboardSystemLetterAction = { label: 'See usage', href: '{{link}}' }
+
+export const DASHBOARD_NOTICE_LETTERS: Record<DashboardNoticeKind, DashboardSystemLetter> = {
+  [DASHBOARD_NOTICE_KINDS.PLAN_STARTED]: {
+    id: 'plan-started',
+    subject: '{{workspace}} is on the {{plan}} plan',
+    preview: 'Paid {{period}}, until {{date}}.',
+    eyebrow: BILLING,
+    title: 'You are on {{plan}}',
+    lines: [
+      '{{workspace}} is now on the {{plan}} plan, paid {{period}}.',
+      'It is paid until {{date}} and renews by itself then.',
+    ],
+    action: OPEN_BILLING,
+    notes: [
+      'Every invoice is on the billing page.',
+      'You can change or cancel the plan there at any time.',
+    ],
+  },
+  [DASHBOARD_NOTICE_KINDS.WORKSPACE_READY]: {
+    id: 'workspace-ready',
+    subject: 'Your new workspace {{workspace}} is ready',
+    preview: 'It is on the {{plan}} plan, paid {{period}}.',
+    eyebrow: BILLING,
+    title: '{{workspace}} is ready',
+    lines: [
+      'Your payment arrived, and {{workspace}} was made on the {{plan}} plan, paid {{period}}.',
+      'It is paid until {{date}} and renews by itself then.',
+    ],
+    action: { label: 'Open the workspace', href: '{{link}}' },
+    notes: [
+      'It is a workspace of its own: its domains, keys, contacts and teammates are apart from those of your other workspaces.',
+    ],
+  },
+  [DASHBOARD_NOTICE_KINDS.PLAN_CHANGED]: {
+    id: 'plan-changed',
+    subject: '{{workspace}} is now on the {{plan}} plan',
+    preview: 'Paid {{period}}, until {{date}}.',
+    eyebrow: BILLING,
+    title: 'Your plan changed',
+    lines: [
+      '{{workspace}} is now on the {{plan}} plan, paid {{period}}.',
+      'It is paid until {{date}}. The limits of the new plan hold from now on.',
+    ],
+    action: OPEN_BILLING,
+    notes: ['If you did not make this change, reply to this email.'],
+  },
+  [DASHBOARD_NOTICE_KINDS.PLAN_RENEWED]: {
+    id: 'plan-renewed',
+    subject: 'The {{plan}} plan of {{workspace}} renewed',
+    preview: 'It is paid until {{date}}.',
+    eyebrow: BILLING,
+    title: 'Your plan renewed',
+    lines: [
+      'The {{plan}} plan of {{workspace}} renewed, paid {{period}}.',
+      'It is now paid until {{date}}.',
+    ],
+    action: OPEN_BILLING,
+    notes: ['Every invoice is on the billing page.'],
+  },
+  [DASHBOARD_NOTICE_KINDS.PLAN_CANCELLED]: {
+    id: 'plan-cancelled',
+    subject: 'The {{plan}} plan of {{workspace}} ends on {{date}}',
+    preview: 'It was cancelled and runs until then.',
+    eyebrow: BILLING,
+    title: 'Your plan was cancelled',
+    lines: [
+      'The {{plan}} plan of {{workspace}} was cancelled. It runs until {{date}}, and nothing changes before then.',
+      'On that day {{state}}',
+      'Teammates and open invitations are removed then too, since the free plan is for one person.',
+    ],
+    action: { label: 'Keep the plan', href: '{{link}}' },
+    notes: ['You can undo the cancellation from the billing page until {{date}}.'],
+  },
+  [DASHBOARD_NOTICE_KINDS.PLAN_KEPT]: {
+    id: 'plan-kept',
+    subject: 'The {{plan}} plan of {{workspace}} continues',
+    preview: 'The cancellation was undone.',
+    eyebrow: BILLING,
+    title: 'Your plan continues',
+    lines: [
+      'The cancellation of the {{plan}} plan of {{workspace}} was undone.',
+      'It renews on {{date}}, as before.',
+    ],
+    action: OPEN_BILLING,
+    notes: ['If you did not do this, reply to this email.'],
+  },
+  [DASHBOARD_NOTICE_KINDS.PAYMENT_FAILED]: {
+    id: 'payment-failed',
+    subject: 'The payment for {{workspace}} did not go through',
+    preview: 'The {{plan}} plan is on hold until it is paid.',
+    eyebrow: BILLING,
+    title: 'A payment did not go through',
+    lines: [
+      'The payment for the {{plan}} plan of {{workspace}} could not be taken, so the plan is on hold.',
+      '{{state}}',
+      'The payment is tried again by itself. To pay now or to change the card, open the billing page.',
+    ],
+    action: OPEN_BILLING,
+    notes: [
+      'If the payment cannot be taken at all, the plan ends, and teammates and open invitations are removed then.',
+    ],
+  },
+  [DASHBOARD_NOTICE_KINDS.PAYMENT_RECOVERED]: {
+    id: 'payment-recovered',
+    subject: '{{workspace}} is back on the {{plan}} plan',
+    preview: 'The payment arrived.',
+    eyebrow: BILLING,
+    title: 'Payment received',
+    lines: [
+      'The payment for {{workspace}} arrived, and it is back on the {{plan}} plan.',
+      'It is paid until {{date}}.',
+    ],
+    action: OPEN_BILLING,
+    notes: ['Your teammates and everything in the workspace are as they were.'],
+  },
+  [DASHBOARD_NOTICE_KINDS.PLAN_ENDED]: {
+    id: 'plan-ended',
+    subject: 'The {{plan}} plan of {{workspace}} has ended',
+    preview: '{{state}}',
+    eyebrow: BILLING,
+    title: 'Your plan has ended',
+    lines: ['The {{plan}} plan of {{workspace}} has ended.', '{{state}}', '{{team}}'],
+    action: { label: 'Choose a plan', href: '{{link}}' },
+    notes: [
+      'Everything in the workspace is kept. Paying for a plan again brings it back, and teammates can be invited again then.',
+    ],
+  },
+  [DASHBOARD_NOTICE_KINDS.ACCESS_ENDED]: {
+    id: 'access-ended',
+    subject: 'You no longer have access to {{workspace}}',
+    preview: 'Its paid plan has ended.',
+    eyebrow: 'Workspace',
+    title: 'Your access to {{workspace}} has ended',
+    lines: [
+      'The paid plan of {{workspace}} has ended, and a workspace without one is for its owner alone. So you were removed from it.',
+      'If it gets a plan again, {{owner}} can invite you back.',
+    ],
+    notes: [`Your ${PRODUCT_NAME} account is still yours, with a workspace of your own.`],
+  },
+  [DASHBOARD_NOTICE_KINDS.USAGE_NEAR]: {
+    id: 'usage-near',
+    subject: '{{workspace}} has used {{used}} of {{limit}} {{what}} this month',
+    preview: '{{next}}',
+    eyebrow: 'Usage',
+    title: 'Close to the limit of this month',
+    lines: [
+      '{{workspace}} has used {{used}} of {{limit}} {{what}} this month. Its {{plan}} plan includes {{limit}}.',
+      '{{next}}',
+    ],
+    action: SEE_USAGE,
+    notes: ['You get this email once a month for each kind of email, when four fifths are used.'],
+  },
+  [DASHBOARD_NOTICE_KINDS.USAGE_REACHED]: {
+    id: 'usage-reached',
+    subject: '{{workspace}} has used all {{limit}} {{what}} of this month',
+    preview: '{{next}}',
+    eyebrow: 'Usage',
+    title: 'The limit of this month is reached',
+    lines: [
+      '{{workspace}} has used all {{limit}} {{what}} that its {{plan}} plan includes this month.',
+      '{{next}}',
+    ],
+    action: SEE_USAGE,
+    notes: ['You get this email once a month for each kind of email.'],
+  },
+}
+
+const SAMPLE_BILLING: string = `https://example.com${APP_PATHS.DASHBOARD_SETTINGS}?tab=billing`
+
+const SAMPLE_USAGE: string = `https://example.com${APP_PATHS.DASHBOARD_SETTINGS}?tab=usage`
+
+const SAMPLE_PLAN: Record<string, string> = {
+  workspace: 'Acme',
+  plan: 'Pro',
+  period: 'by the month',
+  date: '10 January 2027',
+  link: SAMPLE_BILLING,
+}
+
+export const DASHBOARD_NOTICE_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
+  {
+    letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_STARTED],
+    values: SAMPLE_PLAN,
+    label: 'Plan started',
+  },
+  {
+    letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.WORKSPACE_READY],
+    values: { ...SAMPLE_PLAN, workspace: 'Acme Labs', link: `https://example.com${APP_PATHS.DASHBOARD}` },
+    label: 'New workspace ready',
+  },
+  {
+    letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_CHANGED],
+    values: { ...SAMPLE_PLAN, plan: 'Max', period: 'by the year', date: '10 December 2027' },
+    label: 'Plan changed',
+  },
+  {
+    letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_RENEWED],
+    values: SAMPLE_PLAN,
+    label: 'Plan renewed',
+  },
+  {
+    letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_CANCELLED],
+    values: { ...SAMPLE_PLAN, state: DASHBOARD_NOTICE_CANCEL_FREE },
+    label: 'Plan cancelled',
+  },
+  {
+    letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_KEPT],
+    values: SAMPLE_PLAN,
+    label: 'Cancellation undone',
+  },
+  {
+    letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PAYMENT_FAILED],
+    values: { ...SAMPLE_PLAN, state: DASHBOARD_NOTICE_HOLD_FREE },
+    label: 'Payment failed',
+  },
+  {
+    letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PAYMENT_RECOVERED],
+    values: SAMPLE_PLAN,
+    label: 'Payment received',
+  },
+  {
+    letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_ENDED],
+    values: { ...SAMPLE_PLAN, state: DASHBOARD_NOTICE_ENDED_LOCKED, team: dashboardNoticeTeam(2) },
+    label: 'Plan ended',
+  },
+  {
+    letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.ACCESS_ENDED],
+    values: { workspace: 'Acme', owner: 'Ada Lovelace' },
+    label: 'Access ended',
+  },
+  {
+    letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.USAGE_NEAR],
+    values: {
+      workspace: 'Acme',
+      plan: 'Pro',
+      what: 'emails from your app',
+      used: '8,012',
+      limit: '10,000',
+      next: dashboardNoticeNearCharged('10,000', '$0.60', '1 January 2027'),
+      link: SAMPLE_USAGE,
+    },
+    label: 'Close to a limit',
+  },
+  {
+    letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.USAGE_REACHED],
+    values: {
+      workspace: 'Acme',
+      plan: 'Free',
+      what: 'emails from your app',
+      limit: '100',
+      next: `${dashboardNoticeReachedStops('1 January 2027')}${DASHBOARD_NOTICE_PAID_MORE}`,
+      link: SAMPLE_USAGE,
+    },
+    label: 'Limit reached',
+  },
+]

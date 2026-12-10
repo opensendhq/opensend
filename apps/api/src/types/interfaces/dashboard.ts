@@ -482,6 +482,8 @@ export interface DashboardPlanRow {
   limits: Record<string, number>
   interval?: DashboardBillingInterval
   paidUntil?: number | null
+  cancelsAt?: number | null
+  held?: string | null
 }
 
 export interface DashboardUsageReportRow extends DashboardRow {
@@ -545,6 +547,9 @@ export interface DashboardBillingChange {
   planId: DashboardPlanId | null
   interval: DashboardBillingInterval
   active: boolean
+  ended?: boolean
+  overdue?: boolean
+  cancels?: boolean
   renewsAt: number | null
 }
 
@@ -574,6 +579,8 @@ export interface DashboardBillingPort {
 export interface DashboardWorkspaceRow extends DashboardRow {
   name: string
   slug: string
+  image: string | null
+  named: boolean
   plan: DashboardPlanRow
   usage: Record<string, number>
   unsubscribePage: DashboardUnsubscribePageRow
@@ -772,6 +779,7 @@ export interface DashboardPorts {
   signInUrl: string | null
   apiUrl: string | null
   appUrl: string | null
+  siteUrl: string | null
   billing: DashboardBillingPort | null
   model: (() => Promise<DashboardAskModel>) | null
   sign: (value: string) => Promise<string>
@@ -806,6 +814,38 @@ export interface DashboardSessionUser {
   twoFactor?: boolean
 }
 
+export interface DashboardWorkspaceOrderRow extends DashboardRow {
+  userId: string
+  userName: string
+  email: string
+  twoFactor: boolean
+  memberId: string
+  name: string
+  image: string | null
+  planId: DashboardPlanId
+  interval: DashboardBillingInterval
+}
+
+export interface DashboardOpenedWorkspace {
+  id: string
+  name: string
+  slug: string
+  image: string | null
+  named: boolean
+  plan?: DashboardStarterPlan
+}
+
+export interface DashboardWorkspaceFace {
+  name: string
+  image: string | null
+  plan: string
+}
+
+export interface DashboardPersonChanges {
+  name?: string
+  image?: string | null
+}
+
 export interface DashboardAuthOptions {
   email: boolean
   password: boolean
@@ -836,7 +876,11 @@ export interface DashboardInstanceProblems {
   rule: (label: string) => string
 }
 
-export interface DashboardAuth {
+export interface DashboardPeople {
+  updateUser(id: string, changes: DashboardPersonChanges): Promise<DashboardSessionUser | null>
+}
+
+export interface DashboardAuth extends DashboardPeople {
   options(request: Request): DashboardAuthOptions
   handle(request: Request): Promise<Response>
   userOf(request: Request): Promise<DashboardSessionUser | null>
@@ -880,6 +924,7 @@ export interface DashboardContext {
   actor: DashboardActor
   store: DashboardStore
   ports: DashboardPorts
+  people?: DashboardPeople | null
   defer?: (work: Promise<unknown>) => void
 }
 
@@ -1089,6 +1134,7 @@ export interface DashboardEnv {
   DASHBOARD_DEMO?: string
   API_URL?: string
   APP_URL?: string
+  SITE_URL?: string
   AUTH_SECRET?: string
   AUTH_DEV_CODES?: string
   GOOGLE_CLIENT_ID?: string
@@ -1122,6 +1168,8 @@ export interface DashboardSeedWorkspace {
   id: string
   name: string
   slug: string
+  image: string | null
+  named: boolean
   age: number
   plan: Omit<DashboardPlanRow, 'renewsAt'>
   usage: Record<string, number>

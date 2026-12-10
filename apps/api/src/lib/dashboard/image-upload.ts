@@ -11,7 +11,7 @@ import { looksLikeSvg } from '#api/lib/image-headers'
 import type { DashboardUploadedImage } from '#api/types/interfaces/dashboard-images'
 import type { DashboardBytes } from '#api/types/types/dashboard-images'
 
-const binaryOf = (content: string): string | null => {
+export const binaryOf = (content: string): string | null => {
   if (!DASHBOARD_BASE64.test(content)) return null
   try {
     return atob(content)
@@ -20,7 +20,7 @@ const binaryOf = (content: string): string | null => {
   }
 }
 
-const bytesOf = (binary: string): DashboardBytes => {
+export const bytesOf = (binary: string): DashboardBytes => {
   const bytes = new Uint8Array(binary.length)
   for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index)
   return bytes

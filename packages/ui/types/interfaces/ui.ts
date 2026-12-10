@@ -529,6 +529,7 @@ export interface CopyFieldProps extends VariantProps<typeof copyFieldVariants> {
   copyLabel?: string
   copiedLabel?: string
   className?: string
+  reveal?: boolean
   onCopied?: (ok: boolean) => void
 }
 

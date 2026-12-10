@@ -90,7 +90,7 @@ A password is asked for twice, or read from standard input with `--password-stdi
 | `SERVER_SETUP_CODE` | made by the server | The code the setup page asks for, when you want to choose it: at least 12 letters or digits, with dashes, dots and underscores allowed between them |
 | `NEXTMAIL_API_KEY` | none | A key for the hosted platform, for a server that is set up without the dashboard. With one, the engine is not started. A choice saved under Settings, Server replaces it |
 | `MAIL_FROM` | none | The address sign-in codes and invitations are sent from. Add its domain in the dashboard and verify it first: the server's own mail leaves through that workspace |
-| `SUPPORT_EMAIL` | none | Your own support address. A reply to the server's own mail goes there, and so does what a visitor writes in the contact form of the site. Without it the form says it is not connected |
+| `SUPPORT_EMAIL` | none | Your own support address. A reply to the server's own mail goes there |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | none | The two keys of a Cloudflare Turnstile widget made for your address. With both set, asking for a sign-in code needs a passed check |
 
 Once the owner has changed sign-ups, the limits or how the server sends in the dashboard, the

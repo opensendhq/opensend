@@ -13,6 +13,15 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
 import { DashboardPeopleTabs } from '@/components/dashboard/dashboard-people-tabs'
+import {
+  DASHBOARD_TOPIC_NEW,
+  DASHBOARD_TOPIC_NEW_DESCRIPTION,
+  DASHBOARD_TOPIC_NEW_SUBMIT,
+  DASHBOARD_TOPICS_DESCRIPTION,
+  DASHBOARD_TOPICS_SEARCH_LABEL,
+  DASHBOARD_TOPICS_SEARCH_PLACEHOLDER,
+  DASHBOARD_TOPICS_TITLE,
+} from '@/constants/dashboard-list-copy'
 import { DashboardTopicEdit } from '@/components/dashboard/dashboard-topic-edit'
 import type { DashboardTopicItem } from '@/types/interfaces/dashboard-people'
 import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
@@ -72,22 +81,27 @@ export function DashboardTopics() {
 
   return (
     <ShellPage
-      title="Topics"
-      description="Kinds of mail readers can choose."
+      title={DASHBOARD_TOPICS_TITLE}
+      description={DASHBOARD_TOPICS_DESCRIPTION}
       contentLabel="Results"
       tabs={<DashboardPeopleTabs value={DASHBOARD_PEOPLE_TABS.TOPICS} />}
       actions={
-        <ActionButton size="sm" keys={DASHBOARD_ACTION_KEYS} onClick={() => setCreating(true)}>
+        <ActionButton
+          size="sm"
+          keys={DASHBOARD_ACTION_KEYS}
+          data-demo="new-topic"
+          onClick={() => setCreating(true)}
+        >
           <Plus />
-          New topic
+          {DASHBOARD_TOPIC_NEW}
         </ActionButton>
       }
       toolbar={
         <SearchField
           value={rows.query}
           onChange={rows.setQuery}
-          aria-label="Search topics"
-          placeholder="Search by name"
+          aria-label={DASHBOARD_TOPICS_SEARCH_LABEL}
+          placeholder={DASHBOARD_TOPICS_SEARCH_PLACEHOLDER}
           className={SEARCH_TOOLBAR_CLASS}
         />
       }
@@ -132,10 +146,10 @@ export function DashboardTopics() {
       <DashboardCreateDialog
         open={creating}
         onOpenChange={setCreating}
-        title="New topic"
-        description="Readers can say yes or no to it."
+        title={DASHBOARD_TOPIC_NEW}
+        description={DASHBOARD_TOPIC_NEW_DESCRIPTION}
         fields={dashboardTopicFields()}
-        submitLabel="Create topic"
+        submitLabel={DASHBOARD_TOPIC_NEW_SUBMIT}
         onCreate={(values) =>
           create.mutateAsync({
             name: values.name ?? '',

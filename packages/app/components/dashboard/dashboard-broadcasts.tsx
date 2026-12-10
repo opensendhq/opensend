@@ -33,6 +33,15 @@ import { DashboardPager } from '@/components/dashboard/dashboard-pager'
 import { dashboardActionsColumn } from '@/constants/dashboard-columns'
 import { DASHBOARD_LIST_LIMIT } from '@/constants/dashboard-live'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import {
+  DASHBOARD_BROADCAST_NEW_DESCRIPTION,
+  DASHBOARD_BROADCAST_NEW_SUBMIT,
+  DASHBOARD_BROADCAST_NEW_TITLE,
+  DASHBOARD_BROADCASTS_DESCRIPTION,
+  DASHBOARD_BROADCASTS_SEARCH_LABEL,
+  DASHBOARD_BROADCASTS_SEARCH_PLACEHOLDER,
+} from '@/constants/dashboard-list-copy'
+import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
 import { SearchField } from '@repo/ui/components/search-field'
 import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
@@ -152,14 +161,15 @@ export function DashboardBroadcasts() {
 
   return (
     <ShellPage
-      title="Broadcasts"
-      description="One message to a whole audience."
+      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.BROADCASTS]}
+      description={DASHBOARD_BROADCASTS_DESCRIPTION}
       contentLabel="Results"
       actions={
         <>
           <DashboardExportMenu exporter={exporter} />
           <DashboardKeyAction
             screen={DASHBOARD_SCREENS.BROADCASTS}
+            data-demo="new-broadcast"
             onClick={() => setCreating(true)}
           />
         </>
@@ -169,8 +179,8 @@ export function DashboardBroadcasts() {
           <SearchField
             value={rows.query}
             onChange={rows.setQuery}
-            aria-label="Search broadcasts"
-            placeholder="Search by name or subject"
+            aria-label={DASHBOARD_BROADCASTS_SEARCH_LABEL}
+            placeholder={DASHBOARD_BROADCASTS_SEARCH_PLACEHOLDER}
             className={SEARCH_TOOLBAR_CLASS}
           />
           <DashboardFilterSelect
@@ -243,14 +253,14 @@ export function DashboardBroadcasts() {
       <DashboardCreateDialog
         open={creating}
         onOpenChange={setCreating}
-        title="New broadcast"
-        description="Build it from blocks, or write the HTML."
+        title={DASHBOARD_BROADCAST_NEW_TITLE}
+        description={DASHBOARD_BROADCAST_NEW_DESCRIPTION}
         fields={[
           DASHBOARD_BROADCAST_NAME_FIELD,
           { ...DASHBOARD_BROADCAST_AUDIENCE_FIELD, options },
           DASHBOARD_DESIGN_START_CHOICE,
         ]}
-        submitLabel="Create draft"
+        submitLabel={DASHBOARD_BROADCAST_NEW_SUBMIT}
         onCreate={(values) =>
           create.mutateAsync({
             name: values.name ?? '',

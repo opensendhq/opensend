@@ -19,6 +19,15 @@ import { DashboardPager } from '@/components/dashboard/dashboard-pager'
 import { audienceRowOf, dashboardWindowOf } from '@/lib/dashboard-rows'
 import { dashboardActionsColumn } from '@/constants/dashboard-columns'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import {
+  DASHBOARD_AUDIENCE_NEW_DESCRIPTION,
+  DASHBOARD_AUDIENCE_NEW_SUBMIT,
+  DASHBOARD_AUDIENCE_NEW_TITLE,
+  DASHBOARD_AUDIENCES_DESCRIPTION,
+  DASHBOARD_AUDIENCES_SEARCH_LABEL,
+  DASHBOARD_AUDIENCES_SEARCH_PLACEHOLDER,
+} from '@/constants/dashboard-list-copy'
+import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
 import { TIME_RANGE_LABELS } from '@repo/ui/constants/analytics'
 import { SearchField } from '@repo/ui/components/search-field'
 import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
@@ -84,13 +93,14 @@ export function DashboardAudienceList() {
 
   return (
     <ShellPage
-      title="Audiences"
-      description="People who agreed to hear from you."
+      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.AUDIENCES]}
+      description={DASHBOARD_AUDIENCES_DESCRIPTION}
       contentLabel="Results"
       tabs={<DashboardPeopleTabs value={DASHBOARD_PEOPLE_TABS.AUDIENCES} />}
       actions={
         <DashboardKeyAction
           screen={DASHBOARD_SCREENS.AUDIENCES}
+          data-demo="new-audience"
           onClick={() => setCreating(true)}
         />
       }
@@ -99,8 +109,8 @@ export function DashboardAudienceList() {
           <SearchField
             value={rows.query}
             onChange={rows.setQuery}
-            aria-label="Search audiences"
-            placeholder="Search by name"
+            aria-label={DASHBOARD_AUDIENCES_SEARCH_LABEL}
+            placeholder={DASHBOARD_AUDIENCES_SEARCH_PLACEHOLDER}
             className={SEARCH_TOOLBAR_CLASS}
           />
           <TimeRangeFilter
@@ -159,10 +169,10 @@ export function DashboardAudienceList() {
       <DashboardCreateDialog
         open={creating}
         onOpenChange={setCreating}
-        title="New audience"
-        description="A list people can join and leave."
+        title={DASHBOARD_AUDIENCE_NEW_TITLE}
+        description={DASHBOARD_AUDIENCE_NEW_DESCRIPTION}
         fields={DASHBOARD_AUDIENCE_FIELDS}
-        submitLabel="Create audience"
+        submitLabel={DASHBOARD_AUDIENCE_NEW_SUBMIT}
         onCreate={(values) => create.mutateAsync({ name: values.name ?? '' })}
       />
 

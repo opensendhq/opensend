@@ -589,6 +589,7 @@ export const OPENSEND_INPUTS: Record<string, OpenSendInputField[]> = {
   ],
   'workspace.update': [
     { name: 'name', kind: 'text', required: false, description: 'A new name for the workspace.' },
+    { name: 'image', kind: 'text', required: false, description: 'A new picture for the workspace: the content of a square WebP file in base64, at most 256 by 256 pixels and 64 KB. `null` removes the picture.' },
     { name: 'unsubscribePage', kind: 'json', required: false, description: 'How the unsubscribe page should look. Send every field of it.' },
     { name: 'billingEmail', kind: 'text', required: false, description: 'Where invoices and billing notices should go.' },
     { name: 'replyTo', kind: 'text', required: false, description: 'The address replies go to when a message names none and its template has none: every email, broadcast and automation step of the workspace. Empty to have none.' },

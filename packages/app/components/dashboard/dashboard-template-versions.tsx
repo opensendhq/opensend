@@ -1,4 +1,4 @@
-import { DASHBOARD_EDITOR_PAUSE_CHOICE_CLASS } from '@/constants/dashboard-automation-editor'
+import { DashboardTemplateVersionChoices } from '@/components/dashboard/dashboard-template-version-choices'
 import {
   DASHBOARD_NOT_LOADED_DESCRIPTION,
   DASHBOARD_NOT_LOADED_TITLE,
@@ -14,28 +14,22 @@ import {
   DASHBOARD_TEMPLATE_VERSIONS_EMPTY_DETAIL,
   DASHBOARD_TEMPLATE_VERSIONS_EMPTY_TITLE,
   DASHBOARD_TEMPLATE_VERSIONS_FOOT_CLASS,
-  DASHBOARD_TEMPLATE_VERSIONS_LABEL,
   DASHBOARD_TEMPLATE_VERSIONS_LIMIT,
-  DASHBOARD_TEMPLATE_VERSIONS_ITEMS_CLASS,
   DASHBOARD_TEMPLATE_VERSIONS_LIST_CLASS,
   DASHBOARD_TEMPLATE_VERSIONS_LOADING,
   DASHBOARD_TEMPLATE_VERSIONS_SHEET_CLASS,
-  DASHBOARD_TEMPLATE_VERSION_LIVE,
   DASHBOARD_TEMPLATE_VERSION_PREVIEW,
-  templateVersionLabel,
 } from '@/constants/dashboard-studio'
 import { dashboardMoment } from '@/lib/dashboard-format'
 import { messageFilled } from '@/lib/dashboard-studio'
 import type { DashboardTemplateVersionsProps } from '@/types/interfaces/dashboard-studio'
 import { ClockCounterClockwise } from '@phosphor-icons/react'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
-import { Badge } from '@repo/ui/components/badge'
 import { Button } from '@repo/ui/components/button'
 import { EmailPreview } from '@repo/ui/components/email-preview'
 import { EmptySlot } from '@repo/ui/components/empty-slot'
 import { ScrollFade } from '@repo/ui/components/scroll-fade'
 import { EscapeCloseButton } from '@repo/ui/components/escape-close-button'
-import { RadioGroup, RadioGroupItem } from '@repo/ui/components/radio-group'
 import {
   Sheet,
   SheetClose,
@@ -111,29 +105,15 @@ export function DashboardTemplateVersions({
         ) : (
           <div className={DASHBOARD_TEMPLATE_VERSIONS_BODY_CLASS}>
             <ScrollFade className={DASHBOARD_TEMPLATE_VERSIONS_LIST_CLASS}>
-              <RadioGroup
-                value={String(chosen.version)}
-                aria-label={DASHBOARD_TEMPLATE_VERSIONS_LABEL}
-                className={DASHBOARD_TEMPLATE_VERSIONS_ITEMS_CLASS}
-                onValueChange={(next) => setPicked(Number(next))}
-              >
-                {rows.map((row) => (
-                  <label key={row.version} className={DASHBOARD_EDITOR_PAUSE_CHOICE_CLASS}>
-                    <RadioGroupItem value={String(row.version)} className="mt-0.5" />
-                    <span className="min-w-0 flex-1">
-                      <span className="text-support flex items-center gap-2 font-medium">
-                        {templateVersionLabel(row.version)}
-                        {row.live ? (
-                          <Badge variant="success">{DASHBOARD_TEMPLATE_VERSION_LIVE}</Badge>
-                        ) : null}
-                      </span>
-                      <span className="text-muted-foreground block text-xs">
-                        {dashboardMoment(row.publishedAt)}
-                      </span>
-                    </span>
-                  </label>
-                ))}
-              </RadioGroup>
+              <DashboardTemplateVersionChoices
+                rows={rows.map((row) => ({
+                  version: row.version,
+                  published: dashboardMoment(row.publishedAt),
+                  live: row.live,
+                }))}
+                value={chosen.version}
+                onPick={setPicked}
+              />
             </ScrollFade>
             <div className="flex min-h-0 min-w-0 flex-1 flex-col">
               {shown ? (

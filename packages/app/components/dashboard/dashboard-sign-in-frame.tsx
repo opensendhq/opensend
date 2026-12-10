@@ -1,3 +1,4 @@
+import { DashboardSignInBody } from '@/components/dashboard/dashboard-sign-in-body'
 import { HomepageHeroCard } from '@/components/homepage/homepage-hero-card'
 import { HomepageHomeLink } from '@/components/homepage/homepage-home-link'
 import { HomepagePanel } from '@/components/homepage/homepage-panel'
@@ -25,11 +26,9 @@ export function DashboardSignInFrame({ title, description, children }: Dashboard
         <div className={DASHBOARD_SIGN_IN_FORM_SIDE_CLASS}>
           <HomepageHomeLink className="self-start" />
           <main className="flex flex-1 items-center justify-center py-10">
-            <div className="w-full max-w-[360px]">
-              <h1 className="text-2xl font-semibold tracking-[-0.02em]">{title}</h1>
-              <p className="text-muted-foreground mt-2 text-sm">{description}</p>
-              <div className="mt-8 flex flex-col gap-4">{children}</div>
-            </div>
+            <DashboardSignInBody title={title} description={description}>
+              {children}
+            </DashboardSignInBody>
           </main>
         </div>
         <div aria-hidden className={DASHBOARD_SIGN_IN_ART_SIDE_CLASS}>

@@ -1,3 +1,4 @@
+import type { DesignSystemOption } from '@/types/interfaces/design-system'
 import type {
   DashboardScreen,
   DashboardSettingsTab,
@@ -100,6 +101,16 @@ export interface DashboardRecord {
 export interface DashboardRecordValueProps {
   value: string
   reveal?: boolean
+}
+
+export interface DashboardApiKeyFieldsProps {
+  name: string
+  onName: (name: string) => void
+  permission: string
+  onPermission: (permission: string) => void
+  domain: string
+  onDomain: (domain: string) => void
+  domains: DesignSystemOption[]
 }
 
 export interface DashboardKey {

@@ -1,5 +1,5 @@
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
-import { SITE_MS_PER_DAY, SITE_MS_PER_HOUR } from '@/constants/site'
+import { SITE_MS_PER_HOUR } from '@/constants/site'
 import type {
   DashboardDeliveryRow,
   DashboardWebhook,
@@ -22,9 +22,7 @@ import {
   Timer,
   WebhooksLogo,
 } from '@phosphor-icons/react'
-import { DASHBOARD_HOUSEKEEPING } from '@repo/api/constants/dashboard-emails'
 import {
-  DASHBOARD_COLLECTIONS,
   DASHBOARD_DELIVERY_STATES,
   DASHBOARD_WEBHOOK_EVENTS,
   DASHBOARD_WEBHOOK_STATUSES,
@@ -55,11 +53,6 @@ export const SITE_WEBHOOKS_TIMEOUT_SECONDS: number =
   DASHBOARD_WEBHOOK_TIMEOUT_MS / SITE_WEBHOOKS_MS_PER_SECOND
 
 export const SITE_WEBHOOKS_TRIES: number = DASHBOARD_WEBHOOK_BACKOFF_MS.length + 1
-
-export const SITE_WEBHOOKS_KEPT_DAYS: number =
-  (DASHBOARD_HOUSEKEEPING.find(
-    (rule) => rule.collection === DASHBOARD_COLLECTIONS.WEBHOOK_DELIVERIES,
-  )?.ageMs ?? 0) / SITE_MS_PER_DAY
 
 export const SITE_WEBHOOKS_FRESH_MINUTES: number =
   DOCS_INDEX.sdk.toleranceSeconds / SITE_WEBHOOKS_SECONDS_PER_MINUTE
@@ -218,7 +211,7 @@ export const SITE_WEBHOOKS_LIMITS: HomepageFact[] = [
   {
     id: 'kept',
     icon: CalendarBlank,
-    title: () => m['site.webhooks.limitKeptTitle']({ count: SITE_WEBHOOKS_KEPT_DAYS }),
+    title: () => m['site.webhooks.limitKeptTitle'](),
     line: () => m['site.webhooks.limitKeptLine'](),
   },
 ]
@@ -266,7 +259,7 @@ export const SITE_WEBHOOKS_RETRY_FACTS: HomepageFact[] = [
   {
     id: 'kept',
     icon: CalendarBlank,
-    title: () => m['site.webhooks.keptTitle']({ count: SITE_WEBHOOKS_KEPT_DAYS }),
+    title: () => m['site.webhooks.keptTitle'](),
     line: () => m['site.webhooks.keptLine'](),
   },
   {

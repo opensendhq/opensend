@@ -150,6 +150,54 @@ describe('billing on the dashboard group', () => {
     expect(ended.body.limits.find((limit: any) => limit.id === 'domains').limit).toBe(DASHBOARD_PLANS.free.limits.domains)
   })
 
+  test('a subscription whose first payment is still on its way changes nothing, in either order', async () => {
+    const { call, event } = billed()
+    const early = await event(subscription('subscription.created', { status: 'incomplete' }))
+    expect(early).toEqual({ status: 200, body: { outcome: 'ignored' } })
+    await event(subscription('subscription.active', {}))
+    expect((await call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.plan.id).toBe('pro')
+    for (const status of ['incomplete', 'incomplete_expired']) {
+      const late = await event(subscription('subscription.updated', { status }))
+      expect(late.body.outcome).toBe('ignored')
+    }
+    expect((await call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.plan.id).toBe('pro')
+    expect((await call('GET', API_PATHS.DASHBOARD_MEMBERS)).body.data.length).toBeGreaterThan(1)
+  })
+
+  test('a failed renewal takes the plan and keeps the team, and the end of the subscription removes the teammates', async () => {
+    const { call, event } = billed()
+    await event(subscription('subscription.active', {}))
+    const team = (await call('GET', API_PATHS.DASHBOARD_MEMBERS)).body.data
+    expect(team.length).toBeGreaterThan(1)
+    for (const status of ['past_due', 'paused', 'trial_ended']) {
+      await event(subscription('subscription.updated', { status }))
+      expect((await call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.plan.id).toBe('free')
+      expect((await call('GET', API_PATHS.DASHBOARD_MEMBERS)).body.data).toHaveLength(team.length)
+      await event(subscription('subscription.active', {}))
+      expect((await call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.plan.id).toBe('pro')
+    }
+    await event(subscription('subscription.canceled', {}))
+    expect((await call('GET', API_PATHS.DASHBOARD_MEMBERS)).body.data).toHaveLength(team.length)
+
+    await event(subscription('subscription.updated', { status: 'canceled' }))
+    expect((await call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.plan.id).toBe('free')
+    const left = (await call('GET', API_PATHS.DASHBOARD_MEMBERS)).body.data
+    expect(left.map((member: any) => member.role)).toEqual(['owner'])
+  })
+
+  test('the revoked event and the unpaid status end a subscription too', async () => {
+    for (const ending of [
+      subscription('subscription.revoked', { status: 'past_due' }),
+      subscription('subscription.updated', { status: 'unpaid' }),
+    ]) {
+      const { call, event } = billed()
+      await event(subscription('subscription.active', {}))
+      await event(ending)
+      expect((await call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.plan.id).toBe('free')
+      expect((await call('GET', API_PATHS.DASHBOARD_MEMBERS)).body.data.map((member: any) => member.role)).toEqual(['owner'])
+    }
+  })
+
   test('a subscription to the yearly product puts the workspace on the same plan, paid by the year', async () => {
     const { call, event } = billed()
     await event(subscription('subscription.active', { product_id: 'prod_pro_year', current_period_end: '2027-11-27T00:00:00Z' }))

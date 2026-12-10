@@ -23,6 +23,12 @@ import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { DashboardPager } from '@/components/dashboard/dashboard-pager'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import {
+  DASHBOARD_LOGS_DESCRIPTION,
+  DASHBOARD_LOGS_SEARCH_LABEL,
+  DASHBOARD_LOGS_SEARCH_PLACEHOLDER,
+} from '@/constants/dashboard-logs'
+import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
 import { TIME_RANGE_LABELS } from '@repo/ui/constants/analytics'
 import { FilterChip } from '@repo/ui/components/filter-chip'
 import { SearchField } from '@repo/ui/components/search-field'
@@ -99,8 +105,8 @@ export function DashboardLogs() {
 
   return (
     <ShellPage
-      title="Logs"
-      description="Every API request from your keys."
+      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.LOGS]}
+      description={DASHBOARD_LOGS_DESCRIPTION}
       contentLabel="Results"
       actions={<DashboardExportMenu exporter={exporter} />}
       toolbar={
@@ -108,8 +114,8 @@ export function DashboardLogs() {
           <SearchField
             value={rows.query}
             onChange={rows.setQuery}
-            aria-label="Search logs"
-            placeholder="Search by path or tool"
+            aria-label={DASHBOARD_LOGS_SEARCH_LABEL}
+            placeholder={DASHBOARD_LOGS_SEARCH_PLACEHOLDER}
             className={SEARCH_TOOLBAR_CLASS}
           />
           {resourceId ? (
@@ -156,7 +162,7 @@ export function DashboardLogs() {
         </>
       }
     >
-      <div className="grid gap-3">
+      <div className="grid gap-3" data-demo="logs-list">
         <DataTable
           items={list.data?.data.map(logRowOf)}
           columns={DASHBOARD_LOG_COLUMNS}

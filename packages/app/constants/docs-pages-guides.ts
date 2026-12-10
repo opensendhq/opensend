@@ -17,6 +17,7 @@ import {
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
 import type { DocsPage } from '@/types/interfaces/docs'
+import { PaperPlaneTilt } from '@phosphor-icons/react'
 import { DASHBOARD_RECIPIENTS_MAX } from '@repo/api/constants/dashboard'
 import {
   DASHBOARD_DESIGN_FONTS_MAX,
@@ -71,11 +72,66 @@ export const DOCS_STARTER_STYLES: string[] = DASHBOARD_STARTER_STYLE_ORDER.map(
   (style) => `\`${style}\`: ${DASHBOARD_STARTER_STYLE_DESCRIPTIONS[style]}`,
 )
 
+export const DOCS_UNSUBSCRIBE_PAGE_BODY: string = JSON.stringify(
+  {
+    unsubscribePage: {
+      title: 'Unsubscribe from Acme',
+      message: 'You will get no more news from us.',
+      button: 'Unsubscribe',
+      accent: '#111111',
+      askReason: true,
+      showLogo: true,
+    },
+  },
+  null,
+  2,
+)
+
 export const DOCS_PAGE_SENDING: DocsPage = {
   slug: 'sending',
   title: 'Sending email',
   lede: 'One request sends an email. The same request takes attachments, a template, a time to send at and a key that makes a retry safe.',
   sections: [
+    {
+      id: 'dashboard',
+      title: 'In the dashboard',
+      blocks: [
+        docsText('Four steps send an email without code. Choose a step to see its screen.'),
+        docsWalkthrough(
+          'Send an email in the dashboard',
+          FEATURE_TONES.BLUE,
+          {
+            id: 'open',
+            title: 'Open Emails',
+            text: 'Open Emails in the sidebar, then press Send email or `N`.',
+            scene: DOCS_SCENES.EMAILS,
+            mark: DOCS_SCENE_MARKS.SEND_EMAIL,
+          },
+          {
+            id: 'write',
+            title: 'Write the email',
+            text: 'Give the sender, the recipient, a subject and a message. The sender is an address on a domain you have verified. More options holds Cc, Bcc, a template, attachments and a time to send at.',
+            scene: DOCS_SCENES.EMAIL_SEND,
+            mark: DOCS_SCENE_MARKS.CREATE_FIELDS,
+          },
+          {
+            id: 'send',
+            title: 'Send it',
+            text: 'Press Send email or Enter. The email is queued and joins the list.',
+            scene: DOCS_SCENES.EMAIL_SEND,
+            mark: DOCS_SCENE_MARKS.CREATE_SUBMIT,
+            icon: PaperPlaneTilt,
+          },
+          {
+            id: 'follow',
+            title: 'See what happened',
+            text: 'Open the email in the list. Its page shows where it stands and every event with its time, newest first.',
+            scene: DOCS_SCENES.EMAIL_SENT,
+            mark: DOCS_SCENE_MARKS.EMAIL_EVENTS,
+          },
+        ),
+      ],
+    },
     {
       id: 'one',
       title: 'Send one email',
@@ -130,6 +186,24 @@ export const DOCS_PAGE_SENDING: DocsPage = {
           'Give `scheduledAt` as an ISO 8601 time with an offset, up to 30 days ahead. The email is kept with the status `scheduled` and sent at that time.',
         ),
         docsText('Until then you can move it to another time, or cancel it.'),
+        docsWalkthrough(
+          'Move or cancel a scheduled email in the dashboard',
+          FEATURE_TONES.BLUE,
+          {
+            id: 'move',
+            title: 'Move it',
+            text: 'Open the email while it is still Scheduled and press Reschedule to pick another time.',
+            scene: DOCS_SCENES.EMAIL_SCHEDULED,
+            mark: DOCS_SCENE_MARKS.MOVE_EMAIL,
+          },
+          {
+            id: 'cancel',
+            title: 'Cancel it',
+            text: 'Cancel email takes it off the schedule, and it is never sent.',
+            scene: DOCS_SCENES.EMAIL_SCHEDULED,
+            mark: DOCS_SCENE_MARKS.CANCEL_EMAIL,
+          },
+        ),
         docsExample('emails.update'),
         docsExample('emails.cancel'),
         docsText(
@@ -194,6 +268,23 @@ export const DOCS_PAGE_SENDING: DocsPage = {
         docsAnswer('emails.get'),
       ],
     },
+    {
+      id: 'metrics',
+      title: 'Measure what you sent',
+      blocks: [
+        docsText(
+          'One request counts a whole period: how much was sent, delivered, opened, clicked, bounced and marked as spam, as totals, as rates, for each day and for each domain. The Metrics page of the dashboard draws the same numbers.',
+        ),
+        docsExample('metrics.get'),
+        docsAnswer('metrics.get'),
+        docsList(
+          '`range` is `today`, `week`, `month`, `year`, `all` or `custom`, and `custom` needs `from` and `to` as dates. Without it you get the last month. `domain` counts one sending domain only.',
+          'A rate is a fraction from 0 to 1. Delivered, bounced and complained are fractions of what was sent, and opened and clicked are fractions of what was delivered.',
+          'Opens and clicks are counted only for a domain that has tracking on. <domains>Domains</domains> shows how to switch it on.',
+          'Test emails are left out, so a run of tests never bends the numbers.',
+        ),
+      ],
+    },
   ],
 }
 
@@ -202,6 +293,40 @@ export const DOCS_PAGE_RECEIVING: DocsPage = {
   title: 'Receiving email',
   lede: 'Mail sent to an address on one of your domains is kept, and your code can be told the moment it arrives.',
   sections: [
+    {
+      id: 'dashboard',
+      title: 'In the dashboard',
+      blocks: [
+        docsText(
+          'Mail that arrives is listed in the dashboard too. Choose a step to see its screen.',
+        ),
+        docsWalkthrough(
+          'Read received mail in the dashboard',
+          FEATURE_TONES.BLUE,
+          {
+            id: 'open',
+            title: 'Open Received',
+            text: 'Open Emails in the sidebar. In the filter beside the search, choose Received.',
+            scene: DOCS_SCENES.EMAILS,
+            mark: DOCS_SCENE_MARKS.EMAIL_KIND,
+          },
+          {
+            id: 'list',
+            title: 'Find the message',
+            text: 'Mail to any address on your domains is listed here, newest first. Search by sender or subject, then press a row to open it.',
+            scene: DOCS_SCENES.RECEIVED,
+            mark: DOCS_SCENE_MARKS.RECEIVED_LIST,
+          },
+          {
+            id: 'read',
+            title: 'Read it',
+            text: 'The page shows who sent it, the address it was sent to, its files and what it says.',
+            scene: DOCS_SCENES.RECEIVED_EMAIL,
+            mark: DOCS_SCENE_MARKS.RECEIVED_FACTS,
+          },
+        ),
+      ],
+    },
     {
       id: 'how',
       title: 'How mail arrives',
@@ -334,6 +459,24 @@ export const DOCS_PAGE_DOMAINS: DocsPage = {
           'Tracking is set per domain. With `openTracking` on, opens are counted and the event `email.opened` is sent. With `clickTracking` on, links are counted and `email.clicked` is sent.',
         ),
         docsExample('domains.update'),
+        docsWalkthrough(
+          'Turn tracking on in the dashboard',
+          FEATURE_TONES.BLUE,
+          {
+            id: 'opens',
+            title: 'Count opens',
+            text: 'Open the domain and go down to Tracking. Open tracking adds a one pixel image to every HTML message.',
+            scene: DOCS_SCENES.DOMAIN_TRACKING,
+            mark: DOCS_SCENE_MARKS.OPEN_TRACKING,
+          },
+          {
+            id: 'clicks',
+            title: 'Count clicks',
+            text: 'Click tracking rewrites links, so a click is counted before it lands.',
+            scene: DOCS_SCENES.DOMAIN_TRACKING,
+            mark: DOCS_SCENE_MARKS.CLICK_TRACKING,
+          },
+        ),
       ],
     },
     {
@@ -356,6 +499,38 @@ export const DOCS_PAGE_TEMPLATES: DocsPage = {
   title: 'Templates',
   lede: 'A template is an email you keep and reuse. It has variables, and it is sent in the version you published.',
   sections: [
+    {
+      id: 'dashboard',
+      title: 'In the dashboard',
+      blocks: [
+        docsText('Three steps make a template without code. Choose a step to see its screen.'),
+        docsWalkthrough(
+          'Make a template in the dashboard',
+          FEATURE_TONES.AMBER,
+          {
+            id: 'open',
+            title: 'Open Templates',
+            text: 'Open Templates in the sidebar, then press New template or `N`. Name it, and start blank or from a ready-made design.',
+            scene: DOCS_SCENES.TEMPLATES,
+            mark: DOCS_SCENE_MARKS.NEW_TEMPLATE,
+          },
+          {
+            id: 'test',
+            title: 'Send a test',
+            text: 'The template opens in its editor, and what you change is saved as you go. Press Send test to mail it to yourself as it is saved now, with "[Test]" before the subject.',
+            scene: DOCS_SCENES.TEMPLATE_STUDIO,
+            mark: DOCS_SCENE_MARKS.TEST_TEMPLATE,
+          },
+          {
+            id: 'publish',
+            title: 'Publish it',
+            text: 'Press Publish. A draft cannot be sent, and emails use the published version until you publish again.',
+            scene: DOCS_SCENES.TEMPLATE_STUDIO,
+            mark: DOCS_SCENE_MARKS.PUBLISH_TEMPLATE,
+          },
+        ),
+      ],
+    },
     {
       id: 'write',
       title: 'Write a template',
@@ -536,6 +711,24 @@ export const DOCS_PAGE_TEMPLATES: DocsPage = {
           'Restoring a version copies it into the version you edit. What is sent stays as it is until you publish again, so you can look at it, change it or send a test first.',
         ),
         docsExample('templates.restore'),
+        docsWalkthrough(
+          'Go back to a version in the dashboard',
+          FEATURE_TONES.AMBER,
+          {
+            id: 'pick',
+            title: 'Pick a version',
+            text: 'In the editor, open the three dots and choose Version history. Pick a version to see what it held.',
+            scene: DOCS_SCENES.TEMPLATE_VERSIONS,
+            mark: DOCS_SCENE_MARKS.TEMPLATE_VERSIONS,
+          },
+          {
+            id: 'restore',
+            title: 'Restore it',
+            text: 'Restore this version copies it into the editor. What is sent stays as it is until you publish again.',
+            scene: DOCS_SCENES.TEMPLATE_VERSIONS,
+            mark: DOCS_SCENE_MARKS.RESTORE_TEMPLATE_VERSION,
+          },
+        ),
       ],
     },
     {
@@ -563,6 +756,52 @@ export const DOCS_PAGE_BROADCASTS: DocsPage = {
   title: 'Broadcasts and audiences',
   lede: 'A broadcast is one email for a whole audience. Each person gets their own copy, with their name, what you know about them and their own unsubscribe link.',
   sections: [
+    {
+      id: 'dashboard',
+      title: 'In the dashboard',
+      blocks: [
+        docsText('Five steps send a broadcast without code. Choose a step to see its screen.'),
+        docsWalkthrough(
+          'Send a broadcast in the dashboard',
+          FEATURE_TONES.GREEN,
+          {
+            id: 'audience',
+            title: 'Make an audience',
+            text: 'Open Audiences in the sidebar, then press New audience or `N` and name it.',
+            scene: DOCS_SCENES.AUDIENCES,
+            mark: DOCS_SCENE_MARKS.NEW_AUDIENCE,
+          },
+          {
+            id: 'contacts',
+            title: 'Add contacts',
+            text: 'Open the audience and press Add contact or `N`. To bring many people at once, import a CSV file from the menu beside the button.',
+            scene: DOCS_SCENES.AUDIENCE,
+            mark: DOCS_SCENE_MARKS.ADD_CONTACT,
+          },
+          {
+            id: 'draft',
+            title: 'Start a broadcast',
+            text: 'Open Broadcasts and press New broadcast or `N`. Name it, choose the audience and press Enter.',
+            scene: DOCS_SCENES.BROADCAST_NEW,
+            mark: DOCS_SCENE_MARKS.CREATE_SUBMIT,
+          },
+          {
+            id: 'test',
+            title: 'Try it first',
+            text: 'Write the message in the editor. Send test mails the draft to addresses you give, with "[Test]" before the subject.',
+            scene: DOCS_SCENES.BROADCAST_STUDIO,
+            mark: DOCS_SCENE_MARKS.TEST_BROADCAST,
+          },
+          {
+            id: 'send',
+            title: 'Send it',
+            text: 'Press Send now, or Schedule to pick a time. It goes to everyone who is subscribed at that moment.',
+            scene: DOCS_SCENES.BROADCAST_STUDIO,
+            mark: DOCS_SCENE_MARKS.SEND_BROADCAST,
+          },
+        ),
+      ],
+    },
     {
       id: 'audience',
       title: 'Make an audience',
@@ -600,6 +839,31 @@ export const DOCS_PAGE_BROADCASTS: DocsPage = {
         ),
         docsExample('contactProperties.create'),
         docsText('A key you never defined still works: it takes any value and has no fallback.'),
+        docsWalkthrough(
+          'Define a property in the dashboard',
+          FEATURE_TONES.GREEN,
+          {
+            id: 'open',
+            title: 'Open the properties',
+            text: 'Open Audiences, then Properties, and press New property.',
+            scene: DOCS_SCENES.PROPERTIES,
+            mark: DOCS_SCENE_MARKS.NEW_PROPERTY,
+          },
+          {
+            id: 'define',
+            title: 'Give it a key and a type',
+            text: 'Type the key, choose a type and give a fallback for contacts that hold no value. The key and the type cannot change later.',
+            scene: DOCS_SCENES.PROPERTY_NEW,
+            mark: DOCS_SCENE_MARKS.CREATE_FIELDS,
+          },
+          {
+            id: 'create',
+            title: 'Create it',
+            text: 'Press Enter. From then on a broadcast can fill it in for each contact.',
+            scene: DOCS_SCENES.PROPERTY_NEW,
+            mark: DOCS_SCENE_MARKS.CREATE_SUBMIT,
+          },
+        ),
       ],
     },
     {
@@ -610,6 +874,31 @@ export const DOCS_PAGE_BROADCASTS: DocsPage = {
           'A topic is a kind of mail a reader can say yes or no to, such as product news. `defaultSubscription` says what holds for someone who never chose: `opt_in`, they get it, or `opt_out`, they only get it after they say yes.',
         ),
         docsExample('topics.create'),
+        docsWalkthrough(
+          'Make a topic in the dashboard',
+          FEATURE_TONES.GREEN,
+          {
+            id: 'open',
+            title: 'Open the topics',
+            text: 'Open Audiences, then Topics, and press New topic.',
+            scene: DOCS_SCENES.TOPICS,
+            mark: DOCS_SCENE_MARKS.NEW_TOPIC,
+          },
+          {
+            id: 'name',
+            title: 'Name it',
+            text: 'Give it a name readers will know, say what it is about, and choose who gets it before they choose.',
+            scene: DOCS_SCENES.TOPIC_NEW,
+            mark: DOCS_SCENE_MARKS.CREATE_FIELDS,
+          },
+          {
+            id: 'create',
+            title: 'Create it',
+            text: 'Press Enter. Choose the topic when you write a broadcast, and its unsubscribe link takes a reader out of that topic only.',
+            scene: DOCS_SCENES.TOPIC_NEW,
+            mark: DOCS_SCENE_MARKS.CREATE_SUBMIT,
+          },
+        ),
         docsText(
           'Give a broadcast a `topicId` and it only reaches the subscribed contacts of its audience who get that topic. Its unsubscribe link then takes a reader out of the topic and not out of everything, and the page behind the link lists the topics with a tick each. What one contact chose is `topics` on the contact.',
         ),
@@ -697,9 +986,11 @@ export const DOCS_PAGE_BROADCASTS: DocsPage = {
           'The unsubscribe link opens a page of yours on the API, where the reader confirms. The contact then becomes `unsubscribed` and gets no more broadcasts.',
         ),
         docsText(
-          'The page takes its title, message, button and accent colour from the workspace. Change them with `unsubscribePage`.',
+          'The page takes its title, message, button and accent colour from the workspace, and can ask why the reader is leaving and show your logo. `workspace.get` shows them as `unsubscribePage`, and `workspace.update` changes them.',
         ),
-        docsExample('workspace.get'),
+        docsExample('workspace.update'),
+        docsText('To change the page, the body of that request holds every field of it:'),
+        docsCode(DOCS_JSON, DOCS_UNSUBSCRIBE_PAGE_BODY),
       ],
     },
   ],
@@ -710,6 +1001,38 @@ export const DOCS_PAGE_SUPPRESSIONS: DocsPage = {
   title: 'Suppressions',
   lede: 'The suppression list holds the addresses nothing is sent to. It protects the people on it, and your reputation as a sender.',
   sections: [
+    {
+      id: 'dashboard',
+      title: 'In the dashboard',
+      blocks: [
+        docsText('Three steps manage the list without code. Choose a step to see its screen.'),
+        docsWalkthrough(
+          'Suppress an address in the dashboard',
+          FEATURE_TONES.GREEN,
+          {
+            id: 'open',
+            title: 'Open Suppressed',
+            text: 'Open Emails in the sidebar and choose Suppressed in the filter beside the search. Then press Suppress address or `N`.',
+            scene: DOCS_SCENES.SUPPRESSED,
+            mark: DOCS_SCENE_MARKS.SUPPRESS_ADDRESS,
+          },
+          {
+            id: 'add',
+            title: 'Name the address',
+            text: 'Type the address and press Enter. Nothing is sent to it from then on.',
+            scene: DOCS_SCENES.SUPPRESSION_ADD,
+            mark: DOCS_SCENE_MARKS.CREATE_SUBMIT,
+          },
+          {
+            id: 'remove',
+            title: 'Send to it again',
+            text: 'Open the menu at the end of the row and choose Remove. An address that complained has no menu, because it stays on the list.',
+            scene: DOCS_SCENES.SUPPRESSED_ADDED,
+            mark: DOCS_SCENE_MARKS.SUPPRESSED_LIST,
+          },
+        ),
+      ],
+    },
     {
       id: 'reasons',
       title: 'Why an address is on it',
@@ -750,6 +1073,45 @@ export const DOCS_PAGE_WEBHOOKS: DocsPage = {
   title: 'Webhooks',
   lede: 'A webhook is an address of yours that gets a signed request when something happens to an email.',
   sections: [
+    {
+      id: 'dashboard',
+      title: 'In the dashboard',
+      blocks: [
+        docsText('Four steps add an endpoint without code. Choose a step to see its screen.'),
+        docsWalkthrough(
+          'Add a webhook in the dashboard',
+          FEATURE_TONES.BLUE,
+          {
+            id: 'open',
+            title: 'Open Webhooks',
+            text: 'Open Webhooks in the sidebar, then press Add webhook or `N`.',
+            scene: DOCS_SCENES.WEBHOOKS,
+            mark: DOCS_SCENE_MARKS.ADD_WEBHOOK,
+          },
+          {
+            id: 'endpoint',
+            title: 'Name the endpoint',
+            text: 'Give the public `https://` address that takes the POST and choose the events it gets. Then press Enter.',
+            scene: DOCS_SCENES.WEBHOOK_ADD,
+            mark: DOCS_SCENE_MARKS.CREATE_SUBMIT,
+          },
+          {
+            id: 'secret',
+            title: 'Copy the signing secret',
+            text: 'The secret that signs every request to this endpoint is shown this once. Store it where your endpoint reads it.',
+            scene: DOCS_SCENES.WEBHOOK_SECRET,
+            mark: DOCS_SCENE_MARKS.COPY_SECRET,
+          },
+          {
+            id: 'deliveries',
+            title: 'Watch the deliveries',
+            text: 'Open the menu at the end of the row. Send test event posts one signed sample, and See deliveries lists each delivery with the status your endpoint answered.',
+            scene: DOCS_SCENES.WEBHOOK_DELIVERIES,
+            mark: DOCS_SCENE_MARKS.WEBHOOK_DELIVERIES,
+          },
+        ),
+      ],
+    },
     {
       id: 'add',
       title: 'Add an endpoint',
@@ -815,7 +1177,7 @@ export const DOCS_PAGE_WEBHOOKS: DocsPage = {
           `A failed delivery is tried again after ${DOCS_RETRY_WAITS}. After ${DOCS_RETRY_TRIES} tries it is marked \`failed\` and left alone.`,
         ),
         docsText(
-          'Every delivery is kept for 30 days with its state, the status your endpoint answered with, and what went wrong.',
+          'Every delivery is kept forever, with its state, the status your endpoint answered with, and what went wrong.',
         ),
         docsExample('webhooks.deliveries'),
       ],

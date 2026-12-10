@@ -12,8 +12,11 @@ import {
   docsTable,
   docsText,
   docsView,
+  docsWalkthrough,
 } from '@/constants/docs'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
+import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
@@ -138,7 +141,7 @@ export const DOCS_PAGE_CLI: DocsPage = {
       title: 'What it covers',
       blocks: [
         docsText(
-          `A command is a tool of the MCP server: the same ${commandCount()} methods, with the same names, scopes and limits, and the key decides what each may do. What stays out of MCP stays out here too: closing a workspace, the settings of a server of your own and the assistant's own chat.`,
+          `A command is a tool of the MCP server: the same ${commandCount()} methods, with the same names, scopes and limits, and the key decides what each may do. What stays out of MCP stays out here too: making and closing a workspace, your own name and picture, the settings of a server of your own, the two-factor rule of a workspace and the assistant's own chat.`,
         ),
         docsList(
           'It keeps a profile for each workspace and server, and switches between them.',
@@ -201,6 +204,24 @@ export const DOCS_PAGE_CLI_PROFILES: DocsPage = {
           `\`${DOCS_CLI_BIN} login\` opens the dashboard in your browser. You choose the workspace and whether the command line may do everything or only send, then allow it. A key is made for it, named after this computer, and saved as the profile \`${DOCS_INDEX.cli.defaultProfile}\`. The key is on the API keys page like any other, and revoking it signs the command line out.`,
         ),
         docsCode(DOCS_BASH, DOCS_CLI_BROWSER_LOGIN),
+        docsWalkthrough(
+          'Allow the command line in the browser',
+          FEATURE_TONES.AMBER,
+          {
+            id: 'access',
+            title: 'Choose what it may do',
+            text: 'The browser opens on a page that names the command line. Choose whether it may do everything or only send.',
+            scene: DOCS_SCENES.AUTHORIZE_CLI,
+            mark: DOCS_SCENE_MARKS.AUTHORIZE_ACCESS,
+          },
+          {
+            id: 'allow',
+            title: 'Allow it',
+            text: 'Press Allow or Enter. A key is made for the command line, and you can close the tab and go back to the terminal.',
+            scene: DOCS_SCENES.AUTHORIZE_CLI,
+            mark: DOCS_SCENE_MARKS.AUTHORIZE_ALLOW,
+          },
+        ),
         docsList(
           '`--no-browser` prints the address instead of opening it. Open it in a browser on the same computer, because the answer comes back to it.',
           '`--with-token` takes a key you made yourself: it asks for it without showing it, or reads it from standard input.',

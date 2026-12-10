@@ -68,6 +68,21 @@ export const DASHBOARD_EVENTS_RECEIPT_EMPTY: DataTableSlot = {
 
 export const DASHBOARD_EVENTS_ANY_DATA: string = 'Any data'
 
+export const DASHBOARD_EVENTS_SEND_FRAME: string = 'Send event'
+
+export const DASHBOARD_EVENTS_SEND_TITLE: string = 'Send an event'
+
+export const DASHBOARD_EVENTS_SEND_DESCRIPTION: string =
+  'It starts every active automation that listens for it.'
+
+export const DASHBOARD_EVENTS_NAME_LABEL: string = 'Name'
+
+export const DASHBOARD_EVENTS_EMAIL_LABEL: string = 'Address'
+
+export const DASHBOARD_EVENTS_DATA_LABEL: string = 'Data'
+
+export const DASHBOARD_EVENTS_KNOWN_LABEL: string = 'Known events'
+
 export const DASHBOARD_EVENTS_NOTE_CLASS: string = 'text-muted-foreground text-xs leading-5'
 
 export const DASHBOARD_EVENTS_CODE_CLASS: string = 'font-mono text-xs'

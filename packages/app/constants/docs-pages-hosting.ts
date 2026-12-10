@@ -9,10 +9,13 @@ import {
   docsSteps,
   docsTable,
   docsText,
+  docsWalkthrough,
 } from '@/constants/docs'
+import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
 import { SITE_SERVER_MEASURE, SITE_SERVER_SIZES, siteGigabytesPerMillion } from '@/constants/site-server-size'
 import { docsCliNotOut } from '@/constants/docs-pages-cli'
 import type { DocsPage } from '@/types/interfaces/docs'
+import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import { APP_NAME, APP_SLUG } from '@repo/api/constants/app-config'
 import {
   PRODUCT_CLASS,
@@ -86,7 +89,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           'Not released yet. The server and the engine are not published as packages, and the installer has only run on test servers of our own, with Ubuntu 24.04 and Debian 12. Read this page as a preview of what is built.',
         ),
         docsText(
-          `One program, \`${DOCS_HOSTING_COMMAND}\`, serves the dashboard, this API and these docs from one address. It keeps everything in one folder: a SQLite database, the files of your emails and what the engine stores. It also runs the schedule that sends broadcasts and moves automations along, once a minute.`,
+          `One program, \`${DOCS_HOSTING_COMMAND}\`, serves the dashboard and this API from one address. These docs stay on our site, and a link to them from your dashboard opens them there. It keeps everything in one folder: a SQLite database, the files of your emails and what the engine stores. It also runs the schedule that sends broadcasts and moves automations along, once a minute.`,
         ),
         docsTable(
           'The two ways to send from your own server',
@@ -138,7 +141,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           `The smallest plan of most hosts is enough to start. Measured on ${SITE_SERVER_MEASURE.day} with test emails, the server held about ${SITE_SERVER_MEASURE.idleMb} MB of memory at rest and ${SITE_SERVER_MEASURE.peakMb} MB while it answered ${SITE_SERVER_MEASURE.parallel} requests at a time, and one core took about ${SITE_SERVER_MEASURE.emailsPerSecond} emails a second. Sending through ${APP_NAME} waits on the network far more than on the server.`,
         ),
         docsText(
-          `Nothing is deleted by itself, so the disk grows with what you send: about ${siteGigabytesPerMillion(SITE_SERVER_MEASURE.emailBytes)} GB for every million emails, which counts each email, its events and the request that sent it, and ${siteGigabytesPerMillion(SITE_SERVER_MEASURE.contactBytes)} GB for every million contacts, plus the attachments and the images you keep. All of it is in the one folder, so watch its size and back it up.`,
+          `Nothing is deleted by itself, so the disk grows with what you send: about ${siteGigabytesPerMillion(SITE_SERVER_MEASURE.emailBytes)} GB for every million emails, which counts each email, its events and the request that sent it, and ${siteGigabytesPerMillion(SITE_SERVER_MEASURE.contactBytes)} GB for every million contacts, plus the attachments and the images you keep. Logs are kept forever too: webhook deliveries and the events your app sends add to it. All of it is in the one folder, so watch its size and back it up.`,
         ),
         docsNote(
           'The sending engine is not in these numbers. It needs port 25 and memory of its own, and this page will say how much once it is released.',
@@ -172,6 +175,31 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           'A new server has no account yet, so its first page is the setup page. Opening the address takes you there.',
         ),
         docsCode(DOCS_BASH, DOCS_HOSTING_SETUP_PAGE),
+        docsWalkthrough(
+          'Set up a new server in the browser',
+          FEATURE_TONES.NEUTRAL,
+          {
+            id: 'code',
+            title: 'Fill in the setup page',
+            text: 'Enter the setup code the installer printed, name your company and give the email and the password of the account that owns the server.',
+            scene: DOCS_SCENES.SETUP,
+            mark: DOCS_SCENE_MARKS.SETUP_FIELDS,
+          },
+          {
+            id: 'account',
+            title: 'Make the account',
+            text: 'Press Set up or Enter. The account is made, and it signs in with its email and password from then on.',
+            scene: DOCS_SCENES.SETUP,
+            mark: DOCS_SCENE_MARKS.SETUP_SUBMIT,
+          },
+          {
+            id: 'sending',
+            title: 'Choose how it sends',
+            text: `Choose ${APP_NAME} with an API key of your account there, or the engine on the server itself. Later skips the step: it is under Settings, Server afterwards.`,
+            scene: DOCS_SCENES.SETUP_SENDING,
+            mark: DOCS_SCENE_MARKS.SERVER_SENDING,
+          },
+        ),
         docsSteps(
           'Enter the setup code. The installer printed it, the link it printed fills it in, and the `owner` command prints both again while the server has no owner.',
           'Name your company, which names the first workspace, and make the account that owns the server: an email and a password.',
@@ -302,7 +330,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
             [
               '`SUPPORT_EMAIL`',
               'None',
-              'Where an answer to the server\'s own mail goes, and where the contact form of the site sends a message',
+              'Where an answer to the server\'s own mail goes',
             ],
             [
               '`TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`',

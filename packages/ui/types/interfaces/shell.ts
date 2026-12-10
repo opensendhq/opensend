@@ -181,6 +181,7 @@ export interface PropertyListItem {
   value: ReactNode
   copy?: string
   mono?: boolean
+  field?: boolean
 }
 
 export interface PropertyListProps {

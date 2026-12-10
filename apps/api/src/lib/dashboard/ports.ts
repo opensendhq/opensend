@@ -1,5 +1,6 @@
 import { APP_PATHS } from '#api/constants/app-paths'
 import { TRAILING_SLASHES } from '#api/constants/generals'
+import { PRODUCT_SITE_URL } from '#api/constants/product-config'
 import {
   DASHBOARD_AUTH_ON,
   DASHBOARD_HASH,
@@ -98,6 +99,7 @@ export const dashboardPorts = (): DashboardPorts => ({
   signInUrl: null,
   apiUrl: null,
   appUrl: null,
+  siteUrl: null,
   billing: null,
   model: null,
   sign: () => Promise.resolve(''),
@@ -193,6 +195,11 @@ export const dashboardPortsFor = (env: DashboardEnv, store: DashboardStore): Das
   support: env.SUPPORT_EMAIL?.trim() || null,
   apiUrl: env.API_URL ? env.API_URL.replace(TRAILING_SLASHES, '') : null,
   appUrl: env.APP_URL ? env.APP_URL.replace(TRAILING_SLASHES, '') : null,
+  siteUrl:
+    (env.SITE_URL || (dashboardIsSelfHosted(env) ? PRODUCT_SITE_URL : env.APP_URL))?.replace(
+      TRAILING_SLASHES,
+      '',
+    ) || null,
   billing: polarBilling(env),
   model: askModel(env),
   files: dashboardFilesFor(env),

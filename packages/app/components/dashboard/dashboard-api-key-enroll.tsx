@@ -7,28 +7,26 @@ import {
   DialogTitle,
 } from '@repo/ui/components/dialog'
 import type { DashboardApiKeyEnrollProps } from '@/types/interfaces/dashboard-live'
+import { DashboardApiKeyEnrollFields } from '@/components/dashboard/dashboard-api-key-enroll-fields'
+import {
+  DASHBOARD_API_KEY_ENROLL_DESCRIPTION,
+  DASHBOARD_API_KEY_ENROLL_FRAME,
+  DASHBOARD_API_KEY_ENROLL_SUBMIT,
+  DASHBOARD_API_KEY_ENROLL_TITLE,
+} from '@/constants/dashboard-api-key-copy'
 import { DASHBOARD_IMPORT_KEY_PROBLEM } from '@/constants/dashboard-import'
 import { DASHBOARD_FOREIGN_KEY } from '@repo/api/constants/dashboard'
-import { PasswordInput } from '@repo/ui/components/password-input'
-import { FieldError } from '@repo/ui/components/field'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { useResetOnOpen } from '@repo/ui/hooks/use-reset-on-open'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { Button } from '@repo/ui/components/button'
-import { Notice } from '@repo/ui/components/notice'
-import { Label } from '@repo/ui/components/label'
-import { Input } from '@repo/ui/components/input'
-import { Info } from '@phosphor-icons/react'
 import { toast } from '@repo/ui/lib/toast'
-import { useId, useState } from 'react'
+import { useState } from 'react'
 
 export function DashboardApiKeyEnroll({ open, onOpenChange }: DashboardApiKeyEnrollProps) {
   const api = useDashboard()
   const queryClient = useQueryClient()
-  const nameId = useId()
-  const tokenId = useId()
-  const problemId = useId()
   const [name, setName] = useState('')
   const [token, setToken] = useState('')
   const [problem, setProblem] = useState('')
@@ -68,7 +66,7 @@ export function DashboardApiKeyEnroll({ open, onOpenChange }: DashboardApiKeyEnr
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        frameTitle="API keys"
+        frameTitle={DASHBOARD_API_KEY_ENROLL_FRAME}
         onFormSubmit={submit}
         frameActions={
           <>
@@ -77,52 +75,26 @@ export function DashboardApiKeyEnroll({ open, onOpenChange }: DashboardApiKeyEnr
                 Cancel
               </Button>
             </DialogClose>
-            <Button type="submit" defaultAction disabled={!ready}>
-              Enroll key
+            <Button type="submit" defaultAction data-demo="enroll-key-submit" disabled={!ready}>
+              {DASHBOARD_API_KEY_ENROLL_SUBMIT}
             </Button>
           </>
         }
       >
         <DialogHeader>
-          <DialogTitle>Enroll a Resend key</DialogTitle>
-          <DialogDescription>Programs that hold it keep working here.</DialogDescription>
+          <DialogTitle>{DASHBOARD_API_KEY_ENROLL_TITLE}</DialogTitle>
+          <DialogDescription>{DASHBOARD_API_KEY_ENROLL_DESCRIPTION}</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4">
-          <div className="grid gap-2">
-            <Label htmlFor={nameId}>Name</Label>
-            <Input
-              id={nameId}
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="Billing service"
-              aria-required
-              autoComplete="off"
-            />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor={tokenId}>Key</Label>
-            <PasswordInput
-              id={tokenId}
-              value={token}
-              onChange={(event) => {
-                setToken(event.target.value)
-                setProblem('')
-              }}
-              placeholder="re_..."
-              aria-required
-              aria-invalid={problem ? true : undefined}
-              aria-describedby={problemId}
-              autoComplete="off"
-              spellCheck={false}
-            />
-            <FieldError id={problemId} message={problem} collapse />
-          </div>
-          <Notice icon={Info}>
-            The key is checked with Resend and kept as a hash, with the access it has there. Mail
-            you send with it here leaves from here. The key still works at Resend until you delete
-            it there.
-          </Notice>
-        </div>
+        <DashboardApiKeyEnrollFields
+          name={name}
+          token={token}
+          problem={problem}
+          onName={setName}
+          onToken={(value) => {
+            setToken(value)
+            setProblem('')
+          }}
+        />
       </DialogContent>
     </Dialog>
   )

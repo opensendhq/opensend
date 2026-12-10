@@ -152,6 +152,13 @@ export const DASHBOARD_READ_SCOPES: readonly DashboardScope[] = [
   DASHBOARD_SCOPES.ACCOUNT_READ,
 ]
 
+export const DASHBOARD_UNPAID_SCOPES: readonly DashboardScope[] = [
+  DASHBOARD_SCOPES.ACCOUNT_READ,
+  DASHBOARD_SCOPES.WORKSPACE_READ,
+  DASHBOARD_SCOPES.WORKSPACE_WRITE,
+  DASHBOARD_SCOPES.METHODS_READ,
+]
+
 export const DASHBOARD_ROLE_SCOPES: Record<DashboardMemberRole, readonly DashboardScope[]> = {
   [DASHBOARD_MEMBER_ROLES.OWNER]: DASHBOARD_ALL_SCOPES,
   [DASHBOARD_MEMBER_ROLES.ADMIN]: DASHBOARD_ALL_SCOPES,
@@ -208,6 +215,8 @@ export const DASHBOARD_SEARCH_FIELDS: Record<DashboardCollection, readonly strin
   [DASHBOARD_COLLECTIONS.SANDBOX_RUNS]: [],
   [DASHBOARD_COLLECTIONS.OAUTH_GRANTS]: [],
   [DASHBOARD_COLLECTIONS.TWO_FACTORS]: [],
+  [DASHBOARD_COLLECTIONS.WORKSPACE_ORDERS]: [],
+  [DASHBOARD_COLLECTIONS.NOTICES]: [],
 }
 
 export const DASHBOARD_ERROR_STATUS: Record<DashboardErrorCode, number> = {
@@ -350,7 +359,9 @@ export const DASHBOARD_TEMPLATE_LAYOUT_ORDER: readonly DashboardTemplateLayout[]
 
 export const DASHBOARD_USAGE_FIELD: string = 'usage'
 
-export const DASHBOARD_API_VERSION: string = '1.2.0'
+export const DASHBOARD_PLAN_RENEWS_FIELD: string = 'plan.renewsAt'
+
+export const DASHBOARD_API_VERSION: string = '1.3.0'
 
 export const DASHBOARD_OPENAPI_VERSION: string = '3.1.0'
 
@@ -422,10 +433,10 @@ export const DASHBOARD_SVG_TYPE: string = 'image/svg+xml'
 
 export const DASHBOARD_PNG_TYPE: string = 'image/png'
 
-export const dashboardMcpIcons = (appUrl: string): DashboardServerIcon[] => [
-  { src: `${appUrl}${APP_PATHS.FAVICON_VECTOR}`, mimeType: DASHBOARD_SVG_TYPE, sizes: ['any'] },
-  { src: `${appUrl}${APP_PATHS.BRAND_ICON_SMALL}`, mimeType: DASHBOARD_PNG_TYPE, sizes: ['192x192'] },
-  { src: `${appUrl}${APP_PATHS.BRAND_ICON}`, mimeType: DASHBOARD_PNG_TYPE, sizes: ['512x512'] },
+export const dashboardMcpIcons = (siteUrl: string): DashboardServerIcon[] => [
+  { src: `${siteUrl}${APP_PATHS.FAVICON_VECTOR}`, mimeType: DASHBOARD_SVG_TYPE, sizes: ['any'] },
+  { src: `${siteUrl}${APP_PATHS.BRAND_ICON_SMALL}`, mimeType: DASHBOARD_PNG_TYPE, sizes: ['192x192'] },
+  { src: `${siteUrl}${APP_PATHS.BRAND_ICON}`, mimeType: DASHBOARD_PNG_TYPE, sizes: ['512x512'] },
 ]
 
 export const DASHBOARD_MCP_NOTIFICATION_PREFIX: string = 'notifications/'
@@ -476,6 +487,12 @@ export const DASHBOARD_SERVER_LIMIT_MAX: number = 999_999_999_999_999
 export const DASHBOARD_INVITATION_DAYS: number = 7
 
 export const DASHBOARD_WORKSPACE_HEADER: string = 'x-workspace'
+
+export const DASHBOARD_WORKSPACE_PARAM: string = 'workspace'
+
+export const DASHBOARD_WORKSPACE_PAID_PARAM: string = 'paid'
+
+export const DASHBOARD_ORDER_USER_FIELD: string = 'userId'
 
 export const DASHBOARD_ORIGIN_HEADER: string = 'origin'
 

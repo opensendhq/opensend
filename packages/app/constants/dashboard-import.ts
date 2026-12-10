@@ -24,6 +24,29 @@ export const DASHBOARD_IMPORT_LABELS: Record<DashboardImportResource, string> = 
   [DASHBOARD_IMPORT_RESOURCES.EVENTS]: 'Events',
 }
 
+export const DASHBOARD_IMPORT_TITLE: string = 'Bring over a Resend account'
+
+export const DASHBOARD_IMPORT_DESCRIPTION: string = 'Domains, contacts, templates and more.'
+
+export const DASHBOARD_IMPORT_KEY_LABEL: string = 'Resend API key'
+
+export const DASHBOARD_IMPORT_KEY_PLACEHOLDER: string = 're_...'
+
+export const DASHBOARD_IMPORT_LOOK: string = 'See what is there'
+
+export const DASHBOARD_IMPORT_LOOK_AGAIN: string = 'Look again'
+
+export const DASHBOARD_IMPORT_READY_LABEL: string = 'Ready'
+
+export const DASHBOARD_IMPORT_READY_VALUE: string =
+  'Nothing arrives in a state that sends. You can run it again later.'
+
+export const DASHBOARD_IMPORT_START: string = 'Start import'
+
+export const DASHBOARD_IMPORT_EARLIER_TITLE: string = 'Earlier imports'
+
+export const DASHBOARD_IMPORT_EARLIER_DESCRIPTION: string = 'Each with its report.'
+
 export const DASHBOARD_IMPORT_WAITING: string = 'Waiting'
 
 export const DASHBOARD_IMPORT_NOTHING: string = 'Nothing brought over'

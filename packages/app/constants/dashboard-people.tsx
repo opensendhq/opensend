@@ -361,5 +361,5 @@ export const dashboardPersonFacts = (contact: DashboardApiContact): PropertyList
     label: 'Unsubscribed',
     value: contact.unsubscribedAt ? dashboardMoment(contact.unsubscribedAt) : 'No',
   },
-  { id: 'id', label: 'Id', value: contact.id, copy: contact.id },
+  { id: 'id', label: 'Contact ID', value: contact.id, copy: contact.id, field: true },
 ]

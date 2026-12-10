@@ -24,6 +24,14 @@ import {
   dashboardPath,
 } from '@/constants/dashboard'
 import {
+  DASHBOARD_EMAIL_SEND_DESCRIPTION,
+  DASHBOARD_EMAIL_SEND_TITLE,
+  DASHBOARD_EMAILS_DESCRIPTION,
+  DASHBOARD_EMAILS_SEARCH_LABEL,
+  DASHBOARD_EMAILS_SEARCH_PLACEHOLDER,
+} from '@/constants/dashboard-mail-copy'
+import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
+import {
   DASHBOARD_DOMAIN_STATUSES,
   DASHBOARD_EMAIL_STATUSES,
   DASHBOARD_MODES,
@@ -112,14 +120,15 @@ export function DashboardEmails() {
 
   return (
     <ShellPage
-      title="Emails"
-      description="Every message this workspace has sent."
+      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.EMAILS]}
+      description={DASHBOARD_EMAILS_DESCRIPTION}
       contentLabel="Results"
       actions={
         <>
           <DashboardExportMenu exporter={exporter} />
           <DashboardKeyAction
             screen={DASHBOARD_SCREENS.EMAILS}
+            data-demo="send-email"
             onClick={() => setCreating(true)}
           />
         </>
@@ -129,8 +138,8 @@ export function DashboardEmails() {
           <SearchField
             value={rows.query}
             onChange={rows.setQuery}
-            aria-label="Search emails"
-            placeholder="Search by recipient or subject"
+            aria-label={DASHBOARD_EMAILS_SEARCH_LABEL}
+            placeholder={DASHBOARD_EMAILS_SEARCH_PLACEHOLDER}
             className={SEARCH_TOOLBAR_CLASS}
           />
           <DashboardEmailKindFilter value={DASHBOARD_SCREENS.EMAILS} />
@@ -174,8 +183,8 @@ export function DashboardEmails() {
       <DashboardCreateDialog
         open={creating}
         onOpenChange={setCreating}
-        title="Send email"
-        description="One message, now or at a time you set."
+        title={DASHBOARD_EMAIL_SEND_TITLE}
+        description={DASHBOARD_EMAIL_SEND_DESCRIPTION}
         fields={[
           {
             ...DASHBOARD_EMAIL_FROM_FIELD,
@@ -197,7 +206,7 @@ export function DashboardEmails() {
               : field,
           ),
         ]}
-        submitLabel="Send email"
+        submitLabel={DASHBOARD_EMAIL_SEND_TITLE}
         onCreate={async (values, files) =>
           send.mutateAsync({
             from: values.from ?? '',

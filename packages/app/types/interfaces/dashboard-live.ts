@@ -86,6 +86,14 @@ export interface DashboardRemoveDialogProps {
   onConfirm: () => void
 }
 
+export interface DashboardApiKeyEnrollFieldsProps {
+  name: string
+  token: string
+  problem: string
+  onName: (name: string) => void
+  onToken: (token: string) => void
+}
+
 export interface DashboardApiKeyEnrollProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -122,6 +130,10 @@ export interface DashboardUsageGroupView {
   title: string
   description: string
   meters: DashboardSettingsUsageMeter[]
+}
+
+export interface DashboardUsageGroupsProps {
+  groups: DashboardUsageGroupView[]
 }
 
 export interface DashboardUsageView {

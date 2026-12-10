@@ -93,6 +93,8 @@ export const DASHBOARD_COLLECTIONS: DashboardCollections = {
   SANDBOX_RUNS: 'sandbox_runs',
   OAUTH_GRANTS: 'oauth_grants',
   TWO_FACTORS: 'two_factors',
+  WORKSPACE_ORDERS: 'workspace_orders',
+  NOTICES: 'notices',
 }
 
 export const DASHBOARD_MODES: DashboardModes = {
@@ -557,6 +559,7 @@ export const DASHBOARD_REFUSALS: DashboardRefusals = {
   OWNER_STAYS: 'owner_stays',
   WORKSPACE_NAME: 'workspace_name',
   WORKSPACE_PAID: 'workspace_paid',
+  WORKSPACE_LIMIT: 'workspace_limit',
   OWNER_ROLE: 'owner_role',
   DOMAIN_LIMIT: 'domain_limit',
   MEMBER_LIMIT: 'member_limit',

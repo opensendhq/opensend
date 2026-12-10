@@ -32,7 +32,7 @@ export function HomepageHeader() {
           <HomepageGithubButton
             compact
             size="sm"
-            variant="ghost"
+            variant="outline"
             className="max-sm:hidden"
           />
           <Button asChild variant="outline" size="sm" className="max-sm:hidden">

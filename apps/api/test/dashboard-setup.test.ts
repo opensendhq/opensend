@@ -125,6 +125,7 @@ describe('the setup of a new server', () => {
     const workspace = await visitor.call('GET', API_PATHS.DASHBOARD_WORKSPACE)
     expect(workspace.status).toBe(200)
     expect(workspace.body.name).toBe(COMPANY)
+    expect(workspace.body.named).toBe(true)
     const server = await visitor.call('GET', API_PATHS.DASHBOARD_SERVER)
     expect(server.body).toMatchObject({ selfHosted: true, owner: true })
     const members = await visitor.call('GET', API_PATHS.DASHBOARD_MEMBERS)

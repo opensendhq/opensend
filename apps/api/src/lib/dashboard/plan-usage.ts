@@ -1,6 +1,7 @@
 import {
   DASHBOARD_GLOBAL_SCOPE,
   DASHBOARD_SERVER_ROW_ID,
+  DASHBOARD_PLAN_RENEWS_FIELD,
   DASHBOARD_USAGE_FIELD,
 } from '#api/constants/dashboard'
 import {
@@ -12,8 +13,10 @@ import {
   dashboardPlanOffer,
   dashboardUsageReportId,
 } from '#api/constants/dashboard-plans'
+import { DASHBOARD_UNPAID_PLAN } from '#api/constants/dashboard-defaults'
 import { DASHBOARD_COLLECTIONS, DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
 import { refused } from '#api/lib/dashboard/errors'
+import { usageNoticed } from '#api/lib/dashboard/notices'
 import type {
   DashboardCountedEmails,
   DashboardPorts,
@@ -38,7 +41,9 @@ export const extraRateOf = (row: DashboardWorkspaceRow): number | null | undefin
   dashboardPlanOffer(row.plan.id)?.extraEmailCents
 
 export const stopsAtLimit = (row: DashboardWorkspaceRow): boolean =>
-  extraRateOf(row) === null || row.plan.id === DASHBOARD_SELF_HOSTED_PLAN_ID
+  extraRateOf(row) === null ||
+  row.plan.id === DASHBOARD_SELF_HOSTED_PLAN_ID ||
+  row.plan.id === DASHBOARD_UNPAID_PLAN.id
 
 export const withServerLimits = async (
   store: DashboardStore,
@@ -59,15 +64,20 @@ export const periodOf = async (
   row: DashboardWorkspaceRow,
 ): Promise<DashboardWorkspaceRow> => {
   if (now < row.plan.renewsAt) return withServerLimits(store, row)
-  const renewed = await store.put(DASHBOARD_COLLECTIONS.WORKSPACES, {
+  const renewsAt = nextMonthOf(now)
+  const usage = Object.fromEntries(
+    Object.entries(row.usage).filter(([id]) => !DASHBOARD_MONTHLY_USAGE.includes(id)),
+  )
+  await store.adjust(DASHBOARD_COLLECTIONS.WORKSPACES, row.id, row.id, {
+    at: now,
+    set: { [DASHBOARD_PLAN_RENEWS_FIELD]: renewsAt, [DASHBOARD_USAGE_FIELD]: usage },
+  })
+  return withServerLimits(store, {
     ...row,
     updatedAt: now,
-    plan: { ...row.plan, renewsAt: nextMonthOf(now) },
-    usage: Object.fromEntries(
-      Object.entries(row.usage).filter(([id]) => !DASHBOARD_MONTHLY_USAGE.includes(id)),
-    ),
+    plan: { ...row.plan, renewsAt },
+    usage,
   })
-  return withServerLimits(store, renewed)
 }
 
 export const workspaceNow = async (
@@ -138,6 +148,17 @@ export const countEmails = async (
   if (reports.length > 0 && ports.billing) {
     await store.putMany(DASHBOARD_COLLECTIONS.USAGE_REPORTS, reports)
   }
+  const before = row.usage[limitId] ?? 0
+  await usageNoticed(store, ports, {
+    workspace: row,
+    limitId,
+    limit,
+    before,
+    after: before + total,
+    stops: stopsAtLimit(row),
+    rate: extraRateOf(row) ?? null,
+    plan: planNameOf(row),
+  })
 }
 
 export const uncountEmails = async (

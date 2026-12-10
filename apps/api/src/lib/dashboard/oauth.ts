@@ -276,7 +276,7 @@ export const oauthChallenge = (issuer: string, path: string): string =>
 
 export const oauthServerMetadata = (
   issuer: string,
-  appUrl: string | null,
+  siteUrl: string | null,
 ): DashboardOauthServerMetadata => ({
   issuer,
   authorization_endpoint: `${issuer}${API_PATHS.DASHBOARD_OAUTH_AUTHORIZE}`,
@@ -287,7 +287,7 @@ export const oauthServerMetadata = (
   code_challenge_methods_supported: [DASHBOARD_OAUTH_PKCE_METHOD],
   token_endpoint_auth_methods_supported: [DASHBOARD_OAUTH_AUTH_METHOD],
   scopes_supported: [...DASHBOARD_OAUTH_SCOPES],
-  service_documentation: `${appUrl ?? issuer}${DOCS_PATHS.MCP}`,
+  service_documentation: `${siteUrl ?? issuer}${DOCS_PATHS.MCP}`,
 })
 
 export const oauthResourceMetadata = (

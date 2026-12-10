@@ -19,6 +19,15 @@ import {
   dashboardInvitationMade,
   dashboardInvitationRenewed,
 } from '@/constants/dashboard-settings'
+import { DASHBOARD_SETTINGS_TAB_IDS, dashboardSettingsPath } from '@/constants/dashboard'
+import {
+  DASHBOARD_TEAM_FREE_LINE,
+  DASHBOARD_TEAM_INVITE,
+  DASHBOARD_TEAM_MEMBERS_TITLE,
+  DASHBOARD_TEAM_SEARCH_LABEL,
+  DASHBOARD_TEAM_SEARCH_PLACEHOLDER,
+  DASHBOARD_TEAM_SEE_PLANS,
+} from '@/constants/dashboard-list-copy'
 import {
   DASHBOARD_LIST_LIMIT,
   DASHBOARD_LIVE_MS,
@@ -32,7 +41,10 @@ import { DashboardSettingsTeamMemberActions } from '@/components/dashboard/dashb
 import { DashboardSettingsTeamInviteDialog } from '@/components/dashboard/dashboard-settings-team-invite-dialog'
 import type { DashboardAssignableRole } from '@repo/api/types/types/dashboard-sets'
 import { SettingsSection } from '@repo/ui/components/settings/settings-section'
-import { DASHBOARD_MEMBER_STATUSES } from '@repo/api/constants/dashboard-sets'
+import {
+  DASHBOARD_MEMBER_STATUSES,
+  DASHBOARD_PLAN_IDS,
+} from '@repo/api/constants/dashboard-sets'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ConfirmDestructive } from '@repo/ui/components/confirm-destructive'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
@@ -51,6 +63,7 @@ import { Button } from '@repo/ui/components/button'
 import { Badge } from '@repo/ui/components/badge'
 import { toast } from '@repo/ui/lib/toast'
 import { useState } from 'react'
+import { Link } from 'react-router'
 
 export function DashboardSettingsTeam() {
   const api = useDashboard()
@@ -82,6 +95,8 @@ export function DashboardSettingsTeam() {
     .filter((person) => person.status === DASHBOARD_MEMBER_STATUSES.INVITED)
     .map(invitationRowOf)
   const seats = workspace.data?.limits.find((limit) => limit.id === DASHBOARD_MEMBERS_LIMIT_ID)
+  const alone = workspace.data?.plan.id === DASHBOARD_PLAN_IDS.FREE
+  const full = seats !== undefined && seats.used >= seats.limit
 
   const needle = query.trim().toLowerCase()
   const shown = members.filter(
@@ -202,25 +217,43 @@ export function DashboardSettingsTeam() {
     <div className="flex flex-col gap-8">
       <div>
         <SectionHeading
-          title="Members"
+          title={DASHBOARD_TEAM_MEMBERS_TITLE}
           description={
-            seats
-              ? `${seats.used} of the ${seats.limit} seats on this plan are taken.`
-              : DASHBOARD_SETTINGS_SEATS_UNKNOWN
+            alone
+              ? DASHBOARD_TEAM_FREE_LINE
+              : seats
+                ? `${seats.used} of the ${seats.limit} seats on this plan are taken.`
+                : DASHBOARD_SETTINGS_SEATS_UNKNOWN
           }
           action={
-            <Button type="button" data-demo="invite" onClick={() => setInviting(true)}>
-              <UserPlus />
-              Invite
-            </Button>
+            alone ? (
+              <Button asChild variant="outline">
+                <Link
+                  to={dashboardSettingsPath(DASHBOARD_SETTINGS_TAB_IDS.BILLING)}
+                  className="no-underline"
+                >
+                  {DASHBOARD_TEAM_SEE_PLANS}
+                </Link>
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                data-demo="invite"
+                disabled={full}
+                onClick={() => setInviting(true)}
+              >
+                <UserPlus />
+                {DASHBOARD_TEAM_INVITE}
+              </Button>
+            )
           }
         />
         <SearchField
           value={query}
           onChange={setQuery}
           shortcut={false}
-          aria-label="Search members"
-          placeholder="Search by name or email"
+          aria-label={DASHBOARD_TEAM_SEARCH_LABEL}
+          placeholder={DASHBOARD_TEAM_SEARCH_PLACEHOLDER}
           className="mb-3 w-full sm:w-72"
         />
         <DataTable
@@ -316,7 +349,9 @@ export function DashboardSettingsTeam() {
           empty={{
             title: 'No pending invitations',
             description: 'Invited people wait here.',
-            action: { label: 'Invite someone', onClick: () => setInviting(true) },
+            ...(alone || full
+              ? {}
+              : { action: { label: 'Invite someone', onClick: () => setInviting(true) } }),
           }}
         />
       </div>

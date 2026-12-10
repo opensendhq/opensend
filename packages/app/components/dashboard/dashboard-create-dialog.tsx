@@ -1,22 +1,15 @@
-import { DashboardCreateFieldRow } from '@/components/dashboard/dashboard-create-field'
+import { DashboardCreateFields } from '@/components/dashboard/dashboard-create-fields'
 import {
   DASHBOARD_CREATE_CANCEL,
   DASHBOARD_FIELD_KINDS,
   DASHBOARD_FIELD_NONE,
-  DASHBOARD_MORE_FIELDS_LABEL,
 } from '@/constants/dashboard-lists'
 import type {
   DashboardCreateDialogProps,
   DashboardCreateField,
 } from '@/types/interfaces/dashboard-lists'
 import type { DashboardCreateFiles, DashboardCreateValues } from '@/types/types/dashboard-lists'
-import { CaretDown } from '@phosphor-icons/react'
 import { Button } from '@repo/ui/components/button'
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@repo/ui/components/collapsible'
 import {
   Dialog,
   DialogClose,
@@ -26,7 +19,7 @@ import {
   DialogTitle,
 } from '@repo/ui/components/dialog'
 import { useResetOnOpen } from '@repo/ui/hooks/use-reset-on-open'
-import { useId, useState } from 'react'
+import { useState } from 'react'
 
 export function DashboardCreateDialog({
   open,
@@ -37,7 +30,6 @@ export function DashboardCreateDialog({
   submitLabel,
   onCreate,
 }: DashboardCreateDialogProps) {
-  const formId = useId()
   const [values, setValues] = useState<DashboardCreateValues>({})
   const [files, setFiles] = useState<DashboardCreateFiles>({})
   const [busy, setBusy] = useState(false)
@@ -78,19 +70,6 @@ export function DashboardCreateDialog({
     }
   }
 
-  const rowOf = (field: DashboardCreateField) => (
-    <DashboardCreateFieldRow
-      key={field.id}
-      field={{ ...field, required: needed(field) }}
-      inputId={`${formId}-${field.id}`}
-      value={valueOf(field)}
-      files={files[field.id] ?? []}
-      onChange={(value) => setValues((current) => ({ ...current, [field.id]: value }))}
-      onFiles={(next) => setFiles((current) => ({ ...current, [field.id]: next }))}
-    />
-  )
-  const more = fields.filter((field) => field.more)
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -118,28 +97,13 @@ export function DashboardCreateDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4">
-          {fields.filter((field) => !field.more).map(rowOf)}
-          {more.length > 0 ? (
-            <Collapsible className="grid gap-4">
-              <CollapsibleTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  data-demo="more-fields"
-                  className="group justify-self-start"
-                >
-                  <CaretDown className="transition-hover group-data-[state=open]:rotate-180" />
-                  {DASHBOARD_MORE_FIELDS_LABEL}
-                </Button>
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <div className="grid gap-4">{more.map(rowOf)}</div>
-              </CollapsibleContent>
-            </Collapsible>
-          ) : null}
-        </div>
+        <DashboardCreateFields
+          fields={fields.map((field) => ({ ...field, required: needed(field) }))}
+          valueOf={valueOf}
+          filesOf={(field) => files[field.id] ?? []}
+          onChange={(field, value) => setValues((current) => ({ ...current, [field.id]: value }))}
+          onFiles={(field, next) => setFiles((current) => ({ ...current, [field.id]: next }))}
+        />
       </DialogContent>
     </Dialog>
   )

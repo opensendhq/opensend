@@ -53,7 +53,7 @@ export const DESIGN_SYSTEM_FILTERS_ALL_TIME: TimeFilterValues = {
 
 export const DESIGN_SYSTEM_FILTERS_LOG_LIMIT: TimeRangeLimit = {
   days: 30,
-  note: 'This plan keeps 30 days of logs.',
+  note: 'This sample stops at the last 30 days.',
 }
 
 export const DESIGN_SYSTEM_FILTERS_BOOKING_STATES: DesignSystemFiltersChoice[] = [

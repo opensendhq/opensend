@@ -13,6 +13,10 @@ import type {
   DashboardWorkspaceView,
 } from '#api/types/types/dashboard-views'
 import { DASHBOARD_LIMIT_IDS, DASHBOARD_NAME_MAX } from '#api/constants/dashboard'
+import {
+  DASHBOARD_PICTURE_CONTENT_MAX,
+  DASHBOARD_PICTURE_RULE,
+} from '#api/constants/dashboard-images'
 import { DASHBOARD_SANDBOX_USAGE } from '#api/constants/dashboard-sandbox'
 import {
   DASHBOARD_EXTRA_USAGE,
@@ -29,6 +33,7 @@ import {
 } from '#api/lib/dashboard/plan-usage'
 import { dashboardName, unsubscribePageView, workspaceView } from '#api/lib/dashboard/schemas'
 import { emailAddress } from '#api/lib/dashboard/email-input'
+import { droppedPicture, keptPicture, pictureAddressOf } from '#api/lib/dashboard/pictures'
 import type {
   DashboardContext,
   DashboardCountedEmails,
@@ -84,6 +89,8 @@ export const workspaceViewOf = async (
     id: row.id,
     name: row.name,
     slug: row.slug,
+    image: pictureAddressOf(context.ports, row.image ?? null),
+    named: row.named !== false,
     plan: {
       id: row.plan.id,
       name: planNameOf(row),
@@ -148,17 +155,27 @@ export const updateWorkspace = async (
   input: DashboardWorkspaceUpdateInput,
 ) => {
   const row = await workspaceRowOf(context)
-  const saved = await context.store.put(DASHBOARD_COLLECTIONS.WORKSPACES, {
-    ...row,
-    name: input.name ?? row.name,
-    unsubscribePage: input.unsubscribePage ?? row.unsubscribePage,
-    billingEmail: input.billingEmail ?? row.billingEmail,
-    replyTo: input.replyTo ?? row.replyTo ?? '',
-    hostImages: input.hostImages ?? row.hostImages ?? true,
-    updatedAt: context.ports.now(),
+  const held = row.image ?? null
+  const image =
+    typeof input.image === 'string'
+      ? await keptPicture(context.ports, row.id, input.image)
+      : input.image === null
+        ? null
+        : held
+  await context.store.adjust(DASHBOARD_COLLECTIONS.WORKSPACES, row.id, row.id, {
+    at: context.ports.now(),
+    set: {
+      ...(input.name === undefined ? {} : { name: input.name, named: true }),
+      ...(input.image === undefined ? {} : { image }),
+      ...(input.unsubscribePage === undefined ? {} : { unsubscribePage: input.unsubscribePage }),
+      ...(input.billingEmail === undefined ? {} : { billingEmail: input.billingEmail }),
+      ...(input.replyTo === undefined ? {} : { replyTo: input.replyTo }),
+      ...(input.hostImages === undefined ? {} : { hostImages: input.hostImages }),
+    },
   })
+  await droppedPicture(context.ports, held, image)
   if (input.hostImages === true && row.hostImages === false) await imagesSwept(context)
-  return workspaceViewOf(context, saved)
+  return workspaceViewOf(context, await workspaceRowOf(context))
 }
 
 export const countSent = (
@@ -169,6 +186,14 @@ export const countSent = (
 
 export const workspaceUpdateInput = z.object({
   name: dashboardName.optional().describe('A new name for the workspace.'),
+  image: z
+    .string()
+    .max(DASHBOARD_PICTURE_CONTENT_MAX)
+    .nullable()
+    .optional()
+    .describe(
+      `A new picture for the workspace: ${DASHBOARD_PICTURE_RULE}. \`null\` removes the picture.`,
+    ),
   unsubscribePage: unsubscribePageView
     .optional()
     .describe('How the unsubscribe page should look. Send every field of it.'),
@@ -215,7 +240,7 @@ export const workspaceUpdate = defineDashboardMethod({
   call: DASHBOARD_CALLS.UPDATE,
   title: 'Update workspace',
   description:
-    'Renames the workspace, sets where invoices go, sets the reply address its messages get by default, switches image hosting on or off, or replaces the page a recipient sees after they unsubscribe.',
+    'Renames the workspace, sets or removes its picture, sets where invoices go, sets the reply address its messages get by default, switches image hosting on or off, or replaces the page a recipient sees after they unsubscribe.',
   ask: 'Rename the workspace to Acme Mail.',
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.WORKSPACE_WRITE,

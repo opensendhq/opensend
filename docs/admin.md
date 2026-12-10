@@ -139,9 +139,16 @@ and the rest of `packages/ui` and `packages/app`, imported and never copied.
 | 3333 | The panel | `bun run dev` in `apps/admin` |
 | 4444 | The admin API | `bun run dev:admin` in `apps/api` |
 
-`mprocs` starts both with the product. The admin API uses the product's local database and never
-migrates it: it waits up to a minute for the product API's dev script to do that. Make yourself an
-admin there with `bun run admin:role grant <address> --apply` after signing up to the local product.
+`mprocs` starts both with the product, and starts a pane again when it ends on its own
+(`autorestart` in `mprocs.yaml`); `x` on a pane stops it for good. The admin API uses the product's
+local database and never migrates it. It starts after the product API (`scripts/dev-admin-api.sh`):
+while the API's dev script is running, it waits up to a minute for the API to answer on its port
+and touches the database only then. Two `workerd` processes that open that SQLite file at the same
+moment crash one of them ("database is locked"). The check it had before ran into exactly that: at
+a start it read the applied migrations while the API was applying them, and one of the two lost.
+Started alone, with no API running, it reads the applied migrations once and refuses to start when
+one is missing. Make yourself an admin there with
+`bun run admin:role grant <address> --apply` after signing up to the local product.
 
 The `local` environment of envless holds a mail key, so a local admin sign-in sends a real code to
 the address. With `NEXTMAIL_API_KEY` and `MAIL_FROM` empty and `AUTH_DEV_CODES` on, the panel shows
@@ -167,8 +174,9 @@ https. The panel's Worker holds no secret.
 
 - **Tests.** The admin API's are `apps/api/test/admin-*.test.ts`; they include the whole Worker run
   inside workerd. The panel's are `apps/admin/test/`.
-- **The split check**, `bun run separation:check`: it walks the imports of the four Workers
-  (`opensend-api`, `opensend-api-admin`, `opensend-web`, `opensend-admin`), then builds each one
+- **The split check**, `bun run separation:check`: it walks the imports of the five Workers
+  (`opensend-api`, `opensend-api-admin`, `opensend-web`, `opensend-dashboard`, `opensend-admin`),
+  then builds each one
   with wrangler as a dry run and compares the real bundle with the walk. It fails when a product
   Worker holds admin code, when an admin Worker holds product code beyond the list in
   `SEPARATION_SHARED_WITH_ADMIN` (`scripts/worker-separation/constants.ts`, each file with its

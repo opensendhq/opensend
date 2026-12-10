@@ -187,22 +187,6 @@ type BroadcastsRemoveOutput = {
   /** Always `true`: it is gone for good. */
   deleted: true
 }
-type WorkspaceGetOutputPlan = {
-  /** The id of the plan: `free`, `pro` or `max`, or `self_hosted` on a server a team hosts itself. */
-  id: string
-  /** The name of the plan. */
-  name: string
-  /** When the counts of the current month start again. */
-  renewsAt: string
-  /** How the plan is paid: by the `month` or by the `year`. `null` when nobody pays for it. */
-  interval: 'month' | 'year' | null
-  /** Until when the plan is paid for, or `null`. */
-  paidUntil: string | null
-  /** What every 1,000 emails past a limit cost on this plan, in cents of a US dollar, or `null`. */
-  extraEmailCents: number | null
-  /** Whether sending stops when the emails of the month are used up. */
-  stopsAtLimit: boolean
-}
 type AutomationsTestOutputSteps = {
   /** The id of the step. */
   id: string
@@ -265,6 +249,22 @@ type AutomationsCreateOutputStepStats = {
   yes: number
   /** How many runs took its `no` path. */
   no: number
+}
+type WorkspaceGetOutputPlan = {
+  /** The id of the plan: `free`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan and can do nothing. */
+  id: string
+  /** The name of the plan. */
+  name: string
+  /** When the counts of the current month start again. */
+  renewsAt: string
+  /** How the plan is paid: by the `month` or by the `year`. `null` when nobody pays for it. */
+  interval: 'month' | 'year' | null
+  /** Until when the plan is paid for, or `null`. */
+  paidUntil: string | null
+  /** What every 1,000 emails past a limit cost on this plan, in cents of a US dollar, or `null`. */
+  extraEmailCents: number | null
+  /** Whether sending stops when the emails of the month are used up. */
+  stopsAtLimit: boolean
 }
 type ApiKeysEnrollOutput = {
   object: 'api_key'
@@ -2128,7 +2128,7 @@ export interface OpenSendInputs {
         } | null
     }
     /**
-     * Delete event. Forgets an event and its types. Automations that listen for its name keep listening, what was received stays listed for ninety days, and sending it again defines it again.
+     * Delete event. Forgets an event and its types. Automations that listen for its name keep listening, what was received stays listed, and sending it again defines it again.
      *
      * Calls `DELETE /v1/events/{id}`.
      * @see https://opensend.sh/docs/sdk/events/remove
@@ -2978,7 +2978,7 @@ export interface OpenSendInputs {
      */
     get: Record<string, never>
     /**
-     * Update workspace. Renames the workspace, sets where invoices go, sets the reply address its messages get by default, switches image hosting on or off, or replaces the page a recipient sees after they unsubscribe.
+     * Update workspace. Renames the workspace, sets or removes its picture, sets where invoices go, sets the reply address its messages get by default, switches image hosting on or off, or replaces the page a recipient sees after they unsubscribe.
      *
      * Calls `PATCH /v1/workspace`.
      * @see https://opensend.sh/docs/sdk/workspace/update
@@ -2987,6 +2987,8 @@ export interface OpenSendInputs {
     update: {
       /** A new name for the workspace. */
       name?: string
+      /** A new picture for the workspace: the content of a square WebP file in base64, at most 256 by 256 pixels and 64 KB. `null` removes the picture. */
+      image?: string | null
       /** How the unsubscribe page should look. Send every field of it. */
       unsubscribePage?: WorkspaceGetOutputUnsubscribePage
       /** Where invoices and billing notices should go. */
@@ -4175,7 +4177,7 @@ export interface OpenSendOutputs {
     }
     /** Update event. Changes the types the data of an event has to carry, or clears them. */
     update: EventsCreateOutput
-    /** Delete event. Forgets an event and its types. Automations that listen for its name keep listening, what was received stays listed for ninety days, and sending it again defines it again. */
+    /** Delete event. Forgets an event and its types. Automations that listen for its name keep listening, what was received stays listed, and sending it again defines it again. */
     remove: BroadcastsRemoveOutput
   }
   metrics: {
@@ -4766,6 +4768,10 @@ export interface OpenSendOutputs {
       name: string
       /** The name in lowercase letters, digits and dashes. */
       slug: string
+      /** The address of the picture of the workspace, or `null` when it has none. */
+      image: string | null
+      /** `false` while the workspace still has the name it was given when its owner first signed in. The dashboard asks the owner for a name then. An update that sends a name makes it `true`. */
+      named: boolean
       /** The plan the workspace is on. */
       plan: WorkspaceGetOutputPlan
       /** Every limit of the plan, with how much of it is used. */
@@ -4808,7 +4814,7 @@ export interface OpenSendOutputs {
       /** When the workspace was made. */
       createdAt: string
     }
-    /** Update workspace. Renames the workspace, sets where invoices go, sets the reply address its messages get by default, switches image hosting on or off, or replaces the page a recipient sees after they unsubscribe. */
+    /** Update workspace. Renames the workspace, sets or removes its picture, sets where invoices go, sets the reply address its messages get by default, switches image hosting on or off, or replaces the page a recipient sees after they unsubscribe. */
     update: OpenSendOutputs['workspace']['get']
   }
   members: {
@@ -4871,6 +4877,10 @@ export interface OpenSendOutputs {
           id: string
           /** The name of the workspace. */
           name: string
+          /** The address of the picture of the workspace, or `null` when it has none. */
+          image: string | null
+          /** The id of the plan the workspace is on: `free`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan. */
+          plan: string
           /** The role of the person there, or `null` for an API key. */
           role: 'owner' | 'admin' | 'member' | 'viewer' | null
           /** Whether this is the workspace the request acts in. */

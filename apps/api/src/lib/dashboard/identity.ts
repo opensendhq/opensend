@@ -8,8 +8,11 @@ import {
   DASHBOARD_DEMO_WORKSPACE_ID,
   DASHBOARD_KEY_PREFIXES,
   DASHBOARD_ROLE_SCOPES,
+  DASHBOARD_UNPAID_SCOPES,
   DASHBOARD_WORKSPACE_HEADER,
 } from '#api/constants/dashboard'
+import { DASHBOARD_UNPAID_PLAN } from '#api/constants/dashboard-defaults'
+import { DASHBOARD_PLAN_LOCK } from '#api/constants/dashboard-refusals'
 import { DASHBOARD_TEST_KEY_SCOPES } from '#api/constants/dashboard-sandbox'
 import {
   DASHBOARD_LOCKED_SCOPES,
@@ -72,11 +75,6 @@ const keyActor = async (
   }
 }
 
-const requiresTwoFactor = async (store: DashboardStore, workspaceId: string): Promise<boolean> => {
-  const workspace = await store.get(DASHBOARD_COLLECTIONS.WORKSPACES, workspaceId, workspaceId)
-  return workspace?.requireTwoFactor === true
-}
-
 const sessionActor = async (
   request: Request,
   auth: DashboardAuth,
@@ -100,7 +98,14 @@ const sessionActor = async (
       set: { ...(idle ? { lastActiveAt: now } : {}), ...(drifted ? { twoFactor } : {}) },
     })
   }
-  const locked = twoFactor ? false : await requiresTwoFactor(store, member.workspaceId)
+  const workspace = await store.get(
+    DASHBOARD_COLLECTIONS.WORKSPACES,
+    member.workspaceId,
+    member.workspaceId,
+  )
+  const locked = !twoFactor && workspace?.requireTwoFactor === true
+  const unpaid = !locked && workspace?.plan.id === DASHBOARD_UNPAID_PLAN.id
+  const allowed = DASHBOARD_ROLE_SCOPES[member.role]
   return {
     kind: DASHBOARD_ACTOR_KINDS.SESSION,
     workspaceId: member.workspaceId,
@@ -110,11 +115,19 @@ const sessionActor = async (
     email: user.email,
     image: user.image,
     role: member.role,
-    scopes: locked ? DASHBOARD_LOCKED_SCOPES : DASHBOARD_ROLE_SCOPES[member.role],
+    scopes: locked
+      ? DASHBOARD_LOCKED_SCOPES
+      : unpaid
+        ? allowed.filter((scope) => DASHBOARD_UNPAID_SCOPES.includes(scope))
+        : allowed,
     domainId: null,
     mode: DASHBOARD_MODES.LIVE,
     twoFactor,
-    locked: locked ? DASHBOARD_TWO_FACTOR_LOCK : null,
+    locked: locked
+      ? DASHBOARD_TWO_FACTOR_LOCK
+      : unpaid
+        ? DASHBOARD_PLAN_LOCK
+        : null,
   }
 }
 

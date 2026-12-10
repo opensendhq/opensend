@@ -11,6 +11,10 @@ import {
   DASHBOARD_DELIVERY_EMPTY,
   DASHBOARD_DELIVERY_LIMIT,
 } from '@/constants/dashboard-lists'
+import {
+  DASHBOARD_WEBHOOK_DELIVERIES_CLOSE,
+  DASHBOARD_WEBHOOK_DELIVERIES_TITLE,
+} from '@/constants/dashboard-webhook-copy'
 import type { DashboardWebhookDeliveriesProps } from '@/types/interfaces/dashboard-lists'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
@@ -36,29 +40,31 @@ export function DashboardWebhookDeliveries({ webhook, onClose }: DashboardWebhoo
       }}
     >
       <DialogContent
-        frameTitle="Deliveries"
+        frameTitle={DASHBOARD_WEBHOOK_DELIVERIES_TITLE}
         className="sm:max-w-2xl"
         frameActions={
           <DialogClose asChild>
             <Button type="button" variant="ghost">
-              Close
+              {DASHBOARD_WEBHOOK_DELIVERIES_CLOSE}
             </Button>
           </DialogClose>
         }
       >
         <DialogHeader>
-          <DialogTitle>Deliveries</DialogTitle>
+          <DialogTitle>{DASHBOARD_WEBHOOK_DELIVERIES_TITLE}</DialogTitle>
           <DialogDescription>{webhook?.url ?? ''}</DialogDescription>
         </DialogHeader>
-        <DataTable
-          items={list.data?.data.map(deliveryRowOf)}
-          columns={DASHBOARD_DELIVERY_COLUMNS}
-          itemKey={(row) => row.id}
-          isLoading={list.isPending}
-          isError={list.isError}
-          onRetry={() => void list.refetch()}
-          empty={DASHBOARD_DELIVERY_EMPTY}
-        />
+        <div data-demo="webhook-deliveries">
+          <DataTable
+            items={list.data?.data.map(deliveryRowOf)}
+            columns={DASHBOARD_DELIVERY_COLUMNS}
+            itemKey={(row) => row.id}
+            isLoading={list.isPending}
+            isError={list.isError}
+            onRetry={() => void list.refetch()}
+            empty={DASHBOARD_DELIVERY_EMPTY}
+          />
+        </div>
       </DialogContent>
     </Dialog>
   )

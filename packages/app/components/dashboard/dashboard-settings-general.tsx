@@ -1,9 +1,23 @@
+import { DashboardPictureRow } from '@/components/dashboard/dashboard-picture-row'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DashboardSettingsImageHosting } from '@/components/dashboard/dashboard-settings-image-hosting'
 import { DashboardSettingsReplyTo } from '@/components/dashboard/dashboard-settings-reply-to'
 import { DASHBOARD_LOADING_TITLE } from '@/constants/dashboard-live'
+import {
+  DASHBOARD_PICTURE_LABEL,
+  DASHBOARD_PICTURE_NOT_SAVED,
+  DASHBOARD_PICTURE_REMOVED_TITLE,
+  DASHBOARD_PICTURE_SAVED_TITLE,
+  DASHBOARD_WORKSPACE_ID_COPY,
+  DASHBOARD_WORKSPACE_ID_HINT,
+  DASHBOARD_WORKSPACE_ID_LABEL,
+  DASHBOARD_WORKSPACE_PICTURE_HINT,
+  DASHBOARD_WORKSPACE_PICTURE_REMOVED_LINE,
+  DASHBOARD_WORKSPACE_PICTURE_SAVED_LINE,
+} from '@/constants/dashboard-workspace-copy'
 import { DASHBOARD_PATH } from '@/constants/design-system-pages'
 import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
+import { dashboardBase64 } from '@/lib/dashboard-files'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { Trash } from '@phosphor-icons/react'
 import {
@@ -12,8 +26,9 @@ import {
 } from '@repo/api/constants/dashboard-sets'
 import { chooseWorkspace } from '@repo/client/lib/dashboard-workspace'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { DASHBOARD_NAME_MAX } from '@repo/api/constants/dashboard'
 import { Button } from '@repo/ui/components/button'
-import { CopyButton } from '@repo/ui/components/copy-button'
+import { CopyField } from '@repo/ui/components/copy-field'
 import { Input } from '@repo/ui/components/input'
 import { SettingsRow } from '@repo/ui/components/settings/settings-row'
 import { SettingsSection } from '@repo/ui/components/settings/settings-section'
@@ -36,6 +51,7 @@ export function DashboardSettingsGeneral() {
     api.workspace.update.mutationOptions({
       onSuccess: (next) => {
         queryClient.setQueryData(api.workspace.get.queryKey({}), next)
+        void queryClient.invalidateQueries(api.account.get.pathFilter())
         setDraft(null)
         toast.success('Workspace renamed', {
           description: `It is called ${next.name} everywhere now.`,
@@ -44,6 +60,25 @@ export function DashboardSettingsGeneral() {
       onError: dashboardFailed('Workspace not renamed'),
     }),
   )
+
+  const picture = useMutation(
+    api.workspace.update.mutationOptions({
+      onSuccess: (next) => {
+        queryClient.setQueryData(api.workspace.get.queryKey({}), next)
+        void queryClient.invalidateQueries(api.account.get.pathFilter())
+        toast.success(next.image ? DASHBOARD_PICTURE_SAVED_TITLE : DASHBOARD_PICTURE_REMOVED_TITLE, {
+          description: next.image
+            ? DASHBOARD_WORKSPACE_PICTURE_SAVED_LINE
+            : DASHBOARD_WORKSPACE_PICTURE_REMOVED_LINE,
+        })
+      },
+      onError: dashboardFailed(DASHBOARD_PICTURE_NOT_SAVED),
+    }),
+  )
+
+  const upload = async (file: File) => {
+    picture.mutate({ image: dashboardBase64(new Uint8Array(await file.arrayBuffer())) })
+  }
 
   const close = useMutation(
     api.workspace.close.mutationOptions({
@@ -73,12 +108,25 @@ export function DashboardSettingsGeneral() {
         }}
       >
         <SettingsSection title="Workspace">
+          <DashboardPictureRow
+            label={DASHBOARD_PICTURE_LABEL}
+            hint={DASHBOARD_WORKSPACE_PICTURE_HINT}
+            seed={workspace.data?.id ?? ''}
+            name={saved}
+            src={workspace.data?.image ?? null}
+            square
+            busy={picture.isPending}
+            disabled={!workspace.data}
+            onPicked={(file) => void upload(file)}
+            onRemove={() => picture.mutate({ image: null })}
+          />
           <SettingsRow label="Name" hint="Shown in the sidebar and on invoices.">
             <div className="flex max-w-md flex-wrap items-start gap-2">
               <Input
                 value={name}
                 onChange={(event) => setDraft(event.target.value)}
                 disabled={!workspace.data}
+                maxLength={DASHBOARD_NAME_MAX}
                 aria-label="Workspace name"
                 className="min-w-0 flex-1 basis-56"
               />
@@ -87,15 +135,15 @@ export function DashboardSettingsGeneral() {
               </Button>
             </div>
           </SettingsRow>
-          <SettingsRow
-            label="Workspace ID"
-            value={workspace.data?.id ?? DASHBOARD_LOADING_TITLE}
-            action={
-              workspace.data ? (
-                <CopyButton value={workspace.data.id} label="Copy the workspace ID" />
-              ) : undefined
-            }
-          />
+          <SettingsRow label={DASHBOARD_WORKSPACE_ID_LABEL} hint={DASHBOARD_WORKSPACE_ID_HINT}>
+            <CopyField
+              variant="field"
+              value={workspace.data?.id ?? DASHBOARD_LOADING_TITLE}
+              name={DASHBOARD_WORKSPACE_ID_LABEL}
+              copyLabel={DASHBOARD_WORKSPACE_ID_COPY}
+              className="max-w-md"
+            />
+          </SettingsRow>
         </SettingsSection>
       </form>
       <SettingsSection title="Messages">

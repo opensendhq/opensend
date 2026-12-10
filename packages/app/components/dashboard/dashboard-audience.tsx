@@ -39,6 +39,14 @@ import { dashboardActionsColumn } from '@/constants/dashboard-columns'
 import { contactRowOf, dashboardFilterOf } from '@/lib/dashboard-rows'
 import { DASHBOARD_ACTION_KEYS } from '@/constants/dashboard-actions'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import {
+  DASHBOARD_AUDIENCE_DESCRIPTION,
+  DASHBOARD_AUDIENCE_EYEBROW,
+  DASHBOARD_CONTACT_ADD_DESCRIPTION,
+  DASHBOARD_CONTACT_ADD_TITLE,
+  DASHBOARD_CONTACTS_SEARCH_LABEL,
+  DASHBOARD_CONTACTS_SEARCH_PLACEHOLDER,
+} from '@/constants/dashboard-list-copy'
 import { ActionButton } from '@repo/ui/components/action-button'
 import { SearchField } from '@repo/ui/components/search-field'
 import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
@@ -159,7 +167,7 @@ export function DashboardAudience() {
   if (audience.isError) {
     return (
       <DashboardMissing
-        eyebrow="Audience"
+        eyebrow={DASHBOARD_AUDIENCE_EYEBROW}
         description="This audience could not be loaded."
         backHref={dashboardPath(DASHBOARD_SCREENS.AUDIENCES)}
         onRetry={() => void audience.refetch()}
@@ -171,8 +179,8 @@ export function DashboardAudience() {
 
   return (
     <ShellPage
-      eyebrow="Audience"
-      description="The people in this audience."
+      eyebrow={DASHBOARD_AUDIENCE_EYEBROW}
+      description={DASHBOARD_AUDIENCE_DESCRIPTION}
       contentLabel="Contacts"
       title={audience.data?.name ?? DASHBOARD_LOADING_TITLE}
       actions={
@@ -184,9 +192,14 @@ export function DashboardAudience() {
               onSelect={() => setImporting(true)}
             />
           </DashboardExportMenu>
-          <ActionButton size="sm" keys={DASHBOARD_ACTION_KEYS} onClick={() => setCreating(true)}>
+          <ActionButton
+            size="sm"
+            keys={DASHBOARD_ACTION_KEYS}
+            data-demo="add-contact"
+            onClick={() => setCreating(true)}
+          >
             <Plus />
-            Add contact
+            {DASHBOARD_CONTACT_ADD_TITLE}
           </ActionButton>
         </>
       }
@@ -195,8 +208,8 @@ export function DashboardAudience() {
           <SearchField
             value={rows.query}
             onChange={rows.setQuery}
-            aria-label="Search contacts"
-            placeholder="Search by address or name"
+            aria-label={DASHBOARD_CONTACTS_SEARCH_LABEL}
+            placeholder={DASHBOARD_CONTACTS_SEARCH_PLACEHOLDER}
             className={SEARCH_TOOLBAR_CLASS}
           />
           <DashboardFilterSelect
@@ -274,10 +287,10 @@ export function DashboardAudience() {
       <DashboardCreateDialog
         open={creating}
         onOpenChange={setCreating}
-        title="Add contact"
-        description="A new address is subscribed straight away."
+        title={DASHBOARD_CONTACT_ADD_TITLE}
+        description={DASHBOARD_CONTACT_ADD_DESCRIPTION}
         fields={DASHBOARD_CONTACT_FIELDS}
-        submitLabel="Add contact"
+        submitLabel={DASHBOARD_CONTACT_ADD_TITLE}
         onCreate={(values) =>
           add(
             (values.email ?? '').trim().toLowerCase(),

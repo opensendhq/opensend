@@ -30,6 +30,12 @@ import { DashboardPager } from '@/components/dashboard/dashboard-pager'
 import { dashboardFilterOf, templateRowOf } from '@/lib/dashboard-rows'
 import { dashboardActionsColumn } from '@/constants/dashboard-columns'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import {
+  DASHBOARD_TEMPLATES_DESCRIPTION,
+  DASHBOARD_TEMPLATES_SEARCH_LABEL,
+  DASHBOARD_TEMPLATES_SEARCH_PLACEHOLDER,
+} from '@/constants/dashboard-list-copy'
+import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
 import { SearchField } from '@repo/ui/components/search-field'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
 import { DataTable } from '@repo/ui/components/data-table'
@@ -161,14 +167,15 @@ export function DashboardTemplates() {
 
   return (
     <ShellPage
-      title="Templates"
-      description="Reusable layouts for your emails."
+      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.TEMPLATES]}
+      description={DASHBOARD_TEMPLATES_DESCRIPTION}
       contentLabel="Results"
       actions={
         <>
           <DashboardExportMenu exporter={exporter} />
           <DashboardKeyAction
             screen={DASHBOARD_SCREENS.TEMPLATES}
+            data-demo="new-template"
             onClick={() => setCreating(true)}
           />
         </>
@@ -178,8 +185,8 @@ export function DashboardTemplates() {
           <SearchField
             value={paging.query}
             onChange={paging.setQuery}
-            aria-label="Search templates"
-            placeholder="Search by name or alias"
+            aria-label={DASHBOARD_TEMPLATES_SEARCH_LABEL}
+            placeholder={DASHBOARD_TEMPLATES_SEARCH_PLACEHOLDER}
             className={SEARCH_TOOLBAR_CLASS}
           />
           <DashboardFilterSelect

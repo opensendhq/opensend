@@ -13,6 +13,11 @@ export interface DashboardAuthorizeChoice {
   description: string
 }
 
+export interface DashboardAuthorizeAccessProps {
+  value: DashboardKeyAccessLevel
+  onValueChange: (value: DashboardKeyAccessLevel) => void
+}
+
 export interface DashboardAuthorizeState {
   loading: boolean
   unreachable: boolean

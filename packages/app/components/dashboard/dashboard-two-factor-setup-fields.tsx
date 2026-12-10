@@ -17,7 +17,7 @@ export function DashboardTwoFactorSetupFields({
   if (!state.setup) return null
 
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-5" data-demo="two-factor-setup">
       <div
         className={cn(
           'flex flex-col items-center gap-4',

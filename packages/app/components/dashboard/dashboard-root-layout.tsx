@@ -4,11 +4,9 @@ import {
   DASHBOARD_THEME_DARK_COLOR,
   DASHBOARD_THEME_LIGHT_COLOR,
 } from '@/constants/dashboard-root'
-import { warmSitePage } from '@/lib/site-page-warm'
 import { DashboardProviders } from '@/providers/dashboard-providers'
 import type { DashboardRootLayoutProps } from '@/types/interfaces/dashboard-root'
 import { getLocale } from '@repo/messages/paraglide/runtime'
-import { LinkPrefetch } from '@repo/ui/components/link-prefetch'
 import { DESIGN_SYSTEM_ATTRIBUTE } from '@repo/ui/constants/design-system'
 import { installGlassTracks } from '@repo/ui/lib/glass-track'
 import { installInputModality } from '@repo/ui/lib/input-modality'
@@ -17,7 +15,7 @@ import { installPreferences } from '@repo/ui/lib/preferences'
 import { useEffect } from 'react'
 import { Links, Meta, Scripts, ScrollRestoration } from 'react-router'
 
-export function DashboardRootLayout({ children }: DashboardRootLayoutProps) {
+export function DashboardRootLayout({ children, tail }: DashboardRootLayoutProps) {
   useEffect(() => {
     document.documentElement.setAttribute(DASHBOARD_HYDRATED_ATTRIBUTE, '')
   }, [])
@@ -51,7 +49,7 @@ export function DashboardRootLayout({ children }: DashboardRootLayoutProps) {
       </head>
       <body className="antialiased">
         <DashboardProviders>{children}</DashboardProviders>
-        <LinkPrefetch onPage={warmSitePage} />
+        {tail}
         <ScrollRestoration />
         <Scripts />
       </body>

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DASHBOARD_DEMO_WORKSPACE_ID } from '#api/constants/dashboard'
+import { DASHBOARD_HOUSEKEEPING } from '#api/constants/dashboard-emails'
 import { demoSeed } from '#api/lib/dashboard/seed'
 import { d1DashboardStore } from '#api/lib/dashboard/store-d1'
 import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
@@ -299,6 +300,51 @@ describe.each(Object.keys(STORES))('the %s store', (kind) => {
     expect(await store.get('throttles', 'global', 'new')).not.toBeNull()
     expect(await store.removeBefore('audiences', 100, 10)).toBe(0)
     expect(await store.get('audiences', 'ws_a', 'aud_old')).not.toBeNull()
+  })
+
+  test('keeps every log however old it is: a webhook delivery and a received event are never removed by age', async () => {
+    const store = STORES[kind]!()
+    await store.put('webhook_deliveries', {
+      id: 'evt_old:wh_1',
+      workspaceId: 'ws_a',
+      createdAt: 10,
+      updatedAt: 10,
+      webhookId: 'wh_1',
+      eventId: 'evt_old',
+      type: 'email.delivered',
+      body: '{}',
+      state: 'delivered',
+      attempts: 1,
+      status: 200,
+      error: '',
+      nextAttemptAt: null,
+      lastAttemptAt: 10,
+    })
+    await store.put('event_logs', {
+      id: 'rcp_old',
+      workspaceId: 'ws_a',
+      createdAt: 10,
+      updatedAt: 10,
+      eventId: 'evt_old',
+      name: 'order.paid',
+      email: 'ada@example.com',
+      contactId: null,
+      data: {},
+      started: 0,
+      resumed: 0,
+      exited: 0,
+    })
+    expect(await store.removeBefore('webhook_deliveries', 100, 10)).toBe(0)
+    expect(await store.removeBefore('event_logs', 100, 10)).toBe(0)
+    expect(await store.get('webhook_deliveries', 'ws_a', 'evt_old:wh_1')).not.toBeNull()
+    expect(await store.get('event_logs', 'ws_a', 'rcp_old')).not.toBeNull()
+    expect(DASHBOARD_HOUSEKEEPING.map((rule) => rule.collection).toSorted()).toEqual([
+      'idempotency',
+      'notices',
+      'platform_events',
+      'throttles',
+      'usage_reports',
+    ])
   })
 
   test('adds a row only when nothing has its id yet', async () => {
@@ -638,13 +684,13 @@ describe('the d1 store alone', () => {
     expect(onward.map((step) => step.detail).join(' ')).not.toContain('TEMP B-TREE')
     const cleanup = db.raw
       .query(
-        "EXPLAIN QUERY PLAN SELECT rowid FROM dashboard_rows WHERE collection IN ('idempotency', 'throttles', 'platform_events', 'webhook_deliveries', 'event_logs', 'usage_reports') AND collection = ? AND created_at < ? LIMIT ?",
+        "EXPLAIN QUERY PLAN SELECT rowid FROM dashboard_rows WHERE collection IN ('idempotency', 'throttles', 'platform_events', 'webhook_deliveries', 'event_logs', 'usage_reports', 'notices') AND collection = ? AND created_at < ? LIMIT ?",
       )
-      .all('event_logs', 5, 10) as { detail: string }[]
+      .all('usage_reports', 5, 10) as { detail: string }[]
     expect(cleanup.map((step) => step.detail).join(' ')).toContain('dashboard_rows_age')
     const due = db.raw
       .query(
-        "EXPLAIN QUERY PLAN SELECT rowid FROM dashboard_rows WHERE collection IN ('automation_states', 'automation_runs', 'usage_reports', 'imports', 'images') AND collection = ? AND json_extract(data, '$.dueAt') <= ? ORDER BY json_extract(data, '$.dueAt') ASC LIMIT ?",
+        "EXPLAIN QUERY PLAN SELECT rowid FROM dashboard_rows WHERE collection IN ('automation_states', 'automation_runs', 'usage_reports', 'imports', 'images', 'sandbox_runs', 'notices') AND collection = ? AND json_extract(data, '$.dueAt') <= ? ORDER BY json_extract(data, '$.dueAt') ASC LIMIT ?",
       )
       .all('automation_runs', 5, 10) as { detail: string }[]
     expect(due.map((step) => step.detail).join(' ')).toContain('dashboard_rows_due')

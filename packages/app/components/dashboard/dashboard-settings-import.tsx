@@ -1,10 +1,21 @@
 import {
   DASHBOARD_IMPORT_ACTIVE,
+  DASHBOARD_IMPORT_DESCRIPTION,
+  DASHBOARD_IMPORT_EARLIER_DESCRIPTION,
+  DASHBOARD_IMPORT_EARLIER_TITLE,
   DASHBOARD_IMPORT_KEY_HINT,
+  DASHBOARD_IMPORT_KEY_LABEL,
+  DASHBOARD_IMPORT_KEY_PLACEHOLDER,
   DASHBOARD_IMPORT_KEY_PROBLEM,
   DASHBOARD_IMPORT_LIST_LIMIT,
+  DASHBOARD_IMPORT_LOOK,
+  DASHBOARD_IMPORT_LOOK_AGAIN,
   DASHBOARD_IMPORT_POLL_MS,
+  DASHBOARD_IMPORT_READY_LABEL,
+  DASHBOARD_IMPORT_READY_VALUE,
+  DASHBOARD_IMPORT_START,
   DASHBOARD_IMPORT_STATUS_DETAILS,
+  DASHBOARD_IMPORT_TITLE,
   dashboardImportTotal,
 } from '@/constants/dashboard-import'
 import type {
@@ -167,10 +178,10 @@ export function DashboardSettingsImport() {
 
       {busy ? null : (
         <SettingsSection
-          title="Bring over a Resend account"
-          description="Domains, contacts, templates and more."
+          title={DASHBOARD_IMPORT_TITLE}
+          description={DASHBOARD_IMPORT_DESCRIPTION}
         >
-          <SettingsRow label="Resend API key" hint={DASHBOARD_IMPORT_KEY_HINT}>
+          <SettingsRow label={DASHBOARD_IMPORT_KEY_LABEL} hint={DASHBOARD_IMPORT_KEY_HINT}>
             <form
               noValidate
               className="flex flex-wrap items-start gap-2"
@@ -187,8 +198,8 @@ export function DashboardSettingsImport() {
                     setInventory(null)
                     setProblem('')
                   }}
-                  placeholder="re_..."
-                  aria-label="Resend API key"
+                  placeholder={DASHBOARD_IMPORT_KEY_PLACEHOLDER}
+                  aria-label={DASHBOARD_IMPORT_KEY_LABEL}
                   aria-invalid={problem ? true : undefined}
                   aria-describedby={problemId}
                   autoComplete="off"
@@ -196,8 +207,13 @@ export function DashboardSettingsImport() {
                 />
                 <FieldError id={problemId} message={problem} collapse />
               </div>
-              <Button type="submit" variant="outline" disabled={!secret || inspect.isPending}>
-                {inventory ? 'Look again' : 'See what is there'}
+              <Button
+                type="submit"
+                variant="outline"
+                data-demo="import-look"
+                disabled={!secret || inspect.isPending}
+              >
+                {inventory ? DASHBOARD_IMPORT_LOOK_AGAIN : DASHBOARD_IMPORT_LOOK}
               </Button>
             </form>
           </SettingsRow>
@@ -205,15 +221,16 @@ export function DashboardSettingsImport() {
             <>
               <DashboardImportPick inventory={inventory} picked={picked} onPick={pick} />
               <SettingsRow
-                label="Ready"
-                value="Nothing arrives in a state that sends. You can run it again later."
+                label={DASHBOARD_IMPORT_READY_LABEL}
+                value={DASHBOARD_IMPORT_READY_VALUE}
                 action={
                   <Button
                     type="button"
+                    data-demo="import-start"
                     disabled={picked.length === 0 || create.isPending}
                     onClick={start}
                   >
-                    Start import
+                    {DASHBOARD_IMPORT_START}
                   </Button>
                 }
               />
@@ -223,7 +240,10 @@ export function DashboardSettingsImport() {
       )}
 
       {earlier.length > 0 ? (
-        <SettingsSection title="Earlier imports" description="Each with its report.">
+        <SettingsSection
+          title={DASHBOARD_IMPORT_EARLIER_TITLE}
+          description={DASHBOARD_IMPORT_EARLIER_DESCRIPTION}
+        >
           {earlier.map((entry) => (
             <div key={entry.id}>
               <SettingsRow
@@ -244,7 +264,11 @@ export function DashboardSettingsImport() {
                   </Button>
                 }
               />
-              {opened === entry.id ? <DashboardImportReport entry={entry} /> : null}
+              {opened === entry.id ? (
+                <div data-demo="import-report">
+                  <DashboardImportReport entry={entry} />
+                </div>
+              ) : null}
             </div>
           ))}
         </SettingsSection>

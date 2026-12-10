@@ -13,14 +13,18 @@ export function DashboardEmailKindFilter({ value }: DashboardEmailKindFilterProp
   const navigate = useNavigate()
 
   return (
-    <DashboardFilterSelect
-      label={DASHBOARD_EMAIL_KIND_LABEL}
-      value={value}
-      options={DASHBOARD_EMAIL_KINDS}
-      onValueChange={(next) => {
-        const screen = valuesOf(DASHBOARD_SCREENS).find((candidate) => candidate === next)
-        if (screen && screen !== value) void navigate(dashboardPath(screen), { viewTransition: true })
-      }}
-    />
+    <span className="contents" data-demo="email-kind">
+      <DashboardFilterSelect
+        label={DASHBOARD_EMAIL_KIND_LABEL}
+        value={value}
+        options={DASHBOARD_EMAIL_KINDS}
+        onValueChange={(next) => {
+          const screen = valuesOf(DASHBOARD_SCREENS).find((candidate) => candidate === next)
+          if (screen && screen !== value) {
+            void navigate(dashboardPath(screen), { viewTransition: true })
+          }
+        }}
+      />
+    </span>
   )
 }

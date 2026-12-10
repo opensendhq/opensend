@@ -838,20 +838,20 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
   })
 
   test('links each operation to its page, its SDK call, its tool and its command', async () => {
-    const { call } = appWith(undefined, { appUrl: 'https://app.opensend.test' })
+    const { call } = appWith(undefined, { appUrl: 'https://app.opensend.test', siteUrl: 'https://opensend.test' })
     const document = (await call(CLOSED, 'GET', API_PATHS.DASHBOARD_OPENAPI)).body
-    expect(document.externalDocs.url).toBe('https://app.opensend.test/docs/api')
+    expect(document.externalDocs.url).toBe('https://opensend.test/docs/api')
     const operations = Object.values(document.paths).flatMap((verbs: any) => Object.values(verbs)) as any[]
     const byName = new Map(operations.map((operation) => [operation.operationId, operation]))
     for (const method of dashboardMethods()) {
       const resource = method.namespace.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
       expect({ name: method.name, docs: byName.get(method.name).externalDocs }).toEqual({
         name: method.name,
-        docs: { url: `https://app.opensend.test/docs/api/${resource}/${method.call}` },
+        docs: { url: `https://opensend.test/docs/api/${resource}/${method.call}` },
       })
     }
     expect(byName.get('contactProperties.create').externalDocs.url).toBe(
-      'https://app.opensend.test/docs/api/contact-properties/create',
+      'https://opensend.test/docs/api/contact-properties/create',
     )
 
     const sdk = operations.filter((operation) => operation['x-sdk'])
@@ -1170,7 +1170,7 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
     })
     expect(tools.filter((tool) => !tool.annotations.readOnlyHint)).toHaveLength(Object.keys(changes).length)
 
-    const { call, app } = appWith(undefined, { appUrl: 'https://app.opensend.test' })
+    const { call, app } = appWith(undefined, { appUrl: 'https://app.opensend.test', siteUrl: 'https://opensend.test' })
     const document = (await call(DEMO, 'GET', API_PATHS.DASHBOARD_OPENAPI)).body
     const patterns: string[] = []
     const collect = (value: unknown): void => {
@@ -1207,14 +1207,14 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
       )
     const hello = (await (await sent({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25' } })).json()) as any
     expect(hello.result.protocolVersion).toBe('2025-11-25')
-    expect(hello.result.serverInfo.websiteUrl).toBe('https://app.opensend.test')
-    expect(hello.result.serverInfo.icons[0]).toEqual({ src: 'https://app.opensend.test/favicon.svg', mimeType: 'image/svg+xml', sizes: ['any'] })
+    expect(hello.result.serverInfo.websiteUrl).toBe('https://opensend.test')
+    expect(hello.result.serverInfo.icons[0]).toEqual({ src: 'https://opensend.test/favicon.svg', mimeType: 'image/svg+xml', sizes: ['any'] })
     const listed = (await (await sent({ jsonrpc: '2.0', id: 4, method: 'tools/list' })).json()) as any
     expect(listed.result.tools.find((tool: any) => tool.name === 'api_keys_create')._meta).toEqual({
       'opensend/method': 'apiKeys.create',
       'opensend/effect': 'write',
       'opensend/http': 'POST /v1/api-keys',
-      'opensend/docs': 'https://app.opensend.test/docs/mcp/api-keys/create',
+      'opensend/docs': 'https://opensend.test/docs/mcp/api-keys/create',
     })
     const unknown = await sent({ jsonrpc: '2.0', id: 2, method: 'ping' }, { 'mcp-protocol-version': '1900-01-01' })
     expect(unknown.status).toBe(400)

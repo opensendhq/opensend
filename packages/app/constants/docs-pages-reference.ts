@@ -18,7 +18,10 @@ import {
   docsTable,
   docsText,
   docsView,
+  docsWalkthrough,
 } from '@/constants/docs'
+import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
+import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import {
   DASHBOARD_BODY_MAX,
   DASHBOARD_MCP_BATCH_MAX,
@@ -35,8 +38,10 @@ import {
   DASHBOARD_RECIPIENTS_MAX,
   DASHBOARD_REQUEST_ID_HEADER,
   DASHBOARD_SEARCH_MAX,
+  DASHBOARD_TEMPLATE_VERSIONS_MAX,
   DASHBOARD_TEXT_MAX,
 } from '@repo/api/constants/dashboard'
+import { DASHBOARD_CHATS_KEPT } from '@repo/api/constants/dashboard-ask'
 import {
   DASHBOARD_ATTACHMENTS_MAX,
   DASHBOARD_BATCH_MAX,
@@ -51,6 +56,7 @@ import {
 } from '@repo/api/constants/product-config'
 import { DOCS_HOOK_TIMEOUT_SECONDS, DOCS_RETRY_TRIES } from '@/constants/docs-pages-guides'
 import { DASHBOARD_HTTP_METHODS, DASHBOARD_ID_PREFIXES } from '@repo/api/constants/dashboard-sets'
+import { DASHBOARD_PROPERTY_ID_PREFIX } from '@repo/api/constants/dashboard-people'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import type { DocsPage } from '@/types/interfaces/docs'
@@ -103,18 +109,29 @@ export const DOCS_ID_PREFIX_ROWS: string[][] = [
   ['Received email', DASHBOARD_ID_PREFIXES.INBOUND],
   ['Domain', DASHBOARD_ID_PREFIXES.DOMAIN],
   ['Template', DASHBOARD_ID_PREFIXES.TEMPLATE],
+  ['Image', DASHBOARD_ID_PREFIXES.IMAGE],
   ['Broadcast', DASHBOARD_ID_PREFIXES.BROADCAST],
   ['Audience', DASHBOARD_ID_PREFIXES.AUDIENCE],
   ['Contact', DASHBOARD_ID_PREFIXES.CONTACT],
+  ['Contact property', DASHBOARD_PROPERTY_ID_PREFIX],
+  ['Topic', DASHBOARD_ID_PREFIXES.TOPIC],
   ['Automation', DASHBOARD_ID_PREFIXES.AUTOMATION],
+  ['Run', DASHBOARD_ID_PREFIXES.RUN],
   ['Webhook', DASHBOARD_ID_PREFIXES.WEBHOOK],
   ['Webhook event', DASHBOARD_ID_PREFIXES.EVENT],
   ['API key', DASHBOARD_ID_PREFIXES.API_KEY],
+  ['Import', DASHBOARD_ID_PREFIXES.IMPORT],
   ['Log entry', DASHBOARD_ID_PREFIXES.LOG],
   ['Member', DASHBOARD_ID_PREFIXES.MEMBER],
   ['Workspace', DASHBOARD_ID_PREFIXES.WORKSPACE],
   ['Request', DASHBOARD_ID_PREFIXES.REQUEST],
 ].map(([what = '', prefix = '']) => [what, `\`${prefix}_\``])
+
+export const DOCS_PERSON_ONLY_CALLS: string = DOCS_INDEX.resources
+  .flatMap((resource) => resource.methods)
+  .filter((method) => method.signedIn)
+  .map((method) => `\`${method.name}\``)
+  .join(', ')
 
 export const DOCS_PAGE_API: DocsPage = {
   slug: 'api',
@@ -287,7 +304,7 @@ export const DOCS_PAGE_SDK: DocsPage = {
           [
             [
               '`idempotencyKey`',
-              `Sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header, so a retry sends nothing twice.`,
+              `Sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header, so a retry sends nothing twice. \`emails.send\`, \`emails.batch\` and \`events.send\` take it.`,
             ],
             ['`signal`', 'An `AbortSignal` that gives the call up early.'],
           ],
@@ -302,7 +319,7 @@ export const DOCS_PAGE_SDK: DocsPage = {
       title: 'Errors',
       blocks: [
         docsText(
-          `A call that fails throws \`${DOCS_CLASS}Error\`. Its \`code\` is the one to branch on, \`status\` is the HTTP status, \`message\` says what is wrong, and \`requestId\` finds the request in the logs.`,
+          `A call that fails throws \`${DOCS_CLASS}Error\`. Its \`code\` is the one to branch on, \`type\` is the family the code belongs to, \`status\` is the HTTP status, \`message\` says what is wrong, and \`requestId\` finds the request in the logs. When the API could not be reached, \`cause\` holds what failed.`,
         ),
         docsCode(DOCS_TS, DOCS_INDEX.snippets.sdkErrors),
         docsText(
@@ -321,6 +338,19 @@ export const DOCS_PAGE_SDK: DocsPage = {
       blocks: [
         docsText(
           `\`verifyWebhook\` checks the signature of a request to your endpoint and returns the event. <webhooks>Webhooks</webhooks> shows a whole handler. The name of the header, \`${DOCS_INDEX.sdk.signatureHeader}\`, is exported too, as \`${PRODUCT_ENV_PREFIX}_SIGNATURE_HEADER\`.`,
+        ),
+      ],
+    },
+    {
+      id: 'types',
+      title: 'Types',
+      blocks: [
+        docsText(
+          `\`${DOCS_CLASS}Inputs\` and \`${DOCS_CLASS}Outputs\` name the input and the answer of every call, by group and method: \`${DOCS_CLASS}Inputs['emails']['send']\` is what \`emails.send\` takes, and \`${DOCS_CLASS}Outputs['emails']['send']\` is the email it answers with. \`${DOCS_CLASS}\` is the type of a client, \`${DOCS_CLASS}Options\` and \`${DOCS_CLASS}RequestOptions\` are the settings of a client and of one call, and \`${DOCS_CLASS}WebhookEvent\` is what \`verifyWebhook\` returns.`,
+        ),
+        docsList(
+          'The types use the fetch types (`Request`, `Response`, `AbortSignal`). The `DOM` library of TypeScript has them, and so does `@types/node` 20.10 or newer.',
+          `An app that loads both the ES module and the CommonJS build has two \`${DOCS_CLASS}Error\` classes. Check \`error.name === '${DOCS_CLASS}Error'\` there in place of \`instanceof\`.`,
         ),
       ],
     },
@@ -350,7 +380,7 @@ export const DOCS_PAGE_SDK: DocsPage = {
       title: 'Every method',
       blocks: [
         docsText(
-          "The six methods that only a signed-in person may call have no call here: `workspace.close` and `server.update`, and the assistant's `ask.chats`, `ask.chat`, `ask.save` and `ask.forget`.",
+          `The methods that only a signed-in person may call have no call here: ${DOCS_PERSON_ONLY_CALLS}.`,
         ),
         docsView(DOCS_VIEWS.METHODS),
       ],
@@ -389,6 +419,24 @@ export const DOCS_PAGE_MCP: DocsPage = {
         ),
         docsCode(DOCS_BASH, DOCS_MCP_SIGN_IN_COMMAND),
         docsCode(DOCS_JSON, DOCS_MCP_SIGN_IN_CONFIG),
+        docsWalkthrough(
+          'Allow a client in the browser',
+          FEATURE_TONES.VIOLET,
+          {
+            id: 'access',
+            title: 'Choose what it may do',
+            text: 'The browser opens on a page that names the client. Choose whether it may do everything or only send.',
+            scene: DOCS_SCENES.AUTHORIZE_MCP,
+            mark: DOCS_SCENE_MARKS.AUTHORIZE_ACCESS,
+          },
+          {
+            id: 'allow',
+            title: 'Allow it',
+            text: 'Press Allow or Enter. A key is made for the client and handed to it, and you can close the tab.',
+            scene: DOCS_SCENES.AUTHORIZE_MCP,
+            mark: DOCS_SCENE_MARKS.AUTHORIZE_ALLOW,
+          },
+        ),
         docsNote(
           'If your profile page asks programs for your two-factor code, the browser asks for it before you allow the client, and its access lasts one hour. After that the client signs in again by itself, and asks for a new code.',
         ),
@@ -406,7 +454,7 @@ export const DOCS_PAGE_MCP: DocsPage = {
         docsList(
           'It follows the authorization of the MCP spec: a client registers itself, then signs in with an authorization code and PKCE (S256), as a public client with no secret.',
           'The scope is `full` or `sending`, and the person can narrow it on the consent page.',
-          'The token is an API key. It does not expire, so there is no refresh token: revoking it ends it.',
+          'The token is an API key, and there is no refresh token: revoking the key ends it. It does not expire, unless your profile page asks programs for your two-factor code. Then it lasts one hour, the token answer says so in `expires_in`, and the client signs in again.',
           'A request without a key is answered with 401 and a `WWW-Authenticate` header that names the first address of the table.',
         ),
       ],
@@ -465,7 +513,7 @@ export const DOCS_PAGE_MCP: DocsPage = {
       title: 'What is not a tool',
       blocks: [
         docsText(
-          'Three groups of methods are not tools. Closing a workspace is not one, so a mistake of a model cannot wipe one. Changing the settings of a server of your own is not one either: a key belongs to one workspace, and those settings govern them all. And the assistant and its kept chats are not tools, since the assistant is not one of its own tools.',
+          'A few groups of methods are not tools. Making a workspace and closing one are not, so a mistake of a model can neither pile them up nor wipe one. Changing the settings of a server of your own is not one either: a key belongs to one workspace, and those settings govern them all. The two-factor rule of a workspace is not one, so neither a leaked key nor an agent can switch it off or learn who has no second step. Your own name and picture belong to a person, and a key is not one. And the assistant and its kept chats are not tools, since the assistant is not one of its own tools.',
         ),
       ],
     },
@@ -508,6 +556,37 @@ export const DOCS_PAGE_ERRORS: DocsPage = {
           '`type` is the family the code belongs to.',
           `\`requestId\` names the request. It is also in the \`${DASHBOARD_REQUEST_ID_HEADER}\` header.`,
         ),
+      ],
+    },
+    {
+      id: 'logs',
+      title: 'Find a failed request in the dashboard',
+      blocks: [
+        docsText(
+          'Every request a key made is kept in the logs forever, with the reason when it was refused. Choose a step to see its screen.',
+        ),
+        docsWalkthrough(
+          'Find a failed request in the dashboard',
+          FEATURE_TONES.BLUE,
+          {
+            id: 'open',
+            title: 'Open Logs',
+            text: 'Open Logs in the sidebar. Each row is one request with its status. Search by path, or narrow the list by key, status, method and date.',
+            scene: DOCS_SCENES.LOGS,
+            mark: DOCS_SCENE_MARKS.LOGS_LIST,
+          },
+          {
+            id: 'reason',
+            title: 'Read why it failed',
+            text: 'Press a row. The page of the request names the code and the kind of the error, the key that asked and the request id.',
+            scene: DOCS_SCENES.LOG,
+            mark: DOCS_SCENE_MARKS.LOG_REASON,
+          },
+        ),
+        docsText(
+          'A program reads the same list. `outcome` keeps the requests that ended as `client_error` or `server_error`, `keyId` those of one key, `resourceId` those that made or changed one thing, such as an email, and `tool` the MCP calls of one tool.',
+        ),
+        docsExample('logs.list'),
       ],
     },
     {
@@ -583,15 +662,34 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
       blocks: [
         docsView(DOCS_VIEWS.PLANS),
         docsText(
-          'A new domain, member or contact past the number of the plan is refused, with `domain_limit`, `member_limit` or `contact_limit`.',
+          'A new domain, member or contact past the number of the plan is refused, with `domain_limit`, `member_limit` or `contact_limit`. The free plan has one seat, yours, so teammates come with a paid plan.',
+        ),
+        docsText(
+          'One person has one free workspace. Another one is paid for before it exists: `workspace.create` takes the plan to buy and answers with the address of a checkout page, and the workspace is made when the payment arrives. Asking for another workspace without a plan answers `workspace_limit`. When a paid plan is over for good, cancelled or left unpaid, the teammates of the workspace and its open invitations are removed. A renewal that failed and is still being retried removes nobody. Without its plan the workspace goes back to the free plan when its owner has no other free workspace, and otherwise it is locked: a call in it answers `403` with the code `limit_reached` until its owner chooses a plan or closes it. A server of your own sells no plans, so every workspace made on it works at once.',
         ),
         docsList(
           'Emails and API requests are counted by calendar month, in UTC, and the counts start again on the first.',
           'On a plan that stops at its limits, an email, a batch or a broadcast that would pass the number of the month is refused with `email_limit`. An automation that would send pauses itself and says so.',
           'On a plan that charges, sending goes on. Each email past a limit is counted, and the workspace shows the count and what it costs so far as `extra`.',
           'Mail that arrives is never turned away. Past the limit it is still stored, and on a plan that charges it counts as extra.',
+          'The owner and the admins of a workspace get an email when four fifths of a month of one kind of email is used, and again at the limit.',
         ),
         docsExample('workspace.get'),
+        docsWalkthrough(
+          'See what the workspace used in the dashboard',
+          FEATURE_TONES.NEUTRAL,
+          {
+            id: 'usage',
+            title: 'Open the usage',
+            text: 'Open Settings, then Usage. Each line shows what the workspace used this period against what its plan allows, and says so when a limit is near.',
+            scene: DOCS_SCENES.USAGE,
+            mark: DOCS_SCENE_MARKS.USAGE_METERS,
+          },
+        ),
+        docsText(
+          'The plans are data too. `billing.plans` lists them with their prices and marks the one the workspace is on, `billing.checkout` answers with the address of a checkout page for another plan, `billing.portal` with the page where the card and the plan are managed, and `billing.invoices` with what the workspace was charged.',
+        ),
+        docsExample('billing.plans'),
       ],
     },
     {
@@ -610,7 +708,29 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
         docsList(
           `Your endpoint has ${DOCS_HOOK_TIMEOUT_SECONDS} seconds to answer.`,
           `A delivery is tried up to ${DOCS_RETRY_TRIES} times.`,
-          'A delivery is kept for 30 days.',
+          'A delivery is kept forever.',
+        ),
+      ],
+    },
+    {
+      id: 'kept',
+      title: 'How long things are kept',
+      blocks: [
+        docsText(
+          'Logs are kept forever. Nothing in this list is deleted by itself, however old it is: it stays until the workspace is closed.',
+        ),
+        docsList(
+          'Every email you sent or received, with each event that happened to it.',
+          'Every request a key made, in the <refLogs>logs</refLogs>.',
+          'Every delivery to a webhook, with what your endpoint answered.',
+          'Every event your app sent, and every run of an automation with what each step did.',
+        ),
+        docsText('A few things are short-lived on purpose.'),
+        docsList(
+          'An idempotency key is kept for 24 hours.',
+          'The content of an attachment is not kept once the email is sent, and the files of a received email are listed by name, type and size but not stored.',
+          `A template keeps its last ${DASHBOARD_TEMPLATE_VERSIONS_MAX} versions, and the assistant keeps the ${DASHBOARD_CHATS_KEPT} latest chats of each person.`,
+          'The key of a program that signed in with your two-factor code ends after one hour.',
         ),
       ],
     },

@@ -2,10 +2,13 @@ import { DashboardApi } from '@/components/dashboard/dashboard-api'
 import { DashboardApiButton } from '@/components/dashboard/dashboard-api-button'
 import { DashboardAsk } from '@/components/dashboard/dashboard-ask'
 import { DashboardHydrateFallback } from '@/components/dashboard/dashboard-hydrate-fallback'
+import { DashboardPlanGate } from '@/components/dashboard/dashboard-plan-gate'
 import { DashboardSidebar } from '@/components/dashboard/dashboard-sidebar'
 import { DashboardSignedOut } from '@/components/dashboard/dashboard-signed-out'
 import { DashboardStatusBar } from '@/components/dashboard/dashboard-status-bar'
 import { DashboardTwoFactorGate } from '@/components/dashboard/dashboard-two-factor-gate'
+import { DashboardWelcome } from '@/components/dashboard/dashboard-welcome'
+import { DashboardWorkspaceArriving } from '@/components/dashboard/dashboard-workspace-arriving'
 import { SiteOffline } from '@/components/site/site-offline'
 import {
   DESIGN_SYSTEM_COMMAND_HINTS,
@@ -34,6 +37,7 @@ import {
 import { DASHBOARD_SCREEN_LIST } from '@/constants/dashboard-screens'
 import { DASHBOARD_GATE_UNAUTHORIZED } from '@/constants/dashboard-gate'
 import { DASHBOARD_TWO_FACTOR_GATE_KEY } from '@/constants/dashboard-two-factor'
+import { useDashboardArrivingWorkspace } from '@/hooks/use-dashboard-arriving-workspace'
 import { useDashboardSettingsTabs } from '@/hooks/use-dashboard-settings-tabs'
 import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
 import { dashboardSignInPath } from '@/lib/dashboard-session'
@@ -43,6 +47,11 @@ import { dashboardTrailOf } from '@/lib/dashboard-screens'
 import { dashboardWorkspaceGroups } from '@/constants/dashboard-settings-tabs'
 import { dashboardCommands } from '@/lib/design-system-commands'
 import { IconContext } from '@phosphor-icons/react'
+import { DASHBOARD_UNPAID_PLAN } from '@repo/api/constants/dashboard-defaults'
+import {
+  DASHBOARD_ACTOR_KINDS,
+  DASHBOARD_MEMBER_ROLES,
+} from '@repo/api/constants/dashboard-sets'
 import { errorCode, errorData } from '@repo/client/lib/query-errors'
 import { Breadcrumbs } from '@repo/ui/components/breadcrumbs'
 import { CommandMenu } from '@repo/ui/components/command-menu'
@@ -86,6 +95,7 @@ export function DashboardFrame() {
   const toggle = (which: DashboardPanel) => setPanel((open) => (open === which ? null : which))
   const session = useDashboardAsk()
   const workspace = useDashboardWorkspace()
+  const arriving = useDashboardArrivingWorkspace()
   const settingsTabs = useDashboardSettingsTabs()
   const main = useRef<HTMLElement>(null)
   const askButton = useRef<HTMLButtonElement>(null)
@@ -171,6 +181,19 @@ export function DashboardFrame() {
     return <DashboardTwoFactorGate onOpened={() => void workspace.refetch()} />
   }
   if (unreachable) return <SiteOffline onRetry={() => void workspace.refetch()} />
+  if (arriving.waiting && workspace.data) {
+    return <DashboardWorkspaceArriving current={workspace.data.name} onLeave={arriving.dismiss} />
+  }
+  if (workspace.data?.plan.id === DASHBOARD_UNPAID_PLAN.id) {
+    return <DashboardPlanGate workspace={workspace.data} />
+  }
+  if (
+    workspace.data?.named === false &&
+    workspace.data.viewer.kind === DASHBOARD_ACTOR_KINDS.SESSION &&
+    workspace.data.viewer.role === DASHBOARD_MEMBER_ROLES.OWNER
+  ) {
+    return <DashboardWelcome workspace={workspace.data} />
+  }
 
   return (
     <IconContext.Provider value={DESIGN_SYSTEM_ICON_CONTEXT}>

@@ -1,4 +1,4 @@
-import { accountGet } from '#api/lib/dashboard/account'
+import { accountGet, accountUpdate } from '#api/lib/dashboard/account'
 import {
   suppressionsCreate,
   suppressionsList,
@@ -149,6 +149,7 @@ import {
 } from '#api/lib/dashboard/webhooks'
 import { workspaceGet, workspaceUpdate } from '#api/lib/dashboard/workspace'
 import { workspaceClose } from '#api/lib/dashboard/workspace-close'
+import { workspaceCreate } from '#api/lib/dashboard/workspace-create'
 import { workspaceEdit, workspaceInspect } from '#api/lib/dashboard/workspace-security'
 import type { DashboardMethod } from '#api/types/interfaces/dashboard'
 import type { DashboardAskConnect } from '#api/types/types/dashboard-ask'
@@ -288,11 +289,13 @@ const toolMethods: readonly DashboardMethod[] = [...coreMethods, listedMethod(me
 
 const everyMethod: readonly DashboardMethod[] = [
   ...toolMethods,
+  listedMethod(workspaceCreate),
   listedMethod(workspaceClose),
   listedMethod(workspaceInspect),
   listedMethod(workspaceEdit),
   listedMethod(serverUpdate),
   listedMethod(serverInspect),
+  listedMethod(accountUpdate),
   listedMethod(askSend),
   listedMethod(askChats),
   listedMethod(askChat),

@@ -207,7 +207,7 @@ export const DASHBOARD_DOCS_SCOPE_DETAILS: Record<DashboardScope, string> = {
 }
 
 export const DASHBOARD_DOCS_KIND_DETAILS: Record<DashboardErrorCode, string> = {
-  [DASHBOARD_ERROR_CODES.UNAUTHORIZED]: 'No key was sent, or the key is wrong or was revoked.',
+  [DASHBOARD_ERROR_CODES.UNAUTHORIZED]: 'No key was sent, or the key is wrong, expired or was revoked.',
   [DASHBOARD_ERROR_CODES.FORBIDDEN]: 'The key or the person is known but may not do this.',
   [DASHBOARD_ERROR_CODES.NOT_FOUND]: 'Nothing has that id in this workspace.',
   [DASHBOARD_ERROR_CODES.VALIDATION_ERROR]: 'The input is wrong. The message names the field.',

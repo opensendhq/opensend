@@ -22,7 +22,15 @@ import { automationRunHref } from '@/lib/dashboard-automation-text'
 import { DASHBOARD_RESCHEDULE_FIELDS, dashboardMomentOf } from '@/constants/dashboard-lists'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
+import { DashboardEmailEvents } from '@/components/dashboard/dashboard-email-events'
+import { DashboardFactsCard } from '@/components/dashboard/dashboard-facts-card'
 import { DashboardMessageTabs } from '@/components/dashboard/dashboard-message-tabs'
+import {
+  DASHBOARD_EMAIL_CANCEL,
+  DASHBOARD_EMAIL_DESCRIPTION,
+  DASHBOARD_EMAIL_EYEBROW,
+  DASHBOARD_EMAIL_RESCHEDULE,
+} from '@/constants/dashboard-mail-copy'
 import { DASHBOARD_EMAIL_STATUSES, DASHBOARD_MODES } from '@repo/api/constants/dashboard-sets'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DashboardMissing } from '@/components/dashboard/dashboard-missing'
@@ -32,13 +40,10 @@ import {
   DASHBOARD_TEST_EMAIL_LABEL,
   dashboardPath,
 } from '@/constants/dashboard'
-import { SectionHeading } from '@repo/ui/components/section-heading'
 import { emailDetailsOf, emailEventsOf } from '@/lib/dashboard-rows'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
-import { PropertyList } from '@repo/ui/components/property-list'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { dashboardMoment } from '@/lib/dashboard-format'
-import { Timeline } from '@repo/ui/components/timeline'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Button } from '@repo/ui/components/button'
 import { Badge } from '@repo/ui/components/badge'
@@ -104,7 +109,7 @@ export function DashboardEmail() {
   if (email.isError) {
     return (
       <DashboardMissing
-        eyebrow="Email"
+        eyebrow={DASHBOARD_EMAIL_EYEBROW}
         description="This email could not be loaded."
         backHref={dashboardPath(DASHBOARD_SCREENS.EMAILS)}
         onRetry={() => void email.refetch()}
@@ -117,8 +122,8 @@ export function DashboardEmail() {
 
   return (
     <ShellPage
-      eyebrow="Email"
-      description="Content, delivery and events for one message."
+      eyebrow={DASHBOARD_EMAIL_EYEBROW}
+      description={DASHBOARD_EMAIL_DESCRIPTION}
       title={
         <span className="flex flex-wrap items-center gap-3">
           {data?.subject ?? DASHBOARD_LOADING_TITLE}
@@ -164,7 +169,7 @@ export function DashboardEmail() {
                 onClick={() => setMoving(true)}
               >
                 <CalendarBlank />
-                Reschedule
+                {DASHBOARD_EMAIL_RESCHEDULE}
               </Button>
               <Button
                 size="sm"
@@ -174,7 +179,7 @@ export function DashboardEmail() {
                 onClick={() => setCancelling(true)}
               >
                 <Prohibit />
-                Cancel email
+                {DASHBOARD_EMAIL_CANCEL}
               </Button>
             </>
           ) : null}
@@ -207,9 +212,7 @@ export function DashboardEmail() {
       }
     >
       <div className={DASHBOARD_PAGE_STACK_CLASS}>
-        <div className="bg-card rounded-surface border p-6">
-          <PropertyList items={data ? emailDetailsOf(data) : []} />
-        </div>
+        <DashboardFactsCard items={data ? emailDetailsOf(data) : []} />
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
           <DashboardMessageTabs
             subject={data?.subject ?? ''}
@@ -217,12 +220,7 @@ export function DashboardEmail() {
             text={data?.text}
             source={data}
           />
-          <div>
-            <SectionHeading title="Events" description="What happened to this message." />
-            <div className="bg-card rounded-surface border p-5">
-              <Timeline items={data ? emailEventsOf(data).reverse() : []} />
-            </div>
-          </div>
+          <DashboardEmailEvents items={data ? emailEventsOf(data).reverse() : []} />
         </div>
       </div>
       <DashboardCreateDialog
@@ -231,7 +229,7 @@ export function DashboardEmail() {
         title="Reschedule email"
         description="Pick the new time to send it."
         fields={DASHBOARD_RESCHEDULE_FIELDS}
-        submitLabel="Reschedule"
+        submitLabel={DASHBOARD_EMAIL_RESCHEDULE}
         onCreate={(values) =>
           move.mutateAsync({ id, scheduledAt: dashboardMomentOf(values.scheduledAt) ?? '' })
         }
@@ -241,7 +239,7 @@ export function DashboardEmail() {
         onOpenChange={setCancelling}
         title="Cancel this email?"
         description="It is taken off the schedule and never sent."
-        actionLabel="Cancel email"
+        actionLabel={DASHBOARD_EMAIL_CANCEL}
         cancelLabel="Keep it"
         busy={cancel.isPending}
         onConfirm={() => cancel.mutate({ id })}

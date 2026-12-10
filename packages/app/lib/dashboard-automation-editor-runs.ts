@@ -78,5 +78,5 @@ export const editorRunFacts = (run: DashboardApiRun): PropertyListItem[] => [
     : []),
   { id: 'source', label: DASHBOARD_EDITOR_RUN_SOURCE_LABEL, value: run.source, mono: true },
   { id: 'version', label: DASHBOARD_EDITOR_RUN_VERSION_LABEL, value: String(run.version) },
-  { id: 'id', label: DASHBOARD_EDITOR_RUN_ID_LABEL, value: run.id, mono: true, copy: run.id },
+  { id: 'id', label: DASHBOARD_EDITOR_RUN_ID_LABEL, value: run.id, copy: run.id, field: true },
 ]

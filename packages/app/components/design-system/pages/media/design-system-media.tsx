@@ -1,5 +1,6 @@
 import { DesignSystemExample } from '@/components/design-system/design-system-example'
 import { DesignSystemMediaFiles } from '@/components/design-system/pages/media/design-system-media-files'
+import { DesignSystemMediaPictures } from '@/components/design-system/pages/media/design-system-media-pictures'
 import {
   DESIGN_SYSTEM_MEDIA_EMAIL_HTML,
   DESIGN_SYSTEM_MEDIA_EMAIL_SOURCE,
@@ -13,6 +14,7 @@ export function DesignSystemMedia() {
   return (
     <>
       <DesignSystemMediaFiles />
+      <DesignSystemMediaPictures />
       <DesignSystemExample
         title="Email body"
         uses={['email-body-frame']}

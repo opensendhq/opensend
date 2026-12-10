@@ -185,7 +185,7 @@ export function DashboardAutomationRunSheet({
                 </p>
               ) : null}
               <PropertyList items={editorRunFacts(data)} columns={2} />
-              <section>
+              <section data-demo="run-steps">
                 <SectionHeading title={DASHBOARD_EDITOR_RUN_STEPS_TITLE} />
                 <DashboardAutomationRunSteps steps={data.steps} />
               </section>

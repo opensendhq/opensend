@@ -35,6 +35,17 @@ import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
 import { DataTable } from '@repo/ui/components/data-table'
 import { DASHBOARD_SCREENS } from '@/constants/dashboard'
+import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
+import {
+  DASHBOARD_WEBHOOK_ADD_DESCRIPTION,
+  DASHBOARD_WEBHOOK_ADD_TITLE,
+  DASHBOARD_WEBHOOK_SECRET_DESCRIPTION,
+  DASHBOARD_WEBHOOK_SECRET_NOTICE,
+  DASHBOARD_WEBHOOK_SECRET_TITLE,
+  DASHBOARD_WEBHOOKS_DESCRIPTION,
+  DASHBOARD_WEBHOOKS_SEARCH_LABEL,
+  DASHBOARD_WEBHOOKS_SEARCH_PLACEHOLDER,
+} from '@/constants/dashboard-webhook-copy'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { valuesOf } from '@repo/api/constants/sets'
 import { toast } from '@repo/ui/lib/toast'
@@ -124,14 +135,15 @@ export function DashboardWebhooks() {
 
   return (
     <ShellPage
-      title="Webhooks"
-      description="Delivery events posted to your endpoints."
+      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.WEBHOOKS]}
+      description={DASHBOARD_WEBHOOKS_DESCRIPTION}
       contentLabel="Results"
       actions={
         <>
           <DashboardExportMenu exporter={exporter} />
           <DashboardKeyAction
             screen={DASHBOARD_SCREENS.WEBHOOKS}
+            data-demo="add-webhook"
             onClick={() => setCreating(true)}
           />
         </>
@@ -141,8 +153,8 @@ export function DashboardWebhooks() {
           <SearchField
             value={rows.query}
             onChange={rows.setQuery}
-            aria-label="Search webhooks"
-            placeholder="Search by endpoint or event"
+            aria-label={DASHBOARD_WEBHOOKS_SEARCH_LABEL}
+            placeholder={DASHBOARD_WEBHOOKS_SEARCH_PLACEHOLDER}
             className={SEARCH_TOOLBAR_CLASS}
           />
           <DashboardFilterSelect
@@ -218,10 +230,10 @@ export function DashboardWebhooks() {
       <DashboardCreateDialog
         open={creating}
         onOpenChange={setCreating}
-        title="Add webhook"
-        description="We post each event to this address."
+        title={DASHBOARD_WEBHOOK_ADD_TITLE}
+        description={DASHBOARD_WEBHOOK_ADD_DESCRIPTION}
         fields={DASHBOARD_WEBHOOK_FIELDS}
-        submitLabel="Add webhook"
+        submitLabel={DASHBOARD_WEBHOOK_ADD_TITLE}
         onCreate={(values) =>
           create.mutateAsync({
             url: values.url ?? '',
@@ -240,12 +252,12 @@ export function DashboardWebhooks() {
         onOpenChange={(open) => {
           if (!open) setSecret(null)
         }}
-        frameTitle="Webhooks"
-        title="Signing secret"
-        description="Copy it now. It is not shown again."
-        name="Signing secret"
+        frameTitle={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.WEBHOOKS]}
+        title={DASHBOARD_WEBHOOK_SECRET_TITLE}
+        description={DASHBOARD_WEBHOOK_SECRET_DESCRIPTION}
+        name={DASHBOARD_WEBHOOK_SECRET_TITLE}
         value={secret ?? ''}
-        notice="Check each request against this secret, so nobody else can post to your endpoint."
+        notice={DASHBOARD_WEBHOOK_SECRET_NOTICE}
       />
 
       <DashboardRemoveDialog

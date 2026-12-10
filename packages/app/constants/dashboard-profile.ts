@@ -57,3 +57,33 @@ export const DASHBOARD_PROFILE_PASSWORD_WEAK_CODE: string = 'password_weak'
 export const DASHBOARD_PROFILE_PASSWORD_WRONG_CODE: string = 'INVALID_PASSWORD'
 
 export const DASHBOARD_PROFILE_PASSWORD_TOO_MANY_STATUS: number = 429
+
+export const DASHBOARD_PROFILE_ACCOUNT_TITLE: string = 'Account'
+
+export const DASHBOARD_PROFILE_PICTURE_HINT: string =
+  'Shown to your teammates. Any image up to 100 MB: you crop it, and a small copy is kept.'
+
+export const DASHBOARD_PROFILE_PICTURE_SAVED_LINE: string = 'Your teammates see it from now on.'
+
+export const DASHBOARD_PROFILE_PICTURE_REMOVED_LINE: string = 'You are shown with a drawn picture again.'
+
+export const DASHBOARD_PROFILE_NAME_LABEL: string = 'Name'
+
+export const DASHBOARD_PROFILE_NAME_HINT: string = 'How your teammates see you.'
+
+export const DASHBOARD_PROFILE_NAME_FIELD: string = 'Your name'
+
+export const DASHBOARD_PROFILE_NAME_SAVE: string = 'Save'
+
+export const DASHBOARD_PROFILE_NAME_SAVED_TITLE: string = 'Name saved'
+
+export const dashboardProfileNameSavedLine = (name: string): string =>
+  `You are ${name} in every workspace now.`
+
+export const DASHBOARD_PROFILE_NAME_NOT_SAVED: string = 'Name not saved'
+
+export const DASHBOARD_PROFILE_EMAIL_LABEL: string = 'Email'
+
+export const DASHBOARD_PROFILE_EMAIL_HINT: string = 'The address you sign in with. It cannot be changed.'
+
+export const DASHBOARD_PROFILE_EMAIL_COPY: string = 'Copy your email'

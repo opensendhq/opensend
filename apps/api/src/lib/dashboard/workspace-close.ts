@@ -15,9 +15,11 @@ import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { forbidden, refused } from '#api/lib/dashboard/errors'
 import { workspaceRowOf } from '#api/lib/dashboard/workspace'
 import { DASHBOARD_NAME_MAX } from '#api/constants/dashboard'
+import { DASHBOARD_UNPAID_PLAN } from '#api/constants/dashboard-defaults'
 import { everyRow, removedOf } from '#api/lib/dashboard/page'
 import { removeDomain } from '#api/lib/dashboard/domains'
 import { removeImagesOf } from '#api/lib/dashboard/image-rows'
+import { droppedPicture } from '#api/lib/dashboard/pictures'
 import { removedView } from '#api/lib/dashboard/schemas'
 import { API_PATHS } from '#api/constants/api-paths'
 import { z } from 'zod'
@@ -41,14 +43,16 @@ export const closeWorkspace = async (
   }
   const workspace = await workspaceRowOf(context)
   if (input.confirm !== workspace.name.trim()) throw refused(DASHBOARD_REFUSALS.WORKSPACE_NAME)
-  if (workspace.plan.id !== context.ports.starterPlan.id) {
-    throw refused(DASHBOARD_REFUSALS.WORKSPACE_PAID)
-  }
+  const paid =
+    workspace.plan.id !== context.ports.starterPlan.id &&
+    workspace.plan.id !== DASHBOARD_UNPAID_PLAN.id
+  if (paid) throw refused(DASHBOARD_REFUSALS.WORKSPACE_PAID)
   for (const domain of await everyRow(context, DASHBOARD_COLLECTIONS.DOMAINS)) {
     await removeDomain(context, { id: domain.id })
   }
   await context.ports.release?.(workspace.id)
   await removeImagesOf(context.store, context.ports, workspace.id)
+  await droppedPicture(context.ports, workspace.image ?? null, null)
   await context.store.removeWorkspace(workspace.id)
   return removedOf(DASHBOARD_OBJECTS.WORKSPACE, workspace.id)
 }

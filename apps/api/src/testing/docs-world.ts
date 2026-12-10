@@ -335,6 +335,14 @@ const onOwnServer = async (world: DashboardDocsWorld): Promise<void> => {
 const ownerOf = (world: DashboardDocsWorld): DashboardContext => ({
   store: world.store,
   ports: world.ports,
+  people: {
+    updateUser: async (id, changes) => ({
+      id,
+      name: changes.name ?? DASHBOARD_DOCS_PERSON.name,
+      email: DASHBOARD_DOCS_PERSON.email,
+      image: changes.image ?? null,
+    }),
+  },
   actor: {
     kind: DASHBOARD_ACTOR_KINDS.SESSION,
     workspaceId: DASHBOARD_DEMO_WORKSPACE_ID,

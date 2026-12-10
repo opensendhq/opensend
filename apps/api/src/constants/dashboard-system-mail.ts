@@ -1,5 +1,6 @@
 import { DASHBOARD_RESET_LINK_SLOT, DASHBOARD_RESET_MINUTES } from '#api/constants/dashboard-host'
 import { DASHBOARD_CODE_MINUTES } from '#api/constants/dashboard-auth'
+import { DASHBOARD_NOTICE_LETTER_SAMPLES } from '#api/constants/dashboard-notices'
 import { APP_PATHS } from '#api/constants/app-paths'
 import { fillPath } from '#api/constants/paths'
 import { PRODUCT_NAME, PRODUCT_SITE_URL } from '#api/constants/product-config'
@@ -221,6 +222,7 @@ export const DASHBOARD_SYSTEM_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
     },
     label: 'Password reset',
   },
+  ...DASHBOARD_NOTICE_LETTER_SAMPLES,
 ]
 
 export const DASHBOARD_SYSTEM_MAIL_PREVIEW_SUFFIX: string = '.html'

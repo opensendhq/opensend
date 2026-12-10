@@ -5,7 +5,14 @@ import {
   DASHBOARD_ID_PREFIXES,
   DASHBOARD_NAMESPACES,
 } from '#api/constants/dashboard-sets'
-import { IMAGE_FILE_EXTENSIONS, IMAGE_MIME_TYPES, MIB } from '#api/constants/images'
+import {
+  IMAGE_FILE_EXTENSIONS,
+  IMAGE_MIME_TYPES,
+  IMAGE_UPLOAD_KINDS,
+  IMAGE_UPLOAD_PRESETS,
+  KIB,
+  MIB,
+} from '#api/constants/images'
 import type {
   DashboardImageFaults,
   DashboardImageOrigins,
@@ -80,6 +87,21 @@ export const DASHBOARD_IMAGE_ID_SEPARATOR: string = '\n'
 export const DASHBOARD_IMAGE_UPLOAD_MARK: string = `upload${DASHBOARD_IMAGE_ID_SEPARATOR}`
 
 export const DASHBOARD_IMAGE_KEY_SEPARATOR: string = '.'
+
+export const DASHBOARD_PICTURE_MARK: string = `picture${DASHBOARD_IMAGE_ID_SEPARATOR}`
+
+export const DASHBOARD_PICTURE_EDGE_MAX: number =
+  IMAGE_UPLOAD_PRESETS[IMAGE_UPLOAD_KINDS.USER_AVATAR].maxWidth
+
+export const DASHBOARD_PICTURE_MAX_BYTES: number =
+  IMAGE_UPLOAD_PRESETS[IMAGE_UPLOAD_KINDS.USER_AVATAR].maxOutputBytes
+
+export const DASHBOARD_PICTURE_CONTENT_MAX: number =
+  Math.ceil(DASHBOARD_PICTURE_MAX_BYTES / DASHBOARD_BASE64_BYTES) * DASHBOARD_BASE64_GROUP
+
+export const DASHBOARD_PICTURE_RULE: string = `the content of a square WebP file in base64, at most ${DASHBOARD_PICTURE_EDGE_MAX} by ${DASHBOARD_PICTURE_EDGE_MAX} pixels and ${DASHBOARD_PICTURE_MAX_BYTES / KIB} KB`
+
+export const DASHBOARD_PICTURE_MESSAGE: string = `image has to be ${DASHBOARD_PICTURE_RULE}.`
 
 export const DASHBOARD_IMAGE_KEY: RegExp = new RegExp(
   `^${DASHBOARD_ID_PREFIXES.IMAGE}_[0-9a-f]{${DASHBOARD_IMAGE_ID_LENGTH}}\\.(?:${Object.values(DASHBOARD_IMAGE_EXTENSIONS).join('|')})$`,

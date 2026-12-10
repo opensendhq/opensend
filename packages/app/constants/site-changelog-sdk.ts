@@ -5,6 +5,7 @@ import {
 } from '@/constants/site-changelog-sets'
 import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DASHBOARD_PICTURE_EDGE_MAX } from '@repo/api/constants/dashboard-images'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
 import { fillPath } from '@repo/api/constants/paths'
@@ -12,6 +13,40 @@ import { fillPath } from '@repo/api/constants/paths'
 const docs = (topic: string): string => fillPath(APP_PATHS.DOCS_TOPIC, { topic })
 
 export const SITE_CHANGELOG_SDK: SiteChangelogRelease[] = [
+  {
+    date: '2026-12-10',
+    version: '1.3.0',
+    title: () => m['site.changelog.releases.sdk130Title'](),
+    summary: () => m['site.changelog.releases.sdk130Summary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkWorkspaceImageLead'](),
+        line: () =>
+          m['site.changelog.notes.sdkWorkspaceImageLine']({ edge: DASHBOARD_PICTURE_EDGE_MAX }),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkWorkspaceNamedLead'](),
+        line: () => m['site.changelog.notes.sdkWorkspaceNamedLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkWorkspacePlanLead'](),
+        line: () => m['site.changelog.notes.sdkWorkspacePlanLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkWorkspaceLimitLead'](),
+        line: () => m['site.changelog.notes.sdkWorkspaceLimitLine'](),
+        to: docs('errors'),
+      },
+    ],
+  },
   {
     date: '2026-12-07',
     version: '1.2.0',

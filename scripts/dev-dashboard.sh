@@ -10,10 +10,8 @@ cd "$ROOT"
 say() { printf '\033[1;36m[dev-dashboard]\033[0m %s\n' "$1"; }
 die() { printf '\033[1;31m[dev-dashboard]\033[0m %s\n' "$1" >&2; exit 1; }
 
-port_busy() { lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1; }
-
 for port in "$API_PORT" "$DASHBOARD_PORT"; do
-  port_busy "$port" && die "port $port is in use. Stop what holds it (lsof -nP -iTCP:$port -sTCP:LISTEN), or pick others: API_PORT=5555 DASHBOARD_PORT=7777 bun run dev:dashboard"
+  port_busy "$port" && die "port $port is in use. Stop what holds it (lsof -nP -iTCP:$port -sTCP:LISTEN), or pick others: API_PORT=8888 DASHBOARD_PORT=7777 bun run dev:dashboard"
 done
 
 { "$ROOT/scripts/envless.sh" server local true && "$ROOT/scripts/envless.sh" web local true; } >/dev/null 2>&1 ||

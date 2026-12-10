@@ -1565,6 +1565,19 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "signedIn": false
         },
         {
+          "name": "workspace.create",
+          "call": "create",
+          "title": "Create workspace",
+          "verb": "POST",
+          "path": "/v1/workspace",
+          "scope": "account:read",
+          "effect": "write",
+          "tool": null,
+          "command": null,
+          "sdk": false,
+          "signedIn": true
+        },
+        {
           "name": "workspace.close",
           "call": "close",
           "title": "Close workspace",
@@ -1790,6 +1803,19 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "command": "opensend account get",
           "sdk": true,
           "signedIn": false
+        },
+        {
+          "name": "account.update",
+          "call": "update",
+          "title": "Update account",
+          "verb": "PATCH",
+          "path": "/v1/account",
+          "scope": "account:read",
+          "effect": "write",
+          "tool": null,
+          "command": null,
+          "sdk": false,
+          "signedIn": true
         }
       ]
     },
@@ -2316,7 +2342,9 @@ export const DOCS_INDEX: DashboardDocsIndex = {
         "viewer"
       ],
       "methods": [
-        "account.get"
+        "account.get",
+        "workspace.create",
+        "account.update"
       ]
     },
     {
@@ -2458,7 +2486,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "code": "unauthorized",
       "status": 401,
       "type": "authentication_error",
-      "message": "No key was sent, or the key is wrong or was revoked."
+      "message": "No key was sent, or the key is wrong, expired or was revoked."
     },
     {
       "code": "forbidden",
@@ -2593,6 +2621,12 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "status": 409,
       "type": "conflict_error",
       "message": "This workspace is on a paid plan. Cancel the plan on the billing page, then close it."
+    },
+    {
+      "code": "workspace_limit",
+      "status": 403,
+      "type": "permission_error",
+      "message": "You already have your free workspace, and one person has one. Another workspace is paid for before it exists: send planId, the plan to buy for it."
     },
     {
       "code": "owner_role",
@@ -3190,7 +3224,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
   },
   "sdk": {
     "package": "@open-send/sdk",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "node": "20.3.0",
     "keyEnv": "OPENSEND_API_KEY",
     "urlEnv": "OPENSEND_API_URL",
@@ -3239,7 +3273,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
   "cli": {
     "bin": "opensend",
     "package": "@open-send/cli",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "usage": "The OpenSend command line: every tool of the API as a command.\n\nUsage: opensend <command> [flags]\n\nSign in:\n  login                     Sign in from the browser, and save the key as a profile\n  logout                    Remove a profile\n  whoami                    Show the workspace the key belongs to\n  profile list|use          List the profiles, or choose the one to use\n\nThe API:\n  <group> <action>          Call one method, for example opensend emails send\n  commands                  List every command\n  api <verb> <path>         Send a request of your own\n\nAgents and the shell:\n  mcp serve|tools|config    Serve the tools to an agent, list them, or print a setup\n  completion bash|zsh|fish  Print the completion script of a shell\n\nGroups:\n  account, api-keys, audiences, automations, billing, broadcasts,\n  contact-properties, contacts, domains, emails, events, images, imports,\n  inbound, logs, members, methods, metrics, runs, server, suppressions,\n  templates, topics, webhooks, workspace\n\nFlags:\n  --json                    Print JSON. It is the default when the output is not a terminal\n  --input <json>            The whole input as JSON, as @file, or - for standard input\n  --profile <name>          Use this profile instead of the active one\n  --yes, -y                 Do not ask before removing something\n  --dry-run                 Print the request instead of sending it\n  --all                     Read every page of a list\n  --max <number>            Stop --all after this many items\n  --no-input                Never ask a question\n  --help, -h                Show help, as JSON with --json\n  --version                 Print the version\n\nRun opensend <group> to see its actions.\nOPENSEND_API_KEY, with OPENSEND_API_URL, wins over the active profile.",
     "configHomeEnv": "XDG_CONFIG_HOME",
     "configFolder": ".config",

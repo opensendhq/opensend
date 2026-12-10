@@ -1,13 +1,26 @@
 import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
 import { useDashboardExport } from '@/hooks/use-dashboard-export'
 import {
-  DASHBOARD_ALL_DOMAINS,
   DASHBOARD_ALL_DOMAINS_VALUE,
   DASHBOARD_DEFAULT_PERMISSION,
   DASHBOARD_KEY_COLUMNS,
-  DASHBOARD_PERMISSIONS,
   DASHBOARD_SCREENS,
 } from '@/constants/dashboard'
+import {
+  DASHBOARD_API_KEY_CREATE_DESCRIPTION,
+  DASHBOARD_API_KEY_CREATE_SUBMIT,
+  DASHBOARD_API_KEY_CREATE_TITLE,
+  DASHBOARD_API_KEY_ONE_DOMAIN_HINT,
+  DASHBOARD_API_KEY_SHOWN_DESCRIPTION,
+  DASHBOARD_API_KEY_SHOWN_NAME,
+  DASHBOARD_API_KEY_SHOWN_NOTICE,
+  DASHBOARD_API_KEY_SHOWN_TITLE,
+  DASHBOARD_API_KEYS_DESCRIPTION,
+  DASHBOARD_API_KEYS_PERMISSION_LABEL,
+  DASHBOARD_API_KEYS_SEARCH_LABEL,
+  DASHBOARD_API_KEYS_SEARCH_PLACEHOLDER,
+} from '@/constants/dashboard-api-key-copy'
+import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
 import {
   Dialog,
   DialogClose,
@@ -17,17 +30,11 @@ import {
   DialogTitle,
 } from '@repo/ui/components/dialog'
 import {
+  DASHBOARD_CREATE_CANCEL,
   DASHBOARD_FILTER_ALL,
   DASHBOARD_PERMISSION_FILTERS,
   dashboardEmpty,
 } from '@/constants/dashboard-lists'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@repo/ui/components/select'
 import {
   DASHBOARD_DOMAIN_STATUSES,
   DASHBOARD_KEY_ACCESS,
@@ -35,6 +42,7 @@ import {
 } from '@repo/api/constants/dashboard-sets'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DashboardApiKeyEnroll } from '@/components/dashboard/dashboard-api-key-enroll'
+import { DashboardApiKeyFields } from '@/components/dashboard/dashboard-api-key-fields'
 import { DashboardSecretDialog } from '@/components/dashboard/dashboard-secret-dialog'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
@@ -56,20 +64,17 @@ import { DataTable } from '@repo/ui/components/data-table'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { Button } from '@repo/ui/components/button'
 import { valuesOf } from '@repo/api/constants/sets'
-import { Label } from '@repo/ui/components/label'
-import { Input } from '@repo/ui/components/input'
 import { MenuActionItem } from '@repo/ui/components/menu-action-item'
 import { DASHBOARD_LOG_PARAMS, DASHBOARD_LOG_VIEW_LOGS, dashboardLogsHref } from '@/constants/dashboard-logs'
 import { Key, ListMagnifyingGlass, Trash } from '@phosphor-icons/react'
 import { useNavigate } from 'react-router'
 import { toast } from '@repo/ui/lib/toast'
-import { useId, useState } from 'react'
+import { useState } from 'react'
 
 export function DashboardApiKeys() {
   const navigate = useNavigate()
   const api = useDashboard()
   const queryClient = useQueryClient()
-  const nameId = useId()
   const { creating, setCreating } = useDesignSystemCreate()
   const rows = useDashboardList()
   const [filter, setFilter] = useState(DASHBOARD_FILTER_ALL)
@@ -155,8 +160,8 @@ export function DashboardApiKeys() {
 
   return (
     <ShellPage
-      title="API keys"
-      description="Keys that let your programs send."
+      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.API_KEYS]}
+      description={DASHBOARD_API_KEYS_DESCRIPTION}
       contentLabel="Results"
       actions={
         <>
@@ -179,12 +184,12 @@ export function DashboardApiKeys() {
           <SearchField
             value={rows.query}
             onChange={rows.setQuery}
-            aria-label="Search API keys"
-            placeholder="Search by name or token"
+            aria-label={DASHBOARD_API_KEYS_SEARCH_LABEL}
+            placeholder={DASHBOARD_API_KEYS_SEARCH_PLACEHOLDER}
             className={SEARCH_TOOLBAR_CLASS}
           />
           <DashboardFilterSelect
-            label="Permission"
+            label={DASHBOARD_API_KEYS_PERMISSION_LABEL}
             value={filter}
             onValueChange={rows.first(setFilter)}
             options={DASHBOARD_PERMISSION_FILTERS}
@@ -232,84 +237,43 @@ export function DashboardApiKeys() {
 
       <Dialog open={creating} onOpenChange={setCreating}>
         <DialogContent
-          frameTitle="API keys"
+          frameTitle={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.API_KEYS]}
           onFormSubmit={submit}
           frameActions={
             <>
               <DialogClose asChild>
                 <Button type="button" variant="ghost">
-                  Cancel
+                  {DASHBOARD_CREATE_CANCEL}
                 </Button>
               </DialogClose>
-              <Button type="submit" defaultAction disabled={!label || create.isPending}>
-                Create key
+              <Button
+                type="submit"
+                defaultAction
+                data-demo="create-key-submit"
+                disabled={!label || create.isPending}
+              >
+                {DASHBOARD_API_KEY_CREATE_SUBMIT}
               </Button>
             </>
           }
         >
           <DialogHeader>
-            <DialogTitle>Create an API key</DialogTitle>
-            <DialogDescription>Name it after the program that will hold it.</DialogDescription>
+            <DialogTitle>{DASHBOARD_API_KEY_CREATE_TITLE}</DialogTitle>
+            <DialogDescription>{DASHBOARD_API_KEY_CREATE_DESCRIPTION}</DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4">
-            <div className="grid gap-2">
-              <Label htmlFor={nameId}>Name</Label>
-              <Input
-                id={nameId}
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                placeholder="Production server"
-                aria-required
-                autoComplete="off"
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label>Permission</Label>
-              <Select value={permission} onValueChange={setPermission}>
-                <SelectTrigger aria-label="Permission">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {DASHBOARD_PERMISSIONS.map((entry) => (
-                    <SelectItem
-                      key={entry.value}
-                      value={entry.value}
-                      description={entry.description}
-                    >
-                      {entry.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            {sendingOnly ? (
-              <div className="grid gap-2">
-                <Label>Domain</Label>
-                <Select value={domain} onValueChange={setDomain}>
-                  <SelectTrigger aria-label="Domain">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem
-                      value={DASHBOARD_ALL_DOMAINS_VALUE}
-                      description="Can send from any verified domain."
-                    >
-                      {DASHBOARD_ALL_DOMAINS}
-                    </SelectItem>
-                    {domains.data?.data.map((entry) => (
-                      <SelectItem
-                        key={entry.id}
-                        value={entry.id}
-                        description="Can send from this domain only."
-                      >
-                        {entry.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            ) : null}
-          </div>
+          <DashboardApiKeyFields
+            name={name}
+            onName={setName}
+            permission={permission}
+            onPermission={setPermission}
+            domain={domain}
+            onDomain={setDomain}
+            domains={(domains.data?.data ?? []).map((entry) => ({
+              value: entry.id,
+              label: entry.name,
+              description: DASHBOARD_API_KEY_ONE_DOMAIN_HINT,
+            }))}
+          />
         </DialogContent>
       </Dialog>
 
@@ -320,12 +284,12 @@ export function DashboardApiKeys() {
         onOpenChange={(open) => {
           if (!open) setToken(null)
         }}
-        frameTitle="API keys"
-        title="Your new key"
-        description="Copy it now. It is not shown again."
-        name="API key"
+        frameTitle={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.API_KEYS]}
+        title={DASHBOARD_API_KEY_SHOWN_TITLE}
+        description={DASHBOARD_API_KEY_SHOWN_DESCRIPTION}
+        name={DASHBOARD_API_KEY_SHOWN_NAME}
         value={token ?? ''}
-        notice="Anyone holding this key can send as you. Keep it out of the browser."
+        notice={DASHBOARD_API_KEY_SHOWN_NOTICE}
       />
 
       <DashboardRemoveDialog

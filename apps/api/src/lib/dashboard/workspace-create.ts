@@ -1,0 +1,196 @@
+import { API_PATHS } from '#api/constants/api-paths'
+import { APP_PATHS } from '#api/constants/app-paths'
+import {
+  DASHBOARD_WORKSPACE_PAID_PARAM,
+  DASHBOARD_WORKSPACE_PARAM,
+} from '#api/constants/dashboard'
+import { DASHBOARD_STARTER_PLAN } from '#api/constants/dashboard-defaults'
+import {
+  DASHBOARD_PICTURE_CONTENT_MAX,
+  DASHBOARD_PICTURE_RULE,
+} from '#api/constants/dashboard-images'
+import {
+  DASHBOARD_ACTOR_KINDS,
+  DASHBOARD_BILLING_INTERVALS,
+  DASHBOARD_CALLS,
+  DASHBOARD_COLLECTIONS,
+  DASHBOARD_EFFECTS,
+  DASHBOARD_HTTP_METHODS,
+  DASHBOARD_ID_PREFIXES,
+  DASHBOARD_MEMBER_ROLES,
+  DASHBOARD_NAMESPACES,
+  DASHBOARD_REFUSALS,
+  DASHBOARD_SCOPES,
+} from '#api/constants/dashboard-sets'
+import { accountWorkspaceView } from '#api/lib/dashboard/account'
+import { billingInterval, planId } from '#api/lib/dashboard/billing'
+import { forbidden, refused } from '#api/lib/dashboard/errors'
+import { imageHostOf } from '#api/lib/dashboard/image-rows'
+import {
+  membershipsOf,
+  openedWorkspace,
+  ownerOf,
+  slugOf,
+} from '#api/lib/dashboard/membership'
+import { defineDashboardMethod } from '#api/lib/dashboard/method'
+import { keptPicture, pictureAddressOf, pictureOf } from '#api/lib/dashboard/pictures'
+import { dashboardName } from '#api/lib/dashboard/schemas'
+import { orderOf } from '#api/lib/dashboard/workspace-orders'
+import type { DashboardContext, DashboardSessionUser } from '#api/types/interfaces/dashboard'
+import { z } from 'zod'
+
+export const workspaceCreateInput = z.object({
+  name: dashboardName.describe('The name of the new workspace.'),
+  image: z
+    .string()
+    .max(DASHBOARD_PICTURE_CONTENT_MAX)
+    .optional()
+    .describe(`A picture for the new workspace: ${DASHBOARD_PICTURE_RULE}. Leave it out for none.`),
+  planId: planId
+    .optional()
+    .describe(
+      'The plan to buy for the new workspace: `pro` or `max`. Needed once you have your free workspace, since one person has one. Left out, the workspace is made on the free plan when you have none.',
+    ),
+  interval: billingInterval
+    .default(DASHBOARD_BILLING_INTERVALS.MONTH)
+    .describe('Pay by the `month` or by the `year`. By the month when left out.'),
+})
+
+export const workspaceCreatedView = z.object({
+  id: z
+    .string()
+    .describe('The id the workspace has, or will have once it is paid for.'),
+  workspace: accountWorkspaceView
+    .nullable()
+    .describe(
+      'The new workspace, as `account.get` lists it, or `null` while it waits for its payment and does not exist yet.',
+    ),
+  checkout: z
+    .string()
+    .nullable()
+    .describe(
+      'The address of the checkout page where the new workspace is paid for, or `null` when it was made on the free plan. The workspace is made when the payment arrives, and not before.',
+    ),
+})
+
+const ownsFree = async (context: DashboardContext, userId: string): Promise<boolean> => {
+  const owned = (await membershipsOf(context.store, userId)).filter(
+    (member) => member.role === DASHBOARD_MEMBER_ROLES.OWNER,
+  )
+  const rows = await Promise.all(
+    owned.map((member) =>
+      context.store.get(DASHBOARD_COLLECTIONS.WORKSPACES, member.workspaceId, member.workspaceId),
+    ),
+  )
+  return rows.some((row) => row?.plan.id === DASHBOARD_STARTER_PLAN.id)
+}
+
+const madeFree = async (
+  context: DashboardContext,
+  user: DashboardSessionUser,
+  input: z.output<typeof workspaceCreateInput>,
+): Promise<z.input<typeof workspaceCreatedView>> => {
+  const { store, ports } = context
+  const id = ports.id(DASHBOARD_ID_PREFIXES.WORKSPACE)
+  const image = input.image === undefined ? null : await keptPicture(ports, id, input.image)
+  await store.put(
+    DASHBOARD_COLLECTIONS.WORKSPACES,
+    openedWorkspace(ports, user, {
+      id,
+      name: input.name,
+      slug: slugOf(input.name) || id,
+      image,
+      named: true,
+    }),
+  )
+  await store.put(
+    DASHBOARD_COLLECTIONS.MEMBERS,
+    ownerOf(ports, user, id, ports.id(DASHBOARD_ID_PREFIXES.MEMBER)),
+  )
+  return {
+    id,
+    workspace: {
+      id,
+      name: input.name,
+      image: pictureAddressOf(ports, image),
+      plan: ports.starterPlan.id,
+      role: DASHBOARD_MEMBER_ROLES.OWNER,
+      current: false,
+    },
+    checkout: null,
+  }
+}
+
+export const createWorkspace = async (
+  context: DashboardContext,
+  input: z.output<typeof workspaceCreateInput>,
+): Promise<z.input<typeof workspaceCreatedView>> => {
+  const { actor, store, ports } = context
+  if (actor.kind !== DASHBOARD_ACTOR_KINDS.SESSION || !actor.userId) throw forbidden()
+  if (input.image !== undefined) pictureOf(input.image)
+  const user: DashboardSessionUser = {
+    id: actor.userId,
+    name: actor.name,
+    email: actor.email,
+    image: actor.image,
+    twoFactor: actor.twoFactor === true,
+  }
+  const sold = ports.starterPlan.id === DASHBOARD_STARTER_PLAN.id
+  if (!sold || !(await ownsFree(context, actor.userId))) return madeFree(context, user, input)
+  if (!input.planId) throw refused(DASHBOARD_REFUSALS.WORKSPACE_LIMIT)
+  const billing = ports.billing
+  if (!billing) throw refused(DASHBOARD_REFUSALS.BILLING_OFF)
+  if (!billing.sold(input.planId, input.interval)) throw refused(DASHBOARD_REFUSALS.PLAN_UNSOLD)
+  if (input.image !== undefined && !imageHostOf(ports)) throw refused(DASHBOARD_REFUSALS.IMAGES_OFF)
+  const waiting = await orderOf(store, actor.userId)
+  const opened = waiting
+    ? await store.get(DASHBOARD_COLLECTIONS.WORKSPACES, waiting.id, waiting.id)
+    : null
+  if (waiting && opened) {
+    await store.remove(DASHBOARD_COLLECTIONS.WORKSPACE_ORDERS, waiting.workspaceId, waiting.id)
+  }
+  const held = waiting && !opened ? waiting : null
+  const id = held?.id ?? ports.id(DASHBOARD_ID_PREFIXES.WORKSPACE)
+  const now = ports.now()
+  const checkout = await billing.checkout({
+    workspaceId: id,
+    planId: input.planId,
+    interval: input.interval,
+    email: actor.email,
+    name: input.name,
+    returnUrl: `${ports.appUrl ?? ''}${APP_PATHS.DASHBOARD}?${DASHBOARD_WORKSPACE_PARAM}=${id}&${DASHBOARD_WORKSPACE_PAID_PARAM}=1`,
+  })
+  await store.put(DASHBOARD_COLLECTIONS.WORKSPACE_ORDERS, {
+    id,
+    workspaceId: id,
+    createdAt: held?.createdAt ?? now,
+    updatedAt: now,
+    userId: user.id,
+    userName: user.name,
+    email: user.email,
+    twoFactor: user.twoFactor === true,
+    memberId: held?.memberId ?? ports.id(DASHBOARD_ID_PREFIXES.MEMBER),
+    name: input.name,
+    image: input.image ?? null,
+    planId: input.planId,
+    interval: input.interval,
+  })
+  return { id, workspace: null, checkout }
+}
+
+export const workspaceCreate = defineDashboardMethod({
+  person: true,
+  namespace: DASHBOARD_NAMESPACES.WORKSPACE,
+  call: DASHBOARD_CALLS.CREATE,
+  title: 'Create workspace',
+  description:
+    'Makes another workspace, owned by the signed-in person. One person has one free workspace: with none, the new one is made on the free plan at once. With one already, another has to be paid for before it exists: send `planId`, and the answer is the address of a checkout page. The workspace is made, with the id in the answer, when the payment arrives. It answers a signed-in person only: an API key belongs to one workspace and can own none. To act in the new workspace, send its id in the `x-workspace` header.',
+  ask: 'Make a workspace called Acme Mail.',
+  effect: DASHBOARD_EFFECTS.WRITE,
+  scope: DASHBOARD_SCOPES.ACCOUNT_READ,
+  http: { method: DASHBOARD_HTTP_METHODS.POST, path: API_PATHS.DASHBOARD_WORKSPACE },
+  input: workspaceCreateInput,
+  output: workspaceCreatedView,
+  sample: { name: 'Acme Mail' },
+  run: createWorkspace,
+})

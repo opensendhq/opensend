@@ -6,7 +6,9 @@ import {
   docsNote,
   docsTable,
   docsText,
+  docsWalkthrough,
 } from '@/constants/docs'
+import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
 import type { DocsPage } from '@/types/interfaces/docs'
 import {
   DASHBOARD_SANDBOX_DOMAIN,
@@ -18,6 +20,7 @@ import {
 } from '@repo/api/constants/dashboard-sandbox'
 import { DASHBOARD_MODES, DASHBOARD_SANDBOX_OUTCOMES } from '@repo/api/constants/dashboard-sets'
 import type { DashboardSandboxOutcome } from '@repo/api/types/types/dashboard-sets'
+import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
 export const DOCS_SANDBOX_ENDS: Record<DashboardSandboxOutcome, string[]> = {
   [DASHBOARD_SANDBOX_OUTCOMES.DELIVERED]: ['Sent, then delivered', '`delivered`'],
@@ -71,13 +74,39 @@ export const DOCS_PAGE_SANDBOX: DocsPage = {
         docsText(
           `A test key starts with \`${DASHBOARD_TEST_KEY_PREFIX}\`. Make one in <dashboardKeys>API keys</dashboardKeys> by choosing Test mode, or send \`mode\` as \`test\` when you create a key.`,
         ),
+        docsWalkthrough(
+          'Make a test key in the dashboard',
+          FEATURE_TONES.AMBER,
+          {
+            id: 'open',
+            title: 'Open API keys',
+            text: 'Open API keys in the sidebar, then press New API key or `N`.',
+            scene: DOCS_SCENES.API_KEYS,
+            mark: DOCS_SCENE_MARKS.CREATE_KEY,
+          },
+          {
+            id: 'mode',
+            title: 'Choose Test mode',
+            text: 'Name the key and choose Test mode under Permission. Then press Enter.',
+            scene: DOCS_SCENES.API_KEY_TEST,
+            mark: DOCS_SCENE_MARKS.CREATE_KEY_FIELDS,
+          },
+          {
+            id: 'copy',
+            title: 'Copy the key',
+            text: `The key starts with \`${DASHBOARD_TEST_KEY_PREFIX}\` and is shown this once. Copy it and use it in place of your real key.`,
+            scene: DOCS_SCENES.API_KEY_TEST_SHOWN,
+            mark: DOCS_SCENE_MARKS.COPY_SECRET,
+          },
+        ),
         docsExample('apiKeys.create'),
         docsText('For a test key, the body of that request is:'),
         docsCode(DOCS_JSON, DOCS_SANDBOX_KEY_BODY),
         docsList(
           'Every email a test key sends is simulated. It reaches nobody and is never handed to the sending service.',
           'The sender can be any address. A test key needs no verified domain, so you can try the API before your DNS records are in.',
-          'A test key only sends. It reads the emails of the sandbox and no others, and `key_test_access` refuses one with `full` access.',
+          'A test key only sends. It reads the emails of the sandbox and no others, never the mail you received, and `key_test_access` refuses one with `full` access.',
+          'When a test key sends a test of a template or a broadcast, it may go to test addresses only. Any other address is refused with `forbidden`, so a preview never shows a real contact.',
         ),
       ],
     },
@@ -115,7 +144,8 @@ export const DOCS_PAGE_SANDBOX: DocsPage = {
         docsList(
           'The answer says `queued`. The events follow at once: `sent`, then what the address stands for.',
           'Your webhooks get the same events as for a real email, with `mode` set to `test` in `data`, so one endpoint can tell the two apart.',
-          'A list takes `mode`: `test` for the sandbox, `live` for real email.',
+          'A list takes `mode`: `test` for the sandbox, `live` for real email. Each entry of a batch answer and each request in the logs says its `mode` too.',
+          'An idempotency key of a test key is kept apart from the live ones, so neither can replay the other.',
           'Test emails are left out of the metrics and never touch the suppression list.',
           'A test email starts no automation, so a test never sets off real mail.',
         ),
@@ -127,7 +157,7 @@ export const DOCS_PAGE_SANDBOX: DocsPage = {
       title: 'What it counts',
       blocks: [
         docsText(
-          'Test emails do not count towards your plan and are never charged. They have an allowance of their own: each month a workspace may send as many test emails as its plan allows transactional ones. Past that a send is refused with `sandbox_limit` until the first of the month.',
+          'Test emails do not count towards your plan and are never charged. They have an allowance of their own: each month a workspace may send as many test emails as its plan allows transactional ones. Past that a send is refused with `sandbox_limit` until the first of the month. `workspace.get` shows the allowance as the `test` row of `limits` and `usage`.',
         ),
       ],
     },

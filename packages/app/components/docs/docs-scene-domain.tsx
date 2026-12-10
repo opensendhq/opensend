@@ -1,6 +1,6 @@
 import { DashboardRecordValue } from '@/components/dashboard/dashboard-record-value'
+import { DocsSceneWindow } from '@/components/docs/docs-scene-window'
 import { DocsWalkthroughMark } from '@/components/docs/docs-walkthrough-mark'
-import { SiteWindow } from '@/components/site/site-window'
 import { DASHBOARD_RECORD_COLUMNS, DASHBOARD_RECORDS } from '@/constants/dashboard'
 import {
   DASHBOARD_DOMAIN_CHECK_AGAIN,
@@ -10,21 +10,25 @@ import {
   DASHBOARD_DOMAIN_RECORDS_EMPTY,
   DASHBOARD_DOMAIN_RECORDS_MISSING,
   DASHBOARD_DOMAIN_RECORDS_TITLE,
+  DASHBOARD_DOMAIN_CLICK_TRACKING,
+  DASHBOARD_DOMAIN_CLICK_TRACKING_HINT,
+  DASHBOARD_DOMAIN_OPEN_TRACKING,
+  DASHBOARD_DOMAIN_OPEN_TRACKING_HINT,
   DASHBOARD_DOMAIN_TITLE_CLASS,
+  DASHBOARD_DOMAIN_TRACKING_DESCRIPTION,
+  DASHBOARD_DOMAIN_TRACKING_TITLE,
 } from '@/constants/dashboard-domain-copy'
 import { DASHBOARD_DOMAIN_LOOKS, DASHBOARD_PAGE_STACK_CLASS } from '@/constants/dashboard-live'
 import {
   DOCS_SCENE_DOMAIN,
-  DOCS_SCENE_LABELS,
   DOCS_SCENE_MARKS,
   DOCS_SCENE_PAGE_CLASS,
   DOCS_SCENE_VALUE_COLUMN,
-  DOCS_SCENE_WINDOW_CLASS,
   DOCS_SCENES,
   DOCS_WALKTHROUGH_BLOCK_MARK_CLASS,
 } from '@/constants/docs-scenes'
 import type { DashboardRecord } from '@/types/interfaces/dashboard'
-import type { DocsSceneDomainProps } from '@/types/interfaces/docs'
+import type { DocsSceneDomainProps } from '@/types/types/docs'
 import { ArrowsClockwise, Info } from '@phosphor-icons/react'
 import { DASHBOARD_DOMAIN_STATUSES } from '@repo/api/constants/dashboard-sets'
 import { Badge } from '@repo/ui/components/badge'
@@ -32,9 +36,14 @@ import { Button } from '@repo/ui/components/button'
 import { DataTable } from '@repo/ui/components/data-table'
 import { Notice } from '@repo/ui/components/notice'
 import { SectionHeading } from '@repo/ui/components/section-heading'
+import { SettingsRow } from '@repo/ui/components/settings/settings-row'
+import { SettingsSection } from '@repo/ui/components/settings/settings-section'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import { Switch } from '@repo/ui/components/switch'
 
-export function DocsSceneDomain({ mark, step, verified }: DocsSceneDomainProps) {
+export function DocsSceneDomain({ scene, mark, step }: DocsSceneDomainProps) {
+  const tracking = scene === DOCS_SCENES.DOMAIN_TRACKING
+  const verified = tracking || scene === DOCS_SCENES.DOMAIN_VERIFIED
   const look =
     DASHBOARD_DOMAIN_LOOKS[
       verified ? DASHBOARD_DOMAIN_STATUSES.VERIFIED : DASHBOARD_DOMAIN_STATUSES.PENDING
@@ -57,10 +66,7 @@ export function DocsSceneDomain({ mark, step, verified }: DocsSceneDomainProps) 
   )
 
   return (
-    <SiteWindow
-      label={DOCS_SCENE_LABELS[verified ? DOCS_SCENES.DOMAIN_VERIFIED : DOCS_SCENES.DOMAIN_PENDING]()}
-      className={DOCS_SCENE_WINDOW_CLASS}
-    >
+    <DocsSceneWindow scene={scene}>
       <ShellPage
         eyebrow={DASHBOARD_DOMAIN_EYEBROW}
         description={DASHBOARD_DOMAIN_DESCRIPTION}
@@ -103,8 +109,37 @@ export function DocsSceneDomain({ mark, step, verified }: DocsSceneDomainProps) 
               empty={{ title: DASHBOARD_DOMAIN_RECORDS_EMPTY }}
             />
           </DocsWalkthroughMark>
+          {tracking ? (
+            <SettingsSection
+              title={DASHBOARD_DOMAIN_TRACKING_TITLE}
+              description={DASHBOARD_DOMAIN_TRACKING_DESCRIPTION}
+              className="mb-0"
+            >
+              <SettingsRow
+                label={DASHBOARD_DOMAIN_OPEN_TRACKING}
+                hint={DASHBOARD_DOMAIN_OPEN_TRACKING_HINT}
+                action={
+                  <DocsWalkthroughMark id={DOCS_SCENE_MARKS.OPEN_TRACKING} mark={mark} step={step}>
+                    <Switch checked aria-label={DASHBOARD_DOMAIN_OPEN_TRACKING} />
+                  </DocsWalkthroughMark>
+                }
+              />
+              <SettingsRow
+                label={DASHBOARD_DOMAIN_CLICK_TRACKING}
+                hint={DASHBOARD_DOMAIN_CLICK_TRACKING_HINT}
+                action={
+                  <DocsWalkthroughMark id={DOCS_SCENE_MARKS.CLICK_TRACKING} mark={mark} step={step}>
+                    <Switch
+                      checked={mark === DOCS_SCENE_MARKS.CLICK_TRACKING}
+                      aria-label={DASHBOARD_DOMAIN_CLICK_TRACKING}
+                    />
+                  </DocsWalkthroughMark>
+                }
+              />
+            </SettingsSection>
+          ) : null}
         </div>
       </ShellPage>
-    </SiteWindow>
+    </DocsSceneWindow>
   )
 }

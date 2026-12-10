@@ -11,6 +11,7 @@ import {
   DASHBOARD_INVITATION_DAYS,
   DASHBOARD_TEMPLATE_VERSIONS_MAX,
 } from '@repo/api/constants/dashboard'
+import { IMAGE_INPUT_MAX_BYTES, MIB } from '@repo/api/constants/images'
 import { DASHBOARD_AUTOMATION_BRANCHES_MAX } from '@repo/api/constants/dashboard-automations'
 import { DASHBOARD_BACKUP_CODE_COUNT } from '@repo/api/constants/dashboard-two-factor'
 import {
@@ -45,6 +46,63 @@ const paidPlans = (): DashboardPlanOffer[] =>
   DASHBOARD_PLAN_ORDER.map((id) => DASHBOARD_PLANS[id]).filter((plan) => plan.priceCents > 0)
 
 export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
+  {
+    date: '2026-12-10',
+    title: () => m['site.changelog.releases.p1210Title'](),
+    summary: () => m['site.changelog.releases.p1210Summary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.workspacesLead'](),
+        line: () => m['site.changelog.notes.workspacesLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.planEndLead'](),
+        line: () => m['site.changelog.notes.planEndLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.planMailLead'](),
+        line: () => m['site.changelog.notes.planMailLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.picturesLead'](),
+        line: () =>
+          m['site.changelog.notes.picturesLine']({ megabytes: IMAGE_INPUT_MAX_BYTES / MIB }),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.profileNameLead'](),
+        line: () => m['site.changelog.notes.profileNameLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.firstWorkspaceLead'](),
+        line: () => m['site.changelog.notes.firstWorkspaceLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.idFieldsLead'](),
+        line: () => m['site.changelog.notes.idFieldsLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.logsKeptLead'](),
+        line: () => m['site.changelog.notes.logsKeptLine'](),
+        to: docs('limits'),
+      },
+    ],
+  },
   {
     date: '2026-12-06',
     title: () => m['site.changelog.releases.p1206Title'](),

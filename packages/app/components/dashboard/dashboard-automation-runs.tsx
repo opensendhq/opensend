@@ -80,17 +80,19 @@ export function DashboardAutomationRuns({ automationId, steps }: DashboardAutoma
           options={DASHBOARD_EDITOR_RUN_STATUS_FILTERS}
         />
       </div>
-      <DataTable
-        items={list.data?.data.map((run) => editorRunRowOf(run, names))}
-        columns={DASHBOARD_EDITOR_RUN_COLUMNS}
-        itemKey={(row) => row.id}
-        isLoading={list.isPending}
-        isError={list.isError}
-        onRetry={() => void list.refetch()}
-        onRowClick={(row) => setOpened(row.id)}
-        rowLabel={(row) => editorRunRowLabel(row.email)}
-        empty={narrowed ? DASHBOARD_NO_MATCHES : DASHBOARD_EDITOR_RUN_EMPTY}
-      />
+      <div className="min-w-0" data-demo="runs-list">
+        <DataTable
+          items={list.data?.data.map((run) => editorRunRowOf(run, names))}
+          columns={DASHBOARD_EDITOR_RUN_COLUMNS}
+          itemKey={(row) => row.id}
+          isLoading={list.isPending}
+          isError={list.isError}
+          onRetry={() => void list.refetch()}
+          onRowClick={(row) => setOpened(row.id)}
+          rowLabel={(row) => editorRunRowLabel(row.email)}
+          empty={narrowed ? DASHBOARD_NO_MATCHES : DASHBOARD_EDITOR_RUN_EMPTY}
+        />
+      </div>
       <DashboardPager
         list={rows}
         total={list.data?.total}

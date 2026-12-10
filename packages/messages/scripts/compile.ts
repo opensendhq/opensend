@@ -3,7 +3,7 @@ import {
   DEV_SERVER_PROBE_HOSTS,
   DEV_SERVER_PROBE_MS,
   MESSAGE_SERVER_COMPILE_PREFIX,
-  WEB_DEV_PORT,
+  WEB_DEV_PORTS,
 } from '#messages/constants/i18n'
 import { compile } from '@inlang/paraglide-js'
 import { basename, dirname, join } from 'node:path'
@@ -22,9 +22,9 @@ import { MESSAGE_PATHS } from '#messages/constants/message-paths'
 
 const appDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 
-const listeningOn = (host: string): Promise<boolean> =>
+const listeningOn = (host: string, port: number): Promise<boolean> =>
   new Promise((resolve) => {
-    const socket = connect({ port: WEB_DEV_PORT, host })
+    const socket = connect({ port, host })
     const settle = (listening: boolean) => {
       socket.destroy()
       resolve(listening)
@@ -35,12 +35,18 @@ const listeningOn = (host: string): Promise<boolean> =>
     socket.once('error', () => settle(false))
   })
 
-const devServerListening = async (): Promise<boolean> =>
-  (await Promise.all(DEV_SERVER_PROBE_HOSTS.map(listeningOn))).some(Boolean)
+const devServerPort = async (): Promise<number | null> => {
+  const probes = WEB_DEV_PORTS.flatMap((port) =>
+    DEV_SERVER_PROBE_HOSTS.map(async (host) => ((await listeningOn(host, port)) ? port : null)),
+  )
+  return (await Promise.all(probes)).find((port) => port !== null) ?? null
+}
 
-if (process.env[COMPILE_FORCE_VARIABLE] !== '1' && (await devServerListening())) {
+const busyPort = process.env[COMPILE_FORCE_VARIABLE] === '1' ? null : await devServerPort()
+
+if (busyPort !== null) {
   console.error(
-    `paraglide: SKIPPED, nothing was compiled. A dev server is listening on ${WEB_DEV_PORT}, and rewriting ` +
+    `paraglide: SKIPPED, nothing was compiled. A dev server is listening on ${busyPort}, and rewriting ` +
       `packages/messages/paraglide under it leaves it answering with errors until it is restarted. Stop it ` +
       `first, or set ${COMPILE_FORCE_VARIABLE}=1 to compile anyway and restart it afterwards.`,
   )

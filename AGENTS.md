@@ -100,9 +100,14 @@ bun scripts/comments/index.ts --check <files>
 
 This is a Bun workspace monorepo:
 
-- `apps/web/` - The web app: a thin React Router 7 app (framework mode, on Vite, no server
-  at run time: its public pages are rendered to HTML when it is built) with its own root. It holds the homepage and its config, and serves the dashboard and
-  the design system from `packages/app`, against the API Worker
+- `apps/web/` - The site: a thin React Router 7 app (framework mode, on Vite, no server
+  at run time: its public pages are rendered to HTML when it is built) with its own root. It holds the homepage and its config, and serves the marketing pages, the docs, the blog and
+  the design system from `packages/app`, against the API Worker. Until its build is given
+  `VITE_PUBLIC_APP_URL` it serves the dashboard too (`docs/dashboard.md`, Two apps)
+- `apps/dashboard/` - The app: a second thin React Router 7 app, the dashboard with its sign-in,
+  setup and invitation pages and nothing of the site, from the same `packages/app`. It is what a
+  server of one's own ships. Its static files come from `apps/web/public` at build time
+  (`packages/app/scripts/shared-public.ts`)
 - `apps/admin/` - The admin panel: a second thin React Router 7 app, static files served by its own
   Worker, against the admin API (`docs/admin.md`). Nothing outside it imports it
 - `apps/api/` - The API: Hono and tRPC, written for Cloudflare Workers. One Worker serves
@@ -146,19 +151,25 @@ This is a Bun workspace monorepo:
 ### Development
 
 - `bun run dev` - Everything, in mprocs, one pane per process, as in the owner's `website`
-  project: `web 1111` (the web app, Vite on `DASHBOARD_PORT`) and `api 2222` (the API
-  Worker, one local workerd under `wrangler dev`, on `API_PORT`). Open `http://localhost:1111`.
-  `mprocs.yaml` lists those two panes and no other: the owner removed the runs on the real
-  database and in memory on 2026-12-06, and nothing offers them. The ports are declared in
+  project: `dashboard 1111` (the app, Vite on `DASHBOARD_PORT`), `web 5555` (the site, Vite on
+  `SITE_PORT`), `api 2222` (the API
+  Worker, one local workerd under `wrangler dev`, on `API_PORT`), and the admin pair `admin 3333`
+  and `admin-api 4444` (`docs/admin.md`). Open `http://localhost:1111` for the dashboard and
+  `http://localhost:5555` for the site: each sends an address of the other one over.
+  `mprocs.yaml` lists those five panes and no other: the owner removed the runs on the real
+  database and in memory on 2026-12-06, and nothing offers them. Every pane has
+  `autorestart: true`, so one that ends on its own starts again and `x` stops one for good. The
+  admin API starts after the API, which migrates the local database first. The ports are declared in
   `scripts/ports.sh` and nowhere else (rule 15), and can be overridden per run:
 
   ```bash
-  API_PORT=5555 DASHBOARD_PORT=7777 bun run dev
+  API_PORT=8888 DASHBOARD_PORT=7777 bun run dev
   ```
 
-- `bun run dev:dashboard` starts the same two in one terminal with no panes, for a shell that
-  cannot draw them. An agent uses this one, or one side alone: mprocs needs a terminal.
-- `bun run dev` in `apps/web` and `bun run dev:dashboard` in `apps/api` start one side alone.
+- `bun run dev:dashboard` starts the API and the app in one terminal with no panes, for a shell
+  that cannot draw them. An agent uses this one, or one side alone: mprocs needs a terminal.
+- `bun run dev` in `apps/dashboard` or `apps/web` and `bun run dev:dashboard` in `apps/api` start
+  one side alone.
 - The Cloudflare account also holds other products' databases, and the one this product had
   before (`resendless`): never name any database but `opensend` in a wrangler command.
 - `bun run env:check` proves envless can be read from here.
@@ -179,7 +190,7 @@ connected, and nothing is faked. The full list is the Ports table in `docs/dashb
 
 ### Build & Deploy
 
-- `bun run build` - Build the web app into `apps/web/build/client` (uses Turbo)
+- `bun run build` - Build the site into `apps/web/build/client` and the dashboard app into `apps/dashboard/build/client` (uses Turbo)
 
 Nothing deploys from a machine. That holds for people, and it is a hard rule for every coding
 agent: never run `wrangler deploy`, `wrangler versions upload` or `versions deploy`,
@@ -198,6 +209,9 @@ tree:
   site, the docs and the dashboard as static files (`apps/web/wrangler.jsonc`, with
   `worker.ts` answering every address that is not a file with the app's empty shell). The site
   is on the apex of the domain and the API on `api.`.
+- A third for the product, `opensend-dashboard` (`apps/dashboard/wrangler.jsonc`): the dashboard
+  alone, for `app.`. It is built and checked, and not live until the owner connects it and the
+  values of the cut-over are set (`docs/dashboard.md`, Two apps).
 - Two more, the admin (`docs/admin.md`): `opensend-admin`, the panel (`apps/admin/wrangler.jsonc`),
   and `opensend-api-admin`, its API (`apps/api/wrangler.admin.jsonc`, `bun run deploy:admin`),
   both behind Cloudflare Access on `adm.` and `api-adm.`. Admin code and product code never share a
@@ -406,7 +420,7 @@ it covers commands, environment and architecture.
    They rewrite what the public template pages show (`docs/dashboard.md`, The template gallery).
    A test fails while the first is stale
 7. After changing a letter of the product's own mail or the look of that mail, run
-   `bun run mail:previews` in `apps/api`, which rewrites the two previews the catalog shows. A
+   `bun run mail:previews` in `apps/api`, which rewrites the previews the catalog shows. A
    test fails while they are stale. After changing the logo, run `bun run brand:assets` in
    `apps/web`, which draws the wordmark and the dot band that mail carries, copies its two
    typefaces and draws the site's icons
@@ -436,7 +450,8 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   important. So the product's own mail goes through `ports.mail` and never around it
   (`docs/dashboard.md`, The contact form).
 - The product's own mail has one look, the platform's, and it is built once. A letter is data (a
-  title, lines, a code or an action, notes) in `constants/dashboard-system-mail.ts`, and
+  title, lines, a code or an action, notes) in `constants/dashboard-system-mail.ts`, or in
+  `constants/dashboard-notices.ts` for the letters about a plan and its limits, and
   `systemLetterBody` draws every letter with the same blocks: the logo and the name, the
   typeface, the hard-edged card, and the colours of the light and the dark theme. The owner asked
   for that on 2026-12-05 ("our platform templates ... match our platform"). New mail the product
@@ -537,6 +552,10 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   a page of the app is `PageLink`, never React Router's `Link`, in a menu, a sidebar, a header, a
   footer or a tab list, and code that navigates by itself asks `useCurrentPage` first. The owner
   called it a main rule on 2026-12-06 (`docs/design-system.md`, The item you are on).
+- An ID is shown in a field of its own that nobody can type in, with a copy button:
+  `CopyField variant="field"`, or `field: true` on an item of a `PropertyList`. Never bare text
+  beside a label. The owner made it a rule on 2026-12-10 ("ids everywhere, this is a rule"), and
+  the address a person signs in with is shown the same way (`docs/design-system.md`, IDs).
 - An empty state is one block, `EmptySlot`, with its icon, wherever something can be empty: a
   page, a card, a pane, a sheet, a menu. Its `size` fits it to the place. Never a bare line of
   grey text, however small the area (`docs/design-system.md`, Empty states).
@@ -1401,7 +1420,10 @@ is given the link of an invitation (`invitationUrl`), which makes an account. Th
 rule of a workspace is closed the same way: `workspace.edit`, which makes a workspace let in only
 people who have it on, answers only its signed-in owner, and `workspace.inspect`, which says who
 has it on, answers a signed-in person, so that neither a leaked key nor a model can switch the rule
-off or learn who has no second step. One read waits
+off or learn who has no second step. Two more answer a signed-in person because a key cannot be
+what they need: `workspace.create` makes a workspace its caller owns, and a key belongs to one
+workspace and owns none, and `account.update` changes a person's own name and picture, and a key
+is not a person. One read waits
 for a release: `server.inspect`, which says how a server of one's own sends, answers a
 signed-in person until the next minor version of the SDK and the command line can carry it,
 because a new method in what the published packages offer moves all three versions
@@ -1539,15 +1561,16 @@ carries its port in its name.
 
 | Port | What listens | Variable |
 | --- | --- | --- |
-| 1111 | The web app | `DASHBOARD_PORT` |
+| 1111 | The app, the dashboard (`bun run dev` in `apps/dashboard`) | `DASHBOARD_PORT` |
 | 2222 | The API Worker | `API_PORT` |
 | 3333 | The admin panel (`bun run dev` in `apps/admin`) | `ADMIN_PORT` |
 | 4444 | The admin API Worker (`bun run dev:admin` in `apps/api`) | `ADMIN_API_PORT` |
+| 5555 | The site (`bun run dev` in `apps/web`) | `SITE_PORT` |
 
 - 6666 is the one slot a browser cannot open. The Fetch standard lists it as a bad port, so Chrome
   answers `ERR_UNSAFE_PORT` whatever is listening, and Node's built-in `fetch` refuses it too. It
   stays empty, and only what no browser opens may ever sit there.
-- 5555, 7777, 8888 and 9999 are free. A new dev server takes one of them and declares
+- 7777, 8888 and 9999 are free. A new dev server takes one of them and declares
   it in `scripts/ports.sh`, and never reaches for a number outside the set.
 - A Worker's inspector is the one exception: `1` before its port (12222, `API_INSPECTOR_PORT`,
   and 14444, `ADMIN_API_INSPECTOR_PORT`), since only a debugger connects to it.

@@ -34,6 +34,15 @@ import { DashboardPager } from '@/components/dashboard/dashboard-pager'
 import { dashboardActionsColumn } from '@/constants/dashboard-columns'
 import { DashboardAutomationsTabs } from '@/components/dashboard/dashboard-automations-tabs'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import {
+  DASHBOARD_AUTOMATION_NEW_DESCRIPTION,
+  DASHBOARD_AUTOMATION_NEW_SUBMIT,
+  DASHBOARD_AUTOMATION_NEW_TITLE,
+  DASHBOARD_AUTOMATIONS_DESCRIPTION,
+  DASHBOARD_AUTOMATIONS_SEARCH_LABEL,
+  DASHBOARD_AUTOMATIONS_SEARCH_PLACEHOLDER,
+} from '@/constants/dashboard-list-copy'
+import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
 import { SearchField } from '@repo/ui/components/search-field'
 import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
@@ -175,8 +184,8 @@ export function DashboardAutomations() {
 
   return (
     <ShellPage
-      title="Automations"
-      description="Flows that start from a trigger."
+      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.AUTOMATIONS]}
+      description={DASHBOARD_AUTOMATIONS_DESCRIPTION}
       contentLabel="Results"
       actions={
         <DashboardKeyAction
@@ -191,8 +200,8 @@ export function DashboardAutomations() {
           <SearchField
             value={rows.query}
             onChange={rows.setQuery}
-            aria-label="Search automations"
-            placeholder="Search by name"
+            aria-label={DASHBOARD_AUTOMATIONS_SEARCH_LABEL}
+            placeholder={DASHBOARD_AUTOMATIONS_SEARCH_PLACEHOLDER}
             className={SEARCH_TOOLBAR_CLASS}
           />
           <DashboardFilterSelect
@@ -227,10 +236,10 @@ export function DashboardAutomations() {
       <DashboardCreateDialog
         open={creating}
         onOpenChange={setCreating}
-        title="Create an automation"
-        description="Name it and pick where to start."
+        title={DASHBOARD_AUTOMATION_NEW_TITLE}
+        description={DASHBOARD_AUTOMATION_NEW_DESCRIPTION}
         fields={DASHBOARD_AUTOMATIONS_FIELDS}
-        submitLabel="Create draft"
+        submitLabel={DASHBOARD_AUTOMATION_NEW_SUBMIT}
         onCreate={async (values) => {
           const starter = dashboardAutomationStarter(values[DASHBOARD_AUTOMATIONS_STARTER_FIELD])
           const automation = await create.mutateAsync({

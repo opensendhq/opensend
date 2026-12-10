@@ -26,11 +26,13 @@ import type {
   DashboardWebhookDeliveryRow,
   DashboardUsageReportRow,
   DashboardWebhookRow,
+  DashboardWorkspaceOrderRow,
   DashboardWorkspaceRow,
 } from '#api/types/interfaces/dashboard'
 import type { DashboardChatRow } from '#api/types/interfaces/dashboard-ask'
 import type { DashboardImageRow } from '#api/types/interfaces/dashboard-images'
 import type { DashboardOauthGrantRow } from '#api/types/interfaces/dashboard-oauth'
+import type { DashboardNoticeRow } from '#api/types/interfaces/dashboard-notices'
 import type { DashboardTwoFactorRow } from '#api/types/interfaces/dashboard-two-factor'
 import type {
   DashboardContactAliasRow,
@@ -96,6 +98,8 @@ export type DashboardRows = {
   sandbox_runs: DashboardSandboxRunRow
   oauth_grants: DashboardOauthGrantRow
   two_factors: DashboardTwoFactorRow
+  workspace_orders: DashboardWorkspaceOrderRow
+  notices: DashboardNoticeRow
 }
 
 export type DashboardHonoEnv = {

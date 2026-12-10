@@ -1,11 +1,15 @@
+import { DashboardFactsCard } from '@/components/dashboard/dashboard-facts-card'
 import { DashboardMessageTabs } from '@/components/dashboard/dashboard-message-tabs'
 import { DashboardMissing } from '@/components/dashboard/dashboard-missing'
 import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import { DASHBOARD_LOADING_TITLE, DASHBOARD_PAGE_STACK_CLASS } from '@/constants/dashboard-live'
+import {
+  DASHBOARD_RECEIVED_EMAIL_DESCRIPTION,
+  DASHBOARD_RECEIVED_EMAIL_EYEBROW,
+} from '@/constants/dashboard-mail-copy'
 import { dashboardMoment } from '@/lib/dashboard-format'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { Badge } from '@repo/ui/components/badge'
-import { PropertyList } from '@repo/ui/components/property-list'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router'
@@ -18,7 +22,7 @@ export function DashboardReceivedEmail() {
   if (email.isError) {
     return (
       <DashboardMissing
-        eyebrow="Received email"
+        eyebrow={DASHBOARD_RECEIVED_EMAIL_EYEBROW}
         description="This email could not be loaded."
         backHref={dashboardPath(DASHBOARD_SCREENS.RECEIVED)}
         onRetry={() => void email.refetch()}
@@ -30,8 +34,8 @@ export function DashboardReceivedEmail() {
 
   return (
     <ShellPage
-      eyebrow="Received email"
-      description="Who sent it, and what it says."
+      eyebrow={DASHBOARD_RECEIVED_EMAIL_EYEBROW}
+      description={DASHBOARD_RECEIVED_EMAIL_DESCRIPTION}
       title={
         <span className="flex flex-wrap items-center gap-3">
           {data ? data.subject || 'No subject' : DASHBOARD_LOADING_TITLE}
@@ -40,8 +44,8 @@ export function DashboardReceivedEmail() {
       }
     >
       <div className={DASHBOARD_PAGE_STACK_CLASS}>
-        <div className="bg-card rounded-surface border p-6">
-          <PropertyList
+        <div data-demo="received-facts">
+          <DashboardFactsCard
             items={
               data
                 ? [
@@ -51,7 +55,7 @@ export function DashboardReceivedEmail() {
                       value: data.fromName ? `${data.fromName} <${data.from}>` : data.from,
                     },
                     { id: 'to', label: 'To', value: data.to },
-                    { id: 'id', label: 'Email ID', value: data.id, copy: data.id, mono: true },
+                    { id: 'id', label: 'Email ID', value: data.id, copy: data.id, field: true },
                     { id: 'received', label: 'Received', value: dashboardMoment(data.createdAt) },
                     { id: 'domain', label: 'Domain', value: data.domain },
                     {

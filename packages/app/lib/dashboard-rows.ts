@@ -187,7 +187,7 @@ export const emailDetailsOf = (email: DashboardApiEmail): PropertyListItem[] => 
   ...(email.bcc.length > 0 ? [{ id: 'bcc', label: 'Bcc', value: email.bcc.join(', ') }] : []),
   ...(email.replyTo ? [{ id: 'replyTo', label: 'Reply to', value: email.replyTo }] : []),
   { id: 'subject', label: 'Subject', value: email.subject },
-  { id: 'id', label: 'Email ID', value: email.id, copy: email.id, mono: true },
+  { id: 'id', label: 'Email ID', value: email.id, copy: email.id, field: true },
   {
     id: 'sent',
     label: email.scheduledAt ? 'Created' : 'Sent',
@@ -232,7 +232,7 @@ export const emailDetailsOf = (email: DashboardApiEmail): PropertyListItem[] => 
           label: DASHBOARD_EMAIL_AUTOMATION_LABEL,
           value: email.automation.id,
           copy: email.automation.id,
-          mono: true,
+          field: true,
         },
       ]
     : []),
@@ -338,7 +338,7 @@ export const broadcastDetailsOf = (broadcast: DashboardApiBroadcast): PropertyLi
     value: broadcastWhen(broadcast),
   },
   { id: 'from', label: 'From', value: broadcast.from || 'Not set' },
-  { id: 'id', label: 'Broadcast ID', value: broadcast.id, copy: broadcast.id, mono: true },
+  { id: 'id', label: 'Broadcast ID', value: broadcast.id, copy: broadcast.id, field: true },
   { id: 'created', label: 'Created', value: dashboardMoment(broadcast.createdAt) },
 ]
 
@@ -412,10 +412,10 @@ export const logDetailsOf = (log: DashboardApiLog, keyName: string | null): Prop
     ? { id: 'key', label: 'API key', value: keyName ?? log.keyId, copy: log.keyId, mono: !keyName }
     : { id: 'key', label: 'API key', value: 'None' },
   { id: 'agent', label: 'Client', value: log.userAgent || 'Not sent' },
-  { id: 'id', label: 'Log ID', value: log.id, copy: log.id, mono: true },
+  { id: 'id', label: 'Log ID', value: log.id, copy: log.id, field: true },
   ...(log.tool ? [{ id: 'tool', label: 'Tool', value: log.tool, copy: log.tool, mono: true }] : []),
   ...(log.requestId
-    ? [{ id: 'request', label: 'Request ID', value: log.requestId, copy: log.requestId, mono: true }]
+    ? [{ id: 'request', label: 'Request ID', value: log.requestId, copy: log.requestId, field: true }]
     : []),
   ...(log.resource
     ? [

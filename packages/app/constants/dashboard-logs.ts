@@ -3,6 +3,16 @@ import type { DashboardLogParams, DashboardLogTarget } from '@/types/interfaces/
 import type { DashboardLogFilter } from '@/types/types/dashboard-logs'
 import { DASHBOARD_HTTP_METHODS, DASHBOARD_OBJECTS } from '@repo/api/constants/dashboard-sets'
 
+export const DASHBOARD_LOGS_DESCRIPTION: string = 'Every API request from your keys.'
+
+export const DASHBOARD_LOGS_SEARCH_LABEL: string = 'Search logs'
+
+export const DASHBOARD_LOGS_SEARCH_PLACEHOLDER: string = 'Search by path or tool'
+
+export const DASHBOARD_LOG_EYEBROW: string = 'Log'
+
+export const DASHBOARD_LOG_DESCRIPTION: string = 'What one request asked and got back.'
+
 export const DASHBOARD_LOG_PARAMS: DashboardLogParams = {
   KEY: 'key',
   RESOURCE: 'resource',

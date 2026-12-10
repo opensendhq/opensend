@@ -1,4 +1,4 @@
-import { accountGet } from '#api/lib/dashboard/account'
+import { accountGet, accountUpdate } from '#api/lib/dashboard/account'
 import {
   apiKeysCreate,
   apiKeysEnroll,
@@ -146,6 +146,7 @@ import {
 import { serverGet, serverInspect, serverUpdate } from '#api/lib/dashboard/server'
 import { workspaceGet, workspaceUpdate } from '#api/lib/dashboard/workspace'
 import { workspaceClose } from '#api/lib/dashboard/workspace-close'
+import { workspaceCreate } from '#api/lib/dashboard/workspace-create'
 import { workspaceEdit, workspaceInspect } from '#api/lib/dashboard/workspace-security'
 import {
   dashboardMutation,
@@ -314,6 +315,7 @@ export const dashboardRouter = dashboardTrpcRouter({
   workspace: dashboardTrpcRouter({
     get: dashboardQuery(workspaceGet),
     update: dashboardMutation(workspaceUpdate),
+    create: dashboardMutation(workspaceCreate),
     close: dashboardMutation(workspaceClose),
     inspect: dashboardQuery(workspaceInspect),
     edit: dashboardMutation(workspaceEdit),
@@ -334,5 +336,6 @@ export const dashboardRouter = dashboardTrpcRouter({
   }),
   account: dashboardTrpcRouter({
     get: dashboardQuery(accountGet),
+    update: dashboardMutation(accountUpdate),
   }),
 })

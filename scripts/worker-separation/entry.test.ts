@@ -95,7 +95,7 @@ describe('the entry on this repository, with no argument', () => {
       const panel = existsSync(join(checkout, ...SEPARATION_PANEL_CONFIG))
       const problems = run.lines.filter((line) => !SEPARATION_TEST_WORKER_LINE.test(line)).slice(0, -1)
       expect(problems).toEqual(panel ? [] : SEPARATION_PANEL_MISSING.map(formatProblem))
-      expect(run.lines.filter((line) => SEPARATION_TEST_WORKER_LINE.test(line))).toHaveLength(panel ? 4 : 3)
+      expect(run.lines.filter((line) => SEPARATION_TEST_WORKER_LINE.test(line))).toHaveLength(panel ? 5 : 4)
       expect(run.lines.at(-1)).not.toContain(SEPARATION_TEST_STATIC_SUMMARY)
       if (panel) expect(run.lines.at(-1)).toMatch(SEPARATION_TEST_PASSED)
       expect(run.code).toBe(panel ? 0 : 1)

@@ -28,6 +28,10 @@ It opens the dashboard in your browser. You pick the workspace and the access, `
 path, the file moves to `$XDG_CONFIG_HOME/opensend/config.json`. Keep one profile for each
 workspace or server, and pick one with `--profile`.
 
+If your profile page asks programs for your two-factor code, the browser asks for it before you
+allow the command line, and the key lasts one hour. After that a command says so, and `login`
+signs it in again.
+
 - `--no-browser` prints the address to open instead of opening it.
 - `--with-token` takes a key you made in the dashboard instead: it asks for it without showing
   it in a terminal, and reads it from standard input in a script.

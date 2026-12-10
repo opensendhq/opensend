@@ -9,10 +9,13 @@ import {
   docsSteps,
   docsTable,
   docsText,
+  docsWalkthrough,
 } from '@/constants/docs'
+import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { PRODUCT_API_URL } from '@repo/api/constants/product-config'
+import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
 export const DOCS_RESEND_BASE: string = `${PRODUCT_API_URL}${API_PATHS.DASHBOARD_RESEND}`
 
@@ -83,12 +86,58 @@ export const DOCS_PAGE_RESEND: DocsPage = {
           'An enrolled key still works at Resend until you delete it there. The address your program calls decides who sends.',
           'In the dashboard: API keys, the three dots, Enroll a Resend key.',
         ),
+        docsWalkthrough(
+          'Enroll a Resend key in the dashboard',
+          FEATURE_TONES.GREEN,
+          {
+            id: 'paste',
+            title: 'Paste the key',
+            text: 'Open API keys, press the three dots and choose Enroll a Resend key. Name it, and paste the key your program holds.',
+            scene: DOCS_SCENES.API_KEY_ENROLL,
+            mark: DOCS_SCENE_MARKS.ENROLL_KEY_FIELDS,
+          },
+          {
+            id: 'enroll',
+            title: 'Enroll it',
+            text: 'Press Enter. The key is checked with Resend and kept here as a hash, and your program keeps working once it calls this address.',
+            scene: DOCS_SCENES.API_KEY_ENROLL,
+            mark: DOCS_SCENE_MARKS.ENROLL_KEY_SUBMIT,
+          },
+        ),
       ],
     },
     {
       id: 'import',
       title: 'Bring the account over',
       blocks: [
+        docsText(
+          'In the dashboard, three steps bring an account over. Choose a step to see its screen.',
+        ),
+        docsWalkthrough(
+          'Bring a Resend account over in the dashboard',
+          FEATURE_TONES.GREEN,
+          {
+            id: 'key',
+            title: 'Paste a key',
+            text: 'Open Settings, then Import. Paste a Resend API key with full access and press See what is there.',
+            scene: DOCS_SCENES.IMPORT_KEY,
+            mark: DOCS_SCENE_MARKS.IMPORT_LOOK,
+          },
+          {
+            id: 'pick',
+            title: 'Choose what to bring',
+            text: 'Each kind of thing shows its count and how it arrives. Switch off what should stay, then press Start import.',
+            scene: DOCS_SCENES.IMPORT_PICK,
+            mark: DOCS_SCENE_MARKS.IMPORT_START,
+          },
+          {
+            id: 'report',
+            title: 'Read the report',
+            text: 'The import runs in the background and goes on if you leave. When it ends, its report says what came over and what was left out.',
+            scene: DOCS_SCENES.IMPORT_REPORT,
+            mark: DOCS_SCENE_MARKS.IMPORT_REPORT,
+          },
+        ),
         docsText(
           'An import reads a Resend account with a key of full access and makes the same things here. Look first: `imports.inspect` counts what is there and says what comes over.',
         ),

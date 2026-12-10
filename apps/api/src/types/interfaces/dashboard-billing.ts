@@ -15,6 +15,8 @@ export interface DashboardBillingSubscription {
   productId?: string
   current_period_end?: string | null
   currentPeriodEnd?: string | null
+  cancel_at_period_end?: boolean | null
+  cancelAtPeriodEnd?: boolean | null
   customer?: DashboardBillingCustomer
 }
 

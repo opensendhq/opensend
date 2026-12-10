@@ -1,0 +1,471 @@
+import { describe, expect, test } from 'bun:test'
+import {
+  DASHBOARD_NOTICE_KINDS,
+  DASHBOARD_NOTICE_LEASE_MS,
+  DASHBOARD_NOTICE_LETTER_SAMPLES,
+  DASHBOARD_NOTICE_LETTERS,
+  DASHBOARD_NOTICE_TAB_PARAM,
+  DASHBOARD_NOTICE_TABS,
+  DASHBOARD_NOTICE_TRIES,
+} from '#api/constants/dashboard-notices'
+import { valuesOf } from '#api/constants/sets'
+import { tidyOldRows } from '#api/lib/dashboard/housekeeping'
+import { openedWorkspace, ownerOf } from '#api/lib/dashboard/membership'
+import { sendDueNotices } from '#api/lib/dashboard/notices'
+import { countEmails } from '#api/lib/dashboard/plan-usage'
+import { dashboardPorts } from '#api/lib/dashboard/ports'
+import { slotsIn } from '#api/lib/dashboard/slots'
+import { d1DashboardStore } from '#api/lib/dashboard/store-d1'
+import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
+import { settleBillingChange } from '#api/lib/dashboard/workspace-orders'
+import { sqliteD1 } from '#api/testing/sqlite-d1'
+import type {
+  DashboardBillingChange,
+  DashboardBillingPort,
+  DashboardMemberRow,
+  DashboardPorts,
+  DashboardSessionUser,
+  DashboardStarterPlan,
+  DashboardSystemMail,
+} from '#api/types/interfaces/dashboard'
+import type { DashboardLimitId } from '#api/types/types/dashboard'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+const APP = 'https://app.opensend.test'
+const START = Date.UTC(2026, 11, 10, 12)
+const DAY = 86_400_000
+const BILLING_LINK = `${APP}/dashboard/settings?tab=billing&workspace=`
+const USAGE_LINK = `${APP}/dashboard/settings?tab=usage&workspace=`
+
+const ADA: DashboardSessionUser = { id: 'usr_ada', name: 'Ada Lovelace', email: 'ada@example.com', image: null }
+const GRACE: DashboardSessionUser = { id: 'usr_grace', name: 'Grace Hopper', email: 'grace@example.com', image: null }
+const LINUS: DashboardSessionUser = { id: 'usr_linus', name: 'Linus', email: 'linus@example.com', image: null }
+const IDA: DashboardSessionUser = { id: 'usr_ida', name: 'Ida', email: 'ida@example.com', image: null }
+
+const worldOf = (kind: string) => {
+  const store = kind === 'd1' ? d1DashboardStore(sqliteD1()) : memoryDashboardStore()
+  const clock = { now: START }
+  const state = { accepts: true }
+  const sent: DashboardSystemMail[] = []
+  const billing: DashboardBillingPort = {
+    sold: () => true,
+    usage: async () => undefined,
+    checkout: async () => 'https://pay.example.com',
+    portal: async () => 'https://pay.example.com/portal',
+    invoices: async () => [],
+    read: async () => ({ verified: false, change: null }),
+  }
+  const ports: DashboardPorts = {
+    ...dashboardPorts(),
+    now: () => clock.now,
+    appUrl: APP,
+    billing,
+    mail: async (mail) => {
+      if (state.accepts) sent.push(mail)
+      return { accepted: state.accepts, detail: '' }
+    },
+  }
+
+  const workspace = async (
+    id: string,
+    name: string,
+    owner: DashboardSessionUser,
+    billingEmail: string,
+    plan?: DashboardStarterPlan,
+  ) => {
+    await store.put('workspaces', {
+      ...openedWorkspace(ports, owner, { id, name, slug: id, image: null, named: true, plan }),
+      billingEmail,
+    })
+    await store.put('members', ownerOf(ports, owner, id, `mem_${id}_${owner.id}`))
+  }
+
+  const teammate = async (
+    workspaceId: string,
+    person: DashboardSessionUser,
+    changes: Partial<DashboardMemberRow>,
+  ) => {
+    await store.put('members', {
+      ...ownerOf(ports, person, workspaceId, `mem_${workspaceId}_${person.id}`),
+      ...changes,
+    })
+  }
+
+  const change = (workspaceId: string, over: Partial<DashboardBillingChange> = {}) =>
+    settleBillingChange(store, ports, {
+      workspaceId,
+      planId: 'pro',
+      interval: 'month',
+      active: true,
+      ended: false,
+      renewsAt: clock.now + 30 * DAY,
+      ...over,
+    })
+
+  const told = async () => {
+    await sendDueNotices(store, ports)
+    const batch = sent.splice(0)
+    for (const mail of batch) {
+      expect(slotsIn(`${mail.subject}\n${mail.text}\n${mail.html ?? ''}`)).toEqual([])
+    }
+    return batch.toSorted((a, b) => `${a.subject}${a.to}`.localeCompare(`${b.subject}${b.to}`))
+  }
+
+  const queued = async (workspaceId: string) =>
+    (await store.list('notices', { workspaceId, limit: 100, offset: 0 })).rows
+
+  return { store, ports, clock, state, sent, workspace, teammate, change, told, queued }
+}
+
+for (const kind of ['memory', 'd1']) {
+  describe(`emails about a plan and its limits, on the ${kind} store`, () => {
+    test('a first payment, a change of plan and a renewal each tell the owner and the billing address, once', async () => {
+      const world = worldOf(kind)
+      await world.workspace('ws_a', 'Acme', ADA, 'billing@example.com')
+
+      await world.change('ws_a')
+      const started = await world.told()
+      expect(started.map((mail) => mail.to)).toEqual(['ada@example.com', 'billing@example.com'])
+      expect(started[0]!.subject).toBe('Acme is on the Pro plan')
+      expect(started[0]!.text).toContain('Acme is now on the Pro plan, paid by the month.')
+      expect(started[0]!.text).toContain('It is paid until 9 January 2027 and renews by itself then.')
+      expect(started[0]!.text).toContain(`Open billing: ${BILLING_LINK}ws_a`)
+      expect(started[0]!.html).toContain('Acme is now on the Pro plan')
+
+      await world.change('ws_a')
+      await Promise.all([world.change('ws_a'), world.change('ws_a')])
+      expect(await world.told()).toEqual([])
+
+      await world.change('ws_a', { planId: 'max', interval: 'year', renewsAt: world.clock.now + 365 * DAY })
+      const changed = await world.told()
+      expect(changed.map((mail) => mail.subject)).toEqual([
+        'Acme is now on the Max plan',
+        'Acme is now on the Max plan',
+      ])
+      expect(changed[0]!.text).toContain('paid by the year')
+
+      world.clock.now += 365 * DAY
+      await world.change('ws_a', { planId: 'max', interval: 'year', renewsAt: world.clock.now + 365 * DAY })
+      const renewed = await world.told()
+      expect(renewed.map((mail) => mail.subject)).toEqual([
+        'The Max plan of Acme renewed',
+        'The Max plan of Acme renewed',
+      ])
+      expect(renewed[0]!.text).toContain('It is now paid until 9 December 2028.')
+    })
+
+    test('two events that say the same thing at once send one email', async () => {
+      const world = worldOf(kind)
+      await world.workspace('ws_a', 'Acme', ADA, 'ada@example.com')
+      await Promise.all([world.change('ws_a'), world.change('ws_a'), world.change('ws_a')])
+      expect((await world.told()).map((mail) => mail.to)).toEqual(['ada@example.com'])
+    })
+
+    test('a cancellation says when the plan ends and what happens then, and undoing it says so too', async () => {
+      const world = worldOf(kind)
+      await world.workspace('ws_a', 'Acme', ADA, 'ada@example.com')
+      await world.change('ws_a')
+      await world.told()
+
+      await world.change('ws_a', { cancels: true })
+      const cancelled = await world.told()
+      expect(cancelled.map((mail) => mail.subject)).toEqual(['The Pro plan of Acme ends on 9 January 2027'])
+      expect(cancelled[0]!.text).toContain('On that day the workspace goes back to the free plan.')
+      expect(cancelled[0]!.text).toContain('Teammates and open invitations are removed then too')
+      expect((await world.store.get('workspaces', 'ws_a', 'ws_a'))?.plan).toMatchObject({ id: 'pro', cancelsAt: START + 30 * DAY })
+
+      await world.change('ws_a', { cancels: true })
+      await world.change('ws_a')
+      expect(await world.told()).toEqual([])
+      expect((await world.store.get('workspaces', 'ws_a', 'ws_a'))?.plan.cancelsAt).toBe(START + 30 * DAY)
+
+      await world.change('ws_a', { cancels: false })
+      const kept = await world.told()
+      expect(kept.map((mail) => mail.subject)).toEqual(['The Pro plan of Acme continues'])
+      expect(kept[0]!.text).toContain('It renews on 9 January 2027, as before.')
+      expect((await world.store.get('workspaces', 'ws_a', 'ws_a'))?.plan.cancelsAt).toBeUndefined()
+    })
+
+    test('a payment that fails says the plan is on hold and keeps the team, and the payment that arrives says so', async () => {
+      const world = worldOf(kind)
+      await world.workspace('ws_a', 'Acme', ADA, 'ada@example.com')
+      await world.teammate('ws_a', GRACE, { role: 'admin' })
+      await world.change('ws_a')
+      await world.told()
+
+      await world.change('ws_a', { active: false, overdue: true })
+      const failed = await world.told()
+      expect(failed.map((mail) => [mail.to, mail.subject])).toEqual([
+        ['ada@example.com', 'The payment for Acme did not go through'],
+      ])
+      expect(failed[0]!.text).toContain('The payment for the Pro plan of Acme could not be taken')
+      expect(failed[0]!.text).toContain('the workspace has the limits of the free plan. Your teammates keep their place.')
+      expect((await world.store.get('workspaces', 'ws_a', 'ws_a'))?.plan).toMatchObject({ id: 'free', held: 'pro' })
+      expect((await world.store.list('members', { workspaceId: 'ws_a', limit: 10, offset: 0 })).total).toBe(2)
+
+      await world.change('ws_a', { active: false, overdue: true })
+      expect(await world.told()).toEqual([])
+
+      await world.change('ws_a')
+      const recovered = await world.told()
+      expect(recovered.map((mail) => mail.subject)).toEqual(['Acme is back on the Pro plan'])
+      expect((await world.store.get('workspaces', 'ws_a', 'ws_a'))?.plan.held).toBeUndefined()
+
+      await world.change('ws_a', { active: false })
+      expect(await world.told()).toEqual([])
+      expect((await world.store.get('workspaces', 'ws_a', 'ws_a'))?.plan.held).toBe('pro')
+    })
+
+    test('the end of a plan tells the owner, and each teammate who was removed, and nobody twice', async () => {
+      const world = worldOf(kind)
+      await world.workspace('ws_a', 'Acme', ADA, 'billing@example.com')
+      await world.teammate('ws_a', GRACE, { role: 'admin' })
+      await world.teammate('ws_a', LINUS, { role: 'member' })
+      await world.teammate('ws_a', IDA, { role: 'member', status: 'invited', userId: null, invitedAt: START })
+      await world.change('ws_a')
+      await world.told()
+
+      await world.change('ws_a', { active: false, ended: true })
+      const ended = await world.told()
+      expect(ended.map((mail) => [mail.to, mail.subject])).toEqual([
+        ['ada@example.com', 'The Pro plan of Acme has ended'],
+        ['billing@example.com', 'The Pro plan of Acme has ended'],
+        ['grace@example.com', 'You no longer have access to Acme'],
+        ['linus@example.com', 'You no longer have access to Acme'],
+      ])
+      expect(ended[0]!.text).toContain('The workspace is back on the free plan, with its limits.')
+      expect(ended[0]!.text).toContain('Its 2 teammates were removed and told so, and open invitations were withdrawn.')
+      expect(ended[0]!.text).toContain(`Choose a plan: ${BILLING_LINK}ws_a`)
+      expect(ended[2]!.text).toContain('If it gets a plan again, Ada Lovelace can invite you back.')
+      expect(ended[2]!.text).not.toContain('Open billing')
+      expect((await world.store.list('members', { workspaceId: 'ws_a', limit: 10, offset: 0 })).total).toBe(1)
+
+      await world.change('ws_a', { active: false, ended: true })
+      expect(await world.told()).toEqual([])
+    })
+
+    test('a plan that ends after a payment failed still says it ended', async () => {
+      const world = worldOf(kind)
+      await world.workspace('ws_a', 'Acme', ADA, 'ada@example.com')
+      await world.teammate('ws_a', GRACE, { role: 'admin' })
+      await world.change('ws_a')
+      await world.change('ws_a', { active: false, overdue: true })
+      await world.told()
+      world.clock.now += 3 * DAY
+      await world.change('ws_a', { active: false, ended: true })
+      const ended = await world.told()
+      expect(ended.map((mail) => [mail.to, mail.subject])).toEqual([
+        ['ada@example.com', 'The Pro plan of Acme has ended'],
+        ['grace@example.com', 'You no longer have access to Acme'],
+      ])
+      expect(ended[0]!.text).toContain('Its one teammate was removed and told so')
+    })
+
+    test('a second workspace is told it is locked, when it is cancelled, when a payment fails and when the plan ends', async () => {
+      const world = worldOf(kind)
+      await world.workspace('ws_home', 'Home', ADA, 'ada@example.com')
+      await world.workspace('ws_b', 'Side Project', ADA, 'ada@example.com')
+      await world.change('ws_b')
+      await world.told()
+
+      await world.change('ws_b', { cancels: true })
+      expect((await world.told())[0]!.text).toContain(
+        'On that day the workspace is locked until a plan is paid again, or you close it.',
+      )
+      await world.change('ws_b', { cancels: false })
+      await world.told()
+
+      await world.change('ws_b', { active: false, overdue: true })
+      const failed = await world.told()
+      expect(failed[0]!.text).toContain('the workspace is locked: nothing is sent from it and nobody can work in it.')
+      expect((await world.store.get('workspaces', 'ws_b', 'ws_b'))?.plan).toMatchObject({ id: 'none', held: 'pro' })
+
+      await world.change('ws_b', { active: false, ended: true })
+      const ended = await world.told()
+      expect(ended.map((mail) => mail.subject)).toEqual(['The Pro plan of Side Project has ended'])
+      expect(ended[0]!.text).toContain('The workspace is locked until a plan is paid again, or you close it.')
+      expect(ended[0]!.text).toContain('Open invitations, if there were any, were withdrawn.')
+      expect(ended[0]!.text).toContain(`${BILLING_LINK}ws_b`)
+    })
+
+    test('a workspace made by a payment says it is ready, and nothing else', async () => {
+      const world = worldOf(kind)
+      await world.workspace('ws_home', 'Home', ADA, 'ada@example.com')
+      await world.store.put('workspace_orders', {
+        id: 'ws_new',
+        workspaceId: 'ws_new',
+        createdAt: START,
+        updatedAt: START,
+        userId: ADA.id,
+        userName: ADA.name,
+        email: ADA.email,
+        twoFactor: false,
+        memberId: 'mem_new',
+        name: 'Side Project',
+        image: null,
+        planId: 'pro',
+        interval: 'month',
+      })
+      expect(await world.change('ws_new')).toBe(true)
+      const ready = await world.told()
+      expect(ready.map((mail) => [mail.to, mail.subject])).toEqual([
+        ['ada@example.com', 'Your new workspace Side Project is ready'],
+      ])
+      expect(ready[0]!.text).toContain('Side Project was made on the Pro plan, paid by the month.')
+      expect(ready[0]!.text).toContain(`Open the workspace: ${APP}/dashboard?workspace=ws_new`)
+      await world.change('ws_new')
+      expect(await world.told()).toEqual([])
+    })
+
+    test('on a plan that stops, the owner and the admins hear at four fifths and at the limit, once a month for each kind', async () => {
+      const world = worldOf(kind)
+      await world.workspace('ws_a', 'Acme', ADA, 'billing@example.com')
+      await world.teammate('ws_a', GRACE, { role: 'admin' })
+      await world.teammate('ws_a', LINUS, { role: 'member' })
+      const counted = (limitId: DashboardLimitId, count: number) =>
+        countEmails(world.store, world.ports, 'ws_a', limitId, [{ id: `em_${world.sent.length}_${count}_${Math.random()}`, count }])
+
+      await counted('transactional', 79)
+      expect(await world.told()).toEqual([])
+      await counted('transactional', 1)
+      const near = await world.told()
+      expect(near.map((mail) => [mail.to, mail.subject])).toEqual([
+        ['ada@example.com', 'Acme has used 80 of 100 emails from your app this month'],
+        ['grace@example.com', 'Acme has used 80 of 100 emails from your app this month'],
+      ])
+      expect(near[0]!.text).toContain('Acme has used 80 of 100 emails from your app this month. Its Free plan includes 100.')
+      expect(near[0]!.text).toContain('At 100, sending them stops until the count starts again on 1 January 2027. A paid plan includes more and does not stop at the limit.')
+      expect(near[0]!.text).toContain(`See usage: ${USAGE_LINK}ws_a`)
+
+      await counted('transactional', 19)
+      expect(await world.told()).toEqual([])
+      await counted('transactional', 1)
+      const reached = await world.told()
+      expect(reached.map((mail) => mail.subject)).toEqual([
+        'Acme has used all 100 emails from your app of this month',
+        'Acme has used all 100 emails from your app of this month',
+      ])
+      expect(reached[0]!.text).toContain('Sending them has stopped, and starts again on 1 January 2027.')
+      await counted('transactional', 5)
+      expect(await world.told()).toEqual([])
+
+      await counted('marketing', 100)
+      expect((await world.told()).map((mail) => mail.subject)).toEqual([
+        'Acme has used all 100 emails to audiences of this month',
+        'Acme has used all 100 emails to audiences of this month',
+      ])
+      await counted('received', 100)
+      expect(await world.told()).toEqual([])
+
+      world.clock.now = Date.UTC(2027, 0, 2)
+      await counted('transactional', 80)
+      const again = await world.told()
+      expect(again.map((mail) => mail.subject)).toEqual([
+        'Acme has used 80 of 100 emails from your app this month',
+        'Acme has used 80 of 100 emails from your app this month',
+      ])
+      expect(again[0]!.text).toContain('1 February 2027')
+    })
+
+    test('on a plan that charges, the emails say what the next thousand cost, for received mail too', async () => {
+      const world = worldOf(kind)
+      await world.workspace('ws_a', 'Acme', ADA, 'ada@example.com')
+      await world.change('ws_a')
+      await world.told()
+      const counted = (limitId: DashboardLimitId, id: string, count: number) =>
+        countEmails(world.store, world.ports, 'ws_a', limitId, [{ id, count }])
+
+      await counted('transactional', 'em_1', 8_012)
+      const near = await world.told()
+      expect(near.map((mail) => mail.subject)).toEqual(['Acme has used 8,012 of 10,000 emails from your app this month'])
+      expect(near[0]!.text).toContain('Past 10,000 nothing stops: every 1,000 more cost $0.60. The count starts again on 1 January 2027.')
+      expect(near[0]!.text).not.toContain('A paid plan includes more')
+
+      await counted('transactional', 'em_2', 2_000)
+      const reached = await world.told()
+      expect(reached.map((mail) => mail.subject)).toEqual(['Acme has used all 10,000 emails from your app of this month'])
+      expect(reached[0]!.text).toContain('Nothing stops. Every 1,000 more cost $0.60, until the count starts again on 1 January 2027.')
+
+      await counted('received', 'in_1', 10_000)
+      expect((await world.told()).map((mail) => mail.subject)).toEqual([
+        'Acme has used all 10,000 received emails of this month',
+      ])
+    })
+
+    test('nothing is queued where mail is off, and counting never fails because of an email', async () => {
+      const world = worldOf(kind)
+      await world.workspace('ws_a', 'Acme', ADA, 'ada@example.com')
+      const mail = world.ports.mail
+      world.ports.mail = null
+      await world.change('ws_a')
+      await countEmails(world.store, world.ports, 'ws_a', 'transactional', [{ id: 'em_1', count: 10_000 }])
+      expect(await world.queued('ws_a')).toEqual([])
+      expect(await sendDueNotices(world.store, world.ports)).toBe(0)
+
+      world.ports.mail = mail
+      world.ports.hash = async () => {
+        throw new Error('no hash today')
+      }
+      await countEmails(world.store, world.ports, 'ws_a', 'marketing', [{ id: 'em_2', count: 10_000 }])
+      expect(await world.change('ws_a', { planId: 'max' })).toBe(true)
+      expect((await world.store.get('workspaces', 'ws_a', 'ws_a'))?.usage.marketing).toBe(10_000)
+      expect(await world.queued('ws_a')).toEqual([])
+    })
+
+    test('an email that is not accepted is tried again, five times in all, and old ones are tidied away', async () => {
+      const world = worldOf(kind)
+      await world.workspace('ws_a', 'Acme', ADA, 'ada@example.com')
+      await world.change('ws_a')
+      world.state.accepts = false
+      for (let attempt = 1; attempt <= DASHBOARD_NOTICE_TRIES; attempt += 1) {
+        expect(await world.told()).toEqual([])
+        const [row] = await world.queued('ws_a')
+        expect(row?.tries).toBe(attempt)
+        expect(row?.dueAt).toBe(attempt < DASHBOARD_NOTICE_TRIES ? world.clock.now + DASHBOARD_NOTICE_LEASE_MS : null)
+        expect(await world.told()).toEqual([])
+        world.clock.now += DASHBOARD_NOTICE_LEASE_MS
+      }
+      world.state.accepts = true
+      expect(await world.told()).toEqual([])
+
+      await world.change('ws_a', { planId: 'max' })
+      world.state.accepts = false
+      expect(await world.told()).toEqual([])
+      world.state.accepts = true
+      world.clock.now += DASHBOARD_NOTICE_LEASE_MS
+      expect((await world.told()).map((mail) => mail.subject)).toEqual(['Acme is now on the Max plan'])
+
+      expect(await world.queued('ws_a')).toHaveLength(2)
+      await tidyOldRows(world.store, world.clock.now + 39 * DAY)
+      expect(await world.queued('ws_a')).toHaveLength(2)
+      await tidyOldRows(world.store, world.clock.now + 41 * DAY)
+      expect(await world.queued('ws_a')).toEqual([])
+    })
+  })
+}
+
+describe('the letters about a plan and its limits', () => {
+  test('there is one for every kind, each with a preview, and each names its own file', () => {
+    const kinds = valuesOf(DASHBOARD_NOTICE_KINDS)
+    expect(Object.keys(DASHBOARD_NOTICE_LETTERS).toSorted()).toEqual(kinds.toSorted())
+    const ids = kinds.map((kind) => DASHBOARD_NOTICE_LETTERS[kind].id)
+    expect(new Set(ids).size).toBe(kinds.length)
+    expect(DASHBOARD_NOTICE_LETTER_SAMPLES.map((sample) => sample.letter.id).toSorted()).toEqual(ids.toSorted())
+    for (const sample of DASHBOARD_NOTICE_LETTER_SAMPLES) {
+      const letter = sample.letter
+      const written = [letter.subject, letter.preview, letter.title, ...letter.lines, ...letter.notes, letter.action?.href ?? '']
+      expect(slotsIn(written.join('\n')).filter((slot) => !(slot in sample.values))).toEqual([])
+    }
+  })
+
+  test('the links open the tabs the dashboard has', () => {
+    const app = readFileSync(
+      join(import.meta.dir, '..', '..', '..', 'packages', 'app', 'constants', 'dashboard.tsx'),
+      'utf8',
+    )
+    expect(app).toContain(`DASHBOARD_SETTINGS_TAB_PARAM: string = '${DASHBOARD_NOTICE_TAB_PARAM}'`)
+    expect(app).toContain(`USAGE: '${DASHBOARD_NOTICE_TABS.USAGE}'`)
+    expect(app).toContain(`BILLING: '${DASHBOARD_NOTICE_TABS.BILLING}'`)
+  })
+})

@@ -12,6 +12,11 @@ import { DashboardEventDetail } from '@/components/dashboard/dashboard-event-det
 import { DashboardKeyAction } from '@/components/dashboard/dashboard-key-action'
 import { DASHBOARD_LIST_LIMIT, DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
 import { DASHBOARD_SCREENS } from '@/constants/dashboard'
+import {
+  DASHBOARD_EVENTS_DESCRIPTION,
+  DASHBOARD_EVENTS_SEARCH_LABEL,
+  DASHBOARD_EVENTS_SEARCH_PLACEHOLDER,
+} from '@/constants/dashboard-list-copy'
 import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
 import type { DashboardEventItem } from '@/types/interfaces/dashboard-events'
 import { ListPlus, PaperPlaneTilt, Trash } from '@phosphor-icons/react'
@@ -82,7 +87,7 @@ export function DashboardEvents() {
   return (
     <ShellPage
       title="Events"
-      description="What your app tells the workspace."
+      description={DASHBOARD_EVENTS_DESCRIPTION}
       contentLabel="Results"
       actions={
         <>
@@ -105,8 +110,8 @@ export function DashboardEvents() {
         <SearchField
           value={rows.query}
           onChange={rows.setQuery}
-          aria-label="Search events"
-          placeholder="Search by name"
+          aria-label={DASHBOARD_EVENTS_SEARCH_LABEL}
+          placeholder={DASHBOARD_EVENTS_SEARCH_PLACEHOLDER}
           className={SEARCH_TOOLBAR_CLASS}
         />
       }

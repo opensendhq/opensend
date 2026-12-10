@@ -34536,7 +34536,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "events",
-      "description": "Forgets an event and its types. Automations that listen for its name keep listening, what was received stays listed for ninety days, and sending it again defines it again.",
+      "description": "Forgets an event and its types. Automations that listen for its name keep listening, what was received stays listed, and sending it again defines it again.",
       "input": [
         {
           "path": "id",
@@ -38054,6 +38054,20 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "The name in lowercase letters, digits and dashes."
         },
         {
+          "path": "image",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "The address of the picture of the workspace, or `null` when it has none."
+        },
+        {
+          "path": "named",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "`false` while the workspace still has the name it was given when its owner first signed in. The dashboard asks the owner for a name then. An update that sends a name makes it `true`."
+        },
+        {
           "path": "plan",
           "depth": 0,
           "type": "object",
@@ -38065,7 +38079,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "The id of the plan: `free`, `pro` or `max`, or `self_hosted` on a server a team hosts itself."
+          "description": "The id of the plan: `free`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan and can do nothing."
         },
         {
           "path": "plan.name",
@@ -38369,7 +38383,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.workspace.get()",
         "cli": "opensend workspace get",
         "mcp": "{\n  \"name\": \"workspace_get\",\n  \"arguments\": {}\n}",
-        "response": "{\n  \"object\": \"workspace\",\n  \"id\": \"ws_demo\",\n  \"name\": \"Acme Mail\",\n  \"slug\": \"acme-mail\",\n  \"plan\": {\n    \"id\": \"growth\",\n    \"name\": \"Growth\",\n    \"renewsAt\": \"2026-12-01T00:00:00.000Z\",\n    \"interval\": null,\n    \"paidUntil\": null,\n    \"extraEmailCents\": null,\n    \"stopsAtLimit\": false\n  },\n  \"limits\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325,\n      \"limit\": 30000\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185,\n      \"limit\": 10000\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3,\n      \"limit\": 5\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6,\n      \"limit\": 10\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900,\n      \"limit\": 1000000\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234179686,\n      \"limit\": 10737418240\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0,\n      \"limit\": 30000\n    }\n  ],\n  \"usage\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234179686\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0\n    }\n  ],\n  \"extra\": {\n    \"emails\": 0,\n    \"cents\": 0\n  },\n  \"viewer\": {\n    \"name\": \"Backend\",\n    \"email\": \"\",\n    \"image\": null,\n    \"kind\": \"key\",\n    \"role\": null\n  },\n  \"storage\": \"memory\",\n  \"services\": [\n    {\n      \"id\": \"api\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"sending\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"receiving\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"webhooks\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"payments\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"assistant\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"images\",\n      \"state\": \"ok\"\n    }\n  ],\n  \"unsubscribePage\": {\n    \"title\": \"You are unsubscribed\",\n    \"message\": \"You will not get any more emails from this list. It can take a day to reach every sender.\",\n    \"button\": \"Subscribe again\",\n    \"accent\": \"#0a0a0b\",\n    \"askReason\": true,\n    \"showLogo\": true\n  },\n  \"billingEmail\": \"billing@example.com\",\n  \"replyTo\": \"\",\n  \"hostImages\": true,\n  \"createdAt\": \"2026-01-15T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"workspace\",\n  \"id\": \"ws_demo\",\n  \"name\": \"Acme Mail\",\n  \"slug\": \"acme-mail\",\n  \"image\": null,\n  \"named\": true,\n  \"plan\": {\n    \"id\": \"growth\",\n    \"name\": \"Growth\",\n    \"renewsAt\": \"2026-12-01T00:00:00.000Z\",\n    \"interval\": null,\n    \"paidUntil\": null,\n    \"extraEmailCents\": null,\n    \"stopsAtLimit\": false\n  },\n  \"limits\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325,\n      \"limit\": 30000\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185,\n      \"limit\": 10000\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3,\n      \"limit\": 5\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6,\n      \"limit\": 10\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900,\n      \"limit\": 1000000\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234179686,\n      \"limit\": 10737418240\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0,\n      \"limit\": 30000\n    }\n  ],\n  \"usage\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234179686\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0\n    }\n  ],\n  \"extra\": {\n    \"emails\": 0,\n    \"cents\": 0\n  },\n  \"viewer\": {\n    \"name\": \"Backend\",\n    \"email\": \"\",\n    \"image\": null,\n    \"kind\": \"key\",\n    \"role\": null\n  },\n  \"storage\": \"memory\",\n  \"services\": [\n    {\n      \"id\": \"api\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"sending\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"receiving\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"webhooks\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"payments\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"assistant\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"images\",\n      \"state\": \"ok\"\n    }\n  ],\n  \"unsubscribePage\": {\n    \"title\": \"You are unsubscribed\",\n    \"message\": \"You will not get any more emails from this list. It can take a day to reach every sender.\",\n    \"button\": \"Subscribe again\",\n    \"accent\": \"#0a0a0b\",\n    \"askReason\": true,\n    \"showLogo\": true\n  },\n  \"billingEmail\": \"billing@example.com\",\n  \"replyTo\": \"\",\n  \"hostImages\": true,\n  \"createdAt\": \"2026-01-15T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -38385,7 +38399,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "workspace",
-      "description": "Renames the workspace, sets where invoices go, sets the reply address its messages get by default, switches image hosting on or off, or replaces the page a recipient sees after they unsubscribe.",
+      "description": "Renames the workspace, sets or removes its picture, sets where invoices go, sets the reply address its messages get by default, switches image hosting on or off, or replaces the page a recipient sees after they unsubscribe.",
       "input": [
         {
           "path": "name",
@@ -38394,6 +38408,14 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "required": false,
           "description": "A new name for the workspace.",
           "note": "Up to 120 characters."
+        },
+        {
+          "path": "image",
+          "depth": 0,
+          "type": "string | null",
+          "required": false,
+          "description": "A new picture for the workspace: the content of a square WebP file in base64, at most 256 by 256 pixels and 64 KB. `null` removes the picture.",
+          "note": "Up to 87,384 characters."
         },
         {
           "path": "unsubscribePage",
@@ -38500,6 +38522,20 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "The name in lowercase letters, digits and dashes."
         },
         {
+          "path": "image",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "The address of the picture of the workspace, or `null` when it has none."
+        },
+        {
+          "path": "named",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "`false` while the workspace still has the name it was given when its owner first signed in. The dashboard asks the owner for a name then. An update that sends a name makes it `true`."
+        },
+        {
           "path": "plan",
           "depth": 0,
           "type": "object",
@@ -38511,7 +38547,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "The id of the plan: `free`, `pro` or `max`, or `self_hosted` on a server a team hosts itself."
+          "description": "The id of the plan: `free`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan and can do nothing."
         },
         {
           "path": "plan.name",
@@ -38815,7 +38851,141 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.workspace.update({\n  name: 'Acme Mail',\n})",
         "cli": "opensend workspace update --name 'Acme Mail'",
         "mcp": "{\n  \"name\": \"workspace_update\",\n  \"arguments\": {\n    \"name\": \"Acme Mail\"\n  }\n}",
-        "response": "{\n  \"object\": \"workspace\",\n  \"id\": \"ws_demo\",\n  \"name\": \"Acme Mail\",\n  \"slug\": \"acme-mail\",\n  \"plan\": {\n    \"id\": \"growth\",\n    \"name\": \"Growth\",\n    \"renewsAt\": \"2026-12-01T00:00:00.000Z\",\n    \"interval\": null,\n    \"paidUntil\": null,\n    \"extraEmailCents\": null,\n    \"stopsAtLimit\": false\n  },\n  \"limits\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325,\n      \"limit\": 30000\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185,\n      \"limit\": 10000\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3,\n      \"limit\": 5\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6,\n      \"limit\": 10\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900,\n      \"limit\": 1000000\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234179686,\n      \"limit\": 10737418240\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0,\n      \"limit\": 30000\n    }\n  ],\n  \"usage\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234179686\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0\n    }\n  ],\n  \"extra\": {\n    \"emails\": 0,\n    \"cents\": 0\n  },\n  \"viewer\": {\n    \"name\": \"Backend\",\n    \"email\": \"\",\n    \"image\": null,\n    \"kind\": \"key\",\n    \"role\": null\n  },\n  \"storage\": \"memory\",\n  \"services\": [\n    {\n      \"id\": \"api\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"sending\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"receiving\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"webhooks\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"payments\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"assistant\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"images\",\n      \"state\": \"ok\"\n    }\n  ],\n  \"unsubscribePage\": {\n    \"title\": \"You are unsubscribed\",\n    \"message\": \"You will not get any more emails from this list. It can take a day to reach every sender.\",\n    \"button\": \"Subscribe again\",\n    \"accent\": \"#0a0a0b\",\n    \"askReason\": true,\n    \"showLogo\": true\n  },\n  \"billingEmail\": \"billing@example.com\",\n  \"replyTo\": \"\",\n  \"hostImages\": true,\n  \"createdAt\": \"2026-01-15T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"workspace\",\n  \"id\": \"ws_demo\",\n  \"name\": \"Acme Mail\",\n  \"slug\": \"acme-mail\",\n  \"image\": null,\n  \"named\": true,\n  \"plan\": {\n    \"id\": \"growth\",\n    \"name\": \"Growth\",\n    \"renewsAt\": \"2026-12-01T00:00:00.000Z\",\n    \"interval\": null,\n    \"paidUntil\": null,\n    \"extraEmailCents\": null,\n    \"stopsAtLimit\": false\n  },\n  \"limits\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325,\n      \"limit\": 30000\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185,\n      \"limit\": 10000\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3,\n      \"limit\": 5\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6,\n      \"limit\": 10\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900,\n      \"limit\": 1000000\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234179686,\n      \"limit\": 10737418240\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0,\n      \"limit\": 30000\n    }\n  ],\n  \"usage\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234179686\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0\n    }\n  ],\n  \"extra\": {\n    \"emails\": 0,\n    \"cents\": 0\n  },\n  \"viewer\": {\n    \"name\": \"Backend\",\n    \"email\": \"\",\n    \"image\": null,\n    \"kind\": \"key\",\n    \"role\": null\n  },\n  \"storage\": \"memory\",\n  \"services\": [\n    {\n      \"id\": \"api\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"sending\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"receiving\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"webhooks\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"payments\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"assistant\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"images\",\n      \"state\": \"ok\"\n    }\n  ],\n  \"unsubscribePage\": {\n    \"title\": \"You are unsubscribed\",\n    \"message\": \"You will not get any more emails from this list. It can take a day to reach every sender.\",\n    \"button\": \"Subscribe again\",\n    \"accent\": \"#0a0a0b\",\n    \"askReason\": true,\n    \"showLogo\": true\n  },\n  \"billingEmail\": \"billing@example.com\",\n  \"replyTo\": \"\",\n  \"hostImages\": true,\n  \"createdAt\": \"2026-01-15T09:30:00.000Z\"\n}"
+      }
+    },
+    {
+      "name": "workspace.create",
+      "call": "create",
+      "title": "Create workspace",
+      "verb": "POST",
+      "path": "/v1/workspace",
+      "scope": "account:read",
+      "effect": "write",
+      "tool": null,
+      "command": null,
+      "sdk": false,
+      "signedIn": true,
+      "namespace": "workspace",
+      "description": "Makes another workspace, owned by the signed-in person. One person has one free workspace: with none, the new one is made on the free plan at once. With one already, another has to be paid for before it exists: send `planId`, and the answer is the address of a checkout page. The workspace is made, with the id in the answer, when the payment arrives. It answers a signed-in person only: an API key belongs to one workspace and can own none. To act in the new workspace, send its id in the `x-workspace` header.",
+      "input": [
+        {
+          "path": "name",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The name of the new workspace.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "image",
+          "depth": 0,
+          "type": "string",
+          "required": false,
+          "description": "A picture for the new workspace: the content of a square WebP file in base64, at most 256 by 256 pixels and 64 KB. Leave it out for none.",
+          "note": "Up to 87,384 characters."
+        },
+        {
+          "path": "planId",
+          "depth": 0,
+          "type": "string",
+          "required": false,
+          "description": "The plan to buy for the new workspace: `pro` or `max`. Needed once you have your free workspace, since one person has one. Left out, the workspace is made on the free plan when you have none.",
+          "values": [
+            "free",
+            "pro",
+            "max"
+          ]
+        },
+        {
+          "path": "interval",
+          "depth": 0,
+          "type": "string",
+          "required": false,
+          "description": "Pay by the `month` or by the `year`. By the month when left out.",
+          "values": [
+            "month",
+            "year"
+          ]
+        }
+      ],
+      "output": [
+        {
+          "path": "id",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id the workspace has, or will have once it is paid for."
+        },
+        {
+          "path": "workspace",
+          "depth": 0,
+          "type": "object | null",
+          "required": true,
+          "description": "The new workspace, as `account.get` lists it, or `null` while it waits for its payment and does not exist yet."
+        },
+        {
+          "path": "workspace.id",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The id of the workspace."
+        },
+        {
+          "path": "workspace.name",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The name of the workspace."
+        },
+        {
+          "path": "workspace.image",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The address of the picture of the workspace, or `null` when it has none."
+        },
+        {
+          "path": "workspace.plan",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The id of the plan the workspace is on: `free`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan."
+        },
+        {
+          "path": "workspace.role",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The role of the person there, or `null` for an API key.",
+          "values": [
+            "owner",
+            "admin",
+            "member",
+            "viewer"
+          ]
+        },
+        {
+          "path": "workspace.current",
+          "depth": 1,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether this is the workspace the request acts in."
+        },
+        {
+          "path": "checkout",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "The address of the checkout page where the new workspace is paid for, or `null` when it was made on the free plan. The workspace is made when the payment arrives, and not before."
+        }
+      ],
+      "example": {
+        "curl": "curl -X POST \"$OPENSEND_API_URL/v1/workspace\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"name\": \"Acme Mail\"\n}'",
+        "sdk": null,
+        "cli": null,
+        "mcp": null,
+        "response": "{\n  \"id\": \"ws_01\",\n  \"workspace\": {\n    \"id\": \"ws_01\",\n    \"name\": \"Acme Mail\",\n    \"image\": null,\n    \"plan\": \"free\",\n    \"role\": \"owner\",\n    \"current\": false\n  },\n  \"checkout\": null\n}"
       }
     },
     {
@@ -40447,6 +40617,20 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "The name of the workspace."
         },
         {
+          "path": "workspaces[].image",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The address of the picture of the workspace, or `null` when it has none."
+        },
+        {
+          "path": "workspaces[].plan",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The id of the plan the workspace is on: `free`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan."
+        },
+        {
           "path": "workspaces[].role",
           "depth": 1,
           "type": "string | null",
@@ -40472,7 +40656,158 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.account.get()",
         "cli": "opensend account get",
         "mcp": "{\n  \"name\": \"account_get\",\n  \"arguments\": {}\n}",
-        "response": "{\n  \"object\": \"account\",\n  \"kind\": \"key\",\n  \"user\": null,\n  \"workspaces\": [\n    {\n      \"id\": \"ws_demo\",\n      \"name\": \"Acme Mail\",\n      \"role\": null,\n      \"current\": true\n    }\n  ]\n}"
+        "response": "{\n  \"object\": \"account\",\n  \"kind\": \"key\",\n  \"user\": null,\n  \"workspaces\": [\n    {\n      \"id\": \"ws_demo\",\n      \"name\": \"Acme Mail\",\n      \"image\": null,\n      \"plan\": \"growth\",\n      \"role\": null,\n      \"current\": true\n    }\n  ]\n}"
+      }
+    },
+    {
+      "name": "account.update",
+      "call": "update",
+      "title": "Update account",
+      "verb": "PATCH",
+      "path": "/v1/account",
+      "scope": "account:read",
+      "effect": "write",
+      "tool": null,
+      "command": null,
+      "sdk": false,
+      "signedIn": true,
+      "namespace": "account",
+      "description": "Changes the name or the picture of the signed-in person, in every workspace they are in. It answers a signed-in person only: an API key is not a person and has neither.",
+      "input": [
+        {
+          "path": "name",
+          "depth": 0,
+          "type": "string",
+          "required": false,
+          "description": "A new name for the person.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "image",
+          "depth": 0,
+          "type": "string | null",
+          "required": false,
+          "description": "A new picture for the person: the content of a square WebP file in base64, at most 256 by 256 pixels and 64 KB. `null` removes the picture.",
+          "note": "Up to 87,384 characters."
+        }
+      ],
+      "output": [
+        {
+          "path": "object",
+          "depth": 0,
+          "type": "\"account\"",
+          "required": true,
+          "description": "Always `account`."
+        },
+        {
+          "path": "kind",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "How the request was signed: `session` for a signed-in person, `key` for an API key.",
+          "values": [
+            "session",
+            "key",
+            "demo"
+          ]
+        },
+        {
+          "path": "user",
+          "depth": 0,
+          "type": "object | null",
+          "required": true,
+          "description": "The signed-in person, or `null` when an API key is asking."
+        },
+        {
+          "path": "user.id",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The id of the person."
+        },
+        {
+          "path": "user.name",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The name of the person."
+        },
+        {
+          "path": "user.email",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The address of the person."
+        },
+        {
+          "path": "user.image",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The address of their picture, or `null`."
+        },
+        {
+          "path": "workspaces",
+          "depth": 0,
+          "type": "object[]",
+          "required": true,
+          "description": "The workspaces this credential can act in."
+        },
+        {
+          "path": "workspaces[].id",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The id of the workspace."
+        },
+        {
+          "path": "workspaces[].name",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The name of the workspace."
+        },
+        {
+          "path": "workspaces[].image",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The address of the picture of the workspace, or `null` when it has none."
+        },
+        {
+          "path": "workspaces[].plan",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The id of the plan the workspace is on: `free`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan."
+        },
+        {
+          "path": "workspaces[].role",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The role of the person there, or `null` for an API key.",
+          "values": [
+            "owner",
+            "admin",
+            "member",
+            "viewer"
+          ]
+        },
+        {
+          "path": "workspaces[].current",
+          "depth": 1,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether this is the workspace the request acts in."
+        }
+      ],
+      "example": {
+        "curl": "curl -X PATCH \"$OPENSEND_API_URL/v1/account\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"name\": \"Ada Lovelace\"\n}'",
+        "sdk": null,
+        "cli": null,
+        "mcp": null,
+        "response": "{\n  \"object\": \"account\",\n  \"kind\": \"session\",\n  \"user\": {\n    \"id\": \"usr_demo\",\n    \"name\": \"Ada Lovelace\",\n    \"email\": \"ada@example.com\",\n    \"image\": null\n  },\n  \"workspaces\": [\n    {\n      \"id\": \"ws_demo\",\n      \"name\": \"Acme Mail\",\n      \"image\": null,\n      \"plan\": \"growth\",\n      \"role\": \"owner\",\n      \"current\": true\n    }\n  ]\n}"
       }
     }
   ],
@@ -40785,7 +41120,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.methods.list({\n  namespace: 'account',\n})",
         "cli": "opensend methods list --namespace account",
         "mcp": "{\n  \"name\": \"methods_list\",\n  \"arguments\": {\n    \"namespace\": \"account\"\n  }\n}",
-        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"method\",\n      \"name\": \"account.get\",\n      \"namespace\": \"account\",\n      \"call\": \"get\",\n      \"kind\": \"query\",\n      \"title\": \"Retrieve account\",\n      \"description\": \"Who is asking and every workspace they can open. For a person it also joins any workspace they were invited to.\",\n      \"ask\": \"Which workspaces can I open?\",\n      \"effect\": \"read\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"GET\",\n        \"path\": \"/v1/account\"\n      },\n      \"tool\": \"account_get\",\n      \"sample\": {}\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
+        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"method\",\n      \"name\": \"account.get\",\n      \"namespace\": \"account\",\n      \"call\": \"get\",\n      \"kind\": \"query\",\n      \"title\": \"Retrieve account\",\n      \"description\": \"Who is asking and every workspace they can open. For a person it also joins any workspace they were invited to.\",\n      \"ask\": \"Which workspaces can I open?\",\n      \"effect\": \"read\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"GET\",\n        \"path\": \"/v1/account\"\n      },\n      \"tool\": \"account_get\",\n      \"sample\": {}\n    },\n    {\n      \"object\": \"method\",\n      \"name\": \"account.update\",\n      \"namespace\": \"account\",\n      \"call\": \"update\",\n      \"kind\": \"mutation\",\n      \"title\": \"Update account\",\n      \"description\": \"Changes the name or the picture of the signed-in person, in every workspace they are in. It answers a signed-in person only: an API key is not a person and has neither.\",\n      \"ask\": \"Change my name to Ada Lovelace.\",\n      \"effect\": \"write\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"PATCH\",\n        \"path\": \"/v1/account\"\n      },\n      \"tool\": null,\n      \"sample\": {\n        \"name\": \"Ada Lovelace\"\n      }\n    }\n  ],\n  \"total\": 2,\n  \"hasMore\": false\n}"
       }
     }
   ],

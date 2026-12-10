@@ -48,7 +48,7 @@ export function DocsWalkthrough({ block, links }: DocsWalkthroughProps) {
         size={STEP_LIST_SIZES.COMPACT}
         items={block.steps.map((step) => ({
           id: step.id,
-          icon: DOCS_SCENE_MARK_ICONS[step.mark],
+          icon: step.icon ?? DOCS_SCENE_MARK_ICONS[step.mark],
           title: step.title,
           description: <DocsText text={step.text} links={links} />,
         }))}

@@ -64,7 +64,7 @@ export interface DashboardOpenApiExternalDocs {
 export interface DashboardOpenApiReach {
   tool: boolean
   sdk: boolean
-  appUrl: string | null
+  siteUrl: string | null
 }
 
 export interface DashboardDocsPlace {

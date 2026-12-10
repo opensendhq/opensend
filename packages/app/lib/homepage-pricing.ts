@@ -154,7 +154,6 @@ export const homepagePlanQuestions = (): HomepagePlanQuestions => {
         emails: limitOf(free, DASHBOARD_LIMIT_IDS.TRANSACTIONAL),
         contacts: limitOf(free, DASHBOARD_LIMIT_IDS.CONTACTS),
         domains: limitOf(free, DASHBOARD_LIMIT_IDS.DOMAINS),
-        members: limitOf(free, DASHBOARD_LIMIT_IDS.MEMBERS),
       }),
     },
     past: {

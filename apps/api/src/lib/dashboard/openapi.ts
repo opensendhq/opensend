@@ -99,8 +99,8 @@ const idempotencyHeaderOf = (input: DashboardJsonSchema): DashboardOpenApiParame
   ]
 }
 
-const docsOf = (method: DashboardMethod, appUrl: string): string =>
-  `${appUrl}${fillPath(APP_PATHS.DOCS_API_METHOD, dashboardDocsPlaceOf(method))}`
+const docsOf = (method: DashboardMethod, siteUrl: string): string =>
+  `${siteUrl}${fillPath(APP_PATHS.DOCS_API_METHOD, dashboardDocsPlaceOf(method))}`
 
 const operationOf = (
   method: DashboardMethod,
@@ -154,7 +154,7 @@ const operationOf = (
       },
       ...failureResponses(),
     },
-    ...(reach.appUrl ? { externalDocs: { url: docsOf(method, reach.appUrl) } } : {}),
+    ...(reach.siteUrl ? { externalDocs: { url: docsOf(method, reach.siteUrl) } } : {}),
     'x-scope': method.scope,
     'x-effect': method.effect,
     ...(reach.sdk ? { 'x-sdk': dashboardSdkCallOf(method) } : {}),
@@ -171,7 +171,7 @@ export const dashboardOpenApi = (
   methods: readonly DashboardMethod[],
   tools: readonly DashboardMethod[],
   sdk: readonly DashboardMethod[],
-  appUrl: string | null,
+  siteUrl: string | null,
 ): DashboardOpenApiDocument => {
   const paths: DashboardOpenApiDocument['paths'] = {}
   for (const method of methods) {
@@ -179,7 +179,7 @@ export const dashboardOpenApi = (
     const reach: DashboardOpenApiReach = {
       tool: tools.includes(method),
       sdk: sdk.includes(method),
-      appUrl,
+      siteUrl,
     }
     paths[path] = { ...paths[path], [verbOf(method.http.method)]: operationOf(method, path, reach) }
   }
@@ -191,11 +191,11 @@ export const dashboardOpenApi = (
       description:
         'Every method the dashboard uses, with the same checks. Send an API key as a Bearer token.',
     },
-    ...(appUrl
+    ...(siteUrl
       ? {
           externalDocs: {
             description: DASHBOARD_OPENAPI_REFERENCE,
-            url: `${appUrl}${DOCS_PATHS.API}`,
+            url: `${siteUrl}${DOCS_PATHS.API}`,
           },
         }
       : {}),
