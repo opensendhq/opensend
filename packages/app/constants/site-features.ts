@@ -2,7 +2,7 @@ import { DOCS_CLIENT } from '@/constants/docs'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { docsMethodPath } from '@/constants/docs-nav'
 import { HOMEPAGE_SITE_MENUS } from '@/constants/homepage-site'
-import { siteCliNoted } from '@/constants/site-changelog-npm'
+import { siteCliNoted, siteLanguagesNoted } from '@/constants/site-changelog-npm'
 import { homepageCount } from '@/lib/homepage-pricing'
 import type {
   HomepageFact,
@@ -241,6 +241,6 @@ export const SITE_FEATURES_RULE_FACTS: HomepageFact[] = [
 export const SITE_FEATURES_QUESTIONS = (): FaqEntry[] => [
   { q: m['site.features.allQ'](), a: m['site.features.allA']() },
   { q: m['site.features.consoleQ'](), a: m['site.features.consoleA']() },
-  { q: m['site.features.sdkQ'](), a: siteCliNoted(m['site.features.sdkA']()) },
+  { q: m['site.features.sdkQ'](), a: siteCliNoted(siteLanguagesNoted(m['site.features.sdkA']())) },
   { q: m['site.features.soonQ'](), a: m['site.features.soonA']({ platform: APP_NAME }) },
 ]

@@ -8,6 +8,7 @@ import {
   DASHBOARD_PROFILE_TITLE,
 } from '@/constants/dashboard-profile'
 import { DashboardProfileAccount } from '@/components/dashboard/dashboard-profile-account'
+import { DashboardProfileDelete } from '@/components/dashboard/dashboard-profile-delete'
 import { DashboardProfilePassword } from '@/components/dashboard/dashboard-profile-password'
 import { DashboardProfileTwoFactor } from '@/components/dashboard/dashboard-profile-two-factor'
 import { SegmentedToggle } from '@repo/ui/components/segmented-toggle'
@@ -32,7 +33,7 @@ export function DashboardProfile() {
       <DashboardProfileAccount />
       <DashboardProfileTwoFactor />
       <DashboardProfilePassword />
-      <SettingsSection title="Customization" description={DASHBOARD_PROFILE_SAVED} className="mb-0">
+      <SettingsSection title="Customization" description={DASHBOARD_PROFILE_SAVED}>
         <SettingsRow
           label="Theme"
           hint={DASHBOARD_PROFILE_THEME_HINT}
@@ -75,6 +76,7 @@ export function DashboardProfile() {
           }
         />
       </SettingsSection>
+      <DashboardProfileDelete />
     </ShellPage>
   )
 }

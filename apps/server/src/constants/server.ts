@@ -65,6 +65,7 @@ export const SERVER_COMMANDS: ServerCommands = {
   PASSWORD: 'password',
   TWO_FACTOR: 'two-factor',
   SETUP: 'setup',
+  RELAY: 'relay',
   HELP: 'help',
   VERSION: 'version',
 }
@@ -125,6 +126,7 @@ export const SERVER_USAGE: string[] = [
   'password <email>  give an account a new password',
   'two-factor <email>  turn two-factor authentication off for an account that lost its app and its backup codes',
   'setup --url <address>  write the settings, the service and the proxy entry of a Linux server',
+  'relay             run the SMTP relay alone, in front of the API at SERVER_SMTP_API_URL',
   'version           show the version',
   'help              show this text',
   '',
@@ -205,6 +207,8 @@ export const SERVER_ENGINE_DIR: string = 'engine'
 export const SERVER_ENGINE_SECRET_FILE: string = 'secret'
 
 export const SERVER_NOTE_SUFFIX: string = '.json'
+
+export const SERVER_PART_SUFFIX: string = '.part'
 
 export const SERVER_PRIVATE_DIR_MODE: number = 0o700
 

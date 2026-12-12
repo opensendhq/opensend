@@ -1,14 +1,8 @@
-import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
-import { useDashboardExport } from '@/hooks/use-dashboard-export'
 import {
   DASHBOARD_EMAIL_ATTACHMENTS_FIELD,
-  DASHBOARD_EMAIL_DEFAULT_SENDER,
-  DASHBOARD_EMAIL_FIELDS,
-  DASHBOARD_EMAIL_FROM_FIELD,
   DASHBOARD_EMAIL_RANGE,
-  DASHBOARD_EMAIL_TEMPLATE_FIELD,
-  DASHBOARD_EMAIL_TEMPLATE_NONE,
   DASHBOARD_EMAIL_TIME,
+  DASHBOARD_EMAIL_TOPIC_FIELD,
   DASHBOARD_PAIR_LINES,
   DASHBOARD_PAIR_LIST,
   dashboardAddresses,
@@ -17,58 +11,72 @@ import {
   dashboardPairs,
 } from '@/constants/dashboard-lists'
 import {
-  DASHBOARD_DEFAULT_STATUS,
-  DASHBOARD_EMAIL_MODES,
-  DASHBOARD_SCREENS,
-  DASHBOARD_STATUSES,
-  dashboardPath,
-} from '@/constants/dashboard'
-import {
   DASHBOARD_EMAIL_SEND_DESCRIPTION,
   DASHBOARD_EMAIL_SEND_TITLE,
+  DASHBOARD_EMAIL_UNSENT_TITLE,
   DASHBOARD_EMAILS_DESCRIPTION,
+  DASHBOARD_EMAILS_MODE_LABEL,
   DASHBOARD_EMAILS_SEARCH_LABEL,
   DASHBOARD_EMAILS_SEARCH_PLACEHOLDER,
 } from '@/constants/dashboard-mail-copy'
-import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
 import {
   DASHBOARD_DOMAIN_STATUSES,
   DASHBOARD_EMAIL_STATUSES,
   DASHBOARD_MODES,
   DASHBOARD_TEMPLATE_STATUSES,
 } from '@repo/api/constants/dashboard-sets'
+import {
+  DASHBOARD_DEFAULT_STATUS,
+  DASHBOARD_EMAIL_MODES,
+  DASHBOARD_SCREENS,
+  DASHBOARD_STATUSES,
+  dashboardPath,
+} from '@/constants/dashboard'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { DashboardEmailKindFilter } from '@/components/dashboard/dashboard-email-kind-filter'
 import { dashboardFilterOf, dashboardWindowOf, emailRowOf } from '@/lib/dashboard-rows'
 import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
 import { DASHBOARD_LIST_LIMIT, DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
+import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
 import { TimeRangeFilter } from '@repo/ui/components/analytics/time-range-filter'
 import { DashboardKeyAction } from '@/components/dashboard/dashboard-key-action'
 import { DESIGN_SYSTEM_EMAIL_COLUMNS } from '@/constants/design-system-data'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
 import { DashboardPager } from '@/components/dashboard/dashboard-pager'
-import { DashboardEmailKindFilter } from '@/components/dashboard/dashboard-email-kind-filter'
+import { dashboardFailed, emailQueued } from '@/lib/dashboard-toasts'
+import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
+import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
+import { useDashboardExport } from '@/hooks/use-dashboard-export'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import { TIME_RANGE_LABELS } from '@repo/ui/constants/analytics'
+import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
 import { SearchField } from '@repo/ui/components/search-field'
-import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
+import { emailSendFields } from '@/lib/dashboard-email-fields'
 import { dashboardAttachmentsOf } from '@/lib/dashboard-files'
+import { useDashboardTime } from '@/hooks/use-dashboard-time'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
+import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { DataTable } from '@repo/ui/components/data-table'
-import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { valuesOf } from '@repo/api/constants/sets'
-import { toast } from '@repo/ui/lib/toast'
-import { useState } from 'react'
 
 export function DashboardEmails() {
   const api = useDashboard()
   const queryClient = useQueryClient()
   const { creating, setCreating } = useDesignSystemCreate()
   const rows = useDashboardList()
-  const [status, setStatus] = useState(DASHBOARD_DEFAULT_STATUS)
-  const [time, setTime] = useState(DASHBOARD_EMAIL_TIME)
-  const [kind, setKind] = useState(DASHBOARD_DEFAULT_STATUS)
+  const [status, setStatus] = useDashboardFilter(
+    DASHBOARD_LIST_PARAMS.STATUS,
+    DASHBOARD_DEFAULT_STATUS,
+    DASHBOARD_STATUSES.map((option) => option.value),
+  )
+  const [time, setTime] = useDashboardTime(DASHBOARD_EMAIL_TIME)
+  const [kind, setKind] = useDashboardFilter(
+    DASHBOARD_LIST_PARAMS.MODE,
+    DASHBOARD_DEFAULT_STATUS,
+    DASHBOARD_EMAIL_MODES.map((option) => option.value),
+  )
   const picked = dashboardFilterOf(status, valuesOf(DASHBOARD_EMAIL_STATUSES))
   const mode = dashboardFilterOf(kind, valuesOf(DASHBOARD_MODES))
   const exporter = useDashboardExport(DASHBOARD_SCREENS.EMAILS, (window) =>
@@ -98,17 +106,18 @@ export function DashboardEmails() {
       { enabled: creating },
     ),
   )
+  const topics = useQuery(
+    api.topics.list.queryOptions({ limit: DASHBOARD_LIST_LIMIT }, { enabled: creating }),
+  )
   const send = useMutation(
     api.emails.send.mutationOptions({
       onSuccess: (email) => {
         void queryClient.invalidateQueries(api.emails.pathFilter())
         void queryClient.invalidateQueries(api.workspace.pathFilter())
         void queryClient.invalidateQueries(api.metrics.pathFilter())
-        toast.success('Email queued', {
-          description: `It goes to ${email.to.join(', ')} from ${email.from}.`,
-        })
+        emailQueued(email, `It goes to ${email.to.join(', ')} from ${email.from}.`)
       },
-      onError: dashboardFailed('Email not sent'),
+      onError: dashboardFailed(DASHBOARD_EMAIL_UNSENT_TITLE),
     }),
   )
   const domain = senders.data?.data[0]?.name
@@ -149,12 +158,14 @@ export function DashboardEmails() {
             onValueChange={rows.first(setStatus)}
             options={DASHBOARD_STATUSES}
           />
-          <DashboardFilterSelect
-            label="Mode"
-            value={kind}
-            onValueChange={rows.first(setKind)}
-            options={DASHBOARD_EMAIL_MODES}
-          />
+          <span className="contents" data-demo="email-mode">
+            <DashboardFilterSelect
+              label={DASHBOARD_EMAILS_MODE_LABEL}
+              value={kind}
+              onValueChange={rows.first(setKind)}
+              options={DASHBOARD_EMAIL_MODES}
+            />
+          </span>
           <TimeRangeFilter
             label="Dates"
             text={TIME_RANGE_LABELS()[time.range]}
@@ -165,7 +176,7 @@ export function DashboardEmails() {
         </>
       }
     >
-      <div className="grid gap-3">
+      <div className="grid gap-3" data-demo="email-list">
         <DataTable
           items={list.data?.data.map(emailRowOf)}
           columns={DESIGN_SYSTEM_EMAIL_COLUMNS}
@@ -185,27 +196,7 @@ export function DashboardEmails() {
         onOpenChange={setCreating}
         title={DASHBOARD_EMAIL_SEND_TITLE}
         description={DASHBOARD_EMAIL_SEND_DESCRIPTION}
-        fields={[
-          {
-            ...DASHBOARD_EMAIL_FROM_FIELD,
-            initial: domain ? `${DASHBOARD_EMAIL_DEFAULT_SENDER}@${domain}` : '',
-          },
-          ...DASHBOARD_EMAIL_FIELDS.map((field) =>
-            field.id === DASHBOARD_EMAIL_TEMPLATE_FIELD
-              ? {
-                  ...field,
-                  options: [
-                    DASHBOARD_EMAIL_TEMPLATE_NONE,
-                    ...(templates.data?.data ?? []).map((template) => ({
-                      value: template.id,
-                      label: template.name,
-                      description: template.subject,
-                    })),
-                  ],
-                }
-              : field,
-          ),
-        ]}
+        fields={emailSendFields(domain, templates.data?.data ?? [], topics.data?.data ?? [])}
         submitLabel={DASHBOARD_EMAIL_SEND_TITLE}
         onCreate={async (values, files) =>
           send.mutateAsync({
@@ -225,6 +216,7 @@ export function DashboardEmails() {
             tags: dashboardPairs(values.tags, DASHBOARD_PAIR_LIST),
             attachments: await dashboardAttachmentsOf(files[DASHBOARD_EMAIL_ATTACHMENTS_FIELD]),
             scheduledAt: dashboardMomentOf(values.scheduledAt),
+            topicId: values[DASHBOARD_EMAIL_TOPIC_FIELD.id] || undefined,
           })
         }
       />

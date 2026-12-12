@@ -117,6 +117,7 @@ describe('how a server of one\'s own sends', () => {
       key: false,
       engine: false,
       domains: 0,
+      smtp: null,
     })
     expect(await instanceSending(env)).toEqual({ way: null, key: null })
     expect(instanceSendingChanged(env)).toBe(false)
@@ -295,12 +296,21 @@ describe('how a server of one\'s own sends', () => {
       key: false,
       engine: false,
       domains: 0,
+      smtp: null,
     })
     const refused = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, {
       sending: 'platform',
       platformKey: KEY,
     })
     expect(refused.status).toBe(409)
+  })
+
+  test('says where the server takes SMTP, as the server noted it', async () => {
+    const smtp = { host: 'mail.example.com', port: 465, plainHost: '127.0.0.1', plainPort: 2525 }
+    const { ownerIn } = worldOf({}, { ...NOTHING, smtp })
+    const owner = await ownerIn()
+    const shown = await owner.call('GET', API_PATHS.DASHBOARD_SERVER_SENDING)
+    expect(shown.body).toMatchObject({ smtp })
   })
 })
 

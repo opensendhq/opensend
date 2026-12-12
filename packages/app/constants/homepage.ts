@@ -1,5 +1,5 @@
 import { DESIGN_SYSTEM_API_LANGUAGES } from '@/constants/design-system-api'
-import { siteCliNoted, siteNpmRelease } from '@/constants/site-changelog-npm'
+import { siteCliNoted, siteLanguagesNoted, siteNpmRelease } from '@/constants/site-changelog-npm'
 import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
 import {
   DESIGN_SYSTEM_METRICS_EVENT_LIST,
@@ -579,7 +579,7 @@ export const HOMEPAGE_QUESTIONS = (): FaqEntry[] => [
     a: m['homepage.questions.migrateA']({ product: PRODUCT_NAME }),
   },
   { q: m['homepage.questions.agentQ'](), a: m['homepage.questions.agentA']() },
-  { q: m['homepage.questions.sdkQ'](), a: siteCliNoted(m['homepage.questions.sdkA']()) },
+  { q: m['homepage.questions.sdkQ'](), a: siteCliNoted(siteLanguagesNoted(m['homepage.questions.sdkA']())) },
   {
     q: m['homepage.questions.partQ']({ product: PRODUCT_NAME }),
     a: m['homepage.questions.partA']({ product: PRODUCT_NAME }),

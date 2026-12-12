@@ -1,6 +1,3 @@
-import { DashboardAutomationRunSheet } from '@/components/dashboard/dashboard-automation-run-sheet'
-import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
-import { DashboardPager } from '@/components/dashboard/dashboard-pager'
 import {
   DASHBOARD_EDITOR_RUN_COLUMNS,
   DASHBOARD_EDITOR_RUN_EMPTY,
@@ -13,30 +10,38 @@ import {
   DASHBOARD_EDITOR_RUN_SEARCH_LABEL,
   editorRunRowLabel,
 } from '@/constants/dashboard-automation-editor-copy'
-import { DASHBOARD_RUN_PARAM } from '@/constants/dashboard-automation-text'
-import { DASHBOARD_FILTER_ALL, DASHBOARD_NO_MATCHES } from '@/constants/dashboard-lists'
-import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
-import { useDashboardList } from '@/hooks/use-dashboard-list'
-import { editorStepTitle } from '@/lib/dashboard-automation-editor'
-import { editorRunRowOf } from '@/lib/dashboard-automation-editor-runs'
-import { dashboardFilterOf } from '@/lib/dashboard-rows'
+import { DashboardAutomationRunSheet } from '@/components/dashboard/dashboard-automation-run-sheet'
 import type { DashboardAutomationRunsProps } from '@/types/interfaces/dashboard-automation-editor'
+import { DASHBOARD_FILTER_ALL, DASHBOARD_NO_MATCHES } from '@/constants/dashboard-lists'
+import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
 import { DASHBOARD_RUN_STATUSES } from '@repo/api/constants/dashboard-automations'
-import { valuesOf } from '@repo/api/constants/sets'
+import { DASHBOARD_RUN_PARAM } from '@/constants/dashboard-automation-text'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
-import { DataTable } from '@repo/ui/components/data-table'
-import { SearchField } from '@repo/ui/components/search-field'
-import { SHELL_TOOLBAR_CLASS } from '@repo/ui/constants/shell'
-import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
+import { editorRunRowOf } from '@/lib/dashboard-automation-editor-runs'
+import { DashboardPager } from '@/components/dashboard/dashboard-pager'
+import { editorStepTitle } from '@/lib/dashboard-automation-editor'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
+import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
+import { SearchField } from '@repo/ui/components/search-field'
+import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
+import { SHELL_TOOLBAR_CLASS } from '@repo/ui/constants/shell'
+import { useDashboardList } from '@/hooks/use-dashboard-list'
+import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
+import { DataTable } from '@repo/ui/components/data-table'
+import { dashboardFilterOf } from '@/lib/dashboard-rows'
+import { valuesOf } from '@repo/api/constants/sets'
 import { useSearchParams } from 'react-router'
 
 export function DashboardAutomationRuns({ automationId, steps }: DashboardAutomationRunsProps) {
   const api = useDashboard()
   const rows = useDashboardList()
   const [params, setParams] = useSearchParams()
-  const [status, setStatus] = useState(DASHBOARD_FILTER_ALL)
+  const [status, setStatus] = useDashboardFilter(
+    DASHBOARD_LIST_PARAMS.STATUS,
+    DASHBOARD_FILTER_ALL,
+    DASHBOARD_EDITOR_RUN_STATUS_FILTERS.map((option) => option.value),
+  )
   const opened = params.get(DASHBOARD_RUN_PARAM)
   const setOpened = (runId: string | null) => {
     setParams(

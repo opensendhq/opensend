@@ -3,6 +3,7 @@ import {
   DASHBOARD_EMAIL_QUEUED_DETAIL,
   DASHBOARD_RECIPIENTS_MAX,
 } from '#api/constants/dashboard'
+import { DASHBOARD_UNSUBSCRIBE_KEY } from '#api/constants/dashboard-broadcasts'
 import {
   DASHBOARD_ATTACHMENTS_MAX_BYTES,
   DASHBOARD_BASE64_BYTES,
@@ -23,6 +24,7 @@ import {
   DASHBOARD_TEMPLATE_STATUSES,
 } from '#api/constants/dashboard-sets'
 import type { emailSendInput } from '#api/lib/dashboard/email-input'
+import { topicalEmail } from '#api/lib/dashboard/email-topic'
 import { refused, refusedBecause } from '#api/lib/dashboard/errors'
 import { importedIdOf } from '#api/lib/dashboard/import-refs'
 import { sandboxDomainOf, sandboxModeOf } from '#api/lib/dashboard/sandbox'
@@ -37,6 +39,7 @@ import type {
   DashboardStore,
   DashboardTemplateRow,
 } from '#api/types/interfaces/dashboard'
+import type { DashboardTopicLookups } from '#api/types/types/dashboard-email-topics'
 import type { z } from 'zod'
 
 const many = (value: string | string[] | undefined): string[] => {
@@ -145,7 +148,8 @@ const contentOf = async (
       ...(input.text === undefined && live.text ? slotsIn(live.text) : []),
     ]),
   ]
-  const missing = needed.filter((name) => values[name] === undefined)
+  const filledLater = input.topicId ? DASHBOARD_UNSUBSCRIBE_KEY : null
+  const missing = needed.filter((name) => values[name] === undefined && name !== filledLater)
   if (missing.length > 0) {
     throw refusedBecause(DASHBOARD_REFUSALS.TEMPLATE_VARIABLE_MISSING, missing.join(', '))
   }
@@ -179,6 +183,7 @@ export const draftOf = async (
   input: z.output<typeof emailSendInput>,
   now: number,
   replyTo: string,
+  topics: DashboardTopicLookups,
 ): Promise<DashboardEmailDraft> => {
   const content = await contentOf(context, input, replyTo)
   const domain =
@@ -199,21 +204,33 @@ export const draftOf = async (
     throw refused(DASHBOARD_REFUSALS.ATTACHMENTS_TOO_LARGE)
   }
   const scheduledAt = scheduleOf(input.scheduledAt, now)
-  const status =
+  const topical = await topicalEmail(context, topics, {
+    topicId: input.topicId,
+    to,
+    cc,
+    bcc,
+    html: content.html,
+    text: content.text,
+    headers: input.headers ?? {},
+  })
+  const waiting =
     scheduledAt === null ? DASHBOARD_EMAIL_STATUSES.QUEUED : DASHBOARD_EMAIL_STATUSES.SCHEDULED
+  const status = topical.unsent === null ? waiting : DASHBOARD_EMAIL_STATUSES.FAILED
+  const accepted =
+    scheduledAt === null ? DASHBOARD_EMAIL_QUEUED_DETAIL : DASHBOARD_EMAIL_SCHEDULED_DETAIL
   const email: DashboardEmailRow = {
     id: context.ports.id(DASHBOARD_ID_PREFIXES.EMAIL),
     workspaceId: context.actor.workspaceId,
     createdAt: now,
     updatedAt: now,
     from: content.from,
-    to,
-    cc,
-    bcc,
+    to: topical.to,
+    cc: topical.cc,
+    bcc: topical.bcc,
     replyTo: content.replyTo,
     subject: content.subject,
-    html: content.html,
-    text: content.text,
+    html: topical.html,
+    text: topical.text,
     headers: input.headers ?? {},
     tags: input.tags ?? {},
     attachments: files.map((file, index) => ({
@@ -223,6 +240,7 @@ export const draftOf = async (
     })),
     scheduledAt,
     templateId: content.templateId,
+    topicId: topical.topicId,
     automation: null,
     status,
     mode,
@@ -233,10 +251,9 @@ export const draftOf = async (
       {
         type: status,
         at: now,
-        detail:
-          scheduledAt === null ? DASHBOARD_EMAIL_QUEUED_DETAIL : DASHBOARD_EMAIL_SCHEDULED_DETAIL,
+        detail: topical.unsent ?? [accepted, topical.note].filter(Boolean).join(' '),
       },
     ],
   }
-  return { letter: { email, headers: {}, files }, domain }
+  return { letter: { email, headers: topical.headers, files }, domain, unsent: topical.unsent }
 }

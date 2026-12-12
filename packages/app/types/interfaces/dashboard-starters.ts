@@ -1,3 +1,4 @@
+import type { DashboardCreateField } from '@/types/interfaces/dashboard-lists'
 import type {
   DashboardApiStarter,
   DashboardStarterBlank,
@@ -25,6 +26,7 @@ export interface DashboardStarterChoice {
   blank: DashboardStarterBlank | null
   starter: string | null
   style: DashboardStarterStyle | null
+  values: Record<string, string>
 }
 
 export interface DashboardStarterKey {
@@ -47,11 +49,15 @@ export interface DashboardStarterGalleryOptions {
   onOpenChange: (open: boolean) => void
   onCreate: (choice: DashboardStarterChoice) => Promise<unknown>
   named?: boolean
+  fields?: DashboardCreateField[]
 }
 
 export interface DashboardStarterGalleryState {
   name: string
   rename: (name: string) => void
+  fields: DashboardCreateField[]
+  valueOf: (field: DashboardCreateField) => string
+  change: (field: DashboardCreateField, value: string) => void
   query: string
   search: (query: string) => void
   category: string
@@ -99,6 +105,7 @@ export interface DashboardStarterGalleryProps {
   description: string
   submitLabel: string
   namePlaceholder: string
+  fields?: DashboardCreateField[]
   onCreate: (choice: DashboardStarterChoice) => Promise<unknown>
 }
 

@@ -1,4 +1,12 @@
 import {
+  DASHBOARD_AUDIENCE_NEW_DESCRIPTION,
+  DASHBOARD_AUDIENCE_NEW_SUBMIT,
+  DASHBOARD_AUDIENCE_NEW_TITLE,
+  DASHBOARD_AUDIENCES_DESCRIPTION,
+  DASHBOARD_AUDIENCES_SEARCH_LABEL,
+  DASHBOARD_AUDIENCES_SEARCH_PLACEHOLDER,
+} from '@/constants/dashboard-list-copy'
+import {
   DASHBOARD_AUDIENCE_COLUMNS,
   DASHBOARD_AUDIENCE_FIELDS,
   DASHBOARD_AUDIENCE_RANGE,
@@ -6,8 +14,10 @@ import {
   dashboardEmpty,
 } from '@/constants/dashboard-lists'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { DASHBOARD_PEOPLE_TABS, dashboardRenameFields } from '@/constants/dashboard-people'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
+import { DashboardPeopleTabs } from '@/components/dashboard/dashboard-people-tabs'
 import { TimeRangeFilter } from '@repo/ui/components/analytics/time-range-filter'
 import { DashboardKeyAction } from '@/components/dashboard/dashboard-key-action'
 import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
@@ -18,26 +28,17 @@ import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import { DashboardPager } from '@/components/dashboard/dashboard-pager'
 import { audienceRowOf, dashboardWindowOf } from '@/lib/dashboard-rows'
 import { dashboardActionsColumn } from '@/constants/dashboard-columns'
-import { ShellPage } from '@repo/ui/components/shell/shell-page'
-import {
-  DASHBOARD_AUDIENCE_NEW_DESCRIPTION,
-  DASHBOARD_AUDIENCE_NEW_SUBMIT,
-  DASHBOARD_AUDIENCE_NEW_TITLE,
-  DASHBOARD_AUDIENCES_DESCRIPTION,
-  DASHBOARD_AUDIENCES_SEARCH_LABEL,
-  DASHBOARD_AUDIENCES_SEARCH_PLACEHOLDER,
-} from '@/constants/dashboard-list-copy'
 import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
+import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import { TIME_RANGE_LABELS } from '@repo/ui/constants/analytics'
 import { SearchField } from '@repo/ui/components/search-field'
-import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
+import { useDashboardTime } from '@/hooks/use-dashboard-time'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
+import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
+import { PencilSimple, Trash } from '@phosphor-icons/react'
 import { DataTable } from '@repo/ui/components/data-table'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
-import { DASHBOARD_PEOPLE_TABS, dashboardRenameFields } from '@/constants/dashboard-people'
-import { DashboardPeopleTabs } from '@/components/dashboard/dashboard-people-tabs'
-import { PencilSimple, Trash } from '@phosphor-icons/react'
 import { toast } from '@repo/ui/lib/toast'
 import { useState } from 'react'
 
@@ -46,7 +47,7 @@ export function DashboardAudienceList() {
   const queryClient = useQueryClient()
   const { creating, setCreating } = useDesignSystemCreate()
   const rows = useDashboardList()
-  const [time, setTime] = useState(DASHBOARD_AUDIENCE_TIME)
+  const [time, setTime] = useDashboardTime(DASHBOARD_AUDIENCE_TIME)
   const [removing, setRemoving] = useState<DashboardAudience | null>(null)
   const [renaming, setRenaming] = useState<DashboardAudience | null>(null)
   const list = useQuery(

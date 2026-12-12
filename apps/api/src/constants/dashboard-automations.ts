@@ -1,4 +1,5 @@
 import type {
+  DashboardAiModels,
   DashboardAutomationCounts,
   DashboardAutomationPauseReasons,
   DashboardAutomationReentries,
@@ -7,6 +8,9 @@ import type {
   DashboardAutomationStepKinds,
   DashboardAutomationTrigger,
   DashboardAutomationTriggerKinds,
+  DashboardBackfillStatuses,
+  DashboardCapActions,
+  DashboardCapScopes,
   DashboardConditionEmailStatuses,
   DashboardConditionKinds,
   DashboardConditionMatches,
@@ -25,10 +29,17 @@ import type {
   DashboardSystemEvents,
   DashboardWeekdays,
 } from '#api/types/interfaces/dashboard-automations'
+import {
+  DASHBOARD_EMAIL_KEY,
+  DASHBOARD_FIRST_NAME_KEY,
+  DASHBOARD_LAST_NAME_KEY,
+  DASHBOARD_UNSUBSCRIBE_KEY,
+} from '#api/constants/dashboard-broadcasts'
 import { DASHBOARD_EMAIL_STATUSES, DASHBOARD_ID_PREFIXES } from '#api/constants/dashboard-sets'
 import type {
   DashboardAutomationCounter,
   DashboardAutomationStepKind,
+  DashboardCapScope,
   DashboardConditionKind,
   DashboardConditionOperator,
   DashboardDurationUnit,
@@ -82,6 +93,8 @@ export const DASHBOARD_AUTOMATION_STEP_KINDS: DashboardAutomationStepKinds = {
   REMOVE_FROM_AUDIENCE: 'remove_from_audience',
   WEBHOOK: 'webhook',
   SEND_EVENT: 'send_event',
+  ASK_AI: 'ask_ai',
+  LOOP: 'loop',
   EXIT: 'exit',
 }
 
@@ -176,6 +189,29 @@ export const DASHBOARD_AUTOMATION_PAUSE_REASONS: DashboardAutomationPauseReasons
   AUDIENCE: 'audience',
   WEBHOOK: 'webhook',
   LIMIT: 'limit',
+  MODEL: 'model',
+}
+
+export const DASHBOARD_CAP_SCOPES: DashboardCapScopes = {
+  AUTOMATION: 'automation',
+  WORKSPACE: 'workspace',
+  ALL: 'all',
+}
+
+export const DASHBOARD_CAP_SOURCES: Record<DashboardCapScope, string> = {
+  [DASHBOARD_CAP_SCOPES.AUTOMATION]: ' from this automation',
+  [DASHBOARD_CAP_SCOPES.WORKSPACE]: ' from automations',
+  [DASHBOARD_CAP_SCOPES.ALL]: '',
+}
+
+export const DASHBOARD_CAP_ACTIONS: DashboardCapActions = {
+  SKIP: 'skip',
+  WAIT: 'wait',
+}
+
+export const DASHBOARD_AI_MODELS: DashboardAiModels = {
+  STANDARD: 'standard',
+  FAST: 'fast',
 }
 
 export const DASHBOARD_RUN_STATUSES: DashboardRunStatuses = {
@@ -232,7 +268,21 @@ export const DASHBOARD_RUN_SOURCES: DashboardRunSources = {
   DATE: 'date',
   MANUAL: 'manual',
   TEST: 'test',
+  BACKFILL: 'backfill',
 }
+
+export const DASHBOARD_BACKFILL_STATUSES: DashboardBackfillStatuses = {
+  RUNNING: 'running',
+  DONE: 'done',
+}
+
+export const DASHBOARD_BACKFILL_EVENTS: readonly string[] = [
+  DASHBOARD_SYSTEM_EVENTS.CONTACT_CREATED,
+  DASHBOARD_SYSTEM_EVENTS.CONTACT_UPDATED,
+  DASHBOARD_SYSTEM_EVENTS.CONTACT_SUBSCRIBED,
+  DASHBOARD_SYSTEM_EVENTS.CONTACT_UNSUBSCRIBED,
+  DASHBOARD_SYSTEM_EVENTS.CONTACT_JOINED,
+]
 
 export const DASHBOARD_STEP_MOVES: DashboardStepMoves = {
   NEXT: 'next',
@@ -254,6 +304,12 @@ export const DASHBOARD_LAST_STEPS: readonly DashboardAutomationStepKind[] = [
 ]
 
 export const DASHBOARD_WAIT_STEPS: readonly DashboardAutomationStepKind[] = [
+  DASHBOARD_AUTOMATION_STEP_KINDS.DELAY,
+  DASHBOARD_AUTOMATION_STEP_KINDS.WAIT_UNTIL,
+  DASHBOARD_AUTOMATION_STEP_KINDS.WAIT_FOR_EVENT,
+]
+
+export const DASHBOARD_LOOP_WAIT_STEPS: readonly DashboardAutomationStepKind[] = [
   DASHBOARD_AUTOMATION_STEP_KINDS.DELAY,
   DASHBOARD_AUTOMATION_STEP_KINDS.WAIT_UNTIL,
   DASHBOARD_AUTOMATION_STEP_KINDS.WAIT_FOR_EVENT,
@@ -307,6 +363,64 @@ export const DASHBOARD_AUTOMATION_CONDITIONS_MAX: number = 10
 export const DASHBOARD_AUTOMATION_BRANCHES_MAX: number = 8
 
 export const DASHBOARD_AUTOMATION_BRANCHES_MIN: number = 2
+
+export const DASHBOARD_AUTOMATION_SHARES_MAX: number = 8
+
+export const DASHBOARD_AUTOMATION_SHARES_MIN: number = 2
+
+export const DASHBOARD_AUTOMATION_LOOP_MAX: number = 100
+
+export const DASHBOARD_AUTOMATION_CHOICES_MAX: number = 8
+
+export const DASHBOARD_AUTOMATION_CHOICES_MIN: number = 2
+
+export const DASHBOARD_AI_PROMPT_MAX: number = 4_000
+
+export const DASHBOARD_AI_ANSWER_MAX: number = 2_000
+
+export const DASHBOARD_AI_CHOICE_MAX: number = 64
+
+export const DASHBOARD_AI_ANSWER_SHOWN: number = 80
+
+export const DASHBOARD_AI_CALLS_PER_DAY: number = 500
+
+export const DASHBOARD_AI_CALLS_PER_TICK: number = 10
+
+export const DASHBOARD_AI_TIMEOUT_MS: number = 30_000
+
+export const DASHBOARD_AI_TOKENS_MAX: number = 800
+
+export const DASHBOARD_AI_RETRIES: number = 1
+
+export const DASHBOARD_AI_THROTTLE_KIND: string = 'automation-ai'
+
+export const DASHBOARD_AI_RESERVED_NAMES: readonly string[] = [
+  DASHBOARD_FIRST_NAME_KEY,
+  DASHBOARD_LAST_NAME_KEY,
+  DASHBOARD_EMAIL_KEY,
+  DASHBOARD_UNSUBSCRIBE_KEY,
+]
+
+export const DASHBOARD_AI_QUOTES: RegExp = /^["'\u201c\u2018`]+|["'\u201d\u2019`]+$/g
+
+export const DASHBOARD_AI_FOLD: RegExp = /[^\p{L}\p{N}]+/gu
+
+export const DASHBOARD_CAP_EMAILS_MAX: number = 50
+
+export const DASHBOARD_CAP_SENDS_KEPT: number = 200
+
+export const DASHBOARD_PASS_PREFIX: string = 'p'
+
+export const DASHBOARD_AUTOMATION_VERSIONS_PAGE: number = 10
+
+export const DASHBOARD_AUTOMATION_VERSIONS_PAGE_MAX: number = 20
+
+export const DASHBOARD_UNIT_SINGULAR: Record<DashboardDurationUnit, string> = {
+  [DASHBOARD_DURATION_UNITS.MINUTES]: 'minute',
+  [DASHBOARD_DURATION_UNITS.HOURS]: 'hour',
+  [DASHBOARD_DURATION_UNITS.DAYS]: 'day',
+  [DASHBOARD_DURATION_UNITS.WEEKS]: 'week',
+}
 
 export const DASHBOARD_AUTOMATION_EXITS_MAX: number = 10
 
@@ -384,6 +498,8 @@ export const DASHBOARD_AUTOMATION_SETTINGS: DashboardAutomationSettings = {
   window: null,
   exitOn: [],
   respectUnsubscribes: true,
+  frequencyCap: null,
+  timezoneProperty: null,
 }
 
 export const DASHBOARD_AUTOMATION_TRIGGER: DashboardAutomationTrigger = {
@@ -430,6 +546,8 @@ export const DASHBOARD_STEP_TITLES: Record<DashboardAutomationStepKind, string> 
   [DASHBOARD_AUTOMATION_STEP_KINDS.REMOVE_FROM_AUDIENCE]: 'Remove from audience',
   [DASHBOARD_AUTOMATION_STEP_KINDS.WEBHOOK]: 'Webhook',
   [DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EVENT]: 'Send event',
+  [DASHBOARD_AUTOMATION_STEP_KINDS.ASK_AI]: 'Ask AI',
+  [DASHBOARD_AUTOMATION_STEP_KINDS.LOOP]: 'Loop',
   [DASHBOARD_AUTOMATION_STEP_KINDS.EXIT]: 'Exit',
 }
 
@@ -472,6 +590,8 @@ export const DASHBOARD_RUN_LOG_MAX: number = 400
 export const DASHBOARD_RUN_INLINE_MAX: number = 5
 
 export const DASHBOARD_SWEEP_CHUNK: number = 50
+
+export const DASHBOARD_EARLIEST_ZONE: string = 'Pacific/Kiritimati'
 
 export const DASHBOARD_AUTOMATIONS_PER_TICK: number = 10
 
@@ -558,6 +678,51 @@ export const DASHBOARD_RETRY_LATER: string = 'The sending provider could not be 
 
 export const DASHBOARD_RETRIES_SPENT: string = 'The sending provider could not be reached.'
 
+export const DASHBOARD_AI_RETRY_LATER: string = 'The model could not be reached. It is asked again.'
+
+export const DASHBOARD_AI_UNREACHED: string = 'The model could not be reached.'
+
+export const DASHBOARD_AI_DEFERRED: string = 'Waiting for its turn to ask the model.'
+
+export const dashboardAiDaySpent = (calls: number, until: string): string =>
+  `This workspace asked the model ${calls} times today, the most a day allows. It goes on ${until}.`
+
+export const dashboardAiSaved = (name: string): string => `Saved the answer as ${name}.`
+
+export const dashboardAiChose = (choice: string, name: string): string =>
+  `Chose ${choice}, saved as ${name}.`
+
+export const dashboardAiNoChoice = (answer: string, name: string): string =>
+  `The answer, ${answer}, is none of the choices, so ${name} is empty.`
+
+export const dashboardAiSystem = (product: string, choices: readonly string[]): string =>
+  [
+    `You are one step of an email automation in ${product}.`,
+    'Do what the request asks and answer with the result alone: no greeting, no explanation, no quotes and no Markdown.',
+    ...(choices.length > 0
+      ? [
+          `Answer with exactly one of these choices, written as it is here: ${choices.join(', ')}.`,
+          'When none of them fits, answer with the single word none.',
+        ]
+      : []),
+  ].join(' ')
+
+export const dashboardShareTaken = (name: string): string => `Took the share ${name}.`
+
+export const dashboardLoopAgain = (pass: number, times: number): string =>
+  `Went back, pass ${pass} of ${times}.`
+
+export const dashboardLoopDone = (times: number): string =>
+  times === 1 ? 'Went on after going back once.' : `Went on after going back ${times} times.`
+
+export const DASHBOARD_TEST_LOOP: string = 'A test goes round a loop once.'
+
+export const dashboardCapReached = (count: number, span: string, scope: DashboardCapScope): string =>
+  `The frequency cap is reached: ${count === 1 ? '1 email' : `${count} emails`}${DASHBOARD_CAP_SOURCES[scope]} in the last ${span}.`
+
+export const dashboardCapWait = (until: string): string =>
+  `Over the frequency cap. It goes on ${until}.`
+
 export const dashboardMissingVariables = (names: string): string =>
   `No value for ${names}. Send it in the data of the event, or set it on the step.`
 
@@ -574,7 +739,38 @@ export const dashboardProblemMissing = (what: string): string => `${what} is mis
 export const dashboardProblemUnknownStep = (id: string): string => `There is no step with the id ${id}.`
 
 export const dashboardProblemLoop = (id: string): string =>
-  `The step ${id} leads back to itself. A flow cannot loop.`
+  `The step ${id} leads back to itself. Go back with a loop step.`
+
+export const dashboardProblemLoopAway = (id: string): string =>
+  `The step ${id} does not lead to this loop, so the loop cannot go back to it.`
+
+export const DASHBOARD_PROBLEM_LOOP_WAIT: string =
+  'A loop needs a wait on every way round, such as a delay, so it never sends a burst.'
+
+export const DASHBOARD_PROBLEM_SHARES_FEW: string = 'A split into shares needs at least two of them.'
+
+export const DASHBOARD_PROBLEM_SHARES_SUM: string = 'The shares of a split have to add up to 100.'
+
+export const DASHBOARD_PROBLEM_SHARE_NAME_TAKEN: string =
+  'Two shares of one split cannot have the same name.'
+
+export const DASHBOARD_PROBLEM_SPLIT_BOTH: string = 'A split takes a percent or shares, not both.'
+
+export const DASHBOARD_PROBLEM_CHOICES_FEW: string = 'Give at least two choices, or none.'
+
+export const DASHBOARD_PROBLEM_CHOICE_TAKEN: string = 'Two choices cannot have the same name.'
+
+export const DASHBOARD_PROBLEM_CHOICE_BLANK: string = 'A choice has no name.'
+
+export const DASHBOARD_PROBLEM_SAVE_TAKEN: string =
+  'The automation fills that name itself. Save the answer under another one.'
+
+export const DASHBOARD_PROBLEM_MODEL: string = 'No model is connected, so the AI step cannot run.'
+
+export const DASHBOARD_PROBLEM_DESIGN_TEMPLATE: string =
+  'An email step uses a template or a design of its own, not both.'
+
+export const DASHBOARD_PROBLEM_CAP_LONG: string = 'A frequency cap looks back 365 days at most.'
 
 export const dashboardProblemUnreachable = (id: string): string =>
   `Nothing leads to the step ${id}, so it never runs.`
@@ -645,6 +841,10 @@ export const DASHBOARD_PROBLEM_LABELS: Record<string, string> = {
   step: 'The step that sent the email',
   status: 'What happened to the email',
   name: 'The name of the path',
+  back: 'The step to go back to',
+  times: 'How many times to go back',
+  prompt: 'What to ask the model',
+  save: 'The name the answer is saved under',
 }
 
 export const DASHBOARD_PROBLEM_FALLBACK_LABEL: string = 'A value'
@@ -658,6 +858,24 @@ export const DASHBOARD_STEPS_FIELD: string = 'steps'
 export const DASHBOARD_CONDITIONS_FIELD: string = 'conditions'
 
 export const DASHBOARD_BRANCHES_FIELD: string = 'branches'
+
+export const DASHBOARD_SHARES_FIELD: string = 'shares'
+
+export const DASHBOARD_CHOICES_FIELD: string = 'choices'
+
+export const DASHBOARD_BACK_FIELD: string = 'back'
+
+export const DASHBOARD_SAVE_FIELD: string = 'save'
+
+export const DASHBOARD_PROMPT_FIELD: string = 'prompt'
+
+export const DASHBOARD_STEP_HOLDER: string = 'step'
+
+export const DASHBOARD_PERCENT_FIELD: string = 'percent'
+
+export const DASHBOARD_DESIGN_STEP_FIELD: string = 'design'
+
+export const DASHBOARD_SETTINGS_CAP_FIELD: string = 'settings.frequencyCap'
 
 export const DASHBOARD_BRANCH_TO_FIELD: string = 'to'
 
@@ -753,6 +971,9 @@ export const dashboardEventId = (name: string): string => `${DASHBOARD_ID_PREFIX
 
 export const dashboardEntryId = (automationId: string, email: string): string =>
   [automationId, email].join(DASHBOARD_RUN_STEP_SEPARATOR)
+
+export const dashboardPassKey = (stepId: string, pass: number): string =>
+  pass > 1 ? [stepId, `${DASHBOARD_PASS_PREFIX}${pass}`].join(DASHBOARD_RUN_STEP_SEPARATOR) : stepId
 
 export const dashboardPersonKey = (workspaceId: string, email: string): string =>
   [workspaceId, email].join(DASHBOARD_KEY_SEPARATOR)

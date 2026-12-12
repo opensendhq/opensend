@@ -94,7 +94,7 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
           [
             [
               'Sending',
-              'The <emailApi>email API</emailApi>, SMTP, <templates>templates</templates> and a sandbox for tests',
+              'The <emailApi>email API</emailApi>, <templates>templates</templates> and a sandbox for tests, with SMTP on a server you host',
             ],
             [
               'Receiving',

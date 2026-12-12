@@ -5,7 +5,7 @@ import { DOCS_PAGE_API, DOCS_PAGE_SDK } from '@/constants/docs-pages-reference'
 import { DOCS_PAGE_SANDBOX } from '@/constants/docs-pages-sandbox'
 import { DOCS_PAGE_START } from '@/constants/docs-pages-start'
 import { SITE_MS_PER_HOUR } from '@/constants/site'
-import { siteCliNoted } from '@/constants/site-changelog-npm'
+import { siteCliNoted, siteLanguagesNoted } from '@/constants/site-changelog-npm'
 import { siteDocsSignpost } from '@/constants/site-signposts'
 import { homepageCount } from '@/lib/homepage-pricing'
 import type { HomepageFact } from '@/types/interfaces/homepage'
@@ -57,7 +57,12 @@ export const SITE_DEVELOPERS_FACTS: HomepageFact[] = [
     id: 'sdk',
     icon: Package,
     title: () => m['site.developers.sdkTitle'](),
-    line: () => m['site.developers.sdkLine']({ node: DOCS_INDEX.sdk.node }),
+    line: () =>
+      m['site.developers.sdkLine']({
+        node: DOCS_INDEX.sdk.node,
+        python: DOCS_INDEX.languages.python.floor,
+        ruby: DOCS_INDEX.languages.ruby.floor,
+      }),
   },
   {
     id: 'errors',
@@ -122,7 +127,7 @@ export const SITE_DEVELOPERS_SIGNPOSTS: SiteSignpost[] = [
 ]
 
 export const siteDevelopersQuestions = (): FaqEntry[] => [
-  { q: m['homepage.questions.sdkQ'](), a: siteCliNoted(m['homepage.questions.sdkA']()) },
+  { q: m['homepage.questions.sdkQ'](), a: siteCliNoted(siteLanguagesNoted(m['homepage.questions.sdkA']())) },
   { q: m['site.developers.languagesQ'](), a: m['site.developers.languagesA']() },
   {
     q: m['homepage.questions.testQ'](),

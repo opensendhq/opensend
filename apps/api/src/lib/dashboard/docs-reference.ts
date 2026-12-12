@@ -46,6 +46,10 @@ import {
   docsToolCallOf,
 } from '#api/lib/dashboard/docs-examples'
 import { docsFieldsOf } from '#api/lib/dashboard/docs-fields'
+import { sdkLanguageFacts } from '#api/lib/sdk-languages/languages'
+import { sdkMethodOf } from '#api/lib/sdk-languages/model'
+import { pythonLanguage } from '#api/lib/sdk-languages/python'
+import { rubyLanguage } from '#api/lib/sdk-languages/ruby'
 import type { DashboardMethod } from '#api/types/interfaces/dashboard'
 import type {
   DashboardDocsCliFacts,
@@ -126,6 +130,8 @@ const detailOf = (source: DashboardDocsSource, method: DashboardMethod): Dashboa
     example: {
       curl: docsCurlOf(run.sent),
       sdk: method.person ? null : docsSdkCallOf(method),
+      python: method.person ? null : pythonLanguage.example(sdkMethodOf(method)),
+      ruby: method.person ? null : rubyLanguage.example(sdkMethodOf(method)),
       cli: source.tools.includes(method) ? docsCliOf(method, input).code : null,
       mcp: docsToolCallOf(method, source.tools),
       response: pretty(run.body),
@@ -237,6 +243,7 @@ export const docsReferenceOf = (source: DashboardDocsSource): DashboardDocsRefer
     events: eventsOf(source.posts),
     delivery: deliveryOf(source),
     sdk: sdkFacts(),
+    languages: sdkLanguageFacts(),
     cli: cliFacts(),
     snippets: source.snippets,
   }

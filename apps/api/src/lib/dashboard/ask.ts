@@ -8,11 +8,9 @@ import {
   DASHBOARD_ASK_ONE_CHANGE,
   DASHBOARD_ASK_PAGE_MAX,
   DASHBOARD_ASK_PER_WINDOW,
-  DASHBOARD_ASK_REDACTED,
   DASHBOARD_ASK_RESULT_MAX,
   DASHBOARD_ASK_RETRIES,
   DASHBOARD_ASK_SCHEMA_KEY,
-  DASHBOARD_ASK_SECRET_FIELDS,
   DASHBOARD_ASK_SPACES,
   DASHBOARD_ASK_STEPS_MAX,
   DASHBOARD_ASK_TEMPERATURE,
@@ -20,17 +18,32 @@ import {
   DASHBOARD_ASK_THROTTLE_KIND,
   DASHBOARD_ASK_TIMEOUT_MS,
   DASHBOARD_ASK_TOKENS_MAX,
+  DASHBOARD_ASK_FILE_TOKENS_MAX,
   DASHBOARD_ASK_TRUNCATED_NOTE,
   DASHBOARD_ASK_WAITING,
   DASHBOARD_ASK_WAITING_NOTE,
   DASHBOARD_ASK_WINDOW_MS,
+  DASHBOARD_CHAT_INPUT_MAX,
   dashboardAskDone,
   dashboardAskSystem,
 } from '#api/constants/dashboard-ask'
 import {
+  DASHBOARD_ASK_BATCH_FULL,
+  DASHBOARD_ASK_BATCH_MAX,
+  DASHBOARD_ASK_FILES_LAST,
+  DASHBOARD_ASK_FILES_MAX,
+  DASHBOARD_ASK_FILES_MEGABYTES,
+  DASHBOARD_ASK_IMAGE_FILE_MEGABYTES,
+  DASHBOARD_ASK_RUN_ONE,
+  DASHBOARD_ASK_TEXT_FILE_MEGABYTES,
+  dashboardAskBatchDone,
+  dashboardAskBatchWaiting,
+} from '#api/constants/dashboard-ask-files'
+import {
   DASHBOARD_ASK_ROLES,
   DASHBOARD_CALLS,
   DASHBOARD_EFFECTS,
+  DASHBOARD_ERROR_CODES,
   DASHBOARD_HTTP_METHODS,
   DASHBOARD_NAMESPACES,
   DASHBOARD_OBJECTS,
@@ -40,35 +53,69 @@ import {
 import { dashboardErrorFrom, invalidBecause, refused } from '#api/lib/dashboard/errors'
 import type { DashboardContext } from '#api/types/interfaces/dashboard'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
-import type { DashboardAskStep, DashboardAskTurn } from '#api/types/interfaces/dashboard-ask'
+import type {
+  DashboardAskBatchInput,
+  DashboardAskProposal,
+  DashboardAskStep,
+  DashboardAskTurn,
+} from '#api/types/interfaces/dashboard-ask'
 import type {
   DashboardMcpConnection,
+  DashboardMcpOutcome,
   DashboardMcpTool,
 } from '#api/types/interfaces/dashboard-surfaces'
-import type { DashboardAskConnect } from '#api/types/types/dashboard-ask'
+import type {
+  DashboardAskConnect,
+  DashboardAskModel,
+  DashboardAskPart,
+} from '#api/types/types/dashboard-ask'
 import { DASHBOARD_DAY_KEY_LENGTH, DASHBOARD_INTERNAL_MESSAGE } from '#api/constants/dashboard'
+import { askFileInput, askFilePartsOf } from '#api/lib/dashboard/ask-files'
+import { withoutSecrets } from '#api/lib/dashboard/ask-secrets'
 import { countedWithin } from '#api/lib/dashboard/auth-throttle'
 import { workspaceRowOf } from '#api/lib/dashboard/workspace'
 import { PRODUCT_NAME } from '#api/constants/product-config'
 import { API_PATHS } from '#api/constants/api-paths'
 import { generateText, isStepCount, jsonSchema, tool } from 'ai'
+import type { ModelMessage } from 'ai'
 import { isoOf } from '#api/lib/dashboard/page'
 import { z } from 'zod'
 
 const askMessage = z.object({
   role: z.nativeEnum({ ...DASHBOARD_ASK_ROLES }).describe('Who said it: `user` or `assistant`.'),
   text: z.string().trim().min(1).max(DASHBOARD_ASK_TEXT_MAX).describe('What was said.'),
+  files: z
+    .array(askFileInput)
+    .max(DASHBOARD_ASK_FILES_MAX)
+    .optional()
+    .describe(
+      `Files that go with the question, on the last message only: text files in UTF-8 (plain text, CSV, JSON, Markdown, HTML, \`.eml\`) of up to ${DASHBOARD_ASK_TEXT_FILE_MEGABYTES} MB, and PNG, JPEG, WebP or GIF images of up to ${DASHBOARD_ASK_IMAGE_FILE_MEGABYTES} MB, ${DASHBOARD_ASK_FILES_MEGABYTES} MB together. They are read for this question and not kept.`,
+    ),
 })
 
-const askRun = z.object({
-  call: z
-    .string()
-    .trim()
-    .min(1)
-    .max(DASHBOARD_ASK_CALL_MAX)
-    .describe('The name of the method to run, such as `domains.create`.'),
-  input: z.record(z.string(), z.unknown()).describe('The input for that method.'),
-})
+const askInputRecord = z.record(z.string(), z.unknown())
+
+const askRun = z
+  .object({
+    call: z
+      .string()
+      .trim()
+      .min(1)
+      .max(DASHBOARD_ASK_CALL_MAX)
+      .describe('The name of the method to run, such as `domains.create`.'),
+    input: askInputRecord
+      .optional()
+      .describe('The input for that method. Leave it out when you send `batch`.'),
+    batch: z
+      .array(askInputRecord)
+      .min(1)
+      .max(DASHBOARD_ASK_BATCH_MAX)
+      .optional()
+      .describe(
+        'The inputs of a batch the assistant proposed, in its order, in place of `input`. The method is run once for each, and the answer says which were refused.',
+      ),
+  })
+  .refine((run) => (run.input === undefined) !== (run.batch === undefined), DASHBOARD_ASK_RUN_ONE)
 
 export const askInput = z.object({
   messages: z
@@ -102,6 +149,12 @@ const askProposalView = z.object({
     .nativeEnum({ ...DASHBOARD_EFFECTS })
     .describe('What it does to your data: `write`, `send` or `destroy`.'),
   input: z.record(z.string(), z.unknown()).describe('The input it would be run with.'),
+  batch: z
+    .array(z.record(z.string(), z.unknown()))
+    .optional()
+    .describe(
+      `Only in the answer to a question that carried files, when the assistant wants the same change for several rows of a file: every input, in order, up to ${DASHBOARD_ASK_BATCH_MAX}. \`input\` is then the first. Confirm it by sending them back as \`run.batch\`.`,
+    ),
 })
 
 export const askView = z.object({
@@ -111,7 +164,12 @@ export const askView = z.object({
   proposal: askProposalView
     .nullable()
     .describe('A change the assistant wants to make and is waiting for a yes on, or `null`.'),
-  result: z.record(z.string(), z.unknown()).nullable().describe('What a confirmed change returned, or `null`.'),
+  result: z
+    .record(z.string(), z.unknown())
+    .nullable()
+    .describe(
+      'What a confirmed change returned, or `null`. For a batch, a list with what each input returned or why it was refused, and how many were done.',
+    ),
 })
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -119,17 +177,6 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const oneLine = (value: string): string =>
   value.replace(DASHBOARD_ASK_SPACES, ' ').trim().slice(0, DASHBOARD_ASK_NAME_MAX)
-
-export const withoutSecrets = (value: unknown): unknown => {
-  if (Array.isArray(value)) return value.map(withoutSecrets)
-  if (!isRecord(value)) return value
-  return Object.fromEntries(
-    Object.entries(value).map(([key, inner]) => [
-      key,
-      DASHBOARD_ASK_SECRET_FIELDS.includes(key) ? DASHBOARD_ASK_REDACTED : withoutSecrets(inner),
-    ]),
-  )
-}
 
 export const shownToModel = (answer: unknown): unknown => {
   const safe = withoutSecrets(answer)
@@ -173,13 +220,27 @@ const looked = async (
   }
 }
 
+const joins = (turn: DashboardAskTurn, tool: DashboardMcpTool): boolean =>
+  turn.batching && turn.proposal?.call === tool.call
+
+const fitsOneProposal = (inputs: DashboardAskBatchInput[]): boolean =>
+  inputs.length <= DASHBOARD_ASK_BATCH_MAX &&
+  JSON.stringify(inputs.map((entry) => entry.input)).length <= DASHBOARD_CHAT_INPUT_MAX
+
+const waiting = (turn: DashboardAskTurn) => ({
+  status: DASHBOARD_ASK_WAITING,
+  note: turn.batching ? dashboardAskBatchWaiting(turn.inputs.length) : DASHBOARD_ASK_WAITING_NOTE,
+})
+
 const proposed = async (
   connection: DashboardMcpConnection,
   tool: DashboardMcpTool,
   args: unknown,
   turn: DashboardAskTurn,
 ): Promise<unknown> => {
-  if (turn.proposal) return { error: DASHBOARD_ASK_ONE_CHANGE }
+  const order = turn.asked
+  turn.asked += 1
+  if (turn.proposal && !joins(turn, tool)) return { error: DASHBOARD_ASK_ONE_CHANGE }
   try {
     const checked = await connection.check?.(tool.name, args ?? {})
     if (checked && !checked.ok) return { error: checked.text }
@@ -187,15 +248,30 @@ const proposed = async (
     turn.fault ??= cause
     return { error: DASHBOARD_INTERNAL_MESSAGE }
   }
-  if (turn.proposal) return { error: DASHBOARD_ASK_ONE_CHANGE }
-  turn.proposal = {
+  if (turn.proposal && !joins(turn, tool)) return { error: DASHBOARD_ASK_ONE_CHANGE }
+  const input = isRecord(args) ? args : {}
+  const inputs = [...turn.inputs, { order, input }]
+  if (turn.proposal && !fitsOneProposal(inputs)) return { error: DASHBOARD_ASK_BATCH_FULL }
+  turn.inputs = inputs
+  turn.proposal ??= {
     call: tool.call,
     title: tool.title,
     description: tool.description,
     effect: tool.effect,
-    input: isRecord(args) ? args : {},
+    input,
   }
-  return { status: DASHBOARD_ASK_WAITING, note: DASHBOARD_ASK_WAITING_NOTE }
+  return waiting(turn)
+}
+
+const proposalOf = (turn: DashboardAskTurn): DashboardAskProposal | null => {
+  if (!turn.proposal) return null
+  const inputs = turn.inputs
+    .toSorted((left, right) => left.order - right.order)
+    .map((entry) => entry.input)
+  const [input = turn.proposal.input] = inputs
+  return inputs.length > 1
+    ? { ...turn.proposal, input, batch: inputs }
+    : { ...turn.proposal, input }
 }
 
 const toolsFor = (connection: DashboardMcpConnection, turn: DashboardAskTurn) =>
@@ -213,19 +289,71 @@ const toolsFor = (connection: DashboardMcpConnection, turn: DashboardAskTurn) =>
     ]),
   )
 
+const resultOf = (data: unknown): Record<string, unknown> =>
+  isRecord(data) ? data : { value: data }
+
+const ranEach = async (
+  connection: DashboardMcpConnection,
+  change: DashboardMcpTool,
+  inputs: Record<string, unknown>[],
+): Promise<DashboardMcpOutcome[]> => {
+  const outcomes: DashboardMcpOutcome[] = []
+  for (const input of inputs) {
+    outcomes.push(
+      await connection
+        .call(change.name, input)
+        .catch(() => ({ ok: false, text: DASHBOARD_INTERNAL_MESSAGE, data: null, fault: null })),
+    )
+  }
+  return outcomes
+}
+
+const batchCarriedOut = async (
+  connection: DashboardMcpConnection,
+  change: DashboardMcpTool,
+  inputs: Record<string, unknown>[],
+) => {
+  const outcomes = await ranEach(connection, change, inputs)
+  const done = outcomes.filter((outcome) => outcome.ok).length
+  const [first] = outcomes
+  if (done === 0) throw dashboardErrorFrom(first?.fault ?? null)
+  return {
+    object: DASHBOARD_OBJECTS.ASK_ANSWER,
+    text: dashboardAskBatchDone(change.title, done, outcomes.length),
+    steps: outcomes.map((outcome) => stepOf(change, outcome.ok)),
+    proposal: null,
+    result: {
+      object: DASHBOARD_OBJECTS.LIST,
+      data: outcomes.map((outcome, index) => ({
+        index,
+        result: outcome.ok ? resultOf(outcome.data) : null,
+        error: outcome.ok
+          ? null
+          : {
+              code: outcome.fault?.code ?? DASHBOARD_ERROR_CODES.INTERNAL_ERROR,
+              message: outcome.fault?.message ?? outcome.text,
+            },
+      })),
+      done,
+      failed: outcomes.length - done,
+    },
+  }
+}
+
 const carriedOut = async (connection: DashboardMcpConnection, run: z.output<typeof askRun>) => {
   const change = connection.tools.find(
     (candidate) => candidate.call === run.call && candidate.effect !== DASHBOARD_EFFECTS.READ,
   )
   if (!change) throw refused(DASHBOARD_REFUSALS.ASK_CHANGE_UNKNOWN)
-  const outcome = await connection.call(change.name, run.input)
+  if (run.batch) return batchCarriedOut(connection, change, run.batch)
+  const outcome = await connection.call(change.name, run.input ?? {})
   if (!outcome.ok) throw dashboardErrorFrom(outcome.fault)
   return {
     object: DASHBOARD_OBJECTS.ASK_ANSWER,
     text: dashboardAskDone(change.title),
     steps: [stepOf(change, true)],
     proposal: null,
-    result: isRecord(outcome.data) ? outcome.data : { value: outcome.data },
+    result: resultOf(outcome.data),
   }
 }
 
@@ -240,6 +368,29 @@ const admitted = async (context: DashboardContext): Promise<boolean> => {
   return asked <= DASHBOARD_ASK_PER_WINDOW
 }
 
+const modelMessagesOf = (
+  messages: z.output<typeof askMessage>[],
+  parts: DashboardAskPart[],
+): ModelMessage[] =>
+  messages.map((message, index) =>
+    index === messages.length - 1 && parts.length > 0
+      ? {
+          role: DASHBOARD_ASK_ROLES.USER,
+          content: [...parts, { type: 'text', text: message.text }],
+        }
+      : { role: message.role, content: message.text },
+  )
+
+const modelOf = async (
+  model: NonNullable<DashboardContext['ports']['model']>,
+): Promise<DashboardAskModel> => {
+  try {
+    return await model()
+  } catch {
+    throw refused(DASHBOARD_REFUSALS.ASK_UNREACHABLE)
+  }
+}
+
 export const answerAsk = async (
   context: DashboardContext,
   input: z.output<typeof askInput>,
@@ -251,17 +402,30 @@ export const answerAsk = async (
   if (messages.at(-1)?.role !== DASHBOARD_ASK_ROLES.USER) {
     throw invalidBecause(DASHBOARD_ASK_LAST_MESSAGE)
   }
+  if (input.messages.slice(0, -1).some((message) => (message.files ?? []).length > 0)) {
+    throw invalidBecause(DASHBOARD_ASK_FILES_LAST)
+  }
   const model = context.ports.model
   if (!model) throw refused(DASHBOARD_REFUSALS.ASK_OFF)
+  const chosen = await modelOf(model)
+  const files = messages.at(-1)?.files ?? []
+  const parts = askFilePartsOf(files, chosen)
   if (!(await admitted(context))) throw refused(DASHBOARD_REFUSALS.ASK_BUSY)
 
   const workspace = await workspaceRowOf(context)
   const connection = await connect(context)
-  const turn: DashboardAskTurn = { steps: [], proposal: null, fault: null }
+  const turn: DashboardAskTurn = {
+    steps: [],
+    proposal: null,
+    fault: null,
+    batching: files.length > 0,
+    asked: 0,
+    inputs: [],
+  }
   let text = ''
   try {
     const answer = await generateText({
-      model: await model(),
+      model: chosen,
       system: dashboardAskSystem({
         product: PRODUCT_NAME,
         workspace: oneLine(workspace.name),
@@ -269,11 +433,12 @@ export const answerAsk = async (
         day: isoOf(context.ports.now()).slice(0, DASHBOARD_DAY_KEY_LENGTH),
         page: oneLine(input.page ?? ''),
         tools: connection.instructions,
+        files: files.length > 0,
       }),
-      messages: messages.map((message) => ({ role: message.role, content: message.text })),
+      messages: modelMessagesOf(messages, parts),
       tools: toolsFor(connection, turn),
       stopWhen: isStepCount(DASHBOARD_ASK_STEPS_MAX),
-      maxOutputTokens: DASHBOARD_ASK_TOKENS_MAX,
+      maxOutputTokens: files.length > 0 ? DASHBOARD_ASK_FILE_TOKENS_MAX : DASHBOARD_ASK_TOKENS_MAX,
       temperature: DASHBOARD_ASK_TEMPERATURE,
       maxRetries: DASHBOARD_ASK_RETRIES,
       abortSignal: AbortSignal.timeout(DASHBOARD_ASK_TIMEOUT_MS),
@@ -285,11 +450,12 @@ export const answerAsk = async (
   }
   if (turn.fault) throw turn.fault
 
+  const proposal = proposalOf(turn)
   return {
     object: DASHBOARD_OBJECTS.ASK_ANSWER,
-    text: text || (turn.proposal ? DASHBOARD_ASK_CONFIRM_TEXT : DASHBOARD_ASK_EMPTY_TEXT),
+    text: text || (proposal ? DASHBOARD_ASK_CONFIRM_TEXT : DASHBOARD_ASK_EMPTY_TEXT),
     steps: turn.steps,
-    proposal: turn.proposal,
+    proposal,
     result: null,
   }
 }
@@ -300,7 +466,7 @@ export const askMethod = (connect: DashboardAskConnect) =>
     call: DASHBOARD_CALLS.SEND,
     title: 'Ask the assistant',
     description:
-      'Answers a question about the workspace by looking it up with the methods of this API. A change is never carried out by asking: the answer holds the change it proposes, and sending that back as run carries it out.',
+      'Answers a question about the workspace by looking it up with the methods of this API. The question can carry files, such as a list of contacts, an email or a screenshot. A change is never carried out by asking: the answer holds the change it proposes, and sending that back as run carries it out.',
     ask: 'Why did my last email bounce?',
     effect: DASHBOARD_EFFECTS.SEND,
     scope: DASHBOARD_SCOPES.WORKSPACE_READ,

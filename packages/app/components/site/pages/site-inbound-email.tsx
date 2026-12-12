@@ -1,9 +1,12 @@
+import { DashboardReceivedFilesTable } from '@/components/dashboard/dashboard-received-files-table'
 import { SiteWindow } from '@/components/site/site-window'
 import {
   SITE_INBOUND_EMAIL_FACTS,
+  SITE_INBOUND_EMAIL_FILES,
   SITE_INBOUND_EMAIL_HTML,
   SITE_INBOUND_EMAIL_PARTIES,
   SITE_INBOUND_EMAIL_SUBJECT,
+  SITE_INBOUND_FILE_COLUMNS,
 } from '@/constants/site-inbound'
 import { EnvelopeSimpleOpen } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
@@ -24,6 +27,13 @@ export function SiteInboundEmail() {
       <div className="grid gap-4 p-5">
         <PropertyList columns={1} className="gap-y-4" items={SITE_INBOUND_EMAIL_PARTIES()} />
         <PropertyList columns={2} className="gap-y-4" items={SITE_INBOUND_EMAIL_FACTS()} />
+        <DashboardReceivedFilesTable
+          files={SITE_INBOUND_EMAIL_FILES}
+          loading={false}
+          asking={null}
+          onDownload={() => undefined}
+          columns={SITE_INBOUND_FILE_COLUMNS}
+        />
         <div className="mt-1 overflow-hidden rounded-xl border">
           <EmailBodyFrame
             html={SITE_INBOUND_EMAIL_HTML}

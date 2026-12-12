@@ -11,13 +11,17 @@ import {
   ADMIN_TEST_API,
   ADMIN_TEST_ENV,
   ADMIN_TEST_METHODS_REFUSED,
+  ADMIN_TEST_ODD_ID,
   ADMIN_TEST_PANEL,
   ADMIN_TEST_SCRIPT,
   ADMIN_TEST_SHELL,
+  ADMIN_TEST_USER_ID,
 } from '@/constants/admin-tests'
 import { ADMIN_TEST_PATHS } from '@/constants/admin-test-paths'
 import { ADMIN_METHODS } from '@repo/api/constants/admin'
 import { ADMIN_APP_PATHS } from '@repo/api/constants/admin-app-paths'
+import { fillPath } from '@repo/api/constants/paths'
+import { valuesOf } from '@repo/api/constants/sets'
 
 process.env[ADMIN_TEST_ENV] = ADMIN_TEST_API
 
@@ -80,18 +84,60 @@ describe('every answer of the panel Worker', () => {
 })
 
 describe('what the panel Worker answers', () => {
-  test('its two routes are the shell, with or without a trailing slash', async () => {
-    for (const path of [ADMIN_APP_PATHS.HOME, ADMIN_APP_PATHS.SIGN_IN, ADMIN_TEST_PATHS.SIGN_IN_SLASH]) {
+  test('its pages are the shell, with or without a trailing slash', async () => {
+    for (const path of [
+      ADMIN_APP_PATHS.HOME,
+      ADMIN_APP_PATHS.SIGN_IN,
+      ADMIN_TEST_PATHS.SIGN_IN_SLASH,
+      ADMIN_APP_PATHS.USERS,
+      ADMIN_TEST_PATHS.USERS_SLASH,
+      ADMIN_TEST_PATHS.USER_EMPTY,
+      ADMIN_APP_PATHS.WORKSPACES,
+      ADMIN_APP_PATHS.VISITS,
+    ]) {
       const answer = await ask(path)
-      expect(answer.status).toBe(200)
+      expect([path, answer.status]).toEqual([path, 200])
       expect(await answer.text()).toBe(ADMIN_TEST_SHELL)
     }
   })
 
-  test('any other address is the shell with a 404, so the app shows its not-found page', async () => {
-    for (const path of [ADMIN_TEST_PATHS.MISSING, ADMIN_TEST_PATHS.MISSING_DEEP, ADMIN_TEST_PATHS.DEEP]) {
+  test('the page of one user or one workspace is the shell, whatever its id', async () => {
+    for (const path of [
+      ADMIN_TEST_PATHS.USER,
+      ADMIN_TEST_PATHS.USER_SLASH,
+      ADMIN_TEST_PATHS.WORKSPACE,
+      ADMIN_TEST_PATHS.VISIT,
+      ADMIN_TEST_PATHS.DOMAIN,
+      ADMIN_TEST_PATHS.MAILBOX,
+      fillPath(ADMIN_APP_PATHS.USER, { id: ADMIN_TEST_ODD_ID }),
+      fillPath(ADMIN_APP_PATHS.WORKSPACE, { id: ADMIN_TEST_ODD_ID }),
+    ]) {
       const answer = await ask(path)
-      expect(answer.status).toBe(404)
+      expect([path, answer.status]).toEqual([path, 200])
+      expect(await answer.text()).toBe(ADMIN_TEST_SHELL)
+    }
+  })
+
+  test('every page the app has is a page the Worker answers', async () => {
+    for (const pattern of valuesOf(ADMIN_APP_PATHS)) {
+      const answer = await ask(pattern.replace(':id', ADMIN_TEST_USER_ID))
+      expect([pattern, answer.status]).toEqual([pattern, 200])
+    }
+  })
+
+  test('any other address is the shell with a 404, so the app shows its not-found page', async () => {
+    for (const path of [
+      ADMIN_TEST_PATHS.MISSING,
+      ADMIN_TEST_PATHS.MISSING_DEEP,
+      ADMIN_TEST_PATHS.DEEP,
+      ADMIN_TEST_PATHS.WORKSPACE_DEEP,
+      ADMIN_TEST_PATHS.VISITS_DEEP,
+      ADMIN_TEST_PATHS.MAILBOXES_BARE,
+      ADMIN_TEST_PATHS.MAILBOX_DEEP,
+      ADMIN_TEST_PATHS.NEAR_USERS,
+    ]) {
+      const answer = await ask(path)
+      expect([path, answer.status]).toEqual([path, 404])
       expect(await answer.text()).toBe(ADMIN_TEST_SHELL)
     }
   })

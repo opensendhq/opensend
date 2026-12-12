@@ -8,9 +8,13 @@ import { DASHBOARD_ID_PREFIXES } from '#api/constants/dashboard-sets'
 import type { AdminErrorBody } from '#api/types/interfaces/admin-contract'
 import type { AdminErrorCode } from '#api/types/types/admin-contract'
 
-export const adminErrorBody = (code: AdminErrorCode, requestId: string): AdminErrorBody => {
+export const adminErrorBody = (
+  code: AdminErrorCode,
+  requestId: string,
+  field: string = '',
+): AdminErrorBody => {
   const { type, message, messageKey } = ADMIN_ERROR_DETAILS[code]
-  return { error: { type, code, message, messageKey, requestId } }
+  return { error: { type, code, message, messageKey, requestId, ...(field ? { field } : {}) } }
 }
 
 export const adminErrorStatus = (code: AdminErrorCode): number => ADMIN_ERROR_DETAILS[code].status

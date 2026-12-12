@@ -1,5 +1,3 @@
-import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
-import { useDashboardExport } from '@/hooks/use-dashboard-export'
 import {
   DASHBOARD_FILTER_ALL,
   DASHBOARD_LOG_METHOD_FILTERS,
@@ -14,41 +12,53 @@ import {
   DASHBOARD_LOG_OBJECT_LABEL,
   DASHBOARD_LOG_PARAMS,
 } from '@/constants/dashboard-logs'
-import { DASHBOARD_HTTP_METHODS, DASHBOARD_LOG_OUTCOMES } from '@repo/api/constants/dashboard-sets'
-import { DASHBOARD_LOG_COLUMNS, DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
-import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
-import { dashboardFilterOf, dashboardWindowOf, logRowOf } from '@/lib/dashboard-rows'
-import { TimeRangeFilter } from '@repo/ui/components/analytics/time-range-filter'
-import { useDashboard } from '@repo/client/providers/dashboard-provider'
-import { DashboardPager } from '@/components/dashboard/dashboard-pager'
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import {
   DASHBOARD_LOGS_DESCRIPTION,
   DASHBOARD_LOGS_SEARCH_LABEL,
   DASHBOARD_LOGS_SEARCH_PLACEHOLDER,
 } from '@/constants/dashboard-logs'
-import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
-import { TIME_RANGE_LABELS } from '@repo/ui/constants/analytics'
-import { FilterChip } from '@repo/ui/components/filter-chip'
-import { SearchField } from '@repo/ui/components/search-field'
-import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
+import { DASHBOARD_HTTP_METHODS, DASHBOARD_LOG_OUTCOMES } from '@repo/api/constants/dashboard-sets'
+import { DASHBOARD_LOG_COLUMNS, DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
+import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
+import { dashboardFilterOf, dashboardWindowOf, logRowOf } from '@/lib/dashboard-rows'
 import { DASHBOARD_LIST_LIMIT, DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
+import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { TimeRangeFilter } from '@repo/ui/components/analytics/time-range-filter'
+import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { DashboardPager } from '@/components/dashboard/dashboard-pager'
+import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
+import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
+import { useDashboardExport } from '@/hooks/use-dashboard-export'
+import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import { TIME_RANGE_LABELS } from '@repo/ui/constants/analytics'
+import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
+import { SearchField } from '@repo/ui/components/search-field'
+import { useDashboardTime } from '@/hooks/use-dashboard-time'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
+import { FilterChip } from '@repo/ui/components/filter-chip'
+import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { DataTable } from '@repo/ui/components/data-table'
 import { valuesOf } from '@repo/api/constants/sets'
-import { Cube } from '@phosphor-icons/react'
 import { useSearchParams } from 'react-router'
-import { useState } from 'react'
+import { Cube } from '@phosphor-icons/react'
 
 export function DashboardLogs() {
   const api = useDashboard()
   const queryClient = useQueryClient()
   const rows = useDashboardList()
   const [params, setParams] = useSearchParams()
-  const [status, setStatus] = useState(DASHBOARD_FILTER_ALL)
-  const [method, setMethod] = useState(DASHBOARD_FILTER_ALL)
-  const [time, setTime] = useState(DASHBOARD_LOG_TIME)
+  const [status, setStatus] = useDashboardFilter(
+    DASHBOARD_LIST_PARAMS.STATUS,
+    DASHBOARD_FILTER_ALL,
+    DASHBOARD_LOG_STATUS_FILTERS.map((option) => option.value),
+  )
+  const [method, setMethod] = useDashboardFilter(
+    DASHBOARD_LIST_PARAMS.METHOD,
+    DASHBOARD_FILTER_ALL,
+    DASHBOARD_LOG_METHOD_FILTERS.map((option) => option.value),
+  )
+  const [time, setTime] = useDashboardTime(DASHBOARD_LOG_TIME)
   const outcome = dashboardFilterOf(status, valuesOf(DASHBOARD_LOG_OUTCOMES))
   const verb = dashboardFilterOf(method, valuesOf(DASHBOARD_HTTP_METHODS))
   const keyId = params.get(DASHBOARD_LOG_PARAMS.KEY) ?? undefined

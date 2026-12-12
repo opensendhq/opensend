@@ -10,6 +10,8 @@ export interface SiteChangelogTracks {
   PLATFORM: 'platform'
   SDK: 'sdk'
   CLI: 'cli'
+  PYTHON: 'python'
+  RUBY: 'ruby'
 }
 
 export interface SiteChangelogKinds {
@@ -76,6 +78,7 @@ export interface SiteChangelogTrackDetail {
   lead: () => string
   rest: (published: boolean) => string
   description: (published: boolean) => string
+  status: (published: boolean) => string
   feedTitle: () => string
   subject: string | null
   version: string | null

@@ -5,12 +5,15 @@ import {
   DASHBOARD_STARTER_LOADING_ENTRIES,
 } from '@/constants/dashboard-starters'
 import { useDashboardStarters } from '@/hooks/use-dashboard-starters'
+import { createFieldFilled, createFieldValue } from '@/lib/dashboard-create'
 import { starterEntries } from '@/lib/dashboard-starters'
+import type { DashboardCreateField } from '@/types/interfaces/dashboard-lists'
 import type {
   DashboardStarterEntry,
   DashboardStarterGalleryOptions,
   DashboardStarterGalleryState,
 } from '@/types/interfaces/dashboard-starters'
+import type { DashboardCreateValues } from '@/types/types/dashboard-lists'
 import type { DashboardApiStarter } from '@/types/types/dashboard-starters'
 import { valuesOf } from '@repo/api/constants/sets'
 import type { DashboardStarterStyle } from '@repo/api/types/types/dashboard-starters'
@@ -22,8 +25,10 @@ export function useDashboardStarterGallery({
   onOpenChange,
   onCreate,
   named = true,
+  fields = [],
 }: DashboardStarterGalleryOptions): DashboardStarterGalleryState {
   const [name, setName] = useState('')
+  const [values, setValues] = useState<DashboardCreateValues>({})
   const [suggested, setSuggested] = useState('')
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState(DASHBOARD_FILTER_ALL)
@@ -34,6 +39,7 @@ export function useDashboardStarterGallery({
 
   useResetOnOpen(open, () => {
     setName('')
+    setValues({})
     setSuggested('')
     setQuery('')
     setCategory(DASHBOARD_FILTER_ALL)
@@ -91,7 +97,9 @@ export function useDashboardStarterGallery({
     if (first && !starter && query.trim() !== '') choose(first.id)
   }
 
-  const canCreate = !busy && (!named || name.trim() !== '')
+  const valueOf = (field: DashboardCreateField) => createFieldValue(field, values)
+  const ready = fields.every((field) => !field.required || createFieldFilled(field, values))
+  const canCreate = !busy && ready && (!named || name.trim() !== '')
 
   const create = async () => {
     if (!canCreate || !picked) return
@@ -102,6 +110,7 @@ export function useDashboardStarterGallery({
         blank: valuesOf(DASHBOARD_STARTER_BLANKS).find((each) => each === picked.id) ?? null,
         starter: starter?.id ?? null,
         style,
+        values: Object.fromEntries(fields.map((field) => [field.id, valueOf(field).trim()])),
       })
       onOpenChange(false)
     } catch {
@@ -114,6 +123,9 @@ export function useDashboardStarterGallery({
   return {
     name,
     rename: setName,
+    fields,
+    valueOf,
+    change: (field, value) => setValues((current) => ({ ...current, [field.id]: value })),
     query,
     search: (next: string) => narrow(next, category),
     category,

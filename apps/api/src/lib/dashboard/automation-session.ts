@@ -12,6 +12,7 @@ import {
 import { DASHBOARD_WEBHOOK_LIST_MAX } from '#api/constants/dashboard-webhooks'
 import { flowIdOf } from '#api/lib/dashboard/automation-flow'
 import { parkKeyOf } from '#api/lib/dashboard/automation-values'
+import { propertiesOf, propertyFallbacks } from '#api/lib/dashboard/properties'
 import { deliverTo } from '#api/lib/dashboard/webhook-delivery'
 import type {
   DashboardAutomationFlowRow,
@@ -25,6 +26,7 @@ import type {
   DashboardStore,
   DashboardWebhookRow,
 } from '#api/types/interfaces/dashboard'
+import type { DashboardTopicRow } from '#api/types/interfaces/dashboard-people'
 import type {
   DashboardAutomationCounter,
   DashboardStepCounter,
@@ -41,8 +43,11 @@ export const automationSession = (
   flows: new Map(),
   domains: new Map(),
   hooks: new Map(),
+  topics: new Map(),
+  fallbacks: new Map(),
   counts: new Map(),
   inline: 0,
+  asks: 0,
 })
 
 export const blankState = (
@@ -60,7 +65,9 @@ export const blankState = (
   dueAt: null,
   sweepCursor: null,
   sweepDay: '',
+  sweepLast: null,
   releasing: false,
+  backfill: null,
 })
 
 export const automationOf = (
@@ -119,6 +126,30 @@ export const senderDomainOf = (
         .then((page) => page.rows[0] ?? null)
     : Promise.resolve(null)
   session.domains.set(key, found)
+  return found
+}
+
+export const topicRowOf = (
+  session: DashboardAutomationSession,
+  workspaceId: string,
+  id: string,
+): Promise<DashboardTopicRow | null> => {
+  const key = parkKeyOf(workspaceId, id)
+  const known = session.topics.get(key)
+  if (known) return known
+  const found = session.store.get(DASHBOARD_COLLECTIONS.TOPICS, workspaceId, id)
+  session.topics.set(key, found)
+  return found
+}
+
+export const fallbacksOf = (
+  session: DashboardAutomationSession,
+  workspaceId: string,
+): Promise<Record<string, string>> => {
+  const known = session.fallbacks.get(workspaceId)
+  if (known) return known
+  const found = propertiesOf(session.store, workspaceId).then(propertyFallbacks)
+  session.fallbacks.set(workspaceId, found)
   return found
 }
 

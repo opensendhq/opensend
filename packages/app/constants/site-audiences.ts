@@ -20,6 +20,7 @@ import type { SiteStep } from '@/types/interfaces/site'
 import type {
   SiteAudiencesLeaveSteps,
   SiteAudiencesTopic,
+  SiteUnsubscribeParts,
 } from '@/types/interfaces/site-audiences'
 import type { SiteAudiencesLeaveStep } from '@/types/types/site-audiences'
 import {
@@ -395,6 +396,15 @@ export const SITE_AUDIENCES_LEAVE_STEPS: SiteAudiencesLeaveSteps = {
   TOPICS: 'topics',
 }
 
+export const SITE_UNSUBSCRIBE_PARTS: SiteUnsubscribeParts = {
+  CONFIRM: 'unsubscribe-confirm',
+  DONE: 'unsubscribe-done',
+  REASON: 'unsubscribe-reason',
+  AGAIN: 'unsubscribe-again',
+  TOPICS: 'unsubscribe-topics',
+  ALL: 'unsubscribe-all',
+}
+
 export const SITE_AUDIENCES_LEAVE_ORDER: SiteAudiencesLeaveStep[] = [
   SITE_AUDIENCES_LEAVE_STEPS.ASK,
   SITE_AUDIENCES_LEAVE_STEPS.DONE,
@@ -413,10 +423,23 @@ export const SITE_AUDIENCES_LEAVE_ADDRESS: string = `${PRODUCT_API_HOST}${fillPa
 export const SITE_AUDIENCES_LEAVE_BODY_CLASS: string =
   'bg-card flex min-h-[21rem] items-center justify-center px-6 py-8'
 
+export const SITE_AUDIENCES_LEAVE_LAYER_CLASS: string = 'col-start-1 row-start-1 self-center'
+
+export const SITE_AUDIENCES_LEAVE_HIDDEN_CLASS: string = 'invisible'
+
 export const SITE_AUDIENCES_LEAVE_TITLE_CLASS: string =
   'text-foreground text-[19px] font-semibold leading-6 tracking-[-0.02em]'
 
 export const SITE_AUDIENCES_LEAVE_TEXT_CLASS: string = 'text-muted-foreground mt-2 text-sm leading-5'
+
+export const SITE_AUDIENCES_LEAVE_WORKSPACE: string = 'Acme Mail'
+
+export const SITE_AUDIENCES_LEAVE_NAME_CLASS: string = 'text-foreground mb-5 text-sm font-semibold'
+
+export const SITE_AUDIENCES_LEAVE_FOOTER_CLASS: string = 'text-muted-foreground mt-6 text-xs'
+
+export const SITE_AUDIENCES_LEAVE_REASON_CLASS: string =
+  'flex items-center gap-2.5 rounded-lg border px-3 py-2 text-sm'
 
 export const SITE_AUDIENCES_LEAVE_FACTS: HomepageFact[] = [
   {

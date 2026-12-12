@@ -43,6 +43,9 @@ const GENERATED = resolve(dirname(fileURLToPath(import.meta.url)), '../../../pac
 const PERSON_ONLY = [
   'workspace.create',
   'account.update',
+  'account.edit',
+  'account.verify',
+  'account.remove',
   'workspace.close',
   'workspace.inspect',
   'workspace.edit',

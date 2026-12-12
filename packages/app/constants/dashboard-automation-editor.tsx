@@ -1,5 +1,6 @@
 import { DASHBOARD_EDITOR_RUN_TEST_BADGE } from '@/constants/dashboard-automation-editor-copy'
 import { DASHBOARD_RUN_LOOKS } from '@/constants/dashboard-automation-text'
+import { DASHBOARD_DESIGN_TABS } from '@/constants/dashboard-design-studio'
 import { DASHBOARD_FIELD_KINDS, DASHBOARD_FILTER_ALL } from '@/constants/dashboard-lists'
 import type {
   DashboardEditorContentModes,
@@ -26,20 +27,25 @@ import type {
   DashboardEditorContentMode,
   DashboardEditorTab,
 } from '@/types/types/dashboard-automation-editor'
+import type { DashboardDesignTab } from '@/types/types/dashboard-design'
 import {
   ArrowsSplit,
   BellSimpleRinging,
   Broadcast,
   Clock,
   EnvelopeSimple,
+  Eye,
   FlowArrow,
   GearSix,
   GitBranch,
   Layout,
   ListChecks,
+  PaintBrush,
   PencilSimple,
+  Repeat,
   SignOut,
   Signpost,
+  Sparkle,
   Timer,
   UserCircleMinus,
   UserGear,
@@ -48,8 +54,11 @@ import {
   WebhooksLogo,
 } from '@phosphor-icons/react'
 import {
+  DASHBOARD_AI_MODELS,
   DASHBOARD_AUTOMATION_REENTRIES,
   DASHBOARD_AUTOMATION_STEP_KINDS,
+  DASHBOARD_CAP_ACTIONS,
+  DASHBOARD_CAP_SCOPES,
   DASHBOARD_AUTOMATION_TRIGGER_KINDS,
   DASHBOARD_CONDITION_EMAIL_STATUSES,
   DASHBOARD_CONDITION_KINDS,
@@ -105,6 +114,9 @@ export const DASHBOARD_EDITOR_FIELD_KINDS: DashboardEditorFieldKinds = {
   EVENT: 'event',
   CONDITIONS: 'conditions',
   BRANCHES: 'branches',
+  SHARES: 'shares',
+  CHOICES: 'choices',
+  LONG: 'long',
   CONTENT: 'content',
   NOTE: 'note',
 }
@@ -113,9 +125,11 @@ export const DASHBOARD_EDITOR_SOURCES: DashboardEditorSources = {
   AUDIENCES: 'audiences',
   TEMPLATES: 'templates',
   WEBHOOKS: 'webhooks',
+  TOPICS: 'topics',
   EVENTS: 'events',
   OWN_EVENTS: 'own_events',
   EMAIL_STEPS: 'email_steps',
+  LOOP_STEPS: 'loop_steps',
 }
 
 export const DASHBOARD_EDITOR_NODE_KINDS: DashboardEditorNodeKinds = {
@@ -128,6 +142,7 @@ export const DASHBOARD_EDITOR_SLOTS: DashboardEditorSlots = {
   NEXT: 'next',
   YES: 'yes',
   NO: 'no',
+  BACK: 'back',
 }
 
 export const DASHBOARD_EDITOR_PALETTE_GROUPS: DashboardEditorPaletteGroups = {
@@ -141,6 +156,7 @@ export const DASHBOARD_EDITOR_PALETTE_GROUPS: DashboardEditorPaletteGroups = {
 
 export const DASHBOARD_EDITOR_CONTENT_MODES: DashboardEditorContentModes = {
   WRITE: 'write',
+  DESIGN: 'design',
   TEMPLATE: 'template',
 }
 
@@ -207,6 +223,12 @@ export const DASHBOARD_EDITOR_ORPHAN_GAP: number = 96
 export const DASHBOARD_EDITOR_ID_SEPARATOR: string = '_'
 
 export const DASHBOARD_EDITOR_END_LABEL: string = 'End'
+
+export const DASHBOARD_EDITOR_BACK_UNSET: string = 'Pick where it goes back'
+
+export const DASHBOARD_EDITOR_LOOP_AGAIN: string = 'Again'
+
+export const DASHBOARD_EDITOR_LOOP_DONE: string = 'Done'
 
 export const DASHBOARD_EDITOR_TRIGGER_TITLE: string = 'Trigger'
 
@@ -321,6 +343,16 @@ export const DASHBOARD_EDITOR_STEP_LOOKS: Record<
     tone: FLOW_NODE_TONES.DEVELOPER,
     group: DASHBOARD_EDITOR_PALETTE_GROUPS.DEVELOPER,
   },
+  [DASHBOARD_AUTOMATION_STEP_KINDS.ASK_AI]: {
+    icon: Sparkle,
+    tone: FLOW_NODE_TONES.LOGIC,
+    group: DASHBOARD_EDITOR_PALETTE_GROUPS.LOGIC,
+  },
+  [DASHBOARD_AUTOMATION_STEP_KINDS.LOOP]: {
+    icon: Repeat,
+    tone: FLOW_NODE_TONES.LOGIC,
+    group: DASHBOARD_EDITOR_PALETTE_GROUPS.LOGIC,
+  },
   [DASHBOARD_AUTOMATION_STEP_KINDS.EXIT]: {
     icon: SignOut,
     tone: FLOW_NODE_TONES.END,
@@ -350,6 +382,8 @@ export const DASHBOARD_EDITOR_PALETTE: DashboardEditorPaletteSection[] = [
       DASHBOARD_AUTOMATION_STEP_KINDS.CONDITION,
       DASHBOARD_AUTOMATION_STEP_KINDS.BRANCH,
       DASHBOARD_AUTOMATION_STEP_KINDS.SPLIT,
+      DASHBOARD_AUTOMATION_STEP_KINDS.LOOP,
+      DASHBOARD_AUTOMATION_STEP_KINDS.ASK_AI,
     ],
   },
   {
@@ -394,9 +428,17 @@ export const DASHBOARD_EDITOR_EDGE_LOOKS: Partial<
     yesTone: FLOW_EDGE_TONES.YES,
     noTone: FLOW_EDGE_TONES.NO,
   },
+  [DASHBOARD_AUTOMATION_STEP_KINDS.LOOP]: {
+    yes: 'Went back',
+    no: 'Went on',
+    yesTone: FLOW_EDGE_TONES.NEUTRAL,
+    noTone: FLOW_EDGE_TONES.NEUTRAL,
+  },
 }
 
 export const DASHBOARD_EDITOR_DEFAULT_TIME: string = '09:00'
+
+export const DASHBOARD_EDITOR_HALF: number = 50
 
 export const DASHBOARD_EDITOR_STEP_DEFAULTS: Partial<
   Record<DashboardAutomationStepKind, Partial<DashboardApiAutomationStep>>
@@ -428,7 +470,8 @@ export const DASHBOARD_EDITOR_STEP_DEFAULTS: Partial<
       },
     ],
   },
-  [DASHBOARD_AUTOMATION_STEP_KINDS.SPLIT]: { percent: 50 },
+  [DASHBOARD_AUTOMATION_STEP_KINDS.SPLIT]: { percent: DASHBOARD_EDITOR_HALF },
+  [DASHBOARD_AUTOMATION_STEP_KINDS.LOOP]: { times: 3 },
 }
 
 export const DASHBOARD_EDITOR_TRIGGER_DEFAULTS: Record<
@@ -640,9 +683,18 @@ export const DASHBOARD_EDITOR_PREVIEW_CLASS: string = 'rounded-surface h-[240px]
 export const DASHBOARD_EDITOR_PREVIEW_TITLE: string = 'Preview of the email'
 
 export const DASHBOARD_EDITOR_CONTENT_ITEMS: SegmentedTabItem<DashboardEditorContentMode>[] = [
-  { value: DASHBOARD_EDITOR_CONTENT_MODES.WRITE, label: 'Write it here', icon: PencilSimple },
-  { value: DASHBOARD_EDITOR_CONTENT_MODES.TEMPLATE, label: 'Use a template', icon: Layout },
+  { value: DASHBOARD_EDITOR_CONTENT_MODES.WRITE, label: 'HTML', icon: PencilSimple },
+  { value: DASHBOARD_EDITOR_CONTENT_MODES.DESIGN, label: 'Blocks', icon: PaintBrush },
+  { value: DASHBOARD_EDITOR_CONTENT_MODES.TEMPLATE, label: 'Template', icon: Layout },
 ]
+
+export const DASHBOARD_EDITOR_DESIGN_TAB_ITEMS: PageTabItem<DashboardDesignTab>[] = [
+  { value: DASHBOARD_DESIGN_TABS.DESIGN, label: 'Design', icon: PaintBrush },
+  { value: DASHBOARD_DESIGN_TABS.PREVIEW, label: 'Preview', icon: Eye },
+]
+
+export const DASHBOARD_EDITOR_DESIGN_DIALOG_CLASS: string =
+  'h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)] p-0 sm:max-w-[calc(100vw-2rem)]'
 
 export const DASHBOARD_EDITOR_NO_TEMPLATES: string =
   'No published template yet. Publish one under Templates first.'
@@ -884,6 +936,56 @@ export const DASHBOARD_EDITOR_REENTRY_OPTIONS: DesignSystemOption[] = [
   },
 ]
 
+export const DASHBOARD_EDITOR_CAP_SCOPE_OPTIONS: DesignSystemOption[] = [
+  {
+    value: DASHBOARD_CAP_SCOPES.WORKSPACE,
+    label: 'From every automation',
+    description: 'All the automation emails the person got.',
+  },
+  {
+    value: DASHBOARD_CAP_SCOPES.AUTOMATION,
+    label: 'From this automation',
+    description: 'Only the ones this automation sent.',
+  },
+  {
+    value: DASHBOARD_CAP_SCOPES.ALL,
+    label: 'Every email',
+    description: 'Broadcasts and single emails count too.',
+  },
+]
+
+export const DASHBOARD_EDITOR_MODEL_OPTIONS: DesignSystemOption[] = [
+  {
+    value: DASHBOARD_AI_MODELS.STANDARD,
+    label: 'Standard',
+    description: "The assistant's model. It answers best.",
+  },
+  {
+    value: DASHBOARD_AI_MODELS.FAST,
+    label: 'Fast',
+    description: 'A smaller model. It answers sooner.',
+  },
+]
+
+export const DASHBOARD_EDITOR_CAP_ACTION_OPTIONS: DesignSystemOption[] = [
+  {
+    value: DASHBOARD_CAP_ACTIONS.SKIP,
+    label: 'Skip it',
+    description: 'The run goes on without it.',
+  },
+  {
+    value: DASHBOARD_CAP_ACTIONS.WAIT,
+    label: 'Wait',
+    description: 'The run waits until the person is under the cap again.',
+  },
+]
+
+export const DASHBOARD_EDITOR_CAP_EMAILS: string = '1'
+
+export const DASHBOARD_EDITOR_CAP_WITHIN: string = '1'
+
+export const DASHBOARD_EDITOR_ZONE_PROPERTY: string = 'timezone'
+
 export const DASHBOARD_EDITOR_EXIT_SEPARATOR: string = ','
 
 export const DASHBOARD_EDITOR_EXIT_JOINER: string = ', '
@@ -904,6 +1006,10 @@ export const DASHBOARD_EDITOR_STEP_KIND_HINTS: Record<DashboardAutomationStepKin
   [DASHBOARD_AUTOMATION_STEP_KINDS.WEBHOOK]: 'Posts a signed event to one of your webhooks.',
   [DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EVENT]:
     'Sends an event of your own about this person, which can start other automations.',
+  [DASHBOARD_AUTOMATION_STEP_KINDS.ASK_AI]:
+    'Asks a model to write something or to choose, and saves the answer for later steps.',
+  [DASHBOARD_AUTOMATION_STEP_KINDS.LOOP]:
+    'Sends the run back to an earlier step a set number of times, then on.',
   [DASHBOARD_AUTOMATION_STEP_KINDS.EXIT]: 'Ends the run on this path.',
 }
 
@@ -971,3 +1077,6 @@ export const DASHBOARD_EDITOR_NO_STEPS: DashboardApiAutomationStep[] = []
 export const DASHBOARD_EDITOR_SKELETON_CLASS: string = 'm-3 h-[calc(100%-1.5rem)] rounded-xl'
 
 export const DASHBOARD_EDITOR_ISO_TIMES: RegExp = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z/g
+
+export const DASHBOARD_EDITOR_VERSION_CANVAS_CLASS: string =
+  'h-80 shrink-0 overflow-hidden rounded-lg border'

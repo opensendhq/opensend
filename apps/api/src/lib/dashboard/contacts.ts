@@ -29,6 +29,7 @@ import {
   DASHBOARD_CONTACT_AUDIENCES_MAX,
   DASHBOARD_CONTACT_AUDIENCES_MESSAGE,
   DASHBOARD_TOPIC_CHOICES,
+  DASHBOARD_UNSUBSCRIBE_REASONS,
   dashboardMembershipId,
 } from '#api/constants/dashboard-people'
 import {
@@ -47,7 +48,9 @@ import {
   contactPropertiesSchema,
   contactPropertyChangesSchema,
 } from '#api/lib/dashboard/automation-schemas'
-import { isoOf, isoOrNull, pageOf, removedOf } from '#api/lib/dashboard/page'
+import { pageOf, removedOf } from '#api/lib/dashboard/page'
+import { tellerOf } from '#api/lib/dashboard/teller'
+import { contactViewOf } from '#api/lib/dashboard/people-views'
 import { DASHBOARD_NAME_MAX } from '#api/constants/dashboard'
 import type { DashboardSystemEvent } from '#api/types/types/dashboard-automations'
 import { invalidBecause, notFound, refused } from '#api/lib/dashboard/errors'
@@ -68,6 +71,12 @@ export const contactView = z.object({
     .nativeEnum({ ...DASHBOARD_CONTACT_STATUSES })
     .describe('`subscribed` while the contact gets broadcasts, `unsubscribed` after they leave.'),
   unsubscribedAt: dashboardTime.nullable().describe('When the contact unsubscribed, or `null`.'),
+  unsubscribeReason: z
+    .nativeEnum({ ...DASHBOARD_UNSUBSCRIBE_REASONS })
+    .nullable()
+    .describe(
+      'Why the contact unsubscribed, as they answered on the unsubscribe page: `too_many_emails`, `not_for_me`, `never_signed_up` or `other`. `null` when they gave no answer or left another way, such as from their mail app or through the API, and while they are subscribed. Subscribing again clears it.',
+    ),
   properties: contactPropertiesSchema.describe(
     'Values of your own on the contact, by name. Automations can test them, and broadcasts and automations fill `{{name}}` slots with them.',
   ),
@@ -78,6 +87,7 @@ export const contactView = z.object({
       'What the contact chose for a topic, by the id of the topic: `opt_in` or `opt_out`. A topic that is not here follows its own default.',
     ),
   createdAt: dashboardTime.describe('When the contact was added.'),
+  updatedAt: dashboardTime.describe('When the contact last changed.'),
 })
 
 const contactName = z.string().trim().max(DASHBOARD_NAME_MAX)
@@ -158,20 +168,6 @@ export const contactUpdateInput = contactRef.extend({
 export const audienceMemberInput = z.object({
   id: dashboardId.describe('The id of the audience.'),
   contact: contactNamedBy,
-})
-
-export const contactViewOf = (row: DashboardContactRow): z.input<typeof contactView> => ({
-  object: DASHBOARD_OBJECTS.CONTACT,
-  id: row.id,
-  email: row.email,
-  firstName: row.firstName,
-  lastName: row.lastName,
-  status: row.status,
-  unsubscribedAt: isoOrNull(row.unsubscribedAt),
-  properties: row.properties ?? {},
-  audienceIds: row.audienceIds ?? [],
-  topics: row.topics ?? {},
-  createdAt: isoOf(row.createdAt),
 })
 
 const audienceOf = async (context: DashboardContext, id: string): Promise<DashboardAudienceRow> => {
@@ -272,20 +268,25 @@ export const createContact = async (
   }
   if (!(await contactRoomLeft(store, workspaceId))) throw refused(DASHBOARD_REFUSALS.CONTACT_LIMIT)
   const now = ports.now()
-  const row = await placeContact(store, {
-    id: await contactIdOf(workspaceId, input.email),
-    workspaceId,
-    createdAt: now,
-    updatedAt: now,
-    email: input.email,
-    firstName: input.firstName,
-    lastName: input.lastName,
-    status: input.status,
-    unsubscribedAt: input.status === DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED ? now : null,
-    properties: input.properties,
-    audienceIds,
-    topics: input.topics,
-  })
+  const row = await placeContact(
+    store,
+    {
+      id: await contactIdOf(workspaceId, input.email),
+      workspaceId,
+      createdAt: now,
+      updatedAt: now,
+      email: input.email,
+      firstName: input.firstName,
+      lastName: input.lastName,
+      status: input.status,
+      unsubscribedAt: input.status === DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED ? now : null,
+      unsubscribeReason: null,
+      properties: input.properties,
+      audienceIds,
+      topics: input.topics,
+    },
+    tellerOf(context),
+  )
   if (!row) throw refused(DASHBOARD_REFUSALS.CONTACT_TAKEN)
   await told(context, DASHBOARD_SYSTEM_EVENTS.CONTACT_CREATED, row, null)
   for (const audienceId of row.audienceIds) {
@@ -309,13 +310,19 @@ export const updateContact = async (
     const problem = propertyProblem(await propertiesOf(context.store, workspaceId), input.properties)
     if (problem) throw invalidBecause(problem)
   }
-  const saved = await changeContact(context.store, context.ports.now(), row, {
-    firstName: input.firstName,
-    lastName: input.lastName,
-    status: input.status,
-    properties: input.properties,
-    topics: input.topics,
-  })
+  const saved = await changeContact(
+    context.store,
+    context.ports.now(),
+    row,
+    {
+      firstName: input.firstName,
+      lastName: input.lastName,
+      status: input.status,
+      properties: input.properties,
+      topics: input.topics,
+    },
+    tellerOf(context),
+  )
   for (const signal of contactSignalsOf(row, saved, 0)) {
     await systemSignal(context.store, context.ports, signal)
   }
@@ -327,7 +334,7 @@ export const removeContact = async (
   input: z.output<typeof contactRef>,
 ) => {
   const row = await contactOf(context, input.id)
-  await dropContact(context.store, context.ports.now(), row)
+  await dropContact(context.store, context.ports.now(), row, tellerOf(context))
   return removedOf(DASHBOARD_OBJECTS.CONTACT, row.id)
 }
 
@@ -341,7 +348,13 @@ export const joinAudienceAs = async (
   if (contact.audienceIds.length >= DASHBOARD_CONTACT_AUDIENCES_MAX) {
     throw invalidBecause(DASHBOARD_CONTACT_AUDIENCES_MESSAGE)
   }
-  const saved = await joinAudience(context.store, context.ports.now(), contact, audience.id)
+  const saved = await joinAudience(
+    context.store,
+    context.ports.now(),
+    contact,
+    audience.id,
+    tellerOf(context),
+  )
   await told(context, DASHBOARD_SYSTEM_EVENTS.CONTACT_JOINED, saved, audience.id)
   return contactViewOf(saved)
 }
@@ -353,7 +366,13 @@ export const leaveAudienceAs = async (
   const audience = await audienceOf(context, input.id)
   const contact = await contactOf(context, input.contact)
   if (!contact.audienceIds.includes(audience.id)) return contactViewOf(contact)
-  const saved = await leaveAudience(context.store, context.ports.now(), contact, audience.id)
+  const saved = await leaveAudience(
+    context.store,
+    context.ports.now(),
+    contact,
+    audience.id,
+    tellerOf(context),
+  )
   await told(context, DASHBOARD_SYSTEM_EVENTS.CONTACT_LEFT, saved, audience.id)
   return contactViewOf(saved)
 }

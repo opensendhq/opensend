@@ -57,7 +57,7 @@ export const DESIGN_SYSTEM_EMPTY_STATES: DesignSystemEmptyState[] = [
   {
     icon: WebhooksLogo,
     title: 'No webhooks yet',
-    description: 'Get delivery events as requests.',
+    description: 'Get events as signed requests.',
     action: 'Add an endpoint',
   },
   {

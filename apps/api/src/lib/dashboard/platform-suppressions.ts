@@ -55,6 +55,8 @@ export const platformSuppressions = (platform: DashboardPlatform): DashboardSupp
       }),
     add: (workspaceId, email) =>
       asked(workspaceId, async (api, apiKey) => ours(await api.suppressions.add({ email }, { apiKey }))),
+    get: (workspaceId, id) =>
+      asked(workspaceId, async (api, apiKey) => ours(await api.suppressions.get(id, { apiKey }))),
     remove: (workspaceId, id) =>
       asked(workspaceId, async (api, apiKey) => {
         await api.suppressions.remove(id, { apiKey })

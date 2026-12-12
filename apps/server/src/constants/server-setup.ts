@@ -5,6 +5,7 @@ import {
   PRODUCT_SERVER_PACKAGE,
   PRODUCT_SLUG,
 } from '@repo/api/constants/product-config'
+import { SMTP_ENV } from '#server/constants/smtp'
 import type { ServerSetupInput, ServerSetupProblems } from '#server/types/interfaces/server-setup'
 import type { ServerSystemPaths } from '#server/types/interfaces/server-system-paths'
 
@@ -71,6 +72,8 @@ export const serverSettingsFile = (input: ServerSetupInput, paths: ServerSystemP
     'ENGINE_SMTP_PORT=25',
     `ENGINE_TLS_CERT=${paths.certificateFile}`,
     `ENGINE_TLS_KEY=${paths.certificateKeyFile}`,
+    `${SMTP_ENV.CERT}=${paths.certificateFile}`,
+    `${SMTP_ENV.KEY}=${paths.certificateKeyFile}`,
     ...(input.setupCode ? [`SERVER_SETUP_CODE=${input.setupCode}`] : []),
     '',
   ].join('\n')

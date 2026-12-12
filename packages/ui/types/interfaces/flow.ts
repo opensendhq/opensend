@@ -99,6 +99,7 @@ export interface FlowAddEdgeData extends Record<string, unknown> {
   label?: string
   tone?: FlowEdgeTone
   split?: boolean
+  locked?: boolean
 }
 
 export interface FlowAddEdgeScopeValue {

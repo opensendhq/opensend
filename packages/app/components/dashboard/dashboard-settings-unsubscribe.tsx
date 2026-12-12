@@ -67,7 +67,10 @@ export function DashboardSettingsUnsubscribe() {
               className="max-w-md"
             />
           </SettingsRow>
-          <SettingsRow label="Button" hint="Lets someone who clicked by mistake come back.">
+          <SettingsRow
+            label="Button"
+            hint="Lets someone who clicked by mistake come back. Leave it empty for no button."
+          >
             <Input
               value={page.button}
               onChange={(event) => setPage({ ...page, button: event.target.value })}
@@ -77,7 +80,7 @@ export function DashboardSettingsUnsubscribe() {
           </SettingsRow>
         </SettingsSection>
         <SettingsSection title="How it looks">
-          <SettingsRow label="Accent colour" hint="The button and the selected reason.">
+          <SettingsRow label="Accent colour" hint="The buttons and the selected reason.">
             <ColorInput
               aria-label="Accent colour"
               value={page.accent}
@@ -91,7 +94,7 @@ export function DashboardSettingsUnsubscribe() {
           </SettingsRow>
           <SettingsRow
             label="Show the workspace logo"
-            hint="Above the title, on the accent colour."
+            hint="Its picture and its name, above the title."
             action={
               <Switch
                 aria-label="Show the workspace logo"
@@ -102,7 +105,7 @@ export function DashboardSettingsUnsubscribe() {
           />
           <SettingsRow
             label="Ask for a reason"
-            hint="Four short answers. Optional for the recipient, useful for you."
+            hint="Four short answers. The one a recipient picks shows on their contact."
             action={
               <Switch
                 aria-label="Ask for a reason"
@@ -130,7 +133,11 @@ export function DashboardSettingsUnsubscribe() {
           </Button>
         </div>
       </form>
-      <DashboardSettingsUnsubscribePreview page={page} />
+      <DashboardSettingsUnsubscribePreview
+        page={page}
+        name={workspace.data?.name ?? ''}
+        image={workspace.data?.image ?? null}
+      />
     </div>
   )
 }

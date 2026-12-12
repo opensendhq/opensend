@@ -22,6 +22,7 @@ export const BLOG_POST_OPEN_SOURCE: BlogPost = {
   description: () =>
     `An open source Resend has to do more than send. Here is the list we worked from, and where ${PRODUCT_NAME} stands on each point, call by call.`,
   published: '2026-12-05',
+  updated: '2026-12-11',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topic: () => m['blog.topics.explainers'](),
   cover: {
@@ -129,7 +130,7 @@ export const BLOG_POST_OPEN_SOURCE: BlogPost = {
           `Mail you send here leaves from here, through ${APP_NAME}, and never through Resend. A domain sends once its records here are verified.`,
           'A value you pass for a template variable is escaped in HTML. Resend puts it in as written.',
           'Creating a contact whose address exists already is refused. Add that contact to a segment instead.',
-          'A topic on a single email, an inline image by content id, more than one reply address and sending a new broadcast in the same call are each refused by the name of the field.',
+          'An inline image by content id, more than one reply address and sending a new broadcast in the same call are each refused by the name of the field.',
           'A webhook is never read again with its secret. Make a new one to get a new secret.',
           'Opens, clicks and the history of mail sent before the move stay at Resend.',
         ),

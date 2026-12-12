@@ -21,11 +21,15 @@ import type {
   DashboardEditorValues,
 } from '@/types/types/dashboard-automation-editor'
 import type { Icon } from '@phosphor-icons/react'
+import type { DashboardDesign } from '@repo/api/types/interfaces/dashboard-design'
 import type {
   DashboardAutomationReentry,
   DashboardAutomationStepKind,
+  DashboardCapAction,
+  DashboardCapScope,
   DashboardConditionKind,
   DashboardConditionMatch,
+  DashboardDurationUnit,
   DashboardPauseMode,
   DashboardRunStatus,
   DashboardWeekday,
@@ -52,6 +56,9 @@ export interface DashboardEditorFieldKinds {
   EVENT: 'event'
   CONDITIONS: 'conditions'
   BRANCHES: 'branches'
+  SHARES: 'shares'
+  CHOICES: 'choices'
+  LONG: 'long'
   CONTENT: 'content'
   NOTE: 'note'
 }
@@ -60,9 +67,11 @@ export interface DashboardEditorSources {
   AUDIENCES: 'audiences'
   TEMPLATES: 'templates'
   WEBHOOKS: 'webhooks'
+  TOPICS: 'topics'
   EVENTS: 'events'
   OWN_EVENTS: 'own_events'
   EMAIL_STEPS: 'email_steps'
+  LOOP_STEPS: 'loop_steps'
 }
 
 export interface DashboardEditorNodeKinds {
@@ -75,6 +84,7 @@ export interface DashboardEditorSlots {
   NEXT: 'next'
   YES: 'yes'
   NO: 'no'
+  BACK: 'back'
 }
 
 export interface DashboardEditorPaletteGroups {
@@ -88,6 +98,7 @@ export interface DashboardEditorPaletteGroups {
 
 export interface DashboardEditorContentModes {
   WRITE: 'write'
+  DESIGN: 'design'
   TEMPLATE: 'template'
 }
 
@@ -169,7 +180,8 @@ export interface DashboardEditorField {
   max?: number
   limit?: number
   scope?: readonly DashboardConditionKind[]
-  shown?: (values: DashboardEditorValues) => boolean
+  shown?: (values: DashboardEditorValues, lists: DashboardEditorLists) => boolean
+  demo?: string
 }
 
 export interface DashboardEditorNames {
@@ -247,6 +259,14 @@ export interface DashboardEditorSettingsDraft {
   windowTo: string
   exitOn: string
   respectUnsubscribes: boolean
+  zoneOwn: boolean
+  zoneProperty: string
+  capOn: boolean
+  capEmails: string
+  capWithin: string
+  capUnit: DashboardDurationUnit
+  capScope: DashboardCapScope
+  capAction: DashboardCapAction
 }
 
 export interface DashboardEditorPauseChoice {
@@ -296,6 +316,9 @@ export interface DashboardAutomationCanvasProps {
   selection: string | null
   focusToken: number
   dragKind: DashboardAutomationStepKind | null
+  readOnly?: boolean
+  marks?: Record<string, DashboardEditorMark>
+  triggerText?: string
   onSelect: (id: string | null) => void
   onInsert: (kind: DashboardAutomationStepKind, anchor: DashboardEditorAnchor) => void
 }
@@ -316,6 +339,7 @@ export interface DashboardAutomationInspectorProps {
   onStep: (step: DashboardApiAutomationStep) => void
   onRemove: (id: string) => void
   onClose: () => void
+  wrapField?: (field: DashboardEditorField, node: ReactNode) => ReactNode
 }
 
 export interface DashboardAutomationFieldProps {
@@ -329,12 +353,21 @@ export interface DashboardAutomationFieldFrameProps {
   label: string
   hint?: string
   htmlFor?: string
+  demo?: string
   children: ReactNode
 }
 
 export interface DashboardAutomationContentProps {
   values: DashboardEditorValues
   lists: DashboardEditorLists
+  onPatch: (patch: DashboardEditorValues) => void
+}
+
+export interface DashboardAutomationDesignDialogProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  design: DashboardDesign
+  values: DashboardEditorValues
   onPatch: (patch: DashboardEditorValues) => void
 }
 
@@ -346,6 +379,20 @@ export interface DashboardAutomationConditionsProps {
   scope: readonly DashboardConditionKind[]
   options: DashboardEditorOptions
   onChange: (conditions: DashboardApiCondition[], match: DashboardConditionMatch | undefined) => void
+}
+
+export interface DashboardAutomationSharesProps {
+  label: string
+  hint?: string
+  values: DashboardEditorValues
+  onPatch: (patch: DashboardEditorValues) => void
+}
+
+export interface DashboardAutomationChoicesProps {
+  label: string
+  hint?: string
+  choices: string[]
+  onChange: (choices: string[]) => void
 }
 
 export interface DashboardAutomationBranchesProps {
@@ -409,6 +456,30 @@ export interface DashboardAutomationEventInputProps {
   options: DesignSystemOption[]
   onChange: (value: string) => void
 }
+
+export interface DashboardAutomationVersionsProps {
+  automationId: string
+  name: string
+  steps: DashboardApiAutomationStep[]
+  trigger: DashboardApiAutomationTrigger
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  busy: boolean
+  onRestore: (version: number) => void
+}
+
+export interface DashboardAutomationVersionStepsProps {
+  steps: DashboardApiAutomationStep[]
+  label?: string
+}
+
+export interface DashboardEditorChanges {
+  added: DashboardApiAutomationStep[]
+  changed: DashboardApiAutomationStep[]
+  removed: DashboardApiAutomationStep[]
+  trigger: boolean
+}
+
 
 export interface DashboardAutomationRunsProps {
   automationId: string

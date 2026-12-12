@@ -346,6 +346,7 @@ export interface ConfirmDestructiveProps {
   confirmWord?: string
   actionLabel: string
   actionIcon?: Icon
+  actionDemo?: string
   cancelLabel?: string
   frameTitle?: string
   onConfirm: () => void

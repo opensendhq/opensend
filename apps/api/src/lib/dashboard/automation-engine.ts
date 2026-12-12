@@ -1,4 +1,5 @@
 import {
+  DASHBOARD_AI_CALLS_PER_TICK,
   DASHBOARD_AUTOMATIONS_PER_TICK,
   DASHBOARD_AUTOMATION_DEPTH_MAX,
   DASHBOARD_AUTOMATION_LOG_SCOPE,
@@ -7,6 +8,7 @@ import {
   DASHBOARD_AUTOMATION_STATUSES,
   DASHBOARD_AUTOMATION_STEP_KINDS,
   DASHBOARD_AUTOMATION_TRIGGER_KINDS,
+  DASHBOARD_BACKFILL_EVENTS,
   DASHBOARD_EMAIL_STEP_COUNTERS,
   DASHBOARD_EMAIL_SYSTEM_EVENTS,
   DASHBOARD_HOOK_ENTERED,
@@ -28,6 +30,7 @@ import {
   DASHBOARD_RUN_REASONS,
   DASHBOARD_RUN_RETRIED,
   DASHBOARD_RUN_RETRY_MS,
+  DASHBOARD_RUN_SOURCES,
   DASHBOARD_RUN_STATUSES,
   DASHBOARD_RUN_STEPS_MAX,
   DASHBOARD_RUN_STEP_SEPARATOR,
@@ -52,7 +55,7 @@ import {
   DASHBOARD_WEBHOOK_EVENTS,
 } from '#api/constants/dashboard-sets'
 import { DASHBOARD_SQL_FIND_MAX } from '#api/constants/dashboard-sql'
-import { stepTitleOf, stepsById } from '#api/lib/dashboard/automation-flow'
+import { settingsOf, stepTitleOf, stepsById } from '#api/lib/dashboard/automation-flow'
 import {
   automationOf,
   automationSession,
@@ -67,11 +70,14 @@ import {
 import { stepResult } from '#api/lib/dashboard/automation-steps'
 import { eventReceived } from '#api/lib/dashboard/event-rows'
 import {
+  contactZoneOf,
+  dateMomentOf,
   dayKeyOf,
   dayNumberOf,
   nextClockTime,
   nextFireOf,
   sameMonthDay,
+  sweepZoneOf,
 } from '#api/lib/dashboard/automation-time'
 import {
   conditionsHold,
@@ -98,6 +104,7 @@ import type {
   DashboardSignalResult,
   DashboardStepResult,
   DashboardTickReport,
+  DashboardZonedSweep,
 } from '#api/types/interfaces/dashboard-automations'
 import type {
   DashboardContactRow,
@@ -109,7 +116,11 @@ import type {
   DashboardRunReason,
   DashboardRunStatus,
 } from '#api/types/types/dashboard-automations'
-import type { DashboardEmailStatus } from '#api/types/types/dashboard-sets'
+import type {
+  DashboardContactStatus,
+  DashboardEmailStatus,
+} from '#api/types/types/dashboard-sets'
+import type { DashboardMembersPage } from '#api/types/interfaces/dashboard-people'
 
 const log = createLog(DASHBOARD_AUTOMATION_LOG_SCOPE)
 
@@ -173,6 +184,8 @@ export const blankRun = (
   detail: '',
   finishedAt: null,
   log: [],
+  loops: {},
+  visits: {},
 })
 
 const entryClaimed = async (
@@ -224,11 +237,13 @@ export const enterRun = async (
   const id = ports.id(DASHBOARD_ID_PREFIXES.RUN)
   const entryId = await entryClaimed(session, seed, id, now)
   if (entryId === false) return null
-  const inline = session.inline < DASHBOARD_RUN_INLINE_MAX
+  const later = seed.startAt !== undefined && seed.startAt > now
+  const inline = !later && session.inline < DASHBOARD_RUN_INLINE_MAX
   if (inline) session.inline += 1
   const run = await store.put(DASHBOARD_COLLECTIONS.AUTOMATION_RUNS, {
     ...blankRun(seed, id, first.id, now),
-    dueAt: inline ? now + DASHBOARD_RUN_LEASE_MS : now,
+    ...(later ? { status: DASHBOARD_RUN_STATUSES.WAITING } : {}),
+    dueAt: later ? (seed.startAt ?? now) : inline ? now + DASHBOARD_RUN_LEASE_MS : now,
     activeKey: personKeyOf(workspaceId, seed.email),
     entryId,
   })
@@ -508,11 +523,22 @@ const movedOn = (
   attempts: 0,
   contactId: result.contactId === undefined ? run.contactId : result.contactId,
   log: entries,
+  loops: result.loops ?? run.loops,
+  data: result.saved ? { ...run.data, ...result.saved } : run.data,
 })
 
 const holdsRun = (step: DashboardAutomationStep): boolean =>
   step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL ||
+  step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.ASK_AI ||
   DASHBOARD_SIDE_EFFECT_STEPS.includes(step.kind)
+
+const visited = (
+  run: DashboardAutomationRunRow,
+  step: DashboardAutomationStep,
+): DashboardAutomationRunRow => ({
+  ...run,
+  visits: { ...run.visits, [step.id]: (run.visits?.[step.id] ?? 0) + 1 },
+})
 
 export const advanceRun = async (
   session: DashboardAutomationSession,
@@ -537,9 +563,9 @@ export const advanceRun = async (
   const steps =
     draft ?? (await flowOf(session, workspaceId, automationId, claimed.version))?.steps ?? []
   const byId = stepsById(steps)
-  const settings = claimed.test
-    ? automation.settings
-    : (automation.live?.settings ?? automation.settings)
+  const settings = settingsOf(
+    claimed.test ? automation.settings : (automation.live?.settings ?? automation.settings),
+  )
   let run = claimed
   let person = await personOf(session, run)
   if (run.contactId && !person.contact && !run.test) {
@@ -565,6 +591,8 @@ export const advanceRun = async (
     const now = ports.now()
     const resumed = run.status === DASHBOARD_RUN_STATUSES.WAITING && run.waitingSince !== null
     if (!resumed && !run.test) countStep(session, workspaceId, automationId, step.id, 'entered', 1)
+    const entered = run
+    if (!resumed) run = visited(run, step)
     const result = await stepResult({ session, automation, settings, run, step, person, now }, resumed)
     stepCounted(session, run, step, result, resumed)
     const entries = loggedStep(run.log, step, result, now)
@@ -589,14 +617,14 @@ export const advanceRun = async (
           automation,
           { ...run, log: entries },
           DASHBOARD_RUN_STATUSES.FAILED,
-          DASHBOARD_RUN_REASONS.SEND_REFUSED,
-          DASHBOARD_RETRIES_SPENT,
+          result.reason ?? DASHBOARD_RUN_REASONS.SEND_REFUSED,
+          result.spent ?? DASHBOARD_RETRIES_SPENT,
         )
       }
       return store.put(DASHBOARD_COLLECTIONS.AUTOMATION_RUNS, {
-        ...run,
+        ...entered,
         updatedAt: now,
-        attempts: run.attempts + 1,
+        attempts: entered.attempts + 1,
         dueAt: now + wait,
       })
     }
@@ -702,6 +730,7 @@ const startedBy = async (
   automation: DashboardAutomationRow,
   signal: DashboardSignal,
   now: number,
+  source: string,
 ): Promise<DashboardAutomationRunRow | null> => {
   const live = automation.live
   if (!live) return null
@@ -715,7 +744,7 @@ const startedBy = async (
     automation,
     email: signal.email,
     contactId: contact?.id ?? null,
-    source: signal.name,
+    source,
     data: signal.data,
     depth: signal.depth,
   }
@@ -817,7 +846,7 @@ export async function signalled(
         trigger?.kind === DASHBOARD_AUTOMATION_TRIGGER_KINDS.EVENT &&
         trigger.event === name
       if (!listens) continue
-      const run = await startedBy(session, automation, signal, now)
+      const run = await startedBy(session, automation, signal, now, signal.name)
       if (!run) continue
       report.started += 1
       if (leasedAt(run, now)) ready.push(run)
@@ -908,13 +937,45 @@ export const nextSweepAt = (
   const live = automation?.live
   if (!live || automation.status !== DASHBOARD_AUTOMATION_STATUSES.ACTIVE) return null
   const { trigger, settings } = live
+  const zone = sweepZoneOf(settings)
   if (trigger.kind === DASHBOARD_AUTOMATION_TRIGGER_KINDS.SCHEDULE) {
-    return nextFireOf(trigger, after, settings.timezone)
+    return nextFireOf(trigger, after, zone)
   }
   if (trigger.kind === DASHBOARD_AUTOMATION_TRIGGER_KINDS.DATE && trigger.time) {
-    return nextClockTime(after, settings.timezone, trigger.time, [])
+    return nextClockTime(after, zone, trigger.time, [])
   }
   return null
+}
+
+const zonedSweepOf = (
+  automation: DashboardAutomationRow,
+  time: string,
+  zone: string,
+  day: string,
+  last: string | null,
+): DashboardZonedSweep => {
+  const opened = dateMomentOf(day, time, zone)
+  const before = last === null ? null : dateMomentOf(last, time, zone)
+  const following = opened === null ? null : nextSweepAt(automation, opened)
+  const consecutive = before !== null && opened !== null && nextSweepAt(automation, before) === opened
+  return { time, day, last: consecutive ? last : null, opened, following }
+}
+
+const startsOf = (
+  sweep: DashboardZonedSweep,
+  zone: string,
+  fits: (key: string) => boolean,
+): number[] => {
+  const starts: number[] = []
+  if (sweep.last !== null && sweep.opened !== null && fits(sweep.last)) {
+    const late = dateMomentOf(sweep.last, sweep.time, zone)
+    if (late !== null && late >= sweep.opened) starts.push(late)
+  }
+  if (fits(sweep.day)) {
+    const own = dateMomentOf(sweep.day, sweep.time, zone)
+    if (own !== null && (sweep.following === null || own < sweep.following)) starts.push(own)
+  }
+  return starts
 }
 
 export const releaseParked = async (
@@ -951,9 +1012,112 @@ const releaseStep = async (
   const automation = await automationOf(session, state.workspaceId, state.id)
   await store.adjust(DASHBOARD_COLLECTIONS.AUTOMATION_STATES, state.workspaceId, state.id, {
     at: now,
-    set: { releasing: more, dueAt: more ? now : nextSweepAt(automation, now) },
+    set: { releasing: more, dueAt: more || backfilling(state) ? now : nextSweepAt(automation, now) },
   })
   return released
+}
+
+export const backfillable = (trigger: DashboardAutomationTrigger): boolean =>
+  trigger.kind === DASHBOARD_AUTOMATION_TRIGGER_KINDS.EVENT &&
+  DASHBOARD_BACKFILL_EVENTS.includes(trigger.event ?? '')
+
+export const backfilling = (state: DashboardAutomationStateRow | null): boolean =>
+  Boolean(state?.backfill && state.backfill.finishedAt === null)
+
+const backfillStatusOf = (trigger: DashboardAutomationTrigger): DashboardContactStatus | undefined => {
+  if (trigger.event === DASHBOARD_SYSTEM_EVENTS.CONTACT_SUBSCRIBED) {
+    return DASHBOARD_CONTACT_STATUSES.SUBSCRIBED
+  }
+  if (trigger.event === DASHBOARD_SYSTEM_EVENTS.CONTACT_UNSUBSCRIBED) {
+    return DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED
+  }
+  return undefined
+}
+
+const backfillPage = async (
+  store: DashboardStore,
+  workspaceId: string,
+  trigger: DashboardAutomationTrigger,
+  offset: number,
+): Promise<DashboardMembersPage> => {
+  const status = backfillStatusOf(trigger)
+  if (trigger.audienceId) {
+    return membersOf(store, workspaceId, trigger.audienceId, {
+      status,
+      limit: DASHBOARD_SWEEP_CHUNK,
+      offset,
+    })
+  }
+  const page = await store.list(DASHBOARD_COLLECTIONS.CONTACTS, {
+    workspaceId,
+    filters: status ? { status } : {},
+    limit: DASHBOARD_SWEEP_CHUNK,
+    offset,
+    oldestFirst: true,
+  })
+  return { rows: page.rows, total: page.total, read: page.rows.length }
+}
+
+const backfillStep = async (
+  session: DashboardAutomationSession,
+  state: DashboardAutomationStateRow,
+): Promise<number> => {
+  const { store, ports } = session
+  const { workspaceId } = state
+  const now = ports.now()
+  const backfill = state.backfill
+  if (!backfill) return 0
+  const automation = await automationOf(session, workspaceId, state.id)
+  const live = automation?.live
+  if (!automation || !live || !backfillable(live.trigger)) {
+    await store.adjust(DASHBOARD_COLLECTIONS.AUTOMATION_STATES, workspaceId, state.id, {
+      at: now,
+      set: { backfill: { ...backfill, finishedAt: now }, dueAt: nextSweepAt(automation, now) },
+    })
+    return 0
+  }
+  if (automation.status !== DASHBOARD_AUTOMATION_STATUSES.ACTIVE) {
+    await store.adjust(DASHBOARD_COLLECTIONS.AUTOMATION_STATES, workspaceId, state.id, {
+      at: now,
+      set: { dueAt: null },
+    })
+    return 0
+  }
+  const { trigger } = live
+  const page = await backfillPage(store, workspaceId, trigger, backfill.cursor)
+  const anywhere = trigger.event === DASHBOARD_SYSTEM_EVENTS.CONTACT_JOINED && !trigger.audienceId
+  let entered = 0
+  for (const contact of page.rows) {
+    if (anywhere && contact.audienceIds.length === 0) continue
+    const signal: DashboardSignal = {
+      workspaceId,
+      name: trigger.event ?? '',
+      email: contact.email,
+      contactId: contact.id,
+      audienceId: null,
+      data: {},
+      depth: 0,
+    }
+    const run = await startedBy(session, automation, signal, now, DASHBOARD_RUN_SOURCES.BACKFILL)
+    if (run) entered += 1
+  }
+  const reached = backfill.cursor + page.read
+  const done = page.read === 0 || reached >= page.total
+  await store.adjust(DASHBOARD_COLLECTIONS.AUTOMATION_STATES, workspaceId, state.id, {
+    at: now,
+    set: {
+      backfill: {
+        ...backfill,
+        cursor: reached,
+        checked: backfill.checked + page.read,
+        entered: backfill.entered + entered,
+        total: page.total,
+        finishedAt: done ? now : null,
+      },
+      dueAt: done ? nextSweepAt(automation, now) : now,
+    },
+  })
+  return entered
 }
 
 const dayShifted = (day: string, days: number): string => {
@@ -994,26 +1158,40 @@ const sweepStep = async (
     return 0
   }
   const { trigger, settings } = live
+  const zone = sweepZoneOf(settings)
   const cursor = state.sweepCursor ?? 0
-  const day = state.sweepCursor === null ? dayKeyOf(now, settings.timezone) : state.sweepDay
+  const starting = state.sweepCursor === null
+  const day = starting ? dayKeyOf(now, zone) : state.sweepDay
+  const last = starting ? state.sweepDay || null : state.sweepLast
   const page = await membersOf(store, workspaceId, audienceId, {
     status: settings.respectUnsubscribes ? DASHBOARD_CONTACT_STATUSES.SUBSCRIBED : undefined,
     limit: DASHBOARD_SWEEP_CHUNK,
     offset: cursor,
   })
+  const dated = trigger.kind === DASHBOARD_AUTOMATION_TRIGGER_KINDS.DATE
+  const sweep = settings.timezoneProperty
+    ? zonedSweepOf(automation, trigger.time ?? '', zone, day, last)
+    : null
   let entered = 0
   for (const contact of page.rows) {
-    const dated = trigger.kind === DASHBOARD_AUTOMATION_TRIGGER_KINDS.DATE
-    if (dated && !dateDue(contact, trigger, day)) continue
-    const run = await enterRun(session, {
-      automation,
-      email: contact.email,
-      contactId: contact.id,
-      source: trigger.kind,
-      data: {},
-      depth: 0,
-    })
-    if (run) entered += 1
+    const fits = (key: string): boolean => !dated || dateDue(contact, trigger, key)
+    const starts = sweep
+      ? startsOf(sweep, contactZoneOf(settings, contact), fits)
+      : fits(day)
+        ? [now]
+        : []
+    for (const startAt of starts) {
+      const run = await enterRun(session, {
+        automation,
+        email: contact.email,
+        contactId: contact.id,
+        source: trigger.kind,
+        data: {},
+        depth: 0,
+        startAt,
+      })
+      if (run) entered += 1
+    }
   }
   const reached = cursor + page.read
   const done = page.read === 0 || reached >= page.total
@@ -1022,6 +1200,7 @@ const sweepStep = async (
     set: {
       sweepCursor: done ? null : reached,
       sweepDay: day,
+      sweepLast: last,
       dueAt: done ? nextSweepAt(automation, now) : now,
     },
   })
@@ -1034,6 +1213,7 @@ export const advanceAutomations = async (
 ): Promise<DashboardTickReport> => {
   const session = automationSession(store, ports)
   session.inline = DASHBOARD_RUN_INLINE_MAX
+  session.asks = DASHBOARD_AI_CALLS_PER_TICK
   const report: DashboardTickReport = { swept: 0, released: 0, advanced: 0 }
   const now = ports.now()
   const states = await store.claimDue(
@@ -1045,6 +1225,7 @@ export const advanceAutomations = async (
   for (const state of states) {
     try {
       if (state.releasing) report.released += await releaseStep(session, state)
+      else if (backfilling(state)) report.swept += await backfillStep(session, state)
       else report.swept += await sweepStep(session, state)
     } catch (error) {
       log.error('sweep_failed', {

@@ -1,44 +1,3 @@
-import { DASHBOARD_EXPORT_CONTACTS } from '@/constants/dashboard-export'
-import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
-import { useDashboardExport } from '@/hooks/use-dashboard-export'
-import {
-  DASHBOARD_CONTACT_COLUMNS,
-  DASHBOARD_CONTACT_FIELDS,
-  DASHBOARD_CONTACT_STATUS_FILTERS,
-  DASHBOARD_FILTER_ALL,
-  dashboardEmpty,
-} from '@/constants/dashboard-lists'
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { DASHBOARD_LIVE_MS, DASHBOARD_LOADING_TITLE } from '@/constants/dashboard-live'
-import {
-  BellSlash,
-  BellRinging,
-  Plus,
-  Trash,
-  UploadSimple,
-  UserMinus,
-} from '@phosphor-icons/react'
-import { DashboardContactsImport } from '@/components/dashboard/dashboard-contacts-import'
-import { DASHBOARD_CONTACTS_IMPORT_LABEL } from '@/constants/dashboard-contacts-import'
-import { MenuActionItem } from '@repo/ui/components/menu-action-item'
-import { DashboardContactSheet } from '@/components/dashboard/dashboard-contact-sheet'
-import { DASHBOARD_PEOPLE_MISSING_CODE } from '@/constants/dashboard-people'
-import { errorCode } from '@repo/client/lib/query-errors'
-import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
-import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
-import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
-import { DASHBOARD_CONTACT_STATUSES } from '@repo/api/constants/dashboard-sets'
-import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
-import { DashboardMissing } from '@/components/dashboard/dashboard-missing'
-import type { DashboardContact } from '@/types/interfaces/dashboard-lists'
-import { useDashboard } from '@repo/client/providers/dashboard-provider'
-import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
-import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
-import { DashboardPager } from '@/components/dashboard/dashboard-pager'
-import { dashboardActionsColumn } from '@/constants/dashboard-columns'
-import { contactRowOf, dashboardFilterOf } from '@/lib/dashboard-rows'
-import { DASHBOARD_ACTION_KEYS } from '@/constants/dashboard-actions'
-import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import {
   DASHBOARD_AUDIENCE_DESCRIPTION,
   DASHBOARD_AUDIENCE_EYEBROW,
@@ -47,11 +6,47 @@ import {
   DASHBOARD_CONTACTS_SEARCH_LABEL,
   DASHBOARD_CONTACTS_SEARCH_PLACEHOLDER,
 } from '@/constants/dashboard-list-copy'
+import {
+  DASHBOARD_CONTACT_COLUMNS,
+  DASHBOARD_CONTACT_FIELDS,
+  DASHBOARD_CONTACT_STATUS_FILTERS,
+  DASHBOARD_FILTER_ALL,
+  dashboardEmpty,
+} from '@/constants/dashboard-lists'
+import { BellSlash, BellRinging, Plus, Trash, UploadSimple, UserMinus } from '@phosphor-icons/react'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { DashboardContactsImport } from '@/components/dashboard/dashboard-contacts-import'
+import { DASHBOARD_CONTACTS_IMPORT_LABEL } from '@/constants/dashboard-contacts-import'
+import { DASHBOARD_LIVE_MS, DASHBOARD_LOADING_TITLE } from '@/constants/dashboard-live'
+import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
+import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
+import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
+import { DashboardContactSheet } from '@/components/dashboard/dashboard-contact-sheet'
+import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
+import { DASHBOARD_CONTACT_STATUSES } from '@repo/api/constants/dashboard-sets'
+import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
+import { DASHBOARD_PEOPLE_MISSING_CODE } from '@/constants/dashboard-people'
+import { DashboardMissing } from '@/components/dashboard/dashboard-missing'
+import type { DashboardContact } from '@/types/interfaces/dashboard-lists'
+import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
+import { DASHBOARD_EXPORT_CONTACTS } from '@/constants/dashboard-export'
+import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
+import { DashboardPager } from '@/components/dashboard/dashboard-pager'
+import { dashboardActionsColumn } from '@/constants/dashboard-columns'
+import { contactRowOf, dashboardFilterOf } from '@/lib/dashboard-rows'
+import { MenuActionItem } from '@repo/ui/components/menu-action-item'
+import { DASHBOARD_ACTION_KEYS } from '@/constants/dashboard-actions'
+import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
+import { useDashboardExport } from '@/hooks/use-dashboard-export'
+import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import { ActionButton } from '@repo/ui/components/action-button'
+import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
 import { SearchField } from '@repo/ui/components/search-field'
-import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
+import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { DataTable } from '@repo/ui/components/data-table'
+import { errorCode } from '@repo/client/lib/query-errors'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { valuesOf } from '@repo/api/constants/sets'
 import { toast } from '@repo/ui/lib/toast'
@@ -64,7 +59,11 @@ export function DashboardAudience() {
   const { id = '' } = useParams()
   const { creating, setCreating } = useDesignSystemCreate()
   const rows = useDashboardList()
-  const [status, setStatus] = useState(DASHBOARD_FILTER_ALL)
+  const [status, setStatus] = useDashboardFilter(
+    DASHBOARD_LIST_PARAMS.STATUS,
+    DASHBOARD_FILTER_ALL,
+    DASHBOARD_CONTACT_STATUS_FILTERS.map((option) => option.value),
+  )
   const [removing, setRemoving] = useState<DashboardContact | null>(null)
   const [opened, setOpened] = useState<string | null>(null)
   const [importing, setImporting] = useState(false)

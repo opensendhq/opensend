@@ -3,6 +3,7 @@ import type {
   DashboardStarterPlan,
   DashboardUnsubscribePageRow,
 } from '#api/types/interfaces/dashboard'
+import type { DashboardUnsubscribeLook } from '#api/types/interfaces/dashboard-people'
 
 export const DASHBOARD_UNSUBSCRIBE_PAGE: DashboardUnsubscribePageRow = {
   title: 'You are unsubscribed',
@@ -12,6 +13,13 @@ export const DASHBOARD_UNSUBSCRIBE_PAGE: DashboardUnsubscribePageRow = {
   accent: '#0a0a0b',
   askReason: true,
   showLogo: true,
+}
+
+export const DASHBOARD_UNSUBSCRIBE_PLAIN_LOOK: DashboardUnsubscribeLook = {
+  accent: DASHBOARD_UNSUBSCRIBE_PAGE.accent,
+  name: '',
+  picture: null,
+  showLogo: false,
 }
 
 export const DASHBOARD_HEX_COLOR: RegExp = /^#[0-9a-f]{6}$/i

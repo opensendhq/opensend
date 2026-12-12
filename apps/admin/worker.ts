@@ -7,9 +7,9 @@ import {
   ADMIN_WORKER_ROBOTS_TXT,
   ADMIN_WORKER_ROUTES,
   ADMIN_WORKER_TEXT_HEADERS,
-  ADMIN_WORKER_TRAILING_SLASHES,
 } from '@/constants/admin-worker'
 import { ADMIN_WORKER_PATHS } from '@/constants/admin-worker-paths'
+import { adminIsRoute } from '@/lib/admin-routes'
 import type { AdminWorker } from '@/types/interfaces/admin-worker'
 import { ADMIN_APP_PATHS } from '@repo/api/constants/admin-app-paths'
 
@@ -23,11 +23,6 @@ const guarded = (answer: Response, pathname: string): Response => {
   }
   return response
 }
-
-const isRoute = (pathname: string): boolean =>
-  ADMIN_WORKER_ROUTES.includes(
-    pathname.replace(ADMIN_WORKER_TRAILING_SLASHES, '') || ADMIN_APP_PATHS.HOME,
-  )
 
 const adminWorker: AdminWorker = {
   async fetch(request, env) {
@@ -51,7 +46,7 @@ const adminWorker: AdminWorker = {
     const shell = await env.ASSETS.fetch(
       new Request(url, { method: request.method, headers: request.headers }),
     )
-    if (isRoute(pathname)) return guarded(shell, pathname)
+    if (adminIsRoute(ADMIN_WORKER_ROUTES, pathname)) return guarded(shell, pathname)
     return guarded(
       new Response(shell.body, { status: ADMIN_WORKER_MISSING_STATUS, headers: shell.headers }),
       pathname,

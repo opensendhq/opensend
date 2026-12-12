@@ -11,6 +11,17 @@ export interface FakePlatformCall {
   key: string
   idempotencyKey: string | null
   body: Record<string, unknown>
+  at: number
+}
+
+export interface FakePlatformCount {
+  label: string
+  count: number
+}
+
+export interface FakePlatformRecipient {
+  key: string
+  status: string
 }
 
 export interface FakePlatformDomain {
@@ -25,6 +36,7 @@ export interface FakePlatformHook {
   workspace: string
   url: string
   secret: string
+  eventTypes?: string[]
 }
 
 export interface FakePlatformRoute {
@@ -51,6 +63,7 @@ export interface FakePlatformState {
   calls: FakePlatformCall[]
   workspaces: Record<string, string>
   keys: Record<string, string>
+  keyIds: Record<string, string>
   scopes: Record<string, string[]>
   hooks: FakePlatformHook[]
   domains: FakePlatformDomain[]
@@ -62,6 +75,8 @@ export interface FakePlatformState {
   refuseHooks: FakePlatformRefusal | null
   refuseRecipients: string[]
   refuseCancel: FakePlatformRefusal | null
+  refuseAnalytics: FakePlatformRefusal | null
+  outcomes: Record<string, string>
   suppressions: FakePlatformSuppression[]
   cancelled: string[]
   moved: Record<string, string>

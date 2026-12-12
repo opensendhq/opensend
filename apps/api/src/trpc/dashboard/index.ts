@@ -1,4 +1,6 @@
 import { accountGet, accountUpdate } from '#api/lib/dashboard/account'
+import { accountEdit, accountVerify } from '#api/lib/dashboard/account-email'
+import { accountRemove } from '#api/lib/dashboard/account-remove'
 import {
   apiKeysCreate,
   apiKeysEnroll,
@@ -21,9 +23,13 @@ import {
   automationsPause,
   automationsPublish,
   automationsRemove,
+  automationsRestore,
+  automationsBackfill,
   automationsResume,
   automationsTest,
   automationsUpdate,
+  automationsVersion,
+  automationsVersions,
 } from '#api/lib/dashboard/automations'
 import {
   eventsCreate,
@@ -103,7 +109,7 @@ import {
   imagesRemove,
   imagesUpload,
 } from '#api/lib/dashboard/images'
-import { inboundGet, inboundList } from '#api/lib/dashboard/inbound'
+import { inboundGet, inboundInspect, inboundList } from '#api/lib/dashboard/inbound'
 import { logsGet, logsList } from '#api/lib/dashboard/logs'
 import {
   membersInvite,
@@ -119,6 +125,7 @@ import {
   suppressionsRemove,
 } from '#api/lib/dashboard/suppressions'
 import { metricsGet } from '#api/lib/dashboard/metrics'
+import { metricsInspect } from '#api/lib/dashboard/statistics'
 import {
   templatesCreate,
   templatesDuplicate,
@@ -211,6 +218,10 @@ export const dashboardRouter = dashboardTrpcRouter({
     get: dashboardQuery(automationsGet),
     list: dashboardQuery(automationsList),
     remove: dashboardMutation(automationsRemove),
+    versions: dashboardQuery(automationsVersions),
+    version: dashboardQuery(automationsVersion),
+    restore: dashboardMutation(automationsRestore),
+    backfill: dashboardMutation(automationsBackfill),
   }),
   runs: dashboardTrpcRouter({
     list: dashboardQuery(runsList),
@@ -228,6 +239,7 @@ export const dashboardRouter = dashboardTrpcRouter({
   }),
   metrics: dashboardTrpcRouter({
     get: dashboardQuery(metricsGet),
+    inspect: dashboardQuery(metricsInspect),
   }),
   domains: dashboardTrpcRouter({
     create: dashboardMutation(domainsCreate),
@@ -307,6 +319,7 @@ export const dashboardRouter = dashboardTrpcRouter({
   inbound: dashboardTrpcRouter({
     list: dashboardQuery(inboundList),
     get: dashboardQuery(inboundGet),
+    inspect: dashboardQuery(inboundInspect),
   }),
   logs: dashboardTrpcRouter({
     list: dashboardQuery(logsList),
@@ -337,5 +350,8 @@ export const dashboardRouter = dashboardTrpcRouter({
   account: dashboardTrpcRouter({
     get: dashboardQuery(accountGet),
     update: dashboardMutation(accountUpdate),
+    edit: dashboardMutation(accountEdit),
+    verify: dashboardMutation(accountVerify),
+    remove: dashboardMutation(accountRemove),
   }),
 })

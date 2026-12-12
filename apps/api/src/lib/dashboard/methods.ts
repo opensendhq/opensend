@@ -1,4 +1,6 @@
 import { accountGet, accountUpdate } from '#api/lib/dashboard/account'
+import { accountEdit, accountVerify } from '#api/lib/dashboard/account-email'
+import { accountRemove } from '#api/lib/dashboard/account-remove'
 import {
   suppressionsCreate,
   suppressionsList,
@@ -29,9 +31,13 @@ import {
   automationsPause,
   automationsPublish,
   automationsRemove,
+  automationsRestore,
+  automationsBackfill,
   automationsResume,
   automationsTest,
   automationsUpdate,
+  automationsVersion,
+  automationsVersions,
 } from '#api/lib/dashboard/automations'
 import {
   eventsCreate,
@@ -111,7 +117,7 @@ import {
   imagesRemove,
   imagesUpload,
 } from '#api/lib/dashboard/images'
-import { inboundGet, inboundList } from '#api/lib/dashboard/inbound'
+import { inboundGet, inboundInspect, inboundList } from '#api/lib/dashboard/inbound'
 import { logsGet, logsList } from '#api/lib/dashboard/logs'
 import { listedMethod } from '#api/lib/dashboard/method'
 import { dashboardLocalTransport, dashboardMcpConnection } from '#api/lib/dashboard/mcp-client'
@@ -122,6 +128,7 @@ import {
   membersUpdate,
 } from '#api/lib/dashboard/members'
 import { metricsGet } from '#api/lib/dashboard/metrics'
+import { metricsInspect } from '#api/lib/dashboard/statistics'
 import { serverGet, serverInspect, serverUpdate } from '#api/lib/dashboard/server'
 import {
   templatesCreate,
@@ -202,6 +209,10 @@ const coreMethods: readonly DashboardMethod[] = [
   listedMethod(automationsGet),
   listedMethod(automationsList),
   listedMethod(automationsRemove),
+  listedMethod(automationsVersions),
+  listedMethod(automationsVersion),
+  listedMethod(automationsRestore),
+  listedMethod(automationsBackfill),
   listedMethod(runsList),
   listedMethod(runsGet),
   listedMethod(runsCancel),
@@ -213,6 +224,7 @@ const coreMethods: readonly DashboardMethod[] = [
   listedMethod(eventsUpdate),
   listedMethod(eventsRemove),
   listedMethod(metricsGet),
+  listedMethod(metricsInspect),
   listedMethod(domainsCreate),
   listedMethod(domainsVerify),
   listedMethod(domainsGet),
@@ -263,6 +275,7 @@ const coreMethods: readonly DashboardMethod[] = [
   listedMethod(suppressionsRemove),
   listedMethod(inboundList),
   listedMethod(inboundGet),
+  listedMethod(inboundInspect),
   listedMethod(logsList),
   listedMethod(logsGet),
   listedMethod(workspaceGet),
@@ -296,6 +309,9 @@ const everyMethod: readonly DashboardMethod[] = [
   listedMethod(serverUpdate),
   listedMethod(serverInspect),
   listedMethod(accountUpdate),
+  listedMethod(accountEdit),
+  listedMethod(accountVerify),
+  listedMethod(accountRemove),
   listedMethod(askSend),
   listedMethod(askChats),
   listedMethod(askChat),

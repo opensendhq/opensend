@@ -11,6 +11,11 @@ import {
   DASHBOARD_CHATS_KEPT,
 } from '#api/constants/dashboard-ask'
 import {
+  DASHBOARD_ASK_BATCH_MAX,
+  DASHBOARD_ASK_FILE_NAME_MAX,
+  DASHBOARD_ASK_FILES_MAX,
+} from '#api/constants/dashboard-ask-files'
+import {
   DASHBOARD_ASK_ROLES,
   DASHBOARD_CALLS,
   DASHBOARD_CHANGE_STATES,
@@ -33,6 +38,11 @@ import { isoOf, removedOf } from '#api/lib/dashboard/page'
 import { API_PATHS } from '#api/constants/api-paths'
 import { z } from 'zod'
 
+const chatFile = z.object({
+  name: z.string().trim().min(1).max(DASHBOARD_ASK_FILE_NAME_MAX).describe('The name of the file.'),
+  size: z.number().int().min(0).describe('Its size, in bytes.'),
+})
+
 const chatStep = z.object({
   call: z.string().max(DASHBOARD_ASK_CALL_MAX).describe('The method that was run.'),
   title: z.string().max(DASHBOARD_TEXT_MAX).describe('The method in a few words.'),
@@ -53,6 +63,15 @@ const chatChange = z.object({
       DASHBOARD_CHAT_INPUT_LARGE,
     )
     .describe('The input it is run with.'),
+  batch: z
+    .array(z.record(z.string(), z.unknown()))
+    .max(DASHBOARD_ASK_BATCH_MAX)
+    .refine(
+      (batch) => JSON.stringify(batch).length <= DASHBOARD_CHAT_INPUT_MAX,
+      DASHBOARD_CHAT_INPUT_LARGE,
+    )
+    .optional()
+    .describe('Every input of a batch, in order, when the change was proposed for several.'),
   state: z
     .nativeEnum({ ...DASHBOARD_CHANGE_STATES })
     .describe('Where the proposal stands: `waiting`, `busy`, `done`, `dismissed` or `failed`.'),
@@ -67,6 +86,13 @@ const chatEntry = z.object({
   id: z.string().min(1).max(DASHBOARD_ID_MAX).describe('An id for the entry, unique in the chat.'),
   role: z.nativeEnum({ ...DASHBOARD_ASK_ROLES }).describe('Who said it: `user` or `assistant`.'),
   text: z.string().max(DASHBOARD_ASK_TEXT_MAX).optional().describe('What was said.'),
+  files: z
+    .array(chatFile)
+    .max(DASHBOARD_ASK_FILES_MAX)
+    .optional()
+    .describe(
+      'The files that came with this question: their names and sizes, never what they held.',
+    ),
   steps: z
     .array(chatStep)
     .max(DASHBOARD_CHAT_STEPS_MAX)

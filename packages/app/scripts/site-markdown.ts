@@ -146,6 +146,16 @@ write(
             `- [${m['site.llms.sdk']()}](${origin}${twinOf(docsPagePath(DOCS_PAGE_SDK.slug))}): ${m['site.llms.sdkLine']({ install: `npm install ${DOCS_INDEX.sdk.package}` })}`,
           ]
         : []),
+      ...(siteNpmRelease(SITE_CHANGELOG_TRACKS.PYTHON)
+        ? [
+            `- [${m['site.llms.python']()}](${origin}${twinOf(docsPagePath(DOCS_PAGE_SDK.slug))}): ${m['site.llms.sdkLine']({ install: `pip install ${DOCS_INDEX.languages.python.package}` })}`,
+          ]
+        : []),
+      ...(siteNpmRelease(SITE_CHANGELOG_TRACKS.RUBY)
+        ? [
+            `- [${m['site.llms.ruby']()}](${origin}${twinOf(docsPagePath(DOCS_PAGE_SDK.slug))}): ${m['site.llms.rubyLine']({ install: `gem install ${DOCS_INDEX.languages.ruby.package}` })}`,
+          ]
+        : []),
       ...(siteNpmRelease(SITE_CHANGELOG_TRACKS.CLI)
         ? [
             `- [${m['site.llms.cli']()}](${origin}${twinOf(docsPagePath(DOCS_PAGE_CLI.slug))}): ${m['site.llms.cliLine']({ install: `npm install --global ${DOCS_INDEX.cli.package}` })}`,

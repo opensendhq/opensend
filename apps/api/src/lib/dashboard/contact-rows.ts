@@ -25,6 +25,7 @@ import {
   DASHBOARD_ID_PREFIXES,
 } from '#api/constants/dashboard-sets'
 import { DASHBOARD_SQL_FIND_MAX } from '#api/constants/dashboard-sql'
+import { contactTold } from '#api/lib/dashboard/people-hooks'
 import { planLimitsOf, withServerLimits } from '#api/lib/dashboard/plan-usage'
 import { dashboardHash } from '#api/lib/dashboard/ports'
 import type {
@@ -32,10 +33,13 @@ import type {
   DashboardSignal,
 } from '#api/types/interfaces/dashboard-automations'
 import type {
+  DashboardContactWrite,
   DashboardMembersPage,
   DashboardMembersQuery,
   DashboardMembershipRow,
 } from '#api/types/interfaces/dashboard-people'
+import type { DashboardTeller } from '#api/types/interfaces/dashboard-teller'
+import type { DashboardUnsubscribeReason } from '#api/types/types/dashboard-people'
 import type { DashboardSystemEvent } from '#api/types/types/dashboard-automations'
 import type { DashboardContactRow, DashboardStore } from '#api/types/interfaces/dashboard'
 import type { DashboardContactStatus } from '#api/types/types/dashboard-sets'
@@ -186,11 +190,51 @@ const membershipsOf = (
         contact.audienceIds.map((audienceId) => dashboardMembershipId(audienceId, contact.id)),
       )
 
+const unsubscribeReasonAfter = (
+  row: DashboardContactRow,
+  status: DashboardContactStatus,
+  change: DashboardContactWrite,
+): DashboardUnsubscribeReason | null => {
+  if (status === DASHBOARD_CONTACT_STATUSES.SUBSCRIBED) return null
+  if (change.unsubscribeReason !== undefined) return change.unsubscribeReason
+  return status === row.status ? (row.unsubscribeReason ?? null) : null
+}
+
+const membershipsFollowed = async (
+  store: DashboardStore,
+  now: number,
+  row: DashboardContactRow,
+  saved: DashboardContactRow,
+): Promise<void> => {
+  const renamed = saved.firstName !== row.firstName || saved.lastName !== row.lastName
+  if (!renamed && saved.status === row.status) return
+  const held = await membershipsOf(store, row)
+  if (held.length === 0) return
+  await store.putMany(
+    DASHBOARD_COLLECTIONS.MEMBERSHIPS,
+    held.map((membership) => ({
+      ...membership,
+      updatedAt: now,
+      firstName: saved.firstName,
+      lastName: saved.lastName,
+      status: saved.status,
+    })),
+  )
+  if (saved.status === row.status) return
+  for (const membership of held) {
+    await countContacts(store, now, row.workspaceId, membership.audienceId, {
+      [contactCounter(row.status)]: -1,
+      [contactCounter(saved.status)]: 1,
+    })
+  }
+}
+
 export const changeContact = async (
   store: DashboardStore,
   now: number,
   row: DashboardContactRow,
-  change: DashboardContactChange,
+  change: DashboardContactWrite,
+  teller: DashboardTeller | null,
 ): Promise<DashboardContactRow> => {
   const status = change.status ?? row.status
   const left = status === DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED ? now : null
@@ -201,31 +245,12 @@ export const changeContact = async (
     lastName: change.lastName ?? row.lastName,
     status,
     unsubscribedAt: status === row.status ? row.unsubscribedAt : left,
+    unsubscribeReason: unsubscribeReasonAfter(row, status, change),
     properties: mergedProperties(row.properties ?? {}, change.properties),
     topics: mergedTopics(row.topics ?? {}, change.topics),
   })
-  const renamed = saved.firstName !== row.firstName || saved.lastName !== row.lastName
-  if (!renamed && status === row.status) return saved
-  const held = await membershipsOf(store, row)
-  if (held.length === 0) return saved
-  await store.putMany(
-    DASHBOARD_COLLECTIONS.MEMBERSHIPS,
-    held.map((membership) => ({
-      ...membership,
-      updatedAt: now,
-      firstName: saved.firstName,
-      lastName: saved.lastName,
-      status,
-    })),
-  )
-  if (status !== row.status) {
-    for (const membership of held) {
-      await countContacts(store, now, row.workspaceId, membership.audienceId, {
-        [contactCounter(row.status)]: -1,
-        [contactCounter(status)]: 1,
-      })
-    }
-  }
+  await membershipsFollowed(store, now, row, saved)
+  await contactTold(teller, row, saved)
   return saved
 }
 
@@ -233,16 +258,18 @@ export const unsubscribeContact = (
   store: DashboardStore,
   now: number,
   row: DashboardContactRow,
+  teller: DashboardTeller | null,
 ): Promise<DashboardContactRow> =>
   row.status === DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED
     ? Promise.resolve(row)
-    : changeContact(store, now, row, { status: DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED })
+    : changeContact(store, now, row, { status: DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED }, teller)
 
 export const joinAudience = async (
   store: DashboardStore,
   now: number,
   contact: DashboardContactRow,
   audienceId: string,
+  teller: DashboardTeller | null,
 ): Promise<DashboardContactRow> => {
   const added = await store.insert(
     DASHBOARD_COLLECTIONS.MEMBERSHIPS,
@@ -255,11 +282,13 @@ export const joinAudience = async (
     })
   }
   if (contact.audienceIds.includes(audienceId)) return contact
-  return store.put(DASHBOARD_COLLECTIONS.CONTACTS, {
+  const saved = await store.put(DASHBOARD_COLLECTIONS.CONTACTS, {
     ...contact,
     updatedAt: now,
     audienceIds: [...contact.audienceIds, audienceId],
   })
+  await contactTold(teller, contact, saved)
+  return saved
 }
 
 export const leaveAudience = async (
@@ -267,6 +296,7 @@ export const leaveAudience = async (
   now: number,
   contact: DashboardContactRow,
   audienceId: string,
+  teller: DashboardTeller | null,
 ): Promise<DashboardContactRow> => {
   const removed = await store.remove(
     DASHBOARD_COLLECTIONS.MEMBERSHIPS,
@@ -280,16 +310,19 @@ export const leaveAudience = async (
     })
   }
   if (!contact.audienceIds.includes(audienceId)) return contact
-  return store.put(DASHBOARD_COLLECTIONS.CONTACTS, {
+  const saved = await store.put(DASHBOARD_COLLECTIONS.CONTACTS, {
     ...contact,
     updatedAt: now,
     audienceIds: contact.audienceIds.filter((id) => id !== audienceId),
   })
+  await contactTold(teller, contact, saved)
+  return saved
 }
 
 export const placeContact = async (
   store: DashboardStore,
   row: DashboardContactRow,
+  teller: DashboardTeller | null,
 ): Promise<DashboardContactRow | null> => {
   const fresh = await store.insert(DASHBOARD_COLLECTIONS.CONTACTS, row)
   if (!fresh) return null
@@ -306,6 +339,7 @@ export const placeContact = async (
       })
     }
   }
+  await contactTold(teller, null, row)
   return row
 }
 
@@ -313,6 +347,7 @@ export const dropContact = async (
   store: DashboardStore,
   now: number,
   row: DashboardContactRow,
+  teller: DashboardTeller | null,
 ): Promise<void> => {
   const removed = await store.remove(DASHBOARD_COLLECTIONS.CONTACTS, row.workspaceId, row.id)
   if (removed) await countPeople(store, now, row.workspaceId, -1)
@@ -329,6 +364,7 @@ export const dropContact = async (
       })
     }
   }
+  if (removed) await contactTold(teller, row, null)
 }
 
 export const contactByEmail = async (
@@ -359,6 +395,32 @@ export const contactByEmail = async (
     oldestFirst: true,
   })
   return scanned.rows[0] ?? null
+}
+
+export const contactsByEmail = async (
+  store: DashboardStore,
+  workspaceId: string,
+  emails: readonly string[],
+): Promise<Map<string, DashboardContactRow>> => {
+  const addresses = [...new Set(emails.map((email) => email.trim().toLowerCase()))].filter(Boolean)
+  const found = new Map<string, DashboardContactRow>()
+  if (addresses.length === 0) return found
+  const ids = await Promise.all(addresses.map((address) => contactIdOf(workspaceId, address)))
+  const direct = await store.getMany(DASHBOARD_COLLECTIONS.CONTACTS, workspaceId, ids)
+  for (const contact of direct) found.set(contact.email.toLowerCase(), contact)
+  const absent = addresses.filter((address) => !found.has(address))
+  if (absent.length === 0) return found
+  const older = await store.held(
+    DASHBOARD_COLLECTIONS.CONTACTS,
+    workspaceId,
+    DASHBOARD_CONTACT_EMAIL_FIELD,
+    absent,
+  )
+  for (const address of older) {
+    const contact = await contactByEmail(store, workspaceId, address)
+    if (contact) found.set(address, contact)
+  }
+  return found
 }
 
 export const contactNamed = (

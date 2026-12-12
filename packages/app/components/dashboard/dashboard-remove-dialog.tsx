@@ -11,6 +11,7 @@ export function DashboardRemoveDialog({
   confirmWord,
   busy,
   onConfirm,
+  'data-demo': demo,
 }: DashboardRemoveDialogProps) {
   return (
     <ConfirmDestructive
@@ -19,6 +20,7 @@ export function DashboardRemoveDialog({
       title={title}
       description={description}
       actionLabel={actionLabel}
+      actionDemo={demo}
       cancelLabel={cancelLabel}
       confirmWord={confirmWord}
       busy={busy}

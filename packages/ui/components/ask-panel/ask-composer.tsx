@@ -26,6 +26,7 @@ export function AskComposer({
   onContextChange,
   attachments,
   attachLabel,
+  attachAccept,
   detachLabel,
   onAttach,
   onDetach,
@@ -91,6 +92,7 @@ export function AskComposer({
                 ref={picker}
                 type="file"
                 multiple
+                accept={attachAccept}
                 hidden
                 tabIndex={-1}
                 onChange={(event) => {

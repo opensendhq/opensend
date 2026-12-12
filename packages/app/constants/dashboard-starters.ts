@@ -109,6 +109,8 @@ export const DASHBOARD_TEMPLATE_GALLERY_SUBMIT: string = 'Create template'
 
 export const DASHBOARD_TEMPLATE_GALLERY_NAME: string = 'Order confirmation'
 
+export const DASHBOARD_BROADCAST_GALLERY_NAME: string = 'December product update'
+
 export const DASHBOARD_TEMPLATE_START_TITLE: string = 'Start this template'
 
 export const DASHBOARD_TEMPLATE_START_DESCRIPTION: string =
@@ -185,6 +187,8 @@ export const DASHBOARD_STARTER_DIALOG_CLASS: string =
   'h-[min(48rem,calc(100dvh-4rem))] max-h-[min(48rem,calc(100dvh-4rem))] max-w-[60rem]'
 
 export const DASHBOARD_STARTER_BODY_CLASS: string = 'flex min-h-0 flex-1 flex-col gap-4'
+
+export const DASHBOARD_STARTER_FIELDS_CLASS: string = 'grid gap-4 sm:auto-cols-fr sm:grid-flow-col'
 
 export const DASHBOARD_STARTER_TOOLBAR_CLASS: string = 'flex flex-wrap items-center gap-2'
 

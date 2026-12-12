@@ -13,6 +13,7 @@ export const OPENSEND_INPUTS: Record<string, OpenSendInputField[]> = {
     { name: 'headers', kind: 'json', required: false, description: 'Extra headers for the message, by name. Up to 20, and not the ones the platform writes itself.' },
     { name: 'tags', kind: 'json', required: false, description: 'Labels of your own for the email, by name, such as `{ "campaign": "welcome" }`. Up to 10. They come back on the email and in webhooks.' },
     { name: 'template', kind: 'json', required: false, description: 'A published template to build the email from, in place of `subject`, `html` and `text`. Its sender and reply address are used when you give none.' },
+    { name: 'topicId', kind: 'text', required: false, description: 'The id of a topic to send the email on. Each address in `to`, `cc` and `bcc` is then checked by itself: a contact who is unsubscribed or does not get the topic is left out, and an address that is no contact follows the default of the topic. When nobody in `to` is left, the email is not sent and is kept as `failed`.' },
     { name: 'attachments', kind: 'json', required: false, description: 'Files to attach. Up to 10, and 10 MB together.' },
     { name: 'scheduledAt', kind: 'text', required: false, description: 'When to send it, as an ISO 8601 time with an offset, such as `2026-12-01T09:00:00Z`. Up to 30 days ahead. Without it the email is sent now.' },
     { name: 'idempotencyKey', kind: 'text', required: false, description: 'A key of your own that makes a repeat of this request answer with the first result and send nothing. The `Idempotency-Key` header does the same.' },
@@ -54,6 +55,8 @@ export const OPENSEND_INPUTS: Record<string, OpenSendInputField[]> = {
     { name: 'html', kind: 'text', required: false, description: 'The HTML of the message. The same variables as the subject, and `{{unsubscribe_url}}` for the unsubscribe link. Leave it out with `design`.' },
     { name: 'text', kind: 'text', required: false, description: 'The plain text of the message, with the same variables. Leave it out with `design`.' },
     { name: 'design', kind: 'json', required: false, description: 'The message as blocks, in place of `html` and `text`, which are then made from it. The same variables stand in the text of a block, and `{{unsubscribe_url}}` as the whole `href` of a link. `null` or nothing for a broadcast written as HTML.' },
+    { name: 'starter', kind: 'text', required: false, description: 'The id of a ready-made template to start from, such as `announcement`, in place of `design`, `html` and `text`. `templates.starters` lists them. The broadcast gets its blocks, and its subject when you give none. A broadcast holds no defaults, so the variables of the starter are written out: each becomes its default, or its label when it has none, and a link or a picture with no default gets an example address to replace. The names a broadcast fills for each contact stay variables: `first_name`, `last_name`, `email`, `unsubscribe_url` and the keys of your contact properties.' },
+    { name: 'style', kind: 'text', required: false, description: 'The look the starter is drawn in: `minimal`, `modern`, `bold`, `classic`, `dark` or `soft`. Without it, the default style of the starter. It goes with `starter` only.' },
   ],
   'broadcasts.update': [
     { name: 'id', kind: 'text', required: true, description: 'The id of the item.' },
@@ -264,6 +267,22 @@ export const OPENSEND_INPUTS: Record<string, OpenSendInputField[]> = {
   'automations.remove': [
     { name: 'id', kind: 'text', required: true, description: 'The id of the item.' },
   ],
+  'automations.versions': [
+    { name: 'id', kind: 'text', required: true, description: 'The id of the item.' },
+    { name: 'limit', kind: 'number', required: false, description: 'How many versions to return, from 1 to 20. Without it you get 10.' },
+    { name: 'offset', kind: 'number', required: false, description: 'How many versions to skip. Use it with `limit` to read the next page.' },
+  ],
+  'automations.version': [
+    { name: 'id', kind: 'text', required: true, description: 'The id of the item.' },
+    { name: 'version', kind: 'number', required: true, description: 'The number of the version. The first publish is 1.' },
+  ],
+  'automations.restore': [
+    { name: 'id', kind: 'text', required: true, description: 'The id of the item.' },
+    { name: 'version', kind: 'number', required: true, description: 'The number of the version. The first publish is 1.' },
+  ],
+  'automations.backfill': [
+    { name: 'id', kind: 'text', required: true, description: 'The id of the item.' },
+  ],
   'runs.list': [
     { name: 'q', kind: 'text', required: false, description: 'Text to search for. Only items that contain it are returned.' },
     { name: 'limit', kind: 'number', required: false, description: 'How many items to return, from 1 to 100. Without it you get 25.' },
@@ -318,6 +337,15 @@ export const OPENSEND_INPUTS: Record<string, OpenSendInputField[]> = {
     { name: 'from', kind: 'text', required: false, description: 'The first day of a `custom` period, as a date such as `2026-11-01`.' },
     { name: 'to', kind: 'text', required: false, description: 'The last day of a `custom` period, as a date such as `2026-11-30`.' },
     { name: 'domain', kind: 'text', required: false, description: 'Only mail sent from this domain.' },
+  ],
+  'metrics.inspect': [
+    { name: 'range', kind: 'text', required: false, description: 'The period to look at: `today`, `week`, `month`, `year`, `all` or `custom`, in whole days in UTC. Without it you get the last month. `all` is the last year, the longest period the platform answers.' },
+    { name: 'from', kind: 'text', required: false, description: 'The first day of a `custom` period, as a date such as `2026-11-01`.' },
+    { name: 'to', kind: 'text', required: false, description: 'The last day of a `custom` period, as a date such as `2026-11-30`.' },
+    { name: 'grain', kind: 'text', required: false, description: 'How long each point of the series is: `minute`, `hour` or `day`. Without it you get `day`. `minute` takes a period of one day, and `hour` one of 60 days at most.' },
+    { name: 'sender', kind: 'text', required: false, description: 'Only the emails sent from this address.' },
+    { name: 'recipient', kind: 'text', required: false, description: 'Only the emails sent to this address, and of their recipients only this one.' },
+    { name: 'tag', kind: 'text', required: false, description: 'Only the emails that carry this tag: its name, such as `campaign`, or its name and value, such as `campaign:welcome`.' },
   ],
   'domains.create': [
     { name: 'name', kind: 'text', required: true, description: 'The domain to send from, such as `mail.example.com`. A subdomain keeps your main domain apart from your sending.' },
@@ -566,6 +594,10 @@ export const OPENSEND_INPUTS: Record<string, OpenSendInputField[]> = {
   ],
   'inbound.get': [
     { name: 'id', kind: 'text', required: true, description: 'The id of the item.' },
+  ],
+  'inbound.inspect': [
+    { name: 'id', kind: 'text', required: true, description: 'The id of the received email.' },
+    { name: 'attachment', kind: 'text', required: false, description: 'The id of one attached file. Without it every file of the email is answered.' },
   ],
   'logs.list': [
     { name: 'q', kind: 'text', required: false, description: 'Text to search for. Only items that contain it are returned.' },

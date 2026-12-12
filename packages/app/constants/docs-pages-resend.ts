@@ -69,7 +69,7 @@ export const DOCS_PAGE_RESEND: DocsPage = {
           ],
         ),
         docsText(
-          'Emails, batches, received emails, domains, API keys, templates, broadcasts, segments, contacts with their segments and topics, topics, contact properties, webhooks and suppressions are answered. A call that is not answers `404` with `not_found` and says so, and a field that is not supported is refused by name. Nothing is dropped in silence.',
+          'Emails, batches, received emails with their attachments, domains, API keys, templates, broadcasts, segments, contacts with their segments and topics, topics, contact properties, webhooks and suppressions are answered. A call that is not answers `404` with `not_found` and says so, and a field that is not supported is refused by name. Nothing is dropped in silence.',
         ),
       ],
     },
@@ -159,7 +159,10 @@ export const DOCS_PAGE_RESEND: DocsPage = {
             ['Topics', 'The same topics, and what each contact chose'],
             ['Templates', 'The same templates, published when they were, under the same alias'],
             ['Broadcasts', 'The drafts. Sent ones stay at Resend'],
-            ['Webhooks', 'The same endpoints with the signing secret they already check'],
+            [
+              'Webhooks',
+              'The same endpoints with the signing secret they already check, and their email, contact, topic, domain and suppression events',
+            ],
             ['API keys', 'Their names, so you know which to enroll'],
           ],
         ),
@@ -187,6 +190,9 @@ export const DOCS_PAGE_RESEND: DocsPage = {
         docsText(
           'It is only told about mail sent from here, so it never hears of one email twice. <webhooks>Webhooks</webhooks> describes the format of this API, which a new endpoint gets unless you ask for `resend`.',
         ),
+        docsText(
+          "The contact, topic, domain and suppression events keep their names and come in Resend's shape. The `inbox.*` events are not sent here: an import leaves them out of an endpoint and names them in its report.",
+        ),
       ],
     },
     {
@@ -213,7 +219,8 @@ export const DOCS_PAGE_RESEND: DocsPage = {
           'Mail you send here leaves from here, never through Resend. A domain sends once its records here are verified.',
           'A value you pass for a template variable is escaped in HTML here. Resend puts it in as written.',
           'A contact whose address exists already is refused when you create it again. Add that contact to a segment instead.',
-          '`topic_id` on a single email, an inline image by `content_id`, more than one `reply_to` and `send: true` on a new broadcast are refused with the name of the field. A broadcast takes `topic_id`.',
+          'An inline image by `content_id`, more than one `reply_to` and `send: true` on a new broadcast are refused with the name of the field.',
+          '`topic_id` works on an email, in a batch and on a broadcast. An email nobody on its topic gets answers with its id, as at Resend, and is kept as `failed`. <sending>Sending email</sending> says who is left out.',
           'A webhook is never read again with its secret. Make a new one to get a new secret.',
           'Opens, clicks and the history of mail sent before the move stay at Resend.',
         ),

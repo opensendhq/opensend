@@ -1,3 +1,4 @@
+import { DASHBOARD_SMTP_PORT } from '@repo/api/constants/dashboard-smtp'
 import { PRODUCT_SERVER_PACKAGE } from '@repo/api/constants/product-config'
 import { afterEach, describe, expect, test } from 'bun:test'
 import {
@@ -52,7 +53,11 @@ import {
   SETUP_TEST_WALK_EMAIL,
   CONTAINER_TEST_SETUP_CODE,
   CONTAINER_TEST_TRUSTED,
+  CONTAINER_TEST_SMTP_PORT,
+  CONTAINER_TEST_EXPOSE,
+  CONTAINER_TEST_WORD_GAP,
 } from '#server/constants/setup-tests'
+import { SMTP_ENV } from '#server/constants/smtp'
 
 const folders: string[] = []
 const start = join(import.meta.dir, SERVER_PATHS.CONTAINER_START)
@@ -181,5 +186,21 @@ describe('the image and the group of containers', () => {
     expect(group).toContain(`command: ${CONTAINER_TEST_CERTIFICATE_COMMAND} `)
     expect(group).toContain(`${SERVER_ENV.SETUP_CODE}: ${CONTAINER_TEST_SETUP_CODE}\n`)
     expect(group).toContain(`${SERVER_ENV.TRUSTED_PROXIES}: ${CONTAINER_TEST_TRUSTED}\n`)
+  })
+
+  test('hand SMTP the copied certificate by the names the server reads, and open its port', () => {
+    const image = readFileSync(join(import.meta.dir, SERVER_PATHS.CONTAINER_IMAGE), 'utf8')
+    const group = readFileSync(join(import.meta.dir, SERVER_PATHS.CONTAINER_GROUP), 'utf8')
+    const tls = SERVER_PATHS.CONTAINER_TLS
+    const port = String(DASHBOARD_SMTP_PORT)
+    const exposed = image
+      .split(SERVER_FILE_LINE)
+      .find((line) => line.startsWith(CONTAINER_TEST_EXPOSE))
+
+    expect(group).toContain(`${SMTP_ENV.PORT}: ${CONTAINER_TEST_SMTP_PORT}\n`)
+    expect(group).toContain(`${SMTP_ENV.CERT}: ${tls}/${CONTAINER_TEST_CERT_FILE}\n`)
+    expect(group).toContain(`${SMTP_ENV.KEY}: ${tls}/${CONTAINER_TEST_KEY_FILE}\n`)
+    expect(group).toContain(`'${port}:${port}'\n`)
+    expect(exposed?.split(CONTAINER_TEST_WORD_GAP)).toContain(port)
   })
 })

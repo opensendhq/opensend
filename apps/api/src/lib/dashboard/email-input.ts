@@ -35,7 +35,7 @@ import {
   DASHBOARD_BATCH_VALIDATIONS,
   DASHBOARD_SANDBOX_OUTCOMES,
 } from '#api/constants/dashboard-sets'
-import { byId } from '#api/lib/dashboard/schemas'
+import { byId, dashboardId } from '#api/lib/dashboard/schemas'
 import { z } from 'zod'
 
 export const emailAddress = z.string().trim().email()
@@ -183,6 +183,11 @@ export const emailLetterInput = z.object({
     .optional()
     .describe(
       'A published template to build the email from, in place of `subject`, `html` and `text`. Its sender and reply address are used when you give none.',
+    ),
+  topicId: dashboardId
+    .optional()
+    .describe(
+      'The id of a topic to send the email on. Each address in `to`, `cc` and `bcc` is then checked by itself: a contact who is unsubscribed or does not get the topic is left out, and an address that is no contact follows the default of the topic. When nobody in `to` is left, the email is not sent and is kept as `failed`.',
     ),
 })
 

@@ -15,6 +15,7 @@ import {
 } from '#api/constants/dashboard-sets'
 import {
   DASHBOARD_WEBHOOK_SAMPLE,
+  DASHBOARD_WEBHOOK_SAMPLES,
   DASHBOARD_WEBHOOK_SECRET_NATIVE_MESSAGE,
   DASHBOARD_WEBHOOK_SVIX_SECRET,
 } from '#api/constants/dashboard-webhooks'
@@ -210,15 +211,15 @@ export const createWebhook = async (
 
 export const testWebhook = async (context: DashboardContext, input: z.output<typeof byId>) => {
   const row = await webhookOf(context, input.id)
-  const [type] = row.events
+  const type = row.events[0] ?? DASHBOARD_WEBHOOK_EVENTS.EMAIL_DELIVERED
   return deliveryViewOf(
     await deliverTo(
       context.store,
       context.ports,
       row,
-      type ?? DASHBOARD_WEBHOOK_EVENTS.EMAIL_DELIVERED,
+      type,
       context.ports.id(DASHBOARD_ID_PREFIXES.EVENT),
-      DASHBOARD_WEBHOOK_SAMPLE,
+      DASHBOARD_WEBHOOK_SAMPLES[type] ?? DASHBOARD_WEBHOOK_SAMPLE,
     ),
   )
 }
@@ -330,7 +331,7 @@ export const webhooksTest = defineDashboardMethod({
   call: DASHBOARD_CALLS.TEST,
   title: 'Send test event',
   description:
-    'Posts one signed sample event to an endpoint and answers with what the endpoint said.',
+    'Posts one signed sample of the first event an endpoint asked for, with the data that event carries, and answers with what the endpoint said.',
   ask: 'Send a test event to wh_01.',
   effect: DASHBOARD_EFFECTS.WRITE,
   hints: { openWorld: true },

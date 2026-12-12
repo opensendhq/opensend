@@ -1,6 +1,8 @@
 import {
   DASHBOARD_EDITOR_BRANCH_FACTS,
   DASHBOARD_EDITOR_BRANCH_SLOT_PREFIX,
+  DASHBOARD_EDITOR_LOOP_AGAIN,
+  DASHBOARD_EDITOR_LOOP_DONE,
   DASHBOARD_EDITOR_CLOCK_LENGTH,
   DASHBOARD_EDITOR_DELETE_TEXT,
   DASHBOARD_EDITOR_EDGE_LOOKS,
@@ -38,28 +40,36 @@ import {
   DASHBOARD_EDITOR_UNSUBSCRIBE_TEXT,
 } from '@/constants/dashboard-automation-editor'
 import {
+  DASHBOARD_EDITOR_AI_UNSET_TEXT,
+  DASHBOARD_EDITOR_BACK_REASON,
   DASHBOARD_EDITOR_FACT_LABELS,
   DASHBOARD_EDITOR_FULL_REASON,
+  DASHBOARD_EDITOR_LOOP_UNSET_TEXT,
   DASHBOARD_EDITOR_NO_END_REASON,
   DASHBOARD_EDITOR_OTHERWISE,
   DASHBOARD_EDITOR_SOME_AUDIENCE,
   DASHBOARD_EDITOR_SOME_EMAIL,
   DASHBOARD_EDITOR_SOME_EVENT,
   DASHBOARD_EDITOR_SUBSCRIBED_TEXT,
+  editorAiText,
   editorAndMore,
   editorAudienceConditionText,
   editorBranchName,
   editorContactConditionText,
   editorDateAt,
   editorDateOffset,
+  editorDifferentIn,
   editorEmailConditionText,
   editorEventConditionText,
   editorEventWithin,
   editorGroupLabel,
+  editorLoopText,
+  editorMissingIn,
   editorNotText,
   editorPathsText,
   editorProblemsText,
   editorSetText,
+  editorShareText,
   editorTemplateText,
   editorTimeOnDays,
   editorWaitedConditionText,
@@ -73,6 +83,7 @@ import {
 import { automationDurationText } from '@/lib/dashboard-automation-text'
 import type {
   DashboardEditorAnchor,
+  DashboardEditorChanges,
   DashboardEditorMark,
   DashboardEditorNames,
 } from '@/types/interfaces/dashboard-automation-editor'
@@ -91,6 +102,7 @@ import type {
   DashboardEditorValues,
 } from '@/types/types/dashboard-automation-editor'
 import {
+  DASHBOARD_AI_MODELS,
   DASHBOARD_AUTOMATION_STEPS_MAX,
   DASHBOARD_AUTOMATION_STEP_KINDS,
   DASHBOARD_CLOCK_TIME,
@@ -116,8 +128,10 @@ import type {
   DashboardStepCounter,
 } from '@repo/api/types/types/dashboard-automations'
 import { FLOW_EDGE_TONES, FLOW_NODE_MARKS } from '@repo/ui/constants/flow'
+import { stableJson } from '@repo/ui/lib/stable-json'
 import type { FlowAddEdgeData } from '@repo/ui/types/interfaces/flow'
 import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
+import type { DesignSystemOption } from '@/types/interfaces/design-system'
 
 export const editorIsTwoWay = (kind: DashboardAutomationStepKind): boolean =>
   DASHBOARD_TWO_WAY_STEPS.includes(kind)
@@ -131,6 +145,15 @@ export const editorIsBranch = (kind: DashboardAutomationStepKind): boolean =>
 export const editorForks = (kind: DashboardAutomationStepKind): boolean =>
   editorIsTwoWay(kind) || editorIsBranch(kind)
 
+export const editorIsLoop = (kind: DashboardAutomationStepKind): boolean =>
+  kind === DASHBOARD_AUTOMATION_STEP_KINDS.LOOP
+
+export const editorIsShared = (step: DashboardApiAutomationStep): boolean =>
+  step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.SPLIT && step.shares !== undefined
+
+const editorIsMany = (step: DashboardApiAutomationStep): boolean =>
+  editorIsBranch(step.kind) || editorIsShared(step)
+
 export const editorBranchSlot = (index: number): DashboardEditorBranchSlot => `branch:${index}`
 
 export const editorBranchIndex = (slot: DashboardEditorSlot | undefined): number | null => {
@@ -140,6 +163,17 @@ export const editorBranchIndex = (slot: DashboardEditorSlot | undefined): number
 }
 
 export const editorPathsOf = (step: DashboardApiAutomationStep): DashboardEditorPath[] => {
+  if (editorIsShared(step)) {
+    return (step.shares ?? []).map(
+      (share, index): DashboardEditorPath => [editorBranchSlot(index), share.to ?? null],
+    )
+  }
+  if (editorIsLoop(step.kind)) {
+    return [
+      [DASHBOARD_EDITOR_SLOTS.NEXT, step.next ?? null],
+      [DASHBOARD_EDITOR_SLOTS.BACK, step.back ?? null],
+    ]
+  }
   if (editorIsBranch(step.kind)) {
     return [
       ...(step.branches ?? []).map(
@@ -162,6 +196,14 @@ export const editorPointed = (
   to: string | null,
 ): DashboardApiAutomationStep => {
   const index = editorBranchIndex(slot)
+  if (index !== null && editorIsShared(step)) {
+    return {
+      ...step,
+      shares: (step.shares ?? []).map((share, position) =>
+        position === index ? { ...share, to } : share,
+      ),
+    }
+  }
   if (index !== null) {
     return {
       ...step,
@@ -170,6 +212,7 @@ export const editorPointed = (
       ),
     }
   }
+  if (slot === DASHBOARD_EDITOR_SLOTS.BACK) return editorPatched(step, { back: to ?? undefined })
   if (slot === DASHBOARD_EDITOR_SLOTS.YES) return { ...step, yes: to }
   if (slot === DASHBOARD_EDITOR_SLOTS.NO) return { ...step, no: to }
   return slot === DASHBOARD_EDITOR_SLOTS.NEXT ? { ...step, next: to } : step
@@ -247,6 +290,7 @@ export const editorBlocked = (
 ): string | null => {
   if (steps.length >= DASHBOARD_AUTOMATION_STEPS_MAX) return DASHBOARD_EDITOR_FULL_REASON
   if (!anchor) return DASHBOARD_EDITOR_NO_END_REASON
+  if (anchor.slot === DASHBOARD_EDITOR_SLOTS.BACK) return DASHBOARD_EDITOR_BACK_REASON
   return editorIsLast(kind) && anchor.to !== null ? DASHBOARD_EDITOR_LAST_REASON : null
 }
 
@@ -268,8 +312,8 @@ export const editorInserted = (
 }
 
 const stepAnchor = (step: DashboardApiAutomationStep): DashboardEditorAnchor => {
-  const twoWay = editorIsTwoWay(step.kind)
-  if (editorIsBranch(step.kind)) {
+  const twoWay = editorIsTwoWay(step.kind) && !editorIsShared(step)
+  if (editorIsMany(step)) {
     const paths = editorPathsOf(step)
     const [slot, to] = paths.find(([, target]) => target === null) ??
       paths[0] ?? [DASHBOARD_EDITOR_SLOTS.NO, null]
@@ -287,9 +331,45 @@ const openEnd = (steps: DashboardApiAutomationStep[]): DashboardEditorAnchor | n
     .filter((step) => !editorIsLast(step.kind))
     .flatMap((step) =>
       editorPathsOf(step).flatMap(([slot, to]) =>
-        to === null ? [{ from: step.id, slot, to }] : [],
+        to === null && slot !== DASHBOARD_EDITOR_SLOTS.BACK ? [{ from: step.id, slot, to }] : [],
       ),
     )[0] ?? null
+
+const leadsTo = (
+  byId: Map<string, DashboardApiAutomationStep>,
+  from: string,
+  target: string,
+): boolean => {
+  const seen = new Set<string>()
+  const queue = [from]
+  while (queue.length > 0) {
+    const id = queue.pop() ?? ''
+    if (id === target) return true
+    const step = byId.get(id)
+    if (!step || seen.has(id)) continue
+    seen.add(id)
+    queue.push(
+      ...editorPathsOf(step).flatMap(([slot, to]) =>
+        to && slot !== DASHBOARD_EDITOR_SLOTS.BACK ? [to] : [],
+      ),
+    )
+  }
+  return false
+}
+
+export const editorLoopTargets = (
+  steps: DashboardApiAutomationStep[],
+  loopId: string,
+): DesignSystemOption[] => {
+  const byId = stepsById(steps)
+  return steps
+    .filter((step) => step.id !== loopId && leadsTo(byId, step.id, loopId))
+    .map((step) => ({
+      value: step.id,
+      label: editorStepTitle(step),
+      description: DASHBOARD_STEP_KIND_LABELS[step.kind],
+    }))
+}
 
 export const editorPickAnchor = (
   steps: DashboardApiAutomationStep[],
@@ -428,6 +508,21 @@ export const editorEdgeData = (
   step: DashboardApiAutomationStep | undefined,
   slot: DashboardEditorSlot | undefined,
 ): FlowAddEdgeData => {
+  if (step && editorIsShared(step)) {
+    const share = step.shares?.[editorBranchIndex(slot) ?? -1]
+    return {
+      label: share ? editorShareText(share.name, share.percent) : '',
+      tone: FLOW_EDGE_TONES.NEUTRAL,
+    }
+  }
+  if (step && editorIsLoop(step.kind)) {
+    const back = slot === DASHBOARD_EDITOR_SLOTS.BACK
+    return {
+      label: back ? DASHBOARD_EDITOR_LOOP_AGAIN : DASHBOARD_EDITOR_LOOP_DONE,
+      tone: FLOW_EDGE_TONES.NEUTRAL,
+      locked: back,
+    }
+  }
   if (step && editorIsBranch(step.kind)) {
     const index = editorBranchIndex(slot)
     return {
@@ -565,10 +660,25 @@ export const automationStepText = (
     const text = editorConditionText(first, names)
     return rest.length > 0 ? editorAndMore(text, rest.length) : text
   }
+  if (step.kind === kinds.SPLIT && step.shares) {
+    return step.shares
+      .map((share) => editorShareText(share.name, share.percent))
+      .join(DASHBOARD_LIST_JOINER)
+  }
   if (step.kind === kinds.SPLIT) {
     return step.percent === undefined
       ? DASHBOARD_EDITOR_NO_SPLIT
       : `${step.percent}% / ${DASHBOARD_PERCENT - step.percent}%`
+  }
+  if (step.kind === kinds.ASK_AI) {
+    return step.prompt && step.save
+      ? editorAiText(step.save, step.choices?.length ?? 0, step.model === DASHBOARD_AI_MODELS.FAST)
+      : DASHBOARD_EDITOR_AI_UNSET_TEXT
+  }
+  if (step.kind === kinds.LOOP) {
+    return step.back
+      ? editorLoopText(names.steps[step.back] ?? step.back, step.times ?? 0)
+      : DASHBOARD_EDITOR_LOOP_UNSET_TEXT
   }
   if (step.kind === kinds.UPDATE_CONTACT) return contactChangeText(step)
   if (step.kind === kinds.DELETE_CONTACT) return DASHBOARD_EDITOR_DELETE_TEXT
@@ -603,6 +713,43 @@ export const editorGeneralProblems = (
     (problem) => problem.step === null && !problem.field.startsWith(DASHBOARD_TRIGGER_FIELD),
   )
 
+export const editorChangesOf = (
+  before: DashboardApiAutomationStep[],
+  beforeTrigger: DashboardApiAutomationTrigger | null,
+  after: DashboardApiAutomationStep[],
+  afterTrigger: DashboardApiAutomationTrigger | null,
+): DashboardEditorChanges => {
+  const old = new Map(before.map((step) => [step.id, step]))
+  const now = new Set(after.map((step) => step.id))
+  return {
+    added: after.filter((step) => !old.has(step.id)),
+    changed: after.filter((step) => {
+      const held = old.get(step.id)
+      return held !== undefined && stableJson(held) !== stableJson(step)
+    }),
+    removed: before.filter((step) => !now.has(step.id)),
+    trigger:
+      beforeTrigger !== null &&
+      afterTrigger !== null &&
+      stableJson(beforeTrigger) !== stableJson(afterTrigger),
+  }
+}
+
+export const editorChangeMarksOf = (
+  changes: DashboardEditorChanges,
+  where: string,
+): Record<string, DashboardEditorMark> =>
+  Object.fromEntries([
+    ...changes.changed.map((step) => [
+      step.id,
+      { mark: FLOW_NODE_MARKS.WARNING, label: editorDifferentIn(where) },
+    ]),
+    ...changes.removed.map((step) => [
+      step.id,
+      { mark: FLOW_NODE_MARKS.WARNING, label: editorMissingIn(where) },
+    ]),
+  ])
+
 export const editorMarkOf = (problems: DashboardApiAutomationProblem[]): DashboardEditorMark => {
   const blocking = problems.filter((problem) => problem.blocking)
   const [first] = [...blocking, ...problems.filter((problem) => !problem.blocking)]
@@ -616,7 +763,10 @@ export const editorMarkOf = (problems: DashboardApiAutomationProblem[]): Dashboa
 
 const factsShown = (step: DashboardApiAutomationStep): readonly DashboardStepCounter[] => {
   if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL) return DASHBOARD_EDITOR_EMAIL_FACTS
-  return editorIsTwoWay(step.kind) ? DASHBOARD_EDITOR_BRANCH_FACTS : DASHBOARD_EDITOR_STEP_FACTS
+  if (editorIsShared(step)) return DASHBOARD_EDITOR_STEP_FACTS
+  return editorIsTwoWay(step.kind) || editorIsLoop(step.kind)
+    ? DASHBOARD_EDITOR_BRANCH_FACTS
+    : DASHBOARD_EDITOR_STEP_FACTS
 }
 
 export const editorStepFacts = (

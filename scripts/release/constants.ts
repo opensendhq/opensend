@@ -2,17 +2,102 @@ import {
   PRODUCT_DOMAIN,
   PRODUCT_PACKAGE,
   PRODUCT_PACKAGE_PREFIX,
+  PRODUCT_CLASS,
+  PRODUCT_PYPI_PACKAGE,
+  PRODUCT_PYTHON_MODULE,
+  PRODUCT_RUBY_GEM,
   PRODUCT_SLUG,
 } from '@api/constants/product-config'
+import { SDK_PYTHON_FLOOR, SDK_PYTHON_ROOT } from '@api/constants/sdk-python'
+import { SDK_RUBY_FLOOR, SDK_RUBY_GEMSPEC, SDK_RUBY_ROOT } from '@api/constants/sdk-ruby'
 
-import type { ReleaseOnlys, ReleasePacked, ReleaseState, ReleaseStep } from '@/release/types'
+import type {
+  ReleaseOnly,
+  ReleaseOnlys,
+  ReleasePacked,
+  ReleaseState,
+  ReleaseStep,
+} from '@/release/types'
 
 export const RELEASE_REMOTE: string = 'origin'
 
 export const RELEASE_ONLY: ReleaseOnlys = {
   SDK: 'sdk',
   CLI: 'cli',
+  PYTHON: 'python',
+  RUBY: 'ruby',
 }
+
+export const RELEASE_NAMES: Record<ReleaseOnly, string> = {
+  [RELEASE_ONLY.SDK]: 'SDK',
+  [RELEASE_ONLY.CLI]: 'CLI',
+  [RELEASE_ONLY.PYTHON]: 'Python SDK',
+  [RELEASE_ONLY.RUBY]: 'Ruby SDK',
+}
+
+export const RELEASE_PYTHON_FOLDER: string = SDK_PYTHON_ROOT
+
+export const RELEASE_PYTHON_E2E: ReleaseStep = {
+  label: 'Test the Python SDK and run it end to end',
+  command: ['bun', 'run', 'sdk:python'],
+  folder: 'apps/api',
+}
+
+export const RELEASE_PYTHON_TOOLS: string = '.release-python'
+
+export const RELEASE_PYTHON_SMOKE: string = '.release-python-smoke'
+
+export const RELEASE_PYTHON_BIN: string = 'bin'
+
+export const RELEASE_PYTHON_BUILD: string = 'build'
+
+export const RELEASE_PYTHON_ENV: Record<string, string> = {
+  PYTHONPATH: '',
+  PYTHONNOUSERSITE: '1',
+  PYTHONDONTWRITEBYTECODE: '1',
+}
+
+export const RELEASE_PYTHON_FILES: RegExp = /\.(whl|tar\.gz)$/
+
+export const RELEASE_PYTHON_WHEEL: string = '.whl'
+
+export const RELEASE_PYTHON_VERSION: string = `import ${PRODUCT_PYTHON_MODULE}; print(${PRODUCT_PYTHON_MODULE}.__version__)`
+
+export const RELEASE_NO_PYTHON: string = `Python ${SDK_PYTHON_FLOOR} or newer is not on the PATH, and the Python SDK is built and tested with it. Install it, or check one package with bun run release:check sdk or cli.`
+
+export const RELEASE_PYTHON_BY_HAND: string =
+  'The Python SDK is not published by this script: build and check it with bun run release:check python, then upload what it built to PyPI from your own machine.'
+
+export const RELEASE_RUBY_FOLDER: string = SDK_RUBY_ROOT
+
+export const RELEASE_RUBY_GEMSPEC: string = SDK_RUBY_GEMSPEC
+
+export const RELEASE_RUBY_E2E: ReleaseStep = {
+  label: 'Test the Ruby SDK and run it end to end',
+  command: ['bun', 'run', 'sdk:ruby'],
+  folder: 'apps/api',
+}
+
+export const RELEASE_RUBY_GEMS: string = '.release-ruby-gems'
+
+export const RELEASE_RUBY_ENV: Record<string, string> = {
+  RUBYOPT: '',
+  RUBYLIB: '',
+  BUNDLE_GEMFILE: '',
+}
+
+export const RELEASE_RUBY_GEM_PATH: string = 'print Gem.path.join(File::PATH_SEPARATOR)'
+
+export const RELEASE_RUBY_LOADED: string = `require "${PRODUCT_RUBY_GEM}"; print ${PRODUCT_CLASS}::VERSION, " ", Gem.loaded_specs["${PRODUCT_RUBY_GEM}"]&.full_gem_path`
+
+export const RELEASE_RUBY_TESTS: string[] = ['-w', '-Itest', 'test/all.rb']
+
+export const releaseRubyGem = (version: string): string => `${PRODUCT_RUBY_GEM}-${version}.gem`
+
+export const RELEASE_NO_RUBY: string = `Ruby ${SDK_RUBY_FLOOR} or newer, with its gem command, is not on the PATH, and the Ruby SDK is built and tested with it. Install it, or check one package with bun run release:check sdk, cli or python.`
+
+export const RELEASE_RUBY_BY_HAND: string =
+  'The Ruby SDK is not published by this script: build and check it with bun run release:check ruby, then put the gem it built on RubyGems from your own machine.'
 
 export const RELEASE_BRANCH: string = 'main'
 
@@ -140,10 +225,34 @@ export const RELEASE_ANONYMOUS_NPMRC: string = 'anonymous.npmrc'
 export const releaseDrift = (name: string, here: string, pushed: string): string =>
   `the ${name} is ${here} in your working copy but ${pushed} in ${RELEASE_REMOTE}/${RELEASE_BRANCH}, and only what is pushed gets published. Commit and push first, then run this again.`
 
-export const releaseNothing = (only: string | null): string =>
+export const releaseNothing = (only: ReleaseOnly | null): string =>
   only === null
-    ? 'both packages are already marked as published at the versions in the code. Raise a version and add its changelog entry first.'
-    : `the ${only === RELEASE_ONLY.SDK ? 'SDK' : 'CLI'} is already marked as published at the version in the code. Raise its version and add its changelog entry first.`
+    ? 'every package is already marked as published at the version in the code. Raise a version and add its changelog entry first.'
+    : `the ${RELEASE_NAMES[only]} is already marked as published at the version in the code. Raise its version and add its changelog entry first.`
+
+const pythonSummary = (commit: string, state: ReleaseState, files: string[]): string[] =>
+  files.length === 0
+    ? []
+    : [
+        '',
+        `Python SDK ${state.python.code}, ${PRODUCT_PYPI_PACKAGE} on PyPI:`,
+        ...files.map((file) => `  ${file}`),
+        'This script uploads nothing to PyPI. Upload these two files from your own machine with the tool and the account you choose. Once PyPI serves the version to everyone, tag the commit, set published on its changelog entry, commit, and push main with the tag:',
+        `  git tag -a python-v${state.python.code} ${commit} -m "${PRODUCT_PYPI_PACKAGE} ${state.python.code} for Python"`,
+        `  git push ${RELEASE_REMOTE} ${RELEASE_BRANCH} python-v${state.python.code}`,
+      ]
+
+const rubySummary = (commit: string, state: ReleaseState, files: string[]): string[] =>
+  files.length === 0
+    ? []
+    : [
+        '',
+        `Ruby SDK ${state.ruby.code}, ${PRODUCT_RUBY_GEM} on RubyGems:`,
+        ...files.map((file) => `  ${file}`),
+        'This script puts nothing on RubyGems. Put this gem there from your own machine with the account you choose. Once RubyGems serves the version to everyone, tag the commit, set published on its changelog entry, commit, and push main with the tag:',
+        `  git tag -a ruby-v${state.ruby.code} ${commit} -m "${PRODUCT_RUBY_GEM} ${state.ruby.code} for Ruby"`,
+        `  git push ${RELEASE_REMOTE} ${RELEASE_BRANCH} ruby-v${state.ruby.code}`,
+      ]
 
 export const releasePending = (label: string, name: string, version: string): string =>
   `npm took the ${label} ${version} and is checking it for malware before anyone can install it: its Versions tab says Validating, and a package that is new also gets a public placeholder version, 0.0.0-stage, which npm makes itself. The check takes minutes, sometimes most of an hour. Do not publish it again. When it ends the version is published by itself; if it waits under Staged Packages in your npm account settings instead, approve it there. Watch https://www.npmjs.com/package/${name}?activeTab=versions`
@@ -172,18 +281,26 @@ export const releaseSummary = (
         ...(tarballs.sdk ? [`  npm publish ${tarballs.sdk} --access public`] : []),
         ...(tarballs.cli ? [`  npm publish ${tarballs.cli} --access public`] : []),
       ]
+  const npm =
+    tagged.length === 0
+      ? []
+      : [
+          '',
+          ...publish,
+          '',
+          'Once npm serves them to everyone, tag the commit, set published on the changelog entries you released, record their surface in apps/api, commit, and push main with those tags named one by one. Never push every tag at once: a local tag such as mailbox-history must stay on this machine.',
+          ...tagged.map((entry) => `  git tag -a ${entry.tag} ${commit} -m "${entry.name}"`),
+          ...tagged.map((entry) => `  bun run sdk:surface ${entry.part}`),
+          `  git push ${RELEASE_REMOTE} ${RELEASE_BRANCH} ${tags.join(' ')}`,
+        ]
   return [
     '',
     `The release check passed on ${commit}.`,
     ...(!published && tarballs.sdk ? [`  SDK ${state.sdk.code}: ${tarballs.sdk}`] : []),
     ...(!published && tarballs.cli ? [`  CLI ${state.cli.code}: ${tarballs.cli}`] : []),
-    '',
-    ...publish,
-    '',
-    'Once npm serves them to everyone, tag the commit, set published on the changelog entries you released, record their surface in apps/api, commit, and push main with those tags named one by one. Never push every tag at once: a local tag such as mailbox-history must stay on this machine.',
-    ...tagged.map((entry) => `  git tag -a ${entry.tag} ${commit} -m "${entry.name}"`),
-    ...tagged.map((entry) => `  bun run sdk:surface ${entry.part}`),
-    `  git push ${RELEASE_REMOTE} ${RELEASE_BRANCH} ${tags.join(' ')}`,
+    ...npm,
+    ...pythonSummary(commit, state, tarballs.python),
+    ...rubySummary(commit, state, tarballs.ruby),
     ...(tarballs.cli
       ? [
           '',

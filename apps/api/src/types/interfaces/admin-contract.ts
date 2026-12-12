@@ -1,4 +1,9 @@
-import type { AdminErrorCode } from '#api/types/types/admin-contract'
+import type {
+  AdminChangeValue,
+  AdminEmailOrigin,
+  AdminErrorCode,
+  AdminSignInMethod,
+} from '#api/types/types/admin-contract'
 
 export interface AdminAccess {
   MARK_HEADER: string
@@ -23,16 +28,23 @@ export interface AdminErrorCodes {
   ADMIN_CODE_REFUSED: 'admin_code_refused'
   ADMIN_MAIL_OFF: 'admin_mail_off'
   ADMIN_FAILED: 'admin_failed'
+  ADMIN_MISSING: 'admin_missing'
+  ADMIN_CONFLICT: 'admin_conflict'
+  ADMIN_TAKEN: 'admin_taken'
+  ADMIN_OWNER_TWO_FACTOR: 'admin_owner_two_factor'
+}
+
+export interface AdminErrorDetails {
+  type: string
+  code: AdminErrorCode
+  message: string
+  messageKey: string
+  requestId: string
+  field?: string
 }
 
 export interface AdminErrorBody {
-  error: {
-    type: string
-    code: AdminErrorCode
-    message: string
-    messageKey: string
-    requestId: string
-  }
+  error: AdminErrorDetails
 }
 
 export interface AdminSessionBody {
@@ -55,4 +67,505 @@ export interface AdminDevCodeBody {
 
 export interface AdminHealthBody {
   status: string
+}
+
+export interface AdminQueryNames {
+  SEARCH: string
+  LIMIT: string
+  OFFSET: string
+  RANGE: string
+  FROM: string
+  TO: string
+  METHOD: string
+  VERIFIED: string
+  TWO_FACTOR: string
+  PLAN: string
+  COUNTRY: string
+  BROWSER: string
+  SYSTEM: string
+  DEVICE: string
+  KIND: string
+  SIGNED: string
+  SURFACE: string
+  NETWORK: string
+  STATUS: string
+  MODE: string
+  REGION: string
+  RECEIVING: string
+  WORKSPACE: string
+  SPAM: string
+  FILES: string
+  MAILBOX: string
+}
+
+export interface AdminVisitKinds {
+  PEOPLE: 'people'
+  BOTS: 'bots'
+  ALL: 'all'
+}
+
+export interface AdminEmailOrigins {
+  API: 'api'
+  BROADCAST: 'broadcast'
+  AUTOMATION: 'automation'
+}
+
+export interface AdminChangeKinds {
+  WORKSPACE: 'workspace'
+  USER: 'user'
+}
+
+export interface AdminWorkspaceFields {
+  NAME: 'name'
+  BILLING_EMAIL: 'billingEmail'
+  REPLY_TO: 'replyTo'
+  REQUIRE_TWO_FACTOR: 'requireTwoFactor'
+}
+
+export interface AdminUserFields {
+  NAME: 'name'
+  EMAIL: 'email'
+}
+
+export interface AdminEmailRow {
+  id: string
+  createdAt: string
+  from: string
+  to: string[]
+  recipients: number
+  subject: string
+  status: string
+  mode: string
+  domain: string
+  origin: AdminEmailOrigin
+  scheduledAt: string | null
+}
+
+export interface AdminWorkspaceSettings {
+  name: string
+  billingEmail: string
+  replyTo: string
+  requireTwoFactor: boolean
+}
+
+export interface AdminWorkspaceEdit {
+  before: AdminWorkspaceSettings
+  after: AdminWorkspaceSettings
+}
+
+export interface AdminUserProfile {
+  name: string
+  email: string
+}
+
+export interface AdminUserEdit {
+  before: AdminUserProfile
+  after: AdminUserProfile
+}
+
+export interface AdminChangeField {
+  field: string
+  from: AdminChangeValue
+  to: AdminChangeValue
+}
+
+export interface AdminChange {
+  id: string
+  at: string
+  adminEmail: string
+  adminName: string
+  fields: AdminChangeField[]
+}
+
+export interface AdminChoices {
+  YES: 'yes'
+  NO: 'no'
+}
+
+export interface AdminSignInMethods {
+  CODE: 'code'
+  GOOGLE: 'google'
+  GITHUB: 'github'
+  PASSWORD: 'password'
+}
+
+export interface AdminListBody<Row> {
+  data: Row[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export interface AdminUserRow {
+  id: string
+  name: string
+  email: string
+  verified: boolean
+  twoFactor: boolean
+  admin: boolean
+  methods: AdminSignInMethod[]
+  workspaces: number
+  createdAt: string
+  lastSeenAt: string | null
+}
+
+export interface AdminUserMembership {
+  workspaceId: string
+  workspaceName: string | null
+  plan: string | null
+  role: string
+  status: string
+  joinedAt: string
+  lastActiveAt: string | null
+}
+
+export interface AdminUserSession {
+  id: string
+  createdAt: string
+  lastUsedAt: string
+  expiresAt: string
+  live: boolean
+  address: string | null
+  browser: string
+  system: string
+  device: string
+}
+
+export interface AdminUserBody extends AdminUserRow {
+  updatedAt: string
+  visits: number
+  memberships: AdminUserMembership[]
+  sessions: AdminUserSession[]
+  changes: AdminChange[]
+}
+
+export interface AdminWorkspacePlan {
+  id: string
+  name: string
+  interval: string | null
+  renewsAt: string | null
+  paidUntil: string | null
+  cancelsAt: string | null
+  held: boolean
+}
+
+export interface AdminWorkspaceOwner {
+  userId: string | null
+  name: string
+  email: string
+}
+
+export interface AdminWorkspaceRow {
+  id: string
+  name: string
+  slug: string
+  plan: AdminWorkspacePlan
+  owner: AdminWorkspaceOwner | null
+  members: number
+  domains: number
+  sent: number
+  createdAt: string
+}
+
+export interface AdminWorkspaceUsage {
+  id: string
+  used: number
+  limit: number | null
+}
+
+export interface AdminWorkspaceMember {
+  id: string
+  userId: string | null
+  name: string
+  email: string
+  role: string
+  status: string
+  twoFactor: boolean
+  joinedAt: string
+  lastActiveAt: string | null
+}
+
+export interface AdminWorkspaceDomain {
+  id: string
+  name: string
+  status: string
+  region: string
+  createdAt: string
+}
+
+export interface AdminDomainRow {
+  id: string
+  name: string
+  status: string
+  region: string
+  workspaceId: string
+  workspaceName: string | null
+  records: number
+  recordsVerified: number
+  receiving: boolean
+  createdAt: string
+}
+
+export interface AdminDomainRecord {
+  id: string
+  type: string
+  host: string
+  value: string
+  priority: number | null
+  ttl: string
+  status: string
+}
+
+export interface AdminDomainEvent {
+  id: string
+  title: string
+  at: string
+  status: string
+  detail: string
+}
+
+export interface AdminDomainReceived {
+  messages: number
+  mailboxes: number
+  spam: number
+  lastAt: string | null
+}
+
+export interface AdminDomainBody extends AdminDomainRow {
+  updatedAt: string
+  openTracking: boolean
+  clickTracking: boolean
+  platformDomainId: string | null
+  platformRouteId: string | null
+  plan: string | null
+  owner: AdminWorkspaceOwner | null
+  recordList: AdminDomainRecord[]
+  events: AdminDomainEvent[]
+  received: AdminDomainReceived
+  keys: number
+  sentEver: number
+  sending: AdminSendingBody
+}
+
+export interface AdminMailboxRow {
+  address: string
+  received: number
+  spam: number
+  firstAt: string
+  lastAt: string
+}
+
+export interface AdminMailboxBody {
+  address: string
+  domainId: string
+  domainName: string
+  workspaceId: string
+  workspaceName: string | null
+  received: number
+  spam: number
+  firstAt: string | null
+  lastAt: string | null
+}
+
+export interface AdminReceivedRow {
+  id: string
+  receivedAt: string
+  from: string
+  fromName: string | null
+  to: string
+  subject: string
+  spam: boolean
+  size: number
+  files: number
+  truncated: boolean
+}
+
+export interface AdminCount {
+  id: string
+  count: number
+}
+
+export interface AdminSendingCounts {
+  sent: number
+  delivered: number
+  opened: number
+  clicked: number
+  bounced: number
+  complained: number
+}
+
+export interface AdminSendingDay extends AdminSendingCounts {
+  day: string
+}
+
+export interface AdminSendingBody {
+  days: AdminSendingDay[]
+  totals: AdminSendingCounts
+}
+
+export interface AdminWorkspaceBody extends AdminWorkspaceRow {
+  updatedAt: string
+  billingEmail: string
+  replyTo: string
+  requireTwoFactor: boolean
+  hostImages: boolean
+  usage: AdminWorkspaceUsage[]
+  memberList: AdminWorkspaceMember[]
+  domainList: AdminWorkspaceDomain[]
+  counts: AdminCount[]
+  sentEver: number
+  sending: AdminSendingBody
+  ownerTwoFactor: boolean
+  changes: AdminChange[]
+}
+
+export interface AdminVisitRow {
+  id: string
+  at: string
+  surface: string
+  path: string
+  userId: string | null
+  name: string | null
+  email: string | null
+  known: boolean
+  ip: string | null
+  countryCode: string | null
+  city: string | null
+  browser: string
+  system: string
+  device: string
+  referrerHost: string | null
+  bot: string | null
+  botReason: string | null
+}
+
+export interface AdminVisitAccount {
+  userId: string
+  name: string | null
+  email: string | null
+  visits: number
+  lastAt: string
+}
+
+export interface AdminVisitNetwork {
+  visits: number
+  firstAt: string | null
+  lastAt: string | null
+  accounts: AdminVisitAccount[]
+}
+
+export interface AdminVisitBody extends AdminVisitRow {
+  entry: boolean
+  referrer: string | null
+  previousPath: string | null
+  utmSource: string | null
+  utmMedium: string | null
+  utmCampaign: string | null
+  utmTerm: string | null
+  utmContent: string | null
+  countryName: string | null
+  regionCode: string | null
+  regionName: string | null
+  postalCode: string | null
+  latitude: number | null
+  longitude: number | null
+  timezone: string | null
+  continentCode: string | null
+  asnNumber: number | null
+  asnName: string | null
+  isEu: boolean | null
+  placeSource: string | null
+  userAgent: string
+  browserName: string | null
+  browserVersion: string | null
+  engineName: string | null
+  engineVersion: string | null
+  osName: string | null
+  osVersion: string | null
+  deviceVendor: string | null
+  deviceModel: string | null
+  cpuArch: string | null
+  language: string | null
+  browserTimezone: string | null
+  screenWidth: number | null
+  screenHeight: number | null
+  viewportWidth: number | null
+  viewportHeight: number | null
+  pixelRatio: number | null
+  network: AdminVisitNetwork
+}
+
+export interface AdminVisitDay {
+  day: string
+  visits: number
+  visitors: number
+  people: number
+}
+
+export interface AdminVisitsSummary {
+  from: string
+  to: string
+  visits: number
+  visitors: number
+  people: number
+  signedIn: number
+  bots: number
+  visitsBefore: number
+  visitorsBefore: number
+  peopleBefore: number
+  days: AdminVisitDay[]
+  pages: AdminCount[]
+  sources: AdminCount[]
+  surfaces: AdminCount[]
+  countries: AdminCount[]
+  cities: AdminCount[]
+  browsers: AdminCount[]
+  systems: AdminCount[]
+  devices: AdminCount[]
+}
+
+export interface AdminGrowth {
+  total: number
+  added: number
+  addedBefore: number
+}
+
+export interface AdminOverviewEmails extends AdminSendingCounts {
+  sentBefore: number
+}
+
+export interface AdminOverviewVisits {
+  visits: number
+  visitors: number
+  people: number
+  visitsBefore: number
+}
+
+export interface AdminOverviewDay {
+  day: string
+  people: number
+  workspaces: number
+  sent: number
+  visits: number
+}
+
+export interface AdminSender {
+  workspaceId: string
+  name: string | null
+  sent: number
+  bounced: number
+  complained: number
+}
+
+export interface AdminOverviewBody {
+  from: string
+  to: string
+  people: AdminGrowth
+  workspaces: AdminGrowth
+  paid: number
+  emails: AdminOverviewEmails
+  visits: AdminOverviewVisits
+  days: AdminOverviewDay[]
+  plans: AdminCount[]
+  senders: AdminSender[]
 }

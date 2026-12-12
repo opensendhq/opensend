@@ -235,21 +235,11 @@ export interface DashboardStarterSpec {
   variables: DashboardStarterVariable[]
 }
 
-export interface DashboardStarterStyleTokens {
+export interface DashboardStarterStylePalette {
   page: string
-  pagePadding: string
   card: string
   cardBorder: string
-  cardRadius: number
-  footerInCard: boolean
-  gutter: number
-  mastheadTop: number
-  mastheadBottom: number
   mastheadRule: string
-  headlineTop: number
-  heroBottom: number
-  contentTop: number
-  contentBottom: number
   hero: string
   heroText: string
   text: string
@@ -260,6 +250,29 @@ export interface DashboardStarterStyleTokens {
   strongRule: string
   accent: string
   highlight: string
+  brandColor: string
+  eyebrowColor: string
+  button: string
+  buttonText: string
+  panelFill: string
+  panelBorder: string
+  panelRule: string
+  panelEdge: string
+  labelColor: string
+  valueColor: string
+}
+
+export interface DashboardStarterStyleTokens extends DashboardStarterStylePalette {
+  pagePadding: string
+  cardRadius: number
+  footerInCard: boolean
+  gutter: number
+  mastheadTop: number
+  mastheadBottom: number
+  headlineTop: number
+  heroBottom: number
+  contentTop: number
+  contentBottom: number
   headingFamily: string
   bodyFamily: string
   monoFamily: string
@@ -274,27 +287,17 @@ export interface DashboardStarterStyleTokens {
   brandFamily: string
   brandSize: number
   brandWeight: string
-  brandColor: string
   eyebrowFamily: string
   eyebrowSize: number
   eyebrowWeight: string
-  eyebrowColor: string
   eyebrowItalic: boolean
-  button: string
-  buttonText: string
   buttonRadius: number
   buttonPadding: string
   buttonSize: number
   buttonWeight: string
   panel: DashboardStarterPanel
-  panelFill: string
-  panelBorder: string
   panelRadius: number
-  panelRule: string
-  panelEdge: string
-  labelColor: string
   labelItalic: boolean
-  valueColor: string
   valueFamily: string
   valueWeight: string
   trackWidth: number
@@ -309,6 +312,12 @@ export interface DashboardStarterContent {
   design: DashboardDesign
   subject: string
   defaults: Record<string, string>
+  variables: DashboardStarterVariable[]
+}
+
+export interface DashboardStarterWritten {
+  design: DashboardDesign
+  subject: string
 }
 
 export interface DashboardStarterInput extends DashboardDesignedInput {
@@ -319,4 +328,8 @@ export interface DashboardStarterInput extends DashboardDesignedInput {
 export interface DashboardStarterTemplateInput extends DashboardStarterInput {
   subject: string
   defaults?: Record<string, string>
+}
+
+export interface DashboardStarterBroadcastInput extends DashboardStarterInput {
+  subject: string
 }

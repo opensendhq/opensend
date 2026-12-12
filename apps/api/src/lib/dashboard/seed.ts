@@ -159,7 +159,10 @@ export const demoSeed = (now: number): DashboardSeed => {
         ...row,
         publishedAt: beforeOrNull(now, row.publishedAt),
       })),
-      [DASHBOARD_COLLECTIONS.AUTOMATION_FLOWS]: placed(now, id, DASHBOARD_SEED_FLOWS),
+      [DASHBOARD_COLLECTIONS.AUTOMATION_FLOWS]: placed(now, id, DASHBOARD_SEED_FLOWS, (row) => ({
+        ...row,
+        publishedAt: beforeOrNull(now, row.publishedAt),
+      })),
       [DASHBOARD_COLLECTIONS.AUTOMATION_STATES]: placed(now, id, DASHBOARD_SEED_STATES, (row) => ({
         ...row,
         lastRunAt: beforeOrNull(now, row.lastRunAt),

@@ -14,6 +14,8 @@
     "typecheck": "../../node_modules/.bin/tsgo --noEmit -p tsconfig.json",
     "sdk:methods": "bun scripts/build-sdk-methods.ts",
     "sdk:surface": "bun scripts/build-surface.ts",
+    "sdk:python": "bun test --timeout 900000 ./test/sdk-python.e2e.ts",
+    "sdk:ruby": "bun test --timeout 900000 ./test/sdk-ruby.e2e.ts",
     "docs:reference": "bun scripts/build-docs-reference.ts",
     "site:templates": "bun scripts/build-site-templates.ts",
     "mail:previews": "bun scripts/build-system-mail.ts",
@@ -71,6 +73,7 @@
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "superjson": "^2.2.2",
+    "ua-parser-js": "1.0.42",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -80,6 +83,7 @@
     "@types/bun": "1.4.2",
     "@types/node": "^22.9.0",
     "@types/react": "19.0.10",
+    "@types/ua-parser-js": "0.7.39",
     "resend": "6.41.0",
     "typescript": "^5.8.3",
     "wrangler": "4.147.0"

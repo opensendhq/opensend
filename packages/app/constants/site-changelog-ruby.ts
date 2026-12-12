@@ -1,0 +1,63 @@
+import {
+  SITE_CHANGELOG_AREAS,
+  SITE_CHANGELOG_KINDS,
+  SITE_CHANGELOG_SECONDS_PER_MINUTE,
+} from '@/constants/site-changelog-sets'
+import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
+import type { DashboardDocsLanguageFacts } from '@repo/api/types/interfaces/dashboard-docs'
+import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { PRODUCT_CLASS, PRODUCT_SLUG } from '@repo/api/constants/product-config'
+import { m } from '@repo/messages/paraglide/messages'
+import { fillPath } from '@repo/api/constants/paths'
+
+const docs = (topic: string): string => fillPath(APP_PATHS.DOCS_TOPIC, { topic })
+
+const ruby: DashboardDocsLanguageFacts = DOCS_INDEX.languages.ruby
+
+export const SITE_CHANGELOG_RUBY: SiteChangelogRelease[] = [
+  {
+    date: '2026-12-12',
+    version: '1.0.0',
+    title: () => m['site.changelog.releases.ruby100Title'](),
+    summary: () => m['site.changelog.releases.ruby100Summary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.rubyCallsLead'](),
+        line: () => m['site.changelog.notes.rubyCallsLine']({ client: PRODUCT_SLUG }),
+        to: docs('sdk'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.rubyNamesLead'](),
+        line: () => m['site.changelog.notes.rubyNamesLine']({ client: PRODUCT_SLUG }),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.rubyPlainLead'](),
+        line: () => m['site.changelog.notes.rubyPlainLine']({ floor: ruby.floor }),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.rubyErrorsLead'](),
+        line: () =>
+          m['site.changelog.notes.rubyErrorsLine']({
+            error: `${PRODUCT_CLASS}::Error`,
+            minutes: ruby.toleranceSeconds / SITE_CHANGELOG_SECONDS_PER_MINUTE,
+          }),
+        to: docs('webhooks'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.rubyCheckedLead'](),
+        line: () => m['site.changelog.notes.rubyCheckedLine'](),
+      },
+    ],
+  },
+]

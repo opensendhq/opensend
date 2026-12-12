@@ -32,11 +32,13 @@ import {
   DASHBOARD_PROPERTY_TYPES,
   DASHBOARD_TOPIC_CHOICES,
   DASHBOARD_TOPIC_VISIBILITIES,
+  DASHBOARD_UNSUBSCRIBE_REASON_LABELS,
 } from '@repo/api/constants/dashboard-people'
 import type {
   DashboardPropertyType,
   DashboardTopicChoice,
   DashboardTopicVisibility,
+  DashboardUnsubscribeReason,
 } from '@repo/api/types/types/dashboard-people'
 import { dashboardDay, dashboardMoment } from '@/lib/dashboard-format'
 
@@ -347,6 +349,9 @@ export const dashboardRenameFields = (name: string): DashboardCreateField[] => [
     initial: name,
   },
 ]
+
+export const dashboardUnsubscribeReasonLine = (reason: DashboardUnsubscribeReason): string =>
+  `Reason: ${DASHBOARD_UNSUBSCRIBE_REASON_LABELS[reason]}`
 
 export const dashboardPersonFacts = (contact: DashboardApiContact): PropertyListItem[] => [
   { id: 'email', label: 'Address', value: contact.email, copy: contact.email },

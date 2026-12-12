@@ -17,6 +17,12 @@ export interface DashboardAskProposal {
   description: string
   effect: DashboardEffect
   input: Record<string, unknown>
+  batch?: Record<string, unknown>[]
+}
+
+export interface DashboardAskFileNote {
+  name: string
+  size: number
 }
 
 export interface DashboardChatChange {
@@ -25,6 +31,7 @@ export interface DashboardChatChange {
   description: string
   effect: DashboardEffect
   input: Record<string, unknown>
+  batch?: Record<string, unknown>[]
   state: DashboardChangeState
   fault?: string
 }
@@ -33,6 +40,7 @@ export interface DashboardChatEntry {
   id: string
   role: DashboardAskRole
   text?: string
+  files?: DashboardAskFileNote[]
   steps?: DashboardAskStep[]
   change?: DashboardChatChange
   fault?: string
@@ -45,10 +53,18 @@ export interface DashboardChatRow extends DashboardRow {
   entries: DashboardChatEntry[]
 }
 
+export interface DashboardAskBatchInput {
+  order: number
+  input: Record<string, unknown>
+}
+
 export interface DashboardAskTurn {
   steps: DashboardAskStep[]
   proposal: DashboardAskProposal | null
   fault: unknown
+  batching: boolean
+  asked: number
+  inputs: DashboardAskBatchInput[]
 }
 
 export interface DashboardAskFacts {
@@ -58,6 +74,42 @@ export interface DashboardAskFacts {
   day: string
   page: string
   tools: string
+  files: boolean
+}
+
+export interface DashboardAskFileKinds {
+  TEXT: 'text'
+  IMAGE: 'image'
+}
+
+export interface DashboardAskFileTypes {
+  PLAIN: 'text/plain'
+  CSV: 'text/csv'
+  JSON: 'application/json'
+  MARKDOWN: 'text/markdown'
+  HTML: 'text/html'
+  EMAIL: 'message/rfc822'
+  PNG: 'image/png'
+  JPEG: 'image/jpeg'
+  WEBP: 'image/webp'
+  GIF: 'image/gif'
+}
+
+export interface DashboardAskFileFacts {
+  name: string
+  type: string
+  bytes: number
+}
+
+export interface DashboardAskFile {
+  name: string
+  type?: string
+  content: string
+}
+
+export interface DashboardAskShownText {
+  text: string
+  hidden: boolean
 }
 
 export interface DashboardAskProviderRouting {

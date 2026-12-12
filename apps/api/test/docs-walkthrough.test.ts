@@ -15,6 +15,9 @@ const marks = [...(MARKS_BLOCK.exec(SCENES)?.[1] ?? '').matchAll(QUOTED_VALUE)].
 
 const DOCS_COMPONENTS = 'components/docs/'
 
+const anchored = (text: string, mark: string): boolean =>
+  text.includes(`data-demo="${mark}"`) || text.includes(`demo: '${mark}'`)
+
 const screens = async (): Promise<string[]> => {
   const texts: string[] = []
   for await (const file of new Glob('{components,constants}/**/*.{ts,tsx}').scan(APP)) {
@@ -27,7 +30,7 @@ describe('the walkthroughs of the docs', () => {
   test('every control a walkthrough points at is still on a screen of the dashboard', async () => {
     expect(marks.length).toBeGreaterThan(0)
     const texts = await screens()
-    const missing = marks.filter((mark) => !texts.some((text) => text.includes(`data-demo="${mark}"`)))
+    const missing = marks.filter((mark) => !texts.some((text) => anchored(text, mark)))
     expect(missing).toEqual([])
   })
 

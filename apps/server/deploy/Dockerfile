@@ -31,7 +31,7 @@ RUN chmod 755 /usr/local/bin/opensend-server \
 
 USER bun
 VOLUME /data
-EXPOSE 3000 25
+EXPOSE 3000 25 465
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
     CMD bun -e "const answer = await fetch('http://127.0.0.1:3000/v1/health'); process.exit(answer.ok ? 0 : 1)"

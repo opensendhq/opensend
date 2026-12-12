@@ -103,6 +103,8 @@ export const DASHBOARD_DESIGN_TEXT_KINDS: DashboardDesignKind[] = [
 
 export const DASHBOARD_DESIGN_IMAGE_PLACEHOLDER: string = 'https://example.com/image.png'
 
+export const DASHBOARD_DESIGN_LINK_PLACEHOLDER: string = 'https://example.com'
+
 export const DASHBOARD_DESIGN_BLOCK_MARK: string = 'data-block'
 
 export const DASHBOARD_DESIGN_VARIABLE_MARK: string = 'data-variable'

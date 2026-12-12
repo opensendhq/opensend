@@ -6,7 +6,7 @@ import {
 } from '@/constants/docs-faces'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DOCS_PAGE_AUTOMATIONS } from '@/constants/docs-pages-automations'
-import { DOCS_PAGE_HOSTING } from '@/constants/docs-pages-hosting'
+import { DOCS_HOSTING_SMTP_SECTION, DOCS_PAGE_HOSTING } from '@/constants/docs-pages-hosting'
 import {
   DOCS_PAGE_BROADCASTS,
   DOCS_PAGE_DOMAINS,
@@ -49,7 +49,12 @@ import { DASHBOARD_NAMESPACES } from '@repo/api/constants/dashboard-sets'
 import { fillPath } from '@repo/api/constants/paths'
 import type { DashboardDocsResource } from '@repo/api/types/interfaces/dashboard-docs'
 import { m } from '@repo/messages/paraglide/messages'
-import { SITE_CHANGELOG_CLI_PATH, SITE_CHANGELOG_SDK_PATH } from '@/constants/site-changelog-sets'
+import {
+  SITE_CHANGELOG_CLI_PATH,
+  SITE_CHANGELOG_PYTHON_PATH,
+  SITE_CHANGELOG_RUBY_PATH,
+  SITE_CHANGELOG_SDK_PATH,
+} from '@/constants/site-changelog-sets'
 
 export const docsPagePath = (slug: string): string =>
   slug ? fillPath(APP_PATHS.DOCS_TOPIC, { topic: slug }) : APP_PATHS.DOCS
@@ -321,4 +326,7 @@ export const DOCS_LINKS: Record<string, string> = {
   dashboardWebhooks: APP_PATHS.DASHBOARD_WEBHOOKS,
   changelogSdk: SITE_CHANGELOG_SDK_PATH,
   changelogCli: SITE_CHANGELOG_CLI_PATH,
+  changelogPython: SITE_CHANGELOG_PYTHON_PATH,
+  changelogRuby: SITE_CHANGELOG_RUBY_PATH,
+  selfHostingSmtp: `${docsPagePath(DOCS_PAGE_HOSTING.slug)}#${DOCS_HOSTING_SMTP_SECTION}`,
 }

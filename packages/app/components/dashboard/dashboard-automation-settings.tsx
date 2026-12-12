@@ -1,8 +1,28 @@
 import { DashboardAutomationOptionSelect } from '@/components/dashboard/dashboard-automation-option-select'
 import { DashboardAutomationWeekdays } from '@/components/dashboard/dashboard-automation-weekdays'
-import { DASHBOARD_EDITOR_REENTRY_OPTIONS } from '@/constants/dashboard-automation-editor'
+import {
+  DASHBOARD_EDITOR_CAP_ACTION_OPTIONS,
+  DASHBOARD_EDITOR_CAP_SCOPE_OPTIONS,
+  DASHBOARD_EDITOR_REENTRY_OPTIONS,
+  DASHBOARD_EDITOR_ZONE_PROPERTY,
+} from '@/constants/dashboard-automation-editor'
+import { DASHBOARD_EDITOR_UNIT_OPTIONS } from '@/constants/dashboard-automation-editor-fields'
 import {
   DASHBOARD_EDITOR_SETTINGS_ABOUT,
+  DASHBOARD_EDITOR_SETTINGS_CAP,
+  DASHBOARD_EDITOR_SETTINGS_CAP_ACTION,
+  DASHBOARD_EDITOR_SETTINGS_CAP_EMAILS,
+  DASHBOARD_EDITOR_SETTINGS_CAP_EMAILS_LABEL,
+  DASHBOARD_EDITOR_SETTINGS_CAP_EMAILS_WORD,
+  DASHBOARD_EDITOR_SETTINGS_CAP_HINT,
+  DASHBOARD_EDITOR_SETTINGS_CAP_SCOPE,
+  DASHBOARD_EDITOR_SETTINGS_CAP_SWITCH,
+  DASHBOARD_EDITOR_SETTINGS_CAP_UNIT_LABEL,
+  DASHBOARD_EDITOR_SETTINGS_CAP_WITHIN_LABEL,
+  DASHBOARD_EDITOR_SETTINGS_OWN_ZONE,
+  DASHBOARD_EDITOR_SETTINGS_OWN_ZONE_HINT,
+  DASHBOARD_EDITOR_SETTINGS_ZONE_PROPERTY,
+  DASHBOARD_EDITOR_SETTINGS_ZONE_PROPERTY_PLACEHOLDER,
   DASHBOARD_EDITOR_SETTINGS_DESCRIPTION,
   DASHBOARD_EDITOR_SETTINGS_DESCRIPTION_HINT,
   DASHBOARD_EDITOR_SETTINGS_ENTRY,
@@ -35,7 +55,7 @@ import {
   DASHBOARD_EDITOR_SETTINGS_ZONE_PLACEHOLDER,
 } from '@/constants/dashboard-automation-editor-copy'
 import { useDashboardAutomationStore } from '@/hooks/use-dashboard-automation-store'
-import { editorClock } from '@/lib/dashboard-automation-editor'
+import { editorClock, editorKeyName } from '@/lib/dashboard-automation-editor'
 import {
   editorSettingsDraft,
   editorZoneOptions,
@@ -50,8 +70,13 @@ import type {
 import { FloppyDisk, Warning } from '@phosphor-icons/react'
 import { DASHBOARD_NAME_MAX, DASHBOARD_TEXT_MAX } from '@repo/api/constants/dashboard'
 import {
+  DASHBOARD_AUTOMATION_AMOUNT_MAX,
   DASHBOARD_AUTOMATION_DAYS_MAX,
   DASHBOARD_AUTOMATION_REENTRIES,
+  DASHBOARD_CAP_ACTIONS,
+  DASHBOARD_CAP_EMAILS_MAX,
+  DASHBOARD_CAP_SCOPES,
+  DASHBOARD_DURATION_UNITS,
 } from '@repo/api/constants/dashboard-automations'
 import { valuesOf } from '@repo/api/constants/sets'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
@@ -166,6 +191,35 @@ export function DashboardAutomationSettings({ automation }: DashboardAutomationS
           />
         </SettingsRow>
         <SettingsRow
+          label={DASHBOARD_EDITOR_SETTINGS_OWN_ZONE}
+          hint={DASHBOARD_EDITOR_SETTINGS_OWN_ZONE_HINT}
+          action={
+            <Switch
+              checked={draft.zoneOwn}
+              aria-label={DASHBOARD_EDITOR_SETTINGS_OWN_ZONE}
+              onCheckedChange={(zoneOwn) =>
+                set({
+                  zoneOwn,
+                  zoneProperty: draft.zoneProperty.trim() || DASHBOARD_EDITOR_ZONE_PROPERTY,
+                })
+              }
+            />
+          }
+        />
+        {draft.zoneOwn ? (
+          <SettingsRow label={DASHBOARD_EDITOR_SETTINGS_ZONE_PROPERTY}>
+            <Input
+              value={draft.zoneProperty}
+              placeholder={DASHBOARD_EDITOR_SETTINGS_ZONE_PROPERTY_PLACEHOLDER}
+              aria-label={DASHBOARD_EDITOR_SETTINGS_ZONE_PROPERTY}
+              autoComplete="off"
+              spellCheck={false}
+              className="max-w-sm"
+              onChange={(event) => set({ zoneProperty: editorKeyName(event.target.value) })}
+            />
+          </SettingsRow>
+        ) : null}
+        <SettingsRow
           label={DASHBOARD_EDITOR_SETTINGS_REENTRY}
           hint={DASHBOARD_EDITOR_SETTINGS_REENTRY_HINT}
         >
@@ -235,6 +289,93 @@ export function DashboardAutomationSettings({ automation }: DashboardAutomationS
                   value={draft.windowTo}
                   aria-label={DASHBOARD_EDITOR_SETTINGS_WINDOW_TO}
                   onChange={(event) => set({ windowTo: editorClock(event.target.value) ?? '' })}
+                />
+              </div>
+            </SettingsRow>
+          </>
+        ) : null}
+      </SettingsSection>
+      <SettingsSection title={DASHBOARD_EDITOR_SETTINGS_CAP}>
+        <SettingsRow
+          label={DASHBOARD_EDITOR_SETTINGS_CAP_SWITCH}
+          hint={DASHBOARD_EDITOR_SETTINGS_CAP_HINT}
+          action={
+            <Switch
+              checked={draft.capOn}
+              aria-label={DASHBOARD_EDITOR_SETTINGS_CAP_SWITCH}
+              onCheckedChange={(capOn) => set({ capOn })}
+            />
+          }
+        />
+        {draft.capOn ? (
+          <>
+            <SettingsRow label={DASHBOARD_EDITOR_SETTINGS_CAP_EMAILS}>
+              <div className="flex max-w-md flex-wrap items-center gap-2">
+                <Input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={DASHBOARD_CAP_EMAILS_MAX}
+                  value={draft.capEmails}
+                  aria-label={DASHBOARD_EDITOR_SETTINGS_CAP_EMAILS_LABEL}
+                  className="w-20"
+                  onChange={(event) => set({ capEmails: event.target.value })}
+                />
+                <span className="text-muted-foreground text-sm">
+                  {DASHBOARD_EDITOR_SETTINGS_CAP_EMAILS_WORD}
+                </span>
+                <Input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={DASHBOARD_AUTOMATION_AMOUNT_MAX}
+                  value={draft.capWithin}
+                  aria-label={DASHBOARD_EDITOR_SETTINGS_CAP_WITHIN_LABEL}
+                  className="w-20"
+                  onChange={(event) => set({ capWithin: event.target.value })}
+                />
+                <div className="w-36">
+                  <DashboardAutomationOptionSelect
+                    label={DASHBOARD_EDITOR_SETTINGS_CAP_UNIT_LABEL}
+                    value={draft.capUnit}
+                    options={DASHBOARD_EDITOR_UNIT_OPTIONS}
+                    onChange={(next) => {
+                      const capUnit = valuesOf(DASHBOARD_DURATION_UNITS).find(
+                        (value) => value === next,
+                      )
+                      if (capUnit) set({ capUnit })
+                    }}
+                  />
+                </div>
+              </div>
+            </SettingsRow>
+            <SettingsRow label={DASHBOARD_EDITOR_SETTINGS_CAP_SCOPE}>
+              <div className="max-w-sm">
+                <DashboardAutomationOptionSelect
+                  label={DASHBOARD_EDITOR_SETTINGS_CAP_SCOPE}
+                  value={draft.capScope}
+                  options={DASHBOARD_EDITOR_CAP_SCOPE_OPTIONS}
+                  onChange={(next) => {
+                    const capScope = valuesOf(DASHBOARD_CAP_SCOPES).find(
+                      (value) => value === next,
+                    )
+                    if (capScope) set({ capScope })
+                  }}
+                />
+              </div>
+            </SettingsRow>
+            <SettingsRow label={DASHBOARD_EDITOR_SETTINGS_CAP_ACTION}>
+              <div className="max-w-sm">
+                <DashboardAutomationOptionSelect
+                  label={DASHBOARD_EDITOR_SETTINGS_CAP_ACTION}
+                  value={draft.capAction}
+                  options={DASHBOARD_EDITOR_CAP_ACTION_OPTIONS}
+                  onChange={(next) => {
+                    const capAction = valuesOf(DASHBOARD_CAP_ACTIONS).find(
+                      (value) => value === next,
+                    )
+                    if (capAction) set({ capAction })
+                  }}
                 />
               </div>
             </SettingsRow>

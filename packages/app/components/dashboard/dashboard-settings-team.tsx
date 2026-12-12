@@ -19,7 +19,6 @@ import {
   dashboardInvitationMade,
   dashboardInvitationRenewed,
 } from '@/constants/dashboard-settings'
-import { DASHBOARD_SETTINGS_TAB_IDS, dashboardSettingsPath } from '@/constants/dashboard'
 import {
   DASHBOARD_TEAM_FREE_LINE,
   DASHBOARD_TEAM_INVITE,
@@ -39,38 +38,37 @@ import type {
 } from '@/types/interfaces/dashboard-settings'
 import { DashboardSettingsTeamMemberActions } from '@/components/dashboard/dashboard-settings-team-member-actions'
 import { DashboardSettingsTeamInviteDialog } from '@/components/dashboard/dashboard-settings-team-invite-dialog'
+import { DASHBOARD_MEMBER_STATUSES, DASHBOARD_PLAN_IDS } from '@repo/api/constants/dashboard-sets'
+import { DASHBOARD_SETTINGS_TAB_IDS, dashboardSettingsPath } from '@/constants/dashboard'
 import type { DashboardAssignableRole } from '@repo/api/types/types/dashboard-sets'
 import { SettingsSection } from '@repo/ui/components/settings/settings-section'
-import {
-  DASHBOARD_MEMBER_STATUSES,
-  DASHBOARD_PLAN_IDS,
-} from '@repo/api/constants/dashboard-sets'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ConfirmDestructive } from '@repo/ui/components/confirm-destructive'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { SettingsRow } from '@repo/ui/components/settings/settings-row'
 import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
-import { useDashboardServer } from '@/hooks/use-dashboard-server'
 import { SectionHeading } from '@repo/ui/components/section-heading'
 import { invitationRowOf, memberRowOf } from '@/lib/dashboard-rows'
+import { useDashboardServer } from '@/hooks/use-dashboard-server'
+import { useDashboardSearch } from '@/hooks/use-dashboard-search'
 import { SearchField } from '@repo/ui/components/search-field'
+import { CopyButton } from '@repo/ui/components/copy-button'
 import { UserMinus, UserPlus } from '@phosphor-icons/react'
 import { DataTable } from '@repo/ui/components/data-table'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { DATA_CELL_KINDS } from '@repo/ui/constants/ui'
-import { CopyButton } from '@repo/ui/components/copy-button'
 import { Button } from '@repo/ui/components/button'
 import { Badge } from '@repo/ui/components/badge'
 import { toast } from '@repo/ui/lib/toast'
-import { useState } from 'react'
 import { Link } from 'react-router'
+import { useState } from 'react'
 
 export function DashboardSettingsTeam() {
   const api = useDashboard()
   const queryClient = useQueryClient()
   const workspace = useDashboardWorkspace()
   const ownsServer = useDashboardServer().data?.owner === true
-  const [query, setQuery] = useState('')
+  const { query, setQuery, search } = useDashboardSearch()
   const [inviting, setInviting] = useState(false)
   const [leaving, setLeaving] = useState<DashboardSettingsMember | null>(null)
   const [confirming, setConfirming] = useState(false)
@@ -98,7 +96,7 @@ export function DashboardSettingsTeam() {
   const alone = workspace.data?.plan.id === DASHBOARD_PLAN_IDS.FREE
   const full = seats !== undefined && seats.used >= seats.limit
 
-  const needle = query.trim().toLowerCase()
+  const needle = (search ?? '').toLowerCase()
   const shown = members.filter(
     (member) =>
       member.name.toLowerCase().includes(needle) || member.email.toLowerCase().includes(needle),

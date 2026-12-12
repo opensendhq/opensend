@@ -2,6 +2,7 @@ import type {
   CloudflareAccessPaths,
   GithubApiPaths,
   GoogleDnsPaths,
+  Ip2GeoPaths,
   ResendApiPaths,
   TurnstilePaths,
 } from '#api/types/interfaces/vendor-paths'
@@ -17,6 +18,10 @@ export const GITHUB_API_PATHS: GithubApiPaths = {
 export const TURNSTILE_PATHS: TurnstilePaths = {
   SITEVERIFY: '/turnstile/v0/siteverify',
   SCRIPT: '/turnstile/v0/api.js',
+}
+
+export const IP2GEO_PATHS: Ip2GeoPaths = {
+  CONVERT: '/convert',
 }
 
 export const CLOUDFLARE_ACCESS_PATHS: CloudflareAccessPaths = {

@@ -1,4 +1,6 @@
 import type { DashboardServerSendingChoice } from '@/types/interfaces/dashboard-server'
+import { DoorOpen } from '@phosphor-icons/react'
+import type { Icon } from '@phosphor-icons/react'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { DASHBOARD_SERVER_SENDINGS } from '@repo/api/constants/dashboard-host'
 import type { DashboardServerSending } from '@repo/api/types/types/dashboard-host'
@@ -15,6 +17,14 @@ export const DASHBOARD_SERVER_ERROR_DESCRIPTION: string = 'Check the connection,
 export const DASHBOARD_SERVER_RETRY: string = 'Try again'
 
 export const DASHBOARD_SERVER_SIGN_UPS_TITLE: string = 'Who gets in'
+
+export const DASHBOARD_SERVER_SIGN_UPS_ICON: Icon = DoorOpen
+
+export const DASHBOARD_SERVER_SENDING_BODY_CLASS: string = 'px-5 py-4'
+
+export const DASHBOARD_SERVER_SENDING_FORM_CLASS: string = 'flex flex-col gap-3'
+
+export const DASHBOARD_SERVER_SENDING_SAVE_CLASS: string = 'self-start'
 
 export const DASHBOARD_SERVER_SIGN_UPS_LABEL: string = 'Open sign-ups'
 
@@ -66,6 +76,9 @@ export const DASHBOARD_SERVER_NOT_DIGIT: RegExp = /\D/g
 export const DASHBOARD_SERVER_LIMIT_DIGITS: number = 15
 
 export const dashboardServerLimitLabel = (label: string): string => `${label}: limit`
+
+export const dashboardServerLimitValue = (limit: number | null): string =>
+  limit === null ? '' : String(limit)
 
 export const DASHBOARD_SERVER_SENDING_TITLE: string = 'How this server sends'
 
@@ -123,3 +136,31 @@ export const DASHBOARD_SERVER_SENDING_SAVED_DESCRIPTION: string =
   'The server sends this way from now on. Add a domain to start sending.'
 
 export const DASHBOARD_SERVER_SENDING_ERROR_TITLE: string = 'How the server sends did not load'
+
+export const DASHBOARD_SERVER_SMTP_TITLE: string = 'SMTP'
+
+export const DASHBOARD_SERVER_SMTP_DESCRIPTION: string = 'For programs that send over SMTP.'
+
+export const DASHBOARD_SERVER_SMTP_BODY_CLASS: string = 'flex flex-col gap-4 px-5 py-4'
+
+export const DASHBOARD_SERVER_SMTP_OFF: string =
+  'SMTP is off on this server. Set SERVER_SMTP_PORT, with its certificate and key, then restart it.'
+
+export const DASHBOARD_SERVER_SMTP_NOTE: string =
+  'The port with TLS speaks it from the first byte: STARTTLS is not offered. The port without TLS takes a sign-in only from this machine or a trusted proxy.'
+
+export const DASHBOARD_SERVER_SMTP_HOST: string = 'Server'
+
+export const DASHBOARD_SERVER_SMTP_PORT: string = 'Port with TLS'
+
+export const DASHBOARD_SERVER_SMTP_PLAIN: string = 'Port without TLS'
+
+export const DASHBOARD_SERVER_SMTP_USER: string = 'User name'
+
+export const DASHBOARD_SERVER_SMTP_PASSWORD: string = 'Password'
+
+export const DASHBOARD_SERVER_SMTP_PASSWORD_VALUE: string = 'An API key of the workspace'
+
+export const DASHBOARD_SERVER_SMTP_COLUMNS: number = 2
+
+export const dashboardServerSmtpAddress = (host: string, port: number): string => `${host}:${port}`

@@ -15,6 +15,7 @@ import {
   DASHBOARD_IMAGES_SEEN_MAX,
   DASHBOARD_IMAGES_SWEEP_MAX,
 } from '#api/constants/dashboard-images'
+import { DASHBOARD_AUTOMATION_STEP_KINDS } from '#api/constants/dashboard-automations'
 import { DASHBOARD_COLLECTIONS } from '#api/constants/dashboard-sets'
 import {
   hostedPrefix,
@@ -26,7 +27,10 @@ import { publicAddressOf } from '#api/lib/dashboard/public-address'
 import { createLog } from '#api/lib/log'
 import type { DashboardContext } from '#api/types/interfaces/dashboard'
 import type { DashboardDesignBlock } from '#api/types/interfaces/dashboard-design'
-import type { DashboardImageBody } from '#api/types/interfaces/dashboard-images'
+import type {
+  DashboardImageBody,
+  DashboardImageSteps,
+} from '#api/types/interfaces/dashboard-images'
 import type { DashboardDesignStyle } from '#api/types/types/dashboard-design'
 
 const log = createLog(DASHBOARD_LOG_SCOPE)
@@ -109,13 +113,27 @@ const bodyOf = (saved: unknown): DashboardImageBody => {
   return { design: held.design ?? null, html: typeof held.html === 'string' ? held.html : null }
 }
 
+const bodiesOf = (saved: unknown): DashboardImageBody[] => {
+  const steps = (saved ?? {}) as Partial<DashboardImageSteps>
+  if (!Array.isArray(steps.steps)) return [bodyOf(saved)]
+  return steps.steps
+    .filter((step) => step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL)
+    .map(bodyOf)
+}
+
+const foundIn = async (context: DashboardContext, saved: unknown): Promise<number> => {
+  let found = 0
+  for (const body of bodiesOf(saved)) found += await findImages(context, body)
+  return found
+}
+
 export const imagesNoticed = async (
   name: string,
   context: DashboardContext,
   saved: unknown,
 ): Promise<void> => {
   if (!DASHBOARD_IMAGE_SAVING_METHODS.includes(name)) return
-  const found = findImages(context, bodyOf(saved)).catch((cause: unknown) => {
+  const found = foundIn(context, saved).catch((cause: unknown) => {
     log.error('image_discovery_failed', { cause })
     return 0
   })
@@ -126,20 +144,22 @@ export const imagesNoticed = async (
 const sweptBodies = async (context: DashboardContext): Promise<unknown[]> => {
   const { store, actor } = context
   const window = { workspaceId: actor.workspaceId, limit: DASHBOARD_IMAGES_SWEEP_MAX, offset: 0 }
-  const [templates, broadcasts] = await Promise.all([
+  const [templates, broadcasts, flows] = await Promise.all([
     store.list(DASHBOARD_COLLECTIONS.TEMPLATES, window),
     store.list(DASHBOARD_COLLECTIONS.BROADCASTS, window),
+    store.list(DASHBOARD_COLLECTIONS.AUTOMATION_FLOWS, window),
   ])
   return [
     ...templates.rows.flatMap((row) => (row.published ? [row, row.published] : [row])),
     ...broadcasts.rows,
+    ...flows.rows,
   ]
 }
 
 export const imagesSwept = async (context: DashboardContext): Promise<void> => {
   const swept = sweptBodies(context)
     .then(async (bodies) => {
-      for (const body of bodies) await findImages(context, bodyOf(body))
+      for (const body of bodies) await foundIn(context, body)
     })
     .catch((cause: unknown) => {
       log.error('image_sweep_failed', { cause })

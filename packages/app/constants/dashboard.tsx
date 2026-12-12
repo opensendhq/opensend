@@ -608,8 +608,10 @@ export const DESIGN_SYSTEM_DASHBOARD_SCREENS: DesignSystemDashboardScreen[] = [
   {
     id: DASHBOARD_SCREENS.METRICS,
     title: 'Metrics',
-    description: 'Four figures, then their history by event, by domain and as two rates.',
-    built: 'ShellPage, Select, TimeRangeFilter, StatTile, Panel, EntityStack, DataTable',
+    description:
+      'Four figures, then their history by event, by domain and as two rates, and a second view with what the sending platform measured.',
+    built:
+      'ShellPage, PageTabs, Select, TimeRangeFilter, StatTile, Panel, EntityStack, DataTable, RankedBars, Notice, EmptySlot',
   },
   {
     id: DASHBOARD_SCREENS.LOGS,
@@ -620,7 +622,8 @@ export const DESIGN_SYSTEM_DASHBOARD_SCREENS: DesignSystemDashboardScreen[] = [
   {
     id: DASHBOARD_SCREENS.SETTINGS,
     title: 'Settings',
-    description: 'Seven tabs: usage, billing, team, integrations, the unsubscribe page, documents, general.',
+    description:
+      'Nine tabs: usage, billing, team, security, integrations, the unsubscribe page, import, documents, general.',
     built: 'ShellPage, PageTabs, SettingsSection, SettingsRow, UsageMeter, DataTable, Dialog',
   },
   {

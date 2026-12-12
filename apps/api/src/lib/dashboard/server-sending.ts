@@ -55,6 +55,32 @@ export const serverSendingView = z.object({
     .describe(
       'How many domains the workspaces of this server have. A domain is registered with one way of sending, so the way can change only while this is 0.',
     ),
+  smtp: z
+    .object({
+      host: z
+        .string()
+        .describe('The name a program connects to for SMTP: the host of the server\'s address.'),
+      port: z
+        .number()
+        .int()
+        .nullable()
+        .describe('The port that speaks TLS from the first byte, or `null` when it is off.'),
+      plainHost: z
+        .string()
+        .nullable()
+        .describe(
+          'The address the port without TLS listens on, or `null` when it is off. It takes a sign-in only from this machine and from trusted proxies.',
+        ),
+      plainPort: z
+        .number()
+        .int()
+        .nullable()
+        .describe('The port without TLS, or `null` when it is off.'),
+    })
+    .nullable()
+    .describe(
+      'Where the server takes email over SMTP, with an API key as the password, or `null` while SMTP is off. Only a server a team hosts itself has it.',
+    ),
 })
 
 const linksOf = (store: DashboardStore): Promise<DashboardPlatformLinkRow[]> =>
@@ -85,6 +111,7 @@ export const serverSendingViewOf = async (
     key: ports.selfHosted && Boolean(row.platformKey),
     engine: host.engine,
     domains: ports.selfHosted ? await domainsOf(store, await linksOf(store)) : 0,
+    smtp: host.smtp ?? null,
   }
 }
 

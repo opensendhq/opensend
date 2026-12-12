@@ -12,6 +12,7 @@ import type {
   DashboardApiAutomationStep,
   DashboardApiEvent,
   DashboardApiTemplate,
+  DashboardApiTopic,
   DashboardApiWebhook,
 } from '@/types/types/dashboard-api'
 import {
@@ -27,6 +28,7 @@ export const editorListsOf = (
   templates: DashboardApiTemplate[],
   webhooks: DashboardApiWebhook[],
   events: DashboardApiEvent[],
+  topics: DashboardApiTopic[],
   steps: DashboardApiAutomationStep[],
 ): DashboardEditorLists => {
   const system = valuesOf(DASHBOARD_SYSTEM_EVENTS)
@@ -60,6 +62,11 @@ export const editorListsOf = (
         description:
           webhook.status === DASHBOARD_WEBHOOK_STATUSES.ENABLED ? '' : DASHBOARD_EDITOR_WEBHOOK_OFF,
       })),
+      [DASHBOARD_EDITOR_SOURCES.TOPICS]: topics.map((topic) => ({
+        value: topic.id,
+        label: topic.name,
+        description: topic.description,
+      })),
       [DASHBOARD_EDITOR_SOURCES.EVENTS]: [
         ...system.map((name) => ({
           value: name,
@@ -84,6 +91,7 @@ export const editorListsOf = (
           label: editorEventReceived(event.received),
           description: '',
         })),
+      [DASHBOARD_EDITOR_SOURCES.LOOP_STEPS]: [],
       [DASHBOARD_EDITOR_SOURCES.EMAIL_STEPS]: steps
         .filter((step) => step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL)
         .map((step) => ({

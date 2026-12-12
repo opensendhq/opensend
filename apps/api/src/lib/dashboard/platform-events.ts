@@ -3,8 +3,8 @@ import { countEmails } from '#api/lib/dashboard/plan-usage'
 import {
   DASHBOARD_ADDRESS_AT,
   DASHBOARD_INBOUND_BODY_MAX,
-  DASHBOARD_INBOUND_FILES_MAX,
   DASHBOARD_PLATFORM_DOMAIN_EVENTS,
+  DASHBOARD_SUPPRESSION_LOOKUP_MAX,
   DASHBOARD_PLATFORM_EVENTS,
   DASHBOARD_PLATFORM_EVENT_STATUSES,
   DASHBOARD_PLATFORM_FAILURE_MAX,
@@ -18,14 +18,24 @@ import {
 } from '#api/constants/dashboard-sets'
 import { DASHBOARD_SYSTEM_EVENTS } from '#api/constants/dashboard-automations'
 import { systemSignal } from '#api/lib/dashboard/automation-engine'
-import { domainLinkedTo } from '#api/lib/dashboard/domains'
+import { domainLinkedTo, domainTold } from '#api/lib/dashboard/domains'
+import { suppressionViewOf } from '#api/lib/dashboard/suppressions'
+import { tellerFrom, told } from '#api/lib/dashboard/teller'
 import { emailMoved } from '#api/lib/dashboard/email-move'
+import {
+  firstInboundCopy,
+  inboundFileMetaOf,
+  inboundFilesFrom,
+  inboundFilesOf,
+  inboundLeaseOf,
+} from '#api/lib/dashboard/inbound-files'
 import { emitWebhookEvent } from '#api/lib/dashboard/webhook-delivery'
 import { createLog } from '#api/lib/log'
 import type {
   DashboardPlatformDelivery,
   DashboardPlatformDeps,
   DashboardPlatformDomainData,
+  DashboardPlatformSuppressionData,
   DashboardPlatformEmailData,
   DashboardPlatformRoutedData,
 } from '#api/types/interfaces/dashboard-platform'
@@ -87,10 +97,28 @@ const domainEvent = async (
   )
   if (!row || row.workspaceId !== workspaceId) return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
   const linked = await deps.ports.domains.check(row)
-  await deps.store.put(
+  const checked = await deps.store.put(
     DASHBOARD_COLLECTIONS.DOMAINS,
     domainLinkedTo(row, linked, deps.ports.now()),
   )
+  await domainTold(tellerFrom(deps.store, deps.ports), row, checked)
+  return DASHBOARD_PLATFORM_OUTCOMES.ACCEPTED
+}
+
+const suppressionEvent = async (
+  workspaceId: string,
+  payload: WebhookPayload<DashboardPlatformSuppressionData>,
+  deps: DashboardPlatformDeps,
+): Promise<DashboardPlatformOutcome> => {
+  const email = (payload.data.email ?? '').trim().toLowerCase()
+  const port = deps.ports.suppressions
+  if (!email || !port) return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
+  const page = await port.list(workspaceId, { limit: DASHBOARD_SUPPRESSION_LOOKUP_MAX, q: email })
+  const entry = page.items.find((item) => item.email.toLowerCase() === email)
+  if (!entry) return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
+  await told(tellerFrom(deps.store, deps.ports), workspaceId, [
+    { type: DASHBOARD_WEBHOOK_EVENTS.SUPPRESSION_ADDED, data: { ...suppressionViewOf(entry) } },
+  ])
   return DASHBOARD_PLATFORM_OUTCOMES.ACCEPTED
 }
 
@@ -117,8 +145,10 @@ const routedEvent = async (
   const now = deps.ports.now()
   const text = data.content?.text ?? null
   const html = data.content?.html ?? null
+  const id = deps.ports.id(DASHBOARD_ID_PREFIXES.INBOUND)
+  const files = await inboundFilesFrom(deps.ports, id, data.content?.attachments, now)
   const received = await deps.store.put(DASHBOARD_COLLECTIONS.INBOUND, {
-    id: deps.ports.id(DASHBOARD_ID_PREFIXES.INBOUND),
+    id,
     workspaceId,
     createdAt: momentOf(payload, now),
     updatedAt: now,
@@ -137,24 +167,26 @@ const routedEvent = async (
     domain,
     messageId: data.messageId ?? '',
     providerId: routedId,
-    attachments: (data.content?.attachments ?? [])
-      .slice(0, DASHBOARD_INBOUND_FILES_MAX)
-      .map((file) => ({
-        filename: file.filename ?? '',
-        mimeType: file.mimeType ?? '',
-        size: file.size ?? 0,
-      })),
+    attachments: files,
+    dueAt: inboundLeaseOf(files, now),
   })
   await countEmails(deps.store, deps.ports, workspaceId, DASHBOARD_LIMIT_IDS.RECEIVED, [
     { id: received.id, count: 1 },
   ])
+  const kept = await firstInboundCopy(deps.store, deps.ports, received)
   await emitWebhookEvent(
     deps.store,
     deps.ports,
     workspaceId,
     DASHBOARD_WEBHOOK_EVENTS.EMAIL_RECEIVED,
     payload.id,
-    { id: received.id, from: received.from, to: received.to, subject: received.subject },
+    {
+      id: received.id,
+      from: received.from,
+      to: received.to,
+      subject: received.subject,
+      attachments: inboundFilesOf(kept).map(inboundFileMetaOf),
+    },
   )
   if (received.from) {
     await systemSignal(deps.store, deps.ports, {
@@ -194,6 +226,13 @@ const dispatched = (
   }
   if (DASHBOARD_PLATFORM_DOMAIN_EVENTS.includes(payload.type)) {
     return domainEvent(workspaceId, payload as WebhookPayload<DashboardPlatformDomainData>, deps)
+  }
+  if (payload.type === DASHBOARD_PLATFORM_EVENTS.SUPPRESSION_ADDED) {
+    return suppressionEvent(
+      workspaceId,
+      payload as WebhookPayload<DashboardPlatformSuppressionData>,
+      deps,
+    )
   }
   return Promise.resolve(DASHBOARD_PLATFORM_OUTCOMES.IGNORED)
 }

@@ -9,6 +9,7 @@ import type { ReactNode } from 'react'
 export interface AdminRefusal {
   code: string
   text: string
+  field: string
 }
 
 export interface AdminAccepted<T> {
@@ -42,6 +43,16 @@ export interface AdminSignInSteps {
 
 export interface AdminNavIds {
   OVERVIEW: 'overview'
+  USERS: 'users'
+  WORKSPACES: 'workspaces'
+  DOMAINS: 'domains'
+  VISITS: 'visits'
+}
+
+export interface AdminNavGroups {
+  MAIN: 'main'
+  ACCOUNTS: 'accounts'
+  ACTIVITY: 'activity'
 }
 
 export interface AdminSignInState {
@@ -95,4 +106,11 @@ export interface AdminRootErrorProps {
 
 export interface AdminStatePageProps {
   children: ReactNode
+}
+
+export interface AdminCrumb {
+  pattern: string
+  id: string
+  label: string
+  href: string
 }

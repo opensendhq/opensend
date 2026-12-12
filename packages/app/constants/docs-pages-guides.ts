@@ -16,9 +16,23 @@ import {
 } from '@/constants/docs'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
+import { DASHBOARD_EMAIL_SEND_TITLE } from '@/constants/dashboard-mail-copy'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { PaperPlaneTilt } from '@phosphor-icons/react'
 import { DASHBOARD_RECIPIENTS_MAX } from '@repo/api/constants/dashboard'
+import {
+  DASHBOARD_SMTP_IDEMPOTENCY_HEADER,
+  DASHBOARD_SMTP_TOPIC_HEADER,
+} from '@repo/api/constants/dashboard-smtp'
+import {
+  DASHBOARD_PREFERENCES_ALL,
+  DASHBOARD_PREFERENCES_SAVE,
+  DASHBOARD_UNSUBSCRIBE_LABEL,
+  DASHBOARD_UNSUBSCRIBE_REASON_SEND,
+} from '@repo/api/constants/dashboard-broadcasts'
+import { DASHBOARD_UNSUBSCRIBE_PAGE } from '@repo/api/constants/dashboard-defaults'
+import { DASHBOARD_UNSUBSCRIBE_REASONS } from '@repo/api/constants/dashboard-people'
+import { valuesOf } from '@repo/api/constants/sets'
 import {
   DASHBOARD_DESIGN_FONTS_MAX,
   DASHBOARD_DESIGN_HTML_MAX,
@@ -40,6 +54,17 @@ import {
   DASHBOARD_IMAGE_MAX_MEGABYTES,
   DASHBOARD_IMAGES_PER_SAVE,
 } from '@repo/api/constants/dashboard-images'
+import {
+  DASHBOARD_INBOUND_DOWNLOAD_MINUTES,
+  DASHBOARD_INBOUND_FILE_MAX_MEGABYTES,
+  DASHBOARD_INBOUND_FIRST_MEGABYTES,
+} from '@repo/api/constants/dashboard-inbound'
+import { DASHBOARD_INBOUND_FILES_MAX } from '@repo/api/constants/dashboard-platform'
+import {
+  DASHBOARD_STATISTICS_DAYS_MAX,
+  DASHBOARD_STATISTICS_HOUR_DAYS_MAX,
+  DASHBOARD_STATISTICS_POINTS_MAX,
+} from '@repo/api/constants/dashboard-statistics'
 import {
   DASHBOARD_WEBHOOK_BACKOFF_MS,
   DASHBOARD_WEBHOOK_DELIVERY_HEADER,
@@ -75,9 +100,9 @@ export const DOCS_STARTER_STYLES: string[] = DASHBOARD_STARTER_STYLE_ORDER.map(
 export const DOCS_UNSUBSCRIBE_PAGE_BODY: string = JSON.stringify(
   {
     unsubscribePage: {
-      title: 'Unsubscribe from Acme',
+      title: 'You are off the Acme list',
       message: 'You will get no more news from us.',
-      button: 'Unsubscribe',
+      button: 'Take me back',
       accent: '#111111',
       askReason: true,
       showLogo: true,
@@ -86,6 +111,10 @@ export const DOCS_UNSUBSCRIBE_PAGE_BODY: string = JSON.stringify(
   null,
   2,
 )
+
+export const DOCS_UNSUBSCRIBE_REASONS: string = valuesOf(DASHBOARD_UNSUBSCRIBE_REASONS)
+  .map((reason) => `\`${reason}\``)
+  .join(', ')
 
 export const DOCS_PAGE_SENDING: DocsPage = {
   slug: 'sending',
@@ -110,7 +139,7 @@ export const DOCS_PAGE_SENDING: DocsPage = {
           {
             id: 'write',
             title: 'Write the email',
-            text: 'Give the sender, the recipient, a subject and a message. The sender is an address on a domain you have verified. More options holds Cc, Bcc, a template, attachments and a time to send at.',
+            text: 'Give the sender, the recipient, a subject and a message. The sender is an address on a domain you have verified. More options holds Cc, Bcc, a template, attachments and a time to send at, and a topic once the workspace has one.',
             scene: DOCS_SCENES.EMAIL_SEND,
             mark: DOCS_SCENE_MARKS.CREATE_FIELDS,
           },
@@ -226,6 +255,27 @@ export const DOCS_PAGE_SENDING: DocsPage = {
       ],
     },
     {
+      id: 'topics',
+      title: 'Send on a topic',
+      blocks: [
+        docsText(
+          'A <broadcasts>topic</broadcasts> is a kind of mail a reader can say yes or no to. Give `topicId`, and the email only goes to the addresses that get that topic. Each address in `to`, `cc` and `bcc` is checked by itself.',
+        ),
+        docsList(
+          'A contact who is unsubscribed, or who does not get the topic, is left out.',
+          'An address that is no contact follows what the topic says for someone who never chose: it stays for `opt_in` and is left out for `opt_out`.',
+          'While somebody in `to` is left, the email goes to the addresses that are left, and its first event says who was left out and why.',
+          'When nobody in `to` is left, nothing is sent and nothing is refused. The answer is `200` with the email as you sent it, its `status` is `failed` and its event says why. It does not count towards your plan, and a webhook gets `email.failed`.',
+          'In a batch such an email refuses nothing either, whatever `validation` says. Its entry carries the id and the status `failed` of the email, with the code `topic_opted_out` in `error`, and it is counted under `failed`.',
+          'The check is made when the API accepts the email, also for one with `scheduledAt`. What a reader chooses after that does not change who a scheduled email goes to.',
+          'A `topicId` no topic has is refused with `topic_missing`.',
+        ),
+        docsText(
+          'An email on a topic that goes out to exactly one address, a contact, carries the `List-Unsubscribe` headers, so the mail app shows its own unsubscribe button, and `{{unsubscribe_url}}` in its HTML and its text is filled with the same link. One click takes the reader out of that topic only. With more than one address, or one that is no contact, `{{unsubscribe_url}}` is replaced by nothing. Nothing is added to the message, a `List-Unsubscribe` header of your own is kept, and a template needs no value for `{{unsubscribe_url}}`.',
+        ),
+      ],
+    },
+    {
       id: 'idempotency',
       title: 'Retry without sending twice',
       blocks: [
@@ -238,6 +288,18 @@ export const DOCS_PAGE_SENDING: DocsPage = {
           'The same key with a different request is refused with `idempotency_mismatch`.',
           'A repeat that arrives while the first request is still being handled gets `idempotency_busy`. Try again in a moment.',
           'When the first request was refused, the key is free again.',
+        ),
+      ],
+    },
+    {
+      id: 'smtp',
+      title: 'Send over SMTP',
+      blocks: [
+        docsText(
+          'A server you host also takes email over SMTP, for a program that speaks nothing else. The program signs in with an API key as its password, and each message becomes one email of this API, under the rules on this page. <selfHostingSmtp>Self-hosting</selfHostingSmtp> has the settings, the ports and an example. Our cloud does not offer SMTP yet.',
+        ),
+        docsText(
+          `Two headers of the message are read as instructions and taken off it: \`${DASHBOARD_SMTP_IDEMPOTENCY_HEADER}\` is the idempotency key above, and \`${DASHBOARD_SMTP_TOPIC_HEADER}\` sends the email on a topic.`,
         ),
       ],
     },
@@ -259,7 +321,7 @@ export const DOCS_PAGE_SENDING: DocsPage = {
             ['`delayed`', 'The receiving mail server asked to try again later.'],
             ['`bounced`', 'Refused by the receiving mail server for good.'],
             ['`complained`', 'Marked as spam by the recipient.'],
-            ['`failed`', 'It could not be sent at all.'],
+            ['`failed`', 'It could not be sent at all, or nobody it was for gets its topic.'],
             ['`opened`, `clicked`', 'The recipient opened it or followed a link, when tracking is on.'],
             ['`canceled`', 'Canceled while it was still scheduled.'],
           ],
@@ -282,6 +344,26 @@ export const DOCS_PAGE_SENDING: DocsPage = {
           'A rate is a fraction from 0 to 1. Delivered, bounced and complained are fractions of what was sent, and opened and clicked are fractions of what was delivered.',
           'Opens and clicks are counted only for a domain that has tracking on. <domains>Domains</domains> shows how to switch it on.',
           'Test emails are left out, so a run of tests never bends the numbers.',
+        ),
+      ],
+    },
+    {
+      id: 'statistics',
+      title: 'What the sending platform measured',
+      blocks: [
+        docsText(
+          'The metrics count the events of your emails as they reach the API, and the platform statistics are what the sending platform measured itself. A second request reads those: how many emails it accepted and where each of their recipients stands, as totals and minute by minute, hour by hour or day by day, with the kinds of email, the senders and the suppression list. The Metrics page of the dashboard shows them under Platform statistics.',
+        ),
+        docsExample('metrics.inspect'),
+        docsAnswer('metrics.inspect'),
+        docsList(
+          `\`range\`, \`from\` and \`to\` work as for the metrics, in whole days in UTC, and a period is ${DASHBOARD_STATISTICS_DAYS_MAX} days at most, so \`all\` is the last year.`,
+          `\`grain\` is \`minute\`, \`hour\` or \`day\`, and \`day\` when you give none. A series holds ${DASHBOARD_STATISTICS_POINTS_MAX} points at most, so \`minute\` takes a period of one day and \`hour\` one of ${DASHBOARD_STATISTICS_HOUR_DAYS_MAX} days at most.`,
+          '`sender`, `recipient` and `tag` narrow every figure. A tag is its name, such as `campaign`, or its name and value, such as `campaign:welcome`. The suppression list is not kept by them, so it is empty while one is given.',
+          'Each recipient is counted once, by where it stands now. A point of the series counts the emails accepted in it and what has become of their recipients since.',
+          'Test emails never reach the platform, so none of them is in these figures.',
+          '`connected` is `false` while sending is not connected, and on a server of your own whose workspaces share one platform workspace. Every figure is zero then.',
+          'When the platform cannot be reached the answer is `platform_unreachable`, and when it refuses, `statistics_refused` with its reason.',
         ),
       ],
     },
@@ -320,9 +402,16 @@ export const DOCS_PAGE_RECEIVING: DocsPage = {
           {
             id: 'read',
             title: 'Read it',
-            text: 'The page shows who sent it, the address it was sent to, its files and what it says.',
+            text: 'The page shows who sent it, the address it was sent to and what it says.',
             scene: DOCS_SCENES.RECEIVED_EMAIL,
             mark: DOCS_SCENE_MARKS.RECEIVED_FACTS,
+          },
+          {
+            id: 'files',
+            title: 'Download a file',
+            text: 'Attachments lists each file with its size and whether it is stored. Press Download beside a stored file.',
+            scene: DOCS_SCENES.RECEIVED_EMAIL,
+            mark: DOCS_SCENE_MARKS.RECEIVED_FILES,
           },
         ),
       ],
@@ -335,10 +424,7 @@ export const DOCS_PAGE_RECEIVING: DocsPage = {
           'Once the DNS records of a domain are published, mail to any address on it is taken by the sending platform and handed to the API. The API keeps it as a received email of the workspace that has the domain.',
         ),
         docsText(
-          'A received email has the sender, the address it was sent to, the subject, the text and the HTML, whether it was judged to be spam, and a list of its files.',
-        ),
-        docsNote(
-          'The files of a received email are listed by name, type and size. Their content is not kept.',
+          'A received email has the sender, the address it was sent to, the subject, the text and the HTML, whether it was judged to be spam, and its files.',
         ),
       ],
     },
@@ -357,11 +443,34 @@ export const DOCS_PAGE_RECEIVING: DocsPage = {
       ],
     },
     {
+      id: 'files',
+      title: 'Download its files',
+      blocks: [
+        docsText(
+          `The files of a received email are kept with it: up to ${DASHBOARD_INBOUND_FILES_MAX} files and ${DASHBOARD_INBOUND_FILE_MAX_MEGABYTES} MB for one message. Each entry of \`files\` has an \`id\` and a \`state\`.`,
+        ),
+        docsList(
+          '`stored`: the file is kept and can be downloaded.',
+          `\`pending\`: it is still being copied. A first try is made while the email is taken in, for files of up to ${DASHBOARD_INBOUND_FIRST_MEGABYTES} MB together, so a small file is usually stored by the time your endpoint hears of the email. The rest follows within minutes.`,
+          `\`too_large\`: it is over ${DASHBOARD_INBOUND_FILE_MAX_MEGABYTES} MB, or takes the files of its message past that. It is listed with its name and size.`,
+          '`not_kept`: it could not be copied in time, or the email arrived before files were kept.',
+        ),
+        docsText('Ask for the files of one email. Each stored file comes with a link.'),
+        docsExample('inbound.inspect'),
+        docsAnswer('inbound.inspect'),
+        docsList(
+          `\`downloadUrl\` answers the file itself and needs no key, so your code can hand it on. It works for ${DASHBOARD_INBOUND_DOWNLOAD_MINUTES} minutes, until \`expiresAt\`. Ask again for a new one.`,
+          'Give `attachment` with the id of one file to get that file alone.',
+          'A file is answered as a download, whatever its type. A `pending` file has no link yet: ask again a moment later.',
+        ),
+      ],
+    },
+    {
       id: 'event',
       title: 'Be told when mail arrives',
       blocks: [
         docsText(
-          'Add a <webhooks>webhook</webhooks> for the event `email.received`. Its `data.id` is the id of the received email, so one request reads the rest.',
+          'Add a <webhooks>webhook</webhooks> for the event `email.received`. Its `data.id` is the id of the received email, so one request reads the rest, and `data.attachments` names each file with its id, type and size.',
         ),
         docsCode(
           DOCS_JSON,
@@ -610,6 +719,9 @@ export const DOCS_PAGE_TEMPLATES: DocsPage = {
         docsExample('templates.starter'),
         docsList(...DOCS_STARTER_STYLES),
         docsText(
+          'Every style has colours for dark mode as well. A reader whose mail app is set to dark gets a dark page and card with light text, while a button in a colour of its own and a picture stay as they are. The style `dark` looks the same either way. A template or a broadcast made from a starter before December 11, 2026 keeps the design it was made with, which has no dark colours.',
+        ),
+        docsText(
           'To make a template from one, give its id as `starter` when you create the template, and a `style` when you do not want its default one.',
         ),
         docsCode(DOCS_TS, DOCS_INDEX.snippets.templateStarter),
@@ -620,6 +732,7 @@ export const DOCS_PAGE_TEMPLATES: DocsPage = {
           '`starter` stands in place of `design`, `html` and `text`. Sending one of them with it is refused, and the message names `starter`.',
           '`style` goes with `starter` only, and an id or a style that does not exist is refused the same way, by name.',
           'A starter written for a mailing list ends with an unsubscribe link whose address is `{{unsubscribe_url}}`. That is the name a broadcast fills in for each contact.',
+          'A <broadcasts>broadcast</broadcasts> can start from a starter too, with the same `starter` and `style`.',
         ),
       ],
     },
@@ -781,9 +894,9 @@ export const DOCS_PAGE_BROADCASTS: DocsPage = {
           {
             id: 'draft',
             title: 'Start a broadcast',
-            text: 'Open Broadcasts and press New broadcast or `N`. Name it, choose the audience and press Enter.',
+            text: 'Open Broadcasts and press New broadcast or `N`. Name it, choose the audience, start blank or from a ready-made design, and press Enter.',
             scene: DOCS_SCENES.BROADCAST_NEW,
-            mark: DOCS_SCENE_MARKS.CREATE_SUBMIT,
+            mark: DOCS_SCENE_MARKS.NEW_BROADCAST,
           },
           {
             id: 'test',
@@ -835,7 +948,7 @@ export const DOCS_PAGE_BROADCASTS: DocsPage = {
       title: 'What you know about a contact',
       blocks: [
         docsText(
-          'A contact holds `properties`: values of your own by name, such as a plan. Give a property a type and a fallback and it is checked from then on: a value of another type is refused, and `{{plan}}` in a broadcast is filled with the value of each contact, or with the fallback for a contact who has none.',
+          'A contact holds `properties`: values of your own by name, such as a plan. Give a property a type and a fallback and it is checked from then on: a value of another type is refused, and `{{plan}}` in a broadcast or in the email of an <automations>automation</automations> is filled with the value of each contact, or with the fallback for a contact who has none.',
         ),
         docsExample('contactProperties.create'),
         docsText('A key you never defined still works: it takes any value and has no fallback.'),
@@ -859,7 +972,7 @@ export const DOCS_PAGE_BROADCASTS: DocsPage = {
           {
             id: 'create',
             title: 'Create it',
-            text: 'Press Enter. From then on a broadcast can fill it in for each contact.',
+            text: 'Press Enter. From then on a broadcast or an automation can fill it in for each contact.',
             scene: DOCS_SCENES.PROPERTY_NEW,
             mark: DOCS_SCENE_MARKS.CREATE_SUBMIT,
           },
@@ -875,7 +988,7 @@ export const DOCS_PAGE_BROADCASTS: DocsPage = {
         ),
         docsExample('topics.create'),
         docsWalkthrough(
-          'Make a topic in the dashboard',
+          'Make a topic and send on it in the dashboard',
           FEATURE_TONES.GREEN,
           {
             id: 'open',
@@ -894,15 +1007,42 @@ export const DOCS_PAGE_BROADCASTS: DocsPage = {
           {
             id: 'create',
             title: 'Create it',
-            text: 'Press Enter. Choose the topic when you write a broadcast, and its unsubscribe link takes a reader out of that topic only.',
+            text: 'Press Enter. A broadcast chooses its topic in its editor, and its unsubscribe link then takes a reader out of that topic only.',
             scene: DOCS_SCENES.TOPIC_NEW,
             mark: DOCS_SCENE_MARKS.CREATE_SUBMIT,
+          },
+          {
+            id: 'email',
+            title: 'Send an email on it',
+            text: `In ${DASHBOARD_EMAIL_SEND_TITLE}, open More options and choose the topic. The email goes only to the people who get it.`,
+            scene: DOCS_SCENES.EMAIL_SEND_TOPIC,
+            mark: DOCS_SCENE_MARKS.EMAIL_TOPIC,
+          },
+          {
+            id: 'sent',
+            title: 'See it on the email',
+            text: 'The page of the email names its topic. When somebody it was for does not get the topic, its first event says who was left out.',
+            scene: DOCS_SCENES.EMAIL_TOPIC,
+            mark: DOCS_SCENE_MARKS.EMAIL_FACTS,
+          },
+          {
+            id: 'automation',
+            title: 'Use it in an automation',
+            text: 'Choose it on the email step of an automation. A person who does not get the topic is skipped at that step, and the run goes on.',
+            scene: DOCS_SCENES.AUTOMATION_EMAIL_STEP,
+            mark: DOCS_SCENE_MARKS.STEP_TOPIC,
           },
         ),
         docsText(
           'Give a broadcast a `topicId` and it only reaches the subscribed contacts of its audience who get that topic. Its unsubscribe link then takes a reader out of the topic and not out of everything, and the page behind the link lists the topics with a tick each. What one contact chose is `topics` on the contact.',
         ),
         docsExample('contacts.update'),
+        docsText(
+          'A topic is not for broadcasts alone. <sending>One email</sending> takes `topicId` as well, and so does the email step of an <automations>automation</automations>. Each writes only to the people who get the topic.',
+        ),
+        docsText(
+          'A topic cannot be deleted while something still sends on it: a broadcast that has not been sent yet, or a step of an automation, in the copy you edit or in the published one. The answer is `topic_in_use`.',
+        ),
       ],
     },
     {
@@ -948,6 +1088,28 @@ export const DOCS_PAGE_BROADCASTS: DocsPage = {
       ],
     },
     {
+      id: 'starters',
+      title: 'Start from a ready-made design',
+      blocks: [
+        docsText(
+          'A broadcast can begin with one of the ready-made templates that <templates>Templates</templates> lists and shows. Give its id as `starter`, and a `style` when you do not want its default look.',
+        ),
+        docsCode(DOCS_TS, DOCS_INDEX.snippets.broadcastStarter),
+        docsText(
+          'The broadcast gets the blocks of the starter, with their colours for dark mode, and its subject unless you give one of your own. A broadcast holds no defaults, so what the starter leaves open is written out when the broadcast is made.',
+        ),
+        docsList(
+          'A variable with a default becomes that default, in the blocks and in the subject.',
+          'A variable with no default becomes its label, such as "Your name", for you to replace. A link or a picture with no default gets an example address to replace.',
+          'The names a broadcast fills for each contact stay variables: `{{first_name}}`, `{{last_name}}`, `{{email}}`, `{{unsubscribe_url}}` and the keys of your contact properties.',
+          '`starter` stands in place of `design`, `html` and `text`, and `style` goes with `starter` only. A request that breaks either rule, or names an id or a style that does not exist, is refused by the name of the field.',
+        ),
+        docsText(
+          'From there it is a broadcast built from blocks like any other: change it in the editor, or send a new `design`.',
+        ),
+      ],
+    },
+    {
       id: 'test',
       title: 'Try it first',
       blocks: [
@@ -985,8 +1147,55 @@ export const DOCS_PAGE_BROADCASTS: DocsPage = {
         docsText(
           'The unsubscribe link opens a page of yours on the API, where the reader confirms. The contact then becomes `unsubscribed` and gets no more broadcasts.',
         ),
+        docsText('Choose a step to see what the reader sees.'),
+        docsWalkthrough(
+          'What a reader sees after the unsubscribe link',
+          FEATURE_TONES.GREEN,
+          {
+            id: 'ask',
+            title: 'The page asks first',
+            text: `The link opens a page that asks before anything changes, because mail scanners open every link in a message. ${DASHBOARD_UNSUBSCRIBE_LABEL} confirms.`,
+            scene: DOCS_SCENES.UNSUBSCRIBE_ASK,
+            mark: DOCS_SCENE_MARKS.UNSUBSCRIBE_CONFIRM,
+          },
+          {
+            id: 'done',
+            title: 'The reader is out',
+            text: 'The contact is unsubscribed and gets no more broadcasts. The page shows the title and the message the workspace set under Settings, Unsubscribe page.',
+            scene: DOCS_SCENES.UNSUBSCRIBE_DONE,
+            mark: DOCS_SCENE_MARKS.UNSUBSCRIBE_DONE,
+          },
+          {
+            id: 'reason',
+            title: 'The page asks why',
+            text: `The reader may pick a reason. ${DASHBOARD_UNSUBSCRIBE_REASON_SEND} keeps it on the contact as \`unsubscribeReason\`: ${DOCS_UNSUBSCRIBE_REASONS}. A reader who answers nothing, and one who leaves from a mail app or through the API, has \`null\`.`,
+            scene: DOCS_SCENES.UNSUBSCRIBE_DONE,
+            mark: DOCS_SCENE_MARKS.UNSUBSCRIBE_REASON,
+          },
+          {
+            id: 'again',
+            title: 'And lets the reader come back',
+            text: `${DASHBOARD_UNSUBSCRIBE_PAGE.button} subscribes the contact again and sends \`contact.subscribed\`. Their topics stay as they were, the reason is cleared, and the page offers ${DASHBOARD_UNSUBSCRIBE_LABEL} once more.`,
+            scene: DOCS_SCENES.UNSUBSCRIBE_DONE,
+            mark: DOCS_SCENE_MARKS.UNSUBSCRIBE_AGAIN,
+          },
+          {
+            id: 'topics',
+            title: 'With topics, the reader chooses',
+            text: `Once the workspace has topics, the page lists them instead, each with a tick: the public ones, the one the mail was sent on and the ones the reader chose before. ${DASHBOARD_PREFERENCES_SAVE} keeps what is ticked.`,
+            scene: DOCS_SCENES.UNSUBSCRIBE_TOPICS,
+            mark: DOCS_SCENE_MARKS.UNSUBSCRIBE_TOPICS,
+          },
+          {
+            id: 'all',
+            title: 'Or leaves everything',
+            text: `${DASHBOARD_PREFERENCES_ALL} unsubscribes the contact from every broadcast, as the page without topics does.`,
+            scene: DOCS_SCENES.UNSUBSCRIBE_TOPICS,
+            mark: DOCS_SCENE_MARKS.UNSUBSCRIBE_ALL,
+          },
+        ),
         docsText(
-          'The page takes its title, message, button and accent colour from the workspace, and can ask why the reader is leaving and show your logo. `workspace.get` shows them as `unsubscribePage`, and `workspace.update` changes them.',
+          'Every page behind the link shows the picture and the name of the workspace at the top while `showLogo` is on, paints its buttons in `accent`, and ends with "Sent by" and the name of the workspace. The page after unsubscribing has the `title` and the `message`, asks for a reason while `askReason` is on, and has a button with the words of `button` unless it is empty. `workspace.get` shows them as `unsubscribePage`, and `workspace.update` changes them.',
         ),
         docsExample('workspace.update'),
         docsText('To change the page, the body of that request holds every field of it:'),
@@ -1071,7 +1280,7 @@ export const DOCS_PAGE_SUPPRESSIONS: DocsPage = {
 export const DOCS_PAGE_WEBHOOKS: DocsPage = {
   slug: 'webhooks',
   title: 'Webhooks',
-  lede: 'A webhook is an address of yours that gets a signed request when something happens to an email.',
+  lede: 'A webhook is an address of yours that gets a signed request when something happens to an email, a contact, a topic, a domain or a run.',
   sections: [
     {
       id: 'dashboard',
@@ -1138,7 +1347,7 @@ export const DOCS_PAGE_WEBHOOKS: DocsPage = {
           `\`${DASHBOARD_WEBHOOK_DELIVERY_HEADER}\`: the id of this delivery. It is the same on every retry, so use it to ignore a repeat.`,
         ),
         docsText(
-          'The body has the id of the event, its `type`, when it happened, and `data`. For an email event `data` holds the id of the email, its sender, recipients, subject and tags, and a `detail`.',
+          'The body has the id of the event, its `type`, when it happened, and `data`. For an email event `data` holds the id of the email, its sender, recipients, subject and tags, and a `detail`. For a contact, a topic or a domain event it is the contact, the topic or the domain as `contacts.get`, `topics.get` and `domains.get` answer it, and for a suppression event the entry as `suppressions.list` answers it.',
         ),
         docsCode(DOCS_JSON, JSON.stringify(JSON.parse(DOCS_INDEX.delivery.body), null, 2)),
       ],
@@ -1187,11 +1396,48 @@ export const DOCS_PAGE_WEBHOOKS: DocsPage = {
       title: 'Try it out',
       blocks: [
         docsText(
-          'Post one signed sample event to an endpoint, and get back what the endpoint answered.',
+          'Post one signed sample event to an endpoint, and get back what the endpoint answered. The sample is the first event the endpoint asked for, with the data that event carries.',
         ),
         docsExample('webhooks.test'),
         docsText('To stop an endpoint without losing it, set its `status` to `disabled`.'),
         docsExample('webhooks.update'),
+      ],
+    },
+    {
+      id: 'people',
+      title: 'Contacts and topics',
+      blocks: [
+        docsText(
+          'Seven events follow the people of a workspace and what they choose. Ask for them by name, or make an endpoint without `events` to get every one.',
+        ),
+        docsList(
+          '`contact.created`: a contact is added, by a method, the Resend API of this service, an automation step that adds a person to an audience, or the import of a CSV file in the dashboard, which adds each row on its own.',
+          '`contact.updated`: the names, the status, the properties, the unsubscribe reason or the audiences of a contact change. Unsubscribing and subscribing again count, from the API, the page a reader opens or the one-click request of a mail app.',
+          '`contact.deleted`: a contact is deleted. `data` is the contact as it last was.',
+          '`contact.topics.updated`: what a contact chose for one or more topics changes. `data.topics` holds only those topics, each with its new `subscription`. A choice that is cleared shows the default of the topic.',
+          '`topic.created`, `topic.updated` and `topic.deleted`: the topic itself changes.',
+          'A write that changes nothing tells nothing, and one that changes both a contact and its topics tells both events.',
+          'The import from Resend and deleting an audience change many contacts at once and tell nothing for them.',
+          'An endpoint you made before these events existed keeps its list. Add them with `webhooks.update`, or with Change events in the dashboard.',
+          "An endpoint in the `resend` format gets them in Resend's own shape: `{ id, audience_id, segment_ids, created_at, updated_at, email, first_name, last_name, unsubscribed }` for a contact, `{ email, topics }` for its choices, and `{ id, name, description, default_subscription, deleted, created_at, updated_at }` for a topic.",
+        ),
+      ],
+    },
+    {
+      id: 'domains',
+      title: 'Domains and the suppression list',
+      blocks: [
+        docsText(
+          'Five more events follow your domains and the addresses nothing is sent to, under the names Resend uses.',
+        ),
+        docsList(
+          '`domain.created` and `domain.deleted`: a domain is added or removed.',
+          '`domain.updated`: its status, its records, its region or its tracking change, whether you checked it or the platform did. A check that finds nothing new tells nothing.',
+          '`suppression.added`: an address is put on the suppression list, by you or after a bounce or a complaint. The platform keeps the list and says so a moment later.',
+          '`suppression.removed`: you take an address off the list, with `suppressions.remove` or in the dashboard. An address that complained cannot be taken off.',
+          "In the `resend` format a domain is `{ id, name, status, created_at, region, capabilities, records }`, each record `{ record, name, type, ttl, status, value, priority }`, and an entry of the list `{ id, email, origin, source_id, created_at }`, where `origin` is `bounce`, `complaint` or `manual` and `source_id` is always `null`.",
+          "Resend also has `inbox.*` events, for its shared inbox. There is no shared inbox here, so they are not sent.",
+        ),
       ],
     },
     {

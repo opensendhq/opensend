@@ -19,10 +19,14 @@ import {
   DASHBOARD_REFUSALS,
   DASHBOARD_SCOPES,
 } from '#api/constants/dashboard-sets'
+import { flowIdOf } from '#api/lib/dashboard/automation-flow'
 import { contactNamed } from '#api/lib/dashboard/contact-rows'
 import { notFound, refused } from '#api/lib/dashboard/errors'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
-import { isoOf, pageOf, removedOf } from '#api/lib/dashboard/page'
+import { pageOf, removedOf } from '#api/lib/dashboard/page'
+import { topicTold } from '#api/lib/dashboard/people-hooks'
+import { tellerOf } from '#api/lib/dashboard/teller'
+import { topicChoiceOf, topicViewOf } from '#api/lib/dashboard/people-views'
 import {
   byId,
   dashboardName,
@@ -37,7 +41,6 @@ import type {
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
 import type { DashboardTopicRow } from '#api/types/interfaces/dashboard-people'
-import type { DashboardTopicChoice } from '#api/types/types/dashboard-people'
 import { z } from 'zod'
 
 const topicDescription = z.string().trim().max(DASHBOARD_TOPIC_DESCRIPTION_MAX)
@@ -64,6 +67,7 @@ export const topicView = z.object({
       'What the contact you listed the topics for gets: `opt_in` or `opt_out`. `null` when you named no contact.',
     ),
   createdAt: dashboardTime.describe('When the topic was made.'),
+  updatedAt: dashboardTime.describe('When the topic last changed.'),
 })
 
 export const topicListInput = pageInput.extend({
@@ -102,25 +106,6 @@ export const topicUpdateInput = byId.extend({
     .nativeEnum({ ...DASHBOARD_TOPIC_VISIBILITIES })
     .optional()
     .describe('`public` or `private`.'),
-})
-
-export const topicChoiceOf = (
-  topic: DashboardTopicRow,
-  contact: DashboardContactRow,
-): DashboardTopicChoice => contact.topics?.[topic.id] ?? topic.defaultSubscription
-
-export const topicViewOf = (
-  row: DashboardTopicRow,
-  contact: DashboardContactRow | null = null,
-): z.input<typeof topicView> => ({
-  object: DASHBOARD_OBJECTS.TOPIC,
-  id: row.id,
-  name: row.name,
-  description: row.description,
-  defaultSubscription: row.defaultSubscription,
-  visibility: row.visibility,
-  subscription: contact ? topicChoiceOf(row, contact) : null,
-  createdAt: isoOf(row.createdAt),
 })
 
 export const topicsOf = async (
@@ -180,18 +165,18 @@ export const createTopic = async (
   const held = await store.list(DASHBOARD_COLLECTIONS.TOPICS, { workspaceId, limit: 1, offset: 0 })
   if (held.total >= DASHBOARD_TOPICS_MAX) throw refused(DASHBOARD_REFUSALS.TOPIC_LIMIT)
   const now = ports.now()
-  return topicViewOf(
-    await store.put(DASHBOARD_COLLECTIONS.TOPICS, {
-      id: ports.id(DASHBOARD_ID_PREFIXES.TOPIC),
-      workspaceId,
-      createdAt: now,
-      updatedAt: now,
-      name: input.name,
-      description: input.description,
-      defaultSubscription: input.defaultSubscription,
-      visibility: input.visibility,
-    }),
-  )
+  const made = await store.put(DASHBOARD_COLLECTIONS.TOPICS, {
+    id: ports.id(DASHBOARD_ID_PREFIXES.TOPIC),
+    workspaceId,
+    createdAt: now,
+    updatedAt: now,
+    name: input.name,
+    description: input.description,
+    defaultSubscription: input.defaultSubscription,
+    visibility: input.visibility,
+  })
+  await topicTold(tellerOf(context), null, made)
+  return topicViewOf(made)
 }
 
 export const updateTopic = async (
@@ -199,15 +184,31 @@ export const updateTopic = async (
   input: z.output<typeof topicUpdateInput>,
 ) => {
   const row = await topicOf(context, input.id)
-  return topicViewOf(
-    await context.store.put(DASHBOARD_COLLECTIONS.TOPICS, {
-      ...row,
-      updatedAt: context.ports.now(),
-      name: input.name ?? row.name,
-      description: input.description ?? row.description,
-      visibility: input.visibility ?? row.visibility,
-    }),
+  const saved = await context.store.put(DASHBOARD_COLLECTIONS.TOPICS, {
+    ...row,
+    updatedAt: context.ports.now(),
+    name: input.name ?? row.name,
+    description: input.description ?? row.description,
+    visibility: input.visibility ?? row.visibility,
+  })
+  await topicTold(tellerOf(context), row, saved)
+  return topicViewOf(saved)
+}
+
+const namedByFlow = async (context: DashboardContext, topicId: string): Promise<boolean> => {
+  const { store } = context
+  const { workspaceId } = context.actor
+  const automations = await store.list(DASHBOARD_COLLECTIONS.AUTOMATIONS, {
+    workspaceId,
+    limit: Number.MAX_SAFE_INTEGER,
+    offset: 0,
+  })
+  const ids = automations.rows.flatMap((automation) =>
+    [...new Set([0, automation.version])].map((version) => flowIdOf(automation.id, version)),
   )
+  if (ids.length === 0) return false
+  const flows = await store.getMany(DASHBOARD_COLLECTIONS.AUTOMATION_FLOWS, workspaceId, ids)
+  return flows.some((flow) => flow.steps.some((step) => step.topicId === topicId))
 }
 
 export const removeTopic = async (context: DashboardContext, input: z.output<typeof byId>) => {
@@ -221,7 +222,10 @@ export const removeTopic = async (context: DashboardContext, input: z.output<typ
   if (using.rows.some((broadcast) => broadcast.status !== DASHBOARD_BROADCAST_STATUSES.SENT)) {
     throw refused(DASHBOARD_REFUSALS.TOPIC_IN_USE)
   }
-  await context.store.remove(DASHBOARD_COLLECTIONS.TOPICS, row.workspaceId, row.id)
+  if (await namedByFlow(context, row.id)) throw refused(DASHBOARD_REFUSALS.TOPIC_IN_USE)
+  if (await context.store.remove(DASHBOARD_COLLECTIONS.TOPICS, row.workspaceId, row.id)) {
+    await topicTold(tellerOf(context), row, null)
+  }
   return removedOf(DASHBOARD_OBJECTS.TOPIC, row.id)
 }
 
@@ -230,7 +234,7 @@ export const topicsCreate = defineDashboardMethod({
   call: DASHBOARD_CALLS.CREATE,
   title: 'Create topic',
   description:
-    'Makes a kind of mail readers can say yes or no to, such as product news. A broadcast sent on a topic only reaches the contacts who get that topic.',
+    'Makes a kind of mail readers can say yes or no to, such as product news. A broadcast, an email or the email of an automation that is sent on a topic only reaches the people who get that topic.',
   ask: 'Create a topic called Product news that people get unless they opt out.',
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.AUDIENCES_WRITE,
@@ -293,7 +297,7 @@ export const topicsRemove = defineDashboardMethod({
   call: DASHBOARD_CALLS.REMOVE,
   title: 'Delete topic',
   description:
-    'Deletes a topic. It is refused while a broadcast that has not been sent uses it, so nobody who opted out gets that mail.',
+    'Deletes a topic. It is refused while a broadcast that has not been sent uses it, or a step of an automation does, in the copy you edit or the published one, so nobody who opted out gets that mail.',
   ask: 'Delete the topic top_01.',
   effect: DASHBOARD_EFFECTS.DESTROY,
   scope: DASHBOARD_SCOPES.AUDIENCES_WRITE,

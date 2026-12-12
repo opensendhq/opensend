@@ -8,7 +8,12 @@ import {
   docsText,
   docsWalkthrough,
 } from '@/constants/docs'
-import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
+import { DASHBOARD_EMAILS_MODE_LABEL } from '@/constants/dashboard-mail-copy'
+import {
+  DOCS_SCENE_MARKS,
+  DOCS_SCENE_TEST_EMAIL_SUBJECT,
+  DOCS_SCENES,
+} from '@/constants/docs-scenes'
 import type { DocsPage } from '@/types/interfaces/docs'
 import {
   DASHBOARD_SANDBOX_DOMAIN,
@@ -55,7 +60,7 @@ export const DOCS_SANDBOX_EMAIL_BODY: string = JSON.stringify(
   {
     from: 'Acme <hello@mail.example.com>',
     to: dashboardSandboxAddress(DASHBOARD_SANDBOX_OUTCOMES.BOUNCED),
-    subject: 'Your receipt',
+    subject: DOCS_SCENE_TEST_EMAIL_SUBJECT,
     text: 'Thanks for your order.',
   },
   null,
@@ -148,6 +153,35 @@ export const DOCS_PAGE_SANDBOX: DocsPage = {
           'An idempotency key of a test key is kept apart from the live ones, so neither can replay the other.',
           'Test emails are left out of the metrics and never touch the suppression list.',
           'A test email starts no automation, so a test never sets off real mail.',
+          'A <sending>topic</sending> holds in the sandbox as well. A test address that is no contact follows what the topic says for someone who never chose, and an email nobody gets is kept as `failed` with `mode` set to `test`.',
+        ),
+        docsText(
+          'In the dashboard, test emails are listed with the real ones under Emails. Choose a step to see its screen.',
+        ),
+        docsWalkthrough(
+          'Find test emails in the dashboard',
+          FEATURE_TONES.BLUE,
+          {
+            id: 'list',
+            title: 'Find them in Emails',
+            text: 'Open Emails in the sidebar. A test email is listed with the rest, with Test beside its status.',
+            scene: DOCS_SCENES.EMAILS_TEST,
+            mark: DOCS_SCENE_MARKS.EMAIL_LIST,
+          },
+          {
+            id: 'mode',
+            title: 'Show only test emails',
+            text: `Choose Test emails under ${DASHBOARD_EMAILS_MODE_LABEL} to list only them, or Real emails to leave them out.`,
+            scene: DOCS_SCENES.EMAILS_TEST_ONLY,
+            mark: DOCS_SCENE_MARKS.EMAIL_MODE,
+          },
+          {
+            id: 'open',
+            title: 'Open one',
+            text: `Its page says Test beside its status, and ${DASHBOARD_EMAILS_MODE_LABEL} says that nothing left the service. A test email has no Send again.`,
+            scene: DOCS_SCENES.EMAIL_TEST,
+            mark: DOCS_SCENE_MARKS.TEST_EMAIL,
+          },
         ),
         docsExample('emails.list'),
       ],

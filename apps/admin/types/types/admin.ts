@@ -13,6 +13,6 @@ export type AdminNavId = AdminNavIds[keyof AdminNavIds]
 
 export type AdminKeyedMessages = Record<string, () => string>
 
-export type AdminSentBody = Record<string, string>
+export type AdminSentBody = object
 
 export type AdminHeaders = Record<string, string>

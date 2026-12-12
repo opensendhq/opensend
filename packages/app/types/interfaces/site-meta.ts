@@ -25,6 +25,8 @@ export interface SiteSoftwareEntry {
   name: string
   version: string
   description: string
+  language?: string
+  runtimes?: string[]
 }
 
 export interface SitePageEntry {

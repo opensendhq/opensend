@@ -1,43 +1,37 @@
+import { DashboardServerLimits } from '@/components/dashboard/dashboard-server-limits'
 import { DashboardServerSending } from '@/components/dashboard/dashboard-server-sending'
-import { DASHBOARD_LIMIT_LABELS } from '@/constants/dashboard-live'
+import { DashboardServerSmtp } from '@/components/dashboard/dashboard-server-smtp'
 import {
   DASHBOARD_SERVER_CLOSED_DESCRIPTION,
   DASHBOARD_SERVER_CLOSED_TITLE,
   DASHBOARD_SERVER_ERROR_DESCRIPTION,
   DASHBOARD_SERVER_ERROR_TITLE,
-  DASHBOARD_SERVER_LIMIT_DIGITS,
-  DASHBOARD_SERVER_LIMIT_HINTS,
-  DASHBOARD_SERVER_LIMIT_PLACEHOLDER,
-  DASHBOARD_SERVER_LIMITS_DESCRIPTION,
   DASHBOARD_SERVER_LIMITS_FAILED,
-  DASHBOARD_SERVER_LIMITS_SAVE,
   DASHBOARD_SERVER_LIMITS_SAVED_DESCRIPTION,
   DASHBOARD_SERVER_LIMITS_SAVED_TITLE,
-  DASHBOARD_SERVER_LIMITS_TITLE,
   DASHBOARD_SERVER_NO_WAY_IN,
-  DASHBOARD_SERVER_NOT_DIGIT,
   DASHBOARD_SERVER_NOT_OWNER,
   DASHBOARD_SERVER_OPENED_DESCRIPTION,
   DASHBOARD_SERVER_OPENED_TITLE,
   DASHBOARD_SERVER_RETRY,
+  DASHBOARD_SERVER_SENDING_BODY_CLASS,
   DASHBOARD_SERVER_SENDING_DESCRIPTION,
   DASHBOARD_SERVER_SENDING_TITLE,
   DASHBOARD_SERVER_SIGN_UPS_FAILED,
   DASHBOARD_SERVER_SIGN_UPS_HINT,
+  DASHBOARD_SERVER_SIGN_UPS_ICON,
   DASHBOARD_SERVER_SIGN_UPS_LABEL,
   DASHBOARD_SERVER_SIGN_UPS_TITLE,
-  dashboardServerLimitLabel,
+  dashboardServerLimitValue,
 } from '@/constants/dashboard-server'
 import { useDashboardServer } from '@/hooks/use-dashboard-server'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import type { DashboardApiServer, DashboardApiServerLimits } from '@/types/types/dashboard-api'
-import { DoorOpen, Info, Warning } from '@phosphor-icons/react'
+import { Info, Warning } from '@phosphor-icons/react'
 import { DASHBOARD_SIGN_UPS } from '@repo/api/constants/dashboard-sets'
 import { signInOptions } from '@repo/client/lib/dashboard-auth'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
-import { Button } from '@repo/ui/components/button'
 import { EmptySlot } from '@repo/ui/components/empty-slot'
-import { Input } from '@repo/ui/components/input'
 import { Notice } from '@repo/ui/components/notice'
 import { SettingsRow } from '@repo/ui/components/settings/settings-row'
 import { SettingsSection } from '@repo/ui/components/settings/settings-section'
@@ -52,6 +46,7 @@ export function DashboardSettingsServer() {
   const queryClient = useQueryClient()
   const server = useDashboardServer()
   const ways = useQuery({ queryKey: ['dashboard', 'sign-in-options'], queryFn: signInOptions }).data
+  const inspected = useQuery(api.server.inspect.queryOptions({})).data
   const noWayIn = ways !== undefined && !ways.email && !ways.google && !ways.github
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const data = server.data
@@ -104,7 +99,7 @@ export function DashboardSettingsServer() {
 
   const entries = data?.limits ?? []
   const savedOf = (entry: DashboardApiServer['limits'][number]): string =>
-    entry.limit === null ? '' : String(entry.limit)
+    dashboardServerLimitValue(entry.limit)
   const changed = entries.filter((entry) => (drafts[entry.id] ?? savedOf(entry)) !== savedOf(entry))
   const idle = !owner || changed.length === 0 || limits.isPending
 
@@ -130,7 +125,7 @@ export function DashboardSettingsServer() {
       <SettingsSection title={DASHBOARD_SERVER_SIGN_UPS_TITLE}>
         <SettingsRow
           label={DASHBOARD_SERVER_SIGN_UPS_LABEL}
-          icon={DoorOpen}
+          icon={DASHBOARD_SERVER_SIGN_UPS_ICON}
           hint={DASHBOARD_SERVER_SIGN_UPS_HINT}
           action={
             <Switch
@@ -157,53 +152,20 @@ export function DashboardSettingsServer() {
         title={DASHBOARD_SERVER_SENDING_TITLE}
         description={DASHBOARD_SERVER_SENDING_DESCRIPTION}
       >
-        <div className="px-5 py-4">
+        <div className={DASHBOARD_SERVER_SENDING_BODY_CLASS}>
           <DashboardServerSending />
         </div>
       </SettingsSection>
-      <form noValidate onSubmit={save}>
-        <SettingsSection
-          title={DASHBOARD_SERVER_LIMITS_TITLE}
-          description={DASHBOARD_SERVER_LIMITS_DESCRIPTION}
-          className="mb-0"
-          footer={
-            <Button type="submit" variant="outline" disabled={idle} isLoading={limits.isPending}>
-              {DASHBOARD_SERVER_LIMITS_SAVE}
-            </Button>
-          }
-        >
-          {entries.map((entry) => {
-            const label = DASHBOARD_LIMIT_LABELS[entry.id] ?? entry.id
-            return (
-              <SettingsRow
-                key={entry.id}
-                label={label}
-                hint={DASHBOARD_SERVER_LIMIT_HINTS[entry.id]}
-                action={
-                  <Input
-                    inputMode="numeric"
-                    autoComplete="off"
-                    data-demo={`server-limit-${entry.id}`}
-                    aria-label={dashboardServerLimitLabel(label)}
-                    placeholder={DASHBOARD_SERVER_LIMIT_PLACEHOLDER}
-                    className="w-36"
-                    disabled={!owner}
-                    value={drafts[entry.id] ?? savedOf(entry)}
-                    onChange={(event) =>
-                      setDrafts({
-                        ...drafts,
-                        [entry.id]: event.target.value
-                          .replace(DASHBOARD_SERVER_NOT_DIGIT, '')
-                          .slice(0, DASHBOARD_SERVER_LIMIT_DIGITS),
-                      })
-                    }
-                  />
-                }
-              />
-            )
-          })}
-        </SettingsSection>
-      </form>
+      <DashboardServerLimits
+        entries={entries}
+        valueOf={(entry) => drafts[entry.id] ?? savedOf(entry)}
+        disabled={!owner}
+        idle={idle}
+        busy={limits.isPending}
+        onChange={(id, value) => setDrafts({ ...drafts, [id]: value })}
+        onSubmit={save}
+      />
+      {inspected ? <DashboardServerSmtp smtp={inspected.smtp} /> : null}
     </>
   )
 }

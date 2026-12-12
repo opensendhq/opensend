@@ -1,6 +1,19 @@
-import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
-import { useDashboardExport } from '@/hooks/use-dashboard-export'
-import { studioExportPage } from '@/lib/dashboard-studio'
+import {
+  DASHBOARD_TEMPLATE_GALLERY_DESCRIPTION,
+  DASHBOARD_TEMPLATE_GALLERY_NAME,
+  DASHBOARD_TEMPLATE_GALLERY_SUBMIT,
+  DASHBOARD_TEMPLATE_GALLERY_TITLE,
+} from '@/constants/dashboard-starters'
+import {
+  DASHBOARD_TEMPLATES_DESCRIPTION,
+  DASHBOARD_TEMPLATES_SEARCH_LABEL,
+  DASHBOARD_TEMPLATES_SEARCH_PLACEHOLDER,
+} from '@/constants/dashboard-list-copy'
+import {
+  DASHBOARD_STUDIO_DUPLICATE,
+  DASHBOARD_TEMPLATE_DUPLICATED_TITLE,
+  DASHBOARD_TEMPLATE_DUPLICATE_FAILED_TITLE,
+} from '@/constants/dashboard-studio'
 import {
   DASHBOARD_FILTER_ALL,
   DASHBOARD_TEMPLATE_COLUMNS,
@@ -8,16 +21,10 @@ import {
   dashboardEmpty,
 } from '@/constants/dashboard-lists'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { DashboardStarterGallery } from '@/components/dashboard/dashboard-starter-gallery'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
-import { DashboardStarterGallery } from '@/components/dashboard/dashboard-starter-gallery'
-import {
-  DASHBOARD_TEMPLATE_GALLERY_DESCRIPTION,
-  DASHBOARD_TEMPLATE_GALLERY_NAME,
-  DASHBOARD_TEMPLATE_GALLERY_SUBMIT,
-  DASHBOARD_TEMPLATE_GALLERY_TITLE,
-} from '@/constants/dashboard-starters'
-import { templateFromChoice } from '@/lib/dashboard-starters'
+import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
 import { DashboardKeyAction } from '@/components/dashboard/dashboard-key-action'
 import { DASHBOARD_TEMPLATE_STATUSES } from '@repo/api/constants/dashboard-sets'
 import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
@@ -29,28 +36,23 @@ import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import { DashboardPager } from '@/components/dashboard/dashboard-pager'
 import { dashboardFilterOf, templateRowOf } from '@/lib/dashboard-rows'
 import { dashboardActionsColumn } from '@/constants/dashboard-columns'
-import { ShellPage } from '@repo/ui/components/shell/shell-page'
-import {
-  DASHBOARD_TEMPLATES_DESCRIPTION,
-  DASHBOARD_TEMPLATES_SEARCH_LABEL,
-  DASHBOARD_TEMPLATES_SEARCH_PLACEHOLDER,
-} from '@/constants/dashboard-list-copy'
 import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
+import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
+import { useDashboardExport } from '@/hooks/use-dashboard-export'
+import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import { CheckCircle, Copy, Trash } from '@phosphor-icons/react'
+import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
 import { SearchField } from '@repo/ui/components/search-field'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
-import { DataTable } from '@repo/ui/components/data-table'
-import { CheckCircle, Copy, Trash } from '@phosphor-icons/react'
-import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { templateFromChoice } from '@/lib/dashboard-starters'
 import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
+import { DataTable } from '@repo/ui/components/data-table'
+import { studioExportPage } from '@/lib/dashboard-studio'
+import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { valuesOf } from '@repo/api/constants/sets'
-import { toast } from '@repo/ui/lib/toast'
 import { useEffect, useState } from 'react'
+import { toast } from '@repo/ui/lib/toast'
 import { useNavigate } from 'react-router'
-import {
-  DASHBOARD_STUDIO_DUPLICATE,
-  DASHBOARD_TEMPLATE_DUPLICATED_TITLE,
-  DASHBOARD_TEMPLATE_DUPLICATE_FAILED_TITLE,
-} from '@/constants/dashboard-studio'
 
 export function DashboardTemplates() {
   const api = useDashboard()
@@ -59,7 +61,11 @@ export function DashboardTemplates() {
   const [made, setMade] = useState<string | null>(null)
   const { creating, setCreating } = useDesignSystemCreate()
   const paging = useDashboardList()
-  const [status, setStatus] = useState(DASHBOARD_FILTER_ALL)
+  const [status, setStatus] = useDashboardFilter(
+    DASHBOARD_LIST_PARAMS.STATUS,
+    DASHBOARD_FILTER_ALL,
+    DASHBOARD_TEMPLATE_STATUS_FILTERS.map((option) => option.value),
+  )
   const [removing, setRemoving] = useState<DashboardTemplate | null>(null)
   const list = useQuery(
     api.templates.list.queryOptions(

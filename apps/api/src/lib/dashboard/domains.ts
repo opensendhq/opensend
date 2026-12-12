@@ -10,6 +10,7 @@ import {
   DASHBOARD_REFUSALS,
   DASHBOARD_REGIONS,
   DASHBOARD_SCOPES,
+  DASHBOARD_WEBHOOK_EVENTS,
 } from '#api/constants/dashboard-sets'
 import {
   DASHBOARD_DNS_PRIORITY,
@@ -38,6 +39,8 @@ import { byId, domainView, listOf, pageInput, removedView } from '#api/lib/dashb
 import { isoOf, pageOf, removedOf } from '#api/lib/dashboard/page'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { refuseWhenFull } from '#api/lib/dashboard/workspace'
+import { tellerOf, told } from '#api/lib/dashboard/teller'
+import type { DashboardTeller } from '#api/types/interfaces/dashboard-teller'
 import { notFound, refused } from '#api/lib/dashboard/errors'
 import { API_PATHS } from '#api/constants/api-paths'
 import { z } from 'zod'
@@ -83,6 +86,34 @@ export const domainLinkedTo = (
           },
         ]
       : row.events,
+  }
+}
+
+const toldOf = (row: DashboardDomainRow): string =>
+  JSON.stringify({ ...domainViewOf(row), events: null })
+
+export const domainTold = async (
+  teller: DashboardTeller | null,
+  before: DashboardDomainRow | null,
+  after: DashboardDomainRow | null,
+): Promise<void> => {
+  if (!teller) return
+  if (!before && after) {
+    await told(teller, after.workspaceId, [
+      { type: DASHBOARD_WEBHOOK_EVENTS.DOMAIN_CREATED, data: { ...domainViewOf(after) } },
+    ])
+    return
+  }
+  if (before && !after) {
+    await told(teller, before.workspaceId, [
+      { type: DASHBOARD_WEBHOOK_EVENTS.DOMAIN_DELETED, data: { ...domainViewOf(before) } },
+    ])
+    return
+  }
+  if (before && after && toldOf(before) !== toldOf(after)) {
+    await told(teller, after.workspaceId, [
+      { type: DASHBOARD_WEBHOOK_EVENTS.DOMAIN_UPDATED, data: { ...domainViewOf(after) } },
+    ])
   }
 }
 
@@ -153,12 +184,12 @@ export const createDomain = async (
     ],
   }
   const linked = await context.ports.domains?.add(row)
-  return domainViewOf(
-    await context.store.put(
-      DASHBOARD_COLLECTIONS.DOMAINS,
-      linked ? domainLinkedTo(row, linked, now) : row,
-    ),
+  const saved = await context.store.put(
+    DASHBOARD_COLLECTIONS.DOMAINS,
+    linked ? domainLinkedTo(row, linked, now) : row,
   )
+  await domainTold(tellerOf(context), null, saved)
+  return domainViewOf(saved)
 }
 
 const published = (expected: string, answers: string[]): boolean => {
@@ -191,12 +222,12 @@ export const verifyDomain = async (context: DashboardContext, input: DashboardId
   const row = await domainOf(context, input.id)
   if (context.ports.domains) {
     const linked = await context.ports.domains.check(row)
-    return domainViewOf(
-      await context.store.put(
-        DASHBOARD_COLLECTIONS.DOMAINS,
-        domainLinkedTo(row, linked, context.ports.now()),
-      ),
+    const checked = await context.store.put(
+      DASHBOARD_COLLECTIONS.DOMAINS,
+      domainLinkedTo(row, linked, context.ports.now()),
     )
+    await domainTold(tellerOf(context), row, checked)
+    return domainViewOf(checked)
   }
   if (row.records.length === 0) throw refused(DASHBOARD_REFUSALS.DOMAIN_NO_PROVIDER)
   const records = await Promise.all(
@@ -205,24 +236,24 @@ export const verifyDomain = async (context: DashboardContext, input: DashboardId
   const verified = records.every((record) => record.status === DASHBOARD_DOMAIN_STATUSES.VERIFIED)
   const status = verified ? DASHBOARD_DOMAIN_STATUSES.VERIFIED : DASHBOARD_DOMAIN_STATUSES.PENDING
   const now = context.ports.now()
-  return domainViewOf(
-    await context.store.put(DASHBOARD_COLLECTIONS.DOMAINS, {
-      ...row,
-      updatedAt: now,
-      status,
-      records,
-      events: [
-        ...row.events,
-        {
-          id: `${DASHBOARD_EVENT_ID_PREFIX}_${now}`,
-          title: verified ? DASHBOARD_DOMAIN_VERIFIED_TITLE : DASHBOARD_DOMAIN_PENDING_TITLE,
-          at: now,
-          status,
-          detail: '',
-        },
-      ],
-    }),
-  )
+  const checked = await context.store.put(DASHBOARD_COLLECTIONS.DOMAINS, {
+    ...row,
+    updatedAt: now,
+    status,
+    records,
+    events: [
+      ...row.events,
+      {
+        id: `${DASHBOARD_EVENT_ID_PREFIX}_${now}`,
+        title: verified ? DASHBOARD_DOMAIN_VERIFIED_TITLE : DASHBOARD_DOMAIN_PENDING_TITLE,
+        at: now,
+        status,
+        detail: '',
+      },
+    ],
+  })
+  await domainTold(tellerOf(context), row, checked)
+  return domainViewOf(checked)
 }
 
 export const domainUpdateInput = byId.extend({
@@ -241,20 +272,21 @@ export const updateDomain = async (
   input: z.output<typeof domainUpdateInput>,
 ) => {
   const row = await domainOf(context, input.id)
-  return domainViewOf(
-    await context.store.put(DASHBOARD_COLLECTIONS.DOMAINS, {
-      ...row,
-      updatedAt: context.ports.now(),
-      openTracking: input.openTracking ?? row.openTracking,
-      clickTracking: input.clickTracking ?? row.clickTracking,
-    }),
-  )
+  const saved = await context.store.put(DASHBOARD_COLLECTIONS.DOMAINS, {
+    ...row,
+    updatedAt: context.ports.now(),
+    openTracking: input.openTracking ?? row.openTracking,
+    clickTracking: input.clickTracking ?? row.clickTracking,
+  })
+  await domainTold(tellerOf(context), row, saved)
+  return domainViewOf(saved)
 }
 
 export const removeDomain = async (context: DashboardContext, input: DashboardIdInput) => {
   const row = await domainOf(context, input.id)
   await context.ports.domains?.remove(row)
   await context.store.remove(DASHBOARD_COLLECTIONS.DOMAINS, row.workspaceId, row.id)
+  await domainTold(tellerOf(context), row, null)
   return removedOf(DASHBOARD_OBJECTS.DOMAIN, row.id)
 }
 

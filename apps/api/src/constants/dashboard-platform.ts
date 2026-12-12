@@ -42,11 +42,18 @@ export const DASHBOARD_PLATFORM_KEY_SCOPES: ApiScope[] = [
   'settings:write',
 ]
 
+export const DASHBOARD_PLATFORM_STATISTICS_SCOPE: ApiScope = 'emails:read'
+
 export const DASHBOARD_PLATFORM_OWNER_SCOPES: ApiScope[] = [
   'account:write',
   'keys:manage',
   ...DASHBOARD_PLATFORM_KEY_SCOPES,
+  DASHBOARD_PLATFORM_STATISTICS_SCOPE,
 ]
+
+export const DASHBOARD_PLATFORM_MISSING_SCOPE: string = 'insufficient_scope'
+
+export const DASHBOARD_PLATFORM_FORBIDDEN_STATUS: number = 403
 
 export const DASHBOARD_PLATFORM_RETRY_POLICY: WebhookRetryPolicy = 'extended'
 
@@ -93,6 +100,7 @@ export const DASHBOARD_PLATFORM_EVENTS: DashboardPlatformEvents = {
   DOMAIN_VERIFIED: 'domain.verified',
   DOMAIN_SENDING_CHANGED: 'domain.sending_changed',
   EMAIL_ROUTED: 'email.routed',
+  SUPPRESSION_ADDED: 'suppression.added',
 }
 
 export const DASHBOARD_PLATFORM_EVENT_STATUSES: Record<string, DashboardEmailStatus> = {
@@ -114,6 +122,8 @@ export const DASHBOARD_PLATFORM_EVENT_METRICS: Record<string, keyof DashboardMet
   [DASHBOARD_PLATFORM_EVENTS.EMAIL_OPENED]: 'opened',
   [DASHBOARD_PLATFORM_EVENTS.EMAIL_CLICKED]: 'clicked',
 }
+
+export const DASHBOARD_SUPPRESSION_LOOKUP_MAX: number = 10
 
 export const DASHBOARD_PLATFORM_DOMAIN_EVENTS: readonly string[] = [
   DASHBOARD_PLATFORM_EVENTS.DOMAIN_VERIFIED,

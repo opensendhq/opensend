@@ -251,7 +251,6 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
             lede: () => m['homepage.pages.smtpLede'](),
             icon: Plugs,
             to: feature('smtp'),
-            soon: true,
           },
         ],
       },

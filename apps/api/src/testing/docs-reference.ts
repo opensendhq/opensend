@@ -37,9 +37,22 @@ const snippetsRead = (): DashboardDocsSnippets => {
     sendTemplate: read(DASHBOARD_DOCS_SNIPPET_FILES.sendTemplate),
     templateDesign: read(DASHBOARD_DOCS_SNIPPET_FILES.templateDesign),
     templateStarter: read(DASHBOARD_DOCS_SNIPPET_FILES.templateStarter),
+    broadcastStarter: read(DASHBOARD_DOCS_SNIPPET_FILES.broadcastStarter),
     cliCommands: read(DASHBOARD_DOCS_SNIPPET_FILES.cliCommands),
     mcpCall: read(DASHBOARD_DOCS_SNIPPET_FILES.mcpCall),
     mcpCheck: read(DASHBOARD_DOCS_SNIPPET_FILES.mcpCheck),
+    pythonSetup: read(DASHBOARD_DOCS_SNIPPET_FILES.pythonSetup),
+    pythonOptions: read(DASHBOARD_DOCS_SNIPPET_FILES.pythonOptions),
+    pythonFirstEmail: read(DASHBOARD_DOCS_SNIPPET_FILES.pythonFirstEmail),
+    pythonCalls: read(DASHBOARD_DOCS_SNIPPET_FILES.pythonCalls),
+    pythonErrors: read(DASHBOARD_DOCS_SNIPPET_FILES.pythonErrors),
+    pythonWebhook: read(DASHBOARD_DOCS_SNIPPET_FILES.pythonWebhook),
+    rubySetup: read(DASHBOARD_DOCS_SNIPPET_FILES.rubySetup),
+    rubyOptions: read(DASHBOARD_DOCS_SNIPPET_FILES.rubyOptions),
+    rubyFirstEmail: read(DASHBOARD_DOCS_SNIPPET_FILES.rubyFirstEmail),
+    rubyCalls: read(DASHBOARD_DOCS_SNIPPET_FILES.rubyCalls),
+    rubyErrors: read(DASHBOARD_DOCS_SNIPPET_FILES.rubyErrors),
+    rubyWebhook: read(DASHBOARD_DOCS_SNIPPET_FILES.rubyWebhook),
   }
 }
 

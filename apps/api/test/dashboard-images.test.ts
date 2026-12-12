@@ -347,6 +347,7 @@ describe('where the copies are kept', () => {
       delete: async (keys) => {
         calls.push(['delete', keys.length])
       },
+      list: async () => ({ objects: [], truncated: false }),
     }
     const files = bucketFiles(bucket)
     await files.put('img_1.png', fakeImageBytes(), 'image/png')
@@ -364,7 +365,12 @@ describe('where the copies are kept', () => {
   })
 
   test('is the bucket when one is bound, nothing with a database and no bucket, and memory without either', () => {
-    const bucket: DashboardBucket = { put: async () => null, get: async () => null, delete: async () => {} }
+    const bucket: DashboardBucket = {
+      put: async () => null,
+      get: async () => null,
+      delete: async () => {},
+      list: async () => ({ objects: [], truncated: false }),
+    }
     expect(dashboardFilesFor({ FILES: bucket, DB: sqliteD1() })).not.toBeNull()
     expect(dashboardFilesFor({ DB: sqliteD1() })).toBeNull()
     const memory = dashboardFilesFor({})
@@ -435,7 +441,7 @@ describe('the migration that brings image hosting', () => {
     const db = sqliteD1()
     const plan = db.raw
       .query(
-        "EXPLAIN QUERY PLAN SELECT rowid FROM dashboard_rows WHERE collection IN ('automation_states', 'automation_runs', 'usage_reports', 'imports', 'images', 'sandbox_runs', 'notices') AND collection = ? AND json_extract(data, '$.dueAt') <= ? ORDER BY json_extract(data, '$.dueAt') ASC LIMIT ?",
+        "EXPLAIN QUERY PLAN SELECT rowid FROM dashboard_rows WHERE collection IN ('automation_states', 'automation_runs', 'usage_reports', 'imports', 'images', 'sandbox_runs', 'notices', 'inbound') AND collection = ? AND json_extract(data, '$.dueAt') <= ? ORDER BY json_extract(data, '$.dueAt') ASC LIMIT ?",
       )
       .all('images', 5, 10) as { detail: string }[]
     expect(plan.map((step) => step.detail).join(' ')).toContain('dashboard_rows_due')

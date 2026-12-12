@@ -2,6 +2,7 @@ import { DASHBOARD_AUTH_ON } from '@repo/api/constants/dashboard'
 import { instanceHosted } from '@repo/api/lib/dashboard/instance'
 import { sqliteDatabaseOver } from '@repo/api/lib/dashboard/sqlite-database'
 import type { DashboardEnv } from '@repo/api/types/interfaces/dashboard'
+import type { DashboardSmtpHost } from '@repo/api/types/interfaces/dashboard-host'
 import { join } from 'node:path'
 import { SERVER_FILES_DIR, SERVER_HOST_IDLE } from '#server/constants/server'
 import { folderBucket } from '#server/lib/bucket'
@@ -9,7 +10,10 @@ import { applyMigrations, migrationsFolder, openServerDatabase } from '#server/l
 import type { ServerInstance, ServerSettings } from '#server/types/interfaces/server'
 import type { ServerHostFacts } from '#server/types/types/server'
 
-export const openInstance = (settings: ServerSettings): ServerInstance => {
+export const openInstance = (
+  settings: ServerSettings,
+  smtp: DashboardSmtpHost | null = null,
+): ServerInstance => {
   const db = openServerDatabase(settings.dataDir)
   try {
     const migrations = applyMigrations(db.raw, migrationsFolder())
@@ -31,6 +35,7 @@ export const openInstance = (settings: ServerSettings): ServerInstance => {
       instanceHosted(env, {
         setupCode: settings.setupCode,
         platformUrl: settings.passed.NEXTMAIL_API_URL ?? null,
+        smtp,
         ...host,
       })
       return env

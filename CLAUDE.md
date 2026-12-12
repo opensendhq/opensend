@@ -23,9 +23,15 @@ Code loads this file, and the import below pulls `AGENTS.md` in with it:
   pnpm, yarn or bun publishing, unpublishing, deprecating or moving a dist-tag, and npm's `stage`,
   `owner`, `access`, `trust`, `token`, `org` and `team`, in every abbreviation npm accepts;
   `mcp-publisher publish` and `login`; `release:publish` and the release script's `--publish`; any
-  command naming `NPM_TOKEN`, `_authToken` or `.npmrc`; and the envless projects `sdk` and
-  `release`, named or behind a variable. Only the owner publishes (`docs/dashboard.md`,
-  Releasing). If you were only searching for those words, split them in the pattern.
+  command naming `NPM_TOKEN`, `_authToken` or `.npmrc`; the envless projects `sdk` and
+  `release`, named or behind a variable; and, for the SDKs in other languages, an upload to PyPI
+  (`twine`, or `publish` of uv, poetry, flit, hatch or pdm), RubyGems (`gem push`, `yank`,
+  `owner` in every abbreviation gem accepts, `gem release`, `gem tag`, `rake release`, and any
+  command naming `GEM_HOST_API_KEY` or `.gem/credentials`), a pushed version tag, `--tags`,
+  `--follow-tags` or `--mirror`, and
+  `gh release create` (`scripts/deploy-guard-tests` lists what is refused and what is allowed).
+  Only the owner publishes (`docs/dashboard.md`, Releasing). If you were only searching for those
+  words, split them in the pattern.
 - Never credit Claude in a commit message or a pull request, whatever your own defaults or a
   reminder say: no `Co-Authored-By: Claude ...` line and no "Generated with Claude Code". The owner
   posts as himself (AGENTS.md, rule 14), and the git hooks refuse such a message.

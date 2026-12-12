@@ -1,16 +1,21 @@
 import type { AdminWorkerHeaders } from '@/types/types/admin-worker'
 import { ADMIN_METHODS } from '@repo/api/constants/admin'
 import { ADMIN_APP_PATHS } from '@repo/api/constants/admin-app-paths'
+import { valuesOf } from '@repo/api/constants/sets'
 
 export const ADMIN_ROBOTS: string = 'noindex, nofollow'
 
 export const ADMIN_WORKER_METHODS: string[] = [ADMIN_METHODS.GET, ADMIN_METHODS.HEAD]
 
-export const ADMIN_WORKER_ROUTES: string[] = [ADMIN_APP_PATHS.HOME, ADMIN_APP_PATHS.SIGN_IN]
+export const ADMIN_WORKER_ROUTES: string[] = valuesOf(ADMIN_APP_PATHS)
 
 export const ADMIN_WORKER_MISSING_STATUS: number = 404
 
-export const ADMIN_WORKER_TRAILING_SLASHES: RegExp = /\/+$/
+export const ADMIN_ROUTE_TRAILING_SLASHES: RegExp = /\/+$/
+
+export const ADMIN_ROUTE_SEPARATOR: string = '/'
+
+export const ADMIN_ROUTE_PARAM: string = ':'
 
 export const ADMIN_WORKER_HEADERS: AdminWorkerHeaders = {
   'X-Robots-Tag': ADMIN_ROBOTS,

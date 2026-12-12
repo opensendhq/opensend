@@ -3,7 +3,12 @@ import {
   DASHBOARD_JSON_TYPE,
   DASHBOARD_USER_AGENT_HEADER,
 } from '#api/constants/dashboard'
-import { DASHBOARD_WEBHOOK_EVENTS } from '#api/constants/dashboard-sets'
+import { DASHBOARD_RUN_STATUSES } from '#api/constants/dashboard-automations'
+import {
+  DASHBOARD_CONTACT_STATUSES,
+  DASHBOARD_OBJECTS,
+  DASHBOARD_WEBHOOK_EVENTS,
+} from '#api/constants/dashboard-sets'
 import { PRODUCT_NAME, PRODUCT_SLUG } from '#api/constants/product-config'
 import type { DashboardWebhookEvent } from '#api/types/types/dashboard-sets'
 
@@ -65,6 +70,148 @@ export const DASHBOARD_WEBHOOK_SAMPLE: Record<string, unknown> = {
   to: ['ada@example.com'],
   subject: 'A test event',
   test: true,
+}
+
+export const DASHBOARD_WEBHOOK_CONTACT_EVENTS: readonly DashboardWebhookEvent[] = [
+  DASHBOARD_WEBHOOK_EVENTS.CONTACT_CREATED,
+  DASHBOARD_WEBHOOK_EVENTS.CONTACT_UPDATED,
+  DASHBOARD_WEBHOOK_EVENTS.CONTACT_DELETED,
+]
+
+export const DASHBOARD_WEBHOOK_TOPIC_EVENTS: readonly DashboardWebhookEvent[] = [
+  DASHBOARD_WEBHOOK_EVENTS.TOPIC_CREATED,
+  DASHBOARD_WEBHOOK_EVENTS.TOPIC_UPDATED,
+  DASHBOARD_WEBHOOK_EVENTS.TOPIC_DELETED,
+]
+
+export const DASHBOARD_WEBHOOK_DOMAIN_EVENTS: readonly DashboardWebhookEvent[] = [
+  DASHBOARD_WEBHOOK_EVENTS.DOMAIN_CREATED,
+  DASHBOARD_WEBHOOK_EVENTS.DOMAIN_UPDATED,
+  DASHBOARD_WEBHOOK_EVENTS.DOMAIN_DELETED,
+]
+
+export const DASHBOARD_WEBHOOK_SUPPRESSION_EVENTS: readonly DashboardWebhookEvent[] = [
+  DASHBOARD_WEBHOOK_EVENTS.SUPPRESSION_ADDED,
+  DASHBOARD_WEBHOOK_EVENTS.SUPPRESSION_REMOVED,
+]
+
+export const DASHBOARD_WEBHOOK_SAMPLE_TIME: string = '2026-12-12T09:00:00.000Z'
+
+export const DASHBOARD_WEBHOOK_CONTACT_SAMPLE: Record<string, unknown> = {
+  object: DASHBOARD_OBJECTS.CONTACT,
+  id: 'con_test',
+  email: 'ada@example.com',
+  firstName: 'Ada',
+  lastName: 'Lovelace',
+  status: DASHBOARD_CONTACT_STATUSES.SUBSCRIBED,
+  unsubscribedAt: null,
+  unsubscribeReason: null,
+  properties: { plan: 'pro' },
+  audienceIds: ['aud_test'],
+  topics: {},
+  createdAt: DASHBOARD_WEBHOOK_SAMPLE_TIME,
+  updatedAt: DASHBOARD_WEBHOOK_SAMPLE_TIME,
+  test: true,
+}
+
+export const DASHBOARD_WEBHOOK_TOPICS_SAMPLE: Record<string, unknown> = {
+  id: 'con_test',
+  email: 'ada@example.com',
+  topics: [{ id: 'top_test', subscription: 'opt_out' }],
+  test: true,
+}
+
+export const DASHBOARD_WEBHOOK_TOPIC_SAMPLE: Record<string, unknown> = {
+  object: DASHBOARD_OBJECTS.TOPIC,
+  id: 'top_test',
+  name: 'Product news',
+  description: 'What is new, once a month.',
+  defaultSubscription: 'opt_in',
+  visibility: 'public',
+  subscription: null,
+  createdAt: DASHBOARD_WEBHOOK_SAMPLE_TIME,
+  updatedAt: DASHBOARD_WEBHOOK_SAMPLE_TIME,
+  test: true,
+}
+
+export const DASHBOARD_WEBHOOK_RUN_SAMPLE: Record<string, unknown> = {
+  automationId: 'auto_test',
+  automation: 'Welcome',
+  runId: 'run_test',
+  email: 'ada@example.com',
+  contactId: 'con_test',
+  source: 'user.signed_up',
+  status: DASHBOARD_RUN_STATUSES.RUNNING,
+  reason: null,
+  test: true,
+}
+
+export const DASHBOARD_WEBHOOK_STEP_SAMPLE: Record<string, unknown> = {
+  automationId: 'auto_test',
+  automation: 'Welcome',
+  runId: 'run_test',
+  stepId: 'tell_crm',
+  step: 'Tell the CRM',
+  email: 'ada@example.com',
+  contactId: 'con_test',
+  source: 'user.signed_up',
+  data: { plan: 'pro' },
+  test: true,
+}
+
+export const DASHBOARD_WEBHOOK_DOMAIN_SAMPLE: Record<string, unknown> = {
+  object: DASHBOARD_OBJECTS.DOMAIN,
+  id: 'dom_test',
+  name: 'mail.example.com',
+  status: 'verified',
+  region: 'eu-west-1',
+  openTracking: true,
+  clickTracking: false,
+  records: [
+    {
+      id: 'dkim',
+      type: 'TXT',
+      host: 'resend._domainkey.mail',
+      value: 'p=MIGfMA0GCSqGSIb3DQEB',
+      priority: null,
+      ttl: 'Auto',
+      status: 'verified',
+    },
+  ],
+  events: [],
+  createdAt: DASHBOARD_WEBHOOK_SAMPLE_TIME,
+  test: true,
+}
+
+export const DASHBOARD_WEBHOOK_SUPPRESSION_SAMPLE: Record<string, unknown> = {
+  object: DASHBOARD_OBJECTS.SUPPRESSION,
+  id: 'sup_test',
+  email: 'ada@example.com',
+  reason: 'bounce',
+  detail: 'The mailbox does not exist.',
+  removable: true,
+  createdAt: DASHBOARD_WEBHOOK_SAMPLE_TIME,
+  test: true,
+}
+
+export const DASHBOARD_WEBHOOK_SAMPLES: Partial<
+  Record<DashboardWebhookEvent, Record<string, unknown>>
+> = {
+  [DASHBOARD_WEBHOOK_EVENTS.CONTACT_CREATED]: DASHBOARD_WEBHOOK_CONTACT_SAMPLE,
+  [DASHBOARD_WEBHOOK_EVENTS.CONTACT_UPDATED]: DASHBOARD_WEBHOOK_CONTACT_SAMPLE,
+  [DASHBOARD_WEBHOOK_EVENTS.CONTACT_DELETED]: DASHBOARD_WEBHOOK_CONTACT_SAMPLE,
+  [DASHBOARD_WEBHOOK_EVENTS.CONTACT_TOPICS_UPDATED]: DASHBOARD_WEBHOOK_TOPICS_SAMPLE,
+  [DASHBOARD_WEBHOOK_EVENTS.TOPIC_CREATED]: DASHBOARD_WEBHOOK_TOPIC_SAMPLE,
+  [DASHBOARD_WEBHOOK_EVENTS.TOPIC_UPDATED]: DASHBOARD_WEBHOOK_TOPIC_SAMPLE,
+  [DASHBOARD_WEBHOOK_EVENTS.TOPIC_DELETED]: DASHBOARD_WEBHOOK_TOPIC_SAMPLE,
+  [DASHBOARD_WEBHOOK_EVENTS.AUTOMATION_ENTERED]: DASHBOARD_WEBHOOK_RUN_SAMPLE,
+  [DASHBOARD_WEBHOOK_EVENTS.AUTOMATION_FINISHED]: DASHBOARD_WEBHOOK_RUN_SAMPLE,
+  [DASHBOARD_WEBHOOK_EVENTS.AUTOMATION_STEP]: DASHBOARD_WEBHOOK_STEP_SAMPLE,
+  [DASHBOARD_WEBHOOK_EVENTS.DOMAIN_CREATED]: DASHBOARD_WEBHOOK_DOMAIN_SAMPLE,
+  [DASHBOARD_WEBHOOK_EVENTS.DOMAIN_UPDATED]: DASHBOARD_WEBHOOK_DOMAIN_SAMPLE,
+  [DASHBOARD_WEBHOOK_EVENTS.DOMAIN_DELETED]: DASHBOARD_WEBHOOK_DOMAIN_SAMPLE,
+  [DASHBOARD_WEBHOOK_EVENTS.SUPPRESSION_ADDED]: DASHBOARD_WEBHOOK_SUPPRESSION_SAMPLE,
+  [DASHBOARD_WEBHOOK_EVENTS.SUPPRESSION_REMOVED]: DASHBOARD_WEBHOOK_SUPPRESSION_SAMPLE,
 }
 
 export const DASHBOARD_WEBHOOK_PROTOCOL: string = 'https:'

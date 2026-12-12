@@ -37,6 +37,7 @@ import {
   DASHBOARD_EDITOR_TABS_LABEL,
   editorCompletedDetail,
   editorSentDetail,
+  editorBackfillProgress,
 } from '@/constants/dashboard-automation-editor-copy'
 import { dashboardGoKeys } from '@/constants/dashboard-commands'
 import {
@@ -51,11 +52,12 @@ import { dashboardAgo } from '@/lib/dashboard-format'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { designSystemPercent } from '@/lib/design-system-metrics'
 import type { DashboardAutomationScreenProps } from '@/types/interfaces/dashboard-automation-editor'
-import { Warning } from '@phosphor-icons/react'
+import { UsersThree, Warning } from '@phosphor-icons/react'
 import { DASHBOARD_NAME_MAX } from '@repo/api/constants/dashboard'
 import {
   DASHBOARD_AUTOMATION_PAUSE_REASONS,
   DASHBOARD_AUTOMATION_STATUSES,
+  DASHBOARD_BACKFILL_STATUSES,
 } from '@repo/api/constants/dashboard-automations'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { Badge } from '@repo/ui/components/badge'
@@ -186,6 +188,17 @@ export function DashboardAutomationScreen({ id }: DashboardAutomationScreenProps
           <div className={DASHBOARD_EDITOR_NOTICE_CLASS}>
             <Notice tone="warn" icon={Warning}>
               {data.pausedDetail || DASHBOARD_EDITOR_PAUSED_FALLBACK}
+            </Notice>
+          </div>
+        ) : null}
+        {data?.backfill?.status === DASHBOARD_BACKFILL_STATUSES.RUNNING ? (
+          <div className={DASHBOARD_EDITOR_NOTICE_CLASS}>
+            <Notice icon={UsersThree}>
+              {editorBackfillProgress(
+                data.backfill.checked,
+                data.backfill.total,
+                data.backfill.entered,
+              )}
             </Notice>
           </div>
         ) : null}

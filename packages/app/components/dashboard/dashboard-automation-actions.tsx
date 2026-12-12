@@ -1,6 +1,7 @@
 import { DashboardAutomationPauseDialog } from '@/components/dashboard/dashboard-automation-pause-dialog'
 import { DashboardAutomationTestDialog } from '@/components/dashboard/dashboard-automation-test-dialog'
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
+import { DashboardAutomationVersions } from '@/components/dashboard/dashboard-automation-versions'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import {
@@ -38,6 +39,19 @@ import {
   DASHBOARD_EDITOR_ENROLLED_TITLE,
   DASHBOARD_EDITOR_ENROLL_FAILED_TITLE,
   DASHBOARD_EDITOR_MORE_LABEL,
+  DASHBOARD_EDITOR_MORE_VERSIONS,
+  DASHBOARD_EDITOR_BACKFILL_DESCRIPTION,
+  DASHBOARD_EDITOR_BACKFILL_FAILED_TITLE,
+  DASHBOARD_EDITOR_BACKFILL_NONE,
+  DASHBOARD_EDITOR_BACKFILL_RUNNING_REASON,
+  DASHBOARD_EDITOR_BACKFILL_STARTED_DETAIL,
+  DASHBOARD_EDITOR_BACKFILL_STARTED_TITLE,
+  DASHBOARD_EDITOR_BACKFILL_SUBMIT,
+  DASHBOARD_EDITOR_BACKFILL_TITLE,
+  DASHBOARD_EDITOR_MORE_BACKFILL,
+  DASHBOARD_EDITOR_RESTORED_TITLE,
+  DASHBOARD_EDITOR_RESTORE_FAILED_TITLE,
+  editorRestoredDetail,
   DASHBOARD_EDITOR_PAUSED_TITLE,
   DASHBOARD_EDITOR_PAUSE_FAILED_TITLE,
   DASHBOARD_EDITOR_PUBLISHED_TITLE,
@@ -58,6 +72,7 @@ import { editorDataOf, editorStepTitle } from '@/lib/dashboard-automation-editor
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import type { DashboardAutomationActionsProps } from '@/types/interfaces/dashboard-automation-editor'
 import {
+  ClockCounterClockwise,
   CloudArrowUp,
   Copy,
   Flask,
@@ -65,8 +80,14 @@ import {
   Play,
   Trash,
   UserCirclePlus,
+  UsersThree,
 } from '@phosphor-icons/react'
-import { DASHBOARD_AUTOMATION_STATUSES } from '@repo/api/constants/dashboard-automations'
+import {
+  DASHBOARD_AUTOMATION_STATUSES,
+  DASHBOARD_AUTOMATION_TRIGGER_KINDS,
+  DASHBOARD_BACKFILL_EVENTS,
+  DASHBOARD_BACKFILL_STATUSES,
+} from '@repo/api/constants/dashboard-automations'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { Button } from '@repo/ui/components/button'
 import { DropdownMenuSeparator } from '@repo/ui/components/dropdown-menu'
@@ -95,6 +116,8 @@ export function DashboardAutomationActions({
   const [pausing, setPausing] = useState(false)
   const [enrolling, setEnrolling] = useState(false)
   const [removing, setRemoving] = useState(false)
+  const [history, setHistory] = useState(false)
+  const [filling, setFilling] = useState(false)
   const [working, setWorking] = useState(false)
   const id = automation.id
   const steps = editor.draft?.steps ?? automation.steps
@@ -105,6 +128,16 @@ export function DashboardAutomationActions({
   const owner = steps.find((step) => step.id === blocking?.step)
   const unchanged =
     automation.version > 0 && !automation.changed && editor.save === SAVE_INDICATOR_STATES.SAVED
+  const qualifies =
+    automation.trigger.kind === DASHBOARD_AUTOMATION_TRIGGER_KINDS.EVENT &&
+    DASHBOARD_BACKFILL_EVENTS.includes(automation.trigger.event ?? '')
+  const backfillReason = !(active && automation.version > 0)
+    ? DASHBOARD_EDITOR_ENROLL_OFF
+    : !qualifies
+      ? DASHBOARD_EDITOR_BACKFILL_NONE
+      : automation.backfill?.status === DASHBOARD_BACKFILL_STATUSES.RUNNING
+        ? DASHBOARD_EDITOR_BACKFILL_RUNNING_REASON
+        : null
   const lists = () => {
     void queryClient.invalidateQueries(api.automations.list.queryFilter())
   }
@@ -169,6 +202,30 @@ export function DashboardAutomationActions({
         })
       },
       onError: dashboardFailed(DASHBOARD_EDITOR_ENROLL_FAILED_TITLE),
+    }),
+  )
+  const backfill = useMutation(
+    api.automations.backfill.mutationOptions({
+      onSuccess: (answer) => {
+        store(answer)
+        toast.success(DASHBOARD_EDITOR_BACKFILL_STARTED_TITLE, {
+          description: DASHBOARD_EDITOR_BACKFILL_STARTED_DETAIL,
+        })
+      },
+      onError: dashboardFailed(DASHBOARD_EDITOR_BACKFILL_FAILED_TITLE),
+    }),
+  )
+  const restore = useMutation(
+    api.automations.restore.mutationOptions({
+      onSuccess: (answer, input) => {
+        store(answer)
+        setHistory(false)
+        void queryClient.invalidateQueries(api.automations.versions.queryFilter({ id }))
+        toast.success(DASHBOARD_EDITOR_RESTORED_TITLE, {
+          description: editorRestoredDetail(input.version),
+        })
+      },
+      onError: dashboardFailed(DASHBOARD_EDITOR_RESTORE_FAILED_TITLE),
     }),
   )
   const remove = useMutation(
@@ -290,6 +347,17 @@ export function DashboardAutomationActions({
           onSelect={() => setEnrolling(true)}
         />
         <MenuActionItem
+          icon={UsersThree}
+          label={DASHBOARD_EDITOR_MORE_BACKFILL}
+          reason={backfillReason}
+          onSelect={() => setFilling(true)}
+        />
+        <MenuActionItem
+          icon={ClockCounterClockwise}
+          label={DASHBOARD_EDITOR_MORE_VERSIONS}
+          onSelect={() => setHistory(true)}
+        />
+        <MenuActionItem
           icon={Copy}
           label={DASHBOARD_EDITOR_MORE_DUPLICATE}
           onSelect={() =>
@@ -335,6 +403,29 @@ export function DashboardAutomationActions({
           }
           await enroll.mutateAsync({ id, email: values.email, data })
         }}
+      />
+      <DashboardCreateDialog
+        open={filling}
+        onOpenChange={setFilling}
+        title={DASHBOARD_EDITOR_BACKFILL_TITLE}
+        description={DASHBOARD_EDITOR_BACKFILL_DESCRIPTION}
+        fields={[]}
+        submitLabel={DASHBOARD_EDITOR_BACKFILL_SUBMIT}
+        onCreate={() => backfill.mutateAsync({ id })}
+      />
+      <DashboardAutomationVersions
+        automationId={id}
+        name={automation.name}
+        steps={steps}
+        trigger={editor.draft?.trigger ?? automation.trigger}
+        open={history}
+        onOpenChange={setHistory}
+        busy={restore.isPending || working}
+        onRestore={(version) =>
+          void after(DASHBOARD_EDITOR_RESTORE_FAILED_TITLE, () =>
+            restore.mutateAsync({ id, version }),
+          )
+        }
       />
       <DashboardRemoveDialog
         open={removing}

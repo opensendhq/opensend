@@ -50,6 +50,12 @@ export type DashboardApiAutomationBranch = NonNullable<
   DashboardApiAutomationStep['branches']
 >[number]
 
+export type DashboardApiAutomationShare = NonNullable<DashboardApiAutomationStep['shares']>[number]
+
+export type DashboardApiAutomationVersion = DashboardOutputs['automations']['versions']['data'][number]
+
+export type DashboardApiAutomationVersionDetail = DashboardOutputs['automations']['version']
+
 export type DashboardApiRun = DashboardOutputs['runs']['get']
 
 export type DashboardApiRunSummary = DashboardOutputs['runs']['list']['data'][number]
@@ -82,11 +88,17 @@ export type DashboardApiSuppression = DashboardOutputs['suppressions']['list']['
 
 export type DashboardApiAskMessage = DashboardInputs['ask']['send']['messages'][number]
 
+export type DashboardApiAskRequest = DashboardInputs['ask']['send']
+
+export type DashboardApiAskReply = DashboardOutputs['ask']['send']
+
 export type DashboardApiChatEntry = DashboardInputs['ask']['save']['entries'][number]
 
 export type DashboardApiChatSummary = DashboardOutputs['ask']['chats']['data'][number]
 
 export type DashboardApiInboundSummary = DashboardOutputs['inbound']['list']['data'][number]
+
+export type DashboardApiInboundFile = DashboardOutputs['inbound']['get']['files'][number]
 
 export type DashboardApiMember = DashboardOutputs['members']['list']['data'][number]
 
@@ -97,6 +109,8 @@ export type DashboardApiServerLimits = NonNullable<DashboardInputs['server']['up
 export type DashboardApiServerSending = DashboardOutputs['server']['inspect']
 
 export type DashboardApiMetrics = DashboardOutputs['metrics']['get']
+
+export type DashboardApiStatistics = DashboardOutputs['metrics']['inspect']
 
 export type DashboardApiMethod = DashboardOutputs['methods']['list']['data'][number]
 

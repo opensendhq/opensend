@@ -256,7 +256,7 @@ const parsedUrl = (value: string): URL | null => {
   }
 }
 
-const designUrl = z
+export const designUrl = z
   .string()
   .trim()
   .min(1)

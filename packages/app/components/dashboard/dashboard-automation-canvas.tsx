@@ -56,6 +56,9 @@ export function DashboardAutomationCanvas({
   selection,
   focusToken,
   dragKind,
+  readOnly,
+  marks,
+  triggerText,
   onSelect,
   onInsert,
 }: DashboardAutomationCanvasProps) {
@@ -80,7 +83,9 @@ export function DashboardAutomationCanvas({
         return { ...frame, type: DASHBOARD_EDITOR_NODE_KINDS.MARKER, data }
       }
       const step = byId.get(node.id)
-      const mark = editorMarkOf(editorProblemsOf(problems, node.id))
+      const mark = marks
+        ? (marks[node.id] ?? editorMarkOf([]))
+        : editorMarkOf(editorProblemsOf(problems, node.id))
       const count = counts.get(node.id)
       const waiting = count?.here ?? 0
       const sent =
@@ -88,7 +93,9 @@ export function DashboardAutomationCanvas({
       const data: DashboardAutomationCardData = {
         icon: step ? DASHBOARD_EDITOR_STEP_LOOKS[step.kind].icon : Lightning,
         title: step ? editorStepTitle(step) : DASHBOARD_EDITOR_TRIGGER_TITLE,
-        summary: step ? automationStepText(step, names) : automationTriggerText(draft.trigger),
+        summary: step
+          ? automationStepText(step, names)
+          : (triggerText ?? automationTriggerText(draft.trigger)),
         tone: step ? DASHBOARD_EDITOR_STEP_LOOKS[step.kind].tone : FLOW_NODE_TONES.ACCENT,
         selected: selection === node.id,
         muted: graph.loose.has(node.id),
@@ -106,7 +113,7 @@ export function DashboardAutomationCanvas({
       }
       return { ...frame, type: DASHBOARD_EDITOR_NODE_KINDS.CARD, data }
     })
-  }, [graph, draft, problems, stats, names, selection, onSelect])
+  }, [graph, draft, problems, marks, triggerText, stats, names, selection, onSelect])
 
   const edges = useMemo<Edge<FlowAddEdgeData>[]>(() => {
     const byId = new Map(draft.steps.map((step) => [step.id, step]))
@@ -128,7 +135,7 @@ export function DashboardAutomationCanvas({
   const edgeScope = useMemo<FlowAddEdgeScopeValue>(
     () => ({
       addLabel: DASHBOARD_EDITOR_ADD_LABEL,
-      readOnly: false,
+      readOnly: Boolean(readOnly),
       dragging: dragKind !== null,
       accepts: (edgeId) => {
         const anchor = graph.anchors.get(edgeId)
@@ -159,7 +166,7 @@ export function DashboardAutomationCanvas({
         if (anchor && kind) onInsert(kind, anchor)
       },
     }),
-    [graph, draft.steps, dragKind, onInsert],
+    [graph, draft.steps, dragKind, readOnly, onInsert],
   )
 
   return (

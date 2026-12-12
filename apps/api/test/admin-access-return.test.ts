@@ -11,7 +11,7 @@ import { accessTeam } from '#api/testing/admin-world'
 const { API, PANEL } = ADMIN_WORLD
 
 const access = await accessTeam()
-const adminApp = adminGroupApp({ auth: () => null })
+const adminApp = adminGroupApp({ auth: () => null, ports: () => null })
 const HOME = `${PANEL}/`
 const RETURN = ADMIN_API_PATHS.ACCESS_RETURN
 const PARAM = ADMIN_ACCESS.RETURN_PARAM

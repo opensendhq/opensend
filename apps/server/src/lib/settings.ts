@@ -23,6 +23,7 @@ import {
   SERVER_SWITCHES,
 } from '#server/constants/server'
 import { proxyEntries, unreadProxies } from '#server/lib/proxies'
+import { readSmtpSettings } from '#server/lib/smtp-settings'
 import type { ServerSettingsResult } from '#server/types/interfaces/server'
 import type { ServerEnv } from '#server/types/types/server'
 
@@ -86,6 +87,9 @@ export const readServerSettings = (env: ServerEnv): ServerSettingsResult => {
     problems.push(SERVER_PROBLEMS.notProxies(SERVER_ENV.TRUSTED_PROXIES, unreadRanges))
   }
 
+  const smtp = readSmtpSettings(env)
+  problems.push(...smtp.problems)
+
   const passed: DashboardEnv = {}
   for (const name of SERVER_PASSED_ENV) {
     const value = text(name)
@@ -114,6 +118,7 @@ export const readServerSettings = (env: ServerEnv): ServerSettingsResult => {
       trustedProxies,
       passed,
       engineEnv,
+      smtp: smtp.settings,
     },
     problems,
   }

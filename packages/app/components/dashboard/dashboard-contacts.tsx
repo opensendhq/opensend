@@ -1,6 +1,3 @@
-import { DASHBOARD_EXPORT_CONTACTS } from '@/constants/dashboard-export'
-import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
-import { useDashboardExport } from '@/hooks/use-dashboard-export'
 import {
   DASHBOARD_PEOPLE_ANY_AUDIENCE,
   DASHBOARD_PEOPLE_AUDIENCES_LIMIT,
@@ -17,30 +14,35 @@ import {
   DASHBOARD_NO_MATCHES,
 } from '@/constants/dashboard-lists'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { DashboardContactSheet } from '@/components/dashboard/dashboard-contact-sheet'
+import { DashboardContactsImport } from '@/components/dashboard/dashboard-contacts-import'
+import { BellRinging, BellSlash, Plus, Trash, UploadSimple } from '@phosphor-icons/react'
+import { DASHBOARD_CONTACTS_IMPORT_LABEL } from '@/constants/dashboard-contacts-import'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
+import { DashboardContactSheet } from '@/components/dashboard/dashboard-contact-sheet'
 import { DashboardPeopleTabs } from '@/components/dashboard/dashboard-people-tabs'
+import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
 import { DASHBOARD_CONTACT_STATUSES } from '@repo/api/constants/dashboard-sets'
 import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
 import type { DashboardContact } from '@/types/interfaces/dashboard-lists'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
-import { BellRinging, BellSlash, Plus, Trash, UploadSimple } from '@phosphor-icons/react'
-import { DashboardContactsImport } from '@/components/dashboard/dashboard-contacts-import'
-import { DASHBOARD_CONTACTS_IMPORT_LABEL } from '@/constants/dashboard-contacts-import'
-import { MenuActionItem } from '@repo/ui/components/menu-action-item'
+import { DASHBOARD_EXPORT_CONTACTS } from '@/constants/dashboard-export'
 import { DashboardPager } from '@/components/dashboard/dashboard-pager'
 import { dashboardActionsColumn } from '@/constants/dashboard-columns'
 import { contactRowOf, dashboardFilterOf } from '@/lib/dashboard-rows'
+import { MenuActionItem } from '@repo/ui/components/menu-action-item'
 import { DASHBOARD_ACTION_KEYS } from '@/constants/dashboard-actions'
+import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
+import { useDashboardExport } from '@/hooks/use-dashboard-export'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import { ActionButton } from '@repo/ui/components/action-button'
+import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
 import { SearchField } from '@repo/ui/components/search-field'
-import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
+import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { DataTable } from '@repo/ui/components/data-table'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { valuesOf } from '@repo/api/constants/sets'
@@ -52,8 +54,15 @@ export function DashboardContacts() {
   const queryClient = useQueryClient()
   const { creating, setCreating } = useDesignSystemCreate()
   const rows = useDashboardList()
-  const [status, setStatus] = useState(DASHBOARD_FILTER_ALL)
-  const [audienceId, setAudienceId] = useState(DASHBOARD_FILTER_ALL)
+  const [status, setStatus] = useDashboardFilter(
+    DASHBOARD_LIST_PARAMS.STATUS,
+    DASHBOARD_FILTER_ALL,
+    DASHBOARD_CONTACT_STATUS_FILTERS.map((option) => option.value),
+  )
+  const [audienceId, setAudienceId] = useDashboardFilter(
+    DASHBOARD_LIST_PARAMS.AUDIENCE,
+    DASHBOARD_FILTER_ALL,
+  )
   const [opened, setOpened] = useState<string | null>(null)
   const [removing, setRemoving] = useState<DashboardContact | null>(null)
   const [importing, setImporting] = useState(false)

@@ -12,6 +12,7 @@ export const emailPlain = (): DashboardEmailExtras => ({
   attachments: [],
   scheduledAt: null,
   templateId: null,
+  topicId: null,
   automation: null,
 })
 

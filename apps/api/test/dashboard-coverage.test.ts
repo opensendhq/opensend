@@ -9,6 +9,9 @@ const WEB = resolve(dirname(fileURLToPath(import.meta.url)), '../../../packages/
 const CALL = /\bapi\.(\w+)\.(\w+)\.(?:queryOptions|mutationOptions|infiniteQueryOptions)\b/g
 const FOR_PROGRAMS = ['emails.batch', 'templates.edit']
 const FOR_PEOPLE = [
+  'account.edit',
+  'account.remove',
+  'account.verify',
   'workspace.create',
   'account.update',
   'workspace.close',

@@ -13,6 +13,7 @@ export const ConfirmDestructive = ({
   confirmWord,
   actionLabel,
   actionIcon: ActionIcon,
+  actionDemo,
   cancelLabel = m['common.actions.cancel'](),
   frameTitle = m['app.confirmDestructive.frameTitle'](),
   onConfirm,
@@ -38,6 +39,7 @@ export const ConfirmDestructive = ({
               type="button"
               variant="destructive"
               defaultAction
+              data-demo={actionDemo}
               onClick={onConfirm}
               disabled={busy || !armed || actionDisabled}
               isLoading={busy}

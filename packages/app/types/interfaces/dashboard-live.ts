@@ -84,6 +84,7 @@ export interface DashboardRemoveDialogProps {
   confirmWord?: string
   busy: boolean
   onConfirm: () => void
+  'data-demo'?: string
 }
 
 export interface DashboardApiKeyEnrollFieldsProps {
@@ -143,4 +144,11 @@ export interface DashboardUsageView {
   columns: ColumnPoint[]
   sent: number
   senders: DashboardSettingsUsageSender[]
+}
+
+export interface DashboardProfileEmailDialogProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  current: string
+  secondStep: boolean
 }

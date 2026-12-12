@@ -1,7 +1,11 @@
 export interface ReleaseOnlys {
   SDK: 'sdk'
   CLI: 'cli'
+  PYTHON: 'python'
+  RUBY: 'ruby'
 }
+
+export type ReleaseOnly = ReleaseOnlys[keyof ReleaseOnlys]
 
 export interface ReleaseTrack {
   code: string
@@ -12,6 +16,8 @@ export interface ReleaseTrack {
 export interface ReleaseState {
   sdk: ReleaseTrack
   cli: ReleaseTrack
+  python: ReleaseTrack
+  ruby: ReleaseTrack
   securityExpires: string
 }
 
@@ -25,4 +31,6 @@ export interface ReleaseStep {
 export interface ReleasePacked {
   sdk: string | null
   cli: string | null
+  python: string[]
+  ruby: string[]
 }

@@ -11,7 +11,7 @@ export type ServerSwitch = ServerSwitches[keyof ServerSwitches]
 
 export type ServerSending = ServerSendings[keyof ServerSendings]
 
-export type ServerHostFacts = Omit<DashboardHost, 'setupCode' | 'platformUrl'>
+export type ServerHostFacts = Omit<DashboardHost, 'setupCode' | 'platformUrl' | 'smtp'>
 
 export type ServerIpFamily = NonNullable<Parameters<BlockList['check']>[1]>
 

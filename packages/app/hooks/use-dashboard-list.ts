@@ -1,30 +1,36 @@
-import type { DashboardListState } from '@/types/interfaces/dashboard-live'
+import { DASHBOARD_LIST_OFFSET_MAX, DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
+import { useDashboardParams } from '@/hooks/use-dashboard-params'
 import { useDashboardSearch } from '@/hooks/use-dashboard-search'
+import { listPageOf, listPageSizeOf } from '@/lib/list-params'
+import type { DashboardListState } from '@/types/interfaces/dashboard-live'
 import { DEFAULT_PAGE_SIZE } from '@repo/ui/constants/lib'
-import type { PageSize } from '@repo/ui/types/types/lib'
-import { useState } from 'react'
 
 export function useDashboardList(): DashboardListState {
   const { query, setQuery, search } = useDashboardSearch()
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState<PageSize>(DEFAULT_PAGE_SIZE)
-
-  const first =
-    <Value>(set: (value: Value) => void) =>
-    (value: Value) => {
-      set(value)
-      setPage(1)
-    }
+  const { params, change } = useDashboardParams()
+  const page = listPageOf(params.get(DASHBOARD_LIST_PARAMS.PAGE), DASHBOARD_LIST_OFFSET_MAX)
+  const pageSize = listPageSizeOf(params.get(DASHBOARD_LIST_PARAMS.SIZE))
+  const setPage = (next: number): void =>
+    change({ [DASHBOARD_LIST_PARAMS.PAGE]: next > 1 ? String(next) : '' })
 
   return {
     query,
-    setQuery: first(setQuery),
+    setQuery,
     search,
     page,
     setPage,
     pageSize,
-    setPageSize: first(setPageSize),
+    setPageSize: (size) =>
+      change({
+        [DASHBOARD_LIST_PARAMS.SIZE]: size === DEFAULT_PAGE_SIZE ? '' : String(size),
+        [DASHBOARD_LIST_PARAMS.PAGE]: '',
+      }),
     window: { limit: pageSize, offset: (page - 1) * pageSize },
-    first,
+    first:
+      <Value>(set: (value: Value) => void) =>
+      (value: Value) => {
+        set(value)
+        setPage(1)
+      },
   }
 }

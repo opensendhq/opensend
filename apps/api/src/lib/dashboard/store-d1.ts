@@ -314,6 +314,13 @@ const rawStore = (db: DashboardSqlDatabase): DashboardStore => {
       const result = await db.prepare(DASHBOARD_SQL.REMOVE_WORKSPACE).bind(workspaceId).run()
       return changesOf(result)
     },
+    async removeMatching(collection: DashboardCollection, field: string, value: string) {
+      const result = await db
+        .prepare(`${DASHBOARD_SQL.REMOVE_MATCHING}json_extract(data, ${pathOf(field)}) = ?`)
+        .bind(collection, value)
+        .run()
+      return changesOf(result)
+    },
   }
 }
 
@@ -403,6 +410,10 @@ export const d1DashboardStore = (
     removeWorkspace: async (workspaceId) => {
       await prepared()
       return raw.removeWorkspace(workspaceId)
+    },
+    removeMatching: async (collection, field, value) => {
+      await prepared()
+      return raw.removeMatching(collection, field, value)
     },
   }
 }

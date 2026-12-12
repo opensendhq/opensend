@@ -1,21 +1,38 @@
 import {
+  FAKE_PLATFORM_ADDRESS,
   FAKE_PLATFORM_ALL,
+  FAKE_PLATFORM_ANALYTICS,
   FAKE_PLATFORM_BATCH,
   FAKE_PLATFORM_BEYOND_CALLER,
   FAKE_PLATFORM_CONTENT_SCOPE,
   FAKE_PLATFORM_MISSING_SCOPE,
   FAKE_PLATFORM_OK,
   FAKE_PLATFORM_ONE,
+  FAKE_PLATFORM_OWNER_KEY_ID,
   FAKE_PLATFORM_OWNER_WORKSPACE,
   FAKE_PLATFORM_PAGE,
+  FAKE_PLATFORM_PENDING,
+  FAKE_PLATFORM_QUEUED,
+  FAKE_PLATFORM_RECIPIENT_FIELDS,
+  FAKE_PLATFORM_SCHEDULED,
   FAKE_PLATFORM_SCOPES,
+  FAKE_PLATFORM_SELF,
+  FAKE_PLATFORM_SENDING,
   FAKE_PLATFORM_SIGN_USES,
+  FAKE_PLATFORM_SOURCE,
+  FAKE_PLATFORM_STREAM,
+  FAKE_PLATFORM_TAG_SEPARATOR,
+  FAKE_PLATFORM_TOP_SENDERS,
 } from '#api/constants/fake-platform'
 import { DASHBOARD_PLATFORM_OWNER_SCOPES } from '#api/constants/dashboard-platform'
+import { BUCKET_GRAIN_VALUES, RANGE_KEY_LENGTH } from '#api/constants/ranges'
+import { valuesOf } from '#api/constants/sets'
 import type {
   FakePlatform,
   FakePlatformCall,
+  FakePlatformCount,
   FakePlatformDomain,
+  FakePlatformRecipient,
   FakePlatformRefusal,
   FakePlatformState,
 } from '#api/types/interfaces/fake-platform'
@@ -28,6 +45,43 @@ const refusal = ({ status, code, message }: FakePlatformRefusal): Response =>
 
 const missing = (): Response =>
   refusal({ status: 404, code: 'not_found', message: 'There is no such thing here.' })
+
+const beyondCaller = (scope: string): Response =>
+  refusal({
+    status: 403,
+    code: FAKE_PLATFORM_BEYOND_CALLER,
+    message: `A key cannot give out the "${scope}" scope, because it does not hold it.`,
+  })
+
+const addressOf = (value: unknown): string => {
+  const text = String(value ?? '')
+  return (FAKE_PLATFORM_ADDRESS.exec(text)?.[1] ?? text).trim().toLowerCase()
+}
+
+const recipientsOf = (letter: Record<string, unknown>): string[] =>
+  FAKE_PLATFORM_RECIPIENT_FIELDS.flatMap((field) => {
+    const value = letter[field]
+    return (Array.isArray(value) ? value : value ? [value] : []).map(addressOf)
+  })
+
+const tagged = (tags: unknown, filter: string): boolean => {
+  const held = typeof tags === 'object' && tags !== null ? (tags as Record<string, unknown>) : {}
+  const at = filter.indexOf(FAKE_PLATFORM_TAG_SEPARATOR)
+  if (at < 0) return filter in held
+  const name = filter.slice(0, at)
+  return name in held && String(held[name]) === filter.slice(at + 1)
+}
+
+const counted = (labels: string[]): FakePlatformCount[] => {
+  const counts = new Map<string, number>()
+  for (const label of labels) counts.set(label, (counts.get(label) ?? 0) + 1)
+  return [...counts.entries()]
+    .map(([label, count]) => ({ label, count }))
+    .sort((left, right) => right.count - left.count)
+}
+
+const statusCount = (rows: FakePlatformRecipient[], status: string): number =>
+  rows.filter((row) => row.status === status).length
 
 const detailOf = (domain: FakePlatformDomain) => ({
   object: 'domain',
@@ -91,6 +145,7 @@ export const fakePlatform = (
     calls: [],
     workspaces: {},
     keys: { [ownerKey]: FAKE_PLATFORM_OWNER_WORKSPACE },
+    keyIds: {},
     scopes: { [ownerKey]: [...ownerScopes] },
     hooks: [],
     domains: [],
@@ -102,12 +157,88 @@ export const fakePlatform = (
     refuseHooks: null,
     refuseRecipients: [],
     refuseCancel: null,
+    refuseAnalytics: null,
+    outcomes: {},
     cancelled: [],
     moved: {},
     suppressions: [],
   }
   let count = 0
   const next = (prefix: string): string => `${prefix}_${++count}`
+
+  const analyticsOf = (workspace: string, query: URLSearchParams) => {
+    const since = Date.parse(query.get('since') ?? '')
+    const until = Date.parse(query.get('until') ?? '')
+    const grain =
+      valuesOf(BUCKET_GRAIN_VALUES).find((value) => value === query.get('grain')) ??
+      BUCKET_GRAIN_VALUES.DAY
+    const sender = query.get('address')?.toLowerCase()
+    const recipient = query.get('recipient')?.toLowerCase()
+    const tag = query.get('tag')
+    const bucketOf = (at: number): string =>
+      new Date(at).toISOString().slice(0, RANGE_KEY_LENGTH[grain])
+    const sends = state.emails.filter(
+      (email) =>
+        state.keys[email.key] === workspace &&
+        email.at >= since &&
+        email.at < until &&
+        (!sender || addressOf(email.body.from) === sender) &&
+        (!tag || tagged(email.body.tags, tag)) &&
+        (!recipient || recipientsOf(email.body).includes(recipient)),
+    )
+    const rows = sends.flatMap((email) =>
+      recipientsOf(email.body)
+        .filter((address) => !recipient || address === recipient)
+        .map((address) => ({
+          key: bucketOf(email.at),
+          status: state.outcomes[address] ?? FAKE_PLATFORM_PENDING,
+        })),
+    )
+    const keys = [...new Set(sends.map((email) => bucketOf(email.at)))].sort()
+    return {
+      object: FAKE_PLATFORM_ANALYTICS,
+      since: new Date(since).toISOString(),
+      until: new Date(until).toISOString(),
+      grain,
+      offsetMinutes: Number(query.get('offsetMinutes') ?? 0),
+      totals: {
+        sends: sends.length,
+        testSends: 0,
+        recipients: rows.length,
+        delivered: statusCount(rows, 'delivered'),
+        failed: statusCount(rows, 'failed'),
+        bounced: statusCount(rows, 'bounced'),
+        complained: statusCount(rows, 'complained'),
+        uncertain: statusCount(rows, 'uncertain'),
+        pending: statusCount(rows, FAKE_PLATFORM_PENDING),
+      },
+      days: keys.map((key) => {
+        const inside = rows.filter((row) => row.key === key)
+        return {
+          day: key,
+          sent: sends.filter((email) => bucketOf(email.at) === key).length,
+          delivered: statusCount(inside, 'delivered'),
+          failed: statusCount(inside, 'failed'),
+          bounced: statusCount(inside, 'bounced'),
+          complained: statusCount(inside, 'complained'),
+        }
+      }),
+      statuses: counted(
+        sends.map((email) => (email.body.scheduledAt ? FAKE_PLATFORM_SCHEDULED : FAKE_PLATFORM_QUEUED)),
+      ),
+      sources: counted(sends.map(() => FAKE_PLATFORM_SOURCE)),
+      streams: counted(sends.map((email) => String(email.body.stream ?? FAKE_PLATFORM_STREAM))),
+      senders: counted(sends.map((email) => addressOf(email.body.from))).slice(
+        0,
+        FAKE_PLATFORM_TOP_SENDERS,
+      ),
+      suppressed: sender
+        ? []
+        : counted(
+            state.suppressions.filter((row) => row.workspace === workspace).map((row) => row.reason),
+          ),
+    }
+  }
 
   const handled = (call: FakePlatformCall, url: URL): Response => {
     const workspace = state.keys[call.key]
@@ -151,17 +282,46 @@ export const fakePlatform = (
     if (route === 'POST keys all') {
       const asked = Array.isArray(call.body.scopes) ? call.body.scopes.map(String) : []
       const beyond = asked.find((scope) => held && !held.includes(scope))
-      if (beyond) {
-        return refusal({
-          status: 403,
-          code: FAKE_PLATFORM_BEYOND_CALLER,
-          message: `A key cannot give out the "${beyond}" scope, because it does not hold it.`,
-        })
-      }
+      if (beyond) return beyondCaller(beyond)
       const token = `nm_live_${next('tenant')}`
+      const keyId = next('key')
       state.keys[token] = String(call.body.workspaceId ?? workspace)
+      state.keyIds[keyId] = token
       state.scopes[token] = asked
-      return answer({ object: 'api_key', id: next('key'), token, replayed: false })
+      return answer({ object: 'api_key', id: keyId, token, replayed: false })
+    }
+    if (route === 'GET keys one' && id === FAKE_PLATFORM_SELF) {
+      const keyId =
+        Object.keys(state.keyIds).find((known) => state.keyIds[known] === call.key) ??
+        FAKE_PLATFORM_OWNER_KEY_ID
+      return answer({
+        object: 'api_key',
+        kind: 'api_key',
+        id: keyId,
+        mode: 'live',
+        scopes: held ?? [],
+        roleId: null,
+        grantedScopes: held ?? [],
+        workspaceId: workspace,
+        addressAllowlist: null,
+        domainAllowlist: null,
+      })
+    }
+    if (route === 'PATCH keys one') {
+      const token = state.keyIds[id ?? '']
+      const target = url.searchParams.get('workspaceId') ?? workspace
+      if (!token || state.keys[token] !== target) return missing()
+      const asked = Array.isArray(call.body.scopes)
+        ? call.body.scopes.map(String)
+        : (state.scopes[token] ?? [])
+      const beyond = asked.find((scope) => held && !held.includes(scope))
+      if (beyond) return beyondCaller(beyond)
+      state.scopes[token] = asked
+      return answer({ object: 'api_key', id, name: target, scopes: asked })
+    }
+    if (route === 'GET analytics one' && id === FAKE_PLATFORM_SENDING) {
+      if (state.refuseAnalytics) return refusal(state.refuseAnalytics)
+      return answer(analyticsOf(workspace, url.searchParams))
     }
     if (route === 'GET webhooks all') {
       return answer({ data: state.hooks.filter((hook) => hook.workspace === workspace), hasMore: false })
@@ -181,9 +341,17 @@ export const fakePlatform = (
         workspace,
         url: String(call.body.url),
         secret: `whsec_${next('secret')}`,
+        eventTypes: Array.isArray(call.body.eventTypes) ? call.body.eventTypes.map(String) : [],
       }
       state.hooks.push(hook)
-      return answer({ object: 'webhook', ...hook, eventTypes: call.body.eventTypes, enabled: true })
+      return answer({ object: 'webhook', ...hook, enabled: true })
+    }
+    if (route === 'PATCH webhooks one') {
+      if (state.refuseHooks) return refusal(state.refuseHooks)
+      const hook = state.hooks.find((held) => held.id === id && held.workspace === workspace)
+      if (!hook) return missing()
+      if (Array.isArray(call.body.eventTypes)) hook.eventTypes = call.body.eventTypes.map(String)
+      return answer({ object: 'webhook', ...hook, enabled: true })
     }
     if (route === 'POST webhooks one rotate-secret') {
       const hook = state.hooks.find((held) => held.id === id && held.workspace === workspace)
@@ -282,6 +450,12 @@ export const fakePlatform = (
       const { workspace: _owner, ...shown } = made
       return answer(shown)
     }
+    if (route === 'GET suppressions one') {
+      const held = state.suppressions.find((row) => row.id === id && row.workspace === workspace)
+      if (!held) return missing()
+      const { workspace: _owner, ...shown } = held
+      return answer(shown)
+    }
     if (route === 'DELETE suppressions one') {
       const held = state.suppressions.find((row) => row.id === id && row.workspace === workspace)
       if (!held) return missing()
@@ -330,6 +504,7 @@ export const fakePlatform = (
       key: (request.headers.get('authorization') ?? '').replace('Bearer ', ''),
       idempotencyKey: request.headers.get('idempotency-key'),
       body: text ? (JSON.parse(text) as Record<string, unknown>) : {},
+      at: now(),
     }
     state.calls.push(call)
     return handled(call, url)

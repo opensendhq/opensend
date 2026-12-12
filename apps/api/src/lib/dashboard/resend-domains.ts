@@ -1,10 +1,7 @@
 import { API_PATHS } from '#api/constants/api-paths'
 import {
-  DASHBOARD_RESEND_CAPABILITIES,
-  DASHBOARD_RESEND_DKIM_HOST,
   DASHBOARD_RESEND_DOMAIN_LATER,
   DASHBOARD_RESEND_PERMISSIONS,
-  DASHBOARD_RESEND_RECORD_KINDS,
 } from '#api/constants/dashboard-resend'
 import {
   DASHBOARD_HTTP_METHODS,
@@ -21,6 +18,7 @@ import {
   domainsUpdate,
   domainsVerify,
 } from '#api/lib/dashboard/domains'
+import { resendDomainItemOf, resendRecordOf } from '#api/lib/dashboard/resend-shapes'
 import { resendRoute } from '#api/lib/dashboard/resend-faults'
 import {
   resendBody,
@@ -30,36 +28,15 @@ import {
   resendPaging,
   resendRefusedFields,
 } from '#api/lib/dashboard/resend-shared'
-import type { apiKeyView, domainRecordView, domainView } from '#api/lib/dashboard/schemas'
+import type { apiKeyView, domainView } from '#api/lib/dashboard/schemas'
 import type { DashboardResendRoute } from '#api/types/interfaces/dashboard-resend'
 import type { z } from 'zod'
 
-const recordOf = (record: z.output<typeof domainRecordView>): Record<string, unknown> => ({
-  record: record.host.includes(DASHBOARD_RESEND_DKIM_HOST)
-    ? DASHBOARD_RESEND_RECORD_KINDS.DKIM
-    : DASHBOARD_RESEND_RECORD_KINDS.SPF,
-  name: record.host,
-  type: record.type,
-  ttl: record.ttl,
-  status: record.status,
-  value: record.value,
-  ...(record.priority === null ? {} : { priority: record.priority }),
-})
-
-const domainItemOf = (domain: z.output<typeof domainView>): Record<string, unknown> => ({
-  id: domain.id,
-  name: domain.name,
-  status: domain.status,
-  created_at: domain.createdAt,
-  region: domain.region,
-  capabilities: DASHBOARD_RESEND_CAPABILITIES,
-})
-
 const domainOf = (domain: z.output<typeof domainView>): Record<string, unknown> => ({
-  ...domainItemOf(domain),
+  ...resendDomainItemOf(domain),
   open_tracking: domain.openTracking,
   click_tracking: domain.clickTracking,
-  records: domain.records.map(recordOf),
+  records: domain.records.map(resendRecordOf),
 })
 
 const domainRef = (id: string): Record<string, unknown> => ({ object: DASHBOARD_OBJECTS.DOMAIN, id })
@@ -95,7 +72,7 @@ export const resendDomainRoutes = (): DashboardResendRoute[] => [
     DASHBOARD_HTTP_METHODS.GET,
     API_PATHS.DASHBOARD_RESEND_DOMAINS,
     domainsList,
-    async (request, call) => resendListed(await call(resendPaging(request)), domainItemOf),
+    async (request, call) => resendListed(await call(resendPaging(request)), resendDomainItemOf),
   ),
   resendRoute(
     DASHBOARD_HTTP_METHODS.GET,

@@ -1,13 +1,3 @@
-import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
-import { useDashboardExport } from '@/hooks/use-dashboard-export'
-import {
-  DASHBOARD_DOMAIN_FIELDS,
-  DASHBOARD_DOMAIN_STATUS_FILTERS,
-  DASHBOARD_FILTER_ALL,
-  DASHBOARD_REGION_FILTERS,
-  dashboardEmpty,
-} from '@/constants/dashboard-lists'
-import { DASHBOARD_DOMAIN_COLUMNS, DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import {
   DASHBOARD_DOMAIN_ADD_DESCRIPTION,
   DASHBOARD_DOMAIN_ADD_TITLE,
@@ -17,34 +7,53 @@ import {
   DASHBOARD_DOMAINS_SEARCH_PLACEHOLDER,
   DASHBOARD_DOMAINS_STATUS_LABEL,
 } from '@/constants/dashboard-domain-copy'
-import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
+import {
+  DASHBOARD_DOMAIN_FIELDS,
+  DASHBOARD_DOMAIN_STATUS_FILTERS,
+  DASHBOARD_FILTER_ALL,
+  DASHBOARD_REGION_FILTERS,
+  dashboardEmpty,
+} from '@/constants/dashboard-lists'
+import { DASHBOARD_DOMAIN_COLUMNS, DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import { DASHBOARD_DOMAIN_STATUSES, DASHBOARD_REGIONS } from '@repo/api/constants/dashboard-sets'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
+import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
 import { DashboardKeyAction } from '@/components/dashboard/dashboard-key-action'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
 import { DashboardPager } from '@/components/dashboard/dashboard-pager'
 import { dashboardFilterOf, domainRowOf } from '@/lib/dashboard-rows'
+import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
+import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
+import { useDashboardExport } from '@/hooks/use-dashboard-export'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
 import { SearchField } from '@repo/ui/components/search-field'
-import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
+import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { DataTable } from '@repo/ui/components/data-table'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { valuesOf } from '@repo/api/constants/sets'
 import { domainPace } from '@/lib/dashboard-live'
 import { toast } from '@repo/ui/lib/toast'
-import { useState } from 'react'
 
 export function DashboardDomains() {
   const api = useDashboard()
   const queryClient = useQueryClient()
   const { creating, setCreating } = useDesignSystemCreate()
   const rows = useDashboardList()
-  const [status, setStatus] = useState(DASHBOARD_FILTER_ALL)
-  const [region, setRegion] = useState(DASHBOARD_FILTER_ALL)
+  const [status, setStatus] = useDashboardFilter(
+    DASHBOARD_LIST_PARAMS.STATUS,
+    DASHBOARD_FILTER_ALL,
+    DASHBOARD_DOMAIN_STATUS_FILTERS.map((option) => option.value),
+  )
+  const [region, setRegion] = useDashboardFilter(
+    DASHBOARD_LIST_PARAMS.REGION,
+    DASHBOARD_FILTER_ALL,
+    DASHBOARD_REGION_FILTERS.map((option) => option.value),
+  )
   const exporter = useDashboardExport(DASHBOARD_SCREENS.DOMAINS, (window) =>
     queryClient.fetchQuery(
       api.domains.list.queryOptions({

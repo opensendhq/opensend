@@ -34,6 +34,7 @@ import type { DashboardImageRow } from '#api/types/interfaces/dashboard-images'
 import type { DashboardOauthGrantRow } from '#api/types/interfaces/dashboard-oauth'
 import type { DashboardNoticeRow } from '#api/types/interfaces/dashboard-notices'
 import type { DashboardTwoFactorRow } from '#api/types/interfaces/dashboard-two-factor'
+import type { DashboardVisitRow } from '#api/types/interfaces/dashboard-visits'
 import type {
   DashboardContactAliasRow,
   DashboardContactPropertyRow,
@@ -46,6 +47,7 @@ import type {
 } from '#api/types/interfaces/dashboard-imports'
 import type {
   DashboardAutomationEntryRow,
+  DashboardAutomationSendsRow,
   DashboardAutomationFlowRow,
   DashboardAutomationRow,
   DashboardAutomationRunRow,
@@ -85,6 +87,7 @@ export type DashboardRows = {
   automation_states: DashboardAutomationStateRow
   usage_reports: DashboardUsageReportRow
   automation_entries: DashboardAutomationEntryRow
+  automation_sends: DashboardAutomationSendsRow
   events: DashboardEventRow
   event_logs: DashboardEventLogRow
   template_versions: DashboardTemplateVersionRow
@@ -100,6 +103,7 @@ export type DashboardRows = {
   two_factors: DashboardTwoFactorRow
   workspace_orders: DashboardWorkspaceOrderRow
   notices: DashboardNoticeRow
+  visits: DashboardVisitRow
 }
 
 export type DashboardHonoEnv = {

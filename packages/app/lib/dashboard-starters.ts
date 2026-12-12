@@ -1,3 +1,4 @@
+import { DASHBOARD_BROADCAST_STARTER_HEADING } from '@/constants/dashboard-design-studio'
 import { DASHBOARD_FILTER_ALL } from '@/constants/dashboard-lists'
 import {
   DASHBOARD_STARTER_ALL_CATEGORIES,
@@ -95,4 +96,17 @@ export const templateFromChoice = (
   return choice.blank === DASHBOARD_STARTER_BLANKS.BLANK_HTML
     ? { name: choice.name, html: DASHBOARD_TEMPLATE_HTML_START }
     : { name: choice.name, design: designStarter() }
+}
+
+export const broadcastFromChoice = (
+  choice: DashboardStarterChoice,
+  audienceId: string,
+): DashboardInputs['broadcasts']['create'] => {
+  const draft = { name: choice.name, audienceId }
+  if (choice.starter) {
+    return { ...draft, starter: choice.starter, ...(choice.style ? { style: choice.style } : {}) }
+  }
+  return choice.blank === DASHBOARD_STARTER_BLANKS.BLANK_HTML
+    ? draft
+    : { ...draft, design: designStarter(DASHBOARD_BROADCAST_STARTER_HEADING) }
 }

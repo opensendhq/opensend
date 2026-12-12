@@ -47,6 +47,15 @@ const linksFor = (env: Record<string, string>, addresses: string[]): (string | n
     ),
   )
 
+const brandFor = (env: Record<string, string>): { first: string; other: string } =>
+  JSON.parse(
+    printed(
+      `import { brandTargetOf } from ${JSON.stringify(SURFACE_FILE)}; console.log(JSON.stringify({ first: brandTargetOf(true), other: brandTargetOf(false) }))`,
+      env,
+      join(import.meta.dir, '../../../packages/app'),
+    ),
+  )
+
 const leaves = (script: string, address: string, cookie = ''): string | null => {
   const url = new URL(address, 'https://here.example')
   let target: string | null = null
@@ -159,5 +168,20 @@ describe('where a link followed inside a running app leads', () => {
       null,
       null,
     ])
+  })
+})
+
+describe('where the sidebar\'s logo leads', () => {
+  test('on our cloud it leads from the dashboard\'s first page to the homepage, and to that page from every other', () => {
+    const cloud = { VITE_PUBLIC_SURFACE: 'dashboard', VITE_PUBLIC_SITE_URL: SITE, VITE_PUBLIC_APP_URL: APP }
+    expect(brandFor({})).toEqual({ first: '/?noredirect=1', other: '/dashboard' })
+    expect(brandFor(cloud)).toEqual({ first: '/?noredirect=1', other: '/dashboard' })
+    expect(linksFor(cloud, ['/?noredirect=1'])).toEqual([`${SITE}/?noredirect=1`])
+  })
+
+  test('on a server of one\'s own, which has no site, it leads to the dashboard\'s first page and stays in the app', () => {
+    const own = { VITE_PUBLIC_SURFACE: 'dashboard' }
+    expect(brandFor(own)).toEqual({ first: '/dashboard', other: '/dashboard' })
+    expect(linksFor(own, ['/dashboard'])).toEqual([null])
   })
 })

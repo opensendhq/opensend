@@ -19,6 +19,7 @@ export interface AskMessageData {
   role: AskRole
   content: ReactNode
   pending?: boolean
+  attachments?: AskAttachment[]
 }
 
 export interface AskHistoryEntry {
@@ -35,6 +36,7 @@ export interface AskContext {
 export interface AskAttachment {
   id: string
   name: string
+  detail?: string
 }
 
 export interface AskPanelProps {
@@ -66,6 +68,7 @@ export interface AskPanelProps {
   onContextChange?: (on: boolean) => void
   attachments?: AskAttachment[]
   attachLabel?: string
+  attachAccept?: string
   detachLabel?: string
   onAttach?: (files: File[]) => void
   onDetach?: (attachment: AskAttachment) => void
@@ -118,6 +121,7 @@ export interface AskComposerProps {
   onContextChange?: (on: boolean) => void
   attachments?: AskAttachment[]
   attachLabel?: string
+  attachAccept?: string
   detachLabel?: string
   onAttach?: (files: File[]) => void
   onDetach?: (attachment: AskAttachment) => void
@@ -129,6 +133,7 @@ export interface AskAttachmentsProps {
   attachments: AskAttachment[]
   detachLabel?: string
   onDetach?: (attachment: AskAttachment) => void
+  className?: string
 }
 
 export interface AskActionCardProps {

@@ -1,5 +1,16 @@
-import type { DashboardApiServerSending } from '@/types/types/dashboard-api'
+import type { DashboardApiServer, DashboardApiServerSending } from '@/types/types/dashboard-api'
 import type { DashboardServerSending } from '@repo/api/types/types/dashboard-host'
+import type { FormEvent } from 'react'
+
+export interface DashboardServerLimitsProps {
+  entries: DashboardApiServer['limits']
+  valueOf: (entry: DashboardApiServer['limits'][number]) => string
+  disabled: boolean
+  idle: boolean
+  busy: boolean
+  onChange: (id: string, value: string) => void
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void
+}
 
 export interface DashboardServerSendingChoice {
   value: DashboardServerSending
@@ -35,4 +46,8 @@ export interface DashboardServerSendingState {
   choose: (way: string) => void
   setKey: (key: string) => void
   save: () => void
+}
+
+export interface DashboardServerSmtpProps {
+  smtp: DashboardApiServerSending['smtp'] | undefined
 }

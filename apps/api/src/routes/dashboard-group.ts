@@ -76,6 +76,7 @@ import {
 import { completeSetup, setupInput, setupState } from '#api/lib/dashboard/setup'
 import { supportInput, supportOptions, supportSend } from '#api/lib/dashboard/support'
 import { fileResponse } from '#api/lib/dashboard/images'
+import { inboundDownloadResponse } from '#api/lib/dashboard/inbound-files'
 import {
   acceptInvitation,
   invitationDetails,
@@ -142,6 +143,7 @@ import {
   oauthServerMetadata,
   registerOauthClient,
 } from '#api/lib/dashboard/oauth'
+import { recordVisit, visitBodyOf, visitInput } from '#api/lib/dashboard/visits'
 import { cors } from 'hono/cors'
 
 const log = createLog(DASHBOARD_LOG_SCOPE)
@@ -353,6 +355,20 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
       const store = slots.store(c.env)
       return c.json(await supportSend(store, slots.ports(c.env, store), input.data, c.req.raw))
     })
+    .post(API_PATHS.DASHBOARD_VISITS, async (c) => {
+      if (!dashboardWebOrigins(c.env).includes(c.req.header(DASHBOARD_ORIGIN_HEADER) ?? '')) {
+        throw refused(DASHBOARD_REFUSALS.ORIGIN_REFUSED)
+      }
+      const input = visitInput.safeParse(visitBodyOf(await c.req.text()))
+      if (!input.success) throw invalidInput(input.error)
+      const store = slots.store(c.env)
+      const ports = slots.ports(c.env, store)
+      const work = recordVisit(store, ports, slots.auth(c.env, store, ports), c.req.raw, input.data)
+      const defer = deferOf(c)
+      if (defer) defer(work)
+      else await work
+      return c.body(null, 204)
+    })
     .get(API_PATHS.DASHBOARD_SIGN_IN_DEV_CODE, (c) => {
       const code = authOf(slots, c)?.devCodeFor(c.req.raw, c.req.query('email') ?? '')
       return code ? c.json({ code }) : c.json({ code: null }, 404)
@@ -467,9 +483,10 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
     })
     .get(API_PATHS.DASHBOARD_UNSUBSCRIBE, async (c) => {
       const store = slots.store(c.env)
-      const target = await unsubscribeTarget(store, slots.ports(c.env, store), c.req.param('token'))
+      const ports = slots.ports(c.env, store)
+      const target = await unsubscribeTarget(store, ports, c.req.param('token'))
       return c.html(
-        target ? await unsubscribePageFor(store, target) : unsubscribeGonePage(),
+        target ? await unsubscribePageFor(store, ports, target) : unsubscribeGonePage(),
         target ? 200 : 404,
       )
     })
@@ -486,6 +503,10 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
     .get(API_PATHS.DASHBOARD_FILE, (c) => {
       const store = slots.store(c.env)
       return fileResponse(slots.ports(c.env, store), c.req.param('key'))
+    })
+    .get(API_PATHS.DASHBOARD_DOWNLOAD, (c) => {
+      const store = slots.store(c.env)
+      return inboundDownloadResponse(store, slots.ports(c.env, store), c.req.param('token'))
     })
     .use(API_PATHS.DASHBOARD_ALL, requestScope(slots))
     .post(API_PATHS.DASHBOARD_MCP, async (c) => {

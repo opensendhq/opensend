@@ -1,3 +1,11 @@
+type AutomationsCreateInputStepsShares = {
+  /** What the share is called. It shows on the canvas and in the run. */
+  name: string
+  /** The part of the people who take this share, in percent. The shares add up to 100. */
+  percent: number
+  /** The id of the step that follows for this share. `null` ends the run. */
+  to?: string | null
+}
 type EmailsSendOutputEvents = {
   /** What happened: the status the email moved to. */
   type: 'queued' | 'sent' | 'delivered' | 'delayed' | 'bounced' | 'opened' | 'clicked' | 'complained' | 'failed' | 'scheduled' | 'canceled'
@@ -27,20 +35,6 @@ type WorkspaceGetOutputServices = {
   /** `ok` when it works, `off` when it is not connected, `degraded` or `down` when it fails. */
   state: 'ok' | 'off' | 'degraded' | 'down'
 }
-type WorkspaceGetOutputUnsubscribePage = {
-  /** The heading of the unsubscribe page. */
-  title: string
-  /** The sentence under the heading. */
-  message: string
-  /** The words on the button. */
-  button: string
-  /** The colour of the button, as a hex colour such as `#111111`. */
-  accent: string
-  /** Whether the page asks why the person is leaving. */
-  askReason: boolean
-  /** Whether the page shows your logo. */
-  showLogo: boolean
-}
 type ContactPropertiesCreateOutput = {
   object: 'contact_property'
   /** The id of the property. */
@@ -53,6 +47,20 @@ type ContactPropertiesCreateOutput = {
   fallback: string | number | boolean | null
   /** When the property was made. */
   createdAt: string
+}
+type AutomationsCreateOutputBackfill = {
+  /** `running` while contacts are still being looked at, `done` once all of them were. */
+  status: 'running' | 'done'
+  /** How many contacts were looked at so far. */
+  checked: number
+  /** How many of them entered the automation. */
+  entered: number
+  /** How many contacts there are to look at, as last counted. */
+  total: number
+  /** When it started. */
+  startedAt: string
+  /** When it ended, or `null` while it runs. */
+  finishedAt: string | null
 }
 type WorkspaceGetOutputViewer = {
   /** The name of the person, or of the API key. */
@@ -98,6 +106,18 @@ type AutomationsCreateOutputStats = {
   sent: number
   /** When a run last started, or `null`. */
   lastRunAt: string | null
+}
+type InboundListOutputDataFiles = {
+  /** The id of the file. */
+  id: string
+  /** The name of the file. */
+  filename: string
+  /** The media type of the file, as the message named it. */
+  mimeType: string
+  /** The size of the file in bytes. */
+  size: number
+  /** Whether the file is kept: `stored` when it can be downloaded, `pending` while it waits to be copied, `too_large` when it is over the limit, `not_kept` when it could not be copied in time or arrived before files were kept. */
+  state: 'pending' | 'stored' | 'too_large' | 'not_kept'
 }
 type AutomationsCreateOutputProblems = {
   /** What kind of problem it is: `missing`, `invalid`, `unknown_step`, `unreachable`, `loop` or `empty`. */
@@ -181,17 +201,31 @@ type EventsListInput = {
 }
 type BroadcastsRemoveOutput = {
   /** What kind of thing was removed. */
-  object: 'list' | 'email' | 'broadcast' | 'audience' | 'template' | 'template_version' | 'template_starter' | 'automation' | 'metrics' | 'domain' | 'api_key' | 'webhook' | 'log' | 'workspace' | 'member' | 'method' | 'account' | 'inbound_email' | 'webhook_delivery' | 'contact' | 'plan' | 'checkout' | 'invoice' | 'ask_answer' | 'suppression' | 'chat' | 'automation_run' | 'event' | 'event_receipt' | 'import' | 'import_inventory' | 'topic' | 'contact_property' | 'image' | 'server'
+  object: 'list' | 'email' | 'broadcast' | 'audience' | 'template' | 'template_version' | 'automation_version' | 'template_starter' | 'automation' | 'metrics' | 'domain' | 'api_key' | 'webhook' | 'log' | 'workspace' | 'member' | 'method' | 'account' | 'inbound_email' | 'webhook_delivery' | 'contact' | 'plan' | 'checkout' | 'invoice' | 'ask_answer' | 'suppression' | 'chat' | 'automation_run' | 'event' | 'event_receipt' | 'import' | 'import_inventory' | 'topic' | 'contact_property' | 'image' | 'server' | 'statistics'
   /** The id of what was removed. */
   id: string
   /** Always `true`: it is gone for good. */
   deleted: true
 }
+type WorkspaceGetOutputUnsubscribePage = {
+  /** The heading of the page a reader sees once they are unsubscribed. */
+  title: string
+  /** The sentence under the heading. Empty for none. */
+  message: string
+  /** The words on the button that subscribes the reader again, under the heading. Empty for no button. */
+  button: string
+  /** The colour of the buttons and of the reason a reader picks, as a hex colour such as `#111111`. */
+  accent: string
+  /** Whether the page asks why the reader unsubscribed. Their answer is kept on the contact as `unsubscribeReason`. */
+  askReason: boolean
+  /** Whether every page behind the link shows the picture and the name of the workspace at the top. */
+  showLogo: boolean
+}
 type AutomationsTestOutputSteps = {
   /** The id of the step. */
   id: string
   /** What the step does. */
-  kind: 'send_email' | 'delay' | 'wait_until' | 'wait_for_event' | 'condition' | 'branch' | 'split' | 'update_contact' | 'delete_contact' | 'add_to_audience' | 'remove_from_audience' | 'webhook' | 'send_event' | 'exit'
+  kind: 'send_email' | 'delay' | 'wait_until' | 'wait_for_event' | 'condition' | 'branch' | 'split' | 'update_contact' | 'delete_contact' | 'add_to_audience' | 'remove_from_audience' | 'webhook' | 'send_event' | 'ask_ai' | 'loop' | 'exit'
   /** The name of the step. */
   name: string
   /** What happened: `sent`, `done`, `waiting`, `waited`, `yes`, `no`, `skipped` or `failed`. */
@@ -203,22 +237,17 @@ type AutomationsTestOutputSteps = {
   /** When it happened. */
   at: string
 }
-type TopicsCreateOutput = {
-  object: 'topic'
-  /** The id of the topic. */
-  id: string
-  /** The name of the topic, as readers see it. */
-  name: string
-  /** What the topic is about, as readers see it. Empty when not set. */
-  description: string
-  /** What holds for a contact who never chose: `opt_in`, they get it, or `opt_out`, they do not. */
-  defaultSubscription: 'opt_in' | 'opt_out'
-  /** `public` when every reader sees the topic on the page where they manage their mail, `private` when only those who chose it do. */
-  visibility: 'public' | 'private'
-  /** What the contact you listed the topics for gets: `opt_in` or `opt_out`. `null` when you named no contact. */
-  subscription: 'opt_in' | 'opt_out' | null
-  /** When the topic was made. */
-  createdAt: string
+type AutomationsCreateInputSettingsFrequencyCap = {
+  /** How many emails a person may get in the stretch of time, from 1 to 50. */
+  emails: number
+  /** How long the stretch of time is, in `unit`s, up to 365 days. */
+  within: number
+  /** The unit of `within`: `minutes`, `hours`, `days` or `weeks`. */
+  unit: 'minutes' | 'hours' | 'days' | 'weeks'
+  /** Which emails count: `automation` for the ones this automation sent the person, `workspace` for the ones every automation of the workspace sent them, `all` for every email the workspace sent them, broadcasts and single emails included. */
+  scope: 'automation' | 'workspace' | 'all'
+  /** What an email over the cap does: `skip` leaves it out and the run goes on, `wait` holds the run until the person is under the cap again. */
+  action: 'skip' | 'wait'
 }
 type AutomationsCreateOutputStepStats = {
   /** The id of the step. */
@@ -301,6 +330,25 @@ type BroadcastsCreateInputDesignFonts = {
   /** The style this file holds: `normal` or `italic`. Without it, `normal`. */
   style?: 'normal' | 'italic'
 }
+type TopicsCreateOutput = {
+  object: 'topic'
+  /** The id of the topic. */
+  id: string
+  /** The name of the topic, as readers see it. */
+  name: string
+  /** What the topic is about, as readers see it. Empty when not set. */
+  description: string
+  /** What holds for a contact who never chose: `opt_in`, they get it, or `opt_out`, they do not. */
+  defaultSubscription: 'opt_in' | 'opt_out'
+  /** `public` when every reader sees the topic on the page where they manage their mail, `private` when only those who chose it do. */
+  visibility: 'public' | 'private'
+  /** What the contact you listed the topics for gets: `opt_in` or `opt_out`. `null` when you named no contact. */
+  subscription: 'opt_in' | 'opt_out' | null
+  /** When the topic was made. */
+  createdAt: string
+  /** When the topic last changed. */
+  updatedAt: string
+}
 type ImportsCreateOutputReport = {
   /** What was read: `domains`, `suppressions`, `audiences`, `contacts`, `templates`, `broadcasts`, `webhooks` or `api_keys`. */
   resource: 'domains' | 'suppressions' | 'audiences' | 'contacts' | 'templates' | 'broadcasts' | 'webhooks' | 'api_keys' | 'topics' | 'contact_properties' | 'automations' | 'events'
@@ -350,7 +398,7 @@ type WebhooksTestOutput = {
   /** The id of the webhook it was for. */
   webhookId: string
   /** The event that was posted. */
-  type: 'email.sent' | 'email.delivered' | 'email.delayed' | 'email.bounced' | 'email.opened' | 'email.clicked' | 'email.complained' | 'email.failed' | 'email.received' | 'email.scheduled' | 'email.canceled' | 'automation.entered' | 'automation.finished' | 'automation.step'
+  type: 'email.sent' | 'email.delivered' | 'email.delayed' | 'email.bounced' | 'email.opened' | 'email.clicked' | 'email.complained' | 'email.failed' | 'email.received' | 'email.scheduled' | 'email.canceled' | 'automation.entered' | 'automation.finished' | 'automation.step' | 'contact.created' | 'contact.updated' | 'contact.deleted' | 'contact.topics.updated' | 'topic.created' | 'topic.updated' | 'topic.deleted' | 'domain.created' | 'domain.updated' | 'domain.deleted' | 'suppression.added' | 'suppression.removed'
   /** `pending` while it is still being tried, `delivered` once your address answered 2xx, `failed` after the last try. */
   state: 'pending' | 'delivered' | 'failed'
   /** The HTTP status of the last answer, or 0 when there was none. */
@@ -371,7 +419,7 @@ type WebhooksListOutputData = {
   /** The address events are posted to. */
   url: string
   /** The events it is told about. */
-  events: Array<'email.sent' | 'email.delivered' | 'email.delayed' | 'email.bounced' | 'email.opened' | 'email.clicked' | 'email.complained' | 'email.failed' | 'email.received' | 'email.scheduled' | 'email.canceled' | 'automation.entered' | 'automation.finished' | 'automation.step'>
+  events: Array<'email.sent' | 'email.delivered' | 'email.delayed' | 'email.bounced' | 'email.opened' | 'email.clicked' | 'email.complained' | 'email.failed' | 'email.received' | 'email.scheduled' | 'email.canceled' | 'automation.entered' | 'automation.finished' | 'automation.step' | 'contact.created' | 'contact.updated' | 'contact.deleted' | 'contact.topics.updated' | 'topic.created' | 'topic.updated' | 'topic.deleted' | 'domain.created' | 'domain.updated' | 'domain.deleted' | 'suppression.added' | 'suppression.removed'>
   /** `enabled` while events are posted to it, `disabled` when it is switched off. */
   status: 'enabled' | 'disabled'
   /** How an event is written and signed: `native` is this API, `resend` is the headers, signature and body an endpoint built for Resend expects. */
@@ -382,75 +430,6 @@ type WebhooksListOutputData = {
   lastStatus: number | null
   /** When the webhook was added. */
   createdAt: string
-}
-type AudiencesJoinOutput = {
-  object: 'contact'
-  /** The id of the contact. */
-  id: string
-  /** The address of the contact. A workspace holds an address once. */
-  email: string
-  /** The first name of the contact. Empty when it is not known. */
-  firstName: string
-  /** The last name of the contact. Empty when it is not known. */
-  lastName: string
-  /** `subscribed` while the contact gets broadcasts, `unsubscribed` after they leave. */
-  status: 'subscribed' | 'unsubscribed'
-  /** When the contact unsubscribed, or `null`. */
-  unsubscribedAt: string | null
-  /** Values of your own on the contact, by name. Automations can test them, and broadcasts and automations fill `{{name}}` slots with them. */
-  properties: {
-      [key: string]: string | number | boolean
-    }
-  /** The ids of the audiences the contact is in. */
-  audienceIds: string[]
-  /** What the contact chose for a topic, by the id of the topic: `opt_in` or `opt_out`. A topic that is not here follows its own default. */
-  topics: {
-      [key: string]: 'opt_in' | 'opt_out'
-    }
-  /** When the contact was added. */
-  createdAt: string
-}
-type AutomationsCreateOutputSettings = {
-  /** The time zone its times are read in, such as `Europe/London`. */
-  timezone: string
-  /** Whether a person can go through it again: `once` (never), `after_exit` (when they are not in it any more) or `always` (every time, even while they are in it). */
-  reentry: 'once' | 'after_exit' | 'always'
-  /** With `after_exit`: how many days have to pass after a run ends. 0 for none. */
-  reentryAfterDays: number
-  /** The sending hours. An email that is due outside them waits until they open. `null` sends at any time. */
-  window: {
-      /** The days emails may go out on, such as `["mon", "fri"]`. */
-      days: Array<'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat'>
-      /** When the sending hours open, as `HH:MM`. */
-      from: string
-      /** When they close, as `HH:MM`. */
-      to: string
-    } | null
-  /** Events that take a person out of the automation when they arrive. */
-  exitOn: string[]
-  /** `true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts. */
-  respectUnsubscribes: boolean
-}
-type AutomationsCreateInputSettings = {
-  /** The time zone its times are read in, such as `Europe/London`. */
-  timezone?: string
-  /** Whether a person can go through it again: `once` (never), `after_exit` (when they are not in it any more) or `always` (every time, even while they are in it). */
-  reentry?: 'once' | 'after_exit' | 'always'
-  /** With `after_exit`: how many days have to pass after a run ends. 0 for none. */
-  reentryAfterDays?: number
-  /** The sending hours. An email that is due outside them waits until they open. `null` sends at any time. */
-  window?: {
-      /** The days emails may go out on, such as `["mon", "fri"]`. */
-      days: Array<'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat'>
-      /** When the sending hours open, as `HH:MM`. */
-      from: string
-      /** When they close, as `HH:MM`. */
-      to: string
-    } | null
-  /** Events that take a person out of the automation when they arrive. */
-  exitOn?: string[]
-  /** `true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts. */
-  respectUnsubscribes?: boolean
 }
 type ImagesAddOutput = {
   object: 'image'
@@ -517,6 +496,37 @@ type LogsListOutputData = {
   tool: string | null
   /** When the request was made. */
   createdAt: string
+}
+type AudiencesJoinOutput = {
+  object: 'contact'
+  /** The id of the contact. */
+  id: string
+  /** The address of the contact. A workspace holds an address once. */
+  email: string
+  /** The first name of the contact. Empty when it is not known. */
+  firstName: string
+  /** The last name of the contact. Empty when it is not known. */
+  lastName: string
+  /** `subscribed` while the contact gets broadcasts, `unsubscribed` after they leave. */
+  status: 'subscribed' | 'unsubscribed'
+  /** When the contact unsubscribed, or `null`. */
+  unsubscribedAt: string | null
+  /** Why the contact unsubscribed, as they answered on the unsubscribe page: `too_many_emails`, `not_for_me`, `never_signed_up` or `other`. `null` when they gave no answer or left another way, such as from their mail app or through the API, and while they are subscribed. Subscribing again clears it. */
+  unsubscribeReason: 'too_many_emails' | 'not_for_me' | 'never_signed_up' | 'other' | null
+  /** Values of your own on the contact, by name. Automations can test them, and broadcasts and automations fill `{{name}}` slots with them. */
+  properties: {
+      [key: string]: string | number | boolean
+    }
+  /** The ids of the audiences the contact is in. */
+  audienceIds: string[]
+  /** What the contact chose for a topic, by the id of the topic: `opt_in` or `opt_out`. A topic that is not here follows its own default. */
+  topics: {
+      [key: string]: 'opt_in' | 'opt_out'
+    }
+  /** When the contact was added. */
+  createdAt: string
+  /** When the contact last changed. */
+  updatedAt: string
 }
 type AutomationsCreateInputTriggerConditionsConditions = {
   /** What is tested: `data` (a value in what started the run), `waited` (a value in an event a wait step received), `contact` (a field or a property of the contact), `email` (what happened to an email this run sent), `event` (whether the person sent an event), `audience` (whether they are in an audience), `subscribed` (whether the contact is subscribed) or `group` (several tests as one). */
@@ -648,7 +658,7 @@ type BroadcastsCreateInputDesignBody = {
 export interface OpenSendInputs {
   emails: {
     /**
-     * Send email. Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated.
+     * Send email. Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With a topic it only goes to the addresses that get that topic, and it is kept as `failed` and not sent when nobody it is for does. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated.
      *
      * Calls `POST /v1/emails`.
      * @see https://opensend.sh/docs/sdk/emails/send
@@ -688,6 +698,8 @@ export interface OpenSendInputs {
               [key: string]: string | number
             }
         }
+      /** The id of a topic to send the email on. Each address in `to`, `cc` and `bcc` is then checked by itself: a contact who is unsubscribed or does not get the topic is left out, and an address that is no contact follows the default of the topic. When nobody in `to` is left, the email is not sent and is kept as `failed`. */
+      topicId?: string
       /** Files to attach. Up to 10, and 10 MB together. */
       attachments?: Array<{
           /** The name of the file as the recipient sees it. */
@@ -705,7 +717,7 @@ export interface OpenSendInputs {
       idempotencyKey?: string
     }
     /**
-     * Send emails in a batch. Sends up to a hundred emails in one request. Every email is checked first and one that is refused refuses the whole batch, unless `validation` is `permissive`: then the rest are sent and the refused one is listed with its reason. After that each email is accepted or refused by itself, and the answer says which.
+     * Send emails in a batch. Sends up to a hundred emails in one request. Every email is checked first and one that is refused refuses the whole batch, unless `validation` is `permissive`: then the rest are sent and the refused one is listed with its reason. After that each email is accepted or refused by itself, and the answer says which. An email on a topic that nobody it is for gets refuses nothing: it is kept as `failed`, and its entry says so with the code `topic_opted_out`.
      *
      * Calls `POST /v1/emails/batch`.
      * @see https://opensend.sh/docs/sdk/emails/batch
@@ -747,6 +759,8 @@ export interface OpenSendInputs {
                   [key: string]: string | number
                 }
             }
+          /** The id of a topic to send the email on. Each address in `to`, `cc` and `bcc` is then checked by itself: a contact who is unsubscribed or does not get the topic is left out, and an address that is no contact follows the default of the topic. When nobody in `to` is left, the email is not sent and is kept as `failed`. */
+          topicId?: string
         }>
       /** What one refused email does to the others: `strict` refuses the whole batch and sends nothing, `permissive` sends the rest and lists the refused one with its reason. Without it you get `strict`. */
       validation?: 'strict' | 'permissive'
@@ -820,7 +834,7 @@ export interface OpenSendInputs {
   }
   broadcasts: {
     /**
-     * Create broadcast. Creates a draft broadcast for one audience. Nothing is sent until you send it.
+     * Create broadcast. Creates a draft broadcast for one audience, written as `html`, built from blocks with `design`, or begun from a ready-made template with `starter`. Nothing is sent until you send it.
      *
      * Calls `POST /v1/broadcasts`.
      * @see https://opensend.sh/docs/sdk/broadcasts/create
@@ -862,6 +876,10 @@ export interface OpenSendInputs {
           /** The blocks of the message, from top to bottom. */
           body: BroadcastsCreateInputDesignBody[]
         } | null
+      /** The id of a ready-made template to start from, such as `announcement`, in place of `design`, `html` and `text`. `templates.starters` lists them. The broadcast gets its blocks, and its subject when you give none. A broadcast holds no defaults, so the variables of the starter are written out: each becomes its default, or its label when it has none, and a link or a picture with no default gets an example address to replace. The names a broadcast fills for each contact stay variables: `first_name`, `last_name`, `email`, `unsubscribe_url` and the keys of your contact properties. */
+      starter?: string
+      /** The look the starter is drawn in: `minimal`, `modern`, `bold`, `classic`, `dark` or `soft`. Without it, the default style of the starter. It goes with `starter` only. */
+      style?: 'minimal' | 'modern' | 'bold' | 'classic' | 'dark' | 'soft'
     }
     /**
      * Update broadcast. Changes the name, audience, subject, sender, reply address or message of a broadcast that has not started sending.
@@ -1433,7 +1451,7 @@ export interface OpenSendInputs {
       id: string
     }
     /**
-     * List template starters. The ready-made templates a new template can start from, by kind and search. Each has a name, what it is for, the subject it starts with and the looks it can be drawn in. Its variables and its message come with `templates.starter`.
+     * List template starters. The ready-made templates a new template or broadcast can start from, by kind and search. Each has a name, what it is for, the subject it starts with and the looks it can be drawn in. Its variables and its message come with `templates.starter`.
      *
      * Calls `GET /v1/template-starters`.
      * @see https://opensend.sh/docs/sdk/templates/starters
@@ -1450,7 +1468,7 @@ export interface OpenSendInputs {
       category?: 'account' | 'commerce' | 'notify' | 'marketing' | 'events' | 'hospitality' | 'health' | 'education' | 'real-estate' | 'nonprofit' | 'travel' | 'recruiting' | 'community'
     }
     /**
-     * Get template starter. One ready-made template drawn in one of its looks: its blocks, the defaults of its variables, and the HTML and the plain text it makes with those defaults filled in. Nothing is saved. To make a template from it, pass its id as `starter` to `templates.create`.
+     * Get template starter. One ready-made template drawn in one of its looks: its blocks with their colours for dark mode, the defaults of its variables, and the HTML and the plain text it makes with those defaults filled in. Nothing is saved. To make a template from it, pass its id as `starter` to `templates.create`, or to `broadcasts.create` for a broadcast.
      *
      * Calls `GET /v1/template-starters/{id}`.
      * @see https://opensend.sh/docs/sdk/templates/starter
@@ -1532,15 +1550,15 @@ export interface OpenSendInputs {
       steps?: Array<{
           /** An id for the step, unique in the flow: letters, digits and underscores, starting with a letter. */
           id: string
-          /** What the step does: `send_email`, `delay`, `wait_until`, `wait_for_event`, `condition`, `branch`, `split`, `update_contact`, `delete_contact`, `add_to_audience`, `remove_from_audience`, `webhook`, `send_event` or `exit`. */
-          kind: 'send_email' | 'delay' | 'wait_until' | 'wait_for_event' | 'condition' | 'branch' | 'split' | 'update_contact' | 'delete_contact' | 'add_to_audience' | 'remove_from_audience' | 'webhook' | 'send_event' | 'exit'
+          /** What the step does: `send_email`, `delay`, `wait_until`, `wait_for_event`, `condition`, `branch`, `split`, `update_contact`, `delete_contact`, `add_to_audience`, `remove_from_audience`, `webhook`, `send_event`, `ask_ai`, `loop` or `exit`. */
+          kind: 'send_email' | 'delay' | 'wait_until' | 'wait_for_event' | 'condition' | 'branch' | 'split' | 'update_contact' | 'delete_contact' | 'add_to_audience' | 'remove_from_audience' | 'webhook' | 'send_event' | 'ask_ai' | 'loop' | 'exit'
           /** A name of your own for the step. */
           name?: string
-          /** The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. */
+          /** The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times. */
           next?: string | null
-          /** For `condition`, `split` and `wait_for_event`: the step that follows when the condition holds, the person lands in the first share, or the event arrives. `null` ends the run. */
+          /** For `condition`, `split` with `percent` and `wait_for_event`: the step that follows when the condition holds, the person lands in the first share, or the event arrives. `null` ends the run. */
           yes?: string | null
-          /** For `condition`, `split` and `wait_for_event`: the step that follows otherwise. For `branch`: the step that follows when no path holds. `null` ends the run. */
+          /** For `condition`, `split` with `percent` and `wait_for_event`: the step that follows otherwise. For `branch`: the step that follows when no path holds. `null` ends the run. */
           no?: string | null
           /** For `send_email`: the sender, on a verified domain, such as `Acme <hello@mail.example.com>`. With a template that has a sender it can be left out. */
           from?: string
@@ -1554,12 +1572,33 @@ export interface OpenSendInputs {
           html?: string
           /** For `send_email`: the message as plain text. With a template it replaces the plain text of the template. */
           text?: string
-          /** For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. */
+          /** For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. Not with `design`. */
           template?: string
-          /** For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot with no value takes the default of the template. */
+          /** For `send_email`: the message built from blocks, as a template takes it. The `html` and `text` of the step are made from it each time the flow is saved, so what you send in them is replaced. Not with `template`. */
+          design?: {
+              /** The line a mail app shows beside the subject before the message is opened. `{{NAME}}` marks a variable. */
+              preview?: string
+              /** CSS for the whole message, by property name. A background colour fills the page, a `maxWidth` centres the content, and `fontFamily`, `fontSize` and `lineHeight` are what text gets unless a block sets its own. */
+              style?: {
+                  [key: string]: string | number
+                }
+              /** Colours for the whole message for a reader in dark mode, by property name: `backgroundColor` fills the page, and `color` and `borderColor` go to the content. It takes: color, backgroundColor, borderColor. */
+              dark?: {
+                  [key: string]: string | number
+                }
+              /** Fonts the message loads from an address of your own, 4 at most. A block or the page uses one by naming its `family` in `fontFamily`, and gets its `fallback` added for the mail apps that load no web fonts. */
+              fonts?: BroadcastsCreateInputDesignFonts[]
+              /** CSS of your own for the whole message, up to 20000 characters. It goes into the head after the rules the design makes, and reaches a block by its `className`. A rule that has to beat the style a block carries needs `!important`. `</style`, `@import`, `expression(`, `javascript:`, `behavior:`, `-moz-binding` are refused. */
+              css?: string
+              /** The blocks of the message, from top to bottom. */
+              body: BroadcastsCreateInputDesignBody[]
+            }
+          /** For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name. */
           variables?: {
               [key: string]: string
             }
+          /** For `send_email`: the id of a topic to send the email on. A person who does not get the topic is skipped at this step and the run goes on, an address that is no contact follows the default of the topic, and the unsubscribe link takes the reader out of that topic only. It is not applied when the step has `to`, or in a test run. */
+          topicId?: string
           /** For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken. For `wait_until` with a `date`: how long before or after the date to go on. */
           amount?: number
           /** The unit of `amount`: `minutes`, `hours`, `days` or `weeks`. */
@@ -1639,8 +1678,22 @@ export interface OpenSendInputs {
               /** The id of the step that follows when this path is taken. `null` ends the run. */
               to?: string | null
             }>
-          /** For `split`: the share of people, in percent, who take the `yes` path. */
+          /** For `split` into two: the share of people, in percent, who take the `yes` path. The rest take `no`. Leave it out with `shares`. */
           percent?: number
+          /** For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`. */
+          shares?: AutomationsCreateInputStepsShares[]
+          /** For `loop`: the id of an earlier step to go back to. Every way from it back to the loop has to pass a wait (`delay`, `wait_for_event`, or `wait_until` with a time of day). */
+          back?: string
+          /** For `loop`: how many times a run goes back, from 1 to 100. After that it goes on to `next`, and the count starts again the next time the run reaches the loop. */
+          times?: number
+          /** For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. */
+          prompt?: string
+          /** For `ask_ai`: the name the answer is saved under in the data of the run, such as `opening_line`. Later steps use it as `{{opening_line}}`, and a condition reads it as data. */
+          save?: string
+          /** For `ask_ai`: two to eight answers the model has to choose from, such as `["billing", "support", "sales"]`. The choice is saved as written here, or as an empty value when the model picks none of them, so a `branch` after it can follow it. */
+          choices?: string[]
+          /** For `ask_ai`: which model answers. `standard` is the model of the assistant, `fast` a smaller one that answers sooner, for short answers and choices. Without it, `standard`. */
+          model?: 'standard' | 'fast'
           /** For `update_contact`: a new first name. */
           firstName?: string
           /** For `update_contact`: a new last name. */
@@ -1661,7 +1714,31 @@ export interface OpenSendInputs {
             }
         }>
       /** The rules of the automation. What you leave out keeps its default. */
-      settings?: AutomationsCreateInputSettings
+      settings?: {
+          /** The time zone its times are read in, such as `Europe/London`. */
+          timezone?: string
+          /** Whether a person can go through it again: `once` (never), `after_exit` (when they are not in it any more) or `always` (every time, even while they are in it). */
+          reentry?: 'once' | 'after_exit' | 'always'
+          /** With `after_exit`: how many days have to pass after a run ends. 0 for none. */
+          reentryAfterDays?: number
+          /** The sending hours. An email that is due outside them waits until they open. `null` sends at any time. */
+          window?: {
+              /** The days emails may go out on, such as `["mon", "fri"]`. */
+              days: Array<'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat'>
+              /** When the sending hours open, as `HH:MM`. */
+              from: string
+              /** When they close, as `HH:MM`. */
+              to: string
+            } | null
+          /** Events that take a person out of the automation when they arrive. */
+          exitOn?: string[]
+          /** `true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts. */
+          respectUnsubscribes?: boolean
+          /** How many emails one person may get in a stretch of time before an email step of this automation holds back. `null` for no cap. */
+          frequencyCap?: AutomationsCreateInputSettingsFrequencyCap | null
+          /** The contact property that holds each person's own time zone, such as `timezone` with `Europe/Paris` in it. When it is set, the sending hours, the times and dates of `wait_until` and the time of a schedule or date trigger are read in that zone, or in `timezone` for a person whose zone is missing or unknown. `null` reads every time in `timezone`. */
+          timezoneProperty?: string | null
+        }
     }
     /**
      * Update automation. Changes the copy you edit: the name, what starts it, its steps or its rules. What is running stays as it was until you publish.
@@ -1733,15 +1810,15 @@ export interface OpenSendInputs {
       steps?: Array<{
           /** An id for the step, unique in the flow: letters, digits and underscores, starting with a letter. */
           id: string
-          /** What the step does: `send_email`, `delay`, `wait_until`, `wait_for_event`, `condition`, `branch`, `split`, `update_contact`, `delete_contact`, `add_to_audience`, `remove_from_audience`, `webhook`, `send_event` or `exit`. */
-          kind: 'send_email' | 'delay' | 'wait_until' | 'wait_for_event' | 'condition' | 'branch' | 'split' | 'update_contact' | 'delete_contact' | 'add_to_audience' | 'remove_from_audience' | 'webhook' | 'send_event' | 'exit'
+          /** What the step does: `send_email`, `delay`, `wait_until`, `wait_for_event`, `condition`, `branch`, `split`, `update_contact`, `delete_contact`, `add_to_audience`, `remove_from_audience`, `webhook`, `send_event`, `ask_ai`, `loop` or `exit`. */
+          kind: 'send_email' | 'delay' | 'wait_until' | 'wait_for_event' | 'condition' | 'branch' | 'split' | 'update_contact' | 'delete_contact' | 'add_to_audience' | 'remove_from_audience' | 'webhook' | 'send_event' | 'ask_ai' | 'loop' | 'exit'
           /** A name of your own for the step. */
           name?: string
-          /** The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. */
+          /** The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times. */
           next?: string | null
-          /** For `condition`, `split` and `wait_for_event`: the step that follows when the condition holds, the person lands in the first share, or the event arrives. `null` ends the run. */
+          /** For `condition`, `split` with `percent` and `wait_for_event`: the step that follows when the condition holds, the person lands in the first share, or the event arrives. `null` ends the run. */
           yes?: string | null
-          /** For `condition`, `split` and `wait_for_event`: the step that follows otherwise. For `branch`: the step that follows when no path holds. `null` ends the run. */
+          /** For `condition`, `split` with `percent` and `wait_for_event`: the step that follows otherwise. For `branch`: the step that follows when no path holds. `null` ends the run. */
           no?: string | null
           /** For `send_email`: the sender, on a verified domain, such as `Acme <hello@mail.example.com>`. With a template that has a sender it can be left out. */
           from?: string
@@ -1755,12 +1832,33 @@ export interface OpenSendInputs {
           html?: string
           /** For `send_email`: the message as plain text. With a template it replaces the plain text of the template. */
           text?: string
-          /** For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. */
+          /** For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. Not with `design`. */
           template?: string
-          /** For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot with no value takes the default of the template. */
+          /** For `send_email`: the message built from blocks, as a template takes it. The `html` and `text` of the step are made from it each time the flow is saved, so what you send in them is replaced. Not with `template`. */
+          design?: {
+              /** The line a mail app shows beside the subject before the message is opened. `{{NAME}}` marks a variable. */
+              preview?: string
+              /** CSS for the whole message, by property name. A background colour fills the page, a `maxWidth` centres the content, and `fontFamily`, `fontSize` and `lineHeight` are what text gets unless a block sets its own. */
+              style?: {
+                  [key: string]: string | number
+                }
+              /** Colours for the whole message for a reader in dark mode, by property name: `backgroundColor` fills the page, and `color` and `borderColor` go to the content. It takes: color, backgroundColor, borderColor. */
+              dark?: {
+                  [key: string]: string | number
+                }
+              /** Fonts the message loads from an address of your own, 4 at most. A block or the page uses one by naming its `family` in `fontFamily`, and gets its `fallback` added for the mail apps that load no web fonts. */
+              fonts?: BroadcastsCreateInputDesignFonts[]
+              /** CSS of your own for the whole message, up to 20000 characters. It goes into the head after the rules the design makes, and reaches a block by its `className`. A rule that has to beat the style a block carries needs `!important`. `</style`, `@import`, `expression(`, `javascript:`, `behavior:`, `-moz-binding` are refused. */
+              css?: string
+              /** The blocks of the message, from top to bottom. */
+              body: BroadcastsCreateInputDesignBody[]
+            }
+          /** For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name. */
           variables?: {
               [key: string]: string
             }
+          /** For `send_email`: the id of a topic to send the email on. A person who does not get the topic is skipped at this step and the run goes on, an address that is no contact follows the default of the topic, and the unsubscribe link takes the reader out of that topic only. It is not applied when the step has `to`, or in a test run. */
+          topicId?: string
           /** For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken. For `wait_until` with a `date`: how long before or after the date to go on. */
           amount?: number
           /** The unit of `amount`: `minutes`, `hours`, `days` or `weeks`. */
@@ -1840,8 +1938,22 @@ export interface OpenSendInputs {
               /** The id of the step that follows when this path is taken. `null` ends the run. */
               to?: string | null
             }>
-          /** For `split`: the share of people, in percent, who take the `yes` path. */
+          /** For `split` into two: the share of people, in percent, who take the `yes` path. The rest take `no`. Leave it out with `shares`. */
           percent?: number
+          /** For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`. */
+          shares?: AutomationsCreateInputStepsShares[]
+          /** For `loop`: the id of an earlier step to go back to. Every way from it back to the loop has to pass a wait (`delay`, `wait_for_event`, or `wait_until` with a time of day). */
+          back?: string
+          /** For `loop`: how many times a run goes back, from 1 to 100. After that it goes on to `next`, and the count starts again the next time the run reaches the loop. */
+          times?: number
+          /** For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. */
+          prompt?: string
+          /** For `ask_ai`: the name the answer is saved under in the data of the run, such as `opening_line`. Later steps use it as `{{opening_line}}`, and a condition reads it as data. */
+          save?: string
+          /** For `ask_ai`: two to eight answers the model has to choose from, such as `["billing", "support", "sales"]`. The choice is saved as written here, or as an empty value when the model picks none of them, so a `branch` after it can follow it. */
+          choices?: string[]
+          /** For `ask_ai`: which model answers. `standard` is the model of the assistant, `fast` a smaller one that answers sooner, for short answers and choices. Without it, `standard`. */
+          model?: 'standard' | 'fast'
           /** For `update_contact`: a new first name. */
           firstName?: string
           /** For `update_contact`: a new last name. */
@@ -1862,7 +1974,31 @@ export interface OpenSendInputs {
             }
         }>
       /** The rules to change. What you leave out stays as it is. */
-      settings?: AutomationsCreateInputSettings
+      settings?: {
+          /** The time zone its times are read in, such as `Europe/London`. */
+          timezone?: string
+          /** Whether a person can go through it again: `once` (never), `after_exit` (when they are not in it any more) or `always` (every time, even while they are in it). */
+          reentry?: 'once' | 'after_exit' | 'always'
+          /** With `after_exit`: how many days have to pass after a run ends. 0 for none. */
+          reentryAfterDays?: number
+          /** The sending hours. An email that is due outside them waits until they open. `null` sends at any time. */
+          window?: {
+              /** The days emails may go out on, such as `["mon", "fri"]`. */
+              days: Array<'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat'>
+              /** When the sending hours open, as `HH:MM`. */
+              from: string
+              /** When they close, as `HH:MM`. */
+              to: string
+            } | null
+          /** Events that take a person out of the automation when they arrive. */
+          exitOn?: string[]
+          /** `true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts. */
+          respectUnsubscribes?: boolean
+          /** How many emails one person may get in a stretch of time before an email step of this automation holds back. `null` for no cap. */
+          frequencyCap?: AutomationsCreateInputSettingsFrequencyCap | null
+          /** The contact property that holds each person's own time zone, such as `timezone` with `Europe/Paris` in it. When it is set, the sending hours, the times and dates of `wait_until` and the time of a schedule or date trigger are read in that zone, or in `timezone` for a person whose zone is missing or unknown. `null` reads every time in `timezone`. */
+          timezoneProperty?: string | null
+        }
     }
     /**
      * Publish automation. Makes the copy you edit the one that runs, as a new version, and starts a draft. People already in it finish the version they entered on. It is refused while something is missing, and the answer says what.
@@ -1988,6 +2124,58 @@ export interface OpenSendInputs {
      * @see https://opensend.sh/docs/api/automations/remove
      */
     remove: {
+      /** The id of the item. */
+      id: string
+    }
+    /**
+     * List automation versions. The published versions of one automation, newest first, each with what starts a run in it and its rules. Every publish makes one, and all of them are kept, because a run follows the version it entered on.
+     *
+     * Calls `GET /v1/automations/{id}/versions`.
+     * @see https://opensend.sh/docs/sdk/automations/versions
+     * @see https://opensend.sh/docs/api/automations/versions
+     */
+    versions: {
+      /** The id of the item. */
+      id: string
+      /** How many versions to return, from 1 to 20. Without it you get 10. */
+      limit?: number
+      /** How many versions to skip. Use it with `limit` to read the next page. */
+      offset?: number
+    }
+    /**
+     * Get automation version. One published version of an automation with everything it holds: its steps, what starts a run in it and its rules.
+     *
+     * Calls `GET /v1/automations/{id}/versions/{version}`.
+     * @see https://opensend.sh/docs/sdk/automations/version
+     * @see https://opensend.sh/docs/api/automations/version
+     */
+    version: {
+      /** The id of the item. */
+      id: string
+      /** The number of the version. The first publish is 1. */
+      version: number
+    }
+    /**
+     * Restore automation version. Copies a published version back into the copy you edit: its steps, and its trigger and rules when the version kept them. What runs stays as it is until you publish again.
+     *
+     * Calls `POST /v1/automations/{id}/versions/{version}/restore`.
+     * @see https://opensend.sh/docs/sdk/automations/restore
+     * @see https://opensend.sh/docs/api/automations/restore
+     */
+    restore: {
+      /** The id of the item. */
+      id: string
+      /** The number of the version. The first publish is 1. */
+      version: number
+    }
+    /**
+     * Enter the people who already qualify. Puts everyone who already fits the trigger of an active automation through it, as if the trigger had just fired for each of them: the members of its audience for `contact.joined`, every contact for `contact.created` and `contact.updated`, the subscribed ones for `contact.subscribed` and the unsubscribed ones for `contact.unsubscribed`. Each goes through the conditions of the trigger and the rule for entering again. It runs in the background, 50 contacts a minute, and `backfill` on the answer says how far it got. Calling it again while it runs changes nothing.
+     *
+     * Calls `POST /v1/automations/{id}/backfill`.
+     * @see https://opensend.sh/docs/sdk/automations/backfill
+     * @see https://opensend.sh/docs/api/automations/backfill
+     */
+    backfill: {
       /** The id of the item. */
       id: string
     }
@@ -2156,6 +2344,29 @@ export interface OpenSendInputs {
       to?: string
       /** Only mail sent from this domain. */
       domain?: string
+    }
+    /**
+     * Retrieve platform statistics. What the sending platform measured for a period: how many emails it accepted and where each of their recipients stands, as totals and as a series, with the kinds of email, the senders and the suppression list. The metrics count the events of your emails as they reach the API, and these statistics are what the sending platform measured itself.
+     *
+     * Calls `GET /v1/metrics/statistics`.
+     * @see https://opensend.sh/docs/sdk/metrics/inspect
+     * @see https://opensend.sh/docs/api/metrics/inspect
+     */
+    inspect: {
+      /** The period to look at: `today`, `week`, `month`, `year`, `all` or `custom`, in whole days in UTC. Without it you get the last month. `all` is the last year, the longest period the platform answers. */
+      range?: 'today' | 'week' | 'month' | 'year' | 'all' | 'custom'
+      /** The first day of a `custom` period, as a date such as `2026-11-01`. */
+      from?: string
+      /** The last day of a `custom` period, as a date such as `2026-11-30`. */
+      to?: string
+      /** How long each point of the series is: `minute`, `hour` or `day`. Without it you get `day`. `minute` takes a period of one day, and `hour` one of 60 days at most. */
+      grain?: 'minute' | 'hour' | 'day'
+      /** Only the emails sent from this address. */
+      sender?: string
+      /** Only the emails sent to this address, and of their recipients only this one. */
+      recipient?: string
+      /** Only the emails that carry this tag: its name, such as `campaign`, or its name and value, such as `campaign:welcome`. */
+      tag?: string
     }
   }
   domains: {
@@ -2330,7 +2541,7 @@ export interface OpenSendInputs {
       /** A public `https://` address of yours that takes a POST. */
       url: string
       /** The events to be told about. Without it the webhook gets every event. */
-      events?: Array<'email.sent' | 'email.delivered' | 'email.delayed' | 'email.bounced' | 'email.opened' | 'email.clicked' | 'email.complained' | 'email.failed' | 'email.received' | 'email.scheduled' | 'email.canceled' | 'automation.entered' | 'automation.finished' | 'automation.step'>
+      events?: Array<'email.sent' | 'email.delivered' | 'email.delayed' | 'email.bounced' | 'email.opened' | 'email.clicked' | 'email.complained' | 'email.failed' | 'email.received' | 'email.scheduled' | 'email.canceled' | 'automation.entered' | 'automation.finished' | 'automation.step' | 'contact.created' | 'contact.updated' | 'contact.deleted' | 'contact.topics.updated' | 'topic.created' | 'topic.updated' | 'topic.deleted' | 'domain.created' | 'domain.updated' | 'domain.deleted' | 'suppression.added' | 'suppression.removed'>
       /** How an event is written and signed. `resend` sends the `svix-id`, `svix-timestamp` and `svix-signature` headers and the body an endpoint built for Resend already reads. Without it, `native`. */
       format?: 'native' | 'resend'
       /** The signing secret the endpoint already checks with, as Resend gave it: `whsec_` and Base64. Only for the `resend` format. Without it a new secret is made. */
@@ -2370,7 +2581,7 @@ export interface OpenSendInputs {
       /** A new address. */
       url?: string
       /** The events to be told about from now on. */
-      events?: Array<'email.sent' | 'email.delivered' | 'email.delayed' | 'email.bounced' | 'email.opened' | 'email.clicked' | 'email.complained' | 'email.failed' | 'email.received' | 'email.scheduled' | 'email.canceled' | 'automation.entered' | 'automation.finished' | 'automation.step'>
+      events?: Array<'email.sent' | 'email.delivered' | 'email.delayed' | 'email.bounced' | 'email.opened' | 'email.clicked' | 'email.complained' | 'email.failed' | 'email.received' | 'email.scheduled' | 'email.canceled' | 'automation.entered' | 'automation.finished' | 'automation.step' | 'contact.created' | 'contact.updated' | 'contact.deleted' | 'contact.topics.updated' | 'topic.created' | 'topic.updated' | 'topic.deleted' | 'domain.created' | 'domain.updated' | 'domain.deleted' | 'suppression.added' | 'suppression.removed'>
       /** `enabled` to post events, `disabled` to stop. */
       status?: 'enabled' | 'disabled'
       /** `native` or `resend`: how events are written and signed from now on. */
@@ -2388,7 +2599,7 @@ export interface OpenSendInputs {
       id: string
     }
     /**
-     * Send test event. Posts one signed sample event to an endpoint and answers with what the endpoint said.
+     * Send test event. Posts one signed sample of the first event an endpoint asked for, with the data that event carries, and answers with what the endpoint said.
      *
      * Calls `POST /v1/webhooks/{id}/test`.
      * @see https://opensend.sh/docs/sdk/webhooks/test
@@ -2702,7 +2913,7 @@ export interface OpenSendInputs {
   }
   contactProperties: {
     /**
-     * Create contact property. Names a value every contact can hold, with its type and what to use when a contact has none. From then on a value of another type is refused, and a broadcast fills `{{key}}` with the value or the fallback.
+     * Create contact property. Names a value every contact can hold, with its type and what to use when a contact has none. From then on a value of another type is refused, and broadcasts and automations fill `{{key}}` with the value or the fallback.
      *
      * Calls `POST /v1/contact-properties`.
      * @see https://opensend.sh/docs/sdk/contact-properties/create
@@ -2762,7 +2973,7 @@ export interface OpenSendInputs {
   }
   topics: {
     /**
-     * Create topic. Makes a kind of mail readers can say yes or no to, such as product news. A broadcast sent on a topic only reaches the contacts who get that topic.
+     * Create topic. Makes a kind of mail readers can say yes or no to, such as product news. A broadcast, an email or the email of an automation that is sent on a topic only reaches the people who get that topic.
      *
      * Calls `POST /v1/topics`.
      * @see https://opensend.sh/docs/sdk/topics/create
@@ -2828,7 +3039,7 @@ export interface OpenSendInputs {
       visibility?: 'public' | 'private'
     }
     /**
-     * Delete topic. Deletes a topic. It is refused while a broadcast that has not been sent uses it, so nobody who opted out gets that mail.
+     * Delete topic. Deletes a topic. It is refused while a broadcast that has not been sent uses it, or a step of an automation does, in the copy you edit or the published one, so nobody who opted out gets that mail.
      *
      * Calls `DELETE /v1/topics/{id}`.
      * @see https://opensend.sh/docs/sdk/topics/remove
@@ -2909,7 +3120,7 @@ export interface OpenSendInputs {
       domain?: string
     }
     /**
-     * Retrieve received email. One received email with its text, its HTML and the names of its attachments. A test key may not read it.
+     * Retrieve received email. One received email with its text, its HTML and its attached files. A test key may not read it.
      *
      * Calls `GET /v1/inbound/{id}`.
      * @see https://opensend.sh/docs/sdk/inbound/get
@@ -2918,6 +3129,19 @@ export interface OpenSendInputs {
     get: {
       /** The id of the item. */
       id: string
+    }
+    /**
+     * List attachments. The files attached to one received email: the name, the type, the size and the state of each, and a link to download each one that is stored. A link needs no key and works for 60 minutes, so it can be handed on. A test key may not read it.
+     *
+     * Calls `GET /v1/inbound/{id}/attachments`.
+     * @see https://opensend.sh/docs/sdk/inbound/inspect
+     * @see https://opensend.sh/docs/api/inbound/inspect
+     */
+    inspect: {
+      /** The id of the received email. */
+      id: string
+      /** The id of one attached file. Without it every file of the email is answered. */
+      attachment?: string
     }
   }
   logs: {
@@ -3100,7 +3324,7 @@ export interface OpenSendInputs {
   }
   ask: {
     /**
-     * Ask the assistant. Answers a question about the workspace by looking it up with the methods of this API. A change is never carried out by asking: the answer holds the change it proposes, and sending that back as run carries it out.
+     * Ask the assistant. Answers a question about the workspace by looking it up with the methods of this API. The question can carry files, such as a list of contacts, an email or a screenshot. A change is never carried out by asking: the answer holds the change it proposes, and sending that back as run carries it out.
      *
      * Calls `POST /v1/ask`.
      * @see https://opensend.sh/docs/sdk/ask/send
@@ -3113,6 +3337,15 @@ export interface OpenSendInputs {
           role: 'user' | 'assistant'
           /** What was said. */
           text: string
+          /** Files that go with the question, on the last message only: text files in UTF-8 (plain text, CSV, JSON, Markdown, HTML, `.eml`) of up to 1 MB, and PNG, JPEG, WebP or GIF images of up to 3 MB, 6 MB together. They are read for this question and not kept. */
+          files?: Array<{
+              /** The name of the file, such as `contacts.csv`. The model is shown it. */
+              name: string
+              /** The media type of the file, such as `text/csv` or `image/png`. Without it, or when it is not a type the assistant reads, the type is taken from the end of the name. */
+              type?: string
+              /** The file, encoded as Base64. */
+              content: string
+            }>
         }>
       /** The screen the person is on, so the answer can be about it. */
       page?: string
@@ -3120,10 +3353,14 @@ export interface OpenSendInputs {
       run?: {
           /** The name of the method to run, such as `domains.create`. */
           call: string
-          /** The input for that method. */
-          input: {
+          /** The input for that method. Leave it out when you send `batch`. */
+          input?: {
               [key: string]: unknown
             }
+          /** The inputs of a batch the assistant proposed, in its order, in place of `input`. The method is run once for each, and the answer says which were refused. */
+          batch?: Array<{
+              [key: string]: unknown
+            }>
         }
     }
   }
@@ -3131,7 +3368,7 @@ export interface OpenSendInputs {
 
 export interface OpenSendOutputs {
   emails: {
-    /** Send email. Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated. */
+    /** Send email. Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With a topic it only goes to the addresses that get that topic, and it is kept as `failed` and not sent when nobody it is for does. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated. */
     send: {
       object: 'email'
       /** The id of the email. */
@@ -3154,6 +3391,8 @@ export interface OpenSendOutputs {
       bcc: string[]
       /** The address replies go to, or `null`. */
       replyTo: string | null
+      /** The id of the topic it was sent on, or `null`. On a topic, `to`, `cc` and `bcc` hold the addresses that get it, or everyone you named when the email is `failed` because nobody in `to` does. */
+      topicId: string | null
       /** When it is due to be sent, or `null` for an email sent at once. */
       scheduledAt: string | null
       /** When the API accepted the email. */
@@ -3193,30 +3432,30 @@ export interface OpenSendOutputs {
       /** What has happened to the email, oldest first. */
       events: EmailsSendOutputEvents[]
     }
-    /** Send emails in a batch. Sends up to a hundred emails in one request. Every email is checked first and one that is refused refuses the whole batch, unless `validation` is `permissive`: then the rest are sent and the refused one is listed with its reason. After that each email is accepted or refused by itself, and the answer says which. */
+    /** Send emails in a batch. Sends up to a hundred emails in one request. Every email is checked first and one that is refused refuses the whole batch, unless `validation` is `permissive`: then the rest are sent and the refused one is listed with its reason. After that each email is accepted or refused by itself, and the answer says which. An email on a topic that nobody it is for gets refuses nothing: it is kept as `failed`, and its entry says so with the code `topic_opted_out`. */
     batch: {
       object: 'list'
       /** One entry for each email you sent, in the same order. */
       data: Array<{
           /** The position of this email in the list you sent, from 0. */
           index: number
-          /** The id of the email, or `null` when it was refused. */
+          /** The id of the email, or `null` when it was refused. An email that nobody on its topic gets is not refused: it is kept, so it has an id. */
           id: string | null
-          /** The status of the email, or `null` when it was refused. */
+          /** The status of the email, or `null` when it was refused. `failed` for an email that was kept and not sent, because nobody it was for gets its topic. */
           status: 'queued' | 'sent' | 'delivered' | 'delayed' | 'bounced' | 'opened' | 'clicked' | 'complained' | 'failed' | 'scheduled' | 'canceled' | null
           /** `live` for a real email, `test` for an email of the sandbox, or `null` when it was refused. */
           mode: 'live' | 'test' | null
-          /** Why it was refused, or `null`. */
+          /** Why it was refused, or why it was kept as `failed` and not sent. `null` for an email that was accepted. */
           error: {
-              /** The code of the refusal. */
+              /** The code of the refusal, or `topic_opted_out` for an email that was kept as `failed`. */
               code: string
-              /** The refusal in words. */
+              /** The reason in words. */
               message: string
             } | null
         }>
       /** How many were accepted. */
       sent: number
-      /** How many were refused. */
+      /** How many were refused, or kept as `failed` because nobody on their topic gets them. */
       failed: number
     }
     /** Reschedule email. Moves an email that is still scheduled to another time, at most 30 days ahead. */
@@ -3251,6 +3490,8 @@ export interface OpenSendOutputs {
           bcc: string[]
           /** The address replies go to, or `null`. */
           replyTo: string | null
+          /** The id of the topic it was sent on, or `null`. On a topic, `to`, `cc` and `bcc` hold the addresses that get it, or everyone you named when the email is `failed` because nobody in `to` does. */
+          topicId: string | null
           /** When it is due to be sent, or `null` for an email sent at once. */
           scheduledAt: string | null
           /** When the API accepted the email. */
@@ -3263,7 +3504,7 @@ export interface OpenSendOutputs {
     }
   }
   broadcasts: {
-    /** Create broadcast. Creates a draft broadcast for one audience. Nothing is sent until you send it. */
+    /** Create broadcast. Creates a draft broadcast for one audience, written as `html`, built from blocks with `design`, or begun from a ready-made template with `starter`. Nothing is sent until you send it. */
     create: {
       object: 'broadcast'
       /** The id of the broadcast. */
@@ -3639,13 +3880,13 @@ export interface OpenSendOutputs {
     restore: OpenSendOutputs['templates']['create']
     /** Delete template. Deletes a template. Emails already sent with it keep their content. */
     remove: BroadcastsRemoveOutput
-    /** List template starters. The ready-made templates a new template can start from, by kind and search. Each has a name, what it is for, the subject it starts with and the looks it can be drawn in. Its variables and its message come with `templates.starter`. */
+    /** List template starters. The ready-made templates a new template or broadcast can start from, by kind and search. Each has a name, what it is for, the subject it starts with and the looks it can be drawn in. Its variables and its message come with `templates.starter`. */
     starters: {
       object: 'list'
       /** The items on this page. */
       data: Array<{
           object: 'template_starter'
-          /** The id of the starter. Pass it as `starter` to `templates.create`. */
+          /** The id of the starter. Pass it as `starter` to `templates.create` or `broadcasts.create`. */
           id: string
           /** The name of the starter. */
           name: string
@@ -3665,10 +3906,10 @@ export interface OpenSendOutputs {
       /** Whether more items follow this page. */
       hasMore: boolean
     }
-    /** Get template starter. One ready-made template drawn in one of its looks: its blocks, the defaults of its variables, and the HTML and the plain text it makes with those defaults filled in. Nothing is saved. To make a template from it, pass its id as `starter` to `templates.create`. */
+    /** Get template starter. One ready-made template drawn in one of its looks: its blocks with their colours for dark mode, the defaults of its variables, and the HTML and the plain text it makes with those defaults filled in. Nothing is saved. To make a template from it, pass its id as `starter` to `templates.create`, or to `broadcasts.create` for a broadcast. */
     starter: {
       object: 'template_starter'
-      /** The id of the starter. Pass it as `starter` to `templates.create`. */
+      /** The id of the starter. Pass it as `starter` to `templates.create` or `broadcasts.create`. */
       id: string
       /** The name of the starter. */
       name: string
@@ -3695,7 +3936,7 @@ export interface OpenSendOutputs {
         }>
       /** The look it is drawn in here. */
       style: 'minimal' | 'modern' | 'bold' | 'classic' | 'dark' | 'soft'
-      /** The blocks of the message in that look, shaped like the `design` of a template. */
+      /** The blocks of the message in that look, with their colours for dark mode, shaped like the `design` of a template. */
       design: {
           /** The line a mail app shows beside the subject before the message is opened. `{{NAME}}` marks a variable. */
           preview?: string
@@ -3736,8 +3977,8 @@ export interface OpenSendOutputs {
       description: string
       /** `draft` until it is published, `active` while people can enter, `paused` when it is held. */
       status: 'draft' | 'active' | 'paused'
-      /** Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience` or `webhook`), or `limit` when the plan has no emails left this month. `null` while it is not paused. */
-      pausedReason: 'manual' | 'sender' | 'template' | 'audience' | 'webhook' | 'limit' | null
+      /** Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month. `null` while it is not paused. */
+      pausedReason: 'manual' | 'sender' | 'template' | 'audience' | 'webhook' | 'limit' | 'model' | null
       /** More about why it is paused. Empty when a person paused it. */
       pausedDetail: string
       /** What starts a run, in the copy you edit. */
@@ -3793,7 +4034,31 @@ export interface OpenSendOutputs {
           yearly?: boolean
         }
       /** The rules of the automation, in the copy you edit. */
-      settings: AutomationsCreateOutputSettings
+      settings: {
+          /** The time zone its times are read in, such as `Europe/London`. */
+          timezone: string
+          /** Whether a person can go through it again: `once` (never), `after_exit` (when they are not in it any more) or `always` (every time, even while they are in it). */
+          reentry: 'once' | 'after_exit' | 'always'
+          /** With `after_exit`: how many days have to pass after a run ends. 0 for none. */
+          reentryAfterDays: number
+          /** The sending hours. An email that is due outside them waits until they open. `null` sends at any time. */
+          window: {
+              /** The days emails may go out on, such as `["mon", "fri"]`. */
+              days: Array<'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat'>
+              /** When the sending hours open, as `HH:MM`. */
+              from: string
+              /** When they close, as `HH:MM`. */
+              to: string
+            } | null
+          /** Events that take a person out of the automation when they arrive. */
+          exitOn: string[]
+          /** `true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts. */
+          respectUnsubscribes: boolean
+          /** How many emails one person may get in a stretch of time before an email step of this automation holds back. `null` for no cap. */
+          frequencyCap: AutomationsCreateInputSettingsFrequencyCap | null
+          /** The contact property that holds each person's own time zone, such as `timezone` with `Europe/Paris` in it. When it is set, the sending hours, the times and dates of `wait_until` and the time of a schedule or date trigger are read in that zone, or in `timezone` for a person whose zone is missing or unknown. `null` reads every time in `timezone`. */
+          timezoneProperty: string | null
+        }
       /** How many steps the copy you edit has. */
       stepCount: number
       /** The number of the published version. 0 when it was never published. */
@@ -3812,15 +4077,15 @@ export interface OpenSendOutputs {
       steps: Array<{
           /** An id for the step, unique in the flow: letters, digits and underscores, starting with a letter. */
           id: string
-          /** What the step does: `send_email`, `delay`, `wait_until`, `wait_for_event`, `condition`, `branch`, `split`, `update_contact`, `delete_contact`, `add_to_audience`, `remove_from_audience`, `webhook`, `send_event` or `exit`. */
-          kind: 'send_email' | 'delay' | 'wait_until' | 'wait_for_event' | 'condition' | 'branch' | 'split' | 'update_contact' | 'delete_contact' | 'add_to_audience' | 'remove_from_audience' | 'webhook' | 'send_event' | 'exit'
+          /** What the step does: `send_email`, `delay`, `wait_until`, `wait_for_event`, `condition`, `branch`, `split`, `update_contact`, `delete_contact`, `add_to_audience`, `remove_from_audience`, `webhook`, `send_event`, `ask_ai`, `loop` or `exit`. */
+          kind: 'send_email' | 'delay' | 'wait_until' | 'wait_for_event' | 'condition' | 'branch' | 'split' | 'update_contact' | 'delete_contact' | 'add_to_audience' | 'remove_from_audience' | 'webhook' | 'send_event' | 'ask_ai' | 'loop' | 'exit'
           /** A name of your own for the step. */
           name?: string
-          /** The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. */
+          /** The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times. */
           next?: string | null
-          /** For `condition`, `split` and `wait_for_event`: the step that follows when the condition holds, the person lands in the first share, or the event arrives. `null` ends the run. */
+          /** For `condition`, `split` with `percent` and `wait_for_event`: the step that follows when the condition holds, the person lands in the first share, or the event arrives. `null` ends the run. */
           yes?: string | null
-          /** For `condition`, `split` and `wait_for_event`: the step that follows otherwise. For `branch`: the step that follows when no path holds. `null` ends the run. */
+          /** For `condition`, `split` with `percent` and `wait_for_event`: the step that follows otherwise. For `branch`: the step that follows when no path holds. `null` ends the run. */
           no?: string | null
           /** For `send_email`: the sender, on a verified domain, such as `Acme <hello@mail.example.com>`. With a template that has a sender it can be left out. */
           from?: string
@@ -3834,12 +4099,33 @@ export interface OpenSendOutputs {
           html?: string
           /** For `send_email`: the message as plain text. With a template it replaces the plain text of the template. */
           text?: string
-          /** For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. */
+          /** For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. Not with `design`. */
           template?: string
-          /** For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot with no value takes the default of the template. */
+          /** For `send_email`: the message built from blocks, when the step has one. */
+          design?: {
+              /** The line a mail app shows beside the subject before the message is opened. `{{NAME}}` marks a variable. */
+              preview?: string
+              /** CSS for the whole message, by property name. A background colour fills the page, a `maxWidth` centres the content, and `fontFamily`, `fontSize` and `lineHeight` are what text gets unless a block sets its own. */
+              style?: {
+                  [key: string]: string | number
+                }
+              /** Colours for the whole message for a reader in dark mode, by property name: `backgroundColor` fills the page, and `color` and `borderColor` go to the content. It takes: color, backgroundColor, borderColor. */
+              dark?: {
+                  [key: string]: string | number
+                }
+              /** Fonts the message loads from an address of your own, 4 at most. A block or the page uses one by naming its `family` in `fontFamily`, and gets its `fallback` added for the mail apps that load no web fonts. */
+              fonts?: BroadcastsCreateInputDesignFonts[]
+              /** CSS of your own for the whole message, up to 20000 characters. It goes into the head after the rules the design makes, and reaches a block by its `className`. A rule that has to beat the style a block carries needs `!important`. `</style`, `@import`, `expression(`, `javascript:`, `behavior:`, `-moz-binding` are refused. */
+              css?: string
+              /** The blocks of the message, from top to bottom. */
+              body: BroadcastsCreateOutputDesignBody[]
+            }
+          /** For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name. */
           variables?: {
               [key: string]: string
             }
+          /** For `send_email`: the id of a topic to send the email on. A person who does not get the topic is skipped at this step and the run goes on, an address that is no contact follows the default of the topic, and the unsubscribe link takes the reader out of that topic only. It is not applied when the step has `to`, or in a test run. */
+          topicId?: string
           /** For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken. For `wait_until` with a `date`: how long before or after the date to go on. */
           amount?: number
           /** The unit of `amount`: `minutes`, `hours`, `days` or `weeks`. */
@@ -3919,8 +4205,22 @@ export interface OpenSendOutputs {
               /** The id of the step that follows when this path is taken. `null` ends the run. */
               to?: string | null
             }>
-          /** For `split`: the share of people, in percent, who take the `yes` path. */
+          /** For `split` into two: the share of people, in percent, who take the `yes` path. The rest take `no`. Leave it out with `shares`. */
           percent?: number
+          /** For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`. */
+          shares?: AutomationsCreateInputStepsShares[]
+          /** For `loop`: the id of an earlier step to go back to. Every way from it back to the loop has to pass a wait (`delay`, `wait_for_event`, or `wait_until` with a time of day). */
+          back?: string
+          /** For `loop`: how many times a run goes back, from 1 to 100. After that it goes on to `next`, and the count starts again the next time the run reaches the loop. */
+          times?: number
+          /** For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. */
+          prompt?: string
+          /** For `ask_ai`: the name the answer is saved under in the data of the run, such as `opening_line`. Later steps use it as `{{opening_line}}`, and a condition reads it as data. */
+          save?: string
+          /** For `ask_ai`: two to eight answers the model has to choose from, such as `["billing", "support", "sales"]`. The choice is saved as written here, or as an empty value when the model picks none of them, so a `branch` after it can follow it. */
+          choices?: string[]
+          /** For `ask_ai`: which model answers. `standard` is the model of the assistant, `fast` a smaller one that answers sooner, for short answers and choices. Without it, `standard`. */
+          model?: 'standard' | 'fast'
           /** For `update_contact`: a new first name. */
           firstName?: string
           /** For `update_contact`: a new last name. */
@@ -3944,6 +4244,8 @@ export interface OpenSendOutputs {
       problems: AutomationsCreateOutputProblems[]
       /** What happened at each step, by step id. */
       stepStats: AutomationsCreateOutputStepStats[]
+      /** How far `automations.backfill` got the last time it entered the people who already qualified, or `null` when it never did. */
+      backfill: AutomationsCreateOutputBackfill | null
     }
     /** Update automation. Changes the copy you edit: the name, what starts it, its steps or its rules. What is running stays as it was until you publish. */
     update: OpenSendOutputs['automations']['create']
@@ -4011,8 +4313,8 @@ export interface OpenSendOutputs {
           description: string
           /** `draft` until it is published, `active` while people can enter, `paused` when it is held. */
           status: 'draft' | 'active' | 'paused'
-          /** Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience` or `webhook`), or `limit` when the plan has no emails left this month. `null` while it is not paused. */
-          pausedReason: 'manual' | 'sender' | 'template' | 'audience' | 'webhook' | 'limit' | null
+          /** Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month. `null` while it is not paused. */
+          pausedReason: 'manual' | 'sender' | 'template' | 'audience' | 'webhook' | 'limit' | 'model' | null
           /** More about why it is paused. Empty when a person paused it. */
           pausedDetail: string
           /** What starts a run, in the copy you edit. */
@@ -4068,7 +4370,31 @@ export interface OpenSendOutputs {
               yearly?: boolean
             }
           /** The rules of the automation, in the copy you edit. */
-          settings: AutomationsCreateOutputSettings
+          settings: {
+              /** The time zone its times are read in, such as `Europe/London`. */
+              timezone: string
+              /** Whether a person can go through it again: `once` (never), `after_exit` (when they are not in it any more) or `always` (every time, even while they are in it). */
+              reentry: 'once' | 'after_exit' | 'always'
+              /** With `after_exit`: how many days have to pass after a run ends. 0 for none. */
+              reentryAfterDays: number
+              /** The sending hours. An email that is due outside them waits until they open. `null` sends at any time. */
+              window: {
+                  /** The days emails may go out on, such as `["mon", "fri"]`. */
+                  days: Array<'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat'>
+                  /** When the sending hours open, as `HH:MM`. */
+                  from: string
+                  /** When they close, as `HH:MM`. */
+                  to: string
+                } | null
+              /** Events that take a person out of the automation when they arrive. */
+              exitOn: string[]
+              /** `true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts. */
+              respectUnsubscribes: boolean
+              /** How many emails one person may get in a stretch of time before an email step of this automation holds back. `null` for no cap. */
+              frequencyCap: AutomationsCreateInputSettingsFrequencyCap | null
+              /** The contact property that holds each person's own time zone, such as `timezone` with `Europe/Paris` in it. When it is set, the sending hours, the times and dates of `wait_until` and the time of a schedule or date trigger are read in that zone, or in `timezone` for a person whose zone is missing or unknown. `null` reads every time in `timezone`. */
+              timezoneProperty: string | null
+            }
           /** How many steps the copy you edit has. */
           stepCount: number
           /** The number of the published version. 0 when it was never published. */
@@ -4091,6 +4417,369 @@ export interface OpenSendOutputs {
     }
     /** Delete automation. Deletes an automation with its versions. The runs still going end at their next step. */
     remove: BroadcastsRemoveOutput
+    /** List automation versions. The published versions of one automation, newest first, each with what starts a run in it and its rules. Every publish makes one, and all of them are kept, because a run follows the version it entered on. */
+    versions: {
+      object: 'list'
+      /** The items on this page. */
+      data: Array<{
+          object: 'automation_version'
+          /** The id of the automation it is a version of. */
+          automationId: string
+          /** The number of the version. The first publish is 1. */
+          version: number
+          /** How many steps it has. */
+          stepCount: number
+          /** What starts a run in this version. `null` for a version published before versions kept their trigger and rules. */
+          trigger: {
+              /** What starts a run: `event` (an event you send, or a built-in one), `schedule` (a time that repeats, for everyone in an audience), `date` (a date on each contact) or `manual` (only when you enrol someone). */
+              kind: 'event' | 'schedule' | 'date' | 'manual'
+              /** For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`. */
+              event?: string
+              /** The audience the automation is for. Needed for `schedule` and `date`. For `event` it limits the automation to contacts of that audience. */
+              audienceId?: string
+              /** `all` when every condition has to hold, `any` when one is enough. Without it, all. */
+              match?: 'all' | 'any'
+              /** For `event`: tests the event and the person have to pass to start a run. */
+              conditions?: Array<{
+                  /** What is tested: `data` (a value in what started the run), `waited` (a value in an event a wait step received), `contact` (a field or a property of the contact), `email` (what happened to an email this run sent), `event` (whether the person sent an event), `audience` (whether they are in an audience), `subscribed` (whether the contact is subscribed) or `group` (several tests as one). */
+                  kind: 'data' | 'waited' | 'contact' | 'email' | 'event' | 'audience' | 'subscribed' | 'group'
+                  /** For `data`, `waited` and `contact`: the name of the value, such as `plan` or `order.total`. A contact has `email`, `first_name`, `last_name`, `status` and its properties. */
+                  field?: string
+                  /** For `data`, `waited` and `contact`: how the value is compared. `exists` and `is_empty` take no `value`. */
+                  operator?: 'equals' | 'not_equals' | 'greater_than' | 'greater_or_equal' | 'less_than' | 'less_or_equal' | 'contains' | 'not_contains' | 'starts_with' | 'ends_with' | 'exists' | 'is_empty'
+                  /** What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run. */
+                  value?: string | number | boolean
+                  /** For `email`: the id of the step that sent it. */
+                  step?: string
+                  /** For `email`: what has to have happened to it: `delivered`, `opened`, `clicked`, `bounced` or `complained`. */
+                  status?: 'delivered' | 'opened' | 'clicked' | 'bounced' | 'complained'
+                  /** For `event` and `waited`: the name of the event. */
+                  event?: string
+                  /** For `event`: how many days back to look. Without it, since the run started. */
+                  withinDays?: number
+                  /** For `audience`: the id of the audience. */
+                  audienceId?: string
+                  /** `true` turns the test around. */
+                  not?: boolean
+                  /** For `group`: `all` when every test inside has to hold, `any` when one is enough. */
+                  match?: 'all' | 'any'
+                  /** For `group`: the tests inside it. */
+                  conditions?: AutomationsCreateInputTriggerConditionsConditions[]
+                }>
+              /** For `schedule`: how often it repeats: `day`, `week` or `month`. */
+              every?: 'day' | 'week' | 'month'
+              /** For `schedule` and `date`: the time of day it starts, as `HH:MM` in the time zone of the automation. */
+              time?: string
+              /** For a weekly `schedule`: the days it runs on, such as `["mon", "thu"]`. */
+              days?: Array<'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat'>
+              /** For a monthly `schedule`: the day of the month, from 1 to 28. */
+              dayOfMonth?: number
+              /** For `date`: the contact property that holds the date, such as `trial_ends_at`. */
+              property?: string
+              /** For `date`: how many days after the date to start. A negative number starts before it. */
+              offsetDays?: number
+              /** For `date`: `true` to start every year on that day, as for a birthday. */
+              yearly?: boolean
+            } | null
+          /** The rules of this version. `null` for a version published before versions kept their trigger and rules. */
+          settings: {
+              /** The time zone its times are read in, such as `Europe/London`. */
+              timezone: string
+              /** Whether a person can go through it again: `once` (never), `after_exit` (when they are not in it any more) or `always` (every time, even while they are in it). */
+              reentry: 'once' | 'after_exit' | 'always'
+              /** With `after_exit`: how many days have to pass after a run ends. 0 for none. */
+              reentryAfterDays: number
+              /** The sending hours. An email that is due outside them waits until they open. `null` sends at any time. */
+              window: {
+                  /** The days emails may go out on, such as `["mon", "fri"]`. */
+                  days: Array<'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat'>
+                  /** When the sending hours open, as `HH:MM`. */
+                  from: string
+                  /** When they close, as `HH:MM`. */
+                  to: string
+                } | null
+              /** Events that take a person out of the automation when they arrive. */
+              exitOn: string[]
+              /** `true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts. */
+              respectUnsubscribes: boolean
+              /** How many emails one person may get in a stretch of time before an email step of this automation holds back. `null` for no cap. */
+              frequencyCap: AutomationsCreateInputSettingsFrequencyCap | null
+              /** The contact property that holds each person's own time zone, such as `timezone` with `Europe/Paris` in it. When it is set, the sending hours, the times and dates of `wait_until` and the time of a schedule or date trigger are read in that zone, or in `timezone` for a person whose zone is missing or unknown. `null` reads every time in `timezone`. */
+              timezoneProperty: string | null
+            } | null
+          /** `true` for the version that runs now. */
+          live: boolean
+          /** When it was published, or `null` when that was not kept. */
+          publishedAt: string | null
+        }>
+      /** How many items match in all, on every page together. */
+      total: number
+      /** Whether more items follow this page. */
+      hasMore: boolean
+    }
+    /** Get automation version. One published version of an automation with everything it holds: its steps, what starts a run in it and its rules. */
+    version: {
+      object: 'automation_version'
+      /** The id of the automation it is a version of. */
+      automationId: string
+      /** The number of the version. The first publish is 1. */
+      version: number
+      /** How many steps it has. */
+      stepCount: number
+      /** What starts a run in this version. `null` for a version published before versions kept their trigger and rules. */
+      trigger: {
+          /** What starts a run: `event` (an event you send, or a built-in one), `schedule` (a time that repeats, for everyone in an audience), `date` (a date on each contact) or `manual` (only when you enrol someone). */
+          kind: 'event' | 'schedule' | 'date' | 'manual'
+          /** For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`. */
+          event?: string
+          /** The audience the automation is for. Needed for `schedule` and `date`. For `event` it limits the automation to contacts of that audience. */
+          audienceId?: string
+          /** `all` when every condition has to hold, `any` when one is enough. Without it, all. */
+          match?: 'all' | 'any'
+          /** For `event`: tests the event and the person have to pass to start a run. */
+          conditions?: Array<{
+              /** What is tested: `data` (a value in what started the run), `waited` (a value in an event a wait step received), `contact` (a field or a property of the contact), `email` (what happened to an email this run sent), `event` (whether the person sent an event), `audience` (whether they are in an audience), `subscribed` (whether the contact is subscribed) or `group` (several tests as one). */
+              kind: 'data' | 'waited' | 'contact' | 'email' | 'event' | 'audience' | 'subscribed' | 'group'
+              /** For `data`, `waited` and `contact`: the name of the value, such as `plan` or `order.total`. A contact has `email`, `first_name`, `last_name`, `status` and its properties. */
+              field?: string
+              /** For `data`, `waited` and `contact`: how the value is compared. `exists` and `is_empty` take no `value`. */
+              operator?: 'equals' | 'not_equals' | 'greater_than' | 'greater_or_equal' | 'less_than' | 'less_or_equal' | 'contains' | 'not_contains' | 'starts_with' | 'ends_with' | 'exists' | 'is_empty'
+              /** What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run. */
+              value?: string | number | boolean
+              /** For `email`: the id of the step that sent it. */
+              step?: string
+              /** For `email`: what has to have happened to it: `delivered`, `opened`, `clicked`, `bounced` or `complained`. */
+              status?: 'delivered' | 'opened' | 'clicked' | 'bounced' | 'complained'
+              /** For `event` and `waited`: the name of the event. */
+              event?: string
+              /** For `event`: how many days back to look. Without it, since the run started. */
+              withinDays?: number
+              /** For `audience`: the id of the audience. */
+              audienceId?: string
+              /** `true` turns the test around. */
+              not?: boolean
+              /** For `group`: `all` when every test inside has to hold, `any` when one is enough. */
+              match?: 'all' | 'any'
+              /** For `group`: the tests inside it. */
+              conditions?: AutomationsCreateInputTriggerConditionsConditions[]
+            }>
+          /** For `schedule`: how often it repeats: `day`, `week` or `month`. */
+          every?: 'day' | 'week' | 'month'
+          /** For `schedule` and `date`: the time of day it starts, as `HH:MM` in the time zone of the automation. */
+          time?: string
+          /** For a weekly `schedule`: the days it runs on, such as `["mon", "thu"]`. */
+          days?: Array<'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat'>
+          /** For a monthly `schedule`: the day of the month, from 1 to 28. */
+          dayOfMonth?: number
+          /** For `date`: the contact property that holds the date, such as `trial_ends_at`. */
+          property?: string
+          /** For `date`: how many days after the date to start. A negative number starts before it. */
+          offsetDays?: number
+          /** For `date`: `true` to start every year on that day, as for a birthday. */
+          yearly?: boolean
+        } | null
+      /** The rules of this version. `null` for a version published before versions kept their trigger and rules. */
+      settings: {
+          /** The time zone its times are read in, such as `Europe/London`. */
+          timezone: string
+          /** Whether a person can go through it again: `once` (never), `after_exit` (when they are not in it any more) or `always` (every time, even while they are in it). */
+          reentry: 'once' | 'after_exit' | 'always'
+          /** With `after_exit`: how many days have to pass after a run ends. 0 for none. */
+          reentryAfterDays: number
+          /** The sending hours. An email that is due outside them waits until they open. `null` sends at any time. */
+          window: {
+              /** The days emails may go out on, such as `["mon", "fri"]`. */
+              days: Array<'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat'>
+              /** When the sending hours open, as `HH:MM`. */
+              from: string
+              /** When they close, as `HH:MM`. */
+              to: string
+            } | null
+          /** Events that take a person out of the automation when they arrive. */
+          exitOn: string[]
+          /** `true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts. */
+          respectUnsubscribes: boolean
+          /** How many emails one person may get in a stretch of time before an email step of this automation holds back. `null` for no cap. */
+          frequencyCap: AutomationsCreateInputSettingsFrequencyCap | null
+          /** The contact property that holds each person's own time zone, such as `timezone` with `Europe/Paris` in it. When it is set, the sending hours, the times and dates of `wait_until` and the time of a schedule or date trigger are read in that zone, or in `timezone` for a person whose zone is missing or unknown. `null` reads every time in `timezone`. */
+          timezoneProperty: string | null
+        } | null
+      /** `true` for the version that runs now. */
+      live: boolean
+      /** When it was published, or `null` when that was not kept. */
+      publishedAt: string | null
+      /** The steps of this version. The first one is where a run starts. */
+      steps: Array<{
+          /** An id for the step, unique in the flow: letters, digits and underscores, starting with a letter. */
+          id: string
+          /** What the step does: `send_email`, `delay`, `wait_until`, `wait_for_event`, `condition`, `branch`, `split`, `update_contact`, `delete_contact`, `add_to_audience`, `remove_from_audience`, `webhook`, `send_event`, `ask_ai`, `loop` or `exit`. */
+          kind: 'send_email' | 'delay' | 'wait_until' | 'wait_for_event' | 'condition' | 'branch' | 'split' | 'update_contact' | 'delete_contact' | 'add_to_audience' | 'remove_from_audience' | 'webhook' | 'send_event' | 'ask_ai' | 'loop' | 'exit'
+          /** A name of your own for the step. */
+          name?: string
+          /** The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times. */
+          next?: string | null
+          /** For `condition`, `split` with `percent` and `wait_for_event`: the step that follows when the condition holds, the person lands in the first share, or the event arrives. `null` ends the run. */
+          yes?: string | null
+          /** For `condition`, `split` with `percent` and `wait_for_event`: the step that follows otherwise. For `branch`: the step that follows when no path holds. `null` ends the run. */
+          no?: string | null
+          /** For `send_email`: the sender, on a verified domain, such as `Acme <hello@mail.example.com>`. With a template that has a sender it can be left out. */
+          from?: string
+          /** For `send_email`: another recipient than the person of the run, such as a team address. */
+          to?: string
+          /** For `send_email`: the address replies go to. Without it, the one of the template when it has one, then the default of the workspace. */
+          replyTo?: string
+          /** For `send_email`: the subject line. `{{name}}` slots are filled in. */
+          subject?: string
+          /** For `send_email`: the message as HTML. `{{name}}` slots are filled in. */
+          html?: string
+          /** For `send_email`: the message as plain text. With a template it replaces the plain text of the template. */
+          text?: string
+          /** For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. Not with `design`. */
+          template?: string
+          /** For `send_email`: the message built from blocks, when the step has one. */
+          design?: {
+              /** The line a mail app shows beside the subject before the message is opened. `{{NAME}}` marks a variable. */
+              preview?: string
+              /** CSS for the whole message, by property name. A background colour fills the page, a `maxWidth` centres the content, and `fontFamily`, `fontSize` and `lineHeight` are what text gets unless a block sets its own. */
+              style?: {
+                  [key: string]: string | number
+                }
+              /** Colours for the whole message for a reader in dark mode, by property name: `backgroundColor` fills the page, and `color` and `borderColor` go to the content. It takes: color, backgroundColor, borderColor. */
+              dark?: {
+                  [key: string]: string | number
+                }
+              /** Fonts the message loads from an address of your own, 4 at most. A block or the page uses one by naming its `family` in `fontFamily`, and gets its `fallback` added for the mail apps that load no web fonts. */
+              fonts?: BroadcastsCreateInputDesignFonts[]
+              /** CSS of your own for the whole message, up to 20000 characters. It goes into the head after the rules the design makes, and reaches a block by its `className`. A rule that has to beat the style a block carries needs `!important`. `</style`, `@import`, `expression(`, `javascript:`, `behavior:`, `-moz-binding` are refused. */
+              css?: string
+              /** The blocks of the message, from top to bottom. */
+              body: BroadcastsCreateOutputDesignBody[]
+            }
+          /** For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name. */
+          variables?: {
+              [key: string]: string
+            }
+          /** For `send_email`: the id of a topic to send the email on. A person who does not get the topic is skipped at this step and the run goes on, an address that is no contact follows the default of the topic, and the unsubscribe link takes the reader out of that topic only. It is not applied when the step has `to`, or in a test run. */
+          topicId?: string
+          /** For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken. For `wait_until` with a `date`: how long before or after the date to go on. */
+          amount?: number
+          /** The unit of `amount`: `minutes`, `hours`, `days` or `weeks`. */
+          unit?: 'minutes' | 'hours' | 'days' | 'weeks'
+          /** For `wait_until`: the time of day to go on at, as `HH:MM` in the time zone of the automation. With a `date` that has no time, the time on that day. */
+          time?: string
+          /** For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at once. */
+          date?: string
+          /** For `wait_until` with a `date` and an `amount`: `true` to go on that long before the date, such as a day before. Without it, that long after. */
+          before?: boolean
+          /** For `wait_until`: the days of the week it may go on, such as `["mon", "tue"]`. Without it, any day. */
+          days?: Array<'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat'>
+          /** For `wait_for_event`: the name of the event to wait for. For `send_event`: the name of the event to send, one of your own. */
+          event?: string
+          /** `all` when every condition has to hold, `any` when one is enough. Without it, all. */
+          match?: 'all' | 'any'
+          /** For `condition`: the tests. For `wait_for_event`: tests the event has to pass, where `data` reads the event that arrives. */
+          conditions?: Array<{
+              /** What is tested: `data` (a value in what started the run), `waited` (a value in an event a wait step received), `contact` (a field or a property of the contact), `email` (what happened to an email this run sent), `event` (whether the person sent an event), `audience` (whether they are in an audience), `subscribed` (whether the contact is subscribed) or `group` (several tests as one). */
+              kind: 'data' | 'waited' | 'contact' | 'email' | 'event' | 'audience' | 'subscribed' | 'group'
+              /** For `data`, `waited` and `contact`: the name of the value, such as `plan` or `order.total`. A contact has `email`, `first_name`, `last_name`, `status` and its properties. */
+              field?: string
+              /** For `data`, `waited` and `contact`: how the value is compared. `exists` and `is_empty` take no `value`. */
+              operator?: 'equals' | 'not_equals' | 'greater_than' | 'greater_or_equal' | 'less_than' | 'less_or_equal' | 'contains' | 'not_contains' | 'starts_with' | 'ends_with' | 'exists' | 'is_empty'
+              /** What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run. */
+              value?: string | number | boolean
+              /** For `email`: the id of the step that sent it. */
+              step?: string
+              /** For `email`: what has to have happened to it: `delivered`, `opened`, `clicked`, `bounced` or `complained`. */
+              status?: 'delivered' | 'opened' | 'clicked' | 'bounced' | 'complained'
+              /** For `event` and `waited`: the name of the event. */
+              event?: string
+              /** For `event`: how many days back to look. Without it, since the run started. */
+              withinDays?: number
+              /** For `audience`: the id of the audience. */
+              audienceId?: string
+              /** `true` turns the test around. */
+              not?: boolean
+              /** For `group`: `all` when every test inside has to hold, `any` when one is enough. */
+              match?: 'all' | 'any'
+              /** For `group`: the tests inside it. */
+              conditions?: AutomationsCreateInputTriggerConditionsConditions[]
+            }>
+          /** For `branch`: two to eight paths, tested in order. A run takes the first one whose conditions hold, and the `no` path when none does. */
+          branches?: Array<{
+              /** What the path is called. It shows on the canvas and in the run. */
+              name: string
+              /** `all` when every condition has to hold, `any` when one is enough. Without it, all. */
+              match?: 'all' | 'any'
+              /** The tests a run has to pass to take this path, as on a `condition` step. */
+              conditions?: Array<{
+                  /** What is tested: `data` (a value in what started the run), `waited` (a value in an event a wait step received), `contact` (a field or a property of the contact), `email` (what happened to an email this run sent), `event` (whether the person sent an event), `audience` (whether they are in an audience), `subscribed` (whether the contact is subscribed) or `group` (several tests as one). */
+                  kind: 'data' | 'waited' | 'contact' | 'email' | 'event' | 'audience' | 'subscribed' | 'group'
+                  /** For `data`, `waited` and `contact`: the name of the value, such as `plan` or `order.total`. A contact has `email`, `first_name`, `last_name`, `status` and its properties. */
+                  field?: string
+                  /** For `data`, `waited` and `contact`: how the value is compared. `exists` and `is_empty` take no `value`. */
+                  operator?: 'equals' | 'not_equals' | 'greater_than' | 'greater_or_equal' | 'less_than' | 'less_or_equal' | 'contains' | 'not_contains' | 'starts_with' | 'ends_with' | 'exists' | 'is_empty'
+                  /** What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run. */
+                  value?: string | number | boolean
+                  /** For `email`: the id of the step that sent it. */
+                  step?: string
+                  /** For `email`: what has to have happened to it: `delivered`, `opened`, `clicked`, `bounced` or `complained`. */
+                  status?: 'delivered' | 'opened' | 'clicked' | 'bounced' | 'complained'
+                  /** For `event` and `waited`: the name of the event. */
+                  event?: string
+                  /** For `event`: how many days back to look. Without it, since the run started. */
+                  withinDays?: number
+                  /** For `audience`: the id of the audience. */
+                  audienceId?: string
+                  /** `true` turns the test around. */
+                  not?: boolean
+                  /** For `group`: `all` when every test inside has to hold, `any` when one is enough. */
+                  match?: 'all' | 'any'
+                  /** For `group`: the tests inside it. */
+                  conditions?: AutomationsCreateInputTriggerConditionsConditions[]
+                }>
+              /** The id of the step that follows when this path is taken. `null` ends the run. */
+              to?: string | null
+            }>
+          /** For `split` into two: the share of people, in percent, who take the `yes` path. The rest take `no`. Leave it out with `shares`. */
+          percent?: number
+          /** For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`. */
+          shares?: AutomationsCreateInputStepsShares[]
+          /** For `loop`: the id of an earlier step to go back to. Every way from it back to the loop has to pass a wait (`delay`, `wait_for_event`, or `wait_until` with a time of day). */
+          back?: string
+          /** For `loop`: how many times a run goes back, from 1 to 100. After that it goes on to `next`, and the count starts again the next time the run reaches the loop. */
+          times?: number
+          /** For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. */
+          prompt?: string
+          /** For `ask_ai`: the name the answer is saved under in the data of the run, such as `opening_line`. Later steps use it as `{{opening_line}}`, and a condition reads it as data. */
+          save?: string
+          /** For `ask_ai`: two to eight answers the model has to choose from, such as `["billing", "support", "sales"]`. The choice is saved as written here, or as an empty value when the model picks none of them, so a `branch` after it can follow it. */
+          choices?: string[]
+          /** For `ask_ai`: which model answers. `standard` is the model of the assistant, `fast` a smaller one that answers sooner, for short answers and choices. Without it, `standard`. */
+          model?: 'standard' | 'fast'
+          /** For `update_contact`: a new first name. */
+          firstName?: string
+          /** For `update_contact`: a new last name. */
+          lastName?: string
+          /** For `update_contact`: properties to set, by name. `null` removes one. Text can hold `{{name}}` slots. */
+          properties?: {
+              [key: string]: string | number | boolean | null
+            }
+          /** For `update_contact`: `subscribed` or `unsubscribed`. */
+          subscription?: 'subscribed' | 'unsubscribed'
+          /** For `add_to_audience` and `remove_from_audience`: the id of the audience. */
+          audienceId?: string
+          /** For `webhook`: the id of the webhook that gets an `automation.step` event. */
+          webhookId?: string
+          /** For `send_event`: values that go with the event, by name. Text can hold `{{name}}` slots. */
+          data?: {
+              [key: string]: string | number | boolean
+            }
+        }>
+    }
+    /** Restore automation version. Copies a published version back into the copy you edit: its steps, and its trigger and rules when the version kept them. What runs stays as it is until you publish again. */
+    restore: OpenSendOutputs['automations']['create']
+    /** Enter the people who already qualify. Puts everyone who already fits the trigger of an active automation through it, as if the trigger had just fired for each of them: the members of its audience for `contact.joined`, every contact for `contact.created` and `contact.updated`, the subscribed ones for `contact.subscribed` and the unsubscribed ones for `contact.unsubscribed`. Each goes through the conditions of the trigger and the rule for entering again. It runs in the background, 50 contacts a minute, and `backfill` on the answer says how far it got. Calling it again while it runs changes nothing. */
+    backfill: OpenSendOutputs['automations']['create']
   }
   runs: {
     /** List runs. The runs of one automation, newest first: one for each time a person went through it, by status and address. */
@@ -4251,6 +4940,73 @@ export interface OpenSendOutputs {
           domain: string
         }>
     }
+    /** Retrieve platform statistics. What the sending platform measured for a period: how many emails it accepted and where each of their recipients stands, as totals and as a series, with the kinds of email, the senders and the suppression list. The metrics count the events of your emails as they reach the API, and these statistics are what the sending platform measured itself. */
+    inspect: {
+      object: 'statistics'
+      /** Whether the sending platform can be asked about this workspace. It is false while sending is not connected, and on a server whose workspaces share one platform workspace, and then every figure is zero and every list is empty. */
+      connected: boolean
+      /** The start of the period: midnight UTC of its first day. */
+      from: string
+      /** The end of the period: midnight UTC after its last day. */
+      to: string
+      /** How long each point of `series` is: `minute`, `hour` or `day`. */
+      grain: 'minute' | 'hour' | 'day'
+      /** What the platform measured over the whole period. Each recipient is counted once, by where it stands now. */
+      totals: {
+          /** How many emails the sending platform accepted in the period. Test emails never reach it, so none of them is here. */
+          sent: number
+          /** How many recipients those emails had, counting every address in `to`, `cc` and `bcc`. One the platform held back because it was on the suppression list is counted here and in nothing below. */
+          recipients: number
+          /** How many recipients the receiving mail server took. */
+          delivered: number
+          /** How many recipients the receiving mail server refused for good. */
+          bounced: number
+          /** How many recipients marked the email as spam. */
+          complained: number
+          /** How many recipients the platform could not send to at all. */
+          failed: number
+          /** How many recipients the platform cannot say were reached, because the sending stopped part of the way. */
+          uncertain: number
+          /** How many recipients have no answer yet, the ones of scheduled emails included. */
+          pending: number
+        }
+      /** One point for each minute, hour or day of the period, oldest first, the empty ones included. A point counts the emails accepted in it and what has become of their recipients since. */
+      series: Array<{
+          /** When this minute, hour or day starts. */
+          start: string
+          /** How many emails the platform accepted in it. */
+          sent: number
+          /** How many recipients of those emails were delivered to. */
+          delivered: number
+          /** How many recipients of those emails bounced. */
+          bounced: number
+          /** How many recipients of those emails marked them as spam. */
+          complained: number
+          /** How many recipients of those emails could not be sent to at all. */
+          failed: number
+        }>
+      /** The emails of each kind, the most first. */
+      kinds: Array<{
+          /** The kind of email: `marketing` for broadcasts and the automation emails that count as marketing, `transactional` for the rest. */
+          kind: 'transactional' | 'marketing'
+          /** How many emails of this kind the platform accepted. */
+          sent: number
+        }>
+      /** The addresses that sent the most emails, the most first. */
+      senders: Array<{
+          /** The address the emails were sent from. */
+          address: string
+          /** How many emails were sent from it. */
+          sent: number
+        }>
+      /** The addresses on the suppression list now, by reason, whatever the period. Empty while `sender`, `recipient` or `tag` is given, because the list is not kept by those. */
+      suppressed: Array<{
+          /** Why the addresses are on the list: `bounce`, `complaint` or `manual`. */
+          reason: 'bounce' | 'complaint' | 'manual'
+          /** How many addresses are on the list for this reason. */
+          addresses: number
+        }>
+    }
   }
   domains: {
     /** Add domain. Adds a domain to the workspace and returns the DNS records to publish before it can send. */
@@ -4385,7 +5141,7 @@ export interface OpenSendOutputs {
       /** The address events are posted to. */
       url: string
       /** The events it is told about. */
-      events: Array<'email.sent' | 'email.delivered' | 'email.delayed' | 'email.bounced' | 'email.opened' | 'email.clicked' | 'email.complained' | 'email.failed' | 'email.received' | 'email.scheduled' | 'email.canceled' | 'automation.entered' | 'automation.finished' | 'automation.step'>
+      events: Array<'email.sent' | 'email.delivered' | 'email.delayed' | 'email.bounced' | 'email.opened' | 'email.clicked' | 'email.complained' | 'email.failed' | 'email.received' | 'email.scheduled' | 'email.canceled' | 'automation.entered' | 'automation.finished' | 'automation.step' | 'contact.created' | 'contact.updated' | 'contact.deleted' | 'contact.topics.updated' | 'topic.created' | 'topic.updated' | 'topic.deleted' | 'domain.created' | 'domain.updated' | 'domain.deleted' | 'suppression.added' | 'suppression.removed'>
       /** `enabled` while events are posted to it, `disabled` when it is switched off. */
       status: 'enabled' | 'disabled'
       /** How an event is written and signed: `native` is this API, `resend` is the headers, signature and body an endpoint built for Resend expects. */
@@ -4413,7 +5169,7 @@ export interface OpenSendOutputs {
     update: WebhooksListOutputData
     /** Delete webhook. Deletes an endpoint. It is told about nothing from then on. */
     remove: BroadcastsRemoveOutput
-    /** Send test event. Posts one signed sample event to an endpoint and answers with what the endpoint said. */
+    /** Send test event. Posts one signed sample of the first event an endpoint asked for, with the data that event carries, and answers with what the endpoint said. */
     test: WebhooksTestOutput
     /** List webhook deliveries. What was posted to an endpoint, newest first, with the answer and the tries. */
     deliveries: {
@@ -4612,7 +5368,7 @@ export interface OpenSendOutputs {
     remove: BroadcastsRemoveOutput
   }
   contactProperties: {
-    /** Create contact property. Names a value every contact can hold, with its type and what to use when a contact has none. From then on a value of another type is refused, and a broadcast fills `{{key}}` with the value or the fallback. */
+    /** Create contact property. Names a value every contact can hold, with its type and what to use when a contact has none. From then on a value of another type is refused, and broadcasts and automations fill `{{key}}` with the value or the fallback. */
     create: ContactPropertiesCreateOutput
     /** List contact properties. The properties of the workspace, newest first, with their types and fallbacks. */
     list: {
@@ -4632,7 +5388,7 @@ export interface OpenSendOutputs {
     remove: BroadcastsRemoveOutput
   }
   topics: {
-    /** Create topic. Makes a kind of mail readers can say yes or no to, such as product news. A broadcast sent on a topic only reaches the contacts who get that topic. */
+    /** Create topic. Makes a kind of mail readers can say yes or no to, such as product news. A broadcast, an email or the email of an automation that is sent on a topic only reaches the people who get that topic. */
     create: TopicsCreateOutput
     /** List topics. The topics of the workspace, newest first. Name a contact to see what that contact gets. */
     list: {
@@ -4648,7 +5404,7 @@ export interface OpenSendOutputs {
     get: TopicsCreateOutput
     /** Update topic. Changes the name, the description or who sees a topic. What holds for a contact who never chose cannot be changed. */
     update: TopicsCreateOutput
-    /** Delete topic. Deletes a topic. It is refused while a broadcast that has not been sent uses it, so nobody who opted out gets that mail. */
+    /** Delete topic. Deletes a topic. It is refused while a broadcast that has not been sent uses it, or a step of an automation does, in the copy you edit or the published one, so nobody who opted out gets that mail. */
     remove: BroadcastsRemoveOutput
   }
   suppressions: {
@@ -4694,6 +5450,8 @@ export interface OpenSendOutputs {
           size: number
           /** How many files were attached. */
           attachments: number
+          /** The attached files. `inbound.inspect` answers a link to download one. */
+          files: InboundListOutputDataFiles[]
           /** When it arrived. */
           createdAt: string
         }>
@@ -4702,7 +5460,7 @@ export interface OpenSendOutputs {
       /** Whether more items follow this page. */
       hasMore: boolean
     }
-    /** Retrieve received email. One received email with its text, its HTML and the names of its attachments. A test key may not read it. */
+    /** Retrieve received email. One received email with its text, its HTML and its attached files. A test key may not read it. */
     get: {
       object: 'inbound_email'
       /** The id of the received email. */
@@ -4723,6 +5481,8 @@ export interface OpenSendOutputs {
       size: number
       /** How many files were attached. */
       attachments: number
+      /** The attached files. `inbound.inspect` answers a link to download one. */
+      files: InboundListOutputDataFiles[]
       /** When it arrived. */
       createdAt: string
       /** The message as plain text, or `null`. */
@@ -4733,15 +5493,31 @@ export interface OpenSendOutputs {
       truncated: boolean
       /** The `Message-ID` header of the message. */
       messageId: string
-      /** The attached files. Their content is not kept. */
-      files: Array<{
+    }
+    /** List attachments. The files attached to one received email: the name, the type, the size and the state of each, and a link to download each one that is stored. A link needs no key and works for 60 minutes, so it can be handed on. A test key may not read it. */
+    inspect: {
+      object: 'list'
+      /** The items on this page. */
+      data: Array<{
+          /** The id of the file. */
+          id: string
           /** The name of the file. */
           filename: string
-          /** The media type of the file. */
+          /** The media type of the file, as the message named it. */
           mimeType: string
           /** The size of the file in bytes. */
           size: number
+          /** Whether the file is kept: `stored` when it can be downloaded, `pending` while it waits to be copied, `too_large` when it is over the limit, `not_kept` when it could not be copied in time or arrived before files were kept. */
+          state: 'pending' | 'stored' | 'too_large' | 'not_kept'
+          /** A link that answers the file itself. It needs no key, so it can be handed on. `null` unless the file is `stored`. */
+          downloadUrl: string | null
+          /** When `downloadUrl` stops working. `null` when there is no link. */
+          expiresAt: string | null
         }>
+      /** How many items match in all, on every page together. */
+      total: number
+      /** Whether more items follow this page. */
+      hasMore: boolean
     }
   }
   logs: {
@@ -4900,7 +5676,7 @@ export interface OpenSendOutputs {
           /** The group the method belongs to. */
           namespace: 'emails' | 'broadcasts' | 'audiences' | 'templates' | 'automations' | 'metrics' | 'domains' | 'apiKeys' | 'webhooks' | 'logs' | 'workspace' | 'members' | 'methods' | 'account' | 'inbound' | 'contacts' | 'billing' | 'ask' | 'suppressions' | 'runs' | 'events' | 'imports' | 'topics' | 'contactProperties' | 'images' | 'server'
           /** What the method does within its group. */
-          call: 'send' | 'create' | 'get' | 'list' | 'update' | 'remove' | 'verify' | 'publish' | 'pause' | 'resume' | 'invite' | 'test' | 'deliveries' | 'plans' | 'checkout' | 'portal' | 'close' | 'invoices' | 'batch' | 'cancel' | 'retry' | 'chats' | 'chat' | 'save' | 'forget' | 'duplicate' | 'enroll' | 'versions' | 'version' | 'starters' | 'starter' | 'restore' | 'inspect' | 'render' | 'edit' | 'join' | 'leave' | 'add' | 'upload'
+          call: 'send' | 'create' | 'get' | 'list' | 'update' | 'remove' | 'verify' | 'publish' | 'pause' | 'resume' | 'invite' | 'test' | 'deliveries' | 'plans' | 'checkout' | 'portal' | 'close' | 'invoices' | 'batch' | 'cancel' | 'retry' | 'chats' | 'chat' | 'save' | 'forget' | 'duplicate' | 'enroll' | 'versions' | 'version' | 'starters' | 'starter' | 'restore' | 'backfill' | 'inspect' | 'render' | 'edit' | 'join' | 'leave' | 'add' | 'upload'
           /** `query` for a method that only reads, `mutation` for one that changes something. */
           kind: 'query' | 'mutation'
           /** The method in a few words. */
@@ -4934,7 +5710,7 @@ export interface OpenSendOutputs {
     }
   }
   ask: {
-    /** Ask the assistant. Answers a question about the workspace by looking it up with the methods of this API. A change is never carried out by asking: the answer holds the change it proposes, and sending that back as run carries it out. */
+    /** Ask the assistant. Answers a question about the workspace by looking it up with the methods of this API. The question can carry files, such as a list of contacts, an email or a screenshot. A change is never carried out by asking: the answer holds the change it proposes, and sending that back as run carries it out. */
     send: {
       object: 'ask_answer'
       /** The answer, as plain text. */
@@ -4962,8 +5738,12 @@ export interface OpenSendOutputs {
           input: {
               [key: string]: unknown
             }
+          /** Only in the answer to a question that carried files, when the assistant wants the same change for several rows of a file: every input, in order, up to 50. `input` is then the first. Confirm it by sending them back as `run.batch`. */
+          batch?: Array<{
+              [key: string]: unknown
+            }>
         } | null
-      /** What a confirmed change returned, or `null`. */
+      /** What a confirmed change returned, or `null`. For a batch, a list with what each input returned or why it was refused, and how many were done. */
       result: {
           [key: string]: unknown
         } | null

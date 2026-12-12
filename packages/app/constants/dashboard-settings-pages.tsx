@@ -1,4 +1,11 @@
-import type { DesignSystemSettingsDocumentGroup } from '@/types/interfaces/dashboard-settings-pages'
+import { SITE_LEGAL_IN_FORCE, SITE_PRIVACY_IN_FORCE } from '@/constants/site-legal'
+import type { DashboardSettingsDocumentGroup } from '@/types/interfaces/dashboard-settings-pages'
+import { Lock, Scales, ShieldCheck } from '@phosphor-icons/react'
+import { API_PATHS } from '@repo/api/constants/api-paths'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { openApiPath } from '@repo/api/constants/paths'
+import { HTTP_SCHEME_PREFIX } from '@repo/api/constants/urls'
+import { BACKEND_URL } from '@repo/ui/constants/urls'
 
 export const DESIGN_SYSTEM_UNSUBSCRIBE_ACCENTS: string[] = [
   '#0a0a0b',
@@ -9,46 +16,33 @@ export const DESIGN_SYSTEM_UNSUBSCRIBE_ACCENTS: string[] = [
   '#f76b15',
 ]
 
-export const DESIGN_SYSTEM_UNSUBSCRIBE_REASONS: string[] = [
-  'I get too many emails',
-  'The content is not for me',
-  'I never signed up',
-  'Something else',
-]
+export const DASHBOARD_UNSUBSCRIBE_PREVIEW_BUTTON_CLASS: string =
+  'inline-flex h-9 items-center rounded-lg px-4 text-sm font-medium text-white'
 
-export const DESIGN_SYSTEM_SETTINGS_DOCUMENT_GROUPS: DesignSystemSettingsDocumentGroup[] = [
+export const dashboardUnsubscribePreviewAddress = (): string =>
+  `${BACKEND_URL.replace(HTTP_SCHEME_PREFIX, '')}${openApiPath(API_PATHS.DASHBOARD_UNSUBSCRIBE)}`
+
+export const DASHBOARD_SETTINGS_DOCUMENT_GROUPS: DashboardSettingsDocumentGroup[] = [
   {
     id: 'legal',
     title: 'Legal',
     description: 'What you agree to, and what we agree to do with your data.',
-    documents: [
-      {
-        id: 'dpa',
-        name: 'Data processing agreement',
-        file: 'data-processing-agreement.pdf',
-        detail: 'PDF, 312 KB',
-        updated: '4 Nov 2026',
-      },
+    pages: [
       {
         id: 'terms',
+        path: APP_PATHS.TERMS,
         name: 'Terms of service',
-        file: 'terms-of-service.pdf',
-        detail: 'PDF, 188 KB',
-        updated: '4 Nov 2026',
+        lede: 'What you agree to when you use the hosted service, and with whom.',
+        icon: Scales,
+        since: SITE_LEGAL_IN_FORCE,
       },
       {
         id: 'privacy',
+        path: APP_PATHS.PRIVACY,
         name: 'Privacy policy',
-        file: 'privacy-policy.pdf',
-        detail: 'PDF, 164 KB',
-        updated: '4 Nov 2026',
-      },
-      {
-        id: 'subprocessors',
-        name: 'Sub-processors',
-        file: 'sub-processors.csv',
-        detail: 'CSV, 4 KB',
-        updated: '18 Nov 2026',
+        lede: 'What is kept about you, for how long, and who else gets it.',
+        icon: Lock,
+        since: SITE_PRIVACY_IN_FORCE,
       },
     ],
   },
@@ -56,51 +50,25 @@ export const DESIGN_SYSTEM_SETTINGS_DOCUMENT_GROUPS: DesignSystemSettingsDocumen
     id: 'security',
     title: 'Security',
     description: 'For your own review, or the one your customers ask you for.',
-    documents: [
+    pages: [
       {
-        id: 'overview',
-        name: 'Security overview',
-        file: 'security-overview.pdf',
-        detail: 'PDF, 1.2 MB',
-        updated: '21 Oct 2026',
-      },
-      {
-        id: 'audit',
-        name: 'Independent audit report',
-        file: 'audit-report.pdf',
-        detail: 'PDF, shared under a confidentiality agreement',
-        updated: '2 Sep 2026',
-        onRequest: true,
-      },
-      {
-        id: 'pentest',
-        name: 'Penetration test summary',
-        file: 'penetration-test-summary.pdf',
-        detail: 'PDF, shared under a confidentiality agreement',
-        updated: '15 Aug 2026',
-        onRequest: true,
-      },
-    ],
-  },
-  {
-    id: 'accounting',
-    title: 'Accounting',
-    description: 'What your finance team needs to pay us and file it.',
-    documents: [
-      {
-        id: 'tax',
-        name: 'Tax form',
-        file: 'tax-form.pdf',
-        detail: 'PDF, 96 KB',
-        updated: '6 Jan 2026',
-      },
-      {
-        id: 'bank',
-        name: 'Bank details for wire transfers',
-        file: 'bank-details.pdf',
-        detail: 'PDF, 72 KB',
-        updated: '6 Jan 2026',
+        id: 'security',
+        path: APP_PATHS.SECURITY,
+        name: 'Security',
+        lede: 'What the software does to keep an account and its mail safe, rule by rule.',
+        icon: ShieldCheck,
+        since: null,
       },
     ],
   },
 ]
+
+export const DASHBOARD_SETTINGS_DOCUMENT_OPEN: string = 'Open'
+
+export const DASHBOARD_SETTINGS_DOCUMENT_MARKDOWN: string = 'Markdown'
+
+export const dashboardSettingsDocumentOpenLabel = (name: string): string =>
+  `Open the ${name.toLowerCase()} page in a new tab`
+
+export const dashboardSettingsDocumentMarkdownLabel = (name: string): string =>
+  `Download the ${name.toLowerCase()} page as Markdown`

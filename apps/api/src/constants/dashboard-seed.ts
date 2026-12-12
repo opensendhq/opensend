@@ -386,6 +386,7 @@ const seedEmail = (
   attachments: [],
   scheduledAt: null,
   templateId: null,
+  topicId: null,
   automation: null,
   age,
   events: seedEvents(age, ...trail),

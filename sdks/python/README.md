@@ -1,0 +1,160 @@
+<p align="center">
+  <a href="https://opensend.sh"><img src="https://opensend.sh/favicon.svg" alt="OpenSend" width="68"></a>
+</p>
+
+# opensend
+
+The Python SDK of OpenSend, the open source email platform: send and receive email, and manage
+broadcasts, contacts, templates, automations and webhooks from Python 3.11 or newer. It has no
+dependencies outside the standard library.
+
+It runs on a server. In a web page, as under Pyodide, it refuses to start, because anyone who
+opens the page could read your API key: call your own server from the page, and the SDK from
+there.
+
+## Install
+
+```bash
+pip install opensend
+```
+
+`uv add opensend` and `poetry add opensend` work the same way.
+
+## Send an email
+
+```python
+from opensend import OpenSend
+
+opensend = OpenSend("os_...")
+
+email = opensend.emails.send(
+    {
+        "from": "Acme <hello@mail.example.com>",
+        "to": "ada@example.com",
+        "subject": "Your receipt for November",
+        "html": "<p>Thanks for your order.</p>",
+    },
+    idempotency_key="order-1042",
+)
+
+print(email["id"], email["status"])
+```
+
+Every call returns what the API answered, as plain dictionaries and lists, and raises
+`OpenSendError` when the API refuses or the call fails.
+
+## Settings
+
+| Variable | Argument | What it sets |
+| --- | --- | --- |
+| `OPENSEND_API_KEY` | `OpenSend(key)` | The API key. Make one in the dashboard, under API keys |
+| `OPENSEND_API_URL` | `base_url` | The address of the API: `https://api.opensend.sh` unless you name your own server |
+| | `timeout` | How long a call may wait for its answer, in seconds: 30 unless you change it |
+
+What you pass to `OpenSend()` wins over the environment.
+
+## Your own server
+
+When you host OpenSend yourself, point the SDK at your server: the address people open your
+dashboard at. The SDK adds `/v1` itself.
+
+```python
+opensend = OpenSend("os_...", base_url="https://mail.example.com")
+```
+
+Or keep it out of the code:
+
+```bash
+OPENSEND_API_KEY=os_... OPENSEND_API_URL=https://mail.example.com python app.py
+```
+
+Make the key in your server's dashboard: a key of our cloud does not work on your server, and
+the other way round. The address must be `https`, or plain `http` on this computer
+(`localhost`, `127.0.0.1` or `[::1]`).
+
+## Calls
+
+- There is one call for each method an API key may call, written
+  `opensend.<group>.<action>`, such as `opensend.contacts.create(...)`. A group of two words is
+  written with an underscore: `opensend.api_keys.list()`.
+- A call takes one dictionary, with the field names of the API: `"from"`, `"replyTo"`,
+  `"scheduledAt"`. Its type is a `TypedDict` in `opensend.types`, so your editor completes
+  the fields and shows the description of each.
+- A method whose address holds an id takes the id first: `opensend.emails.get("em_...")`, or
+  `opensend.runs.get("run_...", {"automationId": "auto_..."})` when it needs more.
+- `emails.send`, `emails.batch` and `events.send` also take `idempotency_key=`: a repeat with
+  the same key answers with the first result and sends nothing twice.
+- Each call is one request, and the client never retries it: `opensend.emails.send()` is
+  `POST /v1/emails`. Your editor shows the request of every call and links its page in the
+  docs, where the same method is also shown over REST, in TypeScript, as a command and as an
+  MCP tool.
+
+## Errors
+
+`OpenSendError` carries `status`, `code`, `type`, `request_id` and `message`, and
+`__cause__` holds what failed underneath. The code is the API's own when it answered, such as
+`validation_error` or `not_found`, and otherwise one of these:
+
+| Code | When |
+| --- | --- |
+| `missing_api_key` | No key was given, and none is in the environment |
+| `browser_refused` | The client was made in a web page. It runs on a server only |
+| `invalid_option` | An address that is not `https`, a timeout that is not a number of seconds above 0, or a key with a character a header cannot carry |
+| `missing_parameter` | A value the address needs, such as an id, is missing |
+| `network_error` | The API could not be reached. `__cause__` holds what failed |
+| `timeout` | The API did not answer in time |
+| `unexpected_response` | The API answered with something that is not JSON, or with a redirect, which the SDK does not follow so that your key never goes to another address |
+| `invalid_signature` | A webhook's signature is missing, too old or wrong |
+
+```python
+from opensend import OpenSend, OpenSendError
+
+try:
+    opensend.domains.create({"name": "mail.example.com"})
+except OpenSendError as error:
+    if error.code != "domain_taken":
+        raise
+    print(error.message, error.status, error.request_id)
+```
+
+## Webhooks
+
+```python
+from opensend import SIGNATURE_HEADER, verify_webhook
+
+event = verify_webhook(raw_body, request_headers.get(SIGNATURE_HEADER), secret)
+```
+
+It checks the raw body, as bytes or text, against the signing secret of your endpoint, refuses
+a delivery more than five minutes old, and returns the event. A retry can bring the same event
+twice: keep the ids of the events you handled, and skip one you have seen.
+
+## Types
+
+`opensend.types` holds the input and the answer of every call as a `TypedDict`, named after
+it: `EmailsSendInput` is what `emails.send` takes and `EmailsSendOutput` the email it answers
+with. They describe and never restrict: a call sends and returns plain JSON, and the package
+ships `py.typed`, so mypy and Pyright read them.
+
+## Versions
+
+The SDK follows semantic versioning. A minor version adds methods, optional fields or error
+codes, and carries fixes too, and a major version is the only one that removes or changes
+them. The hosted API keeps every 1.x version working. It needs Python 3.11 or newer.
+
+- Docs: https://opensend.sh/docs/sdk
+- Changelog: https://opensend.sh/changelog/python
+
+## Security
+
+Report a vulnerability privately to support@opensend.sh, not in a public issue.
+https://opensend.sh/.well-known/security.txt says the same, and https://opensend.sh/security
+describes how keys, sign-in and webhooks are protected.
+
+## Support
+
+Questions and problems: https://opensend.sh/contact, or support@opensend.sh.
+
+## License
+
+MIT

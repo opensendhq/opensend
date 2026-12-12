@@ -95,10 +95,15 @@ export const DASHBOARD_SETTINGS_SERVER_TAB: DashboardSettingsTabEntry = {
   Component: DashboardSettingsServer,
 }
 
+export const DASHBOARD_SETTINGS_CLOUD_TABS: DashboardSettingsTab[] = [
+  DASHBOARD_SETTINGS_TAB_IDS.BILLING,
+  DASHBOARD_SETTINGS_TAB_IDS.DOCUMENTS,
+]
+
 export const dashboardSettingsTabs = (selfHosted: boolean): DashboardSettingsTabEntry[] =>
   selfHosted
     ? [
-        ...DASHBOARD_SETTINGS_TABS.filter((tab) => tab.id !== DASHBOARD_SETTINGS_TAB_IDS.BILLING),
+        ...DASHBOARD_SETTINGS_TABS.filter((tab) => !DASHBOARD_SETTINGS_CLOUD_TABS.includes(tab.id)),
         DASHBOARD_SETTINGS_SERVER_TAB,
       ]
     : DASHBOARD_SETTINGS_TABS

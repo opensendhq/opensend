@@ -7,6 +7,8 @@ import {
   DASHBOARD_SETTINGS_SDK_INSTALL,
   DASHBOARD_SETTINGS_SDK_INSTALL_CAPTION,
   DASHBOARD_SETTINGS_SDK_INSTALL_COPY,
+  DASHBOARD_SETTINGS_SMTP_OFF,
+  DASHBOARD_SETTINGS_SMTP_ON,
   dashboardSettingsCliCommands,
 } from '@/constants/dashboard-settings'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
@@ -25,6 +27,7 @@ import {
   Terminal,
   WebhooksLogo,
 } from '@phosphor-icons/react'
+import { useDashboardServer } from '@/hooks/use-dashboard-server'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { Badge } from '@repo/ui/components/badge'
 import { Button } from '@repo/ui/components/button'
@@ -40,6 +43,9 @@ export function DashboardSettingsIntegrations() {
   const api = useDashboard()
   const keys = useQuery(api.apiKeys.list.queryOptions({ limit: 1 }))
   const webhooks = useQuery(api.webhooks.list.queryOptions({ limit: 1 }))
+  const ownServer = useDashboardServer().data?.selfHosted === true
+  const inspected = useQuery(api.server.inspect.queryOptions({}, { enabled: ownServer })).data
+  const smtpOn = Boolean(inspected?.smtp)
   const mcp = DESIGN_SYSTEM_API_SETUPS[DESIGN_SYSTEM_API_LANGUAGES.AGENTS]
   const cli = siteNpmRelease(SITE_CHANGELOG_TRACKS.CLI)
   const sdk = siteNpmRelease(SITE_CHANGELOG_TRACKS.SDK)
@@ -56,7 +62,15 @@ export function DashboardSettingsIntegrations() {
           icon={EnvelopeSimple}
           title="SMTP"
           description="Send through any app or framework that already speaks SMTP."
-          badge={<Badge variant="neutral">{DASHBOARD_SOON}</Badge>}
+          badge={
+            !ownServer ? (
+              <Badge variant="neutral">{DASHBOARD_SOON}</Badge>
+            ) : inspected ? (
+              <Badge variant={smtpOn ? 'success' : 'neutral'}>
+                {smtpOn ? DASHBOARD_SETTINGS_SMTP_ON : DASHBOARD_SETTINGS_SMTP_OFF}
+              </Badge>
+            ) : null
+          }
         />
         <DashboardSettingsIntegrationsRow
           icon={Code}

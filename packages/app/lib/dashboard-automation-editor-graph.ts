@@ -1,4 +1,5 @@
 import {
+  DASHBOARD_EDITOR_BACK_UNSET,
   DASHBOARD_EDITOR_ELLIPSIS,
   DASHBOARD_EDITOR_END_LABEL,
   DASHBOARD_EDITOR_JUMP_WIDTH,
@@ -9,7 +10,7 @@ import {
   DASHBOARD_EDITOR_SLOTS,
   DASHBOARD_EDITOR_TRIGGER_ID,
 } from '@/constants/dashboard-automation-editor'
-import { editorContinuesAt } from '@/constants/dashboard-automation-editor-copy'
+import { editorBackTo, editorContinuesAt } from '@/constants/dashboard-automation-editor-copy'
 import {
   FLOW_END_HEIGHT,
   FLOW_END_WIDTH,
@@ -73,10 +74,16 @@ export const editorGraphOf = (steps: DashboardApiAutomationStep[]): DashboardEdi
     )
   }
 
+  const backOf = (id: string, to: string | null): FlowTreeNode => {
+    const target = to ? byId.get(to) : undefined
+    if (!target) return markerOf(id, DASHBOARD_EDITOR_BACK_UNSET, DASHBOARD_EDITOR_JUMP_WIDTH)
+    return markerOf(id, editorBackTo(shortened(editorStepTitle(target))), DASHBOARD_EDITOR_JUMP_WIDTH)
+  }
+
   const branchOf = (from: string, slot: DashboardEditorSlot, to: string | null): FlowTreeBranch => {
     const id = editorEdgeId(from, slot)
     anchors.set(id, { from, slot, to })
-    return { id, node: nodeOf(to, id) }
+    return { id, node: slot === DASHBOARD_EDITOR_SLOTS.BACK ? backOf(id, to) : nodeOf(to, id) }
   }
 
   const main = layoutFlowTree(

@@ -1,5 +1,3 @@
-import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
-import { useDashboardExport } from '@/hooks/use-dashboard-export'
 import {
   DASHBOARD_FILTER_ALL,
   DASHBOARD_SUPPRESSED_COLUMNS,
@@ -10,39 +8,43 @@ import {
   dashboardEmpty,
 } from '@/constants/dashboard-lists'
 import {
-  keepPreviousData,
-  useInfiniteQuery,
-  useMutation,
-  useQueryClient,
-} from '@tanstack/react-query'
-import type { DashboardSuppressed as SuppressedRow } from '@/types/interfaces/dashboard-lists'
-import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
-import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
-import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
-import { DASHBOARD_SUPPRESSION_REASONS } from '@repo/api/constants/dashboard-sets'
-import { DASHBOARD_SCREENS } from '@/constants/dashboard'
-import {
   DASHBOARD_SUPPRESSED_DESCRIPTION,
   DASHBOARD_SUPPRESSED_SEARCH_LABEL,
   DASHBOARD_SUPPRESSED_SEARCH_PLACEHOLDER,
   DASHBOARD_SUPPRESSION_ADD_DESCRIPTION,
   DASHBOARD_SUPPRESSION_ADD_TITLE,
 } from '@/constants/dashboard-mail-copy'
-import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query'
+import type { DashboardSuppressed as SuppressedRow } from '@/types/interfaces/dashboard-lists'
+import { DashboardEmailKindFilter } from '@/components/dashboard/dashboard-email-kind-filter'
+import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
+import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
+import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
+import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
+import { DASHBOARD_SUPPRESSION_REASONS } from '@repo/api/constants/dashboard-sets'
 import { DashboardKeyAction } from '@/components/dashboard/dashboard-key-action'
 import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
 import { dashboardFilterOf, suppressedRowOf } from '@/lib/dashboard-rows'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
 import { dashboardActionsColumn } from '@/constants/dashboard-columns'
-import { DashboardEmailKindFilter } from '@/components/dashboard/dashboard-email-kind-filter'
+import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
 import { useDashboardSearch } from '@/hooks/use-dashboard-search'
+import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
+import { useDashboardExport } from '@/hooks/use-dashboard-export'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import { LoadMoreRow } from '@repo/ui/components/load-more-row'
+import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
 import { SearchField } from '@repo/ui/components/search-field'
-import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
+import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { DataTable } from '@repo/ui/components/data-table'
+import { DASHBOARD_SCREENS } from '@/constants/dashboard'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { valuesOf } from '@repo/api/constants/sets'
 import { Trash } from '@phosphor-icons/react'
@@ -54,7 +56,11 @@ export function DashboardSuppressed() {
   const queryClient = useQueryClient()
   const { creating, setCreating } = useDesignSystemCreate()
   const { query, setQuery, search } = useDashboardSearch()
-  const [reason, setReason] = useState(DASHBOARD_FILTER_ALL)
+  const [reason, setReason] = useDashboardFilter(
+    DASHBOARD_LIST_PARAMS.REASON,
+    DASHBOARD_FILTER_ALL,
+    DASHBOARD_SUPPRESSION_FILTERS.map((option) => option.value),
+  )
   const [removing, setRemoving] = useState<SuppressedRow | null>(null)
   const exporter = useDashboardExport(DASHBOARD_SCREENS.SUPPRESSED, (window) =>
     queryClient.fetchQuery(

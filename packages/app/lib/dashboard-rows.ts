@@ -7,6 +7,10 @@ import { DASHBOARD_AUTOMATIONS_STOPPED_FALLBACK } from '@/constants/dashboard-au
 import { DASHBOARD_EMAIL_AUTOMATION_LABEL } from '@/constants/dashboard-automation-text'
 import { DASHBOARD_BROADCAST_UNSCHEDULED } from '@/constants/dashboard-lists'
 import {
+  DASHBOARD_EMAIL_TOPIC_LABEL,
+  DASHBOARD_RECEIVED_FILE_UNNAMED,
+} from '@/constants/dashboard-mail-copy'
+import {
   DASHBOARD_ACCESS_LABELS,
   DASHBOARD_DAY_KEY_LENGTH,
   DASHBOARD_DOMAIN_LOOKS,
@@ -35,6 +39,7 @@ import type {
   DashboardDomainItem,
   DashboardKey,
   DashboardLog,
+  DashboardReceivedFile,
   DashboardReceivedRow,
   DashboardRecord,
 } from '@/types/interfaces/dashboard'
@@ -69,6 +74,7 @@ import type {
   DashboardApiEmailSummary,
   DashboardApiEvent,
   DashboardApiEventReceipt,
+  DashboardApiInboundFile,
   DashboardApiInboundSummary,
   DashboardApiKey,
   DashboardApiLimit,
@@ -76,6 +82,7 @@ import type {
   DashboardApiMember,
   DashboardApiSuppression,
   DashboardApiTemplate,
+  DashboardApiTopic,
   DashboardApiWebhook,
 } from '@/types/types/dashboard-api'
 import { DASHBOARD_AUTOMATION_PAUSE_REASONS } from '@repo/api/constants/dashboard-automations'
@@ -180,7 +187,29 @@ export const emailRowOf = (email: DashboardApiEmailSummary): DesignSystemEmailRo
   test: email.mode === DASHBOARD_MODES.TEST,
 })
 
-export const emailDetailsOf = (email: DashboardApiEmail): PropertyListItem[] => [
+const emailTopicOf = (
+  email: DashboardApiEmail,
+  topics: DashboardApiTopic[] | undefined,
+): PropertyListItem[] => {
+  if (!email.topicId || !topics) return []
+  const topic = topics.find((each) => each.id === email.topicId)
+  return [
+    topic
+      ? { id: 'topic', label: DASHBOARD_EMAIL_TOPIC_LABEL, value: topic.name }
+      : {
+          id: 'topic',
+          label: DASHBOARD_EMAIL_TOPIC_LABEL,
+          value: email.topicId,
+          copy: email.topicId,
+          field: true,
+        },
+  ]
+}
+
+export const emailDetailsOf = (
+  email: DashboardApiEmail,
+  topics?: DashboardApiTopic[],
+): PropertyListItem[] => [
   { id: 'from', label: 'From', value: email.from },
   { id: 'to', label: 'To', value: email.to.join(', ') },
   ...(email.cc.length > 0 ? [{ id: 'cc', label: 'Cc', value: email.cc.join(', ') }] : []),
@@ -197,6 +226,7 @@ export const emailDetailsOf = (email: DashboardApiEmail): PropertyListItem[] => 
     ? [{ id: 'scheduled', label: 'Scheduled for', value: dashboardMoment(email.scheduledAt) }]
     : []),
   { id: 'domain', label: 'Domain', value: email.domain },
+  ...emailTopicOf(email, topics),
   ...(email.mode === DASHBOARD_MODES.TEST ? [DASHBOARD_TEST_EMAIL_DETAIL] : []),
   ...(Object.keys(email.tags).length > 0
     ? [
@@ -262,6 +292,14 @@ export const receivedRowOf = (email: DashboardApiInboundSummary): DashboardRecei
   to: email.to,
   subject: email.subject,
   received: dashboardAgo(email.createdAt),
+})
+
+export const receivedFileOf = (file: DashboardApiInboundFile): DashboardReceivedFile => ({
+  id: file.id,
+  name: file.filename || DASHBOARD_RECEIVED_FILE_UNNAMED,
+  type: file.mimeType,
+  size: formatBytes(file.size),
+  state: file.state,
 })
 
 export const emailEventsOf = (email: DashboardApiEmail): TimelineItem[] =>

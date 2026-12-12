@@ -4,8 +4,10 @@ import {
   DESIGN_SYSTEM_ASK_REPLIES,
   DESIGN_SYSTEM_ASK_RECENT_CAPTION,
 } from '@/constants/design-system-ask'
+import { askFileNotesOf } from '@/lib/dashboard-ask'
 import { designSystemAskReplyFor, designSystemAskReplyOf } from '@/lib/design-system-ask'
 import type {
+  DashboardAskAttached,
   DesignSystemAskChat,
   DesignSystemAskEntry,
   DesignSystemAskSession,
@@ -50,12 +52,16 @@ export function useDesignSystemAsk(samples: boolean = true): DesignSystemAskSess
     ]
   }
 
-  const respond = (text: string, reply: DesignSystemAskReply) => {
+  const respond = (
+    text: string,
+    reply: DesignSystemAskReply,
+    files: DashboardAskAttached[] = [],
+  ) => {
     turns.current += 1
     const answer = `answer-${turns.current}`
     setEntries((current) => [
       ...current,
-      { id: `prompt-${turns.current}`, role: ASK_ROLES.USER, text },
+      { id: `prompt-${turns.current}`, role: ASK_ROLES.USER, text, files: askFileNotesOf(files) },
       { id: answer, role: ASK_ROLES.ASSISTANT, reply, pending: true },
     ])
     setBusy(true)
@@ -71,10 +77,14 @@ export function useDesignSystemAsk(samples: boolean = true): DesignSystemAskSess
     entries,
     busy,
     history,
-    ask: (prompt: string) =>
-      respond(prompt, samples ? designSystemAskReplyFor(prompt) : DESIGN_SYSTEM_ASK_REPLIES.FALLBACK),
-    pick: (suggestion: AskSuggestionData) =>
-      respond(suggestion.label, designSystemAskReplyOf(suggestion.id)),
+    ask: (prompt: string, _page?: string, files?: DashboardAskAttached[]) =>
+      respond(
+        prompt,
+        samples ? designSystemAskReplyFor(prompt) : DESIGN_SYSTEM_ASK_REPLIES.FALLBACK,
+        files,
+      ),
+    pick: (suggestion: AskSuggestionData, _page?: string, files?: DashboardAskAttached[]) =>
+      respond(suggestion.label, designSystemAskReplyOf(suggestion.id), files),
     confirm: () => undefined,
     dismiss: () => undefined,
     reset: () => {

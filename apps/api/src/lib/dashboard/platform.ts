@@ -141,6 +141,7 @@ export const dashboardPlatform = (
       keyToken: null,
       webhookId: null,
       webhookSecret: null,
+      hookEvents: null,
       state: DASHBOARD_PLATFORM_LINK_STATES.PENDING,
       refusal: null,
       attempts: 0,
@@ -183,6 +184,11 @@ export const dashboardPlatform = (
     const url = eventsUrl(workspaceId)
     const existing = (await api.webhooks.listAll({ apiKey })).find((hook) => sameUrl(hook.url, url))
     if (existing) {
+      await api.webhooks.update(
+        existing.id,
+        { eventTypes: valuesOf(DASHBOARD_PLATFORM_EVENTS) },
+        { apiKey },
+      )
       const rotated = await api.webhooks.rotateSecret(existing.id, { apiKey })
       return { id: rotated.id, secret: rotated.secret }
     }
@@ -207,7 +213,11 @@ export const dashboardPlatform = (
   ): Promise<DashboardPlatformUnhooked | null> => {
     try {
       const hook = await subscribed(api, link.workspaceId, token)
-      await kept(link, { webhookId: hook.id, webhookSecret: await sealed(secret, hook.secret) })
+      await kept(link, {
+        webhookId: hook.id,
+        webhookSecret: await sealed(secret, hook.secret),
+        hookEvents: valuesOf(DASHBOARD_PLATFORM_EVENTS),
+      })
       return null
     } catch (error) {
       const refusal = `${DASHBOARD_PLATFORM_HOOK_REFUSAL}${platformFailureOf(error).code}`
@@ -264,9 +274,38 @@ export const dashboardPlatform = (
   const due = (link: DashboardPlatformLinkRow): boolean =>
     link.attempts === 0 || ports.now() - link.updatedAt >= DASHBOARD_PLATFORM_PROVISION_RETRY_MS
 
+  const eventsCurrent = (link: DashboardPlatformLinkRow): boolean => {
+    const wanted = valuesOf(DASHBOARD_PLATFORM_EVENTS)
+    const held = link.hookEvents ?? []
+    return wanted.length === held.length && wanted.every((type) => held.includes(type))
+  }
+
+  const resubscribed = async (
+    link: DashboardPlatformLinkRow,
+  ): Promise<DashboardPlatformLinkRow> => {
+    const token = await tokenOf(link)
+    if (!token || !link.webhookId) return link
+    try {
+      const api = await client()
+      await api.webhooks.update(
+        link.webhookId,
+        { eventTypes: valuesOf(DASHBOARD_PLATFORM_EVENTS) },
+        { apiKey: token },
+      )
+      return await kept(link, { hookEvents: valuesOf(DASHBOARD_PLATFORM_EVENTS) })
+    } catch (error) {
+      log.warn('platform_hook_not_updated', {
+        workspaceId: link.workspaceId,
+        refusal: platformFailureOf(error).code,
+      })
+      return link
+    }
+  }
+
   const settledLink = async (workspaceId: string): Promise<DashboardPlatformLinkRow> => {
     const link = await startedLink(workspaceId)
-    if ((ready(link) && hooked(link)) || !due(link)) return link
+    if (ready(link) && hooked(link)) return eventsCurrent(link) ? link : resubscribed(link)
+    if (!due(link)) return link
     return provisioned(link)
   }
 

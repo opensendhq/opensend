@@ -3,6 +3,7 @@ import {
   DASHBOARD_PLATFORM_TAG_WORKSPACE,
 } from '#api/constants/dashboard-platform'
 import { DASHBOARD_NOTICE_KEEP_MS } from '#api/constants/dashboard-notices'
+import { DASHBOARD_VISIT_KEEP_MS } from '#api/constants/dashboard-visits'
 import { DASHBOARD_COLLECTIONS } from '#api/constants/dashboard-sets'
 import type { DashboardHousekeepingRule } from '#api/types/interfaces/dashboard'
 
@@ -117,6 +118,7 @@ export const DASHBOARD_HOUSEKEEPING: DashboardHousekeepingRule[] = [
   { collection: DASHBOARD_COLLECTIONS.PLATFORM_EVENTS, ageMs: 604_800_000 },
   { collection: DASHBOARD_COLLECTIONS.USAGE_REPORTS, ageMs: 7_776_000_000 },
   { collection: DASHBOARD_COLLECTIONS.NOTICES, ageMs: DASHBOARD_NOTICE_KEEP_MS },
+  { collection: DASHBOARD_COLLECTIONS.VISITS, ageMs: DASHBOARD_VISIT_KEEP_MS },
 ]
 
 export const DASHBOARD_LINE_BREAKS: RegExp = /[\r\n]+/g

@@ -22,16 +22,50 @@ import {
 } from '#api/constants/admin'
 import { ADMIN_API_PATHS } from '#api/constants/admin-api-paths'
 import { ADMIN_ACCESS, ADMIN_ERROR_CODES } from '#api/constants/admin-contract'
+import { ADMIN_DATA_LOG_EVENTS } from '#api/constants/admin-data'
 import { DASHBOARD_ORIGIN_HEADER, DASHBOARD_REQUEST_ID_HEADER } from '#api/constants/dashboard'
 import { DASHBOARD_SET_COOKIE_HEADER } from '#api/constants/dashboard-auth'
 import { adminAccessRefusal } from '#api/lib/admin/access'
 import { adminAccessReturnUrl } from '#api/lib/admin/access-return'
 import { adminAppOrigin } from '#api/lib/admin/config'
 import { adminErrorBody, adminErrorStatus, adminRequestId } from '#api/lib/admin/errors'
+import { adminOverview } from '#api/lib/admin/overview'
+import { adminUser, adminUsers } from '#api/lib/admin/people'
+import { adminDomain, adminDomains } from '#api/lib/admin/domains'
+import { adminMailbox, adminMailboxes, adminReceived } from '#api/lib/admin/mailboxes'
+import {
+  adminDomainsInput,
+  adminEmailsInput,
+  adminIdOf,
+  adminMailboxesInput,
+  adminPageOf,
+  adminPeriodOf,
+  adminReceivedInput,
+  adminUsersInput,
+  adminVisitsInput,
+  adminWorkspacesInput,
+} from '#api/lib/admin/query'
+import { AdminRefusal } from '#api/lib/admin/refusal'
+import {
+  adminUserVisits,
+  adminVisit,
+  adminVisits,
+  adminVisitsSummary,
+} from '#api/lib/admin/visits'
+import { adminUserProfileChange } from '#api/lib/admin/user-profile'
+import { adminUserTwoFactorOff } from '#api/lib/admin/user-two-factor'
+import { adminWorkspaceEmails } from '#api/lib/admin/workspace-emails'
+import { adminWorkspaceSettingsChange } from '#api/lib/admin/workspace-settings'
+import { adminWorkspace, adminWorkspaces } from '#api/lib/admin/workspaces'
 import { createLog } from '#api/lib/log'
 import type { AdminAuthAnswer, AdminGroupSlots } from '#api/types/interfaces/admin'
 import type { AdminDoneBody, AdminSessionBody } from '#api/types/interfaces/admin-contract'
-import type { AdminDefer, AdminHonoEnv } from '#api/types/types/admin'
+import type {
+  AdminChangeRun,
+  AdminDefer,
+  AdminHonoEnv,
+  AdminRead,
+} from '#api/types/types/admin'
 import type { AdminErrorCode } from '#api/types/types/admin-contract'
 import { Hono, type Context, type MiddlewareHandler } from 'hono'
 import { cors } from 'hono/cors'
@@ -42,8 +76,15 @@ const log = createLog(ADMIN_LOG_SCOPE)
 const requestIdOf = (c: Context<AdminHonoEnv>): string =>
   c.get('requestId') ?? adminRequestId(c.req.header(DASHBOARD_REQUEST_ID_HEADER))
 
-const refusedWith = (c: Context<AdminHonoEnv>, code: AdminErrorCode): Response =>
-  c.json(adminErrorBody(code, requestIdOf(c)), adminErrorStatus(code) as ContentfulStatusCode)
+const refusedWith = (
+  c: Context<AdminHonoEnv>,
+  code: AdminErrorCode,
+  field: string = '',
+): Response =>
+  c.json(
+    adminErrorBody(code, requestIdOf(c), field),
+    adminErrorStatus(code) as ContentfulStatusCode,
+  )
 
 const withHeader = (response: Response, name: string, value: string): Response => {
   try {
@@ -166,6 +207,76 @@ const answered = (
   return answer.refusal ? refusedWith(c, answer.refusal) : c.json(body)
 }
 
+const reading =
+  (slots: AdminGroupSlots, read: AdminRead) =>
+  async (c: Context<AdminHonoEnv>): Promise<Response> => {
+    const auth = slots.auth(c.env)
+    const db = c.env.DB
+    if (!auth || !db) return refusedWith(c, ADMIN_ERROR_CODES.ADMIN_SIGN_IN_OFF)
+    const found = await auth.adminOf(c.req.raw)
+    for (const cookie of found.cookies) {
+      c.header(DASHBOARD_SET_COOKIE_HEADER, cookie, { append: true })
+    }
+    if (!found.admin) return refusedWith(c, ADMIN_ERROR_CODES.ADMIN_SIGNED_OUT)
+    const params = c.req.param() as Record<string, string>
+    const id = params.id ?? ''
+    try {
+      const body = await read({
+        db,
+        query: new URL(c.req.url).searchParams,
+        id,
+        params,
+        now: Date.now(),
+      })
+      log.warn(ADMIN_DATA_LOG_EVENTS.READ, {
+        admin: found.admin.email,
+        path: c.req.routePath,
+        id: id || null,
+      })
+      return c.json(body)
+    } catch (error) {
+      if (error instanceof AdminRefusal) return refusedWith(c, error.code, error.field)
+      throw error
+    }
+  }
+
+const changing =
+  (slots: AdminGroupSlots, change: AdminChangeRun) =>
+  async (c: Context<AdminHonoEnv>): Promise<Response> => {
+    const auth = slots.auth(c.env)
+    const db = c.env.DB
+    if (!auth || !db) return refusedWith(c, ADMIN_ERROR_CODES.ADMIN_SIGN_IN_OFF)
+    const found = await auth.adminOf(c.req.raw)
+    for (const cookie of found.cookies) {
+      c.header(DASHBOARD_SET_COOKIE_HEADER, cookie, { append: true })
+    }
+    if (!found.admin) return refusedWith(c, ADMIN_ERROR_CODES.ADMIN_SIGNED_OUT)
+    const { id = '' } = c.req.param() as Record<string, string | undefined>
+    try {
+      const changed = await change({
+        db,
+        id: adminIdOf(id),
+        text: await c.req.text(),
+        now: Date.now(),
+        admin: found.admin,
+        ports: slots.ports(c.env),
+        defer: deferOf(c),
+      })
+      if (changed.fields.length) {
+        log.warn(ADMIN_DATA_LOG_EVENTS.CHANGED, {
+          admin: found.admin.email,
+          path: c.req.routePath,
+          id,
+          fields: changed.fields,
+        })
+      }
+      return c.json(changed.body)
+    } catch (error) {
+      if (error instanceof AdminRefusal) return refusedWith(c, error.code, error.field)
+      throw error
+    }
+  }
+
 export const adminGroupApp = (slots: AdminGroupSlots) =>
   new Hono<AdminHonoEnv>()
     .use('*', scoped)
@@ -204,6 +315,81 @@ export const adminGroupApp = (slots: AdminGroupSlots) =>
     })
     .post(ADMIN_API_PATHS.AUTH_SIGN_OUT, async (c) =>
       answered(c, (await slots.auth(c.env)?.signOut(c.req.raw)) ?? null),
+    )
+    .get(
+      ADMIN_API_PATHS.OVERVIEW,
+      reading(slots, ({ db, query, now }) => adminOverview(db, adminPeriodOf(query, now))),
+    )
+    .get(
+      ADMIN_API_PATHS.USERS,
+      reading(slots, ({ db, query, now }) => adminUsers(db, adminUsersInput(query, now))),
+    )
+    .get(
+      ADMIN_API_PATHS.USER_VISITS,
+      reading(slots, ({ db, query, id }) =>
+        adminUserVisits(db, adminIdOf(id), adminPageOf(query)),
+      ),
+    )
+    .get(
+      ADMIN_API_PATHS.USER,
+      reading(slots, ({ db, id, now }) => adminUser(db, adminIdOf(id), now)),
+    )
+    .post(ADMIN_API_PATHS.USER_PROFILE, changing(slots, adminUserProfileChange))
+    .post(ADMIN_API_PATHS.USER_TWO_FACTOR_OFF, changing(slots, adminUserTwoFactorOff))
+    .get(
+      ADMIN_API_PATHS.WORKSPACES,
+      reading(slots, ({ db, query, now }) =>
+        adminWorkspaces(db, adminWorkspacesInput(query, now), now),
+      ),
+    )
+    .get(
+      ADMIN_API_PATHS.WORKSPACE_EMAILS,
+      reading(slots, ({ db, query, id, now }) =>
+        adminWorkspaceEmails(db, adminIdOf(id), adminEmailsInput(query, now)),
+      ),
+    )
+    .get(
+      ADMIN_API_PATHS.WORKSPACE,
+      reading(slots, ({ db, id, now }) => adminWorkspace(db, adminIdOf(id), now)),
+    )
+    .post(ADMIN_API_PATHS.WORKSPACE_SETTINGS, changing(slots, adminWorkspaceSettingsChange))
+    .get(
+      ADMIN_API_PATHS.DOMAINS,
+      reading(slots, ({ db, query, now }) => adminDomains(db, adminDomainsInput(query, now))),
+    )
+    .get(
+      ADMIN_API_PATHS.DOMAIN_MAILBOXES,
+      reading(slots, ({ db, query, id, now }) =>
+        adminMailboxes(db, adminIdOf(id), adminMailboxesInput(query, now)),
+      ),
+    )
+    .get(
+      ADMIN_API_PATHS.DOMAIN_MAILBOX,
+      reading(slots, ({ db, id, params }) =>
+        adminMailbox(db, adminIdOf(id), params.address ?? ''),
+      ),
+    )
+    .get(
+      ADMIN_API_PATHS.DOMAIN_RECEIVED,
+      reading(slots, ({ db, query, id, now }) =>
+        adminReceived(db, adminIdOf(id), adminReceivedInput(query, now)),
+      ),
+    )
+    .get(
+      ADMIN_API_PATHS.DOMAIN,
+      reading(slots, ({ db, id, now }) => adminDomain(db, adminIdOf(id), now)),
+    )
+    .get(
+      ADMIN_API_PATHS.VISITS_SUMMARY,
+      reading(slots, ({ db, query, now }) => adminVisitsSummary(db, adminPeriodOf(query, now))),
+    )
+    .get(
+      ADMIN_API_PATHS.VISIT,
+      reading(slots, ({ db, id }) => adminVisit(db, adminIdOf(id))),
+    )
+    .get(
+      ADMIN_API_PATHS.VISITS,
+      reading(slots, ({ db, query, now }) => adminVisits(db, adminVisitsInput(query, now))),
     )
     .all('*', (c) => refusedWith(c, ADMIN_ERROR_CODES.ADMIN_NOT_FOUND))
     .notFound(unmatched)

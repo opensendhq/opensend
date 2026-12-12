@@ -51,3 +51,16 @@ export const DASHBOARD_API_KEY_SHOWN_NAME: string = 'API key'
 
 export const DASHBOARD_API_KEY_SHOWN_NOTICE: string =
   'Anyone holding this key can send as you. Keep it out of the browser.'
+
+export const DASHBOARD_API_KEY_REVOKE: string = 'Revoke'
+
+export const DASHBOARD_API_KEY_REVOKE_ACTION: string = 'Revoke key'
+
+export const DASHBOARD_API_KEY_REVOKE_DESCRIPTION: string =
+  'Programs that use this key stop working at once. This cannot be undone.'
+
+export const DASHBOARD_API_KEY_UNNAMED: string = 'this key'
+
+export const dashboardApiKeyRevokeTitle = (name: string): string => `Revoke ${name}?`
+
+export const dashboardApiKeyActionsLabel = (name: string): string => `Actions for ${name}`

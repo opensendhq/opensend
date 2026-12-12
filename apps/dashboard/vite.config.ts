@@ -80,7 +80,7 @@ const sharedDependencies = [
 export default defineConfig(({ command }) => ({
   define: {
     'import.meta.env.VITE_PUBLIC_BACKEND_URL': JSON.stringify(builtIn('VITE_PUBLIC_BACKEND_URL')),
-    'import.meta.env.VITE_PUBLIC_SITE_URL': JSON.stringify(process.env.APP_URL ?? ''),
+    'import.meta.env.VITE_PUBLIC_SITE_URL': JSON.stringify(portable ? '' : (process.env.APP_URL ?? '')),
     'import.meta.env.VITE_PUBLIC_SURFACE': JSON.stringify('dashboard'),
   },
   plugins: [keyedMessagesInBuild(), reactRouter(), tsconfigPaths(), tailwindcss()],

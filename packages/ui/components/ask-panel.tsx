@@ -38,6 +38,7 @@ export function AskPanel({
   onContextChange,
   attachments,
   attachLabel,
+  attachAccept,
   detachLabel,
   onAttach,
   onDetach,
@@ -140,6 +141,7 @@ export function AskPanel({
         onContextChange={onContextChange}
         attachments={attachments}
         attachLabel={attachLabel}
+        attachAccept={attachAccept}
         detachLabel={detachLabel}
         onAttach={onAttach}
         onDetach={onDetach}

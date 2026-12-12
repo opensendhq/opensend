@@ -47,6 +47,7 @@ export function DesignSystemAssistant() {
                 session={session}
                 autoFocus={false}
                 context="Emails"
+                attachable
                 onClose={() => setAsking(false)}
               />
             </div>
@@ -68,7 +69,10 @@ export function DesignSystemAssistant() {
             </p>
             <p>
               Docked beside the page on a wide screen, a sheet on a phone. The header holds
-              earlier chats and close. The prompt can carry the page as context and files.
+              earlier chats and close. The prompt can carry the page as context, and files: text
+              files and images go with the question they were attached to, and the message shows
+              their names. Asked for the same change for many rows of a file, the assistant
+              answers with one card for all of them.
             </p>
           </div>
         </div>

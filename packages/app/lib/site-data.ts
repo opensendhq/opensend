@@ -94,8 +94,8 @@ export const siteSourceCode = (entry: SiteSoftwareEntry): Record<string, unknown
     name: entry.name,
     version: entry.version,
     description: entry.description,
-    programmingLanguage: SITE_META_CODE_LANGUAGE,
-    runtimePlatform: SITE_META_CODE_RUNTIMES,
+    programmingLanguage: entry.language ?? SITE_META_CODE_LANGUAGE,
+    runtimePlatform: entry.runtimes ?? SITE_META_CODE_RUNTIMES,
     url: siteAbsolute(entry.path),
     publisher: { '@id': siteNamed(APP_PATHS.HOME, 'organization') },
   })

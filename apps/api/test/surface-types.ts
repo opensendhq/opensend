@@ -18,6 +18,14 @@ type Gone<Published, Current> = {
     : `${Namespace & string}`
 }[keyof Published]
 
+type Widened<Value> = Value extends string
+  ? string
+  : Value extends readonly (infer Item)[]
+    ? Widened<Item>[]
+    : Value extends object
+      ? { [Key in keyof Value]: Widened<Value[Key]> }
+      : Value
+
 type Unfit<From, To> = {
   [Namespace in keyof From & keyof To]: {
     [Call in keyof From[Namespace] & keyof To[Namespace]]: [From[Namespace][Call]] extends [
@@ -36,4 +44,6 @@ export type PublishedMethodsRemain = None<Gone<PublishedInputs, OpenSendInputs>>
 
 export type PublishedInputsStillFit = None<Unfit<PublishedInputs, OpenSendInputs>>
 
-export type CurrentOutputsFitThePublished = None<Unfit<OpenSendOutputs, PublishedOutputs>>
+export type CurrentOutputsFitThePublished = None<
+  Unfit<Widened<OpenSendOutputs>, Widened<PublishedOutputs>>
+>

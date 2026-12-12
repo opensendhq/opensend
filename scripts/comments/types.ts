@@ -10,6 +10,8 @@ export interface Languages {
   GO: 'go'
   JAVA: 'java'
   CSHARP: 'csharp'
+  PYTHON: 'python'
+  RUBY: 'ruby'
   LINE: 'line'
 }
 
@@ -91,4 +93,48 @@ export interface LanguagePattern {
 export interface ScriptDirective {
   pattern: RegExp
   keep: (body: string) => string
+}
+
+export interface PythonScan {
+  source: string
+  edits: CommentEdit[]
+}
+
+export interface PythonField {
+  triple: boolean
+}
+
+export interface PythonDirective {
+  pattern: RegExp
+}
+
+export interface RubyHeredoc {
+  terminator: string
+  indented: boolean
+  raw: boolean
+}
+
+export interface RubyHeredocStart {
+  heredoc: RubyHeredoc
+  end: number
+}
+
+export interface RubyPercent {
+  body: number
+  open: string
+  interpolating: boolean
+  regex: boolean
+}
+
+export interface RubyScan {
+  source: string
+  edits: CommentEdit[]
+  heredocs: RubyHeredoc[]
+}
+
+export interface CommentsCase {
+  name: string
+  path: string
+  source: string
+  expected: string
 }

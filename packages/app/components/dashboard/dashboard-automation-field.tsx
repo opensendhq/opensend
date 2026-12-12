@@ -1,18 +1,22 @@
 import { DashboardAutomationBranches } from '@/components/dashboard/dashboard-automation-branches'
+import { DashboardAutomationChoices } from '@/components/dashboard/dashboard-automation-choices'
 import { DashboardAutomationConditions } from '@/components/dashboard/dashboard-automation-conditions'
 import { DashboardAutomationContent } from '@/components/dashboard/dashboard-automation-content'
 import { DashboardAutomationEventInput } from '@/components/dashboard/dashboard-automation-event-input'
 import { DashboardAutomationFieldFrame } from '@/components/dashboard/dashboard-automation-field-frame'
 import { DashboardAutomationLines } from '@/components/dashboard/dashboard-automation-lines'
 import { DashboardAutomationOptionSelect } from '@/components/dashboard/dashboard-automation-option-select'
+import { DashboardAutomationShares } from '@/components/dashboard/dashboard-automation-shares'
 import { DashboardAutomationWeekdays } from '@/components/dashboard/dashboard-automation-weekdays'
 import {
   DASHBOARD_EDITOR_FIELD_KINDS,
   DASHBOARD_EDITOR_SOURCES,
+  DASHBOARD_EDITOR_TEXT_ROWS,
 } from '@/constants/dashboard-automation-editor'
 import { editorClock, editorKeyName, editorNumber } from '@/lib/dashboard-automation-editor'
 import {
   editorBranchesOf,
+  editorChoicesOf,
   editorConditionsOf,
   editorDaysOf,
   editorLinesOf,
@@ -24,6 +28,7 @@ import type { DashboardAutomationFieldProps } from '@/types/interfaces/dashboard
 import { DASHBOARD_PROPERTY_VALUE_MAX } from '@repo/api/constants/dashboard-automations'
 import { Input } from '@repo/ui/components/input'
 import { SwitchField } from '@repo/ui/components/switch-field'
+import { Textarea } from '@repo/ui/components/textarea'
 import { useId } from 'react'
 
 export function DashboardAutomationField({
@@ -50,6 +55,26 @@ export function DashboardAutomationField({
         hint={field.hint}
         checked={held === true}
         onCheckedChange={(on) => set(on ? true : undefined)}
+      />
+    )
+  }
+  if (field.kind === kinds.SHARES) {
+    return (
+      <DashboardAutomationShares
+        label={field.label}
+        hint={field.hint}
+        values={values}
+        onPatch={onPatch}
+      />
+    )
+  }
+  if (field.kind === kinds.CHOICES) {
+    return (
+      <DashboardAutomationChoices
+        label={field.label}
+        hint={field.hint}
+        choices={editorChoicesOf(held)}
+        onChange={(choices) => set(choices.length > 0 ? choices : undefined)}
       />
     )
   }
@@ -154,6 +179,18 @@ export function DashboardAutomationField({
         />
       )
     }
+    if (field.kind === kinds.LONG) {
+      return (
+        <Textarea
+          id={id}
+          value={editorTextOf(held)}
+          maxLength={field.limit}
+          rows={DASHBOARD_EDITOR_TEXT_ROWS}
+          placeholder={field.placeholder}
+          onChange={(event) => set(event.target.value === '' ? undefined : event.target.value)}
+        />
+      )
+    }
     if (field.kind === kinds.TIME) {
       return (
         <Input
@@ -186,6 +223,7 @@ export function DashboardAutomationField({
       label={field.label}
       hint={field.hint}
       htmlFor={field.kind === kinds.WEEKDAYS ? undefined : id}
+      demo={field.demo}
     >
       {control()}
     </DashboardAutomationFieldFrame>

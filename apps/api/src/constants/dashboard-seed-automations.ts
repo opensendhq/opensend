@@ -414,6 +414,9 @@ export const DASHBOARD_SEED_FLOWS: DashboardSeedEntry<DashboardAutomationFlowRow
         automationId: automation.id,
         version: 0,
         steps,
+        trigger: null,
+        settings: null,
+        publishedAt: null,
         age: automation.age,
       },
       ...(automation.version > 0
@@ -423,6 +426,9 @@ export const DASHBOARD_SEED_FLOWS: DashboardSeedEntry<DashboardAutomationFlowRow
               automationId: automation.id,
               version: 1,
               steps,
+              trigger: automation.trigger,
+              settings: automation.settings,
+              publishedAt: automation.publishedAt,
               age: automation.age,
             },
           ]
@@ -464,7 +470,9 @@ const seedState = (
   dueAt: null,
   sweepCursor: null,
   sweepDay: '',
+  sweepLast: null,
   releasing: false,
+  backfill: null,
   ...counts,
   age,
 })
@@ -582,6 +590,8 @@ const seedRun = (
   detail: '',
   finishedAt: null,
   log: [],
+  loops: {},
+  visits: {},
   ...fields,
   age,
 })

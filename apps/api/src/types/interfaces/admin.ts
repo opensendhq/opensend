@@ -56,6 +56,7 @@ export interface AdminAuth {
 
 export interface AdminGroupSlots {
   auth: (env: AdminEnv) => AdminAuth | null
+  ports: (env: AdminEnv) => AdminPorts | null
 }
 
 export interface AdminErrorDetail {

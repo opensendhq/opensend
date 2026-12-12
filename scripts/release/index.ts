@@ -11,7 +11,31 @@ import {
   RELEASE_MANIFEST_FILE,
   RELEASE_FLAG_START,
   RELEASE_MODULES_FOLDER,
+  RELEASE_NAMES,
   RELEASE_NO_NODE,
+  RELEASE_NO_PYTHON,
+  RELEASE_PYTHON_BIN,
+  RELEASE_PYTHON_BUILD,
+  RELEASE_PYTHON_BY_HAND,
+  RELEASE_PYTHON_E2E,
+  RELEASE_PYTHON_ENV,
+  RELEASE_PYTHON_FILES,
+  RELEASE_PYTHON_FOLDER,
+  RELEASE_PYTHON_SMOKE,
+  RELEASE_PYTHON_TOOLS,
+  RELEASE_PYTHON_VERSION,
+  RELEASE_PYTHON_WHEEL,
+  RELEASE_NO_RUBY,
+  RELEASE_RUBY_BY_HAND,
+  RELEASE_RUBY_E2E,
+  RELEASE_RUBY_ENV,
+  RELEASE_RUBY_FOLDER,
+  RELEASE_RUBY_GEMS,
+  RELEASE_RUBY_GEMSPEC,
+  RELEASE_RUBY_GEM_PATH,
+  RELEASE_RUBY_LOADED,
+  RELEASE_RUBY_TESTS,
+  releaseRubyGem,
   RELEASE_NO_TOKEN,
   RELEASE_NPM_CONFIG_ENV,
   RELEASE_NPM_TOKEN_ENV,
@@ -50,8 +74,14 @@ import {
 import { PRODUCT_PACKAGE } from '@api/constants/product-config'
 import { SECURITY_TXT_RENEW_DAYS } from '@api/constants/security-txt'
 import { valuesOf } from '@api/constants/sets'
-import type { ReleasePacked, ReleaseState, ReleaseStep, ReleaseTrack } from '@/release/types'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import type {
+  ReleaseOnly,
+  ReleasePacked,
+  ReleaseState,
+  ReleaseStep,
+  ReleaseTrack,
+} from '@/release/types'
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, dirname, join, resolve } from 'node:path'
 
@@ -67,11 +97,21 @@ const plain = {
 const tokened = { ...process.env, PATH: plainPath }
 const given = process.argv.slice(2)
 const publishing = given.includes(RELEASE_PUBLISH_FLAG)
-const only = given.find((word) => !word.startsWith(RELEASE_FLAG_START)) ?? null
-if (only !== null && !valuesOf(RELEASE_ONLY).some((name) => name === only)) {
+const named = given.find((word) => !word.startsWith(RELEASE_FLAG_START)) ?? null
+const only = valuesOf(RELEASE_ONLY).find((name) => name === named) ?? null
+if (named !== null && only === null) {
   console.error(`The release check takes ${valuesOf(RELEASE_ONLY).join(' or ')}, or nothing to release every package that is ready.`)
   process.exit(1)
 }
+if (publishing && only === RELEASE_ONLY.PYTHON) {
+  console.error(RELEASE_PYTHON_BY_HAND)
+  process.exit(1)
+}
+if (publishing && only === RELEASE_ONLY.RUBY) {
+  console.error(RELEASE_RUBY_BY_HAND)
+  process.exit(1)
+}
+const wanted = (name: ReleaseOnly): boolean => only === null || only === name
 if (publishing && !(process.env[RELEASE_NPM_TOKEN_ENV] ?? '').trim()) {
   console.error(RELEASE_NO_TOKEN)
   process.exit(1)
@@ -158,14 +198,25 @@ const here = JSON.parse(
   run({ label: 'Read the versions in your working copy', command: ['bun', RELEASE_STATE_SCRIPT], folder: RELEASE_STATE_FOLDER }, root),
 ) as ReleaseState
 const drifts = [
-  ...(only !== RELEASE_ONLY.CLI && here.sdk.code !== state.sdk.code ? [releaseDrift('SDK', here.sdk.code, state.sdk.code)] : []),
-  ...(only !== RELEASE_ONLY.SDK && here.cli.code !== state.cli.code ? [releaseDrift('CLI', here.cli.code, state.cli.code)] : []),
+  ...(wanted(RELEASE_ONLY.SDK) && here.sdk.code !== state.sdk.code ? [releaseDrift('SDK', here.sdk.code, state.sdk.code)] : []),
+  ...(wanted(RELEASE_ONLY.CLI) && here.cli.code !== state.cli.code ? [releaseDrift('CLI', here.cli.code, state.cli.code)] : []),
+  ...(wanted(RELEASE_ONLY.PYTHON) && here.python.code !== state.python.code
+    ? [releaseDrift(RELEASE_NAMES[RELEASE_ONLY.PYTHON], here.python.code, state.python.code)]
+    : []),
+  ...(wanted(RELEASE_ONLY.RUBY) && here.ruby.code !== state.ruby.code
+    ? [releaseDrift(RELEASE_NAMES[RELEASE_ONLY.RUBY], here.ruby.code, state.ruby.code)]
+    : []),
 ]
 if (drifts.length > 0 && publishing) fail(drifts.join(' Also, '))
 for (const drift of drifts) console.warn(`Note: ${drift}`)
-const sdk = only !== RELEASE_ONLY.CLI && releasing('SDK', state.sdk)
-const cli = only !== RELEASE_ONLY.SDK && releasing('CLI', state.cli)
-if (!sdk && !cli) fail(releaseNothing(only))
+const sdk = wanted(RELEASE_ONLY.SDK) && releasing('SDK', state.sdk)
+const cli = wanted(RELEASE_ONLY.CLI) && releasing('CLI', state.cli)
+const python = wanted(RELEASE_ONLY.PYTHON) && releasing(RELEASE_NAMES[RELEASE_ONLY.PYTHON], state.python)
+const ruby = wanted(RELEASE_ONLY.RUBY) && releasing(RELEASE_NAMES[RELEASE_ONLY.RUBY], state.ruby)
+if (!sdk && !cli && !python && !ruby) fail(releaseNothing(only))
+const python3 = python ? (Bun.which('python3', { PATH: plainPath }) ?? fail(RELEASE_NO_PYTHON)) : ''
+const rubyCommand = ruby ? (Bun.which('ruby', { PATH: plainPath }) ?? fail(RELEASE_NO_RUBY)) : ''
+const gemCommand = ruby ? (Bun.which('gem', { PATH: plainPath }) ?? fail(RELEASE_NO_RUBY)) : ''
 if (Date.parse(state.securityExpires) - Date.now() < SECURITY_TXT_RENEW_DAYS * RELEASE_DAY_MS) {
   fail(`security.txt expires on ${state.securityExpires}. Move SECURITY_TXT_EXPIRES in apps/api/src/constants/security-txt.ts a year ahead first.`)
 }
@@ -173,16 +224,58 @@ for (const step of RELEASE_CHECK_STEPS) run(step, folder)
 
 const tarballFolder = mkdtempSync(join(tmpdir(), RELEASE_TARBALLS_PREFIX))
 leftovers.add(tarballFolder)
+const pythonBuilt = (): string[] => {
+  run(RELEASE_PYTHON_E2E, folder)
+  const tools = join(folder, RELEASE_PYTHON_TOOLS)
+  const tried = join(folder, RELEASE_PYTHON_SMOKE)
+  const step = (label: string, command: string[]): string =>
+    run({ label, command, folder, env: RELEASE_PYTHON_ENV }, '')
+  step('Make a Python environment to build in', [python3, '-m', 'venv', tools])
+  step('Install the Python build tool', [join(tools, RELEASE_PYTHON_BIN, 'pip'), 'install', '--quiet', '--disable-pip-version-check', RELEASE_PYTHON_BUILD])
+  step('Build the Python SDK', [join(tools, RELEASE_PYTHON_BIN, 'python'), '-m', RELEASE_PYTHON_BUILD, '--outdir', tarballFolder, RELEASE_PYTHON_FOLDER])
+  const files = readdirSync(tarballFolder)
+    .filter((name) => RELEASE_PYTHON_FILES.test(name))
+    .map((name) => join(tarballFolder, name))
+  const wheel = files.find((file) => file.endsWith(RELEASE_PYTHON_WHEEL)) ?? fail('the Python build made no wheel.')
+  step('Make a Python environment to install it in', [python3, '-m', 'venv', tried])
+  step('Install the wheel', [join(tried, RELEASE_PYTHON_BIN, 'pip'), 'install', '--quiet', '--disable-pip-version-check', '--no-index', wheel])
+  const version = step('Import it', [join(tried, RELEASE_PYTHON_BIN, 'python'), '-c', RELEASE_PYTHON_VERSION]).trim()
+  if (version !== state.python.code) fail(`the built Python SDK says ${version}, not ${state.python.code}.`)
+  step('Run its unit tests on the wheel', [join(tried, RELEASE_PYTHON_BIN, 'python'), '-m', 'unittest', 'discover', '-s', join(folder, RELEASE_PYTHON_FOLDER, 'tests')])
+  return files
+}
+
+const rubyBuilt = (): string[] => {
+  run(RELEASE_RUBY_E2E, folder)
+  const gems = join(folder, RELEASE_RUBY_GEMS)
+  const gem = join(tarballFolder, releaseRubyGem(state.ruby.code))
+  const step = (label: string, command: string[], env: Record<string, string> = {}): string =>
+    run({ label, command, folder: join(folder, RELEASE_RUBY_FOLDER), env: { ...RELEASE_RUBY_ENV, ...env } }, '')
+  step('Build the Ruby SDK', [gemCommand, 'build', RELEASE_RUBY_GEMSPEC, '--output', gem])
+  const bundled = step('Find the gems that come with Ruby', [rubyCommand, '-e', RELEASE_RUBY_GEM_PATH]).trim()
+  step('Install the gem alone', [gemCommand, 'install', '--local', '--no-document', '--install-dir', gems, gem])
+  const alone = { GEM_HOME: gems, GEM_PATH: [gems, bundled].join(delimiter) }
+  const [version = '', home = ''] = step('Load it', [rubyCommand, '-e', RELEASE_RUBY_LOADED], alone).trim().split(' ')
+  if (version !== state.ruby.code) fail(`the built Ruby SDK says ${version}, not ${state.ruby.code}.`)
+  if (!home.startsWith(gems)) fail(`the Ruby SDK loaded from ${home || 'nowhere'}, not from the gem it built.`)
+  step('Run its unit tests on the gem', [rubyCommand, ...RELEASE_RUBY_TESTS], alone)
+  return [gem]
+}
+
 const tarballs: ReleasePacked = {
   sdk: sdk ? packed('Pack the SDK', join(folder, RELEASE_SDK_FOLDER, RELEASE_PACKAGE_FOLDER), tarballFolder) : null,
   cli: cli ? packed('Pack the CLI', join(folder, RELEASE_CLI_FOLDER, RELEASE_PACKAGE_FOLDER), tarballFolder) : null,
+  python: python ? pythonBuilt() : [],
+  ruby: ruby ? rubyBuilt() : [],
 }
 const smoke = mkdtempSync(join(tmpdir(), RELEASE_SMOKE_PREFIX))
 leftovers.add(smoke)
 writeFileSync(join(smoke, RELEASE_MANIFEST_FILE), RELEASE_SMOKE_MANIFEST)
 writeFileSync(join(smoke, RELEASE_SMOKE_TYPES_FILE), RELEASE_SMOKE_TYPES)
 const installed = [tarballs.sdk, tarballs.cli].flatMap((tarball) => (tarball ? [tarball] : []))
-run({ label: 'Install the tarballs', command: ['npm', 'install', '--no-audit', '--no-fund', ...installed], folder: smoke }, '')
+if (installed.length > 0) {
+  run({ label: 'Install the tarballs', command: ['npm', 'install', '--no-audit', '--no-fund', ...installed], folder: smoke }, '')
+}
 if (sdk) {
   run({ label: 'Import the SDK as an ES module on Node', command: [node, '--input-type=module', '-e', RELEASE_SMOKE_ESM], folder: smoke }, '')
   run({ label: 'Require the SDK from CommonJS on Node', command: [node, '-e', RELEASE_SMOKE_CJS], folder: smoke }, '')

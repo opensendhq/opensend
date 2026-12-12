@@ -227,15 +227,35 @@ export const unsubscribePageView = z.object({
     .trim()
     .min(1)
     .max(DASHBOARD_NAME_MAX)
-    .describe('The heading of the unsubscribe page.'),
-  message: z.string().trim().max(DASHBOARD_MESSAGE_MAX).describe('The sentence under the heading.'),
-  button: z.string().trim().max(DASHBOARD_BUTTON_MAX).describe('The words on the button.'),
+    .describe('The heading of the page a reader sees once they are unsubscribed.'),
+  message: z
+    .string()
+    .trim()
+    .max(DASHBOARD_MESSAGE_MAX)
+    .describe('The sentence under the heading. Empty for none.'),
+  button: z
+    .string()
+    .trim()
+    .max(DASHBOARD_BUTTON_MAX)
+    .describe(
+      'The words on the button that subscribes the reader again, under the heading. Empty for no button.',
+    ),
   accent: z
     .string()
     .regex(DASHBOARD_HEX_COLOR)
-    .describe('The colour of the button, as a hex colour such as `#111111`.'),
-  askReason: z.boolean().describe('Whether the page asks why the person is leaving.'),
-  showLogo: z.boolean().describe('Whether the page shows your logo.'),
+    .describe(
+      'The colour of the buttons and of the reason a reader picks, as a hex colour such as `#111111`.',
+    ),
+  askReason: z
+    .boolean()
+    .describe(
+      'Whether the page asks why the reader unsubscribed. Their answer is kept on the contact as `unsubscribeReason`.',
+    ),
+  showLogo: z
+    .boolean()
+    .describe(
+      'Whether every page behind the link shows the picture and the name of the workspace at the top.',
+    ),
 })
 
 export const workspaceView = z.object({

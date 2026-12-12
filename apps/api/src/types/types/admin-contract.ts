@@ -1,3 +1,22 @@
-import type { AdminErrorCodes } from '#api/types/interfaces/admin-contract'
+import type {
+  AdminChangeKinds,
+  AdminChoices,
+  AdminEmailOrigins,
+  AdminErrorCodes,
+  AdminSignInMethods,
+  AdminVisitKinds,
+} from '#api/types/interfaces/admin-contract'
 
 export type AdminErrorCode = AdminErrorCodes[keyof AdminErrorCodes]
+
+export type AdminChoice = AdminChoices[keyof AdminChoices]
+
+export type AdminSignInMethod = AdminSignInMethods[keyof AdminSignInMethods]
+
+export type AdminVisitKind = AdminVisitKinds[keyof AdminVisitKinds]
+
+export type AdminEmailOrigin = AdminEmailOrigins[keyof AdminEmailOrigins]
+
+export type AdminChangeKind = AdminChangeKinds[keyof AdminChangeKinds]
+
+export type AdminChangeValue = string | boolean

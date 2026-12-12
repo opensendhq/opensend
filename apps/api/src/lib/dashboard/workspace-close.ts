@@ -10,7 +10,7 @@ import {
   DASHBOARD_REFUSALS,
   DASHBOARD_SCOPES,
 } from '#api/constants/dashboard-sets'
-import type { DashboardContext } from '#api/types/interfaces/dashboard'
+import type { DashboardContext, DashboardWorkspaceRow } from '#api/types/interfaces/dashboard'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { forbidden, refused } from '#api/lib/dashboard/errors'
 import { workspaceRowOf } from '#api/lib/dashboard/workspace'
@@ -19,6 +19,7 @@ import { DASHBOARD_UNPAID_PLAN } from '#api/constants/dashboard-defaults'
 import { everyRow, removedOf } from '#api/lib/dashboard/page'
 import { removeDomain } from '#api/lib/dashboard/domains'
 import { removeImagesOf } from '#api/lib/dashboard/image-rows'
+import { removeInboundFilesOf } from '#api/lib/dashboard/inbound-files'
 import { droppedPicture } from '#api/lib/dashboard/pictures'
 import { removedView } from '#api/lib/dashboard/schemas'
 import { API_PATHS } from '#api/constants/api-paths'
@@ -33,6 +34,24 @@ export const workspaceCloseInput = z.object({
     .describe('The name of the workspace, exactly as it is written.'),
 })
 
+export const workspacePaid = (context: DashboardContext, workspace: DashboardWorkspaceRow): boolean =>
+  workspace.plan.id !== context.ports.starterPlan.id && workspace.plan.id !== DASHBOARD_UNPAID_PLAN.id
+
+export const wipeWorkspace = async (
+  context: DashboardContext,
+  workspace: DashboardWorkspaceRow,
+): Promise<void> => {
+  for (const domain of await everyRow(context, DASHBOARD_COLLECTIONS.DOMAINS)) {
+    await removeDomain(context, { id: domain.id })
+  }
+  await context.ports.release?.(workspace.id)
+  await removeImagesOf(context.store, context.ports, workspace.id)
+  await removeInboundFilesOf(context.ports, workspace.id)
+  await droppedPicture(context.ports, workspace.image ?? null, null)
+  await context.store.removeWorkspace(workspace.id)
+  await removeInboundFilesOf(context.ports, workspace.id).catch(() => 0)
+}
+
 export const closeWorkspace = async (
   context: DashboardContext,
   input: z.output<typeof workspaceCloseInput>,
@@ -43,17 +62,8 @@ export const closeWorkspace = async (
   }
   const workspace = await workspaceRowOf(context)
   if (input.confirm !== workspace.name.trim()) throw refused(DASHBOARD_REFUSALS.WORKSPACE_NAME)
-  const paid =
-    workspace.plan.id !== context.ports.starterPlan.id &&
-    workspace.plan.id !== DASHBOARD_UNPAID_PLAN.id
-  if (paid) throw refused(DASHBOARD_REFUSALS.WORKSPACE_PAID)
-  for (const domain of await everyRow(context, DASHBOARD_COLLECTIONS.DOMAINS)) {
-    await removeDomain(context, { id: domain.id })
-  }
-  await context.ports.release?.(workspace.id)
-  await removeImagesOf(context.store, context.ports, workspace.id)
-  await droppedPicture(context.ports, workspace.image ?? null, null)
-  await context.store.removeWorkspace(workspace.id)
+  if (workspacePaid(context, workspace)) throw refused(DASHBOARD_REFUSALS.WORKSPACE_PAID)
+  await wipeWorkspace(context, workspace)
   return removedOf(DASHBOARD_OBJECTS.WORKSPACE, workspace.id)
 }
 

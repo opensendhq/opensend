@@ -80,7 +80,7 @@ bun scripts/comments/index.ts --check <files>
   at `/docs` and its API under `/v1`. Running both locally with nothing remote, the route groups, how a screen reads and
   writes, the sections of the homepage, the pricing page, the pages behind the menus (their kit, their registry and
   the rules a page follows) and where their copy lives, the Worker group, declaring a
-  method once for REST, tRPC, OpenAPI and MCP, the store and its D1 database, sign-in, the platform
+  method once for REST, tRPC, OpenAPI and MCP, the store and its D1 database, sign-in, visits, the platform
   link, sending and receiving, webhooks, contacts with their audiences, topics and properties,
   broadcasts, automations and events, billing,
   the assistant, the SDK and the CLI, signing in a program, releasing the SDK and the CLI and
@@ -93,8 +93,10 @@ bun scripts/comments/index.ts --check <files>
   are built on, the anatomy of a dashboard page and the logo
 - `docs/house-rules.md` - the history behind rule 5
 - `docs/admin.md` - the admin: its two Workers, Cloudflare Access in front of them, its sign-in
-  and who is an admin, the panel, running it locally, its values, the split and smoke checks,
-  and what the owner connects once
+  and who is an admin, its routes, what its API reads of the product and the rules a read
+  follows, what it changes and the rules a change follows, visits, the panel and its pages, how a
+  page is added, running it locally, its values,
+  the split and smoke checks, and what the owner connects once
 
 ## Project Structure
 
@@ -140,10 +142,14 @@ This is a Bun workspace monorepo:
   another project's source, trimmed to what the API reaches, and keeps that project's PascalCase
   file convention. Treat it as a dependency: do not restyle it and do not add product code to it
 - `packages/tsconfig/` - Shared TypeScript configuration
+- `sdks/` - The SDKs in other languages, outside the Bun workspaces: `sdks/python` and
+  `sdks/ruby` today. Their generated part is written by `bun run sdk:methods` in `apps/api`, the
+  same command as the TypeScript tables, and `bun run sdk:python` and `bun run sdk:ruby` there
+  run each one end to end (`docs/dashboard.md`, The SDKs in other languages)
 - `lint/house-rules.mjs` - The oxlint plugin behind the `house/` rules
 - `scripts/` - The dev scripts (`dev-dashboard.sh`, `dev-dashboard-api.sh`, `dev-dashboard-web.sh`,
   `ports.sh`), the envless wrapper (`envless.sh`, `env-checks.sh`), the comment stripper, the commit
-  rules, the release check of the SDK and the CLI (`scripts/release`) and the Claude Code hooks
+  rules, the release check of the SDKs and the CLI (`scripts/release`) and the Claude Code hooks
 - `docs/` - How each part of the system works
 
 ## Frequently Used Commands
@@ -398,7 +404,8 @@ it covers commands, environment and architecture.
 
 1. Before committing, run `bunx oxlint@1.80.0 --deny-warnings <files>` on the files you changed
 2. After adding or changing an API method, run `bun run sdk:methods` in `apps/api`, which rewrites
-   the SDK's method, input and type tables, and `bun run docs:reference`, which rewrites the
+   the SDK's method, input and type tables and the generated part of the SDKs in `sdks/`, and
+   `bun run docs:reference`, which rewrites the
    reference the docs pages show. A test, or the typecheck, fails while either is stale. Since the
    SDK is on npm, a new method, field, tool or error code also raises `OPENSEND_VERSION` and
    `DASHBOARD_API_VERSION` to the next minor, and `CLI_VERSION` to its own next minor when the
@@ -486,7 +493,10 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   and nothing else, and a new way in needs no code of its own (`docs/dashboard.md`,
   Two-factor authentication).
 - A workspace is closed only by its owner, signed in, by typing its name, and not while it is on a
-  paid plan. Nothing else removes a whole workspace.
+  paid plan. Nothing else removes a whole workspace, apart from deleting an account: the person,
+  signed in, types the address they sign in with, and the workspaces on the free plan that only
+  they are in go with the account. It is refused while they own one someone else works in or one
+  on a paid plan (`docs/dashboard.md`, Your account).
 - A refused input says what is wrong and names the field.
 - The SDK and the command line follow semantic versioning, and once a version is on npm the API
   keeps everything it calls. A minor version adds a method, an optional field, a command, a flag
@@ -556,6 +566,12 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   `CopyField variant="field"`, or `field: true` on an item of a `PropertyList`. Never bare text
   beside a label. The owner made it a rule on 2026-12-10 ("ids everywhere, this is a rule"), and
   the address a person signs in with is shown the same way (`docs/design-system.md`, IDs).
+- Every view keeps its state in the address. A search, a filter, a time, a sort, a page, a page
+  size and a tab that are not the default are in the URL, so the view can be linked, reloaded and
+  gone back to; a default is not written, a change goes back to the first page, and leaving a tab
+  drops what belonged to it. A dialog or a sheet keeps its own state. The owner made it a rule on
+  2026-12-12 ("the non default filters, they have them in the url everywhere, this is a rule we
+  do"), in the dashboard, the admin and the site alike (`docs/admin.md`, Adding a page).
 - An empty state is one block, `EmptySlot`, with its icon, wherever something can be empty: a
   page, a card, a pane, a sheet, a menu. Its `size` fits it to the place. Never a bare line of
   grey text, however small the area (`docs/design-system.md`, Empty states).
@@ -806,6 +822,10 @@ Only what a tool reads. The list is `SCRIPT_DIRECTIVES` and its neighbours in
 - `--> statement-breakpoint` in migration SQL.
 - Shebangs and anything inside a shell heredoc or a YAML block scalar, which is
   string content.
+- In Python, `type:`, `noqa`, `pragma:` and `fmt:` directives and the encoding
+  line. In Ruby, the magic comments of a file's first lines, which the
+  interpreter reads (every file of the Ruby SDK starts with
+  `# frozen_string_literal: true`), and `rubocop:` and `:nocov:` directives.
 - Legal notices (`/*!`, `@license`, `SPDX-License-Identifier`, `Copyright (c)`).
 - Generated trees are skipped: `paraglide/`, `.react-router/`,
   `worker-configuration.d.ts`, `*.generated.ts`.
@@ -1393,6 +1413,7 @@ path, its input and output schemas, a sample and the function that runs it. List
 | MCP | one tool per method, named after its namespace and call |
 | Assistant | the same tools: a read runs, and a change comes back as a proposal to confirm |
 | SDK | `packages/opensend`, whose method, input and type tables `bun run sdk:methods` writes, leaving out the few methods only a signed-in person may call |
+| SDKs in other languages | `sdks/python` and `sdks/ruby`, whose generated part the same command writes from the same list |
 | CLI | `packages/cli`, one command for each MCP tool, read from those two tables |
 | Reference | the API page in the dashboard, which reads the method catalog |
 | Docs | the pages under `/docs`, whose reference `bun run docs:reference` writes with examples it ran |
@@ -1409,8 +1430,10 @@ link for a forgotten password on such a server (the person it is mailed to opens
 OAuth endpoints that sign a program in (a person allows it on the consent page), the
 events the platform and the payment provider post to us (other systems call them), the unsubscribe
 page (a recipient opens it), the copies of images under `/v1/files/` (a recipient's mail app opens
-them), the contact form of the public site at `/v1/support` (a visitor with no account and no key
-writes it, and it mails the team), and the assistant's own chat methods, which are on REST and tRPC but
+them), the downloads of received files under `/v1/downloads/` (whoever was handed the signed link
+that `inbound.inspect` answers opens it, with no key, until it runs out after an hour), the
+contact form of the public site at `/v1/support` (a visitor with no account and no key
+writes it, and it mails the team), the visit a browser sends at `/v1/visits` for each page it opens, and the assistant's own chat methods, which are on REST and tRPC but
 are not tools, because the assistant is not one of its own tools. Two methods are closed to
 programs on purpose. `workspace.close` answers only its signed-in owner and is not a tool, so a
 leaked key or a model's mistake cannot wipe a workspace. `server.update`, on a server of one's
@@ -1423,7 +1446,8 @@ has it on, answers a signed-in person, so that neither a leaked key nor a model 
 off or learn who has no second step. Two more answer a signed-in person because a key cannot be
 what they need: `workspace.create` makes a workspace its caller owns, and a key belongs to one
 workspace and owns none, and `account.update` changes a person's own name and picture, and a key
-is not a person. One read waits
+is not a person. The same holds for `account.edit` and `account.verify`, which move the person to
+another sign-in address, and for `account.remove`, which deletes them. One read waits
 for a release: `server.inspect`, which says how a server of one's own sends, answers a
 signed-in person until the next minor version of the SDK and the command line can carry it,
 because a new method in what the published packages offer moves all three versions
@@ -1470,7 +1494,10 @@ it:
   of the command line (`packages/cli`, the same entries, and the `bin` of its `package.json` and
   of `prebuild/package.json`, whose `README.md` names the command too), the SDK's
   `prebuild/package.json` and `README.md`, and `packages/cli/server.json`, the entry of the MCP
-  Registry, whose name `test/cli.test.ts` holds to the domain,
+  Registry, whose name `test/cli.test.ts` holds to the domain, the folder of the Python package
+  (`sdks/python/src/<slug>`), its `pyproject.toml` and `README.md` and its error class, and the
+  Ruby gem's `<slug>.gemspec`, `README.md` and the `module` of its hand-written files
+  (`sdks/ruby/lib/<slug>/`), which `test/sdk-languages.test.ts` holds to the config,
   the names its code exports and the names of its environment values, the Worker names in
   `apps/api/wrangler.dashboard.jsonc`, and the server's command with its install script (`bin` in
   `apps/server/prebuild/package.json`, `NAME` in `apps/server/deploy/install.sh`). A test in

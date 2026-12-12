@@ -1,0 +1,324 @@
+import {
+  ADMIN_BOT_LABELS,
+  ADMIN_BOT_REASON_LABELS,
+  ADMIN_BROWSER_LABELS,
+  ADMIN_CHANGE_FIELD_LABELS,
+  ADMIN_DEVICE_LABELS,
+  ADMIN_DOMAIN_STATE_LOOKS,
+  ADMIN_EMAIL_ORIGIN_LABELS,
+  ADMIN_EMAIL_STATUS_LOOKS,
+  ADMIN_REGION_LABELS,
+  ADMIN_MEMBER_STATE_LOOKS,
+  ADMIN_METHOD_LABELS,
+  ADMIN_PLAN_LABELS,
+  ADMIN_ROLE_LABELS,
+  ADMIN_SESSION_ENDED_LOOK,
+  ADMIN_SESSION_LIVE_LOOK,
+  ADMIN_SYSTEM_LABELS,
+} from '@/constants/admin-labels'
+import { ADMIN_NO_KINDS } from '@/constants/admin-data'
+import {
+  adminAgo,
+  adminCount,
+  adminCountry,
+  adminDay,
+  adminLabel,
+  adminList,
+  adminLook,
+  adminMoment,
+  adminShare,
+} from '@/lib/admin-format'
+import type {
+  AdminChangeItem,
+  AdminDomainEventItem,
+  AdminDomainItem,
+  AdminDomainListItem,
+  AdminEmailItem,
+  AdminMailboxItem,
+  AdminReceivedItem,
+  AdminRecordItem,
+  AdminMemberItem,
+  AdminMembershipItem,
+  AdminSenderItem,
+  AdminSessionItem,
+  AdminUserItem,
+  AdminVisitAccountItem,
+  AdminVisitItem,
+  AdminWorkspaceItem,
+} from '@/types/interfaces/admin-rows'
+import { ADMIN_NO_SOURCE, ADMIN_UNKNOWN } from '@repo/api/constants/admin-contract'
+import { DASHBOARD_MODES } from '@repo/api/constants/dashboard-sets'
+import { DASHBOARD_UNPAID_PLAN } from '@repo/api/constants/dashboard-defaults'
+import { dashboardPlanOffer } from '@repo/api/constants/dashboard-plans'
+import type {
+  AdminChange,
+  AdminChangeField,
+  AdminDomainEvent,
+  AdminDomainRecord,
+  AdminDomainRow,
+  AdminEmailRow,
+  AdminMailboxRow,
+  AdminReceivedRow,
+  AdminSender,
+  AdminUserMembership,
+  AdminUserRow,
+  AdminUserSession,
+  AdminVisitAccount,
+  AdminVisitRow,
+  AdminWorkspaceDomain,
+  AdminWorkspaceMember,
+  AdminWorkspaceRow,
+} from '@repo/api/types/interfaces/admin-contract'
+import { m } from '@repo/messages/paraglide/messages'
+import { formatBytes } from '@repo/ui/lib/files'
+import type { BadgeProps } from '@repo/ui/types/interfaces/ui'
+
+export const adminPlanLabel = (id: string | null, name: string = ''): string => {
+  if (!id || id === ADMIN_UNKNOWN) return m['admin.list.unknown']()
+  if (Object.hasOwn(ADMIN_PLAN_LABELS, id)) return adminLabel(ADMIN_PLAN_LABELS, id)
+  return dashboardPlanOffer(id)?.name ?? (name || id)
+}
+
+export const adminPlanBadge = (id: string | null): BadgeProps['variant'] => {
+  if ((dashboardPlanOffer(id ?? '')?.priceCents ?? 0) > 0) return 'success'
+  return id === DASHBOARD_UNPAID_PLAN.id ? 'warning' : 'neutral'
+}
+
+export const adminUserItem = (row: AdminUserRow): AdminUserItem => ({
+  id: row.id,
+  email: row.email,
+  name: row.name,
+  methods: adminList(ADMIN_METHOD_LABELS, row.methods),
+  workspaces: adminCount(row.workspaces),
+  lastSeen: adminAgo(row.lastSeenAt),
+  joined: adminDay(row.createdAt),
+  admin: row.admin,
+})
+
+export const adminMembershipItem = (row: AdminUserMembership): AdminMembershipItem => {
+  const look = adminLook(ADMIN_MEMBER_STATE_LOOKS, row.status)
+  return {
+    id: row.workspaceId,
+    workspace: row.workspaceName ?? m['admin.user.workspaceGone'](),
+    plan: row.workspaceName === null ? '' : adminPlanLabel(row.plan),
+    role: adminLabel(ADMIN_ROLE_LABELS, row.role),
+    state: look.label(),
+    stateBadge: look.badge,
+    lastActive: adminAgo(row.lastActiveAt),
+    joined: adminDay(row.joinedAt),
+  }
+}
+
+export const adminSessionItem = (row: AdminUserSession): AdminSessionItem => {
+  const look = row.live ? ADMIN_SESSION_LIVE_LOOK : ADMIN_SESSION_ENDED_LOOK
+  return {
+    id: row.id,
+    started: adminMoment(row.createdAt),
+    lastUsed: adminAgo(row.lastUsedAt),
+    ends: adminDay(row.expiresAt),
+    address: row.address ?? m['admin.list.unknown'](),
+    browser: adminLabel(ADMIN_BROWSER_LABELS, row.browser),
+    system: adminLabel(ADMIN_SYSTEM_LABELS, row.system),
+    state: look.label(),
+    stateBadge: look.badge,
+  }
+}
+
+export const adminBotLabel = (bot: string | null, reason: string | null): string =>
+  bot ? adminLabel(ADMIN_BOT_LABELS, bot) : adminLabel(ADMIN_BOT_REASON_LABELS, reason ?? '')
+
+export const adminVisitorOf = (row: AdminVisitRow): string => {
+  if (row.bot || row.botReason) {
+    return m['admin.visits.botVisitor']({ bot: adminBotLabel(row.bot, row.botReason) })
+  }
+  if (row.userId) return row.email ?? m['admin.visits.gone']()
+  return row.known ? m['admin.visits.known']() : m['admin.visits.anonymous']()
+}
+
+export const adminPlaceOf = (city: string | null, countryCode: string | null): string =>
+  city ? m['admin.visits.placeOf']({ city, country: adminCountry(countryCode) }) : adminCountry(countryCode)
+
+export const adminDeviceOf = (row: AdminVisitRow): string =>
+  m['admin.visits.deviceOn']({
+    browser: adminLabel(ADMIN_BROWSER_LABELS, row.browser),
+    system: adminLabel(ADMIN_SYSTEM_LABELS, row.system),
+  })
+
+export const adminDeviceText = (row: AdminVisitRow): string =>
+  [row.browser, row.system, row.device].every((kind) => ADMIN_NO_KINDS.includes(kind))
+    ? m['admin.list.unknown']()
+    : `${adminDeviceOf(row)}, ${adminLabel(ADMIN_DEVICE_LABELS, row.device)}`
+
+export const adminSourceOf = (host: string | null): string =>
+  !host || host === ADMIN_NO_SOURCE ? m['admin.visits.direct']() : host
+
+export const adminVisitItem = (row: AdminVisitRow): AdminVisitItem => ({
+  id: row.id,
+  at: adminMoment(row.at),
+  page: row.path || m['admin.list.unknown'](),
+  visitor: adminVisitorOf(row),
+  place: adminPlaceOf(row.city, row.countryCode),
+  device: adminDeviceText(row),
+  source: adminSourceOf(row.referrerHost),
+})
+
+export const adminDomainListItem = (row: AdminDomainRow): AdminDomainListItem => {
+  const look = adminLook(ADMIN_DOMAIN_STATE_LOOKS, row.status)
+  return {
+    id: row.id,
+    name: row.name || m['admin.list.unknown'](),
+    workspace: row.workspaceName ?? m['admin.domains.workspaceGone'](),
+    state: look.label(),
+    stateBadge: look.badge,
+    records: m['admin.domains.records']({
+      verified: adminCount(row.recordsVerified),
+      total: adminCount(row.records),
+    }),
+    receiving: row.receiving ? m['admin.list.yes']() : m['admin.list.no'](),
+    region: adminLabel(ADMIN_REGION_LABELS, row.region),
+    added: adminDay(row.createdAt),
+  }
+}
+
+export const adminRecordItem = (row: AdminDomainRecord, index: number): AdminRecordItem => {
+  const look = adminLook(ADMIN_DOMAIN_STATE_LOOKS, row.status)
+  return {
+    id: row.id || String(index),
+    type: row.type || m['admin.list.unknown'](),
+    host: row.host,
+    value: row.value,
+    priority: row.priority === null ? '' : String(row.priority),
+    ttl: row.ttl,
+    state: look.label(),
+    stateBadge: look.badge,
+  }
+}
+
+export const adminDomainEventItem = (row: AdminDomainEvent, index: number): AdminDomainEventItem => {
+  const look = adminLook(ADMIN_DOMAIN_STATE_LOOKS, row.status)
+  return {
+    id: row.id || String(index),
+    title: row.title || m['admin.list.unknown'](),
+    detail: row.detail,
+    state: look.label(),
+    stateBadge: look.badge,
+    when: adminMoment(row.at),
+  }
+}
+
+export const adminMailboxItem = (row: AdminMailboxRow): AdminMailboxItem => ({
+  id: row.address,
+  address: row.address,
+  received: adminCount(row.received),
+  spam: adminCount(row.spam),
+  first: adminMoment(row.firstAt),
+  last: adminMoment(row.lastAt),
+})
+
+export const adminReceivedItem = (row: AdminReceivedRow): AdminReceivedItem => ({
+  id: row.id,
+  received: adminMoment(row.receivedAt),
+  from: row.fromName ? m['admin.received.named']({ name: row.fromName, address: row.from }) : row.from,
+  to: row.to,
+  subject: row.subject || m['admin.emails.noSubject'](),
+  size: formatBytes(row.size),
+  files: adminCount(row.files),
+  spam: row.spam,
+  cut: row.truncated,
+})
+
+const recipientsOf = (row: AdminEmailRow): string => {
+  const [first] = row.to
+  if (!first) return row.recipients > 0 ? adminCount(row.recipients) : m['admin.emails.nobody']()
+  const more = row.recipients - 1
+  return more > 0 ? m['admin.emails.more']({ first, count: adminCount(more) }) : first
+}
+
+export const adminEmailItem = (row: AdminEmailRow): AdminEmailItem => {
+  const look = adminLook(ADMIN_EMAIL_STATUS_LOOKS, row.status)
+  return {
+    id: row.id,
+    sent: adminMoment(row.createdAt),
+    to: recipientsOf(row),
+    subject: row.subject || m['admin.emails.noSubject'](),
+    from: row.from || m['admin.list.unknown'](),
+    status: look.label(),
+    statusBadge: look.badge,
+    origin: adminLabel(ADMIN_EMAIL_ORIGIN_LABELS, row.origin),
+    test: row.mode === DASHBOARD_MODES.TEST,
+  }
+}
+
+const changeValueOf = (value: string | boolean): string => {
+  if (typeof value === 'boolean') return value ? m['admin.changes.on']() : m['admin.changes.off']()
+  return value || m['admin.changes.none']()
+}
+
+const changeLineOf = (field: AdminChangeField): string =>
+  m['admin.changes.field']({
+    field: adminLabel(ADMIN_CHANGE_FIELD_LABELS, field.field),
+    from: changeValueOf(field.from),
+    to: changeValueOf(field.to),
+  })
+
+export const adminChangeItem = (row: AdminChange): AdminChangeItem => ({
+  id: row.id,
+  when: adminMoment(row.at),
+  by: row.adminName || row.adminEmail,
+  what: row.fields.map(changeLineOf),
+})
+
+export const adminVisitAccountItem = (row: AdminVisitAccount): AdminVisitAccountItem => ({
+  id: row.userId,
+  account: row.email ?? m['admin.visits.gone'](),
+  visits: adminCount(row.visits),
+  lastAt: adminAgo(row.lastAt),
+})
+
+export const adminWorkspaceItem = (row: AdminWorkspaceRow): AdminWorkspaceItem => ({
+  id: row.id,
+  name: row.name || m['admin.workspaces.unnamed'](),
+  plan: adminPlanLabel(row.plan.id, row.plan.name),
+  planBadge: adminPlanBadge(row.plan.id),
+  owner: row.owner?.email || m['admin.workspaces.noOwner'](),
+  members: adminCount(row.members),
+  domains: adminCount(row.domains),
+  sent: adminCount(row.sent),
+  created: adminDay(row.createdAt),
+})
+
+export const adminMemberItem = (row: AdminWorkspaceMember): AdminMemberItem => {
+  const look = adminLook(ADMIN_MEMBER_STATE_LOOKS, row.status)
+  return {
+    id: row.id,
+    userId: row.userId,
+    email: row.email,
+    name: row.name,
+    role: adminLabel(ADMIN_ROLE_LABELS, row.role),
+    state: look.label(),
+    stateBadge: look.badge,
+    twoFactor: row.twoFactor ? m['admin.list.on']() : m['admin.list.off'](),
+    lastActive: adminAgo(row.lastActiveAt),
+    joined: adminDay(row.joinedAt),
+  }
+}
+
+export const adminDomainItem = (row: AdminWorkspaceDomain): AdminDomainItem => {
+  const look = adminLook(ADMIN_DOMAIN_STATE_LOOKS, row.status)
+  return {
+    id: row.id,
+    name: row.name,
+    state: look.label(),
+    stateBadge: look.badge,
+    region: row.region,
+    added: adminDay(row.createdAt),
+  }
+}
+
+export const adminSenderItem = (row: AdminSender): AdminSenderItem => ({
+  id: row.workspaceId,
+  name: row.name ?? m['admin.home.senderGone'](),
+  sent: adminCount(row.sent),
+  bounced: adminShare(row.bounced, row.sent),
+  complained: adminShare(row.complained, row.sent),
+})

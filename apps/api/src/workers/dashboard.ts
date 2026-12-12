@@ -6,6 +6,7 @@ import { advanceDueBroadcasts } from '#api/lib/dashboard/broadcast-send'
 import { tidyOldRows } from '#api/lib/dashboard/housekeeping'
 import { copyDueImages } from '#api/lib/dashboard/image-rows'
 import { advanceImports } from '#api/lib/dashboard/import-run'
+import { copyDueInboundFiles } from '#api/lib/dashboard/inbound-files'
 import { sendDueNotices } from '#api/lib/dashboard/notices'
 import { dashboardPlatformFor, dashboardPortsFor } from '#api/lib/dashboard/ports'
 import { advanceSandbox } from '#api/lib/dashboard/sandbox'
@@ -48,6 +49,7 @@ export const handleDashboardSchedule = async (
   await sendDueNotices(store, ports)
   await advanceImports(store, ports)
   await copyDueImages(store, ports)
+  await copyDueInboundFiles(store, ports)
   await tidyOldRows(store, ports.now())
 }
 

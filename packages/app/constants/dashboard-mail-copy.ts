@@ -4,9 +4,20 @@ export const DASHBOARD_EMAILS_SEARCH_LABEL: string = 'Search emails'
 
 export const DASHBOARD_EMAILS_SEARCH_PLACEHOLDER: string = 'Search by recipient or subject'
 
+export const DASHBOARD_EMAILS_MODE_LABEL: string = 'Mode'
+
 export const DASHBOARD_EMAIL_SEND_TITLE: string = 'Send email'
 
 export const DASHBOARD_EMAIL_SEND_DESCRIPTION: string = 'One message, now or at a time you set.'
+
+export const DASHBOARD_EMAIL_QUEUED_TITLE: string = 'Email queued'
+
+export const DASHBOARD_EMAIL_UNSENT_TITLE: string = 'Email not sent'
+
+export const DASHBOARD_EMAIL_UNSENT_DESCRIPTION: string =
+  'Nobody it is for gets its topic. It is kept as failed.'
+
+export const DASHBOARD_EMAIL_TOPIC_LABEL: string = 'Topic'
 
 export const DASHBOARD_EMAIL_EYEBROW: string = 'Email'
 
@@ -29,6 +40,23 @@ export const DASHBOARD_RECEIVED_SEARCH_PLACEHOLDER: string = 'Search by sender o
 export const DASHBOARD_RECEIVED_EMAIL_EYEBROW: string = 'Received email'
 
 export const DASHBOARD_RECEIVED_EMAIL_DESCRIPTION: string = 'Who sent it, and what it says.'
+
+export const DASHBOARD_RECEIVED_FILES_TITLE: string = 'Attachments'
+
+export const DASHBOARD_RECEIVED_FILES_DESCRIPTION: string = 'The files that came with it.'
+
+export const DASHBOARD_RECEIVED_FILES_EMPTY: string = 'No attachments'
+
+export const DASHBOARD_RECEIVED_FILE_UNNAMED: string = 'Unnamed file'
+
+export const DASHBOARD_RECEIVED_FILE_DOWNLOAD: string = 'Download'
+
+export const DASHBOARD_RECEIVED_FILE_FAILED: string = 'File not downloaded'
+
+export const DASHBOARD_RECEIVED_FILE_NO_LINK: string =
+  'There is no link to this file right now. Try again in a moment.'
+
+export const dashboardReceivedFileDownload = (name: string): string => `Download ${name}`
 
 export const DASHBOARD_SUPPRESSED_DESCRIPTION: string = 'Addresses you no longer send to.'
 

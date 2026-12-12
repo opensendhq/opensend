@@ -23,3 +23,10 @@ export interface AdminTestAccount {
   email: string
   name: string
 }
+
+export interface AdminTestList {
+  data: unknown[]
+  total: number
+  limit: number
+  offset: number
+}

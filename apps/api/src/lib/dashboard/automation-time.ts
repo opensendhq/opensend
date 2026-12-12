@@ -9,6 +9,7 @@ import {
   DASHBOARD_DAY_ONLY,
   DASHBOARD_DAY_SHAPE,
   DASHBOARD_DURATION_MS,
+  DASHBOARD_EARLIEST_ZONE,
   DASHBOARD_EPOCH_DIGITS,
   DASHBOARD_EPOCH_SECONDS_BELOW,
   DASHBOARD_MINUTES_PER_HOUR,
@@ -23,11 +24,15 @@ import {
 } from '#api/constants/dashboard-automations'
 import { DASHBOARD_DAY_KEY_LENGTH, DASHBOARD_DAY_MS } from '#api/constants/dashboard'
 import type {
+  DashboardAutomationRunRow,
+  DashboardAutomationSettings,
   DashboardAutomationTrigger,
+  DashboardRunPerson,
   DashboardSendWindow,
   DashboardWallTime,
 } from '#api/types/interfaces/dashboard-automations'
 import type { DashboardDurationUnit, DashboardWeekday } from '#api/types/types/dashboard-automations'
+import type { DashboardContactRow } from '#api/types/interfaces/dashboard'
 
 export const isTimezone = (name: string): boolean => {
   try {
@@ -37,6 +42,33 @@ export const isTimezone = (name: string): boolean => {
     return false
   }
 }
+
+const zoneHeld = (settings: DashboardAutomationSettings, held: unknown): string => {
+  const zone = typeof held === 'string' ? held.trim() : ''
+  return zone && isTimezone(zone) ? zone : settings.timezone
+}
+
+export const personZoneOf = (
+  settings: DashboardAutomationSettings,
+  person: DashboardRunPerson,
+  run: DashboardAutomationRunRow,
+): string => {
+  const name = settings.timezoneProperty
+  if (!name) return settings.timezone
+  return zoneHeld(settings, person.contact?.properties?.[name] ?? run.data[name])
+}
+
+export const contactZoneOf = (
+  settings: DashboardAutomationSettings,
+  contact: DashboardContactRow | null,
+): string => {
+  const name = settings.timezoneProperty
+  if (!name) return settings.timezone
+  return zoneHeld(settings, contact?.properties?.[name])
+}
+
+export const sweepZoneOf = (settings: DashboardAutomationSettings): string =>
+  settings.timezoneProperty ? DASHBOARD_EARLIEST_ZONE : settings.timezone
 
 export const wallTimeOf = (at: number, timezone: string): DashboardWallTime => {
   const parts = new Intl.DateTimeFormat(DASHBOARD_CLOCK_LOCALE, {

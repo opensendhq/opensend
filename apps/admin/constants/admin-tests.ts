@@ -1,7 +1,26 @@
-import type { AdminTestAccount, AdminTestAnswer } from '@/types/interfaces/admin-tests'
+import { ADMIN_TEST_PATHS } from '@/constants/admin-test-paths'
+import type {
+  AdminTestAccount,
+  AdminTestAnswer,
+  AdminTestList,
+} from '@/types/interfaces/admin-tests'
+import type { AdminDayValue } from '@/types/interfaces/admin-data'
 import type { AdminHeaders } from '@/types/types/admin'
 import { ADMIN_API_PATHS } from '@repo/api/constants/admin-api-paths'
 import { ADMIN_ACCESS, ADMIN_ERROR_CODES } from '@repo/api/constants/admin-contract'
+import type {
+  AdminChange,
+  AdminDomainEvent,
+  AdminDomainRecord,
+  AdminDomainRow,
+  AdminEmailRow,
+  AdminMailboxRow,
+  AdminReceivedRow,
+  AdminOverviewBody,
+  AdminVisitRow,
+  AdminVisitsSummary,
+} from '@repo/api/types/interfaces/admin-contract'
+import type { DataTableSlot } from '@repo/ui/types/types/ui'
 
 export const ADMIN_TEST_ENV: string = 'VITE_PUBLIC_ADMIN_BACKEND_URL'
 
@@ -85,3 +104,242 @@ export const ADMIN_TEST_SHELL: string = '<!DOCTYPE html><html><body>shell</body>
 export const ADMIN_TEST_SCRIPT: string = 'console.log(1)'
 
 export const ADMIN_TEST_METHODS_REFUSED: string[] = ['POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH']
+
+export const ADMIN_TEST_USER_ID: string = 'u_1'
+
+export const ADMIN_TEST_ODD_ID: string = 'a b/c?d#e'
+
+export const ADMIN_TEST_NOW: number = Date.UTC(2026, 11, 11, 12, 0, 0)
+
+export const ADMIN_TEST_DAY: string = '2026-12-11'
+
+export const ADMIN_TEST_EARLIER_DAY: string = '2026-12-01'
+
+export const ADMIN_TEST_MESSAGE_CALL: RegExp = /\bm\['([^']+)'\]/g
+
+export const ADMIN_TEST_SOURCE_FILE: RegExp = /\.tsx?$/
+
+export const ADMIN_TEST_SOURCE_FOLDERS: string[] = [
+  'app',
+  'components',
+  'constants',
+  'hooks',
+  'lib',
+  'providers',
+]
+
+export const ADMIN_TEST_PANEL_GROUP: string = 'admin'
+
+export const ADMIN_TEST_KEY_SEPARATOR: string = '.'
+
+export const ADMIN_TEST_CATALOG: string = '../../../packages/messages/messages/en.json'
+
+export const ADMIN_TEST_EM_DASH: RegExp = /[—–]/
+
+export const ADMIN_TEST_PROTOTYPE_KEYS: string[] = ['constructor', 'toString', '__proto__', 'hasOwnProperty']
+
+export const ADMIN_TEST_LIST: AdminTestList = { data: [], total: 0, limit: 25, offset: 0 }
+
+export const ADMIN_TEST_DAY_VALUES: AdminDayValue[] = [
+  { day: ADMIN_TEST_EARLIER_DAY, value: 5 },
+  { day: 'nonsense', value: 9 },
+  { day: ADMIN_TEST_DAY, value: 7 },
+]
+
+export const ADMIN_TEST_DAY_COUNTS: number[] = [5, 7]
+
+export const ADMIN_TEST_SUMMARY: AdminVisitsSummary = {
+  from: `${ADMIN_TEST_EARLIER_DAY}T00:00:00.000Z`,
+  to: `${ADMIN_TEST_DAY}T12:00:00.000Z`,
+  visits: 12,
+  visitors: 6,
+  people: 4,
+  signedIn: 3,
+  bots: 2,
+  visitsBefore: 9,
+  visitorsBefore: 5,
+  peopleBefore: 3,
+  days: [
+    { day: ADMIN_TEST_EARLIER_DAY, visits: 5, visitors: 2, people: 2 },
+    { day: ADMIN_TEST_DAY, visits: 7, visitors: 4, people: 3 },
+  ],
+  pages: [{ id: '/', count: 7 }],
+  sources: [{ id: 'direct', count: 9 }],
+  surfaces: [{ id: 'site', count: 12 }],
+  countries: [{ id: 'DE', count: 8 }],
+  cities: [{ id: 'Berlin, DE', count: 5 }],
+  browsers: [],
+  systems: [],
+  devices: [],
+}
+
+export const ADMIN_TEST_OVERVIEW: AdminOverviewBody = {
+  from: `${ADMIN_TEST_EARLIER_DAY}T00:00:00.000Z`,
+  to: `${ADMIN_TEST_DAY}T12:00:00.000Z`,
+  people: { total: 1200, added: 40, addedBefore: 25 },
+  workspaces: { total: 900, added: 30, addedBefore: 31 },
+  paid: 90,
+  emails: {
+    sent: 5000,
+    delivered: 4900,
+    opened: 2000,
+    clicked: 300,
+    bounced: 80,
+    complained: 2,
+    sentBefore: 4000,
+  },
+  visits: { visits: 12, visitors: 6, people: 4, visitsBefore: 9 },
+  days: [],
+  plans: [],
+  senders: [],
+}
+
+export const ADMIN_TEST_VISIT_ROWS: number[][] = [
+  [5, 2],
+  [7, 4],
+]
+
+export const ADMIN_TEST_VISIT_SERIES: (string | number)[][] = [
+  ['visits', 12],
+  ['visitors', 6],
+]
+
+export const ADMIN_TEST_COUNTRIES: string[] = ['DE', 'US']
+
+export const ADMIN_TEST_COUNTRIES_MORE: string[] = ['DE', 'US', 'FR']
+
+export const ADMIN_TEST_EMAIL_ROW: AdminEmailRow = {
+  id: 'em_1',
+  createdAt: '2026-12-10T08:00:00.000Z',
+  from: 'Acme <hello@acme.test>',
+  to: ['reader@customer.test'],
+  recipients: 3,
+  subject: 'Welcome aboard',
+  status: 'bounced',
+  mode: 'test',
+  domain: 'acme.test',
+  origin: 'broadcast',
+  scheduledAt: null,
+}
+
+export const ADMIN_TEST_DOMAIN_ROW: AdminDomainRow = {
+  id: 'dom_1',
+  name: 'acme.test',
+  status: 'pending',
+  region: 'eu-west-1',
+  workspaceId: 'ws_1',
+  workspaceName: 'Acme Mail',
+  records: 3,
+  recordsVerified: 2,
+  receiving: true,
+  createdAt: '2026-12-01T08:00:00.000Z',
+}
+
+export const ADMIN_TEST_RECORD: AdminDomainRecord = {
+  id: 'rec_1',
+  type: 'MX',
+  host: 'send.acme.test',
+  value: 'feedback-smtp.example.net',
+  priority: 10,
+  ttl: 'Auto',
+  status: 'verified',
+}
+
+export const ADMIN_TEST_DOMAIN_EVENT: AdminDomainEvent = {
+  id: '',
+  title: 'Domain verified',
+  at: '2026-12-02T08:00:00.000Z',
+  status: 'failed',
+  detail: 'DKIM is missing',
+}
+
+export const ADMIN_TEST_MAILBOX: AdminMailboxRow = {
+  address: 'support@acme.test',
+  received: 1234,
+  spam: 2,
+  firstAt: '2026-12-01T08:00:00.000Z',
+  lastAt: '2026-12-10T08:00:00.000Z',
+}
+
+export const ADMIN_TEST_RECEIVED: AdminReceivedRow = {
+  id: 'in_1',
+  receivedAt: '2026-12-10T08:00:00.000Z',
+  from: 'customer@elsewhere.test',
+  fromName: 'A Customer',
+  to: 'support@acme.test',
+  subject: '',
+  spam: true,
+  size: 2048,
+  files: 2,
+  truncated: false,
+}
+
+export const ADMIN_TEST_CHANGE: AdminChange = {
+  id: 'chg_1',
+  at: '2026-12-10T09:00:00.000Z',
+  adminEmail: 'ada@example.test',
+  adminName: 'Ada',
+  fields: [
+    { field: 'name', from: 'Old', to: 'New' },
+    { field: 'replyTo', from: '', to: 'help@x.test' },
+    { field: 'requireTwoFactor', from: false, to: true },
+  ],
+}
+
+export const ADMIN_TEST_BLANK_SLOT: DataTableSlot = { title: 'Nothing yet' }
+
+export const ADMIN_TEST_NO_MATCH_SLOT: DataTableSlot = { title: 'No match' }
+
+export const ADMIN_TEST_SENT_QUERY: string[][] = [
+  ['q', 'ada lovelace'],
+  ['limit', '25'],
+  ['offset', '0'],
+]
+
+export const ADMIN_TEST_SHARE_IDS: string[] = ['DE', 'unknown']
+
+export const ADMIN_TEST_SHARE_OPTIONS: string[][] = [
+  ['any', 'Any'],
+  ['DE', '<DE>'],
+  ['unknown', '<unknown>'],
+]
+
+export const ADMIN_TEST_BAD_PERIODS: string[] = ['today', 'all', 'forever', 'WEEK']
+
+export const ADMIN_TEST_CUSTOM_QUERY: string = `range=custom&from=${ADMIN_TEST_EARLIER_DAY}&to=${ADMIN_TEST_DAY}`
+
+export const ADMIN_TEST_BROKEN_CUSTOM: string[] = [
+  'range=custom',
+  `range=custom&from=${ADMIN_TEST_DAY}`,
+  `range=custom&to=${ADMIN_TEST_DAY}`,
+  `range=custom&from=${ADMIN_TEST_DAY}&to=${ADMIN_TEST_EARLIER_DAY}`,
+  'range=custom&from=1.12.2026&to=11.12.2026',
+  `range=custom&from=${ADMIN_TEST_EARLIER_DAY}&to=tomorrow`,
+]
+
+export const ADMIN_TEST_VISIT_ROW: AdminVisitRow = {
+  id: 'vis_1',
+  at: `${ADMIN_TEST_DAY}T10:00:00.000Z`,
+  surface: 'site',
+  path: ADMIN_TEST_PATHS.PRICING,
+  userId: null,
+  name: null,
+  email: null,
+  known: false,
+  ip: '198.51.100.7',
+  countryCode: 'DE',
+  city: 'Berlin',
+  browser: 'chrome',
+  system: 'macos',
+  device: 'desktop',
+  referrerHost: null,
+  bot: null,
+  botReason: null,
+}
+
+export const ADMIN_TEST_VISIT_FIGURES: string[][] = [
+  ['visits', '12'],
+  ['visitors', '6'],
+  ['signedIn', '3'],
+  ['bots', '2'],
+]

@@ -119,6 +119,19 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "command": "opensend inbound get",
           "sdk": true,
           "signedIn": false
+        },
+        {
+          "name": "inbound.inspect",
+          "call": "inspect",
+          "title": "List attachments",
+          "verb": "GET",
+          "path": "/v1/inbound/{id}/attachments",
+          "scope": "emails:read",
+          "effect": "read",
+          "tool": "inbound_inspect",
+          "command": "opensend inbound inspect",
+          "sdk": true,
+          "signedIn": false
         }
       ]
     },
@@ -845,7 +858,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "id": "topics",
       "namespace": "topics",
       "title": "Topics",
-      "summary": "The kinds of mail a reader can say yes or no to. A broadcast on a topic only reaches those who get it.",
+      "summary": "The kinds of mail a reader can say yes or no to. A broadcast, an email or the email of an automation that is sent on a topic only reaches those who get it.",
       "methods": [
         {
           "name": "topics.create",
@@ -1109,6 +1122,58 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "command": "opensend automations remove",
           "sdk": true,
           "signedIn": false
+        },
+        {
+          "name": "automations.versions",
+          "call": "versions",
+          "title": "List automation versions",
+          "verb": "GET",
+          "path": "/v1/automations/{id}/versions",
+          "scope": "automations:read",
+          "effect": "read",
+          "tool": "automations_versions",
+          "command": "opensend automations versions",
+          "sdk": true,
+          "signedIn": false
+        },
+        {
+          "name": "automations.version",
+          "call": "version",
+          "title": "Get automation version",
+          "verb": "GET",
+          "path": "/v1/automations/{id}/versions/{version}",
+          "scope": "automations:read",
+          "effect": "read",
+          "tool": "automations_version",
+          "command": "opensend automations version",
+          "sdk": true,
+          "signedIn": false
+        },
+        {
+          "name": "automations.restore",
+          "call": "restore",
+          "title": "Restore automation version",
+          "verb": "POST",
+          "path": "/v1/automations/{id}/versions/{version}/restore",
+          "scope": "automations:write",
+          "effect": "write",
+          "tool": "automations_restore",
+          "command": "opensend automations restore",
+          "sdk": true,
+          "signedIn": false
+        },
+        {
+          "name": "automations.backfill",
+          "call": "backfill",
+          "title": "Enter the people who already qualify",
+          "verb": "POST",
+          "path": "/v1/automations/{id}/backfill",
+          "scope": "automations:write",
+          "effect": "send",
+          "tool": "automations_backfill",
+          "command": "opensend automations backfill",
+          "sdk": true,
+          "signedIn": false
         }
       ]
     },
@@ -1360,6 +1425,19 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "read",
           "tool": "metrics_get",
           "command": "opensend metrics get",
+          "sdk": true,
+          "signedIn": false
+        },
+        {
+          "name": "metrics.inspect",
+          "call": "inspect",
+          "title": "Retrieve platform statistics",
+          "verb": "GET",
+          "path": "/v1/metrics/statistics",
+          "scope": "metrics:read",
+          "effect": "read",
+          "tool": "metrics_inspect",
+          "command": "opensend metrics inspect",
           "sdk": true,
           "signedIn": false
         }
@@ -1816,6 +1894,45 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "command": null,
           "sdk": false,
           "signedIn": true
+        },
+        {
+          "name": "account.edit",
+          "call": "edit",
+          "title": "Change sign-in address",
+          "verb": "POST",
+          "path": "/v1/account/email",
+          "scope": "account:read",
+          "effect": "write",
+          "tool": null,
+          "command": null,
+          "sdk": false,
+          "signedIn": true
+        },
+        {
+          "name": "account.verify",
+          "call": "verify",
+          "title": "Confirm sign-in address",
+          "verb": "POST",
+          "path": "/v1/account/email/verify",
+          "scope": "account:read",
+          "effect": "write",
+          "tool": null,
+          "command": null,
+          "sdk": false,
+          "signedIn": true
+        },
+        {
+          "name": "account.remove",
+          "call": "remove",
+          "title": "Delete account",
+          "verb": "DELETE",
+          "path": "/v1/account",
+          "scope": "account:read",
+          "effect": "destroy",
+          "tool": null,
+          "command": null,
+          "sdk": false,
+          "signedIn": true
         }
       ]
     },
@@ -1938,7 +2055,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     },
     {
       "id": "emails:read",
-      "description": "Read sent emails and received emails.",
+      "description": "Read sent emails, and received emails with their files.",
       "access": [
         "full"
       ],
@@ -1952,7 +2069,8 @@ export const DOCS_INDEX: DashboardDocsIndex = {
         "emails.get",
         "emails.list",
         "inbound.list",
-        "inbound.get"
+        "inbound.get",
+        "inbound.inspect"
       ]
     },
     {
@@ -2100,6 +2218,8 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "methods": [
         "automations.get",
         "automations.list",
+        "automations.versions",
+        "automations.version",
         "runs.list",
         "runs.get"
       ]
@@ -2125,13 +2245,15 @@ export const DOCS_INDEX: DashboardDocsIndex = {
         "automations.enroll",
         "automations.duplicate",
         "automations.remove",
+        "automations.restore",
+        "automations.backfill",
         "runs.cancel",
         "runs.retry"
       ]
     },
     {
       "id": "metrics:read",
-      "description": "Read the metrics.",
+      "description": "Read the metrics and the platform statistics.",
       "access": [
         "full"
       ],
@@ -2142,7 +2264,8 @@ export const DOCS_INDEX: DashboardDocsIndex = {
         "viewer"
       ],
       "methods": [
-        "metrics.get"
+        "metrics.get",
+        "metrics.inspect"
       ]
     },
     {
@@ -2344,7 +2467,10 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "methods": [
         "account.get",
         "workspace.create",
-        "account.update"
+        "account.update",
+        "account.edit",
+        "account.verify",
+        "account.remove"
       ]
     },
     {
@@ -2797,6 +2923,30 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "message": "That is not a change the assistant can carry out."
     },
     {
+      "code": "ask_file_unreadable",
+      "status": 422,
+      "type": "validation_error",
+      "message": "The assistant reads text files in UTF-8 (plain text, CSV, JSON, Markdown, HTML and .eml) and PNG, JPEG, WebP and GIF images, and nothing else."
+    },
+    {
+      "code": "ask_file_large",
+      "status": 422,
+      "type": "validation_error",
+      "message": "A text file can be 1 MB at most, and an image 3 MB."
+    },
+    {
+      "code": "ask_files_large",
+      "status": 422,
+      "type": "validation_error",
+      "message": "The files of one question can be 6 MB together at most."
+    },
+    {
+      "code": "ask_image_unseen",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "The model the assistant uses does not take images, so the question was not sent."
+    },
+    {
       "code": "email_no_subject",
       "status": 422,
       "type": "validation_error",
@@ -2899,6 +3049,12 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "message": "That address is not on the suppression list."
     },
     {
+      "code": "statistics_refused",
+      "status": 503,
+      "type": "api_error",
+      "message": "The sending platform would not give its statistics."
+    },
+    {
       "code": "key_domain",
       "status": 403,
       "type": "permission_error",
@@ -2981,6 +3137,12 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "status": 409,
       "type": "conflict_error",
       "message": "Nobody can enter an automation that is not active."
+    },
+    {
+      "code": "backfill_unsupported",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "Only an automation that starts when a contact is added, changes, subscribes, unsubscribes or joins an audience has people who already qualify."
     },
     {
       "code": "automation_large",
@@ -3082,7 +3244,13 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "code": "topic_in_use",
       "status": 409,
       "type": "conflict_error",
-      "message": "A broadcast that has not been sent yet uses this topic. Change or delete that broadcast first."
+      "message": "A broadcast that has not been sent yet, or an automation, uses this topic. Take the topic off it first, or delete it."
+    },
+    {
+      "code": "topic_opted_out",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "Nobody this email was for gets the topic it was sent on, so it was not sent. It is kept as failed."
     },
     {
       "code": "images_off",
@@ -3137,63 +3305,129 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "status": 503,
       "type": "api_error",
       "message": "The mail service did not take the message. Nothing was sent, so it is safe to try again."
+    },
+    {
+      "code": "account_confirm",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "Send the address you sign in with as confirm, exactly as it is written, to delete the account."
+    },
+    {
+      "code": "account_shared",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "You own a workspace other people work in. Remove them from it, or close it, before you delete the account."
+    },
+    {
+      "code": "account_paid",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "You own a workspace on a paid plan. Cancel the plan on its billing page before you delete the account."
+    },
+    {
+      "code": "account_server",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "The owner of this server cannot delete their account. Make someone else its owner first."
+    },
+    {
+      "code": "account_mail_off",
+      "status": 503,
+      "type": "api_error",
+      "message": "No mail service is connected, so a new address cannot be proved yet."
+    },
+    {
+      "code": "two_factor_code",
+      "status": 403,
+      "type": "permission_error",
+      "message": "Send twoFactorCode: a code from your authenticator app or a backup code. Two-factor authentication is on for this account."
+    },
+    {
+      "code": "email_taken",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "Another account signs in with that address."
+    },
+    {
+      "code": "email_same",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "That is already the address this account signs in with."
+    },
+    {
+      "code": "email_code",
+      "status": 422,
+      "type": "validation_error",
+      "message": "The code is wrong, or it ran out. Ask for a new one."
+    },
+    {
+      "code": "email_codes",
+      "status": 429,
+      "type": "rate_limit_error",
+      "message": "Too many codes were asked for or tried. Wait a while, then try again."
+    },
+    {
+      "code": "email_undelivered",
+      "status": 503,
+      "type": "api_error",
+      "message": "The mail service did not take the code. The address did not change. Try again in a moment."
     }
   ],
   "events": [
     {
       "type": "email.sent",
       "description": "The email left for the receiving mail server.",
-      "payload": "{\n  \"id\": \"evt_06\",\n  \"type\": \"email.sent\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_11\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_09\",\n  \"type\": \"email.sent\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_11\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
     },
     {
       "type": "email.delivered",
       "description": "The receiving mail server took the email. `detail` is what it answered.",
-      "payload": "{\n  \"id\": \"evt_07\",\n  \"type\": \"email.delivered\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_12\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"250 2.0.0 OK\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_10\",\n  \"type\": \"email.delivered\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_12\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"250 2.0.0 OK\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
     },
     {
       "type": "email.delayed",
       "description": "The receiving mail server asked to try again later. `detail` is what it answered.",
-      "payload": "{\n  \"id\": \"evt_08\",\n  \"type\": \"email.delayed\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_13\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"451 4.7.1 Try again later.\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_11\",\n  \"type\": \"email.delayed\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_13\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"451 4.7.1 Try again later.\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
     },
     {
       "type": "email.bounced",
       "description": "The receiving mail server refused the email for good. `detail` is its reason.",
-      "payload": "{\n  \"id\": \"evt_09\",\n  \"type\": \"email.bounced\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_14\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"550 5.1.1 The email account does not exist.\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_12\",\n  \"type\": \"email.bounced\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_14\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"550 5.1.1 The email account does not exist.\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
     },
     {
       "type": "email.opened",
       "description": "The recipient opened the email. Sent when open tracking is on for the domain.",
-      "payload": "{\n  \"id\": \"evt_10\",\n  \"type\": \"email.opened\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_15\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_13\",\n  \"type\": \"email.opened\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_15\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
     },
     {
       "type": "email.clicked",
       "description": "The recipient followed a link. `detail` is the link. Sent when click tracking is on for the domain.",
-      "payload": "{\n  \"id\": \"evt_11\",\n  \"type\": \"email.clicked\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_16\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"https://example.com/receipts/november\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_14\",\n  \"type\": \"email.clicked\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_16\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"https://example.com/receipts/november\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
     },
     {
       "type": "email.complained",
       "description": "The recipient marked the email as spam.",
-      "payload": "{\n  \"id\": \"evt_12\",\n  \"type\": \"email.complained\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_17\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_15\",\n  \"type\": \"email.complained\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_17\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
     },
     {
       "type": "email.failed",
       "description": "The email could not be sent at all. `detail` says why.",
-      "payload": "{\n  \"id\": \"evt_13\",\n  \"type\": \"email.failed\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_18\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"The message was refused before it left.\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_16\",\n  \"type\": \"email.failed\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_18\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"The message was refused before it left.\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
     },
     {
       "type": "email.received",
-      "description": "An email arrived on one of your domains. `data.id` is the id of the received email.",
-      "payload": "{\n  \"id\": \"evt_14\",\n  \"type\": \"email.received\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"id\": \"in_02\",\n    \"from\": \"grace@customer.example\",\n    \"to\": \"support@mail.example.com\",\n    \"subject\": \"A question about my invoice\"\n  }\n}"
+      "description": "An email arrived on one of your domains. `data.id` is the id of the received email, and `data.attachments` lists its files by id, name, type and size.",
+      "payload": "{\n  \"id\": \"evt_17\",\n  \"type\": \"email.received\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"id\": \"in_02\",\n    \"from\": \"grace@customer.example\",\n    \"to\": \"support@mail.example.com\",\n    \"subject\": \"A question about my invoice\",\n    \"attachments\": [\n      {\n        \"id\": \"att_02_0\",\n        \"filename\": \"invoice-october.pdf\",\n        \"mimeType\": \"application/pdf\",\n        \"size\": 41213\n      }\n    ]\n  }\n}"
     },
     {
       "type": "email.scheduled",
       "description": "An email was scheduled, or moved to a new time. `detail` is the time it is due.",
-      "payload": "{\n  \"id\": \"evt_04\",\n  \"type\": \"email.scheduled\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_10\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"2026-12-04T09:00:00.000Z\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_07\",\n  \"type\": \"email.scheduled\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_10\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"2026-12-04T09:00:00.000Z\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
     },
     {
       "type": "email.canceled",
       "description": "A scheduled email was canceled before it was sent.",
-      "payload": "{\n  \"id\": \"evt_05\",\n  \"type\": \"email.canceled\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_10\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"Cancelled before it was sent.\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_08\",\n  \"type\": \"email.canceled\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_10\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"Cancelled before it was sent.\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
     },
     {
       "type": "automation.entered",
@@ -3209,17 +3443,77 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "type": "automation.step",
       "description": "A webhook step of an automation ran. `data.step` names it and `data.data` is what started the run.",
       "payload": "{\n  \"id\": \"evt_run_04_tell_crm\",\n  \"type\": \"automation.step\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"automationId\": \"auto_01\",\n    \"automation\": \"Tell the CRM\",\n    \"runId\": \"run_04\",\n    \"stepId\": \"tell_crm\",\n    \"step\": \"Tell the CRM\",\n    \"email\": \"ada@example.com\",\n    \"contactId\": \"con_486cf92a1e02a43d335e2ff1\",\n    \"source\": \"manual\",\n    \"data\": {\n      \"plan\": \"pro\"\n    }\n  }\n}"
+    },
+    {
+      "type": "contact.created",
+      "description": "A contact was added to the workspace. `data` is the contact as `contacts.get` answers it.",
+      "payload": "{\n  \"id\": \"evt_20\",\n  \"type\": \"contact.created\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"contact\",\n    \"id\": \"con_f47d6bda8c9353176c150f10\",\n    \"email\": \"katherine@example.com\",\n    \"firstName\": \"Katherine\",\n    \"lastName\": \"\",\n    \"status\": \"subscribed\",\n    \"unsubscribedAt\": null,\n    \"unsubscribeReason\": null,\n    \"properties\": {},\n    \"audienceIds\": [\n      \"aud_01\"\n    ],\n    \"topics\": {},\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n  }\n}"
+    },
+    {
+      "type": "contact.updated",
+      "description": "A contact changed: its names, its status, its properties or the audiences it is in. `data` is the contact as it is now.",
+      "payload": "{\n  \"id\": \"evt_21\",\n  \"type\": \"contact.updated\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"contact\",\n    \"id\": \"con_f47d6bda8c9353176c150f10\",\n    \"email\": \"katherine@example.com\",\n    \"firstName\": \"Katherine\",\n    \"lastName\": \"Johnson\",\n    \"status\": \"subscribed\",\n    \"unsubscribedAt\": null,\n    \"unsubscribeReason\": null,\n    \"properties\": {},\n    \"audienceIds\": [\n      \"aud_01\"\n    ],\n    \"topics\": {},\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n  }\n}"
+    },
+    {
+      "type": "contact.deleted",
+      "description": "A contact was deleted. `data` is the contact as it last was.",
+      "payload": "{\n  \"id\": \"evt_23\",\n  \"type\": \"contact.deleted\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"contact\",\n    \"id\": \"con_f47d6bda8c9353176c150f10\",\n    \"email\": \"katherine@example.com\",\n    \"firstName\": \"Katherine\",\n    \"lastName\": \"Johnson\",\n    \"status\": \"subscribed\",\n    \"unsubscribedAt\": null,\n    \"unsubscribeReason\": null,\n    \"properties\": {},\n    \"audienceIds\": [\n      \"aud_01\"\n    ],\n    \"topics\": {\n      \"top_02\": \"opt_out\"\n    },\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n  }\n}"
+    },
+    {
+      "type": "contact.topics.updated",
+      "description": "What a contact chose for one or more topics changed. `data.topics` holds only those topics, each with its new `subscription`.",
+      "payload": "{\n  \"id\": \"evt_22\",\n  \"type\": \"contact.topics.updated\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"id\": \"con_f47d6bda8c9353176c150f10\",\n    \"email\": \"katherine@example.com\",\n    \"topics\": [\n      {\n        \"id\": \"top_02\",\n        \"subscription\": \"opt_out\"\n      }\n    ]\n  }\n}"
+    },
+    {
+      "type": "topic.created",
+      "description": "A topic was made. `data` is the topic.",
+      "payload": "{\n  \"id\": \"evt_18\",\n  \"type\": \"topic.created\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"topic\",\n    \"id\": \"top_02\",\n    \"name\": \"Product news\",\n    \"description\": \"What is new, once a month.\",\n    \"defaultSubscription\": \"opt_in\",\n    \"visibility\": \"public\",\n    \"subscription\": null,\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n  }\n}"
+    },
+    {
+      "type": "topic.updated",
+      "description": "A topic was renamed or changed. `data` is the topic as it is now.",
+      "payload": "{\n  \"id\": \"evt_19\",\n  \"type\": \"topic.updated\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"topic\",\n    \"id\": \"top_02\",\n    \"name\": \"Product news\",\n    \"description\": \"What is new, twice a month.\",\n    \"defaultSubscription\": \"opt_in\",\n    \"visibility\": \"public\",\n    \"subscription\": null,\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n  }\n}"
+    },
+    {
+      "type": "topic.deleted",
+      "description": "A topic was deleted. `data` is the topic as it last was.",
+      "payload": "{\n  \"id\": \"evt_24\",\n  \"type\": \"topic.deleted\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"topic\",\n    \"id\": \"top_02\",\n    \"name\": \"Product news\",\n    \"description\": \"What is new, twice a month.\",\n    \"defaultSubscription\": \"opt_in\",\n    \"visibility\": \"public\",\n    \"subscription\": null,\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n  }\n}"
+    },
+    {
+      "type": "domain.created",
+      "description": "A domain was added. `data` is the domain as `domains.get` answers it, with the records to publish.",
+      "payload": "{\n  \"id\": \"evt_25\",\n  \"type\": \"domain.created\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"domain\",\n    \"id\": \"dom_04\",\n    \"name\": \"updates.example.com\",\n    \"status\": \"pending\",\n    \"region\": \"us-east-1\",\n    \"openTracking\": true,\n    \"clickTracking\": false,\n    \"records\": [\n      {\n        \"id\": \"mx-0\",\n        \"type\": \"MX\",\n        \"host\": \"send\",\n        \"value\": \"feedback.platform.test\",\n        \"priority\": 10,\n        \"ttl\": \"Auto\",\n        \"status\": \"pending\"\n      },\n      {\n        \"id\": \"txt-1\",\n        \"type\": \"TXT\",\n        \"host\": \"@\",\n        \"value\": \"v=spf1 include:platform.test ~all\",\n        \"priority\": null,\n        \"ttl\": \"Auto\",\n        \"status\": \"pending\"\n      }\n    ],\n    \"events\": [\n      {\n        \"id\": \"evt_1795771800000\",\n        \"title\": \"Domain added\",\n        \"at\": \"2026-11-27T09:30:00.000Z\",\n        \"status\": \"pending\",\n        \"detail\": \"\"\n      }\n    ],\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n  }\n}"
+    },
+    {
+      "type": "domain.updated",
+      "description": "The status, the records, the region or the tracking of a domain changed. `data` is the domain as it is now.",
+      "payload": "{\n  \"id\": \"evt_26\",\n  \"type\": \"domain.updated\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"domain\",\n    \"id\": \"dom_04\",\n    \"name\": \"updates.example.com\",\n    \"status\": \"pending\",\n    \"region\": \"us-east-1\",\n    \"openTracking\": true,\n    \"clickTracking\": true,\n    \"records\": [\n      {\n        \"id\": \"mx-0\",\n        \"type\": \"MX\",\n        \"host\": \"send\",\n        \"value\": \"feedback.platform.test\",\n        \"priority\": 10,\n        \"ttl\": \"Auto\",\n        \"status\": \"pending\"\n      },\n      {\n        \"id\": \"txt-1\",\n        \"type\": \"TXT\",\n        \"host\": \"@\",\n        \"value\": \"v=spf1 include:platform.test ~all\",\n        \"priority\": null,\n        \"ttl\": \"Auto\",\n        \"status\": \"pending\"\n      }\n    ],\n    \"events\": [\n      {\n        \"id\": \"evt_1795771800000\",\n        \"title\": \"Domain added\",\n        \"at\": \"2026-11-27T09:30:00.000Z\",\n        \"status\": \"pending\",\n        \"detail\": \"\"\n      }\n    ],\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n  }\n}"
+    },
+    {
+      "type": "domain.deleted",
+      "description": "A domain was removed. `data` is the domain as it last was.",
+      "payload": "{\n  \"id\": \"evt_27\",\n  \"type\": \"domain.deleted\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"domain\",\n    \"id\": \"dom_04\",\n    \"name\": \"updates.example.com\",\n    \"status\": \"pending\",\n    \"region\": \"us-east-1\",\n    \"openTracking\": true,\n    \"clickTracking\": true,\n    \"records\": [\n      {\n        \"id\": \"mx-0\",\n        \"type\": \"MX\",\n        \"host\": \"send\",\n        \"value\": \"feedback.platform.test\",\n        \"priority\": 10,\n        \"ttl\": \"Auto\",\n        \"status\": \"pending\"\n      },\n      {\n        \"id\": \"txt-1\",\n        \"type\": \"TXT\",\n        \"host\": \"@\",\n        \"value\": \"v=spf1 include:platform.test ~all\",\n        \"priority\": null,\n        \"ttl\": \"Auto\",\n        \"status\": \"pending\"\n      }\n    ],\n    \"events\": [\n      {\n        \"id\": \"evt_1795771800000\",\n        \"title\": \"Domain added\",\n        \"at\": \"2026-11-27T09:30:00.000Z\",\n        \"status\": \"pending\",\n        \"detail\": \"\"\n      }\n    ],\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n  }\n}"
+    },
+    {
+      "type": "suppression.added",
+      "description": "An address was put on the suppression list, by hand or after a bounce or a complaint. `data` is the entry as `suppressions.list` answers it.",
+      "payload": "{\n  \"id\": \"evt_29\",\n  \"type\": \"suppression.added\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"suppression\",\n    \"id\": \"sup_18\",\n    \"email\": \"grace@example.com\",\n    \"reason\": \"manual\",\n    \"detail\": null,\n    \"removable\": true,\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n  }\n}"
+    },
+    {
+      "type": "suppression.removed",
+      "description": "An address was taken off the suppression list. `data` is the entry as it was.",
+      "payload": "{\n  \"id\": \"evt_30\",\n  \"type\": \"suppression.removed\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"suppression\",\n    \"id\": \"sup_18\",\n    \"email\": \"grace@example.com\",\n    \"reason\": \"manual\",\n    \"detail\": null,\n    \"removable\": true,\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n  }\n}"
     }
   ],
   "delivery": {
     "headers": {
       "content-type": "application/json",
       "user-agent": "OpenSend-Webhooks/1",
-      "opensend-signature": "t=1795771800,v1=80db0d952157c00a6643299af13e738f4e2943f1f747cab20abb93272c91ef4f",
+      "opensend-signature": "t=1795771800,v1=5bc6d3d5e8ae4a41c0cbcf38da9261b8e84b68a6278acda36a92286cad0bf9a6",
       "opensend-event": "email.delivered",
-      "opensend-delivery": "evt_07:wh_01"
+      "opensend-delivery": "evt_10:wh_01"
     },
-    "body": "{\"id\":\"evt_07\",\"type\":\"email.delivered\",\"createdAt\":\"2026-11-27T09:30:00.000Z\",\"data\":{\"emailId\":\"em_12\",\"from\":\"Acme <hello@mail.example.com>\",\"to\":[\"ada@example.com\"],\"subject\":\"Your receipt for November\",\"tags\":{\"category\":\"receipt\"},\"detail\":\"250 2.0.0 OK\",\"createdAt\":\"2026-11-27T09:30:00.000Z\",\"templateId\":null,\"broadcastId\":null,\"mode\":\"live\"}}",
+    "body": "{\"id\":\"evt_10\",\"type\":\"email.delivered\",\"createdAt\":\"2026-11-27T09:30:00.000Z\",\"data\":{\"emailId\":\"em_12\",\"from\":\"Acme <hello@mail.example.com>\",\"to\":[\"ada@example.com\"],\"subject\":\"Your receipt for November\",\"tags\":{\"category\":\"receipt\"},\"detail\":\"250 2.0.0 OK\",\"createdAt\":\"2026-11-27T09:30:00.000Z\",\"templateId\":null,\"broadcastId\":null,\"mode\":\"live\"}}",
     "secret": "whsec_8ff347392e2ac0eacc623a9b6a99b44c"
   },
   "sdk": {
@@ -3269,6 +3563,98 @@ export const DOCS_INDEX: DashboardDocsIndex = {
         "message": "The client was made in a web page, where anyone could read its key. It runs on a server only."
       }
     ]
+  },
+  "languages": {
+    "python": {
+      "package": "opensend",
+      "module": "opensend",
+      "version": "1.0.0",
+      "floor": "3.11",
+      "keyEnv": "OPENSEND_API_KEY",
+      "urlEnv": "OPENSEND_API_URL",
+      "timeoutSeconds": 30,
+      "toleranceSeconds": 300,
+      "signatureHeader": "opensend-signature",
+      "codes": [
+        {
+          "code": "missing_api_key",
+          "message": "No key was given to the client, and none is in the environment."
+        },
+        {
+          "code": "missing_parameter",
+          "message": "A value the request needs, such as an id, was not given."
+        },
+        {
+          "code": "network_error",
+          "message": "The API could not be reached."
+        },
+        {
+          "code": "timeout",
+          "message": "The API did not answer in time."
+        },
+        {
+          "code": "unexpected_response",
+          "message": "The API answered with something that is not JSON."
+        },
+        {
+          "code": "invalid_signature",
+          "message": "The signature of a webhook is missing, too old or wrong."
+        },
+        {
+          "code": "invalid_option",
+          "message": "A setting of the client is wrong: an address that is not https, or a timeout that is not a number of seconds above 0."
+        },
+        {
+          "code": "browser_refused",
+          "message": "The client was made in a web page, where anyone could read its key. It runs on a server only."
+        }
+      ]
+    },
+    "ruby": {
+      "package": "opensend",
+      "module": "OpenSend",
+      "version": "1.0.0",
+      "floor": "3.3",
+      "keyEnv": "OPENSEND_API_KEY",
+      "urlEnv": "OPENSEND_API_URL",
+      "timeoutSeconds": 30,
+      "toleranceSeconds": 300,
+      "signatureHeader": "opensend-signature",
+      "codes": [
+        {
+          "code": "missing_api_key",
+          "message": "No key was given to the client, and none is in the environment."
+        },
+        {
+          "code": "missing_parameter",
+          "message": "A value the request needs, such as an id, was not given."
+        },
+        {
+          "code": "network_error",
+          "message": "The API could not be reached."
+        },
+        {
+          "code": "timeout",
+          "message": "The API did not answer in time."
+        },
+        {
+          "code": "unexpected_response",
+          "message": "The API answered with something that is not JSON."
+        },
+        {
+          "code": "invalid_signature",
+          "message": "The signature of a webhook is missing, too old or wrong."
+        },
+        {
+          "code": "invalid_option",
+          "message": "A setting of the client is wrong: an address that is not https, or a timeout that is not a number of seconds above 0."
+        },
+        {
+          "code": "browser_refused",
+          "message": "The client was made in a web page, where anyone could read its key. It runs on a server only."
+        }
+      ]
+    }
   },
   "cli": {
     "bin": "opensend",
@@ -3444,8 +3830,21 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     "sendTemplate": "{\n  \"from\": \"Acme <hello@mail.example.com>\",\n  \"to\": \"ada@example.com\",\n  \"template\": {\n    \"id\": \"monthly-receipt\",\n    \"variables\": { \"MONTH\": \"November\", \"PRICE\": \"$24.00\" }\n  }\n}",
     "templateDesign": "import { OpenSend } from '@open-send/sdk'\n\nconst opensend = new OpenSend()\n\nconst template = await opensend.templates.create({\n  name: 'Order shipped',\n  subject: 'Your order {{ORDER}} is on its way',\n  design: {\n    preview: 'Order {{ORDER}} has shipped',\n    style: { backgroundColor: '#f4f4f5', maxWidth: '600px', fontFamily: 'Arial, sans-serif' },\n    body: [\n      {\n        kind: 'Container',\n        style: { backgroundColor: '#ffffff', padding: '24px' },\n        children: [\n          { kind: 'Heading', as: 'h2', text: 'Thanks, {{NAME}}' },\n          { kind: 'Text', text: 'Your order {{ORDER}} left our warehouse today.' },\n          {\n            kind: 'Button',\n            href: '{{TRACKING_URL}}',\n            text: 'Follow your order',\n            style: { backgroundColor: '#111111', color: '#ffffff', padding: '12px 20px' },\n          },\n        ],\n      },\n    ],\n  },\n})\n\nconsole.log(template.variables, template.text)",
     "templateStarter": "import { OpenSend } from '@open-send/sdk'\n\nconst opensend = new OpenSend()\n\nconst starters = await opensend.templates.starters({ category: 'commerce' })\n\nconst template = await opensend.templates.create({\n  name: 'Shipping notice',\n  starter: 'order-shipped',\n  style: 'modern',\n})\n\nconsole.log(starters.total, template.subject, template.defaults)",
+    "broadcastStarter": "import { OpenSend } from '@open-send/sdk'\n\nconst opensend = new OpenSend()\n\nconst audience = await opensend.audiences.create({ name: 'Product news' })\n\nconst broadcast = await opensend.broadcasts.create({\n  name: 'August changelog',\n  audienceId: audience.id,\n  starter: 'product-announcement',\n  style: 'dark',\n})\n\nconsole.log(broadcast.subject, broadcast.status)",
     "cliCommands": "opensend emails list --status bounced --limit 20\nopensend domains update dom_02 --click-tracking\nopensend domains update dom_02 --click-tracking=false\nopensend webhooks create --url https://example.com/hooks/mail --events email.delivered,email.bounced\nopensend emails send --tags '{\"category\":\"receipt\"}' --input '{\"from\":\"Acme <hello@mail.example.com>\",\"to\":\"ada@example.com\",\"subject\":\"Hi\",\"text\":\"Hello\"}'\nopensend emails list --limit 1 --all --max 2\nopensend emails send --help",
     "mcpCall": "curl -X POST \"$OPENSEND_API_URL/v1/mcp\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"domains_list\",\"arguments\":{\"status\":\"pending\"}}}'",
-    "mcpCheck": "curl -X POST \"$OPENSEND_API_URL/v1/mcp\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"domains_create\",\"arguments\":{\"name\":\"updates.example.com\"},\"_meta\":{\"opensend/check\":true}}}'"
+    "mcpCheck": "curl -X POST \"$OPENSEND_API_URL/v1/mcp\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"domains_create\",\"arguments\":{\"name\":\"updates.example.com\"},\"_meta\":{\"opensend/check\":true}}}'",
+    "pythonSetup": "from opensend import OpenSend\n\nopensend = OpenSend()",
+    "pythonOptions": "import os\n\nfrom opensend import OpenSend\n\nopensend = OpenSend(\n    os.environ[\"OPENSEND_API_KEY\"],\n    base_url=\"http://localhost:2222\",\n    timeout=10,\n)",
+    "pythonFirstEmail": "from opensend import OpenSend\n\nopensend = OpenSend()\n\nemail = opensend.emails.send(\n    {\n        \"from\": \"Acme <hello@mail.example.com>\",\n        \"to\": \"ada@example.com\",\n        \"subject\": \"Your receipt for November\",\n        \"html\": \"<p>Thanks for your order.</p>\",\n    }\n)\n\nprint(email[\"id\"], email[\"status\"])",
+    "pythonCalls": "from opensend import OpenSend\n\nopensend = OpenSend()\n\nbounced = opensend.emails.list({\"status\": \"bounced\", \"limit\": 20})\n\nemail = opensend.emails.get(\"em_02\")\n\nmoved = opensend.emails.update(\"em_09\", {\"scheduledAt\": \"2026-12-05T09:00:00Z\"})\n\nsent = opensend.emails.send(\n    {\n        \"from\": \"Acme <hello@mail.example.com>\",\n        \"to\": \"ada@example.com\",\n        \"subject\": \"Your receipt for November\",\n        \"text\": \"Thanks for your order.\",\n    },\n    idempotency_key=\"receipt-2026-11-ada\",\n)\n\nprint(bounced[\"total\"], email[\"status\"], moved[\"scheduledAt\"], sent[\"id\"])",
+    "pythonErrors": "from opensend import OpenSend, OpenSendError\n\nopensend = OpenSend()\n\ntry:\n    opensend.domains.create({\"name\": \"mail.example.com\"})\nexcept OpenSendError as error:\n    if error.code != \"domain_taken\":\n        raise\n    print(error.message, error.status, error.request_id)",
+    "pythonWebhook": "import os\nfrom collections.abc import Mapping\n\nfrom opensend import SIGNATURE_HEADER, OpenSendError, verify_webhook\n\n\ndef handle(body: bytes, headers: Mapping[str, str]) -> tuple[int, str]:\n    try:\n        event = verify_webhook(body, headers.get(SIGNATURE_HEADER), os.environ[\"WEBHOOK_SECRET\"])\n    except OpenSendError as error:\n        return 400, error.message\n    if event[\"type\"] == \"email.bounced\":\n        print(event[\"data\"][\"emailId\"], event[\"data\"][\"detail\"])\n    return 200, \"ok\"",
+    "rubySetup": "require \"opensend\"\n\nopensend = OpenSend::Client.new",
+    "rubyOptions": "require \"opensend\"\n\nopensend = OpenSend::Client.new(\n  ENV.fetch(\"OPENSEND_API_KEY\"),\n  base_url: \"http://localhost:2222\",\n  timeout: 10,\n)",
+    "rubyFirstEmail": "require \"opensend\"\n\nopensend = OpenSend::Client.new\n\nemail = opensend.emails.send(\n  from: \"Acme <hello@mail.example.com>\",\n  to: \"ada@example.com\",\n  subject: \"Your receipt for November\",\n  html: \"<p>Thanks for your order.</p>\",\n)\n\nputs \"#{email[:id]} #{email[:status]}\"",
+    "rubyCalls": "require \"opensend\"\n\nopensend = OpenSend::Client.new\n\nbounced = opensend.emails.list(status: \"bounced\", limit: 20)\n\nemail = opensend.emails.get(\"em_02\")\n\nmoved = opensend.emails.update(\"em_09\", scheduledAt: \"2026-12-05T09:00:00Z\")\n\nsent = opensend.emails.send(\n  from: \"Acme <hello@mail.example.com>\",\n  to: \"ada@example.com\",\n  subject: \"Your receipt for November\",\n  text: \"Thanks for your order.\",\n  idempotency_key: \"receipt-2026-11-ada\",\n)\n\nputs [bounced[:total], email[:status], moved[:scheduledAt], sent[:id]].join(\" \")",
+    "rubyErrors": "require \"opensend\"\n\nopensend = OpenSend::Client.new\n\nbegin\n  opensend.domains.create(name: \"mail.example.com\")\nrescue OpenSend::Error => error\n  raise unless error.code == \"domain_taken\"\n\n  puts \"#{error.message} #{error.status} #{error.request_id}\"\nend",
+    "rubyWebhook": "require \"opensend\"\n\ndef handle(body, headers)\n  event = OpenSend.verify_webhook(\n    payload: body,\n    signature: headers[OpenSend::SIGNATURE_HEADER],\n    secret: ENV.fetch(\"WEBHOOK_SECRET\"),\n  )\n  puts \"#{event[:data][:emailId]} #{event[:data][:detail]}\" if event[:type] == \"email.bounced\"\n  [200, \"ok\"]\nrescue OpenSend::Error => error\n  [400, error.message]\nend"
   }
 }

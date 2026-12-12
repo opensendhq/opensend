@@ -13,7 +13,10 @@ import {
   HOMEPAGE_SITE_MENUS,
   HOMEPAGE_SITE_PAGES,
 } from '@/constants/homepage-site'
-import { SITE_CHANGELOG_TRACK_LINKS } from '@/constants/site-changelog-sets'
+import {
+  SITE_CHANGELOG_TRACK_LINKS,
+  SITE_CHANGELOG_UNPICTURED,
+} from '@/constants/site-changelog-sets'
 import {
   SHARE_CARD_HOME_ID,
   SHARE_CARD_ID_ENDS,
@@ -107,7 +110,7 @@ const otherDrafts = (): ShareCardDraft[] => [
 
 const trackDrafts = (): ShareCardDraft[] =>
   SITE_CHANGELOG_TRACK_LINKS.flatMap((link) =>
-    link.to
+    link.to && !SITE_CHANGELOG_UNPICTURED.includes(link.to)
       ? [
           {
             path: link.to,

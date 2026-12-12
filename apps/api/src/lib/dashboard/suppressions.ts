@@ -7,6 +7,7 @@ import {
   DASHBOARD_REFUSALS,
   DASHBOARD_SCOPES,
   DASHBOARD_SUPPRESSION_REASONS,
+  DASHBOARD_WEBHOOK_EVENTS,
 } from '#api/constants/dashboard-sets'
 import {
   DASHBOARD_PAGE_SIZE,
@@ -19,6 +20,7 @@ import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { isoOf, removedOf } from '#api/lib/dashboard/page'
 import { API_PATHS } from '#api/constants/api-paths'
 import { refused } from '#api/lib/dashboard/errors'
+import { tellerOf, told } from '#api/lib/dashboard/teller'
 import { z } from 'zod'
 
 export const suppressionView = z.object({
@@ -83,7 +85,7 @@ export const suppressionCreateInput = z.object({
     .describe('The address to stop sending to.'),
 })
 
-const suppressionViewOf = (row: DashboardSuppression): z.input<typeof suppressionView> => ({
+export const suppressionViewOf = (row: DashboardSuppression): z.input<typeof suppressionView> => ({
   object: DASHBOARD_OBJECTS.SUPPRESSION,
   id: row.id,
   email: row.email,
@@ -137,7 +139,11 @@ export const removeSuppression = async (
 ) => {
   const port = context.ports.suppressions
   if (!port) throw refused(DASHBOARD_REFUSALS.PLATFORM_NOT_LINKED)
+  const entry = await port.get(context.actor.workspaceId, input.id)
   await port.remove(context.actor.workspaceId, input.id)
+  await told(tellerOf(context), context.actor.workspaceId, [
+    { type: DASHBOARD_WEBHOOK_EVENTS.SUPPRESSION_REMOVED, data: { ...suppressionViewOf(entry) } },
+  ])
   return removedOf(DASHBOARD_OBJECTS.SUPPRESSION, input.id)
 }
 

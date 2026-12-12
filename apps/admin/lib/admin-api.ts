@@ -3,12 +3,31 @@ import { adminFetch } from '@/lib/admin-fetch'
 import { AdminOutOfReach } from '@/lib/admin-out-of-reach'
 import { adminRefusalOf } from '@/lib/admin-refusal'
 import type { AdminAnswer, AdminSentBody } from '@/types/types/admin'
+import type { AdminQuery } from '@/types/types/admin-data'
 import { ADMIN_DEV_CODE_EMAIL_PARAM, ADMIN_METHODS } from '@repo/api/constants/admin'
 import { ADMIN_API_PATHS } from '@repo/api/constants/admin-api-paths'
+import { fillPath } from '@repo/api/constants/paths'
 import type {
+  AdminDomainBody,
+  AdminDomainRow,
   AdminDoneBody,
+  AdminEmailRow,
+  AdminListBody,
+  AdminMailboxBody,
+  AdminMailboxRow,
+  AdminReceivedRow,
+  AdminOverviewBody,
   AdminSessionBody,
   AdminSignInOptions,
+  AdminUserBody,
+  AdminUserEdit,
+  AdminUserRow,
+  AdminVisitBody,
+  AdminVisitRow,
+  AdminVisitsSummary,
+  AdminWorkspaceBody,
+  AdminWorkspaceEdit,
+  AdminWorkspaceRow,
 } from '@repo/api/types/interfaces/admin-contract'
 import { m } from '@repo/messages/paraglide/messages'
 
@@ -22,8 +41,13 @@ const answerOf = async <T>(response: Response): Promise<AdminAnswer<T>> => {
   return { body: null, refusal }
 }
 
-const read = async <T>(path: string): Promise<AdminAnswer<T>> =>
-  answerOf<T>(await adminFetch(`${ADMIN_API_ORIGIN}${path}`))
+const read = async <T>(path: string, query: AdminQuery = {}): Promise<AdminAnswer<T>> => {
+  const url = new URL(`${ADMIN_API_ORIGIN}${path}`)
+  for (const [name, value] of Object.entries(query)) {
+    if (value !== undefined && value !== '') url.searchParams.set(name, String(value))
+  }
+  return answerOf<T>(await adminFetch(url))
+}
 
 const sent = async <T>(path: string, body: AdminSentBody): Promise<AdminAnswer<T>> =>
   answerOf<T>(
@@ -48,6 +72,91 @@ export const adminCodeEnter = (email: string, otp: string): Promise<AdminAnswer<
 
 export const adminSignOutSend = (): Promise<AdminAnswer<AdminDoneBody>> =>
   sent<AdminDoneBody>(ADMIN_API_PATHS.AUTH_SIGN_OUT, {})
+
+export const adminOverviewRead = (query: AdminQuery): Promise<AdminAnswer<AdminOverviewBody>> =>
+  read<AdminOverviewBody>(ADMIN_API_PATHS.OVERVIEW, query)
+
+export const adminUsersRead = (
+  query: AdminQuery,
+): Promise<AdminAnswer<AdminListBody<AdminUserRow>>> =>
+  read<AdminListBody<AdminUserRow>>(ADMIN_API_PATHS.USERS, query)
+
+export const adminUserRead = (id: string): Promise<AdminAnswer<AdminUserBody>> =>
+  read<AdminUserBody>(fillPath(ADMIN_API_PATHS.USER, { id }))
+
+export const adminUserVisitsRead = (
+  id: string,
+  query: AdminQuery,
+): Promise<AdminAnswer<AdminListBody<AdminVisitRow>>> =>
+  read<AdminListBody<AdminVisitRow>>(fillPath(ADMIN_API_PATHS.USER_VISITS, { id }), query)
+
+export const adminWorkspacesRead = (
+  query: AdminQuery,
+): Promise<AdminAnswer<AdminListBody<AdminWorkspaceRow>>> =>
+  read<AdminListBody<AdminWorkspaceRow>>(ADMIN_API_PATHS.WORKSPACES, query)
+
+export const adminWorkspaceRead = (id: string): Promise<AdminAnswer<AdminWorkspaceBody>> =>
+  read<AdminWorkspaceBody>(fillPath(ADMIN_API_PATHS.WORKSPACE, { id }))
+
+export const adminWorkspaceEmailsRead = (
+  id: string,
+  query: AdminQuery,
+): Promise<AdminAnswer<AdminListBody<AdminEmailRow>>> =>
+  read<AdminListBody<AdminEmailRow>>(fillPath(ADMIN_API_PATHS.WORKSPACE_EMAILS, { id }), query)
+
+export const adminWorkspaceSettingsSend = (
+  id: string,
+  edit: AdminWorkspaceEdit,
+): Promise<AdminAnswer<AdminWorkspaceBody>> =>
+  sent<AdminWorkspaceBody>(fillPath(ADMIN_API_PATHS.WORKSPACE_SETTINGS, { id }), edit)
+
+export const adminUserProfileSend = (
+  id: string,
+  edit: AdminUserEdit,
+): Promise<AdminAnswer<AdminUserBody>> =>
+  sent<AdminUserBody>(fillPath(ADMIN_API_PATHS.USER_PROFILE, { id }), edit)
+
+export const adminDomainsRead = (
+  query: AdminQuery,
+): Promise<AdminAnswer<AdminListBody<AdminDomainRow>>> =>
+  read<AdminListBody<AdminDomainRow>>(ADMIN_API_PATHS.DOMAINS, query)
+
+export const adminDomainRead = (id: string): Promise<AdminAnswer<AdminDomainBody>> =>
+  read<AdminDomainBody>(fillPath(ADMIN_API_PATHS.DOMAIN, { id }))
+
+export const adminMailboxesRead = (
+  id: string,
+  query: AdminQuery,
+): Promise<AdminAnswer<AdminListBody<AdminMailboxRow>>> =>
+  read<AdminListBody<AdminMailboxRow>>(fillPath(ADMIN_API_PATHS.DOMAIN_MAILBOXES, { id }), query)
+
+export const adminMailboxRead = (
+  id: string,
+  address: string,
+): Promise<AdminAnswer<AdminMailboxBody>> =>
+  read<AdminMailboxBody>(fillPath(ADMIN_API_PATHS.DOMAIN_MAILBOX, { id, address }))
+
+export const adminReceivedRead = (
+  id: string,
+  query: AdminQuery,
+): Promise<AdminAnswer<AdminListBody<AdminReceivedRow>>> =>
+  read<AdminListBody<AdminReceivedRow>>(fillPath(ADMIN_API_PATHS.DOMAIN_RECEIVED, { id }), query)
+
+export const adminUserTwoFactorOffSend = (id: string): Promise<AdminAnswer<AdminUserBody>> =>
+  sent<AdminUserBody>(fillPath(ADMIN_API_PATHS.USER_TWO_FACTOR_OFF, { id }), {})
+
+export const adminVisitRead = (id: string): Promise<AdminAnswer<AdminVisitBody>> =>
+  read<AdminVisitBody>(fillPath(ADMIN_API_PATHS.VISIT, { id }))
+
+export const adminVisitsRead = (
+  query: AdminQuery,
+): Promise<AdminAnswer<AdminListBody<AdminVisitRow>>> =>
+  read<AdminListBody<AdminVisitRow>>(ADMIN_API_PATHS.VISITS, query)
+
+export const adminVisitsSummaryRead = (
+  query: AdminQuery,
+): Promise<AdminAnswer<AdminVisitsSummary>> =>
+  read<AdminVisitsSummary>(ADMIN_API_PATHS.VISITS_SUMMARY, query)
 
 export const adminDevCodeRead = async (email: string): Promise<string | null> => {
   const url = new URL(`${ADMIN_API_ORIGIN}${ADMIN_API_PATHS.SIGN_IN_DEV_CODE}`)

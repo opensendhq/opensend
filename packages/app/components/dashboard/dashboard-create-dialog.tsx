@@ -1,9 +1,6 @@
 import { DashboardCreateFields } from '@/components/dashboard/dashboard-create-fields'
-import {
-  DASHBOARD_CREATE_CANCEL,
-  DASHBOARD_FIELD_KINDS,
-  DASHBOARD_FIELD_NONE,
-} from '@/constants/dashboard-lists'
+import { DASHBOARD_CREATE_CANCEL, DASHBOARD_FIELD_KINDS } from '@/constants/dashboard-lists'
+import { createFieldFilled, createFieldValue } from '@/lib/dashboard-create'
 import type {
   DashboardCreateDialogProps,
   DashboardCreateField,
@@ -39,13 +36,11 @@ export function DashboardCreateDialog({
     setFiles({})
   })
 
-  const valueOf = (field: DashboardCreateField) =>
-    values[field.id] ?? field.initial ?? field.options?.[0]?.value ?? ''
+  const valueOf = (field: DashboardCreateField) => createFieldValue(field, values)
   const filled = (field: DashboardCreateField | undefined) => {
     if (!field) return false
     if (field.kind === DASHBOARD_FIELD_KINDS.FILES) return (files[field.id]?.length ?? 0) > 0
-    const value = valueOf(field).trim()
-    return value !== '' && value !== DASHBOARD_FIELD_NONE
+    return createFieldFilled(field, values)
   }
   const needed = (field: DashboardCreateField) =>
     Boolean(field.required) &&

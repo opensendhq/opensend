@@ -1,5 +1,10 @@
 import { DASHBOARD_RESET_LINK_SLOT, DASHBOARD_RESET_MINUTES } from '#api/constants/dashboard-host'
 import { DASHBOARD_CODE_MINUTES } from '#api/constants/dashboard-auth'
+import {
+  DASHBOARD_EMAIL_CODE_MINUTES,
+  DASHBOARD_EMAIL_CODE_SLOT,
+  DASHBOARD_EMAIL_NEW_SLOT,
+} from '#api/constants/dashboard-account'
 import { DASHBOARD_NOTICE_LETTER_SAMPLES } from '#api/constants/dashboard-notices'
 import { APP_PATHS } from '#api/constants/app-paths'
 import { fillPath } from '#api/constants/paths'
@@ -190,6 +195,73 @@ export const DASHBOARD_TWO_FACTOR_ATTEMPTS_LETTER: DashboardSystemLetter = {
   ],
 }
 
+export const DASHBOARD_EMAIL_CODE_LETTER: DashboardSystemLetter = {
+  id: 'email-change-code',
+  subject: `{{${DASHBOARD_EMAIL_CODE_SLOT}}} is your code to sign in to ${PRODUCT_NAME} with this address`,
+  preview: `It works for ${DASHBOARD_EMAIL_CODE_MINUTES} minutes.`,
+  eyebrow: 'Security',
+  title: 'Prove this address',
+  lines: [
+    `Someone signed in to ${PRODUCT_NAME} asked to sign in with this address from now on. Enter this code where they asked.`,
+  ],
+  code: `{{${DASHBOARD_EMAIL_CODE_SLOT}}}`,
+  notes: [
+    `It works for ${DASHBOARD_EMAIL_CODE_MINUTES} minutes.`,
+    'If you did not ask for it, you can ignore this email. Nothing changes without the code.',
+  ],
+}
+
+export const DASHBOARD_EMAIL_CHANGED_LETTER: DashboardSystemLetter = {
+  id: 'email-changed',
+  subject: `Your ${PRODUCT_NAME} account signs in with another address`,
+  preview: `From now on it signs in with {{${DASHBOARD_EMAIL_NEW_SLOT}}}.`,
+  eyebrow: 'Security',
+  title: 'Your sign-in address changed',
+  lines: [
+    `Your ${PRODUCT_NAME} account signs in with {{${DASHBOARD_EMAIL_NEW_SLOT}}} from now on, and no longer with this address.`,
+    'The new address was proved with a code sent to it.',
+  ],
+  notes: ['If you did not change it, reply to this email right away.'],
+}
+
+export const DASHBOARD_EMAIL_MOVED_LETTER: DashboardSystemLetter = {
+  id: 'email-moved',
+  subject: `Your ${PRODUCT_NAME} account signs in with another address`,
+  preview: `Our team moved it to {{${DASHBOARD_EMAIL_NEW_SLOT}}}.`,
+  eyebrow: 'Security',
+  title: 'Your sign-in address changed',
+  lines: [
+    `Our team moved your ${PRODUCT_NAME} account to {{${DASHBOARD_EMAIL_NEW_SLOT}}}. It signs in with that address from now on, and no longer with this one.`,
+  ],
+  notes: ['If you did not ask us for this, reply to this email right away.'],
+}
+
+export const DASHBOARD_TWO_FACTOR_RESET_LETTER: DashboardSystemLetter = {
+  id: 'two-factor-reset',
+  subject: `Two-factor authentication is off for your ${PRODUCT_NAME} account`,
+  preview: 'Our team turned it off at your request.',
+  eyebrow: 'Security',
+  title: 'Two-factor authentication is off',
+  lines: [
+    `At your request, our team turned off two-factor authentication for your ${PRODUCT_NAME} account. Signing in no longer asks for a code from an authenticator app.`,
+    'Every session of your account was signed out. Turn it on again from your profile once you are back in.',
+  ],
+  notes: ['If you did not ask us for this, reply to this email right away.'],
+}
+
+export const DASHBOARD_ACCOUNT_DELETED_LETTER: DashboardSystemLetter = {
+  id: 'account-deleted',
+  subject: `Your ${PRODUCT_NAME} account was deleted`,
+  preview: 'The account, and the workspaces only you were in, are gone.',
+  eyebrow: 'Account',
+  title: 'Your account was deleted',
+  lines: [
+    `Your ${PRODUCT_NAME} account was deleted, with the workspaces only you were in. You left every other workspace.`,
+    'Signing in with this address again starts a new, empty account.',
+  ],
+  notes: ['If you did not delete it, reply to this email right away.'],
+}
+
 export const DASHBOARD_TWO_FACTOR_LETTERS: DashboardSystemLetter[] = [
   DASHBOARD_TWO_FACTOR_ON_LETTER,
   DASHBOARD_TWO_FACTOR_OFF_LETTER,
@@ -215,6 +287,23 @@ export const DASHBOARD_SYSTEM_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
     label: 'Backup code used',
   },
   { letter: DASHBOARD_TWO_FACTOR_ATTEMPTS_LETTER, values: {}, label: 'Wrong two-factor codes' },
+  {
+    letter: DASHBOARD_EMAIL_CODE_LETTER,
+    values: { [DASHBOARD_EMAIL_CODE_SLOT]: '602214' },
+    label: 'New address code',
+  },
+  {
+    letter: DASHBOARD_EMAIL_CHANGED_LETTER,
+    values: { [DASHBOARD_EMAIL_NEW_SLOT]: 'ada@example.org' },
+    label: 'Address changed',
+  },
+  {
+    letter: DASHBOARD_EMAIL_MOVED_LETTER,
+    values: { [DASHBOARD_EMAIL_NEW_SLOT]: 'ada@example.org' },
+    label: 'Address moved by the team',
+  },
+  { letter: DASHBOARD_TWO_FACTOR_RESET_LETTER, values: {}, label: 'Two-factor turned off by the team' },
+  { letter: DASHBOARD_ACCOUNT_DELETED_LETTER, values: {}, label: 'Account deleted' },
   {
     letter: DASHBOARD_PASSWORD_RESET_LETTER,
     values: {

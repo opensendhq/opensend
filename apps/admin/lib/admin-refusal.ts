@@ -15,5 +15,10 @@ export const adminRefusalOf = (body: unknown): AdminRefusal | null => {
   const error = fieldOf(body, 'error')
   const code = fieldOf(error, 'code')
   if (typeof code !== 'string') return null
-  return { code, text: adminKeyedText(fieldOf(error, 'messageKey')) ?? m['errors.admin.failed']() }
+  const field = fieldOf(error, 'field')
+  return {
+    code,
+    text: adminKeyedText(fieldOf(error, 'messageKey')) ?? m['errors.admin.failed'](),
+    field: typeof field === 'string' ? field : '',
+  }
 }

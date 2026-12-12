@@ -54,9 +54,15 @@ import {
   SERVER_TEST_ENGINE_FAILURE,
   SERVER_TEST_ENGINE_KEY,
   SERVER_TEST_ENGINE_MARK,
+  SERVER_TEST_BROKEN_KEY,
   SERVER_TEST_FILE_BYTES,
   SERVER_TEST_FILE_KEY,
   SERVER_TEST_FILE_TYPE,
+  SERVER_TEST_OTHER_KEY,
+  SERVER_TEST_OTHERS_MODE,
+  SERVER_TEST_STREAM_ERROR,
+  SERVER_TEST_STREAM_KEY,
+  SERVER_TEST_STREAM_PREFIX,
   SERVER_TEST_FORWARDED,
   SERVER_TEST_HEX,
   SERVER_TEST_INDEX,
@@ -268,6 +274,7 @@ describe('reading the settings', () => {
         MAIL_FROM: SERVER_TEST_MINIMAL.MAIL_FROM,
       },
       engineEnv: { ENGINE_SMTP_PORT: SERVER_TEST_MINIMAL.ENGINE_SMTP_PORT ?? '' },
+      smtp: null,
     })
   })
 
@@ -324,6 +331,45 @@ describe('the file folder', () => {
     await bucket.delete([SERVER_TEST_FILE_KEY])
     expect(await bucket.get(SERVER_TEST_FILE_KEY)).toBeNull()
     expect(readdirSync(inside)).toEqual([])
+  })
+
+  test('keeps a stream only when it ends well, and lists what it holds by the start of a key', async () => {
+    const inside = join(folder(), SERVER_FILES_DIR)
+    const bucket = folderBucket(inside)
+    const bytes = new Uint8Array(SERVER_TEST_FILE_BYTES)
+    const whole = new Response(bytes).body
+    expect(whole).not.toBeNull()
+    if (!whole) return
+    await bucket.put(SERVER_TEST_STREAM_KEY, whole, {
+      httpMetadata: { contentType: SERVER_TEST_FILE_TYPE },
+    })
+    const held = await bucket.get(SERVER_TEST_STREAM_KEY)
+    expect(held?.size).toBe(bytes.byteLength)
+    expect(held?.httpMetadata?.contentType).toBe(SERVER_TEST_FILE_TYPE)
+    expect(held ? new Uint8Array(await new Response(held.body).arrayBuffer()) : null).toEqual(bytes)
+    expect(readdirSync(inside)).toHaveLength(2)
+    for (const name of readdirSync(inside)) {
+      expect(statSync(join(inside, name)).mode & SERVER_TEST_OTHERS_MODE).toBe(0)
+    }
+
+    const broken = new ReadableStream<Uint8Array>({
+      start: (controller) => {
+        controller.enqueue(bytes)
+        controller.error(new Error(SERVER_TEST_STREAM_ERROR))
+      },
+    })
+    await expect(bucket.put(SERVER_TEST_BROKEN_KEY, broken)).rejects.toThrow(SERVER_TEST_STREAM_ERROR)
+    expect(await bucket.get(SERVER_TEST_BROKEN_KEY)).toBeNull()
+    expect(readdirSync(inside)).toHaveLength(2)
+
+    await bucket.put(SERVER_TEST_OTHER_KEY, bytes)
+    expect(await bucket.list({ prefix: SERVER_TEST_STREAM_PREFIX })).toEqual({
+      objects: [{ key: SERVER_TEST_STREAM_KEY }],
+      truncated: false,
+    })
+    expect((await bucket.list({})).objects).toHaveLength(2)
+    await bucket.delete([SERVER_TEST_STREAM_KEY, SERVER_TEST_OTHER_KEY])
+    expect((await bucket.list({})).objects).toEqual([])
   })
 })
 

@@ -20,6 +20,8 @@ export interface DashboardDocsField {
 export interface DashboardDocsExample {
   curl: string
   sdk: string | null
+  python: string | null
+  ruby: string | null
   cli: string | null
   mcp: string | null
   response: string
@@ -102,6 +104,24 @@ export interface DashboardDocsSdkFacts {
   codes: DashboardDocsSdkCode[]
 }
 
+export interface DashboardDocsLanguageFacts {
+  package: string
+  module: string
+  version: string
+  floor: string
+  keyEnv: string
+  urlEnv: string
+  timeoutSeconds: number
+  toleranceSeconds: number
+  signatureHeader: string
+  codes: DashboardDocsSdkCode[]
+}
+
+export interface DashboardDocsLanguages {
+  python: DashboardDocsLanguageFacts
+  ruby: DashboardDocsLanguageFacts
+}
+
 export interface DashboardDocsCliKind {
   kind: string
   hint: string
@@ -155,9 +175,22 @@ export interface DashboardDocsSnippets {
   sendTemplate: string
   templateDesign: string
   templateStarter: string
+  broadcastStarter: string
   cliCommands: string
   mcpCall: string
   mcpCheck: string
+  pythonSetup: string
+  pythonOptions: string
+  pythonFirstEmail: string
+  pythonCalls: string
+  pythonErrors: string
+  pythonWebhook: string
+  rubySetup: string
+  rubyOptions: string
+  rubyFirstEmail: string
+  rubyCalls: string
+  rubyErrors: string
+  rubyWebhook: string
 }
 
 export interface DashboardDocsIndex {
@@ -168,6 +201,7 @@ export interface DashboardDocsIndex {
   events: DashboardDocsEvent[]
   delivery: DashboardDocsDelivery
   sdk: DashboardDocsSdkFacts
+  languages: DashboardDocsLanguages
   cli: DashboardDocsCliFacts
   snippets: DashboardDocsSnippets
 }

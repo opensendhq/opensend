@@ -1,6 +1,8 @@
 import {
   Browser,
   Code,
+  Diamond,
+  FileCode,
   FlowArrow,
   HardDrives,
   Layout,
@@ -17,6 +19,8 @@ import {
   SITE_CHANGELOG_AREAS,
   SITE_CHANGELOG_CLI_PATH,
   SITE_CHANGELOG_KINDS,
+  SITE_CHANGELOG_PYTHON_PATH,
+  SITE_CHANGELOG_RUBY_PATH,
   SITE_CHANGELOG_SDK_PATH,
   SITE_CHANGELOG_TRACKS,
 } from '@/constants/site-changelog-sets'
@@ -34,6 +38,8 @@ import type {
 import { SITE_CHANGELOG_PLATFORM } from '@/constants/site-changelog-platform'
 import { SITE_CHANGELOG_SDK } from '@/constants/site-changelog-sdk'
 import { SITE_CHANGELOG_CLI } from '@/constants/site-changelog-cli'
+import { SITE_CHANGELOG_PYTHON } from '@/constants/site-changelog-python'
+import { SITE_CHANGELOG_RUBY } from '@/constants/site-changelog-ruby'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
@@ -49,6 +55,35 @@ const versionRest = (published: boolean, subject: string, version: string): stri
   published
     ? m['site.changelog.versionRestOn']({ subject, version })
     : m['site.changelog.versionRestOff']({ subject, version })
+
+const npmChip = (published: boolean): string =>
+  published ? m['site.changelog.onNpm']() : m['site.changelog.notOnNpm']()
+
+const pypiStatus = (published: boolean, version: string): string =>
+  published
+    ? m['site.changelog.pypiStatusOn']({ version })
+    : m['site.changelog.pypiStatusOff']({ version })
+
+const pypiRest = (published: boolean, subject: string, version: string): string =>
+  published
+    ? m['site.changelog.pypiRestOn']({ subject, version })
+    : m['site.changelog.pypiRestOff']({ subject, version })
+
+const pypiChip = (published: boolean): string =>
+  published ? m['site.changelog.onPypi']() : m['site.changelog.notOnPypi']()
+
+const gemStatus = (published: boolean, version: string): string =>
+  published
+    ? m['site.changelog.gemStatusOn']({ version })
+    : m['site.changelog.gemStatusOff']({ version })
+
+const gemRest = (published: boolean, subject: string, version: string): string =>
+  published
+    ? m['site.changelog.gemRestOn']({ subject, version })
+    : m['site.changelog.gemRestOff']({ subject, version })
+
+const gemChip = (published: boolean): string =>
+  published ? m['site.changelog.onRubygems']() : m['site.changelog.notOnRubygems']()
 
 export const SITE_CHANGELOG_AREA_DETAILS: Record<SiteChangelogArea, SiteChangelogAreaDetail> = {
   [SITE_CHANGELOG_AREAS.EMAILS]: {
@@ -113,10 +148,16 @@ export const SITE_CHANGELOG_KIND_ORDER: SiteChangelogKind[] = [
 export const SITE_CHANGELOG_TRACK_ORDER: SiteChangelogTrack[] = [
   SITE_CHANGELOG_TRACKS.PLATFORM,
   SITE_CHANGELOG_TRACKS.SDK,
+  SITE_CHANGELOG_TRACKS.PYTHON,
+  SITE_CHANGELOG_TRACKS.RUBY,
   SITE_CHANGELOG_TRACKS.CLI,
 ]
 
 export const SITE_CHANGELOG_INSTALL_HASH: string = '#install'
+
+export const SITE_CHANGELOG_PYTHON_HASH: string = '#python'
+
+export const SITE_CHANGELOG_RUBY_HASH: string = '#ruby'
 
 export const SITE_CHANGELOG_VERSION_PREFIX: string = 'v'
 
@@ -141,6 +182,7 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
     lead: () => m['site.changelog.platformLead'](),
     rest: () => m['site.changelog.platformRest']({ product: PRODUCT_NAME }),
     description: () => m['site.changelog.platformDescription']({ product: PRODUCT_NAME }),
+    status: npmChip,
     feedTitle: () => m['site.changelog.feedTitle']({ product: PRODUCT_NAME }),
     subject: null,
     version: null,
@@ -163,6 +205,7 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
         product: PRODUCT_NAME,
         status: npmStatus(published, DOCS_INDEX.sdk.version),
       }),
+    status: npmChip,
     feedTitle: () =>
       m['site.changelog.feedTrackTitle']({
         product: PRODUCT_NAME,
@@ -171,6 +214,62 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
     subject: DOCS_INDEX.sdk.package,
     version: DOCS_INDEX.sdk.version,
     releases: SITE_CHANGELOG_SDK,
+  },
+  [SITE_CHANGELOG_TRACKS.PYTHON]: {
+    track: SITE_CHANGELOG_TRACKS.PYTHON,
+    path: SITE_CHANGELOG_PYTHON_PATH,
+    feed: fillPath(APP_PATHS.CHANGELOG_TRACK_FEED, { track: SITE_CHANGELOG_TRACKS.PYTHON }),
+    docs: docs('sdk'),
+    install: `${docs('sdk')}${SITE_CHANGELOG_PYTHON_HASH}`,
+    icon: FileCode,
+    label: () => m['site.changelog.trackPython'](),
+    title: () => m['homepage.pages.changelogPythonTitle'](),
+    lead: () => m['site.changelog.pythonLead'](),
+    rest: (published) =>
+      pypiRest(published, DOCS_INDEX.languages.python.package, DOCS_INDEX.languages.python.version),
+    description: (published) =>
+      m['site.changelog.pythonDescription']({
+        subject: DOCS_INDEX.languages.python.package,
+        product: PRODUCT_NAME,
+        status: pypiStatus(published, DOCS_INDEX.languages.python.version),
+      }),
+    status: pypiChip,
+    feedTitle: () =>
+      m['site.changelog.feedTrackTitle']({
+        product: PRODUCT_NAME,
+        track: m['site.changelog.trackPython'](),
+      }),
+    subject: DOCS_INDEX.languages.python.package,
+    version: DOCS_INDEX.languages.python.version,
+    releases: SITE_CHANGELOG_PYTHON,
+  },
+  [SITE_CHANGELOG_TRACKS.RUBY]: {
+    track: SITE_CHANGELOG_TRACKS.RUBY,
+    path: SITE_CHANGELOG_RUBY_PATH,
+    feed: fillPath(APP_PATHS.CHANGELOG_TRACK_FEED, { track: SITE_CHANGELOG_TRACKS.RUBY }),
+    docs: docs('sdk'),
+    install: `${docs('sdk')}${SITE_CHANGELOG_RUBY_HASH}`,
+    icon: Diamond,
+    label: () => m['site.changelog.trackRuby'](),
+    title: () => m['homepage.pages.changelogRubyTitle'](),
+    lead: () => m['site.changelog.rubyLead'](),
+    rest: (published) =>
+      gemRest(published, DOCS_INDEX.languages.ruby.package, DOCS_INDEX.languages.ruby.version),
+    description: (published) =>
+      m['site.changelog.rubyDescription']({
+        subject: DOCS_INDEX.languages.ruby.package,
+        product: PRODUCT_NAME,
+        status: gemStatus(published, DOCS_INDEX.languages.ruby.version),
+      }),
+    status: gemChip,
+    feedTitle: () =>
+      m['site.changelog.feedTrackTitle']({
+        product: PRODUCT_NAME,
+        track: m['site.changelog.trackRuby'](),
+      }),
+    subject: DOCS_INDEX.languages.ruby.package,
+    version: DOCS_INDEX.languages.ruby.version,
+    releases: SITE_CHANGELOG_RUBY,
   },
   [SITE_CHANGELOG_TRACKS.CLI]: {
     track: SITE_CHANGELOG_TRACKS.CLI,
@@ -189,6 +288,7 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
         product: PRODUCT_NAME,
         status: npmStatus(published, DOCS_INDEX.cli.version),
       }),
+    status: npmChip,
     feedTitle: () =>
       m['site.changelog.feedTrackTitle']({
         product: PRODUCT_NAME,

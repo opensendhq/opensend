@@ -55,7 +55,7 @@ export const BLOG_POST_WHAT_IT_IS: BlogPost = {
       blocks: [
         docsText('Five groups of things, and each has a page that shows it working.'),
         docsList(
-          '<b>Sending.</b> <emailApi>An email API</emailApi> for one email or a batch, now or at a time you set, with <templates>templates</templates> and attachments. <smtp>SMTP</smtp> is there for programs that only speak that.',
+          '<b>Sending.</b> <emailApi>An email API</emailApi> for one email or a batch, now or at a time you set, with <templates>templates</templates> and attachments. <smtp>SMTP</smtp> is there for programs that only speak that, on a server you host.',
           '<b>Receiving.</b> <inbound>Mail sent to your domain</inbound> arrives as an event you can read and a <webhooks>webhook</webhooks> you can act on.',
           '<b>Marketing.</b> <broadcasts>Broadcasts</broadcasts> to <audiences>audiences</audiences>, with a way to unsubscribe on every copy, and <automations>automations</automations> that send when something happens.',
           '<b>Operations.</b> <domains>Domains</domains>, <apiKeys>API keys</apiKeys>, <metrics>metrics</metrics>, <logs>logs</logs> and the list of <suppressions>addresses that must not be written to</suppressions>.',

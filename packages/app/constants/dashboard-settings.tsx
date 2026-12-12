@@ -464,6 +464,10 @@ export const DASHBOARD_SETTINGS_SDK_INSTALL_CAPTION: string = 'Install it'
 
 export const DASHBOARD_SETTINGS_SDK_INSTALL_COPY: string = 'Copy the command'
 
+export const DASHBOARD_SETTINGS_SMTP_ON: string = 'On'
+
+export const DASHBOARD_SETTINGS_SMTP_OFF: string = 'Off'
+
 export const dashboardSettingsCliCommands = (published: boolean): string =>
   [
     ...(published ? [`npm install --global ${DOCS_INDEX.cli.package}`] : []),

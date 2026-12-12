@@ -205,5 +205,15 @@ export const memoryDashboardStore = (seed?: DashboardSeed): DashboardStore => {
       }
       return removed
     },
+    async removeMatching(collection: DashboardCollection, field: string, value: string) {
+      const matching = [...table(collection).entries()].filter(
+        ([, row]) => rowFieldText(row, field) === value,
+      )
+      for (const [key, row] of matching) {
+        placed.delete(row)
+        table(collection).delete(key)
+      }
+      return matching.length
+    },
   }
 }

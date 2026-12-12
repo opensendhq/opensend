@@ -1,10 +1,29 @@
 import { DashboardAskAnswer } from '@/components/dashboard/dashboard-ask-answer'
+import {
+  DASHBOARD_ASK_ATTACH_LABEL,
+  DASHBOARD_ASK_DETACH_LABEL,
+  DASHBOARD_ASK_FILE_REFUSED,
+  DASHBOARD_ASK_FILES_HINT,
+  DASHBOARD_ASK_TITLE,
+  dashboardAskFileUnopened,
+} from '@/constants/dashboard-ask'
 import { DESIGN_SYSTEM_ASK_SUGGESTIONS } from '@/constants/design-system-ask'
 import { DESIGN_SYSTEM_ASK_REPLY_COMPONENTS } from '@/constants/design-system-ask-replies'
-import type { DashboardAskProps } from '@/types/interfaces/design-system-ask'
+import {
+  askAttachmentsOf,
+  askFileAccept,
+  askFileRead,
+  askFilesChecked,
+} from '@/lib/dashboard-ask-files'
+import type {
+  DashboardAskAttached,
+  DashboardAskProps,
+} from '@/types/interfaces/design-system-ask'
 import { AskPanel } from '@repo/ui/components/ask-panel'
 import { ASK_ROLES } from '@repo/ui/constants/ask'
-import type { AskAttachment } from '@repo/ui/types/interfaces/ask'
+import { formatBytes } from '@repo/ui/lib/files'
+import { toast } from '@repo/ui/lib/toast'
+import { DASHBOARD_ASK_FILES_MAX } from '@repo/api/constants/dashboard-ask-files'
 import { useState } from 'react'
 
 export function DashboardAsk({
@@ -13,39 +32,73 @@ export function DashboardAsk({
   autoFocus,
   context,
   page,
-  attachable = true,
+  attachable = false,
   suggestions = DESIGN_SYSTEM_ASK_SUGGESTIONS,
+  wrapAnswer,
 }: DashboardAskProps) {
   const [scoped, setScoped] = useState(true)
-  const [attachments, setAttachments] = useState<AskAttachment[]>([])
+  const [attached, setAttached] = useState<DashboardAskAttached[]>([])
   const forget = session.forget
   const about = scoped ? (page ?? context) : undefined
   const messages = session.entries.map((entry) => {
     const Reply = entry.reply ? DESIGN_SYSTEM_ASK_REPLY_COMPONENTS[entry.reply] : null
+    const answer = (
+      <DashboardAskAnswer entry={entry} onConfirm={session.confirm} onDismiss={session.dismiss} />
+    )
 
     return {
       id: entry.id,
       role: entry.role,
       pending: entry.pending,
+      attachments: askAttachmentsOf(entry.files, entry.id),
       content: Reply ? (
         <Reply />
       ) : entry.role === ASK_ROLES.ASSISTANT ? (
-        <DashboardAskAnswer entry={entry} onConfirm={session.confirm} onDismiss={session.dismiss} />
+        (wrapAnswer?.(entry, answer) ?? answer)
       ) : (
         entry.text
       ),
     }
   })
 
+  const attach = async (files: File[]) => {
+    const checked = askFilesChecked(files, attached)
+    for (const description of checked.refused) {
+      toast.error(DASHBOARD_ASK_FILE_REFUSED, { description })
+    }
+    const read = await Promise.all(checked.taken.map(askFileRead))
+    checked.taken.forEach((file, index) => {
+      if (!read[index]) {
+        toast.error(DASHBOARD_ASK_FILE_REFUSED, {
+          description: dashboardAskFileUnopened(file.name),
+        })
+      }
+    })
+    const opened = read.filter((file): file is DashboardAskAttached => file !== null)
+    setAttached((current) =>
+      [...current, ...opened.filter((file) => !current.some((held) => held.id === file.id))].slice(
+        0,
+        DASHBOARD_ASK_FILES_MAX,
+      ),
+    )
+  }
+
+  const taken = (): DashboardAskAttached[] => {
+    const files = attached
+    setAttached([])
+    return files
+  }
+
   return (
     <AskPanel
-      title="Ask anything"
+      title={DASHBOARD_ASK_TITLE}
       placeholder="What can I do for you today?"
       suggestions={suggestions}
       messages={messages}
       busy={session.busy}
       pendingLabel="Looking through your workspace"
       sendLabel="Send"
+      hint={attached.length > 0 ? DASHBOARD_ASK_FILES_HINT : undefined}
       closeLabel="Close"
       resetLabel="New chat"
       history={session.history}
@@ -58,29 +111,24 @@ export function DashboardAsk({
       contextOn={scoped}
       contextLabel="Use this page as context"
       onContextChange={setScoped}
-      attachments={attachments}
-      attachLabel="Attach a file"
-      detachLabel="Remove"
-      onAttach={
-        attachable
-          ? (files) =>
-              setAttachments((current) => [
-                ...current,
-                ...files.map((file) => ({
-                  id: `${file.name}-${file.lastModified}`,
-                  name: file.name,
-                })),
-              ])
-          : undefined
-      }
+      attachments={attached.map((file) => ({
+        id: file.id,
+        name: file.name,
+        detail: formatBytes(file.size),
+      }))}
+      attachLabel={DASHBOARD_ASK_ATTACH_LABEL}
+      attachAccept={askFileAccept()}
+      detachLabel={DASHBOARD_ASK_DETACH_LABEL}
+      onAttach={attachable ? (files) => void attach(files) : undefined}
       onDetach={(attachment) =>
-        setAttachments((current) => current.filter((item) => item.id !== attachment.id))
+        setAttached((current) => current.filter((file) => file.id !== attachment.id))
       }
       onAsk={(prompt) => {
-        setAttachments([])
-        session.ask(prompt, about)
+        if (!session.busy) session.ask(prompt, about, taken())
       }}
-      onSuggestion={(suggestion) => session.pick(suggestion, about)}
+      onSuggestion={(suggestion) => {
+        if (!session.busy) session.pick(suggestion, about, taken())
+      }}
       onReset={session.reset}
       onClose={onClose}
       autoFocus={autoFocus}

@@ -27,7 +27,10 @@ import {
   PRODUCT_CLASS,
   PRODUCT_SLUG,
 } from '@repo/api/constants/product-config'
-import type { DashboardDocsMethod } from '@repo/api/types/interfaces/dashboard-docs'
+import type {
+  DashboardDocsLanguageFacts,
+  DashboardDocsMethod,
+} from '@repo/api/types/interfaces/dashboard-docs'
 import { m } from '@repo/messages/paraglide/messages'
 import { CODE_SAMPLE_LANGUAGES } from '@repo/ui/constants/code-samples'
 import { CODE_LANGUAGES } from '@repo/ui/constants/docs'
@@ -92,10 +95,16 @@ export const DOCS_FACE_LANGUAGES: Record<DocsFace, CodeSampleLanguage[]> = {
   [DOCS_FACES.REST]: [
     CODE_SAMPLE_LANGUAGES.CURL,
     CODE_SAMPLE_LANGUAGES.TYPESCRIPT,
+    CODE_SAMPLE_LANGUAGES.PYTHON,
+    CODE_SAMPLE_LANGUAGES.RUBY,
     CODE_SAMPLE_LANGUAGES.CLI,
     CODE_SAMPLE_LANGUAGES.MCP,
   ],
-  [DOCS_FACES.SDK]: [CODE_SAMPLE_LANGUAGES.TYPESCRIPT],
+  [DOCS_FACES.SDK]: [
+    CODE_SAMPLE_LANGUAGES.TYPESCRIPT,
+    CODE_SAMPLE_LANGUAGES.PYTHON,
+    CODE_SAMPLE_LANGUAGES.RUBY,
+  ],
   [DOCS_FACES.CLI]: [CODE_SAMPLE_LANGUAGES.CLI],
   [DOCS_FACES.MCP]: [CODE_SAMPLE_LANGUAGES.MCP],
 }
@@ -162,6 +171,10 @@ export const DOCS_URL_ENV: string = DOCS_INDEX.sdk.urlEnv
 export const DOCS_API_URL: string = PRODUCT_API_URL
 
 export const DOCS_SETUP_SDK: string = DOCS_INDEX.snippets.sdkSetup
+
+export const DOCS_PYTHON: DashboardDocsLanguageFacts = DOCS_INDEX.languages.python
+
+export const DOCS_RUBY: DashboardDocsLanguageFacts = DOCS_INDEX.languages.ruby
 
 export const DOCS_CODE_SPAN: RegExp = /`([^`]+)`/g
 
@@ -363,6 +376,10 @@ export const DOCS_BASH: Language = CODE_LANGUAGES.BASH
 
 export const DOCS_TS: Language = CODE_LANGUAGES.TS
 
+export const DOCS_PY: Language = CODE_LANGUAGES.PYTHON
+
+export const DOCS_RB: Language = CODE_LANGUAGES.RUBY
+
 export const DOCS_HTTP: Language = CODE_LANGUAGES.HTTP
 
 export const DOCS_TEXT: Language = CODE_LANGUAGES.TEXT
@@ -370,6 +387,8 @@ export const DOCS_TEXT: Language = CODE_LANGUAGES.TEXT
 export const DOCS_LANGUAGE_LABELS: Record<string, () => string> = {
   [DOCS_BASH]: () => m['docs.blocks.shell'](),
   [DOCS_TS]: () => m['docs.blocks.typescript'](),
+  [DOCS_PY]: () => m['docs.blocks.python'](),
+  [DOCS_RB]: () => m['docs.blocks.ruby'](),
   [DOCS_JSON]: () => m['docs.blocks.json'](),
   [DOCS_HTTP]: () => m['docs.blocks.http'](),
   [DOCS_TEXT]: () => m['docs.blocks.text'](),
@@ -428,6 +447,12 @@ export const docsSamplesOf = (method: DashboardDocsMethod | undefined): CodeSamp
         ...(method.example.sdk === null
           ? []
           : [{ language: CODE_SAMPLE_LANGUAGES.TYPESCRIPT, code: method.example.sdk }]),
+        ...(method.example.python === null
+          ? []
+          : [{ language: CODE_SAMPLE_LANGUAGES.PYTHON, code: method.example.python }]),
+        ...(method.example.ruby === null
+          ? []
+          : [{ language: CODE_SAMPLE_LANGUAGES.RUBY, code: method.example.ruby }]),
         ...(method.example.cli === null
           ? []
           : [{ language: CODE_SAMPLE_LANGUAGES.CLI, code: method.example.cli }]),

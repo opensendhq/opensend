@@ -38,11 +38,18 @@ import { everyRow, isoOf, isoOrNull, pageOf, removedOf } from '#api/lib/dashboar
 import {
   advanceBroadcast,
   bodyWithLink,
-  unsubscribeTokenOf,
+  unsubscribeLinkOf,
 } from '#api/lib/dashboard/broadcast-send'
 import { contactIn } from '#api/lib/dashboard/contact-rows'
+import { propertiesOf } from '#api/lib/dashboard/properties'
+import {
+  broadcastFromStarter,
+  broadcastStarterFields,
+  starterAloneWhenMade,
+} from '#api/lib/dashboard/starters'
 import { topicsKnown } from '#api/lib/dashboard/topics'
 import {
+  DASHBOARD_BROADCAST_FILLED_KEYS,
   DASHBOARD_EMAIL_KEY,
   DASHBOARD_FIRST_NAME_KEY,
   DASHBOARD_LAST_NAME_KEY,
@@ -72,7 +79,6 @@ import {
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { notFound, refused } from '#api/lib/dashboard/errors'
 import { filledSlots } from '#api/lib/dashboard/slots'
-import { fillPath } from '#api/constants/paths'
 import { API_PATHS } from '#api/constants/api-paths'
 import { z } from 'zod'
 
@@ -179,11 +185,12 @@ const broadcastCreateFields = z.object({
     .describe(
       'The message as blocks, in place of `html` and `text`, which are then made from it. The same variables stand in the text of a block, and `{{unsubscribe_url}}` as the whole `href` of a link. `null` or nothing for a broadcast written as HTML.',
     ),
+  ...broadcastStarterFields,
 })
 
-export const broadcastCreateInput = broadcastCreateFields.superRefine(
-  designAloneWhenMade(DASHBOARD_BROADCAST_DESIGN_HOLDER),
-)
+export const broadcastCreateInput = broadcastCreateFields
+  .superRefine(designAloneWhenMade(DASHBOARD_BROADCAST_DESIGN_HOLDER))
+  .superRefine(starterAloneWhenMade(DASHBOARD_BROADCAST_DESIGN_HOLDER))
 
 const broadcastUpdateFields = byId.extend({
   name: dashboardName.optional().describe('A new name.'),
@@ -340,10 +347,18 @@ const topicIdOf = async (
   return id
 }
 
+const filledNames = async (context: DashboardContext): Promise<string[]> => [
+  ...DASHBOARD_BROADCAST_FILLED_KEYS,
+  ...(await propertiesOf(context.store, context.actor.workspaceId)).map(
+    (property) => property.key,
+  ),
+]
+
 export const createBroadcast = async (
   context: DashboardContext,
-  input: z.output<typeof broadcastCreateInput>,
+  given: z.output<typeof broadcastCreateInput>,
 ) => {
+  const input = await broadcastFromStarter(given, () => filledNames(context))
   const audience = await audienceOf(context, input.audienceId)
   const body = await designedBodyOf(
     DASHBOARD_BROADCAST_DESIGN_HOLDER,
@@ -488,12 +503,8 @@ export const testBroadcast = async (
   const known = first
     ? await contactIn(context.store, context.actor.workspaceId, row.audienceId, first)
     : null
-  const token =
-    known && context.ports.apiUrl
-      ? await unsubscribeTokenOf(context.ports, known.workspaceId, known.id, row.topicId)
-      : ''
-  const link = token
-    ? `${context.ports.apiUrl}${fillPath(API_PATHS.DASHBOARD_UNSUBSCRIBE, { token })}`
+  const link = known
+    ? await unsubscribeLinkOf(context.ports, known.workspaceId, known.id, row.topicId)
     : ''
   const values: Record<string, string> = {
     [DASHBOARD_FIRST_NAME_KEY]: known?.firstName ?? '',
@@ -524,7 +535,8 @@ export const broadcastsCreate = defineDashboardMethod({
   namespace: DASHBOARD_NAMESPACES.BROADCASTS,
   call: DASHBOARD_CALLS.CREATE,
   title: 'Create broadcast',
-  description: 'Creates a draft broadcast for one audience. Nothing is sent until you send it.',
+  description:
+    'Creates a draft broadcast for one audience, written as `html`, built from blocks with `design`, or begun from a ready-made template with `starter`. Nothing is sent until you send it.',
   ask: 'Draft a broadcast called December product update for the Newsletter audience.',
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.BROADCASTS_WRITE,

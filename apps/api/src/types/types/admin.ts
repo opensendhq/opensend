@@ -1,5 +1,15 @@
 import type { AdminEnv } from '#api/types/interfaces/admin'
 import type {
+  AdminChangeRequest,
+  AdminChangeResult,
+  AdminEditField,
+  AdminReadRequest,
+} from '#api/types/interfaces/admin-data'
+import type {
+  AdminUserProfile,
+  AdminWorkspaceSettings,
+} from '#api/types/interfaces/admin-contract'
+import type {
   DashboardSystemMail,
   DashboardTransportResult,
 } from '#api/types/interfaces/dashboard'
@@ -28,3 +38,13 @@ export type AdminAuthFieldValues = Record<string, string>
 export type AdminDefer = (work: Promise<unknown>) => void
 
 export type AdminDatabase = DrizzleD1Database<typeof adminAuthSchema>
+
+export type AdminRead = (request: AdminReadRequest) => Promise<unknown>
+
+export type AdminChangeRun = (request: AdminChangeRequest) => Promise<AdminChangeResult>
+
+export type AdminWorkspaceField = keyof AdminWorkspaceSettings
+
+export type AdminUserField = keyof AdminUserProfile
+
+export type AdminWorkspaceEditFields = Record<AdminWorkspaceField, AdminEditField>

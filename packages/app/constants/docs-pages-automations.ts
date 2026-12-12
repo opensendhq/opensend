@@ -3,6 +3,7 @@ import {
   DASHBOARD_AUTOMATION_STARTER_IDS,
 } from '@/constants/dashboard-automation-starters'
 import {
+  DOCS_JSON,
   DOCS_TS,
   docsAnswer,
   docsCode,
@@ -19,8 +20,22 @@ import type { DashboardAutomationStarterId } from '@/types/types/dashboard-autom
 import type { DocsPage } from '@/types/interfaces/docs'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import {
+  DASHBOARD_DOCS_AI_STEPS,
+  DASHBOARD_DOCS_CAP_SETTINGS,
+  DASHBOARD_DOCS_LOOP_STEPS,
+  DASHBOARD_DOCS_SHARES_STEPS,
+} from '@repo/api/constants/dashboard-docs-automations'
+import {
+  DASHBOARD_AI_ANSWER_MAX,
+  DASHBOARD_AI_CALLS_PER_DAY,
+  DASHBOARD_AI_PROMPT_MAX,
   DASHBOARD_AUTOMATION_BRANCHES_MAX,
+  DASHBOARD_AUTOMATION_CHOICES_MAX,
   DASHBOARD_AUTOMATION_DAYS_MAX,
+  DASHBOARD_AUTOMATION_LOOP_MAX,
+  DASHBOARD_AUTOMATION_SHARES_MAX,
+  DASHBOARD_CAP_EMAILS_MAX,
+  DASHBOARD_SWEEP_CHUNK,
   DASHBOARD_AUTOMATION_DEPTH_MAX,
   DASHBOARD_AUTOMATION_FLOW_MAX_BYTES,
   DASHBOARD_AUTOMATION_STEPS_MAX,
@@ -40,6 +55,8 @@ const BYTES_PER_KILOBYTE: number = 1_000
 const BYTES_PER_MEGABYTE: number = 1_000_000
 
 const coded = (value: string): string => `\`${value}\``
+
+const shown = (value: unknown): string => JSON.stringify(value, null, 2)
 
 export const DOCS_EVENT_DATA_KB: number = DASHBOARD_EVENT_DATA_MAX_BYTES / BYTES_PER_KILOBYTE
 
@@ -160,7 +177,8 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
         docsList(
           'Publishing a draft also starts it. Publishing an active or a paused automation keeps its state.',
           '`automation_incomplete`: something blocks the publish. The message names the step and says what is missing.',
-          'A sender has to be on a verified domain, a template has to be published, and an audience or a webhook a step names has to exist.',
+          'A sender has to be on a verified domain, a template has to be published, and an audience, a webhook or a topic a step names has to exist.',
+          '`topic_missing`: a step names a topic that does not exist. This one is refused when the draft is saved, too.',
         ),
       ],
     },
@@ -272,6 +290,23 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
       ],
     },
     {
+      id: 'backfill',
+      title: 'Enter the people who already qualify',
+      blocks: [
+        docsText(
+          'A trigger starts runs from the moment you publish. For an automation that starts when a contact is added, changes, subscribes, unsubscribes or joins an audience, the people who already fit it can enter too: the members of its audience for `contact.joined`, every contact for `contact.created` and `contact.updated`, and the subscribed or the unsubscribed ones for the two others.',
+        ),
+        docsExample('automations.backfill'),
+        docsList(
+          'Each person goes through it as if the trigger had just fired for them: through the conditions of the trigger, the rule for entering again and `respectUnsubscribes`. A condition on the data of the event never holds, since there is no event.',
+          `It runs in the background, ${DASHBOARD_SWEEP_CHUNK} contacts a minute, and \`backfill\` on the automation says how many were looked at and how many entered. A run it starts has \`source: backfill\`.`,
+          'Calling it again while it runs changes nothing. Calling it after it ended looks at everyone again.',
+          'Pausing the automation holds it, and resuming goes on where it stopped.',
+          'Any other trigger answers `backfill_unsupported`: an event or an email has no people who already had it, and a schedule or a date already looks at its whole audience each time.',
+        ),
+      ],
+    },
+    {
       id: 'payments',
       title: 'Start a flow from a payment',
       blocks: [
@@ -304,7 +339,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
           [
             [
               coded(DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL),
-              'Sends an email to the person, or to the address in `to`. Written in the step, or built from a published template.',
+              'Sends an email to the person, or to the address in `to`. Written in the step as HTML, built from blocks with `design`, or taken from a published template. With `topicId`, only to a person who gets that topic.',
             ],
             [
               coded(DASHBOARD_AUTOMATION_STEP_KINDS.DELAY),
@@ -328,7 +363,15 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
             ],
             [
               coded(DASHBOARD_AUTOMATION_STEP_KINDS.SPLIT),
-              'Sends a share of people down `yes` and the rest down `no`. A person always lands on the same side.',
+              `Sends a share of people down \`yes\` and the rest down \`no\`, or, with \`shares\`, into one of up to ${DASHBOARD_AUTOMATION_SHARES_MAX} named shares. A person always lands in the same one.`,
+            ],
+            [
+              coded(DASHBOARD_AUTOMATION_STEP_KINDS.LOOP),
+              `Sends the run back to the earlier step in \`back\`, up to \`times\` times (${DASHBOARD_AUTOMATION_LOOP_MAX} at most), then on to \`next\`.`,
+            ],
+            [
+              coded(DASHBOARD_AUTOMATION_STEP_KINDS.ASK_AI),
+              'Asks a model with `prompt`, filled from the run, and saves the answer under `save` in the data of the run. With `choices` the answer is one of them.',
             ],
             [
               coded(DASHBOARD_AUTOMATION_STEP_KINDS.UPDATE_CONTACT),
@@ -358,7 +401,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
           ],
         ),
         docsText(
-          'Paths can meet again: two steps may name the same `next`. A flow cannot loop back to a step it has passed.',
+          'Paths can meet again: two steps may name the same `next`. To go back to a step a run has passed, use a `loop` step: any other way back is refused.',
         ),
       ],
     },
@@ -373,6 +416,60 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
         docsList(
           'The run says which way it went: the step answers `yes` with the name of the path, or `no` when none matched.',
           'A path needs a name of its own and at least one condition. `to` and `no` end the run when they are `null` or left out.',
+        ),
+      ],
+    },
+    {
+      id: 'shares',
+      title: 'Split into more than two',
+      blocks: [
+        docsText(
+          `A \`split\` with \`percent\` has two ways out. Give it \`shares\` in place of \`percent\`, \`yes\` and \`no\`, and it has as many as you name, up to ${DASHBOARD_AUTOMATION_SHARES_MAX}: each share has a \`name\`, a \`percent\` and \`to\`, the step that follows.`,
+        ),
+        docsCode(DOCS_JSON, shown(DASHBOARD_DOCS_SHARES_STEPS), 'steps'),
+        docsList(
+          'The shares add up to 100, and each name is used once.',
+          'A person always lands in the same share of a split, however often they go through it.',
+          'The run says which share it took: the step answers `yes`, with the name of the share in its `detail`.',
+        ),
+      ],
+    },
+    {
+      id: 'loops',
+      title: 'Loops',
+      blocks: [
+        docsText(
+          'A `loop` step sends the run back to an earlier step, `back`, and the run goes on from there. After it has gone back `times` times it goes on to `next` instead. This reminds a person every two days, three more times, until they pay:',
+        ),
+        docsCode(DOCS_JSON, shown(DASHBOARD_DOCS_LOOP_STEPS), 'steps'),
+        docsList(
+          'Every way from `back` to the loop has to pass a wait: a `delay`, a `wait_for_event`, or a `wait_until` for a time of day. A loop without one is refused, so it never sends a burst.',
+          '`back` has to lead to the loop. A step that does not is refused.',
+          'Each time round is a new email: it has its own idempotency key, a webhook step posts a new event, and a condition on an email reads the latest one.',
+          'The count starts again the next time the run reaches the loop, so a loop inside another loop works.',
+          'A test run goes round a loop once.',
+          'The run says how often it went back: the loop answers `yes`, with "Went back, pass 1 of 3." in its `detail`, and `no` once it goes on.',
+        ),
+      ],
+    },
+    {
+      id: 'ai',
+      title: 'Ask a model',
+      blocks: [
+        docsText(
+          'An `ask_ai` step sends `prompt` to a model, with its `{{name}}` slots filled from the run, and saves the answer under `save` in the data of the run. The steps after it use it as a slot, such as `{{team}}`, and a condition reads it as data. With `choices`, the model has to pick one of them, so a `branch` can follow it:',
+        ),
+        docsCode(DOCS_JSON, shown(DASHBOARD_DOCS_AI_STEPS), 'steps'),
+        docsList(
+          'The model sees the prompt and nothing else. Put in the slots it needs, and nothing you would not send to it.',
+          `A prompt holds up to ${DASHBOARD_AI_PROMPT_MAX} characters, and an answer is kept up to ${DASHBOARD_AI_ANSWER_MAX}. What goes into HTML is escaped, like any slot.`,
+          `With \`choices\` (two to ${DASHBOARD_AUTOMATION_CHOICES_MAX}), the answer is saved as the choice is written in the step. An answer that names none of them, or more than one, saves an empty value, which a branch sends down \`no\`.`,
+          'A slot of the prompt with no value fails that run with `missing_variable`, before the model is asked.',
+          'The model is asked by the schedule, within a minute, and never while an API request waits for its answer. A test run asks it at once.',
+          `A workspace asks the model ${DASHBOARD_AI_CALLS_PER_DAY} times a day at most. A run over that waits for the next day.`,
+          'A model that cannot be reached is asked again after 5, 15 and 60 minutes, and then the run fails.',
+          'The step needs the model the assistant uses. While none is connected, publishing is refused, and a published automation pauses itself with `model` until you resume it.',
+          '`model` picks the model: `standard`, the one the assistant uses, or `fast`, a smaller one that answers sooner, for short answers and choices. Without it, `standard`. On a server of your own with its own model address, both use that model.',
         ),
       ],
     },
@@ -419,6 +516,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
           `The operators are ${DOCS_CONDITION_OPERATORS}.`,
           'Text is compared without regard to capitals, and numbers and dates by their value.',
           'A value that is not there never matches, apart from `is_empty`.',
+          'A condition tests what the contact really holds. The fallback of a property is never taken for its value.',
           '`not: true` turns a test around.',
           'A `value` can hold `{{name}}` slots. In a wait for an event that is how the event is tied to the run: `{ "kind": "data", "field": "order_id", "operator": "equals", "value": "{{order_id}}" }`.',
         ),
@@ -438,19 +536,36 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
             ['`{{first_name}}`, `{{last_name}}`', 'The names of the contact, or the same names in the data.'],
             ['`{{email}}`', 'The address of the person.'],
             ['`{{unsubscribe_url}}`', 'The unsubscribe link of the contact.'],
-            ['A property of the contact', 'Its value, by its name.'],
+            [
+              'A property of the contact',
+              'Its value, by its name. A contact with no value, and an address that is no contact, get the fallback of the property.',
+            ],
             ['A value in the data of the event', 'Its value, by its name. It wins over a property.'],
             ['A name in `variables` of the step', 'What you wrote there, which can hold slots itself.'],
           ],
         ),
         docsList(
-          'A slot with no value fails that one run with `missing_variable`, so nobody gets an email with a hole in it.',
-          'With `template`, the step sends the published copy of a <templates>template</templates>. `variables` gives its values.',
+          'A slot that nothing fills fails that one run with `missing_variable`, so nobody gets an email with a hole in it. A <broadcasts>property</broadcasts> with a fallback never does.',
+          'With `template`, the step sends the published copy of a <templates>template</templates>. `variables` gives its values, and a default of the template comes before the fallback of a property.',
+          'The slots of an `update_contact`, a `send_event` and a `wait_until` step are filled the same way, fallbacks included.',
           'An email that is due outside the sending hours waits until they open.',
           'Every email a run sends is in <refEmails>the emails</refEmails>, with its status and events.',
         ),
         docsNote(
           'With `respectUnsubscribes` on, which is how an automation starts, an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link and count as marketing email. Switch it off for mail that always has to arrive, such as a receipt.',
+        ),
+        docsText(
+          'Give a send step a `topicId` to send its email on a <broadcasts>topic</broadcasts>. A person who does not get the topic is skipped at that step, and the run goes on with the step after it. The run says so: the step is `skipped`, with the reason in its `detail`.',
+        ),
+        docsText(
+          'Give a send step a `design` to build its email from blocks, the same blocks a template takes. Its HTML and plain text are made from the blocks each time the flow is saved, so what the step had in `html` and `text` is replaced. A step uses a template or a design of its own, not both. Images in it are copied like those of a template.',
+        ),
+        docsList(
+          'A contact who opted out of the topic, who never opted in to one that asks for it, or who unsubscribed from everything, does not get it.',
+          'A person who is no contact follows what the topic says for someone who never chose.',
+          'A topic that was deleted sends to nobody.',
+          'The email carries the unsubscribe link and the `List-Unsubscribe` headers of that topic, with `respectUnsubscribes` on or off, so one click takes the reader out of the topic and leaves them subscribed.',
+          'A step with `to`, and a test run, send without the check.',
         ),
       ],
     },
@@ -471,7 +586,35 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
             ['`window`', 'The sending hours: days of the week, and a time they open and close.'],
             ['`exitOn`', 'Events that take a person out of the automation the moment they arrive.'],
             ['`respectUnsubscribes`', 'Whether unsubscribed contacts are left alone.'],
+            [
+              '`frequencyCap`',
+              'How many emails one person may get in a stretch of time before a send step of this automation holds back. `null` for none.',
+            ],
+            [
+              '`timezoneProperty`',
+              "The contact property that holds each person's own time zone. `null` reads every time in `timezone`.",
+            ],
           ],
+        ),
+        docsCode(DOCS_JSON, shown(DASHBOARD_DOCS_CAP_SETTINGS), 'settings'),
+        docsText(
+          'A frequency cap counts the emails a person got in the last `within` `unit`s: the ones this automation sent them with `scope: automation`, the ones every automation of the workspace sent them with `scope: workspace`, or every email the workspace sent them, broadcasts and single emails too, with `scope: all`. A send step that would go over it skips its email with `action: skip`, and the run goes on, or holds the run until the person is under the cap again with `action: wait`.',
+        ),
+        docsList(
+          `A cap takes 1 to ${DASHBOARD_CAP_EMAILS_MAX} emails in up to ${DASHBOARD_AUTOMATION_DAYS_MAX} days.`,
+          'Only emails to the person of a run count, and only real ones: an email to another address in `to`, a test run and a test email do not.',
+          'Broadcasts and single emails count only with `scope: all`, from the moment an automation with such a cap is published: the ones sent before that are not counted. A single email scheduled for later does not count.',
+          'Two emails due in the same moment for the same person can both go out.',
+        ),
+        docsText(
+          "With `timezoneProperty`, the sending hours and the times and dates of `wait_until` are read in the time zone the person's contact holds in that property, such as `Europe/Paris`, or in the data of the run under the same name. A person with no zone, or one that is not a time zone, uses `timezone`.",
+        ),
+        docsText(
+          'A schedule or date trigger reads it too. The automation looks at its audience when the earliest time zone of the world reaches the time, and each person enters with a run that waits for that time on the same day in their own zone: a weekly letter at 09:00 on Monday reaches Tokyo at 09:00 in Tokyo and New York at 09:00 in New York. While it waits, the run is `waiting` and its `wakeAt` is the time it starts.',
+        ),
+        docsList(
+          'A person whose time comes after the next look at the audience enters at that next look instead, so that a daily schedule gives everyone one run a day, also in the last time zones.',
+          'A contact without a zone starts at the time in `timezone`.',
         ),
       ],
     },
@@ -484,10 +627,10 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
         ),
         docsExample('automations.pause'),
         docsText(
-          'An automation also pauses itself, and holds its runs, when something it depends on stops working: a sender whose domain is no longer verified, a template that is gone, an audience or a webhook that was deleted. It does the same on a plan that stops at its limits, once the emails of the month are used up. `pausedReason` and `pausedDetail` say which. Fix it and resume, and everybody goes on from where they stopped.',
+          'An automation also pauses itself, and holds its runs, when something it depends on stops working: a sender whose domain is no longer verified, a template that is gone, an audience or a webhook that was deleted, or no model for an AI step. It does the same on a plan that stops at its limits, once the emails of the month are used up. `pausedReason` and `pausedDetail` say which. Fix it and resume, and everybody goes on from where they stopped.',
         ),
         docsText(
-          'A test walks the copy you are editing, now, for one address. Its emails are really sent, with "[Test]" before the subject. Waits are skipped, a wait for an event takes its `no` path, and steps that change contacts or call webhooks are skipped. Nothing is counted.',
+          'A test walks the copy you are editing, now, for one address. Its emails are really sent, with "[Test]" before the subject. Waits are skipped, a wait for an event takes its `no` path, a loop goes round once, an AI step asks the model, and steps that change contacts or call webhooks are skipped. Nothing is counted.',
         ),
         docsExample('automations.test'),
       ],
@@ -564,6 +707,25 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
       ],
     },
     {
+      id: 'versions',
+      title: 'Versions',
+      blocks: [
+        docsText(
+          'Each publish makes a new version, and every version is kept: a run follows the version it entered on until it ends. The list says which version runs now, and keeps what started a run in it and its rules.',
+        ),
+        docsExample('automations.versions'),
+        docsText('One version has its steps as well.'),
+        docsExample('automations.version'),
+        docsText(
+          'Restoring copies a version into the copy you edit: its steps, and its trigger and rules when the version kept them. What runs stays as it is until you publish again, which makes it the next version.',
+        ),
+        docsExample('automations.restore'),
+        docsText(
+          'In the dashboard, Version history draws each version as its flow and compares it with the copy you edit, or with another version: the steps only one of them has, and the ones that differ.',
+        ),
+      ],
+    },
+    {
       id: 'define',
       title: 'Define an event',
       blocks: [
@@ -598,6 +760,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
         docsList(
           `An automation takes up to ${DASHBOARD_AUTOMATION_STEPS_MAX} steps, and ${DOCS_FLOW_MB} MB in all. Keep long emails in templates.`,
           `A wait is at most ${DASHBOARD_AUTOMATION_DAYS_MAX} days.`,
+          `A split takes ${DASHBOARD_AUTOMATION_SHARES_MAX} shares, a loop goes back ${DASHBOARD_AUTOMATION_LOOP_MAX} times, and an AI step takes ${DASHBOARD_AUTOMATION_CHOICES_MAX} choices at most.`,
           `The first step of a run is done while the event is answered. After that a schedule moves runs along once a minute, ${DASHBOARD_RUNS_PER_TICK} at a time, so a step can start up to a minute after it is due.`,
           `Automations can start each other through the mail they send. Such a chain stops after ${DASHBOARD_AUTOMATION_DEPTH_MAX} links.`,
         ),

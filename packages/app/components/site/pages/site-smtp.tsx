@@ -8,7 +8,12 @@ import { SitePage } from '@/components/site/site-page'
 import { SiteSamples } from '@/components/site/site-samples'
 import { docsPagePath } from '@/constants/docs-nav'
 import { SITE_STEPS_REVERSED_CLASS } from '@/constants/site'
-import { SITE_SMTP_API_PATH, SITE_SMTP_QUESTIONS, SITE_SMTP_WAYS } from '@/constants/site-smtp'
+import {
+  SITE_SMTP_API_PATH,
+  SITE_SMTP_QUESTIONS,
+  SITE_SMTP_SETUP_PATH,
+  SITE_SMTP_WAYS,
+} from '@/constants/site-smtp'
 import { PaperPlaneTilt } from '@phosphor-icons/react'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
@@ -19,7 +24,6 @@ export function SiteSmtp() {
   return (
     <SitePage tone={FEATURE_TONES.BLUE}>
       <SiteHero
-        soon
         lead={m['site.smtp.heroLead']()}
         rest={m['site.smtp.heroRest']({ product: PRODUCT_NAME })}
         docs={docsPagePath('sending')}
@@ -34,6 +38,7 @@ export function SiteSmtp() {
           <div className="mt-8 flex flex-wrap gap-x-8 gap-y-3">
             <MoreLink to={SITE_SMTP_API_PATH}>{m['site.smtp.linkApi']()}</MoreLink>
             <MoreLink to={docsPagePath('sending')}>{m['site.smtp.linkDocs']()}</MoreLink>
+            <MoreLink to={SITE_SMTP_SETUP_PATH}>{m['site.smtp.linkSetup']()}</MoreLink>
           </div>
         </SiteIntro>
         <div className={SITE_STEPS_REVERSED_CLASS}>

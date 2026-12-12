@@ -4,6 +4,7 @@ import { DocsSceneSubmit } from '@/components/docs/docs-scene-submit'
 import { DocsSceneWindow } from '@/components/docs/docs-scene-window'
 import { DocsWalkthroughMark } from '@/components/docs/docs-walkthrough-mark'
 import { DOCS_SCENE_MARKS, DOCS_WALKTHROUGH_BLOCK_MARK_CLASS } from '@/constants/docs-scenes'
+import { createFieldValue } from '@/lib/dashboard-create'
 import type { DocsSceneCreateProps } from '@/types/interfaces/docs'
 
 export function DocsSceneCreate({
@@ -14,6 +15,8 @@ export function DocsSceneCreate({
   fields,
   values,
   page,
+  moreOpen,
+  fieldMark,
   mark,
   step,
 }: DocsSceneCreateProps) {
@@ -41,10 +44,25 @@ export function DocsSceneCreate({
         >
           <DashboardCreateFields
             fields={fields}
-            valueOf={(field) => values[field.id] ?? field.initial ?? field.options?.[0]?.value ?? ''}
+            valueOf={(field) => createFieldValue(field, values)}
             filesOf={() => []}
             onChange={() => undefined}
             onFiles={() => undefined}
+            moreOpen={moreOpen}
+            wrapField={(field, row) =>
+              fieldMark && field.demo === fieldMark ? (
+                <DocsWalkthroughMark
+                  id={fieldMark}
+                  mark={mark}
+                  step={step}
+                  className={DOCS_WALKTHROUGH_BLOCK_MARK_CLASS}
+                >
+                  {row}
+                </DocsWalkthroughMark>
+              ) : (
+                row
+              )
+            }
           />
         </DocsWalkthroughMark>
       </DocsSceneDialog>

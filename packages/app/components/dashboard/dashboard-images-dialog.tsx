@@ -1,7 +1,3 @@
-import { DashboardPager } from '@/components/dashboard/dashboard-pager'
-import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
-import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
-import { dashboardActionsColumn } from '@/constants/dashboard-columns'
 import {
   DASHBOARD_IMAGE_COLUMNS,
   DASHBOARD_IMAGE_REMOVE,
@@ -33,23 +29,6 @@ import {
   dashboardImageActions,
   dashboardUploadActions,
 } from '@/constants/dashboard-images'
-import { DASHBOARD_LIVE_MS, DASHBOARD_RETRY_LABEL } from '@/constants/dashboard-live'
-import { useDashboardImageUpload } from '@/hooks/use-dashboard-image-upload'
-import { useDashboardList } from '@/hooks/use-dashboard-list'
-import { imageItemOf } from '@/lib/dashboard-images'
-import { dashboardFailed } from '@/lib/dashboard-toasts'
-import type {
-  DashboardImageItem,
-  DashboardImagesDialogProps,
-} from '@/types/interfaces/dashboard-images'
-import { ArrowClockwise, CursorClick, Trash, UploadSimple } from '@phosphor-icons/react'
-import {
-  DASHBOARD_IMAGE_ORIGINS,
-  DASHBOARD_IMAGE_STATUSES,
-} from '@repo/api/constants/dashboard-images'
-import { useDashboard } from '@repo/client/providers/dashboard-provider'
-import { Button } from '@repo/ui/components/button'
-import { DataTable } from '@repo/ui/components/data-table'
 import {
   Dialog,
   DialogClose,
@@ -58,16 +37,37 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@repo/ui/components/dialog'
-import { ImagePicker } from '@repo/ui/components/image-picker'
-import { SearchField } from '@repo/ui/components/search-field'
-import { toast } from '@repo/ui/lib/toast'
+import type {
+  DashboardImageItem,
+  DashboardImagesDialogProps,
+} from '@/types/interfaces/dashboard-images'
+import {
+  DASHBOARD_IMAGE_ORIGINS,
+  DASHBOARD_IMAGE_STATUSES,
+} from '@repo/api/constants/dashboard-images'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ArrowClockwise, CursorClick, Trash, UploadSimple } from '@phosphor-icons/react'
+import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
+import { DASHBOARD_LIVE_MS, DASHBOARD_RETRY_LABEL } from '@/constants/dashboard-live'
+import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
+import { useDashboardImageUpload } from '@/hooks/use-dashboard-image-upload'
+import { useDashboardDialogList } from '@/hooks/use-dashboard-dialog-list'
+import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { DashboardPager } from '@/components/dashboard/dashboard-pager'
+import { dashboardActionsColumn } from '@/constants/dashboard-columns'
+import { SearchField } from '@repo/ui/components/search-field'
+import { ImagePicker } from '@repo/ui/components/image-picker'
+import { DataTable } from '@repo/ui/components/data-table'
+import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { imageItemOf } from '@/lib/dashboard-images'
+import { Button } from '@repo/ui/components/button'
+import { toast } from '@repo/ui/lib/toast'
 import { useState } from 'react'
 
 export function DashboardImagesDialog({ open, onOpenChange, onPick }: DashboardImagesDialogProps) {
   const api = useDashboard()
   const queryClient = useQueryClient()
-  const rows = useDashboardList()
+  const rows = useDashboardDialogList()
   const [removing, setRemoving] = useState<DashboardImageItem | null>(null)
   const list = useQuery(
     api.images.list.queryOptions(

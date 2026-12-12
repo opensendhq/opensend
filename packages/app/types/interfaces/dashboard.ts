@@ -3,8 +3,11 @@ import type {
   DashboardScreen,
   DashboardSettingsTab,
 } from '@/types/types/dashboard'
+import type { DashboardApiInboundFile } from '@/types/types/dashboard-api'
 import type { Icon } from '@phosphor-icons/react'
+import type { DashboardInboundFileState } from '@repo/api/types/types/dashboard-inbound'
 import type { BadgeProps } from '@repo/ui/types/interfaces/ui'
+import type { DataColumn } from '@repo/ui/types/types/ui'
 import type { ComponentType } from 'react'
 
 export interface DashboardPanels {
@@ -85,6 +88,28 @@ export interface DashboardReceivedRow {
   to: string
   subject: string
   received: string
+}
+
+export interface DashboardReceivedFile {
+  id: string
+  name: string
+  type: string
+  size: string
+  state: DashboardInboundFileState
+}
+
+export interface DashboardReceivedFilesProps {
+  emailId: string
+  files: DashboardApiInboundFile[] | undefined
+  loading: boolean
+}
+
+export interface DashboardReceivedFilesTableProps {
+  files: DashboardReceivedFile[] | undefined
+  loading: boolean
+  asking: string | null
+  onDownload: (file: DashboardReceivedFile) => void
+  columns?: DataColumn<DashboardReceivedFile>[]
 }
 
 export interface DashboardRecord {

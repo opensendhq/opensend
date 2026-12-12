@@ -1,5 +1,6 @@
 import {
   DASHBOARD_EMAIL_LOOKS,
+  DASHBOARD_LIST_LIMIT,
   DASHBOARD_LOADING_TITLE,
   DASHBOARD_PAGE_STACK_CLASS,
 } from '@/constants/dashboard-live'
@@ -30,6 +31,7 @@ import {
   DASHBOARD_EMAIL_DESCRIPTION,
   DASHBOARD_EMAIL_EYEBROW,
   DASHBOARD_EMAIL_RESCHEDULE,
+  DASHBOARD_EMAIL_UNSENT_TITLE,
 } from '@/constants/dashboard-mail-copy'
 import { DASHBOARD_EMAIL_STATUSES, DASHBOARD_MODES } from '@repo/api/constants/dashboard-sets'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -42,7 +44,7 @@ import {
 } from '@/constants/dashboard'
 import { emailDetailsOf, emailEventsOf } from '@/lib/dashboard-rows'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
-import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { dashboardFailed, emailQueued } from '@/lib/dashboard-toasts'
 import { dashboardMoment } from '@/lib/dashboard-format'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Button } from '@repo/ui/components/button'
@@ -62,20 +64,26 @@ export function DashboardEmail() {
       { refetchInterval: (query) => emailPace(query.state.data?.status) },
     ),
   )
+  const topics = useQuery(
+    api.topics.list.queryOptions(
+      { limit: DASHBOARD_LIST_LIMIT },
+      { enabled: Boolean(email.data?.topicId) },
+    ),
+  )
   const again = useMutation(
     api.emails.send.mutationOptions({
       onSuccess: (sent) => {
         void queryClient.invalidateQueries(api.emails.pathFilter())
         void queryClient.invalidateQueries(api.workspace.pathFilter())
-        toast.success('Email queued', {
-          description:
-            email.data && email.data.attachments.length > 0
-              ? `A new copy goes to ${sent.to.join(', ')}, without the attachments.`
-              : `A new copy goes to ${sent.to.join(', ')}.`,
-        })
+        emailQueued(
+          sent,
+          email.data && email.data.attachments.length > 0
+            ? `A new copy goes to ${sent.to.join(', ')}, without the attachments.`
+            : `A new copy goes to ${sent.to.join(', ')}.`,
+        )
         void navigate(dashboardPath(DASHBOARD_SCREENS.EMAIL, sent.id), { viewTransition: true })
       },
-      onError: dashboardFailed('Email not sent'),
+      onError: dashboardFailed(DASHBOARD_EMAIL_UNSENT_TITLE),
     }),
   )
   const logged = useQuery(api.logs.list.queryOptions({ resourceId: id, limit: 1 }))
@@ -129,7 +137,9 @@ export function DashboardEmail() {
           {data?.subject ?? DASHBOARD_LOADING_TITLE}
           {look ? <Badge variant={look.badge}>{look.label}</Badge> : null}
           {data?.mode === DASHBOARD_MODES.TEST ? (
-            <Badge variant="neutral">{DASHBOARD_TEST_EMAIL_LABEL}</Badge>
+            <Badge variant="neutral" data-demo="test-email">
+              {DASHBOARD_TEST_EMAIL_LABEL}
+            </Badge>
           ) : null}
         </span>
       }
@@ -201,6 +211,7 @@ export function DashboardEmail() {
                   text: data.text ?? undefined,
                   headers: Object.keys(data.headers).length > 0 ? data.headers : undefined,
                   tags: Object.keys(data.tags).length > 0 ? data.tags : undefined,
+                  topicId: data.topicId ?? undefined,
                 })
               }}
             >
@@ -212,7 +223,10 @@ export function DashboardEmail() {
       }
     >
       <div className={DASHBOARD_PAGE_STACK_CLASS}>
-        <DashboardFactsCard items={data ? emailDetailsOf(data) : []} />
+        <DashboardFactsCard
+          data-demo="email-facts"
+          items={data ? emailDetailsOf(data, topics.isError ? [] : topics.data?.data) : []}
+        />
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
           <DashboardMessageTabs
             subject={data?.subject ?? ''}

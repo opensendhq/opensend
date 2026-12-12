@@ -28,11 +28,11 @@ import {
   DASHBOARD_RESEND_SPACE,
   DASHBOARD_RESEND_TAGS_MESSAGE,
   DASHBOARD_RESEND_TIME_UNITS,
-  DASHBOARD_RESEND_TOPIC_MESSAGE,
 } from '#api/constants/dashboard-resend'
 import {
   DASHBOARD_BATCH_VALIDATIONS,
   DASHBOARD_HTTP_METHODS,
+  DASHBOARD_IMPORT_RESOURCES,
   DASHBOARD_OBJECTS,
 } from '#api/constants/dashboard-sets'
 import { emailLetterInput } from '#api/lib/dashboard/email-input'
@@ -183,10 +183,17 @@ const wireOf = (raw: unknown): DashboardResendEmail => {
   return wire
 }
 
-const letterOf = (wire: DashboardResendEmail): Record<string, unknown> => {
-  if ((wire.topic_id ?? wire.topicId) !== undefined) {
-    throw resendFault(DASHBOARD_RESEND_ERRORS.INVALID_PARAMETER, DASHBOARD_RESEND_TOPIC_MESSAGE)
-  }
+const topicOf = async (
+  request: DashboardResendRequest,
+  wire: DashboardResendEmail,
+): Promise<unknown> => {
+  const given = resendGiven(wire.topic_id ?? wire.topicId)
+  return typeof given === 'string'
+    ? request.local(DASHBOARD_IMPORT_RESOURCES.TOPICS, given)
+    : given
+}
+
+const letterOf = (wire: DashboardResendEmail, topicId: unknown): Record<string, unknown> => {
   const reply = resendGiven(wire.reply_to ?? wire.replyTo)
   const replies: unknown[] = Array.isArray(reply) ? reply : reply === undefined ? [] : [reply]
   if (replies.length > 1) {
@@ -207,20 +214,25 @@ const letterOf = (wire: DashboardResendEmail): Record<string, unknown> => {
     template: template
       ? resendFilled({ id: template.id, variables: template.variables ?? undefined })
       : undefined,
+    topicId,
   })
 }
 
 const sendInputOf = async (request: DashboardResendRequest): Promise<Record<string, unknown>> => {
   const wire = wireOf(request.body)
   return resendFilled({
-    ...letterOf(wire),
+    ...letterOf(wire, await topicOf(request, wire)),
     attachments: filesOf(wire.attachments),
     scheduledAt: resendMoment(wire.scheduled_at ?? wire.scheduledAt, request.now),
     idempotencyKey: await resendIdempotency(request.headers),
   })
 }
 
-const batchEntryOf = (raw: unknown, index: number): DashboardResendBatchEntry => {
+const batchEntryOf = async (
+  request: DashboardResendRequest,
+  raw: unknown,
+  index: number,
+): Promise<DashboardResendBatchEntry> => {
   try {
     const wire = wireOf(raw)
     if (
@@ -232,7 +244,7 @@ const batchEntryOf = (raw: unknown, index: number): DashboardResendBatchEntry =>
         DASHBOARD_RESEND_BATCH_FIELD_MESSAGE,
       )
     }
-    const letter = letterOf(wire)
+    const letter = letterOf(wire, await topicOf(request, wire))
     const checked = emailLetterInput.safeParse(letter)
     const [problem] = checked.success ? [] : checked.error.issues
     return problem
@@ -265,7 +277,9 @@ const batchAnswer = async (
     request.headers.get(DASHBOARD_RESEND_BATCH_HEADER)?.trim().toLowerCase() ===
     DASHBOARD_RESEND_BATCH_MODES.PERMISSIVE
   const idempotencyKey = await resendIdempotency(request.headers)
-  const entries = body.map((raw: unknown, index: number) => batchEntryOf(raw, index))
+  const entries = await Promise.all(
+    body.map((raw: unknown, index: number) => batchEntryOf(request, raw, index)),
+  )
   const wrong = entries.filter((entry) => entry.letter === null)
   const [first] = wrong
   if (first && !permissive) {
@@ -290,7 +304,7 @@ const batchAnswer = async (
     }),
   )
   for (const item of sent.data) {
-    if (item.error) {
+    if (item.error && item.id === null) {
       errors.push({
         index: good[item.index]?.index ?? item.index,
         message: resendWords(item.error.message),
@@ -317,6 +331,7 @@ const itemOf = (email: z.output<typeof emailSummaryView>): DashboardResendEmailI
   cc: email.cc.length > 0 ? email.cc : null,
   reply_to: email.replyTo ? [email.replyTo] : null,
   last_event: DASHBOARD_RESEND_LAST_EVENTS[email.status],
+  topic_id: email.topicId,
   scheduled_at: email.scheduledAt,
 })
 

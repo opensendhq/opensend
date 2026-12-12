@@ -13,9 +13,10 @@ export function DashboardFilterSelect({
   value,
   onValueChange,
   options,
+  custom,
 }: DashboardFilterSelectProps) {
   return (
-    <Select value={value} onValueChange={onValueChange}>
+    <Select value={value} onValueChange={onValueChange} custom={custom}>
       <SelectTrigger aria-label={label} width={CONTROL_TRIGGER_WIDTHS.FILTER}>
         <SelectValue>{options.find((option) => option.value === value)?.label}</SelectValue>
       </SelectTrigger>

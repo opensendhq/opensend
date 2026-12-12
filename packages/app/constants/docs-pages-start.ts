@@ -18,6 +18,10 @@ import {
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
 import { DASHBOARD_TEAM_INVITE, DASHBOARD_TEAM_SEE_PLANS } from '@/constants/dashboard-list-copy'
+import {
+  DASHBOARD_API_KEY_REVOKE,
+  DASHBOARD_API_KEY_REVOKE_ACTION,
+} from '@/constants/dashboard-api-key-copy'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { PRODUCT_KEY_PREFIX, PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { DASHBOARD_BACKUP_CODE_COUNT } from '@repo/api/constants/dashboard-two-factor'
@@ -315,6 +319,25 @@ export const DOCS_PAGE_AUTHENTICATION: DocsPage = {
           'Revoke a key the moment it may have leaked. It stops working at once.',
           'A key lasts until you revoke it. The one exception is the key of a program that signed in with your two-factor code: it ends after one hour, and the list no longer shows it.',
           'The <refLogs>logs</refLogs> list every request a key made, so you can see what a key was used for.',
+        ),
+        docsText('In the dashboard a key is revoked from its row. Choose a step to see its screen.'),
+        docsWalkthrough(
+          'Revoke an API key in the dashboard',
+          FEATURE_TONES.AMBER,
+          {
+            id: 'find',
+            title: 'Find the key',
+            text: `Open API keys in the sidebar. Open the menu at the end of the key's row and choose ${DASHBOARD_API_KEY_REVOKE}.`,
+            scene: DOCS_SCENES.API_KEY_LIST,
+            mark: DOCS_SCENE_MARKS.API_KEY_LIST,
+          },
+          {
+            id: 'revoke',
+            title: 'Revoke it',
+            text: `Press ${DASHBOARD_API_KEY_REVOKE_ACTION}. Every request that uses the key is refused from then on, and it cannot be undone.`,
+            scene: DOCS_SCENES.API_KEY_REVOKE,
+            mark: DOCS_SCENE_MARKS.REVOKE_KEY,
+          },
         ),
         docsExample('apiKeys.remove'),
       ],

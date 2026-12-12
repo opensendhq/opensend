@@ -5,10 +5,27 @@ import {
 } from '@/lib/site-changelog'
 import { SITE_CHANGELOG_TRACK_DETAILS } from '@/constants/site-changelog'
 import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
-import type { SiteMetaExtra } from '@/types/interfaces/site-meta'
+import type { SiteMetaExtra, SiteSoftwareEntry } from '@/types/interfaces/site-meta'
+import type { SiteChangelogTrack } from '@/types/types/site-changelog'
 import { siteCommandLine, siteSourceCode } from '@/lib/site-data'
 import { SITE_FEEDS } from '@repo/ui/constants/urls'
+import {
+  SITE_META_PYTHON_LANGUAGE,
+  SITE_META_PYTHON_RUNTIMES,
+  SITE_META_RUBY_LANGUAGE,
+  SITE_META_RUBY_RUNTIMES,
+} from '@/constants/site-meta'
 import { BLOG_FEED_TYPE } from '@/constants/blog'
+
+const sourceOf = (track: SiteChangelogTrack, software: SiteSoftwareEntry): SiteSoftwareEntry => {
+  if (track === SITE_CHANGELOG_TRACKS.PYTHON) {
+    return { ...software, language: SITE_META_PYTHON_LANGUAGE, runtimes: SITE_META_PYTHON_RUNTIMES }
+  }
+  if (track === SITE_CHANGELOG_TRACKS.RUBY) {
+    return { ...software, language: SITE_META_RUBY_LANGUAGE, runtimes: SITE_META_RUBY_RUNTIMES }
+  }
+  return software
+}
 
 export const siteChangelogMeta = (pathname: string): SiteMetaExtra => {
   const track = siteChangelogTrackOf(pathname)
@@ -40,7 +57,11 @@ export const siteChangelogMeta = (pathname: string): SiteMetaExtra => {
         ]
       : [],
     data: software
-      ? [track === SITE_CHANGELOG_TRACKS.SDK ? siteSourceCode(software) : siteCommandLine(software)]
+      ? [
+          track === SITE_CHANGELOG_TRACKS.CLI
+            ? siteCommandLine(software)
+            : siteSourceCode(sourceOf(track, software)),
+        ]
       : [],
   }
 }

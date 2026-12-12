@@ -1,0 +1,222 @@
+import {
+  DASHBOARD_PROFILE_EMAIL_CHANGED_TITLE,
+  DASHBOARD_PROFILE_EMAIL_CODE,
+  DASHBOARD_PROFILE_EMAIL_CODE_MISSING,
+  DASHBOARD_PROFILE_EMAIL_CONFIRM,
+  DASHBOARD_PROFILE_EMAIL_DESCRIPTION,
+  DASHBOARD_PROFILE_EMAIL_FAILED,
+  DASHBOARD_PROFILE_EMAIL_FRAME,
+  DASHBOARD_PROFILE_EMAIL_MISSING,
+  DASHBOARD_PROFILE_EMAIL_NEW,
+  DASHBOARD_PROFILE_EMAIL_OTHER,
+  DASHBOARD_PROFILE_EMAIL_SECOND_STEP,
+  DASHBOARD_PROFILE_EMAIL_SECOND_STEP_HINT,
+  DASHBOARD_PROFILE_EMAIL_SEND,
+  DASHBOARD_PROFILE_EMAIL_TITLE,
+  dashboardProfileEmailChanged,
+  dashboardProfileEmailSent,
+} from '@/constants/dashboard-profile'
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@repo/ui/components/dialog'
+import type { DashboardProfileEmailDialogProps } from '@/types/interfaces/dashboard-live'
+import { DASHBOARD_EMAIL_CODE_DIGITS } from '@repo/api/constants/dashboard-account'
+import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useResetOnOpen } from '@repo/ui/hooks/use-reset-on-open'
+import { shownMessage } from '@repo/client/lib/shown-error'
+import { Button } from '@repo/ui/components/button'
+import { Input } from '@repo/ui/components/input'
+import { Field } from '@repo/ui/components/field'
+import { toast } from '@repo/ui/lib/toast'
+import { useId, useState } from 'react'
+
+export function DashboardProfileEmailDialog({
+  open,
+  onOpenChange,
+  current,
+  secondStep,
+}: DashboardProfileEmailDialogProps) {
+  const api = useDashboard()
+  const queryClient = useQueryClient()
+  const addressId = useId()
+  const secondId = useId()
+  const codeId = useId()
+  const problemId = useId()
+  const [address, setAddress] = useState('')
+  const [second, setSecond] = useState('')
+  const [code, setCode] = useState('')
+  const [sentTo, setSentTo] = useState('')
+  const [problem, setProblem] = useState('')
+
+  useResetOnOpen(open, () => {
+    setAddress('')
+    setSecond('')
+    setCode('')
+    setSentTo('')
+    setProblem('')
+  })
+
+  const failed = (error: unknown) =>
+    setProblem(shownMessage(error, () => DASHBOARD_PROFILE_EMAIL_FAILED))
+
+  const ask = useMutation(
+    api.account.edit.mutationOptions({
+      onSuccess: (answer) => {
+        setSentTo(answer.email)
+        setProblem('')
+      },
+      onError: failed,
+    }),
+  )
+
+  const confirm = useMutation(
+    api.account.verify.mutationOptions({
+      onSuccess: (account) => {
+        queryClient.setQueryData(api.account.get.queryKey({}), account)
+        void queryClient.invalidateQueries(api.workspace.get.pathFilter())
+        void queryClient.invalidateQueries(api.members.list.pathFilter())
+        onOpenChange(false)
+        toast.success(DASHBOARD_PROFILE_EMAIL_CHANGED_TITLE, {
+          description: dashboardProfileEmailChanged(account.user?.email ?? sentTo),
+        })
+      },
+      onError: failed,
+    }),
+  )
+
+  const busy = ask.isPending || confirm.isPending
+
+  const submit = () => {
+    if (busy) return
+    if (sentTo) {
+      if (code.trim() === '') return setProblem(DASHBOARD_PROFILE_EMAIL_CODE_MISSING)
+      confirm.mutate({ email: sentTo, code: code.trim() })
+      return
+    }
+    if (address.trim() === '') return setProblem(DASHBOARD_PROFILE_EMAIL_MISSING)
+    ask.mutate({
+      email: address.trim(),
+      ...(secondStep ? { twoFactorCode: second.trim() } : {}),
+    })
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        frameTitle={DASHBOARD_PROFILE_EMAIL_FRAME}
+        onFormSubmit={submit}
+        frameActions={
+          <>
+            {sentTo ? (
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={busy}
+                onClick={() => {
+                  setSentTo('')
+                  setCode('')
+                  setProblem('')
+                }}
+              >
+                {DASHBOARD_PROFILE_EMAIL_OTHER}
+              </Button>
+            ) : (
+              <DialogClose asChild>
+                <Button type="button" variant="ghost">
+                  Cancel
+                </Button>
+              </DialogClose>
+            )}
+            <Button type="submit" defaultAction isLoading={busy} data-demo="email-change-submit">
+              {sentTo ? DASHBOARD_PROFILE_EMAIL_CONFIRM : DASHBOARD_PROFILE_EMAIL_SEND}
+            </Button>
+          </>
+        }
+      >
+        <DialogHeader>
+          <DialogTitle>{DASHBOARD_PROFILE_EMAIL_TITLE}</DialogTitle>
+          <DialogDescription>
+            {sentTo ? dashboardProfileEmailSent(sentTo) : DASHBOARD_PROFILE_EMAIL_DESCRIPTION}
+          </DialogDescription>
+        </DialogHeader>
+        {sentTo ? (
+          <Field
+            label={DASHBOARD_PROFILE_EMAIL_CODE}
+            htmlFor={codeId}
+            error={problem}
+            errorId={problemId}
+            collapseError
+          >
+            <Input
+              id={codeId}
+              value={code}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={DASHBOARD_EMAIL_CODE_DIGITS}
+              autoFocus
+              aria-invalid={problem ? true : undefined}
+              aria-describedby={problemId}
+              onChange={(event) => {
+                setCode(event.target.value)
+                setProblem('')
+              }}
+            />
+          </Field>
+        ) : (
+          <div className="flex flex-col gap-3">
+            <Field
+              label={DASHBOARD_PROFILE_EMAIL_NEW}
+              htmlFor={addressId}
+              error={secondStep ? '' : problem}
+              errorId={problemId}
+              collapseError
+            >
+              <Input
+                id={addressId}
+                type="email"
+                value={address}
+                placeholder={current}
+                autoComplete="email"
+                autoFocus
+                aria-invalid={!secondStep && problem ? true : undefined}
+                aria-describedby={problemId}
+                onChange={(event) => {
+                  setAddress(event.target.value)
+                  setProblem('')
+                }}
+              />
+            </Field>
+            {secondStep ? (
+              <Field
+                label={DASHBOARD_PROFILE_EMAIL_SECOND_STEP}
+                hint={DASHBOARD_PROFILE_EMAIL_SECOND_STEP_HINT}
+                htmlFor={secondId}
+                error={problem}
+                errorId={problemId}
+                collapseError
+              >
+                <Input
+                  id={secondId}
+                  value={second}
+                  autoComplete="one-time-code"
+                  aria-invalid={problem ? true : undefined}
+                  aria-describedby={problemId}
+                  onChange={(event) => {
+                    setSecond(event.target.value)
+                    setProblem('')
+                  }}
+                />
+              </Field>
+            ) : null}
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}

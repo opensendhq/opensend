@@ -1,4 +1,9 @@
-import type { AdminNavIds, AdminSessionState, AdminSignInSteps } from '@/types/interfaces/admin'
+import type {
+  AdminNavGroups,
+  AdminNavIds,
+  AdminSessionState,
+  AdminSignInSteps,
+} from '@/types/interfaces/admin'
 import type { AdminHeaders, AdminKeyedMessages } from '@/types/types/admin'
 import { m } from '@repo/messages/paraglide/messages'
 
@@ -19,9 +24,17 @@ export const ADMIN_SIGN_IN_STEPS: AdminSignInSteps = {
 
 export const ADMIN_NAV_IDS: AdminNavIds = {
   OVERVIEW: 'overview',
+  USERS: 'users',
+  WORKSPACES: 'workspaces',
+  DOMAINS: 'domains',
+  VISITS: 'visits',
 }
 
-export const ADMIN_NAV_GROUP: string = 'admin'
+export const ADMIN_NAV_GROUPS: AdminNavGroups = {
+  MAIN: 'main',
+  ACCOUNTS: 'accounts',
+  ACTIVITY: 'activity',
+}
 
 export const ADMIN_SIGN_OUT_ACTION: string = 'sign-out'
 
@@ -43,6 +56,10 @@ export const ADMIN_KEYED_MESSAGES: AdminKeyedMessages = {
   'errors.admin.codeRefused': m['errors.admin.codeRefused'],
   'errors.admin.mailOff': m['errors.admin.mailOff'],
   'errors.admin.failed': m['errors.admin.failed'],
+  'errors.admin.missing': m['errors.admin.missing'],
+  'errors.admin.conflict': m['errors.admin.conflict'],
+  'errors.admin.taken': m['errors.admin.taken'],
+  'errors.admin.ownerTwoFactor': m['errors.admin.ownerTwoFactor'],
 }
 
 export const ADMIN_CONTENT_POLICY_FIXED: string[] = [

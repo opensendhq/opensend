@@ -323,6 +323,7 @@ const peoplePlaced = async (
           ? DASHBOARD_CONTACT_STATUSES.SUBSCRIBED
           : DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED,
         unsubscribedAt: contact.subscribed ? null : now,
+        unsubscribeReason: null,
         properties: {},
         audienceIds: [],
         topics: {},
@@ -372,7 +373,7 @@ const peoplePlaced = async (
   for (const row of rows) {
     if (row.status !== DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED || !here.has(row.email)) continue
     const held = await contactByEmail(run.store, workspaceId, row.email)
-    if (held) await unsubscribeContact(run.store, now, held)
+    if (held) await unsubscribeContact(run.store, now, held, null)
   }
   return taking.length < absent.length
 }
@@ -498,7 +499,7 @@ const propertiesStep: DashboardImportStep = async (run, cursor) => {
       if (fitted.problem) {
         warned(run, resource, contact.email, dashboardImportValueNote(fitted.problem))
       } else if (Object.keys(fitted.values).length > 0) {
-        await changeContact(run.store, run.ports.now(), held, { properties: fitted.values })
+        await changeContact(run.store, run.ports.now(), held, { properties: fitted.values }, null)
       }
     }
     reached = contact.id
@@ -558,7 +559,7 @@ const topicsStep: DashboardImportStep = async (run, cursor) => {
         if (topic && topic.defaultSubscription !== choice) chosen[topic.id] = choice
       }
       if (Object.keys(chosen).length > 0) {
-        await changeContact(run.store, run.ports.now(), held, { topics: chosen })
+        await changeContact(run.store, run.ports.now(), held, { topics: chosen }, null)
       }
     }
     reached = contact.id

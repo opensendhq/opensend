@@ -1,4 +1,5 @@
 import type { DashboardEnv } from '@repo/api/types/interfaces/dashboard'
+import type { SmtpLimits, SmtpRelay, SmtpSettings } from '#server/types/interfaces/smtp'
 import type { ServerHostFacts, ServerLogLevel, ServerSending } from '#server/types/types/server'
 
 export interface ServerEnvNames {
@@ -55,6 +56,7 @@ export interface ServerSettings {
   trustedProxies: string[]
   passed: DashboardEnv
   engineEnv: Record<string, string>
+  smtp: SmtpSettings | null
 }
 
 export interface ServerSettingsResult {
@@ -98,6 +100,7 @@ export interface ServerCommands {
   PASSWORD: 'password'
   TWO_FACTOR: 'two-factor'
   SETUP: 'setup'
+  RELAY: 'relay'
   HELP: 'help'
   VERSION: 'version'
 }
@@ -133,6 +136,7 @@ export interface EngineModule {
 export interface ServerParts {
   engine?: EngineModule | null
   log?: (entry: ServerLogEntry) => void
+  smtpLimits?: SmtpLimits
 }
 
 export interface RunningServer {
@@ -143,6 +147,7 @@ export interface RunningServer {
   migrations: string[]
   overruled: string[]
   setupCode: string | null
+  smtp: SmtpRelay | null
   runSchedule: () => Promise<void>
   stop: () => Promise<void>
 }

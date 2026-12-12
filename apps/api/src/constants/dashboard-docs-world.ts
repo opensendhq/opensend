@@ -1,4 +1,9 @@
 import { APP_PATHS } from '#api/constants/app-paths'
+import {
+  DASHBOARD_AUTOMATION_STEP_KINDS,
+  DASHBOARD_AUTOMATION_TRIGGER_KINDS,
+  DASHBOARD_SYSTEM_EVENTS,
+} from '#api/constants/dashboard-automations'
 import { DASHBOARD_IMAGE_SAMPLE_URL } from '#api/constants/dashboard-images'
 import { PRODUCT_API_URL, PRODUCT_SITE_URL } from '#api/constants/product-config'
 import type { DashboardEnv, DashboardInvoice } from '#api/types/interfaces/dashboard'
@@ -12,6 +17,10 @@ import type {
   DashboardDocsPlatformEvent,
 } from '#api/types/interfaces/dashboard-docs-world'
 import type { FakePlatformSuppression } from '#api/types/interfaces/fake-platform'
+import type {
+  DashboardAutomationStep,
+  DashboardAutomationTrigger,
+} from '#api/types/interfaces/dashboard-automations'
 
 export const DASHBOARD_DOCS_NOW: number = Date.UTC(2026, 10, 27, 9, 30, 0)
 
@@ -60,7 +69,11 @@ export const DASHBOARD_DOCS_NAME_SEPARATOR: string = '.'
 
 export const DASHBOARD_DOCS_KEY_STEP: string = 'apiKeys.create'
 
-export const DASHBOARD_DOCS_FREE_PLAN_CALLS: readonly string[] = ['workspace.close']
+export const DASHBOARD_DOCS_FREE_PLAN_CALLS: readonly string[] = ['workspace.close', 'account.remove']
+
+export const DASHBOARD_DOCS_ALONE_CALLS: readonly string[] = ['account.remove']
+
+export const DASHBOARD_DOCS_TWO_FACTOR_CODE: string = '123456'
 
 export const DASHBOARD_DOCS_OWN_SERVER_CALLS: readonly string[] = [
   'server.get',
@@ -123,6 +136,44 @@ export const DASHBOARD_DOCS_AUTOMATION: Record<string, unknown> = {
   name: 'Tell the CRM',
   trigger: { kind: 'manual' },
   steps: [{ id: 'tell_crm', kind: 'webhook', name: 'Tell the CRM', webhookId: 'wh_01' }],
+}
+
+export const DASHBOARD_DOCS_EVENT_TOPIC: Record<string, unknown> = {
+  name: 'Product news',
+  description: 'What is new, once a month.',
+}
+
+export const DASHBOARD_DOCS_EVENT_TOPIC_CHANGE: Record<string, unknown> = {
+  description: 'What is new, twice a month.',
+}
+
+export const DASHBOARD_DOCS_EVENT_CONTACT: Record<string, unknown> = {
+  email: 'katherine@example.com',
+  firstName: 'Katherine',
+  audienceIds: ['aud_01'],
+}
+
+export const DASHBOARD_DOCS_EVENT_CONTACT_CHANGE: Record<string, unknown> = {
+  lastName: 'Johnson',
+}
+
+export const DASHBOARD_DOCS_EVENT_DOMAIN: Record<string, unknown> = {
+  name: 'updates.example.com',
+}
+
+export const DASHBOARD_DOCS_EVENT_DOMAIN_CHANGE: Record<string, unknown> = {
+  clickTracking: true,
+}
+
+export const DASHBOARD_DOCS_EVENT_SUPPRESSION: Record<string, unknown> = {
+  email: 'grace@example.com',
+}
+
+export const DASHBOARD_DOCS_EVENT_SUPPRESSED: Record<string, unknown> = {
+  email: 'grace@example.com',
+  reason: 'manual',
+  detail: null,
+  addedAt: '2026-12-12T09:00:00.000Z',
 }
 
 export const DASHBOARD_DOCS_ENROLLMENT: Record<string, unknown> = {
@@ -207,6 +258,10 @@ export const DASHBOARD_DOCS_SUPPRESSIONS: Omit<FakePlatformSuppression, 'workspa
 
 export const DASHBOARD_DOCS_ROUTED_EVENT: string = 'email.routed'
 
+export const DASHBOARD_DOCS_ROUTED_FILE_URL: string = 'https://files.example.com/att_01'
+
+export const DASHBOARD_DOCS_ROUTED_FILE_SIZE: number = 41_213
+
 export const DASHBOARD_DOCS_ROUTED: Record<string, unknown> = {
   routedMessageId: 'rm_01',
   messageId: '<b7f1c2d4@mail.customer.example>',
@@ -226,8 +281,8 @@ export const DASHBOARD_DOCS_ROUTED: Record<string, unknown> = {
         id: 'att_01',
         filename: 'invoice-october.pdf',
         mimeType: 'application/pdf',
-        size: 41_213,
-        url: 'https://files.example.com/att_01',
+        size: DASHBOARD_DOCS_ROUTED_FILE_SIZE,
+        url: DASHBOARD_DOCS_ROUTED_FILE_URL,
       },
     ],
   },
@@ -271,7 +326,44 @@ export const DASHBOARD_DOCS_SNIPPET_FILES: DashboardDocsSnippets = {
   sendTemplate: 'send-template.json',
   templateDesign: 'template-design.ts',
   templateStarter: 'template-starter.ts',
+  broadcastStarter: 'broadcast-starter.ts',
   cliCommands: 'cli-commands.sh',
   mcpCall: 'mcp-call.sh',
   mcpCheck: 'mcp-check.sh',
+  pythonSetup: 'python-setup.py',
+  pythonOptions: 'python-options.py',
+  pythonFirstEmail: 'python-first-email.py',
+  pythonCalls: 'python-calls.py',
+  pythonErrors: 'python-errors.py',
+  pythonWebhook: 'python-webhook.py',
+  rubySetup: 'ruby-setup.rb',
+  rubyOptions: 'ruby-options.rb',
+  rubyFirstEmail: 'ruby-first-email.rb',
+  rubyCalls: 'ruby-calls.rb',
+  rubyErrors: 'ruby-errors.rb',
+  rubyWebhook: 'ruby-webhook.rb',
 }
+
+export const DASHBOARD_DOCS_BACKFILL_ID: string = 'auto_members'
+
+export const DASHBOARD_DOCS_BACKFILL_NAME: string = 'Welcome to the newsletter'
+
+export const DASHBOARD_DOCS_BACKFILL_ABOUT: string = 'Greets everyone who joins the newsletter.'
+
+export const DASHBOARD_DOCS_BACKFILL_TRIGGER: DashboardAutomationTrigger = {
+  kind: DASHBOARD_AUTOMATION_TRIGGER_KINDS.EVENT,
+  event: DASHBOARD_SYSTEM_EVENTS.CONTACT_JOINED,
+  audienceId: 'aud_01',
+}
+
+export const DASHBOARD_DOCS_BACKFILL_STEPS: DashboardAutomationStep[] = [
+  {
+    id: 'welcome',
+    kind: DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL,
+    from: 'Acme <hello@mail.example.com>',
+    subject: 'Welcome to the newsletter',
+    html: '<p>Hi {{first_name}}, glad to have you.</p>',
+  },
+]
+
+export const DASHBOARD_DOCS_BACKFILL_CALLS: readonly string[] = ['automations.backfill']

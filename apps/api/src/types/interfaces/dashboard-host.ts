@@ -14,6 +14,14 @@ export interface DashboardHost {
   engine: boolean
   running: DashboardServerSending | null
   platformUrl: string | null
+  smtp?: DashboardSmtpHost | null
+}
+
+export interface DashboardSmtpHost {
+  host: string
+  port: number | null
+  plainHost: string | null
+  plainPort: number | null
 }
 
 export interface DashboardInstanceSending {

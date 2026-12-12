@@ -71,6 +71,7 @@ its password twice.
 | `password <email>` | Gives an account a new password and signs it out everywhere |
 | `two-factor <email>` | Turns two-factor authentication off for an account that lost its app and its backup codes, and signs it out everywhere |
 | `setup --url <address>` | Writes the settings, the service and the proxy entry of a Linux server. `--setup-code <code>` sets a setup code of your own |
+| `relay` | Runs the SMTP relay alone, with no database and no dashboard, in front of the API at `SERVER_SMTP_API_URL` |
 | `version`, `help` | Show the version, or this list |
 
 A password is asked for twice, or read from standard input with `--password-stdin`.
@@ -92,6 +93,9 @@ A password is asked for twice, or read from standard input with `--password-stdi
 | `MAIL_FROM` | none | The address sign-in codes and invitations are sent from. Add its domain in the dashboard and verify it first: the server's own mail leaves through that workspace |
 | `SUPPORT_EMAIL` | none | Your own support address. A reply to the server's own mail goes there |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | none | The two keys of a Cloudflare Turnstile widget made for your address. With both set, asking for a sign-in code needs a passed check |
+| `SERVER_SMTP_PORT`, `SERVER_SMTP_HOST` | none, `0.0.0.0` | A port that takes mail over SMTP with TLS from the first byte, such as 465, and where it listens. Setting the port turns SMTP on |
+| `SERVER_SMTP_CERT`, `SERVER_SMTP_KEY` | none | The certificate and its key for that port, as PEM files. The server does not start while it cannot read them, and it takes a renewed one within the hour |
+| `SERVER_SMTP_PLAIN_PORT`, `SERVER_SMTP_PLAIN_HOST` | none, `127.0.0.1` | A port without TLS, for a program on the same machine or a proxy in front that ends TLS. It takes a sign-in only from the machine and from `SERVER_TRUSTED_PROXIES` |
 
 Once the owner has changed sign-ups, the limits or how the server sends in the dashboard, the
 dashboard holds them. A settings file that still says something else is named in the log at
@@ -109,6 +113,29 @@ records of its own, so the way can change only while the server has no domain.
 Every setting of the engine is passed on to it by its own name, such as `ENGINE_HOSTNAME` (the
 mail host name, which is the host of `SERVER_URL` unless you say otherwise), `ENGINE_TLS_CERT`
 and `ENGINE_TLS_KEY`. The engine's README lists them.
+
+## Send over SMTP
+
+A program that speaks only SMTP can send through the server. Each message becomes one email of
+the API, sent with the API key the program signs in with, so the scopes of the key, the plan and
+the sandbox of a test key hold as they do for the API.
+
+```bash
+export SERVER_SMTP_PORT=465
+export SERVER_SMTP_CERT=/var/lib/opensend/tls/cert.pem
+export SERVER_SMTP_KEY=/var/lib/opensend/tls/key.pem
+```
+
+Connect to the server's name on that port, with TLS from the first byte (some programs call it
+SSL), the user name `opensend` and an API key of the workspace as the password. STARTTLS is not
+offered. Two headers of a message are instructions and are taken off it: `OpenSend-Idempotency-Key`
+makes a repeat send nothing, and `OpenSend-Topic-Id` sends the email on a topic. The reply to a
+message names the id of the email.
+
+On a server the installer set up, the files above are the copy of the certificate the engine
+reads, and its settings file already names them, so only `SERVER_SMTP_PORT=465` needs adding
+there. Open the port, and set it only once that copy exists: the server does not start without
+it. Our hosted service does not offer SMTP yet.
 
 ## What the server around it needs
 

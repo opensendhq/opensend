@@ -147,10 +147,11 @@ export const DASHBOARD_RESEND_FIELD_NAMES: Record<string, string> = {
   scheduledAt: 'scheduled_at',
   contentType: 'content_type',
   idempotencyKey: 'Idempotency-Key',
+  topicId: 'topic_id',
 }
 
 export const DASHBOARD_RESEND_FIELD_WORD: RegExp =
-  /\b(replyTo|scheduledAt|contentType|idempotencyKey)\b/g
+  /\b(replyTo|scheduledAt|contentType|idempotencyKey|topicId)\b/g
 
 export const DASHBOARD_RESEND_JSON_MESSAGE: string = 'The request body is not valid JSON.'
 
@@ -164,9 +165,6 @@ export const DASHBOARD_RESEND_BATCH_FIELD_MESSAGE: string =
   'A batch takes no attachments and no schedule here. Send that email by itself.'
 
 export const DASHBOARD_RESEND_REPLY_MESSAGE: string = 'reply_to takes one address here.'
-
-export const DASHBOARD_RESEND_TOPIC_MESSAGE: string =
-  'topic_id is not supported here yet. Leave it out to send the email.'
 
 export const DASHBOARD_RESEND_INLINE_MESSAGE: string =
   'content_id is not supported here yet. Attach the file without it, or link the image by its address.'
@@ -253,6 +251,10 @@ export const DASHBOARD_RESEND_SEGMENTS_MESSAGE: string =
 
 export const DASHBOARD_RESEND_PAGING_MESSAGE: string =
   'after and before are not supported for this list here. Raise limit to read more.'
+
+export const DASHBOARD_RESEND_ATTACHMENT_OBJECT: string = 'attachment'
+
+export const DASHBOARD_RESEND_NO_ATTACHMENT: string = 'There is no attachment with that id.'
 
 export const dashboardResendUnsupported = (field: string): string =>
   `${field} is not supported here yet. Leave it out.`

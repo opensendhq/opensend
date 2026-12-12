@@ -367,3 +367,209 @@ export const editorOutcomeText = (label: string, detail: string): string => {
   if (!detail) return label
   return detail.toLowerCase().startsWith(label.toLowerCase()) ? detail : `${label}: ${detail}`
 }
+
+export const editorAiAllowance = (calls: number): string =>
+  `Asks the model the assistant uses. A workspace asks it ${calls.toLocaleString()} times a day at most, and a run over that waits for the next day.`
+
+export const editorBackTo = (title: string): string => `Back to ${title}`
+
+export const editorLoopText = (title: string, times: number): string =>
+  times === 1 ? `Back to ${title} once` : `Back to ${title}, ${times} times`
+
+export const DASHBOARD_EDITOR_LOOP_UNSET_TEXT: string = 'No step to go back to yet'
+
+export const editorAiText = (name: string, choices: number, fast: boolean): string =>
+  `${choices > 0 ? `Chooses one of ${choices}, saved as ${name}` : `Writes ${name}`}${fast ? ', fast model' : ''}`
+
+export const DASHBOARD_EDITOR_AI_UNSET_TEXT: string = 'Nothing to ask yet'
+
+export const DASHBOARD_EDITOR_SHARE_FIRST: number = 65
+
+export const editorShareName = (position: number): string =>
+  String.fromCharCode(DASHBOARD_EDITOR_SHARE_FIRST + position - 1)
+
+export const editorShareText = (name: string, percent: number): string => `${name} ${percent}%`
+
+export const DASHBOARD_EDITOR_SHARE_ADD: string = 'Add a share'
+
+export const DASHBOARD_EDITOR_SHARE_REMOVE: string = 'Remove this share'
+
+export const DASHBOARD_EDITOR_SHARE_NAME: string = 'Name of the share'
+
+export const DASHBOARD_EDITOR_SHARE_PERCENT: string = 'Percent of people'
+
+export const DASHBOARD_EDITOR_SHARE_FULL: string = 'A split takes eight shares at most.'
+
+export const DASHBOARD_EDITOR_SHARE_FEW: string = 'A split keeps at least two shares.'
+
+export const editorSharesTotal = (total: number, whole: number): string =>
+  total === whole ? `They add up to ${whole}.` : `They add up to ${total}. Make it ${whole}.`
+
+export const DASHBOARD_EDITOR_SHARE_EVEN: string = 'Share evenly'
+
+export const DASHBOARD_EDITOR_CHOICE_ADD: string = 'Add a choice'
+
+export const DASHBOARD_EDITOR_CHOICE_REMOVE: string = 'Remove this choice'
+
+export const DASHBOARD_EDITOR_CHOICE_LABEL: string = 'A choice'
+
+export const DASHBOARD_EDITOR_CHOICE_FULL: string = 'An AI step takes eight choices at most.'
+
+export const DASHBOARD_EDITOR_CHOICE_PLACEHOLDER: string = 'billing'
+
+export const editorChoiceName = (position: number): string => `Choice ${position}`
+
+export const DASHBOARD_EDITOR_SETTINGS_OWN_ZONE: string = "Each person's own time zone"
+
+export const DASHBOARD_EDITOR_SETTINGS_OWN_ZONE_HINT: string =
+  'Sending hours, the times of Wait until and the time of a schedule or date are read in the zone a contact property holds, such as Europe/Paris. A person without one uses the time zone above.'
+
+export const DASHBOARD_EDITOR_SETTINGS_ZONE_PROPERTY: string = 'Property that holds it'
+
+export const DASHBOARD_EDITOR_SETTINGS_ZONE_PROPERTY_PLACEHOLDER: string = 'timezone'
+
+export const DASHBOARD_EDITOR_SETTINGS_ZONE_PROPERTY_INVALID: string =
+  'The property that holds the time zone needs a name of letters, digits and underscores.'
+
+export const DASHBOARD_EDITOR_SETTINGS_CAP: string = 'Frequency cap'
+
+export const DASHBOARD_EDITOR_SETTINGS_CAP_SWITCH: string = 'Limit how often one person gets an email'
+
+export const DASHBOARD_EDITOR_SETTINGS_CAP_HINT: string =
+  'An email step checks how many emails the person got before it sends. Emails to another address and test runs do not count.'
+
+export const DASHBOARD_EDITOR_SETTINGS_CAP_EMAILS: string = 'At most'
+
+export const DASHBOARD_EDITOR_SETTINGS_CAP_EMAILS_LABEL: string = 'Number of emails'
+
+export const DASHBOARD_EDITOR_SETTINGS_CAP_WITHIN_LABEL: string = 'In this stretch of time'
+
+export const DASHBOARD_EDITOR_SETTINGS_CAP_UNIT_LABEL: string = 'Unit of time'
+
+export const DASHBOARD_EDITOR_SETTINGS_CAP_EMAILS_WORD: string = 'emails in'
+
+export const DASHBOARD_EDITOR_SETTINGS_CAP_SCOPE: string = 'Which emails count'
+
+export const DASHBOARD_EDITOR_SETTINGS_CAP_ACTION: string = 'An email over the cap'
+
+export const DASHBOARD_EDITOR_SETTINGS_CAP_INVALID: string =
+  'The cap takes 1 to 50 emails in a stretch of up to 365 days.'
+
+export const DASHBOARD_EDITOR_MORE_VERSIONS: string = 'Version history'
+
+export const DASHBOARD_EDITOR_VERSIONS_TITLE: string = 'Version history'
+
+export const DASHBOARD_EDITOR_VERSIONS_DESCRIPTION: string =
+  'Every published version of this automation, with its steps, and a way to bring one back.'
+
+export const DASHBOARD_EDITOR_VERSIONS_EMPTY_TITLE: string = 'Nothing published yet'
+
+export const DASHBOARD_EDITOR_VERSIONS_EMPTY_DETAIL: string = 'Publishing makes the first.'
+
+export const DASHBOARD_EDITOR_VERSIONS_LOADING: string = 'Loading the versions'
+
+export const DASHBOARD_EDITOR_VERSION_TIME_UNKNOWN: string = 'Published before times were kept'
+
+export const DASHBOARD_EDITOR_VERSION_STARTS: string = 'Starts with'
+
+export const DASHBOARD_EDITOR_VERSION_TRIGGER_UNKNOWN: string = 'Not kept for this version'
+
+export const DASHBOARD_EDITOR_VERSION_STEPS: string = 'Steps'
+
+export const DASHBOARD_EDITOR_VERSION_NO_STEPS: string = 'No steps'
+
+export const DASHBOARD_EDITOR_RESTORE: string = 'Restore this version'
+
+export const DASHBOARD_EDITOR_RESTORE_HINT: string =
+  'It replaces the copy you edit. What runs now stays as it is until you publish.'
+
+export const DASHBOARD_EDITOR_RESTORED_TITLE: string = 'Version restored'
+
+export const editorRestoredDetail = (version: number): string =>
+  `Version ${version} is the copy you edit now. Publish it to run it.`
+
+export const DASHBOARD_EDITOR_RESTORE_FAILED_TITLE: string = 'Version not restored'
+
+export const DASHBOARD_EDITOR_DESIGN_TITLE: string = 'Email from blocks'
+
+export const DASHBOARD_EDITOR_DESIGN_DESCRIPTION: string =
+  'Build the email of this step from blocks. Each change is saved with the flow.'
+
+export const DASHBOARD_EDITOR_DESIGN_TABS_LABEL: string = 'Parts of the email'
+
+export const DASHBOARD_EDITOR_DESIGN_OPEN: string = 'Open the block editor'
+
+export const DASHBOARD_EDITOR_DESIGN_DONE: string = 'Done'
+
+export const DASHBOARD_EDITOR_DESIGN_HINT: string =
+  'The HTML and the plain text are made from the blocks each time the flow is saved.'
+
+export const DASHBOARD_EDITOR_DESIGN_PREVIEW: string = 'Preview of the email'
+
+export const DASHBOARD_EDITOR_DESIGN_SUBJECT: string = 'Welcome, {{first_name}}'
+
+export const DASHBOARD_EDITOR_DESIGN_VARIABLES: string = 'Slots of this automation'
+
+export const DASHBOARD_EDITOR_DESIGN_NO_SUBJECT: string = 'No subject yet'
+
+export const DASHBOARD_EDITOR_DESIGN_SAVING: string = 'The preview follows once the flow is saved.'
+
+export const DASHBOARD_EDITOR_BACK_REASON: string =
+  'A loop goes straight back. Add steps before the loop, where the run passes on each round.'
+
+export const DASHBOARD_EDITOR_MORE_BACKFILL: string = 'Enter people who already qualify'
+
+export const DASHBOARD_EDITOR_BACKFILL_NONE: string =
+  'Only an automation that starts when a contact is added, changes, subscribes, unsubscribes or joins an audience has people who already qualify.'
+
+export const DASHBOARD_EDITOR_BACKFILL_RUNNING_REASON: string = 'They are being entered now.'
+
+export const DASHBOARD_EDITOR_BACKFILL_TITLE: string = 'Enter people who already qualify?'
+
+export const DASHBOARD_EDITOR_BACKFILL_DESCRIPTION: string =
+  'Everyone who fits the trigger now enters, as if it had just fired for them, through its conditions and the rule for entering again. It goes on in the background, 50 contacts a minute.'
+
+export const DASHBOARD_EDITOR_BACKFILL_SUBMIT: string = 'Enter them'
+
+export const DASHBOARD_EDITOR_BACKFILL_STARTED_TITLE: string = 'Entering the people who already qualify'
+
+export const DASHBOARD_EDITOR_BACKFILL_STARTED_DETAIL: string = 'How far it got shows above the flow.'
+
+export const DASHBOARD_EDITOR_BACKFILL_FAILED_TITLE: string = 'Nobody was entered'
+
+export const editorBackfillProgress = (checked: number, total: number, entered: number): string =>
+  total === 0
+    ? 'Starting to enter the people who already qualify.'
+    : `Entering the people who already qualify: ${checked.toLocaleString()} of ${total.toLocaleString()} contacts looked at, ${entered.toLocaleString()} entered.`
+
+export const DASHBOARD_EDITOR_VERSION_FLOW: string = 'The flow of this version'
+
+export const DASHBOARD_EDITOR_COMPARE_LABEL: string = 'Compare with'
+
+export const DASHBOARD_EDITOR_COMPARE_DRAFT: string = 'draft'
+
+export const DASHBOARD_EDITOR_COMPARE_DRAFT_TEXT: string = 'The copy you edit'
+
+export const DASHBOARD_EDITOR_COMPARE_DRAFT_WHERE: string = 'the copy you edit'
+
+export const DASHBOARD_EDITOR_VERSION_SAME: string = 'No differences'
+
+export const DASHBOARD_EDITOR_VERSION_ONLY_HERE: string = 'Only in this version'
+
+export const DASHBOARD_EDITOR_VERSION_DIFFERENT: string = 'Different'
+
+export const editorVersionText = (version: number): string => `Version ${version}`
+
+export const editorVersionWhere = (version: number): string => `version ${version}`
+
+export const editorOnlyIn = (where: string): string => `Only in ${where}`
+
+export const editorDifferentIn = (where: string): string => `Different in ${where}.`
+
+export const editorMissingIn = (where: string): string => `Not in ${where}.`
+
+export const editorMatchesIt = (where: string): string =>
+  `${where.charAt(0).toUpperCase()}${where.slice(1)} matches it.`
+
+export const editorStartsIn = (where: string): string =>
+  `${where.charAt(0).toUpperCase()}${where.slice(1)} starts with`

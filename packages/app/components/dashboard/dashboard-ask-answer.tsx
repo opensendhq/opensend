@@ -1,5 +1,7 @@
 import { DashboardAskFallback } from '@/components/dashboard/dashboard-ask-fallback'
 import {
+  DASHBOARD_ASK_ANSWER_CLASS,
+  DASHBOARD_ASK_BATCH_SHOWN,
   DASHBOARD_ASK_CHANGE_STATES,
   DASHBOARD_ASK_DISMISS,
   DASHBOARD_ASK_DISMISSED,
@@ -10,8 +12,16 @@ import {
   DASHBOARD_ASK_STEP_FAILED,
   DASHBOARD_ASK_STEPS_LABEL,
   DASHBOARD_ASK_WAITING_NOTE,
+  dashboardAskBatchMore,
 } from '@/constants/dashboard-ask'
-import { askInputRows, askLinkOf, askSecretsOf } from '@/lib/dashboard-ask'
+import {
+  askBatchOutcome,
+  askBatchRows,
+  askChangeTitle,
+  askInputRows,
+  askLinkOf,
+  askSecretsOf,
+} from '@/lib/dashboard-ask'
 import type { DashboardAskAnswerProps } from '@/types/interfaces/design-system-ask'
 import { ArrowSquareOut } from '@phosphor-icons/react'
 import { AskActionCard } from '@repo/ui/components/ask-action-card'
@@ -25,12 +35,15 @@ export function DashboardAskAnswer({ entry, onConfirm, onDismiss }: DashboardAsk
   const change = entry.change
   const look = change ? DASHBOARD_ASK_EFFECT_LOOKS[change.effect] : null
   const done = change?.state === DASHBOARD_ASK_CHANGE_STATES.DONE
-  const rows = change ? askInputRows(change.input) : []
+  const batch = change?.batch
+  const rows = change ? (batch ? askBatchRows(batch) : askInputRows(change.input)) : []
+  const more = batch ? batch.length - DASHBOARD_ASK_BATCH_SHOWN : 0
   const secrets = done ? askSecretsOf(change.result) : []
-  const link = done ? askLinkOf(change.result) : null
+  const link = done && !batch ? askLinkOf(change.result) : null
+  const outcome = done && batch ? askBatchOutcome(change.result) : null
 
   return (
-    <>
+    <div className={DASHBOARD_ASK_ANSWER_CLASS} data-demo="ask-answer">
       {entry.steps?.length ? (
         <p data-ask-steps className="text-muted-foreground text-support leading-5">
           {DASHBOARD_ASK_STEPS_LABEL}{' '}
@@ -59,7 +72,7 @@ export function DashboardAskAnswer({ entry, onConfirm, onDismiss }: DashboardAsk
       {change && look && change.state !== DASHBOARD_ASK_CHANGE_STATES.DISMISSED ? (
         <AskActionCard
           icon={look.icon}
-          title={change.title}
+          title={askChangeTitle(change)}
           description={done ? undefined : DASHBOARD_ASK_WAITING_NOTE}
           confirmLabel={look.confirm}
           dismissLabel={DASHBOARD_ASK_DISMISS}
@@ -70,9 +83,21 @@ export function DashboardAskAnswer({ entry, onConfirm, onDismiss }: DashboardAsk
           onConfirm={() => onConfirm(entry.id)}
           onDismiss={() => onDismiss(entry.id)}
         >
-          {rows.length > 0 ? <PropertyList columns={2} className="gap-y-3" items={rows} /> : null}
+          {rows.length > 0 ? (
+            <PropertyList columns={batch ? 1 : 2} className="gap-y-3" items={rows} />
+          ) : null}
+          {more > 0 ? (
+            <p className="text-muted-foreground text-support mt-3 leading-5">
+              {dashboardAskBatchMore(more)}
+            </p>
+          ) : null}
         </AskActionCard>
       ) : null}
+      {outcome?.map((line) => (
+        <p key={line} className="text-muted-foreground text-support leading-5">
+          {line}
+        </p>
+      ))}
       {change?.state === DASHBOARD_ASK_CHANGE_STATES.FAILED && change.fault ? (
         <p role="alert" className="text-destructive">
           {change.fault}
@@ -94,6 +119,6 @@ export function DashboardAskAnswer({ entry, onConfirm, onDismiss }: DashboardAsk
           </a>
         </Button>
       ) : null}
-    </>
+    </div>
   )
 }

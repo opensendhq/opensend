@@ -578,6 +578,42 @@ export const createDashboardAuth = (
     },
     twoFactorCheck: async (person, code, request) =>
       (await twoFactorAttempt(twoFactor, person, code, request)).check,
+    emailTaken: async (address) => {
+      const context = await auth.$context
+      return Boolean(await context.internalAdapter.findUserByEmail(address.trim().toLowerCase()))
+    },
+    changeEmail: async (id, address) => {
+      const context = await auth.$context
+      const email = address.trim().toLowerCase()
+      const held = await context.internalAdapter.findUserByEmail(email)
+      if (held && held.user.id !== id) return null
+      const found = await context.internalAdapter.findUserById(id)
+      if (!found) return null
+      try {
+        await context.internalAdapter.updateUser(id, { email, emailVerified: true })
+      } catch {
+        return null
+      }
+      const saved = await context.internalAdapter.findUserById(id)
+      if (!saved || saved.email !== email) return null
+      return {
+        id: saved.id,
+        name: saved.name,
+        email: saved.email,
+        image: saved.image ?? null,
+        twoFactor: twoFactorOn(saved),
+      }
+    },
+    removePerson: async (id) => {
+      const context = await auth.$context
+      const found = await context.internalAdapter.findUserById(id)
+      if (!found) return false
+      await context.internalAdapter.deleteSessions(id)
+      await context.internalAdapter.deleteAccounts(id)
+      await dropTwoFactor(store, id)
+      await context.internalAdapter.deleteUser(id)
+      return true
+    },
   }
 }
 

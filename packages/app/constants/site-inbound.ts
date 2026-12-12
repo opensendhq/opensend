@@ -1,4 +1,6 @@
+import { DASHBOARD_RECEIVED_FILE_COLUMNS } from '@/constants/dashboard-received-files'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import type { DashboardReceivedFile } from '@/types/interfaces/dashboard'
 import type { HomepageFact } from '@/types/interfaces/homepage'
 import type { SiteStep } from '@/types/interfaces/site'
 import type { SiteInboundMail, SiteInboundSteps } from '@/types/interfaces/site-inbound'
@@ -18,6 +20,11 @@ import {
   WebhooksLogo,
 } from '@phosphor-icons/react'
 import {
+  DASHBOARD_INBOUND_FILE_MAX_MEGABYTES,
+  DASHBOARD_INBOUND_FILE_STATES,
+  DASHBOARD_INBOUND_SAMPLE_FILE_ID,
+} from '@repo/api/constants/dashboard-inbound'
+import {
   DASHBOARD_INBOUND_BODY_MAX,
   DASHBOARD_INBOUND_FILES_MAX,
 } from '@repo/api/constants/dashboard-platform'
@@ -26,6 +33,7 @@ import { m } from '@repo/messages/paraglide/messages'
 import { formatBytes } from '@repo/ui/lib/files'
 import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
+import type { DataColumn } from '@repo/ui/types/types/ui'
 
 export const SITE_INBOUND_STEP_IDS: SiteInboundSteps = {
   DOMAIN: 'domain',
@@ -117,6 +125,8 @@ export const SITE_INBOUND_EMAIL_FILE: string = 'invoice-october.pdf'
 
 export const SITE_INBOUND_EMAIL_FILE_BYTES: number = 41_213
 
+export const SITE_INBOUND_EMAIL_FILE_TYPE: string = 'application/pdf'
+
 export const SITE_INBOUND_EMAIL_HTML: string =
   '<p>Hello, could you send the invoice for November again?</p><p>Thanks, Grace</p>'
 
@@ -133,10 +143,18 @@ export const SITE_INBOUND_EMAIL_FACTS = (): PropertyListItem[] => [
     value: SITE_INBOUND_EMAIL_RECEIVED,
   },
   { id: 'domain', label: m['site.inbound.fieldDomain'](), value: SITE_INBOUND_EMAIL_DOMAIN },
+]
+
+export const SITE_INBOUND_FILE_COLUMNS: DataColumn<DashboardReceivedFile>[] =
+  DASHBOARD_RECEIVED_FILE_COLUMNS.filter((column) => !column.hideBelow)
+
+export const SITE_INBOUND_EMAIL_FILES: DashboardReceivedFile[] = [
   {
-    id: 'files',
-    label: m['site.inbound.fieldFiles'](),
-    value: `${SITE_INBOUND_EMAIL_FILE} (${formatBytes(SITE_INBOUND_EMAIL_FILE_BYTES)})`,
+    id: DASHBOARD_INBOUND_SAMPLE_FILE_ID,
+    name: SITE_INBOUND_EMAIL_FILE,
+    type: SITE_INBOUND_EMAIL_FILE_TYPE,
+    size: formatBytes(SITE_INBOUND_EMAIL_FILE_BYTES),
+    state: DASHBOARD_INBOUND_FILE_STATES.STORED,
   },
 ]
 
@@ -157,7 +175,7 @@ export const SITE_INBOUND_LIMITS: HomepageFact[] = [
     id: 'files',
     icon: Paperclip,
     title: () => m['site.inbound.filesLimitTitle']({ count: DASHBOARD_INBOUND_FILES_MAX }),
-    line: () => m['site.inbound.filesLimitLine'](),
+    line: () => m['site.inbound.filesLimitLine']({ size: DASHBOARD_INBOUND_FILE_MAX_MEGABYTES }),
   },
   {
     id: 'never',
@@ -249,7 +267,13 @@ export const SITE_INBOUND_QUESTIONS = (): FaqEntry[] => [
     q: m['site.inbound.keptQ'](),
     a: m['site.inbound.keptA']({ size: SITE_INBOUND_BODY_SIZE }),
   },
-  { q: m['site.inbound.filesQ'](), a: m['site.inbound.filesA']() },
+  {
+    q: m['site.inbound.filesQ'](),
+    a: m['site.inbound.filesA']({
+      count: DASHBOARD_INBOUND_FILES_MAX,
+      size: DASHBOARD_INBOUND_FILE_MAX_MEGABYTES,
+    }),
+  },
   {
     q: m['site.inbound.toldQ'](),
     a: m['site.inbound.toldA']({ event: DASHBOARD_WEBHOOK_EVENTS.EMAIL_RECEIVED }),

@@ -3,6 +3,7 @@ import {
   DASHBOARD_SERVER_ERROR_DESCRIPTION,
   DASHBOARD_SERVER_RETRY,
   DASHBOARD_SERVER_SENDING_ERROR_TITLE,
+  DASHBOARD_SERVER_SENDING_FORM_CLASS,
   DASHBOARD_SERVER_SENDING_FROM_FILE,
   DASHBOARD_SERVER_SENDING_KEY_LABEL,
   DASHBOARD_SERVER_SENDING_KEY_NEW,
@@ -10,6 +11,7 @@ import {
   DASHBOARD_SERVER_SENDING_OFF,
   DASHBOARD_SERVER_SENDING_RUNNING,
   DASHBOARD_SERVER_SENDING_SAVE,
+  DASHBOARD_SERVER_SENDING_SAVE_CLASS,
 } from '@/constants/dashboard-server'
 import { useDashboardServerSending } from '@/hooks/use-dashboard-server-sending'
 import type { DashboardServerSendingProps } from '@/types/interfaces/dashboard-server'
@@ -45,7 +47,7 @@ export function DashboardServerSending({ initial, wide, onSaved }: DashboardServ
   return (
     <form
       noValidate
-      className="flex flex-col gap-3"
+      className={DASHBOARD_SERVER_SENDING_FORM_CLASS}
       onSubmit={(event) => {
         event.preventDefault()
         state.save()
@@ -92,7 +94,7 @@ export function DashboardServerSending({ initial, wide, onSaved }: DashboardServ
       <Button
         type="submit"
         variant={wide ? 'default' : 'outline'}
-        className={wide ? undefined : 'self-start'}
+        className={wide ? undefined : DASHBOARD_SERVER_SENDING_SAVE_CLASS}
         disabled={state.idle}
         isLoading={state.saving}
       >

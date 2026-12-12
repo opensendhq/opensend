@@ -1,31 +1,55 @@
 import {
+  DASHBOARD_AI_RESERVED_NAMES,
+  DASHBOARD_AUTOMATION_SETTINGS,
   DASHBOARD_AUTOMATION_BRANCHES_MIN,
+  DASHBOARD_AUTOMATION_CHOICES_MIN,
+  DASHBOARD_AUTOMATION_SHARES_MIN,
+  DASHBOARD_BACK_FIELD,
   DASHBOARD_AUTOMATION_STEP_KINDS,
   DASHBOARD_AUTOMATION_TRIGGER_KINDS,
   DASHBOARD_AUTOMATION_WAIT_MAX_MS,
   DASHBOARD_BRANCHES_FIELD,
   DASHBOARD_BRANCH_NAME_FIELD,
   DASHBOARD_BRANCH_TO_FIELD,
+  DASHBOARD_CHOICES_FIELD,
   DASHBOARD_CONDITIONS_FIELD,
   DASHBOARD_CONDITION_KINDS,
+  DASHBOARD_DESIGN_STEP_FIELD,
   DASHBOARD_DURATION_MS,
   DASHBOARD_EVENT_RESERVED,
   DASHBOARD_FIELD_CONDITIONS,
   DASHBOARD_FIELD_SEPARATOR,
   DASHBOARD_LAST_STEPS,
+  DASHBOARD_LOOP_WAIT_STEPS,
   DASHBOARD_OTHERWISE_FIELD,
+  DASHBOARD_PERCENT,
+  DASHBOARD_PERCENT_FIELD,
   DASHBOARD_PROBLEM_BRANCHES_FEW,
   DASHBOARD_PROBLEM_BRANCH_NAME_TAKEN,
+  DASHBOARD_PROBLEM_CAP_LONG,
+  DASHBOARD_PROBLEM_CHOICES_FEW,
+  DASHBOARD_PROBLEM_CHOICE_BLANK,
+  DASHBOARD_PROBLEM_CHOICE_TAKEN,
   DASHBOARD_PROBLEM_CODES,
+  DASHBOARD_PROBLEM_DESIGN_TEMPLATE,
   DASHBOARD_PROBLEM_FALLBACK_LABEL,
   DASHBOARD_PROBLEM_LABELS,
+  DASHBOARD_PROBLEM_LOOP_WAIT,
   DASHBOARD_PROBLEM_NOT_EMAIL,
   DASHBOARD_PROBLEM_NO_STEPS,
+  DASHBOARD_PROBLEM_SAVE_TAKEN,
+  DASHBOARD_PROBLEM_SHARES_FEW,
+  DASHBOARD_PROBLEM_SHARES_SUM,
+  DASHBOARD_PROBLEM_SHARE_NAME_TAKEN,
+  DASHBOARD_PROBLEM_SPLIT_BOTH,
   DASHBOARD_PROBLEM_TRIGGER_CONDITION,
   DASHBOARD_PROBLEM_WAIT_LONG,
   DASHBOARD_PROBLEM_WINDOW,
+  DASHBOARD_SAVE_FIELD,
   DASHBOARD_SCHEDULE_INTERVALS,
+  DASHBOARD_SETTINGS_CAP_FIELD,
   DASHBOARD_SETTINGS_WINDOW_FIELD,
+  DASHBOARD_SHARES_FIELD,
   DASHBOARD_STEPS_FIELD,
   DASHBOARD_STEP_TITLES,
   DASHBOARD_SYSTEM_EVENT_PREFIXES,
@@ -35,6 +59,7 @@ import {
   DASHBOARD_VALUE_OPERATORS,
   dashboardFlowId,
   dashboardProblemLoop,
+  dashboardProblemLoopAway,
   dashboardProblemMissing,
   dashboardProblemUnknownStep,
   dashboardProblemUnreachable,
@@ -60,8 +85,23 @@ export const isTwoWay = (step: DashboardAutomationStep): boolean =>
 export const isBranch = (step: DashboardAutomationStep): boolean =>
   step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.BRANCH
 
+export const isShared = (step: DashboardAutomationStep): boolean =>
+  step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.SPLIT && step.shares !== undefined
+
+export const isLoop = (step: DashboardAutomationStep): boolean =>
+  step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.LOOP
+
+const waitsHere = (step: DashboardAutomationStep): boolean =>
+  DASHBOARD_LOOP_WAIT_STEPS.includes(step.kind) &&
+  !(step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.WAIT_UNTIL && step.date)
+
 const joined = (...parts: (string | number)[]): string =>
   parts.filter((part) => part !== '').join(DASHBOARD_FIELD_SEPARATOR)
+
+export const settingsOf = (settings: DashboardAutomationSettings): DashboardAutomationSettings => ({
+  ...DASHBOARD_AUTOMATION_SETTINGS,
+  ...settings,
+})
 
 export const stepTitleOf = (step: DashboardAutomationStep): string =>
   step.name || DASHBOARD_STEP_TITLES[step.kind]
@@ -76,6 +116,9 @@ export const normalizedSteps = (steps: DashboardAutomationStep[]): DashboardAuto
         no: no ?? null,
       }
     }
+    if (isShared(step)) {
+      return { ...rest, shares: (step.shares ?? []).map((share) => ({ ...share, to: share.to ?? null })) }
+    }
     if (isTwoWay(step)) return { ...rest, yes: yes ?? null, no: no ?? null }
     if (DASHBOARD_LAST_STEPS.includes(step.kind)) return { ...rest, next: null }
     return { ...rest, next: next === undefined ? (steps[index + 1]?.id ?? null) : next }
@@ -85,6 +128,18 @@ export const stepsById = (steps: DashboardAutomationStep[]): Map<string, Dashboa
   new Map(steps.map((step) => [step.id, step]))
 
 export const pathsOf = (step: DashboardAutomationStep): [string, string | null][] => {
+  if (isShared(step)) {
+    return (step.shares ?? []).map((share, index): [string, string | null] => [
+      joined(DASHBOARD_SHARES_FIELD, index, DASHBOARD_BRANCH_TO_FIELD),
+      share.to ?? null,
+    ])
+  }
+  if (isLoop(step)) {
+    return [
+      ['next', step.next ?? null],
+      [DASHBOARD_BACK_FIELD, step.back ?? null],
+    ]
+  }
   if (isBranch(step)) {
     return [
       ...(step.branches ?? []).map((branch, index): [string, string | null] => [
@@ -101,6 +156,9 @@ export const pathsOf = (step: DashboardAutomationStep): [string, string | null][
       ]
     : [['next', step.next ?? null]]
 }
+
+export const forwardPathsOf = (step: DashboardAutomationStep): [string, string | null][] =>
+  isLoop(step) ? pathsOf(step).filter(([field]) => field !== DASHBOARD_BACK_FIELD) : pathsOf(step)
 
 export const waitsOf = (steps: DashboardAutomationStep[]): string[] => [
   ...new Set(
@@ -228,6 +286,68 @@ const triggerProblems = (
   return found
 }
 
+const namesTaken = (names: string[]): number[] => {
+  const folded = names.map((name) => name.trim().toLowerCase())
+  return folded.flatMap((name, index) => (name && folded.indexOf(name) !== index ? [index] : []))
+}
+
+const splitProblems = (step: DashboardAutomationStep): DashboardAutomationProblem[] => {
+  if (!isShared(step)) {
+    return step.percent === undefined ? [missing(step.id, DASHBOARD_PERCENT_FIELD)] : []
+  }
+  const shares = step.shares ?? []
+  const found: DashboardAutomationProblem[] = []
+  if (step.percent !== undefined) {
+    found.push(invalid(step.id, DASHBOARD_PERCENT_FIELD, DASHBOARD_PROBLEM_SPLIT_BOTH))
+  }
+  if (shares.length < DASHBOARD_AUTOMATION_SHARES_MIN) {
+    found.push(invalid(step.id, DASHBOARD_SHARES_FIELD, DASHBOARD_PROBLEM_SHARES_FEW))
+  }
+  for (const [index, share] of shares.entries()) {
+    if (!share.name.trim()) {
+      found.push(missing(step.id, joined(DASHBOARD_SHARES_FIELD, index, DASHBOARD_BRANCH_NAME_FIELD)))
+    }
+  }
+  for (const index of namesTaken(shares.map((share) => share.name))) {
+    found.push(
+      invalid(
+        step.id,
+        joined(DASHBOARD_SHARES_FIELD, index, DASHBOARD_BRANCH_NAME_FIELD),
+        DASHBOARD_PROBLEM_SHARE_NAME_TAKEN,
+      ),
+    )
+  }
+  const total = shares.reduce((sum, share) => sum + share.percent, 0)
+  if (shares.length >= DASHBOARD_AUTOMATION_SHARES_MIN && total !== DASHBOARD_PERCENT) {
+    found.push(invalid(step.id, DASHBOARD_SHARES_FIELD, DASHBOARD_PROBLEM_SHARES_SUM))
+  }
+  return found
+}
+
+const askProblems = (step: DashboardAutomationStep): DashboardAutomationProblem[] => {
+  const found: DashboardAutomationProblem[] = []
+  if (!step.prompt) found.push(missing(step.id, 'prompt'))
+  if (!step.save) found.push(missing(step.id, DASHBOARD_SAVE_FIELD))
+  else if (DASHBOARD_AI_RESERVED_NAMES.includes(step.save)) {
+    found.push(invalid(step.id, DASHBOARD_SAVE_FIELD, DASHBOARD_PROBLEM_SAVE_TAKEN))
+  }
+  const choices = step.choices ?? []
+  if (choices.length > 0 && choices.length < DASHBOARD_AUTOMATION_CHOICES_MIN) {
+    found.push(invalid(step.id, DASHBOARD_CHOICES_FIELD, DASHBOARD_PROBLEM_CHOICES_FEW))
+  }
+  for (const [index, choice] of choices.entries()) {
+    if (!choice.trim()) {
+      found.push(invalid(step.id, joined(DASHBOARD_CHOICES_FIELD, index), DASHBOARD_PROBLEM_CHOICE_BLANK))
+    }
+  }
+  for (const index of namesTaken(choices)) {
+    found.push(
+      invalid(step.id, joined(DASHBOARD_CHOICES_FIELD, index), DASHBOARD_PROBLEM_CHOICE_TAKEN),
+    )
+  }
+  return found
+}
+
 const tooLong = (step: DashboardAutomationStep): boolean =>
   step.amount !== undefined &&
   step.unit !== undefined &&
@@ -246,6 +366,9 @@ const kindProblems = (
       need('from', step.from)
       need('subject', step.subject)
       need('html', step.html || step.text)
+    }
+    if (step.template && step.design) {
+      found.push(invalid(step.id, DASHBOARD_DESIGN_STEP_FIELD, DASHBOARD_PROBLEM_DESIGN_TEMPLATE))
     }
   }
   if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.DELAY) {
@@ -291,7 +414,12 @@ const kindProblems = (
       found.push(...conditionProblems(branch.conditions ?? [], step.id, at, steps))
     }
   }
-  if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.SPLIT) need('percent', step.percent)
+  if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.SPLIT) found.push(...splitProblems(step))
+  if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.ASK_AI) found.push(...askProblems(step))
+  if (isLoop(step)) {
+    need(DASHBOARD_BACK_FIELD, step.back)
+    need('times', step.times)
+  }
   if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.UPDATE_CONTACT) {
     const changes =
       step.firstName !== undefined ||
@@ -321,6 +449,7 @@ const leadsTo = (
   from: string,
   target: string,
   steps: Map<string, DashboardAutomationStep>,
+  stops: (step: DashboardAutomationStep) => boolean,
 ): boolean => {
   const seen = new Set<string>()
   const queue = [from]
@@ -330,16 +459,35 @@ const leadsTo = (
     if (seen.has(id)) continue
     seen.add(id)
     const step = steps.get(id)
-    if (step) queue.push(...pathsOf(step).flatMap(([, next]) => (next ? [next] : [])))
+    if (step && !stops(step)) {
+      queue.push(...forwardPathsOf(step).flatMap(([, next]) => (next ? [next] : [])))
+    }
   }
   return false
 }
+
+const goesOn = (): boolean => false
 
 const loopFieldOf = (
   start: DashboardAutomationStep,
   steps: Map<string, DashboardAutomationStep>,
 ): string | null =>
-  pathsOf(start).find(([, id]) => id !== null && leadsTo(id, start.id, steps))?.[0] ?? null
+  forwardPathsOf(start).find(([, id]) => id !== null && leadsTo(id, start.id, steps, goesOn))?.[0] ??
+  null
+
+const loopProblems = (
+  step: DashboardAutomationStep,
+  steps: Map<string, DashboardAutomationStep>,
+): DashboardAutomationProblem[] => {
+  const back = step.back ?? ''
+  if (!isLoop(step) || !steps.has(back)) return []
+  if (!leadsTo(back, step.id, steps, goesOn)) {
+    return [invalid(step.id, DASHBOARD_BACK_FIELD, dashboardProblemLoopAway(back))]
+  }
+  return leadsTo(back, step.id, steps, waitsHere)
+    ? [invalid(step.id, DASHBOARD_BACK_FIELD, DASHBOARD_PROBLEM_LOOP_WAIT)]
+    : []
+}
 
 const reachedFrom = (
   first: DashboardAutomationStep | undefined,
@@ -362,6 +510,13 @@ const windowProblems = (settings: DashboardAutomationSettings): DashboardAutomat
     ? [invalid(null, DASHBOARD_SETTINGS_WINDOW_FIELD, DASHBOARD_PROBLEM_WINDOW)]
     : []
 
+const capProblems = (settings: DashboardAutomationSettings): DashboardAutomationProblem[] => {
+  const cap = settings.frequencyCap
+  return cap && cap.within * DASHBOARD_DURATION_MS[cap.unit] > DASHBOARD_AUTOMATION_WAIT_MAX_MS
+    ? [invalid(null, DASHBOARD_SETTINGS_CAP_FIELD, DASHBOARD_PROBLEM_CAP_LONG)]
+    : []
+}
+
 export const flowProblems = (
   definition: DashboardAutomationDefinition,
 ): DashboardAutomationProblem[] => {
@@ -370,6 +525,7 @@ export const flowProblems = (
   return [
     ...triggerProblems(definition.trigger, steps),
     ...windowProblems(definition.settings),
+    ...capProblems(definition.settings),
     ...(definition.steps.length === 0
       ? [
           problemOf(
@@ -398,6 +554,7 @@ export const flowProblems = (
           : [],
       ),
       ...kindProblems(step, steps),
+      ...loopProblems(step, steps),
       ...(loop === null
         ? []
         : [

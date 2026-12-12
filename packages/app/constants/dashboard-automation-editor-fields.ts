@@ -1,19 +1,26 @@
 import {
   DASHBOARD_EDITOR_FIELD_KINDS,
+  DASHBOARD_EDITOR_MODEL_OPTIONS,
   DASHBOARD_EDITOR_SOURCES,
   DASHBOARD_EDITOR_STEP_CONDITIONS,
   DASHBOARD_EDITOR_TRIGGER_CONDITIONS,
   DASHBOARD_EDITOR_WAIT_CONDITIONS,
 } from '@/constants/dashboard-automation-editor'
-import type { DashboardEditorField } from '@/types/interfaces/dashboard-automation-editor'
+import type {
+  DashboardEditorField,
+  DashboardEditorLists,
+} from '@/types/interfaces/dashboard-automation-editor'
 import type { DashboardEditorValues } from '@/types/types/dashboard-automation-editor'
 import type { DesignSystemOption } from '@/types/interfaces/design-system'
 import { DASHBOARD_NAME_MAX, DASHBOARD_TEXT_MAX } from '@repo/api/constants/dashboard'
+import { editorAiAllowance } from '@/constants/dashboard-automation-editor-copy'
 import {
+  DASHBOARD_AI_CALLS_PER_DAY,
+  DASHBOARD_AI_PROMPT_MAX,
   DASHBOARD_AUTOMATION_AMOUNT_MAX,
   DASHBOARD_AUTOMATION_DAYS_MAX,
+  DASHBOARD_AUTOMATION_LOOP_MAX,
   DASHBOARD_AUTOMATION_MONTH_DAY_MAX,
-  DASHBOARD_AUTOMATION_PERCENT_MAX,
   DASHBOARD_AUTOMATION_STEP_KINDS,
   DASHBOARD_AUTOMATION_TRIGGER_KINDS,
   DASHBOARD_DURATION_UNITS,
@@ -97,6 +104,9 @@ const audienceField = (hint: string, none?: string): DashboardEditorField => ({
 const datedWait = (values: DashboardEditorValues): boolean =>
   typeof values.date === 'string' && values.date.trim() !== ''
 
+const topicOffered = (values: DashboardEditorValues, lists: DashboardEditorLists): boolean =>
+  lists.options[DASHBOARD_EDITOR_SOURCES.TOPICS].length > 0 || typeof values.topicId === 'string'
+
 const timeField = (label: string): DashboardEditorField => ({
   id: 'time',
   key: 'time',
@@ -151,11 +161,22 @@ export const DASHBOARD_EDITOR_STEP_FIELDS: Record<
       limit: DASHBOARD_TEXT_MAX,
     },
     {
+      id: 'topicId',
+      key: 'topicId',
+      kind: DASHBOARD_EDITOR_FIELD_KINDS.SELECT,
+      label: 'Topic',
+      hint: 'A person who does not get the topic is skipped here and the run goes on. The unsubscribe link takes them out of this topic only.',
+      source: DASHBOARD_EDITOR_SOURCES.TOPICS,
+      none: 'No topic',
+      shown: topicOffered,
+      demo: 'step-topic',
+    },
+    {
       id: 'to',
       key: 'to',
       kind: DASHBOARD_EDITOR_FIELD_KINDS.TEXT,
       label: 'Send to someone else',
-      hint: 'Empty to write to the person of the run. An address here gets no unsubscribe link.',
+      hint: 'Empty to write to the person of the run. An address here gets no unsubscribe link, and a topic is not applied.',
       placeholder: 'team@example.com',
       limit: DASHBOARD_TEXT_MAX,
     },
@@ -284,13 +305,67 @@ export const DASHBOARD_EDITOR_STEP_FIELDS: Record<
   ],
   [DASHBOARD_AUTOMATION_STEP_KINDS.SPLIT]: [
     {
-      id: 'percent',
-      key: 'percent',
+      id: 'shares',
+      key: 'shares',
+      kind: DASHBOARD_EDITOR_FIELD_KINDS.SHARES,
+      label: 'Shares',
+      hint: 'Each person lands in one share at random, and always in the same one. The shares add up to 100.',
+    },
+  ],
+  [DASHBOARD_AUTOMATION_STEP_KINDS.ASK_AI]: [
+    {
+      id: 'prompt',
+      key: 'prompt',
+      kind: DASHBOARD_EDITOR_FIELD_KINDS.LONG,
+      label: 'What to ask',
+      hint: 'Slots such as {{first_name}} are filled in. The model sees this text and nothing else.',
+      placeholder: 'Write one friendly opening line for {{first_name}}, who just bought {{product}}.',
+      limit: DASHBOARD_AI_PROMPT_MAX,
+    },
+    {
+      id: 'save',
+      key: 'save',
+      kind: DASHBOARD_EDITOR_FIELD_KINDS.KEY,
+      label: 'Save the answer as',
+      hint: 'Later steps use it as a slot, such as {{opening_line}}, and a condition reads it as data.',
+      placeholder: 'opening_line',
+    },
+    {
+      id: 'choices',
+      key: 'choices',
+      kind: DASHBOARD_EDITOR_FIELD_KINDS.CHOICES,
+      label: 'Choices',
+      hint: 'Empty keeps what the model writes. With choices it picks one, saved as written here, so a branch after this step can follow it.',
+    },
+    {
+      id: 'model',
+      key: 'model',
+      kind: DASHBOARD_EDITOR_FIELD_KINDS.SELECT,
+      label: 'Model',
+      hint: 'The fast one suits short answers and choices.',
+      placeholder: 'Standard',
+      options: DASHBOARD_EDITOR_MODEL_OPTIONS,
+    },
+    noteField(editorAiAllowance(DASHBOARD_AI_CALLS_PER_DAY)),
+  ],
+  [DASHBOARD_AUTOMATION_STEP_KINDS.LOOP]: [
+    {
+      id: 'back',
+      key: 'back',
+      kind: DASHBOARD_EDITOR_FIELD_KINDS.SELECT,
+      label: 'Go back to',
+      hint: 'A step before this loop. Every way from it back here needs a wait, such as a delay.',
+      placeholder: 'Choose a step',
+      source: DASHBOARD_EDITOR_SOURCES.LOOP_STEPS,
+    },
+    {
+      id: 'times',
+      key: 'times',
       kind: DASHBOARD_EDITOR_FIELD_KINDS.NUMBER,
-      label: 'Share for path A, in percent',
-      hint: 'The rest takes path B. A person always lands on the same side.',
+      label: 'Times to go back',
+      hint: 'From 1 to 100. Then the run goes on below the loop.',
       min: 1,
-      max: DASHBOARD_AUTOMATION_PERCENT_MAX,
+      max: DASHBOARD_AUTOMATION_LOOP_MAX,
     },
   ],
   [DASHBOARD_AUTOMATION_STEP_KINDS.UPDATE_CONTACT]: [

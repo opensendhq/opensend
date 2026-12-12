@@ -1,0 +1,187 @@
+import type {
+  AdminPageParams,
+  AdminQueryKeys,
+} from '@/types/interfaces/admin-data'
+import type {
+  AdminDomainTabs,
+  AdminTimeKinds,
+  AdminUserTabs,
+  AdminVisitTabs,
+  AdminWorkspaceTabs,
+} from '@/types/interfaces/admin-sets'
+import { ADMIN_SPAN_PRESETS, ADMIN_TIME_DEFAULT } from '@repo/api/constants/admin-ranges'
+import { TIME_RANGES } from '@repo/api/constants/ranges'
+import { ADMIN_QUERY, ADMIN_UNKNOWN } from '@repo/api/constants/admin-contract'
+import type { ListTimeNames } from '@repo/app/types/interfaces/list-params'
+import { DASHBOARD_VISIT_BROWSERS } from '@repo/api/constants/dashboard-visits'
+import type { TimePreset } from '@repo/api/types/types/ranges'
+import type { TimeFilterValues } from '@repo/ui/types/interfaces/analytics'
+
+export const ADMIN_QUERY_SCOPE: string = 'admin'
+
+export const ADMIN_QUERY_KEYS: AdminQueryKeys = {
+  OVERVIEW: 'overview',
+  USERS: 'users',
+  USER: 'user',
+  USER_VISITS: 'user-visits',
+  WORKSPACES: 'workspaces',
+  WORKSPACE: 'workspace',
+  VISITS: 'visits',
+  VISITS_SUMMARY: 'visits-summary',
+  VISIT: 'visit',
+  WORKSPACE_EMAILS: 'workspace-emails',
+  DOMAINS: 'domains',
+  DOMAIN: 'domain',
+  DOMAIN_MAILBOXES: 'domain-mailboxes',
+  MAILBOX: 'mailbox',
+  DOMAIN_RECEIVED: 'domain-received',
+}
+
+export const ADMIN_PAGE_PARAMS: AdminPageParams = {
+  PAGE: 'page',
+  SIZE: 'size',
+  TAB: 'tab',
+}
+
+export const ADMIN_SEARCH_DELAY_MS: number = 250
+
+export const ADMIN_FILTER_ANY: string = 'any'
+
+export const ADMIN_TIME_KINDS: AdminTimeKinds = {
+  PERIOD: 'period',
+  SPAN: 'span',
+}
+
+export const ADMIN_PERIOD_DEFAULT: TimeFilterValues = {
+  range: ADMIN_TIME_DEFAULT,
+  from: '',
+  to: '',
+}
+
+export const ADMIN_SPAN_DEFAULT: TimeFilterValues = {
+  range: TIME_RANGES.ALL,
+  from: '',
+  to: '',
+}
+
+export const ADMIN_SPAN_CHOICES: TimePreset[] = [...ADMIN_SPAN_PRESETS, TIME_RANGES.ALL]
+
+export const ADMIN_USER_TABS: AdminUserTabs = {
+  WORKSPACES: 'workspaces',
+  PROFILE: 'profile',
+  SESSIONS: 'sessions',
+  VISITS: 'visits',
+}
+
+export const ADMIN_WORKSPACE_TABS: AdminWorkspaceTabs = {
+  USAGE: 'usage',
+  MEMBERS: 'members',
+  EMAILS: 'emails',
+  DOMAINS: 'domains',
+  SENDING: 'sending',
+  SETTINGS: 'settings',
+}
+
+export const ADMIN_TIME_NAMES: ListTimeNames = {
+  RANGE: ADMIN_QUERY.RANGE,
+  FROM: ADMIN_QUERY.FROM,
+  TO: ADMIN_QUERY.TO,
+}
+
+export const ADMIN_DOMAIN_TABS: AdminDomainTabs = {
+  RECORDS: 'records',
+  MAILBOXES: 'mailboxes',
+  RECEIVED: 'received',
+  SENDING: 'sending',
+  EVENTS: 'events',
+}
+
+export const ADMIN_VISIT_TABS: AdminVisitTabs = {
+  PLACE: 'place',
+  DEVICE: 'device',
+  SOURCE: 'source',
+  NETWORK: 'network',
+}
+
+export const ADMIN_NETWORK_RANGE: string = TIME_RANGES.YEAR
+
+export const ADMIN_NETWORK_PAGE_SIZE: number = 10
+
+export const ADMIN_DAY_FORMAT: Intl.DateTimeFormatOptions = {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+}
+
+export const ADMIN_MOMENT_FORMAT: Intl.DateTimeFormatOptions = {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+}
+
+export const ADMIN_TICK_FORMAT: Intl.DateTimeFormatOptions = {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+}
+
+export const ADMIN_TOOLTIP_FORMAT: Intl.DateTimeFormatOptions = {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+}
+
+export const ADMIN_SHARE_FORMAT: Intl.NumberFormatOptions = {
+  style: 'percent',
+  maximumFractionDigits: 1,
+}
+
+export const ADMIN_RATIO_FORMAT: Intl.NumberFormatOptions = {
+  maximumFractionDigits: 1,
+}
+
+export const ADMIN_DAY_START: string = 'T00:00:00.000Z'
+
+export const ADMIN_LIST_JOIN: string = ', '
+
+export const ADMIN_NAME_JOIN: string = ' '
+
+export const ADMIN_NO_KINDS: string[] = [DASHBOARD_VISIT_BROWSERS.OTHER, ADMIN_UNKNOWN]
+
+export const ADMIN_REGION_TYPE: Intl.DisplayNamesOptions = { type: 'region' }
+
+export const ADMIN_STACK_CLASS: string = 'grid gap-6'
+
+export const ADMIN_FORM_WAIT_CLASS: string = 'rounded-surface h-96 w-full'
+
+export const ADMIN_TILES_CLASS: string = 'grid gap-4 sm:grid-cols-2 xl:grid-cols-3'
+
+export const ADMIN_PANELS_CLASS: string = 'grid gap-4 lg:grid-cols-2'
+
+export const ADMIN_SHARES_CLASS: string = 'grid gap-4 sm:grid-cols-2 xl:grid-cols-4'
+
+export const ADMIN_CARD_CLASS: string = 'bg-card rounded-surface border p-6'
+
+export const ADMIN_TITLE_CLASS: string = 'flex flex-wrap items-center gap-x-3 gap-y-2'
+
+export const ADMIN_METERS_CLASS: string = 'grid gap-x-8 gap-y-5 sm:grid-cols-2'
+
+export const ADMIN_COUNTS_COLUMNS: number = 3
+
+export const ADMIN_FACTS_COLUMNS: number = 4
+
+export const ADMIN_CHART_HEIGHT: number = 220
+
+export const ADMIN_FACTS_WAIT_CLASS: string = 'rounded-surface h-44 w-full'
+
+export const ADMIN_VISIT_TILES_CLASS: string = 'grid gap-4 sm:grid-cols-2 xl:grid-cols-4'
+
+export const ADMIN_CHART_ACCENT: string | null = null
+
+export const ADMIN_UNEVEN_PANELS_CLASS: string = 'grid items-start gap-4 lg:grid-cols-2'
+
+export const ADMIN_TIGHT_STACK_CLASS: string = 'grid gap-4'

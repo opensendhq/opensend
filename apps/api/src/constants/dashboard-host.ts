@@ -11,6 +11,7 @@ export const DASHBOARD_HOST_NONE: DashboardHost = {
   engine: false,
   running: null,
   platformUrl: null,
+  smtp: null,
 }
 
 export const DASHBOARD_SERVER_SENDINGS: DashboardServerSendings = {

@@ -121,5 +121,7 @@ export interface SiteReleaseTrack {
 export interface SiteReleaseState {
   sdk: SiteReleaseTrack
   cli: SiteReleaseTrack
+  python: SiteReleaseTrack
+  ruby: SiteReleaseTrack
   securityExpires: string
 }

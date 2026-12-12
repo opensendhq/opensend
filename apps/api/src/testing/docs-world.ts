@@ -1,3 +1,4 @@
+import { DASHBOARD_TWO_FACTOR_CHECKS } from '#api/constants/dashboard-two-factor'
 import { API_PATHS } from '#api/constants/api-paths'
 import {
   DASHBOARD_AUTHORIZATION_HEADER,
@@ -10,6 +11,7 @@ import {
   DASHBOARD_SERVER_ROW_ID,
 } from '#api/constants/dashboard'
 import {
+  DASHBOARD_DOCS_ALONE_CALLS,
   DASHBOARD_DOCS_API_URL,
   DASHBOARD_DOCS_APP_URL,
   DASHBOARD_DOCS_ASK_TURNS,
@@ -18,6 +20,20 @@ import {
   DASHBOARD_DOCS_DESIGNED,
   DASHBOARD_DOCS_DESIGNED_CALLS,
   DASHBOARD_DOCS_ENROLLMENT,
+  DASHBOARD_DOCS_EVENT_CONTACT,
+  DASHBOARD_DOCS_EVENT_DOMAIN,
+  DASHBOARD_DOCS_EVENT_DOMAIN_CHANGE,
+  DASHBOARD_DOCS_EVENT_SUPPRESSED,
+  DASHBOARD_DOCS_EVENT_SUPPRESSION,
+  DASHBOARD_DOCS_BACKFILL_ABOUT,
+  DASHBOARD_DOCS_BACKFILL_CALLS,
+  DASHBOARD_DOCS_BACKFILL_ID,
+  DASHBOARD_DOCS_BACKFILL_NAME,
+  DASHBOARD_DOCS_BACKFILL_STEPS,
+  DASHBOARD_DOCS_BACKFILL_TRIGGER,
+  DASHBOARD_DOCS_EVENT_CONTACT_CHANGE,
+  DASHBOARD_DOCS_EVENT_TOPIC,
+  DASHBOARD_DOCS_EVENT_TOPIC_CHANGE,
   DASHBOARD_DOCS_ENV,
   DASHBOARD_DOCS_FAILED,
   DASHBOARD_DOCS_FREE_PLAN_CALLS,
@@ -33,23 +49,33 @@ import {
   DASHBOARD_DOCS_LETTER,
   DASHBOARD_DOCS_NAME_SEPARATOR,
   DASHBOARD_DOCS_NOW,
-  DASHBOARD_DOCS_OWN_SERVER_CALLS,
   DASHBOARD_DOCS_OWNER_KEY,
+  DASHBOARD_DOCS_OWN_SERVER_CALLS,
   DASHBOARD_DOCS_PERSON,
   DASHBOARD_DOCS_PERSON_KEY,
   DASHBOARD_DOCS_PLATFORM_EVENTS,
   DASHBOARD_DOCS_PORTAL_URL,
   DASHBOARD_DOCS_ROUTED,
   DASHBOARD_DOCS_ROUTED_EVENT,
+  DASHBOARD_DOCS_ROUTED_FILE_SIZE,
+  DASHBOARD_DOCS_ROUTED_FILE_URL,
   DASHBOARD_DOCS_SCHEDULED_AT,
-  DASHBOARD_DOCS_SECRET_WORD_LENGTH,
   DASHBOARD_DOCS_SECRET_WORDS,
+  DASHBOARD_DOCS_SECRET_WORD_LENGTH,
   DASHBOARD_DOCS_SERVER_LIMITS,
   DASHBOARD_DOCS_SIGN_IN_URL,
   DASHBOARD_DOCS_STEPS,
   DASHBOARD_DOCS_SUPPRESSIONS,
+  DASHBOARD_DOCS_TWO_FACTOR_CODE,
   DASHBOARD_DOCS_WEBHOOK_ID,
 } from '#api/constants/dashboard-docs-world'
+import { DASHBOARD_TOPIC_CHOICES } from '#api/constants/dashboard-people'
+import {
+  DASHBOARD_AUTOMATION_SETTINGS,
+  DASHBOARD_AUTOMATION_STATUSES,
+} from '#api/constants/dashboard-automations'
+import { flowIdOf } from '#api/lib/dashboard/automation-flow'
+import { blankState } from '#api/lib/dashboard/automation-session'
 import { DASHBOARD_STARTER_PLAN } from '#api/constants/dashboard-defaults'
 import {
   DASHBOARD_ACTOR_KINDS,
@@ -66,6 +92,7 @@ import { polarBilling } from '#api/lib/dashboard/billing-polar'
 import { memoryFiles } from '#api/lib/dashboard/files'
 import { advanceImports } from '#api/lib/dashboard/import-run'
 import { importsCreate } from '#api/lib/dashboard/imports'
+import { DASHBOARD_PLATFORM_EVENTS } from '#api/constants/dashboard-platform'
 import { runDashboardMethod } from '#api/lib/dashboard/method'
 import { dashboardPlatform } from '#api/lib/dashboard/platform'
 import { dashboardPorts, platformPortsOf, vaultOf } from '#api/lib/dashboard/ports'
@@ -76,6 +103,7 @@ import { templatesUpdate } from '#api/lib/dashboard/templates'
 import { webhookSecretOf } from '#api/lib/dashboard/webhook-delivery'
 import { dashboardGroupApp } from '#api/routes/dashboard-group'
 import { fakeImages } from '#api/testing/fake-images'
+import { fakeInboundBytes, fakeInboundFiles } from '#api/testing/fake-inbound-files'
 import { fakePlatform } from '#api/testing/fake-platform'
 import { fakeResend } from '#api/testing/fake-resend'
 import type {
@@ -191,6 +219,50 @@ const called = (client: DashboardDocsClient, name: string, input: unknown): Prom
 const tokenOf = (made: unknown): string =>
   typeof made === 'object' && made !== null && 'token' in made ? String(made.token) : ''
 
+const withMembersAutomation = async (store: DashboardStore): Promise<void> => {
+  const id = DASHBOARD_DOCS_BACKFILL_ID
+  const now = DASHBOARD_DOCS_NOW
+  const workspaceId = DASHBOARD_DEMO_WORKSPACE_ID
+  const trigger = DASHBOARD_DOCS_BACKFILL_TRIGGER
+  const settings = DASHBOARD_AUTOMATION_SETTINGS
+  const steps = DASHBOARD_DOCS_BACKFILL_STEPS
+  await store.put(DASHBOARD_COLLECTIONS.AUTOMATIONS, {
+    id,
+    workspaceId,
+    createdAt: now,
+    updatedAt: now,
+    name: DASHBOARD_DOCS_BACKFILL_NAME,
+    description: DASHBOARD_DOCS_BACKFILL_ABOUT,
+    status: DASHBOARD_AUTOMATION_STATUSES.ACTIVE,
+    pauseMode: null,
+    pausedReason: null,
+    pausedDetail: '',
+    cancelBefore: null,
+    trigger,
+    settings,
+    stepCount: steps.length,
+    version: 1,
+    publishedAt: now,
+    changed: false,
+    live: { trigger, settings, waits: [] },
+  })
+  for (const version of [0, 1]) {
+    await store.put(DASHBOARD_COLLECTIONS.AUTOMATION_FLOWS, {
+      id: flowIdOf(id, version),
+      workspaceId,
+      createdAt: now,
+      updatedAt: now,
+      automationId: id,
+      version,
+      steps,
+      trigger: version > 0 ? trigger : null,
+      settings: version > 0 ? settings : null,
+      publishedAt: version > 0 ? now : null,
+    })
+  }
+  await store.put(DASHBOARD_COLLECTIONS.AUTOMATION_STATES, blankState(workspaceId, id, now))
+}
+
 export const docsWorld = async (
   turns: DashboardDocsAskTurn[] = DASHBOARD_DOCS_ASK_TURNS,
 ): Promise<DashboardDocsWorld> => {
@@ -203,6 +275,8 @@ export const docsWorld = async (
   const prompts: unknown[] = []
   const model = scripted(turns, prompts)
   let secrets = 0
+  const routed = fakeInboundFiles()
+  routed.hold(DASHBOARD_DOCS_ROUTED_FILE_URL, fakeInboundBytes(DASHBOARD_DOCS_ROUTED_FILE_SIZE))
   const base: DashboardPorts = {
     ...dashboardPorts(),
     now: () => DASHBOARD_DOCS_NOW,
@@ -218,6 +292,7 @@ export const docsWorld = async (
     lookup: () => Promise.resolve([]),
     read: fakeResend().read,
     download: fakeImages().download,
+    downloadFile: routed.downloadFile,
     files: memoryFiles(),
     sleep: () => Promise.resolve(),
     vault: vaultOf(DASHBOARD_DOCS_ENV.AUTH_SECRET ?? ''),
@@ -303,6 +378,18 @@ export const docsWorld = async (
   return { store, ports, platform, posts, sent, prompts, key, through, event }
 }
 
+const aloneIn = async (store: DashboardStore): Promise<void> => {
+  const members = await store.list(DASHBOARD_COLLECTIONS.MEMBERS, {
+    workspaceId: DASHBOARD_DEMO_WORKSPACE_ID,
+    limit: Number.MAX_SAFE_INTEGER,
+    offset: 0,
+  })
+  for (const member of members.rows) {
+    if (member.userId === DASHBOARD_DEMO_USER_ID) continue
+    await store.remove(DASHBOARD_COLLECTIONS.MEMBERS, DASHBOARD_DEMO_WORKSPACE_ID, member.id)
+  }
+}
+
 const onStarterPlan = async (store: DashboardStore): Promise<void> => {
   const workspace = await store.get(
     DASHBOARD_COLLECTIONS.WORKSPACES,
@@ -334,7 +421,7 @@ const onOwnServer = async (world: DashboardDocsWorld): Promise<void> => {
 
 const ownerOf = (world: DashboardDocsWorld): DashboardContext => ({
   store: world.store,
-  ports: world.ports,
+  ports: { ...world.ports, mail: async () => ({ accepted: true, detail: '' }) },
   people: {
     updateUser: async (id, changes) => ({
       id,
@@ -342,6 +429,13 @@ const ownerOf = (world: DashboardDocsWorld): DashboardContext => ({
       email: DASHBOARD_DOCS_PERSON.email,
       image: changes.image ?? null,
     }),
+    twoFactorCheck: async (_, code) =>
+      code === DASHBOARD_DOCS_TWO_FACTOR_CODE
+        ? DASHBOARD_TWO_FACTOR_CHECKS.PASSED
+        : DASHBOARD_TWO_FACTOR_CHECKS.WRONG,
+    emailTaken: async () => false,
+    changeEmail: async (id, email) => ({ id, name: DASHBOARD_DOCS_PERSON.name, email, image: null }),
+    removePerson: async () => true,
   },
   actor: {
     kind: DASHBOARD_ACTOR_KINDS.SESSION,
@@ -376,10 +470,12 @@ export const docsWorldFor = async (
 ): Promise<DashboardDocsWorld> => {
   const world = await docsWorld(turns)
   if (DASHBOARD_DOCS_FREE_PLAN_CALLS.includes(name)) await onStarterPlan(world.store)
+  if (DASHBOARD_DOCS_ALONE_CALLS.includes(name)) await aloneIn(world.store)
   if (DASHBOARD_DOCS_OWN_SERVER_CALLS.includes(name)) await onOwnServer(world)
   if (DASHBOARD_DOCS_IMPORT_STARTED_CALLS.includes(name)) await importStarted(world, false)
   if (DASHBOARD_DOCS_IMPORT_DONE_CALLS.includes(name)) await importStarted(world, true)
   if (DASHBOARD_DOCS_DESIGNED_CALLS.includes(name)) await designed(world)
+  if (DASHBOARD_DOCS_BACKFILL_CALLS.includes(name)) await withMembersAutomation(world.store)
   return world
 }
 
@@ -442,6 +538,22 @@ export const docsEventRun = async (): Promise<DashboardDocsEventRun> => {
   const automation = idOf(await called(client, 'automations.create', DASHBOARD_DOCS_AUTOMATION))
   await called(client, 'automations.publish', { id: automation })
   await called(client, 'automations.enroll', { ...DASHBOARD_DOCS_ENROLLMENT, id: automation })
+  const topic = idOf(await called(client, 'topics.create', DASHBOARD_DOCS_EVENT_TOPIC))
+  await called(client, 'topics.update', { ...DASHBOARD_DOCS_EVENT_TOPIC_CHANGE, id: topic })
+  const person = idOf(await called(client, 'contacts.create', DASHBOARD_DOCS_EVENT_CONTACT))
+  await called(client, 'contacts.update', { ...DASHBOARD_DOCS_EVENT_CONTACT_CHANGE, id: person })
+  await called(client, 'contacts.update', {
+    id: person,
+    topics: { [topic]: DASHBOARD_TOPIC_CHOICES.OPT_OUT },
+  })
+  await called(client, 'contacts.remove', { id: person })
+  await called(client, 'topics.remove', { id: topic })
+  const domain = idOf(await called(client, 'domains.create', DASHBOARD_DOCS_EVENT_DOMAIN))
+  await called(client, 'domains.update', { ...DASHBOARD_DOCS_EVENT_DOMAIN_CHANGE, id: domain })
+  await called(client, 'domains.remove', { id: domain })
+  const entry = idOf(await called(client, 'suppressions.create', DASHBOARD_DOCS_EVENT_SUPPRESSION))
+  await world.event(DASHBOARD_PLATFORM_EVENTS.SUPPRESSION_ADDED, DASHBOARD_DOCS_EVENT_SUPPRESSED)
+  await called(client, 'suppressions.remove', { id: entry })
   const hook = await world.store.get(
     DASHBOARD_COLLECTIONS.WEBHOOKS,
     DASHBOARD_DEMO_WORKSPACE_ID,

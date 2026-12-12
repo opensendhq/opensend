@@ -24,6 +24,14 @@ export interface DashboardPlatformEvents {
   DOMAIN_VERIFIED: 'domain.verified'
   DOMAIN_SENDING_CHANGED: 'domain.sending_changed'
   EMAIL_ROUTED: 'email.routed'
+  SUPPRESSION_ADDED: 'suppression.added'
+}
+
+export interface DashboardPlatformSuppressionData {
+  email?: string
+  reason?: string
+  detail?: string | null
+  addedAt?: string
 }
 
 export interface DashboardPlatform {
@@ -53,6 +61,7 @@ export interface DashboardPlatformPorts {
   deliver: DashboardPorts['deliver']
   scheduling: DashboardPorts['scheduling']
   suppressions: DashboardPorts['suppressions']
+  statistics: DashboardPorts['statistics']
   deliverMany: DashboardPorts['deliverMany']
   mail: ((mail: DashboardSystemMail) => Promise<DashboardTransportResult>) | null
   domains: DashboardDomainPort | null
@@ -89,6 +98,8 @@ export interface DashboardPlatformRoutedFile {
   filename?: string
   mimeType?: string
   size?: number
+  url?: string
+  expiresAt?: string
 }
 
 export interface DashboardPlatformRoutedData {

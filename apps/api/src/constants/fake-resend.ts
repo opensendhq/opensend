@@ -177,7 +177,7 @@ export const FAKE_RESEND_ACCOUNT: FakeResendAccount = {
       id: '4dd369bc-aa82-4ff3-97de-000000000001',
       endpoint: 'https://hooks.example.com/resend',
       status: 'enabled',
-      events: ['email.sent', 'email.bounced', 'contact.created'],
+      events: ['email.sent', 'email.bounced', 'contact.created', 'inbox.email.received'],
       signing_secret: FAKE_RESEND_HOOK_SECRET,
     },
     {

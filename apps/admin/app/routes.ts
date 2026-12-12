@@ -3,5 +3,16 @@ import { ADMIN_APP_PATHS } from '@repo/api/constants/admin-app-paths'
 
 export default [
   route(ADMIN_APP_PATHS.SIGN_IN, 'sign-in.tsx'),
-  layout('frame.tsx', [index('home.tsx')]),
+  layout('frame.tsx', [
+    index('home.tsx'),
+    route(ADMIN_APP_PATHS.USERS, 'users.tsx'),
+    route(ADMIN_APP_PATHS.USER, 'user.tsx'),
+    route(ADMIN_APP_PATHS.WORKSPACES, 'workspaces.tsx'),
+    route(ADMIN_APP_PATHS.WORKSPACE, 'workspace.tsx'),
+    route(ADMIN_APP_PATHS.DOMAINS, 'domains.tsx'),
+    route(ADMIN_APP_PATHS.DOMAIN, 'domain.tsx'),
+    route(ADMIN_APP_PATHS.MAILBOX, 'mailbox.tsx'),
+    route(ADMIN_APP_PATHS.VISITS, 'visits.tsx'),
+    route(ADMIN_APP_PATHS.VISIT, 'visit.tsx'),
+  ]),
 ] satisfies RouteConfig

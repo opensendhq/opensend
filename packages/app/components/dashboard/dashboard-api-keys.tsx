@@ -1,5 +1,23 @@
-import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
-import { useDashboardExport } from '@/hooks/use-dashboard-export'
+import {
+  DASHBOARD_API_KEY_CREATE_DESCRIPTION,
+  DASHBOARD_API_KEY_CREATE_SUBMIT,
+  DASHBOARD_API_KEY_CREATE_TITLE,
+  DASHBOARD_API_KEY_ONE_DOMAIN_HINT,
+  DASHBOARD_API_KEY_REVOKE,
+  DASHBOARD_API_KEY_REVOKE_ACTION,
+  DASHBOARD_API_KEY_REVOKE_DESCRIPTION,
+  DASHBOARD_API_KEY_SHOWN_DESCRIPTION,
+  DASHBOARD_API_KEY_SHOWN_NAME,
+  DASHBOARD_API_KEY_SHOWN_NOTICE,
+  DASHBOARD_API_KEY_SHOWN_TITLE,
+  DASHBOARD_API_KEY_UNNAMED,
+  DASHBOARD_API_KEYS_DESCRIPTION,
+  DASHBOARD_API_KEYS_PERMISSION_LABEL,
+  DASHBOARD_API_KEYS_SEARCH_LABEL,
+  DASHBOARD_API_KEYS_SEARCH_PLACEHOLDER,
+  dashboardApiKeyActionsLabel,
+  dashboardApiKeyRevokeTitle,
+} from '@/constants/dashboard-api-key-copy'
 import {
   DASHBOARD_ALL_DOMAINS_VALUE,
   DASHBOARD_DEFAULT_PERMISSION,
@@ -7,20 +25,11 @@ import {
   DASHBOARD_SCREENS,
 } from '@/constants/dashboard'
 import {
-  DASHBOARD_API_KEY_CREATE_DESCRIPTION,
-  DASHBOARD_API_KEY_CREATE_SUBMIT,
-  DASHBOARD_API_KEY_CREATE_TITLE,
-  DASHBOARD_API_KEY_ONE_DOMAIN_HINT,
-  DASHBOARD_API_KEY_SHOWN_DESCRIPTION,
-  DASHBOARD_API_KEY_SHOWN_NAME,
-  DASHBOARD_API_KEY_SHOWN_NOTICE,
-  DASHBOARD_API_KEY_SHOWN_TITLE,
-  DASHBOARD_API_KEYS_DESCRIPTION,
-  DASHBOARD_API_KEYS_PERMISSION_LABEL,
-  DASHBOARD_API_KEYS_SEARCH_LABEL,
-  DASHBOARD_API_KEYS_SEARCH_PLACEHOLDER,
-} from '@/constants/dashboard-api-key-copy'
-import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
+  DASHBOARD_CREATE_CANCEL,
+  DASHBOARD_FILTER_ALL,
+  DASHBOARD_PERMISSION_FILTERS,
+  dashboardEmpty,
+} from '@/constants/dashboard-lists'
 import {
   Dialog,
   DialogClose,
@@ -30,45 +39,48 @@ import {
   DialogTitle,
 } from '@repo/ui/components/dialog'
 import {
-  DASHBOARD_CREATE_CANCEL,
-  DASHBOARD_FILTER_ALL,
-  DASHBOARD_PERMISSION_FILTERS,
-  dashboardEmpty,
-} from '@/constants/dashboard-lists'
-import {
   DASHBOARD_DOMAIN_STATUSES,
   DASHBOARD_KEY_ACCESS,
   DASHBOARD_MODES,
 } from '@repo/api/constants/dashboard-sets'
+import {
+  DASHBOARD_LOG_PARAMS,
+  DASHBOARD_LOG_VIEW_LOGS,
+  dashboardLogsHref,
+} from '@/constants/dashboard-logs'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { DashboardApiKeyEnroll } from '@/components/dashboard/dashboard-api-key-enroll'
 import { DashboardApiKeyFields } from '@/components/dashboard/dashboard-api-key-fields'
+import { DashboardApiKeyEnroll } from '@/components/dashboard/dashboard-api-key-enroll'
 import { DashboardSecretDialog } from '@/components/dashboard/dashboard-secret-dialog'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
 import { DASHBOARD_LIST_LIMIT, DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
+import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
 import { DashboardKeyAction } from '@/components/dashboard/dashboard-key-action'
 import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
 import { DashboardPager } from '@/components/dashboard/dashboard-pager'
+import { Key, ListMagnifyingGlass, Trash } from '@phosphor-icons/react'
 import { dashboardActionsColumn } from '@/constants/dashboard-columns'
+import { MenuActionItem } from '@repo/ui/components/menu-action-item'
+import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
 import { dashboardFilterOf, keyRowOf } from '@/lib/dashboard-rows'
 import { useResetOnOpen } from '@repo/ui/hooks/use-reset-on-open'
+import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
+import { useDashboardExport } from '@/hooks/use-dashboard-export'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import type { DashboardKey } from '@/types/interfaces/dashboard'
+import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
 import { SearchField } from '@repo/ui/components/search-field'
-import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
+import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { DataTable } from '@repo/ui/components/data-table'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { Button } from '@repo/ui/components/button'
 import { valuesOf } from '@repo/api/constants/sets'
-import { MenuActionItem } from '@repo/ui/components/menu-action-item'
-import { DASHBOARD_LOG_PARAMS, DASHBOARD_LOG_VIEW_LOGS, dashboardLogsHref } from '@/constants/dashboard-logs'
-import { Key, ListMagnifyingGlass, Trash } from '@phosphor-icons/react'
-import { useNavigate } from 'react-router'
 import { toast } from '@repo/ui/lib/toast'
+import { useNavigate } from 'react-router'
 import { useState } from 'react'
 
 export function DashboardApiKeys() {
@@ -77,7 +89,11 @@ export function DashboardApiKeys() {
   const queryClient = useQueryClient()
   const { creating, setCreating } = useDesignSystemCreate()
   const rows = useDashboardList()
-  const [filter, setFilter] = useState(DASHBOARD_FILTER_ALL)
+  const [filter, setFilter] = useDashboardFilter(
+    DASHBOARD_LIST_PARAMS.ACCESS,
+    DASHBOARD_FILTER_ALL,
+    DASHBOARD_PERMISSION_FILTERS.map((option) => option.value),
+  )
   const [name, setName] = useState('')
   const [permission, setPermission] = useState(DASHBOARD_DEFAULT_PERMISSION)
   const [domain, setDomain] = useState(DASHBOARD_ALL_DOMAINS_VALUE)
@@ -197,14 +213,14 @@ export function DashboardApiKeys() {
         </>
       }
     >
-      <div className="grid gap-3">
+      <div className="grid gap-3" data-demo="api-key-list">
         <DataTable
           items={list.data?.data.map(keyRowOf)}
           columns={[
             ...DASHBOARD_KEY_COLUMNS,
             dashboardActionsColumn<DashboardKey>((row) => (
               <DashboardRowMenu
-                label={`Actions for ${row.name}`}
+                label={dashboardApiKeyActionsLabel(row.name)}
                 actions={[
                   {
                     id: 'logs',
@@ -217,7 +233,7 @@ export function DashboardApiKeys() {
                   },
                   {
                     id: 'revoke',
-                    label: 'Revoke',
+                    label: DASHBOARD_API_KEY_REVOKE,
                     icon: Trash,
                     destructive: true,
                     onSelect: () => setRevoking(row),
@@ -297,9 +313,10 @@ export function DashboardApiKeys() {
         onOpenChange={(open) => {
           if (!open) setRevoking(null)
         }}
-        title={`Revoke ${revoking?.name ?? 'this key'}?`}
-        description="Programs that use this key stop working at once. This cannot be undone."
-        actionLabel="Revoke key"
+        title={dashboardApiKeyRevokeTitle(revoking?.name ?? DASHBOARD_API_KEY_UNNAMED)}
+        description={DASHBOARD_API_KEY_REVOKE_DESCRIPTION}
+        actionLabel={DASHBOARD_API_KEY_REVOKE_ACTION}
+        data-demo="revoke-key"
         busy={revoke.isPending}
         onConfirm={() => {
           if (revoking) revoke.mutate({ id: revoking.id })

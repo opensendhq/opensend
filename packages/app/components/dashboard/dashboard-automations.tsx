@@ -1,4 +1,12 @@
 import {
+  DASHBOARD_AUTOMATION_NEW_DESCRIPTION,
+  DASHBOARD_AUTOMATION_NEW_SUBMIT,
+  DASHBOARD_AUTOMATION_NEW_TITLE,
+  DASHBOARD_AUTOMATIONS_DESCRIPTION,
+  DASHBOARD_AUTOMATIONS_SEARCH_LABEL,
+  DASHBOARD_AUTOMATIONS_SEARCH_PLACEHOLDER,
+} from '@/constants/dashboard-list-copy'
+import {
   DASHBOARD_AUTOMATIONS_COLUMNS,
   DASHBOARD_AUTOMATIONS_FIELDS,
   DASHBOARD_AUTOMATIONS_FILTERS,
@@ -7,42 +15,33 @@ import {
   DASHBOARD_AUTOMATIONS_STARTER_FIELD,
 } from '@/constants/dashboard-automations'
 import {
-  DASHBOARD_SCREENS,
-  dashboardPath,
-} from '@/constants/dashboard'
-import { DashboardAutomationsRunning } from '@/components/dashboard/dashboard-automations-running'
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
-import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
-import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
-import { dashboardAutomationStarter } from '@/constants/dashboard-automation-starters'
-import { DASHBOARD_AUTOMATION_STATUSES } from '@repo/api/constants/dashboard-automations'
-import type { DashboardAutomationItem } from '@/types/interfaces/dashboard-automations'
-import { DashboardKeyAction } from '@/components/dashboard/dashboard-key-action'
-import { DASHBOARD_FILTER_ALL, dashboardEmpty } from '@/constants/dashboard-lists'
-import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
-import {
   DATA_CELL_KINDS,
   DATA_COLUMN_ALIGNS,
   DATA_HIDE_BELOWS,
   SEARCH_TOOLBAR_CLASS,
 } from '@repo/ui/constants/ui'
+import { DashboardAutomationsRunning } from '@/components/dashboard/dashboard-automations-running'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { DashboardAutomationsTabs } from '@/components/dashboard/dashboard-automations-tabs'
+import { DASHBOARD_AUTOMATION_STATUSES } from '@repo/api/constants/dashboard-automations'
+import type { DashboardAutomationItem } from '@/types/interfaces/dashboard-automations'
+import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
+import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
+import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
+import { dashboardAutomationStarter } from '@/constants/dashboard-automation-starters'
+import { DASHBOARD_FILTER_ALL, dashboardEmpty } from '@/constants/dashboard-lists'
+import { DashboardKeyAction } from '@/components/dashboard/dashboard-key-action'
+import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
+import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
 import { automationRowOf, dashboardFilterOf } from '@/lib/dashboard-rows'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
 import { DashboardPager } from '@/components/dashboard/dashboard-pager'
 import { dashboardActionsColumn } from '@/constants/dashboard-columns'
-import { DashboardAutomationsTabs } from '@/components/dashboard/dashboard-automations-tabs'
-import { ShellPage } from '@repo/ui/components/shell/shell-page'
-import {
-  DASHBOARD_AUTOMATION_NEW_DESCRIPTION,
-  DASHBOARD_AUTOMATION_NEW_SUBMIT,
-  DASHBOARD_AUTOMATION_NEW_TITLE,
-  DASHBOARD_AUTOMATIONS_DESCRIPTION,
-  DASHBOARD_AUTOMATIONS_SEARCH_LABEL,
-  DASHBOARD_AUTOMATIONS_SEARCH_PLACEHOLDER,
-} from '@/constants/dashboard-list-copy'
 import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
+import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
+import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
 import { SearchField } from '@repo/ui/components/search-field'
 import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
@@ -51,9 +50,9 @@ import type { DataColumn } from '@repo/ui/types/types/ui'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { valuesOf } from '@repo/api/constants/sets'
 import { Copy, Trash } from '@phosphor-icons/react'
+import { useEffect, useState } from 'react'
 import { toast } from '@repo/ui/lib/toast'
 import { useNavigate } from 'react-router'
-import { useEffect, useState } from 'react'
 
 export function DashboardAutomations() {
   const api = useDashboard()
@@ -61,7 +60,11 @@ export function DashboardAutomations() {
   const navigate = useNavigate()
   const { creating, setCreating } = useDesignSystemCreate()
   const rows = useDashboardList()
-  const [status, setStatus] = useState(DASHBOARD_FILTER_ALL)
+  const [status, setStatus] = useDashboardFilter(
+    DASHBOARD_LIST_PARAMS.STATUS,
+    DASHBOARD_FILTER_ALL,
+    DASHBOARD_AUTOMATIONS_FILTERS.map((option) => option.value),
+  )
   const [removing, setRemoving] = useState<DashboardAutomationItem | null>(null)
   const [made, setMade] = useState<string | null>(null)
   const list = useQuery(

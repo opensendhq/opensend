@@ -1,18 +1,28 @@
 import {
+  DASHBOARD_AI_CHOICE_MAX,
+  DASHBOARD_AI_MODELS,
+  DASHBOARD_AI_PROMPT_MAX,
   DASHBOARD_AUTOMATION_AMOUNT_MAX,
   DASHBOARD_AUTOMATION_BRANCHES_MAX,
+  DASHBOARD_AUTOMATION_CHOICES_MAX,
   DASHBOARD_AUTOMATION_CONDITIONS_MAX,
   DASHBOARD_AUTOMATION_DAYS_MAX,
   DASHBOARD_AUTOMATION_EXITS_MAX,
+  DASHBOARD_AUTOMATION_LOOP_MAX,
   DASHBOARD_AUTOMATION_MONTH_DAY_MAX,
   DASHBOARD_AUTOMATION_PAUSE_REASONS,
   DASHBOARD_AUTOMATION_PERCENT_MAX,
   DASHBOARD_AUTOMATION_REENTRIES,
+  DASHBOARD_AUTOMATION_SHARES_MAX,
   DASHBOARD_AUTOMATION_STATUSES,
   DASHBOARD_AUTOMATION_STEPS_MAX,
   DASHBOARD_AUTOMATION_STEP_ID,
   DASHBOARD_AUTOMATION_STEP_KINDS,
   DASHBOARD_AUTOMATION_TRIGGER_KINDS,
+  DASHBOARD_BACKFILL_STATUSES,
+  DASHBOARD_CAP_ACTIONS,
+  DASHBOARD_CAP_EMAILS_MAX,
+  DASHBOARD_CAP_SCOPES,
   DASHBOARD_CLOCK_TIME,
   DASHBOARD_CONDITION_EMAIL_STATUSES,
   DASHBOARD_CONDITION_KINDS,
@@ -46,6 +56,7 @@ import {
 import { DASHBOARD_ONE_LINE, DASHBOARD_VARIABLE_MAX } from '#api/constants/dashboard-emails'
 import { DASHBOARD_CONTACT_STATUSES, DASHBOARD_OBJECTS } from '#api/constants/dashboard-sets'
 import { isTimezone } from '#api/lib/dashboard/automation-time'
+import { designInput, designView } from '#api/lib/dashboard/design-schemas'
 import { dashboardId, dashboardTime } from '#api/lib/dashboard/schemas'
 import { z } from 'zod'
 
@@ -227,6 +238,24 @@ export const branchSchema = z.object({
     .describe('The id of the step that follows when this path is taken. `null` ends the run.'),
 })
 
+export const shareSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .max(DASHBOARD_NAME_MAX)
+    .describe('What the share is called. It shows on the canvas and in the run.'),
+  percent: z
+    .number()
+    .int()
+    .min(1)
+    .max(DASHBOARD_AUTOMATION_PERCENT_MAX)
+    .describe('The part of the people who take this share, in percent. The shares add up to 100.'),
+  to: stepIdSchema
+    .nullable()
+    .optional()
+    .describe('The id of the step that follows for this share. `null` ends the run.'),
+})
+
 export const stepSchema = z.object({
   id: stepIdSchema.describe(
     'An id for the step, unique in the flow: letters, digits and underscores, starting with a letter.',
@@ -234,7 +263,7 @@ export const stepSchema = z.object({
   kind: z
     .nativeEnum({ ...DASHBOARD_AUTOMATION_STEP_KINDS })
     .describe(
-      'What the step does: `send_email`, `delay`, `wait_until`, `wait_for_event`, `condition`, `branch`, `split`, `update_contact`, `delete_contact`, `add_to_audience`, `remove_from_audience`, `webhook`, `send_event` or `exit`.',
+      'What the step does: `send_email`, `delay`, `wait_until`, `wait_for_event`, `condition`, `branch`, `split`, `update_contact`, `delete_contact`, `add_to_audience`, `remove_from_audience`, `webhook`, `send_event`, `ask_ai`, `loop` or `exit`.',
     ),
   name: z
     .string()
@@ -246,19 +275,19 @@ export const stepSchema = z.object({
     .nullable()
     .optional()
     .describe(
-      'The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows.',
+      'The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times.',
     ),
   yes: stepIdSchema
     .nullable()
     .optional()
     .describe(
-      'For `condition`, `split` and `wait_for_event`: the step that follows when the condition holds, the person lands in the first share, or the event arrives. `null` ends the run.',
+      'For `condition`, `split` with `percent` and `wait_for_event`: the step that follows when the condition holds, the person lands in the first share, or the event arrives. `null` ends the run.',
     ),
   no: stepIdSchema
     .nullable()
     .optional()
     .describe(
-      'For `condition`, `split` and `wait_for_event`: the step that follows otherwise. For `branch`: the step that follows when no path holds. `null` ends the run.',
+      'For `condition`, `split` with `percent` and `wait_for_event`: the step that follows otherwise. For `branch`: the step that follows when no path holds. `null` ends the run.',
     ),
   from: oneLine
     .optional()
@@ -296,13 +325,23 @@ export const stepSchema = z.object({
     .max(DASHBOARD_TEXT_MAX)
     .optional()
     .describe(
-      'For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`.',
+      'For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. Not with `design`.',
+    ),
+  design: designInput
+    .optional()
+    .describe(
+      'For `send_email`: the message built from blocks, as a template takes it. The `html` and `text` of the step are made from it each time the flow is saved, so what you send in them is replaced. Not with `template`.',
     ),
   variables: z
     .record(z.string(), z.string().max(DASHBOARD_VARIABLE_MAX))
     .optional()
     .describe(
-      'For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot with no value takes the default of the template.',
+      'For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name.',
+    ),
+  topicId: dashboardId
+    .optional()
+    .describe(
+      'For `send_email`: the id of a topic to send the email on. A person who does not get the topic is skipped at this step and the run goes on, an address that is no contact follows the default of the topic, and the unsubscribe link takes the reader out of that topic only. It is not applied when the step has `to`, or in a test run.',
     ),
   amount: z
     .number()
@@ -364,7 +403,58 @@ export const stepSchema = z.object({
     .min(1)
     .max(DASHBOARD_AUTOMATION_PERCENT_MAX)
     .optional()
-    .describe('For `split`: the share of people, in percent, who take the `yes` path.'),
+    .describe(
+      'For `split` into two: the share of people, in percent, who take the `yes` path. The rest take `no`. Leave it out with `shares`.',
+    ),
+  shares: z
+    .array(shareSchema)
+    .max(DASHBOARD_AUTOMATION_SHARES_MAX)
+    .optional()
+    .describe(
+      'For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`.',
+    ),
+  back: stepIdSchema
+    .optional()
+    .describe(
+      'For `loop`: the id of an earlier step to go back to. Every way from it back to the loop has to pass a wait (`delay`, `wait_for_event`, or `wait_until` with a time of day).',
+    ),
+  times: z
+    .number()
+    .int()
+    .min(1)
+    .max(DASHBOARD_AUTOMATION_LOOP_MAX)
+    .optional()
+    .describe(
+      'For `loop`: how many times a run goes back, from 1 to 100. After that it goes on to `next`, and the count starts again the next time the run reaches the loop.',
+    ),
+  prompt: z
+    .string()
+    .trim()
+    .max(DASHBOARD_AI_PROMPT_MAX)
+    .optional()
+    .describe(
+      'For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else.',
+    ),
+  save: z
+    .string()
+    .regex(DASHBOARD_PROPERTY_KEY)
+    .optional()
+    .describe(
+      'For `ask_ai`: the name the answer is saved under in the data of the run, such as `opening_line`. Later steps use it as `{{opening_line}}`, and a condition reads it as data.',
+    ),
+  choices: z
+    .array(z.string().trim().min(1).max(DASHBOARD_AI_CHOICE_MAX))
+    .max(DASHBOARD_AUTOMATION_CHOICES_MAX)
+    .optional()
+    .describe(
+      'For `ask_ai`: two to eight answers the model has to choose from, such as `["billing", "support", "sales"]`. The choice is saved as written here, or as an empty value when the model picks none of them, so a `branch` after it can follow it.',
+    ),
+  model: z
+    .nativeEnum({ ...DASHBOARD_AI_MODELS })
+    .optional()
+    .describe(
+      'For `ask_ai`: which model answers. `standard` is the model of the assistant, `fast` a smaller one that answers sooner, for short answers and choices. Without it, `standard`.',
+    ),
   firstName: z
     .string()
     .trim()
@@ -399,6 +489,12 @@ export const stepSchema = z.object({
     ),
 })
 
+export const stepView = stepSchema.extend({
+  design: designView
+    .optional()
+    .describe('For `send_email`: the message built from blocks, when the step has one.'),
+})
+
 export const stepsSchema = z
   .array(stepSchema)
   .max(DASHBOARD_AUTOMATION_STEPS_MAX)
@@ -411,6 +507,34 @@ export const windowSchema = z.object({
   days: weekdaysSchema.min(1).describe('The days emails may go out on, such as `["mon", "fri"]`.'),
   from: clockSchema.describe('When the sending hours open, as `HH:MM`.'),
   to: clockSchema.describe('When they close, as `HH:MM`.'),
+})
+
+export const capSchema = z.object({
+  emails: z
+    .number()
+    .int()
+    .min(1)
+    .max(DASHBOARD_CAP_EMAILS_MAX)
+    .describe('How many emails a person may get in the stretch of time, from 1 to 50.'),
+  within: z
+    .number()
+    .int()
+    .min(1)
+    .max(DASHBOARD_AUTOMATION_AMOUNT_MAX)
+    .describe('How long the stretch of time is, in `unit`s, up to 365 days.'),
+  unit: z
+    .nativeEnum({ ...DASHBOARD_DURATION_UNITS })
+    .describe('The unit of `within`: `minutes`, `hours`, `days` or `weeks`.'),
+  scope: z
+    .nativeEnum({ ...DASHBOARD_CAP_SCOPES })
+    .describe(
+      'Which emails count: `automation` for the ones this automation sent the person, `workspace` for the ones every automation of the workspace sent them, `all` for every email the workspace sent them, broadcasts and single emails included.',
+    ),
+  action: z
+    .nativeEnum({ ...DASHBOARD_CAP_ACTIONS })
+    .describe(
+      'What an email over the cap does: `skip` leaves it out and the run goes on, `wait` holds the run until the person is under the cap again.',
+    ),
 })
 
 const settingsFields = {
@@ -445,6 +569,18 @@ const settingsFields = {
     .boolean()
     .describe(
       '`true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts.',
+    ),
+  frequencyCap: capSchema
+    .nullable()
+    .describe(
+      'How many emails one person may get in a stretch of time before an email step of this automation holds back. `null` for no cap.',
+    ),
+  timezoneProperty: z
+    .string()
+    .regex(DASHBOARD_PROPERTY_KEY)
+    .nullable()
+    .describe(
+      'The contact property that holds each person\'s own time zone, such as `timezone` with `Europe/Paris` in it. When it is set, the sending hours, the times and dates of `wait_until` and the time of a schedule or date trigger are read in that zone, or in `timezone` for a person whose zone is missing or unknown. `null` reads every time in `timezone`.',
     ),
 }
 
@@ -510,7 +646,7 @@ export const automationSummaryView = z.object({
     .nativeEnum({ ...DASHBOARD_AUTOMATION_PAUSE_REASONS })
     .nullable()
     .describe(
-      'Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience` or `webhook`), or `limit` when the plan has no emails left this month. `null` while it is not paused.',
+      'Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month. `null` while it is not paused.',
     ),
   pausedDetail: z.string().describe('More about why it is paused. Empty when a person paused it.'),
   trigger: triggerSchema.describe('What starts a run, in the copy you edit.'),
@@ -526,12 +662,57 @@ export const automationSummaryView = z.object({
   updatedAt: dashboardTime.describe('When it was last changed.'),
 })
 
+export const automationBackfillView = z.object({
+  status: z
+    .nativeEnum({ ...DASHBOARD_BACKFILL_STATUSES })
+    .describe('`running` while contacts are still being looked at, `done` once all of them were.'),
+  checked: z.number().int().describe('How many contacts were looked at so far.'),
+  entered: z.number().int().describe('How many of them entered the automation.'),
+  total: z.number().int().describe('How many contacts there are to look at, as last counted.'),
+  startedAt: dashboardTime.describe('When it started.'),
+  finishedAt: dashboardTime.nullable().describe('When it ended, or `null` while it runs.'),
+})
+
 export const automationView = automationSummaryView.extend({
-  steps: z.array(stepSchema).describe('The steps of the copy you edit. The first one is where a run starts.'),
+  steps: z.array(stepView).describe('The steps of the copy you edit. The first one is where a run starts.'),
   problems: z
     .array(automationProblemView)
     .describe('What is missing or wrong in the copy you edit.'),
   stepStats: z.array(stepCountsView).describe('What happened at each step, by step id.'),
+  backfill: automationBackfillView
+    .nullable()
+    .describe(
+      'How far `automations.backfill` got the last time it entered the people who already qualified, or `null` when it never did.',
+    ),
+})
+
+export const automationVersionSummaryView = z.object({
+  object: z.literal(DASHBOARD_OBJECTS.AUTOMATION_VERSION),
+  automationId: z.string().describe('The id of the automation it is a version of.'),
+  version: z
+    .number()
+    .int()
+    .positive()
+    .describe('The number of the version. The first publish is 1.'),
+  stepCount: count.describe('How many steps it has.'),
+  trigger: triggerSchema
+    .nullable()
+    .describe(
+      'What starts a run in this version. `null` for a version published before versions kept their trigger and rules.',
+    ),
+  settings: settingsSchema
+    .nullable()
+    .describe(
+      'The rules of this version. `null` for a version published before versions kept their trigger and rules.',
+    ),
+  live: z.boolean().describe('`true` for the version that runs now.'),
+  publishedAt: dashboardTime
+    .nullable()
+    .describe('When it was published, or `null` when that was not kept.'),
+})
+
+export const automationVersionView = automationVersionSummaryView.extend({
+  steps: z.array(stepView).describe('The steps of this version. The first one is where a run starts.'),
 })
 
 export const runStepView = z.object({

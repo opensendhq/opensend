@@ -73,7 +73,7 @@ export const DASHBOARD_BROADCASTS_SEARCH_PLACEHOLDER: string = 'Search by name o
 
 export const DASHBOARD_BROADCAST_NEW_TITLE: string = 'New broadcast'
 
-export const DASHBOARD_BROADCAST_NEW_DESCRIPTION: string = 'Build it from blocks, or write the HTML.'
+export const DASHBOARD_BROADCAST_NEW_DESCRIPTION: string = 'Start blank, or from a ready design.'
 
 export const DASHBOARD_BROADCAST_NEW_SUBMIT: string = 'Create draft'
 

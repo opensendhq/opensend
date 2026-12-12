@@ -1,4 +1,5 @@
 import type { DocsSceneMarks, DocsScenes } from '@/types/interfaces/docs'
+import type { DashboardAskFileNote } from '@repo/api/types/interfaces/dashboard-ask'
 import type { DashboardSetupValues } from '@/types/types/dashboard-setup'
 import type { DocsScene } from '@/types/types/docs'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
@@ -63,6 +64,22 @@ export const DOCS_SCENES: DocsScenes = {
   AUTOMATION_RUN: 'automation-run',
   API_KEY_ENROLL: 'api-key-enroll',
   USAGE: 'usage',
+  API_KEY_LIST: 'api-key-list',
+  API_KEY_REVOKE: 'api-key-revoke',
+  SERVER_SETTINGS: 'server-settings',
+  EMAILS_TEST: 'emails-test',
+  EMAILS_TEST_ONLY: 'emails-test-only',
+  EMAIL_TEST: 'email-test',
+  ASK: 'ask',
+  ASK_ANSWER: 'ask-answer',
+  ASK_CHANGE: 'ask-change',
+  ASK_FILE: 'ask-file',
+  UNSUBSCRIBE_ASK: 'unsubscribe-ask',
+  UNSUBSCRIBE_DONE: 'unsubscribe-done',
+  UNSUBSCRIBE_TOPICS: 'unsubscribe-topics',
+  EMAIL_SEND_TOPIC: 'email-send-topic',
+  EMAIL_TOPIC: 'email-topic',
+  AUTOMATION_EMAIL_STEP: 'automation-email-step',
 }
 
 export const DOCS_SCENE_MARKS: DocsSceneMarks = {
@@ -80,6 +97,7 @@ export const DOCS_SCENE_MARKS: DocsSceneMarks = {
   EMAIL_EVENTS: 'email-events',
   RECEIVED_LIST: 'received-list',
   RECEIVED_FACTS: 'received-facts',
+  RECEIVED_FILES: 'received-files',
   SUPPRESS_ADDRESS: 'suppress-address',
   SUPPRESSED_LIST: 'suppressed-list',
   ADD_WEBHOOK: 'add-webhook',
@@ -128,6 +146,24 @@ export const DOCS_SCENE_MARKS: DocsSceneMarks = {
   ENROLL_KEY_FIELDS: 'enroll-key-fields',
   ENROLL_KEY_SUBMIT: 'enroll-key-submit',
   USAGE_METERS: 'usage-meters',
+  API_KEY_LIST: 'api-key-list',
+  REVOKE_KEY: 'revoke-key',
+  SERVER_SIGN_UPS: 'server-sign-ups',
+  SERVER_LIMITS: 'server-limits',
+  EMAIL_LIST: 'email-list',
+  EMAIL_MODE: 'email-mode',
+  TEST_EMAIL: 'test-email',
+  ASK: 'ask',
+  ASK_ANSWER: 'ask-answer',
+  UNSUBSCRIBE_CONFIRM: 'unsubscribe-confirm',
+  UNSUBSCRIBE_DONE: 'unsubscribe-done',
+  UNSUBSCRIBE_REASON: 'unsubscribe-reason',
+  UNSUBSCRIBE_AGAIN: 'unsubscribe-again',
+  UNSUBSCRIBE_TOPICS: 'unsubscribe-topics',
+  UNSUBSCRIBE_ALL: 'unsubscribe-all',
+  EMAIL_TOPIC: 'email-topic',
+  EMAIL_FACTS: 'email-facts',
+  STEP_TOPIC: 'step-topic',
 }
 
 export const DOCS_SCENE_LABELS: Record<DocsScene, () => string> = {
@@ -189,6 +225,22 @@ export const DOCS_SCENE_LABELS: Record<DocsScene, () => string> = {
   [DOCS_SCENES.AUTOMATION_RUN]: () => m['docs.scenes.automationRun'](),
   [DOCS_SCENES.API_KEY_ENROLL]: () => m['docs.scenes.apiKeyEnroll'](),
   [DOCS_SCENES.USAGE]: () => m['docs.scenes.usage'](),
+  [DOCS_SCENES.API_KEY_LIST]: () => m['docs.scenes.apiKeyList'](),
+  [DOCS_SCENES.API_KEY_REVOKE]: () => m['docs.scenes.apiKeyRevoke'](),
+  [DOCS_SCENES.SERVER_SETTINGS]: () => m['docs.scenes.serverSettings'](),
+  [DOCS_SCENES.EMAILS_TEST]: () => m['docs.scenes.emailsTest'](),
+  [DOCS_SCENES.EMAILS_TEST_ONLY]: () => m['docs.scenes.emailsTestOnly'](),
+  [DOCS_SCENES.EMAIL_TEST]: () => m['docs.scenes.emailTest'](),
+  [DOCS_SCENES.ASK]: () => m['docs.scenes.ask'](),
+  [DOCS_SCENES.ASK_ANSWER]: () => m['docs.scenes.askAnswer'](),
+  [DOCS_SCENES.ASK_CHANGE]: () => m['docs.scenes.askChange'](),
+  [DOCS_SCENES.ASK_FILE]: () => m['docs.scenes.askFile'](),
+  [DOCS_SCENES.UNSUBSCRIBE_ASK]: () => m['docs.scenes.unsubscribeAsk'](),
+  [DOCS_SCENES.UNSUBSCRIBE_DONE]: () => m['docs.scenes.unsubscribeDone'](),
+  [DOCS_SCENES.UNSUBSCRIBE_TOPICS]: () => m['docs.scenes.unsubscribeTopics'](),
+  [DOCS_SCENES.EMAIL_SEND_TOPIC]: () => m['docs.scenes.emailSendTopic'](),
+  [DOCS_SCENES.EMAIL_TOPIC]: () => m['docs.scenes.emailTopic'](),
+  [DOCS_SCENES.AUTOMATION_EMAIL_STEP]: () => m['docs.scenes.automationEmailStep'](),
 }
 
 export const DOCS_SCENE_DOMAIN: string = 'mail.example.com'
@@ -198,6 +250,8 @@ export const DOCS_SCENE_FIELD_VALUES: Record<string, string> = { domain: DOCS_SC
 export const DOCS_SCENE_KEY_NAME: string = 'Production server'
 
 export const DOCS_SCENE_TEST_KEY_NAME: string = 'Local tests'
+
+export const DOCS_SCENE_REVOKED_KEY_ID: string = 'key_07'
 
 export const DOCS_SCENE_EMAIL_SUBJECT: string = 'Confirm your new address'
 
@@ -222,10 +276,24 @@ export const DOCS_SCENE_RESEND_KEY: string = 're_example_key_0000'
 
 export const DOCS_SCENE_INVITED_EMAIL: string = 'margaret@example.net'
 
+export const DOCS_SCENE_TOPIC_NAME: string = 'Weekly digest'
+
+export const DOCS_SCENE_TOPIC_DESCRIPTION: string = 'The best of the week, every Friday.'
+
 export const DOCS_SCENE_TOPIC_VALUES: Record<string, string> = {
-  name: 'Weekly digest',
-  description: 'The best of the week, every Friday.',
+  name: DOCS_SCENE_TOPIC_NAME,
+  description: DOCS_SCENE_TOPIC_DESCRIPTION,
 }
+
+export const DOCS_SCENE_TOPIC_ID: string = 'top_04'
+
+export const DOCS_SCENE_TOPIC_CREATED_AT: string = '2026-11-27T09:30:00.000Z'
+
+export const DOCS_SCENE_TOPIC_FACT: string = 'topic'
+
+export const DOCS_SCENE_TOPIC_EMAIL_SUBJECT: string = 'This week at Acme'
+
+export const DOCS_SCENE_TOPIC_EMAIL_TEXT: string = 'The best of the week, in one email.'
 
 export const DOCS_SCENE_PROPERTY_VALUES: Record<string, string> = {
   key: 'company',
@@ -237,6 +305,12 @@ export const DOCS_SCENE_RESEND_KEY_NAME: string = 'Billing service'
 export const DOCS_SCENE_RUN_COUNT: number = 3
 
 export const DOCS_SCENE_SENT_FACT: string = 'sent'
+
+export const DOCS_SCENE_TO_FACT: string = 'to'
+
+export const DOCS_SCENE_SUBJECT_FACT: string = 'subject'
+
+export const DOCS_SCENE_TEST_EMAIL_SUBJECT: string = 'Your receipt'
 
 export const DOCS_SCENE_CLI_CLIENT: string = `${PRODUCT_NAME} CLI on ada-laptop`
 
@@ -255,6 +329,34 @@ export const DOCS_SCENE_INVENTORY_METHOD: string = 'imports.inspect'
 export const DOCS_SCENE_IMPORT_METHOD: string = 'imports.get'
 
 export const DOCS_SCENE_WORKSPACE_METHOD: string = 'workspace.get'
+
+export const DOCS_SCENE_SERVER_METHOD: string = 'server.get'
+
+export const DOCS_SCENE_ASK_METHOD: string = 'ask.send'
+
+export const DOCS_SCENE_ASK_CHANGE_METHOD: string = 'apiKeys.create'
+
+export const DOCS_SCENE_ASK_CHANGE_QUESTION: string =
+  'Make a key for the marketing site that can only send'
+
+export const DOCS_SCENE_ASK_FILE_METHOD: string = 'contacts.create'
+
+export const DOCS_SCENE_ASK_FILE_QUESTION: string = 'Add the people in this file to Newsletter'
+
+export const DOCS_SCENE_ASK_FILE_ANSWER: string =
+  'Your file has three people. This adds each of them as a contact in Newsletter.'
+
+export const DOCS_SCENE_ASK_FILE: DashboardAskFileNote = { name: 'customers.csv', size: 118 }
+
+export const DOCS_SCENE_ASK_FILE_ROWS: Record<string, unknown>[] = [
+  { email: 'ada@example.com', firstName: 'Ada', lastName: 'Lovelace', audienceIds: ['aud_01'] },
+  { email: 'grace@example.com', firstName: 'Grace', lastName: 'Hopper', audienceIds: ['aud_01'] },
+  { email: 'alan@example.com', firstName: 'Alan', lastName: 'Turing', audienceIds: ['aud_01'] },
+]
+
+export const DOCS_SCENE_ASK_QUESTION_ID: string = 'question'
+
+export const DOCS_SCENE_ASK_ANSWER_ID: string = 'answer'
 
 export const DOCS_SCENE_PAUSED_ROW: number = 2
 
@@ -282,6 +384,12 @@ export const DOCS_SCENE_WINDOW_CLASS: string = 'bg-background relative h-[320px]
 export const DOCS_SCENE_PAGE_CLASS: string = 'px-5 py-6 md:px-6'
 
 export const DOCS_SCENE_STUDIO_CLASS: string = 'flex h-[320px] flex-col sm:h-[380px]'
+
+export const DOCS_SCENE_ASK_CLASS: string = 'flex h-[320px] flex-col sm:h-[380px]'
+
+export const DOCS_SCENE_ASK_PANEL_CLASS: string = 'min-h-0 flex-1'
+
+export const DOCS_SCENE_ASK_BAR_CLASS: string = 'border-t pl-2'
 
 export const DOCS_SCENE_SIGN_IN_CLASS: string = 'flex justify-center px-6 py-8'
 

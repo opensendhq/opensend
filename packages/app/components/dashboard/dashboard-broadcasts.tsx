@@ -1,58 +1,3 @@
-import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
-import { useDashboardExport } from '@/hooks/use-dashboard-export'
-import { studioExportPage } from '@/lib/dashboard-studio'
-import {
-  DASHBOARD_BROADCAST_AUDIENCE_ALL,
-  DASHBOARD_BROADCAST_AUDIENCE_FIELD,
-  DASHBOARD_BROADCAST_COLUMNS,
-  DASHBOARD_BROADCAST_NAME_FIELD,
-  DASHBOARD_BROADCAST_STATUS_FILTERS,
-  DASHBOARD_DESIGN_START_CHOICE,
-  DASHBOARD_FILTER_ALL,
-  dashboardEmpty,
-} from '@/constants/dashboard-lists'
-import {
-  DASHBOARD_BROADCAST_STARTER_HEADING,
-  DASHBOARD_DESIGN_START_FIELD,
-  DASHBOARD_DESIGN_START_HTML,
-} from '@/constants/dashboard-design-studio'
-import { designStarter } from '@/lib/dashboard-design-studio'
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
-import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
-import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
-import { DASHBOARD_BROADCAST_STATUSES } from '@repo/api/constants/dashboard-sets'
-import { DashboardKeyAction } from '@/components/dashboard/dashboard-key-action'
-import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
-import type { DashboardBroadcast } from '@/types/interfaces/dashboard-lists'
-import { useDashboard } from '@repo/client/providers/dashboard-provider'
-import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
-import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
-import { audienceOptionOf, broadcastRowOf, dashboardFilterOf } from '@/lib/dashboard-rows'
-import { DashboardPager } from '@/components/dashboard/dashboard-pager'
-import { dashboardActionsColumn } from '@/constants/dashboard-columns'
-import { DASHBOARD_LIST_LIMIT } from '@/constants/dashboard-live'
-import { ShellPage } from '@repo/ui/components/shell/shell-page'
-import {
-  DASHBOARD_BROADCAST_NEW_DESCRIPTION,
-  DASHBOARD_BROADCAST_NEW_SUBMIT,
-  DASHBOARD_BROADCAST_NEW_TITLE,
-  DASHBOARD_BROADCASTS_DESCRIPTION,
-  DASHBOARD_BROADCASTS_SEARCH_LABEL,
-  DASHBOARD_BROADCASTS_SEARCH_PLACEHOLDER,
-} from '@/constants/dashboard-list-copy'
-import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
-import { SearchField } from '@repo/ui/components/search-field'
-import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
-import { useDashboardList } from '@/hooks/use-dashboard-list'
-import { Copy, PaperPlaneTilt, Trash } from '@phosphor-icons/react'
-import { DataTable } from '@repo/ui/components/data-table'
-import { dashboardFailed } from '@/lib/dashboard-toasts'
-import { broadcastPace } from '@/lib/dashboard-live'
-import { valuesOf } from '@repo/api/constants/sets'
-import { toast } from '@repo/ui/lib/toast'
-import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router'
 import {
   DASHBOARD_BROADCAST_CONFIRM_FIELDS,
   DASHBOARD_BROADCAST_DUPLICATED_DETAIL,
@@ -63,6 +8,58 @@ import {
   broadcastSendDescription,
   broadcastSendTitle,
 } from '@/constants/dashboard-studio'
+import {
+  DASHBOARD_BROADCAST_NEW_DESCRIPTION,
+  DASHBOARD_BROADCAST_NEW_SUBMIT,
+  DASHBOARD_BROADCAST_NEW_TITLE,
+  DASHBOARD_BROADCASTS_DESCRIPTION,
+  DASHBOARD_BROADCASTS_SEARCH_LABEL,
+  DASHBOARD_BROADCASTS_SEARCH_PLACEHOLDER,
+} from '@/constants/dashboard-list-copy'
+import {
+  DASHBOARD_BROADCAST_AUDIENCE_ALL,
+  DASHBOARD_BROADCAST_AUDIENCE_FIELD,
+  DASHBOARD_BROADCAST_COLUMNS,
+  DASHBOARD_BROADCAST_STATUS_FILTERS,
+  DASHBOARD_FILTER_ALL,
+  dashboardEmpty,
+} from '@/constants/dashboard-lists'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { DashboardStarterGallery } from '@/components/dashboard/dashboard-starter-gallery'
+import { audienceOptionOf, broadcastRowOf, dashboardFilterOf } from '@/lib/dashboard-rows'
+import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
+import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
+import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
+import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
+import { DASHBOARD_BROADCAST_STATUSES } from '@repo/api/constants/dashboard-sets'
+import { DASHBOARD_BROADCAST_GALLERY_NAME } from '@/constants/dashboard-starters'
+import { DashboardKeyAction } from '@/components/dashboard/dashboard-key-action'
+import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
+import type { DashboardBroadcast } from '@/types/interfaces/dashboard-lists'
+import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
+import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
+import { DashboardPager } from '@/components/dashboard/dashboard-pager'
+import { dashboardActionsColumn } from '@/constants/dashboard-columns'
+import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
+import { Copy, PaperPlaneTilt, Trash } from '@phosphor-icons/react'
+import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
+import { useDashboardExport } from '@/hooks/use-dashboard-export'
+import { DASHBOARD_LIST_LIMIT } from '@/constants/dashboard-live'
+import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
+import { SearchField } from '@repo/ui/components/search-field'
+import { broadcastFromChoice } from '@/lib/dashboard-starters'
+import { useDashboardList } from '@/hooks/use-dashboard-list'
+import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
+import { DataTable } from '@repo/ui/components/data-table'
+import { studioExportPage } from '@/lib/dashboard-studio'
+import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { broadcastPace } from '@/lib/dashboard-live'
+import { valuesOf } from '@repo/api/constants/sets'
+import { useEffect, useState } from 'react'
+import { toast } from '@repo/ui/lib/toast'
+import { useNavigate } from 'react-router'
 
 export function DashboardBroadcasts() {
   const api = useDashboard()
@@ -71,8 +68,15 @@ export function DashboardBroadcasts() {
   const [made, setMade] = useState<string | null>(null)
   const { creating, setCreating } = useDesignSystemCreate()
   const rows = useDashboardList()
-  const [status, setStatus] = useState(DASHBOARD_FILTER_ALL)
-  const [audience, setAudience] = useState(DASHBOARD_FILTER_ALL)
+  const [status, setStatus] = useDashboardFilter(
+    DASHBOARD_LIST_PARAMS.STATUS,
+    DASHBOARD_FILTER_ALL,
+    DASHBOARD_BROADCAST_STATUS_FILTERS.map((option) => option.value),
+  )
+  const [audience, setAudience] = useDashboardFilter(
+    DASHBOARD_LIST_PARAMS.AUDIENCE,
+    DASHBOARD_FILTER_ALL,
+  )
   const [removing, setRemoving] = useState<DashboardBroadcast | null>(null)
   const [sending, setSending] = useState<DashboardBroadcast | null>(null)
   const audiences = useQuery(api.audiences.list.queryOptions({ limit: DASHBOARD_LIST_LIMIT }))
@@ -250,25 +254,18 @@ export function DashboardBroadcasts() {
         />
       </div>
 
-      <DashboardCreateDialog
+      <DashboardStarterGallery
         open={creating}
         onOpenChange={setCreating}
         title={DASHBOARD_BROADCAST_NEW_TITLE}
         description={DASHBOARD_BROADCAST_NEW_DESCRIPTION}
-        fields={[
-          DASHBOARD_BROADCAST_NAME_FIELD,
-          { ...DASHBOARD_BROADCAST_AUDIENCE_FIELD, options },
-          DASHBOARD_DESIGN_START_CHOICE,
-        ]}
         submitLabel={DASHBOARD_BROADCAST_NEW_SUBMIT}
-        onCreate={(values) =>
-          create.mutateAsync({
-            name: values.name ?? '',
-            audienceId: values.audience ?? '',
-            ...(values[DASHBOARD_DESIGN_START_FIELD] === DASHBOARD_DESIGN_START_HTML
-              ? {}
-              : { design: designStarter(DASHBOARD_BROADCAST_STARTER_HEADING) }),
-          })
+        namePlaceholder={DASHBOARD_BROADCAST_GALLERY_NAME}
+        fields={[{ ...DASHBOARD_BROADCAST_AUDIENCE_FIELD, options }]}
+        onCreate={(choice) =>
+          create.mutateAsync(
+            broadcastFromChoice(choice, choice.values[DASHBOARD_BROADCAST_AUDIENCE_FIELD.id] ?? ''),
+          )
         }
       />
 

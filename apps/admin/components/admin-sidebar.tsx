@@ -1,6 +1,7 @@
 import { ADMIN_SIGN_OUT_ACTION } from '@/constants/admin'
 import { ADMIN_NAV } from '@/constants/admin-shell'
 import { useAdminSignOut } from '@/hooks/use-admin-sign-out'
+import { adminIsUnder } from '@/lib/admin-routes'
 import type { AdminSidebarProps } from '@/types/interfaces/admin'
 import { SignOut } from '@phosphor-icons/react'
 import { ADMIN_APP_PATHS } from '@repo/api/constants/admin-app-paths'
@@ -20,7 +21,7 @@ export function AdminSidebar({ admin }: AdminSidebarProps) {
   const groups = ADMIN_NAV()
   const active = groups
     .flatMap((group) => group.items)
-    .find((item) => item.href === pathname)
+    .find((item) => item.href !== undefined && adminIsUnder(item.href, pathname))
 
   return (
     <ShellSidebar

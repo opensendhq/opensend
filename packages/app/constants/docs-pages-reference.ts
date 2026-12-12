@@ -5,7 +5,12 @@ import {
   DOCS_CLIENT,
   DOCS_JSON,
   DOCS_KEY_ENV,
+  DOCS_ERROR_CLASS,
   DOCS_PACKAGE,
+  DOCS_PY,
+  DOCS_PYTHON,
+  DOCS_RB,
+  DOCS_RUBY,
   DOCS_SETUP_SDK,
   DOCS_TS,
   DOCS_URL_ENV,
@@ -21,6 +26,8 @@ import {
   docsWalkthrough,
 } from '@/constants/docs'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
+import { DASHBOARD_ASK_DISMISS, DASHBOARD_ASK_TITLE } from '@/constants/dashboard-ask'
+import { CheckCircle, Paperclip } from '@phosphor-icons/react'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import {
   DASHBOARD_BODY_MAX,
@@ -43,6 +50,14 @@ import {
 } from '@repo/api/constants/dashboard'
 import { DASHBOARD_CHATS_KEPT } from '@repo/api/constants/dashboard-ask'
 import {
+  DASHBOARD_ASK_BATCH_MAX,
+  DASHBOARD_ASK_FILE_SHOWN_MAX,
+  DASHBOARD_ASK_FILES_MAX,
+  DASHBOARD_ASK_FILES_MEGABYTES,
+  DASHBOARD_ASK_IMAGE_FILE_MEGABYTES,
+  DASHBOARD_ASK_TEXT_FILE_MEGABYTES,
+} from '@repo/api/constants/dashboard-ask-files'
+import {
   DASHBOARD_ATTACHMENTS_MAX,
   DASHBOARD_BATCH_MAX,
   DASHBOARD_EMAIL_HEADERS_MAX,
@@ -56,8 +71,13 @@ import {
 } from '@repo/api/constants/product-config'
 import { DOCS_HOOK_TIMEOUT_SECONDS, DOCS_RETRY_TRIES } from '@/constants/docs-pages-guides'
 import { DASHBOARD_HTTP_METHODS, DASHBOARD_ID_PREFIXES } from '@repo/api/constants/dashboard-sets'
+import {
+  DASHBOARD_INBOUND_DOWNLOAD_MINUTES,
+  DASHBOARD_INBOUND_FILE_ID_PREFIX,
+} from '@repo/api/constants/dashboard-inbound'
 import { DASHBOARD_PROPERTY_ID_PREFIX } from '@repo/api/constants/dashboard-people'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_METHODS } from '@/constants/docs-methods.generated'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { siteNpmRelease } from '@/constants/site-changelog-npm'
@@ -107,6 +127,7 @@ export const DOCS_MCP_CONFIG: string = JSON.stringify(
 export const DOCS_ID_PREFIX_ROWS: string[][] = [
   ['Email', DASHBOARD_ID_PREFIXES.EMAIL],
   ['Received email', DASHBOARD_ID_PREFIXES.INBOUND],
+  ['File of a received email', DASHBOARD_INBOUND_FILE_ID_PREFIX],
   ['Domain', DASHBOARD_ID_PREFIXES.DOMAIN],
   ['Template', DASHBOARD_ID_PREFIXES.TEMPLATE],
   ['Image', DASHBOARD_ID_PREFIXES.IMAGE],
@@ -131,6 +152,14 @@ export const DOCS_PERSON_ONLY_CALLS: string = DOCS_INDEX.resources
   .flatMap((resource) => resource.methods)
   .filter((method) => method.signedIn)
   .map((method) => `\`${method.name}\``)
+  .join(', ')
+
+export const DOCS_RUBY_RENAMED_CALLS: string = Object.values(DOCS_METHODS)
+  .flat()
+  .flatMap((method) => {
+    const call = (method.example.ruby ?? '').slice(DOCS_CLIENT.length + 1).split('(')[0] ?? ''
+    return call.split('.').some((word) => word.endsWith('_')) ? [`\`${call}\``] : []
+  })
   .join(', ')
 
 export const DOCS_PAGE_API: DocsPage = {
@@ -243,10 +272,38 @@ const sdkInstall = (): DocsBlock[] =>
         ),
       ]
 
+const pythonInstall = (): DocsBlock[] =>
+  siteNpmRelease(SITE_CHANGELOG_TRACKS.PYTHON)
+    ? [
+        docsCode(DOCS_BASH, `pip install ${DOCS_PYTHON.package}`),
+        docsText(
+          `\`uv add ${DOCS_PYTHON.package}\` and \`poetry add ${DOCS_PYTHON.package}\` work the same way.`,
+        ),
+      ]
+    : [
+        docsNote(
+          `The Python package is not on PyPI yet. It will install as \`${DOCS_PYTHON.package}\`, and <changelogPython>its changelog</changelogPython> says when it is out.`,
+        ),
+      ]
+
+const rubyInstall = (): DocsBlock[] =>
+  siteNpmRelease(SITE_CHANGELOG_TRACKS.RUBY)
+    ? [
+        docsCode(DOCS_BASH, `gem install ${DOCS_RUBY.package}`),
+        docsText(
+          `Or add \`gem "${DOCS_RUBY.package}"\` to your Gemfile and run \`bundle install\`.`,
+        ),
+      ]
+    : [
+        docsNote(
+          `The Ruby gem is not on RubyGems yet. It will install as \`${DOCS_RUBY.package}\`, and <changelogRuby>its changelog</changelogRuby> says when it is out.`,
+        ),
+      ]
+
 export const DOCS_PAGE_SDK: DocsPage = {
   slug: 'sdk',
   title: 'SDK',
-  lede: 'The API as a typed TypeScript client: every method a key may call, with the same names and the same input.',
+  lede: 'The API as a client in TypeScript, Python and Ruby: one call for every method a key may call, with the same input.',
   sections: [
     {
       id: 'install',
@@ -364,6 +421,136 @@ export const DOCS_PAGE_SDK: DocsPage = {
         docsText(
           'The hosted API keeps every 1.x version working, so a client you installed keeps working while the API grows. <changelogSdk>The SDK changelog</changelogSdk> lists every version and the day it reached npm.',
         ),
+        docsText(
+          `The Python SDK keeps a version of its own, by the same rules, and raises its major version to drop a version of Python. <changelogPython>Its changelog</changelogPython> lists every version.`,
+        ),
+        docsText(
+          `The Ruby SDK keeps one too, by the same rules, and raises its major version to drop a version of Ruby. <changelogRuby>Its changelog</changelogRuby> lists every version.`,
+        ),
+      ],
+    },
+    {
+      id: 'python',
+      title: 'Python',
+      blocks: [
+        ...pythonInstall(),
+        docsText(
+          `The Python SDK runs on Python ${DOCS_PYTHON.floor} or newer and has no dependencies outside the standard library. This is version ${DOCS_PYTHON.version}. It is written from the same list of methods as the TypeScript SDK, and a test calls every method of both against the API and compares the answers.`,
+        ),
+        docsText(
+          `With nothing given, the client reads the key from \`${DOCS_PYTHON.keyEnv}\` and the address from \`${DOCS_PYTHON.urlEnv}\`, and calls our cloud when that is empty. Like the TypeScript SDK it runs on a server, and refuses to start in a web page, as under Pyodide.`,
+        ),
+        docsCode(DOCS_PY, DOCS_INDEX.snippets.pythonSetup),
+        docsText('Or give them yourself.'),
+        docsCode(DOCS_PY, DOCS_INDEX.snippets.pythonOptions),
+        docsTable(
+          'The arguments of the Python client',
+          ['Argument', 'Meaning'],
+          [
+            ['`api_key`', `The API key, first. Without it the client reads \`${DOCS_PYTHON.keyEnv}\`.`],
+            [
+              '`base_url`',
+              `The address of the API. Without it the client reads \`${DOCS_PYTHON.urlEnv}\`, and without that it calls our cloud.`,
+            ],
+            [
+              '`timeout`',
+              `How long to wait for an answer, in seconds. Without it the client waits ${DOCS_PYTHON.timeoutSeconds} seconds.`,
+            ],
+          ],
+        ),
+        docsText('Then send an email:'),
+        docsCode(DOCS_PY, DOCS_INDEX.snippets.pythonFirstEmail),
+      ],
+    },
+    {
+      id: 'python-calls',
+      title: 'Calls in Python',
+      blocks: [
+        docsText(
+          `A method is \`${DOCS_CLIENT}.<resource>.<method>(input)\`, with a resource of two words written the way Python writes names: \`${DOCS_CLIENT}.api_keys.list()\`. The input is one dictionary with the field names of the API, such as \`"from"\` and \`"scheduledAt"\`, and a call returns what the API answered, as dictionaries and lists. A method that acts on one thing takes the id first.`,
+        ),
+        docsCode(DOCS_PY, DOCS_INDEX.snippets.pythonCalls),
+        docsText(
+          `\`emails.send\`, \`emails.batch\` and \`events.send\` also take \`idempotency_key=\`, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. \`${DOCS_PYTHON.module}.types\` holds the input and the answer of every call as a \`TypedDict\` named after it, such as \`EmailsSendInput\` and \`EmailsSendOutput\`. They describe and never restrict, and the package ships \`py.typed\`, so mypy and Pyright read them.`,
+        ),
+        docsText(
+          `A call that fails raises \`${DOCS_ERROR_CLASS}\`, with \`code\`, \`type\`, \`status\`, \`message\` and \`request_id\`. When the API could not be reached, \`__cause__\` holds what failed.`,
+        ),
+        docsCode(DOCS_PY, DOCS_INDEX.snippets.pythonErrors),
+        docsTable(
+          'The codes the Python client adds',
+          ['Code', 'Meaning'],
+          DOCS_PYTHON.codes.map((entry) => [`\`${entry.code}\``, entry.message]),
+        ),
+        docsText(
+          `\`verify_webhook(body, signature, secret)\` checks a delivery and returns its event, or raises \`invalid_signature\`. Give it the raw body, as bytes or text, and the \`${DOCS_PYTHON.signatureHeader}\` header, whose name the package exports as \`SIGNATURE_HEADER\`.`,
+        ),
+        docsCode(DOCS_PY, DOCS_INDEX.snippets.pythonWebhook),
+        docsText(
+          'Call it from your framework with the raw body and the headers: `request.get_data()` and `request.headers` in Flask, `request.body` and `request.headers` in Django.',
+        ),
+      ],
+    },
+    {
+      id: 'ruby',
+      title: 'Ruby',
+      blocks: [
+        ...rubyInstall(),
+        docsText(
+          `The Ruby SDK runs on Ruby ${DOCS_RUBY.floor} or newer and has no dependencies outside the standard library. This is version ${DOCS_RUBY.version}. It is written from the same list of methods as the TypeScript SDK, and a test calls every method of both against the API and compares the answers.`,
+        ),
+        docsText(
+          `With nothing given, the client reads the key from \`${DOCS_RUBY.keyEnv}\` and the address from \`${DOCS_RUBY.urlEnv}\`, and calls our cloud when that is empty. Like the TypeScript SDK it runs on a server, and refuses to start in a web page, as under ruby.wasm.`,
+        ),
+        docsCode(DOCS_RB, DOCS_INDEX.snippets.rubySetup),
+        docsText('Or give them yourself.'),
+        docsCode(DOCS_RB, DOCS_INDEX.snippets.rubyOptions),
+        docsTable(
+          'The arguments of the Ruby client',
+          ['Argument', 'Meaning'],
+          [
+            ['`api_key`', `The API key, first. Without it the client reads \`${DOCS_RUBY.keyEnv}\`.`],
+            [
+              '`base_url:`',
+              `The address of the API. Without it the client reads \`${DOCS_RUBY.urlEnv}\`, and without that it calls our cloud.`,
+            ],
+            [
+              '`timeout:`',
+              `How long to wait for an answer, in seconds. Without it the client waits ${DOCS_RUBY.timeoutSeconds} seconds.`,
+            ],
+          ],
+        ),
+        docsText('Then send an email:'),
+        docsCode(DOCS_RB, DOCS_INDEX.snippets.rubyFirstEmail),
+      ],
+    },
+    {
+      id: 'ruby-calls',
+      title: 'Calls in Ruby',
+      blocks: [
+        docsText(
+          `A method is \`${DOCS_CLIENT}.<resource>.<method>(...)\`, with a resource of two words written the way Ruby writes names: \`${DOCS_CLIENT}.api_keys.list\`. It takes keyword arguments with the field names of the API, such as \`from:\` and \`scheduledAt:\`, or one hash of them, and a call returns what the API answered, as hashes with symbol keys and arrays. A method that acts on one thing takes the id first.`,
+        ),
+        docsCode(DOCS_RB, DOCS_INDEX.snippets.rubyCalls),
+        docsText(
+          `\`emails.send\`, \`emails.batch\` and \`events.send\` also take \`idempotency_key:\`, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header, and a \`Time\` is sent as an ISO 8601 date. A call or a resource named like a method every Ruby object has ends in an underscore, so printing a resource never calls the API: ${DOCS_RUBY_RENAMED_CALLS}. \`send\` keeps its name.`,
+        ),
+        docsText(
+          `A call that fails raises \`${DOCS_RUBY.module}::Error\`, with \`code\`, \`type\`, \`status\`, \`message\` and \`request_id\`. When the API could not be reached, \`cause\` holds what failed.`,
+        ),
+        docsCode(DOCS_RB, DOCS_INDEX.snippets.rubyErrors),
+        docsTable(
+          'The codes the Ruby client adds',
+          ['Code', 'Meaning'],
+          DOCS_RUBY.codes.map((entry) => [`\`${entry.code}\``, entry.message]),
+        ),
+        docsText(
+          `\`${DOCS_RUBY.module}.verify_webhook(payload:, signature:, secret:)\` checks a delivery and returns its event, or raises \`invalid_signature\`. Give it the raw body and the \`${DOCS_RUBY.signatureHeader}\` header, whose name the gem holds as \`${DOCS_RUBY.module}::SIGNATURE_HEADER\`.`,
+        ),
+        docsCode(DOCS_RB, DOCS_INDEX.snippets.rubyWebhook),
+        docsText(
+          'Call it from your framework with the raw body and the headers: `request.raw_post` and `request.headers` in Rails, `request.body.read` and `request.get_header` in Rack.',
+        ),
       ],
     },
     {
@@ -371,7 +558,7 @@ export const DOCS_PAGE_SDK: DocsPage = {
       title: 'Other languages',
       blocks: [
         docsText(
-          `TypeScript is the only SDK there is. From any other language, call the API over HTTP: <api>the reference</api> shows every request as cURL, and \`GET ${API_PATHS.DASHBOARD_OPENAPI}\` is an OpenAPI document that a generator can turn into a client.`,
+          `TypeScript, Python and Ruby have an SDK. From any other language, call the API over HTTP: <api>the reference</api> shows every request as cURL, and \`GET ${API_PATHS.DASHBOARD_OPENAPI}\` is an OpenAPI document that a generator can turn into a client.`,
         ),
       ],
     },
@@ -527,6 +714,47 @@ export const DOCS_PAGE_MCP: DocsPage = {
         docsText(
           'Ask it a question and it looks the answer up. It never changes anything by itself: it checks a change first, the change comes back as a proposal, and it runs only when you send it back.',
         ),
+        docsText(
+          `A question can carry up to ${DASHBOARD_ASK_FILES_MAX} files, under \`files\` on the last message: text files in UTF-8 (plain text, CSV, JSON, Markdown, HTML or an email saved as \`.eml\`) of up to ${DASHBOARD_ASK_TEXT_FILE_MEGABYTES} MB each, and PNG, JPEG, WebP or GIF images of up to ${DASHBOARD_ASK_IMAGE_FILE_MEGABYTES} MB, ${DASHBOARD_ASK_FILES_MEGABYTES} MB together. The model is shown the first ${numbered(DASHBOARD_ASK_FILE_SHOWN_MAX)} characters of a text file, with what looks like a secret hidden. It is shown an image only when it takes images: otherwise the question is refused with \`ask_image_unseen\` and the model is not asked. A file is read for its question and not kept, and a kept chat holds its name and size.`,
+        ),
+        docsText(
+          `A change it wants from a file is still a proposal. Asked for the same change for many rows of a file, such as a contact for each line of a CSV, it proposes them together, up to ${DASHBOARD_ASK_BATCH_MAX} in one card: \`proposal.batch\` holds every input. Send them back as \`run.batch\` and each runs in turn, and the answer says which were refused.`,
+        ),
+        docsText('In the dashboard it opens beside every page. Choose a step to see its screen.'),
+        docsWalkthrough(
+          'Ask the assistant in the dashboard',
+          FEATURE_TONES.VIOLET,
+          {
+            id: 'open',
+            title: 'Open it',
+            text: `Press ${DASHBOARD_ASK_TITLE} at the foot of any page. It opens beside the page, with a few questions to start from.`,
+            scene: DOCS_SCENES.ASK,
+            mark: DOCS_SCENE_MARKS.ASK,
+          },
+          {
+            id: 'ask',
+            title: 'Ask a question',
+            text: 'Type a question and press Enter, or press the number of an example. It reads your workspace with the tools of this server, then answers in words and names what it looked at.',
+            scene: DOCS_SCENES.ASK_ANSWER,
+            mark: DOCS_SCENE_MARKS.ASK_ANSWER,
+          },
+          {
+            id: 'confirm',
+            title: 'Confirm a change',
+            text: `Ask for a change, and the answer is a card that says what would be done, with what. Nothing runs until you press its button, and ${DASHBOARD_ASK_DISMISS} drops it.`,
+            scene: DOCS_SCENES.ASK_CHANGE,
+            mark: DOCS_SCENE_MARKS.ASK_ANSWER,
+            icon: CheckCircle,
+          },
+          {
+            id: 'file',
+            title: 'Attach a file',
+            text: 'Press the paperclip beside the field and choose a list, an email or a screenshot, then ask. Ask for the same change for every row and the answer is one card for all of them.',
+            scene: DOCS_SCENES.ASK_FILE,
+            mark: DOCS_SCENE_MARKS.ASK_ANSWER,
+            icon: Paperclip,
+          },
+        ),
         docsExample('ask.send'),
         docsAnswer('ask.send'),
       ],
@@ -616,6 +844,9 @@ export const DOCS_PAGE_ERRORS: DocsPage = {
       title: 'Every code',
       blocks: [
         docsText('These are the codes a method can answer with beyond the kinds above.'),
+        docsText(
+          'One of them is never the answer of a request. `topic_opted_out` is the `error` of one entry in the answer of a batch: that email was kept as `failed` and not sent, because nobody it was for gets its topic. <sending>Sending email</sending> explains it.',
+        ),
         docsView(DOCS_VIEWS.ERRORS),
       ],
     },
@@ -721,6 +952,7 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
         ),
         docsList(
           'Every email you sent or received, with each event that happened to it.',
+          'Every file of a received email that was stored.',
           'Every request a key made, in the <refLogs>logs</refLogs>.',
           'Every delivery to a webhook, with what your endpoint answered.',
           'Every event your app sent, and every run of an automation with what each step did.',
@@ -728,7 +960,8 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
         docsText('A few things are short-lived on purpose.'),
         docsList(
           'An idempotency key is kept for 24 hours.',
-          'The content of an attachment is not kept once the email is sent, and the files of a received email are listed by name, type and size but not stored.',
+          'The content of an attachment you send is not kept once the email is sent.',
+          `A link to download a file of a received email works for ${DASHBOARD_INBOUND_DOWNLOAD_MINUTES} minutes.`,
           `A template keeps its last ${DASHBOARD_TEMPLATE_VERSIONS_MAX} versions, and the assistant keeps the ${DASHBOARD_CHATS_KEPT} latest chats of each person.`,
           'The key of a program that signed in with your two-factor code ends after one hour.',
         ),

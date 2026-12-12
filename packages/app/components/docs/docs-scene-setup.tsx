@@ -1,13 +1,7 @@
-import { DashboardServerSendingChoices } from '@/components/dashboard/dashboard-server-sending-choices'
 import { DashboardSetupInputs } from '@/components/dashboard/dashboard-setup-inputs'
+import { DocsSceneServerSending } from '@/components/docs/docs-scene-server-sending'
 import { DocsSceneSignIn } from '@/components/docs/docs-scene-sign-in'
 import { DocsWalkthroughMark } from '@/components/docs/docs-walkthrough-mark'
-import {
-  DASHBOARD_SERVER_SENDING_KEY_LABEL,
-  DASHBOARD_SERVER_SENDING_KEY_NEW,
-  DASHBOARD_SERVER_SENDING_OFF,
-  DASHBOARD_SERVER_SENDING_SAVE,
-} from '@/constants/dashboard-server'
 import {
   DASHBOARD_SETUP_ACTION,
   DASHBOARD_SETUP_DESCRIPTION,
@@ -25,19 +19,10 @@ import {
   DOCS_WALKTHROUGH_BLOCK_MARK_CLASS,
 } from '@/constants/docs-scenes'
 import type { DocsSceneSetupProps } from '@/types/types/docs'
-import { Warning } from '@phosphor-icons/react'
-import { DASHBOARD_SERVER_SENDINGS } from '@repo/api/constants/dashboard-host'
 import { Button } from '@repo/ui/components/button'
-import { Field } from '@repo/ui/components/field'
 import { Kbd } from '@repo/ui/components/kbd'
-import { Notice } from '@repo/ui/components/notice'
-import { PasswordInput } from '@repo/ui/components/password-input'
-import { STATUS_TONES } from '@repo/ui/constants/ui'
-import { useId } from 'react'
 
 export function DocsSceneSetup({ scene, mark, step }: DocsSceneSetupProps) {
-  const keyId = useId()
-
   if (scene === DOCS_SCENES.SETUP_SENDING) {
     return (
       <DocsSceneSignIn
@@ -45,39 +30,7 @@ export function DocsSceneSetup({ scene, mark, step }: DocsSceneSetupProps) {
         title={DASHBOARD_SETUP_SENDING_HEADING}
         description={DASHBOARD_SETUP_SENDING_DESCRIPTION}
       >
-        <div className={DOCS_SCENE_FORM_CLASS}>
-          <Notice tone={STATUS_TONES.WARN} icon={Warning}>
-            {DASHBOARD_SERVER_SENDING_OFF}
-          </Notice>
-          <DocsWalkthroughMark
-            id={DOCS_SCENE_MARKS.SERVER_SENDING}
-            mark={mark}
-            step={step}
-            className={DOCS_WALKTHROUGH_BLOCK_MARK_CLASS}
-          >
-            <DashboardServerSendingChoices
-              value={DASHBOARD_SERVER_SENDINGS.PLATFORM}
-              blocked={{}}
-              disabled={false}
-              onValueChange={() => undefined}
-            />
-          </DocsWalkthroughMark>
-          <Field
-            label={DASHBOARD_SERVER_SENDING_KEY_LABEL}
-            hint={DASHBOARD_SERVER_SENDING_KEY_NEW}
-            htmlFor={keyId}
-            collapseError
-          >
-            <PasswordInput
-              id={keyId}
-              name="platform-key"
-              autoComplete="off"
-              value=""
-              onChange={() => undefined}
-            />
-          </Field>
-          <Button type="button">{DASHBOARD_SERVER_SENDING_SAVE}</Button>
-        </div>
+        <DocsSceneServerSending wide mark={mark} step={step} />
         <Button type="button" variant="ghost">
           {DASHBOARD_SETUP_SENDING_LATER}
         </Button>

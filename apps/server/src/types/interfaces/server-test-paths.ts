@@ -13,4 +13,6 @@ export interface ServerTestPaths {
   TOOL_FOLDERS: '/usr/bin:/bin'
   ROOT_HOME: '/root'
   TERMINAL: '/dev/tty'
+  CERT_SUBJECT: '/CN=localhost'
+  RENEWED_SUBJECT: '/CN=renewed.localhost'
 }

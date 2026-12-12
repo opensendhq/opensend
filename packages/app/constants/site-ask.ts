@@ -25,6 +25,11 @@ import {
   DASHBOARD_ASK_TIMEOUT_MS,
   DASHBOARD_CHATS_KEPT,
 } from '@repo/api/constants/dashboard-ask'
+import {
+  DASHBOARD_ASK_FILES_MAX,
+  DASHBOARD_ASK_IMAGE_FILE_MEGABYTES,
+  DASHBOARD_ASK_TEXT_FILE_MEGABYTES,
+} from '@repo/api/constants/dashboard-ask-files'
 import { fillPath } from '@repo/api/constants/paths'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
@@ -167,7 +172,14 @@ export const siteAskQuestions = (): FaqEntry[] => [
   },
   { q: m['site.ask.questionAgent'](), a: m['site.ask.answerAgent']() },
   { q: m['site.ask.questionDown'](), a: m['site.ask.answerDown']() },
-  { q: m['site.ask.questionFiles'](), a: m['site.ask.answerFiles']() },
+  {
+    q: m['site.ask.questionFiles'](),
+    a: m['site.ask.answerFiles']({
+      files: DASHBOARD_ASK_FILES_MAX,
+      text: DASHBOARD_ASK_TEXT_FILE_MEGABYTES,
+      image: DASHBOARD_ASK_IMAGE_FILE_MEGABYTES,
+    }),
+  },
 ]
 
 export const siteAskHostRest = (): string => m['site.ask.hostRest']({ product: PRODUCT_NAME })

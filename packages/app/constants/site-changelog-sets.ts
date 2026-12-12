@@ -5,7 +5,7 @@ import type {
   SiteChangelogTracks,
 } from '@/types/interfaces/site-changelog'
 import type { HomepageSiteLink } from '@/types/interfaces/homepage'
-import { Package, TerminalWindow } from '@phosphor-icons/react'
+import { Diamond, FileCode, Package, TerminalWindow } from '@phosphor-icons/react'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
 import { fillPath } from '@repo/api/constants/paths'
@@ -14,6 +14,8 @@ export const SITE_CHANGELOG_TRACKS: SiteChangelogTracks = {
   PLATFORM: 'platform',
   SDK: 'sdk',
   CLI: 'cli',
+  PYTHON: 'python',
+  RUBY: 'ruby',
 }
 
 export const SITE_CHANGELOG_KINDS: SiteChangelogKinds = {
@@ -51,6 +53,16 @@ export const SITE_CHANGELOG_CLI_PATH: string = fillPath(APP_PATHS.CHANGELOG_TRAC
   track: SITE_CHANGELOG_TRACKS.CLI,
 })
 
+export const SITE_CHANGELOG_PYTHON_PATH: string = fillPath(APP_PATHS.CHANGELOG_TRACK, {
+  track: SITE_CHANGELOG_TRACKS.PYTHON,
+})
+
+export const SITE_CHANGELOG_RUBY_PATH: string = fillPath(APP_PATHS.CHANGELOG_TRACK, {
+  track: SITE_CHANGELOG_TRACKS.RUBY,
+})
+
+export const SITE_CHANGELOG_UNPICTURED: string[] = [SITE_CHANGELOG_PYTHON_PATH, SITE_CHANGELOG_RUBY_PATH]
+
 export const SITE_CHANGELOG_TRACK_LINKS: HomepageSiteLink[] = [
   {
     id: 'changelog-sdk',
@@ -65,5 +77,19 @@ export const SITE_CHANGELOG_TRACK_LINKS: HomepageSiteLink[] = [
     lede: () => m['homepage.pages.changelogCliLede'](),
     icon: TerminalWindow,
     to: SITE_CHANGELOG_CLI_PATH,
+  },
+  {
+    id: 'changelog-python',
+    title: () => m['homepage.pages.changelogPythonTitle'](),
+    lede: () => m['homepage.pages.changelogPythonLede'](),
+    icon: FileCode,
+    to: SITE_CHANGELOG_PYTHON_PATH,
+  },
+  {
+    id: 'changelog-ruby',
+    title: () => m['homepage.pages.changelogRubyTitle'](),
+    lede: () => m['homepage.pages.changelogRubyLede'](),
+    icon: Diamond,
+    to: SITE_CHANGELOG_RUBY_PATH,
   },
 ]

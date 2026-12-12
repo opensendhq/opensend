@@ -1,5 +1,6 @@
 import {
   BLOG_COVERS_ENCODING,
+  BLOG_COVERS_MEDIA,
   BLOG_COVERS_POLL_MS,
   TEMPLATE_SHOTS_CARD_QUALITY,
   TEMPLATE_SHOTS_CARD_TYPE,
@@ -69,6 +70,7 @@ const drawAll = async (): Promise<number> => {
 
   try {
     await browser.send('Page.enable')
+    await browser.send('Emulation.setEmulatedMedia', { features: BLOG_COVERS_MEDIA })
     for (const template of templates) {
       const preview = publicFile(templatePreviewPath(template, template.style))
       if (!existsSync(preview)) throw new Error(`${preview} is missing. Run bun run site:templates in apps/api first.`)

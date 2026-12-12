@@ -225,7 +225,7 @@ export const contactPropertiesCreate = defineDashboardMethod({
   call: DASHBOARD_CALLS.CREATE,
   title: 'Create contact property',
   description:
-    'Names a value every contact can hold, with its type and what to use when a contact has none. From then on a value of another type is refused, and a broadcast fills `{{key}}` with the value or the fallback.',
+    'Names a value every contact can hold, with its type and what to use when a contact has none. From then on a value of another type is refused, and broadcasts and automations fill `{{key}}` with the value or the fallback.',
   ask: 'Add a contact property called company with the fallback your company.',
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.AUDIENCES_WRITE,

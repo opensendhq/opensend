@@ -179,3 +179,13 @@ export const DASHBOARD_STARTER_MARKETING_UNSUBSCRIBE_HREF: string = DASHBOARD_UN
 export const DASHBOARD_STARTER_MARKETING_UNSUBSCRIBE_TEXT: string = DASHBOARD_UNSUBSCRIBE_LABEL
 
 export const DASHBOARD_STARTER_CACHE_SEPARATOR: string = ':'
+
+export const DASHBOARD_STARTER_BORDER_SIDES: string[] = [
+  'borderTop',
+  'borderBottom',
+  'borderLeft',
+  'borderRight',
+  'border',
+]
+
+export const DASHBOARD_STARTER_BORDER_COLOUR: RegExp = /^\S+\s+\S+\s+(\S+)$/

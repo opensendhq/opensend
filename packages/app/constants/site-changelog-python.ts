@@ -1,0 +1,63 @@
+import {
+  SITE_CHANGELOG_AREAS,
+  SITE_CHANGELOG_KINDS,
+  SITE_CHANGELOG_SECONDS_PER_MINUTE,
+} from '@/constants/site-changelog-sets'
+import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
+import type { DashboardDocsLanguageFacts } from '@repo/api/types/interfaces/dashboard-docs'
+import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { PRODUCT_CLASS, PRODUCT_SLUG } from '@repo/api/constants/product-config'
+import { m } from '@repo/messages/paraglide/messages'
+import { fillPath } from '@repo/api/constants/paths'
+
+const docs = (topic: string): string => fillPath(APP_PATHS.DOCS_TOPIC, { topic })
+
+const python: DashboardDocsLanguageFacts = DOCS_INDEX.languages.python
+
+export const SITE_CHANGELOG_PYTHON: SiteChangelogRelease[] = [
+  {
+    date: '2026-12-12',
+    version: '1.0.0',
+    title: () => m['site.changelog.releases.python100Title'](),
+    summary: () => m['site.changelog.releases.python100Summary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.pythonCallsLead'](),
+        line: () => m['site.changelog.notes.pythonCallsLine']({ client: PRODUCT_SLUG }),
+        to: docs('sdk'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.pythonTypesLead'](),
+        line: () => m['site.changelog.notes.pythonTypesLine']({ module: python.module }),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.pythonPlainLead'](),
+        line: () => m['site.changelog.notes.pythonPlainLine']({ floor: python.floor }),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.pythonErrorsLead'](),
+        line: () =>
+          m['site.changelog.notes.pythonErrorsLine']({
+            error: `${PRODUCT_CLASS}Error`,
+            minutes: python.toleranceSeconds / SITE_CHANGELOG_SECONDS_PER_MINUTE,
+          }),
+        to: docs('webhooks'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.pythonCheckedLead'](),
+        line: () => m['site.changelog.notes.pythonCheckedLine'](),
+      },
+    ],
+  },
+]

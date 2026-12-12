@@ -428,7 +428,8 @@ head is a row of stamps on the dot ground. It still shows no tone: all of it is 
   button to open the sidebar again when pointed at. The logo is a link, with `href` and `label`
   as props: the dashboard sends it to its own first page, and from that first page to the site,
   with `?noredirect=1` so that the site does not send a signed-in person straight back
-  (`docs/dashboard.md`, The home address and a signed-in visitor).
+  (`docs/dashboard.md`, The home address and a signed-in visitor). A build with no site, as on a
+  server of one's own, sends it to that first page from there too (`brandTargetOf`).
 - `ShellNav` draws groups of items from data (`ShellNavGroupData`): an icon, a label, and
   optionally a link, a count or a badge. Collapsed, an item is its icon with a hint. The highlight
   of the current item slides to the next one.
@@ -574,11 +575,15 @@ head is a row of stamps on the dot ground. It still shows no tone: all of it is 
 - `AskPanel` is what the dashboard puts in the panel. Its header holds a new chat, earlier chats
   (`history`, `onHistory`) and close. The panel is always on the right: there is no docking. Under the thread are numbered
   example prompts (the keys 1 to 9 pick one while the prompt is empty), and the prompt can carry
-  the page as context (`context`, a chip that toggles) and files (`onAttach`, `attachments`). The
+  the page as context (`context`, a chip that toggles) and files (`onAttach`, `attachments`). No
+  screen offers files yet, because the assistant cannot read one: `DashboardAsk` passes
+  `onAttach` only with `attachable`, which is off by default, so the dashboard, the docs scenes
+  and the catalog draw no attach button (`docs/dashboard.md`, Ask anything). The
   screen owns the conversation and passes `messages` in, each with any content, so the panel works
   with whatever assistant sits behind it. `AskActionCard` is the content an assistant answers with
   when it wants to change something: what will happen, the details, and a button to confirm. The
-  dashboard still wires all of it to canned answers (`hooks/use-design-system-ask.ts`). The prompt takes
+  dashboard wires it to the real assistant (`hooks/use-dashboard-ask.ts`, the `ask.*` methods), and
+  only the catalog's example of the panel uses canned answers (`hooks/use-design-system-ask.ts`). The prompt takes
   the focus when the panel opens and after a new chat, focus returns to the button that opened the
   panel when it closes, and the thread scrolls inside the panel only. Where the panel is drawn as
   an example on a page, pass `autoFocus={false}`.
@@ -869,17 +874,21 @@ The simple create dialogs are one component driven by a list of fields
 (`dashboard/dashboard-create-dialog.tsx`). The dialog waits for the API and stays open when the
 API refuses, so the person can fix the value and press Enter again.
 
-"New template" opens a gallery in place of that dialog (`dashboard/dashboard-starter-gallery.tsx`,
-with its state in `hooks/use-dashboard-starter-gallery.ts`). It is one dialog, 60rem wide and as
-tall as the window allows: a name field, a search, the categories as a filter select, and under
-them the cards, which are the only part that scrolls.
+"New template" and "New broadcast" open a gallery in place of that dialog
+(`dashboard/dashboard-starter-gallery.tsx`, with its state in
+`hooks/use-dashboard-starter-gallery.ts`). It is one dialog, 60rem wide and as tall as the window
+allows: a name field, a search, the categories as a filter select, and under them the cards,
+which are the only part that scrolls. A screen that needs more than a name gives it `fields`, rows
+of the create dialog drawn beside the name (`DashboardCreateFieldRow`) and handed back in the
+choice: New broadcast gives the audience, and Create waits for a required one.
 
 - **The cards.** The first two are the blank starts, "Blank, from blocks" and "Blank, HTML". The
   rest are the ready-made templates the API lists (`templates.starters`, `docs/dashboard.md`,
   Starters). A card is a `ThumbCard`: `selected` draws its ring and `detail` is the two lines of
   plain words under its title. The sheet in its well is an `EmailThumb`. Given `html` it draws
-  the real message in a locked `EmailBodyFrame`, 640px wide and scaled down to the card, and
-  without it the grey bars, which is what a card shows while its preview loads.
+  the real message in a locked `EmailBodyFrame`, 640px wide and scaled down to the card, always
+  in the light scheme, since a starter carries dark colours too, and without it the grey bars,
+  which is what a card shows while its preview loads.
 - **The grid** is a `VirtualGrid` inside a `ScrollArea`, so only the rows near the view are in
   the page. The area carries the fade of every scrolling area (`SCROLL_FADE_CLASS` on a wrapper,
   `useScrollEdges` on the viewport), since a `VirtualGrid` needs a `ScrollArea` and not a
@@ -908,9 +917,14 @@ The other screens: one email and one domain as pages, and three studios (`Studio
 automation, drawn as a flow that can be edited, one template and one broadcast that is still a
 draft. Opening or creating one of those goes into its studio, and the way back leads to its list.
 Then metrics (a domain filter, an event filter and the shared time filter, with every figure, line and
-table following them), and settings as tabs chosen by `?tab=` (usage, billing, team, integrations,
-unsubscribe page, documents and general, one file per tab, registered in
-`constants/dashboard-settings-tabs.ts`).
+table following them), with a second view under `PageTabs`, Platform statistics (`?tab=statistics`:
+what the sending platform measured, as tiles, one chart and three `RankedBars`, with a sender, a
+recipient, a tag and the points as filters, `docs/dashboard.md`, Platform statistics), and settings
+as tabs chosen by `?tab=` (usage, billing, team, security, integrations, unsubscribe page,
+import, documents and general, one file per tab, registered in
+`constants/dashboard-settings-tabs.ts`). On a server of one's own, billing and documents give way
+to the server's own settings (`DASHBOARD_SETTINGS_CLOUD_TABS`). Documents is a list of the site's
+legal and security pages, each with a link that opens it and its Markdown twin to download.
 
 Around every screen: the sidebar with the logo, the theme icon, the workspace switcher, the
 search, the plan card and the account menu (profile, docs, status, the design system and sign
@@ -1179,6 +1193,9 @@ surface: the popover colour of the theme (in the dark the same near-black as a c
 and the overlay shadow. A dialog is that one surface with a title, the body and a band of actions
 at the foot, and its close button is a plain cross (Esc still closes it). All of it comes from the
 tokens and the `ds:` variant, so a menu or a dialog needs no classes of its own to match.
+`ConfirmDestructive` is the dialog that asks before something is removed, with its button in the
+destructive look. `actionDemo` puts a `data-demo` on that button, so a walkthrough of the docs can
+ring it (`docs/dashboard.md`, The docs, Walkthroughs).
 
 Two things on the public site open over a page and do not use that soft surface: the menus of
 the header and the prompt card of the hero. Until 2026-12-05 they did, with a large radius and a

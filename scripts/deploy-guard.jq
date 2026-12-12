@@ -25,5 +25,20 @@
       permissionDecisionReason: "Only the owner publishes packages and registry entries, from his own machine with bun run release:publish and the npm token in envless (AGENTS.md, the versioning rule in Rules that hold in every feature; docs/dashboard.md, Releasing). Build and pack instead: npm pack --dry-run, bun pm pack and bun run release:check are allowed. If you were only searching for these words, split them in your pattern."
     }
   }
+  elif ($cmd | test("(^|[^A-Za-z0-9_-])twine(\\s[^|;&]*)?\\supload([^A-Za-z0-9_-]|$)"))
+    or ($cmd | test("(^|[^A-Za-z0-9_-])(uv|poetry|flit|hatch|pdm)(\\s[^|;&]*)?\\spublish([^A-Za-z0-9_-]|$)"))
+    or ($cmd | test("(^|[^A-Za-z0-9_-])gem(\\s[^|;&]*)?\\s(pu|pus|push|y|ya|yan|yank|ow|own|owne|owner|release|tag)([^A-Za-z0-9_-]|$)"))
+    or ($cmd | test("GEM_HOST_API_KEY|\\.gem/credentials"))
+    or ($cmd | test("(^|[^A-Za-z0-9_-])rake(\\s[^|;&]*)?\\srelease([^A-Za-z0-9_-]|$)"))
+    or ($cmd | test("(^|[^A-Za-z0-9_-])git(\\s[^|;&]*)?\\spush(\\s[^|;&]*)?(\\s|/|:)v[0-9]+\\.[0-9]+\\.[0-9]+"))
+    or ($cmd | test("(^|[^A-Za-z0-9_-])git(\\s[^|;&]*)?\\spush(\\s[^|;&]*)?\\s--(tags|follow-tags|mirror)([^A-Za-z0-9_-]|$)"))
+    or ($cmd | test("(^|[^A-Za-z0-9_-])gh(\\s[^|;&]*)?\\srelease\\s+create([^A-Za-z0-9_-]|$)"))
+  then {
+    hookSpecificOutput: {
+      hookEventName: "PreToolUse",
+      permissionDecision: "deny",
+      permissionDecisionReason: "Only the owner publishes the SDKs in other languages: an upload to PyPI or RubyGems, and a version tag that publishes the Go module, are his (docs/dashboard.md, Releasing). Build and test instead: bun run sdk:python and bun run sdk:ruby in apps/api, and bun run release:check, are allowed. If you were only searching for these words, split them in your pattern."
+    }
+  }
   else empty
   end

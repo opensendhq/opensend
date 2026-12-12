@@ -1,14 +1,23 @@
 import { ASK_CHIP_CLASS } from '#ui/constants/ask'
+import { cn } from '#ui/lib/utils'
 import type { AskAttachmentsProps } from '#ui/types/interfaces/ask'
 import { Paperclip, X } from '@phosphor-icons/react'
 
-export function AskAttachments({ attachments, detachLabel, onDetach }: AskAttachmentsProps) {
+export function AskAttachments({
+  attachments,
+  detachLabel,
+  onDetach,
+  className,
+}: AskAttachmentsProps) {
   return (
-    <ul className="flex flex-wrap gap-1.5 px-2 pt-2">
+    <ul className={cn('flex flex-wrap gap-1.5 px-2 pt-2', className)}>
       {attachments.map((attachment) => (
         <li key={attachment.id} className={ASK_CHIP_CLASS}>
           <Paperclip aria-hidden className="size-3 shrink-0" />
           <span className="min-w-0 truncate">{attachment.name}</span>
+          {attachment.detail ? (
+            <span className="shrink-0 tabular-nums">{attachment.detail}</span>
+          ) : null}
           {onDetach ? (
             <button
               type="button"

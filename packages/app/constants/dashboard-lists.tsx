@@ -1,9 +1,3 @@
-import {
-  DASHBOARD_DESIGN_START_BLOCKS,
-  DASHBOARD_DESIGN_START_FIELD,
-  DASHBOARD_DESIGN_START_LABEL,
-  DASHBOARD_DESIGN_START_OPTIONS,
-} from '@/constants/dashboard-design-studio'
 import type {
   DashboardAudience,
   DashboardBlank,
@@ -129,7 +123,7 @@ export const DASHBOARD_BLANKS: Partial<Record<DashboardScreen, DashboardBlank>> 
   [DASHBOARD_SCREENS.WEBHOOKS]: {
     icon: WebhooksLogo,
     title: 'No webhooks yet',
-    description: 'Get delivery events as requests.',
+    description: 'Get events as signed requests.',
   },
   [DASHBOARD_SCREENS.LOGS]: {
     icon: ListMagnifyingGlass,
@@ -323,6 +317,22 @@ export const DASHBOARD_EMAIL_TEMPLATE_NONE: DesignSystemOption = {
   value: DASHBOARD_FIELD_NONE,
   label: 'No template',
   description: 'Write the subject and message here',
+}
+
+export const DASHBOARD_EMAIL_TOPIC_FIELD: DashboardCreateField = {
+  id: 'topicId',
+  label: 'Topic',
+  kind: DASHBOARD_FIELD_KINDS.SELECT,
+  more: true,
+  demo: 'email-topic',
+}
+
+export const DASHBOARD_EMAIL_TOPIC_AFTER: string = 'replyTo'
+
+export const DASHBOARD_EMAIL_TOPIC_NONE: DesignSystemOption = {
+  value: DASHBOARD_FIELD_NONE,
+  label: 'No topic',
+  description: 'Everyone you name gets it',
 }
 
 export const DASHBOARD_RESCHEDULE_FIELDS: DashboardCreateField[] = [
@@ -584,14 +594,6 @@ export const DASHBOARD_BROADCAST_AUDIENCE_ALL: DesignSystemOption = {
   description: '',
 }
 
-export const DASHBOARD_BROADCAST_NAME_FIELD: DashboardCreateField = {
-  id: 'name',
-  label: 'Name',
-  kind: DASHBOARD_FIELD_KINDS.TEXT,
-  placeholder: 'December product update',
-  required: true,
-}
-
 export const DASHBOARD_BROADCAST_AUDIENCE_FIELD: DashboardCreateField = {
   id: 'audience',
   label: 'Audience',
@@ -666,14 +668,6 @@ export const DASHBOARD_TEMPLATE_STATUS_FILTERS: DesignSystemOption[] = [
   },
 ]
 
-export const DASHBOARD_DESIGN_START_CHOICE: DashboardCreateField = {
-  id: DASHBOARD_DESIGN_START_FIELD,
-  label: DASHBOARD_DESIGN_START_LABEL,
-  kind: DASHBOARD_FIELD_KINDS.SELECT,
-  options: DASHBOARD_DESIGN_START_OPTIONS,
-  initial: DASHBOARD_DESIGN_START_BLOCKS,
-}
-
 export const DASHBOARD_WEBHOOK_LOOKS: Record<DashboardWebhookStatus, DashboardStatusLook> = {
   [DASHBOARD_WEBHOOK_STATUSES.ENABLED]: { label: 'Enabled', badge: 'success' },
   [DASHBOARD_WEBHOOK_STATUSES.DISABLED]: { label: 'Disabled', badge: 'neutral' },
@@ -721,7 +715,11 @@ export const DASHBOARD_WEBHOOK_STATUS_FILTERS: DesignSystemOption[] = [
 ]
 
 export const DASHBOARD_WEBHOOK_EVENT_OPTIONS: DesignSystemOption[] = [
-  { value: 'all', label: 'All events', description: 'Everything that happens to an email.' },
+  {
+    value: 'all',
+    label: 'All events',
+    description: 'Emails, people, domains and automations.',
+  },
   { value: 'delivery', label: 'Delivery events', description: 'Sent, delivered and delayed.' },
   { value: 'engagement', label: 'Opens and clicks', description: 'Each time a person reacts.' },
   {
@@ -730,6 +728,26 @@ export const DASHBOARD_WEBHOOK_EVENT_OPTIONS: DesignSystemOption[] = [
     description: 'What can hurt your reputation.',
   },
   { value: 'received', label: 'Received mail', description: 'Mail that arrives at your domains.' },
+  {
+    value: 'people',
+    label: 'Contacts and topics',
+    description: 'Made, changed or deleted, and topic choices.',
+  },
+  {
+    value: 'automations',
+    label: 'Automations',
+    description: 'Runs that start and end, and webhook steps.',
+  },
+  {
+    value: 'domains',
+    label: 'Domains',
+    description: 'Added, checked, changed or removed.',
+  },
+  {
+    value: 'suppressions',
+    label: 'Suppression list',
+    description: 'Addresses put on it or taken off.',
+  },
 ]
 
 export const DASHBOARD_WEBHOOK_EVENT_SETS: Record<string, DashboardWebhookEvent[]> = {
@@ -746,7 +764,39 @@ export const DASHBOARD_WEBHOOK_EVENT_SETS: Record<string, DashboardWebhookEvent[
     DASHBOARD_WEBHOOK_EVENTS.EMAIL_FAILED,
   ],
   received: [DASHBOARD_WEBHOOK_EVENTS.EMAIL_RECEIVED],
+  people: [
+    DASHBOARD_WEBHOOK_EVENTS.CONTACT_CREATED,
+    DASHBOARD_WEBHOOK_EVENTS.CONTACT_UPDATED,
+    DASHBOARD_WEBHOOK_EVENTS.CONTACT_DELETED,
+    DASHBOARD_WEBHOOK_EVENTS.CONTACT_TOPICS_UPDATED,
+    DASHBOARD_WEBHOOK_EVENTS.TOPIC_CREATED,
+    DASHBOARD_WEBHOOK_EVENTS.TOPIC_UPDATED,
+    DASHBOARD_WEBHOOK_EVENTS.TOPIC_DELETED,
+  ],
+  automations: [
+    DASHBOARD_WEBHOOK_EVENTS.AUTOMATION_ENTERED,
+    DASHBOARD_WEBHOOK_EVENTS.AUTOMATION_FINISHED,
+    DASHBOARD_WEBHOOK_EVENTS.AUTOMATION_STEP,
+  ],
+  domains: [
+    DASHBOARD_WEBHOOK_EVENTS.DOMAIN_CREATED,
+    DASHBOARD_WEBHOOK_EVENTS.DOMAIN_UPDATED,
+    DASHBOARD_WEBHOOK_EVENTS.DOMAIN_DELETED,
+  ],
+  suppressions: [
+    DASHBOARD_WEBHOOK_EVENTS.SUPPRESSION_ADDED,
+    DASHBOARD_WEBHOOK_EVENTS.SUPPRESSION_REMOVED,
+  ],
 }
+
+export const DASHBOARD_WEBHOOK_EVENTS_FIELDS: DashboardCreateField[] = [
+  {
+    id: 'events',
+    label: 'Events',
+    kind: DASHBOARD_FIELD_KINDS.SELECT,
+    options: DASHBOARD_WEBHOOK_EVENT_OPTIONS,
+  },
+]
 
 export const DASHBOARD_WEBHOOK_FORMAT_OPTIONS: DesignSystemOption[] = [
   {

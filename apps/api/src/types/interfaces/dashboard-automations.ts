@@ -1,9 +1,12 @@
 import type {
+  DashboardAiModel,
   DashboardAutomationPauseReason,
   DashboardAutomationReentry,
   DashboardAutomationStatus,
   DashboardAutomationStepKind,
   DashboardAutomationTriggerKind,
+  DashboardCapAction,
+  DashboardCapScope,
   DashboardConditionEmailStatus,
   DashboardConditionKind,
   DashboardConditionMatch,
@@ -27,6 +30,11 @@ import type {
   DashboardStore,
   DashboardWebhookRow,
 } from '#api/types/interfaces/dashboard'
+import type {
+  DashboardDesign,
+  DashboardDesignDraft,
+} from '#api/types/interfaces/dashboard-design'
+import type { DashboardTopicRow } from '#api/types/interfaces/dashboard-people'
 import type { DashboardContactStatus } from '#api/types/types/dashboard-sets'
 import type { DashboardTopicChoice } from '#api/types/types/dashboard-people'
 
@@ -72,6 +80,8 @@ export interface DashboardAutomationStepKinds {
   REMOVE_FROM_AUDIENCE: 'remove_from_audience'
   WEBHOOK: 'webhook'
   SEND_EVENT: 'send_event'
+  ASK_AI: 'ask_ai'
+  LOOP: 'loop'
   EXIT: 'exit'
 }
 
@@ -156,6 +166,7 @@ export interface DashboardAutomationPauseReasons {
   AUDIENCE: 'audience'
   WEBHOOK: 'webhook'
   LIMIT: 'limit'
+  MODEL: 'model'
 }
 
 export interface DashboardRunStatuses {
@@ -212,6 +223,21 @@ export interface DashboardRunSources {
   DATE: 'date'
   MANUAL: 'manual'
   TEST: 'test'
+  BACKFILL: 'backfill'
+}
+
+export interface DashboardBackfillStatuses {
+  RUNNING: 'running'
+  DONE: 'done'
+}
+
+export interface DashboardAutomationBackfill {
+  cursor: number
+  checked: number
+  entered: number
+  total: number
+  startedAt: number
+  finishedAt: number | null
 }
 
 export interface DashboardStepMoves {
@@ -220,6 +246,22 @@ export interface DashboardStepMoves {
   RETRY: 'retry'
   END: 'end'
   HOLD: 'hold'
+}
+
+export interface DashboardCapScopes {
+  AUTOMATION: 'automation'
+  WORKSPACE: 'workspace'
+  ALL: 'all'
+}
+
+export interface DashboardCapActions {
+  SKIP: 'skip'
+  WAIT: 'wait'
+}
+
+export interface DashboardAiModels {
+  STANDARD: 'standard'
+  FAST: 'fast'
 }
 
 export interface DashboardConditionLeaf {
@@ -246,6 +288,14 @@ export interface DashboardSendWindow {
   to: string
 }
 
+export interface DashboardFrequencyCap {
+  emails: number
+  within: number
+  unit: DashboardDurationUnit
+  scope: DashboardCapScope
+  action: DashboardCapAction
+}
+
 export interface DashboardAutomationSettings {
   timezone: string
   reentry: DashboardAutomationReentry
@@ -253,6 +303,8 @@ export interface DashboardAutomationSettings {
   window: DashboardSendWindow | null
   exitOn: string[]
   respectUnsubscribes: boolean
+  frequencyCap: DashboardFrequencyCap | null
+  timezoneProperty: string | null
 }
 
 export interface DashboardAutomationTrigger {
@@ -277,6 +329,12 @@ export interface DashboardAutomationBranch {
   to?: string | null
 }
 
+export interface DashboardAutomationShare {
+  name: string
+  percent: number
+  to?: string | null
+}
+
 export interface DashboardAutomationStep {
   id: string
   kind: DashboardAutomationStepKind
@@ -292,6 +350,7 @@ export interface DashboardAutomationStep {
   text?: string
   template?: string
   variables?: Record<string, string>
+  topicId?: string
   amount?: number
   unit?: DashboardDurationUnit
   time?: string
@@ -303,6 +362,14 @@ export interface DashboardAutomationStep {
   conditions?: DashboardCondition[]
   branches?: DashboardAutomationBranch[]
   percent?: number
+  shares?: DashboardAutomationShare[]
+  back?: string
+  times?: number
+  prompt?: string
+  save?: string
+  choices?: string[]
+  model?: DashboardAiModel
+  design?: DashboardDesign
   firstName?: string
   lastName?: string
   properties?: Record<string, string | number | boolean | null>
@@ -310,6 +377,14 @@ export interface DashboardAutomationStep {
   audienceId?: string
   webhookId?: string
   data?: Record<string, string | number | boolean>
+}
+
+export interface DashboardAutomationStepDraft extends Omit<DashboardAutomationStep, 'design'> {
+  design?: DashboardDesignDraft
+}
+
+export interface DashboardDesignedStep extends DashboardAutomationStep {
+  html: string
 }
 
 export interface DashboardAutomationLive {
@@ -339,6 +414,9 @@ export interface DashboardAutomationFlowRow extends DashboardRow {
   automationId: string
   version: number
   steps: DashboardAutomationStep[]
+  trigger: DashboardAutomationTrigger | null
+  settings: DashboardAutomationSettings | null
+  publishedAt: number | null
 }
 
 export interface DashboardRunStepRow {
@@ -375,6 +453,8 @@ export interface DashboardAutomationRunRow extends DashboardRow {
   detail: string
   finishedAt: number | null
   log: DashboardRunStepRow[]
+  loops: Record<string, number>
+  visits: Record<string, number>
 }
 
 export interface DashboardAutomationEntryRow extends DashboardRow {
@@ -416,7 +496,9 @@ export interface DashboardAutomationStateRow extends DashboardRow, DashboardAuto
   dueAt: number | null
   sweepCursor: number | null
   sweepDay: string
+  sweepLast: string | null
   releasing: boolean
+  backfill: DashboardAutomationBackfill | null
 }
 
 export interface DashboardEventRow extends DashboardRow {
@@ -487,6 +569,15 @@ export interface DashboardRunSeed {
   source: string
   data: Record<string, unknown>
   depth: number
+  startAt?: number
+}
+
+export interface DashboardZonedSweep {
+  time: string
+  day: string
+  last: string | null
+  opened: number | null
+  following: number | null
 }
 
 export interface DashboardAutomationSession {
@@ -496,8 +587,11 @@ export interface DashboardAutomationSession {
   flows: Map<string, Promise<DashboardAutomationFlowRow | null>>
   domains: Map<string, Promise<DashboardDomainRow | null>>
   hooks: Map<string, Promise<DashboardWebhookRow[]>>
+  topics: Map<string, Promise<DashboardTopicRow | null>>
+  fallbacks: Map<string, Promise<Record<string, string>>>
   counts: Map<string, DashboardCountChange>
   inline: number
+  asks: number
 }
 
 export interface DashboardCountChange {
@@ -530,6 +624,9 @@ export interface DashboardStepResult {
   pause?: DashboardAutomationPauseReason
   contactId?: string | null
   signals?: DashboardSignal[]
+  loops?: Record<string, number>
+  saved?: Record<string, string>
+  spent?: string
 }
 
 export interface DashboardWallTime {
@@ -551,6 +648,20 @@ export interface DashboardRenderedEmail {
   html: string | null
   text: string | null
   templateId: string | null
+}
+
+export interface DashboardAutomationSend {
+  at: number
+  automationId: string | null
+}
+
+export interface DashboardAutomationSendsRow extends DashboardRow {
+  sent: DashboardAutomationSend[]
+}
+
+export interface DashboardModelAnswer {
+  text: string
+  failed: boolean
 }
 
 export interface DashboardContactChange {

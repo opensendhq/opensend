@@ -3,17 +3,30 @@ import { readFileSync } from 'node:fs'
 import * as sdk from '@open-send/sdk'
 import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_BODY_MAX, DASHBOARD_TEMPLATE_VARIABLES_MAX, DASHBOARD_TEXT_MAX } from '#api/constants/dashboard'
-import { DASHBOARD_DESIGN_ID, DASHBOARD_DESIGN_WHOLE_SLOT } from '#api/constants/dashboard-design'
+import { DASHBOARD_BROADCAST_FILLED_KEYS } from '#api/constants/dashboard-broadcasts'
+import {
+  DASHBOARD_DESIGN_DARK_MEDIA,
+  DASHBOARD_DESIGN_DARK_PROPERTIES,
+  DASHBOARD_DESIGN_ID,
+  DASHBOARD_DESIGN_IMAGE_PLACEHOLDER,
+  DASHBOARD_DESIGN_KINDS,
+  DASHBOARD_DESIGN_LINK_PLACEHOLDER,
+  DASHBOARD_DESIGN_WHOLE_SLOT,
+} from '#api/constants/dashboard-design'
 import { DASHBOARD_DOCS_API_URL, DASHBOARD_DOCS_SNIPPET_FILES } from '#api/constants/dashboard-docs-world'
 import { DASHBOARD_VARIABLE_MAX } from '#api/constants/dashboard-emails'
 import {
+  DASHBOARD_STARTER_BORDER_SIDES,
   DASHBOARD_STARTER_CATEGORY_ORDER,
   DASHBOARD_STARTER_STYLE_DESCRIPTIONS,
   DASHBOARD_STARTER_STYLE_ORDER,
   DASHBOARD_STARTER_STYLES,
 } from '#api/constants/dashboard-starter-kit'
 import { DASHBOARD_STARTER_SPECS } from '#api/constants/dashboard-starter-specs'
-import { DASHBOARD_STARTER_STYLE_TOKENS } from '#api/constants/dashboard-starter-styles'
+import {
+  DASHBOARD_STARTER_STYLE_DARK,
+  DASHBOARD_STARTER_STYLE_TOKENS,
+} from '#api/constants/dashboard-starter-styles'
 import { fillPath } from '#api/constants/paths'
 import { PRODUCT_NAME } from '#api/constants/product-config'
 import { compileDesign } from '#api/lib/dashboard/design-render'
@@ -24,7 +37,7 @@ import { dashboardPorts, platformPortsOf } from '#api/lib/dashboard/ports'
 import { signedWith } from '#api/lib/dashboard/seal'
 import { demoSeed } from '#api/lib/dashboard/seed'
 import { slotsIn } from '#api/lib/dashboard/slots'
-import { starterDesign } from '#api/lib/dashboard/starter-build'
+import { starterDesign, starterDrawing, starterNightTokens } from '#api/lib/dashboard/starter-build'
 import { d1DashboardStore } from '#api/lib/dashboard/store-d1'
 import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
 import { dashboardGroupApp } from '#api/routes/dashboard-group'
@@ -33,7 +46,16 @@ import { docsWorld } from '#api/testing/docs-world'
 import { fakePlatform } from '#api/testing/fake-platform'
 import { sqliteD1 } from '#api/testing/sqlite-d1'
 import type { DashboardEnv, DashboardPorts, DashboardStore } from '#api/types/interfaces/dashboard'
-import type { DashboardDesignBlock } from '#api/types/interfaces/dashboard-design'
+import type {
+  DashboardDesign,
+  DashboardDesignBlock,
+  DashboardDesignLooks,
+} from '#api/types/interfaces/dashboard-design'
+import type {
+  DashboardStarterStylePalette,
+  DashboardStarterStyleTokens,
+} from '#api/types/interfaces/dashboard-starters'
+import type { DashboardStarterStyle } from '#api/types/types/dashboard-starters'
 
 const ORIGIN = 'http://localhost'
 const DEMO: DashboardEnv = { DASHBOARD_DEMO: 'on', COOKIE_DOMAIN: 'localhost' }
@@ -77,6 +99,102 @@ const drawings = DASHBOARD_STARTER_SPECS.flatMap((spec) =>
   DASHBOARD_STARTER_STYLE_ORDER.map((style) => ({ spec, style, name: `${spec.slug} in ${style}` })),
 )
 
+const BROADCASTS = API_PATHS.DASHBOARD_BROADCASTS
+const HEX = /^#[0-9A-F]{6}$/
+const BORDER = /^(\d+px (?:solid|double)) (#[0-9A-F]{6})$/
+const BORDER_TOKENS: Set<keyof DashboardStarterStylePalette> = new Set(['cardBorder', 'mastheadRule', 'strongRule', 'panelEdge'])
+const PALETTE_KEYS = Object.keys(DASHBOARD_STARTER_STYLE_DARK[DASHBOARD_STARTER_STYLES.MINIMAL]) as (keyof DashboardStarterStylePalette)[]
+const BODY_TEXT = 4.5
+const LARGE_TEXT = 3
+const MODES: (keyof DashboardDesignLooks & keyof DashboardDesign)[] = ['style', 'dark']
+const DARK_CLASS = / class="r-[A-Za-z0-9_-]+"/g
+const SCHEME_METAS = /<meta name="(?:color-scheme|supported-color-schemes)" content="light dark"\/>/g
+const DARK_SHEET = /<style>@media \(prefers-color-scheme: dark\)\{.*?\}\}<\/style>/
+
+const channel = (value: number): number => {
+  const share = value / 255
+  return share <= 0.03928 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4
+}
+
+const luminance = (hex: string): number => {
+  const [red, green, blue] = [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16))
+  return 0.2126 * channel(red!) + 0.7152 * channel(green!) + 0.0722 * channel(blue!)
+}
+
+const contrast = (ink: string, ground: string): number => {
+  const [lighter, darker] = [luminance(ink), luminance(ground)].sort((first, second) => second - first)
+  return (lighter! + 0.05) / (darker! + 0.05)
+}
+
+const looksOf = (style: DashboardStarterStyle): [string, DashboardStarterStyleTokens][] => [
+  ['light', DASHBOARD_STARTER_STYLE_TOKENS[style]],
+  ['dark', starterNightTokens(style)],
+]
+
+const pairsOf = (tokens: DashboardStarterStyleTokens) => {
+  const head = tokens.hero || tokens.card
+  const cell = tokens.panelFill || tokens.card
+  const surface = tokens.hero || tokens.panelFill || tokens.card
+  const foot = tokens.footerInCard ? tokens.card : tokens.page
+  return [
+    { name: 'the headline', ink: tokens.hero ? tokens.heroText : tokens.text, ground: head, least: LARGE_TEXT },
+    { name: 'the label of a button', ink: tokens.buttonText, ground: tokens.button, least: LARGE_TEXT },
+    { name: 'the eyebrow', ink: tokens.eyebrowColor, ground: head, least: BODY_TEXT },
+    { name: 'the wordmark', ink: tokens.brandColor, ground: head, least: BODY_TEXT },
+    { name: 'a lead and a title', ink: tokens.text, ground: tokens.card, least: BODY_TEXT },
+    { name: 'body text', ink: tokens.body, ground: tokens.card, least: BODY_TEXT },
+    { name: 'muted text', ink: tokens.muted, ground: tokens.card, least: BODY_TEXT },
+    { name: 'a link and a number', ink: tokens.accent, ground: tokens.card, least: BODY_TEXT },
+    { name: 'the label of a detail', ink: tokens.labelColor, ground: cell, least: BODY_TEXT },
+    { name: 'the value of a detail', ink: tokens.valueColor, ground: cell, least: BODY_TEXT },
+    { name: 'a code and a day', ink: tokens.hero ? tokens.heroText : tokens.text, ground: surface, least: BODY_TEXT },
+    { name: 'the detail of a date', ink: tokens.hero ? tokens.heroText : tokens.muted, ground: surface, least: BODY_TEXT },
+    { name: 'the month of a date', ink: tokens.hero ? tokens.heroText : tokens.accent, ground: surface, least: BODY_TEXT },
+    { name: 'the text of a callout', ink: tokens.hero ? tokens.heroText : tokens.body, ground: surface, least: BODY_TEXT },
+    { name: 'the footer', ink: tokens.subtle, ground: foot, least: BODY_TEXT },
+  ]
+}
+
+const inksOf = (design: DashboardDesign, mode: keyof DashboardDesignLooks & keyof DashboardDesign) => {
+  const found: { id: string; ink: string; ground: string; least: number }[] = []
+  const walk = (blocks: DashboardDesignBlock[], ground: string): void => {
+    for (const block of blocks) {
+      const look = block[mode] ?? {}
+      const here = typeof look.backgroundColor === 'string' ? look.backgroundColor : ground
+      if (block.text !== undefined) {
+        const large = block.kind === DASHBOARD_DESIGN_KINDS.HEADING || block.kind === DASHBOARD_DESIGN_KINDS.BUTTON
+        found.push({ id: block.id, ink: String(look.color), ground: here, least: large ? LARGE_TEXT : BODY_TEXT })
+      }
+      walk(block.children ?? [], here)
+    }
+  }
+  walk(design.body, String(design[mode]?.backgroundColor))
+  return found
+}
+
+const withoutDark = (design: DashboardDesign): DashboardDesign => {
+  const plain = (blocks: DashboardDesignBlock[]): DashboardDesignBlock[] =>
+    blocks.map(({ dark: _dark, children, ...block }) => ({ ...block, ...(children ? { children: plain(children) } : {}) }))
+  const { dark: _dark, ...page } = design
+  return { ...page, body: plain(design.body) }
+}
+
+const lightOnly = (html: string): string => html.replace(DARK_CLASS, '').replace(SCHEME_METAS, '').replace(DARK_SHEET, '')
+
+const slotsLeft = (...texts: string[]): string[] =>
+  [...new Set(texts.flatMap((text) => slotsIn(text)))].filter((name) => !DASHBOARD_BROADCAST_FILLED_KEYS.includes(name)).sort()
+
+const lineColours = (block: DashboardDesignBlock): string[] => [
+  ...new Set(
+    DASHBOARD_STARTER_BORDER_SIDES.flatMap((side) => {
+      const colour = BORDER.exec(String(block.style?.[side] ?? ''))?.[2]
+      return colour ? [colour] : []
+    }),
+  ),
+]
+
+const outline = (blocks: DashboardDesignBlock[]): unknown[] =>
+  blocks.map((block) => [block.id, block.kind, outline(block.children ?? [])])
 const appWith = () => {
   const store = memoryDashboardStore(demoSeed(Date.now()))
   const ports = dashboardPorts()
@@ -210,6 +328,126 @@ describe('the ready-made templates', () => {
     }
     const looks = DASHBOARD_STARTER_STYLE_ORDER.map((style) => JSON.stringify(starterDesign(DASHBOARD_STARTER_SPECS[0]!, style).style))
     expect(new Set(looks).size).toBe(6)
+  })
+
+  test('each style has dark colours beside its light ones, set where they are set, and a line keeps its width and its kind', () => {
+    expect(PALETTE_KEYS.length).toBeGreaterThan(20)
+    for (const style of DASHBOARD_STARTER_STYLE_ORDER) {
+      const night = DASHBOARD_STARTER_STYLE_DARK[style]
+      expect({ style, keys: Object.keys(night).sort() }).toEqual({ style, keys: [...PALETTE_KEYS].sort() })
+      for (const key of PALETTE_KEYS) {
+        const light = DASHBOARD_STARTER_STYLE_TOKENS[style][key]
+        const dark = night[key]
+        expect({ style, key, set: dark !== '' }).toEqual({ style, key, set: light !== '' })
+        if (dark === '') continue
+        const line = BORDER_TOKENS.has(key)
+        expect({ style, key, fits: (line ? BORDER : HEX).test(dark) }).toEqual({ style, key, fits: true })
+        if (line) expect({ style, key, line: BORDER.exec(dark)?.[1] }).toEqual({ style, key, line: BORDER.exec(light)?.[1] })
+      }
+    }
+  })
+
+  test('every pair of text and ground a style draws can be read, in light and in dark: 4.5 to 1, and 3 to 1 for a headline and the label of a button', () => {
+    const unreadable: string[] = []
+    for (const style of DASHBOARD_STARTER_STYLE_ORDER) {
+      for (const [mode, tokens] of looksOf(style)) {
+        for (const pair of pairsOf(tokens)) {
+          const ratio = contrast(pair.ink, pair.ground)
+          if (ratio < pair.least) unreadable.push(`${style} in ${mode}: ${pair.name}, ${pair.ink} on ${pair.ground}, ${ratio.toFixed(2)} to 1`)
+        }
+      }
+    }
+    expect(unreadable).toEqual([])
+  })
+
+  test('every text of every starter in every style can be read on what it stands on, in light and in dark', () => {
+    const unreadable: string[] = []
+    let read = 0
+    for (const { spec, style, name } of drawings) {
+      const design = starterDesign(spec, style)
+      for (const mode of MODES) {
+        for (const ink of inksOf(design, mode)) {
+          read += 1
+          const ratio = contrast(ink.ink, ink.ground)
+          if (!(ratio >= ink.least)) unreadable.push(`${name} in ${mode}: ${ink.id}, ${ink.ink} on ${ink.ground}, ${ratio.toFixed(2)} to 1`)
+        }
+      }
+    }
+    expect(read).toBeGreaterThan(drawings.length * 2 * 10)
+    expect(unreadable).toEqual([])
+  })
+
+  test('dark mode draws the same blocks, and the lines of each block in one colour, since a block takes one borderColor', () => {
+    for (const { spec, style, name } of drawings) {
+      const day = starterDrawing(spec, DASHBOARD_STARTER_STYLE_TOKENS[style])
+      const night = starterDrawing(spec, starterNightTokens(style))
+      expect({ name, blocks: outline(night.body) }).toEqual({ name, blocks: outline(day.body) })
+      const mixed = everyBlock(night.body).filter((block) => lineColours(block).length > 1).map((block) => block.id)
+      expect({ name, mixed }).toEqual({ name, mixed: [] })
+      const twins = everyBlock(night.body)
+      for (const [index, block] of everyBlock(starterDesign(spec, style).body).entries()) {
+        const twin = twins[index]!
+        expect({ name, id: block.id, dark: block.dark ?? {} }).toEqual({
+          name,
+          id: twin.id,
+          dark: {
+            ...(block.style?.color === undefined ? {} : { color: twin.style?.color }),
+            ...(block.style?.backgroundColor === undefined ? {} : { backgroundColor: twin.style?.backgroundColor }),
+            ...(lineColours(block).length === 0 ? {} : { borderColor: lineColours(twin)[0] }),
+          },
+        })
+      }
+    }
+  })
+
+  test('every starter carries its dark colours: the page, each block that sets a colour, and the rules its HTML gives a reader in dark mode', async () => {
+    for (const { spec, style, name } of drawings) {
+      const design = starterDesign(spec, style)
+      expect({ name, page: Object.keys(design.dark ?? {}).sort() }).toEqual({ name, page: ['backgroundColor', 'color'] })
+      const darkened = everyBlock(design.body).filter((block) => block.dark !== undefined)
+      expect(darkened.length).toBeGreaterThan(5)
+      for (const block of darkened) {
+        expect({ name, id: block.id, taken: Object.keys(block.dark ?? {}).filter((property) => !DASHBOARD_DESIGN_DARK_PROPERTIES.includes(property)) }).toEqual({ name, id: block.id, taken: [] })
+      }
+      const { html } = await compileDesign(design)
+      expect(html).toContain('<meta name="color-scheme" content="light dark"/>')
+      expect(html).toContain('<meta name="supported-color-schemes" content="light dark"/>')
+      const sheet = html.slice(html.indexOf(DASHBOARD_DESIGN_DARK_MEDIA))
+      expect(sheet.startsWith(`${DASHBOARD_DESIGN_DARK_MEDIA}{.r-body{background-color:${design.dark?.backgroundColor}!important}`)).toBe(true)
+      const missing = darkened.filter((block) => !sheet.includes(`.r-${block.id}{`) || !html.includes(`class="r-${block.id}"`)).map((block) => block.id)
+      expect({ name, missing }).toEqual({ name, missing: [] })
+    }
+  })
+
+  test('the dark colours change nothing for a reader in light mode', async () => {
+    for (const { spec, style, name } of drawings) {
+      const design = starterDesign(spec, style)
+      expect({ name, design: withoutDark(design) }).toEqual({ name, design: starterDrawing(spec, DASHBOARD_STARTER_STYLE_TOKENS[style]) })
+      const [both, light] = await Promise.all([compileDesign(design), compileDesign(withoutDark(design))])
+      expect(light.html).not.toContain(DASHBOARD_DESIGN_DARK_MEDIA)
+      expect({ name, html: lightOnly(both.html) }).toEqual({ name, html: light.html })
+      expect({ name, text: both.text }).toEqual({ name, text: light.text })
+    }
+  })
+
+  test('the style named dark looks the same in both modes', () => {
+    const style = DASHBOARD_STARTER_STYLES.DARK
+    for (const key of PALETTE_KEYS) {
+      expect({ key, dark: DASHBOARD_STARTER_STYLE_DARK[style][key] }).toEqual({ key, dark: DASHBOARD_STARTER_STYLE_TOKENS[style][key] })
+    }
+    for (const spec of DASHBOARD_STARTER_SPECS) {
+      const design = starterDesign(spec, style)
+      expect({ dark: design.dark }).toEqual({ dark: { color: String(design.style?.color), backgroundColor: String(design.style?.backgroundColor) } })
+      for (const block of everyBlock(design.body)) {
+        expect({ slug: spec.slug, id: block.id, color: block.dark?.color, backgroundColor: block.dark?.backgroundColor }).toEqual({
+          slug: spec.slug,
+          id: block.id,
+          color: block.style?.color,
+          backgroundColor: block.style?.backgroundColor,
+        })
+        if (block.dark?.borderColor !== undefined) expect(lineColours(block)).toEqual([String(block.dark.borderColor)])
+      }
+    }
   })
 })
 
@@ -584,49 +822,201 @@ describe.each(Object.keys(STORES))('a template made from a starter on the %s sto
   })
 })
 
-describe('the starter example in the templates guide', () => {
+describe('a broadcast made from a starter', () => {
+  test('every starter in every style makes one, with each variable a broadcast cannot fill written out and its dark colours kept', async () => {
+    const { call } = appWith()
+    const audience = (await call('POST', API_PATHS.DASHBOARD_AUDIENCES, { name: 'Everyone' })).body
+    for (const { spec, style, name } of drawings) {
+      const made = await call('POST', BROADCASTS, { name, audienceId: audience.id, starter: spec.slug, style })
+      expect({ name, status: made.status }).toEqual({ name, status: 200 })
+      const broadcast = made.body
+      expect(broadcast.subject.trim()).not.toBe('')
+      expect({ name, left: slotsLeft(broadcast.subject, broadcast.html, broadcast.text, broadcast.design.preview ?? '') }).toEqual({ name, left: [] })
+      const kept = spec.variables.map((variable) => variable.name).filter((each) => DASHBOARD_BROADCAST_FILLED_KEYS.includes(each))
+      const slots = slotsIn(`${broadcast.subject} ${broadcast.html} ${broadcast.text}`)
+      expect({ name, lost: kept.filter((each) => !slots.includes(each)) }).toEqual({ name, lost: [] })
+      const checked = designInput.safeParse(broadcast.design)
+      expect({ name, problems: checked.success ? [] : checked.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`) }).toEqual({ name, problems: [] })
+      expect(broadcast.html).toContain(DASHBOARD_DESIGN_DARK_MEDIA)
+      expect({ name, dark: broadcast.design.dark }).toEqual({ name, dark: starterDesign(spec, style).dark })
+    }
+  })
+
+  test('the two fields reach REST, the OpenAPI document and MCP from the one declaration', async () => {
+    const { call } = appWith()
+    const document = (await call('GET', API_PATHS.DASHBOARD_OPENAPI)).body
+    const schema = document.paths[BROADCASTS].post.requestBody.content['application/json'].schema
+    expect(Object.keys(schema.properties)).toEqual(expect.arrayContaining(['starter', 'style']))
+    expect(schema.required ?? []).not.toContain('starter')
+    const listed = await call('POST', API_PATHS.DASHBOARD_MCP, { jsonrpc: '2.0', id: 1, method: 'tools/list' })
+    const tool = listed.body.result.tools.find((each: any) => each.name === 'broadcasts_create')
+    expect(Object.keys(tool.inputSchema.properties)).toEqual(expect.arrayContaining(['starter', 'style']))
+    expect(tool.inputSchema.properties.starter.description).toContain('templates.starters')
+  })
+})
+
+describe.each(Object.keys(STORES))('a broadcast made from a starter on the %s store', (kind) => {
+  beforeEach(() => {
+    makeStore = STORES[kind]!
+  })
+
+  test('gets the blocks and the dark colours of the starter, with its subject and every variable it cannot fill written out', async () => {
+    const { call } = linked()
+    const audience = (await call('POST', API_PATHS.DASHBOARD_AUDIENCES, { name: 'Readers' })).body
+    const starter = (await call('GET', starterPath('product-announcement'))).body
+    const made = await call('POST', BROADCASTS, { name: 'Release notes', audienceId: audience.id, starter: 'product-announcement' })
+    expect(made.status).toBe(200)
+    expect(made.body).toMatchObject({
+      object: 'broadcast',
+      name: 'Release notes',
+      status: 'draft',
+      subject: 'Changelog, August 2026: Faster search, shared labels, quieter notifications',
+    })
+    expect(made.body.design.style).toEqual(starter.design.style)
+    expect(made.body.design.dark).toEqual(starter.design.dark)
+    expect(outline(made.body.design.body)).toEqual(outline(starter.design.body))
+    expect(made.body.html).toContain('src="https://placehold.co/1200x600/09090B/FAFAFA/png?text=Release+notes"')
+    expect(made.body.html).toContain('href="https://example.com/email-preferences"')
+    expect(made.body.html).toContain(`href="${DASHBOARD_DESIGN_LINK_PLACEHOLDER}"`)
+    expect(made.body.html).not.toContain('{{')
+    expect(made.body.html).toContain(DASHBOARD_DESIGN_DARK_MEDIA)
+    expect((await call('GET', fillPath(API_PATHS.DASHBOARD_BROADCAST, { id: made.body.id }))).body).toEqual(made.body)
+
+    const note = await call('POST', BROADCASTS, { name: 'A note', audienceId: audience.id, starter: 'announcement', style: 'soft' })
+    expect(note.status).toBe(200)
+    expect(note.body.subject).toBe('Subject line')
+    expect(note.body.design.style.backgroundColor).toBe(DASHBOARD_STARTER_STYLE_TOKENS.soft.page)
+    const blocks = new Map(everyBlock(note.body.design.body).map((block: DashboardDesignBlock) => [block.id, block]))
+    expect(blocks.get('headline')?.text).toBe("Hello, I'm Your name")
+    expect(note.body.text).toContain('Hi there,')
+    expect(note.body.text).toContain('Your message')
+    expect(note.body.html).toContain('href="{{unsubscribe_url}}"')
+    expect(slotsIn(`${note.body.subject} ${note.body.html} ${note.body.text}`)).toEqual(['unsubscribe_url'])
+    const listing = await call('POST', BROADCASTS, { name: 'Homes', audienceId: audience.id, starter: 'new-listing-match' })
+    expect(listing.body.html).toContain(`src="${DASHBOARD_DESIGN_IMAGE_PLACEHOLDER}"`)
+    expect(listing.body.html).toContain('href="{{unsubscribe_url}}"')
+  })
+
+  test('keeps a property of the workspace as a variable, takes a subject of its own and fills both for each contact', async () => {
+    const { call, api } = linked()
+    expect((await call('POST', API_PATHS.DASHBOARD_CONTACT_PROPERTIES, { key: 'firstName', fallback: 'friend' })).status).toBe(200)
+    const audience = (await call('POST', API_PATHS.DASHBOARD_AUDIENCES, { name: 'New people' })).body
+    expect((await call('POST', API_PATHS.DASHBOARD_CONTACTS, { email: 'ada@example.com', firstName: 'Ada', audienceIds: [audience.id], properties: { firstName: 'Ada' } })).status).toBe(200)
+    expect((await call('POST', API_PATHS.DASHBOARD_CONTACTS, { email: 'grace@example.com', audienceIds: [audience.id] })).status).toBe(200)
+    const made = await call('POST', BROADCASTS, {
+      name: 'Welcome',
+      audienceId: audience.id,
+      starter: 'welcome',
+      subject: 'A warm hello, {{first_name}}',
+      from: 'Acme <news@mail.example.com>',
+    })
+    expect(made.status).toBe(200)
+    expect(made.body.subject).toBe('A warm hello, {{first_name}}')
+    expect(made.body.text).toContain('Hey {{firstName}},')
+    expect(made.body.text).toContain(`Welcome to ${PRODUCT_NAME}`)
+    expect(made.body.text).toContain('Or paste this link into your browser: Get started link')
+    expect(slotsIn(made.body.html)).toEqual(['firstName'])
+    const sent = await call('POST', fillPath(API_PATHS.DASHBOARD_BROADCAST_SEND, { id: made.body.id }))
+    expect(sent.body).toMatchObject({ status: 'sent', recipients: 2, failed: 0 })
+    const mails = new Map(api.state.emails.map((mail) => [String(mail.body.to), mail.body]))
+    expect(String(mails.get('ada@example.com')?.subject)).toBe('A warm hello, Ada')
+    expect(String(mails.get('ada@example.com')?.text)).toContain('Hey Ada,')
+    expect(String(mails.get('grace@example.com')?.subject)).toBe('A warm hello, ')
+    expect(String(mails.get('grace@example.com')?.text)).toContain('Hey friend,')
+    for (const mail of mails.values()) {
+      const html = String(mail.html)
+      const link = (mail.headers as Record<string, string>)['List-Unsubscribe']!.slice(1, -1)
+      expect(html).not.toContain('{{')
+      expect(String(mail.text)).not.toContain('{{')
+      expect(html).toContain(`href="${link}"`)
+      expect(html).toContain(DASHBOARD_DESIGN_DARK_MEDIA)
+    }
+  })
+
+  test('refuses a starter beside a message of its own, a style without a starter, and what it does not know', async () => {
+    const { call } = linked()
+    const audience = (await call('POST', API_PATHS.DASHBOARD_AUDIENCES, { name: 'Nobody yet' })).body
+    const before = (await call('GET', BROADCASTS)).body.total
+    const draft = { name: 'Two', audienceId: audience.id }
+    const beside = 'starter: Leave design, html and text out when you send starter. A broadcast made from a starter is built from the blocks of that starter.'
+    for (const own of [{ design: { body: [{ kind: 'Text', text: 'Mine' }] } }, { html: '<p>Mine</p>' }, { text: 'Mine' }]) {
+      const refused = await call('POST', BROADCASTS, { ...draft, starter: 'welcome', ...own })
+      expect({ status: refused.status, code: refused.body.error.code, message: refused.body.error.message }).toEqual({ status: 422, code: 'validation_error', message: beside })
+    }
+    const alone = await call('POST', BROADCASTS, { ...draft, style: 'bold' })
+    expect({ status: alone.status, code: alone.body.error.code, message: alone.body.error.message }).toEqual({
+      status: 422,
+      code: 'validation_error',
+      message: 'style: A style is the look of a starter. Send starter with it, or leave style out.',
+    })
+    const unknown = await call('POST', BROADCASTS, { ...draft, starter: 'nope' })
+    expect({ status: unknown.status, code: unknown.body.error.code, message: unknown.body.error.message }).toEqual({
+      status: 422,
+      code: 'validation_error',
+      message: 'starter: There is no starter with the id nope. templates.starters lists the ones there are.',
+    })
+    const look = await call('POST', BROADCASTS, { ...draft, starter: 'welcome', style: 'neon' })
+    expect(look.status).toBe(422)
+    expect(look.body.error.message).toContain('style')
+    expect((await call('GET', BROADCASTS)).body.total).toBe(before)
+  })
+})
+
+describe('the starter examples in the guides', () => {
   const AsyncFunction = Object.getPrototypeOf(async () => undefined).constructor as new (
     ...args: string[]
   ) => (...args: unknown[]) => Promise<unknown>
 
-  test('lists the starters of a category and makes a template from one, as it is printed', async () => {
+  const ranAsPrinted = async (file: string, made: string) => {
     const world = await docsWorld()
     const kept = globalThis.fetch
     const previous = { key: process.env.OPENSEND_API_KEY, url: process.env.OPENSEND_API_URL }
     const logged: unknown[][] = []
-    const source = new Bun.Transpiler({ loader: 'ts' }).transformSync(
-      readFileSync(docsSnippetPath(DASHBOARD_DOCS_SNIPPET_FILES.templateStarter), 'utf8'),
-    )
-    const body = `${source.replace(/^import[^\n]*\n/gm, '')}\nreturn template`
+    const source = new Bun.Transpiler({ loader: 'ts' }).transformSync(readFileSync(docsSnippetPath(file), 'utf8'))
+    const body = `${source.replace(/^import[^\n]*\n/gm, '')}\nreturn ${made}`
     process.env.OPENSEND_API_KEY = world.key
     process.env.OPENSEND_API_URL = DASHBOARD_DOCS_API_URL
     globalThis.fetch = world.through(false) as typeof fetch
     try {
-      const template = (await new AsyncFunction('console', ...Object.keys(sdk), body)(
+      const result = (await new AsyncFunction('console', ...Object.keys(sdk), body)(
         { log: (...args: unknown[]) => void logged.push(args) },
         ...Object.values(sdk),
       )) as any
-      expect(logged).toEqual([
-        [
-          8,
-          'Your order {{orderId}} has shipped',
-          {
-            storeName: 'Northwind Supply',
-            supportUrl: 'https://example.com/help/delivery',
-            companyAddress: 'Northwind Supply, 128 Wharf Road, London N1 7GN',
-            carrier: 'the carrier',
-            eta: '3 to 5 business days',
-            firstName: 'there',
-          },
-        ],
-      ])
-      expect(template).toMatchObject({ object: 'template', name: 'Shipping notice', alias: 'shipping-notice', status: 'draft' })
-      expect(template.design.style.backgroundColor).toBe('#F2F1ED')
-      expect(template.html).toContain('href="{{trackingUrl}}"')
+      return { result, logged }
     } finally {
       globalThis.fetch = kept
       process.env.OPENSEND_API_KEY = previous.key
       process.env.OPENSEND_API_URL = previous.url
     }
+  }
+
+  test('the broadcasts guide makes a broadcast from a starter, as it is printed', async () => {
+    const { result: broadcast, logged } = await ranAsPrinted(DASHBOARD_DOCS_SNIPPET_FILES.broadcastStarter, 'broadcast')
+    expect(logged).toEqual([['Changelog, August 2026: Faster search, shared labels, quieter notifications', 'draft']])
+    expect(broadcast).toMatchObject({ object: 'broadcast', name: 'August changelog', status: 'draft' })
+    expect(broadcast.design.style.backgroundColor).toBe(DASHBOARD_STARTER_STYLE_TOKENS.dark.page)
+    expect(broadcast.html).toContain(DASHBOARD_DESIGN_DARK_MEDIA)
+    expect(slotsLeft(broadcast.subject, broadcast.html, broadcast.text)).toEqual([])
+  })
+
+  test('the templates guide lists the starters of a category and makes a template from one, as it is printed', async () => {
+    const { result: template, logged } = await ranAsPrinted(DASHBOARD_DOCS_SNIPPET_FILES.templateStarter, 'template')
+    expect(logged).toEqual([
+      [
+        8,
+        'Your order {{orderId}} has shipped',
+        {
+          storeName: 'Northwind Supply',
+          supportUrl: 'https://example.com/help/delivery',
+          companyAddress: 'Northwind Supply, 128 Wharf Road, London N1 7GN',
+          carrier: 'the carrier',
+          eta: '3 to 5 business days',
+          firstName: 'there',
+        },
+      ],
+    ])
+    expect(template).toMatchObject({ object: 'template', name: 'Shipping notice', alias: 'shipping-notice', status: 'draft' })
+    expect(template.design.style.backgroundColor).toBe('#F2F1ED')
+    expect(template.html).toContain('href="{{trackingUrl}}"')
   })
 })

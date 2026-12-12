@@ -24,6 +24,7 @@ export interface DashboardCollections {
   AUTOMATION_STATES: 'automation_states'
   USAGE_REPORTS: 'usage_reports'
   AUTOMATION_ENTRIES: 'automation_entries'
+  AUTOMATION_SENDS: 'automation_sends'
   EVENTS: 'events'
   EVENT_LOGS: 'event_logs'
   TEMPLATE_VERSIONS: 'template_versions'
@@ -40,6 +41,7 @@ export interface DashboardCollections {
   TWO_FACTORS: 'two_factors'
   WORKSPACE_ORDERS: 'workspace_orders'
   NOTICES: 'notices'
+  VISITS: 'visits'
 }
 
 export interface DashboardModes {
@@ -248,6 +250,18 @@ export interface DashboardWebhookEvents {
   AUTOMATION_ENTERED: 'automation.entered'
   AUTOMATION_FINISHED: 'automation.finished'
   AUTOMATION_STEP: 'automation.step'
+  CONTACT_CREATED: 'contact.created'
+  CONTACT_UPDATED: 'contact.updated'
+  CONTACT_DELETED: 'contact.deleted'
+  CONTACT_TOPICS_UPDATED: 'contact.topics.updated'
+  TOPIC_CREATED: 'topic.created'
+  TOPIC_UPDATED: 'topic.updated'
+  TOPIC_DELETED: 'topic.deleted'
+  DOMAIN_CREATED: 'domain.created'
+  DOMAIN_UPDATED: 'domain.updated'
+  DOMAIN_DELETED: 'domain.deleted'
+  SUPPRESSION_ADDED: 'suppression.added'
+  SUPPRESSION_REMOVED: 'suppression.removed'
 }
 
 export interface DashboardMemberRoles {
@@ -345,6 +359,7 @@ export interface DashboardObjects {
   AUDIENCE: 'audience'
   TEMPLATE: 'template'
   TEMPLATE_VERSION: 'template_version'
+  AUTOMATION_VERSION: 'automation_version'
   TEMPLATE_STARTER: 'template_starter'
   AUTOMATION: 'automation'
   METRICS: 'metrics'
@@ -374,6 +389,7 @@ export interface DashboardObjects {
   CONTACT_PROPERTY: 'contact_property'
   IMAGE: 'image'
   SERVER: 'server'
+  STATISTICS: 'statistics'
 }
 
 export interface DashboardIdPrefixes {
@@ -401,6 +417,7 @@ export interface DashboardIdPrefixes {
   TOPIC: 'top'
   IMAGE: 'img'
   OAUTH_GRANT: 'grant'
+  VISIT: 'vis'
 }
 
 export interface DashboardNamespaces {
@@ -465,6 +482,7 @@ export interface DashboardCalls {
   STARTERS: 'starters'
   STARTER: 'starter'
   RESTORE: 'restore'
+  BACKFILL: 'backfill'
   INSPECT: 'inspect'
   RENDER: 'render'
   EDIT: 'edit'
@@ -533,6 +551,10 @@ export interface DashboardRefusals {
   ASK_UNREACHABLE: 'ask_unreachable'
   ASK_BUSY: 'ask_busy'
   ASK_CHANGE_UNKNOWN: 'ask_change_unknown'
+  ASK_FILE_UNREADABLE: 'ask_file_unreadable'
+  ASK_FILE_LARGE: 'ask_file_large'
+  ASK_FILES_LARGE: 'ask_files_large'
+  ASK_IMAGE_UNSEEN: 'ask_image_unseen'
   EMAIL_NO_SUBJECT: 'email_no_subject'
   EMAIL_NO_SENDER: 'email_no_sender'
   EMAIL_RECIPIENTS_MANY: 'email_recipients_many'
@@ -550,6 +572,7 @@ export interface DashboardRefusals {
   EMAIL_CHANGE_REFUSED: 'email_change_refused'
   SUPPRESSION_REFUSED: 'suppression_refused'
   SUPPRESSION_MISSING: 'suppression_missing'
+  STATISTICS_REFUSED: 'statistics_refused'
   KEY_DOMAIN: 'key_domain'
   KEY_DOMAIN_ACCESS: 'key_domain_access'
   KEY_UNKNOWN: 'key_unknown'
@@ -564,6 +587,7 @@ export interface DashboardRefusals {
   AUTOMATION_INCOMPLETE: 'automation_incomplete'
   AUTOMATION_UNPUBLISHED: 'automation_unpublished'
   AUTOMATION_OFF: 'automation_off'
+  BACKFILL_UNSUPPORTED: 'backfill_unsupported'
   AUTOMATION_LARGE: 'automation_large'
   RUN_ENDED: 'run_ended'
   RUN_NOT_FAILED: 'run_not_failed'
@@ -581,6 +605,7 @@ export interface DashboardRefusals {
   TOPIC_MISSING: 'topic_missing'
   TOPIC_LIMIT: 'topic_limit'
   TOPIC_IN_USE: 'topic_in_use'
+  TOPIC_OPTED_OUT: 'topic_opted_out'
   IMAGES_OFF: 'images_off'
   IMAGE_URL: 'image_url'
   IMAGE_LARGE: 'image_large'
@@ -590,6 +615,17 @@ export interface DashboardRefusals {
   SUPPORT_REFUSED: 'support_refused'
   SUPPORT_BUSY: 'support_busy'
   SUPPORT_UNDELIVERED: 'support_undelivered'
+  ACCOUNT_CONFIRM: 'account_confirm'
+  ACCOUNT_SHARED: 'account_shared'
+  ACCOUNT_PAID: 'account_paid'
+  ACCOUNT_SERVER: 'account_server'
+  ACCOUNT_MAIL_OFF: 'account_mail_off'
+  TWO_FACTOR_CODE: 'two_factor_code'
+  EMAIL_TAKEN: 'email_taken'
+  EMAIL_SAME: 'email_same'
+  EMAIL_CODE: 'email_code'
+  EMAIL_CODES: 'email_codes'
+  EMAIL_UNDELIVERED: 'email_undelivered'
 }
 
 export interface DashboardRpcCodes {

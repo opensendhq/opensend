@@ -1,10 +1,14 @@
 import type {
+  DashboardAiModels,
   DashboardAutomationCounts,
   DashboardAutomationPauseReasons,
   DashboardAutomationReentries,
   DashboardAutomationStatuses,
   DashboardAutomationStepKinds,
   DashboardAutomationTriggerKinds,
+  DashboardBackfillStatuses,
+  DashboardCapActions,
+  DashboardCapScopes,
   DashboardConditionEmailStatuses,
   DashboardConditionKinds,
   DashboardConditionMatches,
@@ -55,6 +59,14 @@ export type DashboardAutomationReentry =
   DashboardAutomationReentries[keyof DashboardAutomationReentries]
 
 export type DashboardPauseMode = DashboardPauseModes[keyof DashboardPauseModes]
+
+export type DashboardCapScope = DashboardCapScopes[keyof DashboardCapScopes]
+
+export type DashboardCapAction = DashboardCapActions[keyof DashboardCapActions]
+
+export type DashboardAiModel = DashboardAiModels[keyof DashboardAiModels]
+
+export type DashboardBackfillStatus = DashboardBackfillStatuses[keyof DashboardBackfillStatuses]
 
 export type DashboardAutomationPauseReason =
   DashboardAutomationPauseReasons[keyof DashboardAutomationPauseReasons]

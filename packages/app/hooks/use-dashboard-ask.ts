@@ -5,6 +5,8 @@ import {
   DASHBOARD_ASK_NOT_OPENED,
 } from '@/constants/dashboard-ask'
 import {
+  askAnswerOf,
+  askFileNotesOf,
   askHistoryOf,
   askIsOff,
   askKeepable,
@@ -13,6 +15,7 @@ import {
 } from '@/lib/dashboard-ask'
 import { dashboardFailed, dashboardFailureText } from '@/lib/dashboard-toasts'
 import type {
+  DashboardAskAttached,
   DashboardAskChange,
   DesignSystemAskEntry,
   DesignSystemAskSession,
@@ -73,16 +76,21 @@ export function useDashboardAsk(): DesignSystemAskSession {
     setBusy(false)
   }
 
-  const ask = (prompt: string, page?: string) => {
+  const ask = (prompt: string, page?: string, files: DashboardAskAttached[] = []) => {
     if (busy) return
     turns.current += 1
     const answer = `answer-${turns.current}`
     const asked = chat.current
-    const messages = askMessagesOf(entries, prompt)
+    const messages = askMessagesOf(entries, prompt, files)
     dirty.current = true
     setEntries((current) => [
       ...current,
-      { id: `prompt-${turns.current}`, role: ASK_ROLES.USER, text: prompt },
+      {
+        id: `prompt-${turns.current}`,
+        role: ASK_ROLES.USER,
+        text: prompt,
+        files: askFileNotesOf(files),
+      },
       { id: answer, role: ASK_ROLES.ASSISTANT, pending: true },
     ])
     setBusy(true)
@@ -90,14 +98,7 @@ export function useDashboardAsk(): DesignSystemAskSession {
       .mutateAsync({ messages, page })
       .then((reply) => {
         if (chat.current !== asked) return
-        patch(answer, {
-          pending: false,
-          text: reply.text,
-          steps: reply.steps,
-          change: reply.proposal
-            ? { ...reply.proposal, state: DASHBOARD_ASK_CHANGE_STATES.WAITING }
-            : undefined,
-        })
+        patch(answer, { pending: false, ...askAnswerOf(reply) })
       })
       .catch((error: unknown) => {
         if (chat.current !== asked) return
@@ -127,7 +128,12 @@ export function useDashboardAsk(): DesignSystemAskSession {
     patchChange(id, { state: DASHBOARD_ASK_CHANGE_STATES.BUSY, fault: undefined })
     setBusy(true)
     void send
-      .mutateAsync({ messages: [], run: { call: change.call, input: change.input } })
+      .mutateAsync({
+        messages: [],
+        run: change.batch
+          ? { call: change.call, batch: change.batch }
+          : { call: change.call, input: change.input },
+      })
       .then((reply) => {
         void client.invalidateQueries()
         if (chat.current !== asked) return
@@ -150,7 +156,7 @@ export function useDashboardAsk(): DesignSystemAskSession {
     busy,
     history: askHistoryOf(chats.data?.data),
     ask,
-    pick: (suggestion, page) => ask(suggestion.label, page),
+    pick: (suggestion, page, files) => ask(suggestion.label, page, files),
     confirm,
     dismiss: (id: string) => {
       dirty.current = true

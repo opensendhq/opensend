@@ -4,6 +4,7 @@ import {
   DASHBOARD_PROPERTY_SET_FIELDS,
   dashboardAudienceOptions,
   dashboardPersonFacts,
+  dashboardUnsubscribeReasonLine,
   propertyValueOf,
 } from '@/constants/dashboard-people'
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
@@ -174,6 +175,11 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
                 <Badge variant={DASHBOARD_CONTACT_LOOKS[data.status].badge}>
                   {DASHBOARD_CONTACT_LOOKS[data.status].label}
                 </Badge>
+                {data.unsubscribeReason ? (
+                  <span className="text-muted-foreground min-w-0 truncate text-support">
+                    {dashboardUnsubscribeReasonLine(data.unsubscribeReason)}
+                  </span>
+                ) : null}
                 <Button
                   size="sm"
                   variant="outline"

@@ -16,4 +16,12 @@ export const SITE_META_CODE_LANGUAGE: string = 'TypeScript'
 
 export const SITE_META_CODE_RUNTIMES: string[] = ['Node.js', 'Bun', 'Deno']
 
+export const SITE_META_PYTHON_LANGUAGE: string = 'Python'
+
+export const SITE_META_PYTHON_RUNTIMES: string[] = ['CPython']
+
+export const SITE_META_RUBY_LANGUAGE: string = 'Ruby'
+
+export const SITE_META_RUBY_RUNTIMES: string[] = ['CRuby']
+
 export const SITE_META_PRICE_DIGITS: number = 2

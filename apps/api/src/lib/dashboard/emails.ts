@@ -42,12 +42,14 @@ import { emailBatchInput, emailSendInput, emailUpdateInput } from '#api/lib/dash
 import { byId, dashboardTime, listOf, pageInput, windowInput } from '#api/lib/dashboard/schemas'
 import { DASHBOARD_EMAIL_SENT_DETAIL, DASHBOARD_LIMIT_IDS } from '#api/constants/dashboard'
 import { DASHBOARD_REFUSAL_DETAILS } from '#api/constants/dashboard-refusals'
+import type { DashboardTopicLookups } from '#api/types/types/dashboard-email-topics'
 import type { DashboardMode, DashboardWebhookEvent } from '#api/types/types/dashboard-sets'
 import { emailEventOf, recipientsOf } from '#api/lib/dashboard/email-shape'
 import { draftOf, scheduledMoment } from '#api/lib/dashboard/email-draft'
 import { emitWebhookEvent } from '#api/lib/dashboard/webhook-delivery'
 import { isoOf, isoOrNull, pageOf } from '#api/lib/dashboard/page'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
+import { othersNoted } from '#api/lib/dashboard/automation-cap'
 import { handOver, handOverMany } from '#api/lib/dashboard/hand-over'
 import { idempotent } from '#api/lib/dashboard/idempotency'
 import { refuseWhenSpent, uncountEmails } from '#api/lib/dashboard/plan-usage'
@@ -93,6 +95,12 @@ export const emailSummaryView = z.object({
   cc: z.array(z.string()).describe('Who got a copy.'),
   bcc: z.array(z.string()).describe('Who got a copy without the others seeing.'),
   replyTo: z.string().nullable().describe('The address replies go to, or `null`.'),
+  topicId: z
+    .string()
+    .nullable()
+    .describe(
+      'The id of the topic it was sent on, or `null`. On a topic, `to`, `cc` and `bcc` hold the addresses that get it, or everyone you named when the email is `failed` because nobody in `to` does.',
+    ),
   scheduledAt: dashboardTime
     .nullable()
     .describe('When it is due to be sent, or `null` for an email sent at once.'),
@@ -137,11 +145,18 @@ export const emailView = emailSummaryView.extend({
 
 const batchItemView = z.object({
   index: z.number().int().describe('The position of this email in the list you sent, from 0.'),
-  id: z.string().nullable().describe('The id of the email, or `null` when it was refused.'),
+  id: z
+    .string()
+    .nullable()
+    .describe(
+      'The id of the email, or `null` when it was refused. An email that nobody on its topic gets is not refused: it is kept, so it has an id.',
+    ),
   status: z
     .nativeEnum({ ...DASHBOARD_EMAIL_STATUSES })
     .nullable()
-    .describe('The status of the email, or `null` when it was refused.'),
+    .describe(
+      'The status of the email, or `null` when it was refused. `failed` for an email that was kept and not sent, because nobody it was for gets its topic.',
+    ),
   mode: z
     .nativeEnum({ ...DASHBOARD_MODES })
     .nullable()
@@ -150,18 +165,27 @@ const batchItemView = z.object({
     ),
   error: z
     .object({
-      code: z.string().describe('The code of the refusal.'),
-      message: z.string().describe('The refusal in words.'),
+      code: z
+        .string()
+        .describe(
+          'The code of the refusal, or `topic_opted_out` for an email that was kept as `failed`.',
+        ),
+      message: z.string().describe('The reason in words.'),
     })
     .nullable()
-    .describe('Why it was refused, or `null`.'),
+    .describe(
+      'Why it was refused, or why it was kept as `failed` and not sent. `null` for an email that was accepted.',
+    ),
 })
 
 export const emailBatchView = z.object({
   object: z.literal(DASHBOARD_OBJECTS.LIST),
   data: z.array(batchItemView).describe('One entry for each email you sent, in the same order.'),
   sent: z.number().int().describe('How many were accepted.'),
-  failed: z.number().int().describe('How many were refused.'),
+  failed: z
+    .number()
+    .int()
+    .describe('How many were refused, or kept as `failed` because nobody on their topic gets them.'),
 })
 
 export const emailListInput = pageInput.merge(windowInput).extend({
@@ -187,6 +211,7 @@ export const emailSummaryOf = (row: DashboardEmailRow): z.input<typeof emailSumm
   cc: row.cc,
   bcc: row.bcc,
   replyTo: row.replyTo,
+  topicId: row.topicId ?? null,
   scheduledAt: isoOrNull(row.scheduledAt),
   createdAt: isoOf(row.createdAt),
 })
@@ -270,6 +295,7 @@ const handedOver = async (
     DASHBOARD_COLLECTIONS.EMAILS,
     acceptedRow(sent.email, handed, context.ports.now()),
   )
+  await othersNoted(context.store, stored.workspaceId, [stored], context.ports.now())
   const test = stored.mode === DASHBOARD_MODES.TEST
   if (!test) {
     await countSent(context, DASHBOARD_LIMIT_IDS.TRANSACTIONAL, [
@@ -285,6 +311,25 @@ const handedOver = async (
   return stored
 }
 
+const unsentTold = async (context: DashboardContext, rows: DashboardEmailRow[]): Promise<void> => {
+  for (const row of rows) {
+    await told(
+      context,
+      DASHBOARD_WEBHOOK_EVENTS.EMAIL_FAILED,
+      row,
+      row.events.at(-1)?.detail ?? '',
+    )
+  }
+}
+
+const unsentKept = async (context: DashboardContext, rows: DashboardEmailRow[]): Promise<void> => {
+  if (rows.length === 0) return
+  await context.store.putMany(DASHBOARD_COLLECTIONS.EMAILS, rows)
+  const telling = unsentTold(context, rows)
+  if (!context.defer) return telling
+  context.defer(telling)
+}
+
 export const sendEmail = async (
   context: DashboardContext,
   input: z.output<typeof emailSendInput>,
@@ -293,7 +338,18 @@ export const sendEmail = async (
   if (guard.replayed) return emailViewOf(await emailRowOf(context, guard.replayed.id))
   try {
     const workspace = await workspaceRowOf(context)
-    const draft = await draftOf(context, input, context.ports.now(), workspace.replyTo ?? '')
+    const draft = await draftOf(
+      context,
+      input,
+      context.ports.now(),
+      workspace.replyTo ?? '',
+      new Map(),
+    )
+    if (draft.unsent !== null) {
+      await unsentKept(context, [draft.letter.email])
+      await guard.keep({ id: draft.letter.email.id })
+      return emailViewOf(draft.letter.email)
+    }
     if (draft.letter.email.mode === DASHBOARD_MODES.TEST) {
       refuseWhenSandboxSpent(workspace, recipientsOf(draft.letter.email))
     } else {
@@ -323,9 +379,10 @@ const draftsOf = async (
 ): Promise<DashboardBatchDrafts> => {
   const drafts: DashboardBatchDraft[] = []
   const refusals: DashboardBatchItem[] = []
+  const topics: DashboardTopicLookups = new Map()
   for (const [index, letter] of input.emails.entries()) {
     try {
-      drafts.push({ index, draft: await draftOf(context, letter, now, replyTo) })
+      drafts.push({ index, draft: await draftOf(context, letter, now, replyTo, topics) })
     } catch (cause) {
       const error = dashboardErrorOf(cause)
       if (error.kind === DASHBOARD_ERROR_CODES.INTERNAL_ERROR) throw cause
@@ -356,6 +413,14 @@ const refusedItem = (index: number, result: DashboardTransportResult): Dashboard
     error: { code, message: result.detail || DASHBOARD_REFUSAL_DETAILS[code].message },
   }
 }
+
+const unsentItem = ({ index, draft }: DashboardBatchDraft): DashboardBatchItem => ({
+  index,
+  id: draft.letter.email.id,
+  status: draft.letter.email.status,
+  mode: draft.letter.email.mode,
+  error: { code: DASHBOARD_REFUSALS.TOPIC_OPTED_OUT, message: draft.unsent ?? '' },
+})
 
 const batchSent = async (
   context: DashboardContext,
@@ -393,6 +458,7 @@ const batchSent = async (
       items.push({ index, id: row.id, status: row.status, mode: row.mode, error: null })
     })
     await context.store.putMany(DASHBOARD_COLLECTIONS.EMAILS, accepted)
+    await othersNoted(context.store, context.actor.workspaceId, accepted, now)
     const real = accepted.filter((row) => row.mode !== DASHBOARD_MODES.TEST)
     const count = real.reduce((sum, row) => sum + recipientsOf(row), 0)
     if (count > 0) {
@@ -422,16 +488,23 @@ export const sendBatch = async (
       context.ports.now(),
       workspace.replyTo ?? '',
     )
+    const going = drafts.filter((entry) => entry.draft.unsent === null)
+    const unsent = drafts.filter((entry) => entry.draft.unsent !== null)
     const asked = (mode: DashboardMode): number =>
-      drafts
+      going
         .filter((entry) => entry.draft.letter.email.mode === mode)
         .reduce((sum, entry) => sum + recipientsOf(entry.draft.letter.email), 0)
     refuseWhenSpent(workspace, DASHBOARD_LIMIT_IDS.TRANSACTIONAL, asked(DASHBOARD_MODES.LIVE))
     refuseWhenSandboxSpent(workspace, asked(DASHBOARD_MODES.TEST))
-    const data = [...refusals, ...(await batchSent(context, drafts, guard.dedupe))].toSorted(
+    const accepted = await batchSent(context, going, guard.dedupe)
+    await unsentKept(
+      context,
+      unsent.map((entry) => entry.draft.letter.email),
+    )
+    const data = [...refusals, ...unsent.map(unsentItem), ...accepted].toSorted(
       (left, right) => left.index - right.index,
     )
-    const sent = data.filter((item) => item.id !== null).length
+    const sent = data.filter((item) => item.error === null).length
     const answer: DashboardBatchAnswer = {
       object: DASHBOARD_OBJECTS.LIST,
       data,
@@ -544,7 +617,7 @@ export const emailsSend = defineDashboardMethod({
   call: DASHBOARD_CALLS.SEND,
   title: 'Send email',
   description:
-    'Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated.',
+    'Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With a topic it only goes to the addresses that get that topic, and it is kept as `failed` and not sent when nobody it is for does. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated.',
   ask: 'Email ada@example.com her receipt for November.',
   effect: DASHBOARD_EFFECTS.SEND,
   scope: DASHBOARD_SCOPES.EMAILS_SEND,
@@ -565,7 +638,7 @@ export const emailsBatch = defineDashboardMethod({
   call: DASHBOARD_CALLS.BATCH,
   title: 'Send emails in a batch',
   description:
-    'Sends up to a hundred emails in one request. Every email is checked first and one that is refused refuses the whole batch, unless `validation` is `permissive`: then the rest are sent and the refused one is listed with its reason. After that each email is accepted or refused by itself, and the answer says which.',
+    'Sends up to a hundred emails in one request. Every email is checked first and one that is refused refuses the whole batch, unless `validation` is `permissive`: then the rest are sent and the refused one is listed with its reason. After that each email is accepted or refused by itself, and the answer says which. An email on a topic that nobody it is for gets refuses nothing: it is kept as `failed`, and its entry says so with the code `topic_opted_out`.',
   ask: 'Send these three receipts in one go.',
   effect: DASHBOARD_EFFECTS.SEND,
   scope: DASHBOARD_SCOPES.EMAILS_SEND,

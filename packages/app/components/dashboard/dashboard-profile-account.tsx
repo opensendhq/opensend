@@ -1,7 +1,6 @@
-import { DashboardPictureRow } from '@/components/dashboard/dashboard-picture-row'
-import { DASHBOARD_LOADING_TITLE } from '@/constants/dashboard-live'
 import {
   DASHBOARD_PROFILE_ACCOUNT_TITLE,
+  DASHBOARD_PROFILE_EMAIL_CHANGE,
   DASHBOARD_PROFILE_EMAIL_COPY,
   DASHBOARD_PROFILE_EMAIL_HINT,
   DASHBOARD_PROFILE_EMAIL_LABEL,
@@ -22,20 +21,24 @@ import {
   DASHBOARD_PICTURE_REMOVED_TITLE,
   DASHBOARD_PICTURE_SAVED_TITLE,
 } from '@/constants/dashboard-workspace-copy'
-import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
-import { dashboardBase64 } from '@/lib/dashboard-files'
-import { dashboardFailed } from '@/lib/dashboard-toasts'
-import type { DashboardApiAccount } from '@/types/types/dashboard-api'
-import { DASHBOARD_NAME_MAX } from '@repo/api/constants/dashboard'
+import { DashboardProfileEmailDialog } from '@/components/dashboard/dashboard-profile-email-dialog'
+import { DashboardPictureRow } from '@/components/dashboard/dashboard-picture-row'
+import { SettingsSection } from '@repo/ui/components/settings/settings-section'
 import { DASHBOARD_ACTOR_KINDS } from '@repo/api/constants/dashboard-sets'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
-import { Button } from '@repo/ui/components/button'
-import { CopyField } from '@repo/ui/components/copy-field'
-import { Input } from '@repo/ui/components/input'
+import { useDashboardTwoFactor } from '@/hooks/use-dashboard-two-factor'
 import { SettingsRow } from '@repo/ui/components/settings/settings-row'
-import { SettingsSection } from '@repo/ui/components/settings/settings-section'
-import { toast } from '@repo/ui/lib/toast'
+import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
+import type { DashboardApiAccount } from '@/types/types/dashboard-api'
+import { DASHBOARD_LOADING_TITLE } from '@/constants/dashboard-live'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { DASHBOARD_NAME_MAX } from '@repo/api/constants/dashboard'
+import { CopyField } from '@repo/ui/components/copy-field'
+import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { dashboardBase64 } from '@/lib/dashboard-files'
+import { Button } from '@repo/ui/components/button'
+import { Input } from '@repo/ui/components/input'
+import { toast } from '@repo/ui/lib/toast'
 import { useState } from 'react'
 
 export function DashboardProfileAccount() {
@@ -44,6 +47,8 @@ export function DashboardProfileAccount() {
   const viewer = useDashboardWorkspace().data?.viewer
   const person = viewer?.kind === DASHBOARD_ACTOR_KINDS.SESSION
   const [draft, setDraft] = useState<string | null>(null)
+  const [changing, setChanging] = useState(false)
+  const secondStep = useDashboardTwoFactor().data?.enabled === true
   const saved = viewer?.name ?? ''
   const name = draft ?? saved
   const changed = name.trim() !== '' && name.trim() !== saved
@@ -87,52 +92,71 @@ export function DashboardProfileAccount() {
   }
 
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault()
-        if (!changed || rename.isPending) return
-        rename.mutate({ name: name.trim() })
-      }}
-    >
-      <SettingsSection title={DASHBOARD_PROFILE_ACCOUNT_TITLE}>
-        <DashboardPictureRow
-          label={DASHBOARD_PICTURE_LABEL}
-          hint={DASHBOARD_PROFILE_PICTURE_HINT}
-          seed={viewer?.email ?? ''}
-          name={saved}
-          src={viewer?.image ?? null}
-          busy={picture.isPending}
-          disabled={!person}
-          onPicked={(file) => void upload(file)}
-          onRemove={() => picture.mutate({ image: null })}
-        />
-        <SettingsRow label={DASHBOARD_PROFILE_NAME_LABEL} hint={DASHBOARD_PROFILE_NAME_HINT}>
-          <div className="flex max-w-md flex-wrap items-start gap-2">
-            <Input
-              value={name}
-              onChange={(event) => setDraft(event.target.value)}
-              disabled={!person}
-              maxLength={DASHBOARD_NAME_MAX}
-              autoComplete="name"
-              aria-label={DASHBOARD_PROFILE_NAME_FIELD}
-              data-demo="profile-name"
-              className="min-w-0 flex-1 basis-56"
-            />
-            <Button type="submit" variant="outline" disabled={!changed || rename.isPending}>
-              {DASHBOARD_PROFILE_NAME_SAVE}
-            </Button>
-          </div>
-        </SettingsRow>
-        <SettingsRow label={DASHBOARD_PROFILE_EMAIL_LABEL} hint={DASHBOARD_PROFILE_EMAIL_HINT}>
-          <CopyField
-            variant="field"
-            value={viewer?.email ?? DASHBOARD_LOADING_TITLE}
-            name={DASHBOARD_PROFILE_EMAIL_LABEL}
-            copyLabel={DASHBOARD_PROFILE_EMAIL_COPY}
-            className="max-w-md"
+    <>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (!changed || rename.isPending) return
+          rename.mutate({ name: name.trim() })
+        }}
+      >
+        <SettingsSection title={DASHBOARD_PROFILE_ACCOUNT_TITLE}>
+          <DashboardPictureRow
+            label={DASHBOARD_PICTURE_LABEL}
+            hint={DASHBOARD_PROFILE_PICTURE_HINT}
+            seed={viewer?.email ?? ''}
+            name={saved}
+            src={viewer?.image ?? null}
+            busy={picture.isPending}
+            disabled={!person}
+            onPicked={(file) => void upload(file)}
+            onRemove={() => picture.mutate({ image: null })}
           />
-        </SettingsRow>
-      </SettingsSection>
-    </form>
+          <SettingsRow label={DASHBOARD_PROFILE_NAME_LABEL} hint={DASHBOARD_PROFILE_NAME_HINT}>
+            <div className="flex max-w-md flex-wrap items-start gap-2">
+              <Input
+                value={name}
+                onChange={(event) => setDraft(event.target.value)}
+                disabled={!person}
+                maxLength={DASHBOARD_NAME_MAX}
+                autoComplete="name"
+                aria-label={DASHBOARD_PROFILE_NAME_FIELD}
+                data-demo="profile-name"
+                className="min-w-0 flex-1 basis-56"
+              />
+              <Button type="submit" variant="outline" disabled={!changed || rename.isPending}>
+                {DASHBOARD_PROFILE_NAME_SAVE}
+              </Button>
+            </div>
+          </SettingsRow>
+          <SettingsRow label={DASHBOARD_PROFILE_EMAIL_LABEL} hint={DASHBOARD_PROFILE_EMAIL_HINT}>
+            <div className="flex max-w-md flex-wrap items-start gap-2">
+              <CopyField
+                variant="field"
+                value={viewer?.email ?? DASHBOARD_LOADING_TITLE}
+                name={DASHBOARD_PROFILE_EMAIL_LABEL}
+                copyLabel={DASHBOARD_PROFILE_EMAIL_COPY}
+                className="min-w-0 flex-1 basis-56"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                data-demo="email-change"
+                disabled={!person}
+                onClick={() => setChanging(true)}
+              >
+                {DASHBOARD_PROFILE_EMAIL_CHANGE}
+              </Button>
+            </div>
+          </SettingsRow>
+        </SettingsSection>
+      </form>
+      <DashboardProfileEmailDialog
+        open={changing}
+        onOpenChange={setChanging}
+        current={viewer?.email ?? ''}
+        secondStep={secondStep}
+      />
+    </>
   )
 }

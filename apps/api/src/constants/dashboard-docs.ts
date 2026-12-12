@@ -62,7 +62,7 @@ export const DASHBOARD_DOCS_RESOURCES: Record<DashboardNamespace, DashboardDocsR
   [DASHBOARD_NAMESPACES.TOPICS]: {
     title: 'Topics',
     summary:
-      'The kinds of mail a reader can say yes or no to. A broadcast on a topic only reaches those who get it.',
+      'The kinds of mail a reader can say yes or no to. A broadcast, an email or the email of an automation that is sent on a topic only reaches those who get it.',
   },
   [DASHBOARD_NAMESPACES.SUPPRESSIONS]: {
     title: 'Suppressions',
@@ -170,7 +170,7 @@ export const DASHBOARD_DOCS_RESOURCE_ORDER: DashboardNamespace[] = [
 
 export const DASHBOARD_DOCS_SCOPE_DETAILS: Record<DashboardScope, string> = {
   [DASHBOARD_SCOPES.EMAILS_SEND]: 'Send an email or a batch, and move or cancel a scheduled email.',
-  [DASHBOARD_SCOPES.EMAILS_READ]: 'Read sent emails and received emails.',
+  [DASHBOARD_SCOPES.EMAILS_READ]: 'Read sent emails, and received emails with their files.',
   [DASHBOARD_SCOPES.BROADCASTS_READ]: 'Read broadcasts.',
   [DASHBOARD_SCOPES.BROADCASTS_WRITE]: 'Write, send and delete broadcasts.',
   [DASHBOARD_SCOPES.AUDIENCES_READ]: 'Read audiences and their contacts.',
@@ -181,7 +181,7 @@ export const DASHBOARD_DOCS_SCOPE_DETAILS: Record<DashboardScope, string> = {
   [DASHBOARD_SCOPES.AUTOMATIONS_READ]: 'Read automations and their runs.',
   [DASHBOARD_SCOPES.AUTOMATIONS_WRITE]:
     'Write, publish, test, pause, resume and delete automations, enrol people and cancel runs.',
-  [DASHBOARD_SCOPES.METRICS_READ]: 'Read the metrics.',
+  [DASHBOARD_SCOPES.METRICS_READ]: 'Read the metrics and the platform statistics.',
   [DASHBOARD_SCOPES.DOMAINS_READ]: 'Read domains and their DNS records.',
   [DASHBOARD_SCOPES.DOMAINS_WRITE]: 'Add, verify, change and delete domains.',
   [DASHBOARD_SCOPES.API_KEYS_READ]: 'List the API keys. A key itself is never shown again.',
@@ -238,7 +238,7 @@ export const DASHBOARD_DOCS_EVENT_DETAILS: Record<DashboardWebhookEvent, string>
   [DASHBOARD_WEBHOOK_EVENTS.EMAIL_FAILED]:
     'The email could not be sent at all. `detail` says why.',
   [DASHBOARD_WEBHOOK_EVENTS.EMAIL_RECEIVED]:
-    'An email arrived on one of your domains. `data.id` is the id of the received email.',
+    'An email arrived on one of your domains. `data.id` is the id of the received email, and `data.attachments` lists its files by id, name, type and size.',
   [DASHBOARD_WEBHOOK_EVENTS.EMAIL_SCHEDULED]:
     'An email was scheduled, or moved to a new time. `detail` is the time it is due.',
   [DASHBOARD_WEBHOOK_EVENTS.EMAIL_CANCELED]: 'A scheduled email was canceled before it was sent.',
@@ -248,6 +248,26 @@ export const DASHBOARD_DOCS_EVENT_DETAILS: Record<DashboardWebhookEvent, string>
     'A run ended. `data.status` says how, and `data.reason` why when it ended early.',
   [DASHBOARD_WEBHOOK_EVENTS.AUTOMATION_STEP]:
     'A webhook step of an automation ran. `data.step` names it and `data.data` is what started the run.',
+  [DASHBOARD_WEBHOOK_EVENTS.CONTACT_CREATED]:
+    'A contact was added to the workspace. `data` is the contact as `contacts.get` answers it.',
+  [DASHBOARD_WEBHOOK_EVENTS.CONTACT_UPDATED]:
+    'A contact changed: its names, its status, its properties or the audiences it is in. `data` is the contact as it is now.',
+  [DASHBOARD_WEBHOOK_EVENTS.CONTACT_DELETED]:
+    'A contact was deleted. `data` is the contact as it last was.',
+  [DASHBOARD_WEBHOOK_EVENTS.CONTACT_TOPICS_UPDATED]:
+    'What a contact chose for one or more topics changed. `data.topics` holds only those topics, each with its new `subscription`.',
+  [DASHBOARD_WEBHOOK_EVENTS.TOPIC_CREATED]: 'A topic was made. `data` is the topic.',
+  [DASHBOARD_WEBHOOK_EVENTS.TOPIC_UPDATED]: 'A topic was renamed or changed. `data` is the topic as it is now.',
+  [DASHBOARD_WEBHOOK_EVENTS.TOPIC_DELETED]: 'A topic was deleted. `data` is the topic as it last was.',
+  [DASHBOARD_WEBHOOK_EVENTS.DOMAIN_CREATED]:
+    'A domain was added. `data` is the domain as `domains.get` answers it, with the records to publish.',
+  [DASHBOARD_WEBHOOK_EVENTS.DOMAIN_UPDATED]:
+    'The status, the records, the region or the tracking of a domain changed. `data` is the domain as it is now.',
+  [DASHBOARD_WEBHOOK_EVENTS.DOMAIN_DELETED]: 'A domain was removed. `data` is the domain as it last was.',
+  [DASHBOARD_WEBHOOK_EVENTS.SUPPRESSION_ADDED]:
+    'An address was put on the suppression list, by hand or after a bounce or a complaint. `data` is the entry as `suppressions.list` answers it.',
+  [DASHBOARD_WEBHOOK_EVENTS.SUPPRESSION_REMOVED]:
+    'An address was taken off the suppression list. `data` is the entry as it was.',
 }
 
 export const DASHBOARD_DOCS_SDK_CODES: Record<

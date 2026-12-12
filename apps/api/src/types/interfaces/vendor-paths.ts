@@ -11,6 +11,10 @@ export interface TurnstilePaths {
   SCRIPT: '/turnstile/v0/api.js'
 }
 
+export interface Ip2GeoPaths {
+  CONVERT: '/convert'
+}
+
 export interface CloudflareAccessPaths {
   CERTS: '/cdn-cgi/access/certs'
 }

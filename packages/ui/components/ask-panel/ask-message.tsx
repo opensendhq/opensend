@@ -1,3 +1,4 @@
+import { AskAttachments } from '#ui/components/ask-panel/ask-attachments'
 import { TextShimmer } from '#ui/components/text-shimmer'
 import { ASK_ASSISTANT_BODY_CLASS, ASK_ROLES, ASK_USER_BUBBLE_CLASS } from '#ui/constants/ask'
 import type { AskMessageProps } from '#ui/types/interfaces/ask'
@@ -6,8 +7,14 @@ import { Sparkle } from '@phosphor-icons/react'
 export function AskMessage({ message, pendingLabel }: AskMessageProps) {
   if (message.role === ASK_ROLES.USER) {
     return (
-      <div className="flex justify-end">
+      <div className="flex flex-col items-end gap-1.5">
         <div className={ASK_USER_BUBBLE_CLASS}>{message.content}</div>
+        {message.attachments?.length ? (
+          <AskAttachments
+            attachments={message.attachments}
+            className="max-w-[85%] justify-end p-0"
+          />
+        ) : null}
       </div>
     )
   }

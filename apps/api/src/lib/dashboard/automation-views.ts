@@ -1,12 +1,14 @@
 import {
   DASHBOARD_AUTOMATION_NO_COUNTS,
+  DASHBOARD_BACKFILL_STATUSES,
   DASHBOARD_RUN_STATUSES,
   DASHBOARD_STEP_NO_COUNTS,
 } from '#api/constants/dashboard-automations'
 import { DASHBOARD_COLLECTIONS, DASHBOARD_OBJECTS } from '#api/constants/dashboard-sets'
-import { flowIdOf, flowProblems } from '#api/lib/dashboard/automation-flow'
+import { flowIdOf, flowProblems, settingsOf } from '#api/lib/dashboard/automation-flow'
 import type {
   automationSummaryView,
+  automationVersionSummaryView,
   automationView,
   eventReceiptView,
   eventView,
@@ -17,6 +19,7 @@ import { notFound } from '#api/lib/dashboard/errors'
 import { isoOf, isoOrNull } from '#api/lib/dashboard/page'
 import type {
   DashboardAutomationCounts,
+  DashboardAutomationFlowRow,
   DashboardAutomationRow,
   DashboardAutomationRunRow,
   DashboardAutomationStateRow,
@@ -80,7 +83,7 @@ export const automationSummaryOf = (
   pausedReason: row.pausedReason,
   pausedDetail: row.pausedDetail,
   trigger: row.trigger,
-  settings: row.settings,
+  settings: settingsOf(row.settings),
   stepCount: row.stepCount,
   version: row.version,
   publishedAt: isoOrNull(row.publishedAt),
@@ -100,11 +103,38 @@ export const automationViewOf = (
 ): z.input<typeof automationView> => ({
   ...automationSummaryOf(row, state),
   steps,
-  problems: flowProblems({ trigger: row.trigger, settings: row.settings, steps }),
+  problems: flowProblems({ trigger: row.trigger, settings: settingsOf(row.settings), steps }),
   stepStats: steps.map((step) => ({
     id: step.id,
     ...atLeastZero<DashboardStepCounts>(DASHBOARD_STEP_NO_COUNTS, state?.steps[step.id]),
   })),
+  backfill: state?.backfill
+    ? {
+        status:
+          state.backfill.finishedAt === null
+            ? DASHBOARD_BACKFILL_STATUSES.RUNNING
+            : DASHBOARD_BACKFILL_STATUSES.DONE,
+        checked: state.backfill.checked,
+        entered: state.backfill.entered,
+        total: state.backfill.total,
+        startedAt: isoOf(state.backfill.startedAt),
+        finishedAt: isoOrNull(state.backfill.finishedAt),
+      }
+    : null,
+})
+
+export const automationVersionSummaryOf = (
+  row: DashboardAutomationRow,
+  flow: DashboardAutomationFlowRow,
+): z.input<typeof automationVersionSummaryView> => ({
+  object: DASHBOARD_OBJECTS.AUTOMATION_VERSION,
+  automationId: row.id,
+  version: flow.version,
+  stepCount: flow.steps.length,
+  trigger: flow.trigger ?? null,
+  settings: flow.settings ? settingsOf(flow.settings) : null,
+  live: row.live !== null && flow.version === row.version,
+  publishedAt: isoOrNull(flow.publishedAt ?? null),
 })
 
 export const runSummaryOf = (row: DashboardAutomationRunRow): z.input<typeof runSummaryView> => ({

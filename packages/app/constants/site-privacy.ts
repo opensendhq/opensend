@@ -34,6 +34,7 @@ export const SITE_PRIVACY_KEPT_LABELS: Record<string, () => string> = {
   [DASHBOARD_COLLECTIONS.THROTTLES]: () => m['site.privacy.keptThrottles'](),
   [DASHBOARD_COLLECTIONS.PLATFORM_EVENTS]: () => m['site.privacy.keptPlatformEvents'](),
   [DASHBOARD_COLLECTIONS.USAGE_REPORTS]: () => m['site.privacy.keptUsage'](),
+  [DASHBOARD_COLLECTIONS.VISITS]: () => m['site.privacy.keptVisits'](),
 }
 
 const keptFor = (ageMs: number): string => {
@@ -72,6 +73,21 @@ export const sitePrivacySections = (): SiteLegalSection[] => [
     blocks: [docsText(m['site.privacy.siteRead']()), docsText(m['site.privacy.siteWhy']())],
   },
   {
+    id: 'visits',
+    title: m['site.privacy.visitsTitle'](),
+    blocks: [
+      docsText(m['site.privacy.visitsWhat']()),
+      docsList(
+        m['site.privacy.visitsPage'](),
+        m['site.privacy.visitsNetwork'](),
+        m['site.privacy.visitsDevice'](),
+        m['site.privacy.visitsAccount'](),
+      ),
+      docsText(m['site.privacy.visitsBots']()),
+      docsText(m['site.privacy.visitsWhy']()),
+    ],
+  },
+  {
     id: 'cookies',
     title: m['site.privacy.cookiesTitle'](),
     blocks: [
@@ -107,6 +123,7 @@ export const sitePrivacySections = (): SiteLegalSection[] => [
       docsList(
         m['site.privacy.accountPerson'](),
         m['site.privacy.accountSession'](),
+        m['site.privacy.accountVisits'](),
         m['site.privacy.accountProvider'](),
         m['site.privacy.accountCode'](),
         m['site.privacy.accountTwoFactor'](),
@@ -198,6 +215,7 @@ export const sitePrivacySections = (): SiteLegalSection[] => [
         m['site.privacy.othersModel'](),
         m['site.privacy.othersSignIn'](),
         m['site.privacy.othersBotCheck'](),
+        m['site.privacy.othersLocation'](),
         m['site.privacy.othersDns'](),
         m['site.privacy.othersStars'](),
         m['site.privacy.othersResend'](),

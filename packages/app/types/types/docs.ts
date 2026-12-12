@@ -55,8 +55,6 @@ export type DocsSceneApiKeysPageProps = DocsSceneFocus
 
 export type DocsSceneApiKeysProps = DocsWalkthroughPictureProps
 
-export type DocsSceneEmailsPageProps = DocsSceneFocus
-
 export type DocsSceneEmailsProps = DocsWalkthroughPictureProps
 
 export type DocsSceneEmailProps = DocsWalkthroughPictureProps
@@ -104,6 +102,16 @@ export type DocsSceneEventsProps = DocsWalkthroughPictureProps
 export type DocsSceneApiKeyEnrollProps = DocsWalkthroughPictureProps
 
 export type DocsSceneUsageProps = DocsWalkthroughPictureProps
+
+export type DocsSceneApiKeyRevokeProps = DocsWalkthroughPictureProps
+
+export type DocsSceneServerProps = DocsWalkthroughPictureProps
+
+export type DocsSceneAskProps = DocsWalkthroughPictureProps
+
+export type DocsSceneUnsubscribeProps = DocsWalkthroughPictureProps
+
+export type DocsSceneAutomationStepProps = DocsWalkthroughPictureProps
 
 export type DocsScenePictures = Record<DocsScene, ComponentType<DocsWalkthroughPictureProps>>
 

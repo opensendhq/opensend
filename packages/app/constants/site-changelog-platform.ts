@@ -12,8 +12,15 @@ import {
   DASHBOARD_TEMPLATE_VERSIONS_MAX,
 } from '@repo/api/constants/dashboard'
 import { IMAGE_INPUT_MAX_BYTES, MIB } from '@repo/api/constants/images'
-import { DASHBOARD_AUTOMATION_BRANCHES_MAX } from '@repo/api/constants/dashboard-automations'
+import {
+  DASHBOARD_AI_CALLS_PER_DAY,
+  DASHBOARD_AUTOMATION_BRANCHES_MAX,
+  DASHBOARD_AUTOMATION_LOOP_MAX,
+  DASHBOARD_AUTOMATION_SHARES_MAX,
+  DASHBOARD_SWEEP_CHUNK,
+} from '@repo/api/constants/dashboard-automations'
 import { DASHBOARD_BACKUP_CODE_COUNT } from '@repo/api/constants/dashboard-two-factor'
+import { DASHBOARD_ASK_FILES_MAX } from '@repo/api/constants/dashboard-ask-files'
 import {
   SITE_CHANGELOG_AREAS,
   SITE_CHANGELOG_KINDS,
@@ -22,6 +29,11 @@ import {
 import { DASHBOARD_CONTACT_AUDIENCES_MAX } from '@repo/api/constants/dashboard-people'
 import { DASHBOARD_WEBHOOK_BACKOFF_MS } from '@repo/api/constants/dashboard-webhooks'
 import { DASHBOARD_IMAGE_MAX_MEGABYTES } from '@repo/api/constants/dashboard-images'
+import {
+  DASHBOARD_INBOUND_DOWNLOAD_MINUTES,
+  DASHBOARD_INBOUND_FILE_MAX_MEGABYTES,
+} from '@repo/api/constants/dashboard-inbound'
+import { DASHBOARD_INBOUND_FILES_MAX } from '@repo/api/constants/dashboard-platform'
 import { DASHBOARD_SANDBOX_OUTCOMES } from '@repo/api/constants/dashboard-sets'
 import type { DashboardPlanOffer } from '@repo/api/types/interfaces/dashboard'
 import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
@@ -46,6 +58,254 @@ const paidPlans = (): DashboardPlanOffer[] =>
   DASHBOARD_PLAN_ORDER.map((id) => DASHBOARD_PLANS[id]).filter((plan) => plan.priceCents > 0)
 
 export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
+  {
+    date: '2026-12-12',
+    title: () => m['site.changelog.releases.p1212Title'](),
+    summary: () => m['site.changelog.releases.p1212Summary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.AUTOMATIONS,
+        lead: () => m['site.changelog.notes.aiStepLead'](),
+        line: () => m['site.changelog.notes.aiStepLine']({ calls: countOf(DASHBOARD_AI_CALLS_PER_DAY) }),
+        to: docs('automations'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.AUTOMATIONS,
+        lead: () => m['site.changelog.notes.loopStepLead'](),
+        line: () => m['site.changelog.notes.loopStepLine']({ times: DASHBOARD_AUTOMATION_LOOP_MAX }),
+        to: docs('automations'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.AUTOMATIONS,
+        lead: () => m['site.changelog.notes.splitSharesLead'](),
+        line: () =>
+          m['site.changelog.notes.splitSharesLine']({ shares: DASHBOARD_AUTOMATION_SHARES_MAX }),
+        to: docs('automations'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.AUTOMATIONS,
+        lead: () => m['site.changelog.notes.frequencyCapLead'](),
+        line: () => m['site.changelog.notes.frequencyCapLine'](),
+        to: docs('automations'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.AUTOMATIONS,
+        lead: () => m['site.changelog.notes.ownZoneLead'](),
+        line: () => m['site.changelog.notes.ownZoneLine'](),
+        to: docs('automations'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.AUTOMATIONS,
+        lead: () => m['site.changelog.notes.flowVersionsLead'](),
+        line: () => m['site.changelog.notes.flowVersionsLine'](),
+        to: docs('automations'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.AUTOMATIONS,
+        lead: () => m['site.changelog.notes.stepDesignLead'](),
+        line: () => m['site.changelog.notes.stepDesignLine'](),
+        to: docs('automations'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.AUTOMATIONS,
+        lead: () => m['site.changelog.notes.backfillLead'](),
+        line: () => m['site.changelog.notes.backfillLine']({ chunk: DASHBOARD_SWEEP_CHUNK }),
+        to: docs('automations'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.peopleEventsLead'](),
+        line: () => m['site.changelog.notes.peopleEventsLine'](),
+        to: docs('webhooks'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.peopleEventsResendLead'](),
+        line: () => m['site.changelog.notes.peopleEventsResendLine'](),
+        to: docs('resend'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.domainEventsLead'](),
+        line: () => m['site.changelog.notes.domainEventsLine'](),
+        to: docs('webhooks'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.AUDIENCES,
+        lead: () => m['site.changelog.notes.unsubscribePageLead'](),
+        line: () => m['site.changelog.notes.unsubscribePageLine'](),
+        to: docs('broadcasts'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.statisticsLead'](),
+        line: () => m['site.changelog.notes.statisticsLine'](),
+        to: feature('metrics'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.documentsTabLead'](),
+        line: () => m['site.changelog.notes.documentsTabLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.ownLogoLead'](),
+        line: () => m['site.changelog.notes.ownLogoLine'](),
+        to: docs('self-hosting'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.smtpLead'](),
+        line: () => m['site.changelog.notes.smtpLine'](),
+        to: feature('smtp'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.askFilesLead'](),
+        line: () => m['site.changelog.notes.askFilesLine']({ files: DASHBOARD_ASK_FILES_MAX }),
+        to: feature('ask-anything'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.pythonSdkLead'](),
+        line: () => m['site.changelog.notes.pythonSdkLine'](),
+        to: docs('sdk'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.rubySdkLead'](),
+        line: () => m['site.changelog.notes.rubySdkLine'](),
+        to: docs('sdk'),
+      },
+    ],
+  },
+  {
+    date: '2026-12-11',
+    title: () => m['site.changelog.releases.p1211Title'](),
+    summary: () => m['site.changelog.releases.p1211Summary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.topicEmailLead'](),
+        line: () => m['site.changelog.notes.topicEmailLine'](),
+        to: docs('sending'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.AUTOMATIONS,
+        lead: () => m['site.changelog.notes.topicStepLead'](),
+        line: () => m['site.changelog.notes.topicStepLine'](),
+        to: docs('automations'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.topicScreensLead'](),
+        line: () => m['site.changelog.notes.topicScreensLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.topicResendLead'](),
+        line: () => m['site.changelog.notes.topicResendLine'](),
+        to: docs('resend'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.AUTOMATIONS,
+        lead: () => m['site.changelog.notes.fallbackStepLead'](),
+        line: () => m['site.changelog.notes.fallbackStepLine'](),
+        to: docs('automations'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.inboundFilesLead'](),
+        line: () =>
+          m['site.changelog.notes.inboundFilesLine']({
+            count: DASHBOARD_INBOUND_FILES_MAX,
+            size: DASHBOARD_INBOUND_FILE_MAX_MEGABYTES,
+            minutes: DASHBOARD_INBOUND_DOWNLOAD_MINUTES,
+          }),
+        to: docs('receiving'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.inboundFilesScreenLead'](),
+        line: () => m['site.changelog.notes.inboundFilesScreenLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.inboundFilesHookLead'](),
+        line: () => m['site.changelog.notes.inboundFilesHookLine'](),
+        to: docs('receiving'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.inboundFilesResendLead'](),
+        line: () => m['site.changelog.notes.inboundFilesResendLine'](),
+        to: docs('resend'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.BROADCASTS,
+        lead: () => m['site.changelog.notes.broadcastStarterLead'](),
+        line: () => m['site.changelog.notes.broadcastStarterLine'](),
+        to: docs('broadcasts'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.BROADCASTS,
+        lead: () => m['site.changelog.notes.broadcastGalleryLead'](),
+        line: () => m['site.changelog.notes.broadcastGalleryLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.TEMPLATES,
+        lead: () => m['site.changelog.notes.starterDarkLead'](),
+        line: () =>
+          m['site.changelog.notes.starterDarkLine']({
+            looks: valuesOf(DASHBOARD_STARTER_STYLES).length,
+          }),
+        to: docs('templates'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.accountDeleteLead'](),
+        line: () => m['site.changelog.notes.accountDeleteLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.emailChangeLead'](),
+        line: () => m['site.changelog.notes.emailChangeLine'](),
+      },
+    ],
+  },
   {
     date: '2026-12-10',
     title: () => m['site.changelog.releases.p1210Title'](),

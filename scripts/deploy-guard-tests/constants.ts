@@ -1,0 +1,96 @@
+import type {
+  DeployGuardCase,
+  DeployGuardReason,
+  DeployGuardReasons,
+} from '@/deploy-guard-tests/types'
+
+export const DEPLOY_GUARD_REASONS: DeployGuardReasons = {
+  DEPLOY: 'deploy',
+  NPM: 'npm',
+  LANGUAGES: 'languages',
+}
+
+export const DEPLOY_GUARD_SCRIPT: string = 'deploy-guard.sh'
+
+export const DEPLOY_GUARD_DENY: string = 'deny'
+
+export const DEPLOY_GUARD_REASON_MARKS: Record<DeployGuardReason, string> = {
+  [DEPLOY_GUARD_REASONS.DEPLOY]: 'Nothing deploys from this machine',
+  [DEPLOY_GUARD_REASONS.NPM]: 'Only the owner publishes packages and registry entries',
+  [DEPLOY_GUARD_REASONS.LANGUAGES]: 'Only the owner publishes the SDKs in other languages',
+}
+
+export const DEPLOY_GUARD_REFUSED: DeployGuardCase[] = [
+  { command: 'wrangler deploy', reason: DEPLOY_GUARD_REASONS.DEPLOY },
+  { command: 'bunx wrangler@4 versions upload', reason: DEPLOY_GUARD_REASONS.DEPLOY },
+  { command: 'npx wrangler pages deploy build/client', reason: DEPLOY_GUARD_REASONS.DEPLOY },
+  { command: 'WORKERS_CI=1 bun run deploy', reason: DEPLOY_GUARD_REASONS.DEPLOY },
+  { command: 'npm publish package.tgz', reason: DEPLOY_GUARD_REASONS.NPM },
+  { command: 'bun publish', reason: DEPLOY_GUARD_REASONS.NPM },
+  { command: 'npm pub', reason: DEPLOY_GUARD_REASONS.NPM },
+  { command: 'pnpm unpublish @scope/name', reason: DEPLOY_GUARD_REASONS.NPM },
+  { command: 'mcp-publisher publish', reason: DEPLOY_GUARD_REASONS.NPM },
+  { command: 'bun run release:publish', reason: DEPLOY_GUARD_REASONS.NPM },
+  { command: 'bun scripts/release/index.ts --publish', reason: DEPLOY_GUARD_REASONS.NPM },
+  { command: 'echo $NPM_TOKEN', reason: DEPLOY_GUARD_REASONS.NPM },
+  { command: './scripts/envless.sh sdk prod env', reason: DEPLOY_GUARD_REASONS.NPM },
+  { command: 'twine upload dist/*', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'python3 -m twine upload dist/*', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'python -m twine upload --repository pypi dist/*', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'pipx run twine upload dist/*', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'cd sdks/python && \\\n  uvx twine upload dist/*', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'uv publish', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'poetry publish --build', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'flit publish', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'hatch publish', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'pdm publish', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'gem push pkg/package-1.0.0.gem', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'gem yank package -v 1.0.0', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'gem owner package --add someone@example.com', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'bundle exec rake release', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'gem pu pkg/package-1.0.0.gem', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'gem y package -v 1.0.0', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'gem ow package --add someone@example.com', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'ruby -S gem pus pkg/package-1.0.0.gem', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'gem release', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'gem tag', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'GEM_HOST_API_KEY=key gem build package.gemspec', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'cat ~/.gem/credentials', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'git push origin v1.0.0', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'git push origin refs/tags/v1.2.0', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'git -C sdks/go push go HEAD:refs/tags/v1.0.0', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'git push origin sdks/go/v1.0.0', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'git push --tags', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'git push origin main --follow-tags', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'gh release create v1.0.0 --notes first', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+]
+
+export const DEPLOY_GUARD_ALLOWED: string[] = [
+  'wrangler secret put AUTH_SECRET',
+  'npm pack --dry-run',
+  'bun pm pack',
+  'bun run release:check',
+  'bun run release:check python',
+  'bun test deploy-guard',
+  'bun run sdk:python',
+  'python3 -m build --wheel',
+  'python3 -m pip wheel --no-deps -w dist sdks/python',
+  'twine check dist/*',
+  'uv build',
+  'poetry build',
+  'gem build package.gemspec',
+  'gem install --local pkg/package-1.0.0.gem',
+  'bun run sdk:ruby',
+  'bun run release:check ruby',
+  'ruby -w -Ilib test/all.rb',
+  'gem build package.gemspec --output /tmp/package-1.0.0.gem',
+  'gem install --local --no-document --install-dir .release-ruby-gems package-1.0.0.gem',
+  'gem list minitest',
+  'gem which json',
+  'go test ./...',
+  'git push origin main',
+  'git push origin main sdk-v1.0.0',
+  'git tag -a v1.0.0 -m first',
+  'git log --oneline -5',
+  'grep -n push docs/dashboard.md',
+]

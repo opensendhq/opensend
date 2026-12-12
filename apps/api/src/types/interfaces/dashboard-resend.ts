@@ -131,6 +131,7 @@ export interface DashboardResendEmailItem extends DashboardResendEmailRef {
   cc: string[] | null
   reply_to: string[] | null
   last_event: string
+  topic_id: string | null
   scheduled_at: string | null
 }
 

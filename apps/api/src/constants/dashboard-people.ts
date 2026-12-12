@@ -2,8 +2,12 @@ import type {
   DashboardPropertyTypes,
   DashboardTopicChoices,
   DashboardTopicVisibilities,
+  DashboardUnsubscribeReasons,
 } from '#api/types/interfaces/dashboard-people'
-import type { DashboardPropertyType } from '#api/types/types/dashboard-people'
+import type {
+  DashboardPropertyType,
+  DashboardUnsubscribeReason,
+} from '#api/types/types/dashboard-people'
 
 export const DASHBOARD_TOPIC_CHOICES: DashboardTopicChoices = {
   OPT_IN: 'opt_in',
@@ -19,6 +23,20 @@ export const DASHBOARD_PROPERTY_TYPES: DashboardPropertyTypes = {
   STRING: 'string',
   NUMBER: 'number',
   BOOLEAN: 'boolean',
+}
+
+export const DASHBOARD_UNSUBSCRIBE_REASONS: DashboardUnsubscribeReasons = {
+  TOO_MANY_EMAILS: 'too_many_emails',
+  NOT_FOR_ME: 'not_for_me',
+  NEVER_SIGNED_UP: 'never_signed_up',
+  OTHER: 'other',
+}
+
+export const DASHBOARD_UNSUBSCRIBE_REASON_LABELS: Record<DashboardUnsubscribeReason, string> = {
+  [DASHBOARD_UNSUBSCRIBE_REASONS.TOO_MANY_EMAILS]: 'I get too many emails',
+  [DASHBOARD_UNSUBSCRIBE_REASONS.NOT_FOR_ME]: 'The content is not for me',
+  [DASHBOARD_UNSUBSCRIBE_REASONS.NEVER_SIGNED_UP]: 'I never signed up',
+  [DASHBOARD_UNSUBSCRIBE_REASONS.OTHER]: 'Something else',
 }
 
 export const DASHBOARD_MEMBERSHIP_SEPARATOR: string = '.'

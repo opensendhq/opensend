@@ -14,7 +14,7 @@ import {
   SERVER_USAGE,
   SERVER_VERSION,
 } from '#server/constants/server'
-import { consoleSink, errorText } from '#server/lib/log'
+import { consoleSink, errorText, serverLog } from '#server/lib/log'
 import {
   SERVER_SETUP_CODE_FLAG,
   SERVER_SETUP_DEFAULT_ROOT,
@@ -26,11 +26,16 @@ import { readPassword } from '#server/lib/password-prompt'
 import { startServer } from '#server/lib/server'
 import { readServerSettings } from '#server/lib/settings'
 import { runSetup } from '#server/lib/setup'
+import { remoteApi } from '#server/lib/smtp-api'
+import { startSmtpRelay } from '#server/lib/smtp-relay'
+import { readRelaySettings } from '#server/lib/smtp-settings'
+import { hostname } from 'node:os'
 import type {
   RunningServer,
   ServerCommandOutcome,
   ServerSettings,
 } from '#server/types/interfaces/server'
+import type { SmtpRelay } from '#server/types/interfaces/smtp'
 
 const settingsOrExit = (): ServerSettings => {
   const { settings, problems } = readServerSettings(process.env)
@@ -60,6 +65,28 @@ const launch = async (): Promise<RunningServer> => {
   const settings = settingsOrExit()
   try {
     return await startServer(settings)
+  } catch (error) {
+    consoleSink({
+      level: SERVER_LOG_LEVELS.ERROR,
+      event: 'start_failed',
+      fields: { error: errorText(error) },
+    })
+    process.exit(SERVER_EXIT_START)
+  }
+}
+
+const launchRelay = async (): Promise<SmtpRelay> => {
+  const { settings, problems } = readRelaySettings(process.env)
+  if (!settings) {
+    consoleSink({ level: SERVER_LOG_LEVELS.ERROR, event: 'settings_invalid', fields: { problems } })
+    process.exit(SERVER_EXIT_SETTINGS)
+  }
+  try {
+    return await startSmtpRelay(settings.smtp, {
+      name: hostname(),
+      api: remoteApi(settings.apiUrl),
+      log: serverLog(consoleSink),
+    })
   } catch (error) {
     consoleSink({
       level: SERVER_LOG_LEVELS.ERROR,
@@ -102,11 +129,11 @@ if (command === SERVER_COMMANDS.TWO_FACTOR) {
       : { done: false, lines: [SERVER_OWNER_NEEDS_EMAIL] },
   )
 }
-if (command !== SERVER_COMMANDS.START) {
+if (command !== SERVER_COMMANDS.START && command !== SERVER_COMMANDS.RELAY) {
   said({ done: false, lines: [SERVER_UNKNOWN_COMMAND, ...SERVER_USAGE] })
 }
 
-const server = await launch()
+const server = command === SERVER_COMMANDS.RELAY ? await launchRelay() : await launch()
 
 let stopping = false
 

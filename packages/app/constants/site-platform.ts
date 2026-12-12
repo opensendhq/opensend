@@ -39,6 +39,7 @@ export const SITE_PLATFORM_SCOPE_LINES: Record<string, () => string> = {
   'webhooks:write': () => m['site.platform.scopeWebhooksWrite'](),
   'settings:read': () => m['site.platform.scopeSettingsRead'](),
   'settings:write': () => m['site.platform.scopeSettingsWrite'](),
+  'emails:read': () => m['site.platform.scopeEmailsRead'](),
 }
 
 export const sitePlatformScopes = (): DocsBlock[] => [

@@ -171,6 +171,31 @@ export const ADMIN_ERROR_DETAILS: Record<AdminErrorCode, AdminErrorDetail> = {
     message: 'Something went wrong. Try again.',
     messageKey: 'errors.admin.failed',
   },
+  [ADMIN_ERROR_CODES.ADMIN_MISSING]: {
+    status: 404,
+    type: ERROR_TYPES.NOT_FOUND_ERROR,
+    message: 'Nothing has this id. It may have been removed.',
+    messageKey: 'errors.admin.missing',
+  },
+  [ADMIN_ERROR_CODES.ADMIN_CONFLICT]: {
+    status: 409,
+    type: ERROR_TYPES.CONFLICT_ERROR,
+    message: 'This changed since you opened it. Reload it and make your change again.',
+    messageKey: 'errors.admin.conflict',
+  },
+  [ADMIN_ERROR_CODES.ADMIN_TAKEN]: {
+    status: 409,
+    type: ERROR_TYPES.CONFLICT_ERROR,
+    message: 'Another account signs in with this address.',
+    messageKey: 'errors.admin.taken',
+  },
+  [ADMIN_ERROR_CODES.ADMIN_OWNER_TWO_FACTOR]: {
+    status: 409,
+    type: ERROR_TYPES.CONFLICT_ERROR,
+    message:
+      'The owner of this workspace has not turned on two-factor authentication, so the workspace cannot require it yet.',
+    messageKey: 'errors.admin.ownerTwoFactor',
+  },
 }
 
 export const ADMIN_COOKIE_PREFIX: string = `${PRODUCT_SLUG}-admin`

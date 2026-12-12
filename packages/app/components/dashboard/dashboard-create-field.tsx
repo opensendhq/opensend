@@ -25,7 +25,7 @@ export function DashboardCreateFieldRow({
   onFiles,
 }: DashboardCreateFieldRowProps) {
   return (
-    <div className="grid gap-2">
+    <div className="grid gap-2" data-demo={field.demo}>
       <Label htmlFor={inputId}>{field.label}</Label>
       {field.kind === DASHBOARD_FIELD_KINDS.SELECT ? (
         <Select value={value} onValueChange={onChange}>

@@ -161,10 +161,54 @@ describe.each(Object.keys(STORES))('the Resend dialect on the %s store', (kind) 
     expect(((await garbled.json()) as any).name).toBe('validation_error')
   })
 
+  test('takes topic_id on an email and in a batch, and answers an email nobody gets the way Resend does', async () => {
+    const { resend, send } = appWith()
+    const topic = (await send(DEMO, 'POST', API_PATHS.DASHBOARD_TOPICS, { name: 'Product news' })).body
+    await send(DEMO, 'POST', API_PATHS.DASHBOARD_CONTACTS, { email: 'ada@example.com' })
+    await send(DEMO, 'POST', API_PATHS.DASHBOARD_CONTACTS, { email: 'grace@example.com', topics: { [topic.id]: 'opt_out' } })
+    const read = async (id: string) => (await resend('GET', fillPath(API_PATHS.DASHBOARD_RESEND_EMAIL, { id }))).body
+    const both = letter({ to: ['ada@example.com', 'grace@example.com'], topic_id: topic.id })
+    const nobody = letter({ to: ['grace@example.com'], topic_id: topic.id })
+
+    const sent = await resend('POST', API_PATHS.DASHBOARD_RESEND_EMAILS, both)
+    expect(sent.status).toBe(200)
+    expect(Object.keys(sent.body)).toEqual(['id'])
+    expect(await read(sent.body.id)).toMatchObject({ to: ['ada@example.com'], topic_id: topic.id, last_event: 'queued' })
+
+    const unsent = await resend('POST', API_PATHS.DASHBOARD_RESEND_EMAILS, nobody)
+    expect(unsent.status).toBe(200)
+    expect(Object.keys(unsent.body)).toEqual(['id'])
+    expect(await read(unsent.body.id)).toMatchObject({ to: ['grace@example.com'], topic_id: topic.id, last_event: 'failed' })
+
+    const plain = await resend('POST', API_PATHS.DASHBOARD_RESEND_EMAILS, letter())
+    expect((await read(plain.body.id)).topic_id).toBeNull()
+    const listed = await resend('GET', API_PATHS.DASHBOARD_RESEND_EMAILS)
+    expect(listed.body.data.find((email: any) => email.id === sent.body.id).topic_id).toBe(topic.id)
+
+    const unknown = await resend('POST', API_PATHS.DASHBOARD_RESEND_EMAILS, letter({ topic_id: 'top_nope' }))
+    expect(unknown.body).toMatchObject({ statusCode: 422, name: 'validation_error' })
+    const wrong = await resend('POST', API_PATHS.DASHBOARD_RESEND_EMAILS, letter({ topic_id: 7 }))
+    expect(wrong.body).toMatchObject({ statusCode: 422, name: 'validation_error' })
+    expect(wrong.body.message).toContain('topic_id')
+    expect(wrong.body.message).not.toContain('topicId')
+
+    const strict = await resend('POST', API_PATHS.DASHBOARD_RESEND_EMAIL_BATCH, [both, nobody])
+    expect(strict.status).toBe(200)
+    expect(strict.body.data).toHaveLength(2)
+    expect(strict.body.errors).toBeUndefined()
+    expect((await read(strict.body.data[1].id)).last_event).toBe('failed')
+    const permissive = await resend('POST', API_PATHS.DASHBOARD_RESEND_EMAIL_BATCH, [nobody, letter({ subject: undefined }), both], {
+      'x-batch-validation': 'permissive',
+    })
+    expect(permissive.status).toBe(200)
+    expect(permissive.body.data).toHaveLength(2)
+    expect(permissive.body.errors.map((error: any) => error.index)).toEqual([1])
+    expect((await read(permissive.body.data[0].id)).last_event).toBe('failed')
+    expect((await read(permissive.body.data[1].id)).to).toEqual(['ada@example.com'])
+  })
+
   test('says what it cannot do instead of dropping it', async () => {
     const { resend } = appWith()
-    const topic = await resend('POST', API_PATHS.DASHBOARD_RESEND_EMAILS, letter({ topic_id: 'top_1' }))
-    expect(topic.body).toMatchObject({ statusCode: 422, name: 'invalid_parameter' })
     const inline = await resend(
       'POST',
       API_PATHS.DASHBOARD_RESEND_EMAILS,
@@ -296,7 +340,7 @@ describe.each(Object.keys(STORES))('the Resend dialect on the %s store', (kind) 
     expect(first.body.has_more).toBe(true)
     expect(first.body.data.map((email: any) => email.id)).toEqual([newest, middle])
     expect(Object.keys(first.body.data[0]).sort()).toEqual(
-      ['bcc', 'cc', 'created_at', 'from', 'id', 'last_event', 'object', 'reply_to', 'scheduled_at', 'subject', 'to'].sort(),
+      ['bcc', 'cc', 'created_at', 'from', 'id', 'last_event', 'object', 'reply_to', 'scheduled_at', 'subject', 'to', 'topic_id'].sort(),
     )
     const next = await resend('GET', `${API_PATHS.DASHBOARD_RESEND_EMAILS}?limit=1&after=${middle}`)
     expect(next.body.data.map((email: any) => email.id)).toEqual([oldest])
@@ -906,9 +950,19 @@ describe('the official Resend SDK, pointed at this API', () => {
       expect(contact.error).toBeNull()
       const theirs = await resend.contacts.topics.list({ email: 'topics@example.com' })
       expect(theirs.data!.data).toEqual([{ id: topicId, name: 'Release notes', description: 'What we shipped.', subscription: 'opt_out' }])
+      const onTopic = { from: FROM, to: 'topics@example.com', subject: 'On a topic', html: '<p>Hi</p>', topicId }
+      const unsent = await resend.emails.send(onTopic)
+      expect(unsent.error).toBeNull()
+      expect((await resend.emails.get(unsent.data!.id)).data).toMatchObject({ topic_id: topicId, last_event: 'failed' })
       const chosen = await resend.contacts.topics.update({ id: contact.data!.id, topics: [{ id: topicId, subscription: 'opt_in' }] })
       expect(chosen.data).toEqual({ id: contact.data!.id })
       expect((await resend.contacts.topics.list({ id: contact.data!.id })).data!.data[0]!.subscription).toBe('opt_in')
+      const single = await resend.emails.send(onTopic)
+      expect(single.error).toBeNull()
+      expect((await resend.emails.get(single.data!.id)).data).toMatchObject({ topic_id: topicId, last_event: 'queued' })
+      const pair = await resend.batch.send([onTopic, { ...onTopic, to: 'elsewhere@example.com' }])
+      expect(pair.error).toBeNull()
+      expect(pair.data!.data).toHaveLength(2)
       const unknown = await resend.contacts.topics.update({ email: 'topics@example.com', topics: [{ id: 'top_nope', subscription: 'opt_in' }] })
       expect(unknown.error).toMatchObject({ statusCode: 422 })
 
@@ -945,9 +999,9 @@ describe('the official Resend SDK, pointed at this API', () => {
       expect((await resend.webhooks.update(hook.data!.id, { status: 'disabled' })).data).toEqual({ object: 'webhook', id: hook.data!.id })
       expect((await resend.webhooks.list()).data!.data.find((entry) => entry.id === hook.data!.id)!.status).toBe('disabled')
       expect((await resend.webhooks.remove(hook.data!.id)).data).toMatchObject({ object: 'webhook', deleted: true })
-      const strange = await resend.webhooks.create({ endpoint: 'https://hooks.example.com/sdk', events: ['contact.created'] })
+      const strange = await resend.webhooks.create({ endpoint: 'https://hooks.example.com/sdk', events: ['inbox.created'] })
       expect(strange.error).toMatchObject({ statusCode: 422, name: 'invalid_parameter' })
-      expect(strange.error!.message).toContain('contact.created')
+      expect(strange.error!.message).toContain('inbox.created')
       expect((await resend.webhooks.get(hook.data!.id)).error).toMatchObject({ statusCode: 404, name: 'not_found' })
 
       const none = await resend.suppressions.list()

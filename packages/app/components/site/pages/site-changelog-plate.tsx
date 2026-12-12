@@ -20,7 +20,7 @@ export function SiteChangelogPlate({ detail }: SiteChangelogPlateProps) {
   const published = siteChangelogPublished(detail)
   const foot = m['site.changelog.plateFoot']({
     subject: detail.subject ?? '',
-    status: published ? m['site.changelog.onNpm']() : m['site.changelog.notOnNpm'](),
+    status: detail.status(published),
   })
 
   return (

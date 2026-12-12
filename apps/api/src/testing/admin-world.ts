@@ -118,12 +118,12 @@ export const adminWorld = (options: AdminWorldOptions = {}) => {
           sent.push(letter)
           return { accepted: true, detail: '' }
         }
-  const made = createAdminAuth(
-    env,
-    options.ports ? { ...options.ports(env), wait } : { mail, appUrl: null, wait },
-  )
+  const ports: AdminPorts = options.ports
+    ? { ...options.ports(env), wait }
+    : { mail, appUrl: null, wait }
+  const made = createAdminAuth(env, ports)
   const auth = options.auth ? options.auth(made) : made
-  const app = adminGroupApp({ auth: () => auth })
+  const app = adminGroupApp({ auth: () => auth, ports: () => ports })
   const background: Promise<unknown>[] = []
   const context = {
     waitUntil: (work: Promise<unknown>): void => void background.push(work),

@@ -1,5 +1,19 @@
-import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
-import { useDashboardExport } from '@/hooks/use-dashboard-export'
+import {
+  DASHBOARD_WEBHOOK_ADD_DESCRIPTION,
+  DASHBOARD_WEBHOOK_ADD_TITLE,
+  DASHBOARD_WEBHOOK_EVENTS_ACTION,
+  DASHBOARD_WEBHOOK_EVENTS_FAILED,
+  DASHBOARD_WEBHOOK_EVENTS_SAVED,
+  DASHBOARD_WEBHOOK_EVENTS_SUBMIT,
+  DASHBOARD_WEBHOOK_EVENTS_TITLE,
+  DASHBOARD_WEBHOOK_SECRET_DESCRIPTION,
+  DASHBOARD_WEBHOOK_SECRET_NOTICE,
+  DASHBOARD_WEBHOOK_SECRET_TITLE,
+  DASHBOARD_WEBHOOKS_DESCRIPTION,
+  DASHBOARD_WEBHOOKS_SEARCH_LABEL,
+  DASHBOARD_WEBHOOKS_SEARCH_PLACEHOLDER,
+  dashboardWebhookEventsSaved,
+} from '@/constants/dashboard-webhook-copy'
 import {
   DASHBOARD_FILTER_ALL,
   DASHBOARD_WEBHOOK_COLUMNS,
@@ -13,13 +27,15 @@ import {
   DASHBOARD_WEBHOOK_FORMATS,
   DASHBOARD_WEBHOOK_STATUSES,
 } from '@repo/api/constants/dashboard-sets'
+import { webhookEventFieldsOf, webhookEventsDescriptionOf } from '@/lib/dashboard-webhook-events'
 import { DashboardWebhookDeliveries } from '@/components/dashboard/dashboard-webhook-deliveries'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Funnel, ListChecks, PaperPlaneTilt, Pause, Play, Trash } from '@phosphor-icons/react'
 import { DashboardSecretDialog } from '@/components/dashboard/dashboard-secret-dialog'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
-import { ListChecks, PaperPlaneTilt, Pause, Play, Trash } from '@phosphor-icons/react'
+import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
 import { DashboardKeyAction } from '@/components/dashboard/dashboard-key-action'
 import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
 import type { DashboardWebhook } from '@/types/interfaces/dashboard-lists'
@@ -28,24 +44,17 @@ import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
 import { DashboardPager } from '@/components/dashboard/dashboard-pager'
 import { dashboardActionsColumn } from '@/constants/dashboard-columns'
 import { dashboardFilterOf, webhookRowOf } from '@/lib/dashboard-rows'
+import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
+import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
+import { useDashboardExport } from '@/hooks/use-dashboard-export'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
 import { SearchField } from '@repo/ui/components/search-field'
-import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
+import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { DataTable } from '@repo/ui/components/data-table'
 import { DASHBOARD_SCREENS } from '@/constants/dashboard'
-import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
-import {
-  DASHBOARD_WEBHOOK_ADD_DESCRIPTION,
-  DASHBOARD_WEBHOOK_ADD_TITLE,
-  DASHBOARD_WEBHOOK_SECRET_DESCRIPTION,
-  DASHBOARD_WEBHOOK_SECRET_NOTICE,
-  DASHBOARD_WEBHOOK_SECRET_TITLE,
-  DASHBOARD_WEBHOOKS_DESCRIPTION,
-  DASHBOARD_WEBHOOKS_SEARCH_LABEL,
-  DASHBOARD_WEBHOOKS_SEARCH_PLACEHOLDER,
-} from '@/constants/dashboard-webhook-copy'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { valuesOf } from '@repo/api/constants/sets'
 import { toast } from '@repo/ui/lib/toast'
@@ -56,10 +65,15 @@ export function DashboardWebhooks() {
   const queryClient = useQueryClient()
   const { creating, setCreating } = useDesignSystemCreate()
   const rows = useDashboardList()
-  const [status, setStatus] = useState(DASHBOARD_FILTER_ALL)
+  const [status, setStatus] = useDashboardFilter(
+    DASHBOARD_LIST_PARAMS.STATUS,
+    DASHBOARD_FILTER_ALL,
+    DASHBOARD_WEBHOOK_STATUS_FILTERS.map((option) => option.value),
+  )
   const [secret, setSecret] = useState<string | null>(null)
   const [removing, setRemoving] = useState<DashboardWebhook | null>(null)
   const [watching, setWatching] = useState<DashboardWebhook | null>(null)
+  const [tuning, setTuning] = useState<DashboardWebhook | null>(null)
   const exporter = useDashboardExport(DASHBOARD_SCREENS.WEBHOOKS, (window) =>
     queryClient.fetchQuery(
       api.webhooks.list.queryOptions({
@@ -80,6 +94,7 @@ export function DashboardWebhooks() {
       { placeholderData: keepPreviousData, refetchInterval: DASHBOARD_LIVE_MS.SLOW },
     ),
   )
+  const tunedEvents = list.data?.data.find((webhook) => webhook.id === tuning?.id)?.events ?? []
   const refresh = () => queryClient.invalidateQueries(api.webhooks.pathFilter())
   const create = useMutation(
     api.webhooks.create.mutationOptions({
@@ -100,6 +115,18 @@ export function DashboardWebhooks() {
         })
       },
       onError: dashboardFailed('Webhook not changed'),
+    }),
+  )
+  const retune = useMutation(
+    api.webhooks.update.mutationOptions({
+      onSuccess: (webhook) => {
+        void refresh()
+        setTuning(null)
+        toast.success(DASHBOARD_WEBHOOK_EVENTS_SAVED, {
+          description: dashboardWebhookEventsSaved(webhook.events.length),
+        })
+      },
+      onError: dashboardFailed(DASHBOARD_WEBHOOK_EVENTS_FAILED),
     }),
   )
   const remove = useMutation(
@@ -190,6 +217,12 @@ export function DashboardWebhooks() {
                       onSelect: () => setWatching(row),
                     },
                     {
+                      id: 'events',
+                      label: DASHBOARD_WEBHOOK_EVENTS_ACTION,
+                      icon: Funnel,
+                      onSelect: () => setTuning(row),
+                    },
+                    {
                       id: 'toggle',
                       label: enabled ? 'Switch off' : 'Switch on',
                       icon: enabled ? Pause : Play,
@@ -272,6 +305,24 @@ export function DashboardWebhooks() {
         onConfirm={() => {
           if (removing) remove.mutate({ id: removing.id })
         }}
+      />
+      <DashboardCreateDialog
+        open={tuning !== null}
+        onOpenChange={(open) => {
+          if (!open) setTuning(null)
+        }}
+        title={DASHBOARD_WEBHOOK_EVENTS_TITLE}
+        description={webhookEventsDescriptionOf(tunedEvents)}
+        fields={webhookEventFieldsOf(tunedEvents)}
+        submitLabel={DASHBOARD_WEBHOOK_EVENTS_SUBMIT}
+        onCreate={(values) =>
+          tuning
+            ? retune.mutateAsync({
+                id: tuning.id,
+                events: DASHBOARD_WEBHOOK_EVENT_SETS[values.events ?? ''],
+              })
+            : undefined
+        }
       />
       <DashboardWebhookDeliveries webhook={watching} onClose={() => setWatching(null)} />
     </ShellPage>

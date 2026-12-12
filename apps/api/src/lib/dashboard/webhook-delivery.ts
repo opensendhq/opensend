@@ -1,6 +1,7 @@
 import { DASHBOARD_HEX_PAD, DASHBOARD_HEX_RADIX } from '#api/constants/dashboard'
 import {
   DASHBOARD_COLLECTIONS,
+  DASHBOARD_CONTACT_STATUSES,
   DASHBOARD_DELIVERY_STATES,
   DASHBOARD_WEBHOOK_EVENTS,
   DASHBOARD_WEBHOOK_FORMATS,
@@ -8,7 +9,9 @@ import {
 } from '#api/constants/dashboard-sets'
 import {
   DASHBOARD_WEBHOOK_BACKOFF_MS,
+  DASHBOARD_WEBHOOK_CONTACT_EVENTS,
   DASHBOARD_WEBHOOK_DELIVERY_HEADER,
+  DASHBOARD_WEBHOOK_DOMAIN_EVENTS,
   DASHBOARD_WEBHOOK_ERROR_MAX,
   DASHBOARD_WEBHOOK_EVENT_HEADER,
   DASHBOARD_WEBHOOK_LIST_MAX,
@@ -22,12 +25,17 @@ import {
   DASHBOARD_WEBHOOK_SIGN_USES,
   DASHBOARD_WEBHOOK_SIGNATURE_HEADER,
   DASHBOARD_WEBHOOK_SIGNATURE_VERSION,
+  DASHBOARD_WEBHOOK_SUPPRESSION_EVENTS,
   DASHBOARD_WEBHOOK_SVIX_ID_HEADER,
   DASHBOARD_WEBHOOK_SVIX_SIGNATURE_HEADER,
   DASHBOARD_WEBHOOK_SVIX_TIME_HEADER,
+  DASHBOARD_WEBHOOK_TOPIC_EVENTS,
   DASHBOARD_WEBHOOK_UNREACHED,
 } from '#api/constants/dashboard-webhooks'
 import { DASHBOARD_WEBHOOK_SECRET_PREFIX } from '#api/constants/dashboard'
+import { resendDomainDataOf, resendSuppressionOf } from '#api/lib/dashboard/resend-shapes'
+import type { domainView } from '#api/lib/dashboard/schemas'
+import type { suppressionView } from '#api/lib/dashboard/suppressions'
 import { isSealed } from '#api/lib/dashboard/seal'
 import type {
   DashboardPorts,
@@ -39,6 +47,7 @@ import type {
   DashboardWebhookEvent,
   DashboardWebhookFormat,
 } from '#api/types/types/dashboard-sets'
+import type { z } from 'zod'
 
 const hexOf = (bytes: ArrayBuffer): string =>
   [...new Uint8Array(bytes)]
@@ -136,23 +145,86 @@ const textOf = (value: unknown): string => (typeof value === 'string' ? value : 
 
 const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
 
+const addressesOf = (value: unknown): unknown[] =>
+  typeof value === 'string' && value ? [value] : listOf(value)
+
+const recordOf = (value: unknown): Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {}
+
+const resendFileOf = (value: unknown): Record<string, unknown> => {
+  const file = recordOf(value)
+  return {
+    id: textOf(file.id),
+    filename: textOf(file.filename),
+    content_type: textOf(file.mimeType),
+    content_disposition: null,
+    content_id: null,
+  }
+}
+
+const resendContactOf = (data: Record<string, unknown>): Record<string, unknown> => {
+  const segments = listOf(data.audienceIds).filter((id): id is string => typeof id === 'string')
+  return {
+    id: textOf(data.id),
+    audience_id: segments[0] ?? null,
+    segment_ids: segments,
+    created_at: textOf(data.createdAt),
+    updated_at: textOf(data.updatedAt),
+    email: textOf(data.email),
+    first_name: textOf(data.firstName) || null,
+    last_name: textOf(data.lastName) || null,
+    unsubscribed: data.status === DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED,
+  }
+}
+
+const resendTopicOf = (data: Record<string, unknown>, deleted: boolean): Record<string, unknown> => ({
+  id: textOf(data.id),
+  name: textOf(data.name),
+  description: textOf(data.description) || null,
+  default_subscription: textOf(data.defaultSubscription),
+  deleted,
+  created_at: textOf(data.createdAt),
+  updated_at: textOf(data.updatedAt),
+})
+
+const resendChoicesOf = (data: Record<string, unknown>): Record<string, unknown> => ({
+  email: textOf(data.email),
+  topics: listOf(data.topics).map((topic) => {
+    const held = recordOf(topic)
+    return { id: textOf(held.id), subscription: textOf(held.subscription) }
+  }),
+})
+
 const resendDataOf = (
   type: DashboardWebhookEvent,
   data: Record<string, unknown>,
   at: string,
 ): Record<string, unknown> => {
+  if (DASHBOARD_WEBHOOK_CONTACT_EVENTS.includes(type)) return resendContactOf(data)
+  if (type === DASHBOARD_WEBHOOK_EVENTS.CONTACT_TOPICS_UPDATED) return resendChoicesOf(data)
+  if (DASHBOARD_WEBHOOK_TOPIC_EVENTS.includes(type)) {
+    return resendTopicOf(data, type === DASHBOARD_WEBHOOK_EVENTS.TOPIC_DELETED)
+  }
+  if (DASHBOARD_WEBHOOK_DOMAIN_EVENTS.includes(type)) {
+    return resendDomainDataOf(data as z.output<typeof domainView>)
+  }
+  if (DASHBOARD_WEBHOOK_SUPPRESSION_EVENTS.includes(type)) {
+    return resendSuppressionOf(data as z.output<typeof suppressionView>)
+  }
   if (type === DASHBOARD_WEBHOOK_EVENTS.EMAIL_RECEIVED) {
     return {
       email_id: textOf(data.id),
       created_at: at,
       from: textOf(data.from),
-      to: listOf(data.to),
+      to: addressesOf(data.to),
       bcc: [],
       cc: [],
-      received_for: listOf(data.to),
+      received_for: addressesOf(data.to),
       message_id: '',
       subject: textOf(data.subject),
-      attachments: [],
+      attachments: listOf(data.attachments).map(resendFileOf),
     }
   }
   if (typeof data.emailId !== 'string') return data

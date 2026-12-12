@@ -18,6 +18,7 @@ export function useDashboardAutomationLists(steps: DashboardApiAutomationStep[])
   )
   const webhooks = useQuery(api.webhooks.list.queryOptions({ limit: DASHBOARD_LIST_LIMIT }))
   const events = useQuery(api.events.list.queryOptions({ limit: DASHBOARD_LIST_LIMIT }))
+  const topics = useQuery(api.topics.list.queryOptions({ limit: DASHBOARD_LIST_LIMIT }))
 
   return useMemo(
     () =>
@@ -26,8 +27,9 @@ export function useDashboardAutomationLists(steps: DashboardApiAutomationStep[])
         templates.data?.data ?? [],
         webhooks.data?.data ?? [],
         events.data?.data ?? [],
+        topics.data?.data ?? [],
         steps,
       ),
-    [audiences.data, templates.data, webhooks.data, events.data, steps],
+    [audiences.data, templates.data, webhooks.data, events.data, topics.data, steps],
   )
 }

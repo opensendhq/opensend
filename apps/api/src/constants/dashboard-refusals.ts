@@ -1,3 +1,8 @@
+import {
+  DASHBOARD_ASK_FILES_MEGABYTES,
+  DASHBOARD_ASK_IMAGE_FILE_MEGABYTES,
+  DASHBOARD_ASK_TEXT_FILE_MEGABYTES,
+} from '#api/constants/dashboard-ask-files'
 import { DASHBOARD_ERROR_CODES, DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
 import type { DashboardRefusalDetail } from '#api/types/interfaces/dashboard'
 import type { DashboardRefusal } from '#api/types/types/dashboard-sets'
@@ -221,6 +226,28 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
     message: 'That is not a change the assistant can carry out.',
     messageKey: 'errors.dashboard.askChangeUnknown',
   },
+  [DASHBOARD_REFUSALS.ASK_FILE_UNREADABLE]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message:
+      'The assistant reads text files in UTF-8 (plain text, CSV, JSON, Markdown, HTML and .eml) and PNG, JPEG, WebP and GIF images, and nothing else.',
+    messageKey: 'errors.dashboard.askFileUnreadable',
+  },
+  [DASHBOARD_REFUSALS.ASK_FILE_LARGE]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: `A text file can be ${DASHBOARD_ASK_TEXT_FILE_MEGABYTES} MB at most, and an image ${DASHBOARD_ASK_IMAGE_FILE_MEGABYTES} MB.`,
+    messageKey: 'errors.dashboard.askFileLarge',
+  },
+  [DASHBOARD_REFUSALS.ASK_FILES_LARGE]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: `The files of one question can be ${DASHBOARD_ASK_FILES_MEGABYTES} MB together at most.`,
+    messageKey: 'errors.dashboard.askFilesLarge',
+  },
+  [DASHBOARD_REFUSALS.ASK_IMAGE_UNSEEN]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message:
+      'The model the assistant uses does not take images, so the question was not sent.',
+    messageKey: 'errors.dashboard.askImageUnseen',
+  },
   [DASHBOARD_REFUSALS.EMAIL_NO_SUBJECT]: {
     kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
     message: 'An email needs a subject, its own or the one of its template.',
@@ -309,6 +336,11 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
     message: 'That address is not on the suppression list.',
     messageKey: 'errors.dashboard.suppressionMissing',
   },
+  [DASHBOARD_REFUSALS.STATISTICS_REFUSED]: {
+    kind: DASHBOARD_ERROR_CODES.UNAVAILABLE,
+    message: 'The sending platform would not give its statistics.',
+    messageKey: 'errors.dashboard.statisticsRefused',
+  },
   [DASHBOARD_REFUSALS.KEY_DOMAIN]: {
     kind: DASHBOARD_ERROR_CODES.FORBIDDEN,
     message: 'This API key may only send from the domain it was made for.',
@@ -380,6 +412,12 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
     kind: DASHBOARD_ERROR_CODES.CONFLICT,
     message: 'Nobody can enter an automation that is not active.',
     messageKey: 'errors.dashboard.automationOff',
+  },
+  [DASHBOARD_REFUSALS.BACKFILL_UNSUPPORTED]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message:
+      'Only an automation that starts when a contact is added, changes, subscribes, unsubscribes or joins an audience has people who already qualify.',
+    messageKey: 'errors.dashboard.backfillUnsupported',
   },
   [DASHBOARD_REFUSALS.AUTOMATION_LARGE]: {
     kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
@@ -466,8 +504,14 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
   [DASHBOARD_REFUSALS.TOPIC_IN_USE]: {
     kind: DASHBOARD_ERROR_CODES.CONFLICT,
     message:
-      'A broadcast that has not been sent yet uses this topic. Change or delete that broadcast first.',
+      'A broadcast that has not been sent yet, or an automation, uses this topic. Take the topic off it first, or delete it.',
     messageKey: 'errors.dashboard.topicInUse',
+  },
+  [DASHBOARD_REFUSALS.TOPIC_OPTED_OUT]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message:
+      'Nobody this email was for gets the topic it was sent on, so it was not sent. It is kept as failed.',
+    messageKey: 'errors.dashboard.topicOptedOut',
   },
   [DASHBOARD_REFUSALS.IMAGES_OFF]: {
     kind: DASHBOARD_ERROR_CODES.CONFLICT,
@@ -519,6 +563,64 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
     message:
       'The mail service did not take the message. Nothing was sent, so it is safe to try again.',
     messageKey: 'errors.dashboard.supportUndelivered',
+  },
+  [DASHBOARD_REFUSALS.ACCOUNT_CONFIRM]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'Send the address you sign in with as confirm, exactly as it is written, to delete the account.',
+    messageKey: 'errors.dashboard.accountConfirm',
+  },
+  [DASHBOARD_REFUSALS.ACCOUNT_SHARED]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message:
+      'You own a workspace other people work in. Remove them from it, or close it, before you delete the account.',
+    messageKey: 'errors.dashboard.accountShared',
+  },
+  [DASHBOARD_REFUSALS.ACCOUNT_PAID]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message:
+      'You own a workspace on a paid plan. Cancel the plan on its billing page before you delete the account.',
+    messageKey: 'errors.dashboard.accountPaid',
+  },
+  [DASHBOARD_REFUSALS.ACCOUNT_SERVER]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'The owner of this server cannot delete their account. Make someone else its owner first.',
+    messageKey: 'errors.dashboard.accountServer',
+  },
+  [DASHBOARD_REFUSALS.ACCOUNT_MAIL_OFF]: {
+    kind: DASHBOARD_ERROR_CODES.UNAVAILABLE,
+    message: 'No mail service is connected, so a new address cannot be proved yet.',
+    messageKey: 'errors.dashboard.accountMailOff',
+  },
+  [DASHBOARD_REFUSALS.TWO_FACTOR_CODE]: {
+    kind: DASHBOARD_ERROR_CODES.FORBIDDEN,
+    message:
+      'Send twoFactorCode: a code from your authenticator app or a backup code. Two-factor authentication is on for this account.',
+    messageKey: 'errors.dashboard.twoFactorCode',
+  },
+  [DASHBOARD_REFUSALS.EMAIL_TAKEN]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'Another account signs in with that address.',
+    messageKey: 'errors.dashboard.emailTaken',
+  },
+  [DASHBOARD_REFUSALS.EMAIL_SAME]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'That is already the address this account signs in with.',
+    messageKey: 'errors.dashboard.emailSame',
+  },
+  [DASHBOARD_REFUSALS.EMAIL_CODE]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'The code is wrong, or it ran out. Ask for a new one.',
+    messageKey: 'errors.dashboard.emailCode',
+  },
+  [DASHBOARD_REFUSALS.EMAIL_CODES]: {
+    kind: DASHBOARD_ERROR_CODES.RATE_LIMITED,
+    message: 'Too many codes were asked for or tried. Wait a while, then try again.',
+    messageKey: 'errors.dashboard.emailCodes',
+  },
+  [DASHBOARD_REFUSALS.EMAIL_UNDELIVERED]: {
+    kind: DASHBOARD_ERROR_CODES.UNAVAILABLE,
+    message: 'The mail service did not take the code. The address did not change. Try again in a moment.',
+    messageKey: 'errors.dashboard.emailUndelivered',
   },
 }
 

@@ -32,6 +32,7 @@ import { membersOf } from '#api/lib/dashboard/contact-rows'
 import { propertiesOf, propertyFallbacks } from '#api/lib/dashboard/properties'
 import { topicAllows } from '#api/lib/dashboard/topics'
 import { emailPlain } from '#api/lib/dashboard/email-shape'
+import { othersNoted } from '#api/lib/dashboard/automation-cap'
 import { handOverMany } from '#api/lib/dashboard/hand-over'
 import { countMetric } from '#api/lib/dashboard/metrics'
 import { sandboxOutcomeOf } from '#api/lib/dashboard/sandbox'
@@ -60,6 +61,25 @@ export const unsubscribeTokenOf = async (
   )
   return signature ? [subject, signature].join(DASHBOARD_UNSUBSCRIBE_SEPARATOR) : ''
 }
+
+export const unsubscribeLinkOf = async (
+  ports: DashboardPorts,
+  workspaceId: string,
+  contactId: string,
+  topicId: string | null = null,
+): Promise<string> => {
+  if (!ports.apiUrl) return ''
+  const token = await unsubscribeTokenOf(ports, workspaceId, contactId, topicId)
+  return token ? `${ports.apiUrl}${fillPath(API_PATHS.DASHBOARD_UNSUBSCRIBE, { token })}` : ''
+}
+
+export const unsubscribeHeadersOf = (link: string): Record<string, string> =>
+  link
+    ? {
+        [DASHBOARD_UNSUBSCRIBE_HEADER]: `<${link}>`,
+        [DASHBOARD_UNSUBSCRIBE_POST_HEADER]: DASHBOARD_UNSUBSCRIBE_ONE_CLICK,
+      }
+    : {}
 
 const valuesFor = (
   contact: DashboardContactRow,
@@ -97,12 +117,12 @@ const letterFor = async (
   replyTo: string,
   fallbacks: Record<string, string>,
 ): Promise<DashboardOutgoing> => {
-  const token = ports.apiUrl
-    ? await unsubscribeTokenOf(ports, broadcast.workspaceId, contact.id, broadcast.topicId)
-    : ''
-  const link = token
-    ? `${ports.apiUrl}${fillPath(API_PATHS.DASHBOARD_UNSUBSCRIBE, { token })}`
-    : ''
+  const link = await unsubscribeLinkOf(
+    ports,
+    broadcast.workspaceId,
+    contact.id,
+    broadcast.topicId,
+  )
   const html = bodyWithLink(broadcast.html, link, dashboardUnsubscribeFooterHtml)
   const text = bodyWithLink(broadcast.text, link, dashboardUnsubscribeFooterText)
   const values = valuesFor(contact, link, fallbacks)
@@ -123,20 +143,12 @@ const letterFor = async (
     providerId: null,
     ...emailPlain(),
     replyTo: broadcast.replyTo || replyTo || null,
+    topicId: broadcast.topicId ?? null,
     events: [
       { type: DASHBOARD_EMAIL_STATUSES.QUEUED, at: now, detail: DASHBOARD_EMAIL_QUEUED_DETAIL },
     ],
   }
-  return {
-    email,
-    files: [],
-    headers: link
-      ? {
-          [DASHBOARD_UNSUBSCRIBE_HEADER]: `<${link}>`,
-          [DASHBOARD_UNSUBSCRIBE_POST_HEADER]: DASHBOARD_UNSUBSCRIBE_ONE_CLICK,
-        }
-      : {},
-  }
+  return { email, files: [], headers: unsubscribeHeadersOf(link) }
 }
 
 const simulatedOnly = (readers: DashboardContactRow[]): boolean =>
@@ -197,6 +209,7 @@ export const advanceBroadcast = async (
   })
   if (accepted.length > 0) {
     await store.putMany(DASHBOARD_COLLECTIONS.EMAILS, accepted)
+    await othersNoted(store, broadcast.workspaceId, accepted, now)
     const real = accepted.filter((row) => row.mode !== DASHBOARD_MODES.TEST).length
     await countEmails(store, ports, broadcast.workspaceId, DASHBOARD_LIMIT_IDS.MARKETING, [
       { id: `${broadcast.id}.${broadcast.cursor}`, count: real },

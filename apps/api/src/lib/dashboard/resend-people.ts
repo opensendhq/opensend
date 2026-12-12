@@ -3,7 +3,9 @@ import { RESEND_WEBHOOK_EVENTS } from '#api/constants/dashboard-imports'
 import { DASHBOARD_EMAIL_AT } from '#api/constants/dashboard'
 import { DASHBOARD_PROPERTY_TYPES } from '#api/constants/dashboard-people'
 import {
+  DASHBOARD_RESEND_ATTACHMENT_OBJECT,
   DASHBOARD_RESEND_ERRORS,
+  DASHBOARD_RESEND_NO_ATTACHMENT,
   DASHBOARD_RESEND_NOUNS,
   DASHBOARD_RESEND_PAGING_MESSAGE,
   DASHBOARD_RESEND_PROPERTY_NOUN,
@@ -54,7 +56,15 @@ import {
   contactsRemove,
   contactsUpdate,
 } from '#api/lib/dashboard/contacts'
-import { type inboundSummary, type inboundView, inboundGet, inboundList } from '#api/lib/dashboard/inbound'
+import {
+  type inboundAttachmentView,
+  type inboundFileView,
+  type inboundSummary,
+  type inboundView,
+  inboundGet,
+  inboundInspect,
+  inboundList,
+} from '#api/lib/dashboard/inbound'
 import { resendFault, resendRoute } from '#api/lib/dashboard/resend-faults'
 import {
   resendBody,
@@ -65,8 +75,8 @@ import {
   resendPaging,
   resendRecord,
 } from '#api/lib/dashboard/resend-shared'
+import { resendSuppressionOf } from '#api/lib/dashboard/resend-shapes'
 import {
-  type suppressionView,
   suppressionsCreate,
   suppressionsList,
   suppressionsRemove,
@@ -586,14 +596,6 @@ export const resendWebhookRoutes = (): DashboardResendRoute[] => [
   ),
 ]
 
-const suppressionOf = (entry: z.output<typeof suppressionView>): Record<string, unknown> => ({
-  id: entry.id,
-  email: entry.email,
-  origin: entry.reason,
-  source_id: null,
-  created_at: entry.createdAt,
-})
-
 export const resendSuppressionRoutes = (): DashboardResendRoute[] => [
   resendRoute(
     DASHBOARD_HTTP_METHODS.POST,
@@ -615,7 +617,7 @@ export const resendSuppressionRoutes = (): DashboardResendRoute[] => [
       const page = await call(
         resendFilled({ limit: request.query.limit, reason: request.query.origin }),
       )
-      return resendListed(page, suppressionOf)
+      return resendListed(page, resendSuppressionOf)
     },
   ),
   resendRoute(
@@ -626,6 +628,15 @@ export const resendSuppressionRoutes = (): DashboardResendRoute[] => [
       resendGone(DASHBOARD_OBJECTS.SUPPRESSION, (await call({ id: request.params.id })).id),
   ),
 ]
+
+const receivedFileOf = (file: z.output<typeof inboundFileView>): Record<string, unknown> => ({
+  id: file.id,
+  filename: file.filename,
+  content_type: file.mimeType,
+  content_disposition: null,
+  content_id: null,
+  size: file.size,
+})
 
 const receivedItemOf = (
   email: z.output<typeof inboundSummary>,
@@ -639,7 +650,7 @@ const receivedItemOf = (
   cc: null,
   reply_to: null,
   message_id: '',
-  attachments: [],
+  attachments: email.files.map(receivedFileOf),
 })
 
 const receivedOf = (email: z.output<typeof inboundView>): Record<string, unknown> => ({
@@ -650,14 +661,19 @@ const receivedOf = (email: z.output<typeof inboundView>): Record<string, unknown
   text: email.text,
   headers: null,
   message_id: email.messageId,
-  attachments: email.files.map((file, index) => ({
-    id: `${email.id}.${index}`,
-    filename: file.filename,
-    content_type: file.mimeType,
-    content_disposition: null,
-    content_id: null,
-    size: file.size,
-  })),
+})
+
+const attachmentOf = (
+  file: z.output<typeof inboundAttachmentView>,
+): Record<string, unknown> => ({
+  id: file.id,
+  filename: file.filename,
+  size: file.size,
+  content_type: file.mimeType,
+  content_disposition: null,
+  content_id: null,
+  download_url: file.downloadUrl,
+  expires_at: file.expiresAt,
 })
 
 export const resendReceivedRoutes = (): DashboardResendRoute[] => [
@@ -666,6 +682,25 @@ export const resendReceivedRoutes = (): DashboardResendRoute[] => [
     API_PATHS.DASHBOARD_RESEND_RECEIVED,
     inboundList,
     async (request, call) => resendListed(await call(resendPaging(request)), receivedItemOf),
+  ),
+  resendRoute(
+    DASHBOARD_HTTP_METHODS.GET,
+    API_PATHS.DASHBOARD_RESEND_RECEIVED_ATTACHMENTS,
+    inboundInspect,
+    async (request, call) => resendListed(await call({ id: request.params.id }), attachmentOf),
+  ),
+  resendRoute(
+    DASHBOARD_HTTP_METHODS.GET,
+    API_PATHS.DASHBOARD_RESEND_RECEIVED_ATTACHMENT,
+    inboundInspect,
+    async (request, call) => {
+      const found = await call({ id: request.params.id, attachment: request.params.attachment })
+      const [file] = found.data
+      if (!file) {
+        throw resendFault(DASHBOARD_RESEND_ERRORS.NOT_FOUND, DASHBOARD_RESEND_NO_ATTACHMENT)
+      }
+      return { object: DASHBOARD_RESEND_ATTACHMENT_OBJECT, ...attachmentOf(file) }
+    },
   ),
   resendRoute(
     DASHBOARD_HTTP_METHODS.GET,

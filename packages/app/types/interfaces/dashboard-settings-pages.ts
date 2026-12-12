@@ -1,18 +1,4 @@
-export interface DesignSystemSettingsDocument {
-  id: string
-  name: string
-  file: string
-  detail: string
-  updated: string
-  onRequest?: boolean
-}
-
-export interface DesignSystemSettingsDocumentGroup {
-  id: string
-  title: string
-  description: string
-  documents: DesignSystemSettingsDocument[]
-}
+import type { Icon } from '@phosphor-icons/react'
 
 export interface DesignSystemUnsubscribePage {
   title: string
@@ -25,8 +11,36 @@ export interface DesignSystemUnsubscribePage {
 
 export interface DesignSystemUnsubscribePreviewProps {
   page: DesignSystemUnsubscribePage
+  name: string
+  image: string | null
 }
 
-export interface DesignSystemSettingsDocumentRowProps {
-  document: DesignSystemSettingsDocument
+export interface DashboardSettingsDocumentPage {
+  id: string
+  path: string
+  name: string
+  lede: string
+  icon: Icon
+  since: string | null
+}
+
+export interface DashboardSettingsDocumentGroup {
+  id: string
+  title: string
+  description: string
+  pages: DashboardSettingsDocumentPage[]
+}
+
+export interface DashboardSettingsDocument {
+  id: string
+  name: string
+  lede: string
+  icon: Icon
+  href: string
+  twin: string
+  updated: string | null
+}
+
+export interface DashboardSettingsDocumentRowProps {
+  document: DashboardSettingsDocument
 }

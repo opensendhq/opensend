@@ -1,5 +1,4 @@
 import { countEmails, emailRoomOf, workspaceNow } from '#api/lib/dashboard/plan-usage'
-import { API_PATHS } from '#api/constants/api-paths'
 import {
   DASHBOARD_AUTOMATION_PAUSE_REASONS,
   DASHBOARD_EMAIL_CAME_EMPTY,
@@ -23,13 +22,15 @@ import {
   dashboardMissingVariables,
 } from '#api/constants/dashboard-automations'
 import {
-  DASHBOARD_UNSUBSCRIBE_HEADER,
   DASHBOARD_UNSUBSCRIBE_KEY,
-  DASHBOARD_UNSUBSCRIBE_ONE_CLICK,
-  DASHBOARD_UNSUBSCRIBE_POST_HEADER,
   dashboardUnsubscribeFooterHtml,
   dashboardUnsubscribeFooterText,
 } from '#api/constants/dashboard-broadcasts'
+import {
+  DASHBOARD_NO_FALLBACKS,
+  DASHBOARD_STEP_TOPIC_GONE,
+  dashboardStepTopicSkipped,
+} from '#api/constants/dashboard-email-topics'
 import {
   DASHBOARD_EMAIL_QUEUED_DETAIL,
   DASHBOARD_EMAIL_SENT_DETAIL,
@@ -43,13 +44,23 @@ import {
   DASHBOARD_ID_PREFIXES,
   DASHBOARD_MODES,
 } from '#api/constants/dashboard-sets'
-import { fillPath } from '#api/constants/paths'
-import { senderDomainOf } from '#api/lib/dashboard/automation-session'
-import { insideWindow, windowOpensAt } from '#api/lib/dashboard/automation-time'
-import { failedTriesOf, slotValuesOf } from '#api/lib/dashboard/automation-values'
-import { bodyWithLink, unsubscribeTokenOf } from '#api/lib/dashboard/broadcast-send'
+import {
+  fallbacksOf,
+  senderDomainOf,
+  topicRowOf,
+} from '#api/lib/dashboard/automation-session'
+import { capHeld, sendRecorded } from '#api/lib/dashboard/automation-cap'
+import { insideWindow, personZoneOf, windowOpensAt } from '#api/lib/dashboard/automation-time'
+import { failedTriesOf, passKeyOf, slotValuesOf } from '#api/lib/dashboard/automation-values'
+import {
+  bodyWithLink,
+  unsubscribeHeadersOf,
+  unsubscribeLinkOf,
+} from '#api/lib/dashboard/broadcast-send'
+import { contactByEmail } from '#api/lib/dashboard/contact-rows'
 import { publishedTemplateOf } from '#api/lib/dashboard/email-draft'
 import { emailPlain } from '#api/lib/dashboard/email-shape'
+import { topicLeaveOf } from '#api/lib/dashboard/email-topic'
 import { handOver } from '#api/lib/dashboard/hand-over'
 import { countMetric } from '#api/lib/dashboard/metrics'
 import { sandboxOutcomeOf } from '#api/lib/dashboard/sandbox'
@@ -61,7 +72,12 @@ import type {
   DashboardStepFrame,
   DashboardStepResult,
 } from '#api/types/interfaces/dashboard-automations'
-import type { DashboardEmailRow, DashboardTemplateBody } from '#api/types/interfaces/dashboard'
+import type {
+  DashboardContactRow,
+  DashboardEmailRow,
+  DashboardTemplateBody,
+} from '#api/types/interfaces/dashboard'
+import type { DashboardTopicRow } from '#api/types/interfaces/dashboard-people'
 import type { DashboardAutomationPauseReason } from '#api/types/types/dashboard-automations'
 
 export const honorsUnsubscribes = (frame: DashboardStepFrame): boolean =>
@@ -69,7 +85,7 @@ export const honorsUnsubscribes = (frame: DashboardStepFrame): boolean =>
   frame.settings.respectUnsubscribes &&
   frame.automation.live?.trigger.event !== DASHBOARD_SYSTEM_EVENTS.CONTACT_UNSUBSCRIBED
 
-const held = (
+export const heldStep = (
   frame: DashboardStepFrame,
   reason: DashboardAutomationPauseReason,
   detail: string,
@@ -89,12 +105,32 @@ const held = (
         pause: reason,
       }
 
-const unsubscribeLinkOf = async (frame: DashboardStepFrame): Promise<string> => {
-  const { ports } = frame.session
-  const contact = frame.person.contact
-  if (!honorsUnsubscribes(frame) || !contact || frame.step.to || !ports.apiUrl) return ''
-  const token = await unsubscribeTokenOf(ports, contact.workspaceId, contact.id)
-  return token ? `${ports.apiUrl}${fillPath(API_PATHS.DASHBOARD_UNSUBSCRIBE, { token })}` : ''
+const onTopic = (frame: DashboardStepFrame): boolean =>
+  Boolean(frame.step.topicId) && !frame.step.to && !frame.run.test
+
+const readerOf = async (frame: DashboardStepFrame): Promise<DashboardContactRow | null> => {
+  const { run, person, session } = frame
+  if (person.contact || !onTopic(frame)) return person.contact
+  return contactByEmail(session.store, run.workspaceId, run.email)
+}
+
+const topicSkipOf = (
+  topic: DashboardTopicRow | null,
+  reader: DashboardContactRow | null,
+): string | null => {
+  if (!topic) return DASHBOARD_STEP_TOPIC_GONE
+  const reason = topicLeaveOf(topic, reader)
+  return reason === null ? null : dashboardStepTopicSkipped(topic.name, reason)
+}
+
+const linkFor = (
+  frame: DashboardStepFrame,
+  reader: DashboardContactRow | null,
+  topic: DashboardTopicRow | null,
+): Promise<string> => {
+  if (!reader || frame.step.to) return Promise.resolve('')
+  if (!topic && !honorsUnsubscribes(frame)) return Promise.resolve('')
+  return unsubscribeLinkOf(frame.session.ports, reader.workspaceId, reader.id, topic?.id ?? null)
 }
 
 export const stepEmailSource = (
@@ -145,12 +181,13 @@ const simulatedFor = (person: string, to: string): boolean =>
 export const sendStepEmail = async (frame: DashboardStepFrame): Promise<DashboardStepResult> => {
   const { session, automation, settings, run, step, person, now } = frame
   const { store, ports } = session
-  if (!run.test && !insideWindow(settings.window, now, settings.timezone)) {
+  const zone = personZoneOf(settings, person, run)
+  if (!run.test && !insideWindow(settings.window, now, zone)) {
     return {
       move: DASHBOARD_STEP_MOVES.WAIT,
       outcome: DASHBOARD_STEP_OUTCOMES.WAITING,
       detail: DASHBOARD_WINDOW_CLOSED,
-      until: windowOpensAt(settings.window, now, settings.timezone),
+      until: windowOpensAt(settings.window, now, zone),
     }
   }
   const marketing = honorsUnsubscribes(frame) && Boolean(person.contact) && !step.to
@@ -163,27 +200,44 @@ export const sendStepEmail = async (frame: DashboardStepFrame): Promise<Dashboar
       reason: DASHBOARD_RUN_REASONS.UNSUBSCRIBED,
     }
   }
+  const topical = onTopic(frame)
+  const topic = topical ? await topicRowOf(session, run.workspaceId, step.topicId ?? '') : null
+  const reader = await readerOf(frame)
+  const skip = topical ? topicSkipOf(topic, reader) : null
+  if (skip !== null) {
+    return {
+      move: DASHBOARD_STEP_MOVES.NEXT,
+      outcome: DASHBOARD_STEP_OUTCOMES.SKIPPED,
+      detail: skip,
+      to: step.next ?? null,
+    }
+  }
+  const capped = await capHeld(frame)
+  if (capped) return capped
   const template = step.template
     ? await publishedTemplateOf(store, run.workspaceId, step.template)
     : null
   if (step.template && !template) {
-    return held(frame, DASHBOARD_AUTOMATION_PAUSE_REASONS.TEMPLATE, DASHBOARD_PROBLEM_TEMPLATE)
+    return heldStep(frame, DASHBOARD_AUTOMATION_PAUSE_REASONS.TEMPLATE, DASHBOARD_PROBLEM_TEMPLATE)
   }
   const live = template ? templateBodyOf(template.published ?? template) : null
   const source = stepEmailSource(step, live, template?.id ?? null)
   if (stepEmailBare(source)) {
-    return held(frame, DASHBOARD_AUTOMATION_PAUSE_REASONS.TEMPLATE, DASHBOARD_PROBLEM_EMPTY_EMAIL)
+    return heldStep(frame, DASHBOARD_AUTOMATION_PAUSE_REASONS.TEMPLATE, DASHBOARD_PROBLEM_EMPTY_EMAIL)
   }
   const from = step.from || live?.from || ''
   const domain = await senderDomainOf(session, run.workspaceId, from)
   if (!domain) {
-    return held(frame, DASHBOARD_AUTOMATION_PAUSE_REASONS.SENDER, DASHBOARD_PROBLEM_SENDER)
+    return heldStep(frame, DASHBOARD_AUTOMATION_PAUSE_REASONS.SENDER, DASHBOARD_PROBLEM_SENDER)
   }
-  const link = await unsubscribeLinkOf(frame)
-  const base = slotValuesOf(person, run, link)
+  const link = await linkFor(frame, reader, topic)
+  const fallbacks = await fallbacksOf(session, run.workspaceId)
+  const own = slotValuesOf(person, run, link, DASHBOARD_NO_FALLBACKS)
+  const base = { ...fallbacks, ...own }
   const values = {
+    ...fallbacks,
     ...live?.defaults,
-    ...base,
+    ...own,
     ...Object.fromEntries(
       Object.entries(step.variables ?? {}).map(([name, value]) => [
         name,
@@ -197,7 +251,7 @@ export const sendStepEmail = async (frame: DashboardStepFrame): Promise<Dashboar
   const counted = marketing ? DASHBOARD_LIMIT_IDS.MARKETING : DASHBOARD_LIMIT_IDS.TRANSACTIONAL
   const workspace = await workspaceNow(store, now, run.workspaceId)
   if (!simulated && workspace && emailRoomOf(workspace, counted) < 1) {
-    return held(frame, DASHBOARD_AUTOMATION_PAUSE_REASONS.LIMIT, DASHBOARD_PROBLEM_LIMIT)
+    return heldStep(frame, DASHBOARD_AUTOMATION_PAUSE_REASONS.LIMIT, DASHBOARD_PROBLEM_LIMIT)
   }
   const rendered = renderedOf(frame, values, link, source)
   if (rendered === null) {
@@ -239,6 +293,7 @@ export const sendStepEmail = async (frame: DashboardStepFrame): Promise<Dashboar
       ? filledSlots(step.replyTo, values, false)
       : live?.replyTo || workspace?.replyTo || null,
     templateId: rendered.templateId,
+    topicId: topic?.id ?? null,
     automation: run.test
       ? null
       : { id: automation.id, runId: run.id, stepId: step.id, depth: run.depth },
@@ -252,17 +307,11 @@ export const sendStepEmail = async (frame: DashboardStepFrame): Promise<Dashboar
     {
       email,
       files: [],
-      dedupe: [run.id, step.id, ...(tries > 0 ? [tries] : [])].join(DASHBOARD_RUN_STEP_SEPARATOR),
+      dedupe: [run.id, passKeyOf(run, step.id), ...(tries > 0 ? [tries] : [])].join(
+        DASHBOARD_RUN_STEP_SEPARATOR,
+      ),
       bulk: marketing,
-      headers: {
-        ...threadHeaders(frame),
-        ...(link
-          ? {
-              [DASHBOARD_UNSUBSCRIBE_HEADER]: `<${link}>`,
-              [DASHBOARD_UNSUBSCRIBE_POST_HEADER]: DASHBOARD_UNSUBSCRIBE_ONE_CLICK,
-            }
-          : {}),
-      },
+      headers: { ...threadHeaders(frame), ...unsubscribeHeadersOf(link) },
     },
     { opens: domain.openTracking, clicks: domain.clickTracking },
   )
@@ -294,6 +343,9 @@ export const sendStepEmail = async (frame: DashboardStepFrame): Promise<Dashboar
   if (sent.email.mode !== DASHBOARD_MODES.TEST) {
     await countEmails(store, ports, run.workspaceId, counted, [{ id: email.id, count: 1 }])
     await countMetric(store, now, run.workspaceId, domain.name, { sent: 1 })
+    if (!run.test && !step.to) {
+      await sendRecorded(store, run.workspaceId, automation.id, run.email, now)
+    }
   }
   return {
     move: DASHBOARD_STEP_MOVES.NEXT,

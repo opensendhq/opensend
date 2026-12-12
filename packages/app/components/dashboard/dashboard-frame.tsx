@@ -215,8 +215,8 @@ export function DashboardFrame() {
                 session={session}
                 context={place?.title}
                 page={dashboardAskPage(place?.title, pathname)}
-                attachable={false}
                 suggestions={DASHBOARD_ASK_SUGGESTIONS}
+                attachable
                 onClose={closeAsk}
               />
             )

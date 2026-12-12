@@ -15,7 +15,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "emails",
-      "description": "Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated.",
+      "description": "Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With a topic it only goes to the addresses that get that topic, and it is kept as `failed` and not sent when nobody it is for does. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated.",
       "input": [
         {
           "path": "from",
@@ -112,6 +112,14 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "Record<string, string | number>",
           "required": false,
           "description": "A value for each `{{NAME}}` in the template, by name. A variable with a default in the template can be left out."
+        },
+        {
+          "path": "topicId",
+          "depth": 0,
+          "type": "string",
+          "required": false,
+          "description": "The id of a topic to send the email on. Each address in `to`, `cc` and `bcc` is then checked by itself: a contact who is unsubscribed or does not get the topic is left out, and an address that is no contact follows the default of the topic. When nobody in `to` is left, the email is not sent and is kept as `failed`.",
+          "note": "Up to 64 characters."
         },
         {
           "path": "attachments",
@@ -263,6 +271,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "The address replies go to, or `null`."
         },
         {
+          "path": "topicId",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "The id of the topic it was sent on, or `null`. On a topic, `to`, `cc` and `bcc` hold the addresses that get it, or everyone you named when the email is `failed` because nobody in `to` does."
+        },
+        {
           "path": "scheduledAt",
           "depth": 0,
           "type": "string | null",
@@ -412,9 +427,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/emails\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"from\": \"Acme <hello@mail.example.com>\",\n  \"to\": \"ada@example.com\",\n  \"subject\": \"Your receipt for November\",\n  \"html\": \"<p>Thanks for your order.</p>\"\n}'",
         "sdk": "await opensend.emails.send({\n  from: 'Acme <hello@mail.example.com>',\n  to: 'ada@example.com',\n  subject: 'Your receipt for November',\n  html: '<p>Thanks for your order.</p>',\n})",
+        "python": "opensend.emails.send({\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": \"ada@example.com\",\n    \"subject\": \"Your receipt for November\",\n    \"html\": \"<p>Thanks for your order.</p>\",\n})",
+        "ruby": "opensend.emails.send(\n  from: \"Acme <hello@mail.example.com>\",\n  to: \"ada@example.com\",\n  subject: \"Your receipt for November\",\n  html: \"<p>Thanks for your order.</p>\",\n)",
         "cli": "opensend emails send \\\n  --from 'Acme <hello@mail.example.com>' \\\n  --to ada@example.com \\\n  --subject 'Your receipt for November' \\\n  --html '<p>Thanks for your order.</p>'",
         "mcp": "{\n  \"name\": \"emails_send\",\n  \"arguments\": {\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": \"ada@example.com\",\n    \"subject\": \"Your receipt for November\",\n    \"html\": \"<p>Thanks for your order.</p>\"\n  }\n}",
-        "response": "{\n  \"object\": \"email\",\n  \"id\": \"em_10\",\n  \"from\": \"Acme <hello@mail.example.com>\",\n  \"to\": [\n    \"ada@example.com\"\n  ],\n  \"subject\": \"Your receipt for November\",\n  \"status\": \"queued\",\n  \"mode\": \"live\",\n  \"domain\": \"mail.example.com\",\n  \"cc\": [],\n  \"bcc\": [],\n  \"replyTo\": null,\n  \"scheduledAt\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"html\": \"<p>Thanks for your order.</p>\",\n  \"text\": null,\n  \"headers\": {},\n  \"tags\": {},\n  \"attachments\": [],\n  \"templateId\": null,\n  \"automation\": null,\n  \"events\": [\n    {\n      \"type\": \"queued\",\n      \"at\": \"2026-11-27T09:30:00.000Z\",\n      \"detail\": \"Accepted by the API and queued.\"\n    }\n  ]\n}"
+        "response": "{\n  \"object\": \"email\",\n  \"id\": \"em_10\",\n  \"from\": \"Acme <hello@mail.example.com>\",\n  \"to\": [\n    \"ada@example.com\"\n  ],\n  \"subject\": \"Your receipt for November\",\n  \"status\": \"queued\",\n  \"mode\": \"live\",\n  \"domain\": \"mail.example.com\",\n  \"cc\": [],\n  \"bcc\": [],\n  \"replyTo\": null,\n  \"topicId\": null,\n  \"scheduledAt\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"html\": \"<p>Thanks for your order.</p>\",\n  \"text\": null,\n  \"headers\": {},\n  \"tags\": {},\n  \"attachments\": [],\n  \"templateId\": null,\n  \"automation\": null,\n  \"events\": [\n    {\n      \"type\": \"queued\",\n      \"at\": \"2026-11-27T09:30:00.000Z\",\n      \"detail\": \"Accepted by the API and queued.\"\n    }\n  ]\n}"
       }
     },
     {
@@ -430,7 +447,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "emails",
-      "description": "Sends up to a hundred emails in one request. Every email is checked first and one that is refused refuses the whole batch, unless `validation` is `permissive`: then the rest are sent and the refused one is listed with its reason. After that each email is accepted or refused by itself, and the answer says which.",
+      "description": "Sends up to a hundred emails in one request. Every email is checked first and one that is refused refuses the whole batch, unless `validation` is `permissive`: then the rest are sent and the refused one is listed with its reason. After that each email is accepted or refused by itself, and the answer says which. An email on a topic that nobody it is for gets refuses nothing: it is kept as `failed`, and its entry says so with the code `topic_opted_out`.",
       "input": [
         {
           "path": "emails",
@@ -536,6 +553,14 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "A value for each `{{NAME}}` in the template, by name. A variable with a default in the template can be left out."
         },
         {
+          "path": "emails[].topicId",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "The id of a topic to send the email on. Each address in `to`, `cc` and `bcc` is then checked by itself: a contact who is unsubscribed or does not get the topic is left out, and an address that is no contact follows the default of the topic. When nobody in `to` is left, the email is not sent and is kept as `failed`.",
+          "note": "Up to 64 characters."
+        },
+        {
           "path": "validation",
           "depth": 0,
           "type": "string",
@@ -581,14 +606,14 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string | null",
           "required": true,
-          "description": "The id of the email, or `null` when it was refused."
+          "description": "The id of the email, or `null` when it was refused. An email that nobody on its topic gets is not refused: it is kept, so it has an id."
         },
         {
           "path": "data[].status",
           "depth": 1,
           "type": "string | null",
           "required": true,
-          "description": "The status of the email, or `null` when it was refused.",
+          "description": "The status of the email, or `null` when it was refused. `failed` for an email that was kept and not sent, because nobody it was for gets its topic.",
           "values": [
             "queued",
             "sent",
@@ -619,21 +644,21 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object | null",
           "required": true,
-          "description": "Why it was refused, or `null`."
+          "description": "Why it was refused, or why it was kept as `failed` and not sent. `null` for an email that was accepted."
         },
         {
           "path": "data[].error.code",
           "depth": 2,
           "type": "string",
           "required": true,
-          "description": "The code of the refusal."
+          "description": "The code of the refusal, or `topic_opted_out` for an email that was kept as `failed`."
         },
         {
           "path": "data[].error.message",
           "depth": 2,
           "type": "string",
           "required": true,
-          "description": "The refusal in words."
+          "description": "The reason in words."
         },
         {
           "path": "sent",
@@ -647,12 +672,14 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "integer",
           "required": true,
-          "description": "How many were refused."
+          "description": "How many were refused, or kept as `failed` because nobody on their topic gets them."
         }
       ],
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/emails/batch\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"emails\": [\n    {\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"to\": \"ada@example.com\",\n      \"subject\": \"Your receipt for November\",\n      \"html\": \"<p>Thanks for your order.</p>\"\n    }\n  ]\n}'",
         "sdk": "await opensend.emails.batch({\n  emails: [\n    {\n      from: 'Acme <hello@mail.example.com>',\n      to: 'ada@example.com',\n      subject: 'Your receipt for November',\n      html: '<p>Thanks for your order.</p>',\n    },\n  ],\n})",
+        "python": "opensend.emails.batch({\n    \"emails\": [\n        {\n            \"from\": \"Acme <hello@mail.example.com>\",\n            \"to\": \"ada@example.com\",\n            \"subject\": \"Your receipt for November\",\n            \"html\": \"<p>Thanks for your order.</p>\",\n        },\n    ],\n})",
+        "ruby": "opensend.emails.batch(\n  emails: [\n    {\n      from: \"Acme <hello@mail.example.com>\",\n      to: \"ada@example.com\",\n      subject: \"Your receipt for November\",\n      html: \"<p>Thanks for your order.</p>\",\n    },\n  ],\n)",
         "cli": "opensend emails batch \\\n  --emails '[{\"from\":\"Acme <hello@mail.example.com>\",\"to\":\"ada@example.com\",\"subject\":\"Your receipt for November\",\"html\":\"<p>Thanks for your order.</p>\"}]'",
         "mcp": "{\n  \"name\": \"emails_batch\",\n  \"arguments\": {\n    \"emails\": [\n      {\n        \"from\": \"Acme <hello@mail.example.com>\",\n        \"to\": \"ada@example.com\",\n        \"subject\": \"Your receipt for November\",\n        \"html\": \"<p>Thanks for your order.</p>\"\n      }\n    ]\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"index\": 0,\n      \"id\": \"em_10\",\n      \"status\": \"queued\",\n      \"mode\": \"live\",\n      \"error\": null\n    }\n  ],\n  \"sent\": 1,\n  \"failed\": 0\n}"
@@ -783,6 +810,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "string | null",
           "required": true,
           "description": "The address replies go to, or `null`."
+        },
+        {
+          "path": "topicId",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "The id of the topic it was sent on, or `null`. On a topic, `to`, `cc` and `bcc` hold the addresses that get it, or everyone you named when the email is `failed` because nobody in `to` does."
         },
         {
           "path": "scheduledAt",
@@ -934,9 +968,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X PATCH \"$OPENSEND_API_URL/v1/emails/em_09\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"scheduledAt\": \"2026-12-05T09:00:00Z\"\n}'",
         "sdk": "await opensend.emails.update('em_09', {\n  scheduledAt: '2026-12-05T09:00:00Z',\n})",
+        "python": "opensend.emails.update(\"em_09\", {\n    \"scheduledAt\": \"2026-12-05T09:00:00Z\",\n})",
+        "ruby": "opensend.emails.update(\"em_09\", scheduledAt: \"2026-12-05T09:00:00Z\")",
         "cli": "opensend emails update em_09 --scheduled-at 2026-12-05T09:00:00Z",
         "mcp": "{\n  \"name\": \"emails_update\",\n  \"arguments\": {\n    \"id\": \"em_09\",\n    \"scheduledAt\": \"2026-12-05T09:00:00Z\"\n  }\n}",
-        "response": "{\n  \"object\": \"email\",\n  \"id\": \"em_09\",\n  \"from\": \"Acme <hello@mail.example.com>\",\n  \"to\": [\n    \"ada@example.com\"\n  ],\n  \"subject\": \"Your trial ends in three days\",\n  \"status\": \"scheduled\",\n  \"mode\": \"live\",\n  \"domain\": \"mail.example.com\",\n  \"cc\": [],\n  \"bcc\": [],\n  \"replyTo\": null,\n  \"scheduledAt\": \"2026-12-05T09:00:00.000Z\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"html\": \"<p>Your trial ends on Friday.</p>\",\n  \"text\": null,\n  \"headers\": {},\n  \"tags\": {},\n  \"attachments\": [],\n  \"templateId\": null,\n  \"automation\": null,\n  \"events\": [\n    {\n      \"type\": \"scheduled\",\n      \"at\": \"2026-11-27T09:30:00.000Z\",\n      \"detail\": \"Scheduled. It is sent at the time you set.\"\n    },\n    {\n      \"type\": \"scheduled\",\n      \"at\": \"2026-11-27T09:30:00.000Z\",\n      \"detail\": \"Moved to another time.\"\n    }\n  ]\n}"
+        "response": "{\n  \"object\": \"email\",\n  \"id\": \"em_09\",\n  \"from\": \"Acme <hello@mail.example.com>\",\n  \"to\": [\n    \"ada@example.com\"\n  ],\n  \"subject\": \"Your trial ends in three days\",\n  \"status\": \"scheduled\",\n  \"mode\": \"live\",\n  \"domain\": \"mail.example.com\",\n  \"cc\": [],\n  \"bcc\": [],\n  \"replyTo\": null,\n  \"topicId\": null,\n  \"scheduledAt\": \"2026-12-05T09:00:00.000Z\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"html\": \"<p>Your trial ends on Friday.</p>\",\n  \"text\": null,\n  \"headers\": {},\n  \"tags\": {},\n  \"attachments\": [],\n  \"templateId\": null,\n  \"automation\": null,\n  \"events\": [\n    {\n      \"type\": \"scheduled\",\n      \"at\": \"2026-11-27T09:30:00.000Z\",\n      \"detail\": \"Scheduled. It is sent at the time you set.\"\n    },\n    {\n      \"type\": \"scheduled\",\n      \"at\": \"2026-11-27T09:30:00.000Z\",\n      \"detail\": \"Moved to another time.\"\n    }\n  ]\n}"
       }
     },
     {
@@ -1057,6 +1093,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "string | null",
           "required": true,
           "description": "The address replies go to, or `null`."
+        },
+        {
+          "path": "topicId",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "The id of the topic it was sent on, or `null`. On a topic, `to`, `cc` and `bcc` hold the addresses that get it, or everyone you named when the email is `failed` because nobody in `to` does."
         },
         {
           "path": "scheduledAt",
@@ -1208,9 +1251,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/emails/em_09/cancel\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'",
         "sdk": "await opensend.emails.cancel('em_09')",
+        "python": "opensend.emails.cancel(\"em_09\")",
+        "ruby": "opensend.emails.cancel(\"em_09\")",
         "cli": "opensend emails cancel em_09 --yes",
         "mcp": "{\n  \"name\": \"emails_cancel\",\n  \"arguments\": {\n    \"id\": \"em_09\"\n  }\n}",
-        "response": "{\n  \"object\": \"email\",\n  \"id\": \"em_09\",\n  \"from\": \"Acme <hello@mail.example.com>\",\n  \"to\": [\n    \"ada@example.com\"\n  ],\n  \"subject\": \"Your trial ends in three days\",\n  \"status\": \"canceled\",\n  \"mode\": \"live\",\n  \"domain\": \"mail.example.com\",\n  \"cc\": [],\n  \"bcc\": [],\n  \"replyTo\": null,\n  \"scheduledAt\": \"2026-12-04T09:00:00.000Z\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"html\": \"<p>Your trial ends on Friday.</p>\",\n  \"text\": null,\n  \"headers\": {},\n  \"tags\": {},\n  \"attachments\": [],\n  \"templateId\": null,\n  \"automation\": null,\n  \"events\": [\n    {\n      \"type\": \"scheduled\",\n      \"at\": \"2026-11-27T09:30:00.000Z\",\n      \"detail\": \"Scheduled. It is sent at the time you set.\"\n    },\n    {\n      \"type\": \"canceled\",\n      \"at\": \"2026-11-27T09:30:00.000Z\",\n      \"detail\": \"Cancelled before it was sent.\"\n    }\n  ]\n}"
+        "response": "{\n  \"object\": \"email\",\n  \"id\": \"em_09\",\n  \"from\": \"Acme <hello@mail.example.com>\",\n  \"to\": [\n    \"ada@example.com\"\n  ],\n  \"subject\": \"Your trial ends in three days\",\n  \"status\": \"canceled\",\n  \"mode\": \"live\",\n  \"domain\": \"mail.example.com\",\n  \"cc\": [],\n  \"bcc\": [],\n  \"replyTo\": null,\n  \"topicId\": null,\n  \"scheduledAt\": \"2026-12-04T09:00:00.000Z\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"html\": \"<p>Your trial ends on Friday.</p>\",\n  \"text\": null,\n  \"headers\": {},\n  \"tags\": {},\n  \"attachments\": [],\n  \"templateId\": null,\n  \"automation\": null,\n  \"events\": [\n    {\n      \"type\": \"scheduled\",\n      \"at\": \"2026-11-27T09:30:00.000Z\",\n      \"detail\": \"Scheduled. It is sent at the time you set.\"\n    },\n    {\n      \"type\": \"canceled\",\n      \"at\": \"2026-11-27T09:30:00.000Z\",\n      \"detail\": \"Cancelled before it was sent.\"\n    }\n  ]\n}"
       }
     },
     {
@@ -1331,6 +1376,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "string | null",
           "required": true,
           "description": "The address replies go to, or `null`."
+        },
+        {
+          "path": "topicId",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "The id of the topic it was sent on, or `null`. On a topic, `to`, `cc` and `bcc` hold the addresses that get it, or everyone you named when the email is `failed` because nobody in `to` does."
         },
         {
           "path": "scheduledAt",
@@ -1482,9 +1534,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/emails/em_02\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.emails.get('em_02')",
+        "python": "opensend.emails.get(\"em_02\")",
+        "ruby": "opensend.emails.get(\"em_02\")",
         "cli": "opensend emails get em_02",
         "mcp": "{\n  \"name\": \"emails_get\",\n  \"arguments\": {\n    \"id\": \"em_02\"\n  }\n}",
-        "response": "{\n  \"object\": \"email\",\n  \"id\": \"em_02\",\n  \"from\": \"Acme <hello@mail.example.com>\",\n  \"to\": [\n    \"grace@example.com\"\n  ],\n  \"subject\": \"Confirm your new address\",\n  \"status\": \"opened\",\n  \"mode\": \"live\",\n  \"domain\": \"mail.example.com\",\n  \"cc\": [],\n  \"bcc\": [],\n  \"replyTo\": null,\n  \"scheduledAt\": null,\n  \"createdAt\": \"2026-11-27T09:16:00.000Z\",\n  \"html\": \"<p>Confirm your new address</p>\",\n  \"text\": \"Confirm your new address\",\n  \"headers\": {},\n  \"tags\": {},\n  \"attachments\": [],\n  \"templateId\": null,\n  \"automation\": null,\n  \"events\": [\n    {\n      \"type\": \"queued\",\n      \"at\": \"2026-11-27T09:16:00.000Z\",\n      \"detail\": \"Accepted by the API and queued.\"\n    },\n    {\n      \"type\": \"sent\",\n      \"at\": \"2026-11-27T09:17:00.000Z\",\n      \"detail\": \"Handed to the sending provider.\"\n    },\n    {\n      \"type\": \"delivered\",\n      \"at\": \"2026-11-27T09:18:00.000Z\",\n      \"detail\": \"The receiving server answered 250 OK.\"\n    },\n    {\n      \"type\": \"opened\",\n      \"at\": \"2026-11-27T09:19:00.000Z\",\n      \"detail\": \"Opened once, on a phone.\"\n    }\n  ]\n}"
+        "response": "{\n  \"object\": \"email\",\n  \"id\": \"em_02\",\n  \"from\": \"Acme <hello@mail.example.com>\",\n  \"to\": [\n    \"grace@example.com\"\n  ],\n  \"subject\": \"Confirm your new address\",\n  \"status\": \"opened\",\n  \"mode\": \"live\",\n  \"domain\": \"mail.example.com\",\n  \"cc\": [],\n  \"bcc\": [],\n  \"replyTo\": null,\n  \"topicId\": null,\n  \"scheduledAt\": null,\n  \"createdAt\": \"2026-11-27T09:16:00.000Z\",\n  \"html\": \"<p>Confirm your new address</p>\",\n  \"text\": \"Confirm your new address\",\n  \"headers\": {},\n  \"tags\": {},\n  \"attachments\": [],\n  \"templateId\": null,\n  \"automation\": null,\n  \"events\": [\n    {\n      \"type\": \"queued\",\n      \"at\": \"2026-11-27T09:16:00.000Z\",\n      \"detail\": \"Accepted by the API and queued.\"\n    },\n    {\n      \"type\": \"sent\",\n      \"at\": \"2026-11-27T09:17:00.000Z\",\n      \"detail\": \"Handed to the sending provider.\"\n    },\n    {\n      \"type\": \"delivered\",\n      \"at\": \"2026-11-27T09:18:00.000Z\",\n      \"detail\": \"The receiving server answered 250 OK.\"\n    },\n    {\n      \"type\": \"opened\",\n      \"at\": \"2026-11-27T09:19:00.000Z\",\n      \"detail\": \"Opened once, on a phone.\"\n    }\n  ]\n}"
       }
     },
     {
@@ -1712,6 +1766,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "The address replies go to, or `null`."
         },
         {
+          "path": "data[].topicId",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The id of the topic it was sent on, or `null`. On a topic, `to`, `cc` and `bcc` hold the addresses that get it, or everyone you named when the email is `failed` because nobody in `to` does."
+        },
+        {
           "path": "data[].scheduledAt",
           "depth": 1,
           "type": "string | null",
@@ -1743,9 +1804,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/emails?status=bounced&limit=20\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.emails.list({\n  status: 'bounced',\n  limit: 20,\n})",
+        "python": "opensend.emails.list({\n    \"status\": \"bounced\",\n    \"limit\": 20,\n})",
+        "ruby": "opensend.emails.list(status: \"bounced\", limit: 20)",
         "cli": "opensend emails list --status bounced --limit 20",
         "mcp": "{\n  \"name\": \"emails_list\",\n  \"arguments\": {\n    \"status\": \"bounced\",\n    \"limit\": 20\n  }\n}",
-        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"email\",\n      \"id\": \"em_04\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"to\": [\n        \"margaret@example.net\"\n      ],\n      \"subject\": \"Welcome aboard\",\n      \"status\": \"bounced\",\n      \"mode\": \"live\",\n      \"domain\": \"mail.example.com\",\n      \"cc\": [],\n      \"bcc\": [],\n      \"replyTo\": null,\n      \"scheduledAt\": null,\n      \"createdAt\": \"2026-11-27T06:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
+        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"email\",\n      \"id\": \"em_04\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"to\": [\n        \"margaret@example.net\"\n      ],\n      \"subject\": \"Welcome aboard\",\n      \"status\": \"bounced\",\n      \"mode\": \"live\",\n      \"domain\": \"mail.example.com\",\n      \"cc\": [],\n      \"bcc\": [],\n      \"replyTo\": null,\n      \"topicId\": null,\n      \"scheduledAt\": null,\n      \"createdAt\": \"2026-11-27T06:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
       }
     }
   ],
@@ -1927,6 +1990,54 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "How many files were attached."
         },
         {
+          "path": "data[].files",
+          "depth": 1,
+          "type": "object[]",
+          "required": true,
+          "description": "The attached files. `inbound.inspect` answers a link to download one."
+        },
+        {
+          "path": "data[].files[].id",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The id of the file."
+        },
+        {
+          "path": "data[].files[].filename",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The name of the file."
+        },
+        {
+          "path": "data[].files[].mimeType",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The media type of the file, as the message named it."
+        },
+        {
+          "path": "data[].files[].size",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "The size of the file in bytes."
+        },
+        {
+          "path": "data[].files[].state",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "Whether the file is kept: `stored` when it can be downloaded, `pending` while it waits to be copied, `too_large` when it is over the limit, `not_kept` when it could not be copied in time or arrived before files were kept.",
+          "values": [
+            "pending",
+            "stored",
+            "too_large",
+            "not_kept"
+          ]
+        },
+        {
           "path": "data[].createdAt",
           "depth": 1,
           "type": "string",
@@ -1951,9 +2062,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/inbound?domain=mail.example.com\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.inbound.list({\n  domain: 'mail.example.com',\n})",
+        "python": "opensend.inbound.list({\n    \"domain\": \"mail.example.com\",\n})",
+        "ruby": "opensend.inbound.list(domain: \"mail.example.com\")",
         "cli": "opensend inbound list --domain mail.example.com",
         "mcp": "{\n  \"name\": \"inbound_list\",\n  \"arguments\": {\n    \"domain\": \"mail.example.com\"\n  }\n}",
-        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"inbound_email\",\n      \"id\": \"in_01\",\n      \"from\": \"grace@customer.example\",\n      \"fromName\": \"Grace Hopper\",\n      \"to\": \"support@mail.example.com\",\n      \"subject\": \"A question about my invoice\",\n      \"domain\": \"mail.example.com\",\n      \"spam\": false,\n      \"size\": 48920,\n      \"attachments\": 1,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
+        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"inbound_email\",\n      \"id\": \"in_01\",\n      \"from\": \"grace@customer.example\",\n      \"fromName\": \"Grace Hopper\",\n      \"to\": \"support@mail.example.com\",\n      \"subject\": \"A question about my invoice\",\n      \"domain\": \"mail.example.com\",\n      \"spam\": false,\n      \"size\": 48920,\n      \"attachments\": 1,\n      \"files\": [\n        {\n          \"id\": \"att_01_0\",\n          \"filename\": \"invoice-october.pdf\",\n          \"mimeType\": \"application/pdf\",\n          \"size\": 41213,\n          \"state\": \"stored\"\n        }\n      ],\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
       }
     },
     {
@@ -1969,7 +2082,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "inbound",
-      "description": "One received email with its text, its HTML and the names of its attachments. A test key may not read it.",
+      "description": "One received email with its text, its HTML and its attached files. A test key may not read it.",
       "input": [
         {
           "path": "id",
@@ -2052,6 +2165,54 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "How many files were attached."
         },
         {
+          "path": "files",
+          "depth": 0,
+          "type": "object[]",
+          "required": true,
+          "description": "The attached files. `inbound.inspect` answers a link to download one."
+        },
+        {
+          "path": "files[].id",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The id of the file."
+        },
+        {
+          "path": "files[].filename",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The name of the file."
+        },
+        {
+          "path": "files[].mimeType",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The media type of the file, as the message named it."
+        },
+        {
+          "path": "files[].size",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "The size of the file in bytes."
+        },
+        {
+          "path": "files[].state",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "Whether the file is kept: `stored` when it can be downloaded, `pending` while it waits to be copied, `too_large` when it is over the limit, `not_kept` when it could not be copied in time or arrived before files were kept.",
+          "values": [
+            "pending",
+            "stored",
+            "too_large",
+            "not_kept"
+          ]
+        },
+        {
           "path": "createdAt",
           "depth": 0,
           "type": "string",
@@ -2085,42 +2246,143 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "string",
           "required": true,
           "description": "The `Message-ID` header of the message."
+        }
+      ],
+      "example": {
+        "curl": "curl \"$OPENSEND_API_URL/v1/inbound/in_01\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
+        "sdk": "await opensend.inbound.get('in_01')",
+        "python": "opensend.inbound.get(\"in_01\")",
+        "ruby": "opensend.inbound.get(\"in_01\")",
+        "cli": "opensend inbound get in_01",
+        "mcp": "{\n  \"name\": \"inbound_get\",\n  \"arguments\": {\n    \"id\": \"in_01\"\n  }\n}",
+        "response": "{\n  \"object\": \"inbound_email\",\n  \"id\": \"in_01\",\n  \"from\": \"grace@customer.example\",\n  \"fromName\": \"Grace Hopper\",\n  \"to\": \"support@mail.example.com\",\n  \"subject\": \"A question about my invoice\",\n  \"domain\": \"mail.example.com\",\n  \"spam\": false,\n  \"size\": 48920,\n  \"attachments\": 1,\n  \"files\": [\n    {\n      \"id\": \"att_01_0\",\n      \"filename\": \"invoice-october.pdf\",\n      \"mimeType\": \"application/pdf\",\n      \"size\": 41213,\n      \"state\": \"stored\"\n    }\n  ],\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"text\": \"Hello, could you send the invoice for November again? Thanks, Grace\",\n  \"html\": \"<p>Hello, could you send the invoice for November again?</p><p>Thanks, Grace</p>\",\n  \"truncated\": false,\n  \"messageId\": \"<b7f1c2d4@mail.customer.example>\"\n}"
+      }
+    },
+    {
+      "name": "inbound.inspect",
+      "call": "inspect",
+      "title": "List attachments",
+      "verb": "GET",
+      "path": "/v1/inbound/{id}/attachments",
+      "scope": "emails:read",
+      "effect": "read",
+      "tool": "inbound_inspect",
+      "command": "opensend inbound inspect",
+      "sdk": true,
+      "signedIn": false,
+      "namespace": "inbound",
+      "description": "The files attached to one received email: the name, the type, the size and the state of each, and a link to download each one that is stored. A link needs no key and works for 60 minutes, so it can be handed on. A test key may not read it.",
+      "input": [
+        {
+          "path": "id",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the received email.",
+          "note": "Up to 64 characters."
         },
         {
-          "path": "files",
+          "path": "attachment",
+          "depth": 0,
+          "type": "string",
+          "required": false,
+          "description": "The id of one attached file. Without it every file of the email is answered.",
+          "note": "Up to 64 characters."
+        }
+      ],
+      "output": [
+        {
+          "path": "object",
+          "depth": 0,
+          "type": "\"list\"",
+          "required": true,
+          "description": "Always `list`."
+        },
+        {
+          "path": "data",
           "depth": 0,
           "type": "object[]",
           "required": true,
-          "description": "The attached files. Their content is not kept."
+          "description": "The items on this page."
         },
         {
-          "path": "files[].filename",
+          "path": "data[].id",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The id of the file."
+        },
+        {
+          "path": "data[].filename",
           "depth": 1,
           "type": "string",
           "required": true,
           "description": "The name of the file."
         },
         {
-          "path": "files[].mimeType",
+          "path": "data[].mimeType",
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "The media type of the file."
+          "description": "The media type of the file, as the message named it."
         },
         {
-          "path": "files[].size",
+          "path": "data[].size",
           "depth": 1,
           "type": "integer",
           "required": true,
           "description": "The size of the file in bytes."
+        },
+        {
+          "path": "data[].state",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "Whether the file is kept: `stored` when it can be downloaded, `pending` while it waits to be copied, `too_large` when it is over the limit, `not_kept` when it could not be copied in time or arrived before files were kept.",
+          "values": [
+            "pending",
+            "stored",
+            "too_large",
+            "not_kept"
+          ]
+        },
+        {
+          "path": "data[].downloadUrl",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "A link that answers the file itself. It needs no key, so it can be handed on. `null` unless the file is `stored`."
+        },
+        {
+          "path": "data[].expiresAt",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "When `downloadUrl` stops working. `null` when there is no link."
+        },
+        {
+          "path": "total",
+          "depth": 0,
+          "type": "integer",
+          "required": true,
+          "description": "How many items match in all, on every page together."
+        },
+        {
+          "path": "hasMore",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether more items follow this page."
         }
       ],
       "example": {
-        "curl": "curl \"$OPENSEND_API_URL/v1/inbound/in_01\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
-        "sdk": "await opensend.inbound.get('in_01')",
-        "cli": "opensend inbound get in_01",
-        "mcp": "{\n  \"name\": \"inbound_get\",\n  \"arguments\": {\n    \"id\": \"in_01\"\n  }\n}",
-        "response": "{\n  \"object\": \"inbound_email\",\n  \"id\": \"in_01\",\n  \"from\": \"grace@customer.example\",\n  \"fromName\": \"Grace Hopper\",\n  \"to\": \"support@mail.example.com\",\n  \"subject\": \"A question about my invoice\",\n  \"domain\": \"mail.example.com\",\n  \"spam\": false,\n  \"size\": 48920,\n  \"attachments\": 1,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"text\": \"Hello, could you send the invoice for November again? Thanks, Grace\",\n  \"html\": \"<p>Hello, could you send the invoice for November again?</p><p>Thanks, Grace</p>\",\n  \"truncated\": false,\n  \"messageId\": \"<b7f1c2d4@mail.customer.example>\",\n  \"files\": [\n    {\n      \"filename\": \"invoice-october.pdf\",\n      \"mimeType\": \"application/pdf\",\n      \"size\": 41213\n    }\n  ]\n}"
+        "curl": "curl \"$OPENSEND_API_URL/v1/inbound/in_01/attachments\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
+        "sdk": "await opensend.inbound.inspect('in_01')",
+        "python": "opensend.inbound.inspect(\"in_01\")",
+        "ruby": "opensend.inbound.inspect_(\"in_01\")",
+        "cli": "opensend inbound inspect in_01",
+        "mcp": "{\n  \"name\": \"inbound_inspect\",\n  \"arguments\": {\n    \"id\": \"in_01\"\n  }\n}",
+        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"id\": \"att_01_0\",\n      \"filename\": \"invoice-october.pdf\",\n      \"mimeType\": \"application/pdf\",\n      \"size\": 41213,\n      \"state\": \"stored\",\n      \"downloadUrl\": \"https://api.opensend.sh/v1/downloads/ws_demo.in_01.att_01_0.1795775400000.a522ddcd3c0f3ddd8849418a3e55088f497556a531cfffcd0c169790743be839\",\n      \"expiresAt\": \"2026-11-27T10:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
       }
     }
   ],
@@ -2361,6 +2623,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/domains\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"name\": \"updates.example.com\",\n  \"region\": \"us-east-1\"\n}'",
         "sdk": "await opensend.domains.create({\n  name: 'updates.example.com',\n  region: 'us-east-1',\n})",
+        "python": "opensend.domains.create({\n    \"name\": \"updates.example.com\",\n    \"region\": \"us-east-1\",\n})",
+        "ruby": "opensend.domains.create(name: \"updates.example.com\", region: \"us-east-1\")",
         "cli": "opensend domains create --name updates.example.com --region us-east-1",
         "mcp": "{\n  \"name\": \"domains_create\",\n  \"arguments\": {\n    \"name\": \"updates.example.com\",\n    \"region\": \"us-east-1\"\n  }\n}",
         "response": "{\n  \"object\": \"domain\",\n  \"id\": \"dom_04\",\n  \"name\": \"updates.example.com\",\n  \"status\": \"pending\",\n  \"region\": \"us-east-1\",\n  \"openTracking\": true,\n  \"clickTracking\": false,\n  \"records\": [\n    {\n      \"id\": \"mx-0\",\n      \"type\": \"MX\",\n      \"host\": \"send\",\n      \"value\": \"feedback.platform.test\",\n      \"priority\": 10,\n      \"ttl\": \"Auto\",\n      \"status\": \"pending\"\n    },\n    {\n      \"id\": \"txt-1\",\n      \"type\": \"TXT\",\n      \"host\": \"@\",\n      \"value\": \"v=spf1 include:platform.test ~all\",\n      \"priority\": null,\n      \"ttl\": \"Auto\",\n      \"status\": \"pending\"\n    }\n  ],\n  \"events\": [\n    {\n      \"id\": \"evt_1795771800000\",\n      \"title\": \"Domain added\",\n      \"at\": \"2026-11-27T09:30:00.000Z\",\n      \"status\": \"pending\",\n      \"detail\": \"\"\n    }\n  ],\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -2574,6 +2838,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/domains/dom_02/verify\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'",
         "sdk": "await opensend.domains.verify('dom_02')",
+        "python": "opensend.domains.verify(\"dom_02\")",
+        "ruby": "opensend.domains.verify(\"dom_02\")",
         "cli": "opensend domains verify dom_02",
         "mcp": "{\n  \"name\": \"domains_verify\",\n  \"arguments\": {\n    \"id\": \"dom_02\"\n  }\n}",
         "response": "{\n  \"object\": \"domain\",\n  \"id\": \"dom_02\",\n  \"name\": \"news.example.com\",\n  \"status\": \"pending\",\n  \"region\": \"eu-west-1\",\n  \"openTracking\": true,\n  \"clickTracking\": false,\n  \"records\": [\n    {\n      \"id\": \"mx-0\",\n      \"type\": \"MX\",\n      \"host\": \"send\",\n      \"value\": \"feedback.platform.test\",\n      \"priority\": 10,\n      \"ttl\": \"Auto\",\n      \"status\": \"pending\"\n    },\n    {\n      \"id\": \"txt-1\",\n      \"type\": \"TXT\",\n      \"host\": \"@\",\n      \"value\": \"v=spf1 include:platform.test ~all\",\n      \"priority\": null,\n      \"ttl\": \"Auto\",\n      \"status\": \"pending\"\n    }\n  ],\n  \"events\": [\n    {\n      \"id\": \"added\",\n      \"title\": \"Domain added\",\n      \"at\": \"2026-11-21T09:30:00.000Z\",\n      \"status\": \"pending\",\n      \"detail\": \"\"\n    },\n    {\n      \"id\": \"pending\",\n      \"title\": \"Some records are missing\",\n      \"at\": \"2026-11-27T08:30:00.000Z\",\n      \"status\": \"pending\",\n      \"detail\": \"DMARC is still propagating.\"\n    }\n  ],\n  \"createdAt\": \"2026-11-21T09:30:00.000Z\"\n}"
@@ -2787,6 +3053,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/domains/dom_02\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.domains.get('dom_02')",
+        "python": "opensend.domains.get(\"dom_02\")",
+        "ruby": "opensend.domains.get(\"dom_02\")",
         "cli": "opensend domains get dom_02",
         "mcp": "{\n  \"name\": \"domains_get\",\n  \"arguments\": {\n    \"id\": \"dom_02\"\n  }\n}",
         "response": "{\n  \"object\": \"domain\",\n  \"id\": \"dom_02\",\n  \"name\": \"news.example.com\",\n  \"status\": \"pending\",\n  \"region\": \"eu-west-1\",\n  \"openTracking\": true,\n  \"clickTracking\": false,\n  \"records\": [\n    {\n      \"id\": \"mx\",\n      \"type\": \"MX\",\n      \"host\": \"send\",\n      \"value\": \"feedback.mail.example.net\",\n      \"priority\": 10,\n      \"ttl\": \"Auto\",\n      \"status\": \"verified\"\n    },\n    {\n      \"id\": \"spf\",\n      \"type\": \"TXT\",\n      \"host\": \"send\",\n      \"value\": \"v=spf1 include:mail.example.net ~all\",\n      \"priority\": null,\n      \"ttl\": \"Auto\",\n      \"status\": \"verified\"\n    },\n    {\n      \"id\": \"dkim\",\n      \"type\": \"TXT\",\n      \"host\": \"key1._domainkey\",\n      \"value\": \"p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQC8f2c41d09b7e45a1\",\n      \"priority\": null,\n      \"ttl\": \"Auto\",\n      \"status\": \"verified\"\n    },\n    {\n      \"id\": \"dmarc\",\n      \"type\": \"TXT\",\n      \"host\": \"_dmarc\",\n      \"value\": \"v=DMARC1; p=none;\",\n      \"priority\": null,\n      \"ttl\": \"Auto\",\n      \"status\": \"pending\"\n    }\n  ],\n  \"events\": [\n    {\n      \"id\": \"added\",\n      \"title\": \"Domain added\",\n      \"at\": \"2026-11-21T09:30:00.000Z\",\n      \"status\": \"pending\",\n      \"detail\": \"\"\n    },\n    {\n      \"id\": \"pending\",\n      \"title\": \"Some records are missing\",\n      \"at\": \"2026-11-27T08:30:00.000Z\",\n      \"status\": \"pending\",\n      \"detail\": \"DMARC is still propagating.\"\n    }\n  ],\n  \"createdAt\": \"2026-11-21T09:30:00.000Z\"\n}"
@@ -3083,6 +3351,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/domains?status=pending\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.domains.list({\n  status: 'pending',\n})",
+        "python": "opensend.domains.list({\n    \"status\": \"pending\",\n})",
+        "ruby": "opensend.domains.list(status: \"pending\")",
         "cli": "opensend domains list --status pending",
         "mcp": "{\n  \"name\": \"domains_list\",\n  \"arguments\": {\n    \"status\": \"pending\"\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"domain\",\n      \"id\": \"dom_02\",\n      \"name\": \"news.example.com\",\n      \"status\": \"pending\",\n      \"region\": \"eu-west-1\",\n      \"openTracking\": true,\n      \"clickTracking\": false,\n      \"records\": [\n        {\n          \"id\": \"mx\",\n          \"type\": \"MX\",\n          \"host\": \"send\",\n          \"value\": \"feedback.mail.example.net\",\n          \"priority\": 10,\n          \"ttl\": \"Auto\",\n          \"status\": \"verified\"\n        },\n        {\n          \"id\": \"spf\",\n          \"type\": \"TXT\",\n          \"host\": \"send\",\n          \"value\": \"v=spf1 include:mail.example.net ~all\",\n          \"priority\": null,\n          \"ttl\": \"Auto\",\n          \"status\": \"verified\"\n        },\n        {\n          \"id\": \"dkim\",\n          \"type\": \"TXT\",\n          \"host\": \"key1._domainkey\",\n          \"value\": \"p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQC8f2c41d09b7e45a1\",\n          \"priority\": null,\n          \"ttl\": \"Auto\",\n          \"status\": \"verified\"\n        },\n        {\n          \"id\": \"dmarc\",\n          \"type\": \"TXT\",\n          \"host\": \"_dmarc\",\n          \"value\": \"v=DMARC1; p=none;\",\n          \"priority\": null,\n          \"ttl\": \"Auto\",\n          \"status\": \"pending\"\n        }\n      ],\n      \"events\": [\n        {\n          \"id\": \"added\",\n          \"title\": \"Domain added\",\n          \"at\": \"2026-11-21T09:30:00.000Z\",\n          \"status\": \"pending\",\n          \"detail\": \"\"\n        },\n        {\n          \"id\": \"pending\",\n          \"title\": \"Some records are missing\",\n          \"at\": \"2026-11-27T08:30:00.000Z\",\n          \"status\": \"pending\",\n          \"detail\": \"DMARC is still propagating.\"\n        }\n      ],\n      \"createdAt\": \"2026-11-21T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
@@ -3310,6 +3580,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X PATCH \"$OPENSEND_API_URL/v1/domains/dom_02\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"clickTracking\": true\n}'",
         "sdk": "await opensend.domains.update('dom_02', {\n  clickTracking: true,\n})",
+        "python": "opensend.domains.update(\"dom_02\", {\n    \"clickTracking\": True,\n})",
+        "ruby": "opensend.domains.update(\"dom_02\", clickTracking: true)",
         "cli": "opensend domains update dom_02 --click-tracking",
         "mcp": "{\n  \"name\": \"domains_update\",\n  \"arguments\": {\n    \"id\": \"dom_02\",\n    \"clickTracking\": true\n  }\n}",
         "response": "{\n  \"object\": \"domain\",\n  \"id\": \"dom_02\",\n  \"name\": \"news.example.com\",\n  \"status\": \"pending\",\n  \"region\": \"eu-west-1\",\n  \"openTracking\": true,\n  \"clickTracking\": true,\n  \"records\": [\n    {\n      \"id\": \"mx\",\n      \"type\": \"MX\",\n      \"host\": \"send\",\n      \"value\": \"feedback.mail.example.net\",\n      \"priority\": 10,\n      \"ttl\": \"Auto\",\n      \"status\": \"verified\"\n    },\n    {\n      \"id\": \"spf\",\n      \"type\": \"TXT\",\n      \"host\": \"send\",\n      \"value\": \"v=spf1 include:mail.example.net ~all\",\n      \"priority\": null,\n      \"ttl\": \"Auto\",\n      \"status\": \"verified\"\n    },\n    {\n      \"id\": \"dkim\",\n      \"type\": \"TXT\",\n      \"host\": \"key1._domainkey\",\n      \"value\": \"p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQC8f2c41d09b7e45a1\",\n      \"priority\": null,\n      \"ttl\": \"Auto\",\n      \"status\": \"verified\"\n    },\n    {\n      \"id\": \"dmarc\",\n      \"type\": \"TXT\",\n      \"host\": \"_dmarc\",\n      \"value\": \"v=DMARC1; p=none;\",\n      \"priority\": null,\n      \"ttl\": \"Auto\",\n      \"status\": \"pending\"\n    }\n  ],\n  \"events\": [\n    {\n      \"id\": \"added\",\n      \"title\": \"Domain added\",\n      \"at\": \"2026-11-21T09:30:00.000Z\",\n      \"status\": \"pending\",\n      \"detail\": \"\"\n    },\n    {\n      \"id\": \"pending\",\n      \"title\": \"Some records are missing\",\n      \"at\": \"2026-11-27T08:30:00.000Z\",\n      \"status\": \"pending\",\n      \"detail\": \"DMARC is still propagating.\"\n    }\n  ],\n  \"createdAt\": \"2026-11-21T09:30:00.000Z\"\n}"
@@ -3353,6 +3625,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "audience",
             "template",
             "template_version",
+            "automation_version",
             "template_starter",
             "automation",
             "metrics",
@@ -3381,7 +3654,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "topic",
             "contact_property",
             "image",
-            "server"
+            "server",
+            "statistics"
           ]
         },
         {
@@ -3402,6 +3676,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/domains/dom_02\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.domains.remove('dom_02')",
+        "python": "opensend.domains.remove(\"dom_02\")",
+        "ruby": "opensend.domains.remove(\"dom_02\")",
         "cli": "opensend domains remove dom_02 --yes",
         "mcp": "{\n  \"name\": \"domains_remove\",\n  \"arguments\": {\n    \"id\": \"dom_02\"\n  }\n}",
         "response": "{\n  \"object\": \"domain\",\n  \"id\": \"dom_02\",\n  \"deleted\": true\n}"
@@ -4255,6 +4531,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/templates\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"name\": \"order-confirmation\",\n  \"subject\": \"Your order is on its way\",\n  \"html\": \"<p>Total: {{PRICE}}</p>\"\n}'",
         "sdk": "await opensend.templates.create({\n  name: 'order-confirmation',\n  subject: 'Your order is on its way',\n  html: '<p>Total: {{PRICE}}</p>',\n})",
+        "python": "opensend.templates.create({\n    \"name\": \"order-confirmation\",\n    \"subject\": \"Your order is on its way\",\n    \"html\": \"<p>Total: {{PRICE}}</p>\",\n})",
+        "ruby": "opensend.templates.create(\n  name: \"order-confirmation\",\n  subject: \"Your order is on its way\",\n  html: \"<p>Total: {{PRICE}}</p>\",\n)",
         "cli": "opensend templates create \\\n  --name order-confirmation \\\n  --subject 'Your order is on its way' \\\n  --html '<p>Total: {{PRICE}}</p>'",
         "mcp": "{\n  \"name\": \"templates_create\",\n  \"arguments\": {\n    \"name\": \"order-confirmation\",\n    \"subject\": \"Your order is on its way\",\n    \"html\": \"<p>Total: {{PRICE}}</p>\"\n  }\n}",
         "response": "{\n  \"object\": \"template\",\n  \"id\": \"tmpl_07\",\n  \"name\": \"order-confirmation\",\n  \"alias\": \"order-confirmation\",\n  \"status\": \"draft\",\n  \"subject\": \"Your order is on its way\",\n  \"html\": \"<p>Total: {{PRICE}}</p>\",\n  \"text\": null,\n  \"from\": \"\",\n  \"replyTo\": \"\",\n  \"defaults\": {},\n  \"design\": null,\n  \"layout\": \"start\",\n  \"variables\": [\n    \"PRICE\"\n  ],\n  \"version\": 0,\n  \"publishedAt\": null,\n  \"changed\": false,\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -4721,6 +4999,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/templates/tmpl_06\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.templates.get('tmpl_06')",
+        "python": "opensend.templates.get(\"tmpl_06\")",
+        "ruby": "opensend.templates.get(\"tmpl_06\")",
         "cli": "opensend templates get tmpl_06",
         "mcp": "{\n  \"name\": \"templates_get\",\n  \"arguments\": {\n    \"id\": \"tmpl_06\"\n  }\n}",
         "response": "{\n  \"object\": \"template\",\n  \"id\": \"tmpl_06\",\n  \"name\": \"Welcome email\",\n  \"alias\": \"welcome-email\",\n  \"status\": \"published\",\n  \"subject\": \"Welcome to Acme\",\n  \"html\": \"<h1>Welcome, {{NAME}}</h1><p>Here is how to get started.</p>\",\n  \"text\": null,\n  \"from\": \"\",\n  \"replyTo\": \"\",\n  \"defaults\": {},\n  \"design\": null,\n  \"layout\": \"start\",\n  \"variables\": [\n    \"NAME\"\n  ],\n  \"version\": 1,\n  \"publishedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"changed\": false,\n  \"updatedAt\": \"2026-11-27T07:30:00.000Z\",\n  \"createdAt\": \"2026-11-27T07:30:00.000Z\"\n}"
@@ -5257,6 +5537,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/templates?status=draft\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.templates.list({\n  status: 'draft',\n})",
+        "python": "opensend.templates.list({\n    \"status\": \"draft\",\n})",
+        "ruby": "opensend.templates.list(status: \"draft\")",
         "cli": "opensend templates list --status draft",
         "mcp": "{\n  \"name\": \"templates_list\",\n  \"arguments\": {\n    \"status\": \"draft\"\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"template\",\n      \"id\": \"tmpl_02\",\n      \"name\": \"Weekly digest\",\n      \"alias\": \"weekly-digest\",\n      \"status\": \"draft\",\n      \"subject\": \"Your week at a glance\",\n      \"html\": \"<p>{{SUMMARY}}</p>\",\n      \"text\": null,\n      \"from\": \"\",\n      \"replyTo\": \"\",\n      \"defaults\": {},\n      \"design\": null,\n      \"layout\": \"split\",\n      \"variables\": [\n        \"SUMMARY\"\n      ],\n      \"version\": 0,\n      \"publishedAt\": null,\n      \"changed\": false,\n      \"updatedAt\": \"2026-11-05T09:30:00.000Z\",\n      \"createdAt\": \"2026-11-05T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"template\",\n      \"id\": \"tmpl_01\",\n      \"name\": \"Trial ending\",\n      \"alias\": \"trial-ending\",\n      \"status\": \"draft\",\n      \"subject\": \"Your trial ends in {{DAYS}} days\",\n      \"html\": \"<p>Pick a plan to keep sending.</p>\",\n      \"text\": null,\n      \"from\": \"\",\n      \"replyTo\": \"\",\n      \"defaults\": {},\n      \"design\": null,\n      \"layout\": \"start\",\n      \"variables\": [\n        \"DAYS\"\n      ],\n      \"version\": 0,\n      \"publishedAt\": null,\n      \"changed\": false,\n      \"updatedAt\": \"2026-10-29T09:30:00.000Z\",\n      \"createdAt\": \"2026-10-29T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 2,\n  \"hasMore\": false\n}"
@@ -6093,6 +6375,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X PATCH \"$OPENSEND_API_URL/v1/templates/tmpl_06\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"subject\": \"Welcome aboard\",\n  \"from\": \"Acme <hello@mail.example.com>\",\n  \"defaults\": {\n    \"NAME\": \"there\"\n  }\n}'",
         "sdk": "await opensend.templates.update('tmpl_06', {\n  subject: 'Welcome aboard',\n  from: 'Acme <hello@mail.example.com>',\n  defaults: {\n    NAME: 'there',\n  },\n})",
+        "python": "opensend.templates.update(\"tmpl_06\", {\n    \"subject\": \"Welcome aboard\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"defaults\": {\n        \"NAME\": \"there\",\n    },\n})",
+        "ruby": "opensend.templates.update(\n  \"tmpl_06\",\n  subject: \"Welcome aboard\",\n  from: \"Acme <hello@mail.example.com>\",\n  defaults: {\n    NAME: \"there\",\n  },\n)",
         "cli": "opensend templates update tmpl_06 \\\n  --subject 'Welcome aboard' \\\n  --from 'Acme <hello@mail.example.com>' \\\n  --defaults '{\"NAME\":\"there\"}'",
         "mcp": "{\n  \"name\": \"templates_update\",\n  \"arguments\": {\n    \"id\": \"tmpl_06\",\n    \"subject\": \"Welcome aboard\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"defaults\": {\n      \"NAME\": \"there\"\n    }\n  }\n}",
         "response": "{\n  \"object\": \"template\",\n  \"id\": \"tmpl_06\",\n  \"name\": \"Welcome email\",\n  \"alias\": \"welcome-email\",\n  \"status\": \"published\",\n  \"subject\": \"Welcome aboard\",\n  \"html\": \"<h1>Welcome, {{NAME}}</h1><p>Here is how to get started.</p>\",\n  \"text\": null,\n  \"from\": \"Acme <hello@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"defaults\": {\n    \"NAME\": \"there\"\n  },\n  \"design\": null,\n  \"layout\": \"start\",\n  \"variables\": [\n    \"NAME\"\n  ],\n  \"version\": 1,\n  \"publishedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"changed\": true,\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"createdAt\": \"2026-11-27T07:30:00.000Z\"\n}"
@@ -7061,6 +7345,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/templates/tmpl_02/edit\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"operations\": [\n    {\n      \"op\": \"update\",\n      \"id\": \"headline\",\n      \"set\": {\n        \"text\": \"Your week in review\"\n      },\n      \"style\": {\n        \"color\": \"#111111\"\n      }\n    }\n  ]\n}'",
         "sdk": "await opensend.templates.edit('tmpl_02', {\n  operations: [\n    {\n      op: 'update',\n      id: 'headline',\n      set: {\n        text: 'Your week in review',\n      },\n      style: {\n        color: '#111111',\n      },\n    },\n  ],\n})",
+        "python": "opensend.templates.edit(\"tmpl_02\", {\n    \"operations\": [\n        {\n            \"op\": \"update\",\n            \"id\": \"headline\",\n            \"set\": {\n                \"text\": \"Your week in review\",\n            },\n            \"style\": {\n                \"color\": \"#111111\",\n            },\n        },\n    ],\n})",
+        "ruby": "opensend.templates.edit(\n  \"tmpl_02\",\n  operations: [\n    {\n      op: \"update\",\n      id: \"headline\",\n      set: {\n        text: \"Your week in review\",\n      },\n      style: {\n        color: \"#111111\",\n      },\n    },\n  ],\n)",
         "cli": "opensend templates edit tmpl_02 \\\n  --operations '[{\"op\":\"update\",\"id\":\"headline\",\"set\":{\"text\":\"Your week in review\"},\"style\":{\"color\":\"#111111\"}}]'",
         "mcp": "{\n  \"name\": \"templates_edit\",\n  \"arguments\": {\n    \"id\": \"tmpl_02\",\n    \"operations\": [\n      {\n        \"op\": \"update\",\n        \"id\": \"headline\",\n        \"set\": {\n          \"text\": \"Your week in review\"\n        },\n        \"style\": {\n          \"color\": \"#111111\"\n        }\n      }\n    ]\n  }\n}",
         "response": "{\n  \"object\": \"template\",\n  \"id\": \"tmpl_02\",\n  \"name\": \"Weekly digest\",\n  \"alias\": \"weekly-digest\",\n  \"status\": \"draft\",\n  \"subject\": \"Your week at a glance\",\n  \"html\": \"<!DOCTYPE html PUBLIC \\\"-//W3C//DTD XHTML 1.0 Transitional//EN\\\" \\\"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\\\"><html dir=\\\"ltr\\\" lang=\\\"en\\\"><head><meta content=\\\"text/html; charset=UTF-8\\\" http-equiv=\\\"Content-Type\\\"/><meta name=\\\"x-apple-disable-message-reformatting\\\"/></head><body><h1 style=\\\"color:#111111\\\">Your week in review</h1><p style=\\\"font-size:14px;line-height:24px;margin-top:16px;margin-bottom:16px\\\">{{SUMMARY}}</p></body></html>\",\n  \"text\": \"Your week in review\\n\\n{{SUMMARY}}\",\n  \"from\": \"\",\n  \"replyTo\": \"\",\n  \"defaults\": {},\n  \"design\": {\n    \"body\": [\n      {\n        \"kind\": \"Heading\",\n        \"id\": \"headline\",\n        \"style\": {\n          \"color\": \"#111111\"\n        },\n        \"text\": \"Your week in review\"\n      },\n      {\n        \"kind\": \"Text\",\n        \"id\": \"summary\",\n        \"text\": \"{{SUMMARY}}\"\n      }\n    ]\n  },\n  \"layout\": \"split\",\n  \"variables\": [\n    \"SUMMARY\"\n  ],\n  \"version\": 0,\n  \"publishedAt\": null,\n  \"changed\": false,\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"createdAt\": \"2026-11-05T09:30:00.000Z\"\n}"
@@ -7527,6 +7813,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/templates/tmpl_02/publish\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'",
         "sdk": "await opensend.templates.publish('tmpl_02')",
+        "python": "opensend.templates.publish(\"tmpl_02\")",
+        "ruby": "opensend.templates.publish(\"tmpl_02\")",
         "cli": "opensend templates publish tmpl_02",
         "mcp": "{\n  \"name\": \"templates_publish\",\n  \"arguments\": {\n    \"id\": \"tmpl_02\"\n  }\n}",
         "response": "{\n  \"object\": \"template\",\n  \"id\": \"tmpl_02\",\n  \"name\": \"Weekly digest\",\n  \"alias\": \"weekly-digest\",\n  \"status\": \"published\",\n  \"subject\": \"Your week at a glance\",\n  \"html\": \"<p>{{SUMMARY}}</p>\",\n  \"text\": null,\n  \"from\": \"\",\n  \"replyTo\": \"\",\n  \"defaults\": {},\n  \"design\": null,\n  \"layout\": \"split\",\n  \"variables\": [\n    \"SUMMARY\"\n  ],\n  \"version\": 1,\n  \"publishedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"changed\": false,\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"createdAt\": \"2026-11-05T09:30:00.000Z\"\n}"
@@ -7672,6 +7960,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "string | null",
           "required": true,
           "description": "The address replies go to, or `null`."
+        },
+        {
+          "path": "topicId",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "The id of the topic it was sent on, or `null`. On a topic, `to`, `cc` and `bcc` hold the addresses that get it, or everyone you named when the email is `failed` because nobody in `to` does."
         },
         {
           "path": "scheduledAt",
@@ -7823,9 +8118,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/templates/tmpl_06/test\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"to\": \"you@example.com\",\n  \"from\": \"Acme <hello@mail.example.com>\",\n  \"variables\": {\n    \"NAME\": \"Ada\"\n  }\n}'",
         "sdk": "await opensend.templates.test('tmpl_06', {\n  to: 'you@example.com',\n  from: 'Acme <hello@mail.example.com>',\n  variables: {\n    NAME: 'Ada',\n  },\n})",
+        "python": "opensend.templates.test(\"tmpl_06\", {\n    \"to\": \"you@example.com\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"variables\": {\n        \"NAME\": \"Ada\",\n    },\n})",
+        "ruby": "opensend.templates.test(\n  \"tmpl_06\",\n  to: \"you@example.com\",\n  from: \"Acme <hello@mail.example.com>\",\n  variables: {\n    NAME: \"Ada\",\n  },\n)",
         "cli": "opensend templates test tmpl_06 \\\n  --to you@example.com \\\n  --from 'Acme <hello@mail.example.com>' \\\n  --variables '{\"NAME\":\"Ada\"}'",
         "mcp": "{\n  \"name\": \"templates_test\",\n  \"arguments\": {\n    \"id\": \"tmpl_06\",\n    \"to\": \"you@example.com\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"variables\": {\n      \"NAME\": \"Ada\"\n    }\n  }\n}",
-        "response": "{\n  \"object\": \"email\",\n  \"id\": \"em_10\",\n  \"from\": \"Acme <hello@mail.example.com>\",\n  \"to\": [\n    \"you@example.com\"\n  ],\n  \"subject\": \"[Test] Welcome to Acme\",\n  \"status\": \"queued\",\n  \"mode\": \"live\",\n  \"domain\": \"mail.example.com\",\n  \"cc\": [],\n  \"bcc\": [],\n  \"replyTo\": null,\n  \"scheduledAt\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"html\": \"<h1>Welcome, Ada</h1><p>Here is how to get started.</p>\",\n  \"text\": null,\n  \"headers\": {},\n  \"tags\": {},\n  \"attachments\": [],\n  \"templateId\": null,\n  \"automation\": null,\n  \"events\": [\n    {\n      \"type\": \"queued\",\n      \"at\": \"2026-11-27T09:30:00.000Z\",\n      \"detail\": \"Accepted by the API and queued.\"\n    }\n  ]\n}"
+        "response": "{\n  \"object\": \"email\",\n  \"id\": \"em_10\",\n  \"from\": \"Acme <hello@mail.example.com>\",\n  \"to\": [\n    \"you@example.com\"\n  ],\n  \"subject\": \"[Test] Welcome to Acme\",\n  \"status\": \"queued\",\n  \"mode\": \"live\",\n  \"domain\": \"mail.example.com\",\n  \"cc\": [],\n  \"bcc\": [],\n  \"replyTo\": null,\n  \"topicId\": null,\n  \"scheduledAt\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"html\": \"<h1>Welcome, Ada</h1><p>Here is how to get started.</p>\",\n  \"text\": null,\n  \"headers\": {},\n  \"tags\": {},\n  \"attachments\": [],\n  \"templateId\": null,\n  \"automation\": null,\n  \"events\": [\n    {\n      \"type\": \"queued\",\n      \"at\": \"2026-11-27T09:30:00.000Z\",\n      \"detail\": \"Accepted by the API and queued.\"\n    }\n  ]\n}"
       }
     },
     {
@@ -8185,6 +8482,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/templates/render\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"design\": {\n    \"fonts\": [\n      {\n        \"family\": \"Inter\",\n        \"fallback\": \"Helvetica, Arial, sans-serif\",\n        \"url\": \"https://cdn.example.com/fonts/inter.woff2\",\n        \"format\": \"woff2\"\n      }\n    ],\n    \"body\": [\n      {\n        \"kind\": \"Heading\",\n        \"text\": \"Welcome, {{NAME}}\",\n        \"style\": {\n          \"fontFamily\": \"Inter\"\n        }\n      },\n      {\n        \"kind\": \"Text\",\n        \"text\": \"Your plan is {{PLAN}}.\"\n      },\n      {\n        \"kind\": \"Button\",\n        \"text\": \"Open your account\",\n        \"href\": \"{{URL}}\"\n      }\n    ]\n  },\n  \"variables\": {\n    \"NAME\": \"Ada\"\n  }\n}'",
         "sdk": "await opensend.templates.render({\n  design: {\n    fonts: [\n      {\n        family: 'Inter',\n        fallback: 'Helvetica, Arial, sans-serif',\n        url: 'https://cdn.example.com/fonts/inter.woff2',\n        format: 'woff2',\n      },\n    ],\n    body: [\n      {\n        kind: 'Heading',\n        text: 'Welcome, {{NAME}}',\n        style: {\n          fontFamily: 'Inter',\n        },\n      },\n      {\n        kind: 'Text',\n        text: 'Your plan is {{PLAN}}.',\n      },\n      {\n        kind: 'Button',\n        text: 'Open your account',\n        href: '{{URL}}',\n      },\n    ],\n  },\n  variables: {\n    NAME: 'Ada',\n  },\n})",
+        "python": "opensend.templates.render({\n    \"design\": {\n        \"fonts\": [\n            {\n                \"family\": \"Inter\",\n                \"fallback\": \"Helvetica, Arial, sans-serif\",\n                \"url\": \"https://cdn.example.com/fonts/inter.woff2\",\n                \"format\": \"woff2\",\n            },\n        ],\n        \"body\": [\n            {\n                \"kind\": \"Heading\",\n                \"text\": \"Welcome, {{NAME}}\",\n                \"style\": {\n                    \"fontFamily\": \"Inter\",\n                },\n            },\n            {\n                \"kind\": \"Text\",\n                \"text\": \"Your plan is {{PLAN}}.\",\n            },\n            {\n                \"kind\": \"Button\",\n                \"text\": \"Open your account\",\n                \"href\": \"{{URL}}\",\n            },\n        ],\n    },\n    \"variables\": {\n        \"NAME\": \"Ada\",\n    },\n})",
+        "ruby": "opensend.templates.render(\n  design: {\n    fonts: [\n      {\n        family: \"Inter\",\n        fallback: \"Helvetica, Arial, sans-serif\",\n        url: \"https://cdn.example.com/fonts/inter.woff2\",\n        format: \"woff2\",\n      },\n    ],\n    body: [\n      {\n        kind: \"Heading\",\n        text: \"Welcome, {{NAME}}\",\n        style: {\n          fontFamily: \"Inter\",\n        },\n      },\n      {\n        kind: \"Text\",\n        text: \"Your plan is {{PLAN}}.\",\n      },\n      {\n        kind: \"Button\",\n        text: \"Open your account\",\n        href: \"{{URL}}\",\n      },\n    ],\n  },\n  variables: {\n    NAME: \"Ada\",\n  },\n)",
         "cli": "opensend templates render \\\n  --design '{\"fonts\":[{\"family\":\"Inter\",\"fallback\":\"Helvetica, Arial, sans-serif\",\"url\":\"https://cdn.example.com/fonts/inter.woff2\",\"format\":\"woff2\"}],\"body\":[{\"kind\":\"Heading\",\"text\":\"Welcome, {{NAME}}\",\"style\":{\"fontFamily\":\"Inter\"}},{\"kind\":\"Text\",\"text\":\"Your plan is {{PLAN}}.\"},{\"kind\":\"Button\",\"text\":\"Open your account\",\"href\":\"{{URL}}\"}]}' \\\n  --variables '{\"NAME\":\"Ada\"}'",
         "mcp": "{\n  \"name\": \"templates_render\",\n  \"arguments\": {\n    \"design\": {\n      \"fonts\": [\n        {\n          \"family\": \"Inter\",\n          \"fallback\": \"Helvetica, Arial, sans-serif\",\n          \"url\": \"https://cdn.example.com/fonts/inter.woff2\",\n          \"format\": \"woff2\"\n        }\n      ],\n      \"body\": [\n        {\n          \"kind\": \"Heading\",\n          \"text\": \"Welcome, {{NAME}}\",\n          \"style\": {\n            \"fontFamily\": \"Inter\"\n          }\n        },\n        {\n          \"kind\": \"Text\",\n          \"text\": \"Your plan is {{PLAN}}.\"\n        },\n        {\n          \"kind\": \"Button\",\n          \"text\": \"Open your account\",\n          \"href\": \"{{URL}}\"\n        }\n      ]\n    },\n    \"variables\": {\n      \"NAME\": \"Ada\"\n    }\n  }\n}",
         "response": "{\n  \"html\": \"<!DOCTYPE html PUBLIC \\\"-//W3C//DTD XHTML 1.0 Transitional//EN\\\" \\\"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\\\"><html dir=\\\"ltr\\\" lang=\\\"en\\\"><head><meta content=\\\"text/html; charset=UTF-8\\\" http-equiv=\\\"Content-Type\\\"/><meta name=\\\"x-apple-disable-message-reformatting\\\"/><style>@font-face{font-family:Inter;font-style:normal;font-weight:400;font-display:swap;mso-font-alt:Helvetica;src:url(\\\"https://cdn.example.com/fonts/inter.woff2\\\") format('woff2')}</style></head><body><h1 style=\\\"font-family:Inter, Helvetica, Arial, sans-serif\\\">Welcome, Ada</h1><p style=\\\"font-size:14px;line-height:24px;margin-top:16px;margin-bottom:16px\\\">Your plan is {{PLAN}}.</p><a href=\\\"{{URL}}\\\" style=\\\"line-height:100%;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px;padding:0px 0px 0px 0px\\\" target=\\\"_blank\\\"><span><!--[if mso]><i style=\\\"mso-font-width:0%;mso-text-raise:0\\\" hidden></i><![endif]--></span><span style=\\\"max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px;mso-text-raise:0\\\">Open your account</span><span><!--[if mso]><i style=\\\"mso-font-width:0%\\\" hidden>&#8203;</i><![endif]--></span></a></body></html>\",\n  \"text\": \"Welcome, Ada\\n\\nYour plan is {{PLAN}}.\\n\\nOpen your account {{URL}}\"\n}"
@@ -8659,6 +8958,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/templates/tmpl_06/duplicate\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'",
         "sdk": "await opensend.templates.duplicate('tmpl_06')",
+        "python": "opensend.templates.duplicate(\"tmpl_06\")",
+        "ruby": "opensend.templates.duplicate(\"tmpl_06\")",
         "cli": "opensend templates duplicate tmpl_06",
         "mcp": "{\n  \"name\": \"templates_duplicate\",\n  \"arguments\": {\n    \"id\": \"tmpl_06\"\n  }\n}",
         "response": "{\n  \"object\": \"template\",\n  \"id\": \"tmpl_07\",\n  \"name\": \"Welcome email (copy)\",\n  \"alias\": \"welcome-email-copy\",\n  \"status\": \"draft\",\n  \"subject\": \"Welcome to Acme\",\n  \"html\": \"<h1>Welcome, {{NAME}}</h1><p>Here is how to get started.</p>\",\n  \"text\": null,\n  \"from\": \"\",\n  \"replyTo\": \"\",\n  \"defaults\": {},\n  \"design\": null,\n  \"layout\": \"start\",\n  \"variables\": [\n    \"NAME\"\n  ],\n  \"version\": 0,\n  \"publishedAt\": null,\n  \"changed\": false,\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -8778,6 +9079,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/templates/tmpl_06/versions\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.templates.versions('tmpl_06')",
+        "python": "opensend.templates.versions(\"tmpl_06\")",
+        "ruby": "opensend.templates.versions(\"tmpl_06\")",
         "cli": "opensend templates versions tmpl_06",
         "mcp": "{\n  \"name\": \"templates_versions\",\n  \"arguments\": {\n    \"id\": \"tmpl_06\"\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"template_version\",\n      \"templateId\": \"tmpl_06\",\n      \"version\": 1,\n      \"subject\": \"Welcome to Acme\",\n      \"publishedAt\": \"2026-11-27T09:30:00.000Z\",\n      \"live\": true\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
@@ -9193,6 +9496,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/templates/tmpl_06/versions/1\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.templates.version('tmpl_06', {\n  version: 1,\n})",
+        "python": "opensend.templates.version(\"tmpl_06\", {\n    \"version\": 1,\n})",
+        "ruby": "opensend.templates.version(\"tmpl_06\", version: 1)",
         "cli": "opensend templates version tmpl_06 1",
         "mcp": "{\n  \"name\": \"templates_version\",\n  \"arguments\": {\n    \"id\": \"tmpl_06\",\n    \"version\": 1\n  }\n}",
         "response": "{\n  \"object\": \"template_version\",\n  \"templateId\": \"tmpl_06\",\n  \"version\": 1,\n  \"subject\": \"Welcome to Acme\",\n  \"publishedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"live\": true,\n  \"html\": \"<h1>Welcome, {{NAME}}</h1><p>Here is how to get started.</p>\",\n  \"text\": null,\n  \"from\": \"\",\n  \"replyTo\": \"\",\n  \"defaults\": {},\n  \"design\": null\n}"
@@ -9666,6 +9971,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/templates/tmpl_06/versions/1/restore\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'",
         "sdk": "await opensend.templates.restore('tmpl_06', {\n  version: 1,\n})",
+        "python": "opensend.templates.restore(\"tmpl_06\", {\n    \"version\": 1,\n})",
+        "ruby": "opensend.templates.restore(\"tmpl_06\", version: 1)",
         "cli": "opensend templates restore tmpl_06 1",
         "mcp": "{\n  \"name\": \"templates_restore\",\n  \"arguments\": {\n    \"id\": \"tmpl_06\",\n    \"version\": 1\n  }\n}",
         "response": "{\n  \"object\": \"template\",\n  \"id\": \"tmpl_06\",\n  \"name\": \"Welcome email\",\n  \"alias\": \"welcome-email\",\n  \"status\": \"published\",\n  \"subject\": \"Welcome to Acme\",\n  \"html\": \"<h1>Welcome, {{NAME}}</h1><p>Here is how to get started.</p>\",\n  \"text\": null,\n  \"from\": \"\",\n  \"replyTo\": \"\",\n  \"defaults\": {},\n  \"design\": null,\n  \"layout\": \"start\",\n  \"variables\": [\n    \"NAME\"\n  ],\n  \"version\": 1,\n  \"publishedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"changed\": false,\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"createdAt\": \"2026-11-27T07:30:00.000Z\"\n}"
@@ -9709,6 +10016,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "audience",
             "template",
             "template_version",
+            "automation_version",
             "template_starter",
             "automation",
             "metrics",
@@ -9737,7 +10045,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "topic",
             "contact_property",
             "image",
-            "server"
+            "server",
+            "statistics"
           ]
         },
         {
@@ -9758,6 +10067,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/templates/tmpl_01\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.templates.remove('tmpl_01')",
+        "python": "opensend.templates.remove(\"tmpl_01\")",
+        "ruby": "opensend.templates.remove(\"tmpl_01\")",
         "cli": "opensend templates remove tmpl_01 --yes",
         "mcp": "{\n  \"name\": \"templates_remove\",\n  \"arguments\": {\n    \"id\": \"tmpl_01\"\n  }\n}",
         "response": "{\n  \"object\": \"template\",\n  \"id\": \"tmpl_01\",\n  \"deleted\": true\n}"
@@ -9776,7 +10087,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "templates",
-      "description": "The ready-made templates a new template can start from, by kind and search. Each has a name, what it is for, the subject it starts with and the looks it can be drawn in. Its variables and its message come with `templates.starter`.",
+      "description": "The ready-made templates a new template or broadcast can start from, by kind and search. Each has a name, what it is for, the subject it starts with and the looks it can be drawn in. Its variables and its message come with `templates.starter`.",
       "input": [
         {
           "path": "limit",
@@ -9851,7 +10162,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "The id of the starter. Pass it as `starter` to `templates.create`."
+          "description": "The id of the starter. Pass it as `starter` to `templates.create` or `broadcasts.create`."
         },
         {
           "path": "data[].name",
@@ -9944,6 +10255,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/template-starters?category=marketing\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.templates.starters({\n  category: 'marketing',\n})",
+        "python": "opensend.templates.starters({\n    \"category\": \"marketing\",\n})",
+        "ruby": "opensend.templates.starters(category: \"marketing\")",
         "cli": "opensend templates starters --category marketing",
         "mcp": "{\n  \"name\": \"templates_starters\",\n  \"arguments\": {\n    \"category\": \"marketing\"\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"template_starter\",\n      \"id\": \"product-announcement\",\n      \"name\": \"Product announcement\",\n      \"description\": \"A changelog release note: cover image, headline and lead, three numbered changes, and a link to the full entry.\",\n      \"category\": \"marketing\",\n      \"subject\": \"{{releaseLabel}}: {{headline}}\",\n      \"styles\": [\n        \"minimal\",\n        \"modern\",\n        \"bold\",\n        \"classic\",\n        \"dark\",\n        \"soft\"\n      ],\n      \"defaultStyle\": \"minimal\"\n    },\n    {\n      \"object\": \"template_starter\",\n      \"id\": \"announcement\",\n      \"name\": \"Announcement\",\n      \"description\": \"A note from the founder: your logo up top, a personal hello, one message and one call to action.\",\n      \"category\": \"marketing\",\n      \"subject\": \"{{headline}}\",\n      \"styles\": [\n        \"minimal\",\n        \"modern\",\n        \"bold\",\n        \"classic\",\n        \"dark\",\n        \"soft\"\n      ],\n      \"defaultStyle\": \"minimal\"\n    },\n    {\n      \"object\": \"template_starter\",\n      \"id\": \"waitlist-invite\",\n      \"name\": \"Waitlist invitation\",\n      \"description\": \"A place has opened up, and it expires on a stated date.\",\n      \"category\": \"marketing\",\n      \"subject\": \"Your {{productName}} invitation is ready\",\n      \"styles\": [\n        \"minimal\",\n        \"modern\",\n        \"bold\",\n        \"classic\",\n        \"dark\",\n        \"soft\"\n      ],\n      \"defaultStyle\": \"minimal\"\n    }\n  ],\n  \"total\": 3,\n  \"hasMore\": false\n}"
@@ -9962,7 +10275,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "templates",
-      "description": "One ready-made template drawn in one of its looks: its blocks, the defaults of its variables, and the HTML and the plain text it makes with those defaults filled in. Nothing is saved. To make a template from it, pass its id as `starter` to `templates.create`.",
+      "description": "One ready-made template drawn in one of its looks: its blocks with their colours for dark mode, the defaults of its variables, and the HTML and the plain text it makes with those defaults filled in. Nothing is saved. To make a template from it, pass its id as `starter` to `templates.create`, or to `broadcasts.create` for a broadcast.",
       "input": [
         {
           "path": "id",
@@ -10001,7 +10314,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "The id of the starter. Pass it as `starter` to `templates.create`."
+          "description": "The id of the starter. Pass it as `starter` to `templates.create` or `broadcasts.create`."
         },
         {
           "path": "name",
@@ -10136,7 +10449,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "object",
           "required": true,
-          "description": "The blocks of the message in that look, shaped like the `design` of a template."
+          "description": "The blocks of the message in that look, with their colours for dark mode, shaped like the `design` of a template."
         },
         {
           "path": "design.preview",
@@ -10453,9 +10766,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/template-starters/verify-code?style=modern\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.templates.starter('verify-code', {\n  style: 'modern',\n})",
+        "python": "opensend.templates.starter(\"verify-code\", {\n    \"style\": \"modern\",\n})",
+        "ruby": "opensend.templates.starter(\"verify-code\", style: \"modern\")",
         "cli": "opensend templates starter verify-code --style modern",
         "mcp": "{\n  \"name\": \"templates_starter\",\n  \"arguments\": {\n    \"id\": \"verify-code\",\n    \"style\": \"modern\"\n  }\n}",
-        "response": "{\n  \"object\": \"template_starter\",\n  \"id\": \"verify-code\",\n  \"name\": \"Verification code\",\n  \"description\": \"A one-time code, set large enough to read off a second screen.\",\n  \"category\": \"account\",\n  \"subject\": \"Your {{productName}} verification code\",\n  \"styles\": [\n    \"minimal\",\n    \"modern\",\n    \"bold\",\n    \"classic\",\n    \"dark\",\n    \"soft\"\n  ],\n  \"defaultStyle\": \"minimal\",\n  \"variables\": [\n    {\n      \"name\": \"productName\",\n      \"label\": \"Product name\",\n      \"kind\": \"text\",\n      \"default\": null\n    },\n    {\n      \"name\": \"code\",\n      \"label\": \"The code\",\n      \"kind\": \"text\",\n      \"default\": null\n    },\n    {\n      \"name\": \"expiryMinutes\",\n      \"label\": \"Expires in (minutes)\",\n      \"kind\": \"text\",\n      \"default\": \"10\"\n    },\n    {\n      \"name\": \"footerNote\",\n      \"label\": \"Footer note\",\n      \"kind\": \"text\",\n      \"default\": \"You are receiving this because somebody asked to sign in.\"\n    }\n  ],\n  \"style\": \"modern\",\n  \"design\": {\n    \"preview\": \"Your {{productName}} verification code\",\n    \"style\": {\n      \"backgroundColor\": \"#F2F1ED\",\n      \"padding\": \"40px 12px 48px\",\n      \"color\": \"#3F434A\",\n      \"fontFamily\": \"Inter, Helvetica, Arial, sans-serif\",\n      \"fontSize\": \"15px\",\n      \"lineHeight\": \"24px\"\n    },\n    \"body\": [\n      {\n        \"kind\": \"Container\",\n        \"id\": \"card\",\n        \"style\": {\n          \"width\": \"100%\",\n          \"maxWidth\": \"600px\",\n          \"backgroundColor\": \"#FFFFFF\",\n          \"borderCollapse\": \"separate\",\n          \"border\": \"1px solid #E4E2DC\",\n          \"borderRadius\": \"14px\"\n        },\n        \"children\": [\n          {\n            \"kind\": \"Row\",\n            \"id\": \"headline-row\",\n            \"children\": [\n              {\n                \"kind\": \"Column\",\n                \"style\": {\n                  \"padding\": \"20px 32px 0px\",\n                  \"textAlign\": \"left\"\n                },\n                \"align\": \"left\",\n                \"id\": \"headline-col\",\n                \"children\": [\n                  {\n                    \"kind\": \"Heading\",\n                    \"style\": {\n                      \"color\": \"#16181D\",\n                      \"fontFamily\": \"Inter, Helvetica, Arial, sans-serif\",\n                      \"fontSize\": \"26px\",\n                      \"fontWeight\": \"600\",\n                      \"letterSpacing\": \"-0.02em\",\n                      \"lineHeight\": \"32px\",\n                      \"textAlign\": \"left\",\n                      \"margin\": \"0\"\n                    },\n                    \"text\": \"Confirm your email\",\n                    \"as\": \"h1\",\n                    \"id\": \"headline\"\n                  }\n                ]\n              }\n            ]\n          },\n          {\n            \"kind\": \"Row\",\n            \"id\": \"content\",\n            \"children\": [\n              {\n                \"kind\": \"Column\",\n                \"style\": {\n                  \"padding\": \"12px 32px 12px\",\n                  \"textAlign\": \"left\"\n                },\n                \"align\": \"left\",\n                \"id\": \"content-col\",\n                \"children\": [\n                  {\n                    \"kind\": \"Text\",\n                    \"style\": {\n                      \"color\": \"#16181D\",\n                      \"fontFamily\": \"Inter, Helvetica, Arial, sans-serif\",\n                      \"fontSize\": \"17px\",\n                      \"lineHeight\": \"27px\",\n                      \"textAlign\": \"left\",\n                      \"margin\": \"0 0 20px\"\n                    },\n                    \"text\": \"Enter this code to finish signing in to {{productName}}. It expires in {{expiryMinutes}} minutes.\",\n                    \"id\": \"lede\"\n                  },\n                  {\n                    \"kind\": \"Row\",\n                    \"style\": {\n                      \"marginTop\": \"8px\",\n                      \"marginBottom\": \"24px\"\n                    },\n                    \"id\": \"code\",\n                    \"children\": [\n                      {\n                        \"kind\": \"Column\",\n                        \"style\": {\n                          \"backgroundColor\": \"#F6F5F1\",\n                          \"borderRadius\": \"10px\",\n                          \"padding\": \"22px 18px\",\n                          \"textAlign\": \"center\"\n                        },\n                        \"align\": \"center\",\n                        \"id\": \"code-cell\",\n                        \"children\": [\n                          {\n                            \"kind\": \"Text\",\n                            \"style\": {\n                              \"color\": \"#16181D\",\n                              \"fontFamily\": \"'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace\",\n                              \"fontSize\": \"32px\",\n                              \"fontWeight\": \"600\",\n                              \"letterSpacing\": \"0.32em\",\n                              \"lineHeight\": \"40px\",\n                              \"textAlign\": \"center\",\n                              \"margin\": \"0\"\n                            },\n                            \"text\": \"{{code}}\",\n                            \"id\": \"code-value\"\n                          }\n                        ]\n                      }\n                    ]\n                  },\n                  {\n                    \"kind\": \"Text\",\n                    \"style\": {\n                      \"color\": \"#62656C\",\n                      \"fontFamily\": \"Inter, Helvetica, Arial, sans-serif\",\n                      \"fontSize\": \"13px\",\n                      \"lineHeight\": \"20px\",\n                      \"textAlign\": \"left\",\n                      \"margin\": \"0 0 16px\"\n                    },\n                    \"text\": \"If you did not ask for this, nothing has happened yet and you can ignore this message, because the code is useless on its own.\",\n                    \"id\": \"ignore\"\n                  }\n                ]\n              }\n            ]\n          }\n        ]\n      },\n      {\n        \"kind\": \"Container\",\n        \"id\": \"footer\",\n        \"style\": {\n          \"width\": \"100%\",\n          \"maxWidth\": \"600px\"\n        },\n        \"children\": [\n          {\n            \"kind\": \"Row\",\n            \"id\": \"footer-row\",\n            \"children\": [\n              {\n                \"kind\": \"Column\",\n                \"style\": {\n                  \"padding\": \"24px 32px 0\",\n                  \"textAlign\": \"left\"\n                },\n                \"align\": \"left\",\n                \"id\": \"footer-col\",\n                \"children\": [\n                  {\n                    \"kind\": \"Text\",\n                    \"style\": {\n                      \"color\": \"#62656C\",\n                      \"fontFamily\": \"Inter, Helvetica, Arial, sans-serif\",\n                      \"fontSize\": \"12px\",\n                      \"lineHeight\": \"18px\",\n                      \"textAlign\": \"left\",\n                      \"margin\": \"0\"\n                    },\n                    \"text\": \"{{footerNote}}\",\n                    \"id\": \"footer-note\"\n                  }\n                ]\n              }\n            ]\n          }\n        ]\n      }\n    ]\n  },\n  \"defaults\": {\n    \"expiryMinutes\": \"10\",\n    \"footerNote\": \"You are receiving this because somebody asked to sign in.\"\n  },\n  \"html\": \"<!DOCTYPE html PUBLIC \\\"-//W3C//DTD XHTML 1.0 Transitional//EN\\\" \\\"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\\\"><html dir=\\\"ltr\\\" lang=\\\"en\\\"><head><meta content=\\\"text/html; charset=UTF-8\\\" http-equiv=\\\"Content-Type\\\"/><meta name=\\\"x-apple-disable-message-reformatting\\\"/></head><body style=\\\"background-color:#F2F1ED\\\"><div style=\\\"display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0\\\" data-skip-in-text=\\\"true\\\">Your {{productName}} verification code<div> ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿</div></div><table align=\\\"center\\\" width=\\\"100%\\\" border=\\\"0\\\" cellPadding=\\\"0\\\" cellSpacing=\\\"0\\\" role=\\\"presentation\\\" style=\\\"background-color:#F2F1ED;padding:40px 12px 48px;color:#3F434A;font-family:Inter, Helvetica, Arial, sans-serif;font-size:15px;line-height:24px\\\"><tbody><tr><td><table align=\\\"center\\\" width=\\\"100%\\\" border=\\\"0\\\" cellPadding=\\\"0\\\" cellSpacing=\\\"0\\\" role=\\\"presentation\\\" style=\\\"max-width:600px;width:100%;background-color:#FFFFFF;border-collapse:separate;border:1px solid #E4E2DC;border-radius:14px\\\"><tbody><tr style=\\\"width:100%\\\"><td><table align=\\\"center\\\" width=\\\"100%\\\" border=\\\"0\\\" cellPadding=\\\"0\\\" cellSpacing=\\\"0\\\" role=\\\"presentation\\\"><tbody style=\\\"width:100%\\\"><tr style=\\\"width:100%\\\"><td align=\\\"left\\\" data-id=\\\"__react-email-column\\\" style=\\\"padding:20px 32px 0px;text-align:left\\\"><h1 style=\\\"font-family:Inter, Helvetica, Arial, sans-serif;color:#16181D;font-size:26px;font-weight:600;letter-spacing:-0.02em;line-height:32px;text-align:left;margin:0\\\">Confirm your email</h1></td></tr></tbody></table><table align=\\\"center\\\" width=\\\"100%\\\" border=\\\"0\\\" cellPadding=\\\"0\\\" cellSpacing=\\\"0\\\" role=\\\"presentation\\\"><tbody style=\\\"width:100%\\\"><tr style=\\\"width:100%\\\"><td align=\\\"left\\\" data-id=\\\"__react-email-column\\\" style=\\\"padding:12px 32px 12px;text-align:left\\\"><p style=\\\"font-size:17px;line-height:27px;font-family:Inter, Helvetica, Arial, sans-serif;color:#16181D;text-align:left;margin:0 0 20px;margin-top:0;margin-right:0;margin-bottom:20px;margin-left:0\\\">Enter this code to finish signing in to {{productName}}. It expires in 10 minutes.</p><table align=\\\"center\\\" width=\\\"100%\\\" border=\\\"0\\\" cellPadding=\\\"0\\\" cellSpacing=\\\"0\\\" role=\\\"presentation\\\" style=\\\"margin-top:8px;margin-bottom:24px\\\"><tbody style=\\\"width:100%\\\"><tr style=\\\"width:100%\\\"><td align=\\\"center\\\" data-id=\\\"__react-email-column\\\" style=\\\"background-color:#F6F5F1;border-radius:10px;padding:22px 18px;text-align:center\\\"><p style=\\\"font-size:32px;line-height:40px;font-family:&#x27;SFMono-Regular&#x27;, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace;color:#16181D;font-weight:600;letter-spacing:0.32em;text-align:center;margin:0;margin-top:0;margin-bottom:0;margin-left:0;margin-right:0\\\">{{code}}</p></td></tr></tbody></table><p style=\\\"font-size:13px;line-height:20px;font-family:Inter, Helvetica, Arial, sans-serif;color:#62656C;text-align:left;margin:0 0 16px;margin-top:0;margin-right:0;margin-bottom:16px;margin-left:0\\\">If you did not ask for this, nothing has happened yet and you can ignore this message, because the code is useless on its own.</p></td></tr></tbody></table></td></tr></tbody></table><table align=\\\"center\\\" width=\\\"100%\\\" border=\\\"0\\\" cellPadding=\\\"0\\\" cellSpacing=\\\"0\\\" role=\\\"presentation\\\" style=\\\"max-width:600px;width:100%\\\"><tbody><tr style=\\\"width:100%\\\"><td><table align=\\\"center\\\" width=\\\"100%\\\" border=\\\"0\\\" cellPadding=\\\"0\\\" cellSpacing=\\\"0\\\" role=\\\"presentation\\\"><tbody style=\\\"width:100%\\\"><tr style=\\\"width:100%\\\"><td align=\\\"left\\\" data-id=\\\"__react-email-column\\\" style=\\\"padding:24px 32px 0;text-align:left\\\"><p style=\\\"font-size:12px;line-height:18px;font-family:Inter, Helvetica, Arial, sans-serif;color:#62656C;text-align:left;margin:0;margin-top:0;margin-bottom:0;margin-left:0;margin-right:0\\\">You are receiving this because somebody asked to sign in.</p></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table></body></html>\",\n  \"text\": \"Confirm your email\\n\\nEnter this code to finish signing in to {{productName}}. It expires in 10 minutes.\\n\\n{{code}}\\n\\nIf you did not ask for this, nothing has happened yet and you can ignore this message, because the code is useless on its own.\\n\\nYou are receiving this because somebody asked to sign in.\"\n}"
+        "response": "{\n  \"object\": \"template_starter\",\n  \"id\": \"verify-code\",\n  \"name\": \"Verification code\",\n  \"description\": \"A one-time code, set large enough to read off a second screen.\",\n  \"category\": \"account\",\n  \"subject\": \"Your {{productName}} verification code\",\n  \"styles\": [\n    \"minimal\",\n    \"modern\",\n    \"bold\",\n    \"classic\",\n    \"dark\",\n    \"soft\"\n  ],\n  \"defaultStyle\": \"minimal\",\n  \"variables\": [\n    {\n      \"name\": \"productName\",\n      \"label\": \"Product name\",\n      \"kind\": \"text\",\n      \"default\": null\n    },\n    {\n      \"name\": \"code\",\n      \"label\": \"The code\",\n      \"kind\": \"text\",\n      \"default\": null\n    },\n    {\n      \"name\": \"expiryMinutes\",\n      \"label\": \"Expires in (minutes)\",\n      \"kind\": \"text\",\n      \"default\": \"10\"\n    },\n    {\n      \"name\": \"footerNote\",\n      \"label\": \"Footer note\",\n      \"kind\": \"text\",\n      \"default\": \"You are receiving this because somebody asked to sign in.\"\n    }\n  ],\n  \"style\": \"modern\",\n  \"design\": {\n    \"preview\": \"Your {{productName}} verification code\",\n    \"style\": {\n      \"backgroundColor\": \"#F2F1ED\",\n      \"padding\": \"40px 12px 48px\",\n      \"color\": \"#3F434A\",\n      \"fontFamily\": \"Inter, Helvetica, Arial, sans-serif\",\n      \"fontSize\": \"15px\",\n      \"lineHeight\": \"24px\"\n    },\n    \"dark\": {\n      \"color\": \"#C4C7CC\",\n      \"backgroundColor\": \"#121210\"\n    },\n    \"body\": [\n      {\n        \"kind\": \"Container\",\n        \"id\": \"card\",\n        \"style\": {\n          \"width\": \"100%\",\n          \"maxWidth\": \"600px\",\n          \"backgroundColor\": \"#FFFFFF\",\n          \"borderCollapse\": \"separate\",\n          \"border\": \"1px solid #E4E2DC\",\n          \"borderRadius\": \"14px\"\n        },\n        \"dark\": {\n          \"backgroundColor\": \"#1C1C1A\",\n          \"borderColor\": \"#2F2E2B\"\n        },\n        \"children\": [\n          {\n            \"kind\": \"Row\",\n            \"id\": \"headline-row\",\n            \"children\": [\n              {\n                \"kind\": \"Column\",\n                \"style\": {\n                  \"padding\": \"20px 32px 0px\",\n                  \"textAlign\": \"left\"\n                },\n                \"align\": \"left\",\n                \"id\": \"headline-col\",\n                \"children\": [\n                  {\n                    \"kind\": \"Heading\",\n                    \"style\": {\n                      \"color\": \"#16181D\",\n                      \"fontFamily\": \"Inter, Helvetica, Arial, sans-serif\",\n                      \"fontSize\": \"26px\",\n                      \"fontWeight\": \"600\",\n                      \"letterSpacing\": \"-0.02em\",\n                      \"lineHeight\": \"32px\",\n                      \"textAlign\": \"left\",\n                      \"margin\": \"0\"\n                    },\n                    \"dark\": {\n                      \"color\": \"#F1F2F4\"\n                    },\n                    \"text\": \"Confirm your email\",\n                    \"as\": \"h1\",\n                    \"id\": \"headline\"\n                  }\n                ]\n              }\n            ]\n          },\n          {\n            \"kind\": \"Row\",\n            \"id\": \"content\",\n            \"children\": [\n              {\n                \"kind\": \"Column\",\n                \"style\": {\n                  \"padding\": \"12px 32px 12px\",\n                  \"textAlign\": \"left\"\n                },\n                \"align\": \"left\",\n                \"id\": \"content-col\",\n                \"children\": [\n                  {\n                    \"kind\": \"Text\",\n                    \"style\": {\n                      \"color\": \"#16181D\",\n                      \"fontFamily\": \"Inter, Helvetica, Arial, sans-serif\",\n                      \"fontSize\": \"17px\",\n                      \"lineHeight\": \"27px\",\n                      \"textAlign\": \"left\",\n                      \"margin\": \"0 0 20px\"\n                    },\n                    \"dark\": {\n                      \"color\": \"#F1F2F4\"\n                    },\n                    \"text\": \"Enter this code to finish signing in to {{productName}}. It expires in {{expiryMinutes}} minutes.\",\n                    \"id\": \"lede\"\n                  },\n                  {\n                    \"kind\": \"Row\",\n                    \"style\": {\n                      \"marginTop\": \"8px\",\n                      \"marginBottom\": \"24px\"\n                    },\n                    \"id\": \"code\",\n                    \"children\": [\n                      {\n                        \"kind\": \"Column\",\n                        \"style\": {\n                          \"backgroundColor\": \"#F6F5F1\",\n                          \"borderRadius\": \"10px\",\n                          \"padding\": \"22px 18px\",\n                          \"textAlign\": \"center\"\n                        },\n                        \"align\": \"center\",\n                        \"dark\": {\n                          \"backgroundColor\": \"#252523\"\n                        },\n                        \"id\": \"code-cell\",\n                        \"children\": [\n                          {\n                            \"kind\": \"Text\",\n                            \"style\": {\n                              \"color\": \"#16181D\",\n                              \"fontFamily\": \"'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace\",\n                              \"fontSize\": \"32px\",\n                              \"fontWeight\": \"600\",\n                              \"letterSpacing\": \"0.32em\",\n                              \"lineHeight\": \"40px\",\n                              \"textAlign\": \"center\",\n                              \"margin\": \"0\"\n                            },\n                            \"dark\": {\n                              \"color\": \"#F1F2F4\"\n                            },\n                            \"text\": \"{{code}}\",\n                            \"id\": \"code-value\"\n                          }\n                        ]\n                      }\n                    ]\n                  },\n                  {\n                    \"kind\": \"Text\",\n                    \"style\": {\n                      \"color\": \"#62656C\",\n                      \"fontFamily\": \"Inter, Helvetica, Arial, sans-serif\",\n                      \"fontSize\": \"13px\",\n                      \"lineHeight\": \"20px\",\n                      \"textAlign\": \"left\",\n                      \"margin\": \"0 0 16px\"\n                    },\n                    \"dark\": {\n                      \"color\": \"#9B9EA5\"\n                    },\n                    \"text\": \"If you did not ask for this, nothing has happened yet and you can ignore this message, because the code is useless on its own.\",\n                    \"id\": \"ignore\"\n                  }\n                ]\n              }\n            ]\n          }\n        ]\n      },\n      {\n        \"kind\": \"Container\",\n        \"id\": \"footer\",\n        \"style\": {\n          \"width\": \"100%\",\n          \"maxWidth\": \"600px\"\n        },\n        \"children\": [\n          {\n            \"kind\": \"Row\",\n            \"id\": \"footer-row\",\n            \"children\": [\n              {\n                \"kind\": \"Column\",\n                \"style\": {\n                  \"padding\": \"24px 32px 0\",\n                  \"textAlign\": \"left\"\n                },\n                \"align\": \"left\",\n                \"id\": \"footer-col\",\n                \"children\": [\n                  {\n                    \"kind\": \"Text\",\n                    \"style\": {\n                      \"color\": \"#62656C\",\n                      \"fontFamily\": \"Inter, Helvetica, Arial, sans-serif\",\n                      \"fontSize\": \"12px\",\n                      \"lineHeight\": \"18px\",\n                      \"textAlign\": \"left\",\n                      \"margin\": \"0\"\n                    },\n                    \"dark\": {\n                      \"color\": \"#9B9EA5\"\n                    },\n                    \"text\": \"{{footerNote}}\",\n                    \"id\": \"footer-note\"\n                  }\n                ]\n              }\n            ]\n          }\n        ]\n      }\n    ]\n  },\n  \"defaults\": {\n    \"expiryMinutes\": \"10\",\n    \"footerNote\": \"You are receiving this because somebody asked to sign in.\"\n  },\n  \"html\": \"<!DOCTYPE html PUBLIC \\\"-//W3C//DTD XHTML 1.0 Transitional//EN\\\" \\\"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\\\"><html dir=\\\"ltr\\\" lang=\\\"en\\\"><head><meta content=\\\"text/html; charset=UTF-8\\\" http-equiv=\\\"Content-Type\\\"/><meta name=\\\"x-apple-disable-message-reformatting\\\"/><meta name=\\\"color-scheme\\\" content=\\\"light dark\\\"/><meta name=\\\"supported-color-schemes\\\" content=\\\"light dark\\\"/><style>@media (prefers-color-scheme: dark){.r-body{background-color:#121210!important}.r-page{color:#C4C7CC!important;background-color:#121210!important}.r-card{background-color:#1C1C1A!important;border-color:#2F2E2B!important}.r-headline{color:#F1F2F4!important}.r-lede{color:#F1F2F4!important}.r-code-cell{background-color:#252523!important}.r-code-value{color:#F1F2F4!important}.r-ignore{color:#9B9EA5!important}.r-footer-note{color:#9B9EA5!important}}</style></head><body class=\\\"r-body\\\" style=\\\"background-color:#F2F1ED\\\"><div style=\\\"display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0\\\" data-skip-in-text=\\\"true\\\">Your {{productName}} verification code<div> ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿</div></div><table align=\\\"center\\\" width=\\\"100%\\\" border=\\\"0\\\" cellPadding=\\\"0\\\" cellSpacing=\\\"0\\\" role=\\\"presentation\\\" class=\\\"r-page\\\" style=\\\"background-color:#F2F1ED;padding:40px 12px 48px;color:#3F434A;font-family:Inter, Helvetica, Arial, sans-serif;font-size:15px;line-height:24px\\\"><tbody><tr><td><table align=\\\"center\\\" width=\\\"100%\\\" class=\\\"r-card\\\" border=\\\"0\\\" cellPadding=\\\"0\\\" cellSpacing=\\\"0\\\" role=\\\"presentation\\\" style=\\\"max-width:600px;width:100%;background-color:#FFFFFF;border-collapse:separate;border:1px solid #E4E2DC;border-radius:14px\\\"><tbody><tr style=\\\"width:100%\\\"><td><table align=\\\"center\\\" width=\\\"100%\\\" border=\\\"0\\\" cellPadding=\\\"0\\\" cellSpacing=\\\"0\\\" role=\\\"presentation\\\"><tbody style=\\\"width:100%\\\"><tr style=\\\"width:100%\\\"><td align=\\\"left\\\" data-id=\\\"__react-email-column\\\" style=\\\"padding:20px 32px 0px;text-align:left\\\"><h1 class=\\\"r-headline\\\" style=\\\"font-family:Inter, Helvetica, Arial, sans-serif;color:#16181D;font-size:26px;font-weight:600;letter-spacing:-0.02em;line-height:32px;text-align:left;margin:0\\\">Confirm your email</h1></td></tr></tbody></table><table align=\\\"center\\\" width=\\\"100%\\\" border=\\\"0\\\" cellPadding=\\\"0\\\" cellSpacing=\\\"0\\\" role=\\\"presentation\\\"><tbody style=\\\"width:100%\\\"><tr style=\\\"width:100%\\\"><td align=\\\"left\\\" data-id=\\\"__react-email-column\\\" style=\\\"padding:12px 32px 12px;text-align:left\\\"><p class=\\\"r-lede\\\" style=\\\"font-size:17px;line-height:27px;font-family:Inter, Helvetica, Arial, sans-serif;color:#16181D;text-align:left;margin:0 0 20px;margin-top:0;margin-right:0;margin-bottom:20px;margin-left:0\\\">Enter this code to finish signing in to {{productName}}. It expires in 10 minutes.</p><table align=\\\"center\\\" width=\\\"100%\\\" border=\\\"0\\\" cellPadding=\\\"0\\\" cellSpacing=\\\"0\\\" role=\\\"presentation\\\" style=\\\"margin-top:8px;margin-bottom:24px\\\"><tbody style=\\\"width:100%\\\"><tr style=\\\"width:100%\\\"><td align=\\\"center\\\" class=\\\"r-code-cell\\\" data-id=\\\"__react-email-column\\\" style=\\\"background-color:#F6F5F1;border-radius:10px;padding:22px 18px;text-align:center\\\"><p class=\\\"r-code-value\\\" style=\\\"font-size:32px;line-height:40px;font-family:&#x27;SFMono-Regular&#x27;, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace;color:#16181D;font-weight:600;letter-spacing:0.32em;text-align:center;margin:0;margin-top:0;margin-bottom:0;margin-left:0;margin-right:0\\\">{{code}}</p></td></tr></tbody></table><p class=\\\"r-ignore\\\" style=\\\"font-size:13px;line-height:20px;font-family:Inter, Helvetica, Arial, sans-serif;color:#62656C;text-align:left;margin:0 0 16px;margin-top:0;margin-right:0;margin-bottom:16px;margin-left:0\\\">If you did not ask for this, nothing has happened yet and you can ignore this message, because the code is useless on its own.</p></td></tr></tbody></table></td></tr></tbody></table><table align=\\\"center\\\" width=\\\"100%\\\" border=\\\"0\\\" cellPadding=\\\"0\\\" cellSpacing=\\\"0\\\" role=\\\"presentation\\\" style=\\\"max-width:600px;width:100%\\\"><tbody><tr style=\\\"width:100%\\\"><td><table align=\\\"center\\\" width=\\\"100%\\\" border=\\\"0\\\" cellPadding=\\\"0\\\" cellSpacing=\\\"0\\\" role=\\\"presentation\\\"><tbody style=\\\"width:100%\\\"><tr style=\\\"width:100%\\\"><td align=\\\"left\\\" data-id=\\\"__react-email-column\\\" style=\\\"padding:24px 32px 0;text-align:left\\\"><p class=\\\"r-footer-note\\\" style=\\\"font-size:12px;line-height:18px;font-family:Inter, Helvetica, Arial, sans-serif;color:#62656C;text-align:left;margin:0;margin-top:0;margin-bottom:0;margin-left:0;margin-right:0\\\">You are receiving this because somebody asked to sign in.</p></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table></body></html>\",\n  \"text\": \"Confirm your email\\n\\nEnter this code to finish signing in to {{productName}}. It expires in 10 minutes.\\n\\n{{code}}\\n\\nIf you did not ask for this, nothing has happened yet and you can ignore this message, because the code is useless on its own.\\n\\nYou are receiving this because somebody asked to sign in.\"\n}"
       }
     }
   ],
@@ -10581,6 +10896,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/images\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"url\": \"https://cdn.example.com/logo.png\"\n}'",
         "sdk": "await opensend.images.add({\n  url: 'https://cdn.example.com/logo.png',\n})",
+        "python": "opensend.images.add({\n    \"url\": \"https://cdn.example.com/logo.png\",\n})",
+        "ruby": "opensend.images.add(url: \"https://cdn.example.com/logo.png\")",
         "cli": "opensend images add --url https://cdn.example.com/logo.png",
         "mcp": "{\n  \"name\": \"images_add\",\n  \"arguments\": {\n    \"url\": \"https://cdn.example.com/logo.png\"\n  }\n}",
         "response": "{\n  \"object\": \"image\",\n  \"id\": \"img_366370f5fd51b418111aa30a\",\n  \"url\": \"https://api.opensend.sh/v1/files/img_366370f5fd51b418111aa30a.png\",\n  \"source\": \"https://cdn.example.com/logo.png\",\n  \"origin\": \"address\",\n  \"status\": \"ready\",\n  \"type\": \"image/png\",\n  \"size\": 70,\n  \"reason\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -10714,6 +11031,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/images/upload\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"name\": \"logo.png\",\n  \"content\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\"\n}'",
         "sdk": "await opensend.images.upload({\n  name: 'logo.png',\n  content: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',\n})",
+        "python": "opensend.images.upload({\n    \"name\": \"logo.png\",\n    \"content\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\",\n})",
+        "ruby": "opensend.images.upload(\n  name: \"logo.png\",\n  content: \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\",\n)",
         "cli": "opensend images upload \\\n  --name logo.png \\\n  --content iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
         "mcp": "{\n  \"name\": \"images_upload\",\n  \"arguments\": {\n    \"name\": \"logo.png\",\n    \"content\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\"\n  }\n}",
         "response": "{\n  \"object\": \"image\",\n  \"id\": \"img_261f571bfbf7fc13ed2a7294\",\n  \"url\": \"https://api.opensend.sh/v1/files/img_261f571bfbf7fc13ed2a7294.png\",\n  \"source\": \"logo.png\",\n  \"origin\": \"upload\",\n  \"status\": \"ready\",\n  \"type\": \"image/png\",\n  \"size\": 70,\n  \"reason\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -10911,6 +11230,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/images?status=ready\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.images.list({\n  status: 'ready',\n})",
+        "python": "opensend.images.list({\n    \"status\": \"ready\",\n})",
+        "ruby": "opensend.images.list(status: \"ready\")",
         "cli": "opensend images list --status ready",
         "mcp": "{\n  \"name\": \"images_list\",\n  \"arguments\": {\n    \"status\": \"ready\"\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"image\",\n      \"id\": \"img_366370f5fd51b418111aa30a\",\n      \"url\": \"https://api.opensend.sh/v1/files/img_366370f5fd51b418111aa30a.png\",\n      \"source\": \"https://cdn.example.com/logo.png\",\n      \"origin\": \"address\",\n      \"status\": \"ready\",\n      \"type\": \"image/png\",\n      \"size\": 70,\n      \"reason\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n      \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
@@ -11037,6 +11358,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/images/img_366370f5fd51b418111aa30a\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.images.get('img_366370f5fd51b418111aa30a')",
+        "python": "opensend.images.get(\"img_366370f5fd51b418111aa30a\")",
+        "ruby": "opensend.images.get(\"img_366370f5fd51b418111aa30a\")",
         "cli": "opensend images get img_366370f5fd51b418111aa30a",
         "mcp": "{\n  \"name\": \"images_get\",\n  \"arguments\": {\n    \"id\": \"img_366370f5fd51b418111aa30a\"\n  }\n}",
         "response": "{\n  \"object\": \"image\",\n  \"id\": \"img_366370f5fd51b418111aa30a\",\n  \"url\": \"https://api.opensend.sh/v1/files/img_366370f5fd51b418111aa30a.png\",\n  \"source\": \"https://cdn.example.com/logo.png\",\n  \"origin\": \"address\",\n  \"status\": \"ready\",\n  \"type\": \"image/png\",\n  \"size\": 70,\n  \"reason\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -11080,6 +11403,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "audience",
             "template",
             "template_version",
+            "automation_version",
             "template_starter",
             "automation",
             "metrics",
@@ -11108,7 +11432,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "topic",
             "contact_property",
             "image",
-            "server"
+            "server",
+            "statistics"
           ]
         },
         {
@@ -11129,6 +11454,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/images/img_366370f5fd51b418111aa30a\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.images.remove('img_366370f5fd51b418111aa30a')",
+        "python": "opensend.images.remove(\"img_366370f5fd51b418111aa30a\")",
+        "ruby": "opensend.images.remove(\"img_366370f5fd51b418111aa30a\")",
         "cli": "opensend images remove img_366370f5fd51b418111aa30a --yes",
         "mcp": "{\n  \"name\": \"images_remove\",\n  \"arguments\": {\n    \"id\": \"img_366370f5fd51b418111aa30a\"\n  }\n}",
         "response": "{\n  \"object\": \"image\",\n  \"id\": \"img_366370f5fd51b418111aa30a\",\n  \"deleted\": true\n}"
@@ -11149,7 +11476,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "broadcasts",
-      "description": "Creates a draft broadcast for one audience. Nothing is sent until you send it.",
+      "description": "Creates a draft broadcast for one audience, written as `html`, built from blocks with `design`, or begun from a ready-made template with `starter`. Nothing is sent until you send it.",
       "input": [
         {
           "path": "name",
@@ -11521,6 +11848,29 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "boolean",
           "required": false,
           "description": "`true` puts the columns of a `Row` under each other on a phone. Only a `Row` takes it."
+        },
+        {
+          "path": "starter",
+          "depth": 0,
+          "type": "string",
+          "required": false,
+          "description": "The id of a ready-made template to start from, such as `announcement`, in place of `design`, `html` and `text`. `templates.starters` lists them. The broadcast gets its blocks, and its subject when you give none. A broadcast holds no defaults, so the variables of the starter are written out: each becomes its default, or its label when it has none, and a link or a picture with no default gets an example address to replace. The names a broadcast fills for each contact stay variables: `first_name`, `last_name`, `email`, `unsubscribe_url` and the keys of your contact properties.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "style",
+          "depth": 0,
+          "type": "string",
+          "required": false,
+          "description": "The look the starter is drawn in: `minimal`, `modern`, `bold`, `classic`, `dark` or `soft`. Without it, the default style of the starter. It goes with `starter` only.",
+          "values": [
+            "minimal",
+            "modern",
+            "bold",
+            "classic",
+            "dark",
+            "soft"
+          ]
         }
       ],
       "output": [
@@ -11957,6 +12307,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/broadcasts\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"name\": \"December product update\",\n  \"audienceId\": \"aud_01\",\n  \"subject\": \"What is new\"\n}'",
         "sdk": "await opensend.broadcasts.create({\n  name: 'December product update',\n  audienceId: 'aud_01',\n  subject: 'What is new',\n})",
+        "python": "opensend.broadcasts.create({\n    \"name\": \"December product update\",\n    \"audienceId\": \"aud_01\",\n    \"subject\": \"What is new\",\n})",
+        "ruby": "opensend.broadcasts.create(\n  name: \"December product update\",\n  audienceId: \"aud_01\",\n  subject: \"What is new\",\n)",
         "cli": "opensend broadcasts create \\\n  --name 'December product update' \\\n  --audience-id aud_01 \\\n  --subject 'What is new'",
         "mcp": "{\n  \"name\": \"broadcasts_create\",\n  \"arguments\": {\n    \"name\": \"December product update\",\n    \"audienceId\": \"aud_01\",\n    \"subject\": \"What is new\"\n  }\n}",
         "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_07\",\n  \"name\": \"December product update\",\n  \"subject\": \"What is new\",\n  \"audienceId\": \"aud_01\",\n  \"audienceName\": \"Newsletter\",\n  \"topicId\": null,\n  \"status\": \"draft\",\n  \"scheduledAt\": null,\n  \"sentAt\": null,\n  \"recipients\": 12105,\n  \"delivered\": 0,\n  \"failed\": 0,\n  \"from\": \"\",\n  \"replyTo\": \"\",\n  \"html\": null,\n  \"text\": null,\n  \"design\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -12791,6 +13143,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X PATCH \"$OPENSEND_API_URL/v1/broadcasts/bc_05\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"subject\": \"What is new in December\"\n}'",
         "sdk": "await opensend.broadcasts.update('bc_05', {\n  subject: 'What is new in December',\n})",
+        "python": "opensend.broadcasts.update(\"bc_05\", {\n    \"subject\": \"What is new in December\",\n})",
+        "ruby": "opensend.broadcasts.update(\"bc_05\", subject: \"What is new in December\")",
         "cli": "opensend broadcasts update bc_05 --subject 'What is new in December'",
         "mcp": "{\n  \"name\": \"broadcasts_update\",\n  \"arguments\": {\n    \"id\": \"bc_05\",\n    \"subject\": \"What is new in December\"\n  }\n}",
         "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_05\",\n  \"name\": \"Holiday support hours\",\n  \"subject\": \"What is new in December\",\n  \"audienceId\": \"aud_02\",\n  \"audienceName\": \"Product updates\",\n  \"topicId\": null,\n  \"status\": \"draft\",\n  \"scheduledAt\": null,\n  \"sentAt\": null,\n  \"recipients\": 3845,\n  \"delivered\": 0,\n  \"failed\": 0,\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"html\": null,\n  \"text\": \"Hello {{first_name}}, here is what is new.\",\n  \"design\": null,\n  \"createdAt\": \"2026-11-26T09:30:00.000Z\"\n}"
@@ -13261,6 +13615,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/broadcasts/bc_05/send\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'",
         "sdk": "await opensend.broadcasts.send('bc_05')",
+        "python": "opensend.broadcasts.send(\"bc_05\")",
+        "ruby": "opensend.broadcasts.send(\"bc_05\")",
         "cli": "opensend broadcasts send bc_05",
         "mcp": "{\n  \"name\": \"broadcasts_send\",\n  \"arguments\": {\n    \"id\": \"bc_05\"\n  }\n}",
         "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_05\",\n  \"name\": \"Holiday support hours\",\n  \"subject\": \"Our support hours over the holidays\",\n  \"audienceId\": \"aud_02\",\n  \"audienceName\": \"Product updates\",\n  \"topicId\": null,\n  \"status\": \"sent\",\n  \"scheduledAt\": \"2026-11-27T09:30:00.000Z\",\n  \"sentAt\": \"2026-11-27T09:30:00.000Z\",\n  \"recipients\": 3845,\n  \"delivered\": 0,\n  \"failed\": 0,\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"html\": null,\n  \"text\": \"Hello {{first_name}}, here is what is new.\",\n  \"design\": null,\n  \"createdAt\": \"2026-11-26T09:30:00.000Z\"\n}"
@@ -13391,6 +13747,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "string | null",
           "required": true,
           "description": "The address replies go to, or `null`."
+        },
+        {
+          "path": "topicId",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "The id of the topic it was sent on, or `null`. On a topic, `to`, `cc` and `bcc` hold the addresses that get it, or everyone you named when the email is `failed` because nobody in `to` does."
         },
         {
           "path": "scheduledAt",
@@ -13542,9 +13905,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/broadcasts/bc_05/test\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"to\": \"you@example.com\"\n}'",
         "sdk": "await opensend.broadcasts.test('bc_05', {\n  to: 'you@example.com',\n})",
+        "python": "opensend.broadcasts.test(\"bc_05\", {\n    \"to\": \"you@example.com\",\n})",
+        "ruby": "opensend.broadcasts.test(\"bc_05\", to: \"you@example.com\")",
         "cli": "opensend broadcasts test bc_05 --to you@example.com",
         "mcp": "{\n  \"name\": \"broadcasts_test\",\n  \"arguments\": {\n    \"id\": \"bc_05\",\n    \"to\": \"you@example.com\"\n  }\n}",
-        "response": "{\n  \"object\": \"email\",\n  \"id\": \"em_10\",\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"to\": [\n    \"you@example.com\"\n  ],\n  \"subject\": \"[Test] Our support hours over the holidays\",\n  \"status\": \"queued\",\n  \"mode\": \"live\",\n  \"domain\": \"mail.example.com\",\n  \"cc\": [],\n  \"bcc\": [],\n  \"replyTo\": null,\n  \"scheduledAt\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"html\": null,\n  \"text\": \"Hello , here is what is new.\",\n  \"headers\": {},\n  \"tags\": {},\n  \"attachments\": [],\n  \"templateId\": null,\n  \"automation\": null,\n  \"events\": [\n    {\n      \"type\": \"queued\",\n      \"at\": \"2026-11-27T09:30:00.000Z\",\n      \"detail\": \"Accepted by the API and queued.\"\n    }\n  ]\n}"
+        "response": "{\n  \"object\": \"email\",\n  \"id\": \"em_10\",\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"to\": [\n    \"you@example.com\"\n  ],\n  \"subject\": \"[Test] Our support hours over the holidays\",\n  \"status\": \"queued\",\n  \"mode\": \"live\",\n  \"domain\": \"mail.example.com\",\n  \"cc\": [],\n  \"bcc\": [],\n  \"replyTo\": null,\n  \"topicId\": null,\n  \"scheduledAt\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"html\": null,\n  \"text\": \"Hello , here is what is new.\",\n  \"headers\": {},\n  \"tags\": {},\n  \"attachments\": [],\n  \"templateId\": null,\n  \"automation\": null,\n  \"events\": [\n    {\n      \"type\": \"queued\",\n      \"at\": \"2026-11-27T09:30:00.000Z\",\n      \"detail\": \"Accepted by the API and queued.\"\n    }\n  ]\n}"
       }
     },
     {
@@ -14013,6 +14378,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/broadcasts/bc_04/duplicate\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'",
         "sdk": "await opensend.broadcasts.duplicate('bc_04')",
+        "python": "opensend.broadcasts.duplicate(\"bc_04\")",
+        "ruby": "opensend.broadcasts.duplicate(\"bc_04\")",
         "cli": "opensend broadcasts duplicate bc_04",
         "mcp": "{\n  \"name\": \"broadcasts_duplicate\",\n  \"arguments\": {\n    \"id\": \"bc_04\"\n  }\n}",
         "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_07\",\n  \"name\": \"November product update (copy)\",\n  \"subject\": \"What shipped in November\",\n  \"audienceId\": \"aud_02\",\n  \"audienceName\": \"Product updates\",\n  \"topicId\": null,\n  \"status\": \"draft\",\n  \"scheduledAt\": null,\n  \"sentAt\": null,\n  \"recipients\": 3845,\n  \"delivered\": 0,\n  \"failed\": 0,\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"html\": null,\n  \"text\": \"Hello {{first_name}}, here is what is new.\",\n  \"design\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -14476,6 +14843,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/broadcasts/bc_04\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.broadcasts.get('bc_04')",
+        "python": "opensend.broadcasts.get(\"bc_04\")",
+        "ruby": "opensend.broadcasts.get(\"bc_04\")",
         "cli": "opensend broadcasts get bc_04",
         "mcp": "{\n  \"name\": \"broadcasts_get\",\n  \"arguments\": {\n    \"id\": \"bc_04\"\n  }\n}",
         "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_04\",\n  \"name\": \"November product update\",\n  \"subject\": \"What shipped in November\",\n  \"audienceId\": \"aud_02\",\n  \"audienceName\": \"Product updates\",\n  \"topicId\": null,\n  \"status\": \"sent\",\n  \"scheduledAt\": \"2026-11-25T09:30:00.000Z\",\n  \"sentAt\": \"2026-11-25T09:30:00.000Z\",\n  \"recipients\": 3790,\n  \"delivered\": 3756,\n  \"failed\": 0,\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"html\": null,\n  \"text\": \"Hello {{first_name}}, here is what is new.\",\n  \"design\": null,\n  \"createdAt\": \"2026-11-24T09:30:00.000Z\"\n}"
@@ -15019,6 +15388,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/broadcasts?status=scheduled\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.broadcasts.list({\n  status: 'scheduled',\n})",
+        "python": "opensend.broadcasts.list({\n    \"status\": \"scheduled\",\n})",
+        "ruby": "opensend.broadcasts.list(status: \"scheduled\")",
         "cli": "opensend broadcasts list --status scheduled",
         "mcp": "{\n  \"name\": \"broadcasts_list\",\n  \"arguments\": {\n    \"status\": \"scheduled\"\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"broadcast\",\n      \"id\": \"bc_06\",\n      \"name\": \"Winter sale early access\",\n      \"subject\": \"Early access starts tomorrow\",\n      \"audienceId\": \"aud_01\",\n      \"audienceName\": \"Newsletter\",\n      \"topicId\": null,\n      \"status\": \"scheduled\",\n      \"scheduledAt\": \"2026-11-28T09:30:00.000Z\",\n      \"sentAt\": null,\n      \"recipients\": 12104,\n      \"delivered\": 0,\n      \"failed\": 0,\n      \"from\": \"Acme <news@mail.example.com>\",\n      \"replyTo\": \"\",\n      \"html\": null,\n      \"text\": \"Hello {{first_name}}, here is what is new.\",\n      \"design\": null,\n      \"createdAt\": \"2026-11-27T08:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
@@ -15062,6 +15433,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "audience",
             "template",
             "template_version",
+            "automation_version",
             "template_starter",
             "automation",
             "metrics",
@@ -15090,7 +15462,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "topic",
             "contact_property",
             "image",
-            "server"
+            "server",
+            "statistics"
           ]
         },
         {
@@ -15111,6 +15484,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/broadcasts/bc_05\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.broadcasts.remove('bc_05')",
+        "python": "opensend.broadcasts.remove(\"bc_05\")",
+        "ruby": "opensend.broadcasts.remove(\"bc_05\")",
         "cli": "opensend broadcasts remove bc_05 --yes",
         "mcp": "{\n  \"name\": \"broadcasts_remove\",\n  \"arguments\": {\n    \"id\": \"bc_05\"\n  }\n}",
         "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_05\",\n  \"deleted\": true\n}"
@@ -15196,6 +15571,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/audiences\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"name\": \"Beta testers\"\n}'",
         "sdk": "await opensend.audiences.create({\n  name: 'Beta testers',\n})",
+        "python": "opensend.audiences.create({\n    \"name\": \"Beta testers\",\n})",
+        "ruby": "opensend.audiences.create(name: \"Beta testers\")",
         "cli": "opensend audiences create --name 'Beta testers'",
         "mcp": "{\n  \"name\": \"audiences_create\",\n  \"arguments\": {\n    \"name\": \"Beta testers\"\n  }\n}",
         "response": "{\n  \"object\": \"audience\",\n  \"id\": \"aud_04\",\n  \"name\": \"Beta testers\",\n  \"contacts\": 0,\n  \"subscribed\": 0,\n  \"unsubscribed\": 0,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -15375,6 +15752,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/audiences\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.audiences.list()",
+        "python": "opensend.audiences.list()",
+        "ruby": "opensend.audiences.list",
         "cli": "opensend audiences list",
         "mcp": "{\n  \"name\": \"audiences_list\",\n  \"arguments\": {}\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"audience\",\n      \"id\": \"aud_03\",\n      \"name\": \"Beta testers\",\n      \"contacts\": 248,\n      \"subscribed\": 244,\n      \"unsubscribed\": 4,\n      \"createdAt\": \"2026-11-22T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"audience\",\n      \"id\": \"aud_02\",\n      \"name\": \"Product updates\",\n      \"contacts\": 3912,\n      \"subscribed\": 3845,\n      \"unsubscribed\": 67,\n      \"createdAt\": \"2026-11-04T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"audience\",\n      \"id\": \"aud_01\",\n      \"name\": \"Newsletter\",\n      \"contacts\": 12482,\n      \"subscribed\": 12105,\n      \"unsubscribed\": 377,\n      \"createdAt\": \"2026-08-18T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 3,\n  \"hasMore\": false\n}"
@@ -15458,6 +15837,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/audiences/aud_01\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.audiences.get('aud_01')",
+        "python": "opensend.audiences.get(\"aud_01\")",
+        "ruby": "opensend.audiences.get(\"aud_01\")",
         "cli": "opensend audiences get aud_01",
         "mcp": "{\n  \"name\": \"audiences_get\",\n  \"arguments\": {\n    \"id\": \"aud_01\"\n  }\n}",
         "response": "{\n  \"object\": \"audience\",\n  \"id\": \"aud_01\",\n  \"name\": \"Newsletter\",\n  \"contacts\": 12482,\n  \"subscribed\": 12105,\n  \"unsubscribed\": 377,\n  \"createdAt\": \"2026-08-18T09:30:00.000Z\"\n}"
@@ -15549,6 +15930,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X PATCH \"$OPENSEND_API_URL/v1/audiences/aud_03\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"name\": \"Early access\"\n}'",
         "sdk": "await opensend.audiences.update('aud_03', {\n  name: 'Early access',\n})",
+        "python": "opensend.audiences.update(\"aud_03\", {\n    \"name\": \"Early access\",\n})",
+        "ruby": "opensend.audiences.update(\"aud_03\", name: \"Early access\")",
         "cli": "opensend audiences update aud_03 --name 'Early access'",
         "mcp": "{\n  \"name\": \"audiences_update\",\n  \"arguments\": {\n    \"id\": \"aud_03\",\n    \"name\": \"Early access\"\n  }\n}",
         "response": "{\n  \"object\": \"audience\",\n  \"id\": \"aud_03\",\n  \"name\": \"Early access\",\n  \"contacts\": 248,\n  \"subscribed\": 244,\n  \"unsubscribed\": 4,\n  \"createdAt\": \"2026-11-22T09:30:00.000Z\"\n}"
@@ -15592,6 +15975,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "audience",
             "template",
             "template_version",
+            "automation_version",
             "template_starter",
             "automation",
             "metrics",
@@ -15620,7 +16004,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "topic",
             "contact_property",
             "image",
-            "server"
+            "server",
+            "statistics"
           ]
         },
         {
@@ -15641,6 +16026,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/audiences/aud_03\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.audiences.remove('aud_03')",
+        "python": "opensend.audiences.remove(\"aud_03\")",
+        "ruby": "opensend.audiences.remove(\"aud_03\")",
         "cli": "opensend audiences remove aud_03 --yes",
         "mcp": "{\n  \"name\": \"audiences_remove\",\n  \"arguments\": {\n    \"id\": \"aud_03\"\n  }\n}",
         "response": "{\n  \"object\": \"audience\",\n  \"id\": \"aud_03\",\n  \"deleted\": true\n}"
@@ -15733,6 +16120,19 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "When the contact unsubscribed, or `null`."
         },
         {
+          "path": "unsubscribeReason",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "Why the contact unsubscribed, as they answered on the unsubscribe page: `too_many_emails`, `not_for_me`, `never_signed_up` or `other`. `null` when they gave no answer or left another way, such as from their mail app or through the API, and while they are subscribed. Subscribing again clears it.",
+          "values": [
+            "too_many_emails",
+            "not_for_me",
+            "never_signed_up",
+            "other"
+          ]
+        },
+        {
           "path": "properties",
           "depth": 0,
           "type": "Record<string, string | number | boolean>",
@@ -15759,14 +16159,23 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "string",
           "required": true,
           "description": "When the contact was added."
+        },
+        {
+          "path": "updatedAt",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "When the contact last changed."
         }
       ],
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/audiences/aud_02/contacts/ada%40example.com\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'",
         "sdk": "await opensend.audiences.join('aud_02', {\n  contact: 'ada@example.com',\n})",
+        "python": "opensend.audiences.join(\"aud_02\", {\n    \"contact\": \"ada@example.com\",\n})",
+        "ruby": "opensend.audiences.join(\"aud_02\", contact: \"ada@example.com\")",
         "cli": "opensend audiences join aud_02 ada@example.com",
         "mcp": "{\n  \"name\": \"audiences_join\",\n  \"arguments\": {\n    \"id\": \"aud_02\",\n    \"contact\": \"ada@example.com\"\n  }\n}",
-        "response": "{\n  \"object\": \"contact\",\n  \"id\": \"con_486cf92a1e02a43d335e2ff1\",\n  \"email\": \"ada@example.com\",\n  \"firstName\": \"Ada\",\n  \"lastName\": \"Lovelace\",\n  \"status\": \"subscribed\",\n  \"unsubscribedAt\": null,\n  \"properties\": {},\n  \"audienceIds\": [\n    \"aud_01\",\n    \"aud_02\"\n  ],\n  \"topics\": {},\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"contact\",\n  \"id\": \"con_486cf92a1e02a43d335e2ff1\",\n  \"email\": \"ada@example.com\",\n  \"firstName\": \"Ada\",\n  \"lastName\": \"Lovelace\",\n  \"status\": \"subscribed\",\n  \"unsubscribedAt\": null,\n  \"unsubscribeReason\": null,\n  \"properties\": {},\n  \"audienceIds\": [\n    \"aud_01\",\n    \"aud_02\"\n  ],\n  \"topics\": {},\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -15856,6 +16265,19 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "When the contact unsubscribed, or `null`."
         },
         {
+          "path": "unsubscribeReason",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "Why the contact unsubscribed, as they answered on the unsubscribe page: `too_many_emails`, `not_for_me`, `never_signed_up` or `other`. `null` when they gave no answer or left another way, such as from their mail app or through the API, and while they are subscribed. Subscribing again clears it.",
+          "values": [
+            "too_many_emails",
+            "not_for_me",
+            "never_signed_up",
+            "other"
+          ]
+        },
+        {
           "path": "properties",
           "depth": 0,
           "type": "Record<string, string | number | boolean>",
@@ -15882,14 +16304,23 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "string",
           "required": true,
           "description": "When the contact was added."
+        },
+        {
+          "path": "updatedAt",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "When the contact last changed."
         }
       ],
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/audiences/aud_01/contacts/ada%40example.com\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.audiences.leave('aud_01', {\n  contact: 'ada@example.com',\n})",
+        "python": "opensend.audiences.leave(\"aud_01\", {\n    \"contact\": \"ada@example.com\",\n})",
+        "ruby": "opensend.audiences.leave(\"aud_01\", contact: \"ada@example.com\")",
         "cli": "opensend audiences leave aud_01 ada@example.com",
         "mcp": "{\n  \"name\": \"audiences_leave\",\n  \"arguments\": {\n    \"id\": \"aud_01\",\n    \"contact\": \"ada@example.com\"\n  }\n}",
-        "response": "{\n  \"object\": \"contact\",\n  \"id\": \"con_486cf92a1e02a43d335e2ff1\",\n  \"email\": \"ada@example.com\",\n  \"firstName\": \"Ada\",\n  \"lastName\": \"Lovelace\",\n  \"status\": \"subscribed\",\n  \"unsubscribedAt\": null,\n  \"properties\": {},\n  \"audienceIds\": [],\n  \"topics\": {},\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"contact\",\n  \"id\": \"con_486cf92a1e02a43d335e2ff1\",\n  \"email\": \"ada@example.com\",\n  \"firstName\": \"Ada\",\n  \"lastName\": \"Lovelace\",\n  \"status\": \"subscribed\",\n  \"unsubscribedAt\": null,\n  \"unsubscribeReason\": null,\n  \"properties\": {},\n  \"audienceIds\": [],\n  \"topics\": {},\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
       }
     }
   ],
@@ -16024,6 +16455,19 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "When the contact unsubscribed, or `null`."
         },
         {
+          "path": "unsubscribeReason",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "Why the contact unsubscribed, as they answered on the unsubscribe page: `too_many_emails`, `not_for_me`, `never_signed_up` or `other`. `null` when they gave no answer or left another way, such as from their mail app or through the API, and while they are subscribed. Subscribing again clears it.",
+          "values": [
+            "too_many_emails",
+            "not_for_me",
+            "never_signed_up",
+            "other"
+          ]
+        },
+        {
           "path": "properties",
           "depth": 0,
           "type": "Record<string, string | number | boolean>",
@@ -16050,14 +16494,23 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "string",
           "required": true,
           "description": "When the contact was added."
+        },
+        {
+          "path": "updatedAt",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "When the contact last changed."
         }
       ],
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/contacts\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"email\": \"grace@example.com\",\n  \"firstName\": \"Grace\",\n  \"audienceIds\": [\n    \"aud_01\"\n  ]\n}'",
         "sdk": "await opensend.contacts.create({\n  email: 'grace@example.com',\n  firstName: 'Grace',\n  audienceIds: ['aud_01'],\n})",
+        "python": "opensend.contacts.create({\n    \"email\": \"grace@example.com\",\n    \"firstName\": \"Grace\",\n    \"audienceIds\": [\"aud_01\"],\n})",
+        "ruby": "opensend.contacts.create(\n  email: \"grace@example.com\",\n  firstName: \"Grace\",\n  audienceIds: [\"aud_01\"],\n)",
         "cli": "opensend contacts create \\\n  --email grace@example.com \\\n  --first-name Grace \\\n  --audience-ids aud_01",
         "mcp": "{\n  \"name\": \"contacts_create\",\n  \"arguments\": {\n    \"email\": \"grace@example.com\",\n    \"firstName\": \"Grace\",\n    \"audienceIds\": [\n      \"aud_01\"\n    ]\n  }\n}",
-        "response": "{\n  \"object\": \"contact\",\n  \"id\": \"con_6cc2709fe651d82aa13ff885\",\n  \"email\": \"grace@example.com\",\n  \"firstName\": \"Grace\",\n  \"lastName\": \"\",\n  \"status\": \"subscribed\",\n  \"unsubscribedAt\": null,\n  \"properties\": {},\n  \"audienceIds\": [\n    \"aud_01\"\n  ],\n  \"topics\": {},\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"contact\",\n  \"id\": \"con_6cc2709fe651d82aa13ff885\",\n  \"email\": \"grace@example.com\",\n  \"firstName\": \"Grace\",\n  \"lastName\": \"\",\n  \"status\": \"subscribed\",\n  \"unsubscribedAt\": null,\n  \"unsubscribeReason\": null,\n  \"properties\": {},\n  \"audienceIds\": [\n    \"aud_01\"\n  ],\n  \"topics\": {},\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -16203,6 +16656,19 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "When the contact unsubscribed, or `null`."
         },
         {
+          "path": "data[].unsubscribeReason",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "Why the contact unsubscribed, as they answered on the unsubscribe page: `too_many_emails`, `not_for_me`, `never_signed_up` or `other`. `null` when they gave no answer or left another way, such as from their mail app or through the API, and while they are subscribed. Subscribing again clears it.",
+          "values": [
+            "too_many_emails",
+            "not_for_me",
+            "never_signed_up",
+            "other"
+          ]
+        },
+        {
           "path": "data[].properties",
           "depth": 1,
           "type": "Record<string, string | number | boolean>",
@@ -16231,6 +16697,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "When the contact was added."
         },
         {
+          "path": "data[].updatedAt",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "When the contact last changed."
+        },
+        {
           "path": "total",
           "depth": 0,
           "type": "integer",
@@ -16248,9 +16721,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/contacts?audienceId=aud_01&status=unsubscribed\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.contacts.list({\n  audienceId: 'aud_01',\n  status: 'unsubscribed',\n})",
+        "python": "opensend.contacts.list({\n    \"audienceId\": \"aud_01\",\n    \"status\": \"unsubscribed\",\n})",
+        "ruby": "opensend.contacts.list(audienceId: \"aud_01\", status: \"unsubscribed\")",
         "cli": "opensend contacts list --audience-id aud_01 --status unsubscribed",
         "mcp": "{\n  \"name\": \"contacts_list\",\n  \"arguments\": {\n    \"audienceId\": \"aud_01\",\n    \"status\": \"unsubscribed\"\n  }\n}",
-        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"contact\",\n      \"id\": \"con_0123594d7690360bf2986a91\",\n      \"email\": \"linus@example.com\",\n      \"firstName\": \"Linus\",\n      \"lastName\": \"Torvalds\",\n      \"status\": \"unsubscribed\",\n      \"unsubscribedAt\": \"2026-11-27T09:30:00.000Z\",\n      \"properties\": {},\n      \"audienceIds\": [\n        \"aud_01\"\n      ],\n      \"topics\": {},\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
+        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"contact\",\n      \"id\": \"con_0123594d7690360bf2986a91\",\n      \"email\": \"linus@example.com\",\n      \"firstName\": \"Linus\",\n      \"lastName\": \"Torvalds\",\n      \"status\": \"unsubscribed\",\n      \"unsubscribedAt\": \"2026-11-27T09:30:00.000Z\",\n      \"unsubscribeReason\": null,\n      \"properties\": {},\n      \"audienceIds\": [\n        \"aud_01\"\n      ],\n      \"topics\": {},\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n      \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
       }
     },
     {
@@ -16332,6 +16807,19 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "When the contact unsubscribed, or `null`."
         },
         {
+          "path": "unsubscribeReason",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "Why the contact unsubscribed, as they answered on the unsubscribe page: `too_many_emails`, `not_for_me`, `never_signed_up` or `other`. `null` when they gave no answer or left another way, such as from their mail app or through the API, and while they are subscribed. Subscribing again clears it.",
+          "values": [
+            "too_many_emails",
+            "not_for_me",
+            "never_signed_up",
+            "other"
+          ]
+        },
+        {
           "path": "properties",
           "depth": 0,
           "type": "Record<string, string | number | boolean>",
@@ -16358,14 +16846,23 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "string",
           "required": true,
           "description": "When the contact was added."
+        },
+        {
+          "path": "updatedAt",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "When the contact last changed."
         }
       ],
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/contacts/ada%40example.com\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.contacts.get('ada@example.com')",
+        "python": "opensend.contacts.get(\"ada@example.com\")",
+        "ruby": "opensend.contacts.get(\"ada@example.com\")",
         "cli": "opensend contacts get ada@example.com",
         "mcp": "{\n  \"name\": \"contacts_get\",\n  \"arguments\": {\n    \"id\": \"ada@example.com\"\n  }\n}",
-        "response": "{\n  \"object\": \"contact\",\n  \"id\": \"con_486cf92a1e02a43d335e2ff1\",\n  \"email\": \"ada@example.com\",\n  \"firstName\": \"Ada\",\n  \"lastName\": \"Lovelace\",\n  \"status\": \"subscribed\",\n  \"unsubscribedAt\": null,\n  \"properties\": {},\n  \"audienceIds\": [\n    \"aud_01\"\n  ],\n  \"topics\": {},\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"contact\",\n  \"id\": \"con_486cf92a1e02a43d335e2ff1\",\n  \"email\": \"ada@example.com\",\n  \"firstName\": \"Ada\",\n  \"lastName\": \"Lovelace\",\n  \"status\": \"subscribed\",\n  \"unsubscribedAt\": null,\n  \"unsubscribeReason\": null,\n  \"properties\": {},\n  \"audienceIds\": [\n    \"aud_01\"\n  ],\n  \"topics\": {},\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -16488,6 +16985,19 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "When the contact unsubscribed, or `null`."
         },
         {
+          "path": "unsubscribeReason",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "Why the contact unsubscribed, as they answered on the unsubscribe page: `too_many_emails`, `not_for_me`, `never_signed_up` or `other`. `null` when they gave no answer or left another way, such as from their mail app or through the API, and while they are subscribed. Subscribing again clears it.",
+          "values": [
+            "too_many_emails",
+            "not_for_me",
+            "never_signed_up",
+            "other"
+          ]
+        },
+        {
           "path": "properties",
           "depth": 0,
           "type": "Record<string, string | number | boolean>",
@@ -16514,14 +17024,23 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "string",
           "required": true,
           "description": "When the contact was added."
+        },
+        {
+          "path": "updatedAt",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "When the contact last changed."
         }
       ],
       "example": {
         "curl": "curl -X PATCH \"$OPENSEND_API_URL/v1/contacts/ada%40example.com\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"status\": \"unsubscribed\"\n}'",
         "sdk": "await opensend.contacts.update('ada@example.com', {\n  status: 'unsubscribed',\n})",
+        "python": "opensend.contacts.update(\"ada@example.com\", {\n    \"status\": \"unsubscribed\",\n})",
+        "ruby": "opensend.contacts.update(\"ada@example.com\", status: \"unsubscribed\")",
         "cli": "opensend contacts update ada@example.com --status unsubscribed",
         "mcp": "{\n  \"name\": \"contacts_update\",\n  \"arguments\": {\n    \"id\": \"ada@example.com\",\n    \"status\": \"unsubscribed\"\n  }\n}",
-        "response": "{\n  \"object\": \"contact\",\n  \"id\": \"con_486cf92a1e02a43d335e2ff1\",\n  \"email\": \"ada@example.com\",\n  \"firstName\": \"Ada\",\n  \"lastName\": \"Lovelace\",\n  \"status\": \"unsubscribed\",\n  \"unsubscribedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"properties\": {},\n  \"audienceIds\": [\n    \"aud_01\"\n  ],\n  \"topics\": {},\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"contact\",\n  \"id\": \"con_486cf92a1e02a43d335e2ff1\",\n  \"email\": \"ada@example.com\",\n  \"firstName\": \"Ada\",\n  \"lastName\": \"Lovelace\",\n  \"status\": \"unsubscribed\",\n  \"unsubscribedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"unsubscribeReason\": null,\n  \"properties\": {},\n  \"audienceIds\": [\n    \"aud_01\"\n  ],\n  \"topics\": {},\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -16562,6 +17081,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "audience",
             "template",
             "template_version",
+            "automation_version",
             "template_starter",
             "automation",
             "metrics",
@@ -16590,7 +17110,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "topic",
             "contact_property",
             "image",
-            "server"
+            "server",
+            "statistics"
           ]
         },
         {
@@ -16611,6 +17132,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/contacts/linus%40example.com\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.contacts.remove('linus@example.com')",
+        "python": "opensend.contacts.remove(\"linus@example.com\")",
+        "ruby": "opensend.contacts.remove(\"linus@example.com\")",
         "cli": "opensend contacts remove linus@example.com --yes",
         "mcp": "{\n  \"name\": \"contacts_remove\",\n  \"arguments\": {\n    \"id\": \"linus@example.com\"\n  }\n}",
         "response": "{\n  \"object\": \"contact\",\n  \"id\": \"con_0123594d7690360bf2986a91\",\n  \"deleted\": true\n}"
@@ -16631,7 +17154,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "contactProperties",
-      "description": "Names a value every contact can hold, with its type and what to use when a contact has none. From then on a value of another type is refused, and a broadcast fills `{{key}}` with the value or the fallback.",
+      "description": "Names a value every contact can hold, with its type and what to use when a contact has none. From then on a value of another type is refused, and broadcasts and automations fill `{{key}}` with the value or the fallback.",
       "input": [
         {
           "path": "key",
@@ -16714,6 +17237,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/contact-properties\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"key\": \"company\",\n  \"type\": \"string\",\n  \"fallback\": \"your company\"\n}'",
         "sdk": "await opensend.contactProperties.create({\n  key: 'company',\n  type: 'string',\n  fallback: 'your company',\n})",
+        "python": "opensend.contact_properties.create({\n    \"key\": \"company\",\n    \"type\": \"string\",\n    \"fallback\": \"your company\",\n})",
+        "ruby": "opensend.contact_properties.create(\n  key: \"company\",\n  type: \"string\",\n  fallback: \"your company\",\n)",
         "cli": "opensend contact-properties create \\\n  --key company \\\n  --type string \\\n  --fallback '\"your company\"'",
         "mcp": "{\n  \"name\": \"contact_properties_create\",\n  \"arguments\": {\n    \"key\": \"company\",\n    \"type\": \"string\",\n    \"fallback\": \"your company\"\n  }\n}",
         "response": "{\n  \"object\": \"contact_property\",\n  \"id\": \"prop_company\",\n  \"key\": \"company\",\n  \"type\": \"string\",\n  \"fallback\": \"your company\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -16854,6 +17379,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/contact-properties\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.contactProperties.list()",
+        "python": "opensend.contact_properties.list()",
+        "ruby": "opensend.contact_properties.list",
         "cli": "opensend contact-properties list",
         "mcp": "{\n  \"name\": \"contact_properties_list\",\n  \"arguments\": {}\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"contact_property\",\n      \"id\": \"prop_plan\",\n      \"key\": \"plan\",\n      \"type\": \"string\",\n      \"fallback\": \"free\",\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
@@ -16935,6 +17462,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/contact-properties/prop_plan\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.contactProperties.get('prop_plan')",
+        "python": "opensend.contact_properties.get(\"prop_plan\")",
+        "ruby": "opensend.contact_properties.get(\"prop_plan\")",
         "cli": "opensend contact-properties get prop_plan",
         "mcp": "{\n  \"name\": \"contact_properties_get\",\n  \"arguments\": {\n    \"id\": \"prop_plan\"\n  }\n}",
         "response": "{\n  \"object\": \"contact_property\",\n  \"id\": \"prop_plan\",\n  \"key\": \"plan\",\n  \"type\": \"string\",\n  \"fallback\": \"free\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -17023,6 +17552,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X PATCH \"$OPENSEND_API_URL/v1/contact-properties/prop_plan\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"fallback\": \"trial\"\n}'",
         "sdk": "await opensend.contactProperties.update('prop_plan', {\n  fallback: 'trial',\n})",
+        "python": "opensend.contact_properties.update(\"prop_plan\", {\n    \"fallback\": \"trial\",\n})",
+        "ruby": "opensend.contact_properties.update(\"prop_plan\", fallback: \"trial\")",
         "cli": "opensend contact-properties update prop_plan --fallback '\"trial\"'",
         "mcp": "{\n  \"name\": \"contact_properties_update\",\n  \"arguments\": {\n    \"id\": \"prop_plan\",\n    \"fallback\": \"trial\"\n  }\n}",
         "response": "{\n  \"object\": \"contact_property\",\n  \"id\": \"prop_plan\",\n  \"key\": \"plan\",\n  \"type\": \"string\",\n  \"fallback\": \"trial\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -17066,6 +17597,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "audience",
             "template",
             "template_version",
+            "automation_version",
             "template_starter",
             "automation",
             "metrics",
@@ -17094,7 +17626,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "topic",
             "contact_property",
             "image",
-            "server"
+            "server",
+            "statistics"
           ]
         },
         {
@@ -17115,6 +17648,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/contact-properties/prop_plan\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.contactProperties.remove('prop_plan')",
+        "python": "opensend.contact_properties.remove(\"prop_plan\")",
+        "ruby": "opensend.contact_properties.remove(\"prop_plan\")",
         "cli": "opensend contact-properties remove prop_plan --yes",
         "mcp": "{\n  \"name\": \"contact_properties_remove\",\n  \"arguments\": {\n    \"id\": \"prop_plan\"\n  }\n}",
         "response": "{\n  \"object\": \"contact_property\",\n  \"id\": \"prop_plan\",\n  \"deleted\": true\n}"
@@ -17135,7 +17670,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "topics",
-      "description": "Makes a kind of mail readers can say yes or no to, such as product news. A broadcast sent on a topic only reaches the contacts who get that topic.",
+      "description": "Makes a kind of mail readers can say yes or no to, such as product news. A broadcast, an email or the email of an automation that is sent on a topic only reaches the people who get that topic.",
       "input": [
         {
           "path": "name",
@@ -17244,14 +17779,23 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "string",
           "required": true,
           "description": "When the topic was made."
+        },
+        {
+          "path": "updatedAt",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "When the topic last changed."
         }
       ],
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/topics\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"name\": \"Product news\",\n  \"description\": \"What we shipped, once a month.\"\n}'",
         "sdk": "await opensend.topics.create({\n  name: 'Product news',\n  description: 'What we shipped, once a month.',\n})",
+        "python": "opensend.topics.create({\n    \"name\": \"Product news\",\n    \"description\": \"What we shipped, once a month.\",\n})",
+        "ruby": "opensend.topics.create(\n  name: \"Product news\",\n  description: \"What we shipped, once a month.\",\n)",
         "cli": "opensend topics create \\\n  --name 'Product news' \\\n  --description 'What we shipped, once a month.'",
         "mcp": "{\n  \"name\": \"topics_create\",\n  \"arguments\": {\n    \"name\": \"Product news\",\n    \"description\": \"What we shipped, once a month.\"\n  }\n}",
-        "response": "{\n  \"object\": \"topic\",\n  \"id\": \"top_02\",\n  \"name\": \"Product news\",\n  \"description\": \"What we shipped, once a month.\",\n  \"defaultSubscription\": \"opt_in\",\n  \"visibility\": \"public\",\n  \"subscription\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"topic\",\n  \"id\": \"top_02\",\n  \"name\": \"Product news\",\n  \"description\": \"What we shipped, once a month.\",\n  \"defaultSubscription\": \"opt_in\",\n  \"visibility\": \"public\",\n  \"subscription\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -17401,6 +17945,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "When the topic was made."
         },
         {
+          "path": "data[].updatedAt",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "When the topic last changed."
+        },
+        {
           "path": "total",
           "depth": 0,
           "type": "integer",
@@ -17418,9 +17969,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/topics\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.topics.list()",
+        "python": "opensend.topics.list()",
+        "ruby": "opensend.topics.list",
         "cli": "opensend topics list",
         "mcp": "{\n  \"name\": \"topics_list\",\n  \"arguments\": {}\n}",
-        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"topic\",\n      \"id\": \"top_01\",\n      \"name\": \"Release notes\",\n      \"description\": \"What changed, as it ships.\",\n      \"defaultSubscription\": \"opt_in\",\n      \"visibility\": \"public\",\n      \"subscription\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
+        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"topic\",\n      \"id\": \"top_01\",\n      \"name\": \"Release notes\",\n      \"description\": \"What changed, as it ships.\",\n      \"defaultSubscription\": \"opt_in\",\n      \"visibility\": \"public\",\n      \"subscription\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n      \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
       }
     },
     {
@@ -17515,14 +18068,23 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "string",
           "required": true,
           "description": "When the topic was made."
+        },
+        {
+          "path": "updatedAt",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "When the topic last changed."
         }
       ],
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/topics/top_01\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.topics.get('top_01')",
+        "python": "opensend.topics.get(\"top_01\")",
+        "ruby": "opensend.topics.get(\"top_01\")",
         "cli": "opensend topics get top_01",
         "mcp": "{\n  \"name\": \"topics_get\",\n  \"arguments\": {\n    \"id\": \"top_01\"\n  }\n}",
-        "response": "{\n  \"object\": \"topic\",\n  \"id\": \"top_01\",\n  \"name\": \"Release notes\",\n  \"description\": \"What changed, as it ships.\",\n  \"defaultSubscription\": \"opt_in\",\n  \"visibility\": \"public\",\n  \"subscription\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"topic\",\n  \"id\": \"top_01\",\n  \"name\": \"Release notes\",\n  \"description\": \"What changed, as it ships.\",\n  \"defaultSubscription\": \"opt_in\",\n  \"visibility\": \"public\",\n  \"subscription\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -17644,14 +18206,23 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "string",
           "required": true,
           "description": "When the topic was made."
+        },
+        {
+          "path": "updatedAt",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "When the topic last changed."
         }
       ],
       "example": {
         "curl": "curl -X PATCH \"$OPENSEND_API_URL/v1/topics/top_01\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"name\": \"Changelog\"\n}'",
         "sdk": "await opensend.topics.update('top_01', {\n  name: 'Changelog',\n})",
+        "python": "opensend.topics.update(\"top_01\", {\n    \"name\": \"Changelog\",\n})",
+        "ruby": "opensend.topics.update(\"top_01\", name: \"Changelog\")",
         "cli": "opensend topics update top_01 --name Changelog",
         "mcp": "{\n  \"name\": \"topics_update\",\n  \"arguments\": {\n    \"id\": \"top_01\",\n    \"name\": \"Changelog\"\n  }\n}",
-        "response": "{\n  \"object\": \"topic\",\n  \"id\": \"top_01\",\n  \"name\": \"Changelog\",\n  \"description\": \"What changed, as it ships.\",\n  \"defaultSubscription\": \"opt_in\",\n  \"visibility\": \"public\",\n  \"subscription\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"topic\",\n  \"id\": \"top_01\",\n  \"name\": \"Changelog\",\n  \"description\": \"What changed, as it ships.\",\n  \"defaultSubscription\": \"opt_in\",\n  \"visibility\": \"public\",\n  \"subscription\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -17667,7 +18238,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "topics",
-      "description": "Deletes a topic. It is refused while a broadcast that has not been sent uses it, so nobody who opted out gets that mail.",
+      "description": "Deletes a topic. It is refused while a broadcast that has not been sent uses it, or a step of an automation does, in the copy you edit or the published one, so nobody who opted out gets that mail.",
       "input": [
         {
           "path": "id",
@@ -17692,6 +18263,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "audience",
             "template",
             "template_version",
+            "automation_version",
             "template_starter",
             "automation",
             "metrics",
@@ -17720,7 +18292,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "topic",
             "contact_property",
             "image",
-            "server"
+            "server",
+            "statistics"
           ]
         },
         {
@@ -17741,6 +18314,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/topics/top_01\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.topics.remove('top_01')",
+        "python": "opensend.topics.remove(\"top_01\")",
+        "ruby": "opensend.topics.remove(\"top_01\")",
         "cli": "opensend topics remove top_01 --yes",
         "mcp": "{\n  \"name\": \"topics_remove\",\n  \"arguments\": {\n    \"id\": \"top_01\"\n  }\n}",
         "response": "{\n  \"object\": \"topic\",\n  \"id\": \"top_01\",\n  \"deleted\": true\n}"
@@ -17831,6 +18406,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/suppressions\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"email\": \"ada@example.com\"\n}'",
         "sdk": "await opensend.suppressions.create({\n  email: 'ada@example.com',\n})",
+        "python": "opensend.suppressions.create({\n    \"email\": \"ada@example.com\",\n})",
+        "ruby": "opensend.suppressions.create(email: \"ada@example.com\")",
         "cli": "opensend suppressions create --email ada@example.com",
         "mcp": "{\n  \"name\": \"suppressions_create\",\n  \"arguments\": {\n    \"email\": \"ada@example.com\"\n  }\n}",
         "response": "{\n  \"object\": \"suppression\",\n  \"id\": \"sup_7\",\n  \"email\": \"ada@example.com\",\n  \"reason\": \"manual\",\n  \"detail\": null,\n  \"removable\": true,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -17981,6 +18558,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/suppressions?reason=bounce&limit=20\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.suppressions.list({\n  reason: 'bounce',\n  limit: 20,\n})",
+        "python": "opensend.suppressions.list({\n    \"reason\": \"bounce\",\n    \"limit\": 20,\n})",
+        "ruby": "opensend.suppressions.list(reason: \"bounce\", limit: 20)",
         "cli": "opensend suppressions list --reason bounce --limit 20",
         "mcp": "{\n  \"name\": \"suppressions_list\",\n  \"arguments\": {\n    \"reason\": \"bounce\",\n    \"limit\": 20\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"suppression\",\n      \"id\": \"sup_01\",\n      \"email\": \"old-address@example.net\",\n      \"reason\": \"bounce\",\n      \"detail\": \"550 5.1.1 The email account does not exist.\",\n      \"removable\": true,\n      \"createdAt\": \"2026-11-20T14:02:11.000Z\"\n    }\n  ],\n  \"hasMore\": false,\n  \"next\": null,\n  \"connected\": true\n}"
@@ -18024,6 +18603,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "audience",
             "template",
             "template_version",
+            "automation_version",
             "template_starter",
             "automation",
             "metrics",
@@ -18052,7 +18632,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "topic",
             "contact_property",
             "image",
-            "server"
+            "server",
+            "statistics"
           ]
         },
         {
@@ -18073,6 +18654,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/suppressions/sup_01\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.suppressions.remove('sup_01')",
+        "python": "opensend.suppressions.remove(\"sup_01\")",
+        "ruby": "opensend.suppressions.remove(\"sup_01\")",
         "cli": "opensend suppressions remove sup_01 --yes",
         "mcp": "{\n  \"name\": \"suppressions_remove\",\n  \"arguments\": {\n    \"id\": \"sup_01\"\n  }\n}",
         "response": "{\n  \"object\": \"suppression\",\n  \"id\": \"sup_01\",\n  \"deleted\": true\n}"
@@ -18479,7 +19062,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "What the step does: `send_email`, `delay`, `wait_until`, `wait_for_event`, `condition`, `branch`, `split`, `update_contact`, `delete_contact`, `add_to_audience`, `remove_from_audience`, `webhook`, `send_event` or `exit`.",
+          "description": "What the step does: `send_email`, `delay`, `wait_until`, `wait_for_event`, `condition`, `branch`, `split`, `update_contact`, `delete_contact`, `add_to_audience`, `remove_from_audience`, `webhook`, `send_event`, `ask_ai`, `loop` or `exit`.",
           "values": [
             "send_email",
             "delay",
@@ -18494,6 +19077,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "remove_from_audience",
             "webhook",
             "send_event",
+            "ask_ai",
+            "loop",
             "exit"
           ]
         },
@@ -18510,21 +19095,21 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows."
+          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times."
         },
         {
           "path": "steps[].yes",
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "For `condition`, `split` and `wait_for_event`: the step that follows when the condition holds, the person lands in the first share, or the event arrives. `null` ends the run."
+          "description": "For `condition`, `split` with `percent` and `wait_for_event`: the step that follows when the condition holds, the person lands in the first share, or the event arrives. `null` ends the run."
         },
         {
           "path": "steps[].no",
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "For `condition`, `split` and `wait_for_event`: the step that follows otherwise. For `branch`: the step that follows when no path holds. `null` ends the run."
+          "description": "For `condition`, `split` with `percent` and `wait_for_event`: the step that follows otherwise. For `branch`: the step that follows when no path holds. `null` ends the run."
         },
         {
           "path": "steps[].from",
@@ -18579,15 +19164,331 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`.",
+          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. Not with `design`.",
           "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].design",
+          "depth": 1,
+          "type": "object",
+          "required": false,
+          "description": "For `send_email`: the message built from blocks, as a template takes it. The `html` and `text` of the step are made from it each time the flow is saved, so what you send in them is replaced. Not with `template`."
+        },
+        {
+          "path": "steps[].design.preview",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "The line a mail app shows beside the subject before the message is opened. `{{NAME}}` marks a variable.",
+          "note": "Up to 256 characters."
+        },
+        {
+          "path": "steps[].design.style",
+          "depth": 2,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS for the whole message, by property name. A background colour fills the page, a `maxWidth` centres the content, and `fontFamily`, `fontSize` and `lineHeight` are what text gets unless a block sets its own."
+        },
+        {
+          "path": "steps[].design.dark",
+          "depth": 2,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "Colours for the whole message for a reader in dark mode, by property name: `backgroundColor` fills the page, and `color` and `borderColor` go to the content. It takes: color, backgroundColor, borderColor."
+        },
+        {
+          "path": "steps[].design.fonts",
+          "depth": 2,
+          "type": "object[]",
+          "required": false,
+          "description": "Fonts the message loads from an address of your own, 4 at most. A block or the page uses one by naming its `family` in `fontFamily`, and gets its `fallback` added for the mail apps that load no web fonts."
+        },
+        {
+          "path": "steps[].design.fonts[].family",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The name of the font, such as `Inter`. A block or the page uses the font by naming it in `fontFamily`."
+        },
+        {
+          "path": "steps[].design.fonts[].fallback",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The fonts to use where this one does not load, the one you want most first, such as `Helvetica, Arial, sans-serif`. Pick fonts every device has."
+        },
+        {
+          "path": "steps[].design.fonts[].url",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable.",
+          "note": "Up to 2,048 characters."
+        },
+        {
+          "path": "steps[].design.fonts[].format",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The format of the file: `woff2`, `woff`, `truetype` or `opentype`.",
+          "values": [
+            "woff2",
+            "woff",
+            "truetype",
+            "opentype"
+          ]
+        },
+        {
+          "path": "steps[].design.fonts[].weight",
+          "depth": 3,
+          "type": "number | string",
+          "required": false,
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+        },
+        {
+          "path": "steps[].design.fonts[].style",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The style this file holds: `normal` or `italic`. Without it, `normal`.",
+          "values": [
+            "normal",
+            "italic"
+          ]
+        },
+        {
+          "path": "steps[].design.css",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "CSS of your own for the whole message, up to 20000 characters. It goes into the head after the rules the design makes, and reaches a block by its `className`. A rule that has to beat the style a block carries needs `!important`. `</style`, `@import`, `expression(`, `javascript:`, `behavior:`, `-moz-binding` are refused."
+        },
+        {
+          "path": "steps[].design.body",
+          "depth": 2,
+          "type": "object[]",
+          "required": true,
+          "description": "The blocks of the message, from top to bottom.",
+          "note": "Up to 500 items."
+        },
+        {
+          "path": "steps[].design.body[].kind",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "What the block is. `Section`, `Row`, `Column` and `Container` hold other blocks. `Text`, `Heading`, `Button`, `Link`, `Markdown`, `CodeBlock` and `CodeInline` hold text. `Img` is an image, `Hr` a line and `Html` custom code: HTML of your own that goes into the message as it is.",
+          "values": [
+            "Section",
+            "Row",
+            "Column",
+            "Container",
+            "Text",
+            "Heading",
+            "Button",
+            "Link",
+            "Img",
+            "Hr",
+            "Markdown",
+            "CodeBlock",
+            "CodeInline",
+            "Html"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].id",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "A name for the block that no other block of the design has: lowercase letters, digits and hyphens. Leave it out and the block gets one."
+        },
+        {
+          "path": "steps[].design.body[].style",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS for the block, by property name, such as `{ \"fontSize\": \"16px\", \"color\": \"#111111\" }`. Only properties that work in mail are taken."
+        },
+        {
+          "path": "steps[].design.body[].align",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the block sits across its line: `left`, `center` or `right`.",
+          "values": [
+            "left",
+            "center",
+            "right"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].className",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Class names for the block, one or several with one space between them, such as `hero wide`, 200 characters at most. The `css` of the design reaches the block by them. A name cannot start with `r-`."
+        },
+        {
+          "path": "steps[].design.body[].only",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The one kind of screen the block shows on: `desktop` hides it on a phone, and `phone` shows it on a phone and nowhere else. Without it, the block shows everywhere.",
+          "values": [
+            "desktop",
+            "phone"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].phone",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS that takes the place of the style of the block on a phone, a screen up to 600 pixels wide, by property name, such as `{ \"fontSize\": \"14px\", \"padding\": \"12px\" }`. It takes: fontSize, lineHeight, textAlign, padding, paddingTop, paddingRight, paddingBottom, paddingLeft, margin, marginTop, marginRight, marginBottom, marginLeft, width, maxWidth, height."
+        },
+        {
+          "path": "steps[].design.body[].dark",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "Colours that take the place of the ones of the block for a reader in dark mode, by property name, such as `{ \"color\": \"#f4f4f5\" }`. It takes: color, backgroundColor, borderColor."
+        },
+        {
+          "path": "steps[].design.body[].text",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The words of a block that holds text, up to 20000 characters. `{{NAME}}` marks a variable. A `Markdown` block takes Markdown here, a `CodeBlock` takes the code and an `Html` block takes its HTML, up to 60000 characters."
+        },
+        {
+          "path": "steps[].design.body[].children",
+          "depth": 3,
+          "type": "unknown[]",
+          "required": false,
+          "description": "The blocks inside a `Section`, a `Row`, a `Column` or a `Container`, each shaped like a block of `body`. A `Row` takes `Column` blocks only, and a `Column` sits in a `Row` only.",
+          "note": "Up to 500 items."
+        },
+        {
+          "path": "steps[].design.body[].href",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where a `Button` or a `Link` leads: a full address, or one variable as the whole value, such as `{{URL}}`.",
+          "note": "Up to 2,048 characters."
+        },
+        {
+          "path": "steps[].design.body[].target",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the link opens: `_blank` for a new tab or `_self`. Without it, `_blank`.",
+          "values": [
+            "_blank",
+            "_self"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].src",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The address of the picture of an `Img`: a full address, or one variable as the whole value.",
+          "note": "Up to 2,048 characters."
+        },
+        {
+          "path": "steps[].design.body[].alt",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "What the picture of an `Img` shows, in words, for someone who cannot see it.",
+          "note": "Up to 512 characters."
+        },
+        {
+          "path": "steps[].design.body[].width",
+          "depth": 3,
+          "type": "string | number",
+          "required": false,
+          "description": "The width of an `Img` or a `Column`: a number of pixels, or a length such as `50%`.",
+          "note": "Up to 32 characters."
+        },
+        {
+          "path": "steps[].design.body[].height",
+          "depth": 3,
+          "type": "string | number",
+          "required": false,
+          "description": "The height of an `Img`: a number of pixels, or a length.",
+          "note": "Up to 32 characters."
+        },
+        {
+          "path": "steps[].design.body[].valign",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the content of a `Column` sits: `top`, `middle` or `bottom`.",
+          "values": [
+            "top",
+            "middle",
+            "bottom"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].as",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The level of a `Heading`, from `h1` to `h6`. Without it, `h1`.",
+          "values": [
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "h6"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].language",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The language of a `CodeBlock`, such as `typescript` or `bash`. One it does not know is shown as plain text.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "steps[].design.body[].theme",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "steps[].design.body[].lineNumbers",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "Whether a `CodeBlock` numbers its lines."
+        },
+        {
+          "path": "steps[].design.body[].stack",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` puts the columns of a `Row` under each other on a phone. Only a `Row` takes it."
         },
         {
           "path": "steps[].variables",
           "depth": 1,
           "type": "Record<string, string>",
           "required": false,
-          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot with no value takes the default of the template."
+          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name."
+        },
+        {
+          "path": "steps[].topicId",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: the id of a topic to send the email on. A person who does not get the topic is skipped at this step and the run goes on, an address that is no contact follows the default of the topic, and the unsubscribe link takes the reader out of that topic only. It is not applied when the step has `to`, or in a test run.",
+          "note": "Up to 64 characters."
         },
         {
           "path": "steps[].amount",
@@ -19180,8 +20081,87 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "integer",
           "required": false,
-          "description": "For `split`: the share of people, in percent, who take the `yes` path.",
+          "description": "For `split` into two: the share of people, in percent, who take the `yes` path. The rest take `no`. Leave it out with `shares`.",
           "note": "From 1 to 99."
+        },
+        {
+          "path": "steps[].shares",
+          "depth": 1,
+          "type": "object[]",
+          "required": false,
+          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`.",
+          "note": "Up to 8 items."
+        },
+        {
+          "path": "steps[].shares[].name",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What the share is called. It shows on the canvas and in the run.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].shares[].percent",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "The part of the people who take this share, in percent. The shares add up to 100.",
+          "note": "From 1 to 99."
+        },
+        {
+          "path": "steps[].shares[].to",
+          "depth": 2,
+          "type": "string | null",
+          "required": false,
+          "description": "The id of the step that follows for this share. `null` ends the run."
+        },
+        {
+          "path": "steps[].back",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `loop`: the id of an earlier step to go back to. Every way from it back to the loop has to pass a wait (`delay`, `wait_for_event`, or `wait_until` with a time of day)."
+        },
+        {
+          "path": "steps[].times",
+          "depth": 1,
+          "type": "integer",
+          "required": false,
+          "description": "For `loop`: how many times a run goes back, from 1 to 100. After that it goes on to `next`, and the count starts again the next time the run reaches the loop."
+        },
+        {
+          "path": "steps[].prompt",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else.",
+          "note": "Up to 4,000 characters."
+        },
+        {
+          "path": "steps[].save",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: the name the answer is saved under in the data of the run, such as `opening_line`. Later steps use it as `{{opening_line}}`, and a condition reads it as data."
+        },
+        {
+          "path": "steps[].choices",
+          "depth": 1,
+          "type": "string[]",
+          "required": false,
+          "description": "For `ask_ai`: two to eight answers the model has to choose from, such as `[\"billing\", \"support\", \"sales\"]`. The choice is saved as written here, or as an empty value when the model picks none of them, so a `branch` after it can follow it.",
+          "note": "Up to 8 items."
+        },
+        {
+          "path": "steps[].model",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: which model answers. `standard` is the model of the assistant, `fast` a smaller one that answers sooner, for short answers and choices. Without it, `standard`.",
+          "values": [
+            "standard",
+            "fast"
+          ]
         },
         {
           "path": "steps[].firstName",
@@ -19327,6 +20307,71 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "boolean",
           "required": false,
           "description": "`true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
+        },
+        {
+          "path": "settings.frequencyCap",
+          "depth": 1,
+          "type": "object | null",
+          "required": false,
+          "description": "How many emails one person may get in a stretch of time before an email step of this automation holds back. `null` for no cap."
+        },
+        {
+          "path": "settings.frequencyCap.emails",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "How many emails a person may get in the stretch of time, from 1 to 50."
+        },
+        {
+          "path": "settings.frequencyCap.within",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "How long the stretch of time is, in `unit`s, up to 365 days.",
+          "note": "From 1 to 525,600."
+        },
+        {
+          "path": "settings.frequencyCap.unit",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The unit of `within`: `minutes`, `hours`, `days` or `weeks`.",
+          "values": [
+            "minutes",
+            "hours",
+            "days",
+            "weeks"
+          ]
+        },
+        {
+          "path": "settings.frequencyCap.scope",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "Which emails count: `automation` for the ones this automation sent the person, `workspace` for the ones every automation of the workspace sent them, `all` for every email the workspace sent them, broadcasts and single emails included.",
+          "values": [
+            "automation",
+            "workspace",
+            "all"
+          ]
+        },
+        {
+          "path": "settings.frequencyCap.action",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What an email over the cap does: `skip` leaves it out and the run goes on, `wait` holds the run until the person is under the cap again.",
+          "values": [
+            "skip",
+            "wait"
+          ]
+        },
+        {
+          "path": "settings.timezoneProperty",
+          "depth": 1,
+          "type": "string | null",
+          "required": false,
+          "description": "The contact property that holds each person's own time zone, such as `timezone` with `Europe/Paris` in it. When it is set, the sending hours, the times and dates of `wait_until` and the time of a schedule or date trigger are read in that zone, or in `timezone` for a person whose zone is missing or unknown. `null` reads every time in `timezone`."
         }
       ],
       "output": [
@@ -19375,14 +20420,15 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | null",
           "required": true,
-          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience` or `webhook`), or `limit` when the plan has no emails left this month. `null` while it is not paused.",
+          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month. `null` while it is not paused.",
           "values": [
             "manual",
             "sender",
             "template",
             "audience",
             "webhook",
-            "limit"
+            "limit",
+            "model"
           ]
         },
         {
@@ -19829,6 +20875,71 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "`true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
         },
         {
+          "path": "settings.frequencyCap",
+          "depth": 1,
+          "type": "object | null",
+          "required": true,
+          "description": "How many emails one person may get in a stretch of time before an email step of this automation holds back. `null` for no cap."
+        },
+        {
+          "path": "settings.frequencyCap.emails",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "How many emails a person may get in the stretch of time, from 1 to 50."
+        },
+        {
+          "path": "settings.frequencyCap.within",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "How long the stretch of time is, in `unit`s, up to 365 days.",
+          "note": "From 1 to 525,600."
+        },
+        {
+          "path": "settings.frequencyCap.unit",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The unit of `within`: `minutes`, `hours`, `days` or `weeks`.",
+          "values": [
+            "minutes",
+            "hours",
+            "days",
+            "weeks"
+          ]
+        },
+        {
+          "path": "settings.frequencyCap.scope",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "Which emails count: `automation` for the ones this automation sent the person, `workspace` for the ones every automation of the workspace sent them, `all` for every email the workspace sent them, broadcasts and single emails included.",
+          "values": [
+            "automation",
+            "workspace",
+            "all"
+          ]
+        },
+        {
+          "path": "settings.frequencyCap.action",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What an email over the cap does: `skip` leaves it out and the run goes on, `wait` holds the run until the person is under the cap again.",
+          "values": [
+            "skip",
+            "wait"
+          ]
+        },
+        {
+          "path": "settings.timezoneProperty",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The contact property that holds each person's own time zone, such as `timezone` with `Europe/Paris` in it. When it is set, the sending hours, the times and dates of `wait_until` and the time of a schedule or date trigger are read in that zone, or in `timezone` for a person whose zone is missing or unknown. `null` reads every time in `timezone`."
+        },
+        {
           "path": "stepCount",
           "depth": 0,
           "type": "integer",
@@ -19952,7 +21063,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "What the step does: `send_email`, `delay`, `wait_until`, `wait_for_event`, `condition`, `branch`, `split`, `update_contact`, `delete_contact`, `add_to_audience`, `remove_from_audience`, `webhook`, `send_event` or `exit`.",
+          "description": "What the step does: `send_email`, `delay`, `wait_until`, `wait_for_event`, `condition`, `branch`, `split`, `update_contact`, `delete_contact`, `add_to_audience`, `remove_from_audience`, `webhook`, `send_event`, `ask_ai`, `loop` or `exit`.",
           "values": [
             "send_email",
             "delay",
@@ -19967,6 +21078,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "remove_from_audience",
             "webhook",
             "send_event",
+            "ask_ai",
+            "loop",
             "exit"
           ]
         },
@@ -19983,21 +21096,21 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows."
+          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times."
         },
         {
           "path": "steps[].yes",
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "For `condition`, `split` and `wait_for_event`: the step that follows when the condition holds, the person lands in the first share, or the event arrives. `null` ends the run."
+          "description": "For `condition`, `split` with `percent` and `wait_for_event`: the step that follows when the condition holds, the person lands in the first share, or the event arrives. `null` ends the run."
         },
         {
           "path": "steps[].no",
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "For `condition`, `split` and `wait_for_event`: the step that follows otherwise. For `branch`: the step that follows when no path holds. `null` ends the run."
+          "description": "For `condition`, `split` with `percent` and `wait_for_event`: the step that follows otherwise. For `branch`: the step that follows when no path holds. `null` ends the run."
         },
         {
           "path": "steps[].from",
@@ -20052,15 +21165,320 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`.",
+          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. Not with `design`.",
           "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].design",
+          "depth": 1,
+          "type": "object",
+          "required": false,
+          "description": "For `send_email`: the message built from blocks, when the step has one."
+        },
+        {
+          "path": "steps[].design.preview",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "The line a mail app shows beside the subject before the message is opened. `{{NAME}}` marks a variable."
+        },
+        {
+          "path": "steps[].design.style",
+          "depth": 2,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS for the whole message, by property name. A background colour fills the page, a `maxWidth` centres the content, and `fontFamily`, `fontSize` and `lineHeight` are what text gets unless a block sets its own."
+        },
+        {
+          "path": "steps[].design.dark",
+          "depth": 2,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "Colours for the whole message for a reader in dark mode, by property name: `backgroundColor` fills the page, and `color` and `borderColor` go to the content. It takes: color, backgroundColor, borderColor."
+        },
+        {
+          "path": "steps[].design.fonts",
+          "depth": 2,
+          "type": "object[]",
+          "required": false,
+          "description": "Fonts the message loads from an address of your own, 4 at most. A block or the page uses one by naming its `family` in `fontFamily`, and gets its `fallback` added for the mail apps that load no web fonts."
+        },
+        {
+          "path": "steps[].design.fonts[].family",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The name of the font, such as `Inter`. A block or the page uses the font by naming it in `fontFamily`."
+        },
+        {
+          "path": "steps[].design.fonts[].fallback",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The fonts to use where this one does not load, the one you want most first, such as `Helvetica, Arial, sans-serif`. Pick fonts every device has."
+        },
+        {
+          "path": "steps[].design.fonts[].url",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+        },
+        {
+          "path": "steps[].design.fonts[].format",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The format of the file: `woff2`, `woff`, `truetype` or `opentype`.",
+          "values": [
+            "woff2",
+            "woff",
+            "truetype",
+            "opentype"
+          ]
+        },
+        {
+          "path": "steps[].design.fonts[].weight",
+          "depth": 3,
+          "type": "number | string",
+          "required": false,
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+        },
+        {
+          "path": "steps[].design.fonts[].style",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The style this file holds: `normal` or `italic`. Without it, `normal`.",
+          "values": [
+            "normal",
+            "italic"
+          ]
+        },
+        {
+          "path": "steps[].design.css",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "CSS of your own for the whole message, up to 20000 characters. It goes into the head after the rules the design makes, and reaches a block by its `className`. A rule that has to beat the style a block carries needs `!important`. `</style`, `@import`, `expression(`, `javascript:`, `behavior:`, `-moz-binding` are refused."
+        },
+        {
+          "path": "steps[].design.body",
+          "depth": 2,
+          "type": "object[]",
+          "required": true,
+          "description": "The blocks of the message, from top to bottom."
+        },
+        {
+          "path": "steps[].design.body[].kind",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "What the block is. `Section`, `Row`, `Column` and `Container` hold other blocks. `Text`, `Heading`, `Button`, `Link`, `Markdown`, `CodeBlock` and `CodeInline` hold text. `Img` is an image, `Hr` a line and `Html` custom code: HTML of your own that goes into the message as it is.",
+          "values": [
+            "Section",
+            "Row",
+            "Column",
+            "Container",
+            "Text",
+            "Heading",
+            "Button",
+            "Link",
+            "Img",
+            "Hr",
+            "Markdown",
+            "CodeBlock",
+            "CodeInline",
+            "Html"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].id",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The id of the block. No other block of the design has it."
+        },
+        {
+          "path": "steps[].design.body[].style",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS for the block, by property name, such as `{ \"fontSize\": \"16px\", \"color\": \"#111111\" }`. Only properties that work in mail are taken."
+        },
+        {
+          "path": "steps[].design.body[].align",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the block sits across its line: `left`, `center` or `right`.",
+          "values": [
+            "left",
+            "center",
+            "right"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].className",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Class names for the block, one or several with one space between them, such as `hero wide`, 200 characters at most. The `css` of the design reaches the block by them. A name cannot start with `r-`."
+        },
+        {
+          "path": "steps[].design.body[].only",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The one kind of screen the block shows on: `desktop` hides it on a phone, and `phone` shows it on a phone and nowhere else. Without it, the block shows everywhere.",
+          "values": [
+            "desktop",
+            "phone"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].phone",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS that takes the place of the style of the block on a phone, a screen up to 600 pixels wide, by property name, such as `{ \"fontSize\": \"14px\", \"padding\": \"12px\" }`. It takes: fontSize, lineHeight, textAlign, padding, paddingTop, paddingRight, paddingBottom, paddingLeft, margin, marginTop, marginRight, marginBottom, marginLeft, width, maxWidth, height."
+        },
+        {
+          "path": "steps[].design.body[].dark",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "Colours that take the place of the ones of the block for a reader in dark mode, by property name, such as `{ \"color\": \"#f4f4f5\" }`. It takes: color, backgroundColor, borderColor."
+        },
+        {
+          "path": "steps[].design.body[].text",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The words of a block that holds text, up to 20000 characters. `{{NAME}}` marks a variable. A `Markdown` block takes Markdown here, a `CodeBlock` takes the code and an `Html` block takes its HTML, up to 60000 characters."
+        },
+        {
+          "path": "steps[].design.body[].children",
+          "depth": 3,
+          "type": "unknown[]",
+          "required": false,
+          "description": "The blocks inside a `Section`, a `Row`, a `Column` or a `Container`, each shaped like a block of `body`. A `Row` takes `Column` blocks only, and a `Column` sits in a `Row` only."
+        },
+        {
+          "path": "steps[].design.body[].href",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where a `Button` or a `Link` leads: a full address, or one variable as the whole value, such as `{{URL}}`."
+        },
+        {
+          "path": "steps[].design.body[].target",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the link opens: `_blank` for a new tab or `_self`. Without it, `_blank`.",
+          "values": [
+            "_blank",
+            "_self"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].src",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The address of the picture of an `Img`: a full address, or one variable as the whole value."
+        },
+        {
+          "path": "steps[].design.body[].alt",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "What the picture of an `Img` shows, in words, for someone who cannot see it."
+        },
+        {
+          "path": "steps[].design.body[].width",
+          "depth": 3,
+          "type": "string | number",
+          "required": false,
+          "description": "The width of an `Img` or a `Column`: a number of pixels, or a length such as `50%`."
+        },
+        {
+          "path": "steps[].design.body[].height",
+          "depth": 3,
+          "type": "string | number",
+          "required": false,
+          "description": "The height of an `Img`: a number of pixels, or a length."
+        },
+        {
+          "path": "steps[].design.body[].valign",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the content of a `Column` sits: `top`, `middle` or `bottom`.",
+          "values": [
+            "top",
+            "middle",
+            "bottom"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].as",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The level of a `Heading`, from `h1` to `h6`. Without it, `h1`.",
+          "values": [
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "h6"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].language",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The language of a `CodeBlock`, such as `typescript` or `bash`. One it does not know is shown as plain text."
+        },
+        {
+          "path": "steps[].design.body[].theme",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+        },
+        {
+          "path": "steps[].design.body[].lineNumbers",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "Whether a `CodeBlock` numbers its lines."
+        },
+        {
+          "path": "steps[].design.body[].stack",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` puts the columns of a `Row` under each other on a phone. Only a `Row` takes it."
         },
         {
           "path": "steps[].variables",
           "depth": 1,
           "type": "Record<string, string>",
           "required": false,
-          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot with no value takes the default of the template."
+          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name."
+        },
+        {
+          "path": "steps[].topicId",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: the id of a topic to send the email on. A person who does not get the topic is skipped at this step and the run goes on, an address that is no contact follows the default of the topic, and the unsubscribe link takes the reader out of that topic only. It is not applied when the step has `to`, or in a test run.",
+          "note": "Up to 64 characters."
         },
         {
           "path": "steps[].amount",
@@ -20653,8 +22071,87 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "integer",
           "required": false,
-          "description": "For `split`: the share of people, in percent, who take the `yes` path.",
+          "description": "For `split` into two: the share of people, in percent, who take the `yes` path. The rest take `no`. Leave it out with `shares`.",
           "note": "From 1 to 99."
+        },
+        {
+          "path": "steps[].shares",
+          "depth": 1,
+          "type": "object[]",
+          "required": false,
+          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`.",
+          "note": "Up to 8 items."
+        },
+        {
+          "path": "steps[].shares[].name",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What the share is called. It shows on the canvas and in the run.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].shares[].percent",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "The part of the people who take this share, in percent. The shares add up to 100.",
+          "note": "From 1 to 99."
+        },
+        {
+          "path": "steps[].shares[].to",
+          "depth": 2,
+          "type": "string | null",
+          "required": false,
+          "description": "The id of the step that follows for this share. `null` ends the run."
+        },
+        {
+          "path": "steps[].back",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `loop`: the id of an earlier step to go back to. Every way from it back to the loop has to pass a wait (`delay`, `wait_for_event`, or `wait_until` with a time of day)."
+        },
+        {
+          "path": "steps[].times",
+          "depth": 1,
+          "type": "integer",
+          "required": false,
+          "description": "For `loop`: how many times a run goes back, from 1 to 100. After that it goes on to `next`, and the count starts again the next time the run reaches the loop."
+        },
+        {
+          "path": "steps[].prompt",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else.",
+          "note": "Up to 4,000 characters."
+        },
+        {
+          "path": "steps[].save",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: the name the answer is saved under in the data of the run, such as `opening_line`. Later steps use it as `{{opening_line}}`, and a condition reads it as data."
+        },
+        {
+          "path": "steps[].choices",
+          "depth": 1,
+          "type": "string[]",
+          "required": false,
+          "description": "For `ask_ai`: two to eight answers the model has to choose from, such as `[\"billing\", \"support\", \"sales\"]`. The choice is saved as written here, or as an empty value when the model picks none of them, so a `branch` after it can follow it.",
+          "note": "Up to 8 items."
+        },
+        {
+          "path": "steps[].model",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: which model answers. `standard` is the model of the assistant, `fast` a smaller one that answers sooner, for short answers and choices. Without it, `standard`.",
+          "values": [
+            "standard",
+            "fast"
+          ]
         },
         {
           "path": "steps[].firstName",
@@ -20867,14 +22364,69 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "integer",
           "required": true,
           "description": "How many runs took its `no` path."
+        },
+        {
+          "path": "backfill",
+          "depth": 0,
+          "type": "object | null",
+          "required": true,
+          "description": "How far `automations.backfill` got the last time it entered the people who already qualified, or `null` when it never did."
+        },
+        {
+          "path": "backfill.status",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "`running` while contacts are still being looked at, `done` once all of them were.",
+          "values": [
+            "running",
+            "done"
+          ]
+        },
+        {
+          "path": "backfill.checked",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many contacts were looked at so far."
+        },
+        {
+          "path": "backfill.entered",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many of them entered the automation."
+        },
+        {
+          "path": "backfill.total",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many contacts there are to look at, as last counted."
+        },
+        {
+          "path": "backfill.startedAt",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "When it started."
+        },
+        {
+          "path": "backfill.finishedAt",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "When it ended, or `null` while it runs."
         }
       ],
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/automations\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"name\": \"Welcome\",\n  \"trigger\": {\n    \"kind\": \"event\",\n    \"event\": \"user.signed_up\"\n  },\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Welcome to Acme\",\n      \"html\": \"<p>Glad you are here.</p>\"\n    }\n  ]\n}'",
         "sdk": "await opensend.automations.create({\n  name: 'Welcome',\n  trigger: {\n    kind: 'event',\n    event: 'user.signed_up',\n  },\n  steps: [\n    {\n      id: 'welcome',\n      kind: 'send_email',\n      from: 'Acme <hello@mail.example.com>',\n      subject: 'Welcome to Acme',\n      html: '<p>Glad you are here.</p>',\n    },\n  ],\n})",
+        "python": "opensend.automations.create({\n    \"name\": \"Welcome\",\n    \"trigger\": {\n        \"kind\": \"event\",\n        \"event\": \"user.signed_up\",\n    },\n    \"steps\": [\n        {\n            \"id\": \"welcome\",\n            \"kind\": \"send_email\",\n            \"from\": \"Acme <hello@mail.example.com>\",\n            \"subject\": \"Welcome to Acme\",\n            \"html\": \"<p>Glad you are here.</p>\",\n        },\n    ],\n})",
+        "ruby": "opensend.automations.create(\n  name: \"Welcome\",\n  trigger: {\n    kind: \"event\",\n    event: \"user.signed_up\",\n  },\n  steps: [\n    {\n      id: \"welcome\",\n      kind: \"send_email\",\n      from: \"Acme <hello@mail.example.com>\",\n      subject: \"Welcome to Acme\",\n      html: \"<p>Glad you are here.</p>\",\n    },\n  ],\n)",
         "cli": "opensend automations create \\\n  --name Welcome \\\n  --trigger '{\"kind\":\"event\",\"event\":\"user.signed_up\"}' \\\n  --steps '[{\"id\":\"welcome\",\"kind\":\"send_email\",\"from\":\"Acme <hello@mail.example.com>\",\"subject\":\"Welcome to Acme\",\"html\":\"<p>Glad you are here.</p>\"}]'",
         "mcp": "{\n  \"name\": \"automations_create\",\n  \"arguments\": {\n    \"name\": \"Welcome\",\n    \"trigger\": {\n      \"kind\": \"event\",\n      \"event\": \"user.signed_up\"\n    },\n    \"steps\": [\n      {\n        \"id\": \"welcome\",\n        \"kind\": \"send_email\",\n        \"from\": \"Acme <hello@mail.example.com>\",\n        \"subject\": \"Welcome to Acme\",\n        \"html\": \"<p>Glad you are here.</p>\"\n      }\n    ]\n  }\n}",
-        "response": "{\n  \"object\": \"automation\",\n  \"id\": \"auto_01\",\n  \"name\": \"Welcome\",\n  \"description\": \"\",\n  \"status\": \"draft\",\n  \"pausedReason\": null,\n  \"pausedDetail\": \"\",\n  \"trigger\": {\n    \"kind\": \"event\",\n    \"event\": \"user.signed_up\"\n  },\n  \"settings\": {\n    \"timezone\": \"UTC\",\n    \"reentry\": \"after_exit\",\n    \"reentryAfterDays\": 0,\n    \"window\": null,\n    \"exitOn\": [],\n    \"respectUnsubscribes\": true\n  },\n  \"stepCount\": 1,\n  \"version\": 0,\n  \"publishedAt\": null,\n  \"changed\": false,\n  \"stats\": {\n    \"entered\": 0,\n    \"active\": 0,\n    \"completed\": 0,\n    \"exited\": 0,\n    \"failed\": 0,\n    \"canceled\": 0,\n    \"sent\": 0,\n    \"lastRunAt\": null\n  },\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Welcome to Acme\",\n      \"html\": \"<p>Glad you are here.</p>\"\n    }\n  ],\n  \"problems\": [],\n  \"stepStats\": [\n    {\n      \"id\": \"welcome\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    }\n  ]\n}"
+        "response": "{\n  \"object\": \"automation\",\n  \"id\": \"auto_01\",\n  \"name\": \"Welcome\",\n  \"description\": \"\",\n  \"status\": \"draft\",\n  \"pausedReason\": null,\n  \"pausedDetail\": \"\",\n  \"trigger\": {\n    \"kind\": \"event\",\n    \"event\": \"user.signed_up\"\n  },\n  \"settings\": {\n    \"timezone\": \"UTC\",\n    \"reentry\": \"after_exit\",\n    \"reentryAfterDays\": 0,\n    \"window\": null,\n    \"exitOn\": [],\n    \"respectUnsubscribes\": true,\n    \"frequencyCap\": null,\n    \"timezoneProperty\": null\n  },\n  \"stepCount\": 1,\n  \"version\": 0,\n  \"publishedAt\": null,\n  \"changed\": false,\n  \"stats\": {\n    \"entered\": 0,\n    \"active\": 0,\n    \"completed\": 0,\n    \"exited\": 0,\n    \"failed\": 0,\n    \"canceled\": 0,\n    \"sent\": 0,\n    \"lastRunAt\": null\n  },\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Welcome to Acme\",\n      \"html\": \"<p>Glad you are here.</p>\"\n    }\n  ],\n  \"problems\": [],\n  \"stepStats\": [\n    {\n      \"id\": \"welcome\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    }\n  ],\n  \"backfill\": null\n}"
       }
     },
     {
@@ -21284,7 +22836,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "What the step does: `send_email`, `delay`, `wait_until`, `wait_for_event`, `condition`, `branch`, `split`, `update_contact`, `delete_contact`, `add_to_audience`, `remove_from_audience`, `webhook`, `send_event` or `exit`.",
+          "description": "What the step does: `send_email`, `delay`, `wait_until`, `wait_for_event`, `condition`, `branch`, `split`, `update_contact`, `delete_contact`, `add_to_audience`, `remove_from_audience`, `webhook`, `send_event`, `ask_ai`, `loop` or `exit`.",
           "values": [
             "send_email",
             "delay",
@@ -21299,6 +22851,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "remove_from_audience",
             "webhook",
             "send_event",
+            "ask_ai",
+            "loop",
             "exit"
           ]
         },
@@ -21315,21 +22869,21 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows."
+          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times."
         },
         {
           "path": "steps[].yes",
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "For `condition`, `split` and `wait_for_event`: the step that follows when the condition holds, the person lands in the first share, or the event arrives. `null` ends the run."
+          "description": "For `condition`, `split` with `percent` and `wait_for_event`: the step that follows when the condition holds, the person lands in the first share, or the event arrives. `null` ends the run."
         },
         {
           "path": "steps[].no",
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "For `condition`, `split` and `wait_for_event`: the step that follows otherwise. For `branch`: the step that follows when no path holds. `null` ends the run."
+          "description": "For `condition`, `split` with `percent` and `wait_for_event`: the step that follows otherwise. For `branch`: the step that follows when no path holds. `null` ends the run."
         },
         {
           "path": "steps[].from",
@@ -21384,15 +22938,331 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`.",
+          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. Not with `design`.",
           "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].design",
+          "depth": 1,
+          "type": "object",
+          "required": false,
+          "description": "For `send_email`: the message built from blocks, as a template takes it. The `html` and `text` of the step are made from it each time the flow is saved, so what you send in them is replaced. Not with `template`."
+        },
+        {
+          "path": "steps[].design.preview",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "The line a mail app shows beside the subject before the message is opened. `{{NAME}}` marks a variable.",
+          "note": "Up to 256 characters."
+        },
+        {
+          "path": "steps[].design.style",
+          "depth": 2,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS for the whole message, by property name. A background colour fills the page, a `maxWidth` centres the content, and `fontFamily`, `fontSize` and `lineHeight` are what text gets unless a block sets its own."
+        },
+        {
+          "path": "steps[].design.dark",
+          "depth": 2,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "Colours for the whole message for a reader in dark mode, by property name: `backgroundColor` fills the page, and `color` and `borderColor` go to the content. It takes: color, backgroundColor, borderColor."
+        },
+        {
+          "path": "steps[].design.fonts",
+          "depth": 2,
+          "type": "object[]",
+          "required": false,
+          "description": "Fonts the message loads from an address of your own, 4 at most. A block or the page uses one by naming its `family` in `fontFamily`, and gets its `fallback` added for the mail apps that load no web fonts."
+        },
+        {
+          "path": "steps[].design.fonts[].family",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The name of the font, such as `Inter`. A block or the page uses the font by naming it in `fontFamily`."
+        },
+        {
+          "path": "steps[].design.fonts[].fallback",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The fonts to use where this one does not load, the one you want most first, such as `Helvetica, Arial, sans-serif`. Pick fonts every device has."
+        },
+        {
+          "path": "steps[].design.fonts[].url",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable.",
+          "note": "Up to 2,048 characters."
+        },
+        {
+          "path": "steps[].design.fonts[].format",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The format of the file: `woff2`, `woff`, `truetype` or `opentype`.",
+          "values": [
+            "woff2",
+            "woff",
+            "truetype",
+            "opentype"
+          ]
+        },
+        {
+          "path": "steps[].design.fonts[].weight",
+          "depth": 3,
+          "type": "number | string",
+          "required": false,
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+        },
+        {
+          "path": "steps[].design.fonts[].style",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The style this file holds: `normal` or `italic`. Without it, `normal`.",
+          "values": [
+            "normal",
+            "italic"
+          ]
+        },
+        {
+          "path": "steps[].design.css",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "CSS of your own for the whole message, up to 20000 characters. It goes into the head after the rules the design makes, and reaches a block by its `className`. A rule that has to beat the style a block carries needs `!important`. `</style`, `@import`, `expression(`, `javascript:`, `behavior:`, `-moz-binding` are refused."
+        },
+        {
+          "path": "steps[].design.body",
+          "depth": 2,
+          "type": "object[]",
+          "required": true,
+          "description": "The blocks of the message, from top to bottom.",
+          "note": "Up to 500 items."
+        },
+        {
+          "path": "steps[].design.body[].kind",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "What the block is. `Section`, `Row`, `Column` and `Container` hold other blocks. `Text`, `Heading`, `Button`, `Link`, `Markdown`, `CodeBlock` and `CodeInline` hold text. `Img` is an image, `Hr` a line and `Html` custom code: HTML of your own that goes into the message as it is.",
+          "values": [
+            "Section",
+            "Row",
+            "Column",
+            "Container",
+            "Text",
+            "Heading",
+            "Button",
+            "Link",
+            "Img",
+            "Hr",
+            "Markdown",
+            "CodeBlock",
+            "CodeInline",
+            "Html"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].id",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "A name for the block that no other block of the design has: lowercase letters, digits and hyphens. Leave it out and the block gets one."
+        },
+        {
+          "path": "steps[].design.body[].style",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS for the block, by property name, such as `{ \"fontSize\": \"16px\", \"color\": \"#111111\" }`. Only properties that work in mail are taken."
+        },
+        {
+          "path": "steps[].design.body[].align",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the block sits across its line: `left`, `center` or `right`.",
+          "values": [
+            "left",
+            "center",
+            "right"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].className",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Class names for the block, one or several with one space between them, such as `hero wide`, 200 characters at most. The `css` of the design reaches the block by them. A name cannot start with `r-`."
+        },
+        {
+          "path": "steps[].design.body[].only",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The one kind of screen the block shows on: `desktop` hides it on a phone, and `phone` shows it on a phone and nowhere else. Without it, the block shows everywhere.",
+          "values": [
+            "desktop",
+            "phone"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].phone",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS that takes the place of the style of the block on a phone, a screen up to 600 pixels wide, by property name, such as `{ \"fontSize\": \"14px\", \"padding\": \"12px\" }`. It takes: fontSize, lineHeight, textAlign, padding, paddingTop, paddingRight, paddingBottom, paddingLeft, margin, marginTop, marginRight, marginBottom, marginLeft, width, maxWidth, height."
+        },
+        {
+          "path": "steps[].design.body[].dark",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "Colours that take the place of the ones of the block for a reader in dark mode, by property name, such as `{ \"color\": \"#f4f4f5\" }`. It takes: color, backgroundColor, borderColor."
+        },
+        {
+          "path": "steps[].design.body[].text",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The words of a block that holds text, up to 20000 characters. `{{NAME}}` marks a variable. A `Markdown` block takes Markdown here, a `CodeBlock` takes the code and an `Html` block takes its HTML, up to 60000 characters."
+        },
+        {
+          "path": "steps[].design.body[].children",
+          "depth": 3,
+          "type": "unknown[]",
+          "required": false,
+          "description": "The blocks inside a `Section`, a `Row`, a `Column` or a `Container`, each shaped like a block of `body`. A `Row` takes `Column` blocks only, and a `Column` sits in a `Row` only.",
+          "note": "Up to 500 items."
+        },
+        {
+          "path": "steps[].design.body[].href",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where a `Button` or a `Link` leads: a full address, or one variable as the whole value, such as `{{URL}}`.",
+          "note": "Up to 2,048 characters."
+        },
+        {
+          "path": "steps[].design.body[].target",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the link opens: `_blank` for a new tab or `_self`. Without it, `_blank`.",
+          "values": [
+            "_blank",
+            "_self"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].src",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The address of the picture of an `Img`: a full address, or one variable as the whole value.",
+          "note": "Up to 2,048 characters."
+        },
+        {
+          "path": "steps[].design.body[].alt",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "What the picture of an `Img` shows, in words, for someone who cannot see it.",
+          "note": "Up to 512 characters."
+        },
+        {
+          "path": "steps[].design.body[].width",
+          "depth": 3,
+          "type": "string | number",
+          "required": false,
+          "description": "The width of an `Img` or a `Column`: a number of pixels, or a length such as `50%`.",
+          "note": "Up to 32 characters."
+        },
+        {
+          "path": "steps[].design.body[].height",
+          "depth": 3,
+          "type": "string | number",
+          "required": false,
+          "description": "The height of an `Img`: a number of pixels, or a length.",
+          "note": "Up to 32 characters."
+        },
+        {
+          "path": "steps[].design.body[].valign",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the content of a `Column` sits: `top`, `middle` or `bottom`.",
+          "values": [
+            "top",
+            "middle",
+            "bottom"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].as",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The level of a `Heading`, from `h1` to `h6`. Without it, `h1`.",
+          "values": [
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "h6"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].language",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The language of a `CodeBlock`, such as `typescript` or `bash`. One it does not know is shown as plain text.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "steps[].design.body[].theme",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "steps[].design.body[].lineNumbers",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "Whether a `CodeBlock` numbers its lines."
+        },
+        {
+          "path": "steps[].design.body[].stack",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` puts the columns of a `Row` under each other on a phone. Only a `Row` takes it."
         },
         {
           "path": "steps[].variables",
           "depth": 1,
           "type": "Record<string, string>",
           "required": false,
-          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot with no value takes the default of the template."
+          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name."
+        },
+        {
+          "path": "steps[].topicId",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: the id of a topic to send the email on. A person who does not get the topic is skipped at this step and the run goes on, an address that is no contact follows the default of the topic, and the unsubscribe link takes the reader out of that topic only. It is not applied when the step has `to`, or in a test run.",
+          "note": "Up to 64 characters."
         },
         {
           "path": "steps[].amount",
@@ -21985,8 +23855,87 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "integer",
           "required": false,
-          "description": "For `split`: the share of people, in percent, who take the `yes` path.",
+          "description": "For `split` into two: the share of people, in percent, who take the `yes` path. The rest take `no`. Leave it out with `shares`.",
           "note": "From 1 to 99."
+        },
+        {
+          "path": "steps[].shares",
+          "depth": 1,
+          "type": "object[]",
+          "required": false,
+          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`.",
+          "note": "Up to 8 items."
+        },
+        {
+          "path": "steps[].shares[].name",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What the share is called. It shows on the canvas and in the run.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].shares[].percent",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "The part of the people who take this share, in percent. The shares add up to 100.",
+          "note": "From 1 to 99."
+        },
+        {
+          "path": "steps[].shares[].to",
+          "depth": 2,
+          "type": "string | null",
+          "required": false,
+          "description": "The id of the step that follows for this share. `null` ends the run."
+        },
+        {
+          "path": "steps[].back",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `loop`: the id of an earlier step to go back to. Every way from it back to the loop has to pass a wait (`delay`, `wait_for_event`, or `wait_until` with a time of day)."
+        },
+        {
+          "path": "steps[].times",
+          "depth": 1,
+          "type": "integer",
+          "required": false,
+          "description": "For `loop`: how many times a run goes back, from 1 to 100. After that it goes on to `next`, and the count starts again the next time the run reaches the loop."
+        },
+        {
+          "path": "steps[].prompt",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else.",
+          "note": "Up to 4,000 characters."
+        },
+        {
+          "path": "steps[].save",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: the name the answer is saved under in the data of the run, such as `opening_line`. Later steps use it as `{{opening_line}}`, and a condition reads it as data."
+        },
+        {
+          "path": "steps[].choices",
+          "depth": 1,
+          "type": "string[]",
+          "required": false,
+          "description": "For `ask_ai`: two to eight answers the model has to choose from, such as `[\"billing\", \"support\", \"sales\"]`. The choice is saved as written here, or as an empty value when the model picks none of them, so a `branch` after it can follow it.",
+          "note": "Up to 8 items."
+        },
+        {
+          "path": "steps[].model",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: which model answers. `standard` is the model of the assistant, `fast` a smaller one that answers sooner, for short answers and choices. Without it, `standard`.",
+          "values": [
+            "standard",
+            "fast"
+          ]
         },
         {
           "path": "steps[].firstName",
@@ -22132,6 +24081,71 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "boolean",
           "required": false,
           "description": "`true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
+        },
+        {
+          "path": "settings.frequencyCap",
+          "depth": 1,
+          "type": "object | null",
+          "required": false,
+          "description": "How many emails one person may get in a stretch of time before an email step of this automation holds back. `null` for no cap."
+        },
+        {
+          "path": "settings.frequencyCap.emails",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "How many emails a person may get in the stretch of time, from 1 to 50."
+        },
+        {
+          "path": "settings.frequencyCap.within",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "How long the stretch of time is, in `unit`s, up to 365 days.",
+          "note": "From 1 to 525,600."
+        },
+        {
+          "path": "settings.frequencyCap.unit",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The unit of `within`: `minutes`, `hours`, `days` or `weeks`.",
+          "values": [
+            "minutes",
+            "hours",
+            "days",
+            "weeks"
+          ]
+        },
+        {
+          "path": "settings.frequencyCap.scope",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "Which emails count: `automation` for the ones this automation sent the person, `workspace` for the ones every automation of the workspace sent them, `all` for every email the workspace sent them, broadcasts and single emails included.",
+          "values": [
+            "automation",
+            "workspace",
+            "all"
+          ]
+        },
+        {
+          "path": "settings.frequencyCap.action",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What an email over the cap does: `skip` leaves it out and the run goes on, `wait` holds the run until the person is under the cap again.",
+          "values": [
+            "skip",
+            "wait"
+          ]
+        },
+        {
+          "path": "settings.timezoneProperty",
+          "depth": 1,
+          "type": "string | null",
+          "required": false,
+          "description": "The contact property that holds each person's own time zone, such as `timezone` with `Europe/Paris` in it. When it is set, the sending hours, the times and dates of `wait_until` and the time of a schedule or date trigger are read in that zone, or in `timezone` for a person whose zone is missing or unknown. `null` reads every time in `timezone`."
         }
       ],
       "output": [
@@ -22180,14 +24194,15 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | null",
           "required": true,
-          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience` or `webhook`), or `limit` when the plan has no emails left this month. `null` while it is not paused.",
+          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month. `null` while it is not paused.",
           "values": [
             "manual",
             "sender",
             "template",
             "audience",
             "webhook",
-            "limit"
+            "limit",
+            "model"
           ]
         },
         {
@@ -22634,6 +24649,71 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "`true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
         },
         {
+          "path": "settings.frequencyCap",
+          "depth": 1,
+          "type": "object | null",
+          "required": true,
+          "description": "How many emails one person may get in a stretch of time before an email step of this automation holds back. `null` for no cap."
+        },
+        {
+          "path": "settings.frequencyCap.emails",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "How many emails a person may get in the stretch of time, from 1 to 50."
+        },
+        {
+          "path": "settings.frequencyCap.within",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "How long the stretch of time is, in `unit`s, up to 365 days.",
+          "note": "From 1 to 525,600."
+        },
+        {
+          "path": "settings.frequencyCap.unit",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The unit of `within`: `minutes`, `hours`, `days` or `weeks`.",
+          "values": [
+            "minutes",
+            "hours",
+            "days",
+            "weeks"
+          ]
+        },
+        {
+          "path": "settings.frequencyCap.scope",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "Which emails count: `automation` for the ones this automation sent the person, `workspace` for the ones every automation of the workspace sent them, `all` for every email the workspace sent them, broadcasts and single emails included.",
+          "values": [
+            "automation",
+            "workspace",
+            "all"
+          ]
+        },
+        {
+          "path": "settings.frequencyCap.action",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What an email over the cap does: `skip` leaves it out and the run goes on, `wait` holds the run until the person is under the cap again.",
+          "values": [
+            "skip",
+            "wait"
+          ]
+        },
+        {
+          "path": "settings.timezoneProperty",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The contact property that holds each person's own time zone, such as `timezone` with `Europe/Paris` in it. When it is set, the sending hours, the times and dates of `wait_until` and the time of a schedule or date trigger are read in that zone, or in `timezone` for a person whose zone is missing or unknown. `null` reads every time in `timezone`."
+        },
+        {
           "path": "stepCount",
           "depth": 0,
           "type": "integer",
@@ -22757,7 +24837,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "What the step does: `send_email`, `delay`, `wait_until`, `wait_for_event`, `condition`, `branch`, `split`, `update_contact`, `delete_contact`, `add_to_audience`, `remove_from_audience`, `webhook`, `send_event` or `exit`.",
+          "description": "What the step does: `send_email`, `delay`, `wait_until`, `wait_for_event`, `condition`, `branch`, `split`, `update_contact`, `delete_contact`, `add_to_audience`, `remove_from_audience`, `webhook`, `send_event`, `ask_ai`, `loop` or `exit`.",
           "values": [
             "send_email",
             "delay",
@@ -22772,6 +24852,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "remove_from_audience",
             "webhook",
             "send_event",
+            "ask_ai",
+            "loop",
             "exit"
           ]
         },
@@ -22788,21 +24870,21 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows."
+          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times."
         },
         {
           "path": "steps[].yes",
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "For `condition`, `split` and `wait_for_event`: the step that follows when the condition holds, the person lands in the first share, or the event arrives. `null` ends the run."
+          "description": "For `condition`, `split` with `percent` and `wait_for_event`: the step that follows when the condition holds, the person lands in the first share, or the event arrives. `null` ends the run."
         },
         {
           "path": "steps[].no",
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "For `condition`, `split` and `wait_for_event`: the step that follows otherwise. For `branch`: the step that follows when no path holds. `null` ends the run."
+          "description": "For `condition`, `split` with `percent` and `wait_for_event`: the step that follows otherwise. For `branch`: the step that follows when no path holds. `null` ends the run."
         },
         {
           "path": "steps[].from",
@@ -22857,15 +24939,320 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`.",
+          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. Not with `design`.",
           "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].design",
+          "depth": 1,
+          "type": "object",
+          "required": false,
+          "description": "For `send_email`: the message built from blocks, when the step has one."
+        },
+        {
+          "path": "steps[].design.preview",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "The line a mail app shows beside the subject before the message is opened. `{{NAME}}` marks a variable."
+        },
+        {
+          "path": "steps[].design.style",
+          "depth": 2,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS for the whole message, by property name. A background colour fills the page, a `maxWidth` centres the content, and `fontFamily`, `fontSize` and `lineHeight` are what text gets unless a block sets its own."
+        },
+        {
+          "path": "steps[].design.dark",
+          "depth": 2,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "Colours for the whole message for a reader in dark mode, by property name: `backgroundColor` fills the page, and `color` and `borderColor` go to the content. It takes: color, backgroundColor, borderColor."
+        },
+        {
+          "path": "steps[].design.fonts",
+          "depth": 2,
+          "type": "object[]",
+          "required": false,
+          "description": "Fonts the message loads from an address of your own, 4 at most. A block or the page uses one by naming its `family` in `fontFamily`, and gets its `fallback` added for the mail apps that load no web fonts."
+        },
+        {
+          "path": "steps[].design.fonts[].family",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The name of the font, such as `Inter`. A block or the page uses the font by naming it in `fontFamily`."
+        },
+        {
+          "path": "steps[].design.fonts[].fallback",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The fonts to use where this one does not load, the one you want most first, such as `Helvetica, Arial, sans-serif`. Pick fonts every device has."
+        },
+        {
+          "path": "steps[].design.fonts[].url",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+        },
+        {
+          "path": "steps[].design.fonts[].format",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The format of the file: `woff2`, `woff`, `truetype` or `opentype`.",
+          "values": [
+            "woff2",
+            "woff",
+            "truetype",
+            "opentype"
+          ]
+        },
+        {
+          "path": "steps[].design.fonts[].weight",
+          "depth": 3,
+          "type": "number | string",
+          "required": false,
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+        },
+        {
+          "path": "steps[].design.fonts[].style",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The style this file holds: `normal` or `italic`. Without it, `normal`.",
+          "values": [
+            "normal",
+            "italic"
+          ]
+        },
+        {
+          "path": "steps[].design.css",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "CSS of your own for the whole message, up to 20000 characters. It goes into the head after the rules the design makes, and reaches a block by its `className`. A rule that has to beat the style a block carries needs `!important`. `</style`, `@import`, `expression(`, `javascript:`, `behavior:`, `-moz-binding` are refused."
+        },
+        {
+          "path": "steps[].design.body",
+          "depth": 2,
+          "type": "object[]",
+          "required": true,
+          "description": "The blocks of the message, from top to bottom."
+        },
+        {
+          "path": "steps[].design.body[].kind",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "What the block is. `Section`, `Row`, `Column` and `Container` hold other blocks. `Text`, `Heading`, `Button`, `Link`, `Markdown`, `CodeBlock` and `CodeInline` hold text. `Img` is an image, `Hr` a line and `Html` custom code: HTML of your own that goes into the message as it is.",
+          "values": [
+            "Section",
+            "Row",
+            "Column",
+            "Container",
+            "Text",
+            "Heading",
+            "Button",
+            "Link",
+            "Img",
+            "Hr",
+            "Markdown",
+            "CodeBlock",
+            "CodeInline",
+            "Html"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].id",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The id of the block. No other block of the design has it."
+        },
+        {
+          "path": "steps[].design.body[].style",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS for the block, by property name, such as `{ \"fontSize\": \"16px\", \"color\": \"#111111\" }`. Only properties that work in mail are taken."
+        },
+        {
+          "path": "steps[].design.body[].align",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the block sits across its line: `left`, `center` or `right`.",
+          "values": [
+            "left",
+            "center",
+            "right"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].className",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Class names for the block, one or several with one space between them, such as `hero wide`, 200 characters at most. The `css` of the design reaches the block by them. A name cannot start with `r-`."
+        },
+        {
+          "path": "steps[].design.body[].only",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The one kind of screen the block shows on: `desktop` hides it on a phone, and `phone` shows it on a phone and nowhere else. Without it, the block shows everywhere.",
+          "values": [
+            "desktop",
+            "phone"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].phone",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS that takes the place of the style of the block on a phone, a screen up to 600 pixels wide, by property name, such as `{ \"fontSize\": \"14px\", \"padding\": \"12px\" }`. It takes: fontSize, lineHeight, textAlign, padding, paddingTop, paddingRight, paddingBottom, paddingLeft, margin, marginTop, marginRight, marginBottom, marginLeft, width, maxWidth, height."
+        },
+        {
+          "path": "steps[].design.body[].dark",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "Colours that take the place of the ones of the block for a reader in dark mode, by property name, such as `{ \"color\": \"#f4f4f5\" }`. It takes: color, backgroundColor, borderColor."
+        },
+        {
+          "path": "steps[].design.body[].text",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The words of a block that holds text, up to 20000 characters. `{{NAME}}` marks a variable. A `Markdown` block takes Markdown here, a `CodeBlock` takes the code and an `Html` block takes its HTML, up to 60000 characters."
+        },
+        {
+          "path": "steps[].design.body[].children",
+          "depth": 3,
+          "type": "unknown[]",
+          "required": false,
+          "description": "The blocks inside a `Section`, a `Row`, a `Column` or a `Container`, each shaped like a block of `body`. A `Row` takes `Column` blocks only, and a `Column` sits in a `Row` only."
+        },
+        {
+          "path": "steps[].design.body[].href",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where a `Button` or a `Link` leads: a full address, or one variable as the whole value, such as `{{URL}}`."
+        },
+        {
+          "path": "steps[].design.body[].target",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the link opens: `_blank` for a new tab or `_self`. Without it, `_blank`.",
+          "values": [
+            "_blank",
+            "_self"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].src",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The address of the picture of an `Img`: a full address, or one variable as the whole value."
+        },
+        {
+          "path": "steps[].design.body[].alt",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "What the picture of an `Img` shows, in words, for someone who cannot see it."
+        },
+        {
+          "path": "steps[].design.body[].width",
+          "depth": 3,
+          "type": "string | number",
+          "required": false,
+          "description": "The width of an `Img` or a `Column`: a number of pixels, or a length such as `50%`."
+        },
+        {
+          "path": "steps[].design.body[].height",
+          "depth": 3,
+          "type": "string | number",
+          "required": false,
+          "description": "The height of an `Img`: a number of pixels, or a length."
+        },
+        {
+          "path": "steps[].design.body[].valign",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the content of a `Column` sits: `top`, `middle` or `bottom`.",
+          "values": [
+            "top",
+            "middle",
+            "bottom"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].as",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The level of a `Heading`, from `h1` to `h6`. Without it, `h1`.",
+          "values": [
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "h6"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].language",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The language of a `CodeBlock`, such as `typescript` or `bash`. One it does not know is shown as plain text."
+        },
+        {
+          "path": "steps[].design.body[].theme",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+        },
+        {
+          "path": "steps[].design.body[].lineNumbers",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "Whether a `CodeBlock` numbers its lines."
+        },
+        {
+          "path": "steps[].design.body[].stack",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` puts the columns of a `Row` under each other on a phone. Only a `Row` takes it."
         },
         {
           "path": "steps[].variables",
           "depth": 1,
           "type": "Record<string, string>",
           "required": false,
-          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot with no value takes the default of the template."
+          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name."
+        },
+        {
+          "path": "steps[].topicId",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: the id of a topic to send the email on. A person who does not get the topic is skipped at this step and the run goes on, an address that is no contact follows the default of the topic, and the unsubscribe link takes the reader out of that topic only. It is not applied when the step has `to`, or in a test run.",
+          "note": "Up to 64 characters."
         },
         {
           "path": "steps[].amount",
@@ -23458,8 +25845,87 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "integer",
           "required": false,
-          "description": "For `split`: the share of people, in percent, who take the `yes` path.",
+          "description": "For `split` into two: the share of people, in percent, who take the `yes` path. The rest take `no`. Leave it out with `shares`.",
           "note": "From 1 to 99."
+        },
+        {
+          "path": "steps[].shares",
+          "depth": 1,
+          "type": "object[]",
+          "required": false,
+          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`.",
+          "note": "Up to 8 items."
+        },
+        {
+          "path": "steps[].shares[].name",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What the share is called. It shows on the canvas and in the run.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].shares[].percent",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "The part of the people who take this share, in percent. The shares add up to 100.",
+          "note": "From 1 to 99."
+        },
+        {
+          "path": "steps[].shares[].to",
+          "depth": 2,
+          "type": "string | null",
+          "required": false,
+          "description": "The id of the step that follows for this share. `null` ends the run."
+        },
+        {
+          "path": "steps[].back",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `loop`: the id of an earlier step to go back to. Every way from it back to the loop has to pass a wait (`delay`, `wait_for_event`, or `wait_until` with a time of day)."
+        },
+        {
+          "path": "steps[].times",
+          "depth": 1,
+          "type": "integer",
+          "required": false,
+          "description": "For `loop`: how many times a run goes back, from 1 to 100. After that it goes on to `next`, and the count starts again the next time the run reaches the loop."
+        },
+        {
+          "path": "steps[].prompt",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else.",
+          "note": "Up to 4,000 characters."
+        },
+        {
+          "path": "steps[].save",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: the name the answer is saved under in the data of the run, such as `opening_line`. Later steps use it as `{{opening_line}}`, and a condition reads it as data."
+        },
+        {
+          "path": "steps[].choices",
+          "depth": 1,
+          "type": "string[]",
+          "required": false,
+          "description": "For `ask_ai`: two to eight answers the model has to choose from, such as `[\"billing\", \"support\", \"sales\"]`. The choice is saved as written here, or as an empty value when the model picks none of them, so a `branch` after it can follow it.",
+          "note": "Up to 8 items."
+        },
+        {
+          "path": "steps[].model",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: which model answers. `standard` is the model of the assistant, `fast` a smaller one that answers sooner, for short answers and choices. Without it, `standard`.",
+          "values": [
+            "standard",
+            "fast"
+          ]
         },
         {
           "path": "steps[].firstName",
@@ -23672,14 +26138,69 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "integer",
           "required": true,
           "description": "How many runs took its `no` path."
+        },
+        {
+          "path": "backfill",
+          "depth": 0,
+          "type": "object | null",
+          "required": true,
+          "description": "How far `automations.backfill` got the last time it entered the people who already qualified, or `null` when it never did."
+        },
+        {
+          "path": "backfill.status",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "`running` while contacts are still being looked at, `done` once all of them were.",
+          "values": [
+            "running",
+            "done"
+          ]
+        },
+        {
+          "path": "backfill.checked",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many contacts were looked at so far."
+        },
+        {
+          "path": "backfill.entered",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many of them entered the automation."
+        },
+        {
+          "path": "backfill.total",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many contacts there are to look at, as last counted."
+        },
+        {
+          "path": "backfill.startedAt",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "When it started."
+        },
+        {
+          "path": "backfill.finishedAt",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "When it ended, or `null` while it runs."
         }
       ],
       "example": {
         "curl": "curl -X PATCH \"$OPENSEND_API_URL/v1/automations/auto_welcome\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"name\": \"Welcome series\"\n}'",
         "sdk": "await opensend.automations.update('auto_welcome', {\n  name: 'Welcome series',\n})",
+        "python": "opensend.automations.update(\"auto_welcome\", {\n    \"name\": \"Welcome series\",\n})",
+        "ruby": "opensend.automations.update(\"auto_welcome\", name: \"Welcome series\")",
         "cli": "opensend automations update auto_welcome --name 'Welcome series'",
         "mcp": "{\n  \"name\": \"automations_update\",\n  \"arguments\": {\n    \"id\": \"auto_welcome\",\n    \"name\": \"Welcome series\"\n  }\n}",
-        "response": "{\n  \"object\": \"automation\",\n  \"id\": \"auto_welcome\",\n  \"name\": \"Welcome series\",\n  \"description\": \"Greets people who sign up, then follows up on whether they opened it.\",\n  \"status\": \"active\",\n  \"pausedReason\": null,\n  \"pausedDetail\": \"\",\n  \"trigger\": {\n    \"kind\": \"event\",\n    \"event\": \"user.signed_up\"\n  },\n  \"settings\": {\n    \"timezone\": \"UTC\",\n    \"reentry\": \"after_exit\",\n    \"reentryAfterDays\": 0,\n    \"window\": null,\n    \"exitOn\": [],\n    \"respectUnsubscribes\": true\n  },\n  \"stepCount\": 7,\n  \"version\": 1,\n  \"publishedAt\": \"2026-08-29T09:30:00.000Z\",\n  \"changed\": false,\n  \"stats\": {\n    \"entered\": 2480,\n    \"active\": 312,\n    \"completed\": 1946,\n    \"exited\": 180,\n    \"failed\": 42,\n    \"canceled\": 0,\n    \"sent\": 6352,\n    \"lastRunAt\": \"2026-11-27T09:28:00.000Z\"\n  },\n  \"createdAt\": \"2026-08-29T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"name\": \"Welcome to Acme\",\n      \"next\": \"wait_open\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Welcome to Acme, {{first_name}}\",\n      \"html\": \"<h1>Welcome, {{first_name}}</h1><p>Here is how to get started.</p>\"\n    },\n    {\n      \"id\": \"wait_open\",\n      \"kind\": \"delay\",\n      \"next\": \"opened\",\n      \"amount\": 2,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"opened\",\n      \"kind\": \"condition\",\n      \"name\": \"Opened the welcome?\",\n      \"yes\": \"guide\",\n      \"no\": \"nudge\",\n      \"conditions\": [\n        {\n          \"kind\": \"email\",\n          \"step\": \"welcome\",\n          \"status\": \"opened\"\n        }\n      ]\n    },\n    {\n      \"id\": \"guide\",\n      \"kind\": \"send_email\",\n      \"name\": \"Getting started guide\",\n      \"next\": \"wait_guide\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Three things to try first\",\n      \"html\": \"<p>Send your first email, add a domain, invite your team.</p>\"\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"kind\": \"delay\",\n      \"next\": \"invite\",\n      \"amount\": 3,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"invite\",\n      \"kind\": \"send_email\",\n      \"name\": \"Invite your team\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Bring your team along\",\n      \"html\": \"<p>Acme is better with the people you work with.</p>\"\n    },\n    {\n      \"id\": \"nudge\",\n      \"kind\": \"send_email\",\n      \"name\": \"Did you miss this?\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Did you miss this, {{first_name}}?\",\n      \"html\": \"<p>Your account is ready whenever you are.</p>\"\n    }\n  ],\n  \"problems\": [],\n  \"stepStats\": [\n    {\n      \"id\": \"welcome\",\n      \"entered\": 2480,\n      \"here\": 0,\n      \"done\": 2480,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 2480,\n      \"delivered\": 2452,\n      \"opened\": 1518,\n      \"clicked\": 615,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_open\",\n      \"entered\": 2480,\n      \"here\": 188,\n      \"done\": 2292,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"opened\",\n      \"entered\": 2292,\n      \"here\": 0,\n      \"done\": 2292,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 1392,\n      \"no\": 900\n    },\n    {\n      \"id\": \"guide\",\n      \"entered\": 1392,\n      \"here\": 0,\n      \"done\": 1392,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 1392,\n      \"delivered\": 1380,\n      \"opened\": 752,\n      \"clicked\": 269,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"entered\": 1392,\n      \"here\": 124,\n      \"done\": 1268,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"invite\",\n      \"entered\": 1268,\n      \"here\": 0,\n      \"done\": 1268,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 1268,\n      \"delivered\": 1255,\n      \"opened\": 602,\n      \"clicked\": 153,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"nudge\",\n      \"entered\": 900,\n      \"here\": 0,\n      \"done\": 900,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 900,\n      \"delivered\": 889,\n      \"opened\": 202,\n      \"clicked\": 41,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    }\n  ]\n}"
+        "response": "{\n  \"object\": \"automation\",\n  \"id\": \"auto_welcome\",\n  \"name\": \"Welcome series\",\n  \"description\": \"Greets people who sign up, then follows up on whether they opened it.\",\n  \"status\": \"active\",\n  \"pausedReason\": null,\n  \"pausedDetail\": \"\",\n  \"trigger\": {\n    \"kind\": \"event\",\n    \"event\": \"user.signed_up\"\n  },\n  \"settings\": {\n    \"timezone\": \"UTC\",\n    \"reentry\": \"after_exit\",\n    \"reentryAfterDays\": 0,\n    \"window\": null,\n    \"exitOn\": [],\n    \"respectUnsubscribes\": true,\n    \"frequencyCap\": null,\n    \"timezoneProperty\": null\n  },\n  \"stepCount\": 7,\n  \"version\": 1,\n  \"publishedAt\": \"2026-08-29T09:30:00.000Z\",\n  \"changed\": false,\n  \"stats\": {\n    \"entered\": 2480,\n    \"active\": 312,\n    \"completed\": 1946,\n    \"exited\": 180,\n    \"failed\": 42,\n    \"canceled\": 0,\n    \"sent\": 6352,\n    \"lastRunAt\": \"2026-11-27T09:28:00.000Z\"\n  },\n  \"createdAt\": \"2026-08-29T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"name\": \"Welcome to Acme\",\n      \"next\": \"wait_open\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Welcome to Acme, {{first_name}}\",\n      \"html\": \"<h1>Welcome, {{first_name}}</h1><p>Here is how to get started.</p>\"\n    },\n    {\n      \"id\": \"wait_open\",\n      \"kind\": \"delay\",\n      \"next\": \"opened\",\n      \"amount\": 2,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"opened\",\n      \"kind\": \"condition\",\n      \"name\": \"Opened the welcome?\",\n      \"yes\": \"guide\",\n      \"no\": \"nudge\",\n      \"conditions\": [\n        {\n          \"kind\": \"email\",\n          \"step\": \"welcome\",\n          \"status\": \"opened\"\n        }\n      ]\n    },\n    {\n      \"id\": \"guide\",\n      \"kind\": \"send_email\",\n      \"name\": \"Getting started guide\",\n      \"next\": \"wait_guide\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Three things to try first\",\n      \"html\": \"<p>Send your first email, add a domain, invite your team.</p>\"\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"kind\": \"delay\",\n      \"next\": \"invite\",\n      \"amount\": 3,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"invite\",\n      \"kind\": \"send_email\",\n      \"name\": \"Invite your team\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Bring your team along\",\n      \"html\": \"<p>Acme is better with the people you work with.</p>\"\n    },\n    {\n      \"id\": \"nudge\",\n      \"kind\": \"send_email\",\n      \"name\": \"Did you miss this?\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Did you miss this, {{first_name}}?\",\n      \"html\": \"<p>Your account is ready whenever you are.</p>\"\n    }\n  ],\n  \"problems\": [],\n  \"stepStats\": [\n    {\n      \"id\": \"welcome\",\n      \"entered\": 2480,\n      \"here\": 0,\n      \"done\": 2480,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 2480,\n      \"delivered\": 2452,\n      \"opened\": 1518,\n      \"clicked\": 615,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_open\",\n      \"entered\": 2480,\n      \"here\": 188,\n      \"done\": 2292,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"opened\",\n      \"entered\": 2292,\n      \"here\": 0,\n      \"done\": 2292,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 1392,\n      \"no\": 900\n    },\n    {\n      \"id\": \"guide\",\n      \"entered\": 1392,\n      \"here\": 0,\n      \"done\": 1392,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 1392,\n      \"delivered\": 1380,\n      \"opened\": 752,\n      \"clicked\": 269,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"entered\": 1392,\n      \"here\": 124,\n      \"done\": 1268,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"invite\",\n      \"entered\": 1268,\n      \"here\": 0,\n      \"done\": 1268,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 1268,\n      \"delivered\": 1255,\n      \"opened\": 602,\n      \"clicked\": 153,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"nudge\",\n      \"entered\": 900,\n      \"here\": 0,\n      \"done\": 900,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 900,\n      \"delivered\": 889,\n      \"opened\": 202,\n      \"clicked\": 41,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    }\n  ],\n  \"backfill\": null\n}"
       }
     },
     {
@@ -23752,14 +26273,15 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | null",
           "required": true,
-          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience` or `webhook`), or `limit` when the plan has no emails left this month. `null` while it is not paused.",
+          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month. `null` while it is not paused.",
           "values": [
             "manual",
             "sender",
             "template",
             "audience",
             "webhook",
-            "limit"
+            "limit",
+            "model"
           ]
         },
         {
@@ -24206,6 +26728,71 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "`true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
         },
         {
+          "path": "settings.frequencyCap",
+          "depth": 1,
+          "type": "object | null",
+          "required": true,
+          "description": "How many emails one person may get in a stretch of time before an email step of this automation holds back. `null` for no cap."
+        },
+        {
+          "path": "settings.frequencyCap.emails",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "How many emails a person may get in the stretch of time, from 1 to 50."
+        },
+        {
+          "path": "settings.frequencyCap.within",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "How long the stretch of time is, in `unit`s, up to 365 days.",
+          "note": "From 1 to 525,600."
+        },
+        {
+          "path": "settings.frequencyCap.unit",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The unit of `within`: `minutes`, `hours`, `days` or `weeks`.",
+          "values": [
+            "minutes",
+            "hours",
+            "days",
+            "weeks"
+          ]
+        },
+        {
+          "path": "settings.frequencyCap.scope",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "Which emails count: `automation` for the ones this automation sent the person, `workspace` for the ones every automation of the workspace sent them, `all` for every email the workspace sent them, broadcasts and single emails included.",
+          "values": [
+            "automation",
+            "workspace",
+            "all"
+          ]
+        },
+        {
+          "path": "settings.frequencyCap.action",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What an email over the cap does: `skip` leaves it out and the run goes on, `wait` holds the run until the person is under the cap again.",
+          "values": [
+            "skip",
+            "wait"
+          ]
+        },
+        {
+          "path": "settings.timezoneProperty",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The contact property that holds each person's own time zone, such as `timezone` with `Europe/Paris` in it. When it is set, the sending hours, the times and dates of `wait_until` and the time of a schedule or date trigger are read in that zone, or in `timezone` for a person whose zone is missing or unknown. `null` reads every time in `timezone`."
+        },
+        {
           "path": "stepCount",
           "depth": 0,
           "type": "integer",
@@ -24329,7 +26916,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "What the step does: `send_email`, `delay`, `wait_until`, `wait_for_event`, `condition`, `branch`, `split`, `update_contact`, `delete_contact`, `add_to_audience`, `remove_from_audience`, `webhook`, `send_event` or `exit`.",
+          "description": "What the step does: `send_email`, `delay`, `wait_until`, `wait_for_event`, `condition`, `branch`, `split`, `update_contact`, `delete_contact`, `add_to_audience`, `remove_from_audience`, `webhook`, `send_event`, `ask_ai`, `loop` or `exit`.",
           "values": [
             "send_email",
             "delay",
@@ -24344,6 +26931,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "remove_from_audience",
             "webhook",
             "send_event",
+            "ask_ai",
+            "loop",
             "exit"
           ]
         },
@@ -24360,21 +26949,21 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows."
+          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times."
         },
         {
           "path": "steps[].yes",
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "For `condition`, `split` and `wait_for_event`: the step that follows when the condition holds, the person lands in the first share, or the event arrives. `null` ends the run."
+          "description": "For `condition`, `split` with `percent` and `wait_for_event`: the step that follows when the condition holds, the person lands in the first share, or the event arrives. `null` ends the run."
         },
         {
           "path": "steps[].no",
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "For `condition`, `split` and `wait_for_event`: the step that follows otherwise. For `branch`: the step that follows when no path holds. `null` ends the run."
+          "description": "For `condition`, `split` with `percent` and `wait_for_event`: the step that follows otherwise. For `branch`: the step that follows when no path holds. `null` ends the run."
         },
         {
           "path": "steps[].from",
@@ -24429,15 +27018,320 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`.",
+          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. Not with `design`.",
           "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].design",
+          "depth": 1,
+          "type": "object",
+          "required": false,
+          "description": "For `send_email`: the message built from blocks, when the step has one."
+        },
+        {
+          "path": "steps[].design.preview",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "The line a mail app shows beside the subject before the message is opened. `{{NAME}}` marks a variable."
+        },
+        {
+          "path": "steps[].design.style",
+          "depth": 2,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS for the whole message, by property name. A background colour fills the page, a `maxWidth` centres the content, and `fontFamily`, `fontSize` and `lineHeight` are what text gets unless a block sets its own."
+        },
+        {
+          "path": "steps[].design.dark",
+          "depth": 2,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "Colours for the whole message for a reader in dark mode, by property name: `backgroundColor` fills the page, and `color` and `borderColor` go to the content. It takes: color, backgroundColor, borderColor."
+        },
+        {
+          "path": "steps[].design.fonts",
+          "depth": 2,
+          "type": "object[]",
+          "required": false,
+          "description": "Fonts the message loads from an address of your own, 4 at most. A block or the page uses one by naming its `family` in `fontFamily`, and gets its `fallback` added for the mail apps that load no web fonts."
+        },
+        {
+          "path": "steps[].design.fonts[].family",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The name of the font, such as `Inter`. A block or the page uses the font by naming it in `fontFamily`."
+        },
+        {
+          "path": "steps[].design.fonts[].fallback",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The fonts to use where this one does not load, the one you want most first, such as `Helvetica, Arial, sans-serif`. Pick fonts every device has."
+        },
+        {
+          "path": "steps[].design.fonts[].url",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+        },
+        {
+          "path": "steps[].design.fonts[].format",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The format of the file: `woff2`, `woff`, `truetype` or `opentype`.",
+          "values": [
+            "woff2",
+            "woff",
+            "truetype",
+            "opentype"
+          ]
+        },
+        {
+          "path": "steps[].design.fonts[].weight",
+          "depth": 3,
+          "type": "number | string",
+          "required": false,
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+        },
+        {
+          "path": "steps[].design.fonts[].style",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The style this file holds: `normal` or `italic`. Without it, `normal`.",
+          "values": [
+            "normal",
+            "italic"
+          ]
+        },
+        {
+          "path": "steps[].design.css",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "CSS of your own for the whole message, up to 20000 characters. It goes into the head after the rules the design makes, and reaches a block by its `className`. A rule that has to beat the style a block carries needs `!important`. `</style`, `@import`, `expression(`, `javascript:`, `behavior:`, `-moz-binding` are refused."
+        },
+        {
+          "path": "steps[].design.body",
+          "depth": 2,
+          "type": "object[]",
+          "required": true,
+          "description": "The blocks of the message, from top to bottom."
+        },
+        {
+          "path": "steps[].design.body[].kind",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "What the block is. `Section`, `Row`, `Column` and `Container` hold other blocks. `Text`, `Heading`, `Button`, `Link`, `Markdown`, `CodeBlock` and `CodeInline` hold text. `Img` is an image, `Hr` a line and `Html` custom code: HTML of your own that goes into the message as it is.",
+          "values": [
+            "Section",
+            "Row",
+            "Column",
+            "Container",
+            "Text",
+            "Heading",
+            "Button",
+            "Link",
+            "Img",
+            "Hr",
+            "Markdown",
+            "CodeBlock",
+            "CodeInline",
+            "Html"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].id",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The id of the block. No other block of the design has it."
+        },
+        {
+          "path": "steps[].design.body[].style",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS for the block, by property name, such as `{ \"fontSize\": \"16px\", \"color\": \"#111111\" }`. Only properties that work in mail are taken."
+        },
+        {
+          "path": "steps[].design.body[].align",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the block sits across its line: `left`, `center` or `right`.",
+          "values": [
+            "left",
+            "center",
+            "right"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].className",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Class names for the block, one or several with one space between them, such as `hero wide`, 200 characters at most. The `css` of the design reaches the block by them. A name cannot start with `r-`."
+        },
+        {
+          "path": "steps[].design.body[].only",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The one kind of screen the block shows on: `desktop` hides it on a phone, and `phone` shows it on a phone and nowhere else. Without it, the block shows everywhere.",
+          "values": [
+            "desktop",
+            "phone"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].phone",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS that takes the place of the style of the block on a phone, a screen up to 600 pixels wide, by property name, such as `{ \"fontSize\": \"14px\", \"padding\": \"12px\" }`. It takes: fontSize, lineHeight, textAlign, padding, paddingTop, paddingRight, paddingBottom, paddingLeft, margin, marginTop, marginRight, marginBottom, marginLeft, width, maxWidth, height."
+        },
+        {
+          "path": "steps[].design.body[].dark",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "Colours that take the place of the ones of the block for a reader in dark mode, by property name, such as `{ \"color\": \"#f4f4f5\" }`. It takes: color, backgroundColor, borderColor."
+        },
+        {
+          "path": "steps[].design.body[].text",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The words of a block that holds text, up to 20000 characters. `{{NAME}}` marks a variable. A `Markdown` block takes Markdown here, a `CodeBlock` takes the code and an `Html` block takes its HTML, up to 60000 characters."
+        },
+        {
+          "path": "steps[].design.body[].children",
+          "depth": 3,
+          "type": "unknown[]",
+          "required": false,
+          "description": "The blocks inside a `Section`, a `Row`, a `Column` or a `Container`, each shaped like a block of `body`. A `Row` takes `Column` blocks only, and a `Column` sits in a `Row` only."
+        },
+        {
+          "path": "steps[].design.body[].href",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where a `Button` or a `Link` leads: a full address, or one variable as the whole value, such as `{{URL}}`."
+        },
+        {
+          "path": "steps[].design.body[].target",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the link opens: `_blank` for a new tab or `_self`. Without it, `_blank`.",
+          "values": [
+            "_blank",
+            "_self"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].src",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The address of the picture of an `Img`: a full address, or one variable as the whole value."
+        },
+        {
+          "path": "steps[].design.body[].alt",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "What the picture of an `Img` shows, in words, for someone who cannot see it."
+        },
+        {
+          "path": "steps[].design.body[].width",
+          "depth": 3,
+          "type": "string | number",
+          "required": false,
+          "description": "The width of an `Img` or a `Column`: a number of pixels, or a length such as `50%`."
+        },
+        {
+          "path": "steps[].design.body[].height",
+          "depth": 3,
+          "type": "string | number",
+          "required": false,
+          "description": "The height of an `Img`: a number of pixels, or a length."
+        },
+        {
+          "path": "steps[].design.body[].valign",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the content of a `Column` sits: `top`, `middle` or `bottom`.",
+          "values": [
+            "top",
+            "middle",
+            "bottom"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].as",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The level of a `Heading`, from `h1` to `h6`. Without it, `h1`.",
+          "values": [
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "h6"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].language",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The language of a `CodeBlock`, such as `typescript` or `bash`. One it does not know is shown as plain text."
+        },
+        {
+          "path": "steps[].design.body[].theme",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+        },
+        {
+          "path": "steps[].design.body[].lineNumbers",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "Whether a `CodeBlock` numbers its lines."
+        },
+        {
+          "path": "steps[].design.body[].stack",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` puts the columns of a `Row` under each other on a phone. Only a `Row` takes it."
         },
         {
           "path": "steps[].variables",
           "depth": 1,
           "type": "Record<string, string>",
           "required": false,
-          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot with no value takes the default of the template."
+          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name."
+        },
+        {
+          "path": "steps[].topicId",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: the id of a topic to send the email on. A person who does not get the topic is skipped at this step and the run goes on, an address that is no contact follows the default of the topic, and the unsubscribe link takes the reader out of that topic only. It is not applied when the step has `to`, or in a test run.",
+          "note": "Up to 64 characters."
         },
         {
           "path": "steps[].amount",
@@ -25030,8 +27924,87 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "integer",
           "required": false,
-          "description": "For `split`: the share of people, in percent, who take the `yes` path.",
+          "description": "For `split` into two: the share of people, in percent, who take the `yes` path. The rest take `no`. Leave it out with `shares`.",
           "note": "From 1 to 99."
+        },
+        {
+          "path": "steps[].shares",
+          "depth": 1,
+          "type": "object[]",
+          "required": false,
+          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`.",
+          "note": "Up to 8 items."
+        },
+        {
+          "path": "steps[].shares[].name",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What the share is called. It shows on the canvas and in the run.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].shares[].percent",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "The part of the people who take this share, in percent. The shares add up to 100.",
+          "note": "From 1 to 99."
+        },
+        {
+          "path": "steps[].shares[].to",
+          "depth": 2,
+          "type": "string | null",
+          "required": false,
+          "description": "The id of the step that follows for this share. `null` ends the run."
+        },
+        {
+          "path": "steps[].back",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `loop`: the id of an earlier step to go back to. Every way from it back to the loop has to pass a wait (`delay`, `wait_for_event`, or `wait_until` with a time of day)."
+        },
+        {
+          "path": "steps[].times",
+          "depth": 1,
+          "type": "integer",
+          "required": false,
+          "description": "For `loop`: how many times a run goes back, from 1 to 100. After that it goes on to `next`, and the count starts again the next time the run reaches the loop."
+        },
+        {
+          "path": "steps[].prompt",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else.",
+          "note": "Up to 4,000 characters."
+        },
+        {
+          "path": "steps[].save",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: the name the answer is saved under in the data of the run, such as `opening_line`. Later steps use it as `{{opening_line}}`, and a condition reads it as data."
+        },
+        {
+          "path": "steps[].choices",
+          "depth": 1,
+          "type": "string[]",
+          "required": false,
+          "description": "For `ask_ai`: two to eight answers the model has to choose from, such as `[\"billing\", \"support\", \"sales\"]`. The choice is saved as written here, or as an empty value when the model picks none of them, so a `branch` after it can follow it.",
+          "note": "Up to 8 items."
+        },
+        {
+          "path": "steps[].model",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: which model answers. `standard` is the model of the assistant, `fast` a smaller one that answers sooner, for short answers and choices. Without it, `standard`.",
+          "values": [
+            "standard",
+            "fast"
+          ]
         },
         {
           "path": "steps[].firstName",
@@ -25244,14 +28217,69 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "integer",
           "required": true,
           "description": "How many runs took its `no` path."
+        },
+        {
+          "path": "backfill",
+          "depth": 0,
+          "type": "object | null",
+          "required": true,
+          "description": "How far `automations.backfill` got the last time it entered the people who already qualified, or `null` when it never did."
+        },
+        {
+          "path": "backfill.status",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "`running` while contacts are still being looked at, `done` once all of them were.",
+          "values": [
+            "running",
+            "done"
+          ]
+        },
+        {
+          "path": "backfill.checked",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many contacts were looked at so far."
+        },
+        {
+          "path": "backfill.entered",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many of them entered the automation."
+        },
+        {
+          "path": "backfill.total",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many contacts there are to look at, as last counted."
+        },
+        {
+          "path": "backfill.startedAt",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "When it started."
+        },
+        {
+          "path": "backfill.finishedAt",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "When it ended, or `null` while it runs."
         }
       ],
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/automations/auto_teams/publish\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'",
         "sdk": "await opensend.automations.publish('auto_teams')",
+        "python": "opensend.automations.publish(\"auto_teams\")",
+        "ruby": "opensend.automations.publish(\"auto_teams\")",
         "cli": "opensend automations publish auto_teams",
         "mcp": "{\n  \"name\": \"automations_publish\",\n  \"arguments\": {\n    \"id\": \"auto_teams\"\n  }\n}",
-        "response": "{\n  \"object\": \"automation\",\n  \"id\": \"auto_teams\",\n  \"name\": \"Onboarding for teams\",\n  \"description\": \"Helps a new team get going.\",\n  \"status\": \"active\",\n  \"pausedReason\": null,\n  \"pausedDetail\": \"\",\n  \"trigger\": {\n    \"kind\": \"event\",\n    \"event\": \"team.created\"\n  },\n  \"settings\": {\n    \"timezone\": \"UTC\",\n    \"reentry\": \"after_exit\",\n    \"reentryAfterDays\": 0,\n    \"window\": null,\n    \"exitOn\": [],\n    \"respectUnsubscribes\": true\n  },\n  \"stepCount\": 3,\n  \"version\": 1,\n  \"publishedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"changed\": false,\n  \"stats\": {\n    \"entered\": 0,\n    \"active\": 0,\n    \"completed\": 0,\n    \"exited\": 0,\n    \"failed\": 0,\n    \"canceled\": 0,\n    \"sent\": 0,\n    \"lastRunAt\": null\n  },\n  \"createdAt\": \"2026-11-23T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"steps\": [\n    {\n      \"id\": \"hello\",\n      \"kind\": \"send_email\",\n      \"name\": \"Your team is set up\",\n      \"next\": \"wait_day\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Your team is ready\",\n      \"html\": \"<p>Invite the people you work with.</p>\"\n    },\n    {\n      \"id\": \"wait_day\",\n      \"kind\": \"delay\",\n      \"next\": \"tips\",\n      \"amount\": 1,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"tips\",\n      \"kind\": \"send_email\",\n      \"name\": \"Tips for teams\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Three tips for teams\",\n      \"html\": \"<p>Share a domain, split the keys, watch the logs.</p>\"\n    }\n  ],\n  \"problems\": [],\n  \"stepStats\": [\n    {\n      \"id\": \"hello\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_day\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"tips\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    }\n  ]\n}"
+        "response": "{\n  \"object\": \"automation\",\n  \"id\": \"auto_teams\",\n  \"name\": \"Onboarding for teams\",\n  \"description\": \"Helps a new team get going.\",\n  \"status\": \"active\",\n  \"pausedReason\": null,\n  \"pausedDetail\": \"\",\n  \"trigger\": {\n    \"kind\": \"event\",\n    \"event\": \"team.created\"\n  },\n  \"settings\": {\n    \"timezone\": \"UTC\",\n    \"reentry\": \"after_exit\",\n    \"reentryAfterDays\": 0,\n    \"window\": null,\n    \"exitOn\": [],\n    \"respectUnsubscribes\": true,\n    \"frequencyCap\": null,\n    \"timezoneProperty\": null\n  },\n  \"stepCount\": 3,\n  \"version\": 1,\n  \"publishedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"changed\": false,\n  \"stats\": {\n    \"entered\": 0,\n    \"active\": 0,\n    \"completed\": 0,\n    \"exited\": 0,\n    \"failed\": 0,\n    \"canceled\": 0,\n    \"sent\": 0,\n    \"lastRunAt\": null\n  },\n  \"createdAt\": \"2026-11-23T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"steps\": [\n    {\n      \"id\": \"hello\",\n      \"kind\": \"send_email\",\n      \"name\": \"Your team is set up\",\n      \"next\": \"wait_day\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Your team is ready\",\n      \"html\": \"<p>Invite the people you work with.</p>\"\n    },\n    {\n      \"id\": \"wait_day\",\n      \"kind\": \"delay\",\n      \"next\": \"tips\",\n      \"amount\": 1,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"tips\",\n      \"kind\": \"send_email\",\n      \"name\": \"Tips for teams\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Three tips for teams\",\n      \"html\": \"<p>Share a domain, split the keys, watch the logs.</p>\"\n    }\n  ],\n  \"problems\": [],\n  \"stepStats\": [\n    {\n      \"id\": \"hello\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_day\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"tips\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    }\n  ],\n  \"backfill\": null\n}"
       }
     },
     {
@@ -25336,14 +28364,15 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | null",
           "required": true,
-          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience` or `webhook`), or `limit` when the plan has no emails left this month. `null` while it is not paused.",
+          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month. `null` while it is not paused.",
           "values": [
             "manual",
             "sender",
             "template",
             "audience",
             "webhook",
-            "limit"
+            "limit",
+            "model"
           ]
         },
         {
@@ -25790,6 +28819,71 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "`true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
         },
         {
+          "path": "settings.frequencyCap",
+          "depth": 1,
+          "type": "object | null",
+          "required": true,
+          "description": "How many emails one person may get in a stretch of time before an email step of this automation holds back. `null` for no cap."
+        },
+        {
+          "path": "settings.frequencyCap.emails",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "How many emails a person may get in the stretch of time, from 1 to 50."
+        },
+        {
+          "path": "settings.frequencyCap.within",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "How long the stretch of time is, in `unit`s, up to 365 days.",
+          "note": "From 1 to 525,600."
+        },
+        {
+          "path": "settings.frequencyCap.unit",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The unit of `within`: `minutes`, `hours`, `days` or `weeks`.",
+          "values": [
+            "minutes",
+            "hours",
+            "days",
+            "weeks"
+          ]
+        },
+        {
+          "path": "settings.frequencyCap.scope",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "Which emails count: `automation` for the ones this automation sent the person, `workspace` for the ones every automation of the workspace sent them, `all` for every email the workspace sent them, broadcasts and single emails included.",
+          "values": [
+            "automation",
+            "workspace",
+            "all"
+          ]
+        },
+        {
+          "path": "settings.frequencyCap.action",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What an email over the cap does: `skip` leaves it out and the run goes on, `wait` holds the run until the person is under the cap again.",
+          "values": [
+            "skip",
+            "wait"
+          ]
+        },
+        {
+          "path": "settings.timezoneProperty",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The contact property that holds each person's own time zone, such as `timezone` with `Europe/Paris` in it. When it is set, the sending hours, the times and dates of `wait_until` and the time of a schedule or date trigger are read in that zone, or in `timezone` for a person whose zone is missing or unknown. `null` reads every time in `timezone`."
+        },
+        {
           "path": "stepCount",
           "depth": 0,
           "type": "integer",
@@ -25913,7 +29007,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "What the step does: `send_email`, `delay`, `wait_until`, `wait_for_event`, `condition`, `branch`, `split`, `update_contact`, `delete_contact`, `add_to_audience`, `remove_from_audience`, `webhook`, `send_event` or `exit`.",
+          "description": "What the step does: `send_email`, `delay`, `wait_until`, `wait_for_event`, `condition`, `branch`, `split`, `update_contact`, `delete_contact`, `add_to_audience`, `remove_from_audience`, `webhook`, `send_event`, `ask_ai`, `loop` or `exit`.",
           "values": [
             "send_email",
             "delay",
@@ -25928,6 +29022,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "remove_from_audience",
             "webhook",
             "send_event",
+            "ask_ai",
+            "loop",
             "exit"
           ]
         },
@@ -25944,21 +29040,21 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows."
+          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times."
         },
         {
           "path": "steps[].yes",
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "For `condition`, `split` and `wait_for_event`: the step that follows when the condition holds, the person lands in the first share, or the event arrives. `null` ends the run."
+          "description": "For `condition`, `split` with `percent` and `wait_for_event`: the step that follows when the condition holds, the person lands in the first share, or the event arrives. `null` ends the run."
         },
         {
           "path": "steps[].no",
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "For `condition`, `split` and `wait_for_event`: the step that follows otherwise. For `branch`: the step that follows when no path holds. `null` ends the run."
+          "description": "For `condition`, `split` with `percent` and `wait_for_event`: the step that follows otherwise. For `branch`: the step that follows when no path holds. `null` ends the run."
         },
         {
           "path": "steps[].from",
@@ -26013,15 +29109,320 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`.",
+          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. Not with `design`.",
           "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].design",
+          "depth": 1,
+          "type": "object",
+          "required": false,
+          "description": "For `send_email`: the message built from blocks, when the step has one."
+        },
+        {
+          "path": "steps[].design.preview",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "The line a mail app shows beside the subject before the message is opened. `{{NAME}}` marks a variable."
+        },
+        {
+          "path": "steps[].design.style",
+          "depth": 2,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS for the whole message, by property name. A background colour fills the page, a `maxWidth` centres the content, and `fontFamily`, `fontSize` and `lineHeight` are what text gets unless a block sets its own."
+        },
+        {
+          "path": "steps[].design.dark",
+          "depth": 2,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "Colours for the whole message for a reader in dark mode, by property name: `backgroundColor` fills the page, and `color` and `borderColor` go to the content. It takes: color, backgroundColor, borderColor."
+        },
+        {
+          "path": "steps[].design.fonts",
+          "depth": 2,
+          "type": "object[]",
+          "required": false,
+          "description": "Fonts the message loads from an address of your own, 4 at most. A block or the page uses one by naming its `family` in `fontFamily`, and gets its `fallback` added for the mail apps that load no web fonts."
+        },
+        {
+          "path": "steps[].design.fonts[].family",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The name of the font, such as `Inter`. A block or the page uses the font by naming it in `fontFamily`."
+        },
+        {
+          "path": "steps[].design.fonts[].fallback",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The fonts to use where this one does not load, the one you want most first, such as `Helvetica, Arial, sans-serif`. Pick fonts every device has."
+        },
+        {
+          "path": "steps[].design.fonts[].url",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+        },
+        {
+          "path": "steps[].design.fonts[].format",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The format of the file: `woff2`, `woff`, `truetype` or `opentype`.",
+          "values": [
+            "woff2",
+            "woff",
+            "truetype",
+            "opentype"
+          ]
+        },
+        {
+          "path": "steps[].design.fonts[].weight",
+          "depth": 3,
+          "type": "number | string",
+          "required": false,
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+        },
+        {
+          "path": "steps[].design.fonts[].style",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The style this file holds: `normal` or `italic`. Without it, `normal`.",
+          "values": [
+            "normal",
+            "italic"
+          ]
+        },
+        {
+          "path": "steps[].design.css",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "CSS of your own for the whole message, up to 20000 characters. It goes into the head after the rules the design makes, and reaches a block by its `className`. A rule that has to beat the style a block carries needs `!important`. `</style`, `@import`, `expression(`, `javascript:`, `behavior:`, `-moz-binding` are refused."
+        },
+        {
+          "path": "steps[].design.body",
+          "depth": 2,
+          "type": "object[]",
+          "required": true,
+          "description": "The blocks of the message, from top to bottom."
+        },
+        {
+          "path": "steps[].design.body[].kind",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "What the block is. `Section`, `Row`, `Column` and `Container` hold other blocks. `Text`, `Heading`, `Button`, `Link`, `Markdown`, `CodeBlock` and `CodeInline` hold text. `Img` is an image, `Hr` a line and `Html` custom code: HTML of your own that goes into the message as it is.",
+          "values": [
+            "Section",
+            "Row",
+            "Column",
+            "Container",
+            "Text",
+            "Heading",
+            "Button",
+            "Link",
+            "Img",
+            "Hr",
+            "Markdown",
+            "CodeBlock",
+            "CodeInline",
+            "Html"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].id",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The id of the block. No other block of the design has it."
+        },
+        {
+          "path": "steps[].design.body[].style",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS for the block, by property name, such as `{ \"fontSize\": \"16px\", \"color\": \"#111111\" }`. Only properties that work in mail are taken."
+        },
+        {
+          "path": "steps[].design.body[].align",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the block sits across its line: `left`, `center` or `right`.",
+          "values": [
+            "left",
+            "center",
+            "right"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].className",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Class names for the block, one or several with one space between them, such as `hero wide`, 200 characters at most. The `css` of the design reaches the block by them. A name cannot start with `r-`."
+        },
+        {
+          "path": "steps[].design.body[].only",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The one kind of screen the block shows on: `desktop` hides it on a phone, and `phone` shows it on a phone and nowhere else. Without it, the block shows everywhere.",
+          "values": [
+            "desktop",
+            "phone"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].phone",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS that takes the place of the style of the block on a phone, a screen up to 600 pixels wide, by property name, such as `{ \"fontSize\": \"14px\", \"padding\": \"12px\" }`. It takes: fontSize, lineHeight, textAlign, padding, paddingTop, paddingRight, paddingBottom, paddingLeft, margin, marginTop, marginRight, marginBottom, marginLeft, width, maxWidth, height."
+        },
+        {
+          "path": "steps[].design.body[].dark",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "Colours that take the place of the ones of the block for a reader in dark mode, by property name, such as `{ \"color\": \"#f4f4f5\" }`. It takes: color, backgroundColor, borderColor."
+        },
+        {
+          "path": "steps[].design.body[].text",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The words of a block that holds text, up to 20000 characters. `{{NAME}}` marks a variable. A `Markdown` block takes Markdown here, a `CodeBlock` takes the code and an `Html` block takes its HTML, up to 60000 characters."
+        },
+        {
+          "path": "steps[].design.body[].children",
+          "depth": 3,
+          "type": "unknown[]",
+          "required": false,
+          "description": "The blocks inside a `Section`, a `Row`, a `Column` or a `Container`, each shaped like a block of `body`. A `Row` takes `Column` blocks only, and a `Column` sits in a `Row` only."
+        },
+        {
+          "path": "steps[].design.body[].href",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where a `Button` or a `Link` leads: a full address, or one variable as the whole value, such as `{{URL}}`."
+        },
+        {
+          "path": "steps[].design.body[].target",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the link opens: `_blank` for a new tab or `_self`. Without it, `_blank`.",
+          "values": [
+            "_blank",
+            "_self"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].src",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The address of the picture of an `Img`: a full address, or one variable as the whole value."
+        },
+        {
+          "path": "steps[].design.body[].alt",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "What the picture of an `Img` shows, in words, for someone who cannot see it."
+        },
+        {
+          "path": "steps[].design.body[].width",
+          "depth": 3,
+          "type": "string | number",
+          "required": false,
+          "description": "The width of an `Img` or a `Column`: a number of pixels, or a length such as `50%`."
+        },
+        {
+          "path": "steps[].design.body[].height",
+          "depth": 3,
+          "type": "string | number",
+          "required": false,
+          "description": "The height of an `Img`: a number of pixels, or a length."
+        },
+        {
+          "path": "steps[].design.body[].valign",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the content of a `Column` sits: `top`, `middle` or `bottom`.",
+          "values": [
+            "top",
+            "middle",
+            "bottom"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].as",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The level of a `Heading`, from `h1` to `h6`. Without it, `h1`.",
+          "values": [
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "h6"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].language",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The language of a `CodeBlock`, such as `typescript` or `bash`. One it does not know is shown as plain text."
+        },
+        {
+          "path": "steps[].design.body[].theme",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+        },
+        {
+          "path": "steps[].design.body[].lineNumbers",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "Whether a `CodeBlock` numbers its lines."
+        },
+        {
+          "path": "steps[].design.body[].stack",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` puts the columns of a `Row` under each other on a phone. Only a `Row` takes it."
         },
         {
           "path": "steps[].variables",
           "depth": 1,
           "type": "Record<string, string>",
           "required": false,
-          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot with no value takes the default of the template."
+          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name."
+        },
+        {
+          "path": "steps[].topicId",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: the id of a topic to send the email on. A person who does not get the topic is skipped at this step and the run goes on, an address that is no contact follows the default of the topic, and the unsubscribe link takes the reader out of that topic only. It is not applied when the step has `to`, or in a test run.",
+          "note": "Up to 64 characters."
         },
         {
           "path": "steps[].amount",
@@ -26614,8 +30015,87 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "integer",
           "required": false,
-          "description": "For `split`: the share of people, in percent, who take the `yes` path.",
+          "description": "For `split` into two: the share of people, in percent, who take the `yes` path. The rest take `no`. Leave it out with `shares`.",
           "note": "From 1 to 99."
+        },
+        {
+          "path": "steps[].shares",
+          "depth": 1,
+          "type": "object[]",
+          "required": false,
+          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`.",
+          "note": "Up to 8 items."
+        },
+        {
+          "path": "steps[].shares[].name",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What the share is called. It shows on the canvas and in the run.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].shares[].percent",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "The part of the people who take this share, in percent. The shares add up to 100.",
+          "note": "From 1 to 99."
+        },
+        {
+          "path": "steps[].shares[].to",
+          "depth": 2,
+          "type": "string | null",
+          "required": false,
+          "description": "The id of the step that follows for this share. `null` ends the run."
+        },
+        {
+          "path": "steps[].back",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `loop`: the id of an earlier step to go back to. Every way from it back to the loop has to pass a wait (`delay`, `wait_for_event`, or `wait_until` with a time of day)."
+        },
+        {
+          "path": "steps[].times",
+          "depth": 1,
+          "type": "integer",
+          "required": false,
+          "description": "For `loop`: how many times a run goes back, from 1 to 100. After that it goes on to `next`, and the count starts again the next time the run reaches the loop."
+        },
+        {
+          "path": "steps[].prompt",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else.",
+          "note": "Up to 4,000 characters."
+        },
+        {
+          "path": "steps[].save",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: the name the answer is saved under in the data of the run, such as `opening_line`. Later steps use it as `{{opening_line}}`, and a condition reads it as data."
+        },
+        {
+          "path": "steps[].choices",
+          "depth": 1,
+          "type": "string[]",
+          "required": false,
+          "description": "For `ask_ai`: two to eight answers the model has to choose from, such as `[\"billing\", \"support\", \"sales\"]`. The choice is saved as written here, or as an empty value when the model picks none of them, so a `branch` after it can follow it.",
+          "note": "Up to 8 items."
+        },
+        {
+          "path": "steps[].model",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: which model answers. `standard` is the model of the assistant, `fast` a smaller one that answers sooner, for short answers and choices. Without it, `standard`.",
+          "values": [
+            "standard",
+            "fast"
+          ]
         },
         {
           "path": "steps[].firstName",
@@ -26828,14 +30308,69 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "integer",
           "required": true,
           "description": "How many runs took its `no` path."
+        },
+        {
+          "path": "backfill",
+          "depth": 0,
+          "type": "object | null",
+          "required": true,
+          "description": "How far `automations.backfill` got the last time it entered the people who already qualified, or `null` when it never did."
+        },
+        {
+          "path": "backfill.status",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "`running` while contacts are still being looked at, `done` once all of them were.",
+          "values": [
+            "running",
+            "done"
+          ]
+        },
+        {
+          "path": "backfill.checked",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many contacts were looked at so far."
+        },
+        {
+          "path": "backfill.entered",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many of them entered the automation."
+        },
+        {
+          "path": "backfill.total",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many contacts there are to look at, as last counted."
+        },
+        {
+          "path": "backfill.startedAt",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "When it started."
+        },
+        {
+          "path": "backfill.finishedAt",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "When it ended, or `null` while it runs."
         }
       ],
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/automations/auto_welcome/pause\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'",
         "sdk": "await opensend.automations.pause('auto_welcome')",
+        "python": "opensend.automations.pause(\"auto_welcome\")",
+        "ruby": "opensend.automations.pause(\"auto_welcome\")",
         "cli": "opensend automations pause auto_welcome",
         "mcp": "{\n  \"name\": \"automations_pause\",\n  \"arguments\": {\n    \"id\": \"auto_welcome\"\n  }\n}",
-        "response": "{\n  \"object\": \"automation\",\n  \"id\": \"auto_welcome\",\n  \"name\": \"Welcome series\",\n  \"description\": \"Greets people who sign up, then follows up on whether they opened it.\",\n  \"status\": \"paused\",\n  \"pausedReason\": \"manual\",\n  \"pausedDetail\": \"\",\n  \"trigger\": {\n    \"kind\": \"event\",\n    \"event\": \"user.signed_up\"\n  },\n  \"settings\": {\n    \"timezone\": \"UTC\",\n    \"reentry\": \"after_exit\",\n    \"reentryAfterDays\": 0,\n    \"window\": null,\n    \"exitOn\": [],\n    \"respectUnsubscribes\": true\n  },\n  \"stepCount\": 7,\n  \"version\": 1,\n  \"publishedAt\": \"2026-08-29T09:30:00.000Z\",\n  \"changed\": false,\n  \"stats\": {\n    \"entered\": 2480,\n    \"active\": 312,\n    \"completed\": 1946,\n    \"exited\": 180,\n    \"failed\": 42,\n    \"canceled\": 0,\n    \"sent\": 6352,\n    \"lastRunAt\": \"2026-11-27T09:28:00.000Z\"\n  },\n  \"createdAt\": \"2026-08-29T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"name\": \"Welcome to Acme\",\n      \"next\": \"wait_open\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Welcome to Acme, {{first_name}}\",\n      \"html\": \"<h1>Welcome, {{first_name}}</h1><p>Here is how to get started.</p>\"\n    },\n    {\n      \"id\": \"wait_open\",\n      \"kind\": \"delay\",\n      \"next\": \"opened\",\n      \"amount\": 2,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"opened\",\n      \"kind\": \"condition\",\n      \"name\": \"Opened the welcome?\",\n      \"yes\": \"guide\",\n      \"no\": \"nudge\",\n      \"conditions\": [\n        {\n          \"kind\": \"email\",\n          \"step\": \"welcome\",\n          \"status\": \"opened\"\n        }\n      ]\n    },\n    {\n      \"id\": \"guide\",\n      \"kind\": \"send_email\",\n      \"name\": \"Getting started guide\",\n      \"next\": \"wait_guide\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Three things to try first\",\n      \"html\": \"<p>Send your first email, add a domain, invite your team.</p>\"\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"kind\": \"delay\",\n      \"next\": \"invite\",\n      \"amount\": 3,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"invite\",\n      \"kind\": \"send_email\",\n      \"name\": \"Invite your team\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Bring your team along\",\n      \"html\": \"<p>Acme is better with the people you work with.</p>\"\n    },\n    {\n      \"id\": \"nudge\",\n      \"kind\": \"send_email\",\n      \"name\": \"Did you miss this?\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Did you miss this, {{first_name}}?\",\n      \"html\": \"<p>Your account is ready whenever you are.</p>\"\n    }\n  ],\n  \"problems\": [],\n  \"stepStats\": [\n    {\n      \"id\": \"welcome\",\n      \"entered\": 2480,\n      \"here\": 0,\n      \"done\": 2480,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 2480,\n      \"delivered\": 2452,\n      \"opened\": 1518,\n      \"clicked\": 615,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_open\",\n      \"entered\": 2480,\n      \"here\": 188,\n      \"done\": 2292,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"opened\",\n      \"entered\": 2292,\n      \"here\": 0,\n      \"done\": 2292,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 1392,\n      \"no\": 900\n    },\n    {\n      \"id\": \"guide\",\n      \"entered\": 1392,\n      \"here\": 0,\n      \"done\": 1392,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 1392,\n      \"delivered\": 1380,\n      \"opened\": 752,\n      \"clicked\": 269,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"entered\": 1392,\n      \"here\": 124,\n      \"done\": 1268,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"invite\",\n      \"entered\": 1268,\n      \"here\": 0,\n      \"done\": 1268,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 1268,\n      \"delivered\": 1255,\n      \"opened\": 602,\n      \"clicked\": 153,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"nudge\",\n      \"entered\": 900,\n      \"here\": 0,\n      \"done\": 900,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 900,\n      \"delivered\": 889,\n      \"opened\": 202,\n      \"clicked\": 41,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    }\n  ]\n}"
+        "response": "{\n  \"object\": \"automation\",\n  \"id\": \"auto_welcome\",\n  \"name\": \"Welcome series\",\n  \"description\": \"Greets people who sign up, then follows up on whether they opened it.\",\n  \"status\": \"paused\",\n  \"pausedReason\": \"manual\",\n  \"pausedDetail\": \"\",\n  \"trigger\": {\n    \"kind\": \"event\",\n    \"event\": \"user.signed_up\"\n  },\n  \"settings\": {\n    \"timezone\": \"UTC\",\n    \"reentry\": \"after_exit\",\n    \"reentryAfterDays\": 0,\n    \"window\": null,\n    \"exitOn\": [],\n    \"respectUnsubscribes\": true,\n    \"frequencyCap\": null,\n    \"timezoneProperty\": null\n  },\n  \"stepCount\": 7,\n  \"version\": 1,\n  \"publishedAt\": \"2026-08-29T09:30:00.000Z\",\n  \"changed\": false,\n  \"stats\": {\n    \"entered\": 2480,\n    \"active\": 312,\n    \"completed\": 1946,\n    \"exited\": 180,\n    \"failed\": 42,\n    \"canceled\": 0,\n    \"sent\": 6352,\n    \"lastRunAt\": \"2026-11-27T09:28:00.000Z\"\n  },\n  \"createdAt\": \"2026-08-29T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"name\": \"Welcome to Acme\",\n      \"next\": \"wait_open\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Welcome to Acme, {{first_name}}\",\n      \"html\": \"<h1>Welcome, {{first_name}}</h1><p>Here is how to get started.</p>\"\n    },\n    {\n      \"id\": \"wait_open\",\n      \"kind\": \"delay\",\n      \"next\": \"opened\",\n      \"amount\": 2,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"opened\",\n      \"kind\": \"condition\",\n      \"name\": \"Opened the welcome?\",\n      \"yes\": \"guide\",\n      \"no\": \"nudge\",\n      \"conditions\": [\n        {\n          \"kind\": \"email\",\n          \"step\": \"welcome\",\n          \"status\": \"opened\"\n        }\n      ]\n    },\n    {\n      \"id\": \"guide\",\n      \"kind\": \"send_email\",\n      \"name\": \"Getting started guide\",\n      \"next\": \"wait_guide\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Three things to try first\",\n      \"html\": \"<p>Send your first email, add a domain, invite your team.</p>\"\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"kind\": \"delay\",\n      \"next\": \"invite\",\n      \"amount\": 3,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"invite\",\n      \"kind\": \"send_email\",\n      \"name\": \"Invite your team\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Bring your team along\",\n      \"html\": \"<p>Acme is better with the people you work with.</p>\"\n    },\n    {\n      \"id\": \"nudge\",\n      \"kind\": \"send_email\",\n      \"name\": \"Did you miss this?\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Did you miss this, {{first_name}}?\",\n      \"html\": \"<p>Your account is ready whenever you are.</p>\"\n    }\n  ],\n  \"problems\": [],\n  \"stepStats\": [\n    {\n      \"id\": \"welcome\",\n      \"entered\": 2480,\n      \"here\": 0,\n      \"done\": 2480,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 2480,\n      \"delivered\": 2452,\n      \"opened\": 1518,\n      \"clicked\": 615,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_open\",\n      \"entered\": 2480,\n      \"here\": 188,\n      \"done\": 2292,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"opened\",\n      \"entered\": 2292,\n      \"here\": 0,\n      \"done\": 2292,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 1392,\n      \"no\": 900\n    },\n    {\n      \"id\": \"guide\",\n      \"entered\": 1392,\n      \"here\": 0,\n      \"done\": 1392,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 1392,\n      \"delivered\": 1380,\n      \"opened\": 752,\n      \"clicked\": 269,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"entered\": 1392,\n      \"here\": 124,\n      \"done\": 1268,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"invite\",\n      \"entered\": 1268,\n      \"here\": 0,\n      \"done\": 1268,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 1268,\n      \"delivered\": 1255,\n      \"opened\": 602,\n      \"clicked\": 153,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"nudge\",\n      \"entered\": 900,\n      \"here\": 0,\n      \"done\": 900,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 900,\n      \"delivered\": 889,\n      \"opened\": 202,\n      \"clicked\": 41,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    }\n  ],\n  \"backfill\": null\n}"
       }
     },
     {
@@ -26908,14 +30443,15 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | null",
           "required": true,
-          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience` or `webhook`), or `limit` when the plan has no emails left this month. `null` while it is not paused.",
+          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month. `null` while it is not paused.",
           "values": [
             "manual",
             "sender",
             "template",
             "audience",
             "webhook",
-            "limit"
+            "limit",
+            "model"
           ]
         },
         {
@@ -27362,6 +30898,71 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "`true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
         },
         {
+          "path": "settings.frequencyCap",
+          "depth": 1,
+          "type": "object | null",
+          "required": true,
+          "description": "How many emails one person may get in a stretch of time before an email step of this automation holds back. `null` for no cap."
+        },
+        {
+          "path": "settings.frequencyCap.emails",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "How many emails a person may get in the stretch of time, from 1 to 50."
+        },
+        {
+          "path": "settings.frequencyCap.within",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "How long the stretch of time is, in `unit`s, up to 365 days.",
+          "note": "From 1 to 525,600."
+        },
+        {
+          "path": "settings.frequencyCap.unit",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The unit of `within`: `minutes`, `hours`, `days` or `weeks`.",
+          "values": [
+            "minutes",
+            "hours",
+            "days",
+            "weeks"
+          ]
+        },
+        {
+          "path": "settings.frequencyCap.scope",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "Which emails count: `automation` for the ones this automation sent the person, `workspace` for the ones every automation of the workspace sent them, `all` for every email the workspace sent them, broadcasts and single emails included.",
+          "values": [
+            "automation",
+            "workspace",
+            "all"
+          ]
+        },
+        {
+          "path": "settings.frequencyCap.action",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What an email over the cap does: `skip` leaves it out and the run goes on, `wait` holds the run until the person is under the cap again.",
+          "values": [
+            "skip",
+            "wait"
+          ]
+        },
+        {
+          "path": "settings.timezoneProperty",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The contact property that holds each person's own time zone, such as `timezone` with `Europe/Paris` in it. When it is set, the sending hours, the times and dates of `wait_until` and the time of a schedule or date trigger are read in that zone, or in `timezone` for a person whose zone is missing or unknown. `null` reads every time in `timezone`."
+        },
+        {
           "path": "stepCount",
           "depth": 0,
           "type": "integer",
@@ -27485,7 +31086,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "What the step does: `send_email`, `delay`, `wait_until`, `wait_for_event`, `condition`, `branch`, `split`, `update_contact`, `delete_contact`, `add_to_audience`, `remove_from_audience`, `webhook`, `send_event` or `exit`.",
+          "description": "What the step does: `send_email`, `delay`, `wait_until`, `wait_for_event`, `condition`, `branch`, `split`, `update_contact`, `delete_contact`, `add_to_audience`, `remove_from_audience`, `webhook`, `send_event`, `ask_ai`, `loop` or `exit`.",
           "values": [
             "send_email",
             "delay",
@@ -27500,6 +31101,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "remove_from_audience",
             "webhook",
             "send_event",
+            "ask_ai",
+            "loop",
             "exit"
           ]
         },
@@ -27516,21 +31119,21 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows."
+          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times."
         },
         {
           "path": "steps[].yes",
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "For `condition`, `split` and `wait_for_event`: the step that follows when the condition holds, the person lands in the first share, or the event arrives. `null` ends the run."
+          "description": "For `condition`, `split` with `percent` and `wait_for_event`: the step that follows when the condition holds, the person lands in the first share, or the event arrives. `null` ends the run."
         },
         {
           "path": "steps[].no",
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "For `condition`, `split` and `wait_for_event`: the step that follows otherwise. For `branch`: the step that follows when no path holds. `null` ends the run."
+          "description": "For `condition`, `split` with `percent` and `wait_for_event`: the step that follows otherwise. For `branch`: the step that follows when no path holds. `null` ends the run."
         },
         {
           "path": "steps[].from",
@@ -27585,15 +31188,320 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`.",
+          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. Not with `design`.",
           "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].design",
+          "depth": 1,
+          "type": "object",
+          "required": false,
+          "description": "For `send_email`: the message built from blocks, when the step has one."
+        },
+        {
+          "path": "steps[].design.preview",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "The line a mail app shows beside the subject before the message is opened. `{{NAME}}` marks a variable."
+        },
+        {
+          "path": "steps[].design.style",
+          "depth": 2,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS for the whole message, by property name. A background colour fills the page, a `maxWidth` centres the content, and `fontFamily`, `fontSize` and `lineHeight` are what text gets unless a block sets its own."
+        },
+        {
+          "path": "steps[].design.dark",
+          "depth": 2,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "Colours for the whole message for a reader in dark mode, by property name: `backgroundColor` fills the page, and `color` and `borderColor` go to the content. It takes: color, backgroundColor, borderColor."
+        },
+        {
+          "path": "steps[].design.fonts",
+          "depth": 2,
+          "type": "object[]",
+          "required": false,
+          "description": "Fonts the message loads from an address of your own, 4 at most. A block or the page uses one by naming its `family` in `fontFamily`, and gets its `fallback` added for the mail apps that load no web fonts."
+        },
+        {
+          "path": "steps[].design.fonts[].family",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The name of the font, such as `Inter`. A block or the page uses the font by naming it in `fontFamily`."
+        },
+        {
+          "path": "steps[].design.fonts[].fallback",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The fonts to use where this one does not load, the one you want most first, such as `Helvetica, Arial, sans-serif`. Pick fonts every device has."
+        },
+        {
+          "path": "steps[].design.fonts[].url",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+        },
+        {
+          "path": "steps[].design.fonts[].format",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The format of the file: `woff2`, `woff`, `truetype` or `opentype`.",
+          "values": [
+            "woff2",
+            "woff",
+            "truetype",
+            "opentype"
+          ]
+        },
+        {
+          "path": "steps[].design.fonts[].weight",
+          "depth": 3,
+          "type": "number | string",
+          "required": false,
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+        },
+        {
+          "path": "steps[].design.fonts[].style",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The style this file holds: `normal` or `italic`. Without it, `normal`.",
+          "values": [
+            "normal",
+            "italic"
+          ]
+        },
+        {
+          "path": "steps[].design.css",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "CSS of your own for the whole message, up to 20000 characters. It goes into the head after the rules the design makes, and reaches a block by its `className`. A rule that has to beat the style a block carries needs `!important`. `</style`, `@import`, `expression(`, `javascript:`, `behavior:`, `-moz-binding` are refused."
+        },
+        {
+          "path": "steps[].design.body",
+          "depth": 2,
+          "type": "object[]",
+          "required": true,
+          "description": "The blocks of the message, from top to bottom."
+        },
+        {
+          "path": "steps[].design.body[].kind",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "What the block is. `Section`, `Row`, `Column` and `Container` hold other blocks. `Text`, `Heading`, `Button`, `Link`, `Markdown`, `CodeBlock` and `CodeInline` hold text. `Img` is an image, `Hr` a line and `Html` custom code: HTML of your own that goes into the message as it is.",
+          "values": [
+            "Section",
+            "Row",
+            "Column",
+            "Container",
+            "Text",
+            "Heading",
+            "Button",
+            "Link",
+            "Img",
+            "Hr",
+            "Markdown",
+            "CodeBlock",
+            "CodeInline",
+            "Html"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].id",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The id of the block. No other block of the design has it."
+        },
+        {
+          "path": "steps[].design.body[].style",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS for the block, by property name, such as `{ \"fontSize\": \"16px\", \"color\": \"#111111\" }`. Only properties that work in mail are taken."
+        },
+        {
+          "path": "steps[].design.body[].align",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the block sits across its line: `left`, `center` or `right`.",
+          "values": [
+            "left",
+            "center",
+            "right"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].className",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Class names for the block, one or several with one space between them, such as `hero wide`, 200 characters at most. The `css` of the design reaches the block by them. A name cannot start with `r-`."
+        },
+        {
+          "path": "steps[].design.body[].only",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The one kind of screen the block shows on: `desktop` hides it on a phone, and `phone` shows it on a phone and nowhere else. Without it, the block shows everywhere.",
+          "values": [
+            "desktop",
+            "phone"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].phone",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS that takes the place of the style of the block on a phone, a screen up to 600 pixels wide, by property name, such as `{ \"fontSize\": \"14px\", \"padding\": \"12px\" }`. It takes: fontSize, lineHeight, textAlign, padding, paddingTop, paddingRight, paddingBottom, paddingLeft, margin, marginTop, marginRight, marginBottom, marginLeft, width, maxWidth, height."
+        },
+        {
+          "path": "steps[].design.body[].dark",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "Colours that take the place of the ones of the block for a reader in dark mode, by property name, such as `{ \"color\": \"#f4f4f5\" }`. It takes: color, backgroundColor, borderColor."
+        },
+        {
+          "path": "steps[].design.body[].text",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The words of a block that holds text, up to 20000 characters. `{{NAME}}` marks a variable. A `Markdown` block takes Markdown here, a `CodeBlock` takes the code and an `Html` block takes its HTML, up to 60000 characters."
+        },
+        {
+          "path": "steps[].design.body[].children",
+          "depth": 3,
+          "type": "unknown[]",
+          "required": false,
+          "description": "The blocks inside a `Section`, a `Row`, a `Column` or a `Container`, each shaped like a block of `body`. A `Row` takes `Column` blocks only, and a `Column` sits in a `Row` only."
+        },
+        {
+          "path": "steps[].design.body[].href",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where a `Button` or a `Link` leads: a full address, or one variable as the whole value, such as `{{URL}}`."
+        },
+        {
+          "path": "steps[].design.body[].target",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the link opens: `_blank` for a new tab or `_self`. Without it, `_blank`.",
+          "values": [
+            "_blank",
+            "_self"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].src",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The address of the picture of an `Img`: a full address, or one variable as the whole value."
+        },
+        {
+          "path": "steps[].design.body[].alt",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "What the picture of an `Img` shows, in words, for someone who cannot see it."
+        },
+        {
+          "path": "steps[].design.body[].width",
+          "depth": 3,
+          "type": "string | number",
+          "required": false,
+          "description": "The width of an `Img` or a `Column`: a number of pixels, or a length such as `50%`."
+        },
+        {
+          "path": "steps[].design.body[].height",
+          "depth": 3,
+          "type": "string | number",
+          "required": false,
+          "description": "The height of an `Img`: a number of pixels, or a length."
+        },
+        {
+          "path": "steps[].design.body[].valign",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the content of a `Column` sits: `top`, `middle` or `bottom`.",
+          "values": [
+            "top",
+            "middle",
+            "bottom"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].as",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The level of a `Heading`, from `h1` to `h6`. Without it, `h1`.",
+          "values": [
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "h6"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].language",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The language of a `CodeBlock`, such as `typescript` or `bash`. One it does not know is shown as plain text."
+        },
+        {
+          "path": "steps[].design.body[].theme",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+        },
+        {
+          "path": "steps[].design.body[].lineNumbers",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "Whether a `CodeBlock` numbers its lines."
+        },
+        {
+          "path": "steps[].design.body[].stack",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` puts the columns of a `Row` under each other on a phone. Only a `Row` takes it."
         },
         {
           "path": "steps[].variables",
           "depth": 1,
           "type": "Record<string, string>",
           "required": false,
-          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot with no value takes the default of the template."
+          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name."
+        },
+        {
+          "path": "steps[].topicId",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: the id of a topic to send the email on. A person who does not get the topic is skipped at this step and the run goes on, an address that is no contact follows the default of the topic, and the unsubscribe link takes the reader out of that topic only. It is not applied when the step has `to`, or in a test run.",
+          "note": "Up to 64 characters."
         },
         {
           "path": "steps[].amount",
@@ -28186,8 +32094,87 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "integer",
           "required": false,
-          "description": "For `split`: the share of people, in percent, who take the `yes` path.",
+          "description": "For `split` into two: the share of people, in percent, who take the `yes` path. The rest take `no`. Leave it out with `shares`.",
           "note": "From 1 to 99."
+        },
+        {
+          "path": "steps[].shares",
+          "depth": 1,
+          "type": "object[]",
+          "required": false,
+          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`.",
+          "note": "Up to 8 items."
+        },
+        {
+          "path": "steps[].shares[].name",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What the share is called. It shows on the canvas and in the run.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].shares[].percent",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "The part of the people who take this share, in percent. The shares add up to 100.",
+          "note": "From 1 to 99."
+        },
+        {
+          "path": "steps[].shares[].to",
+          "depth": 2,
+          "type": "string | null",
+          "required": false,
+          "description": "The id of the step that follows for this share. `null` ends the run."
+        },
+        {
+          "path": "steps[].back",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `loop`: the id of an earlier step to go back to. Every way from it back to the loop has to pass a wait (`delay`, `wait_for_event`, or `wait_until` with a time of day)."
+        },
+        {
+          "path": "steps[].times",
+          "depth": 1,
+          "type": "integer",
+          "required": false,
+          "description": "For `loop`: how many times a run goes back, from 1 to 100. After that it goes on to `next`, and the count starts again the next time the run reaches the loop."
+        },
+        {
+          "path": "steps[].prompt",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else.",
+          "note": "Up to 4,000 characters."
+        },
+        {
+          "path": "steps[].save",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: the name the answer is saved under in the data of the run, such as `opening_line`. Later steps use it as `{{opening_line}}`, and a condition reads it as data."
+        },
+        {
+          "path": "steps[].choices",
+          "depth": 1,
+          "type": "string[]",
+          "required": false,
+          "description": "For `ask_ai`: two to eight answers the model has to choose from, such as `[\"billing\", \"support\", \"sales\"]`. The choice is saved as written here, or as an empty value when the model picks none of them, so a `branch` after it can follow it.",
+          "note": "Up to 8 items."
+        },
+        {
+          "path": "steps[].model",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: which model answers. `standard` is the model of the assistant, `fast` a smaller one that answers sooner, for short answers and choices. Without it, `standard`.",
+          "values": [
+            "standard",
+            "fast"
+          ]
         },
         {
           "path": "steps[].firstName",
@@ -28400,14 +32387,69 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "integer",
           "required": true,
           "description": "How many runs took its `no` path."
+        },
+        {
+          "path": "backfill",
+          "depth": 0,
+          "type": "object | null",
+          "required": true,
+          "description": "How far `automations.backfill` got the last time it entered the people who already qualified, or `null` when it never did."
+        },
+        {
+          "path": "backfill.status",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "`running` while contacts are still being looked at, `done` once all of them were.",
+          "values": [
+            "running",
+            "done"
+          ]
+        },
+        {
+          "path": "backfill.checked",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many contacts were looked at so far."
+        },
+        {
+          "path": "backfill.entered",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many of them entered the automation."
+        },
+        {
+          "path": "backfill.total",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many contacts there are to look at, as last counted."
+        },
+        {
+          "path": "backfill.startedAt",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "When it started."
+        },
+        {
+          "path": "backfill.finishedAt",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "When it ended, or `null` while it runs."
         }
       ],
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/automations/auto_winback/resume\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'",
         "sdk": "await opensend.automations.resume('auto_winback')",
+        "python": "opensend.automations.resume(\"auto_winback\")",
+        "ruby": "opensend.automations.resume(\"auto_winback\")",
         "cli": "opensend automations resume auto_winback",
         "mcp": "{\n  \"name\": \"automations_resume\",\n  \"arguments\": {\n    \"id\": \"auto_winback\"\n  }\n}",
-        "response": "{\n  \"object\": \"automation\",\n  \"id\": \"auto_winback\",\n  \"name\": \"Win back quiet customers\",\n  \"description\": \"Offers a discount and waits a week for an order.\",\n  \"status\": \"active\",\n  \"pausedReason\": null,\n  \"pausedDetail\": \"\",\n  \"trigger\": {\n    \"kind\": \"event\",\n    \"event\": \"customer.quiet\"\n  },\n  \"settings\": {\n    \"timezone\": \"UTC\",\n    \"reentry\": \"after_exit\",\n    \"reentryAfterDays\": 0,\n    \"window\": null,\n    \"exitOn\": [],\n    \"respectUnsubscribes\": true\n  },\n  \"stepCount\": 3,\n  \"version\": 1,\n  \"publishedAt\": \"2026-10-18T09:30:00.000Z\",\n  \"changed\": false,\n  \"stats\": {\n    \"entered\": 1140,\n    \"active\": 0,\n    \"completed\": 1088,\n    \"exited\": 52,\n    \"failed\": 0,\n    \"canceled\": 0,\n    \"sent\": 1904,\n    \"lastRunAt\": \"2026-11-24T09:30:00.000Z\"\n  },\n  \"createdAt\": \"2026-10-18T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"steps\": [\n    {\n      \"id\": \"offer\",\n      \"kind\": \"send_email\",\n      \"name\": \"We miss you\",\n      \"next\": \"wait_order\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"A little something to come back to\",\n      \"html\": \"<p>Here is 20% off your next order.</p>\"\n    },\n    {\n      \"id\": \"wait_order\",\n      \"kind\": \"wait_for_event\",\n      \"name\": \"Ordered within a week?\",\n      \"yes\": null,\n      \"no\": \"last_call\",\n      \"amount\": 7,\n      \"unit\": \"days\",\n      \"event\": \"order.paid\"\n    },\n    {\n      \"id\": \"last_call\",\n      \"kind\": \"send_email\",\n      \"name\": \"Last call\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Your offer ends tonight\",\n      \"html\": \"<p>The 20% is gone at midnight.</p>\"\n    }\n  ],\n  \"problems\": [],\n  \"stepStats\": [\n    {\n      \"id\": \"offer\",\n      \"entered\": 1140,\n      \"here\": 0,\n      \"done\": 1140,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 1140,\n      \"delivered\": 1122,\n      \"opened\": 498,\n      \"clicked\": 201,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_order\",\n      \"entered\": 1140,\n      \"here\": 0,\n      \"done\": 1140,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 376,\n      \"no\": 764\n    },\n    {\n      \"id\": \"last_call\",\n      \"entered\": 764,\n      \"here\": 0,\n      \"done\": 764,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 764,\n      \"delivered\": 750,\n      \"opened\": 221,\n      \"clicked\": 64,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    }\n  ]\n}"
+        "response": "{\n  \"object\": \"automation\",\n  \"id\": \"auto_winback\",\n  \"name\": \"Win back quiet customers\",\n  \"description\": \"Offers a discount and waits a week for an order.\",\n  \"status\": \"active\",\n  \"pausedReason\": null,\n  \"pausedDetail\": \"\",\n  \"trigger\": {\n    \"kind\": \"event\",\n    \"event\": \"customer.quiet\"\n  },\n  \"settings\": {\n    \"timezone\": \"UTC\",\n    \"reentry\": \"after_exit\",\n    \"reentryAfterDays\": 0,\n    \"window\": null,\n    \"exitOn\": [],\n    \"respectUnsubscribes\": true,\n    \"frequencyCap\": null,\n    \"timezoneProperty\": null\n  },\n  \"stepCount\": 3,\n  \"version\": 1,\n  \"publishedAt\": \"2026-10-18T09:30:00.000Z\",\n  \"changed\": false,\n  \"stats\": {\n    \"entered\": 1140,\n    \"active\": 0,\n    \"completed\": 1088,\n    \"exited\": 52,\n    \"failed\": 0,\n    \"canceled\": 0,\n    \"sent\": 1904,\n    \"lastRunAt\": \"2026-11-24T09:30:00.000Z\"\n  },\n  \"createdAt\": \"2026-10-18T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"steps\": [\n    {\n      \"id\": \"offer\",\n      \"kind\": \"send_email\",\n      \"name\": \"We miss you\",\n      \"next\": \"wait_order\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"A little something to come back to\",\n      \"html\": \"<p>Here is 20% off your next order.</p>\"\n    },\n    {\n      \"id\": \"wait_order\",\n      \"kind\": \"wait_for_event\",\n      \"name\": \"Ordered within a week?\",\n      \"yes\": null,\n      \"no\": \"last_call\",\n      \"amount\": 7,\n      \"unit\": \"days\",\n      \"event\": \"order.paid\"\n    },\n    {\n      \"id\": \"last_call\",\n      \"kind\": \"send_email\",\n      \"name\": \"Last call\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Your offer ends tonight\",\n      \"html\": \"<p>The 20% is gone at midnight.</p>\"\n    }\n  ],\n  \"problems\": [],\n  \"stepStats\": [\n    {\n      \"id\": \"offer\",\n      \"entered\": 1140,\n      \"here\": 0,\n      \"done\": 1140,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 1140,\n      \"delivered\": 1122,\n      \"opened\": 498,\n      \"clicked\": 201,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_order\",\n      \"entered\": 1140,\n      \"here\": 0,\n      \"done\": 1140,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 376,\n      \"no\": 764\n    },\n    {\n      \"id\": \"last_call\",\n      \"entered\": 764,\n      \"here\": 0,\n      \"done\": 764,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 764,\n      \"delivered\": 750,\n      \"opened\": 221,\n      \"clicked\": 64,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    }\n  ],\n  \"backfill\": null\n}"
       }
     },
     {
@@ -28616,6 +32658,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "remove_from_audience",
             "webhook",
             "send_event",
+            "ask_ai",
+            "loop",
             "exit"
           ]
         },
@@ -28668,6 +32712,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/automations/auto_teams/test\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"email\": \"ada@example.com\"\n}'",
         "sdk": "await opensend.automations.test('auto_teams', {\n  email: 'ada@example.com',\n})",
+        "python": "opensend.automations.test(\"auto_teams\", {\n    \"email\": \"ada@example.com\",\n})",
+        "ruby": "opensend.automations.test(\"auto_teams\", email: \"ada@example.com\")",
         "cli": "opensend automations test auto_teams --email ada@example.com",
         "mcp": "{\n  \"name\": \"automations_test\",\n  \"arguments\": {\n    \"id\": \"auto_teams\",\n    \"email\": \"ada@example.com\"\n  }\n}",
         "response": "{\n  \"object\": \"automation_run\",\n  \"id\": \"run_04\",\n  \"automationId\": \"auto_teams\",\n  \"version\": 0,\n  \"email\": \"ada@example.com\",\n  \"contactId\": \"con_486cf92a1e02a43d335e2ff1\",\n  \"status\": \"completed\",\n  \"stepId\": null,\n  \"source\": \"test\",\n  \"test\": true,\n  \"reason\": null,\n  \"detail\": \"\",\n  \"wakeAt\": null,\n  \"startedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"finishedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {},\n  \"steps\": [\n    {\n      \"id\": \"hello\",\n      \"kind\": \"send_email\",\n      \"name\": \"Your team is set up\",\n      \"outcome\": \"sent\",\n      \"detail\": \"\",\n      \"emailId\": \"em_10\",\n      \"at\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"wait_day\",\n      \"kind\": \"delay\",\n      \"name\": \"Delay\",\n      \"outcome\": \"skipped\",\n      \"detail\": \"Skipped in a test run.\",\n      \"emailId\": null,\n      \"at\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"tips\",\n      \"kind\": \"send_email\",\n      \"name\": \"Tips for teams\",\n      \"outcome\": \"sent\",\n      \"detail\": \"\",\n      \"emailId\": \"em_11\",\n      \"at\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ]\n}"
@@ -28887,6 +32933,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "remove_from_audience",
             "webhook",
             "send_event",
+            "ask_ai",
+            "loop",
             "exit"
           ]
         },
@@ -28939,6 +32987,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/automations/auto_welcome/enroll\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"email\": \"ada@example.com\"\n}'",
         "sdk": "await opensend.automations.enroll('auto_welcome', {\n  email: 'ada@example.com',\n})",
+        "python": "opensend.automations.enroll(\"auto_welcome\", {\n    \"email\": \"ada@example.com\",\n})",
+        "ruby": "opensend.automations.enroll(\"auto_welcome\", email: \"ada@example.com\")",
         "cli": "opensend automations enroll auto_welcome --email ada@example.com",
         "mcp": "{\n  \"name\": \"automations_enroll\",\n  \"arguments\": {\n    \"id\": \"auto_welcome\",\n    \"email\": \"ada@example.com\"\n  }\n}",
         "response": "{\n  \"object\": \"automation_run\",\n  \"id\": \"run_04\",\n  \"automationId\": \"auto_welcome\",\n  \"version\": 1,\n  \"email\": \"ada@example.com\",\n  \"contactId\": \"con_486cf92a1e02a43d335e2ff1\",\n  \"status\": \"waiting\",\n  \"stepId\": \"wait_open\",\n  \"source\": \"manual\",\n  \"test\": false,\n  \"reason\": null,\n  \"detail\": \"\",\n  \"wakeAt\": \"2026-11-29T09:30:00.000Z\",\n  \"startedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"finishedAt\": null,\n  \"data\": {},\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"name\": \"Welcome to Acme\",\n      \"outcome\": \"sent\",\n      \"detail\": \"\",\n      \"emailId\": \"em_10\",\n      \"at\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"wait_open\",\n      \"kind\": \"delay\",\n      \"name\": \"Delay\",\n      \"outcome\": \"waiting\",\n      \"detail\": \"Until 2026-11-29T09:30:00.000Z.\",\n      \"emailId\": null,\n      \"at\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ]\n}"
@@ -29022,14 +33072,15 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | null",
           "required": true,
-          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience` or `webhook`), or `limit` when the plan has no emails left this month. `null` while it is not paused.",
+          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month. `null` while it is not paused.",
           "values": [
             "manual",
             "sender",
             "template",
             "audience",
             "webhook",
-            "limit"
+            "limit",
+            "model"
           ]
         },
         {
@@ -29476,6 +33527,71 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "`true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
         },
         {
+          "path": "settings.frequencyCap",
+          "depth": 1,
+          "type": "object | null",
+          "required": true,
+          "description": "How many emails one person may get in a stretch of time before an email step of this automation holds back. `null` for no cap."
+        },
+        {
+          "path": "settings.frequencyCap.emails",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "How many emails a person may get in the stretch of time, from 1 to 50."
+        },
+        {
+          "path": "settings.frequencyCap.within",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "How long the stretch of time is, in `unit`s, up to 365 days.",
+          "note": "From 1 to 525,600."
+        },
+        {
+          "path": "settings.frequencyCap.unit",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The unit of `within`: `minutes`, `hours`, `days` or `weeks`.",
+          "values": [
+            "minutes",
+            "hours",
+            "days",
+            "weeks"
+          ]
+        },
+        {
+          "path": "settings.frequencyCap.scope",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "Which emails count: `automation` for the ones this automation sent the person, `workspace` for the ones every automation of the workspace sent them, `all` for every email the workspace sent them, broadcasts and single emails included.",
+          "values": [
+            "automation",
+            "workspace",
+            "all"
+          ]
+        },
+        {
+          "path": "settings.frequencyCap.action",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What an email over the cap does: `skip` leaves it out and the run goes on, `wait` holds the run until the person is under the cap again.",
+          "values": [
+            "skip",
+            "wait"
+          ]
+        },
+        {
+          "path": "settings.timezoneProperty",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The contact property that holds each person's own time zone, such as `timezone` with `Europe/Paris` in it. When it is set, the sending hours, the times and dates of `wait_until` and the time of a schedule or date trigger are read in that zone, or in `timezone` for a person whose zone is missing or unknown. `null` reads every time in `timezone`."
+        },
+        {
           "path": "stepCount",
           "depth": 0,
           "type": "integer",
@@ -29599,7 +33715,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "What the step does: `send_email`, `delay`, `wait_until`, `wait_for_event`, `condition`, `branch`, `split`, `update_contact`, `delete_contact`, `add_to_audience`, `remove_from_audience`, `webhook`, `send_event` or `exit`.",
+          "description": "What the step does: `send_email`, `delay`, `wait_until`, `wait_for_event`, `condition`, `branch`, `split`, `update_contact`, `delete_contact`, `add_to_audience`, `remove_from_audience`, `webhook`, `send_event`, `ask_ai`, `loop` or `exit`.",
           "values": [
             "send_email",
             "delay",
@@ -29614,6 +33730,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "remove_from_audience",
             "webhook",
             "send_event",
+            "ask_ai",
+            "loop",
             "exit"
           ]
         },
@@ -29630,21 +33748,21 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows."
+          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times."
         },
         {
           "path": "steps[].yes",
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "For `condition`, `split` and `wait_for_event`: the step that follows when the condition holds, the person lands in the first share, or the event arrives. `null` ends the run."
+          "description": "For `condition`, `split` with `percent` and `wait_for_event`: the step that follows when the condition holds, the person lands in the first share, or the event arrives. `null` ends the run."
         },
         {
           "path": "steps[].no",
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "For `condition`, `split` and `wait_for_event`: the step that follows otherwise. For `branch`: the step that follows when no path holds. `null` ends the run."
+          "description": "For `condition`, `split` with `percent` and `wait_for_event`: the step that follows otherwise. For `branch`: the step that follows when no path holds. `null` ends the run."
         },
         {
           "path": "steps[].from",
@@ -29699,15 +33817,320 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`.",
+          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. Not with `design`.",
           "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].design",
+          "depth": 1,
+          "type": "object",
+          "required": false,
+          "description": "For `send_email`: the message built from blocks, when the step has one."
+        },
+        {
+          "path": "steps[].design.preview",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "The line a mail app shows beside the subject before the message is opened. `{{NAME}}` marks a variable."
+        },
+        {
+          "path": "steps[].design.style",
+          "depth": 2,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS for the whole message, by property name. A background colour fills the page, a `maxWidth` centres the content, and `fontFamily`, `fontSize` and `lineHeight` are what text gets unless a block sets its own."
+        },
+        {
+          "path": "steps[].design.dark",
+          "depth": 2,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "Colours for the whole message for a reader in dark mode, by property name: `backgroundColor` fills the page, and `color` and `borderColor` go to the content. It takes: color, backgroundColor, borderColor."
+        },
+        {
+          "path": "steps[].design.fonts",
+          "depth": 2,
+          "type": "object[]",
+          "required": false,
+          "description": "Fonts the message loads from an address of your own, 4 at most. A block or the page uses one by naming its `family` in `fontFamily`, and gets its `fallback` added for the mail apps that load no web fonts."
+        },
+        {
+          "path": "steps[].design.fonts[].family",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The name of the font, such as `Inter`. A block or the page uses the font by naming it in `fontFamily`."
+        },
+        {
+          "path": "steps[].design.fonts[].fallback",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The fonts to use where this one does not load, the one you want most first, such as `Helvetica, Arial, sans-serif`. Pick fonts every device has."
+        },
+        {
+          "path": "steps[].design.fonts[].url",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+        },
+        {
+          "path": "steps[].design.fonts[].format",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The format of the file: `woff2`, `woff`, `truetype` or `opentype`.",
+          "values": [
+            "woff2",
+            "woff",
+            "truetype",
+            "opentype"
+          ]
+        },
+        {
+          "path": "steps[].design.fonts[].weight",
+          "depth": 3,
+          "type": "number | string",
+          "required": false,
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+        },
+        {
+          "path": "steps[].design.fonts[].style",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The style this file holds: `normal` or `italic`. Without it, `normal`.",
+          "values": [
+            "normal",
+            "italic"
+          ]
+        },
+        {
+          "path": "steps[].design.css",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "CSS of your own for the whole message, up to 20000 characters. It goes into the head after the rules the design makes, and reaches a block by its `className`. A rule that has to beat the style a block carries needs `!important`. `</style`, `@import`, `expression(`, `javascript:`, `behavior:`, `-moz-binding` are refused."
+        },
+        {
+          "path": "steps[].design.body",
+          "depth": 2,
+          "type": "object[]",
+          "required": true,
+          "description": "The blocks of the message, from top to bottom."
+        },
+        {
+          "path": "steps[].design.body[].kind",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "What the block is. `Section`, `Row`, `Column` and `Container` hold other blocks. `Text`, `Heading`, `Button`, `Link`, `Markdown`, `CodeBlock` and `CodeInline` hold text. `Img` is an image, `Hr` a line and `Html` custom code: HTML of your own that goes into the message as it is.",
+          "values": [
+            "Section",
+            "Row",
+            "Column",
+            "Container",
+            "Text",
+            "Heading",
+            "Button",
+            "Link",
+            "Img",
+            "Hr",
+            "Markdown",
+            "CodeBlock",
+            "CodeInline",
+            "Html"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].id",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The id of the block. No other block of the design has it."
+        },
+        {
+          "path": "steps[].design.body[].style",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS for the block, by property name, such as `{ \"fontSize\": \"16px\", \"color\": \"#111111\" }`. Only properties that work in mail are taken."
+        },
+        {
+          "path": "steps[].design.body[].align",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the block sits across its line: `left`, `center` or `right`.",
+          "values": [
+            "left",
+            "center",
+            "right"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].className",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Class names for the block, one or several with one space between them, such as `hero wide`, 200 characters at most. The `css` of the design reaches the block by them. A name cannot start with `r-`."
+        },
+        {
+          "path": "steps[].design.body[].only",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The one kind of screen the block shows on: `desktop` hides it on a phone, and `phone` shows it on a phone and nowhere else. Without it, the block shows everywhere.",
+          "values": [
+            "desktop",
+            "phone"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].phone",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS that takes the place of the style of the block on a phone, a screen up to 600 pixels wide, by property name, such as `{ \"fontSize\": \"14px\", \"padding\": \"12px\" }`. It takes: fontSize, lineHeight, textAlign, padding, paddingTop, paddingRight, paddingBottom, paddingLeft, margin, marginTop, marginRight, marginBottom, marginLeft, width, maxWidth, height."
+        },
+        {
+          "path": "steps[].design.body[].dark",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "Colours that take the place of the ones of the block for a reader in dark mode, by property name, such as `{ \"color\": \"#f4f4f5\" }`. It takes: color, backgroundColor, borderColor."
+        },
+        {
+          "path": "steps[].design.body[].text",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The words of a block that holds text, up to 20000 characters. `{{NAME}}` marks a variable. A `Markdown` block takes Markdown here, a `CodeBlock` takes the code and an `Html` block takes its HTML, up to 60000 characters."
+        },
+        {
+          "path": "steps[].design.body[].children",
+          "depth": 3,
+          "type": "unknown[]",
+          "required": false,
+          "description": "The blocks inside a `Section`, a `Row`, a `Column` or a `Container`, each shaped like a block of `body`. A `Row` takes `Column` blocks only, and a `Column` sits in a `Row` only."
+        },
+        {
+          "path": "steps[].design.body[].href",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where a `Button` or a `Link` leads: a full address, or one variable as the whole value, such as `{{URL}}`."
+        },
+        {
+          "path": "steps[].design.body[].target",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the link opens: `_blank` for a new tab or `_self`. Without it, `_blank`.",
+          "values": [
+            "_blank",
+            "_self"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].src",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The address of the picture of an `Img`: a full address, or one variable as the whole value."
+        },
+        {
+          "path": "steps[].design.body[].alt",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "What the picture of an `Img` shows, in words, for someone who cannot see it."
+        },
+        {
+          "path": "steps[].design.body[].width",
+          "depth": 3,
+          "type": "string | number",
+          "required": false,
+          "description": "The width of an `Img` or a `Column`: a number of pixels, or a length such as `50%`."
+        },
+        {
+          "path": "steps[].design.body[].height",
+          "depth": 3,
+          "type": "string | number",
+          "required": false,
+          "description": "The height of an `Img`: a number of pixels, or a length."
+        },
+        {
+          "path": "steps[].design.body[].valign",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the content of a `Column` sits: `top`, `middle` or `bottom`.",
+          "values": [
+            "top",
+            "middle",
+            "bottom"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].as",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The level of a `Heading`, from `h1` to `h6`. Without it, `h1`.",
+          "values": [
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "h6"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].language",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The language of a `CodeBlock`, such as `typescript` or `bash`. One it does not know is shown as plain text."
+        },
+        {
+          "path": "steps[].design.body[].theme",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+        },
+        {
+          "path": "steps[].design.body[].lineNumbers",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "Whether a `CodeBlock` numbers its lines."
+        },
+        {
+          "path": "steps[].design.body[].stack",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` puts the columns of a `Row` under each other on a phone. Only a `Row` takes it."
         },
         {
           "path": "steps[].variables",
           "depth": 1,
           "type": "Record<string, string>",
           "required": false,
-          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot with no value takes the default of the template."
+          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name."
+        },
+        {
+          "path": "steps[].topicId",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: the id of a topic to send the email on. A person who does not get the topic is skipped at this step and the run goes on, an address that is no contact follows the default of the topic, and the unsubscribe link takes the reader out of that topic only. It is not applied when the step has `to`, or in a test run.",
+          "note": "Up to 64 characters."
         },
         {
           "path": "steps[].amount",
@@ -30300,8 +34723,87 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "integer",
           "required": false,
-          "description": "For `split`: the share of people, in percent, who take the `yes` path.",
+          "description": "For `split` into two: the share of people, in percent, who take the `yes` path. The rest take `no`. Leave it out with `shares`.",
           "note": "From 1 to 99."
+        },
+        {
+          "path": "steps[].shares",
+          "depth": 1,
+          "type": "object[]",
+          "required": false,
+          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`.",
+          "note": "Up to 8 items."
+        },
+        {
+          "path": "steps[].shares[].name",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What the share is called. It shows on the canvas and in the run.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].shares[].percent",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "The part of the people who take this share, in percent. The shares add up to 100.",
+          "note": "From 1 to 99."
+        },
+        {
+          "path": "steps[].shares[].to",
+          "depth": 2,
+          "type": "string | null",
+          "required": false,
+          "description": "The id of the step that follows for this share. `null` ends the run."
+        },
+        {
+          "path": "steps[].back",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `loop`: the id of an earlier step to go back to. Every way from it back to the loop has to pass a wait (`delay`, `wait_for_event`, or `wait_until` with a time of day)."
+        },
+        {
+          "path": "steps[].times",
+          "depth": 1,
+          "type": "integer",
+          "required": false,
+          "description": "For `loop`: how many times a run goes back, from 1 to 100. After that it goes on to `next`, and the count starts again the next time the run reaches the loop."
+        },
+        {
+          "path": "steps[].prompt",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else.",
+          "note": "Up to 4,000 characters."
+        },
+        {
+          "path": "steps[].save",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: the name the answer is saved under in the data of the run, such as `opening_line`. Later steps use it as `{{opening_line}}`, and a condition reads it as data."
+        },
+        {
+          "path": "steps[].choices",
+          "depth": 1,
+          "type": "string[]",
+          "required": false,
+          "description": "For `ask_ai`: two to eight answers the model has to choose from, such as `[\"billing\", \"support\", \"sales\"]`. The choice is saved as written here, or as an empty value when the model picks none of them, so a `branch` after it can follow it.",
+          "note": "Up to 8 items."
+        },
+        {
+          "path": "steps[].model",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: which model answers. `standard` is the model of the assistant, `fast` a smaller one that answers sooner, for short answers and choices. Without it, `standard`.",
+          "values": [
+            "standard",
+            "fast"
+          ]
         },
         {
           "path": "steps[].firstName",
@@ -30514,14 +35016,69 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "integer",
           "required": true,
           "description": "How many runs took its `no` path."
+        },
+        {
+          "path": "backfill",
+          "depth": 0,
+          "type": "object | null",
+          "required": true,
+          "description": "How far `automations.backfill` got the last time it entered the people who already qualified, or `null` when it never did."
+        },
+        {
+          "path": "backfill.status",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "`running` while contacts are still being looked at, `done` once all of them were.",
+          "values": [
+            "running",
+            "done"
+          ]
+        },
+        {
+          "path": "backfill.checked",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many contacts were looked at so far."
+        },
+        {
+          "path": "backfill.entered",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many of them entered the automation."
+        },
+        {
+          "path": "backfill.total",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many contacts there are to look at, as last counted."
+        },
+        {
+          "path": "backfill.startedAt",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "When it started."
+        },
+        {
+          "path": "backfill.finishedAt",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "When it ended, or `null` while it runs."
         }
       ],
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/automations/auto_welcome/duplicate\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'",
         "sdk": "await opensend.automations.duplicate('auto_welcome')",
+        "python": "opensend.automations.duplicate(\"auto_welcome\")",
+        "ruby": "opensend.automations.duplicate(\"auto_welcome\")",
         "cli": "opensend automations duplicate auto_welcome",
         "mcp": "{\n  \"name\": \"automations_duplicate\",\n  \"arguments\": {\n    \"id\": \"auto_welcome\"\n  }\n}",
-        "response": "{\n  \"object\": \"automation\",\n  \"id\": \"auto_01\",\n  \"name\": \"Welcome series (copy)\",\n  \"description\": \"Greets people who sign up, then follows up on whether they opened it.\",\n  \"status\": \"draft\",\n  \"pausedReason\": null,\n  \"pausedDetail\": \"\",\n  \"trigger\": {\n    \"kind\": \"event\",\n    \"event\": \"user.signed_up\"\n  },\n  \"settings\": {\n    \"timezone\": \"UTC\",\n    \"reentry\": \"after_exit\",\n    \"reentryAfterDays\": 0,\n    \"window\": null,\n    \"exitOn\": [],\n    \"respectUnsubscribes\": true\n  },\n  \"stepCount\": 7,\n  \"version\": 0,\n  \"publishedAt\": null,\n  \"changed\": false,\n  \"stats\": {\n    \"entered\": 0,\n    \"active\": 0,\n    \"completed\": 0,\n    \"exited\": 0,\n    \"failed\": 0,\n    \"canceled\": 0,\n    \"sent\": 0,\n    \"lastRunAt\": null\n  },\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"name\": \"Welcome to Acme\",\n      \"next\": \"wait_open\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Welcome to Acme, {{first_name}}\",\n      \"html\": \"<h1>Welcome, {{first_name}}</h1><p>Here is how to get started.</p>\"\n    },\n    {\n      \"id\": \"wait_open\",\n      \"kind\": \"delay\",\n      \"next\": \"opened\",\n      \"amount\": 2,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"opened\",\n      \"kind\": \"condition\",\n      \"name\": \"Opened the welcome?\",\n      \"yes\": \"guide\",\n      \"no\": \"nudge\",\n      \"conditions\": [\n        {\n          \"kind\": \"email\",\n          \"step\": \"welcome\",\n          \"status\": \"opened\"\n        }\n      ]\n    },\n    {\n      \"id\": \"guide\",\n      \"kind\": \"send_email\",\n      \"name\": \"Getting started guide\",\n      \"next\": \"wait_guide\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Three things to try first\",\n      \"html\": \"<p>Send your first email, add a domain, invite your team.</p>\"\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"kind\": \"delay\",\n      \"next\": \"invite\",\n      \"amount\": 3,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"invite\",\n      \"kind\": \"send_email\",\n      \"name\": \"Invite your team\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Bring your team along\",\n      \"html\": \"<p>Acme is better with the people you work with.</p>\"\n    },\n    {\n      \"id\": \"nudge\",\n      \"kind\": \"send_email\",\n      \"name\": \"Did you miss this?\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Did you miss this, {{first_name}}?\",\n      \"html\": \"<p>Your account is ready whenever you are.</p>\"\n    }\n  ],\n  \"problems\": [],\n  \"stepStats\": [\n    {\n      \"id\": \"welcome\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_open\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"opened\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"guide\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"invite\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"nudge\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    }\n  ]\n}"
+        "response": "{\n  \"object\": \"automation\",\n  \"id\": \"auto_01\",\n  \"name\": \"Welcome series (copy)\",\n  \"description\": \"Greets people who sign up, then follows up on whether they opened it.\",\n  \"status\": \"draft\",\n  \"pausedReason\": null,\n  \"pausedDetail\": \"\",\n  \"trigger\": {\n    \"kind\": \"event\",\n    \"event\": \"user.signed_up\"\n  },\n  \"settings\": {\n    \"timezone\": \"UTC\",\n    \"reentry\": \"after_exit\",\n    \"reentryAfterDays\": 0,\n    \"window\": null,\n    \"exitOn\": [],\n    \"respectUnsubscribes\": true,\n    \"frequencyCap\": null,\n    \"timezoneProperty\": null\n  },\n  \"stepCount\": 7,\n  \"version\": 0,\n  \"publishedAt\": null,\n  \"changed\": false,\n  \"stats\": {\n    \"entered\": 0,\n    \"active\": 0,\n    \"completed\": 0,\n    \"exited\": 0,\n    \"failed\": 0,\n    \"canceled\": 0,\n    \"sent\": 0,\n    \"lastRunAt\": null\n  },\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"name\": \"Welcome to Acme\",\n      \"next\": \"wait_open\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Welcome to Acme, {{first_name}}\",\n      \"html\": \"<h1>Welcome, {{first_name}}</h1><p>Here is how to get started.</p>\"\n    },\n    {\n      \"id\": \"wait_open\",\n      \"kind\": \"delay\",\n      \"next\": \"opened\",\n      \"amount\": 2,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"opened\",\n      \"kind\": \"condition\",\n      \"name\": \"Opened the welcome?\",\n      \"yes\": \"guide\",\n      \"no\": \"nudge\",\n      \"conditions\": [\n        {\n          \"kind\": \"email\",\n          \"step\": \"welcome\",\n          \"status\": \"opened\"\n        }\n      ]\n    },\n    {\n      \"id\": \"guide\",\n      \"kind\": \"send_email\",\n      \"name\": \"Getting started guide\",\n      \"next\": \"wait_guide\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Three things to try first\",\n      \"html\": \"<p>Send your first email, add a domain, invite your team.</p>\"\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"kind\": \"delay\",\n      \"next\": \"invite\",\n      \"amount\": 3,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"invite\",\n      \"kind\": \"send_email\",\n      \"name\": \"Invite your team\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Bring your team along\",\n      \"html\": \"<p>Acme is better with the people you work with.</p>\"\n    },\n    {\n      \"id\": \"nudge\",\n      \"kind\": \"send_email\",\n      \"name\": \"Did you miss this?\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Did you miss this, {{first_name}}?\",\n      \"html\": \"<p>Your account is ready whenever you are.</p>\"\n    }\n  ],\n  \"problems\": [],\n  \"stepStats\": [\n    {\n      \"id\": \"welcome\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_open\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"opened\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"guide\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"invite\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"nudge\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    }\n  ],\n  \"backfill\": null\n}"
       }
     },
     {
@@ -30594,14 +35151,15 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | null",
           "required": true,
-          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience` or `webhook`), or `limit` when the plan has no emails left this month. `null` while it is not paused.",
+          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month. `null` while it is not paused.",
           "values": [
             "manual",
             "sender",
             "template",
             "audience",
             "webhook",
-            "limit"
+            "limit",
+            "model"
           ]
         },
         {
@@ -31048,6 +35606,71 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "`true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
         },
         {
+          "path": "settings.frequencyCap",
+          "depth": 1,
+          "type": "object | null",
+          "required": true,
+          "description": "How many emails one person may get in a stretch of time before an email step of this automation holds back. `null` for no cap."
+        },
+        {
+          "path": "settings.frequencyCap.emails",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "How many emails a person may get in the stretch of time, from 1 to 50."
+        },
+        {
+          "path": "settings.frequencyCap.within",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "How long the stretch of time is, in `unit`s, up to 365 days.",
+          "note": "From 1 to 525,600."
+        },
+        {
+          "path": "settings.frequencyCap.unit",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The unit of `within`: `minutes`, `hours`, `days` or `weeks`.",
+          "values": [
+            "minutes",
+            "hours",
+            "days",
+            "weeks"
+          ]
+        },
+        {
+          "path": "settings.frequencyCap.scope",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "Which emails count: `automation` for the ones this automation sent the person, `workspace` for the ones every automation of the workspace sent them, `all` for every email the workspace sent them, broadcasts and single emails included.",
+          "values": [
+            "automation",
+            "workspace",
+            "all"
+          ]
+        },
+        {
+          "path": "settings.frequencyCap.action",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What an email over the cap does: `skip` leaves it out and the run goes on, `wait` holds the run until the person is under the cap again.",
+          "values": [
+            "skip",
+            "wait"
+          ]
+        },
+        {
+          "path": "settings.timezoneProperty",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The contact property that holds each person's own time zone, such as `timezone` with `Europe/Paris` in it. When it is set, the sending hours, the times and dates of `wait_until` and the time of a schedule or date trigger are read in that zone, or in `timezone` for a person whose zone is missing or unknown. `null` reads every time in `timezone`."
+        },
+        {
           "path": "stepCount",
           "depth": 0,
           "type": "integer",
@@ -31171,7 +35794,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "What the step does: `send_email`, `delay`, `wait_until`, `wait_for_event`, `condition`, `branch`, `split`, `update_contact`, `delete_contact`, `add_to_audience`, `remove_from_audience`, `webhook`, `send_event` or `exit`.",
+          "description": "What the step does: `send_email`, `delay`, `wait_until`, `wait_for_event`, `condition`, `branch`, `split`, `update_contact`, `delete_contact`, `add_to_audience`, `remove_from_audience`, `webhook`, `send_event`, `ask_ai`, `loop` or `exit`.",
           "values": [
             "send_email",
             "delay",
@@ -31186,6 +35809,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "remove_from_audience",
             "webhook",
             "send_event",
+            "ask_ai",
+            "loop",
             "exit"
           ]
         },
@@ -31202,21 +35827,21 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows."
+          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times."
         },
         {
           "path": "steps[].yes",
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "For `condition`, `split` and `wait_for_event`: the step that follows when the condition holds, the person lands in the first share, or the event arrives. `null` ends the run."
+          "description": "For `condition`, `split` with `percent` and `wait_for_event`: the step that follows when the condition holds, the person lands in the first share, or the event arrives. `null` ends the run."
         },
         {
           "path": "steps[].no",
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "For `condition`, `split` and `wait_for_event`: the step that follows otherwise. For `branch`: the step that follows when no path holds. `null` ends the run."
+          "description": "For `condition`, `split` with `percent` and `wait_for_event`: the step that follows otherwise. For `branch`: the step that follows when no path holds. `null` ends the run."
         },
         {
           "path": "steps[].from",
@@ -31271,15 +35896,320 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`.",
+          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. Not with `design`.",
           "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].design",
+          "depth": 1,
+          "type": "object",
+          "required": false,
+          "description": "For `send_email`: the message built from blocks, when the step has one."
+        },
+        {
+          "path": "steps[].design.preview",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "The line a mail app shows beside the subject before the message is opened. `{{NAME}}` marks a variable."
+        },
+        {
+          "path": "steps[].design.style",
+          "depth": 2,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS for the whole message, by property name. A background colour fills the page, a `maxWidth` centres the content, and `fontFamily`, `fontSize` and `lineHeight` are what text gets unless a block sets its own."
+        },
+        {
+          "path": "steps[].design.dark",
+          "depth": 2,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "Colours for the whole message for a reader in dark mode, by property name: `backgroundColor` fills the page, and `color` and `borderColor` go to the content. It takes: color, backgroundColor, borderColor."
+        },
+        {
+          "path": "steps[].design.fonts",
+          "depth": 2,
+          "type": "object[]",
+          "required": false,
+          "description": "Fonts the message loads from an address of your own, 4 at most. A block or the page uses one by naming its `family` in `fontFamily`, and gets its `fallback` added for the mail apps that load no web fonts."
+        },
+        {
+          "path": "steps[].design.fonts[].family",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The name of the font, such as `Inter`. A block or the page uses the font by naming it in `fontFamily`."
+        },
+        {
+          "path": "steps[].design.fonts[].fallback",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The fonts to use where this one does not load, the one you want most first, such as `Helvetica, Arial, sans-serif`. Pick fonts every device has."
+        },
+        {
+          "path": "steps[].design.fonts[].url",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+        },
+        {
+          "path": "steps[].design.fonts[].format",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The format of the file: `woff2`, `woff`, `truetype` or `opentype`.",
+          "values": [
+            "woff2",
+            "woff",
+            "truetype",
+            "opentype"
+          ]
+        },
+        {
+          "path": "steps[].design.fonts[].weight",
+          "depth": 3,
+          "type": "number | string",
+          "required": false,
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+        },
+        {
+          "path": "steps[].design.fonts[].style",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The style this file holds: `normal` or `italic`. Without it, `normal`.",
+          "values": [
+            "normal",
+            "italic"
+          ]
+        },
+        {
+          "path": "steps[].design.css",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "CSS of your own for the whole message, up to 20000 characters. It goes into the head after the rules the design makes, and reaches a block by its `className`. A rule that has to beat the style a block carries needs `!important`. `</style`, `@import`, `expression(`, `javascript:`, `behavior:`, `-moz-binding` are refused."
+        },
+        {
+          "path": "steps[].design.body",
+          "depth": 2,
+          "type": "object[]",
+          "required": true,
+          "description": "The blocks of the message, from top to bottom."
+        },
+        {
+          "path": "steps[].design.body[].kind",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "What the block is. `Section`, `Row`, `Column` and `Container` hold other blocks. `Text`, `Heading`, `Button`, `Link`, `Markdown`, `CodeBlock` and `CodeInline` hold text. `Img` is an image, `Hr` a line and `Html` custom code: HTML of your own that goes into the message as it is.",
+          "values": [
+            "Section",
+            "Row",
+            "Column",
+            "Container",
+            "Text",
+            "Heading",
+            "Button",
+            "Link",
+            "Img",
+            "Hr",
+            "Markdown",
+            "CodeBlock",
+            "CodeInline",
+            "Html"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].id",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The id of the block. No other block of the design has it."
+        },
+        {
+          "path": "steps[].design.body[].style",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS for the block, by property name, such as `{ \"fontSize\": \"16px\", \"color\": \"#111111\" }`. Only properties that work in mail are taken."
+        },
+        {
+          "path": "steps[].design.body[].align",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the block sits across its line: `left`, `center` or `right`.",
+          "values": [
+            "left",
+            "center",
+            "right"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].className",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Class names for the block, one or several with one space between them, such as `hero wide`, 200 characters at most. The `css` of the design reaches the block by them. A name cannot start with `r-`."
+        },
+        {
+          "path": "steps[].design.body[].only",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The one kind of screen the block shows on: `desktop` hides it on a phone, and `phone` shows it on a phone and nowhere else. Without it, the block shows everywhere.",
+          "values": [
+            "desktop",
+            "phone"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].phone",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS that takes the place of the style of the block on a phone, a screen up to 600 pixels wide, by property name, such as `{ \"fontSize\": \"14px\", \"padding\": \"12px\" }`. It takes: fontSize, lineHeight, textAlign, padding, paddingTop, paddingRight, paddingBottom, paddingLeft, margin, marginTop, marginRight, marginBottom, marginLeft, width, maxWidth, height."
+        },
+        {
+          "path": "steps[].design.body[].dark",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "Colours that take the place of the ones of the block for a reader in dark mode, by property name, such as `{ \"color\": \"#f4f4f5\" }`. It takes: color, backgroundColor, borderColor."
+        },
+        {
+          "path": "steps[].design.body[].text",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The words of a block that holds text, up to 20000 characters. `{{NAME}}` marks a variable. A `Markdown` block takes Markdown here, a `CodeBlock` takes the code and an `Html` block takes its HTML, up to 60000 characters."
+        },
+        {
+          "path": "steps[].design.body[].children",
+          "depth": 3,
+          "type": "unknown[]",
+          "required": false,
+          "description": "The blocks inside a `Section`, a `Row`, a `Column` or a `Container`, each shaped like a block of `body`. A `Row` takes `Column` blocks only, and a `Column` sits in a `Row` only."
+        },
+        {
+          "path": "steps[].design.body[].href",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where a `Button` or a `Link` leads: a full address, or one variable as the whole value, such as `{{URL}}`."
+        },
+        {
+          "path": "steps[].design.body[].target",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the link opens: `_blank` for a new tab or `_self`. Without it, `_blank`.",
+          "values": [
+            "_blank",
+            "_self"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].src",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The address of the picture of an `Img`: a full address, or one variable as the whole value."
+        },
+        {
+          "path": "steps[].design.body[].alt",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "What the picture of an `Img` shows, in words, for someone who cannot see it."
+        },
+        {
+          "path": "steps[].design.body[].width",
+          "depth": 3,
+          "type": "string | number",
+          "required": false,
+          "description": "The width of an `Img` or a `Column`: a number of pixels, or a length such as `50%`."
+        },
+        {
+          "path": "steps[].design.body[].height",
+          "depth": 3,
+          "type": "string | number",
+          "required": false,
+          "description": "The height of an `Img`: a number of pixels, or a length."
+        },
+        {
+          "path": "steps[].design.body[].valign",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the content of a `Column` sits: `top`, `middle` or `bottom`.",
+          "values": [
+            "top",
+            "middle",
+            "bottom"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].as",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The level of a `Heading`, from `h1` to `h6`. Without it, `h1`.",
+          "values": [
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "h6"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].language",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The language of a `CodeBlock`, such as `typescript` or `bash`. One it does not know is shown as plain text."
+        },
+        {
+          "path": "steps[].design.body[].theme",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+        },
+        {
+          "path": "steps[].design.body[].lineNumbers",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "Whether a `CodeBlock` numbers its lines."
+        },
+        {
+          "path": "steps[].design.body[].stack",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` puts the columns of a `Row` under each other on a phone. Only a `Row` takes it."
         },
         {
           "path": "steps[].variables",
           "depth": 1,
           "type": "Record<string, string>",
           "required": false,
-          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot with no value takes the default of the template."
+          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name."
+        },
+        {
+          "path": "steps[].topicId",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: the id of a topic to send the email on. A person who does not get the topic is skipped at this step and the run goes on, an address that is no contact follows the default of the topic, and the unsubscribe link takes the reader out of that topic only. It is not applied when the step has `to`, or in a test run.",
+          "note": "Up to 64 characters."
         },
         {
           "path": "steps[].amount",
@@ -31872,8 +36802,87 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "integer",
           "required": false,
-          "description": "For `split`: the share of people, in percent, who take the `yes` path.",
+          "description": "For `split` into two: the share of people, in percent, who take the `yes` path. The rest take `no`. Leave it out with `shares`.",
           "note": "From 1 to 99."
+        },
+        {
+          "path": "steps[].shares",
+          "depth": 1,
+          "type": "object[]",
+          "required": false,
+          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`.",
+          "note": "Up to 8 items."
+        },
+        {
+          "path": "steps[].shares[].name",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What the share is called. It shows on the canvas and in the run.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].shares[].percent",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "The part of the people who take this share, in percent. The shares add up to 100.",
+          "note": "From 1 to 99."
+        },
+        {
+          "path": "steps[].shares[].to",
+          "depth": 2,
+          "type": "string | null",
+          "required": false,
+          "description": "The id of the step that follows for this share. `null` ends the run."
+        },
+        {
+          "path": "steps[].back",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `loop`: the id of an earlier step to go back to. Every way from it back to the loop has to pass a wait (`delay`, `wait_for_event`, or `wait_until` with a time of day)."
+        },
+        {
+          "path": "steps[].times",
+          "depth": 1,
+          "type": "integer",
+          "required": false,
+          "description": "For `loop`: how many times a run goes back, from 1 to 100. After that it goes on to `next`, and the count starts again the next time the run reaches the loop."
+        },
+        {
+          "path": "steps[].prompt",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else.",
+          "note": "Up to 4,000 characters."
+        },
+        {
+          "path": "steps[].save",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: the name the answer is saved under in the data of the run, such as `opening_line`. Later steps use it as `{{opening_line}}`, and a condition reads it as data."
+        },
+        {
+          "path": "steps[].choices",
+          "depth": 1,
+          "type": "string[]",
+          "required": false,
+          "description": "For `ask_ai`: two to eight answers the model has to choose from, such as `[\"billing\", \"support\", \"sales\"]`. The choice is saved as written here, or as an empty value when the model picks none of them, so a `branch` after it can follow it.",
+          "note": "Up to 8 items."
+        },
+        {
+          "path": "steps[].model",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: which model answers. `standard` is the model of the assistant, `fast` a smaller one that answers sooner, for short answers and choices. Without it, `standard`.",
+          "values": [
+            "standard",
+            "fast"
+          ]
         },
         {
           "path": "steps[].firstName",
@@ -32086,14 +37095,69 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "integer",
           "required": true,
           "description": "How many runs took its `no` path."
+        },
+        {
+          "path": "backfill",
+          "depth": 0,
+          "type": "object | null",
+          "required": true,
+          "description": "How far `automations.backfill` got the last time it entered the people who already qualified, or `null` when it never did."
+        },
+        {
+          "path": "backfill.status",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "`running` while contacts are still being looked at, `done` once all of them were.",
+          "values": [
+            "running",
+            "done"
+          ]
+        },
+        {
+          "path": "backfill.checked",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many contacts were looked at so far."
+        },
+        {
+          "path": "backfill.entered",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many of them entered the automation."
+        },
+        {
+          "path": "backfill.total",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many contacts there are to look at, as last counted."
+        },
+        {
+          "path": "backfill.startedAt",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "When it started."
+        },
+        {
+          "path": "backfill.finishedAt",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "When it ended, or `null` while it runs."
         }
       ],
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/automations/auto_welcome\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.automations.get('auto_welcome')",
+        "python": "opensend.automations.get(\"auto_welcome\")",
+        "ruby": "opensend.automations.get(\"auto_welcome\")",
         "cli": "opensend automations get auto_welcome",
         "mcp": "{\n  \"name\": \"automations_get\",\n  \"arguments\": {\n    \"id\": \"auto_welcome\"\n  }\n}",
-        "response": "{\n  \"object\": \"automation\",\n  \"id\": \"auto_welcome\",\n  \"name\": \"Welcome series\",\n  \"description\": \"Greets people who sign up, then follows up on whether they opened it.\",\n  \"status\": \"active\",\n  \"pausedReason\": null,\n  \"pausedDetail\": \"\",\n  \"trigger\": {\n    \"kind\": \"event\",\n    \"event\": \"user.signed_up\"\n  },\n  \"settings\": {\n    \"timezone\": \"UTC\",\n    \"reentry\": \"after_exit\",\n    \"reentryAfterDays\": 0,\n    \"window\": null,\n    \"exitOn\": [],\n    \"respectUnsubscribes\": true\n  },\n  \"stepCount\": 7,\n  \"version\": 1,\n  \"publishedAt\": \"2026-08-29T09:30:00.000Z\",\n  \"changed\": false,\n  \"stats\": {\n    \"entered\": 2480,\n    \"active\": 312,\n    \"completed\": 1946,\n    \"exited\": 180,\n    \"failed\": 42,\n    \"canceled\": 0,\n    \"sent\": 6352,\n    \"lastRunAt\": \"2026-11-27T09:28:00.000Z\"\n  },\n  \"createdAt\": \"2026-08-29T09:30:00.000Z\",\n  \"updatedAt\": \"2026-08-29T09:30:00.000Z\",\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"name\": \"Welcome to Acme\",\n      \"next\": \"wait_open\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Welcome to Acme, {{first_name}}\",\n      \"html\": \"<h1>Welcome, {{first_name}}</h1><p>Here is how to get started.</p>\"\n    },\n    {\n      \"id\": \"wait_open\",\n      \"kind\": \"delay\",\n      \"next\": \"opened\",\n      \"amount\": 2,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"opened\",\n      \"kind\": \"condition\",\n      \"name\": \"Opened the welcome?\",\n      \"yes\": \"guide\",\n      \"no\": \"nudge\",\n      \"conditions\": [\n        {\n          \"kind\": \"email\",\n          \"step\": \"welcome\",\n          \"status\": \"opened\"\n        }\n      ]\n    },\n    {\n      \"id\": \"guide\",\n      \"kind\": \"send_email\",\n      \"name\": \"Getting started guide\",\n      \"next\": \"wait_guide\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Three things to try first\",\n      \"html\": \"<p>Send your first email, add a domain, invite your team.</p>\"\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"kind\": \"delay\",\n      \"next\": \"invite\",\n      \"amount\": 3,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"invite\",\n      \"kind\": \"send_email\",\n      \"name\": \"Invite your team\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Bring your team along\",\n      \"html\": \"<p>Acme is better with the people you work with.</p>\"\n    },\n    {\n      \"id\": \"nudge\",\n      \"kind\": \"send_email\",\n      \"name\": \"Did you miss this?\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Did you miss this, {{first_name}}?\",\n      \"html\": \"<p>Your account is ready whenever you are.</p>\"\n    }\n  ],\n  \"problems\": [],\n  \"stepStats\": [\n    {\n      \"id\": \"welcome\",\n      \"entered\": 2480,\n      \"here\": 0,\n      \"done\": 2480,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 2480,\n      \"delivered\": 2452,\n      \"opened\": 1518,\n      \"clicked\": 615,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_open\",\n      \"entered\": 2480,\n      \"here\": 188,\n      \"done\": 2292,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"opened\",\n      \"entered\": 2292,\n      \"here\": 0,\n      \"done\": 2292,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 1392,\n      \"no\": 900\n    },\n    {\n      \"id\": \"guide\",\n      \"entered\": 1392,\n      \"here\": 0,\n      \"done\": 1392,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 1392,\n      \"delivered\": 1380,\n      \"opened\": 752,\n      \"clicked\": 269,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"entered\": 1392,\n      \"here\": 124,\n      \"done\": 1268,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"invite\",\n      \"entered\": 1268,\n      \"here\": 0,\n      \"done\": 1268,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 1268,\n      \"delivered\": 1255,\n      \"opened\": 602,\n      \"clicked\": 153,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"nudge\",\n      \"entered\": 900,\n      \"here\": 0,\n      \"done\": 900,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 900,\n      \"delivered\": 889,\n      \"opened\": 202,\n      \"clicked\": 41,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    }\n  ]\n}"
+        "response": "{\n  \"object\": \"automation\",\n  \"id\": \"auto_welcome\",\n  \"name\": \"Welcome series\",\n  \"description\": \"Greets people who sign up, then follows up on whether they opened it.\",\n  \"status\": \"active\",\n  \"pausedReason\": null,\n  \"pausedDetail\": \"\",\n  \"trigger\": {\n    \"kind\": \"event\",\n    \"event\": \"user.signed_up\"\n  },\n  \"settings\": {\n    \"timezone\": \"UTC\",\n    \"reentry\": \"after_exit\",\n    \"reentryAfterDays\": 0,\n    \"window\": null,\n    \"exitOn\": [],\n    \"respectUnsubscribes\": true,\n    \"frequencyCap\": null,\n    \"timezoneProperty\": null\n  },\n  \"stepCount\": 7,\n  \"version\": 1,\n  \"publishedAt\": \"2026-08-29T09:30:00.000Z\",\n  \"changed\": false,\n  \"stats\": {\n    \"entered\": 2480,\n    \"active\": 312,\n    \"completed\": 1946,\n    \"exited\": 180,\n    \"failed\": 42,\n    \"canceled\": 0,\n    \"sent\": 6352,\n    \"lastRunAt\": \"2026-11-27T09:28:00.000Z\"\n  },\n  \"createdAt\": \"2026-08-29T09:30:00.000Z\",\n  \"updatedAt\": \"2026-08-29T09:30:00.000Z\",\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"name\": \"Welcome to Acme\",\n      \"next\": \"wait_open\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Welcome to Acme, {{first_name}}\",\n      \"html\": \"<h1>Welcome, {{first_name}}</h1><p>Here is how to get started.</p>\"\n    },\n    {\n      \"id\": \"wait_open\",\n      \"kind\": \"delay\",\n      \"next\": \"opened\",\n      \"amount\": 2,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"opened\",\n      \"kind\": \"condition\",\n      \"name\": \"Opened the welcome?\",\n      \"yes\": \"guide\",\n      \"no\": \"nudge\",\n      \"conditions\": [\n        {\n          \"kind\": \"email\",\n          \"step\": \"welcome\",\n          \"status\": \"opened\"\n        }\n      ]\n    },\n    {\n      \"id\": \"guide\",\n      \"kind\": \"send_email\",\n      \"name\": \"Getting started guide\",\n      \"next\": \"wait_guide\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Three things to try first\",\n      \"html\": \"<p>Send your first email, add a domain, invite your team.</p>\"\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"kind\": \"delay\",\n      \"next\": \"invite\",\n      \"amount\": 3,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"invite\",\n      \"kind\": \"send_email\",\n      \"name\": \"Invite your team\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Bring your team along\",\n      \"html\": \"<p>Acme is better with the people you work with.</p>\"\n    },\n    {\n      \"id\": \"nudge\",\n      \"kind\": \"send_email\",\n      \"name\": \"Did you miss this?\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Did you miss this, {{first_name}}?\",\n      \"html\": \"<p>Your account is ready whenever you are.</p>\"\n    }\n  ],\n  \"problems\": [],\n  \"stepStats\": [\n    {\n      \"id\": \"welcome\",\n      \"entered\": 2480,\n      \"here\": 0,\n      \"done\": 2480,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 2480,\n      \"delivered\": 2452,\n      \"opened\": 1518,\n      \"clicked\": 615,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_open\",\n      \"entered\": 2480,\n      \"here\": 188,\n      \"done\": 2292,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"opened\",\n      \"entered\": 2292,\n      \"here\": 0,\n      \"done\": 2292,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 1392,\n      \"no\": 900\n    },\n    {\n      \"id\": \"guide\",\n      \"entered\": 1392,\n      \"here\": 0,\n      \"done\": 1392,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 1392,\n      \"delivered\": 1380,\n      \"opened\": 752,\n      \"clicked\": 269,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"entered\": 1392,\n      \"here\": 124,\n      \"done\": 1268,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"invite\",\n      \"entered\": 1268,\n      \"here\": 0,\n      \"done\": 1268,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 1268,\n      \"delivered\": 1255,\n      \"opened\": 602,\n      \"clicked\": 153,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"nudge\",\n      \"entered\": 900,\n      \"here\": 0,\n      \"done\": 900,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 900,\n      \"delivered\": 889,\n      \"opened\": 202,\n      \"clicked\": 41,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    }\n  ],\n  \"backfill\": null\n}"
       }
     },
     {
@@ -32223,14 +37287,15 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string | null",
           "required": true,
-          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience` or `webhook`), or `limit` when the plan has no emails left this month. `null` while it is not paused.",
+          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month. `null` while it is not paused.",
           "values": [
             "manual",
             "sender",
             "template",
             "audience",
             "webhook",
-            "limit"
+            "limit",
+            "model"
           ]
         },
         {
@@ -32677,6 +37742,71 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "`true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
         },
         {
+          "path": "data[].settings.frequencyCap",
+          "depth": 2,
+          "type": "object | null",
+          "required": true,
+          "description": "How many emails one person may get in a stretch of time before an email step of this automation holds back. `null` for no cap."
+        },
+        {
+          "path": "data[].settings.frequencyCap.emails",
+          "depth": 3,
+          "type": "integer",
+          "required": true,
+          "description": "How many emails a person may get in the stretch of time, from 1 to 50."
+        },
+        {
+          "path": "data[].settings.frequencyCap.within",
+          "depth": 3,
+          "type": "integer",
+          "required": true,
+          "description": "How long the stretch of time is, in `unit`s, up to 365 days.",
+          "note": "From 1 to 525,600."
+        },
+        {
+          "path": "data[].settings.frequencyCap.unit",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The unit of `within`: `minutes`, `hours`, `days` or `weeks`.",
+          "values": [
+            "minutes",
+            "hours",
+            "days",
+            "weeks"
+          ]
+        },
+        {
+          "path": "data[].settings.frequencyCap.scope",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "Which emails count: `automation` for the ones this automation sent the person, `workspace` for the ones every automation of the workspace sent them, `all` for every email the workspace sent them, broadcasts and single emails included.",
+          "values": [
+            "automation",
+            "workspace",
+            "all"
+          ]
+        },
+        {
+          "path": "data[].settings.frequencyCap.action",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "What an email over the cap does: `skip` leaves it out and the run goes on, `wait` holds the run until the person is under the cap again.",
+          "values": [
+            "skip",
+            "wait"
+          ]
+        },
+        {
+          "path": "data[].settings.timezoneProperty",
+          "depth": 2,
+          "type": "string | null",
+          "required": true,
+          "description": "The contact property that holds each person's own time zone, such as `timezone` with `Europe/Paris` in it. When it is set, the sending hours, the times and dates of `wait_until` and the time of a schedule or date trigger are read in that zone, or in `timezone` for a person whose zone is missing or unknown. `null` reads every time in `timezone`."
+        },
+        {
           "path": "data[].stepCount",
           "depth": 1,
           "type": "integer",
@@ -32799,9 +37929,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/automations?status=paused\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.automations.list({\n  status: 'paused',\n})",
+        "python": "opensend.automations.list({\n    \"status\": \"paused\",\n})",
+        "ruby": "opensend.automations.list(status: \"paused\")",
         "cli": "opensend automations list --status paused",
         "mcp": "{\n  \"name\": \"automations_list\",\n  \"arguments\": {\n    \"status\": \"paused\"\n  }\n}",
-        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"automation\",\n      \"id\": \"auto_winback\",\n      \"name\": \"Win back quiet customers\",\n      \"description\": \"Offers a discount and waits a week for an order.\",\n      \"status\": \"paused\",\n      \"pausedReason\": \"manual\",\n      \"pausedDetail\": \"\",\n      \"trigger\": {\n        \"kind\": \"event\",\n        \"event\": \"customer.quiet\"\n      },\n      \"settings\": {\n        \"timezone\": \"UTC\",\n        \"reentry\": \"after_exit\",\n        \"reentryAfterDays\": 0,\n        \"window\": null,\n        \"exitOn\": [],\n        \"respectUnsubscribes\": true\n      },\n      \"stepCount\": 3,\n      \"version\": 1,\n      \"publishedAt\": \"2026-10-18T09:30:00.000Z\",\n      \"changed\": false,\n      \"stats\": {\n        \"entered\": 1140,\n        \"active\": 0,\n        \"completed\": 1088,\n        \"exited\": 52,\n        \"failed\": 0,\n        \"canceled\": 0,\n        \"sent\": 1904,\n        \"lastRunAt\": \"2026-11-24T09:30:00.000Z\"\n      },\n      \"createdAt\": \"2026-10-18T09:30:00.000Z\",\n      \"updatedAt\": \"2026-10-18T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
+        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"automation\",\n      \"id\": \"auto_winback\",\n      \"name\": \"Win back quiet customers\",\n      \"description\": \"Offers a discount and waits a week for an order.\",\n      \"status\": \"paused\",\n      \"pausedReason\": \"manual\",\n      \"pausedDetail\": \"\",\n      \"trigger\": {\n        \"kind\": \"event\",\n        \"event\": \"customer.quiet\"\n      },\n      \"settings\": {\n        \"timezone\": \"UTC\",\n        \"reentry\": \"after_exit\",\n        \"reentryAfterDays\": 0,\n        \"window\": null,\n        \"exitOn\": [],\n        \"respectUnsubscribes\": true,\n        \"frequencyCap\": null,\n        \"timezoneProperty\": null\n      },\n      \"stepCount\": 3,\n      \"version\": 1,\n      \"publishedAt\": \"2026-10-18T09:30:00.000Z\",\n      \"changed\": false,\n      \"stats\": {\n        \"entered\": 1140,\n        \"active\": 0,\n        \"completed\": 1088,\n        \"exited\": 52,\n        \"failed\": 0,\n        \"canceled\": 0,\n        \"sent\": 1904,\n        \"lastRunAt\": \"2026-11-24T09:30:00.000Z\"\n      },\n      \"createdAt\": \"2026-10-18T09:30:00.000Z\",\n      \"updatedAt\": \"2026-10-18T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
       }
     },
     {
@@ -32842,6 +37974,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "audience",
             "template",
             "template_version",
+            "automation_version",
             "template_starter",
             "automation",
             "metrics",
@@ -32870,7 +38003,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "topic",
             "contact_property",
             "image",
-            "server"
+            "server",
+            "statistics"
           ]
         },
         {
@@ -32891,9 +38025,6550 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/automations/auto_teams\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.automations.remove('auto_teams')",
+        "python": "opensend.automations.remove(\"auto_teams\")",
+        "ruby": "opensend.automations.remove(\"auto_teams\")",
         "cli": "opensend automations remove auto_teams --yes",
         "mcp": "{\n  \"name\": \"automations_remove\",\n  \"arguments\": {\n    \"id\": \"auto_teams\"\n  }\n}",
         "response": "{\n  \"object\": \"automation\",\n  \"id\": \"auto_teams\",\n  \"deleted\": true\n}"
+      }
+    },
+    {
+      "name": "automations.versions",
+      "call": "versions",
+      "title": "List automation versions",
+      "verb": "GET",
+      "path": "/v1/automations/{id}/versions",
+      "scope": "automations:read",
+      "effect": "read",
+      "tool": "automations_versions",
+      "command": "opensend automations versions",
+      "sdk": true,
+      "signedIn": false,
+      "namespace": "automations",
+      "description": "The published versions of one automation, newest first, each with what starts a run in it and its rules. Every publish makes one, and all of them are kept, because a run follows the version it entered on.",
+      "input": [
+        {
+          "path": "id",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the item.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "limit",
+          "depth": 0,
+          "type": "integer",
+          "required": false,
+          "description": "How many versions to return, from 1 to 20. Without it you get 10."
+        },
+        {
+          "path": "offset",
+          "depth": 0,
+          "type": "integer",
+          "required": false,
+          "description": "How many versions to skip. Use it with `limit` to read the next page.",
+          "note": "Default: `0`."
+        }
+      ],
+      "output": [
+        {
+          "path": "object",
+          "depth": 0,
+          "type": "\"list\"",
+          "required": true,
+          "description": "Always `list`."
+        },
+        {
+          "path": "data",
+          "depth": 0,
+          "type": "object[]",
+          "required": true,
+          "description": "The items on this page."
+        },
+        {
+          "path": "data[].object",
+          "depth": 1,
+          "type": "\"automation_version\"",
+          "required": true,
+          "description": "Always `automation_version`."
+        },
+        {
+          "path": "data[].automationId",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The id of the automation it is a version of."
+        },
+        {
+          "path": "data[].version",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "The number of the version. The first publish is 1."
+        },
+        {
+          "path": "data[].stepCount",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many steps it has."
+        },
+        {
+          "path": "data[].trigger",
+          "depth": 1,
+          "type": "object | null",
+          "required": true,
+          "description": "What starts a run in this version. `null` for a version published before versions kept their trigger and rules."
+        },
+        {
+          "path": "data[].trigger.kind",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What starts a run: `event` (an event you send, or a built-in one), `schedule` (a time that repeats, for everyone in an audience), `date` (a date on each contact) or `manual` (only when you enrol someone).",
+          "values": [
+            "event",
+            "schedule",
+            "date",
+            "manual"
+          ]
+        },
+        {
+          "path": "data[].trigger.event",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
+        },
+        {
+          "path": "data[].trigger.audienceId",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "The audience the automation is for. Needed for `schedule` and `date`. For `event` it limits the automation to contacts of that audience.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "data[].trigger.match",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "`all` when every condition has to hold, `any` when one is enough. Without it, all.",
+          "values": [
+            "all",
+            "any"
+          ]
+        },
+        {
+          "path": "data[].trigger.conditions",
+          "depth": 2,
+          "type": "object[]",
+          "required": false,
+          "description": "For `event`: tests the event and the person have to pass to start a run.",
+          "note": "Up to 10 items."
+        },
+        {
+          "path": "data[].trigger.conditions[].kind",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "What is tested: `data` (a value in what started the run), `waited` (a value in an event a wait step received), `contact` (a field or a property of the contact), `email` (what happened to an email this run sent), `event` (whether the person sent an event), `audience` (whether they are in an audience), `subscribed` (whether the contact is subscribed) or `group` (several tests as one).",
+          "values": [
+            "data",
+            "waited",
+            "contact",
+            "email",
+            "event",
+            "audience",
+            "subscribed",
+            "group"
+          ]
+        },
+        {
+          "path": "data[].trigger.conditions[].field",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: the name of the value, such as `plan` or `order.total`. A contact has `email`, `first_name`, `last_name`, `status` and its properties.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "data[].trigger.conditions[].operator",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: how the value is compared. `exists` and `is_empty` take no `value`.",
+          "values": [
+            "equals",
+            "not_equals",
+            "greater_than",
+            "greater_or_equal",
+            "less_than",
+            "less_or_equal",
+            "contains",
+            "not_contains",
+            "starts_with",
+            "ends_with",
+            "exists",
+            "is_empty"
+          ]
+        },
+        {
+          "path": "data[].trigger.conditions[].value",
+          "depth": 3,
+          "type": "string | number | boolean",
+          "required": false,
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "data[].trigger.conditions[].step",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: the id of the step that sent it."
+        },
+        {
+          "path": "data[].trigger.conditions[].status",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: what has to have happened to it: `delivered`, `opened`, `clicked`, `bounced` or `complained`.",
+          "values": [
+            "delivered",
+            "opened",
+            "clicked",
+            "bounced",
+            "complained"
+          ]
+        },
+        {
+          "path": "data[].trigger.conditions[].event",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `event` and `waited`: the name of the event."
+        },
+        {
+          "path": "data[].trigger.conditions[].withinDays",
+          "depth": 3,
+          "type": "integer",
+          "required": false,
+          "description": "For `event`: how many days back to look. Without it, since the run started.",
+          "note": "From 1 to 365."
+        },
+        {
+          "path": "data[].trigger.conditions[].audienceId",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `audience`: the id of the audience.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "data[].trigger.conditions[].not",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` turns the test around."
+        },
+        {
+          "path": "data[].trigger.conditions[].match",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `group`: `all` when every test inside has to hold, `any` when one is enough.",
+          "values": [
+            "all",
+            "any"
+          ]
+        },
+        {
+          "path": "data[].trigger.conditions[].conditions",
+          "depth": 3,
+          "type": "object[]",
+          "required": false,
+          "description": "For `group`: the tests inside it.",
+          "note": "Up to 10 items."
+        },
+        {
+          "path": "data[].trigger.conditions[].conditions[].kind",
+          "depth": 4,
+          "type": "string",
+          "required": true,
+          "description": "What is tested: `data` (a value in what started the run), `waited` (a value in an event a wait step received), `contact` (a field or a property of the contact), `email` (what happened to an email this run sent), `event` (whether the person sent an event), `audience` (whether they are in an audience), `subscribed` (whether the contact is subscribed) or `group` (several tests as one).",
+          "values": [
+            "data",
+            "waited",
+            "contact",
+            "email",
+            "event",
+            "audience",
+            "subscribed",
+            "group"
+          ]
+        },
+        {
+          "path": "data[].trigger.conditions[].conditions[].field",
+          "depth": 4,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: the name of the value, such as `plan` or `order.total`. A contact has `email`, `first_name`, `last_name`, `status` and its properties.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "data[].trigger.conditions[].conditions[].operator",
+          "depth": 4,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: how the value is compared. `exists` and `is_empty` take no `value`.",
+          "values": [
+            "equals",
+            "not_equals",
+            "greater_than",
+            "greater_or_equal",
+            "less_than",
+            "less_or_equal",
+            "contains",
+            "not_contains",
+            "starts_with",
+            "ends_with",
+            "exists",
+            "is_empty"
+          ]
+        },
+        {
+          "path": "data[].trigger.conditions[].conditions[].value",
+          "depth": 4,
+          "type": "string | number | boolean",
+          "required": false,
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "data[].trigger.conditions[].conditions[].step",
+          "depth": 4,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: the id of the step that sent it."
+        },
+        {
+          "path": "data[].trigger.conditions[].conditions[].status",
+          "depth": 4,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: what has to have happened to it: `delivered`, `opened`, `clicked`, `bounced` or `complained`.",
+          "values": [
+            "delivered",
+            "opened",
+            "clicked",
+            "bounced",
+            "complained"
+          ]
+        },
+        {
+          "path": "data[].trigger.conditions[].conditions[].event",
+          "depth": 4,
+          "type": "string",
+          "required": false,
+          "description": "For `event` and `waited`: the name of the event."
+        },
+        {
+          "path": "data[].trigger.conditions[].conditions[].withinDays",
+          "depth": 4,
+          "type": "integer",
+          "required": false,
+          "description": "For `event`: how many days back to look. Without it, since the run started.",
+          "note": "From 1 to 365."
+        },
+        {
+          "path": "data[].trigger.conditions[].conditions[].audienceId",
+          "depth": 4,
+          "type": "string",
+          "required": false,
+          "description": "For `audience`: the id of the audience.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "data[].trigger.conditions[].conditions[].not",
+          "depth": 4,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` turns the test around."
+        },
+        {
+          "path": "data[].trigger.every",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `schedule`: how often it repeats: `day`, `week` or `month`.",
+          "values": [
+            "day",
+            "week",
+            "month"
+          ]
+        },
+        {
+          "path": "data[].trigger.time",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `schedule` and `date`: the time of day it starts, as `HH:MM` in the time zone of the automation."
+        },
+        {
+          "path": "data[].trigger.days",
+          "depth": 2,
+          "type": "string[]",
+          "required": false,
+          "description": "For a weekly `schedule`: the days it runs on, such as `[\"mon\", \"thu\"]`.",
+          "values": [
+            "sun",
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat"
+          ],
+          "note": "Up to 7 items."
+        },
+        {
+          "path": "data[].trigger.dayOfMonth",
+          "depth": 2,
+          "type": "integer",
+          "required": false,
+          "description": "For a monthly `schedule`: the day of the month, from 1 to 28."
+        },
+        {
+          "path": "data[].trigger.property",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `date`: the contact property that holds the date, such as `trial_ends_at`."
+        },
+        {
+          "path": "data[].trigger.offsetDays",
+          "depth": 2,
+          "type": "integer",
+          "required": false,
+          "description": "For `date`: how many days after the date to start. A negative number starts before it.",
+          "note": "From -365 to 365."
+        },
+        {
+          "path": "data[].trigger.yearly",
+          "depth": 2,
+          "type": "boolean",
+          "required": false,
+          "description": "For `date`: `true` to start every year on that day, as for a birthday."
+        },
+        {
+          "path": "data[].settings",
+          "depth": 1,
+          "type": "object | null",
+          "required": true,
+          "description": "The rules of this version. `null` for a version published before versions kept their trigger and rules."
+        },
+        {
+          "path": "data[].settings.timezone",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The time zone its times are read in, such as `Europe/London`.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "data[].settings.reentry",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "Whether a person can go through it again: `once` (never), `after_exit` (when they are not in it any more) or `always` (every time, even while they are in it).",
+          "values": [
+            "once",
+            "after_exit",
+            "always"
+          ]
+        },
+        {
+          "path": "data[].settings.reentryAfterDays",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "With `after_exit`: how many days have to pass after a run ends. 0 for none.",
+          "note": "From 0 to 365."
+        },
+        {
+          "path": "data[].settings.window",
+          "depth": 2,
+          "type": "object | null",
+          "required": true,
+          "description": "The sending hours. An email that is due outside them waits until they open. `null` sends at any time."
+        },
+        {
+          "path": "data[].settings.window.days",
+          "depth": 3,
+          "type": "string[]",
+          "required": true,
+          "description": "The days emails may go out on, such as `[\"mon\", \"fri\"]`.",
+          "values": [
+            "sun",
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat"
+          ],
+          "note": "Up to 7 items."
+        },
+        {
+          "path": "data[].settings.window.from",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "When the sending hours open, as `HH:MM`."
+        },
+        {
+          "path": "data[].settings.window.to",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "When they close, as `HH:MM`."
+        },
+        {
+          "path": "data[].settings.exitOn",
+          "depth": 2,
+          "type": "string[]",
+          "required": true,
+          "description": "Events that take a person out of the automation when they arrive.",
+          "note": "Up to 10 items."
+        },
+        {
+          "path": "data[].settings.respectUnsubscribes",
+          "depth": 2,
+          "type": "boolean",
+          "required": true,
+          "description": "`true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
+        },
+        {
+          "path": "data[].settings.frequencyCap",
+          "depth": 2,
+          "type": "object | null",
+          "required": true,
+          "description": "How many emails one person may get in a stretch of time before an email step of this automation holds back. `null` for no cap."
+        },
+        {
+          "path": "data[].settings.frequencyCap.emails",
+          "depth": 3,
+          "type": "integer",
+          "required": true,
+          "description": "How many emails a person may get in the stretch of time, from 1 to 50."
+        },
+        {
+          "path": "data[].settings.frequencyCap.within",
+          "depth": 3,
+          "type": "integer",
+          "required": true,
+          "description": "How long the stretch of time is, in `unit`s, up to 365 days.",
+          "note": "From 1 to 525,600."
+        },
+        {
+          "path": "data[].settings.frequencyCap.unit",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The unit of `within`: `minutes`, `hours`, `days` or `weeks`.",
+          "values": [
+            "minutes",
+            "hours",
+            "days",
+            "weeks"
+          ]
+        },
+        {
+          "path": "data[].settings.frequencyCap.scope",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "Which emails count: `automation` for the ones this automation sent the person, `workspace` for the ones every automation of the workspace sent them, `all` for every email the workspace sent them, broadcasts and single emails included.",
+          "values": [
+            "automation",
+            "workspace",
+            "all"
+          ]
+        },
+        {
+          "path": "data[].settings.frequencyCap.action",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "What an email over the cap does: `skip` leaves it out and the run goes on, `wait` holds the run until the person is under the cap again.",
+          "values": [
+            "skip",
+            "wait"
+          ]
+        },
+        {
+          "path": "data[].settings.timezoneProperty",
+          "depth": 2,
+          "type": "string | null",
+          "required": true,
+          "description": "The contact property that holds each person's own time zone, such as `timezone` with `Europe/Paris` in it. When it is set, the sending hours, the times and dates of `wait_until` and the time of a schedule or date trigger are read in that zone, or in `timezone` for a person whose zone is missing or unknown. `null` reads every time in `timezone`."
+        },
+        {
+          "path": "data[].live",
+          "depth": 1,
+          "type": "boolean",
+          "required": true,
+          "description": "`true` for the version that runs now."
+        },
+        {
+          "path": "data[].publishedAt",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "When it was published, or `null` when that was not kept."
+        },
+        {
+          "path": "total",
+          "depth": 0,
+          "type": "integer",
+          "required": true,
+          "description": "How many items match in all, on every page together."
+        },
+        {
+          "path": "hasMore",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether more items follow this page."
+        }
+      ],
+      "example": {
+        "curl": "curl \"$OPENSEND_API_URL/v1/automations/auto_welcome/versions\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
+        "sdk": "await opensend.automations.versions('auto_welcome')",
+        "python": "opensend.automations.versions(\"auto_welcome\")",
+        "ruby": "opensend.automations.versions(\"auto_welcome\")",
+        "cli": "opensend automations versions auto_welcome",
+        "mcp": "{\n  \"name\": \"automations_versions\",\n  \"arguments\": {\n    \"id\": \"auto_welcome\"\n  }\n}",
+        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"automation_version\",\n      \"automationId\": \"auto_welcome\",\n      \"version\": 1,\n      \"stepCount\": 7,\n      \"trigger\": {\n        \"kind\": \"event\",\n        \"event\": \"user.signed_up\"\n      },\n      \"settings\": {\n        \"timezone\": \"UTC\",\n        \"reentry\": \"after_exit\",\n        \"reentryAfterDays\": 0,\n        \"window\": null,\n        \"exitOn\": [],\n        \"respectUnsubscribes\": true,\n        \"frequencyCap\": null,\n        \"timezoneProperty\": null\n      },\n      \"live\": true,\n      \"publishedAt\": \"2026-08-29T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
+      }
+    },
+    {
+      "name": "automations.version",
+      "call": "version",
+      "title": "Get automation version",
+      "verb": "GET",
+      "path": "/v1/automations/{id}/versions/{version}",
+      "scope": "automations:read",
+      "effect": "read",
+      "tool": "automations_version",
+      "command": "opensend automations version",
+      "sdk": true,
+      "signedIn": false,
+      "namespace": "automations",
+      "description": "One published version of an automation with everything it holds: its steps, what starts a run in it and its rules.",
+      "input": [
+        {
+          "path": "id",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the item.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "version",
+          "depth": 0,
+          "type": "integer",
+          "required": true,
+          "description": "The number of the version. The first publish is 1."
+        }
+      ],
+      "output": [
+        {
+          "path": "object",
+          "depth": 0,
+          "type": "\"automation_version\"",
+          "required": true,
+          "description": "Always `automation_version`."
+        },
+        {
+          "path": "automationId",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the automation it is a version of."
+        },
+        {
+          "path": "version",
+          "depth": 0,
+          "type": "integer",
+          "required": true,
+          "description": "The number of the version. The first publish is 1."
+        },
+        {
+          "path": "stepCount",
+          "depth": 0,
+          "type": "integer",
+          "required": true,
+          "description": "How many steps it has."
+        },
+        {
+          "path": "trigger",
+          "depth": 0,
+          "type": "object | null",
+          "required": true,
+          "description": "What starts a run in this version. `null` for a version published before versions kept their trigger and rules."
+        },
+        {
+          "path": "trigger.kind",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "What starts a run: `event` (an event you send, or a built-in one), `schedule` (a time that repeats, for everyone in an audience), `date` (a date on each contact) or `manual` (only when you enrol someone).",
+          "values": [
+            "event",
+            "schedule",
+            "date",
+            "manual"
+          ]
+        },
+        {
+          "path": "trigger.event",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
+        },
+        {
+          "path": "trigger.audienceId",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "The audience the automation is for. Needed for `schedule` and `date`. For `event` it limits the automation to contacts of that audience.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "trigger.match",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "`all` when every condition has to hold, `any` when one is enough. Without it, all.",
+          "values": [
+            "all",
+            "any"
+          ]
+        },
+        {
+          "path": "trigger.conditions",
+          "depth": 1,
+          "type": "object[]",
+          "required": false,
+          "description": "For `event`: tests the event and the person have to pass to start a run.",
+          "note": "Up to 10 items."
+        },
+        {
+          "path": "trigger.conditions[].kind",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What is tested: `data` (a value in what started the run), `waited` (a value in an event a wait step received), `contact` (a field or a property of the contact), `email` (what happened to an email this run sent), `event` (whether the person sent an event), `audience` (whether they are in an audience), `subscribed` (whether the contact is subscribed) or `group` (several tests as one).",
+          "values": [
+            "data",
+            "waited",
+            "contact",
+            "email",
+            "event",
+            "audience",
+            "subscribed",
+            "group"
+          ]
+        },
+        {
+          "path": "trigger.conditions[].field",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: the name of the value, such as `plan` or `order.total`. A contact has `email`, `first_name`, `last_name`, `status` and its properties.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "trigger.conditions[].operator",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: how the value is compared. `exists` and `is_empty` take no `value`.",
+          "values": [
+            "equals",
+            "not_equals",
+            "greater_than",
+            "greater_or_equal",
+            "less_than",
+            "less_or_equal",
+            "contains",
+            "not_contains",
+            "starts_with",
+            "ends_with",
+            "exists",
+            "is_empty"
+          ]
+        },
+        {
+          "path": "trigger.conditions[].value",
+          "depth": 2,
+          "type": "string | number | boolean",
+          "required": false,
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "trigger.conditions[].step",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: the id of the step that sent it."
+        },
+        {
+          "path": "trigger.conditions[].status",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: what has to have happened to it: `delivered`, `opened`, `clicked`, `bounced` or `complained`.",
+          "values": [
+            "delivered",
+            "opened",
+            "clicked",
+            "bounced",
+            "complained"
+          ]
+        },
+        {
+          "path": "trigger.conditions[].event",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `event` and `waited`: the name of the event."
+        },
+        {
+          "path": "trigger.conditions[].withinDays",
+          "depth": 2,
+          "type": "integer",
+          "required": false,
+          "description": "For `event`: how many days back to look. Without it, since the run started.",
+          "note": "From 1 to 365."
+        },
+        {
+          "path": "trigger.conditions[].audienceId",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `audience`: the id of the audience.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "trigger.conditions[].not",
+          "depth": 2,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` turns the test around."
+        },
+        {
+          "path": "trigger.conditions[].match",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `group`: `all` when every test inside has to hold, `any` when one is enough.",
+          "values": [
+            "all",
+            "any"
+          ]
+        },
+        {
+          "path": "trigger.conditions[].conditions",
+          "depth": 2,
+          "type": "object[]",
+          "required": false,
+          "description": "For `group`: the tests inside it.",
+          "note": "Up to 10 items."
+        },
+        {
+          "path": "trigger.conditions[].conditions[].kind",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "What is tested: `data` (a value in what started the run), `waited` (a value in an event a wait step received), `contact` (a field or a property of the contact), `email` (what happened to an email this run sent), `event` (whether the person sent an event), `audience` (whether they are in an audience), `subscribed` (whether the contact is subscribed) or `group` (several tests as one).",
+          "values": [
+            "data",
+            "waited",
+            "contact",
+            "email",
+            "event",
+            "audience",
+            "subscribed",
+            "group"
+          ]
+        },
+        {
+          "path": "trigger.conditions[].conditions[].field",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: the name of the value, such as `plan` or `order.total`. A contact has `email`, `first_name`, `last_name`, `status` and its properties.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "trigger.conditions[].conditions[].operator",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: how the value is compared. `exists` and `is_empty` take no `value`.",
+          "values": [
+            "equals",
+            "not_equals",
+            "greater_than",
+            "greater_or_equal",
+            "less_than",
+            "less_or_equal",
+            "contains",
+            "not_contains",
+            "starts_with",
+            "ends_with",
+            "exists",
+            "is_empty"
+          ]
+        },
+        {
+          "path": "trigger.conditions[].conditions[].value",
+          "depth": 3,
+          "type": "string | number | boolean",
+          "required": false,
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "trigger.conditions[].conditions[].step",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: the id of the step that sent it."
+        },
+        {
+          "path": "trigger.conditions[].conditions[].status",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: what has to have happened to it: `delivered`, `opened`, `clicked`, `bounced` or `complained`.",
+          "values": [
+            "delivered",
+            "opened",
+            "clicked",
+            "bounced",
+            "complained"
+          ]
+        },
+        {
+          "path": "trigger.conditions[].conditions[].event",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `event` and `waited`: the name of the event."
+        },
+        {
+          "path": "trigger.conditions[].conditions[].withinDays",
+          "depth": 3,
+          "type": "integer",
+          "required": false,
+          "description": "For `event`: how many days back to look. Without it, since the run started.",
+          "note": "From 1 to 365."
+        },
+        {
+          "path": "trigger.conditions[].conditions[].audienceId",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `audience`: the id of the audience.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "trigger.conditions[].conditions[].not",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` turns the test around."
+        },
+        {
+          "path": "trigger.every",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `schedule`: how often it repeats: `day`, `week` or `month`.",
+          "values": [
+            "day",
+            "week",
+            "month"
+          ]
+        },
+        {
+          "path": "trigger.time",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `schedule` and `date`: the time of day it starts, as `HH:MM` in the time zone of the automation."
+        },
+        {
+          "path": "trigger.days",
+          "depth": 1,
+          "type": "string[]",
+          "required": false,
+          "description": "For a weekly `schedule`: the days it runs on, such as `[\"mon\", \"thu\"]`.",
+          "values": [
+            "sun",
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat"
+          ],
+          "note": "Up to 7 items."
+        },
+        {
+          "path": "trigger.dayOfMonth",
+          "depth": 1,
+          "type": "integer",
+          "required": false,
+          "description": "For a monthly `schedule`: the day of the month, from 1 to 28."
+        },
+        {
+          "path": "trigger.property",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `date`: the contact property that holds the date, such as `trial_ends_at`."
+        },
+        {
+          "path": "trigger.offsetDays",
+          "depth": 1,
+          "type": "integer",
+          "required": false,
+          "description": "For `date`: how many days after the date to start. A negative number starts before it.",
+          "note": "From -365 to 365."
+        },
+        {
+          "path": "trigger.yearly",
+          "depth": 1,
+          "type": "boolean",
+          "required": false,
+          "description": "For `date`: `true` to start every year on that day, as for a birthday."
+        },
+        {
+          "path": "settings",
+          "depth": 0,
+          "type": "object | null",
+          "required": true,
+          "description": "The rules of this version. `null` for a version published before versions kept their trigger and rules."
+        },
+        {
+          "path": "settings.timezone",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The time zone its times are read in, such as `Europe/London`.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "settings.reentry",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "Whether a person can go through it again: `once` (never), `after_exit` (when they are not in it any more) or `always` (every time, even while they are in it).",
+          "values": [
+            "once",
+            "after_exit",
+            "always"
+          ]
+        },
+        {
+          "path": "settings.reentryAfterDays",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "With `after_exit`: how many days have to pass after a run ends. 0 for none.",
+          "note": "From 0 to 365."
+        },
+        {
+          "path": "settings.window",
+          "depth": 1,
+          "type": "object | null",
+          "required": true,
+          "description": "The sending hours. An email that is due outside them waits until they open. `null` sends at any time."
+        },
+        {
+          "path": "settings.window.days",
+          "depth": 2,
+          "type": "string[]",
+          "required": true,
+          "description": "The days emails may go out on, such as `[\"mon\", \"fri\"]`.",
+          "values": [
+            "sun",
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat"
+          ],
+          "note": "Up to 7 items."
+        },
+        {
+          "path": "settings.window.from",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "When the sending hours open, as `HH:MM`."
+        },
+        {
+          "path": "settings.window.to",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "When they close, as `HH:MM`."
+        },
+        {
+          "path": "settings.exitOn",
+          "depth": 1,
+          "type": "string[]",
+          "required": true,
+          "description": "Events that take a person out of the automation when they arrive.",
+          "note": "Up to 10 items."
+        },
+        {
+          "path": "settings.respectUnsubscribes",
+          "depth": 1,
+          "type": "boolean",
+          "required": true,
+          "description": "`true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
+        },
+        {
+          "path": "settings.frequencyCap",
+          "depth": 1,
+          "type": "object | null",
+          "required": true,
+          "description": "How many emails one person may get in a stretch of time before an email step of this automation holds back. `null` for no cap."
+        },
+        {
+          "path": "settings.frequencyCap.emails",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "How many emails a person may get in the stretch of time, from 1 to 50."
+        },
+        {
+          "path": "settings.frequencyCap.within",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "How long the stretch of time is, in `unit`s, up to 365 days.",
+          "note": "From 1 to 525,600."
+        },
+        {
+          "path": "settings.frequencyCap.unit",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The unit of `within`: `minutes`, `hours`, `days` or `weeks`.",
+          "values": [
+            "minutes",
+            "hours",
+            "days",
+            "weeks"
+          ]
+        },
+        {
+          "path": "settings.frequencyCap.scope",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "Which emails count: `automation` for the ones this automation sent the person, `workspace` for the ones every automation of the workspace sent them, `all` for every email the workspace sent them, broadcasts and single emails included.",
+          "values": [
+            "automation",
+            "workspace",
+            "all"
+          ]
+        },
+        {
+          "path": "settings.frequencyCap.action",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What an email over the cap does: `skip` leaves it out and the run goes on, `wait` holds the run until the person is under the cap again.",
+          "values": [
+            "skip",
+            "wait"
+          ]
+        },
+        {
+          "path": "settings.timezoneProperty",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The contact property that holds each person's own time zone, such as `timezone` with `Europe/Paris` in it. When it is set, the sending hours, the times and dates of `wait_until` and the time of a schedule or date trigger are read in that zone, or in `timezone` for a person whose zone is missing or unknown. `null` reads every time in `timezone`."
+        },
+        {
+          "path": "live",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "`true` for the version that runs now."
+        },
+        {
+          "path": "publishedAt",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "When it was published, or `null` when that was not kept."
+        },
+        {
+          "path": "steps",
+          "depth": 0,
+          "type": "object[]",
+          "required": true,
+          "description": "The steps of this version. The first one is where a run starts."
+        },
+        {
+          "path": "steps[].id",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "An id for the step, unique in the flow: letters, digits and underscores, starting with a letter."
+        },
+        {
+          "path": "steps[].kind",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "What the step does: `send_email`, `delay`, `wait_until`, `wait_for_event`, `condition`, `branch`, `split`, `update_contact`, `delete_contact`, `add_to_audience`, `remove_from_audience`, `webhook`, `send_event`, `ask_ai`, `loop` or `exit`.",
+          "values": [
+            "send_email",
+            "delay",
+            "wait_until",
+            "wait_for_event",
+            "condition",
+            "branch",
+            "split",
+            "update_contact",
+            "delete_contact",
+            "add_to_audience",
+            "remove_from_audience",
+            "webhook",
+            "send_event",
+            "ask_ai",
+            "loop",
+            "exit"
+          ]
+        },
+        {
+          "path": "steps[].name",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "A name of your own for the step.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].next",
+          "depth": 1,
+          "type": "string | null",
+          "required": false,
+          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times."
+        },
+        {
+          "path": "steps[].yes",
+          "depth": 1,
+          "type": "string | null",
+          "required": false,
+          "description": "For `condition`, `split` with `percent` and `wait_for_event`: the step that follows when the condition holds, the person lands in the first share, or the event arrives. `null` ends the run."
+        },
+        {
+          "path": "steps[].no",
+          "depth": 1,
+          "type": "string | null",
+          "required": false,
+          "description": "For `condition`, `split` with `percent` and `wait_for_event`: the step that follows otherwise. For `branch`: the step that follows when no path holds. `null` ends the run."
+        },
+        {
+          "path": "steps[].from",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: the sender, on a verified domain, such as `Acme <hello@mail.example.com>`. With a template that has a sender it can be left out.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].to",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: another recipient than the person of the run, such as a team address.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].replyTo",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: the address replies go to. Without it, the one of the template when it has one, then the default of the workspace.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].subject",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: the subject line. `{{name}}` slots are filled in.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].html",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: the message as HTML. `{{name}}` slots are filled in.",
+          "note": "Up to 200,000 characters."
+        },
+        {
+          "path": "steps[].text",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: the message as plain text. With a template it replaces the plain text of the template.",
+          "note": "Up to 200,000 characters."
+        },
+        {
+          "path": "steps[].template",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. Not with `design`.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].design",
+          "depth": 1,
+          "type": "object",
+          "required": false,
+          "description": "For `send_email`: the message built from blocks, when the step has one."
+        },
+        {
+          "path": "steps[].design.preview",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "The line a mail app shows beside the subject before the message is opened. `{{NAME}}` marks a variable."
+        },
+        {
+          "path": "steps[].design.style",
+          "depth": 2,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS for the whole message, by property name. A background colour fills the page, a `maxWidth` centres the content, and `fontFamily`, `fontSize` and `lineHeight` are what text gets unless a block sets its own."
+        },
+        {
+          "path": "steps[].design.dark",
+          "depth": 2,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "Colours for the whole message for a reader in dark mode, by property name: `backgroundColor` fills the page, and `color` and `borderColor` go to the content. It takes: color, backgroundColor, borderColor."
+        },
+        {
+          "path": "steps[].design.fonts",
+          "depth": 2,
+          "type": "object[]",
+          "required": false,
+          "description": "Fonts the message loads from an address of your own, 4 at most. A block or the page uses one by naming its `family` in `fontFamily`, and gets its `fallback` added for the mail apps that load no web fonts."
+        },
+        {
+          "path": "steps[].design.fonts[].family",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The name of the font, such as `Inter`. A block or the page uses the font by naming it in `fontFamily`."
+        },
+        {
+          "path": "steps[].design.fonts[].fallback",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The fonts to use where this one does not load, the one you want most first, such as `Helvetica, Arial, sans-serif`. Pick fonts every device has."
+        },
+        {
+          "path": "steps[].design.fonts[].url",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+        },
+        {
+          "path": "steps[].design.fonts[].format",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The format of the file: `woff2`, `woff`, `truetype` or `opentype`.",
+          "values": [
+            "woff2",
+            "woff",
+            "truetype",
+            "opentype"
+          ]
+        },
+        {
+          "path": "steps[].design.fonts[].weight",
+          "depth": 3,
+          "type": "number | string",
+          "required": false,
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+        },
+        {
+          "path": "steps[].design.fonts[].style",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The style this file holds: `normal` or `italic`. Without it, `normal`.",
+          "values": [
+            "normal",
+            "italic"
+          ]
+        },
+        {
+          "path": "steps[].design.css",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "CSS of your own for the whole message, up to 20000 characters. It goes into the head after the rules the design makes, and reaches a block by its `className`. A rule that has to beat the style a block carries needs `!important`. `</style`, `@import`, `expression(`, `javascript:`, `behavior:`, `-moz-binding` are refused."
+        },
+        {
+          "path": "steps[].design.body",
+          "depth": 2,
+          "type": "object[]",
+          "required": true,
+          "description": "The blocks of the message, from top to bottom."
+        },
+        {
+          "path": "steps[].design.body[].kind",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "What the block is. `Section`, `Row`, `Column` and `Container` hold other blocks. `Text`, `Heading`, `Button`, `Link`, `Markdown`, `CodeBlock` and `CodeInline` hold text. `Img` is an image, `Hr` a line and `Html` custom code: HTML of your own that goes into the message as it is.",
+          "values": [
+            "Section",
+            "Row",
+            "Column",
+            "Container",
+            "Text",
+            "Heading",
+            "Button",
+            "Link",
+            "Img",
+            "Hr",
+            "Markdown",
+            "CodeBlock",
+            "CodeInline",
+            "Html"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].id",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The id of the block. No other block of the design has it."
+        },
+        {
+          "path": "steps[].design.body[].style",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS for the block, by property name, such as `{ \"fontSize\": \"16px\", \"color\": \"#111111\" }`. Only properties that work in mail are taken."
+        },
+        {
+          "path": "steps[].design.body[].align",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the block sits across its line: `left`, `center` or `right`.",
+          "values": [
+            "left",
+            "center",
+            "right"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].className",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Class names for the block, one or several with one space between them, such as `hero wide`, 200 characters at most. The `css` of the design reaches the block by them. A name cannot start with `r-`."
+        },
+        {
+          "path": "steps[].design.body[].only",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The one kind of screen the block shows on: `desktop` hides it on a phone, and `phone` shows it on a phone and nowhere else. Without it, the block shows everywhere.",
+          "values": [
+            "desktop",
+            "phone"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].phone",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS that takes the place of the style of the block on a phone, a screen up to 600 pixels wide, by property name, such as `{ \"fontSize\": \"14px\", \"padding\": \"12px\" }`. It takes: fontSize, lineHeight, textAlign, padding, paddingTop, paddingRight, paddingBottom, paddingLeft, margin, marginTop, marginRight, marginBottom, marginLeft, width, maxWidth, height."
+        },
+        {
+          "path": "steps[].design.body[].dark",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "Colours that take the place of the ones of the block for a reader in dark mode, by property name, such as `{ \"color\": \"#f4f4f5\" }`. It takes: color, backgroundColor, borderColor."
+        },
+        {
+          "path": "steps[].design.body[].text",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The words of a block that holds text, up to 20000 characters. `{{NAME}}` marks a variable. A `Markdown` block takes Markdown here, a `CodeBlock` takes the code and an `Html` block takes its HTML, up to 60000 characters."
+        },
+        {
+          "path": "steps[].design.body[].children",
+          "depth": 3,
+          "type": "unknown[]",
+          "required": false,
+          "description": "The blocks inside a `Section`, a `Row`, a `Column` or a `Container`, each shaped like a block of `body`. A `Row` takes `Column` blocks only, and a `Column` sits in a `Row` only."
+        },
+        {
+          "path": "steps[].design.body[].href",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where a `Button` or a `Link` leads: a full address, or one variable as the whole value, such as `{{URL}}`."
+        },
+        {
+          "path": "steps[].design.body[].target",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the link opens: `_blank` for a new tab or `_self`. Without it, `_blank`.",
+          "values": [
+            "_blank",
+            "_self"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].src",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The address of the picture of an `Img`: a full address, or one variable as the whole value."
+        },
+        {
+          "path": "steps[].design.body[].alt",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "What the picture of an `Img` shows, in words, for someone who cannot see it."
+        },
+        {
+          "path": "steps[].design.body[].width",
+          "depth": 3,
+          "type": "string | number",
+          "required": false,
+          "description": "The width of an `Img` or a `Column`: a number of pixels, or a length such as `50%`."
+        },
+        {
+          "path": "steps[].design.body[].height",
+          "depth": 3,
+          "type": "string | number",
+          "required": false,
+          "description": "The height of an `Img`: a number of pixels, or a length."
+        },
+        {
+          "path": "steps[].design.body[].valign",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the content of a `Column` sits: `top`, `middle` or `bottom`.",
+          "values": [
+            "top",
+            "middle",
+            "bottom"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].as",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The level of a `Heading`, from `h1` to `h6`. Without it, `h1`.",
+          "values": [
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "h6"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].language",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The language of a `CodeBlock`, such as `typescript` or `bash`. One it does not know is shown as plain text."
+        },
+        {
+          "path": "steps[].design.body[].theme",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+        },
+        {
+          "path": "steps[].design.body[].lineNumbers",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "Whether a `CodeBlock` numbers its lines."
+        },
+        {
+          "path": "steps[].design.body[].stack",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` puts the columns of a `Row` under each other on a phone. Only a `Row` takes it."
+        },
+        {
+          "path": "steps[].variables",
+          "depth": 1,
+          "type": "Record<string, string>",
+          "required": false,
+          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name."
+        },
+        {
+          "path": "steps[].topicId",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: the id of a topic to send the email on. A person who does not get the topic is skipped at this step and the run goes on, an address that is no contact follows the default of the topic, and the unsubscribe link takes the reader out of that topic only. It is not applied when the step has `to`, or in a test run.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "steps[].amount",
+          "depth": 1,
+          "type": "integer",
+          "required": false,
+          "description": "For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken. For `wait_until` with a `date`: how long before or after the date to go on.",
+          "note": "From 1 to 525,600."
+        },
+        {
+          "path": "steps[].unit",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "The unit of `amount`: `minutes`, `hours`, `days` or `weeks`.",
+          "values": [
+            "minutes",
+            "hours",
+            "days",
+            "weeks"
+          ]
+        },
+        {
+          "path": "steps[].time",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `wait_until`: the time of day to go on at, as `HH:MM` in the time zone of the automation. With a `date` that has no time, the time on that day."
+        },
+        {
+          "path": "steps[].date",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at once.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].before",
+          "depth": 1,
+          "type": "boolean",
+          "required": false,
+          "description": "For `wait_until` with a `date` and an `amount`: `true` to go on that long before the date, such as a day before. Without it, that long after."
+        },
+        {
+          "path": "steps[].days",
+          "depth": 1,
+          "type": "string[]",
+          "required": false,
+          "description": "For `wait_until`: the days of the week it may go on, such as `[\"mon\", \"tue\"]`. Without it, any day.",
+          "values": [
+            "sun",
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat"
+          ],
+          "note": "Up to 7 items."
+        },
+        {
+          "path": "steps[].event",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `wait_for_event`: the name of the event to wait for. For `send_event`: the name of the event to send, one of your own."
+        },
+        {
+          "path": "steps[].match",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "`all` when every condition has to hold, `any` when one is enough. Without it, all.",
+          "values": [
+            "all",
+            "any"
+          ]
+        },
+        {
+          "path": "steps[].conditions",
+          "depth": 1,
+          "type": "object[]",
+          "required": false,
+          "description": "For `condition`: the tests. For `wait_for_event`: tests the event has to pass, where `data` reads the event that arrives.",
+          "note": "Up to 10 items."
+        },
+        {
+          "path": "steps[].conditions[].kind",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What is tested: `data` (a value in what started the run), `waited` (a value in an event a wait step received), `contact` (a field or a property of the contact), `email` (what happened to an email this run sent), `event` (whether the person sent an event), `audience` (whether they are in an audience), `subscribed` (whether the contact is subscribed) or `group` (several tests as one).",
+          "values": [
+            "data",
+            "waited",
+            "contact",
+            "email",
+            "event",
+            "audience",
+            "subscribed",
+            "group"
+          ]
+        },
+        {
+          "path": "steps[].conditions[].field",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: the name of the value, such as `plan` or `order.total`. A contact has `email`, `first_name`, `last_name`, `status` and its properties.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].conditions[].operator",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: how the value is compared. `exists` and `is_empty` take no `value`.",
+          "values": [
+            "equals",
+            "not_equals",
+            "greater_than",
+            "greater_or_equal",
+            "less_than",
+            "less_or_equal",
+            "contains",
+            "not_contains",
+            "starts_with",
+            "ends_with",
+            "exists",
+            "is_empty"
+          ]
+        },
+        {
+          "path": "steps[].conditions[].value",
+          "depth": 2,
+          "type": "string | number | boolean",
+          "required": false,
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].conditions[].step",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: the id of the step that sent it."
+        },
+        {
+          "path": "steps[].conditions[].status",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: what has to have happened to it: `delivered`, `opened`, `clicked`, `bounced` or `complained`.",
+          "values": [
+            "delivered",
+            "opened",
+            "clicked",
+            "bounced",
+            "complained"
+          ]
+        },
+        {
+          "path": "steps[].conditions[].event",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `event` and `waited`: the name of the event."
+        },
+        {
+          "path": "steps[].conditions[].withinDays",
+          "depth": 2,
+          "type": "integer",
+          "required": false,
+          "description": "For `event`: how many days back to look. Without it, since the run started.",
+          "note": "From 1 to 365."
+        },
+        {
+          "path": "steps[].conditions[].audienceId",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `audience`: the id of the audience.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "steps[].conditions[].not",
+          "depth": 2,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` turns the test around."
+        },
+        {
+          "path": "steps[].conditions[].match",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `group`: `all` when every test inside has to hold, `any` when one is enough.",
+          "values": [
+            "all",
+            "any"
+          ]
+        },
+        {
+          "path": "steps[].conditions[].conditions",
+          "depth": 2,
+          "type": "object[]",
+          "required": false,
+          "description": "For `group`: the tests inside it.",
+          "note": "Up to 10 items."
+        },
+        {
+          "path": "steps[].conditions[].conditions[].kind",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "What is tested: `data` (a value in what started the run), `waited` (a value in an event a wait step received), `contact` (a field or a property of the contact), `email` (what happened to an email this run sent), `event` (whether the person sent an event), `audience` (whether they are in an audience), `subscribed` (whether the contact is subscribed) or `group` (several tests as one).",
+          "values": [
+            "data",
+            "waited",
+            "contact",
+            "email",
+            "event",
+            "audience",
+            "subscribed",
+            "group"
+          ]
+        },
+        {
+          "path": "steps[].conditions[].conditions[].field",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: the name of the value, such as `plan` or `order.total`. A contact has `email`, `first_name`, `last_name`, `status` and its properties.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].conditions[].conditions[].operator",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: how the value is compared. `exists` and `is_empty` take no `value`.",
+          "values": [
+            "equals",
+            "not_equals",
+            "greater_than",
+            "greater_or_equal",
+            "less_than",
+            "less_or_equal",
+            "contains",
+            "not_contains",
+            "starts_with",
+            "ends_with",
+            "exists",
+            "is_empty"
+          ]
+        },
+        {
+          "path": "steps[].conditions[].conditions[].value",
+          "depth": 3,
+          "type": "string | number | boolean",
+          "required": false,
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].conditions[].conditions[].step",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: the id of the step that sent it."
+        },
+        {
+          "path": "steps[].conditions[].conditions[].status",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: what has to have happened to it: `delivered`, `opened`, `clicked`, `bounced` or `complained`.",
+          "values": [
+            "delivered",
+            "opened",
+            "clicked",
+            "bounced",
+            "complained"
+          ]
+        },
+        {
+          "path": "steps[].conditions[].conditions[].event",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `event` and `waited`: the name of the event."
+        },
+        {
+          "path": "steps[].conditions[].conditions[].withinDays",
+          "depth": 3,
+          "type": "integer",
+          "required": false,
+          "description": "For `event`: how many days back to look. Without it, since the run started.",
+          "note": "From 1 to 365."
+        },
+        {
+          "path": "steps[].conditions[].conditions[].audienceId",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `audience`: the id of the audience.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "steps[].conditions[].conditions[].not",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` turns the test around."
+        },
+        {
+          "path": "steps[].branches",
+          "depth": 1,
+          "type": "object[]",
+          "required": false,
+          "description": "For `branch`: two to eight paths, tested in order. A run takes the first one whose conditions hold, and the `no` path when none does.",
+          "note": "Up to 8 items."
+        },
+        {
+          "path": "steps[].branches[].name",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What the path is called. It shows on the canvas and in the run.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].branches[].match",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "`all` when every condition has to hold, `any` when one is enough. Without it, all.",
+          "values": [
+            "all",
+            "any"
+          ]
+        },
+        {
+          "path": "steps[].branches[].conditions",
+          "depth": 2,
+          "type": "object[]",
+          "required": false,
+          "description": "The tests a run has to pass to take this path, as on a `condition` step.",
+          "note": "Up to 10 items."
+        },
+        {
+          "path": "steps[].branches[].conditions[].kind",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "What is tested: `data` (a value in what started the run), `waited` (a value in an event a wait step received), `contact` (a field or a property of the contact), `email` (what happened to an email this run sent), `event` (whether the person sent an event), `audience` (whether they are in an audience), `subscribed` (whether the contact is subscribed) or `group` (several tests as one).",
+          "values": [
+            "data",
+            "waited",
+            "contact",
+            "email",
+            "event",
+            "audience",
+            "subscribed",
+            "group"
+          ]
+        },
+        {
+          "path": "steps[].branches[].conditions[].field",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: the name of the value, such as `plan` or `order.total`. A contact has `email`, `first_name`, `last_name`, `status` and its properties.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].branches[].conditions[].operator",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: how the value is compared. `exists` and `is_empty` take no `value`.",
+          "values": [
+            "equals",
+            "not_equals",
+            "greater_than",
+            "greater_or_equal",
+            "less_than",
+            "less_or_equal",
+            "contains",
+            "not_contains",
+            "starts_with",
+            "ends_with",
+            "exists",
+            "is_empty"
+          ]
+        },
+        {
+          "path": "steps[].branches[].conditions[].value",
+          "depth": 3,
+          "type": "string | number | boolean",
+          "required": false,
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].branches[].conditions[].step",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: the id of the step that sent it."
+        },
+        {
+          "path": "steps[].branches[].conditions[].status",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: what has to have happened to it: `delivered`, `opened`, `clicked`, `bounced` or `complained`.",
+          "values": [
+            "delivered",
+            "opened",
+            "clicked",
+            "bounced",
+            "complained"
+          ]
+        },
+        {
+          "path": "steps[].branches[].conditions[].event",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `event` and `waited`: the name of the event."
+        },
+        {
+          "path": "steps[].branches[].conditions[].withinDays",
+          "depth": 3,
+          "type": "integer",
+          "required": false,
+          "description": "For `event`: how many days back to look. Without it, since the run started.",
+          "note": "From 1 to 365."
+        },
+        {
+          "path": "steps[].branches[].conditions[].audienceId",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `audience`: the id of the audience.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "steps[].branches[].conditions[].not",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` turns the test around."
+        },
+        {
+          "path": "steps[].branches[].conditions[].match",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `group`: `all` when every test inside has to hold, `any` when one is enough.",
+          "values": [
+            "all",
+            "any"
+          ]
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions",
+          "depth": 3,
+          "type": "object[]",
+          "required": false,
+          "description": "For `group`: the tests inside it.",
+          "note": "Up to 10 items."
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions[].kind",
+          "depth": 4,
+          "type": "string",
+          "required": true,
+          "description": "What is tested: `data` (a value in what started the run), `waited` (a value in an event a wait step received), `contact` (a field or a property of the contact), `email` (what happened to an email this run sent), `event` (whether the person sent an event), `audience` (whether they are in an audience), `subscribed` (whether the contact is subscribed) or `group` (several tests as one).",
+          "values": [
+            "data",
+            "waited",
+            "contact",
+            "email",
+            "event",
+            "audience",
+            "subscribed",
+            "group"
+          ]
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions[].field",
+          "depth": 4,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: the name of the value, such as `plan` or `order.total`. A contact has `email`, `first_name`, `last_name`, `status` and its properties.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions[].operator",
+          "depth": 4,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: how the value is compared. `exists` and `is_empty` take no `value`.",
+          "values": [
+            "equals",
+            "not_equals",
+            "greater_than",
+            "greater_or_equal",
+            "less_than",
+            "less_or_equal",
+            "contains",
+            "not_contains",
+            "starts_with",
+            "ends_with",
+            "exists",
+            "is_empty"
+          ]
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions[].value",
+          "depth": 4,
+          "type": "string | number | boolean",
+          "required": false,
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions[].step",
+          "depth": 4,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: the id of the step that sent it."
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions[].status",
+          "depth": 4,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: what has to have happened to it: `delivered`, `opened`, `clicked`, `bounced` or `complained`.",
+          "values": [
+            "delivered",
+            "opened",
+            "clicked",
+            "bounced",
+            "complained"
+          ]
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions[].event",
+          "depth": 4,
+          "type": "string",
+          "required": false,
+          "description": "For `event` and `waited`: the name of the event."
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions[].withinDays",
+          "depth": 4,
+          "type": "integer",
+          "required": false,
+          "description": "For `event`: how many days back to look. Without it, since the run started.",
+          "note": "From 1 to 365."
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions[].audienceId",
+          "depth": 4,
+          "type": "string",
+          "required": false,
+          "description": "For `audience`: the id of the audience.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions[].not",
+          "depth": 4,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` turns the test around."
+        },
+        {
+          "path": "steps[].branches[].to",
+          "depth": 2,
+          "type": "string | null",
+          "required": false,
+          "description": "The id of the step that follows when this path is taken. `null` ends the run."
+        },
+        {
+          "path": "steps[].percent",
+          "depth": 1,
+          "type": "integer",
+          "required": false,
+          "description": "For `split` into two: the share of people, in percent, who take the `yes` path. The rest take `no`. Leave it out with `shares`.",
+          "note": "From 1 to 99."
+        },
+        {
+          "path": "steps[].shares",
+          "depth": 1,
+          "type": "object[]",
+          "required": false,
+          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`.",
+          "note": "Up to 8 items."
+        },
+        {
+          "path": "steps[].shares[].name",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What the share is called. It shows on the canvas and in the run.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].shares[].percent",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "The part of the people who take this share, in percent. The shares add up to 100.",
+          "note": "From 1 to 99."
+        },
+        {
+          "path": "steps[].shares[].to",
+          "depth": 2,
+          "type": "string | null",
+          "required": false,
+          "description": "The id of the step that follows for this share. `null` ends the run."
+        },
+        {
+          "path": "steps[].back",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `loop`: the id of an earlier step to go back to. Every way from it back to the loop has to pass a wait (`delay`, `wait_for_event`, or `wait_until` with a time of day)."
+        },
+        {
+          "path": "steps[].times",
+          "depth": 1,
+          "type": "integer",
+          "required": false,
+          "description": "For `loop`: how many times a run goes back, from 1 to 100. After that it goes on to `next`, and the count starts again the next time the run reaches the loop."
+        },
+        {
+          "path": "steps[].prompt",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else.",
+          "note": "Up to 4,000 characters."
+        },
+        {
+          "path": "steps[].save",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: the name the answer is saved under in the data of the run, such as `opening_line`. Later steps use it as `{{opening_line}}`, and a condition reads it as data."
+        },
+        {
+          "path": "steps[].choices",
+          "depth": 1,
+          "type": "string[]",
+          "required": false,
+          "description": "For `ask_ai`: two to eight answers the model has to choose from, such as `[\"billing\", \"support\", \"sales\"]`. The choice is saved as written here, or as an empty value when the model picks none of them, so a `branch` after it can follow it.",
+          "note": "Up to 8 items."
+        },
+        {
+          "path": "steps[].model",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: which model answers. `standard` is the model of the assistant, `fast` a smaller one that answers sooner, for short answers and choices. Without it, `standard`.",
+          "values": [
+            "standard",
+            "fast"
+          ]
+        },
+        {
+          "path": "steps[].firstName",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `update_contact`: a new first name.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].lastName",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `update_contact`: a new last name.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].properties",
+          "depth": 1,
+          "type": "Record<string, string | number | boolean | null>",
+          "required": false,
+          "description": "For `update_contact`: properties to set, by name. `null` removes one. Text can hold `{{name}}` slots."
+        },
+        {
+          "path": "steps[].subscription",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `update_contact`: `subscribed` or `unsubscribed`.",
+          "values": [
+            "subscribed",
+            "unsubscribed"
+          ]
+        },
+        {
+          "path": "steps[].audienceId",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `add_to_audience` and `remove_from_audience`: the id of the audience.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "steps[].webhookId",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `webhook`: the id of the webhook that gets an `automation.step` event.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "steps[].data",
+          "depth": 1,
+          "type": "Record<string, string | number | boolean>",
+          "required": false,
+          "description": "For `send_event`: values that go with the event, by name. Text can hold `{{name}}` slots."
+        }
+      ],
+      "example": {
+        "curl": "curl \"$OPENSEND_API_URL/v1/automations/auto_welcome/versions/1\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
+        "sdk": "await opensend.automations.version('auto_welcome', {\n  version: 1,\n})",
+        "python": "opensend.automations.version(\"auto_welcome\", {\n    \"version\": 1,\n})",
+        "ruby": "opensend.automations.version(\"auto_welcome\", version: 1)",
+        "cli": "opensend automations version auto_welcome 1",
+        "mcp": "{\n  \"name\": \"automations_version\",\n  \"arguments\": {\n    \"id\": \"auto_welcome\",\n    \"version\": 1\n  }\n}",
+        "response": "{\n  \"object\": \"automation_version\",\n  \"automationId\": \"auto_welcome\",\n  \"version\": 1,\n  \"stepCount\": 7,\n  \"trigger\": {\n    \"kind\": \"event\",\n    \"event\": \"user.signed_up\"\n  },\n  \"settings\": {\n    \"timezone\": \"UTC\",\n    \"reentry\": \"after_exit\",\n    \"reentryAfterDays\": 0,\n    \"window\": null,\n    \"exitOn\": [],\n    \"respectUnsubscribes\": true,\n    \"frequencyCap\": null,\n    \"timezoneProperty\": null\n  },\n  \"live\": true,\n  \"publishedAt\": \"2026-08-29T09:30:00.000Z\",\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"name\": \"Welcome to Acme\",\n      \"next\": \"wait_open\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Welcome to Acme, {{first_name}}\",\n      \"html\": \"<h1>Welcome, {{first_name}}</h1><p>Here is how to get started.</p>\"\n    },\n    {\n      \"id\": \"wait_open\",\n      \"kind\": \"delay\",\n      \"next\": \"opened\",\n      \"amount\": 2,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"opened\",\n      \"kind\": \"condition\",\n      \"name\": \"Opened the welcome?\",\n      \"yes\": \"guide\",\n      \"no\": \"nudge\",\n      \"conditions\": [\n        {\n          \"kind\": \"email\",\n          \"step\": \"welcome\",\n          \"status\": \"opened\"\n        }\n      ]\n    },\n    {\n      \"id\": \"guide\",\n      \"kind\": \"send_email\",\n      \"name\": \"Getting started guide\",\n      \"next\": \"wait_guide\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Three things to try first\",\n      \"html\": \"<p>Send your first email, add a domain, invite your team.</p>\"\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"kind\": \"delay\",\n      \"next\": \"invite\",\n      \"amount\": 3,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"invite\",\n      \"kind\": \"send_email\",\n      \"name\": \"Invite your team\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Bring your team along\",\n      \"html\": \"<p>Acme is better with the people you work with.</p>\"\n    },\n    {\n      \"id\": \"nudge\",\n      \"kind\": \"send_email\",\n      \"name\": \"Did you miss this?\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Did you miss this, {{first_name}}?\",\n      \"html\": \"<p>Your account is ready whenever you are.</p>\"\n    }\n  ]\n}"
+      }
+    },
+    {
+      "name": "automations.restore",
+      "call": "restore",
+      "title": "Restore automation version",
+      "verb": "POST",
+      "path": "/v1/automations/{id}/versions/{version}/restore",
+      "scope": "automations:write",
+      "effect": "write",
+      "tool": "automations_restore",
+      "command": "opensend automations restore",
+      "sdk": true,
+      "signedIn": false,
+      "namespace": "automations",
+      "description": "Copies a published version back into the copy you edit: its steps, and its trigger and rules when the version kept them. What runs stays as it is until you publish again.",
+      "input": [
+        {
+          "path": "id",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the item.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "version",
+          "depth": 0,
+          "type": "integer",
+          "required": true,
+          "description": "The number of the version. The first publish is 1."
+        }
+      ],
+      "output": [
+        {
+          "path": "object",
+          "depth": 0,
+          "type": "\"automation\"",
+          "required": true,
+          "description": "Always `automation`."
+        },
+        {
+          "path": "id",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the automation."
+        },
+        {
+          "path": "name",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The name of the automation."
+        },
+        {
+          "path": "description",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "A sentence about what it is for. Empty when none was given."
+        },
+        {
+          "path": "status",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "`draft` until it is published, `active` while people can enter, `paused` when it is held.",
+          "values": [
+            "draft",
+            "active",
+            "paused"
+          ]
+        },
+        {
+          "path": "pausedReason",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month. `null` while it is not paused.",
+          "values": [
+            "manual",
+            "sender",
+            "template",
+            "audience",
+            "webhook",
+            "limit",
+            "model"
+          ]
+        },
+        {
+          "path": "pausedDetail",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "More about why it is paused. Empty when a person paused it."
+        },
+        {
+          "path": "trigger",
+          "depth": 0,
+          "type": "object",
+          "required": true,
+          "description": "What starts a run, in the copy you edit."
+        },
+        {
+          "path": "trigger.kind",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "What starts a run: `event` (an event you send, or a built-in one), `schedule` (a time that repeats, for everyone in an audience), `date` (a date on each contact) or `manual` (only when you enrol someone).",
+          "values": [
+            "event",
+            "schedule",
+            "date",
+            "manual"
+          ]
+        },
+        {
+          "path": "trigger.event",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
+        },
+        {
+          "path": "trigger.audienceId",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "The audience the automation is for. Needed for `schedule` and `date`. For `event` it limits the automation to contacts of that audience.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "trigger.match",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "`all` when every condition has to hold, `any` when one is enough. Without it, all.",
+          "values": [
+            "all",
+            "any"
+          ]
+        },
+        {
+          "path": "trigger.conditions",
+          "depth": 1,
+          "type": "object[]",
+          "required": false,
+          "description": "For `event`: tests the event and the person have to pass to start a run.",
+          "note": "Up to 10 items."
+        },
+        {
+          "path": "trigger.conditions[].kind",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What is tested: `data` (a value in what started the run), `waited` (a value in an event a wait step received), `contact` (a field or a property of the contact), `email` (what happened to an email this run sent), `event` (whether the person sent an event), `audience` (whether they are in an audience), `subscribed` (whether the contact is subscribed) or `group` (several tests as one).",
+          "values": [
+            "data",
+            "waited",
+            "contact",
+            "email",
+            "event",
+            "audience",
+            "subscribed",
+            "group"
+          ]
+        },
+        {
+          "path": "trigger.conditions[].field",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: the name of the value, such as `plan` or `order.total`. A contact has `email`, `first_name`, `last_name`, `status` and its properties.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "trigger.conditions[].operator",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: how the value is compared. `exists` and `is_empty` take no `value`.",
+          "values": [
+            "equals",
+            "not_equals",
+            "greater_than",
+            "greater_or_equal",
+            "less_than",
+            "less_or_equal",
+            "contains",
+            "not_contains",
+            "starts_with",
+            "ends_with",
+            "exists",
+            "is_empty"
+          ]
+        },
+        {
+          "path": "trigger.conditions[].value",
+          "depth": 2,
+          "type": "string | number | boolean",
+          "required": false,
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "trigger.conditions[].step",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: the id of the step that sent it."
+        },
+        {
+          "path": "trigger.conditions[].status",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: what has to have happened to it: `delivered`, `opened`, `clicked`, `bounced` or `complained`.",
+          "values": [
+            "delivered",
+            "opened",
+            "clicked",
+            "bounced",
+            "complained"
+          ]
+        },
+        {
+          "path": "trigger.conditions[].event",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `event` and `waited`: the name of the event."
+        },
+        {
+          "path": "trigger.conditions[].withinDays",
+          "depth": 2,
+          "type": "integer",
+          "required": false,
+          "description": "For `event`: how many days back to look. Without it, since the run started.",
+          "note": "From 1 to 365."
+        },
+        {
+          "path": "trigger.conditions[].audienceId",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `audience`: the id of the audience.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "trigger.conditions[].not",
+          "depth": 2,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` turns the test around."
+        },
+        {
+          "path": "trigger.conditions[].match",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `group`: `all` when every test inside has to hold, `any` when one is enough.",
+          "values": [
+            "all",
+            "any"
+          ]
+        },
+        {
+          "path": "trigger.conditions[].conditions",
+          "depth": 2,
+          "type": "object[]",
+          "required": false,
+          "description": "For `group`: the tests inside it.",
+          "note": "Up to 10 items."
+        },
+        {
+          "path": "trigger.conditions[].conditions[].kind",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "What is tested: `data` (a value in what started the run), `waited` (a value in an event a wait step received), `contact` (a field or a property of the contact), `email` (what happened to an email this run sent), `event` (whether the person sent an event), `audience` (whether they are in an audience), `subscribed` (whether the contact is subscribed) or `group` (several tests as one).",
+          "values": [
+            "data",
+            "waited",
+            "contact",
+            "email",
+            "event",
+            "audience",
+            "subscribed",
+            "group"
+          ]
+        },
+        {
+          "path": "trigger.conditions[].conditions[].field",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: the name of the value, such as `plan` or `order.total`. A contact has `email`, `first_name`, `last_name`, `status` and its properties.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "trigger.conditions[].conditions[].operator",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: how the value is compared. `exists` and `is_empty` take no `value`.",
+          "values": [
+            "equals",
+            "not_equals",
+            "greater_than",
+            "greater_or_equal",
+            "less_than",
+            "less_or_equal",
+            "contains",
+            "not_contains",
+            "starts_with",
+            "ends_with",
+            "exists",
+            "is_empty"
+          ]
+        },
+        {
+          "path": "trigger.conditions[].conditions[].value",
+          "depth": 3,
+          "type": "string | number | boolean",
+          "required": false,
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "trigger.conditions[].conditions[].step",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: the id of the step that sent it."
+        },
+        {
+          "path": "trigger.conditions[].conditions[].status",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: what has to have happened to it: `delivered`, `opened`, `clicked`, `bounced` or `complained`.",
+          "values": [
+            "delivered",
+            "opened",
+            "clicked",
+            "bounced",
+            "complained"
+          ]
+        },
+        {
+          "path": "trigger.conditions[].conditions[].event",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `event` and `waited`: the name of the event."
+        },
+        {
+          "path": "trigger.conditions[].conditions[].withinDays",
+          "depth": 3,
+          "type": "integer",
+          "required": false,
+          "description": "For `event`: how many days back to look. Without it, since the run started.",
+          "note": "From 1 to 365."
+        },
+        {
+          "path": "trigger.conditions[].conditions[].audienceId",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `audience`: the id of the audience.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "trigger.conditions[].conditions[].not",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` turns the test around."
+        },
+        {
+          "path": "trigger.every",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `schedule`: how often it repeats: `day`, `week` or `month`.",
+          "values": [
+            "day",
+            "week",
+            "month"
+          ]
+        },
+        {
+          "path": "trigger.time",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `schedule` and `date`: the time of day it starts, as `HH:MM` in the time zone of the automation."
+        },
+        {
+          "path": "trigger.days",
+          "depth": 1,
+          "type": "string[]",
+          "required": false,
+          "description": "For a weekly `schedule`: the days it runs on, such as `[\"mon\", \"thu\"]`.",
+          "values": [
+            "sun",
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat"
+          ],
+          "note": "Up to 7 items."
+        },
+        {
+          "path": "trigger.dayOfMonth",
+          "depth": 1,
+          "type": "integer",
+          "required": false,
+          "description": "For a monthly `schedule`: the day of the month, from 1 to 28."
+        },
+        {
+          "path": "trigger.property",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `date`: the contact property that holds the date, such as `trial_ends_at`."
+        },
+        {
+          "path": "trigger.offsetDays",
+          "depth": 1,
+          "type": "integer",
+          "required": false,
+          "description": "For `date`: how many days after the date to start. A negative number starts before it.",
+          "note": "From -365 to 365."
+        },
+        {
+          "path": "trigger.yearly",
+          "depth": 1,
+          "type": "boolean",
+          "required": false,
+          "description": "For `date`: `true` to start every year on that day, as for a birthday."
+        },
+        {
+          "path": "settings",
+          "depth": 0,
+          "type": "object",
+          "required": true,
+          "description": "The rules of the automation, in the copy you edit."
+        },
+        {
+          "path": "settings.timezone",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The time zone its times are read in, such as `Europe/London`.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "settings.reentry",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "Whether a person can go through it again: `once` (never), `after_exit` (when they are not in it any more) or `always` (every time, even while they are in it).",
+          "values": [
+            "once",
+            "after_exit",
+            "always"
+          ]
+        },
+        {
+          "path": "settings.reentryAfterDays",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "With `after_exit`: how many days have to pass after a run ends. 0 for none.",
+          "note": "From 0 to 365."
+        },
+        {
+          "path": "settings.window",
+          "depth": 1,
+          "type": "object | null",
+          "required": true,
+          "description": "The sending hours. An email that is due outside them waits until they open. `null` sends at any time."
+        },
+        {
+          "path": "settings.window.days",
+          "depth": 2,
+          "type": "string[]",
+          "required": true,
+          "description": "The days emails may go out on, such as `[\"mon\", \"fri\"]`.",
+          "values": [
+            "sun",
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat"
+          ],
+          "note": "Up to 7 items."
+        },
+        {
+          "path": "settings.window.from",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "When the sending hours open, as `HH:MM`."
+        },
+        {
+          "path": "settings.window.to",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "When they close, as `HH:MM`."
+        },
+        {
+          "path": "settings.exitOn",
+          "depth": 1,
+          "type": "string[]",
+          "required": true,
+          "description": "Events that take a person out of the automation when they arrive.",
+          "note": "Up to 10 items."
+        },
+        {
+          "path": "settings.respectUnsubscribes",
+          "depth": 1,
+          "type": "boolean",
+          "required": true,
+          "description": "`true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
+        },
+        {
+          "path": "settings.frequencyCap",
+          "depth": 1,
+          "type": "object | null",
+          "required": true,
+          "description": "How many emails one person may get in a stretch of time before an email step of this automation holds back. `null` for no cap."
+        },
+        {
+          "path": "settings.frequencyCap.emails",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "How many emails a person may get in the stretch of time, from 1 to 50."
+        },
+        {
+          "path": "settings.frequencyCap.within",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "How long the stretch of time is, in `unit`s, up to 365 days.",
+          "note": "From 1 to 525,600."
+        },
+        {
+          "path": "settings.frequencyCap.unit",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The unit of `within`: `minutes`, `hours`, `days` or `weeks`.",
+          "values": [
+            "minutes",
+            "hours",
+            "days",
+            "weeks"
+          ]
+        },
+        {
+          "path": "settings.frequencyCap.scope",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "Which emails count: `automation` for the ones this automation sent the person, `workspace` for the ones every automation of the workspace sent them, `all` for every email the workspace sent them, broadcasts and single emails included.",
+          "values": [
+            "automation",
+            "workspace",
+            "all"
+          ]
+        },
+        {
+          "path": "settings.frequencyCap.action",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What an email over the cap does: `skip` leaves it out and the run goes on, `wait` holds the run until the person is under the cap again.",
+          "values": [
+            "skip",
+            "wait"
+          ]
+        },
+        {
+          "path": "settings.timezoneProperty",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The contact property that holds each person's own time zone, such as `timezone` with `Europe/Paris` in it. When it is set, the sending hours, the times and dates of `wait_until` and the time of a schedule or date trigger are read in that zone, or in `timezone` for a person whose zone is missing or unknown. `null` reads every time in `timezone`."
+        },
+        {
+          "path": "stepCount",
+          "depth": 0,
+          "type": "integer",
+          "required": true,
+          "description": "How many steps the copy you edit has."
+        },
+        {
+          "path": "version",
+          "depth": 0,
+          "type": "integer",
+          "required": true,
+          "description": "The number of the published version. 0 when it was never published."
+        },
+        {
+          "path": "publishedAt",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "When it was last published, or `null`."
+        },
+        {
+          "path": "changed",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "`true` when the copy you edit differs from the published one."
+        },
+        {
+          "path": "stats",
+          "depth": 0,
+          "type": "object",
+          "required": true,
+          "description": "What its runs have done so far."
+        },
+        {
+          "path": "stats.entered",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many runs have started."
+        },
+        {
+          "path": "stats.active",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many runs are going on now."
+        },
+        {
+          "path": "stats.completed",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many runs reached the end of their path."
+        },
+        {
+          "path": "stats.exited",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many runs left early."
+        },
+        {
+          "path": "stats.failed",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many runs ended on a step that failed."
+        },
+        {
+          "path": "stats.canceled",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many runs were cancelled."
+        },
+        {
+          "path": "stats.sent",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many emails its runs sent."
+        },
+        {
+          "path": "stats.lastRunAt",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "When a run last started, or `null`."
+        },
+        {
+          "path": "createdAt",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "When the automation was made."
+        },
+        {
+          "path": "updatedAt",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "When it was last changed."
+        },
+        {
+          "path": "steps",
+          "depth": 0,
+          "type": "object[]",
+          "required": true,
+          "description": "The steps of the copy you edit. The first one is where a run starts."
+        },
+        {
+          "path": "steps[].id",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "An id for the step, unique in the flow: letters, digits and underscores, starting with a letter."
+        },
+        {
+          "path": "steps[].kind",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "What the step does: `send_email`, `delay`, `wait_until`, `wait_for_event`, `condition`, `branch`, `split`, `update_contact`, `delete_contact`, `add_to_audience`, `remove_from_audience`, `webhook`, `send_event`, `ask_ai`, `loop` or `exit`.",
+          "values": [
+            "send_email",
+            "delay",
+            "wait_until",
+            "wait_for_event",
+            "condition",
+            "branch",
+            "split",
+            "update_contact",
+            "delete_contact",
+            "add_to_audience",
+            "remove_from_audience",
+            "webhook",
+            "send_event",
+            "ask_ai",
+            "loop",
+            "exit"
+          ]
+        },
+        {
+          "path": "steps[].name",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "A name of your own for the step.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].next",
+          "depth": 1,
+          "type": "string | null",
+          "required": false,
+          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times."
+        },
+        {
+          "path": "steps[].yes",
+          "depth": 1,
+          "type": "string | null",
+          "required": false,
+          "description": "For `condition`, `split` with `percent` and `wait_for_event`: the step that follows when the condition holds, the person lands in the first share, or the event arrives. `null` ends the run."
+        },
+        {
+          "path": "steps[].no",
+          "depth": 1,
+          "type": "string | null",
+          "required": false,
+          "description": "For `condition`, `split` with `percent` and `wait_for_event`: the step that follows otherwise. For `branch`: the step that follows when no path holds. `null` ends the run."
+        },
+        {
+          "path": "steps[].from",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: the sender, on a verified domain, such as `Acme <hello@mail.example.com>`. With a template that has a sender it can be left out.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].to",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: another recipient than the person of the run, such as a team address.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].replyTo",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: the address replies go to. Without it, the one of the template when it has one, then the default of the workspace.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].subject",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: the subject line. `{{name}}` slots are filled in.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].html",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: the message as HTML. `{{name}}` slots are filled in.",
+          "note": "Up to 200,000 characters."
+        },
+        {
+          "path": "steps[].text",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: the message as plain text. With a template it replaces the plain text of the template.",
+          "note": "Up to 200,000 characters."
+        },
+        {
+          "path": "steps[].template",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. Not with `design`.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].design",
+          "depth": 1,
+          "type": "object",
+          "required": false,
+          "description": "For `send_email`: the message built from blocks, when the step has one."
+        },
+        {
+          "path": "steps[].design.preview",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "The line a mail app shows beside the subject before the message is opened. `{{NAME}}` marks a variable."
+        },
+        {
+          "path": "steps[].design.style",
+          "depth": 2,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS for the whole message, by property name. A background colour fills the page, a `maxWidth` centres the content, and `fontFamily`, `fontSize` and `lineHeight` are what text gets unless a block sets its own."
+        },
+        {
+          "path": "steps[].design.dark",
+          "depth": 2,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "Colours for the whole message for a reader in dark mode, by property name: `backgroundColor` fills the page, and `color` and `borderColor` go to the content. It takes: color, backgroundColor, borderColor."
+        },
+        {
+          "path": "steps[].design.fonts",
+          "depth": 2,
+          "type": "object[]",
+          "required": false,
+          "description": "Fonts the message loads from an address of your own, 4 at most. A block or the page uses one by naming its `family` in `fontFamily`, and gets its `fallback` added for the mail apps that load no web fonts."
+        },
+        {
+          "path": "steps[].design.fonts[].family",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The name of the font, such as `Inter`. A block or the page uses the font by naming it in `fontFamily`."
+        },
+        {
+          "path": "steps[].design.fonts[].fallback",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The fonts to use where this one does not load, the one you want most first, such as `Helvetica, Arial, sans-serif`. Pick fonts every device has."
+        },
+        {
+          "path": "steps[].design.fonts[].url",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+        },
+        {
+          "path": "steps[].design.fonts[].format",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The format of the file: `woff2`, `woff`, `truetype` or `opentype`.",
+          "values": [
+            "woff2",
+            "woff",
+            "truetype",
+            "opentype"
+          ]
+        },
+        {
+          "path": "steps[].design.fonts[].weight",
+          "depth": 3,
+          "type": "number | string",
+          "required": false,
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+        },
+        {
+          "path": "steps[].design.fonts[].style",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The style this file holds: `normal` or `italic`. Without it, `normal`.",
+          "values": [
+            "normal",
+            "italic"
+          ]
+        },
+        {
+          "path": "steps[].design.css",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "CSS of your own for the whole message, up to 20000 characters. It goes into the head after the rules the design makes, and reaches a block by its `className`. A rule that has to beat the style a block carries needs `!important`. `</style`, `@import`, `expression(`, `javascript:`, `behavior:`, `-moz-binding` are refused."
+        },
+        {
+          "path": "steps[].design.body",
+          "depth": 2,
+          "type": "object[]",
+          "required": true,
+          "description": "The blocks of the message, from top to bottom."
+        },
+        {
+          "path": "steps[].design.body[].kind",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "What the block is. `Section`, `Row`, `Column` and `Container` hold other blocks. `Text`, `Heading`, `Button`, `Link`, `Markdown`, `CodeBlock` and `CodeInline` hold text. `Img` is an image, `Hr` a line and `Html` custom code: HTML of your own that goes into the message as it is.",
+          "values": [
+            "Section",
+            "Row",
+            "Column",
+            "Container",
+            "Text",
+            "Heading",
+            "Button",
+            "Link",
+            "Img",
+            "Hr",
+            "Markdown",
+            "CodeBlock",
+            "CodeInline",
+            "Html"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].id",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The id of the block. No other block of the design has it."
+        },
+        {
+          "path": "steps[].design.body[].style",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS for the block, by property name, such as `{ \"fontSize\": \"16px\", \"color\": \"#111111\" }`. Only properties that work in mail are taken."
+        },
+        {
+          "path": "steps[].design.body[].align",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the block sits across its line: `left`, `center` or `right`.",
+          "values": [
+            "left",
+            "center",
+            "right"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].className",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Class names for the block, one or several with one space between them, such as `hero wide`, 200 characters at most. The `css` of the design reaches the block by them. A name cannot start with `r-`."
+        },
+        {
+          "path": "steps[].design.body[].only",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The one kind of screen the block shows on: `desktop` hides it on a phone, and `phone` shows it on a phone and nowhere else. Without it, the block shows everywhere.",
+          "values": [
+            "desktop",
+            "phone"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].phone",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS that takes the place of the style of the block on a phone, a screen up to 600 pixels wide, by property name, such as `{ \"fontSize\": \"14px\", \"padding\": \"12px\" }`. It takes: fontSize, lineHeight, textAlign, padding, paddingTop, paddingRight, paddingBottom, paddingLeft, margin, marginTop, marginRight, marginBottom, marginLeft, width, maxWidth, height."
+        },
+        {
+          "path": "steps[].design.body[].dark",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "Colours that take the place of the ones of the block for a reader in dark mode, by property name, such as `{ \"color\": \"#f4f4f5\" }`. It takes: color, backgroundColor, borderColor."
+        },
+        {
+          "path": "steps[].design.body[].text",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The words of a block that holds text, up to 20000 characters. `{{NAME}}` marks a variable. A `Markdown` block takes Markdown here, a `CodeBlock` takes the code and an `Html` block takes its HTML, up to 60000 characters."
+        },
+        {
+          "path": "steps[].design.body[].children",
+          "depth": 3,
+          "type": "unknown[]",
+          "required": false,
+          "description": "The blocks inside a `Section`, a `Row`, a `Column` or a `Container`, each shaped like a block of `body`. A `Row` takes `Column` blocks only, and a `Column` sits in a `Row` only."
+        },
+        {
+          "path": "steps[].design.body[].href",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where a `Button` or a `Link` leads: a full address, or one variable as the whole value, such as `{{URL}}`."
+        },
+        {
+          "path": "steps[].design.body[].target",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the link opens: `_blank` for a new tab or `_self`. Without it, `_blank`.",
+          "values": [
+            "_blank",
+            "_self"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].src",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The address of the picture of an `Img`: a full address, or one variable as the whole value."
+        },
+        {
+          "path": "steps[].design.body[].alt",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "What the picture of an `Img` shows, in words, for someone who cannot see it."
+        },
+        {
+          "path": "steps[].design.body[].width",
+          "depth": 3,
+          "type": "string | number",
+          "required": false,
+          "description": "The width of an `Img` or a `Column`: a number of pixels, or a length such as `50%`."
+        },
+        {
+          "path": "steps[].design.body[].height",
+          "depth": 3,
+          "type": "string | number",
+          "required": false,
+          "description": "The height of an `Img`: a number of pixels, or a length."
+        },
+        {
+          "path": "steps[].design.body[].valign",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the content of a `Column` sits: `top`, `middle` or `bottom`.",
+          "values": [
+            "top",
+            "middle",
+            "bottom"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].as",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The level of a `Heading`, from `h1` to `h6`. Without it, `h1`.",
+          "values": [
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "h6"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].language",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The language of a `CodeBlock`, such as `typescript` or `bash`. One it does not know is shown as plain text."
+        },
+        {
+          "path": "steps[].design.body[].theme",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+        },
+        {
+          "path": "steps[].design.body[].lineNumbers",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "Whether a `CodeBlock` numbers its lines."
+        },
+        {
+          "path": "steps[].design.body[].stack",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` puts the columns of a `Row` under each other on a phone. Only a `Row` takes it."
+        },
+        {
+          "path": "steps[].variables",
+          "depth": 1,
+          "type": "Record<string, string>",
+          "required": false,
+          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name."
+        },
+        {
+          "path": "steps[].topicId",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: the id of a topic to send the email on. A person who does not get the topic is skipped at this step and the run goes on, an address that is no contact follows the default of the topic, and the unsubscribe link takes the reader out of that topic only. It is not applied when the step has `to`, or in a test run.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "steps[].amount",
+          "depth": 1,
+          "type": "integer",
+          "required": false,
+          "description": "For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken. For `wait_until` with a `date`: how long before or after the date to go on.",
+          "note": "From 1 to 525,600."
+        },
+        {
+          "path": "steps[].unit",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "The unit of `amount`: `minutes`, `hours`, `days` or `weeks`.",
+          "values": [
+            "minutes",
+            "hours",
+            "days",
+            "weeks"
+          ]
+        },
+        {
+          "path": "steps[].time",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `wait_until`: the time of day to go on at, as `HH:MM` in the time zone of the automation. With a `date` that has no time, the time on that day."
+        },
+        {
+          "path": "steps[].date",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at once.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].before",
+          "depth": 1,
+          "type": "boolean",
+          "required": false,
+          "description": "For `wait_until` with a `date` and an `amount`: `true` to go on that long before the date, such as a day before. Without it, that long after."
+        },
+        {
+          "path": "steps[].days",
+          "depth": 1,
+          "type": "string[]",
+          "required": false,
+          "description": "For `wait_until`: the days of the week it may go on, such as `[\"mon\", \"tue\"]`. Without it, any day.",
+          "values": [
+            "sun",
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat"
+          ],
+          "note": "Up to 7 items."
+        },
+        {
+          "path": "steps[].event",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `wait_for_event`: the name of the event to wait for. For `send_event`: the name of the event to send, one of your own."
+        },
+        {
+          "path": "steps[].match",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "`all` when every condition has to hold, `any` when one is enough. Without it, all.",
+          "values": [
+            "all",
+            "any"
+          ]
+        },
+        {
+          "path": "steps[].conditions",
+          "depth": 1,
+          "type": "object[]",
+          "required": false,
+          "description": "For `condition`: the tests. For `wait_for_event`: tests the event has to pass, where `data` reads the event that arrives.",
+          "note": "Up to 10 items."
+        },
+        {
+          "path": "steps[].conditions[].kind",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What is tested: `data` (a value in what started the run), `waited` (a value in an event a wait step received), `contact` (a field or a property of the contact), `email` (what happened to an email this run sent), `event` (whether the person sent an event), `audience` (whether they are in an audience), `subscribed` (whether the contact is subscribed) or `group` (several tests as one).",
+          "values": [
+            "data",
+            "waited",
+            "contact",
+            "email",
+            "event",
+            "audience",
+            "subscribed",
+            "group"
+          ]
+        },
+        {
+          "path": "steps[].conditions[].field",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: the name of the value, such as `plan` or `order.total`. A contact has `email`, `first_name`, `last_name`, `status` and its properties.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].conditions[].operator",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: how the value is compared. `exists` and `is_empty` take no `value`.",
+          "values": [
+            "equals",
+            "not_equals",
+            "greater_than",
+            "greater_or_equal",
+            "less_than",
+            "less_or_equal",
+            "contains",
+            "not_contains",
+            "starts_with",
+            "ends_with",
+            "exists",
+            "is_empty"
+          ]
+        },
+        {
+          "path": "steps[].conditions[].value",
+          "depth": 2,
+          "type": "string | number | boolean",
+          "required": false,
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].conditions[].step",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: the id of the step that sent it."
+        },
+        {
+          "path": "steps[].conditions[].status",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: what has to have happened to it: `delivered`, `opened`, `clicked`, `bounced` or `complained`.",
+          "values": [
+            "delivered",
+            "opened",
+            "clicked",
+            "bounced",
+            "complained"
+          ]
+        },
+        {
+          "path": "steps[].conditions[].event",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `event` and `waited`: the name of the event."
+        },
+        {
+          "path": "steps[].conditions[].withinDays",
+          "depth": 2,
+          "type": "integer",
+          "required": false,
+          "description": "For `event`: how many days back to look. Without it, since the run started.",
+          "note": "From 1 to 365."
+        },
+        {
+          "path": "steps[].conditions[].audienceId",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `audience`: the id of the audience.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "steps[].conditions[].not",
+          "depth": 2,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` turns the test around."
+        },
+        {
+          "path": "steps[].conditions[].match",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `group`: `all` when every test inside has to hold, `any` when one is enough.",
+          "values": [
+            "all",
+            "any"
+          ]
+        },
+        {
+          "path": "steps[].conditions[].conditions",
+          "depth": 2,
+          "type": "object[]",
+          "required": false,
+          "description": "For `group`: the tests inside it.",
+          "note": "Up to 10 items."
+        },
+        {
+          "path": "steps[].conditions[].conditions[].kind",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "What is tested: `data` (a value in what started the run), `waited` (a value in an event a wait step received), `contact` (a field or a property of the contact), `email` (what happened to an email this run sent), `event` (whether the person sent an event), `audience` (whether they are in an audience), `subscribed` (whether the contact is subscribed) or `group` (several tests as one).",
+          "values": [
+            "data",
+            "waited",
+            "contact",
+            "email",
+            "event",
+            "audience",
+            "subscribed",
+            "group"
+          ]
+        },
+        {
+          "path": "steps[].conditions[].conditions[].field",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: the name of the value, such as `plan` or `order.total`. A contact has `email`, `first_name`, `last_name`, `status` and its properties.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].conditions[].conditions[].operator",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: how the value is compared. `exists` and `is_empty` take no `value`.",
+          "values": [
+            "equals",
+            "not_equals",
+            "greater_than",
+            "greater_or_equal",
+            "less_than",
+            "less_or_equal",
+            "contains",
+            "not_contains",
+            "starts_with",
+            "ends_with",
+            "exists",
+            "is_empty"
+          ]
+        },
+        {
+          "path": "steps[].conditions[].conditions[].value",
+          "depth": 3,
+          "type": "string | number | boolean",
+          "required": false,
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].conditions[].conditions[].step",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: the id of the step that sent it."
+        },
+        {
+          "path": "steps[].conditions[].conditions[].status",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: what has to have happened to it: `delivered`, `opened`, `clicked`, `bounced` or `complained`.",
+          "values": [
+            "delivered",
+            "opened",
+            "clicked",
+            "bounced",
+            "complained"
+          ]
+        },
+        {
+          "path": "steps[].conditions[].conditions[].event",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `event` and `waited`: the name of the event."
+        },
+        {
+          "path": "steps[].conditions[].conditions[].withinDays",
+          "depth": 3,
+          "type": "integer",
+          "required": false,
+          "description": "For `event`: how many days back to look. Without it, since the run started.",
+          "note": "From 1 to 365."
+        },
+        {
+          "path": "steps[].conditions[].conditions[].audienceId",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `audience`: the id of the audience.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "steps[].conditions[].conditions[].not",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` turns the test around."
+        },
+        {
+          "path": "steps[].branches",
+          "depth": 1,
+          "type": "object[]",
+          "required": false,
+          "description": "For `branch`: two to eight paths, tested in order. A run takes the first one whose conditions hold, and the `no` path when none does.",
+          "note": "Up to 8 items."
+        },
+        {
+          "path": "steps[].branches[].name",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What the path is called. It shows on the canvas and in the run.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].branches[].match",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "`all` when every condition has to hold, `any` when one is enough. Without it, all.",
+          "values": [
+            "all",
+            "any"
+          ]
+        },
+        {
+          "path": "steps[].branches[].conditions",
+          "depth": 2,
+          "type": "object[]",
+          "required": false,
+          "description": "The tests a run has to pass to take this path, as on a `condition` step.",
+          "note": "Up to 10 items."
+        },
+        {
+          "path": "steps[].branches[].conditions[].kind",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "What is tested: `data` (a value in what started the run), `waited` (a value in an event a wait step received), `contact` (a field or a property of the contact), `email` (what happened to an email this run sent), `event` (whether the person sent an event), `audience` (whether they are in an audience), `subscribed` (whether the contact is subscribed) or `group` (several tests as one).",
+          "values": [
+            "data",
+            "waited",
+            "contact",
+            "email",
+            "event",
+            "audience",
+            "subscribed",
+            "group"
+          ]
+        },
+        {
+          "path": "steps[].branches[].conditions[].field",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: the name of the value, such as `plan` or `order.total`. A contact has `email`, `first_name`, `last_name`, `status` and its properties.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].branches[].conditions[].operator",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: how the value is compared. `exists` and `is_empty` take no `value`.",
+          "values": [
+            "equals",
+            "not_equals",
+            "greater_than",
+            "greater_or_equal",
+            "less_than",
+            "less_or_equal",
+            "contains",
+            "not_contains",
+            "starts_with",
+            "ends_with",
+            "exists",
+            "is_empty"
+          ]
+        },
+        {
+          "path": "steps[].branches[].conditions[].value",
+          "depth": 3,
+          "type": "string | number | boolean",
+          "required": false,
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].branches[].conditions[].step",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: the id of the step that sent it."
+        },
+        {
+          "path": "steps[].branches[].conditions[].status",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: what has to have happened to it: `delivered`, `opened`, `clicked`, `bounced` or `complained`.",
+          "values": [
+            "delivered",
+            "opened",
+            "clicked",
+            "bounced",
+            "complained"
+          ]
+        },
+        {
+          "path": "steps[].branches[].conditions[].event",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `event` and `waited`: the name of the event."
+        },
+        {
+          "path": "steps[].branches[].conditions[].withinDays",
+          "depth": 3,
+          "type": "integer",
+          "required": false,
+          "description": "For `event`: how many days back to look. Without it, since the run started.",
+          "note": "From 1 to 365."
+        },
+        {
+          "path": "steps[].branches[].conditions[].audienceId",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `audience`: the id of the audience.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "steps[].branches[].conditions[].not",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` turns the test around."
+        },
+        {
+          "path": "steps[].branches[].conditions[].match",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `group`: `all` when every test inside has to hold, `any` when one is enough.",
+          "values": [
+            "all",
+            "any"
+          ]
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions",
+          "depth": 3,
+          "type": "object[]",
+          "required": false,
+          "description": "For `group`: the tests inside it.",
+          "note": "Up to 10 items."
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions[].kind",
+          "depth": 4,
+          "type": "string",
+          "required": true,
+          "description": "What is tested: `data` (a value in what started the run), `waited` (a value in an event a wait step received), `contact` (a field or a property of the contact), `email` (what happened to an email this run sent), `event` (whether the person sent an event), `audience` (whether they are in an audience), `subscribed` (whether the contact is subscribed) or `group` (several tests as one).",
+          "values": [
+            "data",
+            "waited",
+            "contact",
+            "email",
+            "event",
+            "audience",
+            "subscribed",
+            "group"
+          ]
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions[].field",
+          "depth": 4,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: the name of the value, such as `plan` or `order.total`. A contact has `email`, `first_name`, `last_name`, `status` and its properties.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions[].operator",
+          "depth": 4,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: how the value is compared. `exists` and `is_empty` take no `value`.",
+          "values": [
+            "equals",
+            "not_equals",
+            "greater_than",
+            "greater_or_equal",
+            "less_than",
+            "less_or_equal",
+            "contains",
+            "not_contains",
+            "starts_with",
+            "ends_with",
+            "exists",
+            "is_empty"
+          ]
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions[].value",
+          "depth": 4,
+          "type": "string | number | boolean",
+          "required": false,
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions[].step",
+          "depth": 4,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: the id of the step that sent it."
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions[].status",
+          "depth": 4,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: what has to have happened to it: `delivered`, `opened`, `clicked`, `bounced` or `complained`.",
+          "values": [
+            "delivered",
+            "opened",
+            "clicked",
+            "bounced",
+            "complained"
+          ]
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions[].event",
+          "depth": 4,
+          "type": "string",
+          "required": false,
+          "description": "For `event` and `waited`: the name of the event."
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions[].withinDays",
+          "depth": 4,
+          "type": "integer",
+          "required": false,
+          "description": "For `event`: how many days back to look. Without it, since the run started.",
+          "note": "From 1 to 365."
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions[].audienceId",
+          "depth": 4,
+          "type": "string",
+          "required": false,
+          "description": "For `audience`: the id of the audience.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions[].not",
+          "depth": 4,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` turns the test around."
+        },
+        {
+          "path": "steps[].branches[].to",
+          "depth": 2,
+          "type": "string | null",
+          "required": false,
+          "description": "The id of the step that follows when this path is taken. `null` ends the run."
+        },
+        {
+          "path": "steps[].percent",
+          "depth": 1,
+          "type": "integer",
+          "required": false,
+          "description": "For `split` into two: the share of people, in percent, who take the `yes` path. The rest take `no`. Leave it out with `shares`.",
+          "note": "From 1 to 99."
+        },
+        {
+          "path": "steps[].shares",
+          "depth": 1,
+          "type": "object[]",
+          "required": false,
+          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`.",
+          "note": "Up to 8 items."
+        },
+        {
+          "path": "steps[].shares[].name",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What the share is called. It shows on the canvas and in the run.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].shares[].percent",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "The part of the people who take this share, in percent. The shares add up to 100.",
+          "note": "From 1 to 99."
+        },
+        {
+          "path": "steps[].shares[].to",
+          "depth": 2,
+          "type": "string | null",
+          "required": false,
+          "description": "The id of the step that follows for this share. `null` ends the run."
+        },
+        {
+          "path": "steps[].back",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `loop`: the id of an earlier step to go back to. Every way from it back to the loop has to pass a wait (`delay`, `wait_for_event`, or `wait_until` with a time of day)."
+        },
+        {
+          "path": "steps[].times",
+          "depth": 1,
+          "type": "integer",
+          "required": false,
+          "description": "For `loop`: how many times a run goes back, from 1 to 100. After that it goes on to `next`, and the count starts again the next time the run reaches the loop."
+        },
+        {
+          "path": "steps[].prompt",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else.",
+          "note": "Up to 4,000 characters."
+        },
+        {
+          "path": "steps[].save",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: the name the answer is saved under in the data of the run, such as `opening_line`. Later steps use it as `{{opening_line}}`, and a condition reads it as data."
+        },
+        {
+          "path": "steps[].choices",
+          "depth": 1,
+          "type": "string[]",
+          "required": false,
+          "description": "For `ask_ai`: two to eight answers the model has to choose from, such as `[\"billing\", \"support\", \"sales\"]`. The choice is saved as written here, or as an empty value when the model picks none of them, so a `branch` after it can follow it.",
+          "note": "Up to 8 items."
+        },
+        {
+          "path": "steps[].model",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: which model answers. `standard` is the model of the assistant, `fast` a smaller one that answers sooner, for short answers and choices. Without it, `standard`.",
+          "values": [
+            "standard",
+            "fast"
+          ]
+        },
+        {
+          "path": "steps[].firstName",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `update_contact`: a new first name.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].lastName",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `update_contact`: a new last name.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].properties",
+          "depth": 1,
+          "type": "Record<string, string | number | boolean | null>",
+          "required": false,
+          "description": "For `update_contact`: properties to set, by name. `null` removes one. Text can hold `{{name}}` slots."
+        },
+        {
+          "path": "steps[].subscription",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `update_contact`: `subscribed` or `unsubscribed`.",
+          "values": [
+            "subscribed",
+            "unsubscribed"
+          ]
+        },
+        {
+          "path": "steps[].audienceId",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `add_to_audience` and `remove_from_audience`: the id of the audience.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "steps[].webhookId",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `webhook`: the id of the webhook that gets an `automation.step` event.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "steps[].data",
+          "depth": 1,
+          "type": "Record<string, string | number | boolean>",
+          "required": false,
+          "description": "For `send_event`: values that go with the event, by name. Text can hold `{{name}}` slots."
+        },
+        {
+          "path": "problems",
+          "depth": 0,
+          "type": "object[]",
+          "required": true,
+          "description": "What is missing or wrong in the copy you edit."
+        },
+        {
+          "path": "problems[].code",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "What kind of problem it is: `missing`, `invalid`, `unknown_step`, `unreachable`, `loop` or `empty`.",
+          "values": [
+            "missing",
+            "invalid",
+            "unknown_step",
+            "unreachable",
+            "loop",
+            "empty"
+          ]
+        },
+        {
+          "path": "problems[].step",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The id of the step it is about, or `null` for the trigger and the settings."
+        },
+        {
+          "path": "problems[].field",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The field it is about, such as `subject` or `trigger.event`."
+        },
+        {
+          "path": "problems[].message",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The problem in words."
+        },
+        {
+          "path": "problems[].blocking",
+          "depth": 1,
+          "type": "boolean",
+          "required": true,
+          "description": "`true` when it has to be fixed before the automation can be published."
+        },
+        {
+          "path": "stepStats",
+          "depth": 0,
+          "type": "object[]",
+          "required": true,
+          "description": "What happened at each step, by step id."
+        },
+        {
+          "path": "stepStats[].id",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The id of the step."
+        },
+        {
+          "path": "stepStats[].entered",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many runs got to this step."
+        },
+        {
+          "path": "stepStats[].here",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many runs are waiting at this step now."
+        },
+        {
+          "path": "stepStats[].done",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many runs went past it."
+        },
+        {
+          "path": "stepStats[].failed",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many runs failed on it."
+        },
+        {
+          "path": "stepStats[].skipped",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many runs skipped it."
+        },
+        {
+          "path": "stepStats[].sent",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many emails it sent."
+        },
+        {
+          "path": "stepStats[].delivered",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many of those were delivered."
+        },
+        {
+          "path": "stepStats[].opened",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many were opened."
+        },
+        {
+          "path": "stepStats[].clicked",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many had a link clicked."
+        },
+        {
+          "path": "stepStats[].bounced",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many bounced."
+        },
+        {
+          "path": "stepStats[].complained",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many were marked as spam."
+        },
+        {
+          "path": "stepStats[].yes",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many runs took its `yes` path."
+        },
+        {
+          "path": "stepStats[].no",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many runs took its `no` path."
+        },
+        {
+          "path": "backfill",
+          "depth": 0,
+          "type": "object | null",
+          "required": true,
+          "description": "How far `automations.backfill` got the last time it entered the people who already qualified, or `null` when it never did."
+        },
+        {
+          "path": "backfill.status",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "`running` while contacts are still being looked at, `done` once all of them were.",
+          "values": [
+            "running",
+            "done"
+          ]
+        },
+        {
+          "path": "backfill.checked",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many contacts were looked at so far."
+        },
+        {
+          "path": "backfill.entered",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many of them entered the automation."
+        },
+        {
+          "path": "backfill.total",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many contacts there are to look at, as last counted."
+        },
+        {
+          "path": "backfill.startedAt",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "When it started."
+        },
+        {
+          "path": "backfill.finishedAt",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "When it ended, or `null` while it runs."
+        }
+      ],
+      "example": {
+        "curl": "curl -X POST \"$OPENSEND_API_URL/v1/automations/auto_welcome/versions/1/restore\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'",
+        "sdk": "await opensend.automations.restore('auto_welcome', {\n  version: 1,\n})",
+        "python": "opensend.automations.restore(\"auto_welcome\", {\n    \"version\": 1,\n})",
+        "ruby": "opensend.automations.restore(\"auto_welcome\", version: 1)",
+        "cli": "opensend automations restore auto_welcome 1",
+        "mcp": "{\n  \"name\": \"automations_restore\",\n  \"arguments\": {\n    \"id\": \"auto_welcome\",\n    \"version\": 1\n  }\n}",
+        "response": "{\n  \"object\": \"automation\",\n  \"id\": \"auto_welcome\",\n  \"name\": \"Welcome series\",\n  \"description\": \"Greets people who sign up, then follows up on whether they opened it.\",\n  \"status\": \"active\",\n  \"pausedReason\": null,\n  \"pausedDetail\": \"\",\n  \"trigger\": {\n    \"kind\": \"event\",\n    \"event\": \"user.signed_up\"\n  },\n  \"settings\": {\n    \"timezone\": \"UTC\",\n    \"reentry\": \"after_exit\",\n    \"reentryAfterDays\": 0,\n    \"window\": null,\n    \"exitOn\": [],\n    \"respectUnsubscribes\": true,\n    \"frequencyCap\": null,\n    \"timezoneProperty\": null\n  },\n  \"stepCount\": 7,\n  \"version\": 1,\n  \"publishedAt\": \"2026-08-29T09:30:00.000Z\",\n  \"changed\": false,\n  \"stats\": {\n    \"entered\": 2480,\n    \"active\": 312,\n    \"completed\": 1946,\n    \"exited\": 180,\n    \"failed\": 42,\n    \"canceled\": 0,\n    \"sent\": 6352,\n    \"lastRunAt\": \"2026-11-27T09:28:00.000Z\"\n  },\n  \"createdAt\": \"2026-08-29T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"name\": \"Welcome to Acme\",\n      \"next\": \"wait_open\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Welcome to Acme, {{first_name}}\",\n      \"html\": \"<h1>Welcome, {{first_name}}</h1><p>Here is how to get started.</p>\"\n    },\n    {\n      \"id\": \"wait_open\",\n      \"kind\": \"delay\",\n      \"next\": \"opened\",\n      \"amount\": 2,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"opened\",\n      \"kind\": \"condition\",\n      \"name\": \"Opened the welcome?\",\n      \"yes\": \"guide\",\n      \"no\": \"nudge\",\n      \"conditions\": [\n        {\n          \"kind\": \"email\",\n          \"step\": \"welcome\",\n          \"status\": \"opened\"\n        }\n      ]\n    },\n    {\n      \"id\": \"guide\",\n      \"kind\": \"send_email\",\n      \"name\": \"Getting started guide\",\n      \"next\": \"wait_guide\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Three things to try first\",\n      \"html\": \"<p>Send your first email, add a domain, invite your team.</p>\"\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"kind\": \"delay\",\n      \"next\": \"invite\",\n      \"amount\": 3,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"invite\",\n      \"kind\": \"send_email\",\n      \"name\": \"Invite your team\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Bring your team along\",\n      \"html\": \"<p>Acme is better with the people you work with.</p>\"\n    },\n    {\n      \"id\": \"nudge\",\n      \"kind\": \"send_email\",\n      \"name\": \"Did you miss this?\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Did you miss this, {{first_name}}?\",\n      \"html\": \"<p>Your account is ready whenever you are.</p>\"\n    }\n  ],\n  \"problems\": [],\n  \"stepStats\": [\n    {\n      \"id\": \"welcome\",\n      \"entered\": 2480,\n      \"here\": 0,\n      \"done\": 2480,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 2480,\n      \"delivered\": 2452,\n      \"opened\": 1518,\n      \"clicked\": 615,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_open\",\n      \"entered\": 2480,\n      \"here\": 188,\n      \"done\": 2292,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"opened\",\n      \"entered\": 2292,\n      \"here\": 0,\n      \"done\": 2292,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 1392,\n      \"no\": 900\n    },\n    {\n      \"id\": \"guide\",\n      \"entered\": 1392,\n      \"here\": 0,\n      \"done\": 1392,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 1392,\n      \"delivered\": 1380,\n      \"opened\": 752,\n      \"clicked\": 269,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"entered\": 1392,\n      \"here\": 124,\n      \"done\": 1268,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"invite\",\n      \"entered\": 1268,\n      \"here\": 0,\n      \"done\": 1268,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 1268,\n      \"delivered\": 1255,\n      \"opened\": 602,\n      \"clicked\": 153,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"nudge\",\n      \"entered\": 900,\n      \"here\": 0,\n      \"done\": 900,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 900,\n      \"delivered\": 889,\n      \"opened\": 202,\n      \"clicked\": 41,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    }\n  ],\n  \"backfill\": null\n}"
+      }
+    },
+    {
+      "name": "automations.backfill",
+      "call": "backfill",
+      "title": "Enter the people who already qualify",
+      "verb": "POST",
+      "path": "/v1/automations/{id}/backfill",
+      "scope": "automations:write",
+      "effect": "send",
+      "tool": "automations_backfill",
+      "command": "opensend automations backfill",
+      "sdk": true,
+      "signedIn": false,
+      "namespace": "automations",
+      "description": "Puts everyone who already fits the trigger of an active automation through it, as if the trigger had just fired for each of them: the members of its audience for `contact.joined`, every contact for `contact.created` and `contact.updated`, the subscribed ones for `contact.subscribed` and the unsubscribed ones for `contact.unsubscribed`. Each goes through the conditions of the trigger and the rule for entering again. It runs in the background, 50 contacts a minute, and `backfill` on the answer says how far it got. Calling it again while it runs changes nothing.",
+      "input": [
+        {
+          "path": "id",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the item.",
+          "note": "Up to 64 characters."
+        }
+      ],
+      "output": [
+        {
+          "path": "object",
+          "depth": 0,
+          "type": "\"automation\"",
+          "required": true,
+          "description": "Always `automation`."
+        },
+        {
+          "path": "id",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the automation."
+        },
+        {
+          "path": "name",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The name of the automation."
+        },
+        {
+          "path": "description",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "A sentence about what it is for. Empty when none was given."
+        },
+        {
+          "path": "status",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "`draft` until it is published, `active` while people can enter, `paused` when it is held.",
+          "values": [
+            "draft",
+            "active",
+            "paused"
+          ]
+        },
+        {
+          "path": "pausedReason",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month. `null` while it is not paused.",
+          "values": [
+            "manual",
+            "sender",
+            "template",
+            "audience",
+            "webhook",
+            "limit",
+            "model"
+          ]
+        },
+        {
+          "path": "pausedDetail",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "More about why it is paused. Empty when a person paused it."
+        },
+        {
+          "path": "trigger",
+          "depth": 0,
+          "type": "object",
+          "required": true,
+          "description": "What starts a run, in the copy you edit."
+        },
+        {
+          "path": "trigger.kind",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "What starts a run: `event` (an event you send, or a built-in one), `schedule` (a time that repeats, for everyone in an audience), `date` (a date on each contact) or `manual` (only when you enrol someone).",
+          "values": [
+            "event",
+            "schedule",
+            "date",
+            "manual"
+          ]
+        },
+        {
+          "path": "trigger.event",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
+        },
+        {
+          "path": "trigger.audienceId",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "The audience the automation is for. Needed for `schedule` and `date`. For `event` it limits the automation to contacts of that audience.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "trigger.match",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "`all` when every condition has to hold, `any` when one is enough. Without it, all.",
+          "values": [
+            "all",
+            "any"
+          ]
+        },
+        {
+          "path": "trigger.conditions",
+          "depth": 1,
+          "type": "object[]",
+          "required": false,
+          "description": "For `event`: tests the event and the person have to pass to start a run.",
+          "note": "Up to 10 items."
+        },
+        {
+          "path": "trigger.conditions[].kind",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What is tested: `data` (a value in what started the run), `waited` (a value in an event a wait step received), `contact` (a field or a property of the contact), `email` (what happened to an email this run sent), `event` (whether the person sent an event), `audience` (whether they are in an audience), `subscribed` (whether the contact is subscribed) or `group` (several tests as one).",
+          "values": [
+            "data",
+            "waited",
+            "contact",
+            "email",
+            "event",
+            "audience",
+            "subscribed",
+            "group"
+          ]
+        },
+        {
+          "path": "trigger.conditions[].field",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: the name of the value, such as `plan` or `order.total`. A contact has `email`, `first_name`, `last_name`, `status` and its properties.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "trigger.conditions[].operator",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: how the value is compared. `exists` and `is_empty` take no `value`.",
+          "values": [
+            "equals",
+            "not_equals",
+            "greater_than",
+            "greater_or_equal",
+            "less_than",
+            "less_or_equal",
+            "contains",
+            "not_contains",
+            "starts_with",
+            "ends_with",
+            "exists",
+            "is_empty"
+          ]
+        },
+        {
+          "path": "trigger.conditions[].value",
+          "depth": 2,
+          "type": "string | number | boolean",
+          "required": false,
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "trigger.conditions[].step",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: the id of the step that sent it."
+        },
+        {
+          "path": "trigger.conditions[].status",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: what has to have happened to it: `delivered`, `opened`, `clicked`, `bounced` or `complained`.",
+          "values": [
+            "delivered",
+            "opened",
+            "clicked",
+            "bounced",
+            "complained"
+          ]
+        },
+        {
+          "path": "trigger.conditions[].event",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `event` and `waited`: the name of the event."
+        },
+        {
+          "path": "trigger.conditions[].withinDays",
+          "depth": 2,
+          "type": "integer",
+          "required": false,
+          "description": "For `event`: how many days back to look. Without it, since the run started.",
+          "note": "From 1 to 365."
+        },
+        {
+          "path": "trigger.conditions[].audienceId",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `audience`: the id of the audience.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "trigger.conditions[].not",
+          "depth": 2,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` turns the test around."
+        },
+        {
+          "path": "trigger.conditions[].match",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `group`: `all` when every test inside has to hold, `any` when one is enough.",
+          "values": [
+            "all",
+            "any"
+          ]
+        },
+        {
+          "path": "trigger.conditions[].conditions",
+          "depth": 2,
+          "type": "object[]",
+          "required": false,
+          "description": "For `group`: the tests inside it.",
+          "note": "Up to 10 items."
+        },
+        {
+          "path": "trigger.conditions[].conditions[].kind",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "What is tested: `data` (a value in what started the run), `waited` (a value in an event a wait step received), `contact` (a field or a property of the contact), `email` (what happened to an email this run sent), `event` (whether the person sent an event), `audience` (whether they are in an audience), `subscribed` (whether the contact is subscribed) or `group` (several tests as one).",
+          "values": [
+            "data",
+            "waited",
+            "contact",
+            "email",
+            "event",
+            "audience",
+            "subscribed",
+            "group"
+          ]
+        },
+        {
+          "path": "trigger.conditions[].conditions[].field",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: the name of the value, such as `plan` or `order.total`. A contact has `email`, `first_name`, `last_name`, `status` and its properties.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "trigger.conditions[].conditions[].operator",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: how the value is compared. `exists` and `is_empty` take no `value`.",
+          "values": [
+            "equals",
+            "not_equals",
+            "greater_than",
+            "greater_or_equal",
+            "less_than",
+            "less_or_equal",
+            "contains",
+            "not_contains",
+            "starts_with",
+            "ends_with",
+            "exists",
+            "is_empty"
+          ]
+        },
+        {
+          "path": "trigger.conditions[].conditions[].value",
+          "depth": 3,
+          "type": "string | number | boolean",
+          "required": false,
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "trigger.conditions[].conditions[].step",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: the id of the step that sent it."
+        },
+        {
+          "path": "trigger.conditions[].conditions[].status",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: what has to have happened to it: `delivered`, `opened`, `clicked`, `bounced` or `complained`.",
+          "values": [
+            "delivered",
+            "opened",
+            "clicked",
+            "bounced",
+            "complained"
+          ]
+        },
+        {
+          "path": "trigger.conditions[].conditions[].event",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `event` and `waited`: the name of the event."
+        },
+        {
+          "path": "trigger.conditions[].conditions[].withinDays",
+          "depth": 3,
+          "type": "integer",
+          "required": false,
+          "description": "For `event`: how many days back to look. Without it, since the run started.",
+          "note": "From 1 to 365."
+        },
+        {
+          "path": "trigger.conditions[].conditions[].audienceId",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `audience`: the id of the audience.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "trigger.conditions[].conditions[].not",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` turns the test around."
+        },
+        {
+          "path": "trigger.every",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `schedule`: how often it repeats: `day`, `week` or `month`.",
+          "values": [
+            "day",
+            "week",
+            "month"
+          ]
+        },
+        {
+          "path": "trigger.time",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `schedule` and `date`: the time of day it starts, as `HH:MM` in the time zone of the automation."
+        },
+        {
+          "path": "trigger.days",
+          "depth": 1,
+          "type": "string[]",
+          "required": false,
+          "description": "For a weekly `schedule`: the days it runs on, such as `[\"mon\", \"thu\"]`.",
+          "values": [
+            "sun",
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat"
+          ],
+          "note": "Up to 7 items."
+        },
+        {
+          "path": "trigger.dayOfMonth",
+          "depth": 1,
+          "type": "integer",
+          "required": false,
+          "description": "For a monthly `schedule`: the day of the month, from 1 to 28."
+        },
+        {
+          "path": "trigger.property",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `date`: the contact property that holds the date, such as `trial_ends_at`."
+        },
+        {
+          "path": "trigger.offsetDays",
+          "depth": 1,
+          "type": "integer",
+          "required": false,
+          "description": "For `date`: how many days after the date to start. A negative number starts before it.",
+          "note": "From -365 to 365."
+        },
+        {
+          "path": "trigger.yearly",
+          "depth": 1,
+          "type": "boolean",
+          "required": false,
+          "description": "For `date`: `true` to start every year on that day, as for a birthday."
+        },
+        {
+          "path": "settings",
+          "depth": 0,
+          "type": "object",
+          "required": true,
+          "description": "The rules of the automation, in the copy you edit."
+        },
+        {
+          "path": "settings.timezone",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The time zone its times are read in, such as `Europe/London`.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "settings.reentry",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "Whether a person can go through it again: `once` (never), `after_exit` (when they are not in it any more) or `always` (every time, even while they are in it).",
+          "values": [
+            "once",
+            "after_exit",
+            "always"
+          ]
+        },
+        {
+          "path": "settings.reentryAfterDays",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "With `after_exit`: how many days have to pass after a run ends. 0 for none.",
+          "note": "From 0 to 365."
+        },
+        {
+          "path": "settings.window",
+          "depth": 1,
+          "type": "object | null",
+          "required": true,
+          "description": "The sending hours. An email that is due outside them waits until they open. `null` sends at any time."
+        },
+        {
+          "path": "settings.window.days",
+          "depth": 2,
+          "type": "string[]",
+          "required": true,
+          "description": "The days emails may go out on, such as `[\"mon\", \"fri\"]`.",
+          "values": [
+            "sun",
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat"
+          ],
+          "note": "Up to 7 items."
+        },
+        {
+          "path": "settings.window.from",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "When the sending hours open, as `HH:MM`."
+        },
+        {
+          "path": "settings.window.to",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "When they close, as `HH:MM`."
+        },
+        {
+          "path": "settings.exitOn",
+          "depth": 1,
+          "type": "string[]",
+          "required": true,
+          "description": "Events that take a person out of the automation when they arrive.",
+          "note": "Up to 10 items."
+        },
+        {
+          "path": "settings.respectUnsubscribes",
+          "depth": 1,
+          "type": "boolean",
+          "required": true,
+          "description": "`true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
+        },
+        {
+          "path": "settings.frequencyCap",
+          "depth": 1,
+          "type": "object | null",
+          "required": true,
+          "description": "How many emails one person may get in a stretch of time before an email step of this automation holds back. `null` for no cap."
+        },
+        {
+          "path": "settings.frequencyCap.emails",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "How many emails a person may get in the stretch of time, from 1 to 50."
+        },
+        {
+          "path": "settings.frequencyCap.within",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "How long the stretch of time is, in `unit`s, up to 365 days.",
+          "note": "From 1 to 525,600."
+        },
+        {
+          "path": "settings.frequencyCap.unit",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The unit of `within`: `minutes`, `hours`, `days` or `weeks`.",
+          "values": [
+            "minutes",
+            "hours",
+            "days",
+            "weeks"
+          ]
+        },
+        {
+          "path": "settings.frequencyCap.scope",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "Which emails count: `automation` for the ones this automation sent the person, `workspace` for the ones every automation of the workspace sent them, `all` for every email the workspace sent them, broadcasts and single emails included.",
+          "values": [
+            "automation",
+            "workspace",
+            "all"
+          ]
+        },
+        {
+          "path": "settings.frequencyCap.action",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What an email over the cap does: `skip` leaves it out and the run goes on, `wait` holds the run until the person is under the cap again.",
+          "values": [
+            "skip",
+            "wait"
+          ]
+        },
+        {
+          "path": "settings.timezoneProperty",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The contact property that holds each person's own time zone, such as `timezone` with `Europe/Paris` in it. When it is set, the sending hours, the times and dates of `wait_until` and the time of a schedule or date trigger are read in that zone, or in `timezone` for a person whose zone is missing or unknown. `null` reads every time in `timezone`."
+        },
+        {
+          "path": "stepCount",
+          "depth": 0,
+          "type": "integer",
+          "required": true,
+          "description": "How many steps the copy you edit has."
+        },
+        {
+          "path": "version",
+          "depth": 0,
+          "type": "integer",
+          "required": true,
+          "description": "The number of the published version. 0 when it was never published."
+        },
+        {
+          "path": "publishedAt",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "When it was last published, or `null`."
+        },
+        {
+          "path": "changed",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "`true` when the copy you edit differs from the published one."
+        },
+        {
+          "path": "stats",
+          "depth": 0,
+          "type": "object",
+          "required": true,
+          "description": "What its runs have done so far."
+        },
+        {
+          "path": "stats.entered",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many runs have started."
+        },
+        {
+          "path": "stats.active",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many runs are going on now."
+        },
+        {
+          "path": "stats.completed",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many runs reached the end of their path."
+        },
+        {
+          "path": "stats.exited",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many runs left early."
+        },
+        {
+          "path": "stats.failed",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many runs ended on a step that failed."
+        },
+        {
+          "path": "stats.canceled",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many runs were cancelled."
+        },
+        {
+          "path": "stats.sent",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many emails its runs sent."
+        },
+        {
+          "path": "stats.lastRunAt",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "When a run last started, or `null`."
+        },
+        {
+          "path": "createdAt",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "When the automation was made."
+        },
+        {
+          "path": "updatedAt",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "When it was last changed."
+        },
+        {
+          "path": "steps",
+          "depth": 0,
+          "type": "object[]",
+          "required": true,
+          "description": "The steps of the copy you edit. The first one is where a run starts."
+        },
+        {
+          "path": "steps[].id",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "An id for the step, unique in the flow: letters, digits and underscores, starting with a letter."
+        },
+        {
+          "path": "steps[].kind",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "What the step does: `send_email`, `delay`, `wait_until`, `wait_for_event`, `condition`, `branch`, `split`, `update_contact`, `delete_contact`, `add_to_audience`, `remove_from_audience`, `webhook`, `send_event`, `ask_ai`, `loop` or `exit`.",
+          "values": [
+            "send_email",
+            "delay",
+            "wait_until",
+            "wait_for_event",
+            "condition",
+            "branch",
+            "split",
+            "update_contact",
+            "delete_contact",
+            "add_to_audience",
+            "remove_from_audience",
+            "webhook",
+            "send_event",
+            "ask_ai",
+            "loop",
+            "exit"
+          ]
+        },
+        {
+          "path": "steps[].name",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "A name of your own for the step.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].next",
+          "depth": 1,
+          "type": "string | null",
+          "required": false,
+          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times."
+        },
+        {
+          "path": "steps[].yes",
+          "depth": 1,
+          "type": "string | null",
+          "required": false,
+          "description": "For `condition`, `split` with `percent` and `wait_for_event`: the step that follows when the condition holds, the person lands in the first share, or the event arrives. `null` ends the run."
+        },
+        {
+          "path": "steps[].no",
+          "depth": 1,
+          "type": "string | null",
+          "required": false,
+          "description": "For `condition`, `split` with `percent` and `wait_for_event`: the step that follows otherwise. For `branch`: the step that follows when no path holds. `null` ends the run."
+        },
+        {
+          "path": "steps[].from",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: the sender, on a verified domain, such as `Acme <hello@mail.example.com>`. With a template that has a sender it can be left out.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].to",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: another recipient than the person of the run, such as a team address.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].replyTo",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: the address replies go to. Without it, the one of the template when it has one, then the default of the workspace.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].subject",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: the subject line. `{{name}}` slots are filled in.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].html",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: the message as HTML. `{{name}}` slots are filled in.",
+          "note": "Up to 200,000 characters."
+        },
+        {
+          "path": "steps[].text",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: the message as plain text. With a template it replaces the plain text of the template.",
+          "note": "Up to 200,000 characters."
+        },
+        {
+          "path": "steps[].template",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. Not with `design`.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].design",
+          "depth": 1,
+          "type": "object",
+          "required": false,
+          "description": "For `send_email`: the message built from blocks, when the step has one."
+        },
+        {
+          "path": "steps[].design.preview",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "The line a mail app shows beside the subject before the message is opened. `{{NAME}}` marks a variable."
+        },
+        {
+          "path": "steps[].design.style",
+          "depth": 2,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS for the whole message, by property name. A background colour fills the page, a `maxWidth` centres the content, and `fontFamily`, `fontSize` and `lineHeight` are what text gets unless a block sets its own."
+        },
+        {
+          "path": "steps[].design.dark",
+          "depth": 2,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "Colours for the whole message for a reader in dark mode, by property name: `backgroundColor` fills the page, and `color` and `borderColor` go to the content. It takes: color, backgroundColor, borderColor."
+        },
+        {
+          "path": "steps[].design.fonts",
+          "depth": 2,
+          "type": "object[]",
+          "required": false,
+          "description": "Fonts the message loads from an address of your own, 4 at most. A block or the page uses one by naming its `family` in `fontFamily`, and gets its `fallback` added for the mail apps that load no web fonts."
+        },
+        {
+          "path": "steps[].design.fonts[].family",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The name of the font, such as `Inter`. A block or the page uses the font by naming it in `fontFamily`."
+        },
+        {
+          "path": "steps[].design.fonts[].fallback",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The fonts to use where this one does not load, the one you want most first, such as `Helvetica, Arial, sans-serif`. Pick fonts every device has."
+        },
+        {
+          "path": "steps[].design.fonts[].url",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+        },
+        {
+          "path": "steps[].design.fonts[].format",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The format of the file: `woff2`, `woff`, `truetype` or `opentype`.",
+          "values": [
+            "woff2",
+            "woff",
+            "truetype",
+            "opentype"
+          ]
+        },
+        {
+          "path": "steps[].design.fonts[].weight",
+          "depth": 3,
+          "type": "number | string",
+          "required": false,
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+        },
+        {
+          "path": "steps[].design.fonts[].style",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The style this file holds: `normal` or `italic`. Without it, `normal`.",
+          "values": [
+            "normal",
+            "italic"
+          ]
+        },
+        {
+          "path": "steps[].design.css",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "CSS of your own for the whole message, up to 20000 characters. It goes into the head after the rules the design makes, and reaches a block by its `className`. A rule that has to beat the style a block carries needs `!important`. `</style`, `@import`, `expression(`, `javascript:`, `behavior:`, `-moz-binding` are refused."
+        },
+        {
+          "path": "steps[].design.body",
+          "depth": 2,
+          "type": "object[]",
+          "required": true,
+          "description": "The blocks of the message, from top to bottom."
+        },
+        {
+          "path": "steps[].design.body[].kind",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "What the block is. `Section`, `Row`, `Column` and `Container` hold other blocks. `Text`, `Heading`, `Button`, `Link`, `Markdown`, `CodeBlock` and `CodeInline` hold text. `Img` is an image, `Hr` a line and `Html` custom code: HTML of your own that goes into the message as it is.",
+          "values": [
+            "Section",
+            "Row",
+            "Column",
+            "Container",
+            "Text",
+            "Heading",
+            "Button",
+            "Link",
+            "Img",
+            "Hr",
+            "Markdown",
+            "CodeBlock",
+            "CodeInline",
+            "Html"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].id",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "The id of the block. No other block of the design has it."
+        },
+        {
+          "path": "steps[].design.body[].style",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS for the block, by property name, such as `{ \"fontSize\": \"16px\", \"color\": \"#111111\" }`. Only properties that work in mail are taken."
+        },
+        {
+          "path": "steps[].design.body[].align",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the block sits across its line: `left`, `center` or `right`.",
+          "values": [
+            "left",
+            "center",
+            "right"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].className",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Class names for the block, one or several with one space between them, such as `hero wide`, 200 characters at most. The `css` of the design reaches the block by them. A name cannot start with `r-`."
+        },
+        {
+          "path": "steps[].design.body[].only",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The one kind of screen the block shows on: `desktop` hides it on a phone, and `phone` shows it on a phone and nowhere else. Without it, the block shows everywhere.",
+          "values": [
+            "desktop",
+            "phone"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].phone",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS that takes the place of the style of the block on a phone, a screen up to 600 pixels wide, by property name, such as `{ \"fontSize\": \"14px\", \"padding\": \"12px\" }`. It takes: fontSize, lineHeight, textAlign, padding, paddingTop, paddingRight, paddingBottom, paddingLeft, margin, marginTop, marginRight, marginBottom, marginLeft, width, maxWidth, height."
+        },
+        {
+          "path": "steps[].design.body[].dark",
+          "depth": 3,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "Colours that take the place of the ones of the block for a reader in dark mode, by property name, such as `{ \"color\": \"#f4f4f5\" }`. It takes: color, backgroundColor, borderColor."
+        },
+        {
+          "path": "steps[].design.body[].text",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The words of a block that holds text, up to 20000 characters. `{{NAME}}` marks a variable. A `Markdown` block takes Markdown here, a `CodeBlock` takes the code and an `Html` block takes its HTML, up to 60000 characters."
+        },
+        {
+          "path": "steps[].design.body[].children",
+          "depth": 3,
+          "type": "unknown[]",
+          "required": false,
+          "description": "The blocks inside a `Section`, a `Row`, a `Column` or a `Container`, each shaped like a block of `body`. A `Row` takes `Column` blocks only, and a `Column` sits in a `Row` only."
+        },
+        {
+          "path": "steps[].design.body[].href",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where a `Button` or a `Link` leads: a full address, or one variable as the whole value, such as `{{URL}}`."
+        },
+        {
+          "path": "steps[].design.body[].target",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the link opens: `_blank` for a new tab or `_self`. Without it, `_blank`.",
+          "values": [
+            "_blank",
+            "_self"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].src",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The address of the picture of an `Img`: a full address, or one variable as the whole value."
+        },
+        {
+          "path": "steps[].design.body[].alt",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "What the picture of an `Img` shows, in words, for someone who cannot see it."
+        },
+        {
+          "path": "steps[].design.body[].width",
+          "depth": 3,
+          "type": "string | number",
+          "required": false,
+          "description": "The width of an `Img` or a `Column`: a number of pixels, or a length such as `50%`."
+        },
+        {
+          "path": "steps[].design.body[].height",
+          "depth": 3,
+          "type": "string | number",
+          "required": false,
+          "description": "The height of an `Img`: a number of pixels, or a length."
+        },
+        {
+          "path": "steps[].design.body[].valign",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "Where the content of a `Column` sits: `top`, `middle` or `bottom`.",
+          "values": [
+            "top",
+            "middle",
+            "bottom"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].as",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The level of a `Heading`, from `h1` to `h6`. Without it, `h1`.",
+          "values": [
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "h6"
+          ]
+        },
+        {
+          "path": "steps[].design.body[].language",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The language of a `CodeBlock`, such as `typescript` or `bash`. One it does not know is shown as plain text."
+        },
+        {
+          "path": "steps[].design.body[].theme",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+        },
+        {
+          "path": "steps[].design.body[].lineNumbers",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "Whether a `CodeBlock` numbers its lines."
+        },
+        {
+          "path": "steps[].design.body[].stack",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` puts the columns of a `Row` under each other on a phone. Only a `Row` takes it."
+        },
+        {
+          "path": "steps[].variables",
+          "depth": 1,
+          "type": "Record<string, string>",
+          "required": false,
+          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name."
+        },
+        {
+          "path": "steps[].topicId",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `send_email`: the id of a topic to send the email on. A person who does not get the topic is skipped at this step and the run goes on, an address that is no contact follows the default of the topic, and the unsubscribe link takes the reader out of that topic only. It is not applied when the step has `to`, or in a test run.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "steps[].amount",
+          "depth": 1,
+          "type": "integer",
+          "required": false,
+          "description": "For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken. For `wait_until` with a `date`: how long before or after the date to go on.",
+          "note": "From 1 to 525,600."
+        },
+        {
+          "path": "steps[].unit",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "The unit of `amount`: `minutes`, `hours`, `days` or `weeks`.",
+          "values": [
+            "minutes",
+            "hours",
+            "days",
+            "weeks"
+          ]
+        },
+        {
+          "path": "steps[].time",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `wait_until`: the time of day to go on at, as `HH:MM` in the time zone of the automation. With a `date` that has no time, the time on that day."
+        },
+        {
+          "path": "steps[].date",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at once.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].before",
+          "depth": 1,
+          "type": "boolean",
+          "required": false,
+          "description": "For `wait_until` with a `date` and an `amount`: `true` to go on that long before the date, such as a day before. Without it, that long after."
+        },
+        {
+          "path": "steps[].days",
+          "depth": 1,
+          "type": "string[]",
+          "required": false,
+          "description": "For `wait_until`: the days of the week it may go on, such as `[\"mon\", \"tue\"]`. Without it, any day.",
+          "values": [
+            "sun",
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat"
+          ],
+          "note": "Up to 7 items."
+        },
+        {
+          "path": "steps[].event",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `wait_for_event`: the name of the event to wait for. For `send_event`: the name of the event to send, one of your own."
+        },
+        {
+          "path": "steps[].match",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "`all` when every condition has to hold, `any` when one is enough. Without it, all.",
+          "values": [
+            "all",
+            "any"
+          ]
+        },
+        {
+          "path": "steps[].conditions",
+          "depth": 1,
+          "type": "object[]",
+          "required": false,
+          "description": "For `condition`: the tests. For `wait_for_event`: tests the event has to pass, where `data` reads the event that arrives.",
+          "note": "Up to 10 items."
+        },
+        {
+          "path": "steps[].conditions[].kind",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What is tested: `data` (a value in what started the run), `waited` (a value in an event a wait step received), `contact` (a field or a property of the contact), `email` (what happened to an email this run sent), `event` (whether the person sent an event), `audience` (whether they are in an audience), `subscribed` (whether the contact is subscribed) or `group` (several tests as one).",
+          "values": [
+            "data",
+            "waited",
+            "contact",
+            "email",
+            "event",
+            "audience",
+            "subscribed",
+            "group"
+          ]
+        },
+        {
+          "path": "steps[].conditions[].field",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: the name of the value, such as `plan` or `order.total`. A contact has `email`, `first_name`, `last_name`, `status` and its properties.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].conditions[].operator",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: how the value is compared. `exists` and `is_empty` take no `value`.",
+          "values": [
+            "equals",
+            "not_equals",
+            "greater_than",
+            "greater_or_equal",
+            "less_than",
+            "less_or_equal",
+            "contains",
+            "not_contains",
+            "starts_with",
+            "ends_with",
+            "exists",
+            "is_empty"
+          ]
+        },
+        {
+          "path": "steps[].conditions[].value",
+          "depth": 2,
+          "type": "string | number | boolean",
+          "required": false,
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].conditions[].step",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: the id of the step that sent it."
+        },
+        {
+          "path": "steps[].conditions[].status",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: what has to have happened to it: `delivered`, `opened`, `clicked`, `bounced` or `complained`.",
+          "values": [
+            "delivered",
+            "opened",
+            "clicked",
+            "bounced",
+            "complained"
+          ]
+        },
+        {
+          "path": "steps[].conditions[].event",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `event` and `waited`: the name of the event."
+        },
+        {
+          "path": "steps[].conditions[].withinDays",
+          "depth": 2,
+          "type": "integer",
+          "required": false,
+          "description": "For `event`: how many days back to look. Without it, since the run started.",
+          "note": "From 1 to 365."
+        },
+        {
+          "path": "steps[].conditions[].audienceId",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `audience`: the id of the audience.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "steps[].conditions[].not",
+          "depth": 2,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` turns the test around."
+        },
+        {
+          "path": "steps[].conditions[].match",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "For `group`: `all` when every test inside has to hold, `any` when one is enough.",
+          "values": [
+            "all",
+            "any"
+          ]
+        },
+        {
+          "path": "steps[].conditions[].conditions",
+          "depth": 2,
+          "type": "object[]",
+          "required": false,
+          "description": "For `group`: the tests inside it.",
+          "note": "Up to 10 items."
+        },
+        {
+          "path": "steps[].conditions[].conditions[].kind",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "What is tested: `data` (a value in what started the run), `waited` (a value in an event a wait step received), `contact` (a field or a property of the contact), `email` (what happened to an email this run sent), `event` (whether the person sent an event), `audience` (whether they are in an audience), `subscribed` (whether the contact is subscribed) or `group` (several tests as one).",
+          "values": [
+            "data",
+            "waited",
+            "contact",
+            "email",
+            "event",
+            "audience",
+            "subscribed",
+            "group"
+          ]
+        },
+        {
+          "path": "steps[].conditions[].conditions[].field",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: the name of the value, such as `plan` or `order.total`. A contact has `email`, `first_name`, `last_name`, `status` and its properties.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].conditions[].conditions[].operator",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: how the value is compared. `exists` and `is_empty` take no `value`.",
+          "values": [
+            "equals",
+            "not_equals",
+            "greater_than",
+            "greater_or_equal",
+            "less_than",
+            "less_or_equal",
+            "contains",
+            "not_contains",
+            "starts_with",
+            "ends_with",
+            "exists",
+            "is_empty"
+          ]
+        },
+        {
+          "path": "steps[].conditions[].conditions[].value",
+          "depth": 3,
+          "type": "string | number | boolean",
+          "required": false,
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].conditions[].conditions[].step",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: the id of the step that sent it."
+        },
+        {
+          "path": "steps[].conditions[].conditions[].status",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: what has to have happened to it: `delivered`, `opened`, `clicked`, `bounced` or `complained`.",
+          "values": [
+            "delivered",
+            "opened",
+            "clicked",
+            "bounced",
+            "complained"
+          ]
+        },
+        {
+          "path": "steps[].conditions[].conditions[].event",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `event` and `waited`: the name of the event."
+        },
+        {
+          "path": "steps[].conditions[].conditions[].withinDays",
+          "depth": 3,
+          "type": "integer",
+          "required": false,
+          "description": "For `event`: how many days back to look. Without it, since the run started.",
+          "note": "From 1 to 365."
+        },
+        {
+          "path": "steps[].conditions[].conditions[].audienceId",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `audience`: the id of the audience.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "steps[].conditions[].conditions[].not",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` turns the test around."
+        },
+        {
+          "path": "steps[].branches",
+          "depth": 1,
+          "type": "object[]",
+          "required": false,
+          "description": "For `branch`: two to eight paths, tested in order. A run takes the first one whose conditions hold, and the `no` path when none does.",
+          "note": "Up to 8 items."
+        },
+        {
+          "path": "steps[].branches[].name",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What the path is called. It shows on the canvas and in the run.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].branches[].match",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "`all` when every condition has to hold, `any` when one is enough. Without it, all.",
+          "values": [
+            "all",
+            "any"
+          ]
+        },
+        {
+          "path": "steps[].branches[].conditions",
+          "depth": 2,
+          "type": "object[]",
+          "required": false,
+          "description": "The tests a run has to pass to take this path, as on a `condition` step.",
+          "note": "Up to 10 items."
+        },
+        {
+          "path": "steps[].branches[].conditions[].kind",
+          "depth": 3,
+          "type": "string",
+          "required": true,
+          "description": "What is tested: `data` (a value in what started the run), `waited` (a value in an event a wait step received), `contact` (a field or a property of the contact), `email` (what happened to an email this run sent), `event` (whether the person sent an event), `audience` (whether they are in an audience), `subscribed` (whether the contact is subscribed) or `group` (several tests as one).",
+          "values": [
+            "data",
+            "waited",
+            "contact",
+            "email",
+            "event",
+            "audience",
+            "subscribed",
+            "group"
+          ]
+        },
+        {
+          "path": "steps[].branches[].conditions[].field",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: the name of the value, such as `plan` or `order.total`. A contact has `email`, `first_name`, `last_name`, `status` and its properties.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].branches[].conditions[].operator",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: how the value is compared. `exists` and `is_empty` take no `value`.",
+          "values": [
+            "equals",
+            "not_equals",
+            "greater_than",
+            "greater_or_equal",
+            "less_than",
+            "less_or_equal",
+            "contains",
+            "not_contains",
+            "starts_with",
+            "ends_with",
+            "exists",
+            "is_empty"
+          ]
+        },
+        {
+          "path": "steps[].branches[].conditions[].value",
+          "depth": 3,
+          "type": "string | number | boolean",
+          "required": false,
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].branches[].conditions[].step",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: the id of the step that sent it."
+        },
+        {
+          "path": "steps[].branches[].conditions[].status",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: what has to have happened to it: `delivered`, `opened`, `clicked`, `bounced` or `complained`.",
+          "values": [
+            "delivered",
+            "opened",
+            "clicked",
+            "bounced",
+            "complained"
+          ]
+        },
+        {
+          "path": "steps[].branches[].conditions[].event",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `event` and `waited`: the name of the event."
+        },
+        {
+          "path": "steps[].branches[].conditions[].withinDays",
+          "depth": 3,
+          "type": "integer",
+          "required": false,
+          "description": "For `event`: how many days back to look. Without it, since the run started.",
+          "note": "From 1 to 365."
+        },
+        {
+          "path": "steps[].branches[].conditions[].audienceId",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `audience`: the id of the audience.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "steps[].branches[].conditions[].not",
+          "depth": 3,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` turns the test around."
+        },
+        {
+          "path": "steps[].branches[].conditions[].match",
+          "depth": 3,
+          "type": "string",
+          "required": false,
+          "description": "For `group`: `all` when every test inside has to hold, `any` when one is enough.",
+          "values": [
+            "all",
+            "any"
+          ]
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions",
+          "depth": 3,
+          "type": "object[]",
+          "required": false,
+          "description": "For `group`: the tests inside it.",
+          "note": "Up to 10 items."
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions[].kind",
+          "depth": 4,
+          "type": "string",
+          "required": true,
+          "description": "What is tested: `data` (a value in what started the run), `waited` (a value in an event a wait step received), `contact` (a field or a property of the contact), `email` (what happened to an email this run sent), `event` (whether the person sent an event), `audience` (whether they are in an audience), `subscribed` (whether the contact is subscribed) or `group` (several tests as one).",
+          "values": [
+            "data",
+            "waited",
+            "contact",
+            "email",
+            "event",
+            "audience",
+            "subscribed",
+            "group"
+          ]
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions[].field",
+          "depth": 4,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: the name of the value, such as `plan` or `order.total`. A contact has `email`, `first_name`, `last_name`, `status` and its properties.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions[].operator",
+          "depth": 4,
+          "type": "string",
+          "required": false,
+          "description": "For `data`, `waited` and `contact`: how the value is compared. `exists` and `is_empty` take no `value`.",
+          "values": [
+            "equals",
+            "not_equals",
+            "greater_than",
+            "greater_or_equal",
+            "less_than",
+            "less_or_equal",
+            "contains",
+            "not_contains",
+            "starts_with",
+            "ends_with",
+            "exists",
+            "is_empty"
+          ]
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions[].value",
+          "depth": 4,
+          "type": "string | number | boolean",
+          "required": false,
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "note": "Up to 500 characters."
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions[].step",
+          "depth": 4,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: the id of the step that sent it."
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions[].status",
+          "depth": 4,
+          "type": "string",
+          "required": false,
+          "description": "For `email`: what has to have happened to it: `delivered`, `opened`, `clicked`, `bounced` or `complained`.",
+          "values": [
+            "delivered",
+            "opened",
+            "clicked",
+            "bounced",
+            "complained"
+          ]
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions[].event",
+          "depth": 4,
+          "type": "string",
+          "required": false,
+          "description": "For `event` and `waited`: the name of the event."
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions[].withinDays",
+          "depth": 4,
+          "type": "integer",
+          "required": false,
+          "description": "For `event`: how many days back to look. Without it, since the run started.",
+          "note": "From 1 to 365."
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions[].audienceId",
+          "depth": 4,
+          "type": "string",
+          "required": false,
+          "description": "For `audience`: the id of the audience.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "steps[].branches[].conditions[].conditions[].not",
+          "depth": 4,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` turns the test around."
+        },
+        {
+          "path": "steps[].branches[].to",
+          "depth": 2,
+          "type": "string | null",
+          "required": false,
+          "description": "The id of the step that follows when this path is taken. `null` ends the run."
+        },
+        {
+          "path": "steps[].percent",
+          "depth": 1,
+          "type": "integer",
+          "required": false,
+          "description": "For `split` into two: the share of people, in percent, who take the `yes` path. The rest take `no`. Leave it out with `shares`.",
+          "note": "From 1 to 99."
+        },
+        {
+          "path": "steps[].shares",
+          "depth": 1,
+          "type": "object[]",
+          "required": false,
+          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`.",
+          "note": "Up to 8 items."
+        },
+        {
+          "path": "steps[].shares[].name",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What the share is called. It shows on the canvas and in the run.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].shares[].percent",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "The part of the people who take this share, in percent. The shares add up to 100.",
+          "note": "From 1 to 99."
+        },
+        {
+          "path": "steps[].shares[].to",
+          "depth": 2,
+          "type": "string | null",
+          "required": false,
+          "description": "The id of the step that follows for this share. `null` ends the run."
+        },
+        {
+          "path": "steps[].back",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `loop`: the id of an earlier step to go back to. Every way from it back to the loop has to pass a wait (`delay`, `wait_for_event`, or `wait_until` with a time of day)."
+        },
+        {
+          "path": "steps[].times",
+          "depth": 1,
+          "type": "integer",
+          "required": false,
+          "description": "For `loop`: how many times a run goes back, from 1 to 100. After that it goes on to `next`, and the count starts again the next time the run reaches the loop."
+        },
+        {
+          "path": "steps[].prompt",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else.",
+          "note": "Up to 4,000 characters."
+        },
+        {
+          "path": "steps[].save",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: the name the answer is saved under in the data of the run, such as `opening_line`. Later steps use it as `{{opening_line}}`, and a condition reads it as data."
+        },
+        {
+          "path": "steps[].choices",
+          "depth": 1,
+          "type": "string[]",
+          "required": false,
+          "description": "For `ask_ai`: two to eight answers the model has to choose from, such as `[\"billing\", \"support\", \"sales\"]`. The choice is saved as written here, or as an empty value when the model picks none of them, so a `branch` after it can follow it.",
+          "note": "Up to 8 items."
+        },
+        {
+          "path": "steps[].model",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `ask_ai`: which model answers. `standard` is the model of the assistant, `fast` a smaller one that answers sooner, for short answers and choices. Without it, `standard`.",
+          "values": [
+            "standard",
+            "fast"
+          ]
+        },
+        {
+          "path": "steps[].firstName",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `update_contact`: a new first name.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].lastName",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `update_contact`: a new last name.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "steps[].properties",
+          "depth": 1,
+          "type": "Record<string, string | number | boolean | null>",
+          "required": false,
+          "description": "For `update_contact`: properties to set, by name. `null` removes one. Text can hold `{{name}}` slots."
+        },
+        {
+          "path": "steps[].subscription",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `update_contact`: `subscribed` or `unsubscribed`.",
+          "values": [
+            "subscribed",
+            "unsubscribed"
+          ]
+        },
+        {
+          "path": "steps[].audienceId",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `add_to_audience` and `remove_from_audience`: the id of the audience.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "steps[].webhookId",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `webhook`: the id of the webhook that gets an `automation.step` event.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "steps[].data",
+          "depth": 1,
+          "type": "Record<string, string | number | boolean>",
+          "required": false,
+          "description": "For `send_event`: values that go with the event, by name. Text can hold `{{name}}` slots."
+        },
+        {
+          "path": "problems",
+          "depth": 0,
+          "type": "object[]",
+          "required": true,
+          "description": "What is missing or wrong in the copy you edit."
+        },
+        {
+          "path": "problems[].code",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "What kind of problem it is: `missing`, `invalid`, `unknown_step`, `unreachable`, `loop` or `empty`.",
+          "values": [
+            "missing",
+            "invalid",
+            "unknown_step",
+            "unreachable",
+            "loop",
+            "empty"
+          ]
+        },
+        {
+          "path": "problems[].step",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The id of the step it is about, or `null` for the trigger and the settings."
+        },
+        {
+          "path": "problems[].field",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The field it is about, such as `subject` or `trigger.event`."
+        },
+        {
+          "path": "problems[].message",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The problem in words."
+        },
+        {
+          "path": "problems[].blocking",
+          "depth": 1,
+          "type": "boolean",
+          "required": true,
+          "description": "`true` when it has to be fixed before the automation can be published."
+        },
+        {
+          "path": "stepStats",
+          "depth": 0,
+          "type": "object[]",
+          "required": true,
+          "description": "What happened at each step, by step id."
+        },
+        {
+          "path": "stepStats[].id",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The id of the step."
+        },
+        {
+          "path": "stepStats[].entered",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many runs got to this step."
+        },
+        {
+          "path": "stepStats[].here",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many runs are waiting at this step now."
+        },
+        {
+          "path": "stepStats[].done",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many runs went past it."
+        },
+        {
+          "path": "stepStats[].failed",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many runs failed on it."
+        },
+        {
+          "path": "stepStats[].skipped",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many runs skipped it."
+        },
+        {
+          "path": "stepStats[].sent",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many emails it sent."
+        },
+        {
+          "path": "stepStats[].delivered",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many of those were delivered."
+        },
+        {
+          "path": "stepStats[].opened",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many were opened."
+        },
+        {
+          "path": "stepStats[].clicked",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many had a link clicked."
+        },
+        {
+          "path": "stepStats[].bounced",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many bounced."
+        },
+        {
+          "path": "stepStats[].complained",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many were marked as spam."
+        },
+        {
+          "path": "stepStats[].yes",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many runs took its `yes` path."
+        },
+        {
+          "path": "stepStats[].no",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many runs took its `no` path."
+        },
+        {
+          "path": "backfill",
+          "depth": 0,
+          "type": "object | null",
+          "required": true,
+          "description": "How far `automations.backfill` got the last time it entered the people who already qualified, or `null` when it never did."
+        },
+        {
+          "path": "backfill.status",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "`running` while contacts are still being looked at, `done` once all of them were.",
+          "values": [
+            "running",
+            "done"
+          ]
+        },
+        {
+          "path": "backfill.checked",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many contacts were looked at so far."
+        },
+        {
+          "path": "backfill.entered",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many of them entered the automation."
+        },
+        {
+          "path": "backfill.total",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many contacts there are to look at, as last counted."
+        },
+        {
+          "path": "backfill.startedAt",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "When it started."
+        },
+        {
+          "path": "backfill.finishedAt",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "When it ended, or `null` while it runs."
+        }
+      ],
+      "example": {
+        "curl": "curl -X POST \"$OPENSEND_API_URL/v1/automations/auto_members/backfill\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'",
+        "sdk": "await opensend.automations.backfill('auto_members')",
+        "python": "opensend.automations.backfill(\"auto_members\")",
+        "ruby": "opensend.automations.backfill(\"auto_members\")",
+        "cli": "opensend automations backfill auto_members",
+        "mcp": "{\n  \"name\": \"automations_backfill\",\n  \"arguments\": {\n    \"id\": \"auto_members\"\n  }\n}",
+        "response": "{\n  \"object\": \"automation\",\n  \"id\": \"auto_members\",\n  \"name\": \"Welcome to the newsletter\",\n  \"description\": \"Greets everyone who joins the newsletter.\",\n  \"status\": \"active\",\n  \"pausedReason\": null,\n  \"pausedDetail\": \"\",\n  \"trigger\": {\n    \"kind\": \"event\",\n    \"event\": \"contact.joined\",\n    \"audienceId\": \"aud_01\"\n  },\n  \"settings\": {\n    \"timezone\": \"UTC\",\n    \"reentry\": \"after_exit\",\n    \"reentryAfterDays\": 0,\n    \"window\": null,\n    \"exitOn\": [],\n    \"respectUnsubscribes\": true,\n    \"frequencyCap\": null,\n    \"timezoneProperty\": null\n  },\n  \"stepCount\": 1,\n  \"version\": 1,\n  \"publishedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"changed\": false,\n  \"stats\": {\n    \"entered\": 0,\n    \"active\": 0,\n    \"completed\": 0,\n    \"exited\": 0,\n    \"failed\": 0,\n    \"canceled\": 0,\n    \"sent\": 0,\n    \"lastRunAt\": null\n  },\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Welcome to the newsletter\",\n      \"html\": \"<p>Hi {{first_name}}, glad to have you.</p>\"\n    }\n  ],\n  \"problems\": [],\n  \"stepStats\": [\n    {\n      \"id\": \"welcome\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    }\n  ],\n  \"backfill\": {\n    \"status\": \"running\",\n    \"checked\": 0,\n    \"entered\": 0,\n    \"total\": 0,\n    \"startedAt\": \"2026-11-27T09:30:00.000Z\",\n    \"finishedAt\": null\n  }\n}"
       }
     }
   ],
@@ -33134,6 +44809,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/automations/auto_welcome/runs?status=waiting\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.runs.list({\n  automationId: 'auto_welcome',\n  status: 'waiting',\n})",
+        "python": "opensend.runs.list({\n    \"automationId\": \"auto_welcome\",\n    \"status\": \"waiting\",\n})",
+        "ruby": "opensend.runs.list(automationId: \"auto_welcome\", status: \"waiting\")",
         "cli": "opensend runs list auto_welcome --status waiting",
         "mcp": "{\n  \"name\": \"runs_list\",\n  \"arguments\": {\n    \"automationId\": \"auto_welcome\",\n    \"status\": \"waiting\"\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"automation_run\",\n      \"id\": \"run_02\",\n      \"automationId\": \"auto_welcome\",\n      \"version\": 1,\n      \"email\": \"alan@example.com\",\n      \"contactId\": null,\n      \"status\": \"waiting\",\n      \"stepId\": \"wait_open\",\n      \"source\": \"user.signed_up\",\n      \"test\": false,\n      \"reason\": null,\n      \"detail\": \"\",\n      \"wakeAt\": \"2026-11-28T09:30:00.000Z\",\n      \"startedAt\": \"2026-11-26T09:30:00.000Z\",\n      \"finishedAt\": null\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
@@ -33338,6 +45015,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "remove_from_audience",
             "webhook",
             "send_event",
+            "ask_ai",
+            "loop",
             "exit"
           ]
         },
@@ -33390,6 +45069,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/automations/auto_welcome/runs/run_01\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.runs.get('run_01', {\n  automationId: 'auto_welcome',\n})",
+        "python": "opensend.runs.get(\"run_01\", {\n    \"automationId\": \"auto_welcome\",\n})",
+        "ruby": "opensend.runs.get(\"run_01\", automationId: \"auto_welcome\")",
         "cli": "opensend runs get auto_welcome run_01",
         "mcp": "{\n  \"name\": \"runs_get\",\n  \"arguments\": {\n    \"automationId\": \"auto_welcome\",\n    \"id\": \"run_01\"\n  }\n}",
         "response": "{\n  \"object\": \"automation_run\",\n  \"id\": \"run_01\",\n  \"automationId\": \"auto_welcome\",\n  \"version\": 1,\n  \"email\": \"grace@example.com\",\n  \"contactId\": null,\n  \"status\": \"completed\",\n  \"stepId\": null,\n  \"source\": \"user.signed_up\",\n  \"test\": false,\n  \"reason\": null,\n  \"detail\": \"\",\n  \"wakeAt\": null,\n  \"startedAt\": \"2026-11-19T09:30:00.000Z\",\n  \"finishedAt\": \"2026-11-24T09:30:00.000Z\",\n  \"data\": {\n    \"first_name\": \"Grace\",\n    \"plan\": \"free\"\n  },\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"name\": \"Welcome to Acme\",\n      \"outcome\": \"sent\",\n      \"detail\": \"\",\n      \"emailId\": null,\n      \"at\": \"2026-11-19T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"wait_open\",\n      \"kind\": \"delay\",\n      \"name\": \"Delay\",\n      \"outcome\": \"waited\",\n      \"detail\": \"\",\n      \"emailId\": null,\n      \"at\": \"2026-11-21T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"opened\",\n      \"kind\": \"condition\",\n      \"name\": \"Opened the welcome?\",\n      \"outcome\": \"yes\",\n      \"detail\": \"\",\n      \"emailId\": null,\n      \"at\": \"2026-11-21T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"guide\",\n      \"kind\": \"send_email\",\n      \"name\": \"Getting started guide\",\n      \"outcome\": \"sent\",\n      \"detail\": \"\",\n      \"emailId\": null,\n      \"at\": \"2026-11-21T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"kind\": \"delay\",\n      \"name\": \"Delay\",\n      \"outcome\": \"waited\",\n      \"detail\": \"\",\n      \"emailId\": null,\n      \"at\": \"2026-11-24T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"invite\",\n      \"kind\": \"send_email\",\n      \"name\": \"Invite your team\",\n      \"outcome\": \"sent\",\n      \"detail\": \"\",\n      \"emailId\": null,\n      \"at\": \"2026-11-24T09:30:00.000Z\"\n    }\n  ]\n}"
@@ -33594,6 +45275,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "remove_from_audience",
             "webhook",
             "send_event",
+            "ask_ai",
+            "loop",
             "exit"
           ]
         },
@@ -33646,6 +45329,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/automations/auto_welcome/runs/run_02/cancel\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'",
         "sdk": "await opensend.runs.cancel('run_02', {\n  automationId: 'auto_welcome',\n})",
+        "python": "opensend.runs.cancel(\"run_02\", {\n    \"automationId\": \"auto_welcome\",\n})",
+        "ruby": "opensend.runs.cancel(\"run_02\", automationId: \"auto_welcome\")",
         "cli": "opensend runs cancel auto_welcome run_02 --yes",
         "mcp": "{\n  \"name\": \"runs_cancel\",\n  \"arguments\": {\n    \"automationId\": \"auto_welcome\",\n    \"id\": \"run_02\"\n  }\n}",
         "response": "{\n  \"object\": \"automation_run\",\n  \"id\": \"run_02\",\n  \"automationId\": \"auto_welcome\",\n  \"version\": 1,\n  \"email\": \"alan@example.com\",\n  \"contactId\": null,\n  \"status\": \"canceled\",\n  \"stepId\": null,\n  \"source\": \"user.signed_up\",\n  \"test\": false,\n  \"reason\": \"canceled\",\n  \"detail\": \"Cancelled by a person.\",\n  \"wakeAt\": null,\n  \"startedAt\": \"2026-11-26T09:30:00.000Z\",\n  \"finishedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"first_name\": \"Alan\",\n    \"plan\": \"pro\"\n  },\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"name\": \"Welcome to Acme\",\n      \"outcome\": \"sent\",\n      \"detail\": \"\",\n      \"emailId\": null,\n      \"at\": \"2026-11-26T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"wait_open\",\n      \"kind\": \"delay\",\n      \"name\": \"Delay\",\n      \"outcome\": \"waiting\",\n      \"detail\": \"\",\n      \"emailId\": null,\n      \"at\": \"2026-11-26T09:30:00.000Z\"\n    }\n  ]\n}"
@@ -33850,6 +45535,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "remove_from_audience",
             "webhook",
             "send_event",
+            "ask_ai",
+            "loop",
             "exit"
           ]
         },
@@ -33902,6 +45589,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/automations/auto_receipt/runs/run_03/retry\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'",
         "sdk": "await opensend.runs.retry('run_03', {\n  automationId: 'auto_receipt',\n})",
+        "python": "opensend.runs.retry(\"run_03\", {\n    \"automationId\": \"auto_receipt\",\n})",
+        "ruby": "opensend.runs.retry(\"run_03\", automationId: \"auto_receipt\")",
         "cli": "opensend runs retry auto_receipt run_03",
         "mcp": "{\n  \"name\": \"runs_retry\",\n  \"arguments\": {\n    \"automationId\": \"auto_receipt\",\n    \"id\": \"run_03\"\n  }\n}",
         "response": "{\n  \"object\": \"automation_run\",\n  \"id\": \"run_03\",\n  \"automationId\": \"auto_receipt\",\n  \"version\": 1,\n  \"email\": \"katherine@example.com\",\n  \"contactId\": null,\n  \"status\": \"waiting\",\n  \"stepId\": \"wait_review\",\n  \"source\": \"order.paid\",\n  \"test\": false,\n  \"reason\": null,\n  \"detail\": \"\",\n  \"wakeAt\": \"2026-11-30T09:30:00.000Z\",\n  \"startedAt\": \"2026-11-27T04:30:00.000Z\",\n  \"finishedAt\": null,\n  \"data\": {\n    \"order_id\": \"1038\"\n  },\n  \"steps\": [\n    {\n      \"id\": \"receipt\",\n      \"kind\": \"send_email\",\n      \"name\": \"Receipt\",\n      \"outcome\": \"failed\",\n      \"detail\": \"No value for total. Send it in the data of the event, or set it on the step.\",\n      \"emailId\": null,\n      \"at\": \"2026-11-27T04:30:00.000Z\"\n    },\n    {\n      \"id\": \"receipt\",\n      \"kind\": \"send_email\",\n      \"name\": \"Receipt\",\n      \"outcome\": \"sent\",\n      \"detail\": \"\",\n      \"emailId\": \"em_10\",\n      \"at\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"wait_review\",\n      \"kind\": \"delay\",\n      \"name\": \"Delay\",\n      \"outcome\": \"waiting\",\n      \"detail\": \"Until 2026-11-30T09:30:00.000Z.\",\n      \"emailId\": null,\n      \"at\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ]\n}"
@@ -34037,6 +45726,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/events/send\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"name\": \"order.paid\",\n  \"email\": \"ada@example.com\",\n  \"data\": {\n    \"order_id\": \"1042\",\n    \"total\": 49\n  }\n}'",
         "sdk": "await opensend.events.send({\n  name: 'order.paid',\n  email: 'ada@example.com',\n  data: {\n    order_id: '1042',\n    total: 49,\n  },\n})",
+        "python": "opensend.events.send({\n    \"name\": \"order.paid\",\n    \"email\": \"ada@example.com\",\n    \"data\": {\n        \"order_id\": \"1042\",\n        \"total\": 49,\n    },\n})",
+        "ruby": "opensend.events.send(\n  name: \"order.paid\",\n  email: \"ada@example.com\",\n  data: {\n    order_id: \"1042\",\n    total: 49,\n  },\n)",
         "cli": "opensend events send \\\n  --name order.paid \\\n  --email ada@example.com \\\n  --data '{\"order_id\":\"1042\",\"total\":49}'",
         "mcp": "{\n  \"name\": \"events_send\",\n  \"arguments\": {\n    \"name\": \"order.paid\",\n    \"email\": \"ada@example.com\",\n    \"data\": {\n      \"order_id\": \"1042\",\n      \"total\": 49\n    }\n  }\n}",
         "response": "{\n  \"object\": \"event_receipt\",\n  \"id\": \"rcp_04\",\n  \"name\": \"order.paid\",\n  \"email\": \"ada@example.com\",\n  \"contactId\": null,\n  \"data\": {\n    \"order_id\": \"1042\",\n    \"total\": 49\n  },\n  \"started\": 1,\n  \"resumed\": 0,\n  \"exited\": 0,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -34126,6 +45817,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/events\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"name\": \"trial.started\",\n  \"schema\": {\n    \"plan\": \"string\",\n    \"ends_at\": \"date\"\n  }\n}'",
         "sdk": "await opensend.events.create({\n  name: 'trial.started',\n  schema: {\n    plan: 'string',\n    ends_at: 'date',\n  },\n})",
+        "python": "opensend.events.create({\n    \"name\": \"trial.started\",\n    \"schema\": {\n        \"plan\": \"string\",\n        \"ends_at\": \"date\",\n    },\n})",
+        "ruby": "opensend.events.create(\n  name: \"trial.started\",\n  schema: {\n    plan: \"string\",\n    ends_at: \"date\",\n  },\n)",
         "cli": "opensend events create \\\n  --name trial.started \\\n  --schema '{\"plan\":\"string\",\"ends_at\":\"date\"}'",
         "mcp": "{\n  \"name\": \"events_create\",\n  \"arguments\": {\n    \"name\": \"trial.started\",\n    \"schema\": {\n      \"plan\": \"string\",\n      \"ends_at\": \"date\"\n    }\n  }\n}",
         "response": "{\n  \"object\": \"event\",\n  \"id\": \"evt_trial.started\",\n  \"name\": \"trial.started\",\n  \"schema\": {\n    \"plan\": \"string\",\n    \"ends_at\": \"date\"\n  },\n  \"received\": 0,\n  \"lastReceivedAt\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -34268,6 +45961,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/events\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.events.list()",
+        "python": "opensend.events.list()",
+        "ruby": "opensend.events.list",
         "cli": "opensend events list",
         "mcp": "{\n  \"name\": \"events_list\",\n  \"arguments\": {}\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"event\",\n      \"id\": \"evt_cart.abandoned\",\n      \"name\": \"cart.abandoned\",\n      \"schema\": null,\n      \"received\": 0,\n      \"lastReceivedAt\": null,\n      \"createdAt\": \"2026-11-15T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"event\",\n      \"id\": \"evt_customer.quiet\",\n      \"name\": \"customer.quiet\",\n      \"schema\": null,\n      \"received\": 1140,\n      \"lastReceivedAt\": \"2026-11-24T09:30:00.000Z\",\n      \"createdAt\": \"2026-10-18T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"event\",\n      \"id\": \"evt_order.paid\",\n      \"name\": \"order.paid\",\n      \"schema\": {\n        \"total\": \"number\"\n      },\n      \"received\": 5310,\n      \"lastReceivedAt\": \"2026-11-27T09:22:00.000Z\",\n      \"createdAt\": \"2026-09-08T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"event\",\n      \"id\": \"evt_user.signed_up\",\n      \"name\": \"user.signed_up\",\n      \"schema\": null,\n      \"received\": 2480,\n      \"lastReceivedAt\": \"2026-11-27T09:28:00.000Z\",\n      \"createdAt\": \"2026-08-29T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 4,\n  \"hasMore\": false\n}"
@@ -34428,6 +46123,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/events/order.paid\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.events.get('order.paid')",
+        "python": "opensend.events.get(\"order.paid\")",
+        "ruby": "opensend.events.get(\"order.paid\")",
         "cli": "opensend events get order.paid",
         "mcp": "{\n  \"name\": \"events_get\",\n  \"arguments\": {\n    \"id\": \"order.paid\"\n  }\n}",
         "response": "{\n  \"object\": \"event\",\n  \"id\": \"evt_order.paid\",\n  \"name\": \"order.paid\",\n  \"schema\": {\n    \"total\": \"number\"\n  },\n  \"received\": 5310,\n  \"lastReceivedAt\": \"2026-11-27T09:22:00.000Z\",\n  \"createdAt\": \"2026-09-08T09:30:00.000Z\",\n  \"recent\": [\n    {\n      \"object\": \"event_receipt\",\n      \"id\": \"rcp_03\",\n      \"name\": \"order.paid\",\n      \"email\": \"katherine@example.com\",\n      \"contactId\": null,\n      \"data\": {\n        \"order_id\": \"1038\"\n      },\n      \"started\": 1,\n      \"resumed\": 0,\n      \"exited\": 0,\n      \"createdAt\": \"2026-11-27T04:30:00.000Z\"\n    }\n  ]\n}"
@@ -34518,6 +46215,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X PATCH \"$OPENSEND_API_URL/v1/events/order.paid\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"schema\": {\n    \"total\": \"number\"\n  }\n}'",
         "sdk": "await opensend.events.update('order.paid', {\n  schema: {\n    total: 'number',\n  },\n})",
+        "python": "opensend.events.update(\"order.paid\", {\n    \"schema\": {\n        \"total\": \"number\",\n    },\n})",
+        "ruby": "opensend.events.update(\n  \"order.paid\",\n  schema: {\n    total: \"number\",\n  },\n)",
         "cli": "opensend events update order.paid --schema '{\"total\":\"number\"}'",
         "mcp": "{\n  \"name\": \"events_update\",\n  \"arguments\": {\n    \"id\": \"order.paid\",\n    \"schema\": {\n      \"total\": \"number\"\n    }\n  }\n}",
         "response": "{\n  \"object\": \"event\",\n  \"id\": \"evt_order.paid\",\n  \"name\": \"order.paid\",\n  \"schema\": {\n    \"total\": \"number\"\n  },\n  \"received\": 5310,\n  \"lastReceivedAt\": \"2026-11-27T09:22:00.000Z\",\n  \"createdAt\": \"2026-09-08T09:30:00.000Z\"\n}"
@@ -34561,6 +46260,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "audience",
             "template",
             "template_version",
+            "automation_version",
             "template_starter",
             "automation",
             "metrics",
@@ -34589,7 +46289,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "topic",
             "contact_property",
             "image",
-            "server"
+            "server",
+            "statistics"
           ]
         },
         {
@@ -34610,6 +46311,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/events/cart.abandoned\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.events.remove('cart.abandoned')",
+        "python": "opensend.events.remove(\"cart.abandoned\")",
+        "ruby": "opensend.events.remove(\"cart.abandoned\")",
         "cli": "opensend events remove cart.abandoned --yes",
         "mcp": "{\n  \"name\": \"events_remove\",\n  \"arguments\": {\n    \"id\": \"cart.abandoned\"\n  }\n}",
         "response": "{\n  \"object\": \"event\",\n  \"id\": \"evt_cart.abandoned\",\n  \"deleted\": true\n}"
@@ -34660,9 +46363,21 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "email.canceled",
             "automation.entered",
             "automation.finished",
-            "automation.step"
+            "automation.step",
+            "contact.created",
+            "contact.updated",
+            "contact.deleted",
+            "contact.topics.updated",
+            "topic.created",
+            "topic.updated",
+            "topic.deleted",
+            "domain.created",
+            "domain.updated",
+            "domain.deleted",
+            "suppression.added",
+            "suppression.removed"
           ],
-          "note": "Default: `[\"email.sent\",\"email.delivered\",\"email.delayed\",\"email.bounced\",\"email.opened\",\"email.clicked\",\"email.complained\",\"email.failed\",\"email.received\",\"email.scheduled\",\"email.canceled\",\"automation.entered\",\"automation.finished\",\"automation.step\"]`."
+          "note": "Default: `[\"email.sent\",\"email.delivered\",\"email.delayed\",\"email.bounced\",\"email.opened\",\"email.clicked\",\"email.complained\",\"email.failed\",\"email.received\",\"email.scheduled\",\"email.canceled\",\"automation.entered\",\"automation.finished\",\"automation.step\",\"contact.created\",\"contact.updated\",\"contact.deleted\",\"contact.topics.updated\",\"topic.created\",\"topic.updated\",\"topic.deleted\",\"domain.created\",\"domain.updated\",\"domain.deleted\",\"suppression.added\",\"suppression.removed\"]`."
         },
         {
           "path": "format",
@@ -34725,7 +46440,19 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "email.canceled",
             "automation.entered",
             "automation.finished",
-            "automation.step"
+            "automation.step",
+            "contact.created",
+            "contact.updated",
+            "contact.deleted",
+            "contact.topics.updated",
+            "topic.created",
+            "topic.updated",
+            "topic.deleted",
+            "domain.created",
+            "domain.updated",
+            "domain.deleted",
+            "suppression.added",
+            "suppression.removed"
           ]
         },
         {
@@ -34782,6 +46509,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/webhooks\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"url\": \"https://example.com/hooks/mail\",\n  \"events\": [\n    \"email.delivered\",\n    \"email.bounced\"\n  ]\n}'",
         "sdk": "await opensend.webhooks.create({\n  url: 'https://example.com/hooks/mail',\n  events: ['email.delivered', 'email.bounced'],\n})",
+        "python": "opensend.webhooks.create({\n    \"url\": \"https://example.com/hooks/mail\",\n    \"events\": [\"email.delivered\", \"email.bounced\"],\n})",
+        "ruby": "opensend.webhooks.create(\n  url: \"https://example.com/hooks/mail\",\n  events: [\"email.delivered\", \"email.bounced\"],\n)",
         "cli": "opensend webhooks create \\\n  --url https://example.com/hooks/mail \\\n  --events email.delivered,email.bounced",
         "mcp": "{\n  \"name\": \"webhooks_create\",\n  \"arguments\": {\n    \"url\": \"https://example.com/hooks/mail\",\n    \"events\": [\n      \"email.delivered\",\n      \"email.bounced\"\n    ]\n  }\n}",
         "response": "{\n  \"object\": \"webhook\",\n  \"id\": \"wh_02\",\n  \"url\": \"https://example.com/hooks/mail\",\n  \"events\": [\n    \"email.delivered\",\n    \"email.bounced\"\n  ],\n  \"status\": \"enabled\",\n  \"format\": \"native\",\n  \"lastDeliveryAt\": null,\n  \"lastStatus\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"secret\": \"whsec_08d12dfda708a7ae4540215fe3779b10\"\n}"
@@ -34909,7 +46638,19 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "email.canceled",
             "automation.entered",
             "automation.finished",
-            "automation.step"
+            "automation.step",
+            "contact.created",
+            "contact.updated",
+            "contact.deleted",
+            "contact.topics.updated",
+            "topic.created",
+            "topic.updated",
+            "topic.deleted",
+            "domain.created",
+            "domain.updated",
+            "domain.deleted",
+            "suppression.added",
+            "suppression.removed"
           ]
         },
         {
@@ -34973,9 +46714,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/webhooks\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.webhooks.list()",
+        "python": "opensend.webhooks.list()",
+        "ruby": "opensend.webhooks.list",
         "cli": "opensend webhooks list",
         "mcp": "{\n  \"name\": \"webhooks_list\",\n  \"arguments\": {}\n}",
-        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"webhook\",\n      \"id\": \"wh_01\",\n      \"url\": \"https://example.com/webhooks/mail\",\n      \"events\": [\n        \"email.sent\",\n        \"email.delivered\",\n        \"email.delayed\",\n        \"email.bounced\",\n        \"email.opened\",\n        \"email.clicked\",\n        \"email.complained\",\n        \"email.failed\",\n        \"email.received\",\n        \"email.scheduled\",\n        \"email.canceled\",\n        \"automation.entered\",\n        \"automation.finished\",\n        \"automation.step\"\n      ],\n      \"status\": \"enabled\",\n      \"format\": \"native\",\n      \"lastDeliveryAt\": \"2026-11-27T09:30:00.000Z\",\n      \"lastStatus\": 200,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
+        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"webhook\",\n      \"id\": \"wh_01\",\n      \"url\": \"https://example.com/webhooks/mail\",\n      \"events\": [\n        \"email.sent\",\n        \"email.delivered\",\n        \"email.delayed\",\n        \"email.bounced\",\n        \"email.opened\",\n        \"email.clicked\",\n        \"email.complained\",\n        \"email.failed\",\n        \"email.received\",\n        \"email.scheduled\",\n        \"email.canceled\",\n        \"automation.entered\",\n        \"automation.finished\",\n        \"automation.step\",\n        \"contact.created\",\n        \"contact.updated\",\n        \"contact.deleted\",\n        \"contact.topics.updated\",\n        \"topic.created\",\n        \"topic.updated\",\n        \"topic.deleted\",\n        \"domain.created\",\n        \"domain.updated\",\n        \"domain.deleted\",\n        \"suppression.added\",\n        \"suppression.removed\"\n      ],\n      \"status\": \"enabled\",\n      \"format\": \"native\",\n      \"lastDeliveryAt\": \"2026-11-27T09:30:00.000Z\",\n      \"lastStatus\": 200,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
       }
     },
     {
@@ -35029,7 +46772,19 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "email.canceled",
             "automation.entered",
             "automation.finished",
-            "automation.step"
+            "automation.step",
+            "contact.created",
+            "contact.updated",
+            "contact.deleted",
+            "contact.topics.updated",
+            "topic.created",
+            "topic.updated",
+            "topic.deleted",
+            "domain.created",
+            "domain.updated",
+            "domain.deleted",
+            "suppression.added",
+            "suppression.removed"
           ]
         },
         {
@@ -35097,7 +46852,19 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "email.canceled",
             "automation.entered",
             "automation.finished",
-            "automation.step"
+            "automation.step",
+            "contact.created",
+            "contact.updated",
+            "contact.deleted",
+            "contact.topics.updated",
+            "topic.created",
+            "topic.updated",
+            "topic.deleted",
+            "domain.created",
+            "domain.updated",
+            "domain.deleted",
+            "suppression.added",
+            "suppression.removed"
           ]
         },
         {
@@ -35147,9 +46914,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X PATCH \"$OPENSEND_API_URL/v1/webhooks/wh_01\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"status\": \"disabled\"\n}'",
         "sdk": "await opensend.webhooks.update('wh_01', {\n  status: 'disabled',\n})",
+        "python": "opensend.webhooks.update(\"wh_01\", {\n    \"status\": \"disabled\",\n})",
+        "ruby": "opensend.webhooks.update(\"wh_01\", status: \"disabled\")",
         "cli": "opensend webhooks update wh_01 --status disabled",
         "mcp": "{\n  \"name\": \"webhooks_update\",\n  \"arguments\": {\n    \"id\": \"wh_01\",\n    \"status\": \"disabled\"\n  }\n}",
-        "response": "{\n  \"object\": \"webhook\",\n  \"id\": \"wh_01\",\n  \"url\": \"https://example.com/webhooks/mail\",\n  \"events\": [\n    \"email.sent\",\n    \"email.delivered\",\n    \"email.delayed\",\n    \"email.bounced\",\n    \"email.opened\",\n    \"email.clicked\",\n    \"email.complained\",\n    \"email.failed\",\n    \"email.received\",\n    \"email.scheduled\",\n    \"email.canceled\",\n    \"automation.entered\",\n    \"automation.finished\",\n    \"automation.step\"\n  ],\n  \"status\": \"disabled\",\n  \"format\": \"native\",\n  \"lastDeliveryAt\": \"2026-11-27T09:30:00.000Z\",\n  \"lastStatus\": 200,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"webhook\",\n  \"id\": \"wh_01\",\n  \"url\": \"https://example.com/webhooks/mail\",\n  \"events\": [\n    \"email.sent\",\n    \"email.delivered\",\n    \"email.delayed\",\n    \"email.bounced\",\n    \"email.opened\",\n    \"email.clicked\",\n    \"email.complained\",\n    \"email.failed\",\n    \"email.received\",\n    \"email.scheduled\",\n    \"email.canceled\",\n    \"automation.entered\",\n    \"automation.finished\",\n    \"automation.step\",\n    \"contact.created\",\n    \"contact.updated\",\n    \"contact.deleted\",\n    \"contact.topics.updated\",\n    \"topic.created\",\n    \"topic.updated\",\n    \"topic.deleted\",\n    \"domain.created\",\n    \"domain.updated\",\n    \"domain.deleted\",\n    \"suppression.added\",\n    \"suppression.removed\"\n  ],\n  \"status\": \"disabled\",\n  \"format\": \"native\",\n  \"lastDeliveryAt\": \"2026-11-27T09:30:00.000Z\",\n  \"lastStatus\": 200,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -35190,6 +46959,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "audience",
             "template",
             "template_version",
+            "automation_version",
             "template_starter",
             "automation",
             "metrics",
@@ -35218,7 +46988,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "topic",
             "contact_property",
             "image",
-            "server"
+            "server",
+            "statistics"
           ]
         },
         {
@@ -35239,6 +47010,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/webhooks/wh_01\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.webhooks.remove('wh_01')",
+        "python": "opensend.webhooks.remove(\"wh_01\")",
+        "ruby": "opensend.webhooks.remove(\"wh_01\")",
         "cli": "opensend webhooks remove wh_01 --yes",
         "mcp": "{\n  \"name\": \"webhooks_remove\",\n  \"arguments\": {\n    \"id\": \"wh_01\"\n  }\n}",
         "response": "{\n  \"object\": \"webhook\",\n  \"id\": \"wh_01\",\n  \"deleted\": true\n}"
@@ -35257,7 +47030,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "webhooks",
-      "description": "Posts one signed sample event to an endpoint and answers with what the endpoint said.",
+      "description": "Posts one signed sample of the first event an endpoint asked for, with the data that event carries, and answers with what the endpoint said.",
       "input": [
         {
           "path": "id",
@@ -35310,7 +47083,19 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "email.canceled",
             "automation.entered",
             "automation.finished",
-            "automation.step"
+            "automation.step",
+            "contact.created",
+            "contact.updated",
+            "contact.deleted",
+            "contact.topics.updated",
+            "topic.created",
+            "topic.updated",
+            "topic.deleted",
+            "domain.created",
+            "domain.updated",
+            "domain.deleted",
+            "suppression.added",
+            "suppression.removed"
           ]
         },
         {
@@ -35364,9 +47149,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/webhooks/wh_01/test\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'",
         "sdk": "await opensend.webhooks.test('wh_01')",
+        "python": "opensend.webhooks.test(\"wh_01\")",
+        "ruby": "opensend.webhooks.test(\"wh_01\")",
         "cli": "opensend webhooks test wh_01",
         "mcp": "{\n  \"name\": \"webhooks_test\",\n  \"arguments\": {\n    \"id\": \"wh_01\"\n  }\n}",
-        "response": "{\n  \"object\": \"webhook_delivery\",\n  \"id\": \"evt_04:wh_01\",\n  \"webhookId\": \"wh_01\",\n  \"type\": \"email.sent\",\n  \"state\": \"delivered\",\n  \"status\": 200,\n  \"attempts\": 1,\n  \"error\": \"\",\n  \"nextAttemptAt\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"webhook_delivery\",\n  \"id\": \"evt_07:wh_01\",\n  \"webhookId\": \"wh_01\",\n  \"type\": \"email.sent\",\n  \"state\": \"delivered\",\n  \"status\": 200,\n  \"attempts\": 1,\n  \"error\": \"\",\n  \"nextAttemptAt\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -35488,7 +47275,19 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "email.canceled",
             "automation.entered",
             "automation.finished",
-            "automation.step"
+            "automation.step",
+            "contact.created",
+            "contact.updated",
+            "contact.deleted",
+            "contact.topics.updated",
+            "topic.created",
+            "topic.updated",
+            "topic.deleted",
+            "domain.created",
+            "domain.updated",
+            "domain.deleted",
+            "suppression.added",
+            "suppression.removed"
           ]
         },
         {
@@ -35556,9 +47355,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/webhooks/wh_01/deliveries\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.webhooks.deliveries('wh_01')",
+        "python": "opensend.webhooks.deliveries(\"wh_01\")",
+        "ruby": "opensend.webhooks.deliveries(\"wh_01\")",
         "cli": "opensend webhooks deliveries wh_01",
         "mcp": "{\n  \"name\": \"webhooks_deliveries\",\n  \"arguments\": {\n    \"id\": \"wh_01\"\n  }\n}",
-        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"webhook_delivery\",\n      \"id\": \"evt_03:wh_01\",\n      \"webhookId\": \"wh_01\",\n      \"type\": \"email.received\",\n      \"state\": \"delivered\",\n      \"status\": 200,\n      \"attempts\": 1,\n      \"error\": \"\",\n      \"nextAttemptAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"webhook_delivery\",\n      \"id\": \"evt_02:wh_01\",\n      \"webhookId\": \"wh_01\",\n      \"type\": \"email.scheduled\",\n      \"state\": \"delivered\",\n      \"status\": 200,\n      \"attempts\": 1,\n      \"error\": \"\",\n      \"nextAttemptAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"webhook_delivery\",\n      \"id\": \"evt_01:wh_01\",\n      \"webhookId\": \"wh_01\",\n      \"type\": \"email.sent\",\n      \"state\": \"delivered\",\n      \"status\": 200,\n      \"attempts\": 1,\n      \"error\": \"\",\n      \"nextAttemptAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 3,\n  \"hasMore\": false\n}"
+        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"webhook_delivery\",\n      \"id\": \"evt_06:wh_01\",\n      \"webhookId\": \"wh_01\",\n      \"type\": \"email.received\",\n      \"state\": \"delivered\",\n      \"status\": 200,\n      \"attempts\": 1,\n      \"error\": \"\",\n      \"nextAttemptAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"webhook_delivery\",\n      \"id\": \"evt_05:wh_01\",\n      \"webhookId\": \"wh_01\",\n      \"type\": \"email.scheduled\",\n      \"state\": \"delivered\",\n      \"status\": 200,\n      \"attempts\": 1,\n      \"error\": \"\",\n      \"nextAttemptAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"webhook_delivery\",\n      \"id\": \"evt_04:wh_01\",\n      \"webhookId\": \"wh_01\",\n      \"type\": \"contact.created\",\n      \"state\": \"delivered\",\n      \"status\": 200,\n      \"attempts\": 1,\n      \"error\": \"\",\n      \"nextAttemptAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"webhook_delivery\",\n      \"id\": \"evt_03:wh_01\",\n      \"webhookId\": \"wh_01\",\n      \"type\": \"contact.created\",\n      \"state\": \"delivered\",\n      \"status\": 200,\n      \"attempts\": 1,\n      \"error\": \"\",\n      \"nextAttemptAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"webhook_delivery\",\n      \"id\": \"evt_02:wh_01\",\n      \"webhookId\": \"wh_01\",\n      \"type\": \"topic.created\",\n      \"state\": \"delivered\",\n      \"status\": 200,\n      \"attempts\": 1,\n      \"error\": \"\",\n      \"nextAttemptAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"webhook_delivery\",\n      \"id\": \"evt_01:wh_01\",\n      \"webhookId\": \"wh_01\",\n      \"type\": \"email.sent\",\n      \"state\": \"delivered\",\n      \"status\": 200,\n      \"attempts\": 1,\n      \"error\": \"\",\n      \"nextAttemptAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 6,\n  \"hasMore\": false\n}"
       }
     }
   ],
@@ -35845,9 +47646,328 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/metrics?range=week\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.metrics.get({\n  range: 'week',\n})",
+        "python": "opensend.metrics.get({\n    \"range\": \"week\",\n})",
+        "ruby": "opensend.metrics.get(range: \"week\")",
         "cli": "opensend metrics get --range week",
         "mcp": "{\n  \"name\": \"metrics_get\",\n  \"arguments\": {\n    \"range\": \"week\"\n  }\n}",
         "response": "{\n  \"object\": \"metrics\",\n  \"from\": \"2026-11-21T00:00:00.000Z\",\n  \"to\": \"2026-11-27T09:30:00.000Z\",\n  \"totals\": {\n    \"sent\": 9913,\n    \"delivered\": 9787,\n    \"opened\": 4708,\n    \"clicked\": 1496,\n    \"bounced\": 126,\n    \"complained\": 7\n  },\n  \"rates\": {\n    \"delivered\": 0.9873,\n    \"opened\": 0.481,\n    \"clicked\": 0.1529,\n    \"bounced\": 0.0127,\n    \"complained\": 0.0007\n  },\n  \"days\": [\n    {\n      \"sent\": 1449,\n      \"delivered\": 1430,\n      \"opened\": 688,\n      \"clicked\": 219,\n      \"bounced\": 19,\n      \"complained\": 1,\n      \"day\": \"2026-11-21\"\n    },\n    {\n      \"sent\": 1335,\n      \"delivered\": 1318,\n      \"opened\": 634,\n      \"clicked\": 201,\n      \"bounced\": 17,\n      \"complained\": 1,\n      \"day\": \"2026-11-22\"\n    },\n    {\n      \"sent\": 1463,\n      \"delivered\": 1444,\n      \"opened\": 694,\n      \"clicked\": 221,\n      \"bounced\": 19,\n      \"complained\": 1,\n      \"day\": \"2026-11-23\"\n    },\n    {\n      \"sent\": 1391,\n      \"delivered\": 1374,\n      \"opened\": 661,\n      \"clicked\": 210,\n      \"bounced\": 17,\n      \"complained\": 1,\n      \"day\": \"2026-11-24\"\n    },\n    {\n      \"sent\": 1492,\n      \"delivered\": 1473,\n      \"opened\": 709,\n      \"clicked\": 225,\n      \"bounced\": 19,\n      \"complained\": 1,\n      \"day\": \"2026-11-25\"\n    },\n    {\n      \"sent\": 1363,\n      \"delivered\": 1346,\n      \"opened\": 648,\n      \"clicked\": 206,\n      \"bounced\": 17,\n      \"complained\": 1,\n      \"day\": \"2026-11-26\"\n    },\n    {\n      \"sent\": 1420,\n      \"delivered\": 1402,\n      \"opened\": 674,\n      \"clicked\": 214,\n      \"bounced\": 18,\n      \"complained\": 1,\n      \"day\": \"2026-11-27\"\n    }\n  ],\n  \"domains\": [\n    {\n      \"sent\": 7330,\n      \"delivered\": 7271,\n      \"opened\": 3708,\n      \"clicked\": 1236,\n      \"bounced\": 59,\n      \"complained\": 0,\n      \"domain\": \"mail.example.com\"\n    },\n    {\n      \"sent\": 2304,\n      \"delivered\": 2237,\n      \"opened\": 827,\n      \"clicked\": 201,\n      \"bounced\": 67,\n      \"complained\": 7,\n      \"domain\": \"news.example.com\"\n    },\n    {\n      \"sent\": 279,\n      \"delivered\": 279,\n      \"opened\": 173,\n      \"clicked\": 59,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"domain\": \"example.org\"\n    }\n  ]\n}"
+      }
+    },
+    {
+      "name": "metrics.inspect",
+      "call": "inspect",
+      "title": "Retrieve platform statistics",
+      "verb": "GET",
+      "path": "/v1/metrics/statistics",
+      "scope": "metrics:read",
+      "effect": "read",
+      "tool": "metrics_inspect",
+      "command": "opensend metrics inspect",
+      "sdk": true,
+      "signedIn": false,
+      "namespace": "metrics",
+      "description": "What the sending platform measured for a period: how many emails it accepted and where each of their recipients stands, as totals and as a series, with the kinds of email, the senders and the suppression list. The metrics count the events of your emails as they reach the API, and these statistics are what the sending platform measured itself.",
+      "input": [
+        {
+          "path": "range",
+          "depth": 0,
+          "type": "string",
+          "required": false,
+          "description": "The period to look at: `today`, `week`, `month`, `year`, `all` or `custom`, in whole days in UTC. Without it you get the last month. `all` is the last year, the longest period the platform answers.",
+          "values": [
+            "today",
+            "week",
+            "month",
+            "year",
+            "all",
+            "custom"
+          ]
+        },
+        {
+          "path": "from",
+          "depth": 0,
+          "type": "string",
+          "required": false,
+          "description": "The first day of a `custom` period, as a date such as `2026-11-01`."
+        },
+        {
+          "path": "to",
+          "depth": 0,
+          "type": "string",
+          "required": false,
+          "description": "The last day of a `custom` period, as a date such as `2026-11-30`."
+        },
+        {
+          "path": "grain",
+          "depth": 0,
+          "type": "string",
+          "required": false,
+          "description": "How long each point of the series is: `minute`, `hour` or `day`. Without it you get `day`. `minute` takes a period of one day, and `hour` one of 60 days at most.",
+          "values": [
+            "minute",
+            "hour",
+            "day"
+          ]
+        },
+        {
+          "path": "sender",
+          "depth": 0,
+          "type": "string",
+          "required": false,
+          "description": "Only the emails sent from this address.",
+          "note": "Up to 254 characters."
+        },
+        {
+          "path": "recipient",
+          "depth": 0,
+          "type": "string",
+          "required": false,
+          "description": "Only the emails sent to this address, and of their recipients only this one.",
+          "note": "Up to 254 characters."
+        },
+        {
+          "path": "tag",
+          "depth": 0,
+          "type": "string",
+          "required": false,
+          "description": "Only the emails that carry this tag: its name, such as `campaign`, or its name and value, such as `campaign:welcome`.",
+          "note": "Up to 330 characters."
+        }
+      ],
+      "output": [
+        {
+          "path": "object",
+          "depth": 0,
+          "type": "\"statistics\"",
+          "required": true,
+          "description": "Always `statistics`."
+        },
+        {
+          "path": "connected",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether the sending platform can be asked about this workspace. It is false while sending is not connected, and on a server whose workspaces share one platform workspace, and then every figure is zero and every list is empty."
+        },
+        {
+          "path": "from",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The start of the period: midnight UTC of its first day."
+        },
+        {
+          "path": "to",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The end of the period: midnight UTC after its last day."
+        },
+        {
+          "path": "grain",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "How long each point of `series` is: `minute`, `hour` or `day`.",
+          "values": [
+            "minute",
+            "hour",
+            "day"
+          ]
+        },
+        {
+          "path": "totals",
+          "depth": 0,
+          "type": "object",
+          "required": true,
+          "description": "What the platform measured over the whole period. Each recipient is counted once, by where it stands now."
+        },
+        {
+          "path": "totals.sent",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many emails the sending platform accepted in the period. Test emails never reach it, so none of them is here."
+        },
+        {
+          "path": "totals.recipients",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many recipients those emails had, counting every address in `to`, `cc` and `bcc`. One the platform held back because it was on the suppression list is counted here and in nothing below."
+        },
+        {
+          "path": "totals.delivered",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many recipients the receiving mail server took."
+        },
+        {
+          "path": "totals.bounced",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many recipients the receiving mail server refused for good."
+        },
+        {
+          "path": "totals.complained",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many recipients marked the email as spam."
+        },
+        {
+          "path": "totals.failed",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many recipients the platform could not send to at all."
+        },
+        {
+          "path": "totals.uncertain",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many recipients the platform cannot say were reached, because the sending stopped part of the way."
+        },
+        {
+          "path": "totals.pending",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many recipients have no answer yet, the ones of scheduled emails included."
+        },
+        {
+          "path": "series",
+          "depth": 0,
+          "type": "object[]",
+          "required": true,
+          "description": "One point for each minute, hour or day of the period, oldest first, the empty ones included. A point counts the emails accepted in it and what has become of their recipients since."
+        },
+        {
+          "path": "series[].start",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "When this minute, hour or day starts."
+        },
+        {
+          "path": "series[].sent",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many emails the platform accepted in it."
+        },
+        {
+          "path": "series[].delivered",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many recipients of those emails were delivered to."
+        },
+        {
+          "path": "series[].bounced",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many recipients of those emails bounced."
+        },
+        {
+          "path": "series[].complained",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many recipients of those emails marked them as spam."
+        },
+        {
+          "path": "series[].failed",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many recipients of those emails could not be sent to at all."
+        },
+        {
+          "path": "kinds",
+          "depth": 0,
+          "type": "object[]",
+          "required": true,
+          "description": "The emails of each kind, the most first."
+        },
+        {
+          "path": "kinds[].kind",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The kind of email: `marketing` for broadcasts and the automation emails that count as marketing, `transactional` for the rest.",
+          "values": [
+            "transactional",
+            "marketing"
+          ]
+        },
+        {
+          "path": "kinds[].sent",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many emails of this kind the platform accepted."
+        },
+        {
+          "path": "senders",
+          "depth": 0,
+          "type": "object[]",
+          "required": true,
+          "description": "The addresses that sent the most emails, the most first."
+        },
+        {
+          "path": "senders[].address",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The address the emails were sent from."
+        },
+        {
+          "path": "senders[].sent",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many emails were sent from it."
+        },
+        {
+          "path": "suppressed",
+          "depth": 0,
+          "type": "object[]",
+          "required": true,
+          "description": "The addresses on the suppression list now, by reason, whatever the period. Empty while `sender`, `recipient` or `tag` is given, because the list is not kept by those."
+        },
+        {
+          "path": "suppressed[].reason",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "Why the addresses are on the list: `bounce`, `complaint` or `manual`.",
+          "values": [
+            "bounce",
+            "complaint",
+            "manual"
+          ]
+        },
+        {
+          "path": "suppressed[].addresses",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many addresses are on the list for this reason."
+        }
+      ],
+      "example": {
+        "curl": "curl \"$OPENSEND_API_URL/v1/metrics/statistics?range=week&grain=day\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
+        "sdk": "await opensend.metrics.inspect({\n  range: 'week',\n  grain: 'day',\n})",
+        "python": "opensend.metrics.inspect({\n    \"range\": \"week\",\n    \"grain\": \"day\",\n})",
+        "ruby": "opensend.metrics.inspect_(range: \"week\", grain: \"day\")",
+        "cli": "opensend metrics inspect --range week --grain day",
+        "mcp": "{\n  \"name\": \"metrics_inspect\",\n  \"arguments\": {\n    \"range\": \"week\",\n    \"grain\": \"day\"\n  }\n}",
+        "response": "{\n  \"object\": \"statistics\",\n  \"connected\": true,\n  \"from\": \"2026-11-21T00:00:00.000Z\",\n  \"to\": \"2026-11-28T00:00:00.000Z\",\n  \"grain\": \"day\",\n  \"totals\": {\n    \"sent\": 1,\n    \"recipients\": 1,\n    \"delivered\": 0,\n    \"bounced\": 0,\n    \"complained\": 0,\n    \"failed\": 0,\n    \"uncertain\": 0,\n    \"pending\": 1\n  },\n  \"series\": [\n    {\n      \"start\": \"2026-11-21T00:00:00.000Z\",\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"failed\": 0\n    },\n    {\n      \"start\": \"2026-11-22T00:00:00.000Z\",\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"failed\": 0\n    },\n    {\n      \"start\": \"2026-11-23T00:00:00.000Z\",\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"failed\": 0\n    },\n    {\n      \"start\": \"2026-11-24T00:00:00.000Z\",\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"failed\": 0\n    },\n    {\n      \"start\": \"2026-11-25T00:00:00.000Z\",\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"failed\": 0\n    },\n    {\n      \"start\": \"2026-11-26T00:00:00.000Z\",\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"failed\": 0\n    },\n    {\n      \"start\": \"2026-11-27T00:00:00.000Z\",\n      \"sent\": 1,\n      \"delivered\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"failed\": 0\n    }\n  ],\n  \"kinds\": [\n    {\n      \"kind\": \"transactional\",\n      \"sent\": 1\n    }\n  ],\n  \"senders\": [\n    {\n      \"address\": \"hello@mail.example.com\",\n      \"sent\": 1\n    }\n  ],\n  \"suppressed\": [\n    {\n      \"reason\": \"bounce\",\n      \"addresses\": 1\n    },\n    {\n      \"reason\": \"complaint\",\n      \"addresses\": 1\n    }\n  ]\n}"
       }
     }
   ],
@@ -36170,6 +48290,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/logs?outcome=client_error\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.logs.list({\n  outcome: 'client_error',\n})",
+        "python": "opensend.logs.list({\n    \"outcome\": \"client_error\",\n})",
+        "ruby": "opensend.logs.list(outcome: \"client_error\")",
         "cli": "opensend logs list --outcome client_error",
         "mcp": "{\n  \"name\": \"logs_list\",\n  \"arguments\": {\n    \"outcome\": \"client_error\"\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"log\",\n      \"id\": \"log_07\",\n      \"method\": \"POST\",\n      \"path\": \"/emails\",\n      \"status\": 422,\n      \"outcome\": \"client_error\",\n      \"durationMs\": 9,\n      \"keyId\": \"key_01\",\n      \"mode\": \"live\",\n      \"userAgent\": \"curl/8.7.1\",\n      \"requestId\": \"req_07\",\n      \"error\": {\n        \"type\": \"validation_error\",\n        \"code\": \"email_domain_missing\",\n        \"message\": \"The from address must be on a domain this workspace has added and verified.\"\n      },\n      \"resource\": null,\n      \"tool\": null,\n      \"createdAt\": \"2026-11-27T09:28:00.000Z\"\n    },\n    {\n      \"object\": \"log\",\n      \"id\": \"log_05\",\n      \"method\": \"POST\",\n      \"path\": \"/emails\",\n      \"status\": 422,\n      \"outcome\": \"client_error\",\n      \"durationMs\": 17,\n      \"keyId\": \"key_01\",\n      \"mode\": \"live\",\n      \"userAgent\": \"curl/8.7.1\",\n      \"requestId\": \"req_05\",\n      \"error\": {\n        \"type\": \"validation_error\",\n        \"code\": \"email_domain_missing\",\n        \"message\": \"The from address must be on a domain this workspace has added and verified.\"\n      },\n      \"resource\": null,\n      \"tool\": null,\n      \"createdAt\": \"2026-11-27T09:23:00.000Z\"\n    },\n    {\n      \"object\": \"log\",\n      \"id\": \"log_04\",\n      \"method\": \"DELETE\",\n      \"path\": \"/api-keys/key_09\",\n      \"status\": 404,\n      \"outcome\": \"client_error\",\n      \"durationMs\": 21,\n      \"keyId\": \"key_01\",\n      \"mode\": \"live\",\n      \"userAgent\": \"curl/8.7.1\",\n      \"requestId\": \"req_04\",\n      \"error\": {\n        \"type\": \"not_found_error\",\n        \"code\": \"not_found\",\n        \"message\": \"There is no api_key with the id key_09.\"\n      },\n      \"resource\": null,\n      \"tool\": null,\n      \"createdAt\": \"2026-11-27T09:21:00.000Z\"\n    }\n  ],\n  \"total\": 3,\n  \"hasMore\": false\n}"
@@ -36359,6 +48481,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/logs/log_07\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.logs.get('log_07')",
+        "python": "opensend.logs.get(\"log_07\")",
+        "ruby": "opensend.logs.get(\"log_07\")",
         "cli": "opensend logs get log_07",
         "mcp": "{\n  \"name\": \"logs_get\",\n  \"arguments\": {\n    \"id\": \"log_07\"\n  }\n}",
         "response": "{\n  \"object\": \"log\",\n  \"id\": \"log_07\",\n  \"method\": \"POST\",\n  \"path\": \"/emails\",\n  \"status\": 422,\n  \"outcome\": \"client_error\",\n  \"durationMs\": 9,\n  \"keyId\": \"key_01\",\n  \"mode\": \"live\",\n  \"userAgent\": \"curl/8.7.1\",\n  \"requestId\": \"req_07\",\n  \"error\": {\n    \"type\": \"validation_error\",\n    \"code\": \"email_domain_missing\",\n    \"message\": \"The from address must be on a domain this workspace has added and verified.\"\n  },\n  \"resource\": null,\n  \"tool\": null,\n  \"createdAt\": \"2026-11-27T09:28:00.000Z\"\n}"
@@ -36510,6 +48634,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/api-keys\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"name\": \"Marketing site\",\n  \"access\": \"sending\"\n}'",
         "sdk": "await opensend.apiKeys.create({\n  name: 'Marketing site',\n  access: 'sending',\n})",
+        "python": "opensend.api_keys.create({\n    \"name\": \"Marketing site\",\n    \"access\": \"sending\",\n})",
+        "ruby": "opensend.api_keys.create(name: \"Marketing site\", access: \"sending\")",
         "cli": "opensend api-keys create --name 'Marketing site' --access sending",
         "mcp": "{\n  \"name\": \"api_keys_create\",\n  \"arguments\": {\n    \"name\": \"Marketing site\",\n    \"access\": \"sending\"\n  }\n}",
         "response": "{\n  \"object\": \"api_key\",\n  \"id\": \"key_05\",\n  \"name\": \"Marketing site\",\n  \"access\": \"sending\",\n  \"mode\": \"live\",\n  \"preview\": \"os_...9b10\",\n  \"domainId\": null,\n  \"domain\": null,\n  \"lastUsedAt\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"token\": \"os_08d12dfda708a7ae4540215fe3779b10\"\n}"
@@ -36648,6 +48774,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/api-keys/enroll\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"name\": \"Billing service\",\n  \"token\": \"re_full_access_sample_key\"\n}'",
         "sdk": "await opensend.apiKeys.enroll({\n  name: 'Billing service',\n  token: 're_full_access_sample_key',\n})",
+        "python": "opensend.api_keys.enroll({\n    \"name\": \"Billing service\",\n    \"token\": \"re_full_access_sample_key\",\n})",
+        "ruby": "opensend.api_keys.enroll(\n  name: \"Billing service\",\n  token: \"re_full_access_sample_key\",\n)",
         "cli": "opensend api-keys enroll \\\n  --name 'Billing service' \\\n  --token re_full_access_sample_key",
         "mcp": "{\n  \"name\": \"api_keys_enroll\",\n  \"arguments\": {\n    \"name\": \"Billing service\",\n    \"token\": \"re_full_access_sample_key\"\n  }\n}",
         "response": "{\n  \"object\": \"api_key\",\n  \"id\": \"key_05\",\n  \"name\": \"Billing service\",\n  \"access\": \"full\",\n  \"mode\": \"live\",\n  \"preview\": \"re_..._key\",\n  \"domainId\": null,\n  \"domain\": null,\n  \"lastUsedAt\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -36841,6 +48969,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/api-keys?access=full\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.apiKeys.list({\n  access: 'full',\n})",
+        "python": "opensend.api_keys.list({\n    \"access\": \"full\",\n})",
+        "ruby": "opensend.api_keys.list(access: \"full\")",
         "cli": "opensend api-keys list --access full",
         "mcp": "{\n  \"name\": \"api_keys_list\",\n  \"arguments\": {\n    \"access\": \"full\"\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"api_key\",\n      \"id\": \"key_04\",\n      \"name\": \"Backend\",\n      \"access\": \"full\",\n      \"mode\": \"live\",\n      \"preview\": \"os_...cd88\",\n      \"domainId\": null,\n      \"domain\": null,\n      \"lastUsedAt\": \"2026-11-27T09:30:00.000Z\",\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"api_key\",\n      \"id\": \"key_01\",\n      \"name\": \"Production server\",\n      \"access\": \"full\",\n      \"mode\": \"live\",\n      \"preview\": \"os_...45a1\",\n      \"domainId\": null,\n      \"domain\": null,\n      \"lastUsedAt\": \"2026-11-27T09:28:00.000Z\",\n      \"createdAt\": \"2026-11-13T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 2,\n  \"hasMore\": false\n}"
@@ -36884,6 +49014,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "audience",
             "template",
             "template_version",
+            "automation_version",
             "template_starter",
             "automation",
             "metrics",
@@ -36912,7 +49043,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "topic",
             "contact_property",
             "image",
-            "server"
+            "server",
+            "statistics"
           ]
         },
         {
@@ -36933,6 +49065,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/api-keys/key_03\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.apiKeys.remove('key_03')",
+        "python": "opensend.api_keys.remove(\"key_03\")",
+        "ruby": "opensend.api_keys.remove(\"key_03\")",
         "cli": "opensend api-keys remove key_03 --yes",
         "mcp": "{\n  \"name\": \"api_keys_remove\",\n  \"arguments\": {\n    \"id\": \"key_03\"\n  }\n}",
         "response": "{\n  \"object\": \"api_key\",\n  \"id\": \"key_03\",\n  \"deleted\": true\n}"
@@ -37051,6 +49185,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/imports/inspect\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"apiKey\": \"re_full_access_sample_key\"\n}'",
         "sdk": "await opensend.imports.inspect({\n  apiKey: 're_full_access_sample_key',\n})",
+        "python": "opensend.imports.inspect({\n    \"apiKey\": \"re_full_access_sample_key\",\n})",
+        "ruby": "opensend.imports.inspect_(apiKey: \"re_full_access_sample_key\")",
         "cli": "opensend imports inspect --api-key re_full_access_sample_key",
         "mcp": "{\n  \"name\": \"imports_inspect\",\n  \"arguments\": {\n    \"apiKey\": \"re_full_access_sample_key\"\n  }\n}",
         "response": "{\n  \"object\": \"import_inventory\",\n  \"source\": \"resend\",\n  \"resources\": [\n    {\n      \"resource\": \"domains\",\n      \"count\": 3,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"They arrive waiting for their DNS records, which are different here.\"\n    },\n    {\n      \"resource\": \"suppressions\",\n      \"count\": 3,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"\"\n    },\n    {\n      \"resource\": \"audiences\",\n      \"count\": 2,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"Each segment becomes an audience with the same name.\"\n    },\n    {\n      \"resource\": \"contacts\",\n      \"count\": 5,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"Each person comes over once, with their address, their names and whether they are subscribed, and joins the audience of every segment they are in.\"\n    },\n    {\n      \"resource\": \"templates\",\n      \"count\": 2,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"They keep their alias, and the published ones arrive published.\"\n    },\n    {\n      \"resource\": \"broadcasts\",\n      \"count\": 2,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"Only the drafts. Broadcasts that were sent or are queued stay at Resend.\"\n    },\n    {\n      \"resource\": \"webhooks\",\n      \"count\": 2,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"Each endpoint keeps the signing secret it has, so the code that checks it does not change.\"\n    },\n    {\n      \"resource\": \"api_keys\",\n      \"count\": 2,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"Only their names. A key cannot be read from Resend, so enroll the ones your programs hold.\"\n    },\n    {\n      \"resource\": \"topics\",\n      \"count\": 1,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"The topics, then what each contact chose. That part takes one request for each contact, about four a second.\"\n    },\n    {\n      \"resource\": \"contact_properties\",\n      \"count\": 1,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"The properties with their types and fallbacks, then what each contact holds. That part takes one request for each contact, about four a second.\"\n    },\n    {\n      \"resource\": \"automations\",\n      \"count\": 1,\n      \"more\": false,\n      \"importable\": false,\n      \"note\": \"Automations are not brought over yet. Build them again here: nothing of theirs runs twice.\"\n    },\n    {\n      \"resource\": \"events\",\n      \"count\": 1,\n      \"more\": false,\n      \"importable\": false,\n      \"note\": \"Events are not brought over yet. Define them again here when you build the automations.\"\n    }\n  ]\n}"
@@ -37293,6 +49429,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/imports\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"apiKey\": \"re_full_access_sample_key\",\n  \"resources\": [\n    \"templates\"\n  ]\n}'",
         "sdk": "await opensend.imports.create({\n  apiKey: 're_full_access_sample_key',\n  resources: ['templates'],\n})",
+        "python": "opensend.imports.create({\n    \"apiKey\": \"re_full_access_sample_key\",\n    \"resources\": [\"templates\"],\n})",
+        "ruby": "opensend.imports.create(\n  apiKey: \"re_full_access_sample_key\",\n  resources: [\"templates\"],\n)",
         "cli": "opensend imports create \\\n  --api-key re_full_access_sample_key \\\n  --resources templates",
         "mcp": "{\n  \"name\": \"imports_create\",\n  \"arguments\": {\n    \"apiKey\": \"re_full_access_sample_key\",\n    \"resources\": [\n      \"templates\"\n    ]\n  }\n}",
         "response": "{\n  \"object\": \"import\",\n  \"id\": \"imp_01\",\n  \"source\": \"resend\",\n  \"status\": \"queued\",\n  \"resources\": [\n    \"templates\"\n  ],\n  \"step\": null,\n  \"report\": [\n    {\n      \"resource\": \"templates\",\n      \"found\": 0,\n      \"created\": 0,\n      \"reused\": 0,\n      \"skipped\": 0,\n      \"notes\": []\n    }\n  ],\n  \"error\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"finishedAt\": null\n}"
@@ -37505,6 +49643,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/imports/imp_01\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.imports.get('imp_01')",
+        "python": "opensend.imports.get(\"imp_01\")",
+        "ruby": "opensend.imports.get(\"imp_01\")",
         "cli": "opensend imports get imp_01",
         "mcp": "{\n  \"name\": \"imports_get\",\n  \"arguments\": {\n    \"id\": \"imp_01\"\n  }\n}",
         "response": "{\n  \"object\": \"import\",\n  \"id\": \"imp_01\",\n  \"source\": \"resend\",\n  \"status\": \"completed\",\n  \"resources\": [\n    \"templates\"\n  ],\n  \"step\": null,\n  \"report\": [\n    {\n      \"resource\": \"templates\",\n      \"found\": 2,\n      \"created\": 2,\n      \"reused\": 0,\n      \"skipped\": 0,\n      \"notes\": [\n        {\n          \"name\": \"Password reset\",\n          \"reason\": \"{{{user.link}}} has no equivalent here and was left as written.\"\n        },\n        {\n          \"name\": \"Password reset\",\n          \"reason\": \"The alias password-reset was taken, so it got password-reset-resend. Sends that name the old alias reach the other template.\"\n        }\n      ]\n    }\n  ],\n  \"error\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"finishedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -37790,6 +49930,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/imports?limit=10\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.imports.list({\n  limit: 10,\n})",
+        "python": "opensend.imports.list({\n    \"limit\": 10,\n})",
+        "ruby": "opensend.imports.list(limit: 10)",
         "cli": "opensend imports list --limit 10",
         "mcp": "{\n  \"name\": \"imports_list\",\n  \"arguments\": {\n    \"limit\": 10\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"import\",\n      \"id\": \"imp_01\",\n      \"source\": \"resend\",\n      \"status\": \"completed\",\n      \"resources\": [\n        \"templates\"\n      ],\n      \"step\": null,\n      \"report\": [\n        {\n          \"resource\": \"templates\",\n          \"found\": 2,\n          \"created\": 2,\n          \"reused\": 0,\n          \"skipped\": 0,\n          \"notes\": [\n            {\n              \"name\": \"Password reset\",\n              \"reason\": \"{{{user.link}}} has no equivalent here and was left as written.\"\n            },\n            {\n              \"name\": \"Password reset\",\n              \"reason\": \"The alias password-reset was taken, so it got password-reset-resend. Sends that name the old alias reach the other template.\"\n            }\n          ]\n        }\n      ],\n      \"error\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n      \"finishedAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
@@ -38002,6 +50144,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/imports/imp_01/cancel\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'",
         "sdk": "await opensend.imports.cancel('imp_01')",
+        "python": "opensend.imports.cancel(\"imp_01\")",
+        "ruby": "opensend.imports.cancel(\"imp_01\")",
         "cli": "opensend imports cancel imp_01 --yes",
         "mcp": "{\n  \"name\": \"imports_cancel\",\n  \"arguments\": {\n    \"id\": \"imp_01\"\n  }\n}",
         "response": "{\n  \"object\": \"import\",\n  \"id\": \"imp_01\",\n  \"source\": \"resend\",\n  \"status\": \"canceled\",\n  \"resources\": [\n    \"templates\"\n  ],\n  \"step\": null,\n  \"report\": [\n    {\n      \"resource\": \"templates\",\n      \"found\": 0,\n      \"created\": 0,\n      \"reused\": 0,\n      \"skipped\": 0,\n      \"notes\": []\n    }\n  ],\n  \"error\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"finishedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -38309,7 +50453,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "The heading of the unsubscribe page.",
+          "description": "The heading of the page a reader sees once they are unsubscribed.",
           "note": "Up to 120 characters."
         },
         {
@@ -38317,7 +50461,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "The sentence under the heading.",
+          "description": "The sentence under the heading. Empty for none.",
           "note": "Up to 500 characters."
         },
         {
@@ -38325,7 +50469,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "The words on the button.",
+          "description": "The words on the button that subscribes the reader again, under the heading. Empty for no button.",
           "note": "Up to 60 characters."
         },
         {
@@ -38333,21 +50477,21 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "The colour of the button, as a hex colour such as `#111111`."
+          "description": "The colour of the buttons and of the reason a reader picks, as a hex colour such as `#111111`."
         },
         {
           "path": "unsubscribePage.askReason",
           "depth": 1,
           "type": "boolean",
           "required": true,
-          "description": "Whether the page asks why the person is leaving."
+          "description": "Whether the page asks why the reader unsubscribed. Their answer is kept on the contact as `unsubscribeReason`."
         },
         {
           "path": "unsubscribePage.showLogo",
           "depth": 1,
           "type": "boolean",
           "required": true,
-          "description": "Whether the page shows your logo."
+          "description": "Whether every page behind the link shows the picture and the name of the workspace at the top."
         },
         {
           "path": "billingEmail",
@@ -38381,6 +50525,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/workspace\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.workspace.get()",
+        "python": "opensend.workspace.get()",
+        "ruby": "opensend.workspace.get",
         "cli": "opensend workspace get",
         "mcp": "{\n  \"name\": \"workspace_get\",\n  \"arguments\": {}\n}",
         "response": "{\n  \"object\": \"workspace\",\n  \"id\": \"ws_demo\",\n  \"name\": \"Acme Mail\",\n  \"slug\": \"acme-mail\",\n  \"image\": null,\n  \"named\": true,\n  \"plan\": {\n    \"id\": \"growth\",\n    \"name\": \"Growth\",\n    \"renewsAt\": \"2026-12-01T00:00:00.000Z\",\n    \"interval\": null,\n    \"paidUntil\": null,\n    \"extraEmailCents\": null,\n    \"stopsAtLimit\": false\n  },\n  \"limits\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325,\n      \"limit\": 30000\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185,\n      \"limit\": 10000\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3,\n      \"limit\": 5\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6,\n      \"limit\": 10\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900,\n      \"limit\": 1000000\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234179686,\n      \"limit\": 10737418240\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0,\n      \"limit\": 30000\n    }\n  ],\n  \"usage\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234179686\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0\n    }\n  ],\n  \"extra\": {\n    \"emails\": 0,\n    \"cents\": 0\n  },\n  \"viewer\": {\n    \"name\": \"Backend\",\n    \"email\": \"\",\n    \"image\": null,\n    \"kind\": \"key\",\n    \"role\": null\n  },\n  \"storage\": \"memory\",\n  \"services\": [\n    {\n      \"id\": \"api\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"sending\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"receiving\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"webhooks\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"payments\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"assistant\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"images\",\n      \"state\": \"ok\"\n    }\n  ],\n  \"unsubscribePage\": {\n    \"title\": \"You are unsubscribed\",\n    \"message\": \"You will not get any more emails from this list. It can take a day to reach every sender.\",\n    \"button\": \"Subscribe again\",\n    \"accent\": \"#0a0a0b\",\n    \"askReason\": true,\n    \"showLogo\": true\n  },\n  \"billingEmail\": \"billing@example.com\",\n  \"replyTo\": \"\",\n  \"hostImages\": true,\n  \"createdAt\": \"2026-01-15T09:30:00.000Z\"\n}"
@@ -38429,7 +50575,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "The heading of the unsubscribe page.",
+          "description": "The heading of the page a reader sees once they are unsubscribed.",
           "note": "Up to 120 characters."
         },
         {
@@ -38437,7 +50583,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "The sentence under the heading.",
+          "description": "The sentence under the heading. Empty for none.",
           "note": "Up to 500 characters."
         },
         {
@@ -38445,7 +50591,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "The words on the button.",
+          "description": "The words on the button that subscribes the reader again, under the heading. Empty for no button.",
           "note": "Up to 60 characters."
         },
         {
@@ -38453,21 +50599,21 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "The colour of the button, as a hex colour such as `#111111`."
+          "description": "The colour of the buttons and of the reason a reader picks, as a hex colour such as `#111111`."
         },
         {
           "path": "unsubscribePage.askReason",
           "depth": 1,
           "type": "boolean",
           "required": true,
-          "description": "Whether the page asks why the person is leaving."
+          "description": "Whether the page asks why the reader unsubscribed. Their answer is kept on the contact as `unsubscribeReason`."
         },
         {
           "path": "unsubscribePage.showLogo",
           "depth": 1,
           "type": "boolean",
           "required": true,
-          "description": "Whether the page shows your logo."
+          "description": "Whether every page behind the link shows the picture and the name of the workspace at the top."
         },
         {
           "path": "billingEmail",
@@ -38777,7 +50923,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "The heading of the unsubscribe page.",
+          "description": "The heading of the page a reader sees once they are unsubscribed.",
           "note": "Up to 120 characters."
         },
         {
@@ -38785,7 +50931,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "The sentence under the heading.",
+          "description": "The sentence under the heading. Empty for none.",
           "note": "Up to 500 characters."
         },
         {
@@ -38793,7 +50939,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "The words on the button.",
+          "description": "The words on the button that subscribes the reader again, under the heading. Empty for no button.",
           "note": "Up to 60 characters."
         },
         {
@@ -38801,21 +50947,21 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "The colour of the button, as a hex colour such as `#111111`."
+          "description": "The colour of the buttons and of the reason a reader picks, as a hex colour such as `#111111`."
         },
         {
           "path": "unsubscribePage.askReason",
           "depth": 1,
           "type": "boolean",
           "required": true,
-          "description": "Whether the page asks why the person is leaving."
+          "description": "Whether the page asks why the reader unsubscribed. Their answer is kept on the contact as `unsubscribeReason`."
         },
         {
           "path": "unsubscribePage.showLogo",
           "depth": 1,
           "type": "boolean",
           "required": true,
-          "description": "Whether the page shows your logo."
+          "description": "Whether every page behind the link shows the picture and the name of the workspace at the top."
         },
         {
           "path": "billingEmail",
@@ -38849,6 +50995,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X PATCH \"$OPENSEND_API_URL/v1/workspace\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"name\": \"Acme Mail\"\n}'",
         "sdk": "await opensend.workspace.update({\n  name: 'Acme Mail',\n})",
+        "python": "opensend.workspace.update({\n    \"name\": \"Acme Mail\",\n})",
+        "ruby": "opensend.workspace.update(name: \"Acme Mail\")",
         "cli": "opensend workspace update --name 'Acme Mail'",
         "mcp": "{\n  \"name\": \"workspace_update\",\n  \"arguments\": {\n    \"name\": \"Acme Mail\"\n  }\n}",
         "response": "{\n  \"object\": \"workspace\",\n  \"id\": \"ws_demo\",\n  \"name\": \"Acme Mail\",\n  \"slug\": \"acme-mail\",\n  \"image\": null,\n  \"named\": true,\n  \"plan\": {\n    \"id\": \"growth\",\n    \"name\": \"Growth\",\n    \"renewsAt\": \"2026-12-01T00:00:00.000Z\",\n    \"interval\": null,\n    \"paidUntil\": null,\n    \"extraEmailCents\": null,\n    \"stopsAtLimit\": false\n  },\n  \"limits\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325,\n      \"limit\": 30000\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185,\n      \"limit\": 10000\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3,\n      \"limit\": 5\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6,\n      \"limit\": 10\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900,\n      \"limit\": 1000000\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234179686,\n      \"limit\": 10737418240\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0,\n      \"limit\": 30000\n    }\n  ],\n  \"usage\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234179686\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0\n    }\n  ],\n  \"extra\": {\n    \"emails\": 0,\n    \"cents\": 0\n  },\n  \"viewer\": {\n    \"name\": \"Backend\",\n    \"email\": \"\",\n    \"image\": null,\n    \"kind\": \"key\",\n    \"role\": null\n  },\n  \"storage\": \"memory\",\n  \"services\": [\n    {\n      \"id\": \"api\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"sending\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"receiving\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"webhooks\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"payments\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"assistant\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"images\",\n      \"state\": \"ok\"\n    }\n  ],\n  \"unsubscribePage\": {\n    \"title\": \"You are unsubscribed\",\n    \"message\": \"You will not get any more emails from this list. It can take a day to reach every sender.\",\n    \"button\": \"Subscribe again\",\n    \"accent\": \"#0a0a0b\",\n    \"askReason\": true,\n    \"showLogo\": true\n  },\n  \"billingEmail\": \"billing@example.com\",\n  \"replyTo\": \"\",\n  \"hostImages\": true,\n  \"createdAt\": \"2026-01-15T09:30:00.000Z\"\n}"
@@ -38983,6 +51131,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/workspace\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"name\": \"Acme Mail\"\n}'",
         "sdk": null,
+        "python": null,
+        "ruby": null,
         "cli": null,
         "mcp": null,
         "response": "{\n  \"id\": \"ws_01\",\n  \"workspace\": {\n    \"id\": \"ws_01\",\n    \"name\": \"Acme Mail\",\n    \"image\": null,\n    \"plan\": \"free\",\n    \"role\": \"owner\",\n    \"current\": false\n  },\n  \"checkout\": null\n}"
@@ -39026,6 +51176,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "audience",
             "template",
             "template_version",
+            "automation_version",
             "template_starter",
             "automation",
             "metrics",
@@ -39054,7 +51205,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "topic",
             "contact_property",
             "image",
-            "server"
+            "server",
+            "statistics"
           ]
         },
         {
@@ -39075,6 +51227,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/workspace?confirm=Acme+Mail\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": null,
+        "python": null,
+        "ruby": null,
         "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"workspace\",\n  \"id\": \"ws_demo\",\n  \"deleted\": true\n}"
@@ -39183,6 +51337,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/workspace/security\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": null,
+        "python": null,
+        "ruby": null,
         "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"workspace_security\",\n  \"requireTwoFactor\": false,\n  \"viewer\": {\n    \"owner\": true,\n    \"twoFactor\": true\n  },\n  \"members\": [\n    {\n      \"id\": \"usr_demo\",\n      \"name\": \"Ada Lovelace\",\n      \"email\": \"ada@example.com\",\n      \"role\": \"owner\",\n      \"twoFactor\": true\n    },\n    {\n      \"id\": \"mem_grace\",\n      \"name\": \"Grace Hopper\",\n      \"email\": \"grace@example.com\",\n      \"role\": \"admin\",\n      \"twoFactor\": true\n    },\n    {\n      \"id\": \"mem_linus\",\n      \"name\": \"Linus Torvalds\",\n      \"email\": \"linus@example.org\",\n      \"role\": \"member\",\n      \"twoFactor\": false\n    },\n    {\n      \"id\": \"mem_margaret\",\n      \"name\": \"Margaret Hamilton\",\n      \"email\": \"margaret@example.net\",\n      \"role\": \"member\",\n      \"twoFactor\": false\n    },\n    {\n      \"id\": \"mem_alan\",\n      \"name\": \"Alan Turing\",\n      \"email\": \"alan@example.com\",\n      \"role\": \"viewer\",\n      \"twoFactor\": false\n    }\n  ]\n}"
@@ -39299,6 +51455,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X PATCH \"$OPENSEND_API_URL/v1/workspace/security\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"requireTwoFactor\": true\n}'",
         "sdk": null,
+        "python": null,
+        "ruby": null,
         "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"workspace_security\",\n  \"requireTwoFactor\": true,\n  \"viewer\": {\n    \"owner\": true,\n    \"twoFactor\": true\n  },\n  \"members\": [\n    {\n      \"id\": \"usr_demo\",\n      \"name\": \"Ada Lovelace\",\n      \"email\": \"ada@example.com\",\n      \"role\": \"owner\",\n      \"twoFactor\": true\n    },\n    {\n      \"id\": \"mem_grace\",\n      \"name\": \"Grace Hopper\",\n      \"email\": \"grace@example.com\",\n      \"role\": \"admin\",\n      \"twoFactor\": true\n    },\n    {\n      \"id\": \"mem_linus\",\n      \"name\": \"Linus Torvalds\",\n      \"email\": \"linus@example.org\",\n      \"role\": \"member\",\n      \"twoFactor\": false\n    },\n    {\n      \"id\": \"mem_margaret\",\n      \"name\": \"Margaret Hamilton\",\n      \"email\": \"margaret@example.net\",\n      \"role\": \"member\",\n      \"twoFactor\": false\n    },\n    {\n      \"id\": \"mem_alan\",\n      \"name\": \"Alan Turing\",\n      \"email\": \"alan@example.com\",\n      \"role\": \"viewer\",\n      \"twoFactor\": false\n    }\n  ]\n}"
@@ -39440,6 +51598,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/members\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"email\": \"joan@example.com\",\n  \"role\": \"admin\"\n}'",
         "sdk": "await opensend.members.invite({\n  email: 'joan@example.com',\n  role: 'admin',\n})",
+        "python": "opensend.members.invite({\n    \"email\": \"joan@example.com\",\n    \"role\": \"admin\",\n})",
+        "ruby": "opensend.members.invite(email: \"joan@example.com\", role: \"admin\")",
         "cli": "opensend members invite --email joan@example.com --role admin",
         "mcp": "{\n  \"name\": \"members_invite\",\n  \"arguments\": {\n    \"email\": \"joan@example.com\",\n    \"role\": \"admin\"\n  }\n}",
         "response": "{\n  \"object\": \"member\",\n  \"id\": \"mem_01\",\n  \"name\": \"joan@example.com\",\n  \"email\": \"joan@example.com\",\n  \"role\": \"admin\",\n  \"status\": \"invited\",\n  \"invitedBy\": \"Backend\",\n  \"invitedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"lastActiveAt\": null,\n  \"invitationUrl\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -39644,6 +51804,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/members?status=invited\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.members.list({\n  status: 'invited',\n})",
+        "python": "opensend.members.list({\n    \"status\": \"invited\",\n})",
+        "ruby": "opensend.members.list(status: \"invited\")",
         "cli": "opensend members list --status invited",
         "mcp": "{\n  \"name\": \"members_list\",\n  \"arguments\": {\n    \"status\": \"invited\"\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"member\",\n      \"id\": \"mem_katherine\",\n      \"name\": \"katherine@example.org\",\n      \"email\": \"katherine@example.org\",\n      \"role\": \"member\",\n      \"status\": \"invited\",\n      \"invitedBy\": \"Ada Lovelace\",\n      \"invitedAt\": \"2026-11-25T09:30:00.000Z\",\n      \"lastActiveAt\": null,\n      \"invitationUrl\": null,\n      \"createdAt\": \"2026-11-25T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
@@ -39784,6 +51946,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X PATCH \"$OPENSEND_API_URL/v1/members/mem_grace\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"role\": \"admin\"\n}'",
         "sdk": "await opensend.members.update('mem_grace', {\n  role: 'admin',\n})",
+        "python": "opensend.members.update(\"mem_grace\", {\n    \"role\": \"admin\",\n})",
+        "ruby": "opensend.members.update(\"mem_grace\", role: \"admin\")",
         "cli": "opensend members update mem_grace --role admin",
         "mcp": "{\n  \"name\": \"members_update\",\n  \"arguments\": {\n    \"id\": \"mem_grace\",\n    \"role\": \"admin\"\n  }\n}",
         "response": "{\n  \"object\": \"member\",\n  \"id\": \"mem_grace\",\n  \"name\": \"Grace Hopper\",\n  \"email\": \"grace@example.com\",\n  \"role\": \"admin\",\n  \"status\": \"active\",\n  \"invitedBy\": \"\",\n  \"invitedAt\": null,\n  \"lastActiveAt\": \"2026-11-27T09:18:00.000Z\",\n  \"invitationUrl\": null,\n  \"createdAt\": \"2026-01-15T09:30:00.000Z\"\n}"
@@ -39827,6 +51991,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "audience",
             "template",
             "template_version",
+            "automation_version",
             "template_starter",
             "automation",
             "metrics",
@@ -39855,7 +52020,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "topic",
             "contact_property",
             "image",
-            "server"
+            "server",
+            "statistics"
           ]
         },
         {
@@ -39876,6 +52042,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/members/mem_alan\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.members.remove('mem_alan')",
+        "python": "opensend.members.remove(\"mem_alan\")",
+        "ruby": "opensend.members.remove(\"mem_alan\")",
         "cli": "opensend members remove mem_alan --yes",
         "mcp": "{\n  \"name\": \"members_remove\",\n  \"arguments\": {\n    \"id\": \"mem_alan\"\n  }\n}",
         "response": "{\n  \"object\": \"member\",\n  \"id\": \"mem_alan\",\n  \"deleted\": true\n}"
@@ -40010,6 +52178,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/billing/plans\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.billing.plans()",
+        "python": "opensend.billing.plans()",
+        "ruby": "opensend.billing.plans",
         "cli": "opensend billing plans",
         "mcp": "{\n  \"name\": \"billing_plans\",\n  \"arguments\": {}\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"plan\",\n      \"id\": \"free\",\n      \"name\": \"Free\",\n      \"priceCents\": 0,\n      \"yearlyPriceCents\": 0,\n      \"extraEmailCents\": null,\n      \"limits\": {\n        \"transactional\": 100,\n        \"marketing\": 100,\n        \"received\": 100,\n        \"contacts\": 500,\n        \"domains\": 2,\n        \"members\": 1,\n        \"requests\": 100000,\n        \"storage\": 1073741824\n      },\n      \"current\": false,\n      \"sold\": false,\n      \"soldYearly\": false\n    },\n    {\n      \"object\": \"plan\",\n      \"id\": \"pro\",\n      \"name\": \"Pro\",\n      \"priceCents\": 1000,\n      \"yearlyPriceCents\": 10000,\n      \"extraEmailCents\": 60,\n      \"limits\": {\n        \"transactional\": 10000,\n        \"marketing\": 10000,\n        \"received\": 10000,\n        \"contacts\": 20000,\n        \"domains\": 50,\n        \"members\": 5,\n        \"requests\": 1000000,\n        \"storage\": 10737418240\n      },\n      \"current\": false,\n      \"sold\": true,\n      \"soldYearly\": false\n    },\n    {\n      \"object\": \"plan\",\n      \"id\": \"max\",\n      \"name\": \"Max\",\n      \"priceCents\": 3000,\n      \"yearlyPriceCents\": 30000,\n      \"extraEmailCents\": 40,\n      \"limits\": {\n        \"transactional\": 50000,\n        \"marketing\": 50000,\n        \"received\": 50000,\n        \"requests\": 10000000,\n        \"storage\": 107374182400\n      },\n      \"current\": false,\n      \"sold\": true,\n      \"soldYearly\": false\n    }\n  ],\n  \"connected\": true,\n  \"interval\": null\n}"
@@ -40073,6 +52243,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/billing/checkout\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"planId\": \"pro\"\n}'",
         "sdk": "await opensend.billing.checkout({\n  planId: 'pro',\n})",
+        "python": "opensend.billing.checkout({\n    \"planId\": \"pro\",\n})",
+        "ruby": "opensend.billing.checkout(planId: \"pro\")",
         "cli": "opensend billing checkout --plan-id pro",
         "mcp": "{\n  \"name\": \"billing_checkout\",\n  \"arguments\": {\n    \"planId\": \"pro\"\n  }\n}",
         "response": "{\n  \"object\": \"checkout\",\n  \"url\": \"https://pay.example.com/checkout/pro\"\n}"
@@ -40112,6 +52284,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/billing/portal\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'",
         "sdk": "await opensend.billing.portal()",
+        "python": "opensend.billing.portal()",
+        "ruby": "opensend.billing.portal",
         "cli": "opensend billing portal",
         "mcp": "{\n  \"name\": \"billing_portal\",\n  \"arguments\": {}\n}",
         "response": "{\n  \"object\": \"checkout\",\n  \"url\": \"https://pay.example.com/portal\"\n}"
@@ -40207,6 +52381,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/billing/invoices\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.billing.invoices()",
+        "python": "opensend.billing.invoices()",
+        "ruby": "opensend.billing.invoices",
         "cli": "opensend billing invoices",
         "mcp": "{\n  \"name\": \"billing_invoices\",\n  \"arguments\": {}\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"invoice\",\n      \"id\": \"ord_01\",\n      \"number\": \"INV-0011\",\n      \"createdAt\": \"2026-11-01T00:00:00.000Z\",\n      \"amountCents\": 2000,\n      \"currency\": \"usd\",\n      \"paid\": true,\n      \"product\": \"Pro\"\n    }\n  ]\n}"
@@ -40287,6 +52463,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/server\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.server.get()",
+        "python": "opensend.server.get()",
+        "ruby": "opensend.server.get",
         "cli": "opensend server get",
         "mcp": "{\n  \"name\": \"server_get\",\n  \"arguments\": {}\n}",
         "response": "{\n  \"object\": \"server\",\n  \"selfHosted\": true,\n  \"owner\": false,\n  \"signUps\": \"open\",\n  \"limits\": [\n    {\n      \"id\": \"transactional\",\n      \"limit\": 25000\n    },\n    {\n      \"id\": \"marketing\",\n      \"limit\": null\n    },\n    {\n      \"id\": \"contacts\",\n      \"limit\": 10000\n    },\n    {\n      \"id\": \"domains\",\n      \"limit\": null\n    },\n    {\n      \"id\": \"members\",\n      \"limit\": null\n    }\n  ]\n}"
@@ -40443,6 +52621,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X PATCH \"$OPENSEND_API_URL/v1/server\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"signUps\": \"closed\",\n  \"limits\": {\n    \"transactional\": 50000,\n    \"members\": 25\n  }\n}'",
         "sdk": null,
+        "python": null,
+        "ruby": null,
         "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"server\",\n  \"selfHosted\": true,\n  \"owner\": true,\n  \"signUps\": \"closed\",\n  \"limits\": [\n    {\n      \"id\": \"transactional\",\n      \"limit\": 50000\n    },\n    {\n      \"id\": \"marketing\",\n      \"limit\": null\n    },\n    {\n      \"id\": \"contacts\",\n      \"limit\": 10000\n    },\n    {\n      \"id\": \"domains\",\n      \"limit\": null\n    },\n    {\n      \"id\": \"members\",\n      \"limit\": 25\n    }\n  ]\n}"
@@ -40513,14 +52693,51 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "integer",
           "required": true,
           "description": "How many domains the workspaces of this server have. A domain is registered with one way of sending, so the way can change only while this is 0."
+        },
+        {
+          "path": "smtp",
+          "depth": 0,
+          "type": "object | null",
+          "required": true,
+          "description": "Where the server takes email over SMTP, with an API key as the password, or `null` while SMTP is off. Only a server a team hosts itself has it."
+        },
+        {
+          "path": "smtp.host",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The name a program connects to for SMTP: the host of the server's address."
+        },
+        {
+          "path": "smtp.port",
+          "depth": 1,
+          "type": "integer | null",
+          "required": true,
+          "description": "The port that speaks TLS from the first byte, or `null` when it is off."
+        },
+        {
+          "path": "smtp.plainHost",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The address the port without TLS listens on, or `null` when it is off. It takes a sign-in only from this machine and from trusted proxies."
+        },
+        {
+          "path": "smtp.plainPort",
+          "depth": 1,
+          "type": "integer | null",
+          "required": true,
+          "description": "The port without TLS, or `null` when it is off."
         }
       ],
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/server/sending\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": null,
+        "python": null,
+        "ruby": null,
         "cli": null,
         "mcp": null,
-        "response": "{\n  \"object\": \"server_sending\",\n  \"way\": null,\n  \"running\": null,\n  \"key\": false,\n  \"engine\": false,\n  \"domains\": 3\n}"
+        "response": "{\n  \"object\": \"server_sending\",\n  \"way\": null,\n  \"running\": null,\n  \"key\": false,\n  \"engine\": false,\n  \"domains\": 3,\n  \"smtp\": null\n}"
       }
     }
   ],
@@ -40654,6 +52871,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/account\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.account.get()",
+        "python": "opensend.account.get()",
+        "ruby": "opensend.account.get",
         "cli": "opensend account get",
         "mcp": "{\n  \"name\": \"account_get\",\n  \"arguments\": {}\n}",
         "response": "{\n  \"object\": \"account\",\n  \"kind\": \"key\",\n  \"user\": null,\n  \"workspaces\": [\n    {\n      \"id\": \"ws_demo\",\n      \"name\": \"Acme Mail\",\n      \"image\": null,\n      \"plan\": \"growth\",\n      \"role\": null,\n      \"current\": true\n    }\n  ]\n}"
@@ -40805,9 +53024,332 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X PATCH \"$OPENSEND_API_URL/v1/account\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"name\": \"Ada Lovelace\"\n}'",
         "sdk": null,
+        "python": null,
+        "ruby": null,
         "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"account\",\n  \"kind\": \"session\",\n  \"user\": {\n    \"id\": \"usr_demo\",\n    \"name\": \"Ada Lovelace\",\n    \"email\": \"ada@example.com\",\n    \"image\": null\n  },\n  \"workspaces\": [\n    {\n      \"id\": \"ws_demo\",\n      \"name\": \"Acme Mail\",\n      \"image\": null,\n      \"plan\": \"growth\",\n      \"role\": \"owner\",\n      \"current\": true\n    }\n  ]\n}"
+      }
+    },
+    {
+      "name": "account.edit",
+      "call": "edit",
+      "title": "Change sign-in address",
+      "verb": "POST",
+      "path": "/v1/account/email",
+      "scope": "account:read",
+      "effect": "write",
+      "tool": null,
+      "command": null,
+      "sdk": false,
+      "signedIn": true,
+      "namespace": "account",
+      "description": "Sends a code to a new address for the signed-in person. The account signs in with that address once the code comes back through `account.verify`. It answers a signed-in person only, and asks for a two-factor code while two-factor authentication is on.",
+      "input": [
+        {
+          "path": "email",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The address to sign in with from now on.",
+          "note": "Up to 254 characters."
+        },
+        {
+          "path": "twoFactorCode",
+          "depth": 0,
+          "type": "string",
+          "required": false,
+          "description": "A code from the authenticator app, or a backup code. Needed only while two-factor authentication is on for the account.",
+          "note": "Up to 64 characters."
+        }
+      ],
+      "output": [
+        {
+          "path": "object",
+          "depth": 0,
+          "type": "\"account\"",
+          "required": true,
+          "description": "Always `account`."
+        },
+        {
+          "path": "email",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The address the code went to. The account signs in with it once `account.verify` takes the code."
+        },
+        {
+          "path": "expiresAt",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "When the code stops working, as an ISO 8601 time."
+        }
+      ],
+      "example": {
+        "curl": "curl -X POST \"$OPENSEND_API_URL/v1/account/email\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"email\": \"ada@example.org\",\n  \"twoFactorCode\": \"123456\"\n}'",
+        "sdk": null,
+        "python": null,
+        "ruby": null,
+        "cli": null,
+        "mcp": null,
+        "response": "{\n  \"object\": \"account\",\n  \"email\": \"ada@example.org\",\n  \"expiresAt\": \"2026-11-27T09:50:00.000Z\"\n}"
+      }
+    },
+    {
+      "name": "account.verify",
+      "call": "verify",
+      "title": "Confirm sign-in address",
+      "verb": "POST",
+      "path": "/v1/account/email/verify",
+      "scope": "account:read",
+      "effect": "write",
+      "tool": null,
+      "command": null,
+      "sdk": false,
+      "signedIn": true,
+      "namespace": "account",
+      "description": "Takes the code sent by `account.edit` and makes the new address the one the account signs in with. The old address is told. It answers a signed-in person only.",
+      "input": [
+        {
+          "path": "email",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The new address, as it was sent to `account.edit`.",
+          "note": "Up to 254 characters."
+        },
+        {
+          "path": "code",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The six digits of the email sent to the new address."
+        }
+      ],
+      "output": [
+        {
+          "path": "object",
+          "depth": 0,
+          "type": "\"account\"",
+          "required": true,
+          "description": "Always `account`."
+        },
+        {
+          "path": "kind",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "How the request was signed: `session` for a signed-in person, `key` for an API key.",
+          "values": [
+            "session",
+            "key",
+            "demo"
+          ]
+        },
+        {
+          "path": "user",
+          "depth": 0,
+          "type": "object | null",
+          "required": true,
+          "description": "The signed-in person, or `null` when an API key is asking."
+        },
+        {
+          "path": "user.id",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The id of the person."
+        },
+        {
+          "path": "user.name",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The name of the person."
+        },
+        {
+          "path": "user.email",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The address of the person."
+        },
+        {
+          "path": "user.image",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The address of their picture, or `null`."
+        },
+        {
+          "path": "workspaces",
+          "depth": 0,
+          "type": "object[]",
+          "required": true,
+          "description": "The workspaces this credential can act in."
+        },
+        {
+          "path": "workspaces[].id",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The id of the workspace."
+        },
+        {
+          "path": "workspaces[].name",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The name of the workspace."
+        },
+        {
+          "path": "workspaces[].image",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The address of the picture of the workspace, or `null` when it has none."
+        },
+        {
+          "path": "workspaces[].plan",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The id of the plan the workspace is on: `free`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan."
+        },
+        {
+          "path": "workspaces[].role",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The role of the person there, or `null` for an API key.",
+          "values": [
+            "owner",
+            "admin",
+            "member",
+            "viewer"
+          ]
+        },
+        {
+          "path": "workspaces[].current",
+          "depth": 1,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether this is the workspace the request acts in."
+        }
+      ],
+      "example": {
+        "curl": "curl -X POST \"$OPENSEND_API_URL/v1/account/email/verify\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"email\": \"ada@example.org\",\n  \"code\": \"235754\"\n}'",
+        "sdk": null,
+        "python": null,
+        "ruby": null,
+        "cli": null,
+        "mcp": null,
+        "response": "{\n  \"object\": \"account\",\n  \"kind\": \"session\",\n  \"user\": {\n    \"id\": \"usr_demo\",\n    \"name\": \"Ada Lovelace\",\n    \"email\": \"ada@example.org\",\n    \"image\": null\n  },\n  \"workspaces\": [\n    {\n      \"id\": \"ws_demo\",\n      \"name\": \"Acme Mail\",\n      \"image\": null,\n      \"plan\": \"growth\",\n      \"role\": \"owner\",\n      \"current\": true\n    }\n  ]\n}"
+      }
+    },
+    {
+      "name": "account.remove",
+      "call": "remove",
+      "title": "Delete account",
+      "verb": "DELETE",
+      "path": "/v1/account",
+      "scope": "account:read",
+      "effect": "destroy",
+      "tool": null,
+      "command": null,
+      "sdk": false,
+      "signedIn": true,
+      "namespace": "account",
+      "description": "Deletes the signed-in person: their sign-in, their sessions, their visits and chats, their place in every workspace, and the workspaces on the free plan nobody else works in. Only that person can, signed in, by sending the address they sign in with, and with a two-factor code while two-factor authentication is on. It is refused while they own a workspace other people work in or one on a paid plan. It cannot be undone.",
+      "input": [
+        {
+          "path": "confirm",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The address the account signs in with, exactly as it is written.",
+          "note": "Up to 254 characters."
+        },
+        {
+          "path": "twoFactorCode",
+          "depth": 0,
+          "type": "string",
+          "required": false,
+          "description": "A code from the authenticator app, or a backup code. Needed only while two-factor authentication is on for the account.",
+          "note": "Up to 64 characters."
+        }
+      ],
+      "output": [
+        {
+          "path": "object",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "What kind of thing was removed.",
+          "values": [
+            "list",
+            "email",
+            "broadcast",
+            "audience",
+            "template",
+            "template_version",
+            "automation_version",
+            "template_starter",
+            "automation",
+            "metrics",
+            "domain",
+            "api_key",
+            "webhook",
+            "log",
+            "workspace",
+            "member",
+            "method",
+            "account",
+            "inbound_email",
+            "webhook_delivery",
+            "contact",
+            "plan",
+            "checkout",
+            "invoice",
+            "ask_answer",
+            "suppression",
+            "chat",
+            "automation_run",
+            "event",
+            "event_receipt",
+            "import",
+            "import_inventory",
+            "topic",
+            "contact_property",
+            "image",
+            "server",
+            "statistics"
+          ]
+        },
+        {
+          "path": "id",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of what was removed."
+        },
+        {
+          "path": "deleted",
+          "depth": 0,
+          "type": "true",
+          "required": true,
+          "description": "Always `true`: it is gone for good."
+        }
+      ],
+      "example": {
+        "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/account?confirm=ada%40example.com&twoFactorCode=123456\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
+        "sdk": null,
+        "python": null,
+        "ruby": null,
+        "cli": null,
+        "mcp": null,
+        "response": "{\n  \"object\": \"account\",\n  \"id\": \"usr_demo\",\n  \"deleted\": true\n}"
       }
     }
   ],
@@ -40966,6 +53508,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "starters",
             "starter",
             "restore",
+            "backfill",
             "inspect",
             "render",
             "edit",
@@ -41118,9 +53661,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/methods?namespace=account\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": "await opensend.methods.list({\n  namespace: 'account',\n})",
+        "python": "opensend.methods.list({\n    \"namespace\": \"account\",\n})",
+        "ruby": "opensend.methods_.list(namespace: \"account\")",
         "cli": "opensend methods list --namespace account",
         "mcp": "{\n  \"name\": \"methods_list\",\n  \"arguments\": {\n    \"namespace\": \"account\"\n  }\n}",
-        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"method\",\n      \"name\": \"account.get\",\n      \"namespace\": \"account\",\n      \"call\": \"get\",\n      \"kind\": \"query\",\n      \"title\": \"Retrieve account\",\n      \"description\": \"Who is asking and every workspace they can open. For a person it also joins any workspace they were invited to.\",\n      \"ask\": \"Which workspaces can I open?\",\n      \"effect\": \"read\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"GET\",\n        \"path\": \"/v1/account\"\n      },\n      \"tool\": \"account_get\",\n      \"sample\": {}\n    },\n    {\n      \"object\": \"method\",\n      \"name\": \"account.update\",\n      \"namespace\": \"account\",\n      \"call\": \"update\",\n      \"kind\": \"mutation\",\n      \"title\": \"Update account\",\n      \"description\": \"Changes the name or the picture of the signed-in person, in every workspace they are in. It answers a signed-in person only: an API key is not a person and has neither.\",\n      \"ask\": \"Change my name to Ada Lovelace.\",\n      \"effect\": \"write\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"PATCH\",\n        \"path\": \"/v1/account\"\n      },\n      \"tool\": null,\n      \"sample\": {\n        \"name\": \"Ada Lovelace\"\n      }\n    }\n  ],\n  \"total\": 2,\n  \"hasMore\": false\n}"
+        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"method\",\n      \"name\": \"account.get\",\n      \"namespace\": \"account\",\n      \"call\": \"get\",\n      \"kind\": \"query\",\n      \"title\": \"Retrieve account\",\n      \"description\": \"Who is asking and every workspace they can open. For a person it also joins any workspace they were invited to.\",\n      \"ask\": \"Which workspaces can I open?\",\n      \"effect\": \"read\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"GET\",\n        \"path\": \"/v1/account\"\n      },\n      \"tool\": \"account_get\",\n      \"sample\": {}\n    },\n    {\n      \"object\": \"method\",\n      \"name\": \"account.update\",\n      \"namespace\": \"account\",\n      \"call\": \"update\",\n      \"kind\": \"mutation\",\n      \"title\": \"Update account\",\n      \"description\": \"Changes the name or the picture of the signed-in person, in every workspace they are in. It answers a signed-in person only: an API key is not a person and has neither.\",\n      \"ask\": \"Change my name to Ada Lovelace.\",\n      \"effect\": \"write\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"PATCH\",\n        \"path\": \"/v1/account\"\n      },\n      \"tool\": null,\n      \"sample\": {\n        \"name\": \"Ada Lovelace\"\n      }\n    },\n    {\n      \"object\": \"method\",\n      \"name\": \"account.edit\",\n      \"namespace\": \"account\",\n      \"call\": \"edit\",\n      \"kind\": \"mutation\",\n      \"title\": \"Change sign-in address\",\n      \"description\": \"Sends a code to a new address for the signed-in person. The account signs in with that address once the code comes back through `account.verify`. It answers a signed-in person only, and asks for a two-factor code while two-factor authentication is on.\",\n      \"ask\": \"Sign me in with ada@example.org from now on.\",\n      \"effect\": \"write\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"POST\",\n        \"path\": \"/v1/account/email\"\n      },\n      \"tool\": null,\n      \"sample\": {\n        \"email\": \"ada@example.org\",\n        \"twoFactorCode\": \"123456\"\n      }\n    },\n    {\n      \"object\": \"method\",\n      \"name\": \"account.verify\",\n      \"namespace\": \"account\",\n      \"call\": \"verify\",\n      \"kind\": \"mutation\",\n      \"title\": \"Confirm sign-in address\",\n      \"description\": \"Takes the code sent by `account.edit` and makes the new address the one the account signs in with. The old address is told. It answers a signed-in person only.\",\n      \"ask\": \"The code is 235754.\",\n      \"effect\": \"write\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"POST\",\n        \"path\": \"/v1/account/email/verify\"\n      },\n      \"tool\": null,\n      \"sample\": {\n        \"email\": \"ada@example.org\",\n        \"code\": \"235754\"\n      }\n    },\n    {\n      \"object\": \"method\",\n      \"name\": \"account.remove\",\n      \"namespace\": \"account\",\n      \"call\": \"remove\",\n      \"kind\": \"mutation\",\n      \"title\": \"Delete account\",\n      \"description\": \"Deletes the signed-in person: their sign-in, their sessions, their visits and chats, their place in every workspace, and the workspaces on the free plan nobody else works in. Only that person can, signed in, by sending the address they sign in with, and with a two-factor code while two-factor authentication is on. It is refused while they own a workspace other people work in or one on a paid plan. It cannot be undone.\",\n      \"ask\": \"Delete my account.\",\n      \"effect\": \"destroy\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"DELETE\",\n        \"path\": \"/v1/account\"\n      },\n      \"tool\": null,\n      \"sample\": {\n        \"confirm\": \"ada@example.com\",\n        \"twoFactorCode\": \"123456\"\n      }\n    }\n  ],\n  \"total\": 5,\n  \"hasMore\": false\n}"
       }
     }
   ],
@@ -41138,7 +53683,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "ask",
-      "description": "Answers a question about the workspace by looking it up with the methods of this API. A change is never carried out by asking: the answer holds the change it proposes, and sending that back as run carries it out.",
+      "description": "Answers a question about the workspace by looking it up with the methods of this API. The question can carry files, such as a list of contacts, an email or a screenshot. A change is never carried out by asking: the answer holds the change it proposes, and sending that back as run carries it out.",
       "input": [
         {
           "path": "messages",
@@ -41168,6 +53713,38 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "note": "Up to 4,000 characters."
         },
         {
+          "path": "messages[].files",
+          "depth": 1,
+          "type": "object[]",
+          "required": false,
+          "description": "Files that go with the question, on the last message only: text files in UTF-8 (plain text, CSV, JSON, Markdown, HTML, `.eml`) of up to 1 MB, and PNG, JPEG, WebP or GIF images of up to 3 MB, 6 MB together. They are read for this question and not kept.",
+          "note": "Up to 4 items."
+        },
+        {
+          "path": "messages[].files[].name",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The name of the file, such as `contacts.csv`. The model is shown it.",
+          "note": "Up to 255 characters."
+        },
+        {
+          "path": "messages[].files[].type",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "The media type of the file, such as `text/csv` or `image/png`. Without it, or when it is not a type the assistant reads, the type is taken from the end of the name.",
+          "note": "Up to 120 characters."
+        },
+        {
+          "path": "messages[].files[].content",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The file, encoded as Base64.",
+          "note": "Up to 4,194,304 characters."
+        },
+        {
           "path": "page",
           "depth": 0,
           "type": "string",
@@ -41194,8 +53771,16 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "path": "run.input",
           "depth": 1,
           "type": "Record<string, unknown>",
-          "required": true,
-          "description": "The input for that method."
+          "required": false,
+          "description": "The input for that method. Leave it out when you send `batch`."
+        },
+        {
+          "path": "run.batch",
+          "depth": 1,
+          "type": "Record<string, unknown>[]",
+          "required": false,
+          "description": "The inputs of a batch the assistant proposed, in its order, in place of `input`. The method is run once for each, and the answer says which were refused.",
+          "note": "Up to 50 items."
         }
       ],
       "output": [
@@ -41290,16 +53875,25 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "The input it would be run with."
         },
         {
+          "path": "proposal.batch",
+          "depth": 1,
+          "type": "Record<string, unknown>[]",
+          "required": false,
+          "description": "Only in the answer to a question that carried files, when the assistant wants the same change for several rows of a file: every input, in order, up to 50. `input` is then the first. Confirm it by sending them back as `run.batch`."
+        },
+        {
           "path": "result",
           "depth": 0,
           "type": "Record<string, unknown> | null",
           "required": true,
-          "description": "What a confirmed change returned, or `null`."
+          "description": "What a confirmed change returned, or `null`. For a batch, a list with what each input returned or why it was refused, and how many were done."
         }
       ],
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/ask\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"text\": \"Which domains are not verified yet?\"\n    }\n  ]\n}'",
         "sdk": "await opensend.ask.send({\n  messages: [\n    {\n      role: 'user',\n      text: 'Which domains are not verified yet?',\n    },\n  ],\n})",
+        "python": "opensend.ask.send({\n    \"messages\": [\n        {\n            \"role\": \"user\",\n            \"text\": \"Which domains are not verified yet?\",\n        },\n    ],\n})",
+        "ruby": "opensend.ask.send(\n  messages: [\n    {\n      role: \"user\",\n      text: \"Which domains are not verified yet?\",\n    },\n  ],\n)",
         "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"ask_answer\",\n  \"text\": \"Two domains are not verified yet: news.example.com is pending and example.org failed its last check.\",\n  \"steps\": [\n    {\n      \"call\": \"domains.list\",\n      \"title\": \"List domains\",\n      \"ok\": true\n    }\n  ],\n  \"proposal\": null,\n  \"result\": null\n}"
@@ -41374,6 +53968,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/ask/chats\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": null,
+        "python": null,
+        "ruby": null,
         "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"chat\",\n      \"id\": \"chat_01\",\n      \"title\": \"Which domains are not verified yet?\",\n      \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ]\n}"
@@ -41474,6 +54070,29 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "note": "Up to 4,000 characters."
         },
         {
+          "path": "entries[].files",
+          "depth": 1,
+          "type": "object[]",
+          "required": false,
+          "description": "The files that came with this question: their names and sizes, never what they held.",
+          "note": "Up to 4 items."
+        },
+        {
+          "path": "entries[].files[].name",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The name of the file.",
+          "note": "Up to 255 characters."
+        },
+        {
+          "path": "entries[].files[].size",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "Its size, in bytes."
+        },
+        {
           "path": "entries[].steps",
           "depth": 1,
           "type": "object[]",
@@ -41556,6 +54175,14 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "The input it is run with."
         },
         {
+          "path": "entries[].change.batch",
+          "depth": 2,
+          "type": "Record<string, unknown>[]",
+          "required": false,
+          "description": "Every input of a batch, in order, when the change was proposed for several.",
+          "note": "Up to 50 items."
+        },
+        {
           "path": "entries[].change.state",
           "depth": 2,
           "type": "string",
@@ -41596,6 +54223,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/ask/chats/chat_01\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": null,
+        "python": null,
+        "ruby": null,
         "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"chat\",\n  \"id\": \"chat_01\",\n  \"title\": \"Which domains are not verified yet?\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"entries\": [\n    {\n      \"id\": \"prompt-1\",\n      \"role\": \"user\",\n      \"text\": \"Which domains are not verified yet?\"\n    },\n    {\n      \"id\": \"answer-1\",\n      \"role\": \"assistant\",\n      \"text\": \"Two domains are not verified yet: news.example.com is pending and example.org failed its last check.\"\n    }\n  ]\n}"
@@ -41660,6 +54289,29 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "note": "Up to 4,000 characters."
         },
         {
+          "path": "entries[].files",
+          "depth": 1,
+          "type": "object[]",
+          "required": false,
+          "description": "The files that came with this question: their names and sizes, never what they held.",
+          "note": "Up to 4 items."
+        },
+        {
+          "path": "entries[].files[].name",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The name of the file.",
+          "note": "Up to 255 characters."
+        },
+        {
+          "path": "entries[].files[].size",
+          "depth": 2,
+          "type": "integer",
+          "required": true,
+          "description": "Its size, in bytes."
+        },
+        {
           "path": "entries[].steps",
           "depth": 1,
           "type": "object[]",
@@ -41740,6 +54392,14 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "Record<string, unknown>",
           "required": true,
           "description": "The input it is run with."
+        },
+        {
+          "path": "entries[].change.batch",
+          "depth": 2,
+          "type": "Record<string, unknown>[]",
+          "required": false,
+          "description": "Every input of a batch, in order, when the change was proposed for several.",
+          "note": "Up to 50 items."
         },
         {
           "path": "entries[].change.state",
@@ -41819,6 +54479,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X POST \"$OPENSEND_API_URL/v1/ask/chats\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"entries\": [\n    {\n      \"id\": \"prompt-1\",\n      \"role\": \"user\",\n      \"text\": \"Which domains are not verified yet?\"\n    }\n  ]\n}'",
         "sdk": null,
+        "python": null,
+        "ruby": null,
         "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"chat\",\n  \"id\": \"chat_02\",\n  \"title\": \"Which domains are not verified yet?\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -41862,6 +54524,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "audience",
             "template",
             "template_version",
+            "automation_version",
             "template_starter",
             "automation",
             "metrics",
@@ -41890,7 +54553,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "topic",
             "contact_property",
             "image",
-            "server"
+            "server",
+            "statistics"
           ]
         },
         {
@@ -41911,6 +54575,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "example": {
         "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/ask/chats/chat_01\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
         "sdk": null,
+        "python": null,
+        "ruby": null,
         "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"chat\",\n  \"id\": \"chat_01\",\n  \"deleted\": true\n}"

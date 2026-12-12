@@ -84,6 +84,68 @@ export const DASHBOARD_PROFILE_NAME_NOT_SAVED: string = 'Name not saved'
 
 export const DASHBOARD_PROFILE_EMAIL_LABEL: string = 'Email'
 
-export const DASHBOARD_PROFILE_EMAIL_HINT: string = 'The address you sign in with. It cannot be changed.'
+export const DASHBOARD_PROFILE_EMAIL_HINT: string = 'The address you sign in with.'
 
 export const DASHBOARD_PROFILE_EMAIL_COPY: string = 'Copy your email'
+
+export const DASHBOARD_PROFILE_EMAIL_CHANGE: string = 'Change'
+
+export const DASHBOARD_PROFILE_EMAIL_FRAME: string = 'Sign-in address'
+
+export const DASHBOARD_PROFILE_EMAIL_TITLE: string = 'Change your sign-in address'
+
+export const DASHBOARD_PROFILE_EMAIL_DESCRIPTION: string =
+  'A code goes to the new address. Your account moves there once you enter it.'
+
+export const DASHBOARD_PROFILE_EMAIL_NEW: string = 'New address'
+
+export const DASHBOARD_PROFILE_EMAIL_SECOND_STEP: string = 'Code from your authenticator app'
+
+export const DASHBOARD_PROFILE_EMAIL_SECOND_STEP_HINT: string =
+  'Two-factor authentication is on, so this needs a code too. A backup code works as well.'
+
+export const DASHBOARD_PROFILE_EMAIL_SEND: string = 'Send code'
+
+export const DASHBOARD_PROFILE_EMAIL_CODE: string = 'Code from the email'
+
+export const DASHBOARD_PROFILE_EMAIL_CONFIRM: string = 'Change address'
+
+export const DASHBOARD_PROFILE_EMAIL_OTHER: string = 'Use another address'
+
+export const DASHBOARD_PROFILE_EMAIL_CHANGED_TITLE: string = 'Sign-in address changed'
+
+export const DASHBOARD_PROFILE_EMAIL_FAILED: string = 'The address did not change. Try again.'
+
+export const DASHBOARD_PROFILE_EMAIL_MISSING: string = 'Enter the new address.'
+
+export const DASHBOARD_PROFILE_EMAIL_CODE_MISSING: string = 'Enter the six digits from the email.'
+
+export const dashboardProfileEmailSent = (email: string): string =>
+  `We sent a code to ${email}. It works for 10 minutes.`
+
+export const dashboardProfileEmailChanged = (email: string): string =>
+  `You sign in with ${email} from now on. The old address was told.`
+
+export const DASHBOARD_PROFILE_DANGER_TITLE: string = 'Danger zone'
+
+export const DASHBOARD_PROFILE_DELETE_LABEL: string = 'Delete your account'
+
+export const DASHBOARD_PROFILE_DELETE_HINT: string =
+  'Removes your sign-in, and the workspaces on the free plan only you are in.'
+
+export const DASHBOARD_PROFILE_DELETE_ACTION: string = 'Delete account'
+
+export const DASHBOARD_PROFILE_DELETE_TITLE: string = 'Delete your account?'
+
+export const DASHBOARD_PROFILE_DELETE_DESCRIPTION: string =
+  'Your sign-in, your visits and your chats are removed, with every workspace on the free plan that only you are in. You leave every other workspace. This cannot be undone.'
+
+export const DASHBOARD_PROFILE_DELETE_DONE_TITLE: string = 'Account deleted'
+
+export const DASHBOARD_PROFILE_DELETE_DONE_LINE: string =
+  'Signing in with the same address again starts a new, empty account.'
+
+export const DASHBOARD_PROFILE_DELETE_FAILED: string = 'Account not deleted'
+
+export const DASHBOARD_PROFILE_DELETE_SECOND_STEP_MISSING: string =
+  'Enter a code from your authenticator app, or a backup code.'

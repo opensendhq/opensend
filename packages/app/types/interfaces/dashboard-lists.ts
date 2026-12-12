@@ -18,6 +18,8 @@ import type { BadgeProps } from '@repo/ui/types/interfaces/ui'
 import type { EmailThumbLayout } from '@repo/ui/types/types/email-thumb'
 import type { Icon } from '@phosphor-icons/react'
 import type { PropertyListItem, TimelineItem } from '@repo/ui/types/interfaces/shell'
+import type { SelectCustom } from '@repo/ui/types/interfaces/select'
+import type { ReactNode } from 'react'
 
 export interface DashboardStatusLook {
   label: string
@@ -125,6 +127,7 @@ export interface DashboardCreateField {
   initial?: string
   optionalWith?: string
   more?: boolean
+  demo?: string
 }
 
 export interface DashboardCreateFieldRowProps {
@@ -142,11 +145,14 @@ export interface DashboardCreateFieldsProps {
   filesOf: (field: DashboardCreateField) => File[]
   onChange: (field: DashboardCreateField, value: string) => void
   onFiles: (field: DashboardCreateField, files: File[]) => void
+  moreOpen?: boolean
+  wrapField?: (field: DashboardCreateField, row: ReactNode) => ReactNode
 }
 
 export interface DashboardFactsCardProps {
   items: PropertyListItem[]
   columns?: number
+  'data-demo'?: string
 }
 
 export interface DashboardEmailEventsProps {
@@ -178,6 +184,7 @@ export interface DashboardFilterSelectProps {
   value: string
   onValueChange: (value: string) => void
   options: DesignSystemOption[]
+  custom?: SelectCustom
 }
 
 export interface DashboardKeyActionProps

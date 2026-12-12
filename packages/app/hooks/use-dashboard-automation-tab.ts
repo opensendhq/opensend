@@ -3,6 +3,7 @@ import {
   DASHBOARD_EDITOR_TAB_PARAM,
 } from '@/constants/dashboard-automation-editor'
 import { DASHBOARD_RUN_PARAM } from '@/constants/dashboard-automation-text'
+import { DASHBOARD_LIST_PARAMS, DASHBOARD_TIME_NAMES } from '@/constants/list-params'
 import type { DashboardEditorTabState } from '@/types/interfaces/dashboard-automation-editor'
 import type { DashboardEditorTab } from '@/types/types/dashboard-automation-editor'
 import { valuesOf } from '@repo/api/constants/sets'
@@ -20,6 +21,9 @@ export function useDashboardAutomationTab(): DashboardEditorTabState {
       (current) => {
         const kept = new URLSearchParams(current)
         kept.delete(DASHBOARD_RUN_PARAM)
+        for (const name of [...valuesOf(DASHBOARD_LIST_PARAMS), ...valuesOf(DASHBOARD_TIME_NAMES)]) {
+          kept.delete(name)
+        }
         if (next === DASHBOARD_EDITOR_TABS.FLOW) kept.delete(DASHBOARD_EDITOR_TAB_PARAM)
         else kept.set(DASHBOARD_EDITOR_TAB_PARAM, next)
         return kept

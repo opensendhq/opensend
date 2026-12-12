@@ -89,7 +89,7 @@ export function SiteChangelogRelease({ detail, release, latest }: SiteChangelogR
                     published ? SITE_CHANGELOG_ON_MARK_CLASS : SITE_CHANGELOG_OFF_MARK_CLASS,
                   )}
                 />
-                {published ? m['site.changelog.onNpm']() : m['site.changelog.notOnNpm']()}
+                {detail.status(published)}
               </Badge>
             ) : null}
             {breaking ? (

@@ -7,7 +7,7 @@ import {
   dashboardSandboxAddress,
 } from '@repo/api/constants/dashboard-sandbox'
 import type { HomepageQuestionGroup } from '@/types/interfaces/homepage-questions'
-import { siteCliNoted } from '@/constants/site-changelog-npm'
+import { siteCliNoted, siteLanguagesNoted } from '@/constants/site-changelog-npm'
 import { DASHBOARD_SANDBOX_OUTCOMES } from '@repo/api/constants/dashboard-sets'
 import type { HomepageQuestionGroupId } from '@/types/types/homepage-questions'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
@@ -53,7 +53,7 @@ const sending = (): FaqEntry[] => [
 ]
 
 const building = (): FaqEntry[] => [
-  { q: m['homepage.questions.sdkQ'](), a: siteCliNoted(m['homepage.questions.sdkA']()) },
+  { q: m['homepage.questions.sdkQ'](), a: siteCliNoted(siteLanguagesNoted(m['homepage.questions.sdkA']())) },
   { q: m['site.templates.htmlQ'](), a: m['site.templates.htmlA']() },
   { q: m['homepage.questions.hooksQ'](), a: m['homepage.questions.hooksA']() },
   { q: m['site.metrics.trackedQ'](), a: m['site.metrics.trackedA']() },

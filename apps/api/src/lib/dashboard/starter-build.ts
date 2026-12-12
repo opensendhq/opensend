@@ -7,6 +7,8 @@ import {
 import {
   DASHBOARD_STARTER_AMOUNT_COLUMN_WIDTH,
   DASHBOARD_STARTER_AUDIENCES,
+  DASHBOARD_STARTER_BORDER_COLOUR,
+  DASHBOARD_STARTER_BORDER_SIDES,
   DASHBOARD_STARTER_CELL_PADDING,
   DASHBOARD_STARTER_CODE_PADDING,
   DASHBOARD_STARTER_CODE_SIZE,
@@ -35,7 +37,10 @@ import {
   DASHBOARD_STARTER_TILE_WIDTH,
   DASHBOARD_STARTER_TONES,
 } from '#api/constants/dashboard-starter-kit'
-import { DASHBOARD_STARTER_STYLE_TOKENS } from '#api/constants/dashboard-starter-styles'
+import {
+  DASHBOARD_STARTER_STYLE_DARK,
+  DASHBOARD_STARTER_STYLE_TOKENS,
+} from '#api/constants/dashboard-starter-styles'
 import type { DashboardDesign, DashboardDesignBlock } from '#api/types/interfaces/dashboard-design'
 import type {
   DashboardStarterActionPart,
@@ -1256,20 +1261,14 @@ const cardStyle = (tokens: DashboardStarterStyleTokens): DashboardDesignStyle =>
   ...cardRadius(tokens),
 })
 
-const canvasFor = (
+export const starterDrawing = (
   spec: DashboardStarterSpec,
-  style: DashboardStarterStyle,
-): DashboardStarterCanvas => ({
-  tokens: DASHBOARD_STARTER_STYLE_TOKENS[style],
-  centered: spec.layout === DASHBOARD_STARTER_LAYOUTS.CENTERED,
-})
-
-export const starterDesign = (
-  spec: DashboardStarterSpec,
-  style: DashboardStarterStyle,
+  tokens: DashboardStarterStyleTokens,
 ): DashboardDesign => {
-  const canvas = canvasFor(spec, style)
-  const { tokens } = canvas
+  const canvas: DashboardStarterCanvas = {
+    tokens,
+    centered: spec.layout === DASHBOARD_STARTER_LAYOUTS.CENTERED,
+  }
   return {
     preview: spec.preview,
     style: {
@@ -1309,5 +1308,55 @@ export const starterDesign = (
       },
       footerBlock(canvas, spec),
     ],
+  }
+}
+
+const edgeColour = (border: string | number | undefined): string | null =>
+  typeof border === 'string' ? (DASHBOARD_STARTER_BORDER_COLOUR.exec(border)?.[1] ?? null) : null
+
+const nightLook = (day: DashboardDesignStyle, night: DashboardDesignStyle): DashboardDesignStyle => {
+  const [edge] = DASHBOARD_STARTER_BORDER_SIDES.flatMap((side) => {
+    const colour = day[side] === undefined ? null : edgeColour(night[side])
+    return colour === null ? [] : [colour]
+  })
+  return {
+    ...(day.color === undefined || night.color === undefined ? {} : { color: night.color }),
+    ...(day.backgroundColor === undefined || night.backgroundColor === undefined
+      ? {}
+      : { backgroundColor: night.backgroundColor }),
+    ...(edge === undefined ? {} : { borderColor: edge }),
+  }
+}
+
+export const starterNightTokens = (style: DashboardStarterStyle): DashboardStarterStyleTokens => ({
+  ...DASHBOARD_STARTER_STYLE_TOKENS[style],
+  ...DASHBOARD_STARTER_STYLE_DARK[style],
+})
+
+const withNight = (
+  day: DashboardDesignBlock[],
+  night: DashboardDesignBlock[],
+): DashboardDesignBlock[] =>
+  day.map((block, index): DashboardDesignBlock => {
+    const twin = night[index]
+    const dark = nightLook(block.style ?? {}, twin?.style ?? {})
+    return {
+      ...block,
+      ...(Object.keys(dark).length === 0 ? {} : { dark }),
+      ...(block.children ? { children: withNight(block.children, twin?.children ?? []) } : {}),
+    }
+  })
+
+export const starterDesign = (
+  spec: DashboardStarterSpec,
+  style: DashboardStarterStyle,
+): DashboardDesign => {
+  const day = starterDrawing(spec, DASHBOARD_STARTER_STYLE_TOKENS[style])
+  const night = starterDrawing(spec, starterNightTokens(style))
+  return {
+    preview: day.preview,
+    style: day.style,
+    dark: nightLook(day.style ?? {}, night.style ?? {}),
+    body: withNight(day.body, night.body),
   }
 }

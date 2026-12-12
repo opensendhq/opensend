@@ -96,6 +96,22 @@ export interface DocsScenes {
   AUTOMATION_RUN: 'automation-run'
   API_KEY_ENROLL: 'api-key-enroll'
   USAGE: 'usage'
+  API_KEY_LIST: 'api-key-list'
+  API_KEY_REVOKE: 'api-key-revoke'
+  SERVER_SETTINGS: 'server-settings'
+  EMAILS_TEST: 'emails-test'
+  EMAILS_TEST_ONLY: 'emails-test-only'
+  EMAIL_TEST: 'email-test'
+  ASK: 'ask'
+  ASK_ANSWER: 'ask-answer'
+  ASK_CHANGE: 'ask-change'
+  ASK_FILE: 'ask-file'
+  UNSUBSCRIBE_ASK: 'unsubscribe-ask'
+  UNSUBSCRIBE_DONE: 'unsubscribe-done'
+  UNSUBSCRIBE_TOPICS: 'unsubscribe-topics'
+  EMAIL_SEND_TOPIC: 'email-send-topic'
+  EMAIL_TOPIC: 'email-topic'
+  AUTOMATION_EMAIL_STEP: 'automation-email-step'
 }
 
 export interface DocsSceneMarks {
@@ -113,6 +129,7 @@ export interface DocsSceneMarks {
   EMAIL_EVENTS: 'email-events'
   RECEIVED_LIST: 'received-list'
   RECEIVED_FACTS: 'received-facts'
+  RECEIVED_FILES: 'received-files'
   SUPPRESS_ADDRESS: 'suppress-address'
   SUPPRESSED_LIST: 'suppressed-list'
   ADD_WEBHOOK: 'add-webhook'
@@ -161,6 +178,24 @@ export interface DocsSceneMarks {
   ENROLL_KEY_FIELDS: 'enroll-key-fields'
   ENROLL_KEY_SUBMIT: 'enroll-key-submit'
   USAGE_METERS: 'usage-meters'
+  API_KEY_LIST: 'api-key-list'
+  REVOKE_KEY: 'revoke-key'
+  SERVER_SIGN_UPS: 'server-sign-ups'
+  SERVER_LIMITS: 'server-limits'
+  EMAIL_LIST: 'email-list'
+  EMAIL_MODE: 'email-mode'
+  TEST_EMAIL: 'test-email'
+  ASK: 'ask'
+  ASK_ANSWER: 'ask-answer'
+  UNSUBSCRIBE_CONFIRM: 'unsubscribe-confirm'
+  UNSUBSCRIBE_DONE: 'unsubscribe-done'
+  UNSUBSCRIBE_REASON: 'unsubscribe-reason'
+  UNSUBSCRIBE_AGAIN: 'unsubscribe-again'
+  UNSUBSCRIBE_TOPICS: 'unsubscribe-topics'
+  UNSUBSCRIBE_ALL: 'unsubscribe-all'
+  EMAIL_TOPIC: 'email-topic'
+  EMAIL_FACTS: 'email-facts'
+  STEP_TOPIC: 'step-topic'
 }
 
 export interface DocsWalkthroughStep {
@@ -273,7 +308,7 @@ export interface DocsSceneDialogProps {
   actions: ReactNode
   page: ReactNode
   wide?: boolean
-  children: ReactNode
+  children?: ReactNode
 }
 
 export interface DocsSceneSheetProps {
@@ -282,9 +317,25 @@ export interface DocsSceneSheetProps {
   children: ReactNode
 }
 
+export interface DocsSceneToolCall {
+  name: string
+  arguments: Record<string, unknown>
+}
+
+export interface DocsSceneEmailsPageProps extends DocsSceneFocus {
+  mode?: string
+}
+
+export interface DocsSceneServerSendingProps extends DocsSceneFocus {
+  wide?: boolean
+  saved?: boolean
+}
+
 export interface DocsSceneSubmitProps extends DocsSceneFocus {
   id: DocsSceneMark
   label: string
+  cancel?: string
+  destructive?: boolean
 }
 
 export interface DocsScenePageProps {
@@ -349,6 +400,8 @@ export interface DocsSceneCreateProps extends DocsWalkthroughPictureProps {
   fields: DashboardCreateField[]
   values: Record<string, string>
   page: ReactNode
+  moreOpen?: boolean
+  fieldMark?: DocsSceneMark
 }
 
 export interface DocsSection {

@@ -2,6 +2,7 @@ import {
   DASHBOARD_EMAIL_PROPERTIES,
   DASHBOARD_LOG_COLUMNS,
   DASHBOARD_RECEIVED_COLUMNS,
+  DASHBOARD_TEST_EMAIL_DETAIL,
 } from '@/constants/dashboard'
 import { DASHBOARD_EVENTS_COLUMNS } from '@/constants/dashboard-events'
 import { DASHBOARD_SETTINGS_MEMBER_COLUMNS } from '@/constants/dashboard-settings'
@@ -17,12 +18,10 @@ import {
   DASHBOARD_AUTOMATIONS_STARTER_FIELD,
 } from '@/constants/dashboard-automations'
 import {
-  DASHBOARD_BROADCAST_AUDIENCE_FIELD,
-  DASHBOARD_BROADCAST_NAME_FIELD,
   DASHBOARD_DELIVERY_COLUMNS,
-  DASHBOARD_DESIGN_START_CHOICE,
   DASHBOARD_EMAIL_FIELDS,
   DASHBOARD_EMAIL_FROM_FIELD,
+  DASHBOARD_EMAIL_TOPIC_FIELD,
   DASHBOARD_TEMPLATE_COLUMNS,
   DASHBOARD_WEBHOOK_COLUMNS,
 } from '@/constants/dashboard-lists'
@@ -35,22 +34,40 @@ import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import {
   DOCS_SCENE_BROADCAST_NAME,
   DOCS_SCENE_DELIVERY_ROWS,
+  DOCS_SCENE_DOMAIN,
+  DOCS_SCENE_EMAIL_VALUES,
   DOCS_SCENE_RUN_COUNT,
   DOCS_SCENE_SENT_FACT,
   DOCS_SCENE_EMAIL_SUBJECT,
   DOCS_SCENE_EVENT_TIME,
   DOCS_SCENE_LIST_ROWS,
+  DOCS_SCENE_MARKS,
   DOCS_SCENE_PAUSED_ROW,
+  DOCS_SCENE_REVOKED_KEY_ID,
+  DOCS_SCENE_SUBJECT_FACT,
   DOCS_SCENE_SUPPRESSED_EMAIL,
   DOCS_SCENE_SUPPRESSED_ID,
+  DOCS_SCENE_TEST_EMAIL_SUBJECT,
+  DOCS_SCENE_TO_FACT,
+  DOCS_SCENE_TOPIC_CREATED_AT,
+  DOCS_SCENE_TOPIC_DESCRIPTION,
+  DOCS_SCENE_TOPIC_EMAIL_SUBJECT,
+  DOCS_SCENE_TOPIC_EMAIL_TEXT,
+  DOCS_SCENE_TOPIC_FACT,
+  DOCS_SCENE_TOPIC_ID,
+  DOCS_SCENE_TOPIC_NAME,
 } from '@/constants/docs-scenes'
 import { HOMEPAGE_TEMPLATE_BASE, HOMEPAGE_TEMPLATE_TAIL } from '@/constants/homepage'
-import { SITE_API_KEYS_TOKEN } from '@/constants/site-api-keys'
+import { SITE_API_KEYS_ROWS, SITE_API_KEYS_TOKEN } from '@/constants/site-api-keys'
 import {
   SITE_AUDIENCES_AUDIENCE_COLUMNS,
-  SITE_AUDIENCES_AUDIENCE_ROWS,
   SITE_AUDIENCES_CONTACT_COLUMNS,
+  SITE_AUDIENCES_TOPICS,
+  SITE_UNSUBSCRIBE_PARTS,
 } from '@/constants/site-audiences'
+import { DASHBOARD_EMAIL_TOPIC_LABEL } from '@/constants/dashboard-mail-copy'
+import { editorListsOf } from '@/lib/dashboard-automation-editor-lists'
+import { emailSendFields } from '@/lib/dashboard-email-fields'
 import { SITE_BROADCASTS_COLUMNS, SITE_BROADCASTS_ROWS } from '@/constants/site-broadcasts'
 import {
   SITE_INBOUND_AGES,
@@ -65,7 +82,7 @@ import {
   SITE_WEBHOOKS_ENDPOINT,
   SITE_WEBHOOKS_ENDPOINTS,
 } from '@/constants/site-webhooks'
-import type { DashboardLog, DashboardReceivedRow } from '@/types/interfaces/dashboard'
+import type { DashboardKey, DashboardLog, DashboardReceivedRow } from '@/types/interfaces/dashboard'
 import type { DashboardAutomationItem } from '@/types/interfaces/dashboard-automations'
 import type {
   DashboardAudience,
@@ -77,19 +94,49 @@ import type {
   DashboardTemplate,
   DashboardWebhook,
 } from '@/types/interfaces/dashboard-lists'
-import type { DashboardEditorRunRow } from '@/types/interfaces/dashboard-automation-editor'
+import type {
+  DashboardEditorDraft,
+  DashboardEditorLists,
+  DashboardEditorRunRow,
+} from '@/types/interfaces/dashboard-automation-editor'
+import type {
+  DashboardApiAutomationStep,
+  DashboardApiAutomationTrigger,
+  DashboardApiTopic,
+} from '@/types/types/dashboard-api'
 import type { DashboardEventItem } from '@/types/interfaces/dashboard-events'
 import type { DashboardSettingsMember } from '@/types/interfaces/dashboard-settings'
 import type { DashboardTwoFactorSetupState } from '@/types/interfaces/dashboard-two-factor'
 import type { DesignSystemEmailRow } from '@/types/interfaces/design-system'
-import { DASHBOARD_TEST_KEY_PREFIX } from '@repo/api/constants/dashboard-sandbox'
-import { DASHBOARD_AUTOMATION_STATUSES } from '@repo/api/constants/dashboard-automations'
+import type { DocsSceneMark } from '@/types/types/docs'
+import type { SiteUnsubscribePart } from '@/types/types/site-audiences'
+import {
+  DASHBOARD_TEST_KEY_PREFIX,
+  dashboardSandboxAddress,
+} from '@repo/api/constants/dashboard-sandbox'
+import {
+  DASHBOARD_AUTOMATION_STATUSES,
+  DASHBOARD_AUTOMATION_STEP_KINDS,
+} from '@repo/api/constants/dashboard-automations'
+import {
+  DASHBOARD_TOPIC_CHOICES,
+  DASHBOARD_TOPIC_VISIBILITIES,
+} from '@repo/api/constants/dashboard-people'
 import {
   DASHBOARD_EMAIL_STATUSES,
   DASHBOARD_MEMBER_ROLES,
+  DASHBOARD_OBJECTS,
+  DASHBOARD_SANDBOX_OUTCOMES,
   DASHBOARD_SUPPRESSION_REASONS,
 } from '@repo/api/constants/dashboard-sets'
+import type { DashboardEmailStatus } from '@repo/api/types/types/dashboard-sets'
 import { PRODUCT_KEY_PREFIX } from '@repo/api/constants/product-config'
+import {
+  DASHBOARD_SMTP_PLAIN_HOST,
+  DASHBOARD_SMTP_PLAIN_PORT,
+  DASHBOARD_SMTP_PORT,
+} from '@repo/api/constants/dashboard-smtp'
+import type { DashboardSmtpHost } from '@repo/api/types/interfaces/dashboard-host'
 import { m } from '@repo/messages/paraglide/messages'
 import type { PropertyListItem, TimelineItem } from '@repo/ui/types/interfaces/shell'
 import type { DataColumn } from '@repo/ui/types/types/ui'
@@ -98,6 +145,9 @@ export const docsSceneNarrow = <Row>(columns: DataColumn<Row>[]): DataColumn<Row
   columns.filter((column) => !column.hideBelow)
 
 export const DOCS_SCENE_TEST_KEY: string = `${DASHBOARD_TEST_KEY_PREFIX}${SITE_API_KEYS_TOKEN.slice(PRODUCT_KEY_PREFIX.length)}`
+
+export const docsSceneRevokedKey = (): DashboardKey | undefined =>
+  SITE_API_KEYS_ROWS().find((row) => row.id === DOCS_SCENE_REVOKED_KEY_ID)
 
 export const DOCS_SCENE_EMAIL_FIELDS: DashboardCreateField[] = [
   DASHBOARD_EMAIL_FROM_FIELD,
@@ -112,16 +162,142 @@ export const DOCS_SCENE_EMAIL_ROWS: DesignSystemEmailRow[] = DESIGN_SYSTEM_EMAIL
   (row) => row.subject !== DOCS_SCENE_EMAIL_SUBJECT,
 )
 
-export const DOCS_SCENE_EMAIL_EVENTS: TimelineItem[] = [
+export const docsSceneEmailEvents = (statuses: DashboardEmailStatus[]): TimelineItem[] =>
+  statuses.map((status) => ({
+    id: status,
+    title: DASHBOARD_EMAIL_LOOKS[status].label,
+    time: DOCS_SCENE_EVENT_TIME,
+    tone: DASHBOARD_EMAIL_TONES[status],
+  }))
+
+export const DOCS_SCENE_EMAIL_EVENTS: TimelineItem[] = docsSceneEmailEvents([
   DASHBOARD_EMAIL_STATUSES.DELIVERED,
   DASHBOARD_EMAIL_STATUSES.SENT,
   DASHBOARD_EMAIL_STATUSES.QUEUED,
-].map((status) => ({
-  id: status,
-  title: DASHBOARD_EMAIL_LOOKS[status].label,
-  time: DOCS_SCENE_EVENT_TIME,
-  tone: DASHBOARD_EMAIL_TONES[status],
-}))
+])
+
+export const DOCS_SCENE_TEST_EMAIL_EVENTS: TimelineItem[] = docsSceneEmailEvents([
+  DASHBOARD_EMAIL_STATUSES.BOUNCED,
+  DASHBOARD_EMAIL_STATUSES.SENT,
+  DASHBOARD_EMAIL_STATUSES.QUEUED,
+])
+
+export const docsSceneTestRow = (
+  id: string,
+  status: DashboardEmailStatus,
+  to: string,
+  subject: string,
+  sent: string,
+): DesignSystemEmailRow => ({
+  id,
+  to,
+  subject,
+  status: DASHBOARD_EMAIL_LOOKS[status].badge,
+  statusLabel: DASHBOARD_EMAIL_LOOKS[status].label,
+  sent,
+  test: true,
+})
+
+export const DOCS_SCENE_TEST_EMAIL_ROWS: DesignSystemEmailRow[] = [
+  docsSceneTestRow(
+    'em_14',
+    DASHBOARD_EMAIL_STATUSES.BOUNCED,
+    dashboardSandboxAddress(DASHBOARD_SANDBOX_OUTCOMES.BOUNCED),
+    DOCS_SCENE_TEST_EMAIL_SUBJECT,
+    'Just now',
+  ),
+  docsSceneTestRow(
+    'em_13',
+    DASHBOARD_EMAIL_STATUSES.DELIVERED,
+    dashboardSandboxAddress(DASHBOARD_SANDBOX_OUTCOMES.DELIVERED),
+    DOCS_SCENE_TEST_EMAIL_SUBJECT,
+    '1 minute ago',
+  ),
+  docsSceneTestRow(
+    'em_12',
+    DASHBOARD_EMAIL_STATUSES.OPENED,
+    dashboardSandboxAddress(DASHBOARD_SANDBOX_OUTCOMES.OPENED),
+    'Welcome aboard',
+    '6 minutes ago',
+  ),
+]
+
+export const DOCS_SCENE_SANDBOX_ROWS: DesignSystemEmailRow[] = [
+  ...DOCS_SCENE_TEST_EMAIL_ROWS,
+  ...DOCS_SCENE_EMAIL_ROWS,
+]
+
+export const docsSceneEmailFacts = (values: Record<string, string>): PropertyListItem[] =>
+  DASHBOARD_EMAIL_PROPERTIES.map((item) => {
+    const value = values[item.id]
+    return value === undefined ? item : { ...item, value }
+  })
+
+export const DOCS_SCENE_TEST_EMAIL_FACTS: PropertyListItem[] = [
+  ...docsSceneEmailFacts({
+    [DOCS_SCENE_TO_FACT]: dashboardSandboxAddress(DASHBOARD_SANDBOX_OUTCOMES.BOUNCED),
+    [DOCS_SCENE_SUBJECT_FACT]: DOCS_SCENE_TEST_EMAIL_SUBJECT,
+  }),
+  DASHBOARD_TEST_EMAIL_DETAIL,
+]
+
+export const DOCS_SCENE_TOPIC_EMAIL_FACTS: PropertyListItem[] = [
+  ...docsSceneEmailFacts({ [DOCS_SCENE_SUBJECT_FACT]: DOCS_SCENE_TOPIC_EMAIL_SUBJECT }),
+  { id: DOCS_SCENE_TOPIC_FACT, label: DASHBOARD_EMAIL_TOPIC_LABEL, value: DOCS_SCENE_TOPIC_NAME },
+]
+
+export const DOCS_SCENE_TOPICS: DashboardApiTopic[] = [
+  ...SITE_AUDIENCES_TOPICS.map((topic) => ({
+    object: DASHBOARD_OBJECTS.TOPIC,
+    id: topic.id,
+    name: topic.name,
+    description: topic.description,
+    defaultSubscription: topic.start,
+    visibility: topic.seen,
+    subscription: null,
+    createdAt: DOCS_SCENE_TOPIC_CREATED_AT,
+    updatedAt: DOCS_SCENE_TOPIC_CREATED_AT,
+  })),
+  {
+    object: DASHBOARD_OBJECTS.TOPIC,
+    id: DOCS_SCENE_TOPIC_ID,
+    name: DOCS_SCENE_TOPIC_NAME,
+    description: DOCS_SCENE_TOPIC_DESCRIPTION,
+    defaultSubscription: DASHBOARD_TOPIC_CHOICES.OPT_IN,
+    visibility: DASHBOARD_TOPIC_VISIBILITIES.PUBLIC,
+    subscription: null,
+    createdAt: DOCS_SCENE_TOPIC_CREATED_AT,
+    updatedAt: DOCS_SCENE_TOPIC_CREATED_AT,
+  },
+]
+
+export const DOCS_SCENE_TOPIC_EMAIL_VALUES: Record<string, string> = {
+  ...DOCS_SCENE_EMAIL_VALUES,
+  subject: DOCS_SCENE_TOPIC_EMAIL_SUBJECT,
+  text: DOCS_SCENE_TOPIC_EMAIL_TEXT,
+  [DASHBOARD_EMAIL_TOPIC_FIELD.id]: DOCS_SCENE_TOPIC_ID,
+}
+
+export const docsSceneTopicEmailFields = (): DashboardCreateField[] =>
+  emailSendFields(DOCS_SCENE_DOMAIN, [], DOCS_SCENE_TOPICS)
+
+export const docsSceneDigestDraft = (): DashboardEditorDraft | null => {
+  const starter = dashboardAutomationStarter(DASHBOARD_AUTOMATION_STARTER_IDS.WEEKLY_DIGEST)
+  const trigger = starter.draft.trigger as DashboardApiAutomationTrigger | undefined
+  if (!trigger) return null
+  const steps = (starter.draft.steps ?? []) as DashboardApiAutomationStep[]
+  return {
+    trigger,
+    steps: steps.map((step) =>
+      step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL
+        ? { ...step, topicId: DOCS_SCENE_TOPIC_ID }
+        : step,
+    ),
+  }
+}
+
+export const docsSceneDigestLists = (steps: DashboardApiAutomationStep[]): DashboardEditorLists =>
+  editorListsOf([], [], [], [], DOCS_SCENE_TOPICS, steps)
 
 export const DOCS_SCENE_RECEIVED_COLUMNS: DataColumn<DashboardReceivedRow>[] = docsSceneNarrow(
   DASHBOARD_RECEIVED_COLUMNS,
@@ -289,23 +465,6 @@ export const DOCS_SCENE_BROADCAST_COLUMNS: DataColumn<DashboardBroadcast>[] = do
 export const DOCS_SCENE_BROADCAST_ROWS = (): DashboardBroadcast[] =>
   SITE_BROADCASTS_ROWS().filter((row) => row.name !== DOCS_SCENE_BROADCAST_NAME)
 
-export const DOCS_SCENE_BROADCAST_FIELDS: DashboardCreateField[] = [
-  DASHBOARD_BROADCAST_NAME_FIELD,
-  {
-    ...DASHBOARD_BROADCAST_AUDIENCE_FIELD,
-    options: SITE_AUDIENCES_AUDIENCE_ROWS.map((row) => ({
-      value: row.id,
-      label: row.name,
-      description: '',
-    })),
-  },
-  DASHBOARD_DESIGN_START_CHOICE,
-]
-
-export const DOCS_SCENE_BROADCAST_VALUES: Record<string, string> = {
-  name: DOCS_SCENE_BROADCAST_NAME,
-}
-
 export const DOCS_SCENE_AUTOMATION_COLUMNS: DataColumn<DashboardAutomationItem>[] =
   docsSceneNarrow(DASHBOARD_AUTOMATIONS_COLUMNS)
 
@@ -337,3 +496,25 @@ export const DOCS_SCENE_AUTOMATION_VALUES: Record<string, string> = {
 }
 
 export const DOCS_SCENE_WEBHOOK_SECRET: string = DOCS_INDEX.delivery.secret
+
+export const DOCS_SCENE_UNSUBSCRIBE_MARKS: Record<SiteUnsubscribePart, DocsSceneMark> = {
+  [SITE_UNSUBSCRIBE_PARTS.CONFIRM]: DOCS_SCENE_MARKS.UNSUBSCRIBE_CONFIRM,
+  [SITE_UNSUBSCRIBE_PARTS.DONE]: DOCS_SCENE_MARKS.UNSUBSCRIBE_DONE,
+  [SITE_UNSUBSCRIBE_PARTS.REASON]: DOCS_SCENE_MARKS.UNSUBSCRIBE_REASON,
+  [SITE_UNSUBSCRIBE_PARTS.AGAIN]: DOCS_SCENE_MARKS.UNSUBSCRIBE_AGAIN,
+  [SITE_UNSUBSCRIBE_PARTS.TOPICS]: DOCS_SCENE_MARKS.UNSUBSCRIBE_TOPICS,
+  [SITE_UNSUBSCRIBE_PARTS.ALL]: DOCS_SCENE_MARKS.UNSUBSCRIBE_ALL,
+}
+
+export const DOCS_SCENE_UNSUBSCRIBE_BLOCKS: SiteUnsubscribePart[] = [
+  SITE_UNSUBSCRIBE_PARTS.DONE,
+  SITE_UNSUBSCRIBE_PARTS.REASON,
+  SITE_UNSUBSCRIBE_PARTS.TOPICS,
+]
+
+export const DOCS_SCENE_SMTP: DashboardSmtpHost = {
+  host: 'mail.example.com',
+  port: DASHBOARD_SMTP_PORT,
+  plainHost: DASHBOARD_SMTP_PLAIN_HOST,
+  plainPort: DASHBOARD_SMTP_PLAIN_PORT,
+}

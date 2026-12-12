@@ -11,7 +11,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@repo/ui/components/collapsible'
-import { useId } from 'react'
+import { Fragment, useId } from 'react'
 
 export function DashboardCreateFields({
   fields,
@@ -19,26 +19,30 @@ export function DashboardCreateFields({
   filesOf,
   onChange,
   onFiles,
+  moreOpen,
+  wrapField,
 }: DashboardCreateFieldsProps) {
   const formId = useId()
-  const rowOf = (field: DashboardCreateField) => (
-    <DashboardCreateFieldRow
-      key={field.id}
-      field={field}
-      inputId={`${formId}-${field.id}`}
-      value={valueOf(field)}
-      files={filesOf(field)}
-      onChange={(value) => onChange(field, value)}
-      onFiles={(next) => onFiles(field, next)}
-    />
-  )
+  const rowOf = (field: DashboardCreateField) => {
+    const row = (
+      <DashboardCreateFieldRow
+        field={field}
+        inputId={`${formId}-${field.id}`}
+        value={valueOf(field)}
+        files={filesOf(field)}
+        onChange={(value) => onChange(field, value)}
+        onFiles={(next) => onFiles(field, next)}
+      />
+    )
+    return <Fragment key={field.id}>{wrapField ? wrapField(field, row) : row}</Fragment>
+  }
   const more = fields.filter((field) => field.more)
 
   return (
     <div className="grid gap-4" data-demo="create-fields">
       {fields.filter((field) => !field.more).map(rowOf)}
       {more.length > 0 ? (
-        <Collapsible className="grid gap-4">
+        <Collapsible className="grid gap-4" defaultOpen={moreOpen}>
           <CollapsibleTrigger asChild>
             <Button
               type="button"

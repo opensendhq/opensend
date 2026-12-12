@@ -2,6 +2,7 @@ import { DashboardAutomationField } from '@/components/dashboard/dashboard-autom
 import {
   DASHBOARD_EDITOR_INSPECTOR_CLASS,
   DASHBOARD_EDITOR_INSPECTOR_CLOSE,
+  DASHBOARD_EDITOR_SOURCES,
   DASHBOARD_EDITOR_STEP_ID_LABEL,
   DASHBOARD_EDITOR_STEP_KIND_HINTS,
   DASHBOARD_EDITOR_STEP_LOOKS,
@@ -19,6 +20,8 @@ import {
 } from '@/constants/dashboard-automation-editor-fields'
 import { DASHBOARD_STEP_KIND_LABELS } from '@/constants/dashboard-automation-text'
 import {
+  editorIsLoop,
+  editorLoopTargets,
   editorProblemsOf,
   editorStepFacts,
   editorStepPatched,
@@ -33,6 +36,7 @@ import { Hint } from '@repo/ui/components/hint'
 import { IconTile } from '@repo/ui/components/icon-tile'
 import { Notice } from '@repo/ui/components/notice'
 import { PropertyList } from '@repo/ui/components/property-list'
+import { Fragment } from 'react'
 
 export function DashboardAutomationInspector({
   selection,
@@ -44,6 +48,7 @@ export function DashboardAutomationInspector({
   onStep,
   onRemove,
   onClose,
+  wrapField,
 }: DashboardAutomationInspectorProps) {
   const step = draft.steps.find((each) => each.id === selection)
   if (!step && selection !== DASHBOARD_EDITOR_TRIGGER_ID) return null
@@ -57,6 +62,16 @@ export function DashboardAutomationInspector({
       ]
     : [DASHBOARD_EDITOR_TRIGGER_KIND_FIELD, ...DASHBOARD_EDITOR_TRIGGER_FIELDS[draft.trigger.kind]]
   const facts = step ? editorStepFacts(step, stats) : []
+  const fitted =
+    step && editorIsLoop(step.kind)
+      ? {
+          ...lists,
+          options: {
+            ...lists.options,
+            [DASHBOARD_EDITOR_SOURCES.LOOP_STEPS]: editorLoopTargets(draft.steps, step.id),
+          },
+        }
+      : lists
   const patch = (change: DashboardEditorValues) => {
     if (step) onStep(editorStepPatched(step, change))
     else onTrigger(editorTriggerPatched(draft.trigger, change))
@@ -109,16 +124,13 @@ export function DashboardAutomationInspector({
         ))}
         {facts.length > 0 ? <PropertyList items={facts} /> : null}
         {fields
-          .filter((field) => field.shown?.(values) ?? true)
-          .map((field) => (
-            <DashboardAutomationField
-              key={field.id}
-              field={field}
-              values={values}
-              lists={lists}
-              onPatch={patch}
-            />
-          ))}
+          .filter((field) => field.shown?.(values, fitted) ?? true)
+          .map((field) => {
+            const node = (
+              <DashboardAutomationField field={field} values={values} lists={fitted} onPatch={patch} />
+            )
+            return <Fragment key={field.id}>{wrapField ? wrapField(field, node) : node}</Fragment>
+          })}
         {step ? (
           <PropertyList
             columns={1}

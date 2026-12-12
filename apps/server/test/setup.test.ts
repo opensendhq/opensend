@@ -80,10 +80,14 @@ import {
   SETUP_TEST_TEMP_PREFIX,
   SETUP_TEST_UNIT_LINES,
   SETUP_TEST_URL,
+  SETUP_TEST_SETTING_EQUALS,
 } from '#server/constants/setup-tests'
+import { SMTP_ENV } from '#server/constants/smtp'
 import { firstBootScript } from '#server/lib/first-boot'
 import { runSetup, setupFiles } from '#server/lib/setup'
+import { readSmtpSettings } from '#server/lib/smtp-settings'
 import type { SetupWalk, SetupWalkInput } from '#server/types/interfaces/server-tests'
+import type { ServerEnv } from '#server/types/types/server'
 
 const folders: string[] = []
 const paths = serverSystemPaths(SERVER_SERVICE_NAME, SERVER_COMMAND_NAME)
@@ -96,6 +100,17 @@ const folder = (): string => {
 
 const bodyOf = (path: string): string =>
   setupFiles(SETUP_TEST_URL, SETUP_TEST_SECRET)?.find((file) => file.path === path)?.body ?? ''
+
+const envOf = (text: string): ServerEnv =>
+  Object.fromEntries(
+    text
+      .split(SERVER_FILE_LINE)
+      .filter(Boolean)
+      .map((line) => {
+        const at = line.indexOf(SETUP_TEST_SETTING_EQUALS)
+        return [line.slice(0, at), line.slice(at + SETUP_TEST_SETTING_EQUALS.length)]
+      }),
+  )
 
 const parses = (shell: string, file: string): boolean =>
   Bun.spawnSync([shell, SETUP_TEST_SYNTAX_FLAG, file]).exitCode === 0
@@ -175,6 +190,10 @@ describe('the files of a server', () => {
     expect(settings).toContain(`${SETUP_TEST_PORT_LINE}\n`)
     expect(settings).toContain(`ENGINE_TLS_CERT=${paths.certificateFile}\n`)
     expect(settings).toContain(`ENGINE_TLS_KEY=${paths.certificateKeyFile}\n`)
+    expect(settings).toContain(`${SMTP_ENV.CERT}=${paths.certificateFile}\n`)
+    expect(settings).toContain(`${SMTP_ENV.KEY}=${paths.certificateKeyFile}\n`)
+    expect(settings).not.toContain(`${SMTP_ENV.PORT}=`)
+    expect(readSmtpSettings(envOf(settings))).toEqual({ settings: null, problems: [] })
 
     const proxy = bodyOf(paths.proxyFile)
     expect(proxy.startsWith(`${SETUP_TEST_HOST} {`)).toBe(true)

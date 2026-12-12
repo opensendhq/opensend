@@ -6,6 +6,7 @@ import {
   DASHBOARD_DATA_PATH_SEPARATOR,
   DASHBOARD_KEY_SEPARATOR,
   DASHBOARD_STEP_OUTCOMES,
+  dashboardPassKey,
   dashboardPersonKey,
 } from '#api/constants/dashboard-automations'
 import {
@@ -15,6 +16,7 @@ import {
   DASHBOARD_UNSUBSCRIBE_KEY,
 } from '#api/constants/dashboard-broadcasts'
 import { DASHBOARD_DAY_MS } from '#api/constants/dashboard'
+import { DASHBOARD_NO_FALLBACKS } from '#api/constants/dashboard-email-topics'
 import {
   DASHBOARD_COLLECTIONS,
   DASHBOARD_CONTACT_STATUSES,
@@ -40,6 +42,9 @@ export const failedTriesOf = (run: DashboardAutomationRunRow, stepId?: string): 
       entry.outcome === DASHBOARD_STEP_OUTCOMES.FAILED &&
       (stepId === undefined || entry.id === stepId),
   ).length
+
+export const passKeyOf = (run: DashboardAutomationRunRow, stepId: string): string =>
+  dashboardPassKey(stepId, run.visits?.[stepId] ?? 1)
 
 export const personKeyOf = (workspaceId: string, email: string): string =>
   dashboardPersonKey(workspaceId, email)
@@ -76,6 +81,7 @@ export const slotValuesOf = (
   person: DashboardRunPerson,
   run: DashboardAutomationRunRow,
   unsubscribeUrl: string,
+  fallbacks: Record<string, string>,
 ): Record<string, string> => {
   const data = textValues(run.data)
   const waited: Record<string, string> = Object.assign(
@@ -84,6 +90,7 @@ export const slotValuesOf = (
   )
   const contact = person.contact
   return {
+    ...fallbacks,
     ...textValues(contact?.properties ?? {}),
     ...data,
     ...waited,
@@ -224,7 +231,7 @@ const leafHolds = async (
 ): Promise<boolean> => {
   const expected =
     typeof leaf.value === 'string'
-      ? filledSlots(leaf.value, slotValuesOf(person, run, ''), false)
+      ? filledSlots(leaf.value, slotValuesOf(person, run, '', DASHBOARD_NO_FALLBACKS), false)
       : leaf.value
   const valued = (actual: unknown): boolean =>
     leaf.operator ? compared(actual, leaf.operator, expected) : false

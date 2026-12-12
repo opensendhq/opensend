@@ -1,0 +1,167 @@
+import { describe, expect, test } from 'bun:test'
+import { readFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { APP_PATHS } from '#api/constants/app-paths'
+import { fillPath } from '#api/constants/paths'
+import { OPENSEND_KEY_ENV, OPENSEND_URL_ENV } from '@open-send/sdk/constants/client'
+import {
+  PRODUCT_API_URL,
+  PRODUCT_CLASS,
+  PRODUCT_NAME,
+  PRODUCT_PYPI_PACKAGE,
+  PRODUCT_PYTHON_MODULE,
+  PRODUCT_RUBY_GEM,
+  PRODUCT_SITE_URL,
+  PRODUCT_SLUG,
+} from '#api/constants/product-config'
+import { SDK_LANGUAGE_IDS } from '#api/constants/sdk-languages'
+import {
+  SDK_RUBY_FLOOR,
+  SDK_RUBY_GEMSPEC,
+  SDK_RUBY_PACKAGE_ROOT,
+  SDK_RUBY_RESERVED,
+  SDK_RUBY_ROOT,
+  SDK_RUBY_VERSION,
+} from '#api/constants/sdk-ruby'
+import { rubyCallName, rubyExample, rubyString } from '#api/lib/sdk-languages/ruby'
+import {
+  SDK_PYTHON_FLOOR,
+  SDK_PYTHON_PACKAGE_ROOT,
+  SDK_PYTHON_ROOT,
+  SDK_PYTHON_VERSION,
+} from '#api/constants/sdk-python'
+import { dashboardSdkMethods } from '#api/lib/dashboard/methods'
+import { sdkLanguageFiles, sdkLanguages } from '#api/lib/sdk-languages/languages'
+import { sdkModel } from '#api/lib/sdk-languages/model'
+import { pythonCallName, pythonExample } from '#api/lib/sdk-languages/python'
+
+const REPOSITORY = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
+const read = (path: string): string => readFileSync(join(REPOSITORY, path), 'utf8')
+
+describe('the SDKs in other languages', () => {
+  test('every generated file is what the method list builds today', () => {
+    const files = sdkLanguageFiles()
+    expect(files.length).toBeGreaterThan(0)
+    for (const file of files) {
+      expect({ path: file.path, current: read(file.path) === file.content }).toEqual({
+        path: file.path,
+        current: true,
+      })
+    }
+  })
+
+  test('every language calls every method the TypeScript SDK calls, and no other', () => {
+    const model = sdkModel()
+    expect(model.methods.map((method) => method.name)).toEqual(dashboardSdkMethods().map((method) => method.name))
+    expect(model.namespaces.flatMap((namespace) => namespace.methods)).toHaveLength(model.methods.length)
+    for (const language of sdkLanguages()) {
+      for (const method of model.methods) expect(language.example(method)).not.toBe('')
+    }
+  })
+
+  test('a method takes its id first exactly when its input needs a text id', () => {
+    for (const method of sdkModel().methods) {
+      expect({ name: method.name, idFirst: method.idFirst }).toEqual({
+        name: method.name,
+        idFirst: method.path.includes(':id'),
+      })
+    }
+  })
+
+  test('the Python calls keep the words of the method list, in the case Python writes', () => {
+    const model = sdkModel()
+    const named = (name: string) => model.methods.find((method) => method.name === name)!
+    expect(pythonCallName(named('apiKeys.create'))).toBe('api_keys.create')
+    expect(pythonCallName(named('contactProperties.list'))).toBe('contact_properties.list')
+    expect(pythonExample(named('emails.get'))).toBe(`${PRODUCT_SLUG}.emails.get("em_02")`)
+    expect(pythonExample(named('audiences.leave'))).toStartWith(`${PRODUCT_SLUG}.audiences.leave("aud_`)
+    expect(pythonExample(named('workspace.get'))).toBe(`${PRODUCT_SLUG}.workspace.get()`)
+  })
+
+  test('the Python package is named from the config, at the version and the Python its manifest names', () => {
+    const manifest = read(`${SDK_PYTHON_ROOT}/pyproject.toml`)
+    expect(manifest).toContain(`\nname = "${PRODUCT_PYPI_PACKAGE}"\n`)
+    expect(manifest).toContain(`\nversion = "${SDK_PYTHON_VERSION}"\n`)
+    expect(manifest).toContain(`\nrequires-python = ">=${SDK_PYTHON_FLOOR}"\n`)
+    expect(manifest).toContain(`[tool.flit.module]\nname = "${PRODUCT_PYTHON_MODULE}"\n`)
+    expect(manifest).toContain(`"${PRODUCT_SITE_URL}${fillPath(APP_PATHS.DOCS_TOPIC, { topic: 'sdk' })}"`)
+    expect(SDK_PYTHON_PACKAGE_ROOT).toBe(`${SDK_PYTHON_ROOT}/src/${PRODUCT_PYTHON_MODULE}`)
+    expect(read(`${SDK_PYTHON_PACKAGE_ROOT}/_errors.py`)).toContain(`class ${PRODUCT_CLASS}Error(Exception):`)
+    const constants = read(`${SDK_PYTHON_PACKAGE_ROOT}/_constants.py`)
+    expect(constants).toContain(`\nDEFAULT_URL = "${PRODUCT_API_URL}"\n`)
+    expect(constants).toContain(`\nKEY_ENV = "${OPENSEND_KEY_ENV}"\n`)
+    expect(constants).toContain(`\nURL_ENV = "${OPENSEND_URL_ENV}"\n`)
+  })
+
+  test('the Ruby calls keep the words of the method list in the case Ruby writes, and leave Ruby its own names', () => {
+    const model = sdkModel()
+    const named = (name: string) => model.methods.find((method) => method.name === name)!
+    expect(rubyCallName(named('apiKeys.create'))).toBe('api_keys.create')
+    expect(rubyCallName(named('contactProperties.list'))).toBe('contact_properties.list')
+    expect(rubyCallName(named('emails.send'))).toBe('emails.send')
+    expect(rubyCallName(named('runs.retry'))).toBe('runs.retry')
+    expect(rubyCallName(named('metrics.inspect'))).toBe('metrics.inspect_')
+    expect(rubyCallName(named('methods.list'))).toBe('methods_.list')
+    for (const method of model.methods) {
+      for (const word of rubyCallName(method).split('.')) {
+        expect({ method: method.name, word, reserved: SDK_RUBY_RESERVED.includes(word) }).toEqual({
+          method: method.name,
+          word,
+          reserved: false,
+        })
+      }
+    }
+    expect(rubyExample(named('emails.get'))).toBe(`${PRODUCT_SLUG}.emails.get("em_02")`)
+    expect(rubyExample(named('workspace.get'))).toBe(`${PRODUCT_SLUG}.workspace.get`)
+    expect(rubyExample(named('audiences.leave'))).toStartWith(`${PRODUCT_SLUG}.audiences.leave("aud_`)
+    expect(rubyString('#{a} #@b #$c "d"')).toBe('"\\#{a} \\#@b \\#$c \\"d\\""')
+  })
+
+  test('the Ruby gem is named from the config, at the version and the Ruby its manifest names', () => {
+    const manifest = read(`${SDK_RUBY_ROOT}/${SDK_RUBY_GEMSPEC}`)
+    expect(SDK_RUBY_GEMSPEC).toBe(`${PRODUCT_RUBY_GEM}.gemspec`)
+    expect(manifest).toContain(`\nrequire_relative "lib/${PRODUCT_RUBY_GEM}/version"\n`)
+    expect(manifest).toContain(`\n  spec.name = "${PRODUCT_RUBY_GEM}"\n`)
+    expect(manifest).toContain(`\n  spec.version = ${PRODUCT_CLASS}::VERSION\n`)
+    expect(manifest).toContain(`\n  spec.required_ruby_version = ">= ${SDK_RUBY_FLOOR}"\n`)
+    expect(manifest).toContain(`\n  spec.homepage = "${PRODUCT_SITE_URL}"\n`)
+    expect(manifest).toContain(`"${PRODUCT_SITE_URL}${fillPath(APP_PATHS.DOCS_TOPIC, { topic: 'sdk' })}"`)
+    expect(manifest).toContain(
+      `"${PRODUCT_SITE_URL}${fillPath(APP_PATHS.CHANGELOG_TRACK, { track: SDK_LANGUAGE_IDS.RUBY })}"`,
+    )
+    expect(SDK_RUBY_PACKAGE_ROOT).toBe(`${SDK_RUBY_ROOT}/lib/${PRODUCT_RUBY_GEM}`)
+    expect(read(`${SDK_RUBY_PACKAGE_ROOT}/version.rb`)).toContain(`\n  VERSION = "${SDK_RUBY_VERSION}"\n`)
+    expect(read(`${SDK_RUBY_PACKAGE_ROOT}/error.rb`)).toContain(
+      `\nmodule ${PRODUCT_CLASS}\n  class Error < StandardError\n`,
+    )
+    for (const file of ['client', 'webhooks']) {
+      expect(read(`${SDK_RUBY_PACKAGE_ROOT}/${file}.rb`)).toContain(`\nmodule ${PRODUCT_CLASS}\n`)
+    }
+    const constants = read(`${SDK_RUBY_PACKAGE_ROOT}/constants.rb`)
+    expect(constants).toContain(`\n  DEFAULT_URL = "${PRODUCT_API_URL}"\n`)
+    expect(constants).toContain(`\n  KEY_ENV = "${OPENSEND_KEY_ENV}"\n`)
+    expect(constants).toContain(`\n  URL_ENV = "${OPENSEND_URL_ENV}"\n`)
+  })
+
+  test('the Ruby gem carries the licence of the repository and opens its README with the mark', () => {
+    expect(read(`${SDK_RUBY_ROOT}/LICENSE`)).toBe(read('LICENSE'))
+    const readme = read(`${SDK_RUBY_ROOT}/README.md`)
+    expect(readme.split('\n')[0]).toBe('<p align="center">')
+    expect(readme).toContain(`<img src="${PRODUCT_SITE_URL}${APP_PATHS.FAVICON_VECTOR}" alt="${PRODUCT_NAME}" width="68">`)
+    expect(readme.split('\n')).toContain(`# ${PRODUCT_RUBY_GEM}`)
+    expect(readme).toContain(`gem install ${PRODUCT_RUBY_GEM}`)
+    expect(readme).toContain(`Ruby ${SDK_RUBY_FLOOR} or newer`)
+    expect(readme.includes('—')).toBe(false)
+  })
+
+  test('the Python package carries the licence of the repository and opens its README with the mark', () => {
+    expect(read(`${SDK_PYTHON_ROOT}/LICENSE`)).toBe(read('LICENSE'))
+    const readme = read(`${SDK_PYTHON_ROOT}/README.md`)
+    expect(readme.split('\n')[0]).toBe('<p align="center">')
+    expect(readme).toContain(`<img src="${PRODUCT_SITE_URL}${APP_PATHS.FAVICON_VECTOR}" alt="${PRODUCT_NAME}" width="68">`)
+    expect(readme.split('\n')).toContain(`# ${PRODUCT_PYPI_PACKAGE}`)
+    expect(readme).toContain(`pip install ${PRODUCT_PYPI_PACKAGE}`)
+    expect(readme.includes('—')).toBe(false)
+  })
+})

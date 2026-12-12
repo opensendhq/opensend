@@ -109,6 +109,11 @@ export const DASHBOARD_IMAGE_KEY: RegExp = new RegExp(
 
 export const DASHBOARD_FILES_REMOVE_CHUNK: number = 1000
 
+export const DASHBOARD_FILE_LENGTH_MESSAGE: string =
+  'The file is not as long as it was announced to be.'
+
+export const DASHBOARD_FIXED_STREAM: string = 'FixedLengthStream'
+
 export const DASHBOARD_FILE_HEADERS: Record<string, string> = {
   'cache-control': 'public, max-age=31536000, immutable',
   'x-content-type-options': 'nosniff',
@@ -186,6 +191,10 @@ export const DASHBOARD_IMAGE_SAVING_METHODS: readonly string[] = [
   `${DASHBOARD_NAMESPACES.BROADCASTS}.${DASHBOARD_CALLS.CREATE}`,
   `${DASHBOARD_NAMESPACES.BROADCASTS}.${DASHBOARD_CALLS.UPDATE}`,
   `${DASHBOARD_NAMESPACES.BROADCASTS}.${DASHBOARD_CALLS.DUPLICATE}`,
+  `${DASHBOARD_NAMESPACES.AUTOMATIONS}.${DASHBOARD_CALLS.CREATE}`,
+  `${DASHBOARD_NAMESPACES.AUTOMATIONS}.${DASHBOARD_CALLS.UPDATE}`,
+  `${DASHBOARD_NAMESPACES.AUTOMATIONS}.${DASHBOARD_CALLS.DUPLICATE}`,
+  `${DASHBOARD_NAMESPACES.AUTOMATIONS}.${DASHBOARD_CALLS.RESTORE}`,
 ]
 
 export const DASHBOARD_IMAGE_SAMPLE_URL: string = 'https://cdn.example.com/logo.png'

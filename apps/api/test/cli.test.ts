@@ -325,6 +325,9 @@ describe('the command line', () => {
       url: `${ORIGIN}${API_PATHS.DASHBOARD_EMAILS}`,
       body: { to: ['ada@example.com'], subject: 'Hi', text: 'Hello' },
     })
+    const onTopic = terminal(fetcher, { env: keyed(key) })
+    expect(await runCli(['emails', 'send', '--to', 'ada@example.com', '--subject', 'Hi', '--text', 'Hello', '--topic-id', 'top_01', '--dry-run'], onTopic.io)).toBe(0)
+    expect(JSON.parse(onTopic.out[0]!).body).toEqual({ to: ['ada@example.com'], subject: 'Hi', text: 'Hello', topicId: 'top_01' })
     const signedOut = terminal(fetcher, { tty: true })
     expect(await runCli(['domains', 'list', '--limit', '5', '--dry-run'], signedOut.io)).toBe(0)
     expect(signedOut.out[0]).toBe(`GET ${PRODUCT_API_URL}${API_PATHS.DASHBOARD_DOMAINS}?limit=5`)
@@ -925,6 +928,7 @@ describe('the command line', () => {
     expect(method.out[0]).toContain('Usage: opensend emails send [flags]')
     expect(method.out[0]).toContain('--to <a,b> (needed)')
     expect(method.out[0]).toContain('--scheduled-at <text>')
+    expect(method.out[0]).toContain('--topic-id <text>')
     expect(method.out[0]).toContain(`Request: POST /v1/emails. Docs: ${PRODUCT_SITE_URL}/docs/cli/emails/send`)
     const removal = terminal(fetch, { tty: true })
     await runCli(['help', 'domains', 'remove'], removal.io)

@@ -3,7 +3,15 @@ import type {
   DashboardAskEffectLook,
 } from '@/types/interfaces/design-system-ask'
 import { PaperPlaneTilt, PencilSimple, Trash } from '@phosphor-icons/react'
+import {
+  DASHBOARD_ASK_FILE_KINDS,
+  DASHBOARD_ASK_FILES_MAX,
+  DASHBOARD_ASK_FILES_MEGABYTES,
+  DASHBOARD_ASK_IMAGE_FILE_MEGABYTES,
+  DASHBOARD_ASK_TEXT_FILE_MEGABYTES,
+} from '@repo/api/constants/dashboard-ask-files'
 import { DASHBOARD_EFFECTS } from '@repo/api/constants/dashboard-sets'
+import type { DashboardAskFileKind } from '@repo/api/types/types/dashboard-ask'
 import type { DashboardEffect } from '@repo/api/types/types/dashboard-sets'
 
 export const DASHBOARD_ASK_CHANGE_STATES: DashboardAskChangeStates = {
@@ -81,6 +89,10 @@ export const DASHBOARD_ASK_OPEN: string = 'Open the page'
 
 export const DASHBOARD_ASK_STEPS_LABEL: string = 'Looked at'
 
+export const DASHBOARD_ASK_TITLE: string = 'Ask anything'
+
+export const DASHBOARD_ASK_ANSWER_CLASS: string = 'space-y-3'
+
 export const DASHBOARD_ASK_STEP_FAILED: string = 'failed'
 
 export const dashboardAskConfirmed = (title: string): string =>
@@ -94,3 +106,59 @@ export const dashboardAskWaiting = (title: string): string =>
 
 export const dashboardAskPage = (title: string | undefined, path: string): string =>
   title ? `${title} (${path})` : path
+
+export const DASHBOARD_ASK_ATTACH_LABEL: string = 'Attach a file'
+
+export const DASHBOARD_ASK_DETACH_LABEL: string = 'Remove'
+
+export const DASHBOARD_ASK_FILES_HINT: string =
+  'Files go with this question only. A kept chat keeps their names, not what they hold.'
+
+export const DASHBOARD_ASK_FILE_REFUSED: string = 'File not attached'
+
+export const DASHBOARD_ASK_FILE_KIND_NAMES: Record<DashboardAskFileKind, string> = {
+  [DASHBOARD_ASK_FILE_KINDS.TEXT]: 'a text file',
+  [DASHBOARD_ASK_FILE_KINDS.IMAGE]: 'an image',
+}
+
+export const DASHBOARD_ASK_FILE_MEGABYTES: Record<DashboardAskFileKind, number> = {
+  [DASHBOARD_ASK_FILE_KINDS.TEXT]: DASHBOARD_ASK_TEXT_FILE_MEGABYTES,
+  [DASHBOARD_ASK_FILE_KINDS.IMAGE]: DASHBOARD_ASK_IMAGE_FILE_MEGABYTES,
+}
+
+export const dashboardAskFileUnread = (name: string): string =>
+  `${name} is not a text file or an image the assistant reads: plain text, CSV, JSON, Markdown, HTML or .eml, and PNG, JPEG, WebP or GIF.`
+
+export const dashboardAskFileOver = (name: string, kind: DashboardAskFileKind): string =>
+  `${name} is over ${DASHBOARD_ASK_FILE_MEGABYTES[kind]} MB, the most for ${DASHBOARD_ASK_FILE_KIND_NAMES[kind]}.`
+
+export const DASHBOARD_ASK_FILES_MANY: string =
+  `A question takes ${DASHBOARD_ASK_FILES_MAX} files at most.`
+
+export const DASHBOARD_ASK_FILES_HEAVY: string =
+  `The files of one question can be ${DASHBOARD_ASK_FILES_MEGABYTES} MB together at most.`
+
+export const dashboardAskFileUnopened = (name: string): string => `${name} could not be opened.`
+
+export const DASHBOARD_ASK_FILE_NAMES_JOIN: string = ', '
+
+export const DASHBOARD_ASK_ACCEPT_JOIN: string = ','
+
+export const dashboardAskFilesGone = (names: string): string =>
+  `(The person attached ${names} to this question. The files are not here any more.)`
+
+export const dashboardAskBatchTitle = (title: string, count: number): string =>
+  `${title}, ${count} times`
+
+export const dashboardAskBatchRow = (row: number): string => `Row ${row}`
+
+export const dashboardAskBatchMore = (count: number): string => `And ${count} more.`
+
+export const dashboardAskBatchSummary = (done: number, all: number): string =>
+  `${done} of ${all} done.`
+
+export const DASHBOARD_ASK_BATCH_SHOWN: number = 5
+
+export const DASHBOARD_ASK_BATCH_NOT_DONE: string = 'Not done.'
+
+export const DASHBOARD_ASK_VALUE_JOIN: string = ' · '

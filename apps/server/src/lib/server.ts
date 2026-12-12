@@ -8,7 +8,10 @@ import {
   instanceSetupCode,
 } from '@repo/api/lib/dashboard/instance'
 import type { DashboardEnv } from '@repo/api/types/interfaces/dashboard'
-import type { DashboardInstanceSending } from '@repo/api/types/interfaces/dashboard-host'
+import type {
+  DashboardInstanceSending,
+  DashboardSmtpHost,
+} from '@repo/api/types/interfaces/dashboard-host'
 import { handleDashboardRequest, handleDashboardSchedule } from '@repo/api/workers/dashboard'
 import type { BlockList } from 'node:net'
 import {
@@ -33,10 +36,12 @@ import { consoleSink, errorText, serverLog } from '#server/lib/log'
 import { setupAddress } from '#server/lib/owner'
 import { isTrustedPeer, trustedProxiesOf } from '#server/lib/proxies'
 import { builtSiteFolder, siteHandler } from '#server/lib/site'
+import { startSmtpRelay } from '#server/lib/smtp-relay'
 import type {
   EngineModule,
   EngineUnderneath,
   RunningServer,
+  ServerInstance,
   ServerLive,
   ServerParts,
   ServerPlan,
@@ -47,6 +52,8 @@ import type {
   ServerRequestContext,
   ServerSchedule,
 } from '#server/types/types/server'
+import type { SmtpRelay } from '#server/types/interfaces/smtp'
+import type { SmtpApi } from '#server/types/types/smtp'
 
 const moduleFor = async (
   settings: ServerSettings,
@@ -117,6 +124,16 @@ const overruledOf = async (
   ]
 }
 
+const smtpHostOf = (settings: ServerSettings, smtp: SmtpRelay | null): DashboardSmtpHost | null =>
+  smtp
+    ? {
+        host: new URL(settings.url).hostname,
+        port: smtp.port,
+        plainHost: smtp.plainPort === null ? null : (settings.smtp?.plain?.host ?? null),
+        plainPort: smtp.plainPort,
+      }
+    : null
+
 const isApi = (pathname: string): boolean =>
   pathname === API_PATHS.DASHBOARD ||
   pathname.startsWith(`${API_PATHS.DASHBOARD}/`) ||
@@ -127,7 +144,24 @@ export const startServer = async (
   parts: ServerParts = {},
 ): Promise<RunningServer> => {
   const log = serverLog(parts.log ?? consoleSink)
-  const instance = openInstance(settings)
+  const handed = Promise.withResolvers<SmtpApi>()
+  handed.promise.catch(() => undefined)
+  const smtp = settings.smtp
+    ? await startSmtpRelay(settings.smtp, {
+        name: new URL(settings.url).hostname,
+        api: async (path, init, peer) => (await handed.promise)(path, init, peer),
+        log,
+        limits: parts.smtpLimits,
+      })
+    : null
+  let instance: ServerInstance
+  try {
+    instance = openInstance(settings, smtpHostOf(settings, smtp))
+  } catch (error) {
+    handed.reject(error)
+    await smtp?.stop()
+    throw error
+  }
   const pending = new Set<Promise<void>>()
   const schedules: ServerSchedule[] = []
   const switching = new WeakSet<DashboardEnv>()
@@ -211,6 +245,12 @@ export const startServer = async (
       return response
     }
 
+    handed.resolve((path, init, peer) => {
+      const request = new Request(new URL(path, settings.url), init)
+      request.headers.set(SERVER_CLIENT_ADDRESS_HEADER, peer)
+      return toApi(request)
+    })
+
     const answered = (request: Request, peer: string | null): Promise<Response> | Response => {
       const { pathname, search } = new URL(request.url)
       const target = `${pathname}${search}`
@@ -287,8 +327,10 @@ export const startServer = async (
       migrations,
       overruled,
       setupCode,
+      smtp,
       runSchedule,
       stop: async () => {
+        await smtp?.stop()
         for (const schedule of schedules) clearInterval(schedule)
         closing.push(Date.now())
         await Promise.race([Promise.allSettled(inFlight), Bun.sleep(SERVER_STOP_GRACE_MS)])
@@ -299,6 +341,8 @@ export const startServer = async (
       },
     }
   } catch (error) {
+    handed.reject(error)
+    await smtp?.stop()
     for (const schedule of schedules) clearInterval(schedule)
     await live.engine?.stop().catch(() => undefined)
     instance.close()

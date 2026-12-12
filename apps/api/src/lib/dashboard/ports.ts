@@ -13,7 +13,11 @@ import {
 import { DASHBOARD_STARTER_PLAN } from '#api/constants/dashboard-defaults'
 import { dashboardSelfHostedPlan } from '#api/constants/dashboard-plans'
 import { DASHBOARD_SEAL_MIN_SECRET } from '#api/constants/dashboard-platform'
-import { DASHBOARD_HTTP_METHODS, DASHBOARD_SIGN_UPS } from '#api/constants/dashboard-sets'
+import {
+  DASHBOARD_HTTP_METHODS,
+  DASHBOARD_PLATFORM_TENANCIES,
+  DASHBOARD_SIGN_UPS,
+} from '#api/constants/dashboard-sets'
 import {
   DASHBOARD_SOURCE_TIMEOUT_MS,
   DASHBOARD_SOURCE_UNREACHABLE_STATUS,
@@ -23,6 +27,7 @@ import { DASHBOARD_WEBHOOK_TIMEOUT_MS } from '#api/constants/dashboard-webhooks'
 import { askModel } from '#api/lib/dashboard/ask-model'
 import { polarBilling } from '#api/lib/dashboard/billing-polar'
 import { dashboardDnsLookup } from '#api/lib/dashboard/dns'
+import { fileDownload } from '#api/lib/dashboard/file-download'
 import { dashboardFilesFor } from '#api/lib/dashboard/files'
 import { imageDownload } from '#api/lib/dashboard/image-download'
 import { dashboardPlatform, platformKeyRefused } from '#api/lib/dashboard/platform'
@@ -33,9 +38,11 @@ import {
   platformMail,
   platformScheduling,
 } from '#api/lib/dashboard/platform-send'
+import { platformStatistics } from '#api/lib/dashboard/platform-statistics'
 import { platformSuppressions } from '#api/lib/dashboard/platform-suppressions'
 import { sealed, signedWith, unsealed } from '#api/lib/dashboard/seal'
 import { turnstileBotCheck } from '#api/lib/dashboard/bot-check'
+import { ip2geoLocator } from '#api/lib/dashboard/visit-place'
 import type {
   DashboardEnv,
   DashboardPorts,
@@ -91,6 +98,7 @@ export const dashboardPorts = (): DashboardPorts => ({
   deliver: null,
   scheduling: null,
   suppressions: null,
+  statistics: null,
   deliverMany: null,
   mail: null,
   support: null,
@@ -130,10 +138,12 @@ export const dashboardPorts = (): DashboardPorts => ({
     }
   },
   download: imageDownload(),
+  downloadFile: fileDownload(),
   files: null,
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   vault: null,
   botCheck: null,
+  locator: null,
   platformKeyRefused: null,
 })
 
@@ -165,6 +175,10 @@ export const platformPortsOf = (
         deliver: platformDeliver(platform),
         scheduling: platformScheduling(platform),
         suppressions: platformSuppressions(platform),
+        statistics:
+          env.PLATFORM_TENANCY === DASHBOARD_PLATFORM_TENANCIES.SHARED
+            ? null
+            : platformStatistics(platform),
         deliverMany: platformDeliverMany(platform),
         mail: env.MAIL_FROM ? platformMail(platform, env, store) : null,
         domains: platformDomains(platform),
@@ -174,6 +188,7 @@ export const platformPortsOf = (
         deliver: null,
         scheduling: null,
         suppressions: null,
+        statistics: null,
         deliverMany: null,
         mail: null,
         domains: null,
@@ -206,5 +221,6 @@ export const dashboardPortsFor = (env: DashboardEnv, store: DashboardStore): Das
   sign: (value) => signedWith(env.AUTH_SECRET ?? '', value),
   vault: vaultOf(env.AUTH_SECRET ?? ''),
   botCheck: turnstileBotCheck(env),
+  locator: ip2geoLocator(env),
   platformKeyRefused: (key, baseUrl) => platformKeyRefused(key, baseUrl),
 })

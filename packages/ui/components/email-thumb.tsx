@@ -5,6 +5,7 @@ import {
   EMAIL_THUMB_LAYOUTS,
   EMAIL_THUMB_SHEET_CLASS,
 } from '#ui/constants/email-thumb'
+import { EMAIL_FRAME_SCHEMES } from '#ui/constants/mail'
 import { cn } from '#ui/lib/utils'
 import type { EmailThumbProps } from '#ui/types/interfaces/email-thumb'
 
@@ -17,7 +18,12 @@ export function EmailThumb({
   if (html) {
     return (
       <div aria-hidden inert className={cn(EMAIL_THUMB_SHEET_CLASS, className)}>
-        <EmailBodyFrame html={html} title={title ?? ''} className={EMAIL_THUMB_FRAME_CLASS} />
+        <EmailBodyFrame
+          html={html}
+          title={title ?? ''}
+          scheme={EMAIL_FRAME_SCHEMES.LIGHT}
+          className={EMAIL_THUMB_FRAME_CLASS}
+        />
       </div>
     )
   }

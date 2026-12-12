@@ -1,8 +1,10 @@
 import type {
   CFamilySyntax,
   CommentGitArguments,
+  CommentsCase,
   LanguagePattern,
   Languages,
+  PythonDirective,
   ScriptDirective,
 } from '@/comments/types'
 
@@ -18,6 +20,8 @@ export const LANGUAGES: Languages = {
   GO: 'go',
   JAVA: 'java',
   CSHARP: 'csharp',
+  PYTHON: 'python',
+  RUBY: 'ruby',
   LINE: 'line',
 }
 
@@ -36,6 +40,11 @@ export const LANGUAGE_PATTERNS: LanguagePattern[] = [
   { pattern: /\.go$/, language: LANGUAGES.GO },
   { pattern: /\.java$/, language: LANGUAGES.JAVA },
   { pattern: /\.cs$/, language: LANGUAGES.CSHARP },
+  { pattern: /\.pyi?$/, language: LANGUAGES.PYTHON },
+  {
+    pattern: /(\.(rb|rake|ru|gemspec)|(^|\/)(Gemfile|Rakefile|Guardfile|Brewfile))$/,
+    language: LANGUAGES.RUBY,
+  },
   {
     pattern:
       /(^|\/)(\.env[\w.-]*|\.[\w-]*ignore|\.gitattributes|\.editorconfig|\.nvmrc|_redirects|_headers|project_id)$/,
@@ -155,3 +164,367 @@ export const CSHARP_SYNTAX: CFamilySyntax = {
 export const RAW_STRING_MIN_QUOTES: number = 3
 
 export const TEXT_BLOCK_DELIMITER: string = '"""'
+
+export const PYTHON_QUOTES: string[] = ["'", '"']
+
+export const PYTHON_TRIPLE: number = 3
+
+export const PYTHON_STRING_PREFIXES: string[] = [
+  'r',
+  'u',
+  'b',
+  'f',
+  't',
+  'br',
+  'rb',
+  'fr',
+  'rf',
+  'tr',
+  'rt',
+]
+
+export const PYTHON_RAW_MARK: string = 'r'
+
+export const PYTHON_FORMAT_MARKS: string[] = ['f', 't']
+
+export const PYTHON_WORD: RegExp = /[\p{L}\p{N}_]/u
+
+export const PYTHON_OPENERS: string[] = ['(', '[', '{']
+
+export const PYTHON_CLOSERS: string[] = [')', ']', '}']
+
+export const PYTHON_NAMED_ESCAPE: string = 'N{'
+
+export const PYTHON_SHEBANG: string = '#!'
+
+export const PYTHON_CODING_LINE: RegExp = /^[ \t\f]*#.*?coding[:=][ \t]*[-\w.]+/
+
+export const PYTHON_CODING_LINES: number = 2
+
+export const PYTHON_DIRECTIVES: PythonDirective[] = [
+  { pattern: /^type:\s*ignore(\[[^\]]*\])?/ },
+  { pattern: /^type:\s*(?!ignore\b)\S.*$/ },
+  { pattern: /^(ruff:\s*)?noqa(:\s*[A-Z]+\d+(\s*,\s*[A-Z]+\d+)*)?/ },
+  { pattern: /^pragma:\s*no\s+(cover|branch)\b/ },
+  { pattern: /^fmt:\s*(off|on|skip)\b/ },
+]
+
+export const RUBY_SHEBANG: string = '#!'
+
+export const RUBY_WORD: RegExp = /[A-Za-z0-9_\u0080-￿]/
+
+export const RUBY_WORD_START: RegExp = /[A-Za-z_\u0080-￿]/
+
+export const RUBY_CONSTANT_START: RegExp = /[A-Z]/
+
+export const RUBY_DIGIT: RegExp = /[0-9]/
+
+export const RUBY_SPACE: RegExp = /[ \t\r\f\v]/
+
+export const RUBY_ANY_SPACE: RegExp = /\s/
+
+export const RUBY_PAIRS: Record<string, string> = { '(': ')', '[': ']', '{': '}', '<': '>' }
+
+export const RUBY_PERCENT_TYPES: string = 'qQwWiIrsx'
+
+export const RUBY_PERCENT_RAW: string = 'qwis'
+
+export const RUBY_PERCENT_REGEX: string = 'r'
+
+export const RUBY_PERCENT_DELIMITER: RegExp = /[^A-Za-z0-9\s\u0080-￿]/
+
+export const RUBY_REGEX_FLAG: RegExp = /[a-z]/
+
+export const RUBY_HEREDOC_START: RegExp =
+  /^<<([~-]?)(?:(['"`])([^'"`\n]+)\2|([A-Za-z_][A-Za-z0-9_]*))/
+
+export const RUBY_HEREDOC_RAW: string = "'"
+
+export const RUBY_GLOBAL_SPECIALS: string = '!@&`\'"+~=/\\,;.<>*$?:'
+
+export const RUBY_HEX_DIGIT: RegExp = /[0-9A-Fa-f]/
+
+export const RUBY_OCTAL_DIGIT: RegExp = /[0-7]/
+
+export const RUBY_OPERATOR_NAMES: string[] = [
+  '[]=',
+  '[]',
+  '<=>',
+  '===',
+  '==',
+  '=~',
+  '!~',
+  '!=',
+  '<<',
+  '>>',
+  '<=',
+  '>=',
+  '**',
+  '+@',
+  '-@',
+  '+',
+  '-',
+  '*',
+  '/',
+  '%',
+  '<',
+  '>',
+  '!',
+  '~',
+  '^',
+  '&',
+  '|',
+  '`',
+]
+
+export const RUBY_VALUE_KEYWORDS: string[] = [
+  'and',
+  'begin',
+  'break',
+  'case',
+  'do',
+  'else',
+  'elsif',
+  'ensure',
+  'for',
+  'if',
+  'in',
+  'next',
+  'not',
+  'or',
+  'rescue',
+  'return',
+  'then',
+  'unless',
+  'until',
+  'when',
+  'while',
+  'yield',
+]
+
+export const RUBY_END_KEYWORDS: string[] = [
+  'end',
+  'self',
+  'nil',
+  'true',
+  'false',
+  'redo',
+  'retry',
+  '__FILE__',
+  '__LINE__',
+  '__ENCODING__',
+]
+
+export const RUBY_SETTER_STOPS: string = '=~>'
+
+export const RUBY_DOT: RegExp = /\./
+
+export const RUBY_RANGE_DOTS: number = 3
+
+export const RUBY_DEFINITION: string = 'def'
+
+export const RUBY_SELF_PREFIX: string = 'self.'
+
+export const RUBY_DOC_START: string = '=begin'
+
+export const RUBY_DOC_END: string = '=end'
+
+export const RUBY_DATA: string = '__END__'
+
+export const RUBY_LEADING_COMMENTS: RegExp[] = [
+  /^(-\*-.*?)?\b(frozen[-_]string[-_]literal|warn[-_]indent|warn[-_]past[-_]scope|shareable[-_]constant[-_]value)\s*:\s*[\w-]+/i,
+  /\b(en)?coding\s*[:=]\s*[\w.-]+/i,
+  /^typed:\s*(ignore|false|true|strict|strong)$/,
+]
+
+export const RUBY_DIRECTIVES: ScriptDirective[] = [
+  {
+    pattern: /^rubocop:(disable|enable|todo)\s/,
+    keep: (body: string) => body.split(/\s+--(\s|$)/)[0],
+  },
+  { pattern: /^:nocov:$/, keep: (body: string) => body },
+]
+
+export const COMMENTS_PYTHON_CASES: CommentsCase[] = [
+  {
+    name: 'a comment line and a trailing comment go, the code stays',
+    path: 'hello.py',
+    source: 'import os\n# says hello\ndef hello():  # greets\n    return "hi"\n',
+    expected: 'import os\ndef hello():\n    return "hi"\n',
+  },
+  {
+    name: 'a hash inside a string is text',
+    path: 'urls.py',
+    source: 'url = "https://example.com/#top"\ntag = \'#\'\n',
+    expected: 'url = "https://example.com/#top"\ntag = \'#\'\n',
+  },
+  {
+    name: 'a docstring is a string, and stays',
+    path: 'doc.py',
+    source: 'def f():\n    """Says # what it does."""\n    return 1\n',
+    expected: 'def f():\n    """Says # what it does."""\n    return 1\n',
+  },
+  {
+    name: 'a triple-quoted string spans lines, whatever they hold',
+    path: 'text.py',
+    source: "text = \"\"\"\n# not a comment\n'\n\"\"\"\nmore = '''# neither'''  # this one is\n",
+    expected: "text = \"\"\"\n# not a comment\n'\n\"\"\"\nmore = '''# neither'''\n",
+  },
+  {
+    name: 'a raw string keeps an escaped quote, and the comment after it goes',
+    path: 'raw.py',
+    source: 'pattern = r"\\d+#\\"x" + rb\'#\'  # digits\n',
+    expected: 'pattern = r"\\d+#\\"x" + rb\'#\'\n',
+  },
+  {
+    name: 'an f-string field may hold the same quotes, as Python 3.12 allows',
+    path: 'fields.py',
+    source: 'name = f"{"#".join(parts)} # still text"  # gone\n',
+    expected: 'name = f"{"#".join(parts)} # still text"\n',
+  },
+  {
+    name: 'a format spec and doubled braces are text',
+    path: 'spec.py',
+    source: 'value = f"{number:#x} {{# not a field}} {x!r:>{width}}"  # hex\n',
+    expected: 'value = f"{number:#x} {{# not a field}} {x!r:>{width}}"\n',
+  },
+  {
+    name: 'a named escape is not a field',
+    path: 'escape.py',
+    source: 'mark = f"\\N{BULLET} {x}"  # a bullet\n',
+    expected: 'mark = f"\\N{BULLET} {x}"\n',
+  },
+  {
+    name: 'the shebang and the encoding line stay, the next comment goes',
+    path: 'run.py',
+    source: '#!/usr/bin/env python3\n# -*- coding: utf-8 -*-\n# prose\nprint(1)\n',
+    expected: '#!/usr/bin/env python3\n# -*- coding: utf-8 -*-\nprint(1)\n',
+  },
+  {
+    name: 'a tool directive stays without its reason',
+    path: 'tools.py',
+    source:
+      'value = call()  # type: ignore[attr-defined]  # because\nother = thing()  # noqa: E501 the line is long\ncovered = 1  # pragma: no cover\n',
+    expected:
+      'value = call()  # type: ignore[attr-defined]\nother = thing()  # noqa: E501\ncovered = 1  # pragma: no cover\n',
+  },
+  {
+    name: 'a legal notice stays',
+    path: 'legal.py',
+    source: '# Copyright (c) 2026 Someone\n# SPDX-License-Identifier: MIT\nx = 1\n',
+    expected: '# Copyright (c) 2026 Someone\n# SPDX-License-Identifier: MIT\nx = 1\n',
+  },
+  {
+    name: 'a comment line inside a class goes with its line',
+    path: 'class.py',
+    source: 'class A:\n    # about\n    x = 1\n\n    # next\n    y = 2\n',
+    expected: 'class A:\n    x = 1\n\n    y = 2\n',
+  },
+  {
+    name: 'a stub file is Python too',
+    path: 'types.pyi',
+    source: 'def f() -> int: ...  # stub\n',
+    expected: 'def f() -> int: ...\n',
+  },
+  {
+    name: 'a TOML manifest keeps a hash inside a string',
+    path: 'pyproject.toml',
+    source: '[project]\nname = "x"  # the name\ndescription = "a # b"\n# a line\n',
+    expected: '[project]\nname = "x"\ndescription = "a # b"\n',
+  },
+]
+
+export const COMMENTS_RUBY_CASES: CommentsCase[] = [
+  {
+    name: 'a comment line and a trailing comment go, the code stays',
+    path: 'hello.rb',
+    source: 'require "json"\n# says hello\ndef hello # greets\n  "hi"\nend\n',
+    expected: 'require "json"\ndef hello\n  "hi"\nend\n',
+  },
+  {
+    name: 'a hash inside a string or an interpolation is text',
+    path: 'strings.rb',
+    source:
+      'url = "https://example.com/#top"\ntag = \'#\'\nname = "#{first} #{last.map { |x| "#{x}#" }.join("#")} #" # who\n',
+    expected:
+      'url = "https://example.com/#top"\ntag = \'#\'\nname = "#{first} #{last.map { |x| "#{x}#" }.join("#")} #"\n',
+  },
+  {
+    name: 'a heredoc is text, whatever its lines hold, and the code after it is read again',
+    path: 'heredoc.rb',
+    source:
+      'sql = <<~SQL # the query\n  SELECT 1 # not a comment\n  # neither\nSQL\ntwo = [<<-ONE, <<\'TWO\'] # both\n  # one #{x}\n  ONE\n# two #{not code}\nTWO\nafter = 1 # after\n',
+    expected:
+      'sql = <<~SQL\n  SELECT 1 # not a comment\n  # neither\nSQL\ntwo = [<<-ONE, <<\'TWO\']\n  # one #{x}\n  ONE\n# two #{not code}\nTWO\nafter = 1\n',
+  },
+  {
+    name: 'a block comment goes, and what follows __END__ is data',
+    path: 'data.rb',
+    source: 'x = 1\n=begin\na block # comment\n=end\ny = 2\n__END__\n# data, not a comment\n',
+    expected: 'x = 1\ny = 2\n__END__\n# data, not a comment\n',
+  },
+  {
+    name: 'a percent literal takes any delimiter and nests its pairs',
+    path: 'percent.rb',
+    source:
+      'list = %w[a#b c] # words\nre = %r{#[a-z]+}i # pattern\nsame = %q(a (nested #) b) # text\nbare = %|#| # bar\nmod = 7 % 3 # remainder\n',
+    expected:
+      'list = %w[a#b c]\nre = %r{#[a-z]+}i\nsame = %q(a (nested #) b)\nbare = %|#|\nmod = 7 % 3\n',
+  },
+  {
+    name: 'a regex is told from a division',
+    path: 'regex.rb',
+    source:
+      'ratio = total / count # a division\nmatch = text =~ /#\\d+/ # a regex\nparts = line.split /#/ # an argument\nhalf = size / 2 # half\n',
+    expected:
+      'ratio = total / count\nmatch = text =~ /#\\d+/\nparts = line.split /#/\nhalf = size / 2\n',
+  },
+  {
+    name: 'a character literal, a global and a symbol may hold a quote or a hash',
+    path: 'literals.rb',
+    source:
+      'hash = ?# # the character\nlast = $\' # a global\nquote = $" # another\nops = [:/, :%, :"a#b", :<<, :empty?] # symbols\nnone = list.empty? ? "#" : "#{list.size}" # count\n',
+    expected:
+      'hash = ?#\nlast = $\'\nquote = $"\nops = [:/, :%, :"a#b", :<<, :empty?]\nnone = list.empty? ? "#" : "#{list.size}"\n',
+  },
+  {
+    name: 'an operator method, a singleton class and a label are code',
+    path: 'methods.rb',
+    source:
+      'def /(other) # divides\n  other\nend\nclass << self # singleton\n  def %(x) = x # mod\nend\nlink "#", class: "btn", if: true # options\n',
+    expected:
+      'def /(other)\n  other\nend\nclass << self\n  def %(x) = x\nend\nlink "#", class: "btn", if: true\n',
+  },
+  {
+    name: 'the shebang and a magic comment at the top stay, later ones go',
+    path: 'run.rb',
+    source:
+      '#!/usr/bin/env ruby\n# frozen_string_literal: true\n# prose\nputs 1\n# frozen_string_literal: false\n',
+    expected: '#!/usr/bin/env ruby\n# frozen_string_literal: true\nputs 1\n',
+  },
+  {
+    name: 'the encoding line stays',
+    path: 'encoding.rb',
+    source: '# -*- coding: utf-8 -*-\nputs "é" # accented\n',
+    expected: '# -*- coding: utf-8 -*-\nputs "é"\n',
+  },
+  {
+    name: 'a tool directive stays without its reason',
+    path: 'tools.rb',
+    source:
+      'x = eval(y) # rubocop:disable Security/Eval -- trusted input\n# :nocov:\nz = 1\n# :nocov:\n',
+    expected: 'x = eval(y) # rubocop:disable Security/Eval\n# :nocov:\nz = 1\n# :nocov:\n',
+  },
+  {
+    name: 'a legal notice stays',
+    path: 'legal.rb',
+    source: '# Copyright (c) 2026 Someone\n# SPDX-License-Identifier: MIT\nx = 1\n',
+    expected: '# Copyright (c) 2026 Someone\n# SPDX-License-Identifier: MIT\nx = 1\n',
+  },
+  {
+    name: 'a gemspec and a Rakefile are Ruby too',
+    path: 'package.gemspec',
+    source: 'Gem::Specification.new do |spec| # the gem\n  spec.name = "x#y"\nend\n',
+    expected: 'Gem::Specification.new do |spec|\n  spec.name = "x#y"\nend\n',
+  },
+]

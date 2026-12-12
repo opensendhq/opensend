@@ -2,11 +2,12 @@ import type {
   DashboardAskChangeState,
   DesignSystemAskReply,
 } from '@/types/types/design-system-ask'
+import type { DashboardAskFileNote } from '@repo/api/types/interfaces/dashboard-ask'
 import type { DashboardEffect } from '@repo/api/types/types/dashboard-sets'
 import type { Icon } from '@phosphor-icons/react'
 import type { AskHistoryEntry, AskSuggestionData } from '@repo/ui/types/interfaces/ask'
 import type { AskRole } from '@repo/ui/types/types/ask'
-import type { Ref } from 'react'
+import type { ReactNode, Ref } from 'react'
 
 export interface DesignSystemAskReplies {
   BOUNCE: 'bounce'
@@ -36,9 +37,33 @@ export interface DashboardAskChange {
   description: string
   effect: DashboardEffect
   input: Record<string, unknown>
+  batch?: Record<string, unknown>[]
   state: DashboardAskChangeState
   fault?: string
   result?: Record<string, unknown> | null
+}
+
+export interface DashboardAskAttached {
+  id: string
+  name: string
+  type: string
+  size: number
+  content: string
+}
+
+export interface DashboardAskBatchItem {
+  index: number
+  result: Record<string, unknown> | null
+  error: DashboardAskBatchFault | null
+}
+
+export interface DashboardAskBatchFault {
+  code: string
+}
+
+export interface DashboardAskFilesChecked {
+  taken: File[]
+  refused: string[]
 }
 
 export interface DashboardAskEffectLook {
@@ -57,6 +82,7 @@ export interface DesignSystemAskEntry {
   id: string
   role: AskRole
   text?: string
+  files?: DashboardAskFileNote[]
   reply?: DesignSystemAskReply
   pending?: boolean
   steps?: DashboardAskStep[]
@@ -87,8 +113,8 @@ export interface DesignSystemAskSession {
   entries: DesignSystemAskEntry[]
   busy: boolean
   history: AskHistoryEntry[]
-  ask: (prompt: string, page?: string) => void
-  pick: (suggestion: AskSuggestionData, page?: string) => void
+  ask: (prompt: string, page?: string, files?: DashboardAskAttached[]) => void
+  pick: (suggestion: AskSuggestionData, page?: string, files?: DashboardAskAttached[]) => void
   confirm: (id: string) => void
   dismiss: (id: string) => void
   reset: () => void
@@ -104,6 +130,13 @@ export interface DashboardAskProps {
   page?: string
   attachable?: boolean
   suggestions?: AskSuggestionData[]
+  wrapAnswer?: (entry: DesignSystemAskEntry, answer: ReactNode) => ReactNode
+}
+
+export interface DashboardAskAnswerParts {
+  text: string
+  steps: DashboardAskStep[]
+  change?: DashboardAskChange
 }
 
 export interface DashboardStatusBarProps {

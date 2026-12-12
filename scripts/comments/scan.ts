@@ -13,6 +13,8 @@ import { scanScript } from '@/comments/script'
 import { scanMarkup } from '@/comments/markup'
 import { scanHash } from '@/comments/hash'
 import { scanCFamily } from '@/comments/c-family'
+import { scanPython } from '@/comments/python'
+import { scanRuby } from '@/comments/ruby'
 
 export function languageOf(path: string): Language | null {
   if (EXCLUDED_PATTERNS.some((pattern) => pattern.test(path))) return null
@@ -42,5 +44,7 @@ export function scanSource(path: string, source: string): CommentEdit[] | null {
   if (language === LANGUAGES.GO) return scanCFamily(source, GO_SYNTAX)
   if (language === LANGUAGES.JAVA) return scanCFamily(source, JAVA_SYNTAX)
   if (language === LANGUAGES.CSHARP) return scanCFamily(source, CSHARP_SYNTAX)
+  if (language === LANGUAGES.PYTHON) return scanPython(source)
+  if (language === LANGUAGES.RUBY) return scanRuby(source)
   return scanHash(source, language)
 }

@@ -11,6 +11,7 @@
     "prepare": "husky",
     "dev": "bunx mprocs@0.9.6",
     "dev:dashboard": "./scripts/dev-dashboard.sh",
+    "start": "./scripts/start.sh",
     "env:check": "./scripts/envless.sh server local sh -c 'echo \"envless can read opensend/server\"' && ./scripts/envless.sh web local sh -c 'echo \"envless can read opensend/web\"'",
     "secrets:push": "cd apps/api && bun run secrets:push",
     "build": "turbo run build",

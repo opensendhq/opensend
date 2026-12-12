@@ -17,6 +17,7 @@ import {
   dashboardSettingsPath,
 } from '@/constants/dashboard'
 import { DASHBOARD_SITE_HREF } from '@/constants/dashboard-root'
+import { brandTargetOf } from '@/lib/web-surface'
 import {
   DASHBOARD_PLAN_SUFFIX,
   DASHBOARD_VIEWER_FAILED,
@@ -147,6 +148,7 @@ export function DashboardSidebar({ activeId, onSearch }: DashboardSidebarProps) 
   const { pathname } = useLocation()
   const atRoot =
     pathname === DASHBOARD_PATH || pathname === dashboardPath(DASHBOARD_DEFAULT_SCREEN)
+  const brand = brandTargetOf(atRoot)
   const tab =
     activeId === DASHBOARD_SCREENS.SETTINGS
       ? (params.get(DASHBOARD_SETTINGS_TAB_PARAM) ??
@@ -165,8 +167,8 @@ export function DashboardSidebar({ activeId, onSearch }: DashboardSidebarProps) 
         header={
         <>
           <ShellBrand
-            href={atRoot ? DASHBOARD_SITE_HREF : DASHBOARD_PATH}
-            label={atRoot ? DASHBOARD_BRAND_SITE : DASHBOARD_BRAND_HOME}
+            href={brand}
+            label={brand === DASHBOARD_SITE_HREF ? DASHBOARD_BRAND_SITE : DASHBOARD_BRAND_HOME}
             logo={<ProductLogo className="h-[22px]" />}
             mark={<ProductMark className="h-5" />}
             actions={<ThemeSwitch />}

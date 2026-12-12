@@ -152,12 +152,16 @@ export const siteChangelogUrl = (
   origin: string,
 ): string => `${origin}${detail.path}#${siteChangelogAnchor(release)}`
 
-const statusOf = (release: SiteChangelogRelease, latest: boolean): string =>
+const statusOf = (
+  detail: SiteChangelogTrackDetail,
+  release: SiteChangelogRelease,
+  latest: boolean,
+): string =>
   [
     ...(latest ? [m['site.changelog.latest']()] : []),
     ...(release.version
       ? [
-          release.published ? m['site.changelog.onNpm']() : m['site.changelog.notOnNpm'](),
+          detail.status(release.published !== undefined),
           release.published
             ? m['site.changelog.publishedOn']({ date: siteChangelogDate(release.published) })
             : m['site.changelog.builtOn']({ date: siteChangelogDate(release.date) }),
@@ -194,7 +198,7 @@ export const siteChangelogMarkdown = (track: SiteChangelogTrack, origin: string)
     '',
     `## ${siteChangelogName(release)} (${release.date})`,
     '',
-    `${statusOf(release, index === 0)}.`,
+    `${statusOf(detail, release, index === 0)}.`,
     '',
     `### ${release.title()}`,
     ...(release.summary ? ['', release.summary()] : []),

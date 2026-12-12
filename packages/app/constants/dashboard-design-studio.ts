@@ -4,7 +4,6 @@ import type {
 } from '@/types/interfaces/dashboard-design'
 import type { DashboardDesignTab } from '@/types/types/dashboard-design'
 import { Eye, GearSix, ListDashes, PaintBrush } from '@phosphor-icons/react'
-import type { DesignSystemOption } from '@/types/interfaces/design-system'
 import { DASHBOARD_FIRST_NAME_SLOT } from '@repo/api/constants/dashboard-broadcasts'
 import type { DashboardDesignStyle } from '@repo/api/types/types/dashboard-design'
 import type { PageTabItem } from '@repo/ui/types/types/ui'
@@ -106,27 +105,6 @@ export const DASHBOARD_BROADCAST_CONVERT_COPY: DashboardDesignConvertCopy = {
 }
 
 export const DASHBOARD_DESIGN_NO_BLOCKS: string = 'Add a block first.'
-
-export const DASHBOARD_DESIGN_START_FIELD: string = 'start'
-
-export const DASHBOARD_DESIGN_START_BLOCKS: string = 'blocks'
-
-export const DASHBOARD_DESIGN_START_HTML: string = 'html'
-
-export const DASHBOARD_DESIGN_START_LABEL: string = 'Build it with'
-
-export const DASHBOARD_DESIGN_START_OPTIONS: DesignSystemOption[] = [
-  {
-    value: DASHBOARD_DESIGN_START_BLOCKS,
-    label: 'Blocks you arrange',
-    description: 'Sections, text, buttons and images on a canvas.',
-  },
-  {
-    value: DASHBOARD_DESIGN_START_HTML,
-    label: 'HTML you write',
-    description: 'Your own markup, beside a live preview.',
-  },
-]
 
 export const DASHBOARD_DESIGN_STARTER_PAGE: DashboardDesignStyle = {
   backgroundColor: '#f4f4f5',

@@ -1102,6 +1102,8 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
       automations_pause: [1, 1, 0],
       automations_resume: [1, 1, 0],
       automations_test: [1, 0, 1],
+      automations_restore: [1, 1, 0],
+      automations_backfill: [1, 0, 1],
       automations_enroll: [1, 0, 1],
       automations_duplicate: [0, 0, 0],
       automations_remove: [1, 1, 0],

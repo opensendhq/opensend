@@ -96,6 +96,18 @@ export const SERVER_TEST_FILE_TYPE: string = 'image/png'
 
 export const SERVER_TEST_FILE_BYTES: number[] = [137, 80, 78, 71]
 
+export const SERVER_TEST_STREAM_KEY: string = 'inbound/ws_1/in_1/att_1_0'
+
+export const SERVER_TEST_BROKEN_KEY: string = 'inbound/ws_1/in_1/att_1_1'
+
+export const SERVER_TEST_OTHER_KEY: string = 'inbound/ws_10/in_2/att_2_0'
+
+export const SERVER_TEST_STREAM_PREFIX: string = 'inbound/ws_1/'
+
+export const SERVER_TEST_STREAM_ERROR: string = 'the stream broke'
+
+export const SERVER_TEST_OTHERS_MODE: number = 0o077
+
 export const SERVER_TEST_ENGINE_KEY: string =
   'nm_live_0123456789abcdef01234567_0123456789abcdefghijABCDEFGHIJ0123456789abc'
 

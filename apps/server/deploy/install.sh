@@ -122,4 +122,5 @@ if [ "$OWNED" = no ]; then
   { "$COMMAND" owner 2>/dev/null || true; } | tail -n +2 | while IFS= read -r LINE; do say "$LINE"; done
 fi
 say "next: open port 25 both ways, give this address a PTR record, and add your domain in the dashboard"
+say "for SMTP: once $DATA_DIR/tls/cert.pem exists, add SERVER_SMTP_PORT=465 to $SETTINGS_DIR/server.env, open port 465 (ufw allow 465/tcp if a firewall runs) and run $NAME-server restart"
 say "commands: $NAME-server status | logs | restart | upgrade | owner <email> | password <email>"

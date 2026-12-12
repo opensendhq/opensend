@@ -18,5 +18,8 @@ export const dashboardStarterMissingMessage = (id: string): string =>
 export const DASHBOARD_STARTER_NOTE: string =
   'The id of a ready-made template to start from, such as `welcome`, in place of `design` and `html`. `templates.starters` lists them.'
 
+export const DASHBOARD_BROADCAST_STARTER_NOTE: string =
+  'The id of a ready-made template to start from, such as `announcement`, in place of `design`, `html` and `text`. `templates.starters` lists them. The broadcast gets its blocks, and its subject when you give none. A broadcast holds no defaults, so the variables of the starter are written out: each becomes its default, or its label when it has none, and a link or a picture with no default gets an example address to replace. The names a broadcast fills for each contact stay variables: `first_name`, `last_name`, `email`, `unsubscribe_url` and the keys of your contact properties.'
+
 export const DASHBOARD_STARTER_STYLE_NOTE: string =
   'The look the starter is drawn in: `minimal`, `modern`, `bold`, `classic`, `dark` or `soft`. Without it, the default style of the starter. It goes with `starter` only.'

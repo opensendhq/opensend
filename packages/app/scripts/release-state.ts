@@ -1,5 +1,7 @@
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { SITE_CHANGELOG_CLI } from '@/constants/site-changelog-cli'
+import { SITE_CHANGELOG_PYTHON } from '@/constants/site-changelog-python'
+import { SITE_CHANGELOG_RUBY } from '@/constants/site-changelog-ruby'
 import { SITE_CHANGELOG_SDK } from '@/constants/site-changelog-sdk'
 import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
 import type { SiteReleaseState, SiteReleaseTrack } from '@/types/interfaces/scripts'
@@ -21,6 +23,8 @@ const trackOf = (code: string, releases: readonly SiteChangelogRelease[]): SiteR
 const state: SiteReleaseState = {
   sdk: trackOf(DOCS_INDEX.sdk.version, SITE_CHANGELOG_SDK),
   cli: trackOf(DOCS_INDEX.cli.version, SITE_CHANGELOG_CLI),
+  python: trackOf(DOCS_INDEX.languages.python.version, SITE_CHANGELOG_PYTHON),
+  ruby: trackOf(DOCS_INDEX.languages.ruby.version, SITE_CHANGELOG_RUBY),
   securityExpires: SECURITY_TXT_EXPIRES,
 }
 

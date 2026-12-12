@@ -12,10 +12,34 @@ import {
   docsWalkthrough,
 } from '@/constants/docs'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
+import {
+  DASHBOARD_SERVER_LIMITS_SAVE,
+  DASHBOARD_SERVER_SIGN_UPS_LABEL,
+} from '@/constants/dashboard-server'
 import { SITE_SERVER_MEASURE, SITE_SERVER_SIZES, siteGigabytesPerMillion } from '@/constants/site-server-size'
 import { docsCliNotOut } from '@/constants/docs-pages-cli'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
+import { DASHBOARD_EMAIL_HEADERS_MAX, DASHBOARD_ATTACHMENTS_MAX_BYTES } from '@repo/api/constants/dashboard-emails'
+import {
+  DASHBOARD_SMTP_AUTH_FAILURES,
+  DASHBOARD_SMTP_COMMANDS,
+  DASHBOARD_SMTP_CONNECTIONS,
+  DASHBOARD_SMTP_DELIVERIES,
+  DASHBOARD_SMTP_HOST,
+  DASHBOARD_SMTP_IDEMPOTENCY_HEADER,
+  DASHBOARD_SMTP_IDLE_MS,
+  DASHBOARD_SMTP_LINE_BYTES,
+  DASHBOARD_SMTP_MESSAGE_BYTES,
+  DASHBOARD_SMTP_PLAIN_HOST,
+  DASHBOARD_SMTP_PLAIN_PORT,
+  DASHBOARD_SMTP_PORT,
+  DASHBOARD_SMTP_RECIPIENTS,
+  DASHBOARD_SMTP_TOPIC_HEADER,
+  DASHBOARD_SMTP_USER,
+  dashboardSmtpMegabytes,
+  dashboardSmtpMinutes,
+} from '@repo/api/constants/dashboard-smtp'
 import { APP_NAME, APP_SLUG } from '@repo/api/constants/app-config'
 import {
   PRODUCT_CLASS,
@@ -76,6 +100,31 @@ export ${DOCS_URL_ENV}=${DOCS_HOSTING_ADDRESS}`
 
 export const DOCS_HOSTING_CLI_LOGIN: string = `${PRODUCT_SLUG} login --api-url ${DOCS_HOSTING_ADDRESS}`
 
+export const DOCS_HOSTING_SMTP_SECTION: string = 'smtp'
+
+export const DOCS_HOSTING_SMTP_ENV: string = `SERVER_SMTP_PORT=${DASHBOARD_SMTP_PORT}`
+
+export const DOCS_HOSTING_SMTP_CLIENT: string = `import nodemailer from 'nodemailer'
+
+const transport = nodemailer.createTransport({
+  host: 'mail.example.com',
+  port: ${DASHBOARD_SMTP_PORT},
+  secure: true,
+  auth: { user: '${DASHBOARD_SMTP_USER}', pass: process.env.${DOCS_KEY_ENV} },
+})
+
+const sent = await transport.sendMail({
+  from: 'Acme <hello@mail.example.com>',
+  to: 'ada@example.com',
+  subject: 'Your receipt for November',
+  text: 'Thanks for your order.',
+  headers: { '${DASHBOARD_SMTP_IDEMPOTENCY_HEADER}': 'receipt-1042' },
+})
+
+console.log(sent.response)`
+
+export const DOCS_HOSTING_SMTP_RELAY: string = `SERVER_SMTP_API_URL=${DOCS_HOSTING_ADDRESS} SERVER_SMTP_PLAIN_PORT=${DASHBOARD_SMTP_PLAIN_PORT} ${DOCS_HOSTING_COMMAND} relay`
+
 export const DOCS_PAGE_HOSTING: DocsPage = {
   slug: 'self-hosting',
   title: 'Self-hosting',
@@ -121,6 +170,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           'A name that points at it with an A record, such as `mail.example.com`. People open the dashboard there, and programs call the API there.',
           'Ports 80 and 443 open, for the certificate and for `https`.',
           'For your own engine: port 25 open in both directions, and a PTR record that names the server for its address. Many hosting companies keep port 25 closed on a new account until you ask them.',
+          `For SMTP: the port you give it open to the programs that send, usually \`${DASHBOARD_SMTP_PORT}\`.`,
         ),
       ],
     },
@@ -141,7 +191,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           `The smallest plan of most hosts is enough to start. Measured on ${SITE_SERVER_MEASURE.day} with test emails, the server held about ${SITE_SERVER_MEASURE.idleMb} MB of memory at rest and ${SITE_SERVER_MEASURE.peakMb} MB while it answered ${SITE_SERVER_MEASURE.parallel} requests at a time, and one core took about ${SITE_SERVER_MEASURE.emailsPerSecond} emails a second. Sending through ${APP_NAME} waits on the network far more than on the server.`,
         ),
         docsText(
-          `Nothing is deleted by itself, so the disk grows with what you send: about ${siteGigabytesPerMillion(SITE_SERVER_MEASURE.emailBytes)} GB for every million emails, which counts each email, its events and the request that sent it, and ${siteGigabytesPerMillion(SITE_SERVER_MEASURE.contactBytes)} GB for every million contacts, plus the attachments and the images you keep. Logs are kept forever too: webhook deliveries and the events your app sends add to it. All of it is in the one folder, so watch its size and back it up.`,
+          `Nothing is deleted by itself, so the disk grows with what you send: about ${siteGigabytesPerMillion(SITE_SERVER_MEASURE.emailBytes)} GB for every million emails, which counts each email, its events and the request that sent it, and ${siteGigabytesPerMillion(SITE_SERVER_MEASURE.contactBytes)} GB for every million contacts, plus the files of the mail you receive and the images you keep. Logs are kept forever too: webhook deliveries and the events your app sends add to it. All of it is in the one folder, so watch its size and back it up.`,
         ),
         docsNote(
           'The sending engine is not in these numbers. It needs port 25 and memory of its own, and this page will say how much once it is released.',
@@ -249,6 +299,9 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           'The last line prints the address of the setup page with the setup code. To choose the code yourself, put `SETUP_CODE` beside `SERVER_NAME` before the first start.',
         ),
         docsText(
+          `To take mail over SMTP, put \`SMTP_PORT=${DASHBOARD_SMTP_PORT}\` beside \`SERVER_NAME\` once \`docker compose exec ${PRODUCT_SLUG} ls /tls\` lists \`cert.pem\` and \`key.pem\`, then run \`docker compose up -d\` again.`,
+        ),
+        docsText(
           `The image holds the server alone, so it sends through ${APP_NAME} once you give it an API key, on the setup page or under Settings, Server. The engine joins the image when it is released. To upgrade, fetch the newer source and run the third line again: the data stays in its volume.`,
         ),
       ],
@@ -283,6 +336,10 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
             [
               '`two-factor <email>`',
               'Turns two-factor authentication off for an account that lost its app and its backup codes, and signs it out everywhere',
+            ],
+            [
+              '`relay`',
+              'Runs the SMTP relay alone, with no database and no dashboard, in front of the API at `SERVER_SMTP_API_URL`',
             ],
           ],
         ),
@@ -348,6 +405,34 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
         docsText(
           `\`SERVER_SIGN_UPS\`, \`SERVER_PLAN_LIMITS\` and \`${DOCS_HOSTING_PLATFORM_KEY}\` only give a new server its first values. Once the owner changes one of them in the dashboard, the dashboard holds it, and the server says in its log at every start that the file no longer applies.`,
         ),
+        docsText(
+          'The owner of the server changes them under Settings, Server. Everyone else sees them and changes nothing. Choose a step to see its screen.',
+        ),
+        docsWalkthrough(
+          'Change the settings of a server in the dashboard',
+          FEATURE_TONES.NEUTRAL,
+          {
+            id: 'sign-ups',
+            title: 'Open sign-ups',
+            text: `Open Settings, then Server. Switch on ${DASHBOARD_SERVER_SIGN_UPS_LABEL} to let anybody who reaches the address make an account, and switch it off to let people in by invitation only.`,
+            scene: DOCS_SCENES.SERVER_SETTINGS,
+            mark: DOCS_SCENE_MARKS.SERVER_SIGN_UPS,
+          },
+          {
+            id: 'sending',
+            title: 'Choose how it sends',
+            text: `Choose ${APP_NAME} with an API key of your account there, or the engine on the server, and press Save. The way can change only while the server has no domain.`,
+            scene: DOCS_SCENES.SERVER_SETTINGS,
+            mark: DOCS_SCENE_MARKS.SERVER_SENDING,
+          },
+          {
+            id: 'limits',
+            title: 'Set the limits',
+            text: `Type a limit for each workspace, or leave a field empty for none, then press ${DASHBOARD_SERVER_LIMITS_SAVE}. A change holds at once for every workspace on the server.`,
+            scene: DOCS_SCENES.SERVER_SETTINGS,
+            mark: DOCS_SCENE_MARKS.SERVER_LIMITS,
+          },
+        ),
       ],
     },
     {
@@ -411,6 +496,124 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       ],
     },
     {
+      id: DOCS_HOSTING_SMTP_SECTION,
+      title: 'SMTP',
+      blocks: [
+        docsText(
+          'A program that speaks SMTP and nothing else can send through your server. Each message becomes one email of the <sending>email API</sending>, sent with the API key the program signs in with, so everything that holds for the API holds here too: the scopes of the key, a key limited to one domain, the limits of the plan, the sandbox for a test key and the logs. Our cloud does not offer SMTP yet.',
+        ),
+        docsTable(
+          'SMTP settings',
+          ['Name', 'Default', 'What it is'],
+          [
+            [
+              '`SERVER_SMTP_PORT`',
+              'None',
+              `The port that speaks TLS from the first byte, usually \`${DASHBOARD_SMTP_PORT}\`. Setting it turns SMTP on`,
+            ],
+            ['`SERVER_SMTP_HOST`', `\`${DASHBOARD_SMTP_HOST}\``, 'Where that port listens'],
+            [
+              '`SERVER_SMTP_CERT`, `SERVER_SMTP_KEY`',
+              'None',
+              'The certificate and its private key, as PEM files. The port needs both, and the server does not start while it cannot read them. A renewed certificate is taken within the hour',
+            ],
+            [
+              '`SERVER_SMTP_PLAIN_PORT`',
+              'None',
+              `A port without TLS, such as \`${DASHBOARD_SMTP_PLAIN_PORT}\`, for a program on the same machine or a proxy in front that ends TLS`,
+            ],
+            [
+              '`SERVER_SMTP_PLAIN_HOST`',
+              `\`${DASHBOARD_SMTP_PLAIN_HOST}\``,
+              'Where that port listens. It takes a sign-in only from the machine itself and from `SERVER_TRUSTED_PROXIES`, and offers none to anybody else',
+            ],
+          ],
+        ),
+        docsText(
+          'On a server the installer set up, the certificate Caddy got is already copied to where the engine reads it, and the settings file already points `SERVER_SMTP_CERT` and `SERVER_SMTP_KEY` at that copy. So one line turns SMTP on: add it to the settings file, open the port and restart the server. Wait until the copy is there: with the port set and no certificate, the server does not start. Running the server by hand, set the two certificate settings yourself.',
+        ),
+        docsCode(DOCS_BASH, DOCS_HOSTING_SMTP_ENV),
+        docsTable(
+          'What a mail program needs',
+          ['Setting', 'Value'],
+          [
+            ['Server', 'The name of your server, the host of `SERVER_URL`'],
+            ['Port', `\`${DASHBOARD_SMTP_PORT}\`, with TLS from the first byte. Some programs call it SSL`],
+            ['User name', `\`${DASHBOARD_SMTP_USER}\`. It is not checked`],
+            ['Password', 'An API key of the workspace. A test key sends into the sandbox'],
+          ],
+        ),
+        docsCode(DOCS_TS, DOCS_HOSTING_SMTP_CLIENT),
+        docsText(
+          'The answer to a message is `250` with the id of the email, its status and its mode, and <refEmails>the email API</refEmails> reads that email like any other.',
+        ),
+        docsList(
+          'The `From` header is the sender, so its domain has to be verified, as with the API.',
+          'The envelope decides who gets the email. An address of `To` or `Cc` that the program did not give with `RCPT TO` is left out, and one it gave that is in neither header is sent as a bcc.',
+          'When nobody is left in `To`, the addresses of `Cc` take its place. When `Cc` is empty too, each recipient gets an email of their own, addressed to them alone, so nobody sees anybody else.',
+          'The subject, the text, the HTML, `Reply-To` and the attachments are kept. An image that the HTML shows by its content id arrives as an attachment, because the API takes no content id: link images by address instead.',
+          `Other headers go along when the API takes them, ${DASHBOARD_EMAIL_HEADERS_MAX} at most. The ones the platform writes itself and the \`Content-\` headers are left out, and so are the names in \`To\` and \`Cc\`.`,
+        ),
+        docsTable(
+          'Two headers are instructions',
+          ['Header', 'What it does'],
+          [
+            [
+              `\`${DASHBOARD_SMTP_IDEMPOTENCY_HEADER}\``,
+              'The idempotency key of the email. A program that sends a message again because the answer did not arrive gets the first email back, and nothing is sent twice',
+            ],
+            [`\`${DASHBOARD_SMTP_TOPIC_HEADER}\``, 'The id of a topic to send the email on, as `topicId` does'],
+          ],
+        ),
+        docsText(
+          'Both are read and taken off the message. When each recipient gets an email of their own, each copy gets a key of its own made from yours, so sending the message again sends only the copies that are missing.',
+        ),
+        docsTable(
+          'Replies',
+          ['Reply', 'When'],
+          [
+            ['`250`', 'The email was accepted'],
+            ['`535`', 'The password is not an API key of this server'],
+            [
+              '`554`',
+              'The API refused the email, and the reply carries its sentence: `5.7.1` for what the key may not do, `5.6.0` for what the message holds',
+            ],
+            [
+              '`451`',
+              'Try again later: too many requests, the API or the sending service cannot be reached, or the same idempotency key is still being sent',
+            ],
+            ['`552`', `The message is larger than about ${dashboardSmtpMegabytes(DASHBOARD_SMTP_MESSAGE_BYTES)} MB`],
+            ['`452`', `More than ${DASHBOARD_SMTP_RECIPIENTS} recipients`],
+            ['`421`', 'A limit of the connection was reached, and it is closed'],
+          ],
+        ),
+        docsTable(
+          'Limits of a connection',
+          ['Limit', 'Value'],
+          [
+            ['A line, with its line break', `${DASHBOARD_SMTP_LINE_BYTES} bytes`],
+            [
+              'A message',
+              `About ${dashboardSmtpMegabytes(DASHBOARD_SMTP_MESSAGE_BYTES)} MB: the ${dashboardSmtpMegabytes(DASHBOARD_ATTACHMENTS_MAX_BYTES)} MB of files the API takes and both bodies, as they travel in Base64`,
+            ],
+            ['Recipients of one message', String(DASHBOARD_SMTP_RECIPIENTS)],
+            ['Commands', String(DASHBOARD_SMTP_COMMANDS)],
+            ['Failed sign-ins', String(DASHBOARD_SMTP_AUTH_FAILURES)],
+            ['Idle time', `${dashboardSmtpMinutes(DASHBOARD_SMTP_IDLE_MS)} minutes`],
+            ['Connections to the server at once', String(DASHBOARD_SMTP_CONNECTIONS)],
+            ['Messages read and sent at once', `${DASHBOARD_SMTP_DELIVERIES}, and the next ones wait`],
+          ],
+        ),
+        docsNote(
+          `STARTTLS is not offered, so neither is port 587 with it: the port with TLS speaks TLS from the first byte, as port ${DASHBOARD_SMTP_PORT} does. Every message needs a key, and the server relays nothing without one.`,
+        ),
+        docsText(
+          '`relay` runs the same relay alone, in front of an API on another machine, with no database and no dashboard. It sends each message to `SERVER_SMTP_API_URL` and needs one of the two ports.',
+        ),
+        docsCode(DOCS_BASH, DOCS_HOSTING_SMTP_RELAY),
+      ],
+    },
+    {
       id: 'clients',
       title: 'The SDK and the command line',
       blocks: [
@@ -436,6 +639,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           `The examples in these docs name our cloud. On your server the address is your own \`SERVER_URL\`: set \`${DOCS_URL_ENV}\` to it, or give the client \`baseUrl\`.`,
           'An account made at setup, or through an invitation link, signs in with a password. The hosted product has no passwords.',
           'Delivery is yours to earn: a new address has no reputation with the large mail providers, so start with small volumes.',
+          'SMTP runs on your server only. Our cloud does not offer it yet.',
         ),
       ],
     },

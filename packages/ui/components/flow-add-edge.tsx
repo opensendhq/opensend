@@ -90,7 +90,7 @@ export function FlowAddEdge({ id, sourceX, sourceY, targetX, targetY, data }: Fl
             {data.label}
           </span>
         ) : null}
-        {scope && !scope.readOnly ? (
+        {scope && !scope.readOnly && !data?.locked ? (
           <div
             style={{
               transform: `translate(-50%, -50%) translate(${targetX}px, ${targetY - FLOW_EDGE_ADD_RISE}px)`,

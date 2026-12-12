@@ -105,12 +105,11 @@ const expectAccessRefusal = async (response: Response, method: string, code: str
   if (method !== 'HEAD') expect(await codeOf(response)).toBe(code)
 }
 
+const concrete = (path: string): string =>
+  path.replaceAll(/:[A-Za-z]+/g, 'w1').replaceAll('*', 'anything')
+
 const concretePaths = (): string[] => [
-  ...new Set(
-    world.app.routes.map((route) =>
-      route.path.replaceAll(/:[A-Za-z]+/g, 'w1').replaceAll('*', 'anything'),
-    ),
-  ),
+  ...new Set(world.app.routes.map((route) => concrete(route.path))),
 ]
 
 const configure = (overrides: AdminEnv): void => {
@@ -180,7 +179,11 @@ afterEach(() => {
 describe('every path of the admin API is behind Cloudflare Access', () => {
   test('the walk covers every route the app mounts, and the registry names each of them', () => {
     const paths = concretePaths()
-    const registered = Object.values(ADMIN_API_PATHS).filter((path) => path !== ADMIN_API_PATHS.AUTH)
+    const registered = Object.values(ADMIN_API_PATHS)
+      .filter((path) => path !== ADMIN_API_PATHS.AUTH)
+      .map(concrete)
+    expect(registered).toContain('/users/w1')
+    expect(registered).toContain('/workspaces/w1')
     for (const path of registered) expect(paths).toContain(path)
     expect(paths.toSorted()).toEqual([...registered, '/anything'].toSorted())
     for (const path of paths) expect(path.startsWith('/')).toBe(true)
@@ -739,7 +742,19 @@ describe('the rules as written down', () => {
     expect(ADMIN_CORS_ALLOW_HEADERS).toEqual(['Content-Type', 'X-Requested-With'])
     expect(ADMIN_CORS_ALLOW_METHODS).toEqual(['GET', 'POST', 'OPTIONS'])
     expect(ADMIN_CORS_EXPOSE_HEADERS).toEqual(['X-Admin-Access'])
-    expect(ADMIN_APP_PATHS).toEqual({ HOME: '/', SIGN_IN: '/auth' })
+    expect(ADMIN_APP_PATHS).toEqual({
+      HOME: '/',
+      SIGN_IN: '/auth',
+      USERS: '/users',
+      USER: '/users/:id',
+      WORKSPACES: '/workspaces',
+      WORKSPACE: '/workspaces/:id',
+      DOMAINS: '/domains',
+      DOMAIN: '/domains/:id',
+      MAILBOX: '/domains/:id/mailboxes/:address',
+      VISITS: '/visits',
+      VISIT: '/visits/:id',
+    })
   })
 
   test('the files the panel imports pull in nothing but types', () => {

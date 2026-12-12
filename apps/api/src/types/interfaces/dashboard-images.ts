@@ -59,6 +59,16 @@ export interface DashboardImageBody {
   html: string | null
 }
 
+export interface DashboardImageStep {
+  kind: string
+  design?: DashboardDesign | null
+  html?: string | null
+}
+
+export interface DashboardImageSteps {
+  steps: DashboardImageStep[]
+}
+
 export interface DashboardDownloadedImage {
   ok: true
   type: DashboardImageType
@@ -97,10 +107,35 @@ export interface DashboardBucketObject {
   body: ReadableStream<Uint8Array>
 }
 
+export interface DashboardBucketEntry {
+  key: string
+}
+
+export interface DashboardBucketListOptions {
+  prefix?: string
+  cursor?: string
+}
+
+export interface DashboardBucketListing {
+  objects: DashboardBucketEntry[]
+  truncated: boolean
+  cursor?: string
+}
+
 export interface DashboardBucket {
-  put(key: string, value: DashboardBytes, options?: DashboardBucketOptions): Promise<unknown>
+  put(key: string, value: DashboardFileBody, options?: DashboardBucketOptions): Promise<unknown>
   get(key: string): Promise<DashboardBucketObject | null>
   delete(keys: string[]): Promise<void>
+  list(options: DashboardBucketListOptions): Promise<DashboardBucketListing>
+}
+
+export interface DashboardFixedLengthStream {
+  readable: ReadableStream<Uint8Array>
+  writable: WritableStream<Uint8Array>
+}
+
+export interface DashboardStreamRuntime {
+  FixedLengthStream?: new (size: number) => DashboardFixedLengthStream
 }
 
 export interface DashboardStoredFile {
@@ -115,9 +150,10 @@ export interface DashboardMemoryFile {
 }
 
 export interface DashboardFilesPort {
-  put: (key: string, bytes: DashboardBytes, type: string) => Promise<void>
+  put: (key: string, body: DashboardFileBody, type: string, size?: number) => Promise<void>
   get: (key: string) => Promise<DashboardStoredFile | null>
   remove: (keys: string[]) => Promise<void>
+  removeUnder: (prefix: string) => Promise<number>
 }
 
 export interface DashboardImageHost {

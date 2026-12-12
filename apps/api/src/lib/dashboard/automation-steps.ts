@@ -24,12 +24,16 @@ import {
   DASHBOARD_STEP_MOVES,
   DASHBOARD_STEP_OUTCOMES,
   DASHBOARD_SYSTEM_EVENTS,
+  DASHBOARD_TEST_LOOP,
   DASHBOARD_TEST_SKIPPED,
   DASHBOARD_WAIT_STEPS,
   dashboardBranchTaken,
   dashboardEventId,
   dashboardHookEventId,
+  dashboardLoopAgain,
+  dashboardLoopDone,
   dashboardNoDate,
+  dashboardShareTaken,
   dashboardWaitDetail,
 } from '#api/constants/dashboard-automations'
 import {
@@ -42,12 +46,21 @@ import {
   DASHBOARD_WEBHOOK_EVENTS,
   DASHBOARD_WEBHOOK_STATUSES,
 } from '#api/constants/dashboard-sets'
+import { DASHBOARD_NO_FALLBACKS } from '#api/constants/dashboard-email-topics'
+import { askedModel } from '#api/lib/dashboard/automation-ai'
 import { stepTitleOf } from '#api/lib/dashboard/automation-flow'
 import { sendStepEmail } from '#api/lib/dashboard/automation-send'
+import { fallbacksOf } from '#api/lib/dashboard/automation-session'
 import { eventDataFit } from '#api/lib/dashboard/event-rows'
-import { dateMomentOf, durationMs, nextClockTime } from '#api/lib/dashboard/automation-time'
+import {
+  dateMomentOf,
+  durationMs,
+  nextClockTime,
+  personZoneOf,
+} from '#api/lib/dashboard/automation-time'
 import {
   conditionsHold,
+  passKeyOf,
   slotValuesOf,
   waitKeyOf,
 } from '#api/lib/dashboard/automation-values'
@@ -68,6 +81,7 @@ import {
   DASHBOARD_CONTACT_AUDIENCES_MAX,
   DASHBOARD_CONTACT_AUDIENCES_MESSAGE,
 } from '#api/constants/dashboard-people'
+import { tellerFrom } from '#api/lib/dashboard/teller'
 import { propertiesFitted, propertiesOf } from '#api/lib/dashboard/properties'
 import { isoOf } from '#api/lib/dashboard/page'
 import { filledSlots } from '#api/lib/dashboard/slots'
@@ -132,13 +146,62 @@ const shareOf = (text: string): number => {
   return (hash >>> 0) % DASHBOARD_PERCENT
 }
 
-const dateWait = (frame: DashboardStepFrame): DashboardStepResult => {
-  const { step, run, settings, person, now } = frame
+const sharedOut = (frame: DashboardStepFrame, roll: number): DashboardStepResult => {
+  const shares = frame.step.shares ?? []
+  let floor = 0
+  const landed =
+    shares.find((share) => {
+      floor += share.percent
+      return roll < floor
+    }) ?? shares.at(-1)
+  return {
+    move: DASHBOARD_STEP_MOVES.NEXT,
+    outcome: DASHBOARD_STEP_OUTCOMES.YES,
+    detail: landed ? dashboardShareTaken(landed.name) : '',
+    to: landed?.to ?? null,
+  }
+}
+
+const loopStep = (frame: DashboardStepFrame): DashboardStepResult => {
+  const { step, run } = frame
+  const times = step.times ?? 0
+  if (run.test) {
+    return {
+      move: DASHBOARD_STEP_MOVES.NEXT,
+      outcome: DASHBOARD_STEP_OUTCOMES.NO,
+      detail: DASHBOARD_TEST_LOOP,
+      to: step.next ?? null,
+    }
+  }
+  const passes = run.loops?.[step.id] ?? 0
+  if (passes < times && step.back) {
+    return {
+      move: DASHBOARD_STEP_MOVES.NEXT,
+      outcome: DASHBOARD_STEP_OUTCOMES.YES,
+      detail: dashboardLoopAgain(passes + 1, times),
+      to: step.back,
+      loops: { ...run.loops, [step.id]: passes + 1 },
+    }
+  }
+  return {
+    move: DASHBOARD_STEP_MOVES.NEXT,
+    outcome: DASHBOARD_STEP_OUTCOMES.NO,
+    detail: dashboardLoopDone(times),
+    to: step.next ?? null,
+    loops: Object.fromEntries(
+      Object.entries(run.loops ?? {}).filter(([id]) => id !== step.id),
+    ),
+  }
+}
+
+const dateWait = async (frame: DashboardStepFrame): Promise<DashboardStepResult> => {
+  const { session, step, run, settings, person, now } = frame
   const source = step.date ?? ''
+  const fallbacks = await fallbacksOf(session, run.workspaceId)
   const moment = dateMomentOf(
-    filledSlots(source, slotValuesOf(person, run, ''), false),
+    filledSlots(source, slotValuesOf(person, run, '', fallbacks), false),
     step.time,
-    settings.timezone,
+    personZoneOf(settings, person, run),
   )
   if (moment === null) {
     return {
@@ -157,8 +220,11 @@ const dateWait = (frame: DashboardStepFrame): DashboardStepResult => {
   return waiting(until, null)
 }
 
-const waitStep = (frame: DashboardStepFrame, resumed: boolean): DashboardStepResult => {
-  const { step, run, settings, now } = frame
+const waitStep = async (
+  frame: DashboardStepFrame,
+  resumed: boolean,
+): Promise<DashboardStepResult> => {
+  const { step, run, settings, person, now } = frame
   const eventful = step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.WAIT_FOR_EVENT
   if (run.test) {
     return eventful
@@ -176,7 +242,7 @@ const waitStep = (frame: DashboardStepFrame, resumed: boolean): DashboardStepRes
   if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.WAIT_UNTIL && step.date) return dateWait(frame)
   if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.WAIT_UNTIL) {
     return waiting(
-      nextClockTime(now, settings.timezone, step.time ?? '', step.days ?? []),
+      nextClockTime(now, personZoneOf(settings, person, run), step.time ?? '', step.days ?? []),
       null,
     )
   }
@@ -193,7 +259,7 @@ const waitStep = (frame: DashboardStepFrame, resumed: boolean): DashboardStepRes
 const updateContact = async (frame: DashboardStepFrame): Promise<DashboardStepResult> => {
   const { session, step, person, run, now } = frame
   if (!person.contact) return onward(frame, DASHBOARD_STEP_OUTCOMES.SKIPPED, DASHBOARD_NO_CONTACT)
-  const values = slotValuesOf(person, run, '')
+  const values = slotValuesOf(person, run, '', await fallbacksOf(session, run.workspaceId))
   const properties = Object.fromEntries(
     Object.entries(step.properties ?? {}).map(([name, value]) => [
       name,
@@ -205,12 +271,19 @@ const updateContact = async (frame: DashboardStepFrame): Promise<DashboardStepRe
     properties,
   )
   if (fitted.problem) return failed(fitted.problem)
-  const saved = await changeContact(session.store, now, person.contact, {
-    firstName: step.firstName === undefined ? undefined : filledSlots(step.firstName, values, false),
-    lastName: step.lastName === undefined ? undefined : filledSlots(step.lastName, values, false),
-    status: step.subscription,
-    properties: fitted.values,
-  })
+  const saved = await changeContact(
+    session.store,
+    now,
+    person.contact,
+    {
+      firstName:
+        step.firstName === undefined ? undefined : filledSlots(step.firstName, values, false),
+      lastName: step.lastName === undefined ? undefined : filledSlots(step.lastName, values, false),
+      status: step.subscription,
+      properties: fitted.values,
+    },
+    tellerFrom(session.store, session.ports),
+  )
   return {
     ...onward(frame, DASHBOARD_STEP_OUTCOMES.DONE, ''),
     signals: contactSignalsOf(person.contact, saved, run.depth + 1),
@@ -220,7 +293,7 @@ const updateContact = async (frame: DashboardStepFrame): Promise<DashboardStepRe
 const deleteContact = async (frame: DashboardStepFrame): Promise<DashboardStepResult> => {
   const { session, person, now } = frame
   if (!person.contact) return onward(frame, DASHBOARD_STEP_OUTCOMES.SKIPPED, DASHBOARD_NO_CONTACT)
-  await dropContact(session.store, now, person.contact)
+  await dropContact(session.store, now, person.contact, tellerFrom(session.store, session.ports))
   return { ...onward(frame, DASHBOARD_STEP_OUTCOMES.DONE, ''), contactId: null }
 }
 
@@ -242,23 +315,28 @@ const addToAudience = async (frame: DashboardStepFrame): Promise<DashboardStepRe
   if (!held && !(await contactRoomLeft(store, run.workspaceId))) {
     return failed(DASHBOARD_CONTACTS_FULL)
   }
-  const values = slotValuesOf(person, run, '')
+  const values = slotValuesOf(person, run, '', DASHBOARD_NO_FALLBACKS)
+  const teller = tellerFrom(store, session.ports)
   const made = held
-    ? await joinAudience(store, now, held, audienceId)
-    : await placeContact(store, {
-        id: await contactIdOf(run.workspaceId, run.email),
-        workspaceId: run.workspaceId,
-        createdAt: now,
-        updatedAt: now,
-        email: run.email,
-        firstName: values[DASHBOARD_FIRST_NAME_KEY] ?? '',
-        lastName: values[DASHBOARD_LAST_NAME_KEY] ?? '',
-        status: DASHBOARD_CONTACT_STATUSES.SUBSCRIBED,
-        unsubscribedAt: null,
-        properties: {},
-        audienceIds: [audienceId],
-        topics: {},
-      })
+    ? await joinAudience(store, now, held, audienceId, teller)
+    : await placeContact(
+        store,
+        {
+          id: await contactIdOf(run.workspaceId, run.email),
+          workspaceId: run.workspaceId,
+          createdAt: now,
+          updatedAt: now,
+          email: run.email,
+          firstName: values[DASHBOARD_FIRST_NAME_KEY] ?? '',
+          lastName: values[DASHBOARD_LAST_NAME_KEY] ?? '',
+          status: DASHBOARD_CONTACT_STATUSES.SUBSCRIBED,
+          unsubscribedAt: null,
+          properties: {},
+          audienceIds: [audienceId],
+          topics: {},
+        },
+        teller,
+      )
   if (!made) return onward(frame, DASHBOARD_STEP_OUTCOMES.SKIPPED, DASHBOARD_ALREADY_MEMBER)
   const joined = contactSignal(
     made,
@@ -284,7 +362,13 @@ const removeFromAudience = async (frame: DashboardStepFrame): Promise<DashboardS
   const audienceId = step.audienceId ?? ''
   const member = await contactIn(session.store, run.workspaceId, audienceId, run.email)
   if (!member) return onward(frame, DASHBOARD_STEP_OUTCOMES.SKIPPED, DASHBOARD_NOT_MEMBER)
-  const saved = await leaveAudience(session.store, now, member, audienceId)
+  const saved = await leaveAudience(
+    session.store,
+    now,
+    member,
+    audienceId,
+    tellerFrom(session.store, session.ports),
+  )
   return {
     ...onward(frame, DASHBOARD_STEP_OUTCOMES.DONE, ''),
     signals: [
@@ -311,7 +395,7 @@ const callWebhook = async (frame: DashboardStepFrame): Promise<DashboardStepResu
     ports,
     hook,
     DASHBOARD_WEBHOOK_EVENTS.AUTOMATION_STEP,
-    dashboardHookEventId(run.id, step.id),
+    dashboardHookEventId(run.id, passKeyOf(run, step.id)),
     {
       automationId: automation.id,
       automation: automation.name,
@@ -330,7 +414,7 @@ const callWebhook = async (frame: DashboardStepFrame): Promise<DashboardStepResu
 const sendEvent = async (frame: DashboardStepFrame): Promise<DashboardStepResult> => {
   const { session, step, person, run } = frame
   const name = step.event ?? ''
-  const values = slotValuesOf(person, run, '')
+  const values = slotValuesOf(person, run, '', await fallbacksOf(session, run.workspaceId))
   const known = await session.store.get(
     DASHBOARD_COLLECTIONS.EVENTS,
     run.workspaceId,
@@ -414,8 +498,10 @@ export const stepResult = async (
   }
   if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.SPLIT) {
     const share = shareOf([run.id, step.id].join(DASHBOARD_RUN_STEP_SEPARATOR))
-    return branched(frame, share < (step.percent ?? 0), '')
+    return step.shares ? sharedOut(frame, share) : branched(frame, share < (step.percent ?? 0), '')
   }
+  if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.LOOP) return loopStep(frame)
+  if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.ASK_AI) return askedModel(frame)
   if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.UPDATE_CONTACT) return updateContact(frame)
   if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.DELETE_CONTACT) return deleteContact(frame)
   if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.ADD_TO_AUDIENCE) return addToAudience(frame)

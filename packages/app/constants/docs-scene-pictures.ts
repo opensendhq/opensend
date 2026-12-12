@@ -1,9 +1,12 @@
 import { DocsSceneApiKeyEnroll } from '@/components/docs/docs-scene-api-key-enroll'
+import { DocsSceneApiKeyRevoke } from '@/components/docs/docs-scene-api-key-revoke'
 import { DocsSceneApiKeys } from '@/components/docs/docs-scene-api-keys'
+import { DocsSceneAsk } from '@/components/docs/docs-scene-ask'
 import { DocsSceneAudience } from '@/components/docs/docs-scene-audience'
 import { DocsSceneAudiences } from '@/components/docs/docs-scene-audiences'
 import { DocsSceneAuthorize } from '@/components/docs/docs-scene-authorize'
 import { DocsSceneAutomation } from '@/components/docs/docs-scene-automation'
+import { DocsSceneAutomationStep } from '@/components/docs/docs-scene-automation-step'
 import { DocsSceneAutomations } from '@/components/docs/docs-scene-automations'
 import { DocsSceneBroadcast } from '@/components/docs/docs-scene-broadcast'
 import { DocsSceneBroadcasts } from '@/components/docs/docs-scene-broadcasts'
@@ -18,12 +21,14 @@ import { DocsSceneLogs } from '@/components/docs/docs-scene-logs'
 import { DocsScenePeople } from '@/components/docs/docs-scene-people'
 import { DocsSceneReceived } from '@/components/docs/docs-scene-received'
 import { DocsSceneReceivedEmail } from '@/components/docs/docs-scene-received-email'
+import { DocsSceneServer } from '@/components/docs/docs-scene-server'
 import { DocsSceneSetup } from '@/components/docs/docs-scene-setup'
 import { DocsSceneSuppressed } from '@/components/docs/docs-scene-suppressed'
 import { DocsSceneTeam } from '@/components/docs/docs-scene-team'
 import { DocsSceneTemplate } from '@/components/docs/docs-scene-template'
 import { DocsSceneTemplates } from '@/components/docs/docs-scene-templates'
 import { DocsSceneTwoFactor } from '@/components/docs/docs-scene-two-factor'
+import { DocsSceneUnsubscribe } from '@/components/docs/docs-scene-unsubscribe'
 import { DocsSceneUsage } from '@/components/docs/docs-scene-usage'
 import { DocsSceneWebhooks } from '@/components/docs/docs-scene-webhooks'
 import { DOCS_SCENES } from '@/constants/docs-scenes'
@@ -88,4 +93,20 @@ export const DOCS_SCENE_PICTURES: DocsScenePictures = {
   [DOCS_SCENES.AUTOMATION_RUN]: DocsSceneAutomation,
   [DOCS_SCENES.API_KEY_ENROLL]: DocsSceneApiKeyEnroll,
   [DOCS_SCENES.USAGE]: DocsSceneUsage,
+  [DOCS_SCENES.API_KEY_LIST]: DocsSceneApiKeyRevoke,
+  [DOCS_SCENES.API_KEY_REVOKE]: DocsSceneApiKeyRevoke,
+  [DOCS_SCENES.SERVER_SETTINGS]: DocsSceneServer,
+  [DOCS_SCENES.EMAILS_TEST]: DocsSceneEmails,
+  [DOCS_SCENES.EMAILS_TEST_ONLY]: DocsSceneEmails,
+  [DOCS_SCENES.EMAIL_TEST]: DocsSceneEmail,
+  [DOCS_SCENES.ASK]: DocsSceneAsk,
+  [DOCS_SCENES.ASK_ANSWER]: DocsSceneAsk,
+  [DOCS_SCENES.ASK_CHANGE]: DocsSceneAsk,
+  [DOCS_SCENES.ASK_FILE]: DocsSceneAsk,
+  [DOCS_SCENES.UNSUBSCRIBE_ASK]: DocsSceneUnsubscribe,
+  [DOCS_SCENES.UNSUBSCRIBE_DONE]: DocsSceneUnsubscribe,
+  [DOCS_SCENES.UNSUBSCRIBE_TOPICS]: DocsSceneUnsubscribe,
+  [DOCS_SCENES.EMAIL_SEND_TOPIC]: DocsSceneEmails,
+  [DOCS_SCENES.EMAIL_TOPIC]: DocsSceneEmail,
+  [DOCS_SCENES.AUTOMATION_EMAIL_STEP]: DocsSceneAutomationStep,
 }

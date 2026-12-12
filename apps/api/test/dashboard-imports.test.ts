@@ -233,17 +233,20 @@ describe.each(Object.keys(STORES))('an import from Resend on the %s store', (kin
     expect(draft.html).toBe('<p>Hi {{first_name}}</p><p><a href="{{unsubscribe_url}}">Unsubscribe</a></p>')
     expect((await all('broadcasts')).some((row) => row.name === 'Autumn update')).toBe(false)
 
-    expect(reportOf(done, 'webhooks')).toMatchObject({ found: 2, created: 1, skipped: 1 })
+    expect(reportOf(done, 'webhooks')).toMatchObject({ found: 2, created: 2, skipped: 0 })
     const hook = (await all('webhooks')).find((row) => row.url === 'https://hooks.example.com/resend')
     expect(hook).toMatchObject({
       status: 'enabled',
       format: 'resend',
-      events: ['email.sent', 'email.bounced'],
+      events: ['email.sent', 'email.bounced', 'contact.created'],
     })
+    const people = (await all('webhooks')).find((row) => row.url === 'https://hooks.example.com/contacts')
+    expect(people).toMatchObject({ format: 'resend', events: ['contact.created', 'contact.deleted'] })
     expect(hook.secret).not.toBe(FAKE_RESEND_HOOK_SECRET)
     expect(await webhookSecretOf(ports, hook)).toBe(FAKE_RESEND_HOOK_SECRET)
     const hookNotes = reportOf(done, 'webhooks').notes.map((note: any) => note.reason).join(' ')
-    expect(hookNotes).toContain('contact.created')
+    expect(hookNotes).toContain('inbox.email.received')
+    expect(hookNotes).not.toContain('contact.created')
 
     expect(reportOf(done, 'api_keys')).toMatchObject({ found: 2, created: 0, skipped: 2 })
     expect(reportOf(done, 'api_keys').notes.map((note: any) => note.name)).toEqual(['Production', 'Staging'])
@@ -357,7 +360,7 @@ describe.each(Object.keys(STORES))('an import from Resend on the %s store', (kin
     expect(reportOf(done, 'audiences')).toMatchObject({ created: 0, reused: 2 })
     expect(reportOf(done, 'templates')).toMatchObject({ created: 0, reused: 2 })
     expect(reportOf(done, 'broadcasts')).toMatchObject({ created: 0, reused: 1, skipped: 1 })
-    expect(reportOf(done, 'webhooks')).toMatchObject({ created: 0, reused: 1 })
+    expect(reportOf(done, 'webhooks')).toMatchObject({ created: 0, reused: 2 })
     expect(reportOf(done, 'contacts')).toMatchObject({ found: 6, created: 1, reused: 5, skipped: 0 })
     expect(reportOf(done, 'contact_properties')).toMatchObject({ found: 1, created: 0, reused: 1 })
     expect(reportOf(done, 'topics')).toMatchObject({ found: 1, created: 0, reused: 1 })
@@ -478,6 +481,9 @@ describe.each(Object.keys(STORES))('an import from Resend on the %s store', (kin
           if (email === 'angry@example.com') throw refused('suppression_refused')
           added.push(email)
           return { id: `sup_${added.length}`, email, reason: 'manual', detail: null, removable: true, createdAt: Date.now() }
+        },
+        get: async (_workspaceId, id) => {
+          throw refused(id ? 'suppression_missing' : 'suppression_refused')
         },
         remove: async () => undefined,
       },

@@ -37,6 +37,8 @@ import type {
   DashboardWebhookStatus,
 } from '#api/types/types/dashboard-sets'
 import type { DashboardAskModel } from '#api/types/types/dashboard-ask'
+import type { DashboardAiModel } from '#api/types/types/dashboard-automations'
+import type { DashboardLocatorPort } from '#api/types/interfaces/dashboard-visits'
 import type { DashboardServerSending } from '#api/types/types/dashboard-host'
 import type { DashboardDesign } from '#api/types/interfaces/dashboard-design'
 import type { DashboardEmailOrigin } from '#api/types/interfaces/dashboard-automations'
@@ -45,11 +47,19 @@ import type {
   DashboardFilesPort,
 } from '#api/types/interfaces/dashboard-images'
 import type { DashboardDownload } from '#api/types/types/dashboard-images'
+import type {
+  DashboardFileFetch,
+  DashboardInboundFileState,
+} from '#api/types/types/dashboard-inbound'
 import type { DashboardVaultPort } from '#api/types/interfaces/dashboard-imports'
 import type { DashboardObjects } from '#api/types/interfaces/dashboard-sets'
 import type { DashboardPlatform } from '#api/types/interfaces/dashboard-platform'
+import type { DashboardStatisticsPort } from '#api/types/interfaces/dashboard-statistics'
 import type { DashboardRows, DashboardStoreKind } from '#api/types/types/dashboard'
-import type { DashboardTopicChoice } from '#api/types/types/dashboard-people'
+import type {
+  DashboardTopicChoice,
+  DashboardUnsubscribeReason,
+} from '#api/types/types/dashboard-people'
 import type { TimeRange } from '#api/types/types/ranges'
 import type { ExecutionContext } from 'hono'
 import type { z, ZodTypeAny } from 'zod'
@@ -85,6 +95,7 @@ export interface DashboardEmailExtras {
   attachments: DashboardEmailAttachmentRow[]
   scheduledAt: number | null
   templateId: string | null
+  topicId: string | null
   automation: DashboardEmailOrigin | null
 }
 
@@ -162,6 +173,7 @@ export interface DashboardSendingDomain {
 export interface DashboardEmailDraft {
   letter: DashboardOutgoing
   domain: DashboardSendingDomain
+  unsent: string | null
 }
 
 export interface DashboardSandboxRunRow extends DashboardRow {
@@ -239,6 +251,7 @@ export interface DashboardSuppressionPage {
 export interface DashboardSuppressionPort {
   list: (workspaceId: string, query: DashboardSuppressionQuery) => Promise<DashboardSuppressionPage>
   add: (workspaceId: string, email: string) => Promise<DashboardSuppression>
+  get: (workspaceId: string, id: string) => Promise<DashboardSuppression>
   remove: (workspaceId: string, id: string) => Promise<void>
 }
 
@@ -272,6 +285,7 @@ export interface DashboardContactRow extends DashboardRow {
   lastName: string
   status: DashboardContactStatus
   unsubscribedAt: number | null
+  unsubscribeReason?: DashboardUnsubscribeReason | null
   properties: Record<string, string | number | boolean>
   audienceIds: string[]
   topics: Record<string, DashboardTopicChoice>
@@ -357,6 +371,7 @@ export interface DashboardPlatformLinkRow extends DashboardRow {
   keyToken: string | null
   webhookId: string | null
   webhookSecret: string | null
+  hookEvents?: string[] | null
   state: DashboardPlatformLinkState
   refusal: string | null
   attempts: number
@@ -371,6 +386,12 @@ export interface DashboardInboundAttachment {
   filename: string
   mimeType: string
   size: number
+  id?: string
+  state?: DashboardInboundFileState
+  key?: string | null
+  link?: string | null
+  expiresAt?: number | null
+  attempts?: number
 }
 
 export interface DashboardInboundRow extends DashboardRow {
@@ -387,6 +408,7 @@ export interface DashboardInboundRow extends DashboardRow {
   messageId: string
   providerId: string
   attachments: DashboardInboundAttachment[]
+  dueAt?: number | null
 }
 
 export interface DashboardApiKeyRow extends DashboardRow {
@@ -722,6 +744,7 @@ export interface DashboardStore {
   remove(collection: DashboardCollection, workspaceId: string, id: string): Promise<boolean>
   removeBefore(collection: DashboardCollection, before: number, limit: number): Promise<number>
   removeWorkspace(workspaceId: string): Promise<number>
+  removeMatching(collection: DashboardCollection, field: string, value: string): Promise<number>
 }
 
 export interface DashboardTransportResult {
@@ -766,6 +789,7 @@ export interface DashboardPorts {
     | null
   scheduling: DashboardSchedulingPort | null
   suppressions: DashboardSuppressionPort | null
+  statistics: DashboardStatisticsPort | null
   mail: ((mail: DashboardSystemMail) => Promise<DashboardTransportResult>) | null
   support: string | null
   deliverMany:
@@ -781,15 +805,17 @@ export interface DashboardPorts {
   appUrl: string | null
   siteUrl: string | null
   billing: DashboardBillingPort | null
-  model: (() => Promise<DashboardAskModel>) | null
+  model: ((choice?: DashboardAiModel) => Promise<DashboardAskModel>) | null
   sign: (value: string) => Promise<string>
   post: (url: string, body: string, headers: Record<string, string>) => Promise<DashboardPostResult>
   read: (url: string, headers: Record<string, string>) => Promise<DashboardReadResult>
   download: (url: string) => Promise<DashboardDownload>
+  downloadFile: DashboardFileFetch
   files: DashboardFilesPort | null
   sleep: (ms: number) => Promise<void>
   vault: DashboardVaultPort | null
   botCheck: DashboardBotCheckPort | null
+  locator: DashboardLocatorPort | null
   platformKeyRefused: ((key: string, baseUrl: string | null) => Promise<boolean>) | null
 }
 
@@ -878,6 +904,14 @@ export interface DashboardInstanceProblems {
 
 export interface DashboardPeople {
   updateUser(id: string, changes: DashboardPersonChanges): Promise<DashboardSessionUser | null>
+  twoFactorCheck(
+    person: DashboardTwoFactorPerson,
+    code: string,
+    request: Request | undefined,
+  ): Promise<DashboardTwoFactorCheck>
+  emailTaken(email: string): Promise<boolean>
+  changeEmail(id: string, email: string): Promise<DashboardSessionUser | null>
+  removePerson(id: string): Promise<boolean>
 }
 
 export interface DashboardAuth extends DashboardPeople {
@@ -891,11 +925,6 @@ export interface DashboardAuth extends DashboardPeople {
   userByEmail(email: string): Promise<DashboardSessionUser | null>
   userById(id: string): Promise<DashboardSessionUser | null>
   resetTwoFactor(email: string): Promise<boolean>
-  twoFactorCheck(
-    person: DashboardTwoFactorPerson,
-    code: string,
-    request: Request,
-  ): Promise<DashboardTwoFactorCheck>
 }
 
 export interface DashboardWorker {
@@ -1017,6 +1046,7 @@ export interface DashboardSqlStatements {
   ONE: string
   REMOVE: string
   REMOVE_WORKSPACE: string
+  REMOVE_MATCHING: string
   REMOVE_OLD: string
   ROWS: string
   COUNT: string
@@ -1158,6 +1188,8 @@ export interface DashboardEnv {
   SUPPORT_EMAIL?: string
   TURNSTILE_SITE_KEY?: string
   TURNSTILE_SECRET_KEY?: string
+  IP2GEO_API_URL?: string
+  IP2GEO_SECRET_KEY?: string
   SELF_HOSTED?: string
   AUTH_PASSWORDS?: string
   AUTH_SIGN_UPS?: string
