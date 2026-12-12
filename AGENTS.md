@@ -1626,8 +1626,8 @@ it:
   `apps/server/prebuild/package.json`, in the dependencies of `apps/api` and `packages/cli`, and
   in every import of the SDK and the CLI there. The copyright lines of `LICENSE` and
   `LICENSE-PROPRIETARY` name it too, and so do `TRADEMARKS.md`, `CONTRIBUTING.md`, `SECURITY.md`,
-  `CODE_OF_CONDUCT.md` (its contact) and the issue forms in `.github/ISSUE_TEMPLATE` (their links
-  and the package scope). The product
+  `CODE_OF_CONDUCT.md` (its contact), `ACCESSIBILITY.md` and the issue forms in
+  `.github/ISSUE_TEMPLATE` (their links and the package scope). The product
   is MIT, the owner's choice of 2026-12-06, and since 2026-12-12 `LICENSE` lists what is published
   but not open source: the website, its content and the admin panel (`docs/dashboard.md`,
   Hosting, Open source). A new folder of either kind goes on that list in

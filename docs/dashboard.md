@@ -7187,7 +7187,11 @@ What was prepared that day:
   `config.yml`, which turns off blank issues and sends a security report to the security policy
   and a question to the docs. `.github/PULL_REQUEST_TEMPLATE.md` asks for what `CONTRIBUTING.md`
   asks of a pull request: the Conventional Commit subject, the docs in the same change, the two
-  checks and the tests, and no AI credit lines.
+  checks and the tests, and no AI credit lines. `ACCESSIBILITY.md`, the one further file the
+  checklist offers, says what the dashboard does for people who use a keyboard, a screen reader
+  or reduced motion, what is not proven (no audit, no claimed WCAG level, the editor and the
+  charts untested with a screen reader) and where a barrier is reported. It states only what the
+  rules of `AGENTS.md` already hold the code to, so change it when one of those rules changes.
 - **`TRADEMARKS.md`**: neither licence covers the name and the logo, and it says how a fork
   replaces them. `README.md` links it, `CONTRIBUTING.md` and `LICENSE`.
 - **The git hooks let a fork use branches.** The one-branch rule (`AGENTS.md`, rule 14) holds
