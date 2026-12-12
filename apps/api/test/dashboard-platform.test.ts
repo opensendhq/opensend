@@ -1,6 +1,8 @@
 import {
   DASHBOARD_PLATFORM_KEY_SCOPES,
   DASHBOARD_PLATFORM_OWNER_SCOPES,
+  DASHBOARD_PLATFORM_TAG_EMAIL,
+  DASHBOARD_PLATFORM_TAG_WORKSPACE,
 } from '#api/constants/dashboard-platform'
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { DASHBOARD_PLAN_ORDER, DASHBOARD_PLANS } from '#api/constants/dashboard-plans'
@@ -337,6 +339,49 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     expect(failed.body.error.code).toBe('platform_unreachable')
     api.state.down = false
     expect((await call('GET', API_PATHS.DASHBOARD_EMAILS)).body.total).toBe(before.body.total)
+  })
+
+  test('has the platform send an event again when it comes before its send has written the email', async () => {
+    const { call, event, store, clock } = linked()
+    const sent = await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
+    const row = await store.get('emails', WORKSPACE, sent.body.id)
+    const tags = { [DASHBOARD_PLATFORM_TAG_EMAIL]: row!.id, [DASHBOARD_PLATFORM_TAG_WORKSPACE]: WORKSPACE }
+    const about = { emailId: row!.providerId, recipients: ['ada@example.com'], tags }
+    const path = fillPath(API_PATHS.DASHBOARD_EMAIL, { id: sent.body.id })
+    const now = () => new Date(clock.now).toISOString()
+
+    await store.remove('emails', WORKSPACE, row!.id)
+    const delivered = { id: 'evt_early', type: 'email.delivered', createdAt: now(), data: about }
+    expect((await event(delivered)).status).toBe(503)
+    await store.put('emails', row!)
+    expect(await event(delivered)).toEqual({ status: 200, body: { outcome: 'accepted' } })
+    expect((await call('GET', path)).body.status).toBe('delivered')
+
+    const kept = await store.get('emails', WORKSPACE, row!.id)
+    await store.put('emails', { ...kept!, providerId: null })
+    const opened = { id: 'evt_late', type: 'email.opened', createdAt: now(), data: about }
+    expect((await event(opened)).status).toBe(503)
+    await store.put('emails', kept!)
+    expect(await event(opened)).toEqual({ status: 200, body: { outcome: 'accepted' } })
+    expect((await call('GET', path)).body.status).toBe('opened')
+
+    const old = new Date(clock.now - 20 * 60 * 1000).toISOString()
+    await store.remove('emails', WORKSPACE, row!.id)
+    const stale = await event({ id: 'evt_stale', type: 'email.clicked', createdAt: old, data: about })
+    expect(stale).toEqual({ status: 200, body: { outcome: 'ignored' } })
+    await store.put('emails', { ...kept!, providerId: null })
+    const stuck = await event({ id: 'evt_stuck', type: 'email.clicked', createdAt: old, data: about })
+    expect(stuck).toEqual({ status: 200, body: { outcome: 'ignored' } })
+  })
+
+  test('leaves an event of another workspace, or of mail it did not send, alone', async () => {
+    const { call, event } = linked()
+    await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
+    const elsewhere = { [DASHBOARD_PLATFORM_TAG_EMAIL]: 'em_other', [DASHBOARD_PLATFORM_TAG_WORKSPACE]: 'ws_other' }
+    const other = await event({ id: 'evt_other', type: 'email.delivered', createdAt: new Date().toISOString(), data: { emailId: 'pe_other', recipients: ['x@example.com'], tags: elsewhere } })
+    expect(other).toEqual({ status: 200, body: { outcome: 'ignored' } })
+    const untagged = await event({ id: 'evt_untagged', type: 'email.delivered', createdAt: new Date().toISOString(), data: { emailId: 'pe_other', recipients: ['x@example.com'], tags: {} } })
+    expect(untagged).toEqual({ status: 200, body: { outcome: 'ignored' } })
   })
 
   test('takes the platform events in: status, timeline and metrics, once each', async () => {

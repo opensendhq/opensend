@@ -6,9 +6,12 @@ import {
   DASHBOARD_PLATFORM_DOMAIN_EVENTS,
   DASHBOARD_SUPPRESSION_LOOKUP_MAX,
   DASHBOARD_PLATFORM_EVENTS,
+  DASHBOARD_PLATFORM_EVENT_EARLY_MS,
   DASHBOARD_PLATFORM_EVENT_STATUSES,
   DASHBOARD_PLATFORM_FAILURE_MAX,
   DASHBOARD_PLATFORM_LOG_SCOPE,
+  DASHBOARD_PLATFORM_TAG_EMAIL,
+  DASHBOARD_PLATFORM_TAG_WORKSPACE,
 } from '#api/constants/dashboard-platform'
 import {
   DASHBOARD_COLLECTIONS,
@@ -34,6 +37,7 @@ import {
 import { inboundBodyCounted, inboundBodyOf } from '#api/lib/dashboard/inbound-body'
 import { emitWebhookEvent } from '#api/lib/dashboard/webhook-delivery'
 import { createLog } from '#api/lib/log'
+import type { DashboardEmailRow } from '#api/types/interfaces/dashboard'
 import type {
   DashboardPlatformDelivery,
   DashboardPlatformDeps,
@@ -61,6 +65,28 @@ const momentOf = (payload: WebhookPayload<unknown>, now: number): number => {
   return Number.isFinite(at) ? at : now
 }
 
+const correlatedEmail = async (
+  deps: DashboardPlatformDeps,
+  workspaceId: string,
+  emailId: string,
+): Promise<DashboardEmailRow | null> => {
+  const row = await deps.store.find(DASHBOARD_COLLECTIONS.EMAILS, 'providerId', emailId)
+  return row && row.workspaceId === workspaceId ? row : null
+}
+
+const stillHandedOver = async (
+  deps: DashboardPlatformDeps,
+  workspaceId: string,
+  ownId: string,
+  payload: WebhookPayload<unknown>,
+): Promise<boolean> => {
+  if (!ownId) return false
+  const now = deps.ports.now()
+  if (now - momentOf(payload, now) >= DASHBOARD_PLATFORM_EVENT_EARLY_MS) return false
+  const own = await deps.store.get(DASHBOARD_COLLECTIONS.EMAILS, workspaceId, ownId)
+  return own === null || own.providerId === null
+}
+
 const emailEvent = async (
   workspaceId: string,
   payload: WebhookPayload<DashboardPlatformEmailData>,
@@ -69,8 +95,15 @@ const emailEvent = async (
 ): Promise<DashboardPlatformOutcome> => {
   const emailId = (payload.data.emailId ?? '').trim()
   if (!emailId) return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
-  const row = await deps.store.find(DASHBOARD_COLLECTIONS.EMAILS, 'providerId', emailId)
-  if (!row || row.workspaceId !== workspaceId) {
+  const tags = payload.data.tags ?? {}
+  const taggedWorkspace = tags[DASHBOARD_PLATFORM_TAG_WORKSPACE] ?? ''
+  if (taggedWorkspace && taggedWorkspace !== workspaceId) return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
+  const row = await correlatedEmail(deps, workspaceId, emailId)
+  if (!row) {
+    const ownId = taggedWorkspace ? (tags[DASHBOARD_PLATFORM_TAG_EMAIL] ?? '') : ''
+    if (await stillHandedOver(deps, workspaceId, ownId, payload)) {
+      return DASHBOARD_PLATFORM_OUTCOMES.UNAVAILABLE
+    }
     log.warn('platform_event_uncorrelated', { workspaceId, type: payload.type })
     return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
   }
@@ -284,7 +317,11 @@ export const receivePlatformEvent = async (
   if ((mark?.seen ?? 1) > 1) return DASHBOARD_PLATFORM_OUTCOMES.DUPLICATE
 
   try {
-    return await dispatched(workspaceId, payload, deps)
+    const outcome = await dispatched(workspaceId, payload, deps)
+    if (outcome === DASHBOARD_PLATFORM_OUTCOMES.UNAVAILABLE) {
+      await deps.store.remove(DASHBOARD_COLLECTIONS.PLATFORM_EVENTS, workspaceId, payload.id)
+    }
+    return outcome
   } catch (error) {
     await deps.store.remove(DASHBOARD_COLLECTIONS.PLATFORM_EVENTS, workspaceId, payload.id)
     log.error('platform_event_failed', {

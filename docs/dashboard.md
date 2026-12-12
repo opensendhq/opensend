@@ -2489,6 +2489,29 @@ move. A status only moves forward (`DASHBOARD_EMAIL_STATUS_RANK`), so a late "de
 undo "opened". Domain events refresh the domain from the platform. If handling fails the event
 id is released and the answer is 503, so the platform sends it again.
 
+An event can come before the email it is about has its `providerId`. The platform sends a
+message before it answers the call that asked for it, and posts that message's events to the
+webhook before it answers too: measured on 2026-12-12, a send took 2.7 to 4.3 s while the
+webhook answered at once, and 6.8 s every time the webhook took 3 s. So `email.sent`, and
+`email.delivered` for an address the platform hosts itself, always reach the webhook while the
+send is still waiting for its answer and has not written its row, and waiting for the row would
+only hold the answer back by as long. Every send carries two tags, the email's own id and its
+workspace (`DASHBOARD_PLATFORM_TAG_EMAIL`, `DASHBOARD_PLATFORM_TAG_WORKSPACE`), and the platform
+hands them back on every event. An event tagged for another workspace is left alone at once
+(with the shared tenancy every workspace's webhook hears every send). An event tagged with an
+email of this workspace, under ten minutes old (`DASHBOARD_PLATFORM_EVENT_EARLY_MS`), whose row is
+not written yet or has no `providerId` yet, answers 503 at once with its id released, and the
+platform sends it again, a minute later at the soonest, when the row is there. That costs the
+webhook nothing: the platform and the engine count a failure against an endpoint only for an
+event they have given up on, never for one they will try again. An event the workspace cannot
+place at all, untagged, of an email it does not have, or over ten minutes old with no row to
+land on, is dropped (`platform_event_uncorrelated` in the log) with a 2xx. The email's status
+does not wait for the retry: a send stores the status the platform answered (`sent`), and the
+retry adds the event to the timeline, the metrics and the workspace's own webhooks. Until
+2026-12-12 every early event was dropped: on a server of one's own sending through the
+platform, 16 of the 18 events of a test run were, every `email.sent` among them, and seven sends
+to addresses the platform hosts stayed `sent` though they had arrived.
+
 **Receiving.** Every domain gets a catch-all route to the workspace's webhook. The webhook does
 not ask for content (`includeContent`): the platform puts the content on every `email.routed`
 whatever that flag says, and it refuses the flag from a key without `threads:read`, a scope the

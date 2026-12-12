@@ -90,6 +90,8 @@ export const DASHBOARD_PLATFORM_TAG_EMAIL: string = `${PRODUCT_SLUG}_email`
 
 export const DASHBOARD_PLATFORM_TAG_WORKSPACE: string = `${PRODUCT_SLUG}_workspace`
 
+export const DASHBOARD_PLATFORM_EVENT_EARLY_MS: number = 600_000
+
 export const DASHBOARD_PLATFORM_STREAM: SendStream = 'transactional'
 
 export const DASHBOARD_PLATFORM_BROADCAST_STREAM: SendStream = 'broadcast'

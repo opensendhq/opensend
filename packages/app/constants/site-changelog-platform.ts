@@ -181,6 +181,13 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         line: () => m['site.changelog.notes.domainPendingLine']({ platform: APP_NAME }),
         to: docs('domains'),
       },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.earlyEventsLead'](),
+        line: () => m['site.changelog.notes.earlyEventsLine']({ platform: APP_NAME }),
+        to: docs('webhooks'),
+      },
     ],
   },
   {

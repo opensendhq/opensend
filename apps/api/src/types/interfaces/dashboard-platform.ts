@@ -89,6 +89,7 @@ export interface DashboardPlatformEmailData {
   reason?: string
   smtpResponse?: string | null
   url?: string
+  tags?: Record<string, string>
 }
 
 export interface DashboardPlatformDomainData {
