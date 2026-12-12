@@ -13,6 +13,7 @@ export interface AppPaths {
   ABOUT: '/about'
   CONTACT: '/contact'
   SECURITY: '/security'
+  CONTRIBUTE: '/contribute'
   SECURITY_TXT: '/.well-known/security.txt'
   ROBOTS: '/robots.txt'
   SELF_HOST_INSTALLER: '/install.sh'

@@ -406,7 +406,7 @@ files of the same names under `types/interfaces` and `types/types`.
 | Features | `HomepageFeatures` | neutral | Every feature, fifteen of them, in a grid of three, each a cell with its icon in a tile of its family's colour, its name and one sentence, linked to its page (`HOMEPAGE_FEATURE_IDS`, read from the site map, coloured by `siteFeaturesTone`): the email API, migrating from Resend, templates, webhooks, inbound mail, test mode, broadcasts, audiences, automations, domains, suppressions, SMTP, API keys, metrics and logs. Test mode is the sandbox, whose page is titled Sandbox, so `HOMEPAGE_FEATURE_TITLES` names its cell. A page marked `soon` in the site map (SMTP) shows the Soon badge. Pointing at a cell lifts the tile on a hard shadow, wiggles the icon once and shows a pixel corner in the same colour (`docs/design-system.md`, Tones and pixels) |
 | Price | `HomepagePrice` | neutral | A heading whose percentage is worked out ("Up to 87% less than Resend." on the day it was written), then one cell for each plan at its own allowance: what it costs against Resend, and three bars, here, Resend and Mailgun, drawn to the largest of the three (`HomepagePriceBar`). Under them the basis of the numbers, the day they were read and a link to each provider's own pricing page (The price comparison, below) |
 | Open source | `HomepageOpenSource` | neutral | "Yours to change.", a button to the repository and a link to the About page, three numbered cells (`HOMEPAGE_SHAPE_STEPS`: add a method, remove one, keep it small) and four facts in a strip (`HOMEPAGE_TRUST_FACTS`: nothing held back, privacy first, secrets sealed, same code). Each sentence is one the About page or this file also makes |
-| Hosting | `HomepageSelfHost` | neutral | The dark band. "Three ways to run it." with "Use our cloud" and "Host it yourself", beside one card with the three ways as numbered rows that are links (`HOMEPAGE_HOSTING_WAYS`: we host it, you host it on the platform, you host it without the platform, which is marked Soon). Below them two cards of the same kind (`HomepageHostingCard`): "What you own" (`HOMEPAGE_OWNED_PARTS`: Bun, SQLite, a folder, Better Auth and the platform, each with what it is for) and "How you start" (`HOMEPAGE_START_STEPS`: run it, make the owner account, connect sending, send the first email), whose footer links to the self-hosting page. The two cards replaced, on 2026-12-06, the typed terminal and the line about one-command installs, which `/self-host` still shows. Below `lg` every card stacks |
+| Hosting | `HomepageSelfHost` | neutral | The dark band. "Three ways to run it." with "Use our cloud" and "Host it yourself", beside one card with the three ways as numbered rows that are links (`HOMEPAGE_HOSTING_WAYS`: we host it, you host it on the platform, you host it without the platform, which is marked Soon). Below them two cards of the same kind (`HomepageHostingCard`): "What you own" (`HOMEPAGE_OWNED_PARTS`: Bun, SQLite, a folder, Better Auth and the platform, each with what it is for) and "How you start" (`HOMEPAGE_START_STEPS`: run it, make the owner account, connect sending, send the first email), whose footer links to the self-hosting page. The two cards replaced, on 2026-12-06, the typed terminal and the line about one-command installs; `/self-host` leads with that one line since 2026-12-13. Below `lg` every card stacks |
 | Questions | `HomepageQuestionGroups` | neutral | Thirty-six questions in six groups of six, each group a cell with a tile in its colour, its name as a stamp and its own `FaqList` (`HOMEPAGE_QUESTION_GROUP_MARKS`, `homepageQuestionGroups` in `lib/homepage-questions.ts`). Most answers are the sentences a site page already gives, read from the same message key, so a fact is written once. `HomepageQuestions`, with one list beside the intro, stays the questions block of every other page |
 | Closing | `HomepageClosing` | blue | A band with the hero's pixel field, one sentence and the two buttons |
 
@@ -839,13 +839,20 @@ What the groups hold:
   https address.
 - **Self-host** (`/self-host`, `/providers/<platform>`). A server of one's own, as `apps/server`
   runs it (Hosting, On a server of one's own): one program on one address, one folder, closed by
-  default and one secret. Since 2026-12-06, when the owner asked for "how to do it" in short
+  default and one secret. Since 2026-12-13, when the owner said that people do not clone the
+  repository, "it's like coolify where they do the bash install thing", the hero's terminal prints
+  the one line that installs the image (`DOCS_HOSTING_ONE_LINE`, which asks for the name; the docs
+  give it with the name, `DOCS_HOSTING_DOCKER_INSTALL`), and the clone moved to
+  `/contribute`. Since 2026-12-06, when the owner asked for "how to do it" in short
   steps with the docs behind them, the whole path comes next as four numbered cells
   (`SITE_SELF_HOST_PATH_STEPS`: install it on a server, create the owner account, connect
   sending, send the first email), with a link to the guide. The first cell says the installer
-  is not released, and the other three are the homepage's own sentences. Then the two ways to install, one line on a server one has and one file
-  at the first boot of a new cloud server, under a note that neither is released, the two ways
-  to send and no third, what a server needs with the values it reads (`SERVER_URL`,
+  is not released, and the other three are the homepage's own sentences. Then the three ways to install: one line on any Linux server, one file at
+  the first boot of a new cloud server, and our compose file for Coolify or another platform that
+  runs containers, with a link to `/contribute` for running it from the source, under a note
+  that the image is not published, so the line cannot install it yet. Next, what the line sets
+  up (`SITE_SELF_HOST_SETUP_FACTS`: Docker when the server has none, Caddy for https, the mail
+  ports, and the server's own command), the two ways to send and no third, what a server needs with the values it reads (`SERVER_URL`,
   `AUTH_SECRET`, `SERVER_DATA_DIR` and the ones that switch a service on), and the list of
   services a new server reports, drawn with the dashboard's own labels and states. After that
   list, "How we run it" sets our cloud beside a server of one's own: one Worker with D1, R2 and
@@ -863,6 +870,16 @@ What the groups hold:
   as cards that each lead to where it can be checked, then the rules the code holds itself to,
   and four questions. Every claim on it is one the site already made or the code keeps: say
   nothing there about a team, a place, a date or a number that the owner has not given.
+- **Contribute** (`/contribute`, `SiteContribute`, since 2026-12-13, in the Company menu). The
+  owner asked for it when the clone left `/self-host`. Its buttons lead to the repository and to
+  `CONTRIBUTING.md` on GitHub, and its terminal prints a contributor's commands from a fresh clone
+  to `bun run dev:contributor` (`SITE_CONTRIBUTE_CLONE`), never `bun run dev`, which runs on our
+  own values. Then the licence, the one branch, the docs in the same change and the checks in
+  the hooks; running it in four numbered cells; what a pull request needs; and three cards for
+  the guide, the issue forms and the code of conduct, with the security policy linked beside
+  them. The links to files and pages on GitHub are built from `GITHUB_WEB_PATHS`
+  (`vendor-paths.ts`). Every sentence repeats what `CONTRIBUTING.md` says, so a change to one
+  changes the other.
 - **Company and help** (`/contact`, `/security`, `/support`, `/changelog`, `/migrate/resend`). None of them names a person or a company, because the code holds none. Since
   2026-12-05 the first channel is the contact form (The contact form, below), which sits in the
   hero of `/support` and of `/contact`. The others are the repository, the docs, the status page
@@ -957,8 +974,8 @@ before the page is public:
   the team pays it for what it sends. With the engine behind the platform, on a server of its
   own: the team then pays the platform nothing. That engine exists since 2026-11-28, in the
   platform's repository (The platform, below), and this product ran against it that day. It is
-  not published and has never delivered to a real mailbox, so the second way is still not
-  offered: the page says "Soon" and must never show it working until the owner says it ships.
+  not published, and it first delivered to a real mailbox on 2026-12-12 (Google Workspace took
+  its message, into Spam), so the second way is still not offered: the page says "Soon" and must never show it working until the owner says it ships.
   No other service is named as a provider. He ruled
   Resend out in so many words, and took Cloudflare Email Service off the page when asked the
   same day, so neither is built without a new decision from him. The question about keeping
@@ -969,12 +986,11 @@ before the page is public:
   as a mode with no provider. With no key the API still stores mail and sends nothing (Ports,
   below). That is how a developer runs it, and never something the page, the docs or the
   dashboard offer as a way to use the product.
-- **Our cloud is live, and its source is not public yet.** Since 2026-12-06 the site and the API
+- **Our cloud is live, and its source is public.** Since 2026-12-06 the site and the API
   run on `opensend.sh` and `api.opensend.sh`, and anyone can sign in there with an emailed code,
   Google or GitHub, behind Turnstile (Hosting, below). A paid plan cannot be bought until Polar
-  has approved the account (Billing, below). "What we run is what you clone" is not true yet: the
-  public repository holds no code until the move the owner decided on 2026-12-12 (Hosting, Open
-  source).
+  has approved the account (Billing, below). Since 2026-12-12 the public repository holds the same
+  `main` that ships, so "what we run is what you clone" holds (Hosting, Open source).
   The numbers on the plans are whatever `DASHBOARD_PLANS` holds, and those are the owner's to set.
   Since 2026-12-05 the Hosting band says it twice more, at the owner's request ("that they can
   self host, and that we host for them in case they want"): the button "Use our cloud", which
@@ -996,13 +1012,13 @@ before the page is public:
   editor or with `broadcasts.create`.
 - **The agent prompt ends with a first email.** A workspace with no verified domain cannot send
   one: the agent is then told so by the API, which is the honest answer.
-- **The repository is public and holds no code yet.** The clone command and every GitHub link
-  point at the owner and name in `PRODUCT_CONFIG`, `opensendhq/opensend`, which has held the
-  README, the MIT licence and `SECURITY.md` since 2026-12-06, and the star count shows its real
-  number. A clone gives none of the product's code, and `@open-send/server` and
-  `@nextmail/engine` are not on npm, so no copy on the site may say a stranger can clone and run
-  it today. On 2026-12-12 the owner decided that the whole source goes there (Hosting, Open
-  source), and until that push the copy stays as it is. The name has a history. The owner first named `openemailhq/openemail` on 2026-12-05
+- **The repository holds the whole source.** Every GitHub link points at the owner and name in
+  `PRODUCT_CONFIG`, `opensendhq/opensend`, which holds `main` since 2026-12-12 (Hosting, Open
+  source), and the star count shows its real number. A clone is for changing the code, and
+  `/contribute` gives a contributor's commands. A server of one's own comes from the one line on
+  `/self-host`, which installs the image, and neither the image, `@open-send/server` nor
+  `@nextmail/engine` is published yet, so no copy on the site may say a stranger can install it
+  today: `/self-host` and the hosting docs say "Not released yet" until they are. The name has a history. The owner first named `openemailhq/openemail` on 2026-12-05
   and that evening called the "openemail" names a mix-up with another project of his, to be
   changed together. By then the GitHub account `openemailhq` answered 404 and `opensendhq`
   existed, as the organisation "OpenSend" with no public repository. So the owner is certain
@@ -6638,8 +6654,9 @@ then `bun run start` in `apps/server`. It needs `SERVER_URL` and `AUTH_SECRET` s
 says so when one is missing, after the build. On 2026-12-10 the last two steps ran from this tree,
 and the first-run setup, the dashboard and its server settings worked in a browser; on
 2026-12-12 the script ran them all from this tree. Nobody has run it from a fresh clone.
-The terminal on the homepage's Hosting band and on `/self-host` still prints `bun run dev`
-(`HOMEPAGE_CLONE_SAMPLE`): whether the site shows `bun run start` there is the owner's call.
+Since 2026-12-13 `/self-host` prints the one line that installs the image, at the owner's word,
+and the clone is on `/contribute`, whose commands end with `bun run dev:contributor`
+(`SITE_CONTRIBUTE_CLONE`). `bun run dev` is printed nowhere on the site.
 
 ## Hosting
 

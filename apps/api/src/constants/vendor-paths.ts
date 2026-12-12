@@ -2,6 +2,7 @@ import type {
   ClarityPaths,
   CloudflareAccessPaths,
   GithubApiPaths,
+  GithubWebPaths,
   GoogleDnsPaths,
   GoogleTagPaths,
   HotjarPaths,
@@ -18,6 +19,12 @@ export const GOOGLE_DNS_PATHS: GoogleDnsPaths = {
 
 export const GITHUB_API_PATHS: GithubApiPaths = {
   REPOSITORY: '/repos/:owner/:repo',
+}
+
+export const GITHUB_WEB_PATHS: GithubWebPaths = {
+  FILE: '/blob/main/:file',
+  NEW_ISSUE: '/issues/new/choose',
+  SECURITY_POLICY: '/security/policy',
 }
 
 export const TURNSTILE_PATHS: TurnstilePaths = {

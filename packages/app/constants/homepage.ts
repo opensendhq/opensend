@@ -45,7 +45,6 @@ import {
   PRODUCT_NAME,
   PRODUCT_REPOSITORY_NAME,
   PRODUCT_REPOSITORY_OWNER,
-  PRODUCT_REPOSITORY_URL,
 } from '@repo/api/constants/product-config'
 import { TIME_RANGES } from '@repo/api/constants/ranges'
 import type { TimeRange } from '@repo/api/types/types/ranges'
@@ -228,13 +227,6 @@ export const HOMEPAGE_TERMINAL_CARET: string = '\u258d'
 export const HOMEPAGE_AGENT_STEP_MS: number = 900
 
 export const HOMEPAGE_CONSOLE_CYCLE_MS: number = 5200
-
-export const HOMEPAGE_CLONE_SAMPLE: string = [
-  `git clone ${PRODUCT_REPOSITORY_URL}`,
-  `cd ${PRODUCT_REPOSITORY_NAME}`,
-  'bun install',
-  'bun run dev',
-].join('\n')
 
 export const HOMEPAGE_AGENT_DOMAIN: string = 'mail.example.com'
 

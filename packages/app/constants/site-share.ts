@@ -22,7 +22,7 @@ export const SHARE_CARD_TONES: FeatureTone[] = [
   FEATURE_TONES.AMBER,
 ]
 
-export const SHARE_CARD_APPENDED_PATHS: string[] = [DOCS_PATHS.CONNECTIONS]
+export const SHARE_CARD_APPENDED_PATHS: string[] = [DOCS_PATHS.CONNECTIONS, APP_PATHS.CONTRIBUTE]
 
 export const SHARE_CARD_RETIRED_LINKS: Record<string, string> = { status: APP_PATHS.STATUS }
 

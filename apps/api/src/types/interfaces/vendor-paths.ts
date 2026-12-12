@@ -6,6 +6,12 @@ export interface GithubApiPaths {
   REPOSITORY: '/repos/:owner/:repo'
 }
 
+export interface GithubWebPaths {
+  FILE: '/blob/main/:file'
+  NEW_ISSUE: '/issues/new/choose'
+  SECURITY_POLICY: '/security/policy'
+}
+
 export interface TurnstilePaths {
   SITEVERIFY: '/turnstile/v0/siteverify'
   SCRIPT: '/turnstile/v0/api.js'

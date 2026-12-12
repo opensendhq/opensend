@@ -101,6 +101,10 @@ export const SITE_PAGE_LOADERS: Record<string, SitePageLoader> = {
     import('@/components/site/pages/site-contact').then((module) => ({ default: module.SiteContact })),
   [APP_PATHS.SECURITY]: () =>
     import('@/components/site/pages/site-security').then((module) => ({ default: module.SiteSecurity })),
+  [APP_PATHS.CONTRIBUTE]: () =>
+    import('@/components/site/pages/site-contribute').then((module) => ({
+      default: module.SiteContribute,
+    })),
   [APP_PATHS.SUPPORT]: () =>
     import('@/components/site/pages/site-support').then((module) => ({ default: module.SiteSupport })),
   [fillPath(APP_PATHS.MIGRATE_PROVIDER, { provider: SITE_MIGRATE_SOURCE })]: () =>

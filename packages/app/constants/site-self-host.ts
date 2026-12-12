@@ -10,6 +10,8 @@ import type { SiteSelfHostStepIds } from '@/types/interfaces/site-self-host'
 import type { DocsBlock } from '@/types/types/docs'
 import {
   AppWindow,
+  Cube,
+  EnvelopeSimple,
   FolderSimple,
   Globe,
   HardDrives,
@@ -17,6 +19,7 @@ import {
   LockSimple,
   PaperPlaneTilt,
   Plugs,
+  ShieldCheck,
   SignIn,
   SlidersHorizontal,
   Sparkle,
@@ -24,6 +27,7 @@ import {
   UserCircle,
 } from '@phosphor-icons/react'
 import { APP_NAME } from '@repo/api/constants/app-config'
+import { PRODUCT_SERVER_COMMAND } from '@repo/api/constants/product-config'
 import { DASHBOARD_SERVICE_IDS, DASHBOARD_SERVICE_STATES } from '@repo/api/constants/dashboard-sets'
 import { valuesOf } from '@repo/api/constants/sets'
 import { m } from '@repo/messages/paraglide/messages'
@@ -100,6 +104,33 @@ export const SITE_SELF_HOST_FACTS: HomepageFact[] = [
     icon: Key,
     title: () => m['site.selfHost.factSecretTitle'](),
     line: () => m['site.selfHost.factSecretLine'](),
+  },
+]
+
+export const SITE_SELF_HOST_SETUP_FACTS: HomepageFact[] = [
+  {
+    id: 'docker',
+    icon: Cube,
+    title: () => m['site.selfHost.setupDockerTitle'](),
+    line: () => m['site.selfHost.setupDockerLine'](),
+  },
+  {
+    id: 'https',
+    icon: ShieldCheck,
+    title: () => m['site.selfHost.setupHttpsTitle'](),
+    line: () => m['site.selfHost.setupHttpsLine'](),
+  },
+  {
+    id: 'mail',
+    icon: EnvelopeSimple,
+    title: () => m['site.selfHost.setupMailTitle'](),
+    line: () => m['site.selfHost.setupMailLine'](),
+  },
+  {
+    id: 'command',
+    icon: TerminalWindow,
+    title: () => PRODUCT_SERVER_COMMAND,
+    line: () => m['site.selfHost.setupCommandLine'](),
   },
 ]
 

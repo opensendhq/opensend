@@ -76,7 +76,9 @@ export const DOCS_HOSTING_OWNER: string = `ssh root@<server> ${DOCS_HOSTING_COMM
 
 export const DOCS_HOSTING_OWNER_BY_COMMAND: string = `${DOCS_HOSTING_COMMAND} owner you@example.com`
 
-export const DOCS_HOSTING_DOCKER_INSTALL: string = `curl -fsSL ${PRODUCT_SITE_URL}${APP_PATHS.SELF_HOST_INSTALLER} | sudo bash -s mail.example.com`
+export const DOCS_HOSTING_ONE_LINE: string = `curl -fsSL ${PRODUCT_SITE_URL}${APP_PATHS.SELF_HOST_INSTALLER} | sudo bash`
+
+export const DOCS_HOSTING_DOCKER_INSTALL: string = `${DOCS_HOSTING_ONE_LINE} -s mail.example.com`
 
 export const DOCS_HOSTING_DOCKER_COMMANDS: string = `${DOCS_HOSTING_COMMAND} status
 ${DOCS_HOSTING_COMMAND} logs

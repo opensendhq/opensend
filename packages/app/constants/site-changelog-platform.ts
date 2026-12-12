@@ -73,6 +73,13 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
     changes: [
       {
         kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.SITE,
+        lead: () => m['site.changelog.notes.openSourceLead'](),
+        line: () => m['site.changelog.notes.openSourceLine'](),
+        to: APP_PATHS.CONTRIBUTE,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.AUTOMATIONS,
         lead: () => m['site.changelog.notes.flowStepsLead'](),
         line: () =>

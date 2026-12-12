@@ -15,14 +15,15 @@ import { SiteStepCells } from '@/components/site/site-step-cells'
 import { SiteSteps } from '@/components/site/site-steps'
 import { DOCS_BASH } from '@/constants/docs'
 import { docsPagePath } from '@/constants/docs-nav'
-import { DOCS_PAGE_HOSTING } from '@/constants/docs-pages-hosting'
-import { HOMEPAGE_CLONE_SAMPLE, HOMEPAGE_INSET_CLASS } from '@/constants/homepage'
+import { DOCS_HOSTING_ONE_LINE, DOCS_PAGE_HOSTING } from '@/constants/docs-pages-hosting'
+import { HOMEPAGE_INSET_CLASS } from '@/constants/homepage'
 import { HOMEPAGE_PROVIDER_LINKS } from '@/constants/homepage-site'
 import {
   SITE_SELF_HOST_FACTS,
   SITE_SELF_HOST_OFF_FACTS,
   SITE_SELF_HOST_PAIR_CLASS,
   SITE_SELF_HOST_PATH_STEPS,
+  SITE_SELF_HOST_SETUP_FACTS,
   SITE_SELF_HOST_STEP_IDS,
   SITE_SELF_HOST_STEPS,
   SITE_SELF_HOST_TRIO_CLASS,
@@ -44,11 +45,13 @@ import {
   ListChecks,
   ListNumbers,
   MagnifyingGlass,
+  Package,
   PaperPlaneTilt,
   PlugsConnected,
   TerminalWindow,
 } from '@phosphor-icons/react'
 import { APP_NAME } from '@repo/api/constants/app-config'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
 import { MoreLink } from '@repo/ui/components/more-link'
 import { StripCard } from '@repo/ui/components/strip-card'
@@ -69,10 +72,10 @@ export function SiteSelfHost() {
         docs={guide}
         aside={
           <SiteSnippet
-            code={HOMEPAGE_CLONE_SAMPLE}
+            code={DOCS_HOSTING_ONE_LINE}
             language={DOCS_BASH}
-            caption={m['homepage.selfHost.terminal']()}
-            copyLabel={m['homepage.selfHost.copy']()}
+            caption={m['site.selfHost.heroTerminal']()}
+            copyLabel={m['site.selfHost.heroCopy']()}
           />
         }
       />
@@ -98,7 +101,11 @@ export function SiteSelfHost() {
           label={m['site.selfHost.installLabel']()}
           lead={m['site.selfHost.installLead']()}
           rest={m['site.selfHost.installRest']()}
-        />
+        >
+          <MoreLink to={APP_PATHS.CONTRIBUTE} className="mt-8">
+            {m['site.selfHost.contributeLink']()}
+          </MoreLink>
+        </SiteIntro>
         <ul className={cn(HOMEPAGE_INSET_CLASS, SITE_SELF_HOST_TRIO_CLASS)}>
           <li className="grid min-w-0">
             <StripCard
@@ -146,6 +153,15 @@ export function SiteSelfHost() {
         >
           {m['site.selfHost.installNote']()}
         </p>
+      </HomepageSection>
+      <HomepageSection className="bg-border grid gap-px">
+        <SiteIntro
+          icon={Package}
+          label={m['site.selfHost.setupLabel']()}
+          lead={m['site.selfHost.setupLead']()}
+          rest={m['site.selfHost.setupRest']()}
+        />
+        <HomepageFacts facts={SITE_SELF_HOST_SETUP_FACTS} />
       </HomepageSection>
       <HomepageSection tone={FEATURE_TONES.BLUE} className="bg-border grid gap-px">
         <SiteIntro
