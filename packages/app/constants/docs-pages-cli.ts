@@ -19,7 +19,7 @@ import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { API_PATHS } from '@repo/api/constants/api-paths'
-import { PRODUCT_NAME } from '@repo/api/constants/product-config'
+import { PRODUCT_MCP_REGISTRY_NAME, PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { siteNpmRelease } from '@/constants/site-changelog-npm'
 import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
 import type { DocsBlock } from '@/types/types/docs'
@@ -161,7 +161,7 @@ export const DOCS_PAGE_CLI: DocsPage = {
       title: 'Agents',
       blocks: [
         docsText(
-          `\`${DOCS_INDEX.cli.mcpServe}\` serves the same tools to an agent over standard input and output, with the key of your active profile, so the settings of the agent hold no key. \`${DOCS_CLI_BIN} mcp config <client>\` prints the setup of a client.`,
+          `\`${DOCS_INDEX.cli.mcpServe}\` serves the same tools to an agent over standard input and output, with the key of your active profile, so the settings of the agent hold no key. \`${DOCS_CLI_BIN} mcp config <client>\` prints the setup of a client. The command line is listed in the MCP Registry as \`${PRODUCT_MCP_REGISTRY_NAME}\`, so a client that reads the Registry finds it by that name.`,
         ),
         docsTable(
           'The clients it knows',

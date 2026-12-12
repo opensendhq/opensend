@@ -5706,13 +5706,16 @@ to it edits that entry, since the changelog check refuses an older entry without
    release script, any command naming `NPM_TOKEN`, `_authToken` or `.npmrc`, the envless projects
    `sdk` and `release` (named or behind a variable), `publish`, `unpublish`, `deprecate` and
    `dist-tag`, npm's `stage`, `owner`, `access`, `trust`, `token`, `org` and `team` in every
-   abbreviation npm accepts (`pub`, `unp`, `dist-tags` and the like), and `mcp-publisher publish`
-   or `login`, whatever runs them. Since 2026-12-12 it also refuses what publishes the SDKs in
+   abbreviation npm accepts (`pub`, `unp`, `dist-tags` and the like), whatever runs them. Since
+   2026-12-13, at the owner's word, two steps that follow a publication are an agent's to do: the
+   CLI's listing in the MCP Registry (`mcp-publisher login` and `publish`, step 6) and the GitHub
+   release of a version npm serves (step 7). Since 2026-12-12 it also refuses what publishes the SDKs in
    other languages: `twine upload` (`python -m twine`, `pipx run twine`, `uvx twine`), `uv`,
    `poetry`, `flit`, `hatch` and `pdm publish`, `gem push`, `yank` and `owner`, `rake release`,
    a `git push` that names a version tag such as `v1.0.0` (bare, under `refs/tags/`, under a
    folder such as `sdks/go/`, or as `HEAD:refs/tags/...`) or pushes `--tags`, `--follow-tags` or
-   `--mirror`, and `gh release create`. For RubyGems it also refuses the prefixes RubyGems
+   `--mirror`, and `gh release create` with such a version tag, which would make the Go module's
+   tag. For RubyGems it also refuses the prefixes RubyGems
    expands to those three commands (`gem pu`, `gem y`, `gem ow` and the like), `gem release`
    and `gem tag` of the gem-release plugin, and any command naming `GEM_HOST_API_KEY` or
    `.gem/credentials`. A Go module is published by a version tag in the public
@@ -5773,10 +5776,20 @@ to it edits that entry, since the changelog check refuses an older entry without
    `openssl pkey -in key.pem -pubout -outform DER | tail -c 32 | base64`, check it with
    `dig TXT opensend.sh`, then run `mcp-publisher login dns --domain opensend.sh --private-key
    <hex>` with the key's 32 bytes in hex. Keep the key in envless beside `NPM_TOKEN`: the
-   Registry's sign-in expires, and a later listing signs in again. The owner does all of it.
+   Registry's sign-in expires, and a later listing signs in again. The namespace was proven on
+   2026-12-13 with that record on the apex, and since that day an agent may run the listing; the
+   key is the owner's to keep.
+7. Once npm serves a version, give its tag a GitHub release on the public repository, with its
+   changelog entry as the notes: `gh release create sdk-v1.3.0 -R opensendhq/opensend
+   --verify-tag --notes-file <notes>`, the newest SDK release marked latest. The notes are the
+   entry's title, summary and changes, read from `site-changelog-sdk.ts` or `site-changelog-cli.ts`,
+   so the release says what the changelog says. Every version from the SDK's 1.0.0 and the CLI's
+   1.0.0 got one on 2026-12-13, made by an agent at the owner's word.
 
-The manifests carry no `repository` while the source is private. A repository link would not
-bring provenance by itself: npm shows provenance only for a package published from CI with an
+Since 2026-12-13 the manifests of the SDK, the command line and the server name the public
+repository (`repository`, with the package's folder), which npm shows from the next version
+each publishes: the SDK's 1.3.0 and the CLI's 1.1.0 went out without it. A repository link does
+not bring provenance by itself: npm shows provenance only for a package published from CI with an
 OIDC token (trusted publishing), and this repository has no workflows, by rule. A package
 published by hand carries none.
 

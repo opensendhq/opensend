@@ -8,6 +8,11 @@
   "bugs": {
     "url": "https://opensend.sh/support"
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/opensendhq/opensend.git",
+    "directory": "packages/opensend"
+  },
   "keywords": [
     "email",
     "email api",

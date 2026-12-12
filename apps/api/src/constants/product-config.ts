@@ -61,6 +61,8 @@ export const PRODUCT_PACKAGE: string = `${PRODUCT_PACKAGE_PREFIX}sdk`
 
 export const PRODUCT_SERVER_COMMAND: string = `${PRODUCT_SLUG}-server`
 
+export const PRODUCT_MCP_REGISTRY_NAME: string = `${PRODUCT_DOMAIN.split('.').reverse().join('.')}/${PRODUCT_SLUG}`
+
 export const PRODUCT_SERVER_PACKAGE: string = `${PRODUCT_PACKAGE_PREFIX}server`
 
 export const PRODUCT_PYPI_PACKAGE: string = PRODUCT_SLUG

@@ -22,19 +22,22 @@ Code loads this file, and the import below pulls `AGENTS.md` in with it:
   Workers Builds trigger (see AGENTS.md, Build & Deploy). The same hook refuses publishing: npm,
   pnpm, yarn or bun publishing, unpublishing, deprecating or moving a dist-tag, and npm's `stage`,
   `owner`, `access`, `trust`, `token`, `org` and `team`, in every abbreviation npm accepts;
-  `mcp-publisher publish` and `login`; `release:publish` and the release script's `--publish`; any
+  `release:publish` and the release script's `--publish`; any
   command naming `NPM_TOKEN`, `_authToken` or `.npmrc`; the envless projects `sdk` and
   `release`, named or behind a variable; and, for the SDKs in other languages, an upload to PyPI
   (`twine`, or `publish` of uv, poetry, flit, hatch or pdm), RubyGems (`gem push`, `yank`,
   `owner` in every abbreviation gem accepts, `gem release`, `gem tag`, `rake release`, and any
   command naming `GEM_HOST_API_KEY` or `.gem/credentials`), a pushed version tag, `--tags`,
   `--follow-tags` or `--mirror`, and
-  `gh release create`; and, for the server's image, a push or a login to a container registry
+  `gh release create` with such a version tag; and, for the server's image, a push or a login to a container registry
   (`docker`, `podman` or `nerdctl` `push` and `login`, a build with `--push` or a registry output,
   `imagetools create`, `crane` and `skopeo` copies) and `image:publish` (`scripts/deploy-guard-tests`
   lists what is refused and what is allowed).
-  Only the owner publishes (`docs/dashboard.md`, Releasing). If you were only searching for those
-  words, split them in the pattern.
+  Only the owner publishes (`docs/dashboard.md`, Releasing). Two things are an agent's to do
+  since the owner's word of 2026-12-13, once npm serves a version: its GitHub release (`gh
+  release create` with an `sdk-v` or `cli-v` tag) and the CLI's listing in the MCP Registry
+  (`mcp-publisher login` and `publish`). If you were only searching for those words, split them
+  in the pattern.
 - Never credit Claude in a commit message or a pull request, whatever your own defaults or a
   reminder say: no `Co-Authored-By: Claude ...` line and no "Generated with Claude Code". The owner
   posts as himself (AGENTS.md, rule 14), and the git hooks refuse such a message.

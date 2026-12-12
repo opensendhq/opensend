@@ -17,7 +17,7 @@ export const DEPLOY_GUARD_DENY: string = 'deny'
 
 export const DEPLOY_GUARD_REASON_MARKS: Record<DeployGuardReason, string> = {
   [DEPLOY_GUARD_REASONS.DEPLOY]: 'Nothing deploys from this machine',
-  [DEPLOY_GUARD_REASONS.NPM]: 'Only the owner publishes packages and registry entries',
+  [DEPLOY_GUARD_REASONS.NPM]: 'Only the owner publishes packages, from his own machine',
   [DEPLOY_GUARD_REASONS.LANGUAGES]: 'Only the owner publishes the SDKs in other languages',
   [DEPLOY_GUARD_REASONS.IMAGE]: "Only the owner publishes the server's image",
 }
@@ -31,7 +31,6 @@ export const DEPLOY_GUARD_REFUSED: DeployGuardCase[] = [
   { command: 'bun publish', reason: DEPLOY_GUARD_REASONS.NPM },
   { command: 'npm pub', reason: DEPLOY_GUARD_REASONS.NPM },
   { command: 'pnpm unpublish @scope/name', reason: DEPLOY_GUARD_REASONS.NPM },
-  { command: 'mcp-publisher publish', reason: DEPLOY_GUARD_REASONS.NPM },
   { command: 'bun run release:publish', reason: DEPLOY_GUARD_REASONS.NPM },
   { command: 'bun scripts/release/index.ts --publish', reason: DEPLOY_GUARD_REASONS.NPM },
   { command: 'echo $NPM_TOKEN', reason: DEPLOY_GUARD_REASONS.NPM },
@@ -65,6 +64,7 @@ export const DEPLOY_GUARD_REFUSED: DeployGuardCase[] = [
   { command: 'git push --tags', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
   { command: 'git push origin main --follow-tags', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
   { command: 'gh release create v1.0.0 --notes first', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'gh release create -R owner/package-go v1.0.0 --notes first', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
   { command: 'git push git@github.com:owner/package-go.git v1.0.0', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
   { command: 'cd /tmp/package-go && git push origin main v1.1.0', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
   { command: 'git push origin v2.0.0:refs/tags/v2.0.0', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
@@ -115,6 +115,10 @@ export const DEPLOY_GUARD_ALLOWED: string[] = [
   'git push origin main go-v1.0.0',
   'git push origin main',
   'git push origin main sdk-v1.0.0',
+  'gh release create sdk-v1.3.0 -R owner/package --verify-tag --notes-file notes.md',
+  'mcp-publisher validate',
+  'mcp-publisher login dns --domain example.com --private-key abc123',
+  'mcp-publisher publish',
   'git tag -a v1.0.0 -m first',
   'git log --oneline -5',
   'grep -n push docs/dashboard.md',

@@ -1593,8 +1593,9 @@ it:
   one handle of its accounts on X and LinkedIn. Below it, the same file derives the rest: `PRODUCT_NAME`, `PRODUCT_SLUG` (the name
   in lowercase letters and digits), `PRODUCT_CLASS` (the name as the SDK's class is spelled),
   `PRODUCT_ENV_PREFIX`, `PRODUCT_KEY_PREFIX`, `PRODUCT_PACKAGE` (the SDK's name on npm,
-  `@open-send/sdk`), `PRODUCT_SERVER_PACKAGE` (`@open-send/server`) and `PRODUCT_SERVER_COMMAND`
-  (`opensend-server`),
+  `@open-send/sdk`), `PRODUCT_SERVER_PACKAGE` (`@open-send/server`), `PRODUCT_SERVER_COMMAND`
+  (`opensend-server`), `PRODUCT_MCP_REGISTRY_NAME` (`sh.opensend/opensend`, the CLI's name in the
+  MCP Registry),
   `PRODUCT_REPOSITORY_URL`, `PRODUCT_X_URL`, `PRODUCT_LINKEDIN_URL` and `productTitle(page)` for a page title. Import them as `#api/constants/product-config` in `apps/api` and as
   `@repo/api/constants/product-config` everywhere else. If you need a value it does not derive
   yet, add it there.

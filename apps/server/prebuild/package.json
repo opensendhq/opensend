@@ -3,6 +3,11 @@
   "version": "0.1.0",
   "license": "MIT",
   "description": "The whole product on a server of your own: the dashboard, the API and its database in one process, with the sending engine underneath.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/opensendhq/opensend.git",
+    "directory": "apps/server"
+  },
   "type": "module",
   "bin": {
     "opensend-server": "./server.js"
