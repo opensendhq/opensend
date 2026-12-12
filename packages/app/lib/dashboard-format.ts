@@ -9,6 +9,7 @@ import {
   DASHBOARD_STORAGE_LIMIT_ID,
 } from '@/constants/dashboard-live'
 import { dashboardDayLabel } from '@/constants/dashboard-lists'
+import { formatBytes } from '@repo/ui/lib/files'
 import { relativeTimeOf } from '@repo/ui/lib/relative-time'
 
 export const dashboardAgo = (at: string | null): string =>
@@ -22,10 +23,13 @@ export const dashboardLongDay = (at: string): string =>
 
 export const dashboardCompact = (value: number): string => DASHBOARD_COMPACT_NUMBER.format(value)
 
+const storageValue = (value: number): string =>
+  value < DASHBOARD_BYTES_PER_GIGABYTE
+    ? formatBytes(value)
+    : `${Number((value / DASHBOARD_BYTES_PER_GIGABYTE).toFixed(1))} GB`
+
 export const dashboardLimitValue = (id: string, value: number): string =>
-  id === DASHBOARD_STORAGE_LIMIT_ID
-    ? `${Number((value / DASHBOARD_BYTES_PER_GIGABYTE).toFixed(1))} GB`
-    : dashboardCompact(value)
+  id === DASHBOARD_STORAGE_LIMIT_ID ? storageValue(value) : dashboardCompact(value)
 
 export const dashboardMoment = (at: string): string =>
   new Date(at).toLocaleString(DASHBOARD_RESET_LOCALE, DASHBOARD_MOMENT_FORMAT)

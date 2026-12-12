@@ -31,3 +31,5 @@ export const ADMIN_VISIT_FILTERS: string[] = [
   ADMIN_QUERY.SYSTEM,
   ADMIN_QUERY.DEVICE,
 ]
+
+export const ADMIN_ACTIVITY_FILTERS: string[] = [ADMIN_QUERY.KIND]

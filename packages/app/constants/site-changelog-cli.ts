@@ -31,8 +31,15 @@ export const SITE_CHANGELOG_CLI: SiteChangelogRelease[] = [
       {
         kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.DEVELOPERS,
-        lead: () => m['site.changelog.notes.cliInboundInspectLead'](),
-        line: () => m['site.changelog.notes.cliInboundInspectLine'](),
+        lead: () => m['site.changelog.notes.cliInboundFilesLead'](),
+        line: () => m['site.changelog.notes.cliInboundFilesLine'](),
+        to: docs('receiving'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.cliInboundDeleteLead'](),
+        line: () => m['site.changelog.notes.cliInboundDeleteLine'](),
         to: docs('receiving'),
       },
       {

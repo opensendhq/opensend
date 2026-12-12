@@ -5,7 +5,7 @@ import {
   DESIGN_SYSTEM_METRICS_EVENT_LIST,
   DESIGN_SYSTEM_METRICS_EVENTS,
 } from '@/constants/design-system-metrics'
-import { HOMEPAGE_EVENT_LABELS } from '@/constants/homepage'
+import { HOMEPAGE_EVENT_LABELS } from '@/constants/homepage-console'
 import { designSystemMetricsViewOf } from '@/lib/design-system-metrics'
 import type { DesignSystemMetricsView } from '@/types/interfaces/design-system-metrics'
 import type { HomepageFact } from '@/types/interfaces/homepage'

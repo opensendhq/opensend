@@ -3,6 +3,7 @@ export interface ReleaseOnlys {
   CLI: 'cli'
   PYTHON: 'python'
   RUBY: 'ruby'
+  GO: 'go'
 }
 
 export type ReleaseOnly = ReleaseOnlys[keyof ReleaseOnlys]
@@ -18,6 +19,7 @@ export interface ReleaseState {
   cli: ReleaseTrack
   python: ReleaseTrack
   ruby: ReleaseTrack
+  go: ReleaseTrack
   securityExpires: string
 }
 
@@ -33,4 +35,5 @@ export interface ReleasePacked {
   cli: string | null
   python: string[]
   ruby: string[]
+  go: string[]
 }

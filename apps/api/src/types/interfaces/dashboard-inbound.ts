@@ -1,6 +1,10 @@
+import type { DashboardBytes, DashboardFileBody } from '#api/types/types/dashboard-images'
 import type {
+  DashboardInboundDisposition,
   DashboardInboundFault,
+  DashboardInboundFileCause,
   DashboardInboundFileState,
+  DashboardInboundRawOutcome,
 } from '#api/types/types/dashboard-inbound'
 
 export interface DashboardInboundFileStates {
@@ -8,6 +12,28 @@ export interface DashboardInboundFileStates {
   STORED: 'stored'
   TOO_LARGE: 'too_large'
   NOT_KEPT: 'not_kept'
+  REMOVED: 'removed'
+}
+
+export interface DashboardInboundFileCauses {
+  STORAGE_FULL: 'storage_full'
+  EXPIRED: 'expired'
+  OFF: 'off'
+  ADDRESS: 'address'
+  BEFORE: 'before'
+}
+
+export interface DashboardInboundDispositions {
+  INLINE: 'inline'
+  ATTACHMENT: 'attachment'
+}
+
+export interface DashboardInboundRawOutcomes {
+  READ: 'read'
+  MISMATCH: 'mismatch'
+  FAILED: 'failed'
+  SKIPPED: 'skipped'
+  GONE: 'gone'
 }
 
 export interface DashboardInboundFaults {
@@ -31,6 +57,9 @@ export interface DashboardInboundFile {
   link: string | null
   expiresAt: number | null
   attempts: number
+  contentId: string | null
+  disposition: DashboardInboundDisposition | null
+  cause: DashboardInboundFileCause | null
 }
 
 export interface DashboardInboundFileMeta {
@@ -38,6 +67,34 @@ export interface DashboardInboundFileMeta {
   filename: string
   mimeType: string
   size: number
+  contentId: string | null
+  disposition: DashboardInboundDisposition | null
+}
+
+export interface DashboardInboundRaw {
+  link: string
+  size: number
+  expiresAt: number
+  attempts: number
+  files: number
+}
+
+export interface DashboardInboundPart {
+  type: string
+  filename: string | null
+  plainName: boolean
+  contentId: string | null
+  disposition: DashboardInboundDisposition | null
+}
+
+export interface DashboardInboundPartsRead {
+  parts: DashboardInboundPart[] | null
+  retry: boolean
+}
+
+export interface DashboardInboundRawRead {
+  outcome: DashboardInboundRawOutcome
+  parts: DashboardInboundPart[]
 }
 
 export interface DashboardInboundFetchedFile {
@@ -65,6 +122,11 @@ export interface DashboardInboundCopy {
   skipped: boolean
 }
 
+export interface DashboardInboundChoice {
+  chosen: DashboardInboundFile[]
+  full: DashboardInboundFile[]
+}
+
 export interface DashboardInboundDownloadToken {
   workspaceId: string
   inboundId: string
@@ -74,5 +136,17 @@ export interface DashboardInboundDownloadToken {
 
 export interface DashboardInboundDownloadLink {
   url: string
+  inlineUrl: string | null
   expiresAt: number
+}
+
+export interface DashboardInboundServed {
+  file: DashboardInboundFile
+  body: DashboardFileBody
+  type: string
+}
+
+export interface DashboardInboundSniffed {
+  head: DashboardBytes
+  body: DashboardFileBody
 }

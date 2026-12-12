@@ -4,14 +4,19 @@ import {
   DASHBOARD_HEX_RADIX,
   DASHBOARD_LOG_SCOPE,
 } from '#api/constants/dashboard'
+import { DASHBOARD_IMAGE_TYPES } from '#api/constants/dashboard-images'
 import {
   DASHBOARD_CONTENT_DISPOSITION_HEADER,
+  DASHBOARD_INBOUND_CID,
+  DASHBOARD_INBOUND_DISPOSITIONS,
   DASHBOARD_INBOUND_DOWNLOAD_HEADERS,
   DASHBOARD_INBOUND_DOWNLOAD_TTL_MS,
   DASHBOARD_INBOUND_EMAILS_PER_TICK,
   DASHBOARD_INBOUND_FAULTS,
+  DASHBOARD_INBOUND_FILE_CAUSES,
   DASHBOARD_INBOUND_FILE_ID_PREFIX,
   DASHBOARD_INBOUND_FILE_MAX_BYTES,
+  DASHBOARD_INBOUND_FILE_REASONS,
   DASHBOARD_INBOUND_FILE_STATES,
   DASHBOARD_INBOUND_FILE_TIMEOUT_MS,
   DASHBOARD_INBOUND_FILES_MAX_BYTES,
@@ -24,8 +29,10 @@ import {
   DASHBOARD_INBOUND_GONE_STATUS,
   DASHBOARD_INBOUND_ID_JOIN,
   DASHBOARD_INBOUND_ID_STEM,
+  DASHBOARD_INBOUND_INLINE_PURPOSE,
   DASHBOARD_INBOUND_KEY_JOIN,
   DASHBOARD_INBOUND_KEY_ROOT,
+  DASHBOARD_INBOUND_KIND_STATUS,
   DASHBOARD_INBOUND_LEASE_MS,
   DASHBOARD_INBOUND_LINK_LIFE_MS,
   DASHBOARD_INBOUND_MISSING_STATUS,
@@ -36,13 +43,19 @@ import {
   DASHBOARD_INBOUND_NAME_PATH,
   DASHBOARD_INBOUND_NAME_RESERVED,
   DASHBOARD_INBOUND_NAME_UNSAFE,
+  DASHBOARD_INBOUND_NOT_KEPT_REASON,
   DASHBOARD_INBOUND_PERCENT,
+  DASHBOARD_INBOUND_RAW_MAX_BYTES,
+  DASHBOARD_INBOUND_RAW_OUTCOMES,
+  DASHBOARD_INBOUND_REMOVED_REASON,
   DASHBOARD_INBOUND_RETRY_MS,
+  DASHBOARD_INBOUND_SNIFF_BYTES,
   DASHBOARD_INBOUND_TICK_MS,
   DASHBOARD_INBOUND_TOKEN_PARTS,
   DASHBOARD_INBOUND_TOKEN_PURPOSE,
   DASHBOARD_INBOUND_TOKEN_SEPARATOR,
   DASHBOARD_INBOUND_TOKEN_TIME,
+  DASHBOARD_INBOUND_TOO_LARGE_REASON,
   DASHBOARD_INBOUND_TYPE,
   DASHBOARD_INBOUND_TYPE_FALLBACK,
   DASHBOARD_INBOUND_TYPE_PARAMETER,
@@ -52,8 +65,12 @@ import {
 import { DASHBOARD_INBOUND_FILES_MAX } from '#api/constants/dashboard-platform'
 import { DASHBOARD_COLLECTIONS } from '#api/constants/dashboard-sets'
 import { fillPath } from '#api/constants/paths'
+import { valuesOf } from '#api/constants/sets'
+import { imageKindOf } from '#api/lib/dashboard/image-download'
+import { inboundPartsFit, inboundPartsOf } from '#api/lib/dashboard/inbound-parts'
 import { publicAddressOf } from '#api/lib/dashboard/public-address'
 import { isSealed, sameText } from '#api/lib/dashboard/seal'
+import { storageFreed, storageKept, storageRoomOf } from '#api/lib/dashboard/storage'
 import { createLog } from '#api/lib/log'
 import type {
   DashboardInboundRow,
@@ -63,15 +80,25 @@ import type {
 import type { DashboardFilesPort } from '#api/types/interfaces/dashboard-images'
 import type {
   DashboardInboundBudget,
+  DashboardInboundChoice,
   DashboardInboundCopy,
   DashboardInboundDownloadLink,
   DashboardInboundDownloadToken,
   DashboardInboundFile,
   DashboardInboundFileMeta,
+  DashboardInboundPart,
+  DashboardInboundRaw,
+  DashboardInboundRawRead,
+  DashboardInboundServed,
+  DashboardInboundSniffed,
 } from '#api/types/interfaces/dashboard-inbound'
+import type { DashboardStorageEntry } from '#api/types/interfaces/dashboard-storage'
 import type { DashboardPlatformRoutedFile } from '#api/types/interfaces/dashboard-platform'
+import type { DashboardBytes, DashboardFileBody } from '#api/types/types/dashboard-images'
 import type {
+  DashboardInboundDisposition,
   DashboardInboundFault,
+  DashboardInboundFileCause,
   DashboardInboundFileState,
 } from '#api/types/types/dashboard-inbound'
 
@@ -87,8 +114,11 @@ export const inboundFileIdOf = (inboundId: string, index: number): string => {
 export const inboundFilesPrefixOf = (workspaceId: string): string =>
   [DASHBOARD_INBOUND_KEY_ROOT, workspaceId, ''].join(DASHBOARD_INBOUND_KEY_JOIN)
 
+export const inboundEmailPrefixOf = (workspaceId: string, inboundId: string): string =>
+  `${inboundFilesPrefixOf(workspaceId)}${inboundId}${DASHBOARD_INBOUND_KEY_JOIN}`
+
 export const inboundFileKeyOf = (workspaceId: string, inboundId: string, fileId: string): string =>
-  `${inboundFilesPrefixOf(workspaceId)}${[inboundId, fileId].join(DASHBOARD_INBOUND_KEY_JOIN)}`
+  `${inboundEmailPrefixOf(workspaceId, inboundId)}${fileId}`
 
 export const inboundFilesOf = (row: DashboardInboundRow): DashboardInboundFile[] =>
   row.attachments.map((file, index) => ({
@@ -101,6 +131,9 @@ export const inboundFilesOf = (row: DashboardInboundRow): DashboardInboundFile[]
     link: file.link ?? null,
     expiresAt: file.expiresAt ?? null,
     attempts: file.attempts ?? 0,
+    contentId: file.contentId ?? null,
+    disposition: file.disposition ?? null,
+    cause: file.cause ?? (file.state === undefined ? DASHBOARD_INBOUND_FILE_CAUSES.BEFORE : null),
   }))
 
 const isWaiting = (file: DashboardInboundFile): boolean =>
@@ -114,11 +147,22 @@ export const inboundFileStateOf = (
 ): DashboardInboundFileState =>
   isWaiting(file) && isOver(file, now) ? DASHBOARD_INBOUND_FILE_STATES.NOT_KEPT : file.state
 
+export const inboundFileReasonOf = (file: DashboardInboundFile, now: number): string | null => {
+  const state = inboundFileStateOf(file, now)
+  if (state === DASHBOARD_INBOUND_FILE_STATES.REMOVED) return DASHBOARD_INBOUND_REMOVED_REASON
+  if (state === DASHBOARD_INBOUND_FILE_STATES.TOO_LARGE) return DASHBOARD_INBOUND_TOO_LARGE_REASON
+  if (state !== DASHBOARD_INBOUND_FILE_STATES.NOT_KEPT) return null
+  if (isWaiting(file)) return DASHBOARD_INBOUND_FILE_REASONS[DASHBOARD_INBOUND_FILE_CAUSES.EXPIRED]
+  return file.cause ? DASHBOARD_INBOUND_FILE_REASONS[file.cause] : DASHBOARD_INBOUND_NOT_KEPT_REASON
+}
+
 export const inboundFileMetaOf = (file: DashboardInboundFile): DashboardInboundFileMeta => ({
   id: file.id,
   filename: file.filename,
   mimeType: file.mimeType,
   size: file.size,
+  contentId: file.contentId,
+  disposition: file.disposition,
 })
 
 export const inboundMediaTypeOf = (given: string): string => {
@@ -127,10 +171,16 @@ export const inboundMediaTypeOf = (given: string): string => {
   return DASHBOARD_INBOUND_TYPE.test(type) ? type : DASHBOARD_INBOUND_TYPE_FALLBACK
 }
 
+export const inboundShowsInline = (file: DashboardInboundFile): boolean =>
+  valuesOf(DASHBOARD_IMAGE_TYPES).some((type) => type === inboundMediaTypeOf(file.mimeType))
+
 const percentOf = (letter: string): string =>
   `${DASHBOARD_INBOUND_PERCENT}${letter.charCodeAt(0).toString(DASHBOARD_HEX_RADIX).toUpperCase()}`
 
-export const inboundDispositionOf = (filename: string): string => {
+export const inboundDispositionOf = (
+  filename: string,
+  kind: DashboardInboundDisposition,
+): string => {
   const name =
     filename
       .replace(DASHBOARD_INBOUND_NAME_CONTROL, '')
@@ -140,9 +190,9 @@ export const inboundDispositionOf = (filename: string): string => {
   const plain = name.replace(DASHBOARD_INBOUND_NAME_UNSAFE, DASHBOARD_INBOUND_NAME_FILL)
   try {
     const wide = encodeURIComponent(name).replace(DASHBOARD_INBOUND_NAME_RESERVED, percentOf)
-    return dashboardInboundDisposition(plain, wide)
+    return dashboardInboundDisposition(kind, plain, wide)
   } catch {
-    return dashboardInboundDisposition(plain, null)
+    return dashboardInboundDisposition(kind, plain, null)
   }
 }
 
@@ -151,12 +201,19 @@ const textOf = (given: unknown): string => (typeof given === 'string' ? given : 
 const sizeOf = (given: unknown): number =>
   typeof given === 'number' && Number.isFinite(given) && given > 0 ? Math.trunc(given) : 0
 
+const recordOf = (given: unknown): Record<string, unknown> =>
+  typeof given === 'object' && given !== null && !Array.isArray(given)
+    ? (given as Record<string, unknown>)
+    : {}
+
 const entriesOf = (given: unknown): DashboardPlatformRoutedFile[] =>
   Array.isArray(given)
     ? given.filter(
         (entry): entry is DashboardPlatformRoutedFile => typeof entry === 'object' && entry !== null,
       )
     : []
+
+export const inboundFileCountOf = (given: unknown): number => entriesOf(given).length
 
 const linkEndOf = (given: unknown, now: number): number => {
   const named = Date.parse(textOf(given))
@@ -171,6 +228,17 @@ const openedLink = async (ports: DashboardPorts, link: string): Promise<string |
   if (!isSealed(link)) return link
   return ports.vault ? ports.vault.open(link) : null
 }
+
+const notKept = (
+  file: DashboardInboundFile,
+  cause: DashboardInboundFileCause,
+): DashboardInboundFile => ({
+  ...file,
+  state: DASHBOARD_INBOUND_FILE_STATES.NOT_KEPT,
+  link: null,
+  expiresAt: null,
+  cause,
+})
 
 export const inboundFilesFrom = async (
   ports: DashboardPorts,
@@ -187,11 +255,14 @@ export const inboundFilesFrom = async (
       filename: textOf(entry.filename).slice(0, DASHBOARD_INBOUND_NAME_MAX),
       mimeType: textOf(entry.mimeType).slice(0, DASHBOARD_INBOUND_NAME_MAX),
       size,
-      state: DASHBOARD_INBOUND_FILE_STATES.NOT_KEPT,
+      state: DASHBOARD_INBOUND_FILE_STATES.PENDING,
       key: null,
       link: null,
       expiresAt: null,
       attempts: 0,
+      contentId: null,
+      disposition: null,
+      cause: null,
     }
     const fits =
       size <= DASHBOARD_INBOUND_FILE_MAX_BYTES &&
@@ -200,19 +271,39 @@ export const inboundFilesFrom = async (
     const url = textOf(entry.url)
     if (!fits) {
       files.push({ ...file, state: DASHBOARD_INBOUND_FILE_STATES.TOO_LARGE })
-    } else if (ports.files && publicAddressOf(url) && expiresAt > now) {
-      taken += size
-      files.push({
-        ...file,
-        state: DASHBOARD_INBOUND_FILE_STATES.PENDING,
-        link: await sealedLink(ports, url),
-        expiresAt,
-      })
+    } else if (!ports.files) {
+      files.push(notKept(file, DASHBOARD_INBOUND_FILE_CAUSES.OFF))
+    } else if (!publicAddressOf(url)) {
+      files.push(notKept(file, DASHBOARD_INBOUND_FILE_CAUSES.ADDRESS))
+    } else if (expiresAt <= now) {
+      files.push(notKept(file, DASHBOARD_INBOUND_FILE_CAUSES.EXPIRED))
     } else {
-      files.push(file)
+      taken += size
+      files.push({ ...file, link: await sealedLink(ports, url), expiresAt })
     }
   }
   return files
+}
+
+export const inboundRawFrom = async (
+  ports: DashboardPorts,
+  given: unknown,
+  files: number,
+  html: string | null,
+  now: number,
+): Promise<DashboardInboundRaw | null> => {
+  if (files === 0 || !DASHBOARD_INBOUND_CID.test(html ?? '')) return null
+  const raw = recordOf(given)
+  const url = textOf(raw.url)
+  const size = sizeOf(raw.size)
+  const expiresAt = linkEndOf(raw.expiresAt, now)
+  const readable =
+    publicAddressOf(url) !== null &&
+    size > 0 &&
+    size <= DASHBOARD_INBOUND_RAW_MAX_BYTES &&
+    expiresAt > now
+  if (!readable) return null
+  return { link: await sealedLink(ports, url), size, expiresAt, attempts: 0, files }
 }
 
 const waitAfter = (attempts: number): number =>
@@ -220,13 +311,25 @@ const waitAfter = (attempts: number): number =>
     ? (DASHBOARD_INBOUND_RETRY_MS[Math.min(attempts, DASHBOARD_INBOUND_RETRY_MS.length) - 1] ?? 0)
     : 0
 
-export const inboundDueOf = (files: DashboardInboundFile[], now: number): number | null => {
-  const waiting = files.filter(isWaiting)
-  if (waiting.length === 0) return null
-  return Math.min(
-    ...waiting.map((file) => Math.min(now + waitAfter(file.attempts), file.expiresAt ?? now)),
-  )
+export const inboundDueOf = (
+  files: DashboardInboundFile[],
+  raw: DashboardInboundRaw | null,
+  now: number,
+): number | null => {
+  const times = [
+    ...files
+      .filter(isWaiting)
+      .map((file) => Math.min(now + waitAfter(file.attempts), file.expiresAt ?? now)),
+    ...(raw ? [Math.min(now + waitAfter(raw.attempts), raw.expiresAt)] : []),
+  ]
+  return times.length === 0 ? null : Math.min(...times)
 }
+
+export const inboundLeaseOf = (
+  files: DashboardInboundFile[],
+  raw: DashboardInboundRaw | null,
+  now: number,
+): number | null => (files.some(isWaiting) || raw ? now + DASHBOARD_INBOUND_LEASE_MS : null)
 
 const copied = async (
   ports: DashboardPorts,
@@ -252,14 +355,8 @@ const copied = async (
   }
 }
 
-const dropped = (file: DashboardInboundFile): DashboardInboundFile => ({
-  ...file,
-  state: DASHBOARD_INBOUND_FILE_STATES.NOT_KEPT,
-  link: null,
-  expiresAt: null,
-})
-
 const attempted = async (
+  store: DashboardStore,
   ports: DashboardPorts,
   row: DashboardInboundRow,
   file: DashboardInboundFile,
@@ -267,7 +364,20 @@ const attempted = async (
 ): Promise<DashboardInboundCopy> => {
   const storage = ports.files
   const now = ports.now()
-  if (!storage || isOver(file, now)) return { file: dropped(file), stored: null, skipped: false }
+  if (!storage) {
+    return {
+      file: notKept(file, DASHBOARD_INBOUND_FILE_CAUSES.OFF),
+      stored: null,
+      skipped: false,
+    }
+  }
+  if (isOver(file, now)) {
+    return {
+      file: notKept(file, DASHBOARD_INBOUND_FILE_CAUSES.EXPIRED),
+      stored: null,
+      skipped: false,
+    }
+  }
   if (now >= budget.until) return { file, stored: null, skipped: true }
   const key = inboundFileKeyOf(row.workspaceId, row.id, file.id)
   const timeoutMs = budget.capped
@@ -275,6 +385,7 @@ const attempted = async (
     : budget.timeoutMs
   const fault = await copied(ports, storage, key, file, timeoutMs)
   if (fault === null) {
+    await storageKept(store, ports.now(), row.workspaceId, { id: file.id, key, size: file.size })
     return {
       file: {
         ...file,
@@ -282,6 +393,7 @@ const attempted = async (
         key,
         link: null,
         expiresAt: null,
+        cause: null,
       },
       stored: key,
       skipped: false,
@@ -317,16 +429,92 @@ const inLanes = async (
 const chosenFor = (
   files: DashboardInboundFile[],
   budget: DashboardInboundBudget,
-): DashboardInboundFile[] => {
+  room: number,
+): DashboardInboundChoice => {
   const chosen: DashboardInboundFile[] = []
+  const full: DashboardInboundFile[] = []
   let taken = 0
-  const waiting = files.filter(isWaiting).toSorted((left, right) => left.attempts - right.attempts)
+  let left = room
+  const waiting = files.filter(isWaiting).toSorted((first, second) => first.attempts - second.attempts)
   for (const file of waiting) {
+    if (file.size > left) {
+      full.push(notKept(file, DASHBOARD_INBOUND_FILE_CAUSES.STORAGE_FULL))
+      continue
+    }
     if (chosen.length >= budget.files || taken + file.size > budget.bytes) continue
     taken += file.size
+    left -= file.size
     chosen.push(file)
   }
-  return chosen
+  return { chosen, full }
+}
+
+const rawRead = async (
+  ports: DashboardPorts,
+  raw: DashboardInboundRaw,
+  files: DashboardInboundFile[],
+  budget: DashboardInboundBudget,
+): Promise<DashboardInboundRawRead> => {
+  const now = ports.now()
+  if (raw.expiresAt <= now) return { outcome: DASHBOARD_INBOUND_RAW_OUTCOMES.GONE, parts: [] }
+  if (raw.size > budget.bytes || now >= budget.until) {
+    return { outcome: DASHBOARD_INBOUND_RAW_OUTCOMES.SKIPPED, parts: [] }
+  }
+  const link = await openedLink(ports, raw.link)
+  if (!link) return { outcome: DASHBOARD_INBOUND_RAW_OUTCOMES.GONE, parts: [] }
+  const timeoutMs = budget.capped
+    ? Math.min(budget.timeoutMs, budget.until - now)
+    : budget.timeoutMs
+  try {
+    const got = await ports.downloadFile(link, timeoutMs)
+    if (!got.ok) return { outcome: DASHBOARD_INBOUND_RAW_OUTCOMES.FAILED, parts: [] }
+    const read = await inboundPartsOf(got.body, DASHBOARD_INBOUND_RAW_MAX_BYTES)
+    if (!read.parts) {
+      return {
+        outcome: read.retry
+          ? DASHBOARD_INBOUND_RAW_OUTCOMES.FAILED
+          : DASHBOARD_INBOUND_RAW_OUTCOMES.MISMATCH,
+        parts: [],
+      }
+    }
+    return inboundPartsFit(read.parts, files, raw.files)
+      ? { outcome: DASHBOARD_INBOUND_RAW_OUTCOMES.READ, parts: read.parts }
+      : { outcome: DASHBOARD_INBOUND_RAW_OUTCOMES.MISMATCH, parts: [] }
+  } catch {
+    return { outcome: DASHBOARD_INBOUND_RAW_OUTCOMES.FAILED, parts: [] }
+  }
+}
+
+const rawAfter = (
+  raw: DashboardInboundRaw,
+  read: DashboardInboundRawRead,
+  now: number,
+): DashboardInboundRaw | null => {
+  if (read.outcome === DASHBOARD_INBOUND_RAW_OUTCOMES.SKIPPED) return raw
+  if (read.outcome !== DASHBOARD_INBOUND_RAW_OUTCOMES.FAILED) return null
+  return raw.expiresAt > now ? { ...raw, attempts: raw.attempts + 1 } : null
+}
+
+const withPart = (
+  file: DashboardInboundFile,
+  part: DashboardInboundPart | undefined,
+): DashboardInboundFile =>
+  part ? { ...file, contentId: part.contentId, disposition: part.disposition } : file
+
+const storedDropped = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  workspaceId: string,
+  entries: DashboardStorageEntry[],
+): Promise<void> => {
+  if (entries.length === 0) return
+  await ports.files?.remove(entries.map((entry) => entry.key))
+  await storageFreed(
+    store,
+    ports.now(),
+    workspaceId,
+    entries.map((entry) => entry.id),
+  )
 }
 
 export const copyInboundFiles = async (
@@ -336,21 +524,54 @@ export const copyInboundFiles = async (
   budget: DashboardInboundBudget,
 ): Promise<DashboardInboundRow> => {
   const files = inboundFilesOf(row)
-  const chosen = chosenFor(files, budget)
+  const raw = row.raw ?? null
+  const room =
+    ports.files && files.some(isWaiting)
+      ? await storageRoomOf(store, ports.now(), row.workspaceId)
+      : Number.POSITIVE_INFINITY
+  const choice = chosenFor(files, budget, room)
   const work = (file: DashboardInboundFile): Promise<DashboardInboundCopy> =>
-    attempted(ports, row, file, budget)
-  const copies = await inLanes(chosen, budget.lanes, work)
-  const changed = new Map(copies.map((copy) => [copy.file.id, copy.file]))
-  const next = files.map((file) => changed.get(file.id) ?? file)
+    attempted(store, ports, row, file, budget)
+  const [copies, read] = await Promise.all([
+    inLanes(choice.chosen, budget.lanes, work),
+    raw ? rawRead(ports, raw, files, budget) : Promise.resolve(null),
+  ])
+  if (read?.outcome === DASHBOARD_INBOUND_RAW_OUTCOMES.MISMATCH) {
+    log.warn('inbound_parts_mismatch', { workspaceId: row.workspaceId, inboundId: row.id })
+  }
+  const stored = copies.flatMap((copy) =>
+    copy.stored ? [{ id: copy.file.id, key: copy.stored, size: copy.file.size }] : [],
+  )
+  const current = await store.get(DASHBOARD_COLLECTIONS.INBOUND, row.workspaceId, row.id)
+  if (!current) {
+    await storedDropped(store, ports, row.workspaceId, stored)
+    return row
+  }
+  const changed = new Map(
+    [...choice.full, ...copies.map((copy) => copy.file)].map((file) => [file.id, file]),
+  )
+  const parts = read?.outcome === DASHBOARD_INBOUND_RAW_OUTCOMES.READ ? read.parts : null
+  const next = inboundFilesOf(current).map((file, index) => {
+    const merged =
+      file.state === DASHBOARD_INBOUND_FILE_STATES.REMOVED ? file : (changed.get(file.id) ?? file)
+    return parts ? withPart(merged, parts[index]) : merged
+  })
+  const lost = stored.filter(
+    (entry) =>
+      next.find((file) => file.id === entry.id)?.state !== DASHBOARD_INBOUND_FILE_STATES.STORED,
+  )
+  await storedDropped(store, ports, row.workspaceId, lost)
   const at = ports.now()
-  const dueAt = copies.some((copy) => copy.skipped) ? at : inboundDueOf(next, at)
+  const nextRaw = raw && read ? rawAfter(raw, read, at) : (current.raw ?? null)
+  const skipped =
+    copies.some((copy) => copy.skipped) || read?.outcome === DASHBOARD_INBOUND_RAW_OUTCOMES.SKIPPED
+  const dueAt = skipped ? at : inboundDueOf(next, nextRaw, at)
   const written = await store.adjust(DASHBOARD_COLLECTIONS.INBOUND, row.workspaceId, row.id, {
     at,
-    set: { attachments: next, dueAt },
+    set: { attachments: next, raw: nextRaw, dueAt },
   })
-  const stored = copies.flatMap((copy) => (copy.stored ? [copy.stored] : []))
-  if (!written && stored.length > 0) await ports.files?.remove(stored)
-  return { ...row, attachments: next, dueAt, updatedAt: at }
+  if (!written) await storedDropped(store, ports, row.workspaceId, stored)
+  return { ...current, attachments: next, raw: nextRaw, dueAt, updatedAt: at }
 }
 
 export const firstInboundCopy = async (
@@ -358,7 +579,7 @@ export const firstInboundCopy = async (
   ports: DashboardPorts,
   row: DashboardInboundRow,
 ): Promise<DashboardInboundRow> => {
-  if (!inboundFilesOf(row).some(isWaiting)) return row
+  if (!inboundFilesOf(row).some(isWaiting) && !row.raw) return row
   try {
     return await copyInboundFiles(store, ports, row, {
       until: ports.now() + DASHBOARD_INBOUND_FIRST_MS,
@@ -377,9 +598,6 @@ export const firstInboundCopy = async (
     return row
   }
 }
-
-export const inboundLeaseOf = (files: DashboardInboundFile[], now: number): number | null =>
-  files.some(isWaiting) ? now + DASHBOARD_INBOUND_LEASE_MS : null
 
 export const copyDueInboundFiles = async (
   store: DashboardStore,
@@ -416,6 +634,20 @@ export const copyDueInboundFiles = async (
   return due.length
 }
 
+const tokenFor = async (
+  ports: DashboardPorts,
+  purpose: string,
+  row: DashboardInboundRow,
+  file: DashboardInboundFile,
+  expiresAt: number,
+): Promise<string | null> => {
+  const subject = [row.workspaceId, row.id, file.id, String(expiresAt)].join(
+    DASHBOARD_INBOUND_TOKEN_SEPARATOR,
+  )
+  const signature = await ports.sign(`${purpose}${subject}`)
+  return signature ? [subject, signature].join(DASHBOARD_INBOUND_TOKEN_SEPARATOR) : null
+}
+
 export const inboundDownloadLink = async (
   ports: DashboardPorts,
   row: DashboardInboundRow,
@@ -424,21 +656,24 @@ export const inboundDownloadLink = async (
 ): Promise<DashboardInboundDownloadLink | null> => {
   if (file.state !== DASHBOARD_INBOUND_FILE_STATES.STORED || !file.key || !ports.apiUrl) return null
   const expiresAt = now + DASHBOARD_INBOUND_DOWNLOAD_TTL_MS
-  const subject = [row.workspaceId, row.id, file.id, String(expiresAt)].join(
-    DASHBOARD_INBOUND_TOKEN_SEPARATOR,
-  )
-  const signature = await ports.sign(`${DASHBOARD_INBOUND_TOKEN_PURPOSE}${subject}`)
-  if (!signature) return null
-  const token = [subject, signature].join(DASHBOARD_INBOUND_TOKEN_SEPARATOR)
+  const token = await tokenFor(ports, DASHBOARD_INBOUND_TOKEN_PURPOSE, row, file, expiresAt)
+  if (!token) return null
+  const inline = inboundShowsInline(file)
+    ? await tokenFor(ports, DASHBOARD_INBOUND_INLINE_PURPOSE, row, file, expiresAt)
+    : null
   return {
     url: `${ports.apiUrl}${fillPath(API_PATHS.DASHBOARD_DOWNLOAD, { token })}`,
+    inlineUrl: inline
+      ? `${ports.apiUrl}${fillPath(API_PATHS.DASHBOARD_INLINE, { token: inline })}`
+      : null,
     expiresAt,
   }
 }
 
-const downloadTokenOf = async (
+const tokenNamed = async (
   ports: DashboardPorts,
   token: string,
+  purpose: string,
 ): Promise<DashboardInboundDownloadToken | null> => {
   const parts = token.split(DASHBOARD_INBOUND_TOKEN_SEPARATOR)
   const [workspaceId = '', inboundId = '', attachmentId = '', until = '', signature = ''] = parts
@@ -453,7 +688,7 @@ const downloadTokenOf = async (
   const subject = [workspaceId, inboundId, attachmentId, until].join(
     DASHBOARD_INBOUND_TOKEN_SEPARATOR,
   )
-  const expected = await ports.sign(`${DASHBOARD_INBOUND_TOKEN_PURPOSE}${subject}`)
+  const expected = await ports.sign(`${purpose}${subject}`)
   if (!expected || !sameText(expected, signature)) return null
   return { workspaceId, inboundId, attachmentId, expiresAt: Number(until) }
 }
@@ -461,12 +696,13 @@ const downloadTokenOf = async (
 const closed = (status: number): Response =>
   new Response(null, { status, headers: DASHBOARD_INBOUND_GONE_HEADERS })
 
-export const inboundDownloadResponse = async (
+const servedOf = async (
   store: DashboardStore,
   ports: DashboardPorts,
   token: string,
-): Promise<Response> => {
-  const named = await downloadTokenOf(ports, token)
+  purpose: string,
+): Promise<DashboardInboundServed | Response> => {
+  const named = await tokenNamed(ports, token, purpose)
   if (!named) return closed(DASHBOARD_INBOUND_MISSING_STATUS)
   if (named.expiresAt <= ports.now()) return closed(DASHBOARD_INBOUND_GONE_STATUS)
   const row = await store.get(DASHBOARD_COLLECTIONS.INBOUND, named.workspaceId, named.inboundId)
@@ -478,13 +714,153 @@ export const inboundDownloadResponse = async (
       ? await ports.files?.get(file.key)
       : null
   if (!file || !kept) return closed(DASHBOARD_INBOUND_MISSING_STATUS)
-  return new Response(kept.body, {
+  return { file, body: kept.body, type: kept.type }
+}
+
+export const inboundDownloadResponse = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  token: string,
+): Promise<Response> => {
+  const served = await servedOf(store, ports, token, DASHBOARD_INBOUND_TOKEN_PURPOSE)
+  if (served instanceof Response) return served
+  return new Response(served.body, {
     headers: {
       ...DASHBOARD_INBOUND_DOWNLOAD_HEADERS,
-      [DASHBOARD_CONTENT_TYPE_HEADER]: inboundMediaTypeOf(kept.type),
-      [DASHBOARD_CONTENT_DISPOSITION_HEADER]: inboundDispositionOf(file.filename),
+      [DASHBOARD_CONTENT_TYPE_HEADER]: inboundMediaTypeOf(served.type),
+      [DASHBOARD_CONTENT_DISPOSITION_HEADER]: inboundDispositionOf(
+        served.file.filename,
+        DASHBOARD_INBOUND_DISPOSITIONS.ATTACHMENT,
+      ),
     },
   })
+}
+
+const joined = (chunks: Uint8Array[], size: number): DashboardBytes => {
+  const bytes = new Uint8Array(size)
+  let offset = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return bytes
+}
+
+const sniffed = async (body: DashboardFileBody): Promise<DashboardInboundSniffed> => {
+  if (!(body instanceof ReadableStream)) return { head: body, body }
+  const reader = body.getReader()
+  const chunks: Uint8Array[] = []
+  let size = 0
+  while (size < DASHBOARD_INBOUND_SNIFF_BYTES) {
+    const part = await reader.read()
+    if (part.done) break
+    chunks.push(part.value)
+    size += part.value.byteLength
+  }
+  const head = joined(chunks, size)
+  return {
+    head,
+    body: new ReadableStream<Uint8Array>({
+      start: (controller) => {
+        if (head.byteLength > 0) controller.enqueue(head)
+      },
+      pull: async (controller) => {
+        const part = await reader.read()
+        if (part.done) controller.close()
+        else controller.enqueue(part.value)
+      },
+      cancel: (reason) => reader.cancel(reason),
+    }),
+  }
+}
+
+export const inboundInlineResponse = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  token: string,
+): Promise<Response> => {
+  const served = await servedOf(store, ports, token, DASHBOARD_INBOUND_INLINE_PURPOSE)
+  if (served instanceof Response) return served
+  const read = await sniffed(served.body)
+  const kind = imageKindOf(read.head)
+  if (!kind) {
+    if (read.body instanceof ReadableStream) await read.body.cancel().catch(() => undefined)
+    return closed(DASHBOARD_INBOUND_KIND_STATUS)
+  }
+  return new Response(read.body, {
+    headers: {
+      ...DASHBOARD_INBOUND_DOWNLOAD_HEADERS,
+      [DASHBOARD_CONTENT_TYPE_HEADER]: kind,
+      [DASHBOARD_CONTENT_DISPOSITION_HEADER]: inboundDispositionOf(
+        served.file.filename,
+        DASHBOARD_INBOUND_DISPOSITIONS.INLINE,
+      ),
+    },
+  })
+}
+
+const removedFile = (file: DashboardInboundFile): DashboardInboundFile => ({
+  ...file,
+  state: DASHBOARD_INBOUND_FILE_STATES.REMOVED,
+  key: null,
+  link: null,
+  expiresAt: null,
+  cause: null,
+})
+
+const keysDropped = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  row: DashboardInboundRow,
+  ids: string[],
+): Promise<void> => {
+  if (ids.length === 0) return
+  await ports.files?.remove(ids.map((id) => inboundFileKeyOf(row.workspaceId, row.id, id)))
+  await storageFreed(store, ports.now(), row.workspaceId, ids)
+}
+
+export const inboundFilesRemoved = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  row: DashboardInboundRow,
+  ids: string[],
+): Promise<DashboardInboundRow> => {
+  const named = new Set(ids)
+  const chosen = inboundFilesOf(row)
+    .filter((file) => named.has(file.id) && file.state !== DASHBOARD_INBOUND_FILE_STATES.REMOVED)
+    .map((file) => file.id)
+  if (chosen.length === 0) return row
+  await keysDropped(store, ports, row, chosen)
+  const current =
+    (await store.get(DASHBOARD_COLLECTIONS.INBOUND, row.workspaceId, row.id)) ?? row
+  const next = inboundFilesOf(current).map((file) =>
+    named.has(file.id) ? removedFile(file) : file,
+  )
+  const at = ports.now()
+  const settled = !next.some(isWaiting) && !current.raw
+  await store.adjust(DASHBOARD_COLLECTIONS.INBOUND, row.workspaceId, row.id, {
+    at,
+    set: settled ? { attachments: next, dueAt: null } : { attachments: next },
+  })
+  await keysDropped(store, ports, row, chosen)
+  return {
+    ...current,
+    attachments: next,
+    dueAt: settled ? null : (current.dueAt ?? null),
+    updatedAt: at,
+  }
+}
+
+export const inboundEmailRemoved = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  row: DashboardInboundRow,
+): Promise<boolean> => {
+  const ids = inboundFilesOf(row).map((file) => file.id)
+  await keysDropped(store, ports, row, ids)
+  const removed = await store.remove(DASHBOARD_COLLECTIONS.INBOUND, row.workspaceId, row.id)
+  await keysDropped(store, ports, row, ids)
+  return removed
 }
 
 export const removeInboundFilesOf = async (

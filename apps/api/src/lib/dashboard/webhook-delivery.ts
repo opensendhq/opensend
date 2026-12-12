@@ -159,8 +159,8 @@ const resendFileOf = (value: unknown): Record<string, unknown> => {
     id: textOf(file.id),
     filename: textOf(file.filename),
     content_type: textOf(file.mimeType),
-    content_disposition: null,
-    content_id: null,
+    content_disposition: textOf(file.disposition) || null,
+    content_id: textOf(file.contentId) || null,
   }
 }
 

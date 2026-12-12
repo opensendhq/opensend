@@ -1,6 +1,7 @@
 import { HomepageIntro } from '@/components/homepage/homepage-intro'
 import { HomepageSection } from '@/components/homepage/homepage-section'
-import { HOMEPAGE_QUESTIONS, HOMEPAGE_SECTION_IDS } from '@/constants/homepage'
+import { HOMEPAGE_SECTION_IDS } from '@/constants/homepage'
+import { HOMEPAGE_QUESTIONS } from '@/constants/homepage-questions'
 import type { HomepageQuestionsProps } from '@/types/interfaces/homepage'
 import { m } from '@repo/messages/paraglide/messages'
 import { FaqList } from '@repo/ui/components/faq-list'

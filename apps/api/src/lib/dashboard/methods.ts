@@ -117,7 +117,14 @@ import {
   imagesRemove,
   imagesUpload,
 } from '#api/lib/dashboard/images'
-import { inboundGet, inboundInspect, inboundList } from '#api/lib/dashboard/inbound'
+import {
+  inboundAttachment,
+  inboundAttachments,
+  inboundGet,
+  inboundList,
+  inboundRemove,
+  inboundUpdate,
+} from '#api/lib/dashboard/inbound'
 import { logsGet, logsList } from '#api/lib/dashboard/logs'
 import { listedMethod } from '#api/lib/dashboard/method'
 import { dashboardLocalTransport, dashboardMcpConnection } from '#api/lib/dashboard/mcp-client'
@@ -275,7 +282,10 @@ const coreMethods: readonly DashboardMethod[] = [
   listedMethod(suppressionsRemove),
   listedMethod(inboundList),
   listedMethod(inboundGet),
-  listedMethod(inboundInspect),
+  listedMethod(inboundAttachments),
+  listedMethod(inboundAttachment),
+  listedMethod(inboundUpdate),
+  listedMethod(inboundRemove),
   listedMethod(logsList),
   listedMethod(logsGet),
   listedMethod(workspaceGet),

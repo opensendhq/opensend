@@ -24,4 +24,8 @@ export const SITE_META_RUBY_LANGUAGE: string = 'Ruby'
 
 export const SITE_META_RUBY_RUNTIMES: string[] = ['CRuby']
 
+export const SITE_META_GO_LANGUAGE: string = 'Go'
+
+export const SITE_META_GO_RUNTIMES: string[] = ['Go']
+
 export const SITE_META_PRICE_DIGITS: number = 2

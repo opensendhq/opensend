@@ -27,7 +27,7 @@ import {
   DASHBOARD_WORKSPACE_FAILED_CAPTION,
   DASHBOARD_WORKSPACE_LOADING,
 } from '@/constants/dashboard-live'
-import { DASHBOARD_PATH } from '@/constants/design-system-pages'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { DASHBOARD_SETTINGS_ROLE_DETAILS } from '@/constants/dashboard-settings'
 import {
   DASHBOARD_WORKSPACE_CREATE_ACTION,
@@ -122,7 +122,7 @@ export function DashboardSidebar({ activeId, onSearch }: DashboardSidebarProps) 
   const openWorkspace = (next: ShellWorkspace) => {
     if (next.id === workspace?.id) return
     chooseWorkspace(next.id)
-    void navigate(DASHBOARD_PATH)
+    void navigate(APP_PATHS.DASHBOARD)
     void queryClient.invalidateQueries()
   }
 
@@ -147,7 +147,7 @@ export function DashboardSidebar({ activeId, onSearch }: DashboardSidebarProps) 
   const [params] = useSearchParams()
   const { pathname } = useLocation()
   const atRoot =
-    pathname === DASHBOARD_PATH || pathname === dashboardPath(DASHBOARD_DEFAULT_SCREEN)
+    pathname === APP_PATHS.DASHBOARD || pathname === dashboardPath(DASHBOARD_DEFAULT_SCREEN)
   const brand = brandTargetOf(atRoot)
   const tab =
     activeId === DASHBOARD_SCREENS.SETTINGS

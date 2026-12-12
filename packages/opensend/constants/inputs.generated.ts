@@ -595,9 +595,19 @@ export const OPENSEND_INPUTS: Record<string, OpenSendInputField[]> = {
   'inbound.get': [
     { name: 'id', kind: 'text', required: true, description: 'The id of the item.' },
   ],
-  'inbound.inspect': [
-    { name: 'id', kind: 'text', required: true, description: 'The id of the received email.' },
-    { name: 'attachment', kind: 'text', required: false, description: 'The id of one attached file. Without it every file of the email is answered.' },
+  'inbound.attachments': [
+    { name: 'id', kind: 'text', required: true, description: 'The id of the item.' },
+  ],
+  'inbound.attachment': [
+    { name: 'id', kind: 'text', required: true, description: 'The id of the item.' },
+    { name: 'attachment', kind: 'text', required: true, description: 'The id of one file of the email, such as `att_01_0`.' },
+  ],
+  'inbound.update': [
+    { name: 'id', kind: 'text', required: true, description: 'The id of the item.' },
+    { name: 'removeAttachments', kind: 'list', required: true, description: 'The ids of files to delete. Each stays in `files` with the state `removed`, so the email still lists what arrived.' },
+  ],
+  'inbound.remove': [
+    { name: 'id', kind: 'text', required: true, description: 'The id of the item.' },
   ],
   'logs.list': [
     { name: 'q', kind: 'text', required: false, description: 'Text to search for. Only items that contain it are returned.' },

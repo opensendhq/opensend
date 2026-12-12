@@ -31,15 +31,17 @@ import { TIME_RANGE_LABELS } from '@repo/ui/constants/analytics'
 import { SearchField } from '@repo/ui/components/search-field'
 import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
+import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
+import { useDashboardTime } from '@/hooks/use-dashboard-time'
+import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
 import { DataTable } from '@repo/ui/components/data-table'
-import { useState } from 'react'
 
 export function DashboardReceived() {
   const api = useDashboard()
   const queryClient = useQueryClient()
   const rows = useDashboardList()
-  const [time, setTime] = useState(DASHBOARD_EMAIL_TIME)
-  const [domain, setDomain] = useState(DASHBOARD_FILTER_ALL)
+  const [time, setTime] = useDashboardTime(DASHBOARD_EMAIL_TIME)
+  const [domain, setDomain] = useDashboardFilter(DASHBOARD_LIST_PARAMS.DOMAIN, DASHBOARD_FILTER_ALL)
   const domains = useQuery(api.domains.list.queryOptions({ limit: DASHBOARD_LIST_LIMIT }))
   const exporter = useDashboardExport(DASHBOARD_SCREENS.RECEIVED, (window) =>
     queryClient.fetchQuery(
@@ -85,7 +87,7 @@ export function DashboardReceived() {
           <DashboardFilterSelect
             label="Domain"
             value={domain}
-            onValueChange={rows.first(setDomain)}
+            onValueChange={setDomain}
             options={[
               DASHBOARD_RECEIVED_DOMAIN_ALL,
               ...(domains.data?.data ?? []).map((entry) => ({
@@ -99,7 +101,7 @@ export function DashboardReceived() {
             label="Dates"
             text={TIME_RANGE_LABELS()[time.range]}
             value={time}
-            onChange={rows.first(setTime)}
+            onChange={setTime}
             defaultRange={DASHBOARD_EMAIL_RANGE}
           />
         </>

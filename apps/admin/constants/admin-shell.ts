@@ -86,4 +86,10 @@ export const ADMIN_CRUMBS = (): AdminCrumb[] => [
     label: m['admin.nav.visits'](),
     href: ADMIN_APP_PATHS.VISITS,
   },
+  {
+    pattern: ADMIN_APP_PATHS.ACTIVITY,
+    id: ADMIN_NAV_IDS.USERS,
+    label: m['admin.nav.users'](),
+    href: ADMIN_APP_PATHS.USERS,
+  },
 ]

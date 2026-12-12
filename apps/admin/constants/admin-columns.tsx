@@ -1,4 +1,8 @@
 import type {
+  AdminActivityItem,
+  AdminOrderItem,
+  AdminSubscriptionItem,
+  AdminUsageItem,
   AdminChangeItem,
   AdminDomainEventItem,
   AdminDomainItem,
@@ -723,5 +727,185 @@ export const ADMIN_SENDER_COLUMNS = (): DataColumn<AdminSenderItem>[] => [
     align: DATA_COLUMN_ALIGNS.END,
     hideBelow: DATA_HIDE_BELOWS.MD,
     cell: (row) => row.complained,
+  },
+]
+
+const activityWhat = (): DataColumn<AdminActivityItem> => ({
+  id: 'what',
+  header: m['admin.activity.columnWhat'](),
+  kind: DATA_CELL_KINDS.PRIMARY,
+  cell: (row) => row.what,
+})
+
+const activityKind = (): DataColumn<AdminActivityItem> => ({
+  id: 'kind',
+  header: m['admin.activity.columnKind'](),
+  kind: DATA_CELL_KINDS.BADGE,
+  cell: (row) => <Badge variant="neutral">{row.kind}</Badge>,
+})
+
+const activityWhere = (): DataColumn<AdminActivityItem> => ({
+  id: 'where',
+  header: m['admin.activity.columnWhere'](),
+  kind: DATA_CELL_KINDS.MONO,
+  hideBelow: DATA_HIDE_BELOWS.MD,
+  cell: (row) => row.where,
+})
+
+const activityAt = (): DataColumn<AdminActivityItem> => ({
+  id: 'at',
+  header: m['admin.activity.columnAt'](),
+  kind: DATA_CELL_KINDS.DATE,
+  cell: (row) => row.at,
+})
+
+export const ADMIN_ACTIVITY_COLUMNS = (): DataColumn<AdminActivityItem>[] => [
+  activityWhat(),
+  activityKind(),
+  activityWhere(),
+  {
+    id: 'outcome',
+    header: m['admin.activity.columnOutcome'](),
+    kind: DATA_CELL_KINDS.BADGE,
+    hideBelow: DATA_HIDE_BELOWS.LG,
+    cell: (row) =>
+      row.outcomeBadge ? <Badge variant={row.outcomeBadge}>{row.outcome}</Badge> : row.outcome,
+  },
+  {
+    id: 'place',
+    header: m['admin.activity.columnPlace'](),
+    kind: DATA_CELL_KINDS.TEXT,
+    hideBelow: DATA_HIDE_BELOWS.XL,
+    cell: (row) => row.place,
+  },
+  activityAt(),
+]
+
+export const ADMIN_ACTIVITY_AROUND_COLUMNS = (): DataColumn<AdminActivityItem>[] => [
+  activityWhat(),
+  activityKind(),
+  activityWhere(),
+  activityAt(),
+]
+
+export const ADMIN_ORDER_COLUMNS = (): DataColumn<AdminOrderItem>[] => [
+  {
+    id: 'product',
+    header: m['admin.billing.columnProduct'](),
+    kind: DATA_CELL_KINDS.PRIMARY,
+    cell: (row) => row.product,
+  },
+  {
+    id: 'amount',
+    header: m['admin.billing.columnAmount'](),
+    kind: DATA_CELL_KINDS.NUMBER,
+    align: DATA_COLUMN_ALIGNS.END,
+    cell: (row) => row.amount,
+  },
+  {
+    id: 'state',
+    header: m['admin.billing.columnState'](),
+    kind: DATA_CELL_KINDS.BADGE,
+    cell: (row) => <Badge variant={row.stateBadge}>{row.state}</Badge>,
+  },
+  {
+    id: 'reason',
+    header: m['admin.billing.columnReason'](),
+    kind: DATA_CELL_KINDS.TEXT,
+    hideBelow: DATA_HIDE_BELOWS.LG,
+    cell: (row) => row.reason,
+  },
+  {
+    id: 'refunded',
+    header: m['admin.billing.columnRefunded'](),
+    kind: DATA_CELL_KINDS.NUMBER,
+    align: DATA_COLUMN_ALIGNS.END,
+    hideBelow: DATA_HIDE_BELOWS.XL,
+    cell: (row) => row.refunded,
+  },
+  {
+    id: 'number',
+    header: m['admin.billing.columnNumber'](),
+    kind: DATA_CELL_KINDS.MONO,
+    hideBelow: DATA_HIDE_BELOWS.XL,
+    cell: (row) => row.number,
+  },
+  {
+    id: 'at',
+    header: m['admin.billing.columnAt'](),
+    kind: DATA_CELL_KINDS.DATE,
+    hideBelow: DATA_HIDE_BELOWS.SM,
+    cell: (row) => row.at,
+  },
+]
+
+export const ADMIN_SUBSCRIPTION_COLUMNS = (): DataColumn<AdminSubscriptionItem>[] => [
+  {
+    id: 'product',
+    header: m['admin.billing.columnProduct'](),
+    kind: DATA_CELL_KINDS.PRIMARY,
+    cell: (row) => row.product,
+  },
+  {
+    id: 'amount',
+    header: m['admin.billing.columnAmount'](),
+    kind: DATA_CELL_KINDS.TEXT,
+    cell: (row) => row.amount,
+  },
+  {
+    id: 'state',
+    header: m['admin.billing.columnState'](),
+    kind: DATA_CELL_KINDS.BADGE,
+    cell: (row) => <Badge variant={row.stateBadge}>{row.state}</Badge>,
+  },
+  {
+    id: 'started',
+    header: m['admin.billing.columnStarted'](),
+    kind: DATA_CELL_KINDS.DATE,
+    hideBelow: DATA_HIDE_BELOWS.MD,
+    cell: (row) => row.started,
+  },
+  {
+    id: 'periodEnd',
+    header: m['admin.billing.columnPeriodEnd'](),
+    kind: DATA_CELL_KINDS.DATE,
+    hideBelow: DATA_HIDE_BELOWS.LG,
+    cell: (row) => row.periodEnd,
+  },
+  {
+    id: 'ends',
+    header: m['admin.billing.columnEnds'](),
+    kind: DATA_CELL_KINDS.TEXT,
+    hideBelow: DATA_HIDE_BELOWS.SM,
+    cell: (row) => row.ends,
+  },
+]
+
+export const ADMIN_USAGE_COLUMNS = (): DataColumn<AdminUsageItem>[] => [
+  {
+    id: 'kind',
+    header: m['admin.billing.columnKind'](),
+    kind: DATA_CELL_KINDS.PRIMARY,
+    cell: (row) => row.kind,
+  },
+  {
+    id: 'units',
+    header: m['admin.billing.columnUnits'](),
+    kind: DATA_CELL_KINDS.NUMBER,
+    align: DATA_COLUMN_ALIGNS.END,
+    cell: (row) => row.units,
+  },
+  {
+    id: 'state',
+    header: m['admin.billing.columnState'](),
+    kind: DATA_CELL_KINDS.BADGE,
+    cell: (row) => <Badge variant={row.stateBadge}>{row.state}</Badge>,
+  },
+  {
+    id: 'at',
+    header: m['admin.billing.columnAt'](),
+    kind: DATA_CELL_KINDS.DATE,
+    hideBelow: DATA_HIDE_BELOWS.SM,
+    cell: (row) => row.at,
   },
 ]

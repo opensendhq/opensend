@@ -1,5 +1,6 @@
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { SITE_CHANGELOG_CLI } from '@/constants/site-changelog-cli'
+import { SITE_CHANGELOG_GO } from '@/constants/site-changelog-go'
 import { SITE_CHANGELOG_PYTHON } from '@/constants/site-changelog-python'
 import { SITE_CHANGELOG_RUBY } from '@/constants/site-changelog-ruby'
 import { SITE_CHANGELOG_SDK } from '@/constants/site-changelog-sdk'
@@ -25,6 +26,7 @@ const state: SiteReleaseState = {
   cli: trackOf(DOCS_INDEX.cli.version, SITE_CHANGELOG_CLI),
   python: trackOf(DOCS_INDEX.languages.python.version, SITE_CHANGELOG_PYTHON),
   ruby: trackOf(DOCS_INDEX.languages.ruby.version, SITE_CHANGELOG_RUBY),
+  go: trackOf(DOCS_INDEX.languages.go.version, SITE_CHANGELOG_GO),
   securityExpires: SECURITY_TXT_EXPIRES,
 }
 

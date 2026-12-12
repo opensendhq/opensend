@@ -14,8 +14,8 @@ for port in "$API_PORT" "$DASHBOARD_PORT"; do
   port_busy "$port" && die "port $port is in use. Stop what holds it (lsof -nP -iTCP:$port -sTCP:LISTEN), or pick others: API_PORT=8888 DASHBOARD_PORT=7777 bun run dev:dashboard"
 done
 
-{ "$ROOT/scripts/envless.sh" server local true && "$ROOT/scripts/envless.sh" web local true; } >/dev/null 2>&1 ||
-  die "envless could not read opensend/server and opensend/web. Sign in with: envless login. Then unlock the values with: envless passphrase set"
+{ "$ROOT/scripts/envless.sh" server local true && "$ROOT/scripts/envless.sh" dashboard local true; } >/dev/null 2>&1 ||
+  die "envless could not read opensend/server and opensend/dashboard. Sign in with: envless login. Then unlock the values with: envless passphrase set"
 
 PIDS=()
 
@@ -33,14 +33,14 @@ trap 'cleanup; exit 130' INT
 trap 'cleanup; exit 143' TERM
 trap cleanup EXIT
 
-say "every value comes from envless (opensend): server/local for the API, web/local for the web app"
+say "every value comes from envless (opensend): server/local for the API, dashboard/local for the app"
 
 say "API on http://localhost:$API_PORT, kept in a local SQLite database under apps/api/.wrangler"
 "$ROOT/scripts/envless.sh" server local "$ROOT/scripts/dev-dashboard-api.sh" &
 PIDS+=("$!")
 
 say "dashboard on http://localhost:$DASHBOARD_PORT"
-"$ROOT/scripts/envless.sh" web local "$ROOT/scripts/dev-dashboard-web.sh" &
+"$ROOT/scripts/envless.sh" dashboard local "$ROOT/scripts/dev-dashboard-web.sh" &
 PIDS+=("$!")
 
 wait

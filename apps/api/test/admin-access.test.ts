@@ -465,7 +465,10 @@ describe('the panel and the browser', () => {
       }
     }
     const noOrigin = await call(HEALTH, { origin: null, token: VALID })
-    expect(noOrigin.status).toBe(200)
+    expect(noOrigin.status).toBe(403)
+    expect(((await noOrigin.json()) as { error: { code: string } }).error.code).toBe(
+      ADMIN_ERROR_CODES.ADMIN_ORIGIN_REFUSED,
+    )
     expect(noOrigin.headers.get('access-control-allow-origin')).toBeNull()
   })
 
@@ -576,7 +579,7 @@ describe('the local switch', () => {
       for (const local of ['http://localhost:4444', 'http://127.0.0.1:4444', 'http://[::1]:4444']) {
         expect(await adminAccessRefusal(new Request(`${local}${SESSION}`), panel)).toBeNull()
       }
-      const passed = await call(HEALTH, { token: VALID, origin: null })
+      const passed = await call(HEALTH, { token: VALID, origin: new URL(panel).origin })
       expect(passed.status).toBe(200)
       expect(passed.headers.get(MARK)).toBe(ADMIN_ACCESS.PASSED_VALUE)
     }
@@ -593,7 +596,13 @@ describe('which Worker answered', () => {
     const refusal = await handleAdminRequest(new Request(`${API}${HEALTH}`), HOSTED, context)
     await expectAccessRefusal(refusal, 'GET', REQUIRED)
     const passed = await handleAdminRequest(
-      new Request(`${API}${HEALTH}`, { headers: { [TOKEN_HEADER]: VALID } }),
+      new Request(`${API}${HEALTH}`, {
+        headers: {
+          [TOKEN_HEADER]: VALID,
+          origin: PANEL,
+          [ADMIN_ACCESS.REQUESTED_WITH_HEADER]: ADMIN_ACCESS.REQUESTED_WITH_VALUE,
+        },
+      }),
       HOSTED,
       context,
     )
@@ -611,7 +620,13 @@ describe('which Worker answered', () => {
 
   test('the deployed Worker has sign-in off without a database or a secret, and says so', async () => {
     const options = await handleAdminRequest(
-      new Request(`${API}${ADMIN_API_PATHS.SIGN_IN_OPTIONS}`, { headers: { [TOKEN_HEADER]: VALID } }),
+      new Request(`${API}${ADMIN_API_PATHS.SIGN_IN_OPTIONS}`, {
+        headers: {
+          [TOKEN_HEADER]: VALID,
+          origin: PANEL,
+          [ADMIN_ACCESS.REQUESTED_WITH_HEADER]: ADMIN_ACCESS.REQUESTED_WITH_VALUE,
+        },
+      }),
       HOSTED,
       context,
     )
@@ -754,6 +769,7 @@ describe('the rules as written down', () => {
       MAILBOX: '/domains/:id/mailboxes/:address',
       VISITS: '/visits',
       VISIT: '/visits/:id',
+      ACTIVITY: '/activity/:id',
     })
   })
 

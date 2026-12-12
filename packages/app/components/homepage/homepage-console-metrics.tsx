@@ -1,5 +1,4 @@
-import { HOMEPAGE_CONSOLE_EVENTS } from '@/constants/homepage'
-import { HOMEPAGE_CONSOLE_CHART_HEIGHT } from '@/constants/homepage-console'
+import { HOMEPAGE_CONSOLE_CHART_HEIGHT, HOMEPAGE_CONSOLE_EVENTS } from '@/constants/homepage-console'
 import { designSystemPercent } from '@/lib/design-system-metrics'
 import { homepageChartOf } from '@/lib/homepage-chart'
 import { m } from '@repo/messages/paraglide/messages'

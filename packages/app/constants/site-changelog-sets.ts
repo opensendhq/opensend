@@ -5,7 +5,7 @@ import type {
   SiteChangelogTracks,
 } from '@/types/interfaces/site-changelog'
 import type { HomepageSiteLink } from '@/types/interfaces/homepage'
-import { Diamond, FileCode, Package, TerminalWindow } from '@phosphor-icons/react'
+import { Cube, Diamond, FileCode, Package, TerminalWindow } from '@phosphor-icons/react'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
 import { fillPath } from '@repo/api/constants/paths'
@@ -16,6 +16,7 @@ export const SITE_CHANGELOG_TRACKS: SiteChangelogTracks = {
   CLI: 'cli',
   PYTHON: 'python',
   RUBY: 'ruby',
+  GO: 'go',
 }
 
 export const SITE_CHANGELOG_KINDS: SiteChangelogKinds = {
@@ -61,7 +62,15 @@ export const SITE_CHANGELOG_RUBY_PATH: string = fillPath(APP_PATHS.CHANGELOG_TRA
   track: SITE_CHANGELOG_TRACKS.RUBY,
 })
 
-export const SITE_CHANGELOG_UNPICTURED: string[] = [SITE_CHANGELOG_PYTHON_PATH, SITE_CHANGELOG_RUBY_PATH]
+export const SITE_CHANGELOG_GO_PATH: string = fillPath(APP_PATHS.CHANGELOG_TRACK, {
+  track: SITE_CHANGELOG_TRACKS.GO,
+})
+
+export const SITE_CHANGELOG_UNPICTURED: string[] = [
+  SITE_CHANGELOG_PYTHON_PATH,
+  SITE_CHANGELOG_RUBY_PATH,
+  SITE_CHANGELOG_GO_PATH,
+]
 
 export const SITE_CHANGELOG_TRACK_LINKS: HomepageSiteLink[] = [
   {
@@ -91,5 +100,12 @@ export const SITE_CHANGELOG_TRACK_LINKS: HomepageSiteLink[] = [
     lede: () => m['homepage.pages.changelogRubyLede'](),
     icon: Diamond,
     to: SITE_CHANGELOG_RUBY_PATH,
+  },
+  {
+    id: 'changelog-go',
+    title: () => m['homepage.pages.changelogGoTitle'](),
+    lede: () => m['homepage.pages.changelogGoLede'](),
+    icon: Cube,
+    to: SITE_CHANGELOG_GO_PATH,
   },
 ]

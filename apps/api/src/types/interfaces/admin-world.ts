@@ -1,4 +1,9 @@
-import type { AdminAuth, AdminEnv, AdminPorts } from '#api/types/interfaces/admin'
+import type {
+  AdminAuth,
+  AdminBillingPort,
+  AdminEnv,
+  AdminPorts,
+} from '#api/types/interfaces/admin'
 import type { AdminWorldMail } from '#api/types/types/admin-world'
 import type { JWTPayload, KeyLike } from 'jose'
 
@@ -42,6 +47,7 @@ export interface AdminWorldOptions {
   host?: string
   panel?: string
   auth?: (made: AdminAuth | null) => AdminAuth | null
+  billing?: AdminBillingPort | null
 }
 
 export interface AdminCallAnswer {

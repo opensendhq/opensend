@@ -1,5 +1,5 @@
-import { DashboardApi } from '@/components/dashboard/dashboard-api'
 import { DashboardApiButton } from '@/components/dashboard/dashboard-api-button'
+import { DashboardPanelLoading } from '@/components/dashboard/dashboard-panel-loading'
 import { DashboardAsk } from '@/components/dashboard/dashboard-ask'
 import { DashboardHydrateFallback } from '@/components/dashboard/dashboard-hydrate-fallback'
 import { DashboardPlanGate } from '@/components/dashboard/dashboard-plan-gate'
@@ -17,6 +17,7 @@ import {
   DESIGN_SYSTEM_SHELL_CLASS,
 } from '@/constants/design-system'
 import { DASHBOARD_API_PANEL_SELECTOR } from '@/constants/dashboard-api'
+import { DASHBOARD_API_PANEL } from '@/constants/dashboard-api-panel'
 import { DASHBOARD_ASK_SUGGESTIONS } from '@/constants/dashboard-live'
 import { dashboardAskPage } from '@/constants/dashboard-ask'
 import { DESIGN_SYSTEM_ASK_HOTKEY } from '@/constants/design-system-ask'
@@ -76,7 +77,7 @@ import { overlayIsOpen } from '@repo/ui/lib/action-button'
 import { ShellActionsContext } from '@repo/ui/lib/shell-actions-context'
 import { ShellCrumbsContext } from '@repo/ui/lib/shell-crumbs-context'
 import type { DashboardPanel } from '@/types/types/dashboard'
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { useHotkeys } from 'react-hotkeys-hook'
 import { Outlet, matchPath, useLocation, useNavigate } from 'react-router'
 
@@ -205,11 +206,13 @@ export function DashboardFrame() {
           sidebar={<DashboardSidebar activeId={entry.nav} onSearch={() => setSearching(true)} />}
           panel={
             reading && documented ? (
-              <DashboardApi
-                screen={documented}
-                subject={documented === entry.id ? entry.title : place?.title}
-                onClose={() => setPanel(null)}
-              />
+              <Suspense fallback={<DashboardPanelLoading />}>
+                <DASHBOARD_API_PANEL
+                  screen={documented}
+                  subject={documented === entry.id ? entry.title : place?.title}
+                  onClose={() => setPanel(null)}
+                />
+              </Suspense>
             ) : (
               <DashboardAsk
                 session={session}

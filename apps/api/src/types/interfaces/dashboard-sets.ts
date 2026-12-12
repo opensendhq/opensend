@@ -42,6 +42,9 @@ export interface DashboardCollections {
   WORKSPACE_ORDERS: 'workspace_orders'
   NOTICES: 'notices'
   VISITS: 'visits'
+  ACTIVITY: 'activity'
+  STORED_FILES: 'stored_files'
+  STORAGE_MEASURES: 'storage_measures'
 }
 
 export interface DashboardModes {
@@ -285,6 +288,7 @@ export interface DashboardMemberStatuses {
 export interface DashboardScopes {
   EMAILS_SEND: 'emails:send'
   EMAILS_READ: 'emails:read'
+  EMAILS_WRITE: 'emails:write'
   BROADCASTS_READ: 'broadcasts:read'
   BROADCASTS_WRITE: 'broadcasts:write'
   AUDIENCES_READ: 'audiences:read'
@@ -390,6 +394,7 @@ export interface DashboardObjects {
   IMAGE: 'image'
   SERVER: 'server'
   STATISTICS: 'statistics'
+  ATTACHMENT: 'attachment'
 }
 
 export interface DashboardIdPrefixes {
@@ -418,6 +423,7 @@ export interface DashboardIdPrefixes {
   IMAGE: 'img'
   OAUTH_GRANT: 'grant'
   VISIT: 'vis'
+  ACTIVITY: 'act'
 }
 
 export interface DashboardNamespaces {
@@ -490,6 +496,8 @@ export interface DashboardCalls {
   LEAVE: 'leave'
   ADD: 'add'
   UPLOAD: 'upload'
+  ATTACHMENTS: 'attachments'
+  ATTACHMENT: 'attachment'
 }
 
 export interface DashboardLogOutcomes {
@@ -611,6 +619,7 @@ export interface DashboardRefusals {
   IMAGE_LARGE: 'image_large'
   IMAGE_KIND: 'image_kind'
   IMAGE_SVG: 'image_svg'
+  STORAGE_FULL: 'storage_full'
   SUPPORT_OFF: 'support_off'
   SUPPORT_REFUSED: 'support_refused'
   SUPPORT_BUSY: 'support_busy'

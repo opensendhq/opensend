@@ -1,4 +1,8 @@
-import type { EmailFrameScheme, EmailPreviewDevice } from '#ui/types/types/mail'
+import type {
+  EmailFrameImages,
+  EmailFrameScheme,
+  EmailPreviewDevice,
+} from '#ui/types/types/mail'
 import type { Icon } from '@phosphor-icons/react'
 
 export interface FileIconNames {
@@ -19,6 +23,7 @@ export interface EmailBodyFrameProps {
   title: string
   scheme?: EmailFrameScheme
   className?: string
+  inlineImages?: EmailFrameImages
 }
 
 export interface EmailPreviewDevices {

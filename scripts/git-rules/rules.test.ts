@@ -4,14 +4,23 @@ import {
   GIT_RULES_TEST_AI_CREDITS,
   GIT_RULES_TEST_BAD_BRANCHES,
   GIT_RULES_TEST_BAD_SUBJECTS,
+  GIT_RULES_TEST_DOCUMENTED,
   GIT_RULES_TEST_GENERATED_SUBJECTS,
   GIT_RULES_TEST_GOOD_BRANCHES,
   GIT_RULES_TEST_GOOD_SUBJECTS,
   GIT_RULES_TEST_MESSAGE,
   GIT_RULES_TEST_MESSAGE_SUBJECT,
   GIT_RULES_TEST_PEOPLE_MESSAGES,
+  GIT_RULES_TEST_UNDOCUMENTED,
 } from '@/git-rules/constants'
-import { branchAllowed, creditsAi, firstLineOf, subjectAllowed } from '@/git-rules/rules'
+import {
+  branchAllowed,
+  creditsAi,
+  docsRefusal,
+  firstLineOf,
+  subjectAllowed,
+  undocumentedCode,
+} from '@/git-rules/rules'
 
 describe('commit subjects', () => {
   test('conventional subjects pass', () => {
@@ -61,6 +70,23 @@ describe('credits', () => {
   test('people, a mention of the model and template comments pass', () => {
     for (const message of GIT_RULES_TEST_PEOPLE_MESSAGES) {
       expect({ message, credits: creditsAi(message) }).toEqual({ message, credits: false })
+    }
+  })
+})
+
+describe('documentation', () => {
+  test('code with no documentation and no reason is refused, and the refusal names it', () => {
+    for (const change of GIT_RULES_TEST_UNDOCUMENTED) {
+      const code = undocumentedCode(change.files, change.message)
+      expect({ change, refused: code.length > 0 }).toEqual({ change, refused: true })
+      expect(docsRefusal(code)).toContain(code[0] ?? '')
+      expect(docsRefusal(code)).toContain('AGENTS.md, rule 16')
+    }
+  })
+
+  test('code with documentation, a reason, tests, copy alone and what git writes itself pass', () => {
+    for (const change of GIT_RULES_TEST_DOCUMENTED) {
+      expect({ change, code: undocumentedCode(change.files, change.message) }).toEqual({ change, code: [] })
     }
   })
 })

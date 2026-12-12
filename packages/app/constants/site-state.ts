@@ -3,6 +3,7 @@ import { BookOpenText, House, Lifebuoy, Pulse } from '@phosphor-icons/react'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
+import { STATUS_PAGE_URL } from '@repo/ui/constants/urls'
 
 export const SITE_STATE_NOT_FOUND: string = '404'
 
@@ -29,7 +30,7 @@ export const SITE_STATE_LINKS: SiteStateLink[] = [
   },
   {
     id: 'status',
-    to: APP_PATHS.STATUS,
+    to: STATUS_PAGE_URL || APP_PATHS.STATUS,
     icon: Pulse,
     tone: FEATURE_TONES.GREEN,
     title: () => m['site.state.statusTitle'](),

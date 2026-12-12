@@ -100,6 +100,10 @@ export type DashboardApiInboundSummary = DashboardOutputs['inbound']['list']['da
 
 export type DashboardApiInboundFile = DashboardOutputs['inbound']['get']['files'][number]
 
+export type DashboardApiInbound = DashboardOutputs['inbound']['get']
+
+export type DashboardApiAttachment = DashboardOutputs['inbound']['attachments']['data'][number]
+
 export type DashboardApiMember = DashboardOutputs['members']['list']['data'][number]
 
 export type DashboardApiServer = DashboardOutputs['server']['get']

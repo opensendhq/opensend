@@ -6,6 +6,8 @@ import {
   DOCS_JSON,
   DOCS_KEY_ENV,
   DOCS_ERROR_CLASS,
+  DOCS_GO,
+  DOCS_GO_CODE,
   DOCS_PACKAGE,
   DOCS_PY,
   DOCS_PYTHON,
@@ -300,10 +302,22 @@ const rubyInstall = (): DocsBlock[] =>
         ),
       ]
 
+const goInstall = (): DocsBlock[] =>
+  siteNpmRelease(SITE_CHANGELOG_TRACKS.GO)
+    ? [
+        docsCode(DOCS_BASH, `go get ${DOCS_GO.package}`),
+        docsText(`The package is \`${DOCS_GO.module}\`, and its import path \`${DOCS_GO.package}\`.`),
+      ]
+    : [
+        docsNote(
+          `The Go module is not published yet. It will install with \`go get ${DOCS_GO.package}\`, and <changelogGo>its changelog</changelogGo> says when it is out.`,
+        ),
+      ]
+
 export const DOCS_PAGE_SDK: DocsPage = {
   slug: 'sdk',
   title: 'SDK',
-  lede: 'The API as a client in TypeScript, Python and Ruby: one call for every method a key may call, with the same input.',
+  lede: 'The API as a client in TypeScript, Python, Ruby and Go: one call for every method a key may call, with the same input.',
   sections: [
     {
       id: 'install',
@@ -426,6 +440,9 @@ export const DOCS_PAGE_SDK: DocsPage = {
         ),
         docsText(
           `The Ruby SDK keeps one too, by the same rules, and raises its major version to drop a version of Ruby. <changelogRuby>Its changelog</changelogRuby> lists every version.`,
+        ),
+        docsText(
+          `The Go SDK keeps one as well, by the same rules, and raises its major version to drop a version of Go. As with every Go module, a new major version comes with an import path that ends in \`/v2\`. <changelogGo>Its changelog</changelogGo> lists every version.`,
         ),
       ],
     },
@@ -554,11 +571,83 @@ export const DOCS_PAGE_SDK: DocsPage = {
       ],
     },
     {
+      id: 'go',
+      title: 'Go',
+      blocks: [
+        ...goInstall(),
+        docsText(
+          `The Go SDK runs on Go ${DOCS_GO.floor} or newer and has no dependencies outside the standard library. This is version ${DOCS_GO.version}. It is written from the same list of methods as the TypeScript SDK, and a test calls every method of both against the API, compares the answers, and compiles and runs every Go example these pages print.`,
+        ),
+        docsText(
+          `With no option, the client reads the key from \`${DOCS_GO.keyEnv}\` and the address from \`${DOCS_GO.urlEnv}\`, and calls our cloud when that is empty. Like the TypeScript SDK it runs on a server, and refuses to start in a web page, as a WebAssembly build under \`js\`.`,
+        ),
+        docsCode(DOCS_GO_CODE, DOCS_INDEX.snippets.goSetup),
+        docsText('Or give them yourself.'),
+        docsCode(DOCS_GO_CODE, DOCS_INDEX.snippets.goOptions),
+        docsTable(
+          'The options of the Go client',
+          ['Option', 'Meaning'],
+          [
+            ['`WithAPIKey(key)`', `The API key. Without it the client reads \`${DOCS_GO.keyEnv}\`.`],
+            [
+              '`WithBaseURL(address)`',
+              `The address of the API. Without it the client reads \`${DOCS_GO.urlEnv}\`, and without that it calls our cloud.`,
+            ],
+            [
+              '`WithTimeout(duration)`',
+              `How long to wait for an answer. Without it the client waits ${DOCS_GO.timeoutSeconds} seconds.`,
+            ],
+            [
+              '`WithHTTPClient(client)`',
+              'An `*http.Client` of your own, for a proxy or a test. The client turns its redirects off, and its transport decides how connections are kept.',
+            ],
+          ],
+        ),
+        docsText('Then send an email:'),
+        docsCode(DOCS_GO_CODE, DOCS_INDEX.snippets.goFirstEmail),
+      ],
+    },
+    {
+      id: 'go-calls',
+      title: 'Calls in Go',
+      blocks: [
+        docsText(
+          'A method is `client.<Resource>.<Method>(ctx, ...)`, with the words of the method list in the case Go exports them and with Go\'s initialisms: `client.APIKeys.List(ctx, nil)`. It takes a `context.Context` first, then the id for a method that acts on one thing, then a pointer to its input, and answers with a pointer to its answer, or an error.',
+        ),
+        docsCode(DOCS_GO_CODE, DOCS_INDEX.snippets.goCalls),
+        docsText(
+          `The input and the answer are structs named after the call, such as \`${DOCS_GO.module}.EmailsSendInput\` and \`${DOCS_GO.module}.EmailsSendOutput\`, with the field names of the API in their JSON tags. A field you may leave out is a pointer, a slice or a map, and stays out of the request while it is \`nil\`: \`${DOCS_GO.module}.String\`, \`Int\`, \`Float\` and \`Bool\` make the pointer. A field that may also be \`null\` is a \`${DOCS_GO.module}.Nullable[T]\`: left empty it is not sent, \`${DOCS_GO.module}.Null[T]()\` sends \`null\`, \`${DOCS_GO.module}.NewNullable(value)\` sends the value, and \`Get\` reads it. A field that takes several kinds of value, such as a recipient that is one address or a list, is \`any\`. Encoding an answer with \`encoding/json\` gives back the JSON the API sent.`,
+        ),
+        docsText(
+          `\`emails.send\`, \`emails.batch\` and \`events.send\` take an \`IdempotencyKey\` in their input, which the API treats as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. The client opens a connection for each call, follows no redirect and never sends a call twice, and it is safe to share between goroutines.`,
+        ),
+        docsText(
+          `A call that fails returns a \`*${DOCS_GO.module}.Error\`, with \`Code\`, \`Type\`, \`Status\`, \`Message\` and \`RequestID\`. \`Cause\` holds what failed underneath, which \`errors.Is\` and \`errors.As\` reach. A call whose context is canceled, or reaches its deadline, before the API answers ends with \`aborted\`.`,
+        ),
+        docsCode(DOCS_GO_CODE, DOCS_INDEX.snippets.goErrors),
+        docsTable(
+          'The codes the Go client adds',
+          ['Code', 'Meaning'],
+          DOCS_GO.codes.map((entry) => [`\`${entry.code}\``, entry.message]),
+        ),
+        docsText(
+          `\`${DOCS_GO.module}.VerifyWebhook(body, signature, secret)\` checks a delivery and returns its event, or an error with \`invalid_signature\`. Give it the raw body and the \`${DOCS_GO.signatureHeader}\` header, whose name the package holds as \`${DOCS_GO.module}.SignatureHeader\`. \`WithTolerance\` widens the five minutes a delivery may be old.`,
+        ),
+        docsCode(DOCS_GO_CODE, DOCS_INDEX.snippets.goWebhook),
+        docsText(
+          'Mount it on your server with `http.HandleFunc`, or call it from the handler of your router with its request and response writer.',
+        ),
+        docsNote(
+          'pkg.go.dev lists every type and call of the package with its signature, and no descriptions: the code carries none, so these pages and the README describe it.',
+        ),
+      ],
+    },
+    {
       id: 'languages',
       title: 'Other languages',
       blocks: [
         docsText(
-          `TypeScript, Python and Ruby have an SDK. From any other language, call the API over HTTP: <api>the reference</api> shows every request as cURL, and \`GET ${API_PATHS.DASHBOARD_OPENAPI}\` is an OpenAPI document that a generator can turn into a client.`,
+          `TypeScript, Python, Ruby and Go have an SDK. From any other language, call the API over HTTP: <api>the reference</api> shows every request as cURL, and \`GET ${API_PATHS.DASHBOARD_OPENAPI}\` is an OpenAPI document that a generator can turn into a client.`,
         ),
       ],
     },
@@ -700,7 +789,7 @@ export const DOCS_PAGE_MCP: DocsPage = {
       title: 'What is not a tool',
       blocks: [
         docsText(
-          'A few groups of methods are not tools. Making a workspace and closing one are not, so a mistake of a model can neither pile them up nor wipe one. Changing the settings of a server of your own is not one either: a key belongs to one workspace, and those settings govern them all. The two-factor rule of a workspace is not one, so neither a leaked key nor an agent can switch it off or learn who has no second step. Your own name and picture belong to a person, and a key is not one. And the assistant and its kept chats are not tools, since the assistant is not one of its own tools.',
+          'A few groups of methods are not tools. Making a workspace and closing one are not, so a mistake of a model can neither pile them up nor wipe one. Changing the settings of a server of your own is not one either: a key belongs to one workspace, and those settings govern them all. The two-factor rule of a workspace is not one, so neither a leaked key nor an agent can switch it off or learn who has no second step. Your own name, picture and sign-in address belong to a person, and so does deleting your account: a key is not one. And the assistant and its kept chats are not tools, since the assistant is not one of its own tools.',
         ),
       ],
     },
@@ -903,6 +992,7 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
           'On a plan that stops at its limits, an email, a batch or a broadcast that would pass the number of the month is refused with `email_limit`. An automation that would send pauses itself and says so.',
           'On a plan that charges, sending goes on. Each email past a limit is counted, and the workspace shows the count and what it costs so far as `extra`.',
           'Mail that arrives is never turned away. Past the limit it is still stored, and on a plan that charges it counts as extra.',
+          'Copies of images and the files of received mail count toward the storage of the plan. Once it is full no new copy is made: an image is linked where it is, a received file is listed as not kept, and an upload is refused with `storage_full`. Nothing already stored is deleted, and deleting an image or a received file frees its room.',
           'The owner and the admins of a workspace get an email when four fifths of a month of one kind of email is used, and again at the limit.',
         ),
         docsExample('workspace.get'),
@@ -948,11 +1038,11 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
       title: 'How long things are kept',
       blocks: [
         docsText(
-          'Logs are kept forever. Nothing in this list is deleted by itself, however old it is: it stays until the workspace is closed.',
+          'Logs are kept forever. Nothing in this list is deleted by itself, however old it is: it stays until the workspace is closed, or until you delete it where the list says so.',
         ),
         docsList(
-          'Every email you sent or received, with each event that happened to it.',
-          'Every file of a received email that was stored.',
+          'Every email you sent or received, with each event that happened to it. A received email can be deleted.',
+          'Every file of a received email that was stored, until you delete it or its email.',
           'Every request a key made, in the <refLogs>logs</refLogs>.',
           'Every delivery to a webhook, with what your endpoint answered.',
           'Every event your app sent, and every run of an automation with what each step did.',
@@ -961,7 +1051,7 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
         docsList(
           'An idempotency key is kept for 24 hours.',
           'The content of an attachment you send is not kept once the email is sent.',
-          `A link to download a file of a received email works for ${DASHBOARD_INBOUND_DOWNLOAD_MINUTES} minutes.`,
+          `A link to download a file of a received email, or to show its picture in place, works for ${DASHBOARD_INBOUND_DOWNLOAD_MINUTES} minutes.`,
           `A template keeps its last ${DASHBOARD_TEMPLATE_VERSIONS_MAX} versions, and the assistant keeps the ${DASHBOARD_CHATS_KEPT} latest chats of each person.`,
           'The key of a program that signed in with your two-factor code ends after one hour.',
         ),

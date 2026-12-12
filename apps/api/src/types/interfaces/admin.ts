@@ -19,6 +19,8 @@ export interface AdminEnv {
   SUPPORT_EMAIL?: string
   APP_URL?: string
   AUTH_DEV_CODES?: string
+  POLAR_ACCESS_TOKEN?: string
+  POLAR_SERVER?: string
 }
 
 export interface AdminWorker {
@@ -29,6 +31,13 @@ export interface AdminPorts {
   mail: AdminMail | null
   appUrl: string | null
   wait: (ms: number) => Promise<void>
+  billing?: AdminBillingPort | null
+}
+
+export interface AdminBillingPort {
+  orders: (workspaceId: string) => Promise<unknown>
+  subscriptions: (workspaceId: string) => Promise<unknown>
+  customer: (workspaceId: string) => Promise<unknown>
 }
 
 export interface AdminAuthAnswer {

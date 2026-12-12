@@ -1,6 +1,7 @@
 import {
   Browser,
   Code,
+  Cube,
   Diamond,
   FileCode,
   FlowArrow,
@@ -18,6 +19,7 @@ import {
 import {
   SITE_CHANGELOG_AREAS,
   SITE_CHANGELOG_CLI_PATH,
+  SITE_CHANGELOG_GO_PATH,
   SITE_CHANGELOG_KINDS,
   SITE_CHANGELOG_PYTHON_PATH,
   SITE_CHANGELOG_RUBY_PATH,
@@ -40,6 +42,7 @@ import { SITE_CHANGELOG_SDK } from '@/constants/site-changelog-sdk'
 import { SITE_CHANGELOG_CLI } from '@/constants/site-changelog-cli'
 import { SITE_CHANGELOG_PYTHON } from '@/constants/site-changelog-python'
 import { SITE_CHANGELOG_RUBY } from '@/constants/site-changelog-ruby'
+import { SITE_CHANGELOG_GO } from '@/constants/site-changelog-go'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
@@ -84,6 +87,19 @@ const gemRest = (published: boolean, subject: string, version: string): string =
 
 const gemChip = (published: boolean): string =>
   published ? m['site.changelog.onRubygems']() : m['site.changelog.notOnRubygems']()
+
+const goStatus = (published: boolean, version: string): string =>
+  published
+    ? m['site.changelog.goStatusOn']({ version })
+    : m['site.changelog.goStatusOff']({ version })
+
+const goRest = (published: boolean, subject: string, version: string): string =>
+  published
+    ? m['site.changelog.goRestOn']({ subject, version })
+    : m['site.changelog.goRestOff']({ subject, version })
+
+const goChip = (published: boolean): string =>
+  published ? m['site.changelog.published']() : m['site.changelog.notPublished']()
 
 export const SITE_CHANGELOG_AREA_DETAILS: Record<SiteChangelogArea, SiteChangelogAreaDetail> = {
   [SITE_CHANGELOG_AREAS.EMAILS]: {
@@ -150,6 +166,7 @@ export const SITE_CHANGELOG_TRACK_ORDER: SiteChangelogTrack[] = [
   SITE_CHANGELOG_TRACKS.SDK,
   SITE_CHANGELOG_TRACKS.PYTHON,
   SITE_CHANGELOG_TRACKS.RUBY,
+  SITE_CHANGELOG_TRACKS.GO,
   SITE_CHANGELOG_TRACKS.CLI,
 ]
 
@@ -158,6 +175,8 @@ export const SITE_CHANGELOG_INSTALL_HASH: string = '#install'
 export const SITE_CHANGELOG_PYTHON_HASH: string = '#python'
 
 export const SITE_CHANGELOG_RUBY_HASH: string = '#ruby'
+
+export const SITE_CHANGELOG_GO_HASH: string = '#go'
 
 export const SITE_CHANGELOG_VERSION_PREFIX: string = 'v'
 
@@ -270,6 +289,34 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
     subject: DOCS_INDEX.languages.ruby.package,
     version: DOCS_INDEX.languages.ruby.version,
     releases: SITE_CHANGELOG_RUBY,
+  },
+  [SITE_CHANGELOG_TRACKS.GO]: {
+    track: SITE_CHANGELOG_TRACKS.GO,
+    path: SITE_CHANGELOG_GO_PATH,
+    feed: fillPath(APP_PATHS.CHANGELOG_TRACK_FEED, { track: SITE_CHANGELOG_TRACKS.GO }),
+    docs: docs('sdk'),
+    install: `${docs('sdk')}${SITE_CHANGELOG_GO_HASH}`,
+    icon: Cube,
+    label: () => m['site.changelog.trackGo'](),
+    title: () => m['homepage.pages.changelogGoTitle'](),
+    lead: () => m['site.changelog.goLead'](),
+    rest: (published) =>
+      goRest(published, DOCS_INDEX.languages.go.package, DOCS_INDEX.languages.go.version),
+    description: (published) =>
+      m['site.changelog.goDescription']({
+        subject: DOCS_INDEX.languages.go.package,
+        product: PRODUCT_NAME,
+        status: goStatus(published, DOCS_INDEX.languages.go.version),
+      }),
+    status: goChip,
+    feedTitle: () =>
+      m['site.changelog.feedTrackTitle']({
+        product: PRODUCT_NAME,
+        track: m['site.changelog.trackGo'](),
+      }),
+    subject: DOCS_INDEX.languages.go.package,
+    version: DOCS_INDEX.languages.go.version,
+    releases: SITE_CHANGELOG_GO,
   },
   [SITE_CHANGELOG_TRACKS.CLI]: {
     track: SITE_CHANGELOG_TRACKS.CLI,

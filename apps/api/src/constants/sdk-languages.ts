@@ -21,6 +21,7 @@ export const SDK_SHAPE_KINDS: SdkShapeKinds = {
 export const SDK_LANGUAGE_IDS: SdkLanguageIds = {
   PYTHON: 'python',
   RUBY: 'ruby',
+  GO: 'go',
 }
 
 export const SDK_FOLDER: string = 'sdks'

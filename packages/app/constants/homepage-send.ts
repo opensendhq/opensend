@@ -1,7 +1,9 @@
 import { DASHBOARD_API_LEADING_SLASH } from '@/constants/dashboard-api'
+import { DESIGN_SYSTEM_API_LANGUAGES } from '@/constants/design-system-api'
 import {
   HOMEPAGE_BROADCAST_RECIPIENTS,
   HOMEPAGE_DELIVERY_STATES,
+  HOMEPAGE_DOORS,
   HOMEPAGE_SEND_OPERATION,
   HOMEPAGE_SEND_PARAMS,
   HOMEPAGE_SEND_RECIPIENT,
@@ -10,11 +12,24 @@ import {
   HOMEPAGE_TEMPLATE_SUBJECT,
 } from '@/constants/homepage'
 import { SITE_MS_PER_DAY } from '@/constants/site'
+import { siteNpmRelease } from '@/constants/site-changelog-npm'
+import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
 import type { DesignSystemApiOperation } from '@/types/interfaces/design-system-api'
+import type { HomepageDoorEntry, HomepageStep } from '@/types/interfaces/homepage'
 import type { HomepageSendKindEntry, HomepageSendKinds } from '@/types/interfaces/homepage-send'
 import type { DesignSystemApiParams } from '@/types/types/design-system-api'
+import type { HomepageDoor } from '@/types/types/homepage'
 import type { HomepageSendKind } from '@/types/types/homepage-send'
-import { CalendarBlank, Layout, Megaphone, Receipt } from '@phosphor-icons/react'
+import {
+  BracketsCurly,
+  CalendarBlank,
+  Code,
+  Layout,
+  Megaphone,
+  Receipt,
+  Robot,
+  TerminalWindow,
+} from '@phosphor-icons/react'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { DASHBOARD_CALLS, DASHBOARD_NAMESPACES } from '@repo/api/constants/dashboard-sets'
 import { fillPath } from '@repo/api/constants/paths'
@@ -165,3 +180,60 @@ export const HOMEPAGE_SEND_KIND_ENTRIES: Record<HomepageSendKind, HomepageSendKi
     },
   },
 }
+
+export const HOMEPAGE_DOOR_ENTRIES: Record<HomepageDoor, HomepageDoorEntry> = {
+  [HOMEPAGE_DOORS.CODE]: {
+    id: HOMEPAGE_DOORS.CODE,
+    language: DESIGN_SYSTEM_API_LANGUAGES.NODE,
+    email: 'em_02c41d09b7e4',
+    caption: () => m['homepage.send.captionCode'](),
+  },
+  [HOMEPAGE_DOORS.TERMINAL]: {
+    id: HOMEPAGE_DOORS.TERMINAL,
+    language: DESIGN_SYSTEM_API_LANGUAGES.CLI,
+    email: 'em_9a71c3e05f12',
+    caption: () => m['homepage.send.captionTerminal'](),
+  },
+  [HOMEPAGE_DOORS.AGENT]: {
+    id: HOMEPAGE_DOORS.AGENT,
+    language: DESIGN_SYSTEM_API_LANGUAGES.AGENTS,
+    email: 'em_4d0be8a2c6f9',
+    caption: () => m['homepage.send.captionAgent'](),
+  },
+  [HOMEPAGE_DOORS.REST]: {
+    id: HOMEPAGE_DOORS.REST,
+    language: DESIGN_SYSTEM_API_LANGUAGES.CURL,
+    email: 'em_c7f3120a9d58',
+    caption: () => m['homepage.send.captionRest'](),
+  },
+}
+
+export const HOMEPAGE_DOOR_STEPS: HomepageStep[] = [
+  {
+    id: HOMEPAGE_DOORS.CODE,
+    icon: Code,
+    title: () => m['homepage.send.doorCode'](),
+    line: () => m['homepage.send.doorCodeLine'](),
+  },
+  {
+    id: HOMEPAGE_DOORS.REST,
+    icon: BracketsCurly,
+    title: () => m['homepage.send.doorRest'](),
+    line: () => m['homepage.send.doorRestLine'](),
+  },
+  {
+    id: HOMEPAGE_DOORS.TERMINAL,
+    icon: TerminalWindow,
+    title: () => m['homepage.send.doorTerminal'](),
+    line: () =>
+      siteNpmRelease(SITE_CHANGELOG_TRACKS.CLI)
+        ? m['homepage.send.doorTerminalLine']()
+        : m['homepage.send.doorTerminalSoonLine'](),
+  },
+  {
+    id: HOMEPAGE_DOORS.AGENT,
+    icon: Robot,
+    title: () => m['homepage.send.doorAgent'](),
+    line: () => m['homepage.send.doorAgentLine'](),
+  },
+]

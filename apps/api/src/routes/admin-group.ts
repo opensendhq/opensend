@@ -13,7 +13,6 @@ import {
   ADMIN_LOG_SCOPE,
   ADMIN_METHODS,
   ADMIN_NO_DEV_CODE,
-  ADMIN_SAFE_METHODS,
   ADMIN_SECURE_PROTOCOL,
   ADMIN_SECURITY_HEADERS,
   ADMIN_SIGN_IN_OFF,
@@ -29,6 +28,8 @@ import { adminAccessRefusal } from '#api/lib/admin/access'
 import { adminAccessReturnUrl } from '#api/lib/admin/access-return'
 import { adminAppOrigin } from '#api/lib/admin/config'
 import { adminErrorBody, adminErrorStatus, adminRequestId } from '#api/lib/admin/errors'
+import { adminActivityEvent, adminUserActivity } from '#api/lib/admin/activity'
+import { adminWorkspaceBilling } from '#api/lib/admin/billing'
 import { adminOverview } from '#api/lib/admin/overview'
 import { adminUser, adminUsers } from '#api/lib/admin/people'
 import { adminDomain, adminDomains } from '#api/lib/admin/domains'
@@ -41,6 +42,7 @@ import {
   adminPageOf,
   adminPeriodOf,
   adminReceivedInput,
+  adminUserActivityInput,
   adminUsersInput,
   adminVisitsInput,
   adminWorkspacesInput,
@@ -169,13 +171,11 @@ const unmatched = async (c: Context<AdminHonoEnv>): Promise<Response> => {
 
 const fromPanel: MiddlewareHandler<AdminHonoEnv> = async (c, next) => {
   const origin = c.req.header(DASHBOARD_ORIGIN_HEADER)
-  const reads = ADMIN_SAFE_METHODS.includes(c.req.method)
   const requestedWith = c.req.header(ADMIN_ACCESS.REQUESTED_WITH_HEADER)
   const foreign =
-    (origin !== undefined && origin !== c.var.appOrigin) ||
+    origin !== c.var.appOrigin ||
     c.req.header(ADMIN_FETCH_SITE_HEADER) === ADMIN_FOREIGN_FETCH_SITE ||
-    (!reads && origin === undefined) ||
-    (!reads && requestedWith !== ADMIN_ACCESS.REQUESTED_WITH_VALUE)
+    requestedWith !== ADMIN_ACCESS.REQUESTED_WITH_VALUE
   if (!foreign) return next()
   log.warn(ADMIN_LOG_EVENTS.ORIGIN_REFUSED, {
     method: c.req.method,
@@ -227,6 +227,7 @@ const reading =
         id,
         params,
         now: Date.now(),
+        ports: slots.ports(c.env),
       })
       log.warn(ADMIN_DATA_LOG_EVENTS.READ, {
         admin: found.admin.email,
@@ -331,6 +332,12 @@ export const adminGroupApp = (slots: AdminGroupSlots) =>
       ),
     )
     .get(
+      ADMIN_API_PATHS.USER_ACTIVITY,
+      reading(slots, ({ db, query, id, now }) =>
+        adminUserActivity(db, adminUserActivityInput(query, adminIdOf(id), now)),
+      ),
+    )
+    .get(
       ADMIN_API_PATHS.USER,
       reading(slots, ({ db, id, now }) => adminUser(db, adminIdOf(id), now)),
     )
@@ -353,6 +360,12 @@ export const adminGroupApp = (slots: AdminGroupSlots) =>
       reading(slots, ({ db, id, now }) => adminWorkspace(db, adminIdOf(id), now)),
     )
     .post(ADMIN_API_PATHS.WORKSPACE_SETTINGS, changing(slots, adminWorkspaceSettingsChange))
+    .get(
+      ADMIN_API_PATHS.WORKSPACE_BILLING,
+      reading(slots, ({ db, id, ports }) =>
+        adminWorkspaceBilling(db, ports?.billing ?? null, adminIdOf(id)),
+      ),
+    )
     .get(
       ADMIN_API_PATHS.DOMAINS,
       reading(slots, ({ db, query, now }) => adminDomains(db, adminDomainsInput(query, now))),
@@ -390,6 +403,10 @@ export const adminGroupApp = (slots: AdminGroupSlots) =>
     .get(
       ADMIN_API_PATHS.VISITS,
       reading(slots, ({ db, query, now }) => adminVisits(db, adminVisitsInput(query, now))),
+    )
+    .get(
+      ADMIN_API_PATHS.ACTIVITY,
+      reading(slots, ({ db, id }) => adminActivityEvent(db, adminIdOf(id))),
     )
     .all('*', (c) => refusedWith(c, ADMIN_ERROR_CODES.ADMIN_NOT_FOUND))
     .notFound(unmatched)

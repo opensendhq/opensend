@@ -107,18 +107,6 @@ type AutomationsCreateOutputStats = {
   /** When a run last started, or `null`. */
   lastRunAt: string | null
 }
-type InboundListOutputDataFiles = {
-  /** The id of the file. */
-  id: string
-  /** The name of the file. */
-  filename: string
-  /** The media type of the file, as the message named it. */
-  mimeType: string
-  /** The size of the file in bytes. */
-  size: number
-  /** Whether the file is kept: `stored` when it can be downloaded, `pending` while it waits to be copied, `too_large` when it is over the limit, `not_kept` when it could not be copied in time or arrived before files were kept. */
-  state: 'pending' | 'stored' | 'too_large' | 'not_kept'
-}
 type AutomationsCreateOutputProblems = {
   /** What kind of problem it is: `missing`, `invalid`, `unknown_step`, `unreachable`, `loop` or `empty`. */
   code: 'missing' | 'invalid' | 'unknown_step' | 'unreachable' | 'loop' | 'empty'
@@ -199,14 +187,6 @@ type EventsListInput = {
   /** The id of the first item you have. The answer ends with the item just before it. Give this or `after`, not both. */
   before?: string
 }
-type BroadcastsRemoveOutput = {
-  /** What kind of thing was removed. */
-  object: 'list' | 'email' | 'broadcast' | 'audience' | 'template' | 'template_version' | 'automation_version' | 'template_starter' | 'automation' | 'metrics' | 'domain' | 'api_key' | 'webhook' | 'log' | 'workspace' | 'member' | 'method' | 'account' | 'inbound_email' | 'webhook_delivery' | 'contact' | 'plan' | 'checkout' | 'invoice' | 'ask_answer' | 'suppression' | 'chat' | 'automation_run' | 'event' | 'event_receipt' | 'import' | 'import_inventory' | 'topic' | 'contact_property' | 'image' | 'server' | 'statistics'
-  /** The id of what was removed. */
-  id: string
-  /** Always `true`: it is gone for good. */
-  deleted: true
-}
 type WorkspaceGetOutputUnsubscribePage = {
   /** The heading of the page a reader sees once they are unsubscribed. */
   title: string
@@ -220,6 +200,14 @@ type WorkspaceGetOutputUnsubscribePage = {
   askReason: boolean
   /** Whether every page behind the link shows the picture and the name of the workspace at the top. */
   showLogo: boolean
+}
+type BroadcastsRemoveOutput = {
+  /** What kind of thing was removed. */
+  object: 'list' | 'email' | 'broadcast' | 'audience' | 'template' | 'template_version' | 'automation_version' | 'template_starter' | 'automation' | 'metrics' | 'domain' | 'api_key' | 'webhook' | 'log' | 'workspace' | 'member' | 'method' | 'account' | 'inbound_email' | 'webhook_delivery' | 'contact' | 'plan' | 'checkout' | 'invoice' | 'ask_answer' | 'suppression' | 'chat' | 'automation_run' | 'event' | 'event_receipt' | 'import' | 'import_inventory' | 'topic' | 'contact_property' | 'image' | 'server' | 'statistics' | 'attachment'
+  /** The id of what was removed. */
+  id: string
+  /** Always `true`: it is gone for good. */
+  deleted: true
 }
 type AutomationsTestOutputSteps = {
   /** The id of the step. */
@@ -391,6 +379,24 @@ type MembersInviteOutput = {
   /** When the member was added. */
   createdAt: string
 }
+type InboundListOutputDataFiles = {
+  /** The id of the file. */
+  id: string
+  /** The name of the file. */
+  filename: string
+  /** The media type of the file, as the message named it. */
+  mimeType: string
+  /** The size of the file in bytes. */
+  size: number
+  /** Whether the file is kept: `stored` when it can be downloaded, `pending` while it waits to be copied, `too_large` when it is over the limit, `not_kept` when it was not copied (`reason` says why), `removed` once it was deleted. */
+  state: 'pending' | 'stored' | 'too_large' | 'not_kept' | 'removed'
+  /** Why the file is not kept, in words, such as a full storage. `null` while it is `stored` or `pending`. */
+  reason: string | null
+  /** The `Content-ID` the message gave the file, without its angle brackets. The HTML of the message names the file as `cid:` and this id to show it in place. Read only from a message whose HTML does that, and `null` otherwise. */
+  contentId: string | null
+  /** How the message meant the file: `inline` to be shown inside its HTML, `attachment` to be downloaded. Read like `contentId`, and `null` when the message said nothing. */
+  disposition: 'inline' | 'attachment' | null
+}
 type WebhooksTestOutput = {
   object: 'webhook_delivery'
   /** The id of the delivery. */
@@ -527,6 +533,31 @@ type AudiencesJoinOutput = {
   createdAt: string
   /** When the contact last changed. */
   updatedAt: string
+}
+type InboundAttachmentsOutputData = {
+  object: 'attachment'
+  /** The id of the file. */
+  id: string
+  /** The name of the file. */
+  filename: string
+  /** The media type of the file, as the message named it. */
+  mimeType: string
+  /** The size of the file in bytes. */
+  size: number
+  /** Whether the file is kept: `stored` when it can be downloaded, `pending` while it waits to be copied, `too_large` when it is over the limit, `not_kept` when it was not copied (`reason` says why), `removed` once it was deleted. */
+  state: 'pending' | 'stored' | 'too_large' | 'not_kept' | 'removed'
+  /** Why the file is not kept, in words, such as a full storage. `null` while it is `stored` or `pending`. */
+  reason: string | null
+  /** The `Content-ID` the message gave the file, without its angle brackets. The HTML of the message names the file as `cid:` and this id to show it in place. Read only from a message whose HTML does that, and `null` otherwise. */
+  contentId: string | null
+  /** How the message meant the file: `inline` to be shown inside its HTML, `attachment` to be downloaded. Read like `contentId`, and `null` when the message said nothing. */
+  disposition: 'inline' | 'attachment' | null
+  /** A link that answers the file itself, as a download. It needs no key, so it can be handed on. `null` unless the file is `stored`. */
+  downloadUrl: string | null
+  /** A link that answers the file as an image to show in place, where the HTML names it by `cid:`. Only for a stored PNG, JPEG, GIF or WebP file, and `null` otherwise. */
+  inlineUrl: string | null
+  /** When `downloadUrl` and `inlineUrl` stop working. `null` when there is no link. */
+  expiresAt: string | null
 }
 type AutomationsCreateInputTriggerConditionsConditions = {
   /** What is tested: `data` (a value in what started the run), `waited` (a value in an event a wait step received), `contact` (a field or a property of the contact), `email` (what happened to an email this run sent), `event` (whether the person sent an event), `audience` (whether they are in an audience), `subscribed` (whether the contact is subscribed) or `group` (several tests as one). */
@@ -2706,7 +2737,7 @@ export interface OpenSendInputs {
   }
   images: {
     /**
-     * Add image. Copies the image at an address and answers with where the copy is served. Emails then link the copy in place of that address. The same address twice answers with the copy that is there, and an image that failed is tried again.
+     * Add image. Copies the image at an address and answers with where the copy is served. Emails then link the copy in place of that address. The same address twice answers with the copy that is there, and an image that failed is tried again. A copy counts toward the storage of the plan: when that is full, no copy is made, the image fails with that reason and emails link it where it is.
      *
      * Calls `POST /v1/images`.
      * @see https://opensend.sh/docs/sdk/images/add
@@ -2717,7 +2748,7 @@ export interface OpenSendInputs {
       url: string
     }
     /**
-     * Upload image. Stores an image file and answers with the address it is served at, which is the address to write in an email. It takes a PNG, JPEG, GIF or WebP file of 5 MB at most, sent as Base64, and reads the kind from the file itself. The same file twice answers with the image that is there.
+     * Upload image. Stores an image file and answers with the address it is served at, which is the address to write in an email. It takes a PNG, JPEG, GIF or WebP file of 5 MB at most, sent as Base64, and reads the kind from the file itself. The same file twice answers with the image that is there. It counts toward the storage of the plan, and is refused with `storage_full` when the file does not fit.
      *
      * Calls `POST /v1/images/upload`.
      * @see https://opensend.sh/docs/sdk/images/upload
@@ -2762,7 +2793,7 @@ export interface OpenSendInputs {
       id: string
     }
     /**
-     * Delete image. Deletes the stored file and forgets the image. Emails that were already sent stop showing it, because they link that file. A copied image that a template or a broadcast still uses is copied again the next time that one is saved. An uploaded image has no address to copy it from: it comes back, at the same address, when the same file is uploaded again.
+     * Delete image. Deletes the stored file, frees the storage it took and forgets the image. Emails that were already sent stop showing it, because they link that file. A copied image that a template or a broadcast still uses is copied again the next time that one is saved. An uploaded image has no address to copy it from: it comes back, at the same address, when the same file is uploaded again.
      *
      * Calls `DELETE /v1/images/{id}`.
      * @see https://opensend.sh/docs/sdk/images/remove
@@ -3131,17 +3162,52 @@ export interface OpenSendInputs {
       id: string
     }
     /**
-     * List attachments. The files attached to one received email: the name, the type, the size and the state of each, and a link to download each one that is stored. A link needs no key and works for 60 minutes, so it can be handed on. A test key may not read it.
+     * List attachments. The files attached to one received email: the name, the type, the size and the state of each, and the links to each one that is stored. A link needs no key and works for 60 minutes, so it can be handed on. A test key may not read them.
      *
      * Calls `GET /v1/inbound/{id}/attachments`.
-     * @see https://opensend.sh/docs/sdk/inbound/inspect
-     * @see https://opensend.sh/docs/api/inbound/inspect
+     * @see https://opensend.sh/docs/sdk/inbound/attachments
+     * @see https://opensend.sh/docs/api/inbound/attachments
      */
-    inspect: {
-      /** The id of the received email. */
+    attachments: {
+      /** The id of the item. */
       id: string
-      /** The id of one attached file. Without it every file of the email is answered. */
-      attachment?: string
+    }
+    /**
+     * Retrieve attachment. One file of a received email, with a link that downloads it while it is stored. The link needs no key and works for 60 minutes. A test key may not read it.
+     *
+     * Calls `GET /v1/inbound/{id}/attachments/{attachment}`.
+     * @see https://opensend.sh/docs/sdk/inbound/attachment
+     * @see https://opensend.sh/docs/api/inbound/attachment
+     */
+    attachment: {
+      /** The id of the item. */
+      id: string
+      /** The id of one file of the email, such as `att_01_0`. */
+      attachment: string
+    }
+    /**
+     * Delete attachments. Deletes files of one received email and frees the storage they took. The email stays, and each file stays in its list with the state `removed`. A file named twice, or deleted before, changes nothing. A test key may not.
+     *
+     * Calls `PATCH /v1/inbound/{id}`.
+     * @see https://opensend.sh/docs/sdk/inbound/update
+     * @see https://opensend.sh/docs/api/inbound/update
+     */
+    update: {
+      /** The id of the item. */
+      id: string
+      /** The ids of files to delete. Each stays in `files` with the state `removed`, so the email still lists what arrived. */
+      removeAttachments: string[]
+    }
+    /**
+     * Delete received email. Deletes one received email with every file of it that is stored, and frees the storage they took. Nothing deletes received mail by itself. It still counts toward the received emails of its month. A test key may not.
+     *
+     * Calls `DELETE /v1/inbound/{id}`.
+     * @see https://opensend.sh/docs/sdk/inbound/remove
+     * @see https://opensend.sh/docs/api/inbound/remove
+     */
+    remove: {
+      /** The id of the item. */
+      id: string
     }
   }
   logs: {
@@ -5260,9 +5326,9 @@ export interface OpenSendOutputs {
     cancel: OpenSendOutputs['imports']['create']
   }
   images: {
-    /** Add image. Copies the image at an address and answers with where the copy is served. Emails then link the copy in place of that address. The same address twice answers with the copy that is there, and an image that failed is tried again. */
+    /** Add image. Copies the image at an address and answers with where the copy is served. Emails then link the copy in place of that address. The same address twice answers with the copy that is there, and an image that failed is tried again. A copy counts toward the storage of the plan: when that is full, no copy is made, the image fails with that reason and emails link it where it is. */
     add: ImagesAddOutput
-    /** Upload image. Stores an image file and answers with the address it is served at, which is the address to write in an email. It takes a PNG, JPEG, GIF or WebP file of 5 MB at most, sent as Base64, and reads the kind from the file itself. The same file twice answers with the image that is there. */
+    /** Upload image. Stores an image file and answers with the address it is served at, which is the address to write in an email. It takes a PNG, JPEG, GIF or WebP file of 5 MB at most, sent as Base64, and reads the kind from the file itself. The same file twice answers with the image that is there. It counts toward the storage of the plan, and is refused with `storage_full` when the file does not fit. */
     upload: ImagesAddOutput
     /** List images. The images of the workspace, copied from an address or uploaded, newest first, by status and search. */
     list: {
@@ -5276,7 +5342,7 @@ export interface OpenSendOutputs {
     }
     /** Retrieve image. One image: where it came from, whether it is ready and where it is served. */
     get: ImagesAddOutput
-    /** Delete image. Deletes the stored file and forgets the image. Emails that were already sent stop showing it, because they link that file. A copied image that a template or a broadcast still uses is copied again the next time that one is saved. An uploaded image has no address to copy it from: it comes back, at the same address, when the same file is uploaded again. */
+    /** Delete image. Deletes the stored file, frees the storage it took and forgets the image. Emails that were already sent stop showing it, because they link that file. A copied image that a template or a broadcast still uses is copied again the next time that one is saved. An uploaded image has no address to copy it from: it comes back, at the same address, when the same file is uploaded again. */
     remove: BroadcastsRemoveOutput
   }
   billing: {
@@ -5450,7 +5516,7 @@ export interface OpenSendOutputs {
           size: number
           /** How many files were attached. */
           attachments: number
-          /** The attached files. `inbound.inspect` answers a link to download one. */
+          /** The attached files. `inbound.attachments` answers a link to download each one. */
           files: InboundListOutputDataFiles[]
           /** When it arrived. */
           createdAt: string
@@ -5481,7 +5547,7 @@ export interface OpenSendOutputs {
       size: number
       /** How many files were attached. */
       attachments: number
-      /** The attached files. `inbound.inspect` answers a link to download one. */
+      /** The attached files. `inbound.attachments` answers a link to download each one. */
       files: InboundListOutputDataFiles[]
       /** When it arrived. */
       createdAt: string
@@ -5494,31 +5560,22 @@ export interface OpenSendOutputs {
       /** The `Message-ID` header of the message. */
       messageId: string
     }
-    /** List attachments. The files attached to one received email: the name, the type, the size and the state of each, and a link to download each one that is stored. A link needs no key and works for 60 minutes, so it can be handed on. A test key may not read it. */
-    inspect: {
+    /** List attachments. The files attached to one received email: the name, the type, the size and the state of each, and the links to each one that is stored. A link needs no key and works for 60 minutes, so it can be handed on. A test key may not read them. */
+    attachments: {
       object: 'list'
       /** The items on this page. */
-      data: Array<{
-          /** The id of the file. */
-          id: string
-          /** The name of the file. */
-          filename: string
-          /** The media type of the file, as the message named it. */
-          mimeType: string
-          /** The size of the file in bytes. */
-          size: number
-          /** Whether the file is kept: `stored` when it can be downloaded, `pending` while it waits to be copied, `too_large` when it is over the limit, `not_kept` when it could not be copied in time or arrived before files were kept. */
-          state: 'pending' | 'stored' | 'too_large' | 'not_kept'
-          /** A link that answers the file itself. It needs no key, so it can be handed on. `null` unless the file is `stored`. */
-          downloadUrl: string | null
-          /** When `downloadUrl` stops working. `null` when there is no link. */
-          expiresAt: string | null
-        }>
+      data: InboundAttachmentsOutputData[]
       /** How many items match in all, on every page together. */
       total: number
       /** Whether more items follow this page. */
       hasMore: boolean
     }
+    /** Retrieve attachment. One file of a received email, with a link that downloads it while it is stored. The link needs no key and works for 60 minutes. A test key may not read it. */
+    attachment: InboundAttachmentsOutputData
+    /** Delete attachments. Deletes files of one received email and frees the storage they took. The email stays, and each file stays in its list with the state `removed`. A file named twice, or deleted before, changes nothing. A test key may not. */
+    update: OpenSendOutputs['inbound']['get']
+    /** Delete received email. Deletes one received email with every file of it that is stored, and frees the storage they took. Nothing deletes received mail by itself. It still counts toward the received emails of its month. A test key may not. */
+    remove: BroadcastsRemoveOutput
   }
   logs: {
     /** List logs. Every request an API key has made, newest first, by method, outcome and time. */
@@ -5676,7 +5733,7 @@ export interface OpenSendOutputs {
           /** The group the method belongs to. */
           namespace: 'emails' | 'broadcasts' | 'audiences' | 'templates' | 'automations' | 'metrics' | 'domains' | 'apiKeys' | 'webhooks' | 'logs' | 'workspace' | 'members' | 'methods' | 'account' | 'inbound' | 'contacts' | 'billing' | 'ask' | 'suppressions' | 'runs' | 'events' | 'imports' | 'topics' | 'contactProperties' | 'images' | 'server'
           /** What the method does within its group. */
-          call: 'send' | 'create' | 'get' | 'list' | 'update' | 'remove' | 'verify' | 'publish' | 'pause' | 'resume' | 'invite' | 'test' | 'deliveries' | 'plans' | 'checkout' | 'portal' | 'close' | 'invoices' | 'batch' | 'cancel' | 'retry' | 'chats' | 'chat' | 'save' | 'forget' | 'duplicate' | 'enroll' | 'versions' | 'version' | 'starters' | 'starter' | 'restore' | 'backfill' | 'inspect' | 'render' | 'edit' | 'join' | 'leave' | 'add' | 'upload'
+          call: 'send' | 'create' | 'get' | 'list' | 'update' | 'remove' | 'verify' | 'publish' | 'pause' | 'resume' | 'invite' | 'test' | 'deliveries' | 'plans' | 'checkout' | 'portal' | 'close' | 'invoices' | 'batch' | 'cancel' | 'retry' | 'chats' | 'chat' | 'save' | 'forget' | 'duplicate' | 'enroll' | 'versions' | 'version' | 'starters' | 'starter' | 'restore' | 'backfill' | 'inspect' | 'render' | 'edit' | 'join' | 'leave' | 'add' | 'upload' | 'attachments' | 'attachment'
           /** `query` for a method that only reads, `mutation` for one that changes something. */
           kind: 'query' | 'mutation'
           /** The method in a few words. */
@@ -5688,7 +5745,7 @@ export interface OpenSendOutputs {
           /** What it does to your data: `read`, `write`, `send` or `destroy`. */
           effect: 'read' | 'write' | 'send' | 'destroy'
           /** The permission a key needs to call it. */
-          scope: 'emails:send' | 'emails:read' | 'broadcasts:read' | 'broadcasts:write' | 'audiences:read' | 'audiences:write' | 'templates:read' | 'templates:write' | 'automations:read' | 'automations:write' | 'metrics:read' | 'domains:read' | 'domains:write' | 'api_keys:read' | 'api_keys:write' | 'webhooks:read' | 'webhooks:write' | 'logs:read' | 'workspace:read' | 'workspace:write' | 'methods:read' | 'account:read' | 'suppressions:read' | 'suppressions:write' | 'events:read' | 'events:write' | 'imports:read' | 'imports:write' | 'images:read' | 'images:write'
+          scope: 'emails:send' | 'emails:read' | 'emails:write' | 'broadcasts:read' | 'broadcasts:write' | 'audiences:read' | 'audiences:write' | 'templates:read' | 'templates:write' | 'automations:read' | 'automations:write' | 'metrics:read' | 'domains:read' | 'domains:write' | 'api_keys:read' | 'api_keys:write' | 'webhooks:read' | 'webhooks:write' | 'logs:read' | 'workspace:read' | 'workspace:write' | 'methods:read' | 'account:read' | 'suppressions:read' | 'suppressions:write' | 'events:read' | 'events:write' | 'imports:read' | 'imports:write' | 'images:read' | 'images:write'
           /** How to call it over HTTP. */
           http: {
               /** The HTTP verb. */

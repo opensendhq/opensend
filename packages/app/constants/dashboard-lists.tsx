@@ -6,6 +6,7 @@ import type {
   DashboardCreateField,
   DashboardDeliveryRow,
   DashboardFieldKinds,
+  DashboardMessageTabs,
   DashboardStatusLook,
   DashboardSuppressed,
   DashboardTemplate,
@@ -895,4 +896,16 @@ export const DASHBOARD_LOG_METHOD_FILTERS: DesignSystemOption[] = [
   { value: 'POST', label: 'POST', description: '' },
   { value: 'PATCH', label: 'PATCH', description: '' },
   { value: 'DELETE', label: 'DELETE', description: '' },
+]
+
+export const DASHBOARD_MESSAGE_TABS: DashboardMessageTabs = {
+  PREVIEW: 'preview',
+  TEXT: 'text',
+  JSON: 'json',
+}
+
+export const DASHBOARD_MESSAGE_TAB_VALUES: string[] = [
+  DASHBOARD_MESSAGE_TABS.PREVIEW,
+  DASHBOARD_MESSAGE_TABS.TEXT,
+  DASHBOARD_MESSAGE_TABS.JSON,
 ]

@@ -14,7 +14,7 @@ import {
   dashboardWorkspaceCreatedLine,
   dashboardWorkspaceStepLabel,
 } from '@/constants/dashboard-workspace-copy'
-import { DASHBOARD_PATH } from '@/constants/design-system-pages'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { useDashboardWorkspaceSteps } from '@/hooks/use-dashboard-workspace-steps'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import type { DashboardWorkspaceCreateDialogProps } from '@/types/interfaces/dashboard-workspace'
@@ -61,7 +61,7 @@ export function DashboardWorkspaceCreateDialog({
         }
         chooseWorkspace(made.id)
         onOpenChange(false)
-        void navigate(DASHBOARD_PATH)
+        void navigate(APP_PATHS.DASHBOARD)
         void queryClient.invalidateQueries()
         toast.success(DASHBOARD_WORKSPACE_CREATED_TITLE, {
           description: dashboardWorkspaceCreatedLine(made.workspace?.name ?? draft.name),

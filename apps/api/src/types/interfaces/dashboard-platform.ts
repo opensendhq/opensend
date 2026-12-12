@@ -102,6 +102,12 @@ export interface DashboardPlatformRoutedFile {
   expiresAt?: string
 }
 
+export interface DashboardPlatformRoutedRaw {
+  url?: string
+  size?: number
+  expiresAt?: string
+}
+
 export interface DashboardPlatformRoutedData {
   routedMessageId?: string
   messageId?: string
@@ -119,6 +125,7 @@ export interface DashboardPlatformRoutedData {
     truncated?: boolean
     attachments?: DashboardPlatformRoutedFile[]
   }
+  raw?: DashboardPlatformRoutedRaw
 }
 
 export interface DashboardPlatformFailure {

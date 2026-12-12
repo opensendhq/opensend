@@ -110,6 +110,25 @@ export const ADMIN_SQL: AdminSqlStatements = {
     "(instr(lower(json_extract(v.data, '$.path')), ?) > 0 OR json_extract(v.data, '$.ip') = ? OR instr(lower(json_extract(v.data, '$.city')), ?) > 0 OR instr(json_extract(v.data, '$.city'), ?) > 0 OR instr(json_extract(v.data, '$.city'), ?) > 0 OR instr(lower(json_extract(v.data, '$.referrerHost')), ?) > 0 OR instr(lower(u.email), ?) > 0 OR instr(lower(u.name), ?) > 0 OR instr(u.name, ?) > 0 OR instr(u.name, ?) > 0 OR instr(u.name, ?) > 0)",
   VISIT_ONE:
     "SELECT v.id, v.created_at AS createdAt, v.data, u.name, u.email FROM dashboard_rows v LEFT JOIN auth_users u ON u.id = json_extract(v.data, '$.userId') WHERE v.collection = 'visits' AND v.workspace_id = ? AND v.id = ?",
+  ACTIVITY: 'SELECT a.id, a.created_at AS createdAt, a.data FROM dashboard_rows a',
+  ACTIVITY_COUNT: 'SELECT COUNT(*) AS total FROM dashboard_rows a',
+  ACTIVITY_ORDER: ' ORDER BY a.created_at DESC, a.rowid DESC LIMIT ? OFFSET ?',
+  ACTIVITY_USER: "a.collection = 'activity' AND json_extract(a.data, '$.userId') = ?",
+  ACTIVITY_SINCE: 'a.created_at >= ?',
+  ACTIVITY_UNTIL: 'a.created_at <= ?',
+  ACTIVITY_KIND: "json_extract(a.data, '$.kind') = ?",
+  ACTIVITY_SEARCH:
+    "(instr(lower(json_extract(a.data, '$.name')), ?) > 0 OR instr(lower(json_extract(a.data, '$.path')), ?) > 0 OR instr(lower(json_extract(a.data, '$.query')), ?) > 0 OR instr(lower(json_extract(a.data, '$.target.label')), ?) > 0 OR instr(json_extract(a.data, '$.name'), ?) > 0 OR instr(json_extract(a.data, '$.target.label'), ?) > 0 OR json_extract(a.data, '$.subjectId') = ? OR a.id = ?)",
+  ACTIVITY_ONE:
+    "SELECT a.id, a.created_at AS createdAt, a.data, u.name, u.email FROM dashboard_rows a LEFT JOIN auth_users u ON u.id = json_extract(a.data, '$.userId') WHERE a.collection = 'activity' AND a.workspace_id = ? AND a.id = ?",
+  ACTIVITY_BEFORE:
+    "SELECT a.id, a.created_at AS createdAt, a.data FROM dashboard_rows a WHERE a.collection = 'activity' AND json_extract(a.data, '$.userId') = ? AND a.created_at >= ? AND a.created_at <= ? AND a.id <> ? ORDER BY a.created_at DESC, a.rowid DESC LIMIT ?",
+  ACTIVITY_AFTER:
+    "SELECT a.id, a.created_at AS createdAt, a.data FROM dashboard_rows a WHERE a.collection = 'activity' AND json_extract(a.data, '$.userId') = ? AND a.created_at >= ? AND a.created_at <= ? AND a.id <> ? ORDER BY a.created_at ASC, a.rowid ASC LIMIT ?",
+  USAGE_REPORTS:
+    "SELECT r.id, r.created_at AS createdAt, r.data FROM dashboard_rows r WHERE r.collection = 'usage_reports' AND r.workspace_id = ? ORDER BY r.created_at DESC, r.rowid DESC LIMIT ?",
+  USER_ACTIVITY_COUNT:
+    "SELECT COUNT(*) AS total FROM dashboard_rows a WHERE a.collection = 'activity' AND json_extract(a.data, '$.userId') = ?",
   VISIT_KNOWN:
     "SELECT DISTINCT json_extract(v.data, '$.ip') AS ip FROM dashboard_rows v WHERE v.collection = 'visits' AND json_extract(v.data, '$.userId') IS NOT NULL AND json_extract(v.data, '$.ip') IN (",
   VISIT_NETWORK_TOTALS:
@@ -304,6 +323,10 @@ export const ADMIN_SENDERS_MAX: number = 10
 
 export const ADMIN_VISIT_ACCOUNTS_MAX: number = 20
 
+export const ADMIN_ACTIVITY_AROUND_MS: number = 30 * 60_000
+
+export const ADMIN_ACTIVITY_AROUND_MAX: number = 15
+
 export const ADMIN_NETWORK_MAX: number = 64
 
 export const ADMIN_COUNTED: string[] = [
@@ -338,6 +361,7 @@ export const ADMIN_DATA_LOG_EVENTS: AdminLogEventNames = {
   READ: 'data_read',
   CHANGED: 'data_changed',
   NOTICE_UNSENT: 'change_notice_unsent',
+  BILLING_UNREACHABLE: 'billing_unreachable',
 }
 
 export const ADMIN_REFUSAL_NAME: string = 'AdminRefusal'

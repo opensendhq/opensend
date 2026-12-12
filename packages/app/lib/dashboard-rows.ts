@@ -300,6 +300,7 @@ export const receivedFileOf = (file: DashboardApiInboundFile): DashboardReceived
   type: file.mimeType,
   size: formatBytes(file.size),
   state: file.state,
+  reason: file.reason,
 })
 
 export const emailEventsOf = (email: DashboardApiEmail): TimelineItem[] =>

@@ -120,7 +120,7 @@ export const adminWorld = (options: AdminWorldOptions = {}) => {
         }
   const ports: AdminPorts = options.ports
     ? { ...options.ports(env), wait }
-    : { mail, appUrl: null, wait }
+    : { mail, appUrl: null, wait, billing: options.billing ?? null }
   const made = createAdminAuth(env, ports)
   const auth = options.auth ? options.auth(made) : made
   const app = adminGroupApp({ auth: () => auth, ports: () => ports })

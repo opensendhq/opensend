@@ -342,6 +342,12 @@ export const DASHBOARD_DOCS_SNIPPET_FILES: DashboardDocsSnippets = {
   rubyCalls: 'ruby-calls.rb',
   rubyErrors: 'ruby-errors.rb',
   rubyWebhook: 'ruby-webhook.rb',
+  goSetup: 'go-setup.go',
+  goOptions: 'go-options.go',
+  goFirstEmail: 'go-first-email.go',
+  goCalls: 'go-calls.go',
+  goErrors: 'go-errors.go',
+  goWebhook: 'go-webhook.go',
 }
 
 export const DASHBOARD_DOCS_BACKFILL_ID: string = 'auto_members'

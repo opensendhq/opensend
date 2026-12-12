@@ -39,3 +39,25 @@ export interface ResendApiPaths {
   AUTOMATIONS: '/automations'
   EVENTS: '/events'
 }
+
+export interface PolarApiPaths {
+  ORDERS: '/v1/orders/'
+  SUBSCRIPTIONS: '/v1/subscriptions/'
+  CUSTOMER_EXTERNAL: '/v1/customers/external/:id'
+}
+
+export interface GoogleTagPaths {
+  SCRIPT: '/gtag/js'
+}
+
+export interface ClarityPaths {
+  TAG: '/tag/:id'
+}
+
+export interface HotjarPaths {
+  SCRIPT: '/c/hotjar-:id.js'
+}
+
+export interface IncidentIoPaths {
+  SUMMARY: '/api/v1/summary'
+}

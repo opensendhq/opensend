@@ -28,6 +28,17 @@ export const ADMIN_TEST_API: string = 'https://api-adm.example.test'
 
 export const ADMIN_TEST_PANEL: string = 'https://adm.example.test'
 
+export const ADMIN_TEST_LOCAL_PANEL: string = 'http://localhost:3333'
+
+export const ADMIN_TEST_KEYED_TOKEN: string = 'eyJhbGciOiJSUzI1NiIsImtpZCI6InRlYW0ta2V5In0.e30.c2lnbmF0dXJl'
+
+export const ADMIN_TEST_ACCESS_HEADER: string = 'Cf-Access-Jwt-Assertion'
+
+export const ADMIN_TEST_TOKENLESS_ASKS: Record<string, string>[] = [
+  {},
+  { [ADMIN_TEST_ACCESS_HEADER]: 'not-a-token' },
+]
+
 export const ADMIN_TEST_CALL_URL: string = `${ADMIN_TEST_API}${ADMIN_API_PATHS.SESSION}`
 
 export const ADMIN_TEST_SEARCH: string = '?range=week&q=a%20b&tags=x,y'

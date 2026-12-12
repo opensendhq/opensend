@@ -39,6 +39,16 @@ export const EMAIL_FRAME_SANDBOX: string = 'allow-same-origin'
 export const EMAIL_FRAME_POLICY: string =
   "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; form-action 'none'; base-uri 'none'"
 
+export const EMAIL_FRAME_IMAGE_SOURCES: string = 'img-src data:'
+
+export const EMAIL_FRAME_CID: RegExp = /^cid:/i
+
+export const EMAIL_FRAME_IMAGE_ATTRIBUTES: string[] = ['src', 'background']
+
+export const EMAIL_FRAME_IMAGE_PROTOCOLS: string[] = ['https:', 'http:']
+
+export const EMAIL_FRAME_SOURCE_UNSAFE: RegExp = /[\s;,'"]/
+
 export const EMAIL_FRAME_DROPPED_TAGS: string =
   'script,iframe,frame,frameset,object,embed,applet,base,link,meta,portal'
 

@@ -8,6 +8,7 @@ export interface AdminUserTabs {
   PROFILE: 'profile'
   SESSIONS: 'sessions'
   VISITS: 'visits'
+  ACTIVITY: 'activity'
 }
 
 export interface AdminWorkspaceTabs {
@@ -16,6 +17,7 @@ export interface AdminWorkspaceTabs {
   EMAILS: 'emails'
   DOMAINS: 'domains'
   SENDING: 'sending'
+  BILLING: 'billing'
   SETTINGS: 'settings'
 }
 

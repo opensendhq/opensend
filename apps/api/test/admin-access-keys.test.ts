@@ -44,7 +44,7 @@ const shortPair = (await crypto.subtle.generateKey(
 const SHORT_KEY: JWK = { ...(await exportJWK(shortPair.publicKey)), kid: TEAM_KID }
 
 const sign = async (key: KeyLike, kid: string): Promise<string> =>
-  new SignJWT({ type: ADMIN_ACCESS_APPLICATION.TOKEN_TYPE })
+  new SignJWT({ type: ADMIN_ACCESS_APPLICATION.TOKEN_TYPE, email: 'admin@example.test' })
     .setProtectedHeader({ alg: ALG, kid })
     .setIssuer(ADMIN_ACCESS_APPLICATION.TEAM_URL)
     .setAudience([ADMIN_ACCESS_APPLICATION.AUDIENCE])

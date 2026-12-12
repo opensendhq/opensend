@@ -220,7 +220,7 @@ export const DOCS_PAGE_AUTHENTICATION: DocsPage = {
           '`viewer`: reads everything and changes nothing.',
         ),
         docsNote(
-          'A few methods answer a signed-in person only, and refuse every key: making another workspace and closing one, changing your own name and picture, the settings of a server of your own, the two-factor rule of a workspace, and the kept chats of the assistant. Their pages in the reference say so.',
+          'A few methods answer a signed-in person only, and refuse every key: making another workspace and closing one, changing your own name, picture and sign-in address, deleting your account, the settings of a server of your own, the two-factor rule of a workspace, and the kept chats of the assistant. Their pages in the reference say so.',
         ),
         docsText(
           `People join by invitation, and teammates come with a paid plan. The free plan is for you alone: its Team tab shows ${DASHBOARD_TEAM_SEE_PLANS} where ${DASHBOARD_TEAM_INVITE} would be. Choose a step to see its screen.`,
@@ -258,6 +258,9 @@ export const DOCS_PAGE_AUTHENTICATION: DocsPage = {
       blocks: [
         docsText(
           `A person can add an authenticator app to their sign-in on their profile page, with ${DASHBOARD_BACKUP_CODE_COUNT} backup codes for the day the phone is gone. The owner of a workspace can require it from everyone in it, under Settings, Security.`,
+        ),
+        docsText(
+          'Lost the phone and the backup codes too? Write to us from the contact page. Once we know it is you, we turn two-factor authentication off for your account, and you get an email saying so.',
         ),
         docsText(
           'API keys are not people, so the rule never stops a key: a program keeps working when its workspace starts to require two-factor authentication. Keep keys on servers, and revoke one the moment it may have leaked.',

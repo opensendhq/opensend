@@ -254,8 +254,6 @@ export const DASHBOARD_RESEND_PAGING_MESSAGE: string =
 
 export const DASHBOARD_RESEND_ATTACHMENT_OBJECT: string = 'attachment'
 
-export const DASHBOARD_RESEND_NO_ATTACHMENT: string = 'There is no attachment with that id.'
-
 export const dashboardResendUnsupported = (field: string): string =>
   `${field} is not supported here yet. Leave it out.`
 

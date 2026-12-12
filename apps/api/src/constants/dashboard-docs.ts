@@ -171,6 +171,7 @@ export const DASHBOARD_DOCS_RESOURCE_ORDER: DashboardNamespace[] = [
 export const DASHBOARD_DOCS_SCOPE_DETAILS: Record<DashboardScope, string> = {
   [DASHBOARD_SCOPES.EMAILS_SEND]: 'Send an email or a batch, and move or cancel a scheduled email.',
   [DASHBOARD_SCOPES.EMAILS_READ]: 'Read sent emails, and received emails with their files.',
+  [DASHBOARD_SCOPES.EMAILS_WRITE]: 'Delete received emails and their files.',
   [DASHBOARD_SCOPES.BROADCASTS_READ]: 'Read broadcasts.',
   [DASHBOARD_SCOPES.BROADCASTS_WRITE]: 'Write, send and delete broadcasts.',
   [DASHBOARD_SCOPES.AUDIENCES_READ]: 'Read audiences and their contacts.',
@@ -238,7 +239,7 @@ export const DASHBOARD_DOCS_EVENT_DETAILS: Record<DashboardWebhookEvent, string>
   [DASHBOARD_WEBHOOK_EVENTS.EMAIL_FAILED]:
     'The email could not be sent at all. `detail` says why.',
   [DASHBOARD_WEBHOOK_EVENTS.EMAIL_RECEIVED]:
-    'An email arrived on one of your domains. `data.id` is the id of the received email, and `data.attachments` lists its files by id, name, type and size.',
+    'An email arrived on one of your domains. `data.id` is the id of the received email, and `data.attachments` lists its files by id, name, type and size, with the content id and the disposition of each when its HTML shows one in place.',
   [DASHBOARD_WEBHOOK_EVENTS.EMAIL_SCHEDULED]:
     'An email was scheduled, or moved to a new time. `detail` is the time it is due.',
   [DASHBOARD_WEBHOOK_EVENTS.EMAIL_CANCELED]: 'A scheduled email was canceled before it was sent.',

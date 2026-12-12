@@ -1,6 +1,6 @@
 import type { ParseArgsOptionsConfig } from 'node:util'
 
-import type { GitRuleArguments, GitRuleModes } from '@/git-rules/types'
+import type { GitDocsCase, GitRuleArguments, GitRuleModes } from '@/git-rules/types'
 
 export const GIT_RULE_MODES: GitRuleModes = {
   COMMIT_MSG: 'commit-msg',
@@ -44,7 +44,34 @@ export const GIT_RULE_ARGUMENTS: GitRuleArguments = {
   NEW_COMMITS: ['log', '--no-merges', '--format=%h %s'],
   NEW_COMMIT_BODIES: ['log', '--no-merges', '--format=%h%x00%B%x1e'],
   NOT_ON_REMOTE: ['--not', '--remotes'],
+  STAGED_FILES: ['diff', '--cached', '--name-only', '--diff-filter=ACMRD'],
+  COMMIT_FILES: ['diff-tree', '--no-commit-id', '--name-only', '-r', '--root'],
 }
+
+export const GIT_CODE_FILE: RegExp =
+  /(\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|sql|py|rb|go|gemspec|rake)|(^|\/)Rakefile)$/
+
+export const GIT_NOT_CODE: RegExp =
+  /(^|\/)(test|tests|testing|testdata|__tests__)\/|\.(test|spec)\.[a-z]+$|_test\.go$|\.generated\.|\/paraglide\/|\.d\.ts$/
+
+export const GIT_DOCS_FILES: RegExp[] = [
+  /^docs\//,
+  /^(AGENTS|CLAUDE)\.md$/,
+  /(^|\/)README\.md$/,
+  /^packages\/app\/constants\/(docs-pages|site-changelog)-[^/]+\.ts$/,
+  /^packages\/app\/constants\/site-(privacy|terms)\.ts$/,
+]
+
+export const GIT_DOCS_TRAILER: RegExp = /^docs:(\s+\S+){3,}\s*$/im
+
+export const GIT_DOCS_SHOWN: number = 8
+
+export const GIT_DOCS_REFUSAL: string[] = [
+  'This commit changes code and no documentation.',
+  'Every change is documented in the commit that makes it (AGENTS.md, rule 16): the page of docs/ for the part it touches, the public docs pages and the changelog when a customer sees it, and the privacy policy or the terms when what is kept, shared or promised changes.',
+  'Add that documentation, or, when no page says anything this change makes untrue, say why in a line of the message:',
+  '  Docs: none, <the reason in a few words>',
+]
 
 export const GIT_RECORD_SEPARATOR: string = '\x1e'
 
@@ -132,4 +159,32 @@ export const GIT_RULES_TEST_PEOPLE_MESSAGES: string[] = [
   'fix: keep the subject\n\nCo-Authored-By: Ada Lovelace <ada@example.com>\n',
   'feat: talk to the Claude API\n\nThe assistant calls the model.\n',
   '# Co-Authored-By: Claude <noreply@anthropic.com>\nfix: a template comment is not part of the message\n',
+]
+
+export const GIT_RULES_TEST_UNDOCUMENTED: GitDocsCase[] = [
+  { files: ['apps/api/src/lib/dashboard/visits.ts'], message: 'feat: keep more of a visit\n' },
+  {
+    files: ['apps/api/src/lib/dashboard/visits.ts', 'apps/api/test/dashboard-visits.test.ts'],
+    message: 'fix: a visit\n\nDocs: none\n',
+  },
+  { files: ['packages/app/lib/activity-tracker.ts', 'packages/messages/messages/en.json'], message: 'feat: track\n' },
+  { files: ['scripts/git-rules/rules.ts'], message: 'feat: a rule\n\n# Docs: none, it is a comment line here\n' },
+  { files: ['sdks/go/client.go'], message: 'feat(go): a client\n' },
+  { files: ['sdks/ruby/opensend.gemspec', 'sdks/ruby/Rakefile'], message: 'build(ruby): a gem\n' },
+]
+
+export const GIT_RULES_TEST_DOCUMENTED: GitDocsCase[] = [
+  { files: ['apps/api/src/lib/dashboard/visits.ts', 'docs/dashboard.md'], message: 'feat: keep more of a visit\n' },
+  { files: ['apps/admin/components/admin-activity.tsx', 'docs/admin.md'], message: 'feat(admin): an activity page\n' },
+  { files: ['packages/app/constants/docs-pages-guides.ts'], message: 'docs: a guide\n' },
+  { files: ['apps/api/src/lib/dashboard/visits.ts', 'AGENTS.md'], message: 'feat: a rule\n' },
+  {
+    files: ['apps/api/src/lib/dashboard/visits.ts'],
+    message: 'fix: a typo in a log line\n\nDocs: none, only a log line changed\n',
+  },
+  { files: ['apps/api/test/dashboard-visits.test.ts', 'apps/api/src/testing/admin-world.ts'], message: 'test: more\n' },
+  { files: ['sdks/go/client_test.go', 'sdks/go/testdata/e2e/main.go', 'sdks/go/go.mod'], message: 'test(go): more\n' },
+  { files: ['packages/messages/messages/en.json', 'apps/web/public/share/docs.png'], message: 'fix: copy\n' },
+  { files: ['apps/api/src/lib/dashboard/visits.ts'], message: 'Revert "feat: keep more of a visit"\n' },
+  { files: [], message: 'chore: an empty commit\n' },
 ]

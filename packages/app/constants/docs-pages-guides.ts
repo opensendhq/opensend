@@ -413,6 +413,13 @@ export const DOCS_PAGE_RECEIVING: DocsPage = {
             scene: DOCS_SCENES.RECEIVED_EMAIL,
             mark: DOCS_SCENE_MARKS.RECEIVED_FILES,
           },
+          {
+            id: 'delete',
+            title: 'Delete it',
+            text: 'Press the bin beside a file to delete that file, or Delete email at the foot of the page to delete the email with its files. Both ask first.',
+            scene: DOCS_SCENES.RECEIVED_EMAIL,
+            mark: DOCS_SCENE_MARKS.RECEIVED_DELETE,
+          },
         ),
       ],
     },
@@ -447,21 +454,57 @@ export const DOCS_PAGE_RECEIVING: DocsPage = {
       title: 'Download its files',
       blocks: [
         docsText(
-          `The files of a received email are kept with it: up to ${DASHBOARD_INBOUND_FILES_MAX} files and ${DASHBOARD_INBOUND_FILE_MAX_MEGABYTES} MB for one message. Each entry of \`files\` has an \`id\` and a \`state\`.`,
+          `The files of a received email are kept with it: up to ${DASHBOARD_INBOUND_FILES_MAX} files and ${DASHBOARD_INBOUND_FILE_MAX_MEGABYTES} MB for one message. Each entry of \`files\` has an \`id\`, a \`state\` and, when it is not kept, a \`reason\` in words.`,
         ),
         docsList(
           '`stored`: the file is kept and can be downloaded.',
           `\`pending\`: it is still being copied. A first try is made while the email is taken in, for files of up to ${DASHBOARD_INBOUND_FIRST_MEGABYTES} MB together, so a small file is usually stored by the time your endpoint hears of the email. The rest follows within minutes.`,
           `\`too_large\`: it is over ${DASHBOARD_INBOUND_FILE_MAX_MEGABYTES} MB, or takes the files of its message past that. It is listed with its name and size.`,
-          '`not_kept`: it could not be copied in time, or the email arrived before files were kept.',
+          '`not_kept`: it could not be copied in time, the storage of the plan was full, or the email arrived before files were kept.',
+          '`removed`: it was deleted. It stays in the list, so the email still says what arrived.',
+        ),
+        docsText(
+          'Kept files count toward the storage of your plan, which Settings, Usage shows. Once it is full a new file is not kept, and nothing already kept is deleted.',
         ),
         docsText('Ask for the files of one email. Each stored file comes with a link.'),
-        docsExample('inbound.inspect'),
-        docsAnswer('inbound.inspect'),
+        docsExample('inbound.attachments'),
+        docsAnswer('inbound.attachments'),
         docsList(
           `\`downloadUrl\` answers the file itself and needs no key, so your code can hand it on. It works for ${DASHBOARD_INBOUND_DOWNLOAD_MINUTES} minutes, until \`expiresAt\`. Ask again for a new one.`,
-          'Give `attachment` with the id of one file to get that file alone.',
           'A file is answered as a download, whatever its type. A `pending` file has no link yet: ask again a moment later.',
+        ),
+        docsText('Or ask for one file by its id.'),
+        docsExample('inbound.attachment'),
+      ],
+    },
+    {
+      id: 'pictures',
+      title: 'Pictures inside the message',
+      blocks: [
+        docsText(
+          'The HTML of a message can show one of its own files in place, naming it as `cid:` and the content id of the file. When it does, the content ids are read from the message itself: each file has its `contentId` and its `disposition`, `inline` for a picture to show and `attachment` for a file to download.',
+        ),
+        docsList(
+          '`inlineUrl` answers a stored PNG, JPEG, GIF or WebP file as an image to show, for as long as `downloadUrl` works. Any other file has none.',
+          'To draw the message, put the `inlineUrl` of each file in place of `cid:` and its `contentId`.',
+          'The page of a received email in the dashboard does that, inside its locked frame, which loads those links and nothing else.',
+        ),
+      ],
+    },
+    {
+      id: 'delete',
+      title: 'Delete a file or the email',
+      blocks: [
+        docsText(
+          'Nothing deletes received mail by itself. Delete files of an email by their ids, and keep the email:',
+        ),
+        docsExample('inbound.update'),
+        docsText('Or delete the email with every file it kept:'),
+        docsExample('inbound.remove'),
+        docsList(
+          'Both need the scope `emails:write`, which a key with full access has. A test key and a sending key cannot.',
+          'A deleted file is gone for good, and the storage it took is free again. Its entry stays, with the state `removed`.',
+          'A deleted email still counts toward the received emails of its month.',
         ),
       ],
     },

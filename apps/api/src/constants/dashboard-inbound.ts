@@ -2,15 +2,54 @@ import { DASHBOARD_USER_AGENT_HEADER } from '#api/constants/dashboard'
 import { DASHBOARD_ID_PREFIXES } from '#api/constants/dashboard-sets'
 import { MIB } from '#api/constants/images'
 import type {
+  DashboardInboundDispositions,
   DashboardInboundFaults,
+  DashboardInboundFileCauses,
   DashboardInboundFileStates,
+  DashboardInboundRawOutcomes,
 } from '#api/types/interfaces/dashboard-inbound'
+import type { DashboardInboundFileCause } from '#api/types/types/dashboard-inbound'
 
 export const DASHBOARD_INBOUND_FILE_STATES: DashboardInboundFileStates = {
   PENDING: 'pending',
   STORED: 'stored',
   TOO_LARGE: 'too_large',
   NOT_KEPT: 'not_kept',
+  REMOVED: 'removed',
+}
+
+export const DASHBOARD_INBOUND_FILE_CAUSES: DashboardInboundFileCauses = {
+  STORAGE_FULL: 'storage_full',
+  EXPIRED: 'expired',
+  OFF: 'off',
+  ADDRESS: 'address',
+  BEFORE: 'before',
+}
+
+export const DASHBOARD_INBOUND_FILE_REASONS: Record<DashboardInboundFileCause, string> = {
+  [DASHBOARD_INBOUND_FILE_CAUSES.STORAGE_FULL]:
+    'The storage of the workspace was full, so it was not kept.',
+  [DASHBOARD_INBOUND_FILE_CAUSES.EXPIRED]: 'Its link ran out before it could be copied.',
+  [DASHBOARD_INBOUND_FILE_CAUSES.OFF]: 'File storage is not connected on this installation.',
+  [DASHBOARD_INBOUND_FILE_CAUSES.ADDRESS]: 'Its link was not a public https address.',
+  [DASHBOARD_INBOUND_FILE_CAUSES.BEFORE]: 'It arrived before files were kept.',
+}
+
+export const DASHBOARD_INBOUND_NOT_KEPT_REASON: string = 'It could not be copied.'
+
+export const DASHBOARD_INBOUND_REMOVED_REASON: string = 'It was deleted.'
+
+export const DASHBOARD_INBOUND_DISPOSITIONS: DashboardInboundDispositions = {
+  INLINE: 'inline',
+  ATTACHMENT: 'attachment',
+}
+
+export const DASHBOARD_INBOUND_RAW_OUTCOMES: DashboardInboundRawOutcomes = {
+  READ: 'read',
+  MISMATCH: 'mismatch',
+  FAILED: 'failed',
+  SKIPPED: 'skipped',
+  GONE: 'gone',
 }
 
 export const DASHBOARD_INBOUND_FAULTS: DashboardInboundFaults = {
@@ -41,6 +80,14 @@ export const DASHBOARD_INBOUND_FILE_MAX_MEGABYTES: number = 25
 export const DASHBOARD_INBOUND_FILE_MAX_BYTES: number = DASHBOARD_INBOUND_FILE_MAX_MEGABYTES * MIB
 
 export const DASHBOARD_INBOUND_FILES_MAX_BYTES: number = DASHBOARD_INBOUND_FILE_MAX_BYTES
+
+export const DASHBOARD_INBOUND_TOO_LARGE_REASON: string = `It is larger than ${DASHBOARD_INBOUND_FILE_MAX_MEGABYTES} MB, or takes the files of its message past that.`
+
+export const DASHBOARD_INBOUND_RAW_MAX_MEGABYTES: number = 32
+
+export const DASHBOARD_INBOUND_RAW_MAX_BYTES: number = DASHBOARD_INBOUND_RAW_MAX_MEGABYTES * MIB
+
+export const DASHBOARD_INBOUND_CID: RegExp = /cid:/i
 
 export const DASHBOARD_INBOUND_FIRST_MEGABYTES: number = 5
 
@@ -78,6 +125,8 @@ export const DASHBOARD_INBOUND_DOWNLOAD_TTL_MS: number = 3_600_000
 
 export const DASHBOARD_INBOUND_TOKEN_PURPOSE: string = 'inbound-file:'
 
+export const DASHBOARD_INBOUND_INLINE_PURPOSE: string = 'inbound-inline:'
+
 export const DASHBOARD_INBOUND_TOKEN_SEPARATOR: string = '.'
 
 export const DASHBOARD_INBOUND_TOKEN_PARTS: number = 5
@@ -87,6 +136,10 @@ export const DASHBOARD_INBOUND_TOKEN_TIME: RegExp = /^\d{1,16}$/
 export const DASHBOARD_INBOUND_GONE_STATUS: number = 410
 
 export const DASHBOARD_INBOUND_MISSING_STATUS: number = 404
+
+export const DASHBOARD_INBOUND_KIND_STATUS: number = 415
+
+export const DASHBOARD_INBOUND_SNIFF_BYTES: number = 16
 
 export const DASHBOARD_CONTENT_DISPOSITION_HEADER: string = 'content-disposition'
 
@@ -123,10 +176,14 @@ export const DASHBOARD_INBOUND_NAME_RESERVED: RegExp = /['()*]/g
 
 export const DASHBOARD_INBOUND_PERCENT: string = '%'
 
-export const dashboardInboundDisposition = (plain: string, wide: string | null): string =>
+export const dashboardInboundDisposition = (
+  kind: string,
+  plain: string,
+  wide: string | null,
+): string =>
   wide === null
-    ? `attachment; filename="${plain}"`
-    : `attachment; filename="${plain}"; filename*=UTF-8''${wide}`
+    ? `${kind}; filename="${plain}"`
+    : `${kind}; filename="${plain}"; filename*=UTF-8''${wide}`
 
 export const DASHBOARD_INBOUND_USER_AGENT: string = 'file-copy/1'
 

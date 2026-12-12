@@ -97,6 +97,9 @@ export const DASHBOARD_COLLECTIONS: DashboardCollections = {
   WORKSPACE_ORDERS: 'workspace_orders',
   NOTICES: 'notices',
   VISITS: 'visits',
+  ACTIVITY: 'activity',
+  STORED_FILES: 'stored_files',
+  STORAGE_MEASURES: 'storage_measures',
 }
 
 export const DASHBOARD_MODES: DashboardModes = {
@@ -340,6 +343,7 @@ export const DASHBOARD_MEMBER_STATUSES: DashboardMemberStatuses = {
 export const DASHBOARD_SCOPES: DashboardScopes = {
   EMAILS_SEND: 'emails:send',
   EMAILS_READ: 'emails:read',
+  EMAILS_WRITE: 'emails:write',
   BROADCASTS_READ: 'broadcasts:read',
   BROADCASTS_WRITE: 'broadcasts:write',
   AUDIENCES_READ: 'audiences:read',
@@ -445,6 +449,7 @@ export const DASHBOARD_OBJECTS: DashboardObjects = {
   IMAGE: 'image',
   SERVER: 'server',
   STATISTICS: 'statistics',
+  ATTACHMENT: 'attachment',
 }
 
 export const DASHBOARD_ID_PREFIXES: DashboardIdPrefixes = {
@@ -473,6 +478,7 @@ export const DASHBOARD_ID_PREFIXES: DashboardIdPrefixes = {
   IMAGE: 'img',
   OAUTH_GRANT: 'grant',
   VISIT: 'vis',
+  ACTIVITY: 'act',
 }
 
 export const DASHBOARD_NAMESPACES: DashboardNamespaces = {
@@ -545,6 +551,8 @@ export const DASHBOARD_CALLS: DashboardCalls = {
   LEAVE: 'leave',
   ADD: 'add',
   UPLOAD: 'upload',
+  ATTACHMENTS: 'attachments',
+  ATTACHMENT: 'attachment',
 }
 
 export const DASHBOARD_LOG_OUTCOMES: DashboardLogOutcomes = {
@@ -666,6 +674,7 @@ export const DASHBOARD_REFUSALS: DashboardRefusals = {
   IMAGE_LARGE: 'image_large',
   IMAGE_KIND: 'image_kind',
   IMAGE_SVG: 'image_svg',
+  STORAGE_FULL: 'storage_full',
   SUPPORT_OFF: 'support_off',
   SUPPORT_REFUSED: 'support_refused',
   SUPPORT_BUSY: 'support_busy',

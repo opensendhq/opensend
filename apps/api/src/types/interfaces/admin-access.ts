@@ -35,6 +35,7 @@ export interface AdminAccessKeySetState {
 export interface AdminAccessClaims extends JWTPayload {
   type?: string
   email?: string
+  common_name?: string
   identity_nonce?: string
   country?: string
 }

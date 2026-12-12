@@ -1,12 +1,9 @@
+import { HOMEPAGE_DELIVERY_STATES, HOMEPAGE_DOOR_ORDER } from '@/constants/homepage'
 import {
-  HOMEPAGE_DELIVERY_STATES,
   HOMEPAGE_DOOR_ENTRIES,
-  HOMEPAGE_DOOR_ORDER,
-} from '@/constants/homepage'
-import {
+  HOMEPAGE_SEND_KINDS,
   HOMEPAGE_SEND_KIND_ENTRIES,
   HOMEPAGE_SEND_KIND_ORDER,
-  HOMEPAGE_SEND_KINDS,
 } from '@/constants/homepage-send'
 import { designSystemApiSections } from '@/lib/design-system-api'
 import type {

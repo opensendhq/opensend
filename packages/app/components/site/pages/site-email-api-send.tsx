@@ -1,6 +1,7 @@
 import { HomepageSendCode } from '@/components/homepage/homepage-send-code'
 import { HomepageSendDelivery } from '@/components/homepage/homepage-send-delivery'
-import { HOMEPAGE_DOOR_ENTRIES, HOMEPAGE_DOORS } from '@/constants/homepage'
+import { HOMEPAGE_DOORS } from '@/constants/homepage'
+import { HOMEPAGE_DOOR_ENTRIES } from '@/constants/homepage-send'
 import { homepageDoorSample } from '@/lib/homepage-doors'
 import { useInView } from 'motion/react'
 import { useRef, useState } from 'react'

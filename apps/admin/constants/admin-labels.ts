@@ -28,6 +28,11 @@ import {
   DASHBOARD_VISIT_SURFACES,
   DASHBOARD_VISIT_SYSTEMS,
 } from '@repo/api/constants/dashboard-visits'
+import {
+  DASHBOARD_ACTIVITY_KINDS,
+  DASHBOARD_ACTIVITY_OUTCOMES,
+  DASHBOARD_ACTIVITY_WAYS,
+} from '@repo/api/constants/dashboard-activity'
 import { m } from '@repo/messages/paraglide/messages'
 
 export const ADMIN_METHOD_LABELS: AdminLabels = {
@@ -270,4 +275,75 @@ export const ADMIN_SESSION_LIVE_LOOK: AdminLook = {
 export const ADMIN_SESSION_ENDED_LOOK: AdminLook = {
   label: () => m['admin.user.sessionEnded'](),
   badge: 'neutral',
+}
+
+export const ADMIN_ACTIVITY_KIND_LABELS: AdminLabels = {
+  [DASHBOARD_ACTIVITY_KINDS.PAGE]: () => m['admin.activity.kindPage'](),
+  [DASHBOARD_ACTIVITY_KINDS.QUERY]: () => m['admin.activity.kindQuery'](),
+  [DASHBOARD_ACTIVITY_KINDS.CLICK]: () => m['admin.activity.kindClick'](),
+  [DASHBOARD_ACTIVITY_KINDS.SUBMIT]: () => m['admin.activity.kindSubmit'](),
+  [DASHBOARD_ACTIVITY_KINDS.ACTION]: () => m['admin.activity.kindAction'](),
+}
+
+export const ADMIN_ACTIVITY_WAY_LABELS: AdminLabels = {
+  [DASHBOARD_ACTIVITY_WAYS.DASHBOARD]: () => m['admin.activity.viaDashboard'](),
+  [DASHBOARD_ACTIVITY_WAYS.API]: () => m['admin.activity.viaApi'](),
+  [DASHBOARD_ACTIVITY_WAYS.MCP]: () => m['admin.activity.viaMcp'](),
+}
+
+export const ADMIN_ACTIVITY_OUTCOME_LOOKS: Record<string, AdminLook> = {
+  [DASHBOARD_ACTIVITY_OUTCOMES.DONE]: {
+    label: () => m['admin.activity.outcomeDone'](),
+    badge: 'success',
+  },
+  [DASHBOARD_ACTIVITY_OUTCOMES.REFUSED]: {
+    label: () => m['admin.activity.outcomeRefused'](),
+    badge: 'warning',
+  },
+  [DASHBOARD_ACTIVITY_OUTCOMES.FAILED]: {
+    label: () => m['admin.activity.outcomeFailed'](),
+    badge: 'danger',
+  },
+}
+
+export const ADMIN_ORDER_STATUS_LOOKS: Record<string, AdminLook> = {
+  paid: { label: () => m['admin.billing.orderPaid'](), badge: 'success' },
+  pending: { label: () => m['admin.billing.orderPending'](), badge: 'warning' },
+  refunded: { label: () => m['admin.billing.orderRefunded'](), badge: 'neutral' },
+  partially_refunded: { label: () => m['admin.billing.orderPartlyRefunded'](), badge: 'info' },
+}
+
+export const ADMIN_SUBSCRIPTION_STATUS_LOOKS: Record<string, AdminLook> = {
+  active: { label: () => m['admin.billing.subscriptionActive'](), badge: 'success' },
+  trialing: { label: () => m['admin.billing.subscriptionTrialing'](), badge: 'info' },
+  past_due: { label: () => m['admin.billing.subscriptionPastDue'](), badge: 'warning' },
+  unpaid: { label: () => m['admin.billing.subscriptionUnpaid'](), badge: 'danger' },
+  incomplete: { label: () => m['admin.billing.subscriptionIncomplete'](), badge: 'warning' },
+  incomplete_expired: {
+    label: () => m['admin.billing.subscriptionExpired'](),
+    badge: 'neutral',
+  },
+  canceled: { label: () => m['admin.billing.subscriptionCanceled'](), badge: 'neutral' },
+}
+
+export const ADMIN_BILLING_REASON_LABELS: AdminLabels = {
+  purchase: () => m['admin.billing.reasonPurchase'](),
+  subscription_create: () => m['admin.billing.reasonCreate'](),
+  subscription_cycle: () => m['admin.billing.reasonCycle'](),
+  subscription_update: () => m['admin.billing.reasonUpdate'](),
+}
+
+export const ADMIN_INTERVAL_LABELS: AdminLabels = {
+  [DASHBOARD_BILLING_INTERVALS.MONTH]: () => m['admin.billing.perMonth'](),
+  [DASHBOARD_BILLING_INTERVALS.YEAR]: () => m['admin.billing.perYear'](),
+}
+
+export const ADMIN_REPORTED_LOOK: AdminLook = {
+  label: () => m['admin.billing.reported'](),
+  badge: 'success',
+}
+
+export const ADMIN_WAITING_LOOK: AdminLook = {
+  label: () => m['admin.billing.waiting'](),
+  badge: 'warning',
 }

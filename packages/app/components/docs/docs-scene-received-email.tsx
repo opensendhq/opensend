@@ -5,8 +5,12 @@ import { DocsSceneWindow } from '@/components/docs/docs-scene-window'
 import { DocsWalkthroughMark } from '@/components/docs/docs-walkthrough-mark'
 import { DASHBOARD_PAGE_STACK_CLASS } from '@/constants/dashboard-live'
 import {
+  DASHBOARD_RECEIVED_DANGER_TITLE,
   DASHBOARD_RECEIVED_EMAIL_DESCRIPTION,
   DASHBOARD_RECEIVED_EMAIL_EYEBROW,
+  DASHBOARD_RECEIVED_REMOVE_ACTION,
+  DASHBOARD_RECEIVED_REMOVE_HINT,
+  DASHBOARD_RECEIVED_REMOVE_LABEL,
 } from '@/constants/dashboard-mail-copy'
 import { DOCS_SCENE_RECEIVED_FACTS } from '@/constants/docs-scene-samples'
 import {
@@ -22,6 +26,10 @@ import {
   SITE_INBOUND_FILE_COLUMNS,
 } from '@/constants/site-inbound'
 import type { DocsSceneReceivedEmailProps } from '@/types/types/docs'
+import { Trash } from '@phosphor-icons/react'
+import { Button } from '@repo/ui/components/button'
+import { SettingsRow } from '@repo/ui/components/settings/settings-row'
+import { SettingsSection } from '@repo/ui/components/settings/settings-section'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
 
 export function DocsSceneReceivedEmail({ scene, mark, step }: DocsSceneReceivedEmailProps) {
@@ -56,6 +64,7 @@ export function DocsSceneReceivedEmail({ scene, mark, step }: DocsSceneReceivedE
               loading={false}
               asking={null}
               onDownload={() => undefined}
+              onRemove={() => undefined}
               columns={SITE_INBOUND_FILE_COLUMNS}
             />
           </DocsWalkthroughMark>
@@ -65,6 +74,20 @@ export function DocsSceneReceivedEmail({ scene, mark, step }: DocsSceneReceivedE
             text=""
             source={undefined}
           />
+          <SettingsSection title={DASHBOARD_RECEIVED_DANGER_TITLE} className="mb-0">
+            <SettingsRow
+              label={DASHBOARD_RECEIVED_REMOVE_LABEL}
+              hint={DASHBOARD_RECEIVED_REMOVE_HINT}
+              action={
+                <DocsWalkthroughMark id={DOCS_SCENE_MARKS.RECEIVED_DELETE} mark={mark} step={step}>
+                  <Button type="button" size="sm" variant="destructiveOutline">
+                    <Trash />
+                    {DASHBOARD_RECEIVED_REMOVE_ACTION}
+                  </Button>
+                </DocsWalkthroughMark>
+              }
+            />
+          </SettingsSection>
         </div>
       </ShellPage>
     </DocsSceneWindow>

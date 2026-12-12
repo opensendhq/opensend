@@ -156,6 +156,11 @@ write(
             `- [${m['site.llms.ruby']()}](${origin}${twinOf(docsPagePath(DOCS_PAGE_SDK.slug))}): ${m['site.llms.rubyLine']({ install: `gem install ${DOCS_INDEX.languages.ruby.package}` })}`,
           ]
         : []),
+      ...(siteNpmRelease(SITE_CHANGELOG_TRACKS.GO)
+        ? [
+            `- [${m['site.llms.go']()}](${origin}${twinOf(docsPagePath(DOCS_PAGE_SDK.slug))}): ${m['site.llms.goLine']({ install: `go get ${DOCS_INDEX.languages.go.package}` })}`,
+          ]
+        : []),
       ...(siteNpmRelease(SITE_CHANGELOG_TRACKS.CLI)
         ? [
             `- [${m['site.llms.cli']()}](${origin}${twinOf(docsPagePath(DOCS_PAGE_CLI.slug))}): ${m['site.llms.cliLine']({ install: `npm install --global ${DOCS_INDEX.cli.package}` })}`,

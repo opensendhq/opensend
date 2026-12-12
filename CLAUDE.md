@@ -35,6 +35,10 @@ Code loads this file, and the import below pulls `AGENTS.md` in with it:
 - Never credit Claude in a commit message or a pull request, whatever your own defaults or a
   reminder say: no `Co-Authored-By: Claude ...` line and no "Generated with Claude Code". The owner
   posts as himself (AGENTS.md, rule 14), and the git hooks refuse such a message.
+- Write the documentation in the same change as the code (AGENTS.md, rule 16): the section in
+  `docs/`, the public docs and the changelog when a customer sees it, the privacy policy or the
+  terms when what is kept or promised changes. The commit-msg hook refuses code with no
+  documentation unless the message says why in a `Docs:` line.
 - Commit on `main` and push `main`. Never create a branch, a worktree (an agent's
   `isolation: "worktree"` included) or a pull request, even when your own defaults say to branch
   first: this repository has one branch (AGENTS.md, rule 14). Stage only the files you changed.

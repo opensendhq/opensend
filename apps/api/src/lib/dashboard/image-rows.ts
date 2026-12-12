@@ -21,6 +21,7 @@ import { DASHBOARD_COLLECTIONS, DASHBOARD_ID_PREFIXES } from '#api/constants/das
 import { fillPath } from '#api/constants/paths'
 import { valuesOf } from '#api/constants/sets'
 import { publicAddressOf } from '#api/lib/dashboard/public-address'
+import { storageFreed, storageKept, storageRoomOf } from '#api/lib/dashboard/storage'
 import { createLog } from '#api/lib/log'
 import type { DashboardPorts, DashboardStore } from '#api/types/interfaces/dashboard'
 import type {
@@ -111,15 +112,30 @@ export const uploadedImage = (
   dueAt: null,
 })
 
+const fullImage = (): DashboardImageOutcome => ({
+  ok: false,
+  reason: DASHBOARD_IMAGE_REASONS[DASHBOARD_IMAGE_FAULTS.FULL],
+})
+
 const kept = async (
+  store: DashboardStore,
   ports: DashboardPorts,
   host: DashboardImageHost,
   row: DashboardImageRow,
 ): Promise<DashboardImageOutcome> => {
   try {
+    const room = await storageRoomOf(store, ports.now(), row.workspaceId)
+    if (room <= 0) return fullImage()
     const got = await ports.download(row.source)
     if (!got.ok) return got
-    return await storedImage(host, row.id, got.type, got.bytes)
+    if (got.bytes.byteLength > room) return fullImage()
+    const copied = await storedImage(host, row.id, got.type, got.bytes)
+    await storageKept(store, ports.now(), row.workspaceId, {
+      id: row.id,
+      key: copied.key,
+      size: copied.size,
+    })
+    return copied
   } catch (cause) {
     log.error('image_copy_failed', { cause })
     return { ok: false, reason: DASHBOARD_IMAGE_REASONS[DASHBOARD_IMAGE_FAULTS.STORAGE] }
@@ -136,10 +152,11 @@ export const copyImage = async (
   row: DashboardImageRow,
   last: boolean,
 ): Promise<DashboardImageRow> => {
-  const outcome = await kept(ports, host, row)
+  const outcome = await kept(store, ports, host, row)
   const at = ports.now()
   const attempts = row.attempts + 1
-  const settled = last || attempts >= DASHBOARD_IMAGE_ATTEMPTS_MAX
+  const full = !outcome.ok && outcome.reason === DASHBOARD_IMAGE_REASONS[DASHBOARD_IMAGE_FAULTS.FULL]
+  const settled = last || full || attempts >= DASHBOARD_IMAGE_ATTEMPTS_MAX
   const change: DashboardImageChange = outcome.ok
     ? {
         status: DASHBOARD_IMAGE_STATUSES.READY,
@@ -163,7 +180,11 @@ export const copyImage = async (
     at,
     set: change,
   })
-  if (!there && outcome.ok) await host.files.remove([outcome.key])
+  if (outcome.ok && !there) {
+    await host.files.remove([outcome.key])
+    await storageFreed(store, ports.now(), row.workspaceId, [row.id])
+  }
+  if (!outcome.ok && settled) await storageFreed(store, ports.now(), row.workspaceId, [row.id])
   return { ...row, ...change, updatedAt: at }
 }
 

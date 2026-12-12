@@ -1,6 +1,6 @@
 import { docsPagePath } from '@/constants/docs-nav'
 import { DOCS_HOSTING_SMTP_SECTION, DOCS_PAGE_HOSTING } from '@/constants/docs-pages-hosting'
-import { HOMEPAGE_DOOR_STEPS } from '@/constants/homepage'
+import { HOMEPAGE_DOOR_STEPS } from '@/constants/homepage-send'
 import type { HomepageFact } from '@/types/interfaces/homepage'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { DASHBOARD_SMTP_PORT } from '@repo/api/constants/dashboard-smtp'

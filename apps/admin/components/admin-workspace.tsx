@@ -2,6 +2,7 @@ import { AdminEntityFailed } from '@/components/admin-entity-failed'
 import { AdminEntityMissing } from '@/components/admin-entity-missing'
 import { AdminEntityPage } from '@/components/admin-entity-page'
 import { AdminSending } from '@/components/admin-sending'
+import { AdminWorkspaceBilling } from '@/components/admin-workspace-billing'
 import { AdminWorkspaceDomains } from '@/components/admin-workspace-domains'
 import { AdminWorkspaceEmails } from '@/components/admin-workspace-emails'
 import { AdminWorkspaceMembers } from '@/components/admin-workspace-members'
@@ -99,6 +100,9 @@ export function AdminWorkspace() {
           loading={loading}
           description={m['admin.workspace.sendingDescription']()}
         />
+      ) : null}
+      {tabs.tab === ADMIN_WORKSPACE_TABS.BILLING ? (
+        <AdminWorkspaceBilling workspace={data} loading={loading} />
       ) : null}
       {tabs.tab === ADMIN_WORKSPACE_TABS.SETTINGS ? (
         <AdminWorkspaceSettings workspace={data} loading={loading} />

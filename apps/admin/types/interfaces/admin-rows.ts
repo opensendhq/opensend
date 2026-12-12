@@ -164,3 +164,47 @@ export interface AdminSenderItem {
   bounced: string
   complained: string
 }
+
+export interface AdminActivityItem {
+  id: string
+  at: string
+  kind: string
+  what: string
+  where: string
+  outcome: string
+  outcomeBadge: BadgeProps['variant'] | null
+  place: string
+  device: string
+}
+
+export interface AdminOrderItem {
+  id: string
+  at: string
+  number: string
+  product: string
+  reason: string
+  amount: string
+  refunded: string
+  state: string
+  stateBadge: BadgeProps['variant']
+}
+
+export interface AdminSubscriptionItem {
+  id: string
+  product: string
+  amount: string
+  started: string
+  periodEnd: string
+  ends: string
+  state: string
+  stateBadge: BadgeProps['variant']
+}
+
+export interface AdminUsageItem {
+  id: string
+  at: string
+  kind: string
+  units: string
+  state: string
+  stateBadge: BadgeProps['variant']
+}

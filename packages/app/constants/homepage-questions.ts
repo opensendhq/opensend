@@ -6,11 +6,15 @@ import {
   Sparkle,
   Wrench,
 } from '@phosphor-icons/react'
+import { siteCliNoted, siteLanguagesNoted } from '@/constants/site-changelog-npm'
 import type {
   HomepageQuestionGroupIds,
   HomepageQuestionGroupMark,
 } from '@/types/interfaces/homepage-questions'
+import { APP_NAME } from '@repo/api/constants/app-config'
+import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
+import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 import { m } from '@repo/messages/paraglide/messages'
 
 export const HOMEPAGE_QUESTION_GROUP_IDS: HomepageQuestionGroupIds = {
@@ -63,3 +67,21 @@ export const HOMEPAGE_QUESTION_GROUP_MARKS: HomepageQuestionGroupMark[] = [
 
 export const HOMEPAGE_QUESTION_GROUP_HEAD_CLASS: string =
   'text-foreground flex items-center gap-3 text-[11px] leading-4'
+
+export const HOMEPAGE_QUESTIONS = (): FaqEntry[] => [
+  { q: m['homepage.questions.hostQ'](), a: m['homepage.questions.hostA']() },
+  {
+    q: m['homepage.questions.providerQ'](),
+    a: m['homepage.questions.providerA']({ platform: APP_NAME }),
+  },
+  {
+    q: m['homepage.questions.migrateQ'](),
+    a: m['homepage.questions.migrateA']({ product: PRODUCT_NAME }),
+  },
+  { q: m['homepage.questions.agentQ'](), a: m['homepage.questions.agentA']() },
+  { q: m['homepage.questions.sdkQ'](), a: siteCliNoted(siteLanguagesNoted(m['homepage.questions.sdkA']())) },
+  {
+    q: m['homepage.questions.partQ']({ product: PRODUCT_NAME }),
+    a: m['homepage.questions.partA']({ product: PRODUCT_NAME }),
+  },
+]

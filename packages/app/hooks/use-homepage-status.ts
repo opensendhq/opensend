@@ -5,11 +5,12 @@ import {
   HOMEPAGE_STATUS_REFRESH_MS,
   HOMEPAGE_STATUS_UP,
 } from '@/constants/homepage'
-import { homepageHealth } from '@/lib/homepage-status'
+import { useStatusPage } from '@/hooks/use-status-page'
+import { homepageHealth, homepageReportedStatus } from '@/lib/homepage-status'
+import type { HomepageStatusState } from '@/types/interfaces/homepage'
 import { useQuery } from '@tanstack/react-query'
-import type { StatusState } from '@repo/ui/types/interfaces/status'
 
-export function useHomepageStatus(): StatusState {
+export function useHomepageStatus(): HomepageStatusState {
   const query = useQuery({
     queryKey: HOMEPAGE_STATUS_QUERY_KEY,
     queryFn: homepageHealth,
@@ -18,7 +19,9 @@ export function useHomepageStatus(): StatusState {
     retry: false,
     refetchOnWindowFocus: false,
   })
+  const summary = useStatusPage()
 
   if (query.isPending) return HOMEPAGE_STATUS_CHECKING
-  return query.data ? HOMEPAGE_STATUS_UP : HOMEPAGE_STATUS_DOWN
+  if (!query.data) return HOMEPAGE_STATUS_DOWN
+  return homepageReportedStatus(summary) ?? HOMEPAGE_STATUS_UP
 }

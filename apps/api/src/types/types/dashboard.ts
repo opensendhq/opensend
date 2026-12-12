@@ -35,6 +35,11 @@ import type { DashboardOauthGrantRow } from '#api/types/interfaces/dashboard-oau
 import type { DashboardNoticeRow } from '#api/types/interfaces/dashboard-notices'
 import type { DashboardTwoFactorRow } from '#api/types/interfaces/dashboard-two-factor'
 import type { DashboardVisitRow } from '#api/types/interfaces/dashboard-visits'
+import type { DashboardActivityRow } from '#api/types/interfaces/dashboard-activity'
+import type {
+  DashboardStorageMeasureRow,
+  DashboardStoredFileRow,
+} from '#api/types/interfaces/dashboard-storage'
 import type {
   DashboardContactAliasRow,
   DashboardContactPropertyRow,
@@ -104,6 +109,9 @@ export type DashboardRows = {
   workspace_orders: DashboardWorkspaceOrderRow
   notices: DashboardNoticeRow
   visits: DashboardVisitRow
+  activity: DashboardActivityRow
+  stored_files: DashboardStoredFileRow
+  storage_measures: DashboardStorageMeasureRow
 }
 
 export type DashboardHonoEnv = {

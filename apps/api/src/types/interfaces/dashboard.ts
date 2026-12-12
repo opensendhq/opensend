@@ -39,6 +39,7 @@ import type {
 import type { DashboardAskModel } from '#api/types/types/dashboard-ask'
 import type { DashboardAiModel } from '#api/types/types/dashboard-automations'
 import type { DashboardLocatorPort } from '#api/types/interfaces/dashboard-visits'
+import type { DashboardActivityWay } from '#api/types/types/dashboard-activity'
 import type { DashboardServerSending } from '#api/types/types/dashboard-host'
 import type { DashboardDesign } from '#api/types/interfaces/dashboard-design'
 import type { DashboardEmailOrigin } from '#api/types/interfaces/dashboard-automations'
@@ -49,8 +50,11 @@ import type {
 import type { DashboardDownload } from '#api/types/types/dashboard-images'
 import type {
   DashboardFileFetch,
+  DashboardInboundDisposition,
+  DashboardInboundFileCause,
   DashboardInboundFileState,
 } from '#api/types/types/dashboard-inbound'
+import type { DashboardInboundRaw } from '#api/types/interfaces/dashboard-inbound'
 import type { DashboardVaultPort } from '#api/types/interfaces/dashboard-imports'
 import type { DashboardObjects } from '#api/types/interfaces/dashboard-sets'
 import type { DashboardPlatform } from '#api/types/interfaces/dashboard-platform'
@@ -392,6 +396,9 @@ export interface DashboardInboundAttachment {
   link?: string | null
   expiresAt?: number | null
   attempts?: number
+  contentId?: string | null
+  disposition?: DashboardInboundDisposition | null
+  cause?: DashboardInboundFileCause | null
 }
 
 export interface DashboardInboundRow extends DashboardRow {
@@ -408,6 +415,7 @@ export interface DashboardInboundRow extends DashboardRow {
   messageId: string
   providerId: string
   attachments: DashboardInboundAttachment[]
+  raw?: DashboardInboundRaw | null
   dueAt?: number | null
 }
 
@@ -421,6 +429,7 @@ export interface DashboardApiKeyRow extends DashboardRow {
   domainId: string | null
   domain: string | null
   expiresAt?: number | null
+  personId?: string | null
 }
 
 export interface DashboardApiKeyReach {
@@ -947,6 +956,7 @@ export interface DashboardActor {
   twoFactor?: boolean
   locked?: DashboardRefusalDetail | null
   expiresAt?: number | null
+  personId?: string | null
 }
 
 export interface DashboardContext {
@@ -955,6 +965,8 @@ export interface DashboardContext {
   ports: DashboardPorts
   people?: DashboardPeople | null
   defer?: (work: Promise<unknown>) => void
+  request?: Request
+  via?: DashboardActivityWay
 }
 
 export interface DashboardMethodHttp {

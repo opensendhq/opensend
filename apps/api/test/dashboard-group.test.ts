@@ -1143,6 +1143,8 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
       topics_remove: [1, 1, 0],
       suppressions_create: [0, 0, 0],
       suppressions_remove: [1, 1, 0],
+      inbound_update: [1, 1, 0],
+      inbound_remove: [1, 1, 0],
       workspace_update: [1, 1, 0],
       members_invite: [0, 0, 1],
       members_update: [1, 1, 0],

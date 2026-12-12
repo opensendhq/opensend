@@ -8,6 +8,8 @@ import { ADMIN_DEV_CODE_EMAIL_PARAM, ADMIN_METHODS } from '@repo/api/constants/a
 import { ADMIN_API_PATHS } from '@repo/api/constants/admin-api-paths'
 import { fillPath } from '@repo/api/constants/paths'
 import type {
+  AdminActivityBody,
+  AdminActivityRow,
   AdminDomainBody,
   AdminDomainRow,
   AdminDoneBody,
@@ -25,6 +27,7 @@ import type {
   AdminVisitBody,
   AdminVisitRow,
   AdminVisitsSummary,
+  AdminWorkspaceBillingBody,
   AdminWorkspaceBody,
   AdminWorkspaceEdit,
   AdminWorkspaceRow,
@@ -89,6 +92,20 @@ export const adminUserVisitsRead = (
   query: AdminQuery,
 ): Promise<AdminAnswer<AdminListBody<AdminVisitRow>>> =>
   read<AdminListBody<AdminVisitRow>>(fillPath(ADMIN_API_PATHS.USER_VISITS, { id }), query)
+
+export const adminUserActivityRead = (
+  id: string,
+  query: AdminQuery,
+): Promise<AdminAnswer<AdminListBody<AdminActivityRow>>> =>
+  read<AdminListBody<AdminActivityRow>>(fillPath(ADMIN_API_PATHS.USER_ACTIVITY, { id }), query)
+
+export const adminActivityRead = (id: string): Promise<AdminAnswer<AdminActivityBody>> =>
+  read<AdminActivityBody>(fillPath(ADMIN_API_PATHS.ACTIVITY, { id }))
+
+export const adminWorkspaceBillingRead = (
+  id: string,
+): Promise<AdminAnswer<AdminWorkspaceBillingBody>> =>
+  read<AdminWorkspaceBillingBody>(fillPath(ADMIN_API_PATHS.WORKSPACE_BILLING, { id }))
 
 export const adminWorkspacesRead = (
   query: AdminQuery,

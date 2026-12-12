@@ -115,6 +115,7 @@ export const createApiKey = async (
   context: DashboardContext,
   input: DashboardApiKeyCreateInput,
   lifetimeMs: number | null = null,
+  personId: string | null = null,
 ) => {
   const test = input.mode === DASHBOARD_MODES.TEST
   if (test && input.access !== DASHBOARD_KEY_ACCESS.SENDING) {
@@ -141,6 +142,7 @@ export const createApiKey = async (
       lifetimeMs === null ? null : now + lifetimeMs,
       context.actor.expiresAt ?? null,
     ),
+    ...(personId ? { personId } : {}),
   })
   return { ...apiKeyViewOf(row), token }
 }

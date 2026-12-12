@@ -1,10 +1,3 @@
-import { DESIGN_SYSTEM_API_LANGUAGES } from '@/constants/design-system-api'
-import { siteCliNoted, siteLanguagesNoted, siteNpmRelease } from '@/constants/site-changelog-npm'
-import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
-import {
-  DESIGN_SYSTEM_METRICS_EVENT_LIST,
-  DESIGN_SYSTEM_METRICS_EVENTS,
-} from '@/constants/design-system-metrics'
 import type {
   HomepageAgentStep,
   HomepageBroadcastLook,
@@ -12,16 +5,13 @@ import type {
   HomepageContact,
   HomepageDeliveryMark,
   HomepageDeliveryStates,
-  HomepageDoorEntry,
   HomepageDoors,
   HomepageFact,
   HomepageSectionIds,
   HomepageSectionMark,
   HomepageStatusNote,
-  HomepageStep,
 } from '@/types/interfaces/homepage'
 import type { DesignSystemApiParams } from '@/types/types/design-system-api'
-import type { DesignSystemMetricsEvent } from '@/types/types/design-system-metrics'
 import type {
   HomepageBroadcastStage,
   HomepageDeliveryState,
@@ -31,9 +21,7 @@ import type {
 import {
   AppWindow,
   ArrowsClockwise,
-  BracketsCurly,
   CalendarBlank,
-  Code,
   CodeBlock,
   GitBranch,
   HandPalm,
@@ -48,11 +36,9 @@ import {
   SquaresFour,
   Stack,
   Tag,
-  TerminalWindow,
   Wrench,
 } from '@phosphor-icons/react'
 import { API_PATHS } from '@repo/api/constants/api-paths'
-import { APP_NAME } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import {
   PRODUCT_NAME,
@@ -71,7 +57,6 @@ import { STATUS_KINDS, STATUS_STATES } from '@repo/ui/constants/status'
 import { BACKEND_URL } from '@repo/ui/constants/urls'
 import type { StatusState } from '@repo/ui/types/interfaces/status'
 import type { StatusKind } from '@repo/ui/types/types/status'
-import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 import type { Transition } from 'motion/react'
 import type { MetaDescriptor } from 'react-router'
 
@@ -116,32 +101,6 @@ export const HOMEPAGE_DOOR_ORDER: HomepageDoor[] = [
   HOMEPAGE_DOORS.AGENT,
 ]
 
-export const HOMEPAGE_DOOR_ENTRIES: Record<HomepageDoor, HomepageDoorEntry> = {
-  [HOMEPAGE_DOORS.CODE]: {
-    id: HOMEPAGE_DOORS.CODE,
-    language: DESIGN_SYSTEM_API_LANGUAGES.NODE,
-    email: 'em_02c41d09b7e4',
-    caption: () => m['homepage.send.captionCode'](),
-  },
-  [HOMEPAGE_DOORS.TERMINAL]: {
-    id: HOMEPAGE_DOORS.TERMINAL,
-    language: DESIGN_SYSTEM_API_LANGUAGES.CLI,
-    email: 'em_9a71c3e05f12',
-    caption: () => m['homepage.send.captionTerminal'](),
-  },
-  [HOMEPAGE_DOORS.AGENT]: {
-    id: HOMEPAGE_DOORS.AGENT,
-    language: DESIGN_SYSTEM_API_LANGUAGES.AGENTS,
-    email: 'em_4d0be8a2c6f9',
-    caption: () => m['homepage.send.captionAgent'](),
-  },
-  [HOMEPAGE_DOORS.REST]: {
-    id: HOMEPAGE_DOORS.REST,
-    language: DESIGN_SYSTEM_API_LANGUAGES.CURL,
-    email: 'em_c7f3120a9d58',
-    caption: () => m['homepage.send.captionRest'](),
-  },
-}
 
 export const HOMEPAGE_DELIVERY_STATES: HomepageDeliveryStates = {
   WAITING: 'waiting',
@@ -212,6 +171,16 @@ export const HOMEPAGE_STATUS_CHECKING: StatusState = {
   pulse: false,
 }
 
+export const HOMEPAGE_STATUS_INCIDENT_NOTE: HomepageStatusNote = {
+  word: () => m['homepage.footer.statusIncidentWord'](),
+  line: () => m['homepage.footer.statusIncidentLine'](),
+}
+
+export const HOMEPAGE_STATUS_MAINTENANCE_NOTE: HomepageStatusNote = {
+  word: () => m['homepage.footer.statusMaintenanceWord'](),
+  line: () => m['homepage.footer.statusMaintenanceLine'](),
+}
+
 export const HOMEPAGE_STATUS_NOTES: Partial<Record<StatusKind, HomepageStatusNote>> = {
   [STATUS_KINDS.OPERATIONAL]: {
     word: () => m['homepage.footer.statusUpWord'](),
@@ -278,16 +247,7 @@ export const HOMEPAGE_AGENT_LAST_STEP: number = HOMEPAGE_AGENT_STEPS.length + 1
 
 export const HOMEPAGE_CHART_RANGE: TimeRange = TIME_RANGES.CUSTOM
 
-export const HOMEPAGE_CONSOLE_EVENTS: DesignSystemMetricsEvent[] =
-  DESIGN_SYSTEM_METRICS_EVENT_LIST.map((entry) => entry.id)
 
-export const HOMEPAGE_EVENT_LABELS: Record<DesignSystemMetricsEvent, () => string> = {
-  [DESIGN_SYSTEM_METRICS_EVENTS.DELIVERED]: () => m['homepage.console.statusDelivered'](),
-  [DESIGN_SYSTEM_METRICS_EVENTS.OPENED]: () => m['homepage.console.statusOpened'](),
-  [DESIGN_SYSTEM_METRICS_EVENTS.CLICKED]: () => m['homepage.console.statusClicked'](),
-  [DESIGN_SYSTEM_METRICS_EVENTS.BOUNCED]: () => m['homepage.console.statusBounced'](),
-  [DESIGN_SYSTEM_METRICS_EVENTS.COMPLAINED]: () => m['homepage.console.statusComplained'](),
-}
 
 export const HOMEPAGE_SECTION_IDS: HomepageSectionIds = {
   SEND: 'send',
@@ -361,35 +321,6 @@ export const HOMEPAGE_SECTION_MARKS: Record<HomepageSectionId, HomepageSectionMa
   },
 }
 
-export const HOMEPAGE_DOOR_STEPS: HomepageStep[] = [
-  {
-    id: HOMEPAGE_DOORS.CODE,
-    icon: Code,
-    title: () => m['homepage.send.doorCode'](),
-    line: () => m['homepage.send.doorCodeLine'](),
-  },
-  {
-    id: HOMEPAGE_DOORS.REST,
-    icon: BracketsCurly,
-    title: () => m['homepage.send.doorRest'](),
-    line: () => m['homepage.send.doorRestLine'](),
-  },
-  {
-    id: HOMEPAGE_DOORS.TERMINAL,
-    icon: TerminalWindow,
-    title: () => m['homepage.send.doorTerminal'](),
-    line: () =>
-      siteNpmRelease(SITE_CHANGELOG_TRACKS.CLI)
-        ? m['homepage.send.doorTerminalLine']()
-        : m['homepage.send.doorTerminalSoonLine'](),
-  },
-  {
-    id: HOMEPAGE_DOORS.AGENT,
-    icon: Robot,
-    title: () => m['homepage.send.doorAgent'](),
-    line: () => m['homepage.send.doorAgentLine'](),
-  },
-]
 
 export const HOMEPAGE_META = (): MetaDescriptor[] => [
   { title: m['homepage.meta.title']({ product: PRODUCT_NAME }) },
@@ -568,23 +499,6 @@ export const HOMEPAGE_CONTACTS: HomepageContact[] = [
   { id: 'dennis', name: 'Dennis', email: 'dennis@example.com' },
 ]
 
-export const HOMEPAGE_QUESTIONS = (): FaqEntry[] => [
-  { q: m['homepage.questions.hostQ'](), a: m['homepage.questions.hostA']() },
-  {
-    q: m['homepage.questions.providerQ'](),
-    a: m['homepage.questions.providerA']({ platform: APP_NAME }),
-  },
-  {
-    q: m['homepage.questions.migrateQ'](),
-    a: m['homepage.questions.migrateA']({ product: PRODUCT_NAME }),
-  },
-  { q: m['homepage.questions.agentQ'](), a: m['homepage.questions.agentA']() },
-  { q: m['homepage.questions.sdkQ'](), a: siteCliNoted(siteLanguagesNoted(m['homepage.questions.sdkA']())) },
-  {
-    q: m['homepage.questions.partQ']({ product: PRODUCT_NAME }),
-    a: m['homepage.questions.partA']({ product: PRODUCT_NAME }),
-  },
-]
 
 export const HOMEPAGE_CENTS_PER_UNIT: number = 100
 

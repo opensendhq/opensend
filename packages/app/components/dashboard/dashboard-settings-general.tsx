@@ -15,7 +15,7 @@ import {
   DASHBOARD_WORKSPACE_PICTURE_REMOVED_LINE,
   DASHBOARD_WORKSPACE_PICTURE_SAVED_LINE,
 } from '@/constants/dashboard-workspace-copy'
-import { DASHBOARD_PATH } from '@/constants/design-system-pages'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
 import { dashboardBase64 } from '@/lib/dashboard-files'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
@@ -89,7 +89,7 @@ export function DashboardSettingsGeneral() {
         toast.success('Workspace closed', {
           description: 'Everything in it is gone. You start again with an empty one.',
         })
-        void navigate(DASHBOARD_PATH, { replace: true })
+        void navigate(APP_PATHS.DASHBOARD, { replace: true })
       },
       onError: dashboardFailed('Workspace not closed'),
     }),

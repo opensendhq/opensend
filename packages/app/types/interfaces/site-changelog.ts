@@ -12,6 +12,7 @@ export interface SiteChangelogTracks {
   CLI: 'cli'
   PYTHON: 'python'
   RUBY: 'ruby'
+  GO: 'go'
 }
 
 export interface SiteChangelogKinds {

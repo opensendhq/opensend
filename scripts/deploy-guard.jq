@@ -37,7 +37,7 @@
     hookSpecificOutput: {
       hookEventName: "PreToolUse",
       permissionDecision: "deny",
-      permissionDecisionReason: "Only the owner publishes the SDKs in other languages: an upload to PyPI or RubyGems, and a version tag that publishes the Go module, are his (docs/dashboard.md, Releasing). Build and test instead: bun run sdk:python and bun run sdk:ruby in apps/api, and bun run release:check, are allowed. If you were only searching for these words, split them in your pattern."
+      permissionDecisionReason: "Only the owner publishes the SDKs in other languages: an upload to PyPI or RubyGems, and a version tag that publishes the Go module, are his (docs/dashboard.md, Releasing). Build and test instead: bun run sdk:python, bun run sdk:ruby and bun run sdk:go in apps/api, and bun run release:check, are allowed. If you were only searching for these words, split them in your pattern."
     }
   }
   else empty

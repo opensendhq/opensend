@@ -11,11 +11,17 @@ import { cn } from '#ui/lib/utils'
 import type { SyntheticEvent } from 'react'
 import { useMemo, useState } from 'react'
 
-export function EmailBodyFrame({ html, title, scheme, className }: EmailBodyFrameProps) {
+export function EmailBodyFrame({
+  html,
+  title,
+  scheme,
+  className,
+  inlineImages,
+}: EmailBodyFrameProps) {
   const hydrated = useHydrated()
   const page = useMemo(
-    () => (hydrated ? lockedEmailDocument(html, scheme) : ''),
-    [html, scheme, hydrated],
+    () => (hydrated ? lockedEmailDocument(html, scheme, inlineImages) : ''),
+    [html, scheme, hydrated, inlineImages],
   )
   const [height, setHeight] = useState(EMAIL_FRAME_MIN_HEIGHT)
   const [drawn, setDrawn] = useState(false)

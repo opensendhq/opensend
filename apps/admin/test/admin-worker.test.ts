@@ -8,13 +8,17 @@ import {
 } from '@/constants/admin-worker'
 import { ADMIN_WORKER_PATHS } from '@/constants/admin-worker-paths'
 import {
+  ADMIN_TEST_ACCESS_HEADER,
   ADMIN_TEST_API,
   ADMIN_TEST_ENV,
+  ADMIN_TEST_KEYED_TOKEN,
+  ADMIN_TEST_LOCAL_PANEL,
   ADMIN_TEST_METHODS_REFUSED,
   ADMIN_TEST_ODD_ID,
   ADMIN_TEST_PANEL,
   ADMIN_TEST_SCRIPT,
   ADMIN_TEST_SHELL,
+  ADMIN_TEST_TOKENLESS_ASKS,
   ADMIN_TEST_USER_ID,
 } from '@/constants/admin-tests'
 import { ADMIN_TEST_PATHS } from '@/constants/admin-test-paths'
@@ -44,13 +48,52 @@ const assets = {
 }
 
 const ask = (path: string, method: string = ADMIN_METHODS.GET): Promise<Response> =>
-  adminWorker.fetch(new Request(`${ADMIN_TEST_PANEL}${path}`, { method }), { ASSETS: assets })
+  adminWorker.fetch(new Request(`${ADMIN_TEST_LOCAL_PANEL}${path}`, { method }), { ASSETS: assets })
+
+const askHosted = (path: string, headers: Record<string, string> = {}): Promise<Response> =>
+  adminWorker.fetch(new Request(`${ADMIN_TEST_PANEL}${path}`, { headers }), { ASSETS: assets })
 
 const expectGuarded = (response: Response): void => {
   for (const [name, value] of Object.entries(ADMIN_WORKER_HEADERS)) {
     expect(response.headers.get(name)).toBe(value)
   }
 }
+
+describe('Cloudflare Access in front of the panel Worker', () => {
+  test('on its own address it serves nothing, not even the shell or a script, without a token Access signed', async () => {
+    fetched.length = 0
+    for (const headers of ADMIN_TEST_TOKENLESS_ASKS) {
+      for (const path of [ADMIN_APP_PATHS.HOME, ADMIN_TEST_PATHS.SCRIPT, ADMIN_WORKER_PATHS.ROBOTS]) {
+        const answer = await askHosted(path, headers)
+        expect(answer.status).toBe(403)
+        expect(await answer.text()).toBe('')
+        expectGuarded(answer)
+      }
+    }
+    expect(fetched).toEqual([])
+  })
+
+  test('when the keys of the team cannot be read, it says it is unavailable and still serves nothing', async () => {
+    const realFetch = globalThis.fetch
+    globalThis.fetch = (async () => {
+      throw new Error('the team keys are out of reach')
+    }) as unknown as typeof fetch
+    try {
+      fetched.length = 0
+      const answer = await askHosted(ADMIN_APP_PATHS.HOME, { [ADMIN_TEST_ACCESS_HEADER]: ADMIN_TEST_KEYED_TOKEN })
+      expect(answer.status).toBe(503)
+      expectGuarded(answer)
+      expect(fetched).toEqual([])
+    } finally {
+      globalThis.fetch = realFetch
+    }
+  })
+
+  test('only a request to a loopback address skips the check, which is local development', async () => {
+    expect((await ask(ADMIN_APP_PATHS.HOME)).status).toBe(200)
+    expect((await askHosted(ADMIN_APP_PATHS.HOME)).status).toBe(403)
+  })
+})
 
 describe('every answer of the panel Worker', () => {
   test('says no indexing and carries the security headers, whatever was asked', async () => {

@@ -69,6 +69,13 @@ export const SITE_CHANGELOG_SDK: SiteChangelogRelease[] = [
       {
         kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkInboundDeleteLead'](),
+        line: () => m['site.changelog.notes.sdkInboundDeleteLine'](),
+        to: docs('receiving'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
         lead: () => m['site.changelog.notes.sdkBroadcastStarterLead'](),
         line: () => m['site.changelog.notes.sdkBroadcastStarterLine'](),
         to: docs('broadcasts'),

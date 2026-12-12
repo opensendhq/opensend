@@ -59,6 +59,19 @@ export interface AdminSqlStatements {
   VISIT_NETWORK: string
   VISIT_SEARCH: string
   VISIT_ONE: string
+  ACTIVITY: string
+  ACTIVITY_COUNT: string
+  ACTIVITY_ORDER: string
+  ACTIVITY_USER: string
+  ACTIVITY_SINCE: string
+  ACTIVITY_UNTIL: string
+  ACTIVITY_KIND: string
+  ACTIVITY_SEARCH: string
+  ACTIVITY_ONE: string
+  ACTIVITY_BEFORE: string
+  ACTIVITY_AFTER: string
+  USER_ACTIVITY_COUNT: string
+  USAGE_REPORTS: string
   VISIT_KNOWN: string
   VISIT_NETWORK_TOTALS: string
   VISIT_ACCOUNTS: string
@@ -212,6 +225,7 @@ export interface AdminReadRequest {
   id: string
   params: Record<string, string>
   now: number
+  ports: AdminPorts | null
 }
 
 export interface AdminDomainsInput extends AdminPage {
@@ -365,6 +379,39 @@ export interface AdminSenderRecord {
   complained: number | null
 }
 
+export interface AdminUsageReportRecord {
+  id: string
+  createdAt: number
+  data: string
+}
+
+export interface AdminPolarParams {
+  EXTERNAL_CUSTOMER_ID: string
+  PAGE: string
+  LIMIT: string
+  SORTING: string
+}
+
+export interface AdminPolarHosts {
+  PRODUCTION: string
+  SANDBOX: string
+}
+
+export interface AdminActivityRecord {
+  id: string
+  createdAt: number
+  data: string
+  name?: string | null
+  email?: string | null
+}
+
+export interface AdminUserActivityInput extends AdminPage {
+  userId: string
+  search: string
+  kind: string
+  window: AdminWindow | null
+}
+
 export interface AdminVisitRecord {
   id: string
   createdAt: number
@@ -423,6 +470,7 @@ export interface AdminLogEventNames {
   READ: string
   CHANGED: string
   NOTICE_UNSENT: string
+  BILLING_UNREACHABLE: string
 }
 
 export interface AdminEmailsInput extends AdminPage {

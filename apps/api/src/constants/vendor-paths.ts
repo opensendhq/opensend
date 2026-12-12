@@ -1,8 +1,13 @@
 import type {
+  ClarityPaths,
   CloudflareAccessPaths,
   GithubApiPaths,
   GoogleDnsPaths,
+  GoogleTagPaths,
+  HotjarPaths,
+  IncidentIoPaths,
   Ip2GeoPaths,
+  PolarApiPaths,
   ResendApiPaths,
   TurnstilePaths,
 } from '#api/types/interfaces/vendor-paths'
@@ -22,6 +27,12 @@ export const TURNSTILE_PATHS: TurnstilePaths = {
 
 export const IP2GEO_PATHS: Ip2GeoPaths = {
   CONVERT: '/convert',
+}
+
+export const POLAR_API_PATHS: PolarApiPaths = {
+  ORDERS: '/v1/orders/',
+  SUBSCRIPTIONS: '/v1/subscriptions/',
+  CUSTOMER_EXTERNAL: '/v1/customers/external/:id',
 }
 
 export const CLOUDFLARE_ACCESS_PATHS: CloudflareAccessPaths = {
@@ -47,4 +58,20 @@ export const RESEND_API_PATHS: ResendApiPaths = {
   CONTACT_PROPERTIES: '/contact-properties',
   AUTOMATIONS: '/automations',
   EVENTS: '/events',
+}
+
+export const GOOGLE_TAG_PATHS: GoogleTagPaths = {
+  SCRIPT: '/gtag/js',
+}
+
+export const CLARITY_PATHS: ClarityPaths = {
+  TAG: '/tag/:id',
+}
+
+export const HOTJAR_PATHS: HotjarPaths = {
+  SCRIPT: '/c/hotjar-:id.js',
+}
+
+export const INCIDENT_IO_PATHS: IncidentIoPaths = {
+  SUMMARY: '/api/v1/summary',
 }

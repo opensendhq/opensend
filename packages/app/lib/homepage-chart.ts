@@ -1,5 +1,6 @@
 import { DESIGN_SYSTEM_METRICS_ALL } from '@/constants/design-system-metrics'
-import { HOMEPAGE_CHART_RANGE, HOMEPAGE_EVENT_LABELS } from '@/constants/homepage'
+import { HOMEPAGE_CHART_RANGE } from '@/constants/homepage'
+import { HOMEPAGE_EVENT_LABELS } from '@/constants/homepage-console'
 import { designSystemMetricsViewOf } from '@/lib/design-system-metrics'
 import type { HomepageChart } from '@/types/interfaces/homepage'
 import type { DesignSystemMetricsEvent } from '@/types/types/design-system-metrics'

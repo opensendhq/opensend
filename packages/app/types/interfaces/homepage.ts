@@ -1,3 +1,4 @@
+import type { StatusState } from '@repo/ui/types/interfaces/status'
 import type {
   HomepageConsoleView,
   HomepageDeliveryState,
@@ -391,4 +392,8 @@ export interface HomepageHostingCardProps {
 export interface HomepageStatusNote {
   word: () => string
   line: () => string
+}
+
+export interface HomepageStatusState extends StatusState {
+  note?: HomepageStatusNote
 }

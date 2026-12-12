@@ -32,6 +32,9 @@ export interface AdminQueryKeys {
   DOMAIN_MAILBOXES: string
   MAILBOX: string
   DOMAIN_RECEIVED: string
+  USER_ACTIVITY: string
+  ACTIVITY: string
+  WORKSPACE_BILLING: string
 }
 
 export interface AdminPageParams {

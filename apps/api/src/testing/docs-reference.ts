@@ -53,6 +53,12 @@ const snippetsRead = (): DashboardDocsSnippets => {
     rubyCalls: read(DASHBOARD_DOCS_SNIPPET_FILES.rubyCalls),
     rubyErrors: read(DASHBOARD_DOCS_SNIPPET_FILES.rubyErrors),
     rubyWebhook: read(DASHBOARD_DOCS_SNIPPET_FILES.rubyWebhook),
+    goSetup: read(DASHBOARD_DOCS_SNIPPET_FILES.goSetup),
+    goOptions: read(DASHBOARD_DOCS_SNIPPET_FILES.goOptions),
+    goFirstEmail: read(DASHBOARD_DOCS_SNIPPET_FILES.goFirstEmail),
+    goCalls: read(DASHBOARD_DOCS_SNIPPET_FILES.goCalls),
+    goErrors: read(DASHBOARD_DOCS_SNIPPET_FILES.goErrors),
+    goWebhook: read(DASHBOARD_DOCS_SNIPPET_FILES.goWebhook),
   }
 }
 

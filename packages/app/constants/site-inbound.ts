@@ -155,6 +155,7 @@ export const SITE_INBOUND_EMAIL_FILES: DashboardReceivedFile[] = [
     type: SITE_INBOUND_EMAIL_FILE_TYPE,
     size: formatBytes(SITE_INBOUND_EMAIL_FILE_BYTES),
     state: DASHBOARD_INBOUND_FILE_STATES.STORED,
+    reason: null,
   },
 ]
 

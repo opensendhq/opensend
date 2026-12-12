@@ -57,6 +57,8 @@ const portable = process.env.PORTABLE_BUILD === '1'
 
 const builtIn = (name: string): string => (portable ? '' : fromEnvless(name))
 
+const optional = (name: string): string => (portable ? '' : (process.env[name] ?? '').trim())
+
 const sharedDependencies = [
   '@xyflow/react',
   'boring-avatars',
@@ -82,6 +84,9 @@ export default defineConfig(({ command }) => ({
     'import.meta.env.VITE_PUBLIC_BACKEND_URL': JSON.stringify(builtIn('VITE_PUBLIC_BACKEND_URL')),
     'import.meta.env.VITE_PUBLIC_SITE_URL': JSON.stringify(process.env.APP_URL ?? ''),
     'import.meta.env.VITE_PUBLIC_APP_URL': JSON.stringify(process.env.VITE_PUBLIC_APP_URL ?? ''),
+    'import.meta.env.VITE_PUBLIC_GOOGLE_ANALYTICS_ID': JSON.stringify(optional('VITE_PUBLIC_GOOGLE_ANALYTICS_ID')),
+    'import.meta.env.VITE_PUBLIC_CLARITY_ID': JSON.stringify(optional('VITE_PUBLIC_CLARITY_ID')),
+    'import.meta.env.VITE_PUBLIC_HOTJAR_ID': JSON.stringify(optional('VITE_PUBLIC_HOTJAR_ID')),
   },
   plugins: [keyedMessagesInBuild(), reactRouter(), tsconfigPaths(), tailwindcss()],
   resolve: {

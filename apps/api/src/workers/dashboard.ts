@@ -10,6 +10,7 @@ import { copyDueInboundFiles } from '#api/lib/dashboard/inbound-files'
 import { sendDueNotices } from '#api/lib/dashboard/notices'
 import { dashboardPlatformFor, dashboardPortsFor } from '#api/lib/dashboard/ports'
 import { advanceSandbox } from '#api/lib/dashboard/sandbox'
+import { measureStorage } from '#api/lib/dashboard/storage-measure'
 import { dashboardStoreFor } from '#api/lib/dashboard/store'
 import { retryDueDeliveries } from '#api/lib/dashboard/webhook-delivery'
 import { dashboardGroupApp } from '#api/routes/dashboard-group'
@@ -50,6 +51,7 @@ export const handleDashboardSchedule = async (
   await advanceImports(store, ports)
   await copyDueImages(store, ports)
   await copyDueInboundFiles(store, ports)
+  await measureStorage(store, ports)
   await tidyOldRows(store, ports.now())
 }
 

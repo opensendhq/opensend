@@ -58,6 +58,43 @@ export const DASHBOARD_RECEIVED_FILE_NO_LINK: string =
 
 export const dashboardReceivedFileDownload = (name: string): string => `Download ${name}`
 
+export const DASHBOARD_RECEIVED_FILE_REMOVE: string = 'Delete file'
+
+export const dashboardReceivedFileRemove = (name: string): string => `Delete ${name}`
+
+export const dashboardReceivedFileRemoveTitle = (name: string): string => `Delete ${name}?`
+
+export const DASHBOARD_RECEIVED_FILE_REMOVE_DESCRIPTION: string =
+  'The file is deleted for good. The email keeps its name in the list.'
+
+export const DASHBOARD_RECEIVED_FILE_REMOVED: string = 'File deleted'
+
+export const DASHBOARD_RECEIVED_FILE_REMOVED_DESCRIPTION: string =
+  'The storage it took is free again.'
+
+export const DASHBOARD_RECEIVED_FILE_NOT_REMOVED: string = 'File not deleted'
+
+export const DASHBOARD_RECEIVED_DANGER_TITLE: string = 'Danger zone'
+
+export const DASHBOARD_RECEIVED_REMOVE_LABEL: string = 'Delete this email'
+
+export const DASHBOARD_RECEIVED_REMOVE_HINT: string =
+  'The email and its files are deleted for good.'
+
+export const DASHBOARD_RECEIVED_REMOVE_ACTION: string = 'Delete email'
+
+export const DASHBOARD_RECEIVED_REMOVE_TITLE: string = 'Delete this email?'
+
+export const DASHBOARD_RECEIVED_REMOVE_DESCRIPTION: string =
+  'It and its files are deleted for good.'
+
+export const DASHBOARD_RECEIVED_REMOVED: string = 'Email deleted'
+
+export const DASHBOARD_RECEIVED_REMOVED_DESCRIPTION: string =
+  'It still counts toward the received emails of its month.'
+
+export const DASHBOARD_RECEIVED_NOT_REMOVED: string = 'Email not deleted'
+
 export const DASHBOARD_SUPPRESSED_DESCRIPTION: string = 'Addresses you no longer send to.'
 
 export const DASHBOARD_SUPPRESSED_SEARCH_LABEL: string = 'Search suppressed addresses'

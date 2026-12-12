@@ -48,6 +48,7 @@ import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { isoOf, pageOf, removedOf } from '#api/lib/dashboard/page'
 import { publicAddressOf } from '#api/lib/dashboard/public-address'
 import { byId, dashboardTime, listOf, pageInput, removedView } from '#api/lib/dashboard/schemas'
+import { storageFreed, storageKept, storageRoomOf } from '#api/lib/dashboard/storage'
 import type { DashboardContext, DashboardPorts } from '#api/types/interfaces/dashboard'
 import type { DashboardImageRow } from '#api/types/interfaces/dashboard-images'
 import { z } from 'zod'
@@ -211,7 +212,10 @@ export const uploadImage = async (
   const id = await uploadIdOf(ports, actor.workspaceId, file.binary)
   const known = await store.get(DASHBOARD_COLLECTIONS.IMAGES, actor.workspaceId, id)
   if (known) return imageViewOf(ports, known)
+  const room = await storageRoomOf(store, ports.now(), actor.workspaceId)
+  if (file.bytes.byteLength > room) throw refused(DASHBOARD_REFUSALS.STORAGE_FULL)
   const kept = await storedImage(host, id, file.type, file.bytes)
+  await storageKept(store, ports.now(), actor.workspaceId, { id, key: kept.key, size: kept.size })
   const fresh = uploadedImage(actor.workspaceId, id, input.name, kept, ports.now())
   const made = await store.insert(DASHBOARD_COLLECTIONS.IMAGES, fresh)
   const row = made
@@ -224,6 +228,7 @@ export const removeImage = async (context: DashboardContext, input: z.output<typ
   const row = await imageOf(context, input.id)
   if (row.key) await context.ports.files?.remove([row.key])
   await context.store.remove(DASHBOARD_COLLECTIONS.IMAGES, row.workspaceId, row.id)
+  await storageFreed(context.store, context.ports.now(), row.workspaceId, [row.id])
   return removedOf(DASHBOARD_OBJECTS.IMAGE, row.id)
 }
 
@@ -240,7 +245,7 @@ export const imagesAdd = defineDashboardMethod({
   call: DASHBOARD_CALLS.ADD,
   title: 'Add image',
   description:
-    'Copies the image at an address and answers with where the copy is served. Emails then link the copy in place of that address. The same address twice answers with the copy that is there, and an image that failed is tried again.',
+    'Copies the image at an address and answers with where the copy is served. Emails then link the copy in place of that address. The same address twice answers with the copy that is there, and an image that failed is tried again. A copy counts toward the storage of the plan: when that is full, no copy is made, the image fails with that reason and emails link it where it is.',
   ask: 'Copy the logo at cdn.example.com/logo.png.',
   effect: DASHBOARD_EFFECTS.WRITE,
   hints: { openWorld: true },
@@ -256,7 +261,7 @@ export const imagesUpload = defineDashboardMethod({
   namespace: DASHBOARD_NAMESPACES.IMAGES,
   call: DASHBOARD_CALLS.UPLOAD,
   title: 'Upload image',
-  description: `Stores an image file and answers with the address it is served at, which is the address to write in an email. It takes a PNG, JPEG, GIF or WebP file of ${DASHBOARD_IMAGE_MAX_MEGABYTES} MB at most, sent as Base64, and reads the kind from the file itself. The same file twice answers with the image that is there.`,
+  description: `Stores an image file and answers with the address it is served at, which is the address to write in an email. It takes a PNG, JPEG, GIF or WebP file of ${DASHBOARD_IMAGE_MAX_MEGABYTES} MB at most, sent as Base64, and reads the kind from the file itself. The same file twice answers with the image that is there. It counts toward the storage of the plan, and is refused with \`storage_full\` when the file does not fit.`,
   ask: 'Upload this picture as logo.png.',
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.IMAGES_WRITE,
@@ -303,7 +308,7 @@ export const imagesRemove = defineDashboardMethod({
   call: DASHBOARD_CALLS.REMOVE,
   title: 'Delete image',
   description:
-    'Deletes the stored file and forgets the image. Emails that were already sent stop showing it, because they link that file. A copied image that a template or a broadcast still uses is copied again the next time that one is saved. An uploaded image has no address to copy it from: it comes back, at the same address, when the same file is uploaded again.',
+    'Deletes the stored file, frees the storage it took and forgets the image. Emails that were already sent stop showing it, because they link that file. A copied image that a template or a broadcast still uses is copied again the next time that one is saved. An uploaded image has no address to copy it from: it comes back, at the same address, when the same file is uploaded again.',
   ask: 'Delete the copy of the old logo.',
   effect: DASHBOARD_EFFECTS.DESTROY,
   scope: DASHBOARD_SCOPES.IMAGES_WRITE,

@@ -4,6 +4,7 @@ import type { DesignSystemDashboardScreen, DashboardDomainItem, DashboardKey, Da
 import type { DashboardAppPath, DashboardScreen, DashboardSettingsTab } from '@/types/types/dashboard'
 import { BookOpenText, ChartLine, EnvelopeSimple, Globe, Key, Layout, Lightning, ListMagnifyingGlass, Megaphone, Plus, Pulse, SignOut, Swatches, TreeStructure, UserCircle, UsersThree, WebhooksLogo } from '@phosphor-icons/react'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { STATUS_PAGE_URL } from '@repo/ui/constants/urls'
 import { DASHBOARD_MODES } from '@repo/api/constants/dashboard-sets'
 import { fillPath } from '@repo/api/constants/paths'
 import { Badge } from '@repo/ui/components/badge'
@@ -223,7 +224,7 @@ export const DASHBOARD_USER_ACTIONS: ShellMenuAction[] = [
     id: DASHBOARD_STATUS_ACTION,
     label: 'Status',
     icon: Pulse,
-    href: APP_PATHS.STATUS,
+    href: STATUS_PAGE_URL || APP_PATHS.STATUS,
     external: true,
   },
   {

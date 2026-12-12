@@ -1,0 +1,64 @@
+import {
+  SITE_CHANGELOG_AREAS,
+  SITE_CHANGELOG_KINDS,
+  SITE_CHANGELOG_SECONDS_PER_MINUTE,
+} from '@/constants/site-changelog-sets'
+import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
+import type { DashboardDocsLanguageFacts } from '@repo/api/types/interfaces/dashboard-docs'
+import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { PRODUCT_GO_PACKAGE } from '@repo/api/constants/product-config'
+import { m } from '@repo/messages/paraglide/messages'
+import { fillPath } from '@repo/api/constants/paths'
+
+const docs = (topic: string): string => fillPath(APP_PATHS.DOCS_TOPIC, { topic })
+
+const go: DashboardDocsLanguageFacts = DOCS_INDEX.languages.go
+
+export const SITE_CHANGELOG_GO: SiteChangelogRelease[] = [
+  {
+    date: '2026-12-12',
+    version: '1.0.0',
+    title: () => m['site.changelog.releases.go100Title'](),
+    summary: () => m['site.changelog.releases.go100Summary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.goCallsLead'](),
+        line: () => m['site.changelog.notes.goCallsLine']({ call: 'client.Emails.Send(ctx, input)' }),
+        to: docs('sdk'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.goTypesLead'](),
+        line: () =>
+          m['site.changelog.notes.goTypesLine']({ nullable: `${PRODUCT_GO_PACKAGE}.Nullable[T]` }),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.goPlainLead'](),
+        line: () => m['site.changelog.notes.goPlainLine']({ floor: go.floor }),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.goErrorsLead'](),
+        line: () =>
+          m['site.changelog.notes.goErrorsLine']({
+            error: `*${PRODUCT_GO_PACKAGE}.Error`,
+            minutes: go.toleranceSeconds / SITE_CHANGELOG_SECONDS_PER_MINUTE,
+          }),
+        to: docs('webhooks'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.goCheckedLead'](),
+        line: () => m['site.changelog.notes.goCheckedLine'](),
+      },
+    ],
+  },
+]

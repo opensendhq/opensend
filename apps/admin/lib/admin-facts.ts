@@ -1,7 +1,20 @@
-import { ADMIN_LIST_JOIN, ADMIN_NAME_JOIN } from '@/constants/admin-data'
 import {
+  ADMIN_LIST_JOIN,
+  ADMIN_NAME_JOIN,
+  ADMIN_PLAN_CURRENCY,
+  ADMIN_OFFSET_MINUTES_PER_HOUR,
+  ADMIN_OFFSET_PAD,
+  ADMIN_OFFSET_ZERO,
+} from '@/constants/admin-data'
+import {
+  ADMIN_ACTIVITY_KIND_LABELS,
+  ADMIN_ACTIVITY_OUTCOME_LOOKS,
+  ADMIN_ACTIVITY_WAY_LABELS,
   ADMIN_BILLED_LABELS,
+  ADMIN_BROWSER_LABELS,
+  ADMIN_INTERVAL_LABELS,
   ADMIN_DEVICE_LABELS,
+  ADMIN_SYSTEM_LABELS,
   ADMIN_REGION_LABELS,
   ADMIN_METHOD_LABELS,
   ADMIN_PLACE_SOURCE_LABELS,
@@ -14,9 +27,12 @@ import {
   adminDay,
   adminLabel,
   adminList,
+  adminLook,
   adminMoment,
+  adminMoney,
 } from '@/lib/admin-format'
 import {
+  adminActivityWhere,
   adminBotLabel,
   adminDeviceText,
   adminPlaceOf,
@@ -25,6 +41,11 @@ import {
   adminVisitorOf,
 } from '@/lib/admin-rows'
 import type {
+  AdminActivityBody,
+  AdminActivityTarget,
+  AdminBillingCustomer,
+  AdminBillingTotal,
+  AdminWorkspaceBillingBody,
   AdminDomainBody,
   AdminMailboxBody,
   AdminUserBody,
@@ -325,6 +346,24 @@ export const adminVisitPlaceFacts = (visit: AdminVisitBody): PropertyListItem[] 
   },
 ]
 
+const numbered = (value: number | null, shown: (text: string) => string = (text) => text): string =>
+  value === null ? m['admin.list.unknown']() : shown(adminCount(value))
+
+const offsetOf = (minutes: number | null): string => {
+  if (minutes === null) return m['admin.list.unknown']()
+  const ahead = -minutes
+  const hours = Math.floor(Math.abs(ahead) / ADMIN_OFFSET_MINUTES_PER_HOUR)
+  const rest = Math.abs(ahead) % ADMIN_OFFSET_MINUTES_PER_HOUR
+  return m['admin.visit.offsetValue']({
+    sign: ahead < 0 ? m['admin.visit.offsetBehind']() : m['admin.visit.offsetAhead'](),
+    hours: String(hours).padStart(ADMIN_OFFSET_PAD, ADMIN_OFFSET_ZERO),
+    minutes: String(rest).padStart(ADMIN_OFFSET_PAD, ADMIN_OFFSET_ZERO),
+  })
+}
+
+const listed = (values: string[] | null): string =>
+  values?.length ? values.join(ADMIN_LIST_JOIN) : m['admin.list.unknown']()
+
 export const adminVisitDeviceFacts = (visit: AdminVisitBody): PropertyListItem[] => [
   { id: 'browser', label: m['admin.visit.browser'](), value: named(visit.browserName, visit.browserVersion) },
   { id: 'engine', label: m['admin.visit.engine'](), value: named(visit.engineName, visit.engineVersion) },
@@ -345,7 +384,44 @@ export const adminVisitDeviceFacts = (visit: AdminVisitBody): PropertyListItem[]
     value: visit.pixelRatio === null ? known(null) : String(visit.pixelRatio),
   },
   { id: 'language', label: m['admin.visit.language'](), value: known(visit.language) },
+  { id: 'languages', label: m['admin.visit.languages'](), value: listed(visit.languages) },
+  { id: 'acceptLanguage', label: m['admin.visit.acceptLanguage'](), value: known(visit.acceptLanguage) },
   { id: 'browserTimezone', label: m['admin.visit.browserTimezone'](), value: known(visit.browserTimezone) },
+  { id: 'timezoneOffset', label: m['admin.visit.timezoneOffset'](), value: offsetOf(visit.timezoneOffset) },
+  { id: 'colorDepth', label: m['admin.visit.colorDepth'](), value: numbered(visit.colorDepth, (bits) => m['admin.visit.bitsValue']({ bits })) },
+  { id: 'orientation', label: m['admin.visit.orientation'](), value: known(visit.orientation) },
+  { id: 'touchPoints', label: m['admin.visit.touchPoints'](), value: numbered(visit.touchPoints) },
+  { id: 'cores', label: m['admin.visit.cores'](), value: numbered(visit.cores) },
+  { id: 'memory', label: m['admin.visit.memory'](), value: numbered(visit.memory, (size) => m['admin.visit.memoryValue']({ size })) },
+  {
+    id: 'colorScheme',
+    label: m['admin.visit.colorScheme'](),
+    value:
+      visit.prefersDark === null
+        ? m['admin.list.unknown']()
+        : visit.prefersDark
+          ? m['admin.visit.schemeDark']()
+          : m['admin.visit.schemeLight'](),
+  },
+  { id: 'reducedMotion', label: m['admin.visit.reducedMotion'](), value: maybe(visit.reducedMotion) },
+  { id: 'standalone', label: m['admin.visit.standalone'](), value: maybe(visit.standalone) },
+  { id: 'cookies', label: m['admin.visit.cookies'](), value: maybe(visit.cookies) },
+  { id: 'doNotTrack', label: m['admin.visit.doNotTrack'](), value: maybe(visit.doNotTrack) },
+  { id: 'privacyControl', label: m['admin.visit.privacyControl'](), value: maybe(visit.privacyControl) },
+  { id: 'online', label: m['admin.visit.online'](), value: maybe(visit.online) },
+  { id: 'connection', label: m['admin.visit.connection'](), value: known(visit.connection) },
+  { id: 'downlink', label: m['admin.visit.downlink'](), value: numbered(visit.downlink, (speed) => m['admin.visit.speedValue']({ speed })) },
+  { id: 'roundTrip', label: m['admin.visit.roundTrip'](), value: numbered(visit.roundTrip, (ms) => m['admin.visit.msValue']({ ms })) },
+  { id: 'saveData', label: m['admin.visit.saveData'](), value: maybe(visit.saveData) },
+  { id: 'brands', label: m['admin.visit.brands'](), value: listed(visit.hintBrands) },
+  { id: 'hintMobile', label: m['admin.visit.hintMobile'](), value: maybe(visit.hintMobile) },
+  { id: 'platform', label: m['admin.visit.platform'](), value: named(visit.hintPlatform, visit.hintPlatformVersion) },
+  { id: 'hintModel', label: m['admin.visit.hintModel'](), value: known(visit.hintModel) },
+  { id: 'architecture', label: m['admin.visit.architecture'](), value: named(visit.hintArchitecture, visit.hintBitness) },
+  { id: 'colo', label: m['admin.visit.colo'](), value: known(visit.colo) },
+  { id: 'httpProtocol', label: m['admin.visit.httpProtocol'](), value: known(visit.httpProtocol) },
+  { id: 'tlsVersion', label: m['admin.visit.tlsVersion'](), value: known(visit.tlsVersion) },
+  { id: 'tcpRoundTrip', label: m['admin.visit.tcpRoundTrip'](), value: numbered(visit.tcpRoundTrip, (ms) => m['admin.visit.msValue']({ ms })) },
   {
     id: 'agent',
     label: m['admin.visit.agent'](),
@@ -365,4 +441,239 @@ export const adminVisitSourceFacts = (visit: AdminVisitBody): PropertyListItem[]
   { id: 'utmCampaign', label: m['admin.visit.utmCampaign'](), value: given(visit.utmCampaign) },
   { id: 'utmTerm', label: m['admin.visit.utmTerm'](), value: given(visit.utmTerm) },
   { id: 'utmContent', label: m['admin.visit.utmContent'](), value: given(visit.utmContent) },
+  { id: 'query', label: m['admin.visit.query'](), value: given(visit.query), mono: Boolean(visit.query) },
+  { id: 'title', label: m['admin.visit.title'](), value: given(visit.title) },
+  { id: 'host', label: m['admin.visit.host'](), value: given(visit.host), mono: Boolean(visit.host) },
+  { id: 'navigation', label: m['admin.visit.navigation'](), value: known(visit.navigation) },
+  { id: 'protocol', label: m['admin.visit.protocol'](), value: known(visit.protocol) },
+  { id: 'firstByte', label: m['admin.visit.firstByte'](), value: numbered(visit.firstByteMs, (ms) => m['admin.visit.msValue']({ ms })) },
+  { id: 'ready', label: m['admin.visit.ready'](), value: numbered(visit.readyMs, (ms) => m['admin.visit.msValue']({ ms })) },
+  { id: 'load', label: m['admin.visit.load'](), value: numbered(visit.loadMs, (ms) => m['admin.visit.msValue']({ ms })) },
+  { id: 'historyLength', label: m['admin.visit.historyLength'](), value: numbered(visit.historyLength) },
+  { id: 'viewId', label: m['admin.visit.viewId'](), value: given(visit.viewId), mono: Boolean(visit.viewId) },
+  { id: 'tabId', label: m['admin.visit.tabId'](), value: given(visit.tabId), mono: Boolean(visit.tabId) },
 ]
+
+export const adminActivityFacts = (
+  event: AdminActivityBody | undefined,
+): PropertyListItem[] | null =>
+  event
+    ? [
+        { id: 'id', label: m['admin.activity.id'](), value: event.id, copy: event.id, field: true },
+        { id: 'at', label: m['admin.activity.at'](), value: adminMoment(event.at) },
+        {
+          id: 'person',
+          label: m['admin.activity.person'](),
+          value: event.userEmail ?? event.userName ?? m['admin.activity.personGone'](),
+        },
+        {
+          id: 'kind',
+          label: m['admin.activity.kind'](),
+          value: adminLabel(ADMIN_ACTIVITY_KIND_LABELS, event.kind),
+        },
+        {
+          id: 'where',
+          label: m['admin.activity.where'](),
+          value: adminActivityWhere(event),
+          mono: Boolean(event.path),
+        },
+        {
+          id: 'workspace',
+          label: m['admin.activity.workspace'](),
+          value:
+            event.workspaceName ??
+            (event.workspaceId ? m['admin.domains.workspaceGone']() : m['admin.list.none']()),
+        },
+        {
+          id: 'place',
+          label: m['admin.activity.place'](),
+          value: adminPlaceOf(event.city, event.countryCode),
+        },
+        { id: 'device', label: m['admin.activity.device'](), value: adminDeviceText(event) },
+      ]
+    : null
+
+const targetFacts = (target: AdminActivityTarget | null): PropertyListItem[] =>
+  target
+    ? [
+        { id: 'label', label: m['admin.activity.targetLabel'](), value: given(target.label) },
+        { id: 'tag', label: m['admin.activity.element'](), value: given(target.tag), mono: Boolean(target.tag) },
+        { id: 'role', label: m['admin.activity.role'](), value: given(target.role) },
+        { id: 'href', label: m['admin.activity.href'](), value: given(target.href), mono: Boolean(target.href) },
+        { id: 'elementName', label: m['admin.activity.elementName'](), value: given(target.name) },
+        {
+          id: 'elementId',
+          label: m['admin.activity.elementId'](),
+          value: given(target.elementId),
+          mono: Boolean(target.elementId),
+        },
+        { id: 'type', label: m['admin.activity.type'](), value: given(target.type) },
+        ...(target.checked === null
+          ? []
+          : [{ id: 'checked', label: m['admin.activity.checked'](), value: flag(target.checked) }]),
+        ...(target.fields.length
+          ? [
+              {
+                id: 'fields',
+                label: m['admin.activity.fields'](),
+                value: target.fields.join(ADMIN_LIST_JOIN),
+                mono: true,
+              },
+            ]
+          : []),
+      ]
+    : []
+
+export const adminActivityWhatFacts = (event: AdminActivityBody): PropertyListItem[] => [
+  { id: 'name', label: m['admin.activity.name'](), value: known(event.name || null) },
+  ...(event.via
+    ? [
+        {
+          id: 'via',
+          label: m['admin.activity.via'](),
+          value: adminLabel(ADMIN_ACTIVITY_WAY_LABELS, event.via),
+        },
+      ]
+    : []),
+  ...(event.outcome
+    ? [
+        {
+          id: 'outcome',
+          label: m['admin.activity.outcome'](),
+          value: adminLook(ADMIN_ACTIVITY_OUTCOME_LOOKS, event.outcome).label(),
+        },
+      ]
+    : []),
+  ...(event.subjectId
+    ? [
+        {
+          id: 'subject',
+          label: m['admin.activity.subject'](),
+          value: event.subjectId,
+          copy: event.subjectId,
+          field: true,
+        },
+      ]
+    : []),
+  ...targetFacts(event.target),
+]
+
+export const adminActivityPageFacts = (event: AdminActivityBody): PropertyListItem[] => [
+  { id: 'path', label: m['admin.activity.path'](), value: given(event.path), mono: Boolean(event.path) },
+  { id: 'query', label: m['admin.activity.query'](), value: given(event.query), mono: Boolean(event.query) },
+  { id: 'title', label: m['admin.activity.title'](), value: given(event.title) },
+  {
+    id: 'surface',
+    label: m['admin.activity.surface'](),
+    value: event.surface ? adminLabel(ADMIN_SURFACE_LABELS, event.surface) : m['admin.list.none'](),
+  },
+  { id: 'viewId', label: m['admin.visit.viewId'](), value: given(event.viewId), mono: Boolean(event.viewId) },
+  { id: 'tabId', label: m['admin.visit.tabId'](), value: given(event.tabId), mono: Boolean(event.tabId) },
+  { id: 'sequence', label: m['admin.activity.sequence'](), value: numbered(event.sequence) },
+  {
+    id: 'clientAt',
+    label: m['admin.activity.clientAt'](),
+    value: event.clientAt ? adminMoment(event.clientAt) : m['admin.list.none'](),
+  },
+]
+
+export const adminActivityDeviceFacts = (event: AdminActivityBody): PropertyListItem[] => [
+  {
+    id: 'address',
+    label: m['admin.visit.address'](),
+    value: event.ip ?? m['admin.visit.noAddressTitle'](),
+    copy: event.ip ?? undefined,
+    field: event.ip !== null,
+  },
+  { id: 'country', label: m['admin.visit.country'](), value: adminCountry(event.countryCode) },
+  { id: 'region', label: m['admin.visit.region'](), value: known(event.regionName) },
+  { id: 'city', label: m['admin.visit.city'](), value: known(event.city) },
+  { id: 'timezone', label: m['admin.visit.timezone'](), value: known(event.timezone) },
+  { id: 'network', label: m['admin.visit.asn'](), value: known(event.asnName) },
+  { id: 'browser', label: m['admin.visit.browser'](), value: adminLabel(ADMIN_BROWSER_LABELS, event.browser) },
+  { id: 'system', label: m['admin.visit.system'](), value: adminLabel(ADMIN_SYSTEM_LABELS, event.system) },
+  { id: 'kind', label: m['admin.visit.kind'](), value: adminLabel(ADMIN_DEVICE_LABELS, event.device) },
+  {
+    id: 'agent',
+    label: m['admin.visit.agent'](),
+    value: known(event.userAgent || null),
+    copy: event.userAgent || undefined,
+    field: Boolean(event.userAgent),
+  },
+]
+
+const planStateOf = (workspace: AdminWorkspaceBody): string => {
+  if (workspace.plan.held) return m['admin.billing.stateHeld']()
+  if (workspace.plan.cancelsAt) {
+    return m['admin.billing.stateEnding']({ day: adminDay(workspace.plan.cancelsAt) })
+  }
+  return workspace.plan.interval ? m['admin.billing.statePaying']() : m['admin.billing.stateUnpaid']()
+}
+
+export const adminBillingPlanFacts = (
+  workspace: AdminWorkspaceBody,
+  billing: AdminWorkspaceBillingBody | undefined,
+): PropertyListItem[] => [
+  {
+    id: 'plan',
+    label: m['admin.workspace.plan'](),
+    value: adminPlanLabel(workspace.plan.id, workspace.plan.name),
+  },
+  {
+    id: 'price',
+    label: m['admin.billing.price'](),
+    value:
+      billing?.priceCents === null || billing?.priceCents === undefined
+        ? m['admin.list.none']()
+        : m['admin.billing.priceValue']({
+            amount: adminMoney(billing.priceCents, ADMIN_PLAN_CURRENCY),
+            interval: adminLabel(ADMIN_INTERVAL_LABELS, workspace.plan.interval ?? ''),
+          }),
+  },
+  { id: 'state', label: m['admin.billing.state'](), value: planStateOf(workspace) },
+  {
+    id: 'billed',
+    label: m['admin.workspace.billed'](),
+    value: workspace.plan.interval
+      ? adminLabel(ADMIN_BILLED_LABELS, workspace.plan.interval)
+      : m['admin.list.none'](),
+  },
+  { id: 'paidUntil', label: m['admin.billing.paidUntil'](), value: adminDay(workspace.plan.paidUntil) },
+  { id: 'month', label: m['admin.billing.month'](), value: adminDay(workspace.plan.renewsAt) },
+  {
+    id: 'extra',
+    label: m['admin.billing.extra'](),
+    value:
+      billing?.extraEmailCents === null || billing?.extraEmailCents === undefined
+        ? m['admin.billing.extraNone']()
+        : m['admin.billing.extraValue']({
+            amount: adminMoney(billing.extraEmailCents, ADMIN_PLAN_CURRENCY),
+          }),
+  },
+  {
+    id: 'billingEmail',
+    label: m['admin.workspace.billingEmail'](),
+    value: workspace.billingEmail || m['admin.list.none'](),
+    copy: workspace.billingEmail || undefined,
+    field: Boolean(workspace.billingEmail),
+  },
+]
+
+export const adminBillingCustomerFacts = (customer: AdminBillingCustomer): PropertyListItem[] => [
+  { id: 'id', label: m['admin.billing.customerId'](), value: customer.id, copy: customer.id, field: true },
+  { id: 'email', label: m['admin.billing.customerEmail'](), value: known(customer.email) },
+  { id: 'name', label: m['admin.billing.customerName'](), value: known(customer.name) },
+  { id: 'country', label: m['admin.billing.customerCountry'](), value: adminCountry(customer.country) },
+  { id: 'since', label: m['admin.billing.customerSince'](), value: adminDay(customer.createdAt) },
+]
+
+export const adminBillingTotalFacts = (totals: AdminBillingTotal[]): PropertyListItem[] =>
+  totals.map((total) => ({
+    id: total.currency,
+    label: m['admin.billing.paidIn']({ currency: total.currency.toUpperCase() }),
+    value: m['admin.billing.totalValue']({
+      paid: adminMoney(total.paidCents, total.currency),
+      refunded: adminMoney(total.refundedCents, total.currency),
+      count: adminCount(total.orders),
+    }),
+  }))

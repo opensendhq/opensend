@@ -96,6 +96,7 @@ describe('what the sidebar and the breadcrumbs show for an address', () => {
     expect(crumbOn(ADMIN_TEST_PATHS.USER)).toBe(ADMIN_APP_PATHS.USERS)
     expect(crumbOn(ADMIN_TEST_PATHS.WORKSPACE)).toBe(ADMIN_APP_PATHS.WORKSPACES)
     expect(crumbOn(ADMIN_TEST_PATHS.VISIT)).toBe(ADMIN_APP_PATHS.VISITS)
+    expect(crumbOn(ADMIN_TEST_PATHS.ACTIVITY)).toBe(ADMIN_APP_PATHS.USERS)
     expect(crumbOn(ADMIN_TEST_PATHS.DOMAIN)).toBe(ADMIN_APP_PATHS.DOMAINS)
     expect(crumbOn(ADMIN_TEST_PATHS.MAILBOX)).toBe(ADMIN_APP_PATHS.DOMAINS)
     expect(crumbOn(ADMIN_APP_PATHS.DOMAINS)).toBeUndefined()

@@ -63,6 +63,9 @@ export const DEPLOY_GUARD_REFUSED: DeployGuardCase[] = [
   { command: 'git push --tags', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
   { command: 'git push origin main --follow-tags', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
   { command: 'gh release create v1.0.0 --notes first', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'git push git@github.com:owner/package-go.git v1.0.0', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'cd /tmp/package-go && git push origin main v1.1.0', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'git push origin v2.0.0:refs/tags/v2.0.0', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
 ]
 
 export const DEPLOY_GUARD_ALLOWED: string[] = [
@@ -88,6 +91,12 @@ export const DEPLOY_GUARD_ALLOWED: string[] = [
   'gem list minitest',
   'gem which json',
   'go test ./...',
+  'bun run sdk:go',
+  'bun run release:check go',
+  'go vet ./...',
+  'gofmt -l .',
+  'go build -o bin/ ./...',
+  'git push origin main go-v1.0.0',
   'git push origin main',
   'git push origin main sdk-v1.0.0',
   'git tag -a v1.0.0 -m first',

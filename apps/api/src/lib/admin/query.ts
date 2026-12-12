@@ -29,6 +29,7 @@ import {
   DASHBOARD_VISIT_IPV6,
   DASHBOARD_VISIT_SURFACES,
 } from '#api/constants/dashboard-visits'
+import { DASHBOARD_ACTIVITY_KINDS } from '#api/constants/dashboard-activity'
 import { DAY_MS } from '#api/constants/generals'
 import { DAY_KEY_PATTERN, TIME_RANGES } from '#api/constants/ranges'
 import { valuesOf } from '#api/constants/sets'
@@ -45,6 +46,7 @@ import type {
   AdminMailboxesInput,
   AdminPage,
   AdminReceivedInput,
+  AdminUserActivityInput,
   AdminUsersInput,
   AdminVisitsInput,
   AdminWindow,
@@ -211,6 +213,18 @@ export const adminReceivedInput = (query: URLSearchParams, now: number): AdminRe
   mailbox: idOf(query, ADMIN_QUERY.MAILBOX),
   spam: choiceOf(query, ADMIN_QUERY.SPAM, valuesOf(ADMIN_CHOICES)),
   files: choiceOf(query, ADMIN_QUERY.FILES, valuesOf(ADMIN_CHOICES)),
+  window: adminSpanOf(query, now),
+})
+
+export const adminUserActivityInput = (
+  query: URLSearchParams,
+  userId: string,
+  now: number,
+): AdminUserActivityInput => ({
+  ...adminPageOf(query),
+  userId,
+  search: adminSearchOf(query),
+  kind: choiceOf(query, ADMIN_QUERY.KIND, valuesOf(DASHBOARD_ACTIVITY_KINDS)) ?? '',
   window: adminSpanOf(query, now),
 })
 

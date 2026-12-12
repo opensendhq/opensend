@@ -66,6 +66,10 @@ Every rule is spelled out in [House rules](#house-rules) below, and most are enf
 15. **Every dev port is one digit four times**, 1111 to 9999, set in `scripts/ports.sh` and shown in
     the process name in `mprocs.yaml`. Browsers refuse 6666, so nothing a browser opens sits there
     (rule 15).
+16. **Every change is documented in the change that makes it.** The page of `docs/` for the part it
+    touches, the public docs and the changelog when a customer sees it, and the privacy policy or
+    the terms when what is kept, shared or promised changes. A change is not finished until its
+    docs are, and the git hooks refuse code with no documentation and no stated reason (rule 16).
 
 Check your own files before you finish. The same commands run in the git hooks:
 
@@ -80,8 +84,8 @@ bun scripts/comments/index.ts --check <files>
   at `/docs` and its API under `/v1`. Running both locally with nothing remote, the route groups, how a screen reads and
   writes, the sections of the homepage, the pricing page, the pages behind the menus (their kit, their registry and
   the rules a page follows) and where their copy lives, the Worker group, declaring a
-  method once for REST, tRPC, OpenAPI and MCP, the store and its D1 database, sign-in, visits, the platform
-  link, sending and receiving, webhooks, contacts with their audiences, topics and properties,
+  method once for REST, tRPC, OpenAPI and MCP, the store and its D1 database, sign-in, visits, the
+  activity a person leaves, the platform link, sending and receiving, webhooks, contacts with their audiences, topics and properties,
   broadcasts, automations and events, billing,
   the assistant, the SDK and the CLI, signing in a program, releasing the SDK and the CLI and
   the compatibility gate that holds them, the changelog, hosting, coming from Resend (its dialect,
@@ -94,8 +98,9 @@ bun scripts/comments/index.ts --check <files>
 - `docs/house-rules.md` - the history behind rule 5
 - `docs/admin.md` - the admin: its two Workers, Cloudflare Access in front of them, its sign-in
   and who is an admin, its routes, what its API reads of the product and the rules a read
-  follows, what it changes and the rules a change follows, visits, the panel and its pages, how a
-  page is added, running it locally, its values,
+  follows, what it changes and the rules a change follows, visits, a person's activity, a
+  workspace's billing read from Polar, the panel and its pages, how a page is added, running it
+  locally, its values,
   the split and smoke checks, and what the owner connects once
 
 ## Project Structure
@@ -142,10 +147,11 @@ This is a Bun workspace monorepo:
   another project's source, trimmed to what the API reaches, and keeps that project's PascalCase
   file convention. Treat it as a dependency: do not restyle it and do not add product code to it
 - `packages/tsconfig/` - Shared TypeScript configuration
-- `sdks/` - The SDKs in other languages, outside the Bun workspaces: `sdks/python` and
-  `sdks/ruby` today. Their generated part is written by `bun run sdk:methods` in `apps/api`, the
-  same command as the TypeScript tables, and `bun run sdk:python` and `bun run sdk:ruby` there
-  run each one end to end (`docs/dashboard.md`, The SDKs in other languages)
+- `sdks/` - The SDKs in other languages, outside the Bun workspaces: `sdks/python`,
+  `sdks/ruby` and `sdks/go` today. Their generated part is written by `bun run sdk:methods` in
+  `apps/api`, the same command as the TypeScript tables, and `bun run sdk:python`,
+  `bun run sdk:ruby` and `bun run sdk:go` there run each one end to end (`docs/dashboard.md`, The
+  SDKs in other languages)
 - `lint/house-rules.mjs` - The oxlint plugin behind the `house/` rules
 - `scripts/` - The dev scripts (`dev-dashboard.sh`, `dev-dashboard-api.sh`, `dev-dashboard-web.sh`,
   `ports.sh`), the envless wrapper (`envless.sh`, `env-checks.sh`), the comment stripper, the commit
@@ -288,11 +294,15 @@ How the store works, what each migration added and how the database is switched 
 
 ### Environment
 
-Every value lives in envless, in the product `opensend` (workspace `bfzli`), in two projects:
-`server`, which holds what the API reads, and `web`, which holds what the web app's dev server
-and build read (`VITE_PUBLIC_BACKEND_URL`, `APP_URL` and the other `VITE_PUBLIC_` names). Each
-has two environments: `local` and `prod`. `APP_URL` is in both projects, because both sides
-read it: change it in both. The owner made the product and its projects on 2026-12-05, and the
+Every value lives in envless, in the product `opensend` (workspace `bfzli`), in three projects:
+`server`, which holds what the API reads, `web`, which holds what the site's dev server and
+build read (`VITE_PUBLIC_BACKEND_URL`, `APP_URL`, `VITE_PUBLIC_APP_URL`, the analytics IDs and the
+other `VITE_PUBLIC_` names), and `dashboard`, which holds what the app's dev server and build
+read (`VITE_PUBLIC_BACKEND_URL`, `SITE_URL`, `VITE_PUBLIC_STATUS_URL` and the app's own analytics IDs). The owner gave the
+app a project of its own on 2026-12-12, so that the site and the app never share a value. Each
+has two environments: `local` and `prod`. `APP_URL` is in `server` and in `web`: in `web` it is
+the site's address, and in `server` the app's, which is the site's until the cut-over
+(`docs/dashboard.md`, Two apps). The owner made the product and its first projects on 2026-12-05, and the
 values were copied there from the old product `resendless/server`, which is no longer read.
 There is no pull step and no file to pull into: no `.env`, no `.dev.vars`, and no default in a
 script. The commands read envless each time they start
@@ -488,6 +498,11 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   proposal, and it runs only after the person confirms it. Secrets are removed from everything the
   model is shown.
 - A secret is stored as a hash or sealed, shown once when it is made, and never returned again.
+- No secret reaches the analytics. Google Analytics, Clarity and Hotjar record the address of
+  every page of the site and the app, and session recordings of the app mask every text. So a new
+  page whose address carries a token, a code or a program's request goes on
+  `ANALYTICS_HELD_PATHS` (`packages/app/constants/analytics.ts`) in the same change: nothing
+  loads there until the visitor moves on (`docs/dashboard.md`, Analytics).
 - A sign-in ends at the second step. For an account with two-factor authentication on, a session
   that has not passed its code is nobody: read the person behind a request with `auth.userOf`
   and nothing else, and a new way in needs no code of its own (`docs/dashboard.md`,
@@ -822,6 +837,9 @@ Only what a tool reads. The list is `SCRIPT_DIRECTIVES` and its neighbours in
 - `--> statement-breakpoint` in migration SQL.
 - Shebangs and anything inside a shell heredoc or a YAML block scalar, which is
   string content.
+- In Go, the `//go:` directives such as `//go:build`, `//line`, the output an
+  example checks, and the generated-code line (`// Code generated ... DO NOT EDIT.`),
+  which every generated file of the Go SDK starts with.
 - In Python, `type:`, `noqa`, `pragma:` and `fmt:` directives and the encoding
   line. In Ruby, the magic comments of a file's first lines, which the
   interpreter reads (every file of the Ruby SDK starts with
@@ -1413,7 +1431,7 @@ path, its input and output schemas, a sample and the function that runs it. List
 | MCP | one tool per method, named after its namespace and call |
 | Assistant | the same tools: a read runs, and a change comes back as a proposal to confirm |
 | SDK | `packages/opensend`, whose method, input and type tables `bun run sdk:methods` writes, leaving out the few methods only a signed-in person may call |
-| SDKs in other languages | `sdks/python` and `sdks/ruby`, whose generated part the same command writes from the same list |
+| SDKs in other languages | `sdks/python`, `sdks/ruby` and `sdks/go`, whose generated part the same command writes from the same list |
 | CLI | `packages/cli`, one command for each MCP tool, read from those two tables |
 | Reference | the API page in the dashboard, which reads the method catalog |
 | Docs | the pages under `/docs`, whose reference `bun run docs:reference` writes with examples it ran |
@@ -1430,10 +1448,11 @@ link for a forgotten password on such a server (the person it is mailed to opens
 OAuth endpoints that sign a program in (a person allows it on the consent page), the
 events the platform and the payment provider post to us (other systems call them), the unsubscribe
 page (a recipient opens it), the copies of images under `/v1/files/` (a recipient's mail app opens
-them), the downloads of received files under `/v1/downloads/` (whoever was handed the signed link
-that `inbound.inspect` answers opens it, with no key, until it runs out after an hour), the
+them), the downloads of received files under `/v1/downloads/` and their pictures under
+`/v1/inline/` (whoever was handed the signed link that `inbound.attachments` answers opens it, with
+no key, until it runs out after an hour), the
 contact form of the public site at `/v1/support` (a visitor with no account and no key
-writes it, and it mails the team), the visit a browser sends at `/v1/visits` for each page it opens, and the assistant's own chat methods, which are on REST and tRPC but
+writes it, and it mails the team), the visit a browser sends at `/v1/visits` for each page it opens, the activity a signed-in person's browser sends at `/v1/activity` (what they clicked, sent and filtered), and the assistant's own chat methods, which are on REST and tRPC but
 are not tools, because the assistant is not one of its own tools. Two methods are closed to
 programs on purpose. `workspace.close` answers only its signed-in owner and is not a tool, so a
 leaked key or a model's mistake cannot wipe a workspace. `server.update`, on a server of one's
@@ -1497,7 +1516,9 @@ it:
   Registry, whose name `test/cli.test.ts` holds to the domain, the folder of the Python package
   (`sdks/python/src/<slug>`), its `pyproject.toml` and `README.md` and its error class, and the
   Ruby gem's `<slug>.gemspec`, `README.md` and the `module` of its hand-written files
-  (`sdks/ruby/lib/<slug>/`), which `test/sdk-languages.test.ts` holds to the config,
+  (`sdks/ruby/lib/<slug>/`), and the Go module's `README.md`, the package clause of its
+  hand-written files and the import path in its test program and in the docs' Go snippets
+  (`go.mod` is generated from the config), which `test/sdk-languages.test.ts` holds to the config,
   the names its code exports and the names of its environment values, the Worker names in
   `apps/api/wrangler.dashboard.jsonc`, and the server's command with its install script (`bin` in
   `apps/server/prebuild/package.json`, `NAME` in `apps/server/deploy/install.sh`). A test in
@@ -1603,6 +1624,43 @@ carries its port in its name.
   and 14444, `ADMIN_API_INSPECTOR_PORT`), since only a debugger connects to it.
 - The rule covers local dev servers and nothing else. The `localhost` samples in customer docs
   stay as they are.
+
+## 16. Every change is documented in the change that makes it
+
+The owner asked for this on 2026-12-12, after two commits of over a thousand files, and called it
+very important: the docs must keep up with every change, and this file must both say so and make
+it happen. Documentation is part of a change, written with it, never after it.
+
+What a change updates, in the same commit:
+
+| When the change | Update |
+| --- | --- |
+| changes how a part works: a route, a table, a limit, a rule, a screen, a script | the section of that part in `docs/` (`dashboard.md`, `admin.md`, `design-system.md`) |
+| adds a part that has no section yet | a new section, and its line in [Where the details live](#where-the-details-live) |
+| is something a customer uses or sees | the public docs pages (`packages/app/constants/docs-pages-*.ts`) and, on its day, the changelog (`site-changelog-platform.ts`, or the SDK's or the CLI's with a new version) |
+| changes what is kept about a person, for how long, who else gets it, or what a cookie or a script does | the privacy policy (`site-privacy.ts`, its keys under `site.privacy`) and its in-force date in `site-legal.ts` |
+| changes what a customer agrees to or is promised: signing up, plans, payment, closing, deleting, the licence | the terms (`site-terms.ts`, `site.terms`) and their in-force date |
+| becomes a rule every feature has to follow | this file |
+
+A page in `docs/` says what is true now, with the date of a decision and who made it when that
+matters. It is not a diary of the work. Remove what a change makes false in the same commit: a
+stale sentence is worse than a missing one.
+
+The gate: `.husky/commit-msg` and `.husky/pre-push` run `scripts/git-rules`, which refuse a commit
+whose files include code and no documentation. Code is a `.ts`, `.tsx`, `.js`, `.mjs`, `.sql`,
+`.py`, `.rb`, `.go` or Ruby build file outside tests, `testing/`, `testdata/`, generated files,
+paraglide and `.d.ts`. Documentation is anything in `docs/`, this file, `CLAUDE.md`, a
+`README.md`, the public docs pages, the changelogs, the privacy policy and the terms. A change
+that leaves every page true, such as a typo in a log line or a refactor nobody can see, says so in
+a line of its message, with the reason:
+
+```text
+Docs: none, only the name of a private helper changed
+```
+
+Merge and revert commits git writes itself pass. The tests are `bun test git-rules` in `scripts`.
+The gate cannot tell whether the documentation that came with the code is the right one: the rule
+is on you, and the gate only stops a commit that forgot.
 
 ## Reminders
 

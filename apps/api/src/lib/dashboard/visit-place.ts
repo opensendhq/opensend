@@ -8,6 +8,7 @@ import {
   DASHBOARD_IP2GEO_REMEMBER_MAX,
   DASHBOARD_IP2GEO_REMEMBER_MS,
   DASHBOARD_IP2GEO_TIMEOUT_MS,
+  DASHBOARD_VISIT_ACCEPT_LANGUAGE_MAX,
   DASHBOARD_VISIT_ADDRESS_MAX,
   DASHBOARD_VISIT_COUNTRY,
   DASHBOARD_VISIT_COUNTRY_HEADER,
@@ -16,9 +17,11 @@ import {
   DASHBOARD_VISIT_IPV6,
   DASHBOARD_VISIT_IPV6_CLOSED,
   DASHBOARD_VISIT_KOSOVO,
+  DASHBOARD_VISIT_LANGUAGE_HEADER,
   DASHBOARD_VISIT_LOG_EVENTS,
   DASHBOARD_VISIT_LOG_SCOPE,
   DASHBOARD_VISIT_NO_COUNTRIES,
+  DASHBOARD_VISIT_NO_EDGE,
   DASHBOARD_VISIT_NO_PLACE,
   DASHBOARD_VISIT_TEXT_MAX,
 } from '#api/constants/dashboard-visits'
@@ -28,6 +31,7 @@ import { createLog } from '#api/lib/log'
 import type { DashboardEnv } from '#api/types/interfaces/dashboard'
 import type {
   DashboardLocatorPort,
+  DashboardVisitEdge,
   DashboardVisitPlace,
   DashboardVisitRemembered,
 } from '#api/types/interfaces/dashboard-visits'
@@ -161,6 +165,22 @@ export const edgePlaceOf = (request: Request): DashboardVisitPlace | null => {
   }
   const known = Object.values(place).some((value) => value !== null && value !== false)
   return known ? place : null
+}
+
+export const edgeDetailsOf = (request: Request): DashboardVisitEdge => {
+  const edge: unknown = Reflect.get(request, 'cf')
+  const acceptLanguage =
+    (request.headers.get(DASHBOARD_VISIT_LANGUAGE_HEADER) ?? '')
+      .trim()
+      .slice(0, DASHBOARD_VISIT_ACCEPT_LANGUAGE_MAX) || null
+  if (typeof edge !== 'object' || edge === null) return { ...DASHBOARD_VISIT_NO_EDGE, acceptLanguage }
+  return {
+    colo: textAt(edge, 'colo'),
+    httpProtocol: textAt(edge, 'httpProtocol'),
+    tlsVersion: textAt(edge, 'tlsVersion'),
+    tcpRoundTrip: numberAt(edge, 'clientTcpRtt'),
+    acceptLanguage,
+  }
 }
 
 const recall = (address: string, now: number): DashboardVisitPlace | null | undefined => {

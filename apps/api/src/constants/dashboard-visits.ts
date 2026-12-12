@@ -8,6 +8,7 @@ import type {
   DashboardVisitClient,
   DashboardVisitDetails,
   DashboardVisitDevices,
+  DashboardVisitEdge,
   DashboardVisitKosovo,
   DashboardVisitLogEvents,
   DashboardVisitPlace,
@@ -133,7 +134,47 @@ export const DASHBOARD_VISIT_SCREEN_MAX: number = 100_000
 
 export const DASHBOARD_VISIT_PIXEL_RATIO_MAX: number = 16
 
-export const DASHBOARD_VISIT_BODY_MAX: number = 8192
+export const DASHBOARD_VISIT_BODY_MAX: number = 16_384
+
+export const DASHBOARD_VISIT_HOST_MAX: number = 255
+
+export const DASHBOARD_VISIT_HOST: RegExp = /^[a-z0-9.-]+(?::\d{1,5})?$/
+
+export const DASHBOARD_VISIT_LANGUAGES_MAX: number = 10
+
+export const DASHBOARD_VISIT_OFFSET_MAX: number = 900
+
+export const DASHBOARD_VISIT_SMALL_MAX: number = 1024
+
+export const DASHBOARD_VISIT_SPEED_MAX: number = 100_000
+
+export const DASHBOARD_VISIT_TIMING_MAX: number = 600_000
+
+export const DASHBOARD_VISIT_WORD_MAX: number = 32
+
+export const DASHBOARD_VISIT_ID_MAX: number = 64
+
+export const DASHBOARD_VISIT_TITLE_MAX: number = 256
+
+export const DASHBOARD_VISIT_BRAND_MAX: number = 64
+
+export const DASHBOARD_VISIT_BRANDS_MAX: number = 10
+
+export const DASHBOARD_VISIT_ACCEPT_LANGUAGE_MAX: number = 128
+
+export const DASHBOARD_VISIT_DNT_HEADER: string = 'dnt'
+
+export const DASHBOARD_VISIT_GPC_HEADER: string = 'sec-gpc'
+
+export const DASHBOARD_VISIT_HEADER_ON: string = '1'
+
+export const DASHBOARD_VISIT_NO_EDGE: DashboardVisitEdge = {
+  colo: null,
+  httpProtocol: null,
+  tlsVersion: null,
+  tcpRoundTrip: null,
+  acceptLanguage: null,
+}
 
 export const DASHBOARD_VISIT_LANGUAGE: RegExp = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8})*$/
 

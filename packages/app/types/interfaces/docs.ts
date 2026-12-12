@@ -130,6 +130,7 @@ export interface DocsSceneMarks {
   RECEIVED_LIST: 'received-list'
   RECEIVED_FACTS: 'received-facts'
   RECEIVED_FILES: 'received-files'
+  RECEIVED_DELETE: 'delete-received'
   SUPPRESS_ADDRESS: 'suppress-address'
   SUPPRESSED_LIST: 'suppressed-list'
   ADD_WEBHOOK: 'add-webhook'

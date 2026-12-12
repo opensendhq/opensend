@@ -29,11 +29,16 @@ export const SITE_PRIVACY_GOOGLE_ACCESS_URL: string = 'https://myaccount.google.
 
 export const SITE_PRIVACY_GITHUB_ACCESS_URL: string = 'https://github.com/settings/applications'
 
+export const SITE_PRIVACY_MICROSOFT_PRIVACY_URL: string = 'https://privacy.microsoft.com/privacystatement'
+
+export const SITE_PRIVACY_HOTJAR_PRIVACY_URL: string = 'https://www.hotjar.com/legal/policies/privacy/'
+
 export const SITE_PRIVACY_KEPT_LABELS: Record<string, () => string> = {
   [DASHBOARD_COLLECTIONS.IDEMPOTENCY]: () => m['site.privacy.keptIdempotency'](),
   [DASHBOARD_COLLECTIONS.THROTTLES]: () => m['site.privacy.keptThrottles'](),
   [DASHBOARD_COLLECTIONS.PLATFORM_EVENTS]: () => m['site.privacy.keptPlatformEvents'](),
   [DASHBOARD_COLLECTIONS.USAGE_REPORTS]: () => m['site.privacy.keptUsage'](),
+  [DASHBOARD_COLLECTIONS.NOTICES]: () => m['site.privacy.keptNotices'](),
   [DASHBOARD_COLLECTIONS.VISITS]: () => m['site.privacy.keptVisits'](),
 }
 
@@ -81,10 +86,55 @@ export const sitePrivacySections = (): SiteLegalSection[] => [
         m['site.privacy.visitsPage'](),
         m['site.privacy.visitsNetwork'](),
         m['site.privacy.visitsDevice'](),
+        m['site.privacy.visitsTab'](),
         m['site.privacy.visitsAccount'](),
       ),
       docsText(m['site.privacy.visitsBots']()),
       docsText(m['site.privacy.visitsWhy']()),
+    ],
+  },
+  {
+    id: 'activity',
+    title: m['site.privacy.activityTitle'](),
+    blocks: [
+      docsText(m['site.privacy.activityWhat']()),
+      docsList(
+        m['site.privacy.activityPages'](),
+        m['site.privacy.activityClicks'](),
+        m['site.privacy.activityForms'](),
+        m['site.privacy.activityActions'](),
+      ),
+      docsText(m['site.privacy.activityWith']()),
+      docsText(m['site.privacy.activityNever']()),
+      docsText(m['site.privacy.activityWhy']()),
+    ],
+  },
+  {
+    id: 'analytics',
+    title: m['site.privacy.analyticsTitle'](),
+    blocks: [
+      docsText(m['site.privacy.analyticsWhat']()),
+      docsText(m['site.privacy.analyticsGoogle']()),
+      docsText(m['site.privacy.analyticsRecord']()),
+      docsText(m['site.privacy.analyticsData']()),
+      docsText(m['site.privacy.analyticsNot']()),
+    ],
+    links: [
+      {
+        id: 'google-analytics',
+        label: m['site.privacy.analyticsGoogleLink'](),
+        href: SITE_PRIVACY_GOOGLE_PRIVACY_URL,
+      },
+      {
+        id: 'microsoft-clarity',
+        label: m['site.privacy.analyticsMicrosoftLink'](),
+        href: SITE_PRIVACY_MICROSOFT_PRIVACY_URL,
+      },
+      {
+        id: 'hotjar',
+        label: m['site.privacy.analyticsHotjarLink'](),
+        href: SITE_PRIVACY_HOTJAR_PRIVACY_URL,
+      },
     ],
   },
   {
@@ -100,6 +150,7 @@ export const sitePrivacySections = (): SiteLegalSection[] => [
         m['site.privacy.cookiesState'](),
         m['site.privacy.cookiesTwoFactor']({ minutes: DASHBOARD_TWO_FACTOR_PENDING_MINUTES }),
       ),
+      docsText(m['site.privacy.cookiesAnalytics']()),
       docsText(m['site.privacy.cookiesStorage']()),
       docsText(m['site.privacy.cookiesNone']()),
       docsText(m['site.privacy.cookiesBotCheck']()),
@@ -124,9 +175,12 @@ export const sitePrivacySections = (): SiteLegalSection[] => [
         m['site.privacy.accountPerson'](),
         m['site.privacy.accountSession'](),
         m['site.privacy.accountVisits'](),
+        m['site.privacy.accountActivity'](),
         m['site.privacy.accountProvider'](),
         m['site.privacy.accountCode'](),
         m['site.privacy.accountTwoFactor'](),
+        m['site.privacy.accountPrograms'](),
+        m['site.privacy.accountOrders'](),
       ),
       docsText(m['site.privacy.accountPassword']()),
       docsText(m['site.privacy.accountWhy']()),
@@ -194,6 +248,16 @@ export const sitePrivacySections = (): SiteLegalSection[] => [
     links: [{ id: 'security', label: m['site.privacy.workspaceLink'](), to: APP_PATHS.SECURITY }],
   },
   {
+    id: 'team',
+    title: m['site.privacy.teamTitle'](),
+    blocks: [
+      docsText(m['site.privacy.teamWho']()),
+      docsText(m['site.privacy.teamSee']()),
+      docsText(m['site.privacy.teamChange']()),
+      docsText(m['site.privacy.teamLog']()),
+    ],
+  },
+  {
     id: 'tracking',
     title: m['site.privacy.trackingTitle'](),
     blocks: [
@@ -213,6 +277,7 @@ export const sitePrivacySections = (): SiteLegalSection[] => [
         m['site.privacy.othersMailbox'](),
         m['site.privacy.othersPolar'](),
         m['site.privacy.othersModel'](),
+        m['site.privacy.othersAnalytics'](),
         m['site.privacy.othersSignIn'](),
         m['site.privacy.othersBotCheck'](),
         m['site.privacy.othersLocation'](),
@@ -242,8 +307,10 @@ export const sitePrivacySections = (): SiteLegalSection[] => [
       docsList(
         m['site.privacy.keptMail'](),
         m['site.privacy.keptAccount'](),
+        m['site.privacy.keptActivity'](),
         m['site.privacy.keptSessions'](),
         m['site.privacy.keptGuesses'](),
+        m['site.privacy.keptAdmin'](),
       ),
       docsText(m['site.privacy.keptBackup']()),
       docsText(m['site.privacy.keptOthers']()),
@@ -279,6 +346,7 @@ export const sitePrivacySections = (): SiteLegalSection[] => [
     title: m['site.privacy.selfTitle'](),
     blocks: [
       docsText(m['site.privacy.selfLine']()),
+      docsText(m['site.privacy.selfNone']()),
       docsText(m['site.privacy.selfOthers']({ platform: APP_NAME })),
     ],
     links: [{ id: 'self-host', label: m['site.privacy.selfLink'](), to: APP_PATHS.SELF_HOST }],

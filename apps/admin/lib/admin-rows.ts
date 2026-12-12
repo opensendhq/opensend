@@ -1,4 +1,14 @@
 import {
+  ADMIN_ACTIVITY_KIND_LABELS,
+  ADMIN_ACTIVITY_OUTCOME_LOOKS,
+  ADMIN_ACTIVITY_WAY_LABELS,
+  ADMIN_BILLING_REASON_LABELS,
+  ADMIN_INTERVAL_LABELS,
+  ADMIN_ORDER_STATUS_LOOKS,
+  ADMIN_REPORTED_LOOK,
+  ADMIN_SUBSCRIPTION_STATUS_LOOKS,
+  ADMIN_USAGE_LABELS,
+  ADMIN_WAITING_LOOK,
   ADMIN_BOT_LABELS,
   ADMIN_BOT_REASON_LABELS,
   ADMIN_BROWSER_LABELS,
@@ -26,9 +36,14 @@ import {
   adminList,
   adminLook,
   adminMoment,
+  adminMoney,
   adminShare,
 } from '@/lib/admin-format'
 import type {
+  AdminActivityItem,
+  AdminOrderItem,
+  AdminSubscriptionItem,
+  AdminUsageItem,
   AdminChangeItem,
   AdminDomainEventItem,
   AdminDomainItem,
@@ -51,6 +66,10 @@ import { DASHBOARD_MODES } from '@repo/api/constants/dashboard-sets'
 import { DASHBOARD_UNPAID_PLAN } from '@repo/api/constants/dashboard-defaults'
 import { dashboardPlanOffer } from '@repo/api/constants/dashboard-plans'
 import type {
+  AdminActivityRow,
+  AdminBillingOrder,
+  AdminBillingSubscription,
+  AdminBillingUsage,
   AdminChange,
   AdminChangeField,
   AdminDomainEvent,
@@ -138,13 +157,13 @@ export const adminVisitorOf = (row: AdminVisitRow): string => {
 export const adminPlaceOf = (city: string | null, countryCode: string | null): string =>
   city ? m['admin.visits.placeOf']({ city, country: adminCountry(countryCode) }) : adminCountry(countryCode)
 
-export const adminDeviceOf = (row: AdminVisitRow): string =>
+export const adminDeviceOf = (row: Pick<AdminVisitRow, 'browser' | 'system'>): string =>
   m['admin.visits.deviceOn']({
     browser: adminLabel(ADMIN_BROWSER_LABELS, row.browser),
     system: adminLabel(ADMIN_SYSTEM_LABELS, row.system),
   })
 
-export const adminDeviceText = (row: AdminVisitRow): string =>
+export const adminDeviceText = (row: Pick<AdminVisitRow, 'browser' | 'system' | 'device'>): string =>
   [row.browser, row.system, row.device].every((kind) => ADMIN_NO_KINDS.includes(kind))
     ? m['admin.list.unknown']()
     : `${adminDeviceOf(row)}, ${adminLabel(ADMIN_DEVICE_LABELS, row.device)}`
@@ -322,3 +341,75 @@ export const adminSenderItem = (row: AdminSender): AdminSenderItem => ({
   bounced: adminShare(row.bounced, row.sent),
   complained: adminShare(row.complained, row.sent),
 })
+
+export const adminActivityWhere = (row: Pick<AdminActivityRow, 'path' | 'query' | 'via'>): string => {
+  if (row.path) return row.query ? m['admin.activity.pathQuery']({ path: row.path, query: row.query }) : row.path
+  return row.via ? adminLabel(ADMIN_ACTIVITY_WAY_LABELS, row.via) : m['admin.list.unknown']()
+}
+
+export const adminActivityItem = (row: AdminActivityRow): AdminActivityItem => {
+  const outcome = row.outcome ? adminLook(ADMIN_ACTIVITY_OUTCOME_LOOKS, row.outcome) : null
+  return {
+    id: row.id,
+    at: adminMoment(row.at),
+    kind: adminLabel(ADMIN_ACTIVITY_KIND_LABELS, row.kind),
+    what: row.name || m['admin.list.unknown'](),
+    where: adminActivityWhere(row),
+    outcome: outcome ? outcome.label() : '',
+    outcomeBadge: outcome?.badge ?? null,
+    place: adminPlaceOf(row.city, row.countryCode),
+    device: adminDeviceText(row),
+  }
+}
+
+export const adminOrderItem = (row: AdminBillingOrder): AdminOrderItem => {
+  const look = adminLook(ADMIN_ORDER_STATUS_LOOKS, row.status)
+  return {
+    id: row.id,
+    at: adminDay(row.at),
+    number: row.number ?? m['admin.list.none'](),
+    product: row.product ?? m['admin.list.unknown'](),
+    reason: row.reason ? adminLabel(ADMIN_BILLING_REASON_LABELS, row.reason) : m['admin.list.unknown'](),
+    amount: adminMoney(row.totalCents, row.currency),
+    refunded: row.refundedCents > 0 ? adminMoney(row.refundedCents, row.currency) : m['admin.list.none'](),
+    state: look.label(),
+    stateBadge: look.badge,
+  }
+}
+
+const subscriptionEnds = (row: AdminBillingSubscription): string => {
+  if (row.endedAt) return m['admin.billing.endedOn']({ day: adminDay(row.endedAt) })
+  if (row.cancelAtPeriodEnd || row.endsAt) {
+    return m['admin.billing.endsOn']({ day: adminDay(row.endsAt ?? row.periodEnd) })
+  }
+  return m['admin.billing.renews']()
+}
+
+export const adminSubscriptionItem = (row: AdminBillingSubscription): AdminSubscriptionItem => {
+  const look = adminLook(ADMIN_SUBSCRIPTION_STATUS_LOOKS, row.status)
+  const amount = adminMoney(row.amountCents, row.currency)
+  return {
+    id: row.id,
+    product: row.product ?? m['admin.list.unknown'](),
+    amount: row.interval
+      ? m['admin.billing.amountEvery']({ amount, interval: adminLabel(ADMIN_INTERVAL_LABELS, row.interval) })
+      : amount,
+    started: adminDay(row.startedAt),
+    periodEnd: adminDay(row.periodEnd),
+    ends: subscriptionEnds(row),
+    state: look.label(),
+    stateBadge: look.badge,
+  }
+}
+
+export const adminUsageItem = (row: AdminBillingUsage): AdminUsageItem => {
+  const look = row.reported ? ADMIN_REPORTED_LOOK : ADMIN_WAITING_LOOK
+  return {
+    id: row.id,
+    at: adminMoment(row.at),
+    kind: adminLabel(ADMIN_USAGE_LABELS, row.limitId),
+    units: adminCount(row.units),
+    state: look.label(),
+    stateBadge: look.badge,
+  }
+}

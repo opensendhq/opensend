@@ -4,9 +4,7 @@ import { HomepageSection } from '@/components/homepage/homepage-section'
 import { HomepageSendCode } from '@/components/homepage/homepage-send-code'
 import { HomepageSendDelivery } from '@/components/homepage/homepage-send-delivery'
 import {
-  HOMEPAGE_DOOR_ENTRIES,
   HOMEPAGE_DOOR_ORDER,
-  HOMEPAGE_DOOR_STEPS,
   HOMEPAGE_DOORS,
   HOMEPAGE_FIGURE_TITLE_CLASS,
   HOMEPAGE_SECTION_IDS,
@@ -15,9 +13,11 @@ import {
   HOMEPAGE_SEND_FACTS,
 } from '@/constants/homepage'
 import {
+  HOMEPAGE_DOOR_ENTRIES,
+  HOMEPAGE_DOOR_STEPS,
+  HOMEPAGE_SEND_KINDS,
   HOMEPAGE_SEND_KIND_ENTRIES,
   HOMEPAGE_SEND_KIND_ORDER,
-  HOMEPAGE_SEND_KINDS,
 } from '@/constants/homepage-send'
 import { homepageDoorLines, homepageDoorSample, homepageSendRun } from '@/lib/homepage-doors'
 import type { HomepageSendChoice } from '@/types/interfaces/homepage-send'

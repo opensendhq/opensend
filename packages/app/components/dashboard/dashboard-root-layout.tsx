@@ -4,6 +4,7 @@ import {
   DASHBOARD_THEME_DARK_COLOR,
   DASHBOARD_THEME_LIGHT_COLOR,
 } from '@/constants/dashboard-root'
+import { useActivityTracker } from '@/hooks/use-activity-tracker'
 import { useVisitBeacon } from '@/hooks/use-visit-beacon'
 import { DashboardProviders } from '@/providers/dashboard-providers'
 import type { DashboardRootLayoutProps } from '@/types/interfaces/dashboard-root'
@@ -18,6 +19,7 @@ import { Links, Meta, Scripts, ScrollRestoration } from 'react-router'
 
 export function DashboardRootLayout({ children, tail }: DashboardRootLayoutProps) {
   useVisitBeacon()
+  useActivityTracker()
 
   useEffect(() => {
     document.documentElement.setAttribute(DASHBOARD_HYDRATED_ATTRIBUTE, '')

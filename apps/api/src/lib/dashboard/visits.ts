@@ -1,9 +1,12 @@
 import { APP_PATHS } from '#api/constants/app-paths'
 import { DASHBOARD_GLOBAL_SCOPE, DASHBOARD_USER_AGENT_HEADER } from '#api/constants/dashboard'
 import { DASHBOARD_COLLECTIONS, DASHBOARD_ID_PREFIXES } from '#api/constants/dashboard-sets'
+import { dashboardActivityQuery } from '#api/constants/dashboard-activity'
 import {
   DASHBOARD_VISIT_AGENT_MAX,
   DASHBOARD_VISIT_BODY_MAX,
+  DASHBOARD_VISIT_BRAND_MAX,
+  DASHBOARD_VISIT_BRANDS_MAX,
   DASHBOARD_VISIT_BOT_AGENT,
   DASHBOARD_VISIT_BOT_REASONS,
   DASHBOARD_VISIT_BOT_SIGNATURES,
@@ -11,16 +14,24 @@ import {
   DASHBOARD_VISIT_CAMPAIGN_MAX,
   DASHBOARD_VISIT_CAMPAIGN_PARAMS,
   DASHBOARD_VISIT_DATACENTER_NAME,
+  DASHBOARD_VISIT_DNT_HEADER,
+  DASHBOARD_VISIT_GPC_HEADER,
+  DASHBOARD_VISIT_HEADER_ON,
+  DASHBOARD_VISIT_HOST,
+  DASHBOARD_VISIT_HOST_MAX,
   DASHBOARD_VISIT_HOSTING_NETWORKS,
+  DASHBOARD_VISIT_ID_MAX,
   DASHBOARD_VISIT_LANGUAGE,
   DASHBOARD_VISIT_LANGUAGE_HEADER,
   DASHBOARD_VISIT_LANGUAGE_MAX,
   DASHBOARD_VISIT_LANGUAGE_SPLIT,
+  DASHBOARD_VISIT_LANGUAGES_MAX,
   DASHBOARD_VISIT_LOG_EVENTS,
   DASHBOARD_VISIT_LOG_SCOPE,
   DASHBOARD_VISIT_NETWORK_KIND,
   DASHBOARD_VISIT_NO_DETAILS,
   DASHBOARD_VISIT_NO_PLACE,
+  DASHBOARD_VISIT_OFFSET_MAX,
   DASHBOARD_VISIT_PATH_END,
   DASHBOARD_VISIT_PATH_MAX,
   DASHBOARD_VISIT_PATH_REFUSAL,
@@ -32,17 +43,24 @@ import {
   DASHBOARD_VISIT_SCREEN_MAX,
   DASHBOARD_VISIT_SEARCH_MAX,
   DASHBOARD_VISIT_SIGN_IN_PATHS,
+  DASHBOARD_VISIT_SMALL_MAX,
+  DASHBOARD_VISIT_SPEED_MAX,
   DASHBOARD_VISIT_SURFACES,
   DASHBOARD_VISIT_TEXT_MAX,
   DASHBOARD_VISIT_TIMEZONE,
   DASHBOARD_VISIT_TIMEZONE_MAX,
+  DASHBOARD_VISIT_TIMING_MAX,
+  DASHBOARD_VISIT_TITLE_MAX,
   DASHBOARD_VISIT_WEB_PROTOCOLS,
   DASHBOARD_VISIT_WINDOW_MS,
+  DASHBOARD_VISIT_WORD_MAX,
   DASHBOARD_VISIT_WWW,
   dashboardVisitClient,
 } from '#api/constants/dashboard-visits'
+import { pageActivityOf } from '#api/lib/dashboard/activity-record'
 import { countedWithin, networkOf } from '#api/lib/dashboard/auth-throttle'
 import {
+  edgeDetailsOf,
   edgePlaceOf,
   visitAddressIsPublic,
   visitAddressOf,
@@ -60,6 +78,8 @@ import type {
   DashboardVisitFound,
   DashboardVisitInput,
   DashboardVisitPlace,
+  DashboardVisitRow,
+  DashboardVisitSignals,
 } from '#api/types/interfaces/dashboard-visits'
 import type { DashboardVisitSurface } from '#api/types/types/dashboard-visits'
 import { z } from 'zod'
@@ -86,6 +106,22 @@ const screenSize = z.number().int().min(0).max(DASHBOARD_VISIT_SCREEN_MAX).optio
 
 const freeText = z.string().max(DASHBOARD_VISIT_SEARCH_MAX).optional()
 
+const word = z.string().max(DASHBOARD_VISIT_WORD_MAX).optional()
+
+const flag = z.boolean().optional()
+
+const amount = (max: number) => z.number().min(0).max(max).optional()
+
+const hintsInput = z.object({
+  brands: z.array(z.string().max(DASHBOARD_VISIT_BRAND_MAX)).max(DASHBOARD_VISIT_BRANDS_MAX).optional(),
+  mobile: flag,
+  platform: word,
+  platformVersion: word,
+  model: z.string().max(DASHBOARD_VISIT_BRAND_MAX).optional(),
+  architecture: word,
+  bitness: word,
+})
+
 export const visitInput = z.object({
   path: z
     .string()
@@ -95,13 +131,51 @@ export const visitInput = z.object({
   referrer: freeText,
   previous: freeText,
   search: freeText,
+  query: freeText,
+  title: freeText,
+  host: z.string().max(DASHBOARD_VISIT_HOST_MAX).optional(),
+  viewId: z.string().max(DASHBOARD_VISIT_ID_MAX).optional(),
+  tabId: z.string().max(DASHBOARD_VISIT_ID_MAX).optional(),
   language: z.string().max(DASHBOARD_VISIT_TEXT_MAX).optional(),
+  languages: z
+    .array(z.string().max(DASHBOARD_VISIT_TEXT_MAX))
+    .max(DASHBOARD_VISIT_LANGUAGES_MAX)
+    .optional(),
   timezone: z.string().max(DASHBOARD_VISIT_TEXT_MAX).optional(),
+  timezoneOffset: z
+    .number()
+    .int()
+    .min(-DASHBOARD_VISIT_OFFSET_MAX)
+    .max(DASHBOARD_VISIT_OFFSET_MAX)
+    .optional(),
   screenWidth: screenSize,
   screenHeight: screenSize,
   viewportWidth: screenSize,
   viewportHeight: screenSize,
   pixelRatio: z.number().min(0).max(DASHBOARD_VISIT_PIXEL_RATIO_MAX).optional(),
+  colorDepth: amount(DASHBOARD_VISIT_SMALL_MAX),
+  orientation: word,
+  touchPoints: amount(DASHBOARD_VISIT_SMALL_MAX),
+  cores: amount(DASHBOARD_VISIT_SMALL_MAX),
+  memory: amount(DASHBOARD_VISIT_SMALL_MAX),
+  prefersDark: flag,
+  reducedMotion: flag,
+  standalone: flag,
+  cookies: flag,
+  doNotTrack: flag,
+  privacyControl: flag,
+  online: flag,
+  connection: word,
+  downlink: amount(DASHBOARD_VISIT_SPEED_MAX),
+  roundTrip: amount(DASHBOARD_VISIT_SPEED_MAX),
+  saveData: flag,
+  navigation: word,
+  protocol: word,
+  firstByteMs: amount(DASHBOARD_VISIT_TIMING_MAX),
+  readyMs: amount(DASHBOARD_VISIT_TIMING_MAX),
+  loadMs: amount(DASHBOARD_VISIT_TIMING_MAX),
+  historyLength: amount(DASHBOARD_VISIT_SMALL_MAX),
+  hints: hintsInput.optional(),
   automated: z.boolean().optional(),
 })
 
@@ -224,6 +298,76 @@ const placeOf = async (
 const screenOf = (value: number | undefined): number | null =>
   typeof value === 'number' && Number.isFinite(value) ? value : null
 
+const flagOf = (value: boolean | undefined): boolean | null =>
+  typeof value === 'boolean' ? value : null
+
+const wordOf = (value: string | undefined, max: number = DASHBOARD_VISIT_WORD_MAX): string | null =>
+  value?.trim().slice(0, max) || null
+
+const headerSays = (request: Request, name: string): boolean | null =>
+  request.headers.get(name)?.trim() === DASHBOARD_VISIT_HEADER_ON ? true : null
+
+const hostOf = (given: string | undefined): string | null => {
+  const host = (given ?? '').trim().toLowerCase()
+  return host && DASHBOARD_VISIT_HOST.test(host) ? host : null
+}
+
+const languagesOf = (given: string[] | undefined): string[] | null => {
+  const kept = [...new Set((given ?? []).map((value) => value.trim()))].filter(
+    (value) => value.length <= DASHBOARD_VISIT_LANGUAGE_MAX && DASHBOARD_VISIT_LANGUAGE.test(value),
+  )
+  return kept.length ? kept.slice(0, DASHBOARD_VISIT_LANGUAGES_MAX) : null
+}
+
+const brandsOf = (given: string[] | undefined): string[] | null => {
+  const kept = (given ?? [])
+    .map((brand) => brand.trim().slice(0, DASHBOARD_VISIT_BRAND_MAX))
+    .filter(Boolean)
+  return kept.length ? kept.slice(0, DASHBOARD_VISIT_BRANDS_MAX) : null
+}
+
+export const visitSignalsOf = (
+  input: DashboardVisitInput,
+  request: Request,
+): DashboardVisitSignals => ({
+  query: dashboardActivityQuery(input.query),
+  title: wordOf(input.title, DASHBOARD_VISIT_TITLE_MAX),
+  host: hostOf(input.host),
+  viewId: wordOf(input.viewId, DASHBOARD_VISIT_ID_MAX),
+  tabId: wordOf(input.tabId, DASHBOARD_VISIT_ID_MAX),
+  languages: languagesOf(input.languages),
+  timezoneOffset: screenOf(input.timezoneOffset),
+  colorDepth: screenOf(input.colorDepth),
+  orientation: wordOf(input.orientation),
+  touchPoints: screenOf(input.touchPoints),
+  cores: screenOf(input.cores),
+  memory: screenOf(input.memory),
+  prefersDark: flagOf(input.prefersDark),
+  reducedMotion: flagOf(input.reducedMotion),
+  standalone: flagOf(input.standalone),
+  cookies: flagOf(input.cookies),
+  doNotTrack: flagOf(input.doNotTrack) ?? headerSays(request, DASHBOARD_VISIT_DNT_HEADER),
+  privacyControl: flagOf(input.privacyControl) ?? headerSays(request, DASHBOARD_VISIT_GPC_HEADER),
+  online: flagOf(input.online),
+  connection: wordOf(input.connection),
+  downlink: screenOf(input.downlink),
+  roundTrip: screenOf(input.roundTrip),
+  saveData: flagOf(input.saveData),
+  navigation: wordOf(input.navigation),
+  protocol: wordOf(input.protocol),
+  firstByteMs: screenOf(input.firstByteMs),
+  readyMs: screenOf(input.readyMs),
+  loadMs: screenOf(input.loadMs),
+  historyLength: screenOf(input.historyLength),
+  hintBrands: brandsOf(input.hints?.brands),
+  hintMobile: flagOf(input.hints?.mobile),
+  hintPlatform: wordOf(input.hints?.platform),
+  hintPlatformVersion: wordOf(input.hints?.platformVersion),
+  hintModel: wordOf(input.hints?.model, DASHBOARD_VISIT_BRAND_MAX),
+  hintArchitecture: wordOf(input.hints?.architecture),
+  hintBitness: wordOf(input.hints?.bitness),
+})
+
 export const recordVisit = async (
   store: DashboardStore,
   ports: DashboardPorts,
@@ -256,7 +400,7 @@ export const recordVisit = async (
     const place = found?.place ?? DASHBOARD_VISIT_NO_PLACE
     const bot = visitBotOf(agent, input.automated === true, place)
     const now = ports.now()
-    return await store.insert(DASHBOARD_COLLECTIONS.VISITS, {
+    const visit: DashboardVisitRow = {
       id: ports.id(DASHBOARD_ID_PREFIXES.VISIT),
       workspaceId: DASHBOARD_GLOBAL_SCOPE,
       createdAt: now,
@@ -268,7 +412,7 @@ export const recordVisit = async (
       referrer,
       referrerHost,
       previousPath: entry ? null : visitPathOf(input.previous),
-      ...visitCampaignOf(entry ? input.search : undefined),
+      ...visitCampaignOf(entry ? (input.search ?? input.query) : undefined),
       ip: address,
       ...place,
       placeSource: found?.source ?? null,
@@ -285,7 +429,22 @@ export const recordVisit = async (
       isBot: bot.reason !== null,
       botReason: bot.reason,
       bot: bot.bot,
-    })
+      ...visitSignalsOf(input, request),
+      ...edgeDetailsOf(request),
+    }
+    const kept = await store.insert(DASHBOARD_COLLECTIONS.VISITS, visit)
+    if (kept && user) {
+      await store.insert(
+        DASHBOARD_COLLECTIONS.ACTIVITY,
+        pageActivityOf(visit, user.id, {
+          query: visit.query,
+          title: visit.title,
+          viewId: visit.viewId,
+          tabId: visit.tabId,
+        }),
+      )
+    }
+    return kept
   } catch (error) {
     log.warn(DASHBOARD_VISIT_LOG_EVENTS.UNRECORDED, {
       error: error instanceof Error ? error.message : String(error),

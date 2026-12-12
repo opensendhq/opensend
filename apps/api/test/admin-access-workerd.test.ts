@@ -152,7 +152,13 @@ const askAt = async (settings, address, init) => {
   }
 }
 
-const withToken = (token) => ({ headers: { ${JSON.stringify(ADMIN_ACCESS_APPLICATION.TOKEN_HEADER)}: token } })
+const withToken = (token) => ({
+  headers: {
+    ${JSON.stringify(ADMIN_ACCESS_APPLICATION.TOKEN_HEADER)}: token,
+    origin: ${JSON.stringify(PANEL)},
+    ${JSON.stringify(ADMIN_ACCESS.REQUESTED_WITH_HEADER)}: ${JSON.stringify(ADMIN_ACCESS.REQUESTED_WITH_VALUE)},
+  },
+})
 
 export default {
   async test() {
@@ -171,7 +177,14 @@ export default {
     for (const panel of ${JSON.stringify(LOOPBACK_PANELS)}) {
       const settings = { ADMIN_APP_URL: panel, ADMIN_API_URL: ${JSON.stringify(API)} }
       loopbackHosted.push(await askAt(settings, ${JSON.stringify(`${API}${ADMIN_API_PATHS.HEALTH}`)}))
-      loopbackLocal.push(await askAt(settings, ${JSON.stringify(`${LOCAL_API}${ADMIN_API_PATHS.HEALTH}`)}))
+      loopbackLocal.push(
+        await askAt(settings, ${JSON.stringify(`${LOCAL_API}${ADMIN_API_PATHS.HEALTH}`)}, {
+          headers: {
+            origin: new URL(panel).origin,
+            ${JSON.stringify(ADMIN_ACCESS.REQUESTED_WITH_HEADER)}: ${JSON.stringify(ADMIN_ACCESS.REQUESTED_WITH_VALUE)},
+          },
+        }),
+      )
     }
     console.log(${JSON.stringify(WHOLE_MARK)} + JSON.stringify({ none, valid, forged, session, lineBreak, preflight, loopbackHosted, loopbackLocal }))
   },
@@ -320,7 +333,7 @@ describe("the whole admin Worker in Cloudflare's own runtime", () => {
         status: 403,
         mark: ADMIN_ACCESS.REFUSED_VALUE,
         worker: ADMIN_WORKER_NAME,
-        origin: null,
+        origin: answer === whole?.forged ? PANEL : null,
         code: ADMIN_ERROR_CODES.ADMIN_ACCESS_REQUIRED,
       })
     }
@@ -331,14 +344,14 @@ describe("the whole admin Worker in Cloudflare's own runtime", () => {
       status: 200,
       mark: ADMIN_ACCESS.PASSED_VALUE,
       worker: ADMIN_WORKER_NAME,
-      origin: null,
+      origin: PANEL,
       code: null,
     })
     expect(whole?.session).toEqual({
       status: 503,
       mark: ADMIN_ACCESS.PASSED_VALUE,
       worker: ADMIN_WORKER_NAME,
-      origin: null,
+      origin: PANEL,
       code: ADMIN_ERROR_CODES.ADMIN_SIGN_IN_OFF,
     })
   })

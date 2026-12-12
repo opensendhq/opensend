@@ -154,20 +154,107 @@ export interface DashboardVisitCampaignParams {
   REF: string
 }
 
+export interface DashboardVisitHintsInput {
+  brands?: string[]
+  mobile?: boolean
+  platform?: string
+  platformVersion?: string
+  model?: string
+  architecture?: string
+  bitness?: string
+}
+
 export interface DashboardVisitInput {
   path: string
   entry?: boolean
   referrer?: string
   previous?: string
   search?: string
+  query?: string
+  title?: string
+  host?: string
+  viewId?: string
+  tabId?: string
   language?: string
+  languages?: string[]
   timezone?: string
+  timezoneOffset?: number
   screenWidth?: number
   screenHeight?: number
   viewportWidth?: number
   viewportHeight?: number
   pixelRatio?: number
+  colorDepth?: number
+  orientation?: string
+  touchPoints?: number
+  cores?: number
+  memory?: number
+  prefersDark?: boolean
+  reducedMotion?: boolean
+  standalone?: boolean
+  cookies?: boolean
+  doNotTrack?: boolean
+  privacyControl?: boolean
+  online?: boolean
+  connection?: string
+  downlink?: number
+  roundTrip?: number
+  saveData?: boolean
+  navigation?: string
+  protocol?: string
+  firstByteMs?: number
+  readyMs?: number
+  loadMs?: number
+  historyLength?: number
+  hints?: DashboardVisitHintsInput
   automated?: boolean
+}
+
+export interface DashboardVisitSignals {
+  query: string | null
+  title: string | null
+  host: string | null
+  viewId: string | null
+  tabId: string | null
+  languages: string[] | null
+  timezoneOffset: number | null
+  colorDepth: number | null
+  orientation: string | null
+  touchPoints: number | null
+  cores: number | null
+  memory: number | null
+  prefersDark: boolean | null
+  reducedMotion: boolean | null
+  standalone: boolean | null
+  cookies: boolean | null
+  doNotTrack: boolean | null
+  privacyControl: boolean | null
+  online: boolean | null
+  connection: string | null
+  downlink: number | null
+  roundTrip: number | null
+  saveData: boolean | null
+  navigation: string | null
+  protocol: string | null
+  firstByteMs: number | null
+  readyMs: number | null
+  loadMs: number | null
+  historyLength: number | null
+  hintBrands: string[] | null
+  hintMobile: boolean | null
+  hintPlatform: string | null
+  hintPlatformVersion: string | null
+  hintModel: string | null
+  hintArchitecture: string | null
+  hintBitness: string | null
+}
+
+export interface DashboardVisitEdge {
+  colo: string | null
+  httpProtocol: string | null
+  tlsVersion: string | null
+  tcpRoundTrip: number | null
+  acceptLanguage: string | null
 }
 
 export interface DashboardVisitRow
@@ -175,7 +262,9 @@ export interface DashboardVisitRow
     DashboardVisitClient,
     DashboardVisitDetails,
     DashboardVisitPlace,
-    DashboardVisitCampaign {
+    DashboardVisitCampaign,
+    DashboardVisitSignals,
+    DashboardVisitEdge {
   userId: string | null
   surface: DashboardVisitSurface
   path: string

@@ -13,7 +13,7 @@ import { Link } from 'react-router'
 
 export function HomepageStatus({ plain = false }: HomepageStatusProps) {
   const status = useHomepageStatus()
-  const note = HOMEPAGE_STATUS_NOTES[status.kind]
+  const note = status.note ?? HOMEPAGE_STATUS_NOTES[status.kind]
   const className = plain
     ? cn(HOMEPAGE_FOOTER_LINK_CLASS, 'gap-2')
     : cn(STATUS_PILL_CLASS, 'bg-card backdrop-blur-none')

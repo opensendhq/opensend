@@ -17,7 +17,7 @@ import {
   DASHBOARD_TWO_FACTOR_TURN_ON,
   dashboardTwoFactorGateTitle,
 } from '@/constants/dashboard-two-factor'
-import { DASHBOARD_PATH } from '@/constants/design-system-pages'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { useDashboardTwoFactor } from '@/hooks/use-dashboard-two-factor'
 import { useDashboardTwoFactorSetup } from '@/hooks/use-dashboard-two-factor-setup'
 import { dashboardSignInPath } from '@/lib/dashboard-session'
@@ -57,7 +57,7 @@ export function DashboardTwoFactorGate({ onOpened }: DashboardTwoFactorGateProps
   const open = (id: string) => {
     chooseWorkspace(id)
     void queryClient.invalidateQueries()
-    void navigate(DASHBOARD_PATH)
+    void navigate(APP_PATHS.DASHBOARD)
   }
 
   const signOut = () => {

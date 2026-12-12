@@ -1,4 +1,5 @@
 import {
+  EMAIL_FRAME_CID,
   EMAIL_FRAME_COLOR_ATTRIBUTES,
   EMAIL_FRAME_COLOR_DECLARATION,
   EMAIL_FRAME_DOCTYPE,
@@ -7,6 +8,9 @@ import {
   EMAIL_FRAME_FEATURE_ALWAYS,
   EMAIL_FRAME_FEATURE_NEVER,
   EMAIL_FRAME_FRAGMENT,
+  EMAIL_FRAME_IMAGE_ATTRIBUTES,
+  EMAIL_FRAME_IMAGE_PROTOCOLS,
+  EMAIL_FRAME_IMAGE_SOURCES,
   EMAIL_FRAME_INLINE_DATA,
   EMAIL_FRAME_LINK_ATTRIBUTES,
   EMAIL_FRAME_LINK_MARK,
@@ -20,10 +24,11 @@ import {
   EMAIL_FRAME_SCHEME_FEATURE,
   EMAIL_FRAME_SCHEME_META,
   EMAIL_FRAME_SCHEME_STYLES,
+  EMAIL_FRAME_SOURCE_UNSAFE,
   EMAIL_FRAME_STYLE,
   EMAIL_FRAME_URL_ATTRIBUTES,
 } from '#ui/constants/mail'
-import type { EmailFrameScheme } from '#ui/types/types/mail'
+import type { EmailFrameImages, EmailFrameScheme } from '#ui/types/types/mail'
 
 const isInlineData = (value: string): boolean =>
   value.toLowerCase().startsWith(EMAIL_FRAME_INLINE_DATA)
@@ -40,7 +45,36 @@ const lockLink = (element: Element, attribute: Attr, value: string): void => {
   element.setAttribute(EMAIL_FRAME_LINK_MARK, '')
 }
 
-const lockAttribute = (element: Element, attribute: Attr): void => {
+export const emailFrameSourceOf = (given: string | null): string | null => {
+  if (!given) return null
+  try {
+    const address = new URL(given)
+    const shown =
+      EMAIL_FRAME_IMAGE_PROTOCOLS.includes(address.protocol) &&
+      !address.username &&
+      !address.password &&
+      !EMAIL_FRAME_SOURCE_UNSAFE.test(address.href)
+    return shown ? address.href : null
+  } catch {
+    return null
+  }
+}
+
+export const emailFrameShownImage = (
+  name: string,
+  value: string,
+  images: EmailFrameImages | undefined,
+): string | null =>
+  images && EMAIL_FRAME_IMAGE_ATTRIBUTES.includes(name) && EMAIL_FRAME_CID.test(value)
+    ? emailFrameSourceOf(images(value))
+    : null
+
+const lockAttribute = (
+  element: Element,
+  attribute: Attr,
+  images: EmailFrameImages | undefined,
+  allowed: Set<string>,
+): void => {
   const name = attribute.name.toLowerCase()
   const value = attribute.value.trim()
   if (name.startsWith(EMAIL_FRAME_EVENT_PREFIX)) {
@@ -51,9 +85,25 @@ const lockAttribute = (element: Element, attribute: Attr): void => {
     lockLink(element, attribute, value)
     return
   }
+  const shown = emailFrameShownImage(name, value, images)
+  if (shown) {
+    element.setAttribute(attribute.name, shown)
+    allowed.add(shown)
+    return
+  }
   if (EMAIL_FRAME_URL_ATTRIBUTES.includes(name) && !isInlineData(value)) {
     element.removeAttribute(attribute.name)
   }
+}
+
+export const emailFramePolicyOf = (allowed: Iterable<string>): string => {
+  const sources = [...allowed]
+  return sources.length === 0
+    ? EMAIL_FRAME_POLICY
+    : EMAIL_FRAME_POLICY.replace(
+        EMAIL_FRAME_IMAGE_SOURCES,
+        [EMAIL_FRAME_IMAGE_SOURCES, ...sources].join(' '),
+      )
 }
 
 const emailCss = (parsed: Document): string =>
@@ -99,19 +149,26 @@ const setEmailScheme = (parsed: Document, scheme: EmailFrameScheme): void => {
   })
 }
 
-export const lockedEmailDocument = (html: string, scheme?: EmailFrameScheme): string => {
+export const lockedEmailDocument = (
+  html: string,
+  scheme?: EmailFrameScheme,
+  images?: EmailFrameImages,
+): string => {
   if (typeof DOMParser === 'undefined') return ''
   const parsed = new DOMParser().parseFromString(html, 'text/html')
   const schemeStyle = scheme ? emailSchemeStyle(parsed, scheme) : ''
   if (scheme) setEmailScheme(parsed, scheme)
   parsed.querySelectorAll(EMAIL_FRAME_DROPPED_TAGS).forEach((element) => element.remove())
+  const allowed = new Set<string>()
   parsed.querySelectorAll('*').forEach((element) => {
-    Array.from(element.attributes).forEach((attribute) => lockAttribute(element, attribute))
+    Array.from(element.attributes).forEach((attribute) =>
+      lockAttribute(element, attribute, images, allowed),
+    )
   })
 
   const policy = parsed.createElement('meta')
   policy.setAttribute('http-equiv', 'Content-Security-Policy')
-  policy.setAttribute('content', EMAIL_FRAME_POLICY)
+  policy.setAttribute('content', emailFramePolicyOf(allowed))
   const style = parsed.createElement('style')
   style.textContent = EMAIL_FRAME_STYLE + schemeStyle
   parsed.head.insertBefore(style, parsed.head.firstChild)

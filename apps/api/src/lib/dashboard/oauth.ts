@@ -662,6 +662,7 @@ export const exchangeOauthCode = async (
       mode: DASHBOARD_MODES.LIVE,
     },
     grant.keyLifetimeMs ?? null,
+    grant.userId,
   )
   return {
     status: 200,

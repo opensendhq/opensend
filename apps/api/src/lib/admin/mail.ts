@@ -5,6 +5,7 @@ import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
 import type { AdminEnv, AdminPorts } from '#api/types/interfaces/admin'
 import type { DashboardEnv } from '#api/types/interfaces/dashboard'
 import type { DashboardPlatformOptions } from '#api/types/interfaces/dashboard-platform'
+import { adminPolarOf } from '#api/lib/admin/billing'
 
 export const adminPortsFor = (env: AdminEnv, options?: DashboardPlatformOptions): AdminPorts => {
   const mailEnv: DashboardEnv = {
@@ -21,5 +22,6 @@ export const adminPortsFor = (env: AdminEnv, options?: DashboardPlatformOptions)
     mail: platform ? platformMail(platform, mailEnv) : null,
     appUrl: env.APP_URL ? env.APP_URL.replace(TRAILING_SLASHES, '') : null,
     wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    billing: adminPolarOf(env),
   }
 }

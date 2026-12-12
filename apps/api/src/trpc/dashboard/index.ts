@@ -109,7 +109,14 @@ import {
   imagesRemove,
   imagesUpload,
 } from '#api/lib/dashboard/images'
-import { inboundGet, inboundInspect, inboundList } from '#api/lib/dashboard/inbound'
+import {
+  inboundAttachment,
+  inboundAttachments,
+  inboundGet,
+  inboundList,
+  inboundRemove,
+  inboundUpdate,
+} from '#api/lib/dashboard/inbound'
 import { logsGet, logsList } from '#api/lib/dashboard/logs'
 import {
   membersInvite,
@@ -319,7 +326,10 @@ export const dashboardRouter = dashboardTrpcRouter({
   inbound: dashboardTrpcRouter({
     list: dashboardQuery(inboundList),
     get: dashboardQuery(inboundGet),
-    inspect: dashboardQuery(inboundInspect),
+    attachments: dashboardQuery(inboundAttachments),
+    attachment: dashboardQuery(inboundAttachment),
+    update: dashboardMutation(inboundUpdate),
+    remove: dashboardMutation(inboundRemove),
   }),
   logs: dashboardTrpcRouter({
     list: dashboardQuery(logsList),

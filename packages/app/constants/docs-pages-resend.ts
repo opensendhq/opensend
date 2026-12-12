@@ -220,6 +220,7 @@ export const DOCS_PAGE_RESEND: DocsPage = {
           'A value you pass for a template variable is escaped in HTML here. Resend puts it in as written.',
           'A contact whose address exists already is refused when you create it again. Add that contact to a segment instead.',
           'An inline image by `content_id`, more than one `reply_to` and `send: true` on a new broadcast are refused with the name of the field.',
+          'The attachments of a received email carry `content_id` and `content_disposition` when its HTML shows one of its files by `cid:`, read from the message itself. Otherwise both are `null`.',
           '`topic_id` works on an email, in a batch and on a broadcast. An email nobody on its topic gets answers with its id, as at Resend, and is kept as `failed`. <sending>Sending email</sending> says who is left out.',
           'A webhook is never read again with its secret. Make a new one to get a new secret.',
           'Opens, clicks and the history of mail sent before the move stay at Resend.',

@@ -26,6 +26,11 @@ const namesAKey = (token: string): boolean => {
   }
 }
 
+const namesAPerson = (payload: AdminAccessClaims): boolean =>
+  typeof payload.email === 'string' &&
+  payload.email.trim() !== '' &&
+  payload.common_name === undefined
+
 export const verifyAdminAccessToken = async (token: string): Promise<boolean> => {
   if (!namesAKey(token)) return false
   const keys = createLocalJWKSet(await adminAccessKeys())
@@ -39,8 +44,12 @@ export const verifyAdminAccessToken = async (token: string): Promise<boolean> =>
       const refreshed = createLocalJWKSet(await adminAccessKeys(true))
       return jwtVerify<AdminAccessClaims>(token, refreshed, ADMIN_ACCESS_VERIFY_OPTIONS)
     })
-    if (payload.type === ADMIN_ACCESS_APPLICATION.TOKEN_TYPE) return true
-    log.warn(ADMIN_LOG_EVENTS.ACCESS_REFUSED, { type: String(payload.type) })
+    if (payload.type !== ADMIN_ACCESS_APPLICATION.TOKEN_TYPE) {
+      log.warn(ADMIN_LOG_EVENTS.ACCESS_REFUSED, { type: String(payload.type) })
+      return false
+    }
+    if (namesAPerson(payload)) return true
+    log.warn(ADMIN_LOG_EVENTS.ACCESS_REFUSED, { type: String(payload.type), person: false })
     return false
   } catch (error) {
     if (!isRefusal(error)) throw error

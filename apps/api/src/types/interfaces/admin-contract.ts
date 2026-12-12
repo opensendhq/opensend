@@ -4,6 +4,10 @@ import type {
   AdminErrorCode,
   AdminSignInMethod,
 } from '#api/types/types/admin-contract'
+import type {
+  DashboardVisitEdge,
+  DashboardVisitSignals,
+} from '#api/types/interfaces/dashboard-visits'
 
 export interface AdminAccess {
   MARK_HEADER: string
@@ -454,7 +458,127 @@ export interface AdminVisitNetwork {
   accounts: AdminVisitAccount[]
 }
 
-export interface AdminVisitBody extends AdminVisitRow {
+export interface AdminBillingOrder {
+  id: string
+  at: string
+  number: string | null
+  product: string | null
+  reason: string | null
+  status: string
+  paid: boolean
+  currency: string
+  totalCents: number
+  taxCents: number
+  refundedCents: number
+}
+
+export interface AdminBillingSubscription {
+  id: string
+  product: string | null
+  status: string
+  amountCents: number
+  currency: string
+  interval: string | null
+  startedAt: string | null
+  periodStart: string | null
+  periodEnd: string | null
+  cancelAtPeriodEnd: boolean
+  canceledAt: string | null
+  endsAt: string | null
+  endedAt: string | null
+  cancelReason: string | null
+}
+
+export interface AdminBillingCustomer {
+  id: string
+  email: string | null
+  name: string | null
+  country: string | null
+  createdAt: string | null
+}
+
+export interface AdminBillingTotal {
+  currency: string
+  paidCents: number
+  refundedCents: number
+  orders: number
+}
+
+export interface AdminBillingUsage {
+  id: string
+  at: string
+  limitId: string
+  units: number
+  reported: boolean
+}
+
+export interface AdminWorkspaceBillingBody {
+  connected: boolean
+  reachable: boolean
+  priceCents: number | null
+  extraEmailCents: number | null
+  customer: AdminBillingCustomer | null
+  subscriptions: AdminBillingSubscription[]
+  orders: AdminBillingOrder[]
+  ordersTotal: number
+  ordersShown: number
+  totals: AdminBillingTotal[]
+  usage: AdminBillingUsage[]
+}
+
+export interface AdminActivityRow {
+  id: string
+  at: string
+  kind: string
+  name: string
+  path: string | null
+  query: string | null
+  surface: string | null
+  via: string | null
+  outcome: string | null
+  subjectId: string | null
+  workspaceId: string | null
+  workspaceName: string | null
+  ip: string | null
+  countryCode: string | null
+  city: string | null
+  browser: string
+  system: string
+  device: string
+}
+
+export interface AdminActivityTarget {
+  tag: string | null
+  role: string | null
+  label: string | null
+  href: string | null
+  name: string | null
+  elementId: string | null
+  type: string | null
+  checked: boolean | null
+  fields: string[]
+}
+
+export interface AdminActivityBody extends AdminActivityRow {
+  userId: string
+  userName: string | null
+  userEmail: string | null
+  title: string | null
+  target: AdminActivityTarget | null
+  details: unknown
+  visitId: string | null
+  viewId: string | null
+  tabId: string | null
+  sequence: number | null
+  clientAt: string | null
+  regionName: string | null
+  timezone: string | null
+  asnName: string | null
+  userAgent: string
+  around: AdminActivityRow[]
+}
+
+export interface AdminVisitBody extends AdminVisitRow, DashboardVisitSignals, DashboardVisitEdge {
   entry: boolean
   referrer: string | null
   previousPath: string | null

@@ -326,6 +326,13 @@ for (const kind of ['memory', 'd1']) {
         updatedAt: now,
         userId: graceId,
       } as never)
+      await world.store.insert(DASHBOARD_COLLECTIONS.ACTIVITY, {
+        id: 'act_ada',
+        workspaceId: DASHBOARD_GLOBAL_SCOPE,
+        createdAt: now,
+        updatedAt: now,
+        userId: id,
+      } as never)
       await world.store.put(DASHBOARD_COLLECTIONS.CHATS, {
         id: 'cht_ada',
         workspaceId: shared,
@@ -348,6 +355,13 @@ for (const kind of ['memory', 'd1']) {
       expect((await world.store.findMany(DASHBOARD_COLLECTIONS.MEMBERS, 'userId', graceId)).length).toBe(1)
       expect((await world.store.findMany(DASHBOARD_COLLECTIONS.VISITS, 'userId', id)).length).toBe(0)
       expect((await world.store.findMany(DASHBOARD_COLLECTIONS.VISITS, 'userId', graceId)).length).toBe(1)
+      expect(await world.store.findMany(DASHBOARD_COLLECTIONS.ACTIVITY, 'userId', id)).toEqual([])
+      const graceDid = await world.store.findMany(DASHBOARD_COLLECTIONS.ACTIVITY, 'userId', graceId)
+      expect(graceDid.map((entry) => [entry.kind, entry.name, entry.outcome])).toContainEqual([
+        'action',
+        'members.invite',
+        'done',
+      ])
       expect(await world.store.get(DASHBOARD_COLLECTIONS.CHATS, shared, 'cht_ada')).toBeNull()
       expect((await ada.call('GET', API_PATHS.DASHBOARD_ACCOUNT)).status).toBe(401)
       expect(world.sent.some((mail) => mail.to === 'ada@example.com' && /was deleted/.test(mail.subject))).toBe(true)

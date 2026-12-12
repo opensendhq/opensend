@@ -491,8 +491,20 @@ module OpenSend
         transmit("inbound.get", "GET", "/v1/inbound/:id", id, nil, nil)
       end
 
-      def inspect_(id = nil, params = nil, **fields)
-        transmit("inbound.inspect_", "GET", "/v1/inbound/:id/attachments", id, params, fields)
+      def attachments(id = nil)
+        transmit("inbound.attachments", "GET", "/v1/inbound/:id/attachments", id, nil, nil)
+      end
+
+      def attachment(id = nil, params = nil, **fields)
+        transmit("inbound.attachment", "GET", "/v1/inbound/:id/attachments/:attachment", id, params, fields)
+      end
+
+      def update(id = nil, params = nil, **fields)
+        transmit("inbound.update", "PATCH", "/v1/inbound/:id", id, params, fields)
+      end
+
+      def remove(id = nil)
+        transmit("inbound.remove", "DELETE", "/v1/inbound/:id", id, nil, nil)
       end
     end
 

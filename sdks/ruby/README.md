@@ -82,10 +82,10 @@ the other way round. The address must be `https`, or plain `http` on this comput
   `opensend.runs.get("run_...", automationId: "auto_...")` when it needs more.
 - `emails.send`, `emails.batch` and `events.send` also take `idempotency_key:`: a repeat with
   the same key answers with the first result and sends nothing twice.
-- Three calls and one group are named like a method every Ruby object already has, so they take
+- Two calls and one group are named like a method every Ruby object already has, so they take
   an underscore and printing a group never calls the API: `metrics.inspect_`,
-  `imports.inspect_`, `inbound.inspect_` and `opensend.methods_.list`. `send` keeps its name, as
-  it does on a socket.
+  `imports.inspect_` and `opensend.methods_.list`. `send` keeps its name, as it does on a
+  socket.
 - Each call is one request, and the client never retries it: `opensend.emails.send` is
   `POST /v1/emails`. The docs show every method over REST, in TypeScript, Python and Ruby, as a
   command and as an MCP tool.

@@ -2,23 +2,51 @@ import { DashboardFactsCard } from '@/components/dashboard/dashboard-facts-card'
 import { DashboardMessageTabs } from '@/components/dashboard/dashboard-message-tabs'
 import { DashboardMissing } from '@/components/dashboard/dashboard-missing'
 import { DashboardReceivedFiles } from '@/components/dashboard/dashboard-received-files'
+import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import { DASHBOARD_LOADING_TITLE, DASHBOARD_PAGE_STACK_CLASS } from '@/constants/dashboard-live'
+import { DASHBOARD_MESSAGE_TAB_VALUES, DASHBOARD_MESSAGE_TABS } from '@/constants/dashboard-lists'
 import {
+  DASHBOARD_RECEIVED_DANGER_TITLE,
   DASHBOARD_RECEIVED_EMAIL_DESCRIPTION,
   DASHBOARD_RECEIVED_EMAIL_EYEBROW,
+  DASHBOARD_RECEIVED_NOT_REMOVED,
+  DASHBOARD_RECEIVED_REMOVE_ACTION,
+  DASHBOARD_RECEIVED_REMOVE_DESCRIPTION,
+  DASHBOARD_RECEIVED_REMOVE_HINT,
+  DASHBOARD_RECEIVED_REMOVE_LABEL,
+  DASHBOARD_RECEIVED_REMOVE_TITLE,
+  DASHBOARD_RECEIVED_REMOVED,
+  DASHBOARD_RECEIVED_REMOVED_DESCRIPTION,
 } from '@/constants/dashboard-mail-copy'
+import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
+import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
+import { useDashboardReceivedImages } from '@/hooks/use-dashboard-received-images'
 import { dashboardMoment } from '@/lib/dashboard-format'
 import { receivedPace } from '@/lib/dashboard-live'
+import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { Trash } from '@phosphor-icons/react'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { Badge } from '@repo/ui/components/badge'
+import { Button } from '@repo/ui/components/button'
+import { SettingsRow } from '@repo/ui/components/settings/settings-row'
+import { SettingsSection } from '@repo/ui/components/settings/settings-section'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
-import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'react-router'
+import { toast } from '@repo/ui/lib/toast'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useNavigate, useParams } from 'react-router'
 
 export function DashboardReceivedEmail() {
   const api = useDashboard()
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const { id = '' } = useParams()
+  const [tab, setTab] = useDashboardFilter(
+    DASHBOARD_LIST_PARAMS.TAB,
+    DASHBOARD_MESSAGE_TABS.PREVIEW,
+    DASHBOARD_MESSAGE_TAB_VALUES,
+  )
   const email = useQuery(
     api.inbound.get.queryOptions(
       { id },
@@ -27,6 +55,21 @@ export function DashboardReceivedEmail() {
           receivedPace(query.state.data?.files.map((file) => file.state) ?? []),
       },
     ),
+  )
+  const images = useDashboardReceivedImages(email.data)
+  const [removing, setRemoving] = useState(false)
+  const remove = useMutation(
+    api.inbound.remove.mutationOptions({
+      onSuccess: () => {
+        void queryClient.invalidateQueries(api.inbound.pathFilter())
+        void queryClient.invalidateQueries(api.workspace.pathFilter())
+        toast.success(DASHBOARD_RECEIVED_REMOVED, {
+          description: DASHBOARD_RECEIVED_REMOVED_DESCRIPTION,
+        })
+        void navigate(dashboardPath(DASHBOARD_SCREENS.RECEIVED), { viewTransition: true })
+      },
+      onError: dashboardFailed(DASHBOARD_RECEIVED_NOT_REMOVED),
+    }),
   )
 
   if (email.isError) {
@@ -79,8 +122,39 @@ export function DashboardReceivedEmail() {
           html={data?.html}
           text={data?.text}
           source={data}
+          tab={tab}
+          onTabChange={setTab}
+          inlineImages={images}
         />
+        <SettingsSection title={DASHBOARD_RECEIVED_DANGER_TITLE} className="mb-0">
+          <SettingsRow
+            label={DASHBOARD_RECEIVED_REMOVE_LABEL}
+            hint={DASHBOARD_RECEIVED_REMOVE_HINT}
+            action={
+              <Button
+                type="button"
+                size="sm"
+                variant="destructiveOutline"
+                data-demo="delete-received"
+                disabled={!data || remove.isPending}
+                onClick={() => setRemoving(true)}
+              >
+                <Trash />
+                {DASHBOARD_RECEIVED_REMOVE_ACTION}
+              </Button>
+            }
+          />
+        </SettingsSection>
       </div>
+      <DashboardRemoveDialog
+        open={removing}
+        onOpenChange={setRemoving}
+        title={DASHBOARD_RECEIVED_REMOVE_TITLE}
+        description={DASHBOARD_RECEIVED_REMOVE_DESCRIPTION}
+        actionLabel={DASHBOARD_RECEIVED_REMOVE_ACTION}
+        busy={remove.isPending}
+        onConfirm={() => remove.mutate({ id })}
+      />
     </ShellPage>
   )
 }

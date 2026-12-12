@@ -36,6 +36,7 @@ export interface DashboardImageFaults {
   EMPTY: 'empty'
   MISMATCH: 'mismatch'
   STORAGE: 'storage'
+  FULL: 'full'
 }
 
 export interface DashboardImageOrigins {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { APP_PATHS } from '#api/constants/app-paths'
@@ -8,14 +8,29 @@ import { OPENSEND_KEY_ENV, OPENSEND_URL_ENV } from '@open-send/sdk/constants/cli
 import {
   PRODUCT_API_URL,
   PRODUCT_CLASS,
+  PRODUCT_GO_MODULE,
+  PRODUCT_GO_PACKAGE,
+  PRODUCT_GO_REPOSITORY,
   PRODUCT_NAME,
   PRODUCT_PYPI_PACKAGE,
   PRODUCT_PYTHON_MODULE,
+  PRODUCT_REPOSITORY_OWNER,
   PRODUCT_RUBY_GEM,
   PRODUCT_SITE_URL,
   PRODUCT_SLUG,
 } from '#api/constants/product-config'
+import { DASHBOARD_DOCS_SNIPPET_FILES } from '#api/constants/dashboard-docs-world'
+import {
+  SDK_GO_CLIENT,
+  SDK_GO_CONTEXT,
+  SDK_GO_FILES,
+  SDK_GO_FLOOR,
+  SDK_GO_RESULT,
+  SDK_GO_ROOT,
+  SDK_GO_VERSION,
+} from '#api/constants/sdk-go'
 import { SDK_LANGUAGE_IDS } from '#api/constants/sdk-languages'
+import { goCallName, goExample, goName, goResourceName } from '#api/lib/sdk-languages/go'
 import {
   SDK_RUBY_FLOOR,
   SDK_RUBY_GEMSPEC,
@@ -152,6 +167,73 @@ describe('the SDKs in other languages', () => {
     expect(readme.split('\n')).toContain(`# ${PRODUCT_RUBY_GEM}`)
     expect(readme).toContain(`gem install ${PRODUCT_RUBY_GEM}`)
     expect(readme).toContain(`Ruby ${SDK_RUBY_FLOOR} or newer`)
+    expect(readme.includes('—')).toBe(false)
+  })
+
+  test('the Go calls keep the words of the method list, in the case Go exports them', () => {
+    const model = sdkModel()
+    const named = (name: string) => model.methods.find((method) => method.name === name)!
+    const call = `${SDK_GO_RESULT}, err := ${SDK_GO_CLIENT}`
+    expect(goResourceName('apiKeys')).toBe('APIKeys')
+    expect(goResourceName('contactProperties')).toBe('ContactProperties')
+    expect(goResourceName('timeout')).toBe('TimeoutResource')
+    expect(goCallName('send')).toBe('Send')
+    expect(goCallName('string')).toBe('StringCall')
+    expect(['emailId', 'ids', 'html', 'replyTo', 'utf8', '2xl', 'x-entity-ref'].map(goName)).toEqual([
+      'EmailID',
+      'IDs',
+      'HTML',
+      'ReplyTo',
+      'UTF8',
+      'X2xl',
+      'XEntityRef',
+    ])
+    expect(goExample(named('emails.get'))).toBe(`${call}.Emails.Get(${SDK_GO_CONTEXT}, "em_02")`)
+    expect(goExample(named('workspace.get'))).toBe(`${call}.Workspace.Get(${SDK_GO_CONTEXT})`)
+    expect(goExample(named('audiences.leave'))).toStartWith(`${call}.Audiences.Leave(${SDK_GO_CONTEXT}, "aud_`)
+    expect(goExample(named('emails.send'))).toStartWith(
+      `${call}.Emails.Send(${SDK_GO_CONTEXT}, &${PRODUCT_GO_PACKAGE}.EmailsSendInput{\n`,
+    )
+  })
+
+  test('the Go module is named from the config, at the Go its module file names', () => {
+    expect(PRODUCT_GO_MODULE).toBe(`github.com/${PRODUCT_REPOSITORY_OWNER}/${PRODUCT_GO_REPOSITORY}`)
+    expect(PRODUCT_GO_REPOSITORY).toBe(`${PRODUCT_SLUG}-go`)
+    expect(read(`${SDK_GO_ROOT}/${SDK_GO_FILES.MODULE}`)).toBe(`module ${PRODUCT_GO_MODULE}\n\ngo ${SDK_GO_FLOOR}\n`)
+    const constants = read(`${SDK_GO_ROOT}/${SDK_GO_FILES.CONSTANTS}`)
+    expect(constants).toMatch(new RegExp(`\\n\\tVersion +=\\s"${SDK_GO_VERSION}"\\n`))
+    expect(constants).toMatch(new RegExp(`\\n\\tdefaultBaseURL +=\\s"${PRODUCT_API_URL}"\\n`))
+    expect(constants).toMatch(new RegExp(`\\n\\tapiKeyEnv +=\\s"${OPENSEND_KEY_ENV}"\\n`))
+    expect(constants).toMatch(new RegExp(`\\n\\tbaseURLEnv +=\\s"${OPENSEND_URL_ENV}"\\n`))
+    const generated = Object.values(SDK_GO_FILES)
+    const sources = readdirSync(join(REPOSITORY, SDK_GO_ROOT)).filter(
+      (file) => file.endsWith('.go') && !generated.includes(file),
+    )
+    expect(sources.length).toBeGreaterThan(10)
+    for (const file of sources) {
+      const text = read(`${SDK_GO_ROOT}/${file}`)
+      const clause = `package ${PRODUCT_GO_PACKAGE}\n`
+      expect({ file, clause: text.startsWith(clause) || text.includes(`\n\n${clause}`) }).toEqual({ file, clause: true })
+    }
+    const importers = [
+      `${SDK_GO_ROOT}/testdata/e2e/main.go`,
+      ...Object.values(DASHBOARD_DOCS_SNIPPET_FILES)
+        .filter((file) => file.endsWith('.go'))
+        .map((file) => `apps/api/test/docs/${file}`),
+    ]
+    expect(importers).toHaveLength(7)
+    for (const file of importers) expect({ file, imports: read(file).includes(`\t"${PRODUCT_GO_MODULE}"\n`) }).toEqual({ file, imports: true })
+  })
+
+  test('the Go module carries the licence of the repository and opens its README with the mark', () => {
+    expect(read(`${SDK_GO_ROOT}/LICENSE`)).toBe(read('LICENSE'))
+    const readme = read(`${SDK_GO_ROOT}/README.md`)
+    expect(readme.split('\n')[0]).toBe('<p align="center">')
+    expect(readme).toContain(`<img src="${PRODUCT_SITE_URL}${APP_PATHS.FAVICON_VECTOR}" alt="${PRODUCT_NAME}" width="68">`)
+    expect(readme.split('\n')).toContain(`# ${PRODUCT_GO_REPOSITORY}`)
+    expect(readme).toContain(`go get ${PRODUCT_GO_MODULE}`)
+    expect(readme).toContain(`Go ${SDK_GO_FLOOR} or newer`)
+    expect(readme).toContain(`${PRODUCT_SITE_URL}${fillPath(APP_PATHS.CHANGELOG_TRACK, { track: SDK_LANGUAGE_IDS.GO })}`)
     expect(readme.includes('—')).toBe(false)
   })
 

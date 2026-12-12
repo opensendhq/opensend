@@ -123,5 +123,6 @@ export interface SiteReleaseState {
   cli: SiteReleaseTrack
   python: SiteReleaseTrack
   ruby: SiteReleaseTrack
+  go: SiteReleaseTrack
   securityExpires: string
 }

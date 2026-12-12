@@ -17,6 +17,7 @@ import { join } from 'node:path'
 
 const ADMIN_ONLY = ['ADMIN_APP_URL', 'ADMIN_API_URL', 'ADMIN_AUTH_SECRET']
 const MAIL = ['NEXTMAIL_API_KEY', 'NEXTMAIL_API_URL', 'MAIL_FROM', 'SUPPORT_EMAIL', 'APP_URL']
+const BILLING = ['POLAR_ACCESS_TOKEN', 'POLAR_SERVER']
 
 const HOSTED = {
   ADMIN_APP_URL: 'https://adm.example.com',
@@ -42,14 +43,14 @@ const everything = (): Record<string, string> =>
   )
 
 describe('the values the admin Worker is sent', () => {
-  test('the three admin values are required, the mail values optional, and everything else never', () => {
+  test('the three admin values are required, the mail and Polar read values optional, and everything else never', () => {
     expect(namesWith(ADMIN_WORKER_SECRETS, WORKER_SECRET_FATES.REQUIRED)).toEqual(ADMIN_ONLY)
-    expect(namesWith(ADMIN_WORKER_SECRETS, WORKER_SECRET_FATES.OPTIONAL)).toEqual(MAIL)
+    expect(namesWith(ADMIN_WORKER_SECRETS, WORKER_SECRET_FATES.OPTIONAL)).toEqual([...MAIL, ...BILLING])
     const never = namesWith(ADMIN_WORKER_SECRETS, WORKER_SECRET_FATES.NEVER)
     expect(never).toContain('AUTH_DEV_CODES')
     expect(never).toContain('AUTH_SECRET')
     expect(never).toContain('DASHBOARD_DEMO')
-    const known = new Set([...ADMIN_ONLY, ...MAIL, 'AUTH_DEV_CODES'])
+    const known = new Set([...ADMIN_ONLY, ...MAIL, ...BILLING, 'AUTH_DEV_CODES'])
     const rest = Object.keys(WORKER_SECRETS).filter((name) => !known.has(name))
     expect(never.toSorted()).toEqual(['AUTH_DEV_CODES', ...rest].toSorted())
     expect(Object.keys(ADMIN_WORKER_SECRETS).toSorted()).toEqual(Object.keys(WORKER_SECRETS).toSorted())
@@ -70,14 +71,14 @@ describe('the values the admin Worker is sent', () => {
 
     expect(plan.missing).toEqual([])
     expect(plan.values).toEqual({ ...HOSTED, NEXTMAIL_API_KEY: 'key' })
-    expect(plan.empty).toEqual(['NEXTMAIL_API_URL', 'MAIL_FROM', 'SUPPORT_EMAIL', 'APP_URL'])
+    expect(plan.empty).toEqual(['NEXTMAIL_API_URL', 'MAIL_FROM', 'SUPPORT_EMAIL', 'APP_URL', ...BILLING])
   })
 
-  test('with every name set, it gets its own eight and nothing of the product', () => {
+  test('with every name set, it gets its own ten and nothing else of the product', () => {
     const plan = workerSecretPlan(everything(), ADMIN_WORKER_SECRETS)
 
-    expect(Object.keys(plan.values)).toEqual([...ADMIN_ONLY, ...MAIL])
-    for (const name of ['AUTH_SECRET', 'AUTH_DEV_CODES', 'POLAR_ACCESS_TOKEN', 'GOOGLE_CLIENT_SECRET']) {
+    expect(Object.keys(plan.values)).toEqual([...ADMIN_ONLY, ...MAIL, ...BILLING])
+    for (const name of ['AUTH_SECRET', 'AUTH_DEV_CODES', 'POLAR_WEBHOOK_SECRET', 'GOOGLE_CLIENT_SECRET']) {
       expect(plan.values[name]).toBeUndefined()
     }
   })

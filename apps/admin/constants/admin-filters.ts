@@ -1,5 +1,6 @@
 import { ADMIN_FILTER_ANY } from '@/constants/admin-data'
 import {
+  ADMIN_ACTIVITY_KIND_LABELS,
   ADMIN_BROWSER_LABELS,
   ADMIN_DEVICE_LABELS,
   ADMIN_DOMAIN_STATE_LOOKS,
@@ -145,3 +146,8 @@ export const ADMIN_BROWSER_IDS: string[] = Object.keys(ADMIN_BROWSER_LABELS)
 export const ADMIN_SYSTEM_IDS: string[] = Object.keys(ADMIN_SYSTEM_LABELS)
 
 export const ADMIN_DEVICE_IDS: string[] = Object.keys(ADMIN_DEVICE_LABELS)
+
+export const ADMIN_ACTIVITY_KIND_OPTIONS = (): DesignSystemOption[] => [
+  optionOf(ADMIN_FILTER_ANY, m['admin.activity.kindAny']()),
+  ...Object.entries(ADMIN_ACTIVITY_KIND_LABELS).map(([kind, label]) => optionOf(kind, label())),
+]

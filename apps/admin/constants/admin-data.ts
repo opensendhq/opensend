@@ -35,6 +35,9 @@ export const ADMIN_QUERY_KEYS: AdminQueryKeys = {
   DOMAIN_MAILBOXES: 'domain-mailboxes',
   MAILBOX: 'mailbox',
   DOMAIN_RECEIVED: 'domain-received',
+  USER_ACTIVITY: 'user-activity',
+  ACTIVITY: 'activity',
+  WORKSPACE_BILLING: 'workspace-billing',
 }
 
 export const ADMIN_PAGE_PARAMS: AdminPageParams = {
@@ -71,6 +74,7 @@ export const ADMIN_USER_TABS: AdminUserTabs = {
   PROFILE: 'profile',
   SESSIONS: 'sessions',
   VISITS: 'visits',
+  ACTIVITY: 'activity',
 }
 
 export const ADMIN_WORKSPACE_TABS: AdminWorkspaceTabs = {
@@ -79,6 +83,7 @@ export const ADMIN_WORKSPACE_TABS: AdminWorkspaceTabs = {
   EMAILS: 'emails',
   DOMAINS: 'domains',
   SENDING: 'sending',
+  BILLING: 'billing',
   SETTINGS: 'settings',
 }
 
@@ -185,3 +190,17 @@ export const ADMIN_CHART_ACCENT: string | null = null
 export const ADMIN_UNEVEN_PANELS_CLASS: string = 'grid items-start gap-4 lg:grid-cols-2'
 
 export const ADMIN_TIGHT_STACK_CLASS: string = 'grid gap-4'
+
+export const ADMIN_MONEY_FORMAT: Intl.NumberFormatOptions = { style: 'currency' }
+
+export const ADMIN_CENTS_PER_UNIT: number = 100
+
+export const ADMIN_PLAN_CURRENCY: string = 'usd'
+
+export const ADMIN_JSON_INDENT: number = 2
+
+export const ADMIN_OFFSET_MINUTES_PER_HOUR: number = 60
+
+export const ADMIN_OFFSET_PAD: number = 2
+
+export const ADMIN_OFFSET_ZERO: string = '0'

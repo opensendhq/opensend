@@ -1,8 +1,10 @@
 import {
+  ADMIN_CENTS_PER_UNIT,
   ADMIN_DAY_FORMAT,
   ADMIN_DAY_START,
   ADMIN_LIST_JOIN,
   ADMIN_MOMENT_FORMAT,
+  ADMIN_MONEY_FORMAT,
   ADMIN_RATIO_FORMAT,
   ADMIN_REGION_TYPE,
   ADMIN_SHARE_FORMAT,
@@ -76,3 +78,14 @@ export const adminTimePoints = (days: AdminDayValue[]): TimePoint[] =>
       },
     ]
   })
+
+export const adminMoney = (cents: number, currency: string): string => {
+  const code = currency.toUpperCase()
+  try {
+    return new Intl.NumberFormat(getLocale(), { ...ADMIN_MONEY_FORMAT, currency: code }).format(
+      cents / ADMIN_CENTS_PER_UNIT,
+    )
+  } catch {
+    return m['admin.billing.money']({ amount: adminCount(cents / ADMIN_CENTS_PER_UNIT), currency: code })
+  }
+}

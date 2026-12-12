@@ -14,5 +14,6 @@ export default [
     route(ADMIN_APP_PATHS.MAILBOX, 'mailbox.tsx'),
     route(ADMIN_APP_PATHS.VISITS, 'visits.tsx'),
     route(ADMIN_APP_PATHS.VISIT, 'visit.tsx'),
+    route(ADMIN_APP_PATHS.ACTIVITY, 'activity.tsx'),
   ]),
 ] satisfies RouteConfig

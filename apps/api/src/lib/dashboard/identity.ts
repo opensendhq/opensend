@@ -72,6 +72,7 @@ const keyActor = async (
     domainId: key.domainId,
     mode: key.mode,
     expiresAt: key.expiresAt ?? null,
+    personId: key.personId ?? null,
   }
 }
 

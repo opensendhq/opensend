@@ -14,6 +14,8 @@ import {
   Buildings,
   ChartLine,
   ClockCounterClockwise,
+  CreditCard,
+  CursorClick,
   EnvelopeOpen,
   ListChecks,
   Tray,
@@ -46,6 +48,11 @@ export const ADMIN_USER_TAB_ITEMS: PageTabItem<AdminUserTab>[] = [
   },
   { value: ADMIN_USER_TABS.SESSIONS, label: () => m['admin.user.tabSessions'](), icon: Devices },
   { value: ADMIN_USER_TABS.VISITS, label: () => m['admin.user.tabVisits'](), icon: Footprints },
+  {
+    value: ADMIN_USER_TABS.ACTIVITY,
+    label: () => m['admin.user.tabActivity'](),
+    icon: CursorClick,
+  },
 ]
 
 export const ADMIN_WORKSPACE_TAB_ITEMS: PageTabItem<AdminWorkspaceTab>[] = [
@@ -69,6 +76,11 @@ export const ADMIN_WORKSPACE_TAB_ITEMS: PageTabItem<AdminWorkspaceTab>[] = [
     value: ADMIN_WORKSPACE_TABS.SENDING,
     label: () => m['admin.workspace.tabSending'](),
     icon: ChartLine,
+  },
+  {
+    value: ADMIN_WORKSPACE_TABS.BILLING,
+    label: () => m['admin.workspace.tabBilling'](),
+    icon: CreditCard,
   },
   {
     value: ADMIN_WORKSPACE_TABS.SETTINGS,

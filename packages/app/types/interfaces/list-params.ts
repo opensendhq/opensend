@@ -21,6 +21,7 @@ export interface DashboardListParams {
   SENDER: string
   RECIPIENT: string
   TAG: string
+  TAB: string
 }
 
 export interface DashboardParamsState {

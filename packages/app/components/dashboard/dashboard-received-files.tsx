@@ -1,7 +1,14 @@
 import { DashboardReceivedFilesTable } from '@/components/dashboard/dashboard-received-files-table'
+import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import {
   DASHBOARD_RECEIVED_FILE_FAILED,
   DASHBOARD_RECEIVED_FILE_NO_LINK,
+  DASHBOARD_RECEIVED_FILE_NOT_REMOVED,
+  DASHBOARD_RECEIVED_FILE_REMOVE,
+  DASHBOARD_RECEIVED_FILE_REMOVE_DESCRIPTION,
+  DASHBOARD_RECEIVED_FILE_REMOVED,
+  DASHBOARD_RECEIVED_FILE_REMOVED_DESCRIPTION,
+  dashboardReceivedFileRemoveTitle,
 } from '@/constants/dashboard-mail-copy'
 import { receivedFileOf } from '@/lib/dashboard-rows'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
@@ -11,23 +18,36 @@ import type {
 } from '@/types/interfaces/dashboard'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { toast } from '@repo/ui/lib/toast'
-import { useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 export function DashboardReceivedFiles({ emailId, files, loading }: DashboardReceivedFilesProps) {
   const api = useDashboard()
   const queryClient = useQueryClient()
   const [asking, setAsking] = useState<string | null>(null)
+  const [doomed, setDoomed] = useState<DashboardReceivedFile | null>(null)
+  const remove = useMutation(
+    api.inbound.update.mutationOptions({
+      onSuccess: () => {
+        void queryClient.invalidateQueries(api.inbound.pathFilter())
+        void queryClient.invalidateQueries(api.workspace.pathFilter())
+        setDoomed(null)
+        toast.success(DASHBOARD_RECEIVED_FILE_REMOVED, {
+          description: DASHBOARD_RECEIVED_FILE_REMOVED_DESCRIPTION,
+        })
+      },
+      onError: dashboardFailed(DASHBOARD_RECEIVED_FILE_NOT_REMOVED),
+    }),
+  )
 
   const download = (file: DashboardReceivedFile) => {
     setAsking(file.id)
     queryClient
       .fetchQuery(
-        api.inbound.inspect.queryOptions({ id: emailId, attachment: file.id }, { staleTime: 0 }),
+        api.inbound.attachment.queryOptions({ id: emailId, attachment: file.id }, { staleTime: 0 }),
       )
-      .then((found) => {
-        const [link] = found.data
-        if (!link?.downloadUrl) {
+      .then((link) => {
+        if (!link.downloadUrl) {
           toast.error(DASHBOARD_RECEIVED_FILE_FAILED, {
             description: DASHBOARD_RECEIVED_FILE_NO_LINK,
           })
@@ -40,11 +60,28 @@ export function DashboardReceivedFiles({ emailId, files, loading }: DashboardRec
   }
 
   return (
-    <DashboardReceivedFilesTable
-      files={files?.map(receivedFileOf)}
-      loading={loading}
-      asking={asking}
-      onDownload={download}
-    />
+    <>
+      <DashboardReceivedFilesTable
+        files={files?.map(receivedFileOf)}
+        loading={loading}
+        asking={asking}
+        onDownload={download}
+        onRemove={setDoomed}
+        removing={remove.isPending}
+      />
+      <DashboardRemoveDialog
+        open={doomed !== null}
+        onOpenChange={(open) => {
+          if (!open) setDoomed(null)
+        }}
+        title={dashboardReceivedFileRemoveTitle(doomed?.name ?? '')}
+        description={DASHBOARD_RECEIVED_FILE_REMOVE_DESCRIPTION}
+        actionLabel={DASHBOARD_RECEIVED_FILE_REMOVE}
+        busy={remove.isPending}
+        onConfirm={() => {
+          if (doomed) remove.mutate({ id: emailId, removeAttachments: [doomed.id] })
+        }}
+      />
+    </>
   )
 }

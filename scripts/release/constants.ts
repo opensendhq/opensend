@@ -1,5 +1,8 @@
 import {
   PRODUCT_DOMAIN,
+  PRODUCT_GO_MODULE,
+  PRODUCT_GO_PACKAGE,
+  PRODUCT_GO_REPOSITORY,
   PRODUCT_PACKAGE,
   PRODUCT_PACKAGE_PREFIX,
   PRODUCT_CLASS,
@@ -8,6 +11,7 @@ import {
   PRODUCT_RUBY_GEM,
   PRODUCT_SLUG,
 } from '@api/constants/product-config'
+import { SDK_GO_FILES, SDK_GO_FLOOR, SDK_GO_ROOT } from '@api/constants/sdk-go'
 import { SDK_PYTHON_FLOOR, SDK_PYTHON_ROOT } from '@api/constants/sdk-python'
 import { SDK_RUBY_FLOOR, SDK_RUBY_GEMSPEC, SDK_RUBY_ROOT } from '@api/constants/sdk-ruby'
 
@@ -26,6 +30,7 @@ export const RELEASE_ONLY: ReleaseOnlys = {
   CLI: 'cli',
   PYTHON: 'python',
   RUBY: 'ruby',
+  GO: 'go',
 }
 
 export const RELEASE_NAMES: Record<ReleaseOnly, string> = {
@@ -33,6 +38,7 @@ export const RELEASE_NAMES: Record<ReleaseOnly, string> = {
   [RELEASE_ONLY.CLI]: 'CLI',
   [RELEASE_ONLY.PYTHON]: 'Python SDK',
   [RELEASE_ONLY.RUBY]: 'Ruby SDK',
+  [RELEASE_ONLY.GO]: 'Go SDK',
 }
 
 export const RELEASE_PYTHON_FOLDER: string = SDK_PYTHON_ROOT
@@ -98,6 +104,52 @@ export const RELEASE_NO_RUBY: string = `Ruby ${SDK_RUBY_FLOOR} or newer, with it
 
 export const RELEASE_RUBY_BY_HAND: string =
   'The Ruby SDK is not published by this script: build and check it with bun run release:check ruby, then put the gem it built on RubyGems from your own machine.'
+
+export const RELEASE_GO_FOLDER: string = SDK_GO_ROOT
+
+export const RELEASE_GO_MODULE_FILE: string = SDK_GO_FILES.MODULE
+
+export const RELEASE_GO_E2E: ReleaseStep = {
+  label: 'Test the Go SDK and run it end to end',
+  command: ['bun', 'run', 'sdk:go'],
+  folder: 'apps/api',
+}
+
+export const RELEASE_GO_SMOKE: string = '.release-go-smoke'
+
+export const RELEASE_GO_SMOKE_FILE: string = 'main.go'
+
+export const RELEASE_GO_ENV: Record<string, string> = {
+  GOPROXY: 'off',
+  GOTOOLCHAIN: 'local',
+  GOFLAGS: '',
+}
+
+export const RELEASE_GO_MODULE_LINE: string = `module ${PRODUCT_GO_MODULE}\n`
+
+export const releaseGoSmokeModule = (version: string, folder: string): string =>
+  `module releasecheck\n\ngo ${SDK_GO_FLOOR}\n\nrequire ${PRODUCT_GO_MODULE} v${version}\n\nreplace ${PRODUCT_GO_MODULE} => ${JSON.stringify(folder)}\n`
+
+export const RELEASE_GO_SMOKE_MAIN: string = [
+  'package main',
+  '',
+  'import (',
+  '\t"fmt"',
+  '',
+  `\t"${PRODUCT_GO_MODULE}"`,
+  ')',
+  '',
+  'func main() {',
+  `\tfmt.Print(${PRODUCT_GO_PACKAGE}.Version)`,
+  '}',
+  '',
+].join('\n')
+
+export const RELEASE_GO_COPY: string = PRODUCT_GO_REPOSITORY
+
+export const RELEASE_NO_GO: string = `Go ${SDK_GO_FLOOR} or newer, with gofmt, is not on the PATH, and the Go SDK is built and tested with it. Install it, or check one package with bun run release:check sdk, cli, python or ruby.`
+
+export const RELEASE_GO_BY_HAND: string = `The Go SDK is not published by this script: build and check it with bun run release:check go. A Go module is published by a version tag in the public repository at its module path, ${PRODUCT_GO_MODULE}, which only the owner makes and tags.`
 
 export const RELEASE_BRANCH: string = 'main'
 
@@ -254,6 +306,18 @@ const rubySummary = (commit: string, state: ReleaseState, files: string[]): stri
         `  git push ${RELEASE_REMOTE} ${RELEASE_BRANCH} ruby-v${state.ruby.code}`,
       ]
 
+const goSummary = (commit: string, state: ReleaseState, files: string[]): string[] =>
+  files.length === 0
+    ? []
+    : [
+        '',
+        `Go SDK ${state.go.code}, ${PRODUCT_GO_MODULE}:`,
+        ...files.map((file) => `  ${file}`),
+        `This script publishes nothing. A Go module is published by a version tag in the public repository at its module path, https://${PRODUCT_GO_MODULE}, which does not exist until you make it. Make it, put the files of this folder at its root, commit, tag that commit v${state.go.code} and push the tag there. Once proxy.golang.org serves the version, tag this commit, set published on its changelog entry, commit, and push main with the tag:`,
+        `  git tag -a go-v${state.go.code} ${commit} -m "${PRODUCT_GO_MODULE} ${state.go.code} for Go"`,
+        `  git push ${RELEASE_REMOTE} ${RELEASE_BRANCH} go-v${state.go.code}`,
+      ]
+
 export const releasePending = (label: string, name: string, version: string): string =>
   `npm took the ${label} ${version} and is checking it for malware before anyone can install it: its Versions tab says Validating, and a package that is new also gets a public placeholder version, 0.0.0-stage, which npm makes itself. The check takes minutes, sometimes most of an hour. Do not publish it again. When it ends the version is published by itself; if it waits under Staged Packages in your npm account settings instead, approve it there. Watch https://www.npmjs.com/package/${name}?activeTab=versions`
 
@@ -301,6 +365,7 @@ export const releaseSummary = (
     ...npm,
     ...pythonSummary(commit, state, tarballs.python),
     ...rubySummary(commit, state, tarballs.ruby),
+    ...goSummary(commit, state, tarballs.go),
     ...(tarballs.cli
       ? [
           '',

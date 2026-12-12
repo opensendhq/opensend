@@ -16,6 +16,7 @@ import type {
 import type { ActionButtonProps } from '@repo/ui/types/interfaces/action-button'
 import type { BadgeProps } from '@repo/ui/types/interfaces/ui'
 import type { EmailThumbLayout } from '@repo/ui/types/types/email-thumb'
+import type { EmailFrameImages } from '@repo/ui/types/types/mail'
 import type { Icon } from '@phosphor-icons/react'
 import type { PropertyListItem, TimelineItem } from '@repo/ui/types/interfaces/shell'
 import type { SelectCustom } from '@repo/ui/types/interfaces/select'
@@ -96,11 +97,20 @@ export interface DashboardWebhookDeliveriesProps {
   onClose: () => void
 }
 
+export interface DashboardMessageTabs {
+  PREVIEW: 'preview'
+  TEXT: 'text'
+  JSON: 'json'
+}
+
 export interface DashboardMessageTabsProps {
   subject: string
   html: string | null | undefined
   text: string | null | undefined
   source: unknown
+  tab?: string
+  onTabChange?: (tab: string) => void
+  inlineImages?: EmailFrameImages
 }
 
 export interface DashboardBlank {

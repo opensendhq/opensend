@@ -207,6 +207,13 @@ export const adminVisit = async (db: DashboardSqlDatabase, id: string): Promise<
   const data = adminJson(record.data)
   const text = (name: string): string | null => adminTextOrNull(adminField(data, name))
   const number = (name: string): number | null => adminNumberOrNull(adminField(data, name))
+  const flag = (name: string): boolean | null => adminBooleanOrNull(adminField(data, name))
+  const list = (name: string): string[] | null => {
+    const held = adminField(data, name)
+    return Array.isArray(held)
+      ? held.flatMap((entry: unknown) => (typeof entry === 'string' && entry ? [entry] : []))
+      : null
+  }
   const row = visitRowOf(record, data, new Set())
   const network = await networkOf(db, row.ip)
   return {
@@ -249,6 +256,47 @@ export const adminVisit = async (db: DashboardSqlDatabase, id: string): Promise<
     viewportWidth: number('viewportWidth'),
     viewportHeight: number('viewportHeight'),
     pixelRatio: number('pixelRatio'),
+    query: text('query'),
+    title: text('title'),
+    host: text('host'),
+    viewId: text('viewId'),
+    tabId: text('tabId'),
+    languages: list('languages'),
+    timezoneOffset: number('timezoneOffset'),
+    colorDepth: number('colorDepth'),
+    orientation: text('orientation'),
+    touchPoints: number('touchPoints'),
+    cores: number('cores'),
+    memory: number('memory'),
+    prefersDark: flag('prefersDark'),
+    reducedMotion: flag('reducedMotion'),
+    standalone: flag('standalone'),
+    cookies: flag('cookies'),
+    doNotTrack: flag('doNotTrack'),
+    privacyControl: flag('privacyControl'),
+    online: flag('online'),
+    connection: text('connection'),
+    downlink: number('downlink'),
+    roundTrip: number('roundTrip'),
+    saveData: flag('saveData'),
+    navigation: text('navigation'),
+    protocol: text('protocol'),
+    firstByteMs: number('firstByteMs'),
+    readyMs: number('readyMs'),
+    loadMs: number('loadMs'),
+    historyLength: number('historyLength'),
+    hintBrands: list('hintBrands'),
+    hintMobile: flag('hintMobile'),
+    hintPlatform: text('hintPlatform'),
+    hintPlatformVersion: text('hintPlatformVersion'),
+    hintModel: text('hintModel'),
+    hintArchitecture: text('hintArchitecture'),
+    hintBitness: text('hintBitness'),
+    colo: text('colo'),
+    httpProtocol: text('httpProtocol'),
+    tlsVersion: text('tlsVersion'),
+    tcpRoundTrip: number('tcpRoundTrip'),
+    acceptLanguage: text('acceptLanguage'),
     network,
   }
 }

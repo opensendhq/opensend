@@ -499,6 +499,20 @@ describe('ask on the dashboard group', () => {
       withoutSecrets({ id: 'wh_1', secret: 'whsec_abc', nested: [{ token: 'os_abc', name: 'kept' }] }),
     ).toEqual({ id: 'wh_1', secret: '[hidden]', nested: [{ token: '[hidden]', name: 'kept' }] })
   })
+
+  test('hides the signed links a read answers, which work like a key until they expire', () => {
+    expect(
+      withoutSecrets({
+        object: 'list',
+        data: [{ id: 'att_1', filename: 'invoice.pdf', downloadUrl: 'https://api.example.com/v1/downloads/ws.in.att.1.sig' }],
+        invitations: [{ email: 'ada@example.com', invitationUrl: 'https://app.example.com/invitation?code=abc' }],
+      }),
+    ).toEqual({
+      object: 'list',
+      data: [{ id: 'att_1', filename: 'invoice.pdf', downloadUrl: '[hidden]' }],
+      invitations: [{ email: 'ada@example.com', invitationUrl: '[hidden]' }],
+    })
+  })
 })
 
 const encoded = (text: string): string => Buffer.from(text, 'utf8').toString('base64')

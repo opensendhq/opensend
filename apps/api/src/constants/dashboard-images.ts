@@ -152,6 +152,7 @@ export const DASHBOARD_IMAGE_FAULTS: DashboardImageFaults = {
   EMPTY: 'empty',
   MISMATCH: 'mismatch',
   STORAGE: 'storage',
+  FULL: 'full',
 }
 
 export const DASHBOARD_IMAGE_REASONS: Record<DashboardImageFault, string> = {
@@ -168,6 +169,8 @@ export const DASHBOARD_IMAGE_REASONS: Record<DashboardImageFault, string> = {
   [DASHBOARD_IMAGE_FAULTS.MISMATCH]:
     'The file is not the kind of image the address says it is.',
   [DASHBOARD_IMAGE_FAULTS.STORAGE]: 'The copy could not be stored. Try again.',
+  [DASHBOARD_IMAGE_FAULTS.FULL]:
+    'The storage of the workspace is full, so no copy was made. Emails link the image where it is.',
 }
 
 export const dashboardImageRefused = (status: number): string =>

@@ -999,14 +999,16 @@ describe('what a sign-in request must look like', () => {
     })
   }
 
-  test('a read needs no X-Requested-With and no origin, but never a foreign one', async () => {
+  test('a read needs the panel origin and X-Requested-With too, so no program reads without the panel', async () => {
     const { browser } = hosted()
     const ada = browser()
     await ada.signIn(ADA)
-    const bare = { origin: null, [ADMIN_ACCESS.REQUESTED_WITH_HEADER]: null }
-    expect((await ada.call('GET', SESSION, undefined, bare)).status).toBe(200)
-    expect((await ada.call('GET', ADMIN_API_PATHS.HEALTH, undefined, bare)).status).toBe(200)
-    const foreign: Record<string, string>[] = [
+    expect((await ada.call('GET', SESSION)).status).toBe(200)
+    expect((await ada.call('GET', ADMIN_API_PATHS.HEALTH)).status).toBe(200)
+    const foreign: Record<string, string | null>[] = [
+      { origin: null, [ADMIN_ACCESS.REQUESTED_WITH_HEADER]: null },
+      { origin: null },
+      { [ADMIN_ACCESS.REQUESTED_WITH_HEADER]: null },
       { origin: 'https://evil.example' },
       { 'sec-fetch-site': 'cross-site' },
     ]

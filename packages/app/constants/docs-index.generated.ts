@@ -121,15 +121,54 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "signedIn": false
         },
         {
-          "name": "inbound.inspect",
-          "call": "inspect",
+          "name": "inbound.attachments",
+          "call": "attachments",
           "title": "List attachments",
           "verb": "GET",
           "path": "/v1/inbound/{id}/attachments",
           "scope": "emails:read",
           "effect": "read",
-          "tool": "inbound_inspect",
-          "command": "opensend inbound inspect",
+          "tool": "inbound_attachments",
+          "command": "opensend inbound attachments",
+          "sdk": true,
+          "signedIn": false
+        },
+        {
+          "name": "inbound.attachment",
+          "call": "attachment",
+          "title": "Retrieve attachment",
+          "verb": "GET",
+          "path": "/v1/inbound/{id}/attachments/{attachment}",
+          "scope": "emails:read",
+          "effect": "read",
+          "tool": "inbound_attachment",
+          "command": "opensend inbound attachment",
+          "sdk": true,
+          "signedIn": false
+        },
+        {
+          "name": "inbound.update",
+          "call": "update",
+          "title": "Delete attachments",
+          "verb": "PATCH",
+          "path": "/v1/inbound/{id}",
+          "scope": "emails:write",
+          "effect": "destroy",
+          "tool": "inbound_update",
+          "command": "opensend inbound update",
+          "sdk": true,
+          "signedIn": false
+        },
+        {
+          "name": "inbound.remove",
+          "call": "remove",
+          "title": "Delete received email",
+          "verb": "DELETE",
+          "path": "/v1/inbound/{id}",
+          "scope": "emails:write",
+          "effect": "destroy",
+          "tool": "inbound_remove",
+          "command": "opensend inbound remove",
           "sdk": true,
           "signedIn": false
         }
@@ -2070,7 +2109,24 @@ export const DOCS_INDEX: DashboardDocsIndex = {
         "emails.list",
         "inbound.list",
         "inbound.get",
-        "inbound.inspect"
+        "inbound.attachments",
+        "inbound.attachment"
+      ]
+    },
+    {
+      "id": "emails:write",
+      "description": "Delete received emails and their files.",
+      "access": [
+        "full"
+      ],
+      "roles": [
+        "owner",
+        "admin",
+        "member"
+      ],
+      "methods": [
+        "inbound.update",
+        "inbound.remove"
       ]
     },
     {
@@ -3283,6 +3339,12 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "message": "The content is an SVG image, which is not taken. Send a PNG, JPEG, GIF or WebP image."
     },
     {
+      "code": "storage_full",
+      "status": 403,
+      "type": "permission_error",
+      "message": "The storage of this workspace is full, so the file was not kept. Delete images or received files, or move to a larger plan."
+    },
+    {
       "code": "support_off",
       "status": 409,
       "type": "conflict_error",
@@ -3416,8 +3478,8 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     },
     {
       "type": "email.received",
-      "description": "An email arrived on one of your domains. `data.id` is the id of the received email, and `data.attachments` lists its files by id, name, type and size.",
-      "payload": "{\n  \"id\": \"evt_17\",\n  \"type\": \"email.received\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"id\": \"in_02\",\n    \"from\": \"grace@customer.example\",\n    \"to\": \"support@mail.example.com\",\n    \"subject\": \"A question about my invoice\",\n    \"attachments\": [\n      {\n        \"id\": \"att_02_0\",\n        \"filename\": \"invoice-october.pdf\",\n        \"mimeType\": \"application/pdf\",\n        \"size\": 41213\n      }\n    ]\n  }\n}"
+      "description": "An email arrived on one of your domains. `data.id` is the id of the received email, and `data.attachments` lists its files by id, name, type and size, with the content id and the disposition of each when its HTML shows one in place.",
+      "payload": "{\n  \"id\": \"evt_17\",\n  \"type\": \"email.received\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"id\": \"in_02\",\n    \"from\": \"grace@customer.example\",\n    \"to\": \"support@mail.example.com\",\n    \"subject\": \"A question about my invoice\",\n    \"attachments\": [\n      {\n        \"id\": \"att_02_0\",\n        \"filename\": \"invoice-october.pdf\",\n        \"mimeType\": \"application/pdf\",\n        \"size\": 41213,\n        \"contentId\": null,\n        \"disposition\": null\n      }\n    ]\n  }\n}"
     },
     {
       "type": "email.scheduled",
@@ -3654,6 +3716,55 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "message": "The client was made in a web page, where anyone could read its key. It runs on a server only."
         }
       ]
+    },
+    "go": {
+      "package": "github.com/opensendhq/opensend-go",
+      "module": "opensend",
+      "version": "1.0.0",
+      "floor": "1.26",
+      "keyEnv": "OPENSEND_API_KEY",
+      "urlEnv": "OPENSEND_API_URL",
+      "timeoutSeconds": 30,
+      "toleranceSeconds": 300,
+      "signatureHeader": "opensend-signature",
+      "codes": [
+        {
+          "code": "missing_api_key",
+          "message": "No key was given to the client, and none is in the environment."
+        },
+        {
+          "code": "missing_parameter",
+          "message": "A value the request needs, such as an id, was not given."
+        },
+        {
+          "code": "network_error",
+          "message": "The API could not be reached."
+        },
+        {
+          "code": "timeout",
+          "message": "The API did not answer in time."
+        },
+        {
+          "code": "unexpected_response",
+          "message": "The API answered with something that is not JSON."
+        },
+        {
+          "code": "invalid_signature",
+          "message": "The signature of a webhook is missing, too old or wrong."
+        },
+        {
+          "code": "aborted",
+          "message": "The context of the call was canceled, or reached its deadline, before the API answered."
+        },
+        {
+          "code": "invalid_option",
+          "message": "A setting of the client is wrong: an address that is not https, or a timeout that is not above 0."
+        },
+        {
+          "code": "browser_refused",
+          "message": "The client was made in a web page, where anyone could read its key. It runs on a server only."
+        }
+      ]
     }
   },
   "cli": {
@@ -3845,6 +3956,12 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     "rubyFirstEmail": "require \"opensend\"\n\nopensend = OpenSend::Client.new\n\nemail = opensend.emails.send(\n  from: \"Acme <hello@mail.example.com>\",\n  to: \"ada@example.com\",\n  subject: \"Your receipt for November\",\n  html: \"<p>Thanks for your order.</p>\",\n)\n\nputs \"#{email[:id]} #{email[:status]}\"",
     "rubyCalls": "require \"opensend\"\n\nopensend = OpenSend::Client.new\n\nbounced = opensend.emails.list(status: \"bounced\", limit: 20)\n\nemail = opensend.emails.get(\"em_02\")\n\nmoved = opensend.emails.update(\"em_09\", scheduledAt: \"2026-12-05T09:00:00Z\")\n\nsent = opensend.emails.send(\n  from: \"Acme <hello@mail.example.com>\",\n  to: \"ada@example.com\",\n  subject: \"Your receipt for November\",\n  text: \"Thanks for your order.\",\n  idempotency_key: \"receipt-2026-11-ada\",\n)\n\nputs [bounced[:total], email[:status], moved[:scheduledAt], sent[:id]].join(\" \")",
     "rubyErrors": "require \"opensend\"\n\nopensend = OpenSend::Client.new\n\nbegin\n  opensend.domains.create(name: \"mail.example.com\")\nrescue OpenSend::Error => error\n  raise unless error.code == \"domain_taken\"\n\n  puts \"#{error.message} #{error.status} #{error.request_id}\"\nend",
-    "rubyWebhook": "require \"opensend\"\n\ndef handle(body, headers)\n  event = OpenSend.verify_webhook(\n    payload: body,\n    signature: headers[OpenSend::SIGNATURE_HEADER],\n    secret: ENV.fetch(\"WEBHOOK_SECRET\"),\n  )\n  puts \"#{event[:data][:emailId]} #{event[:data][:detail]}\" if event[:type] == \"email.bounced\"\n  [200, \"ok\"]\nrescue OpenSend::Error => error\n  [400, error.message]\nend"
+    "rubyWebhook": "require \"opensend\"\n\ndef handle(body, headers)\n  event = OpenSend.verify_webhook(\n    payload: body,\n    signature: headers[OpenSend::SIGNATURE_HEADER],\n    secret: ENV.fetch(\"WEBHOOK_SECRET\"),\n  )\n  puts \"#{event[:data][:emailId]} #{event[:data][:detail]}\" if event[:type] == \"email.bounced\"\n  [200, \"ok\"]\nrescue OpenSend::Error => error\n  [400, error.message]\nend",
+    "goSetup": "package main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\t\"github.com/opensendhq/opensend-go\"\n)\n\nfunc main() {\n\tclient, err := opensend.NewClient()\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\taccount, err := client.Account.Get(context.Background())\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Println(account.Kind)\n}",
+    "goOptions": "package main\n\nimport (\n\t\"fmt\"\n\t\"log\"\n\t\"os\"\n\t\"time\"\n\n\t\"github.com/opensendhq/opensend-go\"\n)\n\nfunc main() {\n\tclient, err := opensend.NewClient(\n\t\topensend.WithAPIKey(os.Getenv(\"OPENSEND_API_KEY\")),\n\t\topensend.WithBaseURL(\"http://localhost:2222\"),\n\t\topensend.WithTimeout(10*time.Second),\n\t)\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Println(client.BaseURL(), client.Timeout())\n}",
+    "goFirstEmail": "package main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\t\"github.com/opensendhq/opensend-go\"\n)\n\nfunc main() {\n\tclient, err := opensend.NewClient()\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\temail, err := client.Emails.Send(context.Background(), &opensend.EmailsSendInput{\n\t\tFrom:    opensend.String(\"Acme <hello@mail.example.com>\"),\n\t\tTo:      \"ada@example.com\",\n\t\tSubject: opensend.String(\"Your receipt for November\"),\n\t\tHTML:    opensend.String(\"<p>Thanks for your order.</p>\"),\n\t})\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Println(email.ID, email.Status)\n}",
+    "goCalls": "package main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\t\"github.com/opensendhq/opensend-go\"\n)\n\nfunc main() {\n\tclient, err := opensend.NewClient()\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tctx := context.Background()\n\n\tbounced, err := client.Emails.List(ctx, &opensend.EmailsListInput{\n\t\tStatus: opensend.String(\"bounced\"),\n\t\tLimit:  opensend.Int(20),\n\t})\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\n\temail, err := client.Emails.Get(ctx, \"em_02\")\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\n\tmoved, err := client.Emails.Update(ctx, \"em_09\", &opensend.EmailsUpdateInput{\n\t\tScheduledAt: \"2026-12-05T09:00:00Z\",\n\t})\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\n\tsent, err := client.Emails.Send(ctx, &opensend.EmailsSendInput{\n\t\tFrom:           opensend.String(\"Acme <hello@mail.example.com>\"),\n\t\tTo:             \"ada@example.com\",\n\t\tSubject:        opensend.String(\"Your receipt for November\"),\n\t\tText:           opensend.String(\"Thanks for your order.\"),\n\t\tIdempotencyKey: opensend.String(\"receipt-2026-11-ada\"),\n\t})\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\n\tfmt.Println(bounced.Total, email.Status, *moved.ScheduledAt, sent.ID)\n}",
+    "goErrors": "package main\n\nimport (\n\t\"context\"\n\t\"errors\"\n\t\"fmt\"\n\t\"log\"\n\n\t\"github.com/opensendhq/opensend-go\"\n)\n\nfunc main() {\n\tclient, err := opensend.NewClient()\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\t_, err = client.Domains.Create(context.Background(), &opensend.DomainsCreateInput{\n\t\tName: \"mail.example.com\",\n\t})\n\tvar failed *opensend.Error\n\tif errors.As(err, &failed) && failed.Code == \"domain_taken\" {\n\t\tfmt.Println(failed.Message, failed.Status, failed.RequestID)\n\t\treturn\n\t}\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n}",
+    "goWebhook": "package main\n\nimport (\n\t\"fmt\"\n\t\"io\"\n\t\"net/http\"\n\t\"os\"\n\n\t\"github.com/opensendhq/opensend-go\"\n)\n\nfunc handle(w http.ResponseWriter, r *http.Request) {\n\tbody, err := io.ReadAll(r.Body)\n\tif err != nil {\n\t\thttp.Error(w, err.Error(), http.StatusBadRequest)\n\t\treturn\n\t}\n\tsignature := r.Header.Get(opensend.SignatureHeader)\n\tevent, err := opensend.VerifyWebhook(body, signature, os.Getenv(\"WEBHOOK_SECRET\"))\n\tif err != nil {\n\t\thttp.Error(w, err.Error(), http.StatusBadRequest)\n\t\treturn\n\t}\n\tif event.Type == \"email.bounced\" {\n\t\tfmt.Println(event.Data[\"emailId\"], event.Data[\"detail\"])\n\t}\n\tfmt.Fprint(w, \"ok\")\n}"
   }
 }

@@ -24,10 +24,12 @@ import { tellerFrom, told } from '#api/lib/dashboard/teller'
 import { emailMoved } from '#api/lib/dashboard/email-move'
 import {
   firstInboundCopy,
+  inboundFileCountOf,
   inboundFileMetaOf,
   inboundFilesFrom,
   inboundFilesOf,
   inboundLeaseOf,
+  inboundRawFrom,
 } from '#api/lib/dashboard/inbound-files'
 import { emitWebhookEvent } from '#api/lib/dashboard/webhook-delivery'
 import { createLog } from '#api/lib/log'
@@ -147,6 +149,13 @@ const routedEvent = async (
   const html = data.content?.html ?? null
   const id = deps.ports.id(DASHBOARD_ID_PREFIXES.INBOUND)
   const files = await inboundFilesFrom(deps.ports, id, data.content?.attachments, now)
+  const raw = await inboundRawFrom(
+    deps.ports,
+    data.raw,
+    inboundFileCountOf(data.content?.attachments),
+    html,
+    now,
+  )
   const received = await deps.store.put(DASHBOARD_COLLECTIONS.INBOUND, {
     id,
     workspaceId,
@@ -168,7 +177,8 @@ const routedEvent = async (
     messageId: data.messageId ?? '',
     providerId: routedId,
     attachments: files,
-    dueAt: inboundLeaseOf(files, now),
+    raw,
+    dueAt: inboundLeaseOf(files, raw, now),
   })
   await countEmails(deps.store, deps.ports, workspaceId, DASHBOARD_LIMIT_IDS.RECEIVED, [
     { id: received.id, count: 1 },

@@ -5,7 +5,6 @@ import { DASHBOARD_PROPERTY_TYPES } from '#api/constants/dashboard-people'
 import {
   DASHBOARD_RESEND_ATTACHMENT_OBJECT,
   DASHBOARD_RESEND_ERRORS,
-  DASHBOARD_RESEND_NO_ATTACHMENT,
   DASHBOARD_RESEND_NOUNS,
   DASHBOARD_RESEND_PAGING_MESSAGE,
   DASHBOARD_RESEND_PROPERTY_NOUN,
@@ -61,8 +60,9 @@ import {
   type inboundFileView,
   type inboundSummary,
   type inboundView,
+  inboundAttachment,
+  inboundAttachments,
   inboundGet,
-  inboundInspect,
   inboundList,
 } from '#api/lib/dashboard/inbound'
 import { resendFault, resendRoute } from '#api/lib/dashboard/resend-faults'
@@ -633,8 +633,8 @@ const receivedFileOf = (file: z.output<typeof inboundFileView>): Record<string, 
   id: file.id,
   filename: file.filename,
   content_type: file.mimeType,
-  content_disposition: null,
-  content_id: null,
+  content_disposition: file.disposition,
+  content_id: file.contentId,
   size: file.size,
 })
 
@@ -670,8 +670,8 @@ const attachmentOf = (
   filename: file.filename,
   size: file.size,
   content_type: file.mimeType,
-  content_disposition: null,
-  content_id: null,
+  content_disposition: file.disposition,
+  content_id: file.contentId,
   download_url: file.downloadUrl,
   expires_at: file.expiresAt,
 })
@@ -686,21 +686,19 @@ export const resendReceivedRoutes = (): DashboardResendRoute[] => [
   resendRoute(
     DASHBOARD_HTTP_METHODS.GET,
     API_PATHS.DASHBOARD_RESEND_RECEIVED_ATTACHMENTS,
-    inboundInspect,
+    inboundAttachments,
     async (request, call) => resendListed(await call({ id: request.params.id }), attachmentOf),
   ),
   resendRoute(
     DASHBOARD_HTTP_METHODS.GET,
     API_PATHS.DASHBOARD_RESEND_RECEIVED_ATTACHMENT,
-    inboundInspect,
-    async (request, call) => {
-      const found = await call({ id: request.params.id, attachment: request.params.attachment })
-      const [file] = found.data
-      if (!file) {
-        throw resendFault(DASHBOARD_RESEND_ERRORS.NOT_FOUND, DASHBOARD_RESEND_NO_ATTACHMENT)
-      }
-      return { object: DASHBOARD_RESEND_ATTACHMENT_OBJECT, ...attachmentOf(file) }
-    },
+    inboundAttachment,
+    async (request, call) => ({
+      object: DASHBOARD_RESEND_ATTACHMENT_OBJECT,
+      ...attachmentOf(
+        await call({ id: request.params.id, attachment: request.params.attachment ?? '' }),
+      ),
+    }),
   ),
   resendRoute(
     DASHBOARD_HTTP_METHODS.GET,

@@ -139,11 +139,15 @@ if TYPE_CHECKING:
         ImportsInspectOutput,
         ImportsListInput,
         ImportsListOutput,
+        InboundAttachmentInput,
+        InboundAttachmentOutput,
+        InboundAttachmentsOutput,
         InboundGetOutput,
-        InboundInspectInput,
-        InboundInspectOutput,
         InboundListInput,
         InboundListOutput,
+        InboundRemoveOutput,
+        InboundUpdateInput,
+        InboundUpdateOutput,
         LogsGetOutput,
         LogsListInput,
         LogsListOutput,
@@ -1671,6 +1675,8 @@ class Images(Resource):
         Copies the image at an address and answers with where the copy is served.
         Emails then link the copy in place of that address. The same address twice
         answers with the copy that is there, and an image that failed is tried again.
+        A copy counts toward the storage of the plan: when that is full, no copy is
+        made, the image fails with that reason and emails link it where it is.
 
         Calls `POST /v1/images`.
 
@@ -1684,7 +1690,8 @@ class Images(Resource):
         Stores an image file and answers with the address it is served at, which is
         the address to write in an email. It takes a PNG, JPEG, GIF or WebP file of 5
         MB at most, sent as Base64, and reads the kind from the file itself. The same
-        file twice answers with the image that is there.
+        file twice answers with the image that is there. It counts toward the storage
+        of the plan, and is refused with `storage_full` when the file does not fit.
 
         Calls `POST /v1/images/upload`.
 
@@ -1718,11 +1725,12 @@ class Images(Resource):
     def remove(self, id: str, /) -> ImagesRemoveOutput:
         """Delete image.
 
-        Deletes the stored file and forgets the image. Emails that were already sent
-        stop showing it, because they link that file. A copied image that a template
-        or a broadcast still uses is copied again the next time that one is saved. An
-        uploaded image has no address to copy it from: it comes back, at the same
-        address, when the same file is uploaded again.
+        Deletes the stored file, frees the storage it took and forgets the image.
+        Emails that were already sent stop showing it, because they link that file. A
+        copied image that a template or a broadcast still uses is copied again the
+        next time that one is saved. An uploaded image has no address to copy it
+        from: it comes back, at the same address, when the same file is uploaded
+        again.
 
         Calls `DELETE /v1/images/{id}`.
 
@@ -2128,30 +2136,75 @@ class Inbound(Resource):
         """
         return self._call("inbound.get", "GET", "/v1/inbound/:id", id, None)
 
-    def inspect(
-        self,
-        id: str,
-        input: InboundInspectInput | None = None,
-        /,
-    ) -> InboundInspectOutput:
+    def attachments(self, id: str, /) -> InboundAttachmentsOutput:
         """List attachments.
 
         The files attached to one received email: the name, the type, the size and
-        the state of each, and a link to download each one that is stored. A link
-        needs no key and works for 60 minutes, so it can be handed on. A test key may
-        not read it.
+        the state of each, and the links to each one that is stored. A link needs no
+        key and works for 60 minutes, so it can be handed on. A test key may not read
+        them.
 
         Calls `GET /v1/inbound/{id}/attachments`.
 
-        See https://opensend.sh/docs/sdk/inbound/inspect
+        See https://opensend.sh/docs/sdk/inbound/attachments
         """
         return self._call(
-            "inbound.inspect",
+            "inbound.attachments",
             "GET",
             "/v1/inbound/:id/attachments",
             id,
+            None,
+        )
+
+    def attachment(
+        self,
+        id: str,
+        input: InboundAttachmentInput,
+        /,
+    ) -> InboundAttachmentOutput:
+        """Retrieve attachment.
+
+        One file of a received email, with a link that downloads it while it is
+        stored. The link needs no key and works for 60 minutes. A test key may not
+        read it.
+
+        Calls `GET /v1/inbound/{id}/attachments/{attachment}`.
+
+        See https://opensend.sh/docs/sdk/inbound/attachment
+        """
+        return self._call(
+            "inbound.attachment",
+            "GET",
+            "/v1/inbound/:id/attachments/:attachment",
+            id,
             input,
         )
+
+    def update(self, id: str, input: InboundUpdateInput, /) -> InboundUpdateOutput:
+        """Delete attachments.
+
+        Deletes files of one received email and frees the storage they took. The
+        email stays, and each file stays in its list with the state `removed`. A file
+        named twice, or deleted before, changes nothing. A test key may not.
+
+        Calls `PATCH /v1/inbound/{id}`.
+
+        See https://opensend.sh/docs/sdk/inbound/update
+        """
+        return self._call("inbound.update", "PATCH", "/v1/inbound/:id", id, input)
+
+    def remove(self, id: str, /) -> InboundRemoveOutput:
+        """Delete received email.
+
+        Deletes one received email with every file of it that is stored, and frees
+        the storage they took. Nothing deletes received mail by itself. It still
+        counts toward the received emails of its month. A test key may not.
+
+        Calls `DELETE /v1/inbound/{id}`.
+
+        See https://opensend.sh/docs/sdk/inbound/remove
+        """
+        return self._call("inbound.remove", "DELETE", "/v1/inbound/:id", id, None)
 
 
 class Logs(Resource):

@@ -117,7 +117,7 @@ export const DASHBOARD_SETTINGS_USAGE_GROUPS: DashboardSettingsUsageGroup[] = [
         label: 'Storage',
         plural: 'storage',
         icon: HardDrives,
-        caption: 'Attachments and received mail.',
+        caption: 'Copies of images and the files of received mail.',
         resets: false,
       },
     ],

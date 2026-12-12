@@ -96,6 +96,7 @@ export interface DashboardReceivedFile {
   type: string
   size: string
   state: DashboardInboundFileState
+  reason: string | null
 }
 
 export interface DashboardReceivedFilesProps {
@@ -109,6 +110,8 @@ export interface DashboardReceivedFilesTableProps {
   loading: boolean
   asking: string | null
   onDownload: (file: DashboardReceivedFile) => void
+  onRemove?: (file: DashboardReceivedFile) => void
+  removing?: boolean
   columns?: DataColumn<DashboardReceivedFile>[]
 }
 

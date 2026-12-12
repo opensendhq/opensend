@@ -1,6 +1,7 @@
 import { AdminEntityFailed } from '@/components/admin-entity-failed'
 import { AdminEntityMissing } from '@/components/admin-entity-missing'
 import { AdminEntityPage } from '@/components/admin-entity-page'
+import { AdminUserActivity } from '@/components/admin-user-activity'
 import { AdminUserProfile } from '@/components/admin-user-profile'
 import { AdminUserSessions } from '@/components/admin-user-sessions'
 import { AdminUserVisits } from '@/components/admin-user-visits'
@@ -82,6 +83,7 @@ export function AdminUser() {
         <AdminUserSessions user={data} loading={user.isPending} />
       ) : null}
       {tabs.tab === ADMIN_USER_TABS.VISITS ? <AdminUserVisits userId={id} /> : null}
+      {tabs.tab === ADMIN_USER_TABS.ACTIVITY ? <AdminUserActivity userId={id} /> : null}
     </AdminEntityPage>
   )
 }

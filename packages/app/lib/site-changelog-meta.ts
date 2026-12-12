@@ -10,6 +10,8 @@ import type { SiteChangelogTrack } from '@/types/types/site-changelog'
 import { siteCommandLine, siteSourceCode } from '@/lib/site-data'
 import { SITE_FEEDS } from '@repo/ui/constants/urls'
 import {
+  SITE_META_GO_LANGUAGE,
+  SITE_META_GO_RUNTIMES,
   SITE_META_PYTHON_LANGUAGE,
   SITE_META_PYTHON_RUNTIMES,
   SITE_META_RUBY_LANGUAGE,
@@ -23,6 +25,9 @@ const sourceOf = (track: SiteChangelogTrack, software: SiteSoftwareEntry): SiteS
   }
   if (track === SITE_CHANGELOG_TRACKS.RUBY) {
     return { ...software, language: SITE_META_RUBY_LANGUAGE, runtimes: SITE_META_RUBY_RUNTIMES }
+  }
+  if (track === SITE_CHANGELOG_TRACKS.GO) {
+    return { ...software, language: SITE_META_GO_LANGUAGE, runtimes: SITE_META_GO_RUNTIMES }
   }
   return software
 }

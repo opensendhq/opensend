@@ -45,17 +45,23 @@ gets no delivery events.
 
 ### Where the values come from
 
-Every value is in envless: workspace `bfzli`, product `opensend`, in two projects with the
+Every value is in envless: workspace `bfzli`, product `opensend`, in three projects with the
 environments `local` and `prod` each. `server` holds what the API reads (31 names on
-2026-12-05) and `web` what the web app's dev server and build read (`APP_URL`,
-`VITE_PUBLIC_BACKEND_URL`, `VITE_PUBLIC_STATUS_URL`). `APP_URL` is in
-both, because the build writes the site's own address from it. The owner made the product and
+2026-12-05), `web` what the site's dev server and build read (`APP_URL`,
+`VITE_PUBLIC_BACKEND_URL`, `VITE_PUBLIC_STATUS_URL`, `VITE_PUBLIC_APP_URL` and the site's three
+analytics IDs), and `dashboard` what the app's dev server and build read
+(`VITE_PUBLIC_BACKEND_URL`, `SITE_URL`, `VITE_PUBLIC_STATUS_URL` and the app's three analytics
+IDs). On 2026-12-12 the
+owner asked for the site and the app to have projects of their own, "not use one shared so is
+more structured": until then the app's build read `web`, and the address it calls `SITE_URL`
+was `APP_URL` there. `APP_URL` is in `server` and `web`, because the site's build writes its own
+address from it. The owner made the product and
 the two projects that day, as his other products have them, and the values were copied from
 `resendless/server`, which still holds its copy and is read by nothing.
 There is no `.env` file, no `.dev.vars` and no default in a script.
 `scripts/envless.sh <project> <environment> <command>` runs a command with the values of one
 environment of one project (`envless run`), and every dev and build command goes through it:
-the API's commands name `server`, the web app's name `web`. It needs `envless login` and
+the API's commands name `server`, the site's `web` and the app's `dashboard`. It needs `envless login` and
 `envless passphrase set` once on a machine, and `bun run env:check` proves it can read.
 
 | Name | `local` | `prod` | What it is |
@@ -64,7 +70,9 @@ the API's commands name `server`, the web app's name `web`. It needs `envless lo
 | `AUTH_DEV_CODES` | `on` | `off` | Shows the sign-in code on the page, on a local address and only while no mail service is set |
 | `API_URL`, `APP_URL`, `COOKIE_DOMAIN` | the local addresses | `https://api.opensend.sh`, `https://opensend.sh` and `opensend.sh`, since 2026-12-05 | Where the API and the web app are, and the domain the two share, which the signed-in marker is set for (Signing in). The web build reads `APP_URL` too, as the address in canonical links, share previews, the sitemap and the feed (The blog) |
 | `VITE_PUBLIC_BACKEND_URL` | the local address of the API | `https://api.opensend.sh`, since 2026-12-05 | The address of the API for the browser bundle. The bundle takes its own address from the page it was opened on |
-| `VITE_PUBLIC_STATUS_URL` | empty | empty | The address of the status page, such as `https://status.example.com`. Status in the account menu and in the footer of the site opens it. While it is empty they open the product's own `/status` page |
+| `VITE_PUBLIC_STATUS_URL` (`web` and `dashboard`) | empty | `https://status.opensend.sh`, since 2026-12-12 | The address of the status page, on incident.io (The status page, below). Every Status link opens it, and the status light reads its widget API. While it is empty they open the product's own `/status` page and the light only checks the API |
+| `SITE_URL` (`dashboard`) | not needed: the dev script sets it from the port of the site | `https://opensend.sh` | Where the app sends an address that is not its own, and the site its logo leads to (Two apps). A portable build takes none |
+| `VITE_PUBLIC_GOOGLE_ANALYTICS_ID`, `VITE_PUBLIC_CLARITY_ID`, `VITE_PUBLIC_HOTJAR_ID` (`web` and `dashboard`) | empty | the site's IDs in `web`, the app's in `dashboard` | Google Analytics, Microsoft Clarity and Hotjar (Analytics, below). An empty one is a tool that is not loaded |
 | `CLOUDFLARE_ACCOUNT_ID` | set | set | The account wrangler talks to |
 | `NEXTMAIL_API_KEY`, `MAIL_FROM` | empty | set | The platform: sending, receiving, domains, and sign-in codes and invitations by email |
 | `SUPPORT_EMAIL` | the support address | the support address | Where an answer to the product's own mail goes, as its Reply-To, and where the contact form of the site sends a message (The contact form, below). Nothing is sent to it until the two values above are set |
@@ -648,13 +656,17 @@ Marketing teams). Three things are drawn from the map:
   The phone menu ends with Get started, Sign in and the repository with its count.
 - **The status** (`HomepageStatus`) is the answer of this installation's own API: it asks
   `GET /v1/health` once a minute (`useHomepageStatus`) and says "API online", "API unreachable"
-  or, before the first answer, "Checking the API". It links to `/status`. It is not a claim about
-  the provider or about anybody else's cloud. In the footer it is `plain`: a square dot in the
-  state's colour and the one word "Status", which is what the owner asked for on 2026-12-05.
-  Pointing at it or focusing it opens a hard-edged card (`Tooltip` in its `edge` look) with the
-  state as a stamp (Operational, Outage or Checking), the sentence above and one line on what
-  was checked (`HOMEPAGE_STATUS_NOTES`). Those three are every state a public page can know,
-  so no other is drawn. On the support page it is a pill.
+  or, before the first answer, "Checking the API". Since 2026-12-12 it also reads what the
+  status page reports (The status page, below): while the API answers, an incident there turns
+  it into an outage or a slowdown named after the incident, and maintenance in progress into
+  maintenance, each with a card line that sends the reader to the status page. What the
+  browser saw comes first: an API that does not answer is an outage whatever the status page
+  says. It links to the status page (`statusPageHref`). In the footer it is `plain`: a square
+  dot in the state's colour and the one word "Status", which is what the owner asked for on
+  2026-12-05. Pointing at it or focusing it opens a hard-edged card (`Tooltip` in its `edge`
+  look) with the state as a stamp, the sentence above and one line on where it comes from
+  (`HOMEPAGE_STATUS_NOTES`, or the note a reported state carries). On the support page it is a
+  pill.
 - **A page for every link.** `apps/web/app/site.tsx` serves every path in
   `PRODUCT_SITE_ROUTES` (`constants/app-routes.ts`, routed by `productSiteRoutes` in
   `app/route-groups.ts`), and `HomepageSitePage` finds the link whose path was asked for
@@ -851,7 +863,7 @@ arrives is never turned away, counts turn with the calendar month. Like the rest
 describes a cloud that is not hosted yet.
 
 The menus hold only what there is something behind. The Docs menu lists the guides and the
-reference and no row of language marks: one SDK page holds every SDK, TypeScript, Python and Ruby. Careers, customers, a
+reference and no row of language marks: one SDK page holds every SDK, TypeScript, Python, Ruby and Go. Careers, customers, a
 handbook and dedicated IPs were left out of Company and Help for the same reason.
 
 ### What the page promises
@@ -1003,9 +1015,10 @@ filters for one key and one object (`?key=` and `?resource=`, `constants/dashboa
 key's menu has "View logs" and an email's menu "View API logs". A few routes are mounted before
 `requestScope`, because nobody with a key or a session calls them: health, the OpenAPI document,
 sign-in, the events the platform and the payment provider post, the unsubscribe page, the
-copies of images under `/v1/files/` (The email API, Serving a copy) and the downloads of
-received files under `/v1/downloads/` (The platform, The files of received mail). They are never
-logged and never counted, whatever credential comes with them.
+copies of images under `/v1/files/` (The email API, Serving a copy), and the downloads of
+received files under `/v1/downloads/` and their pictures under `/v1/inline/` (The platform, The
+files of received mail). They are never logged and never counted, whatever credential comes with
+them.
 
 Errors are one shape. Code throws a `DashboardError` through `unauthorized()`, `forbidden()`,
 `notFound()`, `invalidInput()` or `refused(DASHBOARD_REFUSALS.X)`. A refusal has a code a program
@@ -1381,7 +1394,7 @@ are in neither the SDK nor the tools, and a key gets 403.
   (`account_shared`) or one on a paid plan (`account_paid`), and on a server of one's own for the
   owner of the server (`account_server`). Otherwise it closes every workspace on the free plan the
   person owns alone, with the same steps as `workspace.close` (`wipeWorkspace`), removes their
-  member rows everywhere else, their visits, chats, orders for workspaces and OAuth grants
+  member rows everywhere else, their visits, activity, chats, orders for workspaces and OAuth grants
   (`DASHBOARD_ACCOUNT_PERSONAL`, one statement each with `removeMatching`), their picture, and
   their sign-in with its sessions, provider links, password and two-factor keys (`removePerson`),
   and mails `DASHBOARD_ACCOUNT_DELETED_LETTER`. API keys belong to workspaces and record no person,
@@ -1409,13 +1422,25 @@ were not his words: he was told of them.
   effect, so a page rendered at build time holds none of it. The admin panel has its own root and
   sends nothing.
 - **What the browser sends** (`visitOf` in `packages/app/lib/visit-beacon.ts`): the path, whether
-  it is the first page of the load, on the first page the referrer and the query (for campaign
-  tags), on every other page the page before it, the language and time zone the browser is set
-  to, the size of the screen and the window, the pixel ratio, and whether the browser says a
-  program drives it (`navigator.webdriver`). Nothing is stored in the browser for it.
+  it is the first page of the load, on the first page the referrer and the campaign tags of the
+  query, on every other page the page before it, and on every page the query, the title and the
+  host. Then the browser: its language and all its languages, its time zone and the offset of its
+  clock, the size of the screen and the window, the pixel ratio and colour depth, the orientation,
+  the touch points, the processor cores and memory it reports, whether it prefers a dark scheme
+  or less motion, whether it runs as an installed app, whether cookies are on, Do Not Track and
+  Global Privacy Control, whether it is online, the kind, speed and round trip of its connection
+  and whether it saves data, and whether a program drives it (`navigator.webdriver`). On the
+  first page it adds how the page was opened (`navigate`, `reload`, `back_forward`; later pages
+  say `route`), the protocol, and the time to the first byte, to the page being ready and to the
+  page being loaded. A Chromium browser adds its client hints: the brands with their versions,
+  whether it calls itself mobile, the platform and its version, the model, the architecture and
+  the bitness (`navigator.userAgentData`, the high-entropy ones asked once and waited for 300 ms
+  at most). Each visit carries two random ids, one for the tab and one for the page view
+  (`packages/app/lib/page-ids.ts`), which live in memory only and tie a visit to the activity of
+  the same page (Activity, below). Nothing is stored in the browser for it.
 - **The route** (`dashboard-group.ts`, before the layer that reads keys and sessions). It answers
   only the site and the app (`dashboardWebOrigins`), and 403 `origin_refused` to anything else.
-  The body is checked by `visitInput` (`lib/dashboard/visits.ts`, 8 KB at most): a path that does
+  The body is checked by `visitInput` (`lib/dashboard/visits.ts`, 16 KB at most): a path that does
   not start with a slash or a value out of range answers 422 and names the field. A good visit
   answers 204 at once and is written after the answer (`waitUntil`). It is not a method and not
   a tool: a visitor's browser sends it, as it sends the contact form (AGENTS.md, rule 12).
@@ -1423,8 +1448,14 @@ were not his words: he was told of them.
   - the page: the path without its query or hash, which part it is on (`visitSurfaceOf`: `site`,
     `docs`, `blog`, `sign-in` or `dashboard`, from `APP_PATHS`), the referrer as origin and path
     with its host (`www.` taken off), the page before it, and on the first page `utm_source`
-    (or `ref`), `utm_medium`, `utm_campaign`, `utm_term` and `utm_content`. No other part of a
-    query is kept, so a token in a link never reaches a visit;
+    (or `ref`), `utm_medium`, `utm_campaign`, `utm_term` and `utm_content`. Since 2026-12-12,
+    when the owner asked for "all the details, browser, path, url queries, device, timezone and
+    everything that we might get", the query is kept too, in `query`, with the value of every
+    parameter whose name reads like a secret replaced by `[hidden]` (`dashboardActivityQuery` in
+    `constants/dashboard-activity.ts`: a key, a token, a code, a password, a secret, a state, a
+    signature and their kin, but not a plain code such as `countryCode` or `errorCode`,
+    `DASHBOARD_ACTIVITY_PLAIN_NAMES`), so the token of an invitation or a password reset and the
+    code of a setup never reach a visit. The title and the host of the page come with it;
   - the network: the address from `cf-connecting-ip`, and its place (`visit-place.ts`). ip2geo
     (`IP2GEO_API_URL`, `IP2GEO_SECRET_KEY`, its `/convert` with the key in `x-api-key`, 2.5
     seconds at most) gives the country, region, city, postal code, coordinates, time zone,
@@ -1437,9 +1468,15 @@ were not his words: he was told of them.
   - the device: the browser's string (512 characters), the kinds of browser, system and device
     (`dashboardVisitClient`), and the names and versions of the browser, the engine and the
     system, the maker and model of the device and its processor, read by ua-parser-js 1.x (MIT,
-    loaded only when a visit is written);
+    loaded only when a visit is written). Since 2026-12-12 also everything the browser sends
+    about itself (above, `visitSignalsOf`, each value checked and cut to its length), and what
+    Cloudflare says about the connection (`edgeDetailsOf`): the data centre that answered
+    (`colo`), the versions of HTTP and TLS, the round trip it measured, and the browser's
+    `Accept-Language`. A `dnt` or `sec-gpc` header counts when the browser itself said nothing.
+    Migration `0044_activity.sql` gave the visits kept before then each of these fields as `null`;
   - the person: the signed-in account, read with `auth.userOf`, so a sign-in that still waits for
-    its two-factor code is nobody;
+    its two-factor code is nobody. A visit of a signed-in person is also written to their
+    activity as a `page` event that names the visit (Activity, below);
   - bots: a browser string that names a bot or a script (`DASHBOARD_VISIT_BOT_SIGNATURES`, the
     owner's list from `website`), a browser driven by a program, or a network of a hosting
     company (`DASHBOARD_VISIT_HOSTING_NETWORKS`, `DASHBOARD_VISIT_DATACENTER_NAME`, but never the
@@ -1462,6 +1499,77 @@ were not his words: he was told of them.
   stays, since it names nobody.
 
 `apps/api/test/dashboard-visits.test.ts` covers all of it on both stores.
+
+### Activity
+
+The activity of a person is everything they do while signed in, kept with their account. The
+owner asked for it on 2026-12-12: "every action the user does to be recorded with all its data,
+what it did and where and to what", for example a page opened or a button clicked, never rotated,
+"we collect everything so we get as much data as possible", and shown in the admin as a tab of the
+person with a paged table where an event opens on its own (`docs/admin.md`, Activity). What an
+event holds, which kinds there are, what is hidden and that it goes with the account were not his
+words: he was told of them.
+
+- **Five kinds** (`DASHBOARD_ACTIVITY_KINDS`): `page`, a page opened, written by the visit itself
+  (Visits, above) with the visit's id; `query`, the query of the page changed without leaving it
+  (a search, a filter, a sort, a tab, a page of a list, all of which live in the address); `click`,
+  a click on a link, a button, a tab, a menu item, an option, a switch, a box or a summary;
+  `submit`, a form sent; and `action`, a method that changes something, run for the person.
+- **The tracker** (`installActivityTracker` in `packages/app/lib/activity-tracker.ts`, mounted by
+  `useActivityTracker` in `DashboardRootLayout` beside the visit beacon). It listens to clicks and
+  form submits on the whole document, and to changes of the query. It runs only while the
+  browser holds the signed-in cookie, queues the events, and sends them every five seconds, at
+  twenty, and when the tab is hidden or closed (`sendActivity` in
+  `packages/client/lib/activity.ts`, `POST /v1/activity`, `text/plain`, `keepalive`), with the
+  workspace the dashboard has open. For a click it sends the element's tag, role, label (its
+  `aria-label`, its title, the element it is labelled by, or its text, 160 characters at most),
+  the `href` of a link, its name, id and type, where on the screen it was, the button and the keys
+  held, and, read just after the click, whether a box or a switch is on. For a form it sends its
+  name or the label of the button that sent it, and the names of its fields. It never reads the
+  value of a field.
+- **The route** (`dashboard-group.ts`, like the visits). It answers only the site and the app,
+  403 `origin_refused` to anything else, and checks the batch with `activityInput`
+  (`lib/dashboard/activity.ts`): 64 KB, 1 to 50 events, only `query`, `click` and `submit` from a
+  browser, every value to its length, a path that starts with a slash. Anything else answers 422
+  and names the field. A good batch answers 204 at once and is written after the answer. Nobody
+  signed in, a server of one's own, or more than 120 batches a minute from one person
+  (`DASHBOARD_ACTIVITY_PER_USER`) answers 204 and writes nothing. The workspace sent is kept only
+  when the person is in it, and otherwise their first one is. A time from the browser more than
+  ten minutes off is brought back within them, and the time it gave is kept in `clientAt`. It is
+  not a method and not a tool (AGENTS.md, rule 12).
+- **Actions** (`noteAction` in `lib/dashboard/activity-record.ts`, called by `runDashboardMethod`,
+  which every surface runs a method through). After a method whose effect is not `read` runs, or
+  is refused, it writes one `action` event, deferred with `waitUntil`: the method's name, the
+  input as it was sent (`activityDataOf`: every value whose name reads like a secret replaced by
+  `[hidden]`, text over 2,000 characters and lists over 50 entries cut, six levels deep at most,
+  32 KB at most or a second, smaller cut), the id and kind of what it returned or was done to, the
+  outcome (`done`, `refused` with its code and message, or `failed`), how long it took, the key and
+  its name, the role and the mode. The way in comes from the address (`activityWayOf`):
+  `dashboard` for tRPC, `mcp` for MCP and `api` for the rest. An action is kept for a person
+  only: a session, or a key that a person made by allowing a program in the browser, which now
+  carries `personId` (the OAuth token exchange in `lib/dashboard/oauth.ts`). A key made in the
+  dashboard for an app is nobody, and its calls stay in the request logs. A read is never an
+  action: what a person looked at is in their pages and queries, and what a key read is in the
+  logs. `account.remove` is not written when it succeeds, so nothing of a deleted account is
+  left behind by its own deletion.
+- **What every event holds** (`DashboardActivityRow`): the person, the kind, a name (the label, the
+  page or the method), the workspace they had open, the page with its hidden query and title,
+  the part of the product, the way in, the element (`target`), what it was done to (`subjectId`),
+  the outcome, the details, the visit, page view and tab ids, the order in the tab, the browser's
+  time, and where it came from: the address, the country, region, city and time zone Cloudflare
+  gives, the network's name, the browser's string and its kinds of browser, system and device.
+- **Where it lives.** The collection `activity`, under the scope `_` like the visits, so closing a
+  workspace leaves a person's history alone. Migration `0044_activity.sql` indexes it by person
+  and time (`dashboard_rows_activity_user`), which the admin reads along.
+- **How long.** No rule in `DASHBOARD_HOUSEKEEPING`: activity is never removed by age. Deleting an
+  account removes it (`DASHBOARD_ACCOUNT_PERSONAL`).
+- **A server of one's own records nothing**, as with visits.
+- **It never fails a call or a page.** A batch or an action that cannot be written is logged as
+  `activity_unrecorded` or `activity_action_unrecorded` and goes no further.
+- The privacy page says what activity holds (`site.privacy.activity*`). Change them together.
+
+`apps/api/test/dashboard-activity.test.ts` covers the route, the actions and what is hidden on both
+stores.
 
 ### More workspaces, and a workspace's name and picture
 
@@ -1664,6 +1772,7 @@ image addresses of what was saved (The email API, Image hosting). From the list 
 | The SDK | `packages/opensend` | `scripts/build-sdk-methods.ts` |
 | The Python SDK | `sdks/python`, its generated part | the same script, through `lib/sdk-languages` |
 | The Ruby SDK | `sdks/ruby`, its generated part | the same script, through `lib/sdk-languages` |
+| The Go SDK | `sdks/go`, its generated part | the same script, through `lib/sdk-languages` |
 | The CLI | `packages/cli`, one command for each MCP tool | the SDK's two generated tables |
 
 Every list method takes the same paging (`pageInput`, read by `pageOf` in `lib/dashboard/page.ts`):
@@ -1896,8 +2005,38 @@ the server changes holds for every workspace at once.
   email is. Cancelling it gives the count back and removes the report.
 - **Mail that arrives** is never turned away. Past the limit it is still stored. On a plan that
   charges it counts as extra, and on Free it is only shown as over.
-- **API requests** are counted and shown, and nothing is refused past the number. **Storage** is a
-  field nothing increments yet, which is why the pricing page leaves it out.
+- **API requests** are counted and shown, and nothing is refused past the number.
+- **Storage** is counted since 2026-12-12: the copies of images, the images uploaded and the
+  stored files of received mail, in bytes, in `usage.storage` of the workspace
+  (`lib/dashboard/storage.ts`). Every stored object has one row in the ledger `stored_files` (its
+  id is the image's or the file's own id, with its key and size): `storageKept` adds the row with
+  `store.insert` and
+  adds the size only when the row is new, and `storageFreed` removes the row and gives back the
+  size only when `store.remove` removed it. So two copies of the same file at once, two people
+  deleting the same file at once or a schedule run that repeats count once, and the figure never
+  goes below zero. A copy is counted before its row is written and given back when the row is
+  gone or the file ended removed, and a file given up (`not_kept`) or an image that failed for good
+  gives back anything counted for it, so a Worker stopped between the two writes heals on the next
+  try. Pictures of people and of workspaces are not counted. When the plan's figure is reached no
+  new copy is made: an image copy fails with "The storage of the workspace is full" and is not
+  tried again by itself (emails link the image where it is, and `images.add` tries again once
+  there is room), `images.upload` answers `403 storage_full`, and a file of received mail is
+  `not_kept` with that reason. Nothing already stored is deleted. Deleting an image, a received
+  file or a received email gives its room back. The Usage tab shows the figure under Platform,
+  in bytes below a gigabyte. The pricing page still leaves storage out: whether it shows it is the
+  owner's call.
+- **The measure of what was stored before.** `0047_storage_measure.sql` writes one row in
+  `storage_measures` (workspace `_`, id `storage`) that lists every workspace there was, and only
+  in a database that has some, so a new database, a test store and the admin's tables get no row.
+  The schedule (`measureStorage` in `lib/dashboard/storage-measure.ts`, after the copies) walks
+  it: for the first workspace of the list, 200 images or 20 received emails a step, oldest first,
+  it adds a ledger row for each stored object with `insertMany` and counts only the rows that were
+  new, then moves its cursor on; a workspace done or closed leaves the list, and the row goes
+  when the list is empty. 50 steps or 20 seconds a run. The cursor is the id of the last row and
+  its time: when that row was deleted in between, the walk goes on from the time. Because the
+  ledger decides what was counted, a run that stops, repeats or overlaps the live counting counts
+  nothing twice, and a file stored by the old code while the new code was being deployed is
+  counted by the walk, which runs after.
 - Which plan a workspace is on changes only through Billing, below.
 
 Roles are `owner`, `admin`, `member` and `viewer`. An invitation and a role change take the last
@@ -1926,7 +2065,7 @@ environment switches on.
 | `download` | Always: fetches one image for a copy, under the rules of Image hosting (The email API) | - |
 | `downloadFile` | Always: fetches one file of a received email from the platform's link, as a stream, under the rules of Receiving (The platform) | - |
 | `files` | An R2 bucket bound as `FILES`, or memory when the Worker has no bindings at all | No image is copied, emails link every image where it is, `images.add` answers `images_off` and the `images` service is `off`. The files of received mail are listed as `not_kept` |
-| `sign` | `AUTH_SECRET` | Unsubscribe links cannot be made or checked, and no link to download a received file is handed out |
+| `sign` | `AUTH_SECRET` | Unsubscribe links cannot be made or checked, and no link to download a received file or to show its picture is handed out |
 | `vault` | `AUTH_SECRET` | An import cannot keep the other account's key sealed, so `imports.create` answers `import_off`, and a webhook's signing secret and the platform's link to a file that waits are kept in clear |
 | `botCheck` | `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` | Asking for a sign-in code needs no check, and the sign-in page draws no widget |
 | `locator` | `IP2GEO_API_URL` and `IP2GEO_SECRET_KEY` | A visit is placed from what Cloudflare says about the request, or not at all |
@@ -2097,15 +2236,22 @@ way now. An `email.routed` event whose recipient is on a domain of
 the workspace becomes a row in the `inbound` collection (sender, recipient, subject, text, HTML
 and its files) and adds one to the workspace's received count. Mail for a domain
 the workspace does not have is ignored. Text and HTML are cut at 256 KB each. `inbound.list`,
-`inbound.get` and `inbound.inspect` read them (`/v1/inbound`), and the dashboard shows them under
-Emails, "Received" (`dashboard-received.tsx`, `dashboard-received-email.tsx`). The HTML of a
-received message is only ever drawn inside `EmailBodyFrame`, which is sandboxed: never put it in
-the page itself.
+`inbound.get`, `inbound.attachments` and `inbound.attachment` read them (`/v1/inbound`, the scope
+`emails:read`), `inbound.update` deletes files of one and `inbound.remove` deletes one (the scope
+`emails:write`), and the dashboard shows them under Emails, "Received" (`dashboard-received.tsx`,
+`dashboard-received-email.tsx`). The list keeps its search, page, domain and dates in the address,
+and the page of an email its tab (`?tab=text`, `?tab=json`; the preview is the default and is
+not written). Nothing deletes received mail by itself: only a person or a program does, and a
+deleted email still counts toward the received emails of its month. The HTML of a received
+message is only ever drawn inside `EmailBodyFrame`, which is sandboxed: never put it in the page
+itself.
 
 **The files of received mail.** Until 2026-12-11 only the name, the type and the size of a file
 were kept. That day the owner asked for the files themselves, "robustly everywhere". The code is
 `lib/dashboard/inbound-files.ts`, its numbers are in `constants/dashboard-inbound.ts`, and
-`test/dashboard-inbound-files.test.ts` holds every rule below on both stores.
+`test/dashboard-inbound-files.test.ts` holds every rule below on both stores. What was added on
+2026-12-12 (deleting, content ids, pictures in place, storage) is held by
+`test/dashboard-received-mail.test.ts`, also on both stores.
 
 - **What the platform sends.** `content.attachments` of `email.routed` names each file as
   `{ id, filename, mimeType, size, url, expiresAt }`. The `url` answers the file to anyone, with
@@ -2117,19 +2263,26 @@ were kept. That day the owner asked for the files themselves, "robustly everywhe
   malformed event cannot make the handler throw and be sent again for ever.
 - **The row.** The files stay on the `inbound` row, and there is no collection for them. Each
   entry of `attachments` has `id`, `filename`, `mimeType`, `size`, `state`, `key`, `link`,
-  `expiresAt` and `attempts`, and the row has `dueAt`: when its waiting files are due, or `null`.
+  `expiresAt`, `attempts`, `contentId`, `disposition` and `cause` (why it is not kept), the row
+  has `raw` (the message itself while it waits to be read, below) and `dueAt`: when its waiting
+  files or its message are due, or `null`.
   One read answers an email with its files, and the schedule finds a row that waits the way it
   finds an image: `0037_inbound_files.sql` puts `inbound` into the index `dashboard_rows_due`,
   which holds only rows with a `dueAt`. The id of a file is `att_`, the id of its email without
   `in_`, and its place in the list (`inboundFileIdOf`), so `att_01_0` is the first file of
   `in_01` and no lookup of its own is needed. Only one writer touches the list at a time: the
   row is put with a lease in `dueAt` before the first try, and the schedule claims it with
-  `claimDue`.
-- **States.** `state` is a new field with a set of its own (`DASHBOARD_INBOUND_FILE_STATES`),
-  because a new member in a union that an answer already has fails `test/surface-types.ts`:
-  `pending` while a copy is still to be made, `stored` once the bytes are kept, `too_large` and
-  `not_kept`. A `pending` file whose link has run out is answered as `not_kept` at once, before
-  the schedule has written it down.
+  `claimDue`. A person who deletes a file meanwhile does not wait for the lease: the copy reads
+  the row again just before it writes and keeps every file the person marked `removed`,
+  deleting what it stored for one (Deleting, below).
+- **States.** `state` has a set of its own (`DASHBOARD_INBOUND_FILE_STATES`): `pending` while a
+  copy is still to be made, `stored` once the bytes are kept, `too_large`, `not_kept` and, since
+  2026-12-12, `removed`. A `pending` file whose link has run out is answered as `not_kept` at
+  once, before the schedule has written it down. `reason` says in words why a file is
+  `too_large`, `not_kept` or `removed`, from its `cause` (`DASHBOARD_INBOUND_FILE_REASONS`: the
+  storage of the plan was full, its link ran out, storage is not connected, its link was not a
+  public address, it arrived before files were kept), and is `null` for `stored` and
+  `pending`.
 - **Limits.** One file is 25 MB at most, all files of one message 25 MB, and 50 files are
   listed (`DASHBOARD_INBOUND_FILES_MAX`, as before). 25 MB is the largest message the platform
   takes (Cloudflare Email Routing), and the default of the engine. A file over the limit, or one
@@ -2166,15 +2319,15 @@ were kept. That day the owner asked for the files themselves, "robustly everywhe
   It names itself `file-copy/1`. A file whose link is no such address, and every file while
   storage is not connected, is `not_kept` from the start. So a local run against a local
   engine keeps no files: its links are on `http://localhost`.
-- **Reading.** `inbound.list` and `inbound.get` answer `files`, each with its `id` and `state`.
-  `inbound.inspect` (`GET /v1/inbound/:id/attachments`, the scope `emails:read`, refused to a
-  test key like the rest of received mail) answers the files with a `downloadUrl` and its
-  `expiresAt` for each stored one, and one file alone when `attachment` names it. It is one
-  method where two were planned (`inbound.attachments` and `inbound.attachment`): `methods.list`
-  answers `call` and `namespace` as unions, so a call name that is new widens a union a
-  published caller reads, which `test/surface-types.ts` refuses and only the owner can allow
-  (The SDK and the CLI, Releasing). `inspect` was a call already, and a file has no `object`
-  field for the same reason: `removedView` answers the union of all objects.
+- **Reading.** `inbound.list` and `inbound.get` answer `files`, each with its `id`, `state`,
+  `reason`, `contentId` and `disposition`. `inbound.attachments` (`GET
+  /v1/inbound/:id/attachments`) answers the files of one email, and `inbound.attachment` (`GET
+  /v1/inbound/:id/attachments/:attachment`) one file by its id, each as an `attachment` object
+  with a `downloadUrl`, an `inlineUrl` and their `expiresAt` while it is stored. Both need the
+  scope `emails:read` and are refused to a test key like the rest of received mail. Until
+  2026-12-12 they were one method, `inbound.inspect`, because a new call name widened a union a
+  published caller reads; the owner allowed new union members in a minor version that day, and
+  `inspect` was never published, so it was renamed in place (The SDK and the CLI, Releasing).
 - **The link.** `downloadUrl` is `GET /v1/downloads/:token` on the API's own host
   (`API_PATHS.DASHBOARD_DOWNLOAD`). The token is the workspace, the email, the file and the
   moment it ends, signed with `ports.sign` (the purpose `inbound-file:`), and it lasts one hour.
@@ -2188,18 +2341,76 @@ were kept. That day the owner asked for the files themselves, "robustly everywhe
   only when it is shaped like one, and `application/octet-stream` otherwise. A forged link, a
   file that is not stored and an email that is gone answer 404, an expired link 410, both with
   an empty body.
+- **A picture in place.** `inlineUrl` is `GET /v1/inline/:token` (`API_PATHS.DASHBOARD_INLINE`),
+  a token of the same shape signed for another purpose (`inbound-inline:`), so a download link
+  does not open there and an inline link does not download. It is handed out only for a stored
+  file whose type names PNG, JPEG, GIF or WebP, and the route looks at the first bytes
+  (`imageKindOf`, the check image copies pass): it answers the bytes with that type and
+  `Content-Disposition: inline`, under the same `nosniff`, sandboxing `Content-Security-Policy`
+  and `no-store`, and anything else, an SVG or HTML file whatever its name says, with `415` and
+  no body. It is mounted before `requestScope` too, and is not a method (rule 12).
+- **Content ids.** The platform names no `Content-ID` and no disposition in `email.routed`, but it
+  sends `raw`: a link to the message itself (`{ url, size, source, expiresAt }`, one hour, the same
+  capability as a file's link, sealed on the row and wiped once read). It is read only when the
+  email has files and its HTML has `cid:` in it, since only then is a content id of use, and only
+  up to 32 MB (`inboundRawFrom`). `inboundPartsOf` (`lib/dashboard/inbound-parts.ts`) reads the
+  stream line by line and keeps the headers of each part only, never a body: it follows the
+  platform's own splitter (a part with no type is `text/plain`, or `message/rfc822` inside a
+  digest, a multipart part is a container, a `text/plain` or `text/html` part that is not an
+  attachment is the body, every other part is a file, in the order they come, and a boundary is
+  matched innermost first with only spaces or tabs after it). It gives up on a message past the
+  platform's own limits (2 MB of headers, 5,000 parts, 256 levels). The parts are taken only
+  when they are the files of the email: as many as the platform listed, of the same type at every
+  place, and of the same name where both names are plain. Then each file gets the `contentId`
+  (without its angle brackets) and the `disposition` (`inline` or `attachment`) of its part;
+  otherwise nothing is guessed, `inbound_parts_mismatch` is logged and both stay `null`. The
+  message is read beside the first try of the copies, in the same 2 seconds, when it is at most
+  5 MB, and otherwise by the schedule, with 30 seconds; a read that fails is tried again like a
+  file, until the link ends. On 2026-12-12 the splitter of the platform (`../nextmail`,
+  `apps/api/src/lib/mime/streaming-splitter.ts`) and `inboundPartsOf` were run once over eight
+  crafted messages (Outlook's related parts, Apple's mixed ones, a forwarded message, a digest,
+  defaults, comments, loose boundaries and parts with no blank line): they found the same parts,
+  in the same order, with the same types and content ids. The real platform has not been asked.
+- **Deleting.** `inbound.update` (`PATCH /v1/inbound/:id`, `removeAttachments`: up to 50 ids)
+  deletes files of one email and answers the email; `inbound.remove` (`DELETE /v1/inbound/:id`)
+  deletes the email with all its files and answers `{ object: "inbound_email", id, deleted:
+  true }`. Both need the scope `emails:write`, which owners, admins, members and keys with full
+  access hold, and not viewers, sending keys or test keys, and both are `destroy`, so the command
+  line asks for `--yes`. An id the email does not have is `404 attachment` and changes nothing; a
+  file named again, or deleted before, changes nothing. A deleted file keeps its entry with the
+  state `removed`, `key`, `link` and `expiresAt` wiped, so the list of what arrived stays true.
+  Both delete the bytes (by their key, which is derived, so a copy still in flight is caught),
+  give the storage back through the ledger, write the row (or remove it), and then delete and
+  give back once more, for a copy that landed in between. A file still `pending` can be deleted
+  too: the copy that lands later sees `removed` and deletes what it stored. Deleting an email
+  does not give back its count in the month's received emails.
 - **Rows from before.** They are not rewritten: a file without an id or a state is read as
-  `not_kept` with the id its place gives it (Storage, Changing the shape of a row).
+  `not_kept` with the id its place gives it and the reason "It arrived before files were kept."
+  (Storage, Changing the shape of a row), and a file without `contentId`, `disposition` or
+  `cause` has them `null`.
 - **Closing a workspace** removes them: `removeInboundFilesOf` deletes everything under
   `inbound/<workspace>/` (`files.removeUnder`, which lists the bucket by prefix), before the
   rows go and once more after, for a copy that landed in between. A copy that ends after its
-  email is gone removes what it stored. Nothing else deletes received mail, so a file is kept as
-  long as its email.
+  email is gone removes what it stored.
 - **In the dashboard.** The page of a received email lists the files under Attachments, with
-  type, size and state (`dashboard-received-files.tsx` over the table
-  `dashboard-received-files-table.tsx`, which the docs scene and the site's figure draw too). A
-  stored file has a Download button: it asks `inbound.inspect` for a fresh link and opens it.
-  While a file is `pending` the page asks again every five seconds.
+  type, size and state, and the reason as a hint on the state (`dashboard-received-files.tsx` over
+  the table `dashboard-received-files-table.tsx`, which the docs scene and the site's figure draw
+  too). A stored file has a Download button: it asks `inbound.attachment` for a fresh link and
+  opens it. A stored or waiting file has a bin, which asks first (`DashboardRemoveDialog`) and
+  calls `inbound.update`, and the Danger zone at the foot of the page deletes the email with
+  `inbound.remove` and goes back to the list. While a file is `pending` the page asks again every
+  five seconds. When the HTML has `cid:` in it and a file is stored, the page asks
+  `inbound.attachments` for the links (`useDashboardReceivedImages`, again when a file is stored
+  and every 45 minutes, before the links run out) and hands `EmailBodyFrame` a resolver
+  (`inboundImageResolver` in `apps/api/src/lib/inbound-images.ts`, `@repo/api/inbound-images`):
+  a `cid:` names the file with that content id, exactly or in another case, or, for a file whose
+  content id is not known, the one file whose name is the id or the id before its `@`, as Outlook
+  writes them. The frame swaps only `src` and `background` attributes that start with `cid:` for
+  the link the resolver gives, after checking it is an `http` or `https` address with nothing in
+  it that could end a source, and its `Content-Security-Policy` then lists exactly those links
+  after `img-src data:`, so nothing else on that host or any other is ever loaded
+  (`emailFramePolicyOf` in `packages/ui/lib/email-body-frame.ts`). Without the resolver the frame
+  is as it was: no address is loaded at all.
 - **What has run, and what has not.** `test/dashboard-inbound-files-workerd.test.ts` bundles
   the copy as the Worker bundles it and runs it in Cloudflare's own runtime (workerd), against
   a stand-in for the platform and for the bucket: a file of the announced length arrives as a
@@ -2516,8 +2727,12 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   `image/png`, `image/jpeg`, `image/gif` or `image/webp`, and the first bytes have to be that
   kind of file. SVG is refused. Each way it can fail has a sentence for a person
   (`DASHBOARD_IMAGE_REASONS`), and that sentence is the `reason` of the image. The numbers are
-  named constants in `constants/dashboard-images.ts`. They are technical caps, not plan limits,
-  and the copies are not counted towards the storage figure of a plan.
+  named constants in `constants/dashboard-images.ts`. They are technical caps, not plan limits.
+  Since 2026-12-12 a copy counts toward the storage figure of the plan (What the plan allows):
+  before the download the room left is read, an image is not fetched when there is none and not
+  stored when it does not fit, and it is then `failed` with "The storage of the workspace is
+  full, so no copy was made. Emails link the image where it is." (`DASHBOARD_IMAGE_FAULTS.FULL`),
+  at once and for good, until `images.add` tries it again.
 - **Finding images.** After a method that saves a template or a broadcast
   (`DASHBOARD_IMAGE_SAVING_METHODS`: `templates.create`, `update`, `edit`, `duplicate` and
   `restore`, and `broadcasts.create`, `update` and `duplicate`), `runDashboardMethod` hands what
@@ -2565,9 +2780,10 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   opens it, with no credential, like the unsubscribe page. `routes/dashboard-group.ts` mounts it
   before `requestScope`, so it writes no log row and counts no request, whatever key comes with
   it: a mail app opens it once for every reader.
-- **Removing.** `images.remove` deletes the copy and the row, so emails that were already sent
-  stop showing that image. An image that a template or a broadcast still uses gets a row again
-  the next time that one is saved. Closing a workspace deletes its copies (`removeImagesOf`).
+- **Removing.** `images.remove` deletes the copy and the row, and gives its room back to the
+  storage figure, so emails that were already sent stop showing that image. An image that a
+  template or a broadcast still uses gets a row again the next time that one is saved. Closing a
+  workspace deletes its copies (`removeImagesOf`).
 - **Uploading.** `images.upload` (POST `/v1/images/upload`, the `images:write` scope) takes a
   file from a computer as JSON: its `name` and its `content` in Base64, the way an attachment is
   sent. `uploadedImageOf` in `lib/dashboard/image-upload.ts` reads it with the checks a copy
@@ -2586,8 +2802,9 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   skips that address because it is one of our own files, `images.add` refuses it for the same
   reason, and the swap in `hand-over.ts` finds no row under it and leaves it alone. Uploading
   works while hosting is switched off, because the switch is about copying linked images.
-  Removing an uploaded image takes it out of every email that links it, sent or not. Uploads
-  are not counted towards a plan, and nothing caps how many a workspace keeps. In the dashboard
+  Removing an uploaded image takes it out of every email that links it, sent or not. An upload
+  counts toward the storage figure like a copy, and one that does not fit is refused with
+  `403 storage_full`; the same file again counts nothing. In the dashboard
   the image inspector has Upload beside Manage images and takes a file dropped on its image
   part, and the Images dialog has the same button and shows such a row as Uploaded
   (`hooks/use-dashboard-image-upload.ts`). A file of another kind or over the limit is refused
@@ -3076,8 +3293,9 @@ it are refused (`webhook_url`), and a redirect is never followed.
   published SDK calls it as `test(id)`, so a new field would break that call.
 - **Received mail.** `email.received` carries the id of the received email, its sender, the
   address it was sent to, its subject and, since 2026-12-11, `attachments`: the `id`, `filename`,
-  `mimeType` and `size` of each file, and never the platform's link. It is posted after the
-  first try to copy the files (The platform, The files of received mail).
+  `mimeType` and `size` of each file, and since 2026-12-12 its `contentId` and `disposition`
+  (`null` until the message was read), and never the platform's link. It is posted after the
+  first try to copy the files and to read the message (The platform, The files of received mail).
 - **Attempts.** The first one is made while the event is handled. Any answer outside 200 to 299,
   a redirect, or no answer within five seconds is a failure. Failures are tried again after 1
   minute, 5 minutes, 30 minutes, 2 hours and 8 hours, and after the sixth attempt the delivery is
@@ -3127,7 +3345,7 @@ one that does not, so theirs ends in a slash. Checked against the SDKs' sources 
   | Resend | Calls | What it does not take |
   | --- | --- | --- |
   | Emails | send, batch, list, get, reschedule, cancel, with `topic_id` | `content_id`, several `reply_to` |
-  | Received emails | list, get, and the attachments of one (list, get) | Headers, and the `content_disposition` and `content_id` of a file: the platform gives neither, so both are answered `null`. `download_url` and `expires_at` are `null` for a file that is not stored |
+  | Received emails | list, get, and the attachments of one (list, get) | Headers. The `content_disposition` and `content_id` of a file are read from the message itself, and only when its HTML shows a file by `cid:`; otherwise both are `null`. `download_url` and `expires_at` are `null` for a file that is not stored. Deleting a received email is not in Resend's API: `inbound.remove` does it here |
   | Domains | create, list, get, update, verify, delete | `tls`, `capabilities`, `custom_return_path`, `tracking_subdomain` |
   | API keys | create, list, delete | Renaming a key |
   | Templates | create, list, get, update, publish, duplicate, delete, by id or alias | - |
@@ -3305,7 +3523,9 @@ An endpoint has a `format`: `native`, or `resend` for one whose code was written
   detail we have. `email.delayed` is called `email.delivery_delayed`. What we do not know
   (`message_id`, a bounce's type) is an empty string, never a guess. `email.received` carries
   `attachments` as Resend sends them, `{ id, filename, content_type, content_disposition,
-  content_id }`, with `null` for the last two, which the platform does not give. Its `to` and
+  content_id }`; the last two come from the `disposition` and `contentId` of the native event,
+  which are known when the message was read before the event was posted, and `null` otherwise
+  (The platform, The files of received mail). Its `to` and
   `received_for` hold the address the mail was sent to: until 2026-12-11 both were empty lists,
   because the native event names that address as one string. The contact and topic events
   (since 2026-12-12) are written field for field as Resend documents them (`resendDataOf`): a
@@ -3889,18 +4109,23 @@ along (`advanceAutomations`: the audience sweeps of schedule and date triggers, 
 that are due), hands the reports of extra emails that are due to the payment service
 (`reportExtraEmails`), moves up to two imports one slice forward (`advanceImports`, Coming from
 Resend), copies up to ten images that are waiting (`copyDueImages`, The email API, Image hosting),
-copies the waiting files of up to ten received emails (`copyDueInboundFiles`, The platform, The
-files of received mail),
+copies the waiting files of up to ten received emails and reads the messages whose content ids
+wait (`copyDueInboundFiles`, The platform, The files of received mail), walks the one-off measure
+of what was stored before storage was counted (`measureStorage`, What the plan allows),
 and deletes rows that are safe to forget (`lib/dashboard/housekeeping.ts`):
-idempotency keys and throttle counters after a day, platform event ids after a week, and reports
-of extra emails after ninety days. The store only ever deletes by age from those four collections,
-whatever it is asked: both stores refuse any collection that `DASHBOARD_HOUSEKEEPING` does not
-name. **Logs are kept forever.** On 2026-12-10 the owner decided that every kind of log stays for
+idempotency keys and throttle counters after a day, platform event ids after a week, reports of
+extra emails after ninety days, letters about a plan or a limit after forty days
+(`DASHBOARD_NOTICE_KEEP_MS`) and visits after a year (`DASHBOARD_VISIT_KEEP_MS`). The store only
+ever deletes by age from those six collections, whatever it is asked: both stores refuse any
+collection that `DASHBOARD_HOUSEKEEPING` does not name. A person's activity is not among them: it
+stays until the account is deleted (Activity). **Logs are kept forever.** On 2026-12-10 the owner decided that every kind of log stays for
 good, so webhook deliveries (thirty days until then) and received events (ninety) left the list,
-and nothing deletes sent or received mail, request logs or automation runs either. The index
-`dashboard_rows_age` and the `REMOVE_OLD` statement still name the six collections of migration
-0012: the statement has to repeat the index's own condition for SQLite to use it, and the guard
-in `removeBefore` is what keeps the two log collections out. The customer docs say so on the
+and nothing deletes sent or received mail by itself, request logs or automation runs either (a
+person or a program can delete a received email, The platform, The files of received mail). The index
+`dashboard_rows_age` and the `REMOVE_OLD` statement name eight collections, the six of the rules
+and the two logs of migration 0012 (migration `0034_visits.sql` rewrote the index): the statement
+has to repeat the index's own condition for SQLite to use it, and the guard in `removeBefore` is
+what keeps the two log collections out. The customer docs say so on the
 Limits page (How long things are kept), and the privacy page lists what is still deleted. Nothing else waits on the schedule. `wrangler dev` does not fire it by itself: locally, call
 `curl "http://localhost:2222/cdn-cgi/handler/scheduled"`.
 
@@ -4090,8 +4315,10 @@ pointed at another MCP server by giving it another transport.
 | `OPEN_ROUTER_API_URL` | Optional. Another OpenAI-compatible address to send the requests to |
 
 - **Reading.** A tool marked `readOnlyHint` runs straight away and its answer goes to the
-  model, cut at 16,000 characters and with any `token`, `secret`, `hash` or `password` field
-  hidden.
+  model, cut at 16,000 characters and with every field named in `DASHBOARD_ASK_SECRET_FIELDS`
+  hidden: `token`, `secret`, `hash`, `password`, `apiKey` and `credential`, and since 2026-12-12
+  the signed links a read answers, `downloadUrl` (a received file) and `invitationUrl`, which work
+  like a key until they expire.
 - **Changing.** Any other tool is never carried out by asking. The model's call is sent to the
   layer as a check (`opensend/check`), so a wrong input goes back to the model to correct, and
   a good one comes back in the answer as `proposal` (the method, its title and the input). What
@@ -4499,7 +4726,7 @@ release run that day had already put `@open-send/opensend` 1.0.0 on npm, and he 
 command is still `opensend`, the key of the MCP server in a client's config is still `opensend`,
 and the server package is `@open-send/server` with the command `opensend-server`. Do not confuse
 `@open-send/sdk` with `@repo/sdk`, the email infrastructure SDK in `packages/sdk`. TypeScript,
-Python and Ruby have an SDK (The SDKs in other languages, below). The docs show all three on every method page,
+Python, Ruby and Go have an SDK (The SDKs in other languages, below). The docs show all four on every method page,
 while the in-app reference and the catalog build their samples in the browser and offer agents,
 the command line, cURL and Node.js and nothing else.
 
@@ -4509,15 +4736,16 @@ One switch says whether a package is on npm: `siteNpmRelease(track)` in
 (`docsCliNotOut`), the in-app reference, the Integrations settings, the homepage's CLI step and
 the SDK answers of the homepage and `/features` (`siteCliNoted`), and `llms.txt` read it. Until then they say the package is not on npm yet and give no
 install line and no steps from the repository, which is private. The same switch holds the Python
-SDK on PyPI and the Ruby SDK on RubyGems: `siteNpmRelease` of the `python` and `ruby` tracks, read
-by the Python and Ruby sections of the SDK page, `siteLanguagesNoted` (`sitePythonNoted` and
-`siteRubyNoted`) on the same answers, and `llms.txt`.
+SDK on PyPI, the Ruby SDK on RubyGems and the Go module: `siteNpmRelease` of the `python`, `ruby`
+and `go` tracks, read by the Python, Ruby and Go sections of the SDK page, `siteLanguagesNoted`
+(`sitePythonNoted`, `siteRubyNoted` and `siteGoNoted`) on the same answers, and `llms.txt`. For Go,
+`published` means that the proxy at `proxy.golang.org` serves the version (Releasing, step 3).
 
 ### The SDKs in other languages
 
-The owner asked for "SDKs in other languages" on 2026-12-11. Python is the first and Ruby the
-second, both built on 2026-12-12 at 1.0.0, and neither is on its registry yet. Go comes next on
-the same generator, and PHP, Laravel, Java, Rust and .NET are not built (Not built yet).
+The owner asked for "SDKs in other languages" on 2026-12-11. Python is the first, Ruby the
+second and Go the third, all three built on 2026-12-12 at 1.0.0 on the same generator, and none is
+published yet. PHP, Laravel, Java, Rust and .NET are not built (Not built yet).
 
 - **One generator.** `bun run sdk:methods` in `apps/api` writes the generated part of every
   language beside the TypeScript tables. `lib/sdk-languages/model.ts` is the shared core: it walks
@@ -4526,7 +4754,7 @@ the same generator, and PHP, Laravel, Java, Rust and .NET are not built (Not bui
   method into its call: its words, its verb and path, whether it takes its id first (its input
   has a required text `id`, which every method with `:id` in its path has), whether the id is
   the whole input, whether it takes an idempotency key, its sample and its docs pages. A language
-  is one module beside it (`lib/sdk-languages/python.ts`, `ruby.ts`) that turns the model into files, prints
+  is one module beside it (`lib/sdk-languages/python.ts`, `ruby.ts`, `go.ts`) that turns the model into files, prints
   the call of one method from its `sample` for the docs, and gives the facts the docs print; the
   list of languages is `sdkLanguages()` in `lib/sdk-languages/languages.ts`. Its constants are in
   `constants/sdk-languages.ts` and `constants/sdk-<language>.ts`, its types in
@@ -4536,10 +4764,13 @@ the same generator, and PHP, Laravel, Java, Rust and .NET are not built (Not bui
 - **Where they live.** `sdks/<language>/`, outside the Bun workspaces. Their names come from
   `PRODUCT_CONFIG`: the Python package and module are the product's slug (`PRODUCT_PYPI_PACKAGE`,
   `PRODUCT_PYTHON_MODULE`), and so is the Ruby gem and what it requires (`PRODUCT_RUBY_GEM`),
-  whose module is `PRODUCT_CLASS`. Each has a version of its own, like the CLI
+  whose module is `PRODUCT_CLASS`. The Go module path is `github.com/<repository owner>/<slug>-go`
+  (`PRODUCT_GO_MODULE`, from `PRODUCT_GO_REPOSITORY`) and its package the slug
+  (`PRODUCT_GO_PACKAGE`). Each has a version of its own, like the CLI
   (`SDK_PYTHON_VERSION`, 1.0.0, held equal to `pyproject.toml`; `SDK_RUBY_VERSION`, 1.0.0,
-  written into `version.rb`, which the gemspec reads), and a changelog track of its own (The
-  changelog).
+  written into `version.rb`, which the gemspec reads; `SDK_GO_VERSION`, 1.0.0, written into
+  `constants.go` as `Version`, since a Go module has no version but its tag), and a changelog
+  track of its own (The changelog).
 - **Python.** `sdks/python`: `src/<module>/` holds a hand-written core (`_client.py`,
   `_errors.py`, `_webhooks.py`) and four generated files: `types.py` (a `TypedDict` for the input
   and the answer of every call, with the description of each field as an attribute docstring, a
@@ -4575,8 +4806,8 @@ the same generator, and PHP, Laravel, Java, Rust and .NET are not built (Not bui
   `events.send`, a `Time` sent as an ISO 8601 date, and the answer as hashes with symbol keys. A
   resource or call named like a method every Ruby object has (`SDK_RUBY_RESERVED`, the public
   methods of `Object` but `send`, and the core's own names) takes a trailing underscore, so
-  printing a resource never sends a request: `metrics.inspect_`, `imports.inspect_`,
-  `inbound.inspect_` and `opensend.methods_.list`. `send` keeps its name, as `Socket#send` does,
+  printing a resource never sends a request: `metrics.inspect_`, `imports.inspect_` and
+  `opensend.methods_.list`. `send` keeps its name, as `Socket#send` does,
   and `runs.retry` is a keyword Ruby takes as a method name. It mirrors the TypeScript client
   as the Python one does, with `OpenSend::Client.new(key, base_url:, timeout:)`,
   `OpenSend::Error` (`status`, `code`, `type`, `request_id`, `cause`), `Net::HTTP` with
@@ -4585,6 +4816,46 @@ the same generator, and PHP, Laravel, Java, Rust and .NET are not built (Not bui
   `# frozen_string_literal: true`, a magic comment the comment tool keeps. Its own tests are in
   `sdks/ruby/test` (`minitest`, which Ruby bundles, and a local HTTP server on `TCPServer`):
   `ruby -w -Ilib test/all.rb`, which also proves that no call is tried again.
+- **Go.** `sdks/go`, the module `github.com/<owner>/<slug>-go` with the package `<slug>`: a
+  hand-written core (`client.go`: the options, the request and `call[T]`; `error.go`;
+  `nullable.go`: `Nullable[T]` and the pointer helpers; `webhooks.go`; `browser_js.go` and
+  `browser_other.go`) and four generated files, each opening with the `// Code generated ... DO
+  NOT EDIT.` line that Go's tools read and the comment tool keeps: `go.mod` (the module path and
+  the floor), `constants.go` (`Version`, `SignatureHeader` and, unexported, what it shares with
+  the API and the TypeScript SDK), `resources.go` (`Client` with a field per resource, and a type
+  per resource with a method per call) and `types.go` (a struct for the input and the answer of
+  every call). It has no dependency outside the standard library and needs Go 1.26 or newer
+  (`SDK_GO_FLOOR`, the oldest Go still maintained on 2026-12-12; it ran on 1.27.4). A call is
+  `client.<Resource>.<Call>(ctx, id?, input?)`: the words of the method list exported with Go's
+  initialisms (`SDK_GO_INITIALISMS`, golint's list: `client.APIKeys.List`, a field `ID`), the
+  caller's `context.Context` first, the id next for a method whose path has one, then a pointer to
+  the input struct, and it answers `(*<Call>Output, error)`. A struct is named after the call and
+  its place (`EmailsSendInput`, `EmailsSendInputAttachments`), per method and never shared, so
+  that a method added elsewhere renames nothing; `types.go` holds 634 of them today, 7,468 lines.
+  A required field is a plain value; one that may be left out is a pointer, a slice or a map
+  with `omitzero`; one that may also be `null` is `Nullable[T]` (absent, `null` or a value, so an
+  input can send `null` and an answer encodes back to the JSON the API sent); a union Go cannot say
+  (`string | string[]`, `string | number`) is `any`, and an object with no known fields
+  `map[string]any`, so no struct ever drops a field the schema names. A call or a resource named
+  like a method Go treats specially (`SDK_GO_RESERVED_CALLS`, `SDK_GO_RESERVED_FIELDS`) would
+  take `Call` or `Resource` at its end; none does today. It mirrors the TypeScript client with
+  `NewClient(options...)` (`WithAPIKey`, `WithBaseURL`, `WithTimeout` as a `time.Duration`,
+  `WithHTTPClient`, the Go form of `fetch`), the key and the address from the environment when
+  not given, `*Error` (`Code`, `Type`, `Status`, `RequestID`, `Message`, `Cause` for `errors.Is`
+  and `errors.As`), `aborted` when the caller's context gives the call up first and `timeout`
+  when the client's own time runs out, a refusal under `js`/WebAssembly in a web page (checked
+  under Node.js: without `window` and `document` it starts, with them it answers
+  `browser_refused`) and `VerifyWebhook(payload, signature, secret, options...)`. The
+  idempotency key of `emails.send`, `emails.batch` and `events.send` is the `IdempotencyKey`
+  field of their input, which the API reads like the header. It sends each call once: its own
+  transport opens one HTTP/1.1 connection per call and follows no redirect, because Go's
+  transport resends a read on a reused connection that drops (`TestSendsNothingTwice` sees three
+  requests when keep-alives are turned back on). A client given with `WithHTTPClient` keeps its
+  transport, with its redirects turned off. The code carries no comments, so pkg.go.dev shows
+  the types and signatures and no descriptions: the README and the docs describe it, a known gap.
+  Its own tests are `*_test.go` (`testing` and `net/http/httptest`, 35 today), and
+  `package_test.go` also refuses any comment in a file of the package but `//go:build` and the
+  generated-code line.
 - **End to end.** `bun run sdk:python` in `apps/api` (`test/sdk-python.e2e.ts`) runs the unit
   tests, then serves the API's handler on a loopback port the system picks
   (`src/testing/sdk-world.ts`), with a fresh docs world for each call
@@ -4600,7 +4871,21 @@ the same generator, and PHP, Laravel, Java, Rust and .NET are not built (Not bui
   `sdks/ruby/test/e2e.rb`, which calls each method once with the sample as a hash and runs each
   printed example, written with keyword arguments. On 2026-12-12: 42 unit tests, 126 methods,
   126 examples, 6 snippets and 2 deliveries, in about six seconds. Without Ruby 3.3 or newer it
-  fails and says which to install.
+  fails and says which to install. `bun run sdk:go` (`test/sdk-go.e2e.ts`) does it for Go, which
+  compiles what the others evaluate: it runs `gofmt -l`, `go vet` (also for `GOOS=js`) and
+  `go test` in `sdks/go`, then makes a module in a temporary folder that requires the SDK through
+  a `replace` of its folder and holds the program `sdks/go/testdata/e2e/main.go`, a file that
+  puts every printed Go example into a function of that program (the docs' own text), and the six
+  snippets of the SDK page as programs of their own (the webhook one with a `main` the harness
+  adds). That module must pass `gofmt -l`, so every example the docs print is formatted as Go
+  formats it, then `go vet` and `go build`. The program calls each method by reflection, its
+  sample decoded into the input struct with unknown fields refused and encoded back to compare
+  with the sample, and compares each answer, encoded back to JSON, with the one the TypeScript
+  SDK got; then it runs the examples, the snippets and the two deliveries. On 2026-12-12: 35 unit
+  tests, 126 methods, 126 examples, 6 snippets and 2 deliveries, in about eight seconds. A copy
+  with a field taken out of an answer, a `Nullable` turned into a plain pointer, or a JSON tag
+  misspelled fails it by name. It sets `GOPROXY=off` and `GOTOOLCHAIN=local`, so it downloads
+  nothing, and without Go 1.26 or newer it fails and says which to install.
 - **Docs.** `docs:reference` prints the Python call of every method beside the TypeScript one
   (`example.python`, null where the SDK has no call) and the facts of the package
   (`DOCS_INDEX.languages.python`). The REST and SDK views of a method page show it, and the SDK
@@ -4608,10 +4893,16 @@ the same generator, and PHP, Laravel, Java, Rust and .NET are not built (Not bui
   `apps/api/test/docs/python-*.py`. Ruby has the same: `example.ruby`,
   `DOCS_INDEX.languages.ruby`, the sections Ruby and Calls in Ruby and
   `apps/api/test/docs/ruby-*.rb`; the list of the calls that take an underscore is read from the
-  printed examples (`DOCS_RUBY_RENAMED_CALLS`).
+  printed examples (`DOCS_RUBY_RENAMED_CALLS`). Go has `example.go` (`result, err :=
+  client.<Resource>.<Call>(ctx, ...)`, printed with Go's own alignment by the generator, so the
+  push gate needs no Go), `DOCS_INDEX.languages.go`, the sections Go and Calls in Go, and
+  `apps/api/test/docs/go-*.go`, which are whole programs a reader can run but the webhook
+  handler.
 - **Not published.** PyPI and RubyGems are the owner's, like npm. The release check builds the
   wheel, the sdist and the gem and tests them (Releasing), and uploads nothing; the deploy guard
-  refuses an agent every upload (Releasing, step 4).
+  refuses an agent every upload (Releasing, step 4). A Go module is published by a version tag in
+  the public repository at its module path, `github.com/opensendhq/opensend-go`, which does not
+  exist yet: making it and tagging it are the owner's (Releasing, step 3).
 - **To add a language.** A toolchain on the machine; `constants/sdk-<language>.ts` (its version,
   folder, files and templates) and its name in `PRODUCT_CONFIG` (the gem is the slug, the Go
   module `github.com/<repository owner>/<slug>-go`); a module in `lib/sdk-languages/` with
@@ -4625,7 +4916,15 @@ the same generator, and PHP, Laravel, Java, Rust and .NET are not built (Not bui
   interpolation, `=begin` blocks and `__END__`) was checked on 2026-12-12 against Ruby's own
   parser, Prism, over the 3,127 files of Ruby 3.3's library and gems: it took no code for a
   comment, found every comment but those it keeps on purpose, and every file still parsed after
-  stripping.
+  stripping. Go's scanner (the C family's, with raw strings, runes and `go.mod`) was checked the
+  same day against `go/scanner` over the 8,042 files of Go 1.27.4's library that parse: of 483,254
+  comments it removed 431,157 and took no code; it kept the directives (`//go:`, `//line`,
+  `//export`, the generated-code line: 14,051), the output an example checks (2,462) and every
+  block of comments that holds a licence notice (35,584). Every stripped file still parsed, and a
+  second pass found nothing. One of those rules keeps more than a notice: a block runs across
+  blank lines, so the package comment under Go's licence header stays with it, and a prose line
+  that starts `// Output:` keeps what follows it until the next code. Neither shows in this
+  repository, whose Go files carry no notice and no output line.
 
 ### Releasing
 
@@ -4673,7 +4972,19 @@ to it edits that entry, since the changelog check refuses an older entry without
    gem and the tag, `ruby-v<version>`. Nothing is fetched and nothing is written to the system's
    gems. It needs Ruby 3.3 or newer with its `gem` command on the PATH and says so otherwise.
    `release:publish ruby` refuses: the owner puts the gem on RubyGems himself, then tags, sets
-   `published` and pushes as in step 5.
+   `published` and pushes as in step 5. The Go SDK is a fifth (`bun run release:check go`): it runs
+   `bun run sdk:go` in the clone, copies `sdks/go` into the folder of the tarballs as
+   `<slug>-go` (the files the public repository will hold at its root), checks that its `go.mod`
+   names the module path of the config, runs `gofmt -l`, `go vet` and `go test` on the copy, and
+   builds and runs a program in a folder of the clone that requires the copy through a `replace`
+   and prints its `Version`, which must be the version in the code. Nothing is fetched
+   (`GOPROXY=off`, `GOTOOLCHAIN=local`). It ends with the folder and the owner's steps: make the
+   public repository at the module path, put the folder's files at its root, commit, tag that
+   commit `v<version>` there and push the tag; once `proxy.golang.org` serves the version, tag
+   this repository's commit `go-v<version>`, set `published` and push as in step 5. It needs Go
+   1.26 or newer with `gofmt` on the PATH and says so otherwise, and `release:publish go`
+   refuses. A major version of the Go SDK past 1 needs `/v2` at the end of the module path, so
+   the owner decides it with the path.
 4. The owner publishes. `bun run release:publish sdk` (or `cli`, or nothing for both) runs the same
    check and then publishes the tarballs it built, the SDK first, through a temporary npm config that
    reads `NPM_TOKEN` from the envless project `sdk` (environment `prod`). The file holds
@@ -4748,11 +5059,14 @@ to it edits that entry, since the changelog check refuses an older entry without
    value only once someone uses the new feature. So the check compares the answers with every
    text union read as text (`Widened`): a field or a path that is gone, or whose kind changed,
    still fails it, and a union that gains a value does not. Before that day a new value failed
-   it, which is why the attachments of a received email are `inbound.inspect`, not
-   `inbound.attachments` and `inbound.attachment`, and a file has no `object` field (The
+   it, which is why the attachments of a received email were first one method,
+   `inbound.inspect`; it was never published, and on 2026-12-12 the owner's brief made it
+   `inbound.attachments` and `inbound.attachment`, which answer `attachment` objects (The
    platform, The files of received mail). A new call name, namespace or scope is still the
    owner's decision first: `methods.list` answers them as the unions of `DASHBOARD_NAMESPACES`,
-   `DASHBOARD_CALLS` and `DASHBOARD_SCOPES`, so the check no longer stops one by itself.
+   `DASHBOARD_CALLS` and `DASHBOARD_SCOPES`, so the check no longer stops one by itself. The scope
+   `emails:write`, added on 2026-12-12 so that deleting received mail does not ride on a scope
+   that means something else, is the owner's to confirm before 1.3.0 goes out.
 6. Each time the CLI goes out, and once npm serves it to everyone, list its version in the MCP
    Registry: `mcp-publisher validate`, then `mcp-publisher publish`, in `packages/cli`. It sends
    `server.json`, whose version the tests hold to the CLI's, and the Registry reads `mcpName` from
@@ -4951,8 +5265,8 @@ MCP (rule 12), so its page exists four times, and a switch under the title ("Vie
 
 | View | The bar shows | Fields | Examples | Also says |
 | --- | --- | --- | --- | --- |
-| REST | the verb and the path, with "Try it" | path, query and body | cURL, TypeScript, Python, Ruby, CLI, MCP | |
-| SDK | the call as the client takes it, `opensend.audiences.join(id, input)` | one list, "Input" | TypeScript, Python, Ruby | that the call answers with the answer, a promise in TypeScript, and what it throws |
+| REST | the verb and the path, with "Try it" | path, query and body | cURL, TypeScript, Python, Ruby, Go, CLI, MCP | |
+| SDK | the call as the client takes it, `opensend.audiences.join(id, input)` | one list, "Input" | TypeScript, Python, Ruby, Go | that the call answers with the answer, a promise in TypeScript, and what it throws |
 | CLI | the command with its ids, `opensend audiences join <id> <contact> [flags]` | one list, "Flags", each field as its flag | the command | its effect, how the answer prints and that a refusal ends with an exit code |
 | MCP | the tool name | one list, "Arguments" | the `tools/call` | what the tool does to the world (its effect, which is the hint a client is given), and how an answer and a refusal come back |
 
@@ -5021,7 +5335,9 @@ Where each part comes from:
   with the API project and run in the tests, the request bodies are sent, and each command is run
   through the real command line. The Python ones (`python-*.py`) are run by `bun run sdk:python`,
   which also runs the Python call printed on every method page, and the Ruby ones (`ruby-*.rb`)
-  by `bun run sdk:ruby`, with the Ruby call of every method page (The SDKs in other languages).
+  by `bun run sdk:ruby`, with the Ruby call of every method page, and the Go ones (`go-*.go`) by
+  `bun run sdk:go`, which compiles them with the Go call of every method page (The SDKs in other
+  languages).
 
 The tests then check every surface against the printed answer: the SDK call is evaluated, the cURL
 and CLI lines are parsed by a real shell and sent, and the MCP call is posted, each in a fresh
@@ -5298,7 +5614,10 @@ it is in `SITE_CHANGELOG_UNPICTURED`: it has no share card of its own and shows 
 `changelog.png`. Drawing one is `bun run share:pictures` with the path taken out of that list;
 the cards of the "Built for" pages come after the tracks', so their tones shift then. The same
 day a fifth came, the Ruby SDK at `/changelog/ruby` (`-ruby.ts`), between Python and the CLI,
-whose chip and sentences say RubyGems; it is in `SITE_CHANGELOG_UNPICTURED` too.
+whose chip and sentences say RubyGems; it is in `SITE_CHANGELOG_UNPICTURED` too. A sixth came
+after it, the Go SDK at `/changelog/go` (`-go.ts`), between Ruby and the CLI: a Go module is
+in no registry of its own, so its chip says Published or Not published yet, and it is in
+`SITE_CHANGELOG_UNPICTURED` as well.
 
 **A release is typed data.** Each track's releases are a list in a file of its own, newest
 first: `constants/site-changelog-platform.ts`, `-sdk.ts` and `-cli.ts`. A release has a `date`
@@ -5551,22 +5870,20 @@ by the owner's choice, and is never fetched. An image is copied from its address
 Image hosting) or uploaded as a file, but an SVG is not taken, a picture over the limit is not
 made smaller in the browser, the Images dialog takes no dropped file, an image
 named only in a `background` attribute or in the CSS of hand-written HTML, of custom code or of a
-design is not found by itself,
-and copies are not counted towards the storage figure of a plan. The files of received mail
-(The platform, The files of received mail) are not counted towards it either, and nothing caps
-how many a workspace keeps. Not built for them: showing the `cid:` inline images of a received
-message inside the dashboard's sandboxed frame (the files are listed and can be downloaded, and
-the frame draws the HTML without them), removing one received email or one of its files, the
-`content_disposition` and `content_id` of a file, which the platform does not send, and a second
-method that answers one file by itself: `inbound.inspect` answers the list, or one file of it,
-because a new call name is the owner's decision (The SDK and the CLI, Releasing). Also:
+design is not found by itself, and the pictures of people and of workspaces are not counted
+toward the storage figure of a plan (copies, uploads and the files of received mail are, What
+the plan allows). For the files of received mail: the `content_id` and `content_disposition` of
+a file are known only when the HTML of its message names a file by `cid:` and the message read
+back matches its files (The platform, The files of received mail), an image named by `cid:` in
+CSS is not shown, nothing caps how many emails a workspace keeps, and the pricing page does not
+show storage. The scope `emails:write` for deleting received mail waits for the owner's word
+(The SDK and the CLI, Releasing). Also:
 SMTP on our cloud, which needs a host, a certificate and a DNS name that only the owner can set up
 (Hosting, SMTP), STARTTLS on the relay of a server of one's own, because Bun cannot turn an
 accepted socket into a TLS one, the content id of an image in a message sent over SMTP, which
-`emails.send` does not take, and connections to other tools. SDKs: Go is next, on the
-generator the Python and Ruby SDKs are written by, and PHP, Laravel, Java, Rust and .NET are not built,
-since their toolchains are not on the machine this was built on and an SDK nobody ran is not
-shipped (The SDKs in other languages). The Python SDK is not on PyPI yet, it was run on Python
+`emails.send` does not take, and connections to other tools. SDKs: PHP, Laravel, Java,
+Rust and .NET are not built, since their toolchains are not on the machine this was built on and
+an SDK nobody ran is not shipped (The SDKs in other languages). The Python SDK is not on PyPI yet, it was run on Python
 3.12 only (3.11 is its floor, held by a grammar check), the in-app reference and the catalog show
 no Python tab, and its `timeout` bounds each wait on the network, as Python's `urllib` does,
 and stops reading once it has passed, so a call that trickles in slowly can take longer than
@@ -5574,8 +5891,12 @@ and stops reading once it has passed, so a call that trickles in slowly can take
 floor), the in-app reference and the catalog show no Ruby tab, its `timeout` bounds each wait
 the same way, through `Net::HTTP`'s own timeouts, it opens a new connection for every call, it
 has no type signatures (RBS), and its client accepts no host with letters outside ASCII, which
-Ruby's `URI` refuses. Neither SDK has the paging helper or the opt-in retries planned for the
-TypeScript one. In the assistant (Ask anything, Files): a PDF, a spreadsheet or any file that is not
+Ruby's `URI` refuses. The Go SDK is not published, since its public repository does not exist
+yet, it was run on Go 1.27.4 only (1.26 is its floor), the in-app reference and the catalog show
+no Go tab, pkg.go.dev will show its types with no descriptions, a set of values is a plain
+`string` with no named constants, a field the API adds to an answer after a version is left out
+of its struct until the next version, and it opens a new connection for every call. None of the
+three has the paging helper or the opt-in retries planned for the TypeScript one. In the assistant (Ask anything, Files): a PDF, a spreadsheet or any file that is not
 text or one of four kinds of image is refused, a file goes with one question and is never kept,
 an image reaches only a model whose name says it takes images, and the command line has no
 command for the assistant. The dashboard marks each of these "Soon" or leaves it out instead of showing made-up
@@ -5741,7 +6062,9 @@ cut-over, in order:
 
 1. The owner makes the Workers Builds project `opensend-dashboard`: the same repository, branch
    `main`, root `/`, deploy command `cd apps/dashboard && bun run deploy`, the build variables and
-   the two build secrets of the other projects. Its first build uploads the app.
+   the two build secrets of the other projects. Its first build uploads the app. Before it, the
+   envless project `dashboard` holds its `prod` values (The app's values, below), and the machine
+   key in `ENVLESS_TOKEN` can read that project.
 2. `app.opensend.sh` is attached to that Worker (through the API, as the apex was).
 3. In envless `server` `prod`: `APP_URL` becomes `https://app.opensend.sh` and `SITE_URL` is set
    to `https://opensend.sh`, then `bun run secrets:push` in `apps/api`. From then on the app on
@@ -5753,6 +6076,44 @@ cut-over, in order:
 Google and GitHub sign-in need no change: their callbacks are on the API's host. After step 4 has
 held for a while, the dashboard routes, their 30 route files and the dashboard paths of
 `WEB_WORKER_APP_PATHS` can leave `apps/web`. That clean-up is not done.
+
+**The app's values.** Since 2026-12-12 the app's dev server and build read the envless project
+`dashboard`, and nothing of `web` (Where the values come from). Its `prod` environment holds
+`VITE_PUBLIC_BACKEND_URL` (`https://api.opensend.sh`), `SITE_URL` (`https://opensend.sh`),
+`VITE_PUBLIC_STATUS_URL` (`https://status.opensend.sh`, read by the account menu's Status and the
+screen of an API that does not answer) and the app's three analytics IDs. Its `local` environment needs `VITE_PUBLIC_BACKEND_URL` alone, a local
+address, because the dev script sets the rest from the ports. The site's build reads `web` as
+before, and while it still serves the dashboard (until step 4) its pages carry the site's IDs.
+
+**What the app carries.** On 2026-12-12 a build of the app turned out to carry the whole docs.
+Its root's error page is the site's (`SiteError` in the site's frame, as the owner asked on
+2026-12-05), the frame's footer imported `lib/homepage-site.ts`, and that file imported the share
+picture of every page (`lib/site-meta.ts`, `lib/site-share.ts`), which brought the docs'
+navigation, every docs page and the 2 MB of method examples. The dashboard's frame did the same
+through the docs panel. So every visit to the app, the sign-in page included, preloaded 3 MB of
+script. Five cuts fixed it, and none changed a page:
+
+- `homepageSiteMeta` lives in `lib/homepage-site-meta.ts`, and `lib/homepage-site.ts` keeps the
+  links of the site's map and nothing that reaches the share pictures.
+- The constants of `constants/homepage.ts` that needed the API's languages, the npm changelog or
+  the metrics live with their sections: the doors in `homepage-send.ts`, the questions in
+  `homepage-questions.ts`, the console's events in `homepage-console.tsx`.
+- The dashboard's frame loads its docs panel when it opens (`DASHBOARD_API_PANEL`, shown with
+  `DashboardPanelLoading` while it arrives).
+- Four dashboard files read `APP_PATHS.DASHBOARD` instead of `DASHBOARD_PATH`, which they took
+  from the catalog's list of pages and with it built every catalog page into the app.
+- The log page links the errors page through `DOCS_PATHS.ERRORS`, not the docs' navigation.
+
+The app's first load went from 3.06 MB in 108 files to 1.12 MB in 65, and its build from 435
+files to 282, with no docs page and no catalog page preloaded. The docs it shows on purpose (the
+docs panel, the integrations of Settings, the terms and the privacy page under Settings, the
+template gallery's starters) arrive with the page or panel that shows them. The app and the
+portable build (`build:portable`, what a server of one's own ships) have the same 33 routes, and
+the only mention of our cloud in the portable build is in example answers of the docs panel.
+`test/web-separation.test.ts` in `apps/api` bundles the app's root and the dashboard's layout
+with Bun and fails when what they load first reaches a docs page, the docs' navigation, the
+method examples, the share pictures, the template gallery, the blog or the catalog. So
+`constants/homepage.ts`, `lib/homepage-site.ts` and the frame's components import none of those.
 
 **Checked, and not.** On 2026-12-10, in a headless browser, with the app built and served as
 files beside the site and a scratch API: sign-in with a local code, both steps of a new
@@ -5766,6 +6127,91 @@ production builds ran with the `prod` values: the site in its combined form (746
 dashboard still in it, which is what a push ships until the cut-over) and the app (420 files,
 7 MB, one page, no site page in it). Nothing of this ran on Cloudflare: the new Worker has
 never been deployed, and the cut-over has not happened.
+
+### The status page
+
+On 2026-12-12 the owner made the status page, `https://status.opensend.sh` on incident.io, and
+turned its widget API on, and asked for it to be handled everywhere. The widget API is
+`GET <status page>/api/v1/summary` (`INCIDENT_IO_PATHS`): no key, cached for 30 seconds by
+incident.io, sent with `Access-Control-Allow-Origin: *`, so the site and the app read it from the
+browser. It answers the incidents that are open, the maintenance in progress and the maintenance
+scheduled; a resolved incident leaves it at once, so the history stays on the status page
+(incident.io's docs, read that day).
+
+- **Reading it.** `statusPageSummary` (`lib/status-page.ts`), through `useStatusPage`, once a
+  minute while a page is open and only while `VITE_PUBLIC_STATUS_URL` is set. An entry with no
+  name or a link that is not `https` is dropped, and a failed read, a widget that is off (404)
+  or an answer that is not JSON reads as nothing, which leaves the light to the API check.
+- **The light** (`useHomepageStatus`): a full or partial outage reported is an outage, a
+  slowdown is a slowdown, maintenance in progress is maintenance, each named after what the status
+  page calls it (`homepageReportedStatus`). An incident whose worst impact is `operational`, one
+  being watched, changes nothing. The light is in the site's footer, on the support page and in
+  the docs' bar, and on the pages for when something is wrong, which the app shows too.
+- **The `/status` page** keeps its live checks of the API, and its History section lists what is
+  open on the status page, linked to each entry, with a link to the status page for the rest
+  (`SiteStatusReported`). With nothing open it says so, with the same link.
+- **Every Status link** goes through `statusPageHref`: the footer, the docs' bar, the account
+  menu of the dashboard (`DASHBOARD_USER_ACTIONS`), the cell of the pages for when something is
+  wrong (`SITE_STATE_LINKS`), the support page's card and the screen of a dashboard whose API does
+  not answer (`SiteOffline`), which until that day sent people to `/status`. The site's map still
+  names `/status`, the page that lists the reports.
+- `test/status-page.test.ts` in `apps/api` stands in for incident.io and checks the reading, the
+  order of the states and the rows of the list.
+
+### Analytics
+
+On 2026-12-12 the owner asked for Google Analytics, Microsoft Clarity and Hotjar on the site and
+on the app, each with IDs of its own, installed "so it doesnt fail" after checking each vendor's
+own instructions. Asked whether they should wait for a visitor's consent, he chose to load them
+for everyone, with no banner.
+
+- **What loads.** `useAnalytics` (`hooks/use-analytics.ts`), called by the root of each app
+  (`apps/web/app/root.tsx`, `apps/dashboard/app/root.tsx`), starts the three once the page has
+  hydrated (`lib/analytics.ts`): Google's tag (`gtag.js`, with `gtag('js')` and
+  `gtag('config', id)`), Clarity's tag and Hotjar's tracking code, version 6, each added the way
+  its vendor's own package adds it (`@microsoft/clarity` 1.0.2 and `@hotjar/browser` 1.0.9, read
+  on 2026-12-12), with no package installed. A tool whose ID is empty is not loaded, and an ID
+  that does not look like one is logged and skipped. A page change sends nothing by hand:
+  Google's enhanced measurement counts history changes, and Hotjar and Clarity follow the address
+  by themselves, so a manual call would count a page twice.
+- **Which IDs.** The build bakes them in: `VITE_PUBLIC_GOOGLE_ANALYTICS_ID`,
+  `VITE_PUBLIC_CLARITY_ID` and `VITE_PUBLIC_HOTJAR_ID`, the site's in `web` `prod` and the app's
+  in `dashboard` `prod` (Where the values come from). `local` leaves them empty, so nothing loads
+  in development. A portable build takes none, even from its shell, so a server of one's own
+  never sends its people to our properties.
+- **What is masked.** A build that serves the dashboard (`SERVES_DASHBOARD`) puts
+  `data-clarity-mask="True"` and `data-hj-suppress` on `<body>` before the tools load. Both mask
+  the element and everything inside it, by the vendors' docs, so recordings and heatmaps of the
+  app show its layout, clicks and scrolling and no text: a key shown once, a signing secret and a
+  customer's contacts stay out. The site is masked too while it still serves the dashboard, and
+  not after the cut-over, where only Clarity's own default applies (it masks input fields).
+- **Where nothing loads.** A page whose address carries a secret or a program's request,
+  `/invitation` and `/reset-password` (a token), `/setup` (the setup code) and
+  `/dashboard/authorize` (`ANALYTICS_HELD_PATHS`), loads none of them until the visitor moves on
+  to another page, so no tool ever sees those addresses. A new page of that kind goes on the list
+  (AGENTS.md).
+- **What the choice costs.** Since 2025-10-31 Clarity needs a consent signal for visitors from
+  the EEA, the UK and Switzerland. None is sent, because none was given, so Clarity sets no
+  cookie for them, gives each page view an ID of its own, and their sessions do not join up.
+  Google and Hotjar set their cookies for everyone. The privacy page names the three
+  (`constants/site-privacy.ts`).
+- **In the tools.** Google's data stream keeps enhanced measurement's page changes based on
+  browser history events on, which is what counts the pages of both apps, and the app's stream
+  redacts email addresses and the query parameter `q`, where a search of the dashboard is kept.
+  Each Clarity project and each Hotjar site names the host it serves.
+- **A stricter policy later.** The pages send `frame-ancestors 'self'` and no other
+  Content-Security-Policy. One that limits scripts has to allow, per the vendors' pages:
+  `https://www.googletagmanager.com` (scripts, images, connections), `https://*.google-analytics.com`
+  (images, connections) and `https://*.google.com` (connections) for Google;
+  `https://*.clarity.ms` and `https://c.bing.com` for Clarity; and `*.hotjar.com` for scripts and
+  frames, by the README of Hotjar's package. Hotjar's own page on it refuses automated readers, so
+  read it before writing such a policy.
+- **Checked.** On 2026-12-12 the app was built with IDs of the right shape and opened in
+  headless Chrome with every request to the three vendors blocked. On the sign-in page the three
+  tags were added at those addresses, Google's queue held `js` and `config`, Hotjar's settings
+  held the site and version 6, and `<body>` carried both attributes. On
+  `/reset-password?token=...` and `/invitation?token=...` nothing was added. A portable build
+  given the same IDs in its shell held none of them.
 
 ### Which values the Worker gets
 
@@ -5869,10 +6315,10 @@ exists since then:
 | Thing | State |
 | --- | --- |
 | The repository | `opensendhq/os` on GitHub, private, holding the whole tree. Its history starts with one commit of that day: the tree here began as a copy of another product, and none of that product's 1,135 commits went there (locally their tip keeps the tag `mailbox-history`, which is never pushed). `origin` is that repository. `opensendhq/opensend` is the public one: since 2026-12-06 it holds the README, the MIT licence and `SECURITY.md`, and no code |
-| The values | The envless product `opensend`, projects `server` and `web` (Where the values come from) |
+| The values | The envless product `opensend`, projects `server` and `web`, and since 2026-12-12 `dashboard` for the app, which the owner makes before the app's first build (Where the values come from) |
 | The Cloudflare token | In envless as `CLOUDFLARE_ADMIN_TOKEN` (`server`, `prod`). It is not named `CLOUDFLARE_API_TOKEN` on purpose: the deploy script runs under the same values, and a build must keep the token Workers Builds gives it. From a machine: `scripts/envless.sh server prod sh -c 'CLOUDFLARE_API_TOKEN="$CLOUDFLARE_ADMIN_TOKEN" <the wrangler command>'` |
 | The database | D1 `opensend`, every migration applied (The real database) |
-| File storage | R2 bucket `opensend-files`, bound as `FILES` at the top level of `wrangler.dashboard.jsonc`. It needs no public access and no domain of its own: the Worker serves the copies itself under `<API_URL>/v1/files/`. Since 2026-12-11 it also holds the files of received mail, under `inbound/`, which only a signed link under `/v1/downloads/` answers |
+| File storage | R2 bucket `opensend-files`, bound as `FILES` at the top level of `wrangler.dashboard.jsonc`. It needs no public access and no domain of its own: the Worker serves the copies itself under `<API_URL>/v1/files/`. Since 2026-12-11 it also holds the files of received mail, under `inbound/`, which only a signed link under `/v1/downloads/` (or `/v1/inline/` for a picture) answers |
 | `opensend-api` | Live since 2026-12-06 at 07:51 UTC: Workers Builds builds it from `main` (item 1 below), with `api.opensend.sh` attached and its secrets from the `prod` values of envless |
 | `opensend-web` | Live since 2026-12-06. The owner made it that morning by importing the repository, and its first build put the site in it. `opensend.sh` and `www.opensend.sh` are attached to it |
 | The zone | `opensend.sh` is in the same account. It holds mail records for the platform (MX, SPF, DKIM, DMARC), the records the custom domains made (`api.`, the apex and `www.`), and one redirect rule (phase `http_request_dynamic_redirect`) that sends `www.opensend.sh` to the apex with a 301, keeping the path and the query |
@@ -6610,15 +7056,18 @@ Three more need tools of their own, so none is in the lines above nor in a hook:
 ```bash
 cd apps/api && bun run sdk:python
 cd apps/api && bun run sdk:ruby
+cd apps/api && bun run sdk:go
 cd scripts && bun test
 ```
 
 `sdk:python` runs the Python SDK's unit tests and its end-to-end run and needs Python 3.11 or
 newer; the release check runs it for a Python release. `sdk:ruby` does the same for the Ruby SDK
-and needs Ruby 3.3 or newer; the release check runs it for a Ruby release. `bun test` in
-`scripts` runs the tests of the scripts, the comment tool, the deploy guard and the git rules
-among them. `bun run test` in `apps/api` already holds the generated Python and Ruby files to
-the method list (`test/sdk-languages.test.ts`) and needs neither language.
+and needs Ruby 3.3 or newer; the release check runs it for a Ruby release. `sdk:go` does the same
+for the Go SDK, with `gofmt` and `go vet` too, and needs Go 1.26 or newer; the release check runs
+it for a Go release. `bun test` in `scripts` runs the tests of the scripts, the comment tool, the
+deploy guard and the git rules among them. `bun run test` in `apps/api` already holds the
+generated Python, Ruby and Go files to the method list (`test/sdk-languages.test.ts`), and needs
+none of the three languages: the generator writes Go as `gofmt` would.
 
 Every one of them is at zero, so a type error or a lint finding you see is yours. The API
 typecheck covers its tests and its scripts, and the web one covers `packages/app` and what it

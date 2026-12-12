@@ -429,6 +429,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.emails.send({\n  from: 'Acme <hello@mail.example.com>',\n  to: 'ada@example.com',\n  subject: 'Your receipt for November',\n  html: '<p>Thanks for your order.</p>',\n})",
         "python": "opensend.emails.send({\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": \"ada@example.com\",\n    \"subject\": \"Your receipt for November\",\n    \"html\": \"<p>Thanks for your order.</p>\",\n})",
         "ruby": "opensend.emails.send(\n  from: \"Acme <hello@mail.example.com>\",\n  to: \"ada@example.com\",\n  subject: \"Your receipt for November\",\n  html: \"<p>Thanks for your order.</p>\",\n)",
+        "go": "result, err := client.Emails.Send(ctx, &opensend.EmailsSendInput{\n\tFrom:    opensend.String(\"Acme <hello@mail.example.com>\"),\n\tTo:      \"ada@example.com\",\n\tSubject: opensend.String(\"Your receipt for November\"),\n\tHTML:    opensend.String(\"<p>Thanks for your order.</p>\"),\n})",
         "cli": "opensend emails send \\\n  --from 'Acme <hello@mail.example.com>' \\\n  --to ada@example.com \\\n  --subject 'Your receipt for November' \\\n  --html '<p>Thanks for your order.</p>'",
         "mcp": "{\n  \"name\": \"emails_send\",\n  \"arguments\": {\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": \"ada@example.com\",\n    \"subject\": \"Your receipt for November\",\n    \"html\": \"<p>Thanks for your order.</p>\"\n  }\n}",
         "response": "{\n  \"object\": \"email\",\n  \"id\": \"em_10\",\n  \"from\": \"Acme <hello@mail.example.com>\",\n  \"to\": [\n    \"ada@example.com\"\n  ],\n  \"subject\": \"Your receipt for November\",\n  \"status\": \"queued\",\n  \"mode\": \"live\",\n  \"domain\": \"mail.example.com\",\n  \"cc\": [],\n  \"bcc\": [],\n  \"replyTo\": null,\n  \"topicId\": null,\n  \"scheduledAt\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"html\": \"<p>Thanks for your order.</p>\",\n  \"text\": null,\n  \"headers\": {},\n  \"tags\": {},\n  \"attachments\": [],\n  \"templateId\": null,\n  \"automation\": null,\n  \"events\": [\n    {\n      \"type\": \"queued\",\n      \"at\": \"2026-11-27T09:30:00.000Z\",\n      \"detail\": \"Accepted by the API and queued.\"\n    }\n  ]\n}"
@@ -680,6 +681,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.emails.batch({\n  emails: [\n    {\n      from: 'Acme <hello@mail.example.com>',\n      to: 'ada@example.com',\n      subject: 'Your receipt for November',\n      html: '<p>Thanks for your order.</p>',\n    },\n  ],\n})",
         "python": "opensend.emails.batch({\n    \"emails\": [\n        {\n            \"from\": \"Acme <hello@mail.example.com>\",\n            \"to\": \"ada@example.com\",\n            \"subject\": \"Your receipt for November\",\n            \"html\": \"<p>Thanks for your order.</p>\",\n        },\n    ],\n})",
         "ruby": "opensend.emails.batch(\n  emails: [\n    {\n      from: \"Acme <hello@mail.example.com>\",\n      to: \"ada@example.com\",\n      subject: \"Your receipt for November\",\n      html: \"<p>Thanks for your order.</p>\",\n    },\n  ],\n)",
+        "go": "result, err := client.Emails.Batch(ctx, &opensend.EmailsBatchInput{\n\tEmails: []opensend.EmailsBatchInputEmails{\n\t\t{\n\t\t\tFrom:    opensend.String(\"Acme <hello@mail.example.com>\"),\n\t\t\tTo:      \"ada@example.com\",\n\t\t\tSubject: opensend.String(\"Your receipt for November\"),\n\t\t\tHTML:    opensend.String(\"<p>Thanks for your order.</p>\"),\n\t\t},\n\t},\n})",
         "cli": "opensend emails batch \\\n  --emails '[{\"from\":\"Acme <hello@mail.example.com>\",\"to\":\"ada@example.com\",\"subject\":\"Your receipt for November\",\"html\":\"<p>Thanks for your order.</p>\"}]'",
         "mcp": "{\n  \"name\": \"emails_batch\",\n  \"arguments\": {\n    \"emails\": [\n      {\n        \"from\": \"Acme <hello@mail.example.com>\",\n        \"to\": \"ada@example.com\",\n        \"subject\": \"Your receipt for November\",\n        \"html\": \"<p>Thanks for your order.</p>\"\n      }\n    ]\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"index\": 0,\n      \"id\": \"em_10\",\n      \"status\": \"queued\",\n      \"mode\": \"live\",\n      \"error\": null\n    }\n  ],\n  \"sent\": 1,\n  \"failed\": 0\n}"
@@ -970,6 +972,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.emails.update('em_09', {\n  scheduledAt: '2026-12-05T09:00:00Z',\n})",
         "python": "opensend.emails.update(\"em_09\", {\n    \"scheduledAt\": \"2026-12-05T09:00:00Z\",\n})",
         "ruby": "opensend.emails.update(\"em_09\", scheduledAt: \"2026-12-05T09:00:00Z\")",
+        "go": "result, err := client.Emails.Update(ctx, \"em_09\", &opensend.EmailsUpdateInput{\n\tScheduledAt: \"2026-12-05T09:00:00Z\",\n})",
         "cli": "opensend emails update em_09 --scheduled-at 2026-12-05T09:00:00Z",
         "mcp": "{\n  \"name\": \"emails_update\",\n  \"arguments\": {\n    \"id\": \"em_09\",\n    \"scheduledAt\": \"2026-12-05T09:00:00Z\"\n  }\n}",
         "response": "{\n  \"object\": \"email\",\n  \"id\": \"em_09\",\n  \"from\": \"Acme <hello@mail.example.com>\",\n  \"to\": [\n    \"ada@example.com\"\n  ],\n  \"subject\": \"Your trial ends in three days\",\n  \"status\": \"scheduled\",\n  \"mode\": \"live\",\n  \"domain\": \"mail.example.com\",\n  \"cc\": [],\n  \"bcc\": [],\n  \"replyTo\": null,\n  \"topicId\": null,\n  \"scheduledAt\": \"2026-12-05T09:00:00.000Z\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"html\": \"<p>Your trial ends on Friday.</p>\",\n  \"text\": null,\n  \"headers\": {},\n  \"tags\": {},\n  \"attachments\": [],\n  \"templateId\": null,\n  \"automation\": null,\n  \"events\": [\n    {\n      \"type\": \"scheduled\",\n      \"at\": \"2026-11-27T09:30:00.000Z\",\n      \"detail\": \"Scheduled. It is sent at the time you set.\"\n    },\n    {\n      \"type\": \"scheduled\",\n      \"at\": \"2026-11-27T09:30:00.000Z\",\n      \"detail\": \"Moved to another time.\"\n    }\n  ]\n}"
@@ -1253,6 +1256,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.emails.cancel('em_09')",
         "python": "opensend.emails.cancel(\"em_09\")",
         "ruby": "opensend.emails.cancel(\"em_09\")",
+        "go": "result, err := client.Emails.Cancel(ctx, \"em_09\")",
         "cli": "opensend emails cancel em_09 --yes",
         "mcp": "{\n  \"name\": \"emails_cancel\",\n  \"arguments\": {\n    \"id\": \"em_09\"\n  }\n}",
         "response": "{\n  \"object\": \"email\",\n  \"id\": \"em_09\",\n  \"from\": \"Acme <hello@mail.example.com>\",\n  \"to\": [\n    \"ada@example.com\"\n  ],\n  \"subject\": \"Your trial ends in three days\",\n  \"status\": \"canceled\",\n  \"mode\": \"live\",\n  \"domain\": \"mail.example.com\",\n  \"cc\": [],\n  \"bcc\": [],\n  \"replyTo\": null,\n  \"topicId\": null,\n  \"scheduledAt\": \"2026-12-04T09:00:00.000Z\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"html\": \"<p>Your trial ends on Friday.</p>\",\n  \"text\": null,\n  \"headers\": {},\n  \"tags\": {},\n  \"attachments\": [],\n  \"templateId\": null,\n  \"automation\": null,\n  \"events\": [\n    {\n      \"type\": \"scheduled\",\n      \"at\": \"2026-11-27T09:30:00.000Z\",\n      \"detail\": \"Scheduled. It is sent at the time you set.\"\n    },\n    {\n      \"type\": \"canceled\",\n      \"at\": \"2026-11-27T09:30:00.000Z\",\n      \"detail\": \"Cancelled before it was sent.\"\n    }\n  ]\n}"
@@ -1536,6 +1540,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.emails.get('em_02')",
         "python": "opensend.emails.get(\"em_02\")",
         "ruby": "opensend.emails.get(\"em_02\")",
+        "go": "result, err := client.Emails.Get(ctx, \"em_02\")",
         "cli": "opensend emails get em_02",
         "mcp": "{\n  \"name\": \"emails_get\",\n  \"arguments\": {\n    \"id\": \"em_02\"\n  }\n}",
         "response": "{\n  \"object\": \"email\",\n  \"id\": \"em_02\",\n  \"from\": \"Acme <hello@mail.example.com>\",\n  \"to\": [\n    \"grace@example.com\"\n  ],\n  \"subject\": \"Confirm your new address\",\n  \"status\": \"opened\",\n  \"mode\": \"live\",\n  \"domain\": \"mail.example.com\",\n  \"cc\": [],\n  \"bcc\": [],\n  \"replyTo\": null,\n  \"topicId\": null,\n  \"scheduledAt\": null,\n  \"createdAt\": \"2026-11-27T09:16:00.000Z\",\n  \"html\": \"<p>Confirm your new address</p>\",\n  \"text\": \"Confirm your new address\",\n  \"headers\": {},\n  \"tags\": {},\n  \"attachments\": [],\n  \"templateId\": null,\n  \"automation\": null,\n  \"events\": [\n    {\n      \"type\": \"queued\",\n      \"at\": \"2026-11-27T09:16:00.000Z\",\n      \"detail\": \"Accepted by the API and queued.\"\n    },\n    {\n      \"type\": \"sent\",\n      \"at\": \"2026-11-27T09:17:00.000Z\",\n      \"detail\": \"Handed to the sending provider.\"\n    },\n    {\n      \"type\": \"delivered\",\n      \"at\": \"2026-11-27T09:18:00.000Z\",\n      \"detail\": \"The receiving server answered 250 OK.\"\n    },\n    {\n      \"type\": \"opened\",\n      \"at\": \"2026-11-27T09:19:00.000Z\",\n      \"detail\": \"Opened once, on a phone.\"\n    }\n  ]\n}"
@@ -1806,6 +1811,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.emails.list({\n  status: 'bounced',\n  limit: 20,\n})",
         "python": "opensend.emails.list({\n    \"status\": \"bounced\",\n    \"limit\": 20,\n})",
         "ruby": "opensend.emails.list(status: \"bounced\", limit: 20)",
+        "go": "result, err := client.Emails.List(ctx, &opensend.EmailsListInput{\n\tStatus: opensend.String(\"bounced\"),\n\tLimit:  opensend.Int(20),\n})",
         "cli": "opensend emails list --status bounced --limit 20",
         "mcp": "{\n  \"name\": \"emails_list\",\n  \"arguments\": {\n    \"status\": \"bounced\",\n    \"limit\": 20\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"email\",\n      \"id\": \"em_04\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"to\": [\n        \"margaret@example.net\"\n      ],\n      \"subject\": \"Welcome aboard\",\n      \"status\": \"bounced\",\n      \"mode\": \"live\",\n      \"domain\": \"mail.example.com\",\n      \"cc\": [],\n      \"bcc\": [],\n      \"replyTo\": null,\n      \"topicId\": null,\n      \"scheduledAt\": null,\n      \"createdAt\": \"2026-11-27T06:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
@@ -1994,7 +2000,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": true,
-          "description": "The attached files. `inbound.inspect` answers a link to download one."
+          "description": "The attached files. `inbound.attachments` answers a link to download each one."
         },
         {
           "path": "data[].files[].id",
@@ -2029,12 +2035,38 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": true,
-          "description": "Whether the file is kept: `stored` when it can be downloaded, `pending` while it waits to be copied, `too_large` when it is over the limit, `not_kept` when it could not be copied in time or arrived before files were kept.",
+          "description": "Whether the file is kept: `stored` when it can be downloaded, `pending` while it waits to be copied, `too_large` when it is over the limit, `not_kept` when it was not copied (`reason` says why), `removed` once it was deleted.",
           "values": [
             "pending",
             "stored",
             "too_large",
-            "not_kept"
+            "not_kept",
+            "removed"
+          ]
+        },
+        {
+          "path": "data[].files[].reason",
+          "depth": 2,
+          "type": "string | null",
+          "required": true,
+          "description": "Why the file is not kept, in words, such as a full storage. `null` while it is `stored` or `pending`."
+        },
+        {
+          "path": "data[].files[].contentId",
+          "depth": 2,
+          "type": "string | null",
+          "required": true,
+          "description": "The `Content-ID` the message gave the file, without its angle brackets. The HTML of the message names the file as `cid:` and this id to show it in place. Read only from a message whose HTML does that, and `null` otherwise."
+        },
+        {
+          "path": "data[].files[].disposition",
+          "depth": 2,
+          "type": "string | null",
+          "required": true,
+          "description": "How the message meant the file: `inline` to be shown inside its HTML, `attachment` to be downloaded. Read like `contentId`, and `null` when the message said nothing.",
+          "values": [
+            "inline",
+            "attachment"
           ]
         },
         {
@@ -2064,9 +2096,10 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.inbound.list({\n  domain: 'mail.example.com',\n})",
         "python": "opensend.inbound.list({\n    \"domain\": \"mail.example.com\",\n})",
         "ruby": "opensend.inbound.list(domain: \"mail.example.com\")",
+        "go": "result, err := client.Inbound.List(ctx, &opensend.InboundListInput{\n\tDomain: opensend.String(\"mail.example.com\"),\n})",
         "cli": "opensend inbound list --domain mail.example.com",
         "mcp": "{\n  \"name\": \"inbound_list\",\n  \"arguments\": {\n    \"domain\": \"mail.example.com\"\n  }\n}",
-        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"inbound_email\",\n      \"id\": \"in_01\",\n      \"from\": \"grace@customer.example\",\n      \"fromName\": \"Grace Hopper\",\n      \"to\": \"support@mail.example.com\",\n      \"subject\": \"A question about my invoice\",\n      \"domain\": \"mail.example.com\",\n      \"spam\": false,\n      \"size\": 48920,\n      \"attachments\": 1,\n      \"files\": [\n        {\n          \"id\": \"att_01_0\",\n          \"filename\": \"invoice-october.pdf\",\n          \"mimeType\": \"application/pdf\",\n          \"size\": 41213,\n          \"state\": \"stored\"\n        }\n      ],\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
+        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"inbound_email\",\n      \"id\": \"in_01\",\n      \"from\": \"grace@customer.example\",\n      \"fromName\": \"Grace Hopper\",\n      \"to\": \"support@mail.example.com\",\n      \"subject\": \"A question about my invoice\",\n      \"domain\": \"mail.example.com\",\n      \"spam\": false,\n      \"size\": 48920,\n      \"attachments\": 1,\n      \"files\": [\n        {\n          \"id\": \"att_01_0\",\n          \"filename\": \"invoice-october.pdf\",\n          \"mimeType\": \"application/pdf\",\n          \"size\": 41213,\n          \"state\": \"stored\",\n          \"reason\": null,\n          \"contentId\": null,\n          \"disposition\": null\n        }\n      ],\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
       }
     },
     {
@@ -2169,7 +2202,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "object[]",
           "required": true,
-          "description": "The attached files. `inbound.inspect` answers a link to download one."
+          "description": "The attached files. `inbound.attachments` answers a link to download each one."
         },
         {
           "path": "files[].id",
@@ -2204,12 +2237,38 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "Whether the file is kept: `stored` when it can be downloaded, `pending` while it waits to be copied, `too_large` when it is over the limit, `not_kept` when it could not be copied in time or arrived before files were kept.",
+          "description": "Whether the file is kept: `stored` when it can be downloaded, `pending` while it waits to be copied, `too_large` when it is over the limit, `not_kept` when it was not copied (`reason` says why), `removed` once it was deleted.",
           "values": [
             "pending",
             "stored",
             "too_large",
-            "not_kept"
+            "not_kept",
+            "removed"
+          ]
+        },
+        {
+          "path": "files[].reason",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "Why the file is not kept, in words, such as a full storage. `null` while it is `stored` or `pending`."
+        },
+        {
+          "path": "files[].contentId",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The `Content-ID` the message gave the file, without its angle brackets. The HTML of the message names the file as `cid:` and this id to show it in place. Read only from a message whose HTML does that, and `null` otherwise."
+        },
+        {
+          "path": "files[].disposition",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "How the message meant the file: `inline` to be shown inside its HTML, `attachment` to be downloaded. Read like `contentId`, and `null` when the message said nothing.",
+          "values": [
+            "inline",
+            "attachment"
           ]
         },
         {
@@ -2253,40 +2312,33 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.inbound.get('in_01')",
         "python": "opensend.inbound.get(\"in_01\")",
         "ruby": "opensend.inbound.get(\"in_01\")",
+        "go": "result, err := client.Inbound.Get(ctx, \"in_01\")",
         "cli": "opensend inbound get in_01",
         "mcp": "{\n  \"name\": \"inbound_get\",\n  \"arguments\": {\n    \"id\": \"in_01\"\n  }\n}",
-        "response": "{\n  \"object\": \"inbound_email\",\n  \"id\": \"in_01\",\n  \"from\": \"grace@customer.example\",\n  \"fromName\": \"Grace Hopper\",\n  \"to\": \"support@mail.example.com\",\n  \"subject\": \"A question about my invoice\",\n  \"domain\": \"mail.example.com\",\n  \"spam\": false,\n  \"size\": 48920,\n  \"attachments\": 1,\n  \"files\": [\n    {\n      \"id\": \"att_01_0\",\n      \"filename\": \"invoice-october.pdf\",\n      \"mimeType\": \"application/pdf\",\n      \"size\": 41213,\n      \"state\": \"stored\"\n    }\n  ],\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"text\": \"Hello, could you send the invoice for November again? Thanks, Grace\",\n  \"html\": \"<p>Hello, could you send the invoice for November again?</p><p>Thanks, Grace</p>\",\n  \"truncated\": false,\n  \"messageId\": \"<b7f1c2d4@mail.customer.example>\"\n}"
+        "response": "{\n  \"object\": \"inbound_email\",\n  \"id\": \"in_01\",\n  \"from\": \"grace@customer.example\",\n  \"fromName\": \"Grace Hopper\",\n  \"to\": \"support@mail.example.com\",\n  \"subject\": \"A question about my invoice\",\n  \"domain\": \"mail.example.com\",\n  \"spam\": false,\n  \"size\": 48920,\n  \"attachments\": 1,\n  \"files\": [\n    {\n      \"id\": \"att_01_0\",\n      \"filename\": \"invoice-october.pdf\",\n      \"mimeType\": \"application/pdf\",\n      \"size\": 41213,\n      \"state\": \"stored\",\n      \"reason\": null,\n      \"contentId\": null,\n      \"disposition\": null\n    }\n  ],\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"text\": \"Hello, could you send the invoice for November again? Thanks, Grace\",\n  \"html\": \"<p>Hello, could you send the invoice for November again?</p><p>Thanks, Grace</p>\",\n  \"truncated\": false,\n  \"messageId\": \"<b7f1c2d4@mail.customer.example>\"\n}"
       }
     },
     {
-      "name": "inbound.inspect",
-      "call": "inspect",
+      "name": "inbound.attachments",
+      "call": "attachments",
       "title": "List attachments",
       "verb": "GET",
       "path": "/v1/inbound/{id}/attachments",
       "scope": "emails:read",
       "effect": "read",
-      "tool": "inbound_inspect",
-      "command": "opensend inbound inspect",
+      "tool": "inbound_attachments",
+      "command": "opensend inbound attachments",
       "sdk": true,
       "signedIn": false,
       "namespace": "inbound",
-      "description": "The files attached to one received email: the name, the type, the size and the state of each, and a link to download each one that is stored. A link needs no key and works for 60 minutes, so it can be handed on. A test key may not read it.",
+      "description": "The files attached to one received email: the name, the type, the size and the state of each, and the links to each one that is stored. A link needs no key and works for 60 minutes, so it can be handed on. A test key may not read them.",
       "input": [
         {
           "path": "id",
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "The id of the received email.",
-          "note": "Up to 64 characters."
-        },
-        {
-          "path": "attachment",
-          "depth": 0,
-          "type": "string",
-          "required": false,
-          "description": "The id of one attached file. Without it every file of the email is answered.",
+          "description": "The id of the item.",
           "note": "Up to 64 characters."
         }
       ],
@@ -2304,6 +2356,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "object[]",
           "required": true,
           "description": "The items on this page."
+        },
+        {
+          "path": "data[].object",
+          "depth": 1,
+          "type": "\"attachment\"",
+          "required": true,
+          "description": "Always `attachment`."
         },
         {
           "path": "data[].id",
@@ -2338,12 +2397,38 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "Whether the file is kept: `stored` when it can be downloaded, `pending` while it waits to be copied, `too_large` when it is over the limit, `not_kept` when it could not be copied in time or arrived before files were kept.",
+          "description": "Whether the file is kept: `stored` when it can be downloaded, `pending` while it waits to be copied, `too_large` when it is over the limit, `not_kept` when it was not copied (`reason` says why), `removed` once it was deleted.",
           "values": [
             "pending",
             "stored",
             "too_large",
-            "not_kept"
+            "not_kept",
+            "removed"
+          ]
+        },
+        {
+          "path": "data[].reason",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "Why the file is not kept, in words, such as a full storage. `null` while it is `stored` or `pending`."
+        },
+        {
+          "path": "data[].contentId",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The `Content-ID` the message gave the file, without its angle brackets. The HTML of the message names the file as `cid:` and this id to show it in place. Read only from a message whose HTML does that, and `null` otherwise."
+        },
+        {
+          "path": "data[].disposition",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "How the message meant the file: `inline` to be shown inside its HTML, `attachment` to be downloaded. Read like `contentId`, and `null` when the message said nothing.",
+          "values": [
+            "inline",
+            "attachment"
           ]
         },
         {
@@ -2351,14 +2436,21 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string | null",
           "required": true,
-          "description": "A link that answers the file itself. It needs no key, so it can be handed on. `null` unless the file is `stored`."
+          "description": "A link that answers the file itself, as a download. It needs no key, so it can be handed on. `null` unless the file is `stored`."
+        },
+        {
+          "path": "data[].inlineUrl",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "A link that answers the file as an image to show in place, where the HTML names it by `cid:`. Only for a stored PNG, JPEG, GIF or WebP file, and `null` otherwise."
         },
         {
           "path": "data[].expiresAt",
           "depth": 1,
           "type": "string | null",
           "required": true,
-          "description": "When `downloadUrl` stops working. `null` when there is no link."
+          "description": "When `downloadUrl` and `inlineUrl` stop working. `null` when there is no link."
         },
         {
           "path": "total",
@@ -2377,12 +2469,475 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       ],
       "example": {
         "curl": "curl \"$OPENSEND_API_URL/v1/inbound/in_01/attachments\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
-        "sdk": "await opensend.inbound.inspect('in_01')",
-        "python": "opensend.inbound.inspect(\"in_01\")",
-        "ruby": "opensend.inbound.inspect_(\"in_01\")",
-        "cli": "opensend inbound inspect in_01",
-        "mcp": "{\n  \"name\": \"inbound_inspect\",\n  \"arguments\": {\n    \"id\": \"in_01\"\n  }\n}",
-        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"id\": \"att_01_0\",\n      \"filename\": \"invoice-october.pdf\",\n      \"mimeType\": \"application/pdf\",\n      \"size\": 41213,\n      \"state\": \"stored\",\n      \"downloadUrl\": \"https://api.opensend.sh/v1/downloads/ws_demo.in_01.att_01_0.1795775400000.a522ddcd3c0f3ddd8849418a3e55088f497556a531cfffcd0c169790743be839\",\n      \"expiresAt\": \"2026-11-27T10:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
+        "sdk": "await opensend.inbound.attachments('in_01')",
+        "python": "opensend.inbound.attachments(\"in_01\")",
+        "ruby": "opensend.inbound.attachments(\"in_01\")",
+        "go": "result, err := client.Inbound.Attachments(ctx, \"in_01\")",
+        "cli": "opensend inbound attachments in_01",
+        "mcp": "{\n  \"name\": \"inbound_attachments\",\n  \"arguments\": {\n    \"id\": \"in_01\"\n  }\n}",
+        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"attachment\",\n      \"id\": \"att_01_0\",\n      \"filename\": \"invoice-october.pdf\",\n      \"mimeType\": \"application/pdf\",\n      \"size\": 41213,\n      \"state\": \"stored\",\n      \"reason\": null,\n      \"contentId\": null,\n      \"disposition\": null,\n      \"downloadUrl\": \"https://api.opensend.sh/v1/downloads/ws_demo.in_01.att_01_0.1795775400000.a522ddcd3c0f3ddd8849418a3e55088f497556a531cfffcd0c169790743be839\",\n      \"inlineUrl\": null,\n      \"expiresAt\": \"2026-11-27T10:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
+      }
+    },
+    {
+      "name": "inbound.attachment",
+      "call": "attachment",
+      "title": "Retrieve attachment",
+      "verb": "GET",
+      "path": "/v1/inbound/{id}/attachments/{attachment}",
+      "scope": "emails:read",
+      "effect": "read",
+      "tool": "inbound_attachment",
+      "command": "opensend inbound attachment",
+      "sdk": true,
+      "signedIn": false,
+      "namespace": "inbound",
+      "description": "One file of a received email, with a link that downloads it while it is stored. The link needs no key and works for 60 minutes. A test key may not read it.",
+      "input": [
+        {
+          "path": "id",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the item.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "attachment",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of one file of the email, such as `att_01_0`.",
+          "note": "Up to 64 characters."
+        }
+      ],
+      "output": [
+        {
+          "path": "object",
+          "depth": 0,
+          "type": "\"attachment\"",
+          "required": true,
+          "description": "Always `attachment`."
+        },
+        {
+          "path": "id",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the file."
+        },
+        {
+          "path": "filename",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The name of the file."
+        },
+        {
+          "path": "mimeType",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The media type of the file, as the message named it."
+        },
+        {
+          "path": "size",
+          "depth": 0,
+          "type": "integer",
+          "required": true,
+          "description": "The size of the file in bytes."
+        },
+        {
+          "path": "state",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "Whether the file is kept: `stored` when it can be downloaded, `pending` while it waits to be copied, `too_large` when it is over the limit, `not_kept` when it was not copied (`reason` says why), `removed` once it was deleted.",
+          "values": [
+            "pending",
+            "stored",
+            "too_large",
+            "not_kept",
+            "removed"
+          ]
+        },
+        {
+          "path": "reason",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "Why the file is not kept, in words, such as a full storage. `null` while it is `stored` or `pending`."
+        },
+        {
+          "path": "contentId",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "The `Content-ID` the message gave the file, without its angle brackets. The HTML of the message names the file as `cid:` and this id to show it in place. Read only from a message whose HTML does that, and `null` otherwise."
+        },
+        {
+          "path": "disposition",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "How the message meant the file: `inline` to be shown inside its HTML, `attachment` to be downloaded. Read like `contentId`, and `null` when the message said nothing.",
+          "values": [
+            "inline",
+            "attachment"
+          ]
+        },
+        {
+          "path": "downloadUrl",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "A link that answers the file itself, as a download. It needs no key, so it can be handed on. `null` unless the file is `stored`."
+        },
+        {
+          "path": "inlineUrl",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "A link that answers the file as an image to show in place, where the HTML names it by `cid:`. Only for a stored PNG, JPEG, GIF or WebP file, and `null` otherwise."
+        },
+        {
+          "path": "expiresAt",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "When `downloadUrl` and `inlineUrl` stop working. `null` when there is no link."
+        }
+      ],
+      "example": {
+        "curl": "curl \"$OPENSEND_API_URL/v1/inbound/in_01/attachments/att_01_0\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
+        "sdk": "await opensend.inbound.attachment('in_01', {\n  attachment: 'att_01_0',\n})",
+        "python": "opensend.inbound.attachment(\"in_01\", {\n    \"attachment\": \"att_01_0\",\n})",
+        "ruby": "opensend.inbound.attachment(\"in_01\", attachment: \"att_01_0\")",
+        "go": "result, err := client.Inbound.Attachment(ctx, \"in_01\", &opensend.InboundAttachmentInput{\n\tAttachment: \"att_01_0\",\n})",
+        "cli": "opensend inbound attachment in_01 att_01_0",
+        "mcp": "{\n  \"name\": \"inbound_attachment\",\n  \"arguments\": {\n    \"id\": \"in_01\",\n    \"attachment\": \"att_01_0\"\n  }\n}",
+        "response": "{\n  \"object\": \"attachment\",\n  \"id\": \"att_01_0\",\n  \"filename\": \"invoice-october.pdf\",\n  \"mimeType\": \"application/pdf\",\n  \"size\": 41213,\n  \"state\": \"stored\",\n  \"reason\": null,\n  \"contentId\": null,\n  \"disposition\": null,\n  \"downloadUrl\": \"https://api.opensend.sh/v1/downloads/ws_demo.in_01.att_01_0.1795775400000.a522ddcd3c0f3ddd8849418a3e55088f497556a531cfffcd0c169790743be839\",\n  \"inlineUrl\": null,\n  \"expiresAt\": \"2026-11-27T10:30:00.000Z\"\n}"
+      }
+    },
+    {
+      "name": "inbound.update",
+      "call": "update",
+      "title": "Delete attachments",
+      "verb": "PATCH",
+      "path": "/v1/inbound/{id}",
+      "scope": "emails:write",
+      "effect": "destroy",
+      "tool": "inbound_update",
+      "command": "opensend inbound update",
+      "sdk": true,
+      "signedIn": false,
+      "namespace": "inbound",
+      "description": "Deletes files of one received email and frees the storage they took. The email stays, and each file stays in its list with the state `removed`. A file named twice, or deleted before, changes nothing. A test key may not.",
+      "input": [
+        {
+          "path": "id",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the item.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "removeAttachments",
+          "depth": 0,
+          "type": "string[]",
+          "required": true,
+          "description": "The ids of files to delete. Each stays in `files` with the state `removed`, so the email still lists what arrived.",
+          "note": "Up to 50 items."
+        }
+      ],
+      "output": [
+        {
+          "path": "object",
+          "depth": 0,
+          "type": "\"inbound_email\"",
+          "required": true,
+          "description": "Always `inbound_email`."
+        },
+        {
+          "path": "id",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the received email."
+        },
+        {
+          "path": "from",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The address it came from."
+        },
+        {
+          "path": "fromName",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "The name of the sender, or `null` when the message gave none."
+        },
+        {
+          "path": "to",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The address it was sent to, on one of your domains."
+        },
+        {
+          "path": "subject",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The subject line."
+        },
+        {
+          "path": "domain",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The domain of yours that received it."
+        },
+        {
+          "path": "spam",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether it was judged to be spam."
+        },
+        {
+          "path": "size",
+          "depth": 0,
+          "type": "integer",
+          "required": true,
+          "description": "The size of the whole message in bytes."
+        },
+        {
+          "path": "attachments",
+          "depth": 0,
+          "type": "integer",
+          "required": true,
+          "description": "How many files were attached."
+        },
+        {
+          "path": "files",
+          "depth": 0,
+          "type": "object[]",
+          "required": true,
+          "description": "The attached files. `inbound.attachments` answers a link to download each one."
+        },
+        {
+          "path": "files[].id",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The id of the file."
+        },
+        {
+          "path": "files[].filename",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The name of the file."
+        },
+        {
+          "path": "files[].mimeType",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The media type of the file, as the message named it."
+        },
+        {
+          "path": "files[].size",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "The size of the file in bytes."
+        },
+        {
+          "path": "files[].state",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "Whether the file is kept: `stored` when it can be downloaded, `pending` while it waits to be copied, `too_large` when it is over the limit, `not_kept` when it was not copied (`reason` says why), `removed` once it was deleted.",
+          "values": [
+            "pending",
+            "stored",
+            "too_large",
+            "not_kept",
+            "removed"
+          ]
+        },
+        {
+          "path": "files[].reason",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "Why the file is not kept, in words, such as a full storage. `null` while it is `stored` or `pending`."
+        },
+        {
+          "path": "files[].contentId",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The `Content-ID` the message gave the file, without its angle brackets. The HTML of the message names the file as `cid:` and this id to show it in place. Read only from a message whose HTML does that, and `null` otherwise."
+        },
+        {
+          "path": "files[].disposition",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "How the message meant the file: `inline` to be shown inside its HTML, `attachment` to be downloaded. Read like `contentId`, and `null` when the message said nothing.",
+          "values": [
+            "inline",
+            "attachment"
+          ]
+        },
+        {
+          "path": "createdAt",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "When it arrived."
+        },
+        {
+          "path": "text",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "The message as plain text, or `null`."
+        },
+        {
+          "path": "html",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "The message as HTML, or `null`."
+        },
+        {
+          "path": "truncated",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether the message was too long to keep whole."
+        },
+        {
+          "path": "messageId",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The `Message-ID` header of the message."
+        }
+      ],
+      "example": {
+        "curl": "curl -X PATCH \"$OPENSEND_API_URL/v1/inbound/in_01\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"removeAttachments\": [\n    \"att_01_0\"\n  ]\n}'",
+        "sdk": "await opensend.inbound.update('in_01', {\n  removeAttachments: ['att_01_0'],\n})",
+        "python": "opensend.inbound.update(\"in_01\", {\n    \"removeAttachments\": [\"att_01_0\"],\n})",
+        "ruby": "opensend.inbound.update(\"in_01\", removeAttachments: [\"att_01_0\"])",
+        "go": "result, err := client.Inbound.Update(ctx, \"in_01\", &opensend.InboundUpdateInput{\n\tRemoveAttachments: []string{\"att_01_0\"},\n})",
+        "cli": "opensend inbound update in_01 --remove-attachments att_01_0 --yes",
+        "mcp": "{\n  \"name\": \"inbound_update\",\n  \"arguments\": {\n    \"id\": \"in_01\",\n    \"removeAttachments\": [\n      \"att_01_0\"\n    ]\n  }\n}",
+        "response": "{\n  \"object\": \"inbound_email\",\n  \"id\": \"in_01\",\n  \"from\": \"grace@customer.example\",\n  \"fromName\": \"Grace Hopper\",\n  \"to\": \"support@mail.example.com\",\n  \"subject\": \"A question about my invoice\",\n  \"domain\": \"mail.example.com\",\n  \"spam\": false,\n  \"size\": 48920,\n  \"attachments\": 1,\n  \"files\": [\n    {\n      \"id\": \"att_01_0\",\n      \"filename\": \"invoice-october.pdf\",\n      \"mimeType\": \"application/pdf\",\n      \"size\": 41213,\n      \"state\": \"removed\",\n      \"reason\": \"It was deleted.\",\n      \"contentId\": null,\n      \"disposition\": null\n    }\n  ],\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"text\": \"Hello, could you send the invoice for November again? Thanks, Grace\",\n  \"html\": \"<p>Hello, could you send the invoice for November again?</p><p>Thanks, Grace</p>\",\n  \"truncated\": false,\n  \"messageId\": \"<b7f1c2d4@mail.customer.example>\"\n}"
+      }
+    },
+    {
+      "name": "inbound.remove",
+      "call": "remove",
+      "title": "Delete received email",
+      "verb": "DELETE",
+      "path": "/v1/inbound/{id}",
+      "scope": "emails:write",
+      "effect": "destroy",
+      "tool": "inbound_remove",
+      "command": "opensend inbound remove",
+      "sdk": true,
+      "signedIn": false,
+      "namespace": "inbound",
+      "description": "Deletes one received email with every file of it that is stored, and frees the storage they took. Nothing deletes received mail by itself. It still counts toward the received emails of its month. A test key may not.",
+      "input": [
+        {
+          "path": "id",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the item.",
+          "note": "Up to 64 characters."
+        }
+      ],
+      "output": [
+        {
+          "path": "object",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "What kind of thing was removed.",
+          "values": [
+            "list",
+            "email",
+            "broadcast",
+            "audience",
+            "template",
+            "template_version",
+            "automation_version",
+            "template_starter",
+            "automation",
+            "metrics",
+            "domain",
+            "api_key",
+            "webhook",
+            "log",
+            "workspace",
+            "member",
+            "method",
+            "account",
+            "inbound_email",
+            "webhook_delivery",
+            "contact",
+            "plan",
+            "checkout",
+            "invoice",
+            "ask_answer",
+            "suppression",
+            "chat",
+            "automation_run",
+            "event",
+            "event_receipt",
+            "import",
+            "import_inventory",
+            "topic",
+            "contact_property",
+            "image",
+            "server",
+            "statistics",
+            "attachment"
+          ]
+        },
+        {
+          "path": "id",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of what was removed."
+        },
+        {
+          "path": "deleted",
+          "depth": 0,
+          "type": "true",
+          "required": true,
+          "description": "Always `true`: it is gone for good."
+        }
+      ],
+      "example": {
+        "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/inbound/in_01\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
+        "sdk": "await opensend.inbound.remove('in_01')",
+        "python": "opensend.inbound.remove(\"in_01\")",
+        "ruby": "opensend.inbound.remove(\"in_01\")",
+        "go": "result, err := client.Inbound.Remove(ctx, \"in_01\")",
+        "cli": "opensend inbound remove in_01 --yes",
+        "mcp": "{\n  \"name\": \"inbound_remove\",\n  \"arguments\": {\n    \"id\": \"in_01\"\n  }\n}",
+        "response": "{\n  \"object\": \"inbound_email\",\n  \"id\": \"in_01\",\n  \"deleted\": true\n}"
       }
     }
   ],
@@ -2625,6 +3180,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.domains.create({\n  name: 'updates.example.com',\n  region: 'us-east-1',\n})",
         "python": "opensend.domains.create({\n    \"name\": \"updates.example.com\",\n    \"region\": \"us-east-1\",\n})",
         "ruby": "opensend.domains.create(name: \"updates.example.com\", region: \"us-east-1\")",
+        "go": "result, err := client.Domains.Create(ctx, &opensend.DomainsCreateInput{\n\tName:   \"updates.example.com\",\n\tRegion: opensend.String(\"us-east-1\"),\n})",
         "cli": "opensend domains create --name updates.example.com --region us-east-1",
         "mcp": "{\n  \"name\": \"domains_create\",\n  \"arguments\": {\n    \"name\": \"updates.example.com\",\n    \"region\": \"us-east-1\"\n  }\n}",
         "response": "{\n  \"object\": \"domain\",\n  \"id\": \"dom_04\",\n  \"name\": \"updates.example.com\",\n  \"status\": \"pending\",\n  \"region\": \"us-east-1\",\n  \"openTracking\": true,\n  \"clickTracking\": false,\n  \"records\": [\n    {\n      \"id\": \"mx-0\",\n      \"type\": \"MX\",\n      \"host\": \"send\",\n      \"value\": \"feedback.platform.test\",\n      \"priority\": 10,\n      \"ttl\": \"Auto\",\n      \"status\": \"pending\"\n    },\n    {\n      \"id\": \"txt-1\",\n      \"type\": \"TXT\",\n      \"host\": \"@\",\n      \"value\": \"v=spf1 include:platform.test ~all\",\n      \"priority\": null,\n      \"ttl\": \"Auto\",\n      \"status\": \"pending\"\n    }\n  ],\n  \"events\": [\n    {\n      \"id\": \"evt_1795771800000\",\n      \"title\": \"Domain added\",\n      \"at\": \"2026-11-27T09:30:00.000Z\",\n      \"status\": \"pending\",\n      \"detail\": \"\"\n    }\n  ],\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -2840,6 +3396,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.domains.verify('dom_02')",
         "python": "opensend.domains.verify(\"dom_02\")",
         "ruby": "opensend.domains.verify(\"dom_02\")",
+        "go": "result, err := client.Domains.Verify(ctx, \"dom_02\")",
         "cli": "opensend domains verify dom_02",
         "mcp": "{\n  \"name\": \"domains_verify\",\n  \"arguments\": {\n    \"id\": \"dom_02\"\n  }\n}",
         "response": "{\n  \"object\": \"domain\",\n  \"id\": \"dom_02\",\n  \"name\": \"news.example.com\",\n  \"status\": \"pending\",\n  \"region\": \"eu-west-1\",\n  \"openTracking\": true,\n  \"clickTracking\": false,\n  \"records\": [\n    {\n      \"id\": \"mx-0\",\n      \"type\": \"MX\",\n      \"host\": \"send\",\n      \"value\": \"feedback.platform.test\",\n      \"priority\": 10,\n      \"ttl\": \"Auto\",\n      \"status\": \"pending\"\n    },\n    {\n      \"id\": \"txt-1\",\n      \"type\": \"TXT\",\n      \"host\": \"@\",\n      \"value\": \"v=spf1 include:platform.test ~all\",\n      \"priority\": null,\n      \"ttl\": \"Auto\",\n      \"status\": \"pending\"\n    }\n  ],\n  \"events\": [\n    {\n      \"id\": \"added\",\n      \"title\": \"Domain added\",\n      \"at\": \"2026-11-21T09:30:00.000Z\",\n      \"status\": \"pending\",\n      \"detail\": \"\"\n    },\n    {\n      \"id\": \"pending\",\n      \"title\": \"Some records are missing\",\n      \"at\": \"2026-11-27T08:30:00.000Z\",\n      \"status\": \"pending\",\n      \"detail\": \"DMARC is still propagating.\"\n    }\n  ],\n  \"createdAt\": \"2026-11-21T09:30:00.000Z\"\n}"
@@ -3055,6 +3612,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.domains.get('dom_02')",
         "python": "opensend.domains.get(\"dom_02\")",
         "ruby": "opensend.domains.get(\"dom_02\")",
+        "go": "result, err := client.Domains.Get(ctx, \"dom_02\")",
         "cli": "opensend domains get dom_02",
         "mcp": "{\n  \"name\": \"domains_get\",\n  \"arguments\": {\n    \"id\": \"dom_02\"\n  }\n}",
         "response": "{\n  \"object\": \"domain\",\n  \"id\": \"dom_02\",\n  \"name\": \"news.example.com\",\n  \"status\": \"pending\",\n  \"region\": \"eu-west-1\",\n  \"openTracking\": true,\n  \"clickTracking\": false,\n  \"records\": [\n    {\n      \"id\": \"mx\",\n      \"type\": \"MX\",\n      \"host\": \"send\",\n      \"value\": \"feedback.mail.example.net\",\n      \"priority\": 10,\n      \"ttl\": \"Auto\",\n      \"status\": \"verified\"\n    },\n    {\n      \"id\": \"spf\",\n      \"type\": \"TXT\",\n      \"host\": \"send\",\n      \"value\": \"v=spf1 include:mail.example.net ~all\",\n      \"priority\": null,\n      \"ttl\": \"Auto\",\n      \"status\": \"verified\"\n    },\n    {\n      \"id\": \"dkim\",\n      \"type\": \"TXT\",\n      \"host\": \"key1._domainkey\",\n      \"value\": \"p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQC8f2c41d09b7e45a1\",\n      \"priority\": null,\n      \"ttl\": \"Auto\",\n      \"status\": \"verified\"\n    },\n    {\n      \"id\": \"dmarc\",\n      \"type\": \"TXT\",\n      \"host\": \"_dmarc\",\n      \"value\": \"v=DMARC1; p=none;\",\n      \"priority\": null,\n      \"ttl\": \"Auto\",\n      \"status\": \"pending\"\n    }\n  ],\n  \"events\": [\n    {\n      \"id\": \"added\",\n      \"title\": \"Domain added\",\n      \"at\": \"2026-11-21T09:30:00.000Z\",\n      \"status\": \"pending\",\n      \"detail\": \"\"\n    },\n    {\n      \"id\": \"pending\",\n      \"title\": \"Some records are missing\",\n      \"at\": \"2026-11-27T08:30:00.000Z\",\n      \"status\": \"pending\",\n      \"detail\": \"DMARC is still propagating.\"\n    }\n  ],\n  \"createdAt\": \"2026-11-21T09:30:00.000Z\"\n}"
@@ -3353,6 +3911,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.domains.list({\n  status: 'pending',\n})",
         "python": "opensend.domains.list({\n    \"status\": \"pending\",\n})",
         "ruby": "opensend.domains.list(status: \"pending\")",
+        "go": "result, err := client.Domains.List(ctx, &opensend.DomainsListInput{\n\tStatus: opensend.String(\"pending\"),\n})",
         "cli": "opensend domains list --status pending",
         "mcp": "{\n  \"name\": \"domains_list\",\n  \"arguments\": {\n    \"status\": \"pending\"\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"domain\",\n      \"id\": \"dom_02\",\n      \"name\": \"news.example.com\",\n      \"status\": \"pending\",\n      \"region\": \"eu-west-1\",\n      \"openTracking\": true,\n      \"clickTracking\": false,\n      \"records\": [\n        {\n          \"id\": \"mx\",\n          \"type\": \"MX\",\n          \"host\": \"send\",\n          \"value\": \"feedback.mail.example.net\",\n          \"priority\": 10,\n          \"ttl\": \"Auto\",\n          \"status\": \"verified\"\n        },\n        {\n          \"id\": \"spf\",\n          \"type\": \"TXT\",\n          \"host\": \"send\",\n          \"value\": \"v=spf1 include:mail.example.net ~all\",\n          \"priority\": null,\n          \"ttl\": \"Auto\",\n          \"status\": \"verified\"\n        },\n        {\n          \"id\": \"dkim\",\n          \"type\": \"TXT\",\n          \"host\": \"key1._domainkey\",\n          \"value\": \"p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQC8f2c41d09b7e45a1\",\n          \"priority\": null,\n          \"ttl\": \"Auto\",\n          \"status\": \"verified\"\n        },\n        {\n          \"id\": \"dmarc\",\n          \"type\": \"TXT\",\n          \"host\": \"_dmarc\",\n          \"value\": \"v=DMARC1; p=none;\",\n          \"priority\": null,\n          \"ttl\": \"Auto\",\n          \"status\": \"pending\"\n        }\n      ],\n      \"events\": [\n        {\n          \"id\": \"added\",\n          \"title\": \"Domain added\",\n          \"at\": \"2026-11-21T09:30:00.000Z\",\n          \"status\": \"pending\",\n          \"detail\": \"\"\n        },\n        {\n          \"id\": \"pending\",\n          \"title\": \"Some records are missing\",\n          \"at\": \"2026-11-27T08:30:00.000Z\",\n          \"status\": \"pending\",\n          \"detail\": \"DMARC is still propagating.\"\n        }\n      ],\n      \"createdAt\": \"2026-11-21T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
@@ -3582,6 +4141,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.domains.update('dom_02', {\n  clickTracking: true,\n})",
         "python": "opensend.domains.update(\"dom_02\", {\n    \"clickTracking\": True,\n})",
         "ruby": "opensend.domains.update(\"dom_02\", clickTracking: true)",
+        "go": "result, err := client.Domains.Update(ctx, \"dom_02\", &opensend.DomainsUpdateInput{\n\tClickTracking: opensend.Bool(true),\n})",
         "cli": "opensend domains update dom_02 --click-tracking",
         "mcp": "{\n  \"name\": \"domains_update\",\n  \"arguments\": {\n    \"id\": \"dom_02\",\n    \"clickTracking\": true\n  }\n}",
         "response": "{\n  \"object\": \"domain\",\n  \"id\": \"dom_02\",\n  \"name\": \"news.example.com\",\n  \"status\": \"pending\",\n  \"region\": \"eu-west-1\",\n  \"openTracking\": true,\n  \"clickTracking\": true,\n  \"records\": [\n    {\n      \"id\": \"mx\",\n      \"type\": \"MX\",\n      \"host\": \"send\",\n      \"value\": \"feedback.mail.example.net\",\n      \"priority\": 10,\n      \"ttl\": \"Auto\",\n      \"status\": \"verified\"\n    },\n    {\n      \"id\": \"spf\",\n      \"type\": \"TXT\",\n      \"host\": \"send\",\n      \"value\": \"v=spf1 include:mail.example.net ~all\",\n      \"priority\": null,\n      \"ttl\": \"Auto\",\n      \"status\": \"verified\"\n    },\n    {\n      \"id\": \"dkim\",\n      \"type\": \"TXT\",\n      \"host\": \"key1._domainkey\",\n      \"value\": \"p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQC8f2c41d09b7e45a1\",\n      \"priority\": null,\n      \"ttl\": \"Auto\",\n      \"status\": \"verified\"\n    },\n    {\n      \"id\": \"dmarc\",\n      \"type\": \"TXT\",\n      \"host\": \"_dmarc\",\n      \"value\": \"v=DMARC1; p=none;\",\n      \"priority\": null,\n      \"ttl\": \"Auto\",\n      \"status\": \"pending\"\n    }\n  ],\n  \"events\": [\n    {\n      \"id\": \"added\",\n      \"title\": \"Domain added\",\n      \"at\": \"2026-11-21T09:30:00.000Z\",\n      \"status\": \"pending\",\n      \"detail\": \"\"\n    },\n    {\n      \"id\": \"pending\",\n      \"title\": \"Some records are missing\",\n      \"at\": \"2026-11-27T08:30:00.000Z\",\n      \"status\": \"pending\",\n      \"detail\": \"DMARC is still propagating.\"\n    }\n  ],\n  \"createdAt\": \"2026-11-21T09:30:00.000Z\"\n}"
@@ -3655,7 +4215,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "contact_property",
             "image",
             "server",
-            "statistics"
+            "statistics",
+            "attachment"
           ]
         },
         {
@@ -3678,6 +4239,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.domains.remove('dom_02')",
         "python": "opensend.domains.remove(\"dom_02\")",
         "ruby": "opensend.domains.remove(\"dom_02\")",
+        "go": "result, err := client.Domains.Remove(ctx, \"dom_02\")",
         "cli": "opensend domains remove dom_02 --yes",
         "mcp": "{\n  \"name\": \"domains_remove\",\n  \"arguments\": {\n    \"id\": \"dom_02\"\n  }\n}",
         "response": "{\n  \"object\": \"domain\",\n  \"id\": \"dom_02\",\n  \"deleted\": true\n}"
@@ -4533,6 +5095,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.templates.create({\n  name: 'order-confirmation',\n  subject: 'Your order is on its way',\n  html: '<p>Total: {{PRICE}}</p>',\n})",
         "python": "opensend.templates.create({\n    \"name\": \"order-confirmation\",\n    \"subject\": \"Your order is on its way\",\n    \"html\": \"<p>Total: {{PRICE}}</p>\",\n})",
         "ruby": "opensend.templates.create(\n  name: \"order-confirmation\",\n  subject: \"Your order is on its way\",\n  html: \"<p>Total: {{PRICE}}</p>\",\n)",
+        "go": "result, err := client.Templates.Create(ctx, &opensend.TemplatesCreateInput{\n\tName:    \"order-confirmation\",\n\tSubject: opensend.String(\"Your order is on its way\"),\n\tHTML:    opensend.String(\"<p>Total: {{PRICE}}</p>\"),\n})",
         "cli": "opensend templates create \\\n  --name order-confirmation \\\n  --subject 'Your order is on its way' \\\n  --html '<p>Total: {{PRICE}}</p>'",
         "mcp": "{\n  \"name\": \"templates_create\",\n  \"arguments\": {\n    \"name\": \"order-confirmation\",\n    \"subject\": \"Your order is on its way\",\n    \"html\": \"<p>Total: {{PRICE}}</p>\"\n  }\n}",
         "response": "{\n  \"object\": \"template\",\n  \"id\": \"tmpl_07\",\n  \"name\": \"order-confirmation\",\n  \"alias\": \"order-confirmation\",\n  \"status\": \"draft\",\n  \"subject\": \"Your order is on its way\",\n  \"html\": \"<p>Total: {{PRICE}}</p>\",\n  \"text\": null,\n  \"from\": \"\",\n  \"replyTo\": \"\",\n  \"defaults\": {},\n  \"design\": null,\n  \"layout\": \"start\",\n  \"variables\": [\n    \"PRICE\"\n  ],\n  \"version\": 0,\n  \"publishedAt\": null,\n  \"changed\": false,\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -5001,6 +5564,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.templates.get('tmpl_06')",
         "python": "opensend.templates.get(\"tmpl_06\")",
         "ruby": "opensend.templates.get(\"tmpl_06\")",
+        "go": "result, err := client.Templates.Get(ctx, \"tmpl_06\")",
         "cli": "opensend templates get tmpl_06",
         "mcp": "{\n  \"name\": \"templates_get\",\n  \"arguments\": {\n    \"id\": \"tmpl_06\"\n  }\n}",
         "response": "{\n  \"object\": \"template\",\n  \"id\": \"tmpl_06\",\n  \"name\": \"Welcome email\",\n  \"alias\": \"welcome-email\",\n  \"status\": \"published\",\n  \"subject\": \"Welcome to Acme\",\n  \"html\": \"<h1>Welcome, {{NAME}}</h1><p>Here is how to get started.</p>\",\n  \"text\": null,\n  \"from\": \"\",\n  \"replyTo\": \"\",\n  \"defaults\": {},\n  \"design\": null,\n  \"layout\": \"start\",\n  \"variables\": [\n    \"NAME\"\n  ],\n  \"version\": 1,\n  \"publishedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"changed\": false,\n  \"updatedAt\": \"2026-11-27T07:30:00.000Z\",\n  \"createdAt\": \"2026-11-27T07:30:00.000Z\"\n}"
@@ -5539,6 +6103,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.templates.list({\n  status: 'draft',\n})",
         "python": "opensend.templates.list({\n    \"status\": \"draft\",\n})",
         "ruby": "opensend.templates.list(status: \"draft\")",
+        "go": "result, err := client.Templates.List(ctx, &opensend.TemplatesListInput{\n\tStatus: opensend.String(\"draft\"),\n})",
         "cli": "opensend templates list --status draft",
         "mcp": "{\n  \"name\": \"templates_list\",\n  \"arguments\": {\n    \"status\": \"draft\"\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"template\",\n      \"id\": \"tmpl_02\",\n      \"name\": \"Weekly digest\",\n      \"alias\": \"weekly-digest\",\n      \"status\": \"draft\",\n      \"subject\": \"Your week at a glance\",\n      \"html\": \"<p>{{SUMMARY}}</p>\",\n      \"text\": null,\n      \"from\": \"\",\n      \"replyTo\": \"\",\n      \"defaults\": {},\n      \"design\": null,\n      \"layout\": \"split\",\n      \"variables\": [\n        \"SUMMARY\"\n      ],\n      \"version\": 0,\n      \"publishedAt\": null,\n      \"changed\": false,\n      \"updatedAt\": \"2026-11-05T09:30:00.000Z\",\n      \"createdAt\": \"2026-11-05T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"template\",\n      \"id\": \"tmpl_01\",\n      \"name\": \"Trial ending\",\n      \"alias\": \"trial-ending\",\n      \"status\": \"draft\",\n      \"subject\": \"Your trial ends in {{DAYS}} days\",\n      \"html\": \"<p>Pick a plan to keep sending.</p>\",\n      \"text\": null,\n      \"from\": \"\",\n      \"replyTo\": \"\",\n      \"defaults\": {},\n      \"design\": null,\n      \"layout\": \"start\",\n      \"variables\": [\n        \"DAYS\"\n      ],\n      \"version\": 0,\n      \"publishedAt\": null,\n      \"changed\": false,\n      \"updatedAt\": \"2026-10-29T09:30:00.000Z\",\n      \"createdAt\": \"2026-10-29T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 2,\n  \"hasMore\": false\n}"
@@ -6377,6 +6942,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.templates.update('tmpl_06', {\n  subject: 'Welcome aboard',\n  from: 'Acme <hello@mail.example.com>',\n  defaults: {\n    NAME: 'there',\n  },\n})",
         "python": "opensend.templates.update(\"tmpl_06\", {\n    \"subject\": \"Welcome aboard\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"defaults\": {\n        \"NAME\": \"there\",\n    },\n})",
         "ruby": "opensend.templates.update(\n  \"tmpl_06\",\n  subject: \"Welcome aboard\",\n  from: \"Acme <hello@mail.example.com>\",\n  defaults: {\n    NAME: \"there\",\n  },\n)",
+        "go": "result, err := client.Templates.Update(ctx, \"tmpl_06\", &opensend.TemplatesUpdateInput{\n\tSubject: opensend.String(\"Welcome aboard\"),\n\tFrom:    opensend.String(\"Acme <hello@mail.example.com>\"),\n\tDefaults: map[string]string{\n\t\t\"NAME\": \"there\",\n\t},\n})",
         "cli": "opensend templates update tmpl_06 \\\n  --subject 'Welcome aboard' \\\n  --from 'Acme <hello@mail.example.com>' \\\n  --defaults '{\"NAME\":\"there\"}'",
         "mcp": "{\n  \"name\": \"templates_update\",\n  \"arguments\": {\n    \"id\": \"tmpl_06\",\n    \"subject\": \"Welcome aboard\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"defaults\": {\n      \"NAME\": \"there\"\n    }\n  }\n}",
         "response": "{\n  \"object\": \"template\",\n  \"id\": \"tmpl_06\",\n  \"name\": \"Welcome email\",\n  \"alias\": \"welcome-email\",\n  \"status\": \"published\",\n  \"subject\": \"Welcome aboard\",\n  \"html\": \"<h1>Welcome, {{NAME}}</h1><p>Here is how to get started.</p>\",\n  \"text\": null,\n  \"from\": \"Acme <hello@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"defaults\": {\n    \"NAME\": \"there\"\n  },\n  \"design\": null,\n  \"layout\": \"start\",\n  \"variables\": [\n    \"NAME\"\n  ],\n  \"version\": 1,\n  \"publishedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"changed\": true,\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"createdAt\": \"2026-11-27T07:30:00.000Z\"\n}"
@@ -7347,6 +7913,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.templates.edit('tmpl_02', {\n  operations: [\n    {\n      op: 'update',\n      id: 'headline',\n      set: {\n        text: 'Your week in review',\n      },\n      style: {\n        color: '#111111',\n      },\n    },\n  ],\n})",
         "python": "opensend.templates.edit(\"tmpl_02\", {\n    \"operations\": [\n        {\n            \"op\": \"update\",\n            \"id\": \"headline\",\n            \"set\": {\n                \"text\": \"Your week in review\",\n            },\n            \"style\": {\n                \"color\": \"#111111\",\n            },\n        },\n    ],\n})",
         "ruby": "opensend.templates.edit(\n  \"tmpl_02\",\n  operations: [\n    {\n      op: \"update\",\n      id: \"headline\",\n      set: {\n        text: \"Your week in review\",\n      },\n      style: {\n        color: \"#111111\",\n      },\n    },\n  ],\n)",
+        "go": "result, err := client.Templates.Edit(ctx, \"tmpl_02\", &opensend.TemplatesEditInput{\n\tOperations: []opensend.TemplatesEditInputOperations{\n\t\t{\n\t\t\tOp: \"update\",\n\t\t\tID: opensend.String(\"headline\"),\n\t\t\tSet: &opensend.TemplatesEditInputOperationsSet{\n\t\t\t\tText: opensend.NewNullable(\"Your week in review\"),\n\t\t\t},\n\t\t\tStyle: map[string]any{\n\t\t\t\t\"color\": \"#111111\",\n\t\t\t},\n\t\t},\n\t},\n})",
         "cli": "opensend templates edit tmpl_02 \\\n  --operations '[{\"op\":\"update\",\"id\":\"headline\",\"set\":{\"text\":\"Your week in review\"},\"style\":{\"color\":\"#111111\"}}]'",
         "mcp": "{\n  \"name\": \"templates_edit\",\n  \"arguments\": {\n    \"id\": \"tmpl_02\",\n    \"operations\": [\n      {\n        \"op\": \"update\",\n        \"id\": \"headline\",\n        \"set\": {\n          \"text\": \"Your week in review\"\n        },\n        \"style\": {\n          \"color\": \"#111111\"\n        }\n      }\n    ]\n  }\n}",
         "response": "{\n  \"object\": \"template\",\n  \"id\": \"tmpl_02\",\n  \"name\": \"Weekly digest\",\n  \"alias\": \"weekly-digest\",\n  \"status\": \"draft\",\n  \"subject\": \"Your week at a glance\",\n  \"html\": \"<!DOCTYPE html PUBLIC \\\"-//W3C//DTD XHTML 1.0 Transitional//EN\\\" \\\"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\\\"><html dir=\\\"ltr\\\" lang=\\\"en\\\"><head><meta content=\\\"text/html; charset=UTF-8\\\" http-equiv=\\\"Content-Type\\\"/><meta name=\\\"x-apple-disable-message-reformatting\\\"/></head><body><h1 style=\\\"color:#111111\\\">Your week in review</h1><p style=\\\"font-size:14px;line-height:24px;margin-top:16px;margin-bottom:16px\\\">{{SUMMARY}}</p></body></html>\",\n  \"text\": \"Your week in review\\n\\n{{SUMMARY}}\",\n  \"from\": \"\",\n  \"replyTo\": \"\",\n  \"defaults\": {},\n  \"design\": {\n    \"body\": [\n      {\n        \"kind\": \"Heading\",\n        \"id\": \"headline\",\n        \"style\": {\n          \"color\": \"#111111\"\n        },\n        \"text\": \"Your week in review\"\n      },\n      {\n        \"kind\": \"Text\",\n        \"id\": \"summary\",\n        \"text\": \"{{SUMMARY}}\"\n      }\n    ]\n  },\n  \"layout\": \"split\",\n  \"variables\": [\n    \"SUMMARY\"\n  ],\n  \"version\": 0,\n  \"publishedAt\": null,\n  \"changed\": false,\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"createdAt\": \"2026-11-05T09:30:00.000Z\"\n}"
@@ -7815,6 +8382,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.templates.publish('tmpl_02')",
         "python": "opensend.templates.publish(\"tmpl_02\")",
         "ruby": "opensend.templates.publish(\"tmpl_02\")",
+        "go": "result, err := client.Templates.Publish(ctx, \"tmpl_02\")",
         "cli": "opensend templates publish tmpl_02",
         "mcp": "{\n  \"name\": \"templates_publish\",\n  \"arguments\": {\n    \"id\": \"tmpl_02\"\n  }\n}",
         "response": "{\n  \"object\": \"template\",\n  \"id\": \"tmpl_02\",\n  \"name\": \"Weekly digest\",\n  \"alias\": \"weekly-digest\",\n  \"status\": \"published\",\n  \"subject\": \"Your week at a glance\",\n  \"html\": \"<p>{{SUMMARY}}</p>\",\n  \"text\": null,\n  \"from\": \"\",\n  \"replyTo\": \"\",\n  \"defaults\": {},\n  \"design\": null,\n  \"layout\": \"split\",\n  \"variables\": [\n    \"SUMMARY\"\n  ],\n  \"version\": 1,\n  \"publishedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"changed\": false,\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"createdAt\": \"2026-11-05T09:30:00.000Z\"\n}"
@@ -8120,6 +8688,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.templates.test('tmpl_06', {\n  to: 'you@example.com',\n  from: 'Acme <hello@mail.example.com>',\n  variables: {\n    NAME: 'Ada',\n  },\n})",
         "python": "opensend.templates.test(\"tmpl_06\", {\n    \"to\": \"you@example.com\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"variables\": {\n        \"NAME\": \"Ada\",\n    },\n})",
         "ruby": "opensend.templates.test(\n  \"tmpl_06\",\n  to: \"you@example.com\",\n  from: \"Acme <hello@mail.example.com>\",\n  variables: {\n    NAME: \"Ada\",\n  },\n)",
+        "go": "result, err := client.Templates.Test(ctx, \"tmpl_06\", &opensend.TemplatesTestInput{\n\tTo:   \"you@example.com\",\n\tFrom: opensend.String(\"Acme <hello@mail.example.com>\"),\n\tVariables: map[string]string{\n\t\t\"NAME\": \"Ada\",\n\t},\n})",
         "cli": "opensend templates test tmpl_06 \\\n  --to you@example.com \\\n  --from 'Acme <hello@mail.example.com>' \\\n  --variables '{\"NAME\":\"Ada\"}'",
         "mcp": "{\n  \"name\": \"templates_test\",\n  \"arguments\": {\n    \"id\": \"tmpl_06\",\n    \"to\": \"you@example.com\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"variables\": {\n      \"NAME\": \"Ada\"\n    }\n  }\n}",
         "response": "{\n  \"object\": \"email\",\n  \"id\": \"em_10\",\n  \"from\": \"Acme <hello@mail.example.com>\",\n  \"to\": [\n    \"you@example.com\"\n  ],\n  \"subject\": \"[Test] Welcome to Acme\",\n  \"status\": \"queued\",\n  \"mode\": \"live\",\n  \"domain\": \"mail.example.com\",\n  \"cc\": [],\n  \"bcc\": [],\n  \"replyTo\": null,\n  \"topicId\": null,\n  \"scheduledAt\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"html\": \"<h1>Welcome, Ada</h1><p>Here is how to get started.</p>\",\n  \"text\": null,\n  \"headers\": {},\n  \"tags\": {},\n  \"attachments\": [],\n  \"templateId\": null,\n  \"automation\": null,\n  \"events\": [\n    {\n      \"type\": \"queued\",\n      \"at\": \"2026-11-27T09:30:00.000Z\",\n      \"detail\": \"Accepted by the API and queued.\"\n    }\n  ]\n}"
@@ -8484,6 +9053,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.templates.render({\n  design: {\n    fonts: [\n      {\n        family: 'Inter',\n        fallback: 'Helvetica, Arial, sans-serif',\n        url: 'https://cdn.example.com/fonts/inter.woff2',\n        format: 'woff2',\n      },\n    ],\n    body: [\n      {\n        kind: 'Heading',\n        text: 'Welcome, {{NAME}}',\n        style: {\n          fontFamily: 'Inter',\n        },\n      },\n      {\n        kind: 'Text',\n        text: 'Your plan is {{PLAN}}.',\n      },\n      {\n        kind: 'Button',\n        text: 'Open your account',\n        href: '{{URL}}',\n      },\n    ],\n  },\n  variables: {\n    NAME: 'Ada',\n  },\n})",
         "python": "opensend.templates.render({\n    \"design\": {\n        \"fonts\": [\n            {\n                \"family\": \"Inter\",\n                \"fallback\": \"Helvetica, Arial, sans-serif\",\n                \"url\": \"https://cdn.example.com/fonts/inter.woff2\",\n                \"format\": \"woff2\",\n            },\n        ],\n        \"body\": [\n            {\n                \"kind\": \"Heading\",\n                \"text\": \"Welcome, {{NAME}}\",\n                \"style\": {\n                    \"fontFamily\": \"Inter\",\n                },\n            },\n            {\n                \"kind\": \"Text\",\n                \"text\": \"Your plan is {{PLAN}}.\",\n            },\n            {\n                \"kind\": \"Button\",\n                \"text\": \"Open your account\",\n                \"href\": \"{{URL}}\",\n            },\n        ],\n    },\n    \"variables\": {\n        \"NAME\": \"Ada\",\n    },\n})",
         "ruby": "opensend.templates.render(\n  design: {\n    fonts: [\n      {\n        family: \"Inter\",\n        fallback: \"Helvetica, Arial, sans-serif\",\n        url: \"https://cdn.example.com/fonts/inter.woff2\",\n        format: \"woff2\",\n      },\n    ],\n    body: [\n      {\n        kind: \"Heading\",\n        text: \"Welcome, {{NAME}}\",\n        style: {\n          fontFamily: \"Inter\",\n        },\n      },\n      {\n        kind: \"Text\",\n        text: \"Your plan is {{PLAN}}.\",\n      },\n      {\n        kind: \"Button\",\n        text: \"Open your account\",\n        href: \"{{URL}}\",\n      },\n    ],\n  },\n  variables: {\n    NAME: \"Ada\",\n  },\n)",
+        "go": "result, err := client.Templates.Render(ctx, &opensend.TemplatesRenderInput{\n\tDesign: opensend.TemplatesRenderInputDesign{\n\t\tFonts: []opensend.TemplatesRenderInputDesignFonts{\n\t\t\t{\n\t\t\t\tFamily:   \"Inter\",\n\t\t\t\tFallback: \"Helvetica, Arial, sans-serif\",\n\t\t\t\tURL:      \"https://cdn.example.com/fonts/inter.woff2\",\n\t\t\t\tFormat:   \"woff2\",\n\t\t\t},\n\t\t},\n\t\tBody: []opensend.TemplatesRenderInputDesignBody{\n\t\t\t{\n\t\t\t\tKind: \"Heading\",\n\t\t\t\tText: opensend.String(\"Welcome, {{NAME}}\"),\n\t\t\t\tStyle: map[string]any{\n\t\t\t\t\t\"fontFamily\": \"Inter\",\n\t\t\t\t},\n\t\t\t},\n\t\t\t{\n\t\t\t\tKind: \"Text\",\n\t\t\t\tText: opensend.String(\"Your plan is {{PLAN}}.\"),\n\t\t\t},\n\t\t\t{\n\t\t\t\tKind: \"Button\",\n\t\t\t\tText: opensend.String(\"Open your account\"),\n\t\t\t\tHref: opensend.String(\"{{URL}}\"),\n\t\t\t},\n\t\t},\n\t},\n\tVariables: map[string]string{\n\t\t\"NAME\": \"Ada\",\n\t},\n})",
         "cli": "opensend templates render \\\n  --design '{\"fonts\":[{\"family\":\"Inter\",\"fallback\":\"Helvetica, Arial, sans-serif\",\"url\":\"https://cdn.example.com/fonts/inter.woff2\",\"format\":\"woff2\"}],\"body\":[{\"kind\":\"Heading\",\"text\":\"Welcome, {{NAME}}\",\"style\":{\"fontFamily\":\"Inter\"}},{\"kind\":\"Text\",\"text\":\"Your plan is {{PLAN}}.\"},{\"kind\":\"Button\",\"text\":\"Open your account\",\"href\":\"{{URL}}\"}]}' \\\n  --variables '{\"NAME\":\"Ada\"}'",
         "mcp": "{\n  \"name\": \"templates_render\",\n  \"arguments\": {\n    \"design\": {\n      \"fonts\": [\n        {\n          \"family\": \"Inter\",\n          \"fallback\": \"Helvetica, Arial, sans-serif\",\n          \"url\": \"https://cdn.example.com/fonts/inter.woff2\",\n          \"format\": \"woff2\"\n        }\n      ],\n      \"body\": [\n        {\n          \"kind\": \"Heading\",\n          \"text\": \"Welcome, {{NAME}}\",\n          \"style\": {\n            \"fontFamily\": \"Inter\"\n          }\n        },\n        {\n          \"kind\": \"Text\",\n          \"text\": \"Your plan is {{PLAN}}.\"\n        },\n        {\n          \"kind\": \"Button\",\n          \"text\": \"Open your account\",\n          \"href\": \"{{URL}}\"\n        }\n      ]\n    },\n    \"variables\": {\n      \"NAME\": \"Ada\"\n    }\n  }\n}",
         "response": "{\n  \"html\": \"<!DOCTYPE html PUBLIC \\\"-//W3C//DTD XHTML 1.0 Transitional//EN\\\" \\\"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\\\"><html dir=\\\"ltr\\\" lang=\\\"en\\\"><head><meta content=\\\"text/html; charset=UTF-8\\\" http-equiv=\\\"Content-Type\\\"/><meta name=\\\"x-apple-disable-message-reformatting\\\"/><style>@font-face{font-family:Inter;font-style:normal;font-weight:400;font-display:swap;mso-font-alt:Helvetica;src:url(\\\"https://cdn.example.com/fonts/inter.woff2\\\") format('woff2')}</style></head><body><h1 style=\\\"font-family:Inter, Helvetica, Arial, sans-serif\\\">Welcome, Ada</h1><p style=\\\"font-size:14px;line-height:24px;margin-top:16px;margin-bottom:16px\\\">Your plan is {{PLAN}}.</p><a href=\\\"{{URL}}\\\" style=\\\"line-height:100%;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px;padding:0px 0px 0px 0px\\\" target=\\\"_blank\\\"><span><!--[if mso]><i style=\\\"mso-font-width:0%;mso-text-raise:0\\\" hidden></i><![endif]--></span><span style=\\\"max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px;mso-text-raise:0\\\">Open your account</span><span><!--[if mso]><i style=\\\"mso-font-width:0%\\\" hidden>&#8203;</i><![endif]--></span></a></body></html>\",\n  \"text\": \"Welcome, Ada\\n\\nYour plan is {{PLAN}}.\\n\\nOpen your account {{URL}}\"\n}"
@@ -8960,6 +9530,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.templates.duplicate('tmpl_06')",
         "python": "opensend.templates.duplicate(\"tmpl_06\")",
         "ruby": "opensend.templates.duplicate(\"tmpl_06\")",
+        "go": "result, err := client.Templates.Duplicate(ctx, \"tmpl_06\", nil)",
         "cli": "opensend templates duplicate tmpl_06",
         "mcp": "{\n  \"name\": \"templates_duplicate\",\n  \"arguments\": {\n    \"id\": \"tmpl_06\"\n  }\n}",
         "response": "{\n  \"object\": \"template\",\n  \"id\": \"tmpl_07\",\n  \"name\": \"Welcome email (copy)\",\n  \"alias\": \"welcome-email-copy\",\n  \"status\": \"draft\",\n  \"subject\": \"Welcome to Acme\",\n  \"html\": \"<h1>Welcome, {{NAME}}</h1><p>Here is how to get started.</p>\",\n  \"text\": null,\n  \"from\": \"\",\n  \"replyTo\": \"\",\n  \"defaults\": {},\n  \"design\": null,\n  \"layout\": \"start\",\n  \"variables\": [\n    \"NAME\"\n  ],\n  \"version\": 0,\n  \"publishedAt\": null,\n  \"changed\": false,\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -9081,6 +9652,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.templates.versions('tmpl_06')",
         "python": "opensend.templates.versions(\"tmpl_06\")",
         "ruby": "opensend.templates.versions(\"tmpl_06\")",
+        "go": "result, err := client.Templates.Versions(ctx, \"tmpl_06\", nil)",
         "cli": "opensend templates versions tmpl_06",
         "mcp": "{\n  \"name\": \"templates_versions\",\n  \"arguments\": {\n    \"id\": \"tmpl_06\"\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"template_version\",\n      \"templateId\": \"tmpl_06\",\n      \"version\": 1,\n      \"subject\": \"Welcome to Acme\",\n      \"publishedAt\": \"2026-11-27T09:30:00.000Z\",\n      \"live\": true\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
@@ -9498,6 +10070,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.templates.version('tmpl_06', {\n  version: 1,\n})",
         "python": "opensend.templates.version(\"tmpl_06\", {\n    \"version\": 1,\n})",
         "ruby": "opensend.templates.version(\"tmpl_06\", version: 1)",
+        "go": "result, err := client.Templates.Version(ctx, \"tmpl_06\", &opensend.TemplatesVersionInput{\n\tVersion: 1,\n})",
         "cli": "opensend templates version tmpl_06 1",
         "mcp": "{\n  \"name\": \"templates_version\",\n  \"arguments\": {\n    \"id\": \"tmpl_06\",\n    \"version\": 1\n  }\n}",
         "response": "{\n  \"object\": \"template_version\",\n  \"templateId\": \"tmpl_06\",\n  \"version\": 1,\n  \"subject\": \"Welcome to Acme\",\n  \"publishedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"live\": true,\n  \"html\": \"<h1>Welcome, {{NAME}}</h1><p>Here is how to get started.</p>\",\n  \"text\": null,\n  \"from\": \"\",\n  \"replyTo\": \"\",\n  \"defaults\": {},\n  \"design\": null\n}"
@@ -9973,6 +10546,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.templates.restore('tmpl_06', {\n  version: 1,\n})",
         "python": "opensend.templates.restore(\"tmpl_06\", {\n    \"version\": 1,\n})",
         "ruby": "opensend.templates.restore(\"tmpl_06\", version: 1)",
+        "go": "result, err := client.Templates.Restore(ctx, \"tmpl_06\", &opensend.TemplatesRestoreInput{\n\tVersion: 1,\n})",
         "cli": "opensend templates restore tmpl_06 1",
         "mcp": "{\n  \"name\": \"templates_restore\",\n  \"arguments\": {\n    \"id\": \"tmpl_06\",\n    \"version\": 1\n  }\n}",
         "response": "{\n  \"object\": \"template\",\n  \"id\": \"tmpl_06\",\n  \"name\": \"Welcome email\",\n  \"alias\": \"welcome-email\",\n  \"status\": \"published\",\n  \"subject\": \"Welcome to Acme\",\n  \"html\": \"<h1>Welcome, {{NAME}}</h1><p>Here is how to get started.</p>\",\n  \"text\": null,\n  \"from\": \"\",\n  \"replyTo\": \"\",\n  \"defaults\": {},\n  \"design\": null,\n  \"layout\": \"start\",\n  \"variables\": [\n    \"NAME\"\n  ],\n  \"version\": 1,\n  \"publishedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"changed\": false,\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"createdAt\": \"2026-11-27T07:30:00.000Z\"\n}"
@@ -10046,7 +10620,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "contact_property",
             "image",
             "server",
-            "statistics"
+            "statistics",
+            "attachment"
           ]
         },
         {
@@ -10069,6 +10644,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.templates.remove('tmpl_01')",
         "python": "opensend.templates.remove(\"tmpl_01\")",
         "ruby": "opensend.templates.remove(\"tmpl_01\")",
+        "go": "result, err := client.Templates.Remove(ctx, \"tmpl_01\")",
         "cli": "opensend templates remove tmpl_01 --yes",
         "mcp": "{\n  \"name\": \"templates_remove\",\n  \"arguments\": {\n    \"id\": \"tmpl_01\"\n  }\n}",
         "response": "{\n  \"object\": \"template\",\n  \"id\": \"tmpl_01\",\n  \"deleted\": true\n}"
@@ -10257,6 +10833,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.templates.starters({\n  category: 'marketing',\n})",
         "python": "opensend.templates.starters({\n    \"category\": \"marketing\",\n})",
         "ruby": "opensend.templates.starters(category: \"marketing\")",
+        "go": "result, err := client.Templates.Starters(ctx, &opensend.TemplatesStartersInput{\n\tCategory: opensend.String(\"marketing\"),\n})",
         "cli": "opensend templates starters --category marketing",
         "mcp": "{\n  \"name\": \"templates_starters\",\n  \"arguments\": {\n    \"category\": \"marketing\"\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"template_starter\",\n      \"id\": \"product-announcement\",\n      \"name\": \"Product announcement\",\n      \"description\": \"A changelog release note: cover image, headline and lead, three numbered changes, and a link to the full entry.\",\n      \"category\": \"marketing\",\n      \"subject\": \"{{releaseLabel}}: {{headline}}\",\n      \"styles\": [\n        \"minimal\",\n        \"modern\",\n        \"bold\",\n        \"classic\",\n        \"dark\",\n        \"soft\"\n      ],\n      \"defaultStyle\": \"minimal\"\n    },\n    {\n      \"object\": \"template_starter\",\n      \"id\": \"announcement\",\n      \"name\": \"Announcement\",\n      \"description\": \"A note from the founder: your logo up top, a personal hello, one message and one call to action.\",\n      \"category\": \"marketing\",\n      \"subject\": \"{{headline}}\",\n      \"styles\": [\n        \"minimal\",\n        \"modern\",\n        \"bold\",\n        \"classic\",\n        \"dark\",\n        \"soft\"\n      ],\n      \"defaultStyle\": \"minimal\"\n    },\n    {\n      \"object\": \"template_starter\",\n      \"id\": \"waitlist-invite\",\n      \"name\": \"Waitlist invitation\",\n      \"description\": \"A place has opened up, and it expires on a stated date.\",\n      \"category\": \"marketing\",\n      \"subject\": \"Your {{productName}} invitation is ready\",\n      \"styles\": [\n        \"minimal\",\n        \"modern\",\n        \"bold\",\n        \"classic\",\n        \"dark\",\n        \"soft\"\n      ],\n      \"defaultStyle\": \"minimal\"\n    }\n  ],\n  \"total\": 3,\n  \"hasMore\": false\n}"
@@ -10768,6 +11345,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.templates.starter('verify-code', {\n  style: 'modern',\n})",
         "python": "opensend.templates.starter(\"verify-code\", {\n    \"style\": \"modern\",\n})",
         "ruby": "opensend.templates.starter(\"verify-code\", style: \"modern\")",
+        "go": "result, err := client.Templates.Starter(ctx, \"verify-code\", &opensend.TemplatesStarterInput{\n\tStyle: opensend.String(\"modern\"),\n})",
         "cli": "opensend templates starter verify-code --style modern",
         "mcp": "{\n  \"name\": \"templates_starter\",\n  \"arguments\": {\n    \"id\": \"verify-code\",\n    \"style\": \"modern\"\n  }\n}",
         "response": "{\n  \"object\": \"template_starter\",\n  \"id\": \"verify-code\",\n  \"name\": \"Verification code\",\n  \"description\": \"A one-time code, set large enough to read off a second screen.\",\n  \"category\": \"account\",\n  \"subject\": \"Your {{productName}} verification code\",\n  \"styles\": [\n    \"minimal\",\n    \"modern\",\n    \"bold\",\n    \"classic\",\n    \"dark\",\n    \"soft\"\n  ],\n  \"defaultStyle\": \"minimal\",\n  \"variables\": [\n    {\n      \"name\": \"productName\",\n      \"label\": \"Product name\",\n      \"kind\": \"text\",\n      \"default\": null\n    },\n    {\n      \"name\": \"code\",\n      \"label\": \"The code\",\n      \"kind\": \"text\",\n      \"default\": null\n    },\n    {\n      \"name\": \"expiryMinutes\",\n      \"label\": \"Expires in (minutes)\",\n      \"kind\": \"text\",\n      \"default\": \"10\"\n    },\n    {\n      \"name\": \"footerNote\",\n      \"label\": \"Footer note\",\n      \"kind\": \"text\",\n      \"default\": \"You are receiving this because somebody asked to sign in.\"\n    }\n  ],\n  \"style\": \"modern\",\n  \"design\": {\n    \"preview\": \"Your {{productName}} verification code\",\n    \"style\": {\n      \"backgroundColor\": \"#F2F1ED\",\n      \"padding\": \"40px 12px 48px\",\n      \"color\": \"#3F434A\",\n      \"fontFamily\": \"Inter, Helvetica, Arial, sans-serif\",\n      \"fontSize\": \"15px\",\n      \"lineHeight\": \"24px\"\n    },\n    \"dark\": {\n      \"color\": \"#C4C7CC\",\n      \"backgroundColor\": \"#121210\"\n    },\n    \"body\": [\n      {\n        \"kind\": \"Container\",\n        \"id\": \"card\",\n        \"style\": {\n          \"width\": \"100%\",\n          \"maxWidth\": \"600px\",\n          \"backgroundColor\": \"#FFFFFF\",\n          \"borderCollapse\": \"separate\",\n          \"border\": \"1px solid #E4E2DC\",\n          \"borderRadius\": \"14px\"\n        },\n        \"dark\": {\n          \"backgroundColor\": \"#1C1C1A\",\n          \"borderColor\": \"#2F2E2B\"\n        },\n        \"children\": [\n          {\n            \"kind\": \"Row\",\n            \"id\": \"headline-row\",\n            \"children\": [\n              {\n                \"kind\": \"Column\",\n                \"style\": {\n                  \"padding\": \"20px 32px 0px\",\n                  \"textAlign\": \"left\"\n                },\n                \"align\": \"left\",\n                \"id\": \"headline-col\",\n                \"children\": [\n                  {\n                    \"kind\": \"Heading\",\n                    \"style\": {\n                      \"color\": \"#16181D\",\n                      \"fontFamily\": \"Inter, Helvetica, Arial, sans-serif\",\n                      \"fontSize\": \"26px\",\n                      \"fontWeight\": \"600\",\n                      \"letterSpacing\": \"-0.02em\",\n                      \"lineHeight\": \"32px\",\n                      \"textAlign\": \"left\",\n                      \"margin\": \"0\"\n                    },\n                    \"dark\": {\n                      \"color\": \"#F1F2F4\"\n                    },\n                    \"text\": \"Confirm your email\",\n                    \"as\": \"h1\",\n                    \"id\": \"headline\"\n                  }\n                ]\n              }\n            ]\n          },\n          {\n            \"kind\": \"Row\",\n            \"id\": \"content\",\n            \"children\": [\n              {\n                \"kind\": \"Column\",\n                \"style\": {\n                  \"padding\": \"12px 32px 12px\",\n                  \"textAlign\": \"left\"\n                },\n                \"align\": \"left\",\n                \"id\": \"content-col\",\n                \"children\": [\n                  {\n                    \"kind\": \"Text\",\n                    \"style\": {\n                      \"color\": \"#16181D\",\n                      \"fontFamily\": \"Inter, Helvetica, Arial, sans-serif\",\n                      \"fontSize\": \"17px\",\n                      \"lineHeight\": \"27px\",\n                      \"textAlign\": \"left\",\n                      \"margin\": \"0 0 20px\"\n                    },\n                    \"dark\": {\n                      \"color\": \"#F1F2F4\"\n                    },\n                    \"text\": \"Enter this code to finish signing in to {{productName}}. It expires in {{expiryMinutes}} minutes.\",\n                    \"id\": \"lede\"\n                  },\n                  {\n                    \"kind\": \"Row\",\n                    \"style\": {\n                      \"marginTop\": \"8px\",\n                      \"marginBottom\": \"24px\"\n                    },\n                    \"id\": \"code\",\n                    \"children\": [\n                      {\n                        \"kind\": \"Column\",\n                        \"style\": {\n                          \"backgroundColor\": \"#F6F5F1\",\n                          \"borderRadius\": \"10px\",\n                          \"padding\": \"22px 18px\",\n                          \"textAlign\": \"center\"\n                        },\n                        \"align\": \"center\",\n                        \"dark\": {\n                          \"backgroundColor\": \"#252523\"\n                        },\n                        \"id\": \"code-cell\",\n                        \"children\": [\n                          {\n                            \"kind\": \"Text\",\n                            \"style\": {\n                              \"color\": \"#16181D\",\n                              \"fontFamily\": \"'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace\",\n                              \"fontSize\": \"32px\",\n                              \"fontWeight\": \"600\",\n                              \"letterSpacing\": \"0.32em\",\n                              \"lineHeight\": \"40px\",\n                              \"textAlign\": \"center\",\n                              \"margin\": \"0\"\n                            },\n                            \"dark\": {\n                              \"color\": \"#F1F2F4\"\n                            },\n                            \"text\": \"{{code}}\",\n                            \"id\": \"code-value\"\n                          }\n                        ]\n                      }\n                    ]\n                  },\n                  {\n                    \"kind\": \"Text\",\n                    \"style\": {\n                      \"color\": \"#62656C\",\n                      \"fontFamily\": \"Inter, Helvetica, Arial, sans-serif\",\n                      \"fontSize\": \"13px\",\n                      \"lineHeight\": \"20px\",\n                      \"textAlign\": \"left\",\n                      \"margin\": \"0 0 16px\"\n                    },\n                    \"dark\": {\n                      \"color\": \"#9B9EA5\"\n                    },\n                    \"text\": \"If you did not ask for this, nothing has happened yet and you can ignore this message, because the code is useless on its own.\",\n                    \"id\": \"ignore\"\n                  }\n                ]\n              }\n            ]\n          }\n        ]\n      },\n      {\n        \"kind\": \"Container\",\n        \"id\": \"footer\",\n        \"style\": {\n          \"width\": \"100%\",\n          \"maxWidth\": \"600px\"\n        },\n        \"children\": [\n          {\n            \"kind\": \"Row\",\n            \"id\": \"footer-row\",\n            \"children\": [\n              {\n                \"kind\": \"Column\",\n                \"style\": {\n                  \"padding\": \"24px 32px 0\",\n                  \"textAlign\": \"left\"\n                },\n                \"align\": \"left\",\n                \"id\": \"footer-col\",\n                \"children\": [\n                  {\n                    \"kind\": \"Text\",\n                    \"style\": {\n                      \"color\": \"#62656C\",\n                      \"fontFamily\": \"Inter, Helvetica, Arial, sans-serif\",\n                      \"fontSize\": \"12px\",\n                      \"lineHeight\": \"18px\",\n                      \"textAlign\": \"left\",\n                      \"margin\": \"0\"\n                    },\n                    \"dark\": {\n                      \"color\": \"#9B9EA5\"\n                    },\n                    \"text\": \"{{footerNote}}\",\n                    \"id\": \"footer-note\"\n                  }\n                ]\n              }\n            ]\n          }\n        ]\n      }\n    ]\n  },\n  \"defaults\": {\n    \"expiryMinutes\": \"10\",\n    \"footerNote\": \"You are receiving this because somebody asked to sign in.\"\n  },\n  \"html\": \"<!DOCTYPE html PUBLIC \\\"-//W3C//DTD XHTML 1.0 Transitional//EN\\\" \\\"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\\\"><html dir=\\\"ltr\\\" lang=\\\"en\\\"><head><meta content=\\\"text/html; charset=UTF-8\\\" http-equiv=\\\"Content-Type\\\"/><meta name=\\\"x-apple-disable-message-reformatting\\\"/><meta name=\\\"color-scheme\\\" content=\\\"light dark\\\"/><meta name=\\\"supported-color-schemes\\\" content=\\\"light dark\\\"/><style>@media (prefers-color-scheme: dark){.r-body{background-color:#121210!important}.r-page{color:#C4C7CC!important;background-color:#121210!important}.r-card{background-color:#1C1C1A!important;border-color:#2F2E2B!important}.r-headline{color:#F1F2F4!important}.r-lede{color:#F1F2F4!important}.r-code-cell{background-color:#252523!important}.r-code-value{color:#F1F2F4!important}.r-ignore{color:#9B9EA5!important}.r-footer-note{color:#9B9EA5!important}}</style></head><body class=\\\"r-body\\\" style=\\\"background-color:#F2F1ED\\\"><div style=\\\"display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0\\\" data-skip-in-text=\\\"true\\\">Your {{productName}} verification code<div> ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿</div></div><table align=\\\"center\\\" width=\\\"100%\\\" border=\\\"0\\\" cellPadding=\\\"0\\\" cellSpacing=\\\"0\\\" role=\\\"presentation\\\" class=\\\"r-page\\\" style=\\\"background-color:#F2F1ED;padding:40px 12px 48px;color:#3F434A;font-family:Inter, Helvetica, Arial, sans-serif;font-size:15px;line-height:24px\\\"><tbody><tr><td><table align=\\\"center\\\" width=\\\"100%\\\" class=\\\"r-card\\\" border=\\\"0\\\" cellPadding=\\\"0\\\" cellSpacing=\\\"0\\\" role=\\\"presentation\\\" style=\\\"max-width:600px;width:100%;background-color:#FFFFFF;border-collapse:separate;border:1px solid #E4E2DC;border-radius:14px\\\"><tbody><tr style=\\\"width:100%\\\"><td><table align=\\\"center\\\" width=\\\"100%\\\" border=\\\"0\\\" cellPadding=\\\"0\\\" cellSpacing=\\\"0\\\" role=\\\"presentation\\\"><tbody style=\\\"width:100%\\\"><tr style=\\\"width:100%\\\"><td align=\\\"left\\\" data-id=\\\"__react-email-column\\\" style=\\\"padding:20px 32px 0px;text-align:left\\\"><h1 class=\\\"r-headline\\\" style=\\\"font-family:Inter, Helvetica, Arial, sans-serif;color:#16181D;font-size:26px;font-weight:600;letter-spacing:-0.02em;line-height:32px;text-align:left;margin:0\\\">Confirm your email</h1></td></tr></tbody></table><table align=\\\"center\\\" width=\\\"100%\\\" border=\\\"0\\\" cellPadding=\\\"0\\\" cellSpacing=\\\"0\\\" role=\\\"presentation\\\"><tbody style=\\\"width:100%\\\"><tr style=\\\"width:100%\\\"><td align=\\\"left\\\" data-id=\\\"__react-email-column\\\" style=\\\"padding:12px 32px 12px;text-align:left\\\"><p class=\\\"r-lede\\\" style=\\\"font-size:17px;line-height:27px;font-family:Inter, Helvetica, Arial, sans-serif;color:#16181D;text-align:left;margin:0 0 20px;margin-top:0;margin-right:0;margin-bottom:20px;margin-left:0\\\">Enter this code to finish signing in to {{productName}}. It expires in 10 minutes.</p><table align=\\\"center\\\" width=\\\"100%\\\" border=\\\"0\\\" cellPadding=\\\"0\\\" cellSpacing=\\\"0\\\" role=\\\"presentation\\\" style=\\\"margin-top:8px;margin-bottom:24px\\\"><tbody style=\\\"width:100%\\\"><tr style=\\\"width:100%\\\"><td align=\\\"center\\\" class=\\\"r-code-cell\\\" data-id=\\\"__react-email-column\\\" style=\\\"background-color:#F6F5F1;border-radius:10px;padding:22px 18px;text-align:center\\\"><p class=\\\"r-code-value\\\" style=\\\"font-size:32px;line-height:40px;font-family:&#x27;SFMono-Regular&#x27;, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace;color:#16181D;font-weight:600;letter-spacing:0.32em;text-align:center;margin:0;margin-top:0;margin-bottom:0;margin-left:0;margin-right:0\\\">{{code}}</p></td></tr></tbody></table><p class=\\\"r-ignore\\\" style=\\\"font-size:13px;line-height:20px;font-family:Inter, Helvetica, Arial, sans-serif;color:#62656C;text-align:left;margin:0 0 16px;margin-top:0;margin-right:0;margin-bottom:16px;margin-left:0\\\">If you did not ask for this, nothing has happened yet and you can ignore this message, because the code is useless on its own.</p></td></tr></tbody></table></td></tr></tbody></table><table align=\\\"center\\\" width=\\\"100%\\\" border=\\\"0\\\" cellPadding=\\\"0\\\" cellSpacing=\\\"0\\\" role=\\\"presentation\\\" style=\\\"max-width:600px;width:100%\\\"><tbody><tr style=\\\"width:100%\\\"><td><table align=\\\"center\\\" width=\\\"100%\\\" border=\\\"0\\\" cellPadding=\\\"0\\\" cellSpacing=\\\"0\\\" role=\\\"presentation\\\"><tbody style=\\\"width:100%\\\"><tr style=\\\"width:100%\\\"><td align=\\\"left\\\" data-id=\\\"__react-email-column\\\" style=\\\"padding:24px 32px 0;text-align:left\\\"><p class=\\\"r-footer-note\\\" style=\\\"font-size:12px;line-height:18px;font-family:Inter, Helvetica, Arial, sans-serif;color:#62656C;text-align:left;margin:0;margin-top:0;margin-bottom:0;margin-left:0;margin-right:0\\\">You are receiving this because somebody asked to sign in.</p></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table></body></html>\",\n  \"text\": \"Confirm your email\\n\\nEnter this code to finish signing in to {{productName}}. It expires in 10 minutes.\\n\\n{{code}}\\n\\nIf you did not ask for this, nothing has happened yet and you can ignore this message, because the code is useless on its own.\\n\\nYou are receiving this because somebody asked to sign in.\"\n}"
@@ -10788,7 +11366,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "images",
-      "description": "Copies the image at an address and answers with where the copy is served. Emails then link the copy in place of that address. The same address twice answers with the copy that is there, and an image that failed is tried again.",
+      "description": "Copies the image at an address and answers with where the copy is served. Emails then link the copy in place of that address. The same address twice answers with the copy that is there, and an image that failed is tried again. A copy counts toward the storage of the plan: when that is full, no copy is made, the image fails with that reason and emails link it where it is.",
       "input": [
         {
           "path": "url",
@@ -10898,6 +11476,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.images.add({\n  url: 'https://cdn.example.com/logo.png',\n})",
         "python": "opensend.images.add({\n    \"url\": \"https://cdn.example.com/logo.png\",\n})",
         "ruby": "opensend.images.add(url: \"https://cdn.example.com/logo.png\")",
+        "go": "result, err := client.Images.Add(ctx, &opensend.ImagesAddInput{\n\tURL: \"https://cdn.example.com/logo.png\",\n})",
         "cli": "opensend images add --url https://cdn.example.com/logo.png",
         "mcp": "{\n  \"name\": \"images_add\",\n  \"arguments\": {\n    \"url\": \"https://cdn.example.com/logo.png\"\n  }\n}",
         "response": "{\n  \"object\": \"image\",\n  \"id\": \"img_366370f5fd51b418111aa30a\",\n  \"url\": \"https://api.opensend.sh/v1/files/img_366370f5fd51b418111aa30a.png\",\n  \"source\": \"https://cdn.example.com/logo.png\",\n  \"origin\": \"address\",\n  \"status\": \"ready\",\n  \"type\": \"image/png\",\n  \"size\": 70,\n  \"reason\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -10916,7 +11495,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "images",
-      "description": "Stores an image file and answers with the address it is served at, which is the address to write in an email. It takes a PNG, JPEG, GIF or WebP file of 5 MB at most, sent as Base64, and reads the kind from the file itself. The same file twice answers with the image that is there.",
+      "description": "Stores an image file and answers with the address it is served at, which is the address to write in an email. It takes a PNG, JPEG, GIF or WebP file of 5 MB at most, sent as Base64, and reads the kind from the file itself. The same file twice answers with the image that is there. It counts toward the storage of the plan, and is refused with `storage_full` when the file does not fit.",
       "input": [
         {
           "path": "name",
@@ -11033,6 +11612,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.images.upload({\n  name: 'logo.png',\n  content: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',\n})",
         "python": "opensend.images.upload({\n    \"name\": \"logo.png\",\n    \"content\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\",\n})",
         "ruby": "opensend.images.upload(\n  name: \"logo.png\",\n  content: \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\",\n)",
+        "go": "result, err := client.Images.Upload(ctx, &opensend.ImagesUploadInput{\n\tName:    \"logo.png\",\n\tContent: \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\",\n})",
         "cli": "opensend images upload \\\n  --name logo.png \\\n  --content iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
         "mcp": "{\n  \"name\": \"images_upload\",\n  \"arguments\": {\n    \"name\": \"logo.png\",\n    \"content\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\"\n  }\n}",
         "response": "{\n  \"object\": \"image\",\n  \"id\": \"img_261f571bfbf7fc13ed2a7294\",\n  \"url\": \"https://api.opensend.sh/v1/files/img_261f571bfbf7fc13ed2a7294.png\",\n  \"source\": \"logo.png\",\n  \"origin\": \"upload\",\n  \"status\": \"ready\",\n  \"type\": \"image/png\",\n  \"size\": 70,\n  \"reason\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -11232,6 +11812,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.images.list({\n  status: 'ready',\n})",
         "python": "opensend.images.list({\n    \"status\": \"ready\",\n})",
         "ruby": "opensend.images.list(status: \"ready\")",
+        "go": "result, err := client.Images.List(ctx, &opensend.ImagesListInput{\n\tStatus: opensend.String(\"ready\"),\n})",
         "cli": "opensend images list --status ready",
         "mcp": "{\n  \"name\": \"images_list\",\n  \"arguments\": {\n    \"status\": \"ready\"\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"image\",\n      \"id\": \"img_366370f5fd51b418111aa30a\",\n      \"url\": \"https://api.opensend.sh/v1/files/img_366370f5fd51b418111aa30a.png\",\n      \"source\": \"https://cdn.example.com/logo.png\",\n      \"origin\": \"address\",\n      \"status\": \"ready\",\n      \"type\": \"image/png\",\n      \"size\": 70,\n      \"reason\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n      \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
@@ -11360,6 +11941,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.images.get('img_366370f5fd51b418111aa30a')",
         "python": "opensend.images.get(\"img_366370f5fd51b418111aa30a\")",
         "ruby": "opensend.images.get(\"img_366370f5fd51b418111aa30a\")",
+        "go": "result, err := client.Images.Get(ctx, \"img_366370f5fd51b418111aa30a\")",
         "cli": "opensend images get img_366370f5fd51b418111aa30a",
         "mcp": "{\n  \"name\": \"images_get\",\n  \"arguments\": {\n    \"id\": \"img_366370f5fd51b418111aa30a\"\n  }\n}",
         "response": "{\n  \"object\": \"image\",\n  \"id\": \"img_366370f5fd51b418111aa30a\",\n  \"url\": \"https://api.opensend.sh/v1/files/img_366370f5fd51b418111aa30a.png\",\n  \"source\": \"https://cdn.example.com/logo.png\",\n  \"origin\": \"address\",\n  \"status\": \"ready\",\n  \"type\": \"image/png\",\n  \"size\": 70,\n  \"reason\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -11378,7 +11960,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "images",
-      "description": "Deletes the stored file and forgets the image. Emails that were already sent stop showing it, because they link that file. A copied image that a template or a broadcast still uses is copied again the next time that one is saved. An uploaded image has no address to copy it from: it comes back, at the same address, when the same file is uploaded again.",
+      "description": "Deletes the stored file, frees the storage it took and forgets the image. Emails that were already sent stop showing it, because they link that file. A copied image that a template or a broadcast still uses is copied again the next time that one is saved. An uploaded image has no address to copy it from: it comes back, at the same address, when the same file is uploaded again.",
       "input": [
         {
           "path": "id",
@@ -11433,7 +12015,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "contact_property",
             "image",
             "server",
-            "statistics"
+            "statistics",
+            "attachment"
           ]
         },
         {
@@ -11456,6 +12039,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.images.remove('img_366370f5fd51b418111aa30a')",
         "python": "opensend.images.remove(\"img_366370f5fd51b418111aa30a\")",
         "ruby": "opensend.images.remove(\"img_366370f5fd51b418111aa30a\")",
+        "go": "result, err := client.Images.Remove(ctx, \"img_366370f5fd51b418111aa30a\")",
         "cli": "opensend images remove img_366370f5fd51b418111aa30a --yes",
         "mcp": "{\n  \"name\": \"images_remove\",\n  \"arguments\": {\n    \"id\": \"img_366370f5fd51b418111aa30a\"\n  }\n}",
         "response": "{\n  \"object\": \"image\",\n  \"id\": \"img_366370f5fd51b418111aa30a\",\n  \"deleted\": true\n}"
@@ -12309,6 +12893,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.broadcasts.create({\n  name: 'December product update',\n  audienceId: 'aud_01',\n  subject: 'What is new',\n})",
         "python": "opensend.broadcasts.create({\n    \"name\": \"December product update\",\n    \"audienceId\": \"aud_01\",\n    \"subject\": \"What is new\",\n})",
         "ruby": "opensend.broadcasts.create(\n  name: \"December product update\",\n  audienceId: \"aud_01\",\n  subject: \"What is new\",\n)",
+        "go": "result, err := client.Broadcasts.Create(ctx, &opensend.BroadcastsCreateInput{\n\tName:       \"December product update\",\n\tAudienceID: \"aud_01\",\n\tSubject:    opensend.String(\"What is new\"),\n})",
         "cli": "opensend broadcasts create \\\n  --name 'December product update' \\\n  --audience-id aud_01 \\\n  --subject 'What is new'",
         "mcp": "{\n  \"name\": \"broadcasts_create\",\n  \"arguments\": {\n    \"name\": \"December product update\",\n    \"audienceId\": \"aud_01\",\n    \"subject\": \"What is new\"\n  }\n}",
         "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_07\",\n  \"name\": \"December product update\",\n  \"subject\": \"What is new\",\n  \"audienceId\": \"aud_01\",\n  \"audienceName\": \"Newsletter\",\n  \"topicId\": null,\n  \"status\": \"draft\",\n  \"scheduledAt\": null,\n  \"sentAt\": null,\n  \"recipients\": 12105,\n  \"delivered\": 0,\n  \"failed\": 0,\n  \"from\": \"\",\n  \"replyTo\": \"\",\n  \"html\": null,\n  \"text\": null,\n  \"design\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -13145,6 +13730,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.broadcasts.update('bc_05', {\n  subject: 'What is new in December',\n})",
         "python": "opensend.broadcasts.update(\"bc_05\", {\n    \"subject\": \"What is new in December\",\n})",
         "ruby": "opensend.broadcasts.update(\"bc_05\", subject: \"What is new in December\")",
+        "go": "result, err := client.Broadcasts.Update(ctx, \"bc_05\", &opensend.BroadcastsUpdateInput{\n\tSubject: opensend.String(\"What is new in December\"),\n})",
         "cli": "opensend broadcasts update bc_05 --subject 'What is new in December'",
         "mcp": "{\n  \"name\": \"broadcasts_update\",\n  \"arguments\": {\n    \"id\": \"bc_05\",\n    \"subject\": \"What is new in December\"\n  }\n}",
         "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_05\",\n  \"name\": \"Holiday support hours\",\n  \"subject\": \"What is new in December\",\n  \"audienceId\": \"aud_02\",\n  \"audienceName\": \"Product updates\",\n  \"topicId\": null,\n  \"status\": \"draft\",\n  \"scheduledAt\": null,\n  \"sentAt\": null,\n  \"recipients\": 3845,\n  \"delivered\": 0,\n  \"failed\": 0,\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"html\": null,\n  \"text\": \"Hello {{first_name}}, here is what is new.\",\n  \"design\": null,\n  \"createdAt\": \"2026-11-26T09:30:00.000Z\"\n}"
@@ -13617,6 +14203,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.broadcasts.send('bc_05')",
         "python": "opensend.broadcasts.send(\"bc_05\")",
         "ruby": "opensend.broadcasts.send(\"bc_05\")",
+        "go": "result, err := client.Broadcasts.Send(ctx, \"bc_05\", nil)",
         "cli": "opensend broadcasts send bc_05",
         "mcp": "{\n  \"name\": \"broadcasts_send\",\n  \"arguments\": {\n    \"id\": \"bc_05\"\n  }\n}",
         "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_05\",\n  \"name\": \"Holiday support hours\",\n  \"subject\": \"Our support hours over the holidays\",\n  \"audienceId\": \"aud_02\",\n  \"audienceName\": \"Product updates\",\n  \"topicId\": null,\n  \"status\": \"sent\",\n  \"scheduledAt\": \"2026-11-27T09:30:00.000Z\",\n  \"sentAt\": \"2026-11-27T09:30:00.000Z\",\n  \"recipients\": 3845,\n  \"delivered\": 0,\n  \"failed\": 0,\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"html\": null,\n  \"text\": \"Hello {{first_name}}, here is what is new.\",\n  \"design\": null,\n  \"createdAt\": \"2026-11-26T09:30:00.000Z\"\n}"
@@ -13907,6 +14494,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.broadcasts.test('bc_05', {\n  to: 'you@example.com',\n})",
         "python": "opensend.broadcasts.test(\"bc_05\", {\n    \"to\": \"you@example.com\",\n})",
         "ruby": "opensend.broadcasts.test(\"bc_05\", to: \"you@example.com\")",
+        "go": "result, err := client.Broadcasts.Test(ctx, \"bc_05\", &opensend.BroadcastsTestInput{\n\tTo: \"you@example.com\",\n})",
         "cli": "opensend broadcasts test bc_05 --to you@example.com",
         "mcp": "{\n  \"name\": \"broadcasts_test\",\n  \"arguments\": {\n    \"id\": \"bc_05\",\n    \"to\": \"you@example.com\"\n  }\n}",
         "response": "{\n  \"object\": \"email\",\n  \"id\": \"em_10\",\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"to\": [\n    \"you@example.com\"\n  ],\n  \"subject\": \"[Test] Our support hours over the holidays\",\n  \"status\": \"queued\",\n  \"mode\": \"live\",\n  \"domain\": \"mail.example.com\",\n  \"cc\": [],\n  \"bcc\": [],\n  \"replyTo\": null,\n  \"topicId\": null,\n  \"scheduledAt\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"html\": null,\n  \"text\": \"Hello , here is what is new.\",\n  \"headers\": {},\n  \"tags\": {},\n  \"attachments\": [],\n  \"templateId\": null,\n  \"automation\": null,\n  \"events\": [\n    {\n      \"type\": \"queued\",\n      \"at\": \"2026-11-27T09:30:00.000Z\",\n      \"detail\": \"Accepted by the API and queued.\"\n    }\n  ]\n}"
@@ -14380,6 +14968,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.broadcasts.duplicate('bc_04')",
         "python": "opensend.broadcasts.duplicate(\"bc_04\")",
         "ruby": "opensend.broadcasts.duplicate(\"bc_04\")",
+        "go": "result, err := client.Broadcasts.Duplicate(ctx, \"bc_04\", nil)",
         "cli": "opensend broadcasts duplicate bc_04",
         "mcp": "{\n  \"name\": \"broadcasts_duplicate\",\n  \"arguments\": {\n    \"id\": \"bc_04\"\n  }\n}",
         "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_07\",\n  \"name\": \"November product update (copy)\",\n  \"subject\": \"What shipped in November\",\n  \"audienceId\": \"aud_02\",\n  \"audienceName\": \"Product updates\",\n  \"topicId\": null,\n  \"status\": \"draft\",\n  \"scheduledAt\": null,\n  \"sentAt\": null,\n  \"recipients\": 3845,\n  \"delivered\": 0,\n  \"failed\": 0,\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"html\": null,\n  \"text\": \"Hello {{first_name}}, here is what is new.\",\n  \"design\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -14845,6 +15434,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.broadcasts.get('bc_04')",
         "python": "opensend.broadcasts.get(\"bc_04\")",
         "ruby": "opensend.broadcasts.get(\"bc_04\")",
+        "go": "result, err := client.Broadcasts.Get(ctx, \"bc_04\")",
         "cli": "opensend broadcasts get bc_04",
         "mcp": "{\n  \"name\": \"broadcasts_get\",\n  \"arguments\": {\n    \"id\": \"bc_04\"\n  }\n}",
         "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_04\",\n  \"name\": \"November product update\",\n  \"subject\": \"What shipped in November\",\n  \"audienceId\": \"aud_02\",\n  \"audienceName\": \"Product updates\",\n  \"topicId\": null,\n  \"status\": \"sent\",\n  \"scheduledAt\": \"2026-11-25T09:30:00.000Z\",\n  \"sentAt\": \"2026-11-25T09:30:00.000Z\",\n  \"recipients\": 3790,\n  \"delivered\": 3756,\n  \"failed\": 0,\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"html\": null,\n  \"text\": \"Hello {{first_name}}, here is what is new.\",\n  \"design\": null,\n  \"createdAt\": \"2026-11-24T09:30:00.000Z\"\n}"
@@ -15390,6 +15980,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.broadcasts.list({\n  status: 'scheduled',\n})",
         "python": "opensend.broadcasts.list({\n    \"status\": \"scheduled\",\n})",
         "ruby": "opensend.broadcasts.list(status: \"scheduled\")",
+        "go": "result, err := client.Broadcasts.List(ctx, &opensend.BroadcastsListInput{\n\tStatus: opensend.String(\"scheduled\"),\n})",
         "cli": "opensend broadcasts list --status scheduled",
         "mcp": "{\n  \"name\": \"broadcasts_list\",\n  \"arguments\": {\n    \"status\": \"scheduled\"\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"broadcast\",\n      \"id\": \"bc_06\",\n      \"name\": \"Winter sale early access\",\n      \"subject\": \"Early access starts tomorrow\",\n      \"audienceId\": \"aud_01\",\n      \"audienceName\": \"Newsletter\",\n      \"topicId\": null,\n      \"status\": \"scheduled\",\n      \"scheduledAt\": \"2026-11-28T09:30:00.000Z\",\n      \"sentAt\": null,\n      \"recipients\": 12104,\n      \"delivered\": 0,\n      \"failed\": 0,\n      \"from\": \"Acme <news@mail.example.com>\",\n      \"replyTo\": \"\",\n      \"html\": null,\n      \"text\": \"Hello {{first_name}}, here is what is new.\",\n      \"design\": null,\n      \"createdAt\": \"2026-11-27T08:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
@@ -15463,7 +16054,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "contact_property",
             "image",
             "server",
-            "statistics"
+            "statistics",
+            "attachment"
           ]
         },
         {
@@ -15486,6 +16078,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.broadcasts.remove('bc_05')",
         "python": "opensend.broadcasts.remove(\"bc_05\")",
         "ruby": "opensend.broadcasts.remove(\"bc_05\")",
+        "go": "result, err := client.Broadcasts.Remove(ctx, \"bc_05\")",
         "cli": "opensend broadcasts remove bc_05 --yes",
         "mcp": "{\n  \"name\": \"broadcasts_remove\",\n  \"arguments\": {\n    \"id\": \"bc_05\"\n  }\n}",
         "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_05\",\n  \"deleted\": true\n}"
@@ -15573,6 +16166,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.audiences.create({\n  name: 'Beta testers',\n})",
         "python": "opensend.audiences.create({\n    \"name\": \"Beta testers\",\n})",
         "ruby": "opensend.audiences.create(name: \"Beta testers\")",
+        "go": "result, err := client.Audiences.Create(ctx, &opensend.AudiencesCreateInput{\n\tName: \"Beta testers\",\n})",
         "cli": "opensend audiences create --name 'Beta testers'",
         "mcp": "{\n  \"name\": \"audiences_create\",\n  \"arguments\": {\n    \"name\": \"Beta testers\"\n  }\n}",
         "response": "{\n  \"object\": \"audience\",\n  \"id\": \"aud_04\",\n  \"name\": \"Beta testers\",\n  \"contacts\": 0,\n  \"subscribed\": 0,\n  \"unsubscribed\": 0,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -15754,6 +16348,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.audiences.list()",
         "python": "opensend.audiences.list()",
         "ruby": "opensend.audiences.list",
+        "go": "result, err := client.Audiences.List(ctx, nil)",
         "cli": "opensend audiences list",
         "mcp": "{\n  \"name\": \"audiences_list\",\n  \"arguments\": {}\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"audience\",\n      \"id\": \"aud_03\",\n      \"name\": \"Beta testers\",\n      \"contacts\": 248,\n      \"subscribed\": 244,\n      \"unsubscribed\": 4,\n      \"createdAt\": \"2026-11-22T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"audience\",\n      \"id\": \"aud_02\",\n      \"name\": \"Product updates\",\n      \"contacts\": 3912,\n      \"subscribed\": 3845,\n      \"unsubscribed\": 67,\n      \"createdAt\": \"2026-11-04T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"audience\",\n      \"id\": \"aud_01\",\n      \"name\": \"Newsletter\",\n      \"contacts\": 12482,\n      \"subscribed\": 12105,\n      \"unsubscribed\": 377,\n      \"createdAt\": \"2026-08-18T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 3,\n  \"hasMore\": false\n}"
@@ -15839,6 +16434,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.audiences.get('aud_01')",
         "python": "opensend.audiences.get(\"aud_01\")",
         "ruby": "opensend.audiences.get(\"aud_01\")",
+        "go": "result, err := client.Audiences.Get(ctx, \"aud_01\")",
         "cli": "opensend audiences get aud_01",
         "mcp": "{\n  \"name\": \"audiences_get\",\n  \"arguments\": {\n    \"id\": \"aud_01\"\n  }\n}",
         "response": "{\n  \"object\": \"audience\",\n  \"id\": \"aud_01\",\n  \"name\": \"Newsletter\",\n  \"contacts\": 12482,\n  \"subscribed\": 12105,\n  \"unsubscribed\": 377,\n  \"createdAt\": \"2026-08-18T09:30:00.000Z\"\n}"
@@ -15932,6 +16528,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.audiences.update('aud_03', {\n  name: 'Early access',\n})",
         "python": "opensend.audiences.update(\"aud_03\", {\n    \"name\": \"Early access\",\n})",
         "ruby": "opensend.audiences.update(\"aud_03\", name: \"Early access\")",
+        "go": "result, err := client.Audiences.Update(ctx, \"aud_03\", &opensend.AudiencesUpdateInput{\n\tName: \"Early access\",\n})",
         "cli": "opensend audiences update aud_03 --name 'Early access'",
         "mcp": "{\n  \"name\": \"audiences_update\",\n  \"arguments\": {\n    \"id\": \"aud_03\",\n    \"name\": \"Early access\"\n  }\n}",
         "response": "{\n  \"object\": \"audience\",\n  \"id\": \"aud_03\",\n  \"name\": \"Early access\",\n  \"contacts\": 248,\n  \"subscribed\": 244,\n  \"unsubscribed\": 4,\n  \"createdAt\": \"2026-11-22T09:30:00.000Z\"\n}"
@@ -16005,7 +16602,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "contact_property",
             "image",
             "server",
-            "statistics"
+            "statistics",
+            "attachment"
           ]
         },
         {
@@ -16028,6 +16626,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.audiences.remove('aud_03')",
         "python": "opensend.audiences.remove(\"aud_03\")",
         "ruby": "opensend.audiences.remove(\"aud_03\")",
+        "go": "result, err := client.Audiences.Remove(ctx, \"aud_03\")",
         "cli": "opensend audiences remove aud_03 --yes",
         "mcp": "{\n  \"name\": \"audiences_remove\",\n  \"arguments\": {\n    \"id\": \"aud_03\"\n  }\n}",
         "response": "{\n  \"object\": \"audience\",\n  \"id\": \"aud_03\",\n  \"deleted\": true\n}"
@@ -16173,6 +16772,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.audiences.join('aud_02', {\n  contact: 'ada@example.com',\n})",
         "python": "opensend.audiences.join(\"aud_02\", {\n    \"contact\": \"ada@example.com\",\n})",
         "ruby": "opensend.audiences.join(\"aud_02\", contact: \"ada@example.com\")",
+        "go": "result, err := client.Audiences.Join(ctx, \"aud_02\", &opensend.AudiencesJoinInput{\n\tContact: \"ada@example.com\",\n})",
         "cli": "opensend audiences join aud_02 ada@example.com",
         "mcp": "{\n  \"name\": \"audiences_join\",\n  \"arguments\": {\n    \"id\": \"aud_02\",\n    \"contact\": \"ada@example.com\"\n  }\n}",
         "response": "{\n  \"object\": \"contact\",\n  \"id\": \"con_486cf92a1e02a43d335e2ff1\",\n  \"email\": \"ada@example.com\",\n  \"firstName\": \"Ada\",\n  \"lastName\": \"Lovelace\",\n  \"status\": \"subscribed\",\n  \"unsubscribedAt\": null,\n  \"unsubscribeReason\": null,\n  \"properties\": {},\n  \"audienceIds\": [\n    \"aud_01\",\n    \"aud_02\"\n  ],\n  \"topics\": {},\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -16318,6 +16918,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.audiences.leave('aud_01', {\n  contact: 'ada@example.com',\n})",
         "python": "opensend.audiences.leave(\"aud_01\", {\n    \"contact\": \"ada@example.com\",\n})",
         "ruby": "opensend.audiences.leave(\"aud_01\", contact: \"ada@example.com\")",
+        "go": "result, err := client.Audiences.Leave(ctx, \"aud_01\", &opensend.AudiencesLeaveInput{\n\tContact: \"ada@example.com\",\n})",
         "cli": "opensend audiences leave aud_01 ada@example.com",
         "mcp": "{\n  \"name\": \"audiences_leave\",\n  \"arguments\": {\n    \"id\": \"aud_01\",\n    \"contact\": \"ada@example.com\"\n  }\n}",
         "response": "{\n  \"object\": \"contact\",\n  \"id\": \"con_486cf92a1e02a43d335e2ff1\",\n  \"email\": \"ada@example.com\",\n  \"firstName\": \"Ada\",\n  \"lastName\": \"Lovelace\",\n  \"status\": \"subscribed\",\n  \"unsubscribedAt\": null,\n  \"unsubscribeReason\": null,\n  \"properties\": {},\n  \"audienceIds\": [],\n  \"topics\": {},\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -16508,6 +17109,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.contacts.create({\n  email: 'grace@example.com',\n  firstName: 'Grace',\n  audienceIds: ['aud_01'],\n})",
         "python": "opensend.contacts.create({\n    \"email\": \"grace@example.com\",\n    \"firstName\": \"Grace\",\n    \"audienceIds\": [\"aud_01\"],\n})",
         "ruby": "opensend.contacts.create(\n  email: \"grace@example.com\",\n  firstName: \"Grace\",\n  audienceIds: [\"aud_01\"],\n)",
+        "go": "result, err := client.Contacts.Create(ctx, &opensend.ContactsCreateInput{\n\tEmail:       \"grace@example.com\",\n\tFirstName:   opensend.String(\"Grace\"),\n\tAudienceIDs: []string{\"aud_01\"},\n})",
         "cli": "opensend contacts create \\\n  --email grace@example.com \\\n  --first-name Grace \\\n  --audience-ids aud_01",
         "mcp": "{\n  \"name\": \"contacts_create\",\n  \"arguments\": {\n    \"email\": \"grace@example.com\",\n    \"firstName\": \"Grace\",\n    \"audienceIds\": [\n      \"aud_01\"\n    ]\n  }\n}",
         "response": "{\n  \"object\": \"contact\",\n  \"id\": \"con_6cc2709fe651d82aa13ff885\",\n  \"email\": \"grace@example.com\",\n  \"firstName\": \"Grace\",\n  \"lastName\": \"\",\n  \"status\": \"subscribed\",\n  \"unsubscribedAt\": null,\n  \"unsubscribeReason\": null,\n  \"properties\": {},\n  \"audienceIds\": [\n    \"aud_01\"\n  ],\n  \"topics\": {},\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -16723,6 +17325,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.contacts.list({\n  audienceId: 'aud_01',\n  status: 'unsubscribed',\n})",
         "python": "opensend.contacts.list({\n    \"audienceId\": \"aud_01\",\n    \"status\": \"unsubscribed\",\n})",
         "ruby": "opensend.contacts.list(audienceId: \"aud_01\", status: \"unsubscribed\")",
+        "go": "result, err := client.Contacts.List(ctx, &opensend.ContactsListInput{\n\tAudienceID: opensend.String(\"aud_01\"),\n\tStatus:     opensend.String(\"unsubscribed\"),\n})",
         "cli": "opensend contacts list --audience-id aud_01 --status unsubscribed",
         "mcp": "{\n  \"name\": \"contacts_list\",\n  \"arguments\": {\n    \"audienceId\": \"aud_01\",\n    \"status\": \"unsubscribed\"\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"contact\",\n      \"id\": \"con_0123594d7690360bf2986a91\",\n      \"email\": \"linus@example.com\",\n      \"firstName\": \"Linus\",\n      \"lastName\": \"Torvalds\",\n      \"status\": \"unsubscribed\",\n      \"unsubscribedAt\": \"2026-11-27T09:30:00.000Z\",\n      \"unsubscribeReason\": null,\n      \"properties\": {},\n      \"audienceIds\": [\n        \"aud_01\"\n      ],\n      \"topics\": {},\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n      \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
@@ -16860,6 +17463,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.contacts.get('ada@example.com')",
         "python": "opensend.contacts.get(\"ada@example.com\")",
         "ruby": "opensend.contacts.get(\"ada@example.com\")",
+        "go": "result, err := client.Contacts.Get(ctx, \"ada@example.com\")",
         "cli": "opensend contacts get ada@example.com",
         "mcp": "{\n  \"name\": \"contacts_get\",\n  \"arguments\": {\n    \"id\": \"ada@example.com\"\n  }\n}",
         "response": "{\n  \"object\": \"contact\",\n  \"id\": \"con_486cf92a1e02a43d335e2ff1\",\n  \"email\": \"ada@example.com\",\n  \"firstName\": \"Ada\",\n  \"lastName\": \"Lovelace\",\n  \"status\": \"subscribed\",\n  \"unsubscribedAt\": null,\n  \"unsubscribeReason\": null,\n  \"properties\": {},\n  \"audienceIds\": [\n    \"aud_01\"\n  ],\n  \"topics\": {},\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -17038,6 +17642,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.contacts.update('ada@example.com', {\n  status: 'unsubscribed',\n})",
         "python": "opensend.contacts.update(\"ada@example.com\", {\n    \"status\": \"unsubscribed\",\n})",
         "ruby": "opensend.contacts.update(\"ada@example.com\", status: \"unsubscribed\")",
+        "go": "result, err := client.Contacts.Update(ctx, \"ada@example.com\", &opensend.ContactsUpdateInput{\n\tStatus: opensend.String(\"unsubscribed\"),\n})",
         "cli": "opensend contacts update ada@example.com --status unsubscribed",
         "mcp": "{\n  \"name\": \"contacts_update\",\n  \"arguments\": {\n    \"id\": \"ada@example.com\",\n    \"status\": \"unsubscribed\"\n  }\n}",
         "response": "{\n  \"object\": \"contact\",\n  \"id\": \"con_486cf92a1e02a43d335e2ff1\",\n  \"email\": \"ada@example.com\",\n  \"firstName\": \"Ada\",\n  \"lastName\": \"Lovelace\",\n  \"status\": \"unsubscribed\",\n  \"unsubscribedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"unsubscribeReason\": null,\n  \"properties\": {},\n  \"audienceIds\": [\n    \"aud_01\"\n  ],\n  \"topics\": {},\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -17111,7 +17716,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "contact_property",
             "image",
             "server",
-            "statistics"
+            "statistics",
+            "attachment"
           ]
         },
         {
@@ -17134,6 +17740,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.contacts.remove('linus@example.com')",
         "python": "opensend.contacts.remove(\"linus@example.com\")",
         "ruby": "opensend.contacts.remove(\"linus@example.com\")",
+        "go": "result, err := client.Contacts.Remove(ctx, \"linus@example.com\")",
         "cli": "opensend contacts remove linus@example.com --yes",
         "mcp": "{\n  \"name\": \"contacts_remove\",\n  \"arguments\": {\n    \"id\": \"linus@example.com\"\n  }\n}",
         "response": "{\n  \"object\": \"contact\",\n  \"id\": \"con_0123594d7690360bf2986a91\",\n  \"deleted\": true\n}"
@@ -17239,6 +17846,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.contactProperties.create({\n  key: 'company',\n  type: 'string',\n  fallback: 'your company',\n})",
         "python": "opensend.contact_properties.create({\n    \"key\": \"company\",\n    \"type\": \"string\",\n    \"fallback\": \"your company\",\n})",
         "ruby": "opensend.contact_properties.create(\n  key: \"company\",\n  type: \"string\",\n  fallback: \"your company\",\n)",
+        "go": "result, err := client.ContactProperties.Create(ctx, &opensend.ContactPropertiesCreateInput{\n\tKey:      \"company\",\n\tType:     opensend.String(\"string\"),\n\tFallback: opensend.NewNullable[any](\"your company\"),\n})",
         "cli": "opensend contact-properties create \\\n  --key company \\\n  --type string \\\n  --fallback '\"your company\"'",
         "mcp": "{\n  \"name\": \"contact_properties_create\",\n  \"arguments\": {\n    \"key\": \"company\",\n    \"type\": \"string\",\n    \"fallback\": \"your company\"\n  }\n}",
         "response": "{\n  \"object\": \"contact_property\",\n  \"id\": \"prop_company\",\n  \"key\": \"company\",\n  \"type\": \"string\",\n  \"fallback\": \"your company\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -17381,6 +17989,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.contactProperties.list()",
         "python": "opensend.contact_properties.list()",
         "ruby": "opensend.contact_properties.list",
+        "go": "result, err := client.ContactProperties.List(ctx, nil)",
         "cli": "opensend contact-properties list",
         "mcp": "{\n  \"name\": \"contact_properties_list\",\n  \"arguments\": {}\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"contact_property\",\n      \"id\": \"prop_plan\",\n      \"key\": \"plan\",\n      \"type\": \"string\",\n      \"fallback\": \"free\",\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
@@ -17464,6 +18073,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.contactProperties.get('prop_plan')",
         "python": "opensend.contact_properties.get(\"prop_plan\")",
         "ruby": "opensend.contact_properties.get(\"prop_plan\")",
+        "go": "result, err := client.ContactProperties.Get(ctx, \"prop_plan\")",
         "cli": "opensend contact-properties get prop_plan",
         "mcp": "{\n  \"name\": \"contact_properties_get\",\n  \"arguments\": {\n    \"id\": \"prop_plan\"\n  }\n}",
         "response": "{\n  \"object\": \"contact_property\",\n  \"id\": \"prop_plan\",\n  \"key\": \"plan\",\n  \"type\": \"string\",\n  \"fallback\": \"free\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -17554,6 +18164,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.contactProperties.update('prop_plan', {\n  fallback: 'trial',\n})",
         "python": "opensend.contact_properties.update(\"prop_plan\", {\n    \"fallback\": \"trial\",\n})",
         "ruby": "opensend.contact_properties.update(\"prop_plan\", fallback: \"trial\")",
+        "go": "result, err := client.ContactProperties.Update(ctx, \"prop_plan\", &opensend.ContactPropertiesUpdateInput{\n\tFallback: \"trial\",\n})",
         "cli": "opensend contact-properties update prop_plan --fallback '\"trial\"'",
         "mcp": "{\n  \"name\": \"contact_properties_update\",\n  \"arguments\": {\n    \"id\": \"prop_plan\",\n    \"fallback\": \"trial\"\n  }\n}",
         "response": "{\n  \"object\": \"contact_property\",\n  \"id\": \"prop_plan\",\n  \"key\": \"plan\",\n  \"type\": \"string\",\n  \"fallback\": \"trial\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -17627,7 +18238,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "contact_property",
             "image",
             "server",
-            "statistics"
+            "statistics",
+            "attachment"
           ]
         },
         {
@@ -17650,6 +18262,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.contactProperties.remove('prop_plan')",
         "python": "opensend.contact_properties.remove(\"prop_plan\")",
         "ruby": "opensend.contact_properties.remove(\"prop_plan\")",
+        "go": "result, err := client.ContactProperties.Remove(ctx, \"prop_plan\")",
         "cli": "opensend contact-properties remove prop_plan --yes",
         "mcp": "{\n  \"name\": \"contact_properties_remove\",\n  \"arguments\": {\n    \"id\": \"prop_plan\"\n  }\n}",
         "response": "{\n  \"object\": \"contact_property\",\n  \"id\": \"prop_plan\",\n  \"deleted\": true\n}"
@@ -17793,6 +18406,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.topics.create({\n  name: 'Product news',\n  description: 'What we shipped, once a month.',\n})",
         "python": "opensend.topics.create({\n    \"name\": \"Product news\",\n    \"description\": \"What we shipped, once a month.\",\n})",
         "ruby": "opensend.topics.create(\n  name: \"Product news\",\n  description: \"What we shipped, once a month.\",\n)",
+        "go": "result, err := client.Topics.Create(ctx, &opensend.TopicsCreateInput{\n\tName:        \"Product news\",\n\tDescription: opensend.String(\"What we shipped, once a month.\"),\n})",
         "cli": "opensend topics create \\\n  --name 'Product news' \\\n  --description 'What we shipped, once a month.'",
         "mcp": "{\n  \"name\": \"topics_create\",\n  \"arguments\": {\n    \"name\": \"Product news\",\n    \"description\": \"What we shipped, once a month.\"\n  }\n}",
         "response": "{\n  \"object\": \"topic\",\n  \"id\": \"top_02\",\n  \"name\": \"Product news\",\n  \"description\": \"What we shipped, once a month.\",\n  \"defaultSubscription\": \"opt_in\",\n  \"visibility\": \"public\",\n  \"subscription\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -17971,6 +18585,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.topics.list()",
         "python": "opensend.topics.list()",
         "ruby": "opensend.topics.list",
+        "go": "result, err := client.Topics.List(ctx, nil)",
         "cli": "opensend topics list",
         "mcp": "{\n  \"name\": \"topics_list\",\n  \"arguments\": {}\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"topic\",\n      \"id\": \"top_01\",\n      \"name\": \"Release notes\",\n      \"description\": \"What changed, as it ships.\",\n      \"defaultSubscription\": \"opt_in\",\n      \"visibility\": \"public\",\n      \"subscription\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n      \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
@@ -18082,6 +18697,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.topics.get('top_01')",
         "python": "opensend.topics.get(\"top_01\")",
         "ruby": "opensend.topics.get(\"top_01\")",
+        "go": "result, err := client.Topics.Get(ctx, \"top_01\")",
         "cli": "opensend topics get top_01",
         "mcp": "{\n  \"name\": \"topics_get\",\n  \"arguments\": {\n    \"id\": \"top_01\"\n  }\n}",
         "response": "{\n  \"object\": \"topic\",\n  \"id\": \"top_01\",\n  \"name\": \"Release notes\",\n  \"description\": \"What changed, as it ships.\",\n  \"defaultSubscription\": \"opt_in\",\n  \"visibility\": \"public\",\n  \"subscription\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -18220,6 +18836,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.topics.update('top_01', {\n  name: 'Changelog',\n})",
         "python": "opensend.topics.update(\"top_01\", {\n    \"name\": \"Changelog\",\n})",
         "ruby": "opensend.topics.update(\"top_01\", name: \"Changelog\")",
+        "go": "result, err := client.Topics.Update(ctx, \"top_01\", &opensend.TopicsUpdateInput{\n\tName: opensend.String(\"Changelog\"),\n})",
         "cli": "opensend topics update top_01 --name Changelog",
         "mcp": "{\n  \"name\": \"topics_update\",\n  \"arguments\": {\n    \"id\": \"top_01\",\n    \"name\": \"Changelog\"\n  }\n}",
         "response": "{\n  \"object\": \"topic\",\n  \"id\": \"top_01\",\n  \"name\": \"Changelog\",\n  \"description\": \"What changed, as it ships.\",\n  \"defaultSubscription\": \"opt_in\",\n  \"visibility\": \"public\",\n  \"subscription\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -18293,7 +18910,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "contact_property",
             "image",
             "server",
-            "statistics"
+            "statistics",
+            "attachment"
           ]
         },
         {
@@ -18316,6 +18934,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.topics.remove('top_01')",
         "python": "opensend.topics.remove(\"top_01\")",
         "ruby": "opensend.topics.remove(\"top_01\")",
+        "go": "result, err := client.Topics.Remove(ctx, \"top_01\")",
         "cli": "opensend topics remove top_01 --yes",
         "mcp": "{\n  \"name\": \"topics_remove\",\n  \"arguments\": {\n    \"id\": \"top_01\"\n  }\n}",
         "response": "{\n  \"object\": \"topic\",\n  \"id\": \"top_01\",\n  \"deleted\": true\n}"
@@ -18408,6 +19027,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.suppressions.create({\n  email: 'ada@example.com',\n})",
         "python": "opensend.suppressions.create({\n    \"email\": \"ada@example.com\",\n})",
         "ruby": "opensend.suppressions.create(email: \"ada@example.com\")",
+        "go": "result, err := client.Suppressions.Create(ctx, &opensend.SuppressionsCreateInput{\n\tEmail: \"ada@example.com\",\n})",
         "cli": "opensend suppressions create --email ada@example.com",
         "mcp": "{\n  \"name\": \"suppressions_create\",\n  \"arguments\": {\n    \"email\": \"ada@example.com\"\n  }\n}",
         "response": "{\n  \"object\": \"suppression\",\n  \"id\": \"sup_7\",\n  \"email\": \"ada@example.com\",\n  \"reason\": \"manual\",\n  \"detail\": null,\n  \"removable\": true,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -18560,6 +19180,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.suppressions.list({\n  reason: 'bounce',\n  limit: 20,\n})",
         "python": "opensend.suppressions.list({\n    \"reason\": \"bounce\",\n    \"limit\": 20,\n})",
         "ruby": "opensend.suppressions.list(reason: \"bounce\", limit: 20)",
+        "go": "result, err := client.Suppressions.List(ctx, &opensend.SuppressionsListInput{\n\tReason: opensend.String(\"bounce\"),\n\tLimit:  opensend.Int(20),\n})",
         "cli": "opensend suppressions list --reason bounce --limit 20",
         "mcp": "{\n  \"name\": \"suppressions_list\",\n  \"arguments\": {\n    \"reason\": \"bounce\",\n    \"limit\": 20\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"suppression\",\n      \"id\": \"sup_01\",\n      \"email\": \"old-address@example.net\",\n      \"reason\": \"bounce\",\n      \"detail\": \"550 5.1.1 The email account does not exist.\",\n      \"removable\": true,\n      \"createdAt\": \"2026-11-20T14:02:11.000Z\"\n    }\n  ],\n  \"hasMore\": false,\n  \"next\": null,\n  \"connected\": true\n}"
@@ -18633,7 +19254,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "contact_property",
             "image",
             "server",
-            "statistics"
+            "statistics",
+            "attachment"
           ]
         },
         {
@@ -18656,6 +19278,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.suppressions.remove('sup_01')",
         "python": "opensend.suppressions.remove(\"sup_01\")",
         "ruby": "opensend.suppressions.remove(\"sup_01\")",
+        "go": "result, err := client.Suppressions.Remove(ctx, \"sup_01\")",
         "cli": "opensend suppressions remove sup_01 --yes",
         "mcp": "{\n  \"name\": \"suppressions_remove\",\n  \"arguments\": {\n    \"id\": \"sup_01\"\n  }\n}",
         "response": "{\n  \"object\": \"suppression\",\n  \"id\": \"sup_01\",\n  \"deleted\": true\n}"
@@ -22424,6 +23047,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.automations.create({\n  name: 'Welcome',\n  trigger: {\n    kind: 'event',\n    event: 'user.signed_up',\n  },\n  steps: [\n    {\n      id: 'welcome',\n      kind: 'send_email',\n      from: 'Acme <hello@mail.example.com>',\n      subject: 'Welcome to Acme',\n      html: '<p>Glad you are here.</p>',\n    },\n  ],\n})",
         "python": "opensend.automations.create({\n    \"name\": \"Welcome\",\n    \"trigger\": {\n        \"kind\": \"event\",\n        \"event\": \"user.signed_up\",\n    },\n    \"steps\": [\n        {\n            \"id\": \"welcome\",\n            \"kind\": \"send_email\",\n            \"from\": \"Acme <hello@mail.example.com>\",\n            \"subject\": \"Welcome to Acme\",\n            \"html\": \"<p>Glad you are here.</p>\",\n        },\n    ],\n})",
         "ruby": "opensend.automations.create(\n  name: \"Welcome\",\n  trigger: {\n    kind: \"event\",\n    event: \"user.signed_up\",\n  },\n  steps: [\n    {\n      id: \"welcome\",\n      kind: \"send_email\",\n      from: \"Acme <hello@mail.example.com>\",\n      subject: \"Welcome to Acme\",\n      html: \"<p>Glad you are here.</p>\",\n    },\n  ],\n)",
+        "go": "result, err := client.Automations.Create(ctx, &opensend.AutomationsCreateInput{\n\tName: \"Welcome\",\n\tTrigger: &opensend.AutomationsCreateInputTrigger{\n\t\tKind:  \"event\",\n\t\tEvent: opensend.String(\"user.signed_up\"),\n\t},\n\tSteps: []opensend.AutomationsCreateInputSteps{\n\t\t{\n\t\t\tID:      \"welcome\",\n\t\t\tKind:    \"send_email\",\n\t\t\tFrom:    opensend.String(\"Acme <hello@mail.example.com>\"),\n\t\t\tSubject: opensend.String(\"Welcome to Acme\"),\n\t\t\tHTML:    opensend.String(\"<p>Glad you are here.</p>\"),\n\t\t},\n\t},\n})",
         "cli": "opensend automations create \\\n  --name Welcome \\\n  --trigger '{\"kind\":\"event\",\"event\":\"user.signed_up\"}' \\\n  --steps '[{\"id\":\"welcome\",\"kind\":\"send_email\",\"from\":\"Acme <hello@mail.example.com>\",\"subject\":\"Welcome to Acme\",\"html\":\"<p>Glad you are here.</p>\"}]'",
         "mcp": "{\n  \"name\": \"automations_create\",\n  \"arguments\": {\n    \"name\": \"Welcome\",\n    \"trigger\": {\n      \"kind\": \"event\",\n      \"event\": \"user.signed_up\"\n    },\n    \"steps\": [\n      {\n        \"id\": \"welcome\",\n        \"kind\": \"send_email\",\n        \"from\": \"Acme <hello@mail.example.com>\",\n        \"subject\": \"Welcome to Acme\",\n        \"html\": \"<p>Glad you are here.</p>\"\n      }\n    ]\n  }\n}",
         "response": "{\n  \"object\": \"automation\",\n  \"id\": \"auto_01\",\n  \"name\": \"Welcome\",\n  \"description\": \"\",\n  \"status\": \"draft\",\n  \"pausedReason\": null,\n  \"pausedDetail\": \"\",\n  \"trigger\": {\n    \"kind\": \"event\",\n    \"event\": \"user.signed_up\"\n  },\n  \"settings\": {\n    \"timezone\": \"UTC\",\n    \"reentry\": \"after_exit\",\n    \"reentryAfterDays\": 0,\n    \"window\": null,\n    \"exitOn\": [],\n    \"respectUnsubscribes\": true,\n    \"frequencyCap\": null,\n    \"timezoneProperty\": null\n  },\n  \"stepCount\": 1,\n  \"version\": 0,\n  \"publishedAt\": null,\n  \"changed\": false,\n  \"stats\": {\n    \"entered\": 0,\n    \"active\": 0,\n    \"completed\": 0,\n    \"exited\": 0,\n    \"failed\": 0,\n    \"canceled\": 0,\n    \"sent\": 0,\n    \"lastRunAt\": null\n  },\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Welcome to Acme\",\n      \"html\": \"<p>Glad you are here.</p>\"\n    }\n  ],\n  \"problems\": [],\n  \"stepStats\": [\n    {\n      \"id\": \"welcome\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    }\n  ],\n  \"backfill\": null\n}"
@@ -26198,6 +26822,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.automations.update('auto_welcome', {\n  name: 'Welcome series',\n})",
         "python": "opensend.automations.update(\"auto_welcome\", {\n    \"name\": \"Welcome series\",\n})",
         "ruby": "opensend.automations.update(\"auto_welcome\", name: \"Welcome series\")",
+        "go": "result, err := client.Automations.Update(ctx, \"auto_welcome\", &opensend.AutomationsUpdateInput{\n\tName: opensend.String(\"Welcome series\"),\n})",
         "cli": "opensend automations update auto_welcome --name 'Welcome series'",
         "mcp": "{\n  \"name\": \"automations_update\",\n  \"arguments\": {\n    \"id\": \"auto_welcome\",\n    \"name\": \"Welcome series\"\n  }\n}",
         "response": "{\n  \"object\": \"automation\",\n  \"id\": \"auto_welcome\",\n  \"name\": \"Welcome series\",\n  \"description\": \"Greets people who sign up, then follows up on whether they opened it.\",\n  \"status\": \"active\",\n  \"pausedReason\": null,\n  \"pausedDetail\": \"\",\n  \"trigger\": {\n    \"kind\": \"event\",\n    \"event\": \"user.signed_up\"\n  },\n  \"settings\": {\n    \"timezone\": \"UTC\",\n    \"reentry\": \"after_exit\",\n    \"reentryAfterDays\": 0,\n    \"window\": null,\n    \"exitOn\": [],\n    \"respectUnsubscribes\": true,\n    \"frequencyCap\": null,\n    \"timezoneProperty\": null\n  },\n  \"stepCount\": 7,\n  \"version\": 1,\n  \"publishedAt\": \"2026-08-29T09:30:00.000Z\",\n  \"changed\": false,\n  \"stats\": {\n    \"entered\": 2480,\n    \"active\": 312,\n    \"completed\": 1946,\n    \"exited\": 180,\n    \"failed\": 42,\n    \"canceled\": 0,\n    \"sent\": 6352,\n    \"lastRunAt\": \"2026-11-27T09:28:00.000Z\"\n  },\n  \"createdAt\": \"2026-08-29T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"name\": \"Welcome to Acme\",\n      \"next\": \"wait_open\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Welcome to Acme, {{first_name}}\",\n      \"html\": \"<h1>Welcome, {{first_name}}</h1><p>Here is how to get started.</p>\"\n    },\n    {\n      \"id\": \"wait_open\",\n      \"kind\": \"delay\",\n      \"next\": \"opened\",\n      \"amount\": 2,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"opened\",\n      \"kind\": \"condition\",\n      \"name\": \"Opened the welcome?\",\n      \"yes\": \"guide\",\n      \"no\": \"nudge\",\n      \"conditions\": [\n        {\n          \"kind\": \"email\",\n          \"step\": \"welcome\",\n          \"status\": \"opened\"\n        }\n      ]\n    },\n    {\n      \"id\": \"guide\",\n      \"kind\": \"send_email\",\n      \"name\": \"Getting started guide\",\n      \"next\": \"wait_guide\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Three things to try first\",\n      \"html\": \"<p>Send your first email, add a domain, invite your team.</p>\"\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"kind\": \"delay\",\n      \"next\": \"invite\",\n      \"amount\": 3,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"invite\",\n      \"kind\": \"send_email\",\n      \"name\": \"Invite your team\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Bring your team along\",\n      \"html\": \"<p>Acme is better with the people you work with.</p>\"\n    },\n    {\n      \"id\": \"nudge\",\n      \"kind\": \"send_email\",\n      \"name\": \"Did you miss this?\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Did you miss this, {{first_name}}?\",\n      \"html\": \"<p>Your account is ready whenever you are.</p>\"\n    }\n  ],\n  \"problems\": [],\n  \"stepStats\": [\n    {\n      \"id\": \"welcome\",\n      \"entered\": 2480,\n      \"here\": 0,\n      \"done\": 2480,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 2480,\n      \"delivered\": 2452,\n      \"opened\": 1518,\n      \"clicked\": 615,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_open\",\n      \"entered\": 2480,\n      \"here\": 188,\n      \"done\": 2292,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"opened\",\n      \"entered\": 2292,\n      \"here\": 0,\n      \"done\": 2292,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 1392,\n      \"no\": 900\n    },\n    {\n      \"id\": \"guide\",\n      \"entered\": 1392,\n      \"here\": 0,\n      \"done\": 1392,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 1392,\n      \"delivered\": 1380,\n      \"opened\": 752,\n      \"clicked\": 269,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"entered\": 1392,\n      \"here\": 124,\n      \"done\": 1268,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"invite\",\n      \"entered\": 1268,\n      \"here\": 0,\n      \"done\": 1268,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 1268,\n      \"delivered\": 1255,\n      \"opened\": 602,\n      \"clicked\": 153,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"nudge\",\n      \"entered\": 900,\n      \"here\": 0,\n      \"done\": 900,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 900,\n      \"delivered\": 889,\n      \"opened\": 202,\n      \"clicked\": 41,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    }\n  ],\n  \"backfill\": null\n}"
@@ -28277,6 +28902,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.automations.publish('auto_teams')",
         "python": "opensend.automations.publish(\"auto_teams\")",
         "ruby": "opensend.automations.publish(\"auto_teams\")",
+        "go": "result, err := client.Automations.Publish(ctx, \"auto_teams\")",
         "cli": "opensend automations publish auto_teams",
         "mcp": "{\n  \"name\": \"automations_publish\",\n  \"arguments\": {\n    \"id\": \"auto_teams\"\n  }\n}",
         "response": "{\n  \"object\": \"automation\",\n  \"id\": \"auto_teams\",\n  \"name\": \"Onboarding for teams\",\n  \"description\": \"Helps a new team get going.\",\n  \"status\": \"active\",\n  \"pausedReason\": null,\n  \"pausedDetail\": \"\",\n  \"trigger\": {\n    \"kind\": \"event\",\n    \"event\": \"team.created\"\n  },\n  \"settings\": {\n    \"timezone\": \"UTC\",\n    \"reentry\": \"after_exit\",\n    \"reentryAfterDays\": 0,\n    \"window\": null,\n    \"exitOn\": [],\n    \"respectUnsubscribes\": true,\n    \"frequencyCap\": null,\n    \"timezoneProperty\": null\n  },\n  \"stepCount\": 3,\n  \"version\": 1,\n  \"publishedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"changed\": false,\n  \"stats\": {\n    \"entered\": 0,\n    \"active\": 0,\n    \"completed\": 0,\n    \"exited\": 0,\n    \"failed\": 0,\n    \"canceled\": 0,\n    \"sent\": 0,\n    \"lastRunAt\": null\n  },\n  \"createdAt\": \"2026-11-23T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"steps\": [\n    {\n      \"id\": \"hello\",\n      \"kind\": \"send_email\",\n      \"name\": \"Your team is set up\",\n      \"next\": \"wait_day\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Your team is ready\",\n      \"html\": \"<p>Invite the people you work with.</p>\"\n    },\n    {\n      \"id\": \"wait_day\",\n      \"kind\": \"delay\",\n      \"next\": \"tips\",\n      \"amount\": 1,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"tips\",\n      \"kind\": \"send_email\",\n      \"name\": \"Tips for teams\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Three tips for teams\",\n      \"html\": \"<p>Share a domain, split the keys, watch the logs.</p>\"\n    }\n  ],\n  \"problems\": [],\n  \"stepStats\": [\n    {\n      \"id\": \"hello\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_day\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"tips\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    }\n  ],\n  \"backfill\": null\n}"
@@ -30368,6 +30994,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.automations.pause('auto_welcome')",
         "python": "opensend.automations.pause(\"auto_welcome\")",
         "ruby": "opensend.automations.pause(\"auto_welcome\")",
+        "go": "result, err := client.Automations.Pause(ctx, \"auto_welcome\", nil)",
         "cli": "opensend automations pause auto_welcome",
         "mcp": "{\n  \"name\": \"automations_pause\",\n  \"arguments\": {\n    \"id\": \"auto_welcome\"\n  }\n}",
         "response": "{\n  \"object\": \"automation\",\n  \"id\": \"auto_welcome\",\n  \"name\": \"Welcome series\",\n  \"description\": \"Greets people who sign up, then follows up on whether they opened it.\",\n  \"status\": \"paused\",\n  \"pausedReason\": \"manual\",\n  \"pausedDetail\": \"\",\n  \"trigger\": {\n    \"kind\": \"event\",\n    \"event\": \"user.signed_up\"\n  },\n  \"settings\": {\n    \"timezone\": \"UTC\",\n    \"reentry\": \"after_exit\",\n    \"reentryAfterDays\": 0,\n    \"window\": null,\n    \"exitOn\": [],\n    \"respectUnsubscribes\": true,\n    \"frequencyCap\": null,\n    \"timezoneProperty\": null\n  },\n  \"stepCount\": 7,\n  \"version\": 1,\n  \"publishedAt\": \"2026-08-29T09:30:00.000Z\",\n  \"changed\": false,\n  \"stats\": {\n    \"entered\": 2480,\n    \"active\": 312,\n    \"completed\": 1946,\n    \"exited\": 180,\n    \"failed\": 42,\n    \"canceled\": 0,\n    \"sent\": 6352,\n    \"lastRunAt\": \"2026-11-27T09:28:00.000Z\"\n  },\n  \"createdAt\": \"2026-08-29T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"name\": \"Welcome to Acme\",\n      \"next\": \"wait_open\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Welcome to Acme, {{first_name}}\",\n      \"html\": \"<h1>Welcome, {{first_name}}</h1><p>Here is how to get started.</p>\"\n    },\n    {\n      \"id\": \"wait_open\",\n      \"kind\": \"delay\",\n      \"next\": \"opened\",\n      \"amount\": 2,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"opened\",\n      \"kind\": \"condition\",\n      \"name\": \"Opened the welcome?\",\n      \"yes\": \"guide\",\n      \"no\": \"nudge\",\n      \"conditions\": [\n        {\n          \"kind\": \"email\",\n          \"step\": \"welcome\",\n          \"status\": \"opened\"\n        }\n      ]\n    },\n    {\n      \"id\": \"guide\",\n      \"kind\": \"send_email\",\n      \"name\": \"Getting started guide\",\n      \"next\": \"wait_guide\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Three things to try first\",\n      \"html\": \"<p>Send your first email, add a domain, invite your team.</p>\"\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"kind\": \"delay\",\n      \"next\": \"invite\",\n      \"amount\": 3,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"invite\",\n      \"kind\": \"send_email\",\n      \"name\": \"Invite your team\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Bring your team along\",\n      \"html\": \"<p>Acme is better with the people you work with.</p>\"\n    },\n    {\n      \"id\": \"nudge\",\n      \"kind\": \"send_email\",\n      \"name\": \"Did you miss this?\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Did you miss this, {{first_name}}?\",\n      \"html\": \"<p>Your account is ready whenever you are.</p>\"\n    }\n  ],\n  \"problems\": [],\n  \"stepStats\": [\n    {\n      \"id\": \"welcome\",\n      \"entered\": 2480,\n      \"here\": 0,\n      \"done\": 2480,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 2480,\n      \"delivered\": 2452,\n      \"opened\": 1518,\n      \"clicked\": 615,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_open\",\n      \"entered\": 2480,\n      \"here\": 188,\n      \"done\": 2292,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"opened\",\n      \"entered\": 2292,\n      \"here\": 0,\n      \"done\": 2292,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 1392,\n      \"no\": 900\n    },\n    {\n      \"id\": \"guide\",\n      \"entered\": 1392,\n      \"here\": 0,\n      \"done\": 1392,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 1392,\n      \"delivered\": 1380,\n      \"opened\": 752,\n      \"clicked\": 269,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"entered\": 1392,\n      \"here\": 124,\n      \"done\": 1268,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"invite\",\n      \"entered\": 1268,\n      \"here\": 0,\n      \"done\": 1268,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 1268,\n      \"delivered\": 1255,\n      \"opened\": 602,\n      \"clicked\": 153,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"nudge\",\n      \"entered\": 900,\n      \"here\": 0,\n      \"done\": 900,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 900,\n      \"delivered\": 889,\n      \"opened\": 202,\n      \"clicked\": 41,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    }\n  ],\n  \"backfill\": null\n}"
@@ -32447,6 +33074,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.automations.resume('auto_winback')",
         "python": "opensend.automations.resume(\"auto_winback\")",
         "ruby": "opensend.automations.resume(\"auto_winback\")",
+        "go": "result, err := client.Automations.Resume(ctx, \"auto_winback\")",
         "cli": "opensend automations resume auto_winback",
         "mcp": "{\n  \"name\": \"automations_resume\",\n  \"arguments\": {\n    \"id\": \"auto_winback\"\n  }\n}",
         "response": "{\n  \"object\": \"automation\",\n  \"id\": \"auto_winback\",\n  \"name\": \"Win back quiet customers\",\n  \"description\": \"Offers a discount and waits a week for an order.\",\n  \"status\": \"active\",\n  \"pausedReason\": null,\n  \"pausedDetail\": \"\",\n  \"trigger\": {\n    \"kind\": \"event\",\n    \"event\": \"customer.quiet\"\n  },\n  \"settings\": {\n    \"timezone\": \"UTC\",\n    \"reentry\": \"after_exit\",\n    \"reentryAfterDays\": 0,\n    \"window\": null,\n    \"exitOn\": [],\n    \"respectUnsubscribes\": true,\n    \"frequencyCap\": null,\n    \"timezoneProperty\": null\n  },\n  \"stepCount\": 3,\n  \"version\": 1,\n  \"publishedAt\": \"2026-10-18T09:30:00.000Z\",\n  \"changed\": false,\n  \"stats\": {\n    \"entered\": 1140,\n    \"active\": 0,\n    \"completed\": 1088,\n    \"exited\": 52,\n    \"failed\": 0,\n    \"canceled\": 0,\n    \"sent\": 1904,\n    \"lastRunAt\": \"2026-11-24T09:30:00.000Z\"\n  },\n  \"createdAt\": \"2026-10-18T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"steps\": [\n    {\n      \"id\": \"offer\",\n      \"kind\": \"send_email\",\n      \"name\": \"We miss you\",\n      \"next\": \"wait_order\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"A little something to come back to\",\n      \"html\": \"<p>Here is 20% off your next order.</p>\"\n    },\n    {\n      \"id\": \"wait_order\",\n      \"kind\": \"wait_for_event\",\n      \"name\": \"Ordered within a week?\",\n      \"yes\": null,\n      \"no\": \"last_call\",\n      \"amount\": 7,\n      \"unit\": \"days\",\n      \"event\": \"order.paid\"\n    },\n    {\n      \"id\": \"last_call\",\n      \"kind\": \"send_email\",\n      \"name\": \"Last call\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Your offer ends tonight\",\n      \"html\": \"<p>The 20% is gone at midnight.</p>\"\n    }\n  ],\n  \"problems\": [],\n  \"stepStats\": [\n    {\n      \"id\": \"offer\",\n      \"entered\": 1140,\n      \"here\": 0,\n      \"done\": 1140,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 1140,\n      \"delivered\": 1122,\n      \"opened\": 498,\n      \"clicked\": 201,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_order\",\n      \"entered\": 1140,\n      \"here\": 0,\n      \"done\": 1140,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 376,\n      \"no\": 764\n    },\n    {\n      \"id\": \"last_call\",\n      \"entered\": 764,\n      \"here\": 0,\n      \"done\": 764,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 764,\n      \"delivered\": 750,\n      \"opened\": 221,\n      \"clicked\": 64,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    }\n  ],\n  \"backfill\": null\n}"
@@ -32714,6 +33342,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.automations.test('auto_teams', {\n  email: 'ada@example.com',\n})",
         "python": "opensend.automations.test(\"auto_teams\", {\n    \"email\": \"ada@example.com\",\n})",
         "ruby": "opensend.automations.test(\"auto_teams\", email: \"ada@example.com\")",
+        "go": "result, err := client.Automations.Test(ctx, \"auto_teams\", &opensend.AutomationsTestInput{\n\tEmail: \"ada@example.com\",\n})",
         "cli": "opensend automations test auto_teams --email ada@example.com",
         "mcp": "{\n  \"name\": \"automations_test\",\n  \"arguments\": {\n    \"id\": \"auto_teams\",\n    \"email\": \"ada@example.com\"\n  }\n}",
         "response": "{\n  \"object\": \"automation_run\",\n  \"id\": \"run_04\",\n  \"automationId\": \"auto_teams\",\n  \"version\": 0,\n  \"email\": \"ada@example.com\",\n  \"contactId\": \"con_486cf92a1e02a43d335e2ff1\",\n  \"status\": \"completed\",\n  \"stepId\": null,\n  \"source\": \"test\",\n  \"test\": true,\n  \"reason\": null,\n  \"detail\": \"\",\n  \"wakeAt\": null,\n  \"startedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"finishedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {},\n  \"steps\": [\n    {\n      \"id\": \"hello\",\n      \"kind\": \"send_email\",\n      \"name\": \"Your team is set up\",\n      \"outcome\": \"sent\",\n      \"detail\": \"\",\n      \"emailId\": \"em_10\",\n      \"at\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"wait_day\",\n      \"kind\": \"delay\",\n      \"name\": \"Delay\",\n      \"outcome\": \"skipped\",\n      \"detail\": \"Skipped in a test run.\",\n      \"emailId\": null,\n      \"at\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"tips\",\n      \"kind\": \"send_email\",\n      \"name\": \"Tips for teams\",\n      \"outcome\": \"sent\",\n      \"detail\": \"\",\n      \"emailId\": \"em_11\",\n      \"at\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ]\n}"
@@ -32989,6 +33618,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.automations.enroll('auto_welcome', {\n  email: 'ada@example.com',\n})",
         "python": "opensend.automations.enroll(\"auto_welcome\", {\n    \"email\": \"ada@example.com\",\n})",
         "ruby": "opensend.automations.enroll(\"auto_welcome\", email: \"ada@example.com\")",
+        "go": "result, err := client.Automations.Enroll(ctx, \"auto_welcome\", &opensend.AutomationsEnrollInput{\n\tEmail: opensend.String(\"ada@example.com\"),\n})",
         "cli": "opensend automations enroll auto_welcome --email ada@example.com",
         "mcp": "{\n  \"name\": \"automations_enroll\",\n  \"arguments\": {\n    \"id\": \"auto_welcome\",\n    \"email\": \"ada@example.com\"\n  }\n}",
         "response": "{\n  \"object\": \"automation_run\",\n  \"id\": \"run_04\",\n  \"automationId\": \"auto_welcome\",\n  \"version\": 1,\n  \"email\": \"ada@example.com\",\n  \"contactId\": \"con_486cf92a1e02a43d335e2ff1\",\n  \"status\": \"waiting\",\n  \"stepId\": \"wait_open\",\n  \"source\": \"manual\",\n  \"test\": false,\n  \"reason\": null,\n  \"detail\": \"\",\n  \"wakeAt\": \"2026-11-29T09:30:00.000Z\",\n  \"startedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"finishedAt\": null,\n  \"data\": {},\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"name\": \"Welcome to Acme\",\n      \"outcome\": \"sent\",\n      \"detail\": \"\",\n      \"emailId\": \"em_10\",\n      \"at\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"wait_open\",\n      \"kind\": \"delay\",\n      \"name\": \"Delay\",\n      \"outcome\": \"waiting\",\n      \"detail\": \"Until 2026-11-29T09:30:00.000Z.\",\n      \"emailId\": null,\n      \"at\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ]\n}"
@@ -35076,6 +35706,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.automations.duplicate('auto_welcome')",
         "python": "opensend.automations.duplicate(\"auto_welcome\")",
         "ruby": "opensend.automations.duplicate(\"auto_welcome\")",
+        "go": "result, err := client.Automations.Duplicate(ctx, \"auto_welcome\", nil)",
         "cli": "opensend automations duplicate auto_welcome",
         "mcp": "{\n  \"name\": \"automations_duplicate\",\n  \"arguments\": {\n    \"id\": \"auto_welcome\"\n  }\n}",
         "response": "{\n  \"object\": \"automation\",\n  \"id\": \"auto_01\",\n  \"name\": \"Welcome series (copy)\",\n  \"description\": \"Greets people who sign up, then follows up on whether they opened it.\",\n  \"status\": \"draft\",\n  \"pausedReason\": null,\n  \"pausedDetail\": \"\",\n  \"trigger\": {\n    \"kind\": \"event\",\n    \"event\": \"user.signed_up\"\n  },\n  \"settings\": {\n    \"timezone\": \"UTC\",\n    \"reentry\": \"after_exit\",\n    \"reentryAfterDays\": 0,\n    \"window\": null,\n    \"exitOn\": [],\n    \"respectUnsubscribes\": true,\n    \"frequencyCap\": null,\n    \"timezoneProperty\": null\n  },\n  \"stepCount\": 7,\n  \"version\": 0,\n  \"publishedAt\": null,\n  \"changed\": false,\n  \"stats\": {\n    \"entered\": 0,\n    \"active\": 0,\n    \"completed\": 0,\n    \"exited\": 0,\n    \"failed\": 0,\n    \"canceled\": 0,\n    \"sent\": 0,\n    \"lastRunAt\": null\n  },\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"name\": \"Welcome to Acme\",\n      \"next\": \"wait_open\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Welcome to Acme, {{first_name}}\",\n      \"html\": \"<h1>Welcome, {{first_name}}</h1><p>Here is how to get started.</p>\"\n    },\n    {\n      \"id\": \"wait_open\",\n      \"kind\": \"delay\",\n      \"next\": \"opened\",\n      \"amount\": 2,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"opened\",\n      \"kind\": \"condition\",\n      \"name\": \"Opened the welcome?\",\n      \"yes\": \"guide\",\n      \"no\": \"nudge\",\n      \"conditions\": [\n        {\n          \"kind\": \"email\",\n          \"step\": \"welcome\",\n          \"status\": \"opened\"\n        }\n      ]\n    },\n    {\n      \"id\": \"guide\",\n      \"kind\": \"send_email\",\n      \"name\": \"Getting started guide\",\n      \"next\": \"wait_guide\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Three things to try first\",\n      \"html\": \"<p>Send your first email, add a domain, invite your team.</p>\"\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"kind\": \"delay\",\n      \"next\": \"invite\",\n      \"amount\": 3,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"invite\",\n      \"kind\": \"send_email\",\n      \"name\": \"Invite your team\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Bring your team along\",\n      \"html\": \"<p>Acme is better with the people you work with.</p>\"\n    },\n    {\n      \"id\": \"nudge\",\n      \"kind\": \"send_email\",\n      \"name\": \"Did you miss this?\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Did you miss this, {{first_name}}?\",\n      \"html\": \"<p>Your account is ready whenever you are.</p>\"\n    }\n  ],\n  \"problems\": [],\n  \"stepStats\": [\n    {\n      \"id\": \"welcome\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_open\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"opened\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"guide\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"invite\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"nudge\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    }\n  ],\n  \"backfill\": null\n}"
@@ -37155,6 +37786,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.automations.get('auto_welcome')",
         "python": "opensend.automations.get(\"auto_welcome\")",
         "ruby": "opensend.automations.get(\"auto_welcome\")",
+        "go": "result, err := client.Automations.Get(ctx, \"auto_welcome\")",
         "cli": "opensend automations get auto_welcome",
         "mcp": "{\n  \"name\": \"automations_get\",\n  \"arguments\": {\n    \"id\": \"auto_welcome\"\n  }\n}",
         "response": "{\n  \"object\": \"automation\",\n  \"id\": \"auto_welcome\",\n  \"name\": \"Welcome series\",\n  \"description\": \"Greets people who sign up, then follows up on whether they opened it.\",\n  \"status\": \"active\",\n  \"pausedReason\": null,\n  \"pausedDetail\": \"\",\n  \"trigger\": {\n    \"kind\": \"event\",\n    \"event\": \"user.signed_up\"\n  },\n  \"settings\": {\n    \"timezone\": \"UTC\",\n    \"reentry\": \"after_exit\",\n    \"reentryAfterDays\": 0,\n    \"window\": null,\n    \"exitOn\": [],\n    \"respectUnsubscribes\": true,\n    \"frequencyCap\": null,\n    \"timezoneProperty\": null\n  },\n  \"stepCount\": 7,\n  \"version\": 1,\n  \"publishedAt\": \"2026-08-29T09:30:00.000Z\",\n  \"changed\": false,\n  \"stats\": {\n    \"entered\": 2480,\n    \"active\": 312,\n    \"completed\": 1946,\n    \"exited\": 180,\n    \"failed\": 42,\n    \"canceled\": 0,\n    \"sent\": 6352,\n    \"lastRunAt\": \"2026-11-27T09:28:00.000Z\"\n  },\n  \"createdAt\": \"2026-08-29T09:30:00.000Z\",\n  \"updatedAt\": \"2026-08-29T09:30:00.000Z\",\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"name\": \"Welcome to Acme\",\n      \"next\": \"wait_open\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Welcome to Acme, {{first_name}}\",\n      \"html\": \"<h1>Welcome, {{first_name}}</h1><p>Here is how to get started.</p>\"\n    },\n    {\n      \"id\": \"wait_open\",\n      \"kind\": \"delay\",\n      \"next\": \"opened\",\n      \"amount\": 2,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"opened\",\n      \"kind\": \"condition\",\n      \"name\": \"Opened the welcome?\",\n      \"yes\": \"guide\",\n      \"no\": \"nudge\",\n      \"conditions\": [\n        {\n          \"kind\": \"email\",\n          \"step\": \"welcome\",\n          \"status\": \"opened\"\n        }\n      ]\n    },\n    {\n      \"id\": \"guide\",\n      \"kind\": \"send_email\",\n      \"name\": \"Getting started guide\",\n      \"next\": \"wait_guide\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Three things to try first\",\n      \"html\": \"<p>Send your first email, add a domain, invite your team.</p>\"\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"kind\": \"delay\",\n      \"next\": \"invite\",\n      \"amount\": 3,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"invite\",\n      \"kind\": \"send_email\",\n      \"name\": \"Invite your team\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Bring your team along\",\n      \"html\": \"<p>Acme is better with the people you work with.</p>\"\n    },\n    {\n      \"id\": \"nudge\",\n      \"kind\": \"send_email\",\n      \"name\": \"Did you miss this?\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Did you miss this, {{first_name}}?\",\n      \"html\": \"<p>Your account is ready whenever you are.</p>\"\n    }\n  ],\n  \"problems\": [],\n  \"stepStats\": [\n    {\n      \"id\": \"welcome\",\n      \"entered\": 2480,\n      \"here\": 0,\n      \"done\": 2480,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 2480,\n      \"delivered\": 2452,\n      \"opened\": 1518,\n      \"clicked\": 615,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_open\",\n      \"entered\": 2480,\n      \"here\": 188,\n      \"done\": 2292,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"opened\",\n      \"entered\": 2292,\n      \"here\": 0,\n      \"done\": 2292,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 1392,\n      \"no\": 900\n    },\n    {\n      \"id\": \"guide\",\n      \"entered\": 1392,\n      \"here\": 0,\n      \"done\": 1392,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 1392,\n      \"delivered\": 1380,\n      \"opened\": 752,\n      \"clicked\": 269,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"entered\": 1392,\n      \"here\": 124,\n      \"done\": 1268,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"invite\",\n      \"entered\": 1268,\n      \"here\": 0,\n      \"done\": 1268,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 1268,\n      \"delivered\": 1255,\n      \"opened\": 602,\n      \"clicked\": 153,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"nudge\",\n      \"entered\": 900,\n      \"here\": 0,\n      \"done\": 900,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 900,\n      \"delivered\": 889,\n      \"opened\": 202,\n      \"clicked\": 41,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    }\n  ],\n  \"backfill\": null\n}"
@@ -37931,6 +38563,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.automations.list({\n  status: 'paused',\n})",
         "python": "opensend.automations.list({\n    \"status\": \"paused\",\n})",
         "ruby": "opensend.automations.list(status: \"paused\")",
+        "go": "result, err := client.Automations.List(ctx, &opensend.AutomationsListInput{\n\tStatus: opensend.String(\"paused\"),\n})",
         "cli": "opensend automations list --status paused",
         "mcp": "{\n  \"name\": \"automations_list\",\n  \"arguments\": {\n    \"status\": \"paused\"\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"automation\",\n      \"id\": \"auto_winback\",\n      \"name\": \"Win back quiet customers\",\n      \"description\": \"Offers a discount and waits a week for an order.\",\n      \"status\": \"paused\",\n      \"pausedReason\": \"manual\",\n      \"pausedDetail\": \"\",\n      \"trigger\": {\n        \"kind\": \"event\",\n        \"event\": \"customer.quiet\"\n      },\n      \"settings\": {\n        \"timezone\": \"UTC\",\n        \"reentry\": \"after_exit\",\n        \"reentryAfterDays\": 0,\n        \"window\": null,\n        \"exitOn\": [],\n        \"respectUnsubscribes\": true,\n        \"frequencyCap\": null,\n        \"timezoneProperty\": null\n      },\n      \"stepCount\": 3,\n      \"version\": 1,\n      \"publishedAt\": \"2026-10-18T09:30:00.000Z\",\n      \"changed\": false,\n      \"stats\": {\n        \"entered\": 1140,\n        \"active\": 0,\n        \"completed\": 1088,\n        \"exited\": 52,\n        \"failed\": 0,\n        \"canceled\": 0,\n        \"sent\": 1904,\n        \"lastRunAt\": \"2026-11-24T09:30:00.000Z\"\n      },\n      \"createdAt\": \"2026-10-18T09:30:00.000Z\",\n      \"updatedAt\": \"2026-10-18T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
@@ -38004,7 +38637,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "contact_property",
             "image",
             "server",
-            "statistics"
+            "statistics",
+            "attachment"
           ]
         },
         {
@@ -38027,6 +38661,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.automations.remove('auto_teams')",
         "python": "opensend.automations.remove(\"auto_teams\")",
         "ruby": "opensend.automations.remove(\"auto_teams\")",
+        "go": "result, err := client.Automations.Remove(ctx, \"auto_teams\")",
         "cli": "opensend automations remove auto_teams --yes",
         "mcp": "{\n  \"name\": \"automations_remove\",\n  \"arguments\": {\n    \"id\": \"auto_teams\"\n  }\n}",
         "response": "{\n  \"object\": \"automation\",\n  \"id\": \"auto_teams\",\n  \"deleted\": true\n}"
@@ -38649,6 +39284,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.automations.versions('auto_welcome')",
         "python": "opensend.automations.versions(\"auto_welcome\")",
         "ruby": "opensend.automations.versions(\"auto_welcome\")",
+        "go": "result, err := client.Automations.Versions(ctx, \"auto_welcome\", nil)",
         "cli": "opensend automations versions auto_welcome",
         "mcp": "{\n  \"name\": \"automations_versions\",\n  \"arguments\": {\n    \"id\": \"auto_welcome\"\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"automation_version\",\n      \"automationId\": \"auto_welcome\",\n      \"version\": 1,\n      \"stepCount\": 7,\n      \"trigger\": {\n        \"kind\": \"event\",\n        \"event\": \"user.signed_up\"\n      },\n      \"settings\": {\n        \"timezone\": \"UTC\",\n        \"reentry\": \"after_exit\",\n        \"reentryAfterDays\": 0,\n        \"window\": null,\n        \"exitOn\": [],\n        \"respectUnsubscribes\": true,\n        \"frequencyCap\": null,\n        \"timezoneProperty\": null\n      },\n      \"live\": true,\n      \"publishedAt\": \"2026-08-29T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
@@ -40401,6 +41037,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.automations.version('auto_welcome', {\n  version: 1,\n})",
         "python": "opensend.automations.version(\"auto_welcome\", {\n    \"version\": 1,\n})",
         "ruby": "opensend.automations.version(\"auto_welcome\", version: 1)",
+        "go": "result, err := client.Automations.Version(ctx, \"auto_welcome\", &opensend.AutomationsVersionInput{\n\tVersion: 1,\n})",
         "cli": "opensend automations version auto_welcome 1",
         "mcp": "{\n  \"name\": \"automations_version\",\n  \"arguments\": {\n    \"id\": \"auto_welcome\",\n    \"version\": 1\n  }\n}",
         "response": "{\n  \"object\": \"automation_version\",\n  \"automationId\": \"auto_welcome\",\n  \"version\": 1,\n  \"stepCount\": 7,\n  \"trigger\": {\n    \"kind\": \"event\",\n    \"event\": \"user.signed_up\"\n  },\n  \"settings\": {\n    \"timezone\": \"UTC\",\n    \"reentry\": \"after_exit\",\n    \"reentryAfterDays\": 0,\n    \"window\": null,\n    \"exitOn\": [],\n    \"respectUnsubscribes\": true,\n    \"frequencyCap\": null,\n    \"timezoneProperty\": null\n  },\n  \"live\": true,\n  \"publishedAt\": \"2026-08-29T09:30:00.000Z\",\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"name\": \"Welcome to Acme\",\n      \"next\": \"wait_open\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Welcome to Acme, {{first_name}}\",\n      \"html\": \"<h1>Welcome, {{first_name}}</h1><p>Here is how to get started.</p>\"\n    },\n    {\n      \"id\": \"wait_open\",\n      \"kind\": \"delay\",\n      \"next\": \"opened\",\n      \"amount\": 2,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"opened\",\n      \"kind\": \"condition\",\n      \"name\": \"Opened the welcome?\",\n      \"yes\": \"guide\",\n      \"no\": \"nudge\",\n      \"conditions\": [\n        {\n          \"kind\": \"email\",\n          \"step\": \"welcome\",\n          \"status\": \"opened\"\n        }\n      ]\n    },\n    {\n      \"id\": \"guide\",\n      \"kind\": \"send_email\",\n      \"name\": \"Getting started guide\",\n      \"next\": \"wait_guide\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Three things to try first\",\n      \"html\": \"<p>Send your first email, add a domain, invite your team.</p>\"\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"kind\": \"delay\",\n      \"next\": \"invite\",\n      \"amount\": 3,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"invite\",\n      \"kind\": \"send_email\",\n      \"name\": \"Invite your team\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Bring your team along\",\n      \"html\": \"<p>Acme is better with the people you work with.</p>\"\n    },\n    {\n      \"id\": \"nudge\",\n      \"kind\": \"send_email\",\n      \"name\": \"Did you miss this?\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Did you miss this, {{first_name}}?\",\n      \"html\": \"<p>Your account is ready whenever you are.</p>\"\n    }\n  ]\n}"
@@ -42487,6 +43124,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.automations.restore('auto_welcome', {\n  version: 1,\n})",
         "python": "opensend.automations.restore(\"auto_welcome\", {\n    \"version\": 1,\n})",
         "ruby": "opensend.automations.restore(\"auto_welcome\", version: 1)",
+        "go": "result, err := client.Automations.Restore(ctx, \"auto_welcome\", &opensend.AutomationsRestoreInput{\n\tVersion: 1,\n})",
         "cli": "opensend automations restore auto_welcome 1",
         "mcp": "{\n  \"name\": \"automations_restore\",\n  \"arguments\": {\n    \"id\": \"auto_welcome\",\n    \"version\": 1\n  }\n}",
         "response": "{\n  \"object\": \"automation\",\n  \"id\": \"auto_welcome\",\n  \"name\": \"Welcome series\",\n  \"description\": \"Greets people who sign up, then follows up on whether they opened it.\",\n  \"status\": \"active\",\n  \"pausedReason\": null,\n  \"pausedDetail\": \"\",\n  \"trigger\": {\n    \"kind\": \"event\",\n    \"event\": \"user.signed_up\"\n  },\n  \"settings\": {\n    \"timezone\": \"UTC\",\n    \"reentry\": \"after_exit\",\n    \"reentryAfterDays\": 0,\n    \"window\": null,\n    \"exitOn\": [],\n    \"respectUnsubscribes\": true,\n    \"frequencyCap\": null,\n    \"timezoneProperty\": null\n  },\n  \"stepCount\": 7,\n  \"version\": 1,\n  \"publishedAt\": \"2026-08-29T09:30:00.000Z\",\n  \"changed\": false,\n  \"stats\": {\n    \"entered\": 2480,\n    \"active\": 312,\n    \"completed\": 1946,\n    \"exited\": 180,\n    \"failed\": 42,\n    \"canceled\": 0,\n    \"sent\": 6352,\n    \"lastRunAt\": \"2026-11-27T09:28:00.000Z\"\n  },\n  \"createdAt\": \"2026-08-29T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"name\": \"Welcome to Acme\",\n      \"next\": \"wait_open\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Welcome to Acme, {{first_name}}\",\n      \"html\": \"<h1>Welcome, {{first_name}}</h1><p>Here is how to get started.</p>\"\n    },\n    {\n      \"id\": \"wait_open\",\n      \"kind\": \"delay\",\n      \"next\": \"opened\",\n      \"amount\": 2,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"opened\",\n      \"kind\": \"condition\",\n      \"name\": \"Opened the welcome?\",\n      \"yes\": \"guide\",\n      \"no\": \"nudge\",\n      \"conditions\": [\n        {\n          \"kind\": \"email\",\n          \"step\": \"welcome\",\n          \"status\": \"opened\"\n        }\n      ]\n    },\n    {\n      \"id\": \"guide\",\n      \"kind\": \"send_email\",\n      \"name\": \"Getting started guide\",\n      \"next\": \"wait_guide\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Three things to try first\",\n      \"html\": \"<p>Send your first email, add a domain, invite your team.</p>\"\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"kind\": \"delay\",\n      \"next\": \"invite\",\n      \"amount\": 3,\n      \"unit\": \"days\"\n    },\n    {\n      \"id\": \"invite\",\n      \"kind\": \"send_email\",\n      \"name\": \"Invite your team\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Bring your team along\",\n      \"html\": \"<p>Acme is better with the people you work with.</p>\"\n    },\n    {\n      \"id\": \"nudge\",\n      \"kind\": \"send_email\",\n      \"name\": \"Did you miss this?\",\n      \"next\": null,\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Did you miss this, {{first_name}}?\",\n      \"html\": \"<p>Your account is ready whenever you are.</p>\"\n    }\n  ],\n  \"problems\": [],\n  \"stepStats\": [\n    {\n      \"id\": \"welcome\",\n      \"entered\": 2480,\n      \"here\": 0,\n      \"done\": 2480,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 2480,\n      \"delivered\": 2452,\n      \"opened\": 1518,\n      \"clicked\": 615,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_open\",\n      \"entered\": 2480,\n      \"here\": 188,\n      \"done\": 2292,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"opened\",\n      \"entered\": 2292,\n      \"here\": 0,\n      \"done\": 2292,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 1392,\n      \"no\": 900\n    },\n    {\n      \"id\": \"guide\",\n      \"entered\": 1392,\n      \"here\": 0,\n      \"done\": 1392,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 1392,\n      \"delivered\": 1380,\n      \"opened\": 752,\n      \"clicked\": 269,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"entered\": 1392,\n      \"here\": 124,\n      \"done\": 1268,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"invite\",\n      \"entered\": 1268,\n      \"here\": 0,\n      \"done\": 1268,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 1268,\n      \"delivered\": 1255,\n      \"opened\": 602,\n      \"clicked\": 153,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    },\n    {\n      \"id\": \"nudge\",\n      \"entered\": 900,\n      \"here\": 0,\n      \"done\": 900,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 900,\n      \"delivered\": 889,\n      \"opened\": 202,\n      \"clicked\": 41,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    }\n  ],\n  \"backfill\": null\n}"
@@ -44566,6 +45204,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.automations.backfill('auto_members')",
         "python": "opensend.automations.backfill(\"auto_members\")",
         "ruby": "opensend.automations.backfill(\"auto_members\")",
+        "go": "result, err := client.Automations.Backfill(ctx, \"auto_members\")",
         "cli": "opensend automations backfill auto_members",
         "mcp": "{\n  \"name\": \"automations_backfill\",\n  \"arguments\": {\n    \"id\": \"auto_members\"\n  }\n}",
         "response": "{\n  \"object\": \"automation\",\n  \"id\": \"auto_members\",\n  \"name\": \"Welcome to the newsletter\",\n  \"description\": \"Greets everyone who joins the newsletter.\",\n  \"status\": \"active\",\n  \"pausedReason\": null,\n  \"pausedDetail\": \"\",\n  \"trigger\": {\n    \"kind\": \"event\",\n    \"event\": \"contact.joined\",\n    \"audienceId\": \"aud_01\"\n  },\n  \"settings\": {\n    \"timezone\": \"UTC\",\n    \"reentry\": \"after_exit\",\n    \"reentryAfterDays\": 0,\n    \"window\": null,\n    \"exitOn\": [],\n    \"respectUnsubscribes\": true,\n    \"frequencyCap\": null,\n    \"timezoneProperty\": null\n  },\n  \"stepCount\": 1,\n  \"version\": 1,\n  \"publishedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"changed\": false,\n  \"stats\": {\n    \"entered\": 0,\n    \"active\": 0,\n    \"completed\": 0,\n    \"exited\": 0,\n    \"failed\": 0,\n    \"canceled\": 0,\n    \"sent\": 0,\n    \"lastRunAt\": null\n  },\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"from\": \"Acme <hello@mail.example.com>\",\n      \"subject\": \"Welcome to the newsletter\",\n      \"html\": \"<p>Hi {{first_name}}, glad to have you.</p>\"\n    }\n  ],\n  \"problems\": [],\n  \"stepStats\": [\n    {\n      \"id\": \"welcome\",\n      \"entered\": 0,\n      \"here\": 0,\n      \"done\": 0,\n      \"failed\": 0,\n      \"skipped\": 0,\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"opened\": 0,\n      \"clicked\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"yes\": 0,\n      \"no\": 0\n    }\n  ],\n  \"backfill\": {\n    \"status\": \"running\",\n    \"checked\": 0,\n    \"entered\": 0,\n    \"total\": 0,\n    \"startedAt\": \"2026-11-27T09:30:00.000Z\",\n    \"finishedAt\": null\n  }\n}"
@@ -44811,6 +45450,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.runs.list({\n  automationId: 'auto_welcome',\n  status: 'waiting',\n})",
         "python": "opensend.runs.list({\n    \"automationId\": \"auto_welcome\",\n    \"status\": \"waiting\",\n})",
         "ruby": "opensend.runs.list(automationId: \"auto_welcome\", status: \"waiting\")",
+        "go": "result, err := client.Runs.List(ctx, &opensend.RunsListInput{\n\tAutomationID: \"auto_welcome\",\n\tStatus:       opensend.String(\"waiting\"),\n})",
         "cli": "opensend runs list auto_welcome --status waiting",
         "mcp": "{\n  \"name\": \"runs_list\",\n  \"arguments\": {\n    \"automationId\": \"auto_welcome\",\n    \"status\": \"waiting\"\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"automation_run\",\n      \"id\": \"run_02\",\n      \"automationId\": \"auto_welcome\",\n      \"version\": 1,\n      \"email\": \"alan@example.com\",\n      \"contactId\": null,\n      \"status\": \"waiting\",\n      \"stepId\": \"wait_open\",\n      \"source\": \"user.signed_up\",\n      \"test\": false,\n      \"reason\": null,\n      \"detail\": \"\",\n      \"wakeAt\": \"2026-11-28T09:30:00.000Z\",\n      \"startedAt\": \"2026-11-26T09:30:00.000Z\",\n      \"finishedAt\": null\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
@@ -45071,6 +45711,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.runs.get('run_01', {\n  automationId: 'auto_welcome',\n})",
         "python": "opensend.runs.get(\"run_01\", {\n    \"automationId\": \"auto_welcome\",\n})",
         "ruby": "opensend.runs.get(\"run_01\", automationId: \"auto_welcome\")",
+        "go": "result, err := client.Runs.Get(ctx, \"run_01\", &opensend.RunsGetInput{\n\tAutomationID: \"auto_welcome\",\n})",
         "cli": "opensend runs get auto_welcome run_01",
         "mcp": "{\n  \"name\": \"runs_get\",\n  \"arguments\": {\n    \"automationId\": \"auto_welcome\",\n    \"id\": \"run_01\"\n  }\n}",
         "response": "{\n  \"object\": \"automation_run\",\n  \"id\": \"run_01\",\n  \"automationId\": \"auto_welcome\",\n  \"version\": 1,\n  \"email\": \"grace@example.com\",\n  \"contactId\": null,\n  \"status\": \"completed\",\n  \"stepId\": null,\n  \"source\": \"user.signed_up\",\n  \"test\": false,\n  \"reason\": null,\n  \"detail\": \"\",\n  \"wakeAt\": null,\n  \"startedAt\": \"2026-11-19T09:30:00.000Z\",\n  \"finishedAt\": \"2026-11-24T09:30:00.000Z\",\n  \"data\": {\n    \"first_name\": \"Grace\",\n    \"plan\": \"free\"\n  },\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"name\": \"Welcome to Acme\",\n      \"outcome\": \"sent\",\n      \"detail\": \"\",\n      \"emailId\": null,\n      \"at\": \"2026-11-19T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"wait_open\",\n      \"kind\": \"delay\",\n      \"name\": \"Delay\",\n      \"outcome\": \"waited\",\n      \"detail\": \"\",\n      \"emailId\": null,\n      \"at\": \"2026-11-21T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"opened\",\n      \"kind\": \"condition\",\n      \"name\": \"Opened the welcome?\",\n      \"outcome\": \"yes\",\n      \"detail\": \"\",\n      \"emailId\": null,\n      \"at\": \"2026-11-21T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"guide\",\n      \"kind\": \"send_email\",\n      \"name\": \"Getting started guide\",\n      \"outcome\": \"sent\",\n      \"detail\": \"\",\n      \"emailId\": null,\n      \"at\": \"2026-11-21T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"wait_guide\",\n      \"kind\": \"delay\",\n      \"name\": \"Delay\",\n      \"outcome\": \"waited\",\n      \"detail\": \"\",\n      \"emailId\": null,\n      \"at\": \"2026-11-24T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"invite\",\n      \"kind\": \"send_email\",\n      \"name\": \"Invite your team\",\n      \"outcome\": \"sent\",\n      \"detail\": \"\",\n      \"emailId\": null,\n      \"at\": \"2026-11-24T09:30:00.000Z\"\n    }\n  ]\n}"
@@ -45331,6 +45972,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.runs.cancel('run_02', {\n  automationId: 'auto_welcome',\n})",
         "python": "opensend.runs.cancel(\"run_02\", {\n    \"automationId\": \"auto_welcome\",\n})",
         "ruby": "opensend.runs.cancel(\"run_02\", automationId: \"auto_welcome\")",
+        "go": "result, err := client.Runs.Cancel(ctx, \"run_02\", &opensend.RunsCancelInput{\n\tAutomationID: \"auto_welcome\",\n})",
         "cli": "opensend runs cancel auto_welcome run_02 --yes",
         "mcp": "{\n  \"name\": \"runs_cancel\",\n  \"arguments\": {\n    \"automationId\": \"auto_welcome\",\n    \"id\": \"run_02\"\n  }\n}",
         "response": "{\n  \"object\": \"automation_run\",\n  \"id\": \"run_02\",\n  \"automationId\": \"auto_welcome\",\n  \"version\": 1,\n  \"email\": \"alan@example.com\",\n  \"contactId\": null,\n  \"status\": \"canceled\",\n  \"stepId\": null,\n  \"source\": \"user.signed_up\",\n  \"test\": false,\n  \"reason\": \"canceled\",\n  \"detail\": \"Cancelled by a person.\",\n  \"wakeAt\": null,\n  \"startedAt\": \"2026-11-26T09:30:00.000Z\",\n  \"finishedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"first_name\": \"Alan\",\n    \"plan\": \"pro\"\n  },\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"name\": \"Welcome to Acme\",\n      \"outcome\": \"sent\",\n      \"detail\": \"\",\n      \"emailId\": null,\n      \"at\": \"2026-11-26T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"wait_open\",\n      \"kind\": \"delay\",\n      \"name\": \"Delay\",\n      \"outcome\": \"waiting\",\n      \"detail\": \"\",\n      \"emailId\": null,\n      \"at\": \"2026-11-26T09:30:00.000Z\"\n    }\n  ]\n}"
@@ -45591,6 +46233,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.runs.retry('run_03', {\n  automationId: 'auto_receipt',\n})",
         "python": "opensend.runs.retry(\"run_03\", {\n    \"automationId\": \"auto_receipt\",\n})",
         "ruby": "opensend.runs.retry(\"run_03\", automationId: \"auto_receipt\")",
+        "go": "result, err := client.Runs.Retry(ctx, \"run_03\", &opensend.RunsRetryInput{\n\tAutomationID: \"auto_receipt\",\n})",
         "cli": "opensend runs retry auto_receipt run_03",
         "mcp": "{\n  \"name\": \"runs_retry\",\n  \"arguments\": {\n    \"automationId\": \"auto_receipt\",\n    \"id\": \"run_03\"\n  }\n}",
         "response": "{\n  \"object\": \"automation_run\",\n  \"id\": \"run_03\",\n  \"automationId\": \"auto_receipt\",\n  \"version\": 1,\n  \"email\": \"katherine@example.com\",\n  \"contactId\": null,\n  \"status\": \"waiting\",\n  \"stepId\": \"wait_review\",\n  \"source\": \"order.paid\",\n  \"test\": false,\n  \"reason\": null,\n  \"detail\": \"\",\n  \"wakeAt\": \"2026-11-30T09:30:00.000Z\",\n  \"startedAt\": \"2026-11-27T04:30:00.000Z\",\n  \"finishedAt\": null,\n  \"data\": {\n    \"order_id\": \"1038\"\n  },\n  \"steps\": [\n    {\n      \"id\": \"receipt\",\n      \"kind\": \"send_email\",\n      \"name\": \"Receipt\",\n      \"outcome\": \"failed\",\n      \"detail\": \"No value for total. Send it in the data of the event, or set it on the step.\",\n      \"emailId\": null,\n      \"at\": \"2026-11-27T04:30:00.000Z\"\n    },\n    {\n      \"id\": \"receipt\",\n      \"kind\": \"send_email\",\n      \"name\": \"Receipt\",\n      \"outcome\": \"sent\",\n      \"detail\": \"\",\n      \"emailId\": \"em_10\",\n      \"at\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"wait_review\",\n      \"kind\": \"delay\",\n      \"name\": \"Delay\",\n      \"outcome\": \"waiting\",\n      \"detail\": \"Until 2026-11-30T09:30:00.000Z.\",\n      \"emailId\": null,\n      \"at\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ]\n}"
@@ -45728,6 +46371,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.events.send({\n  name: 'order.paid',\n  email: 'ada@example.com',\n  data: {\n    order_id: '1042',\n    total: 49,\n  },\n})",
         "python": "opensend.events.send({\n    \"name\": \"order.paid\",\n    \"email\": \"ada@example.com\",\n    \"data\": {\n        \"order_id\": \"1042\",\n        \"total\": 49,\n    },\n})",
         "ruby": "opensend.events.send(\n  name: \"order.paid\",\n  email: \"ada@example.com\",\n  data: {\n    order_id: \"1042\",\n    total: 49,\n  },\n)",
+        "go": "result, err := client.Events.Send(ctx, &opensend.EventsSendInput{\n\tName:  \"order.paid\",\n\tEmail: opensend.String(\"ada@example.com\"),\n\tData: map[string]any{\n\t\t\"order_id\": \"1042\",\n\t\t\"total\":    49,\n\t},\n})",
         "cli": "opensend events send \\\n  --name order.paid \\\n  --email ada@example.com \\\n  --data '{\"order_id\":\"1042\",\"total\":49}'",
         "mcp": "{\n  \"name\": \"events_send\",\n  \"arguments\": {\n    \"name\": \"order.paid\",\n    \"email\": \"ada@example.com\",\n    \"data\": {\n      \"order_id\": \"1042\",\n      \"total\": 49\n    }\n  }\n}",
         "response": "{\n  \"object\": \"event_receipt\",\n  \"id\": \"rcp_04\",\n  \"name\": \"order.paid\",\n  \"email\": \"ada@example.com\",\n  \"contactId\": null,\n  \"data\": {\n    \"order_id\": \"1042\",\n    \"total\": 49\n  },\n  \"started\": 1,\n  \"resumed\": 0,\n  \"exited\": 0,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -45819,6 +46463,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.events.create({\n  name: 'trial.started',\n  schema: {\n    plan: 'string',\n    ends_at: 'date',\n  },\n})",
         "python": "opensend.events.create({\n    \"name\": \"trial.started\",\n    \"schema\": {\n        \"plan\": \"string\",\n        \"ends_at\": \"date\",\n    },\n})",
         "ruby": "opensend.events.create(\n  name: \"trial.started\",\n  schema: {\n    plan: \"string\",\n    ends_at: \"date\",\n  },\n)",
+        "go": "result, err := client.Events.Create(ctx, &opensend.EventsCreateInput{\n\tName: \"trial.started\",\n\tSchema: map[string]string{\n\t\t\"plan\":    \"string\",\n\t\t\"ends_at\": \"date\",\n\t},\n})",
         "cli": "opensend events create \\\n  --name trial.started \\\n  --schema '{\"plan\":\"string\",\"ends_at\":\"date\"}'",
         "mcp": "{\n  \"name\": \"events_create\",\n  \"arguments\": {\n    \"name\": \"trial.started\",\n    \"schema\": {\n      \"plan\": \"string\",\n      \"ends_at\": \"date\"\n    }\n  }\n}",
         "response": "{\n  \"object\": \"event\",\n  \"id\": \"evt_trial.started\",\n  \"name\": \"trial.started\",\n  \"schema\": {\n    \"plan\": \"string\",\n    \"ends_at\": \"date\"\n  },\n  \"received\": 0,\n  \"lastReceivedAt\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -45963,6 +46608,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.events.list()",
         "python": "opensend.events.list()",
         "ruby": "opensend.events.list",
+        "go": "result, err := client.Events.List(ctx, nil)",
         "cli": "opensend events list",
         "mcp": "{\n  \"name\": \"events_list\",\n  \"arguments\": {}\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"event\",\n      \"id\": \"evt_cart.abandoned\",\n      \"name\": \"cart.abandoned\",\n      \"schema\": null,\n      \"received\": 0,\n      \"lastReceivedAt\": null,\n      \"createdAt\": \"2026-11-15T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"event\",\n      \"id\": \"evt_customer.quiet\",\n      \"name\": \"customer.quiet\",\n      \"schema\": null,\n      \"received\": 1140,\n      \"lastReceivedAt\": \"2026-11-24T09:30:00.000Z\",\n      \"createdAt\": \"2026-10-18T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"event\",\n      \"id\": \"evt_order.paid\",\n      \"name\": \"order.paid\",\n      \"schema\": {\n        \"total\": \"number\"\n      },\n      \"received\": 5310,\n      \"lastReceivedAt\": \"2026-11-27T09:22:00.000Z\",\n      \"createdAt\": \"2026-09-08T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"event\",\n      \"id\": \"evt_user.signed_up\",\n      \"name\": \"user.signed_up\",\n      \"schema\": null,\n      \"received\": 2480,\n      \"lastReceivedAt\": \"2026-11-27T09:28:00.000Z\",\n      \"createdAt\": \"2026-08-29T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 4,\n  \"hasMore\": false\n}"
@@ -46125,6 +46771,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.events.get('order.paid')",
         "python": "opensend.events.get(\"order.paid\")",
         "ruby": "opensend.events.get(\"order.paid\")",
+        "go": "result, err := client.Events.Get(ctx, \"order.paid\")",
         "cli": "opensend events get order.paid",
         "mcp": "{\n  \"name\": \"events_get\",\n  \"arguments\": {\n    \"id\": \"order.paid\"\n  }\n}",
         "response": "{\n  \"object\": \"event\",\n  \"id\": \"evt_order.paid\",\n  \"name\": \"order.paid\",\n  \"schema\": {\n    \"total\": \"number\"\n  },\n  \"received\": 5310,\n  \"lastReceivedAt\": \"2026-11-27T09:22:00.000Z\",\n  \"createdAt\": \"2026-09-08T09:30:00.000Z\",\n  \"recent\": [\n    {\n      \"object\": \"event_receipt\",\n      \"id\": \"rcp_03\",\n      \"name\": \"order.paid\",\n      \"email\": \"katherine@example.com\",\n      \"contactId\": null,\n      \"data\": {\n        \"order_id\": \"1038\"\n      },\n      \"started\": 1,\n      \"resumed\": 0,\n      \"exited\": 0,\n      \"createdAt\": \"2026-11-27T04:30:00.000Z\"\n    }\n  ]\n}"
@@ -46217,6 +46864,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.events.update('order.paid', {\n  schema: {\n    total: 'number',\n  },\n})",
         "python": "opensend.events.update(\"order.paid\", {\n    \"schema\": {\n        \"total\": \"number\",\n    },\n})",
         "ruby": "opensend.events.update(\n  \"order.paid\",\n  schema: {\n    total: \"number\",\n  },\n)",
+        "go": "result, err := client.Events.Update(ctx, \"order.paid\", &opensend.EventsUpdateInput{\n\tSchema: map[string]string{\n\t\t\"total\": \"number\",\n\t},\n})",
         "cli": "opensend events update order.paid --schema '{\"total\":\"number\"}'",
         "mcp": "{\n  \"name\": \"events_update\",\n  \"arguments\": {\n    \"id\": \"order.paid\",\n    \"schema\": {\n      \"total\": \"number\"\n    }\n  }\n}",
         "response": "{\n  \"object\": \"event\",\n  \"id\": \"evt_order.paid\",\n  \"name\": \"order.paid\",\n  \"schema\": {\n    \"total\": \"number\"\n  },\n  \"received\": 5310,\n  \"lastReceivedAt\": \"2026-11-27T09:22:00.000Z\",\n  \"createdAt\": \"2026-09-08T09:30:00.000Z\"\n}"
@@ -46290,7 +46938,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "contact_property",
             "image",
             "server",
-            "statistics"
+            "statistics",
+            "attachment"
           ]
         },
         {
@@ -46313,6 +46962,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.events.remove('cart.abandoned')",
         "python": "opensend.events.remove(\"cart.abandoned\")",
         "ruby": "opensend.events.remove(\"cart.abandoned\")",
+        "go": "result, err := client.Events.Remove(ctx, \"cart.abandoned\")",
         "cli": "opensend events remove cart.abandoned --yes",
         "mcp": "{\n  \"name\": \"events_remove\",\n  \"arguments\": {\n    \"id\": \"cart.abandoned\"\n  }\n}",
         "response": "{\n  \"object\": \"event\",\n  \"id\": \"evt_cart.abandoned\",\n  \"deleted\": true\n}"
@@ -46511,6 +47161,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.webhooks.create({\n  url: 'https://example.com/hooks/mail',\n  events: ['email.delivered', 'email.bounced'],\n})",
         "python": "opensend.webhooks.create({\n    \"url\": \"https://example.com/hooks/mail\",\n    \"events\": [\"email.delivered\", \"email.bounced\"],\n})",
         "ruby": "opensend.webhooks.create(\n  url: \"https://example.com/hooks/mail\",\n  events: [\"email.delivered\", \"email.bounced\"],\n)",
+        "go": "result, err := client.Webhooks.Create(ctx, &opensend.WebhooksCreateInput{\n\tURL:    \"https://example.com/hooks/mail\",\n\tEvents: []string{\"email.delivered\", \"email.bounced\"},\n})",
         "cli": "opensend webhooks create \\\n  --url https://example.com/hooks/mail \\\n  --events email.delivered,email.bounced",
         "mcp": "{\n  \"name\": \"webhooks_create\",\n  \"arguments\": {\n    \"url\": \"https://example.com/hooks/mail\",\n    \"events\": [\n      \"email.delivered\",\n      \"email.bounced\"\n    ]\n  }\n}",
         "response": "{\n  \"object\": \"webhook\",\n  \"id\": \"wh_02\",\n  \"url\": \"https://example.com/hooks/mail\",\n  \"events\": [\n    \"email.delivered\",\n    \"email.bounced\"\n  ],\n  \"status\": \"enabled\",\n  \"format\": \"native\",\n  \"lastDeliveryAt\": null,\n  \"lastStatus\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"secret\": \"whsec_08d12dfda708a7ae4540215fe3779b10\"\n}"
@@ -46716,6 +47367,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.webhooks.list()",
         "python": "opensend.webhooks.list()",
         "ruby": "opensend.webhooks.list",
+        "go": "result, err := client.Webhooks.List(ctx, nil)",
         "cli": "opensend webhooks list",
         "mcp": "{\n  \"name\": \"webhooks_list\",\n  \"arguments\": {}\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"webhook\",\n      \"id\": \"wh_01\",\n      \"url\": \"https://example.com/webhooks/mail\",\n      \"events\": [\n        \"email.sent\",\n        \"email.delivered\",\n        \"email.delayed\",\n        \"email.bounced\",\n        \"email.opened\",\n        \"email.clicked\",\n        \"email.complained\",\n        \"email.failed\",\n        \"email.received\",\n        \"email.scheduled\",\n        \"email.canceled\",\n        \"automation.entered\",\n        \"automation.finished\",\n        \"automation.step\",\n        \"contact.created\",\n        \"contact.updated\",\n        \"contact.deleted\",\n        \"contact.topics.updated\",\n        \"topic.created\",\n        \"topic.updated\",\n        \"topic.deleted\",\n        \"domain.created\",\n        \"domain.updated\",\n        \"domain.deleted\",\n        \"suppression.added\",\n        \"suppression.removed\"\n      ],\n      \"status\": \"enabled\",\n      \"format\": \"native\",\n      \"lastDeliveryAt\": \"2026-11-27T09:30:00.000Z\",\n      \"lastStatus\": 200,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
@@ -46916,6 +47568,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.webhooks.update('wh_01', {\n  status: 'disabled',\n})",
         "python": "opensend.webhooks.update(\"wh_01\", {\n    \"status\": \"disabled\",\n})",
         "ruby": "opensend.webhooks.update(\"wh_01\", status: \"disabled\")",
+        "go": "result, err := client.Webhooks.Update(ctx, \"wh_01\", &opensend.WebhooksUpdateInput{\n\tStatus: opensend.String(\"disabled\"),\n})",
         "cli": "opensend webhooks update wh_01 --status disabled",
         "mcp": "{\n  \"name\": \"webhooks_update\",\n  \"arguments\": {\n    \"id\": \"wh_01\",\n    \"status\": \"disabled\"\n  }\n}",
         "response": "{\n  \"object\": \"webhook\",\n  \"id\": \"wh_01\",\n  \"url\": \"https://example.com/webhooks/mail\",\n  \"events\": [\n    \"email.sent\",\n    \"email.delivered\",\n    \"email.delayed\",\n    \"email.bounced\",\n    \"email.opened\",\n    \"email.clicked\",\n    \"email.complained\",\n    \"email.failed\",\n    \"email.received\",\n    \"email.scheduled\",\n    \"email.canceled\",\n    \"automation.entered\",\n    \"automation.finished\",\n    \"automation.step\",\n    \"contact.created\",\n    \"contact.updated\",\n    \"contact.deleted\",\n    \"contact.topics.updated\",\n    \"topic.created\",\n    \"topic.updated\",\n    \"topic.deleted\",\n    \"domain.created\",\n    \"domain.updated\",\n    \"domain.deleted\",\n    \"suppression.added\",\n    \"suppression.removed\"\n  ],\n  \"status\": \"disabled\",\n  \"format\": \"native\",\n  \"lastDeliveryAt\": \"2026-11-27T09:30:00.000Z\",\n  \"lastStatus\": 200,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -46989,7 +47642,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "contact_property",
             "image",
             "server",
-            "statistics"
+            "statistics",
+            "attachment"
           ]
         },
         {
@@ -47012,6 +47666,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.webhooks.remove('wh_01')",
         "python": "opensend.webhooks.remove(\"wh_01\")",
         "ruby": "opensend.webhooks.remove(\"wh_01\")",
+        "go": "result, err := client.Webhooks.Remove(ctx, \"wh_01\")",
         "cli": "opensend webhooks remove wh_01 --yes",
         "mcp": "{\n  \"name\": \"webhooks_remove\",\n  \"arguments\": {\n    \"id\": \"wh_01\"\n  }\n}",
         "response": "{\n  \"object\": \"webhook\",\n  \"id\": \"wh_01\",\n  \"deleted\": true\n}"
@@ -47151,6 +47806,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.webhooks.test('wh_01')",
         "python": "opensend.webhooks.test(\"wh_01\")",
         "ruby": "opensend.webhooks.test(\"wh_01\")",
+        "go": "result, err := client.Webhooks.Test(ctx, \"wh_01\")",
         "cli": "opensend webhooks test wh_01",
         "mcp": "{\n  \"name\": \"webhooks_test\",\n  \"arguments\": {\n    \"id\": \"wh_01\"\n  }\n}",
         "response": "{\n  \"object\": \"webhook_delivery\",\n  \"id\": \"evt_07:wh_01\",\n  \"webhookId\": \"wh_01\",\n  \"type\": \"email.sent\",\n  \"state\": \"delivered\",\n  \"status\": 200,\n  \"attempts\": 1,\n  \"error\": \"\",\n  \"nextAttemptAt\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -47357,6 +48013,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.webhooks.deliveries('wh_01')",
         "python": "opensend.webhooks.deliveries(\"wh_01\")",
         "ruby": "opensend.webhooks.deliveries(\"wh_01\")",
+        "go": "result, err := client.Webhooks.Deliveries(ctx, \"wh_01\", nil)",
         "cli": "opensend webhooks deliveries wh_01",
         "mcp": "{\n  \"name\": \"webhooks_deliveries\",\n  \"arguments\": {\n    \"id\": \"wh_01\"\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"webhook_delivery\",\n      \"id\": \"evt_06:wh_01\",\n      \"webhookId\": \"wh_01\",\n      \"type\": \"email.received\",\n      \"state\": \"delivered\",\n      \"status\": 200,\n      \"attempts\": 1,\n      \"error\": \"\",\n      \"nextAttemptAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"webhook_delivery\",\n      \"id\": \"evt_05:wh_01\",\n      \"webhookId\": \"wh_01\",\n      \"type\": \"email.scheduled\",\n      \"state\": \"delivered\",\n      \"status\": 200,\n      \"attempts\": 1,\n      \"error\": \"\",\n      \"nextAttemptAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"webhook_delivery\",\n      \"id\": \"evt_04:wh_01\",\n      \"webhookId\": \"wh_01\",\n      \"type\": \"contact.created\",\n      \"state\": \"delivered\",\n      \"status\": 200,\n      \"attempts\": 1,\n      \"error\": \"\",\n      \"nextAttemptAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"webhook_delivery\",\n      \"id\": \"evt_03:wh_01\",\n      \"webhookId\": \"wh_01\",\n      \"type\": \"contact.created\",\n      \"state\": \"delivered\",\n      \"status\": 200,\n      \"attempts\": 1,\n      \"error\": \"\",\n      \"nextAttemptAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"webhook_delivery\",\n      \"id\": \"evt_02:wh_01\",\n      \"webhookId\": \"wh_01\",\n      \"type\": \"topic.created\",\n      \"state\": \"delivered\",\n      \"status\": 200,\n      \"attempts\": 1,\n      \"error\": \"\",\n      \"nextAttemptAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"webhook_delivery\",\n      \"id\": \"evt_01:wh_01\",\n      \"webhookId\": \"wh_01\",\n      \"type\": \"email.sent\",\n      \"state\": \"delivered\",\n      \"status\": 200,\n      \"attempts\": 1,\n      \"error\": \"\",\n      \"nextAttemptAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 6,\n  \"hasMore\": false\n}"
@@ -47648,6 +48305,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.metrics.get({\n  range: 'week',\n})",
         "python": "opensend.metrics.get({\n    \"range\": \"week\",\n})",
         "ruby": "opensend.metrics.get(range: \"week\")",
+        "go": "result, err := client.Metrics.Get(ctx, &opensend.MetricsGetInput{\n\tRange: opensend.String(\"week\"),\n})",
         "cli": "opensend metrics get --range week",
         "mcp": "{\n  \"name\": \"metrics_get\",\n  \"arguments\": {\n    \"range\": \"week\"\n  }\n}",
         "response": "{\n  \"object\": \"metrics\",\n  \"from\": \"2026-11-21T00:00:00.000Z\",\n  \"to\": \"2026-11-27T09:30:00.000Z\",\n  \"totals\": {\n    \"sent\": 9913,\n    \"delivered\": 9787,\n    \"opened\": 4708,\n    \"clicked\": 1496,\n    \"bounced\": 126,\n    \"complained\": 7\n  },\n  \"rates\": {\n    \"delivered\": 0.9873,\n    \"opened\": 0.481,\n    \"clicked\": 0.1529,\n    \"bounced\": 0.0127,\n    \"complained\": 0.0007\n  },\n  \"days\": [\n    {\n      \"sent\": 1449,\n      \"delivered\": 1430,\n      \"opened\": 688,\n      \"clicked\": 219,\n      \"bounced\": 19,\n      \"complained\": 1,\n      \"day\": \"2026-11-21\"\n    },\n    {\n      \"sent\": 1335,\n      \"delivered\": 1318,\n      \"opened\": 634,\n      \"clicked\": 201,\n      \"bounced\": 17,\n      \"complained\": 1,\n      \"day\": \"2026-11-22\"\n    },\n    {\n      \"sent\": 1463,\n      \"delivered\": 1444,\n      \"opened\": 694,\n      \"clicked\": 221,\n      \"bounced\": 19,\n      \"complained\": 1,\n      \"day\": \"2026-11-23\"\n    },\n    {\n      \"sent\": 1391,\n      \"delivered\": 1374,\n      \"opened\": 661,\n      \"clicked\": 210,\n      \"bounced\": 17,\n      \"complained\": 1,\n      \"day\": \"2026-11-24\"\n    },\n    {\n      \"sent\": 1492,\n      \"delivered\": 1473,\n      \"opened\": 709,\n      \"clicked\": 225,\n      \"bounced\": 19,\n      \"complained\": 1,\n      \"day\": \"2026-11-25\"\n    },\n    {\n      \"sent\": 1363,\n      \"delivered\": 1346,\n      \"opened\": 648,\n      \"clicked\": 206,\n      \"bounced\": 17,\n      \"complained\": 1,\n      \"day\": \"2026-11-26\"\n    },\n    {\n      \"sent\": 1420,\n      \"delivered\": 1402,\n      \"opened\": 674,\n      \"clicked\": 214,\n      \"bounced\": 18,\n      \"complained\": 1,\n      \"day\": \"2026-11-27\"\n    }\n  ],\n  \"domains\": [\n    {\n      \"sent\": 7330,\n      \"delivered\": 7271,\n      \"opened\": 3708,\n      \"clicked\": 1236,\n      \"bounced\": 59,\n      \"complained\": 0,\n      \"domain\": \"mail.example.com\"\n    },\n    {\n      \"sent\": 2304,\n      \"delivered\": 2237,\n      \"opened\": 827,\n      \"clicked\": 201,\n      \"bounced\": 67,\n      \"complained\": 7,\n      \"domain\": \"news.example.com\"\n    },\n    {\n      \"sent\": 279,\n      \"delivered\": 279,\n      \"opened\": 173,\n      \"clicked\": 59,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"domain\": \"example.org\"\n    }\n  ]\n}"
@@ -47965,6 +48623,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.metrics.inspect({\n  range: 'week',\n  grain: 'day',\n})",
         "python": "opensend.metrics.inspect({\n    \"range\": \"week\",\n    \"grain\": \"day\",\n})",
         "ruby": "opensend.metrics.inspect_(range: \"week\", grain: \"day\")",
+        "go": "result, err := client.Metrics.Inspect(ctx, &opensend.MetricsInspectInput{\n\tRange: opensend.String(\"week\"),\n\tGrain: opensend.String(\"day\"),\n})",
         "cli": "opensend metrics inspect --range week --grain day",
         "mcp": "{\n  \"name\": \"metrics_inspect\",\n  \"arguments\": {\n    \"range\": \"week\",\n    \"grain\": \"day\"\n  }\n}",
         "response": "{\n  \"object\": \"statistics\",\n  \"connected\": true,\n  \"from\": \"2026-11-21T00:00:00.000Z\",\n  \"to\": \"2026-11-28T00:00:00.000Z\",\n  \"grain\": \"day\",\n  \"totals\": {\n    \"sent\": 1,\n    \"recipients\": 1,\n    \"delivered\": 0,\n    \"bounced\": 0,\n    \"complained\": 0,\n    \"failed\": 0,\n    \"uncertain\": 0,\n    \"pending\": 1\n  },\n  \"series\": [\n    {\n      \"start\": \"2026-11-21T00:00:00.000Z\",\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"failed\": 0\n    },\n    {\n      \"start\": \"2026-11-22T00:00:00.000Z\",\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"failed\": 0\n    },\n    {\n      \"start\": \"2026-11-23T00:00:00.000Z\",\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"failed\": 0\n    },\n    {\n      \"start\": \"2026-11-24T00:00:00.000Z\",\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"failed\": 0\n    },\n    {\n      \"start\": \"2026-11-25T00:00:00.000Z\",\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"failed\": 0\n    },\n    {\n      \"start\": \"2026-11-26T00:00:00.000Z\",\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"failed\": 0\n    },\n    {\n      \"start\": \"2026-11-27T00:00:00.000Z\",\n      \"sent\": 1,\n      \"delivered\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"failed\": 0\n    }\n  ],\n  \"kinds\": [\n    {\n      \"kind\": \"transactional\",\n      \"sent\": 1\n    }\n  ],\n  \"senders\": [\n    {\n      \"address\": \"hello@mail.example.com\",\n      \"sent\": 1\n    }\n  ],\n  \"suppressed\": [\n    {\n      \"reason\": \"bounce\",\n      \"addresses\": 1\n    },\n    {\n      \"reason\": \"complaint\",\n      \"addresses\": 1\n    }\n  ]\n}"
@@ -48292,6 +48951,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.logs.list({\n  outcome: 'client_error',\n})",
         "python": "opensend.logs.list({\n    \"outcome\": \"client_error\",\n})",
         "ruby": "opensend.logs.list(outcome: \"client_error\")",
+        "go": "result, err := client.Logs.List(ctx, &opensend.LogsListInput{\n\tOutcome: opensend.String(\"client_error\"),\n})",
         "cli": "opensend logs list --outcome client_error",
         "mcp": "{\n  \"name\": \"logs_list\",\n  \"arguments\": {\n    \"outcome\": \"client_error\"\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"log\",\n      \"id\": \"log_07\",\n      \"method\": \"POST\",\n      \"path\": \"/emails\",\n      \"status\": 422,\n      \"outcome\": \"client_error\",\n      \"durationMs\": 9,\n      \"keyId\": \"key_01\",\n      \"mode\": \"live\",\n      \"userAgent\": \"curl/8.7.1\",\n      \"requestId\": \"req_07\",\n      \"error\": {\n        \"type\": \"validation_error\",\n        \"code\": \"email_domain_missing\",\n        \"message\": \"The from address must be on a domain this workspace has added and verified.\"\n      },\n      \"resource\": null,\n      \"tool\": null,\n      \"createdAt\": \"2026-11-27T09:28:00.000Z\"\n    },\n    {\n      \"object\": \"log\",\n      \"id\": \"log_05\",\n      \"method\": \"POST\",\n      \"path\": \"/emails\",\n      \"status\": 422,\n      \"outcome\": \"client_error\",\n      \"durationMs\": 17,\n      \"keyId\": \"key_01\",\n      \"mode\": \"live\",\n      \"userAgent\": \"curl/8.7.1\",\n      \"requestId\": \"req_05\",\n      \"error\": {\n        \"type\": \"validation_error\",\n        \"code\": \"email_domain_missing\",\n        \"message\": \"The from address must be on a domain this workspace has added and verified.\"\n      },\n      \"resource\": null,\n      \"tool\": null,\n      \"createdAt\": \"2026-11-27T09:23:00.000Z\"\n    },\n    {\n      \"object\": \"log\",\n      \"id\": \"log_04\",\n      \"method\": \"DELETE\",\n      \"path\": \"/api-keys/key_09\",\n      \"status\": 404,\n      \"outcome\": \"client_error\",\n      \"durationMs\": 21,\n      \"keyId\": \"key_01\",\n      \"mode\": \"live\",\n      \"userAgent\": \"curl/8.7.1\",\n      \"requestId\": \"req_04\",\n      \"error\": {\n        \"type\": \"not_found_error\",\n        \"code\": \"not_found\",\n        \"message\": \"There is no api_key with the id key_09.\"\n      },\n      \"resource\": null,\n      \"tool\": null,\n      \"createdAt\": \"2026-11-27T09:21:00.000Z\"\n    }\n  ],\n  \"total\": 3,\n  \"hasMore\": false\n}"
@@ -48483,6 +49143,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.logs.get('log_07')",
         "python": "opensend.logs.get(\"log_07\")",
         "ruby": "opensend.logs.get(\"log_07\")",
+        "go": "result, err := client.Logs.Get(ctx, \"log_07\")",
         "cli": "opensend logs get log_07",
         "mcp": "{\n  \"name\": \"logs_get\",\n  \"arguments\": {\n    \"id\": \"log_07\"\n  }\n}",
         "response": "{\n  \"object\": \"log\",\n  \"id\": \"log_07\",\n  \"method\": \"POST\",\n  \"path\": \"/emails\",\n  \"status\": 422,\n  \"outcome\": \"client_error\",\n  \"durationMs\": 9,\n  \"keyId\": \"key_01\",\n  \"mode\": \"live\",\n  \"userAgent\": \"curl/8.7.1\",\n  \"requestId\": \"req_07\",\n  \"error\": {\n    \"type\": \"validation_error\",\n    \"code\": \"email_domain_missing\",\n    \"message\": \"The from address must be on a domain this workspace has added and verified.\"\n  },\n  \"resource\": null,\n  \"tool\": null,\n  \"createdAt\": \"2026-11-27T09:28:00.000Z\"\n}"
@@ -48636,6 +49297,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.apiKeys.create({\n  name: 'Marketing site',\n  access: 'sending',\n})",
         "python": "opensend.api_keys.create({\n    \"name\": \"Marketing site\",\n    \"access\": \"sending\",\n})",
         "ruby": "opensend.api_keys.create(name: \"Marketing site\", access: \"sending\")",
+        "go": "result, err := client.APIKeys.Create(ctx, &opensend.APIKeysCreateInput{\n\tName:   \"Marketing site\",\n\tAccess: opensend.String(\"sending\"),\n})",
         "cli": "opensend api-keys create --name 'Marketing site' --access sending",
         "mcp": "{\n  \"name\": \"api_keys_create\",\n  \"arguments\": {\n    \"name\": \"Marketing site\",\n    \"access\": \"sending\"\n  }\n}",
         "response": "{\n  \"object\": \"api_key\",\n  \"id\": \"key_05\",\n  \"name\": \"Marketing site\",\n  \"access\": \"sending\",\n  \"mode\": \"live\",\n  \"preview\": \"os_...9b10\",\n  \"domainId\": null,\n  \"domain\": null,\n  \"lastUsedAt\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"token\": \"os_08d12dfda708a7ae4540215fe3779b10\"\n}"
@@ -48776,6 +49438,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.apiKeys.enroll({\n  name: 'Billing service',\n  token: 're_full_access_sample_key',\n})",
         "python": "opensend.api_keys.enroll({\n    \"name\": \"Billing service\",\n    \"token\": \"re_full_access_sample_key\",\n})",
         "ruby": "opensend.api_keys.enroll(\n  name: \"Billing service\",\n  token: \"re_full_access_sample_key\",\n)",
+        "go": "result, err := client.APIKeys.Enroll(ctx, &opensend.APIKeysEnrollInput{\n\tName:  \"Billing service\",\n\tToken: \"re_full_access_sample_key\",\n})",
         "cli": "opensend api-keys enroll \\\n  --name 'Billing service' \\\n  --token re_full_access_sample_key",
         "mcp": "{\n  \"name\": \"api_keys_enroll\",\n  \"arguments\": {\n    \"name\": \"Billing service\",\n    \"token\": \"re_full_access_sample_key\"\n  }\n}",
         "response": "{\n  \"object\": \"api_key\",\n  \"id\": \"key_05\",\n  \"name\": \"Billing service\",\n  \"access\": \"full\",\n  \"mode\": \"live\",\n  \"preview\": \"re_..._key\",\n  \"domainId\": null,\n  \"domain\": null,\n  \"lastUsedAt\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -48971,6 +49634,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.apiKeys.list({\n  access: 'full',\n})",
         "python": "opensend.api_keys.list({\n    \"access\": \"full\",\n})",
         "ruby": "opensend.api_keys.list(access: \"full\")",
+        "go": "result, err := client.APIKeys.List(ctx, &opensend.APIKeysListInput{\n\tAccess: opensend.String(\"full\"),\n})",
         "cli": "opensend api-keys list --access full",
         "mcp": "{\n  \"name\": \"api_keys_list\",\n  \"arguments\": {\n    \"access\": \"full\"\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"api_key\",\n      \"id\": \"key_04\",\n      \"name\": \"Backend\",\n      \"access\": \"full\",\n      \"mode\": \"live\",\n      \"preview\": \"os_...cd88\",\n      \"domainId\": null,\n      \"domain\": null,\n      \"lastUsedAt\": \"2026-11-27T09:30:00.000Z\",\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"api_key\",\n      \"id\": \"key_01\",\n      \"name\": \"Production server\",\n      \"access\": \"full\",\n      \"mode\": \"live\",\n      \"preview\": \"os_...45a1\",\n      \"domainId\": null,\n      \"domain\": null,\n      \"lastUsedAt\": \"2026-11-27T09:28:00.000Z\",\n      \"createdAt\": \"2026-11-13T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 2,\n  \"hasMore\": false\n}"
@@ -49044,7 +49708,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "contact_property",
             "image",
             "server",
-            "statistics"
+            "statistics",
+            "attachment"
           ]
         },
         {
@@ -49067,6 +49732,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.apiKeys.remove('key_03')",
         "python": "opensend.api_keys.remove(\"key_03\")",
         "ruby": "opensend.api_keys.remove(\"key_03\")",
+        "go": "result, err := client.APIKeys.Remove(ctx, \"key_03\")",
         "cli": "opensend api-keys remove key_03 --yes",
         "mcp": "{\n  \"name\": \"api_keys_remove\",\n  \"arguments\": {\n    \"id\": \"key_03\"\n  }\n}",
         "response": "{\n  \"object\": \"api_key\",\n  \"id\": \"key_03\",\n  \"deleted\": true\n}"
@@ -49187,6 +49853,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.imports.inspect({\n  apiKey: 're_full_access_sample_key',\n})",
         "python": "opensend.imports.inspect({\n    \"apiKey\": \"re_full_access_sample_key\",\n})",
         "ruby": "opensend.imports.inspect_(apiKey: \"re_full_access_sample_key\")",
+        "go": "result, err := client.Imports.Inspect(ctx, &opensend.ImportsInspectInput{\n\tAPIKey: \"re_full_access_sample_key\",\n})",
         "cli": "opensend imports inspect --api-key re_full_access_sample_key",
         "mcp": "{\n  \"name\": \"imports_inspect\",\n  \"arguments\": {\n    \"apiKey\": \"re_full_access_sample_key\"\n  }\n}",
         "response": "{\n  \"object\": \"import_inventory\",\n  \"source\": \"resend\",\n  \"resources\": [\n    {\n      \"resource\": \"domains\",\n      \"count\": 3,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"They arrive waiting for their DNS records, which are different here.\"\n    },\n    {\n      \"resource\": \"suppressions\",\n      \"count\": 3,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"\"\n    },\n    {\n      \"resource\": \"audiences\",\n      \"count\": 2,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"Each segment becomes an audience with the same name.\"\n    },\n    {\n      \"resource\": \"contacts\",\n      \"count\": 5,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"Each person comes over once, with their address, their names and whether they are subscribed, and joins the audience of every segment they are in.\"\n    },\n    {\n      \"resource\": \"templates\",\n      \"count\": 2,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"They keep their alias, and the published ones arrive published.\"\n    },\n    {\n      \"resource\": \"broadcasts\",\n      \"count\": 2,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"Only the drafts. Broadcasts that were sent or are queued stay at Resend.\"\n    },\n    {\n      \"resource\": \"webhooks\",\n      \"count\": 2,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"Each endpoint keeps the signing secret it has, so the code that checks it does not change.\"\n    },\n    {\n      \"resource\": \"api_keys\",\n      \"count\": 2,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"Only their names. A key cannot be read from Resend, so enroll the ones your programs hold.\"\n    },\n    {\n      \"resource\": \"topics\",\n      \"count\": 1,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"The topics, then what each contact chose. That part takes one request for each contact, about four a second.\"\n    },\n    {\n      \"resource\": \"contact_properties\",\n      \"count\": 1,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"The properties with their types and fallbacks, then what each contact holds. That part takes one request for each contact, about four a second.\"\n    },\n    {\n      \"resource\": \"automations\",\n      \"count\": 1,\n      \"more\": false,\n      \"importable\": false,\n      \"note\": \"Automations are not brought over yet. Build them again here: nothing of theirs runs twice.\"\n    },\n    {\n      \"resource\": \"events\",\n      \"count\": 1,\n      \"more\": false,\n      \"importable\": false,\n      \"note\": \"Events are not brought over yet. Define them again here when you build the automations.\"\n    }\n  ]\n}"
@@ -49431,6 +50098,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.imports.create({\n  apiKey: 're_full_access_sample_key',\n  resources: ['templates'],\n})",
         "python": "opensend.imports.create({\n    \"apiKey\": \"re_full_access_sample_key\",\n    \"resources\": [\"templates\"],\n})",
         "ruby": "opensend.imports.create(\n  apiKey: \"re_full_access_sample_key\",\n  resources: [\"templates\"],\n)",
+        "go": "result, err := client.Imports.Create(ctx, &opensend.ImportsCreateInput{\n\tAPIKey:    \"re_full_access_sample_key\",\n\tResources: []string{\"templates\"},\n})",
         "cli": "opensend imports create \\\n  --api-key re_full_access_sample_key \\\n  --resources templates",
         "mcp": "{\n  \"name\": \"imports_create\",\n  \"arguments\": {\n    \"apiKey\": \"re_full_access_sample_key\",\n    \"resources\": [\n      \"templates\"\n    ]\n  }\n}",
         "response": "{\n  \"object\": \"import\",\n  \"id\": \"imp_01\",\n  \"source\": \"resend\",\n  \"status\": \"queued\",\n  \"resources\": [\n    \"templates\"\n  ],\n  \"step\": null,\n  \"report\": [\n    {\n      \"resource\": \"templates\",\n      \"found\": 0,\n      \"created\": 0,\n      \"reused\": 0,\n      \"skipped\": 0,\n      \"notes\": []\n    }\n  ],\n  \"error\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"finishedAt\": null\n}"
@@ -49645,6 +50313,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.imports.get('imp_01')",
         "python": "opensend.imports.get(\"imp_01\")",
         "ruby": "opensend.imports.get(\"imp_01\")",
+        "go": "result, err := client.Imports.Get(ctx, \"imp_01\")",
         "cli": "opensend imports get imp_01",
         "mcp": "{\n  \"name\": \"imports_get\",\n  \"arguments\": {\n    \"id\": \"imp_01\"\n  }\n}",
         "response": "{\n  \"object\": \"import\",\n  \"id\": \"imp_01\",\n  \"source\": \"resend\",\n  \"status\": \"completed\",\n  \"resources\": [\n    \"templates\"\n  ],\n  \"step\": null,\n  \"report\": [\n    {\n      \"resource\": \"templates\",\n      \"found\": 2,\n      \"created\": 2,\n      \"reused\": 0,\n      \"skipped\": 0,\n      \"notes\": [\n        {\n          \"name\": \"Password reset\",\n          \"reason\": \"{{{user.link}}} has no equivalent here and was left as written.\"\n        },\n        {\n          \"name\": \"Password reset\",\n          \"reason\": \"The alias password-reset was taken, so it got password-reset-resend. Sends that name the old alias reach the other template.\"\n        }\n      ]\n    }\n  ],\n  \"error\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"finishedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -49932,6 +50601,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.imports.list({\n  limit: 10,\n})",
         "python": "opensend.imports.list({\n    \"limit\": 10,\n})",
         "ruby": "opensend.imports.list(limit: 10)",
+        "go": "result, err := client.Imports.List(ctx, &opensend.ImportsListInput{\n\tLimit: opensend.Int(10),\n})",
         "cli": "opensend imports list --limit 10",
         "mcp": "{\n  \"name\": \"imports_list\",\n  \"arguments\": {\n    \"limit\": 10\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"import\",\n      \"id\": \"imp_01\",\n      \"source\": \"resend\",\n      \"status\": \"completed\",\n      \"resources\": [\n        \"templates\"\n      ],\n      \"step\": null,\n      \"report\": [\n        {\n          \"resource\": \"templates\",\n          \"found\": 2,\n          \"created\": 2,\n          \"reused\": 0,\n          \"skipped\": 0,\n          \"notes\": [\n            {\n              \"name\": \"Password reset\",\n              \"reason\": \"{{{user.link}}} has no equivalent here and was left as written.\"\n            },\n            {\n              \"name\": \"Password reset\",\n              \"reason\": \"The alias password-reset was taken, so it got password-reset-resend. Sends that name the old alias reach the other template.\"\n            }\n          ]\n        }\n      ],\n      \"error\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n      \"finishedAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
@@ -50146,6 +50816,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.imports.cancel('imp_01')",
         "python": "opensend.imports.cancel(\"imp_01\")",
         "ruby": "opensend.imports.cancel(\"imp_01\")",
+        "go": "result, err := client.Imports.Cancel(ctx, \"imp_01\")",
         "cli": "opensend imports cancel imp_01 --yes",
         "mcp": "{\n  \"name\": \"imports_cancel\",\n  \"arguments\": {\n    \"id\": \"imp_01\"\n  }\n}",
         "response": "{\n  \"object\": \"import\",\n  \"id\": \"imp_01\",\n  \"source\": \"resend\",\n  \"status\": \"canceled\",\n  \"resources\": [\n    \"templates\"\n  ],\n  \"step\": null,\n  \"report\": [\n    {\n      \"resource\": \"templates\",\n      \"found\": 0,\n      \"created\": 0,\n      \"reused\": 0,\n      \"skipped\": 0,\n      \"notes\": []\n    }\n  ],\n  \"error\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"finishedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -50527,9 +51198,10 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.workspace.get()",
         "python": "opensend.workspace.get()",
         "ruby": "opensend.workspace.get",
+        "go": "result, err := client.Workspace.Get(ctx)",
         "cli": "opensend workspace get",
         "mcp": "{\n  \"name\": \"workspace_get\",\n  \"arguments\": {}\n}",
-        "response": "{\n  \"object\": \"workspace\",\n  \"id\": \"ws_demo\",\n  \"name\": \"Acme Mail\",\n  \"slug\": \"acme-mail\",\n  \"image\": null,\n  \"named\": true,\n  \"plan\": {\n    \"id\": \"growth\",\n    \"name\": \"Growth\",\n    \"renewsAt\": \"2026-12-01T00:00:00.000Z\",\n    \"interval\": null,\n    \"paidUntil\": null,\n    \"extraEmailCents\": null,\n    \"stopsAtLimit\": false\n  },\n  \"limits\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325,\n      \"limit\": 30000\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185,\n      \"limit\": 10000\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3,\n      \"limit\": 5\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6,\n      \"limit\": 10\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900,\n      \"limit\": 1000000\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234179686,\n      \"limit\": 10737418240\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0,\n      \"limit\": 30000\n    }\n  ],\n  \"usage\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234179686\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0\n    }\n  ],\n  \"extra\": {\n    \"emails\": 0,\n    \"cents\": 0\n  },\n  \"viewer\": {\n    \"name\": \"Backend\",\n    \"email\": \"\",\n    \"image\": null,\n    \"kind\": \"key\",\n    \"role\": null\n  },\n  \"storage\": \"memory\",\n  \"services\": [\n    {\n      \"id\": \"api\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"sending\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"receiving\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"webhooks\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"payments\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"assistant\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"images\",\n      \"state\": \"ok\"\n    }\n  ],\n  \"unsubscribePage\": {\n    \"title\": \"You are unsubscribed\",\n    \"message\": \"You will not get any more emails from this list. It can take a day to reach every sender.\",\n    \"button\": \"Subscribe again\",\n    \"accent\": \"#0a0a0b\",\n    \"askReason\": true,\n    \"showLogo\": true\n  },\n  \"billingEmail\": \"billing@example.com\",\n  \"replyTo\": \"\",\n  \"hostImages\": true,\n  \"createdAt\": \"2026-01-15T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"workspace\",\n  \"id\": \"ws_demo\",\n  \"name\": \"Acme Mail\",\n  \"slug\": \"acme-mail\",\n  \"image\": null,\n  \"named\": true,\n  \"plan\": {\n    \"id\": \"growth\",\n    \"name\": \"Growth\",\n    \"renewsAt\": \"2026-12-01T00:00:00.000Z\",\n    \"interval\": null,\n    \"paidUntil\": null,\n    \"extraEmailCents\": null,\n    \"stopsAtLimit\": false\n  },\n  \"limits\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325,\n      \"limit\": 30000\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185,\n      \"limit\": 10000\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3,\n      \"limit\": 5\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6,\n      \"limit\": 10\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900,\n      \"limit\": 1000000\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234220969,\n      \"limit\": 10737418240\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0,\n      \"limit\": 30000\n    }\n  ],\n  \"usage\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234220969\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0\n    }\n  ],\n  \"extra\": {\n    \"emails\": 0,\n    \"cents\": 0\n  },\n  \"viewer\": {\n    \"name\": \"Backend\",\n    \"email\": \"\",\n    \"image\": null,\n    \"kind\": \"key\",\n    \"role\": null\n  },\n  \"storage\": \"memory\",\n  \"services\": [\n    {\n      \"id\": \"api\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"sending\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"receiving\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"webhooks\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"payments\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"assistant\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"images\",\n      \"state\": \"ok\"\n    }\n  ],\n  \"unsubscribePage\": {\n    \"title\": \"You are unsubscribed\",\n    \"message\": \"You will not get any more emails from this list. It can take a day to reach every sender.\",\n    \"button\": \"Subscribe again\",\n    \"accent\": \"#0a0a0b\",\n    \"askReason\": true,\n    \"showLogo\": true\n  },\n  \"billingEmail\": \"billing@example.com\",\n  \"replyTo\": \"\",\n  \"hostImages\": true,\n  \"createdAt\": \"2026-01-15T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -50997,9 +51669,10 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.workspace.update({\n  name: 'Acme Mail',\n})",
         "python": "opensend.workspace.update({\n    \"name\": \"Acme Mail\",\n})",
         "ruby": "opensend.workspace.update(name: \"Acme Mail\")",
+        "go": "result, err := client.Workspace.Update(ctx, &opensend.WorkspaceUpdateInput{\n\tName: opensend.String(\"Acme Mail\"),\n})",
         "cli": "opensend workspace update --name 'Acme Mail'",
         "mcp": "{\n  \"name\": \"workspace_update\",\n  \"arguments\": {\n    \"name\": \"Acme Mail\"\n  }\n}",
-        "response": "{\n  \"object\": \"workspace\",\n  \"id\": \"ws_demo\",\n  \"name\": \"Acme Mail\",\n  \"slug\": \"acme-mail\",\n  \"image\": null,\n  \"named\": true,\n  \"plan\": {\n    \"id\": \"growth\",\n    \"name\": \"Growth\",\n    \"renewsAt\": \"2026-12-01T00:00:00.000Z\",\n    \"interval\": null,\n    \"paidUntil\": null,\n    \"extraEmailCents\": null,\n    \"stopsAtLimit\": false\n  },\n  \"limits\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325,\n      \"limit\": 30000\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185,\n      \"limit\": 10000\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3,\n      \"limit\": 5\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6,\n      \"limit\": 10\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900,\n      \"limit\": 1000000\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234179686,\n      \"limit\": 10737418240\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0,\n      \"limit\": 30000\n    }\n  ],\n  \"usage\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234179686\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0\n    }\n  ],\n  \"extra\": {\n    \"emails\": 0,\n    \"cents\": 0\n  },\n  \"viewer\": {\n    \"name\": \"Backend\",\n    \"email\": \"\",\n    \"image\": null,\n    \"kind\": \"key\",\n    \"role\": null\n  },\n  \"storage\": \"memory\",\n  \"services\": [\n    {\n      \"id\": \"api\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"sending\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"receiving\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"webhooks\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"payments\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"assistant\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"images\",\n      \"state\": \"ok\"\n    }\n  ],\n  \"unsubscribePage\": {\n    \"title\": \"You are unsubscribed\",\n    \"message\": \"You will not get any more emails from this list. It can take a day to reach every sender.\",\n    \"button\": \"Subscribe again\",\n    \"accent\": \"#0a0a0b\",\n    \"askReason\": true,\n    \"showLogo\": true\n  },\n  \"billingEmail\": \"billing@example.com\",\n  \"replyTo\": \"\",\n  \"hostImages\": true,\n  \"createdAt\": \"2026-01-15T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"workspace\",\n  \"id\": \"ws_demo\",\n  \"name\": \"Acme Mail\",\n  \"slug\": \"acme-mail\",\n  \"image\": null,\n  \"named\": true,\n  \"plan\": {\n    \"id\": \"growth\",\n    \"name\": \"Growth\",\n    \"renewsAt\": \"2026-12-01T00:00:00.000Z\",\n    \"interval\": null,\n    \"paidUntil\": null,\n    \"extraEmailCents\": null,\n    \"stopsAtLimit\": false\n  },\n  \"limits\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325,\n      \"limit\": 30000\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185,\n      \"limit\": 10000\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3,\n      \"limit\": 5\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6,\n      \"limit\": 10\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900,\n      \"limit\": 1000000\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234220969,\n      \"limit\": 10737418240\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0,\n      \"limit\": 30000\n    }\n  ],\n  \"usage\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234220969\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0\n    }\n  ],\n  \"extra\": {\n    \"emails\": 0,\n    \"cents\": 0\n  },\n  \"viewer\": {\n    \"name\": \"Backend\",\n    \"email\": \"\",\n    \"image\": null,\n    \"kind\": \"key\",\n    \"role\": null\n  },\n  \"storage\": \"memory\",\n  \"services\": [\n    {\n      \"id\": \"api\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"sending\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"receiving\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"webhooks\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"payments\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"assistant\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"images\",\n      \"state\": \"ok\"\n    }\n  ],\n  \"unsubscribePage\": {\n    \"title\": \"You are unsubscribed\",\n    \"message\": \"You will not get any more emails from this list. It can take a day to reach every sender.\",\n    \"button\": \"Subscribe again\",\n    \"accent\": \"#0a0a0b\",\n    \"askReason\": true,\n    \"showLogo\": true\n  },\n  \"billingEmail\": \"billing@example.com\",\n  \"replyTo\": \"\",\n  \"hostImages\": true,\n  \"createdAt\": \"2026-01-15T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -51133,6 +51806,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": null,
         "python": null,
         "ruby": null,
+        "go": null,
         "cli": null,
         "mcp": null,
         "response": "{\n  \"id\": \"ws_01\",\n  \"workspace\": {\n    \"id\": \"ws_01\",\n    \"name\": \"Acme Mail\",\n    \"image\": null,\n    \"plan\": \"free\",\n    \"role\": \"owner\",\n    \"current\": false\n  },\n  \"checkout\": null\n}"
@@ -51206,7 +51880,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "contact_property",
             "image",
             "server",
-            "statistics"
+            "statistics",
+            "attachment"
           ]
         },
         {
@@ -51229,6 +51904,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": null,
         "python": null,
         "ruby": null,
+        "go": null,
         "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"workspace\",\n  \"id\": \"ws_demo\",\n  \"deleted\": true\n}"
@@ -51339,6 +52015,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": null,
         "python": null,
         "ruby": null,
+        "go": null,
         "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"workspace_security\",\n  \"requireTwoFactor\": false,\n  \"viewer\": {\n    \"owner\": true,\n    \"twoFactor\": true\n  },\n  \"members\": [\n    {\n      \"id\": \"usr_demo\",\n      \"name\": \"Ada Lovelace\",\n      \"email\": \"ada@example.com\",\n      \"role\": \"owner\",\n      \"twoFactor\": true\n    },\n    {\n      \"id\": \"mem_grace\",\n      \"name\": \"Grace Hopper\",\n      \"email\": \"grace@example.com\",\n      \"role\": \"admin\",\n      \"twoFactor\": true\n    },\n    {\n      \"id\": \"mem_linus\",\n      \"name\": \"Linus Torvalds\",\n      \"email\": \"linus@example.org\",\n      \"role\": \"member\",\n      \"twoFactor\": false\n    },\n    {\n      \"id\": \"mem_margaret\",\n      \"name\": \"Margaret Hamilton\",\n      \"email\": \"margaret@example.net\",\n      \"role\": \"member\",\n      \"twoFactor\": false\n    },\n    {\n      \"id\": \"mem_alan\",\n      \"name\": \"Alan Turing\",\n      \"email\": \"alan@example.com\",\n      \"role\": \"viewer\",\n      \"twoFactor\": false\n    }\n  ]\n}"
@@ -51457,6 +52134,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": null,
         "python": null,
         "ruby": null,
+        "go": null,
         "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"workspace_security\",\n  \"requireTwoFactor\": true,\n  \"viewer\": {\n    \"owner\": true,\n    \"twoFactor\": true\n  },\n  \"members\": [\n    {\n      \"id\": \"usr_demo\",\n      \"name\": \"Ada Lovelace\",\n      \"email\": \"ada@example.com\",\n      \"role\": \"owner\",\n      \"twoFactor\": true\n    },\n    {\n      \"id\": \"mem_grace\",\n      \"name\": \"Grace Hopper\",\n      \"email\": \"grace@example.com\",\n      \"role\": \"admin\",\n      \"twoFactor\": true\n    },\n    {\n      \"id\": \"mem_linus\",\n      \"name\": \"Linus Torvalds\",\n      \"email\": \"linus@example.org\",\n      \"role\": \"member\",\n      \"twoFactor\": false\n    },\n    {\n      \"id\": \"mem_margaret\",\n      \"name\": \"Margaret Hamilton\",\n      \"email\": \"margaret@example.net\",\n      \"role\": \"member\",\n      \"twoFactor\": false\n    },\n    {\n      \"id\": \"mem_alan\",\n      \"name\": \"Alan Turing\",\n      \"email\": \"alan@example.com\",\n      \"role\": \"viewer\",\n      \"twoFactor\": false\n    }\n  ]\n}"
@@ -51600,6 +52278,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.members.invite({\n  email: 'joan@example.com',\n  role: 'admin',\n})",
         "python": "opensend.members.invite({\n    \"email\": \"joan@example.com\",\n    \"role\": \"admin\",\n})",
         "ruby": "opensend.members.invite(email: \"joan@example.com\", role: \"admin\")",
+        "go": "result, err := client.Members.Invite(ctx, &opensend.MembersInviteInput{\n\tEmail: \"joan@example.com\",\n\tRole:  opensend.String(\"admin\"),\n})",
         "cli": "opensend members invite --email joan@example.com --role admin",
         "mcp": "{\n  \"name\": \"members_invite\",\n  \"arguments\": {\n    \"email\": \"joan@example.com\",\n    \"role\": \"admin\"\n  }\n}",
         "response": "{\n  \"object\": \"member\",\n  \"id\": \"mem_01\",\n  \"name\": \"joan@example.com\",\n  \"email\": \"joan@example.com\",\n  \"role\": \"admin\",\n  \"status\": \"invited\",\n  \"invitedBy\": \"Backend\",\n  \"invitedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"lastActiveAt\": null,\n  \"invitationUrl\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -51806,6 +52485,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.members.list({\n  status: 'invited',\n})",
         "python": "opensend.members.list({\n    \"status\": \"invited\",\n})",
         "ruby": "opensend.members.list(status: \"invited\")",
+        "go": "result, err := client.Members.List(ctx, &opensend.MembersListInput{\n\tStatus: opensend.String(\"invited\"),\n})",
         "cli": "opensend members list --status invited",
         "mcp": "{\n  \"name\": \"members_list\",\n  \"arguments\": {\n    \"status\": \"invited\"\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"member\",\n      \"id\": \"mem_katherine\",\n      \"name\": \"katherine@example.org\",\n      \"email\": \"katherine@example.org\",\n      \"role\": \"member\",\n      \"status\": \"invited\",\n      \"invitedBy\": \"Ada Lovelace\",\n      \"invitedAt\": \"2026-11-25T09:30:00.000Z\",\n      \"lastActiveAt\": null,\n      \"invitationUrl\": null,\n      \"createdAt\": \"2026-11-25T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
@@ -51948,6 +52628,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.members.update('mem_grace', {\n  role: 'admin',\n})",
         "python": "opensend.members.update(\"mem_grace\", {\n    \"role\": \"admin\",\n})",
         "ruby": "opensend.members.update(\"mem_grace\", role: \"admin\")",
+        "go": "result, err := client.Members.Update(ctx, \"mem_grace\", &opensend.MembersUpdateInput{\n\tRole: opensend.String(\"admin\"),\n})",
         "cli": "opensend members update mem_grace --role admin",
         "mcp": "{\n  \"name\": \"members_update\",\n  \"arguments\": {\n    \"id\": \"mem_grace\",\n    \"role\": \"admin\"\n  }\n}",
         "response": "{\n  \"object\": \"member\",\n  \"id\": \"mem_grace\",\n  \"name\": \"Grace Hopper\",\n  \"email\": \"grace@example.com\",\n  \"role\": \"admin\",\n  \"status\": \"active\",\n  \"invitedBy\": \"\",\n  \"invitedAt\": null,\n  \"lastActiveAt\": \"2026-11-27T09:18:00.000Z\",\n  \"invitationUrl\": null,\n  \"createdAt\": \"2026-01-15T09:30:00.000Z\"\n}"
@@ -52021,7 +52702,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "contact_property",
             "image",
             "server",
-            "statistics"
+            "statistics",
+            "attachment"
           ]
         },
         {
@@ -52044,6 +52726,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.members.remove('mem_alan')",
         "python": "opensend.members.remove(\"mem_alan\")",
         "ruby": "opensend.members.remove(\"mem_alan\")",
+        "go": "result, err := client.Members.Remove(ctx, \"mem_alan\")",
         "cli": "opensend members remove mem_alan --yes",
         "mcp": "{\n  \"name\": \"members_remove\",\n  \"arguments\": {\n    \"id\": \"mem_alan\"\n  }\n}",
         "response": "{\n  \"object\": \"member\",\n  \"id\": \"mem_alan\",\n  \"deleted\": true\n}"
@@ -52180,6 +52863,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.billing.plans()",
         "python": "opensend.billing.plans()",
         "ruby": "opensend.billing.plans",
+        "go": "result, err := client.Billing.Plans(ctx)",
         "cli": "opensend billing plans",
         "mcp": "{\n  \"name\": \"billing_plans\",\n  \"arguments\": {}\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"plan\",\n      \"id\": \"free\",\n      \"name\": \"Free\",\n      \"priceCents\": 0,\n      \"yearlyPriceCents\": 0,\n      \"extraEmailCents\": null,\n      \"limits\": {\n        \"transactional\": 100,\n        \"marketing\": 100,\n        \"received\": 100,\n        \"contacts\": 500,\n        \"domains\": 2,\n        \"members\": 1,\n        \"requests\": 100000,\n        \"storage\": 1073741824\n      },\n      \"current\": false,\n      \"sold\": false,\n      \"soldYearly\": false\n    },\n    {\n      \"object\": \"plan\",\n      \"id\": \"pro\",\n      \"name\": \"Pro\",\n      \"priceCents\": 1000,\n      \"yearlyPriceCents\": 10000,\n      \"extraEmailCents\": 60,\n      \"limits\": {\n        \"transactional\": 10000,\n        \"marketing\": 10000,\n        \"received\": 10000,\n        \"contacts\": 20000,\n        \"domains\": 50,\n        \"members\": 5,\n        \"requests\": 1000000,\n        \"storage\": 10737418240\n      },\n      \"current\": false,\n      \"sold\": true,\n      \"soldYearly\": false\n    },\n    {\n      \"object\": \"plan\",\n      \"id\": \"max\",\n      \"name\": \"Max\",\n      \"priceCents\": 3000,\n      \"yearlyPriceCents\": 30000,\n      \"extraEmailCents\": 40,\n      \"limits\": {\n        \"transactional\": 50000,\n        \"marketing\": 50000,\n        \"received\": 50000,\n        \"requests\": 10000000,\n        \"storage\": 107374182400\n      },\n      \"current\": false,\n      \"sold\": true,\n      \"soldYearly\": false\n    }\n  ],\n  \"connected\": true,\n  \"interval\": null\n}"
@@ -52245,6 +52929,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.billing.checkout({\n  planId: 'pro',\n})",
         "python": "opensend.billing.checkout({\n    \"planId\": \"pro\",\n})",
         "ruby": "opensend.billing.checkout(planId: \"pro\")",
+        "go": "result, err := client.Billing.Checkout(ctx, &opensend.BillingCheckoutInput{\n\tPlanID: \"pro\",\n})",
         "cli": "opensend billing checkout --plan-id pro",
         "mcp": "{\n  \"name\": \"billing_checkout\",\n  \"arguments\": {\n    \"planId\": \"pro\"\n  }\n}",
         "response": "{\n  \"object\": \"checkout\",\n  \"url\": \"https://pay.example.com/checkout/pro\"\n}"
@@ -52286,6 +52971,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.billing.portal()",
         "python": "opensend.billing.portal()",
         "ruby": "opensend.billing.portal",
+        "go": "result, err := client.Billing.Portal(ctx)",
         "cli": "opensend billing portal",
         "mcp": "{\n  \"name\": \"billing_portal\",\n  \"arguments\": {}\n}",
         "response": "{\n  \"object\": \"checkout\",\n  \"url\": \"https://pay.example.com/portal\"\n}"
@@ -52383,6 +53069,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.billing.invoices()",
         "python": "opensend.billing.invoices()",
         "ruby": "opensend.billing.invoices",
+        "go": "result, err := client.Billing.Invoices(ctx)",
         "cli": "opensend billing invoices",
         "mcp": "{\n  \"name\": \"billing_invoices\",\n  \"arguments\": {}\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"invoice\",\n      \"id\": \"ord_01\",\n      \"number\": \"INV-0011\",\n      \"createdAt\": \"2026-11-01T00:00:00.000Z\",\n      \"amountCents\": 2000,\n      \"currency\": \"usd\",\n      \"paid\": true,\n      \"product\": \"Pro\"\n    }\n  ]\n}"
@@ -52465,6 +53152,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.server.get()",
         "python": "opensend.server.get()",
         "ruby": "opensend.server.get",
+        "go": "result, err := client.Server.Get(ctx)",
         "cli": "opensend server get",
         "mcp": "{\n  \"name\": \"server_get\",\n  \"arguments\": {}\n}",
         "response": "{\n  \"object\": \"server\",\n  \"selfHosted\": true,\n  \"owner\": false,\n  \"signUps\": \"open\",\n  \"limits\": [\n    {\n      \"id\": \"transactional\",\n      \"limit\": 25000\n    },\n    {\n      \"id\": \"marketing\",\n      \"limit\": null\n    },\n    {\n      \"id\": \"contacts\",\n      \"limit\": 10000\n    },\n    {\n      \"id\": \"domains\",\n      \"limit\": null\n    },\n    {\n      \"id\": \"members\",\n      \"limit\": null\n    }\n  ]\n}"
@@ -52623,6 +53311,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": null,
         "python": null,
         "ruby": null,
+        "go": null,
         "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"server\",\n  \"selfHosted\": true,\n  \"owner\": true,\n  \"signUps\": \"closed\",\n  \"limits\": [\n    {\n      \"id\": \"transactional\",\n      \"limit\": 50000\n    },\n    {\n      \"id\": \"marketing\",\n      \"limit\": null\n    },\n    {\n      \"id\": \"contacts\",\n      \"limit\": 10000\n    },\n    {\n      \"id\": \"domains\",\n      \"limit\": null\n    },\n    {\n      \"id\": \"members\",\n      \"limit\": 25\n    }\n  ]\n}"
@@ -52735,6 +53424,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": null,
         "python": null,
         "ruby": null,
+        "go": null,
         "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"server_sending\",\n  \"way\": null,\n  \"running\": null,\n  \"key\": false,\n  \"engine\": false,\n  \"domains\": 3,\n  \"smtp\": null\n}"
@@ -52873,6 +53563,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.account.get()",
         "python": "opensend.account.get()",
         "ruby": "opensend.account.get",
+        "go": "result, err := client.Account.Get(ctx)",
         "cli": "opensend account get",
         "mcp": "{\n  \"name\": \"account_get\",\n  \"arguments\": {}\n}",
         "response": "{\n  \"object\": \"account\",\n  \"kind\": \"key\",\n  \"user\": null,\n  \"workspaces\": [\n    {\n      \"id\": \"ws_demo\",\n      \"name\": \"Acme Mail\",\n      \"image\": null,\n      \"plan\": \"growth\",\n      \"role\": null,\n      \"current\": true\n    }\n  ]\n}"
@@ -53026,6 +53717,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": null,
         "python": null,
         "ruby": null,
+        "go": null,
         "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"account\",\n  \"kind\": \"session\",\n  \"user\": {\n    \"id\": \"usr_demo\",\n    \"name\": \"Ada Lovelace\",\n    \"email\": \"ada@example.com\",\n    \"image\": null\n  },\n  \"workspaces\": [\n    {\n      \"id\": \"ws_demo\",\n      \"name\": \"Acme Mail\",\n      \"image\": null,\n      \"plan\": \"growth\",\n      \"role\": \"owner\",\n      \"current\": true\n    }\n  ]\n}"
@@ -53091,6 +53783,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": null,
         "python": null,
         "ruby": null,
+        "go": null,
         "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"account\",\n  \"email\": \"ada@example.org\",\n  \"expiresAt\": \"2026-11-27T09:50:00.000Z\"\n}"
@@ -53243,6 +53936,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": null,
         "python": null,
         "ruby": null,
+        "go": null,
         "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"account\",\n  \"kind\": \"session\",\n  \"user\": {\n    \"id\": \"usr_demo\",\n    \"name\": \"Ada Lovelace\",\n    \"email\": \"ada@example.org\",\n    \"image\": null\n  },\n  \"workspaces\": [\n    {\n      \"id\": \"ws_demo\",\n      \"name\": \"Acme Mail\",\n      \"image\": null,\n      \"plan\": \"growth\",\n      \"role\": \"owner\",\n      \"current\": true\n    }\n  ]\n}"
@@ -53324,7 +54018,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "contact_property",
             "image",
             "server",
-            "statistics"
+            "statistics",
+            "attachment"
           ]
         },
         {
@@ -53347,6 +54042,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": null,
         "python": null,
         "ruby": null,
+        "go": null,
         "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"account\",\n  \"id\": \"usr_demo\",\n  \"deleted\": true\n}"
@@ -53515,7 +54211,9 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "join",
             "leave",
             "add",
-            "upload"
+            "upload",
+            "attachments",
+            "attachment"
           ]
         },
         {
@@ -53572,6 +54270,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "values": [
             "emails:send",
             "emails:read",
+            "emails:write",
             "broadcasts:read",
             "broadcasts:write",
             "audiences:read",
@@ -53663,6 +54362,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.methods.list({\n  namespace: 'account',\n})",
         "python": "opensend.methods.list({\n    \"namespace\": \"account\",\n})",
         "ruby": "opensend.methods_.list(namespace: \"account\")",
+        "go": "result, err := client.Methods.List(ctx, &opensend.MethodsListInput{\n\tNamespace: opensend.String(\"account\"),\n})",
         "cli": "opensend methods list --namespace account",
         "mcp": "{\n  \"name\": \"methods_list\",\n  \"arguments\": {\n    \"namespace\": \"account\"\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"method\",\n      \"name\": \"account.get\",\n      \"namespace\": \"account\",\n      \"call\": \"get\",\n      \"kind\": \"query\",\n      \"title\": \"Retrieve account\",\n      \"description\": \"Who is asking and every workspace they can open. For a person it also joins any workspace they were invited to.\",\n      \"ask\": \"Which workspaces can I open?\",\n      \"effect\": \"read\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"GET\",\n        \"path\": \"/v1/account\"\n      },\n      \"tool\": \"account_get\",\n      \"sample\": {}\n    },\n    {\n      \"object\": \"method\",\n      \"name\": \"account.update\",\n      \"namespace\": \"account\",\n      \"call\": \"update\",\n      \"kind\": \"mutation\",\n      \"title\": \"Update account\",\n      \"description\": \"Changes the name or the picture of the signed-in person, in every workspace they are in. It answers a signed-in person only: an API key is not a person and has neither.\",\n      \"ask\": \"Change my name to Ada Lovelace.\",\n      \"effect\": \"write\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"PATCH\",\n        \"path\": \"/v1/account\"\n      },\n      \"tool\": null,\n      \"sample\": {\n        \"name\": \"Ada Lovelace\"\n      }\n    },\n    {\n      \"object\": \"method\",\n      \"name\": \"account.edit\",\n      \"namespace\": \"account\",\n      \"call\": \"edit\",\n      \"kind\": \"mutation\",\n      \"title\": \"Change sign-in address\",\n      \"description\": \"Sends a code to a new address for the signed-in person. The account signs in with that address once the code comes back through `account.verify`. It answers a signed-in person only, and asks for a two-factor code while two-factor authentication is on.\",\n      \"ask\": \"Sign me in with ada@example.org from now on.\",\n      \"effect\": \"write\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"POST\",\n        \"path\": \"/v1/account/email\"\n      },\n      \"tool\": null,\n      \"sample\": {\n        \"email\": \"ada@example.org\",\n        \"twoFactorCode\": \"123456\"\n      }\n    },\n    {\n      \"object\": \"method\",\n      \"name\": \"account.verify\",\n      \"namespace\": \"account\",\n      \"call\": \"verify\",\n      \"kind\": \"mutation\",\n      \"title\": \"Confirm sign-in address\",\n      \"description\": \"Takes the code sent by `account.edit` and makes the new address the one the account signs in with. The old address is told. It answers a signed-in person only.\",\n      \"ask\": \"The code is 235754.\",\n      \"effect\": \"write\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"POST\",\n        \"path\": \"/v1/account/email/verify\"\n      },\n      \"tool\": null,\n      \"sample\": {\n        \"email\": \"ada@example.org\",\n        \"code\": \"235754\"\n      }\n    },\n    {\n      \"object\": \"method\",\n      \"name\": \"account.remove\",\n      \"namespace\": \"account\",\n      \"call\": \"remove\",\n      \"kind\": \"mutation\",\n      \"title\": \"Delete account\",\n      \"description\": \"Deletes the signed-in person: their sign-in, their sessions, their visits and chats, their place in every workspace, and the workspaces on the free plan nobody else works in. Only that person can, signed in, by sending the address they sign in with, and with a two-factor code while two-factor authentication is on. It is refused while they own a workspace other people work in or one on a paid plan. It cannot be undone.\",\n      \"ask\": \"Delete my account.\",\n      \"effect\": \"destroy\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"DELETE\",\n        \"path\": \"/v1/account\"\n      },\n      \"tool\": null,\n      \"sample\": {\n        \"confirm\": \"ada@example.com\",\n        \"twoFactorCode\": \"123456\"\n      }\n    }\n  ],\n  \"total\": 5,\n  \"hasMore\": false\n}"
@@ -53894,6 +54594,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": "await opensend.ask.send({\n  messages: [\n    {\n      role: 'user',\n      text: 'Which domains are not verified yet?',\n    },\n  ],\n})",
         "python": "opensend.ask.send({\n    \"messages\": [\n        {\n            \"role\": \"user\",\n            \"text\": \"Which domains are not verified yet?\",\n        },\n    ],\n})",
         "ruby": "opensend.ask.send(\n  messages: [\n    {\n      role: \"user\",\n      text: \"Which domains are not verified yet?\",\n    },\n  ],\n)",
+        "go": "result, err := client.Ask.Send(ctx, &opensend.AskSendInput{\n\tMessages: []opensend.AskSendInputMessages{\n\t\t{\n\t\t\tRole: \"user\",\n\t\t\tText: \"Which domains are not verified yet?\",\n\t\t},\n\t},\n})",
         "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"ask_answer\",\n  \"text\": \"Two domains are not verified yet: news.example.com is pending and example.org failed its last check.\",\n  \"steps\": [\n    {\n      \"call\": \"domains.list\",\n      \"title\": \"List domains\",\n      \"ok\": true\n    }\n  ],\n  \"proposal\": null,\n  \"result\": null\n}"
@@ -53970,6 +54671,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": null,
         "python": null,
         "ruby": null,
+        "go": null,
         "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"chat\",\n      \"id\": \"chat_01\",\n      \"title\": \"Which domains are not verified yet?\",\n      \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ]\n}"
@@ -54225,6 +54927,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": null,
         "python": null,
         "ruby": null,
+        "go": null,
         "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"chat\",\n  \"id\": \"chat_01\",\n  \"title\": \"Which domains are not verified yet?\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"entries\": [\n    {\n      \"id\": \"prompt-1\",\n      \"role\": \"user\",\n      \"text\": \"Which domains are not verified yet?\"\n    },\n    {\n      \"id\": \"answer-1\",\n      \"role\": \"assistant\",\n      \"text\": \"Two domains are not verified yet: news.example.com is pending and example.org failed its last check.\"\n    }\n  ]\n}"
@@ -54481,6 +55184,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": null,
         "python": null,
         "ruby": null,
+        "go": null,
         "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"chat\",\n  \"id\": \"chat_02\",\n  \"title\": \"Which domains are not verified yet?\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
@@ -54554,7 +55258,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "contact_property",
             "image",
             "server",
-            "statistics"
+            "statistics",
+            "attachment"
           ]
         },
         {
@@ -54577,6 +55282,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "sdk": null,
         "python": null,
         "ruby": null,
+        "go": null,
         "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"chat\",\n  \"id\": \"chat_01\",\n  \"deleted\": true\n}"

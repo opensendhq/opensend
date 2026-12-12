@@ -1,10 +1,10 @@
 import {
-  HOMEPAGE_DOOR_STEPS,
   HOMEPAGE_SEND_ADDRESS,
   HOMEPAGE_SEND_RECIPIENT,
   HOMEPAGE_SEND_SENDER,
   HOMEPAGE_SEND_SUBJECT,
 } from '@/constants/homepage'
+import { HOMEPAGE_DOOR_STEPS } from '@/constants/homepage-send'
 import { SITE_MS_PER_DAY, SITE_MS_PER_HOUR } from '@/constants/site'
 import type { HomepageFact } from '@/types/interfaces/homepage'
 import type { SiteStep } from '@/types/interfaces/site'

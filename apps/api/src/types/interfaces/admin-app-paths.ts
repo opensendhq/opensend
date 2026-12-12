@@ -10,4 +10,5 @@ export interface AdminAppPaths {
   MAILBOX: '/domains/:id/mailboxes/:address'
   VISITS: '/visits'
   VISIT: '/visits/:id'
+  ACTIVITY: '/activity/:id'
 }

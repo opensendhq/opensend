@@ -14,7 +14,10 @@ profile with the profile changed, "only role admin" to reach and do it, "all rob
 panel changes two things, a workspace's settings and a person's profile (What it changes), and
 reads everything else. It never changes a plan. On 2026-12-12 he asked for the domains
 workspaces added, a page for each with "the configurations and everything, the DNS setup", and
-the mailboxes within them with a search and filters (Domains and mailboxes).
+the mailboxes within them with a search and filters (Domains and mailboxes). Later that day he
+asked for every detail of a visit (Visits), a person's activity, "every action the user does
+... recorded with all its data", shown as a tab of the person with a paged table where an event
+opens on its own (Activity), and a workspace's plan and "the billing it has done" (Billing).
 
 ## The two Workers
 
@@ -43,8 +46,12 @@ preflight requests (`OPTIONS`) through to the Worker so the panel can call the A
 Cloudflare stops anyone the policy does not allow before the request reaches us. The admin API does
 not trust that alone: every request must carry `Cf-Access-Jwt-Assertion`, a token signed by the
 team with RS256, whose audience is this application's tag and whose type is `app`
-(`ADMIN_ACCESS_APPLICATION` in `apps/api/src/constants/admin-access.ts`). The keys come from the
-team's certs address and are kept for an hour.
+(`ADMIN_ACCESS_APPLICATION` in `apps/api/src/constants/admin-access.ts`), and which names a person:
+a non-empty `email` and no `common_name`. Access gives a service token, its credential for a
+program, a token of type `app` too, with a `common_name` and no email, so that one is refused even
+if a policy ever lets a service token through. The owner asked for it on 2026-12-12: "we dont want
+directl progmaic usage on the api at all, we jsut want this layer of securrity". The keys come
+from the team's certs address and are kept for an hour.
 
 - A request without a good token gets 403 `ADMIN_ACCESS_REQUIRED`; when the keys cannot be read,
   503 `ADMIN_ACCESS_UNAVAILABLE`. Both carry `X-Admin-Access: refused`.
@@ -52,11 +59,30 @@ team's certs address and are kept for an hour.
 - The panel reads the mark. Refused means the API is out of reach. An unmarked 401 is Cloudflare
   asking the browser to sign in at the API's own address, which the panel does once, through
   `GET /access/return?to=<path>`, at most once a minute. Anything else unmarked is out of reach.
-- A change (anything but a read) also needs the panel's `Origin` and `X-Requested-With`, and CORS
-  allows the panel's origin only.
+- Every call also needs the panel's `Origin` and `X-Requested-With`, a read as much as a change,
+  and CORS allows the panel's origin only (`fromPanel` in `routes/admin-group.ts`). Until
+  2026-12-12 a read needed neither. Two requests are exempt by what they are: a preflight, which
+  CORS answers before the check, and `GET /access/return`, the panel's one top-level navigation.
+  The panel sends both on every call, and nothing of the panel loads from the API by navigation
+  (no image, no download).
 - The check is skipped only for local development: when `ADMIN_APP_URL` is a plain http address on
   a loopback host and the request itself is addressed to a loopback host. No value of a secret can
   switch it off in production.
+
+The panel's Worker checks the same token since 2026-12-12 (`apps/admin/worker.ts`, through
+`adminAccessRefusal`, which `@repo/api/lib/admin/access` exports). Its files run through the
+Worker first (`run_worker_first`), so without a token it serves nothing, not the shell, a script or
+`robots.txt`: 403, or 503 when the team's keys cannot be read. Only a request addressed to a
+loopback host skips it, which is local development. The split check walks that Worker with the
+verifier in it, and it holds no product code.
+
+So the admin has no way in for a program. No API key, service token, bearer token, MCP tool, SDK
+method or command reaches it: a call needs a person's Access token, the panel's origin and mark,
+and an admin's own session from the code sign-in. What is left is a signed-in admin copying their
+own cookies into a script, for as long as the Access session lasts. Cloudflare's settings narrow
+that, and the owner sets them on the application (none is in code): no rule with the action
+"Service Auth" or "Bypass", only "Allow" for his identity, a shorter session than 168 hours, and
+the binding cookie on, which ties `CF_Authorization` to the browser that signed in.
 
 ## Signing in
 
@@ -122,9 +148,12 @@ sessions.
 | GET | `/users` | a page of people, newest first |
 | GET | `/users/:id` | one person, their workspaces, their sessions and the changes made to them |
 | GET | `/users/:id/visits` | a page of that person's visits |
+| GET | `/users/:id/activity` | a page of that person's activity, newest first |
+| GET | `/activity/:id` | one event of activity whole, with what the same person did around it |
 | GET | `/workspaces` | a page of workspaces, newest first |
 | GET | `/workspaces/:id` | one workspace: plan, usage, members, domains, thirty days of sending, its settings and their changes |
 | GET | `/workspaces/:id/emails` | a page of the emails it sent, newest first |
+| GET | `/workspaces/:id/billing` | its plan and price, and from Polar its customer, subscriptions, payments and totals, with the extra emails reported |
 | POST | `/workspaces/:id/settings` | changes its settings, and answers it as `GET /workspaces/:id` does |
 | POST | `/users/:id/profile` | changes a person's name or sign-in address, and answers as `GET /users/:id` does |
 | POST | `/users/:id/two-factor/off` | turns a person's two-factor authentication off, and answers as `GET /users/:id` does |
@@ -142,18 +171,19 @@ Anything else answers 404 `admin_not_found`. An error is
 `packages/messages/messages/en.json`. The paths are `ADMIN_API_PATHS` and the panel's are
 `ADMIN_APP_PATHS`; what the panel and the API share is in `apps/api/src/constants/admin-contract.ts`.
 
-The fifteen data routes and the three changes answer a signed-in admin only: anyone else gets 401
+The eighteen data routes and the three changes answer a signed-in admin only: anyone else gets 401
 `admin_signed_out`, and every other verb on them finds nothing (404). There is one role, the
 admin flag (Signing in), so "only role admin" is every admin and nobody else. What they take:
 
 | Name | Where | What |
 | --- | --- | --- |
 | `limit`, `offset` | every list | 25 rows unless said, 100 at most, an offset up to 1,000,000 |
-| `q` | users, workspaces, visits, emails, domains, mailboxes, received | up to 120 characters, matched as text; for visits the page, the address, the city, the source and the person; for emails the subject, the sender, the recipients and the id; for domains the name, the id and the workspace's name or id; for mailboxes the address; for received mail the subject, the sender and the id |
+| `q` | users, workspaces, visits, emails, domains, mailboxes, received, activity | up to 120 characters, matched as text; for visits the page, the address, the city, the source and the person; for emails the subject, the sender, the recipients and the id; for domains the name, the id and the workspace's name or id; for mailboxes the address; for received mail the subject, the sender and the id; for activity the name, the page, the query, the label of the element, and the id of the event or of what it was done to |
 | `method`, `verified`, `twoFactor` | users | `code`, `google`, `github` or `password`; `yes` or `no` |
 | `plan` | workspaces | a plan id, such as `free`, `pro`, `max` or `none` |
 | `country`, `browser`, `system`, `device` | visits | one value each, or `unknown` |
 | `kind` | visits | `people` (when absent), `bots` or `all` |
+| `kind` | activity | `page`, `query`, `click`, `submit` or `action`; every kind when absent |
 | `signed` | visits | `yes` or `no`: signed in or not |
 | `surface` | visits | `site`, `docs`, `blog`, `sign-in` or `dashboard` |
 | `network` | visits | one network address, exactly |
@@ -177,7 +207,7 @@ never mistaken for a user that is gone.
 
 **Time.** Days are UTC days. Figures (`/overview`, `/visits`, `/visits/summary`) cover the last
 30 days unless `range` says `week`, `month`, `year`, or `custom` with `from` and `to` as
-`YYYY-MM-DD`, 366 days at most. A list (`/users`, `/workspaces`) is not narrowed by time unless
+`YYYY-MM-DD`, 366 days at most. A list (`/users`, `/workspaces`, a person's activity) is not narrowed by time unless
 `range` says so, and takes `today` and `all` as well. A time ends now, never later, and a browser
 whose day is already tomorrow gets today. Every figure of a time comes with the same figure for
 the same days one time earlier, up to the same hour: the last 7 days at noon are held against the
@@ -189,7 +219,7 @@ until today is over.
 ## What it reads
 
 The admin API reads what the product stores. The code is `apps/api/src/lib/admin/` (`people.ts`,
-`workspaces.ts`, `workspace-emails.ts`, `visits.ts`, `overview.ts`), every statement is a constant
+`workspaces.ts`, `workspace-emails.ts`, `visits.ts`, `activity.ts`, `billing.ts`, `overview.ts`), every statement is a constant
 in `ADMIN_SQL` (`constants/admin-data.ts`), and every value is bound: no text an admin types is
 ever part of a statement, and a filter that names a field picks it from a fixed table
 (`ADMIN_VISIT_FIELDS`).
@@ -199,8 +229,9 @@ ever part of a statement, and a filter that names a field picks it from a fixed 
 | `auth_users` | id, name, address, whether it was proved, two-factor on or off, the admin flag, both dates |
 | `auth_accounts` | which provider is linked, and nothing else of the row |
 | `auth_sessions` | id, the three dates, the network address and the browser's name |
-| `dashboard_rows` | `workspaces`, `members` and `visits` whole; the name, state and region of `domains`; of `emails` the sender, the first three addresses it was sent to with how many there were in all, the subject, the state, the mode, the domain, whether a broadcast or an automation sent it and when it was set to go; `metric_days`; how many rows six other collections hold |
+| `dashboard_rows` | `workspaces`, `members`, `visits` and `activity` whole, with any field of an event's details named like a secret hidden once more; `usage_reports`; the name, state and region of `domains`; of `emails` the sender, the first three addresses it was sent to with how many there were in all, the subject, the state, the mode, the domain, whether a broadcast or an automation sent it and when it was set to go; `metric_days`; how many rows six other collections hold |
 | `admin_changes` | every change made in the panel (What it changes) |
+| Polar, not a table | a workspace's customer, subscriptions and orders, read with the product's Polar token by the workspace as the external customer (Billing) |
 | `dashboard_rows`, `domains` and `inbound` | a domain whole: its name, state, region, tracking, the platform's ids, DNS records and events; of received mail the sender and its name, the address it went to, the subject, whether it is spam, its size, whether it was cut short, how many files it carried and its domain |
 
 What no answer holds: a session token, a provider's tokens, a password hash, an API key or its
@@ -347,9 +378,74 @@ the overview.
 - The page of one visit has its facts on top (id, address, time, page, part, visitor, place,
   device, bot) and four tabs: Place, Device, Source, and Network, which lists the accounts seen on
   the address and its visits of the last year, with a link to all of them in the list.
+- Since 2026-12-12 Device also shows every signal the browser sends: all its languages and the
+  `Accept-Language` it asks with, the clock's offset, colour depth, orientation, touch points,
+  processor cores, memory, colour scheme, reduced motion, whether it runs installed, cookies, Do
+  Not Track, Global Privacy Control, whether it is online, the connection's kind, bandwidth and
+  round trip, data saver, the client hints (brands, mobile, platform, model, architecture), and
+  Cloudflare's data centre, HTTP and TLS versions and round trip. Source shows the query with its
+  secrets hidden, the title, the host, how the page was opened, the protocol, the three load
+  timings, the length of the tab's history, and the page view and tab ids. A visit kept before
+  that day shows them as unknown.
 
 Visits are kept for 365 days. The privacy page says what a visit holds and that ip2geo gets the
 address.
+
+## Activity
+
+A person's activity is what they did while signed in (`docs/dashboard.md`, Activity): pages, the
+changes of a list's query, clicks, forms sent, and every change they made in the dashboard or
+through a program they allowed. The panel shows it on the page of the person, as the tab
+Activity, and each event on a page of its own at `/activity/:id`.
+
+- **The tab** is a list, newest first, with a search (the name, the page, the query, the label of
+  the element, or an id), a filter by kind and a time, all in the address, and pages. A row shows
+  what happened, its kind, where (the page with its query, or the way in for an action), the
+  outcome of an action, the place and the time, and leads to the event.
+- **The page of an event** has its facts on top (id, time, person, kind, where, workspace, place,
+  device, with the person and the workspace as links) and four parts: what happened (the name,
+  the way in, the outcome, what it was done to, and the element that was clicked or sent), its
+  details as JSON with a copy button, where it happened (the page, the query, the title, the
+  part, the page view and tab ids, the order in the tab and the browser's time, with a link to
+  the visit of the page), the device and network, and what the same person did in the half hour
+  before and after it, up to fifteen each way (`ADMIN_ACTIVITY_AROUND_MS`,
+  `ADMIN_ACTIVITY_AROUND_MAX`).
+- **Secrets.** The product hides a value named like a secret before an event is written, and the
+  admin hides any such field of an action's input once more when it reads one (`hiddenIn` in
+  `lib/admin/activity.ts`), so an event written by an older version shows none either. The
+  product's own fields of the details, such as `errorCode`, are left as they are.
+- **Reads.** `ACTIVITY_USER` with `ACTIVITY_ORDER` walks `dashboard_rows_activity_user` and sorts
+  nothing; the half hour around an event reads the same index both ways. A test holds the plans.
+
+`test/admin-activity.test.ts` covers the list, its filters, the page of an event and the plans.
+
+## Billing
+
+The page of a workspace has the tab Billing, between Sending and Settings, which shows its plan
+and, from Polar, what it has paid. The owner asked for it on 2026-12-12 ("the plan, and the
+billing it has done, and all the other details"). Until then the admin showed no money.
+
+- **The plan**, from the workspace row and `DASHBOARD_PLANS`: the plan, its price for the month or
+  the year it is billed by, its state (paying, cancelled with the day it ends, locked until paid,
+  or not paying), paid until, the end of its usage month, what extra emails cost, and the billing
+  address.
+- **From Polar** (`adminPolarOf` and `adminWorkspaceBilling` in `lib/admin/billing.ts`), read on
+  each visit of the tab, with the workspace's id as the external customer: the customer (its id,
+  email, name, country and since when), the subscriptions (product, amount and interval, state,
+  start, end of the period, and when it ends or ended), the newest 100 orders (product, amount,
+  state, what it was for, refunded, invoice number, date) and, from those orders, what was paid
+  and refunded in each currency. The calls are `GET /v1/customers/external/{id}`, `GET
+  /v1/orders/` and `GET /v1/subscriptions/`, by `external_customer_id` (`POLAR_API_PATHS`), on
+  `api.polar.sh`, or `sandbox-api.polar.sh` when `POLAR_SERVER` is `sandbox`, with 8 seconds each.
+  The admin only reads: it never opens a checkout, a portal or a refund.
+- **Without Polar** (no `POLAR_ACCESS_TOKEN` on the admin Worker) the tab says Polar is not
+  connected. When Polar does not answer, it says so with a retry, writes `billing_unreachable` to
+  the log, and the plan still shows.
+- **Extra emails reported**: the workspace's `usage_reports`, newest first, up to 100, each
+  reported to Polar or still waiting. The product deletes them after ninety days.
+
+`test/admin-activity.test.ts` covers the three states, the shapes Polar answers with and the calls
+the reader makes.
 
 ## The panel
 
@@ -367,9 +463,10 @@ the same parts: the sign-in frame and code input of the product's sign-in, its s
   (Adding a page). `/visits` is figures first and the list of visits under them, each row leading
   to `/visits/:id`.
 - The page of a workspace has the tabs Usage, Members, Emails (the list with its search, the state,
-  the mode and the time), Domains, Sending and Settings, a form with Save and Discard that submits
-  on Enter, followed by its changes. The page of a person has Workspaces, split into those they own
-  and those of other owners, Profile, the same kind of form, Sessions and Visits. A change is
+  the mode and the time), Domains, Sending, Billing (Billing) and Settings, a form with Save and
+  Discard that submits on Enter, followed by its changes. The page of a person has Workspaces,
+  split into those they own and those of other owners, Profile, the same kind of form, Sessions,
+  Visits and Activity (Activity), whose events open at `/activity/:id`. A change is
   confirmed with a toast; a field the API refuses shows its sentence under the field.
 - The frame is the shell, a sidebar in three groups, and the admin's email with sign out in its
   menu. A signed-out visitor goes to `/auth`; a signed-in one at `/auth` goes to `/`. A read that
@@ -457,9 +554,14 @@ the code instead.
 | `web` | `VITE_PUBLIC_ADMIN_BACKEND_URL` | `http://localhost:4444` | `https://api-adm.opensend.sh` |
 
 The admin API Worker also takes the product's mail values (`NEXTMAIL_API_KEY`, `NEXTMAIL_API_URL`,
-`MAIL_FROM`, `SUPPORT_EMAIL`) and `APP_URL` for the look of the letter. `ADMIN_WORKER_SECRETS` in
+`MAIL_FROM`, `SUPPORT_EMAIL`) and `APP_URL` for the look of the letter, and since 2026-12-12 the
+product's `POLAR_ACCESS_TOKEN` and `POLAR_SERVER`, to read a workspace's billing (Billing). That
+token can also write in Polar; the admin's code only reads with it. A token of its own with only
+the read scopes of customers, orders and subscriptions would be narrower, and needs a name of its
+own in envless. `ADMIN_WORKER_SECRETS` in
 `apps/api/src/constants/worker-secrets.ts` says which names it holds; the admin names never go to
-the product Worker, and the product's other secrets never go to the admin one.
+the product Worker, and the product's other secrets never go to the admin one. The two Polar
+values reach the admin Worker at its next `bun run secrets:push:admin`, which the owner runs.
 `bun run secrets:push:admin` in `apps/api` syncs them, and refuses an admin address that is not
 https. The panel's Worker holds no secret.
 
@@ -560,5 +662,8 @@ The settings, for a rebuild from nothing:
 - The page of a workspace shows its first 200 members and its newest 200 domains, and the page
   of a user their latest 50 sessions and their first 100 workspaces.
 - Days are UTC days on every page, and the panel says so beside each time filter.
-- Money is not shown. The overview counts workspaces on a paid plan, and what they pay is the
-  payment provider's to say.
+- Money is shown on the page of a workspace only, read from Polar on each visit of its Billing
+  tab, the newest 100 orders at most; the totals then say they cover those. The overview counts
+  workspaces on a paid plan and adds no money up.
+- A person's activity is counted, not kept as a total: the tab counts that person's events at
+  each read, along their own index.

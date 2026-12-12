@@ -11,6 +11,10 @@ export const ADMIN_WORKER_ROUTES: string[] = valuesOf(ADMIN_APP_PATHS)
 
 export const ADMIN_WORKER_MISSING_STATUS: number = 404
 
+export const ADMIN_WORKER_REFUSED_STATUS: number = 403
+
+export const ADMIN_WORKER_UNAVAILABLE_STATUS: number = 503
+
 export const ADMIN_ROUTE_TRAILING_SLASHES: RegExp = /\/+$/
 
 export const ADMIN_ROUTE_SEPARATOR: string = '/'

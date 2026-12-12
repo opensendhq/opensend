@@ -15,6 +15,7 @@ export const ADMIN_TEST_PATHS: AdminTestPaths = {
   WORKSPACE_DEEP: '/workspaces/ws_1/members',
   VISITS_DEEP: '/visits/vis_1/more',
   VISIT: '/visits/vis_1',
+  ACTIVITY: '/activity/act_1',
   DOMAIN: '/domains/dom_1',
   MAILBOX: '/domains/dom_1/mailboxes/support%40acme.test',
   MAILBOXES_BARE: '/domains/dom_1/mailboxes',

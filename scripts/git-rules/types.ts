@@ -9,4 +9,11 @@ export interface GitRuleArguments {
   NEW_COMMITS: string[]
   NEW_COMMIT_BODIES: string[]
   NOT_ON_REMOTE: string[]
+  STAGED_FILES: string[]
+  COMMIT_FILES: string[]
+}
+
+export interface GitDocsCase {
+  files: string[]
+  message: string
 }

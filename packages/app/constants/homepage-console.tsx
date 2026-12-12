@@ -1,5 +1,9 @@
 import { DASHBOARD_SCREENS } from '@/constants/dashboard'
 import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
+import {
+  DESIGN_SYSTEM_METRICS_EVENT_LIST,
+  DESIGN_SYSTEM_METRICS_EVENTS,
+} from '@/constants/design-system-metrics'
 import { HOMEPAGE_HERO_ROWS } from '@/constants/homepage'
 import type {
   HomepageConsoleViews,
@@ -7,6 +11,7 @@ import type {
   HomepageRecordRow,
 } from '@/types/interfaces/homepage'
 import type { DashboardScreen } from '@/types/types/dashboard'
+import type { DesignSystemMetricsEvent } from '@/types/types/design-system-metrics'
 import type { HomepageConsoleView } from '@/types/types/homepage'
 import { ChartLine, EnvelopeSimple, Globe } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
@@ -248,3 +253,14 @@ export const HOMEPAGE_API_EMAIL_ID: string = 'em_02c41d09b7e4'
 export const HOMEPAGE_API_DOMAIN_ID: string = 'dom_02'
 
 export const HOMEPAGE_HERO_SPAN: number = HOMEPAGE_EMAIL_ROWS.length * HOMEPAGE_HERO_ROWS
+
+export const HOMEPAGE_CONSOLE_EVENTS: DesignSystemMetricsEvent[] =
+  DESIGN_SYSTEM_METRICS_EVENT_LIST.map((entry) => entry.id)
+
+export const HOMEPAGE_EVENT_LABELS: Record<DesignSystemMetricsEvent, () => string> = {
+  [DESIGN_SYSTEM_METRICS_EVENTS.DELIVERED]: () => m['homepage.console.statusDelivered'](),
+  [DESIGN_SYSTEM_METRICS_EVENTS.OPENED]: () => m['homepage.console.statusOpened'](),
+  [DESIGN_SYSTEM_METRICS_EVENTS.CLICKED]: () => m['homepage.console.statusClicked'](),
+  [DESIGN_SYSTEM_METRICS_EVENTS.BOUNCED]: () => m['homepage.console.statusBounced'](),
+  [DESIGN_SYSTEM_METRICS_EVENTS.COMPLAINED]: () => m['homepage.console.statusComplained'](),
+}

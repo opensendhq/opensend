@@ -50,6 +50,8 @@ export const DASHBOARD_ASK_SECRET_FIELDS: readonly string[] = [
   'password',
   'apiKey',
   'credential',
+  'downloadUrl',
+  'invitationUrl',
 ]
 
 export const DASHBOARD_ASK_REDACTED: string = '[hidden]'

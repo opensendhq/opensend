@@ -3,6 +3,8 @@ import {
   DASHBOARD_HTTP_METHODS,
   DASHBOARD_METHOD_KINDS,
 } from '#api/constants/dashboard-sets'
+import { DASHBOARD_ACTIVITY_OUTCOMES } from '#api/constants/dashboard-activity'
+import { actionOutcomeOf, noteAction } from '#api/lib/dashboard/activity-record'
 import { forbidden, invalidInput, refusedWith, unauthorized } from '#api/lib/dashboard/errors'
 import { imagesNoticed } from '#api/lib/dashboard/image-discovery'
 import type {
@@ -42,9 +44,17 @@ export const runDashboardMethod = async <Input extends ZodTypeAny, Output extend
   raw: unknown,
 ): Promise<z.output<Output>> => {
   if (!context) throw unauthorized()
-  const result: unknown = await method.run(context, checkedInput(method, context, raw))
-  const output = method.output.parse(result) as z.output<Output>
+  const noted = { method: method.name, effect: method.effect, input: raw, startedAt: context.ports.now() }
+  let output: z.output<Output>
+  try {
+    const result: unknown = await method.run(context, checkedInput(method, context, raw))
+    output = method.output.parse(result) as z.output<Output>
+  } catch (cause) {
+    await noteAction(context, { ...noted, ...actionOutcomeOf(cause) })
+    throw cause
+  }
   await imagesNoticed(method.name, context, output)
+  await noteAction(context, { ...noted, outcome: DASHBOARD_ACTIVITY_OUTCOMES.DONE, output })
   return output
 }
 

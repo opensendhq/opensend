@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "../../scripts/envless.sh web local ../../scripts/dev-dashboard-web.sh",
-    "build": "../../scripts/envless.sh web ${ENVLESS_ENV:-prod} sh -c 'bun ../../packages/messages/scripts/compile.ts && bun ../../packages/app/scripts/shared-public.ts && react-router build'",
+    "dev": "../../scripts/envless.sh dashboard local ../../scripts/dev-dashboard-web.sh",
+    "build": "../../scripts/envless.sh dashboard ${ENVLESS_ENV:-prod} sh -c 'bun ../../packages/messages/scripts/compile.ts && bun ../../packages/app/scripts/shared-public.ts && react-router build'",
     "build:portable": "PORTABLE_BUILD=1 sh -c 'bun ../../packages/messages/scripts/compile.ts && bun ../../packages/app/scripts/shared-public.ts && react-router build'",
     "deploy": "bun ../../scripts/workers-ci/index.ts && bun ../../scripts/worker-separation/index.ts && bun run build && ../../scripts/on-node.sh node_modules/.bin/wrangler deploy -c wrangler.jsonc",
     "routes": "bun ../../packages/app/scripts/generate-route-stubs.ts",

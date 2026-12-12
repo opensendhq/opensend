@@ -541,6 +541,12 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
       'The content is an SVG image, which is not taken. Send a PNG, JPEG, GIF or WebP image.',
     messageKey: 'errors.dashboard.imageSvg',
   },
+  [DASHBOARD_REFUSALS.STORAGE_FULL]: {
+    kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
+    message:
+      'The storage of this workspace is full, so the file was not kept. Delete images or received files, or move to a larger plan.',
+    messageKey: 'errors.dashboard.storageFull',
+  },
   [DASHBOARD_REFUSALS.SUPPORT_OFF]: {
     kind: DASHBOARD_ERROR_CODES.CONFLICT,
     message:

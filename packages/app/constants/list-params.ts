@@ -21,6 +21,7 @@ export const DASHBOARD_LIST_PARAMS: DashboardListParams = {
   SENDER: 'sender',
   RECIPIENT: 'recipient',
   TAG: 'tag',
+  TAB: 'tab',
 }
 
 export const DASHBOARD_TIME_NAMES: ListTimeNames = {

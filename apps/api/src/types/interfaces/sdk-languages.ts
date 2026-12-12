@@ -1,5 +1,6 @@
 import type { DashboardDocsLanguageFacts } from '#api/types/interfaces/dashboard-docs'
 import type {
+  SdkGoKind,
   SdkLanguageId,
   SdkLiteral,
   SdkShapeKind,
@@ -22,6 +23,7 @@ export interface SdkShapeKinds {
 export interface SdkLanguageIds {
   PYTHON: 'python'
   RUBY: 'ruby'
+  GO: 'go'
 }
 
 export interface SdkField {
@@ -188,4 +190,85 @@ export interface SdkRubyFiles {
 export interface SdkRubySignature {
   params: string[]
   args: string[]
+}
+
+export interface SdkGoFiles {
+  MODULE: 'go.mod'
+  CONSTANTS: 'constants.go'
+  RESOURCES: 'resources.go'
+  TYPES: 'types.go'
+}
+
+export interface SdkGoKinds {
+  SCALAR: 'scalar'
+  ANY: 'any'
+  SLICE: 'slice'
+  MAP: 'map'
+  STRUCT: 'struct'
+  POINTER: 'pointer'
+  NULLABLE: 'nullable'
+  NAMED: 'named'
+}
+
+export interface SdkGoScalars {
+  STRING: 'string'
+  INT: 'int64'
+  FLOAT: 'float64'
+  BOOL: 'bool'
+}
+
+export interface SdkGoType {
+  kind: SdkGoKind
+  name: string
+  item: SdkGoType | null
+}
+
+export interface SdkGoField {
+  name: string
+  json: string
+  type: SdkGoType
+  omit: boolean
+}
+
+export interface SdkGoStruct {
+  name: string
+  fields: SdkGoField[]
+}
+
+export interface SdkGoAlias {
+  name: string
+  type: SdkGoType
+}
+
+export interface SdkGoState {
+  names: Set<string>
+  structs: SdkGoStruct[]
+  aliases: SdkGoAlias[]
+}
+
+export interface SdkGoMethodTypes {
+  input: SdkGoType | null
+  output: SdkGoType
+  structs: SdkGoStruct[]
+  aliases: SdkGoAlias[]
+}
+
+export interface SdkGoStripped {
+  shape: SdkShape
+  nullable: boolean
+}
+
+export interface SdkGoFieldType {
+  type: SdkGoType
+  omit: boolean
+}
+
+export interface SdkGoEntry {
+  key: string
+  value: string
+}
+
+export interface SdkGoConstant {
+  name: string
+  value: string
 }

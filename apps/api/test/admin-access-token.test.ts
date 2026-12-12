@@ -232,6 +232,18 @@ describe('the Access token check', () => {
     expect(served).toHaveBeenCalledTimes(1)
   })
 
+  test('a service token is refused: Access lets only a person in, never a program', async () => {
+    const program = { email: undefined, sub: '', common_name: 'a1b2c3d4e5.access' }
+    expect(await verifyAdminAccessToken(await sign({ claims: program }))).toBe(false)
+    expect(
+      await verifyAdminAccessToken(await sign({ claims: { common_name: 'a1b2c3d4e5.access' } })),
+    ).toBe(false)
+    expect(await verifyAdminAccessToken(await sign({ claims: { email: '' } }))).toBe(false)
+    expect(await verifyAdminAccessToken(await sign({ claims: { email: '   ' } }))).toBe(false)
+    expect(await verifyAdminAccessToken(await sign({ claims: { email: 7 } as never }))).toBe(false)
+    expect(await verifyAdminAccessToken(await sign())).toBe(true)
+  })
+
   test('app is the only type taken, whatever else a token calls itself', async () => {
     for (const type of ['meta', 'org', 'application', 'APP', '', 1, null, ['app']]) {
       expect(await verifyAdminAccessToken(await sign({ claims: { type } as never }))).toBe(false)

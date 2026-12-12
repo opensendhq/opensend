@@ -1,11 +1,22 @@
 import type {
+  DashboardInboundDispositions,
   DashboardInboundFaults,
   DashboardInboundFetchFailure,
   DashboardInboundFetchedFile,
+  DashboardInboundFileCauses,
   DashboardInboundFileStates,
+  DashboardInboundRawOutcomes,
 } from '#api/types/interfaces/dashboard-inbound'
 
 export type DashboardInboundFileState = DashboardInboundFileStates[keyof DashboardInboundFileStates]
+
+export type DashboardInboundFileCause = DashboardInboundFileCauses[keyof DashboardInboundFileCauses]
+
+export type DashboardInboundDisposition =
+  DashboardInboundDispositions[keyof DashboardInboundDispositions]
+
+export type DashboardInboundRawOutcome =
+  DashboardInboundRawOutcomes[keyof DashboardInboundRawOutcomes]
 
 export type DashboardInboundFault = DashboardInboundFaults[keyof DashboardInboundFaults]
 

@@ -18,9 +18,11 @@ import {
   branchAllowed,
   branchRefusal,
   creditsAi,
+  docsRefusal,
   firstLineOf,
   subjectAllowed,
   subjectRefusal,
+  undocumentedCode,
 } from '@/git-rules/rules'
 
 const { positionals, values } = parseArgs({
@@ -48,12 +50,16 @@ const refuse = (problems: string[]): void => {
   process.exit(1)
 }
 
+const linesOf = (text: string): string[] => text.split('\n').filter(Boolean)
+
 const checkMessage = (file: string): void => {
   const message = readFileSync(file, 'utf8')
   const subject = firstLineOf(message)
+  const undocumented = undocumentedCode(linesOf(git(GIT_RULE_ARGUMENTS.STAGED_FILES)), message)
   refuse([
     ...(subjectAllowed(subject) ? [] : [subjectRefusal(subject)]),
     ...(creditsAi(message) ? [GIT_AI_CREDIT_REFUSAL] : []),
+    ...(undocumented.length ? [docsRefusal(undocumented)] : []),
   ])
 }
 
@@ -97,11 +103,26 @@ const creditProblems = (shas: string[]): string[] => {
     .map((commit) => `${commit.sha}: ${GIT_AI_CREDIT_REFUSAL}`)
 }
 
+const docsProblems = (shas: string[]): string[] => {
+  if (shas.length === 0) return []
+  return git([...GIT_RULE_ARGUMENTS.NEW_COMMIT_BODIES, ...shas, ...GIT_RULE_ARGUMENTS.NOT_ON_REMOTE])
+    .split(GIT_RECORD_SEPARATOR)
+    .map((record) => record.trim())
+    .filter(Boolean)
+    .flatMap((record) => {
+      const [sha = '', ...body] = record.split(GIT_FIELD_SEPARATOR)
+      const files = linesOf(git([...GIT_RULE_ARGUMENTS.COMMIT_FILES, sha]))
+      const undocumented = undocumentedCode(files, body.join(GIT_FIELD_SEPARATOR))
+      return undocumented.length ? [`${sha}: ${docsRefusal(undocumented)}`] : []
+    })
+}
+
 const checkPush = (): void =>
   refuse([
     ...refProblems(listOf(values.refs)),
     ...commitProblems(listOf(values.shas)),
     ...creditProblems(listOf(values.shas)),
+    ...docsProblems(listOf(values.shas)),
   ])
 
 const [mode, target] = positionals

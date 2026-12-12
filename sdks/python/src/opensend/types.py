@@ -987,7 +987,7 @@ class BroadcastsListOutput(TypedDict):
 class BroadcastsRemoveOutput(TypedDict):
     """What broadcasts.remove answers with."""
 
-    object: Literal["list", "email", "broadcast", "audience", "template", "template_version", "automation_version", "template_starter", "automation", "metrics", "domain", "api_key", "webhook", "log", "workspace", "member", "method", "account", "inbound_email", "webhook_delivery", "contact", "plan", "checkout", "invoice", "ask_answer", "suppression", "chat", "automation_run", "event", "event_receipt", "import", "import_inventory", "topic", "contact_property", "image", "server", "statistics"]
+    object: Literal["list", "email", "broadcast", "audience", "template", "template_version", "automation_version", "template_starter", "automation", "metrics", "domain", "api_key", "webhook", "log", "workspace", "member", "method", "account", "inbound_email", "webhook_delivery", "contact", "plan", "checkout", "invoice", "ask_answer", "suppression", "chat", "automation_run", "event", "event_receipt", "import", "import_inventory", "topic", "contact_property", "image", "server", "statistics", "attachment"]
     """What kind of thing was removed."""
     id: str
     """The id of what was removed."""
@@ -4952,10 +4952,24 @@ class InboundListOutputDataFiles(TypedDict):
     """The media type of the file, as the message named it."""
     size: int
     """The size of the file in bytes."""
-    state: Literal["pending", "stored", "too_large", "not_kept"]
+    state: Literal["pending", "stored", "too_large", "not_kept", "removed"]
     """Whether the file is kept: `stored` when it can be downloaded, `pending` while it
-    waits to be copied, `too_large` when it is over the limit, `not_kept` when it
-    could not be copied in time or arrived before files were kept.
+    waits to be copied, `too_large` when it is over the limit, `not_kept` when it was
+    not copied (`reason` says why), `removed` once it was deleted.
+    """
+    reason: str | None
+    """Why the file is not kept, in words, such as a full storage. `null` while it is
+    `stored` or `pending`.
+    """
+    contentId: str | None
+    """The `Content-ID` the message gave the file, without its angle brackets. The HTML
+    of the message names the file as `cid:` and this id to show it in place. Read
+    only from a message whose HTML does that, and `null` otherwise.
+    """
+    disposition: Literal["inline", "attachment"] | None
+    """How the message meant the file: `inline` to be shown inside its HTML,
+    `attachment` to be downloaded. Read like `contentId`, and `null` when the message
+    said nothing.
     """
 
 
@@ -4994,7 +5008,8 @@ InboundListOutputData = TypedDict(
 
 `attachments`: How many files were attached.
 
-`files`: The attached files. `inbound.inspect` answers a link to download one.
+`files`: The attached files. `inbound.attachments` answers a link to download each
+one.
 
 `createdAt`: When it arrived.
 """
@@ -5053,7 +5068,8 @@ InboundGetOutput = TypedDict(
 
 `attachments`: How many files were attached.
 
-`files`: The attached files. `inbound.inspect` answers a link to download one.
+`files`: The attached files. `inbound.attachments` answers a link to download each
+one.
 
 `createdAt`: When it arrived.
 
@@ -5067,14 +5083,8 @@ InboundGetOutput = TypedDict(
 """
 
 
-class InboundInspectInput(TypedDict, total=False):
-    """What inbound.inspect takes after the id."""
-
-    attachment: str
-    """The id of one attached file. Without it every file of the email is answered."""
-
-
-class InboundInspectOutputData(TypedDict):
+class InboundAttachmentsOutputData(TypedDict):
+    object: Literal["attachment"]
     id: str
     """The id of the file."""
     filename: str
@@ -5083,29 +5093,76 @@ class InboundInspectOutputData(TypedDict):
     """The media type of the file, as the message named it."""
     size: int
     """The size of the file in bytes."""
-    state: Literal["pending", "stored", "too_large", "not_kept"]
+    state: Literal["pending", "stored", "too_large", "not_kept", "removed"]
     """Whether the file is kept: `stored` when it can be downloaded, `pending` while it
-    waits to be copied, `too_large` when it is over the limit, `not_kept` when it
-    could not be copied in time or arrived before files were kept.
+    waits to be copied, `too_large` when it is over the limit, `not_kept` when it was
+    not copied (`reason` says why), `removed` once it was deleted.
+    """
+    reason: str | None
+    """Why the file is not kept, in words, such as a full storage. `null` while it is
+    `stored` or `pending`.
+    """
+    contentId: str | None
+    """The `Content-ID` the message gave the file, without its angle brackets. The HTML
+    of the message names the file as `cid:` and this id to show it in place. Read
+    only from a message whose HTML does that, and `null` otherwise.
+    """
+    disposition: Literal["inline", "attachment"] | None
+    """How the message meant the file: `inline` to be shown inside its HTML,
+    `attachment` to be downloaded. Read like `contentId`, and `null` when the message
+    said nothing.
     """
     downloadUrl: str | None
-    """A link that answers the file itself. It needs no key, so it can be handed on.
-    `null` unless the file is `stored`.
+    """A link that answers the file itself, as a download. It needs no key, so it can be
+    handed on. `null` unless the file is `stored`.
+    """
+    inlineUrl: str | None
+    """A link that answers the file as an image to show in place, where the HTML names
+    it by `cid:`. Only for a stored PNG, JPEG, GIF or WebP file, and `null`
+    otherwise.
     """
     expiresAt: str | None
-    """When `downloadUrl` stops working. `null` when there is no link."""
+    """When `downloadUrl` and `inlineUrl` stop working. `null` when there is no link."""
 
 
-class InboundInspectOutput(TypedDict):
-    """What inbound.inspect answers with."""
+class InboundAttachmentsOutput(TypedDict):
+    """What inbound.attachments answers with."""
 
     object: Literal["list"]
-    data: list[InboundInspectOutputData]
+    data: list[InboundAttachmentsOutputData]
     """The items on this page."""
     total: int
     """How many items match in all, on every page together."""
     hasMore: bool
     """Whether more items follow this page."""
+
+
+class InboundAttachmentInput(TypedDict):
+    """What inbound.attachment takes after the id."""
+
+    attachment: str
+    """The id of one file of the email, such as `att_01_0`."""
+
+
+InboundAttachmentOutput = InboundAttachmentsOutputData
+"""What inbound.attachment answers with."""
+
+
+class InboundUpdateInput(TypedDict):
+    """What inbound.update takes after the id."""
+
+    removeAttachments: list[str]
+    """The ids of files to delete. Each stays in `files` with the state `removed`, so
+    the email still lists what arrived.
+    """
+
+
+InboundUpdateOutput = InboundGetOutput
+"""What inbound.update answers with."""
+
+
+InboundRemoveOutput = BroadcastsRemoveOutput
+"""What inbound.remove answers with."""
 
 
 LogsListInput = TypedDict(
@@ -5628,7 +5685,7 @@ class MethodsListOutputData(TypedDict):
     """The name of the method, such as `emails.send`."""
     namespace: Literal["emails", "broadcasts", "audiences", "templates", "automations", "metrics", "domains", "apiKeys", "webhooks", "logs", "workspace", "members", "methods", "account", "inbound", "contacts", "billing", "ask", "suppressions", "runs", "events", "imports", "topics", "contactProperties", "images", "server"]
     """The group the method belongs to."""
-    call: Literal["send", "create", "get", "list", "update", "remove", "verify", "publish", "pause", "resume", "invite", "test", "deliveries", "plans", "checkout", "portal", "close", "invoices", "batch", "cancel", "retry", "chats", "chat", "save", "forget", "duplicate", "enroll", "versions", "version", "starters", "starter", "restore", "backfill", "inspect", "render", "edit", "join", "leave", "add", "upload"]
+    call: Literal["send", "create", "get", "list", "update", "remove", "verify", "publish", "pause", "resume", "invite", "test", "deliveries", "plans", "checkout", "portal", "close", "invoices", "batch", "cancel", "retry", "chats", "chat", "save", "forget", "duplicate", "enroll", "versions", "version", "starters", "starter", "restore", "backfill", "inspect", "render", "edit", "join", "leave", "add", "upload", "attachments", "attachment"]
     """What the method does within its group."""
     kind: Literal["query", "mutation"]
     """`query` for a method that only reads, `mutation` for one that changes something.
@@ -5641,7 +5698,7 @@ class MethodsListOutputData(TypedDict):
     """A sentence a person could say to the assistant to have it use this method."""
     effect: Literal["read", "write", "send", "destroy"]
     """What it does to your data: `read`, `write`, `send` or `destroy`."""
-    scope: Literal["emails:send", "emails:read", "broadcasts:read", "broadcasts:write", "audiences:read", "audiences:write", "templates:read", "templates:write", "automations:read", "automations:write", "metrics:read", "domains:read", "domains:write", "api_keys:read", "api_keys:write", "webhooks:read", "webhooks:write", "logs:read", "workspace:read", "workspace:write", "methods:read", "account:read", "suppressions:read", "suppressions:write", "events:read", "events:write", "imports:read", "imports:write", "images:read", "images:write"]
+    scope: Literal["emails:send", "emails:read", "emails:write", "broadcasts:read", "broadcasts:write", "audiences:read", "audiences:write", "templates:read", "templates:write", "automations:read", "automations:write", "metrics:read", "domains:read", "domains:write", "api_keys:read", "api_keys:write", "webhooks:read", "webhooks:write", "logs:read", "workspace:read", "workspace:write", "methods:read", "account:read", "suppressions:read", "suppressions:write", "events:read", "events:write", "imports:read", "imports:write", "images:read", "images:write"]
     """The permission a key needs to call it."""
     http: MethodsListOutputDataHttp
     """How to call it over HTTP."""

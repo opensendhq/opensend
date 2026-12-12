@@ -514,6 +514,44 @@ for (const kind of ['memory', 'd1']) {
         viewportWidth: 1280,
         viewportHeight: 800,
         pixelRatio: 2,
+        query: '?plan=pro&token=secret&code=123456',
+        title: 'Pricing',
+        host: 'opensend.sh',
+        viewId: 'view-1',
+        tabId: 'tab-1',
+        languages: ['de-DE', 'en', 'not a language'],
+        timezoneOffset: -60,
+        colorDepth: 30,
+        orientation: 'landscape-primary',
+        touchPoints: 0,
+        cores: 10,
+        memory: 8,
+        prefersDark: true,
+        reducedMotion: false,
+        standalone: false,
+        cookies: true,
+        doNotTrack: false,
+        privacyControl: true,
+        online: true,
+        connection: '4g',
+        downlink: 10,
+        roundTrip: 50,
+        saveData: false,
+        navigation: 'navigate',
+        protocol: 'h2',
+        firstByteMs: 120,
+        readyMs: 480,
+        loadMs: 900,
+        historyLength: 2,
+        hints: {
+          brands: ['Chromium 131', 'Google Chrome 131'],
+          mobile: false,
+          platform: 'macOS',
+          platformVersion: '15.1.0',
+          model: '',
+          architecture: 'arm',
+          bitness: '64',
+        },
       })
       expect(answer.status).toBe(204)
       const [visit] = await visitsOf(world.store)
@@ -560,8 +598,50 @@ for (const kind of ['memory', 'd1']) {
         isBot: false,
         botReason: null,
         bot: null,
+        query: 'plan=pro&token=%5Bhidden%5D&code=%5Bhidden%5D',
+        title: 'Pricing',
+        host: 'opensend.sh',
+        viewId: 'view-1',
+        tabId: 'tab-1',
+        languages: ['de-DE', 'en'],
+        timezoneOffset: -60,
+        colorDepth: 30,
+        orientation: 'landscape-primary',
+        touchPoints: 0,
+        cores: 10,
+        memory: 8,
+        prefersDark: true,
+        reducedMotion: false,
+        standalone: false,
+        cookies: true,
+        doNotTrack: false,
+        privacyControl: true,
+        online: true,
+        connection: '4g',
+        downlink: 10,
+        roundTrip: 50,
+        saveData: false,
+        navigation: 'navigate',
+        protocol: 'h2',
+        firstByteMs: 120,
+        readyMs: 480,
+        loadMs: 900,
+        historyLength: 2,
+        hintBrands: ['Chromium 131', 'Google Chrome 131'],
+        hintMobile: false,
+        hintPlatform: 'macOS',
+        hintPlatformVersion: '15.1.0',
+        hintModel: null,
+        hintArchitecture: 'arm',
+        hintBitness: '64',
+        colo: null,
+        httpProtocol: null,
+        tlsVersion: null,
+        tcpRoundTrip: null,
+        acceptLanguage: 'de-DE,de;q=0.9,en;q=0.8',
       })
       expect(JSON.stringify(visit)).not.toContain('secret')
+      expect(JSON.stringify(visit)).not.toContain('123456')
     })
 
     test('a page opened inside the app keeps the page before it, and no referrer or campaign', async () => {
@@ -633,6 +713,18 @@ for (const kind of ['memory', 'd1']) {
         ['/dashboard', account.body.user.id],
         ['/pricing', account.body.user.id],
         ['/', null],
+      ])
+      const pages = (
+        await world.store.list(DASHBOARD_COLLECTIONS.ACTIVITY, {
+          workspaceId: DASHBOARD_GLOBAL_SCOPE,
+          limit: 100,
+          offset: 0,
+          oldestFirst: true,
+        })
+      ).rows
+      expect(pages.map((page) => [page.kind, page.path, page.userId, page.visitId])).toEqual([
+        ['page', '/dashboard', account.body.user.id, visits[1]?.id],
+        ['page', '/pricing', account.body.user.id, visits[2]?.id],
       ])
     })
 
@@ -765,6 +857,33 @@ describe('the migrations for visits', () => {
       )
       .all('93.184.216.34', 10) as { detail: string }[]
     expect(plan.map((step) => step.detail).join(' ')).toContain('dashboard_rows_visit_network')
+  })
+
+  test('fill the new fields of the visits already kept, and leave newer ones alone', () => {
+    const db = sqliteD1()
+    db.raw
+      .query("INSERT INTO dashboard_rows (collection, workspace_id, id, created_at, updated_at, search, data) VALUES ('visits', '_', 'vis_old', 1, 1, '', ?), ('visits', '_', 'vis_new', 2, 2, '', ?)")
+      .run(JSON.stringify({ path: '/' }), JSON.stringify({ path: '/docs', query: 'a=1', title: 'Docs' }))
+    db.raw.exec(migration('0044_activity.sql'))
+    const rows = db.raw.query("SELECT id, data FROM dashboard_rows WHERE collection = 'visits' ORDER BY id").all() as {
+      id: string
+      data: string
+    }[]
+    const [fresh, kept] = rows.map((row) => JSON.parse(row.data))
+    expect(fresh).toMatchObject({ path: '/docs', query: 'a=1', title: 'Docs' })
+    expect(fresh.colo).toBeUndefined()
+    expect(kept).toMatchObject({ path: '/', query: null, title: null, hintBrands: null, acceptLanguage: null })
+  })
+
+  test('read the activity of one person through its own index, newest first', () => {
+    const db = sqliteD1()
+    db.raw.exec(migration('0044_activity.sql'))
+    const plan = db.raw
+      .query(
+        "EXPLAIN QUERY PLAN SELECT a.id FROM dashboard_rows a WHERE a.collection = 'activity' AND json_extract(a.data, '$.userId') = ? ORDER BY a.created_at DESC, a.rowid DESC LIMIT ? OFFSET ?",
+      )
+      .all('usr_1', 10, 0) as { detail: string }[]
+    expect(plan.map((step) => step.detail).join(' ')).toContain('dashboard_rows_activity_user')
   })
 
   test('read the visits of one person through the index on the person', () => {

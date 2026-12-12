@@ -371,6 +371,20 @@ const seeded = async (): Promise<{ world: World; ada: Browser }> => {
   visit(world, 'u_gone', NOW - 3 * HOUR, { country: 'FR', city: 'Paris', browser: 'edge', system: 'windows', device: 'desktop', ip: '198.51.100.40' })
   visit(world, 'u_lin', NOW - 33 * DAY, { country: 'NL', browser: 'chrome', system: 'macos', device: 'desktop', ip: '198.51.100.11' })
   visit(world, 'u_omar', NOW - 45 * DAY, { country: 'US', browser: 'chrome', system: 'macos', device: 'desktop', ip: '198.51.100.21' })
+  row(world, 'activity', '_', 'act_lin_1', NOW - HOUR, {
+    userId: 'u_lin',
+    kind: 'action',
+    name: 'apiKeys.enroll',
+    activeWorkspaceId: 'ws_acme',
+    via: 'dashboard',
+    outcome: 'done',
+    details: { effect: 'write', input: { name: 'imported', token: 'API_KEY_HASH', nested: { password: 'PASSWORD_HASH_PAT' } } },
+    ip: '198.51.100.10',
+    browser: 'chrome',
+    system: 'macos',
+    device: 'desktop',
+  })
+  row(world, 'usage_reports', 'ws_acme', 'use_1', NOW - HOUR, { limitId: 'transactional', units: 3, dueAt: null })
 
   const ada = world.browser()
   const signedIn = await ada.signIn(ADMIN_WORLD.ADA)
@@ -397,6 +411,9 @@ const USER = (id: string): string => fillPath(ADMIN_API_PATHS.USER, { id })
 const USER_VISITS = (id: string): string => fillPath(ADMIN_API_PATHS.USER_VISITS, { id })
 const WORKSPACE = (id: string): string => fillPath(ADMIN_API_PATHS.WORKSPACE, { id })
 const VISIT = (id: string): string => fillPath(ADMIN_API_PATHS.VISIT, { id })
+const USER_ACTIVITY = (id: string): string => fillPath(ADMIN_API_PATHS.USER_ACTIVITY, { id })
+const ACTIVITY = (id: string): string => fillPath(ADMIN_API_PATHS.ACTIVITY, { id })
+const WORKSPACE_BILLING = (id: string): string => fillPath(ADMIN_API_PATHS.WORKSPACE_BILLING, { id })
 
 const DATA_PATHS = [
   ADMIN_API_PATHS.OVERVIEW,
@@ -408,6 +425,9 @@ const DATA_PATHS = [
   ADMIN_API_PATHS.VISITS,
   ADMIN_API_PATHS.VISITS_SUMMARY,
   VISIT(`vis_${NOW - 2 * HOUR}_u_lin`),
+  USER_ACTIVITY('u_lin'),
+  ACTIVITY('act_lin_1'),
+  WORKSPACE_BILLING('ws_acme'),
 ]
 
 describe('who may read what the admin API holds', () => {
@@ -532,7 +552,11 @@ describe('who may read what the admin API holds', () => {
     const app = world.app
     const answer = await app.fetch(
       new Request(`${ADMIN_WORLD.API}${ADMIN_API_PATHS.USERS}`, {
-        headers: { 'Cf-Access-Jwt-Assertion': await access.tokenFor({ expiresIn: '48h' }), origin: ADMIN_WORLD.PANEL },
+        headers: {
+          'Cf-Access-Jwt-Assertion': await access.tokenFor({ expiresIn: '48h' }),
+          origin: ADMIN_WORLD.PANEL,
+          [ADMIN_ACCESS.REQUESTED_WITH_HEADER]: ADMIN_ACCESS.REQUESTED_WITH_VALUE,
+        },
       }),
       { ...world.env, DB: undefined },
     )
@@ -1492,6 +1516,15 @@ describe('who came, and how', () => {
       isBot: false,
       botReason: null,
       bot: null,
+      query: 'plan=pro&token=%5Bhidden%5D',
+      title: 'Pricing',
+      host: 'opensend.sh',
+      languages: ['de-DE', 'en'],
+      prefersDark: true,
+      cores: 8,
+      hintBrands: ['Chromium 131'],
+      colo: 'FRA',
+      tcpRoundTrip: 12,
     })
     const answer = await get(ada, VISIT('vis_full'))
     expect(answer.status).toBe(200)
@@ -1550,6 +1583,47 @@ describe('who came, and how', () => {
       viewportWidth: 1280,
       viewportHeight: 800,
       pixelRatio: 2,
+      query: 'plan=pro&token=%5Bhidden%5D',
+      title: 'Pricing',
+      host: 'opensend.sh',
+      viewId: null,
+      tabId: null,
+      languages: ['de-DE', 'en'],
+      timezoneOffset: null,
+      colorDepth: null,
+      orientation: null,
+      touchPoints: null,
+      cores: 8,
+      memory: null,
+      prefersDark: true,
+      reducedMotion: null,
+      standalone: null,
+      cookies: null,
+      doNotTrack: null,
+      privacyControl: null,
+      online: null,
+      connection: null,
+      downlink: null,
+      roundTrip: null,
+      saveData: null,
+      navigation: null,
+      protocol: null,
+      firstByteMs: null,
+      readyMs: null,
+      loadMs: null,
+      historyLength: null,
+      hintBrands: ['Chromium 131'],
+      hintMobile: null,
+      hintPlatform: null,
+      hintPlatformVersion: null,
+      hintModel: null,
+      hintArchitecture: null,
+      hintBitness: null,
+      colo: 'FRA',
+      httpProtocol: null,
+      tlsVersion: null,
+      tcpRoundTrip: 12,
+      acceptLanguage: null,
       network: {
         visits: 3,
         firstAt: new Date(NOW - 2 * DAY).toISOString(),

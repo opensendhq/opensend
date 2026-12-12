@@ -180,20 +180,17 @@ const world = (override: Partial<DashboardPorts> = {}) => {
   }
   const email = async (id: string) =>
     (await call('GET', fillPath(API_PATHS.DASHBOARD_INBOUND_EMAIL, { id }))).body
-  const inspect = (id: string, attachment?: string, token?: string) =>
-    call(
-      'GET',
-      `${fillPath(API_PATHS.DASHBOARD_INBOUND_ATTACHMENTS, { id })}${attachment ? `?attachment=${attachment}` : ''}`,
-      undefined,
-      token,
-    )
+  const attachments = (id: string, token?: string) =>
+    call('GET', fillPath(API_PATHS.DASHBOARD_INBOUND_ATTACHMENTS, { id }), undefined, token)
+  const attachment = (id: string, file: string, token?: string) =>
+    call('GET', fillPath(API_PATHS.DASHBOARD_INBOUND_ATTACHMENT, { id, attachment: file }), undefined, token)
   const row = async (id: string) => (await store.get('inbound', WORKSPACE, id)) as DashboardInboundRow
   const download = (url: string, token?: string) =>
     app.fetch(new Request(url, token ? { headers: { authorization: `Bearer ${token}` } } : {}), ENV)
   const tick = () => copyDueInboundFiles(store, ports)
   return {
     store, api, app, ports, clock, posts, files, platformFiles, send, call, linked, fileOf, held,
-    arrive, email, inspect, row, download, tick,
+    arrive, email, attachments, attachment, row, download, tick,
   }
 }
 
@@ -212,9 +209,10 @@ describe.each(Object.keys(STORES))('the files of received mail on the %s store',
 
     const read = await email(id)
     expect(read.attachments).toBe(2)
+    const plain = { reason: null, contentId: null, disposition: null }
     expect(read.files).toEqual([
-      { id: inboundFileIdOf(id, 0), filename: 'report.pdf', mimeType: 'application/pdf', size: 1200, state: 'stored' },
-      { id: inboundFileIdOf(id, 1), filename: 'notes.txt', mimeType: 'text/plain', size: 0, state: 'stored' },
+      { id: inboundFileIdOf(id, 0), filename: 'report.pdf', mimeType: 'application/pdf', size: 1200, state: 'stored', ...plain },
+      { id: inboundFileIdOf(id, 1), filename: 'notes.txt', mimeType: 'text/plain', size: 0, state: 'stored', ...plain },
     ])
     expect(read.files[0].id).toMatch(/^att_[0-9a-f]+_0$/)
     expect(JSON.stringify(read)).not.toContain('files.platform.test')
@@ -238,7 +236,7 @@ describe.each(Object.keys(STORES))('the files of received mail on the %s store',
   })
 
   test('keeps the link of the platform sealed while a file waits, and out of every answer', async () => {
-    const { linked, fileOf, arrive, email, inspect, row, platformFiles, posts, call } = world()
+    const { linked, fileOf, arrive, email, attachments, row, platformFiles, posts, call } = world()
     await linked()
     await call('POST', API_PATHS.DASHBOARD_WEBHOOKS, { url: 'https://hooks.acme.test/in', events: ['email.received'] })
     platformFiles.refuse(`${PLATFORM_FILES}later.pdf`, 503)
@@ -249,10 +247,10 @@ describe.each(Object.keys(STORES))('the files of received mail on the %s store',
     expect(stored.attachments[0]!.link).toMatch(/^v1\./)
     expect(JSON.stringify(stored)).not.toContain('files.platform.test')
     expect((await email(id)).files[0].state).toBe('pending')
-    const seen = [await email(id), (await inspect(id)).body, ...posts.map((post) => post.body)]
+    const seen = [await email(id), (await attachments(id)).body, ...posts.map((post) => post.body)]
     expect(JSON.stringify(seen)).not.toContain('files.platform.test')
     expect(JSON.stringify(seen)).not.toContain('v1.')
-    expect((await inspect(id)).body.data[0]).toMatchObject({ state: 'pending', downloadUrl: null, expiresAt: null })
+    expect((await attachments(id)).body.data[0]).toMatchObject({ state: 'pending', downloadUrl: null, expiresAt: null })
   })
 
   test('leaves what does not fit the first attempt to the schedule', async () => {
@@ -320,7 +318,7 @@ describe.each(Object.keys(STORES))('the files of received mail on the %s store',
   })
 
   test('marks a file as not kept once the link of the platform has expired, and never tries again', async () => {
-    const { linked, fileOf, arrive, email, inspect, row, tick, platformFiles, clock } = world()
+    const { linked, fileOf, arrive, email, attachments, row, tick, platformFiles, clock } = world()
     await linked()
     const url = `${PLATFORM_FILES}lost.pdf`
     platformFiles.refuse(url, 503)
@@ -344,7 +342,7 @@ describe.each(Object.keys(STORES))('the files of received mail on the %s store',
     clock.now += HOUR
     expect(await tick()).toBe(0)
     expect(platformFiles.calls).toHaveLength(2)
-    expect((await inspect(id)).body.data[0]).toMatchObject({ state: 'not_kept', downloadUrl: null, expiresAt: null })
+    expect((await attachments(id)).body.data[0]).toMatchObject({ state: 'not_kept', downloadUrl: null, expiresAt: null })
   })
 
   test('never waits on a link for longer than a day, whatever the platform says', async () => {
@@ -361,7 +359,7 @@ describe.each(Object.keys(STORES))('the files of received mail on the %s store',
   })
 
   test('lists a file over the limit as too large, and one that takes the message past it', async () => {
-    const { linked, fileOf, arrive, email, inspect, row, tick, platformFiles } = world()
+    const { linked, fileOf, arrive, email, attachments, row, tick, platformFiles } = world()
     await linked()
     const most = DASHBOARD_INBOUND_FILE_MAX_BYTES
     platformFiles.refuse(`${PLATFORM_FILES}half.bin`, 503)
@@ -380,7 +378,7 @@ describe.each(Object.keys(STORES))('the files of received mail on the %s store',
       ['fits.bin', 10, 'pending'],
     ])
     expect((await row(id)).attachments[0]).toMatchObject({ state: 'too_large', link: null, key: null })
-    expect((await inspect(id)).body.data[0]).toMatchObject({ state: 'too_large', downloadUrl: null })
+    expect((await attachments(id)).body.data[0]).toMatchObject({ state: 'too_large', downloadUrl: null })
     await tick()
     expect(platformFiles.calls.some((url) => url.includes('huge.iso') || url.includes('rest.bin'))).toBe(false)
   })
@@ -435,7 +433,16 @@ describe.each(Object.keys(STORES))('the files of received mail on the %s store',
     ])
     const read = await email(odd)
     expect(read.files).toHaveLength(2)
-    expect(read.files[0]).toEqual({ id: inboundFileIdOf(odd, 0), filename: '', mimeType: '', size: 0, state: 'not_kept' })
+    expect(read.files[0]).toEqual({
+      id: inboundFileIdOf(odd, 0),
+      filename: '',
+      mimeType: '',
+      size: 0,
+      state: 'not_kept',
+      reason: 'Its link was not a public https address.',
+      contentId: null,
+      disposition: null,
+    })
     expect(read.files[1]).toMatchObject({ size: 12, state: 'stored' })
     expect(read.files[1].filename).toHaveLength(255)
     expect((await row(odd)).dueAt).toBeNull()
@@ -565,12 +572,12 @@ describe.each(Object.keys(STORES))('the files of received mail on the %s store',
   })
 
   test('answers a link for each stored file, and one file by its id', async () => {
-    const { linked, held, fileOf, arrive, inspect, platformFiles, clock } = world()
+    const { linked, held, fileOf, arrive, attachments, attachment, platformFiles, clock } = world()
     await linked()
     platformFiles.refuse(`${PLATFORM_FILES}later.pdf`, 503)
     const id = await arrive('links', [held('one.pdf', 50), fileOf('later.pdf', 60), held('two.png', 70, { mimeType: 'image/png' })])
 
-    const all = await inspect(id)
+    const all = await attachments(id)
     expect(all.status).toBe(200)
     expect(all.body).toMatchObject({ object: 'list', total: 3, hasMore: false })
     const [one, later, two] = all.body.data
@@ -580,18 +587,24 @@ describe.each(Object.keys(STORES))('the files of received mail on the %s store',
     expect(later).toMatchObject({ state: 'pending', downloadUrl: null, expiresAt: null })
     expect(two.downloadUrl).not.toBe(one.downloadUrl)
 
-    const single = await inspect(id, two.id)
-    expect(single.body).toMatchObject({ object: 'list', total: 1, hasMore: false })
-    expect(single.body.data).toEqual([two])
+    const single = await attachment(id, two.id)
+    expect(single.status).toBe(200)
+    expect({ ...single.body, downloadUrl: null, inlineUrl: null }).toEqual({
+      ...two,
+      downloadUrl: null,
+      inlineUrl: null,
+    })
+    expect(one).toMatchObject({ object: 'attachment', inlineUrl: null, reason: null, contentId: null })
+    expect(two.inlineUrl.startsWith(`${API}/v1/inline/${WORKSPACE}.${id}.${two.id}.`)).toBe(true)
 
-    const none = await inspect(id, 'att_nope_9')
+    const none = await attachment(id, 'att_nope_9')
     expect(none.status).toBe(404)
     expect(none.body.error.message).toContain('att_nope_9')
-    expect((await inspect('in_nope')).status).toBe(404)
+    expect((await attachments('in_nope')).status).toBe(404)
   })
 
   test('answers the bytes as a download that cannot render where the session cookie lives', async () => {
-    const { linked, held, arrive, inspect, download } = world()
+    const { linked, held, arrive, attachments, download } = world()
     await linked()
     const id = await arrive('served', [
       held('page.html', 400, { mimeType: 'text/html; charset=utf-8' }),
@@ -600,7 +613,7 @@ describe.each(Object.keys(STORES))('the files of received mail on the %s store',
       held('../../etc/passwd', 100, { mimeType: 'not a type' }),
       held('line\r\nbreak.txt', 50, { mimeType: 'text/plain\r\nx-injected: 1' }),
     ])
-    const { data } = (await inspect(id)).body
+    const { data } = (await attachments(id)).body
     const answers: Response[] = []
     for (const file of data) answers.push(await download(file.downloadUrl))
 
@@ -631,10 +644,10 @@ describe.each(Object.keys(STORES))('the files of received mail on the %s store',
   })
 
   test('answers an expired link 410 and a forged one 404, with nothing in the body', async () => {
-    const { linked, held, arrive, inspect, download, clock, store, files } = world()
+    const { linked, held, arrive, attachments, download, clock, store, files } = world()
     await linked()
     const id = await arrive('guarded', [held('secret.pdf', 80), held('other.pdf', 81)])
-    const [secret, other] = (await inspect(id)).body.data
+    const [secret, other] = (await attachments(id)).body.data
     const good = secret.downloadUrl as string
     expect((await download(good)).status).toBe(200)
 
@@ -666,7 +679,7 @@ describe.each(Object.keys(STORES))('the files of received mail on the %s store',
     expect(late.status).toBe(410)
     expect(await late.text()).toBe('')
     expect(late.headers.get('cache-control')).toBe('no-store')
-    const [fresh, second] = (await inspect(id)).body.data.map((file: any) => file.downloadUrl as string)
+    const [fresh, second] = (await attachments(id)).body.data.map((file: any) => file.downloadUrl as string)
     expect(fresh).not.toBe(good)
     expect((await download(fresh)).status).toBe(200)
 
@@ -678,7 +691,7 @@ describe.each(Object.keys(STORES))('the files of received mail on the %s store',
   })
 
   test('reads the link of another workspace with no method, and writes no log for a download', async () => {
-    const { linked, held, arrive, inspect, download, call, store, files, ports } = world()
+    const { linked, held, arrive, attachments, attachment, download, call, store, files, ports } = world()
     await linked()
     const id = await arrive('ours', [held('ours.pdf', 40)])
     const theirs: DashboardInboundRow = {
@@ -701,14 +714,14 @@ describe.each(Object.keys(STORES))('the files of received mail on the %s store',
     }
     await store.put('inbound', theirs)
     await files.put(theirs.attachments[0]!.key!, new Uint8Array([1, 2, 3, 4]), 'application/pdf')
-    expect((await inspect('in_theirs')).status).toBe(404)
+    expect((await attachments('in_theirs')).status).toBe(404)
     expect((await call('GET', fillPath(API_PATHS.DASHBOARD_INBOUND_EMAIL, { id: 'in_theirs' }))).status).toBe(404)
-    expect((await inspect(id, 'att_theirs_0')).status).toBe(404)
+    expect((await attachment(id, 'att_theirs_0')).status).toBe(404)
 
     const key = (await call('POST', API_PATHS.DASHBOARD_API_KEYS, { name: 'Backend', access: 'full' })).body.token as string
     const logs = async () => (await store.list('logs', { workspaceId: WORKSPACE, limit: 100, offset: 0 })).total
     const requests = async () => (await store.get('workspaces', WORKSPACE, WORKSPACE))?.usage.requests
-    const url = (await inspect(id, undefined, key)).body.data[0].downloadUrl as string
+    const url = (await attachments(id, key)).body.data[0].downloadUrl as string
     const before = { logs: await logs(), requests: await requests() }
     const answer = await download(url, key)
     expect(answer.status).toBe(200)
@@ -719,19 +732,19 @@ describe.each(Object.keys(STORES))('the files of received mail on the %s store',
   })
 
   test('keeps the files of received mail from a test key and from a key that only sends', async () => {
-    const { linked, held, arrive, inspect, call } = world()
+    const { linked, held, arrive, attachments, call } = world()
     await linked()
     const id = await arrive('closed', [held('contract.pdf', 30)])
     const sandbox = (await call('POST', API_PATHS.DASHBOARD_API_KEYS, { name: 'Sandbox', mode: 'test' })).body.token as string
     const sender = (await call('POST', API_PATHS.DASHBOARD_API_KEYS, { name: 'Sender', access: 'sending' })).body.token as string
     const full = (await call('POST', API_PATHS.DASHBOARD_API_KEYS, { name: 'Backend', access: 'full' })).body.token as string
     for (const token of [sandbox, sender]) {
-      const refused = await inspect(id, undefined, token)
+      const refused = await attachments(id, token)
       expect(refused.status).toBe(403)
       expect(JSON.stringify(refused.body)).not.toContain('contract')
       expect(JSON.stringify(refused.body)).not.toContain('downloads')
     }
-    const allowed = await inspect(id, undefined, full)
+    const allowed = await attachments(id, full)
     expect(allowed.status).toBe(200)
     expect(allowed.body.data[0].downloadUrl).toContain('/v1/downloads/')
   })
@@ -758,7 +771,14 @@ describe.each(Object.keys(STORES))('the files of received mail on the %s store',
         ],
       },
     })
-    expect(Object.keys(native.data.attachments[0]).toSorted()).toEqual(['filename', 'id', 'mimeType', 'size'])
+    expect(Object.keys(native.data.attachments[0]).toSorted()).toEqual([
+      'contentId',
+      'disposition',
+      'filename',
+      'id',
+      'mimeType',
+      'size',
+    ])
 
     const resend = JSON.parse(posts.find((post) => post.url.endsWith('/resend'))!.body)
     expect(resend.type).toBe('email.received')
@@ -851,10 +871,10 @@ describe.each(Object.keys(STORES))('the files of received mail on the %s store',
   })
 
   test('removes the files of a workspace that is closed, and no others', async () => {
-    const { linked, held, arrive, inspect, download, store, files, ports } = world()
+    const { linked, held, arrive, attachments, download, store, files, ports } = world()
     await linked()
     const id = await arrive('closing', [held('one.pdf', 50), held('two.pdf', 60)])
-    const url = (await inspect(id)).body.data[0].downloadUrl as string
+    const url = (await attachments(id)).body.data[0].downloadUrl as string
     const kept = inboundFileKeyOf('ws_other', 'in_theirs', 'att_theirs_0')
     await files.put(kept, new Uint8Array([1, 2, 3]), 'application/pdf')
     await files.put(`inbound/${WORKSPACE}x/in_1/att_1_0`, new Uint8Array([4]), 'application/pdf')
@@ -890,7 +910,7 @@ describe.each(Object.keys(STORES))('the files of received mail on the %s store',
   })
 
   test('reads an email from before files were kept: every file has an id and is not kept', async () => {
-    const { linked, call, inspect, store, tick, clock } = world()
+    const { linked, call, attachments, attachment, store, tick, clock } = world()
     await linked()
     await store.put('inbound', {
       id: 'in_0a1b2c',
@@ -916,16 +936,19 @@ describe.each(Object.keys(STORES))('the files of received mail on the %s store',
     })
     const read = await call('GET', fillPath(API_PATHS.DASHBOARD_INBOUND_EMAIL, { id: 'in_0a1b2c' }))
     expect(read.status).toBe(200)
+    const before = { reason: 'It arrived before files were kept.', contentId: null, disposition: null }
     expect(read.body.files).toEqual([
-      { id: 'att_0a1b2c_0', filename: 'old.pdf', mimeType: 'application/pdf', size: 10, state: 'not_kept' },
-      { id: 'att_0a1b2c_1', filename: 'older.png', mimeType: 'image/png', size: 20, state: 'not_kept' },
+      { id: 'att_0a1b2c_0', filename: 'old.pdf', mimeType: 'application/pdf', size: 10, state: 'not_kept', ...before },
+      { id: 'att_0a1b2c_1', filename: 'older.png', mimeType: 'image/png', size: 20, state: 'not_kept', ...before },
     ])
     const listed = await call('GET', `${API_PATHS.DASHBOARD_INBOUND}?q=${encodeURIComponent('From before')}`)
     expect(listed.body.data[0].files).toEqual(read.body.files)
-    const files = await inspect('in_0a1b2c')
+    const files = await attachments('in_0a1b2c')
     expect(files.status).toBe(200)
-    expect(files.body.data).toEqual(read.body.files.map((file: any) => ({ ...file, downloadUrl: null, expiresAt: null })))
-    expect((await inspect('in_0a1b2c', 'att_0a1b2c_1')).body.data[0].filename).toBe('older.png')
+    expect(files.body.data).toEqual(
+      read.body.files.map((file: any) => ({ object: 'attachment', ...file, downloadUrl: null, inlineUrl: null, expiresAt: null })),
+    )
+    expect((await attachment('in_0a1b2c', 'att_0a1b2c_1')).body.filename).toBe('older.png')
     const dialect = await call('GET', `${API_PATHS.DASHBOARD_RESEND}/emails/receiving/in_0a1b2c`)
     expect(dialect.body.attachments.map((file: any) => file.id)).toEqual(['att_0a1b2c_0', 'att_0a1b2c_1'])
     expect(await tick()).toBe(0)
@@ -935,15 +958,19 @@ describe.each(Object.keys(STORES))('the files of received mail on the %s store',
 
 describe('what the header of a download says', () => {
   test('names a file so that no browser reads more into it', () => {
-    expect(inboundDispositionOf('')).toBe(`attachment; filename="attachment"; filename*=UTF-8''attachment`)
-    expect(inboundDispositionOf('   ')).toBe(`attachment; filename="attachment"; filename*=UTF-8''attachment`)
-    expect(inboundDispositionOf("it's (1)*.txt")).toBe(
+    const named = (name: string) => inboundDispositionOf(name, 'attachment')
+    expect(named('')).toBe(`attachment; filename="attachment"; filename*=UTF-8''attachment`)
+    expect(named('   ')).toBe(`attachment; filename="attachment"; filename*=UTF-8''attachment`)
+    expect(named("it's (1)*.txt")).toBe(
       `attachment; filename="it's (1)*.txt"; filename*=UTF-8''it%27s%20%281%29%2A.txt`,
     )
-    expect(inboundDispositionOf('a\\b/c.txt')).toBe(`attachment; filename="a_b_c.txt"; filename*=UTF-8''a_b_c.txt`)
-    expect(inboundDispositionOf('‮gpj.exe')).toBe(`attachment; filename="gpj.exe"; filename*=UTF-8''gpj.exe`)
-    expect(inboundDispositionOf('\uD83D')).toBe('attachment; filename="_"')
-    expect(inboundDispositionOf('x'.repeat(400)).length).toBeLessThan(600)
+    expect(named('a\\b/c.txt')).toBe(`attachment; filename="a_b_c.txt"; filename*=UTF-8''a_b_c.txt`)
+    expect(named('\u202egpj.exe')).toBe(`attachment; filename="gpj.exe"; filename*=UTF-8''gpj.exe`)
+    expect(named('\uD83D')).toBe('attachment; filename="_"')
+    expect(named('x'.repeat(400)).length).toBeLessThan(600)
+    expect(inboundDispositionOf('logo.png', 'inline')).toBe(
+      `inline; filename="logo.png"; filename*=UTF-8''logo.png`,
+    )
   })
 
   test('takes a media type only when it is one, without its parameters', () => {
