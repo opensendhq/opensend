@@ -105,7 +105,13 @@ Or leave the code as it is and set `RESEND_BASE_URL=https://api.opensend.sh/v1/r
 
 ## Self-hosting
 
-OpenSend also runs on a server of your own: the dashboard, the API and the database in one program, with Nextmail behind it for sending. The server package comes to npm soon, and [Self-hosting](https://opensend.sh/docs/self-hosting) describes how it works.
+OpenSend also runs on a server of your own: the dashboard, the API and the database in one program, with Nextmail behind it for sending. One line installs it on any Linux server, with Docker, https and the mail ports set up, and ends with the link to its setup page:
+
+```bash
+curl -fsSL https://opensend.sh/install.sh | sudo bash
+```
+
+It is not released yet: the image is not published, so the line cannot install it until it is. [Self-hosting](https://opensend.sh/docs/self-hosting) describes every way to run it, and [CONTRIBUTING.md](CONTRIBUTING.md) runs it from the source.
 
 ### Performance
 

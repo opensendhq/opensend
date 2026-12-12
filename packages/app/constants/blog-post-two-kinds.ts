@@ -16,6 +16,7 @@ export const BLOG_POST_TWO_KINDS: BlogPost = {
   description: () =>
     'How transactional and marketing email differ, what the law and the mailbox providers expect of each, and how one API handles both.',
   published: '2026-12-05',
+  updated: '2026-12-13',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topic: () => m['blog.topics.explainers'](),
   cover: {
@@ -86,12 +87,12 @@ export const BLOG_POST_TWO_KINDS: BlogPost = {
             ['What it is', '<emailApi>One email or a batch</emailApi>', '<broadcasts>One message to an audience</broadcasts>'],
             ['Who gets it', 'The addresses you name', 'Every subscribed contact of the audience'],
             ['Each copy', 'What you wrote', 'Filled in for each contact, with their name'],
-            ['Unsubscribe', 'None is added', 'A link and a one-click header on every copy'],
+            ['Unsubscribe', 'None, unless it is sent on a topic to one contact: then the one-click header', 'A link and a one-click header on every copy'],
             ['Counted as', 'Emails sent a month', 'Marketing emails a month'],
           ],
         ),
         docsText(
-          'Both end up in the same logs, with the same statuses and the same events, and both tell the same webhooks. <automations>An automation</automations> is counted with the emails you send: it answers something a contact did.',
+          'Both end up in the same logs, with the same statuses and the same events, and both tell the same webhooks. <automations>An automation</automations> that writes to a contact counts as marketing and carries the unsubscribe link, because it respects unsubscribes from the start. Switch that off for mail that has to arrive, such as a receipt, and it counts with the emails you send.',
         ),
       ],
     },
@@ -102,6 +103,7 @@ export const BLOG_POST_TWO_KINDS: BlogPost = {
         docsList(
           'A broadcast gets an unsubscribe link at the end when you leave it out, and every copy carries the headers a mail app needs to unsubscribe a reader with one click.',
           'Send a broadcast on a topic and its link takes a reader out of that topic, not out of everything.',
+          'An email can carry a topic too, and a contact who left that topic is left out of it.',
           'Someone who unsubscribed is left out of every broadcast, in every audience they are in.',
           'A suppressed address is something else: one that bounced for good, or whose owner marked your mail as spam. It gets no mail from the workspace at all, transactional included. <suppressions>That list</suppressions> protects your reputation.',
         ),

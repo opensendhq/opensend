@@ -6228,7 +6228,14 @@ and similar ones", made to be found by search.
 
 A sentence about another service is a quote of its own page or a fact that page states, with
 the page among the sources. When one of those pages changes, the post is what goes stale: read
-the source again before you touch such a sentence, and set `updated`.
+the source again before you touch such a sentence, and set `updated`. The day those pages were read is
+`BLOG_SOURCES_READ_ON` (`constants/blog.ts`), which the alternatives post and the platform post
+print. It is not the homepage's `HOMEPAGE_COMPARE_READ_ON`, which moved to 2026-12-06 when our
+own plans were priced again, and for a day the two posts said their sources were read after
+they were published. On 2026-12-13 all ten posts were checked against the product and brought
+up to date: the analytics this site loads, the command line on npm, the one-line installer and
+its setup page, the contacts of the largest plan, automations counted as marketing, the seventh
+difference from Resend and the key's own workspace on a server of one's own.
 
 **Authors** are `BLOG_AUTHORS` (`constants/blog-authors.ts`): a name, a bio as messages under
 `blog.authors.<id>`, a photo, `profiles`, links that are drawn on the profile and sent as
@@ -7881,17 +7888,21 @@ Checked, on one machine:
 
 Not proven, or not built:
 
-- **No server on the internet has run it.** The runs above were on virtual machines that
-  nothing outside the Mac could reach, all of them arm64. So a certificate from a public
-  authority, port 25 from another mail server, a host's own way of handing over user data, an
-  x86 server (the `amd64` image ran only under emulation) and npm itself are still untried.
+- **One server on the internet has run it, without Docker.** On 2026-12-12 a Hetzner Cloud
+  server (x86, Debian 12) ran the package built here with the installer without Docker and the
+  engine: Caddy got a certificate from a public authority, mail from Google Workspace and Hotmail
+  arrived on port 25 with SPF, DKIM, DMARC and ARC passing, it sent to itself and to a second
+  engine, and then it sent and received through the platform with a key. Hetzner blocks
+  outgoing ports 25 and 465 on a new account. Still untried: the image on a real server (the
+  `amd64` image ran only under emulation), a host's own way of handing over user data, and npm
+  itself.
   `upgrade` took a newer version
   from the stand-in, and needs the packages to be published before it can take one from npm.
 - **No image is published.** It builds and runs (Publishing the image, above), and until the
   owner pushes it the installer with Docker, Coolify and every other platform have nothing to
-  pull: the group of containers starts only for whoever has the source and builds it, and the
-  repository is not public yet. Coolify's file has run only as the plain container it amounts
-  to, never inside Coolify.
+  pull: the group of containers starts only for whoever has the source and builds it, which
+  anyone can since the repository went public on 2026-12-12. Coolify's file has run only as the
+  plain container it amounts to, never inside Coolify.
 - **What the hosts allow, read on 2026-12-11.** The owner asked that day for the release: the
   packages and an image published, the installer run on a real server with delivery tested to
   Gmail and Outlook, and one-click installs on Hetzner, DigitalOcean and Fly. Each needs something

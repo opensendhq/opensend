@@ -14,6 +14,7 @@ import {
 } from '@/constants/docs'
 import {
   DOCS_HOSTING_COMMANDS,
+  DOCS_HOSTING_DOCKER_INSTALL,
   DOCS_HOSTING_INSTALL,
   DOCS_HOSTING_OWNER,
   DOCS_HOSTING_PLATFORM_KEY,
@@ -31,6 +32,7 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
   description: () =>
     `What you need to run an email API on your own server: the machine, the DNS, the ports and a way to deliver. ${PRODUCT_NAME} does it as one program.`,
   published: '2026-12-05',
+  updated: '2026-12-13',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topic: () => m['blog.topics.guides'](),
   cover: {
@@ -49,7 +51,7 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
     'Running the API and the dashboard yourself is the easy half. Delivering the mail is the hard half.',
     `${PRODUCT_NAME} on a server of your own is one program and one folder: the dashboard, the API, the MCP server and a SQLite database.`,
     `Today such a server sends through ${APP_NAME}, with a key of your own account. The sending engine for your own server is written and not released.`,
-    'The installer is written for Debian and Ubuntu. It is not published yet, and this post says plainly what is ready.',
+    'One line installs it with Docker, and a second installer works without. Neither can finish on your server yet, because the server is not published, and this post says plainly what is ready.',
   ],
   sections: () => [
     {
@@ -73,7 +75,7 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
       title: 'What you run',
       blocks: [
         docsText(
-          `One program serves the dashboard, the API, the docs and the MCP server from one address. It keeps everything in one folder: a SQLite database and the files of your emails. It also runs the schedule that sends broadcasts and moves automations along, once a minute.`,
+          `One program serves the dashboard, the API and the MCP server from one address, and the docs stay on our site. It keeps everything in one folder: a SQLite database and the files of your emails. It also runs the schedule that sends broadcasts and moves automations along, once a minute.`,
         ),
         docsText(
           'It is the same code as our cloud, so every page of the docs holds on your server too.',
@@ -85,10 +87,11 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
       title: 'What you need',
       blocks: [
         docsList(
-          'A server with Debian or Ubuntu and root access.',
+          'A Linux server with root access. The installer with Docker runs where Docker\'s own install script does, such as Debian, Ubuntu and Fedora, and the one without Docker is written for Debian and Ubuntu.',
           'A name that points at it with an A record, such as `mail.example.com`. People open the dashboard there, and programs call the API there.',
           'Ports 80 and 443 open, for the certificate and for `https`.',
-          'One secret of at least 32 characters, made once. It signs every session and seals what the database stores.',
+          'An IPv4 address: the registry the image comes from, and the host Bun is downloaded from, have no IPv6.',
+          'One secret of at least 32 characters, made once, which signs every session and seals what the database stores. Both installers make it for you.',
         ),
         docsText(
           'To deliver from the server itself you also need port 25 open in both directions and a PTR record that names the server. Many hosting companies keep port 25 closed on a new account until you ask.',
@@ -100,21 +103,25 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
       title: 'Installing it',
       blocks: [
         docsText(
-          'The installer takes the address people will open and the email of the first account:',
+          'With Docker it is one line, run as root on a new Linux server. It takes the name people will open:',
         ),
-        docsCode(DOCS_BASH, DOCS_HOSTING_INSTALL),
+        docsCode(DOCS_BASH, DOCS_HOSTING_DOCKER_INSTALL),
         docsSteps(
-          'It installs Caddy, which serves `https` and renews the certificate, and Bun, which runs the server.',
-          'It makes a user for the server to run as, and its folders.',
-          'It writes the settings with a new secret, and a service that starts with the machine.',
-          'It asks for the password of the first account, then starts everything.',
+          'It installs Docker with Docker\'s own script when the server has none.',
+          'It starts the server with Caddy in front of it, which serves `https` and renews the certificate.',
+          'It ends with the address of the setup page and a setup code. The server makes its secret at its first start and keeps it with its data.',
+        ),
+        docsText('Without Docker, on Debian or Ubuntu, the other installer takes the address:'),
+        docsCode(DOCS_BASH, DOCS_HOSTING_INSTALL),
+        docsText(
+          'It installs Caddy and Bun, makes a user for the server to run as, writes the settings with a new secret and a service that starts with the machine, and ends the same way.',
         ),
         docsText(
-          'On a host that takes user data, such as Hetzner or DigitalOcean, the same installer runs by itself when the server starts for the first time. A first boot cannot ask for a password, so one command afterwards makes your account:',
+          'Open the address, and the setup page asks for that code, makes the account that owns the server and asks how it sends. On a host that takes user data, such as Hetzner or DigitalOcean, either installer can run by itself at the first boot. Write a setup code of your own into the file first, and nothing needs a terminal. Leave it out, and this prints the code the server made:',
         ),
         docsCode(DOCS_BASH, DOCS_HOSTING_OWNER),
         docsNote(
-          'Not released yet. The server is not published as a package, and the installer has only run on a development machine. <hosting>The self-hosting guide</hosting> is the place to check what is ready.',
+          'Not released yet. The server is not published as an image or as a package, so neither installer can finish on your server today, and both have only run on test servers of our own. <hosting>The self-hosting guide</hosting> is the place to check what is ready.',
         ),
       ],
     },
@@ -141,7 +148,7 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
           ],
         ),
         docsText(
-          `The first way is one setting, \`${DOCS_HOSTING_PLATFORM_KEY}\`. Without it, and without the engine, the console says sending is not connected and nothing is sent. Nothing is faked to look complete. <postPlatform>What ${APP_NAME} is</postPlatform> has its own post.`,
+          `The first way takes one step: on the setup page, or later under Settings, Server, give it an API key of your ${APP_NAME} account, or \`${DOCS_HOSTING_PLATFORM_KEY}\` in its settings file. Every workspace on the server then sends through the ${APP_NAME} workspace that key belongs to, so any plan there works. Without a key, and without the engine, the console says sending is not connected and nothing is sent. Nothing is faked to look complete. <postPlatform>What ${APP_NAME} is</postPlatform> has its own post.`,
         ),
       ],
     },
@@ -150,7 +157,7 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
       title: 'Who gets in',
       blocks: [
         docsList(
-          'The account made at install owns the server. It signs in with an email and a password, because a new server cannot email a code yet.',
+          'The account made on the setup page owns the server. It signs in with an email and a password, because a new server cannot email a code yet.',
           'Sign-ups are closed. People come in by invitation, and while the server sends no mail you copy the link of an invitation and send it yourself.',
           'A workspace has the limits you set for the server and none where you set none.',
         ),
@@ -162,7 +169,7 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
       blocks: [
         docsCode(DOCS_BASH, DOCS_HOSTING_COMMANDS),
         docsList(
-          'To back it up, stop the service and copy the one folder.',
+          'To back it up, stop the server and copy its one folder, which is a volume when it runs with Docker.',
           'To upgrade, run one command. A new version applies its own changes to the database when it starts.',
           'For a forgotten password there is a command on the server. Nothing is recovered by email until the server sends email.',
         ),

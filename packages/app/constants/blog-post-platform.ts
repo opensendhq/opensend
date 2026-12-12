@@ -4,7 +4,7 @@ import { BLOG_COVER_STICKER_PLATFORM } from '@/constants/blog-cover-stickers'
 import { BLOG_LINKS } from '@/constants/blog-links'
 import { BLOG_SLUGS } from '@/constants/blog-slugs'
 import { docsList, docsNote, docsTable, docsText } from '@/constants/docs'
-import { HOMEPAGE_COMPARE_READ_ON } from '@/constants/homepage-compare'
+import { BLOG_SOURCES_READ_ON } from '@/constants/blog'
 import { blogDate } from '@/lib/blog'
 import type { BlogPost } from '@/types/interfaces/blog'
 import { Code, PaperPlaneTilt, Stack } from '@phosphor-icons/react'
@@ -23,6 +23,7 @@ export const BLOG_POST_PLATFORM: BlogPost = {
   description: () =>
     `${APP_NAME} is the email infrastructure ${PRODUCT_NAME} sends and receives through. What it does, how the two fit together and who pays whom.`,
   published: '2026-12-05',
+  updated: '2026-12-13',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topic: () => m['blog.topics.explainers'](),
   cover: {
@@ -48,7 +49,7 @@ export const BLOG_POST_PLATFORM: BlogPost = {
           `${APP_NAME} is an email platform for developers and the agents they work with. Besides sending, it holds real inboxes, so a program can have an address of its own, read what arrives and answer.`,
         ),
         docsText(
-          `Its own site lists what it offers. This is what it said on ${blogDate(HOMEPAGE_COMPARE_READ_ON)}:`,
+          `Its own site lists what it offers. This is what it said on ${blogDate(BLOG_SOURCES_READ_ON)}:`,
         ),
         docsList(
           'An API that sends one email or many in one call, where a retry does not send twice.',
@@ -115,7 +116,7 @@ export const BLOG_POST_PLATFORM: BlogPost = {
       title: 'A workspace each',
       blocks: [
         docsText(
-          `${PRODUCT_NAME} makes a workspace at ${APP_NAME} for each workspace here, with a key of its own. So the suppressions, the limits and the reputation of two teams stay apart, even on one server.`,
+          `On our cloud, ${PRODUCT_NAME} makes a workspace at ${APP_NAME} for each workspace here, with a key of its own, so the suppressions, the limits and the reputation of two teams stay apart. A server of your own sends every workspace through the one ${APP_NAME} workspace its key belongs to, so any plan there works, and its workspaces then share one suppression list, one set of limits and one reputation.`,
         ),
         docsList(
           'Each email is handed over with its own id as the key, so a retry cannot send it twice.',

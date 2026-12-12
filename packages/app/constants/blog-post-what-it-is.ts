@@ -18,7 +18,7 @@ export const BLOG_POST_WHAT_IT_IS: BlogPost = {
   description: () =>
     `${PRODUCT_NAME} is an open source email platform: one API that sends and receives, with broadcasts, audiences and automations, on our cloud or on your own server.`,
   published: '2026-12-05',
-  updated: '2026-12-06',
+  updated: '2026-12-13',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topic: () => m['blog.topics.explainers'](),
   cover: {
@@ -34,7 +34,7 @@ export const BLOG_POST_WHAT_IT_IS: BlogPost = {
     'Its code is published, and the same code runs on our cloud or on a server of your own.',
     'A method is declared once, and that one declaration is its REST endpoint, its SDK method, its command and its MCP tool.',
     `It is built on ${APP_NAME}, which signs, delivers and receives the mail.`,
-    'It is a first release. The SDK is on npm. The command line and the self-hosting packages are built and not published yet.',
+    'It is a first release. The SDK and the command line are on npm. The server for your own machine is built and not published yet.',
   ],
   sections: () => [
     {
@@ -98,7 +98,7 @@ export const BLOG_POST_WHAT_IT_IS: BlogPost = {
           `Either way the mail leaves through ${APP_NAME}, the email infrastructure underneath. <postPlatform>What ${APP_NAME} is</postPlatform>, and who pays whom, is the subject of another post.`,
         ),
         docsNote(
-          'The server is not published as a package yet, and its installer has only been tried on a development machine. <hosting>The self-hosting guide</hosting> says what is ready.',
+          'The server is not published as a package or as an image yet, and its installers have only run on test servers of our own. <hosting>The self-hosting guide</hosting> says what is ready.',
         ),
       ],
     },
@@ -131,7 +131,7 @@ export const BLOG_POST_WHAT_IT_IS: BlogPost = {
         docsList(
           'It is not a mail app. People do not read their own inbox in it: a product sends and receives through it.',
           `It is not a switchboard for sending providers. Mail leaves through ${APP_NAME} and through nobody else.`,
-          'It is not finished. The command line tool is built and not on npm yet, and the self-hosting packages are not published.',
+          'It is not finished. The server for your own machine is not published as a package or as an image, and the sending engine is not released.',
         ),
         docsText('If something here is unclear or wrong, <contact>tell us</contact>.'),
       ],

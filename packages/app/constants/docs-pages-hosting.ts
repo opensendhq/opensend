@@ -521,8 +521,8 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           'What can be limited',
           ['Limit', 'What it counts', 'At the limit'],
           [
-            ['`transactional`', 'Emails sent in a month through the API and automations', 'Sending is refused'],
-            ['`marketing`', 'Emails sent in a month as broadcasts', 'Broadcasts wait for the next month'],
+            ['`transactional`', 'Emails sent in a month through the API, and by automations with unsubscribes switched off', 'Sending is refused'],
+            ['`marketing`', 'Emails sent in a month as broadcasts, and by automations that respect unsubscribes', 'Broadcasts and those automations wait for the next month'],
             ['`contacts`', 'Contacts held', 'No more can be added'],
             ['`domains`', 'Domains added', 'No more can be added'],
             ['`members`', 'People, waiting invitations included', 'No more can be invited'],

@@ -25,7 +25,7 @@ export const BLOG_POST_MIGRATION: BlogPost = {
   description: () =>
     `Move from Resend to ${PRODUCT_NAME} without a rewrite: look first, import the account, enroll your keys, change one address and move each domain when you are ready.`,
   published: '2026-12-05',
-  updated: '2026-12-12',
+  updated: '2026-12-13',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topic: () => m['blog.topics.guides'](),
   cover: {
@@ -40,7 +40,7 @@ export const BLOG_POST_MIGRATION: BlogPost = {
     'Nothing has to happen at once. A program moves when you change the address it calls, and a domain when its records are verified.',
     'The code stays: the official Resend SDKs take another address.',
     'Keys are enrolled, not copied, because Resend shows a key once.',
-    'One request imports domains, contacts, segments, topics, templates, draft broadcasts and webhooks.',
+    'One request imports domains, suppressions, contacts, segments, topics, templates, webhooks and event definitions, with broadcasts and automations as drafts.',
     'Opens, clicks and the history of mail sent before the move stay at Resend.',
   ],
   sections: () => [
@@ -149,7 +149,7 @@ export const BLOG_POST_MIGRATION: BlogPost = {
         ),
         docsSteps(
           'Open the domain here and publish its records beside the ones you have. Mail goes on leaving from Resend meanwhile.',
-          'Verify the domain. It turns `verified` when every record is found.',
+          'Verify the domain. It shows `pending` until it is checked, and turns `verified` when the records are found.',
           'Switch the address your programs use. From then on mail from that domain leaves from here.',
           'Take the old records out when you are sure.',
         ),

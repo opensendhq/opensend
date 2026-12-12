@@ -12,6 +12,7 @@ import {
   docsText,
 } from '@/constants/docs'
 import { DOCS_RESEND_ENV } from '@/constants/docs-pages-resend'
+import { SITE_OPERATIONS_LIST_FORMAT } from '@/constants/site-operations'
 import { HOMEPAGE_COMPARE_READ_ON, HOMEPAGE_COMPARE_RESEND } from '@/constants/homepage-compare'
 import { blogDate } from '@/lib/blog'
 import { homepageCompared } from '@/lib/homepage-compare'
@@ -23,6 +24,7 @@ import { API_PATHS } from '@repo/api/constants/api-paths'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
 export const BLOG_RESEND_POST_SIZES: number[] = [50_000, 75_000, 100_000, 200_000, 500_000]
@@ -46,7 +48,7 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
   description: () =>
     `${PRODUCT_NAME} is an email platform whose code you can read, run on your own server and leave. Here is why we built it, what it does today and what it costs next to Resend.`,
   published: '2026-12-05',
-  updated: '2026-12-06',
+  updated: '2026-12-13',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topic: () => m['blog.topics.announcements'](),
   cover: {
@@ -61,8 +63,8 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
     `${PRODUCT_NAME} is an open source email platform: one API that sends and receives, with broadcasts, audiences, automations and a dashboard around it.`,
     `It answers Resend's own API calls, so an app written against the Resend SDK changes one setting and keeps its code.`,
     'Marketing email is part of every plan, and the contacts a plan holds are not billed on top.',
-    'The same code runs on a server of your own. The packaged installer is not published yet.',
-    'Every method of the API is also a tool an agent can call over MCP.',
+    'The same code runs on a server of your own. Its one-line installer is written, and it waits for the server\'s image to be published.',
+    'Every method of the API, apart from a few such as closing a workspace, is also a tool an agent can call over MCP.',
   ],
   sections: () => [
     {
@@ -128,7 +130,7 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
           `The keys your programs already hold can be enrolled, so they keep working here, and <migrate>one request brings the account over</migrate> in the background. What the dialect does not take is <resendDocs>listed in the docs</resendDocs>, call by call.`,
         ),
         docsNote(
-          `Resend is where a team can come from. It is never what ${PRODUCT_NAME} sends through: mail leaves through ${APP_NAME}, or through the engine on your own server.`,
+          `Resend is where a team can come from. It is never what ${PRODUCT_NAME} sends through: mail leaves through ${APP_NAME}, or, once it is released, through the engine on your own server.`,
         ),
       ],
     },
@@ -152,12 +154,12 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
         ...(dearerAt().length > 0
           ? [
               docsText(
-                `For email alone the two are close, and we are not the cheaper one at every size: at ${dearerAt().join(' and ')} emails a month, Resend's own plan costs less.`,
+                `For email alone we are not the cheaper one at every size: at ${new Intl.ListFormat(getLocale(), SITE_OPERATIONS_LIST_FORMAT).format(dearerAt())} emails a month, Resend's own plan costs less.`,
               ),
             ]
           : []),
         docsText(
-          `The difference is in what the price covers. Resend bills marketing separately, by the number of contacts. Here broadcasts, audiences and automations are part of every plan, and the contacts a plan holds are included. The last column adds what Resend charges for that many contacts.`,
+          `The difference is in what the price covers. Resend bills marketing separately, by the number of contacts. Here broadcasts, audiences and automations are part of every plan, and the contacts a plan holds are included. The last column adds what Resend charges for the number of contacts it names.`,
         ),
         docsNote(
           'Compare on your own numbers before you move. Prices change, theirs and ours, and each pricing page says what is current.',
@@ -187,7 +189,7 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
           `You choose how mail leaves: through ${APP_NAME} with a key of your own, or through the sending engine on the same server, which is the part still being finished. <selfHost>Both ways are on the self-hosting page</selfHost>.`,
         ),
         docsNote(
-          'The server and the engine are not published as packages yet, and the installer has only been tried on a development machine. <hosting>The self-hosting guide</hosting> says what is ready.',
+          'The server is not published as a package or as an image yet, the engine is not released, and the installers have only run on test servers of our own. <hosting>The self-hosting guide</hosting> says what is ready.',
         ),
       ],
     },
@@ -196,12 +198,13 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
       title: 'What we do with your data',
       blocks: [
         docsList(
-          'This site loads no analytics and no tracking script.',
+          'This site and the hosted dashboard load Google Analytics, Microsoft Clarity and Hotjar as soon as a page opens. Their recordings mask every text of the dashboard, and none of them runs on a server of your own.',
+          'Every font and picture of this site, the dashboard and our own mail is served from our own address, never from Google Fonts or another company\'s server.',
           'A secret is stored as a hash or sealed. It is shown once, when it is made, and never returned again.',
           'What the assistant is shown has the secrets taken out first.',
         ),
         docsText(
-          'The <privacy>privacy page</privacy> lists every cookie this site sets and every request it makes, and the <security>security page</security> says how the product is built.',
+          'The <privacy>privacy page</privacy> says what this site keeps, which cookies it sets and what each analytics tool gets, and the <security>security page</security> says how the product is built.',
         ),
       ],
     },
@@ -213,9 +216,9 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
           'This is a first release, and parts of it are not finished. We would rather say so here than have you find out.',
         ),
         docsList(
-          'The code is in <repository>the repository on GitHub</repository>. Issues and pull requests are welcome.',
-          'The SDK is on npm. The command line tool is built and not on npm yet.',
-          'Self-hosting works from the repository. The one-command installer waits for the packages.',
+          'All of the code is in <repository>the repository on GitHub</repository> since 12 December. Issues and pull requests are welcome, and its contributing guide says how.',
+          'The SDK and the command line are on npm. The SDKs for Python, Ruby and Go are built and not published yet.',
+          'Self-hosting works from the repository. The one-line installer is written, and it waits for the server\'s image to be published.',
         ),
         docsText(
           `New here? <postWhatItIs>What ${PRODUCT_NAME} is</postWhatItIs> is the short version, <postMigration>the migration guide</postMigration> is the practical one, and <postAlternatives>the comparison</postAlternatives> puts it next to six others.`,

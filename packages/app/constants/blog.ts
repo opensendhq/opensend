@@ -2,6 +2,8 @@ import type { MetaDescriptor } from 'react-router'
 
 export const BLOG_WORDS_PER_MINUTE: number = 238
 
+export const BLOG_SOURCES_READ_ON: string = '2026-12-05'
+
 export const BLOG_DAY_START: string = 'T00:00:00Z'
 
 export const BLOG_DATE_FORMAT: Intl.DateTimeFormatOptions = {

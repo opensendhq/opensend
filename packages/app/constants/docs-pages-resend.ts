@@ -233,7 +233,7 @@ export const DOCS_PAGE_RESEND: DocsPage = {
         ),
         docsSteps(
           'Open the domain here and publish its records beside the ones you have. Your programs still call Resend, so mail goes on leaving from there meanwhile.',
-          'Verify the domain. It turns `verified` when every record is found.',
+          'Verify the domain. It shows `pending` until it is checked, and turns `verified` when the records are found.',
           'Switch the address your programs use. From then on mail from that domain leaves from here.',
           'Take the old records out when you are sure.',
         ),

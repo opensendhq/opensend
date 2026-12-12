@@ -4,6 +4,7 @@ import { BLOG_COVER_STICKER_MCP } from '@/constants/blog-cover-stickers'
 import { BLOG_LINKS } from '@/constants/blog-links'
 import { BLOG_SLUGS } from '@/constants/blog-slugs'
 import { DOCS_JSON, docsCode, docsList, docsNote, docsText } from '@/constants/docs'
+import { DOCS_CLI_BIN } from '@/constants/docs-pages-cli'
 import { DOCS_MCP_CONFIG } from '@/constants/docs-pages-reference'
 import type { BlogPost } from '@/types/interfaces/blog'
 import { ChatCircleDots, Code, Plugs, Robot, TerminalWindow } from '@phosphor-icons/react'
@@ -19,7 +20,7 @@ export const BLOG_POST_AGENTS: BlogPost = {
   description: () =>
     'What an agent needs from an email API: every method as a tool, a key that limits it, a way to check a call before it runs, and a log of what it did.',
   published: '2026-12-05',
-  updated: '2026-12-06',
+  updated: '2026-12-13',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topic: () => m['blog.topics.guides'](),
   cover: {
@@ -58,6 +59,9 @@ export const BLOG_POST_AGENTS: BlogPost = {
           `The MCP server is part of the API, at \`${API_PATHS.DASHBOARD_MCP}\`. It speaks MCP over HTTP and takes the key in the \`Authorization\` header, like every other request. A client that supports MCP sign-in can also get its key by signing in from your browser. Most clients need the address and that header, and nothing else:`,
         ),
         docsCode(DOCS_JSON, DOCS_MCP_CONFIG),
+        docsText(
+          `The command line serves the same tools over standard input and output with \`${DOCS_CLI_BIN} mcp serve\`, using the key of its active profile, so the settings of the agent hold no key.`,
+        ),
         docsText(
           '<agents>The agents page</agents> has the exact entry for each client, from Claude Code and Cursor to the ones that run in their own cloud.',
         ),

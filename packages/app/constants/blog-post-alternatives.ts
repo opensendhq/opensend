@@ -4,11 +4,8 @@ import { BLOG_COVER_STICKER_COMPARED } from '@/constants/blog-cover-stickers'
 import { BLOG_LINKS } from '@/constants/blog-links'
 import { BLOG_SLUGS } from '@/constants/blog-slugs'
 import { docsList, docsNote, docsTable, docsText } from '@/constants/docs'
-import {
-  HOMEPAGE_COMPARE_MAILGUN,
-  HOMEPAGE_COMPARE_READ_ON,
-  HOMEPAGE_COMPARE_RESEND,
-} from '@/constants/homepage-compare'
+import { BLOG_SOURCES_READ_ON } from '@/constants/blog'
+import { HOMEPAGE_COMPARE_MAILGUN, HOMEPAGE_COMPARE_RESEND } from '@/constants/homepage-compare'
 import { blogDate } from '@/lib/blog'
 import { homepageCompared } from '@/lib/homepage-compare'
 import { homepageCount, homepageMoney } from '@/lib/homepage-pricing'
@@ -49,6 +46,7 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
   description: () =>
     'Seven alternatives to Resend, compared on what matters when you move: open source or not, self-hosting, marketing email, receiving, and what delivers the mail.',
   published: '2026-12-05',
+  updated: '2026-12-13',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topic: () => m['blog.topics.comparisons'](),
   cover: {
@@ -64,7 +62,7 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
     `Amazon SES, Postmark, Mailgun and SendGrid are hosted services. useSend, Plunk and ${PRODUCT_NAME} publish their code and can run on your own server.`,
     `Of the open source three, useSend sends through your own Amazon SES account and ${PRODUCT_NAME} through ${APP_NAME}.`,
     `${PRODUCT_NAME} is the one that answers Resend's own API calls, so an app keeps its code.`,
-    `We make one of the seven. Every fact about the others was read from their own pages on ${blogDate(HOMEPAGE_COMPARE_READ_ON)}.`,
+    `We make one of the seven. Every fact about the others was read from their own pages on ${blogDate(BLOG_SOURCES_READ_ON)}.`,
   ],
   sections: () => [
     {
@@ -172,7 +170,7 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
       title: 'Where each one starts',
       blocks: [
         docsText(
-          `What it takes to try each one, as their pages put it on ${blogDate(HOMEPAGE_COMPARE_READ_ON)}.`,
+          `What it takes to try each one, as their pages put it on ${blogDate(BLOG_SOURCES_READ_ON)}.`,
         ),
         docsList(
           `Resend has a free plan of ${homepageCount(HOMEPAGE_COMPARE_RESEND.freeEmails)} emails a month.`,
