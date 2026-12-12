@@ -42,6 +42,23 @@
         },
       ],
     },
+    "contributor": {
+      "name": "opensend-api-contributor",
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "opensend",
+          "database_id": "00000000-0000-4000-8000-000000000000",
+          "migrations_dir": "src/db/dashboard-migrations",
+        },
+      ],
+      "r2_buckets": [
+        {
+          "binding": "FILES",
+          "bucket_name": "opensend-files-contributor",
+        },
+      ],
+    },
   },
   "observability": {
     "enabled": true,

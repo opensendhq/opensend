@@ -6,6 +6,7 @@ export interface GitRuleModes {
 
 export interface GitRuleArguments {
   CURRENT_BRANCH: string[]
+  ORIGIN_URL: string[]
   NEW_COMMITS: string[]
   NEW_COMMIT_BODIES: string[]
   NOT_ON_REMOTE: string[]

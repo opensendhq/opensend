@@ -9,6 +9,7 @@ together, how to run them, how to add a method and how the database is switched 
 ```bash
 bun run dev                # the app, the site and the API, each in its own pane, on production's database and files; the admin pair is listed, stopped
 bun run dev:dashboard      # the app and the API in one terminal, with no panes
+bun run dev:contributor    # for a contributor: the API on a local database, the app and the site, values from their own envless
 ```
 
 `bun run dev` opens mprocs (`bunx mprocs@0.9.6`, the version the owner's `website` project
@@ -37,13 +38,41 @@ The app listens on `DASHBOARD_PORT` (1111), the site on `SITE_PORT` (5555) and t
 `API_PORT` (2222), all from `scripts/ports.sh`. To start one side alone: `bun run dev` in
 `apps/dashboard` or `apps/web`, and `bun run dev:dashboard` in `apps/api`.
 
-Both keep their data local. They need no Cloudflare login and use no remote binding: the Worker
-runs under `wrangler dev` with one local D1 database and one local R2 bucket for the copies of
-images, both kept under `apps/api/.wrangler` (the `local` environment of the config, the only
-one besides the hosted Worker). They read the `local` values of envless, and the dev scripts set
-`APP_URL`, `API_URL` and `VITE_PUBLIC_BACKEND_URL` from the two ports. The platform does not take
-a webhook at a local address (`webhook_url_not_public`), so a workspace linked from a local run
-gets no delivery events.
+They read the `local` values of envless, and the dev scripts set `APP_URL`, `API_URL` and
+`VITE_PUBLIC_BACKEND_URL` from the ports. The platform does not take a webhook at a local address
+(`webhook_url_not_public`), so a workspace linked from a local run gets no delivery events.
+
+**For a contributor.** Since the owner decided on 2026-12-12 to make the repository public, he
+asked for envless examples and an easy start for anyone else ("lets make the envless examples
+too ... and show how to use it ... lets make for them easy"). A stranger has no access to our
+envless values or our Cloudflare account, so `bun run dev` cannot start for them, and they run
+this instead (`CONTRIBUTING.md` says it to them):
+
+1. `bun run envless login` and `bun run envless passphrase set`, with the envless command the
+   repository pins (`@goenvless/cli`). `bunx envless` is not used, because an unrelated package
+   on npm is named `envless`.
+2. `bun run env:setup` (`scripts/env-setup`) makes the product `opensend` in their workspace with
+   the projects `server`, `dashboard` and `web` and their `local` environment, and sets every name
+   of `envless/<project>.env.example` that the project lacks: local addresses and empty values,
+   and a fresh `AUTH_SECRET` passed on standard input, so it never shows in the process list. A
+   value already there is never changed, so a second run changes nothing. It writes the workspace
+   into `.envless-workspace` at the root, which git ignores and `scripts/envless.sh` reads, or
+   `OPENSEND_ENVLESS_WORKSPACE` overrides (`OPENSEND_ENVLESS_PRODUCT` for the product). Without
+   either, the scripts read `bfzli`, as before. It sets values with `envless var set` because
+   `envless push` asks for a verification code in a terminal.
+3. `bun run dev:contributor` (`scripts/dev-contributor.sh`) starts the API with
+   `scripts/dev-contributor-api.sh`, the app and the site in one terminal. That API runs the
+   `contributor` environment of `wrangler.dashboard.jsonc`: one local D1 database named
+   `opensend` with a placeholder id and the migrations folder, and one local R2 bucket, all under
+   `apps/api/.wrangler`. It applies the missing migrations with `--local` at every start, needs no
+   Cloudflare login, and turns `AUTH_DEV_CODES` on, so the sign-in page shows the code.
+
+`envless/server.env.example` holds every name the Worker reads (`WORKER_SECRETS` minus the ones
+marked never), and `cd scripts && bun test env-setup` holds it to that list and the examples to
+local addresses and empty values. On 2026-12-12 the setup ran against envless itself, into a
+throwaway product of the owner's workspace (twice, the second adding nothing), and the contributor
+API started on it, applied the migrations, offered the code and signed in. The owner's own runs
+are unchanged, and `test/one-environment.test.ts` still holds them to production.
 
 ### Where the values come from
 
@@ -938,7 +967,8 @@ before the page is public:
   run on `opensend.sh` and `api.opensend.sh`, and anyone can sign in there with an emailed code,
   Google or GitHub, behind Turnstile (Hosting, below). A paid plan cannot be bought until Polar
   has approved the account (Billing, below). "What we run is what you clone" is not true yet: the
-  public repository holds no code.
+  public repository holds no code until the move the owner decided on 2026-12-12 (Hosting, Open
+  source).
   The numbers on the plans are whatever `DASHBOARD_PLANS` holds, and those are the owner's to set.
   Since 2026-12-05 the Hosting band says it twice more, at the owner's request ("that they can
   self host, and that we host for them in case they want"): the button "Use our cloud", which
@@ -965,8 +995,8 @@ before the page is public:
   README, the MIT licence and `SECURITY.md` since 2026-12-06, and the star count shows its real
   number. A clone gives none of the product's code, and `@open-send/server` and
   `@nextmail/engine` are not on npm, so no copy on the site may say a stranger can clone and run
-  it today: whether the source goes public or that copy changes is the owner's decision, put to
-  him on 2026-12-06. The name has a history. The owner first named `openemailhq/openemail` on 2026-12-05
+  it today. On 2026-12-12 the owner decided that the whole source goes there (Hosting, Open
+  source), and until that push the copy stays as it is. The name has a history. The owner first named `openemailhq/openemail` on 2026-12-05
   and that evening called the "openemail" names a mix-up with another project of his, to be
   changed together. By then the GitHub account `openemailhq` answered 404 and `opensendhq`
   existed, as the organisation "OpenSend" with no public repository. So the owner is certain
@@ -5619,37 +5649,6 @@ public repository. `test/dashboard-group.test.ts` fails while `Expires` is withi
 `SECURITY_TXT_RENEW_DAYS` of today.
 
 
-### A snapshot of the source
-
-The owner asked on 2026-12-06 to "publish a snapshot per release": the source of a released
-commit, put into the public repository `opensendhq/opensend` as one commit. `bun run snapshot`
-at the root (`scripts/snapshot`, with its own tests: `bun test snapshot` in `scripts`) makes
-the folder for that and stops there. It pushes nothing, so the push stays the owner's, like
-publishing.
-
-- **What it takes.** What git tracks at a commit, through `git archive`, so nothing
-  uncommitted, nothing ignored and no `.git`. The commit has to be on the remote already
-  (`origin/main` by default): a snapshot is of what was pushed.
-- **Where it writes.** A new folder in the temp folder, or the one given with `--out`, which
-  may not be inside the checkout and may not hold anything.
-- **What it leaves out, always.** `.claude`, the settings and hooks of coding agents.
-- **What it leaves out until the owner says otherwise** (`SNAPSHOT_OWNER_DECIDES`, each with its
-  reason, printed by `--help` and after every run): `packages/sdk`, which is a copy of another
-  project's source whose licence he has to confirm, and without which the API does not build,
-  and `AGENTS.md`, `CLAUDE.md`, `docs/dashboard.md` and `docs/design-system.md`, which carry
-  his quoted decisions and internal operations detail. `--include <path>` takes one of them,
-  and names no other path.
-- **Secrets.** A commit that tracks a file whose name looks like one (`.env`, a key file) is
-  refused whole, with the list.
-- **The public repository's own files.** `README.md`, `LICENSE`, `SECURITY.md` and `.github`
-  are in the source too, so the snapshot's copies replace the ones kept there by hand.
-
-It prints a subject for the commit there, with the versions it read from the snapshot
-(`chore(release): source of <commit> (SDK 1.1.0, CLI 1.1.0, API 1.1.0, server 0.1.0)`). A run
-on 2026-12-06 took 3000 files, 30 MB. Not decided, and the owner's: which of the five paths go
-public, and that the dev scripts in the snapshot name the envless workspace
-(`scripts/env-checks.sh`).
-
 ## Signing in a program
 
 On 2026-12-06 the owner asked for a browser sign-in for the command line and for MCP clients,
@@ -6342,7 +6341,9 @@ the blog and the templates. The homepage is 1,400 words in that file. A full bui
   `robots.txt` always (the catalog and the sheets the picture scripts draw from are closed to
   crawlers; the app's Worker answers a `robots.txt` of its own that closes the whole app),
   and `sitemap.xml` with the blog's dates and `blog/rss.xml` when `APP_URL` is set. Without an
-  address there is no sitemap and no feed, and the script says so.
+  address there is no sitemap and no feed, and the script says so. It also copies the Docker
+  installer of a server of one's own, `apps/server/deploy/install-docker.sh`, to `install.sh`,
+  which the site serves as a file at `/install.sh` (Hosting, Publishing the image).
 - **Crawlers are named, and told what they may do.** Since 2026-12-05 `robots.txt` has a
   second group that names the crawlers of search and of assistants (`SITE_FILES_ROBOTS_AGENTS`
   in `constants/scripts.ts`: OpenAI's three, Anthropic's three, Perplexity's two,
@@ -6501,8 +6502,8 @@ programs and the assistant: `emails.batch`, and `templates.edit` and `broadcasts
 block editor saves whole designs.
 Every other method is behind a button or a screen.
 
-Nobody outside can clone the product yet: the public repository holds no code (What the page
-promises, above). Even with the code, `bun run dev` reads the owner's values from envless and
+Nobody outside can clone the product yet: the public repository holds no code until the move of
+Hosting, Open source, and `CONTRIBUTING.md` then tells a stranger what runs without our values. Even with the code, `bun run dev` reads the owner's values from envless and
 stops without them. The way that needs none is `bun run start` at the root
 (`scripts/start.sh`, since 2026-12-12), which does three steps: `bun install --frozen-lockfile`,
 `bun run server:site` in `apps/server` (it is `bun run build:portable` in `apps/dashboard`),
@@ -7022,6 +7023,76 @@ used.
 
 Everyone else runs the product on a server of their own, which is the next part.
 
+### Open source: the move to the public repository
+
+On 2026-12-12 the owner decided to make the whole repository public: "WE MOVE EVERYTHING TO
+PUBLIC REPO", the docs and the app alike, so that "others can contribute the same way", with a
+contributing file, and "lets make sure no api key is exposed". The public repository is
+`opensendhq/opensend` (`PRODUCT_CONFIG`), which until then held only the README, the licence,
+`SECURITY.md` and the logo. The work still happens in the private `opensendhq/os` until the move
+below is done.
+
+What was prepared that day:
+
+- **No key in the code or its history.** gitleaks 8.30.1 scanned the 48 commits of `main` and
+  the files on disk. Its twenty findings are all test values (the tests' shared secret
+  `a-secret-that-is-long-enough-for-tests-...` and the sample idempotency key
+  `receipt-2026-11-ada`) or placeholders in examples (a `whsec_...` in the generated docs index
+  and a `key_live_...` in a sample of the design system). Every commit's author is the owner's
+  GitHub no-reply address. A test value that looked like a personal address became
+  `name@mail.co/`, in two tests, a test table and `docs/admin.md`.
+- **`CONTRIBUTING.md`** at the root: the layout, what runs without our values (the test suites,
+  the typechecks and `bun run start`), the house rules in short, and commits and pull requests
+  from a fork.
+- **`TRADEMARKS.md`**: neither licence covers the name and the logo, and it says how a fork
+  replaces them. `README.md` links it, `CONTRIBUTING.md` and `LICENSE`.
+- **The git hooks let a fork use branches.** The one-branch rule (`AGENTS.md`, rule 14) holds
+  where `origin`, or the remote a push goes to, belongs to the organisation in `PRODUCT_CONFIG`
+  (`ownRepository` in `scripts/git-rules`, with its tests). A fork belongs to someone else, so
+  its branches pass. The subject, the docs and the AI-credit checks hold for everyone.
+- **`scripts/snapshot` is gone.** It made a filtered copy of a pushed commit for the public
+  repository, and nothing is left out any more.
+- **What is open source.** The owner then asked that the licence say "only the dashboard is open
+  source, and its apis, and the sdk, mcp, and cli", and not what is "for marketing". `LICENSE`
+  puts the product under MIT: the dashboard, the API with MCP, the SDKs, the command line, the
+  server of one's own, the docs, the copy of the Nextmail SDK in `packages/sdk` and the tooling
+  that builds them. It lists three parts that are published but not open source, under
+  `LICENSE-PROPRIETARY` (read them, propose changes, nothing else without permission): `apps/web`
+  (with an exception for the files the dashboard copies from it), the blog posts and the
+  marketing copy kept in the shared packages, and the admin panel with its API.
+  `apps/web/LICENSE` and `apps/admin/LICENSE` point there.
+  `TRADEMARKS.md` keeps the name and the logo out of both. The line is drawn at whole folders and
+  named files because the code is shared: the dashboard and the docs import about 70 modules from
+  the homepage, site and design-system folders of `packages/app` (the sign-in frame's hero card,
+  the error and not-found pages, the template gallery's frame), so those stay MIT, or no one could
+  build the open dashboard. The admin is a clean line: `bun run separation:check` already proves
+  no product Worker holds admin code. `packages/sdk` is Nextmail's code, whose package on npm is
+  `UNLICENSED` and whose repository is private. The API cannot be built without it, and the owner
+  chose MIT for it the same day ("sdk, cli, mcp become mit with the app dashboard too"), so the
+  copy's `prebuild/package.json` says MIT. The same code in Nextmail's own repository and on npm
+  is still `UNLICENSED` there. The Geist fonts the
+  site and the dashboard ship came without their licence: `apps/web/public/brand/OFL.txt` is that
+  licence, copied from the font's package, and the dashboard's build copies it too
+  (`SHARED_PUBLIC_FILES`). The texts are plain words written for the owner, not reviewed by a
+  lawyer.
+
+What only the owner can do, in this order:
+
+1. Push `main` to `opensendhq/opensend`, replacing its five commits, whose files are all in the
+   tree: `git -c http.postBuffer=524288000 push --force https://github.com/opensendhq/opensend.git main:main`.
+   The push of 2026-12-12 to `os` needed the larger buffer, since GitHub refused the pack with
+   HTTP 400 without it.
+2. In Cloudflare, connect the five Workers Builds projects (`opensend-api`, `opensend-web`,
+   `opensend-dashboard`, `opensend-admin` and `opensend-api-admin`) to `opensendhq/opensend`,
+   branch `main`, with their settings unchanged (What ships it, above). Until then a push there
+   deploys nothing. Keep preview builds off, so that a pull request from a fork never builds
+   with our secrets.
+3. Point the checkout at it: `git remote set-url origin https://github.com/opensendhq/opensend.git`.
+4. Archive `opensendhq/os` on GitHub instead of deleting it.
+
+Until step 1, every sentence of this page that says the public repository holds no code stays
+true.
+
 ### On a server of one's own
 
 `apps/server` (`@repo/server`) starts the same API on an ordinary machine, such as a server at
@@ -7172,7 +7243,14 @@ number in `SERVER_PLAN_LIMITS`, where they are only shown.
 **Sending.** There are two ways, and the owner of the server chooses between them in the
 dashboard, on the setup page or on the Server tab (`DashboardServerSending`): the platform with
 one of its API keys, or the engine on the server itself. That is his order of 2026-12-06: the
-platform "selected by default", the engine as the other choice.
+platform "selected by default", the engine as the other choice. Both choices carry the platform's
+mark (`AppMark`, in its own colour) before their name, at the owner's request of 2026-12-12, in
+the one list (`DashboardServerSendingChoices`) that the setup page, the Server tab and the docs'
+scene share. The engine's choice is greyed out while its package is missing, which today is
+everywhere, since the engine is not published (The engine, below). It reads "Coming soon. An
+update of this server brings it, with nothing to install.", the owner's word of 2026-12-12 that
+nobody is asked to install it: the installer without Docker adds `@nextmail/engine` itself, and
+the image takes it through `ENGINE_PACKAGE` once it is published, so an upgrade brings it.
 
 - **What decides.** A choice saved in the dashboard decides (`sending` in the server's
   settings). While there is none, the settings the server started with do, as before: with
@@ -7238,8 +7316,11 @@ the SMTP relay for its port with TLS, once that is on), and a
 wrapper, `<product>-server`, that adds `status`, `logs`, `start`, `stop`, `restart` and
 `upgrade` and runs every other command as the service user with the settings loaded.
 `deploy/install.sh https://mail.example.com` is the one line for a new Debian or
-Ubuntu server: it installs Caddy and Bun, makes the user and the folders, installs the two
-packages, runs `setup`, starts everything and ends with the address of the setup page and its
+Ubuntu server: it installs Caddy and Bun, makes the user and the folders, installs the server's
+package and then the engine's in a second `bun add`, which may fail without stopping anything
+(since 2026-12-12: the engine is not on npm yet, and one `bun add` of both refused the whole
+install; the server then sends through the platform, and running the installer again adds the
+engine once it is published), runs `setup`, starts everything and ends with the address of the setup page and its
 code, which it asks the program for (`owner`). With an email as a second word and a terminal
 it asks for the owner's password instead, as it did before the setup page existed. Run a second
 time it keeps the settings, asks the program whether the server has its owner, and starts the
@@ -7254,7 +7335,8 @@ rewrites that file.
 
 Three things in those files were changed on 2026-12-06, when they first ran on Linux (below):
 
-- **`upgrade` writes the files again.** It updates the two packages, runs `setup` with the
+- **`upgrade` writes the files again.** It updates the server's package, and the engine's when
+  it is installed (since 2026-12-12, so that a server without the engine upgrades), runs `setup` with the
   address in the settings file, reloads systemd and restarts the service, so a new version
   brings its own service, proxy entry, certificate unit and wrapper. Until then it only
   updated the packages, and a server kept the files of the version it was installed with.
@@ -7413,23 +7495,34 @@ and `git archive` of `origin/main`, so nothing that is not pushed gets in), read
 from that commit's `prebuild/package.json`, refuses a version the registry holds already, builds
 it for `linux/amd64` and `linux/arm64` with the labels GitHub's registry reads
 (`org.opencontainers.image.source` links the package to the public repository), and pushes the
-version and `latest`. It needs, once, Docker with a builder that makes both platforms
-(`docker buildx create --use`, and QEMU from `tonistiigi/binfmt` for the steps of the other
-one), a login to `ghcr.io` with a token that may write packages, and then the package made
-public in its settings on GitHub. `bun run image:check` builds the same commit for the machine
-it runs on and starts it once (`version`), and anybody may run it: it is the check that would
-have caught the bundle that did not start. The deploy guard refuses `image:publish`, a push or a
+version and `latest`. It needs, once, Docker with a builder that makes both platforms, a login
+to `ghcr.io` with a token that may write packages, and then the package made public in its
+settings on GitHub. Docker 29 with its containerd image store (its default on a new install)
+builds both with its own builder, given QEMU for the steps of the other platform
+(`qemu-user-binfmt` on Ubuntu, or `tonistiigi/binfmt`); an older one needs
+`docker buildx create --use`. The script asks the builder before it builds and stops with what
+to do when a platform is missing. The build itself needs about 4 GB of memory. `bun run
+image:check` builds the same commit for the machine it runs on and starts it once (`version`),
+and anybody may run it: it is the check that would have caught the bundle that did not start.
+On 2026-12-12, after the push that took the API live again, it passed on the pushed `main`
+(`d7bf12e0c`) in 77 seconds, and the same commit built for both platforms with no push, in a
+Docker 29 machine with 4 GB. The deploy guard refuses `image:publish`, a push or a
 login to a registry and the other ways to put an image there to every agent (`CLAUDE.md`). No
-image is published yet. Three things are the owner's: the name (`ghcr.io/opensendhq/opensend`,
+image is published yet. Two things are the owner's: the name (`ghcr.io/opensendhq/opensend`,
 GitHub's registry under the public repository's owner and name, was a choice made while
-building it, not his words, and it is one line of the config), the address the installer is
-served from (a file of the site, such as `https://opensend.sh/install.sh`, or the raw file of the
-public repository once it holds the code), and whether the image goes out before the engine and
-the npm package: it can, since it sends through the platform until the engine is published.
+building it, not his words, and it is one line of the config), and whether the image goes out
+before the engine and the npm package: it can, since it sends through the platform until the
+engine is published. The address of the installer is his choice of 2026-12-12, made looking at
+Coolify's `curl ... | sudo bash`: the site serves `install-docker.sh` at
+`https://opensend.sh/install.sh` (`APP_PATHS.SELF_HOST_INSTALLER`), copied at every build of the
+site by `site-files.ts` from `apps/server/deploy`, so the file in the repository stays the only
+one, and a client runs `curl -fsSL https://opensend.sh/install.sh | sudo bash`, with the name
+after `-s` or typed when the installer asks for it. The site's docs show that line, and it works
+for a client only once the image is published.
 
 Checked, on one machine:
 
-- `bun test` in `apps/server` (86 tests in five files since 2026-12-12, SMTP's 26 among them):
+- `bun test` in `apps/server` (87 tests in five files since 2026-12-12, SMTP's 26 among them):
   the settings, the database file and its migrations,
   the file folder, the API and the site on one address, a page made at build time served as
   itself with the empty shell for every other path, the owner made at setup signing in with
@@ -7585,8 +7678,8 @@ Checked, on one machine:
   - The `amd64` image, on that arm64 machine through QEMU (`tonistiigi/binfmt`): its last stage
     built for `linux/amd64` in 6 seconds from a built package, and the x64 runtime started it,
     applied the 49 migrations, answered the health check and printed the setup page. The whole
-    image cannot be built in 3 GB (above), so the multi-platform build itself, as
-    `image:publish` makes it, has not run.
+    image cannot be built in 3 GB (above). The multi-platform build as `image:publish` makes it
+    ran later that day in 4 GB, without the push (Publishing the image, above).
 - The same tests cover the start script of the container: it parses in `sh`
   and `bash`, makes a secret once and hands the same one to a later command, writes none when
   one is given, and copies the newest of two certificates with its own key. The image and the
@@ -7673,7 +7766,9 @@ Closed on 2026-12-06: the Billing tab is not shown on such a server any more
 who signs in by code, on a closed server or an open one (`invitationOpen` in
 `lib/dashboard/membership.ts`, which the request for a code and `acceptInvitations` both ask).
 - **The names and where the install line lives** are the owner's. The licence is MIT: `LICENSE`
-  at the root and in the public repository `opensendhq/opensend`, his choice of 2026-12-06.
+  at the root and in the public repository `opensendhq/opensend`, his choice of 2026-12-06, and
+  since 2026-12-12 it covers the product only: `LICENSE` lists what is published but not open
+  source, and `TRADEMARKS.md` keeps the name and the logo out (Open source, above).
 
 ### SMTP
 

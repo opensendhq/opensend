@@ -15,6 +15,7 @@ export interface AppPaths {
   SECURITY: '/security'
   SECURITY_TXT: '/.well-known/security.txt'
   ROBOTS: '/robots.txt'
+  SELF_HOST_INSTALLER: '/install.sh'
   BLOG: '/blog'
   BLOG_POST: '/blog/:post'
   BLOG_AUTHOR: '/blog/authors/:author'

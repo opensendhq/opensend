@@ -3,7 +3,7 @@
     "version": "0.1.1",
     "private": true,
     "author": "Nextmail",
-    "license": "UNLICENSED",
+    "license": "MIT",
     "description": "The official TypeScript SDK for the Nextmail API. Send email and broadcasts, work with threads, drafts, labels, templates, rules, webhooks, tracking, contacts, audiences, sign-up forms, domains, suppressions, files, API keys, roles, members and mailbox imports from code.",
     "type": "module",
     "main": "./index.cjs",

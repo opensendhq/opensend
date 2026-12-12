@@ -34,6 +34,7 @@ export function ScrubValueEditor({
       <input
         autoFocus
         value={editing}
+        placeholder="0"
         aria-label={ariaLabel}
         aria-invalid={problem !== null || undefined}
         spellCheck={false}

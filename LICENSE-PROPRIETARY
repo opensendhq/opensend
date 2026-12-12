@@ -1,0 +1,23 @@
+OpenSend proprietary licence
+
+Copyright (c) 2026 OpenSend. All rights reserved.
+
+This licence covers the parts of this repository that LICENSE lists as not open source: the
+website, its content and the admin panel.
+
+1. You may read them, and change them in a fork of this repository, for the sole purpose of
+   proposing those changes to OpenSend in a pull request.
+2. Any other use, copy, modification, publication or distribution of them, in whole or in part,
+   needs OpenSend's written permission. That includes running the website or the admin panel, and
+   building another product or website from them.
+3. When you propose a change to these parts, you grant OpenSend a perpetual, worldwide, free
+   licence to use, change, publish and relicense that change, and you confirm that you have the
+   right to grant it.
+
+THESE PARTS ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
+OF OR IN CONNECTION WITH THESE PARTS OR THE USE OR OTHER DEALINGS IN THEM.
+
+To ask for a permission, write to us through the contact page at https://opensend.sh/contact.

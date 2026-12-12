@@ -31,6 +31,7 @@ import { Trash } from '@phosphor-icons/react'
 import { toast } from '@repo/ui/lib/toast'
 import { useNavigate } from 'react-router'
 import { useId, useState } from 'react'
+import { DASHBOARD_SECOND_STEP_PLACEHOLDER } from '@/constants/dashboard-placeholders'
 
 export function DashboardProfileDelete() {
   const api = useDashboard()
@@ -121,6 +122,7 @@ export function DashboardProfileDelete() {
             collapseError
           >
             <Input
+              placeholder={DASHBOARD_SECOND_STEP_PLACEHOLDER()}
               id={codeId}
               value={code}
               autoComplete="one-time-code"

@@ -40,6 +40,7 @@ import { Button } from '@repo/ui/components/button'
 import { Input } from '@repo/ui/components/input'
 import { toast } from '@repo/ui/lib/toast'
 import { useState } from 'react'
+import { DASHBOARD_PERSON_NAME_PLACEHOLDER } from '@/constants/dashboard-placeholders'
 
 export function DashboardProfileAccount() {
   const api = useDashboard()
@@ -115,6 +116,7 @@ export function DashboardProfileAccount() {
           <SettingsRow label={DASHBOARD_PROFILE_NAME_LABEL()} hint={DASHBOARD_PROFILE_NAME_HINT()}>
             <div className="flex max-w-md flex-wrap items-start gap-2">
               <Input
+                placeholder={DASHBOARD_PERSON_NAME_PLACEHOLDER()}
                 value={name}
                 onChange={(event) => setDraft(event.target.value)}
                 disabled={!person}

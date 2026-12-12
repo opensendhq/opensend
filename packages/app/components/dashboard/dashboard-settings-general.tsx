@@ -37,6 +37,7 @@ import { toast } from '@repo/ui/lib/toast'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
+import { DASHBOARD_COMPANY_PLACEHOLDER } from '@/constants/dashboard-placeholders'
 
 export function DashboardSettingsGeneral() {
   const api = useDashboard()
@@ -124,6 +125,7 @@ export function DashboardSettingsGeneral() {
           <SettingsRow label={m['dashboard.settingsGeneral.name']()} hint={m['dashboard.settingsGeneral.shownInTheSidebar']()}>
             <div className="flex max-w-md flex-wrap items-start gap-2">
               <Input
+                placeholder={DASHBOARD_COMPANY_PLACEHOLDER()}
                 value={name}
                 onChange={(event) => setDraft(event.target.value)}
                 disabled={!workspace.data}

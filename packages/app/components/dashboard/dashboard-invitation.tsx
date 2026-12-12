@@ -32,6 +32,7 @@ import { PasswordInput } from '@repo/ui/components/password-input'
 import { Spinner } from '@repo/ui/components/spinner'
 import { useId } from 'react'
 import { Link } from 'react-router'
+import { DASHBOARD_PASSWORD_PLACEHOLDER, DASHBOARD_PERSON_NAME_PLACEHOLDER } from '@/constants/dashboard-placeholders'
 
 export function DashboardInvitation() {
   const emailId = useId()
@@ -120,6 +121,7 @@ export function DashboardInvitation() {
           collapseError
         >
           <Input
+            placeholder={DASHBOARD_PERSON_NAME_PLACEHOLDER()}
             id={nameId}
             name="name"
             autoComplete="name"
@@ -136,6 +138,7 @@ export function DashboardInvitation() {
           collapseError
         >
           <PasswordInput
+            placeholder={DASHBOARD_PASSWORD_PLACEHOLDER()}
             id={passwordId}
             name="password"
             autoComplete="new-password"

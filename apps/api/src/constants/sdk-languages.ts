@@ -26,6 +26,8 @@ export const SDK_LANGUAGE_IDS: SdkLanguageIds = {
 
 export const SDK_FOLDER: string = 'sdks'
 
+export const SDK_LICENSE_MIT_HEADING: string = 'MIT License'
+
 export const SDK_ID_FIELD: string = 'id'
 
 export const SDK_IDEMPOTENCY_FIELD: string = 'idempotencyKey'

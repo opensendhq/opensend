@@ -8,7 +8,7 @@ const SAMPLES = [
   'a+b@x.io',
   "o'brien@example.ie",
   'user@xn--bcher-kva.ch',
-  'bfzli@hotmail.co/',
+  'name@mail.co/',
   'ada@',
   'ada@example',
   'a b@example.test',

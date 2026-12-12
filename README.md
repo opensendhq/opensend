@@ -142,6 +142,6 @@ TypeScript on Bun. The API is Hono and tRPC on Cloudflare Workers, with D1 for i
 For anything at all, write to us through the [contact page](https://opensend.sh/contact).
 
 - **Security**: report a vulnerability privately to support@opensend.sh, not in a public issue. [SECURITY.md](SECURITY.md) has the rest.
-- **This repository**: the source code of OpenSend is published here soon. Until then the platform runs at [opensend.sh](https://opensend.sh), and the docs cover every method of its API.
-- **Licence**: open source under the MIT licence. See [LICENSE](LICENSE).
+- **This repository**: the source code of OpenSend: the API, the dashboard, the SDKs, the command line, the server you can host yourself and the website. [CONTRIBUTING.md](CONTRIBUTING.md) says how to run it on your machine in a few minutes and how to send a change.
+- **Licence**: the product is open source under the MIT licence: the dashboard, the API and its MCP server, the SDKs, the command line and the server you can host yourself. The website, its content and the admin panel are published but not open source. [LICENSE](LICENSE) lists exactly what is which, and the name and the logo are covered by [TRADEMARKS.md](TRADEMARKS.md).
 - **Elsewhere**: [@opensendhq](https://x.com/opensendhq) on X and [OpenSend](https://www.linkedin.com/company/opensendhq) on LinkedIn.

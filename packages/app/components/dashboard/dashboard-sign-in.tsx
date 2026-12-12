@@ -39,6 +39,8 @@ import { Button } from '@repo/ui/components/button'
 import { ProviderMark } from '@repo/ui/components/provider-mark'
 import { Field } from '@repo/ui/components/field'
 import { Input } from '@repo/ui/components/input'
+import { PasswordInput } from '@repo/ui/components/password-input'
+import { DASHBOARD_PASSWORD_PLACEHOLDER } from '@/constants/dashboard-placeholders'
 import { Kbd } from '@repo/ui/components/kbd'
 import { Notice } from '@repo/ui/components/notice'
 import { OtpCodeInput } from '@repo/ui/components/otp-code-input'
@@ -319,9 +321,9 @@ export function DashboardSignIn() {
                 errorId={problemId}
                 collapseError
               >
-                <Input
+                <PasswordInput
                   id={passwordId}
-                  type="password"
+                  placeholder={DASHBOARD_PASSWORD_PLACEHOLDER()}
                   name="password"
                   autoComplete="current-password"
                   value={state.password}

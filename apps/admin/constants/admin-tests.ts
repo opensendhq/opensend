@@ -108,7 +108,7 @@ export const ADMIN_TEST_BAD_ADDRESSES: string[] = [
   'ada@',
   'ada@example',
   'a b@example.test',
-  'bfzli@hotmail.co/',
+  'name@mail.co/',
   'ada@example.test.',
   'ada@@example.test',
   'ada@exam ple.test',

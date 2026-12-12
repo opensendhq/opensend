@@ -10,6 +10,7 @@ import { designSlotOf, designTextWithSlot } from '@/lib/dashboard-design-inspect
 import type { DashboardDesignInspectorTextProps } from '@/types/interfaces/dashboard-design-panels'
 import { Textarea } from '@repo/ui/components/textarea'
 import { useId, useRef } from 'react'
+import { DASHBOARD_BLOCK_TEXT_PLACEHOLDER } from '@/constants/dashboard-placeholders'
 
 export function DashboardDesignInspectorText({
   value,
@@ -48,6 +49,7 @@ export function DashboardDesignInspectorText({
         />
       </div>
       <Textarea
+        placeholder={DASHBOARD_BLOCK_TEXT_PLACEHOLDER()}
         ref={area}
         id={id}
         value={value}

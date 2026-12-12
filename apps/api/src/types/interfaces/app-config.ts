@@ -3,6 +3,7 @@ export interface AppConfig {
   SDK_NAME: string
   DOMAIN: string
   MAIL_DOMAIN: string
+  KEY_PREFIX: string
 }
 
 export interface AppCopyPlaceholders {

@@ -25,6 +25,7 @@ import { PasswordInput } from '@repo/ui/components/password-input'
 import { Spinner } from '@repo/ui/components/spinner'
 import { STATUS_TONES } from '@repo/ui/constants/ui'
 import { useId } from 'react'
+import { DASHBOARD_PLATFORM_KEY_PLACEHOLDER } from '@/constants/dashboard-placeholders'
 
 export function DashboardServerSending({ initial, wide, onSaved }: DashboardServerSendingProps) {
   const keyId = useId()
@@ -79,6 +80,7 @@ export function DashboardServerSending({ initial, wide, onSaved }: DashboardServ
           collapseError
         >
           <PasswordInput
+            placeholder={DASHBOARD_PLATFORM_KEY_PLACEHOLDER()}
             id={keyId}
             name="platform-key"
             autoComplete="off"

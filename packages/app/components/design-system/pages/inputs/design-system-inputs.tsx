@@ -50,11 +50,20 @@ export function DesignSystemInputs() {
           <Label htmlFor="design-system-input-filled" required>
             Domain
           </Label>
-          <Input id="design-system-input-filled" defaultValue="mail.example.com" />
+          <Input
+            id="design-system-input-filled"
+            placeholder="mail.example.com"
+            defaultValue="mail.example.com"
+          />
         </div>
         <div className="grid gap-2">
           <Label htmlFor="design-system-input-disabled">Disabled</Label>
-          <Input id="design-system-input-disabled" disabled defaultValue="Managed by your team" />
+          <Input
+            id="design-system-input-disabled"
+            disabled
+            placeholder="Managed by your team"
+            defaultValue="Managed by your team"
+          />
         </div>
         <Field
           label="From address"
@@ -62,7 +71,12 @@ export function DesignSystemInputs() {
           error="Enter an address on a verified domain."
           labelClassName="text-foreground dark:text-foreground"
         >
-          <Input id="design-system-input-invalid" aria-invalid defaultValue="hello@" />
+          <Input
+            id="design-system-input-invalid"
+            aria-invalid
+            placeholder="hello@mail.example.com"
+            defaultValue="hello@"
+          />
         </Field>
       </DesignSystemExample>
       <DesignSystemExample

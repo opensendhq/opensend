@@ -50,3 +50,4 @@ tsx-0/
 !.claude/settings.json
 
 mprocs.log
+.envless-workspace

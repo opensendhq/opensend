@@ -58,6 +58,7 @@ export function StudioTitle({
           {draft || STUDIO_TITLE_BLANK}
         </span>
         <input
+          placeholder={label}
           autoFocus
           aria-label={label}
           value={draft}

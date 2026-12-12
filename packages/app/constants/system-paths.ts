@@ -7,6 +7,8 @@ export const SYSTEM_PATHS: SystemPaths = {
   PRERENDER_ROUTES_FILE: 'prerender-routes.json',
   SITEMAP_FILE: 'sitemap.xml',
   ROBOTS_FILE: 'robots.txt',
+  INSTALLER_FILE: 'install.sh',
+  SERVER_INSTALLER_SOURCE: '../../apps/server/deploy/install-docker.sh',
   LLMS_FILE: 'llms.txt',
   LLMS_FULL_FILE: 'llms-full.txt',
   PAGE_HTML_FILE: 'index.html',

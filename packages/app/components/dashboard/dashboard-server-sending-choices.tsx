@@ -3,6 +3,7 @@ import {
   DASHBOARD_SERVER_SENDING_TITLE,
 } from '@/constants/dashboard-server'
 import type { DashboardServerSendingChoicesProps } from '@/types/interfaces/dashboard-server'
+import { AppMark } from '@repo/ui/components/app-mark'
 import { RadioGroup, RadioGroupItem } from '@repo/ui/components/radio-group'
 import { BLOCKED_CONTROL_CLASS, CHOICE_ROW_CLASS } from '@repo/ui/constants/ui'
 import { cn } from '@repo/ui/lib/utils'
@@ -32,7 +33,10 @@ export function DashboardServerSendingChoices({
               className="mt-0.5"
             />
             <span className="min-w-0">
-              <span className="block text-sm font-medium">{choice.label}</span>
+              <span className="flex items-center gap-1.5 text-sm font-medium">
+                <AppMark label="" className="size-3.5 shrink-0" />
+                {choice.label}
+              </span>
               <span className="text-muted-foreground block text-xs">
                 {reason ?? choice.description}
               </span>

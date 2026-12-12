@@ -12,8 +12,10 @@ import {
   GIT_COMMIT_SUBJECT,
   GIT_GENERATED_SUBJECT,
   GIT_MAIN_BRANCH,
+  GIT_REMOTE_OWNER,
   GIT_RULES_SOURCE,
 } from '@/git-rules/constants'
+import { PRODUCT_REPOSITORY_OWNER } from '@api/constants/product-config'
 
 export const firstLineOf = (message: string): string =>
   message
@@ -34,6 +36,11 @@ export const subjectAllowed = (subject: string): boolean =>
 
 export const branchAllowed = (name: string): boolean => name === GIT_MAIN_BRANCH
 
+export const ownRepository = (url: string): boolean => {
+  const owner = GIT_REMOTE_OWNER.exec(url)?.[1]
+  return owner === undefined || owner.toLowerCase() === PRODUCT_REPOSITORY_OWNER.toLowerCase()
+}
+
 export const subjectRefusal = (subject: string): string =>
   [
     `"${subject}" is not a conventional commit subject.`,
@@ -44,7 +51,7 @@ export const subjectRefusal = (subject: string): string =>
 export const branchRefusal = (name: string): string =>
   [
     `"${name}" is not ${GIT_MAIN_BRANCH}. This repository has one branch: everyone commits on ${GIT_MAIN_BRANCH} and pushes ${GIT_MAIN_BRANCH}, and no other branch is created.`,
-    `Go back with: git switch ${GIT_MAIN_BRANCH}, then bring your commits over with git cherry-pick <commit>. See ${GIT_RULES_SOURCE}.`,
+    `Go back with: git switch ${GIT_MAIN_BRANCH}, then bring your commits over with git cherry-pick <commit>. To propose a change from outside, fork the repository: branches are free in a fork. See ${GIT_RULES_SOURCE}.`,
   ].join('\n')
 
 const withoutComments = (message: string): string =>

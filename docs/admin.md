@@ -106,7 +106,7 @@ renewed after an hour of use). A product session never works on the admin API, n
   next request. A failed read is an error, never a yes and never a no.
 - An address that is not an admin gets the same answer as one that is, at the same time, and no
   mail. The mail goes out after the answer; a failed send is logged as `code_unsent`.
-- Text that is not an email address at all (`bfzli@hotmail.co/`, `ada@`, two `@`) is refused before
+- Text that is not an email address at all (`name@mail.co/`, `ada@`, two `@`) is refused before
   anything else, by the panel (`admin.signIn.badEmail`) and by the admin API (`admin_bad_request`,
   on both steps), with no code, no wait and no count against the limits: no admin can have such an
   address, so the refusal tells nobody anything. Both check `EMAIL_ADDRESS_SHAPE`

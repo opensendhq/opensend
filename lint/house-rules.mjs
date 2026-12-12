@@ -61,7 +61,12 @@ import {
   PATH_SCOPE_EXEMPT_FILES,
   PATH_SCOPE_ROOTS,
   PATH_SEGMENT_BREAK,
+  PLACEHOLDER_ATTRIBUTE,
+  PLACEHOLDER_INPUTS,
+  PLACEHOLDERLESS_TYPES,
   PREFIX_SUFFIX,
+  READ_ONLY_ATTRIBUTE,
+  TYPE_ATTRIBUTE,
   REACT_NAMESPACE,
   REDUCER_HOOKS,
   REGEX_CONSTRUCTOR,
@@ -1284,6 +1289,42 @@ const dropdownsAreShared = {
   },
 }
 
+const attributeOf = (node, name) =>
+  node.attributes.find(
+    (attribute) => attribute.type === 'JSXAttribute' && attribute.name.name === name,
+  )
+
+const literalOf = (attribute) =>
+  attribute?.value?.type === 'Literal' && typeof attribute.value.value === 'string'
+    ? attribute.value.value
+    : null
+
+const inputsHavePlaceholders = {
+  meta: {
+    type: 'problem',
+    docs: {
+      description:
+        'every text input shows a placeholder: an example of what goes in it, and for a secret its masked or prefixed shape',
+    },
+  },
+  create(context) {
+    return {
+      JSXOpeningElement(node) {
+        if (node.name.type !== 'JSXIdentifier' || !PLACEHOLDER_INPUTS.has(node.name.name)) return
+        if (node.attributes.some((attribute) => attribute.type === 'JSXSpreadAttribute')) return
+        if (attributeOf(node, READ_ONLY_ATTRIBUTE)) return
+        if (PLACEHOLDERLESS_TYPES.has(literalOf(attributeOf(node, TYPE_ATTRIBUTE)) ?? '')) return
+        const placeholder = attributeOf(node, PLACEHOLDER_ATTRIBUTE)
+        if (placeholder && literalOf(placeholder) !== '') return
+        context.report({
+          node,
+          message: `<${node.name.name}> has no placeholder. Every input shows one: an example of what goes in it, as a message key, and for a password or a key its masked shape or its prefix (the owner's rule of 2026-12-12).`,
+        })
+      },
+    }
+  },
+}
+
 export default {
   meta: { name: 'house' },
   rules: {
@@ -1301,5 +1342,6 @@ export default {
     'names-come-from-config': namesComeFromConfig,
     'constants-have-types': constantsHaveTypes,
     'dropdowns-are-shared': dropdownsAreShared,
+    'inputs-have-placeholders': inputsHavePlaceholders,
   },
 }

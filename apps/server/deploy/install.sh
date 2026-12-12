@@ -72,10 +72,15 @@ id -u "$NAME" >/dev/null 2>&1 ||
 install -d -o "$NAME" -g "$NAME" -m 0700 "$DATA_DIR" "$DATA_DIR/tls"
 install -d -m 0755 "$APP_DIR"
 
-say "installing the server and the engine"
+say "installing the server"
 cd "$APP_DIR"
 [ -f package.json ] || printf '{"private":true}\n' >package.json
-"$BUN" add "$SERVER_PACKAGE" "$ENGINE_PACKAGE"
+"$BUN" add "$SERVER_PACKAGE"
+if "$BUN" add "$ENGINE_PACKAGE" >/dev/null 2>&1; then
+  say "installed the engine, which sends from this server"
+else
+  say "the engine is not published yet, so this server sends through Nextmail with a key you give on the setup page. Run this again once it is, to add it."
+fi
 
 say "writing the settings, the service and the proxy entry"
 "$BUN" "$APP_DIR/node_modules/.bin/$NAME-server" setup --url "$URL" ${CODE:+--setup-code "$CODE"} ${ROOT:+--root "$ROOT"}

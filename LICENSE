@@ -1,3 +1,29 @@
+OpenSend licence
+
+Copyright (c) 2026 OpenSend
+
+The product is open source under the MIT licence below: the dashboard, the API with its MCP
+server, the SDKs, the command line, the server you can host yourself, the docs, the copy of the
+Nextmail SDK the API sends through (packages/sdk), and the tooling that builds and checks them.
+
+These parts of the repository are not open source. They are published so that you can read them
+and propose changes to them, under LICENSE-PROPRIETARY, and the MIT licence does not cover them:
+
+1. The website: apps/web, its pages, its configuration and its pictures. The files the dashboard
+   copies from it (SHARED_PUBLIC_FILES in packages/app/constants/scripts.ts) are an exception:
+   they are under the MIT licence, apart from the logos and pictures of the brand among them,
+   which TRADEMARKS.md covers, and the fonts, which keep their own licence.
+2. The content of the website kept in the shared packages: the blog posts
+   (packages/app/constants/blog-post-*.ts) and the words of the marketing pages (the "homepage"
+   and "site" messages in packages/messages/messages/en.json).
+3. The admin panel: apps/admin, apps/api/wrangler.admin.jsonc, and the admin API in apps/api,
+   which is src/lib/admin, src/routes/admin-group.ts, src/workers/admin.ts and every file under
+   src and test whose name starts with "admin-".
+
+The name OpenSend and its logo are licensed by neither: see TRADEMARKS.md. Third-party files keep
+their own licences, such as the Geist fonts in apps/web/public/brand (the SIL Open Font License,
+in OFL.txt beside them).
+
 MIT License
 
 Copyright (c) 2026 OpenSend
@@ -19,4 +45,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-

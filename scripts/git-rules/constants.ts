@@ -12,6 +12,8 @@ export const GIT_MAIN_BRANCH: string = 'main'
 
 export const GIT_BRANCH_REF_PREFIX: string = 'refs/heads/'
 
+export const GIT_REMOTE_OWNER: RegExp = /github\.com[:/]+([^/]+)\//i
+
 export const GIT_CHANGE_TYPES: string[] = [
   'feat',
   'fix',
@@ -41,6 +43,7 @@ export const GIT_OUTPUT_LIMIT: number = 67108864
 
 export const GIT_RULE_ARGUMENTS: GitRuleArguments = {
   CURRENT_BRANCH: ['symbolic-ref', '--short', '-q', 'HEAD'],
+  ORIGIN_URL: ['remote', 'get-url', 'origin'],
   NEW_COMMITS: ['log', '--no-merges', '--format=%h %s'],
   NEW_COMMIT_BODIES: ['log', '--no-merges', '--format=%h%x00%B%x1e'],
   NOT_ON_REMOTE: ['--not', '--remotes'],
@@ -88,6 +91,7 @@ export const GIT_AI_CREDIT_REFUSAL: string = [
 export const GIT_RULES_CLI_OPTIONS: ParseArgsOptionsConfig = {
   refs: { type: 'string', default: '' },
   shas: { type: 'string', default: '' },
+  remote: { type: 'string', default: '' },
 }
 
 export const GIT_COMMIT_EXAMPLES: string =
@@ -187,4 +191,18 @@ export const GIT_RULES_TEST_DOCUMENTED: GitDocsCase[] = [
   { files: ['packages/messages/messages/en.json', 'apps/web/public/share/docs.png'], message: 'fix: copy\n' },
   { files: ['apps/api/src/lib/dashboard/visits.ts'], message: 'Revert "feat: keep more of a visit"\n' },
   { files: [], message: 'chore: an empty commit\n' },
+]
+
+export const GIT_RULES_TEST_OWN_REMOTES: string[] = [
+  'https://github.com/opensendhq/opensend.git',
+  'git@github.com:opensendhq/opensend.git',
+  'https://github.com/OpensendHQ/os',
+  'ssh://git@github.com/opensendhq/opensend.git',
+  '',
+]
+
+export const GIT_RULES_TEST_FORK_REMOTES: string[] = [
+  'https://github.com/someone/opensend.git',
+  'git@github.com:someone/opensend.git',
+  'https://github.com/opensendhq-fork/opensend.git',
 ]

@@ -15,7 +15,9 @@ export const SERVER_SERVICE_NAME: string = PRODUCT_SLUG
 
 export const SERVER_SERVICE_USER: string = PRODUCT_SLUG
 
-export const SERVER_PACKAGES: string[] = [PRODUCT_SERVER_PACKAGE, `@${APP_SLUG}/engine`]
+export const SERVER_ENGINE_PACKAGE: string = `@${APP_SLUG}/engine`
+
+export const SERVER_PACKAGES: string[] = [PRODUCT_SERVER_PACKAGE, SERVER_ENGINE_PACKAGE]
 
 export const SERVER_SETUP_URL_FLAG: string = '--url'
 
@@ -150,7 +152,8 @@ export const serverWrapper = (paths: ServerSystemPaths): string =>
     'case "${1:-}" in',
     '  upgrade)',
     `    cd ${paths.appDir}`,
-    `    ${paths.runtime} update ${SERVER_PACKAGES.join(' ')}`,
+    `    ${paths.runtime} update ${PRODUCT_SERVER_PACKAGE}`,
+    `    [ ! -d node_modules/${SERVER_ENGINE_PACKAGE} ] || ${paths.runtime} update ${SERVER_ENGINE_PACKAGE}`,
     `    . ${paths.settingsFile}`,
     `    ${paths.runtime} ${paths.program} setup ${SERVER_SETUP_URL_FLAG} "$SERVER_URL"`,
     '    systemctl daemon-reload',

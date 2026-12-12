@@ -150,6 +150,7 @@ export function SiteContactForm({ className }: SiteContactFormProps) {
           <div aria-hidden className={SITE_CONTACT_TRAP_CLASS}>
             <label htmlFor={`${id}-blank`}>{m['site.contactForm.trapLabel']()}</label>
             <input
+              placeholder={m['site.contactForm.trapLabel']()}
               id={`${id}-blank`}
               name={SITE_CONTACT_TRAP_NAME}
               type="text"

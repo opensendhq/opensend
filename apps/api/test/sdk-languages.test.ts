@@ -29,7 +29,7 @@ import {
   SDK_GO_ROOT,
   SDK_GO_VERSION,
 } from '#api/constants/sdk-go'
-import { SDK_LANGUAGE_IDS } from '#api/constants/sdk-languages'
+import { SDK_LANGUAGE_IDS, SDK_LICENSE_MIT_HEADING } from '#api/constants/sdk-languages'
 import { goCallName, goExample, goName, goResourceName } from '#api/lib/sdk-languages/go'
 import {
   SDK_RUBY_FLOOR,
@@ -53,6 +53,11 @@ import { pythonCallName, pythonExample } from '#api/lib/sdk-languages/python'
 
 const REPOSITORY = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const read = (path: string): string => readFileSync(join(REPOSITORY, path), 'utf8')
+
+const mitLicence = (): string => {
+  const whole = read('LICENSE')
+  return whole.slice(whole.indexOf(SDK_LICENSE_MIT_HEADING)).trim()
+}
 
 describe('the SDKs in other languages', () => {
   test('every generated file is what the method list builds today', () => {
@@ -159,8 +164,8 @@ describe('the SDKs in other languages', () => {
     expect(constants).toContain(`\n  URL_ENV = "${OPENSEND_URL_ENV}"\n`)
   })
 
-  test('the Ruby gem carries the licence of the repository and opens its README with the mark', () => {
-    expect(read(`${SDK_RUBY_ROOT}/LICENSE`)).toBe(read('LICENSE'))
+  test('the Ruby gem carries the MIT licence of the product and opens its README with the mark', () => {
+    expect(read(`${SDK_RUBY_ROOT}/LICENSE`).trim()).toBe(mitLicence())
     const readme = read(`${SDK_RUBY_ROOT}/README.md`)
     expect(readme.split('\n')[0]).toBe('<p align="center">')
     expect(readme).toContain(`<img src="${PRODUCT_SITE_URL}${APP_PATHS.FAVICON_VECTOR}" alt="${PRODUCT_NAME}" width="68">`)
@@ -225,8 +230,8 @@ describe('the SDKs in other languages', () => {
     for (const file of importers) expect({ file, imports: read(file).includes(`\t"${PRODUCT_GO_MODULE}"\n`) }).toEqual({ file, imports: true })
   })
 
-  test('the Go module carries the licence of the repository and opens its README with the mark', () => {
-    expect(read(`${SDK_GO_ROOT}/LICENSE`)).toBe(read('LICENSE'))
+  test('the Go module carries the MIT licence of the product and opens its README with the mark', () => {
+    expect(read(`${SDK_GO_ROOT}/LICENSE`).trim()).toBe(mitLicence())
     const readme = read(`${SDK_GO_ROOT}/README.md`)
     expect(readme.split('\n')[0]).toBe('<p align="center">')
     expect(readme).toContain(`<img src="${PRODUCT_SITE_URL}${APP_PATHS.FAVICON_VECTOR}" alt="${PRODUCT_NAME}" width="68">`)
@@ -237,8 +242,8 @@ describe('the SDKs in other languages', () => {
     expect(readme.includes('—')).toBe(false)
   })
 
-  test('the Python package carries the licence of the repository and opens its README with the mark', () => {
-    expect(read(`${SDK_PYTHON_ROOT}/LICENSE`)).toBe(read('LICENSE'))
+  test('the Python package carries the MIT licence of the product and opens its README with the mark', () => {
+    expect(read(`${SDK_PYTHON_ROOT}/LICENSE`).trim()).toBe(mitLicence())
     const readme = read(`${SDK_PYTHON_ROOT}/README.md`)
     expect(readme.split('\n')[0]).toBe('<p align="center">')
     expect(readme).toContain(`<img src="${PRODUCT_SITE_URL}${APP_PATHS.FAVICON_VECTOR}" alt="${PRODUCT_NAME}" width="68">`)

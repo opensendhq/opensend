@@ -174,6 +174,7 @@ export function InputOTPSlot({ index, className }: InputOTPSlotProps) {
       value={char}
       disabled={disabled}
       inputMode="numeric"
+      placeholder="0"
       autoComplete={index === 0 ? 'one-time-code' : 'off'}
       aria-label={`Digit ${index + 1} of ${maxLength}`}
       maxLength={1}

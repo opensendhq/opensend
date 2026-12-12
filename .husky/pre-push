@@ -33,7 +33,7 @@ while read -r LOCAL_REF LOCAL_SHA REMOTE_REF REMOTE_SHA; do
 done
 
 if [ -n "$PUSHED_SHAS" ]; then
-    ( cd scripts && bun git-rules/index.ts push --refs "$PUSHED_REFS" --shas "$PUSHED_SHAS" ) || exit 1
+    ( cd scripts && bun git-rules/index.ts push --refs "$PUSHED_REFS" --shas "$PUSHED_SHAS" --remote "${2:-}" ) || exit 1
 fi
 
 if [ "$FULL" -eq 0 ] && [ -z "$RANGES" ]; then

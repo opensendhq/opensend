@@ -114,7 +114,12 @@ export function DesignSystemMenus() {
             </div>
             <div className="grid gap-2">
               <Label htmlFor="design-system-sender">Name</Label>
-              <Input id="design-system-sender" size="sm" defaultValue="Ada from Support" />
+              <Input
+                id="design-system-sender"
+                size="sm"
+                placeholder="Ada from Support"
+                defaultValue="Ada from Support"
+              />
             </div>
           </PopoverContent>
         </Popover>

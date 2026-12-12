@@ -68,6 +68,7 @@ export function AdminUserProfileForm({ user }: AdminUserProfileFormProps) {
             className="w-full max-w-md"
           >
             <Input
+              placeholder={m['admin.profile.namePlaceholder']()}
               id={nameId}
               value={draft.name}
               aria-invalid={edit.problems[ADMIN_USER_FIELDS.NAME] ? true : undefined}
@@ -92,6 +93,7 @@ export function AdminUserProfileForm({ user }: AdminUserProfileFormProps) {
             className="w-full max-w-md"
           >
             <Input
+              placeholder={m['admin.profile.emailPlaceholder']()}
               id={emailId}
               type="email"
               value={draft.email}

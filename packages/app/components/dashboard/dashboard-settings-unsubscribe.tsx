@@ -16,6 +16,7 @@ import { Textarea } from '@repo/ui/components/textarea'
 import { toast } from '@repo/ui/lib/toast'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { DASHBOARD_UNSUBSCRIBE_BUTTON_PLACEHOLDER, DASHBOARD_UNSUBSCRIBE_MESSAGE_PLACEHOLDER, DASHBOARD_UNSUBSCRIBE_TITLE_PLACEHOLDER } from '@/constants/dashboard-placeholders'
 
 export function DashboardSettingsUnsubscribe() {
   const api = useDashboard()
@@ -53,6 +54,7 @@ export function DashboardSettingsUnsubscribe() {
         >
           <SettingsRow label={m['dashboard.settingsUnsubscribe.title']()} required>
             <Input
+              placeholder={DASHBOARD_UNSUBSCRIBE_TITLE_PLACEHOLDER()}
               value={page.title}
               onChange={(event) => setPage({ ...page, title: event.target.value })}
               aria-label={m['dashboard.settingsUnsubscribe.title2']()}
@@ -64,6 +66,7 @@ export function DashboardSettingsUnsubscribe() {
             hint={m['dashboard.settingsUnsubscribe.oneOrTwoSentences']()}
           >
             <Textarea
+              placeholder={DASHBOARD_UNSUBSCRIBE_MESSAGE_PLACEHOLDER()}
               value={page.message}
               onChange={(event) => setPage({ ...page, message: event.target.value })}
               aria-label={m['dashboard.settingsUnsubscribe.message2']()}
@@ -76,6 +79,7 @@ export function DashboardSettingsUnsubscribe() {
             hint={m['dashboard.settingsUnsubscribe.letsSomeoneWhoClicked']()}
           >
             <Input
+              placeholder={DASHBOARD_UNSUBSCRIBE_BUTTON_PLACEHOLDER()}
               value={page.button}
               onChange={(event) => setPage({ ...page, button: event.target.value })}
               aria-label={m['dashboard.settingsUnsubscribe.buttonLabel']()}

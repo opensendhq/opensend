@@ -1,6 +1,7 @@
 import { PRODUCT_IMAGE } from '@repo/api/constants/product-config'
 import type { StdioOptions } from 'node:child_process'
 import { SERVER_COMMANDS, SERVER_ENV } from '#server/constants/server'
+import { SERVER_ENGINE_PACKAGE } from '#server/constants/server-setup'
 
 export const SETUP_TEST_URL: string = 'https://Mail.Example.com/'
 
@@ -235,3 +236,12 @@ export const CONTAINER_TEST_PORT_CALLS: string[] = [
 ]
 
 export const CONTAINER_TEST_PULLED_LINE: string = `image: ${CONTAINER_TEST_IMAGE_NAME}${PRODUCT_IMAGE}}:${CONTAINER_TEST_IMAGE_TAG}\n`
+
+export const SETUP_TEST_STUB_RUNTIME_NO_ENGINE: string = [
+  '#!/bin/sh',
+  'echo "bun HOME=$HOME $*" >>"$CALLS"',
+  `case "$*" in *"${SERVER_ENGINE_PACKAGE}"*) exit 1 ;; esac`,
+  '',
+].join('\n')
+
+export const SETUP_TEST_NO_ENGINE_SAID: string = 'the engine is not published yet'

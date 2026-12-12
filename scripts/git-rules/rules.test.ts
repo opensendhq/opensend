@@ -5,11 +5,13 @@ import {
   GIT_RULES_TEST_BAD_BRANCHES,
   GIT_RULES_TEST_BAD_SUBJECTS,
   GIT_RULES_TEST_DOCUMENTED,
+  GIT_RULES_TEST_FORK_REMOTES,
   GIT_RULES_TEST_GENERATED_SUBJECTS,
   GIT_RULES_TEST_GOOD_BRANCHES,
   GIT_RULES_TEST_GOOD_SUBJECTS,
   GIT_RULES_TEST_MESSAGE,
   GIT_RULES_TEST_MESSAGE_SUBJECT,
+  GIT_RULES_TEST_OWN_REMOTES,
   GIT_RULES_TEST_PEOPLE_MESSAGES,
   GIT_RULES_TEST_UNDOCUMENTED,
 } from '@/git-rules/constants'
@@ -18,6 +20,7 @@ import {
   creditsAi,
   docsRefusal,
   firstLineOf,
+  ownRepository,
   subjectAllowed,
   undocumentedCode,
 } from '@/git-rules/rules'
@@ -56,6 +59,18 @@ describe('branch names', () => {
   test('every other branch is refused', () => {
     for (const name of GIT_RULES_TEST_BAD_BRANCHES) {
       expect({ name, allowed: branchAllowed(name) }).toEqual({ name, allowed: false })
+    }
+  })
+
+  test('the rule holds in the organization\'s own repositories and in a clone with no remote', () => {
+    for (const url of GIT_RULES_TEST_OWN_REMOTES) {
+      expect({ url, own: ownRepository(url) }).toEqual({ url, own: true })
+    }
+  })
+
+  test('a fork is somebody else\'s, and its branches are free', () => {
+    for (const url of GIT_RULES_TEST_FORK_REMOTES) {
+      expect({ url, own: ownRepository(url) }).toEqual({ url, own: false })
     }
   })
 })

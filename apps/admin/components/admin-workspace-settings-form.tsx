@@ -78,6 +78,7 @@ export function AdminWorkspaceSettingsForm({ workspace }: AdminWorkspaceSettings
             className="w-full max-w-md"
           >
             <Input
+              placeholder={m['admin.settings.namePlaceholder']()}
               id={nameId}
               value={draft.name}
               aria-invalid={edit.problems[ADMIN_WORKSPACE_FIELDS.NAME] ? true : undefined}
@@ -98,6 +99,7 @@ export function AdminWorkspaceSettingsForm({ workspace }: AdminWorkspaceSettings
             className="w-full max-w-md"
           >
             <Input
+              placeholder={m['admin.settings.billingEmailPlaceholder']()}
               id={billingId}
               type="email"
               value={draft.billingEmail}

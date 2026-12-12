@@ -487,7 +487,7 @@ describe('who is an admin', () => {
 
   test('an address that is not one is refused at once, with no code and no wait', async () => {
     const { browser, sent, waits } = hosted()
-    for (const email of ['bfzli@hotmail.co/', 'ada@', 'ada@example', 'a b@example.test', 'ada@@example.test']) {
+    for (const email of ['name@mail.co/', 'ada@', 'ada@example', 'a b@example.test', 'ada@@example.test']) {
       expectRefusal(await browser().call('POST', SEND, { email }), CODES.ADMIN_BAD_REQUEST)
     }
     expect([sent, waits]).toEqual([[], []])

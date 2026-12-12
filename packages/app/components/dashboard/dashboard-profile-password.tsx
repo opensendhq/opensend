@@ -32,6 +32,7 @@ import { toast } from '@repo/ui/lib/toast'
 import { useQuery } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import type { FormEvent } from 'react'
+import { DASHBOARD_PASSWORD_PLACEHOLDER } from '@/constants/dashboard-placeholders'
 
 export function DashboardProfilePassword() {
   const currentId = useId()
@@ -122,6 +123,7 @@ export function DashboardProfilePassword() {
         <form noValidate className="flex max-w-sm flex-col gap-3" onSubmit={change}>
           <Field label={DASHBOARD_PROFILE_PASSWORD_CURRENT()} htmlFor={currentId} collapseError>
             <PasswordInput
+              placeholder={DASHBOARD_PASSWORD_PLACEHOLDER()}
               id={currentId}
               name="current-password"
               autoComplete="current-password"
@@ -141,6 +143,7 @@ export function DashboardProfilePassword() {
             collapseError
           >
             <PasswordInput
+              placeholder={DASHBOARD_PASSWORD_PLACEHOLDER()}
               id={nextId}
               name="new-password"
               autoComplete="new-password"

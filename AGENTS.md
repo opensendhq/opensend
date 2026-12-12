@@ -62,7 +62,8 @@ Every rule is spelled out in [House rules](#house-rules) below, and most are enf
     no other branch, worktree or pull request is ever created. A commit subject is a Conventional
     Commit, `type(scope): what changed` (`feat: add booking analytics`). The git hooks refuse a
     commit or a push on any other branch, any other subject, and a message that credits an AI tool:
-    commits are the owner's alone (rule 14).
+    commits are the owner's alone (rule 14). A fork is somebody else's: its branches are free, and
+    an outside change comes in as a pull request from it (`CONTRIBUTING.md`).
 15. **Every dev port is one digit four times**, 1111 to 9999, set in `scripts/ports.sh` and shown in
     the process name in `mprocs.yaml`. Browsers refuse 6666, so nothing a browser opens sits there
     (rule 15).
@@ -88,7 +89,8 @@ bun scripts/comments/index.ts --check <files>
   activity a person leaves, the platform link, sending and receiving, webhooks, contacts with their audiences, topics and properties,
   broadcasts, automations and events, billing,
   the assistant, the SDK and the CLI, signing in a program, releasing the SDK and the CLI and
-  the compatibility gate that holds them, the changelog, hosting, coming from Resend (its dialect,
+  the compatibility gate that holds them, the changelog, hosting, the move to the public repository
+  (what was checked and what is the owner's), coming from Resend (its dialect,
   enrolled keys, the import and its webhook format), plan limits and roles, the blog and how a
   post is written, the pages the build renders as HTML and what a host must serve for them, the
   checks, and what is not built or not connected yet
@@ -188,6 +190,12 @@ This is a Bun workspace monorepo:
   in SQLite, and the in-memory previews are where an agent tries things.
 - `bun run dev` in `apps/dashboard` or `apps/web` and `bun run dev:dashboard` in `apps/api` start
   one side alone.
+- `bun run dev:contributor` is for everyone else, since the repository is public: the API on a
+  local database (the `contributor` environment of `wrangler.dashboard.jsonc`), the app and the
+  site, with values from the contributor's own envless workspace, which `bun run env:setup` fills
+  from `envless/*.env.example`. Its data stays local, but its services are whatever that
+  workspace connects: on the owner's machine, with no `.envless-workspace`, it reads his `local`
+  values, real mail key included (`CONTRIBUTING.md`, `docs/dashboard.md`, Run it).
 - The Cloudflare account also holds other products' databases, and the one this product had
   before (`resendless`): never name any database but `opensend` in a wrangler command.
 - `bun run env:check` proves envless can be read from here.
@@ -268,7 +276,9 @@ tree:
   attached to each Worker.
 
 The repository is `opensendhq/os` on GitHub (`origin`), private, and it started from one commit
-on 2026-12-05. The same evening production got its database (`opensend`), its file storage, the
+on 2026-12-05. On 2026-12-12 the owner decided to move all of it to the public repository
+`opensendhq/opensend`. Until he has pushed it there and connected the Workers Builds to it, `os`
+stays `origin` (`docs/dashboard.md`, Hosting, Open source). The same evening production got its database (`opensend`), its file storage, the
 Worker `opensend-api` as an empty placeholder with its secrets and `api.opensend.sh`, and a
 Cloudflare token in envless, `CLOUDFLARE_ADMIN_TOKEN`, for what may run from a machine. On
 2026-12-06 the owner imported the repository as `opensend-web`, and the site went live on
@@ -541,6 +551,14 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   they are in go with the account. It is refused while they own one someone else works in or one
   on a paid plan (`docs/dashboard.md`, Your account).
 - A refused input says what is wrong and names the field.
+- Every input shows a placeholder: an example of what goes in it, as a message key ("Ada
+  Lovelace", "ada@example.com", "Welcome series"). A password shows masked dots
+  (`common.forms.passwordPlaceholder`) and a key shows its prefix (`re_...`, the platform's
+  `nm_live_...` from `APP_KEY_PREFIX`), and a password or a key is typed into `PasswordInput`,
+  masked with a button that shows it. Only the fields a browser draws no placeholder in (date,
+  time and the like) go without. `house/inputs-have-placeholders` refuses the rest; the shared
+  examples are in `packages/app/constants/dashboard-placeholders.ts`. The owner made it a rule on
+  2026-12-12 ("all the inputs everywhere should have placeholders ... this is a rule").
 - An email address is checked by one rule, in a form and in the API alike: `EMAIL` in a form
   (`packages/ui/constants/lib.ts`) is `EMAIL_ADDRESS_SHAPE` (`apps/api/src/constants/email-address.ts`),
   the rule of zod's `.email()` that the API's schemas use, and `test/email-address.test.ts` holds the
@@ -1585,8 +1603,12 @@ it:
   The scope is also written in the `name` of `packages/opensend/package.json`,
   `packages/cli/package.json`, their `prebuild/package.json` and
   `apps/server/prebuild/package.json`, in the dependencies of `apps/api` and `packages/cli`, and
-  in every import of the SDK and the CLI there. The copyright line of `LICENSE` names it too: the code is MIT, the owner's
-  choice of 2026-12-06. So do `README.md` and its logo in `.github/`, drawn from the paths of
+  in every import of the SDK and the CLI there. The copyright lines of `LICENSE` and
+  `LICENSE-PROPRIETARY` name it too, and so do `TRADEMARKS.md` and `CONTRIBUTING.md`. The product
+  is MIT, the owner's choice of 2026-12-06, and since 2026-12-12 `LICENSE` lists what is published
+  but not open source: the website, its content and the admin panel (`docs/dashboard.md`,
+  Hosting, Open source). A new folder of either kind goes on that list in
+  the change that adds it. So do `README.md` and its logo in `.github/`, drawn from the paths of
   `product-logo.ts`, which the public repository `opensendhq/opensend` shows too. The logo is the paths in
   `packages/ui/constants/product-logo.ts`.
 - The product was called Resendless until 2026-12-05. Nothing the product reads carries that
@@ -1634,6 +1656,13 @@ and no other branch is ever created: not on this machine, not on GitHub, not for
 for a pull request. Code ships by pushing to it. Work in the one checkout, and because several
 sessions share it, stage only the files you changed (`git add <file>`, never `git add -A` or
 `git commit -a`).
+
+That holds for the organisation's own repositories. Since the owner decided on 2026-12-12 to make
+the whole repository public (docs/dashboard.md, Hosting, Open source), a stranger works in a fork,
+which belongs to someone else: branches are free there, and the change comes in as a pull request
+(`CONTRIBUTING.md`). The hooks tell the two apart by the owner of `origin`, and of the remote a
+push goes to (`ownRepository` in `scripts/git-rules`). The subject, the docs and the AI-credit
+checks hold for everyone.
 
 Every commit subject is a Conventional Commit: a type, an optional lowercase scope in brackets, an
 optional `!` for a breaking change, a colon and a space, then what changed.

@@ -20,6 +20,7 @@ import {
   creditsAi,
   docsRefusal,
   firstLineOf,
+  ownRepository,
   subjectAllowed,
   subjectRefusal,
   undocumentedCode,
@@ -64,12 +65,14 @@ const checkMessage = (file: string): void => {
 }
 
 const checkBranch = (): void => {
+  if (!ownRepository(git(GIT_RULE_ARGUMENTS.ORIGIN_URL))) return
   const branch = git(GIT_RULE_ARGUMENTS.CURRENT_BRANCH)
   refuse(branch === '' || branchAllowed(branch) ? [] : [branchRefusal(branch)])
 }
 
-const refProblems = (refs: string[]): string[] =>
+const refProblems = (refs: string[], remote: string): string[] =>
   refs
+    .filter(() => ownRepository(remote))
     .filter((ref) => ref.startsWith(GIT_BRANCH_REF_PREFIX))
     .map((ref) => ref.slice(GIT_BRANCH_REF_PREFIX.length))
     .filter((name) => !branchAllowed(name))
@@ -119,7 +122,7 @@ const docsProblems = (shas: string[]): string[] => {
 
 const checkPush = (): void =>
   refuse([
-    ...refProblems(listOf(values.refs)),
+    ...refProblems(listOf(values.refs), String(values.remote ?? '')),
     ...commitProblems(listOf(values.shas)),
     ...creditProblems(listOf(values.shas)),
     ...docsProblems(listOf(values.shas)),

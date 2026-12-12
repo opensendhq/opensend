@@ -267,3 +267,31 @@ export const BRAND_SCOPE_ROOTS = [...PATH_SCOPE_ROOTS, '/apps/api/test/']
 export const NATIVE_DROPDOWNS = new Set(['select', 'datalist'])
 export const LIST_INPUTS = new Set(['input', 'Input'])
 export const LIST_ATTRIBUTE = 'list'
+export const PLACEHOLDER_INPUTS = new Set([
+  'Input',
+  'Textarea',
+  'PasswordInput',
+  'SearchField',
+  'input',
+  'textarea',
+])
+export const PLACEHOLDER_ATTRIBUTE = 'placeholder'
+export const READ_ONLY_ATTRIBUTE = 'readOnly'
+export const TYPE_ATTRIBUTE = 'type'
+export const PLACEHOLDERLESS_TYPES = new Set([
+  'hidden',
+  'checkbox',
+  'radio',
+  'file',
+  'range',
+  'color',
+  'submit',
+  'button',
+  'image',
+  'reset',
+  'date',
+  'time',
+  'datetime-local',
+  'month',
+  'week',
+])

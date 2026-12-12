@@ -40,6 +40,7 @@ export const SHARED_PUBLIC_FILES: string[] = [
   'brand/dots.gif',
   'brand/geist-mono.woff2',
   'brand/geist.woff2',
+  'brand/OFL.txt',
   'brand/icon-192.png',
   'brand/icon-512.png',
   'brand/logo-dark.png',

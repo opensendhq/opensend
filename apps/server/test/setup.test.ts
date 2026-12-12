@@ -63,6 +63,8 @@ import {
   SETUP_TEST_STUB_OWNED,
   SETUP_TEST_STUB_QUIET,
   SETUP_TEST_STUB_RUNTIME,
+  SETUP_TEST_STUB_RUNTIME_NO_ENGINE,
+  SETUP_TEST_NO_ENGINE_SAID,
   SETUP_TEST_STUB_UNOWNED,
   SETUP_TEST_UNIT_ESCAPES,
   SETUP_TEST_UNSAFE_CODE,
@@ -134,7 +136,9 @@ const walk = (given: SetupWalkInput = {}): Promise<SetupWalk> => {
   for (const [name, body] of Object.entries(stubbed)) {
     writeFileSync(join(stubs, name), body, { mode: SERVER_SETUP_RUN_MODE })
   }
-  writeFileSync(runtime, SETUP_TEST_STUB_RUNTIME, { mode: SERVER_SETUP_RUN_MODE })
+  writeFileSync(runtime, given.noEngine ? SETUP_TEST_STUB_RUNTIME_NO_ENGINE : SETUP_TEST_STUB_RUNTIME, {
+    mode: SERVER_SETUP_RUN_MODE,
+  })
   writeFileSync(
     join(root, paths.wrapper),
     given.owned ? SETUP_TEST_STUB_OWNED : SETUP_TEST_STUB_UNOWNED,
@@ -246,9 +250,11 @@ describe('the files of a server', () => {
     expect(readFileSync(join(root, paths.certificateKeyFile), 'utf8')).toBe(`${newer} ${key}`)
   })
 
-  test('include a command that upgrades both packages, writes the files again and restarts the service', () => {
+  test('include a command that upgrades the server, and the engine when it is installed, writes the files again and restarts the service', () => {
     const wrapper = bodyOf(paths.wrapper)
-    expect(wrapper).toContain(`update ${SERVER_PACKAGES.join(' ')}\n`)
+    const [server = '', engine = ''] = SERVER_PACKAGES
+    expect(wrapper).toContain(`update ${server}\n`)
+    expect(wrapper).toContain(`[ ! -d node_modules/${engine} ] || ${paths.runtime} update ${engine}\n`)
     expect(wrapper).toContain(`${paths.program} setup ${SERVER_SETUP_URL_FLAG} "$SERVER_URL"\n`)
     expect(wrapper).toContain('systemctl daemon-reload\n')
     expect(wrapper).toContain(`systemctl restart ${SERVER_SERVICE_NAME}\n`)
@@ -329,9 +335,9 @@ describe('the install script', () => {
     const done = await walk({ args: [SETUP_TEST_WALK_URL, SETUP_TEST_WALK_EMAIL] })
     expect(done.said).not.toContain(SERVER_TEST_PATHS.TERMINAL)
     expect(done.code).toBe(0)
-    expect(done.calls).toContain(
-      `bun HOME=${SERVER_TEST_PATHS.ROOT_HOME} add ${SERVER_PACKAGES.join(' ')}`,
-    )
+    for (const name of SERVER_PACKAGES) {
+      expect(done.calls).toContain(`bun HOME=${SERVER_TEST_PATHS.ROOT_HOME} add ${name}`)
+    }
     expect(
       done.calls.some((line) =>
         line.endsWith(
@@ -381,6 +387,13 @@ describe('the install script', () => {
     expect(done.code).toBe(0)
     const asked = done.calls.filter((line) => line.startsWith(SETUP_TEST_PACKAGE_COMMAND))
     expect(asked.length).toBeGreaterThan(SETUP_TEST_BUSY_TRIES + 1)
+    expect(done.calls).toContain(`systemctl restart ${SERVER_SERVICE_NAME}`)
+  })
+
+  test('goes on without the engine while it is not published, and says how the server sends', async () => {
+    const done = await walk({ args: [SETUP_TEST_WALK_URL], noEngine: true })
+    expect(done.code).toBe(0)
+    expect(done.said).toContain(SETUP_TEST_NO_ENGINE_SAID)
     expect(done.calls).toContain(`systemctl restart ${SERVER_SERVICE_NAME}`)
   })
 

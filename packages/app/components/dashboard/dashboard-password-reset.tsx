@@ -39,6 +39,7 @@ import { Spinner } from '@repo/ui/components/spinner'
 import { STATUS_TONES } from '@repo/ui/constants/ui'
 import { useId } from 'react'
 import { Link } from 'react-router'
+import { DASHBOARD_PASSWORD_PLACEHOLDER } from '@/constants/dashboard-placeholders'
 
 export function DashboardPasswordReset() {
   const emailId = useId()
@@ -133,6 +134,7 @@ export function DashboardPasswordReset() {
             collapseError
           >
             <PasswordInput
+              placeholder={DASHBOARD_PASSWORD_PLACEHOLDER()}
               id={passwordId}
               name="password"
               autoComplete="new-password"

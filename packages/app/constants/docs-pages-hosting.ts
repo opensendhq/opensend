@@ -50,8 +50,10 @@ import {
   PRODUCT_PACKAGE,
   PRODUCT_SERVER_COMMAND,
   PRODUCT_SERVER_PACKAGE,
+  PRODUCT_SITE_URL,
   PRODUCT_SLUG,
 } from '@repo/api/constants/product-config'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
 
 export const DOCS_HOSTING_COMMAND: string = PRODUCT_SERVER_COMMAND
 
@@ -72,7 +74,7 @@ export const DOCS_HOSTING_OWNER: string = `ssh root@<server> ${DOCS_HOSTING_COMM
 
 export const DOCS_HOSTING_OWNER_BY_COMMAND: string = `${DOCS_HOSTING_COMMAND} owner you@example.com`
 
-export const DOCS_HOSTING_DOCKER_INSTALL: string = 'sudo bash install-docker.sh mail.example.com'
+export const DOCS_HOSTING_DOCKER_INSTALL: string = `curl -fsSL ${PRODUCT_SITE_URL}${APP_PATHS.SELF_HOST_INSTALLER} | sudo bash -s mail.example.com`
 
 export const DOCS_HOSTING_DOCKER_COMMANDS: string = `${DOCS_HOSTING_COMMAND} status
 ${DOCS_HOSTING_COMMAND} logs
@@ -217,7 +219,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       title: 'Install it with Docker',
       blocks: [
         docsText(
-          `The image \`${PRODUCT_IMAGE}\` holds the server, for \`amd64\` and \`arm64\` machines. On a new Linux server, the installer with Docker takes the name people will open:`,
+          `The image \`${PRODUCT_IMAGE}\` holds the server, for \`amd64\` and \`arm64\` machines. On a new Linux server, one line fetches the installer from this site and runs it as root. It takes the name people will open, and asks for it when you give none:`,
         ),
         docsCode(DOCS_BASH, DOCS_HOSTING_DOCKER_INSTALL),
         docsSteps(
@@ -241,7 +243,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           `To take mail over SMTP, put \`SMTP_PORT=${DASHBOARD_SMTP_PORT}\` beside \`SERVER_NAME\` once \`docker compose exec ${PRODUCT_SLUG} ls /tls\` lists \`cert.pem\` and \`key.pem\`, then run \`docker compose up -d\` again.`,
         ),
         docsText(
-          `The image holds the server alone, so it sends through ${APP_NAME} once you give it an API key, on the setup page or under Settings, Server. The engine joins the image when it is released. \`install-docker.sh\`, \`compose.yaml\` and \`coolify.yaml\` are in the server's package and in its source, under \`apps/server/deploy\`.`,
+          `The image holds the server alone, so it sends through ${APP_NAME} once you give it an API key, on the setup page or under Settings, Server. The engine joins the image when it is released. \`install-docker.sh\`, which this site serves at \`${APP_PATHS.SELF_HOST_INSTALLER}\`, \`compose.yaml\` and \`coolify.yaml\` are in the server's package and in its source, under \`apps/server/deploy\`.`,
         ),
       ],
     },
@@ -270,7 +272,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
         docsSteps(
           'It installs Caddy, which serves `https` and renews the certificate, and Bun, which runs the server.',
           `It makes a user named \`${PRODUCT_SLUG}\` for the server to run as, and its folders.`,
-          'It installs the server and the engine.',
+          `It installs the server, and the engine once the engine is published. Until then the server sends through ${APP_NAME}, and running the installer again adds the engine later.`,
           'It writes the settings with a new secret, a service that starts with the machine, and the proxy entry.',
           'It starts everything, and ends with the address of the setup page and the setup code.',
         ),

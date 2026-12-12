@@ -91,6 +91,7 @@ import { SELECT_ANY_TEXT } from '@repo/ui/constants/select'
 import { toast } from '@repo/ui/lib/toast'
 import { useMutation } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
+import { DASHBOARD_AUTOMATION_DESCRIPTION_PLACEHOLDER, DASHBOARD_AUTOMATION_NAME_PLACEHOLDER, DASHBOARD_CAP_EMAILS_PLACEHOLDER, DASHBOARD_CAP_WITHIN_PLACEHOLDER, DASHBOARD_REENTRY_DAYS_PLACEHOLDER } from '@/constants/dashboard-placeholders'
 
 export function DashboardAutomationSettings({ automation }: DashboardAutomationSettingsProps) {
   const editorReentryOptions = useMemo(() => DASHBOARD_EDITOR_REENTRY_OPTIONS(), [])
@@ -155,6 +156,7 @@ export function DashboardAutomationSettings({ automation }: DashboardAutomationS
           hint={DASHBOARD_EDITOR_SETTINGS_NAME_HINT()}
         >
           <Input
+            placeholder={DASHBOARD_AUTOMATION_NAME_PLACEHOLDER()}
             value={draft.name}
             maxLength={DASHBOARD_NAME_MAX}
             aria-label={DASHBOARD_EDITOR_SETTINGS_NAME()}
@@ -168,6 +170,7 @@ export function DashboardAutomationSettings({ automation }: DashboardAutomationS
           hint={DASHBOARD_EDITOR_SETTINGS_DESCRIPTION_HINT()}
         >
           <Input
+            placeholder={DASHBOARD_AUTOMATION_DESCRIPTION_PLACEHOLDER()}
             value={draft.description}
             maxLength={DASHBOARD_TEXT_MAX}
             aria-label={DASHBOARD_EDITOR_SETTINGS_DESCRIPTION()}
@@ -247,6 +250,7 @@ export function DashboardAutomationSettings({ automation }: DashboardAutomationS
             hint={DASHBOARD_EDITOR_SETTINGS_REENTRY_DAYS_HINT()}
           >
             <Input
+              placeholder={DASHBOARD_REENTRY_DAYS_PLACEHOLDER()}
               type="number"
               inputMode="numeric"
               min={0}
@@ -316,6 +320,7 @@ export function DashboardAutomationSettings({ automation }: DashboardAutomationS
             <SettingsRow label={DASHBOARD_EDITOR_SETTINGS_CAP_EMAILS()}>
               <div className="flex max-w-md flex-wrap items-center gap-2">
                 <Input
+                  placeholder={DASHBOARD_CAP_EMAILS_PLACEHOLDER()}
                   type="number"
                   inputMode="numeric"
                   min={1}
@@ -329,6 +334,7 @@ export function DashboardAutomationSettings({ automation }: DashboardAutomationS
                   {DASHBOARD_EDITOR_SETTINGS_CAP_EMAILS_WORD()}
                 </span>
                 <Input
+                  placeholder={DASHBOARD_CAP_WITHIN_PLACEHOLDER()}
                   type="number"
                   inputMode="numeric"
                   min={1}

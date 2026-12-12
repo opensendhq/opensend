@@ -38,6 +38,7 @@ export interface SetupWalkInput {
   busy?: boolean
   owned?: boolean
   code?: string
+  noEngine?: boolean
 }
 
 export interface SetupWalk {

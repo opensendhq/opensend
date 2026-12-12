@@ -6,9 +6,12 @@ export const APP_CONFIG: AppConfig = {
   SDK_NAME: 'Nextmail',
   DOMAIN: 'nextmail.sh',
   MAIL_DOMAIN: 'nextmail.sh',
+  KEY_PREFIX: 'nm_live_',
 }
 
 export const APP_NAME: string = APP_CONFIG.NAME
+
+export const APP_KEY_PREFIX: string = APP_CONFIG.KEY_PREFIX
 
 export const APP_SLUG_UNSAFE: RegExp = /[^a-z0-9]/g
 

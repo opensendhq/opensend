@@ -20,6 +20,7 @@ import { Notice } from '@repo/ui/components/notice'
 import { PasswordInput } from '@repo/ui/components/password-input'
 import { STATUS_TONES } from '@repo/ui/constants/ui'
 import { useId } from 'react'
+import { DASHBOARD_PLATFORM_KEY_PLACEHOLDER } from '@/constants/dashboard-placeholders'
 
 export function DocsSceneServerSending({ wide, saved, mark, step }: DocsSceneServerSendingProps) {
   const keyId = useId()
@@ -55,6 +56,7 @@ export function DocsSceneServerSending({ wide, saved, mark, step }: DocsSceneSer
         collapseError
       >
         <PasswordInput
+          placeholder={DASHBOARD_PLATFORM_KEY_PLACEHOLDER()}
           id={keyId}
           name="platform-key"
           autoComplete="off"

@@ -41,7 +41,7 @@ import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { publicUrl } from '@repo/api/url-values'
 import { m } from '@repo/messages/paraglide/messages'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 const appDir = process.cwd()
@@ -123,6 +123,11 @@ write(SYSTEM_PATHS.ROBOTS_FILE, [
   ...blocked,
   ...(origin ? ['', `Sitemap: ${origin}${APP_PATHS.SITEMAP}`] : []),
 ])
+
+copyFileSync(
+  join(appDir, SYSTEM_PATHS.SERVER_INSTALLER_SOURCE),
+  join(outDir, SYSTEM_PATHS.INSTALLER_FILE),
+)
 
 if (origin) {
   write(SYSTEM_PATHS.SITEMAP_FILE, [
@@ -207,6 +212,6 @@ if (unpictured.length > 0) {
 
 console.log(
   origin
-    ? `site files: robots, a sitemap of ${pages.length} pages, the blog feed and the changelog feeds`
-    : `site files: robots only, because ${SITE_FILES_ORIGIN_ENV} is empty`,
+    ? `site files: robots, the installer, a sitemap of ${pages.length} pages, the blog feed and the changelog feeds`
+    : `site files: robots and the installer only, because ${SITE_FILES_ORIGIN_ENV} is empty`,
 )

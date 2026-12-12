@@ -15,6 +15,7 @@ import { Field } from '@repo/ui/components/field'
 import { Input } from '@repo/ui/components/input'
 import { PasswordInput } from '@repo/ui/components/password-input'
 import { useId } from 'react'
+import { DASHBOARD_COMPANY_PLACEHOLDER, DASHBOARD_EMAIL_PLACEHOLDER, DASHBOARD_PASSWORD_PLACEHOLDER, DASHBOARD_PERSON_NAME_PLACEHOLDER, DASHBOARD_SETUP_CODE_PLACEHOLDER } from '@/constants/dashboard-placeholders'
 
 export function DashboardSetupInputs({
   values,
@@ -40,6 +41,7 @@ export function DashboardSetupInputs({
         collapseError
       >
         <Input
+          placeholder={DASHBOARD_SETUP_CODE_PLACEHOLDER()}
           id={codeId}
           name="setup-code"
           autoComplete="off"
@@ -59,6 +61,7 @@ export function DashboardSetupInputs({
         collapseError
       >
         <Input
+          placeholder={DASHBOARD_COMPANY_PLACEHOLDER()}
           id={companyId}
           name="organization"
           autoComplete="organization"
@@ -75,6 +78,7 @@ export function DashboardSetupInputs({
         collapseError
       >
         <Input
+          placeholder={DASHBOARD_PERSON_NAME_PLACEHOLDER()}
           id={nameId}
           name="name"
           autoComplete="name"
@@ -89,6 +93,7 @@ export function DashboardSetupInputs({
         collapseError
       >
         <Input
+          placeholder={DASHBOARD_EMAIL_PLACEHOLDER()}
           id={emailId}
           type="email"
           name="email"
@@ -106,6 +111,7 @@ export function DashboardSetupInputs({
         collapseError
       >
         <PasswordInput
+          placeholder={DASHBOARD_PASSWORD_PLACEHOLDER()}
           id={passwordId}
           name="password"
           autoComplete="new-password"

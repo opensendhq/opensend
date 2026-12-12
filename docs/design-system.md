@@ -558,6 +558,16 @@ head is a row of stamps on the dot ground. It still shows no tone: all of it is 
   native `<datalist>` in the automation trigger: "this is not our dropdown ... dropdown
   everywhere with search when multiple items". The browser's own `<select>`, `<datalist>` and
   `<input list>` are refused by `house/dropdowns-are-shared`.
+- Every input shows a placeholder, the owner's rule of 2026-12-12: an example of what goes in it,
+  as a message key, from `constants/dashboard-placeholders.ts` when it is one the screens share
+  (a name, an address, a code, a password). A password shows masked dots and a key its prefix
+  (`re_...`, `nm_live_...`), and both are typed into `PasswordInput`, which masks them and has a
+  button to show them: the sign-in page's password moved to it that day. A code split into
+  boxes (`InputOTP`) shows `0` in each, and the inline title of a studio shows its own label.
+  `house/inputs-have-placeholders` refuses an `Input`, `Textarea`, `PasswordInput`,
+  `SearchField`, `input` or `textarea` without one, or with an empty one, unless it spreads its
+  props (the components themselves), is read-only, or is of a kind a browser draws no
+  placeholder in (date, time, checkbox and the like).
 - A switch that goes to another page is `SegmentedLinks`, which is the same pill made of links:
   the views of an API method in the docs (REST, SDK, MCP tool) are one, with `COMPACT` because it
   sits in a row after the words "View as". On the public site the big version of that is

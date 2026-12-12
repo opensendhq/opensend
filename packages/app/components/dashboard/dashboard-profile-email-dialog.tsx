@@ -36,6 +36,7 @@ import { Input } from '@repo/ui/components/input'
 import { Field } from '@repo/ui/components/field'
 import { toast } from '@repo/ui/lib/toast'
 import { useId, useState } from 'react'
+import { DASHBOARD_EMAIL_CODE_PLACEHOLDER, DASHBOARD_SECOND_STEP_PLACEHOLDER } from '@/constants/dashboard-placeholders'
 
 export function DashboardProfileEmailDialog({
   open,
@@ -155,6 +156,7 @@ export function DashboardProfileEmailDialog({
             collapseError
           >
             <Input
+              placeholder={DASHBOARD_EMAIL_CODE_PLACEHOLDER()}
               id={codeId}
               value={code}
               inputMode="numeric"
@@ -203,6 +205,7 @@ export function DashboardProfileEmailDialog({
                 collapseError
               >
                 <Input
+                  placeholder={DASHBOARD_SECOND_STEP_PLACEHOLDER()}
                   id={secondId}
                   value={second}
                   autoComplete="one-time-code"

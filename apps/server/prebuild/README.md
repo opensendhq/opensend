@@ -194,8 +194,9 @@ and `cloud-init.sh` are in this package and in the repository under `apps/server
 ./install.sh https://mail.example.com
 ```
 
-It installs Caddy for `https` and Bun, makes a user and the folders, installs the two packages
-into `/opt/opensend`, writes the settings with a new secret to `/etc/opensend/server.env`,
+It installs Caddy for `https` and Bun, makes a user and the folders, installs the server into
+`/opt/opensend` with the engine when it is published (until then the server sends through Nextmail,
+and running the installer again adds the engine later), writes the settings with a new secret to `/etc/opensend/server.env`,
 adds a systemd service that runs as its own user and may use port 25, copies Caddy's certificate
 to where the engine reads it, starts everything and ends with the address of the setup page and
 its code. After that:
@@ -208,8 +209,8 @@ opensend-server upgrade
 opensend-server password someone@example.com
 ```
 
-`upgrade` installs the newest version of both packages, writes the service files of that
-version and restarts. Running `install.sh` again does no harm: it keeps your settings.
+`upgrade` installs the newest version of the server, and of the engine when it is installed,
+writes the service files of that version and restarts. Running `install.sh` again does no harm: it keeps your settings.
 
 This part has run on test servers of our own, with Ubuntu 24.04 and Debian 12, and never yet
 on a server that faces the internet. Read `install.sh` before you trust it.

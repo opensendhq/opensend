@@ -12,6 +12,7 @@ import { toast } from '@repo/ui/lib/toast'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import type { FormEvent } from 'react'
+import { DASHBOARD_BILLING_EMAIL_PLACEHOLDER } from '@/constants/dashboard-placeholders'
 
 export function DashboardSettingsBillingEmail() {
   const api = useDashboard()
@@ -58,6 +59,7 @@ export function DashboardSettingsBillingEmail() {
       <form noValidate className="flex max-w-md flex-wrap items-start gap-2" onSubmit={save}>
         <div className="min-w-0 flex-1 basis-56">
           <Input
+            placeholder={DASHBOARD_BILLING_EMAIL_PLACEHOLDER()}
             type="email"
             autoComplete="email"
             data-demo="billing-email"
