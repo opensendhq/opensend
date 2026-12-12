@@ -20,6 +20,7 @@ import {
 import { DASHBOARD_SITE_HREF } from '@/constants/dashboard-root'
 import { brandTargetOf } from '@/lib/web-surface'
 import {
+  DASHBOARD_LIVE_MS,
   DASHBOARD_PLAN_SUFFIX,
   DASHBOARD_VIEWER_FAILED,
   DASHBOARD_VIEWER_LOADING,
@@ -78,7 +79,9 @@ export function DashboardSidebar({ activeId, onSearch }: DashboardSidebarProps) 
   const workspace = current.data
   const failed = current.isError && !workspace
   const [creating, setCreating] = useState(false)
-  const account = useQuery(api.account.get.queryOptions({})).data
+  const account = useQuery(
+    api.account.get.queryOptions({}, { refetchInterval: DASHBOARD_LIVE_MS.SLOW }),
+  ).data
   const workspaces: ShellWorkspace[] = account?.workspaces.length
     ? account.workspaces.map((entry) => ({
         id: entry.id,

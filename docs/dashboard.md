@@ -208,7 +208,11 @@ const create = useMutation(
   on its way and `SLOW` otherwise (`lib/dashboard-live.ts`), and domains go `STEADY` while one is
   pending. Suppressions, audiences, contacts, API keys, webhooks, members, metrics, usage and the
   workspace use `SLOW`, and so do automations and events. The runs of one automation use `STEADY`.
-  Templates, billing and the account are not polled: only a person changes them. The timer stops while the tab is hidden, and every query older than
+  The template list, the billing tab (plans and invoices) and the account use `SLOW` too, since
+  a program can change a template, a payment changes the plan and a person changes the account
+  from another tab. The account is read by the sidebar, so it is asked again on every page. A
+  template open in the editor is not polled, so nothing replaces a draft while it is being
+  edited. The timer stops while the tab is hidden, and every query older than
   thirty seconds is asked again when the tab gets the focus back. A form keeps what was typed
   through a poll, because it only starts over when the row's id, status or saved time changes.
 - `dashboardFailed(title)` shows the server's own sentence for a refusal. The API sends a message
@@ -6490,9 +6494,6 @@ bring (the events that were sent, the runs of an automation, an automation that 
 differently here) is in its own (The import, Automations from Resend).
 Sending through Resend is not on this list, because it is not going to be built (the owner,
 2026-11-28): a moved domain sends from here once its records are published.
-The two apps (Hosting, Two apps): the site and the app of the move to the root ship only once
-the API's build deploys again, and the site's half of it has been checked by tests and its build,
-not in a browser.
 An image of an email is kept in the format it came in, apart from what
 the editor fits before an upload (an SVG becomes a PNG, and a picture it made smaller a PNG or a
 JPEG): only the pictures of people and of workspaces are made WebP. Three methods have no place in the dashboard, because they are for
@@ -6536,10 +6537,10 @@ so a push to `main` is the only thing that ships:
 | Worker | What it is | Config | Deploy command of its Workers Builds project | Build secrets |
 | --- | --- | --- | --- | --- |
 | `opensend-api` | The API: REST, tRPC, MCP, sign-in and the one-minute schedule | `apps/api/wrangler.dashboard.jsonc` | `cd apps/api && bun run deploy` | `ENVLESS_TOKEN`, `ENVLESS_KEY` |
-| `opensend-web` | The site, the docs and the dashboard, as static files: each public page is HTML of its own, and `worker.ts` answers every other path with the app's empty shell | `apps/web/wrangler.jsonc` | `cd apps/web && bun run deploy` | `ENVLESS_TOKEN`, `ENVLESS_KEY` |
-| `opensend-dashboard` | The dashboard alone, for `app.opensend.sh`. Not connected yet (Two apps, below) | `apps/dashboard/wrangler.jsonc` | `cd apps/dashboard && bun run deploy` | `ENVLESS_TOKEN`, `ENVLESS_KEY` |
+| `opensend-web` | The site and the docs, as static files: each public page is HTML of its own, and `worker.ts` hands an address of the app to `app.` and answers every other path with the site's empty shell | `apps/web/wrangler.jsonc` | `cd apps/web && bun run deploy` | `ENVLESS_TOKEN`, `ENVLESS_KEY` |
+| `opensend-dashboard` | The dashboard alone, at the root of `app.opensend.sh` (Two apps, below) | `apps/dashboard/wrangler.jsonc` | `cd apps/dashboard && bun run deploy` | `ENVLESS_TOKEN`, `ENVLESS_KEY` |
 
-Both projects: branch `main`, root directory `/`, no build command, preview builds off, and the
+Each project: branch `main`, root directory `/`, no build command, preview builds off, and the
 build variables `BUN_VERSION` (the `packageManager` version) and `HUSKY=0`. The envless CLI the
 scripts call is a pinned dev dependency (`@goenvless/cli`), so a build machine has it after
 `bun install`, and the two build secrets are what lets it read: the read-only machine key and
@@ -6581,6 +6582,8 @@ build. Checked on 2026-12-12 on a fresh clone with `bun install --frozen-lockfil
 alias the Worker fails to start under `wrangler dev`, with it it starts and answers 1.3.0. Bun's
 bundler drops the same initialiser, so the server of one's own bundles with the same alias since
 that day (On a server of one's own, The package), and a test in `apps/server` holds the two equal.
+The first push with the alias, `1d6c61045` at 14:26 UTC that day, deployed the API, its split
+check started every Worker inside Workers Builds, and its migration step applied 0045 to 0052.
 
 **Why the split check starts every Worker.** Nothing caught that case before Cloudflare did: the
 tests run the source on Bun, not the bundle, and by then the build had applied the migrations.
@@ -6691,20 +6694,22 @@ the return from billing, the product's own mail) are `APP_URL` and the app's roo
 signed-in marker cookie is set on `COOKIE_DOMAIN`, so both hosts read it. A visit counts as the
 dashboard's when its page was sent from the app's own address (Visits).
 
-**Where the cut-over stands.** On 2026-12-12 the owner made the Workers Builds project
-`opensend-dashboard` (deploy command `cd apps/dashboard && bun run deploy`), `app.opensend.sh` was
-attached to it through the API, and envless got the values: `APP_URL` `https://app.opensend.sh`
-and `SITE_URL` `https://opensend.sh` in `server` `prod`, and `VITE_PUBLIC_APP_URL`
-`https://app.opensend.sh` in `web` `prod`. The API's values reach its Worker with its next build,
-whose deploy script sends them (`secrets:push`) before it deploys, and that order matters while
-the API's build does not deploy. The Worker `opensend-api` still runs the code it was given at
-07:22 UTC on 2026-12-07: every later build sent the values and stopped before a new version
-(`wrangler versions list` lists changes of values only), and the token in envless cannot read a
-build's log. That code trusts `APP_URL` alone, so with the new value it refuses the site. When
-the value was sent early on 2026-12-12, for a few minutes, the site's sign-in, contact form and
-status light failed, and it was set back. So until the API's build deploys again, any push gives
-the site that failure, and the site and the app built from this change wait for the API. Google
-and GitHub sign-in need no change: their callbacks are on the API's host.
+**Where the cut-over stands.** It is done. On 2026-12-12 the owner made the Workers Builds
+project `opensend-dashboard` (deploy command `cd apps/dashboard && bun run deploy`),
+`app.opensend.sh` was attached to it through the API, and envless got the values: `APP_URL`
+`https://app.opensend.sh` and `SITE_URL` `https://opensend.sh` in `server` `prod`, and
+`VITE_PUBLIC_APP_URL` `https://app.opensend.sh` in `web` `prod`. Until that day's push the Worker
+`opensend-api` ran the code it was given at 07:22 UTC on 2026-12-07, because every later build
+stopped at its start (What ships it), and that code trusted `APP_URL` alone: when the new value
+was sent early on 2026-12-12, the site's sign-in, contact form and status light failed for a few
+minutes, and it was set back. The push of `1d6c61045` at 14:26 UTC deployed all three Workers:
+the API at 14:27:41 (it answers 1.3.0, with both values), the app at 14:28:13 and the site at
+14:28:53. Asked of the live hosts right after: the API takes both origins, the site sends
+`/dashboard/emails?x=1` and `/auth` to the same address on the app with a 302 and `/status` to
+the status page, and the app answers `/emails` itself, sends `/dashboard/emails?x=1` to
+`/emails?x=1` with a 301 and `/pricing` to the site. An address only the app ever had, such as
+`opensend.sh/emails`, gets the site's empty shell with a 404, and its script sends a browser on to
+the app. Google and GitHub sign-in need no change: their callbacks are on the API's host.
 
 **The app's values.** Since 2026-12-12 the app's dev server and build read the envless project
 `dashboard`, and nothing of `web` (Where the values come from). Its `prod` environment holds
@@ -6758,8 +6763,9 @@ naming `app.`; the app in 282 files, 6.9 MB). Both Workers were asked for thirty
 stand-in for their files, and the app ran in a headless browser against an API in memory:
 signed out to sign-in with `next`, signed in to the first screen, an old `/dashboard` address
 with its query, `next` followed and one on another host refused, the sidebar, the logo and a
-site address handed over, with no error on the page. Not on Cloudflare: that waits for the API
-(Where the cut-over stands).
+site address handed over, with no error on the page. On Cloudflare, after the push of
+2026-12-12: the addresses listed under Where the cut-over stands, asked of the live hosts, not in a
+browser.
 
 ### The status page
 

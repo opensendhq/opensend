@@ -1,6 +1,10 @@
 import { DashboardSettingsBillingEmail } from '@/components/dashboard/dashboard-settings-billing-email'
 import { DASHBOARD_SETTINGS_TAB_IDS, dashboardSettingsPath } from '@/constants/dashboard'
-import { DASHBOARD_LOADING_TITLE, DASHBOARD_SOON } from '@/constants/dashboard-live'
+import {
+  DASHBOARD_LIVE_MS,
+  DASHBOARD_LOADING_TITLE,
+  DASHBOARD_SOON,
+} from '@/constants/dashboard-live'
 import {
   DASHBOARD_SETTINGS_INTERVAL_ITEMS,
   DASHBOARD_SETTINGS_INTERVAL_LABEL,
@@ -43,8 +47,12 @@ export function DashboardSettingsBilling() {
   const settingsInvoiceColumns = useMemo(() => DASHBOARD_SETTINGS_INVOICE_COLUMNS(), [])
   const api = useDashboard()
   const workspace = useDashboardWorkspace()
-  const plans = useQuery(api.billing.plans.queryOptions({}))
-  const invoices = useQuery(api.billing.invoices.queryOptions({}))
+  const plans = useQuery(
+    api.billing.plans.queryOptions({}, { refetchInterval: DASHBOARD_LIVE_MS.SLOW }),
+  )
+  const invoices = useQuery(
+    api.billing.invoices.queryOptions({}, { refetchInterval: DASHBOARD_LIVE_MS.SLOW }),
+  )
   const leave = (answer: DashboardApiCheckout) => window.location.assign(answer.url)
   const checkout = useMutation(
     api.billing.checkout.mutationOptions({

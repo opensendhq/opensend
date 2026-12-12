@@ -242,10 +242,9 @@ tree:
   empty shell). The site is on the apex of the domain and the API on `api.`.
 - A third for the product, `opensend-dashboard` (`apps/dashboard/wrangler.jsonc`): the dashboard
   alone, at the root of `app.opensend.sh`, built by a Workers Builds project of its own since
-  2026-12-12. The API's Worker still runs the code of 2026-12-07, whose builds have stopped
-  before deploying since, and each push sends it the new `APP_URL`, with which that code refuses
-  the site. So the site and the app of the move to the root wait until the API's build deploys
-  again (`docs/dashboard.md`, Two apps, Where the cut-over stands).
+  2026-12-12. That day's push of `1d6c61045` (14:26 UTC) deployed all three: the API for the first
+  time since 2026-12-07, once the zod `alias` let it start, and the site and the app of the move
+  to the root with it (`docs/dashboard.md`, Two apps, Where the cut-over stands).
 - Two more, the admin (`docs/admin.md`): `opensend-admin`, the panel (`apps/admin/wrangler.jsonc`),
   and `opensend-api-admin`, its API (`apps/api/wrangler.admin.jsonc`, `bun run deploy:admin`),
   both behind Cloudflare Access on `adm.` and `api-adm.`. Admin code and product code never share a
@@ -330,7 +329,7 @@ read (`VITE_PUBLIC_BACKEND_URL`, `SITE_URL`, `VITE_PUBLIC_STATUS_URL` and the ap
 app a project of its own on 2026-12-12, so that the site and the app never share a value. Each
 has two environments: `local` and `prod`. `APP_URL` is in `server` and in `web`: in `web` it is
 the site's address, and in `server` the app's (`https://app.opensend.sh` in `prod` since
-2026-12-12, which reaches the Worker with the API's next build, `docs/dashboard.md`, Two apps). The owner made the product and its first projects on 2026-12-05, and the
+2026-12-12, on the Worker since that day's deploy, `docs/dashboard.md`, Two apps). The owner made the product and its first projects on 2026-12-05, and the
 values were copied there from the old product `resendless/server`, which is no longer read.
 There is no pull step and no file to pull into: no `.env`, no `.dev.vars`, and no default in a
 script. The commands read envless each time they start
@@ -629,8 +628,8 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   search and filters, and a form keeps what was typed. A poll that fails keeps what is shown. In
   the admin every read asks again every 15 seconds, and a workspace's billing every 60
   (`adminQueryClient`, `docs/admin.md`, Adding a page). In the dashboard each screen polls at its
-  pace in `DASHBOARD_LIVE_MS`, and templates, billing and the account are not polled yet
-  (`docs/dashboard.md`). The owner made it a rule on 2026-12-12 ("gets does polling ... this is a
+  pace in `DASHBOARD_LIVE_MS`, templates, billing and the account included, and only a template
+  open in the editor is left alone, so a poll never replaces a draft (`docs/dashboard.md`). The owner made it a rule on 2026-12-12 ("gets does polling ... this is a
   rule that must be like that").
 - A toolbar starts with its search and ends with its filters. The `SearchField` comes first and
   takes `SEARCH_TOOLBAR_CLASS`, which pushes every other control to the end. The owner made it a

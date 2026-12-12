@@ -43,6 +43,7 @@ import { useDashboardExport } from '@/hooks/use-dashboard-export'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import { CheckCircle, Copy, Trash } from '@phosphor-icons/react'
 import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
+import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
 import { SearchField } from '@repo/ui/components/search-field'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
 import { templateFromChoice } from '@/lib/dashboard-starters'
@@ -76,7 +77,7 @@ export function DashboardTemplates() {
         status: dashboardFilterOf(status, valuesOf(DASHBOARD_TEMPLATE_STATUSES)),
         ...paging.window,
       },
-      { placeholderData: keepPreviousData },
+      { placeholderData: keepPreviousData, refetchInterval: DASHBOARD_LIVE_MS.SLOW },
     ),
   )
   const exporter = useDashboardExport(DASHBOARD_SCREENS.TEMPLATES, (window) =>
