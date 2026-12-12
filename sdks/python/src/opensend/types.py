@@ -469,14 +469,16 @@ class BroadcastsCreateInputDesignFonts(TypedDict):
     as `Helvetica, Arial, sans-serif`. Pick fonts every device has.
     """
     url: str
-    """The full `https` address of the font file, on your own domain or a CDN. It cannot
-    be a variable.
+    """The full `https` address of the font file: one this service serves, from an
+    upload or one of the fonts it hosts, or one on your own domain or a CDN, which is
+    copied here before mail links it. It cannot be a variable.
     """
     format: Literal["woff2", "woff", "truetype", "opentype"]
     """The format of the file: `woff2`, `woff`, `truetype` or `opentype`."""
     weight: NotRequired[float | str]
-    """The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or
-    `bold`. Without it, 400.
+    """The weight this file holds: a number from 100 to 900 in hundreds, `normal` or
+    `bold`, or for a variable font the lightest and the heaviest it draws, such as
+    `100 900`. Without it, 400.
     """
     style: NotRequired[Literal["normal", "italic"]]
     """The style this file holds: `normal` or `italic`. Without it, `normal`."""
@@ -4669,8 +4671,8 @@ class ImagesAddInput(TypedDict):
     """What images.add takes."""
 
     url: str
-    """The public `https://` address of the image: a PNG, JPEG, GIF or WebP file of 5 MB
-    at most.
+    """The public `https://` address of the file: a PNG, JPEG, GIF or WebP image, or a
+    WOFF2, WOFF, TrueType or OpenType font, of 5 MB at most.
     """
 
 
@@ -4679,14 +4681,19 @@ class ImagesAddOutput(TypedDict):
 
     object: Literal["image"]
     id: str
-    """The id of the image."""
+    """The id of the image or font."""
+    kind: Literal["image", "font"]
+    """What the file is: `image`, or `font` for a font an email loads. Once the file is
+    copied it is what the file turned out to be; until then it comes from where the
+    address was found, or from the end of the address.
+    """
     url: str | None
-    """The address the image is served at. Emails link it in place of `source` when the
-    image was copied, and it is the address to write in an email when the image was
-    uploaded. `null` until the image is `ready`.
+    """The address the file is served at. Emails link it in place of `source` when the
+    file was copied, and it is the address to write in an email when it was uploaded.
+    `null` until the file is `ready`.
     """
     source: str
-    """Where the image came from: the address it was copied from, as it is written in
+    """Where the file came from: the address it was copied from, as it is written in
     your emails, or the name of the file that was uploaded.
     """
     origin: Literal["address", "upload"]
@@ -4697,16 +4704,17 @@ class ImagesAddOutput(TypedDict):
     """`pending` while it waits to be copied, `ready` once it is served, `failed` when
     it could not be copied. An uploaded image is `ready` at once.
     """
-    type: Literal["image/png", "image/jpeg", "image/gif", "image/webp"] | None
-    """The media type of the image: `image/png`, `image/jpeg`, `image/gif` or
-    `image/webp`. `null` until it is `ready`.
+    type: Literal["image/png", "image/jpeg", "image/gif", "image/webp", "font/woff2", "font/woff", "font/ttf", "font/otf"] | None
+    """The media type of the file: `image/png`, `image/jpeg`, `image/gif` or
+    `image/webp` for an image, `font/woff2`, `font/woff`, `font/ttf` or `font/otf`
+    for a font. `null` until it is `ready`.
     """
     size: int | None
-    """The size of the image in bytes, or `null` until it is `ready`."""
+    """The size of the file in bytes, or `null` until it is `ready`."""
     reason: str | None
     """Why the last try to copy it did not work, in words, or `null`."""
     createdAt: str
-    """When the image was first seen."""
+    """When the file was first seen."""
     updatedAt: str
     """When it was last copied or tried."""
 
@@ -4715,12 +4723,13 @@ class ImagesUploadInput(TypedDict):
     """What images.upload takes."""
 
     name: str
-    """The name of the file, such as `logo.png`. The image is listed and found by it.
-    What kind of image it is, is read from the file itself, never from the name.
+    """The name of the file, such as `logo.png` or `brand.woff2`. The file is listed and
+    found by it. What kind of file it is, is read from the file itself, never from
+    the name.
     """
     content: str
     """The file itself, encoded as Base64 with no `data:` prefix: a PNG, JPEG, GIF or
-    WebP image of 5 MB at most.
+    WebP image, or a WOFF2, WOFF, TrueType or OpenType font, of 5 MB at most.
     """
 
 
@@ -4747,7 +4756,9 @@ class ImagesListInput(TypedDict, total=False):
     Give this or `after`, not both.
     """
     status: Literal["pending", "ready", "failed"]
-    """Only images in this state: `pending`, `ready` or `failed`."""
+    """Only files in this state: `pending`, `ready` or `failed`."""
+    kind: Literal["image", "font"]
+    """Only images, with `image`, or only fonts, with `font`."""
 
 
 class ImagesListOutput(TypedDict):
@@ -5709,8 +5720,9 @@ class WorkspaceGetOutput(TypedDict):
     Empty for none.
     """
     hostImages: bool
-    """Whether a copy is kept of every image of your templates and broadcasts, and
-    outgoing mail links the copy. It only happens while the `images` service is `ok`.
+    """Always `true`: a copy is kept of every image and font of your templates and
+    broadcasts, and outgoing mail links only the copy. Copies are made while the
+    `images` service is `ok`.
     """
     createdAt: str
     """When the workspace was made."""
@@ -5759,10 +5771,9 @@ class WorkspaceUpdateInput(TypedDict, total=False):
     every email, broadcast and automation step of the workspace. Empty to have none.
     """
     hostImages: bool
-    """`true` to keep a copy of every image of your templates and broadcasts and link
-    the copy in outgoing mail, `false` to link each image where it is. Turning it off
-    is not recommended: an image that moves or goes away on its own site then stops
-    loading in mail that was already sent.
+    """Kept so that programs written before 2026-12-12 still work, and it changes
+    nothing: every image and font of your templates and broadcasts is copied, and
+    mail links only the copy.
     """
 
 

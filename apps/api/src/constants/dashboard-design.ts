@@ -601,6 +601,8 @@ export const DASHBOARD_DESIGN_FONT_WEIGHT_MAX: number = 900
 
 export const DASHBOARD_DESIGN_FONT_WEIGHT_STEP: number = 100
 
+export const DASHBOARD_DESIGN_FONT_WEIGHT_RANGE: RegExp = /^(\d{3}) (\d{3})$/
+
 export const DASHBOARD_DESIGN_FONTS_MAX: number = 4
 
 export const DASHBOARD_DESIGN_FONT_NAME: RegExp = /^[A-Za-z0-9][A-Za-z0-9 _-]{0,63}$/
@@ -888,9 +890,9 @@ export const DASHBOARD_DESIGN_FONT_FIELD_NOTES: Record<keyof DashboardDesignFont
     'The name of the font, such as `Inter`. A block or the page uses the font by naming it in `fontFamily`.',
   fallback:
     'The fonts to use where this one does not load, the one you want most first, such as `Helvetica, Arial, sans-serif`. Pick fonts every device has.',
-  url: 'The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable.',
+  url: 'The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable.',
   format: 'The format of the file: `woff2`, `woff`, `truetype` or `opentype`.',
-  weight: `The weight this file holds: a number from ${DASHBOARD_DESIGN_FONT_WEIGHT_MIN} to ${DASHBOARD_DESIGN_FONT_WEIGHT_MAX} in hundreds, or \`normal\` or \`bold\`. Without it, ${DASHBOARD_DESIGN_FONT_WEIGHT_NUMBERS.normal}.`,
+  weight: `The weight this file holds: a number from ${DASHBOARD_DESIGN_FONT_WEIGHT_MIN} to ${DASHBOARD_DESIGN_FONT_WEIGHT_MAX} in hundreds, \`normal\` or \`bold\`, or for a variable font the lightest and the heaviest it draws, such as \`100 900\`. Without it, ${DASHBOARD_DESIGN_FONT_WEIGHT_NUMBERS.normal}.`,
   style: 'The style this file holds: `normal` or `italic`. Without it, `normal`.',
 }
 
@@ -903,7 +905,7 @@ export const DASHBOARD_DESIGN_FONT_FALLBACK_MESSAGE: string =
 export const DASHBOARD_DESIGN_FONT_VARIABLE_MESSAGE: string =
   'The address of a font cannot be a variable. Give the full https address of the font file.'
 
-export const DASHBOARD_DESIGN_FONT_WEIGHT_MESSAGE: string = `A font weight is a number from ${DASHBOARD_DESIGN_FONT_WEIGHT_MIN} to ${DASHBOARD_DESIGN_FONT_WEIGHT_MAX} in hundreds, or normal or bold.`
+export const DASHBOARD_DESIGN_FONT_WEIGHT_MESSAGE: string = `A font weight is a number from ${DASHBOARD_DESIGN_FONT_WEIGHT_MIN} to ${DASHBOARD_DESIGN_FONT_WEIGHT_MAX} in hundreds, normal or bold, or for a variable font two of those numbers, the lighter first, such as 100 900.`
 
 export const dashboardDesignFontUrlMessage = (value: string): string =>
   `${value} is not a full web address. A font is loaded from one, such as https://cdn.example.com/fonts/inter.woff2.`
@@ -913,7 +915,7 @@ export const dashboardDesignFontSchemeMessage = (scheme: string): string =>
 
 export const dashboardDesignFontTwiceMessage = (
   family: string,
-  weight: number,
+  weight: string,
   style: string,
 ): string =>
   `${family} is listed twice with the weight ${weight} and the style ${style}. List a family once for each weight and style.`

@@ -51,7 +51,6 @@ export const imageHostingOf = (
         service.id === DASHBOARD_SERVICE_IDS.IMAGES &&
         service.state === DASHBOARD_SERVICE_STATES.OK,
     ) === true,
-  on: workspace?.hostImages !== false,
 })
 
 const placeOf = (source: string): URL | null => {

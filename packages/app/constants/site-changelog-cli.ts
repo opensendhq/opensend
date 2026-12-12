@@ -17,6 +17,13 @@ export const SITE_CHANGELOG_CLI: SiteChangelogRelease[] = [
       {
         kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.cliImagesKindLead'](),
+        line: () => m['site.changelog.notes.cliImagesKindLine'](),
+        to: docs('templates'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
         lead: () => m['site.changelog.notes.cliWorkspaceImageLead'](),
         line: () => m['site.changelog.notes.cliWorkspaceImageLine'](),
         to: docs('commands'),

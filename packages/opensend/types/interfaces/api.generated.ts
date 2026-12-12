@@ -312,20 +312,6 @@ type ApiKeysEnrollOutput = {
   /** When the key was made. */
   createdAt: string
 }
-type BroadcastsCreateInputDesignFonts = {
-  /** The name of the font, such as `Inter`. A block or the page uses the font by naming it in `fontFamily`. */
-  family: string
-  /** The fonts to use where this one does not load, the one you want most first, such as `Helvetica, Arial, sans-serif`. Pick fonts every device has. */
-  fallback: string
-  /** The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable. */
-  url: string
-  /** The format of the file: `woff2`, `woff`, `truetype` or `opentype`. */
-  format: 'woff2' | 'woff' | 'truetype' | 'opentype'
-  /** The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400. */
-  weight?: number | string
-  /** The style this file holds: `normal` or `italic`. Without it, `normal`. */
-  style?: 'normal' | 'italic'
-}
 type TopicsCreateOutput = {
   object: 'topic'
   /** The id of the topic. */
@@ -367,6 +353,20 @@ type MembersInviteOutput = {
   invitationUrl: string | null
   /** When the member was added. */
   createdAt: string
+}
+type BroadcastsCreateInputDesignFonts = {
+  /** The name of the font, such as `Inter`. A block or the page uses the font by naming it in `fontFamily`. */
+  family: string
+  /** The fonts to use where this one does not load, the one you want most first, such as `Helvetica, Arial, sans-serif`. Pick fonts every device has. */
+  fallback: string
+  /** The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable. */
+  url: string
+  /** The format of the file: `woff2`, `woff`, `truetype` or `opentype`. */
+  format: 'woff2' | 'woff' | 'truetype' | 'opentype'
+  /** The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400. */
+  weight?: number | string
+  /** The style this file holds: `normal` or `italic`. Without it, `normal`. */
+  style?: 'normal' | 'italic'
 }
 type InboundListOutputDataFiles = {
   /** The id of the file. */
@@ -425,29 +425,6 @@ type WebhooksListOutputData = {
   lastStatus: number | null
   /** When the webhook was added. */
   createdAt: string
-}
-type ImagesAddOutput = {
-  object: 'image'
-  /** The id of the image. */
-  id: string
-  /** The address the image is served at. Emails link it in place of `source` when the image was copied, and it is the address to write in an email when the image was uploaded. `null` until the image is `ready`. */
-  url: string | null
-  /** Where the image came from: the address it was copied from, as it is written in your emails, or the name of the file that was uploaded. */
-  source: string
-  /** How the image got here: `address` when it was copied from an address, `upload` when it was sent as a file. */
-  origin: 'address' | 'upload'
-  /** `pending` while it waits to be copied, `ready` once it is served, `failed` when it could not be copied. An uploaded image is `ready` at once. */
-  status: 'pending' | 'ready' | 'failed'
-  /** The media type of the image: `image/png`, `image/jpeg`, `image/gif` or `image/webp`. `null` until it is `ready`. */
-  type: 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp' | null
-  /** The size of the image in bytes, or `null` until it is `ready`. */
-  size: number | null
-  /** Why the last try to copy it did not work, in words, or `null`. */
-  reason: string | null
-  /** When the image was first seen. */
-  createdAt: string
-  /** When it was last copied or tried. */
-  updatedAt: string
 }
 type LogsListOutputData = {
   object: 'log'
@@ -547,6 +524,31 @@ type InboundAttachmentsOutputData = {
   inlineUrl: string | null
   /** When `downloadUrl` and `inlineUrl` stop working. `null` when there is no link. */
   expiresAt: string | null
+}
+type ImagesAddOutput = {
+  object: 'image'
+  /** The id of the image or font. */
+  id: string
+  /** What the file is: `image`, or `font` for a font an email loads. Once the file is copied it is what the file turned out to be; until then it comes from where the address was found, or from the end of the address. */
+  kind: 'image' | 'font'
+  /** The address the file is served at. Emails link it in place of `source` when the file was copied, and it is the address to write in an email when it was uploaded. `null` until the file is `ready`. */
+  url: string | null
+  /** Where the file came from: the address it was copied from, as it is written in your emails, or the name of the file that was uploaded. */
+  source: string
+  /** How the image got here: `address` when it was copied from an address, `upload` when it was sent as a file. */
+  origin: 'address' | 'upload'
+  /** `pending` while it waits to be copied, `ready` once it is served, `failed` when it could not be copied. An uploaded image is `ready` at once. */
+  status: 'pending' | 'ready' | 'failed'
+  /** The media type of the file: `image/png`, `image/jpeg`, `image/gif` or `image/webp` for an image, `font/woff2`, `font/woff`, `font/ttf` or `font/otf` for a font. `null` until it is `ready`. */
+  type: 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp' | 'font/woff2' | 'font/woff' | 'font/ttf' | 'font/otf' | null
+  /** The size of the file in bytes, or `null` until it is `ready`. */
+  size: number | null
+  /** Why the last try to copy it did not work, in words, or `null`. */
+  reason: string | null
+  /** When the file was first seen. */
+  createdAt: string
+  /** When it was last copied or tried. */
+  updatedAt: string
 }
 type AutomationsCreateInputTriggerConditionsConditions = {
   /** What is tested: `data` (a value in what started the run), `waited` (a value in an event a wait step received), `contact` (a field or a property of the contact), `email` (what happened to an email this run sent), `event` (whether the person sent an event), `audience` (whether they are in an audience), `subscribed` (whether the contact is subscribed) or `group` (several tests as one). */
@@ -2788,31 +2790,31 @@ export interface OpenSendInputs {
   }
   images: {
     /**
-     * Add image. Copies the image at an address and answers with where the copy is served. Emails then link the copy in place of that address. The same address twice answers with the copy that is there, and an image that failed is tried again. A copy counts toward the storage of the plan: when that is full, no copy is made, the image fails with that reason and emails link it where it is.
+     * Add image or font. Copies the image or the font file at an address and answers with where the copy is served. Emails then link the copy in place of that address. The same address twice answers with the copy that is there, and a file that failed is tried again. A copy counts toward the storage of the plan: when that is full, no copy is made, the file fails with that reason, and emails leave it out until it is copied.
      *
      * Calls `POST /v1/images`.
      * @see https://opensend.sh/docs/sdk/images/add
      * @see https://opensend.sh/docs/api/images/add
      */
     add: {
-      /** The public `https://` address of the image: a PNG, JPEG, GIF or WebP file of 5 MB at most. */
+      /** The public `https://` address of the file: a PNG, JPEG, GIF or WebP image, or a WOFF2, WOFF, TrueType or OpenType font, of 5 MB at most. */
       url: string
     }
     /**
-     * Upload image. Stores an image file and answers with the address it is served at, which is the address to write in an email. It takes a PNG, JPEG, GIF or WebP file of 5 MB at most, sent as Base64, and reads the kind from the file itself. The same file twice answers with the image that is there. It counts toward the storage of the plan, and is refused with `storage_full` when the file does not fit.
+     * Upload image or font. Stores an image or a font file and answers with the address it is served at, which is the address to write in an email: the `src` of an image, or the `url` of a font in a design. It takes a PNG, JPEG, GIF or WebP image, or a WOFF2, WOFF, TrueType or OpenType font, of 5 MB at most, sent as Base64, and reads the kind from the file itself. The same file twice answers with the one that is there. It counts toward the storage of the plan, and is refused with `storage_full` when the file does not fit.
      *
      * Calls `POST /v1/images/upload`.
      * @see https://opensend.sh/docs/sdk/images/upload
      * @see https://opensend.sh/docs/api/images/upload
      */
     upload: {
-      /** The name of the file, such as `logo.png`. The image is listed and found by it. What kind of image it is, is read from the file itself, never from the name. */
+      /** The name of the file, such as `logo.png` or `brand.woff2`. The file is listed and found by it. What kind of file it is, is read from the file itself, never from the name. */
       name: string
-      /** The file itself, encoded as Base64 with no `data:` prefix: a PNG, JPEG, GIF or WebP image of 5 MB at most. */
+      /** The file itself, encoded as Base64 with no `data:` prefix: a PNG, JPEG, GIF or WebP image, or a WOFF2, WOFF, TrueType or OpenType font, of 5 MB at most. */
       content: string
     }
     /**
-     * List images. The images of the workspace, copied from an address or uploaded, newest first, by status and search.
+     * List images and fonts. The images and fonts of the workspace, copied from an address or uploaded, newest first, by kind, status and search.
      *
      * Calls `GET /v1/images`.
      * @see https://opensend.sh/docs/sdk/images/list
@@ -2829,11 +2831,13 @@ export interface OpenSendInputs {
       after?: string
       /** The id of the first item you have. The answer ends with the item just before it. Give this or `after`, not both. */
       before?: string
-      /** Only images in this state: `pending`, `ready` or `failed`. */
+      /** Only files in this state: `pending`, `ready` or `failed`. */
       status?: 'pending' | 'ready' | 'failed'
+      /** Only images, with `image`, or only fonts, with `font`. */
+      kind?: 'image' | 'font'
     }
     /**
-     * Retrieve image. One image: where it came from, whether it is ready and where it is served.
+     * Retrieve image or font. One image or font: where it came from, whether it is ready and where it is served.
      *
      * Calls `GET /v1/images/{id}`.
      * @see https://opensend.sh/docs/sdk/images/get
@@ -2844,7 +2848,7 @@ export interface OpenSendInputs {
       id: string
     }
     /**
-     * Delete image. Deletes the stored file, frees the storage it took and forgets the image. Emails that were already sent stop showing it, because they link that file. A copied image that a template or a broadcast still uses is copied again the next time that one is saved. An uploaded image has no address to copy it from: it comes back, at the same address, when the same file is uploaded again.
+     * Delete image or font. Deletes the stored file, frees the storage it took and forgets it. Emails that were already sent stop showing it, because they link that file. A copied file that a template or a broadcast still uses is copied again the next time that one is saved. An uploaded file has no address to copy it from: it comes back, at the same address, when the same file is uploaded again.
      *
      * Calls `DELETE /v1/images/{id}`.
      * @see https://opensend.sh/docs/sdk/images/remove
@@ -3336,7 +3340,7 @@ export interface OpenSendInputs {
       billingEmail?: string
       /** The address replies go to when a message names none and its template has none: every email, broadcast and automation step of the workspace. Empty to have none. */
       replyTo?: '' | string
-      /** `true` to keep a copy of every image of your templates and broadcasts and link the copy in outgoing mail, `false` to link each image where it is. Turning it off is not recommended: an image that moves or goes away on its own site then stops loading in mail that was already sent. */
+      /** Kept so that programs written before 2026-12-12 still work, and it changes nothing: every image and font of your templates and broadcasts is copied, and mail links only the copy. */
       hostImages?: boolean
     }
   }
@@ -5592,11 +5596,11 @@ export interface OpenSendOutputs {
     cancel: OpenSendOutputs['imports']['create']
   }
   images: {
-    /** Add image. Copies the image at an address and answers with where the copy is served. Emails then link the copy in place of that address. The same address twice answers with the copy that is there, and an image that failed is tried again. A copy counts toward the storage of the plan: when that is full, no copy is made, the image fails with that reason and emails link it where it is. */
+    /** Add image or font. Copies the image or the font file at an address and answers with where the copy is served. Emails then link the copy in place of that address. The same address twice answers with the copy that is there, and a file that failed is tried again. A copy counts toward the storage of the plan: when that is full, no copy is made, the file fails with that reason, and emails leave it out until it is copied. */
     add: ImagesAddOutput
-    /** Upload image. Stores an image file and answers with the address it is served at, which is the address to write in an email. It takes a PNG, JPEG, GIF or WebP file of 5 MB at most, sent as Base64, and reads the kind from the file itself. The same file twice answers with the image that is there. It counts toward the storage of the plan, and is refused with `storage_full` when the file does not fit. */
+    /** Upload image or font. Stores an image or a font file and answers with the address it is served at, which is the address to write in an email: the `src` of an image, or the `url` of a font in a design. It takes a PNG, JPEG, GIF or WebP image, or a WOFF2, WOFF, TrueType or OpenType font, of 5 MB at most, sent as Base64, and reads the kind from the file itself. The same file twice answers with the one that is there. It counts toward the storage of the plan, and is refused with `storage_full` when the file does not fit. */
     upload: ImagesAddOutput
-    /** List images. The images of the workspace, copied from an address or uploaded, newest first, by status and search. */
+    /** List images and fonts. The images and fonts of the workspace, copied from an address or uploaded, newest first, by kind, status and search. */
     list: {
       object: 'list'
       /** The items on this page. */
@@ -5606,9 +5610,9 @@ export interface OpenSendOutputs {
       /** Whether more items follow this page. */
       hasMore: boolean
     }
-    /** Retrieve image. One image: where it came from, whether it is ready and where it is served. */
+    /** Retrieve image or font. One image or font: where it came from, whether it is ready and where it is served. */
     get: ImagesAddOutput
-    /** Delete image. Deletes the stored file, frees the storage it took and forgets the image. Emails that were already sent stop showing it, because they link that file. A copied image that a template or a broadcast still uses is copied again the next time that one is saved. An uploaded image has no address to copy it from: it comes back, at the same address, when the same file is uploaded again. */
+    /** Delete image or font. Deletes the stored file, frees the storage it took and forgets it. Emails that were already sent stop showing it, because they link that file. A copied file that a template or a broadcast still uses is copied again the next time that one is saved. An uploaded file has no address to copy it from: it comes back, at the same address, when the same file is uploaded again. */
     remove: BroadcastsRemoveOutput
   }
   billing: {
@@ -5910,7 +5914,7 @@ export interface OpenSendOutputs {
       billingEmail: string
       /** The address replies go to when a message names none and its template has none. Empty for none. */
       replyTo: string
-      /** Whether a copy is kept of every image of your templates and broadcasts, and outgoing mail links the copy. It only happens while the `images` service is `ok`. */
+      /** Always `true`: a copy is kept of every image and font of your templates and broadcasts, and outgoing mail links only the copy. Copies are made while the `images` service is `ok`. */
       hostImages: boolean
       /** When the workspace was made. */
       createdAt: string

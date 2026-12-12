@@ -3,6 +3,8 @@ import { join, resolve, sep } from 'node:path'
 import {
   SERVER_CACHE_ASSETS,
   SERVER_CACHE_PAGE,
+  SERVER_SHARED_FOLDERS,
+  SERVER_SHARED_HEADERS,
   SERVER_SITE_FALLBACK,
   SERVER_SITE_INDEX,
   SERVER_SITE_METHODS,
@@ -47,7 +49,10 @@ export const siteHandler = (folder: string | null): ((request: Request) => Respo
     const inside = target.startsWith(`${root}${sep}`)
     if (inside && isFile(target)) {
       const cached = path.startsWith(SERVER_PATHS.ASSETS) ? SERVER_CACHE_ASSETS : SERVER_CACHE_PAGE
-      return new Response(Bun.file(target), { headers: { 'Cache-Control': cached } })
+      const shared = SERVER_SHARED_FOLDERS.some((folder) => path.startsWith(folder))
+      return new Response(Bun.file(target), {
+        headers: { 'Cache-Control': cached, ...(shared ? SERVER_SHARED_HEADERS : {}) },
+      })
     }
     if (path.startsWith(SERVER_PATHS.ASSETS)) return new Response(null, { status: 404 })
     const page = inside || target === root ? join(target, SERVER_SITE_INDEX) : null

@@ -42,6 +42,7 @@ import type {
   DashboardImagesDialogProps,
 } from '@/types/interfaces/dashboard-images'
 import {
+  DASHBOARD_HOSTED_KINDS,
   DASHBOARD_IMAGE_ORIGINS,
   DASHBOARD_IMAGE_STATUSES,
 } from '@repo/api/constants/dashboard-images'
@@ -72,7 +73,7 @@ export function DashboardImagesDialog({ open, onOpenChange, onPick }: DashboardI
   const [removing, setRemoving] = useState<DashboardImageItem | null>(null)
   const list = useQuery(
     api.images.list.queryOptions(
-      { q: rows.search, ...rows.window },
+      { q: rows.search, kind: DASHBOARD_HOSTED_KINDS.IMAGE, ...rows.window },
       {
         enabled: open,
         placeholderData: keepPreviousData,

@@ -362,7 +362,7 @@ export const workspaceView = z.object({
   hostImages: z
     .boolean()
     .describe(
-      'Whether a copy is kept of every image of your templates and broadcasts, and outgoing mail links the copy. It only happens while the `images` service is `ok`.',
+      'Always `true`: a copy is kept of every image and font of your templates and broadcasts, and outgoing mail links only the copy. Copies are made while the `images` service is `ok`.',
     ),
   createdAt: dashboardTime.describe('When the workspace was made.'),
 })

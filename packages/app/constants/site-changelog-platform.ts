@@ -28,7 +28,10 @@ import {
 } from '@/constants/site-changelog-sets'
 import { DASHBOARD_CONTACT_AUDIENCES_MAX } from '@repo/api/constants/dashboard-people'
 import { DASHBOARD_WEBHOOK_BACKOFF_MS } from '@repo/api/constants/dashboard-webhooks'
-import { DASHBOARD_IMAGE_MAX_MEGABYTES } from '@repo/api/constants/dashboard-images'
+import {
+  DASHBOARD_HOSTED_FONTS,
+  DASHBOARD_IMAGE_MAX_MEGABYTES,
+} from '@repo/api/constants/dashboard-images'
 import {
   DASHBOARD_INBOUND_DOWNLOAD_MINUTES,
   DASHBOARD_INBOUND_FILE_MAX_MEGABYTES,
@@ -128,6 +131,30 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
             files: DASHBOARD_ASK_FILES_MAX,
           }),
         to: docs('broadcasts'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.TEMPLATES,
+        lead: () => m['site.changelog.notes.hostedFontsLead'](),
+        line: () =>
+          m['site.changelog.notes.hostedFontsLine']({
+            families: DASHBOARD_HOSTED_FONTS.map((font) => font.family).join(', '),
+          }),
+        to: docs('templates'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.TEMPLATES,
+        lead: () => m['site.changelog.notes.copiedFilesLead'](),
+        line: () => m['site.changelog.notes.copiedFilesLine'](),
+        to: docs('templates'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.SITE,
+        lead: () => m['site.changelog.notes.ownFilesLead'](),
+        line: () => m['site.changelog.notes.ownFilesLine'](),
+        to: APP_PATHS.PRIVACY,
       },
       {
         kind: SITE_CHANGELOG_KINDS.IMPROVED,

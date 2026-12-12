@@ -12,6 +12,7 @@ import {
   DASHBOARD_IMAGES_PER_SAVE,
 } from '#api/constants/dashboard-images'
 import {
+  FAKE_FONT_WOFF2,
   FAKE_IMAGE_GIF,
   FAKE_IMAGE_JPEG_BYTES,
   FAKE_IMAGE_PNG,
@@ -21,6 +22,7 @@ import { fillPath } from '#api/constants/paths'
 import { advanceAutomations } from '#api/lib/dashboard/automation-engine'
 import { bucketFiles, dashboardFilesFor, memoryFiles } from '#api/lib/dashboard/files'
 import { imageDownload } from '#api/lib/dashboard/image-download'
+import { sweepMarkedWorkspace } from '#api/lib/dashboard/image-discovery'
 import { copyDueImages, imageIdOf, uploadIdOf } from '#api/lib/dashboard/image-rows'
 import { planLimitsOf } from '#api/lib/dashboard/plan-usage'
 import { dashboardPorts } from '#api/lib/dashboard/ports'
@@ -762,7 +764,7 @@ describe.each(Object.keys(STORES))('uploading an image on the %s store', (kind) 
     expect((await world.call('GET', fillPath(API_PATHS.DASHBOARD_IMAGE, { id: photo.id }))).body).toEqual(photo)
   })
 
-  test('goes out in mail as it is written, with hosting on, with hosting off and from a local address', async () => {
+  test('goes out in mail as it is written, also when a program asks to switch hosting off, and from a local address', async () => {
     const world = sendingWorld(kind)
     const photo = (await world.call('POST', UPLOAD, { name: 'team-photo.png', content: FAKE_IMAGE_PNG })).body
     const logo = await world.copyOf(LOGO)
@@ -771,11 +773,11 @@ describe.each(Object.keys(STORES))('uploading an image on the %s store', (kind) 
     const sent = await world.call('POST', API_PATHS.DASHBOARD_EMAILS, { ...LETTER, html: written(LOGO) })
     expect(sent.status).toBe(200)
     expect(world.handed[0]!.email.html).toBe(written(logo))
-    expect((await world.call('PATCH', API_PATHS.DASHBOARD_WORKSPACE, { hostImages: false })).body.hostImages).toBe(false)
+    expect((await world.call('PATCH', API_PATHS.DASHBOARD_WORKSPACE, { hostImages: false })).body.hostImages).toBe(true)
     const later = await world.call('POST', UPLOAD, { name: 'banner.gif', content: FAKE_IMAGE_GIF })
-    expect(later.body).toMatchObject({ status: 'ready', origin: 'upload', type: 'image/gif' })
+    expect(later.body).toMatchObject({ status: 'ready', origin: 'upload', type: 'image/gif', kind: 'image' })
     await world.call('POST', API_PATHS.DASHBOARD_EMAILS, { ...LETTER, html: `<img src="${later.body.url}">${written(LOGO)}` })
-    expect(world.handed[1]!.email.html).toBe(`<img src="${later.body.url}">${written(LOGO)}`)
+    expect(world.handed[1]!.email.html).toBe(`<img src="${later.body.url}">${written(logo)}`)
     const local = sendingWorld(kind, { apiUrl: 'http://localhost:2222' })
     const there = (await local.call('POST', UPLOAD, { name: 'team-photo.png', content: FAKE_IMAGE_PNG })).body
     expect(there.url).toBe(`http://localhost:2222/v1/files/${there.id}.png`)
@@ -855,7 +857,7 @@ describe.each(Object.keys(STORES))('finding the images of what is saved on the %
     expect(world.images.calls).toEqual([])
   })
 
-  test('takes an image named in a background attribute or in the CSS of hand-written HTML, and leaves fonts, data and text alone', async () => {
+  test('takes an image named in a background attribute or in the CSS of hand-written HTML, and the font of an @font-face rule, and leaves data and text alone', async () => {
     const world = worldWith(kind)
     const picture = (name: string) => `https://cdn.example.com/${name}.png`
     const html = [
@@ -894,12 +896,16 @@ describe.each(Object.keys(STORES))('finding the images of what is saved on the %
         picture('phone'),
         picture('bullet'),
         picture('before'),
+        'https://cdn.example.com/brand.woff2',
       ].sort(),
     )
+    const font = (await world.rows()).find((row) => row.source === 'https://cdn.example.com/brand.woff2')
+    expect(font?.kind).toBe('font')
+    expect((await world.rows()).filter((row) => row.kind === 'image')).toHaveLength(9)
     expect(world.images.calls).toEqual([])
   })
 
-  test('takes the images in the custom code and the CSS of a design, and never its fonts', async () => {
+  test('takes the images and the fonts of a design: its custom code, its CSS and its list of fonts', async () => {
     const world = worldWith(kind)
     const picture = (name: string) => `https://cdn.example.com/${name}.png`
     const made = await world.call('POST', API_PATHS.DASHBOARD_TEMPLATES, {
@@ -938,8 +944,12 @@ describe.each(Object.keys(STORES))('finding the images of what is saved on the %
         picture('code-inline'),
         picture('code-img'),
         picture('code-style'),
+        'https://cdn.example.com/listed.woff2',
+        'https://cdn.example.com/other.woff2',
       ].sort(),
     )
+    const fonts = (await world.rows()).filter((row) => row.kind === 'font').map((row) => row.source)
+    expect(fonts.sort()).toEqual(['https://cdn.example.com/listed.woff2', 'https://cdn.example.com/other.woff2'])
     expect(world.images.calls).toEqual([])
   })
 
@@ -1060,7 +1070,7 @@ describe.each(Object.keys(STORES))('finding the images of what is saved on the %
     expect(await sourcesOf(world)).toEqual([picture('edited')])
   })
 
-  test('keeps no address while storage is not connected or the workspace has hosting off', async () => {
+  test('keeps no address while storage is not connected, and one whatever the old hosting switch says', async () => {
     const body = { name: 'Quiet', html: `<img src="${LOGO}">` }
     const unconnected = worldWith(kind, { files: null })
     expect((await unconnected.call('POST', API_PATHS.DASHBOARD_TEMPLATES, body)).status).toBe(200)
@@ -1072,27 +1082,24 @@ describe.each(Object.keys(STORES))('finding the images of what is saved on the %
     await world.store.adjust('workspaces', WS, WS, { at: START, set: { hostImages: false } })
     const made = await world.call('POST', API_PATHS.DASHBOARD_TEMPLATES, body)
     expect(made.status).toBe(200)
-    expect(await world.rows()).toEqual([])
-    await world.store.adjust('workspaces', WS, WS, { at: START, set: { hostImages: true } })
-    await world.call('PATCH', fillPath(API_PATHS.DASHBOARD_TEMPLATE, { id: made.body.id }), { name: 'Loud' })
     expect(await sourcesOf(world)).toEqual([LOGO])
   })
 
-  test('looks at every template and broadcast again when hosting is switched back on', async () => {
+  test('looks once more at every template and broadcast of a workspace that had hosting off', async () => {
     const world = worldWith(kind)
-    expect((await world.call('PATCH', API_PATHS.DASHBOARD_WORKSPACE, { hostImages: false })).body.hostImages).toBe(false)
     const template = await world.call('POST', API_PATHS.DASHBOARD_TEMPLATES, { name: 'Quiet', html: `<img src="${LOGO}">` })
     await world.call('POST', fillPath(API_PATHS.DASHBOARD_TEMPLATE_PUBLISH, { id: template.body.id }))
     await world.call('PATCH', fillPath(API_PATHS.DASHBOARD_TEMPLATE, { id: template.body.id }), { html: `<img src="${HERO}">` })
+    await forget(world)
     expect(await world.rows()).toEqual([])
-    await world.call('PATCH', API_PATHS.DASHBOARD_WORKSPACE, { name: 'Renamed' })
-    expect(await world.rows()).toEqual([])
-    const on = await world.call('PATCH', API_PATHS.DASHBOARD_WORKSPACE, { hostImages: true })
-    expect(on.body.hostImages).toBe(true)
+    expect(await sweepMarkedWorkspace(world.store, world.ports)).toBe(false)
+    await world.store.adjust('workspaces', WS, WS, { at: START, set: { imageSweep: 'due' } })
+    expect(await sweepMarkedWorkspace(world.store, world.ports)).toBe(true)
     expect((await sourcesOf(world)).sort()).toEqual([HERO, LOGO].sort())
     expect((await world.rows()).map((row) => row.status)).toEqual(['pending', 'pending'])
-    await world.call('PATCH', API_PATHS.DASHBOARD_WORKSPACE, { hostImages: true })
-    expect(await world.rows()).toHaveLength(2)
+    expect((await world.store.get('workspaces', WS, WS))?.imageSweep).toBe('done')
+    expect(await sweepMarkedWorkspace(world.store, world.ports)).toBe(false)
+    expect(world.images.calls).toEqual([])
   })
 })
 
@@ -1193,13 +1200,13 @@ describe.each(Object.keys(STORES))('the schedule that copies images on the %s st
     expect(await world.rows()).toHaveLength(1)
   })
 
-  test('fetches nothing for a workspace that switched hosting off, and nothing while storage is not connected', async () => {
+  test('copies whatever the old hosting switch says, and fetches nothing while storage is not connected', async () => {
     const world = worldWith(kind)
     await saved(world, LOGO)
     await world.store.adjust('workspaces', WS, WS, { at: START, set: { hostImages: false } })
     expect(await copyDueImages(world.store, world.ports)).toBe(1)
-    expect(await world.rows()).toEqual([])
-    expect(world.images.calls).toEqual([])
+    expect((await world.rows())[0]).toMatchObject({ status: 'ready', kind: 'image' })
+    expect(world.images.calls).toEqual([LOGO])
     const later = worldWith(kind)
     await saved(later, LOGO)
     later.ports.files = null
@@ -1264,14 +1271,13 @@ describe.each(Object.keys(STORES))('linking the copy in outgoing mail on the %s 
     expect(world.handed[2]!.email.text).toBe(`See ${LOGO}`)
   })
 
-  test('links the address as it is while hosting is off, storage is not connected or the image is not copied', async () => {
+  test('links the copy whatever the old switch says, copies a waiting image on its way out, leaves out one that failed, and links an address as it is only while storage is not connected', async () => {
     const html = `<img src="${LOGO}"><td style="background-image:url(${LOGO})">`
     const world = sendingWorld(kind)
-    await world.copyOf(LOGO)
+    const logo = await world.copyOf(LOGO)
     await world.store.adjust('workspaces', WS, WS, { at: START, set: { hostImages: false } })
     await world.call('POST', API_PATHS.DASHBOARD_EMAILS, { ...LETTER, html })
-    expect(world.handed[0]!.email.html).toBe(html)
-    await world.store.adjust('workspaces', WS, WS, { at: START, set: { hostImages: true } })
+    expect(world.handed[0]!.email.html).toBe(`<img src="${logo}"><td style="background-image:url(${logo})">`)
     world.ports.files = null
     await world.call('POST', API_PATHS.DASHBOARD_EMAILS, { ...LETTER, html })
     expect(world.handed[1]!.email.html).toBe(html)
@@ -1280,8 +1286,16 @@ describe.each(Object.keys(STORES))('linking the copy in outgoing mail on the %s 
     waiting.images.faults.set(HERO, DASHBOARD_IMAGE_REASONS.large)
     await waiting.call('POST', API_PATHS.DASHBOARD_IMAGES, { url: HERO })
     expect((await waiting.rows()).map((row) => row.status).sort()).toEqual(['failed', 'pending'])
-    await waiting.call('POST', API_PATHS.DASHBOARD_EMAILS, { ...LETTER, html: `${html}<img src="${HERO}">` })
-    expect(waiting.handed[0]!.email.html).toBe(`${html}<img src="${HERO}">`)
+    await waiting.call('POST', API_PATHS.DASHBOARD_EMAILS, {
+      ...LETTER,
+      html: `${html}<img alt="Hero" src="${HERO}"><td style="background:url(${HERO}) no-repeat">`,
+    })
+    const copied = (await waiting.rows()).find((row) => row.source === LOGO)
+    expect(copied?.status).toBe('ready')
+    const kept = `${API}/v1/files/${copied?.key}`
+    expect(waiting.handed[0]!.email.html).toBe(
+      `<img src="${kept}"><td style="background-image:url(${kept})"><img alt="Hero"><td style="background:none no-repeat">`,
+    )
     const homeless = sendingWorld(kind, { apiUrl: null })
     await homeless.call('POST', API_PATHS.DASHBOARD_EMAILS, { ...LETTER, html })
     expect(homeless.handed[0]!.email.html).toBe(html)
@@ -1324,7 +1338,7 @@ describe.each(Object.keys(STORES))('linking the copy in outgoing mail on the %s 
     expect(kept.body.html).toBe(html)
   })
 
-  test('links the copy in the HTML a design is compiled into, and shows the editor the address that was given', async () => {
+  test('links the copy in the HTML a design is compiled into, and shows the editor the copies too', async () => {
     const world = sendingWorld(kind)
     const design = {
       style: { backgroundImage: `url('${LOGO}')`, maxWidth: '600px' },
@@ -1364,8 +1378,9 @@ describe.each(Object.keys(STORES))('linking the copy in outgoing mail on the %s 
     expect(kept.body.html).toBe(made.body.html)
     expect(kept.body.design.body[0].src).toBe(HERO)
     const rendered = await world.call('POST', API_PATHS.DASHBOARD_TEMPLATE_RENDER, { design, marks: true })
-    expect(rendered.body.html).toContain(HERO.replace('&', '&amp;'))
-    expect(rendered.body.html).not.toContain('/v1/files/')
+    expect(rendered.body.html).toContain(`src="${hero}"`)
+    expect(rendered.body.html).toContain(`background="${logo}"`)
+    expect(rendered.body.html).not.toContain('cdn.example.com')
   })
 
   test('links the copy in every email of a broadcast and in its test', async () => {
@@ -1524,17 +1539,17 @@ describe.each(Object.keys(STORES))('serving a copy on the %s store', (kind) => {
 })
 
 describe.each(Object.keys(STORES))('the setting of a workspace on the %s store', (kind) => {
-  test('is on until it is switched off, and says whether storage is connected', async () => {
+  test('is always on, takes the old switch and changes nothing, and says whether storage is connected', async () => {
     const world = worldWith(kind)
     const first = await world.call('GET', API_PATHS.DASHBOARD_WORKSPACE)
     expect(first.body.hostImages).toBe(true)
     expect(first.body.services.find((service: any) => service.id === 'images')).toEqual({ id: 'images', state: 'ok' })
     const off = await world.call('PATCH', API_PATHS.DASHBOARD_WORKSPACE, { hostImages: false })
     expect(off.status).toBe(200)
-    expect(off.body.hostImages).toBe(false)
-    expect((await world.store.get('workspaces', WS, WS))?.hostImages).toBe(false)
+    expect(off.body.hostImages).toBe(true)
+    expect((await world.store.get('workspaces', WS, WS))?.hostImages).toBe(true)
     const renamed = await world.call('PATCH', API_PATHS.DASHBOARD_WORKSPACE, { name: 'Renamed' })
-    expect(renamed.body).toMatchObject({ name: 'Renamed', hostImages: false })
+    expect(renamed.body).toMatchObject({ name: 'Renamed', hostImages: true })
     const on = await world.call('PATCH', API_PATHS.DASHBOARD_WORKSPACE, { hostImages: true })
     expect(on.body.hostImages).toBe(true)
     expect((await world.call('PATCH', API_PATHS.DASHBOARD_WORKSPACE, { hostImages: 'no' })).status).toBe(422)
@@ -1683,5 +1698,151 @@ describe('fitting a picture in the browser before it is uploaded', () => {
       { width: 320, height: 200 },
       null,
     ])
+  })
+})
+
+describe.each(Object.keys(STORES))('fonts in the library on the %s store', (kind) => {
+  const FONT = 'https://cdn.example.com/fonts/brand.woff2'
+  const GONE = 'https://cdn.example.com/fonts/gone.woff2'
+  const APP = 'https://app.opensend.test'
+  const font = (family: string, url: string) => ({
+    family,
+    fallback: 'Arial, sans-serif',
+    url,
+    format: 'woff2',
+    weight: '100 900',
+  })
+
+  test('copies a font by its address, serves it to any page that asks, and lists it apart from images', async () => {
+    const world = worldWith(kind)
+    const added = await world.call('POST', API_PATHS.DASHBOARD_IMAGES, { url: FONT })
+    expect(added.body).toMatchObject({ kind: 'font', status: 'ready', type: 'font/woff2', source: FONT })
+    expect(added.body.url).toBe(`${API}/v1/files/${added.body.id}.woff2`)
+    const served = await world.send('GET', new URL(added.body.url).pathname)
+    expect(served.status).toBe(200)
+    expect(served.headers.get('content-type')).toBe('font/woff2')
+    expect(served.headers.get('access-control-allow-origin')).toBe('*')
+    const logo = await world.call('POST', API_PATHS.DASHBOARD_IMAGES, { url: LOGO })
+    const fonts = await world.call('GET', `${API_PATHS.DASHBOARD_IMAGES}?kind=font`)
+    expect(fonts.body.data.map((item: any) => item.id)).toEqual([added.body.id])
+    const images = await world.call('GET', `${API_PATHS.DASHBOARD_IMAGES}?kind=image`)
+    expect(images.body.data.map((item: any) => item.id)).toEqual([logo.body.id])
+  })
+
+  test('takes a font file that is uploaded, and reads what it is from its bytes', async () => {
+    const world = worldWith(kind)
+    const up = await world.call('POST', API_PATHS.DASHBOARD_IMAGE_UPLOAD, {
+      name: 'brand.woff2',
+      content: FAKE_FONT_WOFF2,
+    })
+    expect(up.status).toBe(200)
+    expect(up.body).toMatchObject({ kind: 'font', status: 'ready', origin: 'upload', type: 'font/woff2' })
+    expect(up.body.url).toBe(`${API}/v1/files/${up.body.id}.woff2`)
+    const named = await world.call('POST', API_PATHS.DASHBOARD_IMAGE_UPLOAD, {
+      name: 'not-a-font.woff2',
+      content: btoa('just some text'),
+    })
+    expect(named.status).toBe(422)
+  })
+
+  test('copies the fonts of a design, links the copies in mail, and leaves out a font that cannot be copied', async () => {
+    const world = sendingWorld(kind)
+    world.images.faults.set(GONE, DASHBOARD_IMAGE_REASONS.unreachable)
+    const design = {
+      fonts: [font('Brand', FONT), font('Gone', GONE)],
+      body: [{ kind: 'Text', text: 'Hello', style: { fontFamily: 'Brand' } }],
+    }
+    const made = await world.call('POST', API_PATHS.DASHBOARD_TEMPLATES, {
+      name: 'Lettered',
+      subject: 'Lettered',
+      from: LETTER.from,
+      design,
+    })
+    expect(made.status).toBe(200)
+    expect(made.body.html).toContain('font-weight:100 900')
+    expect((await world.rows()).map((row) => [row.source, row.kind]).sort()).toEqual([
+      [FONT, 'font'],
+      [GONE, 'font'],
+    ])
+    await world.call('POST', fillPath(API_PATHS.DASHBOARD_TEMPLATE_PUBLISH, { id: made.body.id }))
+    await world.call('POST', API_PATHS.DASHBOARD_EMAILS, { to: 'ada@example.com', template: { id: made.body.id } })
+    const copied = (await world.rows()).find((row) => row.source === FONT)
+    expect(copied).toMatchObject({ status: 'ready', type: 'font/woff2' })
+    const handed = world.handed[0]!.email.html ?? ''
+    expect(handed).toContain(`src:url("${API}/v1/files/${copied?.key}") format('woff2')`)
+    expect(handed).toContain(`src:none format('woff2')`)
+    expect(handed).not.toContain('cdn.example.com')
+    const kept = await world.call('GET', fillPath(API_PATHS.DASHBOARD_TEMPLATE, { id: made.body.id }))
+    expect(kept.body.design.fonts.map((each: any) => each.url)).toEqual([FONT, GONE])
+  })
+
+  test('leaves the fonts it hosts where they are and links them from the address of the app, copying only a font of someone else', async () => {
+    const world = sendingWorld(kind, { appUrl: APP })
+    const design = {
+      fonts: [
+        font('Inter', 'http://localhost:1111/fonts/inter.woff2'),
+        font('Geist', `${APP}/fonts/geist.woff2`),
+        font('Theirs', 'https://cdn.example.com/fonts/inter.woff2'),
+      ],
+      body: [{ kind: 'Text', text: 'Hello', style: { fontFamily: 'Inter' } }],
+    }
+    const made = await world.call('POST', API_PATHS.DASHBOARD_TEMPLATES, {
+      name: 'Hosted',
+      subject: 'Hosted',
+      from: LETTER.from,
+      design,
+    })
+    expect(made.status).toBe(200)
+    expect((await world.rows()).map((row) => row.source)).toEqual([
+      'https://cdn.example.com/fonts/inter.woff2',
+    ])
+    await world.call('POST', fillPath(API_PATHS.DASHBOARD_TEMPLATE_PUBLISH, { id: made.body.id }))
+    await world.call('POST', API_PATHS.DASHBOARD_EMAILS, { to: 'ada@example.com', template: { id: made.body.id } })
+    const handed = world.handed[0]!.email.html ?? ''
+    expect(handed).toContain(`src:url("${APP}/fonts/inter.woff2")`)
+    expect(handed).toContain(`src:url("${APP}/fonts/geist.woff2")`)
+    expect(handed).not.toContain('localhost')
+    expect(handed).not.toContain('cdn.example.com')
+    const rendered = await world.call('POST', API_PATHS.DASHBOARD_TEMPLATE_RENDER, { design })
+    expect(rendered.body.html).toContain(`src:url("${APP}/fonts/inter.woff2")`)
+    const plain = await world.call('POST', API_PATHS.DASHBOARD_TEMPLATE_RENDER, {
+      design: { ...design, fonts: [font('Plain', 'http://cdn.example.com/fonts/inter.woff2')] },
+    })
+    expect(plain.status).toBe(422)
+  })
+
+  test('lists a file added by its address by what it is, and one that failed by what its address says', async () => {
+    const world = worldWith(kind)
+    const missing = 'https://cdn.example.com/missing.png'
+    world.images.faults.set(GONE, DASHBOARD_IMAGE_REASONS.unreachable)
+    world.images.faults.set(missing, DASHBOARD_IMAGE_REASONS.unreachable)
+    expect((await world.call('POST', API_PATHS.DASHBOARD_IMAGES, { url: GONE })).body).toMatchObject({ kind: 'font', status: 'failed' })
+    expect((await world.call('POST', API_PATHS.DASHBOARD_IMAGES, { url: missing })).body).toMatchObject({ kind: 'image', status: 'failed' })
+    const made = await world.call('POST', API_PATHS.DASHBOARD_TEMPLATES, {
+      name: 'Mixed up',
+      design: { body: [{ kind: 'Img', src: FONT, alt: 'Not a picture' }] },
+    })
+    expect(made.status).toBe(200)
+    expect((await world.rows()).find((row) => row.source === FONT)?.kind).toBe('image')
+    await copyDueImages(world.store, world.ports)
+    expect((await world.rows()).find((row) => row.source === FONT)).toMatchObject({ kind: 'font', status: 'ready' })
+    const fonts = await world.call('GET', `${API_PATHS.DASHBOARD_IMAGES}?kind=font`)
+    expect(fonts.body.data.map((item: any) => item.source).sort()).toEqual([FONT, GONE].sort())
+    const images = await world.call('GET', `${API_PATHS.DASHBOARD_IMAGES}?kind=image`)
+    expect(images.body.data.map((item: any) => item.source)).toEqual([missing])
+  })
+
+  test('takes the weight of a variable font as a range, the lighter first', async () => {
+    const world = worldWith(kind)
+    const render = (weight: unknown) =>
+      world.call('POST', API_PATHS.DASHBOARD_TEMPLATE_RENDER, {
+        design: { fonts: [{ ...font('Brand', FONT), weight }], body: [{ kind: 'Text', text: 'Hi' }] },
+      })
+    expect((await render('200 900')).body.html).toContain('font-weight:200 900')
+    expect((await render(700)).body.html).toContain('font-weight:700')
+    expect((await render('bold')).body.html).toContain('font-weight:700')
+    expect((await render('900 100')).status).toBe(422)
+    expect((await render('150 900')).status).toBe(422)
+    expect((await render('100')).status).toBe(422)
   })
 })

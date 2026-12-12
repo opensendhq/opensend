@@ -7,6 +7,7 @@ export const SERVER_TEST_PATHS: ServerTestPaths = {
   BUILT_PAGE_SLASH: '/blog/',
   ASSET: '/assets/app.js',
   MISSING_ASSET: '/assets/missing.js',
+  FONT: '/fonts/inter.woff2',
   OUTSIDE: '/..%2f..%2fsecret.txt',
   TRACKED: '/t/o/abc123',
   ENGINE_PUBLIC: '/t/',

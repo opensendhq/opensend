@@ -2,6 +2,8 @@ import type { ServerPaths } from '#server/types/interfaces/server-paths'
 
 export const SERVER_PATHS: ServerPaths = {
   ASSETS: '/assets/',
+  BRAND: '/brand/',
+  FONTS: '/fonts/',
   MIGRATIONS: '../../../api/src/db/dashboard-migrations',
   SITE: '../../../dashboard/build/client',
   PACKED_MIGRATIONS: 'migrations',

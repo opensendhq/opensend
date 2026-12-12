@@ -1,5 +1,7 @@
 export interface ServerPaths {
   ASSETS: '/assets/'
+  BRAND: '/brand/'
+  FONTS: '/fonts/'
   MIGRATIONS: '../../../api/src/db/dashboard-migrations'
   SITE: '../../../dashboard/build/client'
   PACKED_MIGRATIONS: 'migrations'

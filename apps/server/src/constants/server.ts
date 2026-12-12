@@ -1,3 +1,4 @@
+import { SERVER_PATHS } from '#server/constants/server-paths'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { APP_SLUG } from '@repo/api/constants/app-config'
 import { DASHBOARD_SIGN_UPS } from '@repo/api/constants/dashboard-sets'
@@ -240,6 +241,10 @@ export const SERVER_SITE_METHODS: string[] = ['GET', 'HEAD']
 export const SERVER_CACHE_ASSETS: string = 'public, max-age=31536000, immutable'
 
 export const SERVER_CACHE_PAGE: string = 'no-cache'
+
+export const SERVER_SHARED_HEADERS: Record<string, string> = { 'Access-Control-Allow-Origin': '*' }
+
+export const SERVER_SHARED_FOLDERS: string[] = [SERVER_PATHS.BRAND, SERVER_PATHS.FONTS]
 
 export const SERVER_SITE_MISSING: string =
   'The web app is not built here. The API answers under its own address.'

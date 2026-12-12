@@ -9,6 +9,7 @@ import {
   DASHBOARD_DESIGN_CANVAS_WIDTH,
   DASHBOARD_DESIGN_CANVAS_WIDTH_FEATURE,
 } from '@/constants/dashboard-design-canvas'
+import { designOwnCss } from '@/lib/dashboard-design-canvas-own'
 import type { DashboardDesignCanvasStyles } from '@/types/interfaces/dashboard-design-canvas'
 import { schemedEmailCss } from '@repo/ui/lib/email-body-frame'
 
@@ -62,7 +63,7 @@ const ruleCss = (rule: CSSRule, styles: DashboardDesignCanvasStyles): string => 
   }
   if (rule instanceof CSSMediaRule) return mediaCss(rule, styles)
   if (rule instanceof CSSStyleRule || rule instanceof CSSKeyframesRule) {
-    return DASHBOARD_DESIGN_CANVAS_HOST_RULE.test(rule.cssText) ? '' : rule.cssText
+    return DASHBOARD_DESIGN_CANVAS_HOST_RULE.test(rule.cssText) ? '' : designOwnCss(rule.cssText)
   }
   if (
     rule instanceof CSSGroupingRule &&

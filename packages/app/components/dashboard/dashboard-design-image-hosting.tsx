@@ -11,7 +11,6 @@ import {
   DASHBOARD_IMAGE_COPY_STATES,
   DASHBOARD_IMAGE_DROP_HINT,
   DASHBOARD_IMAGE_DROP_TITLE,
-  DASHBOARD_IMAGE_HOSTING_OFF,
   DASHBOARD_IMAGE_LINKED_AS_IS,
   DASHBOARD_IMAGE_NOT_UPLOADED,
   DASHBOARD_IMAGE_PLAIN,
@@ -20,7 +19,9 @@ import {
   DASHBOARD_IMAGE_UPLOADED_LOCAL,
   DASHBOARD_IMAGE_UPLOADING,
 } from '@/constants/dashboard-images'
+import { useDashboardDesignImage } from '@/hooks/use-dashboard-design-image'
 import { useDashboardImageUpload } from '@/hooks/use-dashboard-image-upload'
+import { designOwnFile } from '@/lib/dashboard-design-canvas-own'
 import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
 import { hostedImageIdOf, imageCopyReaches, imageHostingOf } from '@/lib/dashboard-images'
 import type { DashboardDesignImageHostingProps } from '@/types/interfaces/dashboard-images'
@@ -33,16 +34,15 @@ import { useMemo } from 'react'
 
 export function DashboardDesignImageHosting({
   place,
-  loaded,
   others,
   onPick,
-  children,
+  preview,
 }: DashboardDesignImageHostingProps) {
   const api = useDashboard()
   const workspace = useDashboardWorkspace()
   const hosting = imageHostingOf(workspace.data)
   const used = useMemo(
-    () => others.map((src) => ({ value: src, shown: src, name: src })),
+    () => others.filter(designOwnFile).map((src) => ({ value: src, shown: src, name: src })),
     [others],
   )
   const secure = place.state === DASHBOARD_DESIGN_IMAGE_STATES.HTTPS
@@ -63,6 +63,11 @@ export function DashboardDesignImageHosting({
   const kept = own.data?.url === place.src ? own.data : null
   const checking = ownId !== null && own.isPending
   const uploaded = kept?.origin === DASHBOARD_IMAGE_ORIGINS.UPLOAD
+  const mine = (secure || plain) && designOwnFile(place.src)
+  const copy = useDashboardDesignImage(
+    hosting.connected && secure && !mine ? place.src : null,
+  )
+  const children = preview(mine ? place.src : copy.url)
 
   if (!workspace.data) return children
 
@@ -103,16 +108,12 @@ export function DashboardDesignImageHosting({
         <DashboardDesignImageNote state={DASHBOARD_IMAGE_COPY_STATES.READY}>
           {imageCopyReaches(kept?.url) ? DASHBOARD_IMAGE_UPLOADED() : DASHBOARD_IMAGE_UPLOADED_LOCAL()}
         </DashboardDesignImageNote>
-      ) : (secure || plain) && !hosting.on ? (
-        <p className={DASHBOARD_DESIGN_INSPECTOR_NOTE_CLASS}>
-          {DASHBOARD_IMAGE_HOSTING_OFF()} {DASHBOARD_IMAGE_LINKED_AS_IS()}
-        </p>
       ) : plain ? (
         <p className={DASHBOARD_DESIGN_INSPECTOR_NOTE_CLASS}>
           {DASHBOARD_IMAGE_PLAIN()} {DASHBOARD_IMAGE_LINKED_AS_IS()}
         </p>
       ) : (
-        <DashboardDesignImageCopy address={secure && hosting.on ? place.src : null} seen={loaded} />
+        <DashboardDesignImageCopy address={secure && !mine ? place.src : null} />
       )}
       <DashboardDesignImageLibrary
         current={place.src}

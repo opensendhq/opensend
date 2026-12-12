@@ -633,6 +633,7 @@ export interface DashboardWorkspaceRow extends DashboardRow {
   billingEmail: string
   replyTo: string
   hostImages: boolean
+  imageSweep?: string
   requireTwoFactor: boolean
 }
 

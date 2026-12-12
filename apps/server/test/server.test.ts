@@ -39,6 +39,9 @@ import {
   SERVER_TEST_ASSET,
   SERVER_TEST_ASSET_FILE,
   SERVER_TEST_ASSETS_DIR,
+  SERVER_TEST_FONT,
+  SERVER_TEST_FONT_FILE,
+  SERVER_TEST_FONTS_DIR,
   SERVER_TEST_BAD_RANGES,
   SERVER_TEST_CONTAINER_PEER,
   SERVER_TEST_LAN_PEER,
@@ -136,6 +139,8 @@ const siteIn = (root: string): string => {
   mkdirSync(join(site, SERVER_TEST_ASSETS_DIR), { recursive: true })
   writeFileSync(join(site, SERVER_SITE_INDEX), SERVER_TEST_INDEX)
   writeFileSync(join(site, SERVER_TEST_ASSETS_DIR, SERVER_TEST_ASSET_FILE), SERVER_TEST_ASSET)
+  mkdirSync(join(site, SERVER_TEST_FONTS_DIR), { recursive: true })
+  writeFileSync(join(site, SERVER_TEST_FONTS_DIR, SERVER_TEST_FONT_FILE), SERVER_TEST_FONT)
   writeFileSync(join(root, SERVER_TEST_SECRET_FILE), SERVER_TEST_SECRET_TEXT)
   return site
 }
@@ -392,6 +397,10 @@ describe('the server', () => {
     const asset = await browser.call('GET', SERVER_TEST_PATHS.ASSET)
     expect(asset.body).toBe(SERVER_TEST_ASSET)
     expect(asset.headers.get('cache-control')).toBe(SERVER_CACHE_ASSETS)
+    expect(asset.headers.get('access-control-allow-origin')).toBeNull()
+    const font = await browser.call('GET', SERVER_TEST_PATHS.FONT)
+    expect(font.body).toBe(SERVER_TEST_FONT)
+    expect(font.headers.get('access-control-allow-origin')).toBe('*')
     expect((await browser.call('GET', SERVER_TEST_PATHS.MISSING_ASSET)).status).toBe(404)
     expect((await browser.call('POST', SERVER_TEST_PATHS.DEEP_PAGE, {})).status).toBe(405)
     const outside = await browser.call('GET', SERVER_TEST_PATHS.OUTSIDE)

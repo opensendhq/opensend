@@ -38,6 +38,7 @@ import {
   DASHBOARD_DESIGNED_BLANK,
   DASHBOARD_TEMPLATE_DESIGN_HOLDER,
 } from '#api/constants/dashboard-design'
+import { htmlWithCopies } from '#api/lib/dashboard/hand-over'
 import {
   designAloneWhenChanged,
   designAloneWhenMade,
@@ -665,13 +666,18 @@ export const removeTemplate = async (context: DashboardContext, input: z.output<
 }
 
 export const renderTemplate = async (
-  _context: DashboardContext,
+  context: DashboardContext,
   input: z.output<typeof templateRenderInput>,
 ) => {
   const compiled = await compileDesign(designWithIds(input.design), { marks: input.marks === true })
   const values = input.variables ?? {}
   return {
-    html: filledSlots(compiled.html, values, true),
+    html: await htmlWithCopies(
+      context.store,
+      context.ports,
+      context.actor.workspaceId,
+      filledSlots(compiled.html, values, true),
+    ),
     text: filledSlots(compiled.text, values, false),
   }
 }

@@ -45,6 +45,8 @@ export type DashboardDesignFontStyle = DashboardDesignFontStyles[keyof Dashboard
 
 export type DashboardDesignFontWeight = DashboardDesignFontWeights[keyof DashboardDesignFontWeights]
 
+export type DashboardDesignFontWeightRange = `${number} ${number}`
+
 export type DashboardDesignOperationKind =
   DashboardDesignOperationKinds[keyof DashboardDesignOperationKinds]
 

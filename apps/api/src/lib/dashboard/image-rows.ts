@@ -1,8 +1,11 @@
 import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_LOG_SCOPE } from '#api/constants/dashboard'
 import {
+  DASHBOARD_FONT_ADDRESS,
+  DASHBOARD_HOSTED_EXTENSIONS,
+  DASHBOARD_HOSTED_KIND_OF,
+  DASHBOARD_HOSTED_KINDS,
   DASHBOARD_IMAGE_ATTEMPTS_MAX,
-  DASHBOARD_IMAGE_EXTENSIONS,
   DASHBOARD_IMAGE_FAULTS,
   DASHBOARD_IMAGE_ID_LENGTH,
   DASHBOARD_IMAGE_ID_SEPARATOR,
@@ -13,13 +16,11 @@ import {
   DASHBOARD_IMAGE_REASONS,
   DASHBOARD_IMAGE_RETRY_MS,
   DASHBOARD_IMAGE_STATUSES,
-  DASHBOARD_IMAGE_TYPES,
   DASHBOARD_IMAGE_UPLOAD_MARK,
   DASHBOARD_IMAGES_PER_TICK,
 } from '#api/constants/dashboard-images'
 import { DASHBOARD_COLLECTIONS, DASHBOARD_ID_PREFIXES } from '#api/constants/dashboard-sets'
 import { fillPath } from '#api/constants/paths'
-import { valuesOf } from '#api/constants/sets'
 import { publicAddressOf } from '#api/lib/dashboard/public-address'
 import { storageFreed, storageKept, storageRoomOf } from '#api/lib/dashboard/storage'
 import { createLog } from '#api/lib/log'
@@ -32,10 +33,11 @@ import type {
 } from '#api/types/interfaces/dashboard-images'
 import type {
   DashboardBytes,
+  DashboardHostedKind,
+  DashboardHostedType,
   DashboardImageChange,
   DashboardImageOrigin,
   DashboardImageOutcome,
-  DashboardImageType,
 } from '#api/types/types/dashboard-images'
 
 const log = createLog(DASHBOARD_LOG_SCOPE)
@@ -66,17 +68,25 @@ export const uploadIdOf = (
 export const imageOriginOf = (row: DashboardImageRow): DashboardImageOrigin =>
   publicAddressOf(row.source) ? DASHBOARD_IMAGE_ORIGINS.ADDRESS : DASHBOARD_IMAGE_ORIGINS.UPLOAD
 
+export const guessedKindOf = (address: string): DashboardHostedKind =>
+  DASHBOARD_FONT_ADDRESS.test(address) ? DASHBOARD_HOSTED_KINDS.FONT : DASHBOARD_HOSTED_KINDS.IMAGE
+
+export const hostedKindOfRow = (row: DashboardImageRow): DashboardHostedKind =>
+  row.kind ?? (row.type ? DASHBOARD_HOSTED_KIND_OF[row.type] : DASHBOARD_HOSTED_KINDS.IMAGE)
+
 export const pendingImage = (
   workspaceId: string,
   id: string,
   source: string,
   now: number,
+  kind?: DashboardHostedKind,
 ): DashboardImageRow => ({
   id,
   workspaceId,
   createdAt: now,
   updatedAt: now,
   source,
+  ...(kind ? { kind } : {}),
   status: DASHBOARD_IMAGE_STATUSES.PENDING,
   key: null,
   type: null,
@@ -89,10 +99,10 @@ export const pendingImage = (
 export const storedImage = async (
   host: DashboardImageHost,
   id: string,
-  type: DashboardImageType,
+  type: DashboardHostedType,
   bytes: DashboardBytes,
 ): Promise<DashboardImageCopied> => {
-  const key = `${id}${DASHBOARD_IMAGE_KEY_SEPARATOR}${DASHBOARD_IMAGE_EXTENSIONS[type]}`
+  const key = `${id}${DASHBOARD_IMAGE_KEY_SEPARATOR}${DASHBOARD_HOSTED_EXTENSIONS[type]}`
   await host.files.put(key, bytes, type)
   return { ok: true, key, type, size: bytes.byteLength }
 }
@@ -104,7 +114,7 @@ export const uploadedImage = (
   kept: DashboardImageCopied,
   now: number,
 ): DashboardImageRow => ({
-  ...pendingImage(workspaceId, id, name, now),
+  ...pendingImage(workspaceId, id, name, now, DASHBOARD_HOSTED_KIND_OF[kept.type]),
   status: DASHBOARD_IMAGE_STATUSES.READY,
   key: kept.key,
   type: kept.type,
@@ -159,6 +169,7 @@ export const copyImage = async (
   const settled = last || full || attempts >= DASHBOARD_IMAGE_ATTEMPTS_MAX
   const change: DashboardImageChange = outcome.ok
     ? {
+        kind: DASHBOARD_HOSTED_KIND_OF[outcome.type],
         status: DASHBOARD_IMAGE_STATUSES.READY,
         key: outcome.key,
         type: outcome.type,
@@ -201,25 +212,12 @@ export const copyDueImages = async (
     now + DASHBOARD_IMAGE_LEASE_MS,
     DASHBOARD_IMAGES_PER_TICK,
   )
-  const hosting = new Map<string, boolean>()
   for (const row of due) {
     if (row.status !== DASHBOARD_IMAGE_STATUSES.PENDING) {
       await store.adjust(DASHBOARD_COLLECTIONS.IMAGES, row.workspaceId, row.id, {
         at: now,
         set: { dueAt: null },
       })
-      continue
-    }
-    if (!hosting.has(row.workspaceId)) {
-      const workspace = await store.get(
-        DASHBOARD_COLLECTIONS.WORKSPACES,
-        row.workspaceId,
-        row.workspaceId,
-      )
-      hosting.set(row.workspaceId, workspace !== null && workspace.hostImages !== false)
-    }
-    if (!hosting.get(row.workspaceId)) {
-      await store.remove(DASHBOARD_COLLECTIONS.IMAGES, row.workspaceId, row.id)
       continue
     }
     await copyImage(store, ports, host, row, false)
@@ -233,7 +231,7 @@ export const servedImage = async (
 ): Promise<DashboardStoredFile | null> => {
   if (!ports.files || !DASHBOARD_IMAGE_KEY.test(key)) return null
   const file = await ports.files.get(key)
-  return file && valuesOf(DASHBOARD_IMAGE_TYPES).some((type) => type === file.type) ? file : null
+  return file && Object.hasOwn(DASHBOARD_HOSTED_KIND_OF, file.type) ? file : null
 }
 
 export const removeImagesOf = async (

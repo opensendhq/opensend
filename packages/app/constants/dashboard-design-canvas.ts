@@ -11,6 +11,9 @@ import {
   DASHBOARD_DESIGN_RAW_MARK,
   DASHBOARD_DESIGN_VARIABLE_MARK,
 } from '@repo/api/constants/dashboard-design'
+import { API_PATHS } from '@repo/api/constants/api-paths'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { fillPath } from '@repo/api/constants/paths'
 import { m } from '@repo/messages/paraglide/messages'
 import { EMAIL_FRAME_SCHEMES } from '@repo/ui/constants/mail'
 import type { DashboardDesignKind } from '@repo/api/types/types/dashboard-design'
@@ -403,3 +406,25 @@ export const designCanvasInside = (kind: DashboardDesignKind): string =>
   m['dashboard.designCanvas.designCanvasInside']({
     label: DASHBOARD_DESIGN_KIND_DETAILS[kind].label().toLowerCase(),
   })
+
+export const DASHBOARD_DESIGN_CANVAS_FILES_PREFIX: string = fillPath(API_PATHS.DASHBOARD_FILE, {
+  key: '',
+})
+
+export const DASHBOARD_DESIGN_CANVAS_FONTS_PREFIX: string = fillPath(APP_PATHS.HOSTED_FONT, {
+  file: '',
+})
+
+export const DASHBOARD_DESIGN_CANVAS_INLINE_SCHEMES: RegExp = /^(?:data|blob):/i
+
+export const DASHBOARD_DESIGN_CANVAS_CSS_URL: RegExp = /url\(\s*(["']?)([^"')]*)\1\s*\)/gi
+
+export const DASHBOARD_DESIGN_CANVAS_DROPPED_URL: string = 'none'
+
+export const DASHBOARD_DESIGN_CANVAS_LINKED_ATTRIBUTES: string[] = ['background', 'poster']
+
+export const DASHBOARD_DESIGN_CANVAS_SRCSET_SPLIT: string = ','
+
+export const DASHBOARD_DESIGN_CANVAS_SRCSET_GAP: RegExp = /\s+/
+
+export const DASHBOARD_DESIGN_CANVAS_IMAGE_TAG: string = 'IMG'

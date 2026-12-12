@@ -1,6 +1,5 @@
 import { DashboardPictureRow } from '@/components/dashboard/dashboard-picture-row'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
-import { DashboardSettingsImageHosting } from '@/components/dashboard/dashboard-settings-image-hosting'
 import { DashboardSettingsReplyTo } from '@/components/dashboard/dashboard-settings-reply-to'
 import { DASHBOARD_LOADING_TITLE } from '@/constants/dashboard-live'
 import {
@@ -151,7 +150,6 @@ export function DashboardSettingsGeneral() {
       </form>
       <SettingsSection title={m['dashboard.settingsGeneral.messages']()}>
         <DashboardSettingsReplyTo />
-        <DashboardSettingsImageHosting />
       </SettingsSection>
       <SettingsSection title={m['dashboard.settingsGeneral.dangerZone']()} className="mb-0">
         <SettingsRow

@@ -20,7 +20,7 @@ import { useDashboard, useDashboardClient } from '@repo/client/providers/dashboa
 import { useDebouncedValue } from '@repo/ui/hooks/use-debounced-value'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
-export function useDashboardDesignImage(address: string | null, seen: boolean): DashboardImageCopy {
+export function useDashboardDesignImage(address: string | null): DashboardImageCopy {
   const api = useDashboard()
   const client = useDashboardClient()
   const queryClient = useQueryClient()
@@ -33,8 +33,10 @@ export function useDashboardDesignImage(address: string | null, seen: boolean): 
   const held =
     address === null ? undefined : library.data?.data.find((image) => image.source === address)
   const known = held !== undefined
-  const done = (url: string | null | undefined) =>
-    imageCopyReaches(url) ? DASHBOARD_IMAGE_COPY_DONE : DASHBOARD_IMAGE_COPY_DONE_LOCAL
+  const done = (url: string | null | undefined): DashboardImageCopy => ({
+    ...(imageCopyReaches(url) ? DASHBOARD_IMAGE_COPY_DONE : DASHBOARD_IMAGE_COPY_DONE_LOCAL),
+    url: url ?? null,
+  })
   const steady = address !== null && settled === address
   const copy = useQuery({
     queryKey: [DASHBOARD_IMAGE_COPY_KEY, workspaceId, settled ?? ''],
@@ -47,7 +49,7 @@ export function useDashboardDesignImage(address: string | null, seen: boolean): 
       if (!listed) void queryClient.invalidateQueries(api.images.list.pathFilter())
       return image
     },
-    enabled: steady && seen && workspaceId !== '',
+    enabled: steady && workspaceId !== '',
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: Number.POSITIVE_INFINITY,
     retry: false,
@@ -74,22 +76,24 @@ export function useDashboardDesignImage(address: string | null, seen: boolean): 
 
   if (address === null || !library.isFetched) return DASHBOARD_IMAGE_COPY_IDLE
   if (known) return done(held.url)
-  if (!steady) return seen ? DASHBOARD_IMAGE_COPY_BUSY : DASHBOARD_IMAGE_COPY_IDLE
+  if (!steady) return DASHBOARD_IMAGE_COPY_BUSY
   if (copy.isFetching) return DASHBOARD_IMAGE_COPY_BUSY
   if (copy.isError) {
     return {
       state: DASHBOARD_IMAGE_COPY_STATES.FAILED,
       reason: dashboardFailureText(copy.error),
       reaches: true,
+      url: null,
       retry,
     }
   }
-  if (!copy.data) return seen ? DASHBOARD_IMAGE_COPY_BUSY : DASHBOARD_IMAGE_COPY_IDLE
+  if (!copy.data) return DASHBOARD_IMAGE_COPY_BUSY
   if (live.isError) {
     return {
       state: DASHBOARD_IMAGE_COPY_STATES.FAILED,
       reason: DASHBOARD_IMAGE_GONE(),
       reaches: true,
+      url: null,
       retry,
     }
   }
@@ -100,6 +104,7 @@ export function useDashboardDesignImage(address: string | null, seen: boolean): 
     state: DASHBOARD_IMAGE_COPY_STATES.FAILED,
     reason: image.reason ?? DASHBOARD_IMAGE_UNKNOWN(),
     reaches: true,
+    url: null,
     retry,
   }
 }

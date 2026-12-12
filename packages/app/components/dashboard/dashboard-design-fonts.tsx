@@ -1,3 +1,6 @@
+import { DashboardDesignFontHosted } from '@/components/dashboard/dashboard-design-font-hosted'
+import { DashboardDesignFontState } from '@/components/dashboard/dashboard-design-font-state'
+import { DashboardDesignFontUpload } from '@/components/dashboard/dashboard-design-font-upload'
 import { DashboardDesignInspectorRow } from '@/components/dashboard/dashboard-design-inspector-row'
 import {
   DASHBOARD_DESIGN_FONT_ADD,
@@ -25,11 +28,13 @@ import {
   DASHBOARD_DESIGN_WEIGHTS,
 } from '@/constants/dashboard-design-panels-inspector'
 import {
+  designFontFamilyOf,
   designFontFault,
   designFontOf,
   designFontStyle,
   designFontWeight,
 } from '@/lib/dashboard-design-fonts'
+import { DashboardDesignImageHostingContext } from '@/lib/dashboard-design-image'
 import type {
   DashboardDesignFontDraft,
   DashboardDesignFontsProps,
@@ -52,11 +57,12 @@ import {
   SelectValue,
 } from '@repo/ui/components/select'
 import { EMPTY_SLOT_SIZES, FIELD_ERROR_COMPACT_CLASS } from '@repo/ui/constants/ui'
-import { useState } from 'react'
+import { use, useState } from 'react'
 
 export function DashboardDesignFonts({ fonts, onFonts }: DashboardDesignFontsProps) {
   const [draft, setDraft] = useState<DashboardDesignFontDraft>(DASHBOARD_DESIGN_FONT_DRAFT)
   const [tried, setTried] = useState(false)
+  const hosted = use(DashboardDesignImageHostingContext)
   const full = fonts.length >= DASHBOARD_DESIGN_FONTS_MAX
   const fault = designFontFault(draft, fonts)
   const shown = tried ? fault : null
@@ -85,6 +91,7 @@ export function DashboardDesignFonts({ fonts, onFonts }: DashboardDesignFontsPro
                 <p className="text-muted-foreground truncate text-[11px] leading-tight">
                   {designFontLine(designFontWeight(font), designFontStyle(font))}
                 </p>
+                {hosted ? <DashboardDesignFontState url={font.url} /> : null}
               </div>
               <Hint label={designFontRemove(font.family)}>
                 <Button
@@ -101,6 +108,7 @@ export function DashboardDesignFonts({ fonts, onFonts }: DashboardDesignFontsPro
           ))}
         </ul>
       )}
+      <DashboardDesignFontHosted fonts={fonts} onFonts={onFonts} />
       <form
         noValidate
         className="flex flex-col gap-2"
@@ -137,6 +145,17 @@ export function DashboardDesignFonts({ fonts, onFonts }: DashboardDesignFontsPro
             className={DASHBOARD_DESIGN_INSPECTOR_INPUT_CLASS}
           />
         </DashboardDesignInspectorRow>
+        {hosted ? (
+          <DashboardDesignFontUpload
+            onUploaded={(font) =>
+              setDraft((now) => ({
+                ...now,
+                url: font.url ?? now.url,
+                family: now.family || designFontFamilyOf(font.source),
+              }))
+            }
+          />
+        ) : null}
         <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_FONT_FALLBACK_LABEL()}>
           <Select value={draft.fallback} onValueChange={(fallback) => set({ fallback })}>
             <SelectTrigger

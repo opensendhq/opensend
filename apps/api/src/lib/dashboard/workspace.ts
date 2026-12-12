@@ -1,4 +1,3 @@
-import { imagesSwept } from '#api/lib/dashboard/image-discovery'
 import {
   DASHBOARD_CALLS,
   DASHBOARD_COLLECTIONS,
@@ -131,7 +130,7 @@ export const workspaceViewOf = async (
     unsubscribePage: row.unsubscribePage,
     billingEmail: row.billingEmail,
     replyTo: row.replyTo ?? '',
-    hostImages: row.hostImages ?? true,
+    hostImages: true,
     createdAt: isoOf(row.createdAt),
   }
 }
@@ -170,11 +169,9 @@ export const updateWorkspace = async (
       ...(input.unsubscribePage === undefined ? {} : { unsubscribePage: input.unsubscribePage }),
       ...(input.billingEmail === undefined ? {} : { billingEmail: input.billingEmail }),
       ...(input.replyTo === undefined ? {} : { replyTo: input.replyTo }),
-      ...(input.hostImages === undefined ? {} : { hostImages: input.hostImages }),
     },
   })
   await droppedPicture(context.ports, held, image)
-  if (input.hostImages === true && row.hostImages === false) await imagesSwept(context)
   return workspaceViewOf(context, await workspaceRowOf(context))
 }
 
@@ -215,7 +212,7 @@ export const workspaceUpdateInput = z.object({
     .boolean()
     .optional()
     .describe(
-      '`true` to keep a copy of every image of your templates and broadcasts and link the copy in outgoing mail, `false` to link each image where it is. Turning it off is not recommended: an image that moves or goes away on its own site then stops loading in mail that was already sent.',
+      'Kept so that programs written before 2026-12-12 still work, and it changes nothing: every image and font of your templates and broadcasts is copied, and mail links only the copy.',
     ),
 })
 

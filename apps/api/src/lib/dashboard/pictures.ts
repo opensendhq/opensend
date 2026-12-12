@@ -1,4 +1,6 @@
 import {
+  DASHBOARD_HOSTED_KIND_OF,
+  DASHBOARD_HOSTED_KINDS,
   DASHBOARD_IMAGE_KEY,
   DASHBOARD_IMAGE_TYPES,
   DASHBOARD_PICTURE_BINARY_CHUNK,
@@ -98,7 +100,9 @@ export const copiedPicture = async (
   if (!host) return null
   try {
     const fetched = await ports.download(address)
-    if (!fetched.ok) return null
+    if (!fetched.ok || DASHBOARD_HOSTED_KIND_OF[fetched.type] !== DASHBOARD_HOSTED_KINDS.IMAGE) {
+      return null
+    }
     const id = await imageIdOf(
       ports,
       ownerId,

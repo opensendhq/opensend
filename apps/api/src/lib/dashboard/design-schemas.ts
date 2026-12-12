@@ -33,6 +33,7 @@ import {
   DASHBOARD_DESIGN_FONT_WEIGHT_MAX,
   DASHBOARD_DESIGN_FONT_WEIGHT_MESSAGE,
   DASHBOARD_DESIGN_FONT_WEIGHT_MIN,
+  DASHBOARD_DESIGN_FONT_WEIGHT_RANGE,
   DASHBOARD_DESIGN_FONT_WEIGHT_STEP,
   DASHBOARD_DESIGN_FONT_WEIGHTS,
   DASHBOARD_DESIGN_FONTS_MAX,
@@ -95,13 +96,14 @@ import {
   fontFaceKey,
   fontFamilyKey,
   fontStyleOf,
-  fontWeightNumber,
+  fontWeightText,
 } from '#api/lib/dashboard/design-fonts'
 import {
   designCssProperty,
   designCssValue,
   designIsRuled,
 } from '#api/lib/dashboard/design-rules'
+import { hostedFontOf } from '#api/lib/dashboard/image-places'
 import { slotsIn } from '#api/lib/dashboard/slots'
 import type {
   DashboardDesign,
@@ -112,6 +114,7 @@ import type {
 import type { DashboardDesignWalk } from '#api/types/interfaces/dashboard-design-kit'
 import type {
   DashboardDesignFontWeight,
+  DashboardDesignFontWeightRange,
   DashboardDesignKind,
   DashboardDesignStyle,
   DashboardDesignTrail,
@@ -444,7 +447,7 @@ export const designStyleChanges = z.record(
 const fontUrlProblem = (value: string, url: URL | null): string | null => {
   if (slotsIn(value).length > 0) return DASHBOARD_DESIGN_FONT_VARIABLE_MESSAGE
   if (!url) return dashboardDesignFontUrlMessage(value)
-  return url.protocol === DASHBOARD_DESIGN_FONT_SCHEME
+  return url.protocol === DASHBOARD_DESIGN_FONT_SCHEME || hostedFontOf(url.href, null)
     ? null
     : dashboardDesignFontSchemeMessage(url.protocol)
 }
@@ -461,13 +464,26 @@ const designFontUrl = z
     return problem === null && url ? url.href : value
   })
 
-const isFontWeight = (weight: string | number): weight is number | DashboardDesignFontWeight =>
+const isWeightNumber = (weight: number): boolean =>
+  Number.isInteger(weight) &&
+  weight >= DASHBOARD_DESIGN_FONT_WEIGHT_MIN &&
+  weight <= DASHBOARD_DESIGN_FONT_WEIGHT_MAX &&
+  weight % DASHBOARD_DESIGN_FONT_WEIGHT_STEP === 0
+
+const isWeightRange = (weight: string): weight is DashboardDesignFontWeightRange => {
+  const [, lightest, heaviest] = DASHBOARD_DESIGN_FONT_WEIGHT_RANGE.exec(weight) ?? []
+  const low = Number(lightest)
+  const high = Number(heaviest)
+  return isWeightNumber(low) && isWeightNumber(high) && low < high
+}
+
+const isFontWeight = (
+  weight: string | number,
+): weight is number | DashboardDesignFontWeight | DashboardDesignFontWeightRange =>
   typeof weight === 'number'
-    ? Number.isInteger(weight) &&
-      weight >= DASHBOARD_DESIGN_FONT_WEIGHT_MIN &&
-      weight <= DASHBOARD_DESIGN_FONT_WEIGHT_MAX &&
-      weight % DASHBOARD_DESIGN_FONT_WEIGHT_STEP === 0
-    : valuesOf(DASHBOARD_DESIGN_FONT_WEIGHTS).some((word) => word === weight)
+    ? isWeightNumber(weight)
+    : valuesOf(DASHBOARD_DESIGN_FONT_WEIGHTS).some((word) => word === weight) ||
+      isWeightRange(weight)
 
 const designFont = z
   .object({
@@ -509,7 +525,7 @@ export const designFonts = z
         noted(
           ctx,
           [index],
-          dashboardDesignFontTwiceMessage(font.family, fontWeightNumber(font), fontStyleOf(font)),
+          dashboardDesignFontTwiceMessage(font.family, fontWeightText(font), fontStyleOf(font)),
         )
       }
       seen.add(face)

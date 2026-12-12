@@ -270,7 +270,6 @@ export const adminWorkspace = async (
     billingEmail: adminText(adminField(data, 'billingEmail')),
     replyTo: adminText(adminField(data, 'replyTo')),
     requireTwoFactor: adminField(data, 'requireTwoFactor') === true,
-    hostImages: adminField(data, 'hostImages') === true,
     usage: usageOf(data, row, now),
     memberList,
     domainList: domains.map(domainOf),

@@ -6,7 +6,7 @@ import {
 } from '#api/constants/dashboard-images'
 import { DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
 import { invalidBecause, refused } from '#api/lib/dashboard/errors'
-import { imageKindOf } from '#api/lib/dashboard/image-download'
+import { hostedKindOf } from '#api/lib/dashboard/image-download'
 import { looksLikeSvg } from '#api/lib/image-headers'
 import type { DashboardUploadedImage } from '#api/types/interfaces/dashboard-images'
 import type { DashboardBytes } from '#api/types/types/dashboard-images'
@@ -32,7 +32,7 @@ export const uploadedImageOf = (content: string): DashboardUploadedImage => {
   if (binary === null) throw invalidBecause(DASHBOARD_IMAGE_CONTENT_MESSAGE)
   if (binary.length > DASHBOARD_IMAGE_MAX_BYTES) throw refused(DASHBOARD_REFUSALS.IMAGE_LARGE)
   const bytes = bytesOf(binary)
-  const type = imageKindOf(bytes)
+  const type = hostedKindOf(bytes)
   if (!type) {
     throw refused(
       looksLikeSvg(bytes) ? DASHBOARD_REFUSALS.IMAGE_SVG : DASHBOARD_REFUSALS.IMAGE_KIND,

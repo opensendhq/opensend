@@ -27,6 +27,11 @@ import {
   designCanvasSyncText,
 } from '@/lib/dashboard-design-canvas'
 import { designCanvasCss } from '@/lib/dashboard-design-canvas-css'
+import {
+  designCanvasOwnFiles,
+  designOwnFace,
+  designOwnFile,
+} from '@/lib/dashboard-design-canvas-own'
 import { designCanvasInert } from '@/lib/dashboard-design-canvas-inert'
 import type {
   DashboardDesignCanvasParsed,
@@ -92,7 +97,7 @@ const showMissing = (image: HTMLImageElement) => {
 const swapKnownMissing = (parsed: Document) => {
   for (const image of parsed.querySelectorAll('img')) {
     const source = image.getAttribute('src')
-    if (!source || missingSources.has(source)) hideMissing(image)
+    if (!source || missingSources.has(source) || !designOwnFile(source)) hideMissing(image)
   }
 }
 
@@ -167,6 +172,7 @@ const parse = (html: string, view: DashboardDesignCanvasView): DashboardDesignCa
   fillRaws(parsed, raws)
   const shown = shownScheme(parsed, scheme)
   designCanvasInert(parsed)
+  designCanvasOwnFiles(parsed)
   rewriteSheets(parsed, styles)
   swapKnownMissing(parsed)
   return {
@@ -176,7 +182,7 @@ const parse = (html: string, view: DashboardDesignCanvasView): DashboardDesignCa
     nodes: [...parsed.body.childNodes].map((node) => document.importNode(node, true)),
     page: parsed.body.getAttribute('style'),
     name: parsed.body.getAttribute('class'),
-    fonts: styles.faces,
+    fonts: styles.faces.filter(designOwnFace),
     scheme: shown,
   }
 }

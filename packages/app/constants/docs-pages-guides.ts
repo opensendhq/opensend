@@ -50,10 +50,13 @@ import {
   DASHBOARD_STARTER_STYLE_ORDER,
 } from '@repo/api/constants/dashboard-starter-kit'
 import {
+  DASHBOARD_HOSTED_FONT_WEIGHTS,
+  DASHBOARD_HOSTED_FONTS,
   DASHBOARD_IMAGE_ATTEMPTS_MAX,
   DASHBOARD_IMAGE_MAX_MEGABYTES,
   DASHBOARD_IMAGES_PER_SAVE,
 } from '@repo/api/constants/dashboard-images'
+import { PRODUCT_APP_HOST } from '@repo/api/constants/product-config'
 import {
   DASHBOARD_INBOUND_DOWNLOAD_MINUTES,
   DASHBOARD_INBOUND_FILE_MAX_MEGABYTES,
@@ -766,12 +769,13 @@ export const DOCS_PAGE_TEMPLATES: DocsPage = {
           `One request takes up to ${DASHBOARD_DESIGN_OPERATIONS_MAX} operations. The design has to hold after each one, by the rules a whole design follows. When one is refused nothing is saved, and the message names it by its place in the list, such as \`operations.2.id\`. The answer is the template, with the HTML and the plain text made again.`,
         ),
         docsText(
-          'A design can use a font of your own. Host the file on your domain or a CDN and list it in `fonts`: its `family`, the address of the file in `url`, its `format` and a `fallback`, the fonts to use where yours does not load. A block or the page uses the font by naming its family in `fontFamily`.',
+          'A design can load web fonts, and every one of them comes from us: a font we host, a file you upload, or a file at an address of yours, which is copied like an image before mail links it. List it in `fonts`: its `family`, the address of the file in `url`, its `format` and a `fallback`, the fonts to use where yours does not load. A block or the page uses the font by naming its family in `fontFamily`.',
         ),
         docsList(
-          '`url` is a full `https` address. A variable is not taken there.',
+          `We host ${DASHBOARD_HOSTED_FONTS.map((font) => font.family).join(', ')}, each one variable \`woff2\` file under \`/fonts/\` on the address of the dashboard, such as \`https://${PRODUCT_APP_HOST}/fonts/${DASHBOARD_HOSTED_FONTS[0]?.file ?? ''}\`. A server of your own serves the same files at its own address.`,
+          '`url` is a full `https` address. Upload a font file to get one of ours, or give your own. A variable is not taken there.',
           '`format` is `woff2`, `woff`, `truetype` or `opentype`.',
-          `\`weight\` and \`style\` say what the file holds: a weight from 100 to 900 in hundreds, or \`normal\` or \`bold\`, and \`normal\` or \`italic\`. List a family once for each file, up to ${DASHBOARD_DESIGN_FONTS_MAX} fonts in a design.`,
+          `\`weight\` and \`style\` say what the file holds: a weight from 100 to 900 in hundreds, \`normal\` or \`bold\`, or for a variable file the lightest and the heaviest it draws, such as \`${DASHBOARD_HOSTED_FONT_WEIGHTS}\`, and \`normal\` or \`italic\`. List a family once for each file, up to ${DASHBOARD_DESIGN_FONTS_MAX} fonts in a design.`,
           'Many mail apps load no web fonts. They show the fallback, so pick one that sits close to your font.',
         ),
         docsText(
@@ -817,33 +821,36 @@ export const DOCS_PAGE_TEMPLATES: DocsPage = {
     },
     {
       id: 'images',
-      title: 'Images are copied',
+      title: 'Images and fonts are copied',
       blocks: [
         docsText(
-          'An email links its images by address, and an image stops showing once that address moves or goes away. So a copy is kept of every image of a template or a broadcast, and the email that goes out links the copy. What you saved keeps the address you gave.',
+          'An email links its images and fonts by address, and a file stops showing once that address moves or goes away, while the site that serves it sees everyone who opens your email. So a copy is kept of every image and font of a template or a broadcast, and the email that goes out links only the copy. The editor shows the copies too. What you saved keeps the address you gave.',
         ),
         docsList(
-          `A copy is made of a PNG, JPEG, GIF or WebP file of up to ${DASHBOARD_IMAGE_MAX_MEGABYTES} MB at a public \`https\` address: the \`src\` of an \`Img\` block or an \`<img>\` tag, a \`background\` attribute, the background image of a block, and an image named in CSS, in a \`style\` attribute, a \`<style>\` element, custom code or the \`css\` of a design. A font, a \`data:\` address, a variable and an address that is not public are left as they are, and an SVG is linked as it is, because most mail apps do not show it.`,
-          `Saving fetches nothing. A new address is noted as \`pending\`, up to ${DASHBOARD_IMAGES_PER_SAVE} for one save, and copied within about a minute. An email sent before that links the address as it is.`,
-          `A copy that cannot be made is tried ${DASHBOARD_IMAGE_ATTEMPTS_MAX} times. After that the image is \`failed\`, with the \`reason\` in words, and emails link the address as it is.`,
+          `A copy is made of a PNG, JPEG, GIF or WebP image, or a WOFF2, WOFF, TrueType or OpenType font, of up to ${DASHBOARD_IMAGE_MAX_MEGABYTES} MB at a public \`https\` address: the \`src\` of an \`Img\` block or an \`<img>\` tag, a \`background\` attribute, the background image of a block, an image named in CSS, in a \`style\` attribute, a \`<style>\` element, custom code or the \`css\` of a design, and the \`url\` of a font in the \`fonts\` of a design or an \`@font-face\` rule. A \`data:\` address, a variable and an address that is not public are left as they are, and an SVG is not copied, because most mail apps do not show it.`,
+          `Saving fetches nothing. A new address is noted as \`pending\`, up to ${DASHBOARD_IMAGES_PER_SAVE} for one save, and copied within about a minute. An email sent before that copies it on its way out.`,
+          `A copy that cannot be made is tried ${DASHBOARD_IMAGE_ATTEMPTS_MAX} times. After that the file is \`failed\`, with the \`reason\` in words, and emails leave it out: an image loses its address, so a mail app shows its \`alt\` text, and a font gives way to its fallback.`,
+          'HTML a program sends itself with `emails.send` is not searched for images: an address in it is linked as it is, unless the workspace already holds a copy of it, which is linked instead, or tried and could not copy it, which is left out.',
         ),
         docsText(
           'To have the copy at once, add the image yourself. The answer has the address of the copy in `url`. The same address a second time answers with the copy that is there, and an image that failed is tried again.',
         ),
         docsExample('images.add'),
         docsAnswer('images.add'),
-        docsText('The list shows what was copied and what was not. `status` narrows it.'),
+        docsText(
+          'The list shows what was copied and what was not, images and fonts alike. `status` and `kind` narrow it.',
+        ),
         docsExample('images.list'),
         docsText(
           'Deleting an image deletes its copy, so emails that were already sent stop showing it. An image that a template or a broadcast still uses is copied again the next time that one is saved.',
         ),
         docsExample('images.remove'),
         docsText(
-          `An image from your computer can be uploaded instead: send its name and the file in Base64, a PNG, JPEG, GIF or WebP file of up to ${DASHBOARD_IMAGE_MAX_MEGABYTES} MB. The answer has the address to write in your email in \`url\`. The editor in the dashboard does more before it uploads: it turns an SVG into a PNG, makes a picture over ${DASHBOARD_IMAGE_MAX_MEGABYTES} MB smaller, and takes files dropped on its Images dialog.`,
+          `An image or a font from your computer can be uploaded instead: send its name and the file in Base64, a PNG, JPEG, GIF or WebP image, or a WOFF2, WOFF, TrueType or OpenType font, of up to ${DASHBOARD_IMAGE_MAX_MEGABYTES} MB. The answer has the address to write in your email, or in the \`url\` of a font, in \`url\`. The editor in the dashboard does more before it uploads an image: it turns an SVG into a PNG, makes a picture over ${DASHBOARD_IMAGE_MAX_MEGABYTES} MB smaller, and takes files dropped on its Images dialog.`,
         ),
         docsExample('images.upload'),
         docsNote(
-          'A workspace can switch this off with `hostImages: false` on `workspace.update`, and emails then link every image where it is. It is not recommended: an image that moves or is deleted on its own site stops loading in every email you have sent.',
+          'Every workspace copies its images and fonts: since 2026-12-12 there is no switch to turn it off. `hostImages` on `workspace.update` is kept for programs written before then, and it changes nothing.',
         ),
       ],
     },

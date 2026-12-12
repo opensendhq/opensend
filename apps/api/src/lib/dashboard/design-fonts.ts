@@ -34,22 +34,25 @@ const cssFamily = (family: string): string => {
 const cssUrl = (url: string): string =>
   url.replace(DASHBOARD_DESIGN_FONT_URL_UNSAFE, (mark) => encodeURIComponent(mark))
 
-export const fontWeightNumber = (font: DashboardDesignFont): number => {
+export const fontWeightText = (font: DashboardDesignFont): string => {
   const weight = font.weight ?? DASHBOARD_DESIGN_FONT_WEIGHTS.NORMAL
-  return typeof weight === 'number' ? weight : DASHBOARD_DESIGN_FONT_WEIGHT_NUMBERS[weight]
+  if (typeof weight === 'number') return String(weight)
+  return weight === DASHBOARD_DESIGN_FONT_WEIGHTS.NORMAL || weight === DASHBOARD_DESIGN_FONT_WEIGHTS.BOLD
+    ? String(DASHBOARD_DESIGN_FONT_WEIGHT_NUMBERS[weight])
+    : weight
 }
 
 export const fontStyleOf = (font: DashboardDesignFont): DashboardDesignFontStyle =>
   font.style ?? DASHBOARD_DESIGN_FONT_STYLES.NORMAL
 
 export const fontFaceKey = (font: DashboardDesignFont): string =>
-  JSON.stringify([fontFamilyKey(font.family), fontWeightNumber(font), fontStyleOf(font)])
+  JSON.stringify([fontFamilyKey(font.family), fontWeightText(font), fontStyleOf(font)])
 
 const fontFaceCss = (font: DashboardDesignFont): string =>
   [
     `@font-face{font-family:${cssFamily(font.family)}`,
     `font-style:${fontStyleOf(font)}`,
-    `font-weight:${fontWeightNumber(font)}`,
+    `font-weight:${fontWeightText(font)}`,
     'font-display:swap',
     `mso-font-alt:${cssFamily(firstOf(font.fallback))}`,
     `src:url("${cssUrl(font.url)}") format('${font.format}')}`,

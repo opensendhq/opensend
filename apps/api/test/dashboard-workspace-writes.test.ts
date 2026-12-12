@@ -137,10 +137,15 @@ describe.each(Object.keys(STORES))('a write to a workspace on the %s store chang
     const store = STORES[kind]!()
     const { ports, workspaceId } = await homeOf(store)
     const context = contextOf(store, ports, workspaceId)
-    await runDashboardMethod(workspaceUpdate, context, { name: 'First name', hostImages: false })
+    await runDashboardMethod(workspaceUpdate, context, {
+      name: 'First name',
+      replyTo: 'help@example.com',
+      hostImages: false,
+    })
     const view = await runDashboardMethod(workspaceUpdate, context, { billingEmail: 'bills@example.com' })
     expect(view.name).toBe('First name')
-    expect(view.hostImages).toBe(false)
+    expect(view.replyTo).toBe('help@example.com')
+    expect(view.hostImages).toBe(true)
     expect(view.billingEmail).toBe('bills@example.com')
   })
 })

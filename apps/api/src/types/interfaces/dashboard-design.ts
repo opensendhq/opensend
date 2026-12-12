@@ -4,6 +4,7 @@ import type {
   DashboardDesignFontFormat,
   DashboardDesignFontStyle,
   DashboardDesignFontWeight,
+  DashboardDesignFontWeightRange,
   DashboardDesignHeading,
   DashboardDesignKind,
   DashboardDesignOperationKind,
@@ -151,7 +152,7 @@ export interface DashboardDesignFont {
   fallback: string
   url: string
   format: DashboardDesignFontFormat
-  weight?: number | DashboardDesignFontWeight
+  weight?: number | DashboardDesignFontWeight | DashboardDesignFontWeightRange
   style?: DashboardDesignFontStyle
 }
 

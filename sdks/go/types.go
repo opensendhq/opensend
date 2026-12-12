@@ -6800,6 +6800,7 @@ type ImagesAddInput struct {
 type ImagesAddOutput struct {
 	Object    string  `json:"object"`
 	ID        string  `json:"id"`
+	Kind      string  `json:"kind"`
 	URL       *string `json:"url"`
 	Source    string  `json:"source"`
 	Origin    string  `json:"origin"`
@@ -6819,6 +6820,7 @@ type ImagesUploadInput struct {
 type ImagesUploadOutput struct {
 	Object    string  `json:"object"`
 	ID        string  `json:"id"`
+	Kind      string  `json:"kind"`
 	URL       *string `json:"url"`
 	Source    string  `json:"source"`
 	Origin    string  `json:"origin"`
@@ -6837,6 +6839,7 @@ type ImagesListInput struct {
 	After  *string `json:"after,omitzero"`
 	Before *string `json:"before,omitzero"`
 	Status *string `json:"status,omitzero"`
+	Kind   *string `json:"kind,omitzero"`
 }
 
 type ImagesListOutput struct {
@@ -6849,6 +6852,7 @@ type ImagesListOutput struct {
 type ImagesListOutputData struct {
 	Object    string  `json:"object"`
 	ID        string  `json:"id"`
+	Kind      string  `json:"kind"`
 	URL       *string `json:"url"`
 	Source    string  `json:"source"`
 	Origin    string  `json:"origin"`
@@ -6863,6 +6867,7 @@ type ImagesListOutputData struct {
 type ImagesGetOutput struct {
 	Object    string  `json:"object"`
 	ID        string  `json:"id"`
+	Kind      string  `json:"kind"`
 	URL       *string `json:"url"`
 	Source    string  `json:"source"`
 	Origin    string  `json:"origin"`

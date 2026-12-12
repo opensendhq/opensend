@@ -1087,7 +1087,7 @@ describe.each(STORES)('the images of custom code, on the %s store', (kind) => {
     expect(await world.sources()).toEqual([LOGO])
   })
 
-  test('links the copies in the mail that goes out, and keeps the HTML as it was written', async () => {
+  test('links the copies in the mail that goes out, keeps the HTML as it was written, and shows the editor the copies', async () => {
     const world = worldWith(kind)
     const made = await world.call('POST', API_PATHS.DASHBOARD_TEMPLATES, {
       name: 'Coded',
@@ -1124,7 +1124,9 @@ describe.each(STORES)('the images of custom code, on the %s store', (kind) => {
     expect(kept.body.html).toBe(made.body.html)
     expect(kept.body.design).toEqual(design)
     const rendered = await world.call('POST', API_PATHS.DASHBOARD_TEMPLATE_RENDER, { design, marks: true })
-    expect(rendered.body.html).toContain(code)
-    expect(rendered.body.html).not.toContain(`${API}/v1/files/`)
+    expect(rendered.body.html).toContain(`<img src="${copyOf(LOGO)}" alt="">`)
+    expect(rendered.body.html).toContain(`src="${copyOf('https://cdn.example.com/block.png')}"`)
+    expect(rendered.body.html).toContain('<img src="{{PICTURE}}">')
+    expect(rendered.body.html).toContain('<img src="http://cdn.example.com/plain.png">')
   })
 })

@@ -5,6 +5,7 @@ import { advanceAutomations } from '#api/lib/dashboard/automation-engine'
 import { advanceDueBroadcasts } from '#api/lib/dashboard/broadcast-send'
 import { handOverHeldEmails } from '#api/lib/dashboard/email-holds'
 import { tidyOldRows } from '#api/lib/dashboard/housekeeping'
+import { sweepMarkedWorkspace } from '#api/lib/dashboard/image-discovery'
 import { copyDueImages } from '#api/lib/dashboard/image-rows'
 import { advanceImports } from '#api/lib/dashboard/import-run'
 import { copyDueInboundFiles } from '#api/lib/dashboard/inbound-files'
@@ -51,6 +52,7 @@ export const handleDashboardSchedule = async (
   await reportExtraEmails(store, ports)
   await sendDueNotices(store, ports)
   await advanceImports(store, ports)
+  await sweepMarkedWorkspace(store, ports)
   await copyDueImages(store, ports)
   await copyDueInboundFiles(store, ports)
   await measureStorage(store, ports)

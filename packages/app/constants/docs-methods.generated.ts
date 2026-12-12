@@ -5247,7 +5247,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable.",
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable.",
           "note": "Up to 2,048 characters."
         },
         {
@@ -5268,7 +5268,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "design.fonts[].style",
@@ -5690,7 +5690,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable."
         },
         {
           "path": "design.fonts[].format",
@@ -5710,7 +5710,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "design.fonts[].style",
@@ -6159,7 +6159,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable."
         },
         {
           "path": "design.fonts[].format",
@@ -6179,7 +6179,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "design.fonts[].style",
@@ -6684,7 +6684,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable."
         },
         {
           "path": "data[].design.fonts[].format",
@@ -6704,7 +6704,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "data[].design.fonts[].style",
@@ -7117,7 +7117,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable.",
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable.",
           "note": "Up to 2,048 characters."
         },
         {
@@ -7138,7 +7138,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "design.fonts[].style",
@@ -7537,7 +7537,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable."
         },
         {
           "path": "design.fonts[].format",
@@ -7557,7 +7557,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "design.fonts[].style",
@@ -8315,7 +8315,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable.",
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable.",
           "note": "Up to 2,048 characters."
         },
         {
@@ -8336,7 +8336,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "operations[].fonts[].style",
@@ -8508,7 +8508,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable."
         },
         {
           "path": "design.fonts[].format",
@@ -8528,7 +8528,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "design.fonts[].style",
@@ -8977,7 +8977,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable."
         },
         {
           "path": "design.fonts[].format",
@@ -8997,7 +8997,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "design.fonts[].style",
@@ -9662,7 +9662,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable.",
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable.",
           "note": "Up to 2,048 characters."
         },
         {
@@ -9683,7 +9683,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "design.fonts[].style",
@@ -10125,7 +10125,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable."
         },
         {
           "path": "design.fonts[].format",
@@ -10145,7 +10145,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "design.fonts[].style",
@@ -10719,7 +10719,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable."
         },
         {
           "path": "design.fonts[].format",
@@ -10739,7 +10739,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "design.fonts[].style",
@@ -11141,7 +11141,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable."
         },
         {
           "path": "design.fonts[].format",
@@ -11161,7 +11161,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "design.fonts[].style",
@@ -11977,7 +11977,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable."
         },
         {
           "path": "design.fonts[].format",
@@ -11997,7 +11997,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "design.fonts[].style",
@@ -12258,7 +12258,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
     {
       "name": "images.add",
       "call": "add",
-      "title": "Add image",
+      "title": "Add image or font",
       "verb": "POST",
       "path": "/v1/images",
       "scope": "images:write",
@@ -12268,14 +12268,14 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "images",
-      "description": "Copies the image at an address and answers with where the copy is served. Emails then link the copy in place of that address. The same address twice answers with the copy that is there, and an image that failed is tried again. A copy counts toward the storage of the plan: when that is full, no copy is made, the image fails with that reason and emails link it where it is.",
+      "description": "Copies the image or the font file at an address and answers with where the copy is served. Emails then link the copy in place of that address. The same address twice answers with the copy that is there, and a file that failed is tried again. A copy counts toward the storage of the plan: when that is full, no copy is made, the file fails with that reason, and emails leave it out until it is copied.",
       "input": [
         {
           "path": "url",
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "The public `https://` address of the image: a PNG, JPEG, GIF or WebP file of 5 MB at most.",
+          "description": "The public `https://` address of the file: a PNG, JPEG, GIF or WebP image, or a WOFF2, WOFF, TrueType or OpenType font, of 5 MB at most.",
           "note": "Up to 2,048 characters."
         }
       ],
@@ -12292,21 +12292,32 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "The id of the image."
+          "description": "The id of the image or font."
+        },
+        {
+          "path": "kind",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "What the file is: `image`, or `font` for a font an email loads. Once the file is copied it is what the file turned out to be; until then it comes from where the address was found, or from the end of the address.",
+          "values": [
+            "image",
+            "font"
+          ]
         },
         {
           "path": "url",
           "depth": 0,
           "type": "string | null",
           "required": true,
-          "description": "The address the image is served at. Emails link it in place of `source` when the image was copied, and it is the address to write in an email when the image was uploaded. `null` until the image is `ready`."
+          "description": "The address the file is served at. Emails link it in place of `source` when the file was copied, and it is the address to write in an email when it was uploaded. `null` until the file is `ready`."
         },
         {
           "path": "source",
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "Where the image came from: the address it was copied from, as it is written in your emails, or the name of the file that was uploaded."
+          "description": "Where the file came from: the address it was copied from, as it is written in your emails, or the name of the file that was uploaded."
         },
         {
           "path": "origin",
@@ -12336,12 +12347,16 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | null",
           "required": true,
-          "description": "The media type of the image: `image/png`, `image/jpeg`, `image/gif` or `image/webp`. `null` until it is `ready`.",
+          "description": "The media type of the file: `image/png`, `image/jpeg`, `image/gif` or `image/webp` for an image, `font/woff2`, `font/woff`, `font/ttf` or `font/otf` for a font. `null` until it is `ready`.",
           "values": [
             "image/png",
             "image/jpeg",
             "image/gif",
-            "image/webp"
+            "image/webp",
+            "font/woff2",
+            "font/woff",
+            "font/ttf",
+            "font/otf"
           ]
         },
         {
@@ -12349,7 +12364,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "integer | null",
           "required": true,
-          "description": "The size of the image in bytes, or `null` until it is `ready`."
+          "description": "The size of the file in bytes, or `null` until it is `ready`."
         },
         {
           "path": "reason",
@@ -12363,7 +12378,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "When the image was first seen."
+          "description": "When the file was first seen."
         },
         {
           "path": "updatedAt",
@@ -12381,13 +12396,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "go": "result, err := client.Images.Add(ctx, &opensend.ImagesAddInput{\n\tURL: \"https://cdn.example.com/logo.png\",\n})",
         "cli": "opensend images add --url https://cdn.example.com/logo.png",
         "mcp": "{\n  \"name\": \"images_add\",\n  \"arguments\": {\n    \"url\": \"https://cdn.example.com/logo.png\"\n  }\n}",
-        "response": "{\n  \"object\": \"image\",\n  \"id\": \"img_366370f5fd51b418111aa30a\",\n  \"url\": \"https://api.opensend.sh/v1/files/img_366370f5fd51b418111aa30a.png\",\n  \"source\": \"https://cdn.example.com/logo.png\",\n  \"origin\": \"address\",\n  \"status\": \"ready\",\n  \"type\": \"image/png\",\n  \"size\": 70,\n  \"reason\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"image\",\n  \"id\": \"img_366370f5fd51b418111aa30a\",\n  \"kind\": \"image\",\n  \"url\": \"https://api.opensend.sh/v1/files/img_366370f5fd51b418111aa30a.png\",\n  \"source\": \"https://cdn.example.com/logo.png\",\n  \"origin\": \"address\",\n  \"status\": \"ready\",\n  \"type\": \"image/png\",\n  \"size\": 70,\n  \"reason\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
       }
     },
     {
       "name": "images.upload",
       "call": "upload",
-      "title": "Upload image",
+      "title": "Upload image or font",
       "verb": "POST",
       "path": "/v1/images/upload",
       "scope": "images:write",
@@ -12397,14 +12412,14 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "images",
-      "description": "Stores an image file and answers with the address it is served at, which is the address to write in an email. It takes a PNG, JPEG, GIF or WebP file of 5 MB at most, sent as Base64, and reads the kind from the file itself. The same file twice answers with the image that is there. It counts toward the storage of the plan, and is refused with `storage_full` when the file does not fit.",
+      "description": "Stores an image or a font file and answers with the address it is served at, which is the address to write in an email: the `src` of an image, or the `url` of a font in a design. It takes a PNG, JPEG, GIF or WebP image, or a WOFF2, WOFF, TrueType or OpenType font, of 5 MB at most, sent as Base64, and reads the kind from the file itself. The same file twice answers with the one that is there. It counts toward the storage of the plan, and is refused with `storage_full` when the file does not fit.",
       "input": [
         {
           "path": "name",
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "The name of the file, such as `logo.png`. The image is listed and found by it. What kind of image it is, is read from the file itself, never from the name.",
+          "description": "The name of the file, such as `logo.png` or `brand.woff2`. The file is listed and found by it. What kind of file it is, is read from the file itself, never from the name.",
           "note": "Up to 255 characters."
         },
         {
@@ -12412,7 +12427,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "The file itself, encoded as Base64 with no `data:` prefix: a PNG, JPEG, GIF or WebP image of 5 MB at most."
+          "description": "The file itself, encoded as Base64 with no `data:` prefix: a PNG, JPEG, GIF or WebP image, or a WOFF2, WOFF, TrueType or OpenType font, of 5 MB at most."
         }
       ],
       "output": [
@@ -12428,21 +12443,32 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "The id of the image."
+          "description": "The id of the image or font."
+        },
+        {
+          "path": "kind",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "What the file is: `image`, or `font` for a font an email loads. Once the file is copied it is what the file turned out to be; until then it comes from where the address was found, or from the end of the address.",
+          "values": [
+            "image",
+            "font"
+          ]
         },
         {
           "path": "url",
           "depth": 0,
           "type": "string | null",
           "required": true,
-          "description": "The address the image is served at. Emails link it in place of `source` when the image was copied, and it is the address to write in an email when the image was uploaded. `null` until the image is `ready`."
+          "description": "The address the file is served at. Emails link it in place of `source` when the file was copied, and it is the address to write in an email when it was uploaded. `null` until the file is `ready`."
         },
         {
           "path": "source",
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "Where the image came from: the address it was copied from, as it is written in your emails, or the name of the file that was uploaded."
+          "description": "Where the file came from: the address it was copied from, as it is written in your emails, or the name of the file that was uploaded."
         },
         {
           "path": "origin",
@@ -12472,12 +12498,16 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | null",
           "required": true,
-          "description": "The media type of the image: `image/png`, `image/jpeg`, `image/gif` or `image/webp`. `null` until it is `ready`.",
+          "description": "The media type of the file: `image/png`, `image/jpeg`, `image/gif` or `image/webp` for an image, `font/woff2`, `font/woff`, `font/ttf` or `font/otf` for a font. `null` until it is `ready`.",
           "values": [
             "image/png",
             "image/jpeg",
             "image/gif",
-            "image/webp"
+            "image/webp",
+            "font/woff2",
+            "font/woff",
+            "font/ttf",
+            "font/otf"
           ]
         },
         {
@@ -12485,7 +12515,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "integer | null",
           "required": true,
-          "description": "The size of the image in bytes, or `null` until it is `ready`."
+          "description": "The size of the file in bytes, or `null` until it is `ready`."
         },
         {
           "path": "reason",
@@ -12499,7 +12529,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "When the image was first seen."
+          "description": "When the file was first seen."
         },
         {
           "path": "updatedAt",
@@ -12517,13 +12547,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "go": "result, err := client.Images.Upload(ctx, &opensend.ImagesUploadInput{\n\tName:    \"logo.png\",\n\tContent: \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\",\n})",
         "cli": "opensend images upload \\\n  --name logo.png \\\n  --content iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
         "mcp": "{\n  \"name\": \"images_upload\",\n  \"arguments\": {\n    \"name\": \"logo.png\",\n    \"content\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\"\n  }\n}",
-        "response": "{\n  \"object\": \"image\",\n  \"id\": \"img_261f571bfbf7fc13ed2a7294\",\n  \"url\": \"https://api.opensend.sh/v1/files/img_261f571bfbf7fc13ed2a7294.png\",\n  \"source\": \"logo.png\",\n  \"origin\": \"upload\",\n  \"status\": \"ready\",\n  \"type\": \"image/png\",\n  \"size\": 70,\n  \"reason\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"image\",\n  \"id\": \"img_261f571bfbf7fc13ed2a7294\",\n  \"kind\": \"image\",\n  \"url\": \"https://api.opensend.sh/v1/files/img_261f571bfbf7fc13ed2a7294.png\",\n  \"source\": \"logo.png\",\n  \"origin\": \"upload\",\n  \"status\": \"ready\",\n  \"type\": \"image/png\",\n  \"size\": 70,\n  \"reason\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
       }
     },
     {
       "name": "images.list",
       "call": "list",
-      "title": "List images",
+      "title": "List images and fonts",
       "verb": "GET",
       "path": "/v1/images",
       "scope": "images:read",
@@ -12533,7 +12563,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "images",
-      "description": "The images of the workspace, copied from an address or uploaded, newest first, by status and search.",
+      "description": "The images and fonts of the workspace, copied from an address or uploaded, newest first, by kind, status and search.",
       "input": [
         {
           "path": "q",
@@ -12579,11 +12609,22 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": false,
-          "description": "Only images in this state: `pending`, `ready` or `failed`.",
+          "description": "Only files in this state: `pending`, `ready` or `failed`.",
           "values": [
             "pending",
             "ready",
             "failed"
+          ]
+        },
+        {
+          "path": "kind",
+          "depth": 0,
+          "type": "string",
+          "required": false,
+          "description": "Only images, with `image`, or only fonts, with `font`.",
+          "values": [
+            "image",
+            "font"
           ]
         }
       ],
@@ -12614,21 +12655,32 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "The id of the image."
+          "description": "The id of the image or font."
+        },
+        {
+          "path": "data[].kind",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "What the file is: `image`, or `font` for a font an email loads. Once the file is copied it is what the file turned out to be; until then it comes from where the address was found, or from the end of the address.",
+          "values": [
+            "image",
+            "font"
+          ]
         },
         {
           "path": "data[].url",
           "depth": 1,
           "type": "string | null",
           "required": true,
-          "description": "The address the image is served at. Emails link it in place of `source` when the image was copied, and it is the address to write in an email when the image was uploaded. `null` until the image is `ready`."
+          "description": "The address the file is served at. Emails link it in place of `source` when the file was copied, and it is the address to write in an email when it was uploaded. `null` until the file is `ready`."
         },
         {
           "path": "data[].source",
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "Where the image came from: the address it was copied from, as it is written in your emails, or the name of the file that was uploaded."
+          "description": "Where the file came from: the address it was copied from, as it is written in your emails, or the name of the file that was uploaded."
         },
         {
           "path": "data[].origin",
@@ -12658,12 +12710,16 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string | null",
           "required": true,
-          "description": "The media type of the image: `image/png`, `image/jpeg`, `image/gif` or `image/webp`. `null` until it is `ready`.",
+          "description": "The media type of the file: `image/png`, `image/jpeg`, `image/gif` or `image/webp` for an image, `font/woff2`, `font/woff`, `font/ttf` or `font/otf` for a font. `null` until it is `ready`.",
           "values": [
             "image/png",
             "image/jpeg",
             "image/gif",
-            "image/webp"
+            "image/webp",
+            "font/woff2",
+            "font/woff",
+            "font/ttf",
+            "font/otf"
           ]
         },
         {
@@ -12671,7 +12727,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "integer | null",
           "required": true,
-          "description": "The size of the image in bytes, or `null` until it is `ready`."
+          "description": "The size of the file in bytes, or `null` until it is `ready`."
         },
         {
           "path": "data[].reason",
@@ -12685,7 +12741,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "When the image was first seen."
+          "description": "When the file was first seen."
         },
         {
           "path": "data[].updatedAt",
@@ -12717,13 +12773,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "go": "result, err := client.Images.List(ctx, &opensend.ImagesListInput{\n\tStatus: opensend.String(\"ready\"),\n})",
         "cli": "opensend images list --status ready",
         "mcp": "{\n  \"name\": \"images_list\",\n  \"arguments\": {\n    \"status\": \"ready\"\n  }\n}",
-        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"image\",\n      \"id\": \"img_366370f5fd51b418111aa30a\",\n      \"url\": \"https://api.opensend.sh/v1/files/img_366370f5fd51b418111aa30a.png\",\n      \"source\": \"https://cdn.example.com/logo.png\",\n      \"origin\": \"address\",\n      \"status\": \"ready\",\n      \"type\": \"image/png\",\n      \"size\": 70,\n      \"reason\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n      \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
+        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"image\",\n      \"id\": \"img_366370f5fd51b418111aa30a\",\n      \"kind\": \"image\",\n      \"url\": \"https://api.opensend.sh/v1/files/img_366370f5fd51b418111aa30a.png\",\n      \"source\": \"https://cdn.example.com/logo.png\",\n      \"origin\": \"address\",\n      \"status\": \"ready\",\n      \"type\": \"image/png\",\n      \"size\": 70,\n      \"reason\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n      \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
       }
     },
     {
       "name": "images.get",
       "call": "get",
-      "title": "Retrieve image",
+      "title": "Retrieve image or font",
       "verb": "GET",
       "path": "/v1/images/{id}",
       "scope": "images:read",
@@ -12733,7 +12789,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "images",
-      "description": "One image: where it came from, whether it is ready and where it is served.",
+      "description": "One image or font: where it came from, whether it is ready and where it is served.",
       "input": [
         {
           "path": "id",
@@ -12757,21 +12813,32 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "The id of the image."
+          "description": "The id of the image or font."
+        },
+        {
+          "path": "kind",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "What the file is: `image`, or `font` for a font an email loads. Once the file is copied it is what the file turned out to be; until then it comes from where the address was found, or from the end of the address.",
+          "values": [
+            "image",
+            "font"
+          ]
         },
         {
           "path": "url",
           "depth": 0,
           "type": "string | null",
           "required": true,
-          "description": "The address the image is served at. Emails link it in place of `source` when the image was copied, and it is the address to write in an email when the image was uploaded. `null` until the image is `ready`."
+          "description": "The address the file is served at. Emails link it in place of `source` when the file was copied, and it is the address to write in an email when it was uploaded. `null` until the file is `ready`."
         },
         {
           "path": "source",
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "Where the image came from: the address it was copied from, as it is written in your emails, or the name of the file that was uploaded."
+          "description": "Where the file came from: the address it was copied from, as it is written in your emails, or the name of the file that was uploaded."
         },
         {
           "path": "origin",
@@ -12801,12 +12868,16 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | null",
           "required": true,
-          "description": "The media type of the image: `image/png`, `image/jpeg`, `image/gif` or `image/webp`. `null` until it is `ready`.",
+          "description": "The media type of the file: `image/png`, `image/jpeg`, `image/gif` or `image/webp` for an image, `font/woff2`, `font/woff`, `font/ttf` or `font/otf` for a font. `null` until it is `ready`.",
           "values": [
             "image/png",
             "image/jpeg",
             "image/gif",
-            "image/webp"
+            "image/webp",
+            "font/woff2",
+            "font/woff",
+            "font/ttf",
+            "font/otf"
           ]
         },
         {
@@ -12814,7 +12885,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "integer | null",
           "required": true,
-          "description": "The size of the image in bytes, or `null` until it is `ready`."
+          "description": "The size of the file in bytes, or `null` until it is `ready`."
         },
         {
           "path": "reason",
@@ -12828,7 +12899,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "When the image was first seen."
+          "description": "When the file was first seen."
         },
         {
           "path": "updatedAt",
@@ -12846,13 +12917,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "go": "result, err := client.Images.Get(ctx, \"img_366370f5fd51b418111aa30a\")",
         "cli": "opensend images get img_366370f5fd51b418111aa30a",
         "mcp": "{\n  \"name\": \"images_get\",\n  \"arguments\": {\n    \"id\": \"img_366370f5fd51b418111aa30a\"\n  }\n}",
-        "response": "{\n  \"object\": \"image\",\n  \"id\": \"img_366370f5fd51b418111aa30a\",\n  \"url\": \"https://api.opensend.sh/v1/files/img_366370f5fd51b418111aa30a.png\",\n  \"source\": \"https://cdn.example.com/logo.png\",\n  \"origin\": \"address\",\n  \"status\": \"ready\",\n  \"type\": \"image/png\",\n  \"size\": 70,\n  \"reason\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"image\",\n  \"id\": \"img_366370f5fd51b418111aa30a\",\n  \"kind\": \"image\",\n  \"url\": \"https://api.opensend.sh/v1/files/img_366370f5fd51b418111aa30a.png\",\n  \"source\": \"https://cdn.example.com/logo.png\",\n  \"origin\": \"address\",\n  \"status\": \"ready\",\n  \"type\": \"image/png\",\n  \"size\": 70,\n  \"reason\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
       }
     },
     {
       "name": "images.remove",
       "call": "remove",
-      "title": "Delete image",
+      "title": "Delete image or font",
       "verb": "DELETE",
       "path": "/v1/images/{id}",
       "scope": "images:write",
@@ -12862,7 +12933,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "images",
-      "description": "Deletes the stored file, frees the storage it took and forgets the image. Emails that were already sent stop showing it, because they link that file. A copied image that a template or a broadcast still uses is copied again the next time that one is saved. An uploaded image has no address to copy it from: it comes back, at the same address, when the same file is uploaded again.",
+      "description": "Deletes the stored file, frees the storage it took and forgets it. Emails that were already sent stop showing it, because they link that file. A copied file that a template or a broadcast still uses is copied again the next time that one is saved. An uploaded file has no address to copy it from: it comes back, at the same address, when the same file is uploaded again.",
       "input": [
         {
           "path": "id",
@@ -13086,7 +13157,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable.",
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable.",
           "note": "Up to 2,048 characters."
         },
         {
@@ -13107,7 +13178,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "design.fonts[].style",
@@ -13543,7 +13614,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable."
         },
         {
           "path": "design.fonts[].format",
@@ -13563,7 +13634,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "design.fonts[].style",
@@ -13946,7 +14017,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable.",
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable.",
           "note": "Up to 2,048 characters."
         },
         {
@@ -13967,7 +14038,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "design.fonts[].style",
@@ -14380,7 +14451,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable."
         },
         {
           "path": "design.fonts[].format",
@@ -14400,7 +14471,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "design.fonts[].style",
@@ -15111,7 +15182,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable.",
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable.",
           "note": "Up to 2,048 characters."
         },
         {
@@ -15132,7 +15203,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "operations[].fonts[].style",
@@ -15348,7 +15419,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable."
         },
         {
           "path": "design.fonts[].format",
@@ -15368,7 +15439,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "design.fonts[].style",
@@ -15821,7 +15892,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable."
         },
         {
           "path": "design.fonts[].format",
@@ -15841,7 +15912,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "design.fonts[].style",
@@ -16586,7 +16657,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable."
         },
         {
           "path": "design.fonts[].format",
@@ -16606,7 +16677,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "design.fonts[].style",
@@ -17052,7 +17123,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable."
         },
         {
           "path": "design.fonts[].format",
@@ -17072,7 +17143,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "design.fonts[].style",
@@ -17584,7 +17655,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable."
         },
         {
           "path": "data[].design.fonts[].format",
@@ -17604,7 +17675,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "data[].design.fonts[].style",
@@ -21743,7 +21814,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable.",
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable.",
           "note": "Up to 2,048 characters."
         },
         {
@@ -21764,7 +21835,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "steps[].design.fonts[].style",
@@ -23743,7 +23814,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable."
         },
         {
           "path": "steps[].design.fonts[].format",
@@ -23763,7 +23834,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "steps[].design.fonts[].style",
@@ -25518,7 +25589,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable.",
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable.",
           "note": "Up to 2,048 characters."
         },
         {
@@ -25539,7 +25610,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "steps[].design.fonts[].style",
@@ -27518,7 +27589,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable."
         },
         {
           "path": "steps[].design.fonts[].format",
@@ -27538,7 +27609,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "steps[].design.fonts[].style",
@@ -29598,7 +29669,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable."
         },
         {
           "path": "steps[].design.fonts[].format",
@@ -29618,7 +29689,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "steps[].design.fonts[].style",
@@ -31690,7 +31761,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable."
         },
         {
           "path": "steps[].design.fonts[].format",
@@ -31710,7 +31781,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "steps[].design.fonts[].style",
@@ -33770,7 +33841,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable."
         },
         {
           "path": "steps[].design.fonts[].format",
@@ -33790,7 +33861,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "steps[].design.fonts[].style",
@@ -36402,7 +36473,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable."
         },
         {
           "path": "steps[].design.fonts[].format",
@@ -36422,7 +36493,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "steps[].design.fonts[].style",
@@ -38482,7 +38553,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable."
         },
         {
           "path": "steps[].design.fonts[].format",
@@ -38502,7 +38573,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "steps[].design.fonts[].style",
@@ -41945,7 +42016,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable."
         },
         {
           "path": "steps[].design.fonts[].format",
@@ -41965,7 +42036,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "steps[].design.fonts[].style",
@@ -43824,7 +43895,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable."
         },
         {
           "path": "steps[].design.fonts[].format",
@@ -43844,7 +43915,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "steps[].design.fonts[].style",
@@ -45904,7 +45975,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": true,
-          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+          "description": "The full `https` address of the font file: one this service serves, from an upload or one of the fonts it hosts, or one on your own domain or a CDN, which is copied here before mail links it. It cannot be a variable."
         },
         {
           "path": "steps[].design.fonts[].format",
@@ -45924,7 +45995,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "number | string",
           "required": false,
-          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, `normal` or `bold`, or for a variable font the lightest and the heaviest it draws, such as `100 900`. Without it, 400."
         },
         {
           "path": "steps[].design.fonts[].style",
@@ -53125,7 +53196,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "boolean",
           "required": true,
-          "description": "Whether a copy is kept of every image of your templates and broadcasts, and outgoing mail links the copy. It only happens while the `images` service is `ok`."
+          "description": "Always `true`: a copy is kept of every image and font of your templates and broadcasts, and outgoing mail links only the copy. Copies are made while the `images` service is `ok`."
         },
         {
           "path": "createdAt",
@@ -53249,7 +53320,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "boolean",
           "required": false,
-          "description": "`true` to keep a copy of every image of your templates and broadcasts and link the copy in outgoing mail, `false` to link each image where it is. Turning it off is not recommended: an image that moves or goes away on its own site then stops loading in mail that was already sent."
+          "description": "Kept so that programs written before 2026-12-12 still work, and it changes nothing: every image and font of your templates and broadcasts is copied, and mail links only the copy."
         }
       ],
       "output": [
@@ -53596,7 +53667,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "boolean",
           "required": true,
-          "description": "Whether a copy is kept of every image of your templates and broadcasts, and outgoing mail links the copy. It only happens while the `images` service is `ok`."
+          "description": "Always `true`: a copy is kept of every image and font of your templates and broadcasts, and outgoing mail links only the copy. Copies are made while the `images` service is `ok`."
         },
         {
           "path": "createdAt",

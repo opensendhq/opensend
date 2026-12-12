@@ -883,8 +883,9 @@ What the groups hold:
   encrypted and used for nothing else, the Limited Use statement Google asks for, and how to take
   the access back. It also says that every font and picture of the site, the dashboard and the
   mail we send is a file of our own, none coming from Google Fonts or another company's server,
-  and that a sign-in picture is copied into our storage, apart from what a workspace puts into its
-  own design by an address (`site.privacy.cookiesFiles`, `accountPerson` and `othersSignIn`, since
+  that a sign-in picture is copied into our storage, and that the images and fonts of a
+  workspace's templates and broadcasts are copied too and shown in the editor only as copies
+  (`site.privacy.cookiesFiles`, `accountPerson`, `othersSignIn` and `workspaceImages`, since
   2026-12-12).
   Requests go through the contact form, so it has to deliver. Change the date when the text
   changes.
@@ -2149,8 +2150,8 @@ the server changes holds for every workspace at once.
   gone or the file ended removed, and a file given up (`not_kept`) or an image that failed for good
   gives back anything counted for it, so a Worker stopped between the two writes heals on the next
   try. Pictures of people and of workspaces are not counted. When the plan's figure is reached no
-  new copy is made: an image copy fails with "The storage of the workspace is full" and is not
-  tried again by itself (emails link the image where it is, and `images.add` tries again once
+  new copy is made: an image or font copy fails with "The storage of the workspace is full" and
+  is not tried again by itself (emails leave the file out, and `images.add` tries again once
   there is room), `images.upload` answers `403 storage_full`, a file of received mail is
   `not_kept` with that reason, and a received email keeps neither its text nor its HTML and says
   so in `bodyReason`. Nothing already stored is deleted, and mail is never turned away. Deleting
@@ -2934,15 +2935,31 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   (`DashboardDesignHolder.written`: `template_written` or `broadcast_written`) and runs
   `designAfter`. The editor saves whole designs, so no screen calls either method: they are for
   programs and the assistant, and `FOR_PROGRAMS` in `test/dashboard-coverage.test.ts` lists both.
-- **Fonts by address.** A design names up to 4 `fonts` (`DASHBOARD_DESIGN_FONTS_MAX`), each with
+- **Fonts of a design.** A design names up to 4 `fonts` (`DASHBOARD_DESIGN_FONTS_MAX`), each with
   a `family`, a `fallback` stack, the `url` of the file, its `format` (`woff2`, `woff`,
   `truetype` or `opentype`) and, to say which cut the file holds, a `weight` (100 to 900 in
-  hundreds, or `normal` or `bold`) and a `style` (`normal` or `italic`). The file stays where its
-  owner hosts it: the API stores the address and never fetches it. An image is copied (Image
-  hosting, below), a font is not. So a workspace's own font is a font the product loads from
-  another address: the editor's canvas loads it from where its owner put it (the preview's
-  frames load no web font at all), and the privacy page says so (`site.privacy.cookiesFiles`).
-  Every other font is a file of our own (`docs/design-system.md`, The typeface).
+  hundreds, `normal` or `bold`, or for a variable file the lightest and the heaviest it draws,
+  written as two numbers such as `100 900`, which the compiled `@font-face` writes as its range)
+  and a `style` (`normal` or `italic`). Since 2026-12-12 every font an email loads comes from us,
+  in one of three ways (the owner: "web fonts uploads or that we offer should use cdn too"):
+  - **A font we host.** `DASHBOARD_HOSTED_FONTS` (`constants/dashboard-images.ts`) lists Inter,
+    Geist, Work Sans, Nunito, Playfair Display and Geist Mono, each one variable `woff2` file
+    (Latin) with its range and a fallback. The files are in `apps/web/public/fonts/` with their
+    SIL Open Font License beside them, taken on 2026-12-12 from the `@fontsource-variable`
+    packages on npm (Inter 5.3.2, the others 5.3.1, `<name>-latin-wght-normal.woff2`), and the
+    dashboard's build copies them (`SHARED_PUBLIC_FILES`), so the app serves them at
+    `/fonts/<file>` (`APP_PATHS.HOSTED_FONT`) with `Access-Control-Allow-Origin: *`, from
+    `_headers` on Cloudflare and from `apps/server` on a server of one's own. Such a font is ours
+    by its path on the app's own host or a local one (`hostedFontOf` in
+    `lib/dashboard/image-places.ts`): it is never copied, and every email and every render writes
+    its address again on `APP_URL` (`hostedFontsRebased`), so one picked on a local run, which
+    saves `http://localhost`, still loads from the app in production. `design-schemas.ts` lets
+    that one `http` address through.
+  - **A font file uploaded.** `images.upload` takes a WOFF2, WOFF, TrueType or OpenType file,
+    read from its first bytes, and answers its address under `/v1/files/`, which is the `url` to
+    give.
+  - **A font at an address of yours.** It is copied like an image (Image hosting, below): a
+    save notes it as a `font` row, the schedule copies it, and every email links the copy.
   `design-schemas.ts` takes a full `https` address and refuses `http`, every other scheme and a
   variable. The `family` is one name without commas or quotes, the `fallback` is checked with
   `FONT_FAMILY_PATTERN`, and the same family, weight and style twice is refused, with `normal`
@@ -2955,41 +2972,57 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   with fonts and without. The fonts are a part of the design, so publish, versions, restore and
   copies carry them, `templates.render` takes them, and the `page` operation of `templates.edit`
   sets the list or removes it. In the block editor the page inspector lists them under "Web
-  fonts" and adds one by its address, the font select of every block offers them, and the canvas
-  loads them (`dashboard-design-fonts.tsx`, `lib/dashboard-design-fonts.ts`).
-- **Image hosting: a copy of every image.** An email links its images by address, and an image
-  stops showing once that address moves or goes away. So the product keeps a copy of every image
-  of a template or a broadcast in its own storage and links the copy in the mail that goes out
-  (the owner, 2026-11-28: on by default, a workspace can switch it off, and the setting says that
-  is not recommended). An image is one row of the `images` collection for an address in a
-  workspace (`DashboardImageRow`, `types/interfaces/dashboard-images.ts`): the address given
-  (`source`), a `status` (`pending`, `ready` or `failed`), the storage `key`, the `type`, the
-  `size` in bytes, a `reason` a person can read when it failed, the `attempts` and `dueAt`. Its
+  fonts", each with whether it is hosted, uploaded or copied, offers the fonts we host
+  (`dashboard-design-font-hosted.tsx`), uploads a file (`dashboard-design-font-upload.tsx`) and
+  adds one by its address. The font select of every block offers them, and the canvas loads only
+  our files (`docs/design-system.md`, The email editor).
+- **Image hosting: a copy of every image and font.** An email links its images and fonts by
+  address, and a file stops showing once that address moves or goes away, while the site that
+  serves it sees everyone who opens the email. So the product keeps a copy of every image and
+  font of a template or a broadcast in its own storage, links only the copy in the mail that goes
+  out, and shows only the copy in the editor. The owner chose copies on 2026-11-28 with a switch
+  to turn them off, and on 2026-12-12 made them the rule with no switch ("we never show
+  attachments from somewhere else besides our servers ... we apply it everywhere"): `hostImages`
+  is still read by `workspace.update` and answered by `workspace.get`, for programs written
+  before, and it is always `true` and changes nothing. A file is one row of the `images`
+  collection for an address in a workspace (`DashboardImageRow`,
+  `types/interfaces/dashboard-images.ts`): the address given (`source`), its `kind` (`image` or
+  `font`, from where it was found, or from the file once it is copied; migration
+  `0053_files_always_hosted.sql` gave every older row `image`), a `status` (`pending`, `ready` or
+  `failed`), the storage `key`, the `type`, the `size` in bytes, a `reason` a person can read when
+  it failed, the `attempts` and `dueAt`. Its
   id is made from the workspace and the address (`img_` and 24 hex characters of their hash,
   `imageIdOf` in `lib/dashboard/image-rows.ts`), so the same address is one row however many
   requests offer it at once (`store.insert`), and the key of the copy is that id with the
-  extension of its type. Four methods read and change them (`lib/dashboard/images.ts`, the
-  scopes `images:read` and `images:write`): `images.list`, `images.get`, `images.add` and
-  `images.remove`.
+  extension of its type. Five methods read and change them (`lib/dashboard/images.ts`, the
+  scopes `images:read` and `images:write`): `images.list`, which takes `kind` as well as
+  `status`, `images.get`, `images.add`, `images.upload` and `images.remove`. Fonts sit in the
+  same library because they follow the same rules: one way to fetch, store, count, serve and
+  remove a file of an email.
 - **Storage is a port.** `ports.files` (`lib/dashboard/files.ts`) puts, gets and removes a file by
   its key. It is an R2 bucket when the Worker has one bound as `FILES` (typed by the small
   `DashboardBucket` interface, as `DB` is typed), memory when the Worker has no bindings at all
   (the `memory` environment), and `null` when there is a database and no bucket. Hosting counts
   as connected when the port is there and `API_URL` is set, because a copy is linked by the
   API's own address. While it is not connected nothing is copied and no address is noted, emails
-  link every image where it is, `images.add` answers `images_off`, and `workspace.get` reports
+  link every image and font where it is, `images.add` answers `images_off`, and `workspace.get` reports
   the `images` service as `off`. The hosted Worker binds the bucket `opensend-files`, and the
   `local` environment binds the same bucket remotely, since local development shares production's
   data (AGENTS.md, Development); Hosting, below, says what production needs. A local run links its
   own local address, so mail it sends links images at `localhost`, which only that machine can
   load.
-- **Fetching an image.** `ports.download` (`lib/dashboard/image-download.ts`) is the only code
-  that fetches one. It takes an `https` address whose host passes the check a webhook address
-  passes (`publicAddressOf` in `lib/dashboard/public-address.ts`, the one function both use),
-  follows 3 redirects at most and checks every hop the same way, gives the whole download 10
-  seconds, and stops reading at 5 MB instead of measuring afterwards. The answer has to name
-  `image/png`, `image/jpeg`, `image/gif` or `image/webp`, and the first bytes have to be that
-  kind of file. SVG is refused, also when the answer names another kind and the bytes are an
+- **Fetching an image or a font.** `ports.download` (`lib/dashboard/image-download.ts`) is the
+  only code that fetches one. It takes an `https` address whose host passes the check a webhook
+  address passes (`publicAddressOf` in `lib/dashboard/public-address.ts`, the one function both
+  use), follows 3 redirects at most and checks every hop the same way, gives the whole download 10
+  seconds, and stops reading at 5 MB instead of measuring afterwards. A font is known by its first
+  four bytes (`wOF2`, `wOFF`, `OTTO`, or `true` and `00 01 00 00` for TrueType,
+  `DASHBOARD_FONT_SIGNATURES`), whatever type the answer names, because font servers name many.
+  An image has to be named `image/png`, `image/jpeg`, `image/gif` or `image/webp`, and its first
+  bytes have to be that kind of file. Until a file is copied its `kind` comes from where its
+  address was found, or, for one given to `images.add`, from the end of the address
+  (`guessedKindOf`); the copy then sets it from the file itself. A sign-in picture has to be an
+  image (`copiedPicture`). SVG is refused, also when the answer names another kind and the bytes are an
   SVG, because most mail apps do not show it: its reason says to upload the file in the editor
   instead, which turns it into a PNG (Images in the editor, below). Each way it can fail has a sentence for a person
   (`DASHBOARD_IMAGE_REASONS`), and that sentence is the `reason` of the image. The numbers are
@@ -2997,8 +3030,8 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   Since 2026-12-12 a copy counts toward the storage figure of the plan (What the plan allows):
   before the download the room left is read, an image is not fetched when there is none and not
   stored when it does not fit, and it is then `failed` with "The storage of the workspace is
-  full, so no copy was made. Emails link the image where it is." (`DASHBOARD_IMAGE_FAULTS.FULL`),
-  at once and for good, until `images.add` tries it again.
+  full, so no copy was made. Emails leave the file out until there is room."
+  (`DASHBOARD_IMAGE_FAULTS.FULL`), at once and for good, until `images.add` tries it again.
 - **Finding images.** After a method that saves a template or a broadcast
   (`DASHBOARD_IMAGE_SAVING_METHODS`: `templates.create`, `update`, `edit`, `duplicate` and
   `restore`, and `broadcasts.create`, `update`, `edit` and `duplicate`), `runDashboardMethod` hands what
@@ -3013,25 +3046,29 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   `backgroundImage` were read). In CSS it takes a `url(...)` only in a property that shows an
   image (`background`, `background-image`, `border-image`, `border-image-source`, `list-style`,
   `list-style-image` and `content`, with or without a vendor prefix) and never inside a
-  comment, so the file of an `@font-face` rule, a `cursor` and a `data:` address are left alone,
-  and it reads a `style` attribute with its `&quot;`, `&#x27;` and `&amp;` turned back into what
-  they stand for. The text of a `Markdown` block is not read. It keeps public `https` addresses
+  comment, so a `cursor` and a `data:` address are left alone, and it reads a `style` attribute
+  with its `&quot;`, `&#x27;` and `&amp;` turned back into what they stand for. Fonts are found
+  the same day: the `url` of every font in the `fonts` of a design, and the `url(...)` of every
+  `@font-face` rule in the `css` of a design, in custom code and in the `<style>` of hand-written
+  HTML, each noted as a row of the `font` kind. A font we host is left out, since it is already
+  ours. The text of a `Markdown` block is not read. It keeps public `https` addresses
   only, never one with a `{{variable}}` in it and never one of our own hosted files, and adds a
   `pending` row for each address the workspace has no row for, 50 for one save at most
   (`DASHBOARD_IMAGES_PER_SAVE`, and the next save takes the rest). It fetches nothing, and in
   the Worker it runs after the answer (`context.defer`), so saving is as fast as it was. It does
-  not run for `emails.send` or `templates.render`, while hosting is not connected, or for a
-  workspace that switched hosting off. A template or a broadcast saved before storage was
-  connected, or while hosting was off, is found the next time it is saved: nothing sweeps what is
-  already stored.
+  not run for `emails.send` or `templates.render`, or while hosting is not connected. A template
+  or a broadcast saved before storage was connected is found the next time it is saved. One sweep
+  covers what a workspace saved while it had copying switched off: migration
+  `0053_files_always_hosted.sql` marked each such workspace `imageSweep: 'due'`, and the schedule,
+  before it copies, reads one marked workspace a run (`sweepMarkedWorkspace`), notes the files of
+  its templates, broadcasts and automations, and marks it `done`.
 - **Copying.** `images.add` copies at once, inside the request: one try, and an image that fails
   is `failed` right away with its reason. The same address again answers the row that is there,
   and tries a `failed` or a `pending` one again. The `pending` rows are copied by the schedule
   (`copyDueImages`, 10 in a run), claimed with `claimDue`, so two runs never copy the same image.
   A copy that fails is tried again after 1 minute and after 5, and after the third failure the
   image is `failed`. A `failed` image is not tried again by itself and a save does not add it
-  again: `images.add` is the way to retry. A waiting row of a workspace that switched hosting
-  off is dropped without a fetch.
+  again: `images.add` is the way to retry.
 - **Linking the copy.** Every email passes one function on its way out: `handOver` and
   `handOverMany` in `lib/dashboard/hand-over.ts` are the only callers of `ports.deliver` and
   `ports.deliverMany`, and a test scans for others. So `emails.send`, `emails.batch`, an email
@@ -3040,14 +3077,20 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   tag (an `<img>`, or the `<v:fill>` old Outlook draws a background with), in `background`
   attributes and in every `url(...)` of a `style` attribute or a `<style>` element
   (`htmlImagesMentioned` and `htmlImagesSwapped` in `image-places.ts`), looks up their rows by
-  id in one read, and replaces each address that has a `ready` row with the address of its copy
-  (`<API_URL>/v1/files/<key>`). Only a whole address is replaced, an `&amp;` in the HTML is read
-  as `&`, and the plain text is left alone, and so are words of the email that only look like
-  such a place: a `url(...)` or a `background="..."` outside a tag and outside a `<style>`. Only
-  an address that was copied has a `ready` row, so a font, a `data:` address or anything else
-  that is not one of the four kinds of image is never replaced. It does nothing while hosting is not connected, for a workspace with hosting off, or
-  for an image that is not `ready`, and when it fails the error is logged and the email goes out
-  as it was. It also does nothing while `API_URL` is not a public `https` address
+  id in one read, copies at once up to 10 of them that are still `pending` (one try each), and
+  then replaces each address that has a `ready` row with the address of its copy
+  (`<API_URL>/v1/files/<key>`), the `url(...)` of an `@font-face` rule included. An address
+  whose row is still not `ready`, because it failed or its try at the door failed, is left out:
+  its `src` or `background` attribute is taken off, so a mail app shows the `alt` text, and its
+  `url(...)` becomes `none`, so a background is dropped and a font gives way to its fallback.
+  Only a whole address is replaced, an `&amp;` in the HTML is read as `&`, and the plain text is
+  left alone, and so are words of the email that only look like such a place: a `url(...)` or a
+  `background="..."` outside a tag and outside a `<style>`. An address with no row at all is
+  linked as it is: HTML a program sends with `emails.send` is never searched, so its own
+  addresses stay its own unless the workspace already copied or tried them, and a variable
+  filled for one reader is never copied. Before any of it, the address of a font we host is
+  written again on `APP_URL` (`hostedFontsRebased`). It does nothing while hosting is not
+  connected, and when it fails the error is logged and the email goes out as it was. It also does nothing while `API_URL` is not a public `https` address
   (`publicAddressOf`, the rule a webhook address passes): a copy under `http://localhost` cannot
   be opened by a recipient, so a local run copies and shows its images but mails the address
   that was given, and the inspector says so. The stored template, broadcast and design keep the address the person gave, so
@@ -3067,8 +3110,9 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
 - **Uploading.** `images.upload` (POST `/v1/images/upload`, the `images:write` scope) takes a
   file from a computer as JSON: its `name` and its `content` in Base64, the way an attachment is
   sent. `uploadedImageOf` in `lib/dashboard/image-upload.ts` reads it with the checks a copy
-  passes: the kind comes from the first bytes (`imageKindOf` in `image-download.ts`, the one
-  check both use), never from the name, and the limit is the same 5 MB. `image_large`,
+  passes: the kind comes from the first bytes (`hostedKindOf` in `image-download.ts`, the one
+  check both use, which knows the four kinds of image and, since 2026-12-12, the four kinds of
+  font), never from the name, and the limit is the same 5 MB. `image_large`,
   `image_kind` and `image_svg` refuse a file (422), `images_off` refuses while storage is not
   connected, and content that is not Base64 is a validation error on `content`. The file goes
   into the same storage, is served by the same route and has a row in the same `images`
@@ -3080,8 +3124,7 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   derives `origin` from that (`imageOriginOf`: `address` or `upload`), so every older row reads
   as `address`. The `url` of an uploaded image is the address to write in an email. Discovery
   skips that address because it is one of our own files, `images.add` refuses it for the same
-  reason, and the swap in `hand-over.ts` finds no row under it and leaves it alone. Uploading
-  works while hosting is switched off, because the switch is about copying linked images.
+  reason, and the swap in `hand-over.ts` finds no row under it and leaves it alone.
   Removing an uploaded image takes it out of every email that links it, sent or not. An upload
   counts toward the storage figure like a copy, and one that does not fit is refused with
   `403 storage_full`; the same file again counts nothing. In the dashboard
@@ -3092,22 +3135,20 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   SVG becomes a PNG and a picture over the limit is made smaller, so what the editor sends is an
   ordinary upload, counted and refused like any other. `image_svg` and `image_large` are what a
   program gets that sends such a file itself.
-- **The setting.** The workspace row has `hostImages`, `true` unless it was switched off:
-  `workspace.get` answers it and `workspace.update` takes it. `0022_image_hosting.sql` writes
-  `true` on the rows that were there, and a row without the field is read as on. The General tab
-  of the settings has the switch (`dashboard-settings-image-hosting.tsx`), with a warning while
-  it is off and, while storage is not connected, a note in its place and the switch disabled.
-  Switching it back on looks at the workspace's templates (the working copy and the published
-  one) and broadcasts again, 200 of each at most, and queues the images it finds (`imagesSwept`
-  in `lib/dashboard/image-discovery.ts`), because nothing was queued while it was off. The fetch
-  of an image names itself `image-copy/1` (`DASHBOARD_IMAGE_USER_AGENT`), not after the product.
+- **No setting.** Until 2026-12-12 the workspace row had `hostImages`, which the General tab of
+  the settings switched. The switch is gone from the dashboard and from the admin, and the field
+  is kept for programs only (Image hosting, above). The fetch of an image or a font names itself
+  `image-copy/1` (`DASHBOARD_IMAGE_USER_AGENT`), not after the product.
 - **Images in the editor.** The image inspector (`dashboard-design-image-source.tsx`) shows the
-  image and its host. Inside a studio it also says what happens to the image
-  (`dashboard-design-image-hosting.tsx`, `hooks/use-dashboard-design-image.ts`). Once the image
-  has loaded in the browser and the address has stood still for a moment, it calls `images.add`
-  once for that address and shows "Copying this image", then "Copied. Emails link our copy." or
-  "Not copied." with the reason and "Emails link the address as it is.". An address that shows
-  no image is never sent to the API. It then follows that image with `images.get`, so a copy
+  image and its host, and it never loads an address of someone else: it shows our file, the copy
+  of the address once there is one, or a grey box until then (`designOwnFile` in
+  `lib/dashboard-design-canvas-own.ts`, `docs/design-system.md`, The email editor).
+  Inside a studio it also says what happens to the image (`dashboard-design-image-hosting.tsx`,
+  `hooks/use-dashboard-design-image.ts`). Once the address has stood still for a moment, it calls
+  `images.add` once for that address and shows "Copying this image", then "Copied. Emails link
+  our copy." or "Not copied." with the reason and "Emails leave it out until it is copied.".
+  Before 2026-12-12 it waited for the browser to load the original first, which no longer
+  happens. It then follows that image with `images.get`, so a copy
   that is removed while its block is open reads "Its copy was removed." with "Try again", and is
   not made again behind the person's back. Under it are the ready images of the workspace ("Your
   images", from `images.list`), and a click puts the `source` of one into the block. "Manage
@@ -3120,9 +3161,10 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   file and its reason. A drop goes to the dialog alone: the image part behind it refuses a file
   that reaches it through the dialog, so dropping files on the dialog never changes the image of
   the block, and a part that is still uploading refuses a drop instead of letting the browser
-  open the file (`FileDropZone`, `docs/design-system.md`). With
-  hosting off the inspector says so. While storage is not connected it says nothing about copies
-  and offers the other images of the email in place of the library.
+  open the file (`FileDropZone`, `docs/design-system.md`). While storage is not connected it says
+  nothing about copies and offers the other images of the email that are already ours in place
+  of the library. "Your images" and the dialog list images only (`kind: image`): fonts live in
+  the Web fonts section of the page.
   Every upload is fitted in the browser first (`fitImageFile` in `packages/ui/lib/image-fit.ts`,
   with its sums in `image-fit-plan.ts`; since 2026-12-12). An SVG is never sent as SVG, because
   most mail apps do not show it: it is drawn on a canvas at twice the size it declares (its
@@ -5101,7 +5143,9 @@ address there are no pictures and the name is written as text. Which mail apps s
 that load a web font at all (Apple Mail, iOS Mail, Outlook on the Mac, Thunderbird). Gmail and
 Outlook on Windows use the reader's own typeface, and nothing in a mail can change that. A mail app
 that runs in a browser may only use a font from another address when that address allows it, so
-`_headers` gives `/brand/*` `Access-Control-Allow-Origin: *`.
+`_headers` gives `/brand/*` `Access-Control-Allow-Origin: *`, and `siteHandler` in
+`apps/server/src/lib/site.ts` does the same on a server of one's own since 2026-12-12
+(`SERVER_SHARED_FOLDERS`, with a test in `apps/server/test/server.test.ts`).
 
 **Sending.** `systemLetterBody` compiles a letter once for an isolate, keeps the HTML, and
 fills the slots of each mail with `filledSlots`, the function that fills a template: what a
@@ -6473,9 +6517,11 @@ email on a topic scheduled for later with a file given as content is checked onc
 accepted, while no file storage is connected (The email API, A scheduled email on a topic). Not
 built for the block editor:
 Tailwind classes, which the owner was told are left out because the inspector sets every style.
-A font is an address on the sender's own site or CDN,
-by the owner's choice, and is never fetched. An image is copied from its address (The email API,
-Image hosting) or uploaded as a file, but an image named only in the text of a `Markdown`
+An image or a font is copied from its address (The email API,
+Image hosting) or uploaded as a file, but a font file is not cut down to the letters an email
+uses, the starters name some of the fonts we host in their styles without loading them (a
+template made from one shows the fallback until the font is added under Web fonts), an image
+named only in the text of a `Markdown`
 block is not found by itself, an animated GIF or WebP over the limit is not made smaller (a
 canvas keeps one frame), and the pictures of people and of workspaces are not counted
 toward the storage figure of a plan (copies, uploads and received mail are, What
@@ -6964,9 +7010,11 @@ files keep the default, so a new build shows at once. A first rule, `/*`, gives 
 nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` and `Content-Security-Policy:
 frame-ancestors 'self'`. It holds for what the static files answer, and likely for the app shell
 `worker.ts` fetches through `ASSETS` (Cloudflare's docs do not say), not for the answers
-`worker.ts` builds itself, and a server of one's own ignores the file. Another rule gives
-everything under `/brand/` `Access-Control-Allow-Origin: *`, so that a mail app running in a browser may load the
-typefaces the product's own mail asks for (The product's own mail). Wrangler reads the file when it uploads
+`worker.ts` builds itself, and a server of one's own ignores the file. Two more rules give
+everything under `/brand/` and `/fonts/` `Access-Control-Allow-Origin: *`, so that a mail app
+running in a browser may load the typefaces the product's own mail asks for (The product's own
+mail) and the fonts we host for a design (The email API, Fonts of a design). A server of one's own
+sends the same header for those two folders from `siteHandler` (`apps/server/src/lib/site.ts`). Wrangler reads the file when it uploads
 the site and does not serve it, and the file holds at most 100 rules. Workers Builds can also
 keep Bun's download cache between builds (Settings, Build, Build cache), which shortens
 `bun install`: it is switched on for each Worker in the dashboard.

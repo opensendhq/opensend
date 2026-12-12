@@ -149,15 +149,6 @@ export function AdminWorkspaceSettingsForm({ workspace }: AdminWorkspaceSettings
           }
         />
         <SettingsRow
-          label={m['admin.settings.imagesLabel']()}
-          hint={m['admin.settings.imagesHint']()}
-          action={
-            <Badge variant="neutral">
-              {workspace.hostImages ? m['admin.settings.on']() : m['admin.settings.off']()}
-            </Badge>
-          }
-        />
-        <SettingsRow
           label={m['admin.settings.planLabel']()}
           hint={m['admin.settings.planHint']()}
           action={

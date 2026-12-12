@@ -541,11 +541,13 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   page whose address carries a token, a code or a program's request goes on
   `ANALYTICS_HELD_PATHS` (`packages/app/constants/analytics.ts`) in the same change: nothing
   loads there until the visitor moves on (`docs/dashboard.md`, Analytics).
-- Every font, picture and file the product shows is ours, served from our own address. A font is
-  an npm package (`@fontsource`) that the build bundles into `/assets/`, or a copy under `/brand`
-  that a letter links. A picture of a person or a workspace, an upload, the copy of an email's
-  image and a file of received mail live in our storage (R2, or the files folder of a server of
-  one's own) and are served from `/v1/files/` or a signed link of ours. A picture Google or
+- Every font, picture and file the product shows is ours, served from our own address. A font of
+  the product is an npm package (`@fontsource`) that the build bundles into `/assets/`, or a copy
+  under `/brand` that a letter links. A font of a design is one we host (`/fonts/`, files in
+  `apps/web/public/fonts`), an upload, or a copy. A picture of a person or a workspace, an
+  upload, the copy of an email's image or font and a file of received mail live in our storage
+  (R2, or the files folder of a server of one's own) and are served from `/v1/files/` or a signed
+  link of ours. A picture Google or
   GitHub hands over at sign-in is downloaded and copied there, never linked (`copiedPicture`),
   and `ownPictureOf` keeps any other address from being handed out. Never Google Fonts, Gravatar,
   a favicon or logo service, a placeholder or stock picture, or any other company's server, which
@@ -554,9 +556,11 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   attachments from somewhere else besides our servers ... this is an in-code rule, agent rule and
   we apply it everywhere"), and the privacy policy promises it (`site.privacy.cookiesFiles`).
   `house/files-are-our-own` refuses such an address in code, and `test/files-our-own.test.ts` in
-  `apps/api` holds every style sheet, page, letter and starter to it. What a workspace puts into
-  its own design by an address is the one exception today: the editor's canvas shows its images
-  and web fonts from there, and an email links them there when no copy is kept
+  `apps/api` holds every style sheet, page, letter and starter to it. A workspace's own designs
+  follow it too, with no switch to turn it off: every image and font of a template or a broadcast
+  is copied, the editor shows only the copies (`lib/dashboard-design-canvas-own.ts`), and an
+  email links only the copies and leaves out a file that could not be copied. The one thing left
+  as written is HTML a program sends itself with `emails.send`, which is never searched for files
   (`docs/dashboard.md`, The email API, Image hosting).
 - A sign-in ends at the second step. For an account with two-factor authentication on, a session
   that has not passed its code is nobody: read the person behind a request with `auth.userOf`

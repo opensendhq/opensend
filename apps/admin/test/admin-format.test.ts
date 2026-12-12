@@ -409,7 +409,6 @@ describe('what the page of one thing lists about it', () => {
       billingEmail: '',
       replyTo: '',
       requireTwoFactor: false,
-      hostImages: true,
       usage: [],
       memberList: [],
       domainList: [],

@@ -43,6 +43,11 @@ export const DASHBOARD_DESIGN_IMAGE_EMPTY = (): string => m['dashboard.design.im
 
 export const DASHBOARD_DESIGN_IMAGE_BROKEN = (): string => m['dashboard.design.imageBroken']()
 
+export const DASHBOARD_DESIGN_IMAGE_PREVIEW_CLASS: string =
+  'bg-muted max-h-28 w-full rounded-md border object-contain'
+
+export const DASHBOARD_DESIGN_IMAGE_WAITING_CLASS: string = 'bg-muted h-28 w-full rounded-md border'
+
 export const DASHBOARD_DESIGN_IMAGE_SCHEME: string = 'https:'
 
 export const DASHBOARD_DESIGN_IMAGE_THUMB_CLASS: string =
@@ -91,6 +96,46 @@ export const DASHBOARD_DESIGN_FONT_URL_PROBLEM = (): string =>
 export const DASHBOARD_DESIGN_FONT_TWICE = (): string => m['dashboard.design.fontTwice']()
 
 export const DASHBOARD_DESIGN_FONT_GROUP = (): string => m['dashboard.design.fontGroup']()
+
+export const DASHBOARD_DESIGN_FONTS_HOSTED_LABEL = (): string =>
+  m['dashboard.design.fontsHostedLabel']()
+
+export const DASHBOARD_DESIGN_FONTS_HOSTED_PLACEHOLDER = (): string =>
+  m['dashboard.design.fontsHostedPlaceholder']()
+
+export const DASHBOARD_DESIGN_FONT_UPLOAD = (): string => m['dashboard.design.fontUpload']()
+
+export const DASHBOARD_DESIGN_FONT_UPLOAD_INPUT = (): string =>
+  m['dashboard.design.fontUploadInput']()
+
+export const DASHBOARD_DESIGN_FONT_UPLOADED_TITLE = (): string =>
+  m['dashboard.design.fontUploadedTitle']()
+
+export const DASHBOARD_DESIGN_FONT_UPLOADED_DESCRIPTION = (): string =>
+  m['dashboard.design.fontUploadedDescription']()
+
+export const DASHBOARD_DESIGN_FONT_UPLOAD_FAILED = (): string =>
+  m['dashboard.design.fontUploadFailed']()
+
+export const designFontTooLarge = (max: number): string =>
+  m['dashboard.design.fontTooLarge']({ max })
+
+export const DASHBOARD_DESIGN_FONT_HOSTED = (): string => m['dashboard.design.fontHosted']()
+
+export const DASHBOARD_DESIGN_FONT_UPLOADED = (): string => m['dashboard.design.fontUploaded']()
+
+export const DASHBOARD_DESIGN_FONT_COPYING = (): string => m['dashboard.design.fontCopying']()
+
+export const DASHBOARD_DESIGN_FONT_COPIED = (): string => m['dashboard.design.fontCopied']()
+
+export const DASHBOARD_DESIGN_FONT_COPIED_LOCAL = (): string =>
+  m['dashboard.design.fontCopiedLocal']()
+
+export const DASHBOARD_DESIGN_FONT_ACCEPT: string = '.woff2,.woff,.ttf,.otf,font/woff2,font/woff,font/ttf,font/otf'
+
+export const DASHBOARD_DESIGN_FONT_FILE_EXTENSION: RegExp = /\.[a-z0-9]+$/i
+
+export const DASHBOARD_DESIGN_FONT_FILE_UNSAFE: RegExp = /[^A-Za-z0-9 -]+/g
 
 export const DASHBOARD_DESIGN_FONT_REGULAR: string = '400'
 

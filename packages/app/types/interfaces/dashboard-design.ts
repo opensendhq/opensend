@@ -9,7 +9,11 @@ import type {
   DashboardTemplateDraft,
 } from '@/types/interfaces/dashboard-studio'
 import type { DesignSystemOption } from '@/types/interfaces/design-system'
-import type { DashboardApiBroadcast, DashboardApiTemplateDetail } from '@/types/types/dashboard-api'
+import type {
+  DashboardApiBroadcast,
+  DashboardApiImage,
+  DashboardApiTemplateDetail,
+} from '@/types/types/dashboard-api'
 import type {
   DashboardDesign,
   DashboardDesignBlock,
@@ -21,7 +25,7 @@ import type {
 } from '@repo/api/types/types/dashboard-design'
 import type { EmailFrameScheme } from '@repo/ui/types/types/mail'
 import type { PageTabItem } from '@repo/ui/types/types/ui'
-import type { ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 
 export interface DashboardDesignTabs {
   DESIGN: 'design'
@@ -64,6 +68,21 @@ export interface DashboardDesignFontFault {
 export interface DashboardDesignFontsProps {
   fonts: readonly DashboardDesignFont[]
   onFonts: (next: DashboardDesignFont[]) => void
+}
+
+export interface DashboardDesignFontStateProps {
+  url: string
+}
+
+export interface DashboardDesignFontUploadProps {
+  onUploaded: (font: DashboardApiImage) => void
+}
+
+export interface DashboardFontUpload {
+  fileRef: RefObject<HTMLInputElement | null>
+  busy: boolean
+  choose: () => void
+  take: (file: File | undefined) => Promise<void>
 }
 
 export interface DashboardDesignActions {

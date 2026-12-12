@@ -1805,13 +1805,14 @@ class Images(Resource):
     """
 
     def add(self, input: ImagesAddInput, /) -> ImagesAddOutput:
-        """Add image.
+        """Add image or font.
 
-        Copies the image at an address and answers with where the copy is served.
-        Emails then link the copy in place of that address. The same address twice
-        answers with the copy that is there, and an image that failed is tried again.
-        A copy counts toward the storage of the plan: when that is full, no copy is
-        made, the image fails with that reason and emails link it where it is.
+        Copies the image or the font file at an address and answers with where the
+        copy is served. Emails then link the copy in place of that address. The same
+        address twice answers with the copy that is there, and a file that failed is
+        tried again. A copy counts toward the storage of the plan: when that is full,
+        no copy is made, the file fails with that reason, and emails leave it out
+        until it is copied.
 
         Calls `POST /v1/images`.
 
@@ -1820,13 +1821,15 @@ class Images(Resource):
         return self._call("images.add", "POST", "/v1/images", None, input)
 
     def upload(self, input: ImagesUploadInput, /) -> ImagesUploadOutput:
-        """Upload image.
+        """Upload image or font.
 
-        Stores an image file and answers with the address it is served at, which is
-        the address to write in an email. It takes a PNG, JPEG, GIF or WebP file of 5
-        MB at most, sent as Base64, and reads the kind from the file itself. The same
-        file twice answers with the image that is there. It counts toward the storage
-        of the plan, and is refused with `storage_full` when the file does not fit.
+        Stores an image or a font file and answers with the address it is served at,
+        which is the address to write in an email: the `src` of an image, or the
+        `url` of a font in a design. It takes a PNG, JPEG, GIF or WebP image, or a
+        WOFF2, WOFF, TrueType or OpenType font, of 5 MB at most, sent as Base64, and
+        reads the kind from the file itself. The same file twice answers with the one
+        that is there. It counts toward the storage of the plan, and is refused with
+        `storage_full` when the file does not fit.
 
         Calls `POST /v1/images/upload`.
 
@@ -1835,10 +1838,10 @@ class Images(Resource):
         return self._call("images.upload", "POST", "/v1/images/upload", None, input)
 
     def list(self, input: ImagesListInput | None = None, /) -> ImagesListOutput:
-        """List images.
+        """List images and fonts.
 
-        The images of the workspace, copied from an address or uploaded, newest
-        first, by status and search.
+        The images and fonts of the workspace, copied from an address or uploaded,
+        newest first, by kind, status and search.
 
         Calls `GET /v1/images`.
 
@@ -1847,9 +1850,10 @@ class Images(Resource):
         return self._call("images.list", "GET", "/v1/images", None, input)
 
     def get(self, id: str, /) -> ImagesGetOutput:
-        """Retrieve image.
+        """Retrieve image or font.
 
-        One image: where it came from, whether it is ready and where it is served.
+        One image or font: where it came from, whether it is ready and where it is
+        served.
 
         Calls `GET /v1/images/{id}`.
 
@@ -1858,14 +1862,13 @@ class Images(Resource):
         return self._call("images.get", "GET", "/v1/images/:id", id, None)
 
     def remove(self, id: str, /) -> ImagesRemoveOutput:
-        """Delete image.
+        """Delete image or font.
 
-        Deletes the stored file, frees the storage it took and forgets the image.
-        Emails that were already sent stop showing it, because they link that file. A
-        copied image that a template or a broadcast still uses is copied again the
-        next time that one is saved. An uploaded image has no address to copy it
-        from: it comes back, at the same address, when the same file is uploaded
-        again.
+        Deletes the stored file, frees the storage it took and forgets it. Emails
+        that were already sent stop showing it, because they link that file. A copied
+        file that a template or a broadcast still uses is copied again the next time
+        that one is saved. An uploaded file has no address to copy it from: it comes
+        back, at the same address, when the same file is uploaded again.
 
         Calls `DELETE /v1/images/{id}`.
 

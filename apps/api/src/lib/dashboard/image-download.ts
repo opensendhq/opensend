@@ -4,6 +4,8 @@ import {
 } from '#api/constants/dashboard'
 import { DASHBOARD_LOCATION_HEADER } from '#api/constants/dashboard-auth'
 import {
+  DASHBOARD_FONT_SIGNATURE_LENGTH,
+  DASHBOARD_FONT_SIGNATURES,
   DASHBOARD_IMAGE_FAULTS,
   DASHBOARD_IMAGE_MAX_BYTES,
   DASHBOARD_IMAGE_REASONS,
@@ -23,6 +25,8 @@ import type { DashboardDownloadFailure } from '#api/types/interfaces/dashboard-i
 import type {
   DashboardBytes,
   DashboardDownload,
+  DashboardFontType,
+  DashboardHostedType,
   DashboardImageFault,
   DashboardImageFetch,
   DashboardImageType,
@@ -67,16 +71,23 @@ export const imageKindOf = (bytes: Uint8Array): DashboardImageType | null => {
   return valuesOf(DASHBOARD_IMAGE_TYPES).find((known) => known === named) ?? null
 }
 
+export const fontKindOf = (bytes: Uint8Array): DashboardFontType | null => {
+  if (bytes.byteLength < DASHBOARD_FONT_SIGNATURE_LENGTH) return null
+  const signature = String.fromCharCode(...bytes.subarray(0, DASHBOARD_FONT_SIGNATURE_LENGTH))
+  return DASHBOARD_FONT_SIGNATURES[signature] ?? null
+}
+
+export const hostedKindOf = (bytes: Uint8Array): DashboardHostedType | null =>
+  imageKindOf(bytes) ?? fontKindOf(bytes)
+
+const isImageType = (named: string): named is DashboardImageType =>
+  valuesOf(DASHBOARD_IMAGE_TYPES).some((known) => known === named)
+
 const imageOf = async (answer: Response): Promise<DashboardDownload> => {
   const named = normalizeImageMimeType(answer.headers.get(DASHBOARD_CONTENT_TYPE_HEADER) ?? '')
-  const type: DashboardImageType | undefined = valuesOf(DASHBOARD_IMAGE_TYPES).find(
-    (known) => known === named,
-  )
-  if (!type) {
+  if (named === IMAGE_MIME_TYPES.SVG) {
     await dropped(answer)
-    return failed(
-      named === IMAGE_MIME_TYPES.SVG ? DASHBOARD_IMAGE_FAULTS.SVG : DASHBOARD_IMAGE_FAULTS.TYPE,
-    )
+    return failed(DASHBOARD_IMAGE_FAULTS.SVG)
   }
   const declared = Number(answer.headers.get(DASHBOARD_CONTENT_LENGTH_HEADER) ?? 0)
   if (declared > DASHBOARD_IMAGE_MAX_BYTES) {
@@ -86,10 +97,15 @@ const imageOf = async (answer: Response): Promise<DashboardDownload> => {
   const bytes = await bytesOf(answer)
   if (!bytes) return failed(DASHBOARD_IMAGE_FAULTS.LARGE)
   if (bytes.byteLength === 0) return failed(DASHBOARD_IMAGE_FAULTS.EMPTY)
-  if (imageKindOf(bytes) !== type) {
+  const font = fontKindOf(bytes)
+  if (font) return { ok: true, type: font, bytes }
+  if (!isImageType(named)) {
+    return failed(looksLikeSvg(bytes) ? DASHBOARD_IMAGE_FAULTS.SVG : DASHBOARD_IMAGE_FAULTS.TYPE)
+  }
+  if (imageKindOf(bytes) !== named) {
     return failed(looksLikeSvg(bytes) ? DASHBOARD_IMAGE_FAULTS.SVG : DASHBOARD_IMAGE_FAULTS.MISMATCH)
   }
-  return { ok: true, type, bytes }
+  return { ok: true, type: named, bytes }
 }
 
 const direct: DashboardImageFetch = (url, init) => fetch(url, init)

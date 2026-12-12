@@ -537,7 +537,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
         {
           "name": "images.add",
           "call": "add",
-          "title": "Add image",
+          "title": "Add image or font",
           "verb": "POST",
           "path": "/v1/images",
           "scope": "images:write",
@@ -550,7 +550,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
         {
           "name": "images.upload",
           "call": "upload",
-          "title": "Upload image",
+          "title": "Upload image or font",
           "verb": "POST",
           "path": "/v1/images/upload",
           "scope": "images:write",
@@ -563,7 +563,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
         {
           "name": "images.list",
           "call": "list",
-          "title": "List images",
+          "title": "List images and fonts",
           "verb": "GET",
           "path": "/v1/images",
           "scope": "images:read",
@@ -576,7 +576,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
         {
           "name": "images.get",
           "call": "get",
-          "title": "Retrieve image",
+          "title": "Retrieve image or font",
           "verb": "GET",
           "path": "/v1/images/{id}",
           "scope": "images:read",
@@ -589,7 +589,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
         {
           "name": "images.remove",
           "call": "remove",
-          "title": "Delete image",
+          "title": "Delete image or font",
           "verb": "DELETE",
           "path": "/v1/images/{id}",
           "scope": "images:write",
@@ -3448,7 +3448,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "code": "image_kind",
       "status": 422,
       "type": "validation_error",
-      "message": "The content has to be a PNG, JPEG, GIF or WebP image. Its kind is read from the file itself, not from its name."
+      "message": "The content has to be a PNG, JPEG, GIF or WebP image, or a WOFF2, WOFF, TrueType or OpenType font. Its kind is read from the file itself, not from its name."
     },
     {
       "code": "image_svg",

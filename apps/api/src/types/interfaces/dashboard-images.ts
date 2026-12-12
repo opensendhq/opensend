@@ -4,6 +4,7 @@ import type {
   DashboardTransportResult,
 } from '#api/types/interfaces/dashboard'
 import type { DashboardDesign } from '#api/types/interfaces/dashboard-design'
+import type { DashboardDesignFontWeightRange } from '#api/types/types/dashboard-design'
 import type {
   DashboardBytes,
   DashboardFileBody,
@@ -41,7 +42,7 @@ export interface DashboardHostedFont {
   family: string
   file: string
   fallback: string
-  weight: string
+  weight: DashboardDesignFontWeightRange
 }
 
 export interface DashboardImageFaults {
@@ -55,7 +56,6 @@ export interface DashboardImageFaults {
   LARGE: 'large'
   EMPTY: 'empty'
   MISMATCH: 'mismatch'
-  KIND: 'kind'
   STORAGE: 'storage'
   FULL: 'full'
 }

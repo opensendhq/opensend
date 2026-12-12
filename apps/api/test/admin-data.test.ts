@@ -1177,7 +1177,6 @@ describe('one workspace', () => {
       billingEmail: 'billing@acme-mail.test',
       replyTo: '',
       requireTwoFactor: true,
-      hostImages: true,
       sentEver: 870,
     })
     expect(body.usage).toEqual([

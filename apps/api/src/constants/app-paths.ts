@@ -43,6 +43,7 @@ export const APP_PATHS: AppPaths = {
   BRAND_DOTS: '/brand/dots.gif',
   BRAND_DOTS_DARK: '/brand/dots-dark.gif',
   BRAND_MAIL: '/brand/mail/:file',
+  HOSTED_FONT: '/fonts/:file',
   BRAND_ICON: '/brand/icon-512.png',
   BRAND_ICON_SMALL: '/brand/icon-192.png',
   FAVICON: '/favicon.ico',

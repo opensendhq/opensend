@@ -1,5 +1,7 @@
 import {
   DASHBOARD_DESIGN_FONT_EXTENSIONS,
+  DASHBOARD_DESIGN_FONT_FILE_EXTENSION,
+  DASHBOARD_DESIGN_FONT_FILE_UNSAFE,
   DASHBOARD_DESIGN_FONT_NAME_PROBLEM,
   DASHBOARD_DESIGN_FONT_TWICE,
   DASHBOARD_DESIGN_FONT_URL_PROBLEM,
@@ -18,6 +20,9 @@ import {
 } from '@repo/api/constants/dashboard-design'
 import { DASHBOARD_SLOT } from '@repo/api/constants/dashboard-emails'
 import type { DashboardDesignFont } from '@repo/api/types/interfaces/dashboard-design'
+import type { DashboardHostedFont } from '@repo/api/types/interfaces/dashboard-images'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { fillPath } from '@repo/api/constants/paths'
 import type { DashboardDesignFontFormat } from '@repo/api/types/types/dashboard-design'
 import { createContext } from 'react'
 
@@ -37,12 +42,17 @@ export const designFontFormat = (url: string): DashboardDesignFontFormat => {
   return DASHBOARD_DESIGN_FONT_EXTENSIONS[extension] ?? DASHBOARD_DESIGN_FONT_FORMATS.WOFF2
 }
 
-const weightOf = (weight: DashboardDesignFont['weight']): number => {
-  if (weight === undefined) return DASHBOARD_DESIGN_FONT_WEIGHT_NUMBERS[DASHBOARD_DESIGN_FONT_WEIGHTS.NORMAL]
-  return typeof weight === 'number' ? weight : DASHBOARD_DESIGN_FONT_WEIGHT_NUMBERS[weight]
+const weightOf = (weight: DashboardDesignFont['weight']): string => {
+  if (weight === undefined) {
+    return String(DASHBOARD_DESIGN_FONT_WEIGHT_NUMBERS[DASHBOARD_DESIGN_FONT_WEIGHTS.NORMAL])
+  }
+  if (typeof weight === 'number') return String(weight)
+  return weight === DASHBOARD_DESIGN_FONT_WEIGHTS.NORMAL || weight === DASHBOARD_DESIGN_FONT_WEIGHTS.BOLD
+    ? String(DASHBOARD_DESIGN_FONT_WEIGHT_NUMBERS[weight])
+    : weight
 }
 
-export const designFontWeight = (font: DashboardDesignFont): string => String(weightOf(font.weight))
+export const designFontWeight = (font: DashboardDesignFont): string => weightOf(font.weight)
 
 export const designFontStyle = (font: DashboardDesignFont): string =>
   font.style ?? DASHBOARD_DESIGN_FONT_STYLES.NORMAL
@@ -92,3 +102,17 @@ export const designFontNamed = (
   family
     ? fonts.find((font) => font.family.toLowerCase() === family.trim().toLowerCase())
     : undefined
+
+export const hostedDesignFont = (font: DashboardHostedFont): DashboardDesignFont => ({
+  family: font.family,
+  fallback: font.fallback,
+  url: `${window.location.origin}${fillPath(APP_PATHS.HOSTED_FONT, { file: font.file })}`,
+  format: DASHBOARD_DESIGN_FONT_FORMATS.WOFF2,
+  weight: font.weight,
+})
+
+export const designFontFamilyOf = (fileName: string): string =>
+  fileName
+    .replace(DASHBOARD_DESIGN_FONT_FILE_EXTENSION, '')
+    .replace(DASHBOARD_DESIGN_FONT_FILE_UNSAFE, ' ')
+    .trim()

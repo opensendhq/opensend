@@ -22,6 +22,13 @@ export const SITE_CHANGELOG_SDK: SiteChangelogRelease[] = [
       {
         kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkFontsLead'](),
+        line: () => m['site.changelog.notes.sdkFontsLine'](),
+        to: docs('templates'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
         lead: () => m['site.changelog.notes.sdkWorkspacesLead'](),
         line: () =>
           m['site.changelog.notes.sdkWorkspacesLine']({ edge: DASHBOARD_PICTURE_EDGE_MAX }),

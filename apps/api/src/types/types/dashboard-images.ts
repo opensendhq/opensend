@@ -31,7 +31,7 @@ export type DashboardImageOutcome = DashboardImageCopied | DashboardDownloadFail
 
 export type DashboardImageChange = Pick<
   DashboardImageRow,
-  'status' | 'key' | 'type' | 'size' | 'reason' | 'attempts' | 'dueAt'
+  'kind' | 'status' | 'key' | 'type' | 'size' | 'reason' | 'attempts' | 'dueAt'
 >
 
 export type DashboardBytes = Uint8Array<ArrayBuffer>

@@ -19,12 +19,12 @@ export interface DashboardImageCopy {
   state: DashboardImageCopyState
   reason: string
   reaches: boolean
+  url: string | null
   retry: () => void
 }
 
 export interface DashboardImageHosting {
   connected: boolean
-  on: boolean
 }
 
 export interface DashboardImageItem {
@@ -101,15 +101,13 @@ export interface DashboardDesignImageThumbsProps {
 
 export interface DashboardDesignImageHostingProps {
   place: DashboardDesignImagePlace
-  loaded: boolean
   others: readonly string[]
   onPick: (src: string) => void
-  children: ReactNode
+  preview: (shown: string | null) => ReactNode
 }
 
 export interface DashboardDesignImageCopyProps {
   address: string | null
-  seen: boolean
 }
 
 export interface DashboardDesignImageLibraryProps {

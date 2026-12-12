@@ -538,7 +538,7 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
   [DASHBOARD_REFUSALS.IMAGE_KIND]: {
     kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
     message:
-      'The content has to be a PNG, JPEG, GIF or WebP image. Its kind is read from the file itself, not from its name.',
+      'The content has to be a PNG, JPEG, GIF or WebP image, or a WOFF2, WOFF, TrueType or OpenType font. Its kind is read from the file itself, not from its name.',
     messageKey: 'errors.dashboard.imageKind',
   },
   [DASHBOARD_REFUSALS.IMAGE_SVG]: {

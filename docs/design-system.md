@@ -67,9 +67,9 @@ the address of a font service, or of another company's pictures, in code
 (`OUTSIDE_FILE_SERVICES` in `lint/constants.mjs`), and `test/files-our-own.test.ts` in
 `apps/api` fails while a tracked style sheet or page loads a font or a picture from an address,
 while a letter loads anything but the app's own `/brand/` files, or while a starter names a
-picture at an address. The privacy page says the same (`site.privacy.cookiesFiles`). The one font
-from elsewhere is one a workspace adds to its own design by its address, which the editor's
-canvas loads from there (The email editor).
+picture at an address. The privacy page says the same (`site.privacy.cookiesFiles`). A
+workspace's own fonts follow the rule too: the editor offers the fonts we host, uploads a font
+file, or copies one from its address, and loads only our files (The email editor).
 
 ## Type
 
@@ -1107,15 +1107,17 @@ the window. The catalog shows the parts on their own at `/design-system/email-ed
   as its whole value, and says so. An image is added by its address or uploaded from the
   computer. Under the address the inspector shows the image and says which host serves it, or
   that no image shows there (`lib/dashboard-design-image.ts`,
-  `dashboard-design-image-source.tsx`). A new image has an empty address and a line that says
-  what to paste. Inside a studio four more parts follow (`docs/dashboard.md`, Image hosting):
+  `dashboard-design-image-source.tsx`). The picture it shows is never the address of someone
+  else: it is our file, the copy of the address once there is one, or a grey box until then
+  (`designOwnFile`, below). A new image has an empty address and a line that says what to paste.
+  Inside a studio four more parts follow (`docs/dashboard.md`, Image hosting):
   - `DashboardDesignImageCopy` says what happens to the image: "Copying this image", "Copied.
-    Emails link our copy." or "Not copied." with the reason, "Emails link the address as it is."
-    and Try again. `use-dashboard-design-image.ts` asks `images.add` once for an address, after
-    the image has loaded in the browser and the address has stood still, and never for an
-    address that shows no image. It follows the image after that, so a copy removed in the
-    dialog reads "Its copy was removed." and is not made again by itself. With hosting off the
-    line says so, and an `http` address is told that only `https` is copied.
+    Emails link our copy." or "Not copied." with the reason, "Emails leave it out until it is
+    copied." and Try again. `use-dashboard-design-image.ts` asks `images.add` once for an
+    address, once it has stood still, and answers the address of the copy as well as its state.
+    It follows the image after that, so a copy removed in the dialog reads "Its copy was
+    removed." and is not made again by itself. An `http` address is told that only `https` is
+    copied.
   - `DashboardDesignImageLibrary` is "Your images": the ready images of the workspace as
     thumbnails (`DashboardDesignImageThumbs`, the one component for a row of image buttons). A
     click puts the address of one into the block. Empty, it is an `EmptySlot` with an icon.
@@ -1146,13 +1148,29 @@ the window. The catalog shows the parts on their own at `/design-system/email-ed
     Upload button and shows its status as Uploaded. The hook takes a list of files and sends
     them one after the other; with `announce` (the dialog) one toast sums them up.
   While storage is not connected none of these is drawn: the inspector says nothing about
-  copies and offers the other images of the email ("Used in this email"). The catalog shows the
-  inspector without the context, so it draws no part that needs the API.
-  Web fonts are added by address too, and stay where they are: the page inspector has a "Web fonts"
-  section that adds a font by the address of its file (`dashboard-design-fonts.tsx`), the font
-  select lists them above the email-safe stacks through `DashboardDesignFontsContext`, and the
-  canvas copies the `@font-face` rules of the compiled HTML into the document, because a browser
-  ignores them inside a shadow root.
+  copies and offers the other images of the email that are ours ("Used in this email"). The
+  catalog shows the inspector without the context, so it draws no part that needs the API, and
+  shows only our own files.
+  Web fonts sit in the "Web fonts" section of the page inspector (`dashboard-design-fonts.tsx`),
+  which adds one in three ways: one of the fonts we host, picked from a select
+  (`dashboard-design-font-hosted.tsx`, from `DASHBOARD_HOSTED_FONTS`, with its range of weights),
+  a font file uploaded with Upload a file beside the address (`dashboard-design-font-upload.tsx`
+  and `use-dashboard-font-upload.ts`, which calls `images.upload` and fills in the address and,
+  when it is empty, a name from the file), or an address of the person's own, which is copied.
+  Each listed font says what it is (`dashboard-design-font-state.tsx`): "Hosted by us",
+  "Uploaded", or the state of its copy, from the same `use-dashboard-design-image.ts` the images
+  use. The upload and the states are drawn only inside a studio, since they call the API. The
+  font select lists the fonts above the email-safe stacks through `DashboardDesignFontsContext`,
+  and the canvas copies the `@font-face` rules of the compiled HTML into the document, because a
+  browser ignores them inside a shadow root.
+  The canvas loads nothing of someone else (`lib/dashboard-design-canvas-own.ts`, since
+  2026-12-12). `designOwnFile` keeps an address only when it is a copy of ours (`/v1/files/` on
+  the API's own address, `BACKEND_URL`), a font we host (`/fonts/` on the app's own address) or
+  inline (`data:` or `blob:`). The render the canvas paints already carries the copies
+  (`templates.render` swaps them in), and in what is left an image of someone else is drawn as
+  the grey box a new image has, a `url(...)` in a `style` attribute or a sheet becomes `none`, a
+  `background`, a `poster`, a `src` that is not an image and a `srcset` with such a part are taken
+  off, and an `@font-face` rule that names such a file is not loaded.
 - **The preview** (`DashboardPreviewPane`) is a board, `EmailPreviewBoard`
   (`packages/ui/components/email-preview-board.tsx`): the same message in four frames side by
   side, desktop light, desktop dark, phone light and phone dark, each under its name. A frame is

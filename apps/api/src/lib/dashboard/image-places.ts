@@ -1,9 +1,15 @@
+import { DASHBOARD_LOCAL_HOSTS } from '#api/constants/dashboard'
 import {
+  DASHBOARD_FONT_FACE,
+  DASHBOARD_HOSTED_FONT_PATHS,
+  DASHBOARD_HOSTED_FONT_URL,
   DASHBOARD_IMAGE_AMPERSAND,
+  DASHBOARD_IMAGE_ATTRIBUTE_TAIL,
   DASHBOARD_IMAGE_BACKGROUND_TAG,
   DASHBOARD_IMAGE_CSS_COMMENT,
   DASHBOARD_IMAGE_CSS_DECLARATION,
   DASHBOARD_IMAGE_DOUBLE_QUOTE,
+  DASHBOARD_IMAGE_DROPPED,
   DASHBOARD_IMAGE_SINGLE_QUOTE,
   DASHBOARD_IMAGE_SRC,
   DASHBOARD_IMAGE_STYLE_ATTRIBUTE,
@@ -11,9 +17,43 @@ import {
   DASHBOARD_IMAGE_TAG,
   DASHBOARD_IMAGE_URL,
 } from '#api/constants/dashboard-images'
+import type { DashboardHostedFont } from '#api/types/interfaces/dashboard-images'
 
 export const plainAddress = (written: string): string =>
   written.replace(DASHBOARD_IMAGE_AMPERSAND, '&')
+
+const urlOf = (address: string): URL | null => {
+  try {
+    return new URL(address)
+  } catch {
+    return null
+  }
+}
+
+const ourFontHost = (host: string, appUrl: string | null): boolean =>
+  DASHBOARD_LOCAL_HOSTS.includes(host) ||
+  (appUrl !== null && urlOf(appUrl)?.hostname.toLowerCase() === host)
+
+export const hostedFontOf = (
+  address: string,
+  appUrl: string | null,
+): DashboardHostedFont | null => {
+  const url = urlOf(address)
+  const font = url ? DASHBOARD_HOSTED_FONT_PATHS.get(url.pathname) : undefined
+  return url && font && ourFontHost(url.hostname.toLowerCase(), appUrl) ? font : null
+}
+
+export const hostedFontsRebased = (html: string, appUrl: string | null): string =>
+  appUrl
+    ? html.replace(
+        DASHBOARD_HOSTED_FONT_URL,
+        (whole: string, lead: string, origin: string | undefined, path: string, tail: string) => {
+          const host = origin ? urlOf(origin)?.hostname.toLowerCase() : undefined
+          if (origin && (!host || !ourFontHost(host, appUrl))) return whole
+          return `${lead}${appUrl}${path}${tail}`
+        },
+      )
+    : html
 
 const urlsIn = (css: string): string[] =>
   [...css.matchAll(DASHBOARD_IMAGE_URL)].flatMap((match) =>
@@ -23,6 +63,16 @@ const urlsIn = (css: string): string[] =>
 export const cssImageAddresses = (css: string): string[] =>
   [...css.replace(DASHBOARD_IMAGE_CSS_COMMENT, ' ').matchAll(DASHBOARD_IMAGE_CSS_DECLARATION)].flatMap(
     (match) => urlsIn(match[2] ?? ''),
+  )
+
+export const cssFontAddresses = (css: string): string[] =>
+  [...css.replace(DASHBOARD_IMAGE_CSS_COMMENT, ' ').matchAll(DASHBOARD_FONT_FACE)].flatMap((match) =>
+    urlsIn(match[0]),
+  )
+
+export const htmlFontAddresses = (html: string): string[] =>
+  [...html.matchAll(DASHBOARD_IMAGE_STYLE_ELEMENT)].flatMap((match) =>
+    cssFontAddresses(match[2] ?? ''),
   )
 
 const attributeText = (quoted: string): string =>
@@ -56,20 +106,22 @@ export const htmlImagesMentioned = (html: string): string[] => [
   ...[...html.matchAll(DASHBOARD_IMAGE_STYLE_ELEMENT)].flatMap((match) => urlsIn(match[2] ?? '')),
 ]
 
-const cssSwapped = (css: string, copies: Map<string, string>): string =>
+const cssSwapped = (css: string, copies: Map<string, string | null>): string =>
   css.replace(DASHBOARD_IMAGE_URL, (whole: string, lead: string, address: string, tail: string) => {
     const copy = copies.get(plainAddress(address))
+    if (copy === null) return DASHBOARD_IMAGE_DROPPED
     return copy ? `${lead}${copy}${tail}` : whole
   })
 
 const attributeSwapped =
-  (copies: Map<string, string>) =>
+  (copies: Map<string, string | null>) =>
   (whole: string, lead: string, quote: string, address: string): string => {
     const copy = copies.get(plainAddress(address.trim()))
+    if (copy === null) return lead.replace(DASHBOARD_IMAGE_ATTRIBUTE_TAIL, '')
     return copy ? `${lead}${quote}${copy}${quote}` : whole
   }
 
-export const htmlImagesSwapped = (html: string, copies: Map<string, string>): string =>
+export const htmlImagesSwapped = (html: string, copies: Map<string, string | null>): string =>
   html
     .replace(DASHBOARD_IMAGE_SRC, attributeSwapped(copies))
     .replace(DASHBOARD_IMAGE_BACKGROUND_TAG, attributeSwapped(copies))

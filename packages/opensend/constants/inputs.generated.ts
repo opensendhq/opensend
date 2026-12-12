@@ -478,11 +478,11 @@ export const OPENSEND_INPUTS: Record<string, OpenSendInputField[]> = {
     { name: 'id', kind: 'text', required: true, description: 'The id of the item.' },
   ],
   'images.add': [
-    { name: 'url', kind: 'text', required: true, description: 'The public `https://` address of the image: a PNG, JPEG, GIF or WebP file of 5 MB at most.' },
+    { name: 'url', kind: 'text', required: true, description: 'The public `https://` address of the file: a PNG, JPEG, GIF or WebP image, or a WOFF2, WOFF, TrueType or OpenType font, of 5 MB at most.' },
   ],
   'images.upload': [
-    { name: 'name', kind: 'text', required: true, description: 'The name of the file, such as `logo.png`. The image is listed and found by it. What kind of image it is, is read from the file itself, never from the name.' },
-    { name: 'content', kind: 'text', required: true, description: 'The file itself, encoded as Base64 with no `data:` prefix: a PNG, JPEG, GIF or WebP image of 5 MB at most.' },
+    { name: 'name', kind: 'text', required: true, description: 'The name of the file, such as `logo.png` or `brand.woff2`. The file is listed and found by it. What kind of file it is, is read from the file itself, never from the name.' },
+    { name: 'content', kind: 'text', required: true, description: 'The file itself, encoded as Base64 with no `data:` prefix: a PNG, JPEG, GIF or WebP image, or a WOFF2, WOFF, TrueType or OpenType font, of 5 MB at most.' },
   ],
   'images.list': [
     { name: 'q', kind: 'text', required: false, description: 'Text to search for. Only items that contain it are returned.' },
@@ -490,7 +490,8 @@ export const OPENSEND_INPUTS: Record<string, OpenSendInputField[]> = {
     { name: 'offset', kind: 'number', required: false, description: 'How many items to skip. Use it with `limit` to read the next page.' },
     { name: 'after', kind: 'text', required: false, description: 'The id of the last item you have. The answer starts with the item that follows it, which reads a long list without skipping or repeating when it changes meanwhile.' },
     { name: 'before', kind: 'text', required: false, description: 'The id of the first item you have. The answer ends with the item just before it. Give this or `after`, not both.' },
-    { name: 'status', kind: 'text', required: false, description: 'Only images in this state: `pending`, `ready` or `failed`.' },
+    { name: 'status', kind: 'text', required: false, description: 'Only files in this state: `pending`, `ready` or `failed`.' },
+    { name: 'kind', kind: 'text', required: false, description: 'Only images, with `image`, or only fonts, with `font`.' },
   ],
   'images.get': [
     { name: 'id', kind: 'text', required: true, description: 'The id of the item.' },
@@ -654,7 +655,7 @@ export const OPENSEND_INPUTS: Record<string, OpenSendInputField[]> = {
     { name: 'unsubscribePage', kind: 'json', required: false, description: 'How the unsubscribe page should look. Send every field of it.' },
     { name: 'billingEmail', kind: 'text', required: false, description: 'Where invoices and billing notices should go.' },
     { name: 'replyTo', kind: 'text', required: false, description: 'The address replies go to when a message names none and its template has none: every email, broadcast and automation step of the workspace. Empty to have none.' },
-    { name: 'hostImages', kind: 'flag', required: false, description: '`true` to keep a copy of every image of your templates and broadcasts and link the copy in outgoing mail, `false` to link each image where it is. Turning it off is not recommended: an image that moves or goes away on its own site then stops loading in mail that was already sent.' },
+    { name: 'hostImages', kind: 'flag', required: false, description: 'Kept so that programs written before 2026-12-12 still work, and it changes nothing: every image and font of your templates and broadcasts is copied, and mail links only the copy.' },
   ],
   'members.invite': [
     { name: 'email', kind: 'text', required: true, description: 'The address to invite.' },

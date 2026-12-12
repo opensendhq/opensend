@@ -45,6 +45,18 @@ export const SHARED_PUBLIC_FILES: string[] = [
   'brand/icon-512.png',
   'brand/logo-dark.png',
   'brand/logo.png',
+  'fonts/geist-mono.woff2',
+  'fonts/geist-mono-OFL.txt',
+  'fonts/geist.woff2',
+  'fonts/geist-OFL.txt',
+  'fonts/inter.woff2',
+  'fonts/inter-OFL.txt',
+  'fonts/nunito.woff2',
+  'fonts/nunito-OFL.txt',
+  'fonts/playfair-display.woff2',
+  'fonts/playfair-display-OFL.txt',
+  'fonts/work-sans.woff2',
+  'fonts/work-sans-OFL.txt',
 ]
 
 export const PRERENDER_SKIPPED: string[] = []

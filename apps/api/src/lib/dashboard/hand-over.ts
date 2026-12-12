@@ -1,11 +1,16 @@
 import { DASHBOARD_LOG_SCOPE } from '#api/constants/dashboard'
 import {
   DASHBOARD_IMAGE_STATUSES,
+  DASHBOARD_IMAGES_PER_TICK,
   DASHBOARD_IMAGES_SEEN_MAX,
 } from '#api/constants/dashboard-images'
 import { DASHBOARD_COLLECTIONS } from '#api/constants/dashboard-sets'
-import { htmlImagesMentioned, htmlImagesSwapped } from '#api/lib/dashboard/image-places'
-import { hostedAddress, imageHostOf, imageIdOf } from '#api/lib/dashboard/image-rows'
+import {
+  hostedFontsRebased,
+  htmlImagesMentioned,
+  htmlImagesSwapped,
+} from '#api/lib/dashboard/image-places'
+import { copyImage, hostedAddress, imageHostOf, imageIdOf } from '#api/lib/dashboard/image-rows'
 import { publicAddressOf } from '#api/lib/dashboard/public-address'
 import { sandboxStaged } from '#api/lib/dashboard/sandbox'
 import { createLog } from '#api/lib/log'
@@ -19,9 +24,25 @@ import type {
   DashboardHandOver,
   DashboardHandOvers,
   DashboardImageHost,
+  DashboardImageRow,
 } from '#api/types/interfaces/dashboard-images'
 
 const log = createLog(DASHBOARD_LOG_SCOPE)
+
+const settledOf = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  host: DashboardImageHost,
+  rows: DashboardImageRow[],
+): Promise<DashboardImageRow[]> => {
+  const waiting = rows
+    .filter((row) => row.status === DASHBOARD_IMAGE_STATUSES.PENDING)
+    .slice(0, DASHBOARD_IMAGES_PER_TICK)
+  if (waiting.length === 0) return rows
+  const copied = new Map<string, DashboardImageRow>()
+  for (const row of waiting) copied.set(row.id, await copyImage(store, ports, host, row, false))
+  return rows.map((row) => copied.get(row.id) ?? row)
+}
 
 const copiesOf = async (
   store: DashboardStore,
@@ -29,8 +50,8 @@ const copiesOf = async (
   host: DashboardImageHost,
   workspaceId: string,
   letters: DashboardOutgoing[],
-): Promise<Map<string, string>> => {
-  const copies = new Map<string, string>()
+): Promise<Map<string, string | null>> => {
+  const copies = new Map<string, string | null>()
   const mentioned = [
     ...new Set(letters.flatMap((letter) => htmlImagesMentioned(letter.email.html ?? ''))),
   ].slice(0, DASHBOARD_IMAGES_SEEN_MAX)
@@ -38,26 +59,57 @@ const copiesOf = async (
   const ids = await Promise.all(
     mentioned.map((address) => imageIdOf(ports, workspaceId, address)),
   )
-  const rows = await store.getMany(DASHBOARD_COLLECTIONS.IMAGES, workspaceId, ids)
-  const ready = rows.filter((row) => row.status === DASHBOARD_IMAGE_STATUSES.READY && row.key)
-  if (ready.length === 0) return copies
-  const workspace = await store.get(DASHBOARD_COLLECTIONS.WORKSPACES, workspaceId, workspaceId)
-  if (workspace?.hostImages === false) return copies
-  for (const row of ready) {
-    if (row.key) copies.set(row.source, hostedAddress(host.origin, row.key))
+  const found = await store.getMany(DASHBOARD_COLLECTIONS.IMAGES, workspaceId, ids)
+  for (const row of await settledOf(store, ports, host, found)) {
+    copies.set(
+      row.source,
+      row.status === DASHBOARD_IMAGE_STATUSES.READY && row.key
+        ? hostedAddress(host.origin, row.key)
+        : null,
+    )
   }
   return copies
+}
+
+const hostedFontsOf = (ports: DashboardPorts, letters: DashboardOutgoing[]): DashboardOutgoing[] =>
+  letters.map((letter) => {
+    const { html } = letter.email
+    if (!html) return letter
+    const rebased = hostedFontsRebased(html, ports.appUrl)
+    return rebased === html ? letter : { ...letter, email: { ...letter.email, html: rebased } }
+  })
+
+export const htmlWithCopies = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  workspaceId: string,
+  html: string,
+): Promise<string> => {
+  const rebased = hostedFontsRebased(html, ports.appUrl)
+  const host = imageHostOf(ports)
+  if (!host) return rebased
+  const mentioned = [...new Set(htmlImagesMentioned(rebased))].slice(0, DASHBOARD_IMAGES_SEEN_MAX)
+  if (mentioned.length === 0) return rebased
+  const ids = await Promise.all(mentioned.map((address) => imageIdOf(ports, workspaceId, address)))
+  const copies = new Map<string, string | null>()
+  for (const row of await store.getMany(DASHBOARD_COLLECTIONS.IMAGES, workspaceId, ids)) {
+    if (row.status === DASHBOARD_IMAGE_STATUSES.READY && row.key) {
+      copies.set(row.source, hostedAddress(host.origin, row.key))
+    }
+  }
+  return copies.size > 0 ? htmlImagesSwapped(rebased, copies) : rebased
 }
 
 export const withHostedImages = async (
   store: DashboardStore,
   ports: DashboardPorts,
-  letters: DashboardOutgoing[],
+  given: DashboardOutgoing[],
 ): Promise<DashboardOutgoing[]> => {
+  const letters = hostedFontsOf(ports, given)
   const host = imageHostOf(ports)
   if (!host || !publicAddressOf(host.origin)) return letters
   try {
-    const byWorkspace = new Map<string, Map<string, string>>()
+    const byWorkspace = new Map<string, Map<string, string | null>>()
     for (const workspaceId of new Set(letters.map((letter) => letter.email.workspaceId))) {
       const theirs = letters.filter((letter) => letter.email.workspaceId === workspaceId)
       byWorkspace.set(workspaceId, await copiesOf(store, ports, host, workspaceId, theirs))

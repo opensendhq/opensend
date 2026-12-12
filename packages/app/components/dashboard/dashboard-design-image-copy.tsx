@@ -4,7 +4,7 @@ import {
   DASHBOARD_IMAGE_COPIED_LOCAL,
   DASHBOARD_IMAGE_COPY_STATES,
   DASHBOARD_IMAGE_COPYING,
-  DASHBOARD_IMAGE_LINKED_AS_IS,
+  DASHBOARD_IMAGE_LEFT_OUT,
   DASHBOARD_IMAGE_NOT_COPIED,
 } from '@/constants/dashboard-images'
 import { DASHBOARD_RETRY_LABEL } from '@/constants/dashboard-live'
@@ -13,8 +13,8 @@ import type { DashboardDesignImageCopyProps } from '@/types/interfaces/dashboard
 import { ArrowClockwise } from '@phosphor-icons/react'
 import { Button } from '@repo/ui/components/button'
 
-export function DashboardDesignImageCopy({ address, seen }: DashboardDesignImageCopyProps) {
-  const copy = useDashboardDesignImage(address, seen)
+export function DashboardDesignImageCopy({ address }: DashboardDesignImageCopyProps) {
+  const copy = useDashboardDesignImage(address)
 
   if (copy.state === DASHBOARD_IMAGE_COPY_STATES.IDLE) return null
 
@@ -35,7 +35,7 @@ export function DashboardDesignImageCopy({ address, seen }: DashboardDesignImage
   return (
     <div className="flex flex-col items-start gap-1.5">
       <DashboardDesignImageNote state={copy.state}>
-        {DASHBOARD_IMAGE_NOT_COPIED()} {copy.reason} {DASHBOARD_IMAGE_LINKED_AS_IS()}
+        {DASHBOARD_IMAGE_NOT_COPIED()} {copy.reason} {DASHBOARD_IMAGE_LEFT_OUT()}
       </DashboardDesignImageNote>
       <Button type="button" size="tiny" variant="outline" onClick={copy.retry}>
         <ArrowClockwise />

@@ -13,13 +13,26 @@ import {
   KIB,
   MIB,
 } from '#api/constants/images'
+import { APP_PATHS } from '#api/constants/app-paths'
+import { DASHBOARD_DESIGN_FONT_FORMATS } from '#api/constants/dashboard-design'
+import { fillPath } from '#api/constants/paths'
 import type {
+  DashboardFontTypes,
+  DashboardHostedFont,
+  DashboardHostedKinds,
   DashboardImageFaults,
   DashboardImageOrigins,
   DashboardImageStatuses,
   DashboardImageTypes,
 } from '#api/types/interfaces/dashboard-images'
 import type {
+  DashboardDesignFontFormat,
+  DashboardDesignFontWeightRange,
+} from '#api/types/types/dashboard-design'
+import type {
+  DashboardFontType,
+  DashboardHostedKind,
+  DashboardHostedType,
   DashboardImageFault,
   DashboardImageType,
 } from '#api/types/types/dashboard-images'
@@ -48,6 +61,108 @@ export const DASHBOARD_IMAGE_EXTENSIONS: Record<DashboardImageType, string> = {
   [DASHBOARD_IMAGE_TYPES.GIF]: IMAGE_FILE_EXTENSIONS[IMAGE_MIME_TYPES.GIF],
   [DASHBOARD_IMAGE_TYPES.WEBP]: IMAGE_FILE_EXTENSIONS[IMAGE_MIME_TYPES.WEBP],
 }
+
+export const DASHBOARD_FONT_TYPES: DashboardFontTypes = {
+  WOFF2: 'font/woff2',
+  WOFF: 'font/woff',
+  TTF: 'font/ttf',
+  OTF: 'font/otf',
+}
+
+export const DASHBOARD_HOSTED_KINDS: DashboardHostedKinds = {
+  IMAGE: 'image',
+  FONT: 'font',
+}
+
+export const DASHBOARD_HOSTED_EXTENSIONS: Record<DashboardHostedType, string> = {
+  ...DASHBOARD_IMAGE_EXTENSIONS,
+  [DASHBOARD_FONT_TYPES.WOFF2]: 'woff2',
+  [DASHBOARD_FONT_TYPES.WOFF]: 'woff',
+  [DASHBOARD_FONT_TYPES.TTF]: 'ttf',
+  [DASHBOARD_FONT_TYPES.OTF]: 'otf',
+}
+
+export const DASHBOARD_FONT_SIGNATURES: Record<string, DashboardFontType> = {
+  wOF2: DASHBOARD_FONT_TYPES.WOFF2,
+  wOFF: DASHBOARD_FONT_TYPES.WOFF,
+  OTTO: DASHBOARD_FONT_TYPES.OTF,
+  true: DASHBOARD_FONT_TYPES.TTF,
+  '\u0000\u0001\u0000\u0000': DASHBOARD_FONT_TYPES.TTF,
+}
+
+export const DASHBOARD_FONT_SIGNATURE_LENGTH: number = 4
+
+export const DASHBOARD_FONT_ADDRESS: RegExp = /\.(?:woff2?|ttf|otf)(?:[?#]|$)/i
+
+export const DASHBOARD_FONT_FORMAT_OF: Record<DashboardFontType, DashboardDesignFontFormat> = {
+  [DASHBOARD_FONT_TYPES.WOFF2]: DASHBOARD_DESIGN_FONT_FORMATS.WOFF2,
+  [DASHBOARD_FONT_TYPES.WOFF]: DASHBOARD_DESIGN_FONT_FORMATS.WOFF,
+  [DASHBOARD_FONT_TYPES.TTF]: DASHBOARD_DESIGN_FONT_FORMATS.TRUETYPE,
+  [DASHBOARD_FONT_TYPES.OTF]: DASHBOARD_DESIGN_FONT_FORMATS.OPENTYPE,
+}
+
+export const DASHBOARD_HOSTED_KIND_OF: Record<DashboardHostedType, DashboardHostedKind> = {
+  [DASHBOARD_IMAGE_TYPES.PNG]: DASHBOARD_HOSTED_KINDS.IMAGE,
+  [DASHBOARD_IMAGE_TYPES.JPEG]: DASHBOARD_HOSTED_KINDS.IMAGE,
+  [DASHBOARD_IMAGE_TYPES.GIF]: DASHBOARD_HOSTED_KINDS.IMAGE,
+  [DASHBOARD_IMAGE_TYPES.WEBP]: DASHBOARD_HOSTED_KINDS.IMAGE,
+  [DASHBOARD_FONT_TYPES.WOFF2]: DASHBOARD_HOSTED_KINDS.FONT,
+  [DASHBOARD_FONT_TYPES.WOFF]: DASHBOARD_HOSTED_KINDS.FONT,
+  [DASHBOARD_FONT_TYPES.TTF]: DASHBOARD_HOSTED_KINDS.FONT,
+  [DASHBOARD_FONT_TYPES.OTF]: DASHBOARD_HOSTED_KINDS.FONT,
+}
+
+export const DASHBOARD_HOSTED_FONT_WEIGHTS: DashboardDesignFontWeightRange = '100 900'
+
+export const DASHBOARD_HOSTED_FONTS: DashboardHostedFont[] = [
+  {
+    family: 'Inter',
+    file: 'inter.woff2',
+    fallback: 'Helvetica, Arial, sans-serif',
+    weight: DASHBOARD_HOSTED_FONT_WEIGHTS,
+  },
+  {
+    family: 'Geist',
+    file: 'geist.woff2',
+    fallback: 'Helvetica, Arial, sans-serif',
+    weight: DASHBOARD_HOSTED_FONT_WEIGHTS,
+  },
+  {
+    family: 'Work Sans',
+    file: 'work-sans.woff2',
+    fallback: 'Helvetica, Arial, sans-serif',
+    weight: DASHBOARD_HOSTED_FONT_WEIGHTS,
+  },
+  {
+    family: 'Nunito',
+    file: 'nunito.woff2',
+    fallback: 'Helvetica, Arial, sans-serif',
+    weight: '200 900',
+  },
+  {
+    family: 'Playfair Display',
+    file: 'playfair-display.woff2',
+    fallback: "Georgia, 'Times New Roman', serif",
+    weight: '400 900',
+  },
+  {
+    family: 'Geist Mono',
+    file: 'geist-mono.woff2',
+    fallback: "'SFMono-Regular', Menlo, Consolas, monospace",
+    weight: DASHBOARD_HOSTED_FONT_WEIGHTS,
+  },
+]
+
+export const DASHBOARD_HOSTED_FONT_PATHS: Map<string, DashboardHostedFont> = new Map(
+  DASHBOARD_HOSTED_FONTS.map((font) => [fillPath(APP_PATHS.HOSTED_FONT, { file: font.file }), font]),
+)
+
+export const DASHBOARD_HOSTED_FONT_URL: RegExp = new RegExp(
+  `(url\\(\\s*["']?)(https?:\\/\\/[^"'()\\s/]+)?(${[...DASHBOARD_HOSTED_FONT_PATHS.keys()]
+    .map((path) => path.replaceAll('.', '\\.'))
+    .join('|')})(["']?\\s*\\))`,
+  'gi',
+)
 
 export const DASHBOARD_IMAGE_MAX_MEGABYTES: number = 5
 
@@ -106,7 +221,7 @@ export const DASHBOARD_PICTURE_RULE: string = `the content of a square WebP file
 export const DASHBOARD_PICTURE_MESSAGE: string = `image has to be ${DASHBOARD_PICTURE_RULE}.`
 
 export const DASHBOARD_IMAGE_KEY: RegExp = new RegExp(
-  `^${DASHBOARD_ID_PREFIXES.IMAGE}_[0-9a-f]{${DASHBOARD_IMAGE_ID_LENGTH}}\\.(?:${Object.values(DASHBOARD_IMAGE_EXTENSIONS).join('|')})$`,
+  `^${DASHBOARD_ID_PREFIXES.IMAGE}_[0-9a-f]{${DASHBOARD_IMAGE_ID_LENGTH}}\\.(?:${Object.values(DASHBOARD_HOSTED_EXTENSIONS).join('|')})$`,
 )
 
 export const DASHBOARD_FILES_REMOVE_CHUNK: number = 1000
@@ -119,12 +234,13 @@ export const DASHBOARD_FIXED_STREAM: string = 'FixedLengthStream'
 export const DASHBOARD_FILE_HEADERS: Record<string, string> = {
   'cache-control': 'public, max-age=31536000, immutable',
   'x-content-type-options': 'nosniff',
+  'access-control-allow-origin': '*',
 }
 
 export const DASHBOARD_IMAGE_USER_AGENT: string = 'image-copy/1'
 
 export const DASHBOARD_IMAGE_REQUEST_HEADERS: Record<string, string> = {
-  accept: Object.values(DASHBOARD_IMAGE_TYPES).join(', '),
+  accept: [...Object.values(DASHBOARD_IMAGE_TYPES), ...Object.values(DASHBOARD_FONT_TYPES)].join(', '),
   [DASHBOARD_USER_AGENT_HEADER]: DASHBOARD_IMAGE_USER_AGENT,
 }
 
@@ -144,6 +260,12 @@ export const DASHBOARD_IMAGE_STYLE_ATTRIBUTE: RegExp =
 
 export const DASHBOARD_IMAGE_STYLE_ELEMENT: RegExp = /(<style\b[^<>]*>)([\s\S]*?)(<\/style\s*>)/gi
 
+export const DASHBOARD_FONT_FACE: RegExp = /@font-face\s*\{[^{}]*\}/gi
+
+export const DASHBOARD_IMAGE_ATTRIBUTE_TAIL: RegExp = /\s+(?:src|background)\s*=\s*$/i
+
+export const DASHBOARD_IMAGE_DROPPED: string = 'none'
+
 export const DASHBOARD_IMAGE_CSS_COMMENT: RegExp = /\/\*[\s\S]*?\*\//g
 
 export const DASHBOARD_IMAGE_CSS_DECLARATION: RegExp =
@@ -158,6 +280,12 @@ export const DASHBOARD_IMAGE_AMPERSAND: RegExp = /&(?:amp|#38|#x26);/gi
 export const DASHBOARD_IMAGE_SLOT_START: string = '{{'
 
 export const DASHBOARD_IMAGE_BACKGROUND: string = 'backgroundImage'
+
+export const DASHBOARD_IMAGE_SWEEP_FIELD: string = 'imageSweep'
+
+export const DASHBOARD_IMAGE_SWEEP_DUE: string = 'due'
+
+export const DASHBOARD_IMAGE_SWEEP_DONE: string = 'done'
 
 export const DASHBOARD_IMAGE_FAULTS: DashboardImageFaults = {
   ADDRESS: 'address',
@@ -180,17 +308,18 @@ export const DASHBOARD_IMAGE_REASONS: Record<DashboardImageFault, string> = {
     'The address redirects to one that is not a public https address.',
   [DASHBOARD_IMAGE_FAULTS.REDIRECTS]: `The address redirects more than ${DASHBOARD_IMAGE_REDIRECTS_MAX} times.`,
   [DASHBOARD_IMAGE_FAULTS.UNREACHABLE]: 'The address did not answer.',
-  [DASHBOARD_IMAGE_FAULTS.SLOW]: `The image took longer than ${DASHBOARD_IMAGE_TIMEOUT_SECONDS} seconds to load.`,
-  [DASHBOARD_IMAGE_FAULTS.TYPE]: 'The address does not answer with a PNG, JPEG, GIF or WebP image.',
+  [DASHBOARD_IMAGE_FAULTS.SLOW]: `The file took longer than ${DASHBOARD_IMAGE_TIMEOUT_SECONDS} seconds to load.`,
+  [DASHBOARD_IMAGE_FAULTS.TYPE]:
+    'The address does not answer with a PNG, JPEG, GIF or WebP image, or a WOFF2, WOFF, TrueType or OpenType font.',
   [DASHBOARD_IMAGE_FAULTS.SVG]:
     'SVG images are not copied, because most mail apps do not show them. Upload the file in the editor instead, which turns it into a PNG.',
-  [DASHBOARD_IMAGE_FAULTS.LARGE]: `The image is larger than ${DASHBOARD_IMAGE_MAX_MEGABYTES} MB.`,
+  [DASHBOARD_IMAGE_FAULTS.LARGE]: `The file is larger than ${DASHBOARD_IMAGE_MAX_MEGABYTES} MB.`,
   [DASHBOARD_IMAGE_FAULTS.EMPTY]: 'The address answered with an empty file.',
   [DASHBOARD_IMAGE_FAULTS.MISMATCH]:
     'The file is not the kind of image the address says it is.',
   [DASHBOARD_IMAGE_FAULTS.STORAGE]: 'The copy could not be stored. Try again.',
   [DASHBOARD_IMAGE_FAULTS.FULL]:
-    'The storage of the workspace is full, so no copy was made. Emails link the image where it is.',
+    'The storage of the workspace is full, so no copy was made. Emails leave the file out until there is room.',
 }
 
 export const dashboardImageRefused = (status: number): string =>

@@ -415,7 +415,6 @@ export interface AdminWorkspaceBody extends AdminWorkspaceRow {
   billingEmail: string
   replyTo: string
   requireTwoFactor: boolean
-  hostImages: boolean
   usage: AdminWorkspaceUsage[]
   memberList: AdminWorkspaceMember[]
   domainList: AdminWorkspaceDomain[]

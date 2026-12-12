@@ -7,6 +7,7 @@ import type { DashboardStatusLook } from '@/types/interfaces/dashboard-lists'
 import type { DashboardApiImageQuery } from '@/types/types/dashboard-api'
 import { ImageBroken, ImagesSquare, MagnifyingGlass } from '@phosphor-icons/react'
 import {
+  DASHBOARD_HOSTED_KINDS,
   DASHBOARD_IMAGE_MAX_MEGABYTES,
   DASHBOARD_IMAGE_ORIGINS,
   DASHBOARD_IMAGE_STATUSES,
@@ -30,6 +31,7 @@ export const DASHBOARD_IMAGE_LIBRARY_LIMIT: number = 24
 
 export const DASHBOARD_IMAGE_LIBRARY_QUERY: DashboardApiImageQuery = {
   status: DASHBOARD_IMAGE_STATUSES.READY,
+  kind: DASHBOARD_HOSTED_KINDS.IMAGE,
   limit: DASHBOARD_IMAGE_LIBRARY_LIMIT,
 }
 
@@ -41,6 +43,7 @@ export const DASHBOARD_IMAGE_COPY_IDLE: DashboardImageCopy = {
   state: DASHBOARD_IMAGE_COPY_STATES.IDLE,
   reason: '',
   reaches: true,
+  url: null,
   retry: idle,
 }
 
@@ -48,6 +51,7 @@ export const DASHBOARD_IMAGE_COPY_BUSY: DashboardImageCopy = {
   state: DASHBOARD_IMAGE_COPY_STATES.COPYING,
   reason: '',
   reaches: true,
+  url: null,
   retry: idle,
 }
 
@@ -55,6 +59,7 @@ export const DASHBOARD_IMAGE_COPY_DONE: DashboardImageCopy = {
   state: DASHBOARD_IMAGE_COPY_STATES.READY,
   reason: '',
   reaches: true,
+  url: null,
   retry: idle,
 }
 
@@ -62,12 +67,15 @@ export const DASHBOARD_IMAGE_COPY_DONE_LOCAL: DashboardImageCopy = {
   state: DASHBOARD_IMAGE_COPY_STATES.READY,
   reason: '',
   reaches: false,
+  url: null,
   retry: idle,
 }
 
 export const DASHBOARD_IMAGE_STATE_CLASS: string = 'flex items-start gap-1.5'
 
 export const DASHBOARD_IMAGE_LINKED_AS_IS = (): string => m['dashboard.images.imageLinkedAsIs']()
+
+export const DASHBOARD_IMAGE_LEFT_OUT = (): string => m['dashboard.images.imageLeftOut']()
 
 export const DASHBOARD_IMAGE_COPYING = (): string => m['dashboard.images.imageCopying']()
 
@@ -80,8 +88,6 @@ export const DASHBOARD_IMAGE_NOT_COPIED = (): string => m['dashboard.images.imag
 export const DASHBOARD_IMAGE_GONE = (): string => m['dashboard.images.imageGone']()
 
 export const DASHBOARD_IMAGE_UNKNOWN = (): string => m['dashboard.images.imageUnknown']()
-
-export const DASHBOARD_IMAGE_HOSTING_OFF = (): string => m['dashboard.images.imageHostingOff']()
 
 export const DASHBOARD_IMAGE_PLAIN = (): string => m['dashboard.images.imagePlain']()
 
@@ -302,27 +308,3 @@ export const DASHBOARD_IMAGE_RETRIED_DESCRIPTION = (): string =>
 
 export const DASHBOARD_IMAGE_RETRY_FAILED = (): string => m['dashboard.images.imageRetryFailed']()
 
-export const DASHBOARD_IMAGE_HOSTING_LABEL = (): string => m['dashboard.images.imageHostingLabel']()
-
-export const DASHBOARD_IMAGE_HOSTING_HINT = (): string => m['dashboard.images.imageHostingHint']()
-
-export const DASHBOARD_IMAGE_HOSTING_WARNING = (): string =>
-  m['dashboard.images.imageHostingWarning']()
-
-export const DASHBOARD_IMAGE_HOSTING_UNCONNECTED = (): string =>
-  m['dashboard.images.imageHostingUnconnected']()
-
-export const DASHBOARD_IMAGE_HOSTING_ON_TITLE = (): string =>
-  m['dashboard.images.imageHostingOnTitle']()
-
-export const DASHBOARD_IMAGE_HOSTING_ON_DESCRIPTION = (): string =>
-  m['dashboard.images.imageHostingOnDescription']()
-
-export const DASHBOARD_IMAGE_HOSTING_OFF_TITLE = (): string =>
-  m['dashboard.images.imageHostingOffTitle']()
-
-export const DASHBOARD_IMAGE_HOSTING_OFF_DESCRIPTION = (): string =>
-  m['dashboard.images.imageHostingOffDescription']()
-
-export const DASHBOARD_IMAGE_HOSTING_FAILED = (): string =>
-  m['dashboard.images.imageHostingFailed']()

@@ -84,6 +84,12 @@ export const SERVER_TEST_ASSETS_DIR: string = 'assets'
 
 export const SERVER_TEST_ASSET_FILE: string = 'app.js'
 
+export const SERVER_TEST_FONT: string = 'wOF2'
+
+export const SERVER_TEST_FONTS_DIR: string = 'fonts'
+
+export const SERVER_TEST_FONT_FILE: string = 'inter.woff2'
+
 export const SERVER_TEST_SECRET_FILE: string = 'secret.txt'
 
 export const SERVER_TEST_SECRET_TEXT: string = 'outside the site'
