@@ -67,7 +67,7 @@ export function useDashboardSignIn(): DashboardSignInState {
   const [code, setCode] = useState('')
   const [problem, setProblem] = useState('')
   const [fault, setFault] = useState(
-    returned ? (DASHBOARD_SIGN_IN_ERRORS[returned] ?? DASHBOARD_SIGN_IN_FAILED) : '',
+    returned ? (DASHBOARD_SIGN_IN_ERRORS[returned]?.() ?? DASHBOARD_SIGN_IN_FAILED()) : '',
   )
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
@@ -144,8 +144,8 @@ export function useDashboardSignIn(): DashboardSignInState {
         if (error) {
           setProblem(
             error.status === DASHBOARD_SIGN_IN_TOO_MANY_STATUS
-              ? DASHBOARD_SIGN_IN_TOO_MANY
-              : error.message || DASHBOARD_SIGN_IN_NOT_SENT,
+              ? DASHBOARD_SIGN_IN_TOO_MANY()
+              : error.message || DASHBOARD_SIGN_IN_NOT_SENT(),
           )
           return
         }
@@ -158,7 +158,7 @@ export function useDashboardSignIn(): DashboardSignInState {
         setWaitSeconds(DASHBOARD_SIGN_IN_RESEND_SECONDS)
         setStep(DASHBOARD_SIGN_IN_STEPS.CODE)
       })
-      .catch(() => setProblem(DASHBOARD_SIGN_IN_NOT_SENT))
+      .catch(() => setProblem(DASHBOARD_SIGN_IN_NOT_SENT()))
       .finally(() => {
         setBusy(false)
         botToken.current = ''
@@ -169,7 +169,7 @@ export function useDashboardSignIn(): DashboardSignInState {
   const askForCode = () => {
     if (busy) return
     if (!EMAIL.test(address)) {
-      setProblem(DASHBOARD_SIGN_IN_BAD_EMAIL)
+      setProblem(DASHBOARD_SIGN_IN_BAD_EMAIL())
       return
     }
     setBusy(true)
@@ -183,7 +183,7 @@ export function useDashboardSignIn(): DashboardSignInState {
         botWait.current = window.setTimeout(() => {
           botWait.current = null
           setBusy(false)
-          setProblem(DASHBOARD_SIGN_IN_BOT_SLOW)
+          setProblem(DASHBOARD_SIGN_IN_BOT_SLOW())
         }, DASHBOARD_SIGN_IN_BOT_WAIT_MS)
       },
     )
@@ -207,11 +207,11 @@ export function useDashboardSignIn(): DashboardSignInState {
   const signInWithPassword = () => {
     if (busy) return
     if (!EMAIL.test(address)) {
-      setProblem(DASHBOARD_SIGN_IN_BAD_EMAIL)
+      setProblem(DASHBOARD_SIGN_IN_BAD_EMAIL())
       return
     }
     if (password === '') {
-      setProblem(DASHBOARD_SIGN_IN_NO_PASSWORD)
+      setProblem(DASHBOARD_SIGN_IN_NO_PASSWORD())
       return
     }
     setBusy(true)
@@ -222,15 +222,15 @@ export function useDashboardSignIn(): DashboardSignInState {
         if (error) {
           setProblem(
             error.status === DASHBOARD_SIGN_IN_TOO_MANY_STATUS
-              ? DASHBOARD_SIGN_IN_TOO_MANY
-              : DASHBOARD_SIGN_IN_BAD_PASSWORD,
+              ? DASHBOARD_SIGN_IN_TOO_MANY()
+              : DASHBOARD_SIGN_IN_BAD_PASSWORD(),
           )
           return
         }
         setPassword('')
         return afterFirstStep()
       })
-      .catch(() => setProblem(DASHBOARD_SIGN_IN_FAILED))
+      .catch(() => setProblem(DASHBOARD_SIGN_IN_FAILED()))
       .finally(() => setBusy(false))
   }
 
@@ -244,8 +244,8 @@ export function useDashboardSignIn(): DashboardSignInState {
         if (error) {
           setProblem(
             error.status === DASHBOARD_SIGN_IN_TOO_MANY_STATUS
-              ? DASHBOARD_SIGN_IN_TOO_MANY
-              : DASHBOARD_SIGN_IN_BAD_CODE,
+              ? DASHBOARD_SIGN_IN_TOO_MANY()
+              : DASHBOARD_SIGN_IN_BAD_CODE(),
           )
           setCode('')
           setPrefilled(false)
@@ -254,7 +254,7 @@ export function useDashboardSignIn(): DashboardSignInState {
         }
         return afterFirstStep()
       })
-      .catch(() => setProblem(DASHBOARD_SIGN_IN_FAILED))
+      .catch(() => setProblem(DASHBOARD_SIGN_IN_FAILED()))
       .finally(() => setBusy(false))
   }
 
@@ -289,9 +289,9 @@ export function useDashboardSignIn(): DashboardSignInState {
         }
         queryClient.removeQueries({ queryKey: DASHBOARD_TWO_FACTOR_QUERY })
         startAgain()
-        setFault(DASHBOARD_SIGN_IN_SECOND_EXPIRED)
+        setFault(DASHBOARD_SIGN_IN_SECOND_EXPIRED())
       })
-      .catch(() => setProblem(DASHBOARD_SIGN_IN_FAILED))
+      .catch(() => setProblem(DASHBOARD_SIGN_IN_FAILED()))
       .finally(() => setBusy(false))
   }
 
@@ -312,8 +312,8 @@ export function useDashboardSignIn(): DashboardSignInState {
     setFault('')
     if (!options.data[provider]) {
       setNotice(
-        DASHBOARD_SIGN_IN_PROVIDERS.find((entry) => entry.id === provider)?.off ??
-          DASHBOARD_SIGN_IN_FAILED,
+        DASHBOARD_SIGN_IN_PROVIDERS.find((entry) => entry.id === provider)?.off() ??
+          DASHBOARD_SIGN_IN_FAILED(),
       )
       return
     }
@@ -330,9 +330,9 @@ export function useDashboardSignIn(): DashboardSignInState {
         errorCallbackURL: `${here}${window.location.pathname}`,
       })
       .then(({ error }) => {
-        if (error) setFault(error.message || DASHBOARD_SIGN_IN_FAILED)
+        if (error) setFault(error.message || DASHBOARD_SIGN_IN_FAILED())
       })
-      .catch(() => setFault(DASHBOARD_SIGN_IN_FAILED))
+      .catch(() => setFault(DASHBOARD_SIGN_IN_FAILED()))
       .finally(() => setBusy(false))
   }
 

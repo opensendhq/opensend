@@ -37,6 +37,7 @@ export interface ResendApiPaths {
   TOPICS: '/topics'
   CONTACT_PROPERTIES: '/contact-properties'
   AUTOMATIONS: '/automations'
+  AUTOMATION: '/automations/:id'
   EVENTS: '/events'
 }
 

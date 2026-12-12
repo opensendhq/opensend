@@ -19,24 +19,24 @@ export function DashboardAutomationPalette({
   return (
     <ScrollFade className={DASHBOARD_EDITOR_PALETTE_CLASS}>
       <div className="px-2">
-        <p className="text-sm font-medium">{DASHBOARD_EDITOR_PALETTE_TITLE}</p>
+        <p className="text-sm font-medium">{DASHBOARD_EDITOR_PALETTE_TITLE()}</p>
         <p className="text-muted-foreground mt-0.5 text-xs leading-snug">
-          {DASHBOARD_EDITOR_PALETTE_HINT}
+          {DASHBOARD_EDITOR_PALETTE_HINT()}
         </p>
       </div>
       {DASHBOARD_EDITOR_PALETTE.map((section) => (
         <div
           key={section.id}
           role="group"
-          aria-label={section.label}
+          aria-label={section.label()}
           className="flex flex-col gap-0.5"
         >
-          <p className="text-muted-foreground px-2 text-[11px] font-medium">{section.label}</p>
+          <p className="text-muted-foreground px-2 text-[11px] font-medium">{section.label()}</p>
           {section.kinds.map((kind) => (
             <FlowPaletteItem
               key={kind}
               icon={DASHBOARD_EDITOR_STEP_LOOKS[kind].icon}
-              label={DASHBOARD_STEP_KIND_LABELS[kind]}
+              label={DASHBOARD_STEP_KIND_LABELS[kind]?.()}
               tone={DASHBOARD_EDITOR_STEP_LOOKS[kind].tone}
               reason={reasonOf(kind)}
               dragFormat={DASHBOARD_EDITOR_DRAG_FORMAT}

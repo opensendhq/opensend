@@ -266,6 +266,7 @@ export interface MenuActionItemProps {
 
 export interface CopyButtonProps extends VariantProps<typeof copyButtonVariants> {
   value: string
+  id?: string
   label?: string
   copiedLabel?: string
   className?: string

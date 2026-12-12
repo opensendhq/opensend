@@ -43,8 +43,6 @@ export function AdminUserProfileForm({ user }: AdminUserProfileFormProps) {
       }}
     >
       <SettingsSection
-        title={m['admin.profile.title']()}
-        description={m['admin.profile.description']()}
         footer={
           <div className="flex justify-end gap-2">
             <Button

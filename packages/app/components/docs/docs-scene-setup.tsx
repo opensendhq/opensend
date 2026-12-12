@@ -27,12 +27,12 @@ export function DocsSceneSetup({ scene, mark, step }: DocsSceneSetupProps) {
     return (
       <DocsSceneSignIn
         scene={scene}
-        title={DASHBOARD_SETUP_SENDING_HEADING}
-        description={DASHBOARD_SETUP_SENDING_DESCRIPTION}
+        title={DASHBOARD_SETUP_SENDING_HEADING()}
+        description={DASHBOARD_SETUP_SENDING_DESCRIPTION()}
       >
         <DocsSceneServerSending wide mark={mark} step={step} />
         <Button type="button" variant="ghost">
-          {DASHBOARD_SETUP_SENDING_LATER}
+          {DASHBOARD_SETUP_SENDING_LATER()}
         </Button>
       </DocsSceneSignIn>
     )
@@ -41,8 +41,8 @@ export function DocsSceneSetup({ scene, mark, step }: DocsSceneSetupProps) {
   return (
     <DocsSceneSignIn
       scene={scene}
-      title={DASHBOARD_SETUP_HEADING}
-      description={DASHBOARD_SETUP_DESCRIPTION}
+      title={DASHBOARD_SETUP_HEADING()}
+      description={DASHBOARD_SETUP_DESCRIPTION()}
     >
       <div className={DOCS_SCENE_FORM_CLASS}>
         <DocsWalkthroughMark
@@ -65,7 +65,7 @@ export function DocsSceneSetup({ scene, mark, step }: DocsSceneSetupProps) {
           className={DOCS_WALKTHROUGH_BLOCK_MARK_CLASS}
         >
           <Button type="button">
-            {DASHBOARD_SETUP_ACTION}
+            {DASHBOARD_SETUP_ACTION()}
             <Kbd
               aria-hidden
               keys={DASHBOARD_SIGN_IN_ENTER_KEY}

@@ -11,9 +11,13 @@ import {
 } from '@/constants/site-automations'
 import { m } from '@repo/messages/paraglide/messages'
 import { DataTable } from '@repo/ui/components/data-table'
+import { useMemo } from 'react'
 
 export function SiteAutomationsRuns() {
-  const tab = DASHBOARD_EDITOR_TAB_ITEMS.find((item) => item.value === DASHBOARD_EDITOR_TABS.RUNS)
+  const siteAutomationsRunColumns = useMemo(() => SITE_AUTOMATIONS_RUN_COLUMNS(), [])
+  const editorRunEmpty = useMemo(() => DASHBOARD_EDITOR_RUN_EMPTY(), [])
+  const siteAutomationsRunRows = useMemo(() => SITE_AUTOMATIONS_RUN_ROWS(), [])
+  const tab = DASHBOARD_EDITOR_TAB_ITEMS().find((item) => item.value === DASHBOARD_EDITOR_TABS.RUNS)
   const Mark = tab?.icon
 
   return (
@@ -33,10 +37,10 @@ export function SiteAutomationsRuns() {
       }
     >
       <DataTable
-        items={SITE_AUTOMATIONS_RUN_ROWS}
-        columns={SITE_AUTOMATIONS_RUN_COLUMNS}
+        items={siteAutomationsRunRows}
+        columns={siteAutomationsRunColumns}
         itemKey={(row) => row.id}
-        empty={DASHBOARD_EDITOR_RUN_EMPTY}
+        empty={editorRunEmpty}
         className={SITE_AUTOMATIONS_TABLE_CLASS}
       />
     </SiteWindow>

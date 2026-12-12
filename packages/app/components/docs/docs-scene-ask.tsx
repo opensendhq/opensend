@@ -20,6 +20,7 @@ import { ShellStatusBar } from '@repo/ui/components/shell/shell-status-bar'
 import { useMemo } from 'react'
 
 export function DocsSceneAsk({ scene, mark, step }: DocsSceneAskProps) {
+  const askSuggestions = useMemo(() => DASHBOARD_ASK_SUGGESTIONS(), [])
   const changing = scene === DOCS_SCENES.ASK_CHANGE
   const filing = scene === DOCS_SCENES.ASK_FILE
   const entries = useMemo(
@@ -52,16 +53,14 @@ export function DocsSceneAsk({ scene, mark, step }: DocsSceneAskProps) {
           <DashboardAsk
             session={session}
             autoFocus={false}
-            context={
-              DASHBOARD_PAGE_TITLES[
-                changing
-                  ? DASHBOARD_SCREENS.API_KEYS
-                  : filing
-                    ? DASHBOARD_SCREENS.AUDIENCES
-                    : DASHBOARD_SCREENS.DOMAINS
-              ]
-            }
-            suggestions={DASHBOARD_ASK_SUGGESTIONS}
+            context={DASHBOARD_PAGE_TITLES[
+              changing
+                ? DASHBOARD_SCREENS.API_KEYS
+                : filing
+                  ? DASHBOARD_SCREENS.AUDIENCES
+                  : DASHBOARD_SCREENS.DOMAINS
+            ]?.()}
+            suggestions={askSuggestions}
             attachable
             onClose={() => undefined}
             wrapAnswer={(_entry, answer) => (

@@ -64,7 +64,7 @@ const standInFor = (image: HTMLImageElement): HTMLElement => {
   }
   if (width) box.style.width = `min(${lengthOf(width)}, 100%)`
   if (height) box.style.height = lengthOf(height)
-  box.textContent = image.getAttribute('alt')?.trim() || DASHBOARD_DESIGN_CANVAS_IMAGE
+  box.textContent = image.getAttribute('alt')?.trim() || DASHBOARD_DESIGN_CANVAS_IMAGE()
   return box
 }
 

@@ -13,6 +13,7 @@ import {
   SEPARATION_BUNDLE_ERROR,
   SEPARATION_BUNDLE_INPUTS,
   SEPARATION_BUNDLE_METAFILE,
+  SEPARATION_BUNDLE_OUTPUTS,
   SEPARATION_BUNDLE_PLACEHOLDERS,
   SEPARATION_BUNDLE_PREFIX,
   SEPARATION_BUNDLE_SCRUBBED,
@@ -26,10 +27,12 @@ import {
   SEPARATION_NODE,
   SEPARATION_NODE_RUNNER,
   SEPARATION_RULE_NAMES,
+  SEPARATION_START_TIMEOUT_MS,
   SEPARATION_WRANGLER_BINARY,
   SEPARATION_WRANGLER_HOME,
 } from '@/worker-separation/constants'
 import { idOf, isFile, isFolder, isRepositorySource, realOf, recordOf } from '@/worker-separation/files'
+import { startsFor, startWorker } from '@/worker-separation/startup'
 import type {
   SeparationBuild,
   SeparationBundle,
@@ -37,6 +40,8 @@ import type {
   SeparationMetafile,
   SeparationProblem,
   SeparationReport,
+  SeparationStarts,
+  SeparationStartup,
   SeparationWorker,
   SeparationWorkerConfig,
 } from '@/worker-separation/types'
@@ -69,13 +74,19 @@ export const bundleBinary = (folder: string): string | null => {
   return found === undefined ? null : realOf(found)
 }
 
+const isRecord = (value: unknown): boolean =>
+  value !== null && typeof value === 'object' && !Array.isArray(value)
+
 export const readMetafile = (file: string): SeparationMetafile | null => {
   try {
-    const parsed: unknown = JSON.parse(readFileSync(file, SEPARATION_ENCODING))
-    const inputs = recordOf(parsed)[SEPARATION_BUNDLE_INPUTS]
-    return inputs !== null && typeof inputs === 'object' && !Array.isArray(inputs)
-      ? { inputs: inputs as SeparationMetafile['inputs'] }
-      : null
+    const parsed = recordOf(JSON.parse(readFileSync(file, SEPARATION_ENCODING)))
+    const inputs = parsed[SEPARATION_BUNDLE_INPUTS]
+    const outputs = parsed[SEPARATION_BUNDLE_OUTPUTS]
+    if (!isRecord(inputs)) return null
+    return {
+      inputs: inputs as SeparationMetafile['inputs'],
+      ...(isRecord(outputs) ? { outputs: outputs as SeparationMetafile['outputs'] } : {}),
+    }
   } catch {
     return null
   }
@@ -95,15 +106,16 @@ export const outputTail = (output: string): string => {
 export const buildWorker = async (
   worker: SeparationWorker,
   binary: string | null,
+  starts: SeparationStarts,
 ): Promise<SeparationBuild> => {
   const folder = mkdtempSync(join(tmpdir(), SEPARATION_BUNDLE_PREFIX))
   try {
     if (binary === null) {
-      return { code: null, output: SEPARATION_MESSAGES.BUNDLE_NO_WRANGLER, metafile: null }
+      return { code: null, output: SEPARATION_MESSAGES.BUNDLE_NO_WRANGLER, metafile: null, startup: null }
     }
     const command = buildCommand(binary, bundleArgs(worker.config, folder))
     if (command === null) {
-      return { code: null, output: SEPARATION_MESSAGES.BUNDLE_NO_DRY_RUN, metafile: null }
+      return { code: null, output: SEPARATION_MESSAGES.BUNDLE_NO_DRY_RUN, metafile: null, startup: null }
     }
     mkdirSync(join(folder, SEPARATION_BUNDLE_ASSETS_FOLDER))
     const child = Bun.spawn(command, {
@@ -118,11 +130,12 @@ export const buildWorker = async (
       new Response(child.stderr).text(),
       child.exited,
     ])
-    return {
-      code,
-      output: [stdout, stderr].join(SEPARATION_LINE_BREAK),
-      metafile: readMetafile(join(folder, SEPARATION_BUNDLE_METAFILE)),
-    }
+    const metafile = readMetafile(join(folder, SEPARATION_BUNDLE_METAFILE))
+    const startup =
+      code === 0 && metafile !== null
+        ? await starts.turns(() => startWorker(worker, binary, folder, metafile, starts, bundleEnv(process.env)))
+        : null
+    return { code, output: [stdout, stderr].join(SEPARATION_LINE_BREAK), metafile, startup }
   } finally {
     rmSync(folder, { recursive: true, force: true })
   }
@@ -178,6 +191,22 @@ export const comparedFiles = (
   return entries.length === 0 || entries.some((entry) => !files.has(entry)) ? null : held
 }
 
+export const startupProblems = (
+  worker: SeparationWorker,
+  startup: SeparationStartup | null,
+): SeparationProblem[] =>
+  startup === null || startup.started
+    ? []
+    : [
+        {
+          worker: worker.name,
+          rule: SEPARATION_RULE_NAMES.STARTUP,
+          file: worker.config.file,
+          detail: startup.detail,
+          chain: '',
+        },
+      ]
+
 export const bundleProblems = (
   worker: SeparationWorker,
   build: SeparationBuild,
@@ -197,13 +226,17 @@ export const bundleProblems = (
       .join(': ')
     return [problem(worker.config.file, detail, '')]
   }
+  const started = startupProblems(worker, build.startup)
   const held = comparedFiles(worker, build, root)
-  if (held === null) return [problem(worker.config.file, SEPARATION_MESSAGES.BUNDLE_UNREAD, '')]
-  return [...held]
-    .filter(([, file]) => !worker.walk.files.has(file))
-    .map(([key, file]) =>
-      problem(idOf(file, root), SEPARATION_MESSAGES.BUNDLE_UNREACHED, bundleChain(worker, metafile, key, root)),
-    )
+  if (held === null) return [problem(worker.config.file, SEPARATION_MESSAGES.BUNDLE_UNREAD, ''), ...started]
+  return [
+    ...[...held]
+      .filter(([, file]) => !worker.walk.files.has(file))
+      .map(([key, file]) =>
+        problem(idOf(file, root), SEPARATION_MESSAGES.BUNDLE_UNREACHED, bundleChain(worker, metafile, key, root)),
+      ),
+    ...started,
+  ]
 }
 
 const removeEmpty = (folder: string): void => {
@@ -220,14 +253,19 @@ const bundleOf = (worker: SeparationWorker, build: SeparationBuild, root: string
     worker: worker.name,
     compared: held !== null,
     held: [...(held ?? new Map<string, string>()).values()].map((file) => idOf(file, root)),
+    startup: build.startup,
   }
 }
 
-export const compareBundles = async (report: SeparationReport): Promise<SeparationComparison> => {
+export const compareBundles = async (
+  report: SeparationReport,
+  timeout: number = SEPARATION_START_TIMEOUT_MS,
+): Promise<SeparationComparison> => {
   const folders = [...new Set(report.workers.map((worker) => worker.config.folder))]
   const fresh = folders.filter((folder) => !isFolder(join(folder, SEPARATION_BUILD_FOLDER)))
+  const starts = startsFor(report.root, timeout)
   const builds = await Promise.all(
-    report.workers.map((worker) => buildWorker(worker, bundleBinary(worker.config.folder))),
+    report.workers.map((worker) => buildWorker(worker, bundleBinary(worker.config.folder), starts)),
   )
   for (const folder of fresh) {
     for (const left of SEPARATION_BUILD_LEFTOVERS) removeEmpty(join(folder, left))

@@ -59,8 +59,8 @@ export const designNewId = (): string =>
 export const designNewBlock = (kind: DashboardDesignKind): DashboardDesignBlock => {
   const block: DashboardDesignBlock = { kind, id: designNewId() }
   if (designIsContainer(kind)) block.children = []
-  const sample = DASHBOARD_DESIGN_NEW_TEXTS[kind]
-  if (designIsText(kind)) block.text = sample ?? DASHBOARD_DESIGN_NEW_TEXT
+  const sample = DASHBOARD_DESIGN_NEW_TEXTS()[kind]
+  if (designIsText(kind)) block.text = sample ?? DASHBOARD_DESIGN_NEW_TEXT()
   else if (sample !== undefined) block.text = sample
   if (DASHBOARD_DESIGN_LINK_KINDS.includes(kind)) block.href = DASHBOARD_DESIGN_NEW_HREF
   if (kind === DASHBOARD_DESIGN_KINDS.BUTTON) {

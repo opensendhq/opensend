@@ -28,9 +28,10 @@ import {
 import { ScrollArea } from '@repo/ui/components/scroll-area'
 import { Separator } from '@repo/ui/components/separator'
 import { CODE_LANGUAGES } from '@repo/ui/constants/docs'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 export function DesignSystemData() {
+  const designSystemEmailColumns = useMemo(() => DESIGN_SYSTEM_EMAIL_COLUMNS(), [])
   const [day, setDay] = useState<Date | undefined>(undefined)
 
   return (
@@ -42,7 +43,7 @@ export function DesignSystemData() {
       >
         <DataTable
           items={DESIGN_SYSTEM_EMAIL_ROWS}
-          columns={DESIGN_SYSTEM_EMAIL_COLUMNS}
+          columns={designSystemEmailColumns}
           itemKey={(row) => row.id}
           empty={{ title: 'No emails yet' }}
         />

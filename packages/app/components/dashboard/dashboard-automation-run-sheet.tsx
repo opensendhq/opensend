@@ -84,11 +84,11 @@ export function DashboardAutomationRunSheet({
         void queryClient.invalidateQueries(api.runs.list.queryFilter({ automationId }))
         void queryClient.invalidateQueries(api.automations.get.queryFilter({ id: automationId }))
         setCanceling(false)
-        toast.success(DASHBOARD_EDITOR_RUN_CANCELED_TITLE, {
+        toast.success(DASHBOARD_EDITOR_RUN_CANCELED_TITLE(), {
           description: editorRunCanceledDetail(answer.email),
         })
       },
-      onError: dashboardFailed(DASHBOARD_EDITOR_RUN_CANCEL_FAILED_TITLE),
+      onError: dashboardFailed(DASHBOARD_EDITOR_RUN_CANCEL_FAILED_TITLE()),
     }),
   )
   const retry = useMutation(
@@ -98,20 +98,20 @@ export function DashboardAutomationRunSheet({
         void queryClient.invalidateQueries(api.runs.list.queryFilter({ automationId }))
         void queryClient.invalidateQueries(api.automations.get.queryFilter({ id: automationId }))
         if (answer.status === DASHBOARD_RUN_STATUSES.FAILED) {
-          toast.warning(DASHBOARD_EDITOR_RUN_FAILED_AGAIN_TITLE, {
-            description: DASHBOARD_EDITOR_RUN_FAILED_AGAIN_DETAIL,
+          toast.warning(DASHBOARD_EDITOR_RUN_FAILED_AGAIN_TITLE(), {
+            description: DASHBOARD_EDITOR_RUN_FAILED_AGAIN_DETAIL(),
           })
           return
         }
-        toast.success(DASHBOARD_EDITOR_RUN_RETRIED_TITLE, {
-          description: DASHBOARD_EDITOR_RUN_RETRIED_DETAIL,
+        toast.success(DASHBOARD_EDITOR_RUN_RETRIED_TITLE(), {
+          description: DASHBOARD_EDITOR_RUN_RETRIED_DETAIL(),
         })
       },
-      onError: dashboardFailed(DASHBOARD_EDITOR_RUN_RETRY_FAILED_TITLE),
+      onError: dashboardFailed(DASHBOARD_EDITOR_RUN_RETRY_FAILED_TITLE()),
     }),
   )
   const data = runId === null ? undefined : run.data
-  const look = data ? DASHBOARD_RUN_LOOKS[data.status] : null
+  const look = data ? DASHBOARD_RUN_LOOKS()[data.status] : null
   const live = data ? DASHBOARD_LIVE_RUN_STATUSES.includes(data.status) : false
 
   return (
@@ -124,19 +124,19 @@ export function DashboardAutomationRunSheet({
       <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-[560px]">
         <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b pl-4 pr-2">
           <SheetTitle className="min-w-0 truncate text-sm font-semibold">
-            {data?.email ?? DASHBOARD_EDITOR_RUN_SHEET_TITLE}
+            {data?.email ?? DASHBOARD_EDITOR_RUN_SHEET_TITLE()}
           </SheetTitle>
           <SheetClose asChild>
             <EscapeCloseButton />
           </SheetClose>
         </div>
         <SheetDescription className="sr-only">
-          {DASHBOARD_EDITOR_RUN_SHEET_DESCRIPTION}
+          {DASHBOARD_EDITOR_RUN_SHEET_DESCRIPTION()}
         </SheetDescription>
         <ScrollFade className="flex flex-1 flex-col gap-6 p-4">
           {run.isError ? (
             <Notice tone="bad" icon={Warning}>
-              {DASHBOARD_EDITOR_RUN_MISSING}
+              {DASHBOARD_EDITOR_RUN_MISSING()}
             </Notice>
           ) : null}
           {runId !== null && run.isPending ? <Skeleton className="h-40 w-full" /> : null}
@@ -145,11 +145,11 @@ export function DashboardAutomationRunSheet({
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant={look.badge}>{look.label}</Badge>
                 {data.test ? (
-                  <Badge variant="neutral">{DASHBOARD_EDITOR_RUN_TEST_BADGE}</Badge>
+                  <Badge variant="neutral">{DASHBOARD_EDITOR_RUN_TEST_BADGE()}</Badge>
                 ) : null}
                 {data.reason ? (
                   <span className="text-muted-foreground text-support">
-                    {DASHBOARD_RUN_REASON_LABELS[data.reason]}
+                    {DASHBOARD_RUN_REASON_LABELS[data.reason]?.()}
                   </span>
                 ) : null}
                 {live ? (
@@ -162,7 +162,7 @@ export function DashboardAutomationRunSheet({
                     onClick={() => setCanceling(true)}
                   >
                     <Prohibit />
-                    {DASHBOARD_EDITOR_RUN_CANCEL}
+                    {DASHBOARD_EDITOR_RUN_CANCEL()}
                   </Button>
                 ) : null}
                 {data.status === DASHBOARD_RUN_STATUSES.FAILED && !data.test ? (
@@ -175,7 +175,7 @@ export function DashboardAutomationRunSheet({
                     onClick={() => retry.mutate({ automationId, id: data.id })}
                   >
                     <ArrowClockwise />
-                    {DASHBOARD_EDITOR_RUN_RETRY}
+                    {DASHBOARD_EDITOR_RUN_RETRY()}
                   </Button>
                 ) : null}
               </div>
@@ -186,13 +186,13 @@ export function DashboardAutomationRunSheet({
               ) : null}
               <PropertyList items={editorRunFacts(data)} columns={2} />
               <section data-demo="run-steps">
-                <SectionHeading title={DASHBOARD_EDITOR_RUN_STEPS_TITLE} />
+                <SectionHeading title={DASHBOARD_EDITOR_RUN_STEPS_TITLE()} />
                 <DashboardAutomationRunSteps steps={data.steps} />
               </section>
               <CodeFigure
                 code={JSON.stringify(data.data, null, DASHBOARD_JSON_INDENT)}
                 plain
-                caption={DASHBOARD_EDITOR_RUN_DATA_CAPTION}
+                caption={DASHBOARD_EDITOR_RUN_DATA_CAPTION()}
               />
             </>
           ) : null}
@@ -201,10 +201,10 @@ export function DashboardAutomationRunSheet({
       <DashboardRemoveDialog
         open={canceling}
         onOpenChange={setCanceling}
-        title={DASHBOARD_EDITOR_RUN_CANCEL_TITLE}
-        description={DASHBOARD_EDITOR_RUN_CANCEL_DESCRIPTION}
-        actionLabel={DASHBOARD_EDITOR_RUN_CANCEL}
-        cancelLabel={DASHBOARD_EDITOR_RUN_CANCEL_KEEP}
+        title={DASHBOARD_EDITOR_RUN_CANCEL_TITLE()}
+        description={DASHBOARD_EDITOR_RUN_CANCEL_DESCRIPTION()}
+        actionLabel={DASHBOARD_EDITOR_RUN_CANCEL()}
+        cancelLabel={DASHBOARD_EDITOR_RUN_CANCEL_KEEP()}
         busy={cancel.isPending}
         onConfirm={() => {
           if (data) cancel.mutate({ automationId, id: data.id })

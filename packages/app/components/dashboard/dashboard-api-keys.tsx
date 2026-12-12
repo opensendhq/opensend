@@ -30,6 +30,7 @@ import {
   DASHBOARD_PERMISSION_FILTERS,
   dashboardEmpty,
 } from '@/constants/dashboard-lists'
+import { m } from '@repo/messages/paraglide/messages'
 import {
   Dialog,
   DialogClose,
@@ -81,9 +82,10 @@ import { Button } from '@repo/ui/components/button'
 import { valuesOf } from '@repo/api/constants/sets'
 import { toast } from '@repo/ui/lib/toast'
 import { useNavigate } from 'react-router'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 export function DashboardApiKeys() {
+  const permissionFilters = useMemo(() => DASHBOARD_PERMISSION_FILTERS(), [])
   const navigate = useNavigate()
   const api = useDashboard()
   const queryClient = useQueryClient()
@@ -92,7 +94,7 @@ export function DashboardApiKeys() {
   const [filter, setFilter] = useDashboardFilter(
     DASHBOARD_LIST_PARAMS.ACCESS,
     DASHBOARD_FILTER_ALL,
-    DASHBOARD_PERMISSION_FILTERS.map((option) => option.value),
+    DASHBOARD_PERMISSION_FILTERS().map((option) => option.value),
   )
   const [name, setName] = useState('')
   const [permission, setPermission] = useState(DASHBOARD_DEFAULT_PERMISSION)
@@ -147,17 +149,19 @@ export function DashboardApiKeys() {
         setCreating(false)
         setToken(key.token)
       },
-      onError: dashboardFailed('Key not created'),
+      onError: dashboardFailed(m['dashboard.apiKeys.keyNotCreated']()),
     }),
   )
   const revoke = useMutation(
     api.apiKeys.remove.mutationOptions({
       onSuccess: () => {
         void refresh()
-        toast.success('Key revoked', { description: 'Requests that use it are refused now.' })
+        toast.success(m['dashboard.apiKeys.keyRevoked'](), {
+          description: m['dashboard.apiKeys.requestsThatUseIt'](),
+        })
         setRevoking(null)
       },
-      onError: dashboardFailed('Key not revoked'),
+      onError: dashboardFailed(m['dashboard.apiKeys.keyNotRevoked']()),
     }),
   )
 
@@ -176,15 +180,15 @@ export function DashboardApiKeys() {
 
   return (
     <ShellPage
-      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.API_KEYS]}
-      description={DASHBOARD_API_KEYS_DESCRIPTION}
-      contentLabel="Results"
+      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.API_KEYS]?.()}
+      description={DASHBOARD_API_KEYS_DESCRIPTION()}
+      contentLabel={m['dashboard.apiKeys.results']()}
       actions={
         <>
           <DashboardExportMenu exporter={exporter}>
             <MenuActionItem
               icon={Key}
-              label="Enroll a Resend key"
+              label={m['dashboard.apiKeys.enrollAResendKey']()}
               onSelect={() => setEnrolling(true)}
             />
           </DashboardExportMenu>
@@ -200,15 +204,15 @@ export function DashboardApiKeys() {
           <SearchField
             value={rows.query}
             onChange={rows.setQuery}
-            aria-label={DASHBOARD_API_KEYS_SEARCH_LABEL}
-            placeholder={DASHBOARD_API_KEYS_SEARCH_PLACEHOLDER}
+            aria-label={DASHBOARD_API_KEYS_SEARCH_LABEL()}
+            placeholder={DASHBOARD_API_KEYS_SEARCH_PLACEHOLDER()}
             className={SEARCH_TOOLBAR_CLASS}
           />
           <DashboardFilterSelect
-            label={DASHBOARD_API_KEYS_PERMISSION_LABEL}
+            label={DASHBOARD_API_KEYS_PERMISSION_LABEL()}
             value={filter}
             onValueChange={rows.first(setFilter)}
-            options={DASHBOARD_PERMISSION_FILTERS}
+            options={permissionFilters}
           />
         </>
       }
@@ -217,14 +221,14 @@ export function DashboardApiKeys() {
         <DataTable
           items={list.data?.data.map(keyRowOf)}
           columns={[
-            ...DASHBOARD_KEY_COLUMNS,
+            ...DASHBOARD_KEY_COLUMNS(),
             dashboardActionsColumn<DashboardKey>((row) => (
               <DashboardRowMenu
                 label={dashboardApiKeyActionsLabel(row.name)}
                 actions={[
                   {
                     id: 'logs',
-                    label: DASHBOARD_LOG_VIEW_LOGS,
+                    label: DASHBOARD_LOG_VIEW_LOGS(),
                     icon: ListMagnifyingGlass,
                     onSelect: () =>
                       void navigate(dashboardLogsHref({ [DASHBOARD_LOG_PARAMS.KEY]: row.id }), {
@@ -233,7 +237,7 @@ export function DashboardApiKeys() {
                   },
                   {
                     id: 'revoke',
-                    label: DASHBOARD_API_KEY_REVOKE,
+                    label: DASHBOARD_API_KEY_REVOKE(),
                     icon: Trash,
                     destructive: true,
                     onSelect: () => setRevoking(row),
@@ -248,18 +252,23 @@ export function DashboardApiKeys() {
           onRetry={() => void list.refetch()}
           empty={dashboardEmpty(DASHBOARD_SCREENS.API_KEYS, narrowed, () => setCreating(true))}
         />
-        <DashboardPager list={rows} total={list.data?.total} failed={list.isError} noun="keys" />
+        <DashboardPager
+          list={rows}
+          total={list.data?.total}
+          failed={list.isError}
+          noun={m['dashboard.apiKeys.keys']()}
+        />
       </div>
 
       <Dialog open={creating} onOpenChange={setCreating}>
         <DialogContent
-          frameTitle={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.API_KEYS]}
+          frameTitle={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.API_KEYS]?.()}
           onFormSubmit={submit}
           frameActions={
             <>
               <DialogClose asChild>
                 <Button type="button" variant="ghost">
-                  {DASHBOARD_CREATE_CANCEL}
+                  {DASHBOARD_CREATE_CANCEL()}
                 </Button>
               </DialogClose>
               <Button
@@ -268,14 +277,14 @@ export function DashboardApiKeys() {
                 data-demo="create-key-submit"
                 disabled={!label || create.isPending}
               >
-                {DASHBOARD_API_KEY_CREATE_SUBMIT}
+                {DASHBOARD_API_KEY_CREATE_SUBMIT()}
               </Button>
             </>
           }
         >
           <DialogHeader>
-            <DialogTitle>{DASHBOARD_API_KEY_CREATE_TITLE}</DialogTitle>
-            <DialogDescription>{DASHBOARD_API_KEY_CREATE_DESCRIPTION}</DialogDescription>
+            <DialogTitle>{DASHBOARD_API_KEY_CREATE_TITLE()}</DialogTitle>
+            <DialogDescription>{DASHBOARD_API_KEY_CREATE_DESCRIPTION()}</DialogDescription>
           </DialogHeader>
           <DashboardApiKeyFields
             name={name}
@@ -287,7 +296,7 @@ export function DashboardApiKeys() {
             domains={(domains.data?.data ?? []).map((entry) => ({
               value: entry.id,
               label: entry.name,
-              description: DASHBOARD_API_KEY_ONE_DOMAIN_HINT,
+              description: DASHBOARD_API_KEY_ONE_DOMAIN_HINT(),
             }))}
           />
         </DialogContent>
@@ -300,12 +309,12 @@ export function DashboardApiKeys() {
         onOpenChange={(open) => {
           if (!open) setToken(null)
         }}
-        frameTitle={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.API_KEYS]}
-        title={DASHBOARD_API_KEY_SHOWN_TITLE}
-        description={DASHBOARD_API_KEY_SHOWN_DESCRIPTION}
-        name={DASHBOARD_API_KEY_SHOWN_NAME}
+        frameTitle={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.API_KEYS]?.()}
+        title={DASHBOARD_API_KEY_SHOWN_TITLE()}
+        description={DASHBOARD_API_KEY_SHOWN_DESCRIPTION()}
+        name={DASHBOARD_API_KEY_SHOWN_NAME()}
         value={token ?? ''}
-        notice={DASHBOARD_API_KEY_SHOWN_NOTICE}
+        notice={DASHBOARD_API_KEY_SHOWN_NOTICE()}
       />
 
       <DashboardRemoveDialog
@@ -313,9 +322,9 @@ export function DashboardApiKeys() {
         onOpenChange={(open) => {
           if (!open) setRevoking(null)
         }}
-        title={dashboardApiKeyRevokeTitle(revoking?.name ?? DASHBOARD_API_KEY_UNNAMED)}
-        description={DASHBOARD_API_KEY_REVOKE_DESCRIPTION}
-        actionLabel={DASHBOARD_API_KEY_REVOKE_ACTION}
+        title={dashboardApiKeyRevokeTitle(revoking?.name ?? DASHBOARD_API_KEY_UNNAMED())}
+        description={DASHBOARD_API_KEY_REVOKE_DESCRIPTION()}
+        actionLabel={DASHBOARD_API_KEY_REVOKE_ACTION()}
         data-demo="revoke-key"
         busy={revoke.isPending}
         onConfirm={() => {

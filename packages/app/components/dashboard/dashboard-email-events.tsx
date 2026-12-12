@@ -10,8 +10,8 @@ export function DashboardEmailEvents({ items }: DashboardEmailEventsProps) {
   return (
     <div data-demo="email-events">
       <SectionHeading
-        title={DASHBOARD_EMAIL_EVENTS_TITLE}
-        description={DASHBOARD_EMAIL_EVENTS_DESCRIPTION}
+        title={DASHBOARD_EMAIL_EVENTS_TITLE()}
+        description={DASHBOARD_EMAIL_EVENTS_DESCRIPTION()}
       />
       <div className="bg-card rounded-surface border p-5">
         <Timeline items={items} />

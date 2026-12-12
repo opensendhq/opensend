@@ -103,8 +103,6 @@ export const SITE_PAGE_LOADERS: Record<string, SitePageLoader> = {
     import('@/components/site/pages/site-security').then((module) => ({ default: module.SiteSecurity })),
   [APP_PATHS.SUPPORT]: () =>
     import('@/components/site/pages/site-support').then((module) => ({ default: module.SiteSupport })),
-  [APP_PATHS.STATUS]: () =>
-    import('@/components/site/pages/site-status').then((module) => ({ default: module.SiteStatus })),
   [fillPath(APP_PATHS.MIGRATE_PROVIDER, { provider: SITE_MIGRATE_SOURCE })]: () =>
     import('@/components/site/pages/site-migrate').then((module) => ({ default: module.SiteMigrate })),
   [APP_PATHS.CHANGELOG]: SITE_CHANGELOG_LOADER,

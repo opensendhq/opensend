@@ -13,6 +13,8 @@ export interface AdminUserItem {
 
 export interface AdminEmailItem {
   id: string
+  workspaceId: string
+  workspace: string
   sent: string
   to: string
   subject: string
@@ -207,4 +209,19 @@ export interface AdminUsageItem {
   units: string
   state: string
   stateBadge: BadgeProps['variant']
+}
+
+export interface AdminEmailEventItem {
+  id: string
+  status: string
+  statusBadge: BadgeProps['variant']
+  detail: string
+  when: string
+}
+
+export interface AdminEmailAttachmentItem {
+  id: string
+  name: string
+  type: string
+  size: string
 }

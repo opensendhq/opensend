@@ -15,15 +15,17 @@ import {
 import { DOCS_SCENE_MARKS } from '@/constants/docs-scenes'
 import type { DocsSceneBroadcastsProps } from '@/types/types/docs'
 import { DataTable } from '@repo/ui/components/data-table'
+import { useMemo } from 'react'
 
 export function DocsSceneBroadcasts({ scene, mark, step }: DocsSceneBroadcastsProps) {
+  const docsSceneBroadcastColumns = useMemo(() => DOCS_SCENE_BROADCAST_COLUMNS(), [])
   return (
     <DocsSceneWindow scene={scene}>
       <DocsScenePage
         screen={DASHBOARD_SCREENS.BROADCASTS}
-        description={DASHBOARD_BROADCASTS_DESCRIPTION}
-        searchLabel={DASHBOARD_BROADCASTS_SEARCH_LABEL}
-        searchPlaceholder={DASHBOARD_BROADCASTS_SEARCH_PLACEHOLDER}
+        description={DASHBOARD_BROADCASTS_DESCRIPTION()}
+        searchLabel={DASHBOARD_BROADCASTS_SEARCH_LABEL()}
+        searchPlaceholder={DASHBOARD_BROADCASTS_SEARCH_PLACEHOLDER()}
         action={
           <DocsSceneKeyAction
             id={DOCS_SCENE_MARKS.NEW_BROADCAST}
@@ -35,7 +37,7 @@ export function DocsSceneBroadcasts({ scene, mark, step }: DocsSceneBroadcastsPr
       >
         <DataTable
           items={DOCS_SCENE_BROADCAST_ROWS()}
-          columns={DOCS_SCENE_BROADCAST_COLUMNS}
+          columns={docsSceneBroadcastColumns}
           itemKey={(row) => row.id}
           empty={dashboardEmpty(DASHBOARD_SCREENS.BROADCASTS, false)}
         />

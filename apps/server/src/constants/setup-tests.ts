@@ -1,4 +1,6 @@
+import { PRODUCT_IMAGE } from '@repo/api/constants/product-config'
 import type { StdioOptions } from 'node:child_process'
+import { SERVER_COMMANDS, SERVER_ENV } from '#server/constants/server'
 
 export const SETUP_TEST_URL: string = 'https://Mail.Example.com/'
 
@@ -202,3 +204,34 @@ export const SETUP_TEST_UNIT_ESCAPES: string[][] = [
   ['$$', '$'],
   ['%%', '%'],
 ]
+
+export const CONTAINER_TEST_STUB_PORT_RUNTIME: string = [
+  '#!/bin/sh',
+  'echo "bun SERVER_PORT=$SERVER_PORT $*" >>"$CALLS"',
+  '',
+].join('\n')
+
+export const CONTAINER_TEST_PLATFORM_PORT: string = '8080'
+
+export const CONTAINER_TEST_LOCKED_MODE: number = 0o555
+
+export const CONTAINER_TEST_LOCKED_REFUSAL: string = 'cannot be written'
+
+export const CONTAINER_TEST_IMAGE_TAG: string = '${OPENSEND_VERSION:-latest}'
+
+export const CONTAINER_TEST_IMAGE_NAME: string = '${OPENSEND_IMAGE:-'
+
+export const CONTAINER_TEST_BUILD_LINES: string[] = [
+  'context: ../../..',
+  'dockerfile: apps/server/deploy/Dockerfile',
+]
+
+export const CONTAINER_TEST_BUILD_KEY: string = 'build:'
+
+export const CONTAINER_TEST_SITE_PORT: string = '3000'
+
+export const CONTAINER_TEST_PORT_CALLS: string[] = [
+  `bun ${SERVER_ENV.PORT}=${CONTAINER_TEST_PLATFORM_PORT} ${CONTAINER_TEST_PROGRAM} ${SERVER_COMMANDS.START}`,
+]
+
+export const CONTAINER_TEST_PULLED_LINE: string = `image: ${CONTAINER_TEST_IMAGE_NAME}${PRODUCT_IMAGE}}:${CONTAINER_TEST_IMAGE_TAG}\n`

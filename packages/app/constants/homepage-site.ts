@@ -61,6 +61,7 @@ import {
   PRODUCT_X_URL,
 } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
+import { STATUS_PAGE_HREF } from '@repo/ui/constants/urls'
 
 export const HOMEPAGE_SITE_GROUP_KINDS: HomepageSiteGroupKinds = {
   ROWS: 'rows',
@@ -525,7 +526,7 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
             title: () => m['homepage.pages.statusTitle'](),
             lede: () => m['homepage.pages.statusLede'](),
             icon: Pulse,
-            to: APP_PATHS.STATUS,
+            href: STATUS_PAGE_HREF,
           },
           {
             id: 'migrate',

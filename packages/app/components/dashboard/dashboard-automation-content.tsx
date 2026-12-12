@@ -48,6 +48,7 @@ import type {
 import { DASHBOARD_BODY_MAX } from '@repo/api/constants/dashboard'
 import { DASHBOARD_VARIABLE_MAX } from '@repo/api/constants/dashboard-emails'
 import { PaintBrush } from '@phosphor-icons/react'
+import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import { CodeEditor } from '@repo/ui/components/code-editor'
 import { CodeFigure } from '@repo/ui/components/code-figure'
@@ -128,35 +129,35 @@ export function DashboardAutomationContent({
   return (
     <>
       <DashboardAutomationFieldFrame
-        label={DASHBOARD_EDITOR_MESSAGE_LABEL}
-        hint={none ? DASHBOARD_EDITOR_NO_TEMPLATES : undefined}
+        label={DASHBOARD_EDITOR_MESSAGE_LABEL()}
+        hint={none ? DASHBOARD_EDITOR_NO_TEMPLATES() : undefined}
       >
         <SegmentedToggle
-          items={DASHBOARD_EDITOR_CONTENT_ITEMS.map((item) => ({
+          items={DASHBOARD_EDITOR_CONTENT_ITEMS().map((item) => ({
             ...item,
             disabled: none && item.value === DASHBOARD_EDITOR_CONTENT_MODES.TEMPLATE,
           }))}
           value={mode}
           onValueChange={turn}
           size={SEGMENTED_TABS_SIZES.COMPACT}
-          aria-label={DASHBOARD_EDITOR_CONTENT_LABEL}
+          aria-label={DASHBOARD_EDITOR_CONTENT_LABEL()}
         />
       </DashboardAutomationFieldFrame>
       {mode === DASHBOARD_EDITOR_CONTENT_MODES.DESIGN && design ? (
         <>
           <DashboardAutomationFieldFrame
-            label={DASHBOARD_EDITOR_PREVIEW_LABEL}
-            hint={DASHBOARD_EDITOR_DESIGN_HINT}
+            label={DASHBOARD_EDITOR_PREVIEW_LABEL()}
+            hint={DASHBOARD_EDITOR_DESIGN_HINT()}
           >
             <div className="grid gap-2">
               {html.trim() ? (
                 <EmailBodyFrame
                   html={html}
-                  title={DASHBOARD_EDITOR_DESIGN_PREVIEW}
+                  title={DASHBOARD_EDITOR_DESIGN_PREVIEW()}
                   className={DASHBOARD_EDITOR_PREVIEW_CLASS}
                 />
               ) : (
-                <p className="text-muted-foreground text-xs">{DASHBOARD_EDITOR_DESIGN_SAVING}</p>
+                <p className="text-muted-foreground text-xs">{DASHBOARD_EDITOR_DESIGN_SAVING()}</p>
               )}
               <Button
                 type="button"
@@ -166,7 +167,7 @@ export function DashboardAutomationContent({
                 onClick={() => setDesigning(true)}
               >
                 <PaintBrush />
-                {DASHBOARD_EDITOR_DESIGN_OPEN}
+                {DASHBOARD_EDITOR_DESIGN_OPEN()}
               </Button>
             </div>
           </DashboardAutomationFieldFrame>
@@ -181,13 +182,13 @@ export function DashboardAutomationContent({
       ) : mode === DASHBOARD_EDITOR_CONTENT_MODES.TEMPLATE ? (
         <>
           <DashboardAutomationFieldFrame
-            label={DASHBOARD_EDITOR_TEMPLATE_LABEL}
-            hint={DASHBOARD_EDITOR_TEMPLATE_HINT}
+            label={DASHBOARD_EDITOR_TEMPLATE_LABEL()}
+            hint={DASHBOARD_EDITOR_TEMPLATE_HINT()}
             htmlFor={`${id}-template`}
           >
             <DashboardAutomationOptionSelect
               id={`${id}-template`}
-              label={DASHBOARD_EDITOR_TEMPLATE_LABEL}
+              label={DASHBOARD_EDITOR_TEMPLATE_LABEL()}
               value={chosen?.id ?? template}
               options={lists.options[DASHBOARD_EDITOR_SOURCES.TEMPLATES]}
               onChange={(next) => {
@@ -196,14 +197,14 @@ export function DashboardAutomationContent({
             />
           </DashboardAutomationFieldFrame>
           <DashboardAutomationFieldFrame
-            label={DASHBOARD_EDITOR_VARIABLES_LABEL}
-            hint={DASHBOARD_EDITOR_VARIABLES_HINT}
+            label={DASHBOARD_EDITOR_VARIABLES_LABEL()}
+            hint={DASHBOARD_EDITOR_VARIABLES_HINT()}
             htmlFor={`${id}-variables`}
           >
             <DashboardAutomationLines
               key={chosen?.id ?? template}
               id={`${id}-variables`}
-              label={DASHBOARD_EDITOR_VARIABLES_LABEL}
+              label={DASHBOARD_EDITOR_VARIABLES_LABEL()}
               value={editorLinesOf(values.variables)}
               typed={false}
               seeds={(chosen?.variables ?? []).filter(
@@ -220,8 +221,8 @@ export function DashboardAutomationContent({
       ) : (
         <>
           <DashboardAutomationFieldFrame
-            label={DASHBOARD_EDITOR_HTML_LABEL}
-            hint={DASHBOARD_EDITOR_HTML_HINT}
+            label={DASHBOARD_EDITOR_HTML_LABEL()}
+            hint={DASHBOARD_EDITOR_HTML_HINT()}
           >
             <CodeEditor
               value={html}
@@ -229,35 +230,35 @@ export function DashboardAutomationContent({
                 onPatch({ html: next === '' ? undefined : next.slice(0, DASHBOARD_BODY_MAX) })
               }
               language={CODE_LANGUAGES.TEXT}
-              label={DASHBOARD_EDITOR_HTML_EDITOR_LABEL}
+              label={DASHBOARD_EDITOR_HTML_EDITOR_LABEL()}
               className={DASHBOARD_EDITOR_CODE_CLASS}
             />
           </DashboardAutomationFieldFrame>
-          <DashboardAutomationFieldFrame label={DASHBOARD_EDITOR_PREVIEW_LABEL}>
+          <DashboardAutomationFieldFrame label={DASHBOARD_EDITOR_PREVIEW_LABEL()}>
             {html.trim() ? (
               <EmailBodyFrame
                 html={html}
-                title={DASHBOARD_EDITOR_PREVIEW_TITLE}
+                title={DASHBOARD_EDITOR_PREVIEW_TITLE()}
                 className={DASHBOARD_EDITOR_PREVIEW_CLASS}
               />
             ) : (
               <CodeFigure
-                code={text.trim() ? text : DASHBOARD_EDITOR_PREVIEW_EMPTY}
+                code={text.trim() ? text : DASHBOARD_EDITOR_PREVIEW_EMPTY()}
                 plain
-                caption="text/plain"
+                caption={m['dashboard.automationContent.textPlain']()}
               />
             )}
           </DashboardAutomationFieldFrame>
           <DashboardAutomationFieldFrame
-            label={DASHBOARD_EDITOR_TEXT_LABEL}
-            hint={DASHBOARD_EDITOR_TEXT_HINT}
+            label={DASHBOARD_EDITOR_TEXT_LABEL()}
+            hint={DASHBOARD_EDITOR_TEXT_HINT()}
             htmlFor={`${id}-text`}
           >
             <Textarea
               id={`${id}-text`}
               value={text}
               rows={DASHBOARD_EDITOR_TEXT_ROWS}
-              placeholder={DASHBOARD_EDITOR_TEXT_PLACEHOLDER}
+              placeholder={DASHBOARD_EDITOR_TEXT_PLACEHOLDER()}
               onChange={(event) =>
                 onPatch({
                   text:

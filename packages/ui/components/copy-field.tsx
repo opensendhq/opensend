@@ -2,7 +2,9 @@ import type { CopyFieldProps } from '#ui/types/interfaces/ui'
 import { CopyButton } from '#ui/components/copy-button'
 import { Input } from '#ui/components/input'
 import { cva } from 'class-variance-authority'
+import { useId } from 'react'
 import { cn } from '#ui/lib/utils'
+import { m } from '@repo/messages/paraglide/messages'
 
 export const copyFieldVariants = cva('group/copy flex', {
   variants: {
@@ -36,19 +38,25 @@ export function CopyField({
   reveal,
   onCopied,
 }: CopyFieldProps) {
+  const buttonId = useId()
+
   if (variant === 'field') {
     return (
       <div className={cn(copyFieldVariants({ variant }), className)}>
-        <Input
-          readOnly
-          disabled
-          value={value}
-          aria-label={name}
-          className="bg-muted/50 text-muted-foreground select-text truncate pr-9 ds:disabled:opacity-100"
-        />
+        <label htmlFor={buttonId} className="min-w-0 flex-1 cursor-pointer">
+          <Input
+            readOnly
+            disabled
+            tabIndex={-1}
+            value={value}
+            aria-label={name}
+            className="bg-muted/50 text-muted-foreground group-hover/copy:text-foreground pointer-events-none truncate pr-9 caret-transparent transition-hover ds:disabled:opacity-100"
+          />
+        </label>
         <CopyButton
+          id={buttonId}
           value={value}
-          label={copyLabel ?? `Copy ${name}`}
+          label={copyLabel ?? m['app.copyField.copy']({ name })}
           copiedLabel={copiedLabel}
           reveal={reveal ?? false}
           onCopied={onCopied}
@@ -70,7 +78,7 @@ export function CopyField({
       </code>
       <CopyButton
         value={value}
-        label={copyLabel ?? `Copy ${name}`}
+        label={copyLabel ?? m['app.copyField.copy']({ name })}
         copiedLabel={copiedLabel}
         reveal={reveal}
         onCopied={onCopied}

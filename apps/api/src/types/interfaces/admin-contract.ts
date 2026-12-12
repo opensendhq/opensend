@@ -100,6 +100,7 @@ export interface AdminQueryNames {
   SPAM: string
   FILES: string
   MAILBOX: string
+  ORIGIN: string
 }
 
 export interface AdminVisitKinds {
@@ -133,6 +134,8 @@ export interface AdminUserFields {
 
 export interface AdminEmailRow {
   id: string
+  workspaceId: string
+  workspaceName: string
   createdAt: string
   from: string
   to: string[]
@@ -692,4 +695,42 @@ export interface AdminOverviewBody {
   days: AdminOverviewDay[]
   plans: AdminCount[]
   senders: AdminSender[]
+}
+
+export interface AdminEmailEvent {
+  status: string
+  at: string
+  detail: string
+}
+
+export interface AdminEmailAttachment {
+  filename: string
+  contentType: string | null
+  size: number | null
+}
+
+export interface AdminEmailAutomation {
+  automationId: string
+  runId: string
+  stepId: string
+}
+
+export interface AdminEmailBody extends AdminEmailRow {
+  updatedAt: string
+  plan: string | null
+  owner: AdminWorkspaceOwner | null
+  cc: string[]
+  bcc: string[]
+  replyTo: string | null
+  html: string | null
+  text: string | null
+  headers: Record<string, string>
+  tags: Record<string, string>
+  attachments: AdminEmailAttachment[]
+  templateId: string | null
+  topicId: string | null
+  broadcastId: string | null
+  automation: AdminEmailAutomation | null
+  providerId: string | null
+  events: AdminEmailEvent[]
 }

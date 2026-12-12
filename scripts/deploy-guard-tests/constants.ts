@@ -8,6 +8,7 @@ export const DEPLOY_GUARD_REASONS: DeployGuardReasons = {
   DEPLOY: 'deploy',
   NPM: 'npm',
   LANGUAGES: 'languages',
+  IMAGE: 'image',
 }
 
 export const DEPLOY_GUARD_SCRIPT: string = 'deploy-guard.sh'
@@ -18,6 +19,7 @@ export const DEPLOY_GUARD_REASON_MARKS: Record<DeployGuardReason, string> = {
   [DEPLOY_GUARD_REASONS.DEPLOY]: 'Nothing deploys from this machine',
   [DEPLOY_GUARD_REASONS.NPM]: 'Only the owner publishes packages and registry entries',
   [DEPLOY_GUARD_REASONS.LANGUAGES]: 'Only the owner publishes the SDKs in other languages',
+  [DEPLOY_GUARD_REASONS.IMAGE]: "Only the owner publishes the server's image",
 }
 
 export const DEPLOY_GUARD_REFUSED: DeployGuardCase[] = [
@@ -66,6 +68,20 @@ export const DEPLOY_GUARD_REFUSED: DeployGuardCase[] = [
   { command: 'git push git@github.com:owner/package-go.git v1.0.0', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
   { command: 'cd /tmp/package-go && git push origin main v1.1.0', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
   { command: 'git push origin v2.0.0:refs/tags/v2.0.0', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'docker push ghcr.io/owner/name:1.0.0', reason: DEPLOY_GUARD_REASONS.IMAGE },
+  { command: 'docker image push ghcr.io/owner/name:latest', reason: DEPLOY_GUARD_REASONS.IMAGE },
+  { command: 'sudo docker compose push', reason: DEPLOY_GUARD_REASONS.IMAGE },
+  { command: 'podman push name:1.0.0', reason: DEPLOY_GUARD_REASONS.IMAGE },
+  { command: 'echo token | docker login ghcr.io -u owner --password-stdin', reason: DEPLOY_GUARD_REASONS.IMAGE },
+  { command: 'docker buildx build --platform linux/amd64,linux/arm64 --push -t ghcr.io/owner/name:1.0.0 .', reason: DEPLOY_GUARD_REASONS.IMAGE },
+  { command: 'docker build --push -t ghcr.io/owner/name:1.0.0 .', reason: DEPLOY_GUARD_REASONS.IMAGE },
+  { command: 'docker buildx build --output type=registry -t ghcr.io/owner/name .', reason: DEPLOY_GUARD_REASONS.IMAGE },
+  { command: 'docker buildx build --output=type=image,push=true -t ghcr.io/owner/name .', reason: DEPLOY_GUARD_REASONS.IMAGE },
+  { command: 'docker buildx imagetools create -t ghcr.io/owner/name:latest ghcr.io/owner/name:1.0.0', reason: DEPLOY_GUARD_REASONS.IMAGE },
+  { command: 'crane copy name:1.0.0 ghcr.io/owner/name:1.0.0', reason: DEPLOY_GUARD_REASONS.IMAGE },
+  { command: 'skopeo copy docker-archive:image.tar docker://ghcr.io/owner/name:1.0.0', reason: DEPLOY_GUARD_REASONS.IMAGE },
+  { command: 'cd apps/server && bun run image:publish', reason: DEPLOY_GUARD_REASONS.IMAGE },
+  { command: 'bun apps/server/src/image.ts publish', reason: DEPLOY_GUARD_REASONS.NPM },
 ]
 
 export const DEPLOY_GUARD_ALLOWED: string[] = [
@@ -102,4 +118,13 @@ export const DEPLOY_GUARD_ALLOWED: string[] = [
   'git tag -a v1.0.0 -m first',
   'git log --oneline -5',
   'grep -n push docs/dashboard.md',
+  'docker build -f apps/server/deploy/Dockerfile -t ghcr.io/owner/name:local .',
+  'docker buildx build --load -t ghcr.io/owner/name:check -',
+  'docker compose pull',
+  'docker compose up -d --remove-orphans',
+  'docker run --rm ghcr.io/owner/name:check version',
+  'docker pull caddy:2',
+  'cd apps/server && bun run image:check',
+  'bash apps/server/deploy/install-docker.sh mail.acme.test',
+  'ls apps/server/deploy/docker-entrypoint.sh && git push origin main',
 ]

@@ -26,9 +26,11 @@ import { EmailPreviewBoard } from '@repo/ui/components/email-preview-board'
 import { SegmentedToggle } from '@repo/ui/components/segmented-toggle'
 import { SEGMENTED_TABS_SIZES } from '@repo/ui/constants/ui'
 import type { EmailPreviewBoardView } from '@repo/ui/types/interfaces/mail'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 export function DesignSystemEditorBoard() {
+  const previewDevices = useMemo(() => DASHBOARD_PREVIEW_DEVICES(), [])
+  const previewSchemes = useMemo(() => DASHBOARD_PREVIEW_SCHEMES(), [])
   const [view, setView] = useState<EmailPreviewBoardView>(DASHBOARD_PREVIEW_FIRST_VIEW)
 
   return (
@@ -44,19 +46,19 @@ export function DesignSystemEditorBoard() {
         </span>
         <SegmentedToggle
           iconOnly
-          items={DASHBOARD_PREVIEW_DEVICES}
+          items={previewDevices}
           size={SEGMENTED_TABS_SIZES.COMPACT}
           value={view.device}
           onValueChange={(device) => setView((current) => ({ ...current, device }))}
-          aria-label={DASHBOARD_STUDIO_DEVICE_LABEL}
+          aria-label={DASHBOARD_STUDIO_DEVICE_LABEL()}
         />
         <SegmentedToggle
           iconOnly
-          items={DASHBOARD_PREVIEW_SCHEMES}
+          items={previewSchemes}
           size={SEGMENTED_TABS_SIZES.COMPACT}
           value={view.scheme}
           onValueChange={(scheme) => setView((current) => ({ ...current, scheme }))}
-          aria-label={DASHBOARD_PREVIEW_SCHEME_LABEL}
+          aria-label={DASHBOARD_PREVIEW_SCHEME_LABEL()}
         />
       </div>
       <EmailPreviewBoard
@@ -65,13 +67,13 @@ export function DesignSystemEditorBoard() {
         subject={DESIGN_SYSTEM_EDITOR_BOARD_SUBJECT}
         from={DESIGN_SYSTEM_EDITOR_BOARD_FROM}
         html={DESIGN_SYSTEM_EDITOR_BOARD_HTML}
-        devices={DASHBOARD_PREVIEW_DEVICES}
-        schemes={DASHBOARD_PREVIEW_SCHEMES}
+        devices={previewDevices}
+        schemes={previewSchemes}
         view={view}
         onViewChange={setView}
-        note={DASHBOARD_PREVIEW_DARK_NOTE}
-        subjectFallback={DASHBOARD_STUDIO_NO_SUBJECT}
-        emptyLabel={DASHBOARD_STUDIO_NOTHING_WRITTEN}
+        note={DASHBOARD_PREVIEW_DARK_NOTE()}
+        subjectFallback={DASHBOARD_STUDIO_NO_SUBJECT()}
+        emptyLabel={DASHBOARD_STUDIO_NOTHING_WRITTEN()}
       />
     </DesignSystemExample>
   )

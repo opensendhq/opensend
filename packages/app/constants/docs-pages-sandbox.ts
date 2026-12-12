@@ -153,7 +153,7 @@ export const DOCS_PAGE_SANDBOX: DocsPage = {
           'An idempotency key of a test key is kept apart from the live ones, so neither can replay the other.',
           'Test emails are left out of the metrics and never touch the suppression list.',
           'A test email starts no automation, so a test never sets off real mail.',
-          'A <sending>topic</sending> holds in the sandbox as well. A test address that is no contact follows what the topic says for someone who never chose, and an email nobody gets is kept as `failed` with `mode` set to `test`.',
+          'A <sending>topic</sending> holds in the sandbox as well. A test address that is no contact follows what the topic says for someone who never chose, and an email nobody gets is kept as `failed` with `mode` set to `test`. A scheduled test email on a topic is checked again when its time comes, as a real one is.',
         ),
         docsText(
           'In the dashboard, test emails are listed with the real ones under Emails. Choose a step to see its screen.',
@@ -171,14 +171,18 @@ export const DOCS_PAGE_SANDBOX: DocsPage = {
           {
             id: 'mode',
             title: 'Show only test emails',
-            text: `Choose Test emails under ${DASHBOARD_EMAILS_MODE_LABEL} to list only them, or Real emails to leave them out.`,
+            get text() {
+              return `Choose Test emails under ${DASHBOARD_EMAILS_MODE_LABEL()} to list only them, or Real emails to leave them out.`
+            },
             scene: DOCS_SCENES.EMAILS_TEST_ONLY,
             mark: DOCS_SCENE_MARKS.EMAIL_MODE,
           },
           {
             id: 'open',
             title: 'Open one',
-            text: `Its page says Test beside its status, and ${DASHBOARD_EMAILS_MODE_LABEL} says that nothing left the service. A test email has no Send again.`,
+            get text() {
+              return `Its page says Test beside its status, and ${DASHBOARD_EMAILS_MODE_LABEL()} says that nothing left the service. A test email has no Send again.`
+            },
             scene: DOCS_SCENES.EMAIL_TEST,
             mark: DOCS_SCENE_MARKS.TEST_EMAIL,
           },

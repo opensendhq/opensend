@@ -79,7 +79,7 @@ export function SiteAutomations() {
           icon={Signpost}
           label={m['site.automations.startersLabel']()}
           lead={m['site.automations.startersLead']()}
-          rest={m['site.automations.startersRest']({ count: SITE_AUTOMATIONS_STARTER_COUNT })}
+          rest={m['site.automations.startersRest']({ count: SITE_AUTOMATIONS_STARTER_COUNT() })}
         />
         <SiteSteps
           reversed

@@ -1,3 +1,4 @@
+import { DASHBOARD_SURFACE_ORIGIN } from '@/constants/web-surfaces'
 import {
   DESIGN_SYSTEM_GROUP_IDS,
   DESIGN_SYSTEM_GROUPS,
@@ -677,7 +678,7 @@ export const DESIGN_SYSTEM_PAGES: DesignSystemPageEntry[] = [
 
 export const DESIGN_SYSTEM_OVERVIEW_ID: string = 'overview'
 
-export const DASHBOARD_PATH: string = APP_PATHS.DASHBOARD
+export const DASHBOARD_PATH: string = `${DASHBOARD_SURFACE_ORIGIN}${APP_PATHS.DASHBOARD}`
 
 export const designSystemPagePath = (page: string): string =>
   fillPath(APP_PATHS.DESIGN_SYSTEM_PAGE, { page })

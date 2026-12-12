@@ -17,7 +17,7 @@ import {
 import { IMAGE_CONTAINER_MIME_TYPES, IMAGE_MIME_TYPES } from '#api/constants/images'
 import { valuesOf } from '#api/constants/sets'
 import { publicAddressOf } from '#api/lib/dashboard/public-address'
-import { rasterContainer } from '#api/lib/image-headers'
+import { looksLikeSvg, rasterContainer } from '#api/lib/image-headers'
 import { normalizeImageMimeType } from '#api/lib/image-values'
 import type { DashboardDownloadFailure } from '#api/types/interfaces/dashboard-images'
 import type {
@@ -86,7 +86,9 @@ const imageOf = async (answer: Response): Promise<DashboardDownload> => {
   const bytes = await bytesOf(answer)
   if (!bytes) return failed(DASHBOARD_IMAGE_FAULTS.LARGE)
   if (bytes.byteLength === 0) return failed(DASHBOARD_IMAGE_FAULTS.EMPTY)
-  if (imageKindOf(bytes) !== type) return failed(DASHBOARD_IMAGE_FAULTS.MISMATCH)
+  if (imageKindOf(bytes) !== type) {
+    return failed(looksLikeSvg(bytes) ? DASHBOARD_IMAGE_FAULTS.SVG : DASHBOARD_IMAGE_FAULTS.MISMATCH)
+  }
   return { ok: true, type, bytes }
 }
 

@@ -70,7 +70,7 @@ export function DesignSystemEditorCanvas() {
           </Button>
         ))}
         <span data-demo="canvas-selected" className="text-muted-foreground ml-auto text-xs">
-          {selected ? DASHBOARD_DESIGN_KIND_DETAILS[selected.kind].label : DESIGN_SYSTEM_EDITOR_CANVAS_NOTHING}
+          {selected ? DASHBOARD_DESIGN_KIND_DETAILS[selected.kind].label() : DESIGN_SYSTEM_EDITOR_CANVAS_NOTHING}
         </span>
         <SegmentedToggle
           items={DESIGN_SYSTEM_EDITOR_CANVAS_WIDTH_ITEMS}

@@ -28,18 +28,18 @@ export function DashboardApiKeyEnrollFields({
   return (
     <div className="grid gap-4" data-demo="enroll-key-fields">
       <div className="grid gap-2">
-        <Label htmlFor={nameId}>{DASHBOARD_API_KEY_ENROLL_NAME_LABEL}</Label>
+        <Label htmlFor={nameId}>{DASHBOARD_API_KEY_ENROLL_NAME_LABEL()}</Label>
         <Input
           id={nameId}
           value={name}
           onChange={(event) => onName(event.target.value)}
-          placeholder={DASHBOARD_API_KEY_ENROLL_NAME_PLACEHOLDER}
+          placeholder={DASHBOARD_API_KEY_ENROLL_NAME_PLACEHOLDER()}
           aria-required
           autoComplete="off"
         />
       </div>
       <div className="grid gap-2">
-        <Label htmlFor={tokenId}>{DASHBOARD_API_KEY_ENROLL_KEY_LABEL}</Label>
+        <Label htmlFor={tokenId}>{DASHBOARD_API_KEY_ENROLL_KEY_LABEL()}</Label>
         <PasswordInput
           id={tokenId}
           value={token}
@@ -53,7 +53,7 @@ export function DashboardApiKeyEnrollFields({
         />
         <FieldError id={problemId} message={problem} collapse />
       </div>
-      <Notice icon={Info}>{DASHBOARD_API_KEY_ENROLL_NOTICE}</Notice>
+      <Notice icon={Info}>{DASHBOARD_API_KEY_ENROLL_NOTICE()}</Notice>
     </div>
   )
 }

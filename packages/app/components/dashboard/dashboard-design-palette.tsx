@@ -29,21 +29,21 @@ export function DashboardDesignPalette({
   return (
     <div className="flex flex-col gap-3 px-2 pb-4 pt-3">
       <p className="text-muted-foreground px-1.5 text-[11px] leading-snug">
-        {DASHBOARD_DESIGN_PALETTE_HINT}
+        {DASHBOARD_DESIGN_PALETTE_HINT()}
       </p>
-      {DASHBOARD_DESIGN_PALETTE.map((group) => (
+      {DASHBOARD_DESIGN_PALETTE().map((group) => (
         <div
           key={group.id}
           role="group"
-          aria-label={group.label}
+          aria-label={group.label()}
           className="flex flex-col gap-0.5"
         >
-          <p className="text-muted-foreground px-1.5 text-[11px] font-medium">{group.label}</p>
+          <p className="text-muted-foreground px-1.5 text-[11px] font-medium">{group.label()}</p>
           {group.kinds.map((kind) => (
             <FlowPaletteItem
               key={kind}
               icon={DASHBOARD_DESIGN_KIND_DETAILS[kind].icon}
-              label={DASHBOARD_DESIGN_KIND_DETAILS[kind].label}
+              label={DASHBOARD_DESIGN_KIND_DETAILS[kind].label()}
               dragFormat={DASHBOARD_DESIGN_DRAG_NEW}
               dragValue={kind}
               onPick={() => insert(designNewBlock(kind))}

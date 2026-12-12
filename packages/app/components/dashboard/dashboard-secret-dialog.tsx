@@ -30,7 +30,7 @@ export function DashboardSecretDialog({
         frameActions={
           <DialogClose asChild>
             <Button type="button" defaultAction>
-              {DASHBOARD_SECRET_DONE}
+              {DASHBOARD_SECRET_DONE()}
             </Button>
           </DialogClose>
         }

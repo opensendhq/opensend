@@ -11,14 +11,16 @@ import { DOCS_SCENE_WEBHOOK_COLUMNS, docsSceneWebhookRows } from '@/constants/do
 import { DOCS_SCENE_MARKS } from '@/constants/docs-scenes'
 import type { DocsSceneWebhooksPageProps } from '@/types/interfaces/docs'
 import { DataTable } from '@repo/ui/components/data-table'
+import { useMemo } from 'react'
 
 export function DocsSceneWebhooksPage({ added, mark, step }: DocsSceneWebhooksPageProps) {
+  const docsSceneWebhookColumns = useMemo(() => DOCS_SCENE_WEBHOOK_COLUMNS(), [])
   return (
     <DocsScenePage
       screen={DASHBOARD_SCREENS.WEBHOOKS}
-      description={DASHBOARD_WEBHOOKS_DESCRIPTION}
-      searchLabel={DASHBOARD_WEBHOOKS_SEARCH_LABEL}
-      searchPlaceholder={DASHBOARD_WEBHOOKS_SEARCH_PLACEHOLDER}
+      description={DASHBOARD_WEBHOOKS_DESCRIPTION()}
+      searchLabel={DASHBOARD_WEBHOOKS_SEARCH_LABEL()}
+      searchPlaceholder={DASHBOARD_WEBHOOKS_SEARCH_PLACEHOLDER()}
       action={
         <DocsSceneKeyAction
           id={DOCS_SCENE_MARKS.ADD_WEBHOOK}
@@ -30,7 +32,7 @@ export function DocsSceneWebhooksPage({ added, mark, step }: DocsSceneWebhooksPa
     >
       <DataTable
         items={docsSceneWebhookRows(added)}
-        columns={DOCS_SCENE_WEBHOOK_COLUMNS}
+        columns={docsSceneWebhookColumns}
         itemKey={(row) => row.id}
         empty={dashboardEmpty(DASHBOARD_SCREENS.WEBHOOKS, false)}
       />

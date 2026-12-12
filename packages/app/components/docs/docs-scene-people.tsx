@@ -43,18 +43,21 @@ import type { DocsScenePeopleProps } from '@/types/types/docs'
 import { Plus } from '@phosphor-icons/react'
 import { ActionButton } from '@repo/ui/components/action-button'
 import { DataTable } from '@repo/ui/components/data-table'
+import { useMemo } from 'react'
 
 export function DocsScenePeople({ scene, mark, step }: DocsScenePeopleProps) {
+  const siteAudiencesTopicColumns = useMemo(() => SITE_AUDIENCES_TOPIC_COLUMNS(), [])
+  const siteAudiencesPropertyColumns = useMemo(() => SITE_AUDIENCES_PROPERTY_COLUMNS(), [])
   const topics = scene === DOCS_SCENES.TOPICS || scene === DOCS_SCENES.TOPIC_NEW
   const empty = dashboardEmpty(DASHBOARD_SCREENS.AUDIENCES, false)
   const page = (
     <DocsScenePage
       screen={DASHBOARD_SCREENS.AUDIENCES}
-      title={topics ? DASHBOARD_TOPICS_TITLE : DASHBOARD_PROPERTIES_TITLE}
-      description={topics ? DASHBOARD_TOPICS_DESCRIPTION : DASHBOARD_PROPERTIES_DESCRIPTION}
-      searchLabel={topics ? DASHBOARD_TOPICS_SEARCH_LABEL : DASHBOARD_PROPERTIES_SEARCH_LABEL}
+      title={topics ? DASHBOARD_TOPICS_TITLE() : DASHBOARD_PROPERTIES_TITLE()}
+      description={topics ? DASHBOARD_TOPICS_DESCRIPTION() : DASHBOARD_PROPERTIES_DESCRIPTION()}
+      searchLabel={topics ? DASHBOARD_TOPICS_SEARCH_LABEL() : DASHBOARD_PROPERTIES_SEARCH_LABEL()}
       searchPlaceholder={
-        topics ? DASHBOARD_TOPICS_SEARCH_PLACEHOLDER : DASHBOARD_PROPERTIES_SEARCH_PLACEHOLDER
+        topics ? DASHBOARD_TOPICS_SEARCH_PLACEHOLDER() : DASHBOARD_PROPERTIES_SEARCH_PLACEHOLDER()
       }
       tabs={
         <DashboardPeopleTabs
@@ -69,7 +72,7 @@ export function DocsScenePeople({ scene, mark, step }: DocsScenePeopleProps) {
         >
           <ActionButton size="sm" keys={DASHBOARD_ACTION_KEYS} bind={false}>
             <Plus />
-            {topics ? DASHBOARD_TOPIC_NEW : DASHBOARD_PROPERTY_NEW}
+            {topics ? DASHBOARD_TOPIC_NEW() : DASHBOARD_PROPERTY_NEW()}
           </ActionButton>
         </DocsWalkthroughMark>
       }
@@ -77,14 +80,14 @@ export function DocsScenePeople({ scene, mark, step }: DocsScenePeopleProps) {
       {topics ? (
         <DataTable
           items={SITE_AUDIENCES_TOPIC_ROWS()}
-          columns={SITE_AUDIENCES_TOPIC_COLUMNS}
+          columns={siteAudiencesTopicColumns}
           itemKey={(row) => row.id}
           empty={empty}
         />
       ) : (
         <DataTable
           items={SITE_AUDIENCES_PROPERTY_ROWS()}
-          columns={SITE_AUDIENCES_PROPERTY_COLUMNS}
+          columns={siteAudiencesPropertyColumns}
           itemKey={(row) => row.id}
           empty={empty}
         />
@@ -99,10 +102,12 @@ export function DocsScenePeople({ scene, mark, step }: DocsScenePeopleProps) {
   return (
     <DocsSceneCreate
       scene={scene}
-      title={topics ? DASHBOARD_TOPIC_NEW : DASHBOARD_PROPERTY_NEW}
-      description={topics ? DASHBOARD_TOPIC_NEW_DESCRIPTION : DASHBOARD_PROPERTY_NEW_DESCRIPTION}
-      submitLabel={topics ? DASHBOARD_TOPIC_NEW_SUBMIT : DASHBOARD_PROPERTY_NEW_SUBMIT}
-      fields={topics ? dashboardTopicFields() : DASHBOARD_PROPERTY_FIELDS}
+      title={topics ? DASHBOARD_TOPIC_NEW() : DASHBOARD_PROPERTY_NEW()}
+      description={
+        topics ? DASHBOARD_TOPIC_NEW_DESCRIPTION() : DASHBOARD_PROPERTY_NEW_DESCRIPTION()
+      }
+      submitLabel={topics ? DASHBOARD_TOPIC_NEW_SUBMIT() : DASHBOARD_PROPERTY_NEW_SUBMIT()}
+      fields={topics ? dashboardTopicFields() : DASHBOARD_PROPERTY_FIELDS()}
       values={topics ? DOCS_SCENE_TOPIC_VALUES : DOCS_SCENE_PROPERTY_VALUES}
       page={page}
       mark={mark}

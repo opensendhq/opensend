@@ -14,21 +14,21 @@ import { ToggleGroup, ToggleGroupItem } from '@repo/ui/components/toggle-group'
 
 export function DashboardDesignTypographyCaseRow({ style, onStyle }: DashboardDesignStyleRowProps) {
   return (
-    <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_CASE}>
+    <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_CASE()}>
       <ToggleGroup
         type="single"
         size="sm"
         value={designStyleText(style, 'textTransform') ?? ''}
         onValueChange={(next) => onStyle({ textTransform: next || undefined })}
-        aria-label={DASHBOARD_DESIGN_LABEL_CASE}
+        aria-label={DASHBOARD_DESIGN_LABEL_CASE()}
         className={DASHBOARD_DESIGN_TOGGLE_GROUP_CLASS}
       >
         {valuesOf(DASHBOARD_DESIGN_TEXT_TRANSFORMS).map((transform) => (
-          <Hint key={transform} label={DASHBOARD_DESIGN_TEXT_TRANSFORM_LABELS[transform]}>
+          <Hint key={transform} label={DASHBOARD_DESIGN_TEXT_TRANSFORM_LABELS[transform]?.()}>
             <span className="inline-flex">
               <ToggleGroupItem
                 value={transform}
-                aria-label={DASHBOARD_DESIGN_TEXT_TRANSFORM_LABELS[transform]}
+                aria-label={DASHBOARD_DESIGN_TEXT_TRANSFORM_LABELS[transform]?.()}
                 className="text-caption"
               >
                 {DASHBOARD_DESIGN_TEXT_TRANSFORM_SAMPLES[transform]}

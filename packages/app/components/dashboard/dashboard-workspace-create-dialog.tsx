@@ -63,11 +63,11 @@ export function DashboardWorkspaceCreateDialog({
         onOpenChange(false)
         void navigate(APP_PATHS.DASHBOARD)
         void queryClient.invalidateQueries()
-        toast.success(DASHBOARD_WORKSPACE_CREATED_TITLE, {
+        toast.success(DASHBOARD_WORKSPACE_CREATED_TITLE(), {
           description: dashboardWorkspaceCreatedLine(made.workspace?.name ?? draft.name),
         })
       } catch (error) {
-        dashboardFailed(DASHBOARD_WORKSPACE_NOT_CREATED)(error)
+        dashboardFailed(DASHBOARD_WORKSPACE_NOT_CREATED())(error)
       }
     },
   })
@@ -78,18 +78,18 @@ export function DashboardWorkspaceCreateDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        frameTitle={DASHBOARD_WORKSPACE_CREATE_FRAME}
+        frameTitle={DASHBOARD_WORKSPACE_CREATE_FRAME()}
         onFormSubmit={state.submit}
         frameActions={
           <>
             {state.at > 1 ? (
               <Button type="button" variant="ghost" disabled={state.busy} onClick={state.back}>
-                {DASHBOARD_WORKSPACE_BACK}
+                {DASHBOARD_WORKSPACE_BACK()}
               </Button>
             ) : (
               <DialogClose asChild>
                 <Button type="button" variant="ghost">
-                  {DASHBOARD_CREATE_CANCEL}
+                  {DASHBOARD_CREATE_CANCEL()}
                 </Button>
               </DialogClose>
             )}
@@ -102,9 +102,9 @@ export function DashboardWorkspaceCreateDialog({
             >
               {state.last
                 ? paid
-                  ? DASHBOARD_WORKSPACE_PAY_ACTION
-                  : DASHBOARD_WORKSPACE_CREATE_ACTION
-                : DASHBOARD_WORKSPACE_CONTINUE}
+                  ? DASHBOARD_WORKSPACE_PAY_ACTION()
+                  : DASHBOARD_WORKSPACE_CREATE_ACTION()
+                : DASHBOARD_WORKSPACE_CONTINUE()}
             </Button>
           </>
         }
@@ -113,8 +113,8 @@ export function DashboardWorkspaceCreateDialog({
           <p className="text-muted-foreground text-xs">
             {dashboardWorkspaceStepLabel(state.at, state.of)}
           </p>
-          <DialogTitle>{copy.title}</DialogTitle>
-          <DialogDescription>{copy.description}</DialogDescription>
+          <DialogTitle>{copy.title()}</DialogTitle>
+          <DialogDescription>{copy.description()}</DialogDescription>
         </DialogHeader>
         <DashboardWorkspaceSteps state={state} seed={state.name} autoFocus />
       </DialogContent>

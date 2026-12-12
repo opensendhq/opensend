@@ -25,18 +25,19 @@ import { HTTP_METHODS } from '@repo/ui/constants/docs'
 import { useAliveValue } from '@repo/ui/hooks/use-alive-value'
 import { useCycle } from '@repo/ui/hooks/use-cycle'
 import { useStillMotion } from '@repo/ui/hooks/use-still-motion'
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 
 export function SiteDomainsVerify() {
+  const siteDomainsRecordColumns = useMemo(() => SITE_DOMAINS_RECORD_COLUMNS(), [])
   const figure = useRef<HTMLDivElement>(null)
   const alive = useAliveValue(figure)
   const still = useStillMotion()
   const steps = siteDomainsVerifySteps()
   const turn = useCycle(steps, SITE_DOMAINS_VERIFY_STEP_MS, alive)
   const found = siteDomainsFound(still ? steps - 1 : turn)
-  const verified = found === DASHBOARD_RECORDS.length
+  const verified = found === DASHBOARD_RECORDS().length
   const look =
-    DASHBOARD_DOMAIN_LOOKS[
+    DASHBOARD_DOMAIN_LOOKS()[
       verified ? DASHBOARD_DOMAIN_STATUSES.VERIFIED : DASHBOARD_DOMAIN_STATUSES.PENDING
     ]
 
@@ -55,7 +56,7 @@ export function SiteDomainsVerify() {
       >
         <DataTable
           items={siteDomainsRecords(found)}
-          columns={SITE_DOMAINS_RECORD_COLUMNS}
+          columns={siteDomainsRecordColumns}
           itemKey={(row) => row.id}
           empty={{ title: m['homepage.console.domainsEmpty']() }}
           className={SITE_OPERATIONS_FLUSH_TABLE_CLASS}
@@ -69,7 +70,7 @@ export function SiteDomainsVerify() {
             <PixelLoader className="text-muted-foreground size-3" />
           )}
           <span className="text-foreground shrink-0 tabular-nums">
-            {m['site.domains.verifyFound']({ found, total: DASHBOARD_RECORDS.length })}
+            {m['site.domains.verifyFound']({ found, total: DASHBOARD_RECORDS().length })}
           </span>
         </div>
       </SiteWindow>

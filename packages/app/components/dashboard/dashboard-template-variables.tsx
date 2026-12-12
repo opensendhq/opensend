@@ -20,21 +20,21 @@ export function DashboardTemplateVariables({
 }: DashboardTemplateVariablesProps) {
   return (
     <section
-      aria-label={DASHBOARD_TEMPLATE_VARIABLES_TITLE}
+      aria-label={DASHBOARD_TEMPLATE_VARIABLES_TITLE()}
       className="@container flex max-h-60 flex-col"
     >
       <div className="flex shrink-0 flex-wrap items-baseline justify-between gap-x-4 px-3 pt-2.5">
         <h3 className="text-foreground text-support font-medium">
-          {DASHBOARD_TEMPLATE_VARIABLES_TITLE}
+          {DASHBOARD_TEMPLATE_VARIABLES_TITLE()}
         </h3>
-        <p className="text-muted-foreground text-caption">{DASHBOARD_TEMPLATE_VARIABLES_HINT}</p>
+        <p className="text-muted-foreground text-caption">{DASHBOARD_TEMPLATE_VARIABLES_HINT()}</p>
       </div>
       {names.length === 0 ? (
         <EmptySlot
           size={EMPTY_SLOT_SIZES.COMPACT}
           icon={BracketsCurly}
-          title={DASHBOARD_TEMPLATE_VARIABLES_EMPTY}
-          description={DASHBOARD_TEMPLATE_VARIABLES_EMPTY_HINT}
+          title={DASHBOARD_TEMPLATE_VARIABLES_EMPTY()}
+          description={DASHBOARD_TEMPLATE_VARIABLES_EMPTY_HINT()}
         />
       ) : (
         <ScrollFade className="grid gap-1.5 px-3 pb-3 pt-2 @xl:grid-cols-2">
@@ -46,7 +46,7 @@ export function DashboardTemplateVariables({
               <Input
                 size="sm"
                 value={defaults[name] ?? ''}
-                placeholder={DASHBOARD_TEMPLATE_VARIABLE_PLACEHOLDER}
+                placeholder={DASHBOARD_TEMPLATE_VARIABLE_PLACEHOLDER()}
                 aria-label={templateVariableLabel(name)}
                 autoComplete="off"
                 onChange={(event) => onChange({ ...defaults, [name]: event.target.value })}

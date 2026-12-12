@@ -10,6 +10,7 @@ import {
 } from '@/constants/dashboard-commands'
 import type { DesignSystemCommandOptions } from '@/types/interfaces/design-system-commands'
 import { DASHBOARD_NAV, DASHBOARD_SCREENS } from '@/constants/dashboard'
+import { m } from '@repo/messages/paraglide/messages'
 import type { CommandMenuSection } from '@repo/ui/types/interfaces/shell'
 import { BookOpenText, Keyboard, SquaresFour, UserCircle, Wind } from '@phosphor-icons/react'
 import { THEME_SWITCH_ITEMS } from '@repo/ui/constants/theme-switch'
@@ -28,18 +29,18 @@ export const dashboardCommands = ({
 }: DesignSystemCommandOptions): CommandMenuSection[] => [
   {
     key: 'here',
-    heading: 'This page',
+    heading: m['dashboard.designSystemCommands.thisPage'](),
     items: DASHBOARD_ACTIONS.filter((action) => action.screen === screen).map(
       (action) => ({
         id: `here-${action.screen}`,
-        label: action.label,
+        label: action.label(),
         icon: action.icon,
         href: dashboardCreatePath(action.screen),
         keys: DASHBOARD_ACTION_KEYS,
       }),
     ),
   },
-  ...DASHBOARD_NAV.map((group) => ({
+  ...DASHBOARD_NAV().map((group) => ({
     key: group.id,
     heading: group.label,
     items: group.items.map((item) => ({
@@ -52,11 +53,11 @@ export const dashboardCommands = ({
   })),
   {
     key: 'create',
-    heading: 'Create',
+    heading: m['dashboard.designSystemCommands.create'](),
     items: DASHBOARD_ACTIONS.filter((action) => action.screen !== screen).map(
       (action) => ({
         id: `create-${action.screen}`,
-        label: action.label,
+        label: action.label(),
         icon: action.icon,
         href: dashboardCreatePath(action.screen),
       }),
@@ -75,7 +76,7 @@ export const dashboardCommands = ({
   })),
   {
     key: 'theme',
-    heading: 'Theme',
+    heading: m['dashboard.designSystemCommands.theme'](),
     items: THEME_SWITCH_ITEMS().map((item) => ({
       id: `theme-${item.value}`,
       label: item.label,
@@ -86,11 +87,11 @@ export const dashboardCommands = ({
   },
   {
     key: 'preferences',
-    heading: 'Preferences',
+    heading: m['dashboard.designSystemCommands.preferences'](),
     items: [
       {
         id: DASHBOARD_SCREENS.PROFILE,
-        label: 'Profile',
+        label: m['dashboard.designSystemCommands.profile'](),
         icon: UserCircle,
         href: APP_PATHS.DASHBOARD_PROFILE,
         keys: dashboardGoKeys(DASHBOARD_SCREENS.PROFILE),
@@ -101,7 +102,7 @@ export const dashboardCommands = ({
         : [
             {
               id: 'animations',
-              label: animations ? 'Turn animations off' : 'Turn animations on',
+              label: animations ? m['dashboard.designSystemCommands.turnAnimationsOff']() : m['dashboard.designSystemCommands.turnAnimationsOn'](),
               icon: Wind,
               keywords: ['motion', 'animations', 'transitions'],
               onSelect: onAnimations,
@@ -109,7 +110,7 @@ export const dashboardCommands = ({
           ]),
       {
         id: 'keystrokes',
-        label: keystrokes ? 'Hide keystrokes' : 'Show keystrokes',
+        label: keystrokes ? m['dashboard.designSystemCommands.hideKeystrokes']() : m['dashboard.designSystemCommands.showKeystrokes'](),
         icon: Keyboard,
         keywords: ['keys', 'shortcuts', 'hints', 'keystrokes'],
         onSelect: onKeystrokes,
@@ -118,11 +119,11 @@ export const dashboardCommands = ({
   },
   {
     key: 'help',
-    heading: 'Help',
+    heading: m['dashboard.designSystemCommands.help'](),
     items: [
       {
         id: 'docs',
-        label: 'Docs of this page',
+        label: m['dashboard.designSystemCommands.docsOfThisPage'](),
         icon: BookOpenText,
         keys: DASHBOARD_DOCS_KEY,
         keywords: ['docs', 'guide', 'api', 'reference', 'sdk', 'cli', 'mcp', 'curl', 'agents'],
@@ -130,14 +131,14 @@ export const dashboardCommands = ({
       },
       {
         id: 'shortcuts',
-        label: 'Keyboard shortcuts',
+        label: m['dashboard.designSystemCommands.keyboardShortcuts'](),
         icon: Keyboard,
         keys: DASHBOARD_SHORTCUTS_KEY,
         onSelect: onShortcuts,
       },
       {
         id: 'design-system',
-        label: 'Design system',
+        label: m['dashboard.designSystemCommands.designSystem'](),
         icon: SquaresFour,
         href: APP_PATHS.DESIGN_SYSTEM,
       },

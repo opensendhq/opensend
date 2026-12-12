@@ -37,26 +37,26 @@ export function DashboardTemplateForm({ draft, onChange, onSubmit }: DashboardTe
           onHtml={(html) => onChange({ html })}
           onText={(text) => onChange({ text })}
           onSubmit={onSubmit}
-          htmlLabel={DASHBOARD_TEMPLATE_HTML_LABEL}
-          textLabel={DASHBOARD_TEMPLATE_TEXT_LABEL}
-          hint={DASHBOARD_TEMPLATE_BODY_HINT}
+          htmlLabel={DASHBOARD_TEMPLATE_HTML_LABEL()}
+          textLabel={DASHBOARD_TEMPLATE_TEXT_LABEL()}
+          hint={DASHBOARD_TEMPLATE_BODY_HINT()}
         >
           <DashboardStudioField
-            label={DASHBOARD_STUDIO_SUBJECT_LABEL}
+            label={DASHBOARD_STUDIO_SUBJECT_LABEL()}
             value={draft.subject}
-            placeholder={DASHBOARD_TEMPLATE_SUBJECT_PLACEHOLDER}
+            placeholder={DASHBOARD_TEMPLATE_SUBJECT_PLACEHOLDER()}
             maxLength={DASHBOARD_TEXT_MAX}
             onValueChange={(subject) => onChange({ subject })}
           />
           <DashboardStudioField
-            label={DASHBOARD_STUDIO_FROM_LABEL}
+            label={DASHBOARD_STUDIO_FROM_LABEL()}
             value={draft.from}
-            placeholder={DASHBOARD_STUDIO_FROM_PLACEHOLDER}
+            placeholder={DASHBOARD_STUDIO_FROM_PLACEHOLDER()}
             maxLength={DASHBOARD_TEXT_MAX}
             onValueChange={(from) => onChange({ from })}
           />
           <DashboardStudioField
-            label={DASHBOARD_STUDIO_REPLY_LABEL}
+            label={DASHBOARD_STUDIO_REPLY_LABEL()}
             value={draft.replyTo}
             placeholder={studioReplyPlaceholder(workspace.data?.replyTo)}
             maxLength={DASHBOARD_TEXT_MAX}
@@ -64,7 +64,7 @@ export function DashboardTemplateForm({ draft, onChange, onSubmit }: DashboardTe
             onValueChange={(replyTo) => onChange({ replyTo })}
           />
           <DashboardStudioField
-            label={DASHBOARD_TEMPLATE_ALIAS_LABEL}
+            label={DASHBOARD_TEMPLATE_ALIAS_LABEL()}
             value={draft.alias}
             placeholder={DASHBOARD_TEMPLATE_ALIAS_PLACEHOLDER}
             maxLength={DASHBOARD_NAME_MAX}
@@ -75,7 +75,7 @@ export function DashboardTemplateForm({ draft, onChange, onSubmit }: DashboardTe
       }
       preview={
         <DashboardPreviewPane
-          title={DASHBOARD_TEMPLATE_PREVIEW_LABEL}
+          title={DASHBOARD_TEMPLATE_PREVIEW_LABEL()}
           subject={messageFilled(draft.subject, draft.defaults, false)}
           from={draft.from}
           html={messageFilled(draft.html, draft.defaults, true)}

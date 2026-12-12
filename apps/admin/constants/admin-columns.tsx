@@ -1,20 +1,22 @@
 import type {
   AdminActivityItem,
-  AdminOrderItem,
-  AdminSubscriptionItem,
-  AdminUsageItem,
   AdminChangeItem,
   AdminDomainEventItem,
   AdminDomainItem,
   AdminDomainListItem,
+  AdminEmailAttachmentItem,
+  AdminEmailEventItem,
   AdminEmailItem,
   AdminMailboxItem,
-  AdminReceivedItem,
-  AdminRecordItem,
   AdminMemberItem,
   AdminMembershipItem,
+  AdminOrderItem,
+  AdminReceivedItem,
+  AdminRecordItem,
   AdminSenderItem,
   AdminSessionItem,
+  AdminSubscriptionItem,
+  AdminUsageItem,
   AdminUserItem,
   AdminVisitAccountItem,
   AdminVisitItem,
@@ -26,13 +28,24 @@ import { CopyButton } from '@repo/ui/components/copy-button'
 import { DATA_CELL_KINDS, DATA_COLUMN_ALIGNS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
 import type { DataCellKind, DataColumn } from '@repo/ui/types/types/ui'
 
-export const ADMIN_EMAIL_COLUMNS = (): DataColumn<AdminEmailItem>[] => [
+export const adminEmailColumns = (scoped: boolean): DataColumn<AdminEmailItem>[] => [
   {
     id: 'subject',
     header: m['admin.emails.columnSubject'](),
     kind: DATA_CELL_KINDS.PRIMARY,
     cell: (row) => row.subject,
   },
+  ...(scoped
+    ? []
+    : [
+        {
+          id: 'workspace',
+          header: m['admin.emails.columnWorkspace'](),
+          kind: DATA_CELL_KINDS.TEXT,
+          hideBelow: DATA_HIDE_BELOWS.MD,
+          cell: (row: AdminEmailItem) => row.workspace,
+        },
+      ]),
   {
     id: 'to',
     header: m['admin.emails.columnTo'](),
@@ -107,7 +120,12 @@ export const ADMIN_USER_COLUMNS = (): DataColumn<AdminUserItem>[] => [
     id: 'email',
     header: m['admin.users.columnEmail'](),
     kind: DATA_CELL_KINDS.PRIMARY,
-    cell: (row) => row.email,
+    cell: (row) => (
+      <span className="flex min-w-0 items-center gap-2">
+        <span className="truncate">{row.email}</span>
+        {row.admin ? <Badge variant="info">{m['admin.users.admin']()}</Badge> : null}
+      </span>
+    ),
   },
   {
     id: 'name',
@@ -122,14 +140,6 @@ export const ADMIN_USER_COLUMNS = (): DataColumn<AdminUserItem>[] => [
     kind: DATA_CELL_KINDS.TEXT,
     hideBelow: DATA_HIDE_BELOWS.LG,
     cell: (row) => row.methods,
-  },
-  {
-    id: 'role',
-    header: '',
-    headerLabel: m['admin.users.admin'](),
-    kind: DATA_CELL_KINDS.BADGE,
-    hideBelow: DATA_HIDE_BELOWS.XL,
-    cell: (row) => (row.admin ? <Badge variant="info">{m['admin.users.admin']()}</Badge> : null),
   },
   {
     id: 'workspaces',
@@ -907,5 +917,48 @@ export const ADMIN_USAGE_COLUMNS = (): DataColumn<AdminUsageItem>[] => [
     kind: DATA_CELL_KINDS.DATE,
     hideBelow: DATA_HIDE_BELOWS.SM,
     cell: (row) => row.at,
+  },
+]
+
+export const ADMIN_EMAIL_EVENT_COLUMNS = (): DataColumn<AdminEmailEventItem>[] => [
+  {
+    id: 'status',
+    header: m['admin.send.columnEvent'](),
+    kind: DATA_CELL_KINDS.BADGE,
+    cell: (row) => <Badge variant={row.statusBadge}>{row.status}</Badge>,
+  },
+  {
+    id: 'detail',
+    header: m['admin.send.columnDetail'](),
+    kind: DATA_CELL_KINDS.TEXT,
+    cell: (row) => row.detail,
+  },
+  {
+    id: 'when',
+    header: m['admin.send.columnWhen'](),
+    kind: DATA_CELL_KINDS.DATE,
+    cell: (row) => row.when,
+  },
+]
+
+export const ADMIN_EMAIL_ATTACHMENT_COLUMNS = (): DataColumn<AdminEmailAttachmentItem>[] => [
+  {
+    id: 'name',
+    header: m['admin.send.columnFile'](),
+    kind: DATA_CELL_KINDS.PRIMARY,
+    cell: (row) => row.name,
+  },
+  {
+    id: 'type',
+    header: m['admin.send.columnType'](),
+    kind: DATA_CELL_KINDS.TEXT,
+    cell: (row) => row.type,
+  },
+  {
+    id: 'size',
+    header: m['admin.send.columnSize'](),
+    kind: DATA_CELL_KINDS.NUMBER,
+    align: DATA_COLUMN_ALIGNS.END,
+    cell: (row) => row.size,
   },
 ]

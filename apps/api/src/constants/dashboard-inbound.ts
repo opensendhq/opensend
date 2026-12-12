@@ -1,14 +1,19 @@
 import { DASHBOARD_USER_AGENT_HEADER } from '#api/constants/dashboard'
 import { DASHBOARD_ID_PREFIXES } from '#api/constants/dashboard-sets'
+import { MINUTE_MS } from '#api/constants/generals'
 import { MIB } from '#api/constants/images'
 import type {
+  DashboardInboundBodyCauses,
   DashboardInboundDispositions,
   DashboardInboundFaults,
   DashboardInboundFileCauses,
   DashboardInboundFileStates,
   DashboardInboundRawOutcomes,
 } from '#api/types/interfaces/dashboard-inbound'
-import type { DashboardInboundFileCause } from '#api/types/types/dashboard-inbound'
+import type {
+  DashboardInboundBodyCause,
+  DashboardInboundFileCause,
+} from '#api/types/types/dashboard-inbound'
 
 export const DASHBOARD_INBOUND_FILE_STATES: DashboardInboundFileStates = {
   PENDING: 'pending',
@@ -33,6 +38,15 @@ export const DASHBOARD_INBOUND_FILE_REASONS: Record<DashboardInboundFileCause, s
   [DASHBOARD_INBOUND_FILE_CAUSES.OFF]: 'File storage is not connected on this installation.',
   [DASHBOARD_INBOUND_FILE_CAUSES.ADDRESS]: 'Its link was not a public https address.',
   [DASHBOARD_INBOUND_FILE_CAUSES.BEFORE]: 'It arrived before files were kept.',
+}
+
+export const DASHBOARD_INBOUND_BODY_CAUSES: DashboardInboundBodyCauses = {
+  STORAGE_FULL: 'storage_full',
+}
+
+export const DASHBOARD_INBOUND_BODY_REASONS: Record<DashboardInboundBodyCause, string> = {
+  [DASHBOARD_INBOUND_BODY_CAUSES.STORAGE_FULL]:
+    'The storage of the workspace was full when it arrived, so its text and HTML were not kept.',
 }
 
 export const DASHBOARD_INBOUND_NOT_KEPT_REASON: string = 'It could not be copied.'
@@ -121,7 +135,8 @@ export const DASHBOARD_INBOUND_WAIT_MAX_MS: number = 86_400_000
 
 export const DASHBOARD_INBOUND_DOWNLOAD_MINUTES: number = 60
 
-export const DASHBOARD_INBOUND_DOWNLOAD_TTL_MS: number = 3_600_000
+export const DASHBOARD_INBOUND_DOWNLOAD_TTL_MS: number =
+  DASHBOARD_INBOUND_DOWNLOAD_MINUTES * MINUTE_MS
 
 export const DASHBOARD_INBOUND_TOKEN_PURPOSE: string = 'inbound-file:'
 

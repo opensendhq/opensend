@@ -22,13 +22,13 @@ export function DocsSceneApiKeyRevoke({ scene, mark, step }: DocsSceneApiKeyRevo
     <DocsSceneWindow scene={scene}>
       <DocsSceneDialog
         frameTitle={m['app.confirmDestructive.frameTitle']()}
-        title={dashboardApiKeyRevokeTitle(docsSceneRevokedKey()?.name ?? DASHBOARD_API_KEY_UNNAMED)}
-        description={DASHBOARD_API_KEY_REVOKE_DESCRIPTION}
+        title={dashboardApiKeyRevokeTitle(docsSceneRevokedKey()?.name ?? DASHBOARD_API_KEY_UNNAMED())}
+        description={DASHBOARD_API_KEY_REVOKE_DESCRIPTION()}
         page={page}
         actions={
           <DocsSceneSubmit
             id={DOCS_SCENE_MARKS.REVOKE_KEY}
-            label={DASHBOARD_API_KEY_REVOKE_ACTION}
+            label={DASHBOARD_API_KEY_REVOKE_ACTION()}
             cancel={m['common.actions.cancel']()}
             destructive
             mark={mark}

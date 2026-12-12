@@ -74,7 +74,7 @@ export function useDashboardArrivingWorkspace(): DashboardArrivingWorkspace {
     }
     clear()
     if (paid) {
-      toast.success(DASHBOARD_WORKSPACE_CREATED_TITLE, {
+      toast.success(DASHBOARD_WORKSPACE_CREATED_TITLE(), {
         description: dashboardWorkspaceCreatedLine(askedName),
       })
     }
@@ -82,7 +82,7 @@ export function useDashboardArrivingWorkspace(): DashboardArrivingWorkspace {
 
   useEffect(() => {
     if (leftName === undefined) return
-    toast.success(DASHBOARD_WORKSPACE_CREATED_TITLE, {
+    toast.success(DASHBOARD_WORKSPACE_CREATED_TITLE(), {
       description: dashboardWorkspaceReadyLine(leftName),
     })
   }, [leftId, leftArrived])

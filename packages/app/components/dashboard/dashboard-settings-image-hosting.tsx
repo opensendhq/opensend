@@ -30,28 +30,28 @@ export function DashboardSettingsImageHosting() {
       onSuccess: (next) => {
         queryClient.setQueryData(api.workspace.get.queryKey({}), next)
         if (next.hostImages) {
-          toast.success(DASHBOARD_IMAGE_HOSTING_ON_TITLE, {
-            description: DASHBOARD_IMAGE_HOSTING_ON_DESCRIPTION,
+          toast.success(DASHBOARD_IMAGE_HOSTING_ON_TITLE(), {
+            description: DASHBOARD_IMAGE_HOSTING_ON_DESCRIPTION(),
           })
           return
         }
-        toast.success(DASHBOARD_IMAGE_HOSTING_OFF_TITLE, {
-          description: DASHBOARD_IMAGE_HOSTING_OFF_DESCRIPTION,
+        toast.success(DASHBOARD_IMAGE_HOSTING_OFF_TITLE(), {
+          description: DASHBOARD_IMAGE_HOSTING_OFF_DESCRIPTION(),
         })
       },
-      onError: dashboardFailed(DASHBOARD_IMAGE_HOSTING_FAILED),
+      onError: dashboardFailed(DASHBOARD_IMAGE_HOSTING_FAILED()),
     }),
   )
 
   return (
     <SettingsRow
-      label={DASHBOARD_IMAGE_HOSTING_LABEL}
+      label={DASHBOARD_IMAGE_HOSTING_LABEL()}
       icon={ImagesSquare}
-      hint={DASHBOARD_IMAGE_HOSTING_HINT}
+      hint={DASHBOARD_IMAGE_HOSTING_HINT()}
       action={
         <Switch
           data-demo="image-hosting"
-          aria-label={DASHBOARD_IMAGE_HOSTING_LABEL}
+          aria-label={DASHBOARD_IMAGE_HOSTING_LABEL()}
           checked={hosting.connected && hosting.on}
           disabled={!workspace.data || !hosting.connected || update.isPending}
           onCheckedChange={(hostImages) => update.mutate({ hostImages })}
@@ -59,10 +59,10 @@ export function DashboardSettingsImageHosting() {
       }
     >
       {!workspace.data ? null : !hosting.connected ? (
-        <Notice icon={Info}>{DASHBOARD_IMAGE_HOSTING_UNCONNECTED}</Notice>
+        <Notice icon={Info}>{DASHBOARD_IMAGE_HOSTING_UNCONNECTED()}</Notice>
       ) : hosting.on ? null : (
         <Notice tone="warn" icon={Warning}>
-          {DASHBOARD_IMAGE_HOSTING_WARNING}
+          {DASHBOARD_IMAGE_HOSTING_WARNING()}
         </Notice>
       )}
     </SettingsRow>

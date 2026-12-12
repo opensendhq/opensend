@@ -3,6 +3,6 @@ import type { Icon } from '@phosphor-icons/react'
 
 export interface DashboardAction {
   screen: DashboardScreen
-  label: string
+  label: () => string
   icon: Icon
 }

@@ -1,4 +1,5 @@
 import type { DashboardSettingsUsageRowProps } from '@/types/interfaces/dashboard-settings'
+import { m } from '@repo/messages/paraglide/messages'
 import { Badge } from '@repo/ui/components/badge'
 import { IconTile } from '@repo/ui/components/icon-tile'
 import { UsageMeter } from '@repo/ui/components/usage-meter'
@@ -26,7 +27,9 @@ export function DashboardSettingsUsageRow({ meter }: DashboardSettingsUsageRowPr
         className="min-w-0 flex-1 basis-56"
       />
       <Badge variant={tone} className="w-24 justify-center max-sm:hidden">
-        {full ? 'At the limit' : `${Math.round(share * 100)}% used`}
+        {full
+          ? m['dashboard.settingsUsageRow.atTheLimit']()
+          : m['dashboard.settingsUsageRow.used']({ value: Math.round(share * 100) })}
       </Badge>
     </div>
   )

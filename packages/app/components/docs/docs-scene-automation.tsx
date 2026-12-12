@@ -1,3 +1,4 @@
+import { DASHBOARD_SURFACE_ORIGIN } from '@/constants/web-surfaces'
 import { DashboardAutomationRunSteps } from '@/components/dashboard/dashboard-automation-run-steps'
 import { DocsSceneStudio } from '@/components/docs/docs-scene-studio'
 import { DocsWalkthroughMark } from '@/components/docs/docs-walkthrough-mark'
@@ -68,59 +69,63 @@ import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { useMemo } from 'react'
 
 export function DocsSceneAutomation({ scene, mark, step }: DocsSceneAutomationProps) {
+  const editorTabItems = useMemo(() => DASHBOARD_EDITOR_TAB_ITEMS(), [])
+  const siteAutomationsRunColumns = useMemo(() => SITE_AUTOMATIONS_RUN_COLUMNS(), [])
+  const editorRunEmpty = useMemo(() => DASHBOARD_EDITOR_RUN_EMPTY(), [])
+  const docsSceneRunRows = useMemo(() => DOCS_SCENE_RUN_ROWS(), [])
   const flow = useMemo(() => siteAutomationsFlow(DASHBOARD_AUTOMATION_STARTER_IDS.WELCOME), [])
   const run = useMemo(() => siteAutomationsRun(), [])
   const opened = scene === DOCS_SCENES.AUTOMATION_RUN
   const runs = opened || scene === DOCS_SCENES.AUTOMATION_RUNS
   const active = runs || scene === DOCS_SCENES.AUTOMATION_ACTIVE
   const look =
-    DASHBOARD_AUTOMATION_LOOKS[
+    DASHBOARD_AUTOMATION_LOOKS()[
       active ? DASHBOARD_AUTOMATION_STATUSES.ACTIVE : DASHBOARD_AUTOMATION_STATUSES.DRAFT
     ]
 
   return (
     <DocsSceneStudio
       scene={scene}
-      label={DASHBOARD_EDITOR_EYEBROW}
+      label={DASHBOARD_EDITOR_EYEBROW()}
       back={{
-        href: dashboardPath(DASHBOARD_SCREENS.AUTOMATIONS),
-        label: DASHBOARD_EDITOR_BACK,
-        hint: DASHBOARD_EDITOR_BACK_HINT,
+        href: `${DASHBOARD_SURFACE_ORIGIN}${dashboardPath(DASHBOARD_SCREENS.AUTOMATIONS)}`,
+        label: DASHBOARD_EDITOR_BACK(),
+        hint: DASHBOARD_EDITOR_BACK_HINT(),
       }}
       name={flow.name}
       meta={<Badge variant={look.badge}>{look.label}</Badge>}
       actions={
         <>
-          <SaveIndicator state={SAVE_INDICATOR_STATES.SAVED} hint={DASHBOARD_EDITOR_SAVE_HINT} />
+          <SaveIndicator state={SAVE_INDICATOR_STATES.SAVED} hint={DASHBOARD_EDITOR_SAVE_HINT()} />
           <DocsWalkthroughMark id={DOCS_SCENE_MARKS.TEST_AUTOMATION} mark={mark} step={step}>
             <Button type="button" size="sm" variant="outline">
               <Flask />
-              {DASHBOARD_EDITOR_TEST}
+              {DASHBOARD_EDITOR_TEST()}
             </Button>
           </DocsWalkthroughMark>
           {active ? (
             <DocsWalkthroughMark id={DOCS_SCENE_MARKS.AUTOMATION_TOGGLE} mark={mark} step={step}>
               <Button type="button" size="sm" variant="outline">
                 <Pause />
-                {DASHBOARD_EDITOR_PAUSE}
+                {DASHBOARD_EDITOR_PAUSE()}
               </Button>
             </DocsWalkthroughMark>
           ) : null}
           <DocsWalkthroughMark id={DOCS_SCENE_MARKS.PUBLISH_AUTOMATION} mark={mark} step={step}>
             <Button type="button" size="sm">
               <CloudArrowUp />
-              {DASHBOARD_EDITOR_PUBLISH}
+              {DASHBOARD_EDITOR_PUBLISH()}
             </Button>
           </DocsWalkthroughMark>
         </>
       }
-      sheetTitle={run?.email ?? DASHBOARD_EDITOR_RUN_SHEET_TITLE}
+      sheetTitle={run?.email ?? DASHBOARD_EDITOR_RUN_SHEET_TITLE()}
       sheet={
         opened && run ? (
           <div className={DOCS_SCENE_SHEET_BODY_CLASS}>
             <div className={DOCS_SCENE_RUN_HEAD_CLASS}>
-              <Badge variant={DASHBOARD_RUN_LOOKS[run.status].badge}>
-                {DASHBOARD_RUN_LOOKS[run.status].label}
+              <Badge variant={DASHBOARD_RUN_LOOKS()[run.status].badge}>
+                {DASHBOARD_RUN_LOOKS()[run.status].label}
               </Badge>
             </div>
             <PropertyList
@@ -135,7 +140,7 @@ export function DocsSceneAutomation({ scene, mark, step }: DocsSceneAutomationPr
               step={step}
               className={DOCS_WALKTHROUGH_BLOCK_MARK_CLASS}
             >
-              <SectionHeading title={DASHBOARD_EDITOR_RUN_STEPS_TITLE} />
+              <SectionHeading title={DASHBOARD_EDITOR_RUN_STEPS_TITLE()} />
               <DashboardAutomationRunSteps steps={run.steps} />
             </DocsWalkthroughMark>
           </div>
@@ -143,10 +148,10 @@ export function DocsSceneAutomation({ scene, mark, step }: DocsSceneAutomationPr
       }
     >
       <PageTabs
-        items={DASHBOARD_EDITOR_TAB_ITEMS}
+        items={editorTabItems}
         value={runs ? DASHBOARD_EDITOR_TABS.RUNS : DASHBOARD_EDITOR_TABS.FLOW}
         onValueChange={() => undefined}
-        aria-label={DASHBOARD_EDITOR_TABS_LABEL}
+        aria-label={DASHBOARD_EDITOR_TABS_LABEL()}
         className={DASHBOARD_EDITOR_TABS_CLASS}
         barClassName={DASHBOARD_EDITOR_BAR_CLASS}
         listClassName={DASHBOARD_EDITOR_TABS_LIST_CLASS}
@@ -162,8 +167,8 @@ export function DocsSceneAutomation({ scene, mark, step }: DocsSceneAutomationPr
                   value=""
                   onChange={() => undefined}
                   shortcut={false}
-                  aria-label={DASHBOARD_EDITOR_RUN_SEARCH_LABEL}
-                  placeholder={DASHBOARD_EDITOR_RUN_SEARCH}
+                  aria-label={DASHBOARD_EDITOR_RUN_SEARCH_LABEL()}
+                  placeholder={DASHBOARD_EDITOR_RUN_SEARCH()}
                   className={SEARCH_TOOLBAR_CLASS}
                 />
               </div>
@@ -174,10 +179,10 @@ export function DocsSceneAutomation({ scene, mark, step }: DocsSceneAutomationPr
                 className={DOCS_WALKTHROUGH_BLOCK_MARK_CLASS}
               >
                 <DataTable
-                  items={DOCS_SCENE_RUN_ROWS}
-                  columns={SITE_AUTOMATIONS_RUN_COLUMNS}
+                  items={docsSceneRunRows}
+                  columns={siteAutomationsRunColumns}
                   itemKey={(row) => row.id}
-                  empty={DASHBOARD_EDITOR_RUN_EMPTY}
+                  empty={editorRunEmpty}
                 />
               </DocsWalkthroughMark>
             </div>

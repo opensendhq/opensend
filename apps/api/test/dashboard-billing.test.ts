@@ -109,7 +109,7 @@ describe('billing on the dashboard group', () => {
       workspaceId: WORKSPACE,
       planId: 'pro',
       interval: 'month',
-      returnUrl: 'https://app.opensend.test/dashboard/settings',
+      returnUrl: 'https://app.opensend.test/settings',
     })
     await call('POST', API_PATHS.DASHBOARD_BILLING_CHECKOUT, { planId: 'pro', interval: 'year' })
     expect(asked[1]).toMatchObject({ planId: 'pro', interval: 'year' })

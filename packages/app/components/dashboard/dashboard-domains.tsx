@@ -16,10 +16,16 @@ import {
 } from '@/constants/dashboard-lists'
 import { DASHBOARD_DOMAIN_COLUMNS, DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import { DASHBOARD_DOMAIN_STATUSES, DASHBOARD_REGIONS } from '@repo/api/constants/dashboard-sets'
+import { m } from '@repo/messages/paraglide/messages'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
 import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
+import { DashboardDnsConnections } from '@/components/dashboard/dashboard-dns-connections'
+import { DASHBOARD_DNS_CONNECTIONS_OPEN } from '@/constants/dashboard-domain-copy'
+import { MenuActionItem } from '@repo/ui/components/menu-action-item'
+import { GlobeSimple } from '@phosphor-icons/react'
+import { useMemo, useState } from 'react'
 import { DashboardKeyAction } from '@/components/dashboard/dashboard-key-action'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
@@ -40,19 +46,24 @@ import { domainPace } from '@/lib/dashboard-live'
 import { toast } from '@repo/ui/lib/toast'
 
 export function DashboardDomains() {
+  const domainColumns = useMemo(() => DASHBOARD_DOMAIN_COLUMNS(), [])
+  const domainStatusFilters = useMemo(() => DASHBOARD_DOMAIN_STATUS_FILTERS(), [])
+  const regionFilters = useMemo(() => DASHBOARD_REGION_FILTERS(), [])
+  const domainFields = useMemo(() => DASHBOARD_DOMAIN_FIELDS(), [])
   const api = useDashboard()
   const queryClient = useQueryClient()
   const { creating, setCreating } = useDesignSystemCreate()
+  const [connecting, setConnecting] = useState(false)
   const rows = useDashboardList()
   const [status, setStatus] = useDashboardFilter(
     DASHBOARD_LIST_PARAMS.STATUS,
     DASHBOARD_FILTER_ALL,
-    DASHBOARD_DOMAIN_STATUS_FILTERS.map((option) => option.value),
+    DASHBOARD_DOMAIN_STATUS_FILTERS().map((option) => option.value),
   )
   const [region, setRegion] = useDashboardFilter(
     DASHBOARD_LIST_PARAMS.REGION,
     DASHBOARD_FILTER_ALL,
-    DASHBOARD_REGION_FILTERS.map((option) => option.value),
+    DASHBOARD_REGION_FILTERS().map((option) => option.value),
   )
   const exporter = useDashboardExport(DASHBOARD_SCREENS.DOMAINS, (window) =>
     queryClient.fetchQuery(
@@ -85,11 +96,11 @@ export function DashboardDomains() {
       onSuccess: (domain) => {
         void queryClient.invalidateQueries(api.domains.pathFilter())
         void queryClient.invalidateQueries(api.workspace.pathFilter())
-        toast.success('Domain added', {
-          description: `Publish the DNS records to verify ${domain.name}.`,
+        toast.success(m['dashboard.domains.domainAdded'](), {
+          description: m['dashboard.domains.publishTheDnsRecords']({ name: domain.name }),
         })
       },
-      onError: dashboardFailed('Domain not added'),
+      onError: dashboardFailed(m['dashboard.domains.domainNotAdded']()),
     }),
   )
   const narrowed =
@@ -97,12 +108,18 @@ export function DashboardDomains() {
 
   return (
     <ShellPage
-      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.DOMAINS]}
-      description={DASHBOARD_DOMAINS_DESCRIPTION}
-      contentLabel="Results"
+      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.DOMAINS]?.()}
+      description={DASHBOARD_DOMAINS_DESCRIPTION()}
+      contentLabel={m['dashboard.domains.results']()}
       actions={
         <>
-          <DashboardExportMenu exporter={exporter} />
+          <DashboardExportMenu exporter={exporter}>
+            <MenuActionItem
+              icon={GlobeSimple}
+              label={DASHBOARD_DNS_CONNECTIONS_OPEN()}
+              onSelect={() => setConnecting(true)}
+            />
+          </DashboardExportMenu>
           <DashboardKeyAction
             screen={DASHBOARD_SCREENS.DOMAINS}
             data-demo="add-domain"
@@ -115,21 +132,21 @@ export function DashboardDomains() {
           <SearchField
             value={rows.query}
             onChange={rows.setQuery}
-            aria-label={DASHBOARD_DOMAINS_SEARCH_LABEL}
-            placeholder={DASHBOARD_DOMAINS_SEARCH_PLACEHOLDER}
+            aria-label={DASHBOARD_DOMAINS_SEARCH_LABEL()}
+            placeholder={DASHBOARD_DOMAINS_SEARCH_PLACEHOLDER()}
             className={SEARCH_TOOLBAR_CLASS}
           />
           <DashboardFilterSelect
-            label={DASHBOARD_DOMAINS_STATUS_LABEL}
+            label={DASHBOARD_DOMAINS_STATUS_LABEL()}
             value={status}
             onValueChange={rows.first(setStatus)}
-            options={DASHBOARD_DOMAIN_STATUS_FILTERS}
+            options={domainStatusFilters}
           />
           <DashboardFilterSelect
-            label={DASHBOARD_DOMAINS_REGION_LABEL}
+            label={DASHBOARD_DOMAINS_REGION_LABEL()}
             value={region}
             onValueChange={rows.first(setRegion)}
-            options={DASHBOARD_REGION_FILTERS}
+            options={regionFilters}
           />
         </>
       }
@@ -137,7 +154,7 @@ export function DashboardDomains() {
       <div className="grid gap-3">
         <DataTable
           items={list.data?.data.map(domainRowOf)}
-          columns={DASHBOARD_DOMAIN_COLUMNS}
+          columns={domainColumns}
           itemKey={(row) => row.id}
           isLoading={list.isPending}
           isError={list.isError}
@@ -146,16 +163,22 @@ export function DashboardDomains() {
           rowLabel={(row) => row.name}
           empty={dashboardEmpty(DASHBOARD_SCREENS.DOMAINS, narrowed, () => setCreating(true))}
         />
-        <DashboardPager list={rows} total={list.data?.total} failed={list.isError} noun="domains" />
+        <DashboardPager
+          list={rows}
+          total={list.data?.total}
+          failed={list.isError}
+          noun={m['dashboard.domains.domains']()}
+        />
       </div>
 
+      <DashboardDnsConnections open={connecting} onOpenChange={setConnecting} />
       <DashboardCreateDialog
         open={creating}
         onOpenChange={setCreating}
-        title={DASHBOARD_DOMAIN_ADD_TITLE}
-        description={DASHBOARD_DOMAIN_ADD_DESCRIPTION}
-        fields={DASHBOARD_DOMAIN_FIELDS}
-        submitLabel={DASHBOARD_DOMAIN_ADD_TITLE}
+        title={DASHBOARD_DOMAIN_ADD_TITLE()}
+        description={DASHBOARD_DOMAIN_ADD_DESCRIPTION()}
+        fields={domainFields}
+        submitLabel={DASHBOARD_DOMAIN_ADD_TITLE()}
         onCreate={(values) =>
           create.mutateAsync({
             name: values.domain ?? '',

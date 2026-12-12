@@ -1,6 +1,7 @@
 import type { DashboardDesignImagePlace } from '@/types/interfaces/dashboard-design'
 import type { DashboardApiImage } from '@/types/types/dashboard-api'
 import type { DashboardImageCopyState } from '@/types/types/dashboard-images'
+import type { ImageFitNote } from '@repo/ui/types/interfaces/image-fit'
 import type {
   DashboardImageOrigin,
   DashboardImageStatus,
@@ -52,7 +53,8 @@ export interface DashboardImageUploadProblem {
 
 export interface UseDashboardImageUploadOptions {
   scope: string
-  onUploaded: (image: DashboardApiImage) => void
+  announce?: boolean
+  onUploaded?: (image: DashboardApiImage) => void
 }
 
 export interface DashboardImageUpload {
@@ -61,7 +63,28 @@ export interface DashboardImageUpload {
   busy: boolean
   problem: string
   choose: () => void
-  take: (file: File | undefined) => Promise<void>
+  take: (files: File[]) => Promise<void>
+  takeOne: (file: File | undefined) => Promise<void>
+}
+
+export interface DashboardImageSent {
+  ok: true
+  image: DashboardApiImage
+  change: ImageFitNote | null
+}
+
+export interface DashboardImageUnsent {
+  ok: false
+  name: string
+  message: string
+  description: string
+  line: string
+}
+
+export interface DashboardImageNotice {
+  failed: boolean
+  title: string
+  description: string
 }
 
 export interface DashboardDesignImageNoteProps {

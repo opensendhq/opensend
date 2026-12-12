@@ -16,7 +16,7 @@ export function SiteBroadcastsReport() {
 
   if (!sent) return null
 
-  const look = DASHBOARD_BROADCAST_LOOKS[sent.status]
+  const look = DASHBOARD_BROADCAST_LOOKS()[sent.status]
   const share = sent.recipients > 0 ? sent.delivered / sent.recipients : 0
 
   return (

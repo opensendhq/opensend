@@ -34,7 +34,7 @@ export function useDashboardAsk(): DesignSystemAskSession {
   const forget = useMutation(
     api.ask.forget.mutationOptions({
       onSuccess: () => void client.invalidateQueries(api.ask.chats.pathFilter()),
-      onError: dashboardFailed(DASHBOARD_ASK_NOT_FORGOTTEN),
+      onError: dashboardFailed(DASHBOARD_ASK_NOT_FORGOTTEN()),
     }),
   )
   const [entries, setEntries] = useState<DesignSystemAskEntry[]>([])
@@ -54,7 +54,7 @@ export function useDashboardAsk(): DesignSystemAskSession {
         if (chat.current === asked) kept.current = made.id
         void client.invalidateQueries(api.ask.chats.pathFilter())
       })
-      .catch(dashboardFailed(DASHBOARD_ASK_NOT_KEPT))
+      .catch(dashboardFailed(DASHBOARD_ASK_NOT_KEPT()))
   }, [api, busy, client, entries, save])
 
   const patch = (id: string, change: Partial<DesignSystemAskEntry>) =>
@@ -184,7 +184,7 @@ export function useDashboardAsk(): DesignSystemAskSession {
           turns.current += opened.entries.length
           setEntries(opened.entries)
         })
-        .catch(dashboardFailed(DASHBOARD_ASK_NOT_OPENED))
+        .catch(dashboardFailed(DASHBOARD_ASK_NOT_OPENED()))
     },
   }
 }

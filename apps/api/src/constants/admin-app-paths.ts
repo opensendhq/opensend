@@ -10,6 +10,8 @@ export const ADMIN_APP_PATHS: AdminAppPaths = {
   DOMAINS: '/domains',
   DOMAIN: '/domains/:id',
   MAILBOX: '/domains/:id/mailboxes/:address',
+  SENDS: '/sends',
+  SEND: '/sends/:id',
   VISITS: '/visits',
   VISIT: '/visits/:id',
   ACTIVITY: '/activity/:id',

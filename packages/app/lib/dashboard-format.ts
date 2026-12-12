@@ -9,11 +9,12 @@ import {
   DASHBOARD_STORAGE_LIMIT_ID,
 } from '@/constants/dashboard-live'
 import { dashboardDayLabel } from '@/constants/dashboard-lists'
+import { m } from '@repo/messages/paraglide/messages'
 import { formatBytes } from '@repo/ui/lib/files'
 import { relativeTimeOf } from '@repo/ui/lib/relative-time'
 
 export const dashboardAgo = (at: string | null): string =>
-  at === null ? DASHBOARD_NEVER : relativeTimeOf(at)
+  at === null ? DASHBOARD_NEVER() : relativeTimeOf(at)
 
 export const dashboardDay = (at: string): string =>
   dashboardDayLabel(at.slice(0, DASHBOARD_DAY_KEY_LENGTH))
@@ -23,16 +24,18 @@ export const dashboardLongDay = (at: string): string =>
 
 export const dashboardCompact = (value: number): string => DASHBOARD_COMPACT_NUMBER.format(value)
 
-const storageValue = (value: number): string =>
+export const dashboardStorageValue = (value: number): string =>
   value < DASHBOARD_BYTES_PER_GIGABYTE
     ? formatBytes(value)
-    : `${Number((value / DASHBOARD_BYTES_PER_GIGABYTE).toFixed(1))} GB`
+    : m['dashboard.format.gb']({ value: Number((value / DASHBOARD_BYTES_PER_GIGABYTE).toFixed(1)) })
 
 export const dashboardLimitValue = (id: string, value: number): string =>
-  id === DASHBOARD_STORAGE_LIMIT_ID ? storageValue(value) : dashboardCompact(value)
+  id === DASHBOARD_STORAGE_LIMIT_ID ? dashboardStorageValue(value) : dashboardCompact(value)
 
 export const dashboardMoment = (at: string): string =>
   new Date(at).toLocaleString(DASHBOARD_RESET_LOCALE, DASHBOARD_MOMENT_FORMAT)
 
 export const dashboardCountLabel = (count: number, one: string, many: string): string =>
-  count === 0 ? `No ${many}` : `${count.toLocaleString()} ${count === 1 ? one : many}`
+  count === 0
+    ? m['dashboard.format.no']({ many })
+    : `${count.toLocaleString()} ${count === 1 ? one : many}`

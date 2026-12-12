@@ -1,5 +1,6 @@
 import { DashboardStatus } from '@/components/dashboard/dashboard-status'
 import { DashboardWorkspaceCreateDialog } from '@/components/dashboard/dashboard-workspace-create-dialog'
+import { m } from '@repo/messages/paraglide/messages'
 import { statusPageHref } from '@repo/ui/lib/site-urls'
 import {
   DASHBOARD_BRAND_HOME,
@@ -64,10 +65,11 @@ import type {
   ShellWorkspace,
 } from '@repo/ui/types/interfaces/shell'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 
 export function DashboardSidebar({ activeId, onSearch }: DashboardSidebarProps) {
+  const nav = useMemo(() => DASHBOARD_NAV(), [])
   const { collapsed } = useShell()
   const api = useDashboard()
   const navigate = useNavigate()
@@ -83,17 +85,17 @@ export function DashboardSidebar({ activeId, onSearch }: DashboardSidebarProps) 
         name: entry.name,
         caption:
           (entry.id === workspace?.id ? workspace.plan.id : entry.plan) === DASHBOARD_UNPAID_PLAN.id
-            ? DASHBOARD_WORKSPACE_UNPAID_CAPTION
+            ? DASHBOARD_WORKSPACE_UNPAID_CAPTION()
             : entry.role
-              ? DASHBOARD_SETTINGS_ROLE_DETAILS[entry.role].label
+              ? DASHBOARD_SETTINGS_ROLE_DETAILS[entry.role].label()
               : undefined,
         imageUrl: entry.image,
       }))
     : [
         {
           id: workspace?.id ?? DASHBOARD_WORKSPACE_ID,
-          name: workspace?.name ?? (failed ? DASHBOARD_WORKSPACE_FAILED : DASHBOARD_WORKSPACE_LOADING),
-          caption: failed ? DASHBOARD_WORKSPACE_FAILED_CAPTION : DASHBOARD_WORKSPACE_CAPTION,
+          name: workspace?.name ?? (failed ? DASHBOARD_WORKSPACE_FAILED() : DASHBOARD_WORKSPACE_LOADING()),
+          caption: failed ? DASHBOARD_WORKSPACE_FAILED_CAPTION() : DASHBOARD_WORKSPACE_CAPTION(),
           imageUrl: workspace?.image,
         },
       ]
@@ -102,7 +104,7 @@ export function DashboardSidebar({ activeId, onSearch }: DashboardSidebarProps) 
       ? [
           {
             id: DASHBOARD_WORKSPACE_CREATE_ACTION_ID,
-            label: DASHBOARD_WORKSPACE_CREATE_ACTION,
+            label: DASHBOARD_WORKSPACE_CREATE_ACTION(),
             icon: Plus,
             onSelect: () => setCreating(true),
           },
@@ -116,8 +118,8 @@ export function DashboardSidebar({ activeId, onSearch }: DashboardSidebarProps) 
         imageUrl: workspace.viewer.image,
       }
     : failed
-      ? DASHBOARD_VIEWER_FAILED
-      : DASHBOARD_VIEWER_LOADING
+      ? DASHBOARD_VIEWER_FAILED()
+      : DASHBOARD_VIEWER_LOADING()
 
   const openWorkspace = (next: ShellWorkspace) => {
     if (next.id === workspace?.id) return
@@ -134,7 +136,7 @@ export function DashboardSidebar({ activeId, onSearch }: DashboardSidebarProps) 
     })
   }
 
-  const userActions = DASHBOARD_USER_ACTIONS.map((action) => {
+  const userActions = DASHBOARD_USER_ACTIONS().map((action) => {
     if (action.id === DASHBOARD_SIGN_OUT_ACTION) return { ...action, onSelect: signOut }
     if (action.id !== DASHBOARD_STATUS_ACTION) return action
     return {
@@ -168,7 +170,7 @@ export function DashboardSidebar({ activeId, onSearch }: DashboardSidebarProps) 
         <>
           <ShellBrand
             href={brand}
-            label={brand === DASHBOARD_SITE_HREF ? DASHBOARD_BRAND_SITE : DASHBOARD_BRAND_HOME}
+            label={brand === DASHBOARD_SITE_HREF ? DASHBOARD_BRAND_SITE() : DASHBOARD_BRAND_HOME()}
             logo={<ProductLogo className="h-[22px]" />}
             mark={<ProductMark className="h-5" />}
             actions={<ThemeSwitch />}
@@ -179,10 +181,10 @@ export function DashboardSidebar({ activeId, onSearch }: DashboardSidebarProps) 
             onSelect={openWorkspace}
             actions={workspaceActions}
             groups={groups}
-            heading="Workspaces"
-            aria-label="Switch workspace"
+            heading={m['dashboard.sidebar.workspaces']()}
+            aria-label={m['dashboard.sidebar.switchWorkspace']()}
           />
-          <ShellSearchButton label="Search" onClick={onSearch} />
+          <ShellSearchButton label={m['dashboard.sidebar.search']()} onClick={onSearch} />
         </>
       }
       footer={
@@ -201,12 +203,12 @@ export function DashboardSidebar({ activeId, onSearch }: DashboardSidebarProps) 
           <ShellUserMenu
             user={user}
             actions={userActions}
-            aria-label="Account menu"
+            aria-label={m['dashboard.sidebar.accountMenu']()}
           />
         </>
       }
     >
-      <ShellNav aria-label="Workspace" groups={DASHBOARD_NAV} activeId={activeId} />
+      <ShellNav aria-label={m['dashboard.sidebar.workspace']()} groups={nav} activeId={activeId} />
       </ShellSidebar>
       <DashboardWorkspaceCreateDialog open={creating} onOpenChange={setCreating} />
     </>

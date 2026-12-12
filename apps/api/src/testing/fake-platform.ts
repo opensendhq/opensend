@@ -27,6 +27,7 @@ import {
 import { DASHBOARD_PLATFORM_OWNER_SCOPES } from '#api/constants/dashboard-platform'
 import { BUCKET_GRAIN_VALUES, RANGE_KEY_LENGTH } from '#api/constants/ranges'
 import { valuesOf } from '#api/constants/sets'
+import { fakeDnsAnswer, fakeDnsChecked, fakeDnsShown } from '#api/testing/fake-platform-dns'
 import type {
   FakePlatform,
   FakePlatformCall,
@@ -142,6 +143,11 @@ export const fakePlatform = (
   ownerScopes: readonly string[] = DASHBOARD_PLATFORM_OWNER_SCOPES,
 ): FakePlatform => {
   const state: FakePlatformState = {
+    dnsConnections: [],
+    dnsHolds: {},
+    dnsLeft: {},
+    dnsConfigured: true,
+    dnsStarts: 0,
     calls: [],
     workspaces: {},
     keys: { [ownerKey]: FAKE_PLATFORM_OWNER_WORKSPACE },
@@ -245,8 +251,14 @@ export const fakePlatform = (
     if (!workspace) {
       return refusal({ status: 401, code: 'invalid_api_key', message: 'That key is not known.' })
     }
-    const [, resource, id, child] = url.pathname.split('/')
-    const route = [call.method, resource, id ? FAKE_PLATFORM_ONE : FAKE_PLATFORM_ALL, child ?? '']
+    const [, resource, id, child, leaf] = url.pathname.split('/')
+    const route = [
+      call.method,
+      resource,
+      id ? FAKE_PLATFORM_ONE : FAKE_PLATFORM_ALL,
+      child ?? '',
+      leaf ?? '',
+    ]
       .join(' ')
       .trim()
     const needed = FAKE_PLATFORM_SCOPES[`${call.method} ${resource}`]
@@ -258,6 +270,8 @@ export const fakePlatform = (
         message: `This API key does not have the "${needed}" scope.`,
       })
     }
+    const dns = fakeDnsAnswer({ state, call, workspace, route, id, now, next, detailOf })
+    if (dns) return dns
 
     if (route === 'POST workspaces all') {
       if (state.refuseWorkspaces) return refusal(state.refuseWorkspaces)
@@ -364,7 +378,7 @@ export const fakePlatform = (
       return answer({
         data: state.domains
           .filter((domain) => domain.workspace === workspace && domain.domain.includes(q))
-          .map(detailOf),
+          .map((domain) => fakeDnsShown(state, domain, detailOf(domain))),
         hasMore: false,
       })
     }
@@ -378,8 +392,14 @@ export const fakePlatform = (
       return answer(detailOf(domain))
     }
     const domain = state.domains.find((held) => held.id === id && held.workspace === workspace)
-    if (route === 'GET domains one') return domain ? answer(detailOf(domain)) : missing()
-    if (route === 'POST domains one verify') return domain ? answer(detailOf(domain)) : missing()
+    if (route === 'GET domains one') {
+      return domain ? answer(fakeDnsShown(state, domain, detailOf(domain))) : missing()
+    }
+    if (route === 'POST domains one verify') {
+      if (!domain) return missing()
+      fakeDnsChecked(state, domain, detailOf(domain))
+      return answer(fakeDnsShown(state, domain, detailOf(domain)))
+    }
     if (route === 'DELETE domains one') {
       if (!domain) return missing()
       state.domains = state.domains.filter((held) => held !== domain)

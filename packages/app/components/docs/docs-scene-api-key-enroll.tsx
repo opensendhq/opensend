@@ -22,14 +22,14 @@ export function DocsSceneApiKeyEnroll({ scene, mark, step }: DocsSceneApiKeyEnro
   return (
     <DocsSceneWindow scene={scene}>
       <DocsSceneDialog
-        frameTitle={DASHBOARD_API_KEY_ENROLL_FRAME}
-        title={DASHBOARD_API_KEY_ENROLL_TITLE}
-        description={DASHBOARD_API_KEY_ENROLL_DESCRIPTION}
+        frameTitle={DASHBOARD_API_KEY_ENROLL_FRAME()}
+        title={DASHBOARD_API_KEY_ENROLL_TITLE()}
+        description={DASHBOARD_API_KEY_ENROLL_DESCRIPTION()}
         page={<DocsSceneApiKeysPage mark={mark} step={step} />}
         actions={
           <DocsSceneSubmit
             id={DOCS_SCENE_MARKS.ENROLL_KEY_SUBMIT}
-            label={DASHBOARD_API_KEY_ENROLL_SUBMIT}
+            label={DASHBOARD_API_KEY_ENROLL_SUBMIT()}
             mark={mark}
             step={step}
           />

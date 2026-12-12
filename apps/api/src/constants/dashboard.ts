@@ -223,6 +223,7 @@ export const DASHBOARD_SEARCH_FIELDS: Record<DashboardCollection, readonly strin
   [DASHBOARD_COLLECTIONS.ACTIVITY]: [],
   [DASHBOARD_COLLECTIONS.STORED_FILES]: [],
   [DASHBOARD_COLLECTIONS.STORAGE_MEASURES]: [],
+  [DASHBOARD_COLLECTIONS.HELD_EMAILS]: [],
 }
 
 export const DASHBOARD_ERROR_STATUS: Record<DashboardErrorCode, number> = {
@@ -499,6 +500,10 @@ export const DASHBOARD_WORKSPACE_PARAM: string = 'workspace'
 export const DASHBOARD_WORKSPACE_PAID_PARAM: string = 'paid'
 
 export const DASHBOARD_ORDER_USER_FIELD: string = 'userId'
+
+export const DASHBOARD_ORDER_KEEP_DAYS: number = 7
+
+export const DASHBOARD_ORDER_KEEP_MS: number = DASHBOARD_ORDER_KEEP_DAYS * 86_400_000
 
 export const DASHBOARD_ORIGIN_HEADER: string = 'origin'
 

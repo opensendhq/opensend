@@ -87,11 +87,11 @@ export function DashboardDesignCodeDialog({
             />
             <DialogClose asChild>
               <Button type="button" variant="ghost">
-                {DASHBOARD_DESIGN_CODE_CANCEL}
+                {DASHBOARD_DESIGN_CODE_CANCEL()}
               </Button>
             </DialogClose>
             <Button type="submit" defaultAction disabled={fault !== null}>
-              {DASHBOARD_DESIGN_CODE_APPLY}
+              {DASHBOARD_DESIGN_CODE_APPLY()}
             </Button>
           </>
         }
@@ -105,7 +105,7 @@ export function DashboardDesignCodeDialog({
               {label}
               <DashboardDesignVariableMenu
                 variables={variables}
-                label={DASHBOARD_DESIGN_VARIABLES}
+                label={DASHBOARD_DESIGN_VARIABLES()}
                 onPick={insert}
               />
             </div>
@@ -119,18 +119,18 @@ export function DashboardDesignCodeDialog({
             />
           </div>
           <div className={DASHBOARD_DESIGN_CODE_PANE_CLASS}>
-            <div className={DASHBOARD_DESIGN_CODE_PANE_BAR_CLASS}>{DASHBOARD_DESIGN_CODE_PREVIEW}</div>
+            <div className={DASHBOARD_DESIGN_CODE_PANE_BAR_CLASS}>{DASHBOARD_DESIGN_CODE_PREVIEW()}</div>
             <ScrollFade className="flex-1">
               {shown === null ? (
                 <EmptySlot
                   size={EMPTY_SLOT_SIZES.COMPACT}
                   icon={Eye}
-                  title={DASHBOARD_DESIGN_CODE_PREVIEW_EMPTY}
-                  description={DASHBOARD_DESIGN_CODE_PREVIEW_EMPTY_HINT}
+                  title={DASHBOARD_DESIGN_CODE_PREVIEW_EMPTY()}
+                  description={DASHBOARD_DESIGN_CODE_PREVIEW_EMPTY_HINT()}
                   className="h-full"
                 />
               ) : (
-                <EmailBodyFrame html={shown} title={DASHBOARD_DESIGN_CODE_PREVIEW} />
+                <EmailBodyFrame html={shown} title={DASHBOARD_DESIGN_CODE_PREVIEW()} />
               )}
             </ScrollFade>
           </div>

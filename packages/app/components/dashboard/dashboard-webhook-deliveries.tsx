@@ -22,8 +22,11 @@ import { DataTable } from '@repo/ui/components/data-table'
 import { deliveryRowOf } from '@/lib/dashboard-rows'
 import { Button } from '@repo/ui/components/button'
 import { useQuery } from '@tanstack/react-query'
+import { useMemo } from 'react'
 
 export function DashboardWebhookDeliveries({ webhook, onClose }: DashboardWebhookDeliveriesProps) {
+  const deliveryColumns = useMemo(() => DASHBOARD_DELIVERY_COLUMNS(), [])
+  const deliveryEmpty = useMemo(() => DASHBOARD_DELIVERY_EMPTY(), [])
   const api = useDashboard()
   const list = useQuery(
     api.webhooks.deliveries.queryOptions(
@@ -40,29 +43,29 @@ export function DashboardWebhookDeliveries({ webhook, onClose }: DashboardWebhoo
       }}
     >
       <DialogContent
-        frameTitle={DASHBOARD_WEBHOOK_DELIVERIES_TITLE}
+        frameTitle={DASHBOARD_WEBHOOK_DELIVERIES_TITLE()}
         className="sm:max-w-2xl"
         frameActions={
           <DialogClose asChild>
             <Button type="button" variant="ghost">
-              {DASHBOARD_WEBHOOK_DELIVERIES_CLOSE}
+              {DASHBOARD_WEBHOOK_DELIVERIES_CLOSE()}
             </Button>
           </DialogClose>
         }
       >
         <DialogHeader>
-          <DialogTitle>{DASHBOARD_WEBHOOK_DELIVERIES_TITLE}</DialogTitle>
+          <DialogTitle>{DASHBOARD_WEBHOOK_DELIVERIES_TITLE()}</DialogTitle>
           <DialogDescription>{webhook?.url ?? ''}</DialogDescription>
         </DialogHeader>
         <div data-demo="webhook-deliveries">
           <DataTable
             items={list.data?.data.map(deliveryRowOf)}
-            columns={DASHBOARD_DELIVERY_COLUMNS}
+            columns={deliveryColumns}
             itemKey={(row) => row.id}
             isLoading={list.isPending}
             isError={list.isError}
             onRetry={() => void list.refetch()}
-            empty={DASHBOARD_DELIVERY_EMPTY}
+            empty={deliveryEmpty}
           />
         </div>
       </DialogContent>

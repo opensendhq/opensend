@@ -15,24 +15,25 @@ import { DASHBOARD_DESIGN_KINDS } from '@repo/api/constants/dashboard-design'
 import { SegmentedToggle } from '@repo/ui/components/segmented-toggle'
 import { Switch } from '@repo/ui/components/switch'
 import { SEGMENTED_TABS_SIZES } from '@repo/ui/constants/ui'
-import { useId } from 'react'
+import { useId, useMemo } from 'react'
 
 export function DashboardDesignPhoneControls({
   block,
   onOnly,
   onStack,
 }: DashboardDesignPhoneControlsProps) {
+  const designVisibilityItems = useMemo(() => DASHBOARD_DESIGN_VISIBILITY_ITEMS(), [])
   const id = useId()
 
   return (
     <DashboardDesignInspectorSection
-      title={DASHBOARD_DESIGN_SECTION_PHONE}
+      title={DASHBOARD_DESIGN_SECTION_PHONE()}
       defaultOpen={block.only !== undefined || block.stack === true}
     >
-      <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_SHOW_ON}>
+      <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_SHOW_ON()}>
         <SegmentedToggle
           iconOnly
-          items={DASHBOARD_DESIGN_VISIBILITY_ITEMS}
+          items={designVisibilityItems}
           size={SEGMENTED_TABS_SIZES.PANEL}
           value={
             block.only
@@ -40,13 +41,13 @@ export function DashboardDesignPhoneControls({
               : DASHBOARD_DESIGN_VISIBILITIES.ALL
           }
           onValueChange={(next) => onOnly(DASHBOARD_DESIGN_VISIBILITY_DEVICES[next])}
-          aria-label={DASHBOARD_DESIGN_LABEL_SHOW_ON}
+          aria-label={DASHBOARD_DESIGN_LABEL_SHOW_ON()}
         />
       </DashboardDesignInspectorRow>
       {block.kind === DASHBOARD_DESIGN_KINDS.ROW ? (
         <label htmlFor={id} className="flex min-h-8 items-center justify-between gap-3">
           <span className={DASHBOARD_DESIGN_INSPECTOR_LABEL_CLASS}>
-            {DASHBOARD_DESIGN_LABEL_STACK}
+            {DASHBOARD_DESIGN_LABEL_STACK()}
           </span>
           <Switch id={id} checked={block.stack === true} onCheckedChange={onStack} />
         </label>

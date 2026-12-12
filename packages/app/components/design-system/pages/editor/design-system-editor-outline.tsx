@@ -27,7 +27,7 @@ export function DesignSystemEditorOutline({
               )}
             >
               <Icon aria-hidden className="text-muted-foreground size-3.5 shrink-0" />
-              <span className="shrink-0 font-medium">{detail.label}</span>
+              <span className="shrink-0 font-medium">{detail.label()}</span>
               {preview ? (
                 <span className="text-muted-foreground min-w-0 flex-1 truncate">{preview}</span>
               ) : null}

@@ -31,15 +31,15 @@ export function DashboardBroadcastForm({
           onHtml={(html) => onChange({ html })}
           onText={(text) => onChange({ text })}
           onSubmit={onSubmit}
-          htmlLabel={DASHBOARD_BROADCAST_HTML_LABEL}
-          textLabel={DASHBOARD_BROADCAST_TEXT_LABEL}
-          hint={DASHBOARD_BROADCAST_BODY_HINT}
+          htmlLabel={DASHBOARD_BROADCAST_HTML_LABEL()}
+          textLabel={DASHBOARD_BROADCAST_TEXT_LABEL()}
+          hint={DASHBOARD_BROADCAST_BODY_HINT()}
         >
           <DashboardBroadcastFields draft={draft} audiences={audiences} onChange={onChange} />
           <DashboardStudioField
-            label={DASHBOARD_STUDIO_SUBJECT_LABEL}
+            label={DASHBOARD_STUDIO_SUBJECT_LABEL()}
             value={draft.subject}
-            placeholder={DASHBOARD_BROADCAST_SUBJECT_PLACEHOLDER}
+            placeholder={DASHBOARD_BROADCAST_SUBJECT_PLACEHOLDER()}
             maxLength={DASHBOARD_TEXT_MAX}
             onValueChange={(subject) => onChange({ subject })}
           />

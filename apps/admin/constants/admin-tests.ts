@@ -102,7 +102,18 @@ export const ADMIN_TEST_ADA: AdminTestAccount = { email: 'ada@example.test', nam
 
 export const ADMIN_TEST_TYPED_ADDRESS: string = '  Ada@Example.TEST '
 
-export const ADMIN_TEST_BAD_ADDRESSES: string[] = ['', 'ada', 'ada@', 'ada@example', 'a b@example.test']
+export const ADMIN_TEST_BAD_ADDRESSES: string[] = [
+  '',
+  'ada',
+  'ada@',
+  'ada@example',
+  'a b@example.test',
+  'bfzli@hotmail.co/',
+  'ada@example.test.',
+  'ada@@example.test',
+  'ada@exam ple.test',
+  '.ada@example.test',
+]
 
 export const ADMIN_TEST_CODE: string = '123456'
 
@@ -129,6 +140,16 @@ export const ADMIN_TEST_EARLIER_DAY: string = '2026-12-01'
 export const ADMIN_TEST_MESSAGE_CALL: RegExp = /\bm\['([^']+)'\]/g
 
 export const ADMIN_TEST_SOURCE_FILE: RegExp = /\.tsx?$/
+
+export const ADMIN_TEST_COMPONENTS_FOLDER: string = 'components'
+
+export const ADMIN_TEST_SEARCH_FIELD: RegExp = /<SearchField\b[\s\S]*?\/>/g
+
+export const ADMIN_TEST_SEARCH_CLASS: string = 'className={SEARCH_TOOLBAR_CLASS}'
+
+export const ADMIN_TEST_FILTER_MENU: RegExp = /<AdminFilterMenu\b/
+
+export const ADMIN_TEST_LONE_FILTER: string = 'DashboardFilterSelect'
 
 export const ADMIN_TEST_SOURCE_FOLDERS: string[] = [
   'app',
@@ -221,6 +242,8 @@ export const ADMIN_TEST_COUNTRIES_MORE: string[] = ['DE', 'US', 'FR']
 
 export const ADMIN_TEST_EMAIL_ROW: AdminEmailRow = {
   id: 'em_1',
+  workspaceId: 'ws_acme',
+  workspaceName: 'Acme Mail',
   createdAt: '2026-12-10T08:00:00.000Z',
   from: 'Acme <hello@acme.test>',
   to: ['reader@customer.test'],
@@ -315,7 +338,7 @@ export const ADMIN_TEST_SHARE_OPTIONS: string[][] = [
   ['unknown', '<unknown>'],
 ]
 
-export const ADMIN_TEST_BAD_PERIODS: string[] = ['today', 'all', 'forever', 'WEEK']
+export const ADMIN_TEST_BAD_PERIODS: string[] = ['forever', 'WEEK', 'custom']
 
 export const ADMIN_TEST_CUSTOM_QUERY: string = `range=custom&from=${ADMIN_TEST_EARLIER_DAY}&to=${ADMIN_TEST_DAY}`
 

@@ -16,7 +16,10 @@ import type {
   DashboardDocsPerson,
   DashboardDocsPlatformEvent,
 } from '#api/types/interfaces/dashboard-docs-world'
-import type { FakePlatformSuppression } from '#api/types/interfaces/fake-platform'
+import type {
+  FakePlatformDnsConnection,
+  FakePlatformSuppression,
+} from '#api/types/interfaces/fake-platform'
 import type {
   DashboardAutomationStep,
   DashboardAutomationTrigger,
@@ -84,6 +87,38 @@ export const DASHBOARD_DOCS_OWN_SERVER_CALLS: readonly string[] = [
 export const DASHBOARD_DOCS_SERVER_LIMITS: Record<string, number> = {
   transactional: 25_000,
   contacts: 10_000,
+}
+
+export const DASHBOARD_DOCS_DNS_LINKED_CALLS: readonly string[] = ['domains.dns']
+
+export const DASHBOARD_DOCS_DNS_RETURNS_HERE_CALLS: readonly string[] = ['domains.connect']
+
+export const DASHBOARD_DOCS_DNS_CONNECTION: Omit<FakePlatformDnsConnection, 'workspace'> = {
+  id: 'dnsl_01',
+  provider: 'cloudflare',
+  subject: 'ada@example.com',
+  account: { id: 'acct_01', name: 'Example Inc' },
+  status: 'active',
+  zones: [
+    {
+      id: 'zone_01',
+      name: 'example.com',
+      active: true,
+      records: [
+        {
+          id: 'dnsr_01',
+          name: 'news.example.com',
+          type: 'TXT',
+          content: 'v=spf1 include:_spf.google.com ~all',
+          priority: null,
+          locked: false,
+          ours: null,
+          previous: null,
+        },
+      ],
+    },
+  ],
+  createdAt: '2026-11-26T09:30:00.000Z',
 }
 
 export const DASHBOARD_DOCS_IMPORT_STARTED_CALLS: readonly string[] = ['imports.cancel']

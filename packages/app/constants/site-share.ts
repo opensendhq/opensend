@@ -2,6 +2,8 @@ import { BLOG_COVER_PLATE_CLASS } from '@/constants/blog-covers'
 import { HOMEPAGE_SITE_LINKS } from '@/constants/homepage-features'
 import type { BlogCoverStickerSlot } from '@/types/interfaces/blog'
 import type { HomepageSiteLink } from '@/types/interfaces/homepage'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { DOCS_PATHS } from '@repo/api/constants/docs-paths'
 import { FEATURE_TONES, STICKER_TILTS } from '@repo/ui/constants/tones'
 import type { FeatureTone } from '@repo/ui/types/types/tones'
 
@@ -19,6 +21,10 @@ export const SHARE_CARD_TONES: FeatureTone[] = [
   FEATURE_TONES.GREEN,
   FEATURE_TONES.AMBER,
 ]
+
+export const SHARE_CARD_APPENDED_PATHS: string[] = [DOCS_PATHS.CONNECTIONS]
+
+export const SHARE_CARD_RETIRED_LINKS: Record<string, string> = { status: APP_PATHS.STATUS }
 
 export const SHARE_CARD_PLATE_CLASS: string = `${BLOG_COVER_PLATE_CLASS} relative flex h-[470px] w-[1040px] flex-col px-[60px] py-[52px]`
 

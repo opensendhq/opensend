@@ -398,15 +398,15 @@ describe.each(Object.keys(STORES))('a topic on a single email on the %s store', 
     expect(held.body.events[0]).toMatchObject({
       type: 'scheduled',
       detail:
-        'Scheduled. It is sent at the time you set. Left out by the topic Product news: grace@example.com (opted out).',
+        'Scheduled. It is sent at the time you set, to those who still get its topic then. Left out by the topic Product news: grace@example.com (opted out).',
     })
-    expect(sent()[0]).toMatchObject({ to: ['ada@example.com'], scheduledAt: at })
+    expect(sent()).toHaveLength(0)
 
     const never = await call('POST', EMAILS, { ...letter, to: 'grace@example.com', topicId: news.id, scheduledAt: at })
     expect(never.status).toBe(200)
     expect(never.body).toMatchObject({ status: 'failed', scheduledAt: at })
     expect(never.body.events.map((each: any) => each.type)).toEqual(['failed'])
-    expect(sent()).toHaveLength(1)
+    expect(sent()).toHaveLength(0)
     const moved = await call('PATCH', one(never.body.id), { scheduledAt: new Date(clock.now + 2 * HOUR).toISOString() })
     expect(moved.body.error.code).toBe('email_not_scheduled')
   })

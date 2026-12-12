@@ -33,8 +33,7 @@ export const HOMEPAGE_SANDBOX_REST: number = 4
 
 export const HOMEPAGE_SANDBOX_HIDDEN_COLUMNS: string[] = ['subject', 'id']
 
-export const HOMEPAGE_SANDBOX_COLUMNS: DataColumn<DesignSystemEmailRow>[] =
-  DESIGN_SYSTEM_EMAIL_COLUMNS.filter((column) => !HOMEPAGE_SANDBOX_HIDDEN_COLUMNS.includes(column.id))
+export const HOMEPAGE_SANDBOX_COLUMNS = (): DataColumn<DesignSystemEmailRow>[] => DESIGN_SYSTEM_EMAIL_COLUMNS().filter((column) => !HOMEPAGE_SANDBOX_HIDDEN_COLUMNS.includes(column.id))
 
 export const HOMEPAGE_SANDBOX_OUTCOMES: DashboardSandboxOutcome[] = [
   DASHBOARD_SANDBOX_OUTCOMES.DELIVERED,
@@ -60,7 +59,7 @@ export const homepageSandboxRows = (turn: number): DesignSystemEmailRow[] =>
   HOMEPAGE_SANDBOX_OUTCOMES.map((outcome, index) => {
     const trail = homepageSandboxTrail(outcome)
     const status = trail[Math.min(turn, trail.length - 1)] ?? DASHBOARD_EMAIL_STATUSES.QUEUED
-    const look = DASHBOARD_EMAIL_LOOKS[status]
+    const look = DASHBOARD_EMAIL_LOOKS()[status]
     return {
       id: `em_test_${index + 1}`,
       to: dashboardSandboxAddress(outcome),

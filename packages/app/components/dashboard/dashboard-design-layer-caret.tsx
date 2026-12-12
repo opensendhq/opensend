@@ -14,7 +14,7 @@ export function DashboardDesignLayerCaret({ row, onToggle }: DashboardDesignLaye
       type="button"
       variant="quiet"
       size="iconTiny"
-      aria-label={row.open ? DASHBOARD_DESIGN_LAYER_COLLAPSE : DASHBOARD_DESIGN_LAYER_EXPAND}
+      aria-label={row.open ? DASHBOARD_DESIGN_LAYER_COLLAPSE() : DASHBOARD_DESIGN_LAYER_EXPAND()}
       aria-expanded={row.open}
       className={DASHBOARD_DESIGN_LAYER_CARET_CLASS}
       onClick={onToggle}

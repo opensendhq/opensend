@@ -72,7 +72,7 @@ export function DashboardAutomationTestDialog({
       void queryClient.invalidateQueries(api.automations.get.queryFilter({ id: automationId }))
       void queryClient.invalidateQueries(api.emails.list.queryFilter())
     } catch (error) {
-      dashboardFailed(DASHBOARD_EDITOR_TEST_FAILED_TITLE)(error)
+      dashboardFailed(DASHBOARD_EDITOR_TEST_FAILED_TITLE())(error)
     } finally {
       setBusy(false)
     }
@@ -81,28 +81,28 @@ export function DashboardAutomationTestDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        frameTitle={DASHBOARD_EDITOR_TEST_TITLE}
+        frameTitle={DASHBOARD_EDITOR_TEST_TITLE()}
         onFormSubmit={() => void run()}
         frameActions={
           <>
             <DialogClose asChild>
               <Button type="button" variant="ghost">
-                {DASHBOARD_EDITOR_TEST_CLOSE}
+                {DASHBOARD_EDITOR_TEST_CLOSE()}
               </Button>
             </DialogClose>
             <Button type="submit" defaultAction disabled={!ready || busy} isLoading={busy}>
-              {result ? DASHBOARD_EDITOR_TEST_AGAIN : DASHBOARD_EDITOR_TEST_RUN}
+              {result ? DASHBOARD_EDITOR_TEST_AGAIN() : DASHBOARD_EDITOR_TEST_RUN()}
             </Button>
           </>
         }
       >
         <DialogHeader>
-          <DialogTitle>{DASHBOARD_EDITOR_TEST_TITLE}</DialogTitle>
-          <DialogDescription>{DASHBOARD_EDITOR_TEST_DESCRIPTION}</DialogDescription>
+          <DialogTitle>{DASHBOARD_EDITOR_TEST_TITLE()}</DialogTitle>
+          <DialogDescription>{DASHBOARD_EDITOR_TEST_DESCRIPTION()}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">
           <DashboardAutomationFieldFrame
-            label={DASHBOARD_EDITOR_TEST_EMAIL_LABEL}
+            label={DASHBOARD_EDITOR_TEST_EMAIL_LABEL()}
             htmlFor={`${formId}-email`}
           >
             <Input
@@ -110,14 +110,14 @@ export function DashboardAutomationTestDialog({
               type="email"
               value={email}
               maxLength={DASHBOARD_NAME_MAX}
-              placeholder={DASHBOARD_EDITOR_TEST_EMAIL_PLACEHOLDER}
+              placeholder={DASHBOARD_EDITOR_TEST_EMAIL_PLACEHOLDER()}
               autoComplete="email"
               onChange={(event) => setEmail(event.target.value)}
             />
           </DashboardAutomationFieldFrame>
           <DashboardAutomationFieldFrame
-            label={DASHBOARD_EDITOR_TEST_DATA_LABEL}
-            hint={parsed === null ? DASHBOARD_EDITOR_DATA_INVALID : undefined}
+            label={DASHBOARD_EDITOR_TEST_DATA_LABEL()}
+            hint={parsed === null ? DASHBOARD_EDITOR_DATA_INVALID() : undefined}
             htmlFor={`${formId}-data`}
           >
             <Textarea
@@ -134,13 +134,13 @@ export function DashboardAutomationTestDialog({
           {result ? (
             <div className="grid gap-3 border-t pt-4">
               <div className="flex flex-wrap items-center gap-2">
-                <p className="text-sm font-medium">{DASHBOARD_EDITOR_TEST_RESULT}</p>
-                <Badge variant={DASHBOARD_RUN_LOOKS[result.status].badge}>
-                  {DASHBOARD_RUN_LOOKS[result.status].label}
+                <p className="text-sm font-medium">{DASHBOARD_EDITOR_TEST_RESULT()}</p>
+                <Badge variant={DASHBOARD_RUN_LOOKS()[result.status].badge}>
+                  {DASHBOARD_RUN_LOOKS()[result.status].label}
                 </Badge>
                 {result.reason ? (
                   <span className="text-muted-foreground text-xs">
-                    {DASHBOARD_RUN_REASON_LABELS[result.reason]}
+                    {DASHBOARD_RUN_REASON_LABELS[result.reason]?.()}
                   </span>
                 ) : null}
               </div>

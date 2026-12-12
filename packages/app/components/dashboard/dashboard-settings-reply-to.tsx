@@ -2,6 +2,7 @@ import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { ArrowBendUpLeft } from '@phosphor-icons/react'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import { FieldError } from '@repo/ui/components/field'
 import { Input } from '@repo/ui/components/input'
@@ -29,16 +30,18 @@ export function DashboardSettingsReplyTo() {
         queryClient.setQueryData(api.workspace.get.queryKey({}), workspaceNow)
         setDraft(null)
         if (workspaceNow.replyTo) {
-          toast.success('Reply-to address saved', {
-            description: `Replies go to ${workspaceNow.replyTo} unless a message names another address.`,
+          toast.success(m['dashboard.settingsReplyTo.replyToAddressSaved'](), {
+            description: m['dashboard.settingsReplyTo.repliesGoToUnless']({
+              replyTo: workspaceNow.replyTo,
+            }),
           })
           return
         }
-        toast.success('Reply-to address removed', {
-          description: 'Replies go to the sender unless a message names another address.',
+        toast.success(m['dashboard.settingsReplyTo.replyToAddressRemoved'](), {
+          description: m['dashboard.settingsReplyTo.repliesGoToThe'](),
         })
       },
-      onError: dashboardFailed('Reply-to address not saved'),
+      onError: dashboardFailed(m['dashboard.settingsReplyTo.replyToAddressNot']()),
     }),
   )
 
@@ -46,7 +49,7 @@ export function DashboardSettingsReplyTo() {
     event.preventDefault()
     if (!dirty || update.isPending) return
     if (next && !EMAIL.test(next)) {
-      setProblem('Enter a full address, like support@example.com, or leave it empty.')
+      setProblem(m['dashboard.settingsReplyTo.enterAFullAddress']())
       return
     }
     update.mutate({ replyTo: next })
@@ -54,9 +57,9 @@ export function DashboardSettingsReplyTo() {
 
   return (
     <SettingsRow
-      label="Reply-to address"
+      label={m['dashboard.settingsReplyTo.replyToAddress']()}
       icon={ArrowBendUpLeft}
-      hint="Replies go here when a message, its template or its broadcast names no other address."
+      hint={m['dashboard.settingsReplyTo.repliesGoHereWhen']()}
     >
       <form noValidate className="flex max-w-md flex-wrap items-start gap-2" onSubmit={save}>
         <div className="min-w-0 flex-1 basis-56">
@@ -64,10 +67,10 @@ export function DashboardSettingsReplyTo() {
             type="email"
             autoComplete="off"
             data-demo="reply-to"
-            aria-label="Reply-to address"
+            aria-label={m['dashboard.settingsReplyTo.replyToAddress2']()}
             aria-invalid={problem ? true : undefined}
             aria-describedby={problemId}
-            placeholder="support@example.com"
+            placeholder={m['dashboard.settingsReplyTo.supportExampleCom']()}
             disabled={!workspace.data}
             value={value}
             onChange={(event) => {
@@ -78,7 +81,7 @@ export function DashboardSettingsReplyTo() {
           <FieldError id={problemId} message={problem} collapse />
         </div>
         <Button type="submit" variant="outline" disabled={!dirty || update.isPending}>
-          Save
+          {m['common.actions.save']()}
         </Button>
       </form>
     </SettingsRow>

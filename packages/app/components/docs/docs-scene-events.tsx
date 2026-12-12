@@ -29,14 +29,16 @@ import {
 } from '@/constants/docs-scenes'
 import type { DocsSceneEventsProps } from '@/types/types/docs'
 import { DataTable } from '@repo/ui/components/data-table'
+import { useMemo } from 'react'
 
 export function DocsSceneEvents({ scene, mark, step }: DocsSceneEventsProps) {
+  const docsSceneEventColumns = useMemo(() => DOCS_SCENE_EVENT_COLUMNS(), [])
   const page = (
     <DocsScenePage
       screen={DASHBOARD_SCREENS.EVENTS}
-      description={DASHBOARD_EVENTS_DESCRIPTION}
-      searchLabel={DASHBOARD_EVENTS_SEARCH_LABEL}
-      searchPlaceholder={DASHBOARD_EVENTS_SEARCH_PLACEHOLDER}
+      description={DASHBOARD_EVENTS_DESCRIPTION()}
+      searchLabel={DASHBOARD_EVENTS_SEARCH_LABEL()}
+      searchPlaceholder={DASHBOARD_EVENTS_SEARCH_PLACEHOLDER()}
       tabs={<DashboardAutomationsTabs value={DASHBOARD_SCREENS.EVENTS} />}
       action={
         <DocsSceneKeyAction
@@ -49,7 +51,7 @@ export function DocsSceneEvents({ scene, mark, step }: DocsSceneEventsProps) {
     >
       <DataTable
         items={DOCS_SCENE_EVENT_ROWS}
-        columns={DOCS_SCENE_EVENT_COLUMNS}
+        columns={docsSceneEventColumns}
         itemKey={(row) => row.id}
         empty={dashboardEmpty(DASHBOARD_SCREENS.EVENTS, false)}
       />
@@ -63,14 +65,14 @@ export function DocsSceneEvents({ scene, mark, step }: DocsSceneEventsProps) {
   return (
     <DocsSceneWindow scene={scene}>
       <DocsSceneDialog
-        frameTitle={DASHBOARD_EVENTS_SEND_FRAME}
-        title={DASHBOARD_EVENTS_SEND_TITLE}
-        description={DASHBOARD_EVENTS_SEND_DESCRIPTION}
+        frameTitle={DASHBOARD_EVENTS_SEND_FRAME()}
+        title={DASHBOARD_EVENTS_SEND_TITLE()}
+        description={DASHBOARD_EVENTS_SEND_DESCRIPTION()}
         page={page}
         actions={
           <DocsSceneSubmit
             id={DOCS_SCENE_MARKS.SEND_EVENT_SUBMIT}
-            label={DASHBOARD_EVENTS_SEND_FRAME}
+            label={DASHBOARD_EVENTS_SEND_FRAME()}
             mark={mark}
             step={step}
           />
@@ -84,7 +86,7 @@ export function DocsSceneEvents({ scene, mark, step }: DocsSceneEventsProps) {
         >
           <DashboardEventSendFields
             name={DASHBOARD_EVENTS_NAME_PLACEHOLDER}
-            email={DASHBOARD_EVENTS_EMAIL_PLACEHOLDER}
+            email={DASHBOARD_EVENTS_EMAIL_PLACEHOLDER()}
             text={DASHBOARD_EVENTS_DATA_PLACEHOLDER}
             problem={null}
             known={[]}

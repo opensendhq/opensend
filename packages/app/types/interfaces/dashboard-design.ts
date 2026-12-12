@@ -197,10 +197,10 @@ export interface DashboardDesignUndoProps {
 }
 
 export interface DashboardDesignConvertCopy {
-  toHtmlDescription: string
-  toHtmlDoneTitle: string
-  toBlocksDescription: string
-  failedTitle: string
+  toHtmlDescription: () => string
+  toHtmlDoneTitle: () => string
+  toBlocksDescription: () => string
+  failedTitle: () => string
 }
 
 export interface DashboardDesignConvertItemProps {

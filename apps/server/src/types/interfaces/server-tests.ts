@@ -46,3 +46,17 @@ export interface SetupWalk {
   calls: string[]
   root: string
 }
+
+export interface DockerWalkInput {
+  args?: string[]
+  code?: string
+  root?: string
+  docker?: boolean
+  owned?: boolean
+  taken?: string
+  resolves?: boolean
+  bare?: boolean
+  version?: string
+  busy?: boolean
+  file?: string
+}

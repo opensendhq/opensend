@@ -53,28 +53,29 @@ import { TONE_VALUES } from '@repo/ui/constants/ui'
 import { retryAction } from '@repo/ui/lib/empty-slot'
 import { cn } from '@repo/ui/lib/utils'
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 
 export function DashboardApi({ screen, subject, onClose }: DashboardApiProps) {
+  const apiSdkList = useMemo(() => DASHBOARD_API_SDK_LIST(), [])
   const api = useDashboard()
   const root = useRef<HTMLElement>(null)
   const heading = useId()
   const { language: chosen, setLanguage } = useDesignSystemApiLanguage()
   const [chosenTab, setTab] = useState<DashboardApiTab>(DASHBOARD_API_TAB)
-  const section = DASHBOARD_API_SECTIONS[screen]
+  const section = DASHBOARD_API_SECTIONS()[screen]
   const methods = useQuery(
     api.methods.list.queryOptions({}, { staleTime: Number.POSITIVE_INFINITY }),
   )
   const docs = useDashboardApiDocs(screen)
   const resource = dashboardApiResourceOf(
     screen,
-    section ?? { title: DESIGN_SYSTEM_API_FALLBACK_TITLE, namespaces: [] },
+    section ?? { title: DESIGN_SYSTEM_API_FALLBACK_TITLE(), namespaces: [] },
     methods.data?.data ?? [],
   )
   const guide = docs.data?.guide ?? null
   const tabs = guide
-    ? DASHBOARD_API_TAB_ITEMS
-    : DASHBOARD_API_TAB_ITEMS.filter((item) => item.value !== DASHBOARD_API_TABS.GUIDE)
+    ? DASHBOARD_API_TAB_ITEMS()
+    : DASHBOARD_API_TAB_ITEMS().filter((item) => item.value !== DASHBOARD_API_TABS.GUIDE)
   const tab = guide || chosenTab !== DASHBOARD_API_TABS.GUIDE ? chosenTab : DASHBOARD_API_TABS.API
   const sdk = DASHBOARD_API_SDKS.includes(chosen) ? chosen : DASHBOARD_API_SDK
   const language =
@@ -105,33 +106,33 @@ export function DashboardApi({ screen, subject, onClose }: DashboardApiProps) {
     >
       <header className={SHELL_PANEL_HEAD_CLASS}>
         <h2 id={heading} className={SHELL_PANEL_TITLE_CLASS}>
-          {DASHBOARD_API_PANEL_TITLE}
+          {DASHBOARD_API_PANEL_TITLE()}
           {subject ? (
             <span className="text-muted-foreground ml-2 font-normal">{subject}</span>
           ) : null}
         </h2>
-        <Hint label={DASHBOARD_API_CLOSE} keys="esc">
+        <Hint label={DASHBOARD_API_CLOSE()} keys="esc">
           <Button
             type="button"
             variant="quiet"
             size="iconCompact"
-            aria-label={DASHBOARD_API_CLOSE}
+            aria-label={DASHBOARD_API_CLOSE()}
             onClick={onClose}
           >
             <X />
           </Button>
         </Hint>
       </header>
-      <p className="sr-only">{DASHBOARD_API_PANEL_NOTE}</p>
+      <p className="sr-only">{DASHBOARD_API_PANEL_NOTE()}</p>
       {methods.isError ? (
         <EmptySlot
           tone={TONE_VALUES.ERROR}
-          title={DASHBOARD_NOT_LOADED_TITLE}
-          description={DASHBOARD_NOT_LOADED_DESCRIPTION}
+          title={DASHBOARD_NOT_LOADED_TITLE()}
+          description={DASHBOARD_NOT_LOADED_DESCRIPTION()}
           action={retryAction(() => void methods.refetch())}
         />
       ) : methods.isPending || docs.isPending ? (
-        <div role="status" aria-label={DASHBOARD_API_LOADING} className="grid gap-6 p-4">
+        <div role="status" aria-label={DASHBOARD_API_LOADING()} className="grid gap-6 p-4">
           <LedeSkeleton />
           <LedeSkeleton />
         </div>
@@ -140,19 +141,19 @@ export function DashboardApi({ screen, subject, onClose }: DashboardApiProps) {
           items={tabs}
           value={tab}
           onValueChange={setTab}
-          aria-label={DASHBOARD_API_TABS_LABEL}
+          aria-label={DASHBOARD_API_TABS_LABEL()}
           className="flex min-h-0 flex-1 flex-col"
           listClassName="shrink-0 px-4"
         >
           <TabsContent value={tab} className={API_REFERENCE_PANEL_CLASS}>
             {tab === DASHBOARD_API_TABS.SDKS ? (
               <ApiReference
-                languages={DASHBOARD_API_SDK_LIST}
+                languages={apiSdkList}
                 language={sdk}
                 onLanguageChange={setLanguage}
-                languageLabel={DASHBOARD_API_SDKS_LABEL}
+                languageLabel={DASHBOARD_API_SDKS_LABEL()}
                 sections={sections}
-                copyLabel={DASHBOARD_API_COPY}
+                copyLabel={DASHBOARD_API_COPY()}
                 lead={<DashboardApiLead lead={lead} />}
               />
             ) : (
@@ -162,7 +163,7 @@ export function DashboardApi({ screen, subject, onClose }: DashboardApiProps) {
                 ) : (
                   <>
                     <DashboardApiLead lead={lead} />
-                    <ApiSections sections={sections} copyLabel={DASHBOARD_API_COPY} />
+                    <ApiSections sections={sections} copyLabel={DASHBOARD_API_COPY()} />
                   </>
                 )}
               </ScrollFade>

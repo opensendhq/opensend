@@ -16,15 +16,17 @@ import {
 import { DOCS_SCENE_MARKS, DOCS_WALKTHROUGH_BLOCK_MARK_CLASS } from '@/constants/docs-scenes'
 import type { DocsSceneReceivedProps } from '@/types/types/docs'
 import { DataTable } from '@repo/ui/components/data-table'
+import { useMemo } from 'react'
 
 export function DocsSceneReceived({ scene, mark, step }: DocsSceneReceivedProps) {
+  const docsSceneReceivedColumns = useMemo(() => DOCS_SCENE_RECEIVED_COLUMNS(), [])
   return (
     <DocsSceneWindow scene={scene}>
       <DocsScenePage
         screen={DASHBOARD_SCREENS.RECEIVED}
-        description={DASHBOARD_RECEIVED_DESCRIPTION}
-        searchLabel={DASHBOARD_RECEIVED_SEARCH_LABEL}
-        searchPlaceholder={DASHBOARD_RECEIVED_SEARCH_PLACEHOLDER}
+        description={DASHBOARD_RECEIVED_DESCRIPTION()}
+        searchLabel={DASHBOARD_RECEIVED_SEARCH_LABEL()}
+        searchPlaceholder={DASHBOARD_RECEIVED_SEARCH_PLACEHOLDER()}
         toolbar={<DashboardEmailKindFilter value={DASHBOARD_SCREENS.RECEIVED} />}
       >
         <DocsWalkthroughMark
@@ -35,7 +37,7 @@ export function DocsSceneReceived({ scene, mark, step }: DocsSceneReceivedProps)
         >
           <DataTable
             items={DOCS_SCENE_RECEIVED_ROWS()}
-            columns={DOCS_SCENE_RECEIVED_COLUMNS}
+            columns={docsSceneReceivedColumns}
             itemKey={(row) => row.id}
             empty={dashboardEmpty(DASHBOARD_SCREENS.RECEIVED, false)}
           />

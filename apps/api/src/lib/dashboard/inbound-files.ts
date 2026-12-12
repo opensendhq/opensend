@@ -67,6 +67,7 @@ import { DASHBOARD_COLLECTIONS } from '#api/constants/dashboard-sets'
 import { fillPath } from '#api/constants/paths'
 import { valuesOf } from '#api/constants/sets'
 import { imageKindOf } from '#api/lib/dashboard/image-download'
+import { inboundBodyFreed } from '#api/lib/dashboard/inbound-body'
 import { inboundPartsFit, inboundPartsOf } from '#api/lib/dashboard/inbound-parts'
 import { publicAddressOf } from '#api/lib/dashboard/public-address'
 import { isSealed, sameText } from '#api/lib/dashboard/seal'
@@ -860,6 +861,7 @@ export const inboundEmailRemoved = async (
   await keysDropped(store, ports, row, ids)
   const removed = await store.remove(DASHBOARD_COLLECTIONS.INBOUND, row.workspaceId, row.id)
   await keysDropped(store, ports, row, ids)
+  await inboundBodyFreed(store, ports.now(), row)
   return removed
 }
 

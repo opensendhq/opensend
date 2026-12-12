@@ -16,6 +16,7 @@ import {
 } from '@/constants/dashboard-two-factor'
 import type { DashboardTwoFactorSetupDialogProps } from '@/types/interfaces/dashboard-two-factor'
 import { Warning } from '@phosphor-icons/react'
+import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import {
   Dialog,
@@ -42,7 +43,7 @@ export function DashboardTwoFactorSetupDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        frameTitle={DASHBOARD_TWO_FACTOR_TITLE}
+        frameTitle={DASHBOARD_TWO_FACTOR_TITLE()}
         hideClose={saving}
         onFormSubmit={scanning ? () => state.confirm() : undefined}
         onEscapeKeyDown={(event) => {
@@ -56,14 +57,14 @@ export function DashboardTwoFactorSetupDialog({
           saving ? (
             <DialogClose asChild>
               <Button type="button" defaultAction>
-                {DASHBOARD_TWO_FACTOR_DONE}
+                {DASHBOARD_TWO_FACTOR_DONE()}
               </Button>
             </DialogClose>
           ) : (
             <>
               <DialogClose asChild>
                 <Button type="button" variant="ghost">
-                  Cancel
+                  {m['common.actions.cancel']()}
                 </Button>
               </DialogClose>
               {scanning ? (
@@ -73,17 +74,17 @@ export function DashboardTwoFactorSetupDialog({
                   data-demo="two-factor-confirm"
                   isLoading={state.busy}
                 >
-                  {DASHBOARD_TWO_FACTOR_TURN_ON}
+                  {DASHBOARD_TWO_FACTOR_TURN_ON()}
                 </Button>
               ) : null}
               {stale ? (
                 <Button type="button" defaultAction onClick={state.signInAgain}>
-                  {DASHBOARD_TWO_FACTOR_SIGN_IN_AGAIN}
+                  {DASHBOARD_TWO_FACTOR_SIGN_IN_AGAIN()}
                 </Button>
               ) : null}
               {!scanning && !stale && !starting ? (
                 <Button type="button" defaultAction onClick={state.start}>
-                  Try again
+                  {m['dashboard.twoFactorSetupDialog.tryAgain']()}
                 </Button>
               ) : null}
             </>
@@ -93,19 +94,19 @@ export function DashboardTwoFactorSetupDialog({
         <DialogHeader>
           <DialogTitle>
             {saving
-              ? DASHBOARD_TWO_FACTOR_CODES_TITLE
+              ? DASHBOARD_TWO_FACTOR_CODES_TITLE()
               : stale
-                ? DASHBOARD_TWO_FACTOR_STALE_TITLE
-                : DASHBOARD_TWO_FACTOR_SETUP_TITLE}
+                ? DASHBOARD_TWO_FACTOR_STALE_TITLE()
+                : DASHBOARD_TWO_FACTOR_SETUP_TITLE()}
           </DialogTitle>
           <DialogDescription>
             {saving
-              ? DASHBOARD_TWO_FACTOR_CODES_DESCRIPTION
+              ? DASHBOARD_TWO_FACTOR_CODES_DESCRIPTION()
               : stale
-                ? DASHBOARD_TWO_FACTOR_STALE_DESCRIPTION
+                ? DASHBOARD_TWO_FACTOR_STALE_DESCRIPTION()
                 : scanning
-                  ? DASHBOARD_TWO_FACTOR_SETUP_DESCRIPTION
-                  : DASHBOARD_TWO_FACTOR_STARTING_DESCRIPTION}
+                  ? DASHBOARD_TWO_FACTOR_SETUP_DESCRIPTION()
+                  : DASHBOARD_TWO_FACTOR_STARTING_DESCRIPTION()}
           </DialogDescription>
         </DialogHeader>
         {saving ? <DashboardTwoFactorCodes codes={state.backupCodes} account={account} /> : null}

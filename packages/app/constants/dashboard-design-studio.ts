@@ -6,6 +6,7 @@ import type { DashboardDesignTab } from '@/types/types/dashboard-design'
 import { Eye, GearSix, ListDashes, PaintBrush } from '@phosphor-icons/react'
 import { DASHBOARD_FIRST_NAME_SLOT } from '@repo/api/constants/dashboard-broadcasts'
 import type { DashboardDesignStyle } from '@repo/api/types/types/dashboard-design'
+import { m } from '@repo/messages/paraglide/messages'
 import type { PageTabItem } from '@repo/ui/types/types/ui'
 
 export const DASHBOARD_DESIGN_TABS: DashboardDesignTabs = {
@@ -14,21 +15,47 @@ export const DASHBOARD_DESIGN_TABS: DashboardDesignTabs = {
   SETTINGS: 'settings',
 }
 
-export const DASHBOARD_DESIGN_TAB_ITEMS: PageTabItem<DashboardDesignTab>[] = [
-  { value: DASHBOARD_DESIGN_TABS.DESIGN, label: 'Design', icon: PaintBrush },
-  { value: DASHBOARD_DESIGN_TABS.PREVIEW, label: 'Preview', icon: Eye },
-  { value: DASHBOARD_DESIGN_TABS.SETTINGS, label: 'Settings', icon: GearSix },
+export const DASHBOARD_DESIGN_TAB_ITEMS = (): PageTabItem<DashboardDesignTab>[] => [
+  {
+    value: DASHBOARD_DESIGN_TABS.DESIGN,
+    label: m['dashboard.designStudio.designTabItems.design.label'](),
+    icon: PaintBrush,
+  },
+  {
+    value: DASHBOARD_DESIGN_TABS.PREVIEW,
+    label: m['dashboard.designStudio.designTabItems.preview.label'](),
+    icon: Eye,
+  },
+  {
+    value: DASHBOARD_DESIGN_TABS.SETTINGS,
+    label: m['dashboard.designStudio.designTabItems.settings.label'](),
+    icon: GearSix,
+  },
 ]
 
-export const DASHBOARD_DESIGN_TABS_LABEL: string = 'Parts of the template'
+export const DASHBOARD_DESIGN_TABS_LABEL = (): string =>
+  m['dashboard.designStudio.designTabsLabel']()
 
-export const DASHBOARD_BROADCAST_DESIGN_TAB_ITEMS: PageTabItem<DashboardDesignTab>[] = [
-  { value: DASHBOARD_DESIGN_TABS.DESIGN, label: 'Design', icon: PaintBrush },
-  { value: DASHBOARD_DESIGN_TABS.PREVIEW, label: 'Preview', icon: Eye },
-  { value: DASHBOARD_DESIGN_TABS.SETTINGS, label: 'Details', icon: ListDashes },
+export const DASHBOARD_BROADCAST_DESIGN_TAB_ITEMS = (): PageTabItem<DashboardDesignTab>[] => [
+  {
+    value: DASHBOARD_DESIGN_TABS.DESIGN,
+    label: m['dashboard.designStudio.broadcastDesignTabItems.design.label'](),
+    icon: PaintBrush,
+  },
+  {
+    value: DASHBOARD_DESIGN_TABS.PREVIEW,
+    label: m['dashboard.designStudio.broadcastDesignTabItems.preview.label'](),
+    icon: Eye,
+  },
+  {
+    value: DASHBOARD_DESIGN_TABS.SETTINGS,
+    label: m['dashboard.designStudio.broadcastDesignTabItems.settings.label'](),
+    icon: ListDashes,
+  },
 ]
 
-export const DASHBOARD_BROADCAST_DESIGN_TABS_LABEL: string = 'Parts of the broadcast'
+export const DASHBOARD_BROADCAST_DESIGN_TABS_LABEL = (): string =>
+  m['dashboard.designStudio.broadcastDesignTabsLabel']()
 
 export const DASHBOARD_DESIGN_PHONE_WIDTH: number = 390
 
@@ -55,11 +82,10 @@ export const DASHBOARD_DESIGN_NOTE_CLASS: string =
 export const DASHBOARD_DESIGN_NARROW_CLASS: string =
   'text-muted-foreground bg-card shrink-0 border-b px-3 py-2 text-caption @3xl:hidden'
 
-export const DASHBOARD_DESIGN_NARROW: string =
-  'Widen the window to add blocks and change how they look.'
+export const DASHBOARD_DESIGN_NARROW = (): string => m['dashboard.designStudio.designNarrow']()
 
-export const DASHBOARD_DESIGN_RENDER_FAILED: string =
-  'The email could not be drawn just now. Your changes are kept.'
+export const DASHBOARD_DESIGN_RENDER_FAILED = (): string =>
+  m['dashboard.designStudio.designRenderFailed']()
 
 export const DASHBOARD_DESIGN_SETTINGS_CLASS: string =
   'bg-card mx-auto w-full max-w-2xl overflow-hidden rounded-xl border [&>div:last-of-type]:border-b-0'
@@ -68,43 +94,42 @@ export const DASHBOARD_DESIGN_SETTINGS_BODY_CLASS: string = 'mx-auto w-full max-
 
 export const DASHBOARD_DESIGN_PREVIEW_CLASS: string = 'mt-0 flex min-h-0 flex-1 flex-col'
 
-export const DASHBOARD_DESIGN_TO_HTML: string = 'Turn into HTML'
+export const DASHBOARD_DESIGN_TO_HTML = (): string => m['dashboard.designStudio.designToHtml']()
 
-export const DASHBOARD_DESIGN_TO_HTML_ACTION: string = 'Turn into HTML'
+export const DASHBOARD_DESIGN_TO_HTML_ACTION = (): string =>
+  m['dashboard.designStudio.designToHtmlAction']()
 
-export const DASHBOARD_DESIGN_TO_HTML_DONE_DETAIL: string =
-  'The HTML the blocks made is in the editor.'
+export const DASHBOARD_DESIGN_TO_HTML_DONE_DETAIL = (): string =>
+  m['dashboard.designStudio.designToHtmlDoneDetail']()
 
-export const DASHBOARD_DESIGN_TO_BLOCKS: string = 'Design with blocks'
+export const DASHBOARD_DESIGN_TO_BLOCKS = (): string => m['dashboard.designStudio.designToBlocks']()
 
-export const DASHBOARD_DESIGN_TO_BLOCKS_ACTION: string = 'Design with blocks'
+export const DASHBOARD_DESIGN_TO_BLOCKS_ACTION = (): string =>
+  m['dashboard.designStudio.designToBlocksAction']()
 
 export const DASHBOARD_DESIGN_CSS_IMPORTS: RegExp = /@import\b[^;]*;?/gi
 
-export const DASHBOARD_DESIGN_TO_BLOCKS_DONE_TITLE: string = 'Now built from blocks'
+export const DASHBOARD_DESIGN_TO_BLOCKS_DONE_TITLE = (): string =>
+  m['dashboard.designStudio.designToBlocksDoneTitle']()
 
-export const DASHBOARD_DESIGN_TO_BLOCKS_DONE_DETAIL: string =
-  'Add blocks from the left, or drag them into the email.'
+export const DASHBOARD_DESIGN_TO_BLOCKS_DONE_DETAIL = (): string =>
+  m['dashboard.designStudio.designToBlocksDoneDetail']()
 
 export const DASHBOARD_TEMPLATE_CONVERT_COPY: DashboardDesignConvertCopy = {
-  toHtmlDescription:
-    'The blocks become plain HTML you edit by hand. The email looks the same, but the block editor is gone for this template.',
-  toHtmlDoneTitle: 'Now an HTML template',
-  toBlocksDescription:
-    'Your HTML moves into one custom code block on a canvas, and its styles become the custom CSS of the email. Add blocks around it, or replace it piece by piece. Published emails keep the version they use until you publish again.',
-  failedTitle: 'Template not changed',
+  toHtmlDescription: () => m['dashboard.designStudio.templateConvertCopy.toHtmlDescription'](),
+  toHtmlDoneTitle: () => m['dashboard.designStudio.templateConvertCopy.toHtmlDoneTitle'](),
+  toBlocksDescription: () => m['dashboard.designStudio.templateConvertCopy.toBlocksDescription'](),
+  failedTitle: () => m['dashboard.designStudio.templateConvertCopy.failedTitle'](),
 }
 
 export const DASHBOARD_BROADCAST_CONVERT_COPY: DashboardDesignConvertCopy = {
-  toHtmlDescription:
-    'The blocks become plain HTML you edit by hand. The email looks the same, but the block editor is gone for this broadcast.',
-  toHtmlDoneTitle: 'Now an HTML broadcast',
-  toBlocksDescription:
-    'Your HTML moves into one custom code block on a canvas, and its styles become the custom CSS of the email. Add blocks around it, or replace it piece by piece. The plain text is made from the blocks from now on.',
-  failedTitle: 'Broadcast not changed',
+  toHtmlDescription: () => m['dashboard.designStudio.broadcastConvertCopy.toHtmlDescription'](),
+  toHtmlDoneTitle: () => m['dashboard.designStudio.broadcastConvertCopy.toHtmlDoneTitle'](),
+  toBlocksDescription: () => m['dashboard.designStudio.broadcastConvertCopy.toBlocksDescription'](),
+  failedTitle: () => m['dashboard.designStudio.broadcastConvertCopy.failedTitle'](),
 }
 
-export const DASHBOARD_DESIGN_NO_BLOCKS: string = 'Add a block first.'
+export const DASHBOARD_DESIGN_NO_BLOCKS = (): string => m['dashboard.designStudio.designNoBlocks']()
 
 export const DASHBOARD_DESIGN_STARTER_PAGE: DashboardDesignStyle = {
   backgroundColor: '#f4f4f5',
@@ -136,9 +161,11 @@ export const DASHBOARD_DESIGN_STARTER_BUTTON_DARK: DashboardDesignStyle = {
   color: '#18181b',
 }
 
-export const DASHBOARD_DESIGN_STARTER_HEADING: string = 'Hello {{NAME}}'
+export const DASHBOARD_DESIGN_STARTER_HEADING = (): string =>
+  m['dashboard.designStudio.designStarterHeading']()
 
-export const DASHBOARD_BROADCAST_STARTER_HEADING: string = `Hello ${DASHBOARD_FIRST_NAME_SLOT}`
+export const DASHBOARD_BROADCAST_STARTER_HEADING = (): string =>
+  m['dashboard.designStudio.broadcastStarterHeading']({ firstNameSlot: DASHBOARD_FIRST_NAME_SLOT })
 
 export const DASHBOARD_DESIGN_STARTER_HEADING_STYLE: DashboardDesignStyle = {
   fontSize: '24px',
@@ -146,11 +173,12 @@ export const DASHBOARD_DESIGN_STARTER_HEADING_STYLE: DashboardDesignStyle = {
   margin: '0 0 12px',
 }
 
-export const DASHBOARD_DESIGN_STARTER_TEXT: string =
-  'Write your message here. Click a block to change it, or drag a new one in from the left.'
+export const DASHBOARD_DESIGN_STARTER_TEXT = (): string =>
+  m['dashboard.designStudio.designStarterText']()
 
 export const DASHBOARD_DESIGN_STARTER_TEXT_STYLE: DashboardDesignStyle = {
   margin: '0 0 24px',
 }
 
-export const DASHBOARD_DESIGN_STARTER_BUTTON: string = 'Open it'
+export const DASHBOARD_DESIGN_STARTER_BUTTON = (): string =>
+  m['dashboard.designStudio.designStarterButton']()

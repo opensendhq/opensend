@@ -149,7 +149,7 @@ RuleTests() {
 Separation() {
     bun run separation:check > "$WORK/separation.log" 2>&1 || {
         cat "$WORK/separation.log"
-        echo 'pre-push: admin code and product code would share a Worker (scripts/worker-separation). Check with:'
+        echo 'pre-push: a Worker would not start, or admin code and product code would share a Worker (scripts/worker-separation). Check with:'
         echo '    bun run separation:check'
         return 1
     }
@@ -168,6 +168,23 @@ AdminPanel() {
     ( cd apps/admin && bun ../../packages/messages/scripts/compile.ts && bun run test ) > "$WORK/admin.log" 2>&1 || {
         cat "$WORK/admin.log"
         echo 'pre-push: the admin panel tests fail. Run them with: cd apps/admin && bun run test'
+        return 1
+    }
+}
+
+Messages() {
+    ( cd scripts && bun messages/index.ts ) > "$WORK/messages.log" 2>&1 || {
+        cat "$WORK/messages.log"
+        echo 'pre-push: a message key that no code reads, or bare English in the dashboard (AGENTS.md rule 7).'
+        echo '  Check with: bun scripts/messages/index.ts'
+        return 1
+    }
+}
+
+MessageTests() {
+    ( cd scripts && bun test messages ) > "$WORK/message-tests.log" 2>&1 || {
+        cat "$WORK/message-tests.log"
+        echo 'pre-push: the tests of the message check fail. Run them with: cd scripts && bun test messages'
         return 1
     }
 }
@@ -199,7 +216,7 @@ LINT_PID=$!
 
 Comments || STATUS=1
 
-echo 'pre-push: checking that admin code and product code stay in their own Workers'
+echo 'pre-push: checking that every Worker starts and that admin code and product code stay in their own Workers'
 Separation || STATUS=1
 
 if Touches 'scripts/worker-separation/' || Touches 'scripts/admin-smoke/'; then
@@ -241,6 +258,16 @@ fi
 if Touches 'scripts/git-rules/'; then
     echo 'pre-push: running the commit rule tests'
     RuleTests || STATUS=1
+fi
+
+if Touches 'apps/' || Touches 'packages/' || Touches 'scripts/messages/'; then
+    echo 'pre-push: checking that every message key is read and the dashboard holds no bare English'
+    Messages || STATUS=1
+fi
+
+if Touches 'scripts/messages/'; then
+    echo 'pre-push: running the tests of the message check'
+    MessageTests || STATUS=1
 fi
 
 if [ -n "$PUSHED_SHA" ] && { [ "$FULL" -eq 1 ] || printf '%s\n' "$CHANGED" | grep -Eq '(^|/)package\.json$|^bun\.lock$'; }; then

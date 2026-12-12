@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
+import { join } from 'node:path'
 import { API_PATHS } from '#api/constants/api-paths'
+import { DASHBOARD_BYTES_PER_GIGABYTE } from '#api/constants/dashboard-defaults'
 import {
+  DASHBOARD_PLAN_ORDER,
   DASHBOARD_PLANS,
   dashboardExtraCents,
   dashboardPlanCostCents,
@@ -133,6 +136,41 @@ describe('what a plan costs', () => {
     const turning = [...Array(40).keys()].map((step) => sent(PRO) + step * 5_000).find((emails) => dashboardPlanFor('month', emails).id === 'max')!
     expect(turning).toBeGreaterThan(sent(PRO))
     expect(turning).toBeLessThan(sent(MAX))
+  })
+})
+
+describe('the pricing page', () => {
+  const APP = join(import.meta.dir, '../../../packages/app')
+  const shown = (): { head: string[]; rows: string[][]; ids: string[] } => {
+    const code = [
+      `import { homepagePricingHead, homepagePricingRows } from ${JSON.stringify(join(APP, 'lib/homepage-pricing.ts'))}`,
+      `import { HOMEPAGE_PRICING_TABLE_LIMITS } from ${JSON.stringify(join(APP, 'constants/homepage-pricing.ts'))}`,
+      'console.log(JSON.stringify({ head: homepagePricingHead(), rows: homepagePricingRows(), ids: HOMEPAGE_PRICING_TABLE_LIMITS.map((limit) => limit.id) }))',
+    ].join('\n')
+    const run = Bun.spawnSync(['bun', '-e', code], {
+      env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' },
+      cwd: APP,
+    })
+    const out = run.stdout.toString().trim()
+    if (run.exitCode !== 0 || out === '') throw new Error(run.stderr.toString())
+    return JSON.parse(out)
+  }
+
+  test('lists every limit of every plan from the plans object, storage written as the Usage tab writes it', () => {
+    const { head, rows, ids } = shown()
+    const plans = DASHBOARD_PLAN_ORDER.map((id) => DASHBOARD_PLANS[id])
+    expect(head.slice(1)).toEqual(plans.map((plan) => plan.name))
+    expect([...ids].sort()).toEqual(Object.keys(FREE.limits).sort())
+    ids.forEach((id, index) => {
+      expect(rows[index + 2]!.slice(1)).toEqual(
+        plans.map((plan) => {
+          const limit = plan.limits[id as keyof typeof plan.limits]
+          if (limit === undefined) return 'Unlimited'
+          return id === 'storage' ? `${limit / DASHBOARD_BYTES_PER_GIGABYTE} GB` : limit.toLocaleString('en')
+        }),
+      )
+    })
+    expect(rows.find((row) => row[0] === 'Storage')).toEqual(['Storage', '1 GB', '10 GB', '100 GB'])
   })
 })
 

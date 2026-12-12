@@ -46,6 +46,8 @@ const PERSON_ONLY = [
   'account.edit',
   'account.verify',
   'account.remove',
+  'members.inspect',
+  'members.edit',
   'workspace.close',
   'workspace.inspect',
   'workspace.edit',

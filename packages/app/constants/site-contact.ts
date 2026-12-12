@@ -1,3 +1,4 @@
+import { DASHBOARD_SURFACE_ORIGIN } from '@/constants/web-surfaces'
 import { SITE_ASK_PATH } from '@/constants/site-ask'
 import { siteContactPath } from '@/constants/site-contact-form'
 import { SITE_ISSUES_URL } from '@/constants/site-repository-paths'
@@ -53,7 +54,7 @@ export const SITE_CONTACT_ROUTES: SiteSignpost[] = [
     title: () => m['site.contact.billTitle'](),
     lede: () => m['site.contact.billLine'](),
     action: () => m['site.contact.billAction'](),
-    to: APP_PATHS.DASHBOARD_SETTINGS,
+    to: `${DASHBOARD_SURFACE_ORIGIN}${APP_PATHS.DASHBOARD_SETTINGS}`,
   },
   {
     id: 'volume',

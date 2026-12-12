@@ -11,6 +11,7 @@ import {
   DASHBOARD_BILLING_LIVE_STATUSES,
   DASHBOARD_BILLING_PENDING_STATUSES,
   DASHBOARD_BILLING_MS_PER_SECOND,
+  DASHBOARD_BILLING_ORDER_KEYS,
   DASHBOARD_BILLING_OVERDUE_STATUS,
   DASHBOARD_BILLING_SIGN,
   DASHBOARD_BILLING_SIGN_USES,
@@ -26,6 +27,7 @@ import { DASHBOARD_BILLING_INTERVALS, DASHBOARD_REFUSALS } from '#api/constants/
 import { refused } from '#api/lib/dashboard/errors'
 import { sameText } from '#api/lib/dashboard/seal'
 import type {
+  DashboardBillingOrder,
   DashboardBillingPort,
   DashboardBillingReading,
   DashboardEnv,
@@ -77,6 +79,24 @@ const signedBy = async (secret: string, raw: string, headers: Headers): Promise<
 }
 
 const textOf = (value: unknown): string => (typeof value === 'string' ? value : '')
+
+const orderMetadata = (order: DashboardBillingOrder | undefined): Record<string, string> =>
+  order
+    ? {
+        [DASHBOARD_BILLING_ORDER_KEYS.ORDER_USER_ID]: order.userId,
+        [DASHBOARD_BILLING_ORDER_KEYS.ORDER_MEMBER_ID]: order.memberId,
+        [DASHBOARD_BILLING_ORDER_KEYS.ORDER_NAME]: order.name,
+      }
+    : {}
+
+const orderOfMetadata = (
+  metadata: Record<string, unknown> | null | undefined,
+): DashboardBillingOrder | null => {
+  const userId = textOf(metadata?.[DASHBOARD_BILLING_ORDER_KEYS.ORDER_USER_ID])
+  const memberId = textOf(metadata?.[DASHBOARD_BILLING_ORDER_KEYS.ORDER_MEMBER_ID])
+  const name = textOf(metadata?.[DASHBOARD_BILLING_ORDER_KEYS.ORDER_NAME])
+  return userId && memberId && name ? { userId, memberId, name } : null
+}
 
 export const polarBilling = (env: DashboardEnv): DashboardBillingPort | null => {
   const accessToken = (env.POLAR_ACCESS_TOKEN ?? '').trim()
@@ -147,6 +167,7 @@ export const polarBilling = (env: DashboardEnv): DashboardBillingPort | null => 
             workspaceId: request.workspaceId,
             planId: request.planId,
             interval: request.interval,
+            ...orderMetadata(request.order),
           },
         })
         return checkout.url
@@ -207,6 +228,7 @@ export const polarBilling = (env: DashboardEnv): DashboardBillingPort | null => 
             : typeof flagged === 'boolean'
               ? flagged
               : undefined
+      const order = orderOfMetadata(data.metadata)
       return {
         verified: true,
         change: {
@@ -218,6 +240,7 @@ export const polarBilling = (env: DashboardEnv): DashboardBillingPort | null => 
           overdue: status === DASHBOARD_BILLING_OVERDUE_STATUS,
           ...(cancels === undefined ? {} : { cancels }),
           renewsAt: Number.isFinite(ends) ? ends : null,
+          ...(order ? { order } : {}),
         },
       }
     },

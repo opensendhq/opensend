@@ -9,8 +9,10 @@ import {
 } from '@/constants/dashboard-profile'
 import { DashboardProfileAccount } from '@/components/dashboard/dashboard-profile-account'
 import { DashboardProfileDelete } from '@/components/dashboard/dashboard-profile-delete'
+import { DashboardProfileLetters } from '@/components/dashboard/dashboard-profile-letters'
 import { DashboardProfilePassword } from '@/components/dashboard/dashboard-profile-password'
 import { DashboardProfileTwoFactor } from '@/components/dashboard/dashboard-profile-two-factor'
+import { m } from '@repo/messages/paraglide/messages'
 import { SegmentedToggle } from '@repo/ui/components/segmented-toggle'
 import { SettingsRow } from '@repo/ui/components/settings/settings-row'
 import { SettingsSection } from '@repo/ui/components/settings/settings-section'
@@ -29,18 +31,22 @@ export function DashboardProfile() {
   const chosen = themes.find((item) => item.value === theme) ?? themes[0]
 
   return (
-    <ShellPage title={DASHBOARD_PROFILE_TITLE} description={DASHBOARD_PROFILE_DESCRIPTION}>
+    <ShellPage title={DASHBOARD_PROFILE_TITLE()} description={DASHBOARD_PROFILE_DESCRIPTION()}>
       <DashboardProfileAccount />
       <DashboardProfileTwoFactor />
       <DashboardProfilePassword />
-      <SettingsSection title="Customization" description={DASHBOARD_PROFILE_SAVED}>
+      <DashboardProfileLetters />
+      <SettingsSection
+        title={m['dashboard.profile.customization']()}
+        description={DASHBOARD_PROFILE_SAVED()}
+      >
         <SettingsRow
-          label="Theme"
-          hint={DASHBOARD_PROFILE_THEME_HINT}
+          label={m['dashboard.profile.theme']()}
+          hint={DASHBOARD_PROFILE_THEME_HINT()}
           action={
             chosen ? (
               <SegmentedToggle
-                aria-label="Theme"
+                aria-label={m['dashboard.profile.theme2']()}
                 items={themes}
                 value={chosen.value}
                 onValueChange={(next) => switchTo(next)}
@@ -49,15 +55,15 @@ export function DashboardProfile() {
           }
         />
         <SettingsRow
-          label="Animations"
+          label={m['dashboard.profile.animations']()}
           hint={
             animations.systemStill
-              ? DASHBOARD_PROFILE_ANIMATIONS_SYSTEM_HINT
-              : DASHBOARD_PROFILE_ANIMATIONS_HINT
+              ? DASHBOARD_PROFILE_ANIMATIONS_SYSTEM_HINT()
+              : DASHBOARD_PROFILE_ANIMATIONS_HINT()
           }
           action={
             <Switch
-              aria-label="Animations"
+              aria-label={m['dashboard.profile.animations2']()}
               checked={animations.on && !animations.systemStill}
               disabled={animations.systemStill}
               onCheckedChange={animations.setOn}
@@ -65,11 +71,11 @@ export function DashboardProfile() {
           }
         />
         <SettingsRow
-          label="Keystrokes"
-          hint={DASHBOARD_PROFILE_KEYSTROKES_HINT}
+          label={m['dashboard.profile.keystrokes']()}
+          hint={DASHBOARD_PROFILE_KEYSTROKES_HINT()}
           action={
             <Switch
-              aria-label="Keystrokes"
+              aria-label={m['dashboard.profile.keystrokes2']()}
               checked={keyHints.shown}
               onCheckedChange={keyHints.setShown}
             />

@@ -25,9 +25,9 @@ export function DashboardDesignColourInput({
         if (fine) onChange(next)
       }}
       swatches={colours}
-      swatchesLabel={DASHBOARD_DESIGN_SWATCHES_LABEL}
+      swatchesLabel={DASHBOARD_DESIGN_SWATCHES_LABEL()}
       placeholder={placeholder}
-      invalid={refused ? DASHBOARD_DESIGN_COLOUR_PROBLEM : null}
+      invalid={refused ? DASHBOARD_DESIGN_COLOUR_PROBLEM() : null}
       aria-label={label}
     />
   )

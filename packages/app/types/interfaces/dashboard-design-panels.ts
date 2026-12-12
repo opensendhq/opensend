@@ -27,7 +27,7 @@ import type { Language } from '@repo/ui/types/types/docs'
 import type { DragEvent, ReactNode, Ref } from 'react'
 
 export interface DashboardDesignKindDetail {
-  label: string
+  label: () => string
   icon: Icon
 }
 
@@ -45,7 +45,7 @@ export interface DashboardDesignPiece {
 
 export interface DashboardDesignPaletteGroup {
   id: string
-  label: string
+  label: () => string
   kinds: DashboardDesignKind[]
   pieces: DashboardDesignPiece[]
 }

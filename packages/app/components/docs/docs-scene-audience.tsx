@@ -18,29 +18,31 @@ import type { DocsSceneAudienceProps } from '@/types/types/docs'
 import { Plus } from '@phosphor-icons/react'
 import { ActionButton } from '@repo/ui/components/action-button'
 import { DataTable } from '@repo/ui/components/data-table'
+import { useMemo } from 'react'
 
 export function DocsSceneAudience({ scene, mark, step }: DocsSceneAudienceProps) {
+  const docsSceneContactColumns = useMemo(() => DOCS_SCENE_CONTACT_COLUMNS(), [])
   return (
     <DocsSceneWindow scene={scene}>
       <DocsScenePage
         screen={DASHBOARD_SCREENS.AUDIENCE}
-        eyebrow={DASHBOARD_AUDIENCE_EYEBROW}
+        eyebrow={DASHBOARD_AUDIENCE_EYEBROW()}
         title={SITE_AUDIENCES_AUDIENCE_ROWS[0]?.name}
-        description={DASHBOARD_AUDIENCE_DESCRIPTION}
-        searchLabel={DASHBOARD_CONTACTS_SEARCH_LABEL}
-        searchPlaceholder={DASHBOARD_CONTACTS_SEARCH_PLACEHOLDER}
+        description={DASHBOARD_AUDIENCE_DESCRIPTION()}
+        searchLabel={DASHBOARD_CONTACTS_SEARCH_LABEL()}
+        searchPlaceholder={DASHBOARD_CONTACTS_SEARCH_PLACEHOLDER()}
         action={
           <DocsWalkthroughMark id={DOCS_SCENE_MARKS.ADD_CONTACT} mark={mark} step={step}>
             <ActionButton size="sm" keys={DASHBOARD_ACTION_KEYS} bind={false}>
               <Plus />
-              {DASHBOARD_CONTACT_ADD_TITLE}
+              {DASHBOARD_CONTACT_ADD_TITLE()}
             </ActionButton>
           </DocsWalkthroughMark>
         }
       >
         <DataTable
           items={SITE_AUDIENCES_CONTACT_ROWS()}
-          columns={DOCS_SCENE_CONTACT_COLUMNS}
+          columns={docsSceneContactColumns}
           itemKey={(row) => row.id}
           empty={dashboardEmpty(DASHBOARD_SCREENS.AUDIENCE, false)}
         />

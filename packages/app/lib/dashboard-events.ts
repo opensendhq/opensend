@@ -18,10 +18,11 @@ import type { DashboardApiEvent, DashboardApiEventReceipt } from '@/types/types/
 import type { DashboardEventData, DashboardEventSchema } from '@/types/types/dashboard-events'
 import { DASHBOARD_EVENT_FIELD_TYPES } from '@repo/api/constants/dashboard-automations'
 import { valuesOf } from '@repo/api/constants/sets'
+import { m } from '@repo/messages/paraglide/messages'
 
 export const eventFieldsText = (schema: DashboardApiEvent['schema']): string => {
   const fields = Object.entries(schema ?? {})
-  if (fields.length === 0) return DASHBOARD_EVENTS_ANY_DATA
+  if (fields.length === 0) return DASHBOARD_EVENTS_ANY_DATA()
   return fields
     .map(([name, type]) => `${name}${DASHBOARD_EVENTS_FIELD_SEPARATOR}${type}`)
     .join(DASHBOARD_EVENTS_FIELD_JOINER)
@@ -57,9 +58,9 @@ export const eventDataOf = (text: string): DashboardEventDataReading => {
     const plain = typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
     return plain
       ? { data: parsed as DashboardEventData, problem: null }
-      : { data: undefined, problem: DASHBOARD_EVENTS_DATA_NOT_OBJECT }
+      : { data: undefined, problem: DASHBOARD_EVENTS_DATA_NOT_OBJECT() }
   } catch {
-    return { data: undefined, problem: DASHBOARD_EVENTS_DATA_NOT_JSON }
+    return { data: undefined, problem: DASHBOARD_EVENTS_DATA_NOT_JSON() }
   }
 }
 
@@ -67,8 +68,16 @@ export const eventOutcomeText = (
   receipt: Pick<DashboardApiEventReceipt, 'started' | 'resumed' | 'exited'>,
 ): string => {
   if (receipt.started + receipt.resumed + receipt.exited === 0) {
-    return DASHBOARD_EVENTS_NOTHING_LISTENS
+    return DASHBOARD_EVENTS_NOTHING_LISTENS()
   }
-  const started = dashboardCountLabel(receipt.started, 'run', 'runs').toLowerCase()
-  return `It started ${started}, let ${receipt.resumed.toLocaleString()} go on and ended ${receipt.exited.toLocaleString()}.`
+  const started = dashboardCountLabel(
+    receipt.started,
+    m['dashboard.events.run'](),
+    m['dashboard.events.runs'](),
+  ).toLowerCase()
+  return m['dashboard.events.itStartedLetGo']({
+    started,
+    resumed: receipt.resumed.toLocaleString(),
+    exited: receipt.exited.toLocaleString(),
+  })
 }

@@ -35,8 +35,8 @@ import { join } from 'node:path'
 const APP = 'https://app.opensend.test'
 const START = Date.UTC(2026, 11, 10, 12)
 const DAY = 86_400_000
-const BILLING_LINK = `${APP}/dashboard/settings?tab=billing&workspace=`
-const USAGE_LINK = `${APP}/dashboard/settings?tab=usage&workspace=`
+const BILLING_LINK = `${APP}/settings?tab=billing&workspace=`
+const USAGE_LINK = `${APP}/settings?tab=usage&workspace=`
 
 const ADA: DashboardSessionUser = { id: 'usr_ada', name: 'Ada Lovelace', email: 'ada@example.com', image: null }
 const GRACE: DashboardSessionUser = { id: 'usr_grace', name: 'Grace Hopper', email: 'grace@example.com', image: null }
@@ -313,7 +313,7 @@ for (const kind of ['memory', 'd1']) {
         ['ada@example.com', 'Your new workspace Side Project is ready'],
       ])
       expect(ready[0]!.text).toContain('Side Project was made on the Pro plan, paid by the month.')
-      expect(ready[0]!.text).toContain(`Open the workspace: ${APP}/dashboard?workspace=ws_new`)
+      expect(ready[0]!.text).toContain(`Open the workspace: ${APP}/?workspace=ws_new`)
       await world.change('ws_new')
       expect(await world.told()).toEqual([])
     })

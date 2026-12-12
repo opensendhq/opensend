@@ -24,7 +24,7 @@ const starterTexts = (starter: DashboardApiStarter): string[] => [
   starter.name,
   starter.description,
   starter.subject,
-  DASHBOARD_STARTER_CATEGORY_LABELS[starter.category],
+  DASHBOARD_STARTER_CATEGORY_LABELS[starter.category]?.(),
   starter.id,
 ]
 
@@ -50,10 +50,10 @@ export const starterEntries = (
 }
 
 export const starterCategoryOptions = (): DesignSystemOption[] => [
-  { value: DASHBOARD_FILTER_ALL, label: DASHBOARD_STARTER_ALL_CATEGORIES, description: '' },
+  { value: DASHBOARD_FILTER_ALL, label: DASHBOARD_STARTER_ALL_CATEGORIES(), description: '' },
   ...DASHBOARD_STARTER_CATEGORY_ORDER.map((category) => ({
     value: category,
-    label: DASHBOARD_STARTER_CATEGORY_LABELS[category],
+    label: DASHBOARD_STARTER_CATEGORY_LABELS[category]?.(),
     description: '',
   })),
 ]
@@ -108,5 +108,5 @@ export const broadcastFromChoice = (
   }
   return choice.blank === DASHBOARD_STARTER_BLANKS.BLANK_HTML
     ? draft
-    : { ...draft, design: designStarter(DASHBOARD_BROADCAST_STARTER_HEADING) }
+    : { ...draft, design: designStarter(DASHBOARD_BROADCAST_STARTER_HEADING()) }
 }

@@ -12,6 +12,7 @@ import {
   DASHBOARD_IMAGE_STATUSES,
 } from '@repo/api/constants/dashboard-images'
 import type { DashboardImageStatus } from '@repo/api/types/types/dashboard-images'
+import { m } from '@repo/messages/paraglide/messages'
 import { Badge } from '@repo/ui/components/badge'
 import { DATA_CELL_KINDS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
 import type { DataColumn, DataTableSlot } from '@repo/ui/types/types/ui'
@@ -66,104 +67,150 @@ export const DASHBOARD_IMAGE_COPY_DONE_LOCAL: DashboardImageCopy = {
 
 export const DASHBOARD_IMAGE_STATE_CLASS: string = 'flex items-start gap-1.5'
 
-export const DASHBOARD_IMAGE_LINKED_AS_IS: string = 'Emails link the address as it is.'
+export const DASHBOARD_IMAGE_LINKED_AS_IS = (): string => m['dashboard.images.imageLinkedAsIs']()
 
-export const DASHBOARD_IMAGE_COPYING: string = 'Copying this image'
+export const DASHBOARD_IMAGE_COPYING = (): string => m['dashboard.images.imageCopying']()
 
-export const DASHBOARD_IMAGE_COPIED: string = 'Copied. Emails link our copy.'
+export const DASHBOARD_IMAGE_COPIED = (): string => m['dashboard.images.imageCopied']()
 
-export const DASHBOARD_IMAGE_COPIED_LOCAL: string =
-  'Copied. This API runs on a local address, so emails link the image where it is.'
+export const DASHBOARD_IMAGE_COPIED_LOCAL = (): string => m['dashboard.images.imageCopiedLocal']()
 
-export const DASHBOARD_IMAGE_NOT_COPIED: string = 'Not copied.'
+export const DASHBOARD_IMAGE_NOT_COPIED = (): string => m['dashboard.images.imageNotCopied']()
 
-export const DASHBOARD_IMAGE_GONE: string = 'Its copy was removed.'
+export const DASHBOARD_IMAGE_GONE = (): string => m['dashboard.images.imageGone']()
 
-export const DASHBOARD_IMAGE_UNKNOWN: string = 'The copy could not be made.'
+export const DASHBOARD_IMAGE_UNKNOWN = (): string => m['dashboard.images.imageUnknown']()
 
-export const DASHBOARD_IMAGE_HOSTING_OFF: string = 'Image hosting is off.'
+export const DASHBOARD_IMAGE_HOSTING_OFF = (): string => m['dashboard.images.imageHostingOff']()
 
-export const DASHBOARD_IMAGE_PLAIN: string = 'Only https addresses are copied.'
+export const DASHBOARD_IMAGE_PLAIN = (): string => m['dashboard.images.imagePlain']()
 
-export const DASHBOARD_IMAGE_UPLOAD: string = 'Upload'
+export const DASHBOARD_IMAGE_UPLOAD = (): string => m['dashboard.images.imageUpload']()
 
-export const DASHBOARD_IMAGE_UPLOAD_INPUT: string = 'Choose an image to upload'
+export const DASHBOARD_IMAGE_UPLOAD_INPUT = (): string => m['dashboard.images.imageUploadInput']()
 
-export const DASHBOARD_IMAGE_UPLOADING: string = 'Uploading this image'
+export const DASHBOARD_IMAGE_UPLOADING = (): string => m['dashboard.images.imageUploading']()
 
-export const DASHBOARD_IMAGE_UPLOADED: string = 'Uploaded. Emails link this file.'
+export const DASHBOARD_IMAGE_UPLOADED = (): string => m['dashboard.images.imageUploaded']()
 
-export const DASHBOARD_IMAGE_UPLOADED_LOCAL: string =
-  'Uploaded. This API runs on a local address, so only this computer can open the image in an email.'
+export const DASHBOARD_IMAGE_UPLOADED_LOCAL = (): string =>
+  m['dashboard.images.imageUploadedLocal']()
 
-export const DASHBOARD_IMAGE_NOT_UPLOADED: string = 'Not uploaded.'
+export const DASHBOARD_IMAGE_NOT_UPLOADED = (): string => m['dashboard.images.imageNotUploaded']()
 
-export const DASHBOARD_IMAGE_UPLOAD_FAILED: string = 'Image not uploaded'
+export const DASHBOARD_IMAGE_UPLOAD_FAILED = (): string => m['dashboard.images.imageUploadFailed']()
 
-export const DASHBOARD_IMAGE_UPLOADED_TITLE: string = 'Image uploaded'
+export const DASHBOARD_IMAGE_UPLOADED_TITLE = (): string =>
+  m['dashboard.images.imageUploadedTitle']()
 
-export const DASHBOARD_IMAGE_UPLOADED_DESCRIPTION: string =
-  'It is in your images now. Use it in any email.'
+export const DASHBOARD_IMAGE_UPLOADED_DESCRIPTION = (): string =>
+  m['dashboard.images.imageUploadedDescription']()
 
-export const DASHBOARD_IMAGE_DROP_TITLE: string = 'Drop to upload'
+export const DASHBOARD_IMAGE_DROP_TITLE = (): string => m['dashboard.images.imageDropTitle']()
 
-export const DASHBOARD_IMAGE_DROP_HINT: string = `PNG, JPEG, GIF or WebP, ${DASHBOARD_IMAGE_MAX_MEGABYTES} MB at most`
+export const DASHBOARD_IMAGE_DROP_HINT = (): string =>
+  m['dashboard.images.imageDropHint']({ imageMaxMegabytes: DASHBOARD_IMAGE_MAX_MEGABYTES })
+
+export const DASHBOARD_IMAGE_SMALLER_TITLE = (): string => m['dashboard.images.imageSmallerTitle']()
+
+export const dashboardImageSmallerDescription = (
+  size: string,
+  limit: string,
+  width: number,
+  height: number,
+): string => m['dashboard.images.imageSmallerDescription']({ size, limit, width, height })
+
+export const DASHBOARD_IMAGE_SVG_TITLE = (): string => m['dashboard.images.imageSvgTitle']()
+
+export const dashboardImageSvgDescription = (width: number, height: number): string =>
+  m['dashboard.images.imageSvgDescription']({ width, height })
+
+export const dashboardImagesUploadedTitle = (count: number): string =>
+  m['dashboard.images.uploadedTitle']({ count })
+
+export const DASHBOARD_IMAGES_UPLOADED_DESCRIPTION = (): string =>
+  m['dashboard.images.uploadedDescription']()
+
+export const DASHBOARD_IMAGES_SMALLER_NOTE = (): string =>
+  m['dashboard.images.smallerNote']({ imageMaxMegabytes: DASHBOARD_IMAGE_MAX_MEGABYTES })
+
+export const DASHBOARD_IMAGES_SVG_NOTE = (): string => m['dashboard.images.svgNote']()
+
+export const dashboardImagesNotUploadedTitle = (failed: number, total: number): string =>
+  m['dashboard.images.notUploadedTitle']({ failed, total })
+
+export const dashboardImageUnsentLine = (name: string, line: string): string => `${name}: ${line}`
+
+export const DASHBOARD_IMAGES_REST_UPLOADED = (): string => m['dashboard.images.restUploaded']()
 
 export const dashboardImageRefusedLine = (message: string): string => `${message}.`
 
-export const dashboardImageUploadedName = (name: string): string => `${name}, uploaded`
+export const dashboardImageUploadedName = (name: string): string =>
+  m['dashboard.images.imageUploadedName']({ name })
 
-export const DASHBOARD_IMAGE_LIBRARY_TITLE: string = 'Your images'
+export const DASHBOARD_IMAGE_LIBRARY_TITLE = (): string => m['dashboard.images.imageLibraryTitle']()
 
-export const DASHBOARD_IMAGE_LIBRARY_EMPTY: string = 'No images yet'
+export const DASHBOARD_IMAGE_LIBRARY_EMPTY = (): string => m['dashboard.images.imageLibraryEmpty']()
 
-export const DASHBOARD_IMAGE_LIBRARY_EMPTY_HINT: string = 'Images you add show here.'
+export const DASHBOARD_IMAGE_LIBRARY_EMPTY_HINT = (): string =>
+  m['dashboard.images.imageLibraryEmptyHint']()
 
-export const DASHBOARD_IMAGE_LIBRARY_LOADING: string = 'Loading your images'
+export const DASHBOARD_IMAGE_LIBRARY_LOADING = (): string =>
+  m['dashboard.images.imageLibraryLoading']()
 
-export const DASHBOARD_IMAGE_MANAGE: string = 'Manage images'
+export const DASHBOARD_IMAGE_MANAGE = (): string => m['dashboard.images.imageManage']()
 
 export const dashboardImageLibraryRest = (shown: number, total: number): string =>
-  `The newest ${shown} of ${total}. The rest are under Manage images.`
+  m['dashboard.images.imageLibraryRest']({ shown, total })
 
-export const DASHBOARD_IMAGES_TITLE: string = 'Images'
+export const DASHBOARD_IMAGES_TITLE = (): string => m['dashboard.images.title']()
 
-export const DASHBOARD_IMAGES_DESCRIPTION: string = 'The images of your emails, copied or uploaded.'
+export const DASHBOARD_IMAGES_DESCRIPTION = (): string => m['dashboard.images.description']()
 
-export const DASHBOARD_IMAGES_SEARCH: string = 'Search images'
+export const DASHBOARD_IMAGES_SEARCH = (): string => m['dashboard.images.search']()
 
-export const DASHBOARD_IMAGES_SEARCH_PLACEHOLDER: string = 'Search by address or name'
+export const DASHBOARD_IMAGES_SEARCH_PLACEHOLDER = (): string =>
+  m['dashboard.images.searchPlaceholder']()
 
-export const DASHBOARD_IMAGES_NOUN: string = 'images'
+export const DASHBOARD_IMAGES_NOUN = (): string => m['dashboard.images.noun']()
 
-export const DASHBOARD_IMAGES_CLOSE: string = 'Close'
+export const DASHBOARD_IMAGES_CLOSE = (): string => m['common.actions.close']()
 
-export const DASHBOARD_IMAGES_EMPTY: DataTableSlot = {
+export const DASHBOARD_IMAGES_EMPTY = (): DataTableSlot => ({
   icon: ImagesSquare,
-  title: DASHBOARD_IMAGE_LIBRARY_EMPTY,
-  description: DASHBOARD_IMAGE_LIBRARY_EMPTY_HINT,
-}
+  title: DASHBOARD_IMAGE_LIBRARY_EMPTY(),
+  description: DASHBOARD_IMAGE_LIBRARY_EMPTY_HINT(),
+})
 
-export const DASHBOARD_IMAGES_NO_MATCH: DataTableSlot = {
+export const DASHBOARD_IMAGES_NO_MATCH = (): DataTableSlot => ({
   icon: MagnifyingGlass,
-  title: 'No image matches',
-  description: 'Try another search.',
-}
+  title: m['dashboard.images.noMatch.title'](),
+  description: m['dashboard.images.noMatch.description'](),
+})
 
 export const DASHBOARD_IMAGE_NO_SIZE: string = '-'
 
-export const DASHBOARD_IMAGE_LOOKS: Record<DashboardImageStatus, DashboardStatusLook> = {
-  [DASHBOARD_IMAGE_STATUSES.PENDING]: { label: 'Copying', badge: 'warning' },
-  [DASHBOARD_IMAGE_STATUSES.READY]: { label: 'Copied', badge: 'success' },
-  [DASHBOARD_IMAGE_STATUSES.FAILED]: { label: 'Not copied', badge: 'danger' },
-}
+export const DASHBOARD_IMAGE_LOOKS = (): Record<DashboardImageStatus, DashboardStatusLook> => ({
+  [DASHBOARD_IMAGE_STATUSES.PENDING]: {
+    label: m['dashboard.images.imageLooks.pending.label'](),
+    badge: 'warning',
+  },
+  [DASHBOARD_IMAGE_STATUSES.READY]: {
+    label: m['dashboard.images.imageLooks.ready.label'](),
+    badge: 'success',
+  },
+  [DASHBOARD_IMAGE_STATUSES.FAILED]: {
+    label: m['dashboard.images.imageLooks.failed.label'](),
+    badge: 'danger',
+  },
+})
 
-export const DASHBOARD_IMAGE_UPLOADED_LOOK: DashboardStatusLook = { label: 'Uploaded', badge: 'success' }
+export const DASHBOARD_IMAGE_UPLOADED_LOOK = (): DashboardStatusLook => ({ label: m['dashboard.images.imageUploadedLook.label'](), badge: 'success' })
 
 const lookOf = (row: DashboardImageItem): DashboardStatusLook =>
   row.origin === DASHBOARD_IMAGE_ORIGINS.UPLOAD && row.status === DASHBOARD_IMAGE_STATUSES.READY
-    ? DASHBOARD_IMAGE_UPLOADED_LOOK
-    : DASHBOARD_IMAGE_LOOKS[row.status]
+    ? DASHBOARD_IMAGE_UPLOADED_LOOK()
+    : DASHBOARD_IMAGE_LOOKS()[row.status]
 
 export const DASHBOARD_IMAGE_THUMB_CLASS: string =
   'bg-muted size-9 shrink-0 overflow-hidden rounded-md border object-cover'
@@ -171,10 +218,10 @@ export const DASHBOARD_IMAGE_THUMB_CLASS: string =
 export const DASHBOARD_IMAGE_THUMB_EMPTY_CLASS: string =
   'bg-muted text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-md border'
 
-export const DASHBOARD_IMAGE_COLUMNS: DataColumn<DashboardImageItem>[] = [
+export const DASHBOARD_IMAGE_COLUMNS = (): DataColumn<DashboardImageItem>[] => [
   {
     id: 'image',
-    header: 'Image',
+    header: m['dashboard.images.imageColumns.image.header'](),
     kind: DATA_CELL_KINDS.PRIMARY,
     className: 'max-w-[300px]',
     cell: (row) => (
@@ -204,13 +251,13 @@ export const DASHBOARD_IMAGE_COLUMNS: DataColumn<DashboardImageItem>[] = [
   },
   {
     id: 'status',
-    header: 'Status',
+    header: m['dashboard.images.imageColumns.status.header'](),
     kind: DATA_CELL_KINDS.BADGE,
     cell: (row) => <Badge variant={lookOf(row).badge}>{lookOf(row).label}</Badge>,
   },
   {
     id: 'size',
-    header: 'Size',
+    header: m['dashboard.images.imageColumns.size.header'](),
     kind: DATA_CELL_KINDS.TEXT,
     width: 'w-[88px]',
     hideBelow: DATA_HIDE_BELOWS.SM,
@@ -218,59 +265,64 @@ export const DASHBOARD_IMAGE_COLUMNS: DataColumn<DashboardImageItem>[] = [
   },
 ]
 
-export const DASHBOARD_IMAGE_USE: string = 'Use in this email'
+export const DASHBOARD_IMAGE_USE = (): string => m['dashboard.images.imageUse']()
 
-export const DASHBOARD_IMAGE_REMOVE: string = 'Remove'
+export const DASHBOARD_IMAGE_REMOVE = (): string => m['dashboard.images.imageRemove']()
 
-export const dashboardImageActions = (host: string): string => `Actions for the image on ${host}`
+export const dashboardImageActions = (host: string): string =>
+  m['dashboard.images.imageActions']({ host })
 
-export const dashboardUploadActions = (name: string): string => `Actions for ${name}`
+export const dashboardUploadActions = (name: string): string =>
+  m['dashboard.images.uploadActions']({ name })
 
-export const DASHBOARD_IMAGE_REMOVE_TITLE: string = 'Remove this image?'
+export const DASHBOARD_IMAGE_REMOVE_TITLE = (): string => m['dashboard.images.imageRemoveTitle']()
 
-export const DASHBOARD_IMAGE_REMOVE_DESCRIPTION: string =
-  'Its copy is deleted, so emails that were already sent stop showing it. An image an email still uses is copied again the next time that email is saved.'
+export const DASHBOARD_IMAGE_REMOVE_DESCRIPTION = (): string =>
+  m['dashboard.images.imageRemoveDescription']()
 
-export const DASHBOARD_IMAGE_REMOVE_UPLOAD_DESCRIPTION: string =
-  'The file is deleted, so every email that links it stops showing it. Uploading the same file again brings it back.'
+export const DASHBOARD_IMAGE_REMOVE_UPLOAD_DESCRIPTION = (): string =>
+  m['dashboard.images.imageRemoveUploadDescription']()
 
-export const DASHBOARD_IMAGE_REMOVE_ACTION: string = 'Remove image'
+export const DASHBOARD_IMAGE_REMOVE_ACTION = (): string => m['dashboard.images.imageRemoveAction']()
 
-export const DASHBOARD_IMAGE_REMOVED_TITLE: string = 'Image removed'
+export const DASHBOARD_IMAGE_REMOVED_TITLE = (): string => m['dashboard.images.imageRemovedTitle']()
 
-export const DASHBOARD_IMAGE_REMOVED_DESCRIPTION: string =
-  'Its copy is deleted. Emails link the address the image came from.'
+export const DASHBOARD_IMAGE_REMOVED_DESCRIPTION = (): string =>
+  m['dashboard.images.imageRemovedDescription']()
 
-export const DASHBOARD_IMAGE_REMOVED_UPLOAD_DESCRIPTION: string =
-  'The file is deleted. Emails that link it show no image.'
+export const DASHBOARD_IMAGE_REMOVED_UPLOAD_DESCRIPTION = (): string =>
+  m['dashboard.images.imageRemovedUploadDescription']()
 
-export const DASHBOARD_IMAGE_REMOVE_FAILED: string = 'Image not removed'
+export const DASHBOARD_IMAGE_REMOVE_FAILED = (): string => m['dashboard.images.imageRemoveFailed']()
 
-export const DASHBOARD_IMAGE_RETRIED_TITLE: string = 'Image copied'
+export const DASHBOARD_IMAGE_RETRIED_TITLE = (): string => m['dashboard.images.imageRetriedTitle']()
 
-export const DASHBOARD_IMAGE_RETRIED_DESCRIPTION: string = 'Emails link our copy from now on.'
+export const DASHBOARD_IMAGE_RETRIED_DESCRIPTION = (): string =>
+  m['dashboard.images.imageRetriedDescription']()
 
-export const DASHBOARD_IMAGE_RETRY_FAILED: string = 'Image not copied'
+export const DASHBOARD_IMAGE_RETRY_FAILED = (): string => m['dashboard.images.imageRetryFailed']()
 
-export const DASHBOARD_IMAGE_HOSTING_LABEL: string = 'Image hosting'
+export const DASHBOARD_IMAGE_HOSTING_LABEL = (): string => m['dashboard.images.imageHostingLabel']()
 
-export const DASHBOARD_IMAGE_HOSTING_HINT: string =
-  'We keep a copy of every image in your emails and link the copy, so an image keeps loading when it moves or disappears on its own site.'
+export const DASHBOARD_IMAGE_HOSTING_HINT = (): string => m['dashboard.images.imageHostingHint']()
 
-export const DASHBOARD_IMAGE_HOSTING_WARNING: string =
-  'Not recommended. An image that moves or is deleted on its own site stops loading in every email you have sent.'
+export const DASHBOARD_IMAGE_HOSTING_WARNING = (): string =>
+  m['dashboard.images.imageHostingWarning']()
 
-export const DASHBOARD_IMAGE_HOSTING_UNCONNECTED: string =
-  'Storage is not connected on this installation, so every image is linked where it is.'
+export const DASHBOARD_IMAGE_HOSTING_UNCONNECTED = (): string =>
+  m['dashboard.images.imageHostingUnconnected']()
 
-export const DASHBOARD_IMAGE_HOSTING_ON_TITLE: string = 'Image hosting switched on'
+export const DASHBOARD_IMAGE_HOSTING_ON_TITLE = (): string =>
+  m['dashboard.images.imageHostingOnTitle']()
 
-export const DASHBOARD_IMAGE_HOSTING_ON_DESCRIPTION: string =
-  'Images are copied as templates and broadcasts are saved, and emails link the copies.'
+export const DASHBOARD_IMAGE_HOSTING_ON_DESCRIPTION = (): string =>
+  m['dashboard.images.imageHostingOnDescription']()
 
-export const DASHBOARD_IMAGE_HOSTING_OFF_TITLE: string = 'Image hosting switched off'
+export const DASHBOARD_IMAGE_HOSTING_OFF_TITLE = (): string =>
+  m['dashboard.images.imageHostingOffTitle']()
 
-export const DASHBOARD_IMAGE_HOSTING_OFF_DESCRIPTION: string =
-  'Emails link every image where it is. The copies made so far are kept.'
+export const DASHBOARD_IMAGE_HOSTING_OFF_DESCRIPTION = (): string =>
+  m['dashboard.images.imageHostingOffDescription']()
 
-export const DASHBOARD_IMAGE_HOSTING_FAILED: string = 'Image hosting not changed'
+export const DASHBOARD_IMAGE_HOSTING_FAILED = (): string =>
+  m['dashboard.images.imageHostingFailed']()

@@ -72,7 +72,7 @@ export function DashboardDesignImageHosting({
         {children}
         {used.length > 0 ? (
           <DashboardDesignImageThumbs
-            label={DASHBOARD_DESIGN_IMAGE_REUSE}
+            label={DASHBOARD_DESIGN_IMAGE_REUSE()}
             items={used}
             current={place.src}
             onPick={onPick}
@@ -84,32 +84,32 @@ export function DashboardDesignImageHosting({
 
   return (
     <FileDropZone
-      onFiles={(files) => void upload.take(files[0])}
+      onFiles={(files) => void upload.takeOne(files[0])}
       disabled={upload.busy}
-      title={DASHBOARD_IMAGE_DROP_TITLE}
-      hint={DASHBOARD_IMAGE_DROP_HINT}
+      title={DASHBOARD_IMAGE_DROP_TITLE()}
+      hint={DASHBOARD_IMAGE_DROP_HINT()}
       className="flex flex-col gap-2"
     >
       {children}
       {upload.busy ? (
         <DashboardDesignImageNote state={DASHBOARD_IMAGE_COPY_STATES.COPYING}>
-          {DASHBOARD_IMAGE_UPLOADING}
+          {DASHBOARD_IMAGE_UPLOADING()}
         </DashboardDesignImageNote>
       ) : upload.problem ? (
         <DashboardDesignImageNote state={DASHBOARD_IMAGE_COPY_STATES.FAILED}>
-          {DASHBOARD_IMAGE_NOT_UPLOADED} {upload.problem}
+          {DASHBOARD_IMAGE_NOT_UPLOADED()} {upload.problem}
         </DashboardDesignImageNote>
       ) : checking ? null : uploaded ? (
         <DashboardDesignImageNote state={DASHBOARD_IMAGE_COPY_STATES.READY}>
-          {imageCopyReaches(kept?.url) ? DASHBOARD_IMAGE_UPLOADED : DASHBOARD_IMAGE_UPLOADED_LOCAL}
+          {imageCopyReaches(kept?.url) ? DASHBOARD_IMAGE_UPLOADED() : DASHBOARD_IMAGE_UPLOADED_LOCAL()}
         </DashboardDesignImageNote>
       ) : (secure || plain) && !hosting.on ? (
         <p className={DASHBOARD_DESIGN_INSPECTOR_NOTE_CLASS}>
-          {DASHBOARD_IMAGE_HOSTING_OFF} {DASHBOARD_IMAGE_LINKED_AS_IS}
+          {DASHBOARD_IMAGE_HOSTING_OFF()} {DASHBOARD_IMAGE_LINKED_AS_IS()}
         </p>
       ) : plain ? (
         <p className={DASHBOARD_DESIGN_INSPECTOR_NOTE_CLASS}>
-          {DASHBOARD_IMAGE_PLAIN} {DASHBOARD_IMAGE_LINKED_AS_IS}
+          {DASHBOARD_IMAGE_PLAIN()} {DASHBOARD_IMAGE_LINKED_AS_IS()}
         </p>
       ) : (
         <DashboardDesignImageCopy address={secure && hosting.on ? place.src : null} seen={loaded} />
@@ -123,8 +123,8 @@ export function DashboardDesignImageHosting({
       <ImagePicker
         inputRef={upload.fileRef}
         accept={upload.accept}
-        onFile={upload.take}
-        label={DASHBOARD_IMAGE_UPLOAD_INPUT}
+        onFile={upload.takeOne}
+        label={DASHBOARD_IMAGE_UPLOAD_INPUT()}
       />
     </FileDropZone>
   )

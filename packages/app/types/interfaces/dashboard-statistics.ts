@@ -32,12 +32,12 @@ export interface DashboardStatisticsView {
 
 export interface DashboardStatisticsSeriesEntry {
   id: DashboardStatisticsCount
-  label: string
+  label: () => string
   color?: StackSeries['color']
 }
 
 export interface DashboardStatisticsTileEntry {
   id: DashboardStatisticsCount
-  label: string
+  label: () => string
   detail: (totals: DashboardStatisticsTotals) => string
 }

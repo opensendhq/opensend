@@ -10,7 +10,7 @@ export function DashboardDesignConvertItem({ built, onSelect }: DashboardDesignC
   return (
     <MenuActionItem
       icon={built ? Code : SquaresFour}
-      label={built ? DASHBOARD_DESIGN_TO_HTML : DASHBOARD_DESIGN_TO_BLOCKS}
+      label={built ? DASHBOARD_DESIGN_TO_HTML() : DASHBOARD_DESIGN_TO_BLOCKS()}
       onSelect={onSelect}
     />
   )

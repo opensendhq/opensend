@@ -34,7 +34,7 @@ export function DashboardEventSendFields({
   return (
     <div className="grid gap-4" data-demo="send-event-fields">
       <div className="grid gap-2">
-        <Label htmlFor={`${formId}-name`}>{DASHBOARD_EVENTS_NAME_LABEL}</Label>
+        <Label htmlFor={`${formId}-name`}>{DASHBOARD_EVENTS_NAME_LABEL()}</Label>
         <Input
           id={`${formId}-name`}
           value={name}
@@ -47,7 +47,7 @@ export function DashboardEventSendFields({
         {known.length > 0 ? (
           <div
             role="group"
-            aria-label={DASHBOARD_EVENTS_KNOWN_LABEL}
+            aria-label={DASHBOARD_EVENTS_KNOWN_LABEL()}
             className="flex flex-wrap gap-1.5"
           >
             {known.map((entry) => (
@@ -66,19 +66,19 @@ export function DashboardEventSendFields({
         ) : null}
       </div>
       <div className="grid gap-2">
-        <Label htmlFor={`${formId}-email`}>{DASHBOARD_EVENTS_EMAIL_LABEL}</Label>
+        <Label htmlFor={`${formId}-email`}>{DASHBOARD_EVENTS_EMAIL_LABEL()}</Label>
         <Input
           id={`${formId}-email`}
           type="email"
           value={email}
           onChange={(event) => onEmail(event.target.value)}
-          placeholder={DASHBOARD_EVENTS_EMAIL_PLACEHOLDER}
+          placeholder={DASHBOARD_EVENTS_EMAIL_PLACEHOLDER()}
           aria-required
           autoComplete="off"
         />
       </div>
       <div className="grid gap-2">
-        <Label htmlFor={`${formId}-data`}>{DASHBOARD_EVENTS_DATA_LABEL}</Label>
+        <Label htmlFor={`${formId}-data`}>{DASHBOARD_EVENTS_DATA_LABEL()}</Label>
         <Textarea
           id={`${formId}-data`}
           value={text}
@@ -90,7 +90,7 @@ export function DashboardEventSendFields({
           aria-describedby={`${formId}-data-note ${formId}-data-problem`}
         />
         <p id={`${formId}-data-note`} className={DASHBOARD_EVENTS_NOTE_CLASS}>
-          {DASHBOARD_EVENTS_DATA_HINT}
+          {DASHBOARD_EVENTS_DATA_HINT()}
         </p>
         <FieldError id={`${formId}-data-problem`} message={problem ?? undefined} collapse />
       </div>

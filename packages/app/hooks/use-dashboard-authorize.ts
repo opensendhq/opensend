@@ -73,17 +73,17 @@ export const useDashboardAuthorize = (): DashboardAuthorizeState => {
   const confirm = view?.confirm === true
 
   const refusalOf = (status: number): string => {
-    if (status === DASHBOARD_AUTHORIZE_FORBIDDEN_STATUS) return DASHBOARD_AUTHORIZE_NOT_ALLOWED
-    if (status === DASHBOARD_AUTHORIZE_CODE_STATUS) return DASHBOARD_AUTHORIZE_CODE_WRONG
-    if (status === DASHBOARD_AUTHORIZE_BUSY_STATUS) return DASHBOARD_AUTHORIZE_CODE_BUSY
-    return DASHBOARD_AUTHORIZE_FAILED
+    if (status === DASHBOARD_AUTHORIZE_FORBIDDEN_STATUS) return DASHBOARD_AUTHORIZE_NOT_ALLOWED()
+    if (status === DASHBOARD_AUTHORIZE_CODE_STATUS) return DASHBOARD_AUTHORIZE_CODE_WRONG()
+    if (status === DASHBOARD_AUTHORIZE_BUSY_STATUS) return DASHBOARD_AUTHORIZE_CODE_BUSY()
+    return DASHBOARD_AUTHORIZE_FAILED()
   }
 
   const decide = (allow: boolean): void => {
     if (!view || busy || (allow && !allowed)) return
     const typed = code.trim()
     if (allow && confirm && typed === '') {
-      setProblem(DASHBOARD_AUTHORIZE_CODE_NEEDED)
+      setProblem(DASHBOARD_AUTHORIZE_CODE_NEEDED())
       return
     }
     setBusy(true)
@@ -98,7 +98,7 @@ export const useDashboardAuthorize = (): DashboardAuthorizeState => {
         setOutcome(allow ? DASHBOARD_AUTHORIZE_OUTCOMES.ALLOWED : DASHBOARD_AUTHORIZE_OUTCOMES.DENIED)
         window.location.assign(sent.redirect)
       })
-      .catch(() => setProblem(DASHBOARD_SIGN_IN_UNREACHABLE))
+      .catch(() => setProblem(DASHBOARD_SIGN_IN_UNREACHABLE()))
       .finally(() => setBusy(false))
   }
 

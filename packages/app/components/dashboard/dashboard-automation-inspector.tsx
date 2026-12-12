@@ -53,14 +53,14 @@ export function DashboardAutomationInspector({
   const step = draft.steps.find((each) => each.id === selection)
   if (!step && selection !== DASHBOARD_EDITOR_TRIGGER_ID) return null
 
-  const title = step ? DASHBOARD_STEP_KIND_LABELS[step.kind] : DASHBOARD_EDITOR_TRIGGER_TITLE
+  const title = step ? DASHBOARD_STEP_KIND_LABELS[step.kind]?.() : DASHBOARD_EDITOR_TRIGGER_TITLE()
   const values: DashboardEditorValues = step ?? draft.trigger
   const fields = step
     ? [
-        { ...DASHBOARD_EDITOR_NAME_FIELD, placeholder: DASHBOARD_STEP_KIND_LABELS[step.kind] },
-        ...DASHBOARD_EDITOR_STEP_FIELDS[step.kind],
+        { ...DASHBOARD_EDITOR_NAME_FIELD(), placeholder: DASHBOARD_STEP_KIND_LABELS[step.kind]?.() },
+        ...DASHBOARD_EDITOR_STEP_FIELDS()[step.kind],
       ]
-    : [DASHBOARD_EDITOR_TRIGGER_KIND_FIELD, ...DASHBOARD_EDITOR_TRIGGER_FIELDS[draft.trigger.kind]]
+    : [DASHBOARD_EDITOR_TRIGGER_KIND_FIELD(), ...DASHBOARD_EDITOR_TRIGGER_FIELDS()[draft.trigger.kind]]
   const facts = step ? editorStepFacts(step, stats) : []
   const fitted =
     step && editorIsLoop(step.kind)
@@ -84,28 +84,28 @@ export function DashboardAutomationInspector({
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{title}</p>
           <p className="text-muted-foreground truncate text-xs">
-            {step ? DASHBOARD_EDITOR_STEP_KIND_HINTS[step.kind] : DASHBOARD_EDITOR_TRIGGER_HINT}
+            {step ? DASHBOARD_EDITOR_STEP_KIND_HINTS[step.kind]?.() : DASHBOARD_EDITOR_TRIGGER_HINT()}
           </p>
         </div>
         {step ? (
-          <Hint label={DASHBOARD_EDITOR_STEP_REMOVE}>
+          <Hint label={DASHBOARD_EDITOR_STEP_REMOVE()}>
             <Button
               type="button"
               variant="ghost"
               size="iconCompact"
-              aria-label={DASHBOARD_EDITOR_STEP_REMOVE}
+              aria-label={DASHBOARD_EDITOR_STEP_REMOVE()}
               onClick={() => onRemove(step.id)}
             >
               <Trash />
             </Button>
           </Hint>
         ) : null}
-        <Hint label={DASHBOARD_EDITOR_INSPECTOR_CLOSE}>
+        <Hint label={DASHBOARD_EDITOR_INSPECTOR_CLOSE()}>
           <Button
             type="button"
             variant="ghost"
             size="iconCompact"
-            aria-label={DASHBOARD_EDITOR_INSPECTOR_CLOSE}
+            aria-label={DASHBOARD_EDITOR_INSPECTOR_CLOSE()}
             onClick={onClose}
           >
             <X />
@@ -137,7 +137,7 @@ export function DashboardAutomationInspector({
             items={[
               {
                 id: 'id',
-                label: DASHBOARD_EDITOR_STEP_ID_LABEL,
+                label: DASHBOARD_EDITOR_STEP_ID_LABEL(),
                 value: step.id,
                 copy: step.id,
                 field: true,

@@ -39,7 +39,7 @@ export function DashboardBroadcastStudio({ broadcast, audiences }: DashboardBroa
   const update = useMutation(api.broadcasts.update.mutationOptions())
   const editor = useDashboardAutosave<DashboardBroadcastDraft>({
     saved: broadcastDraftOf(broadcast),
-    failedTitle: DASHBOARD_BROADCAST_SAVE_FAILED_TITLE,
+    failedTitle: DASHBOARD_BROADCAST_SAVE_FAILED_TITLE(),
     save: async (draft) => {
       const answer = await update.mutateAsync(broadcastInputOf(id, draft))
       void queryClient.cancelQueries(api.broadcasts.get.queryFilter({ id }))
@@ -56,7 +56,7 @@ export function DashboardBroadcastStudio({ broadcast, audiences }: DashboardBroa
   })
 
   const draft = editor.draft
-  const look = DASHBOARD_BROADCAST_LOOKS[broadcast.status]
+  const look = DASHBOARD_BROADCAST_LOOKS()[broadcast.status]
   const recipients = broadcastGoesTo(broadcast.recipients, broadcast.audienceName)
   const set = (change: Partial<DashboardBroadcastDraft>) => {
     const current = editor.read()
@@ -65,17 +65,17 @@ export function DashboardBroadcastStudio({ broadcast, audiences }: DashboardBroa
 
   return (
     <Studio
-      label={DASHBOARD_BROADCAST_STUDIO_LABEL}
+      label={DASHBOARD_BROADCAST_STUDIO_LABEL()}
       back={{
         href: dashboardPath(DASHBOARD_SCREENS.BROADCASTS),
-        label: DASHBOARD_BROADCAST_BACK,
-        hint: DASHBOARD_BROADCAST_BACK_HINT,
+        label: DASHBOARD_BROADCAST_BACK(),
+        hint: DASHBOARD_BROADCAST_BACK_HINT(),
         keys: dashboardGoKeys(DASHBOARD_SCREENS.BROADCASTS),
       }}
       title={
         <StudioTitle
           value={draft?.name || broadcast.name}
-          label={DASHBOARD_BROADCAST_RENAME}
+          label={DASHBOARD_BROADCAST_RENAME()}
           maxLength={DASHBOARD_NAME_MAX}
           onRename={draft ? (name) => set({ name }) : undefined}
         />

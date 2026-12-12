@@ -1,33 +1,37 @@
 import type { DashboardDesignCodeFrame } from '@/types/interfaces/dashboard-design-panels'
+import { m } from '@repo/messages/paraglide/messages'
 
 export const DASHBOARD_DESIGN_CODE_FRAME: DashboardDesignCodeFrame = {
   css: '',
   html: null,
 }
 
-export const DASHBOARD_DESIGN_SECTION_CODE: string = 'Code'
+export const DASHBOARD_DESIGN_SECTION_CODE = (): string =>
+  m['dashboard.designCode.designSectionCode']()
 
-export const DASHBOARD_DESIGN_CODE_LABEL: string = 'HTML'
+export const DASHBOARD_DESIGN_CODE_LABEL = (): string => m['dashboard.designCode.label']()
 
-export const DASHBOARD_DESIGN_CODE_HINT: string =
-  'Sent as you write it. Put a variable in as {{NAME}}.'
+export const DASHBOARD_DESIGN_CODE_HINT = (): string => m['dashboard.designCode.hint']()
 
-export const DASHBOARD_DESIGN_CODE_EXPAND: string = 'Open the large editor'
+export const DASHBOARD_DESIGN_CODE_EXPAND = (): string => m['dashboard.designCode.expand']()
 
-export const DASHBOARD_DESIGN_CODE_DIALOG_TITLE: string = 'Custom code'
+export const DASHBOARD_DESIGN_CODE_DIALOG_TITLE = (): string =>
+  m['dashboard.designCode.dialogTitle']()
 
-export const DASHBOARD_DESIGN_CODE_DIALOG_DESCRIPTION: string =
-  'The preview shows this code alone, with the custom CSS of the email.'
+export const DASHBOARD_DESIGN_CODE_DIALOG_DESCRIPTION = (): string =>
+  m['dashboard.designCode.dialogDescription']()
 
-export const DASHBOARD_DESIGN_CODE_APPLY: string = 'Apply'
+export const DASHBOARD_DESIGN_CODE_APPLY = (): string => m['dashboard.designCode.apply']()
 
-export const DASHBOARD_DESIGN_CODE_CANCEL: string = 'Cancel'
+export const DASHBOARD_DESIGN_CODE_CANCEL = (): string => m['common.actions.cancel']()
 
-export const DASHBOARD_DESIGN_CODE_PREVIEW: string = 'Preview'
+export const DASHBOARD_DESIGN_CODE_PREVIEW = (): string => m['dashboard.designCode.preview']()
 
-export const DASHBOARD_DESIGN_CODE_PREVIEW_EMPTY: string = 'Nothing to show yet'
+export const DASHBOARD_DESIGN_CODE_PREVIEW_EMPTY = (): string =>
+  m['dashboard.designCode.previewEmpty']()
 
-export const DASHBOARD_DESIGN_CODE_PREVIEW_EMPTY_HINT: string = 'Write code on the left.'
+export const DASHBOARD_DESIGN_CODE_PREVIEW_EMPTY_HINT = (): string =>
+  m['dashboard.designCode.previewEmptyHint']()
 
 export const DASHBOARD_DESIGN_CODE_NEAR: number = 0.9
 
@@ -51,30 +55,36 @@ export const DASHBOARD_DESIGN_CODE_STYLE_CLOSE: string = '</style>'
 export const DASHBOARD_DESIGN_CODE_TAGS: RegExp = /<[^>]*>/g
 
 export const designCodeCount = (length: number, max: number): string =>
-  `${length.toLocaleString()} of ${max.toLocaleString()} characters`
+  m['dashboard.designCode.designCodeCount']({
+    length: length.toLocaleString(),
+    max: max.toLocaleString(),
+  })
 
 export const designCodeOver = (over: number): string =>
-  `${over.toLocaleString()} characters over the limit. Shorten it and it is saved.`
+  m['dashboard.designCode.designCodeOver']({ over: over.toLocaleString() })
 
-export const DASHBOARD_DESIGN_SECTION_CSS: string = 'Custom CSS'
+export const DASHBOARD_DESIGN_SECTION_CSS = (): string =>
+  m['dashboard.designCode.designSectionCss']()
 
-export const DASHBOARD_DESIGN_CSS_LABEL: string = 'CSS'
+export const DASHBOARD_DESIGN_CSS_LABEL = (): string => m['dashboard.designCode.designCssLabel']()
 
-export const DASHBOARD_DESIGN_CSS_HINT: string =
-  'Rules for the head of the email, for your class names and custom code.'
+export const DASHBOARD_DESIGN_CSS_HINT = (): string => m['dashboard.designCode.designCssHint']()
 
-export const DASHBOARD_DESIGN_CSS_DIALOG_DESCRIPTION: string =
-  'The preview shows the whole email with this CSS.'
+export const DASHBOARD_DESIGN_CSS_DIALOG_DESCRIPTION = (): string =>
+  m['dashboard.designCode.designCssDialogDescription']()
 
-export const designCssBanned = (word: string): string => `Custom CSS cannot contain ${word}.`
+export const designCssBanned = (word: string): string =>
+  m['dashboard.designCode.designCssBanned']({ word })
 
-export const DASHBOARD_DESIGN_SECTION_DARK: string = 'Dark mode'
+export const DASHBOARD_DESIGN_SECTION_DARK = (): string =>
+  m['dashboard.designCode.designSectionDark']()
 
-export const DASHBOARD_DESIGN_DARK_HINT: string =
-  'Used by mail apps that follow the email in dark mode, such as Apple Mail.'
+export const DASHBOARD_DESIGN_DARK_HINT = (): string => m['dashboard.designCode.designDarkHint']()
 
-export const DASHBOARD_DESIGN_DARK_TEXT: string = 'Text'
+export const DASHBOARD_DESIGN_DARK_TEXT = (): string => m['dashboard.designCode.designDarkText']()
 
-export const DASHBOARD_DESIGN_DARK_BACKGROUND: string = 'Background'
+export const DASHBOARD_DESIGN_DARK_BACKGROUND = (): string =>
+  m['dashboard.designCode.designDarkBackground']()
 
-export const DASHBOARD_DESIGN_DARK_BORDER: string = 'Border'
+export const DASHBOARD_DESIGN_DARK_BORDER = (): string =>
+  m['dashboard.designCode.designDarkBorder']()

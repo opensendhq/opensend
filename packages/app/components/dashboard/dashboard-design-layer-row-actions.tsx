@@ -33,39 +33,39 @@ export function DashboardDesignLayerRowActions({
   onAddColumn,
 }: DashboardDesignLayerRowActionsProps) {
   return (
-    <RowActions label={DASHBOARD_DESIGN_LAYER_ACTIONS} contentClassName="w-44" always>
+    <RowActions label={DASHBOARD_DESIGN_LAYER_ACTIONS()} contentClassName="w-44" always>
       {DASHBOARD_DESIGN_COLUMN_KINDS.includes(row.block.kind) ? (
         <MenuActionItem
           icon={ColumnsPlusRight}
-          label={DASHBOARD_DESIGN_ACTION_ADD_COLUMN}
+          label={DASHBOARD_DESIGN_ACTION_ADD_COLUMN()}
           className={DASHBOARD_DESIGN_LAYER_MENU_ITEM_CLASS}
           onSelect={onAddColumn}
         />
       ) : null}
       <MenuActionItem
         icon={CopySimple}
-        label={DASHBOARD_DESIGN_ACTION_DUPLICATE}
+        label={DASHBOARD_DESIGN_ACTION_DUPLICATE()}
         className={DASHBOARD_DESIGN_LAYER_MENU_ITEM_CLASS}
         onSelect={() => onAction(DASHBOARD_DESIGN_ACTIONS.DUPLICATE)}
       />
       <MenuActionItem
         icon={ArrowUp}
-        label={DASHBOARD_DESIGN_ACTION_MOVE_UP}
-        reason={row.index > 0 ? null : DASHBOARD_DESIGN_FIRST_ALREADY}
+        label={DASHBOARD_DESIGN_ACTION_MOVE_UP()}
+        reason={row.index > 0 ? null : DASHBOARD_DESIGN_FIRST_ALREADY()}
         className={DASHBOARD_DESIGN_LAYER_MENU_ITEM_CLASS}
         onSelect={() => onAction(DASHBOARD_DESIGN_ACTIONS.MOVE_UP)}
       />
       <MenuActionItem
         icon={ArrowDown}
-        label={DASHBOARD_DESIGN_ACTION_MOVE_DOWN}
-        reason={row.index < row.count - 1 ? null : DASHBOARD_DESIGN_LAST_ALREADY}
+        label={DASHBOARD_DESIGN_ACTION_MOVE_DOWN()}
+        reason={row.index < row.count - 1 ? null : DASHBOARD_DESIGN_LAST_ALREADY()}
         className={DASHBOARD_DESIGN_LAYER_MENU_ITEM_CLASS}
         onSelect={() => onAction(DASHBOARD_DESIGN_ACTIONS.MOVE_DOWN)}
       />
       <MenuActionItem
         icon={ArrowElbowLeftUp}
-        label={DASHBOARD_DESIGN_ACTION_SELECT_PARENT}
-        reason={row.depth > 0 ? null : DASHBOARD_DESIGN_NO_PARENT}
+        label={DASHBOARD_DESIGN_ACTION_SELECT_PARENT()}
+        reason={row.depth > 0 ? null : DASHBOARD_DESIGN_NO_PARENT()}
         className={DASHBOARD_DESIGN_LAYER_MENU_ITEM_CLASS}
         onSelect={() => onAction(DASHBOARD_DESIGN_ACTIONS.SELECT_PARENT)}
       />
@@ -73,7 +73,7 @@ export function DashboardDesignLayerRowActions({
       <MenuActionItem
         icon={Trash}
         variant={DROPDOWN_MENU_ITEM_VARIANTS.DESTRUCTIVE}
-        label={DASHBOARD_DESIGN_ACTION_REMOVE}
+        label={DASHBOARD_DESIGN_ACTION_REMOVE()}
         className={DASHBOARD_DESIGN_LAYER_MENU_ITEM_CLASS}
         onSelect={() => onAction(DASHBOARD_DESIGN_ACTIONS.REMOVE)}
       />

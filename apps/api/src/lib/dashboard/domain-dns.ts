@@ -1,0 +1,491 @@
+import { API_PATHS } from '#api/constants/api-paths'
+import { DASHBOARD_EVENT_ID_PREFIX } from '#api/constants/dashboard'
+import {
+  DASHBOARD_DNS_CONNECTION_STATUSES,
+  DASHBOARD_DNS_EVENT_SUFFIX,
+  DASHBOARD_DNS_LOG_SCOPE,
+  DASHBOARD_DNS_PUBLISH_OUTCOMES,
+  DASHBOARD_DNS_PUBLISHED_TITLE,
+  DASHBOARD_DNS_STATES,
+  DASHBOARD_DNS_ZONE_KINDS,
+  dashboardDnsPublishedDetail,
+} from '#api/constants/dashboard-dns'
+import {
+  DASHBOARD_CALLS,
+  DASHBOARD_COLLECTIONS,
+  DASHBOARD_EFFECTS,
+  DASHBOARD_HTTP_METHODS,
+  DASHBOARD_NAMESPACES,
+  DASHBOARD_OBJECTS,
+  DASHBOARD_REFUSALS,
+  DASHBOARD_SCOPES,
+} from '#api/constants/dashboard-sets'
+import { domainLinkedTo, domainTold, domainViewOf } from '#api/lib/dashboard/domains'
+import { notFound, refused } from '#api/lib/dashboard/errors'
+import { defineDashboardMethod } from '#api/lib/dashboard/method'
+import { isoOf, isoOrNull } from '#api/lib/dashboard/page'
+import { dashboardId, dashboardTime, domainView } from '#api/lib/dashboard/schemas'
+import { tellerOf } from '#api/lib/dashboard/teller'
+import { createLog } from '#api/lib/log'
+import type { DashboardContext, DashboardDomainRow } from '#api/types/interfaces/dashboard'
+import type {
+  DashboardDnsConnection,
+  DashboardDnsPublishing,
+} from '#api/types/interfaces/dashboard-dns'
+import { z } from 'zod'
+
+const log = createLog(DASHBOARD_DNS_LOG_SCOPE)
+
+const dnsConnectionInput = z.object({
+  id: dashboardId.describe('The id of the DNS connection, from `domains.connections`.'),
+})
+
+const domainDnsInput = z.object({ id: dashboardId.describe('The id of the domain.') })
+
+const leftView = z.object({
+  name: z.string().describe('The name the record is at.'),
+  type: z.string().describe('The type of the record, such as `TXT` or `MX`.'),
+  value: z.string().describe('What the record holds.'),
+  detail: z.string().describe('Why it was left there, and what to do about it.'),
+})
+
+export const dnsConnectionView = z.object({
+  object: z.literal(DASHBOARD_OBJECTS.DNS_CONNECTION),
+  id: z.string().describe('The id of the connection.'),
+  provider: z.string().describe('The DNS provider it reaches, such as `cloudflare`.'),
+  account: z
+    .string()
+    .describe('Who allowed it at the DNS provider: the address they signed in with there.'),
+  accounts: z
+    .array(z.string())
+    .describe('The accounts at the DNS provider whose zones it can write, by name.'),
+  status: z
+    .nativeEnum({ ...DASHBOARD_DNS_CONNECTION_STATUSES })
+    .describe(
+      '`active` while it works, `needs_reauth` when the provider wants it allowed again, `revoked` once it was taken back, `error` when the provider refused it.',
+    ),
+  domains: z.array(z.string()).describe('The domains whose records it writes.'),
+  records: z.number().int().describe('How many records it has written and still keeps.'),
+  error: z.string().nullable().describe('What the provider last refused, or `null`.'),
+  createdAt: dashboardTime.describe('When it was made.'),
+})
+
+export const dnsConnectionListView = z.object({
+  object: z.literal(DASHBOARD_OBJECTS.LIST),
+  data: z.array(dnsConnectionView).describe('The connections of the workspace, newest first.'),
+  connected: z
+    .boolean()
+    .describe(
+      'Whether DNS connections are available here. Without them the list is empty and records are published by hand.',
+    ),
+  connectable: z
+    .boolean()
+    .describe(
+      'Whether `domains.connect` can start a connection from here. `false` until the sending platform can finish a connection started here: until then it answers `dns_connect_unavailable`.',
+    ),
+})
+
+export const dnsConnectionStartView = z.object({
+  object: z.literal(DASHBOARD_OBJECTS.DNS_CONNECTION_START),
+  url: z
+    .string()
+    .describe(
+      'The page where a person signs in to the DNS provider and allows the sending platform to write records. Open it in a browser. It works once and runs out after a few minutes.',
+    ),
+})
+
+export const dnsDisconnectedView = z.object({
+  object: z.literal(DASHBOARD_OBJECTS.DNS_CONNECTION),
+  id: z.string().describe('The id of the connection that was removed.'),
+  deleted: z.literal(true).describe('Always `true`: it is gone for good.'),
+  removed: z
+    .number()
+    .int()
+    .describe('How many records it had written that were taken out of the zones.'),
+  restored: z
+    .number()
+    .int()
+    .describe('How many records it had replaced that were put back as they were.'),
+  left: z
+    .array(leftView)
+    .describe('Records that could not be taken out, each with why. Remove them at the provider.'),
+})
+
+const candidateView = z.object({
+  connectionId: z.string().describe('The id of the connection.'),
+  account: z.string().nullable().describe('The account at the DNS provider that holds the zone.'),
+  zoneName: z.string().describe('The zone it would write, such as `example.com`.'),
+})
+
+export const domainDnsView = z.object({
+  object: z.literal(DASHBOARD_OBJECTS.DOMAIN_DNS),
+  domainId: z.string().describe('The id of the domain.'),
+  connected: z
+    .boolean()
+    .describe('Whether DNS connections are available here. Without them nothing below is known.'),
+  zone: z
+    .nativeEnum({ ...DASHBOARD_DNS_ZONE_KINDS })
+    .nullable()
+    .describe(
+      '`resolved` when one connection can write the zone of the domain, `ambiguous` when several can and one has to be chosen, `none` when none can, `unusable` when the one that could must be allowed again. `null` while it is not known.',
+    ),
+  zoneName: z.string().nullable().describe('The zone that holds the domain, or `null`.'),
+  connectionId: z
+    .string()
+    .nullable()
+    .describe('The connection that writes it, or `null` while none is chosen.'),
+  account: z.string().nullable().describe('The account at the DNS provider that holds the zone.'),
+  candidates: z
+    .array(candidateView)
+    .describe('The connections that could write the zone. Pass one as `connectionId` to `domains.publish` when there are several.'),
+  state: z
+    .nativeEnum({ ...DASHBOARD_DNS_STATES })
+    .nullable()
+    .describe(
+      'What the last publish left: `ready` when every record is in place, `awaiting_sync` when it should run again, `awaiting_signing` while the signing keys are made, `conflict` when a record stood in the way, `blocked` when the zone cannot be written, `unmanaged` before the first one. `null` while it is not known.',
+    ),
+  publishedAt: dashboardTime.nullable().describe('When the records were last published, or `null`.'),
+  error: z.string().nullable().describe('What went wrong the last time, or `null`.'),
+})
+
+export const domainPublishInput = z.object({
+  id: dashboardId.describe('The id of the domain.'),
+  replace: z
+    .boolean()
+    .default(false)
+    .describe(
+      'Whether to replace the records that stand where these go. Without it nothing is replaced: the answer lists them as `conflicts` and nothing is written, so you can choose.',
+    ),
+  connectionId: dashboardId
+    .optional()
+    .describe(
+      'The connection to publish through, when more than one can write the zone. `domains.dns` lists them as `candidates`.',
+    ),
+})
+
+const writtenView = z.object({
+  name: z.string().describe('The name the record was written at.'),
+  type: z.string().describe('The type of the record, such as `TXT` or `MX`.'),
+  purpose: z
+    .string()
+    .describe('What it is for, such as `dkim`, `spf`, `mx`, `mail_from` or `dmarc`.'),
+  merged: z
+    .boolean()
+    .describe('Whether it was added to a record that was there, as an SPF include is, rather than written on its own.'),
+})
+
+const conflictView = z.object({
+  name: z.string().describe('The name where something is in the way.'),
+  type: z.string().nullable().describe('The type of our record there, or `null` when it is not known.'),
+  purpose: z.string().nullable().describe('What our record there is for, or `null`.'),
+  kind: z
+    .string()
+    .describe(
+      'What is in the way: `different_value` for a record the platform would replace, or what kept it from writing one: `name_taken`, `foreign_mx`, `email_routing_locked`, `spf_duplicate`, `spf_redirect`, `spf_lookup_limit`, `zone_not_active`, `delegated` or `cname_flattening`.',
+    ),
+  value: z.string().nullable().describe('The value our record has to hold, or `null`.'),
+  found: z.array(z.string()).describe('What is published there now.'),
+  detail: z.string().describe('What it means and what to do about it.'),
+  replaceable: z
+    .boolean()
+    .describe(
+      'Whether publishing again with `replace: true` replaces it. `false` means it has to be changed at the DNS provider.',
+    ),
+})
+
+export const domainPublishView = z.object({
+  object: z.literal(DASHBOARD_OBJECTS.DOMAIN_PUBLISH),
+  domainId: z.string().describe('The id of the domain.'),
+  outcome: z
+    .nativeEnum({ ...DASHBOARD_DNS_PUBLISH_OUTCOMES })
+    .describe(
+      '`published` when the records were written, `needs_choice` when records stand in the way and nothing was written: call again with `replace: true` to replace them.',
+    ),
+  zoneName: z.string().nullable().describe('The zone the records went into, or `null`.'),
+  connectionId: z.string().nullable().describe('The connection they went through, or `null`.'),
+  written: z.array(writtenView).describe('The records that were written.'),
+  kept: z
+    .number()
+    .int()
+    .describe('How many records were already right and were left as they were.'),
+  conflicts: z
+    .array(conflictView)
+    .describe('What stood in the way. With `needs_choice` these are what `replace: true` replaces.'),
+  failures: z
+    .array(
+      z.object({
+        name: z.string().describe('The name of the record.'),
+        purpose: z.string().describe('What it is for.'),
+        error: z.string().describe('What the DNS provider answered.'),
+      }),
+    )
+    .describe('Records the DNS provider refused. Publish again, or add them yourself.'),
+  left: z
+    .array(leftView)
+    .describe('Records from an earlier publish that were left in the zone, each with why.'),
+  domain: domainView.describe('The domain after it was checked again.'),
+})
+
+const portOf = (context: DashboardContext) => {
+  const port = context.ports.dns
+  if (!port) throw refused(DASHBOARD_REFUSALS.DNS_OFF)
+  return port
+}
+
+const domainOf = async (context: DashboardContext, id: string): Promise<DashboardDomainRow> => {
+  const row = await context.store.get(DASHBOARD_COLLECTIONS.DOMAINS, context.actor.workspaceId, id)
+  if (!row) throw notFound(DASHBOARD_OBJECTS.DOMAIN, id)
+  return row
+}
+
+const connectionViewOf = (
+  connection: DashboardDnsConnection,
+): z.input<typeof dnsConnectionView> => ({
+  object: DASHBOARD_OBJECTS.DNS_CONNECTION,
+  id: connection.id,
+  provider: connection.provider,
+  account: connection.account,
+  accounts: connection.accounts,
+  status: connection.status,
+  domains: connection.domains,
+  records: connection.records,
+  error: connection.error,
+  createdAt: isoOf(connection.createdAt),
+})
+
+export const listConnections = async (context: DashboardContext) => {
+  const port = context.ports.dns
+  const found = port ? await port.connections(context.actor.workspaceId) : null
+  return {
+    object: DASHBOARD_OBJECTS.LIST,
+    data: (found ?? []).map(connectionViewOf),
+    connected: found !== null,
+    connectable: found !== null && Boolean(port?.returnsHere),
+  }
+}
+
+export const startConnection = async (context: DashboardContext) => {
+  const port = portOf(context)
+  if (!port.returnsHere) throw refused(DASHBOARD_REFUSALS.DNS_CONNECT_UNAVAILABLE)
+  return {
+    object: DASHBOARD_OBJECTS.DNS_CONNECTION_START,
+    url: await port.connect(context.actor.workspaceId),
+  }
+}
+
+export const removeConnection = async (
+  context: DashboardContext,
+  input: z.output<typeof dnsConnectionInput>,
+): Promise<z.input<typeof dnsDisconnectedView>> => {
+  const removed = await portOf(context).disconnect(context.actor.workspaceId, input.id)
+  return {
+    object: DASHBOARD_OBJECTS.DNS_CONNECTION,
+    id: input.id,
+    deleted: true,
+    removed: removed.removed,
+    restored: removed.restored,
+    left: removed.left,
+  }
+}
+
+export const inspectDomainDns = async (
+  context: DashboardContext,
+  input: z.output<typeof domainDnsInput>,
+): Promise<z.input<typeof domainDnsView>> => {
+  const row = await domainOf(context, input.id)
+  const unknown = {
+    object: DASHBOARD_OBJECTS.DOMAIN_DNS,
+    domainId: row.id,
+    connected: false,
+    zone: null,
+    zoneName: null,
+    connectionId: null,
+    account: null,
+    candidates: [],
+    state: null,
+    publishedAt: null,
+    error: null,
+  }
+  const port = context.ports.dns
+  if (!port) return unknown
+  if (!row.platformDomainId) return { ...unknown, connected: true }
+  const reading = await port.zone(row)
+  if (!reading) return unknown
+  return {
+    ...unknown,
+    connected: true,
+    zone: reading.zone,
+    zoneName: reading.zoneName,
+    connectionId: reading.connectionId,
+    account: reading.account,
+    candidates: reading.candidates.map((candidate) => ({
+      connectionId: candidate.connectionId,
+      account: candidate.account,
+      zoneName: candidate.zoneName,
+    })),
+    state: reading.state,
+    publishedAt: isoOrNull(reading.publishedAt),
+    error: reading.error,
+  }
+}
+
+const linkedRow = async (
+  context: DashboardContext,
+  row: DashboardDomainRow,
+): Promise<DashboardDomainRow> => {
+  if (row.platformDomainId) return row
+  const domains = context.ports.domains
+  if (!domains) throw refused(DASHBOARD_REFUSALS.DNS_OFF)
+  const linked = await domains.check(row)
+  const saved = await context.store.put(
+    DASHBOARD_COLLECTIONS.DOMAINS,
+    domainLinkedTo(row, linked, context.ports.now()),
+  )
+  await domainTold(tellerOf(context), row, saved)
+  return saved
+}
+
+const publishedRow = async (
+  context: DashboardContext,
+  row: DashboardDomainRow,
+  published: DashboardDnsPublishing,
+): Promise<DashboardDomainRow> => {
+  const now = context.ports.now()
+  const noted: DashboardDomainRow = {
+    ...row,
+    updatedAt: now,
+    events: [
+      ...row.events,
+      {
+        id: `${DASHBOARD_EVENT_ID_PREFIX}_${now}${DASHBOARD_DNS_EVENT_SUFFIX}`,
+        title: DASHBOARD_DNS_PUBLISHED_TITLE,
+        at: now,
+        status: row.status,
+        detail: dashboardDnsPublishedDetail(
+          published.zoneName,
+          published.written.length,
+          published.conflicts.length + published.failures.length,
+        ),
+      },
+    ],
+  }
+  let checked = noted
+  try {
+    const linked = await context.ports.domains?.check(noted)
+    if (linked) checked = domainLinkedTo(noted, linked, now)
+  } catch (cause) {
+    log.warn('dns_publish_check_failed', {
+      workspaceId: row.workspaceId,
+      domainId: row.id,
+      error: cause instanceof Error ? cause.message : String(cause),
+    })
+  }
+  const saved = await context.store.put(DASHBOARD_COLLECTIONS.DOMAINS, checked)
+  await domainTold(tellerOf(context), row, saved)
+  return saved
+}
+
+export const publishDomain = async (
+  context: DashboardContext,
+  input: z.output<typeof domainPublishInput>,
+): Promise<z.input<typeof domainPublishView>> => {
+  const port = portOf(context)
+  const row = await linkedRow(context, await domainOf(context, input.id))
+  const published = await port.publish(row, {
+    replace: input.replace,
+    connectionId: input.connectionId ?? null,
+  })
+  const settled =
+    published.outcome === DASHBOARD_DNS_PUBLISH_OUTCOMES.PUBLISHED
+      ? await publishedRow(context, row, published)
+      : row
+  return {
+    object: DASHBOARD_OBJECTS.DOMAIN_PUBLISH,
+    domainId: row.id,
+    ...published,
+    domain: domainViewOf(settled),
+  }
+}
+
+export const domainsConnections = defineDashboardMethod({
+  namespace: DASHBOARD_NAMESPACES.DOMAINS,
+  call: DASHBOARD_CALLS.CONNECTIONS,
+  title: 'List DNS connections',
+  description:
+    'The DNS providers the workspace has connected through the sending platform, each with the domains whose records it writes. A connection lets `domains.publish` put the records of a domain into its zone, so nobody copies them by hand.',
+  ask: 'Which DNS providers are connected?',
+  effect: DASHBOARD_EFFECTS.READ,
+  scope: DASHBOARD_SCOPES.DOMAINS_READ,
+  http: { method: DASHBOARD_HTTP_METHODS.GET, path: API_PATHS.DASHBOARD_DOMAIN_CONNECTIONS },
+  input: z.object({}),
+  output: dnsConnectionListView,
+  sample: {},
+  run: listConnections,
+})
+
+export const domainsConnect = defineDashboardMethod({
+  namespace: DASHBOARD_NAMESPACES.DOMAINS,
+  call: DASHBOARD_CALLS.CONNECT,
+  title: 'Connect a DNS provider',
+  description:
+    'Starts a connection to a DNS provider and answers the page where a person signs in to it and allows the sending platform to write records. Not available yet: the sending platform cannot finish a connection started here, so it answers `dns_connect_unavailable` and the records are added by hand. `connectable` in `domains.connections` says when that changes.',
+  ask: 'Connect our DNS provider so the records can be published for us.',
+  effect: DASHBOARD_EFFECTS.WRITE,
+  scope: DASHBOARD_SCOPES.DOMAINS_WRITE,
+  hints: { openWorld: true },
+  http: { method: DASHBOARD_HTTP_METHODS.POST, path: API_PATHS.DASHBOARD_DOMAIN_CONNECTIONS },
+  input: z.object({}),
+  output: dnsConnectionStartView,
+  sample: {},
+  run: startConnection,
+})
+
+export const domainsDisconnect = defineDashboardMethod({
+  namespace: DASHBOARD_NAMESPACES.DOMAINS,
+  call: DASHBOARD_CALLS.DISCONNECT,
+  title: 'Remove a DNS connection',
+  description:
+    'Removes a DNS connection. The records it wrote are taken out of the zones and the records they replaced are put back, so a domain that relied on them stops verifying until its records are published again.',
+  ask: 'Remove the DNS connection dnsl_01.',
+  effect: DASHBOARD_EFFECTS.DESTROY,
+  scope: DASHBOARD_SCOPES.DOMAINS_WRITE,
+  hints: { openWorld: true },
+  http: { method: DASHBOARD_HTTP_METHODS.DELETE, path: API_PATHS.DASHBOARD_DOMAIN_CONNECTION },
+  input: dnsConnectionInput,
+  output: dnsDisconnectedView,
+  sample: { id: 'dnsl_01' },
+  run: removeConnection,
+})
+
+export const domainsDns = defineDashboardMethod({
+  namespace: DASHBOARD_NAMESPACES.DOMAINS,
+  call: DASHBOARD_CALLS.DNS,
+  title: 'Retrieve the DNS of a domain',
+  description:
+    'Whether a DNS connection can write the zone of a domain, which one, and what the last publish left. When `zone` is `resolved`, `domains.publish` can put its records in place.',
+  ask: 'Can the records of dom_02 be published through our DNS connection?',
+  effect: DASHBOARD_EFFECTS.READ,
+  scope: DASHBOARD_SCOPES.DOMAINS_READ,
+  http: { method: DASHBOARD_HTTP_METHODS.GET, path: API_PATHS.DASHBOARD_DOMAIN_DNS },
+  input: domainDnsInput,
+  output: domainDnsView,
+  sample: { id: 'dom_02' },
+  run: inspectDomainDns,
+})
+
+export const domainsPublish = defineDashboardMethod({
+  namespace: DASHBOARD_NAMESPACES.DOMAINS,
+  call: DASHBOARD_CALLS.PUBLISH,
+  title: 'Publish the records of a domain',
+  description:
+    'Writes the DNS records of a domain into its zone through a DNS connection, then checks the domain again. A record that stands where one of ours goes is never replaced unless `replace` is `true`: without it the answer lists it and nothing is written.',
+  ask: 'Publish the DNS records of dom_02 through our DNS connection.',
+  effect: DASHBOARD_EFFECTS.WRITE,
+  scope: DASHBOARD_SCOPES.DOMAINS_WRITE,
+  hints: { destructive: true, openWorld: true },
+  http: { method: DASHBOARD_HTTP_METHODS.POST, path: API_PATHS.DASHBOARD_DOMAIN_PUBLISH },
+  input: domainPublishInput,
+  output: domainPublishView,
+  sample: { id: 'dom_02' },
+  run: publishDomain,
+})

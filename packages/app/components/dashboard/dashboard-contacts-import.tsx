@@ -45,10 +45,10 @@ export function DashboardContactsImport({
     )
     const plan = contactsImportPlan(parseCsv(file ? await file.text() : ''), properties.data)
     if (!plan.email || plan.drafts.length === 0) {
-      toast.error(DASHBOARD_CONTACTS_IMPORT_NO_ADDRESSES, {
-        description: DASHBOARD_CONTACTS_IMPORT_NO_ADDRESSES_NOTE,
+      toast.error(DASHBOARD_CONTACTS_IMPORT_NO_ADDRESSES(), {
+        description: DASHBOARD_CONTACTS_IMPORT_NO_ADDRESSES_NOTE(),
       })
-      throw new ShownError(DASHBOARD_CONTACTS_IMPORT_NO_ADDRESSES)
+      throw new ShownError(DASHBOARD_CONTACTS_IMPORT_NO_ADDRESSES())
     }
     const picked = values[DASHBOARD_CONTACTS_IMPORT_AUDIENCE_FIELD]
     const chosen = audienceId ?? (picked && picked !== DASHBOARD_FIELD_NONE ? picked : null)
@@ -66,10 +66,10 @@ export function DashboardContactsImport({
       <DashboardCreateDialog
         open={open}
         onOpenChange={onOpenChange}
-        title={DASHBOARD_CONTACTS_IMPORT_TITLE}
-        description={DASHBOARD_CONTACTS_IMPORT_NOTE}
+        title={DASHBOARD_CONTACTS_IMPORT_TITLE()}
+        description={DASHBOARD_CONTACTS_IMPORT_NOTE()}
         fields={dashboardContactsImportFields(audienceId ? undefined : audiences)}
-        submitLabel={DASHBOARD_CONTACTS_IMPORT_READ}
+        submitLabel={DASHBOARD_CONTACTS_IMPORT_READ()}
         onCreate={read}
       />
       <DashboardContactsImportRun job={job} importer={importer} onClose={() => setJob(null)} />

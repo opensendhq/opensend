@@ -18,7 +18,7 @@ import { SegmentedToggle } from '@repo/ui/components/segmented-toggle'
 import { StudioPane } from '@repo/ui/components/shell/studio-pane'
 import { SEGMENTED_TABS_SIZES } from '@repo/ui/constants/ui'
 import type { EmailPreviewBoardView } from '@repo/ui/types/interfaces/mail'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 export function DashboardPreviewPane({
   title,
@@ -28,31 +28,33 @@ export function DashboardPreviewPane({
   text,
   children,
 }: DashboardPreviewPaneProps) {
+  const previewDevices = useMemo(() => DASHBOARD_PREVIEW_DEVICES(), [])
+  const previewSchemes = useMemo(() => DASHBOARD_PREVIEW_SCHEMES(), [])
   const [view, setView] = useState<EmailPreviewBoardView>(DASHBOARD_PREVIEW_FIRST_VIEW)
   const written = Boolean(html.trim() || text.trim())
 
   return (
     <StudioPane
-      title={DASHBOARD_STUDIO_PREVIEW_TITLE}
+      title={DASHBOARD_STUDIO_PREVIEW_TITLE()}
       bodyClassName="flex flex-col"
       actions={
         written ? (
           <>
             <SegmentedToggle
               iconOnly
-              items={DASHBOARD_PREVIEW_DEVICES}
+              items={previewDevices}
               size={SEGMENTED_TABS_SIZES.COMPACT}
               value={view.device}
               onValueChange={(device) => setView((current) => ({ ...current, device }))}
-              aria-label={DASHBOARD_STUDIO_DEVICE_LABEL}
+              aria-label={DASHBOARD_STUDIO_DEVICE_LABEL()}
             />
             <SegmentedToggle
               iconOnly
-              items={DASHBOARD_PREVIEW_SCHEMES}
+              items={previewSchemes}
               size={SEGMENTED_TABS_SIZES.COMPACT}
               value={view.scheme}
               onValueChange={(scheme) => setView((current) => ({ ...current, scheme }))}
-              aria-label={DASHBOARD_PREVIEW_SCHEME_LABEL}
+              aria-label={DASHBOARD_PREVIEW_SCHEME_LABEL()}
             />
           </>
         ) : null
@@ -65,13 +67,13 @@ export function DashboardPreviewPane({
         from={from}
         html={html}
         text={text}
-        devices={DASHBOARD_PREVIEW_DEVICES}
-        schemes={DASHBOARD_PREVIEW_SCHEMES}
+        devices={previewDevices}
+        schemes={previewSchemes}
         view={view}
         onViewChange={setView}
         note={previewNote(html)}
-        subjectFallback={DASHBOARD_STUDIO_NO_SUBJECT}
-        emptyLabel={DASHBOARD_STUDIO_NOTHING_WRITTEN}
+        subjectFallback={DASHBOARD_STUDIO_NO_SUBJECT()}
+        emptyLabel={DASHBOARD_STUDIO_NOTHING_WRITTEN()}
       />
       {children ? <div className={DASHBOARD_STUDIO_FOOT_CLASS}>{children}</div> : null}
     </StudioPane>

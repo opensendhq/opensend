@@ -30,6 +30,16 @@ if [ "${1:-}" = certificate ]; then
   done
 fi
 
+if [ -z "${SERVER_PORT:-}" ] && [ -n "${PORT:-}" ]; then
+  SERVER_PORT="$PORT"
+  export SERVER_PORT
+fi
+
+if [ ! -w "$DATA_DIR" ]; then
+  echo "The data folder $DATA_DIR cannot be written by the user this server runs as (uid $(id -u)). Give that folder to the user, for example with chown -R $(id -u):$(id -g) on the folder you mounted, or use a named volume." >&2
+  exit 1
+fi
+
 if [ -z "${AUTH_SECRET:-}" ]; then
   KEPT="$DATA_DIR/auth-secret"
   if [ ! -s "$KEPT" ]; then

@@ -1,10 +1,15 @@
 import { APP_PATHS } from '#api/constants/app-paths'
 import { DASHBOARD_LIMIT_IDS } from '#api/constants/dashboard'
-import { DASHBOARD_BILLING_INTERVALS } from '#api/constants/dashboard-sets'
+import { DASHBOARD_PLANS } from '#api/constants/dashboard-plans'
+import { DASHBOARD_BILLING_INTERVALS, DASHBOARD_PLAN_IDS } from '#api/constants/dashboard-sets'
 import { PRODUCT_NAME } from '#api/constants/product-config'
+import type { DashboardMemberNotices, DashboardPlanOffer } from '#api/types/interfaces/dashboard'
 import type {
   DashboardBillingEvents,
+  DashboardMemberNoticeSwitches,
   DashboardNoticeKinds,
+  DashboardNoticeLimit,
+  DashboardNoticeObjects,
   DashboardNoticeSlots,
   DashboardNoticeTabs,
 } from '#api/types/interfaces/dashboard-notices'
@@ -16,6 +21,7 @@ import type {
 import type { DashboardLimitId } from '#api/types/types/dashboard'
 import type {
   DashboardBillingEvent,
+  DashboardMemberNoticeSwitch,
   DashboardNoticeKind,
 } from '#api/types/types/dashboard-notices'
 import type { DashboardBillingInterval } from '#api/types/types/dashboard-sets'
@@ -33,6 +39,33 @@ export const DASHBOARD_NOTICE_KINDS: DashboardNoticeKinds = {
   ACCESS_ENDED: 'access_ended',
   USAGE_NEAR: 'usage_near',
   USAGE_REACHED: 'usage_reached',
+  CONTACTS_NEAR: 'contacts_near',
+  CONTACTS_REACHED: 'contacts_reached',
+  DOMAINS_REACHED: 'domains_reached',
+  SEATS_REACHED: 'seats_reached',
+  INVITATION_WITHDRAWN: 'invitation_withdrawn',
+  RENEWAL_AHEAD: 'renewal_ahead',
+}
+
+export const DASHBOARD_MEMBER_NOTICE_SWITCHES: DashboardMemberNoticeSwitches = {
+  USAGE: 'usage',
+  BILLING: 'billing',
+}
+
+export const DASHBOARD_MEMBER_NOTICES_ON: DashboardMemberNotices = { usage: true, billing: true }
+
+export const DASHBOARD_NOTICE_SWITCHED: Partial<Record<DashboardNoticeKind, DashboardMemberNoticeSwitch>> = {
+  [DASHBOARD_NOTICE_KINDS.PLAN_STARTED]: DASHBOARD_MEMBER_NOTICE_SWITCHES.BILLING,
+  [DASHBOARD_NOTICE_KINDS.PLAN_CHANGED]: DASHBOARD_MEMBER_NOTICE_SWITCHES.BILLING,
+  [DASHBOARD_NOTICE_KINDS.PLAN_RENEWED]: DASHBOARD_MEMBER_NOTICE_SWITCHES.BILLING,
+  [DASHBOARD_NOTICE_KINDS.PAYMENT_RECOVERED]: DASHBOARD_MEMBER_NOTICE_SWITCHES.BILLING,
+  [DASHBOARD_NOTICE_KINDS.RENEWAL_AHEAD]: DASHBOARD_MEMBER_NOTICE_SWITCHES.BILLING,
+  [DASHBOARD_NOTICE_KINDS.USAGE_NEAR]: DASHBOARD_MEMBER_NOTICE_SWITCHES.USAGE,
+  [DASHBOARD_NOTICE_KINDS.CONTACTS_NEAR]: DASHBOARD_MEMBER_NOTICE_SWITCHES.USAGE,
+}
+
+export const DASHBOARD_NOTICE_OBJECTS: DashboardNoticeObjects = {
+  MEMBER_NOTICES: 'member_notices',
 }
 
 export const DASHBOARD_BILLING_EVENTS: DashboardBillingEvents = {
@@ -70,6 +103,8 @@ export const DASHBOARD_NOTICE_SLOTS: DashboardNoticeSlots = {
   LIMIT: 'limit',
   NEXT: 'next',
   LINK: 'link',
+  AMOUNT: 'amount',
+  BY: 'by',
 }
 
 export const DASHBOARD_NOTICE_TABS: DashboardNoticeTabs = {
@@ -175,7 +210,53 @@ export const dashboardNoticeReachedCharged = (rate: string, date: string): strin
 export const DASHBOARD_NOTICE_PAID_MORE: string =
   ' A paid plan includes more and does not stop at the limit.'
 
+export const dashboardNoticeContactsNear = (limit: string): string =>
+  `At ${limit}, a new contact is refused until some are removed.`
+
+export const DASHBOARD_NOTICE_CONTACTS_FULL: string =
+  'A new contact is refused until some are removed.'
+
+export const DASHBOARD_NOTICE_DOMAINS_FULL: string =
+  'Adding another domain is refused until one is removed.'
+
+export const DASHBOARD_NOTICE_SEATS_FULL: string =
+  'Inviting someone else is refused until a seat is free: remove someone, or withdraw an invitation.'
+
+export const DASHBOARD_NOTICE_ROOMIER: string = ' A larger plan includes more.'
+
+export const DASHBOARD_NOTICE_LIMITS: Partial<Record<DashboardLimitId, DashboardNoticeLimit>> = {
+  [DASHBOARD_LIMIT_IDS.CONTACTS]: {
+    near: { kind: DASHBOARD_NOTICE_KINDS.CONTACTS_NEAR, next: dashboardNoticeContactsNear },
+    reached: DASHBOARD_NOTICE_KINDS.CONTACTS_REACHED,
+    next: DASHBOARD_NOTICE_CONTACTS_FULL,
+  },
+  [DASHBOARD_LIMIT_IDS.DOMAINS]: {
+    near: null,
+    reached: DASHBOARD_NOTICE_KINDS.DOMAINS_REACHED,
+    next: DASHBOARD_NOTICE_DOMAINS_FULL,
+  },
+  [DASHBOARD_LIMIT_IDS.MEMBERS]: {
+    near: null,
+    reached: DASHBOARD_NOTICE_KINDS.SEATS_REACHED,
+    next: DASHBOARD_NOTICE_SEATS_FULL,
+  },
+}
+
+export const dashboardNoticeTeamOf = (workspace: string): string => `the team of ${workspace}`
+
+export const DASHBOARD_NOTICE_RENEWAL_AHEAD_DAYS: number = 7
+
+export const DASHBOARD_NOTICE_RENEWAL_AHEAD_MS: number =
+  DASHBOARD_NOTICE_RENEWAL_AHEAD_DAYS * DASHBOARD_NOTICE_DAY_MS
+
+export const DASHBOARD_NOTICE_RENEWS_VALUE: string = 'renews'
+
+export const dashboardNoticeMoney = (cents: number): string =>
+  `${DASHBOARD_NOTICE_CURRENCY}${(cents / DASHBOARD_NOTICE_CENTS).toFixed(DASHBOARD_NOTICE_MONEY_DIGITS)}`
+
 const BILLING: string = 'Billing'
+
+const TURN_OFF: string = 'These emails can be turned off on the profile page, under Letters.'
 
 const OPEN_BILLING: DashboardSystemLetterAction = { label: 'Open billing', href: '{{link}}' }
 
@@ -196,6 +277,7 @@ export const DASHBOARD_NOTICE_LETTERS: Record<DashboardNoticeKind, DashboardSyst
     notes: [
       'Every invoice is on the billing page.',
       'You can change or cancel the plan there at any time.',
+      TURN_OFF,
     ],
   },
   [DASHBOARD_NOTICE_KINDS.WORKSPACE_READY]: {
@@ -224,7 +306,7 @@ export const DASHBOARD_NOTICE_LETTERS: Record<DashboardNoticeKind, DashboardSyst
       'It is paid until {{date}}. The limits of the new plan hold from now on.',
     ],
     action: OPEN_BILLING,
-    notes: ['If you did not make this change, reply to this email.'],
+    notes: ['If you did not make this change, reply to this email.', TURN_OFF],
   },
   [DASHBOARD_NOTICE_KINDS.PLAN_RENEWED]: {
     id: 'plan-renewed',
@@ -237,7 +319,7 @@ export const DASHBOARD_NOTICE_LETTERS: Record<DashboardNoticeKind, DashboardSyst
       'It is now paid until {{date}}.',
     ],
     action: OPEN_BILLING,
-    notes: ['Every invoice is on the billing page.'],
+    notes: ['Every invoice is on the billing page.', TURN_OFF],
   },
   [DASHBOARD_NOTICE_KINDS.PLAN_CANCELLED]: {
     id: 'plan-cancelled',
@@ -293,7 +375,7 @@ export const DASHBOARD_NOTICE_LETTERS: Record<DashboardNoticeKind, DashboardSyst
       'It is paid until {{date}}.',
     ],
     action: OPEN_BILLING,
-    notes: ['Your teammates and everything in the workspace are as they were.'],
+    notes: ['Your teammates and everything in the workspace are as they were.', TURN_OFF],
   },
   [DASHBOARD_NOTICE_KINDS.PLAN_ENDED]: {
     id: 'plan-ended',
@@ -330,7 +412,10 @@ export const DASHBOARD_NOTICE_LETTERS: Record<DashboardNoticeKind, DashboardSyst
       '{{next}}',
     ],
     action: SEE_USAGE,
-    notes: ['You get this email once a month for each kind of email, when four fifths are used.'],
+    notes: [
+      'You get this email once a month for each kind of email, when four fifths are used.',
+      TURN_OFF,
+    ],
   },
   [DASHBOARD_NOTICE_KINDS.USAGE_REACHED]: {
     id: 'usage-reached',
@@ -345,11 +430,98 @@ export const DASHBOARD_NOTICE_LETTERS: Record<DashboardNoticeKind, DashboardSyst
     action: SEE_USAGE,
     notes: ['You get this email once a month for each kind of email.'],
   },
+  [DASHBOARD_NOTICE_KINDS.CONTACTS_NEAR]: {
+    id: 'contacts-near',
+    subject: '{{workspace}} has {{used}} of {{limit}} contacts',
+    preview: '{{next}}',
+    eyebrow: 'Usage',
+    title: 'Close to the contact limit',
+    lines: ['{{workspace}} has {{used}} contacts. Its {{plan}} plan holds {{limit}}.', '{{next}}'],
+    action: SEE_USAGE,
+    notes: [
+      'You get this email when four fifths of the contacts are used, and again only after the count has gone below that and back.',
+      TURN_OFF,
+    ],
+  },
+  [DASHBOARD_NOTICE_KINDS.CONTACTS_REACHED]: {
+    id: 'contacts-reached',
+    subject: '{{workspace}} has all {{limit}} contacts its plan holds',
+    preview: '{{next}}',
+    eyebrow: 'Usage',
+    title: 'The contact limit is reached',
+    lines: ['{{workspace}} has {{limit}} contacts, all that its {{plan}} plan holds.', '{{next}}'],
+    action: SEE_USAGE,
+    notes: [
+      'You get this email when the last contact the plan holds is added, and again only after some were removed and the limit was reached once more.',
+    ],
+  },
+  [DASHBOARD_NOTICE_KINDS.DOMAINS_REACHED]: {
+    id: 'domains-reached',
+    subject: '{{workspace}} has all {{limit}} domains its plan includes',
+    preview: '{{next}}',
+    eyebrow: 'Usage',
+    title: 'The domain limit is reached',
+    lines: [
+      '{{workspace}} now has {{limit}} domains, all that its {{plan}} plan includes.',
+      '{{next}}',
+    ],
+    action: SEE_USAGE,
+    notes: ['You get this email when the last domain the plan includes is added.'],
+  },
+  [DASHBOARD_NOTICE_KINDS.SEATS_REACHED]: {
+    id: 'seats-reached',
+    subject: 'Every seat of {{workspace}} is taken',
+    preview: '{{next}}',
+    eyebrow: 'Usage',
+    title: 'Every seat is taken',
+    lines: [
+      'All {{limit}} seats that the {{plan}} plan of {{workspace}} includes are taken, by its people and its open invitations.',
+      '{{next}}',
+    ],
+    action: SEE_USAGE,
+    notes: ['An open invitation holds a seat until it is accepted or withdrawn.'],
+  },
+  [DASHBOARD_NOTICE_KINDS.INVITATION_WITHDRAWN]: {
+    id: 'invitation-withdrawn',
+    subject: 'Your invitation to {{workspace}} was withdrawn',
+    preview: 'Nothing else changed.',
+    eyebrow: 'Workspace',
+    title: 'Your invitation was withdrawn',
+    lines: [
+      'The invitation to join {{workspace}} was withdrawn by {{by}}, so it no longer lets you in.',
+      'Nothing else changed, and there is nothing you need to do.',
+    ],
+    notes: ['If you think it was a mistake, ask {{by}} to invite you again.'],
+  },
+  [DASHBOARD_NOTICE_KINDS.RENEWAL_AHEAD]: {
+    id: 'renewal-ahead',
+    subject: 'The {{plan}} plan of {{workspace}} renews on {{date}}',
+    preview: 'A year of {{plan}} costs {{amount}}.',
+    eyebrow: BILLING,
+    title: 'Your plan renews in a week',
+    lines: [
+      'The {{plan}} plan of {{workspace}}, paid by the year, renews by itself on {{date}}.',
+      'A year of {{plan}} costs {{amount}}, and the payment is taken that day.',
+    ],
+    action: OPEN_BILLING,
+    notes: [
+      'To change the plan, the period or the card, or to cancel, open the billing page before {{date}}.',
+      TURN_OFF,
+    ],
+  },
 }
 
 const SAMPLE_BILLING: string = `https://example.com${APP_PATHS.DASHBOARD_SETTINGS}?tab=billing`
 
 const SAMPLE_USAGE: string = `https://example.com${APP_PATHS.DASHBOARD_SETTINGS}?tab=usage`
+
+const SAMPLE_PRO: DashboardPlanOffer = DASHBOARD_PLANS[DASHBOARD_PLAN_IDS.PRO]
+
+const SAMPLE_FREE: DashboardPlanOffer = DASHBOARD_PLANS[DASHBOARD_PLAN_IDS.FREE]
+
+const SAMPLE_PRO_CONTACTS: number = SAMPLE_PRO.limits[DASHBOARD_LIMIT_IDS.CONTACTS] ?? 0
+
+const sampleCount = (value: number): string => value.toLocaleString(DASHBOARD_NOTICE_NUMBER_LOCALE)
 
 const SAMPLE_PLAN: Record<string, string> = {
   workspace: 'Acme',
@@ -434,5 +606,64 @@ export const DASHBOARD_NOTICE_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
       link: SAMPLE_USAGE,
     },
     label: 'Limit reached',
+  },
+  {
+    letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.CONTACTS_NEAR],
+    values: {
+      workspace: 'Acme',
+      plan: SAMPLE_PRO.name,
+      used: sampleCount(SAMPLE_PRO_CONTACTS * DASHBOARD_NOTICE_NEAR_SHARE),
+      limit: sampleCount(SAMPLE_PRO_CONTACTS),
+      next: `${dashboardNoticeContactsNear(sampleCount(SAMPLE_PRO_CONTACTS))}${DASHBOARD_NOTICE_ROOMIER}`,
+      link: SAMPLE_USAGE,
+    },
+    label: 'Close to the contact limit',
+  },
+  {
+    letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.CONTACTS_REACHED],
+    values: {
+      workspace: 'Acme',
+      plan: SAMPLE_FREE.name,
+      limit: sampleCount(SAMPLE_FREE.limits[DASHBOARD_LIMIT_IDS.CONTACTS] ?? 0),
+      next: `${DASHBOARD_NOTICE_CONTACTS_FULL}${DASHBOARD_NOTICE_ROOMIER}`,
+      link: SAMPLE_USAGE,
+    },
+    label: 'Contact limit reached',
+  },
+  {
+    letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.DOMAINS_REACHED],
+    values: {
+      workspace: 'Acme',
+      plan: SAMPLE_FREE.name,
+      limit: sampleCount(SAMPLE_FREE.limits[DASHBOARD_LIMIT_IDS.DOMAINS] ?? 0),
+      next: `${DASHBOARD_NOTICE_DOMAINS_FULL}${DASHBOARD_NOTICE_ROOMIER}`,
+      link: SAMPLE_USAGE,
+    },
+    label: 'Domain limit reached',
+  },
+  {
+    letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.SEATS_REACHED],
+    values: {
+      workspace: 'Acme',
+      plan: SAMPLE_PRO.name,
+      limit: sampleCount(SAMPLE_PRO.limits[DASHBOARD_LIMIT_IDS.MEMBERS] ?? 0),
+      next: `${DASHBOARD_NOTICE_SEATS_FULL}${DASHBOARD_NOTICE_ROOMIER}`,
+      link: SAMPLE_USAGE,
+    },
+    label: 'Every seat taken',
+  },
+  {
+    letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.INVITATION_WITHDRAWN],
+    values: { workspace: 'Acme', by: 'Ada Lovelace' },
+    label: 'Invitation withdrawn',
+  },
+  {
+    letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.RENEWAL_AHEAD],
+    values: {
+      ...SAMPLE_PLAN,
+      plan: SAMPLE_PRO.name,
+      amount: dashboardNoticeMoney(SAMPLE_PRO.yearlyPriceCents),
+    },
+    label: 'Renewal in a week',
   },
 ]

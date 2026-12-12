@@ -9,6 +9,7 @@ import {
 } from '@/constants/dashboard-people'
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
 import { DASHBOARD_TOPIC_CHOICES } from '@repo/api/constants/dashboard-people'
+import { m } from '@repo/messages/paraglide/messages'
 import { Switch } from '@repo/ui/components/switch'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
@@ -46,9 +47,10 @@ import {
   SheetTitle,
 } from '@repo/ui/components/sheet'
 import { toast } from '@repo/ui/lib/toast'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 export function DashboardContactSheet({ contactId, onClose }: DashboardContactSheetProps) {
+  const propertySetFields = useMemo(() => DASHBOARD_PROPERTY_SET_FIELDS(), [])
   const api = useDashboard()
   const queryClient = useQueryClient()
   const [removing, setRemoving] = useState(false)
@@ -83,22 +85,22 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
     api.audiences.join.mutationOptions({
       onSuccess: (saved) => {
         refresh()
-        toast.success('Added to audience', {
-          description: `${saved.email} is in ${saved.audienceIds.length} now.`,
+        toast.success(m['dashboard.contactSheet.addedToAudience'](), {
+          description: m['dashboard.contactSheet.isInNow']({ email: saved.email, length: saved.audienceIds.length }),
         })
       },
-      onError: dashboardFailed('Not added to audience'),
+      onError: dashboardFailed(m['dashboard.contactSheet.notAddedToAudience']()),
     }),
   )
   const leave = useMutation(
     api.audiences.leave.mutationOptions({
       onSuccess: (saved) => {
         refresh()
-        toast.success('Removed from audience', {
-          description: `${saved.email} stays a contact.`,
+        toast.success(m['dashboard.contactSheet.removedFromAudience'](), {
+          description: m['dashboard.contactSheet.staysAContact']({ email: saved.email }),
         })
       },
-      onError: dashboardFailed('Not removed from audience'),
+      onError: dashboardFailed(m['dashboard.contactSheet.notRemovedFromAudience']()),
     }),
   )
   const update = useMutation(
@@ -106,22 +108,22 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
       onSuccess: (saved) => {
         refresh()
         const subscribed = saved.status === DASHBOARD_CONTACT_STATUSES.SUBSCRIBED
-        toast.success(subscribed ? 'Contact subscribed' : 'Contact unsubscribed', {
+        toast.success(subscribed ? m['dashboard.contactSheet.contactSubscribed']() : m['dashboard.contactSheet.contactUnsubscribed'](), {
           description: subscribed
-            ? `${saved.email} gets broadcasts again.`
-            : `${saved.email} gets no more broadcasts.`,
+            ? m['dashboard.contactSheet.getsBroadcastsAgain']({ email: saved.email })
+            : m['dashboard.contactSheet.getsNoMoreBroadcasts']({ email: saved.email }),
         })
       },
-      onError: dashboardFailed('Contact not changed'),
+      onError: dashboardFailed(m['dashboard.contactSheet.contactNotChanged']()),
     }),
   )
   const change = useMutation(
     api.contacts.update.mutationOptions({
       onSuccess: () => {
         refresh()
-        toast.success('Contact updated', { description: 'It holds in every audience.' })
+        toast.success(m['dashboard.contactSheet.contactUpdated'](), { description: m['dashboard.contactSheet.itHoldsInEvery']() })
       },
-      onError: dashboardFailed('Contact not changed'),
+      onError: dashboardFailed(m['dashboard.contactSheet.contactNotChanged2']()),
     }),
   )
   const remove = useMutation(
@@ -130,9 +132,9 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
         refresh()
         setRemoving(false)
         onClose()
-        toast.success('Contact deleted', { description: 'They are gone from every audience.' })
+        toast.success(m['dashboard.contactSheet.contactDeleted'](), { description: m['dashboard.contactSheet.theyAreGoneFrom']() })
       },
-      onError: dashboardFailed('Contact not deleted'),
+      onError: dashboardFailed(m['dashboard.contactSheet.contactNotDeleted']()),
     }),
   )
   const data = contactId === null ? undefined : contact.data
@@ -153,27 +155,27 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
       <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-[560px]">
         <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b pl-4 pr-2">
           <SheetTitle className="min-w-0 truncate text-sm font-semibold">
-            {data?.email ?? 'Contact'}
+            {data?.email ?? m['dashboard.contactSheet.contact']()}
           </SheetTitle>
           <SheetClose asChild>
             <EscapeCloseButton />
           </SheetClose>
         </div>
         <SheetDescription className="sr-only">
-          One contact with their audiences and properties.
+          {m['dashboard.contactSheet.oneContactWithTheir']()}
         </SheetDescription>
         <ScrollFade className="flex flex-1 flex-col gap-6 p-4">
           {contact.isError ? (
             <Notice tone="bad" icon={Warning}>
-              This contact could not be loaded.
+              {m['dashboard.contactSheet.thisContactCouldNot']()}
             </Notice>
           ) : null}
           {contactId !== null && contact.isPending ? <Skeleton className="h-40 w-full" /> : null}
           {data ? (
             <>
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant={DASHBOARD_CONTACT_LOOKS[data.status].badge}>
-                  {DASHBOARD_CONTACT_LOOKS[data.status].label}
+                <Badge variant={DASHBOARD_CONTACT_LOOKS()[data.status].badge}>
+                  {DASHBOARD_CONTACT_LOOKS()[data.status].label}
                 </Badge>
                 {data.unsubscribeReason ? (
                   <span className="text-muted-foreground min-w-0 truncate text-support">
@@ -195,7 +197,7 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
                   }
                 >
                   {subscribed ? <BellSlash /> : <BellRinging />}
-                  {subscribed ? 'Unsubscribe' : 'Subscribe again'}
+                  {(subscribed ? m['dashboard.contactSheet.unsubscribe']() : m['dashboard.contactSheet.subscribeAgain']())}
                 </Button>
                 <Button
                   size="sm"
@@ -204,19 +206,19 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
                   onClick={() => setRemoving(true)}
                 >
                   <Trash />
-                  Delete
+                  {m['dashboard.contactSheet.delete']()}
                 </Button>
               </div>
               <PropertyList items={dashboardPersonFacts(data)} columns={2} />
               <section>
-                <SectionHeading title="Audiences" />
+                <SectionHeading title={m['dashboard.contactSheet.audiences']()} />
                 {joined.length === 0 ? (
                   <EmptySlot
                     framed
                     size={EMPTY_SLOT_SIZES.COMPACT}
                     icon={UsersThree}
-                    title="In no audience yet"
-                    description="The audiences they join show here."
+                    title={m['dashboard.contactSheet.inNoAudienceYet']()}
+                    description={m['dashboard.contactSheet.theAudiencesTheyJoin']()}
                   />
                 ) : (
                   <ul className="grid gap-1.5">
@@ -229,7 +231,7 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
                         <Button
                           size="iconCompact"
                           variant="ghost"
-                          aria-label={`Remove from ${audience.name}`}
+                          aria-label={m['dashboard.contactSheet.removeFrom']({ name: audience.name })}
                           disabled={leave.isPending}
                           onClick={() => leave.mutate({ id: audience.id, contact: data.id })}
                         >
@@ -242,7 +244,7 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
                 {open.length > 0 ? (
                   <div className="mt-3">
                     <DashboardFilterSelect
-                      label="Add to audience"
+                      label={m['dashboard.contactSheet.addToAudience']()}
                       value={DASHBOARD_FIELD_NONE}
                       onValueChange={(audienceId) => {
                         if (audienceId !== DASHBOARD_FIELD_NONE) {
@@ -250,7 +252,7 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
                         }
                       }}
                       options={[
-                        { value: DASHBOARD_FIELD_NONE, label: 'Add to audience', description: '' },
+                        { value: DASHBOARD_FIELD_NONE, label: m['dashboard.contactSheet.addToAudience2'](), description: '' },
                         ...dashboardAudienceOptions(open),
                       ]}
                     />
@@ -259,7 +261,7 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
               </section>
               {choices.length > 0 ? (
                 <section>
-                  <SectionHeading title="Topics" />
+                  <SectionHeading title={m['dashboard.contactSheet.topics']()} />
                   <ul className="grid gap-1.5">
                     {choices.map((topic) => {
                       const on =
@@ -272,7 +274,7 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
                         >
                           <span className="min-w-0 truncate text-support">{topic.name}</span>
                           <Switch
-                            aria-label={`Gets ${topic.name}`}
+                            aria-label={m['dashboard.contactSheet.gets']({ name: topic.name })}
                             checked={on}
                             disabled={change.isPending}
                             onCheckedChange={(next) =>
@@ -294,11 +296,11 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
               ) : null}
               <section>
                 <SectionHeading
-                  title="Properties"
+                  title={m['dashboard.contactSheet.properties']()}
                   action={
                     <Button size="sm" variant="outline" onClick={() => setSetting(true)}>
                       <Plus />
-                      Set property
+                      {m['dashboard.contactSheet.setProperty']()}
                     </Button>
                   }
                 />
@@ -307,8 +309,8 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
                     framed
                     size={EMPTY_SLOT_SIZES.COMPACT}
                     icon={SlidersHorizontal}
-                    title="No properties yet"
-                    description="Set one to use it in a broadcast."
+                    title={m['dashboard.contactSheet.noPropertiesYet']()}
+                    description={m['dashboard.contactSheet.setOneToUse']()}
                   />
                 ) : (
                   <ul className="grid gap-1.5">
@@ -323,7 +325,7 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
                         <Button
                           size="iconCompact"
                           variant="ghost"
-                          aria-label={`Remove ${name}`}
+                          aria-label={m['dashboard.contactSheet.remove']({ name })}
                           disabled={change.isPending}
                           onClick={() => change.mutate({ id: data.id, properties: { [name]: null } })}
                         >
@@ -341,18 +343,18 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
       <DashboardCreateDialog
         open={setting}
         onOpenChange={setSetting}
-        title="Set property"
-        description="A value this contact holds."
-        fields={DASHBOARD_PROPERTY_SET_FIELDS}
-        submitLabel="Set property"
+        title={m['dashboard.contactSheet.setProperty2']()}
+        description={m['dashboard.contactSheet.aValueThisContact']()}
+        fields={propertySetFields}
+        submitLabel={m['dashboard.contactSheet.setProperty3']()}
         onCreate={(values) => {
           if (!data) return undefined
           const key = values.key ?? ''
           const known = definitions.data?.data.find((definition) => definition.key === key)
           const value = propertyValueOf(known?.type, values.value ?? '')
           if (value === undefined && known) {
-            toast.error('Property not set', { description: DASHBOARD_PROPERTY_HINTS[known.type] })
-            return Promise.reject(new Error(DASHBOARD_PROPERTY_HINTS[known.type]))
+            toast.error(m['dashboard.contactSheet.propertyNotSet'](), { description: DASHBOARD_PROPERTY_HINTS[known.type]?.() })
+            return Promise.reject(new Error(DASHBOARD_PROPERTY_HINTS[known.type]?.()))
           }
           return change.mutateAsync({ id: data.id, properties: { [key]: value ?? '' } })
         }}
@@ -360,9 +362,9 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
       <DashboardRemoveDialog
         open={removing}
         onOpenChange={setRemoving}
-        title={`Delete ${data?.email ?? 'this contact'}?`}
-        description="They leave the workspace and every audience for good."
-        actionLabel="Delete contact"
+        title={m['dashboard.contactSheet.delete2']({ value: data?.email ?? m['dashboard.contactSheet.thisContact']() })}
+        description={m['dashboard.contactSheet.theyLeaveTheWorkspace']()}
+        actionLabel={m['dashboard.contactSheet.deleteContact']()}
         busy={remove.isPending}
         onConfirm={() => {
           if (data) remove.mutate({ id: data.id })

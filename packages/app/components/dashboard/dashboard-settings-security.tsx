@@ -27,6 +27,7 @@ import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { Info, ShieldCheck, Warning } from '@phosphor-icons/react'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { m } from '@repo/messages/paraglide/messages'
 import { Badge } from '@repo/ui/components/badge'
 import { Button } from '@repo/ui/components/button'
 import { DataTable } from '@repo/ui/components/data-table'
@@ -46,9 +47,10 @@ import { SettingsSection } from '@repo/ui/components/settings/settings-section'
 import { EASED_UNDERLINE_CLASS } from '@repo/ui/constants/ui'
 import { toast } from '@repo/ui/lib/toast'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 export function DashboardSettingsSecurity() {
+  const securityMemberColumns = useMemo(() => DASHBOARD_SECURITY_MEMBER_COLUMNS(), [])
   const api = useDashboard()
   const queryClient = useQueryClient()
   const viewer = useDashboardWorkspace().data?.viewer.email ?? ''
@@ -62,15 +64,15 @@ export function DashboardSettingsSecurity() {
         queryClient.setQueryData(api.workspace.inspect.queryKey({}), next)
         setConfirming(false)
         toast.success(
-          next.requireTwoFactor ? DASHBOARD_SECURITY_ON_TITLE : DASHBOARD_SECURITY_OFF_TITLE,
+          next.requireTwoFactor ? DASHBOARD_SECURITY_ON_TITLE() : DASHBOARD_SECURITY_OFF_TITLE(),
           {
             description: next.requireTwoFactor
-              ? DASHBOARD_SECURITY_ON_DESCRIPTION
-              : DASHBOARD_SECURITY_OFF_DESCRIPTION,
+              ? DASHBOARD_SECURITY_ON_DESCRIPTION()
+              : DASHBOARD_SECURITY_OFF_DESCRIPTION(),
           },
         )
       },
-      onError: dashboardFailed(DASHBOARD_SECURITY_FAILED),
+      onError: dashboardFailed(DASHBOARD_SECURITY_FAILED()),
     }),
   )
   const held = security.data
@@ -83,12 +85,12 @@ export function DashboardSettingsSecurity() {
   }))
   const protectedCount = members.filter((member) => member.twoFactor).length
   const note = !held ? null : !owner ? (
-    <Notice icon={Info}>{DASHBOARD_SECURITY_OWNER_ONLY}</Notice>
+    <Notice icon={Info}>{DASHBOARD_SECURITY_OWNER_ONLY()}</Notice>
   ) : unready ? (
     <Notice tone="warn" icon={Warning}>
-      {DASHBOARD_SECURITY_OWNER_FIRST}
+      {DASHBOARD_SECURITY_OWNER_FIRST()}
       <PageLink to={dashboardPath(DASHBOARD_SCREENS.PROFILE)} className={EASED_UNDERLINE_CLASS}>
-        {DASHBOARD_SECURITY_PROFILE_LINK}
+        {DASHBOARD_SECURITY_PROFILE_LINK()}
       </PageLink>
     </Notice>
   ) : null
@@ -96,18 +98,18 @@ export function DashboardSettingsSecurity() {
   return (
     <div className="flex flex-col gap-8">
       <SettingsSection
-        title={DASHBOARD_TWO_FACTOR_TITLE}
-        description={DASHBOARD_TWO_FACTOR_DESCRIPTION}
+        title={DASHBOARD_TWO_FACTOR_TITLE()}
+        description={DASHBOARD_TWO_FACTOR_DESCRIPTION()}
         className="mb-0"
       >
         <SettingsRow
-          label={DASHBOARD_SECURITY_RULE_LABEL}
+          label={DASHBOARD_SECURITY_RULE_LABEL()}
           icon={ShieldCheck}
-          hint={DASHBOARD_SECURITY_RULE_HINT}
+          hint={DASHBOARD_SECURITY_RULE_HINT()}
           badge={
             held ? (
               <Badge variant={required ? 'outlineGood' : 'outlineMuted'}>
-                {required ? DASHBOARD_SECURITY_REQUIRED : DASHBOARD_SECURITY_OPTIONAL}
+                {required ? DASHBOARD_SECURITY_REQUIRED() : DASHBOARD_SECURITY_OPTIONAL()}
               </Badge>
             ) : undefined
           }
@@ -122,7 +124,7 @@ export function DashboardSettingsSecurity() {
                 required ? edit.mutate({ requireTwoFactor: false }) : setConfirming(true)
               }
             >
-              {required ? DASHBOARD_SECURITY_RELAX_ACTION : DASHBOARD_SECURITY_CONFIRM_ACTION}
+              {required ? DASHBOARD_SECURITY_RELAX_ACTION() : DASHBOARD_SECURITY_CONFIRM_ACTION()}
             </Button>
           }
         >
@@ -132,28 +134,28 @@ export function DashboardSettingsSecurity() {
       {held?.members || security.isPending || security.isError ? (
         <div>
           <SectionHeading
-            title={DASHBOARD_SECURITY_MEMBERS_TITLE}
+            title={DASHBOARD_SECURITY_MEMBERS_TITLE()}
             description={
               held?.members ? dashboardSecurityCount(protectedCount, members.length) : undefined
             }
           />
           <DataTable
             items={held ? members : undefined}
-            columns={DASHBOARD_SECURITY_MEMBER_COLUMNS}
+            columns={securityMemberColumns}
             itemKey={(row) => row.id}
             isLoading={security.isPending}
             isError={security.isError}
             onRetry={() => void security.refetch()}
             empty={{
-              title: 'Nobody here yet',
-              description: 'Members show up here.',
+              title: m['dashboard.settingsSecurity.nobodyHereYet'](),
+              description: m['dashboard.settingsSecurity.membersShowUpHere'](),
             }}
           />
         </div>
       ) : null}
       <Dialog open={confirming} onOpenChange={setConfirming}>
         <DialogContent
-          frameTitle={DASHBOARD_TWO_FACTOR_TITLE}
+          frameTitle={DASHBOARD_TWO_FACTOR_TITLE()}
           onFormSubmit={() => {
             if (!edit.isPending) edit.mutate({ requireTwoFactor: true })
           }}
@@ -161,17 +163,17 @@ export function DashboardSettingsSecurity() {
             <>
               <DialogClose asChild>
                 <Button type="button" variant="ghost">
-                  Cancel
+                  {m['common.actions.cancel']()}
                 </Button>
               </DialogClose>
               <Button type="submit" defaultAction isLoading={edit.isPending}>
-                {DASHBOARD_SECURITY_CONFIRM_ACTION}
+                {DASHBOARD_SECURITY_CONFIRM_ACTION()}
               </Button>
             </>
           }
         >
           <DialogHeader>
-            <DialogTitle>{DASHBOARD_SECURITY_CONFIRM_TITLE}</DialogTitle>
+            <DialogTitle>{DASHBOARD_SECURITY_CONFIRM_TITLE()}</DialogTitle>
             <DialogDescription>
               {dashboardSecurityConfirmDescription(members.length - protectedCount)}
             </DialogDescription>

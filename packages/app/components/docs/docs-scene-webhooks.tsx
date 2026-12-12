@@ -31,8 +31,12 @@ import { SITE_WEBHOOKS_ENDPOINT } from '@/constants/site-webhooks'
 import type { DocsSceneWebhooksProps } from '@/types/types/docs'
 import { Button } from '@repo/ui/components/button'
 import { DataTable } from '@repo/ui/components/data-table'
+import { useMemo } from 'react'
 
 export function DocsSceneWebhooks({ scene, mark, step }: DocsSceneWebhooksProps) {
+  const docsSceneDeliveryColumns = useMemo(() => DOCS_SCENE_DELIVERY_COLUMNS(), [])
+  const deliveryEmpty = useMemo(() => DASHBOARD_DELIVERY_EMPTY(), [])
+  const webhookFields = useMemo(() => DASHBOARD_WEBHOOK_FIELDS(), [])
   const page = (
     <DocsSceneWebhooksPage
       added={scene === DOCS_SCENES.WEBHOOK_DELIVERIES}
@@ -47,12 +51,12 @@ export function DocsSceneWebhooks({ scene, mark, step }: DocsSceneWebhooksProps)
     return (
       <DocsSceneWindow scene={scene}>
         <DocsSceneSecret
-          frameTitle={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.WEBHOOKS]}
-          title={DASHBOARD_WEBHOOK_SECRET_TITLE}
-          description={DASHBOARD_WEBHOOK_SECRET_DESCRIPTION}
-          name={DASHBOARD_WEBHOOK_SECRET_TITLE}
+          frameTitle={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.WEBHOOKS]?.()}
+          title={DASHBOARD_WEBHOOK_SECRET_TITLE()}
+          description={DASHBOARD_WEBHOOK_SECRET_DESCRIPTION()}
+          name={DASHBOARD_WEBHOOK_SECRET_TITLE()}
           value={DOCS_SCENE_WEBHOOK_SECRET}
-          notice={DASHBOARD_WEBHOOK_SECRET_NOTICE}
+          notice={DASHBOARD_WEBHOOK_SECRET_NOTICE()}
           page={page}
           mark={mark}
           step={step}
@@ -65,14 +69,14 @@ export function DocsSceneWebhooks({ scene, mark, step }: DocsSceneWebhooksProps)
     return (
       <DocsSceneWindow scene={scene}>
         <DocsSceneDialog
-          frameTitle={DASHBOARD_WEBHOOK_DELIVERIES_TITLE}
-          title={DASHBOARD_WEBHOOK_DELIVERIES_TITLE}
+          frameTitle={DASHBOARD_WEBHOOK_DELIVERIES_TITLE()}
+          title={DASHBOARD_WEBHOOK_DELIVERIES_TITLE()}
           description={SITE_WEBHOOKS_ENDPOINT}
           page={page}
           wide
           actions={
             <Button type="button" variant="ghost">
-              {DASHBOARD_WEBHOOK_DELIVERIES_CLOSE}
+              {DASHBOARD_WEBHOOK_DELIVERIES_CLOSE()}
             </Button>
           }
         >
@@ -84,9 +88,9 @@ export function DocsSceneWebhooks({ scene, mark, step }: DocsSceneWebhooksProps)
           >
             <DataTable
               items={DOCS_SCENE_DELIVERIES()}
-              columns={DOCS_SCENE_DELIVERY_COLUMNS}
+              columns={docsSceneDeliveryColumns}
               itemKey={(row) => row.id}
-              empty={DASHBOARD_DELIVERY_EMPTY}
+              empty={deliveryEmpty}
             />
           </DocsWalkthroughMark>
         </DocsSceneDialog>
@@ -97,10 +101,10 @@ export function DocsSceneWebhooks({ scene, mark, step }: DocsSceneWebhooksProps)
   return (
     <DocsSceneCreate
       scene={scene}
-      title={DASHBOARD_WEBHOOK_ADD_TITLE}
-      description={DASHBOARD_WEBHOOK_ADD_DESCRIPTION}
-      submitLabel={DASHBOARD_WEBHOOK_ADD_TITLE}
-      fields={DASHBOARD_WEBHOOK_FIELDS}
+      title={DASHBOARD_WEBHOOK_ADD_TITLE()}
+      description={DASHBOARD_WEBHOOK_ADD_DESCRIPTION()}
+      submitLabel={DASHBOARD_WEBHOOK_ADD_TITLE()}
+      fields={webhookFields}
       values={DOCS_SCENE_WEBHOOK_VALUES}
       page={page}
       mark={mark}

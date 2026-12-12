@@ -22,6 +22,11 @@ import {
   DASHBOARD_DOMAIN_TRACKING_TITLE,
 } from '@/constants/dashboard-domain-copy'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
+import { DashboardDomainDns } from '@/components/dashboard/dashboard-domain-dns'
+import { DashboardDomainPublish } from '@/components/dashboard/dashboard-domain-publish'
+import { DashboardDomainPublished } from '@/components/dashboard/dashboard-domain-published'
+import type { DashboardApiDomainPublish } from '@/types/types/dashboard-dns'
+import { m } from '@repo/messages/paraglide/messages'
 import { SettingsSection } from '@repo/ui/components/settings/settings-section'
 import { DASHBOARD_DOMAIN_STATUSES } from '@repo/api/constants/dashboard-sets'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -42,9 +47,10 @@ import { Button } from '@repo/ui/components/button'
 import { Badge } from '@repo/ui/components/badge'
 import { domainPace } from '@/lib/dashboard-live'
 import { toast } from '@repo/ui/lib/toast'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 export function DashboardDomain() {
+  const recordColumns = useMemo(() => DASHBOARD_RECORD_COLUMNS(), [])
   const { id = '' } = useParams()
   const api = useDashboard()
   const queryClient = useQueryClient()
@@ -63,40 +69,46 @@ export function DashboardDomain() {
       onSuccess: (checked) => {
         void refresh()
         const verified = checked.status === DASHBOARD_DOMAIN_STATUSES.VERIFIED
-        toast.success(verified ? 'Domain verified' : 'Still pending', {
-          description: verified
-            ? `${checked.name} can send now.`
-            : 'Some records have not been found yet.',
-        })
+        toast.success(
+          verified ? m['dashboard.domain.domainVerified']() : m['dashboard.domain.stillPending'](),
+          {
+            description: verified
+              ? m['dashboard.domain.canSendNow']({ name: checked.name })
+              : m['dashboard.domain.someRecordsHaveNot'](),
+          },
+        )
       },
-      onError: dashboardFailed('Not checked'),
+      onError: dashboardFailed(m['dashboard.domain.notChecked']()),
     }),
   )
   const update = useMutation(
     api.domains.update.mutationOptions({
       onSuccess: () => void refresh(),
-      onError: dashboardFailed('Not saved'),
+      onError: dashboardFailed(m['dashboard.domain.notSaved']()),
     }),
   )
 
   const [removing, setRemoving] = useState(false)
+  const [published, setPublished] = useState<DashboardApiDomainPublish | null>(null)
   const remove = useMutation(
     api.domains.remove.mutationOptions({
       onSuccess: () => {
         void refresh()
         void queryClient.invalidateQueries(api.workspace.pathFilter())
-        toast.success('Domain deleted', { description: 'Nothing can be sent from it any more.' })
+        toast.success(m['dashboard.domain.domainDeleted'](), {
+          description: m['dashboard.domain.nothingCanBeSent'](),
+        })
         void navigate(dashboardPath(DASHBOARD_SCREENS.DOMAINS), { viewTransition: true })
       },
-      onError: dashboardFailed('Domain not deleted'),
+      onError: dashboardFailed(m['dashboard.domain.domainNotDeleted']()),
     }),
   )
 
   if (domain.isError) {
     return (
       <DashboardMissing
-        eyebrow={DASHBOARD_DOMAIN_EYEBROW}
-        description="This domain could not be loaded."
+        eyebrow={DASHBOARD_DOMAIN_EYEBROW()}
+        description={m['dashboard.domain.thisDomainCouldNot']()}
         backHref={dashboardPath(DASHBOARD_SCREENS.DOMAINS)}
         onRetry={() => void domain.refetch()}
       />
@@ -104,16 +116,16 @@ export function DashboardDomain() {
   }
 
   const data = domain.data
-  const look = data ? DASHBOARD_DOMAIN_LOOKS[data.status] : null
+  const look = data ? DASHBOARD_DOMAIN_LOOKS()[data.status] : null
   const settled = data?.status === DASHBOARD_DOMAIN_STATUSES.VERIFIED
 
   return (
     <ShellPage
-      eyebrow={DASHBOARD_DOMAIN_EYEBROW}
-      description={DASHBOARD_DOMAIN_DESCRIPTION}
+      eyebrow={DASHBOARD_DOMAIN_EYEBROW()}
+      description={DASHBOARD_DOMAIN_DESCRIPTION()}
       title={
         <span className={DASHBOARD_DOMAIN_TITLE_CLASS}>
-          {data?.name ?? DASHBOARD_LOADING_TITLE}
+          {data?.name ?? DASHBOARD_LOADING_TITLE()}
           {look ? <Badge variant={look.badge}>{look.label}</Badge> : null}
         </span>
       }
@@ -126,7 +138,7 @@ export function DashboardDomain() {
           onClick={() => verify.mutate({ id })}
         >
           <ArrowsClockwise />
-          {DASHBOARD_DOMAIN_CHECK_AGAIN}
+          {DASHBOARD_DOMAIN_CHECK_AGAIN()}
         </Button>
       }
     >
@@ -134,67 +146,70 @@ export function DashboardDomain() {
         {data && !settled ? (
           <Notice tone="warn" icon={Info}>
             {data.records.length === 0
-              ? DASHBOARD_DOMAIN_NO_RECORDS
-              : DASHBOARD_DOMAIN_RECORDS_MISSING}
+              ? DASHBOARD_DOMAIN_NO_RECORDS()
+              : DASHBOARD_DOMAIN_RECORDS_MISSING()}
           </Notice>
         ) : null}
+        {data && !settled ? <DashboardDomainDns domainId={id} /> : null}
         <div data-demo="dns-records">
           <SectionHeading
-            title={DASHBOARD_DOMAIN_RECORDS_TITLE}
-            description={DASHBOARD_DOMAIN_RECORDS_DESCRIPTION}
+            title={DASHBOARD_DOMAIN_RECORDS_TITLE()}
+            description={DASHBOARD_DOMAIN_RECORDS_DESCRIPTION()}
+            action={<DashboardDomainPublish domainId={id} onPublished={setPublished} />}
           />
           <DataTable
             items={data?.records.map(recordRowOf)}
-            columns={DASHBOARD_RECORD_COLUMNS}
+            columns={recordColumns}
             itemKey={(row) => row.id}
             isLoading={domain.isPending}
-            empty={{ title: DASHBOARD_DOMAIN_RECORDS_EMPTY }}
+            empty={{ title: DASHBOARD_DOMAIN_RECORDS_EMPTY() }}
           />
         </div>
+        {published ? <DashboardDomainPublished answer={published} /> : null}
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
           <SettingsSection
-            title={DASHBOARD_DOMAIN_TRACKING_TITLE}
-            description={DASHBOARD_DOMAIN_TRACKING_DESCRIPTION}
+            title={DASHBOARD_DOMAIN_TRACKING_TITLE()}
+            description={DASHBOARD_DOMAIN_TRACKING_DESCRIPTION()}
             className="mb-0"
           >
             <SettingsRow
-              label={DASHBOARD_DOMAIN_OPEN_TRACKING}
-              hint={DASHBOARD_DOMAIN_OPEN_TRACKING_HINT}
+              label={DASHBOARD_DOMAIN_OPEN_TRACKING()}
+              hint={DASHBOARD_DOMAIN_OPEN_TRACKING_HINT()}
               action={
                 <Switch
                   data-demo="open-tracking"
                   checked={data?.openTracking ?? false}
                   disabled={!data || update.isPending}
                   onCheckedChange={(openTracking) => update.mutate({ id, openTracking })}
-                  aria-label={DASHBOARD_DOMAIN_OPEN_TRACKING}
+                  aria-label={DASHBOARD_DOMAIN_OPEN_TRACKING()}
                 />
               }
             />
             <SettingsRow
-              label={DASHBOARD_DOMAIN_CLICK_TRACKING}
-              hint={DASHBOARD_DOMAIN_CLICK_TRACKING_HINT}
+              label={DASHBOARD_DOMAIN_CLICK_TRACKING()}
+              hint={DASHBOARD_DOMAIN_CLICK_TRACKING_HINT()}
               action={
                 <Switch
                   data-demo="click-tracking"
                   checked={data?.clickTracking ?? false}
                   disabled={!data || update.isPending}
                   onCheckedChange={(clickTracking) => update.mutate({ id, clickTracking })}
-                  aria-label={DASHBOARD_DOMAIN_CLICK_TRACKING}
+                  aria-label={DASHBOARD_DOMAIN_CLICK_TRACKING()}
                 />
               }
             />
           </SettingsSection>
           <div>
-            <SectionHeading title="History" />
+            <SectionHeading title={m['dashboard.domain.history']()} />
             <div className="bg-card rounded-surface border p-5">
               <Timeline items={(data?.events ?? []).map(domainEventOf).reverse()} />
             </div>
           </div>
         </div>
-        <SettingsSection title="Danger zone" className="mb-0">
+        <SettingsSection title={m['dashboard.domain.dangerZone']()} className="mb-0">
           <SettingsRow
-            label="Delete this domain"
-            hint="Sending from it stops at once. Its emails stay in the list."
+            label={m['dashboard.domain.deleteThisDomain']()}
+            hint={m['dashboard.domain.sendingFromItStops']()}
             action={
               <Button
                 type="button"
@@ -205,7 +220,7 @@ export function DashboardDomain() {
                 onClick={() => setRemoving(true)}
               >
                 <Trash />
-                Delete domain
+                {m['dashboard.domain.deleteDomain']()}
               </Button>
             }
           />
@@ -214,9 +229,11 @@ export function DashboardDomain() {
       <DashboardRemoveDialog
         open={removing}
         onOpenChange={setRemoving}
-        title={`Delete ${data?.name ?? 'this domain'}?`}
-        description="Sending from it stops at once."
-        actionLabel="Delete domain"
+        title={m['dashboard.domain.delete']({
+          value: data?.name ?? m['dashboard.domain.thisDomain'](),
+        })}
+        description={m['dashboard.domain.sendingFromItStops2']()}
+        actionLabel={m['dashboard.domain.deleteDomain2']()}
         busy={remove.isPending}
         onConfirm={() => remove.mutate({ id })}
       />

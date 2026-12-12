@@ -33,8 +33,8 @@ export function DashboardBroadcast() {
   if (broadcast.isError && !data) {
     return (
       <DashboardMissing
-        eyebrow={DASHBOARD_BROADCAST_REPORT_EYEBROW}
-        description={DASHBOARD_BROADCAST_MISSING}
+        eyebrow={DASHBOARD_BROADCAST_REPORT_EYEBROW()}
+        description={DASHBOARD_BROADCAST_MISSING()}
         backHref={dashboardPath(DASHBOARD_SCREENS.BROADCASTS)}
         onRetry={() => void broadcast.refetch()}
       />
@@ -44,9 +44,9 @@ export function DashboardBroadcast() {
   if (!data) {
     return (
       <ShellPage
-        eyebrow={DASHBOARD_BROADCAST_REPORT_EYEBROW}
-        description={DASHBOARD_BROADCAST_REPORT_DESCRIPTION}
-        title={DASHBOARD_LOADING_TITLE}
+        eyebrow={DASHBOARD_BROADCAST_REPORT_EYEBROW()}
+        description={DASHBOARD_BROADCAST_REPORT_DESCRIPTION()}
+        title={DASHBOARD_LOADING_TITLE()}
       >
         {null}
       </ShellPage>

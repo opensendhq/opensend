@@ -54,6 +54,7 @@ import {
   DASHBOARD_MEMBER_ROLES,
 } from '@repo/api/constants/dashboard-sets'
 import { errorCode, errorData } from '@repo/client/lib/query-errors'
+import { m } from '@repo/messages/paraglide/messages'
 import { Breadcrumbs } from '@repo/ui/components/breadcrumbs'
 import { CommandMenu } from '@repo/ui/components/command-menu'
 import { Dialog, DialogContent } from '@repo/ui/components/dialog'
@@ -77,11 +78,14 @@ import { overlayIsOpen } from '@repo/ui/lib/action-button'
 import { ShellActionsContext } from '@repo/ui/lib/shell-actions-context'
 import { ShellCrumbsContext } from '@repo/ui/lib/shell-crumbs-context'
 import type { DashboardPanel } from '@/types/types/dashboard'
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useHotkeys } from 'react-hotkeys-hook'
 import { Outlet, matchPath, useLocation, useNavigate } from 'react-router'
 
 export function DashboardFrame() {
+  const designSystemCommandHints = useMemo(() => DESIGN_SYSTEM_COMMAND_HINTS(), [])
+  const shortcuts = useMemo(() => DASHBOARD_SHORTCUTS(), [])
+  const askSuggestions = useMemo(() => DASHBOARD_ASK_SUGGESTIONS(), [])
   useDesignSystemScope(DESIGN_SYSTEM_SURFACES.APP)
   const { switchTo } = useThemeTransition()
   const animations = useStoredAnimations()
@@ -201,24 +205,24 @@ export function DashboardFrame() {
       <div className={DESIGN_SYSTEM_SHELL_CLASS}>
         <AppShell
           framed
-          skipLabel="Skip to content"
-          mobileLabel="Workspace"
+          skipLabel={m['dashboard.frame.skipToContent']()}
+          mobileLabel={m['dashboard.frame.workspace']()}
           sidebar={<DashboardSidebar activeId={entry.nav} onSearch={() => setSearching(true)} />}
           panel={
             reading && documented ? (
               <Suspense fallback={<DashboardPanelLoading />}>
                 <DASHBOARD_API_PANEL
                   screen={documented}
-                  subject={documented === entry.id ? entry.title : place?.title}
+                  subject={documented === entry.id ? entry.title() : place?.title()}
                   onClose={() => setPanel(null)}
                 />
               </Suspense>
             ) : (
               <DashboardAsk
                 session={session}
-                context={place?.title}
-                page={dashboardAskPage(place?.title, pathname)}
-                suggestions={DASHBOARD_ASK_SUGGESTIONS}
+                context={place?.title()}
+                page={dashboardAskPage(place?.title(), pathname)}
+                suggestions={askSuggestions}
                 attachable
                 onClose={closeAsk}
               />
@@ -228,7 +232,7 @@ export function DashboardFrame() {
           onPanelOpenChange={(open) => {
             if (!open) setPanel(null)
           }}
-          panelLabel={reading ? 'Docs' : 'Ask anything'}
+          panelLabel={reading ? m['dashboard.frame.docs']() : m['dashboard.frame.askAnything']()}
           panelWide={reading}
           footer={
             <DashboardStatusBar
@@ -238,7 +242,7 @@ export function DashboardFrame() {
             />
           }
         >
-          <ShellMobileBar menuLabel="Open the navigation">
+          <ShellMobileBar menuLabel={m['dashboard.frame.openTheNavigation']()}>
             <ProductLogo className="h-5" />
           </ShellMobileBar>
           <ShellMain ref={main}>
@@ -247,7 +251,7 @@ export function DashboardFrame() {
                 <ShellCrumbsContext
                   value={
                     crumbs.length > 0 ? (
-                      <Breadcrumbs ancestors aria-label="Breadcrumb" items={crumbs} />
+                      <Breadcrumbs ancestors aria-label={m['dashboard.frame.breadcrumb']()} items={crumbs} />
                     ) : null
                   }
                 >
@@ -272,18 +276,18 @@ export function DashboardFrame() {
           onSelect={(item) => {
             if (item.href) void navigate(item.href, { viewTransition: true })
           }}
-          title="Search and commands"
-          placeholder="Search or run a command"
-          emptyLabel="Nothing matches that search"
-          hints={DESIGN_SYSTEM_COMMAND_HINTS}
+          title={m['dashboard.frame.searchAndCommands']()}
+          placeholder={m['dashboard.frame.searchOrRunA']()}
+          emptyLabel={m['dashboard.frame.nothingMatchesThatSearch']()}
+          hints={designSystemCommandHints}
         />
         <Dialog open={helping} onOpenChange={setHelping}>
           <DialogContent
-            frameHeading="Keyboard shortcuts"
+            frameHeading={m['dashboard.frame.keyboardShortcuts']()}
             aria-describedby={undefined}
             className="sm:max-w-lg"
           >
-            <ShortcutList sections={DASHBOARD_SHORTCUTS} />
+            <ShortcutList sections={shortcuts} />
           </DialogContent>
         </Dialog>
       </div>

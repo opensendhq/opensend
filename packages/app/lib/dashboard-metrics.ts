@@ -17,6 +17,7 @@ import {
 import type { DashboardMetricsView } from '@/types/interfaces/dashboard-live'
 import type { DashboardApiMetrics } from '@/types/types/dashboard-api'
 import type { DesignSystemMetricsEvent } from '@/types/types/design-system-metrics'
+import { m } from '@repo/messages/paraglide/messages'
 import type { StackRow, TimePoint } from '@repo/ui/types/types/analytics'
 
 const share = (part: number, whole: number): number => (whole > 0 ? part / whole : 0)
@@ -44,8 +45,8 @@ const weekdaysOf = (metrics: DashboardApiMetrics): StackRow[] =>
   DASHBOARD_WEEKDAY_ORDER.map((weekday) => {
     const days = metrics.days.filter((day) => dateOf(day.day).getUTCDay() === weekday)
     return {
-      tick: DASHBOARD_WEEKDAY_TICKS[weekday] ?? '',
-      tooltipLabel: DASHBOARD_WEEKDAY_NAMES[weekday] ?? '',
+      tick: DASHBOARD_WEEKDAY_TICKS()[weekday] ?? '',
+      tooltipLabel: DASHBOARD_WEEKDAY_NAMES()[weekday] ?? '',
       delivered: days.reduce((sum, day) => sum + day.delivered, 0),
       opened: days.reduce((sum, day) => sum + day.opened, 0),
       bounced: days.reduce((sum, day) => sum + day.bounced, 0),
@@ -66,7 +67,10 @@ export const dashboardMetricsViewOf = (
     weekdays.reduce((sum, row) => sum + Number(row[key] ?? 0), 0)
 
   return {
-    hint: days.length > 1 ? `Each of the last ${days.length} days` : DASHBOARD_METRICS_TODAY,
+    hint:
+      days.length > 1
+        ? m['dashboard.metrics.eachOfTheLast']({ count: days.length })
+        : DASHBOARD_METRICS_TODAY(),
     rows: days.map((day) =>
       events.reduce<StackRow>(
         (row, event) => {
@@ -78,7 +82,7 @@ export const dashboardMetricsViewOf = (
     ),
     series: events.map((event, slot) => ({
       id: event.id,
-      label: event.label,
+      label: event.label(),
       total: totals?.[event.id] ?? 0,
       slot,
       color: event.color,
@@ -109,9 +113,19 @@ export const dashboardMetricsViewOf = (
     complaintRate: metrics ? rateSeries(metrics, DESIGN_SYSTEM_METRICS_EVENTS.COMPLAINED) : [],
     weekdays,
     weekdaySeries: [
-      { id: 'delivered', label: 'Delivered', total: totalOf('delivered'), slot: 0 },
-      { id: 'opened', label: 'Opened', total: totalOf('opened'), slot: 1 },
-      { id: 'bounced', label: 'Bounced', total: totalOf('bounced'), slot: 2 },
+      {
+        id: 'delivered',
+        label: m['dashboard.metrics.delivered'](),
+        total: totalOf('delivered'),
+        slot: 0,
+      },
+      { id: 'opened', label: m['dashboard.metrics.opened'](), total: totalOf('opened'), slot: 1 },
+      {
+        id: 'bounced',
+        label: m['dashboard.metrics.bounced'](),
+        total: totalOf('bounced'),
+        slot: 2,
+      },
     ],
     ranked: (metrics?.domains ?? []).map((domain) => ({
       id: domain.domain,

@@ -68,6 +68,13 @@ import {
   domainsVerify,
 } from '#api/lib/dashboard/domains'
 import {
+  domainsConnect,
+  domainsConnections,
+  domainsDisconnect,
+  domainsDns,
+  domainsPublish,
+} from '#api/lib/dashboard/domain-dns'
+import {
   emailsBatch,
   emailsCancel,
   emailsGet,
@@ -135,6 +142,7 @@ import {
   membersRemove,
   membersUpdate,
 } from '#api/lib/dashboard/members'
+import { membersEdit, membersInspect } from '#api/lib/dashboard/member-notices'
 import { metricsGet } from '#api/lib/dashboard/metrics'
 import { metricsInspect } from '#api/lib/dashboard/statistics'
 import { serverGet, serverInspect, serverUpdate } from '#api/lib/dashboard/server'
@@ -236,10 +244,15 @@ const coreMethods: readonly DashboardMethod[] = [
   listedMethod(metricsInspect),
   listedMethod(domainsCreate),
   listedMethod(domainsVerify),
+  listedMethod(domainsConnections),
+  listedMethod(domainsConnect),
+  listedMethod(domainsDisconnect),
   listedMethod(domainsGet),
   listedMethod(domainsList),
   listedMethod(domainsUpdate),
   listedMethod(domainsRemove),
+  listedMethod(domainsDns),
+  listedMethod(domainsPublish),
   listedMethod(apiKeysCreate),
   listedMethod(apiKeysEnroll),
   listedMethod(apiKeysList),
@@ -324,6 +337,8 @@ const everyMethod: readonly DashboardMethod[] = [
   listedMethod(accountEdit),
   listedMethod(accountVerify),
   listedMethod(accountRemove),
+  listedMethod(membersInspect),
+  listedMethod(membersEdit),
   listedMethod(askSend),
   listedMethod(askChats),
   listedMethod(askChat),

@@ -155,7 +155,7 @@ export interface DashboardEditorStepLook {
 
 export interface DashboardEditorPaletteSection {
   id: DashboardEditorPaletteGroup
-  label: string
+  label: () => string
   kinds: DashboardAutomationStepKind[]
 }
 
@@ -271,8 +271,8 @@ export interface DashboardEditorSettingsDraft {
 
 export interface DashboardEditorPauseChoice {
   value: DashboardPauseMode
-  label: string
-  description: string
+  label: () => string
+  description: () => string
 }
 
 export interface DashboardAutomationScreenProps {

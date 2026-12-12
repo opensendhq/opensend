@@ -23,6 +23,8 @@ import {
   DASHBOARD_REFUSALS,
   DASHBOARD_TEMPLATE_STATUSES,
 } from '#api/constants/dashboard-sets'
+import { DASHBOARD_EMAIL_HELD_DETAIL } from '#api/constants/dashboard-email-holds'
+import { holdsFiles } from '#api/lib/dashboard/email-holds'
 import type { emailSendInput } from '#api/lib/dashboard/email-input'
 import { topicalEmail } from '#api/lib/dashboard/email-topic'
 import { refused, refusedBecause } from '#api/lib/dashboard/errors'
@@ -216,8 +218,13 @@ export const draftOf = async (
   const waiting =
     scheduledAt === null ? DASHBOARD_EMAIL_STATUSES.QUEUED : DASHBOARD_EMAIL_STATUSES.SCHEDULED
   const status = topical.unsent === null ? waiting : DASHBOARD_EMAIL_STATUSES.FAILED
-  const accepted =
-    scheduledAt === null ? DASHBOARD_EMAIL_QUEUED_DETAIL : DASHBOARD_EMAIL_SCHEDULED_DETAIL
+  const held =
+    topical.topicId !== null &&
+    scheduledAt !== null &&
+    topical.unsent === null &&
+    holdsFiles(context.ports, files)
+  const later = held ? DASHBOARD_EMAIL_HELD_DETAIL : DASHBOARD_EMAIL_SCHEDULED_DETAIL
+  const accepted = scheduledAt === null ? DASHBOARD_EMAIL_QUEUED_DETAIL : later
   const email: DashboardEmailRow = {
     id: context.ports.id(DASHBOARD_ID_PREFIXES.EMAIL),
     workspaceId: context.actor.workspaceId,
@@ -255,5 +262,11 @@ export const draftOf = async (
       },
     ],
   }
-  return { letter: { email, headers: topical.headers, files }, domain, unsent: topical.unsent }
+  return {
+    letter: { email, headers: topical.headers, files },
+    domain,
+    unsent: topical.unsent,
+    written: { html: content.html, text: content.text },
+    held,
+  }
 }

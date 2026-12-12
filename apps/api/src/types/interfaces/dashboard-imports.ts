@@ -3,7 +3,17 @@ import type {
   DashboardPorts,
   DashboardRow,
   DashboardStore,
+  DashboardTemplateRow,
 } from '#api/types/interfaces/dashboard'
+import type {
+  DashboardAutomationStep,
+  DashboardAutomationTrigger,
+  DashboardCondition,
+} from '#api/types/interfaces/dashboard-automations'
+import type {
+  DashboardConditionMatch,
+  DashboardDurationUnit,
+} from '#api/types/types/dashboard-automations'
 import type { DashboardImportReport } from '#api/types/types/dashboard-imports'
 import type {
   DashboardPropertyType,
@@ -20,6 +30,7 @@ import type {
 export interface DashboardImportNote {
   name: string
   reason: string
+  domainId?: string | null
 }
 
 export interface DashboardImportCount {
@@ -177,6 +188,73 @@ export interface DashboardSourceKey {
   lastUsedAt: string | null
 }
 
+export interface DashboardSourceEvent {
+  id: string
+  name: string
+  schema: Record<string, string>
+}
+
+export interface DashboardSourceStep {
+  key: string
+  type: string
+  config: ResendStepConfigWire
+}
+
+export interface DashboardSourceConnection {
+  from: string
+  to: string
+  type: string
+}
+
+export interface DashboardSourceAutomation {
+  id: string
+  name: string
+  status: string
+  steps: DashboardSourceStep[]
+  connections: DashboardSourceConnection[]
+}
+
+export interface DashboardImportFlowRefs {
+  template: (ref: string) => Promise<DashboardTemplateRow | null>
+  audience: (segmentId: string) => Promise<string | null>
+  topic: (topicId: string) => Promise<string | null>
+}
+
+export interface DashboardImportFlowWork {
+  ids: Map<string, string>
+  waits: string[]
+  problems: string[]
+  notes: string[]
+}
+
+export interface DashboardImportFlow {
+  trigger: DashboardAutomationTrigger
+  steps: DashboardAutomationStep[]
+  notes: string[]
+  problem: string | null
+}
+
+export interface DashboardImportConditions {
+  match: DashboardConditionMatch
+  conditions: DashboardCondition[]
+}
+
+export interface DashboardImportDuration {
+  amount: number
+  unit: DashboardDurationUnit
+}
+
+export interface DashboardImportWaited {
+  event: string
+  field: string
+}
+
+export interface DashboardImportTarget {
+  kind: DashboardCondition['kind']
+  field?: string
+  event?: string
+}
+
 export interface DashboardImportSource {
   id: DashboardImportSourceId
   check: () => Promise<void>
@@ -199,6 +277,9 @@ export interface DashboardImportSource {
   broadcast: (id: string) => Promise<DashboardSourceBroadcast>
   webhooks: () => Promise<DashboardSourceWebhook[]>
   apiKeys: () => Promise<DashboardSourceKey[]>
+  events: (after: string | null) => Promise<DashboardSourcePage<DashboardSourceEvent>>
+  automations: (after: string | null) => Promise<DashboardSourcePage<DashboardSourceRef>>
+  automation: (id: string) => Promise<DashboardSourceAutomation | null>
 }
 
 export interface DashboardImportRun {
@@ -302,4 +383,91 @@ export interface ResendWebhookWire extends ResendIdWire {
 
 export interface ResendApiKeyWire extends ResendNamedWire {
   last_used_at?: string | null
+}
+
+export interface ResendRuleWire {
+  type?: string | null
+  field?: string | null
+  operator?: string | null
+  value?: unknown
+  rules?: ResendRuleWire[] | null
+}
+
+export interface ResendTemplateRefWire {
+  id?: string | null
+  variables?: Record<string, unknown> | null
+}
+
+export interface ResendStepConfigWire extends ResendRuleWire {
+  event_name?: string | null
+  duration?: string | null
+  timeout?: string | null
+  filter_rule?: ResendRuleWire | null
+  template?: ResendTemplateRefWire | null
+  from?: string | null
+  subject?: string | null
+  reply_to?: string[] | string | null
+  topic_id?: string | null
+  segment_id?: string | null
+  first_name?: unknown
+  last_name?: unknown
+  unsubscribed?: unknown
+  properties?: Record<string, unknown> | null
+}
+
+export interface ResendStepWire {
+  key?: string | null
+  type?: string | null
+  config?: ResendStepConfigWire | null
+}
+
+export interface ResendConnectionWire {
+  from?: string | null
+  to?: string | null
+  type?: string | null
+}
+
+export interface ResendAutomationWire extends ResendNamedWire {
+  status?: string | null
+  created_at?: string | null
+  updated_at?: string | null
+  steps?: ResendStepWire[] | null
+  connections?: ResendConnectionWire[] | null
+}
+
+export interface ResendEventWire extends ResendNamedWire {
+  schema?: Record<string, unknown> | null
+  created_at?: string | null
+  updated_at?: string | null
+}
+
+export interface ResendStepTypes {
+  TRIGGER: 'trigger'
+  CONDITION: 'condition'
+  DELAY: 'delay'
+  WAIT_FOR_EVENT: 'wait_for_event'
+  SEND_EMAIL: 'send_email'
+  ADD_TO_SEGMENT: 'add_to_segment'
+  CONTACT_UPDATE: 'contact_update'
+  CONTACT_DELETE: 'contact_delete'
+}
+
+export interface ResendConnectionTypes {
+  DEFAULT: 'default'
+  CONDITION_MET: 'condition_met'
+  CONDITION_NOT_MET: 'condition_not_met'
+  EVENT_RECEIVED: 'event_received'
+  TIMEOUT: 'timeout'
+}
+
+export interface ResendRuleTypes {
+  RULE: 'rule'
+  AND: 'and'
+  OR: 'or'
+}
+
+export interface ResendFieldScopes {
+  EVENT: 'event'
+  CONTACT: 'contact'
+  WAIT_EVENTS: 'wait_events'
 }

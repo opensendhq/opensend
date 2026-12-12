@@ -12,8 +12,8 @@ export interface DashboardWorkspaceSteps {
 }
 
 export interface DashboardWorkspaceStepCopy {
-  title: string
-  description: string
+  title: () => string
+  description: () => string
 }
 
 export interface DashboardWorkspaceDraft {

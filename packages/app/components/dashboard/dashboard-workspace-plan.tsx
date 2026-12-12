@@ -15,6 +15,7 @@ import { SegmentedToggle } from '@repo/ui/components/segmented-toggle'
 import { Spinner } from '@repo/ui/components/spinner'
 import { CHOICE_ROW_CLASS, SEGMENTED_TABS_SIZES } from '@repo/ui/constants/ui'
 import { useQuery } from '@tanstack/react-query'
+import { useMemo } from 'react'
 
 export function DashboardWorkspacePlan({
   planId,
@@ -23,6 +24,7 @@ export function DashboardWorkspacePlan({
   onPlan,
   onInterval,
 }: DashboardWorkspacePlanProps) {
+  const settingsIntervalItems = useMemo(() => DASHBOARD_SETTINGS_INTERVAL_ITEMS(), [])
   const api = useDashboard()
   const plans = useQuery(api.billing.plans.queryOptions({}))
   const paid = (plans.data?.data ?? []).filter((plan) => plan.priceCents > 0)
@@ -33,31 +35,31 @@ export function DashboardWorkspacePlan({
   if (plans.isError) {
     return (
       <Notice tone="bad" icon={Warning}>
-        {DASHBOARD_WORKSPACE_PLAN_FAILED}
+        {DASHBOARD_WORKSPACE_PLAN_FAILED()}
       </Notice>
     )
   }
   if (!plans.data.connected || !paid.some((plan) => plan.sold || plan.soldYearly)) {
-    return <Notice icon={Info}>{DASHBOARD_WORKSPACE_PLAN_UNSOLD}</Notice>
+    return <Notice icon={Info}>{DASHBOARD_WORKSPACE_PLAN_UNSOLD()}</Notice>
   }
 
   return (
     <div className="flex flex-col gap-3" data-demo="workspace-plans">
       {yearly ? (
         <SegmentedToggle
-          items={DASHBOARD_SETTINGS_INTERVAL_ITEMS}
+          items={settingsIntervalItems}
           value={interval}
           onValueChange={onInterval}
           size={SEGMENTED_TABS_SIZES.COMPACT}
-          aria-label={DASHBOARD_SETTINGS_INTERVAL_LABEL}
+          aria-label={DASHBOARD_SETTINGS_INTERVAL_LABEL()}
         />
       ) : null}
       {offers.length === 0 ? (
-        <p className="text-muted-foreground text-sm">{DASHBOARD_SETTINGS_NO_OFFERS}</p>
+        <p className="text-muted-foreground text-sm">{DASHBOARD_SETTINGS_NO_OFFERS()}</p>
       ) : (
         <RadioGroup
           value={planId ?? ''}
-          aria-label={DASHBOARD_WORKSPACE_PLAN_LABEL}
+          aria-label={DASHBOARD_WORKSPACE_PLAN_LABEL()}
           disabled={disabled}
           onValueChange={(value) => {
             const picked = offers.find((plan) => plan.id === value)

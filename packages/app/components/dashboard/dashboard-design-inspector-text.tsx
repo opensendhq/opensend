@@ -43,7 +43,7 @@ export function DashboardDesignInspectorText({
         </label>
         <DashboardDesignVariableMenu
           variables={variables}
-          label={DASHBOARD_DESIGN_VARIABLES}
+          label={DASHBOARD_DESIGN_VARIABLES()}
           onPick={insert}
         />
       </div>
@@ -57,7 +57,7 @@ export function DashboardDesignInspectorText({
         className={DASHBOARD_DESIGN_INSPECTOR_TEXTAREA_CLASS}
       />
       <span className={DASHBOARD_DESIGN_INSPECTOR_NOTE_CLASS}>
-        {hint ?? DASHBOARD_DESIGN_VARIABLES_HINT}
+        {hint ?? DASHBOARD_DESIGN_VARIABLES_HINT()}
       </span>
     </div>
   )

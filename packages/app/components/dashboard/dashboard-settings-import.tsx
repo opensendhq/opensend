@@ -25,6 +25,7 @@ import type {
 import { DashboardImportReport } from '@/components/dashboard/dashboard-import-report'
 import type { DashboardImportResource } from '@repo/api/types/types/dashboard-sets'
 import { DashboardImportPick } from '@/components/dashboard/dashboard-import-pick'
+import { m } from '@repo/messages/paraglide/messages'
 import { SettingsSection } from '@repo/ui/components/settings/settings-section'
 import { DASHBOARD_IMPORT_STATUSES } from '@repo/api/constants/dashboard-sets'
 import { DASHBOARD_FOREIGN_KEY } from '@repo/api/constants/dashboard'
@@ -88,13 +89,13 @@ export function DashboardSettingsImport() {
       setOpened(id)
       void queryClient.invalidateQueries()
       if (entry.status === DASHBOARD_IMPORT_STATUSES.COMPLETED) {
-        toast.success('Import finished', {
-          description: `${dashboardImportTotal(entry.report)}. The report says what to do next.`,
+        toast.success(m['dashboard.settingsImport.importFinished'](), {
+          description: m['dashboard.settingsImport.theReportSaysWhat']({ importTotal: dashboardImportTotal(entry.report) }),
         })
       }
       if (entry.status === DASHBOARD_IMPORT_STATUSES.FAILED) {
-        toast.error('Import failed', {
-          description: entry.error ?? 'What it brought over before that is kept.',
+        toast.error(m['dashboard.settingsImport.importFailed'](), {
+          description: entry.error ?? m['dashboard.settingsImport.whatItBroughtOver'](),
         })
       }
       return
@@ -107,7 +108,7 @@ export function DashboardSettingsImport() {
         setInventory(found)
         setPicked(found.resources.flatMap((entry) => (entry.importable ? [entry.resource] : [])))
       },
-      onError: dashboardFailed('Account not read'),
+      onError: dashboardFailed(m['dashboard.settingsImport.accountNotRead']()),
     }),
   )
   const create = useMutation(
@@ -118,22 +119,22 @@ export function DashboardSettingsImport() {
         setInventory(null)
         setKey('')
         void queryClient.invalidateQueries(api.imports.pathFilter())
-        toast.success('Import started', {
-          description: 'It runs in the background. You can leave this page.',
+        toast.success(m['dashboard.settingsImport.importStarted'](), {
+          description: m['dashboard.settingsImport.itRunsInThe'](),
         })
       },
-      onError: dashboardFailed('Import not started'),
+      onError: dashboardFailed(m['dashboard.settingsImport.importNotStarted']()),
     }),
   )
   const cancel = useMutation(
     api.imports.cancel.mutationOptions({
       onSuccess: () => {
         void queryClient.invalidateQueries(api.imports.pathFilter())
-        toast.success('Import canceled', {
-          description: 'What it already brought over stays.',
+        toast.success(m['dashboard.settingsImport.importCanceled'](), {
+          description: m['dashboard.settingsImport.whatItAlreadyBrought'](),
         })
       },
-      onError: dashboardFailed('Import not canceled'),
+      onError: dashboardFailed(m['dashboard.settingsImport.importNotCanceled']()),
     }),
   )
 
@@ -142,7 +143,7 @@ export function DashboardSettingsImport() {
   const look = () => {
     if (!secret || inspect.isPending) return
     if (!DASHBOARD_FOREIGN_KEY.test(secret)) {
-      setProblem(DASHBOARD_IMPORT_KEY_PROBLEM)
+      setProblem(DASHBOARD_IMPORT_KEY_PROBLEM())
       return
     }
     inspect.mutate({ apiKey: secret })
@@ -159,8 +160,8 @@ export function DashboardSettingsImport() {
     <div className="flex flex-col">
       {current && isActive(current) ? (
         <SettingsSection
-          title="Running now"
-          description="It goes on if you leave."
+          title={m['dashboard.settingsImport.runningNow']()}
+          description={m['dashboard.settingsImport.itGoesOnIf']()}
           action={
             <Button
               type="button"
@@ -168,7 +169,7 @@ export function DashboardSettingsImport() {
               disabled={cancel.isPending}
               onClick={() => cancel.mutate({ id: current.id })}
             >
-              Cancel import
+              {m['dashboard.settingsImport.cancelImport']()}
             </Button>
           }
         >
@@ -178,10 +179,10 @@ export function DashboardSettingsImport() {
 
       {busy ? null : (
         <SettingsSection
-          title={DASHBOARD_IMPORT_TITLE}
-          description={DASHBOARD_IMPORT_DESCRIPTION}
+          title={DASHBOARD_IMPORT_TITLE()}
+          description={DASHBOARD_IMPORT_DESCRIPTION()}
         >
-          <SettingsRow label={DASHBOARD_IMPORT_KEY_LABEL} hint={DASHBOARD_IMPORT_KEY_HINT}>
+          <SettingsRow label={DASHBOARD_IMPORT_KEY_LABEL()} hint={DASHBOARD_IMPORT_KEY_HINT()}>
             <form
               noValidate
               className="flex flex-wrap items-start gap-2"
@@ -198,8 +199,8 @@ export function DashboardSettingsImport() {
                     setInventory(null)
                     setProblem('')
                   }}
-                  placeholder={DASHBOARD_IMPORT_KEY_PLACEHOLDER}
-                  aria-label={DASHBOARD_IMPORT_KEY_LABEL}
+                  placeholder={DASHBOARD_IMPORT_KEY_PLACEHOLDER()}
+                  aria-label={DASHBOARD_IMPORT_KEY_LABEL()}
                   aria-invalid={problem ? true : undefined}
                   aria-describedby={problemId}
                   autoComplete="off"
@@ -213,7 +214,7 @@ export function DashboardSettingsImport() {
                 data-demo="import-look"
                 disabled={!secret || inspect.isPending}
               >
-                {inventory ? DASHBOARD_IMPORT_LOOK_AGAIN : DASHBOARD_IMPORT_LOOK}
+                {inventory ? DASHBOARD_IMPORT_LOOK_AGAIN() : DASHBOARD_IMPORT_LOOK()}
               </Button>
             </form>
           </SettingsRow>
@@ -221,8 +222,8 @@ export function DashboardSettingsImport() {
             <>
               <DashboardImportPick inventory={inventory} picked={picked} onPick={pick} />
               <SettingsRow
-                label={DASHBOARD_IMPORT_READY_LABEL}
-                value={DASHBOARD_IMPORT_READY_VALUE}
+                label={DASHBOARD_IMPORT_READY_LABEL()}
+                value={DASHBOARD_IMPORT_READY_VALUE()}
                 action={
                   <Button
                     type="button"
@@ -230,7 +231,7 @@ export function DashboardSettingsImport() {
                     disabled={picked.length === 0 || create.isPending}
                     onClick={start}
                   >
-                    {DASHBOARD_IMPORT_START}
+                    {DASHBOARD_IMPORT_START()}
                   </Button>
                 }
               />
@@ -241,17 +242,17 @@ export function DashboardSettingsImport() {
 
       {earlier.length > 0 ? (
         <SettingsSection
-          title={DASHBOARD_IMPORT_EARLIER_TITLE}
-          description={DASHBOARD_IMPORT_EARLIER_DESCRIPTION}
+          title={DASHBOARD_IMPORT_EARLIER_TITLE()}
+          description={DASHBOARD_IMPORT_EARLIER_DESCRIPTION()}
         >
           {earlier.map((entry) => (
             <div key={entry.id}>
               <SettingsRow
-                label={`Resend, ${dashboardAgo(entry.createdAt)}`}
+                label={m['dashboard.settingsImport.resend']({ ago: dashboardAgo(entry.createdAt) })}
                 value={entry.error ?? dashboardImportTotal(entry.report)}
                 badge={
                   <Badge variant={DASHBOARD_IMPORT_STATUS_DETAILS[entry.status].variant}>
-                    {DASHBOARD_IMPORT_STATUS_DETAILS[entry.status].label}
+                    {DASHBOARD_IMPORT_STATUS_DETAILS[entry.status].label()}
                   </Badge>
                 }
                 action={
@@ -260,7 +261,7 @@ export function DashboardSettingsImport() {
                     variant="ghost"
                     onClick={() => setOpened(opened === entry.id ? null : entry.id)}
                   >
-                    {opened === entry.id ? 'Hide report' : 'Show report'}
+                    {(opened === entry.id ? m['dashboard.settingsImport.hideReport']() : m['dashboard.settingsImport.showReport']())}
                   </Button>
                 }
               />

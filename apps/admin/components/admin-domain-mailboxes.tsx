@@ -1,15 +1,17 @@
+import { AdminFilterMenu } from '@/components/admin-filter-menu'
 import { AdminPager } from '@/components/admin-pager'
 import { AdminTimeFilter } from '@/components/admin-time-filter'
 import { ADMIN_MAILBOX_COLUMNS } from '@/constants/admin-columns'
 import { ADMIN_QUERY_KEYS, ADMIN_QUERY_SCOPE, ADMIN_TIME_KINDS } from '@/constants/admin-data'
-import { ADMIN_MAILBOX_SPAM_OPTIONS } from '@/constants/admin-filters'
+import {
+  ADMIN_MAILBOX_FILTER_SECTIONS,
+} from '@/constants/admin-filters'
 import { ADMIN_MAILBOX_FILTERS } from '@/constants/admin-lists'
 import { useAdminList } from '@/hooks/use-admin-list'
 import { useAdminTime } from '@/hooks/use-admin-time'
 import { adminMailboxesRead } from '@/lib/admin-api'
 import { adminDataOf } from '@/lib/admin-data'
 import { adminEmpty } from '@/lib/admin-empty'
-import { adminFilterKept, adminFilterShown } from '@/lib/admin-filter'
 import { adminMailboxItem } from '@/lib/admin-rows'
 import type { AdminDomainListProps } from '@/types/interfaces/admin-data'
 import type { AdminQuery } from '@/types/types/admin-data'
@@ -17,7 +19,6 @@ import { MagnifyingGlass, Tray } from '@phosphor-icons/react'
 import { ADMIN_APP_PATHS } from '@repo/api/constants/admin-app-paths'
 import { ADMIN_QUERY } from '@repo/api/constants/admin-contract'
 import { fillPath } from '@repo/api/constants/paths'
-import { DashboardFilterSelect } from '@repo/app/components/dashboard/dashboard-filter-select'
 import { m } from '@repo/messages/paraglide/messages'
 import { DataTable } from '@repo/ui/components/data-table'
 import { SearchField } from '@repo/ui/components/search-field'
@@ -50,12 +51,7 @@ export function AdminDomainMailboxes({ domainId }: AdminDomainListProps) {
           placeholder={m['admin.mailboxes.searchPlaceholder']()}
           className={SEARCH_TOOLBAR_CLASS}
         />
-        <DashboardFilterSelect
-          label={m['admin.mailboxes.spamLabel']()}
-          value={adminFilterShown(rows.filterOf(ADMIN_QUERY.SPAM))}
-          onValueChange={(value) => rows.setFilter(ADMIN_QUERY.SPAM, adminFilterKept(value))}
-          options={ADMIN_MAILBOX_SPAM_OPTIONS()}
-        />
+        <AdminFilterMenu label={m['admin.filters.label']()} list={rows} sections={ADMIN_MAILBOX_FILTER_SECTIONS()} />
         <AdminTimeFilter
           toolbar
           label={m['admin.time.received']()}
@@ -89,7 +85,7 @@ export function AdminDomainMailboxes({ domainId }: AdminDomainListProps) {
       <AdminPager
         list={rows}
         total={mailboxes.data?.total}
-        failed={mailboxes.isError}
+        failed={mailboxes.isError && !mailboxes.data}
         noun={m['admin.mailboxes.noun']()}
       />
     </div>

@@ -16,6 +16,7 @@ import {
   DASHBOARD_LOG_PARAMS,
   dashboardLogsHref,
 } from '@/constants/dashboard-logs'
+import { m } from '@repo/messages/paraglide/messages'
 import { MenuActionItem } from '@repo/ui/components/menu-action-item'
 import { MoreMenu } from '@repo/ui/components/more-menu'
 import { DASHBOARD_EMAIL_OPEN_RUN } from '@/constants/dashboard-automation-text'
@@ -51,9 +52,10 @@ import { Button } from '@repo/ui/components/button'
 import { Badge } from '@repo/ui/components/badge'
 import { emailPace } from '@/lib/dashboard-live'
 import { toast } from '@repo/ui/lib/toast'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 export function DashboardEmail() {
+  const rescheduleFields = useMemo(() => DASHBOARD_RESCHEDULE_FIELDS(), [])
   const { id = '' } = useParams()
   const api = useDashboard()
   const queryClient = useQueryClient()
@@ -78,12 +80,12 @@ export function DashboardEmail() {
         emailQueued(
           sent,
           email.data && email.data.attachments.length > 0
-            ? `A new copy goes to ${sent.to.join(', ')}, without the attachments.`
-            : `A new copy goes to ${sent.to.join(', ')}.`,
+            ? m['dashboard.email.aNewCopyGoes']({ to: sent.to.join(', ') })
+            : m['dashboard.email.aNewCopyGoes2']({ to: sent.to.join(', ') }),
         )
         void navigate(dashboardPath(DASHBOARD_SCREENS.EMAIL, sent.id), { viewTransition: true })
       },
-      onError: dashboardFailed(DASHBOARD_EMAIL_UNSENT_TITLE),
+      onError: dashboardFailed(DASHBOARD_EMAIL_UNSENT_TITLE()),
     }),
   )
   const logged = useQuery(api.logs.list.queryOptions({ resourceId: id, limit: 1 }))
@@ -93,13 +95,13 @@ export function DashboardEmail() {
     api.emails.update.mutationOptions({
       onSuccess: (moved) => {
         void queryClient.invalidateQueries(api.emails.pathFilter())
-        toast.success('Email moved', {
+        toast.success(m['dashboard.email.emailMoved'](), {
           description: moved.scheduledAt
-            ? `It is sent ${dashboardMoment(moved.scheduledAt)}.`
-            : 'It has a new time.',
+            ? m['dashboard.email.itIsSent']({ moment: dashboardMoment(moved.scheduledAt) })
+            : m['dashboard.email.itHasANew'](),
         })
       },
-      onError: dashboardFailed('Email not moved'),
+      onError: dashboardFailed(m['dashboard.email.emailNotMoved']()),
     }),
   )
   const cancel = useMutation(
@@ -108,17 +110,19 @@ export function DashboardEmail() {
         setCancelling(false)
         void queryClient.invalidateQueries(api.emails.pathFilter())
         void queryClient.invalidateQueries(api.workspace.pathFilter())
-        toast.success('Email cancelled', { description: 'It will not be sent.' })
+        toast.success(m['dashboard.email.emailCancelled'](), {
+          description: m['dashboard.email.itWillNotBe'](),
+        })
       },
-      onError: dashboardFailed('Email not cancelled'),
+      onError: dashboardFailed(m['dashboard.email.emailNotCancelled']()),
     }),
   )
 
   if (email.isError) {
     return (
       <DashboardMissing
-        eyebrow={DASHBOARD_EMAIL_EYEBROW}
-        description="This email could not be loaded."
+        eyebrow={DASHBOARD_EMAIL_EYEBROW()}
+        description={m['dashboard.email.thisEmailCouldNot']()}
         backHref={dashboardPath(DASHBOARD_SCREENS.EMAILS)}
         onRetry={() => void email.refetch()}
       />
@@ -126,19 +130,19 @@ export function DashboardEmail() {
   }
 
   const data = email.data
-  const look = data ? DASHBOARD_EMAIL_LOOKS[data.status] : null
+  const look = data ? DASHBOARD_EMAIL_LOOKS()[data.status] : null
 
   return (
     <ShellPage
-      eyebrow={DASHBOARD_EMAIL_EYEBROW}
-      description={DASHBOARD_EMAIL_DESCRIPTION}
+      eyebrow={DASHBOARD_EMAIL_EYEBROW()}
+      description={DASHBOARD_EMAIL_DESCRIPTION()}
       title={
         <span className="flex flex-wrap items-center gap-3">
-          {data?.subject ?? DASHBOARD_LOADING_TITLE}
+          {data?.subject ?? DASHBOARD_LOADING_TITLE()}
           {look ? <Badge variant={look.badge}>{look.label}</Badge> : null}
           {data?.mode === DASHBOARD_MODES.TEST ? (
             <Badge variant="neutral" data-demo="test-email">
-              {DASHBOARD_TEST_EMAIL_LABEL}
+              {DASHBOARD_TEST_EMAIL_LABEL()}
             </Badge>
           ) : null}
         </span>
@@ -149,7 +153,7 @@ export function DashboardEmail() {
             <MoreMenu header iconOnly>
               <MenuActionItem
                 icon={ListMagnifyingGlass}
-                label={DASHBOARD_LOG_EMAIL_LOGS}
+                label={DASHBOARD_LOG_EMAIL_LOGS()}
                 onSelect={() =>
                   void navigate(dashboardLogsHref({ [DASHBOARD_LOG_PARAMS.RESOURCE]: id }), {
                     viewTransition: true,
@@ -165,7 +169,7 @@ export function DashboardEmail() {
                 className="no-underline"
               >
                 <TreeStructure />
-                {DASHBOARD_EMAIL_OPEN_RUN}
+                {DASHBOARD_EMAIL_OPEN_RUN()}
               </Link>
             </Button>
           ) : null}
@@ -179,7 +183,7 @@ export function DashboardEmail() {
                 onClick={() => setMoving(true)}
               >
                 <CalendarBlank />
-                {DASHBOARD_EMAIL_RESCHEDULE}
+                {DASHBOARD_EMAIL_RESCHEDULE()}
               </Button>
               <Button
                 size="sm"
@@ -189,7 +193,7 @@ export function DashboardEmail() {
                 onClick={() => setCancelling(true)}
               >
                 <Prohibit />
-                {DASHBOARD_EMAIL_CANCEL}
+                {DASHBOARD_EMAIL_CANCEL()}
               </Button>
             </>
           ) : null}
@@ -216,7 +220,7 @@ export function DashboardEmail() {
               }}
             >
               <ArrowBendUpRight />
-              Send again
+              {m['dashboard.email.sendAgain']()}
             </Button>
           )}
         </>
@@ -240,10 +244,10 @@ export function DashboardEmail() {
       <DashboardCreateDialog
         open={moving}
         onOpenChange={setMoving}
-        title="Reschedule email"
-        description="Pick the new time to send it."
-        fields={DASHBOARD_RESCHEDULE_FIELDS}
-        submitLabel={DASHBOARD_EMAIL_RESCHEDULE}
+        title={m['dashboard.email.rescheduleEmail']()}
+        description={m['dashboard.email.pickTheNewTime']()}
+        fields={rescheduleFields}
+        submitLabel={DASHBOARD_EMAIL_RESCHEDULE()}
         onCreate={(values) =>
           move.mutateAsync({ id, scheduledAt: dashboardMomentOf(values.scheduledAt) ?? '' })
         }
@@ -251,10 +255,10 @@ export function DashboardEmail() {
       <DashboardRemoveDialog
         open={cancelling}
         onOpenChange={setCancelling}
-        title="Cancel this email?"
-        description="It is taken off the schedule and never sent."
-        actionLabel={DASHBOARD_EMAIL_CANCEL}
-        cancelLabel="Keep it"
+        title={m['dashboard.email.cancelThisEmail']()}
+        description={m['dashboard.email.itIsTakenOff']()}
+        actionLabel={DASHBOARD_EMAIL_CANCEL()}
+        cancelLabel={m['dashboard.email.keepIt']()}
         busy={cancel.isPending}
         onConfirm={() => cancel.mutate({ id })}
       />

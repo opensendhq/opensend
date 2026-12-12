@@ -135,6 +135,36 @@ const refusal = (detail: string): DashboardTransportResult => ({
   providerId: null,
 })
 
+const runOf = (letter: DashboardOutgoing, now: number): DashboardSandboxRunRow => ({
+  id: letter.email.id,
+  workspaceId: letter.email.workspaceId,
+  createdAt: now,
+  updatedAt: now,
+  dueAt: letter.email.scheduledAt ?? now + DASHBOARD_SANDBOX_GRACE_MS,
+})
+
+const stagedOf = (letter: DashboardOutgoing): DashboardSandboxStaged => ({
+  letter: { ...letter, email: { ...letter.email, mode: DASHBOARD_MODES.TEST } },
+  result: {
+    accepted: true,
+    detail: '',
+    providerId: null,
+    status: DASHBOARD_EMAIL_STATUSES.QUEUED,
+  },
+})
+
+export const sandboxDrawn = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  workspaceId: string,
+  count: number,
+): Promise<void> => {
+  await store.adjust(DASHBOARD_COLLECTIONS.WORKSPACES, workspaceId, workspaceId, {
+    at: ports.now(),
+    add: { [`${DASHBOARD_USAGE_FIELD}.${DASHBOARD_SANDBOX_USAGE}`]: count },
+  })
+}
+
 const testLetter = (letter: DashboardOutgoing): boolean | null => {
   if (letter.email.mode === DASHBOARD_MODES.TEST) return true
   const outcomes = everyoneOf(letter.email).map(sandboxOutcomeOf)
@@ -171,6 +201,11 @@ export const sandboxStaged = async (
       continue
     }
     const { workspaceId } = letter.email
+    if (letter.drawn) {
+      runs.push(runOf(letter, now))
+      staged.push(stagedOf(letter))
+      continue
+    }
     if (!rooms.has(workspaceId)) {
       const workspace = await workspaceNow(store, now, workspaceId)
       rooms.set(workspaceId, workspace ? sandboxRoomOf(workspace) : Number.POSITIVE_INFINITY)
@@ -186,22 +221,8 @@ export const sandboxStaged = async (
     }
     rooms.set(workspaceId, room - count)
     used.set(workspaceId, (used.get(workspaceId) ?? 0) + count)
-    runs.push({
-      id: letter.email.id,
-      workspaceId,
-      createdAt: now,
-      updatedAt: now,
-      dueAt: letter.email.scheduledAt ?? now + DASHBOARD_SANDBOX_GRACE_MS,
-    })
-    staged.push({
-      letter: { ...letter, email: { ...letter.email, mode: DASHBOARD_MODES.TEST } },
-      result: {
-        accepted: true,
-        detail: '',
-        providerId: null,
-        status: DASHBOARD_EMAIL_STATUSES.QUEUED,
-      },
-    })
+    runs.push(runOf(letter, now))
+    staged.push(stagedOf(letter))
   }
   if (runs.length > 0) await store.putMany(DASHBOARD_COLLECTIONS.SANDBOX_RUNS, runs)
   for (const [workspaceId, total] of used) {
@@ -288,7 +309,8 @@ export const settleSandboxEmails = async (
   emails: DashboardEmailRow[],
 ): Promise<void> => {
   for (const email of emails) {
-    if (email.mode !== DASHBOARD_MODES.TEST || email.scheduledAt !== null) continue
+    if (email.mode !== DASHBOARD_MODES.TEST) continue
+    if (email.status === DASHBOARD_EMAIL_STATUSES.SCHEDULED) continue
     const run = await store.get(DASHBOARD_COLLECTIONS.SANDBOX_RUNS, email.workspaceId, email.id)
     if (run) await runSettled(store, ports, run)
   }
@@ -324,10 +346,7 @@ export const dropSandboxRun = async (
 ): Promise<void> => {
   if (email.mode !== DASHBOARD_MODES.TEST) return
   await store.remove(DASHBOARD_COLLECTIONS.SANDBOX_RUNS, email.workspaceId, email.id)
-  await store.adjust(DASHBOARD_COLLECTIONS.WORKSPACES, email.workspaceId, email.workspaceId, {
-    at: ports.now(),
-    add: { [`${DASHBOARD_USAGE_FIELD}.${DASHBOARD_SANDBOX_USAGE}`]: -recipientsOf(email) },
-  })
+  await sandboxDrawn(store, ports, email.workspaceId, -recipientsOf(email))
 }
 
 export const advanceSandbox = async (

@@ -39,6 +39,7 @@ import { byId, domainView, listOf, pageInput, removedView } from '#api/lib/dashb
 import { isoOf, pageOf, removedOf } from '#api/lib/dashboard/page'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { refuseWhenFull } from '#api/lib/dashboard/workspace'
+import { limitCrossed } from '#api/lib/dashboard/limit-notices'
 import { tellerOf, told } from '#api/lib/dashboard/teller'
 import type { DashboardTeller } from '#api/types/interfaces/dashboard-teller'
 import { notFound, refused } from '#api/lib/dashboard/errors'
@@ -189,6 +190,12 @@ export const createDomain = async (
     linked ? domainLinkedTo(row, linked, now) : row,
   )
   await domainTold(tellerOf(context), null, saved)
+  await limitCrossed(context.store, context.ports, {
+    workspaceId: context.actor.workspaceId,
+    limitId: DASHBOARD_LIMIT_IDS.DOMAINS,
+    before: owned.total,
+    after: owned.total + 1,
+  })
   return domainViewOf(saved)
 }
 

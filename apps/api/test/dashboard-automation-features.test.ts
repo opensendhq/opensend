@@ -19,6 +19,8 @@ import { DASHBOARD_SANDBOX_DOMAIN } from '#api/constants/dashboard-sandbox'
 import { fillPath } from '#api/constants/paths'
 import { choiceOf, plainAnswer } from '#api/lib/dashboard/automation-ai'
 import { advanceAutomations } from '#api/lib/dashboard/automation-engine'
+import { handOverHeldEmails } from '#api/lib/dashboard/email-holds'
+import { emailMoved } from '#api/lib/dashboard/email-move'
 import { dashboardPlatform } from '#api/lib/dashboard/platform'
 import { dashboardHash, dashboardPorts, platformPortsOf } from '#api/lib/dashboard/ports'
 import { signedWith } from '#api/lib/dashboard/seal'
@@ -867,8 +869,8 @@ describe.each(Object.keys(STORES))('the features of automations on the %s store'
     expect(sent().filter((mail) => mail.subject === 'Own')).toHaveLength(2)
   })
 
-  test('a frequency cap over every email counts single emails, from the moment one is published', async () => {
-    const { built, event, call, sent, runs, run, contact, store } = world()
+  test('a frequency cap over every email counts single emails, also the ones sent before it was published', async () => {
+    const { built, publish, event, call, sent, runs, run, contact, store, clock } = world()
     await contact('ada@example.com')
     const single = (subject: string, extra: Record<string, unknown> = {}) =>
       call('POST', API_PATHS.DASHBOARD_EMAILS, {
@@ -880,28 +882,44 @@ describe.each(Object.keys(STORES))('the features of automations on the %s store'
       })
     const noted = async () =>
       (await store.get(DASHBOARD_COLLECTIONS.AUTOMATION_SENDS, WORKSPACE, 'ada@example.com'))?.sent ?? null
-    expect((await single('Before')).status).toBe(200)
-    expect(await noted()).toBeNull()
+    expect((await single('Long ago')).status).toBe(200)
+    clock.now += 2 * DAY
+    const at = clock.now
+    const other = await built({ name: 'Other', trigger: on('welcome'), steps: [mail('welcome', 'Welcome', null)] })
+    await event('welcome', 'ada@example.com')
+    const before = (await single('Before')).body
+    const planned = (await single('Planned', { scheduledAt: new Date(at + HOUR).toISOString() })).body
+    expect(
+      (await single('Sandbox', { to: `delivered@${DASHBOARD_SANDBOX_DOMAIN}` })).status,
+    ).toBe(200)
+    expect(await noted()).toEqual([{ at, automationId: other }])
+
     const capped = await built({
       name: 'Capped',
       trigger: on('go'),
       settings: {
         reentry: 'always',
-        frequencyCap: { emails: 2, within: 1, unit: 'days', scope: 'all', action: 'skip' },
+        frequencyCap: { emails: 3, within: 1, unit: 'days', scope: 'all', action: 'skip' },
       },
       steps: [mail('hello', 'Hello', null)],
     })
-    expect((await single('Receipt')).status).toBe(200)
-    expect((await single('Later', { scheduledAt: new Date(NOW + HOUR).toISOString() })).status).toBe(200)
-    expect(
-      (await single('Sandbox', { to: `delivered@${DASHBOARD_SANDBOX_DOMAIN}` })).status,
-    ).toBe(200)
-    expect(await noted()).toEqual([{ at: NOW, automationId: null }])
+    const counted = [
+      { at, automationId: other },
+      { at, automationId: null, emailId: before.id },
+      { at: at + HOUR, automationId: null, emailId: planned.id },
+    ]
+    expect(await noted()).toEqual(counted)
+    expect((await publish(capped)).status).toBe(200)
+    expect(await noted()).toEqual(counted)
+
     await event('go', 'ada@example.com')
     expect(sent().filter((mail) => mail.subject === 'Hello')).toHaveLength(1)
+    const receipt = (await single('Receipt')).body
     expect(await noted()).toEqual([
-      { at: NOW, automationId: null },
-      { at: NOW, automationId: capped },
+      ...counted.slice(0, 2),
+      { at, automationId: capped },
+      { at, automationId: null, emailId: receipt.id },
+      counted[2],
     ])
     await event('go', 'ada@example.com')
     expect(sent().filter((mail) => mail.subject === 'Hello')).toHaveLength(1)
@@ -910,8 +928,102 @@ describe.each(Object.keys(STORES))('the features of automations on the %s store'
     ).find((step) => step.outcome === 'skipped')
     expect(skipped).toMatchObject({
       id: 'hello',
-      detail: 'The frequency cap is reached: 2 emails in the last 1 day.',
+      detail: 'The frequency cap is reached: 4 emails in the last 1 day.',
     })
+  })
+
+  test('a frequency cap over every email counts a single email scheduled for later at its time, where it was moved to, and not once it is cancelled or failed', async () => {
+    const { built, event, call, sent, contact, store, ports, clock } = world()
+    const people = ['ada@example.com', 'bob@example.com', 'cy@example.com', 'dee@example.com', 'eve@example.com']
+    for (const person of people) await contact(person)
+    await built({
+      name: 'Capped',
+      trigger: on('go'),
+      settings: { frequencyCap: { emails: 1, within: 1, unit: 'days', scope: 'all', action: 'skip' } },
+      steps: [mail('hello', 'Hello', null)],
+    })
+    const noted = async (email: string) =>
+      (await store.get(DASHBOARD_COLLECTIONS.AUTOMATION_SENDS, WORKSPACE, email))?.sent ?? null
+    const planned = async (to: string) =>
+      (
+        await call('POST', API_PATHS.DASHBOARD_EMAILS, {
+          from: SENDER,
+          to,
+          subject: 'Planned',
+          html: '<p>Planned</p>',
+          scheduledAt: new Date(NOW + 2 * HOUR).toISOString(),
+        })
+      ).body
+    const greeted = (to: string) => sent().filter((mail) => mail.subject === 'Hello' && mail.to.includes(to))
+    const emails: Record<string, any> = {}
+    for (const person of people) emails[person] = await planned(person)
+    expect(await noted('ada@example.com')).toEqual([
+      { at: NOW + 2 * HOUR, automationId: null, emailId: emails['ada@example.com'].id },
+    ])
+
+    const moved = await call('PATCH', fillPath(API_PATHS.DASHBOARD_EMAIL, { id: emails['cy@example.com'].id }), {
+      scheduledAt: new Date(NOW + 5 * HOUR).toISOString(),
+    })
+    expect(moved.status).toBe(200)
+    expect(await noted('cy@example.com')).toEqual([
+      { at: NOW + 5 * HOUR, automationId: null, emailId: emails['cy@example.com'].id },
+    ])
+    const cancelled = await call('POST', fillPath(API_PATHS.DASHBOARD_EMAIL_CANCEL, { id: emails['dee@example.com'].id }))
+    expect(cancelled.body.status).toBe('canceled')
+    expect(await noted('dee@example.com')).toEqual([])
+
+    await event('go', 'ada@example.com')
+    expect(greeted('ada@example.com')).toHaveLength(1)
+
+    clock.now = NOW + 3 * HOUR
+    const failing = (await store.get('emails', WORKSPACE, emails['eve@example.com'].id))!
+    await emailMoved(store, ports, failing, {
+      id: 'evt_failed',
+      type: 'email.failed',
+      status: 'failed',
+      at: clock.now,
+      detail: 'Refused',
+      recipients: 1,
+    })
+    expect(await noted('eve@example.com')).toEqual([])
+    for (const person of ['bob@example.com', 'cy@example.com', 'dee@example.com', 'eve@example.com']) {
+      await event('go', person)
+    }
+    expect(greeted('bob@example.com')).toHaveLength(0)
+    expect(greeted('cy@example.com')).toHaveLength(1)
+    expect(greeted('dee@example.com')).toHaveLength(1)
+    expect(greeted('eve@example.com')).toHaveLength(1)
+  })
+
+  test('a frequency cap over every email counts an email held for its topic once, when it is handed over', async () => {
+    const { built, call, contact, store, ports, clock } = world()
+    await contact('ada@example.com')
+    const news = (await call('POST', API_PATHS.DASHBOARD_TOPICS, { name: 'Product news' })).body
+    await built({
+      name: 'Capped',
+      trigger: on('go'),
+      settings: { frequencyCap: { emails: 1, within: 1, unit: 'days', scope: 'all', action: 'skip' } },
+      steps: [mail('hello', 'Hello', null)],
+    })
+    const noted = async () =>
+      (await store.get(DASHBOARD_COLLECTIONS.AUTOMATION_SENDS, WORKSPACE, 'ada@example.com'))?.sent ?? null
+    const held = await call('POST', API_PATHS.DASHBOARD_EMAILS, {
+      from: SENDER,
+      to: 'ada@example.com',
+      subject: 'News',
+      html: '<p>News</p>',
+      topicId: news.id,
+      scheduledAt: new Date(NOW + HOUR).toISOString(),
+    })
+    expect(held.body.status).toBe('scheduled')
+    expect(await noted()).toBeNull()
+    expect(await handOverHeldEmails(store, ports)).toBe(0)
+    clock.now = NOW + HOUR + MINUTE
+    expect(await handOverHeldEmails(store, ports)).toBe(1)
+    expect(await noted()).toEqual([{ at: NOW + HOUR + MINUTE, automationId: null, emailId: held.body.id }])
+    clock.now += MINUTE
+    expect(await handOverHeldEmails(store, ports)).toBe(0)
+    expect(await noted()).toEqual([{ at: NOW + HOUR + MINUTE, automationId: null, emailId: held.body.id }])
   })
 
   test('a frequency cap over every email counts the emails of a broadcast', async () => {
@@ -934,7 +1046,7 @@ describe.each(Object.keys(STORES))('the features of automations on the %s store'
     expect((await call('POST', fillPath(API_PATHS.DASHBOARD_BROADCAST_SEND, { id: draft.body.id }))).status).toBe(200)
     expect(
       (await store.get(DASHBOARD_COLLECTIONS.AUTOMATION_SENDS, WORKSPACE, 'ada@example.com'))?.sent,
-    ).toEqual([{ at: NOW, automationId: null }])
+    ).toEqual([{ at: NOW, automationId: null, emailId: expect.any(String) }])
     await event('go', 'ada@example.com')
     const [done] = await runs(capped)
     expect((await run(capped, done.id)).steps[0]).toMatchObject({

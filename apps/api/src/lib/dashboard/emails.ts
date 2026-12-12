@@ -49,7 +49,8 @@ import { draftOf, scheduledMoment } from '#api/lib/dashboard/email-draft'
 import { emitWebhookEvent } from '#api/lib/dashboard/webhook-delivery'
 import { isoOf, isoOrNull, pageOf } from '#api/lib/dashboard/page'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
-import { othersNoted } from '#api/lib/dashboard/automation-cap'
+import { noteDropped, noteMoved, othersNoted } from '#api/lib/dashboard/automation-cap'
+import { emailHeld, heldEmailDropped, heldEmailMoved } from '#api/lib/dashboard/email-holds'
 import { handOver, handOverMany } from '#api/lib/dashboard/hand-over'
 import { idempotent } from '#api/lib/dashboard/idempotency'
 import { refuseWhenSpent, uncountEmails } from '#api/lib/dashboard/plan-usage'
@@ -280,12 +281,16 @@ const acceptedRow = (
 
 const handedOver = async (
   context: DashboardContext,
-  { letter, domain }: DashboardEmailDraft,
+  draft: DashboardEmailDraft,
 ): Promise<DashboardEmailRow> => {
-  const { letter: sent, handed } = await handOver(context.store, context.ports, letter, {
-    opens: domain.openTracking,
-    clicks: domain.clickTracking,
-  })
+  const { letter, domain } = draft
+  if (draft.held) await emailHeld(context, draft)
+  const { letter: sent, handed } = draft.held
+    ? { letter, handed: undefined }
+    : await handOver(context.store, context.ports, letter, {
+        opens: domain.openTracking,
+        clicks: domain.clickTracking,
+      })
   if (handed && !handed.accepted) {
     throw handed.unreachable
       ? refused(DASHBOARD_REFUSALS.PLATFORM_UNREACHABLE)
@@ -295,7 +300,9 @@ const handedOver = async (
     DASHBOARD_COLLECTIONS.EMAILS,
     acceptedRow(sent.email, handed, context.ports.now()),
   )
-  await othersNoted(context.store, stored.workspaceId, [stored], context.ports.now())
+  if (!draft.held) {
+    await othersNoted(context.store, stored.workspaceId, [stored], context.ports.now())
+  }
   const test = stored.mode === DASHBOARD_MODES.TEST
   if (!test) {
     await countSent(context, DASHBOARD_LIMIT_IDS.TRANSACTIONAL, [
@@ -555,6 +562,8 @@ export const cancelEmail = async (context: DashboardContext, input: z.output<typ
       { type: DASHBOARD_EMAIL_STATUSES.CANCELED, at: now, detail: DASHBOARD_EMAIL_CANCELED_DETAIL },
     ],
   })
+  await heldEmailDropped(context.store, context.ports, row)
+  await noteDropped(context.store, stored, now)
   if (row.mode === DASHBOARD_MODES.TEST) {
     await dropSandboxRun(context.store, context.ports, row)
   } else {
@@ -592,7 +601,10 @@ export const moveEmail = async (
       { type: DASHBOARD_EMAIL_STATUSES.SCHEDULED, at: now, detail: DASHBOARD_EMAIL_MOVED_DETAIL },
     ],
   })
-  await moveSandboxRun(context.store, context.ports, stored)
+  if (!(await heldEmailMoved(context.store, context.ports, stored))) {
+    await moveSandboxRun(context.store, context.ports, stored)
+  }
+  await noteMoved(context.store, stored, now)
   await told(context, DASHBOARD_WEBHOOK_EVENTS.EMAIL_SCHEDULED, stored, isoOf(at))
   return emailViewOf(stored)
 }
@@ -617,7 +629,7 @@ export const emailsSend = defineDashboardMethod({
   call: DASHBOARD_CALLS.SEND,
   title: 'Send email',
   description:
-    'Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With a topic it only goes to the addresses that get that topic, and it is kept as `failed` and not sent when nobody it is for does. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated.',
+    'Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With a topic it only goes to the addresses that get that topic, and it is kept as `failed` and not sent when nobody it is for does. With a topic and a time to send at, the topic is checked again when that time comes, and the email goes out up to a minute after it. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated.',
   ask: 'Email ada@example.com her receipt for November.',
   effect: DASHBOARD_EFFECTS.SEND,
   scope: DASHBOARD_SCOPES.EMAILS_SEND,

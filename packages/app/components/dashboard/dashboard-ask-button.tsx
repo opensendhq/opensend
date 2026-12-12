@@ -17,7 +17,7 @@ export function DashboardAskButton({ asking, onAsk, ref }: DashboardAskButtonPro
       onClick={onAsk}
     >
       <Sparkle weight={asking ? 'fill' : 'regular'} />
-      {DASHBOARD_ASK_TITLE}
+      {DASHBOARD_ASK_TITLE()}
       <Kbd keys={DESIGN_SYSTEM_ASK_KEYS} size="sm" className="hidden sm:inline-flex" />
     </Button>
   )

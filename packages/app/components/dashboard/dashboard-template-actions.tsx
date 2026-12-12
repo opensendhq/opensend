@@ -101,21 +101,21 @@ export function DashboardTemplateActions({
         queryClient.setQueryData(api.templates.get.queryKey({ id }), answer)
         void queryClient.invalidateQueries(api.templates.versions.queryFilter({ id }))
         lists()
-        toast.success(DASHBOARD_TEMPLATE_PUBLISHED_TITLE, {
-          description: DASHBOARD_TEMPLATE_PUBLISH_HINT,
+        toast.success(DASHBOARD_TEMPLATE_PUBLISHED_TITLE(), {
+          description: DASHBOARD_TEMPLATE_PUBLISH_HINT(),
         })
       },
-      onError: dashboardFailed(DASHBOARD_TEMPLATE_PUBLISH_FAILED_TITLE),
+      onError: dashboardFailed(DASHBOARD_TEMPLATE_PUBLISH_FAILED_TITLE()),
     }),
   )
   const test = useMutation(
     api.templates.test.mutationOptions({
       onSuccess: (email) => {
-        toast.success(DASHBOARD_STUDIO_TEST_SENT_TITLE, {
+        toast.success(DASHBOARD_STUDIO_TEST_SENT_TITLE(), {
           description: studioTestSentDetail(email.to),
         })
       },
-      onError: dashboardFailed(DASHBOARD_STUDIO_TEST_FAILED_TITLE),
+      onError: dashboardFailed(DASHBOARD_STUDIO_TEST_FAILED_TITLE()),
     }),
   )
   const restore = useMutation(
@@ -124,23 +124,23 @@ export function DashboardTemplateActions({
         queryClient.setQueryData(api.templates.get.queryKey({ id }), answer)
         lists()
         setVersioning(false)
-        toast.success(DASHBOARD_TEMPLATE_RESTORED_TITLE, {
+        toast.success(DASHBOARD_TEMPLATE_RESTORED_TITLE(), {
           description: templateRestoredDetail(input.version),
         })
       },
-      onError: dashboardFailed(DASHBOARD_TEMPLATE_RESTORE_FAILED_TITLE),
+      onError: dashboardFailed(DASHBOARD_TEMPLATE_RESTORE_FAILED_TITLE()),
     }),
   )
   const duplicate = useMutation(
     api.templates.duplicate.mutationOptions({
       onSuccess: (copy) => {
         lists()
-        toast.success(DASHBOARD_TEMPLATE_DUPLICATED_TITLE, {
-          description: DASHBOARD_TEMPLATE_DUPLICATED_DETAIL,
+        toast.success(DASHBOARD_TEMPLATE_DUPLICATED_TITLE(), {
+          description: DASHBOARD_TEMPLATE_DUPLICATED_DETAIL(),
         })
         void navigate(dashboardPath(DASHBOARD_SCREENS.TEMPLATE, copy.id), { viewTransition: true })
       },
-      onError: dashboardFailed(DASHBOARD_TEMPLATE_DUPLICATE_FAILED_TITLE),
+      onError: dashboardFailed(DASHBOARD_TEMPLATE_DUPLICATE_FAILED_TITLE()),
     }),
   )
   const built = template.design !== null
@@ -152,19 +152,19 @@ export function DashboardTemplateActions({
         setConverting(false)
         designTurnedToast(answer.design, DASHBOARD_TEMPLATE_CONVERT_COPY)
       },
-      onError: dashboardFailed(DASHBOARD_TEMPLATE_CONVERT_COPY.failedTitle),
+      onError: dashboardFailed(DASHBOARD_TEMPLATE_CONVERT_COPY.failedTitle()),
     }),
   )
   const remove = useMutation(
     api.templates.remove.mutationOptions({
       onSuccess: () => {
         lists()
-        toast.success(DASHBOARD_TEMPLATE_DELETED_TITLE, {
-          description: DASHBOARD_TEMPLATE_DELETED_DETAIL,
+        toast.success(DASHBOARD_TEMPLATE_DELETED_TITLE(), {
+          description: DASHBOARD_TEMPLATE_DELETED_DETAIL(),
         })
         void navigate(dashboardPath(DASHBOARD_SCREENS.TEMPLATES), { viewTransition: true })
       },
-      onError: dashboardFailed(DASHBOARD_TEMPLATE_DELETE_FAILED_TITLE),
+      onError: dashboardFailed(DASHBOARD_TEMPLATE_DELETE_FAILED_TITLE()),
     }),
   )
 
@@ -173,7 +173,7 @@ export function DashboardTemplateActions({
       {design ? <DashboardDesignUndo design={design} /> : null}
       <SaveIndicator
         state={editor.state}
-        hint={failed ? DASHBOARD_STUDIO_SAVE_FAILED_HINT : DASHBOARD_STUDIO_SAVE_HINT}
+        hint={failed ? DASHBOARD_STUDIO_SAVE_FAILED_HINT() : DASHBOARD_STUDIO_SAVE_HINT()}
         onRetry={() => void editor.flush()}
       />
       {built || starting ? null : (
@@ -185,7 +185,7 @@ export function DashboardTemplateActions({
           onClick={() => setConverting(true)}
         >
           <SquaresFour />
-          <span className="max-md:sr-only">{DASHBOARD_DESIGN_TO_BLOCKS}</span>
+          <span className="max-md:sr-only">{DASHBOARD_DESIGN_TO_BLOCKS()}</span>
         </Button>
       )}
       <SubmitButton
@@ -197,38 +197,38 @@ export function DashboardTemplateActions({
         onClick={() => setTesting(true)}
       >
         <Flask />
-        {DASHBOARD_STUDIO_TEST}
+        {DASHBOARD_STUDIO_TEST()}
       </SubmitButton>
       <SubmitButton
         type="button"
         size="sm"
         data-demo="publish-template"
         disabled={working || publish.isPending}
-        blockedReason={problem ?? (unchanged ? DASHBOARD_TEMPLATE_PUBLISHED_HINT : null)}
-        hint={DASHBOARD_TEMPLATE_PUBLISH_HINT}
+        blockedReason={problem ?? (unchanged ? DASHBOARD_TEMPLATE_PUBLISHED_HINT() : null)}
+        hint={DASHBOARD_TEMPLATE_PUBLISH_HINT()}
         onClick={() =>
-          void after(DASHBOARD_TEMPLATE_PUBLISH_FAILED_TITLE, () => publish.mutateAsync({ id }))
+          void after(DASHBOARD_TEMPLATE_PUBLISH_FAILED_TITLE(), () => publish.mutateAsync({ id }))
         }
       >
         <CloudArrowUp />
-        {DASHBOARD_TEMPLATE_PUBLISH}
+        {DASHBOARD_TEMPLATE_PUBLISH()}
       </SubmitButton>
       <MoreMenu
         header
         iconOnly
-        label={DASHBOARD_STUDIO_MORE_LABEL}
+        label={DASHBOARD_STUDIO_MORE_LABEL()}
         busy={duplicate.isPending || remove.isPending}
       >
         <MenuActionItem
           icon={ClockCounterClockwise}
-          label={DASHBOARD_TEMPLATE_VERSIONS}
+          label={DASHBOARD_TEMPLATE_VERSIONS()}
           onSelect={() => setVersioning(true)}
         />
         <MenuActionItem
           icon={Copy}
-          label={DASHBOARD_STUDIO_DUPLICATE}
+          label={DASHBOARD_STUDIO_DUPLICATE()}
           onSelect={() =>
-            void after(DASHBOARD_TEMPLATE_DUPLICATE_FAILED_TITLE, () =>
+            void after(DASHBOARD_TEMPLATE_DUPLICATE_FAILED_TITLE(), () =>
               duplicate.mutateAsync({ id }),
             )
           }
@@ -237,7 +237,7 @@ export function DashboardTemplateActions({
         <DropdownMenuSeparator />
         <MenuActionItem
           icon={Trash}
-          label={DASHBOARD_STUDIO_DELETE}
+          label={DASHBOARD_STUDIO_DELETE()}
           variant={DROPDOWN_MENU_ITEM_VARIANTS.DESTRUCTIVE}
           onSelect={() => setRemoving(true)}
         />
@@ -245,12 +245,12 @@ export function DashboardTemplateActions({
       <DashboardCreateDialog
         open={testing}
         onOpenChange={setTesting}
-        title={DASHBOARD_STUDIO_TEST_TITLE}
-        description={DASHBOARD_TEMPLATE_TEST_DESCRIPTION}
+        title={DASHBOARD_STUDIO_TEST_TITLE()}
+        description={DASHBOARD_TEMPLATE_TEST_DESCRIPTION()}
         fields={studioTestFields(workspace.data?.viewer.email ?? '', !template.from.trim())}
-        submitLabel={DASHBOARD_STUDIO_TEST}
+        submitLabel={DASHBOARD_STUDIO_TEST()}
         onCreate={async (values) => {
-          await held(DASHBOARD_STUDIO_TEST_FAILED_TITLE)
+          await held(DASHBOARD_STUDIO_TEST_FAILED_TITLE())
           await test.mutateAsync({
             id,
             to: dashboardAddresses(values.to) ?? [],
@@ -264,7 +264,7 @@ export function DashboardTemplateActions({
         onOpenChange={setVersioning}
         busy={working || restore.isPending}
         onRestore={(version) =>
-          void after(DASHBOARD_TEMPLATE_RESTORE_FAILED_TITLE, () =>
+          void after(DASHBOARD_TEMPLATE_RESTORE_FAILED_TITLE(), () =>
             restore.mutateAsync({ id, version }),
           )
         }
@@ -276,7 +276,7 @@ export function DashboardTemplateActions({
         copy={DASHBOARD_TEMPLATE_CONVERT_COPY}
         busy={working || convert.isPending}
         onConfirm={() =>
-          void after(DASHBOARD_TEMPLATE_CONVERT_COPY.failedTitle, () =>
+          void after(DASHBOARD_TEMPLATE_CONVERT_COPY.failedTitle(), () =>
             convert.mutateAsync(
               built ? { id, design: null } : { id, design: designFromHtml(template.html) },
             ),
@@ -287,8 +287,8 @@ export function DashboardTemplateActions({
         open={removing}
         onOpenChange={setRemoving}
         title={templateDeleteTitle(template.name)}
-        description={DASHBOARD_TEMPLATE_DELETE_DESCRIPTION}
-        actionLabel={DASHBOARD_TEMPLATE_DELETE_ACTION}
+        description={DASHBOARD_TEMPLATE_DELETE_DESCRIPTION()}
+        actionLabel={DASHBOARD_TEMPLATE_DELETE_ACTION()}
         busy={remove.isPending}
         onConfirm={() => remove.mutate({ id })}
       />

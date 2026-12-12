@@ -14,6 +14,7 @@ import type {
   DashboardStarterStyle,
 } from '@repo/api/types/types/dashboard-starters'
 import type { DashboardStarterBlank } from '@/types/types/dashboard-starters'
+import { m } from '@repo/messages/paraglide/messages'
 import type { CommandMenuHint } from '@repo/ui/types/interfaces/shell'
 import type { VirtualGridColumns } from '@repo/ui/types/interfaces/ui'
 
@@ -22,18 +23,18 @@ export const DASHBOARD_STARTER_BLANKS: DashboardStarterBlanks = {
   BLANK_HTML: 'blank:html',
 }
 
-export const DASHBOARD_STARTER_BLANK_ENTRIES: DashboardStarterEntry[] = [
+export const DASHBOARD_STARTER_BLANK_ENTRIES = (): DashboardStarterEntry[] => [
   {
     id: DASHBOARD_STARTER_BLANKS.BLANK_BLOCKS,
-    name: 'Blank, from blocks',
-    description: 'Sections, text, buttons and images on a canvas.',
+    name: m['dashboard.starters.starterBlankEntries.blankBlocks.name'](),
+    description: m['dashboard.starters.starterBlankEntries.blankBlocks.description'](),
     icon: SquaresFour,
     starter: null,
   },
   {
     id: DASHBOARD_STARTER_BLANKS.BLANK_HTML,
-    name: 'Blank, HTML',
-    description: 'Your own markup, beside a live preview.',
+    name: m['dashboard.starters.starterBlankEntries.blankHtml.name'](),
+    description: m['dashboard.starters.starterBlankEntries.blankHtml.description'](),
     icon: Code,
     starter: null,
   },
@@ -46,89 +47,123 @@ export const DASHBOARD_STARTER_LOADING_ENTRIES: DashboardStarterEntry[] = [
   { id: 'loading:4', name: '', description: '', icon: null, starter: null },
 ]
 
-export const DASHBOARD_STARTER_CATEGORY_LABELS: Record<DashboardStarterCategory, string> = {
-  [DASHBOARD_STARTER_CATEGORIES.ACCOUNT]: 'Accounts and access',
-  [DASHBOARD_STARTER_CATEGORIES.COMMERCE]: 'Orders and billing',
-  [DASHBOARD_STARTER_CATEGORIES.NOTIFY]: 'Notifications',
-  [DASHBOARD_STARTER_CATEGORIES.MARKETING]: 'Announcements',
-  [DASHBOARD_STARTER_CATEGORIES.EVENTS]: 'Events',
-  [DASHBOARD_STARTER_CATEGORIES.HOSPITALITY]: 'Hospitality',
-  [DASHBOARD_STARTER_CATEGORIES.HEALTH]: 'Health and care',
-  [DASHBOARD_STARTER_CATEGORIES.EDUCATION]: 'Education',
-  [DASHBOARD_STARTER_CATEGORIES.REAL_ESTATE]: 'Real estate',
-  [DASHBOARD_STARTER_CATEGORIES.NONPROFIT]: 'Nonprofits',
-  [DASHBOARD_STARTER_CATEGORIES.TRAVEL]: 'Travel',
-  [DASHBOARD_STARTER_CATEGORIES.RECRUITING]: 'Hiring',
-  [DASHBOARD_STARTER_CATEGORIES.COMMUNITY]: 'Community',
+export const DASHBOARD_STARTER_CATEGORY_LABELS: Record<DashboardStarterCategory, () => string> = {
+  [DASHBOARD_STARTER_CATEGORIES.ACCOUNT]: () =>
+    m['dashboard.starters.starterCategoryLabels.account'](),
+  [DASHBOARD_STARTER_CATEGORIES.COMMERCE]: () =>
+    m['dashboard.starters.starterCategoryLabels.commerce'](),
+  [DASHBOARD_STARTER_CATEGORIES.NOTIFY]: () =>
+    m['dashboard.starters.starterCategoryLabels.notify'](),
+  [DASHBOARD_STARTER_CATEGORIES.MARKETING]: () =>
+    m['dashboard.starters.starterCategoryLabels.marketing'](),
+  [DASHBOARD_STARTER_CATEGORIES.EVENTS]: () =>
+    m['dashboard.starters.starterCategoryLabels.events'](),
+  [DASHBOARD_STARTER_CATEGORIES.HOSPITALITY]: () =>
+    m['dashboard.starters.starterCategoryLabels.hospitality'](),
+  [DASHBOARD_STARTER_CATEGORIES.HEALTH]: () =>
+    m['dashboard.starters.starterCategoryLabels.health'](),
+  [DASHBOARD_STARTER_CATEGORIES.EDUCATION]: () =>
+    m['dashboard.starters.starterCategoryLabels.education'](),
+  [DASHBOARD_STARTER_CATEGORIES.REAL_ESTATE]: () =>
+    m['dashboard.starters.starterCategoryLabels.realEstate'](),
+  [DASHBOARD_STARTER_CATEGORIES.NONPROFIT]: () =>
+    m['dashboard.starters.starterCategoryLabels.nonprofit'](),
+  [DASHBOARD_STARTER_CATEGORIES.TRAVEL]: () =>
+    m['dashboard.starters.starterCategoryLabels.travel'](),
+  [DASHBOARD_STARTER_CATEGORIES.RECRUITING]: () =>
+    m['dashboard.starters.starterCategoryLabels.recruiting'](),
+  [DASHBOARD_STARTER_CATEGORIES.COMMUNITY]: () =>
+    m['dashboard.starters.starterCategoryLabels.community'](),
 }
 
-export const DASHBOARD_STARTER_STYLE_LABELS: Record<DashboardStarterStyle, string> = {
-  [DASHBOARD_STARTER_STYLES.MINIMAL]: 'Minimal',
-  [DASHBOARD_STARTER_STYLES.MODERN]: 'Modern',
-  [DASHBOARD_STARTER_STYLES.BOLD]: 'Bold',
-  [DASHBOARD_STARTER_STYLES.CLASSIC]: 'Classic',
-  [DASHBOARD_STARTER_STYLES.DARK]: 'Dark',
-  [DASHBOARD_STARTER_STYLES.SOFT]: 'Soft',
+export const DASHBOARD_STARTER_STYLE_LABELS: Record<DashboardStarterStyle, () => string> = {
+  [DASHBOARD_STARTER_STYLES.MINIMAL]: () => m['dashboard.starters.starterStyleLabels.minimal'](),
+  [DASHBOARD_STARTER_STYLES.MODERN]: () => m['dashboard.starters.starterStyleLabels.modern'](),
+  [DASHBOARD_STARTER_STYLES.BOLD]: () => m['dashboard.starters.starterStyleLabels.bold'](),
+  [DASHBOARD_STARTER_STYLES.CLASSIC]: () => m['dashboard.starters.starterStyleLabels.classic'](),
+  [DASHBOARD_STARTER_STYLES.DARK]: () => m['dashboard.starters.starterStyleLabels.dark'](),
+  [DASHBOARD_STARTER_STYLES.SOFT]: () => m['dashboard.starters.starterStyleLabels.soft'](),
 }
 
-export const DASHBOARD_STARTER_ALL_CATEGORIES: string = 'All categories'
+export const DASHBOARD_STARTER_ALL_CATEGORIES = (): string =>
+  m['dashboard.starters.starterAllCategories']()
 
-export const DASHBOARD_STARTER_CATEGORY_LABEL: string = 'Category'
+export const DASHBOARD_STARTER_CATEGORY_LABEL = (): string =>
+  m['dashboard.starters.starterCategoryLabel']()
 
-export const DASHBOARD_STARTER_NAME_LABEL: string = 'Name'
+export const DASHBOARD_STARTER_NAME_LABEL = (): string => m['dashboard.starters.starterNameLabel']()
 
-export const DASHBOARD_STARTER_SEARCH_LABEL: string = 'Search ready-made templates'
+export const DASHBOARD_STARTER_SEARCH_LABEL = (): string =>
+  m['dashboard.starters.starterSearchLabel']()
 
-export const DASHBOARD_STARTER_SEARCH_PLACEHOLDER: string = 'Search by name or purpose'
+export const DASHBOARD_STARTER_SEARCH_PLACEHOLDER = (): string =>
+  m['dashboard.starters.starterSearchPlaceholder']()
 
-export const DASHBOARD_STARTER_LIST_LABEL: string = 'Ways to start'
+export const DASHBOARD_STARTER_LIST_LABEL = (): string => m['dashboard.starters.starterListLabel']()
 
-export const DASHBOARD_STARTER_STYLE_LABEL: string = 'Look'
+export const DASHBOARD_STARTER_STYLE_LABEL = (): string =>
+  m['dashboard.starters.starterStyleLabel']()
 
-export const starterLookTitle = (name: string, look: string): string => `${name} in the ${look} look`
+export const starterLookTitle = (name: string, look: string): string =>
+  m['dashboard.starters.starterLookTitle']({ name, look })
 
-export const DASHBOARD_STARTER_CANCEL: string = 'Cancel'
+export const DASHBOARD_STARTER_CANCEL = (): string => m['common.actions.cancel']()
 
-export const DASHBOARD_STARTER_NO_MATCH_TITLE: string = 'No ready-made templates match'
+export const DASHBOARD_STARTER_NO_MATCH_TITLE = (): string =>
+  m['dashboard.starters.starterNoMatchTitle']()
 
-export const DASHBOARD_STARTER_NO_MATCH_DETAIL: string = 'Try another word or category.'
+export const DASHBOARD_STARTER_NO_MATCH_DETAIL = (): string =>
+  m['dashboard.starters.starterNoMatchDetail']()
 
-export const DASHBOARD_STARTER_FAILED_TITLE: string = 'The gallery did not load'
+export const DASHBOARD_STARTER_FAILED_TITLE = (): string =>
+  m['dashboard.starters.starterFailedTitle']()
 
-export const DASHBOARD_STARTER_FAILED_DETAIL: string = 'Start blank, or try again.'
+export const DASHBOARD_STARTER_FAILED_DETAIL = (): string =>
+  m['dashboard.starters.starterFailedDetail']()
 
-export const DASHBOARD_STARTER_NO_PREVIEW: string = 'No preview'
+export const DASHBOARD_STARTER_NO_PREVIEW = (): string => m['dashboard.starters.starterNoPreview']()
 
 export const DASHBOARD_STARTER_NO_PREVIEW_CLASS: string = 'mb-8 self-center'
 
-export const DASHBOARD_TEMPLATE_GALLERY_TITLE: string = 'New template'
+export const DASHBOARD_TEMPLATE_GALLERY_TITLE = (): string =>
+  m['dashboard.starters.templateGalleryTitle']()
 
-export const DASHBOARD_TEMPLATE_GALLERY_DESCRIPTION: string = 'Start blank, or from a ready design.'
+export const DASHBOARD_TEMPLATE_GALLERY_DESCRIPTION = (): string =>
+  m['dashboard.starters.templateGalleryDescription']()
 
-export const DASHBOARD_TEMPLATE_GALLERY_SUBMIT: string = 'Create template'
+export const DASHBOARD_TEMPLATE_GALLERY_SUBMIT = (): string =>
+  m['dashboard.starters.templateGallerySubmit']()
 
-export const DASHBOARD_TEMPLATE_GALLERY_NAME: string = 'Order confirmation'
+export const DASHBOARD_TEMPLATE_GALLERY_NAME = (): string =>
+  m['dashboard.starters.templateGalleryName']()
 
-export const DASHBOARD_BROADCAST_GALLERY_NAME: string = 'December product update'
+export const DASHBOARD_BROADCAST_GALLERY_NAME = (): string =>
+  m['dashboard.starters.broadcastGalleryName']()
 
-export const DASHBOARD_TEMPLATE_START_TITLE: string = 'Start this template'
+export const DASHBOARD_TEMPLATE_START_TITLE = (): string =>
+  m['dashboard.starters.templateStartTitle']()
 
-export const DASHBOARD_TEMPLATE_START_DESCRIPTION: string =
-  'Nothing is written yet. Pick a blank canvas or a ready design.'
+export const DASHBOARD_TEMPLATE_START_DESCRIPTION = (): string =>
+  m['dashboard.starters.templateStartDescription']()
 
-export const DASHBOARD_TEMPLATE_START_LABEL: string = 'Ways to start'
+export const DASHBOARD_TEMPLATE_START_LABEL = (): string =>
+  m['dashboard.starters.templateStartLabel']()
 
-export const DASHBOARD_TEMPLATE_START_SUBMITS: Record<DashboardStarterBlank, string> = {
-  [DASHBOARD_STARTER_BLANKS.BLANK_BLOCKS]: 'Design with blocks',
-  [DASHBOARD_STARTER_BLANKS.BLANK_HTML]: 'Write HTML',
+export const DASHBOARD_TEMPLATE_START_SUBMITS: Record<DashboardStarterBlank, () => string> = {
+  [DASHBOARD_STARTER_BLANKS.BLANK_BLOCKS]: () =>
+    m['dashboard.starters.templateStartSubmits.blankBlocks'](),
+  [DASHBOARD_STARTER_BLANKS.BLANK_HTML]: () =>
+    m['dashboard.starters.templateStartSubmits.blankHtml'](),
 }
 
-export const DASHBOARD_TEMPLATE_START_SUBMIT: string = 'Use this design'
+export const DASHBOARD_TEMPLATE_START_SUBMIT = (): string =>
+  m['dashboard.starters.templateStartSubmit']()
 
-export const DASHBOARD_TEMPLATE_START_FAILED_TITLE: string = 'Design not loaded'
+export const DASHBOARD_TEMPLATE_START_FAILED_TITLE = (): string =>
+  m['dashboard.starters.templateStartFailedTitle']()
 
-export const DASHBOARD_TEMPLATE_START_FAILED_DETAIL: string =
-  'The ready design could not be read. Try again, or start blank.'
+export const DASHBOARD_TEMPLATE_START_FAILED_DETAIL = (): string =>
+  m['dashboard.starters.templateStartFailedDetail']()
 
 export const DASHBOARD_TEMPLATE_START_CLASS: string = 'bg-card flex h-full min-h-0 flex-col'
 
@@ -143,10 +178,15 @@ export const DASHBOARD_TEMPLATE_START_FOOT_ROW_CLASS: string =
 export const DASHBOARD_TEMPLATE_HTML_START: string =
   '<p>Hello {{NAME}},</p>\n<p>Write your message here.</p>\n'
 
-export const starterPreviewTitle = (name: string): string => `Preview of ${name}`
+export const starterPreviewTitle = (name: string): string =>
+  m['dashboard.starters.starterPreviewTitle']({ name })
 
-export const DASHBOARD_STARTER_HINTS: CommandMenuHint[] = [
-  { id: 'move', keys: ['left', 'up', 'down', 'right'], label: 'Move' },
+export const DASHBOARD_STARTER_HINTS = (): CommandMenuHint[] => [
+  {
+    id: 'move',
+    keys: ['left', 'up', 'down', 'right'],
+    label: m['dashboard.starters.starterHints.move.label'](),
+  },
 ]
 
 export const DASHBOARD_STARTER_STEPS: Record<string, DashboardStarterStep> = {

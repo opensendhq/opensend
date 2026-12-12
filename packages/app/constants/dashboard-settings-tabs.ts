@@ -28,72 +28,73 @@ import {
   ShieldCheck,
   UsersThree,
 } from '@phosphor-icons/react'
+import { m } from '@repo/messages/paraglide/messages'
 import type { ShellMenuGroup } from '@repo/ui/types/interfaces/shell'
 import type { PageTabItem } from '@repo/ui/types/types/ui'
 
-export const DASHBOARD_SETTINGS_TABS: DashboardSettingsTabEntry[] = [
+export const DASHBOARD_SETTINGS_TABS = (): DashboardSettingsTabEntry[] => [
   {
     id: DASHBOARD_SETTINGS_TAB_IDS.USAGE,
-    label: 'Usage',
+    label: m['dashboard.settingsTabs.settingsTabs.usage.label'](),
     icon: Gauge,
     Component: DashboardSettingsUsage,
   },
   {
     id: DASHBOARD_SETTINGS_TAB_IDS.BILLING,
-    label: 'Billing',
+    label: m['dashboard.settingsTabs.settingsTabs.billing.label'](),
     icon: CreditCard,
     Component: DashboardSettingsBilling,
   },
   {
     id: DASHBOARD_SETTINGS_TAB_IDS.TEAM,
-    label: 'Team',
+    label: m['dashboard.settingsTabs.settingsTabs.team.label'](),
     icon: UsersThree,
     Component: DashboardSettingsTeam,
   },
   {
     id: DASHBOARD_SETTINGS_TAB_IDS.SECURITY,
-    label: DASHBOARD_SECURITY_TAB_LABEL,
+    label: DASHBOARD_SECURITY_TAB_LABEL(),
     icon: ShieldCheck,
     Component: DashboardSettingsSecurity,
   },
   {
     id: DASHBOARD_SETTINGS_TAB_IDS.INTEGRATIONS,
-    label: 'Integrations',
+    label: m['dashboard.settingsTabs.settingsTabs.integrations.label'](),
     icon: Plugs,
     Component: DashboardSettingsIntegrations,
   },
   {
     id: DASHBOARD_SETTINGS_TAB_IDS.UNSUBSCRIBE_PAGE,
-    label: 'Unsubscribe page',
+    label: m['dashboard.settingsTabs.settingsTabs.unsubscribePage.label'](),
     icon: BellSlash,
     Component: DashboardSettingsUnsubscribe,
   },
   {
     id: DASHBOARD_SETTINGS_TAB_IDS.IMPORT,
-    label: 'Import',
+    label: m['dashboard.settingsTabs.settingsTabs.import.label'](),
     icon: DownloadSimple,
     Component: DashboardSettingsImport,
   },
   {
     id: DASHBOARD_SETTINGS_TAB_IDS.DOCUMENTS,
-    label: 'Documents',
+    label: m['dashboard.settingsTabs.settingsTabs.documents.label'](),
     icon: Files,
     Component: DashboardSettingsDocuments,
   },
   {
     id: DASHBOARD_SETTINGS_TAB_IDS.GENERAL,
-    label: 'General',
+    label: m['dashboard.settingsTabs.settingsTabs.general.label'](),
     icon: GearSix,
     Component: DashboardSettingsGeneral,
   },
 ]
 
-export const DASHBOARD_SETTINGS_SERVER_TAB: DashboardSettingsTabEntry = {
+export const DASHBOARD_SETTINGS_SERVER_TAB = (): DashboardSettingsTabEntry => ({
   id: DASHBOARD_SETTINGS_TAB_IDS.SERVER,
-  label: DASHBOARD_SERVER_TAB_LABEL,
+  label: DASHBOARD_SERVER_TAB_LABEL(),
   icon: HardDrives,
   Component: DashboardSettingsServer,
-}
+})
 
 export const DASHBOARD_SETTINGS_CLOUD_TABS: DashboardSettingsTab[] = [
   DASHBOARD_SETTINGS_TAB_IDS.BILLING,
@@ -103,10 +104,12 @@ export const DASHBOARD_SETTINGS_CLOUD_TABS: DashboardSettingsTab[] = [
 export const dashboardSettingsTabs = (selfHosted: boolean): DashboardSettingsTabEntry[] =>
   selfHosted
     ? [
-        ...DASHBOARD_SETTINGS_TABS.filter((tab) => !DASHBOARD_SETTINGS_CLOUD_TABS.includes(tab.id)),
-        DASHBOARD_SETTINGS_SERVER_TAB,
+        ...DASHBOARD_SETTINGS_TABS().filter(
+          (tab) => !DASHBOARD_SETTINGS_CLOUD_TABS.includes(tab.id),
+        ),
+        DASHBOARD_SETTINGS_SERVER_TAB(),
       ]
-    : DASHBOARD_SETTINGS_TABS
+    : DASHBOARD_SETTINGS_TABS()
 
 export const dashboardSettingsTabItems = (
   tabs: DashboardSettingsTabEntry[],
@@ -121,7 +124,7 @@ export const dashboardSettingsTabItems = (
 export const dashboardWorkspaceGroups = (tabs: DashboardSettingsTabEntry[]): ShellMenuGroup[] => [
   {
     id: 'settings',
-    heading: 'Settings',
+    heading: m['dashboard.settingsTabs.workspaceGroups'](),
     actions: tabs.map((tab) => ({
       id: tab.id,
       label: tab.label,

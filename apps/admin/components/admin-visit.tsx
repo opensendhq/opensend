@@ -27,7 +27,7 @@ import { useParams } from 'react-router'
 
 export function AdminVisit() {
   const { id = '' } = useParams()
-  const tabs = useAdminTab(valuesOf(ADMIN_VISIT_TABS), ADMIN_VISIT_TABS.PLACE)
+  const tabs = useAdminTab(valuesOf(ADMIN_VISIT_TABS), ADMIN_VISIT_TABS.OVERVIEW)
   const visit = useQuery({
     queryKey: [ADMIN_QUERY_SCOPE, ADMIN_QUERY_KEYS.VISIT, id],
     queryFn: () => adminDataOf(adminVisitRead(id)),
@@ -44,7 +44,7 @@ export function AdminVisit() {
       />
     )
   }
-  if (visit.isError) {
+  if (visit.isError && !visit.data) {
     return (
       <AdminEntityFailed
         eyebrow={m['admin.visit.eyebrow']()}
@@ -99,6 +99,7 @@ export function AdminVisit() {
       tabsLabel={m['admin.visit.tabsLabel']()}
       tab={tabs.tab}
       onTab={tabs.setTab}
+      overview={ADMIN_VISIT_TABS.OVERVIEW}
     >
       {tabs.tab === ADMIN_VISIT_TABS.NETWORK ? (
         <AdminVisitNetwork visit={data} loading={loading} />

@@ -20,12 +20,12 @@ export function DashboardDesignBackgroundControls({
   colours,
 }: DashboardDesignStyleSectionProps) {
   return (
-    <DashboardDesignInspectorSection title={DASHBOARD_DESIGN_SECTION_BACKGROUND}>
+    <DashboardDesignInspectorSection title={DASHBOARD_DESIGN_SECTION_BACKGROUND()}>
       {designStyleOffered('backgroundColor') ? (
-        <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_COLOUR}>
+        <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_COLOUR()}>
           <DashboardDesignColourInput
             value={designStyleText(style, 'backgroundColor') ?? designStyleText(style, 'background')}
-            label={DASHBOARD_DESIGN_SECTION_BACKGROUND}
+            label={DASHBOARD_DESIGN_SECTION_BACKGROUND()}
             colours={colours}
             takes={(colour) => designStyleTakes('backgroundColor', colour)}
             onChange={(next) => onStyle({ backgroundColor: next, background: undefined })}

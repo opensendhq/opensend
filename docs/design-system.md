@@ -2,7 +2,7 @@
 
 The new look of the product lives at `/design-system`. It is a catalog: every shared component is
 drawn there with the new tokens, grouped by what it is for, with the file to import beside it. The
-dashboard at `/dashboard` is built from nothing but those components, and it is the real product
+dashboard, at the root of the app on `app.`, is built from nothing but those components, and it is the real product
 now: its screens read and write through the API (`docs/dashboard.md`). Nothing outside these two
 addresses has changed: the rest of the app keeps the look it had until the system is switched on
 for it (see Switching it on).
@@ -343,7 +343,13 @@ it can never change a screen that has not been moved over.
 The routes are `APP_PATHS.DESIGN_SYSTEM` (the overview) and `APP_PATHS.DESIGN_SYSTEM_PAGE` (one
 page per group of components). None is prerendered or indexed, all are exempt from the assistant
 suggestions and hide the assistant launcher. Their copy is typed constants and plain text, not
-message keys, because only people building the product read it.
+message keys, because only people building the product read it. The exception is a constant of
+these files that a dashboard screen shows too, because a customer reads it there: the labels,
+limits and columns of the metrics (`design-system-metrics.tsx`), the columns of the emails table
+(`design-system-data.tsx`), the languages, setups and fallback title of the docs panel
+(`design-system-api.ts`), the hints of the command menu (`design-system.ts`) and the command menu
+itself (`lib/design-system-commands.ts`). Those are message keys under `dashboard`, named after
+their file (`dashboard.designSystemMetrics.eventList.delivered.label`), since 2026-12-12.
 
 - `packages/app/constants/design-system-pages.ts` is the registry. A page is one entry: its id, its
   group in the sidebar, its title, description and icon, and its blocks. Each block is loaded on
@@ -838,7 +844,7 @@ gets it for free.
 ## The dashboard
 
 The dashboard started as a preview with sample data at `/design-system/preview`. It now lives at
-`/dashboard`, one route per screen, and every screen reads and writes through the API
+the root of the app, one route per screen, and every screen reads and writes through the API
 (`docs/dashboard.md` covers the routes, the data and the API). A new screen starts as a copy of
 one of them (`packages/app/components/dashboard/`, with its constants in the
 `constants/dashboard*.ts` files). The screens are listed in `constants/dashboard-screens.ts`.
@@ -1087,18 +1093,30 @@ the window. The catalog shows the parts on their own at `/design-system/email-ed
     click puts the address of one into the block. Empty, it is an `EmptySlot` with an icon.
   - "Manage images" opens `DashboardImagesDialog`: a `DataTable` of every image with its status,
     size and host, a search, paging, "Try again" on one that failed and "Remove" behind
-    `DashboardRemoveDialog`.
+    `DashboardRemoveDialog`. Its header and body are one `FileDropZone`, so one file or several
+    dropped anywhere on it are uploaded, under the same dashed overlay, and its Upload button
+    opens an `ImagePicker` given `onFiles`, which picks several at once. The dialog sits inside
+    the image part in the React tree, so its drag events reach the image part's `FileDropZone`
+    through the portal. A `FileDropZone` therefore takes only a drop that lands on its own area
+    and that no zone inside it took (`answersFileDrag` and `dropLandsInside` in
+    `lib/file-drop-zone.ts`), and refuses the rest, with the no-drop cursor. A disabled zone
+    refuses a drop the same way, so the browser never opens the file in its place.
   - Upload sits beside Manage images, above "Your images". It is a real button that opens a
     hidden, labelled file input (`ImagePicker`), and the whole image part is a `FileDropZone`,
-    so a file dropped on it is taken too, under a dashed overlay that names the kinds and the
-    limit. `use-dashboard-image-upload.ts` checks the file first (`preflightImageFile` with the
-    `DESIGN_IMAGE` kind, which has no crop, and the 5 MB limit), calls `images.upload` and puts
-    the address of the file into the block. The line under the image reads "Uploading this
-    image", then "Uploaded. Emails link this file." (on a local API: only this computer can open
-    it), or "Not uploaded." with the reason, which is a toast as well
-    (`DashboardDesignImageNote` is the one line all these states use). An uploaded file is
-    named by its file name in "Your images", and the Images dialog has its own Upload button
-    and shows its status as Uploaded.
+    so a file dropped on it is taken too, under a dashed overlay that names the kinds (SVG
+    among them) and says a picture over 5 MB is made smaller. `use-dashboard-image-upload.ts`
+    checks the file first (`preflightImageFile` with the `DESIGN_IMAGE` kind, which has no crop
+    and takes PNG, JPEG, WebP, GIF and SVG), fits it (`fitImageFile` in
+    `packages/ui/lib/image-fit.ts`: an SVG is drawn on a canvas and becomes a PNG, a picture over
+    the limit is scaled down until it fits, both described in `docs/dashboard.md`, Image
+    hosting), calls `images.upload` and puts the address of the file into the block. The line
+    under the image reads "Uploading this image", then "Uploaded. Emails link this file." (on a
+    local API: only this computer can open it), or "Not uploaded." with the reason, which is a
+    toast as well (`DashboardDesignImageNote` is the one line all these states use). A file that
+    was fitted gets a toast that says so ("Image made smaller", "SVG uploaded as a PNG"). An
+    uploaded file is named by its file name in "Your images", and the Images dialog has its own
+    Upload button and shows its status as Uploaded. The hook takes a list of files and sends
+    them one after the other; with `announce` (the dialog) one toast sums them up.
   While storage is not connected none of these is drawn: the inspector says nothing about
   copies and offers the other images of the email ("Used in this email"). The catalog shows the
   inspector without the context, so it draws no part that needs the API.
@@ -1142,7 +1160,10 @@ the window. The catalog shows the parts on their own at `/design-system/email-ed
 
 An ID is shown in a field of its own that nobody can type in, with its copy button inside:
 `<CopyField variant="field" name value />`. It is the look of a text input, greyed, and it takes
-no focus: the copy button is what a keyboard reaches. In a list of facts it is `field: true` on
+no focus: the copy button is what a keyboard reaches. The whole field is that button's label, so a
+click anywhere on it copies, with the pointer cursor, no text caret and the button's check
+mark (the owner's request of 2026-12-12, "readonly inputs should have the cursor click"). In a
+list of facts it is `field: true` on
 the item of a `PropertyList`, which draws the same field. The owner set this as a rule on
 2026-12-10 ("ids everywhere, this is a rule"): the workspace's ID in the General settings, and
 the IDs of an email, a received email, a broadcast, a log, a request, a run, a step and a

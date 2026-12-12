@@ -1,5 +1,6 @@
 import {
   DASHBOARD_IMPORT_MANY_REPLIES,
+  RESEND_CONNECTION_TYPES,
   RESEND_CONTACT_SLOTS,
   RESEND_DRAFT,
   RESEND_PUBLISHED,
@@ -11,9 +12,14 @@ import {
 import { DASHBOARD_SLOT } from '#api/constants/dashboard-emails'
 import { DASHBOARD_RESEND_SLOT_NAMES } from '#api/constants/dashboard-resend'
 import type {
+  DashboardSourceAutomation,
   DashboardSourceBroadcast,
+  DashboardSourceEvent,
   DashboardSourceTemplate,
+  ResendAutomationWire,
   ResendBroadcastWire,
+  ResendEventWire,
+  ResendStepConfigWire,
   ResendTemplateWire,
 } from '#api/types/interfaces/dashboard-imports'
 
@@ -27,6 +33,46 @@ export const resendContactSlots = (source: string): string =>
   })
 
 const textOf = (value: unknown): string => (typeof value === 'string' ? value : '')
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
+
+const fieldOf = (value: unknown, field: string): unknown => (isRecord(value) ? value[field] : undefined)
+
+export const resendAutomationOf = (wire: ResendAutomationWire): DashboardSourceAutomation => {
+  const id = textOf(wire.id)
+  return {
+    id,
+    name: textOf(wire.name).trim() || id,
+    status: textOf(wire.status),
+    steps: listOf(wire.steps).map((step) => {
+      const config = fieldOf(step, 'config')
+      return {
+        key: textOf(fieldOf(step, 'key')).trim(),
+        type: textOf(fieldOf(step, 'type')).trim(),
+        config: isRecord(config) ? (config as ResendStepConfigWire) : {},
+      }
+    }),
+    connections: listOf(wire.connections).map((connection) => ({
+      from: textOf(fieldOf(connection, 'from')).trim(),
+      to: textOf(fieldOf(connection, 'to')).trim(),
+      type: textOf(fieldOf(connection, 'type')).trim() || RESEND_CONNECTION_TYPES.DEFAULT,
+    })),
+  }
+}
+
+export const resendEventOf = (wire: ResendEventWire): DashboardSourceEvent => ({
+  id: textOf(wire.id),
+  name: textOf(wire.name).trim(),
+  schema: Object.fromEntries(
+    Object.entries(isRecord(wire.schema) ? wire.schema : {}).map(([field, type]) => [
+      field,
+      textOf(type),
+    ]),
+  ),
+})
 
 const firstReply = (raw: unknown, warnings: string[]): string => {
   const replies: unknown[] = Array.isArray(raw) ? raw : raw ? [raw] : []

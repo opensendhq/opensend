@@ -137,23 +137,17 @@ export const SITE_AUDIENCES_CONTACT_IDS: string[] = ['email', 'name', 'status', 
 
 export const SITE_AUDIENCES_TOPIC_IDS: string[] = ['name', 'start', 'seen']
 
-export const SITE_AUDIENCES_AUDIENCE_COLUMNS: DataColumn<DashboardAudience>[] = picked(
-  DASHBOARD_AUDIENCE_COLUMNS,
-  SITE_AUDIENCES_AUDIENCE_IDS,
-)
+export const SITE_AUDIENCES_AUDIENCE_COLUMNS = (): DataColumn<DashboardAudience>[] =>
+  picked(DASHBOARD_AUDIENCE_COLUMNS(), SITE_AUDIENCES_AUDIENCE_IDS)
 
-export const SITE_AUDIENCES_CONTACT_COLUMNS: DataColumn<DashboardContact>[] = picked(
-  DASHBOARD_PEOPLE_COLUMNS,
-  SITE_AUDIENCES_CONTACT_IDS,
-)
+export const SITE_AUDIENCES_CONTACT_COLUMNS = (): DataColumn<DashboardContact>[] =>
+  picked(DASHBOARD_PEOPLE_COLUMNS(), SITE_AUDIENCES_CONTACT_IDS)
 
-export const SITE_AUDIENCES_TOPIC_COLUMNS: DataColumn<DashboardTopicItem>[] = picked(
-  DASHBOARD_TOPIC_COLUMNS,
-  SITE_AUDIENCES_TOPIC_IDS,
-)
+export const SITE_AUDIENCES_TOPIC_COLUMNS = (): DataColumn<DashboardTopicItem>[] =>
+  picked(DASHBOARD_TOPIC_COLUMNS(), SITE_AUDIENCES_TOPIC_IDS)
 
-export const SITE_AUDIENCES_PROPERTY_COLUMNS: DataColumn<DashboardPropertyItem>[] =
-  DASHBOARD_PROPERTY_COLUMNS
+export const SITE_AUDIENCES_PROPERTY_COLUMNS = (): DataColumn<DashboardPropertyItem>[] =>
+  DASHBOARD_PROPERTY_COLUMNS()
 
 export const SITE_AUDIENCES_AUDIENCE_ROWS: DashboardAudience[] = [
   {
@@ -274,8 +268,8 @@ export const SITE_AUDIENCES_TOPIC_ROWS = (): DashboardTopicItem[] =>
     id: topic.id,
     name: topic.name,
     description: topic.description,
-    start: DASHBOARD_TOPIC_START_LABELS[topic.start],
-    seen: DASHBOARD_TOPIC_SEEN_LABELS[topic.seen],
+    start: DASHBOARD_TOPIC_START_LABELS[topic.start]?.(),
+    seen: DASHBOARD_TOPIC_SEEN_LABELS[topic.seen]?.(),
     added: dayAgo(topic.daysAgo),
   }))
 
@@ -287,28 +281,28 @@ export const SITE_AUDIENCES_PROPERTY_ROWS = (): DashboardPropertyItem[] => [
   {
     id: 'prop_plan',
     key: SITE_AUDIENCES_PROPERTY,
-    type: DASHBOARD_PROPERTY_TYPE_LABELS[DASHBOARD_PROPERTY_TYPES.STRING],
+    type: DASHBOARD_PROPERTY_TYPE_LABELS[DASHBOARD_PROPERTY_TYPES.STRING]?.(),
     fallback: 'free',
     added: dayAgo(58),
   },
   {
     id: 'prop_seats',
     key: 'seats',
-    type: DASHBOARD_PROPERTY_TYPE_LABELS[DASHBOARD_PROPERTY_TYPES.NUMBER],
+    type: DASHBOARD_PROPERTY_TYPE_LABELS[DASHBOARD_PROPERTY_TYPES.NUMBER]?.(),
     fallback: '1',
     added: dayAgo(58),
   },
   {
     id: 'prop_beta',
     key: 'beta',
-    type: DASHBOARD_PROPERTY_TYPE_LABELS[DASHBOARD_PROPERTY_TYPES.BOOLEAN],
+    type: DASHBOARD_PROPERTY_TYPE_LABELS[DASHBOARD_PROPERTY_TYPES.BOOLEAN]?.(),
     fallback: 'false',
     added: dayAgo(21),
   },
   {
     id: 'prop_company',
     key: 'company',
-    type: DASHBOARD_PROPERTY_TYPE_LABELS[DASHBOARD_PROPERTY_TYPES.STRING],
+    type: DASHBOARD_PROPERTY_TYPE_LABELS[DASHBOARD_PROPERTY_TYPES.STRING]?.(),
     fallback: 'your company',
     added: dayAgo(6),
   },

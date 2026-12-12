@@ -53,7 +53,7 @@ export const designFontFault = (
 ): DashboardDesignFontFault | null => {
   const family = draft.family.trim()
   if (!DASHBOARD_DESIGN_FONT_NAME.test(family)) {
-    return { field: 'family', message: DASHBOARD_DESIGN_FONT_NAME_PROBLEM }
+    return { field: 'family', message: DASHBOARD_DESIGN_FONT_NAME_PROBLEM() }
   }
   const address = addressOf(draft.url)
   if (
@@ -61,7 +61,7 @@ export const designFontFault = (
     address.protocol !== DASHBOARD_DESIGN_FONT_SCHEME ||
     draft.url.match(DASHBOARD_SLOT)
   ) {
-    return { field: 'url', message: DASHBOARD_DESIGN_FONT_URL_PROBLEM }
+    return { field: 'url', message: DASHBOARD_DESIGN_FONT_URL_PROBLEM() }
   }
   const twice = fonts.some(
     (font) =>
@@ -69,7 +69,7 @@ export const designFontFault = (
       designFontWeight(font) === draft.weight &&
       designFontStyle(font) === draft.style,
   )
-  return twice ? { field: 'family', message: DASHBOARD_DESIGN_FONT_TWICE } : null
+  return twice ? { field: 'family', message: DASHBOARD_DESIGN_FONT_TWICE() } : null
 }
 
 export const designFontOf = (draft: DashboardDesignFontDraft): DashboardDesignFont => ({

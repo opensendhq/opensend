@@ -79,7 +79,7 @@ export function DashboardAutomationShares({
               value={share.name}
               maxLength={DASHBOARD_NAME_MAX}
               placeholder={editorShareName(index + 1)}
-              aria-label={DASHBOARD_EDITOR_SHARE_NAME}
+              aria-label={DASHBOARD_EDITOR_SHARE_NAME()}
               autoComplete="off"
               readOnly={!held}
               className="min-w-0 flex-1"
@@ -93,7 +93,7 @@ export function DashboardAutomationShares({
               min={1}
               max={DASHBOARD_AUTOMATION_PERCENT_MAX}
               value={editorNumberText(share.percent)}
-              aria-label={DASHBOARD_EDITOR_SHARE_PERCENT}
+              aria-label={DASHBOARD_EDITOR_SHARE_PERCENT()}
               readOnly={!held && index > 0}
               className="w-20"
               onChange={(event) =>
@@ -104,12 +104,12 @@ export function DashboardAutomationShares({
                 })
               }
             />
-            <Hint label={few ? DASHBOARD_EDITOR_SHARE_FEW : DASHBOARD_EDITOR_SHARE_REMOVE}>
+            <Hint label={few ? DASHBOARD_EDITOR_SHARE_FEW() : DASHBOARD_EDITOR_SHARE_REMOVE()}>
               <Button
                 type="button"
                 variant="ghost"
                 size="iconCompact"
-                aria-label={DASHBOARD_EDITOR_SHARE_REMOVE}
+                aria-label={DASHBOARD_EDITOR_SHARE_REMOVE()}
                 aria-disabled={few || undefined}
                 className="aria-disabled:opacity-50"
                 onClick={() => removed(index)}
@@ -132,11 +132,11 @@ export function DashboardAutomationShares({
             type="button"
             variant="outline"
             size="sm"
-            blockedReason={full ? DASHBOARD_EDITOR_SHARE_FULL : null}
+            blockedReason={full ? DASHBOARD_EDITOR_SHARE_FULL() : null}
             onClick={added}
           >
             <Plus />
-            {DASHBOARD_EDITOR_SHARE_ADD}
+            {DASHBOARD_EDITOR_SHARE_ADD()}
           </SubmitButton>
           {held ? (
             <Button
@@ -146,7 +146,7 @@ export function DashboardAutomationShares({
               onClick={() => saved(editorSharesEvened(shares))}
             >
               <Equals />
-              {DASHBOARD_EDITOR_SHARE_EVEN}
+              {DASHBOARD_EDITOR_SHARE_EVEN()}
             </Button>
           ) : null}
         </div>

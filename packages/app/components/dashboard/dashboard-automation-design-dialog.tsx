@@ -39,6 +39,7 @@ export function DashboardAutomationDesignDialog({
   values,
   onPatch,
 }: DashboardAutomationDesignDialogProps) {
+  const editorDesignTabItems = useMemo(() => DASHBOARD_EDITOR_DESIGN_TAB_ITEMS(), [])
   const api = useDashboard()
   const read = useLatestCallback(() => design)
   const editor = useDashboardDesignEditor({
@@ -63,37 +64,37 @@ export function DashboardAutomationDesignDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        frameHeading={DASHBOARD_EDITOR_DESIGN_TITLE}
+        frameHeading={DASHBOARD_EDITOR_DESIGN_TITLE()}
         className={DASHBOARD_EDITOR_DESIGN_DIALOG_CLASS}
         frameActions={
           <DialogClose asChild>
-            <Button type="button">{DASHBOARD_EDITOR_DESIGN_DONE}</Button>
+            <Button type="button">{DASHBOARD_EDITOR_DESIGN_DONE()}</Button>
           </DialogClose>
         }
       >
-        <DialogDescription className="sr-only">{DASHBOARD_EDITOR_DESIGN_DESCRIPTION}</DialogDescription>
+        <DialogDescription className="sr-only">{DASHBOARD_EDITOR_DESIGN_DESCRIPTION()}</DialogDescription>
         <div className="flex min-h-0 flex-1 flex-col">
           <DashboardDesignEditor
-            tabs={DASHBOARD_EDITOR_DESIGN_TAB_ITEMS}
-            tabsLabel={DASHBOARD_EDITOR_DESIGN_TABS_LABEL}
+            tabs={editorDesignTabItems}
+            tabsLabel={DASHBOARD_EDITOR_DESIGN_TABS_LABEL()}
             design={design}
             editor={editor}
             subject={subject}
-            subjectPlaceholder={DASHBOARD_EDITOR_DESIGN_SUBJECT}
+            subjectPlaceholder={DASHBOARD_EDITOR_DESIGN_SUBJECT()}
             onSubject={(next) => onPatch({ subject: next === '' ? undefined : next })}
             variables={variables}
-            variablesHeading={DASHBOARD_EDITOR_DESIGN_VARIABLES}
+            variablesHeading={DASHBOARD_EDITOR_DESIGN_VARIABLES()}
             onSubmit={() => onOpenChange(false)}
             preview={
               <EmailPreview
                 className="flex-1"
-                title={DASHBOARD_EDITOR_DESIGN_PREVIEW}
+                title={DASHBOARD_EDITOR_DESIGN_PREVIEW()}
                 subject={subject}
                 from={editorTextOf(values.from)}
                 html={editorTextOf(values.html)}
                 text={editorTextOf(values.text)}
-                subjectFallback={DASHBOARD_EDITOR_DESIGN_NO_SUBJECT}
-                emptyLabel={DASHBOARD_EDITOR_DESIGN_SAVING}
+                subjectFallback={DASHBOARD_EDITOR_DESIGN_NO_SUBJECT()}
+                emptyLabel={DASHBOARD_EDITOR_DESIGN_SAVING()}
               />
             }
             settings={null}

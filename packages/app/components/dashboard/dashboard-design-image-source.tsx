@@ -37,7 +37,7 @@ export function DashboardDesignImageSource({
         <img
           key={place.src}
           src={place.src}
-          alt={DASHBOARD_DESIGN_IMAGE_PREVIEW}
+          alt={DASHBOARD_DESIGN_IMAGE_PREVIEW()}
           onLoad={() => setLoaded(place.src)}
           onError={() => setBroken(place.src)}
           className="bg-muted max-h-28 w-full rounded-md border object-contain"
@@ -45,12 +45,12 @@ export function DashboardDesignImageSource({
       ) : null}
       <p className={DASHBOARD_DESIGN_INSPECTOR_NOTE_CLASS}>
         {missing
-          ? DASHBOARD_DESIGN_IMAGE_BROKEN
+          ? DASHBOARD_DESIGN_IMAGE_BROKEN()
           : addressed
             ? designImageHost(place.host)
             : place.state === DASHBOARD_DESIGN_IMAGE_STATES.VARIABLE
-              ? DASHBOARD_DESIGN_IMAGE_FILLED
-              : DASHBOARD_DESIGN_IMAGE_EMPTY}
+              ? DASHBOARD_DESIGN_IMAGE_FILLED()
+              : DASHBOARD_DESIGN_IMAGE_EMPTY()}
       </p>
     </>
   )
@@ -71,7 +71,7 @@ export function DashboardDesignImageSource({
           {area}
           {used.length > 0 ? (
             <DashboardDesignImageThumbs
-              label={DASHBOARD_DESIGN_IMAGE_REUSE}
+              label={DASHBOARD_DESIGN_IMAGE_REUSE()}
               items={used}
               current={place.src}
               onPick={onPick}

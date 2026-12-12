@@ -4,6 +4,8 @@ import { DASHBOARD_COLLECTIONS } from '@repo/api/constants/dashboard-sets'
 import { DASHBOARD_SESSION_SECONDS } from '@repo/api/constants/dashboard'
 import { DASHBOARD_TWO_FACTOR_PENDING_MINUTES } from '@repo/api/constants/dashboard-two-factor'
 import { DASHBOARD_CHATS_KEPT } from '@repo/api/constants/dashboard-ask'
+import { DASHBOARD_ASK_BATCH_MAX } from '@repo/api/constants/dashboard-ask-files'
+import { DASHBOARD_CAP_SENDS_KEPT } from '@repo/api/constants/dashboard-automations'
 import type { SiteLegalSection } from '@/types/interfaces/site-legal'
 import { SITE_MS_PER_DAY, SITE_MS_PER_HOUR } from '@/constants/site'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
@@ -40,6 +42,7 @@ export const SITE_PRIVACY_KEPT_LABELS: Record<string, () => string> = {
   [DASHBOARD_COLLECTIONS.USAGE_REPORTS]: () => m['site.privacy.keptUsage'](),
   [DASHBOARD_COLLECTIONS.NOTICES]: () => m['site.privacy.keptNotices'](),
   [DASHBOARD_COLLECTIONS.VISITS]: () => m['site.privacy.keptVisits'](),
+  [DASHBOARD_COLLECTIONS.WORKSPACE_ORDERS]: () => m['site.privacy.keptOrders'](),
 }
 
 const keptFor = (ageMs: number): string => {
@@ -236,9 +239,13 @@ export const sitePrivacySections = (): SiteLegalSection[] => [
         m['site.privacy.workspaceReceived']({ size: formatBytes(DASHBOARD_INBOUND_BODY_MAX) }),
         m['site.privacy.workspaceContacts'](),
         m['site.privacy.workspaceEvents'](),
+        m['site.privacy.workspaceCap']({ count: DASHBOARD_CAP_SENDS_KEPT }),
         m['site.privacy.workspaceLogs'](),
         m['site.privacy.workspaceMembers'](),
-        m['site.privacy.workspaceChats']({ count: DASHBOARD_CHATS_KEPT }),
+        m['site.privacy.workspaceChats']({
+          count: DASHBOARD_CHATS_KEPT,
+          batch: DASHBOARD_ASK_BATCH_MAX,
+        }),
         m['site.privacy.workspaceImages'](),
         m['site.privacy.workspaceImport'](),
         m['site.privacy.workspaceBuilt'](),

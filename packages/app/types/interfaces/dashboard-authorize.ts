@@ -9,8 +9,8 @@ export interface DashboardAuthorizeOutcomes {
 
 export interface DashboardAuthorizeChoice {
   value: DashboardKeyAccessLevel
-  label: string
-  description: string
+  label: () => string
+  description: () => string
 }
 
 export interface DashboardAuthorizeAccessProps {

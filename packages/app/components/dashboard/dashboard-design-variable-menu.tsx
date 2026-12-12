@@ -1,3 +1,4 @@
+import { DASHBOARD_DESIGN_VARIABLES_HEADING } from '@/constants/dashboard-design-panels-inspector'
 import {
   DashboardDesignVariablesHeadingContext,
   designSlotOf,
@@ -20,7 +21,7 @@ export function DashboardDesignVariableMenu({
   label,
   onPick,
 }: DashboardDesignVariableMenuProps) {
-  const heading = use(DashboardDesignVariablesHeadingContext)
+  const heading = use(DashboardDesignVariablesHeadingContext) ?? DASHBOARD_DESIGN_VARIABLES_HEADING()
   if (variables.length === 0) return null
 
   return (

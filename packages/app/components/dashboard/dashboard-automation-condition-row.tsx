@@ -51,6 +51,7 @@ import { Input } from '@repo/ui/components/input'
 import { SearchSelect } from '@repo/ui/components/search-select'
 import { Toggle } from '@repo/ui/components/toggle'
 import { SELECT_ANY_TEXT } from '@repo/ui/constants/select'
+import { useMemo } from 'react'
 
 export function DashboardAutomationConditionRow({
   condition,
@@ -60,6 +61,8 @@ export function DashboardAutomationConditionRow({
   onRemove,
   children,
 }: DashboardAutomationConditionRowProps) {
+  const editorOperatorOptions = useMemo(() => DASHBOARD_EDITOR_OPERATOR_OPTIONS(), [])
+  const editorEmailStatusOptions = useMemo(() => DASHBOARD_EDITOR_EMAIL_STATUS_OPTIONS(), [])
   const kind = condition.kind
   const kinds = scope.includes(kind) ? scope : [kind, ...scope]
   const patch = (change: DashboardEditorValues) => onChange(editorPatched(condition, change))
@@ -69,11 +72,11 @@ export function DashboardAutomationConditionRow({
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
           <DashboardAutomationOptionSelect
-            label={DASHBOARD_EDITOR_CONDITION_KIND_LABEL}
+            label={DASHBOARD_EDITOR_CONDITION_KIND_LABEL()}
             value={kind}
             options={kinds.map((each) => ({
               value: each,
-              label: DASHBOARD_EDITOR_CONDITION_LABELS[each],
+              label: DASHBOARD_EDITOR_CONDITION_LABELS[each]?.(),
               description: '',
             }))}
             onChange={(next) => {
@@ -82,23 +85,23 @@ export function DashboardAutomationConditionRow({
             }}
           />
         </div>
-        <Hint label={DASHBOARD_EDITOR_CONDITION_NOT}>
+        <Hint label={DASHBOARD_EDITOR_CONDITION_NOT()}>
           <Toggle
             variant="outline"
             size="sm"
             pressed={condition.not === true}
-            aria-label={DASHBOARD_EDITOR_CONDITION_NOT}
+            aria-label={DASHBOARD_EDITOR_CONDITION_NOT()}
             onPressedChange={(on) => patch({ not: on ? true : undefined })}
           >
-            {DASHBOARD_EDITOR_NOT_LABEL}
+            {DASHBOARD_EDITOR_NOT_LABEL()}
           </Toggle>
         </Hint>
-        <Hint label={DASHBOARD_EDITOR_CONDITION_REMOVE}>
+        <Hint label={DASHBOARD_EDITOR_CONDITION_REMOVE()}>
           <Button
             type="button"
             variant="ghost"
             size="iconCompact"
-            aria-label={DASHBOARD_EDITOR_CONDITION_REMOVE}
+            aria-label={DASHBOARD_EDITOR_CONDITION_REMOVE()}
             onClick={onRemove}
           >
             <X />
@@ -108,7 +111,7 @@ export function DashboardAutomationConditionRow({
       {children}
       {DASHBOARD_EDITOR_EVENT_CONDITIONS.includes(kind) ? (
         <DashboardAutomationEventInput
-          label={DASHBOARD_EDITOR_CONDITION_EVENT_LABEL}
+          label={DASHBOARD_EDITOR_CONDITION_EVENT_LABEL()}
           value={editorTextOf(condition.event)}
           options={options[DASHBOARD_EDITOR_SOURCES.EVENTS]}
           onChange={(event) => patch({ event: event || undefined })}
@@ -118,20 +121,20 @@ export function DashboardAutomationConditionRow({
         <>
           {kind === DASHBOARD_CONDITION_KINDS.CONTACT ? (
             <SearchSelect
-              ariaLabel={DASHBOARD_EDITOR_CONDITION_FIELD_LABEL}
+              ariaLabel={DASHBOARD_EDITOR_CONDITION_FIELD_LABEL()}
               value={editorTextOf(condition.field)}
               options={DASHBOARD_EDITOR_CONTACT_FIELD_OPTIONS}
-              placeholder={DASHBOARD_EDITOR_FIELD_PICK}
+              placeholder={DASHBOARD_EDITOR_FIELD_PICK()}
               custom={SELECT_ANY_TEXT}
               className="w-full min-w-0"
               onChange={(field) => patch({ field: field || undefined })}
             />
           ) : (
             <Input
-              aria-label={DASHBOARD_EDITOR_CONDITION_FIELD_LABEL}
+              aria-label={DASHBOARD_EDITOR_CONDITION_FIELD_LABEL()}
               value={editorTextOf(condition.field)}
               maxLength={DASHBOARD_NAME_MAX}
-              placeholder={DASHBOARD_EDITOR_FIELD_PLACEHOLDER}
+              placeholder={DASHBOARD_EDITOR_FIELD_PLACEHOLDER()}
               autoComplete="off"
               spellCheck={false}
               onChange={(event) =>
@@ -141,9 +144,9 @@ export function DashboardAutomationConditionRow({
           )}
           <div className="grid grid-cols-2 gap-2">
             <DashboardAutomationOptionSelect
-              label={DASHBOARD_EDITOR_CONDITION_OPERATOR_LABEL}
+              label={DASHBOARD_EDITOR_CONDITION_OPERATOR_LABEL()}
               value={editorTextOf(condition.operator)}
-              options={DASHBOARD_EDITOR_OPERATOR_OPTIONS}
+              options={editorOperatorOptions}
               onChange={(next) => {
                 const changed = editorPatched(condition, { operator: next || undefined })
                 onChange(
@@ -153,10 +156,10 @@ export function DashboardAutomationConditionRow({
             />
             {editorNeedsValue(condition) ? (
               <Input
-                aria-label={DASHBOARD_EDITOR_CONDITION_VALUE_LABEL}
+                aria-label={DASHBOARD_EDITOR_CONDITION_VALUE_LABEL()}
                 value={condition.value === undefined ? '' : String(condition.value)}
                 maxLength={DASHBOARD_TEXT_MAX}
-                placeholder={DASHBOARD_EDITOR_VALUE_PLACEHOLDER}
+                placeholder={DASHBOARD_EDITOR_VALUE_PLACEHOLDER()}
                 autoComplete="off"
                 onChange={(event) =>
                   patch({ value: event.target.value === '' ? undefined : event.target.value })
@@ -169,16 +172,16 @@ export function DashboardAutomationConditionRow({
       {kind === DASHBOARD_CONDITION_KINDS.EMAIL ? (
         <div className="grid grid-cols-2 gap-2">
           <DashboardAutomationOptionSelect
-            label={DASHBOARD_EDITOR_CONDITION_STEP_LABEL}
+            label={DASHBOARD_EDITOR_CONDITION_STEP_LABEL()}
             value={editorTextOf(condition.step)}
             options={options[DASHBOARD_EDITOR_SOURCES.EMAIL_STEPS]}
-            placeholder={DASHBOARD_EDITOR_STEP_PLACEHOLDER}
+            placeholder={DASHBOARD_EDITOR_STEP_PLACEHOLDER()}
             onChange={(next) => patch({ step: next || undefined })}
           />
           <DashboardAutomationOptionSelect
-            label={DASHBOARD_EDITOR_CONDITION_STATUS_LABEL}
+            label={DASHBOARD_EDITOR_CONDITION_STATUS_LABEL()}
             value={editorTextOf(condition.status)}
-            options={DASHBOARD_EDITOR_EMAIL_STATUS_OPTIONS}
+            options={editorEmailStatusOptions}
             onChange={(next) => patch({ status: next || undefined })}
           />
         </div>
@@ -187,11 +190,11 @@ export function DashboardAutomationConditionRow({
         <Input
           type="number"
           inputMode="numeric"
-          aria-label={DASHBOARD_EDITOR_CONDITION_DAYS_LABEL}
+          aria-label={DASHBOARD_EDITOR_CONDITION_DAYS_LABEL()}
           min={1}
           max={DASHBOARD_AUTOMATION_DAYS_MAX}
           value={editorNumberText(condition.withinDays)}
-          placeholder={DASHBOARD_EDITOR_DAYS_PLACEHOLDER}
+          placeholder={DASHBOARD_EDITOR_DAYS_PLACEHOLDER()}
           onChange={(event) =>
             patch({ withinDays: editorNumber(event.target.value, 1, DASHBOARD_AUTOMATION_DAYS_MAX) })
           }
@@ -199,10 +202,10 @@ export function DashboardAutomationConditionRow({
       ) : null}
       {kind === DASHBOARD_CONDITION_KINDS.AUDIENCE ? (
         <DashboardAutomationOptionSelect
-          label={DASHBOARD_EDITOR_CONDITION_AUDIENCE_LABEL}
+          label={DASHBOARD_EDITOR_CONDITION_AUDIENCE_LABEL()}
           value={editorTextOf(condition.audienceId)}
           options={options[DASHBOARD_EDITOR_SOURCES.AUDIENCES]}
-          placeholder={DASHBOARD_EDITOR_AUDIENCE_PLACEHOLDER}
+          placeholder={DASHBOARD_EDITOR_AUDIENCE_PLACEHOLDER()}
           onChange={(next) => patch({ audienceId: next || undefined })}
         />
       ) : null}

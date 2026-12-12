@@ -9,10 +9,10 @@ import { CHOICE_ROW_CLASS } from '@repo/ui/constants/ui'
 export function DashboardAuthorizeAccess({ value, onValueChange }: DashboardAuthorizeAccessProps) {
   return (
     <div className="flex flex-col gap-2" data-demo="authorize-access">
-      <span className="text-sm font-medium">{DASHBOARD_AUTHORIZE_ACCESS_LABEL}</span>
+      <span className="text-sm font-medium">{DASHBOARD_AUTHORIZE_ACCESS_LABEL()}</span>
       <RadioGroup
         value={value}
-        aria-label={DASHBOARD_AUTHORIZE_ACCESS_LABEL}
+        aria-label={DASHBOARD_AUTHORIZE_ACCESS_LABEL()}
         onValueChange={(next) => {
           const picked = DASHBOARD_AUTHORIZE_CHOICES.find((choice) => choice.value === next)
           if (picked) onValueChange(picked.value)
@@ -22,8 +22,8 @@ export function DashboardAuthorizeAccess({ value, onValueChange }: DashboardAuth
           <label key={choice.value} className={CHOICE_ROW_CLASS}>
             <RadioGroupItem value={choice.value} className="mt-0.5" />
             <span className="min-w-0">
-              <span className="block text-sm font-medium">{choice.label}</span>
-              <span className="text-muted-foreground block text-xs">{choice.description}</span>
+              <span className="block text-sm font-medium">{choice.label()}</span>
+              <span className="text-muted-foreground block text-xs">{choice.description()}</span>
             </span>
           </label>
         ))}

@@ -1,11 +1,10 @@
+import { AdminFilterMenu } from '@/components/admin-filter-menu'
 import { AdminPager } from '@/components/admin-pager'
 import { AdminTimeFilter } from '@/components/admin-time-filter'
 import { ADMIN_USER_COLUMNS } from '@/constants/admin-columns'
 import { ADMIN_QUERY_KEYS, ADMIN_QUERY_SCOPE, ADMIN_TIME_KINDS } from '@/constants/admin-data'
 import {
-  ADMIN_METHOD_OPTIONS,
-  ADMIN_TWO_FACTOR_OPTIONS,
-  ADMIN_VERIFIED_OPTIONS,
+  ADMIN_USER_FILTER_SECTIONS,
 } from '@/constants/admin-filters'
 import { ADMIN_USER_FILTERS } from '@/constants/admin-lists'
 import { useAdminList } from '@/hooks/use-admin-list'
@@ -13,14 +12,12 @@ import { useAdminTime } from '@/hooks/use-admin-time'
 import { adminUsersRead } from '@/lib/admin-api'
 import { adminDataOf } from '@/lib/admin-data'
 import { adminEmpty } from '@/lib/admin-empty'
-import { adminFilterKept, adminFilterShown } from '@/lib/admin-filter'
 import { adminUserItem } from '@/lib/admin-rows'
 import type { AdminQuery } from '@/types/types/admin-data'
 import { MagnifyingGlass, Users } from '@phosphor-icons/react'
 import { ADMIN_APP_PATHS } from '@repo/api/constants/admin-app-paths'
 import { ADMIN_QUERY } from '@repo/api/constants/admin-contract'
 import { fillPath } from '@repo/api/constants/paths'
-import { DashboardFilterSelect } from '@repo/app/components/dashboard/dashboard-filter-select'
 import { m } from '@repo/messages/paraglide/messages'
 import { DataTable } from '@repo/ui/components/data-table'
 import { SearchField } from '@repo/ui/components/search-field'
@@ -59,26 +56,7 @@ export function AdminUsers() {
             placeholder={m['admin.users.searchPlaceholder']()}
             className={SEARCH_TOOLBAR_CLASS}
           />
-          <DashboardFilterSelect
-            label={m['admin.users.methodLabel']()}
-            value={adminFilterShown(rows.filterOf(ADMIN_QUERY.METHOD))}
-            onValueChange={(value) => rows.setFilter(ADMIN_QUERY.METHOD, adminFilterKept(value))}
-            options={ADMIN_METHOD_OPTIONS()}
-          />
-          <DashboardFilterSelect
-            label={m['admin.users.verifiedLabel']()}
-            value={adminFilterShown(rows.filterOf(ADMIN_QUERY.VERIFIED))}
-            onValueChange={(value) => rows.setFilter(ADMIN_QUERY.VERIFIED, adminFilterKept(value))}
-            options={ADMIN_VERIFIED_OPTIONS()}
-          />
-          <DashboardFilterSelect
-            label={m['admin.users.twoFactorLabel']()}
-            value={adminFilterShown(rows.filterOf(ADMIN_QUERY.TWO_FACTOR))}
-            onValueChange={(value) =>
-              rows.setFilter(ADMIN_QUERY.TWO_FACTOR, adminFilterKept(value))
-            }
-            options={ADMIN_TWO_FACTOR_OPTIONS()}
-          />
+          <AdminFilterMenu label={m['admin.filters.label']()} list={rows} sections={ADMIN_USER_FILTER_SECTIONS()} />
           <AdminTimeFilter
             toolbar
             label={m['admin.time.joined']()}
@@ -115,7 +93,7 @@ export function AdminUsers() {
         <AdminPager
           list={rows}
           total={list.data?.total}
-          failed={list.isError}
+          failed={list.isError && !list.data}
           noun={m['admin.users.noun']()}
         />
       </div>

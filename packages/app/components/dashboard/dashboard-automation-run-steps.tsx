@@ -22,7 +22,7 @@ export function DashboardAutomationRunSteps({ steps }: DashboardAutomationRunSte
         framed
         size={EMPTY_SLOT_SIZES.COMPACT}
         icon={ListChecks}
-        title={DASHBOARD_EDITOR_RUN_NO_STEPS}
+        title={DASHBOARD_EDITOR_RUN_NO_STEPS()}
       />
     )
   }
@@ -31,7 +31,7 @@ export function DashboardAutomationRunSteps({ steps }: DashboardAutomationRunSte
     <Timeline
       items={steps.map((step) => ({
         id: [step.id, step.outcome, step.at].join(':'),
-        title: step.name || DASHBOARD_STEP_KIND_LABELS[step.kind],
+        title: step.name || DASHBOARD_STEP_KIND_LABELS[step.kind]?.(),
         time: dashboardMoment(step.at),
         tone: DASHBOARD_EDITOR_OUTCOME_TONES[step.outcome],
         description: (
@@ -43,7 +43,7 @@ export function DashboardAutomationRunSteps({ steps }: DashboardAutomationRunSte
                   to={dashboardPath(DASHBOARD_SCREENS.EMAIL, step.emailId)}
                   className="no-underline"
                 >
-                  {DASHBOARD_EDITOR_RUN_OPEN_EMAIL}
+                  {DASHBOARD_EDITOR_RUN_OPEN_EMAIL()}
                   <ArrowRight />
                 </Link>
               </Button>

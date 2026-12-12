@@ -5,6 +5,7 @@ import { API_PATHS } from '@repo/api/constants/api-paths'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { openApiPath } from '@repo/api/constants/paths'
 import { HTTP_SCHEME_PREFIX } from '@repo/api/constants/urls'
+import { m } from '@repo/messages/paraglide/messages'
 import { BACKEND_URL } from '@repo/ui/constants/urls'
 
 export const DESIGN_SYSTEM_UNSUBSCRIBE_ACCENTS: string[] = [
@@ -25,22 +26,22 @@ export const dashboardUnsubscribePreviewAddress = (): string =>
 export const DASHBOARD_SETTINGS_DOCUMENT_GROUPS: DashboardSettingsDocumentGroup[] = [
   {
     id: 'legal',
-    title: 'Legal',
-    description: 'What you agree to, and what we agree to do with your data.',
+    title: () => m['dashboard.settingsPages.settingsDocumentGroups.legal.title'](),
+    description: () => m['dashboard.settingsPages.settingsDocumentGroups.legal.description'](),
     pages: [
       {
         id: 'terms',
         path: APP_PATHS.TERMS,
-        name: 'Terms of service',
-        lede: 'What you agree to when you use the hosted service, and with whom.',
+        name: () => m['dashboard.settingsPages.settingsDocumentGroups.legal.pages.terms.name'](),
+        lede: () => m['dashboard.settingsPages.settingsDocumentGroups.legal.pages.terms.lede'](),
         icon: Scales,
         since: SITE_LEGAL_IN_FORCE,
       },
       {
         id: 'privacy',
         path: APP_PATHS.PRIVACY,
-        name: 'Privacy policy',
-        lede: 'What is kept about you, for how long, and who else gets it.',
+        name: () => m['dashboard.settingsPages.settingsDocumentGroups.legal.pages.privacy.name'](),
+        lede: () => m['dashboard.settingsPages.settingsDocumentGroups.legal.pages.privacy.lede'](),
         icon: Lock,
         since: SITE_PRIVACY_IN_FORCE,
       },
@@ -48,14 +49,16 @@ export const DASHBOARD_SETTINGS_DOCUMENT_GROUPS: DashboardSettingsDocumentGroup[
   },
   {
     id: 'security',
-    title: 'Security',
-    description: 'For your own review, or the one your customers ask you for.',
+    title: () => m['dashboard.settingsPages.settingsDocumentGroups.security.title'](),
+    description: () => m['dashboard.settingsPages.settingsDocumentGroups.security.description'](),
     pages: [
       {
         id: 'security',
         path: APP_PATHS.SECURITY,
-        name: 'Security',
-        lede: 'What the software does to keep an account and its mail safe, rule by rule.',
+        name: () =>
+          m['dashboard.settingsPages.settingsDocumentGroups.security.pages.security.name'](),
+        lede: () =>
+          m['dashboard.settingsPages.settingsDocumentGroups.security.pages.security.lede'](),
         icon: ShieldCheck,
         since: null,
       },
@@ -63,12 +66,14 @@ export const DASHBOARD_SETTINGS_DOCUMENT_GROUPS: DashboardSettingsDocumentGroup[
   },
 ]
 
-export const DASHBOARD_SETTINGS_DOCUMENT_OPEN: string = 'Open'
+export const DASHBOARD_SETTINGS_DOCUMENT_OPEN = (): string =>
+  m['dashboard.settingsPages.settingsDocumentOpen']()
 
-export const DASHBOARD_SETTINGS_DOCUMENT_MARKDOWN: string = 'Markdown'
+export const DASHBOARD_SETTINGS_DOCUMENT_MARKDOWN = (): string =>
+  m['dashboard.settingsPages.settingsDocumentMarkdown']()
 
 export const dashboardSettingsDocumentOpenLabel = (name: string): string =>
-  `Open the ${name.toLowerCase()} page in a new tab`
+  m['dashboard.settingsPages.settingsDocumentOpenLabel']({ name: name.toLowerCase() })
 
 export const dashboardSettingsDocumentMarkdownLabel = (name: string): string =>
-  `Download the ${name.toLowerCase()} page as Markdown`
+  m['dashboard.settingsPages.settingsDocumentMarkdownLabel']({ name: name.toLowerCase() })

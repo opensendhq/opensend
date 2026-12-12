@@ -18,6 +18,13 @@ export interface DashboardBillingSubscription {
   cancel_at_period_end?: boolean | null
   cancelAtPeriodEnd?: boolean | null
   customer?: DashboardBillingCustomer
+  metadata?: Record<string, unknown> | null
+}
+
+export interface DashboardBillingOrderKeys {
+  ORDER_USER_ID: 'orderUserId'
+  ORDER_MEMBER_ID: 'orderMemberId'
+  ORDER_NAME: 'orderName'
 }
 
 export interface DashboardBillingProduct {

@@ -19,7 +19,28 @@ export const FAKE_PLATFORM_SCOPES: Record<string, string> = {
   'DELETE suppressions': 'settings:write',
   'GET analytics': 'emails:read',
   'PATCH keys': 'keys:manage',
+  'PUT domains': 'domains:write',
+  'GET dns-connections': 'domains:read',
+  'POST dns-connections': 'domains:write',
+  'DELETE dns-connections': 'domains:write',
 }
+
+export const FAKE_PLATFORM_DNS_START_URL: string = 'https://dash.cloudflare.com/oauth2/auth'
+
+export const FAKE_PLATFORM_DNS_NAME_SERVERS: string[] = [
+  'ada.ns.cloudflare.com',
+  'bob.ns.cloudflare.com',
+]
+
+export const FAKE_PLATFORM_DNS_INCLUDE: string = 'include:platform.test'
+
+export const FAKE_PLATFORM_DNS_ALL_TERM: RegExp = /\s[~?+-]all$/i
+
+export const FAKE_PLATFORM_DNS_SPF: RegExp = /^"?v=spf1(\s|$)/i
+
+export const FAKE_PLATFORM_DNS_ROUTING_HOST: RegExp = /(^|\.)mx\.cloudflare\.net\.?$/i
+
+export const FAKE_PLATFORM_DNS_TRAILING_DOT: RegExp = /\.$/
 
 export const FAKE_PLATFORM_SELF: string = 'self'
 

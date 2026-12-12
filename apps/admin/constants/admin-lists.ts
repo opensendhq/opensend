@@ -8,7 +8,12 @@ export const ADMIN_USER_FILTERS: string[] = [
 
 export const ADMIN_WORKSPACE_FILTERS: string[] = [ADMIN_QUERY.PLAN]
 
-export const ADMIN_EMAIL_FILTERS: string[] = [ADMIN_QUERY.STATUS, ADMIN_QUERY.MODE]
+export const ADMIN_EMAIL_FILTERS: string[] = [
+  ADMIN_QUERY.STATUS,
+  ADMIN_QUERY.MODE,
+  ADMIN_QUERY.ORIGIN,
+  ADMIN_QUERY.WORKSPACE,
+]
 
 export const ADMIN_DOMAIN_FILTERS: string[] = [
   ADMIN_QUERY.STATUS,

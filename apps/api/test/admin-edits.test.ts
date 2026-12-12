@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, mock, setSystemTime, spyOn, test } from 'bun:test'
 import { ADMIN_API_PATHS } from '#api/constants/admin-api-paths'
 import { ADMIN_ACCESS, ADMIN_ERROR_CODES } from '#api/constants/admin-contract'
-import { ADMIN_SQL } from '#api/constants/admin-data'
+import { ADMIN_ID_MAX, ADMIN_SQL } from '#api/constants/admin-data'
 import { ADMIN_WORLD } from '#api/constants/admin-world'
 import { fillPath } from '#api/constants/paths'
 import { forgetAdminAccessKeys } from '#api/lib/admin/access-keys'
@@ -165,6 +165,10 @@ const seeded = async (options: AdminWorldOptions = {}): Promise<{ world: World; 
     bcc: ['hidden@customer.test'],
     status: 'bounced',
     broadcastId: 'bc_1',
+    events: [
+      { type: 'sent', at: NOW - 2 * HOUR, detail: '' },
+      { type: 'bounced', at: NOW - 2 * HOUR + MINUTE, detail: '550 5.1.1 mailbox unavailable' },
+    ],
   })
   email(world, 'ws_acme', 'em_3', NOW - HOUR, {
     subject: 'Try it out',
@@ -180,7 +184,7 @@ const seeded = async (options: AdminWorldOptions = {}): Promise<{ world: World; 
   return { world, ada }
 }
 
-const EMAILS = (id: string): string => fillPath(ADMIN_API_PATHS.WORKSPACE_EMAILS, { id })
+const EMAIL = (id: string): string => fillPath(ADMIN_API_PATHS.EMAIL, { id })
 const SETTINGS = (id: string): string => fillPath(ADMIN_API_PATHS.WORKSPACE_SETTINGS, { id })
 const PROFILE = (id: string): string => fillPath(ADMIN_API_PATHS.USER_PROFILE, { id })
 const TWO_FACTOR_OFF = (id: string): string => fillPath(ADMIN_API_PATHS.USER_TWO_FACTOR_OFF, { id })
@@ -193,6 +197,9 @@ const get = (browser: Browser, path: string, query: Record<string, string | numb
   ).toString()
   return browser.call('GET', search ? `${path}?${search}` : path)
 }
+
+const emailsOf = (browser: Browser, workspace: string, query: Record<string, string | number> = {}) =>
+  get(browser, ADMIN_API_PATHS.EMAILS, { workspace, ...query })
 
 const codeOf = (answer: AdminCallAnswer): string | undefined => answer.body?.error?.code
 const fieldOf = (answer: AdminCallAnswer): string | undefined => answer.body?.error?.field
@@ -225,13 +232,15 @@ const changedLines = (): unknown[] =>
 describe('the emails a workspace sent', () => {
   test('lists them newest first with who, what and how it went, and nothing of their content', async () => {
     const { ada } = await seeded()
-    const answer = await get(ada, EMAILS('ws_acme'))
+    const answer = await emailsOf(ada, 'ws_acme')
     expect(answer.status).toBe(200)
     expect(answer.body.total).toBe(4)
     expect(ids(answer)).toEqual(['em_3', 'em_2', 'em_1', 'em_old'])
     const [automated, broadcast, plain] = answer.body.data
     expect(plain).toEqual({
       id: 'em_1',
+      workspaceId: 'ws_acme',
+      workspaceName: 'Acme Mail',
       createdAt: new Date(NOW - 3 * HOUR).toISOString(),
       from: 'Acme <hello@acme.test>',
       to: ['reader@customer.test'],
@@ -267,38 +276,38 @@ describe('the emails a workspace sent', () => {
 
   test('only holds the emails of that workspace', async () => {
     const { ada } = await seeded()
-    expect(ids(await get(ada, EMAILS('ws_other')))).toEqual(['em_other'])
-    const none = await get(ada, EMAILS('ws_nobody'))
+    expect(ids(await emailsOf(ada, 'ws_other'))).toEqual(['em_other'])
+    const none = await emailsOf(ada, 'ws_nobody')
     expect(none.status).toBe(200)
     expect(none.body).toEqual({ data: [], total: 0, limit: 25, offset: 0 })
   })
 
   test('pages through them', async () => {
     const { ada } = await seeded()
-    const first = await get(ada, EMAILS('ws_acme'), { limit: 2 })
-    const second = await get(ada, EMAILS('ws_acme'), { limit: 2, offset: 2 })
+    const first = await emailsOf(ada, 'ws_acme', { limit: 2 })
+    const second = await emailsOf(ada, 'ws_acme', { limit: 2, offset: 2 })
     expect([ids(first), first.body.total]).toEqual([['em_3', 'em_2'], 4])
     expect([ids(second), second.body.offset]).toEqual([['em_1', 'em_old'], 2])
   })
 
   test('finds them by subject in any case, by recipient, by sender and by id', async () => {
     const { ada } = await seeded()
-    expect(ids(await get(ada, EMAILS('ws_acme'), { q: 'welcome' }))).toEqual(['em_1'])
-    expect(ids(await get(ada, EMAILS('ws_acme'), { q: 'émile' }))).toEqual(['em_2'])
-    expect(ids(await get(ada, EMAILS('ws_acme'), { q: 'ÉMILE' }))).toEqual(['em_2'])
-    expect(ids(await get(ada, EMAILS('ws_acme'), { q: 'Second@Customer' }))).toEqual(['em_2'])
-    expect(ids(await get(ada, EMAILS('ws_acme'), { q: 'hello@acme' }))).toHaveLength(4)
-    expect(ids(await get(ada, EMAILS('ws_acme'), { q: 'em_3' }))).toEqual(['em_3'])
-    expect((await get(ada, EMAILS('ws_acme'), { q: 'nothing like it' })).body.total).toBe(0)
+    expect(ids(await emailsOf(ada, 'ws_acme', { q: 'welcome' }))).toEqual(['em_1'])
+    expect(ids(await emailsOf(ada, 'ws_acme', { q: 'émile' }))).toEqual(['em_2'])
+    expect(ids(await emailsOf(ada, 'ws_acme', { q: 'ÉMILE' }))).toEqual(['em_2'])
+    expect(ids(await emailsOf(ada, 'ws_acme', { q: 'Second@Customer' }))).toEqual(['em_2'])
+    expect(ids(await emailsOf(ada, 'ws_acme', { q: 'hello@acme' }))).toHaveLength(4)
+    expect(ids(await emailsOf(ada, 'ws_acme', { q: 'em_3' }))).toEqual(['em_3'])
+    expect((await emailsOf(ada, 'ws_acme', { q: 'nothing like it' })).body.total).toBe(0)
   })
 
   test('filters them by status, by mode and by time', async () => {
     const { ada } = await seeded()
-    expect(ids(await get(ada, EMAILS('ws_acme'), { status: 'bounced' }))).toEqual(['em_2'])
-    expect(ids(await get(ada, EMAILS('ws_acme'), { mode: 'test' }))).toEqual(['em_3'])
-    expect(ids(await get(ada, EMAILS('ws_acme'), { range: 'week' }))).toEqual(['em_3', 'em_2', 'em_1'])
+    expect(ids(await emailsOf(ada, 'ws_acme', { status: 'bounced' }))).toEqual(['em_2'])
+    expect(ids(await emailsOf(ada, 'ws_acme', { mode: 'test' }))).toEqual(['em_3'])
+    expect(ids(await emailsOf(ada, 'ws_acme', { range: 'week' }))).toEqual(['em_3', 'em_2', 'em_1'])
     expect(
-      ids(await get(ada, EMAILS('ws_acme'), { range: 'custom', from: '2026-10-01', to: '2026-11-15' })),
+      ids(await emailsOf(ada, 'ws_acme', { range: 'custom', from: '2026-10-01', to: '2026-11-15' })),
     ).toEqual(['em_old'])
   })
 
@@ -307,10 +316,12 @@ describe('the emails a workspace sent', () => {
     for (const [name, value] of [
       ['status', 'lost'],
       ['mode', 'live,test'],
+      ['origin', 'somewhere'],
+      ['workspace', 'w'.repeat(ADMIN_ID_MAX + 1)],
       ['range', 'forever'],
       ['limit', 'many'],
     ]) {
-      const answer = await get(ada, EMAILS('ws_acme'), { [name]: value })
+      const answer = await emailsOf(ada, 'ws_acme', { [name]: value })
       expect([name, answer.status, codeOf(answer), fieldOf(answer)]).toEqual([
         name,
         400,
@@ -323,18 +334,154 @@ describe('the emails a workspace sent', () => {
   test('answers a signed-in admin only', async () => {
     const { world } = await seeded()
     const stranger = world.browser()
-    expect(codeOf(await get(stranger, EMAILS('ws_acme')))).toBe(CODES.ADMIN_SIGNED_OUT)
+    expect(codeOf(await emailsOf(stranger, 'ws_acme'))).toBe(CODES.ADMIN_SIGNED_OUT)
   })
 
   test('is read along the index of a workspace by age', async () => {
     const { world } = await seeded()
     const plan = world.db.raw
-      .query(`EXPLAIN QUERY PLAN ${ADMIN_SQL.EMAILS} WHERE ${ADMIN_SQL.EMAIL_SCOPE}${ADMIN_SQL.EMAILS_ORDER}`)
+      .query(
+        `EXPLAIN QUERY PLAN ${ADMIN_SQL.EMAILS} WHERE ${ADMIN_SQL.EMAIL_SCOPE} AND ${ADMIN_SQL.EMAIL_WORKSPACE}${ADMIN_SQL.EMAILS_ORDER}`,
+      )
       .all('ws_acme', 25, 0)
       .map((step) => (step as { detail: string }).detail)
       .join(' | ')
     expect(plan).toContain('dashboard_rows_recent')
     expect(plan).not.toContain('TEMP B-TREE')
+  })
+})
+
+describe('the emails of every workspace', () => {
+  test('lists them newest first, each with the workspace that sent it', async () => {
+    const { ada } = await seeded()
+    const answer = await get(ada, ADMIN_API_PATHS.EMAILS)
+    expect([answer.status, answer.body.total]).toEqual([200, 5])
+    expect(ids(answer)).toEqual(['em_other', 'em_3', 'em_2', 'em_1', 'em_old'])
+    const [other] = answer.body.data
+    expect([other.workspaceId, other.workspaceName, other.subject]).toEqual([
+      'ws_other',
+      'Other Co',
+      'Welcome aboard',
+    ])
+    const text = JSON.stringify(answer.body)
+    for (const content of ['EMAIL_BODY_HTML', 'HEADER_VALUE', 'hidden@customer.test', 'PROVIDER_ID']) {
+      expect([content, text.includes(content)]).toEqual([content, false])
+    }
+  })
+
+  test('filters them by who sent them and by workspace', async () => {
+    const { ada } = await seeded()
+    expect(ids(await get(ada, ADMIN_API_PATHS.EMAILS, { origin: 'broadcast' }))).toEqual(['em_2'])
+    expect(ids(await get(ada, ADMIN_API_PATHS.EMAILS, { origin: 'automation' }))).toEqual(['em_3'])
+    expect(ids(await get(ada, ADMIN_API_PATHS.EMAILS, { origin: 'api' }))).toEqual([
+      'em_other',
+      'em_1',
+      'em_old',
+    ])
+    expect(ids(await get(ada, ADMIN_API_PATHS.EMAILS, { workspace: 'ws_other' }))).toEqual(['em_other'])
+    expect(ids(await get(ada, ADMIN_API_PATHS.EMAILS, { q: 'welcome', status: 'delivered' }))).toEqual([
+      'em_other',
+      'em_1',
+    ])
+  })
+
+  test('are read along the index of emails by age, with no sort of their own', async () => {
+    const { world } = await seeded()
+    const plan = world.db.raw
+      .query(`EXPLAIN QUERY PLAN ${ADMIN_SQL.EMAILS} WHERE ${ADMIN_SQL.EMAIL_SCOPE}${ADMIN_SQL.EMAILS_ORDER}`)
+      .all(25, 0)
+      .map((step) => (step as { detail: string }).detail)
+      .join(' | ')
+    expect(plan).toContain('dashboard_rows_sends_age')
+    expect(plan).not.toContain('TEMP B-TREE')
+  })
+})
+
+describe('the page of one email', () => {
+  test('holds all of it: its content, who it went to, its headers and what the platform said', async () => {
+    const { ada } = await seeded()
+    const answer = await get(ada, EMAIL('em_2'))
+    expect(answer.status).toBe(200)
+    const body = answer.body
+    expect([body.id, body.workspaceId, body.workspaceName, body.plan]).toEqual([
+      'em_2',
+      'ws_acme',
+      'Acme Mail',
+      'pro',
+    ])
+    expect(body.owner).toEqual({ userId: 'u_lin', name: 'Lin Park', email: 'lin@example.com' })
+    expect([body.html, body.text]).toEqual(['EMAIL_BODY_HTML', 'EMAIL_BODY_TEXT'])
+    expect(body.to).toEqual([
+      'emile@customer.test',
+      'second@customer.test',
+      'third@customer.test',
+      'fourth@customer.test',
+    ])
+    expect([body.cc, body.bcc, body.recipients]).toEqual([
+      ['cc@customer.test'],
+      ['hidden@customer.test'],
+      6,
+    ])
+    expect([body.headers, body.tags]).toEqual([
+      { 'X-Secret-Header': 'HEADER_VALUE' },
+      { campaign: 'TAG_VALUE' },
+    ])
+    expect(body.attachments).toEqual([
+      { filename: 'ATTACHMENT_NAME.pdf', contentType: null, size: null },
+    ])
+    expect([body.origin, body.broadcastId, body.automation, body.providerId]).toEqual([
+      'broadcast',
+      'bc_1',
+      null,
+      'PROVIDER_ID',
+    ])
+    expect(body.events).toEqual([
+      {
+        status: 'bounced',
+        at: new Date(NOW - 2 * HOUR + MINUTE).toISOString(),
+        detail: '550 5.1.1 mailbox unavailable',
+      },
+      { status: 'sent', at: new Date(NOW - 2 * HOUR).toISOString(), detail: '' },
+    ])
+    expect(JSON.stringify(body).includes('ATTACHMENT_CONTENT')).toBe(false)
+  })
+
+  test('names the automation that sent an email, and answers a missing one as missing', async () => {
+    const { world, ada } = await seeded()
+    email(world, 'ws_other', 'em_auto', NOW - MINUTE, {
+      automation: { id: 'aut_9', runId: 'run_9', stepId: 'step_9', depth: 0 },
+    })
+    const automated = await get(ada, EMAIL('em_auto'))
+    expect([automated.body.origin, automated.body.automation, automated.body.owner]).toEqual([
+      'automation',
+      { automationId: 'aut_9', runId: 'run_9', stepId: 'step_9' },
+      null,
+    ])
+    const missing = await get(ada, EMAIL('em_nobody'))
+    expect([missing.status, codeOf(missing)]).toEqual([404, CODES.ADMIN_MISSING])
+  })
+
+  test('answers a signed-in admin only, and logs who read it', async () => {
+    const { world, ada } = await seeded()
+    const stranger = world.browser()
+    expect(codeOf(await get(stranger, EMAIL('em_1')))).toBe(CODES.ADMIN_SIGNED_OUT)
+    expect(codeOf(await get(stranger, ADMIN_API_PATHS.EMAILS))).toBe(CODES.ADMIN_SIGNED_OUT)
+    logged = []
+    await get(ada, EMAIL('em_1'))
+    const reads = logged.filter((entry) => entry[1] === 'data_read').map((entry) => entry[2])
+    expect<unknown>(reads).toEqual([
+      { admin: ADMIN_WORLD.ADA, path: ADMIN_API_PATHS.EMAIL, id: 'em_1' },
+    ])
+  })
+
+  test('is found by its id along the index of emails by id', async () => {
+    const { world } = await seeded()
+    const plan = world.db.raw
+      .query(`EXPLAIN QUERY PLAN ${ADMIN_SQL.EMAIL}`)
+      .all('em_1')
+      .map((step) => (step as { detail: string }).detail)
+      .join(' | ')
+    expect(plan).toContain('dashboard_rows_sends_id')
   })
 })
 

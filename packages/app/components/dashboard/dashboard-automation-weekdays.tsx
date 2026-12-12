@@ -22,8 +22,8 @@ export function DashboardAutomationWeekdays({
       className="flex-wrap justify-start gap-1.5"
     >
       {DASHBOARD_WEEK_ORDER.map((day) => (
-        <ToggleGroupItem key={day} value={day} aria-label={DASHBOARD_WEEKDAY_LABELS[day]}>
-          {DASHBOARD_WEEKDAY_SHORT[day]}
+        <ToggleGroupItem key={day} value={day} aria-label={DASHBOARD_WEEKDAY_LABELS[day]?.()}>
+          {DASHBOARD_WEEKDAY_SHORT[day]?.()}
         </ToggleGroupItem>
       ))}
     </ToggleGroup>

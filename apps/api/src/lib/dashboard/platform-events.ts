@@ -31,6 +31,7 @@ import {
   inboundLeaseOf,
   inboundRawFrom,
 } from '#api/lib/dashboard/inbound-files'
+import { inboundBodyCounted, inboundBodyOf } from '#api/lib/dashboard/inbound-body'
 import { emitWebhookEvent } from '#api/lib/dashboard/webhook-delivery'
 import { createLog } from '#api/lib/log'
 import type {
@@ -147,13 +148,14 @@ const routedEvent = async (
   const now = deps.ports.now()
   const text = data.content?.text ?? null
   const html = data.content?.html ?? null
+  const body = await inboundBodyOf(deps.store, now, workspaceId, clipped(text), clipped(html))
   const id = deps.ports.id(DASHBOARD_ID_PREFIXES.INBOUND)
   const files = await inboundFilesFrom(deps.ports, id, data.content?.attachments, now)
   const raw = await inboundRawFrom(
     deps.ports,
     data.raw,
     inboundFileCountOf(data.content?.attachments),
-    html,
+    body.html,
     now,
   )
   const received = await deps.store.put(DASHBOARD_COLLECTIONS.INBOUND, {
@@ -165,8 +167,8 @@ const routedEvent = async (
     fromName: data.fromName ?? null,
     to,
     subject: data.subject ?? '',
-    text: clipped(text),
-    html: clipped(html),
+    text: body.text,
+    html: body.html,
     truncated:
       Boolean(data.content?.truncated) ||
       (text?.length ?? 0) > DASHBOARD_INBOUND_BODY_MAX ||
@@ -179,7 +181,9 @@ const routedEvent = async (
     attachments: files,
     raw,
     dueAt: inboundLeaseOf(files, raw, now),
+    bodyCause: body.cause,
   })
+  await inboundBodyCounted(deps.store, now, received)
   await countEmails(deps.store, deps.ports, workspaceId, DASHBOARD_LIMIT_IDS.RECEIVED, [
     { id: received.id, count: 1 },
   ])

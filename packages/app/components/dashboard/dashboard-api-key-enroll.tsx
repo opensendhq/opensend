@@ -1,3 +1,4 @@
+import { m } from '@repo/messages/paraglide/messages'
 import {
   Dialog,
   DialogClose,
@@ -42,11 +43,14 @@ export function DashboardApiKeyEnroll({ open, onOpenChange }: DashboardApiKeyEnr
       onSuccess: (key) => {
         void queryClient.invalidateQueries(api.apiKeys.pathFilter())
         onOpenChange(false)
-        toast.success('Key enrolled', {
-          description: `${key.name} works here now, with ${key.access} access.`,
+        toast.success(m['dashboard.apiKeyEnroll.keyEnrolled'](), {
+          description: m['dashboard.apiKeyEnroll.worksHereNowWith']({
+            name: key.name,
+            access: key.access,
+          }),
         })
       },
-      onError: dashboardFailed('Key not enrolled'),
+      onError: dashboardFailed(m['dashboard.apiKeyEnroll.keyNotEnrolled']()),
     }),
   )
 
@@ -57,7 +61,7 @@ export function DashboardApiKeyEnroll({ open, onOpenChange }: DashboardApiKeyEnr
   const submit = () => {
     if (!ready) return
     if (!DASHBOARD_FOREIGN_KEY.test(secret)) {
-      setProblem(DASHBOARD_IMPORT_KEY_PROBLEM)
+      setProblem(DASHBOARD_IMPORT_KEY_PROBLEM())
       return
     }
     enroll.mutate({ name: label, token: secret })
@@ -66,24 +70,24 @@ export function DashboardApiKeyEnroll({ open, onOpenChange }: DashboardApiKeyEnr
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        frameTitle={DASHBOARD_API_KEY_ENROLL_FRAME}
+        frameTitle={DASHBOARD_API_KEY_ENROLL_FRAME()}
         onFormSubmit={submit}
         frameActions={
           <>
             <DialogClose asChild>
               <Button type="button" variant="ghost">
-                Cancel
+                {m['common.actions.cancel']()}
               </Button>
             </DialogClose>
             <Button type="submit" defaultAction data-demo="enroll-key-submit" disabled={!ready}>
-              {DASHBOARD_API_KEY_ENROLL_SUBMIT}
+              {DASHBOARD_API_KEY_ENROLL_SUBMIT()}
             </Button>
           </>
         }
       >
         <DialogHeader>
-          <DialogTitle>{DASHBOARD_API_KEY_ENROLL_TITLE}</DialogTitle>
-          <DialogDescription>{DASHBOARD_API_KEY_ENROLL_DESCRIPTION}</DialogDescription>
+          <DialogTitle>{DASHBOARD_API_KEY_ENROLL_TITLE()}</DialogTitle>
+          <DialogDescription>{DASHBOARD_API_KEY_ENROLL_DESCRIPTION()}</DialogDescription>
         </DialogHeader>
         <DashboardApiKeyEnrollFields
           name={name}

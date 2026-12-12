@@ -14,6 +14,7 @@ import {
   DASHBOARD_AUTOMATIONS_RUNNING_HEADER,
   DASHBOARD_AUTOMATIONS_STARTER_FIELD,
 } from '@/constants/dashboard-automations'
+import { m } from '@repo/messages/paraglide/messages'
 import {
   DATA_CELL_KINDS,
   DATA_COLUMN_ALIGNS,
@@ -50,11 +51,13 @@ import type { DataColumn } from '@repo/ui/types/types/ui'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { valuesOf } from '@repo/api/constants/sets'
 import { Copy, Trash } from '@phosphor-icons/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { toast } from '@repo/ui/lib/toast'
 import { useNavigate } from 'react-router'
 
 export function DashboardAutomations() {
+  const automationsFilters = useMemo(() => DASHBOARD_AUTOMATIONS_FILTERS(), [])
+  const automationsFields = useMemo(() => DASHBOARD_AUTOMATIONS_FIELDS(), [])
   const api = useDashboard()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -63,7 +66,7 @@ export function DashboardAutomations() {
   const [status, setStatus] = useDashboardFilter(
     DASHBOARD_LIST_PARAMS.STATUS,
     DASHBOARD_FILTER_ALL,
-    DASHBOARD_AUTOMATIONS_FILTERS.map((option) => option.value),
+    DASHBOARD_AUTOMATIONS_FILTERS().map((option) => option.value),
   )
   const [removing, setRemoving] = useState<DashboardAutomationItem | null>(null)
   const [made, setMade] = useState<string | null>(null)
@@ -82,56 +85,56 @@ export function DashboardAutomations() {
     api.automations.pause.mutationOptions({
       onSuccess: () => {
         void refresh()
-        toast.success('Automation paused', {
-          description: 'Nobody new enters. People already inside wait where they are.',
+        toast.success(m['dashboard.automations.automationPaused'](), {
+          description: m['dashboard.automations.nobodyNewEntersPeople'](),
         })
       },
-      onError: dashboardFailed('Automation not paused'),
+      onError: dashboardFailed(m['dashboard.automations.automationNotPaused']()),
     }),
   )
   const resume = useMutation(
     api.automations.resume.mutationOptions({
       onSuccess: () => {
         void refresh()
-        toast.success('Automation resumed', {
-          description: 'People who were held go on from where they stopped.',
+        toast.success(m['dashboard.automations.automationResumed'](), {
+          description: m['dashboard.automations.peopleWhoWereHeld'](),
         })
       },
-      onError: dashboardFailed('Automation not resumed'),
+      onError: dashboardFailed(m['dashboard.automations.automationNotResumed']()),
     }),
   )
   const create = useMutation(
     api.automations.create.mutationOptions({
       onSuccess: (automation) => {
         void refresh()
-        toast.success('Draft created', {
-          description: `${automation.name} runs once you publish it.`,
+        toast.success(m['dashboard.automations.draftCreated'](), {
+          description: m['dashboard.automations.runsOnceYouPublish']({ name: automation.name }),
         })
       },
-      onError: dashboardFailed('Draft not created'),
+      onError: dashboardFailed(m['dashboard.automations.draftNotCreated']()),
     }),
   )
   const duplicate = useMutation(
     api.automations.duplicate.mutationOptions({
       onSuccess: (copy) => {
         void refresh()
-        toast.success('Automation duplicated', {
-          description: `${copy.name} is saved as a draft.`,
+        toast.success(m['dashboard.automations.automationDuplicated'](), {
+          description: m['dashboard.automations.isSavedAsA']({ name: copy.name }),
         })
       },
-      onError: dashboardFailed('Automation not duplicated'),
+      onError: dashboardFailed(m['dashboard.automations.automationNotDuplicated']()),
     }),
   )
   const remove = useMutation(
     api.automations.remove.mutationOptions({
       onSuccess: () => {
         void refresh()
-        toast.success('Automation deleted', {
-          description: 'Runs still going end at their next step.',
+        toast.success(m['dashboard.automations.automationDeleted'](), {
+          description: m['dashboard.automations.runsStillGoingEnd'](),
         })
         setRemoving(null)
       },
-      onError: dashboardFailed('Automation not deleted'),
+      onError: dashboardFailed(m['dashboard.automations.automationNotDeleted']()),
     }),
   )
 
@@ -148,7 +151,7 @@ export function DashboardAutomations() {
     running ? resume.mutateAsync({ id }) : pause.mutateAsync({ id })
 
   const columns: DataColumn<DashboardAutomationItem>[] = [
-    ...DASHBOARD_AUTOMATIONS_COLUMNS,
+    ...DASHBOARD_AUTOMATIONS_COLUMNS(),
     {
       id: 'running',
       header: DASHBOARD_AUTOMATIONS_RUNNING_HEADER,
@@ -165,17 +168,17 @@ export function DashboardAutomations() {
     },
     dashboardActionsColumn<DashboardAutomationItem>((row) => (
       <DashboardRowMenu
-        label={`Actions for ${row.name}`}
+        label={m['dashboard.automations.actionsFor']({ name: row.name })}
         actions={[
           {
             id: 'duplicate',
-            label: 'Duplicate',
+            label: m['dashboard.automations.duplicate'](),
             icon: Copy,
             onSelect: () => duplicate.mutate({ id: row.id }),
           },
           {
             id: 'delete',
-            label: 'Delete',
+            label: m['dashboard.automations.delete'](),
             icon: Trash,
             destructive: true,
             onSelect: () => setRemoving(row),
@@ -187,9 +190,9 @@ export function DashboardAutomations() {
 
   return (
     <ShellPage
-      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.AUTOMATIONS]}
-      description={DASHBOARD_AUTOMATIONS_DESCRIPTION}
-      contentLabel="Results"
+      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.AUTOMATIONS]?.()}
+      description={DASHBOARD_AUTOMATIONS_DESCRIPTION()}
+      contentLabel={m['dashboard.automations.results']()}
       actions={
         <DashboardKeyAction
           screen={DASHBOARD_SCREENS.AUTOMATIONS}
@@ -203,15 +206,15 @@ export function DashboardAutomations() {
           <SearchField
             value={rows.query}
             onChange={rows.setQuery}
-            aria-label={DASHBOARD_AUTOMATIONS_SEARCH_LABEL}
-            placeholder={DASHBOARD_AUTOMATIONS_SEARCH_PLACEHOLDER}
+            aria-label={DASHBOARD_AUTOMATIONS_SEARCH_LABEL()}
+            placeholder={DASHBOARD_AUTOMATIONS_SEARCH_PLACEHOLDER()}
             className={SEARCH_TOOLBAR_CLASS}
           />
           <DashboardFilterSelect
-            label="Status"
+            label={m['dashboard.automations.status']()}
             value={status}
             onValueChange={rows.first(setStatus)}
-            options={DASHBOARD_AUTOMATIONS_FILTERS}
+            options={automationsFilters}
           />
         </>
       }
@@ -232,17 +235,17 @@ export function DashboardAutomations() {
           list={rows}
           total={list.data?.total}
           failed={list.isError}
-          noun="automations"
+          noun={m['dashboard.automations.automations']()}
         />
       </div>
 
       <DashboardCreateDialog
         open={creating}
         onOpenChange={setCreating}
-        title={DASHBOARD_AUTOMATION_NEW_TITLE}
-        description={DASHBOARD_AUTOMATION_NEW_DESCRIPTION}
-        fields={DASHBOARD_AUTOMATIONS_FIELDS}
-        submitLabel={DASHBOARD_AUTOMATION_NEW_SUBMIT}
+        title={DASHBOARD_AUTOMATION_NEW_TITLE()}
+        description={DASHBOARD_AUTOMATION_NEW_DESCRIPTION()}
+        fields={automationsFields}
+        submitLabel={DASHBOARD_AUTOMATION_NEW_SUBMIT()}
         onCreate={async (values) => {
           const starter = dashboardAutomationStarter(values[DASHBOARD_AUTOMATIONS_STARTER_FIELD])
           const automation = await create.mutateAsync({
@@ -258,9 +261,11 @@ export function DashboardAutomations() {
         onOpenChange={(open) => {
           if (!open) setRemoving(null)
         }}
-        title={`Delete ${removing?.name ?? 'this automation'}?`}
-        description="Its versions go with it. Runs still going end at their next step."
-        actionLabel="Delete automation"
+        title={m['dashboard.automations.delete2']({
+          value: removing?.name ?? m['dashboard.automations.thisAutomation'](),
+        })}
+        description={m['dashboard.automations.itsVersionsGoWith']()}
+        actionLabel={m['dashboard.automations.deleteAutomation']()}
         busy={remove.isPending}
         onConfirm={() => {
           if (removing) remove.mutate({ id: removing.id })

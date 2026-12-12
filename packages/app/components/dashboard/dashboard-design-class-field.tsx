@@ -29,7 +29,7 @@ export function DashboardDesignClassField({ value, onChange }: DashboardDesignCl
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className={DASHBOARD_DESIGN_INSPECTOR_LABEL_CLASS}>
-        {DASHBOARD_DESIGN_CLASS_LABEL}
+        {DASHBOARD_DESIGN_CLASS_LABEL()}
       </label>
       <Input
         id={id}
@@ -53,7 +53,9 @@ export function DashboardDesignClassField({ value, onChange }: DashboardDesignCl
           {problem}
         </span>
       ) : (
-        <span className={DASHBOARD_DESIGN_INSPECTOR_NOTE_CLASS}>{DASHBOARD_DESIGN_CLASS_HINT}</span>
+        <span className={DASHBOARD_DESIGN_INSPECTOR_NOTE_CLASS}>
+          {DASHBOARD_DESIGN_CLASS_HINT()}
+        </span>
       )}
     </div>
   )

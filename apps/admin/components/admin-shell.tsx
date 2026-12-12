@@ -1,6 +1,6 @@
 import { AdminSidebar } from '@/components/admin-sidebar'
 import { ADMIN_CHART_ACCENT } from '@/constants/admin-data'
-import { ADMIN_CRUMBS } from '@/constants/admin-shell'
+import { ADMIN_CRUMBS, ADMIN_NOTICE_CLASS } from '@/constants/admin-shell'
 import { adminRouteMatches } from '@/lib/admin-routes'
 import type { AdminShellProps } from '@/types/interfaces/admin'
 import { IconContext } from '@phosphor-icons/react'
@@ -22,7 +22,7 @@ import { useDesignSystemScope } from '@repo/ui/hooks/use-design-system-scope'
 import { ShellCrumbsContext } from '@repo/ui/lib/shell-crumbs-context'
 import { useLocation } from 'react-router'
 
-export function AdminShell({ admin, children }: AdminShellProps) {
+export function AdminShell({ admin, notice, children }: AdminShellProps) {
   useDesignSystemScope(DESIGN_SYSTEM_SURFACES.APP)
   const { pathname } = useLocation()
   const crumb = ADMIN_CRUMBS().find((entry) => adminRouteMatches(entry.pattern, pathname))
@@ -40,6 +40,7 @@ export function AdminShell({ admin, children }: AdminShellProps) {
             <ProductLogo className="h-5" />
           </ShellMobileBar>
           <ShellMain>
+            {notice ? <div className={ADMIN_NOTICE_CLASS}>{notice}</div> : null}
             <ChartSurfaceContext value={CHART_SURFACES.PLAIN}>
               <ChartAccentContext value={ADMIN_CHART_ACCENT}>
                 <ShellCrumbsContext

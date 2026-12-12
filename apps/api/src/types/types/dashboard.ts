@@ -36,6 +36,7 @@ import type { DashboardNoticeRow } from '#api/types/interfaces/dashboard-notices
 import type { DashboardTwoFactorRow } from '#api/types/interfaces/dashboard-two-factor'
 import type { DashboardVisitRow } from '#api/types/interfaces/dashboard-visits'
 import type { DashboardActivityRow } from '#api/types/interfaces/dashboard-activity'
+import type { DashboardHeldEmailRow } from '#api/types/interfaces/dashboard-email-holds'
 import type {
   DashboardStorageMeasureRow,
   DashboardStoredFileRow,
@@ -112,6 +113,7 @@ export type DashboardRows = {
   activity: DashboardActivityRow
   stored_files: DashboardStoredFileRow
   storage_measures: DashboardStorageMeasureRow
+  held_emails: DashboardHeldEmailRow
 }
 
 export type DashboardHonoEnv = {

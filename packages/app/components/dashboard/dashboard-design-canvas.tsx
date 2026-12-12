@@ -84,7 +84,7 @@ export function DashboardDesignCanvas({
       ref={wrapperRef}
       tabIndex={0}
       role="group"
-      aria-label={DASHBOARD_DESIGN_CANVAS_LABEL}
+      aria-label={DASHBOARD_DESIGN_CANVAS_LABEL()}
       className={cn(DASHBOARD_DESIGN_CANVAS_CLASS, width && 'bg-muted', className)}
       style={width ? undefined : { backgroundColor: ground ?? paper }}
     >
@@ -103,8 +103,8 @@ export function DashboardDesignCanvas({
         <div className={DASHBOARD_DESIGN_CANVAS_EMPTY_CLASS}>
           <EmptySlot
             icon={SquaresFour}
-            title={DASHBOARD_DESIGN_CANVAS_EMPTY}
-            description={DASHBOARD_DESIGN_CANVAS_EMPTY_HINT}
+            title={DASHBOARD_DESIGN_CANVAS_EMPTY()}
+            description={DASHBOARD_DESIGN_CANVAS_EMPTY_HINT()}
           />
         </div>
       ) : null}

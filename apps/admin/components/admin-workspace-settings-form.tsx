@@ -53,8 +53,6 @@ export function AdminWorkspaceSettingsForm({ workspace }: AdminWorkspaceSettings
       }}
     >
       <SettingsSection
-        title={m['admin.settings.title']()}
-        description={m['admin.settings.description']()}
         footer={
           <div className="flex justify-end gap-2">
             <Button

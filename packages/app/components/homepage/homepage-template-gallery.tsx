@@ -33,7 +33,7 @@ export function HomepageTemplateGallery() {
                 meta={
                   look ? (
                     <Badge variant={TIMELINE_TONES.NEUTRAL}>
-                      {DASHBOARD_STARTER_STYLE_LABELS[look]}
+                      {DASHBOARD_STARTER_STYLE_LABELS[look]?.()}
                     </Badge>
                   ) : null
                 }

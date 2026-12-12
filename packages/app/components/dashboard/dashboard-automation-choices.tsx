@@ -47,8 +47,8 @@ export function DashboardAutomationChoices({
               size="sm"
               value={choice}
               maxLength={DASHBOARD_AI_CHOICE_MAX}
-              placeholder={index === 0 ? DASHBOARD_EDITOR_CHOICE_PLACEHOLDER : editorChoiceName(index + 1)}
-              aria-label={DASHBOARD_EDITOR_CHOICE_LABEL}
+              placeholder={index === 0 ? DASHBOARD_EDITOR_CHOICE_PLACEHOLDER() : editorChoiceName(index + 1)}
+              aria-label={DASHBOARD_EDITOR_CHOICE_LABEL()}
               autoComplete="off"
               className="min-w-0 flex-1"
               onChange={(event) =>
@@ -57,12 +57,12 @@ export function DashboardAutomationChoices({
                 )
               }
             />
-            <Hint label={DASHBOARD_EDITOR_CHOICE_REMOVE}>
+            <Hint label={DASHBOARD_EDITOR_CHOICE_REMOVE()}>
               <Button
                 type="button"
                 variant="ghost"
                 size="iconCompact"
-                aria-label={DASHBOARD_EDITOR_CHOICE_REMOVE}
+                aria-label={DASHBOARD_EDITOR_CHOICE_REMOVE()}
                 onClick={() => removed(index)}
               >
                 <Trash />
@@ -75,11 +75,11 @@ export function DashboardAutomationChoices({
           variant="outline"
           size="sm"
           className="justify-self-start"
-          blockedReason={full ? DASHBOARD_EDITOR_CHOICE_FULL : null}
+          blockedReason={full ? DASHBOARD_EDITOR_CHOICE_FULL() : null}
           onClick={added}
         >
           <Plus />
-          {DASHBOARD_EDITOR_CHOICE_ADD}
+          {DASHBOARD_EDITOR_CHOICE_ADD()}
         </SubmitButton>
       </div>
     </DashboardAutomationFieldFrame>

@@ -24,7 +24,7 @@ export function DashboardPasswordRules({ password, id }: DashboardPasswordRulesP
             )}
             {rule.label}
             <span className="sr-only">
-              {met ? DASHBOARD_PASSWORD_RULE_MET : DASHBOARD_PASSWORD_RULE_UNMET}
+              {met ? DASHBOARD_PASSWORD_RULE_MET() : DASHBOARD_PASSWORD_RULE_UNMET()}
             </span>
           </li>
         )

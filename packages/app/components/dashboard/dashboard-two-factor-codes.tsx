@@ -21,7 +21,7 @@ export function DashboardTwoFactorCodes({ codes, account }: DashboardTwoFactorCo
   return (
     <div className="grid gap-3">
       <ul
-        aria-label={DASHBOARD_TWO_FACTOR_CODES_LIST_LABEL}
+        aria-label={DASHBOARD_TWO_FACTOR_CODES_LIST_LABEL()}
         className="bg-muted/50 grid grid-cols-2 gap-x-6 gap-y-1.5 rounded-lg border p-3 font-mono text-sm"
       >
         {codes.map((code) => (
@@ -34,9 +34,9 @@ export function DashboardTwoFactorCodes({ codes, account }: DashboardTwoFactorCo
         <CopyButton
           value={text}
           face="outline"
-          copiedLabel={DASHBOARD_TWO_FACTOR_CODES_COPIED}
+          copiedLabel={DASHBOARD_TWO_FACTOR_CODES_COPIED()}
         >
-          {DASHBOARD_TWO_FACTOR_CODES_COPY}
+          {DASHBOARD_TWO_FACTOR_CODES_COPY()}
         </CopyButton>
         <Button
           type="button"
@@ -50,11 +50,11 @@ export function DashboardTwoFactorCodes({ codes, account }: DashboardTwoFactorCo
           }
         >
           <DownloadSimple />
-          {DASHBOARD_TWO_FACTOR_CODES_DOWNLOAD}
+          {DASHBOARD_TWO_FACTOR_CODES_DOWNLOAD()}
         </Button>
       </div>
       <Notice tone="warn" icon={Info}>
-        {DASHBOARD_TWO_FACTOR_CODES_NOTICE}
+        {DASHBOARD_TWO_FACTOR_CODES_NOTICE()}
       </Notice>
     </div>
   )

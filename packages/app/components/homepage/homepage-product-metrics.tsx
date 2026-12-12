@@ -16,7 +16,7 @@ export function HomepageProductMetrics() {
         <>
           <ChartLine aria-hidden className="text-muted-foreground size-4 shrink-0" />
           <span className="min-w-0 flex-1 truncate">
-            {DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.METRICS]}
+            {DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.METRICS]?.()}
           </span>
           <span className="text-muted-foreground flex shrink-0 items-center gap-2 text-xs font-normal">
             <StatusDot status={HOMEPAGE_LIVE_STATUS} />

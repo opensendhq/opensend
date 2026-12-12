@@ -89,6 +89,11 @@ export interface AdminSqlStatements {
   EMAILS_COUNT: string
   EMAILS_ORDER: string
   EMAIL_SCOPE: string
+  EMAIL: string
+  EMAIL_WORKSPACE: string
+  EMAIL_AUTOMATED: string
+  EMAIL_BROADCAST: string
+  EMAIL_DIRECT: string
   EMAIL_SEARCH: string
   EMAIL_STATUS: string
   EMAIL_MODE: string
@@ -477,11 +482,15 @@ export interface AdminEmailsInput extends AdminPage {
   search: string
   status: string
   mode: string
+  origin: string
+  workspace: string
   window: AdminWindow | null
 }
 
 export interface AdminEmailRecord {
   id: string
+  workspaceId: string
+  workspaceName: unknown
   createdAt: unknown
   sender: unknown
   recipients: unknown
@@ -538,4 +547,14 @@ export interface AdminEditStatements {
   guardValues: unknown[]
   sets: string[]
   setValues: unknown[]
+}
+
+export interface AdminEmailDetailRecord {
+  id: string
+  workspaceId: string
+  createdAt: unknown
+  updatedAt: unknown
+  data: string
+  workspaceName: unknown
+  plan: unknown
 }

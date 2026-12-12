@@ -59,7 +59,101 @@ export interface FakePlatformSuppression {
   createdAt: string
 }
 
+export interface FakePlatformZoneRecord {
+  id: string
+  name: string
+  type: string
+  content: string
+  priority: number | null
+  locked: boolean
+  ours: string | null
+  previous: string | null
+}
+
+export interface FakePlatformZone {
+  id: string
+  name: string
+  active: boolean
+  records: FakePlatformZoneRecord[]
+}
+
+export interface FakePlatformDnsAccount {
+  id: string
+  name: string | null
+}
+
+export interface FakePlatformDnsConnection {
+  id: string
+  workspace: string
+  provider: string
+  subject: string
+  account: FakePlatformDnsAccount
+  status: string
+  zones: FakePlatformZone[]
+  createdAt: string
+}
+
+export interface FakePlatformDnsHold {
+  connectionId: string
+  zoneId: string
+  state: string
+  syncedAt: string | null
+  error: string | null
+}
+
+export interface FakePlatformDnsLeft {
+  purpose: string
+  name: string
+  type: string
+  content: string
+  standing: string
+  detail: string
+}
+
+export interface FakePlatformDnsCandidate {
+  connection: FakePlatformDnsConnection
+  zone: FakePlatformZone
+}
+
+export interface FakePlatformRecord {
+  type: string
+  name: string
+  value: string
+  priority: number | null
+  purpose: string
+  status: string | null
+  found: string[] | null
+  problem: FakePlatformRecordProblem | null
+}
+
+export interface FakePlatformRecordProblem {
+  code: string
+  message: string
+}
+
+export interface FakePlatformDetail {
+  id: string
+  domain: string
+  records: FakePlatformRecord[]
+}
+
+export interface FakePlatformDnsContext {
+  state: FakePlatformState
+  call: FakePlatformCall
+  workspace: string
+  route: string
+  id: string | undefined
+  now: () => number
+  next: (prefix: string) => string
+  detailOf: (domain: FakePlatformDomain) => FakePlatformDetail
+}
+
 export interface FakePlatformState {
+  dnsConnections: FakePlatformDnsConnection[]
+  dnsHolds: Record<string, FakePlatformDnsHold>
+  dnsLeft: Record<string, FakePlatformDnsLeft[]>
+  dnsConfigured: boolean
+  dnsStarts: number
   calls: FakePlatformCall[]
   workspaces: Record<string, string>
   keys: Record<string, string>

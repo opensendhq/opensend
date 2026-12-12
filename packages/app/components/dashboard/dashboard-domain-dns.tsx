@@ -1,0 +1,33 @@
+import { DASHBOARD_DNS_CONNECTIONS_OPEN, dashboardDnsHeldBy } from '@/constants/dashboard-domain-copy'
+import { DashboardDnsConnections } from '@/components/dashboard/dashboard-dns-connections'
+import type { DashboardDomainDnsProps } from '@/types/interfaces/dashboard-dns'
+import { GlobeSimple } from '@phosphor-icons/react'
+import { DASHBOARD_DNS_WRITABLE_ZONES } from '@repo/api/constants/dashboard-dns'
+import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { Button } from '@repo/ui/components/button'
+import { Notice } from '@repo/ui/components/notice'
+import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+
+export function DashboardDomainDns({ domainId }: DashboardDomainDnsProps) {
+  const api = useDashboard()
+  const reading = useQuery(api.domains.dns.queryOptions({ id: domainId })).data
+  const [connecting, setConnecting] = useState(false)
+
+  if (!reading?.connected || reading.zone === null) return null
+  if (!DASHBOARD_DNS_WRITABLE_ZONES.includes(reading.zone)) return null
+
+  return (
+    <>
+      <Notice icon={GlobeSimple}>
+        <span className="min-w-0 flex-1 basis-56">
+          {dashboardDnsHeldBy(reading.zoneName, reading.account)}
+        </span>
+        <Button type="button" size="sm" variant="outline" onClick={() => setConnecting(true)}>
+          {DASHBOARD_DNS_CONNECTIONS_OPEN()}
+        </Button>
+      </Notice>
+      <DashboardDnsConnections open={connecting} onOpenChange={setConnecting} />
+    </>
+  )
+}

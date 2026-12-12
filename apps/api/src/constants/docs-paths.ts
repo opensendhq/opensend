@@ -6,6 +6,7 @@ export const DOCS_PATHS: DocsPaths = {
   MCP: '/docs/mcp',
   API: '/docs/api',
   ERRORS: '/docs/errors',
+  CONNECTIONS: '/docs/connections',
 }
 
 export const DOCS_PAGE_PREFIX: string = `${APP_PATHS.DOCS}/`

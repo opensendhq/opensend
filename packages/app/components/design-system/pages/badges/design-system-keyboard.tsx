@@ -5,8 +5,10 @@ import { Plus } from '@phosphor-icons/react'
 import { ActionButton } from '@repo/ui/components/action-button'
 import { ShortcutList } from '@repo/ui/components/shortcut-list'
 import { toast } from '@repo/ui/lib/toast'
+import { useMemo } from 'react'
 
 export function DesignSystemKeyboard() {
+  const shortcuts = useMemo(() => DASHBOARD_SHORTCUTS(), [])
   return (
     <>
       <DesignSystemExample
@@ -36,7 +38,7 @@ export function DesignSystemKeyboard() {
         className="bg-background"
         bodyClassName="block p-6"
       >
-        <ShortcutList sections={DASHBOARD_SHORTCUTS} className="sm:grid-cols-3" />
+        <ShortcutList sections={shortcuts} className="sm:grid-cols-3" />
       </DesignSystemExample>
     </>
   )

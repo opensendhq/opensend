@@ -60,7 +60,7 @@ export function useDashboardTwoFactorSetup(): DashboardTwoFactorSetupState {
       })
       .catch(() => {
         setStep(DASHBOARD_TWO_FACTOR_SETUP_STEPS.IDLE)
-        setProblem(DASHBOARD_TWO_FACTOR_FAILED)
+        setProblem(DASHBOARD_TWO_FACTOR_FAILED())
       })
       .finally(() => setBusy(false))
   }
@@ -85,7 +85,7 @@ export function useDashboardTwoFactorSetup(): DashboardTwoFactorSetupState {
           setStep(DASHBOARD_TWO_FACTOR_SETUP_STEPS.IDLE)
         }
       })
-      .catch(() => setProblem(DASHBOARD_TWO_FACTOR_FAILED))
+      .catch(() => setProblem(DASHBOARD_TWO_FACTOR_FAILED()))
       .finally(() => setBusy(false))
   }
 

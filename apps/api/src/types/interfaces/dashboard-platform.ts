@@ -65,6 +65,7 @@ export interface DashboardPlatformPorts {
   deliverMany: DashboardPorts['deliverMany']
   mail: ((mail: DashboardSystemMail) => Promise<DashboardTransportResult>) | null
   domains: DashboardDomainPort | null
+  dns: DashboardPorts['dns']
   release: DashboardPorts['release']
 }
 

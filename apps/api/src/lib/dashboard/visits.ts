@@ -1,5 +1,9 @@
 import { APP_PATHS } from '#api/constants/app-paths'
-import { DASHBOARD_GLOBAL_SCOPE, DASHBOARD_USER_AGENT_HEADER } from '#api/constants/dashboard'
+import {
+  DASHBOARD_GLOBAL_SCOPE,
+  DASHBOARD_ORIGIN_HEADER,
+  DASHBOARD_USER_AGENT_HEADER,
+} from '#api/constants/dashboard'
 import { DASHBOARD_COLLECTIONS, DASHBOARD_ID_PREFIXES } from '#api/constants/dashboard-sets'
 import { dashboardActivityQuery } from '#api/constants/dashboard-activity'
 import {
@@ -42,6 +46,7 @@ import {
   DASHBOARD_VISIT_REFERRER_MAX,
   DASHBOARD_VISIT_SCREEN_MAX,
   DASHBOARD_VISIT_SEARCH_MAX,
+  DASHBOARD_VISIT_APP_PATHS,
   DASHBOARD_VISIT_SIGN_IN_PATHS,
   DASHBOARD_VISIT_SMALL_MAX,
   DASHBOARD_VISIT_SPEED_MAX,
@@ -182,14 +187,36 @@ export const visitInput = z.object({
 const under = (path: string, prefix: string): boolean =>
   path === prefix || path.startsWith(`${prefix}/`)
 
-export const visitSurfaceOf = (path: string): DashboardVisitSurface => {
-  if (under(path, APP_PATHS.DASHBOARD)) return DASHBOARD_VISIT_SURFACES.DASHBOARD
-  if (under(path, APP_PATHS.DOCS)) return DASHBOARD_VISIT_SURFACES.DOCS
-  if (under(path, APP_PATHS.BLOG)) return DASHBOARD_VISIT_SURFACES.BLOG
+export const visitSurfaceOf = (
+  path: string,
+  fromApp: boolean | null = null,
+): DashboardVisitSurface => {
   if (DASHBOARD_VISIT_SIGN_IN_PATHS.some((prefix) => under(path, prefix))) {
     return DASHBOARD_VISIT_SURFACES.SIGN_IN
   }
+  if (fromApp === true) return DASHBOARD_VISIT_SURFACES.DASHBOARD
+  if (fromApp === null && DASHBOARD_VISIT_APP_PATHS.some((prefix) => under(path, prefix))) {
+    return DASHBOARD_VISIT_SURFACES.DASHBOARD
+  }
+  if (under(path, APP_PATHS.DOCS)) return DASHBOARD_VISIT_SURFACES.DOCS
+  if (under(path, APP_PATHS.BLOG)) return DASHBOARD_VISIT_SURFACES.BLOG
   return DASHBOARD_VISIT_SURFACES.SITE
+}
+
+const originFrom = (address: string | null | undefined): string | null => {
+  if (!address) return null
+  try {
+    return new URL(address).origin
+  } catch {
+    return null
+  }
+}
+
+export const visitFromApp = (request: Request, ports: DashboardPorts): boolean | null => {
+  const app = originFrom(ports.appUrl)
+  if (!app || app === originFrom(ports.siteUrl)) return null
+  const origin = originFrom(request.headers.get(DASHBOARD_ORIGIN_HEADER))
+  return origin ? origin === app : null
 }
 
 export const visitReferrerOf = (given: string | undefined): [string | null, string | null] => {
@@ -406,7 +433,7 @@ export const recordVisit = async (
       createdAt: now,
       updatedAt: now,
       userId: user?.id ?? null,
-      surface: visitSurfaceOf(path),
+      surface: visitSurfaceOf(path, visitFromApp(request, ports)),
       path,
       entry,
       referrer,

@@ -1,21 +1,22 @@
+import { AdminFilterMenu } from '@/components/admin-filter-menu'
 import { AdminPager } from '@/components/admin-pager'
 import { AdminTimeFilter } from '@/components/admin-time-filter'
 import { ADMIN_RECEIVED_COLUMNS } from '@/constants/admin-columns'
 import { ADMIN_QUERY_KEYS, ADMIN_QUERY_SCOPE, ADMIN_TIME_KINDS } from '@/constants/admin-data'
-import { ADMIN_FILES_OPTIONS, ADMIN_RECEIVED_SPAM_OPTIONS } from '@/constants/admin-filters'
+import {
+  ADMIN_RECEIVED_FILTER_SECTIONS,
+} from '@/constants/admin-filters'
 import { ADMIN_RECEIVED_FILTERS } from '@/constants/admin-lists'
 import { useAdminList } from '@/hooks/use-admin-list'
 import { useAdminTime } from '@/hooks/use-admin-time'
 import { adminReceivedRead } from '@/lib/admin-api'
 import { adminDataOf } from '@/lib/admin-data'
 import { adminEmpty } from '@/lib/admin-empty'
-import { adminFilterKept, adminFilterShown } from '@/lib/admin-filter'
 import { adminReceivedItem } from '@/lib/admin-rows'
 import type { AdminReceivedListProps } from '@/types/interfaces/admin-data'
 import type { AdminQuery } from '@/types/types/admin-data'
 import { EnvelopeOpen, MagnifyingGlass } from '@phosphor-icons/react'
 import { ADMIN_QUERY } from '@repo/api/constants/admin-contract'
-import { DashboardFilterSelect } from '@repo/app/components/dashboard/dashboard-filter-select'
 import { m } from '@repo/messages/paraglide/messages'
 import { DataTable } from '@repo/ui/components/data-table'
 import { SearchField } from '@repo/ui/components/search-field'
@@ -50,18 +51,7 @@ export function AdminReceivedList({ domainId, mailbox = '' }: AdminReceivedListP
           placeholder={m['admin.received.searchPlaceholder']()}
           className={SEARCH_TOOLBAR_CLASS}
         />
-        <DashboardFilterSelect
-          label={m['admin.received.spamLabel']()}
-          value={adminFilterShown(rows.filterOf(ADMIN_QUERY.SPAM))}
-          onValueChange={(value) => rows.setFilter(ADMIN_QUERY.SPAM, adminFilterKept(value))}
-          options={ADMIN_RECEIVED_SPAM_OPTIONS()}
-        />
-        <DashboardFilterSelect
-          label={m['admin.received.filesLabel']()}
-          value={adminFilterShown(rows.filterOf(ADMIN_QUERY.FILES))}
-          onValueChange={(value) => rows.setFilter(ADMIN_QUERY.FILES, adminFilterKept(value))}
-          options={ADMIN_FILES_OPTIONS()}
-        />
+        <AdminFilterMenu label={m['admin.filters.label']()} list={rows} sections={ADMIN_RECEIVED_FILTER_SECTIONS()} />
         <AdminTimeFilter
           toolbar
           label={m['admin.time.received']()}
@@ -94,7 +84,7 @@ export function AdminReceivedList({ domainId, mailbox = '' }: AdminReceivedListP
       <AdminPager
         list={rows}
         total={received.data?.total}
-        failed={received.isError}
+        failed={received.isError && !received.data}
         noun={m['admin.received.noun']()}
       />
     </div>

@@ -6,6 +6,7 @@ import {
   dashboardPath,
 } from '@/constants/dashboard'
 import { ArrowRight, Globe } from '@phosphor-icons/react'
+import { m } from '@repo/messages/paraglide/messages'
 import { AskActionCard } from '@repo/ui/components/ask-action-card'
 import { Badge } from '@repo/ui/components/badge'
 import { Button } from '@repo/ui/components/button'
@@ -26,13 +27,13 @@ export function DashboardAskDomain() {
 
   return (
     <>
-      <p>I will look the four records up at your DNS provider and compare them with ours.</p>
+      <p>{m['dashboard.askDomain.iWillLookThe']()}</p>
       <AskActionCard
         icon={Globe}
-        title="Check mail.example.com"
-        description="Reads public DNS. Changes nothing."
-        confirmLabel="Check now"
-        doneLabel="Checked a moment ago"
+        title={m['dashboard.askDomain.checkMailExampleCom']()}
+        description={m['dashboard.askDomain.readsPublicDnsChanges']()}
+        confirmLabel={m['dashboard.askDomain.checkNow']()}
+        doneLabel={m['dashboard.askDomain.checkedAMomentAgo']()}
         busy={busy}
         done={done}
         onConfirm={() => {
@@ -44,13 +45,13 @@ export function DashboardAskDomain() {
         }}
       >
         <ul className="grid gap-2">
-          {DASHBOARD_RECORDS.map((record) => (
+          {DASHBOARD_RECORDS().map((record) => (
             <li key={record.id} className="flex items-center justify-between gap-3">
               <span className="min-w-0 truncate font-mono text-xs">
                 {record.type} {record.host}
               </span>
               <Badge variant={done ? record.status : 'neutral'}>
-                {done ? record.statusLabel : 'Not checked'}
+                {done ? record.statusLabel : m['dashboard.askDomain.notChecked']()}
               </Badge>
             </li>
           ))}
@@ -59,15 +60,14 @@ export function DashboardAskDomain() {
       {done ? (
         <>
           <p>
-            Three records are in place. The DMARC record is still spreading, which can take up to
-            a day. Sending already works.
+            {m['dashboard.askDomain.threeRecordsAreIn']()}
           </p>
           <Button asChild variant="outline" size="tiny">
             <Link
               to={dashboardPath(DASHBOARD_SCREENS.DOMAIN, DASHBOARD_ASK_DOMAIN_ID)}
               className="no-underline"
             >
-              Open the domain
+              {m['dashboard.askDomain.openTheDomain']()}
               <ArrowRight />
             </Link>
           </Button>

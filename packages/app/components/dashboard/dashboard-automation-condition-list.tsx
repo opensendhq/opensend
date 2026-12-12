@@ -23,7 +23,7 @@ import {
 } from '@repo/api/constants/dashboard-automations'
 import type { DashboardConditionKind } from '@repo/api/types/types/dashboard-automations'
 import { Button } from '@repo/ui/components/button'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 export function DashboardAutomationConditionList({
   conditions,
@@ -33,6 +33,7 @@ export function DashboardAutomationConditionList({
   nested = false,
   onChange,
 }: DashboardAutomationConditionListProps) {
+  const editorMatchOptions = useMemo(() => DASHBOARD_EDITOR_MATCH_OPTIONS(), [])
   const [ids, setIds] = useState<number[]>(() => conditions.map((_, position) => position))
   if (ids.length !== conditions.length) setIds(conditions.map((_, position) => position))
   const leaves = scope.filter((kind) => kind !== DASHBOARD_CONDITION_KINDS.GROUP)
@@ -55,9 +56,9 @@ export function DashboardAutomationConditionList({
     <>
       {conditions.length > 1 ? (
         <DashboardAutomationOptionSelect
-          label={DASHBOARD_EDITOR_CONDITION_MATCH_LABEL}
+          label={DASHBOARD_EDITOR_CONDITION_MATCH_LABEL()}
           value={match ?? DASHBOARD_CONDITION_MATCHES.ALL}
-          options={DASHBOARD_EDITOR_MATCH_OPTIONS}
+          options={editorMatchOptions}
           onChange={(next) => onChange(conditions, editorMatchOf(next))}
         />
       ) : null}
@@ -66,8 +67,8 @@ export function DashboardAutomationConditionList({
           framed
           size={EMPTY_SLOT_SIZES.COMPACT}
           icon={Funnel}
-          title={DASHBOARD_EDITOR_CONDITION_NONE}
-          description={DASHBOARD_EDITOR_CONDITION_NONE_HINT}
+          title={DASHBOARD_EDITOR_CONDITION_NONE()}
+          description={DASHBOARD_EDITOR_CONDITION_NONE_HINT()}
         />
       ) : null}
       {conditions.map((condition, position) => (
@@ -116,7 +117,7 @@ export function DashboardAutomationConditionList({
           }}
         >
           <Plus />
-          {DASHBOARD_EDITOR_CONDITION_ADD}
+          {DASHBOARD_EDITOR_CONDITION_ADD()}
         </Button>
         {grouped ? (
           <Button
@@ -127,7 +128,7 @@ export function DashboardAutomationConditionList({
             onClick={() => add(DASHBOARD_CONDITION_KINDS.GROUP)}
           >
             <Plus />
-            {DASHBOARD_EDITOR_CONDITION_ADD_GROUP}
+            {DASHBOARD_EDITOR_CONDITION_ADD_GROUP()}
           </Button>
         ) : null}
       </div>

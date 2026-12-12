@@ -25,6 +25,7 @@ export const BLOG_POST_MIGRATION: BlogPost = {
   description: () =>
     `Move from Resend to ${PRODUCT_NAME} without a rewrite: look first, import the account, enroll your keys, change one address and move each domain when you are ready.`,
   published: '2026-12-05',
+  updated: '2026-12-12',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topic: () => m['blog.topics.guides'](),
   cover: {
@@ -88,10 +89,12 @@ export const BLOG_POST_MIGRATION: BlogPost = {
             ['Broadcasts', 'The drafts. Sent ones stay at Resend'],
             ['Webhooks', 'The same endpoints, with the signing secret they already check'],
             ['API keys', 'Their names, so you know which to enroll'],
+            ['Event definitions', 'The same events, with the types of their data'],
+            ['Automations', 'Drafts with the same steps, to check and publish'],
           ],
         ),
         docsList(
-          'Nothing arrives in a state that sends. A broadcast comes as a draft, and no contact starts an automation.',
+          'Nothing arrives in a state that sends. Broadcasts and automations come as drafts, and no contact starts an automation.',
           'The key you gave is sealed while the import runs and wiped when it ends.',
           'It reads politely: a few requests a second, and it waits when Resend asks it to.',
           'You can run it again. What is already here is left alone, what is new is added, and someone who unsubscribed at Resend since is unsubscribed here.',
@@ -170,7 +173,7 @@ export const BLOG_POST_MIGRATION: BlogPost = {
       title: 'What stays behind',
       blocks: [
         docsList(
-          'Automations and their events are counted when you look, and not brought over yet.',
+          'The events you sent and the runs of your automations stay at Resend, which cannot list them. An automation that would work differently here is left out, and the report names the step.',
           'Sent broadcasts stay at Resend. Drafts come over as drafts.',
           'Opens, clicks and the history of mail sent before the move stay at Resend.',
         ),

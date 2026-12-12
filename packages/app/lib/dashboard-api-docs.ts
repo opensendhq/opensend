@@ -28,7 +28,7 @@ const guideOf = (page: DocsPage): DashboardApiDocsGuide => ({
 })
 
 const faceLeadOf = (screen: string, face: DocsFace, page: DocsPage): DashboardApiDocsLead => {
-  const namespace = DASHBOARD_API_SECTIONS[screen]?.namespaces[0]
+  const namespace = DASHBOARD_API_SECTIONS()[screen]?.namespaces[0]
   const resource = DOCS_INDEX.resources.find((candidate) => candidate.namespace === namespace)
 
   return resource && docsFaceMethods(face, resource.methods).length > 0

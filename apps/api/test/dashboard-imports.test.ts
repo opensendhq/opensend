@@ -95,8 +95,11 @@ describe.each(Object.keys(STORES))('an import from Resend on the %s store', (kin
     expect(byResource.topics).toMatchObject({ count: 1, importable: true })
     expect(byResource.topics.note).toContain('one request for each contact')
     expect(byResource.contact_properties).toMatchObject({ count: 1, importable: true })
-    expect(byResource.automations.importable).toBe(false)
-    expect(byResource.automations.note).not.toBe('')
+    expect(byResource.automations).toMatchObject({ count: 4, more: false, importable: true })
+    expect(byResource.automations.note).toContain('drafts')
+    expect(byResource.events).toMatchObject({ count: 5, more: false, importable: true })
+    expect(byResource.events.note).toContain('stay at Resend')
+    expect(seen.body.resources.every((entry: any) => entry.importable)).toBe(true)
     expect(source.calls.every((entry) => entry.token === FAKE_RESEND_FULL_KEY)).toBe(true)
     expect((await store.list('imports', { workspaceId: WS, limit: 10, offset: 0 })).total).toBe(0)
     const sending = await call('POST', API_PATHS.DASHBOARD_IMPORT_INSPECT, { apiKey: FAKE_RESEND_SENDING_KEY })
@@ -127,6 +130,8 @@ describe.each(Object.keys(STORES))('an import from Resend on the %s store', (kin
       'templates',
       'broadcasts',
       'webhooks',
+      'events',
+      'automations',
       'api_keys',
     ])
     expect(JSON.stringify(started.body)).not.toContain(FAKE_RESEND_FULL_KEY)
@@ -273,6 +278,238 @@ describe.each(Object.keys(STORES))('an import from Resend on the %s store', (kin
     })
   })
 
+  test('brings automations over as drafts, step by step, and names what it leaves out', async () => {
+    const { call, finish, all, source } = worldWith()
+    const before = (await all('automations')).length
+    const started = await call('POST', API_PATHS.DASHBOARD_IMPORTS, { apiKey: FAKE_RESEND_FULL_KEY })
+    const done = await finish(started.body.id)
+    expect(done.status).toBe('completed')
+    const report = reportOf(done, 'automations')
+    expect(report).toMatchObject({ found: 4, created: 3, reused: 0, skipped: 1 })
+    expect(report.notes.every((note: any) => note.domainId === null)).toBe(true)
+    expect(report.notes.map(({ name, reason }: any) => ({ name, reason }))).toEqual([
+      {
+        name: 'Drafts',
+        reason:
+          'Every automation arrives as a draft, whatever its status at Resend. Check each one and publish it yourself: nothing runs before.',
+      },
+      { name: 'Order follow-up', reason: 'Step sorry: the fallback of ORDER in its subject was dropped.' },
+      {
+        name: 'Data removal',
+        reason:
+          'Step farewell: its template f3b1c2d4-5e6f-4a7b-8c9d-00000000dead was not brought over, so the step names it as Resend did. Bring the templates over, or choose one, before you publish.',
+      },
+      {
+        name: 'Win back',
+        reason: 'Step offer: its template Password reset is a draft here. Publish the template before the automation.',
+      },
+      {
+        name: 'Win back',
+        reason:
+          'Step offer: its topic was not brought over, so it would send to everyone. Choose a topic before you publish.',
+      },
+      {
+        name: 'Win back',
+        reason: 'Step rejoin: its segment was not brought over, so it has no audience. Choose one before you publish.',
+      },
+      {
+        name: 'Cart reminder',
+        reason: 'Left out: step worth_it nests its rules deeper than a condition here can. Build it again here by hand.',
+      },
+    ])
+
+    const rows = await all('automations')
+    expect(rows).toHaveLength(before + 3)
+    const named = (name: string) => rows.find((row) => row.name === name)
+    for (const name of ['Order follow-up', 'Data removal', 'Win back']) {
+      expect(named(name)).toMatchObject({ status: 'draft', version: 0, publishedAt: null, live: null })
+    }
+    expect(named('Cart reminder')).toBeUndefined()
+
+    const templates = await all('templates')
+    const shipped = templates.find((row) => row.alias === 'order-shipped')
+    const reset = templates.find((row) => row.alias === 'password-reset-resend')
+    const customers = (await all('audiences')).find((row) => row.name === 'Customers')
+    const topic = (await all('topics')).find((row) => row.name === 'Product news')
+    const follow = await call('GET', fillPath(API_PATHS.DASHBOARD_AUTOMATION, { id: named('Order follow-up').id }))
+    expect(follow.body).toMatchObject({ status: 'draft', trigger: { kind: 'event', event: 'order.paid' } })
+    expect(follow.body.steps).toEqual([
+      {
+        id: 'confirm',
+        kind: 'send_email',
+        template: shipped.id,
+        variables: { ORDER: '{{order_id}}', NAME: '{{first_name}}' },
+        from: 'Acme <orders@mail.example.com>',
+        subject: 'Order {{ORDER}} is confirmed',
+        replyTo: 'help@mail.example.com',
+        topicId: topic.id,
+        next: 'wait_for_shipping',
+      },
+      {
+        id: 'wait_for_shipping',
+        kind: 'wait_for_event',
+        event: 'order.shipped',
+        amount: 3,
+        unit: 'days',
+        match: 'all',
+        conditions: [{ kind: 'data', field: 'order_id', operator: 'equals', value: '{{order_id}}' }],
+        yes: 'big_order',
+        no: 'late',
+      },
+      {
+        id: 'big_order',
+        kind: 'condition',
+        match: 'all',
+        conditions: [
+          { kind: 'data', field: 'total', operator: 'greater_or_equal', value: 100 },
+          { kind: 'waited', event: 'order.shipped', field: 'carrier', operator: 'exists' },
+        ],
+        yes: 'vip',
+        no: 'tracking',
+      },
+      { id: 'late', kind: 'delay', amount: 1, unit: 'days', next: 'sorry' },
+      { id: 'vip', kind: 'add_to_audience', audienceId: customers.id, next: 'mark' },
+      {
+        id: 'tracking',
+        kind: 'send_email',
+        template: shipped.id,
+        variables: { ORDER: '{{order_id}}' },
+        next: null,
+      },
+      {
+        id: 'sorry',
+        kind: 'send_email',
+        template: shipped.id,
+        variables: { ORDER: '{{order_id}}' },
+        subject: 'Order {{ORDER}} is running late',
+        next: null,
+      },
+      {
+        id: 'mark',
+        kind: 'update_contact',
+        firstName: '{{given_name}}',
+        subscription: 'subscribed',
+        properties: { plan: 'pro', last_order: '{{order_id}}' },
+        next: 'tracking',
+      },
+    ])
+    expect(follow.body.problems.filter((problem: any) => problem.blocking)).toEqual([])
+    expect(source.calls.some((entry) => entry.path === '/templates/order-shipped')).toBe(true)
+
+    const removal = await call('GET', fillPath(API_PATHS.DASHBOARD_AUTOMATION, { id: named('Data removal').id }))
+    expect(removal.body.trigger).toEqual({ kind: 'event', event: 'user.deleted' })
+    expect(removal.body.steps).toEqual([
+      { id: 'grace', kind: 'delay', amount: 30, unit: 'minutes', next: 'choose' },
+      {
+        id: 'choose',
+        kind: 'condition',
+        match: 'any',
+        conditions: [
+          { kind: 'subscribed', not: true },
+          { kind: 'data', field: 'reason', operator: 'equals', value: 'gdpr' },
+        ],
+        yes: 'forget',
+        no: 'farewell',
+      },
+      { id: 'forget', kind: 'delete_contact', next: null },
+      {
+        id: 'farewell',
+        kind: 'send_email',
+        template: 'f3b1c2d4-5e6f-4a7b-8c9d-00000000dead',
+        from: 'Acme <hello@mail.example.com>',
+        next: null,
+      },
+    ])
+
+    const back = await call('GET', fillPath(API_PATHS.DASHBOARD_AUTOMATION, { id: named('Win back').id }))
+    expect(back.body.trigger).toEqual({ kind: 'event', event: 'subscription.canceled' })
+    expect(back.body.steps).toEqual([
+      { id: 'pause', kind: 'delay', amount: 2, unit: 'weeks', next: 'still_free' },
+      {
+        id: 'still_free',
+        kind: 'condition',
+        match: 'all',
+        conditions: [{ kind: 'contact', field: 'plan', operator: 'equals', value: 'free' }],
+        yes: 'offer',
+        no: null,
+      },
+      { id: 'offer', kind: 'send_email', template: reset.id, next: 'rejoin' },
+      { id: 'rejoin', kind: 'add_to_audience', next: null },
+    ])
+    expect(back.body.problems).toContainEqual(
+      expect.objectContaining({ step: 'rejoin', field: 'audienceId', blocking: true }),
+    )
+  })
+
+  test('brings automations over before their templates, segments and topics, and says so', async () => {
+    const { call, finish, all } = worldWith()
+    const started = await call('POST', API_PATHS.DASHBOARD_IMPORTS, {
+      apiKey: FAKE_RESEND_FULL_KEY,
+      resources: ['automations'],
+    })
+    const done = await finish(started.body.id)
+    expect(done.status).toBe('completed')
+    const report = reportOf(done, 'automations')
+    expect(report).toMatchObject({ found: 4, created: 3, skipped: 1 })
+    const reasons = report.notes
+      .filter((note: any) => note.name === 'Order follow-up')
+      .map((note: any) => note.reason)
+    expect(reasons).toEqual([
+      'Step confirm: its template 34a080c9-b17d-4187-ad80-5af20266e535 was not brought over, so the step names it as Resend did. Bring the templates over, or choose one, before you publish.',
+      'Step confirm: its topic was not brought over, so it would send to everyone. Choose a topic before you publish.',
+      'Step vip: its segment was not brought over, so it has no audience. Choose one before you publish.',
+      'Step tracking: its template order-shipped was not brought over, so the step names it as Resend did. Bring the templates over, or choose one, before you publish.',
+      'Step sorry: its template 34a080c9-b17d-4187-ad80-5af20266e535 was not brought over, so the step names it as Resend did. Bring the templates over, or choose one, before you publish.',
+      'Step sorry: the fallback of ORDER in its subject was dropped.',
+    ])
+    const follow = (await all('automations')).find((row) => row.name === 'Order follow-up')
+    const read = await call('GET', fillPath(API_PATHS.DASHBOARD_AUTOMATION, { id: follow.id }))
+    const step = (id: string) => read.body.steps.find((entry: any) => entry.id === id)
+    expect(step('confirm').template).toBe('34a080c9-b17d-4187-ad80-5af20266e535')
+    expect(step('confirm').topicId).toBeUndefined()
+    expect(step('tracking').template).toBe('order-shipped')
+    expect(step('vip').audienceId).toBeUndefined()
+  })
+
+  test('brings event definitions over with their types, and says what stays at Resend', async () => {
+    const { call, finish, all } = worldWith()
+    const started = await call('POST', API_PATHS.DASHBOARD_IMPORTS, {
+      apiKey: FAKE_RESEND_FULL_KEY,
+      resources: ['events'],
+    })
+    const done = await finish(started.body.id)
+    expect(done.status).toBe('completed')
+    expect(done.resources).toEqual(['events'])
+    const report = reportOf(done, 'events')
+    expect(report).toMatchObject({ found: 5, created: 3, reused: 1, skipped: 1 })
+    expect(report.notes.every((note: any) => note.domainId === null)).toBe(true)
+    expect(report.notes.slice(0, 2).map(({ name, reason }: any) => ({ name, reason }))).toEqual([
+      {
+        name: 'Sent events',
+        reason:
+          'Resend cannot list the events that were sent, so their history stays there. Only the definitions come over.',
+      },
+      {
+        name: 'subscription.canceled',
+        reason: 'The types of cancel-reason were left out, since a name or a type here cannot be the same.',
+      },
+    ])
+    expect(report.notes[2].name).toBe('contact.upgraded')
+    expect(report.notes[2].reason).toContain('belong to the built-in events')
+    expect(report.notes).toHaveLength(3)
+    const events = await all('events')
+    const named = (name: string) => events.find((row) => row.name === name)
+    expect(named('order.shipped')).toMatchObject({ schema: { order_id: 'string', carrier: 'string' }, received: 0 })
+    expect(named('user.deleted').schema).toBeNull()
+    expect(named('subscription.canceled').schema).toEqual({ plan: 'string', churned: 'boolean' })
+    expect(named('order.paid').schema).toEqual({ total: 'number' })
+    expect(named('contact.upgraded')).toBeUndefined()
+    const listed = await call('GET', `${API_PATHS.DASHBOARD_EVENTS}?limit=100`)
+    expect(listed.body.data.map((event: any) => event.name)).toEqual(
+      expect.arrayContaining(['order.shipped', 'user.deleted', 'subscription.canceled']),
+    )
+  })
+
   test('answers the Resend dialect with the ids things had at Resend', async () => {
     const { call, finish, all } = worldWith()
     const started = await call('POST', API_PATHS.DASHBOARD_IMPORTS, { apiKey: FAKE_RESEND_FULL_KEY })
@@ -343,6 +580,8 @@ describe.each(Object.keys(STORES))('an import from Resend on the %s store', (kin
       domains: (await all('domains')).length,
       broadcasts: (await all('broadcasts')).length,
       webhooks: (await all('webhooks')).length,
+      events: (await all('events')).length,
+      automations: (await all('automations')).length,
     }
     source.state.account.contacts.find((contact) => contact.email === 'grace@example.com')!.unsubscribed = true
     source.state.account.contacts.push({
@@ -364,6 +603,8 @@ describe.each(Object.keys(STORES))('an import from Resend on the %s store', (kin
     expect(reportOf(done, 'contacts')).toMatchObject({ found: 6, created: 1, reused: 5, skipped: 0 })
     expect(reportOf(done, 'contact_properties')).toMatchObject({ found: 1, created: 0, reused: 1 })
     expect(reportOf(done, 'topics')).toMatchObject({ found: 1, created: 0, reused: 1 })
+    expect(reportOf(done, 'events')).toMatchObject({ found: 5, created: 0, reused: 4, skipped: 1 })
+    expect(reportOf(done, 'automations')).toMatchObject({ found: 4, created: 0, reused: 3, skipped: 1 })
     expect({
       audiences: (await all('audiences')).length,
       contacts: (await all('contacts')).length,
@@ -371,6 +612,8 @@ describe.each(Object.keys(STORES))('an import from Resend on the %s store', (kin
       domains: (await all('domains')).length,
       broadcasts: (await all('broadcasts')).length,
       webhooks: (await all('webhooks')).length,
+      events: (await all('events')).length,
+      automations: (await all('automations')).length,
     }).toEqual({ ...before, contacts: before.contacts + 1 })
     const graces = (await all('contacts')).filter((row) => row.email === 'grace@example.com')
     expect(graces).toHaveLength(1)
@@ -503,7 +746,11 @@ describe.each(Object.keys(STORES))('an import from Resend on the %s store', (kin
     expect(done.status).toBe('completed')
     expect(reportOf(done, 'suppressions')).toMatchObject({ found: 63, created: 62, skipped: 1 })
     expect(reportOf(done, 'suppressions').notes).toEqual([
-      { name: 'angry@example.com', reason: 'The sending platform would not change the suppression list.' },
+      {
+        name: 'angry@example.com',
+        reason: 'The sending platform would not change the suppression list.',
+        domainId: null,
+      },
     ])
     expect(added).toHaveLength(62)
     expect(added).toContain('bounced@example.com')
@@ -513,16 +760,16 @@ describe.each(Object.keys(STORES))('an import from Resend on the %s store', (kin
     expect(seen.body.resources.find((entry: any) => entry.resource === 'suppressions').note).toBe('')
   })
 
-  test('refuses to start with a bad key, with what cannot come over yet, or with no secret to seal the key', async () => {
+  test('refuses to start with a bad key, with something it does not know, or with no secret to seal the key', async () => {
     const world = worldWith()
     const sending = await world.call('POST', API_PATHS.DASHBOARD_IMPORTS, { apiKey: FAKE_RESEND_SENDING_KEY })
     expect(sending.body.error.code).toBe('import_key_restricted')
-    const later = await world.call('POST', API_PATHS.DASHBOARD_IMPORTS, {
+    const unknown = await world.call('POST', API_PATHS.DASHBOARD_IMPORTS, {
       apiKey: FAKE_RESEND_FULL_KEY,
-      resources: ['automations'],
+      resources: ['inboxes'],
     })
-    expect(later.status).toBe(422)
-    expect(later.body.error.message).toContain('automations')
+    expect(unknown.status).toBe(422)
+    expect(unknown.body.error.message).toContain('resources')
     world.source.state.down = true
     const down = await world.call('POST', API_PATHS.DASHBOARD_IMPORTS, { apiKey: FAKE_RESEND_FULL_KEY })
     expect(down.status).toBe(503)

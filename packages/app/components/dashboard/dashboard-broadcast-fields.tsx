@@ -41,7 +41,7 @@ export function DashboardBroadcastFields({
 
   return (
     <>
-      <DashboardStudioRow label={DASHBOARD_BROADCAST_AUDIENCE_LABEL} htmlFor={audienceId}>
+      <DashboardStudioRow label={DASHBOARD_BROADCAST_AUDIENCE_LABEL()} htmlFor={audienceId}>
         <Select
           value={draft.audienceId}
           onValueChange={(audience) => onChange({ audienceId: audience })}
@@ -59,7 +59,7 @@ export function DashboardBroadcastFields({
         </Select>
       </DashboardStudioRow>
       {known.length > 0 ? (
-        <DashboardStudioRow label={DASHBOARD_BROADCAST_TOPIC_LABEL} htmlFor={topicId}>
+        <DashboardStudioRow label={DASHBOARD_BROADCAST_TOPIC_LABEL()} htmlFor={topicId}>
           <Select
             value={draft.topicId || DASHBOARD_FIELD_NONE}
             onValueChange={(topic) =>
@@ -71,7 +71,7 @@ export function DashboardBroadcastFields({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={DASHBOARD_FIELD_NONE}>
-                {DASHBOARD_BROADCAST_NO_TOPIC_LABEL}
+                {DASHBOARD_BROADCAST_NO_TOPIC_LABEL()}
               </SelectItem>
               {known.map((topic) => (
                 <SelectItem key={topic.id} value={topic.id} description={topic.description}>
@@ -83,14 +83,14 @@ export function DashboardBroadcastFields({
         </DashboardStudioRow>
       ) : null}
       <DashboardStudioField
-        label={DASHBOARD_STUDIO_FROM_LABEL}
+        label={DASHBOARD_STUDIO_FROM_LABEL()}
         value={draft.from}
-        placeholder={DASHBOARD_BROADCAST_FROM_PLACEHOLDER}
+        placeholder={DASHBOARD_BROADCAST_FROM_PLACEHOLDER()}
         maxLength={DASHBOARD_TEXT_MAX}
         onValueChange={(from) => onChange({ from })}
       />
       <DashboardStudioField
-        label={DASHBOARD_STUDIO_REPLY_LABEL}
+        label={DASHBOARD_STUDIO_REPLY_LABEL()}
         value={draft.replyTo}
         placeholder={studioReplyPlaceholder(workspace.data?.replyTo)}
         maxLength={DASHBOARD_TEXT_MAX}

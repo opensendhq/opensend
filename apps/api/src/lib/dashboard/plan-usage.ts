@@ -168,15 +168,25 @@ export const uncountEmails = async (
   limitId: DashboardLimitId,
   item: DashboardCountedEmails,
 ): Promise<void> => {
+  const now = ports.now()
   const reportId = dashboardUsageReportId(item.id)
   const waiting = await store.get(DASHBOARD_COLLECTIONS.USAGE_REPORTS, workspaceId, reportId)
   const unsent = waiting && waiting.dueAt !== null ? waiting : null
-  if (unsent) await store.remove(DASHBOARD_COLLECTIONS.USAGE_REPORTS, workspaceId, reportId)
+  const units = unsent ? Math.min(unsent.units, item.count) : 0
+  if (unsent && units >= unsent.units) {
+    await store.remove(DASHBOARD_COLLECTIONS.USAGE_REPORTS, workspaceId, reportId)
+  } else if (unsent && units > 0) {
+    await store.put(DASHBOARD_COLLECTIONS.USAGE_REPORTS, {
+      ...unsent,
+      updatedAt: now,
+      units: unsent.units - units,
+    })
+  }
   await store.adjust(DASHBOARD_COLLECTIONS.WORKSPACES, workspaceId, workspaceId, {
-    at: ports.now(),
+    at: now,
     add: {
       [`${DASHBOARD_USAGE_FIELD}.${limitId}`]: -item.count,
-      ...(unsent ? { [`${DASHBOARD_USAGE_FIELD}.${DASHBOARD_EXTRA_USAGE}`]: -unsent.units } : {}),
+      ...(units > 0 ? { [`${DASHBOARD_USAGE_FIELD}.${DASHBOARD_EXTRA_USAGE}`]: -units } : {}),
     },
   })
 }

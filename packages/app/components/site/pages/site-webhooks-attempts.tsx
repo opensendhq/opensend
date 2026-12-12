@@ -26,7 +26,7 @@ export function SiteWebhooksAttempts() {
   const steps = siteWebhooksSteps(SITE_WEBHOOKS_REST_STEPS)
   const turn = useCycle(steps, SITE_WEBHOOKS_TRY_MS, alive)
   const step = still ? steps - 1 : turn
-  const look = DASHBOARD_DELIVERY_LOOKS[siteWebhooksState(step)]
+  const look = DASHBOARD_DELIVERY_LOOKS()[siteWebhooksState(step)]
 
   return (
     <div ref={figure}>

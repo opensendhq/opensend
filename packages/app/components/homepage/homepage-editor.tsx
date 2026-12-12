@@ -30,6 +30,7 @@ import type { EmailPreviewDevice } from '@repo/ui/types/types/mail'
 import { useMemo, useState } from 'react'
 
 export function HomepageEditor() {
+  const previewDevices = useMemo(() => DASHBOARD_PREVIEW_DEVICES(), [])
   const [body, setBody] = useState<DashboardDesignBlock[]>(HOMEPAGE_EDITOR_BODY)
   const [page, setPage] = useState<DashboardDesignStyle | undefined>(HOMEPAGE_EDITOR_PAGE)
   const [selectedId, setSelectedId] = useState<string | null>(HOMEPAGE_EDITOR_SELECTED)
@@ -62,7 +63,7 @@ export function HomepageEditor() {
         <Badge variant={TIMELINE_TONES.SUCCESS}>{m['homepage.templates.published']()}</Badge>
         <SegmentedToggle
           iconOnly
-          items={DASHBOARD_PREVIEW_DEVICES}
+          items={previewDevices}
           size={SEGMENTED_TABS_SIZES.COMPACT}
           value={device}
           onValueChange={setDevice}

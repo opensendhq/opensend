@@ -22,15 +22,15 @@ export function SiteTemplatesBlocks() {
       }
     >
       <div className="grid gap-4 p-3 sm:p-4">
-        {DASHBOARD_DESIGN_PALETTE.map((group) => (
+        {DASHBOARD_DESIGN_PALETTE().map((group) => (
           <div key={group.id} className="grid gap-1">
-            <p className="text-muted-foreground px-1.5 text-[11px] font-medium">{group.label}</p>
+            <p className="text-muted-foreground px-1.5 text-[11px] font-medium">{group.label()}</p>
             <div className="grid grid-cols-2 gap-x-1 sm:grid-cols-3">
               {group.kinds.map((kind) => (
                 <FlowPaletteItem
                   key={kind}
                   icon={DASHBOARD_DESIGN_KIND_DETAILS[kind].icon}
-                  label={DASHBOARD_DESIGN_KIND_DETAILS[kind].label}
+                  label={DASHBOARD_DESIGN_KIND_DETAILS[kind].label()}
                   dragFormat={SITE_TEMPLATES_DRAG_FORMAT}
                   dragValue={kind}
                   onPick={idle}

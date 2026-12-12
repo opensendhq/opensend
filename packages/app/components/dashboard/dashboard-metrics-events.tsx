@@ -18,6 +18,7 @@ import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
 import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
 import { useDashboardTime } from '@/hooks/use-dashboard-time'
 import { valuesOf } from '@repo/api/constants/sets'
+import { m } from '@repo/messages/paraglide/messages'
 import {
   Select,
   SelectContent,
@@ -43,8 +44,10 @@ import { Panel } from '@repo/ui/components/overview/panel'
 import { DataTable } from '@repo/ui/components/data-table'
 import { TIME_RANGES } from '@repo/api/constants/ranges'
 import { dashboardWindowOf } from '@/lib/dashboard-rows'
+import { useMemo } from 'react'
 
 export function DashboardMetricsEvents() {
+  const designSystemMetricsDomainColumns = useMemo(() => DESIGN_SYSTEM_METRICS_DOMAIN_COLUMNS(), [])
   const [time, setTime] = useDashboardTime(DESIGN_SYSTEM_METRICS_DEFAULT_TIME)
   const [domain, setDomain] = useDashboardFilter(
     DASHBOARD_LIST_PARAMS.DOMAIN,
@@ -72,9 +75,9 @@ export function DashboardMetricsEvents() {
 
   return (
     <ShellPage
-      title="Metrics"
-      description={DASHBOARD_METRICS_DESCRIPTION}
-      contentLabel="Figures and charts"
+      title={m['dashboard.metricsEvents.metrics']()}
+      description={DASHBOARD_METRICS_DESCRIPTION()}
+      contentLabel={m['dashboard.metricsEvents.figuresAndCharts']()}
       tabs={<DashboardMetricsTabs value={DASHBOARD_METRICS_TABS.METRICS} />}
       actions={
         <>
@@ -82,13 +85,15 @@ export function DashboardMetricsEvents() {
             <SelectTrigger
               size={CONTROL_TRIGGER_SIZES.SM}
               width={CONTROL_TRIGGER_WIDTHS.FILTER}
-              aria-label="Domain"
+              aria-label={m['dashboard.metricsEvents.domain']()}
               data-demo="metrics-domain"
             >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={DESIGN_SYSTEM_METRICS_ALL}>All domains</SelectItem>
+              <SelectItem value={DESIGN_SYSTEM_METRICS_ALL}>
+                {m['dashboard.metricsEvents.allDomains']()}
+              </SelectItem>
               {view.domains.map((entry) => (
                 <SelectItem key={entry.id} value={entry.id}>
                   {entry.name}
@@ -99,7 +104,7 @@ export function DashboardMetricsEvents() {
           <span data-demo="metrics-time" className="contents">
             <TimeRangeFilter
               size={CONTROL_TRIGGER_SIZES.SM}
-              label="Dates"
+              label={m['dashboard.metricsEvents.dates']()}
               text={TIME_RANGE_LABELS()[time.range]}
               value={time}
               onChange={setTime}
@@ -112,39 +117,47 @@ export function DashboardMetricsEvents() {
       <div className="grid gap-4">
         <div className={DASHBOARD_METRICS_TILES_CLASS}>
           <StatTile
-            label="Emails"
+            label={m['dashboard.metricsEvents.emails']()}
             value={sent.toLocaleString()}
             detail={view.hint}
             loading={loading}
           />
           <StatTile
-            label="Deliverability"
+            label={m['dashboard.metricsEvents.deliverability']()}
             value={designSystemPercent(rates?.delivered ?? 0)}
-            detail={`${events.delivered.toLocaleString()} accepted`}
+            detail={m['dashboard.metricsEvents.accepted']({
+              delivered: events.delivered.toLocaleString(),
+            })}
             loading={loading}
           />
           <StatTile
-            label="Open rate"
+            label={m['dashboard.metricsEvents.openRate']()}
             value={designSystemPercent(rates?.opened ?? 0)}
-            detail={`${events.opened.toLocaleString()} opened, ${events.clicked.toLocaleString()} clicked`}
+            detail={m['dashboard.metricsEvents.openedClicked']({
+              opened: events.opened.toLocaleString(),
+              clicked: events.clicked.toLocaleString(),
+            })}
             loading={loading}
           />
           <StatTile
-            label="Bounce rate"
+            label={m['dashboard.metricsEvents.bounceRate']()}
             value={designSystemPercent(rates?.bounced ?? 0)}
-            detail={`${events.bounced.toLocaleString()} returned, ${events.complained.toLocaleString()} complaints`}
+            detail={m['dashboard.metricsEvents.returnedComplaints']({
+              bounced: events.bounced.toLocaleString(),
+              complained: events.complained.toLocaleString(),
+            })}
             loading={loading}
           />
         </div>
         <div className="grid gap-4 lg:grid-cols-2">
           <Panel
             wide
-            title="Events"
+            title={m['dashboard.metricsEvents.events']()}
             hint={view.hint}
             action={
               <Select value={event} onValueChange={setEvent}>
                 <SelectTrigger
-                  aria-label="Events"
+                  aria-label={m['dashboard.metricsEvents.events2']()}
                   data-demo="metrics-event"
                   size={CONTROL_TRIGGER_SIZES.SM}
                   width={CONTROL_TRIGGER_WIDTHS.FILTER}
@@ -152,10 +165,12 @@ export function DashboardMetricsEvents() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={DESIGN_SYSTEM_METRICS_ALL}>All events</SelectItem>
+                  <SelectItem value={DESIGN_SYSTEM_METRICS_ALL}>
+                    {m['dashboard.metricsEvents.allEvents']()}
+                  </SelectItem>
                   {DESIGN_SYSTEM_METRICS_EVENT_LIST.map((entry) => (
                     <SelectItem key={entry.id} value={entry.id}>
-                      {entry.label}
+                      {entry.label()}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -169,10 +184,14 @@ export function DashboardMetricsEvents() {
               height={DESIGN_SYSTEM_METRICS_CHART_HEIGHT}
             />
           </Panel>
-          <Panel wide title="By domain" hint="Pick a row to see only that domain.">
+          <Panel
+            wide
+            title={m['dashboard.metricsEvents.byDomain']()}
+            hint={m['dashboard.metricsEvents.pickARowTo']()}
+          >
             <DataTable
               items={view.domains}
-              columns={DESIGN_SYSTEM_METRICS_DOMAIN_COLUMNS}
+              columns={designSystemMetricsDomainColumns}
               itemKey={(row) => row.id}
               rowLabel={(row) => row.name}
               rowCurrent={(row) => row.id === domain}
@@ -182,27 +201,39 @@ export function DashboardMetricsEvents() {
               isLoading={loading}
               isError={metrics.isError}
               onRetry={() => void metrics.refetch()}
-              empty={{ title: 'No domains yet' }}
+              empty={{ title: m['dashboard.metricsEvents.noDomainsYet']() }}
             />
           </Panel>
-          <Panel title="Bounce rate" hint={DESIGN_SYSTEM_METRICS_BOUNCE_LIMIT}>
+          <Panel
+            title={m['dashboard.metricsEvents.bounceRate2']()}
+            hint={DESIGN_SYSTEM_METRICS_BOUNCE_LIMIT()}
+          >
             <ActivityArea
               data={view.bounceRate}
-              label="Bounce rate"
+              label={m['dashboard.metricsEvents.bounceRate3']()}
               format={(value) => `${value}%`}
             />
           </Panel>
-          <Panel title="Complaint rate" hint={DESIGN_SYSTEM_METRICS_COMPLAINT_LIMIT}>
+          <Panel
+            title={m['dashboard.metricsEvents.complaintRate']()}
+            hint={DESIGN_SYSTEM_METRICS_COMPLAINT_LIMIT()}
+          >
             <ActivityArea
               data={view.complaintRate}
-              label="Complaint rate"
+              label={m['dashboard.metricsEvents.complaintRate2']()}
               format={(value) => `${value}%`}
             />
           </Panel>
-          <Panel title="By weekday" hint="Delivered, opened and bounced on each day of the week">
+          <Panel
+            title={m['dashboard.metricsEvents.byWeekday']()}
+            hint={m['dashboard.metricsEvents.deliveredOpenedAndBounced']()}
+          >
             <StackedColumns series={view.weekdaySeries} rows={view.weekdays} />
           </Panel>
-          <Panel title="Top sending domains" hint="By emails accepted">
+          <Panel
+            title={m['dashboard.metricsEvents.topSendingDomains']()}
+            hint={m['dashboard.metricsEvents.byEmailsAccepted']()}
+          >
             <RankedBars rows={view.ranked} />
           </Panel>
         </div>

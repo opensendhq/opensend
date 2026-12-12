@@ -1,11 +1,10 @@
+import { AdminFilterMenu } from '@/components/admin-filter-menu'
 import { AdminPager } from '@/components/admin-pager'
 import { AdminTimeFilter } from '@/components/admin-time-filter'
 import { ADMIN_DOMAIN_LIST_COLUMNS } from '@/constants/admin-columns'
 import { ADMIN_QUERY_KEYS, ADMIN_QUERY_SCOPE, ADMIN_TIME_KINDS } from '@/constants/admin-data'
 import {
-  ADMIN_DOMAIN_STATUS_OPTIONS,
-  ADMIN_RECEIVING_OPTIONS,
-  ADMIN_REGION_OPTIONS,
+  ADMIN_DOMAIN_FILTER_SECTIONS,
 } from '@/constants/admin-filters'
 import { ADMIN_DOMAIN_FILTERS } from '@/constants/admin-lists'
 import { useAdminList } from '@/hooks/use-admin-list'
@@ -13,14 +12,12 @@ import { useAdminTime } from '@/hooks/use-admin-time'
 import { adminDomainsRead } from '@/lib/admin-api'
 import { adminDataOf } from '@/lib/admin-data'
 import { adminEmpty } from '@/lib/admin-empty'
-import { adminFilterKept, adminFilterShown } from '@/lib/admin-filter'
 import { adminDomainListItem } from '@/lib/admin-rows'
 import type { AdminQuery } from '@/types/types/admin-data'
 import { Globe, MagnifyingGlass, X } from '@phosphor-icons/react'
 import { ADMIN_APP_PATHS } from '@repo/api/constants/admin-app-paths'
 import { ADMIN_QUERY } from '@repo/api/constants/admin-contract'
 import { fillPath } from '@repo/api/constants/paths'
-import { DashboardFilterSelect } from '@repo/app/components/dashboard/dashboard-filter-select'
 import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import { DataTable } from '@repo/ui/components/data-table'
@@ -62,26 +59,7 @@ export function AdminDomains() {
             placeholder={m['admin.domains.searchPlaceholder']()}
             className={SEARCH_TOOLBAR_CLASS}
           />
-          <DashboardFilterSelect
-            label={m['admin.domains.statusLabel']()}
-            value={adminFilterShown(rows.filterOf(ADMIN_QUERY.STATUS))}
-            onValueChange={(value) => rows.setFilter(ADMIN_QUERY.STATUS, adminFilterKept(value))}
-            options={ADMIN_DOMAIN_STATUS_OPTIONS()}
-          />
-          <DashboardFilterSelect
-            label={m['admin.domains.regionLabel']()}
-            value={adminFilterShown(rows.filterOf(ADMIN_QUERY.REGION))}
-            onValueChange={(value) => rows.setFilter(ADMIN_QUERY.REGION, adminFilterKept(value))}
-            options={ADMIN_REGION_OPTIONS()}
-          />
-          <DashboardFilterSelect
-            label={m['admin.domains.receivingLabel']()}
-            value={adminFilterShown(rows.filterOf(ADMIN_QUERY.RECEIVING))}
-            onValueChange={(value) =>
-              rows.setFilter(ADMIN_QUERY.RECEIVING, adminFilterKept(value))
-            }
-            options={ADMIN_RECEIVING_OPTIONS()}
-          />
+          <AdminFilterMenu label={m['admin.filters.label']()} list={rows} sections={ADMIN_DOMAIN_FILTER_SECTIONS()} />
           <AdminTimeFilter
             toolbar
             label={m['admin.time.added']()}
@@ -129,7 +107,7 @@ export function AdminDomains() {
         <AdminPager
           list={rows}
           total={list.data?.total}
-          failed={list.isError}
+          failed={list.isError && !list.data}
           noun={m['admin.domains.noun']()}
         />
       </div>

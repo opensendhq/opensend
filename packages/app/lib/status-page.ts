@@ -1,22 +1,14 @@
 import {
   STATUS_PAGE_IMPACTS,
-  STATUS_PAGE_INCIDENT_WORD,
   STATUS_PAGE_LINK_PROTOCOL,
-  STATUS_PAGE_MAINTENANCE_WORD,
   STATUS_PAGE_OUTAGES,
-  STATUS_PAGE_SCHEDULED_WORD,
   STATUS_PAGE_TIMEOUT_MS,
 } from '@/constants/status-page'
-import type {
-  StatusPageEntry,
-  StatusPageRow,
-  StatusPageSummary,
-} from '@/types/interfaces/status-page'
+import type { StatusPageEntry, StatusPageSummary } from '@/types/interfaces/status-page'
 import type { StatusPageImpact } from '@/types/types/status-page'
 import { valuesOf } from '@repo/api/constants/sets'
 import { INCIDENT_IO_PATHS } from '@repo/api/constants/vendor-paths'
 import { TRAILING_SLASHES } from '@repo/ui/constants/lib'
-import { STATUS_KINDS, STATUS_STATES } from '@repo/ui/constants/status'
 import { STATUS_PAGE_URL } from '@repo/ui/constants/urls'
 
 const impacts: StatusPageImpact[] = valuesOf(STATUS_PAGE_IMPACTS)
@@ -86,35 +78,3 @@ export const statusPageOutage = (summary: StatusPageSummary | null): StatusPageE
 export const statusPageDegraded = (summary: StatusPageSummary | null): StatusPageEntry | null =>
   summary?.incidents.find((entry) => entry.impact === STATUS_PAGE_IMPACTS.DEGRADED_PERFORMANCE) ??
   null
-
-const incidentState = (entry: StatusPageEntry) => {
-  if (entry.impact !== null && STATUS_PAGE_OUTAGES.includes(entry.impact)) {
-    return STATUS_STATES[STATUS_KINDS.OUTAGE]
-  }
-  if (entry.impact === STATUS_PAGE_IMPACTS.DEGRADED_PERFORMANCE) {
-    return STATUS_STATES[STATUS_KINDS.DEGRADED]
-  }
-  if (entry.impact === STATUS_PAGE_IMPACTS.OPERATIONAL) return STATUS_STATES[STATUS_KINDS.OPERATIONAL]
-  return STATUS_STATES[STATUS_KINDS.UNKNOWN]
-}
-
-export const statusPageRows = (summary: StatusPageSummary | null): StatusPageRow[] =>
-  summary
-    ? [
-        ...summary.incidents.map((entry) => ({
-          entry,
-          word: STATUS_PAGE_INCIDENT_WORD,
-          state: incidentState(entry),
-        })),
-        ...summary.maintenances.map((entry) => ({
-          entry,
-          word: STATUS_PAGE_MAINTENANCE_WORD,
-          state: STATUS_STATES[STATUS_KINDS.MAINTENANCE],
-        })),
-        ...summary.scheduled.map((entry) => ({
-          entry,
-          word: STATUS_PAGE_SCHEDULED_WORD,
-          state: STATUS_STATES[STATUS_KINDS.SCHEDULED],
-        })),
-      ]
-    : []

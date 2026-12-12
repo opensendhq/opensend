@@ -135,16 +135,16 @@ export const designSystemApiResource = (screen: string): DesignSystemApiResource
   const first = DESIGN_SYSTEM_API_RESOURCES[0]
   if (resource) return resource
   return first
-    ? { ...first, title: DESIGN_SYSTEM_API_FALLBACK_TITLE }
-    : { id: screen, title: DESIGN_SYSTEM_API_FALLBACK_TITLE, namespace: screen, operations: [] }
+    ? { ...first, title: DESIGN_SYSTEM_API_FALLBACK_TITLE() }
+    : { id: screen, title: DESIGN_SYSTEM_API_FALLBACK_TITLE(), namespace: screen, operations: [] }
 }
 
 export const designSystemApiSections = (
   resource: DesignSystemApiResource,
   language: DesignSystemApiLanguage,
 ): ApiReferenceSection[] => {
-  const entry = DESIGN_SYSTEM_API_LANGUAGE_LIST.find((candidate) => candidate.value === language)
-  const setup = DESIGN_SYSTEM_API_SETUPS[language]
+  const entry = DESIGN_SYSTEM_API_LANGUAGE_LIST().find((candidate) => candidate.value === language)
+  const setup = DESIGN_SYSTEM_API_SETUPS()[language]
   const asked = language === DESIGN_SYSTEM_API_LANGUAGES.AGENTS
   const offered = resource.operations.filter((operation) => offeredIn(language, operation))
 

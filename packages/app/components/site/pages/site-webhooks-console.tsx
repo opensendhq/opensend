@@ -15,9 +15,11 @@ import { DataTable } from '@repo/ui/components/data-table'
 import { FigureTabs } from '@repo/ui/components/figure-tabs'
 import { useAliveValue } from '@repo/ui/hooks/use-alive-value'
 import { useCycle } from '@repo/ui/hooks/use-cycle'
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 
 export function SiteWebhooksConsole() {
+  const webhookColumns = useMemo(() => DASHBOARD_WEBHOOK_COLUMNS(), [])
+  const deliveryColumns = useMemo(() => DASHBOARD_DELIVERY_COLUMNS(), [])
   const frame = useRef<HTMLDivElement>(null)
   const alive = useAliveValue(frame)
   const [chosen, setChosen] = useState<SiteWebhooksView | null>(null)
@@ -43,14 +45,14 @@ export function SiteWebhooksConsole() {
           {view === SITE_WEBHOOKS_VIEWS.ENDPOINTS ? (
             <DataTable
               items={SITE_WEBHOOKS_ENDPOINTS()}
-              columns={DASHBOARD_WEBHOOK_COLUMNS}
+              columns={webhookColumns}
               itemKey={(row) => row.id}
               empty={{ title: m['site.webhooks.tableEmpty']() }}
             />
           ) : (
             <DataTable
               items={SITE_WEBHOOKS_DELIVERIES()}
-              columns={DASHBOARD_DELIVERY_COLUMNS}
+              columns={deliveryColumns}
               itemKey={(row) => row.id}
               empty={{ title: m['site.webhooks.tableEmpty']() }}
             />

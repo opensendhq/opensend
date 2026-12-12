@@ -17,6 +17,6 @@ export interface DashboardLogParams {
 
 export interface DashboardLogTarget {
   screen: DashboardScreen
-  label: string
+  label: () => string
   detail: boolean
 }

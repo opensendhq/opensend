@@ -22,7 +22,7 @@ import { useParams } from 'react-router'
 
 export function AdminUser() {
   const { id = '' } = useParams()
-  const tabs = useAdminTab(valuesOf(ADMIN_USER_TABS), ADMIN_USER_TABS.WORKSPACES)
+  const tabs = useAdminTab(valuesOf(ADMIN_USER_TABS), ADMIN_USER_TABS.OVERVIEW)
   const user = useQuery({
     queryKey: [ADMIN_QUERY_SCOPE, ADMIN_QUERY_KEYS.USER, id],
     queryFn: () => adminDataOf(adminUserRead(id)),
@@ -39,7 +39,7 @@ export function AdminUser() {
       />
     )
   }
-  if (user.isError) {
+  if (user.isError && !user.data) {
     return (
       <AdminEntityFailed
         eyebrow={m['admin.user.eyebrow']()}
@@ -72,6 +72,7 @@ export function AdminUser() {
       tabsLabel={m['admin.user.tabsLabel']()}
       tab={tabs.tab}
       onTab={tabs.setTab}
+      overview={ADMIN_USER_TABS.OVERVIEW}
     >
       {tabs.tab === ADMIN_USER_TABS.WORKSPACES ? (
         <AdminUserWorkspaces user={data} loading={user.isPending} />

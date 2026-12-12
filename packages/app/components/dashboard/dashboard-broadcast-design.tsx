@@ -24,6 +24,7 @@ export function DashboardBroadcastDesign({
   onChange,
   onSubmit,
 }: DashboardBroadcastDesignProps) {
+  const broadcastDesignTabItems = useMemo(() => DASHBOARD_BROADCAST_DESIGN_TAB_ITEMS(), [])
   const api = useDashboard()
   const properties = useQuery(
     api.contactProperties.list.queryOptions({ limit: DASHBOARD_PROPERTIES_MAX }),
@@ -35,15 +36,15 @@ export function DashboardBroadcastDesign({
 
   return (
     <DashboardDesignEditor
-      tabs={DASHBOARD_BROADCAST_DESIGN_TAB_ITEMS}
-      tabsLabel={DASHBOARD_BROADCAST_DESIGN_TABS_LABEL}
+      tabs={broadcastDesignTabItems}
+      tabsLabel={DASHBOARD_BROADCAST_DESIGN_TABS_LABEL()}
       design={design}
       editor={editor}
       subject={draft.subject}
-      subjectPlaceholder={DASHBOARD_BROADCAST_SUBJECT_PLACEHOLDER}
+      subjectPlaceholder={DASHBOARD_BROADCAST_SUBJECT_PLACEHOLDER()}
       onSubject={(subject) => onChange({ subject })}
       variables={broadcastVariables(draft, keys)}
-      variablesHeading={DASHBOARD_BROADCAST_VARIABLES_HEADING}
+      variablesHeading={DASHBOARD_BROADCAST_VARIABLES_HEADING()}
       onSubmit={onSubmit}
       preview={
         <DashboardBroadcastPreview

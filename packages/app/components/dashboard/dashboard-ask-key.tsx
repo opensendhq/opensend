@@ -5,6 +5,7 @@ import {
   dashboardPath,
 } from '@/constants/dashboard'
 import { ArrowRight, Key } from '@phosphor-icons/react'
+import { m } from '@repo/messages/paraglide/messages'
 import { AskActionCard } from '@repo/ui/components/ask-action-card'
 import { Button } from '@repo/ui/components/button'
 import { CopyField } from '@repo/ui/components/copy-field'
@@ -25,18 +26,18 @@ export function DashboardAskKey() {
     [],
   )
 
-  if (dismissed) return <p>No key was created. Ask again whenever you need one.</p>
+  if (dismissed) return <p>{m['dashboard.askKey.noKeyWasCreated']()}</p>
 
   return (
     <>
-      <p>I can create that key. Check what it will be allowed to do, then confirm.</p>
+      <p>{m['dashboard.askKey.iCanCreateThat']()}</p>
       <AskActionCard
         icon={Key}
-        title="Create an API key"
-        description="Nothing is created until you confirm."
-        confirmLabel="Create key"
-        dismissLabel="Not now"
-        doneLabel="Key created"
+        title={m['dashboard.askKey.createAnApiKey']()}
+        description={m['dashboard.askKey.nothingIsCreatedUntil']()}
+        confirmLabel={m['dashboard.askKey.createKey']()}
+        dismissLabel={m['dashboard.askKey.notNow']()}
+        doneLabel={m['dashboard.askKey.keyCreated']()}
         busy={busy}
         done={done}
         onDismiss={() => setDismissed(true)}
@@ -52,23 +53,23 @@ export function DashboardAskKey() {
           columns={2}
           className="gap-y-3"
           items={[
-            { id: 'name', label: 'Name', value: 'Production server' },
-            { id: 'access', label: 'Access', value: 'Sending only' },
-            { id: 'domain', label: 'Domain', value: 'mail.example.com' },
-            { id: 'expires', label: 'Expires', value: 'Never' },
+            { id: 'name', label: m['dashboard.askKey.name'](), value: m['dashboard.askKey.productionServer']() },
+            { id: 'access', label: m['dashboard.askKey.access'](), value: m['dashboard.askKey.sendingOnly']() },
+            { id: 'domain', label: m['dashboard.askKey.domain'](), value: 'mail.example.com' },
+            { id: 'expires', label: m['dashboard.askKey.expires'](), value: m['dashboard.askKey.never']() },
           ]}
         />
       </AskActionCard>
       {done ? (
         <>
-          <p>Copy it now. It is shown only once.</p>
-          <CopyField name="API key" value={DASHBOARD_NEW_KEY} />
+          <p>{m['dashboard.askKey.copyItNowIt']()}</p>
+          <CopyField name={m['dashboard.askKey.apiKey']()} value={DASHBOARD_NEW_KEY} />
           <Button asChild variant="outline" size="tiny">
             <Link
               to={dashboardPath(DASHBOARD_SCREENS.API_KEYS)}
               className="no-underline"
             >
-              Open API keys
+              {m['dashboard.askKey.openApiKeys']()}
               <ArrowRight />
             </Link>
           </Button>

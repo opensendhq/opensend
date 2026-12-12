@@ -23,6 +23,7 @@ import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-s
 import { dashboardFilterOf, dashboardWindowOf, logRowOf } from '@/lib/dashboard-rows'
 import { DASHBOARD_LIST_LIMIT, DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
 import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
+import { m } from '@repo/messages/paraglide/messages'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { TimeRangeFilter } from '@repo/ui/components/analytics/time-range-filter'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
@@ -40,10 +41,14 @@ import { FilterChip } from '@repo/ui/components/filter-chip'
 import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { DataTable } from '@repo/ui/components/data-table'
 import { valuesOf } from '@repo/api/constants/sets'
+import { useMemo } from 'react'
 import { useSearchParams } from 'react-router'
 import { Cube } from '@phosphor-icons/react'
 
 export function DashboardLogs() {
+  const logColumns = useMemo(() => DASHBOARD_LOG_COLUMNS(), [])
+  const logStatusFilters = useMemo(() => DASHBOARD_LOG_STATUS_FILTERS(), [])
+  const logMethodFilters = useMemo(() => DASHBOARD_LOG_METHOD_FILTERS(), [])
   const api = useDashboard()
   const queryClient = useQueryClient()
   const rows = useDashboardList()
@@ -51,12 +56,12 @@ export function DashboardLogs() {
   const [status, setStatus] = useDashboardFilter(
     DASHBOARD_LIST_PARAMS.STATUS,
     DASHBOARD_FILTER_ALL,
-    DASHBOARD_LOG_STATUS_FILTERS.map((option) => option.value),
+    DASHBOARD_LOG_STATUS_FILTERS().map((option) => option.value),
   )
   const [method, setMethod] = useDashboardFilter(
     DASHBOARD_LIST_PARAMS.METHOD,
     DASHBOARD_FILTER_ALL,
-    DASHBOARD_LOG_METHOD_FILTERS.map((option) => option.value),
+    DASHBOARD_LOG_METHOD_FILTERS().map((option) => option.value),
   )
   const [time, setTime] = useDashboardTime(DASHBOARD_LOG_TIME)
   const outcome = dashboardFilterOf(status, valuesOf(DASHBOARD_LOG_OUTCOMES))
@@ -115,30 +120,30 @@ export function DashboardLogs() {
 
   return (
     <ShellPage
-      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.LOGS]}
-      description={DASHBOARD_LOGS_DESCRIPTION}
-      contentLabel="Results"
+      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.LOGS]?.()}
+      description={DASHBOARD_LOGS_DESCRIPTION()}
+      contentLabel={m['dashboard.logs.results']()}
       actions={<DashboardExportMenu exporter={exporter} />}
       toolbar={
         <>
           <SearchField
             value={rows.query}
             onChange={rows.setQuery}
-            aria-label={DASHBOARD_LOGS_SEARCH_LABEL}
-            placeholder={DASHBOARD_LOGS_SEARCH_PLACEHOLDER}
+            aria-label={DASHBOARD_LOGS_SEARCH_LABEL()}
+            placeholder={DASHBOARD_LOGS_SEARCH_PLACEHOLDER()}
             className={SEARCH_TOOLBAR_CLASS}
           />
           {resourceId ? (
             <FilterChip
               icon={Cube}
-              label={DASHBOARD_LOG_OBJECT_LABEL}
+              label={DASHBOARD_LOG_OBJECT_LABEL()}
               value={resourceId}
-              removeLabel={DASHBOARD_LOG_OBJECT_CLEAR}
+              removeLabel={DASHBOARD_LOG_OBJECT_CLEAR()}
               onRemove={() => narrowTo(DASHBOARD_LOG_PARAMS.RESOURCE)(null)}
             />
           ) : null}
           <DashboardFilterSelect
-            label="API key"
+            label={m['dashboard.logs.apiKey']()}
             value={keyId ?? DASHBOARD_FILTER_ALL}
             onValueChange={narrowTo(DASHBOARD_LOG_PARAMS.KEY)}
             options={[
@@ -151,19 +156,19 @@ export function DashboardLogs() {
             ]}
           />
           <DashboardFilterSelect
-            label="Status"
+            label={m['dashboard.logs.status']()}
             value={status}
             onValueChange={rows.first(setStatus)}
-            options={DASHBOARD_LOG_STATUS_FILTERS}
+            options={logStatusFilters}
           />
           <DashboardFilterSelect
-            label="Method"
+            label={m['dashboard.logs.method']()}
             value={method}
             onValueChange={rows.first(setMethod)}
-            options={DASHBOARD_LOG_METHOD_FILTERS}
+            options={logMethodFilters}
           />
           <TimeRangeFilter
-            label="Dates"
+            label={m['dashboard.logs.dates']()}
             text={TIME_RANGE_LABELS()[time.range]}
             value={time}
             onChange={rows.first(setTime)}
@@ -175,7 +180,7 @@ export function DashboardLogs() {
       <div className="grid gap-3" data-demo="logs-list">
         <DataTable
           items={list.data?.data.map(logRowOf)}
-          columns={DASHBOARD_LOG_COLUMNS}
+          columns={logColumns}
           itemKey={(row) => row.id}
           rowHref={(row) => dashboardPath(DASHBOARD_SCREENS.LOG, row.id)}
           rowLabel={(row) => `${row.method} /${row.path}`}
@@ -188,7 +193,7 @@ export function DashboardLogs() {
           list={rows}
           total={list.data?.total}
           failed={list.isError}
-          noun="requests"
+          noun={m['dashboard.logs.requests']()}
         />
       </div>
     </ShellPage>

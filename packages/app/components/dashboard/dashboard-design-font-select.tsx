@@ -24,7 +24,7 @@ export function DashboardDesignFontSelect({ value, onChange }: DashboardDesignFo
   const families = designFontFamilies(use(DashboardDesignFontsContext))
   const custom =
     value &&
-    !DASHBOARD_DESIGN_FONT_STACKS.some((stack) => stack.value === value) &&
+    !DASHBOARD_DESIGN_FONT_STACKS().some((stack) => stack.value === value) &&
     !families.includes(value)
       ? value
       : null
@@ -36,18 +36,18 @@ export function DashboardDesignFontSelect({ value, onChange }: DashboardDesignFo
     >
       <SelectTrigger
         size="sm"
-        aria-label={DASHBOARD_DESIGN_LABEL_FONT}
+        aria-label={DASHBOARD_DESIGN_LABEL_FONT()}
         className={DASHBOARD_DESIGN_INSPECTOR_SELECT_CLASS}
       >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={DASHBOARD_DESIGN_UNSET}>{DASHBOARD_DESIGN_DEFAULT_LABEL}</SelectItem>
+        <SelectItem value={DASHBOARD_DESIGN_UNSET}>{DASHBOARD_DESIGN_DEFAULT_LABEL()}</SelectItem>
         {custom ? <SelectItem value={custom}>{custom}</SelectItem> : null}
         {families.length > 0 ? (
           <SelectGroup>
             <SelectLabel className="text-muted-foreground max-w-56 text-[11px] font-normal leading-snug">
-              {DASHBOARD_DESIGN_FONT_GROUP}
+              {DASHBOARD_DESIGN_FONT_GROUP()}
             </SelectLabel>
             {families.map((family) => (
               <SelectItem key={family} value={family}>
@@ -58,9 +58,9 @@ export function DashboardDesignFontSelect({ value, onChange }: DashboardDesignFo
         ) : null}
         <SelectGroup>
           <SelectLabel className="text-muted-foreground max-w-56 text-[11px] font-normal leading-snug">
-            {DASHBOARD_DESIGN_FONT_NOTE}
+            {DASHBOARD_DESIGN_FONT_NOTE()}
           </SelectLabel>
-          {DASHBOARD_DESIGN_FONT_STACKS.map((stack) => (
+          {DASHBOARD_DESIGN_FONT_STACKS().map((stack) => (
             <SelectItem key={stack.value} value={stack.value}>
               <span style={{ fontFamily: stack.value }}>{stack.label}</span>
             </SelectItem>

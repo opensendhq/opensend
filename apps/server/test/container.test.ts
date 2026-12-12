@@ -1,11 +1,17 @@
+import { API_PATHS } from '@repo/api/constants/api-paths'
 import { DASHBOARD_SMTP_PORT } from '@repo/api/constants/dashboard-smtp'
-import { PRODUCT_SERVER_PACKAGE } from '@repo/api/constants/product-config'
+import {
+  PRODUCT_ENV_PREFIX,
+  PRODUCT_IMAGE,
+  PRODUCT_SERVER_PACKAGE,
+} from '@repo/api/constants/product-config'
 import { afterEach, describe, expect, test } from 'bun:test'
 import {
   existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  chmodSync,
   rmSync,
   statSync,
   utimesSync,
@@ -13,7 +19,8 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { SERVER_COMMANDS, SERVER_ENV } from '#server/constants/server'
+import { SERVER_COMMANDS, SERVER_ENV, SERVER_VERSION } from '#server/constants/server'
+import { SERVER_BUNDLE_ALIASES, SERVER_BUNDLE_WORKER_ALIAS } from '#server/constants/server-bundle'
 import { SERVER_PATHS } from '#server/constants/server-paths'
 import {
   SERVER_COMMAND_NAME,
@@ -56,6 +63,15 @@ import {
   CONTAINER_TEST_SMTP_PORT,
   CONTAINER_TEST_EXPOSE,
   CONTAINER_TEST_WORD_GAP,
+  CONTAINER_TEST_STUB_PORT_RUNTIME,
+  CONTAINER_TEST_LOCKED_MODE,
+  CONTAINER_TEST_LOCKED_REFUSAL,
+  CONTAINER_TEST_PORT_CALLS,
+  CONTAINER_TEST_PLATFORM_PORT,
+  CONTAINER_TEST_PULLED_LINE,
+  CONTAINER_TEST_BUILD_LINES,
+  CONTAINER_TEST_BUILD_KEY,
+  CONTAINER_TEST_SITE_PORT,
 } from '#server/constants/setup-tests'
 import { SMTP_ENV } from '#server/constants/smtp'
 
@@ -162,9 +178,52 @@ describe('the start script of the container', () => {
     expect(unnamed.exitCode).not.toBe(0)
     expect(unnamed.stderr.toString()).toContain(CONTAINER_TEST_NAME_REFUSAL)
   })
+
+  test('listens on the port a platform gives in PORT, unless the server has its own', () => {
+    const root = folder()
+    writeFileSync(join(root, SETUP_TEST_STUBS_DIR, CONTAINER_TEST_RUNTIME), CONTAINER_TEST_STUB_PORT_RUNTIME, {
+      mode: SERVER_SETUP_RUN_MODE,
+    })
+    expect(started(root, [SERVER_COMMANDS.START], { PORT: CONTAINER_TEST_PLATFORM_PORT }).exitCode).toBe(0)
+    expect(callsOf(root)).toEqual(CONTAINER_TEST_PORT_CALLS)
+  })
+
+  test('stops with a sentence that says what to do when it cannot write its data folder', () => {
+    const root = folder()
+    chmodSync(join(root, CONTAINER_TEST_DATA_DIR), CONTAINER_TEST_LOCKED_MODE)
+    const done = started(root, [SERVER_COMMANDS.START])
+    expect(done.exitCode).toBe(1)
+    expect(done.stderr.toString()).toContain(CONTAINER_TEST_LOCKED_REFUSAL)
+    expect(existsSync(join(root, SETUP_TEST_CALLS_FILE))).toBe(false)
+  })
 })
 
 describe('the image and the group of containers', () => {
+  test('pull the published image by the name the config gives, and build it from the repository only with the second file', () => {
+    const group = readFileSync(join(import.meta.dir, SERVER_PATHS.CONTAINER_GROUP), 'utf8')
+    const built = readFileSync(join(import.meta.dir, SERVER_PATHS.CONTAINER_BUILD), 'utf8')
+    expect(group.split(CONTAINER_TEST_PULLED_LINE)).toHaveLength(3)
+    expect(group).not.toContain(CONTAINER_TEST_BUILD_KEY)
+    for (const line of CONTAINER_TEST_BUILD_LINES) expect(built).toContain(line)
+  })
+
+  test('give Coolify the image of this version, its address on the port the server listens on, and a folder that lasts', () => {
+    const coolify = readFileSync(join(import.meta.dir, SERVER_PATHS.CONTAINER_COOLIFY), 'utf8')
+    const manifest = JSON.parse(readFileSync(join(import.meta.dir, SERVER_PATHS.PACKAGE_MANIFEST), 'utf8'))
+    expect(manifest.version).toBe(SERVER_VERSION)
+    expect(coolify).toContain(`image: ${PRODUCT_IMAGE}:${SERVER_VERSION}\n`)
+    expect(coolify).toContain(`- SERVICE_URL_${PRODUCT_ENV_PREFIX}_${CONTAINER_TEST_SITE_PORT}\n`)
+    expect(coolify).toContain(`- ${SERVER_ENV.URL}=\${SERVICE_URL_${PRODUCT_ENV_PREFIX}}\n`)
+    expect(coolify).toContain(`- ${SERVER_ENV.TRUSTED_PROXIES}=${CONTAINER_TEST_TRUSTED}\n`)
+    expect(coolify).toContain(`:${SERVER_PATHS.CONTAINER_DATA}\n`)
+  })
+
+  test('bundle the server with the alias the API Worker needs, so a fresh install starts', () => {
+    const worker = readFileSync(join(import.meta.dir, SERVER_PATHS.WORKER_CONFIG), 'utf8')
+    const alias = SERVER_BUNDLE_WORKER_ALIAS.exec(worker)?.[1] ?? '{}'
+    expect(JSON.parse(alias)).toEqual(SERVER_BUNDLE_ALIASES)
+  })
+
   test('name the program, its folders and its health address as the start script and the server do', () => {
     const image = readFileSync(join(import.meta.dir, SERVER_PATHS.CONTAINER_IMAGE), 'utf8')
     const group = readFileSync(join(import.meta.dir, SERVER_PATHS.CONTAINER_GROUP), 'utf8')
@@ -179,7 +238,8 @@ describe('the image and the group of containers', () => {
     expect(image).toContain(`ENTRYPOINT ["${SERVER_COMMAND_NAME}"]\n`)
     expect(image).toContain(`CMD ["${SERVER_COMMANDS.START}"]\n`)
     expect(image).toContain(`SERVER_DATA_DIR=${SERVER_PATHS.CONTAINER_DATA} `)
-    expect(image).toContain(SERVER_PATHS.CONTAINER_HEALTH)
+    expect(image).toContain(SERVER_PATHS.CONTAINER_HEALTH_ORIGIN)
+    expect(image).toContain(API_PATHS.DASHBOARD_HEALTH)
     expect(group).toContain(`data:${SERVER_PATHS.CONTAINER_DATA}\n`)
     expect(group).toContain(`ENGINE_TLS_CERT: ${tls}/${CONTAINER_TEST_CERT_FILE}\n`)
     expect(group).toContain(`ENGINE_TLS_KEY: ${tls}/${CONTAINER_TEST_KEY_FILE}\n`)

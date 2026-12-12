@@ -10,7 +10,7 @@ export const dashboardTrailOf = (entry: DashboardScreenEntry): BreadcrumbItem[] 
     const id = above
     const found = DASHBOARD_SCREEN_LIST.find((candidate) => candidate.id === id)
     if (!found || trail.some((crumb) => crumb.id === found.id)) break
-    trail.unshift({ id: found.id, label: found.title, href: dashboardPath(found.id) })
+    trail.unshift({ id: found.id, label: found.title(), href: dashboardPath(found.id) })
     above = found.parent
   }
   return trail

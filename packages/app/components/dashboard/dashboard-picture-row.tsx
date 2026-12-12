@@ -30,9 +30,9 @@ export function DashboardPictureRow({
         square={square}
         busy={busy}
         disabled={disabled}
-        chooseLabel={DASHBOARD_PICTURE_CHOOSE}
-        changeLabel={DASHBOARD_PICTURE_CHANGE}
-        removeLabel={DASHBOARD_PICTURE_REMOVE}
+        chooseLabel={DASHBOARD_PICTURE_CHOOSE()}
+        changeLabel={DASHBOARD_PICTURE_CHANGE()}
+        removeLabel={DASHBOARD_PICTURE_REMOVE()}
         onPicked={onPicked}
         onRemove={onRemove}
       />

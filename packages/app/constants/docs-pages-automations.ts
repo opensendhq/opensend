@@ -11,6 +11,7 @@ import {
   docsList,
   docsNote,
   docsTable,
+  docsTableOf,
   docsText,
   docsWalkthrough,
 } from '@/constants/docs'
@@ -35,6 +36,7 @@ import {
   DASHBOARD_AUTOMATION_LOOP_MAX,
   DASHBOARD_AUTOMATION_SHARES_MAX,
   DASHBOARD_CAP_EMAILS_MAX,
+  DASHBOARD_CAP_PRIOR_MAX,
   DASHBOARD_SWEEP_CHUNK,
   DASHBOARD_AUTOMATION_DEPTH_MAX,
   DASHBOARD_AUTOMATION_FLOW_MAX_BYTES,
@@ -75,24 +77,25 @@ export const DOCS_BILLING_STARTERS: DashboardAutomationStarterId[] = [
 
 export const DOCS_NO_OTHER_EVENT: string = 'Nothing else'
 
-export const DOCS_BILLING_STARTER_ROWS: string[][] = DASHBOARD_AUTOMATION_STARTERS.filter(
-  (starter) => DOCS_BILLING_STARTERS.includes(starter.id),
-).map((starter) => {
-  const heard = [
-    ...(starter.draft.settings?.exitOn ?? []),
-    ...(starter.draft.steps ?? []).flatMap((step) =>
-      step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.WAIT_FOR_EVENT && step.event
-        ? [step.event]
-        : [],
-    ),
-  ]
-  return [
-    starter.label,
-    coded(starter.draft.trigger?.event ?? ''),
-    [...new Set(heard)].map(coded).join(', ') || DOCS_NO_OTHER_EVENT,
-    starter.description,
-  ]
-})
+export const DOCS_BILLING_STARTER_ROWS = (): string[][] =>
+  DASHBOARD_AUTOMATION_STARTERS()
+    .filter((starter) => DOCS_BILLING_STARTERS.includes(starter.id))
+    .map((starter) => {
+      const heard = [
+        ...(starter.draft.settings?.exitOn ?? []),
+        ...(starter.draft.steps ?? []).flatMap((step) =>
+          step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.WAIT_FOR_EVENT && step.event
+            ? [step.event]
+            : [],
+        ),
+      ]
+      return [
+        starter.label,
+        coded(starter.draft.trigger?.event ?? ''),
+        [...new Set(heard)].map(coded).join(', ') || DOCS_NO_OTHER_EVENT,
+        starter.description,
+      ]
+    })
 
 export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
   slug: 'automations',
@@ -322,10 +325,10 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
         docsText(
           'The dashboard has a starter for each of these flows. A starter listens for the names below, which you can change to the ones your app sends.',
         ),
-        docsTable(
+        docsTableOf(
           'The billing starters',
           ['Starter', 'Starts on', 'Also listens for', 'What it does'],
-          DOCS_BILLING_STARTER_ROWS,
+          () => DOCS_BILLING_STARTER_ROWS(),
         ),
       ],
     },
@@ -363,7 +366,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
             ],
             [
               coded(DASHBOARD_AUTOMATION_STEP_KINDS.SPLIT),
-              `Sends a share of people down \`yes\` and the rest down \`no\`, or, with \`shares\`, into one of up to ${DASHBOARD_AUTOMATION_SHARES_MAX} named shares. A person always lands in the same one.`,
+              `Sends a share of people down \`yes\` and the rest down \`no\`, or, with \`shares\`, into one of up to ${DASHBOARD_AUTOMATION_SHARES_MAX} named shares. A run that comes back to the split takes the same way, and a new run draws again.`,
             ],
             [
               coded(DASHBOARD_AUTOMATION_STEP_KINDS.LOOP),
@@ -429,7 +432,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
         docsCode(DOCS_JSON, shown(DASHBOARD_DOCS_SHARES_STEPS), 'steps'),
         docsList(
           'The shares add up to 100, and each name is used once.',
-          'A person always lands in the same share of a split, however often they go through it.',
+          'Within one run a person lands in the same share every time, even when a loop brings them back to the split. A new run, when they enter the automation again, draws again.',
           'The run says which share it took: the step answers `yes`, with the name of the share in its `detail`.',
         ),
       ],
@@ -603,7 +606,8 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
         docsList(
           `A cap takes 1 to ${DASHBOARD_CAP_EMAILS_MAX} emails in up to ${DASHBOARD_AUTOMATION_DAYS_MAX} days.`,
           'Only emails to the person of a run count, and only real ones: an email to another address in `to`, a test run and a test email do not.',
-          'Broadcasts and single emails count only with `scope: all`, from the moment an automation with such a cap is published: the ones sent before that are not counted. A single email scheduled for later does not count.',
+          'Broadcasts and single emails count only with `scope: all`. A single email scheduled for later counts from the moment it is due, and moves with it. One that is cancelled or fails does not count.',
+          `Publishing an automation whose cap has \`scope: all\` counts what the workspace already sent in its stretch of time, from the latest ${DASHBOARD_CAP_PRIOR_MAX.toLocaleString('en-US')} emails at most, so the first email after it already keeps to the cap.`,
           'Two emails due in the same moment for the same person can both go out.',
         ),
         docsText(

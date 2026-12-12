@@ -418,6 +418,12 @@ export interface DocsPage {
   sections: DocsSection[]
 }
 
+export interface DocsConnectionsSections {
+  NO_CODE: 'no-code'
+  SIGN_IN_EMAILS: 'sign-in-emails'
+  WAREHOUSE: 'warehouse'
+}
+
 export interface DocsTabs {
   DOCUMENTATION: 'documentation'
   REFERENCE: 'reference'

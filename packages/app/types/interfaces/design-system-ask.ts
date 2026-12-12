@@ -68,8 +68,8 @@ export interface DashboardAskFilesChecked {
 
 export interface DashboardAskEffectLook {
   icon: Icon
-  confirm: string
-  done: string
+  confirm: () => string
+  done: () => string
   destructive: boolean
 }
 

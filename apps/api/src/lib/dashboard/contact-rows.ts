@@ -25,6 +25,7 @@ import {
   DASHBOARD_ID_PREFIXES,
 } from '#api/constants/dashboard-sets'
 import { DASHBOARD_SQL_FIND_MAX } from '#api/constants/dashboard-sql'
+import { contactsCounted } from '#api/lib/dashboard/limit-notices'
 import { contactTold } from '#api/lib/dashboard/people-hooks'
 import { planLimitsOf, withServerLimits } from '#api/lib/dashboard/plan-usage'
 import { dashboardHash } from '#api/lib/dashboard/ports'
@@ -41,7 +42,11 @@ import type {
 import type { DashboardTeller } from '#api/types/interfaces/dashboard-teller'
 import type { DashboardUnsubscribeReason } from '#api/types/types/dashboard-people'
 import type { DashboardSystemEvent } from '#api/types/types/dashboard-automations'
-import type { DashboardContactRow, DashboardStore } from '#api/types/interfaces/dashboard'
+import type {
+  DashboardContactRow,
+  DashboardPorts,
+  DashboardStore,
+} from '#api/types/interfaces/dashboard'
 import type { DashboardContactStatus } from '#api/types/types/dashboard-sets'
 
 export const contactCounter = (status: DashboardContactStatus): string =>
@@ -63,18 +68,21 @@ export const countContacts = (
 ) =>
   store.adjust(DASHBOARD_COLLECTIONS.AUDIENCES, workspaceId, audienceId, { at: now, add: change })
 
-export const countPeople = (
+export const countPeople = async (
   store: DashboardStore,
   now: number,
   workspaceId: string,
   change: number,
-) =>
-  change === 0
-    ? Promise.resolve(false)
-    : store.adjust(DASHBOARD_COLLECTIONS.WORKSPACES, workspaceId, workspaceId, {
-        at: now,
-        add: { [`${DASHBOARD_USAGE_FIELD}.${DASHBOARD_LIMIT_IDS.CONTACTS}`]: change },
-      })
+  ports: DashboardPorts | null = null,
+): Promise<boolean> => {
+  if (change === 0) return false
+  const counted = await store.adjust(DASHBOARD_COLLECTIONS.WORKSPACES, workspaceId, workspaceId, {
+    at: now,
+    add: { [`${DASHBOARD_USAGE_FIELD}.${DASHBOARD_LIMIT_IDS.CONTACTS}`]: change },
+  })
+  if (counted && ports && change > 0) await contactsCounted(store, ports, workspaceId, change)
+  return counted
+}
 
 export const membershipOf = (
   contact: DashboardContactRow,
@@ -326,7 +334,7 @@ export const placeContact = async (
 ): Promise<DashboardContactRow | null> => {
   const fresh = await store.insert(DASHBOARD_COLLECTIONS.CONTACTS, row)
   if (!fresh) return null
-  await countPeople(store, row.updatedAt, row.workspaceId, 1)
+  await countPeople(store, row.updatedAt, row.workspaceId, 1, teller?.ports ?? null)
   for (const audienceId of row.audienceIds) {
     const added = await store.insert(
       DASHBOARD_COLLECTIONS.MEMBERSHIPS,

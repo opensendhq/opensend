@@ -9,7 +9,6 @@ import {
   DASHBOARD_DESIGN_FIELD_PLACEHOLDERS,
   DASHBOARD_DESIGN_SLOT_CLOSE,
   DASHBOARD_DESIGN_SLOT_OPEN,
-  DASHBOARD_DESIGN_VARIABLES_HEADING,
 } from '@/constants/dashboard-design-panels-inspector'
 import {
   designBlockAt,
@@ -35,9 +34,7 @@ import type { DashboardDesignBlock } from '@repo/api/types/interfaces/dashboard-
 import type { DashboardDesignKind } from '@repo/api/types/types/dashboard-design'
 import { createContext } from 'react'
 
-export const DashboardDesignVariablesHeadingContext = createContext<string>(
-  DASHBOARD_DESIGN_VARIABLES_HEADING,
-)
+export const DashboardDesignVariablesHeadingContext = createContext<string | null>(null)
 
 export const designAncestors = (
   body: readonly DashboardDesignBlock[],
@@ -55,11 +52,11 @@ export const designAncestors = (
 }
 
 const isFieldName = (name: string): name is DashboardDesignFieldName =>
-  Object.hasOwn(DASHBOARD_DESIGN_FIELD_DETAILS, name)
+  Object.hasOwn(DASHBOARD_DESIGN_FIELD_DETAILS(), name)
 
 export const designFieldsOf = (kind: DashboardDesignKind): DashboardDesignNamedField[] =>
   DASHBOARD_DESIGN_KIND_FIELDS[kind].flatMap((name) => {
-    const field = isFieldName(name) ? DASHBOARD_DESIGN_FIELD_DETAILS[name] : undefined
+    const field = isFieldName(name) ? DASHBOARD_DESIGN_FIELD_DETAILS()[name] : undefined
     if (!field || !isFieldName(name)) return []
     const placeholder = DASHBOARD_DESIGN_FIELD_PLACEHOLDERS[kind]?.[name] ?? field.placeholder
     return [{ name, field: placeholder === undefined ? field : { ...field, placeholder } }]
@@ -125,15 +122,15 @@ const parsedUrl = (value: string): URL | null => {
 
 export const designAddressProblem = (text: string): string | null => {
   const value = text.trim()
-  if (!value) return DASHBOARD_DESIGN_ADDRESS_EMPTY
-  if (value.length > DASHBOARD_DESIGN_URL_MAX) return DASHBOARD_DESIGN_ADDRESS_LONG
+  if (!value) return DASHBOARD_DESIGN_ADDRESS_EMPTY()
+  if (value.length > DASHBOARD_DESIGN_URL_MAX) return DASHBOARD_DESIGN_ADDRESS_LONG()
   if (DASHBOARD_DESIGN_WHOLE_SLOT.test(value)) return null
-  if (value.match(DASHBOARD_SLOT)) return DASHBOARD_DESIGN_ADDRESS_PART
+  if (value.match(DASHBOARD_SLOT)) return DASHBOARD_DESIGN_ADDRESS_PART()
   const url = parsedUrl(value)
-  if (!url) return DASHBOARD_DESIGN_ADDRESS_FULL
+  if (!url) return DASHBOARD_DESIGN_ADDRESS_FULL()
   return DASHBOARD_DESIGN_URL_SCHEMES.includes(url.protocol)
     ? null
-    : DASHBOARD_DESIGN_ADDRESS_SCHEME
+    : DASHBOARD_DESIGN_ADDRESS_SCHEME()
 }
 
 export const designSlotOf = (name: string): string =>

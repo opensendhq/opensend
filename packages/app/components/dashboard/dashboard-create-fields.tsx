@@ -52,7 +52,7 @@ export function DashboardCreateFields({
               className="group justify-self-start"
             >
               <CaretDown className="transition-hover group-data-[state=open]:rotate-180" />
-              {DASHBOARD_MORE_FIELDS_LABEL}
+              {DASHBOARD_MORE_FIELDS_LABEL()}
             </Button>
           </CollapsibleTrigger>
           <CollapsibleContent>

@@ -168,7 +168,7 @@ const faultOf = (code: string): string => {
   const shown = refusal
     ? keyedText(DASHBOARD_REFUSAL_DETAILS[refusal].messageKey, { reason: '' })?.trim()
     : undefined
-  return shown || DASHBOARD_ASK_BATCH_NOT_DONE
+  return shown || DASHBOARD_ASK_BATCH_NOT_DONE()
 }
 
 export const askBatchOutcome = (

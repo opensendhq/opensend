@@ -64,14 +64,14 @@ export function DashboardDesignFonts({ fonts, onFonts }: DashboardDesignFontsPro
 
   return (
     <>
-      <p className={DASHBOARD_DESIGN_INSPECTOR_NOTE_CLASS}>{DASHBOARD_DESIGN_FONTS_HINT}</p>
+      <p className={DASHBOARD_DESIGN_INSPECTOR_NOTE_CLASS}>{DASHBOARD_DESIGN_FONTS_HINT()}</p>
       {fonts.length === 0 ? (
         <EmptySlot
           framed
           size={EMPTY_SLOT_SIZES.COMPACT}
           icon={TextAa}
-          title={DASHBOARD_DESIGN_FONTS_EMPTY}
-          description={DASHBOARD_DESIGN_FONTS_EMPTY_HINT}
+          title={DASHBOARD_DESIGN_FONTS_EMPTY()}
+          description={DASHBOARD_DESIGN_FONTS_EMPTY_HINT()}
         />
       ) : (
         <ul className="bg-card divide-y rounded-lg border">
@@ -113,11 +113,11 @@ export function DashboardDesignFonts({ fonts, onFonts }: DashboardDesignFontsPro
           setTried(false)
         }}
       >
-        <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_FONT_NAME_LABEL}>
+        <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_FONT_NAME_LABEL()}>
           <Input
             value={draft.family}
-            placeholder={DASHBOARD_DESIGN_FONT_NAME_PLACEHOLDER}
-            aria-label={DASHBOARD_DESIGN_FONT_NAME_LABEL}
+            placeholder={DASHBOARD_DESIGN_FONT_NAME_PLACEHOLDER()}
+            aria-label={DASHBOARD_DESIGN_FONT_NAME_LABEL()}
             aria-invalid={shown?.field === 'family' || undefined}
             autoComplete="off"
             spellCheck={false}
@@ -125,11 +125,11 @@ export function DashboardDesignFonts({ fonts, onFonts }: DashboardDesignFontsPro
             className={DASHBOARD_DESIGN_INSPECTOR_INPUT_CLASS}
           />
         </DashboardDesignInspectorRow>
-        <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_FONT_URL_LABEL}>
+        <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_FONT_URL_LABEL()}>
           <Input
             value={draft.url}
             placeholder={DASHBOARD_DESIGN_FONT_URL_PLACEHOLDER}
-            aria-label={DASHBOARD_DESIGN_FONT_URL_LABEL}
+            aria-label={DASHBOARD_DESIGN_FONT_URL_LABEL()}
             aria-invalid={shown?.field === 'url' || undefined}
             autoComplete="off"
             spellCheck={false}
@@ -137,17 +137,17 @@ export function DashboardDesignFonts({ fonts, onFonts }: DashboardDesignFontsPro
             className={DASHBOARD_DESIGN_INSPECTOR_INPUT_CLASS}
           />
         </DashboardDesignInspectorRow>
-        <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_FONT_FALLBACK_LABEL}>
+        <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_FONT_FALLBACK_LABEL()}>
           <Select value={draft.fallback} onValueChange={(fallback) => set({ fallback })}>
             <SelectTrigger
               size="sm"
-              aria-label={DASHBOARD_DESIGN_FONT_FALLBACK_LABEL}
+              aria-label={DASHBOARD_DESIGN_FONT_FALLBACK_LABEL()}
               className={DASHBOARD_DESIGN_INSPECTOR_SELECT_CLASS}
             >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {DASHBOARD_DESIGN_FONT_STACKS.map((stack) => (
+              {DASHBOARD_DESIGN_FONT_STACKS().map((stack) => (
                 <SelectItem key={stack.value} value={stack.value}>
                   {stack.label}
                 </SelectItem>
@@ -155,17 +155,17 @@ export function DashboardDesignFonts({ fonts, onFonts }: DashboardDesignFontsPro
             </SelectContent>
           </Select>
         </DashboardDesignInspectorRow>
-        <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_FONT_WEIGHT_LABEL}>
+        <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_FONT_WEIGHT_LABEL()}>
           <Select value={draft.weight} onValueChange={(weight) => set({ weight })}>
             <SelectTrigger
               size="sm"
-              aria-label={DASHBOARD_DESIGN_FONT_WEIGHT_LABEL}
+              aria-label={DASHBOARD_DESIGN_FONT_WEIGHT_LABEL()}
               className={DASHBOARD_DESIGN_INSPECTOR_SELECT_CLASS}
             >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {DASHBOARD_DESIGN_WEIGHTS.map((weight) => (
+              {DASHBOARD_DESIGN_WEIGHTS().map((weight) => (
                 <SelectItem key={weight.value} value={weight.value}>
                   {weight.label}
                 </SelectItem>
@@ -173,7 +173,7 @@ export function DashboardDesignFonts({ fonts, onFonts }: DashboardDesignFontsPro
             </SelectContent>
           </Select>
         </DashboardDesignInspectorRow>
-        <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_FONT_STYLE_LABEL}>
+        <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_FONT_STYLE_LABEL()}>
           <Select
             value={draft.style}
             onValueChange={(next) => {
@@ -183,13 +183,13 @@ export function DashboardDesignFonts({ fonts, onFonts }: DashboardDesignFontsPro
           >
             <SelectTrigger
               size="sm"
-              aria-label={DASHBOARD_DESIGN_FONT_STYLE_LABEL}
+              aria-label={DASHBOARD_DESIGN_FONT_STYLE_LABEL()}
               className={DASHBOARD_DESIGN_INSPECTOR_SELECT_CLASS}
             >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {DASHBOARD_DESIGN_FONT_STYLE_OPTIONS.map((style) => (
+              {DASHBOARD_DESIGN_FONT_STYLE_OPTIONS().map((style) => (
                 <SelectItem key={style.value} value={style.value}>
                   {style.label}
                 </SelectItem>
@@ -199,11 +199,11 @@ export function DashboardDesignFonts({ fonts, onFonts }: DashboardDesignFontsPro
         </DashboardDesignInspectorRow>
         {shown ? <p className={FIELD_ERROR_COMPACT_CLASS}>{shown.message}</p> : null}
         {full ? (
-          <p className={DASHBOARD_DESIGN_INSPECTOR_NOTE_CLASS}>{DASHBOARD_DESIGN_FONT_FULL}</p>
+          <p className={DASHBOARD_DESIGN_INSPECTOR_NOTE_CLASS}>{DASHBOARD_DESIGN_FONT_FULL()}</p>
         ) : null}
         <Button type="submit" size="sm" variant="outline" disabled={full} className="self-start">
           <Plus />
-          {DASHBOARD_DESIGN_FONT_ADD}
+          {DASHBOARD_DESIGN_FONT_ADD()}
         </Button>
       </form>
     </>

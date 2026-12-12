@@ -403,6 +403,13 @@ export const DOCS_LANGUAGE_LABELS: Record<string, () => string> = {
 
 export const docsText = (text: string): DocsTextBlock => ({ kind: DOCS_BLOCK_KINDS.TEXT, text })
 
+export const docsTextOf = (read: () => string): DocsTextBlock => ({
+  kind: DOCS_BLOCK_KINDS.TEXT,
+  get text() {
+    return read()
+  },
+})
+
 export const docsList = (...items: string[]): DocsListBlock => ({
   kind: DOCS_BLOCK_KINDS.LIST,
   items,
@@ -427,11 +434,31 @@ export const docsSamples = (samples: CodeSample[]): DocsSamplesBlock => ({
 
 export const docsNote = (text: string): DocsNoteBlock => ({ kind: DOCS_BLOCK_KINDS.NOTE, text })
 
+export const docsNoteOf = (read: () => string): DocsNoteBlock => ({
+  kind: DOCS_BLOCK_KINDS.NOTE,
+  get text() {
+    return read()
+  },
+})
+
 export const docsTable = (label: string, head: string[], rows: string[][]): DocsTableBlock => ({
   kind: DOCS_BLOCK_KINDS.TABLE,
   label,
   head,
   rows,
+})
+
+export const docsTableOf = (
+  label: string,
+  head: string[],
+  readRows: () => string[][],
+): DocsTableBlock => ({
+  kind: DOCS_BLOCK_KINDS.TABLE,
+  label,
+  head,
+  get rows() {
+    return readRows()
+  },
 })
 
 export const docsView = (view: DocsView): DocsViewBlock => ({ kind: DOCS_BLOCK_KINDS.VIEW, view })

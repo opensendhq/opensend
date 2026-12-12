@@ -1,4 +1,5 @@
 import type {
+  DashboardInboundBodyCauses,
   DashboardInboundDispositions,
   DashboardInboundFaults,
   DashboardInboundFetchFailure,
@@ -11,6 +12,8 @@ import type {
 export type DashboardInboundFileState = DashboardInboundFileStates[keyof DashboardInboundFileStates]
 
 export type DashboardInboundFileCause = DashboardInboundFileCauses[keyof DashboardInboundFileCauses]
+
+export type DashboardInboundBodyCause = DashboardInboundBodyCauses[keyof DashboardInboundBodyCauses]
 
 export type DashboardInboundDisposition =
   DashboardInboundDispositions[keyof DashboardInboundDispositions]

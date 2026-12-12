@@ -55,8 +55,8 @@ export function DashboardProfileDelete() {
     api.account.remove.mutationOptions({
       onSuccess: () => {
         setOpen(false)
-        toast.success(DASHBOARD_PROFILE_DELETE_DONE_TITLE, {
-          description: DASHBOARD_PROFILE_DELETE_DONE_LINE,
+        toast.success(DASHBOARD_PROFILE_DELETE_DONE_TITLE(), {
+          description: DASHBOARD_PROFILE_DELETE_DONE_LINE(),
         })
         void dashboardAuth.signOut().finally(() => {
           chooseWorkspace(null)
@@ -65,9 +65,9 @@ export function DashboardProfileDelete() {
         })
       },
       onError: (error) => {
-        const shown = shownMessage(error, () => DASHBOARD_PROFILE_DELETE_FAILED)
+        const shown = shownMessage(error, () => DASHBOARD_PROFILE_DELETE_FAILED())
         if (secondStep) setProblem(shown)
-        else toast.error(DASHBOARD_PROFILE_DELETE_FAILED, { description: shown })
+        else toast.error(DASHBOARD_PROFILE_DELETE_FAILED(), { description: shown })
       },
     }),
   )
@@ -75,7 +75,7 @@ export function DashboardProfileDelete() {
   const confirm = () => {
     if (leave.isPending) return
     if (secondStep && code.trim() === '') {
-      setProblem(DASHBOARD_PROFILE_DELETE_SECOND_STEP_MISSING)
+      setProblem(DASHBOARD_PROFILE_DELETE_SECOND_STEP_MISSING())
       return
     }
     leave.mutate({ confirm: email, ...(secondStep ? { twoFactorCode: code.trim() } : {}) })
@@ -83,10 +83,10 @@ export function DashboardProfileDelete() {
 
   return (
     <>
-      <SettingsSection title={DASHBOARD_PROFILE_DANGER_TITLE}>
+      <SettingsSection title={DASHBOARD_PROFILE_DANGER_TITLE()}>
         <SettingsRow
-          label={DASHBOARD_PROFILE_DELETE_LABEL}
-          hint={DASHBOARD_PROFILE_DELETE_HINT}
+          label={DASHBOARD_PROFILE_DELETE_LABEL()}
+          hint={DASHBOARD_PROFILE_DELETE_HINT()}
           action={
             <Button
               type="button"
@@ -97,7 +97,7 @@ export function DashboardProfileDelete() {
               onClick={() => setOpen(true)}
             >
               <Trash />
-              {DASHBOARD_PROFILE_DELETE_ACTION}
+              {DASHBOARD_PROFILE_DELETE_ACTION()}
             </Button>
           }
         />
@@ -105,16 +105,16 @@ export function DashboardProfileDelete() {
       <ConfirmDestructive
         open={open}
         onOpenChange={setOpen}
-        title={DASHBOARD_PROFILE_DELETE_TITLE}
-        description={DASHBOARD_PROFILE_DELETE_DESCRIPTION}
-        actionLabel={DASHBOARD_PROFILE_DELETE_ACTION}
+        title={DASHBOARD_PROFILE_DELETE_TITLE()}
+        description={DASHBOARD_PROFILE_DELETE_DESCRIPTION()}
+        actionLabel={DASHBOARD_PROFILE_DELETE_ACTION()}
         confirmWord={email}
         busy={leave.isPending}
         onConfirm={confirm}
       >
         {secondStep ? (
           <Field
-            label={DASHBOARD_PROFILE_EMAIL_SECOND_STEP}
+            label={DASHBOARD_PROFILE_EMAIL_SECOND_STEP()}
             htmlFor={codeId}
             error={problem}
             errorId={problemId}

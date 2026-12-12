@@ -5,7 +5,6 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 API_DIR="$ROOT/apps/api"
 CONFIG=wrangler.dashboard.jsonc
-DATABASE=dashboard-local
 ENVIRONMENT=local
 
 . "$ROOT/scripts/ports.sh"
@@ -20,20 +19,22 @@ export CLOUDFLARE_INCLUDE_PROCESS_ENV=true
 
 from_envless local
 need AUTH_SECRET
-need AUTH_DEV_CODES
 need COOKIE_DOMAIN
 need API_URL
 need APP_URL
+need CLOUDFLARE_ACCOUNT_ID
+need CLOUDFLARE_ADMIN_TOKEN
 needs_local API_URL
 needs_local APP_URL
 
 export API_URL="http://localhost:$API_PORT"
 export APP_URL="http://localhost:$DASHBOARD_PORT"
 export SITE_URL="http://localhost:$SITE_PORT"
+export AUTH_DEV_CODES=
+export CLOUDFLARE_ACCOUNT_ID
+export CLOUDFLARE_API_TOKEN="${CLOUDFLARE_API_TOKEN:-$CLOUDFLARE_ADMIN_TOKEN}"
 
 WRANGLER="$API_DIR/node_modules/.bin/wrangler"
-
-"$WRANGLER" d1 migrations apply "$DATABASE" --local --env "$ENVIRONMENT" -c "$CONFIG" < /dev/null
 
 exec "$WRANGLER" dev -c "$CONFIG" --env "$ENVIRONMENT" \
   --port "$API_PORT" \

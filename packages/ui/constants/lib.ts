@@ -1,3 +1,4 @@
+import { EMAIL_ADDRESS_SHAPE } from '@repo/api/constants/email-address'
 import type { PageSize } from '#ui/types/types/lib'
 import type {
   HexColor,
@@ -144,7 +145,7 @@ export const PAGE_SIZES: PageSizeOptions = [25, 50, 75, 100]
 
 export const DEFAULT_PAGE_SIZE: PageSize = 25
 
-export const EMAIL: RegExp = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+export const EMAIL: RegExp = EMAIL_ADDRESS_SHAPE
 
 export const BYTE_UNITS: string[] = ['B', 'KB', 'MB', 'GB']
 

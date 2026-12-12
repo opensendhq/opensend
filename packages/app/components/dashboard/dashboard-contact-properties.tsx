@@ -8,6 +8,7 @@ import {
   propertyValueOf,
 } from '@/constants/dashboard-people'
 import { DashboardContactPropertyEdit } from '@/components/dashboard/dashboard-contact-property-edit'
+import { m } from '@repo/messages/paraglide/messages'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
@@ -41,9 +42,10 @@ import { DataTable } from '@repo/ui/components/data-table'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { valuesOf } from '@repo/api/constants/sets'
 import { toast } from '@repo/ui/lib/toast'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 export function DashboardContactProperties() {
+  const propertyFields = useMemo(() => DASHBOARD_PROPERTY_FIELDS(), [])
   const api = useDashboard()
   const queryClient = useQueryClient()
   const { creating, setCreating } = useDesignSystemCreate()
@@ -61,31 +63,31 @@ export function DashboardContactProperties() {
     api.contactProperties.create.mutationOptions({
       onSuccess: (property) => {
         refresh()
-        toast.success('Property created', {
-          description: `Write {{${property.key}}} in a broadcast to fill it in.`,
+        toast.success(m['dashboard.contactProperties.propertyCreated'](), {
+          description: m['dashboard.contactProperties.writeInABroadcast']({ key: property.key }),
         })
       },
-      onError: dashboardFailed('Property not created'),
+      onError: dashboardFailed(m['dashboard.contactProperties.propertyNotCreated']()),
     }),
   )
   const remove = useMutation(
     api.contactProperties.remove.mutationOptions({
       onSuccess: () => {
         refresh()
-        toast.success('Property deleted', {
-          description: 'Contacts keep the values they hold under it.',
+        toast.success(m['dashboard.contactProperties.propertyDeleted'](), {
+          description: m['dashboard.contactProperties.contactsKeepTheValues'](),
         })
         setRemoving(null)
       },
-      onError: dashboardFailed('Property not deleted'),
+      onError: dashboardFailed(m['dashboard.contactProperties.propertyNotDeleted']()),
     }),
   )
 
   return (
     <ShellPage
-      title={DASHBOARD_PROPERTIES_TITLE}
-      description={DASHBOARD_PROPERTIES_DESCRIPTION}
-      contentLabel="Results"
+      title={DASHBOARD_PROPERTIES_TITLE()}
+      description={DASHBOARD_PROPERTIES_DESCRIPTION()}
+      contentLabel={m['dashboard.contactProperties.results']()}
       tabs={<DashboardPeopleTabs value={DASHBOARD_PEOPLE_TABS.PROPERTIES} />}
       actions={
         <ActionButton
@@ -95,15 +97,15 @@ export function DashboardContactProperties() {
           onClick={() => setCreating(true)}
         >
           <Plus />
-          {DASHBOARD_PROPERTY_NEW}
+          {DASHBOARD_PROPERTY_NEW()}
         </ActionButton>
       }
       toolbar={
         <SearchField
           value={rows.query}
           onChange={rows.setQuery}
-          aria-label={DASHBOARD_PROPERTIES_SEARCH_LABEL}
-          placeholder={DASHBOARD_PROPERTIES_SEARCH_PLACEHOLDER}
+          aria-label={DASHBOARD_PROPERTIES_SEARCH_LABEL()}
+          placeholder={DASHBOARD_PROPERTIES_SEARCH_PLACEHOLDER()}
           className={SEARCH_TOOLBAR_CLASS}
         />
       }
@@ -112,20 +114,20 @@ export function DashboardContactProperties() {
         <DataTable
           items={list.data?.data.map(propertyItemOf)}
           columns={[
-            ...DASHBOARD_PROPERTY_COLUMNS,
+            ...DASHBOARD_PROPERTY_COLUMNS(),
             dashboardActionsColumn<DashboardPropertyItem>((row) => (
               <DashboardRowMenu
-                label={`Actions for ${row.key}`}
+                label={m['dashboard.contactProperties.actionsFor']({ key: row.key })}
                 actions={[
                   {
                     id: 'edit',
-                    label: 'Change fallback',
+                    label: m['dashboard.contactProperties.changeFallback'](),
                     icon: PencilSimple,
                     onSelect: () => setEditing(row.id),
                   },
                   {
                     id: 'delete',
-                    label: 'Delete',
+                    label: m['dashboard.contactProperties.delete'](),
                     icon: Trash,
                     destructive: true,
                     onSelect: () => setRemoving(row),
@@ -140,23 +142,23 @@ export function DashboardContactProperties() {
           isLoading={list.isPending}
           isError={list.isError}
           onRetry={() => void list.refetch()}
-          empty={rows.search ? DASHBOARD_NO_MATCHES : DASHBOARD_PROPERTIES_BLANK}
+          empty={rows.search ? DASHBOARD_NO_MATCHES() : DASHBOARD_PROPERTIES_BLANK()}
         />
         <DashboardPager
           list={rows}
           total={list.data?.total}
           failed={list.isError}
-          noun="properties"
+          noun={m['dashboard.contactProperties.properties']()}
         />
       </div>
 
       <DashboardCreateDialog
         open={creating}
         onOpenChange={setCreating}
-        title={DASHBOARD_PROPERTY_NEW}
-        description={DASHBOARD_PROPERTY_NEW_DESCRIPTION}
-        fields={DASHBOARD_PROPERTY_FIELDS}
-        submitLabel={DASHBOARD_PROPERTY_NEW_SUBMIT}
+        title={DASHBOARD_PROPERTY_NEW()}
+        description={DASHBOARD_PROPERTY_NEW_DESCRIPTION()}
+        fields={propertyFields}
+        submitLabel={DASHBOARD_PROPERTY_NEW_SUBMIT()}
         onCreate={(values) => {
           const type =
             valuesOf(DASHBOARD_PROPERTY_TYPES).find((known) => known === values.type) ??
@@ -164,8 +166,10 @@ export function DashboardContactProperties() {
           const text = values.fallback ?? ''
           const fallback = text ? propertyValueOf(type, text) : null
           if (fallback === undefined) {
-            toast.error('Property not created', { description: DASHBOARD_PROPERTY_HINTS[type] })
-            return Promise.reject(new Error(DASHBOARD_PROPERTY_HINTS[type]))
+            toast.error(m['dashboard.contactProperties.propertyNotCreated2'](), {
+              description: DASHBOARD_PROPERTY_HINTS[type]?.(),
+            })
+            return Promise.reject(new Error(DASHBOARD_PROPERTY_HINTS[type]?.()))
           }
           return create.mutateAsync({ key: values.key ?? '', type, fallback })
         }}
@@ -178,9 +182,11 @@ export function DashboardContactProperties() {
         onOpenChange={(open) => {
           if (!open) setRemoving(null)
         }}
-        title={`Delete ${removing?.key ?? 'this property'}?`}
-        description="Contacts keep their values, with no type and no fallback."
-        actionLabel="Delete property"
+        title={m['dashboard.contactProperties.delete2']({
+          value: removing?.key ?? m['dashboard.contactProperties.thisProperty'](),
+        })}
+        description={m['dashboard.contactProperties.contactsKeepTheirValues']()}
+        actionLabel={m['dashboard.contactProperties.deleteProperty']()}
         busy={remove.isPending}
         onConfirm={() => {
           if (removing) remove.mutate({ id: removing.id })

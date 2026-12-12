@@ -104,6 +104,7 @@ import { designWithIds } from '#api/lib/dashboard/design-schemas'
 import { contactByEmail } from '#api/lib/dashboard/contact-rows'
 import { publishedTemplateOf } from '#api/lib/dashboard/email-draft'
 import { stepEmailSource } from '#api/lib/dashboard/automation-send'
+import { priorSendsNoted } from '#api/lib/dashboard/automation-cap'
 import { templateBodyOf } from '#api/lib/dashboard/template-body'
 import { invalidBecause, notFound, refused, refusedBecause } from '#api/lib/dashboard/errors'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
@@ -635,6 +636,7 @@ export const publishAutomation = async (
     },
     blankState(row.workspaceId, row.id, now),
   )
+  await priorSendsNoted(context.store, row.workspaceId, saved.live?.settings.frequencyCap, now)
   return automationViewOf(saved, steps, await stateRowOf(context, row.id))
 }
 

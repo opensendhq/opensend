@@ -69,6 +69,8 @@ export function DashboardDesignEditor({
   settings,
   onSubmit,
 }: DashboardDesignEditorProps) {
+  const designSchemeItems = useMemo(() => DASHBOARD_DESIGN_SCHEME_ITEMS(), [])
+  const studioDeviceItems = useMemo(() => DASHBOARD_STUDIO_DEVICE_ITEMS(), [])
   const [tab, setTab] = useState<DashboardDesignTab>(DASHBOARD_DESIGN_TABS.DESIGN)
   const [device, setDevice] = useState<EmailPreviewDevice>(EMAIL_PREVIEW_DEVICES.DESKTOP)
   const [scheme, setScheme] = useState<EmailFrameScheme>(EMAIL_FRAME_SCHEMES.LIGHT)
@@ -101,19 +103,19 @@ export function DashboardDesignEditor({
             <div className="flex items-center gap-1.5">
               <SegmentedToggle
                 iconOnly
-                items={DASHBOARD_DESIGN_SCHEME_ITEMS}
+                items={designSchemeItems}
                 size={SEGMENTED_TABS_SIZES.COMPACT}
                 value={scheme}
                 onValueChange={setScheme}
-                aria-label={DASHBOARD_DESIGN_SCHEME_LABEL}
+                aria-label={DASHBOARD_DESIGN_SCHEME_LABEL()}
               />
               <SegmentedToggle
                 iconOnly
-                items={DASHBOARD_STUDIO_DEVICE_ITEMS}
+                items={studioDeviceItems}
                 size={SEGMENTED_TABS_SIZES.COMPACT}
                 value={device}
                 onValueChange={setDevice}
-                aria-label={DASHBOARD_STUDIO_DEVICE_LABEL}
+                aria-label={DASHBOARD_STUDIO_DEVICE_LABEL()}
               />
             </div>
           ) : null
@@ -121,7 +123,7 @@ export function DashboardDesignEditor({
       >
         <TabsContent value={DASHBOARD_DESIGN_TABS.DESIGN} className={DASHBOARD_EDITOR_PANEL_CLASS}>
           <div className={DASHBOARD_DESIGN_FLOW_CLASS}>
-            <p className={DASHBOARD_DESIGN_NARROW_CLASS}>{DASHBOARD_DESIGN_NARROW}</p>
+            <p className={DASHBOARD_DESIGN_NARROW_CLASS}>{DASHBOARD_DESIGN_NARROW()}</p>
             <div className={DASHBOARD_DESIGN_LAYOUT_CLASS}>
               <DashboardDesignRail
                 className={DASHBOARD_DESIGN_RAIL_CLASS}
@@ -139,7 +141,7 @@ export function DashboardDesignEditor({
                   }}
                 >
                   <DashboardStudioField
-                    label={DASHBOARD_STUDIO_SUBJECT_LABEL}
+                    label={DASHBOARD_STUDIO_SUBJECT_LABEL()}
                     value={subject}
                     placeholder={subjectPlaceholder}
                     maxLength={DASHBOARD_TEXT_MAX}
@@ -167,12 +169,12 @@ export function DashboardDesignEditor({
                 />
                 {hidden ? (
                   <p role="status" className={DASHBOARD_DESIGN_NOTE_CLASS}>
-                    {DASHBOARD_DESIGN_HIDDEN_NOTES[hidden]}
+                    {DASHBOARD_DESIGN_HIDDEN_NOTES[hidden]?.()}
                   </p>
                 ) : null}
                 {render.failed ? (
                   <p role="status" className={DASHBOARD_DESIGN_NOTE_CLASS}>
-                    {render.reason ?? DASHBOARD_DESIGN_RENDER_FAILED}
+                    {render.reason ?? DASHBOARD_DESIGN_RENDER_FAILED()}
                   </p>
                 ) : null}
               </div>

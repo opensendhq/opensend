@@ -46,6 +46,7 @@ export interface AdminNavIds {
   USERS: 'users'
   WORKSPACES: 'workspaces'
   DOMAINS: 'domains'
+  SENDS: 'sends'
   VISITS: 'visits'
 }
 
@@ -89,6 +90,7 @@ export interface AdminOutOfReachProps {
 
 export interface AdminShellProps {
   admin: AdminSessionBody
+  notice?: ReactNode
   children: ReactNode
 }
 

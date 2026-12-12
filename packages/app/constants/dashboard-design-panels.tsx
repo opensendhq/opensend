@@ -43,24 +43,67 @@ import {
   DASHBOARD_DESIGN_VALIGNS,
 } from '@repo/api/constants/dashboard-design'
 import type { DashboardDesignKind } from '@repo/api/types/types/dashboard-design'
+import { m } from '@repo/messages/paraglide/messages'
 import type { PageTabItem } from '@repo/ui/types/types/ui'
 
 export const DASHBOARD_DESIGN_KIND_DETAILS: Record<DashboardDesignKind, DashboardDesignKindDetail> =
   {
-    [DASHBOARD_DESIGN_KINDS.SECTION]: { label: 'Section', icon: Square },
-    [DASHBOARD_DESIGN_KINDS.ROW]: { label: 'Row', icon: Rows },
-    [DASHBOARD_DESIGN_KINDS.COLUMN]: { label: 'Column', icon: Columns },
-    [DASHBOARD_DESIGN_KINDS.CONTAINER]: { label: 'Container', icon: Cards },
-    [DASHBOARD_DESIGN_KINDS.TEXT]: { label: 'Text', icon: TextT },
-    [DASHBOARD_DESIGN_KINDS.HEADING]: { label: 'Heading', icon: TextH },
-    [DASHBOARD_DESIGN_KINDS.BUTTON]: { label: 'Button', icon: CursorClick },
-    [DASHBOARD_DESIGN_KINDS.LINK]: { label: 'Link', icon: LinkIcon },
-    [DASHBOARD_DESIGN_KINDS.IMG]: { label: 'Image', icon: Image },
-    [DASHBOARD_DESIGN_KINDS.HR]: { label: 'Divider', icon: Minus },
-    [DASHBOARD_DESIGN_KINDS.MARKDOWN]: { label: 'Markdown', icon: MarkdownLogo },
-    [DASHBOARD_DESIGN_KINDS.CODE_BLOCK]: { label: 'Code block', icon: CodeBlock },
-    [DASHBOARD_DESIGN_KINDS.CODE_INLINE]: { label: 'Inline code', icon: Code },
-    [DASHBOARD_DESIGN_KINDS.HTML]: { label: 'Custom code', icon: BracketsAngle },
+    [DASHBOARD_DESIGN_KINDS.SECTION]: {
+      label: () => m['dashboard.designPanels.designKindDetails.section.label'](),
+      icon: Square,
+    },
+    [DASHBOARD_DESIGN_KINDS.ROW]: {
+      label: () => m['dashboard.designPanels.designKindDetails.row.label'](),
+      icon: Rows,
+    },
+    [DASHBOARD_DESIGN_KINDS.COLUMN]: {
+      label: () => m['dashboard.designPanels.designKindDetails.column.label'](),
+      icon: Columns,
+    },
+    [DASHBOARD_DESIGN_KINDS.CONTAINER]: {
+      label: () => m['dashboard.designPanels.designKindDetails.container.label'](),
+      icon: Cards,
+    },
+    [DASHBOARD_DESIGN_KINDS.TEXT]: {
+      label: () => m['dashboard.designPanels.designKindDetails.text.label'](),
+      icon: TextT,
+    },
+    [DASHBOARD_DESIGN_KINDS.HEADING]: {
+      label: () => m['dashboard.designPanels.designKindDetails.heading.label'](),
+      icon: TextH,
+    },
+    [DASHBOARD_DESIGN_KINDS.BUTTON]: {
+      label: () => m['dashboard.designPanels.designKindDetails.button.label'](),
+      icon: CursorClick,
+    },
+    [DASHBOARD_DESIGN_KINDS.LINK]: {
+      label: () => m['dashboard.designPanels.designKindDetails.link.label'](),
+      icon: LinkIcon,
+    },
+    [DASHBOARD_DESIGN_KINDS.IMG]: {
+      label: () => m['dashboard.designPanels.designKindDetails.img.label'](),
+      icon: Image,
+    },
+    [DASHBOARD_DESIGN_KINDS.HR]: {
+      label: () => m['dashboard.designPanels.designKindDetails.hr.label'](),
+      icon: Minus,
+    },
+    [DASHBOARD_DESIGN_KINDS.MARKDOWN]: {
+      label: () => m['dashboard.designPanels.designKindDetails.markdown.label'](),
+      icon: MarkdownLogo,
+    },
+    [DASHBOARD_DESIGN_KINDS.CODE_BLOCK]: {
+      label: () => m['dashboard.designPanels.designKindDetails.codeBlock.label'](),
+      icon: CodeBlock,
+    },
+    [DASHBOARD_DESIGN_KINDS.CODE_INLINE]: {
+      label: () => m['dashboard.designPanels.designKindDetails.codeInline.label'](),
+      icon: Code,
+    },
+    [DASHBOARD_DESIGN_KINDS.HTML]: {
+      label: () => m['dashboard.designPanels.designKindDetails.html.label'](),
+      icon: BracketsAngle,
+    },
   }
 
 export const DASHBOARD_DESIGN_RAIL_TABS: DashboardDesignRailTabs = {
@@ -70,12 +113,21 @@ export const DASHBOARD_DESIGN_RAIL_TABS: DashboardDesignRailTabs = {
 
 export const DASHBOARD_DESIGN_RAIL_TAB: DashboardDesignRailTab = DASHBOARD_DESIGN_RAIL_TABS.BLOCKS
 
-export const DASHBOARD_DESIGN_RAIL_TAB_ITEMS: PageTabItem<DashboardDesignRailTab>[] = [
-  { value: DASHBOARD_DESIGN_RAIL_TABS.BLOCKS, label: 'Blocks', icon: SquaresFour },
-  { value: DASHBOARD_DESIGN_RAIL_TABS.LAYERS, label: 'Layers', icon: Stack },
+export const DASHBOARD_DESIGN_RAIL_TAB_ITEMS = (): PageTabItem<DashboardDesignRailTab>[] => [
+  {
+    value: DASHBOARD_DESIGN_RAIL_TABS.BLOCKS,
+    label: m['dashboard.designPanels.designRailTabItems.blocks.label'](),
+    icon: SquaresFour,
+  },
+  {
+    value: DASHBOARD_DESIGN_RAIL_TABS.LAYERS,
+    label: m['dashboard.designPanels.designRailTabItems.layers.label'](),
+    icon: Stack,
+  },
 ]
 
-export const DASHBOARD_DESIGN_RAIL_LABEL: string = 'Blocks and layers'
+export const DASHBOARD_DESIGN_RAIL_LABEL = (): string =>
+  m['dashboard.designPanels.designRailLabel']()
 
 export const DASHBOARD_DESIGN_RAIL_ROOT_CLASS: string = 'flex h-full min-h-0 min-w-0 flex-col'
 
@@ -87,8 +139,8 @@ export const DASHBOARD_DESIGN_RAIL_PANEL_CLASS: string = 'mt-0 min-h-0 flex-1'
 
 export const DASHBOARD_DESIGN_RAIL_SCROLL_CLASS: string = 'h-full'
 
-export const DASHBOARD_DESIGN_PALETTE_HINT: string =
-  'Click a block to add it, or drag it onto the email.'
+export const DASHBOARD_DESIGN_PALETTE_HINT = (): string =>
+  m['dashboard.designPanels.designPaletteHint']()
 
 export const DASHBOARD_DESIGN_PIECE_ID: string = 'piece'
 
@@ -98,10 +150,10 @@ export const DASHBOARD_DESIGN_PIECE_INK: string = '#111111'
 
 export const DASHBOARD_DESIGN_PIECE_PAPER: string = '#ffffff'
 
-export const DASHBOARD_DESIGN_COLUMN_PIECES: DashboardDesignPiece[] = [
+export const DASHBOARD_DESIGN_COLUMN_PIECES = (): DashboardDesignPiece[] => [
   {
     id: 'two-columns',
-    label: 'Two columns',
+    label: m['dashboard.designPanels.designColumnPieces.twoColumns.label'](),
     icon: SquareSplitHorizontal,
     block: {
       kind: DASHBOARD_DESIGN_KINDS.ROW,
@@ -115,7 +167,7 @@ export const DASHBOARD_DESIGN_COLUMN_PIECES: DashboardDesignPiece[] = [
           valign: DASHBOARD_DESIGN_VALIGNS.TOP,
           style: { paddingRight: '12px' },
           children: [
-            { kind: DASHBOARD_DESIGN_KINDS.TEXT, id: DASHBOARD_DESIGN_PIECE_ID, text: 'Left column' },
+            { kind: DASHBOARD_DESIGN_KINDS.TEXT, id: DASHBOARD_DESIGN_PIECE_ID, text: m['dashboard.designPanels.designColumnPieces.twoColumns.block.children.0.children.designPieceId.text']() },
           ],
         },
         {
@@ -125,7 +177,7 @@ export const DASHBOARD_DESIGN_COLUMN_PIECES: DashboardDesignPiece[] = [
           valign: DASHBOARD_DESIGN_VALIGNS.TOP,
           style: { paddingLeft: '12px' },
           children: [
-            { kind: DASHBOARD_DESIGN_KINDS.TEXT, id: DASHBOARD_DESIGN_PIECE_ID, text: 'Right column' },
+            { kind: DASHBOARD_DESIGN_KINDS.TEXT, id: DASHBOARD_DESIGN_PIECE_ID, text: m['dashboard.designPanels.designColumnPieces.twoColumns.block.children.1.children.designPieceId.text']() },
           ],
         },
       ],
@@ -133,7 +185,7 @@ export const DASHBOARD_DESIGN_COLUMN_PIECES: DashboardDesignPiece[] = [
   },
   {
     id: 'three-columns',
-    label: 'Three columns',
+    label: m['dashboard.designPanels.designColumnPieces.threeColumns.label'](),
     icon: Columns,
     block: {
       kind: DASHBOARD_DESIGN_KINDS.ROW,
@@ -147,7 +199,7 @@ export const DASHBOARD_DESIGN_COLUMN_PIECES: DashboardDesignPiece[] = [
           valign: DASHBOARD_DESIGN_VALIGNS.TOP,
           style: { paddingRight: '8px' },
           children: [
-            { kind: DASHBOARD_DESIGN_KINDS.TEXT, id: DASHBOARD_DESIGN_PIECE_ID, text: 'First column' },
+            { kind: DASHBOARD_DESIGN_KINDS.TEXT, id: DASHBOARD_DESIGN_PIECE_ID, text: m['dashboard.designPanels.designColumnPieces.threeColumns.block.children.0.children.designPieceId.text']() },
           ],
         },
         {
@@ -157,7 +209,7 @@ export const DASHBOARD_DESIGN_COLUMN_PIECES: DashboardDesignPiece[] = [
           valign: DASHBOARD_DESIGN_VALIGNS.TOP,
           style: { padding: '0 8px' },
           children: [
-            { kind: DASHBOARD_DESIGN_KINDS.TEXT, id: DASHBOARD_DESIGN_PIECE_ID, text: 'Second column' },
+            { kind: DASHBOARD_DESIGN_KINDS.TEXT, id: DASHBOARD_DESIGN_PIECE_ID, text: m['dashboard.designPanels.designColumnPieces.threeColumns.block.children.1.children.designPieceId.text']() },
           ],
         },
         {
@@ -167,7 +219,7 @@ export const DASHBOARD_DESIGN_COLUMN_PIECES: DashboardDesignPiece[] = [
           valign: DASHBOARD_DESIGN_VALIGNS.TOP,
           style: { paddingLeft: '8px' },
           children: [
-            { kind: DASHBOARD_DESIGN_KINDS.TEXT, id: DASHBOARD_DESIGN_PIECE_ID, text: 'Third column' },
+            { kind: DASHBOARD_DESIGN_KINDS.TEXT, id: DASHBOARD_DESIGN_PIECE_ID, text: m['dashboard.designPanels.designColumnPieces.threeColumns.block.children.2.children.designPieceId.text']() },
           ],
         },
       ],
@@ -179,9 +231,9 @@ export const DASHBOARD_DESIGN_PIECE_LINE: string = '#e4e4e7'
 
 export const DASHBOARD_DESIGN_PIECE_WASH: string = '#f4f4f5'
 
-export const DASHBOARD_DESIGN_SPACER_PIECE: DashboardDesignPiece = {
+export const DASHBOARD_DESIGN_SPACER_PIECE = (): DashboardDesignPiece => ({
   id: 'spacer',
-  label: 'Spacer',
+  label: m['dashboard.designPanels.designSpacerPiece.label'](),
   icon: ArrowsOutLineVertical,
   block: {
     kind: DASHBOARD_DESIGN_KINDS.SECTION,
@@ -189,12 +241,12 @@ export const DASHBOARD_DESIGN_SPACER_PIECE: DashboardDesignPiece = {
     style: { height: '32px' },
     children: [],
   },
-}
+})
 
-export const DASHBOARD_DESIGN_READY_PIECES: DashboardDesignPiece[] = [
+export const DASHBOARD_DESIGN_READY_PIECES = (): DashboardDesignPiece[] => [
   {
     id: 'hero',
-    label: 'Hero',
+    label: m['dashboard.designPanels.designReadyPieces.hero.label'](),
     icon: Article,
     block: {
       kind: DASHBOARD_DESIGN_KINDS.SECTION,
@@ -205,19 +257,19 @@ export const DASHBOARD_DESIGN_READY_PIECES: DashboardDesignPiece[] = [
           kind: DASHBOARD_DESIGN_KINDS.HEADING,
           id: DASHBOARD_DESIGN_PIECE_ID,
           as: DASHBOARD_DESIGN_HEADINGS.H1,
-          text: 'Say the one thing that matters',
+          text: m['dashboard.designPanels.designReadyPieces.hero.block.children.0.text'](),
           style: { fontSize: '28px', lineHeight: '36px', margin: '0 0 12px' },
         },
         {
           kind: DASHBOARD_DESIGN_KINDS.TEXT,
           id: DASHBOARD_DESIGN_PIECE_ID,
-          text: 'One or two lines that tell the reader why it is worth their time.',
+          text: m['dashboard.designPanels.designReadyPieces.hero.block.children.1.text'](),
           style: { fontSize: '16px', lineHeight: '24px', margin: '0 0 20px' },
         },
         {
           kind: DASHBOARD_DESIGN_KINDS.BUTTON,
           id: DASHBOARD_DESIGN_PIECE_ID,
-          text: 'Call to action',
+          text: m['dashboard.designPanels.designReadyPieces.hero.block.children.2.text'](),
           href: DASHBOARD_DESIGN_NEW_HREF,
           style: {
             backgroundColor: DASHBOARD_DESIGN_PIECE_INK,
@@ -232,7 +284,7 @@ export const DASHBOARD_DESIGN_READY_PIECES: DashboardDesignPiece[] = [
   },
   {
     id: 'image-text',
-    label: 'Image beside text',
+    label: m['dashboard.designPanels.designReadyPieces.imageText.label'](),
     icon: ImageSquare,
     block: {
       kind: DASHBOARD_DESIGN_KINDS.ROW,
@@ -248,7 +300,9 @@ export const DASHBOARD_DESIGN_READY_PIECES: DashboardDesignPiece[] = [
               kind: DASHBOARD_DESIGN_KINDS.IMG,
               id: DASHBOARD_DESIGN_PIECE_ID,
               src: DASHBOARD_DESIGN_NEW_IMAGE,
-              alt: 'Image',
+              alt: m[
+                'dashboard.designPanels.designReadyPieces.imageText.block.children.0.children.designPieceId.alt'
+              ](),
               width: '100%',
             },
           ],
@@ -264,13 +318,17 @@ export const DASHBOARD_DESIGN_READY_PIECES: DashboardDesignPiece[] = [
               kind: DASHBOARD_DESIGN_KINDS.HEADING,
               id: DASHBOARD_DESIGN_PIECE_ID,
               as: DASHBOARD_DESIGN_HEADINGS.H2,
-              text: 'A short title',
+              text: m[
+                'dashboard.designPanels.designReadyPieces.imageText.block.children.1.children.0.text'
+              ](),
               style: { fontSize: '20px', lineHeight: '28px', margin: '0 0 8px' },
             },
             {
               kind: DASHBOARD_DESIGN_KINDS.TEXT,
               id: DASHBOARD_DESIGN_PIECE_ID,
-              text: 'A few words that go with the picture beside them.',
+              text: m[
+                'dashboard.designPanels.designReadyPieces.imageText.block.children.1.children.1.text'
+              ](),
               style: { margin: '0' },
             },
           ],
@@ -280,7 +338,7 @@ export const DASHBOARD_DESIGN_READY_PIECES: DashboardDesignPiece[] = [
   },
   {
     id: 'quote',
-    label: 'Quote',
+    label: m['dashboard.designPanels.designReadyPieces.quote.label'](),
     icon: Quotes,
     block: {
       kind: DASHBOARD_DESIGN_KINDS.SECTION,
@@ -294,13 +352,13 @@ export const DASHBOARD_DESIGN_READY_PIECES: DashboardDesignPiece[] = [
         {
           kind: DASHBOARD_DESIGN_KINDS.TEXT,
           id: DASHBOARD_DESIGN_PIECE_ID,
-          text: 'A sentence worth repeating, in the words of the person who said it.',
+          text: m['dashboard.designPanels.designReadyPieces.quote.block.children.0.text'](),
           style: { fontSize: '18px', lineHeight: '28px', fontStyle: 'italic', margin: '0 0 8px' },
         },
         {
           kind: DASHBOARD_DESIGN_KINDS.TEXT,
           id: DASHBOARD_DESIGN_PIECE_ID,
-          text: 'Their name, their role',
+          text: m['dashboard.designPanels.designReadyPieces.quote.block.children.1.text'](),
           style: {
             fontSize: '13px',
             lineHeight: '20px',
@@ -313,7 +371,7 @@ export const DASHBOARD_DESIGN_READY_PIECES: DashboardDesignPiece[] = [
   },
   {
     id: 'callout',
-    label: 'Callout',
+    label: m['dashboard.designPanels.designReadyPieces.callout.label'](),
     icon: Info,
     block: {
       kind: DASHBOARD_DESIGN_KINDS.SECTION,
@@ -330,13 +388,13 @@ export const DASHBOARD_DESIGN_READY_PIECES: DashboardDesignPiece[] = [
           kind: DASHBOARD_DESIGN_KINDS.HEADING,
           id: DASHBOARD_DESIGN_PIECE_ID,
           as: DASHBOARD_DESIGN_HEADINGS.H3,
-          text: 'Good to know',
+          text: m['dashboard.designPanels.designReadyPieces.callout.block.children.0.text'](),
           style: { fontSize: '15px', lineHeight: '22px', margin: '0 0 4px' },
         },
         {
           kind: DASHBOARD_DESIGN_KINDS.TEXT,
           id: DASHBOARD_DESIGN_PIECE_ID,
-          text: 'One short note the reader should not miss.',
+          text: m['dashboard.designPanels.designReadyPieces.callout.block.children.1.text'](),
           style: { fontSize: '14px', lineHeight: '22px', margin: '0' },
         },
       ],
@@ -344,7 +402,7 @@ export const DASHBOARD_DESIGN_READY_PIECES: DashboardDesignPiece[] = [
   },
   {
     id: 'button-row',
-    label: 'Button row',
+    label: m['dashboard.designPanels.designReadyPieces.buttonRow.label'](),
     icon: SplitHorizontal,
     block: {
       kind: DASHBOARD_DESIGN_KINDS.ROW,
@@ -362,7 +420,9 @@ export const DASHBOARD_DESIGN_READY_PIECES: DashboardDesignPiece[] = [
             {
               kind: DASHBOARD_DESIGN_KINDS.BUTTON,
               id: DASHBOARD_DESIGN_PIECE_ID,
-              text: 'First choice',
+              text: m[
+                'dashboard.designPanels.designReadyPieces.buttonRow.block.children.0.children.designPieceId.text'
+              ](),
               href: DASHBOARD_DESIGN_NEW_HREF,
               style: {
                 backgroundColor: DASHBOARD_DESIGN_PIECE_INK,
@@ -385,7 +445,9 @@ export const DASHBOARD_DESIGN_READY_PIECES: DashboardDesignPiece[] = [
             {
               kind: DASHBOARD_DESIGN_KINDS.BUTTON,
               id: DASHBOARD_DESIGN_PIECE_ID,
-              text: 'Second choice',
+              text: m[
+                'dashboard.designPanels.designReadyPieces.buttonRow.block.children.1.children.designPieceId.text'
+              ](),
               href: DASHBOARD_DESIGN_NEW_HREF,
               style: {
                 backgroundColor: DASHBOARD_DESIGN_PIECE_PAPER,
@@ -403,7 +465,7 @@ export const DASHBOARD_DESIGN_READY_PIECES: DashboardDesignPiece[] = [
   },
   {
     id: 'footer',
-    label: 'Footer',
+    label: m['dashboard.designPanels.designReadyPieces.footer.label'](),
     icon: Textbox,
     block: {
       kind: DASHBOARD_DESIGN_KINDS.SECTION,
@@ -413,7 +475,7 @@ export const DASHBOARD_DESIGN_READY_PIECES: DashboardDesignPiece[] = [
         {
           kind: DASHBOARD_DESIGN_KINDS.TEXT,
           id: DASHBOARD_DESIGN_PIECE_ID,
-          text: 'You are getting this email because you signed up for our updates.',
+          text: m['dashboard.designPanels.designReadyPieces.footer.block.children.0.text'](),
           style: {
             fontSize: '12px',
             lineHeight: '18px',
@@ -433,16 +495,16 @@ export const DASHBOARD_DESIGN_READY_PIECES: DashboardDesignPiece[] = [
   },
 ]
 
-export const DASHBOARD_DESIGN_PALETTE: DashboardDesignPaletteGroup[] = [
+export const DASHBOARD_DESIGN_PALETTE = (): DashboardDesignPaletteGroup[] => [
   {
     id: 'layout',
-    label: 'Layout',
+    label: () => m['dashboard.designPanels.designPalette.layout.label'](),
     kinds: [DASHBOARD_DESIGN_KINDS.SECTION, DASHBOARD_DESIGN_KINDS.CONTAINER],
-    pieces: [...DASHBOARD_DESIGN_COLUMN_PIECES, DASHBOARD_DESIGN_SPACER_PIECE],
+    pieces: [...DASHBOARD_DESIGN_COLUMN_PIECES(), DASHBOARD_DESIGN_SPACER_PIECE()],
   },
   {
     id: 'content',
-    label: 'Content',
+    label: () => m['dashboard.designPanels.designPalette.content.label'](),
     kinds: [
       DASHBOARD_DESIGN_KINDS.HEADING,
       DASHBOARD_DESIGN_KINDS.TEXT,
@@ -455,7 +517,7 @@ export const DASHBOARD_DESIGN_PALETTE: DashboardDesignPaletteGroup[] = [
   },
   {
     id: 'more',
-    label: 'More',
+    label: () => m['dashboard.designPanels.designPalette.more.label'](),
     kinds: [
       DASHBOARD_DESIGN_KINDS.MARKDOWN,
       DASHBOARD_DESIGN_KINDS.CODE_BLOCK,
@@ -466,9 +528,9 @@ export const DASHBOARD_DESIGN_PALETTE: DashboardDesignPaletteGroup[] = [
   },
   {
     id: 'pieces',
-    label: 'Ready pieces',
+    label: () => m['dashboard.designPanels.designPalette.pieces.label'](),
     kinds: [],
-    pieces: DASHBOARD_DESIGN_READY_PIECES,
+    pieces: DASHBOARD_DESIGN_READY_PIECES(),
   },
 ]
 
@@ -524,31 +586,44 @@ export const DASHBOARD_DESIGN_DROP_LINE_CLASS: string =
 export const DASHBOARD_DESIGN_DROP_RING_CLASS: string =
   'ring-foreground/70 pointer-events-none absolute rounded-lg ring-2'
 
-export const DASHBOARD_DESIGN_LAYERS_EMPTY_TITLE: string = 'This email is empty'
+export const DASHBOARD_DESIGN_LAYERS_EMPTY_TITLE = (): string =>
+  m['dashboard.designPanels.designLayersEmptyTitle']()
 
-export const DASHBOARD_DESIGN_LAYERS_EMPTY_DESCRIPTION: string = 'Add a block to start.'
+export const DASHBOARD_DESIGN_LAYERS_EMPTY_DESCRIPTION = (): string =>
+  m['dashboard.designPanels.designLayersEmptyDescription']()
 
-export const DASHBOARD_DESIGN_LAYERS_ADD: string = 'Add a block'
+export const DASHBOARD_DESIGN_LAYERS_ADD = (): string =>
+  m['dashboard.designPanels.designLayersAdd']()
 
-export const DASHBOARD_DESIGN_LAYER_EXPAND: string = 'Expand'
+export const DASHBOARD_DESIGN_LAYER_EXPAND = (): string =>
+  m['dashboard.designPanels.designLayerExpand']()
 
-export const DASHBOARD_DESIGN_LAYER_COLLAPSE: string = 'Collapse'
+export const DASHBOARD_DESIGN_LAYER_COLLAPSE = (): string =>
+  m['dashboard.designPanels.designLayerCollapse']()
 
-export const DASHBOARD_DESIGN_LAYER_DRAG: string = 'Drag to move'
+export const DASHBOARD_DESIGN_LAYER_DRAG = (): string =>
+  m['dashboard.designPanels.designLayerDrag']()
 
-export const DASHBOARD_DESIGN_LAYER_ACTIONS: string = 'Actions'
+export const DASHBOARD_DESIGN_LAYER_ACTIONS = (): string =>
+  m['dashboard.designPanels.designLayerActions']()
 
-export const DASHBOARD_DESIGN_ACTION_DUPLICATE: string = 'Duplicate'
+export const DASHBOARD_DESIGN_ACTION_DUPLICATE = (): string =>
+  m['dashboard.designPanels.designActionDuplicate']()
 
-export const DASHBOARD_DESIGN_ACTION_MOVE_UP: string = 'Move up'
+export const DASHBOARD_DESIGN_ACTION_MOVE_UP = (): string =>
+  m['dashboard.designPanels.designActionMoveUp']()
 
-export const DASHBOARD_DESIGN_ACTION_MOVE_DOWN: string = 'Move down'
+export const DASHBOARD_DESIGN_ACTION_MOVE_DOWN = (): string =>
+  m['dashboard.designPanels.designActionMoveDown']()
 
-export const DASHBOARD_DESIGN_ACTION_SELECT_PARENT: string = 'Select parent'
+export const DASHBOARD_DESIGN_ACTION_SELECT_PARENT = (): string =>
+  m['dashboard.designPanels.designActionSelectParent']()
 
-export const DASHBOARD_DESIGN_ACTION_REMOVE: string = 'Remove'
+export const DASHBOARD_DESIGN_ACTION_REMOVE = (): string =>
+  m['dashboard.designPanels.designActionRemove']()
 
-export const DASHBOARD_DESIGN_ACTION_ADD_COLUMN: string = 'Add a column'
+export const DASHBOARD_DESIGN_ACTION_ADD_COLUMN = (): string =>
+  m['dashboard.designPanels.designActionAddColumn']()
 
 export const DASHBOARD_DESIGN_CONVERT_ORDER: DashboardDesignKind[] = [
   DASHBOARD_DESIGN_KINDS.SECTION,
@@ -571,8 +646,10 @@ export const DASHBOARD_DESIGN_COLUMN_KINDS: DashboardDesignKind[] = [
   DASHBOARD_DESIGN_KINDS.COLUMN,
 ]
 
-export const DASHBOARD_DESIGN_FIRST_ALREADY: string = 'Already the first in its group.'
+export const DASHBOARD_DESIGN_FIRST_ALREADY = (): string =>
+  m['dashboard.designPanels.designFirstAlready']()
 
-export const DASHBOARD_DESIGN_LAST_ALREADY: string = 'Already the last in its group.'
+export const DASHBOARD_DESIGN_LAST_ALREADY = (): string =>
+  m['dashboard.designPanels.designLastAlready']()
 
-export const DASHBOARD_DESIGN_NO_PARENT: string = 'A top block has no parent.'
+export const DASHBOARD_DESIGN_NO_PARENT = (): string => m['dashboard.designPanels.designNoParent']()

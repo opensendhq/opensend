@@ -105,7 +105,7 @@ export const docsPlansTable = (): DocsTableView => {
         ),
       ],
       ...Object.keys(first?.limits ?? {}).map((limit) => [
-        DASHBOARD_LIMIT_LABELS[limit] ?? limit,
+        DASHBOARD_LIMIT_LABELS[limit]?.() ?? limit,
         ...plans.map((plan) => {
           const value = plan.limits[limit as keyof typeof plan.limits]
           return value === undefined ? m['docs.tables.unlimited']() : dashboardLimitValue(limit, value)

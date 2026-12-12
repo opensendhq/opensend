@@ -2,6 +2,7 @@ import { DASHBOARD_JSON_INDENT } from '@/constants/dashboard-live'
 import { DASHBOARD_MESSAGE_TABS } from '@/constants/dashboard-lists'
 import type { DashboardMessageTabsProps } from '@/types/interfaces/dashboard-lists'
 import { Code, Eye, TextAlignLeft } from '@phosphor-icons/react'
+import { m } from '@repo/messages/paraglide/messages'
 import { CodeFigure } from '@repo/ui/components/code-figure'
 import { EmailBodyFrame } from '@repo/ui/components/email-body-frame'
 import { PageTabs, TabsContent } from '@repo/ui/components/page-tabs'
@@ -17,14 +18,26 @@ export function DashboardMessageTabs({
 }: DashboardMessageTabsProps) {
   return (
     <PageTabs<string>
-      aria-label="Message"
+      aria-label={m['dashboard.messageTabs.message']()}
       value={tab}
       onValueChange={onTabChange}
       defaultValue={tab === undefined ? DASHBOARD_MESSAGE_TABS.PREVIEW : undefined}
       items={[
-        { value: DASHBOARD_MESSAGE_TABS.PREVIEW, label: 'Preview', icon: Eye },
-        { value: DASHBOARD_MESSAGE_TABS.TEXT, label: 'Plain text', icon: TextAlignLeft },
-        { value: DASHBOARD_MESSAGE_TABS.JSON, label: 'JSON', icon: Code },
+        {
+          value: DASHBOARD_MESSAGE_TABS.PREVIEW,
+          label: m['dashboard.messageTabs.preview'](),
+          icon: Eye,
+        },
+        {
+          value: DASHBOARD_MESSAGE_TABS.TEXT,
+          label: m['dashboard.messageTabs.plainText'](),
+          icon: TextAlignLeft,
+        },
+        {
+          value: DASHBOARD_MESSAGE_TABS.JSON,
+          label: m['dashboard.messageTabs.json'](),
+          icon: Code,
+        },
       ]}
     >
       <TabsContent value={DASHBOARD_MESSAGE_TABS.PREVIEW} className="mt-5">
@@ -46,7 +59,7 @@ export function DashboardMessageTabs({
         <CodeFigure
           code={source ? JSON.stringify(source, null, DASHBOARD_JSON_INDENT) : ''}
           plain
-          caption="As the API returns it"
+          caption={m['dashboard.messageTabs.asTheApiReturns']()}
         />
       </TabsContent>
     </PageTabs>

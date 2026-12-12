@@ -87,6 +87,7 @@ import type {
   DashboardStepOutcome,
   DashboardWeekday,
 } from '@repo/api/types/types/dashboard-automations'
+import { m } from '@repo/messages/paraglide/messages'
 import { Badge } from '@repo/ui/components/badge'
 import { FLOW_EDGE_TONES, FLOW_NODE_TONES } from '@repo/ui/constants/flow'
 import { TIMELINE_TONES } from '@repo/ui/constants/shell'
@@ -162,25 +163,42 @@ export const DASHBOARD_EDITOR_CONTENT_MODES: DashboardEditorContentModes = {
 
 export const DASHBOARD_EDITOR_TAB_PARAM: string = 'tab'
 
-export const DASHBOARD_EDITOR_TAB_ITEMS: PageTabItem<DashboardEditorTab>[] = [
-  { value: DASHBOARD_EDITOR_TABS.FLOW, label: 'Flow', icon: FlowArrow },
-  { value: DASHBOARD_EDITOR_TABS.RUNS, label: 'Runs', icon: ListChecks },
-  { value: DASHBOARD_EDITOR_TABS.SETTINGS, label: 'Settings', icon: GearSix },
+export const DASHBOARD_EDITOR_TAB_ITEMS = (): PageTabItem<DashboardEditorTab>[] => [
+  {
+    value: DASHBOARD_EDITOR_TABS.FLOW,
+    label: m['dashboard.automationEditor.editorTabItems.flow.label'](),
+    icon: FlowArrow,
+  },
+  {
+    value: DASHBOARD_EDITOR_TABS.RUNS,
+    label: m['dashboard.automationEditor.editorTabItems.runs.label'](),
+    icon: ListChecks,
+  },
+  {
+    value: DASHBOARD_EDITOR_TABS.SETTINGS,
+    label: m['dashboard.automationEditor.editorTabItems.settings.label'](),
+    icon: GearSix,
+  },
 ]
 
-export const DASHBOARD_EDITOR_EYEBROW: string = 'Automation'
+export const DASHBOARD_EDITOR_EYEBROW = (): string =>
+  m['dashboard.automationEditor.editorEyebrow']()
 
-export const DASHBOARD_EDITOR_BACK: string = 'Automations'
+export const DASHBOARD_EDITOR_BACK = (): string => m['dashboard.automationEditor.editorBack']()
 
-export const DASHBOARD_EDITOR_BACK_HINT: string = 'Back to automations'
+export const DASHBOARD_EDITOR_BACK_HINT = (): string =>
+  m['dashboard.automationEditor.editorBackHint']()
 
-export const DASHBOARD_EDITOR_RENAME: string = 'Rename this automation'
+export const DASHBOARD_EDITOR_RENAME = (): string => m['dashboard.automationEditor.editorRename']()
 
-export const DASHBOARD_EDITOR_FIGURES_LABEL: string = 'Totals of this automation'
+export const DASHBOARD_EDITOR_FIGURES_LABEL = (): string =>
+  m['dashboard.automationEditor.editorFiguresLabel']()
 
-export const DASHBOARD_EDITOR_MISSING: string = 'This automation could not be loaded.'
+export const DASHBOARD_EDITOR_MISSING = (): string =>
+  m['dashboard.automationEditor.editorMissing']()
 
-export const DASHBOARD_EDITOR_CHANGED: string = 'Unpublished changes'
+export const DASHBOARD_EDITOR_CHANGED = (): string =>
+  m['dashboard.automationEditor.editorChanged']()
 
 export const DASHBOARD_EDITOR_SAVE_MS: number = 700
 
@@ -198,11 +216,11 @@ export const DASHBOARD_EDITOR_REMOVE_HOTKEY: string = 'backspace, delete'
 
 export const DASHBOARD_EDITOR_DESELECT_HOTKEY: string = 'escape'
 
-export const DASHBOARD_EDITOR_SAVE_HINT: string =
-  'Every change to the flow is saved by itself. It runs once you publish.'
+export const DASHBOARD_EDITOR_SAVE_HINT = (): string =>
+  m['dashboard.automationEditor.editorSaveHint']()
 
-export const DASHBOARD_EDITOR_SAVE_FAILED_HINT: string =
-  'The last change could not be saved. It is tried again with your next change.'
+export const DASHBOARD_EDITOR_SAVE_FAILED_HINT = (): string =>
+  m['dashboard.automationEditor.editorSaveFailedHint']()
 
 export const DASHBOARD_EDITOR_TRIGGER_ID: string = '@trigger'
 
@@ -222,24 +240,32 @@ export const DASHBOARD_EDITOR_ORPHAN_GAP: number = 96
 
 export const DASHBOARD_EDITOR_ID_SEPARATOR: string = '_'
 
-export const DASHBOARD_EDITOR_END_LABEL: string = 'End'
+export const DASHBOARD_EDITOR_END_LABEL = (): string =>
+  m['dashboard.automationEditor.editorEndLabel']()
 
-export const DASHBOARD_EDITOR_BACK_UNSET: string = 'Pick where it goes back'
+export const DASHBOARD_EDITOR_BACK_UNSET = (): string =>
+  m['dashboard.automationEditor.editorBackUnset']()
 
-export const DASHBOARD_EDITOR_LOOP_AGAIN: string = 'Again'
+export const DASHBOARD_EDITOR_LOOP_AGAIN = (): string =>
+  m['dashboard.automationEditor.editorLoopAgain']()
 
-export const DASHBOARD_EDITOR_LOOP_DONE: string = 'Done'
+export const DASHBOARD_EDITOR_LOOP_DONE = (): string =>
+  m['dashboard.automationEditor.editorLoopDone']()
 
-export const DASHBOARD_EDITOR_TRIGGER_TITLE: string = 'Trigger'
+export const DASHBOARD_EDITOR_TRIGGER_TITLE = (): string =>
+  m['dashboard.automationEditor.editorTriggerTitle']()
 
-export const DASHBOARD_EDITOR_ADD_LABEL: string = 'Add a step here'
+export const DASHBOARD_EDITOR_ADD_LABEL = (): string =>
+  m['dashboard.automationEditor.editorAddLabel']()
 
-export const DASHBOARD_EDITOR_PALETTE_TITLE: string = 'Steps'
+export const DASHBOARD_EDITOR_PALETTE_TITLE = (): string =>
+  m['dashboard.automationEditor.editorPaletteTitle']()
 
-export const DASHBOARD_EDITOR_PALETTE_HINT: string =
-  'Drag a step onto a plus, or click one to add it after the step you picked.'
+export const DASHBOARD_EDITOR_PALETTE_HINT = (): string =>
+  m['dashboard.automationEditor.editorPaletteHint']()
 
-export const DASHBOARD_EDITOR_LAST_REASON: string = 'This step ends a path. Add it where a path ends.'
+export const DASHBOARD_EDITOR_LAST_REASON = (): string =>
+  m['dashboard.automationEditor.editorLastReason']()
 
 export const DASHBOARD_EDITOR_TABS_CLASS: string = 'flex h-full min-h-0 flex-col'
 
@@ -264,15 +290,15 @@ export const DASHBOARD_EDITOR_CANVAS_CLASS: string = 'bg-background relative min
 export const DASHBOARD_EDITOR_INSPECTOR_CLASS: string =
   'bg-card flex min-h-0 min-w-0 flex-col border-t @4xl:border-l @4xl:border-t-0'
 
-export const DASHBOARD_EDITOR_CONTROL_LABELS: FlowControlLabels = {
-  zoomIn: 'Zoom in',
-  zoomOut: 'Zoom out',
-  fit: 'Fit the flow to the canvas',
-  showMinimap: 'Show the minimap',
-  hideMinimap: 'Hide the minimap',
-  expand: 'Fill the window',
-  collapse: 'Back to the page',
-}
+export const DASHBOARD_EDITOR_CONTROL_LABELS = (): FlowControlLabels => ({
+  zoomIn: m['dashboard.automationEditor.editorControlLabels.zoomIn'](),
+  zoomOut: m['dashboard.automationEditor.editorControlLabels.zoomOut'](),
+  fit: m['dashboard.automationEditor.editorControlLabels.fit'](),
+  showMinimap: m['dashboard.automationEditor.editorControlLabels.showMinimap'](),
+  hideMinimap: m['dashboard.automationEditor.editorControlLabels.hideMinimap'](),
+  expand: m['dashboard.automationEditor.editorControlLabels.expand'](),
+  collapse: m['dashboard.automationEditor.editorControlLabels.collapse'](),
+})
 
 export const DASHBOARD_EDITOR_STEP_LOOKS: Record<
   DashboardAutomationStepKind,
@@ -363,12 +389,12 @@ export const DASHBOARD_EDITOR_STEP_LOOKS: Record<
 export const DASHBOARD_EDITOR_PALETTE: DashboardEditorPaletteSection[] = [
   {
     id: DASHBOARD_EDITOR_PALETTE_GROUPS.MESSAGES,
-    label: 'Messages',
+    label: () => m['dashboard.automationEditor.editorPalette.messages.label'](),
     kinds: [DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL],
   },
   {
     id: DASHBOARD_EDITOR_PALETTE_GROUPS.TIMING,
-    label: 'Timing',
+    label: () => m['dashboard.automationEditor.editorPalette.timing.label'](),
     kinds: [
       DASHBOARD_AUTOMATION_STEP_KINDS.DELAY,
       DASHBOARD_AUTOMATION_STEP_KINDS.WAIT_UNTIL,
@@ -377,7 +403,7 @@ export const DASHBOARD_EDITOR_PALETTE: DashboardEditorPaletteSection[] = [
   },
   {
     id: DASHBOARD_EDITOR_PALETTE_GROUPS.LOGIC,
-    label: 'Logic',
+    label: () => m['dashboard.automationEditor.editorPalette.logic.label'](),
     kinds: [
       DASHBOARD_AUTOMATION_STEP_KINDS.CONDITION,
       DASHBOARD_AUTOMATION_STEP_KINDS.BRANCH,
@@ -388,7 +414,7 @@ export const DASHBOARD_EDITOR_PALETTE: DashboardEditorPaletteSection[] = [
   },
   {
     id: DASHBOARD_EDITOR_PALETTE_GROUPS.CONTACTS,
-    label: 'Contacts',
+    label: () => m['dashboard.automationEditor.editorPalette.contacts.label'](),
     kinds: [
       DASHBOARD_AUTOMATION_STEP_KINDS.UPDATE_CONTACT,
       DASHBOARD_AUTOMATION_STEP_KINDS.ADD_TO_AUDIENCE,
@@ -397,22 +423,22 @@ export const DASHBOARD_EDITOR_PALETTE: DashboardEditorPaletteSection[] = [
   },
   {
     id: DASHBOARD_EDITOR_PALETTE_GROUPS.DEVELOPER,
-    label: 'Developer',
+    label: () => m['dashboard.automationEditor.editorPalette.developer.label'](),
     kinds: [DASHBOARD_AUTOMATION_STEP_KINDS.WEBHOOK, DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EVENT],
   },
   {
     id: DASHBOARD_EDITOR_PALETTE_GROUPS.END,
-    label: 'End',
+    label: () => m['dashboard.automationEditor.editorPalette.end.label'](),
     kinds: [DASHBOARD_AUTOMATION_STEP_KINDS.EXIT, DASHBOARD_AUTOMATION_STEP_KINDS.DELETE_CONTACT],
   },
 ]
 
-export const DASHBOARD_EDITOR_EDGE_LOOKS: Partial<
+export const DASHBOARD_EDITOR_EDGE_LOOKS = (): Partial<
   Record<DashboardAutomationStepKind, DashboardEditorEdgeLook>
-> = {
+> => ({
   [DASHBOARD_AUTOMATION_STEP_KINDS.CONDITION]: {
-    yes: 'Yes',
-    no: 'No',
+    yes: m['dashboard.automationEditor.editorEdgeLooks.condition.yes'](),
+    no: m['dashboard.automationEditor.editorEdgeLooks.condition.no'](),
     yesTone: FLOW_EDGE_TONES.YES,
     noTone: FLOW_EDGE_TONES.NO,
   },
@@ -423,26 +449,26 @@ export const DASHBOARD_EDITOR_EDGE_LOOKS: Partial<
     noTone: FLOW_EDGE_TONES.NEUTRAL,
   },
   [DASHBOARD_AUTOMATION_STEP_KINDS.WAIT_FOR_EVENT]: {
-    yes: 'Arrived',
-    no: 'Timed out',
+    yes: m['dashboard.automationEditor.editorEdgeLooks.waitForEvent.yes'](),
+    no: m['dashboard.automationEditor.editorEdgeLooks.waitForEvent.no'](),
     yesTone: FLOW_EDGE_TONES.YES,
     noTone: FLOW_EDGE_TONES.NO,
   },
   [DASHBOARD_AUTOMATION_STEP_KINDS.LOOP]: {
-    yes: 'Went back',
-    no: 'Went on',
+    yes: m['dashboard.automationEditor.editorEdgeLooks.loop.yes'](),
+    no: m['dashboard.automationEditor.editorEdgeLooks.loop.no'](),
     yesTone: FLOW_EDGE_TONES.NEUTRAL,
     noTone: FLOW_EDGE_TONES.NEUTRAL,
   },
-}
+})
 
 export const DASHBOARD_EDITOR_DEFAULT_TIME: string = '09:00'
 
 export const DASHBOARD_EDITOR_HALF: number = 50
 
-export const DASHBOARD_EDITOR_STEP_DEFAULTS: Partial<
+export const DASHBOARD_EDITOR_STEP_DEFAULTS = (): Partial<
   Record<DashboardAutomationStepKind, Partial<DashboardApiAutomationStep>>
-> = {
+> => ({
   [DASHBOARD_AUTOMATION_STEP_KINDS.DELAY]: { amount: 1, unit: DASHBOARD_DURATION_UNITS.DAYS },
   [DASHBOARD_AUTOMATION_STEP_KINDS.WAIT_UNTIL]: { time: DASHBOARD_EDITOR_DEFAULT_TIME },
   [DASHBOARD_AUTOMATION_STEP_KINDS.WAIT_FOR_EVENT]: {
@@ -457,13 +483,13 @@ export const DASHBOARD_EDITOR_STEP_DEFAULTS: Partial<
   [DASHBOARD_AUTOMATION_STEP_KINDS.BRANCH]: {
     branches: [
       {
-        name: 'Path 1',
+        name: m['dashboard.automationEditor.editorStepDefaults.branch.branches.0.name'](),
         conditions: [
           { kind: DASHBOARD_CONDITION_KINDS.DATA, operator: DASHBOARD_CONDITION_OPERATORS.EQUALS },
         ],
       },
       {
-        name: 'Path 2',
+        name: m['dashboard.automationEditor.editorStepDefaults.branch.branches.1.name'](),
         conditions: [
           { kind: DASHBOARD_CONDITION_KINDS.DATA, operator: DASHBOARD_CONDITION_OPERATORS.EQUALS },
         ],
@@ -472,7 +498,7 @@ export const DASHBOARD_EDITOR_STEP_DEFAULTS: Partial<
   },
   [DASHBOARD_AUTOMATION_STEP_KINDS.SPLIT]: { percent: DASHBOARD_EDITOR_HALF },
   [DASHBOARD_AUTOMATION_STEP_KINDS.LOOP]: { times: 3 },
-}
+})
 
 export const DASHBOARD_EDITOR_TRIGGER_DEFAULTS: Record<
   DashboardAutomationTriggerKind,
@@ -523,67 +549,145 @@ export const DASHBOARD_EDITOR_CLOCK_LENGTH: number = 5
 
 export const DASHBOARD_EDITOR_TEXT_ROWS: number = 4
 
-export const DASHBOARD_EDITOR_NO_SUBJECT: string = 'No subject yet'
+export const DASHBOARD_EDITOR_NO_SUBJECT = (): string =>
+  m['dashboard.automationEditor.editorNoSubject']()
 
-export const DASHBOARD_EDITOR_NO_TIME: string = 'No time set'
+export const DASHBOARD_EDITOR_NO_TIME = (): string => m['dashboard.automationEditor.editorNoTime']()
 
-export const DASHBOARD_EDITOR_NO_CONDITION: string = 'No condition yet'
+export const DASHBOARD_EDITOR_NO_CONDITION = (): string =>
+  m['dashboard.automationEditor.editorNoCondition']()
 
-export const DASHBOARD_EDITOR_NO_SPLIT: string = 'No share set'
+export const DASHBOARD_EDITOR_NO_SPLIT = (): string =>
+  m['dashboard.automationEditor.editorNoSplit']()
 
-export const DASHBOARD_EDITOR_NO_CHANGE: string = 'Nothing to change yet'
+export const DASHBOARD_EDITOR_NO_CHANGE = (): string =>
+  m['dashboard.automationEditor.editorNoChange']()
 
-export const DASHBOARD_EDITOR_NO_AUDIENCE: string = 'No audience chosen'
+export const DASHBOARD_EDITOR_NO_AUDIENCE = (): string =>
+  m['dashboard.automationEditor.editorNoAudience']()
 
-export const DASHBOARD_EDITOR_NO_WEBHOOK: string = 'No webhook chosen'
+export const DASHBOARD_EDITOR_NO_WEBHOOK = (): string =>
+  m['dashboard.automationEditor.editorNoWebhook']()
 
-export const DASHBOARD_EDITOR_DELETE_TEXT: string = 'Removes the contact for good'
+export const DASHBOARD_EDITOR_DELETE_TEXT = (): string =>
+  m['dashboard.automationEditor.editorDeleteText']()
 
-export const DASHBOARD_EDITOR_EXIT_TEXT: string = 'Ends the run here'
+export const DASHBOARD_EDITOR_EXIT_TEXT = (): string =>
+  m['dashboard.automationEditor.editorExitText']()
 
-export const DASHBOARD_EDITOR_UNSUBSCRIBE_TEXT: string = 'Unsubscribe'
+export const DASHBOARD_EDITOR_UNSUBSCRIBE_TEXT = (): string =>
+  m['dashboard.automationEditor.editorUnsubscribeText']()
 
-export const DASHBOARD_EDITOR_SUBSCRIBE_TEXT: string = 'Subscribe'
+export const DASHBOARD_EDITOR_SUBSCRIBE_TEXT = (): string =>
+  m['dashboard.automationEditor.editorSubscribeText']()
 
-export const DASHBOARD_EDITOR_OPERATOR_WORDS: Record<DashboardConditionOperator, string> = {
-  [DASHBOARD_CONDITION_OPERATORS.EQUALS]: 'is',
-  [DASHBOARD_CONDITION_OPERATORS.NOT_EQUALS]: 'is not',
-  [DASHBOARD_CONDITION_OPERATORS.GREATER_THAN]: 'is more than',
-  [DASHBOARD_CONDITION_OPERATORS.GREATER_OR_EQUAL]: 'is at least',
-  [DASHBOARD_CONDITION_OPERATORS.LESS_THAN]: 'is less than',
-  [DASHBOARD_CONDITION_OPERATORS.LESS_OR_EQUAL]: 'is at most',
-  [DASHBOARD_CONDITION_OPERATORS.CONTAINS]: 'contains',
-  [DASHBOARD_CONDITION_OPERATORS.NOT_CONTAINS]: 'does not contain',
-  [DASHBOARD_CONDITION_OPERATORS.STARTS_WITH]: 'starts with',
-  [DASHBOARD_CONDITION_OPERATORS.ENDS_WITH]: 'ends with',
-  [DASHBOARD_CONDITION_OPERATORS.EXISTS]: 'has a value',
-  [DASHBOARD_CONDITION_OPERATORS.IS_EMPTY]: 'is empty',
+export const DASHBOARD_EDITOR_OPERATOR_WORDS: Record<DashboardConditionOperator, () => string> = {
+  [DASHBOARD_CONDITION_OPERATORS.EQUALS]: () =>
+    m['dashboard.automationEditor.editorOperatorWords.equals'](),
+  [DASHBOARD_CONDITION_OPERATORS.NOT_EQUALS]: () =>
+    m['dashboard.automationEditor.editorOperatorWords.notEquals'](),
+  [DASHBOARD_CONDITION_OPERATORS.GREATER_THAN]: () =>
+    m['dashboard.automationEditor.editorOperatorWords.greaterThan'](),
+  [DASHBOARD_CONDITION_OPERATORS.GREATER_OR_EQUAL]: () =>
+    m['dashboard.automationEditor.editorOperatorWords.greaterOrEqual'](),
+  [DASHBOARD_CONDITION_OPERATORS.LESS_THAN]: () =>
+    m['dashboard.automationEditor.editorOperatorWords.lessThan'](),
+  [DASHBOARD_CONDITION_OPERATORS.LESS_OR_EQUAL]: () =>
+    m['dashboard.automationEditor.editorOperatorWords.lessOrEqual'](),
+  [DASHBOARD_CONDITION_OPERATORS.CONTAINS]: () =>
+    m['dashboard.automationEditor.editorOperatorWords.contains'](),
+  [DASHBOARD_CONDITION_OPERATORS.NOT_CONTAINS]: () =>
+    m['dashboard.automationEditor.editorOperatorWords.notContains'](),
+  [DASHBOARD_CONDITION_OPERATORS.STARTS_WITH]: () =>
+    m['dashboard.automationEditor.editorOperatorWords.startsWith'](),
+  [DASHBOARD_CONDITION_OPERATORS.ENDS_WITH]: () =>
+    m['dashboard.automationEditor.editorOperatorWords.endsWith'](),
+  [DASHBOARD_CONDITION_OPERATORS.EXISTS]: () =>
+    m['dashboard.automationEditor.editorOperatorWords.exists'](),
+  [DASHBOARD_CONDITION_OPERATORS.IS_EMPTY]: () =>
+    m['dashboard.automationEditor.editorOperatorWords.isEmpty'](),
 }
 
-export const DASHBOARD_EDITOR_OPERATOR_OPTIONS: DesignSystemOption[] = [
-  { value: DASHBOARD_CONDITION_OPERATORS.EQUALS, label: 'Is', description: '' },
-  { value: DASHBOARD_CONDITION_OPERATORS.NOT_EQUALS, label: 'Is not', description: '' },
-  { value: DASHBOARD_CONDITION_OPERATORS.GREATER_THAN, label: 'Is more than', description: '' },
-  { value: DASHBOARD_CONDITION_OPERATORS.GREATER_OR_EQUAL, label: 'Is at least', description: '' },
-  { value: DASHBOARD_CONDITION_OPERATORS.LESS_THAN, label: 'Is less than', description: '' },
-  { value: DASHBOARD_CONDITION_OPERATORS.LESS_OR_EQUAL, label: 'Is at most', description: '' },
-  { value: DASHBOARD_CONDITION_OPERATORS.CONTAINS, label: 'Contains', description: '' },
-  { value: DASHBOARD_CONDITION_OPERATORS.NOT_CONTAINS, label: 'Does not contain', description: '' },
-  { value: DASHBOARD_CONDITION_OPERATORS.STARTS_WITH, label: 'Starts with', description: '' },
-  { value: DASHBOARD_CONDITION_OPERATORS.ENDS_WITH, label: 'Ends with', description: '' },
-  { value: DASHBOARD_CONDITION_OPERATORS.EXISTS, label: 'Has a value', description: '' },
-  { value: DASHBOARD_CONDITION_OPERATORS.IS_EMPTY, label: 'Is empty', description: '' },
+export const DASHBOARD_EDITOR_OPERATOR_OPTIONS = (): DesignSystemOption[] => [
+  {
+    value: DASHBOARD_CONDITION_OPERATORS.EQUALS,
+    label: m['dashboard.automationEditor.editorOperatorOptions.equals.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_CONDITION_OPERATORS.NOT_EQUALS,
+    label: m['dashboard.automationEditor.editorOperatorOptions.notEquals.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_CONDITION_OPERATORS.GREATER_THAN,
+    label: m['dashboard.automationEditor.editorOperatorOptions.greaterThan.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_CONDITION_OPERATORS.GREATER_OR_EQUAL,
+    label: m['dashboard.automationEditor.editorOperatorOptions.greaterOrEqual.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_CONDITION_OPERATORS.LESS_THAN,
+    label: m['dashboard.automationEditor.editorOperatorOptions.lessThan.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_CONDITION_OPERATORS.LESS_OR_EQUAL,
+    label: m['dashboard.automationEditor.editorOperatorOptions.lessOrEqual.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_CONDITION_OPERATORS.CONTAINS,
+    label: m['dashboard.automationEditor.editorOperatorOptions.contains.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_CONDITION_OPERATORS.NOT_CONTAINS,
+    label: m['dashboard.automationEditor.editorOperatorOptions.notContains.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_CONDITION_OPERATORS.STARTS_WITH,
+    label: m['dashboard.automationEditor.editorOperatorOptions.startsWith.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_CONDITION_OPERATORS.ENDS_WITH,
+    label: m['dashboard.automationEditor.editorOperatorOptions.endsWith.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_CONDITION_OPERATORS.EXISTS,
+    label: m['dashboard.automationEditor.editorOperatorOptions.exists.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_CONDITION_OPERATORS.IS_EMPTY,
+    label: m['dashboard.automationEditor.editorOperatorOptions.isEmpty.label'](),
+    description: '',
+  },
 ]
 
-export const DASHBOARD_EDITOR_CONDITION_LABELS: Record<DashboardConditionKind, string> = {
-  [DASHBOARD_CONDITION_KINDS.DATA]: 'Data of the trigger',
-  [DASHBOARD_CONDITION_KINDS.WAITED]: 'Data of an awaited event',
-  [DASHBOARD_CONDITION_KINDS.CONTACT]: 'The contact',
-  [DASHBOARD_CONDITION_KINDS.EMAIL]: 'An email of this run',
-  [DASHBOARD_CONDITION_KINDS.EVENT]: 'An event was sent',
-  [DASHBOARD_CONDITION_KINDS.AUDIENCE]: 'Is in an audience',
-  [DASHBOARD_CONDITION_KINDS.SUBSCRIBED]: 'Is subscribed',
-  [DASHBOARD_CONDITION_KINDS.GROUP]: 'A group of conditions',
+export const DASHBOARD_EDITOR_CONDITION_LABELS: Record<DashboardConditionKind, () => string> = {
+  [DASHBOARD_CONDITION_KINDS.DATA]: () =>
+    m['dashboard.automationEditor.editorConditionLabels.data'](),
+  [DASHBOARD_CONDITION_KINDS.WAITED]: () =>
+    m['dashboard.automationEditor.editorConditionLabels.waited'](),
+  [DASHBOARD_CONDITION_KINDS.CONTACT]: () =>
+    m['dashboard.automationEditor.editorConditionLabels.contact'](),
+  [DASHBOARD_CONDITION_KINDS.EMAIL]: () =>
+    m['dashboard.automationEditor.editorConditionLabels.email'](),
+  [DASHBOARD_CONDITION_KINDS.EVENT]: () =>
+    m['dashboard.automationEditor.editorConditionLabels.event'](),
+  [DASHBOARD_CONDITION_KINDS.AUDIENCE]: () =>
+    m['dashboard.automationEditor.editorConditionLabels.audience'](),
+  [DASHBOARD_CONDITION_KINDS.SUBSCRIBED]: () =>
+    m['dashboard.automationEditor.editorConditionLabels.subscribed'](),
+  [DASHBOARD_CONDITION_KINDS.GROUP]: () =>
+    m['dashboard.automationEditor.editorConditionLabels.group'](),
 }
 
 export const DASHBOARD_EDITOR_EVENT_CONDITIONS: readonly DashboardConditionKind[] = [
@@ -623,50 +727,74 @@ export const DASHBOARD_EDITOR_CONTACT_FIELD_OPTIONS: SearchSelectOption[] = [
   { value: 'status', label: 'status' },
 ]
 
-export const DASHBOARD_EDITOR_EMAIL_STATUS_OPTIONS: DesignSystemOption[] = [
-  { value: DASHBOARD_CONDITION_EMAIL_STATUSES.DELIVERED, label: 'Was delivered', description: '' },
-  { value: DASHBOARD_CONDITION_EMAIL_STATUSES.OPENED, label: 'Was opened', description: '' },
-  { value: DASHBOARD_CONDITION_EMAIL_STATUSES.CLICKED, label: 'Had a link clicked', description: '' },
-  { value: DASHBOARD_CONDITION_EMAIL_STATUSES.BOUNCED, label: 'Bounced', description: '' },
-  { value: DASHBOARD_CONDITION_EMAIL_STATUSES.COMPLAINED, label: 'Was marked as spam', description: '' },
+export const DASHBOARD_EDITOR_EMAIL_STATUS_OPTIONS = (): DesignSystemOption[] => [
+  { value: DASHBOARD_CONDITION_EMAIL_STATUSES.DELIVERED, label: m['dashboard.automationEditor.editorEmailStatusOptions.delivered.label'](), description: '' },
+  { value: DASHBOARD_CONDITION_EMAIL_STATUSES.OPENED, label: m['dashboard.automationEditor.editorEmailStatusOptions.opened.label'](), description: '' },
+  { value: DASHBOARD_CONDITION_EMAIL_STATUSES.CLICKED, label: m['dashboard.automationEditor.editorEmailStatusOptions.clicked.label'](), description: '' },
+  { value: DASHBOARD_CONDITION_EMAIL_STATUSES.BOUNCED, label: m['dashboard.automationEditor.editorEmailStatusOptions.bounced.label'](), description: '' },
+  { value: DASHBOARD_CONDITION_EMAIL_STATUSES.COMPLAINED, label: m['dashboard.automationEditor.editorEmailStatusOptions.complained.label'](), description: '' },
 ]
 
-export const DASHBOARD_EDITOR_MATCH_OPTIONS: DesignSystemOption[] = [
-  { value: DASHBOARD_CONDITION_MATCHES.ALL, label: 'All of them hold', description: '' },
-  { value: DASHBOARD_CONDITION_MATCHES.ANY, label: 'One of them holds', description: '' },
+export const DASHBOARD_EDITOR_MATCH_OPTIONS = (): DesignSystemOption[] => [
+  {
+    value: DASHBOARD_CONDITION_MATCHES.ALL,
+    label: m['dashboard.automationEditor.editorMatchOptions.all.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_CONDITION_MATCHES.ANY,
+    label: m['dashboard.automationEditor.editorMatchOptions.any.label'](),
+    description: '',
+  },
 ]
 
-export const DASHBOARD_EDITOR_CONDITION_ADD: string = 'Add a condition'
+export const DASHBOARD_EDITOR_CONDITION_ADD = (): string =>
+  m['dashboard.automationEditor.editorConditionAdd']()
 
-export const DASHBOARD_EDITOR_CONDITION_REMOVE: string = 'Remove this condition'
+export const DASHBOARD_EDITOR_CONDITION_REMOVE = (): string =>
+  m['dashboard.automationEditor.editorConditionRemove']()
 
-export const DASHBOARD_EDITOR_CONDITION_NOT: string = 'Turn it around'
+export const DASHBOARD_EDITOR_CONDITION_NOT = (): string =>
+  m['dashboard.automationEditor.editorConditionNot']()
 
-export const DASHBOARD_EDITOR_CONDITION_NONE: string = 'No conditions yet'
+export const DASHBOARD_EDITOR_CONDITION_NONE = (): string =>
+  m['dashboard.automationEditor.editorConditionNone']()
 
-export const DASHBOARD_EDITOR_CONDITION_NONE_HINT: string = 'Add one to choose who goes this way.'
+export const DASHBOARD_EDITOR_CONDITION_NONE_HINT = (): string =>
+  m['dashboard.automationEditor.editorConditionNoneHint']()
 
-export const DASHBOARD_EDITOR_CONDITION_KIND_LABEL: string = 'What to test'
+export const DASHBOARD_EDITOR_CONDITION_KIND_LABEL = (): string =>
+  m['dashboard.automationEditor.editorConditionKindLabel']()
 
-export const DASHBOARD_EDITOR_CONDITION_FIELD_LABEL: string = 'Name of the value'
+export const DASHBOARD_EDITOR_CONDITION_FIELD_LABEL = (): string =>
+  m['dashboard.automationEditor.editorConditionFieldLabel']()
 
-export const DASHBOARD_EDITOR_CONDITION_OPERATOR_LABEL: string = 'How to compare'
+export const DASHBOARD_EDITOR_CONDITION_OPERATOR_LABEL = (): string =>
+  m['dashboard.automationEditor.editorConditionOperatorLabel']()
 
-export const DASHBOARD_EDITOR_CONDITION_VALUE_LABEL: string = 'Value to compare with'
+export const DASHBOARD_EDITOR_CONDITION_VALUE_LABEL = (): string =>
+  m['dashboard.automationEditor.editorConditionValueLabel']()
 
-export const DASHBOARD_EDITOR_CONDITION_EVENT_LABEL: string = 'Name of the event'
+export const DASHBOARD_EDITOR_CONDITION_EVENT_LABEL = (): string =>
+  m['dashboard.automationEditor.editorConditionEventLabel']()
 
-export const DASHBOARD_EDITOR_CONDITION_STEP_LABEL: string = 'Email step'
+export const DASHBOARD_EDITOR_CONDITION_STEP_LABEL = (): string =>
+  m['dashboard.automationEditor.editorConditionStepLabel']()
 
-export const DASHBOARD_EDITOR_CONDITION_STATUS_LABEL: string = 'What happened to it'
+export const DASHBOARD_EDITOR_CONDITION_STATUS_LABEL = (): string =>
+  m['dashboard.automationEditor.editorConditionStatusLabel']()
 
-export const DASHBOARD_EDITOR_CONDITION_DAYS_LABEL: string = 'Days back to look'
+export const DASHBOARD_EDITOR_CONDITION_DAYS_LABEL = (): string =>
+  m['dashboard.automationEditor.editorConditionDaysLabel']()
 
-export const DASHBOARD_EDITOR_CONDITION_AUDIENCE_LABEL: string = 'Audience'
+export const DASHBOARD_EDITOR_CONDITION_AUDIENCE_LABEL = (): string =>
+  m['dashboard.automationEditor.editorConditionAudienceLabel']()
 
-export const DASHBOARD_EDITOR_CONDITION_MATCH_LABEL: string = 'How many have to hold'
+export const DASHBOARD_EDITOR_CONDITION_MATCH_LABEL = (): string =>
+  m['dashboard.automationEditor.editorConditionMatchLabel']()
 
-export const DASHBOARD_EDITOR_MISSING_OPTION: string = 'Not found any more'
+export const DASHBOARD_EDITOR_MISSING_OPTION = (): string =>
+  m['dashboard.automationEditor.editorMissingOption']()
 
 export const DASHBOARD_EDITOR_LINE_BREAK: string = '\n'
 
@@ -680,24 +808,46 @@ export const DASHBOARD_EDITOR_CODE_CLASS: string = 'bg-card rounded-surface h-[2
 
 export const DASHBOARD_EDITOR_PREVIEW_CLASS: string = 'rounded-surface h-[240px] border'
 
-export const DASHBOARD_EDITOR_PREVIEW_TITLE: string = 'Preview of the email'
+export const DASHBOARD_EDITOR_PREVIEW_TITLE = (): string =>
+  m['dashboard.automationEditor.editorPreviewTitle']()
 
-export const DASHBOARD_EDITOR_CONTENT_ITEMS: SegmentedTabItem<DashboardEditorContentMode>[] = [
-  { value: DASHBOARD_EDITOR_CONTENT_MODES.WRITE, label: 'HTML', icon: PencilSimple },
-  { value: DASHBOARD_EDITOR_CONTENT_MODES.DESIGN, label: 'Blocks', icon: PaintBrush },
-  { value: DASHBOARD_EDITOR_CONTENT_MODES.TEMPLATE, label: 'Template', icon: Layout },
-]
+export const DASHBOARD_EDITOR_CONTENT_ITEMS =
+  (): SegmentedTabItem<DashboardEditorContentMode>[] => [
+    {
+      value: DASHBOARD_EDITOR_CONTENT_MODES.WRITE,
+      label: m['dashboard.automationEditor.editorContentItems.write.label'](),
+      icon: PencilSimple,
+    },
+    {
+      value: DASHBOARD_EDITOR_CONTENT_MODES.DESIGN,
+      label: m['dashboard.automationEditor.editorContentItems.design.label'](),
+      icon: PaintBrush,
+    },
+    {
+      value: DASHBOARD_EDITOR_CONTENT_MODES.TEMPLATE,
+      label: m['dashboard.automationEditor.editorContentItems.template.label'](),
+      icon: Layout,
+    },
+  ]
 
-export const DASHBOARD_EDITOR_DESIGN_TAB_ITEMS: PageTabItem<DashboardDesignTab>[] = [
-  { value: DASHBOARD_DESIGN_TABS.DESIGN, label: 'Design', icon: PaintBrush },
-  { value: DASHBOARD_DESIGN_TABS.PREVIEW, label: 'Preview', icon: Eye },
+export const DASHBOARD_EDITOR_DESIGN_TAB_ITEMS = (): PageTabItem<DashboardDesignTab>[] => [
+  {
+    value: DASHBOARD_DESIGN_TABS.DESIGN,
+    label: m['dashboard.automationEditor.editorDesignTabItems.design.label'](),
+    icon: PaintBrush,
+  },
+  {
+    value: DASHBOARD_DESIGN_TABS.PREVIEW,
+    label: m['dashboard.automationEditor.editorDesignTabItems.preview.label'](),
+    icon: Eye,
+  },
 ]
 
 export const DASHBOARD_EDITOR_DESIGN_DIALOG_CLASS: string =
   'h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)] p-0 sm:max-w-[calc(100vw-2rem)]'
 
-export const DASHBOARD_EDITOR_NO_TEMPLATES: string =
-  'No published template yet. Publish one under Templates first.'
+export const DASHBOARD_EDITOR_NO_TEMPLATES = (): string =>
+  m['dashboard.automationEditor.editorNoTemplates']()
 
 export const DASHBOARD_EDITOR_WEEK_DAYS: readonly DashboardWeekday[] = [
   DASHBOARD_WEEKDAYS.MON,
@@ -711,272 +861,321 @@ export const DASHBOARD_EDITOR_WINDOW_FROM: string = DASHBOARD_EDITOR_DEFAULT_TIM
 
 export const DASHBOARD_EDITOR_WINDOW_TO: string = '17:00'
 
-export const DASHBOARD_EDITOR_INSPECTOR_CLOSE: string = 'Close the settings of this step'
+export const DASHBOARD_EDITOR_INSPECTOR_CLOSE = (): string =>
+  m['dashboard.automationEditor.editorInspectorClose']()
 
-export const DASHBOARD_EDITOR_STEP_REMOVE: string = 'Remove this step'
+export const DASHBOARD_EDITOR_STEP_REMOVE = (): string =>
+  m['dashboard.automationEditor.editorStepRemove']()
 
-export const DASHBOARD_EDITOR_STEP_ID_LABEL: string = 'Step ID'
+export const DASHBOARD_EDITOR_STEP_ID_LABEL = (): string =>
+  m['dashboard.automationEditor.editorStepIdLabel']()
 
-export const DASHBOARD_EDITOR_REMOVE_ACTION: string = 'Remove steps'
+export const DASHBOARD_EDITOR_REMOVE_ACTION = (): string =>
+  m['dashboard.automationEditor.editorRemoveAction']()
 
-export const DASHBOARD_EDITOR_REMOVE_DESCRIPTION: string =
-  'They are only reached through this step. This cannot be undone.'
+export const DASHBOARD_EDITOR_REMOVE_DESCRIPTION = (): string =>
+  m['dashboard.automationEditor.editorRemoveDescription']()
 
-export const DASHBOARD_EDITOR_WAITING_LABEL: string = 'waiting here'
+export const DASHBOARD_EDITOR_WAITING_LABEL = (): string =>
+  m['dashboard.automationEditor.editorWaitingLabel']()
 
-export const DASHBOARD_EDITOR_SENT_LABEL: string = 'sent'
+export const DASHBOARD_EDITOR_SENT_LABEL = (): string =>
+  m['dashboard.automationEditor.editorSentLabel']()
 
-export const DASHBOARD_EDITOR_PUBLISH: string = 'Publish'
+export const DASHBOARD_EDITOR_PUBLISH = (): string =>
+  m['dashboard.automationEditor.editorPublish']()
 
-export const DASHBOARD_EDITOR_PUBLISHED_HINT: string = 'What runs is what you see. Change the flow to publish again.'
+export const DASHBOARD_EDITOR_PUBLISHED_HINT = (): string =>
+  m['dashboard.automationEditor.editorPublishedHint']()
 
-export const DASHBOARD_EDITOR_PUBLISH_HINT: string = 'Make this copy the one that runs.'
+export const DASHBOARD_EDITOR_PUBLISH_HINT = (): string =>
+  m['dashboard.automationEditor.editorPublishHint']()
 
-export const DASHBOARD_EDITOR_TEST: string = 'Test'
+export const DASHBOARD_EDITOR_TEST = (): string => m['dashboard.automationEditor.editorTest']()
 
-export const DASHBOARD_EDITOR_PAUSE: string = 'Pause'
+export const DASHBOARD_EDITOR_PAUSE = (): string => m['dashboard.automationEditor.editorPause']()
 
-export const DASHBOARD_EDITOR_RESUME: string = 'Resume'
+export const DASHBOARD_EDITOR_RESUME = (): string => m['dashboard.automationEditor.editorResume']()
 
-export const DASHBOARD_EDITOR_MORE_ENROLL: string = 'Enrol someone'
+export const DASHBOARD_EDITOR_MORE_ENROLL = (): string =>
+  m['dashboard.automationEditor.editorMoreEnroll']()
 
-export const DASHBOARD_EDITOR_MORE_DUPLICATE: string = 'Duplicate'
+export const DASHBOARD_EDITOR_MORE_DUPLICATE = (): string =>
+  m['dashboard.automationEditor.editorMoreDuplicate']()
 
-export const DASHBOARD_EDITOR_MORE_DELETE: string = 'Delete'
+export const DASHBOARD_EDITOR_MORE_DELETE = (): string =>
+  m['dashboard.automationEditor.editorMoreDelete']()
 
-export const DASHBOARD_EDITOR_ENROLL_OFF: string = 'Publish and start the automation first.'
+export const DASHBOARD_EDITOR_ENROLL_OFF = (): string =>
+  m['dashboard.automationEditor.editorEnrollOff']()
 
 export const DASHBOARD_EDITOR_PAUSE_CHOICES: DashboardEditorPauseChoice[] = [
   {
     value: DASHBOARD_PAUSE_MODES.HOLD,
-    label: 'Hold everyone',
-    description: 'People in it wait where they are until you resume.',
+    label: () => m['dashboard.automationEditor.editorPauseChoices.hold.label'](),
+    description: () => m['dashboard.automationEditor.editorPauseChoices.hold.description'](),
   },
   {
     value: DASHBOARD_PAUSE_MODES.FINISH,
-    label: 'Let them finish',
-    description: 'Nobody new enters. People in it go on to the end.',
+    label: () => m['dashboard.automationEditor.editorPauseChoices.finish.label'](),
+    description: () => m['dashboard.automationEditor.editorPauseChoices.finish.description'](),
   },
   {
     value: DASHBOARD_PAUSE_MODES.CANCEL,
-    label: 'Take everyone out',
-    description: 'Every run in it ends at its next step.',
+    label: () => m['dashboard.automationEditor.editorPauseChoices.cancel.label'](),
+    description: () => m['dashboard.automationEditor.editorPauseChoices.cancel.description'](),
   },
 ]
 
-export const DASHBOARD_EDITOR_PAUSE_TITLE: string = 'Pause this automation?'
+export const DASHBOARD_EDITOR_PAUSE_TITLE = (): string =>
+  m['dashboard.automationEditor.editorPauseTitle']()
 
-export const DASHBOARD_EDITOR_PAUSE_DESCRIPTION: string =
-  'Nobody new enters while it is paused. Choose what happens to the people already in it.'
+export const DASHBOARD_EDITOR_PAUSE_DESCRIPTION = (): string =>
+  m['dashboard.automationEditor.editorPauseDescription']()
 
-export const DASHBOARD_EDITOR_PAUSE_LABEL: string = 'People already in it'
+export const DASHBOARD_EDITOR_PAUSE_LABEL = (): string =>
+  m['dashboard.automationEditor.editorPauseLabel']()
 
-export const DASHBOARD_EDITOR_TEST_TITLE: string = 'Test this automation'
+export const DASHBOARD_EDITOR_TEST_TITLE = (): string =>
+  m['dashboard.automationEditor.editorTestTitle']()
 
-export const DASHBOARD_EDITOR_TEST_DESCRIPTION: string =
-  'Walks the copy you edit once, now. Its emails are really sent, marked [Test]. Waits, contact changes and webhooks are skipped.'
+export const DASHBOARD_EDITOR_TEST_DESCRIPTION = (): string =>
+  m['dashboard.automationEditor.editorTestDescription']()
 
-export const DASHBOARD_EDITOR_TEST_EMAIL_LABEL: string = 'Send the emails to'
+export const DASHBOARD_EDITOR_TEST_EMAIL_LABEL = (): string =>
+  m['dashboard.automationEditor.editorTestEmailLabel']()
 
-export const DASHBOARD_EDITOR_TEST_DATA_LABEL: string = 'Data, as JSON'
+export const DASHBOARD_EDITOR_TEST_DATA_LABEL = (): string =>
+  m['dashboard.automationEditor.editorTestDataLabel']()
 
 export const DASHBOARD_EDITOR_TEST_DATA_PLACEHOLDER: string = '{ "first_name": "Ada", "plan": "pro" }'
 
-export const DASHBOARD_EDITOR_TEST_EMAIL_PLACEHOLDER: string = 'you@example.com'
+export const DASHBOARD_EDITOR_TEST_EMAIL_PLACEHOLDER = (): string =>
+  m['dashboard.automationEditor.editorTestEmailPlaceholder']()
 
-export const DASHBOARD_EDITOR_TEST_RUN: string = 'Run the test'
+export const DASHBOARD_EDITOR_TEST_RUN = (): string =>
+  m['dashboard.automationEditor.editorTestRun']()
 
-export const DASHBOARD_EDITOR_TEST_AGAIN: string = 'Run it again'
+export const DASHBOARD_EDITOR_TEST_AGAIN = (): string =>
+  m['dashboard.automationEditor.editorTestAgain']()
 
-export const DASHBOARD_EDITOR_TEST_RESULT: string = 'What each step did'
+export const DASHBOARD_EDITOR_TEST_RESULT = (): string =>
+  m['dashboard.automationEditor.editorTestResult']()
 
-export const DASHBOARD_EDITOR_DATA_INVALID_TITLE: string = 'The data is not JSON'
+export const DASHBOARD_EDITOR_DATA_INVALID_TITLE = (): string =>
+  m['dashboard.automationEditor.editorDataInvalidTitle']()
 
-export const DASHBOARD_EDITOR_DATA_INVALID: string =
-  'Write an object such as { "plan": "pro" }, or leave the field empty.'
+export const DASHBOARD_EDITOR_DATA_INVALID = (): string =>
+  m['dashboard.automationEditor.editorDataInvalid']()
 
-export const DASHBOARD_EDITOR_ENROLL_FIELDS: DashboardCreateField[] = [
+export const DASHBOARD_EDITOR_ENROLL_FIELDS = (): DashboardCreateField[] => [
   {
     id: 'email',
-    label: 'Address of the person',
+    label: m['dashboard.automationEditor.editorEnrollFields.email.label'](),
     kind: DASHBOARD_FIELD_KINDS.TEXT,
-    placeholder: 'ada@example.com',
+    placeholder: m['dashboard.automationEditor.editorEnrollFields.email.placeholder'](),
     required: true,
   },
   {
     id: 'data',
-    label: 'Data, as JSON',
+    label: m['dashboard.automationEditor.editorEnrollFields.data.label'](),
     kind: DASHBOARD_FIELD_KINDS.LONG,
     placeholder: '{ "first_name": "Ada", "plan": "pro" }',
   },
 ]
 
-export const DASHBOARD_EDITOR_ENROLL_TITLE: string = 'Enrol someone'
+export const DASHBOARD_EDITOR_ENROLL_TITLE = (): string =>
+  m['dashboard.automationEditor.editorEnrollTitle']()
 
-export const DASHBOARD_EDITOR_ENROLL_DESCRIPTION: string =
-  'Starts a run for one person now, whatever the trigger is.'
+export const DASHBOARD_EDITOR_ENROLL_DESCRIPTION = (): string =>
+  m['dashboard.automationEditor.editorEnrollDescription']()
 
-export const DASHBOARD_EDITOR_ENROLL_SUBMIT: string = 'Start the run'
+export const DASHBOARD_EDITOR_ENROLL_SUBMIT = (): string =>
+  m['dashboard.automationEditor.editorEnrollSubmit']()
 
-export const DASHBOARD_EDITOR_STAT_ENTERED: string = 'Entered'
+export const DASHBOARD_EDITOR_STAT_ENTERED = (): string =>
+  m['dashboard.automationEditor.editorStatEntered']()
 
-export const DASHBOARD_EDITOR_STAT_ACTIVE: string = 'In flow now'
+export const DASHBOARD_EDITOR_STAT_ACTIVE = (): string =>
+  m['dashboard.automationEditor.editorStatActive']()
 
-export const DASHBOARD_EDITOR_STAT_COMPLETED: string = 'Completed'
+export const DASHBOARD_EDITOR_STAT_COMPLETED = (): string =>
+  m['dashboard.automationEditor.editorStatCompleted']()
 
-export const DASHBOARD_EDITOR_STAT_SENT: string = 'Emails sent'
+export const DASHBOARD_EDITOR_STAT_SENT = (): string =>
+  m['dashboard.automationEditor.editorStatSent']()
 
-export const DASHBOARD_EDITOR_RUN_STATUS_FILTERS: DesignSystemOption[] = [
-  { value: DASHBOARD_FILTER_ALL, label: 'All statuses', description: '' },
+export const DASHBOARD_EDITOR_RUN_STATUS_FILTERS = (): DesignSystemOption[] => [
+  {
+    value: DASHBOARD_FILTER_ALL,
+    label: m['dashboard.automationEditor.editorRunStatusFilters.0.label'](),
+    description: '',
+  },
   ...valuesOf(DASHBOARD_RUN_STATUSES).map((status) => ({
     value: status,
-    label: DASHBOARD_RUN_LOOKS[status].label,
+    label: DASHBOARD_RUN_LOOKS()[status].label,
     description: '',
   })),
 ]
 
-export const DASHBOARD_EDITOR_RUN_COLUMNS: DataColumn<DashboardEditorRunRow>[] = [
+export const DASHBOARD_EDITOR_RUN_COLUMNS = (): DataColumn<DashboardEditorRunRow>[] => [
   {
     id: 'person',
-    header: 'Person',
+    header: m['dashboard.automationEditor.editorRunColumns.person.header'](),
     kind: DATA_CELL_KINDS.PRIMARY,
     cell: (row) => (
       <span className="flex min-w-0 items-center gap-2">
         <span className="truncate">{row.email}</span>
-        {row.test ? <Badge variant="neutral">{DASHBOARD_EDITOR_RUN_TEST_BADGE}</Badge> : null}
+        {row.test ? <Badge variant="neutral">{DASHBOARD_EDITOR_RUN_TEST_BADGE()}</Badge> : null}
       </span>
     ),
   },
   {
     id: 'status',
-    header: 'Status',
+    header: m['dashboard.automationEditor.editorRunColumns.status.header'](),
     kind: DATA_CELL_KINDS.BADGE,
     cell: (row) => (
-      <Badge variant={DASHBOARD_RUN_LOOKS[row.status].badge}>
-        {DASHBOARD_RUN_LOOKS[row.status].label}
+      <Badge variant={DASHBOARD_RUN_LOOKS()[row.status].badge}>
+        {DASHBOARD_RUN_LOOKS()[row.status].label}
       </Badge>
     ),
   },
-  { id: 'where', header: 'Where it is', cell: (row) => row.where },
+  {
+    id: 'where',
+    header: m['dashboard.automationEditor.editorRunColumns.where.header'](),
+    cell: (row) => row.where,
+  },
   {
     id: 'source',
-    header: 'Started by',
+    header: m['dashboard.automationEditor.editorRunColumns.source.header'](),
     kind: DATA_CELL_KINDS.MONO,
     hideBelow: DATA_HIDE_BELOWS.LG,
     cell: (row) => row.source,
   },
   {
     id: 'started',
-    header: 'Started',
+    header: m['dashboard.automationEditor.editorRunColumns.started.header'](),
     kind: DATA_CELL_KINDS.DATE,
     hideBelow: DATA_HIDE_BELOWS.MD,
     cell: (row) => row.started,
   },
   {
     id: 'wakes',
-    header: 'Goes on',
+    header: m['dashboard.automationEditor.editorRunColumns.wakes.header'](),
     kind: DATA_CELL_KINDS.DATE,
     hideBelow: DATA_HIDE_BELOWS.LG,
     cell: (row) => row.wakes,
   },
 ]
 
-export const DASHBOARD_EDITOR_RUN_END: string = 'Reached the end'
+export const DASHBOARD_EDITOR_RUN_END = (): string => m['dashboard.automationEditor.editorRunEnd']()
 
-export const DASHBOARD_EDITOR_RUN_SEARCH: string = 'Search by address'
+export const DASHBOARD_EDITOR_RUN_SEARCH = (): string =>
+  m['dashboard.automationEditor.editorRunSearch']()
 
-export const DASHBOARD_EDITOR_RUN_NOUN: string = 'runs'
+export const DASHBOARD_EDITOR_RUN_NOUN = (): string =>
+  m['dashboard.automationEditor.editorRunNoun']()
 
-export const DASHBOARD_EDITOR_RUN_EMPTY_TITLE: string = 'No runs yet'
+export const DASHBOARD_EDITOR_RUN_EMPTY_TITLE = (): string =>
+  m['dashboard.automationEditor.editorRunEmptyTitle']()
 
-export const DASHBOARD_EDITOR_RUN_EMPTY_DESCRIPTION: string = 'Runs start with the trigger.'
+export const DASHBOARD_EDITOR_RUN_EMPTY_DESCRIPTION = (): string =>
+  m['dashboard.automationEditor.editorRunEmptyDescription']()
 
-export const DASHBOARD_EDITOR_RUN_EMPTY: DataTableSlot = {
-  title: DASHBOARD_EDITOR_RUN_EMPTY_TITLE,
-  description: DASHBOARD_EDITOR_RUN_EMPTY_DESCRIPTION,
-}
+export const DASHBOARD_EDITOR_RUN_EMPTY = (): DataTableSlot => ({
+  title: DASHBOARD_EDITOR_RUN_EMPTY_TITLE(),
+  description: DASHBOARD_EDITOR_RUN_EMPTY_DESCRIPTION(),
+})
 
-export const DASHBOARD_EDITOR_RUN_SHEET_TITLE: string = 'Run'
+export const DASHBOARD_EDITOR_RUN_SHEET_TITLE = (): string =>
+  m['dashboard.automationEditor.editorRunSheetTitle']()
 
-export const DASHBOARD_EDITOR_RUN_SHEET_DESCRIPTION: string =
-  'What each step did for this person, with the data that started it.'
+export const DASHBOARD_EDITOR_RUN_SHEET_DESCRIPTION = (): string =>
+  m['dashboard.automationEditor.editorRunSheetDescription']()
 
-export const DASHBOARD_EDITOR_RUN_DATA_CAPTION: string = 'Data that started it'
+export const DASHBOARD_EDITOR_RUN_DATA_CAPTION = (): string =>
+  m['dashboard.automationEditor.editorRunDataCaption']()
 
-export const DASHBOARD_EDITOR_RUN_STEPS_TITLE: string = 'Steps'
+export const DASHBOARD_EDITOR_RUN_STEPS_TITLE = (): string =>
+  m['dashboard.automationEditor.editorRunStepsTitle']()
 
-export const DASHBOARD_EDITOR_RUN_NO_STEPS: string = 'No step has run'
+export const DASHBOARD_EDITOR_RUN_NO_STEPS = (): string =>
+  m['dashboard.automationEditor.editorRunNoSteps']()
 
-export const DASHBOARD_EDITOR_RUN_CANCEL: string = 'Cancel run'
+export const DASHBOARD_EDITOR_RUN_CANCEL = (): string =>
+  m['dashboard.automationEditor.editorRunCancel']()
 
-export const DASHBOARD_EDITOR_RUN_RETRY: string = 'Try again'
+export const DASHBOARD_EDITOR_RUN_RETRY = (): string =>
+  m['dashboard.automationEditor.editorRunRetry']()
 
-export const DASHBOARD_EDITOR_RUN_CANCEL_TITLE: string = 'Take this person out?'
+export const DASHBOARD_EDITOR_RUN_CANCEL_TITLE = (): string =>
+  m['dashboard.automationEditor.editorRunCancelTitle']()
 
-export const DASHBOARD_EDITOR_RUN_CANCEL_DESCRIPTION: string =
-  'The run ends now. Emails it already sent are not recalled.'
+export const DASHBOARD_EDITOR_RUN_CANCEL_DESCRIPTION = (): string =>
+  m['dashboard.automationEditor.editorRunCancelDescription']()
 
-export const DASHBOARD_EDITOR_RUN_MISSING: string = 'This run could not be loaded.'
+export const DASHBOARD_EDITOR_RUN_MISSING = (): string =>
+  m['dashboard.automationEditor.editorRunMissing']()
 
-export const DASHBOARD_EDITOR_REENTRY_OPTIONS: DesignSystemOption[] = [
+export const DASHBOARD_EDITOR_REENTRY_OPTIONS = (): DesignSystemOption[] => [
   {
     value: DASHBOARD_AUTOMATION_REENTRIES.AFTER_EXIT,
-    label: 'After they left it',
-    description: 'One run at a time for each person.',
+    label: m['dashboard.automationEditor.editorReentryOptions.afterExit.label'](),
+    description: m['dashboard.automationEditor.editorReentryOptions.afterExit.description'](),
   },
   {
     value: DASHBOARD_AUTOMATION_REENTRIES.ONCE,
-    label: 'Never again',
-    description: 'Each person goes through it once.',
+    label: m['dashboard.automationEditor.editorReentryOptions.once.label'](),
+    description: m['dashboard.automationEditor.editorReentryOptions.once.description'](),
   },
   {
     value: DASHBOARD_AUTOMATION_REENTRIES.ALWAYS,
-    label: 'Every time',
-    description: 'Even while they are still in it.',
+    label: m['dashboard.automationEditor.editorReentryOptions.always.label'](),
+    description: m['dashboard.automationEditor.editorReentryOptions.always.description'](),
   },
 ]
 
-export const DASHBOARD_EDITOR_CAP_SCOPE_OPTIONS: DesignSystemOption[] = [
+export const DASHBOARD_EDITOR_CAP_SCOPE_OPTIONS = (): DesignSystemOption[] => [
   {
     value: DASHBOARD_CAP_SCOPES.WORKSPACE,
-    label: 'From every automation',
-    description: 'All the automation emails the person got.',
+    label: m['dashboard.automationEditor.editorCapScopeOptions.workspace.label'](),
+    description: m['dashboard.automationEditor.editorCapScopeOptions.workspace.description'](),
   },
   {
     value: DASHBOARD_CAP_SCOPES.AUTOMATION,
-    label: 'From this automation',
-    description: 'Only the ones this automation sent.',
+    label: m['dashboard.automationEditor.editorCapScopeOptions.automation.label'](),
+    description: m['dashboard.automationEditor.editorCapScopeOptions.automation.description'](),
   },
   {
     value: DASHBOARD_CAP_SCOPES.ALL,
-    label: 'Every email',
-    description: 'Broadcasts and single emails count too.',
+    label: m['dashboard.automationEditor.editorCapScopeOptions.all.label'](),
+    description: m['dashboard.automationEditor.editorCapScopeOptions.all.description'](),
   },
 ]
 
-export const DASHBOARD_EDITOR_MODEL_OPTIONS: DesignSystemOption[] = [
+export const DASHBOARD_EDITOR_MODEL_OPTIONS = (): DesignSystemOption[] => [
   {
     value: DASHBOARD_AI_MODELS.STANDARD,
-    label: 'Standard',
-    description: "The assistant's model. It answers best.",
+    label: m['dashboard.automationEditor.editorModelOptions.standard.label'](),
+    description: m['dashboard.automationEditor.editorModelOptions.standard.description'](),
   },
   {
     value: DASHBOARD_AI_MODELS.FAST,
-    label: 'Fast',
-    description: 'A smaller model. It answers sooner.',
+    label: m['dashboard.automationEditor.editorModelOptions.fast.label'](),
+    description: m['dashboard.automationEditor.editorModelOptions.fast.description'](),
   },
 ]
 
-export const DASHBOARD_EDITOR_CAP_ACTION_OPTIONS: DesignSystemOption[] = [
+export const DASHBOARD_EDITOR_CAP_ACTION_OPTIONS = (): DesignSystemOption[] => [
   {
     value: DASHBOARD_CAP_ACTIONS.SKIP,
-    label: 'Skip it',
-    description: 'The run goes on without it.',
+    label: m['dashboard.automationEditor.editorCapActionOptions.skip.label'](),
+    description: m['dashboard.automationEditor.editorCapActionOptions.skip.description'](),
   },
   {
     value: DASHBOARD_CAP_ACTIONS.WAIT,
-    label: 'Wait',
-    description: 'The run waits until the person is under the cap again.',
+    label: m['dashboard.automationEditor.editorCapActionOptions.wait.label'](),
+    description: m['dashboard.automationEditor.editorCapActionOptions.wait.description'](),
   },
 ]
 
@@ -990,40 +1189,57 @@ export const DASHBOARD_EDITOR_EXIT_SEPARATOR: string = ','
 
 export const DASHBOARD_EDITOR_EXIT_JOINER: string = ', '
 
-export const DASHBOARD_EDITOR_STEP_KIND_HINTS: Record<DashboardAutomationStepKind, string> = {
-  [DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL]: 'Sends one email to the person of the run.',
-  [DASHBOARD_AUTOMATION_STEP_KINDS.DELAY]: 'Waits a set time, then goes on.',
-  [DASHBOARD_AUTOMATION_STEP_KINDS.WAIT_UNTIL]: 'Waits for a time of day, or for a date.',
-  [DASHBOARD_AUTOMATION_STEP_KINDS.WAIT_FOR_EVENT]:
-    'Waits for an event about this person, or gives up after a while.',
-  [DASHBOARD_AUTOMATION_STEP_KINDS.CONDITION]: 'Sends the run down one of two paths.',
-  [DASHBOARD_AUTOMATION_STEP_KINDS.BRANCH]: 'Sends the run down the first path that fits.',
-  [DASHBOARD_AUTOMATION_STEP_KINDS.SPLIT]: 'Sends a share of the runs down each path, at random.',
-  [DASHBOARD_AUTOMATION_STEP_KINDS.UPDATE_CONTACT]: 'Changes the contact of the run.',
-  [DASHBOARD_AUTOMATION_STEP_KINDS.DELETE_CONTACT]: 'Deletes the contact and ends the run.',
-  [DASHBOARD_AUTOMATION_STEP_KINDS.ADD_TO_AUDIENCE]: 'Adds the person to another audience.',
-  [DASHBOARD_AUTOMATION_STEP_KINDS.REMOVE_FROM_AUDIENCE]: 'Takes the person out of an audience.',
-  [DASHBOARD_AUTOMATION_STEP_KINDS.WEBHOOK]: 'Posts a signed event to one of your webhooks.',
-  [DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EVENT]:
-    'Sends an event of your own about this person, which can start other automations.',
-  [DASHBOARD_AUTOMATION_STEP_KINDS.ASK_AI]:
-    'Asks a model to write something or to choose, and saves the answer for later steps.',
-  [DASHBOARD_AUTOMATION_STEP_KINDS.LOOP]:
-    'Sends the run back to an earlier step a set number of times, then on.',
-  [DASHBOARD_AUTOMATION_STEP_KINDS.EXIT]: 'Ends the run on this path.',
+export const DASHBOARD_EDITOR_STEP_KIND_HINTS: Record<DashboardAutomationStepKind, () => string> = {
+  [DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL]: () =>
+    m['dashboard.automationEditor.editorStepKindHints.sendEmail'](),
+  [DASHBOARD_AUTOMATION_STEP_KINDS.DELAY]: () =>
+    m['dashboard.automationEditor.editorStepKindHints.delay'](),
+  [DASHBOARD_AUTOMATION_STEP_KINDS.WAIT_UNTIL]: () =>
+    m['dashboard.automationEditor.editorStepKindHints.waitUntil'](),
+  [DASHBOARD_AUTOMATION_STEP_KINDS.WAIT_FOR_EVENT]: () =>
+    m['dashboard.automationEditor.editorStepKindHints.waitForEvent'](),
+  [DASHBOARD_AUTOMATION_STEP_KINDS.CONDITION]: () =>
+    m['dashboard.automationEditor.editorStepKindHints.condition'](),
+  [DASHBOARD_AUTOMATION_STEP_KINDS.BRANCH]: () =>
+    m['dashboard.automationEditor.editorStepKindHints.branch'](),
+  [DASHBOARD_AUTOMATION_STEP_KINDS.SPLIT]: () =>
+    m['dashboard.automationEditor.editorStepKindHints.split'](),
+  [DASHBOARD_AUTOMATION_STEP_KINDS.UPDATE_CONTACT]: () =>
+    m['dashboard.automationEditor.editorStepKindHints.updateContact'](),
+  [DASHBOARD_AUTOMATION_STEP_KINDS.DELETE_CONTACT]: () =>
+    m['dashboard.automationEditor.editorStepKindHints.deleteContact'](),
+  [DASHBOARD_AUTOMATION_STEP_KINDS.ADD_TO_AUDIENCE]: () =>
+    m['dashboard.automationEditor.editorStepKindHints.addToAudience'](),
+  [DASHBOARD_AUTOMATION_STEP_KINDS.REMOVE_FROM_AUDIENCE]: () =>
+    m['dashboard.automationEditor.editorStepKindHints.removeFromAudience'](),
+  [DASHBOARD_AUTOMATION_STEP_KINDS.WEBHOOK]: () =>
+    m['dashboard.automationEditor.editorStepKindHints.webhook'](),
+  [DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EVENT]: () =>
+    m['dashboard.automationEditor.editorStepKindHints.sendEvent'](),
+  [DASHBOARD_AUTOMATION_STEP_KINDS.ASK_AI]: () =>
+    m['dashboard.automationEditor.editorStepKindHints.askAi'](),
+  [DASHBOARD_AUTOMATION_STEP_KINDS.LOOP]: () =>
+    m['dashboard.automationEditor.editorStepKindHints.loop'](),
+  [DASHBOARD_AUTOMATION_STEP_KINDS.EXIT]: () =>
+    m['dashboard.automationEditor.editorStepKindHints.exit'](),
 }
 
-export const DASHBOARD_EDITOR_TRIGGER_HINT: string = 'What starts a run for a person.'
+export const DASHBOARD_EDITOR_TRIGGER_HINT = (): string =>
+  m['dashboard.automationEditor.editorTriggerHint']()
 
-export const DASHBOARD_EDITOR_OUTCOME_LABELS: Record<DashboardStepOutcome, string> = {
-  [DASHBOARD_STEP_OUTCOMES.SENT]: 'Sent',
-  [DASHBOARD_STEP_OUTCOMES.DONE]: 'Done',
-  [DASHBOARD_STEP_OUTCOMES.WAITING]: 'Waiting',
-  [DASHBOARD_STEP_OUTCOMES.WAITED]: 'Waited',
-  [DASHBOARD_STEP_OUTCOMES.YES]: 'Yes',
-  [DASHBOARD_STEP_OUTCOMES.NO]: 'No',
-  [DASHBOARD_STEP_OUTCOMES.SKIPPED]: 'Skipped',
-  [DASHBOARD_STEP_OUTCOMES.FAILED]: 'Failed',
+export const DASHBOARD_EDITOR_OUTCOME_LABELS: Record<DashboardStepOutcome, () => string> = {
+  [DASHBOARD_STEP_OUTCOMES.SENT]: () => m['dashboard.automationEditor.editorOutcomeLabels.sent'](),
+  [DASHBOARD_STEP_OUTCOMES.DONE]: () => m['dashboard.automationEditor.editorOutcomeLabels.done'](),
+  [DASHBOARD_STEP_OUTCOMES.WAITING]: () =>
+    m['dashboard.automationEditor.editorOutcomeLabels.waiting'](),
+  [DASHBOARD_STEP_OUTCOMES.WAITED]: () =>
+    m['dashboard.automationEditor.editorOutcomeLabels.waited'](),
+  [DASHBOARD_STEP_OUTCOMES.YES]: () => m['dashboard.automationEditor.editorOutcomeLabels.yes'](),
+  [DASHBOARD_STEP_OUTCOMES.NO]: () => m['dashboard.automationEditor.editorOutcomeLabels.no'](),
+  [DASHBOARD_STEP_OUTCOMES.SKIPPED]: () =>
+    m['dashboard.automationEditor.editorOutcomeLabels.skipped'](),
+  [DASHBOARD_STEP_OUTCOMES.FAILED]: () =>
+    m['dashboard.automationEditor.editorOutcomeLabels.failed'](),
 }
 
 export const DASHBOARD_EDITOR_OUTCOME_TONES: Record<DashboardStepOutcome, TimelineTone> = {
@@ -1037,13 +1253,17 @@ export const DASHBOARD_EDITOR_OUTCOME_TONES: Record<DashboardStepOutcome, Timeli
   [DASHBOARD_STEP_OUTCOMES.FAILED]: TIMELINE_TONES.DANGER,
 }
 
-export const DASHBOARD_EDITOR_NO_TEMPLATE: string = 'No template chosen'
+export const DASHBOARD_EDITOR_NO_TEMPLATE = (): string =>
+  m['dashboard.automationEditor.editorNoTemplate']()
 
-export const DASHBOARD_EDITOR_MISSING_STEP: string = 'Missing step'
+export const DASHBOARD_EDITOR_MISSING_STEP = (): string =>
+  m['dashboard.automationEditor.editorMissingStep']()
 
-export const DASHBOARD_EDITOR_FIRST_NAME_WORD: string = 'first name'
+export const DASHBOARD_EDITOR_FIRST_NAME_WORD = (): string =>
+  m['dashboard.automationEditor.editorFirstNameWord']()
 
-export const DASHBOARD_EDITOR_LAST_NAME_WORD: string = 'last name'
+export const DASHBOARD_EDITOR_LAST_NAME_WORD = (): string =>
+  m['dashboard.automationEditor.editorLastNameWord']()
 
 export const DASHBOARD_EDITOR_EMAIL_FACTS: readonly DashboardStepCounter[] = [
   'entered',

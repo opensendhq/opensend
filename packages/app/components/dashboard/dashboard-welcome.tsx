@@ -29,7 +29,7 @@ export function DashboardWelcome({ workspace }: DashboardWelcomeProps) {
         queryClient.setQueryData(api.workspace.get.queryKey({}), next)
         void queryClient.invalidateQueries(api.account.get.pathFilter())
       } catch (error) {
-        dashboardFailed(DASHBOARD_WORKSPACE_NOT_SAVED)(error)
+        dashboardFailed(DASHBOARD_WORKSPACE_NOT_SAVED())(error)
       }
     },
   })
@@ -42,7 +42,7 @@ export function DashboardWelcome({ workspace }: DashboardWelcomeProps) {
   }, [at])
 
   return (
-    <DashboardSignInFrame title={copy.title} description={copy.description}>
+    <DashboardSignInFrame title={copy.title()} description={copy.description()}>
       <form
         noValidate
         className="flex flex-col gap-4"
@@ -59,7 +59,7 @@ export function DashboardWelcome({ workspace }: DashboardWelcomeProps) {
         <div className="flex gap-2">
           {state.at > 1 ? (
             <Button type="button" variant="outline" disabled={state.busy} onClick={state.back}>
-              {DASHBOARD_WORKSPACE_BACK}
+              {DASHBOARD_WORKSPACE_BACK()}
             </Button>
           ) : null}
           <Button
@@ -70,7 +70,7 @@ export function DashboardWelcome({ workspace }: DashboardWelcomeProps) {
             disabled={!state.ready}
             isLoading={state.busy}
           >
-            {state.last ? DASHBOARD_WORKSPACE_WELCOME_ACTION : DASHBOARD_WORKSPACE_CONTINUE}
+            {state.last ? DASHBOARD_WORKSPACE_WELCOME_ACTION() : DASHBOARD_WORKSPACE_CONTINUE()}
             <Kbd
               aria-hidden
               keys={DASHBOARD_SIGN_IN_ENTER_KEY}

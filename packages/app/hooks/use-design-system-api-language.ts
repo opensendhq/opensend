@@ -10,7 +10,7 @@ import { useState } from 'react'
 const storedLanguage = (): DesignSystemApiLanguage => {
   try {
     const stored = localStorage.getItem(DESIGN_SYSTEM_API_LANGUAGE_STORE)
-    const known = DESIGN_SYSTEM_API_LANGUAGE_LIST.find((entry) => entry.value === stored)
+    const known = DESIGN_SYSTEM_API_LANGUAGE_LIST().find((entry) => entry.value === stored)
     return known?.value ?? DESIGN_SYSTEM_API_DEFAULT_LANGUAGE
   } catch {
     return DESIGN_SYSTEM_API_DEFAULT_LANGUAGE

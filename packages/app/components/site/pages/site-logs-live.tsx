@@ -16,9 +16,10 @@ import { DataTable } from '@repo/ui/components/data-table'
 import { StatusDot } from '@repo/ui/components/status-dot'
 import { useAliveValue } from '@repo/ui/hooks/use-alive-value'
 import { useCycle } from '@repo/ui/hooks/use-cycle'
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 
 export function SiteLogsLive() {
+  const siteLogsLiveColumns = useMemo(() => SITE_LOGS_LIVE_COLUMNS(), [])
   const frame = useRef<HTMLDivElement>(null)
   const alive = useAliveValue(frame)
   const turn = useCycle(SITE_LOGS_ENTRIES.length, SITE_LOGS_LIVE_MS, alive)
@@ -41,7 +42,7 @@ export function SiteLogsLive() {
       >
         <DataTable
           items={siteLogsLive(turn)}
-          columns={SITE_LOGS_LIVE_COLUMNS}
+          columns={siteLogsLiveColumns}
           itemKey={(row) => row.id}
           empty={{ title: m['site.logs.listEmpty']() }}
           className={SITE_OPERATIONS_FLUSH_TABLE_CLASS}

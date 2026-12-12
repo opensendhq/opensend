@@ -5,6 +5,7 @@ import {
   SEPARATION_SIDES,
 } from '@/worker-separation/constants'
 import { walkedIds } from '@/worker-separation/rules'
+import { secondsOf } from '@/worker-separation/startup'
 import type {
   SeparationComparison,
   SeparationProblem,
@@ -12,11 +13,19 @@ import type {
   SeparationRule,
   SeparationRuleSet,
   SeparationSide,
+  SeparationStartup,
 } from '@/worker-separation/types'
 
 export const formatProblem = (problem: SeparationProblem): string => {
   const line = `${SEPARATION_LABEL} [${problem.rule}] ${problem.worker}: ${problem.file}: ${problem.detail}`
   return problem.chain === '' ? line : `${line}, reached through ${problem.chain}`
+}
+
+const startedPart = (startup: SeparationStartup | null): string => {
+  if (startup === null) return ''
+  return startup.started
+    ? `, ${SEPARATION_MESSAGES.STARTED} ${secondsOf(startup.ms)} s`
+    : `, ${SEPARATION_MESSAGES.NOT_STARTED}`
 }
 
 export const workerLines = (report: SeparationReport, comparison: SeparationComparison | null): string[] =>
@@ -29,7 +38,7 @@ export const workerLines = (report: SeparationReport, comparison: SeparationComp
         : bundle.compared
           ? `${SEPARATION_MESSAGES.COMPARED} (${bundle.held.length} files of the repository in it)`
           : SEPARATION_MESSAGES.BUNDLE_UNBUILT
-    return `${SEPARATION_LABEL}: ${worker.name} (${worker.config.file}): ${walked}, ${compared}`
+    return `${SEPARATION_LABEL}: ${worker.name} (${worker.config.file}): ${walked}, ${compared}${startedPart(bundle?.startup ?? null)}`
   })
 
 export const summaryLine = (
@@ -44,7 +53,7 @@ export const summaryLine = (
   const compared =
     comparison === null
       ? 'static only, the bundles were not compared'
-      : `${comparison.bundles.filter((bundle) => bundle.compared).length} bundles compared`
+      : `${comparison.bundles.filter((bundle) => bundle.compared).length} bundles compared, ${comparison.bundles.filter((bundle) => bundle.startup?.started === true).length} Workers started`
   if (problems === 0) return `${SEPARATION_LABEL}: ${walked}, ${compared}: ${SEPARATION_MESSAGES.PASSED}`
   const counted = `${problems} ${problems === 1 ? SEPARATION_MESSAGES.PROBLEM : SEPARATION_MESSAGES.PROBLEMS}`
   return `${SEPARATION_LABEL}: ${counted}, ${walked}, ${compared}. ${SEPARATION_MESSAGES.FAILED}`

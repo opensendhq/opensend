@@ -3,6 +3,7 @@ import { AdminFigures } from '@/components/admin-figures'
 import { AdminLoadFailed } from '@/components/admin-load-failed'
 import { AdminSharePanel } from '@/components/admin-share-panel'
 import { AdminTimeFilter } from '@/components/admin-time-filter'
+import { ADMIN_SLOW_POLL_MS } from '@/constants/admin'
 import { ADMIN_SENDER_COLUMNS } from '@/constants/admin-columns'
 import {
   ADMIN_PANELS_CLASS,
@@ -33,6 +34,7 @@ export function AdminHome() {
     queryKey: [ADMIN_QUERY_SCOPE, ADMIN_QUERY_KEYS.OVERVIEW, time.query],
     queryFn: () => adminDataOf(adminOverviewRead(time.query)),
     placeholderData: keepPreviousData,
+    refetchInterval: ADMIN_SLOW_POLL_MS,
   })
   const data = overview.data
   const days = data?.days ?? []
@@ -49,7 +51,7 @@ export function AdminHome() {
         <AdminTimeFilter label={m['admin.time.label']()} time={time} kind={ADMIN_TIME_KINDS.PERIOD} />
       }
     >
-      {overview.isError ? (
+      {overview.isError && !overview.data ? (
         <AdminLoadFailed
           message={adminReachText(overview.error)}
           onRetry={() => void overview.refetch()}

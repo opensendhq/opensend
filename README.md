@@ -6,7 +6,7 @@
 
 <p align='center'>
   <a href='https://opensend.sh'><b>Website</b></a> •
-  <a href='https://opensend.sh/dashboard'><b>Dashboard</b></a> •
+  <a href='https://app.opensend.sh'><b>Dashboard</b></a> •
   <a href='https://opensend.sh/docs'><b>Documentation</b></a> •
   <a href='https://opensend.sh/docs/api'><b>API Reference</b></a>
 </p>
@@ -34,8 +34,8 @@ OpenSend sends and receives email for your app, your agents and your marketing t
 
 ## Quick start
 
-1. Open the [dashboard](https://opensend.sh/dashboard) and sign in with your email address.
-2. Make an API key on the [API keys](https://opensend.sh/dashboard/api-keys) page. It starts with `os_` and is shown once.
+1. Open the [dashboard](https://app.opensend.sh) and sign in with your email address.
+2. Make an API key on the [API keys](https://app.opensend.sh/api-keys) page. It starts with `os_` and is shown once.
 3. Add your domain and publish the DNS records it lists, as [Domains](https://opensend.sh/docs/domains) describes. To try first without real email, use a test key in the [sandbox](https://opensend.sh/docs/sandbox).
 4. Send your first email:
 
@@ -64,7 +64,7 @@ Every method is declared once, and its REST endpoint, its MCP tool, its SDK meth
 | --- | --- | --- |
 | REST API | `https://api.opensend.sh/v1`, described by [`/v1/openapi.json`](https://api.opensend.sh/v1/openapi.json) | Live |
 | MCP server | `https://api.opensend.sh/v1/mcp` ([MCP](https://opensend.sh/docs/mcp)) | Live |
-| Dashboard | [opensend.sh/dashboard](https://opensend.sh/dashboard) | Live |
+| Dashboard | [app.opensend.sh](https://app.opensend.sh) | Live |
 | TypeScript SDK | [`@open-send/sdk`](https://www.npmjs.com/package/@open-send/sdk), for your server: it refuses to start in a web page ([SDK](https://opensend.sh/docs/sdk)) | Live, 1.2.0 on npm |
 | Python SDK | `opensend`, for Python 3.11 and newer, from the same list of methods ([SDK](https://opensend.sh/docs/sdk#python)) | Built, not on PyPI yet |
 | Ruby SDK | `opensend`, for Ruby 3.3 and newer, from the same list of methods ([SDK](https://opensend.sh/docs/sdk#ruby)) | Built, not on RubyGems yet |

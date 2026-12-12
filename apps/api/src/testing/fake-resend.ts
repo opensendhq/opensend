@@ -131,7 +131,8 @@ const routes: FakeResendRoute[] = [
   },
   {
     pattern: pathPattern(RESEND_API_PATHS.TEMPLATE),
-    answer: (account, id) => oneOf(account.templates, id),
+    answer: (account, id) =>
+      account.templates.find((template) => template.id === id || template.alias === id) ?? null,
   },
   {
     pattern: pathPattern(RESEND_API_PATHS.BROADCASTS),
@@ -176,7 +177,24 @@ const routes: FakeResendRoute[] = [
   },
   {
     pattern: pathPattern(RESEND_API_PATHS.AUTOMATIONS),
-    answer: (account, _id, query) => listed(account.automations, query),
+    answer: (account, _id, query) =>
+      listed(
+        account.automations.map(({ id, name, status, created_at, updated_at }) => ({
+          id,
+          name,
+          status,
+          created_at,
+          updated_at,
+        })),
+        query,
+      ),
+  },
+  {
+    pattern: pathPattern(RESEND_API_PATHS.AUTOMATION),
+    answer: (account, id) => {
+      const automation = oneOf(account.automations, id)
+      return automation ? { object: DASHBOARD_OBJECTS.AUTOMATION, ...automation } : null
+    },
   },
   {
     pattern: pathPattern(RESEND_API_PATHS.EVENTS),

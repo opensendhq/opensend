@@ -12,6 +12,7 @@ import { Panel } from '@repo/ui/components/overview/panel'
 import { useMemo, useState } from 'react'
 
 export function SiteMetricsRates() {
+  const designSystemMetricsDomainColumns = useMemo(() => DESIGN_SYSTEM_METRICS_DOMAIN_COLUMNS(), [])
   const [domain, setDomain] = useState(DESIGN_SYSTEM_METRICS_ALL)
   const view = useMemo(
     () => siteMetricsView(SITE_METRICS_DEFAULT_RANGE, domain, DESIGN_SYSTEM_METRICS_ALL),
@@ -27,7 +28,7 @@ export function SiteMetricsRates() {
       >
         <DataTable
           items={view.domains}
-          columns={DESIGN_SYSTEM_METRICS_DOMAIN_COLUMNS}
+          columns={designSystemMetricsDomainColumns}
           itemKey={(row) => row.id}
           rowLabel={(row) => row.name}
           rowCurrent={(row) => row.id === domain}
@@ -37,7 +38,7 @@ export function SiteMetricsRates() {
           empty={{ title: m['site.metrics.domainsEmpty']() }}
         />
       </Panel>
-      <Panel title={m['site.metrics.bounceTitle']()} hint={DESIGN_SYSTEM_METRICS_BOUNCE_LIMIT}>
+      <Panel title={m['site.metrics.bounceTitle']()} hint={DESIGN_SYSTEM_METRICS_BOUNCE_LIMIT()}>
         <ActivityArea
           data={view.bounceRate}
           label={m['site.metrics.bounceTitle']()}
@@ -46,7 +47,7 @@ export function SiteMetricsRates() {
       </Panel>
       <Panel
         title={m['site.metrics.complaintTitle']()}
-        hint={DESIGN_SYSTEM_METRICS_COMPLAINT_LIMIT}
+        hint={DESIGN_SYSTEM_METRICS_COMPLAINT_LIMIT()}
       >
         <ActivityArea
           data={view.complaintRate}

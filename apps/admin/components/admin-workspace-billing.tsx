@@ -1,5 +1,6 @@
 import { AdminFacts } from '@/components/admin-facts'
 import { AdminLoadFailed } from '@/components/admin-load-failed'
+import { ADMIN_SLOW_POLL_MS } from '@/constants/admin'
 import {
   ADMIN_ORDER_COLUMNS,
   ADMIN_SUBSCRIPTION_COLUMNS,
@@ -43,6 +44,7 @@ export function AdminWorkspaceBilling({ workspace, loading }: AdminWorkspacePart
     queryKey: [ADMIN_QUERY_SCOPE, ADMIN_QUERY_KEYS.WORKSPACE_BILLING, id],
     queryFn: () => adminDataOf(adminWorkspaceBillingRead(id)),
     enabled: Boolean(id),
+    refetchInterval: ADMIN_SLOW_POLL_MS,
   })
 
   if (loading || !workspace) return <Skeleton className="rounded-surface h-64 w-full" />
@@ -59,7 +61,7 @@ export function AdminWorkspaceBilling({ workspace, loading }: AdminWorkspacePart
         />
         <AdminFacts items={adminBillingPlanFacts(workspace, data)} />
       </div>
-      {billing.isError ? (
+      {billing.isError && !billing.data ? (
         <AdminLoadFailed
           message={adminReachText(billing.error)}
           onRetry={() => void billing.refetch()}

@@ -95,7 +95,7 @@ const rowOf = (
   createdAt: adminIso(adminNumber(record.createdAt)),
 })
 
-const ownersOf = async (
+export const adminWorkspaceOwners = async (
   db: DashboardSqlDatabase,
   ids: string[],
 ): Promise<Map<string, AdminWorkspaceOwner>> => {
@@ -167,7 +167,7 @@ export const adminWorkspaces = async (
     ),
     adminTotal(db, `${ADMIN_SQL.WORKSPACES_COUNT}${where.sql}`, where.values),
   ])
-  const owners = await ownersOf(
+  const owners = await adminWorkspaceOwners(
     db,
     records.map((record) => record.id),
   )

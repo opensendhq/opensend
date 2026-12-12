@@ -78,7 +78,7 @@ import { SAVE_INDICATOR_STATES } from '@repo/ui/constants/save-indicator'
 import { DROPDOWN_MENU_ITEM_VARIANTS } from '@repo/ui/constants/ui'
 import { toast } from '@repo/ui/lib/toast'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 
 export function DashboardBroadcastActions({
@@ -86,6 +86,7 @@ export function DashboardBroadcastActions({
   editor,
   design,
 }: DashboardBroadcastActionsProps) {
+  const rescheduleFields = useMemo(() => DASHBOARD_RESCHEDULE_FIELDS(), [])
   const api = useDashboard()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -102,15 +103,15 @@ export function DashboardBroadcastActions({
   const problem = draft
     ? (broadcastDraftProblem(draft) ??
       (!draft.from.trim()
-        ? DASHBOARD_BROADCAST_NO_SENDER
+        ? DASHBOARD_BROADCAST_NO_SENDER()
         : (studioBodyProblem(draft) ??
-          (broadcast.recipients === 0 ? DASHBOARD_BROADCAST_NO_RECIPIENTS : null))))
+          (broadcast.recipients === 0 ? DASHBOARD_BROADCAST_NO_RECIPIENTS() : null))))
     : null
   const untestable = draft
     ? !draft.subject.trim()
-      ? DASHBOARD_BROADCAST_SUBJECT_PROBLEM
+      ? DASHBOARD_BROADCAST_SUBJECT_PROBLEM()
       : !draft.from.trim()
-        ? DASHBOARD_BROADCAST_NO_SENDER
+        ? DASHBOARD_BROADCAST_NO_SENDER()
         : studioBodyProblem(draft)
     : null
   const refresh = () => {
@@ -125,7 +126,7 @@ export function DashboardBroadcastActions({
         const scheduled =
           sent.status === DASHBOARD_BROADCAST_STATUSES.SCHEDULED && Boolean(sent.scheduledAt)
         toast.success(
-          scheduled ? DASHBOARD_BROADCAST_SCHEDULED_TITLE : DASHBOARD_BROADCAST_SENT_TITLE,
+          scheduled ? DASHBOARD_BROADCAST_SCHEDULED_TITLE() : DASHBOARD_BROADCAST_SENT_TITLE(),
           {
             description:
               scheduled && sent.scheduledAt
@@ -134,29 +135,29 @@ export function DashboardBroadcastActions({
           },
         )
       },
-      onError: dashboardFailed(DASHBOARD_BROADCAST_SEND_FAILED_TITLE),
+      onError: dashboardFailed(DASHBOARD_BROADCAST_SEND_FAILED_TITLE()),
     }),
   )
   const test = useMutation(
     api.broadcasts.test.mutationOptions({
       onSuccess: (email) => {
-        toast.success(DASHBOARD_STUDIO_TEST_SENT_TITLE, {
+        toast.success(DASHBOARD_STUDIO_TEST_SENT_TITLE(), {
           description: studioTestSentDetail(email.to),
         })
       },
-      onError: dashboardFailed(DASHBOARD_STUDIO_TEST_FAILED_TITLE),
+      onError: dashboardFailed(DASHBOARD_STUDIO_TEST_FAILED_TITLE()),
     }),
   )
   const duplicate = useMutation(
     api.broadcasts.duplicate.mutationOptions({
       onSuccess: (copy) => {
         refresh()
-        toast.success(DASHBOARD_BROADCAST_DUPLICATED_TITLE, {
-          description: DASHBOARD_BROADCAST_DUPLICATED_DETAIL,
+        toast.success(DASHBOARD_BROADCAST_DUPLICATED_TITLE(), {
+          description: DASHBOARD_BROADCAST_DUPLICATED_DETAIL(),
         })
         void navigate(dashboardPath(DASHBOARD_SCREENS.BROADCAST, copy.id), { viewTransition: true })
       },
-      onError: dashboardFailed(DASHBOARD_BROADCAST_DUPLICATE_FAILED_TITLE),
+      onError: dashboardFailed(DASHBOARD_BROADCAST_DUPLICATE_FAILED_TITLE()),
     }),
   )
   const built = broadcast.design !== null
@@ -168,19 +169,19 @@ export function DashboardBroadcastActions({
         setConverting(false)
         designTurnedToast(answer.design, DASHBOARD_BROADCAST_CONVERT_COPY)
       },
-      onError: dashboardFailed(DASHBOARD_BROADCAST_CONVERT_COPY.failedTitle),
+      onError: dashboardFailed(DASHBOARD_BROADCAST_CONVERT_COPY.failedTitle()),
     }),
   )
   const remove = useMutation(
     api.broadcasts.remove.mutationOptions({
       onSuccess: () => {
         refresh()
-        toast.success(DASHBOARD_BROADCAST_DELETED_TITLE, {
-          description: DASHBOARD_BROADCAST_DELETED_DETAIL,
+        toast.success(DASHBOARD_BROADCAST_DELETED_TITLE(), {
+          description: DASHBOARD_BROADCAST_DELETED_DETAIL(),
         })
         void navigate(dashboardPath(DASHBOARD_SCREENS.BROADCASTS), { viewTransition: true })
       },
-      onError: dashboardFailed(DASHBOARD_BROADCAST_DELETE_FAILED_TITLE),
+      onError: dashboardFailed(DASHBOARD_BROADCAST_DELETE_FAILED_TITLE()),
     }),
   )
 
@@ -189,7 +190,7 @@ export function DashboardBroadcastActions({
       {design ? <DashboardDesignUndo design={design} /> : null}
       <SaveIndicator
         state={editor.state}
-        hint={failed ? DASHBOARD_STUDIO_SAVE_FAILED_HINT : DASHBOARD_STUDIO_SAVE_HINT}
+        hint={failed ? DASHBOARD_STUDIO_SAVE_FAILED_HINT() : DASHBOARD_STUDIO_SAVE_HINT()}
         onRetry={() => void editor.flush()}
       />
       {built ? null : (
@@ -201,7 +202,7 @@ export function DashboardBroadcastActions({
           onClick={() => setConverting(true)}
         >
           <SquaresFour />
-          <span className="max-md:sr-only">{DASHBOARD_DESIGN_TO_BLOCKS}</span>
+          <span className="max-md:sr-only">{DASHBOARD_DESIGN_TO_BLOCKS()}</span>
         </Button>
       )}
       <SubmitButton
@@ -213,7 +214,7 @@ export function DashboardBroadcastActions({
         onClick={() => setTesting(true)}
       >
         <Flask />
-        <span className="max-sm:sr-only">{DASHBOARD_STUDIO_TEST}</span>
+        <span className="max-sm:sr-only">{DASHBOARD_STUDIO_TEST()}</span>
       </SubmitButton>
       <SubmitButton
         type="button"
@@ -225,7 +226,7 @@ export function DashboardBroadcastActions({
         onClick={() => setScheduling(true)}
       >
         <CalendarBlank />
-        <span className="max-sm:sr-only">{DASHBOARD_BROADCAST_SCHEDULE}</span>
+        <span className="max-sm:sr-only">{DASHBOARD_BROADCAST_SCHEDULE()}</span>
       </SubmitButton>
       <SubmitButton
         type="button"
@@ -236,19 +237,19 @@ export function DashboardBroadcastActions({
         onClick={() => setSending(true)}
       >
         <PaperPlaneTilt />
-        {DASHBOARD_BROADCAST_SEND}
+        {DASHBOARD_BROADCAST_SEND()}
       </SubmitButton>
       <MoreMenu
         header
         iconOnly
-        label={DASHBOARD_STUDIO_MORE_LABEL}
+        label={DASHBOARD_STUDIO_MORE_LABEL()}
         busy={duplicate.isPending || remove.isPending}
       >
         <MenuActionItem
           icon={Copy}
-          label={DASHBOARD_STUDIO_DUPLICATE}
+          label={DASHBOARD_STUDIO_DUPLICATE()}
           onSelect={() =>
-            void after(DASHBOARD_BROADCAST_DUPLICATE_FAILED_TITLE, () =>
+            void after(DASHBOARD_BROADCAST_DUPLICATE_FAILED_TITLE(), () =>
               duplicate.mutateAsync({ id }),
             )
           }
@@ -257,7 +258,7 @@ export function DashboardBroadcastActions({
         <DropdownMenuSeparator />
         <MenuActionItem
           icon={Trash}
-          label={DASHBOARD_STUDIO_DELETE}
+          label={DASHBOARD_STUDIO_DELETE()}
           variant={DROPDOWN_MENU_ITEM_VARIANTS.DESTRUCTIVE}
           onSelect={() => setRemoving(true)}
         />
@@ -265,24 +266,24 @@ export function DashboardBroadcastActions({
       <DashboardCreateDialog
         open={testing}
         onOpenChange={setTesting}
-        title={DASHBOARD_STUDIO_TEST_TITLE}
-        description={DASHBOARD_BROADCAST_TEST_DESCRIPTION}
+        title={DASHBOARD_STUDIO_TEST_TITLE()}
+        description={DASHBOARD_BROADCAST_TEST_DESCRIPTION()}
         fields={studioTestFields(workspace.data?.viewer.email ?? '', false)}
-        submitLabel={DASHBOARD_STUDIO_TEST}
+        submitLabel={DASHBOARD_STUDIO_TEST()}
         onCreate={async (values) => {
-          await held(DASHBOARD_STUDIO_TEST_FAILED_TITLE)
+          await held(DASHBOARD_STUDIO_TEST_FAILED_TITLE())
           await test.mutateAsync({ id, to: dashboardAddresses(values.to) ?? [] })
         }}
       />
       <DashboardCreateDialog
         open={scheduling}
         onOpenChange={setScheduling}
-        title={DASHBOARD_BROADCAST_SCHEDULE_TITLE}
-        description={DASHBOARD_BROADCAST_SCHEDULE_DESCRIPTION}
-        fields={DASHBOARD_RESCHEDULE_FIELDS}
-        submitLabel={DASHBOARD_BROADCAST_SCHEDULE}
+        title={DASHBOARD_BROADCAST_SCHEDULE_TITLE()}
+        description={DASHBOARD_BROADCAST_SCHEDULE_DESCRIPTION()}
+        fields={rescheduleFields}
+        submitLabel={DASHBOARD_BROADCAST_SCHEDULE()}
         onCreate={async (values) => {
-          await held(DASHBOARD_BROADCAST_SEND_FAILED_TITLE)
+          await held(DASHBOARD_BROADCAST_SEND_FAILED_TITLE())
           await send.mutateAsync({ id, scheduledAt: dashboardMomentOf(values.scheduledAt) })
         }}
       />
@@ -292,9 +293,9 @@ export function DashboardBroadcastActions({
         title={broadcastSendTitle(broadcast.recipients)}
         description={broadcastSendDescription(broadcast.audienceName)}
         fields={DASHBOARD_BROADCAST_CONFIRM_FIELDS}
-        submitLabel={DASHBOARD_BROADCAST_SEND}
+        submitLabel={DASHBOARD_BROADCAST_SEND()}
         onCreate={async () => {
-          await held(DASHBOARD_BROADCAST_SEND_FAILED_TITLE)
+          await held(DASHBOARD_BROADCAST_SEND_FAILED_TITLE())
           await send.mutateAsync({ id })
         }}
       />
@@ -305,7 +306,7 @@ export function DashboardBroadcastActions({
         copy={DASHBOARD_BROADCAST_CONVERT_COPY}
         busy={working || convert.isPending}
         onConfirm={() =>
-          void after(DASHBOARD_BROADCAST_CONVERT_COPY.failedTitle, () =>
+          void after(DASHBOARD_BROADCAST_CONVERT_COPY.failedTitle(), () =>
             convert.mutateAsync(
               built
                 ? { id, design: null }
@@ -313,7 +314,7 @@ export function DashboardBroadcastActions({
                     id,
                     design: designFromHtml(
                       broadcast.html ?? '',
-                      DASHBOARD_BROADCAST_STARTER_HEADING,
+                      DASHBOARD_BROADCAST_STARTER_HEADING(),
                     ),
                   },
             ),
@@ -324,8 +325,8 @@ export function DashboardBroadcastActions({
         open={removing}
         onOpenChange={setRemoving}
         title={broadcastDeleteTitle(broadcast.name)}
-        description={DASHBOARD_BROADCAST_DELETE_DESCRIPTION}
-        actionLabel={DASHBOARD_BROADCAST_DELETE_ACTION}
+        description={DASHBOARD_BROADCAST_DELETE_DESCRIPTION()}
+        actionLabel={DASHBOARD_BROADCAST_DELETE_ACTION()}
         busy={remove.isPending}
         onConfirm={() => remove.mutate({ id })}
       />

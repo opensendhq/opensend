@@ -60,7 +60,9 @@ export const editorListsOf = (
         value: webhook.id,
         label: webhook.url,
         description:
-          webhook.status === DASHBOARD_WEBHOOK_STATUSES.ENABLED ? '' : DASHBOARD_EDITOR_WEBHOOK_OFF,
+          webhook.status === DASHBOARD_WEBHOOK_STATUSES.ENABLED
+            ? ''
+            : DASHBOARD_EDITOR_WEBHOOK_OFF(),
       })),
       [DASHBOARD_EDITOR_SOURCES.TOPICS]: topics.map((topic) => ({
         value: topic.id,
@@ -70,7 +72,7 @@ export const editorListsOf = (
       [DASHBOARD_EDITOR_SOURCES.EVENTS]: [
         ...system.map((name) => ({
           value: name,
-          label: DASHBOARD_SYSTEM_EVENT_LABELS[name],
+          label: DASHBOARD_SYSTEM_EVENT_LABELS[name]?.(),
           description: '',
         })),
         ...events

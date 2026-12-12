@@ -1043,12 +1043,18 @@ describe.each(STORES)('the images of custom code, on the %s store', (kind) => {
     ],
   }
 
-  test('finds the src of every img tag in it when a template or a broadcast is saved', async () => {
+  test('finds the src of every img tag and the images of its CSS when a template or a broadcast is saved', async () => {
     const world = worldWith(kind)
     const made = await world.call('POST', API_PATHS.DASHBOARD_TEMPLATES, { name: 'Coded', design })
     expect(made.status).toBe(200)
     expect(await world.sources()).toEqual(
-      [HERO, LOGO, 'https://cdn.example.com/block.png', 'https://cdn.example.com/upper.png'].sort(),
+      [
+        HERO,
+        LOGO,
+        'https://cdn.example.com/block.png',
+        'https://cdn.example.com/css.png',
+        'https://cdn.example.com/upper.png',
+      ].sort(),
     )
     expect(world.images.calls).toEqual([])
     const edited = await world.call('POST', fillPath(API_PATHS.DASHBOARD_TEMPLATE_EDIT, { id: made.body.id }), {
@@ -1092,7 +1098,7 @@ describe.each(STORES)('the images of custom code, on the %s store', (kind) => {
     })
     expect(made.body.html).toContain(code)
     await world.call('POST', fillPath(API_PATHS.DASHBOARD_TEMPLATE_PUBLISH, { id: made.body.id }))
-    expect(await copyDueImages(world.store, world.ports)).toBe(4)
+    expect(await copyDueImages(world.store, world.ports)).toBe(5)
     const copies = (await world.call('GET', `${API_PATHS.DASHBOARD_IMAGES}?status=ready`)).body.data as any[]
     const copyOf = (source: string) => copies.find((image) => image.source === source).url as string
     const sent = await world.call('POST', API_PATHS.DASHBOARD_EMAILS, {
@@ -1108,7 +1114,7 @@ describe.each(STORES)('the images of custom code, on the %s store', (kind) => {
         `<IMG SRC="${copyOf('https://cdn.example.com/upper.png')}">`,
         '<img src="https://cdn.example.com/filled.png">',
         '<img src="http://cdn.example.com/plain.png">',
-        '<div style="background-image:url(https://cdn.example.com/css.png)"></div>',
+        `<div style="background-image:url(${copyOf('https://cdn.example.com/css.png')})"></div>`,
         '<a href="https://cdn.example.com/linked.png">a link</a></p></div>',
       ].join(''),
     )

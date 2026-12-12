@@ -17,6 +17,7 @@ import {
 import { logDetailsOf } from '@/lib/dashboard-rows'
 import { ArrowUpRight } from '@phosphor-icons/react'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import { CodeFigure } from '@repo/ui/components/code-figure'
 import { PropertyList } from '@repo/ui/components/property-list'
@@ -34,8 +35,8 @@ export function DashboardLog() {
   if (log.isError) {
     return (
       <DashboardMissing
-        eyebrow="Log"
-        description="This request could not be loaded."
+        eyebrow={m['dashboard.log.log']()}
+        description={m['dashboard.log.thisRequestCouldNot']()}
         backHref={dashboardPath(DASHBOARD_SCREENS.LOGS)}
         onRetry={() => void log.refetch()}
       />
@@ -49,8 +50,8 @@ export function DashboardLog() {
 
   return (
     <ShellPage
-      eyebrow={DASHBOARD_LOG_EYEBROW}
-      description={DASHBOARD_LOG_DESCRIPTION}
+      eyebrow={DASHBOARD_LOG_EYEBROW()}
+      description={DASHBOARD_LOG_DESCRIPTION()}
       title={
         <DashboardLogTitle log={data} />
       }
@@ -59,7 +60,7 @@ export function DashboardLog() {
           <Button asChild size="sm" variant="outline">
             <Link to={target} className="no-underline">
               <ArrowUpRight />
-              {DASHBOARD_LOG_TARGETS[touched.object]?.label}
+              {DASHBOARD_LOG_TARGETS[touched.object]?.label()}
             </Link>
           </Button>
         ) : null
@@ -71,7 +72,7 @@ export function DashboardLog() {
           <PropertyList items={data ? logDetailsOf(data, keyName) : []} />
         </div>
         <div>
-          <SectionHeading title="JSON" description="The log as the API returns it." />
+          <SectionHeading title={m['dashboard.log.json']()} description={m['dashboard.log.theLogAsThe']()} />
           <CodeFigure
             code={data ? JSON.stringify(data, null, DASHBOARD_JSON_INDENT) : ''}
             plain

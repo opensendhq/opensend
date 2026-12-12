@@ -33,6 +33,7 @@ import { PanelTitle } from '@repo/ui/components/panel-title'
 import { PANEL_TITLE_SIZES } from '@repo/ui/constants/ui'
 import { toast } from '@repo/ui/lib/toast'
 import { useQueryClient } from '@tanstack/react-query'
+import { useMemo } from 'react'
 
 export function DashboardTemplateStart({
   subject,
@@ -40,6 +41,7 @@ export function DashboardTemplateStart({
   onStarter,
   onWrite,
 }: DashboardTemplateStartProps) {
+  const starterHints = useMemo(() => DASHBOARD_STARTER_HINTS(), [])
   const api = useDashboard()
   const client = useQueryClient()
 
@@ -59,8 +61,8 @@ export function DashboardTemplateStart({
         defaults: drawn.defaults,
       })
     } catch (error) {
-      toast.error(DASHBOARD_TEMPLATE_START_FAILED_TITLE, {
-        description: shownMessage(error, () => DASHBOARD_TEMPLATE_START_FAILED_DETAIL),
+      toast.error(DASHBOARD_TEMPLATE_START_FAILED_TITLE(), {
+        description: shownMessage(error, () => DASHBOARD_TEMPLATE_START_FAILED_DETAIL()),
       })
       throw error
     }
@@ -77,7 +79,7 @@ export function DashboardTemplateStart({
 
   return (
     <form
-      aria-label={DASHBOARD_TEMPLATE_START_LABEL}
+      aria-label={DASHBOARD_TEMPLATE_START_LABEL()}
       className={DASHBOARD_TEMPLATE_START_CLASS}
       onSubmit={(event) => {
         event.preventDefault()
@@ -87,15 +89,15 @@ export function DashboardTemplateStart({
       <div className={DASHBOARD_TEMPLATE_START_BODY_CLASS}>
         <PanelTitle
           size={PANEL_TITLE_SIZES.COMPACT}
-          title={DASHBOARD_TEMPLATE_START_TITLE}
-          description={DASHBOARD_TEMPLATE_START_DESCRIPTION}
+          title={DASHBOARD_TEMPLATE_START_TITLE()}
+          description={DASHBOARD_TEMPLATE_START_DESCRIPTION()}
         />
         <DashboardStarterBrowser gallery={gallery} />
       </div>
       <div className={DASHBOARD_TEMPLATE_START_FOOT_CLASS}>
         <div className={DASHBOARD_TEMPLATE_START_FOOT_ROW_CLASS}>
           <div className={DASHBOARD_STARTER_FOOT_CLASS}>
-            <KeyHints hints={DASHBOARD_STARTER_HINTS} className={DASHBOARD_STARTER_HINTS_CLASS} />
+            <KeyHints hints={starterHints} className={DASHBOARD_STARTER_HINTS_CLASS} />
             {starter && style && starter.styles.length > 1 ? (
               <DashboardStarterStyleChoice
                 starter={starter}
@@ -111,7 +113,9 @@ export function DashboardTemplateStart({
             disabled={!gallery.canCreate}
             isLoading={gallery.busy}
           >
-            {blank ? DASHBOARD_TEMPLATE_START_SUBMITS[blank] : DASHBOARD_TEMPLATE_START_SUBMIT}
+            {blank
+              ? DASHBOARD_TEMPLATE_START_SUBMITS[blank]?.()
+              : DASHBOARD_TEMPLATE_START_SUBMIT()}
           </Button>
         </div>
       </div>

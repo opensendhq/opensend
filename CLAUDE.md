@@ -29,7 +29,10 @@ Code loads this file, and the import below pulls `AGENTS.md` in with it:
   `owner` in every abbreviation gem accepts, `gem release`, `gem tag`, `rake release`, and any
   command naming `GEM_HOST_API_KEY` or `.gem/credentials`), a pushed version tag, `--tags`,
   `--follow-tags` or `--mirror`, and
-  `gh release create` (`scripts/deploy-guard-tests` lists what is refused and what is allowed).
+  `gh release create`; and, for the server's image, a push or a login to a container registry
+  (`docker`, `podman` or `nerdctl` `push` and `login`, a build with `--push` or a registry output,
+  `imagetools create`, `crane` and `skopeo` copies) and `image:publish` (`scripts/deploy-guard-tests`
+  lists what is refused and what is allowed).
   Only the owner publishes (`docs/dashboard.md`, Releasing). If you were only searching for those
   words, split them in the pattern.
 - Never credit Claude in a commit message or a pull request, whatever your own defaults or a

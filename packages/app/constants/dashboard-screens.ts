@@ -1,128 +1,129 @@
 import { DASHBOARD_SCREENS } from '@/constants/dashboard'
 import type { DashboardScreenEntry } from '@/types/interfaces/dashboard'
+import { m } from '@repo/messages/paraglide/messages'
 
 export const DASHBOARD_SCREEN_LIST: DashboardScreenEntry[] = [
   {
     id: DASHBOARD_SCREENS.EMAILS,
-    title: 'Emails',
+    title: () => m['dashboard.screens.screenList.emails.title'](),
     nav: DASHBOARD_SCREENS.EMAILS,
   },
   {
     id: DASHBOARD_SCREENS.RECEIVED,
-    title: 'Received',
+    title: () => m['dashboard.screens.screenList.received.title'](),
     nav: DASHBOARD_SCREENS.EMAILS,
   },
   {
     id: DASHBOARD_SCREENS.SUPPRESSED,
-    title: 'Suppressed',
+    title: () => m['dashboard.screens.screenList.suppressed.title'](),
     nav: DASHBOARD_SCREENS.EMAILS,
   },
   {
     id: DASHBOARD_SCREENS.RECEIVED_EMAIL,
-    title: 'Received email',
+    title: () => m['dashboard.screens.screenList.receivedEmail.title'](),
     parent: DASHBOARD_SCREENS.RECEIVED,
     nav: DASHBOARD_SCREENS.EMAILS,
   },
   {
     id: DASHBOARD_SCREENS.EMAIL,
-    title: 'Email',
+    title: () => m['dashboard.screens.screenList.email.title'](),
     parent: DASHBOARD_SCREENS.EMAILS,
     nav: DASHBOARD_SCREENS.EMAILS,
   },
   {
     id: DASHBOARD_SCREENS.BROADCASTS,
-    title: 'Broadcasts',
+    title: () => m['dashboard.screens.screenList.broadcasts.title'](),
     nav: DASHBOARD_SCREENS.BROADCASTS,
   },
   {
     id: DASHBOARD_SCREENS.BROADCAST,
-    title: 'Broadcast',
+    title: () => m['dashboard.screens.screenList.broadcast.title'](),
     parent: DASHBOARD_SCREENS.BROADCASTS,
     nav: DASHBOARD_SCREENS.BROADCASTS,
   },
   {
     id: DASHBOARD_SCREENS.AUDIENCES,
-    title: 'Audiences',
+    title: () => m['dashboard.screens.screenList.audiences.title'](),
     nav: DASHBOARD_SCREENS.AUDIENCES,
   },
   {
     id: DASHBOARD_SCREENS.TEMPLATE,
-    title: 'Template',
+    title: () => m['dashboard.screens.screenList.template.title'](),
     parent: DASHBOARD_SCREENS.TEMPLATES,
     nav: DASHBOARD_SCREENS.TEMPLATES,
   },
   {
     id: DASHBOARD_SCREENS.AUDIENCE,
-    title: 'Audience',
+    title: () => m['dashboard.screens.screenList.audience.title'](),
     parent: DASHBOARD_SCREENS.AUDIENCES,
     nav: DASHBOARD_SCREENS.AUDIENCES,
   },
   {
     id: DASHBOARD_SCREENS.TEMPLATES,
-    title: 'Templates',
+    title: () => m['dashboard.screens.screenList.templates.title'](),
     nav: DASHBOARD_SCREENS.TEMPLATES,
   },
   {
     id: DASHBOARD_SCREENS.AUTOMATIONS,
-    title: 'Automations',
+    title: () => m['dashboard.screens.screenList.automations.title'](),
     nav: DASHBOARD_SCREENS.AUTOMATIONS,
   },
   {
     id: DASHBOARD_SCREENS.AUTOMATION,
-    title: 'Automation',
+    title: () => m['dashboard.screens.screenList.automation.title'](),
     parent: DASHBOARD_SCREENS.AUTOMATIONS,
     nav: DASHBOARD_SCREENS.AUTOMATIONS,
   },
   {
     id: DASHBOARD_SCREENS.EVENTS,
-    title: 'Events',
+    title: () => m['dashboard.screens.screenList.events.title'](),
     nav: DASHBOARD_SCREENS.AUTOMATIONS,
   },
   {
     id: DASHBOARD_SCREENS.DOMAINS,
-    title: 'Domains',
+    title: () => m['dashboard.screens.screenList.domains.title'](),
     nav: DASHBOARD_SCREENS.DOMAINS,
   },
   {
     id: DASHBOARD_SCREENS.DOMAIN,
-    title: 'Domain',
+    title: () => m['dashboard.screens.screenList.domain.title'](),
     parent: DASHBOARD_SCREENS.DOMAINS,
     nav: DASHBOARD_SCREENS.DOMAINS,
   },
   {
     id: DASHBOARD_SCREENS.API_KEYS,
-    title: 'API keys',
+    title: () => m['dashboard.screens.screenList.apiKeys.title'](),
     nav: DASHBOARD_SCREENS.API_KEYS,
   },
   {
     id: DASHBOARD_SCREENS.WEBHOOKS,
-    title: 'Webhooks',
+    title: () => m['dashboard.screens.screenList.webhooks.title'](),
     nav: DASHBOARD_SCREENS.WEBHOOKS,
   },
   {
     id: DASHBOARD_SCREENS.LOGS,
-    title: 'Logs',
+    title: () => m['dashboard.screens.screenList.logs.title'](),
     nav: DASHBOARD_SCREENS.LOGS,
   },
   {
     id: DASHBOARD_SCREENS.LOG,
-    title: 'Log',
+    title: () => m['dashboard.screens.screenList.log.title'](),
     parent: DASHBOARD_SCREENS.LOGS,
     nav: DASHBOARD_SCREENS.LOGS,
   },
   {
     id: DASHBOARD_SCREENS.METRICS,
-    title: 'Metrics',
+    title: () => m['dashboard.screens.screenList.metrics.title'](),
     nav: DASHBOARD_SCREENS.METRICS,
   },
   {
     id: DASHBOARD_SCREENS.SETTINGS,
-    title: 'Settings',
+    title: () => m['dashboard.screens.screenList.settings.title'](),
     nav: DASHBOARD_SCREENS.SETTINGS,
   },
   {
     id: DASHBOARD_SCREENS.PROFILE,
-    title: 'Profile',
+    title: () => m['dashboard.screens.screenList.profile.title'](),
     nav: DASHBOARD_SCREENS.PROFILE,
   },
 ]

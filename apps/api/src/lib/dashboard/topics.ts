@@ -211,6 +211,16 @@ const namedByFlow = async (context: DashboardContext, topicId: string): Promise<
   return flows.some((flow) => flow.steps.some((step) => step.topicId === topicId))
 }
 
+const namedByHeldEmail = async (context: DashboardContext, topicId: string): Promise<boolean> => {
+  const held = await context.store.held(
+    DASHBOARD_COLLECTIONS.HELD_EMAILS,
+    context.actor.workspaceId,
+    DASHBOARD_TOPIC_FIELD,
+    [topicId],
+  )
+  return held.length > 0
+}
+
 export const removeTopic = async (context: DashboardContext, input: z.output<typeof byId>) => {
   const row = await topicOf(context, input.id)
   const using = await context.store.list(DASHBOARD_COLLECTIONS.BROADCASTS, {
@@ -222,6 +232,7 @@ export const removeTopic = async (context: DashboardContext, input: z.output<typ
   if (using.rows.some((broadcast) => broadcast.status !== DASHBOARD_BROADCAST_STATUSES.SENT)) {
     throw refused(DASHBOARD_REFUSALS.TOPIC_IN_USE)
   }
+  if (await namedByHeldEmail(context, row.id)) throw refused(DASHBOARD_REFUSALS.TOPIC_IN_USE)
   if (await namedByFlow(context, row.id)) throw refused(DASHBOARD_REFUSALS.TOPIC_IN_USE)
   if (await context.store.remove(DASHBOARD_COLLECTIONS.TOPICS, row.workspaceId, row.id)) {
     await topicTold(tellerOf(context), row, null)
@@ -297,7 +308,7 @@ export const topicsRemove = defineDashboardMethod({
   call: DASHBOARD_CALLS.REMOVE,
   title: 'Delete topic',
   description:
-    'Deletes a topic. It is refused while a broadcast that has not been sent uses it, or a step of an automation does, in the copy you edit or the published one, so nobody who opted out gets that mail.',
+    'Deletes a topic. It is refused while something still sends on it: a broadcast that has not been sent, an email that waits for its time, or a step of an automation, in the copy you edit or the published one.',
   ask: 'Delete the topic top_01.',
   effect: DASHBOARD_EFFECTS.DESTROY,
   scope: DASHBOARD_SCOPES.AUDIENCES_WRITE,

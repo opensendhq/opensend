@@ -25,14 +25,14 @@ const refuse = (message: string): never => {
 
 const request = adminRoleRequest(process.argv.slice(2)) ?? refuse(ADMIN_ROLE_MESSAGES.USAGE)
 
-if (request.prod && process.env[WORKER_SECRETS_ENVIRONMENT_VARIABLE] !== WORKER_SECRETS_ENVIRONMENT) {
+if (process.env[WORKER_SECRETS_ENVIRONMENT_VARIABLE] !== WORKER_SECRETS_ENVIRONMENT) {
   refuse(ADMIN_ROLE_MESSAGES.NOT_PROD)
 }
 
 const workerFolder = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const wrangler = resolve(workerFolder, WORKER_SECRETS_WRANGLER)
 const target =
-  adminRoleTargetOf(readFileSync(resolve(workerFolder, ADMIN_ROLE_CONFIG), 'utf8'), request.prod) ??
+  adminRoleTargetOf(readFileSync(resolve(workerFolder, ADMIN_ROLE_CONFIG), 'utf8')) ??
   refuse(ADMIN_ROLE_MESSAGES.NO_DATABASE)
 const onNode = {
   ...process.env,

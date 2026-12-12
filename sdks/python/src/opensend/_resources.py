@@ -96,11 +96,17 @@ if TYPE_CHECKING:
         ContactsRemoveOutput,
         ContactsUpdateInput,
         ContactsUpdateOutput,
+        DomainsConnectOutput,
+        DomainsConnectionsOutput,
         DomainsCreateInput,
         DomainsCreateOutput,
+        DomainsDisconnectOutput,
+        DomainsDnsOutput,
         DomainsGetOutput,
         DomainsListInput,
         DomainsListOutput,
+        DomainsPublishInput,
+        DomainsPublishOutput,
         DomainsRemoveOutput,
         DomainsUpdateInput,
         DomainsUpdateOutput,
@@ -249,11 +255,13 @@ class Emails(Resource):
         domain of the workspace. It takes cc, bcc, a reply address, headers, tags,
         attachments, a published template with its variables and a time to send at.
         With a topic it only goes to the addresses that get that topic, and it is
-        kept as `failed` and not sent when nobody it is for does. With an idempotency
-        key (the field, or the Idempotency-Key header) a repeat within a day answers
-        with the first email. Sent with a test key, or to test addresses only, the
-        email belongs to the sandbox: its `mode` is `test`, it reaches nobody and
-        what happens to it is simulated.
+        kept as `failed` and not sent when nobody it is for does. With a topic and a
+        time to send at, the topic is checked again when that time comes, and the
+        email goes out up to a minute after it. With an idempotency key (the field,
+        or the Idempotency-Key header) a repeat within a day answers with the first
+        email. Sent with a test key, or to test addresses only, the email belongs to
+        the sandbox: its `mode` is `test`, it reaches nobody and what happens to it
+        is simulated.
 
         Calls `POST /v1/emails`.
 
@@ -1427,6 +1435,66 @@ class Domains(Resource):
         """
         return self._call("domains.verify", "POST", "/v1/domains/:id/verify", id, None)
 
+    def connections(self) -> DomainsConnectionsOutput:
+        """List DNS connections.
+
+        The DNS providers the workspace has connected through the sending platform,
+        each with the domains whose records it writes. A connection lets
+        `domains.publish` put the records of a domain into its zone, so nobody copies
+        them by hand.
+
+        Calls `GET /v1/domains/connections`.
+
+        See https://opensend.sh/docs/sdk/domains/connections
+        """
+        return self._call(
+            "domains.connections",
+            "GET",
+            "/v1/domains/connections",
+            None,
+            None,
+        )
+
+    def connect(self) -> DomainsConnectOutput:
+        """Connect a DNS provider.
+
+        Starts a connection to a DNS provider and answers the page where a person
+        signs in to it and allows the sending platform to write records. Not
+        available yet: the sending platform cannot finish a connection started here,
+        so it answers `dns_connect_unavailable` and the records are added by hand.
+        `connectable` in `domains.connections` says when that changes.
+
+        Calls `POST /v1/domains/connections`.
+
+        See https://opensend.sh/docs/sdk/domains/connect
+        """
+        return self._call(
+            "domains.connect",
+            "POST",
+            "/v1/domains/connections",
+            None,
+            None,
+        )
+
+    def disconnect(self, id: str, /) -> DomainsDisconnectOutput:
+        """Remove a DNS connection.
+
+        Removes a DNS connection. The records it wrote are taken out of the zones and
+        the records they replaced are put back, so a domain that relied on them stops
+        verifying until its records are published again.
+
+        Calls `DELETE /v1/domains/connections/{id}`.
+
+        See https://opensend.sh/docs/sdk/domains/disconnect
+        """
+        return self._call(
+            "domains.disconnect",
+            "DELETE",
+            "/v1/domains/connections/:id",
+            id,
+            None,
+        )
+
     def get(self, id: str, /) -> DomainsGetOutput:
         """Retrieve domain.
 
@@ -1475,6 +1543,44 @@ class Domains(Resource):
         See https://opensend.sh/docs/sdk/domains/remove
         """
         return self._call("domains.remove", "DELETE", "/v1/domains/:id", id, None)
+
+    def dns(self, id: str, /) -> DomainsDnsOutput:
+        """Retrieve the DNS of a domain.
+
+        Whether a DNS connection can write the zone of a domain, which one, and what
+        the last publish left. When `zone` is `resolved`, `domains.publish` can put
+        its records in place.
+
+        Calls `GET /v1/domains/{id}/dns`.
+
+        See https://opensend.sh/docs/sdk/domains/dns
+        """
+        return self._call("domains.dns", "GET", "/v1/domains/:id/dns", id, None)
+
+    def publish(
+        self,
+        id: str,
+        input: DomainsPublishInput | None = None,
+        /,
+    ) -> DomainsPublishOutput:
+        """Publish the records of a domain.
+
+        Writes the DNS records of a domain into its zone through a DNS connection,
+        then checks the domain again. A record that stands where one of ours goes is
+        never replaced unless `replace` is `true`: without it the answer lists it and
+        nothing is written.
+
+        Calls `POST /v1/domains/{id}/publish`.
+
+        See https://opensend.sh/docs/sdk/domains/publish
+        """
+        return self._call(
+            "domains.publish",
+            "POST",
+            "/v1/domains/:id/publish",
+            id,
+            input,
+        )
 
 
 class ApiKeys(Resource):
@@ -1643,10 +1749,13 @@ class Imports(Resource):
         """Start import.
 
         Brings a Resend account over: its domains, suppression list, segments as
-        audiences, contacts, templates, draft broadcasts and webhooks, and the names
-        of its API keys. It runs in the background and can be run again: what is
-        already here is left alone. Nothing arrives in a state that sends, and the
-        key is kept sealed only while the import runs.
+        audiences, contacts with their properties and topics, templates, draft
+        broadcasts, webhooks, event definitions and automations, and the names of its
+        API keys. It runs in the background and can be run again: what is already
+        here is left alone. Nothing arrives in a state that sends: an automation
+        comes as a draft to check and publish, and one that cannot work the same way
+        here is named and left out. The key is kept sealed only while the import
+        runs.
 
         Calls `POST /v1/imports`.
 
@@ -2064,9 +2173,9 @@ class Topics(Resource):
     def remove(self, id: str, /) -> TopicsRemoveOutput:
         """Delete topic.
 
-        Deletes a topic. It is refused while a broadcast that has not been sent uses
-        it, or a step of an automation does, in the copy you edit or the published
-        one, so nobody who opted out gets that mail.
+        Deletes a topic. It is refused while something still sends on it: a broadcast
+        that has not been sent, an email that waits for its time, or a step of an
+        automation, in the copy you edit or the published one.
 
         Calls `DELETE /v1/topics/{id}`.
 

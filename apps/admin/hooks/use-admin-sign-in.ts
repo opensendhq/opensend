@@ -100,9 +100,9 @@ export function useAdminSignIn(): AdminSignInState {
     setPrefilled(false)
   }
 
-  const unreachable = session.isError
+  const unreachable = session.isError && !session.data
     ? adminReachText(session.error)
-    : options.isError
+    : options.isError && !options.data
       ? adminReachText(options.error)
       : ''
 

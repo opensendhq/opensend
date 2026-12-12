@@ -27,16 +27,18 @@ import { logDetailsOf } from '@/lib/dashboard-rows'
 import type { DocsSceneLogsProps } from '@/types/types/docs'
 import { DataTable } from '@repo/ui/components/data-table'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import { useMemo } from 'react'
 
 export function DocsSceneLogs({ scene, mark, step }: DocsSceneLogsProps) {
+  const docsSceneLogColumns = useMemo(() => DOCS_SCENE_LOG_COLUMNS(), [])
   if (scene === DOCS_SCENES.LOGS) {
     return (
       <DocsSceneWindow scene={scene}>
         <DocsScenePage
           screen={DASHBOARD_SCREENS.LOGS}
-          description={DASHBOARD_LOGS_DESCRIPTION}
-          searchLabel={DASHBOARD_LOGS_SEARCH_LABEL}
-          searchPlaceholder={DASHBOARD_LOGS_SEARCH_PLACEHOLDER}
+          description={DASHBOARD_LOGS_DESCRIPTION()}
+          searchLabel={DASHBOARD_LOGS_SEARCH_LABEL()}
+          searchPlaceholder={DASHBOARD_LOGS_SEARCH_PLACEHOLDER()}
         >
           <DocsWalkthroughMark
             id={DOCS_SCENE_MARKS.LOGS_LIST}
@@ -46,7 +48,7 @@ export function DocsSceneLogs({ scene, mark, step }: DocsSceneLogsProps) {
           >
             <DataTable
               items={DOCS_SCENE_LOG_ROWS()}
-              columns={DOCS_SCENE_LOG_COLUMNS}
+              columns={docsSceneLogColumns}
               itemKey={(row) => row.id}
               empty={dashboardEmpty(DASHBOARD_SCREENS.LOGS, false)}
             />
@@ -61,8 +63,8 @@ export function DocsSceneLogs({ scene, mark, step }: DocsSceneLogsProps) {
   return (
     <DocsSceneWindow scene={scene}>
       <ShellPage
-        eyebrow={DASHBOARD_LOG_EYEBROW}
-        description={DASHBOARD_LOG_DESCRIPTION}
+        eyebrow={DASHBOARD_LOG_EYEBROW()}
+        description={DASHBOARD_LOG_DESCRIPTION()}
         className={DOCS_SCENE_PAGE_CLASS}
         title={<DashboardLogTitle log={log} />}
       >

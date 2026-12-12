@@ -1,4 +1,10 @@
 import {
+  DASHBOARD_AUTOMATION_CONDITIONS_MAX,
+  DASHBOARD_CONDITION_MATCHES,
+  DASHBOARD_CONDITION_OPERATORS,
+  DASHBOARD_DURATION_UNITS,
+} from '#api/constants/dashboard-automations'
+import {
   DASHBOARD_EMAIL_KEY,
   DASHBOARD_FIRST_NAME_KEY,
   DASHBOARD_LAST_NAME_KEY,
@@ -13,7 +19,19 @@ import {
   DASHBOARD_WEBHOOK_EVENTS,
 } from '#api/constants/dashboard-sets'
 import { RESEND_API_PATHS } from '#api/constants/vendor-paths'
-import type { DashboardImportCursor } from '#api/types/interfaces/dashboard-imports'
+import type {
+  DashboardImportCursor,
+  ResendConnectionTypes,
+  ResendFieldScopes,
+  ResendRuleTypes,
+  ResendStepTypes,
+} from '#api/types/interfaces/dashboard-imports'
+import type {
+  DashboardConditionMatch,
+  DashboardConditionOperator,
+  DashboardDurationUnit,
+} from '#api/types/types/dashboard-automations'
+import type { ResendConnectionType, ResendStepType } from '#api/types/types/dashboard-imports'
 import type {
   DashboardImportResource,
   DashboardImportStatus,
@@ -33,6 +51,8 @@ export const DASHBOARD_IMPORT_ORDER: readonly DashboardImportResource[] = [
   DASHBOARD_IMPORT_RESOURCES.TEMPLATES,
   DASHBOARD_IMPORT_RESOURCES.BROADCASTS,
   DASHBOARD_IMPORT_RESOURCES.WEBHOOKS,
+  DASHBOARD_IMPORT_RESOURCES.EVENTS,
+  DASHBOARD_IMPORT_RESOURCES.AUTOMATIONS,
   DASHBOARD_IMPORT_RESOURCES.API_KEYS,
 ]
 
@@ -44,12 +64,238 @@ export const DASHBOARD_IMPORT_NO_TOPIC: string =
 export const dashboardImportValueNote = (reason: string): string =>
   `Their property values were left out: ${reason}`
 
-export const DASHBOARD_IMPORT_LATER: Partial<Record<DashboardImportResource, string>> = {
-  [DASHBOARD_IMPORT_RESOURCES.AUTOMATIONS]:
-    'Automations are not brought over yet. Build them again here: nothing of theirs runs twice.',
-  [DASHBOARD_IMPORT_RESOURCES.EVENTS]:
-    'Events are not brought over yet. Define them again here when you build the automations.',
+export const RESEND_STEP_TYPES: ResendStepTypes = {
+  TRIGGER: 'trigger',
+  CONDITION: 'condition',
+  DELAY: 'delay',
+  WAIT_FOR_EVENT: 'wait_for_event',
+  SEND_EMAIL: 'send_email',
+  ADD_TO_SEGMENT: 'add_to_segment',
+  CONTACT_UPDATE: 'contact_update',
+  CONTACT_DELETE: 'contact_delete',
 }
+
+export const RESEND_CONNECTION_TYPES: ResendConnectionTypes = {
+  DEFAULT: 'default',
+  CONDITION_MET: 'condition_met',
+  CONDITION_NOT_MET: 'condition_not_met',
+  EVENT_RECEIVED: 'event_received',
+  TIMEOUT: 'timeout',
+}
+
+export const RESEND_RULE_TYPES: ResendRuleTypes = {
+  RULE: 'rule',
+  AND: 'and',
+  OR: 'or',
+}
+
+export const RESEND_FIELD_SCOPES: ResendFieldScopes = {
+  EVENT: 'event',
+  CONTACT: 'contact',
+  WAIT_EVENTS: 'wait_events',
+}
+
+export const RESEND_STEP_EXITS: Record<ResendStepType, readonly ResendConnectionType[]> = {
+  [RESEND_STEP_TYPES.TRIGGER]: [RESEND_CONNECTION_TYPES.DEFAULT],
+  [RESEND_STEP_TYPES.CONDITION]: [
+    RESEND_CONNECTION_TYPES.CONDITION_MET,
+    RESEND_CONNECTION_TYPES.CONDITION_NOT_MET,
+  ],
+  [RESEND_STEP_TYPES.DELAY]: [RESEND_CONNECTION_TYPES.DEFAULT],
+  [RESEND_STEP_TYPES.WAIT_FOR_EVENT]: [
+    RESEND_CONNECTION_TYPES.EVENT_RECEIVED,
+    RESEND_CONNECTION_TYPES.TIMEOUT,
+  ],
+  [RESEND_STEP_TYPES.SEND_EMAIL]: [RESEND_CONNECTION_TYPES.DEFAULT],
+  [RESEND_STEP_TYPES.ADD_TO_SEGMENT]: [RESEND_CONNECTION_TYPES.DEFAULT],
+  [RESEND_STEP_TYPES.CONTACT_UPDATE]: [RESEND_CONNECTION_TYPES.DEFAULT],
+  [RESEND_STEP_TYPES.CONTACT_DELETE]: [],
+}
+
+export const RESEND_CONDITION_OPERATORS: Record<string, DashboardConditionOperator> = {
+  eq: DASHBOARD_CONDITION_OPERATORS.EQUALS,
+  neq: DASHBOARD_CONDITION_OPERATORS.NOT_EQUALS,
+  gt: DASHBOARD_CONDITION_OPERATORS.GREATER_THAN,
+  gte: DASHBOARD_CONDITION_OPERATORS.GREATER_OR_EQUAL,
+  lt: DASHBOARD_CONDITION_OPERATORS.LESS_THAN,
+  lte: DASHBOARD_CONDITION_OPERATORS.LESS_OR_EQUAL,
+  contains: DASHBOARD_CONDITION_OPERATORS.CONTAINS,
+  starts_with: DASHBOARD_CONDITION_OPERATORS.STARTS_WITH,
+  ends_with: DASHBOARD_CONDITION_OPERATORS.ENDS_WITH,
+  exists: DASHBOARD_CONDITION_OPERATORS.EXISTS,
+  is_empty: DASHBOARD_CONDITION_OPERATORS.IS_EMPTY,
+}
+
+export const RESEND_RULE_MATCHES: Record<string, DashboardConditionMatch> = {
+  [RESEND_RULE_TYPES.AND]: DASHBOARD_CONDITION_MATCHES.ALL,
+  [RESEND_RULE_TYPES.OR]: DASHBOARD_CONDITION_MATCHES.ANY,
+}
+
+export const RESEND_PROPERTIES_FIELD: string = 'properties'
+
+export const RESEND_UNSUBSCRIBED_FIELD: string = 'unsubscribed'
+
+export const RESEND_UNSUBSCRIBED_PATH: string = 'contact.unsubscribed'
+
+export const RESEND_VAR_KEY: string = 'var'
+
+export const RESEND_SYSTEM_EVENT_PREFIX: string = 'resend:'
+
+export const RESEND_DURATION: RegExp =
+  /^\d+(?:\.\d+)?\s*[a-z]+(?:(?:\s*,\s*|\s+and\s+|\s+)\d+(?:\.\d+)?\s*[a-z]+)*$/
+
+export const RESEND_DURATION_PART: RegExp = /(\d+(?:\.\d+)?)\s*([a-z]+)/g
+
+export const RESEND_KEY_UNSAFE: RegExp = /[^A-Za-z0-9_]/g
+
+export const RESEND_KEY_LETTER_FIRST: RegExp = /^[A-Za-z]/
+
+export const DASHBOARD_IMPORT_KEY_FILL: string = '_'
+
+export const DASHBOARD_IMPORT_STEP_PREFIX: string = 'step_'
+
+export const DASHBOARD_IMPORT_STEP_ID_MAX: number = 64
+
+export const DASHBOARD_IMPORT_STATUS_FIELD: string = 'status'
+
+export const DASHBOARD_IMPORT_UNITS: readonly DashboardDurationUnit[] = [
+  DASHBOARD_DURATION_UNITS.WEEKS,
+  DASHBOARD_DURATION_UNITS.DAYS,
+  DASHBOARD_DURATION_UNITS.HOURS,
+  DASHBOARD_DURATION_UNITS.MINUTES,
+]
+
+export const DASHBOARD_IMPORT_CONTACT_FIELDS: readonly string[] = [
+  DASHBOARD_EMAIL_KEY,
+  DASHBOARD_FIRST_NAME_KEY,
+  DASHBOARD_LAST_NAME_KEY,
+  DASHBOARD_IMPORT_STATUS_FIELD,
+]
+
+export const DASHBOARD_IMPORT_FIXED_SLOTS: readonly string[] = [
+  DASHBOARD_EMAIL_KEY,
+  DASHBOARD_FIRST_NAME_KEY,
+  DASHBOARD_LAST_NAME_KEY,
+  DASHBOARD_UNSUBSCRIBE_KEY,
+]
+
+export const DASHBOARD_IMPORT_DRAFTS_NAME: string = 'Drafts'
+
+export const DASHBOARD_IMPORT_DRAFTS: string =
+  'Every automation arrives as a draft, whatever its status at Resend. Check each one and publish it yourself: nothing runs before.'
+
+export const DASHBOARD_IMPORT_SENT_EVENTS_NAME: string = 'Sent events'
+
+export const DASHBOARD_IMPORT_SENT_EVENTS: string =
+  'Resend cannot list the events that were sent, so their history stays there. Only the definitions come over.'
+
+export const dashboardImportSchemaNote = (fields: string[]): string =>
+  `The types of ${fields.join(', ')} were left out, since a name or a type here cannot be the same.`
+
+export const dashboardImportLeftOut = (problem: string): string =>
+  `Left out: ${problem}. Build it again here by hand.`
+
+export const dashboardImportStepProblem = (step: string, problem: string): string =>
+  `step ${step} ${problem}`
+
+export const dashboardImportStepNote = (step: string, note: string): string => `Step ${step}: ${note}`
+
+export const DASHBOARD_IMPORT_FLOW_NO_TRIGGER: string = 'it has no trigger'
+
+export const DASHBOARD_IMPORT_FLOW_TRIGGERS: string = 'it has more than one trigger'
+
+export const DASHBOARD_IMPORT_FLOW_NO_KEY: string = 'one of its steps has no key'
+
+export const dashboardImportFlowSameKey = (key: string): string =>
+  `two of its steps have the key ${key}`
+
+export const DASHBOARD_IMPORT_FLOW_NO_TYPE: string = 'has no type'
+
+export const dashboardImportFlowKind = (type: string): string =>
+  `is a ${type} step, which this product does not have`
+
+export const DASHBOARD_IMPORT_FLOW_NOWHERE: string = 'leads to no step, so nothing after it would run'
+
+export const DASHBOARD_IMPORT_FLOW_TWO_WAYS: string =
+  'goes two ways at once, while a run here follows one path'
+
+export const dashboardImportFlowExit = (type: string): string =>
+  `has a ${type} connection, which that kind of step does not have`
+
+export const dashboardImportFlowTarget = (to: string): string =>
+  `leads to ${to}, a step the automation does not have`
+
+export const DASHBOARD_IMPORT_FLOW_AFTER_DELETE: string =
+  'deletes the contact and goes on, while a run here ends where it deletes the contact'
+
+export const DASHBOARD_IMPORT_FLOW_CIRCLE: string =
+  'leads back to an earlier step, which a flow here does only through a loop step'
+
+export const DASHBOARD_IMPORT_FLOW_NO_EVENT: string = 'names no event'
+
+export const dashboardImportFlowEventName = (name: string): string =>
+  `names the event "${name}", which is not a name an event can have here`
+
+export const dashboardImportFlowBuiltIn = (name: string): string =>
+  `names the event ${name}, which is a built-in event here that a program cannot send`
+
+export const dashboardImportFlowResendEvent = (name: string): string =>
+  `names the event ${name}, which is one of Resend's own and is never sent here`
+
+export const DASHBOARD_IMPORT_FLOW_NO_DURATION: string = 'names no time to wait'
+
+export const dashboardImportFlowDuration = (text: string): string =>
+  `waits "${text}", which cannot be read as whole minutes, hours, days or weeks up to a year`
+
+export const dashboardImportFlowRuleType = (type: string): string =>
+  `has a rule of the type "${type}", which a condition here does not have`
+
+export const DASHBOARD_IMPORT_FLOW_EMPTY_GROUP: string = 'has a group of rules with no rule in it'
+
+export const DASHBOARD_IMPORT_FLOW_MANY_RULES: string = `has more than ${DASHBOARD_AUTOMATION_CONDITIONS_MAX} rules in one group`
+
+export const DASHBOARD_IMPORT_FLOW_DEEP: string = 'nests its rules deeper than a condition here can'
+
+export const dashboardImportFlowOperator = (operator: string): string =>
+  `compares with "${operator}", which a condition here does not have`
+
+export const dashboardImportFlowField = (field: string): string =>
+  `tests ${field}, which a condition here cannot read the same way`
+
+export const dashboardImportFlowValue = (field: string): string =>
+  `compares ${field} with a value a condition here cannot hold`
+
+export const dashboardImportFlowVariable = (path: string): string =>
+  `uses ${path}, which no slot here holds the same way`
+
+export const DASHBOARD_IMPORT_FLOW_NO_TEMPLATE: string = 'sends no template'
+
+export const dashboardImportFlowFill = (name: string): string =>
+  `fills ${name} with a value an email here cannot take`
+
+export const dashboardImportFlowSets = (field: string): string =>
+  `sets ${field} to a value a contact here cannot take`
+
+export const dashboardImportFlowProperty = (key: string): string =>
+  `sets the property ${key}, a name a property cannot have here`
+
+export const dashboardImportFlowTemplateMissing = (ref: string): string =>
+  `its template ${ref} was not brought over, so the step names it as Resend did. Bring the templates over, or choose one, before you publish.`
+
+export const dashboardImportFlowTemplateDraft = (name: string): string =>
+  `its template ${name} is a draft here. Publish the template before the automation.`
+
+export const DASHBOARD_IMPORT_FLOW_NO_TOPIC: string =
+  'its topic was not brought over, so it would send to everyone. Choose a topic before you publish.'
+
+export const DASHBOARD_IMPORT_FLOW_NO_SEGMENT: string =
+  'its segment was not brought over, so it has no audience. Choose one before you publish.'
+
+export const DASHBOARD_IMPORT_FLOW_GONE: string =
+  'Resend no longer had it when the import came to read it, so it was left out.'
+
+export const dashboardImportSubjectFallbackNote = (name: string): string =>
+  `the fallback of ${name} in its subject was dropped.`
 
 export const DASHBOARD_IMPORT_SOURCES: Record<DashboardImportResource, string> = {
   [DASHBOARD_IMPORT_RESOURCES.DOMAINS]: RESEND_API_PATHS.DOMAINS,
@@ -134,10 +380,17 @@ export const DASHBOARD_IMPORT_HOW: Partial<Record<DashboardImportResource, strin
     'Each endpoint keeps the signing secret it has, so the code that checks it does not change.',
   [DASHBOARD_IMPORT_RESOURCES.API_KEYS]:
     'Only their names. A key cannot be read from Resend, so enroll the ones your programs hold.',
+  [DASHBOARD_IMPORT_RESOURCES.EVENTS]:
+    'Each event comes over with the types of its data, so automations and the event picker know it. The events that were sent stay at Resend, which cannot list them.',
+  [DASHBOARD_IMPORT_RESOURCES.AUTOMATIONS]:
+    'They arrive as drafts with the same steps, whatever their status at Resend, so nothing runs until you publish each one. One with a step that cannot work the same way here is left out and named.',
 }
 
 export const DASHBOARD_IMPORT_NO_PROVIDER_YET: string =
   'No sending provider is connected here, so the suppression list cannot be copied yet. Run the import again once one is.'
+
+export const DASHBOARD_IMPORT_PUBLISH_NOTE: string =
+  'A DNS connection can write its zone, so its records can be published for you instead of copied by hand.'
 
 export const DASHBOARD_IMPORT_ALIAS_SUFFIX: string = '-resend'
 
@@ -262,6 +515,3 @@ export const dashboardImportVariableNote = (name: string): string =>
 
 export const dashboardImportFallbackNote = (name: string): string =>
   `The fallback of ${name} was dropped: a broadcast has no fallbacks here.`
-
-export const dashboardImportLaterMessage = (resource: string): string =>
-  `resources: ${resource} cannot be brought over yet.`

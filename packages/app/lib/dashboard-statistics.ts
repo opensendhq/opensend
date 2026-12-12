@@ -66,13 +66,13 @@ export const dashboardStatisticsViewOf = (
   return {
     tiles: DASHBOARD_STATISTICS_TILES.map((tile) => ({
       id: tile.id,
-      label: tile.label,
+      label: tile.label(),
       value: (totals?.[tile.id] ?? 0).toLocaleString(),
       detail: totals ? tile.detail(totals) : '',
     })),
     series: DASHBOARD_STATISTICS_SERIES.map((entry, slot) => ({
       id: entry.id,
-      label: entry.label,
+      label: entry.label(),
       total: totals?.[entry.id] ?? 0,
       slot,
       color: entry.color,
@@ -88,7 +88,7 @@ export const dashboardStatisticsViewOf = (
     })),
     kinds: (statistics?.kinds ?? []).map((row) => ({
       id: row.kind,
-      label: DASHBOARD_STATISTICS_KIND_LABELS[row.kind],
+      label: DASHBOARD_STATISTICS_KIND_LABELS[row.kind]?.(),
       value: row.sent,
     })),
     senders: (statistics?.senders ?? []).map((row) => ({
@@ -98,7 +98,7 @@ export const dashboardStatisticsViewOf = (
     })),
     suppressed: (statistics?.suppressed ?? []).map((row) => ({
       id: row.reason,
-      label: DASHBOARD_SUPPRESSION_LOOKS[row.reason].label,
+      label: DASHBOARD_SUPPRESSION_LOOKS()[row.reason].label,
       value: row.addresses,
     })),
   }

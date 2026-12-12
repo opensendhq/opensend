@@ -41,21 +41,23 @@ import {
 } from '@/lib/admin-format'
 import type {
   AdminActivityItem,
-  AdminOrderItem,
-  AdminSubscriptionItem,
-  AdminUsageItem,
   AdminChangeItem,
   AdminDomainEventItem,
   AdminDomainItem,
   AdminDomainListItem,
+  AdminEmailAttachmentItem,
+  AdminEmailEventItem,
   AdminEmailItem,
   AdminMailboxItem,
-  AdminReceivedItem,
-  AdminRecordItem,
   AdminMemberItem,
   AdminMembershipItem,
+  AdminOrderItem,
+  AdminReceivedItem,
+  AdminRecordItem,
   AdminSenderItem,
   AdminSessionItem,
+  AdminSubscriptionItem,
+  AdminUsageItem,
   AdminUserItem,
   AdminVisitAccountItem,
   AdminVisitItem,
@@ -75,6 +77,8 @@ import type {
   AdminDomainEvent,
   AdminDomainRecord,
   AdminDomainRow,
+  AdminEmailAttachment,
+  AdminEmailEvent,
   AdminEmailRow,
   AdminMailboxRow,
   AdminReceivedRow,
@@ -257,6 +261,8 @@ export const adminEmailItem = (row: AdminEmailRow): AdminEmailItem => {
   const look = adminLook(ADMIN_EMAIL_STATUS_LOOKS, row.status)
   return {
     id: row.id,
+    workspaceId: row.workspaceId,
+    workspace: row.workspaceName || row.workspaceId,
     sent: adminMoment(row.createdAt),
     to: recipientsOf(row),
     subject: row.subject || m['admin.emails.noSubject'](),
@@ -413,3 +419,24 @@ export const adminUsageItem = (row: AdminBillingUsage): AdminUsageItem => {
     stateBadge: look.badge,
   }
 }
+
+export const adminEmailEventItem = (event: AdminEmailEvent, index: number): AdminEmailEventItem => {
+  const look = adminLook(ADMIN_EMAIL_STATUS_LOOKS, event.status)
+  return {
+    id: String(index),
+    status: look.label(),
+    statusBadge: look.badge,
+    detail: event.detail || m['admin.list.none'](),
+    when: adminMoment(event.at),
+  }
+}
+
+export const adminEmailAttachmentItem = (
+  file: AdminEmailAttachment,
+  index: number,
+): AdminEmailAttachmentItem => ({
+  id: String(index),
+  name: file.filename || m['admin.list.unknown'](),
+  type: file.contentType ?? m['admin.list.unknown'](),
+  size: file.size === null ? m['admin.list.unknown']() : formatBytes(file.size),
+})

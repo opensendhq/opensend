@@ -207,6 +207,45 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "signedIn": false
         },
         {
+          "name": "domains.connections",
+          "call": "connections",
+          "title": "List DNS connections",
+          "verb": "GET",
+          "path": "/v1/domains/connections",
+          "scope": "domains:read",
+          "effect": "read",
+          "tool": "domains_connections",
+          "command": "opensend domains connections",
+          "sdk": true,
+          "signedIn": false
+        },
+        {
+          "name": "domains.connect",
+          "call": "connect",
+          "title": "Connect a DNS provider",
+          "verb": "POST",
+          "path": "/v1/domains/connections",
+          "scope": "domains:write",
+          "effect": "write",
+          "tool": "domains_connect",
+          "command": "opensend domains connect",
+          "sdk": true,
+          "signedIn": false
+        },
+        {
+          "name": "domains.disconnect",
+          "call": "disconnect",
+          "title": "Remove a DNS connection",
+          "verb": "DELETE",
+          "path": "/v1/domains/connections/{id}",
+          "scope": "domains:write",
+          "effect": "destroy",
+          "tool": "domains_disconnect",
+          "command": "opensend domains disconnect",
+          "sdk": true,
+          "signedIn": false
+        },
+        {
           "name": "domains.get",
           "call": "get",
           "title": "Retrieve domain",
@@ -255,6 +294,32 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "effect": "destroy",
           "tool": "domains_remove",
           "command": "opensend domains remove",
+          "sdk": true,
+          "signedIn": false
+        },
+        {
+          "name": "domains.dns",
+          "call": "dns",
+          "title": "Retrieve the DNS of a domain",
+          "verb": "GET",
+          "path": "/v1/domains/{id}/dns",
+          "scope": "domains:read",
+          "effect": "read",
+          "tool": "domains_dns",
+          "command": "opensend domains dns",
+          "sdk": true,
+          "signedIn": false
+        },
+        {
+          "name": "domains.publish",
+          "call": "publish",
+          "title": "Publish the records of a domain",
+          "verb": "POST",
+          "path": "/v1/domains/{id}/publish",
+          "scope": "domains:write",
+          "effect": "write",
+          "tool": "domains_publish",
+          "command": "opensend domains publish",
           "sdk": true,
           "signedIn": false
         }
@@ -1805,6 +1870,32 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "command": "opensend members remove",
           "sdk": true,
           "signedIn": false
+        },
+        {
+          "name": "members.inspect",
+          "call": "inspect",
+          "title": "Retrieve your notices",
+          "verb": "GET",
+          "path": "/v1/members/me/notices",
+          "scope": "account:read",
+          "effect": "read",
+          "tool": null,
+          "command": null,
+          "sdk": false,
+          "signedIn": true
+        },
+        {
+          "name": "members.edit",
+          "call": "edit",
+          "title": "Update your notices",
+          "verb": "PATCH",
+          "path": "/v1/members/me/notices",
+          "scope": "account:read",
+          "effect": "write",
+          "tool": null,
+          "command": null,
+          "sdk": false,
+          "signedIn": true
         }
       ]
     },
@@ -2351,8 +2442,10 @@ export const DOCS_INDEX: DashboardDocsIndex = {
         "viewer"
       ],
       "methods": [
+        "domains.connections",
         "domains.get",
-        "domains.list"
+        "domains.list",
+        "domains.dns"
       ]
     },
     {
@@ -2368,8 +2461,11 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "methods": [
         "domains.create",
         "domains.verify",
+        "domains.connect",
+        "domains.disconnect",
         "domains.update",
-        "domains.remove"
+        "domains.remove",
+        "domains.publish"
       ]
     },
     {
@@ -2540,7 +2636,9 @@ export const DOCS_INDEX: DashboardDocsIndex = {
         "account.update",
         "account.edit",
         "account.verify",
-        "account.remove"
+        "account.remove",
+        "members.inspect",
+        "members.edit"
       ]
     },
     {
@@ -3320,7 +3418,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "code": "topic_in_use",
       "status": 409,
       "type": "conflict_error",
-      "message": "A broadcast that has not been sent yet, or an automation, uses this topic. Take the topic off it first, or delete it."
+      "message": "A broadcast that has not been sent yet, an email that waits for its time, or an automation uses this topic. Take the topic off the broadcast or the automation, or delete it, and cancel the email or wait until it is sent."
     },
     {
       "code": "topic_opted_out",
@@ -3453,6 +3551,36 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "status": 503,
       "type": "api_error",
       "message": "The mail service did not take the code. The address did not change. Try again in a moment."
+    },
+    {
+      "code": "dns_off",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "DNS connections are not available here, so nothing was changed. Publish the records at your DNS provider yourself."
+    },
+    {
+      "code": "dns_no_zone",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "No DNS connection can write the zone of this domain, so nothing was written. Connect the DNS provider that holds it, or publish the records yourself."
+    },
+    {
+      "code": "dns_zone_choice",
+      "status": 422,
+      "type": "validation_error",
+      "message": "More than one DNS connection can write the zone of this domain. Name the one to use in `connectionId`."
+    },
+    {
+      "code": "dns_refused",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "The DNS provider or the sending platform refused, so nothing was changed."
+    },
+    {
+      "code": "dns_connect_unavailable",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "Connecting a DNS provider from here is not available yet, because the sending platform cannot finish a connection started here. Add the records by hand for now."
     }
   ],
   "events": [

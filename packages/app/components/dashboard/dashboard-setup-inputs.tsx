@@ -33,8 +33,8 @@ export function DashboardSetupInputs({
   return (
     <div className="flex flex-col gap-3" data-demo="setup-fields">
       <Field
-        label={DASHBOARD_SETUP_CODE_LABEL}
-        hint={DASHBOARD_SETUP_CODE_HINT}
+        label={DASHBOARD_SETUP_CODE_LABEL()}
+        hint={DASHBOARD_SETUP_CODE_HINT()}
         htmlFor={codeId}
         error={problems.code}
         collapseError
@@ -52,8 +52,8 @@ export function DashboardSetupInputs({
         />
       </Field>
       <Field
-        label={DASHBOARD_SETUP_COMPANY_LABEL}
-        hint={DASHBOARD_SETUP_COMPANY_HINT}
+        label={DASHBOARD_SETUP_COMPANY_LABEL()}
+        hint={DASHBOARD_SETUP_COMPANY_HINT()}
         htmlFor={companyId}
         error={problems.company}
         collapseError
@@ -69,8 +69,8 @@ export function DashboardSetupInputs({
         />
       </Field>
       <Field
-        label={DASHBOARD_SETUP_NAME_LABEL}
-        hint={DASHBOARD_SETUP_NAME_HINT}
+        label={DASHBOARD_SETUP_NAME_LABEL()}
+        hint={DASHBOARD_SETUP_NAME_HINT()}
         htmlFor={nameId}
         collapseError
       >
@@ -83,7 +83,7 @@ export function DashboardSetupInputs({
         />
       </Field>
       <Field
-        label={DASHBOARD_SETUP_EMAIL_LABEL}
+        label={DASHBOARD_SETUP_EMAIL_LABEL()}
         htmlFor={emailId}
         error={problems.email}
         collapseError
@@ -99,7 +99,7 @@ export function DashboardSetupInputs({
         />
       </Field>
       <Field
-        label={DASHBOARD_SETUP_PASSWORD_LABEL}
+        label={DASHBOARD_SETUP_PASSWORD_LABEL()}
         htmlFor={passwordId}
         error={problems.password}
         errorId={problemId}

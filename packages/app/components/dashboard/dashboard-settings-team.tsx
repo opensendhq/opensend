@@ -41,6 +41,7 @@ import { DashboardSettingsTeamInviteDialog } from '@/components/dashboard/dashbo
 import { DASHBOARD_MEMBER_STATUSES, DASHBOARD_PLAN_IDS } from '@repo/api/constants/dashboard-sets'
 import { DASHBOARD_SETTINGS_TAB_IDS, dashboardSettingsPath } from '@/constants/dashboard'
 import type { DashboardAssignableRole } from '@repo/api/types/types/dashboard-sets'
+import { m } from '@repo/messages/paraglide/messages'
 import { SettingsSection } from '@repo/ui/components/settings/settings-section'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ConfirmDestructive } from '@repo/ui/components/confirm-destructive'
@@ -103,7 +104,9 @@ export function DashboardSettingsTeam() {
   )
 
   const update = useMutation(
-    api.members.update.mutationOptions({ onError: dashboardFailed('Team not changed') }),
+    api.members.update.mutationOptions({
+      onError: dashboardFailed(m['dashboard.settingsTeam.teamNotChanged']()),
+    }),
   )
   const invite = useMutation(
     api.members.invite.mutationOptions({
@@ -111,20 +114,25 @@ export function DashboardSettingsTeam() {
         void refresh()
         setInviting(false)
         if (member.invitationUrl) {
-          toast.success('Invitation made', {
+          toast.success(m['dashboard.settingsTeam.invitationMade'](), {
             description: dashboardInvitationMade(member.email, DASHBOARD_SETTINGS_INVITATION_DAYS),
           })
           return
         }
-        toast.success('Invitation sent', {
-          description: `${member.email} has ${DASHBOARD_SETTINGS_INVITATION_DAYS} days to accept it.`,
+        toast.success(m['dashboard.settingsTeam.invitationSent'](), {
+          description: m['dashboard.settingsTeam.hasDaysToAccept']({
+            email: member.email,
+            settingsInvitationDays: DASHBOARD_SETTINGS_INVITATION_DAYS,
+          }),
         })
       },
-      onError: dashboardFailed('Invitation not sent'),
+      onError: dashboardFailed(m['dashboard.settingsTeam.invitationNotSent']()),
     }),
   )
   const remove = useMutation(
-    api.members.remove.mutationOptions({ onError: dashboardFailed('Team not changed') }),
+    api.members.remove.mutationOptions({
+      onError: dashboardFailed(m['dashboard.settingsTeam.teamNotChanged2']()),
+    }),
   )
 
   const changeRole = (member: DashboardSettingsMember, role: DashboardAssignableRole) => {
@@ -134,8 +142,11 @@ export function DashboardSettingsTeam() {
       {
         onSuccess: () => {
           void refresh()
-          toast.success('Role changed', {
-            description: `${member.name} now has the ${DASHBOARD_SETTINGS_ROLE_DETAILS[role].label} role.`,
+          toast.success(m['dashboard.settingsTeam.roleChanged'](), {
+            description: m['dashboard.settingsTeam.nowHasTheRole']({
+              name: member.name,
+              label: DASHBOARD_SETTINGS_ROLE_DETAILS[role].label(),
+            }),
           })
         },
       },
@@ -155,8 +166,8 @@ export function DashboardSettingsTeam() {
         onSuccess: () => {
           void refresh()
           setConfirming(false)
-          toast.success('Member removed', {
-            description: `${leaving.name} can no longer open this workspace.`,
+          toast.success(m['dashboard.settingsTeam.memberRemoved'](), {
+            description: m['dashboard.settingsTeam.canNoLongerOpen']({ name: leaving.name }),
           })
         },
       },
@@ -170,13 +181,16 @@ export function DashboardSettingsTeam() {
         onSuccess: (member) => {
           void refresh()
           if (member.invitationUrl) {
-            toast.success(DASHBOARD_SETTINGS_INVITATION_RENEWED, {
+            toast.success(DASHBOARD_SETTINGS_INVITATION_RENEWED(), {
               description: dashboardInvitationRenewed(invitation.email),
             })
             return
           }
-          toast.success('Invitation sent again', {
-            description: `${invitation.email} has ${DASHBOARD_SETTINGS_INVITATION_DAYS} more days to accept it.`,
+          toast.success(m['dashboard.settingsTeam.invitationSentAgain'](), {
+            description: m['dashboard.settingsTeam.hasMoreDaysTo']({
+              email: invitation.email,
+              settingsInvitationDays: DASHBOARD_SETTINGS_INVITATION_DAYS,
+            }),
           })
         },
       },
@@ -187,13 +201,13 @@ export function DashboardSettingsTeam() {
 
   const copied = (invitation: DashboardSettingsInvitation, ok: boolean) => {
     if (ok) {
-      toast.success(DASHBOARD_SETTINGS_INVITATION_LINK_COPIED, {
+      toast.success(DASHBOARD_SETTINGS_INVITATION_LINK_COPIED(), {
         description: dashboardInvitationLinkCopied(invitation.email, invitation.expires),
       })
       return
     }
-    toast.error(DASHBOARD_SETTINGS_INVITATION_LINK_NOT_COPIED, {
-      description: DASHBOARD_SETTINGS_INVITATION_LINK_NOT_COPIED_DESCRIPTION,
+    toast.error(DASHBOARD_SETTINGS_INVITATION_LINK_NOT_COPIED(), {
+      description: DASHBOARD_SETTINGS_INVITATION_LINK_NOT_COPIED_DESCRIPTION(),
     })
   }
 
@@ -203,8 +217,8 @@ export function DashboardSettingsTeam() {
       {
         onSuccess: () => {
           void refresh()
-          toast.success('Invitation revoked', {
-            description: `The link sent to ${invitation.email} no longer works.`,
+          toast.success(m['dashboard.settingsTeam.invitationRevoked'](), {
+            description: m['dashboard.settingsTeam.theLinkSentTo']({ email: invitation.email }),
           })
         },
       },
@@ -215,13 +229,13 @@ export function DashboardSettingsTeam() {
     <div className="flex flex-col gap-8">
       <div>
         <SectionHeading
-          title={DASHBOARD_TEAM_MEMBERS_TITLE}
+          title={DASHBOARD_TEAM_MEMBERS_TITLE()}
           description={
             alone
-              ? DASHBOARD_TEAM_FREE_LINE
+              ? DASHBOARD_TEAM_FREE_LINE()
               : seats
-                ? `${seats.used} of the ${seats.limit} seats on this plan are taken.`
-                : DASHBOARD_SETTINGS_SEATS_UNKNOWN
+                ? m['dashboard.settingsTeam.ofTheSeatsOn']({ used: seats.used, limit: seats.limit })
+                : DASHBOARD_SETTINGS_SEATS_UNKNOWN()
           }
           action={
             alone ? (
@@ -230,7 +244,7 @@ export function DashboardSettingsTeam() {
                   to={dashboardSettingsPath(DASHBOARD_SETTINGS_TAB_IDS.BILLING)}
                   className="no-underline"
                 >
-                  {DASHBOARD_TEAM_SEE_PLANS}
+                  {DASHBOARD_TEAM_SEE_PLANS()}
                 </Link>
               </Button>
             ) : (
@@ -241,7 +255,7 @@ export function DashboardSettingsTeam() {
                 onClick={() => setInviting(true)}
               >
                 <UserPlus />
-                {DASHBOARD_TEAM_INVITE}
+                {DASHBOARD_TEAM_INVITE()}
               </Button>
             )
           }
@@ -250,18 +264,18 @@ export function DashboardSettingsTeam() {
           value={query}
           onChange={setQuery}
           shortcut={false}
-          aria-label={DASHBOARD_TEAM_SEARCH_LABEL}
-          placeholder={DASHBOARD_TEAM_SEARCH_PLACEHOLDER}
+          aria-label={DASHBOARD_TEAM_SEARCH_LABEL()}
+          placeholder={DASHBOARD_TEAM_SEARCH_PLACEHOLDER()}
           className="mb-3 w-full sm:w-72"
         />
         <DataTable
           items={list.data ? shown : undefined}
           columns={[
-            ...DASHBOARD_SETTINGS_MEMBER_COLUMNS,
+            ...DASHBOARD_SETTINGS_MEMBER_COLUMNS(),
             {
               id: 'actions',
               header: '',
-              headerLabel: 'Actions',
+              headerLabel: m['dashboard.settingsTeam.actions'](),
               kind: DATA_CELL_KINDS.ACTIONS,
               width: DASHBOARD_SETTINGS_ACTIONS_WIDTH,
               cell: (row) => (
@@ -279,28 +293,28 @@ export function DashboardSettingsTeam() {
           onRetry={() => void list.refetch()}
           empty={{
             tone: 'search',
-            title: 'Nobody matches that search',
-            description: 'Try a shorter word.',
+            title: m['dashboard.settingsTeam.nobodyMatchesThatSearch'](),
+            description: m['dashboard.settingsTeam.tryAShorterWord'](),
           }}
         />
       </div>
       <div>
         <SectionHeading
-          title="Pending invitations"
+          title={m['dashboard.settingsTeam.pendingInvitations']()}
           description={
             linked
-              ? DASHBOARD_SETTINGS_INVITATIONS_LINK_DESCRIPTION
-              : DASHBOARD_SETTINGS_INVITATIONS_DESCRIPTION
+              ? DASHBOARD_SETTINGS_INVITATIONS_LINK_DESCRIPTION()
+              : DASHBOARD_SETTINGS_INVITATIONS_DESCRIPTION()
           }
         />
         <DataTable
           items={list.data ? invitations : undefined}
           columns={[
-            ...DASHBOARD_SETTINGS_INVITATION_COLUMNS,
+            ...DASHBOARD_SETTINGS_INVITATION_COLUMNS(),
             {
               id: 'actions',
               header: '',
-              headerLabel: 'Actions',
+              headerLabel: m['dashboard.settingsTeam.actions2'](),
               kind: DATA_CELL_KINDS.CONTROL,
               width: linked
                 ? DASHBOARD_SETTINGS_INVITATION_LINK_ACTIONS_WIDTH
@@ -310,7 +324,7 @@ export function DashboardSettingsTeam() {
                   {row.link ? (
                     <CopyButton
                       value={row.link}
-                      label={DASHBOARD_SETTINGS_INVITATION_LINK_LABEL}
+                      label={DASHBOARD_SETTINGS_INVITATION_LINK_LABEL()}
                       variant="outline"
                       reveal={false}
                       onCopied={(ok) => copied(row, ok)}
@@ -324,7 +338,7 @@ export function DashboardSettingsTeam() {
                     disabled={update.isPending}
                     onClick={() => resend(row)}
                   >
-                    Resend
+                    {m['dashboard.settingsTeam.resend']()}
                   </Button>
                   <Button
                     type="button"
@@ -334,7 +348,7 @@ export function DashboardSettingsTeam() {
                     disabled={remove.isPending}
                     onClick={() => revoke(row)}
                   >
-                    Revoke
+                    {m['dashboard.settingsTeam.revoke']()}
                   </Button>
                 </>
               ),
@@ -345,17 +359,22 @@ export function DashboardSettingsTeam() {
           isError={list.isError}
           onRetry={() => void list.refetch()}
           empty={{
-            title: 'No pending invitations',
-            description: 'Invited people wait here.',
+            title: m['dashboard.settingsTeam.noPendingInvitations'](),
+            description: m['dashboard.settingsTeam.invitedPeopleWaitHere'](),
             ...(alone || full
               ? {}
-              : { action: { label: 'Invite someone', onClick: () => setInviting(true) } }),
+              : {
+                  action: {
+                    label: m['dashboard.settingsTeam.inviteSomeone'](),
+                    onClick: () => setInviting(true),
+                  },
+                }),
           }}
         />
       </div>
       <SettingsSection
-        title="Roles"
-        description="What each role may do in this workspace."
+        title={m['dashboard.settingsTeam.roles']()}
+        description={m['dashboard.settingsTeam.whatEachRoleMay']()}
         className="mb-0"
       >
         {DASHBOARD_SETTINGS_ROLE_ORDER.map((role) => {
@@ -363,12 +382,14 @@ export function DashboardSettingsTeam() {
           return (
             <SettingsRow
               key={role}
-              label={DASHBOARD_SETTINGS_ROLE_DETAILS[role].label}
+              label={DASHBOARD_SETTINGS_ROLE_DETAILS[role].label()}
               icon={DASHBOARD_SETTINGS_ROLE_DETAILS[role].icon}
-              value={DASHBOARD_SETTINGS_ROLE_DETAILS[role].summary}
+              value={DASHBOARD_SETTINGS_ROLE_DETAILS[role].summary()}
               badge={
                 <Badge variant="neutral">
-                  {count} {count === 1 ? 'person' : 'people'}
+                  {count === 1
+                    ? m['dashboard.settingsTeam.person']({ count })
+                    : m['dashboard.settingsTeam.people']({ count })}
                 </Badge>
               }
             />
@@ -387,10 +408,12 @@ export function DashboardSettingsTeam() {
       <ConfirmDestructive
         open={confirming}
         onOpenChange={setConfirming}
-        frameTitle="Team"
-        title={`Remove ${leaving ? leaving.name : 'this member'}?`}
-        description="They lose access to this workspace at once. API keys they created keep working until you revoke them."
-        actionLabel="Remove member"
+        frameTitle={m['dashboard.settingsTeam.team']()}
+        title={m['dashboard.settingsTeam.remove']({
+          value: leaving ? leaving.name : m['dashboard.settingsTeam.thisMember'](),
+        })}
+        description={m['dashboard.settingsTeam.theyLoseAccessTo']()}
+        actionLabel={m['dashboard.settingsTeam.removeMember']()}
         actionIcon={UserMinus}
         onConfirm={removeMember}
       />

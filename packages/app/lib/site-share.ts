@@ -17,7 +17,10 @@ import {
   SITE_CHANGELOG_TRACK_LINKS,
   SITE_CHANGELOG_UNPICTURED,
 } from '@/constants/site-changelog-sets'
+import type { HomepageSiteLink } from '@/types/interfaces/homepage'
 import {
+  SHARE_CARD_APPENDED_PATHS,
+  SHARE_CARD_RETIRED_LINKS,
   SHARE_CARD_HOME_ID,
   SHARE_CARD_ID_ENDS,
   SHARE_CARD_ID_GAPS,
@@ -54,23 +57,23 @@ const homeDraft = (): ShareCardDraft => ({
   lede: m['homepage.hero.lede'](),
 })
 
+const linkDrafts = (link: HomepageSiteLink, label: string): ShareCardDraft[] => {
+  if (link.to) return [{ path: link.to, label, title: link.title(), lede: link.lede() }]
+  const retired = SHARE_CARD_RETIRED_LINKS[link.id]
+  return retired
+    ? [{ path: retired, label, title: link.title(), lede: link.lede(), retired: true }]
+    : []
+}
+
 const siteDrafts = (): ShareCardDraft[] => [
   ...HOMEPAGE_SITE_MENUS.flatMap((menu) =>
     [
       ...(menu.overview ? [menu.overview] : []),
       ...menu.groups.flatMap((group) => group.links),
       ...menu.cards,
-    ].flatMap((link) =>
-      link.to
-        ? [{ path: link.to, label: menu.label(), title: link.title(), lede: link.lede() }]
-        : [],
-    ),
+    ].flatMap((link) => linkDrafts(link, menu.label())),
   ),
-  ...HOMEPAGE_SITE_PAGES.flatMap((link) =>
-    link.to
-      ? [{ path: link.to, label: PRODUCT_NAME, title: link.title(), lede: link.lede() }]
-      : [],
-  ),
+  ...HOMEPAGE_SITE_PAGES.flatMap((link) => linkDrafts(link, PRODUCT_NAME)),
 ]
 
 const docsDrafts = (): ShareCardDraft[] =>
@@ -132,13 +135,19 @@ const builtForDrafts = (): ShareCardDraft[] =>
 
 export const shareCards = (): ShareCard[] => {
   const seen = new Set<string>()
-  const drafts = [
+  const listed = [
     homeDraft(),
     ...siteDrafts(),
     ...docsDrafts(),
     ...otherDrafts(),
     ...trackDrafts(),
     ...builtForDrafts(),
+  ]
+  const drafts = [
+    ...listed.filter((draft) => !SHARE_CARD_APPENDED_PATHS.includes(draft.path)),
+    ...SHARE_CARD_APPENDED_PATHS.flatMap((path) =>
+      listed.filter((draft) => draft.path === path).slice(0, 1),
+    ),
   ].filter(
     (draft) => {
       if (seen.has(draft.path)) return false
@@ -147,18 +156,24 @@ export const shareCards = (): ShareCard[] => {
     },
   )
 
-  return drafts.map((draft, index) => {
+  return drafts.flatMap((draft, index) => {
+    if (draft.retired) return []
     const id = idOf(draft.path)
 
-    return {
-      ...draft,
-      id,
-      tone:
-        draft.path === APP_PATHS.HOME
-          ? FEATURE_TONES.BLUE
-          : (SHARE_CARD_TONES[index % SHARE_CARD_TONES.length] ?? FEATURE_TONES.BLUE),
-      seed: seedOf(id),
-    }
+    return [
+      {
+        path: draft.path,
+        label: draft.label,
+        title: draft.title,
+        lede: draft.lede,
+        id,
+        tone:
+          draft.path === APP_PATHS.HOME
+            ? FEATURE_TONES.BLUE
+            : (SHARE_CARD_TONES[index % SHARE_CARD_TONES.length] ?? FEATURE_TONES.BLUE),
+        seed: seedOf(id),
+      },
+    ]
   })
 }
 

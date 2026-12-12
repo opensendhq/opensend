@@ -17,7 +17,7 @@ import type { DashboardDesignRailTab } from '@/types/types/dashboard-design-pane
 import { ScrollFade } from '@repo/ui/components/scroll-fade'
 import { PageTabs, TabsContent } from '@repo/ui/components/page-tabs'
 import { cn } from '@repo/ui/lib/utils'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 export function DashboardDesignRail({
   body,
@@ -26,6 +26,7 @@ export function DashboardDesignRail({
   onChange,
   className,
 }: DashboardDesignRailProps) {
+  const designRailTabItems = useMemo(() => DASHBOARD_DESIGN_RAIL_TAB_ITEMS(), [])
   const [tab, setTab] = useState<DashboardDesignRailTab>(DASHBOARD_DESIGN_RAIL_TAB)
   const [collapsed, setCollapsed] = useState(() => new Set<string>())
 
@@ -45,10 +46,10 @@ export function DashboardDesignRail({
   return (
     <div className={cn(DASHBOARD_DESIGN_RAIL_ROOT_CLASS, className)}>
       <PageTabs
-        items={DASHBOARD_DESIGN_RAIL_TAB_ITEMS}
+        items={designRailTabItems}
         value={tab}
         onValueChange={setTab}
-        aria-label={DASHBOARD_DESIGN_RAIL_LABEL}
+        aria-label={DASHBOARD_DESIGN_RAIL_LABEL()}
         className={DASHBOARD_DESIGN_RAIL_TABS_CLASS}
         listClassName={DASHBOARD_DESIGN_RAIL_LIST_CLASS}
       >

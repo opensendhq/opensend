@@ -4,6 +4,7 @@
   "main": "src/workers/dashboard.ts",
   "compatibility_date": "2026-09-03",
   "compatibility_flags": ["nodejs_compat"],
+  "alias": { "zod/v4/mini": "zod/v4-mini" },
   "workers_dev": false,
   "preview_urls": false,
   "cache": { "enabled": false },
@@ -28,15 +29,16 @@
       "d1_databases": [
         {
           "binding": "DB",
-          "database_name": "dashboard-local",
-          "database_id": "00000000-0000-4000-8000-000000000000",
-          "migrations_dir": "src/db/dashboard-migrations",
+          "database_name": "opensend",
+          "database_id": "92814192-6a9d-4bec-bb03-e5e6c91f04eb",
+          "remote": true,
         },
       ],
       "r2_buckets": [
         {
           "binding": "FILES",
-          "bucket_name": "dashboard-local-files",
+          "bucket_name": "opensend-files",
+          "remote": true,
         },
       ],
     },

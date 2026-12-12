@@ -14,8 +14,8 @@ export interface DashboardSignInSteps {
 
 export interface DashboardSignInProviderEntry {
   id: DashboardAuthProviderId
-  label: string
-  off: string
+  label: () => string
+  off: () => string
 }
 
 export interface DashboardSignInState {
@@ -54,15 +54,23 @@ export interface DashboardSignInState {
   continueWith: (provider: DashboardAuthProviderId) => void
 }
 
+export interface DashboardSignInBack {
+  label: string
+  onClick: () => void
+  disabled?: boolean
+}
+
 export interface DashboardSignInFrameProps {
   title: string
   description: string
+  back?: DashboardSignInBack
   children: ReactNode
 }
 
 export interface DashboardSignInBodyProps {
   title: string
   description: string
+  back?: DashboardSignInBack
   children: ReactNode
 }
 

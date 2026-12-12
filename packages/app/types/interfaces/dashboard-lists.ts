@@ -115,8 +115,8 @@ export interface DashboardMessageTabsProps {
 
 export interface DashboardBlank {
   icon: Icon
-  title: string
-  description: string
+  title: () => string
+  description: () => string
 }
 
 export interface DashboardFieldKinds {

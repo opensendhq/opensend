@@ -13,6 +13,8 @@ import type {
   SeparationListHeadings,
   SeparationMessages,
   SeparationMetafile,
+  SeparationModuleType,
+  SeparationModuleTypes,
   SeparationPinned,
   SeparationProblem,
   SeparationProductLabels,
@@ -26,6 +28,11 @@ import type {
   SeparationScriptSample,
   SeparationSharedFile,
   SeparationSides,
+  SeparationSourceMap,
+  SeparationSourceMapLookup,
+  SeparationSourcePlace,
+  SeparationStartResult,
+  SeparationStartupSample,
   SeparationToolLabels,
   SeparationUnreadKey,
 } from '@/worker-separation/types'
@@ -41,6 +48,7 @@ export const SEPARATION_RULE_NAMES: SeparationRuleNames = {
   FLOOR: 'floor',
   SHARED: 'shared',
   BUNDLE: 'bundle',
+  STARTUP: 'startup',
 }
 
 export const SEPARATION_SIDES: SeparationSides = {
@@ -304,6 +312,13 @@ export const SEPARATION_MESSAGES: SeparationMessages = {
     'the build names its files in a way the check does not understand: its list does not hold the entry of this Worker, so nothing was compared',
   BUNDLE_NO_DRY_RUN: 'the build was not started, because its arguments do not hold --dry-run',
   BUNDLE_NO_WRANGLER: 'the build was not started, because no wrangler is installed for it',
+  STARTUP_THROWS: 'the Worker throws when it starts, and Cloudflare refuses to deploy a Worker that does',
+  STARTUP_UNSTARTED: 'the check could not start the Worker in the runtime, so nothing shows that it starts',
+  STARTUP_NO_MODULE: 'the build names no main module the check can start',
+  STARTUP_TIMEOUT: 'it was still starting after',
+  STARTUP_NO_ANSWER: 'the runtime gave no answer',
+  STARTED: 'started in',
+  NOT_STARTED: 'did not start',
   NONE_WALKED: 'no Worker walked',
   WALKED: 'files walked',
   COMPARED: 'bundle compared',
@@ -313,7 +328,7 @@ export const SEPARATION_MESSAGES: SeparationMessages = {
   PASSED:
     'no product Worker holds code of the admin, no admin Worker holds code of the product that handles customer data, and no Worker holds a tool that runs only on a machine',
   FAILED:
-    'A product Worker must not hold code of the admin, an admin Worker must not hold the store, the sign-in, the schema or the routers of the product, and no Worker may hold the admin role tool or a script (scripts/worker-separation).',
+    'Every Worker must start in the runtime, a product Worker must not hold code of the admin, an admin Worker must not hold the store, the sign-in, the schema or the routers of the product, and no Worker may hold the admin role tool or a script (scripts/worker-separation).',
   CRASHED: 'the check itself failed, so it proves nothing',
   USAGE: 'usage: bun scripts/worker-separation/index.ts [--root <repository>] [--static] [--list]',
 }
@@ -476,6 +491,8 @@ export const SEPARATION_BUNDLE_ERROR: string = '[ERROR]'
 
 export const SEPARATION_BUNDLE_INPUTS: string = 'inputs'
 
+export const SEPARATION_BUNDLE_OUTPUTS: string = 'outputs'
+
 export const SEPARATION_WRANGLER_BINARY: string[] = ['node_modules', 'wrangler', 'bin', 'wrangler.js']
 
 export const SEPARATION_WRANGLER_HOME: string[] = ['apps', 'api']
@@ -487,6 +504,77 @@ export const SEPARATION_NODE: string = 'node'
 export const SEPARATION_BUILD_FOLDER: string = '.wrangler'
 
 export const SEPARATION_BUILD_LEFTOVERS: string[] = ['.wrangler/tmp', SEPARATION_BUILD_FOLDER]
+
+export const SEPARATION_MODULE_TYPES: SeparationModuleTypes = {
+  ES_MODULE: 'ESModule',
+  COMMON_JS: 'CommonJS',
+  TEXT: 'Text',
+  DATA: 'Data',
+  COMPILED_WASM: 'CompiledWasm',
+}
+
+export const SEPARATION_MODULE_EXTENSIONS: Record<string, SeparationModuleType> = {
+  '.js': SEPARATION_MODULE_TYPES.ES_MODULE,
+  '.mjs': SEPARATION_MODULE_TYPES.ES_MODULE,
+  '.cjs': SEPARATION_MODULE_TYPES.COMMON_JS,
+  '.txt': SEPARATION_MODULE_TYPES.TEXT,
+  '.html': SEPARATION_MODULE_TYPES.TEXT,
+  '.sql': SEPARATION_MODULE_TYPES.TEXT,
+  '.bin': SEPARATION_MODULE_TYPES.DATA,
+  '.wasm': SEPARATION_MODULE_TYPES.COMPILED_WASM,
+}
+
+export const SEPARATION_START_SCRIPT: string = 'start-worker.mjs'
+
+export const SEPARATION_MINIFLARE: string = 'miniflare'
+
+export const SEPARATION_WRANGLER_MANIFEST: string[] = ['..', '..', SEPARATION_MANIFEST]
+
+export const SEPARATION_START_HOST: string = '127.0.0.1'
+
+export const SEPARATION_START_PORT: number = 0
+
+export const SEPARATION_START_TIMEOUT_MS: number = 30_000
+
+export const SEPARATION_START_GRACE_MS: number = 15_000
+
+export const SEPARATION_START_KILL: NodeJS.Signals = 'SIGKILL'
+
+export const SEPARATION_START_ERROR_LEVEL: string = 'error'
+
+export const SEPARATION_START_UNCAUGHT: string = 'Uncaught '
+
+export const SEPARATION_ERROR_WORD: string = 'Error'
+
+export const SEPARATION_START_SERVICE: RegExp = /^service \S+: /
+
+export const SEPARATION_START_FRAME: RegExp = /([^\s()]+):(\d+):(\d+)/
+
+export const SEPARATION_MS_PER_SECOND: number = 1000
+
+export const SEPARATION_SECONDS_DIGITS: number = 1
+
+export const SEPARATION_SOURCE_MAP_EXTENSION: string = '.map'
+
+export const SEPARATION_SOURCE_MAP_LINE: number = ';'.charCodeAt(0)
+
+export const SEPARATION_SOURCE_MAP_SEGMENT: number = ','.charCodeAt(0)
+
+export const SEPARATION_SOURCE_MAP_FIELDS: number = 4
+
+export const SEPARATION_BASE64_DIGITS: string = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+
+export const SEPARATION_ASCII_CODES: number = 128
+
+export const SEPARATION_BASE64_VALUES: number[] = Array.from({ length: SEPARATION_ASCII_CODES }, (_, code) =>
+  SEPARATION_BASE64_DIGITS.indexOf(String.fromCharCode(code)),
+)
+
+export const SEPARATION_VLQ_SHIFT: number = 5
+
+export const SEPARATION_VLQ_CONTINUATION: number = 32
+
+export const SEPARATION_VLQ_MASK: number = 31
 
 export const SEPARATION_GIT: string = 'git'
 
@@ -2369,9 +2457,9 @@ export const SEPARATION_BUNDLE_UNIT_OUTPUT: string =
   'a first line\n\n  \u001b[31m[ERROR]\u001b[0m Could not resolve "hollow"  \na last line'
 
 export const SEPARATION_BUNDLE_UNIT_UNBUILT: SeparationBuild[] = [
-  { code: 1, output: SEPARATION_BUNDLE_UNIT_OUTPUT, metafile: SEPARATION_BUNDLE_UNIT_METAFILE },
-  { code: null, output: SEPARATION_BUNDLE_UNIT_OUTPUT, metafile: SEPARATION_BUNDLE_UNIT_METAFILE },
-  { code: 0, output: SEPARATION_BUNDLE_UNIT_OUTPUT, metafile: null },
+  { code: 1, output: SEPARATION_BUNDLE_UNIT_OUTPUT, metafile: SEPARATION_BUNDLE_UNIT_METAFILE, startup: null },
+  { code: null, output: SEPARATION_BUNDLE_UNIT_OUTPUT, metafile: SEPARATION_BUNDLE_UNIT_METAFILE, startup: null },
+  { code: 0, output: SEPARATION_BUNDLE_UNIT_OUTPUT, metafile: null, startup: null },
 ]
 
 export const SEPARATION_BUNDLE_UNIT_UNBUILT_DETAIL: string = `${SEPARATION_MESSAGES.BUNDLE_UNBUILT}: [ERROR] Could not resolve "hollow"`
@@ -2438,11 +2526,11 @@ export const SEPARATION_TEST_SCRIPT: string = 'bun scripts/worker-separation/ind
 export const SEPARATION_TEST_STATIC_SUMMARY: string = 'static only, the bundles were not compared'
 
 export const SEPARATION_TEST_PASSED: RegExp = new RegExp(
-  `^separation: 5 Workers walked, 5 bundles compared: ${SEPARATION_MESSAGES.PASSED}$`,
+  `^separation: 5 Workers walked, 5 bundles compared, 5 Workers started: ${SEPARATION_MESSAGES.PASSED}$`,
 )
 
 export const SEPARATION_TEST_WORKER_LINE: RegExp =
-  /^separation: [a-z-]+ \(apps\/[a-z]+\/wrangler[a-z.]*\.jsonc\): \d+ files walked, bundle compared \(\d+ files of the repository in it\)$/
+  /^separation: [a-z-]+ \(apps\/[a-z]+\/wrangler[a-z.]*\.jsonc\): \d+ files walked, bundle compared \(\d+ files of the repository in it\), started in \d+\.\d s$/
 
 export const SEPARATION_TEST_SAMPLE_PROBLEM: SeparationProblem = adminCrossing(
   SEPARATION_API_WORKER,
@@ -2459,3 +2547,183 @@ export const SEPARATION_PANEL_MISSING: SeparationProblem[] = [
 ]
 
 export const SEPARATION_PANEL_CONFIG: string[] = ['apps', 'admin', 'wrangler.jsonc']
+
+export const SEPARATION_STARTUP_THROWING_PACKAGE: SeparationFixtureCase = {
+  name: 'a Worker whose package builds a schema at its top level from a class that is not there',
+  files: [
+    fixtureFile(SEPARATION_FIXTURE_AT.EXTRA, ["import { schema } from 'thrower'", 'export const extra: unknown = schema']),
+    { path: 'apps/api/node_modules/thrower/package.json', text: fixtureManifest('thrower', {}) },
+    fixtureFile('apps/api/node_modules/thrower/index.js', [
+      'const literal = (value) => new globalThis.ZodMiniLiteral(value)',
+      "export const schema = literal('citation')",
+    ]),
+  ],
+  removed: [],
+  links: [],
+  expected: [],
+}
+
+export const SEPARATION_STARTUP_THROWING_FILE: SeparationFixtureCase = {
+  name: 'a Worker whose own file throws at its top level',
+  files: [
+    fixtureFile(SEPARATION_FIXTURE_AT.EXTRA, [
+      'const read = (): number => {',
+      "  throw new RangeError('the extra was read before it was made')",
+      '}',
+      'export const extra: number = read()',
+    ]),
+  ],
+  removed: [],
+  links: [],
+  expected: [],
+}
+
+export const SEPARATION_STARTUP_PACKAGE_DETAIL: string = `${SEPARATION_MESSAGES.STARTUP_THROWS}: Uncaught TypeError: globalThis.ZodMiniLiteral is not a constructor, at thrower/index.js:1:28`
+
+export const SEPARATION_STARTUP_FILE_DETAIL: string = `${SEPARATION_MESSAGES.STARTUP_THROWS}: Uncaught RangeError: the extra was read before it was made, at apps/api/src/lib/dashboard/extra.ts:2:9`
+
+export const SEPARATION_STARTUP_PROBLEM_LINE: string = `separation [${SEPARATION_RULE_NAMES.STARTUP}] ${SEPARATION_API_WORKER}: ${SEPARATION_FIXTURE_AT.API_CONFIG}: ${SEPARATION_MESSAGES.STARTUP_THROWS}: `
+
+export const SEPARATION_START_SAMPLE_MODULE: string = 'worker.js'
+
+export const SEPARATION_START_SAMPLE_STARTS: string = "export default { fetch: () => new Response('ok') }"
+
+export const SEPARATION_START_SAMPLE_SPINS: string = 'while (globalThis) {}\nexport default {}'
+
+export const SEPARATION_START_SAMPLE_TIMEOUT_MS: number = 1500
+
+export const SEPARATION_START_SAMPLE_LATE: string = `${SEPARATION_MESSAGES.STARTUP_UNSTARTED}: ${SEPARATION_MESSAGES.STARTUP_TIMEOUT} 1.5 s`
+
+export const SEPARATION_START_SAMPLE_NO_MINIFLARE: string = `${SEPARATION_MESSAGES.STARTUP_UNSTARTED}: Cannot find module '${SEPARATION_MINIFLARE}'`
+
+export const SEPARATION_START_SAMPLE_NO_MODULE: string = `${SEPARATION_MESSAGES.STARTUP_UNSTARTED}: ${SEPARATION_MESSAGES.STARTUP_NO_MODULE}`
+
+export const SEPARATION_SOURCE_MAP_ZOD: string = '../node_modules/.bun/zod@4.6.7/node_modules/zod/v4/mini/schemas.js'
+
+export const SEPARATION_SOURCE_MAP_FIRST: string = '../src/first.ts'
+
+export const SEPARATION_SOURCE_MAP_SAMPLE: SeparationSourceMap = {
+  sources: [SEPARATION_SOURCE_MAP_FIRST, SEPARATION_SOURCE_MAP_ZOD],
+  sourceRoot: '',
+  mappings: 'AAAA,IAAI,E;ACCA,KAgBA;AADA',
+}
+
+export const SEPARATION_SOURCE_MAP_BROKEN: SeparationSourceMap = { ...SEPARATION_SOURCE_MAP_SAMPLE, mappings: 'AA!A' }
+
+export const SEPARATION_SOURCE_MAP_LOOKUPS: SeparationSourceMapLookup[] = [
+  { line: 1, column: 1, position: { source: SEPARATION_SOURCE_MAP_FIRST, line: 1, column: 1 } },
+  { line: 1, column: 5, position: { source: SEPARATION_SOURCE_MAP_FIRST, line: 1, column: 5 } },
+  { line: 1, column: 6, position: { source: SEPARATION_SOURCE_MAP_FIRST, line: 1, column: 5 } },
+  { line: 1, column: 7, position: null },
+  { line: 2, column: 3, position: { source: SEPARATION_SOURCE_MAP_ZOD, line: 2, column: 5 } },
+  { line: 2, column: 9, position: { source: SEPARATION_SOURCE_MAP_ZOD, line: 18, column: 5 } },
+  { line: 3, column: 1, position: { source: SEPARATION_SOURCE_MAP_ZOD, line: 17, column: 5 } },
+  { line: 4, column: 1, position: null },
+]
+
+export const SEPARATION_SOURCE_PLACE_OUT: string = 'out'
+
+export const SEPARATION_SOURCE_PLACE_MAP: string = 'dashboard.js.map'
+
+export const SEPARATION_SOURCE_PLACE_ROOT: string = 'repo'
+
+export const SEPARATION_SOURCE_PLACES: SeparationSourcePlace[] = [
+  {
+    source: '../repo/node_modules/.bun/zod@4.6.7/node_modules/zod/v4/mini/schemas.js',
+    place: 'zod/v4/mini/schemas.js',
+  },
+  { source: '../repo/node_modules/ai/src/types/citation.ts', place: 'ai/src/types/citation.ts' },
+  { source: '../repo/apps/api/src/workers/dashboard.ts', place: 'apps/api/src/workers/dashboard.ts' },
+  { source: '../elsewhere/worker.ts', place: null },
+]
+
+export const SEPARATION_STARTUP_RUNTIME_FAILURE: string = 'The Workers runtime failed to start.'
+
+export const SEPARATION_STARTUP_SAMPLES: SeparationStartupSample[] = [
+  {
+    name: 'a Worker that started',
+    result: { started: true, failure: '', ms: 412, logs: [] },
+    detail: '',
+  },
+  {
+    name: 'an error the runtime logged, whose frame has no source map beside it',
+    result: {
+      started: false,
+      failure: SEPARATION_STARTUP_RUNTIME_FAILURE,
+      ms: 30,
+      logs: [
+        {
+          level: SEPARATION_START_ERROR_LEVEL,
+          message: `service core:user:${SEPARATION_API_WORKER}: Uncaught TypeError: ZodMiniLiteral is not a constructor\n  at dashboard.js:2:15 in literal`,
+        },
+      ],
+    },
+    detail: `${SEPARATION_MESSAGES.STARTUP_THROWS}: Uncaught TypeError: ZodMiniLiteral is not a constructor`,
+  },
+  {
+    name: 'an error that only the failure carries, as a line the runtime wrote',
+    result: {
+      started: false,
+      failure: [
+        SEPARATION_STARTUP_RUNTIME_FAILURE,
+        'Runtime stderr:',
+        JSON.stringify({
+          level: SEPARATION_START_ERROR_LEVEL,
+          message: `service core:user:${SEPARATION_API_WORKER}: Uncaught ReferenceError: Missing is not defined\n  at dashboard.js:1:19`,
+        }),
+      ].join(SEPARATION_LINE_BREAK),
+      ms: 30,
+      logs: [],
+    },
+    detail: `${SEPARATION_MESSAGES.STARTUP_THROWS}: Uncaught ReferenceError: Missing is not defined`,
+  },
+  {
+    name: 'a runtime that refused the Worker before it ran any of it',
+    result: {
+      started: false,
+      failure: SEPARATION_STARTUP_RUNTIME_FAILURE,
+      ms: 30,
+      logs: [
+        {
+          level: SEPARATION_START_ERROR_LEVEL,
+          message: `service core:user:${SEPARATION_API_WORKER}: This Worker requires a newer compatibility date than this runtime supports`,
+        },
+      ],
+    },
+    detail: `${SEPARATION_MESSAGES.STARTUP_UNSTARTED}: This Worker requires a newer compatibility date than this runtime supports`,
+  },
+  {
+    name: 'a runtime that never ran, with no log at all',
+    result: {
+      started: false,
+      failure: `Cannot find module '${SEPARATION_MINIFLARE}'\nRequire stack:\n- start-worker.mjs`,
+      ms: 0,
+      logs: [],
+    },
+    detail: SEPARATION_START_SAMPLE_NO_MINIFLARE,
+  },
+  {
+    name: 'a warning, which is not an error',
+    result: {
+      started: false,
+      failure: `${SEPARATION_MESSAGES.STARTUP_TIMEOUT} 1.5 s`,
+      ms: 0,
+      logs: [{ level: 'warn', message: `service core:user:${SEPARATION_API_WORKER}: a warning` }],
+    },
+    detail: SEPARATION_START_SAMPLE_LATE,
+  },
+]
+
+export const SEPARATION_START_RESULT_SAMPLE: SeparationStartResult = {
+  started: false,
+  failure: SEPARATION_STARTUP_RUNTIME_FAILURE,
+  ms: 7,
+  logs: [{ level: SEPARATION_START_ERROR_LEVEL, message: 'kept' }],
+}
+
+export const SEPARATION_START_RESULT_TEXT: string = [
+  'a line the runtime printed first',
+  JSON.stringify({ ...SEPARATION_START_RESULT_SAMPLE, logs: [...SEPARATION_START_RESULT_SAMPLE.logs, { level: 3 }] }),
+].join(SEPARATION_LINE_BREAK)
+
+export const SEPARATION_START_RESULT_UNREAD: string[] = ['', '{ "started": "yes" }', 'not json', '[]']

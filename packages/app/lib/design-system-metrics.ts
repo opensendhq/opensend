@@ -117,7 +117,7 @@ export const designSystemMetricsViewOf = (
     }),
     series: events.map((event, slot) => ({
       id: event.id,
-      label: event.label,
+      label: event.label(),
       total: totalOf(event.id),
       slot,
       color: event.color,

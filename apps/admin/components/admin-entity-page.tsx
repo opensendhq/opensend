@@ -21,8 +21,15 @@ export function AdminEntityPage<Value extends string>({
   tabsLabel,
   tab,
   onTab,
+  overview,
   children,
 }: AdminEntityPageProps<Value>) {
+  const summary = facts ? (
+    <AdminFacts items={facts} columns={factColumns} />
+  ) : (
+    <Skeleton className={ADMIN_FACTS_WAIT_CLASS} />
+  )
+
   return (
     <ShellPage
       eyebrow={eyebrow}
@@ -35,19 +42,17 @@ export function AdminEntityPage<Value extends string>({
       }
     >
       <div className={ADMIN_STACK_CLASS}>
-        {facts ? (
-          <AdminFacts items={facts} columns={factColumns} />
-        ) : (
-          <Skeleton className={ADMIN_FACTS_WAIT_CLASS} />
-        )}
         {tabs && tab !== undefined && onTab ? (
           <PageTabs aria-label={tabsLabel} value={tab} onValueChange={onTab} items={tabs}>
             <TabsContent key={tab} value={tab} className="mt-6">
-              {children}
+              {tab === overview ? summary : children}
             </TabsContent>
           </PageTabs>
         ) : (
-          children
+          <>
+            {summary}
+            {children}
+          </>
         )}
       </div>
     </ShellPage>

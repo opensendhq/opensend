@@ -52,7 +52,7 @@ export function DocsSceneAuthorize({ scene, mark, step }: DocsSceneAuthorizeProp
             className={DOCS_SCENE_WIDE_MARK_CLASS}
           >
             <Button type="button" className="flex-1">
-              {DASHBOARD_AUTHORIZE_ALLOW}
+              {DASHBOARD_AUTHORIZE_ALLOW()}
               <Kbd
                 aria-hidden
                 keys={DASHBOARD_SIGN_IN_ENTER_KEY}
@@ -62,7 +62,7 @@ export function DocsSceneAuthorize({ scene, mark, step }: DocsSceneAuthorizeProp
             </Button>
           </DocsWalkthroughMark>
           <Button type="button" variant="outline">
-            {DASHBOARD_AUTHORIZE_DENY}
+            {DASHBOARD_AUTHORIZE_DENY()}
           </Button>
         </div>
       </div>

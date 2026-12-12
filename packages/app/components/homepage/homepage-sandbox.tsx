@@ -13,9 +13,10 @@ import { DataTable } from '@repo/ui/components/data-table'
 import { useAliveValue } from '@repo/ui/hooks/use-alive-value'
 import { useCycle } from '@repo/ui/hooks/use-cycle'
 import { useStillMotion } from '@repo/ui/hooks/use-still-motion'
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 
 export function HomepageSandbox() {
+  const homepageSandboxColumns = useMemo(() => HOMEPAGE_SANDBOX_COLUMNS(), [])
   const frame = useRef<HTMLDivElement>(null)
   const alive = useAliveValue(frame)
   const still = useStillMotion()
@@ -37,7 +38,7 @@ export function HomepageSandbox() {
       >
         <DataTable
           items={homepageSandboxRows(still ? HOMEPAGE_SANDBOX_LENGTH : turn)}
-          columns={HOMEPAGE_SANDBOX_COLUMNS}
+          columns={homepageSandboxColumns}
           itemKey={(row) => row.id}
           empty={{ title: m['homepage.developers.sandboxTitle']() }}
           className={HOMEPAGE_MCP_TABLE_CLASS}

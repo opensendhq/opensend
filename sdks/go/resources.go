@@ -348,6 +348,18 @@ func (r *Domains) Verify(ctx context.Context, id string) (*DomainsVerifyOutput, 
 	return call[DomainsVerifyOutput](ctx, r.client, "Domains.Verify", "POST", "/v1/domains/:id/verify", &id, nil)
 }
 
+func (r *Domains) Connections(ctx context.Context) (*DomainsConnectionsOutput, error) {
+	return call[DomainsConnectionsOutput](ctx, r.client, "Domains.Connections", "GET", "/v1/domains/connections", nil, nil)
+}
+
+func (r *Domains) Connect(ctx context.Context) (*DomainsConnectOutput, error) {
+	return call[DomainsConnectOutput](ctx, r.client, "Domains.Connect", "POST", "/v1/domains/connections", nil, nil)
+}
+
+func (r *Domains) Disconnect(ctx context.Context, id string) (*DomainsDisconnectOutput, error) {
+	return call[DomainsDisconnectOutput](ctx, r.client, "Domains.Disconnect", "DELETE", "/v1/domains/connections/:id", &id, nil)
+}
+
 func (r *Domains) Get(ctx context.Context, id string) (*DomainsGetOutput, error) {
 	return call[DomainsGetOutput](ctx, r.client, "Domains.Get", "GET", "/v1/domains/:id", &id, nil)
 }
@@ -362,6 +374,14 @@ func (r *Domains) Update(ctx context.Context, id string, input *DomainsUpdateInp
 
 func (r *Domains) Remove(ctx context.Context, id string) (*DomainsRemoveOutput, error) {
 	return call[DomainsRemoveOutput](ctx, r.client, "Domains.Remove", "DELETE", "/v1/domains/:id", &id, nil)
+}
+
+func (r *Domains) DNS(ctx context.Context, id string) (*DomainsDNSOutput, error) {
+	return call[DomainsDNSOutput](ctx, r.client, "Domains.DNS", "GET", "/v1/domains/:id/dns", &id, nil)
+}
+
+func (r *Domains) Publish(ctx context.Context, id string, input *DomainsPublishInput) (*DomainsPublishOutput, error) {
+	return call[DomainsPublishOutput](ctx, r.client, "Domains.Publish", "POST", "/v1/domains/:id/publish", &id, input)
 }
 
 type APIKeys struct{ client *Client }

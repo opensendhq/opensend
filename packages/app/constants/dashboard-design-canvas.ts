@@ -11,6 +11,7 @@ import {
   DASHBOARD_DESIGN_RAW_MARK,
   DASHBOARD_DESIGN_VARIABLE_MARK,
 } from '@repo/api/constants/dashboard-design'
+import { m } from '@repo/messages/paraglide/messages'
 import { EMAIL_FRAME_SCHEMES } from '@repo/ui/constants/mail'
 import type { DashboardDesignKind } from '@repo/api/types/types/dashboard-design'
 
@@ -352,38 +353,41 @@ export const DASHBOARD_DESIGN_CANVAS_LINE_DOT_CLASS: string =
 export const DASHBOARD_DESIGN_CANVAS_RING_CLASS: string =
   'pointer-events-none absolute rounded-sm ring-2 ring-(--design-canvas-accent)'
 
-export const DASHBOARD_DESIGN_CANVAS_LABEL: string = 'Email canvas'
+export const DASHBOARD_DESIGN_CANVAS_LABEL = (): string => m['dashboard.designCanvas.label']()
 
-export const DASHBOARD_DESIGN_CANVAS_EMPTY: string = 'Nothing in this email'
+export const DASHBOARD_DESIGN_CANVAS_EMPTY = (): string => m['dashboard.designCanvas.empty']()
 
-export const DASHBOARD_DESIGN_CANVAS_EMPTY_HINT: string =
-  'Click a block on the left, or drag one here.'
+export const DASHBOARD_DESIGN_CANVAS_EMPTY_HINT = (): string =>
+  m['dashboard.designCanvas.emptyHint']()
 
-export const DASHBOARD_DESIGN_CANVAS_IMAGE: string = 'Image'
+export const DASHBOARD_DESIGN_CANVAS_IMAGE = (): string => m['dashboard.designCanvas.image']()
 
-export const DASHBOARD_DESIGN_CANVAS_ABOVE: string = 'Above'
+export const DASHBOARD_DESIGN_CANVAS_ABOVE = (): string => m['dashboard.designCanvas.above']()
 
-export const DASHBOARD_DESIGN_CANVAS_BELOW: string = 'Below'
+export const DASHBOARD_DESIGN_CANVAS_BELOW = (): string => m['dashboard.designCanvas.below']()
 
-export const DASHBOARD_DESIGN_CANVAS_REFUSED: string = 'Not here'
+export const DASHBOARD_DESIGN_CANVAS_REFUSED = (): string => m['dashboard.designCanvas.refused']()
 
-export const DASHBOARD_DESIGN_CANVAS_COLUMN_RULE: string = 'A column goes in a row'
+export const DASHBOARD_DESIGN_CANVAS_COLUMN_RULE = (): string =>
+  m['dashboard.designCanvas.columnRule']()
 
-export const DASHBOARD_DESIGN_CANVAS_ROW_RULE: string = 'A row takes columns only'
+export const DASHBOARD_DESIGN_CANVAS_ROW_RULE = (): string => m['dashboard.designCanvas.rowRule']()
 
-export const DASHBOARD_DESIGN_CANVAS_HANDLE: string = 'Drag to move'
+export const DASHBOARD_DESIGN_CANVAS_HANDLE = (): string => m['dashboard.designCanvas.handle']()
 
-export const DASHBOARD_DESIGN_CANVAS_MORE: string = 'More options'
+export const DASHBOARD_DESIGN_CANVAS_MORE = (): string => m['dashboard.designCanvas.more']()
 
-export const DASHBOARD_DESIGN_CANVAS_DUPLICATE: string = 'Duplicate'
+export const DASHBOARD_DESIGN_CANVAS_DUPLICATE = (): string =>
+  m['dashboard.designCanvas.duplicate']()
 
-export const DASHBOARD_DESIGN_CANVAS_MOVE_UP: string = 'Move up'
+export const DASHBOARD_DESIGN_CANVAS_MOVE_UP = (): string => m['dashboard.designCanvas.moveUp']()
 
-export const DASHBOARD_DESIGN_CANVAS_MOVE_DOWN: string = 'Move down'
+export const DASHBOARD_DESIGN_CANVAS_MOVE_DOWN = (): string =>
+  m['dashboard.designCanvas.moveDown']()
 
-export const DASHBOARD_DESIGN_CANVAS_PARENT: string = 'Select parent'
+export const DASHBOARD_DESIGN_CANVAS_PARENT = (): string => m['dashboard.designCanvas.parent']()
 
-export const DASHBOARD_DESIGN_CANVAS_REMOVE: string = 'Remove'
+export const DASHBOARD_DESIGN_CANVAS_REMOVE = (): string => m['dashboard.designCanvas.remove']()
 
 export const DASHBOARD_DESIGN_CANVAS_DUPLICATE_KEYS: string[] = ['mod', 'd']
 
@@ -396,4 +400,6 @@ export const DASHBOARD_DESIGN_CANVAS_PARENT_KEYS: string[] = ['esc']
 export const DASHBOARD_DESIGN_CANVAS_REMOVE_KEYS: string[] = ['backspace']
 
 export const designCanvasInside = (kind: DashboardDesignKind): string =>
-  `Inside ${DASHBOARD_DESIGN_KIND_DETAILS[kind].label.toLowerCase()}`
+  m['dashboard.designCanvas.designCanvasInside']({
+    label: DASHBOARD_DESIGN_KIND_DETAILS[kind].label().toLowerCase(),
+  })

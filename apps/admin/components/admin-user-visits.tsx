@@ -41,7 +41,7 @@ export function AdminUserVisits({ userId }: AdminUserVisitsProps) {
       <AdminPager
         list={rows}
         total={visits.data?.total}
-        failed={visits.isError}
+        failed={visits.isError && !visits.data}
         noun={m['admin.user.visitsNoun']()}
       />
     </div>

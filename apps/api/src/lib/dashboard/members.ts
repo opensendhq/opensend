@@ -1,4 +1,5 @@
 import {
+  DASHBOARD_ACTOR_KINDS,
   DASHBOARD_ASSIGNABLE_ROLES,
   DASHBOARD_CALLS,
   DASHBOARD_COLLECTIONS,
@@ -32,6 +33,10 @@ import {
   DASHBOARD_INVITATION_WORKSPACE_THROTTLE,
 } from '#api/constants/dashboard-auth'
 import { countedWithin } from '#api/lib/dashboard/auth-throttle'
+import { DASHBOARD_MEMBER_NOTICES_ON } from '#api/constants/dashboard-notices'
+import { limitCrossed } from '#api/lib/dashboard/limit-notices'
+import { displayNameOf, invitationOpen } from '#api/lib/dashboard/membership'
+import { withdrawalNoticed } from '#api/lib/dashboard/notices'
 import { systemBrandOf, systemLetterBody } from '#api/lib/dashboard/system-mail'
 import { byId, listOf, memberView, pageInput, removedView } from '#api/lib/dashboard/schemas'
 import type { DashboardContext, DashboardMemberRow } from '#api/types/interfaces/dashboard'
@@ -173,8 +178,15 @@ export const inviteMember = async (
     invitedAt: now,
     lastActiveAt: null,
     twoFactor: false,
+    notices: DASHBOARD_MEMBER_NOTICES_ON,
   })
   await mailInvitation(context, email)
+  await limitCrossed(context.store, context.ports, {
+    workspaceId: context.actor.workspaceId,
+    limitId: DASHBOARD_LIMIT_IDS.MEMBERS,
+    before: seated.total,
+    after: seated.total + 1,
+  })
   return memberViewFor(context, invited, await handsOutLinks(context))
 }
 
@@ -223,7 +235,14 @@ export const removeMember = async (context: DashboardContext, input: DashboardId
   )
   if (!row) throw notFound(DASHBOARD_OBJECTS.MEMBER, input.id)
   if (row.role === DASHBOARD_MEMBER_ROLES.OWNER) throw refused(DASHBOARD_REFUSALS.OWNER_STAYS)
-  await context.store.remove(DASHBOARD_COLLECTIONS.MEMBERS, row.workspaceId, row.id)
+  const withdrawn = invitationOpen(row, context.ports.now())
+  const removed = await context.store.remove(DASHBOARD_COLLECTIONS.MEMBERS, row.workspaceId, row.id)
+  if (removed && withdrawn) {
+    const { actor } = context
+    const by =
+      actor.kind === DASHBOARD_ACTOR_KINDS.SESSION ? displayNameOf(actor.name, actor.email) : null
+    await withdrawalNoticed(context.store, context.ports, row, by)
+  }
   return removedOf(DASHBOARD_OBJECTS.MEMBER, row.id)
 }
 

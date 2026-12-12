@@ -13,6 +13,7 @@ import {
   DASHBOARD_FILTER_ALL,
   DASHBOARD_NO_MATCHES,
 } from '@/constants/dashboard-lists'
+import { m } from '@repo/messages/paraglide/messages'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DashboardContactsImport } from '@/components/dashboard/dashboard-contacts-import'
 import { BellRinging, BellSlash, Plus, Trash, UploadSimple } from '@phosphor-icons/react'
@@ -47,9 +48,10 @@ import { DataTable } from '@repo/ui/components/data-table'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { valuesOf } from '@repo/api/constants/sets'
 import { toast } from '@repo/ui/lib/toast'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 export function DashboardContacts() {
+  const contactStatusFilters = useMemo(() => DASHBOARD_CONTACT_STATUS_FILTERS(), [])
   const api = useDashboard()
   const queryClient = useQueryClient()
   const { creating, setCreating } = useDesignSystemCreate()
@@ -57,7 +59,7 @@ export function DashboardContacts() {
   const [status, setStatus] = useDashboardFilter(
     DASHBOARD_LIST_PARAMS.STATUS,
     DASHBOARD_FILTER_ALL,
-    DASHBOARD_CONTACT_STATUS_FILTERS.map((option) => option.value),
+    DASHBOARD_CONTACT_STATUS_FILTERS().map((option) => option.value),
   )
   const [audienceId, setAudienceId] = useDashboardFilter(
     DASHBOARD_LIST_PARAMS.AUDIENCE,
@@ -100,9 +102,11 @@ export function DashboardContacts() {
     api.contacts.create.mutationOptions({
       onSuccess: (contact) => {
         refresh()
-        toast.success('Contact added', { description: `${contact.email} is subscribed.` })
+        toast.success(m['dashboard.contacts.contactAdded'](), {
+          description: m['dashboard.contacts.isSubscribed']({ email: contact.email }),
+        })
       },
-      onError: dashboardFailed('Contact not added'),
+      onError: dashboardFailed(m['dashboard.contacts.contactNotAdded']()),
     }),
   )
   const update = useMutation(
@@ -110,23 +114,30 @@ export function DashboardContacts() {
       onSuccess: (contact) => {
         refresh()
         const subscribed = contact.status === DASHBOARD_CONTACT_STATUSES.SUBSCRIBED
-        toast.success(subscribed ? 'Contact subscribed' : 'Contact unsubscribed', {
-          description: subscribed
-            ? `${contact.email} gets broadcasts again.`
-            : `${contact.email} gets no more broadcasts.`,
-        })
+        toast.success(
+          subscribed
+            ? m['dashboard.contacts.contactSubscribed']()
+            : m['dashboard.contacts.contactUnsubscribed'](),
+          {
+            description: subscribed
+              ? m['dashboard.contacts.getsBroadcastsAgain']({ email: contact.email })
+              : m['dashboard.contacts.getsNoMoreBroadcasts']({ email: contact.email }),
+          },
+        )
       },
-      onError: dashboardFailed('Contact not changed'),
+      onError: dashboardFailed(m['dashboard.contacts.contactNotChanged']()),
     }),
   )
   const remove = useMutation(
     api.contacts.remove.mutationOptions({
       onSuccess: () => {
         refresh()
-        toast.success('Contact deleted', { description: 'They are gone from every audience.' })
+        toast.success(m['dashboard.contacts.contactDeleted'](), {
+          description: m['dashboard.contacts.theyAreGoneFrom'](),
+        })
         setRemoving(null)
       },
-      onError: dashboardFailed('Contact not deleted'),
+      onError: dashboardFailed(m['dashboard.contacts.contactNotDeleted']()),
     }),
   )
   const known = audiences.data?.data ?? []
@@ -135,22 +146,22 @@ export function DashboardContacts() {
 
   return (
     <ShellPage
-      title="Contacts"
-      description="Everyone in the workspace, each once."
-      contentLabel="Results"
+      title={m['dashboard.contacts.contacts']()}
+      description={m['dashboard.contacts.everyoneInTheWorkspace']()}
+      contentLabel={m['dashboard.contacts.results']()}
       tabs={<DashboardPeopleTabs value={DASHBOARD_PEOPLE_TABS.CONTACTS} />}
       actions={
         <>
           <DashboardExportMenu exporter={exporter}>
             <MenuActionItem
               icon={UploadSimple}
-              label={DASHBOARD_CONTACTS_IMPORT_LABEL}
+              label={DASHBOARD_CONTACTS_IMPORT_LABEL()}
               onSelect={() => setImporting(true)}
             />
           </DashboardExportMenu>
           <ActionButton size="sm" keys={DASHBOARD_ACTION_KEYS} onClick={() => setCreating(true)}>
             <Plus />
-            Add contact
+            {m['dashboard.contacts.addContact']()}
           </ActionButton>
         </>
       }
@@ -159,21 +170,21 @@ export function DashboardContacts() {
           <SearchField
             value={rows.query}
             onChange={rows.setQuery}
-            aria-label="Search contacts"
-            placeholder="Search by address or name"
+            aria-label={m['dashboard.contacts.searchContacts']()}
+            placeholder={m['dashboard.contacts.searchByAddressOr']()}
             className={SEARCH_TOOLBAR_CLASS}
           />
           <DashboardFilterSelect
-            label="Audience"
+            label={m['dashboard.contacts.audience']()}
             value={audienceId}
             onValueChange={rows.first(setAudienceId)}
-            options={[DASHBOARD_PEOPLE_ANY_AUDIENCE, ...dashboardAudienceOptions(known)]}
+            options={[DASHBOARD_PEOPLE_ANY_AUDIENCE(), ...dashboardAudienceOptions(known)]}
           />
           <DashboardFilterSelect
-            label="Status"
+            label={m['dashboard.contacts.status']()}
             value={status}
             onValueChange={rows.first(setStatus)}
-            options={DASHBOARD_CONTACT_STATUS_FILTERS}
+            options={contactStatusFilters}
           />
         </>
       }
@@ -182,16 +193,18 @@ export function DashboardContacts() {
         <DataTable
           items={list.data?.data.map(contactRowOf)}
           columns={[
-            ...DASHBOARD_PEOPLE_COLUMNS,
+            ...DASHBOARD_PEOPLE_COLUMNS(),
             dashboardActionsColumn<DashboardContact>((row) => {
               const subscribed = row.status === DASHBOARD_CONTACT_STATUSES.SUBSCRIBED
               return (
                 <DashboardRowMenu
-                  label={`Actions for ${row.email}`}
+                  label={m['dashboard.contacts.actionsFor']({ email: row.email })}
                   actions={[
                     {
                       id: 'toggle',
-                      label: subscribed ? 'Unsubscribe' : 'Subscribe again',
+                      label: subscribed
+                        ? m['dashboard.contacts.unsubscribe']()
+                        : m['dashboard.contacts.subscribeAgain'](),
                       icon: subscribed ? BellSlash : BellRinging,
                       onSelect: () =>
                         update.mutate({
@@ -203,7 +216,7 @@ export function DashboardContacts() {
                     },
                     {
                       id: 'delete',
-                      label: 'Delete',
+                      label: m['dashboard.contacts.delete'](),
                       icon: Trash,
                       destructive: true,
                       onSelect: () => setRemoving(row),
@@ -219,13 +232,13 @@ export function DashboardContacts() {
           isLoading={list.isPending}
           isError={list.isError}
           onRetry={() => void list.refetch()}
-          empty={narrowed ? DASHBOARD_NO_MATCHES : DASHBOARD_PEOPLE_BLANK}
+          empty={narrowed ? DASHBOARD_NO_MATCHES() : DASHBOARD_PEOPLE_BLANK()}
         />
         <DashboardPager
           list={rows}
           total={list.data?.total}
           failed={list.isError}
-          noun="contacts"
+          noun={m['dashboard.contacts.contacts2']()}
         />
       </div>
 
@@ -233,10 +246,10 @@ export function DashboardContacts() {
       <DashboardCreateDialog
         open={creating}
         onOpenChange={setCreating}
-        title="Add contact"
-        description="They are subscribed straight away."
+        title={m['dashboard.contacts.addContact2']()}
+        description={m['dashboard.contacts.theyAreSubscribedStraight']()}
         fields={dashboardPersonFields(known)}
-        submitLabel="Add contact"
+        submitLabel={m['dashboard.contacts.addContact3']()}
         onCreate={(values) =>
           create.mutateAsync({
             email: values.email ?? '',
@@ -255,9 +268,11 @@ export function DashboardContacts() {
         onOpenChange={(open) => {
           if (!open) setRemoving(null)
         }}
-        title={`Delete ${removing?.email ?? 'this contact'}?`}
-        description="They leave the workspace and every audience for good."
-        actionLabel="Delete contact"
+        title={m['dashboard.contacts.delete2']({
+          value: removing?.email ?? m['dashboard.contacts.thisContact'](),
+        })}
+        description={m['dashboard.contacts.theyLeaveTheWorkspace']()}
+        actionLabel={m['dashboard.contacts.deleteContact']()}
         busy={remove.isPending}
         onConfirm={() => {
           if (removing) remove.mutate({ id: removing.id })

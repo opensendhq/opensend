@@ -53,7 +53,7 @@ export function DashboardStarterCards({
   )
   const onKeyDown = useDashboardStarterKeys({ list, ids, picked, optionId, onPick, onSubmit })
   const unmatched =
-    !pending && !failed && entries.length === DASHBOARD_STARTER_BLANK_ENTRIES.length
+    !pending && !failed && entries.length === DASHBOARD_STARTER_BLANK_ENTRIES().length
 
   return (
     <div
@@ -66,7 +66,7 @@ export function DashboardStarterCards({
           ref={listRef}
           role="listbox"
           tabIndex={0}
-          aria-label={DASHBOARD_STARTER_LIST_LABEL}
+          aria-label={DASHBOARD_STARTER_LIST_LABEL()}
           aria-activedescendant={optionId(picked)}
           onKeyDown={onKeyDown}
           className={DASHBOARD_STARTER_LIST_CLASS}
@@ -94,16 +94,16 @@ export function DashboardStarterCards({
             size={EMPTY_SLOT_SIZES.COMPACT}
             tone={TONE_VALUES.ERROR}
             icon={WarningCircle}
-            title={DASHBOARD_STARTER_FAILED_TITLE}
-            description={DASHBOARD_STARTER_FAILED_DETAIL}
+            title={DASHBOARD_STARTER_FAILED_TITLE()}
+            description={DASHBOARD_STARTER_FAILED_DETAIL()}
             action={retryAction(onRetry)}
           />
         ) : unmatched ? (
           <EmptySlot
             size={EMPTY_SLOT_SIZES.COMPACT}
             icon={MagnifyingGlass}
-            title={DASHBOARD_STARTER_NO_MATCH_TITLE}
-            description={DASHBOARD_STARTER_NO_MATCH_DETAIL}
+            title={DASHBOARD_STARTER_NO_MATCH_TITLE()}
+            description={DASHBOARD_STARTER_NO_MATCH_DETAIL()}
           />
         ) : null}
       </ScrollArea>

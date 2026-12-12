@@ -1,3 +1,4 @@
+import { DASHBOARD_SURFACE_ORIGIN } from '@/constants/web-surfaces'
 import { DOCS_FACES, DOCS_TABS } from '@/constants/docs'
 import {
   docsFaceMethodPath,
@@ -6,6 +7,7 @@ import {
 } from '@/constants/docs-faces'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DOCS_PAGE_AUTOMATIONS } from '@/constants/docs-pages-automations'
+import { DOCS_PAGE_CONNECTIONS } from '@/constants/docs-pages-connections'
 import { DOCS_HOSTING_SMTP_SECTION, DOCS_PAGE_HOSTING } from '@/constants/docs-pages-hosting'
 import {
   DOCS_PAGE_BROADCASTS,
@@ -108,7 +110,11 @@ export const DOCS_EMAIL_PAGES: DocsPage[] = [
   DOCS_PAGE_SUPPRESSIONS,
 ]
 
-export const DOCS_INTEGRATE_PAGES: DocsPage[] = [DOCS_PAGE_WEBHOOKS, DOCS_PAGE_RESEND]
+export const DOCS_INTEGRATE_PAGES: DocsPage[] = [
+  DOCS_PAGE_WEBHOOKS,
+  DOCS_PAGE_CONNECTIONS,
+  DOCS_PAGE_RESEND,
+]
 
 export const DOCS_HOSTING_PAGES: DocsPage[] = [DOCS_PAGE_HOSTING]
 
@@ -322,9 +328,9 @@ export const DOCS_LINKS: Record<string, string> = {
       docsResourcePath(resource.id),
     ]),
   ),
-  dashboardKeys: APP_PATHS.DASHBOARD_API_KEYS,
-  dashboardDomains: APP_PATHS.DASHBOARD_DOMAINS,
-  dashboardWebhooks: APP_PATHS.DASHBOARD_WEBHOOKS,
+  dashboardKeys: `${DASHBOARD_SURFACE_ORIGIN}${APP_PATHS.DASHBOARD_API_KEYS}`,
+  dashboardDomains: `${DASHBOARD_SURFACE_ORIGIN}${APP_PATHS.DASHBOARD_DOMAINS}`,
+  dashboardWebhooks: `${DASHBOARD_SURFACE_ORIGIN}${APP_PATHS.DASHBOARD_WEBHOOKS}`,
   changelogSdk: SITE_CHANGELOG_SDK_PATH,
   changelogCli: SITE_CHANGELOG_CLI_PATH,
   changelogPython: SITE_CHANGELOG_PYTHON_PATH,

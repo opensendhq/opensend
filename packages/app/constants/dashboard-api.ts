@@ -14,40 +14,44 @@ import type {
 } from '@/types/types/design-system-api'
 import { BookOpenText, Code, Package, Robot } from '@phosphor-icons/react'
 import { DASHBOARD_NAMESPACES } from '@repo/api/constants/dashboard-sets'
+import { m } from '@repo/messages/paraglide/messages'
 import type { PageTabItem } from '@repo/ui/types/types/ui'
 
-export const DASHBOARD_API_SECTIONS: Record<string, DashboardApiSection> = {
-  [DASHBOARD_SCREENS.EMAILS]: { title: 'Emails API', namespaces: [DASHBOARD_NAMESPACES.EMAILS] },
+export const DASHBOARD_API_SECTIONS = (): Record<string, DashboardApiSection> => ({
+  [DASHBOARD_SCREENS.EMAILS]: {
+    title: m['dashboard.api.sections.emails.title'](),
+    namespaces: [DASHBOARD_NAMESPACES.EMAILS],
+  },
   [DASHBOARD_SCREENS.RECEIVED]: {
-    title: 'Received emails API',
+    title: m['dashboard.api.sections.received.title'](),
     namespaces: [DASHBOARD_NAMESPACES.INBOUND],
   },
   [DASHBOARD_SCREENS.SUPPRESSED]: {
-    title: 'Suppressions API',
+    title: m['dashboard.api.sections.suppressed.title'](),
     namespaces: [DASHBOARD_NAMESPACES.SUPPRESSIONS],
   },
   [DASHBOARD_SCREENS.BROADCASTS]: {
-    title: 'Broadcasts API',
+    title: m['dashboard.api.sections.broadcasts.title'](),
     namespaces: [DASHBOARD_NAMESPACES.BROADCASTS],
   },
   [DASHBOARD_SCREENS.BROADCAST]: {
-    title: 'Broadcasts API',
+    title: m['dashboard.api.sections.broadcast.title'](),
     namespaces: [DASHBOARD_NAMESPACES.BROADCASTS, DASHBOARD_NAMESPACES.IMAGES],
   },
   [DASHBOARD_SCREENS.AUDIENCES]: {
-    title: 'Audiences API',
+    title: m['dashboard.api.sections.audiences.title'](),
     namespaces: [DASHBOARD_NAMESPACES.AUDIENCES],
   },
   [DASHBOARD_SCREENS.TEMPLATES]: {
-    title: 'Templates API',
+    title: m['dashboard.api.sections.templates.title'](),
     namespaces: [DASHBOARD_NAMESPACES.TEMPLATES],
   },
   [DASHBOARD_SCREENS.TEMPLATE]: {
-    title: 'Templates API',
+    title: m['dashboard.api.sections.template.title'](),
     namespaces: [DASHBOARD_NAMESPACES.TEMPLATES, DASHBOARD_NAMESPACES.IMAGES],
   },
   [DASHBOARD_SCREENS.AUTOMATIONS]: {
-    title: 'Automations API',
+    title: m['dashboard.api.sections.automations.title'](),
     namespaces: [
       DASHBOARD_NAMESPACES.AUTOMATIONS,
       DASHBOARD_NAMESPACES.RUNS,
@@ -55,27 +59,39 @@ export const DASHBOARD_API_SECTIONS: Record<string, DashboardApiSection> = {
     ],
   },
   [DASHBOARD_SCREENS.AUTOMATION]: {
-    title: 'Automations API',
+    title: m['dashboard.api.sections.automation.title'](),
     namespaces: [DASHBOARD_NAMESPACES.AUTOMATIONS, DASHBOARD_NAMESPACES.RUNS],
   },
   [DASHBOARD_SCREENS.EVENTS]: {
-    title: 'Events API',
+    title: m['dashboard.api.sections.events.title'](),
     namespaces: [DASHBOARD_NAMESPACES.EVENTS],
   },
-  [DASHBOARD_SCREENS.METRICS]: { title: 'Metrics API', namespaces: [DASHBOARD_NAMESPACES.METRICS] },
-  [DASHBOARD_SCREENS.DOMAINS]: { title: 'Domains API', namespaces: [DASHBOARD_NAMESPACES.DOMAINS] },
+  [DASHBOARD_SCREENS.METRICS]: {
+    title: m['dashboard.api.sections.metrics.title'](),
+    namespaces: [DASHBOARD_NAMESPACES.METRICS],
+  },
+  [DASHBOARD_SCREENS.DOMAINS]: {
+    title: m['dashboard.api.sections.domains.title'](),
+    namespaces: [DASHBOARD_NAMESPACES.DOMAINS],
+  },
   [DASHBOARD_SCREENS.API_KEYS]: {
-    title: 'API keys API',
+    title: m['dashboard.api.sections.apiKeys.title'](),
     namespaces: [DASHBOARD_NAMESPACES.API_KEYS],
   },
   [DASHBOARD_SCREENS.WEBHOOKS]: {
-    title: 'Webhooks API',
+    title: m['dashboard.api.sections.webhooks.title'](),
     namespaces: [DASHBOARD_NAMESPACES.WEBHOOKS],
   },
-  [DASHBOARD_SCREENS.LOGS]: { title: 'Logs API', namespaces: [DASHBOARD_NAMESPACES.LOGS] },
-  [DASHBOARD_SCREENS.LOG]: { title: 'Logs API', namespaces: [DASHBOARD_NAMESPACES.LOGS] },
+  [DASHBOARD_SCREENS.LOGS]: {
+    title: m['dashboard.api.sections.logs.title'](),
+    namespaces: [DASHBOARD_NAMESPACES.LOGS],
+  },
+  [DASHBOARD_SCREENS.LOG]: {
+    title: m['dashboard.api.sections.log.title'](),
+    namespaces: [DASHBOARD_NAMESPACES.LOGS],
+  },
   [DASHBOARD_SCREENS.SETTINGS]: {
-    title: 'Workspace API',
+    title: m['dashboard.api.sections.settings.title'](),
     namespaces: [
       DASHBOARD_NAMESPACES.WORKSPACE,
       DASHBOARD_NAMESPACES.MEMBERS,
@@ -83,10 +99,10 @@ export const DASHBOARD_API_SECTIONS: Record<string, DashboardApiSection> = {
     ],
   },
   [DASHBOARD_SCREENS.PROFILE]: {
-    title: 'Account API',
+    title: m['dashboard.api.sections.profile.title'](),
     namespaces: [DASHBOARD_NAMESPACES.ACCOUNT],
   },
-}
+})
 
 export const DASHBOARD_API_ID_FIELD: string = 'id'
 
@@ -101,11 +117,19 @@ export const DASHBOARD_API_TABS: DashboardApiTabs = {
   MCP: 'mcp',
 }
 
-export const DASHBOARD_API_TAB_ITEMS: PageTabItem<DashboardApiTab>[] = [
-  { value: DASHBOARD_API_TABS.GUIDE, label: 'Guide', icon: BookOpenText },
-  { value: DASHBOARD_API_TABS.API, label: 'API', icon: Code },
-  { value: DASHBOARD_API_TABS.SDKS, label: 'SDKs', icon: Package },
-  { value: DASHBOARD_API_TABS.MCP, label: 'MCP', icon: Robot },
+export const DASHBOARD_API_TAB_ITEMS = (): PageTabItem<DashboardApiTab>[] => [
+  {
+    value: DASHBOARD_API_TABS.GUIDE,
+    label: m['dashboard.api.tabItems.guide.label'](),
+    icon: BookOpenText,
+  },
+  { value: DASHBOARD_API_TABS.API, label: m['dashboard.api.tabItems.api.label'](), icon: Code },
+  {
+    value: DASHBOARD_API_TABS.SDKS,
+    label: m['dashboard.api.tabItems.sdks.label'](),
+    icon: Package,
+  },
+  { value: DASHBOARD_API_TABS.MCP, label: m['dashboard.api.tabItems.mcp.label'](), icon: Robot },
 ]
 
 export const DASHBOARD_API_TAB: DashboardApiTab = DASHBOARD_API_TABS.GUIDE
@@ -115,9 +139,10 @@ export const DASHBOARD_API_SDKS: DesignSystemApiLanguage[] = [
   DESIGN_SYSTEM_API_LANGUAGES.CLI,
 ]
 
-export const DASHBOARD_API_SDK_LIST: DesignSystemApiLanguageEntry[] = DASHBOARD_API_SDKS.flatMap(
-  (language) => DESIGN_SYSTEM_API_LANGUAGE_LIST.filter((entry) => entry.value === language),
-)
+export const DASHBOARD_API_SDK_LIST = (): DesignSystemApiLanguageEntry[] =>
+  DASHBOARD_API_SDKS.flatMap((language) =>
+    DESIGN_SYSTEM_API_LANGUAGE_LIST().filter((entry) => entry.value === language),
+  )
 
 export const DASHBOARD_API_SDK: DesignSystemApiLanguage = DESIGN_SYSTEM_API_LANGUAGES.NODE
 
@@ -125,12 +150,11 @@ export const DASHBOARD_API_DOCS_QUERY_KEY: string[] = ['dashboard', 'api', 'docs
 
 export const DASHBOARD_API_PANEL_SELECTOR: string = '[data-docs-panel]'
 
-export const DASHBOARD_API_PANEL_TITLE: string = 'Docs'
+export const DASHBOARD_API_PANEL_TITLE = (): string => m['dashboard.api.panelTitle']()
 
-export const DASHBOARD_API_PANEL_NOTE: string =
-  'The guide, the API, the SDKs and the agent tools of this page.'
+export const DASHBOARD_API_PANEL_NOTE = (): string => m['dashboard.api.panelNote']()
 
-export const DASHBOARD_API_TABS_LABEL: string = 'Parts of the docs'
+export const DASHBOARD_API_TABS_LABEL = (): string => m['dashboard.api.tabsLabel']()
 
 export const DASHBOARD_API_GUIDE_CLASS: string = 'grid grid-cols-[minmax(0,1fr)] gap-8'
 
@@ -140,14 +164,14 @@ export const DASHBOARD_API_GUIDE_SECTION_CLASS: string =
 export const DASHBOARD_API_GUIDE_HEADING_CLASS: string =
   'text-foreground text-[15px] font-semibold leading-6'
 
-export const DASHBOARD_API_SDKS_LABEL: string = 'Language'
+export const DASHBOARD_API_SDKS_LABEL = (): string => m['dashboard.api.sdksLabel']()
 
-export const DASHBOARD_API_DOCS_LINK: string = 'Open in the docs'
+export const DASHBOARD_API_DOCS_LINK = (): string => m['dashboard.api.docsLink']()
 
-export const DASHBOARD_API_LOADING: string = 'Loading the docs'
+export const DASHBOARD_API_LOADING = (): string => m['dashboard.api.loading']()
 
-export const DASHBOARD_API_COPY: string = 'Copy'
+export const DASHBOARD_API_COPY = (): string => m['common.actions.copy']()
 
-export const DASHBOARD_API_CLOSE: string = 'Close'
+export const DASHBOARD_API_CLOSE = (): string => m['common.actions.close']()
 
-export const DASHBOARD_API_BUTTON: string = 'Docs of this page'
+export const DASHBOARD_API_BUTTON = (): string => m['dashboard.api.button']()

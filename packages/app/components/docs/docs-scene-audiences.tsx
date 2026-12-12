@@ -15,15 +15,17 @@ import { DOCS_SCENE_MARKS } from '@/constants/docs-scenes'
 import { SITE_AUDIENCES_AUDIENCE_ROWS } from '@/constants/site-audiences'
 import type { DocsSceneAudiencesProps } from '@/types/types/docs'
 import { DataTable } from '@repo/ui/components/data-table'
+import { useMemo } from 'react'
 
 export function DocsSceneAudiences({ scene, mark, step }: DocsSceneAudiencesProps) {
+  const docsSceneAudienceColumns = useMemo(() => DOCS_SCENE_AUDIENCE_COLUMNS(), [])
   return (
     <DocsSceneWindow scene={scene}>
       <DocsScenePage
         screen={DASHBOARD_SCREENS.AUDIENCES}
-        description={DASHBOARD_AUDIENCES_DESCRIPTION}
-        searchLabel={DASHBOARD_AUDIENCES_SEARCH_LABEL}
-        searchPlaceholder={DASHBOARD_AUDIENCES_SEARCH_PLACEHOLDER}
+        description={DASHBOARD_AUDIENCES_DESCRIPTION()}
+        searchLabel={DASHBOARD_AUDIENCES_SEARCH_LABEL()}
+        searchPlaceholder={DASHBOARD_AUDIENCES_SEARCH_PLACEHOLDER()}
         tabs={<DashboardPeopleTabs value={DASHBOARD_PEOPLE_TABS.AUDIENCES} />}
         action={
           <DocsSceneKeyAction
@@ -36,7 +38,7 @@ export function DocsSceneAudiences({ scene, mark, step }: DocsSceneAudiencesProp
       >
         <DataTable
           items={SITE_AUDIENCES_AUDIENCE_ROWS}
-          columns={DOCS_SCENE_AUDIENCE_COLUMNS}
+          columns={docsSceneAudienceColumns}
           itemKey={(row) => row.id}
           empty={dashboardEmpty(DASHBOARD_SCREENS.AUDIENCES, false)}
         />

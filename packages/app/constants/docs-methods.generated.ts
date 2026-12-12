@@ -15,7 +15,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "emails",
-      "description": "Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With a topic it only goes to the addresses that get that topic, and it is kept as `failed` and not sent when nobody it is for does. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated.",
+      "description": "Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With a topic it only goes to the addresses that get that topic, and it is kept as `failed` and not sent when nobody it is for does. With a topic and a time to send at, the topic is checked again when that time comes, and the email goes out up to a minute after it. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated.",
       "input": [
         {
           "path": "from",
@@ -118,7 +118,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": false,
-          "description": "The id of a topic to send the email on. Each address in `to`, `cc` and `bcc` is then checked by itself: a contact who is unsubscribed or does not get the topic is left out, and an address that is no contact follows the default of the topic. When nobody in `to` is left, the email is not sent and is kept as `failed`.",
+          "description": "The id of a topic to send the email on. Each address in `to`, `cc` and `bcc` is then checked by itself: a contact who is unsubscribed or does not get the topic is left out, and an address that is no contact follows the default of the topic. When nobody in `to` is left, the email is not sent and is kept as `failed`. With `scheduledAt` the check is made again when that time comes.",
           "note": "Up to 64 characters."
         },
         {
@@ -165,7 +165,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": false,
-          "description": "When to send it, as an ISO 8601 time with an offset, such as `2026-12-01T09:00:00Z`. Up to 30 days ahead. Without it the email is sent now."
+          "description": "When to send it, as an ISO 8601 time with an offset, such as `2026-12-01T09:00:00Z`. Up to 30 days ahead. Without it the email is sent now. With `topicId` it goes out up to a minute after that time, to the addresses that still get the topic then."
         },
         {
           "path": "idempotencyKey",
@@ -558,7 +558,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "The id of a topic to send the email on. Each address in `to`, `cc` and `bcc` is then checked by itself: a contact who is unsubscribed or does not get the topic is left out, and an address that is no contact follows the default of the topic. When nobody in `to` is left, the email is not sent and is kept as `failed`.",
+          "description": "The id of a topic to send the email on. Each address in `to`, `cc` and `bcc` is then checked by itself: a contact who is unsubscribed or does not get the topic is left out, and an address that is no contact follows the default of the topic. When nobody in `to` is left, the email is not sent and is kept as `failed`. With `scheduledAt` the check is made again when that time comes.",
           "note": "Up to 64 characters."
         },
         {
@@ -2300,6 +2300,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "Whether the message was too long to keep whole."
         },
         {
+          "path": "bodyReason",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "Why the text and the HTML of the message were not kept, in words: the storage of the plan was full when it arrived. `text` and `html` are `null` then, and the sender, the recipient, the subject and the files are kept as always. `null` when they were kept."
+        },
+        {
           "path": "messageId",
           "depth": 0,
           "type": "string",
@@ -2315,7 +2322,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "go": "result, err := client.Inbound.Get(ctx, \"in_01\")",
         "cli": "opensend inbound get in_01",
         "mcp": "{\n  \"name\": \"inbound_get\",\n  \"arguments\": {\n    \"id\": \"in_01\"\n  }\n}",
-        "response": "{\n  \"object\": \"inbound_email\",\n  \"id\": \"in_01\",\n  \"from\": \"grace@customer.example\",\n  \"fromName\": \"Grace Hopper\",\n  \"to\": \"support@mail.example.com\",\n  \"subject\": \"A question about my invoice\",\n  \"domain\": \"mail.example.com\",\n  \"spam\": false,\n  \"size\": 48920,\n  \"attachments\": 1,\n  \"files\": [\n    {\n      \"id\": \"att_01_0\",\n      \"filename\": \"invoice-october.pdf\",\n      \"mimeType\": \"application/pdf\",\n      \"size\": 41213,\n      \"state\": \"stored\",\n      \"reason\": null,\n      \"contentId\": null,\n      \"disposition\": null\n    }\n  ],\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"text\": \"Hello, could you send the invoice for November again? Thanks, Grace\",\n  \"html\": \"<p>Hello, could you send the invoice for November again?</p><p>Thanks, Grace</p>\",\n  \"truncated\": false,\n  \"messageId\": \"<b7f1c2d4@mail.customer.example>\"\n}"
+        "response": "{\n  \"object\": \"inbound_email\",\n  \"id\": \"in_01\",\n  \"from\": \"grace@customer.example\",\n  \"fromName\": \"Grace Hopper\",\n  \"to\": \"support@mail.example.com\",\n  \"subject\": \"A question about my invoice\",\n  \"domain\": \"mail.example.com\",\n  \"spam\": false,\n  \"size\": 48920,\n  \"attachments\": 1,\n  \"files\": [\n    {\n      \"id\": \"att_01_0\",\n      \"filename\": \"invoice-october.pdf\",\n      \"mimeType\": \"application/pdf\",\n      \"size\": 41213,\n      \"state\": \"stored\",\n      \"reason\": null,\n      \"contentId\": null,\n      \"disposition\": null\n    }\n  ],\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"text\": \"Hello, could you send the invoice for November again? Thanks, Grace\",\n  \"html\": \"<p>Hello, could you send the invoice for November again?</p><p>Thanks, Grace</p>\",\n  \"truncated\": false,\n  \"bodyReason\": null,\n  \"messageId\": \"<b7f1c2d4@mail.customer.example>\"\n}"
       }
     },
     {
@@ -2824,6 +2831,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "Whether the message was too long to keep whole."
         },
         {
+          "path": "bodyReason",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "Why the text and the HTML of the message were not kept, in words: the storage of the plan was full when it arrived. `text` and `html` are `null` then, and the sender, the recipient, the subject and the files are kept as always. `null` when they were kept."
+        },
+        {
           "path": "messageId",
           "depth": 0,
           "type": "string",
@@ -2839,7 +2853,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "go": "result, err := client.Inbound.Update(ctx, \"in_01\", &opensend.InboundUpdateInput{\n\tRemoveAttachments: []string{\"att_01_0\"},\n})",
         "cli": "opensend inbound update in_01 --remove-attachments att_01_0 --yes",
         "mcp": "{\n  \"name\": \"inbound_update\",\n  \"arguments\": {\n    \"id\": \"in_01\",\n    \"removeAttachments\": [\n      \"att_01_0\"\n    ]\n  }\n}",
-        "response": "{\n  \"object\": \"inbound_email\",\n  \"id\": \"in_01\",\n  \"from\": \"grace@customer.example\",\n  \"fromName\": \"Grace Hopper\",\n  \"to\": \"support@mail.example.com\",\n  \"subject\": \"A question about my invoice\",\n  \"domain\": \"mail.example.com\",\n  \"spam\": false,\n  \"size\": 48920,\n  \"attachments\": 1,\n  \"files\": [\n    {\n      \"id\": \"att_01_0\",\n      \"filename\": \"invoice-october.pdf\",\n      \"mimeType\": \"application/pdf\",\n      \"size\": 41213,\n      \"state\": \"removed\",\n      \"reason\": \"It was deleted.\",\n      \"contentId\": null,\n      \"disposition\": null\n    }\n  ],\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"text\": \"Hello, could you send the invoice for November again? Thanks, Grace\",\n  \"html\": \"<p>Hello, could you send the invoice for November again?</p><p>Thanks, Grace</p>\",\n  \"truncated\": false,\n  \"messageId\": \"<b7f1c2d4@mail.customer.example>\"\n}"
+        "response": "{\n  \"object\": \"inbound_email\",\n  \"id\": \"in_01\",\n  \"from\": \"grace@customer.example\",\n  \"fromName\": \"Grace Hopper\",\n  \"to\": \"support@mail.example.com\",\n  \"subject\": \"A question about my invoice\",\n  \"domain\": \"mail.example.com\",\n  \"spam\": false,\n  \"size\": 48920,\n  \"attachments\": 1,\n  \"files\": [\n    {\n      \"id\": \"att_01_0\",\n      \"filename\": \"invoice-october.pdf\",\n      \"mimeType\": \"application/pdf\",\n      \"size\": 41213,\n      \"state\": \"removed\",\n      \"reason\": \"It was deleted.\",\n      \"contentId\": null,\n      \"disposition\": null\n    }\n  ],\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"text\": \"Hello, could you send the invoice for November again? Thanks, Grace\",\n  \"html\": \"<p>Hello, could you send the invoice for November again?</p><p>Thanks, Grace</p>\",\n  \"truncated\": false,\n  \"bodyReason\": null,\n  \"messageId\": \"<b7f1c2d4@mail.customer.example>\"\n}"
       }
     },
     {
@@ -2911,7 +2925,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "image",
             "server",
             "statistics",
-            "attachment"
+            "attachment",
+            "dns_connection",
+            "dns_connection_start",
+            "domain_dns",
+            "domain_publish"
           ]
         },
         {
@@ -3400,6 +3418,287 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "cli": "opensend domains verify dom_02",
         "mcp": "{\n  \"name\": \"domains_verify\",\n  \"arguments\": {\n    \"id\": \"dom_02\"\n  }\n}",
         "response": "{\n  \"object\": \"domain\",\n  \"id\": \"dom_02\",\n  \"name\": \"news.example.com\",\n  \"status\": \"pending\",\n  \"region\": \"eu-west-1\",\n  \"openTracking\": true,\n  \"clickTracking\": false,\n  \"records\": [\n    {\n      \"id\": \"mx-0\",\n      \"type\": \"MX\",\n      \"host\": \"send\",\n      \"value\": \"feedback.platform.test\",\n      \"priority\": 10,\n      \"ttl\": \"Auto\",\n      \"status\": \"pending\"\n    },\n    {\n      \"id\": \"txt-1\",\n      \"type\": \"TXT\",\n      \"host\": \"@\",\n      \"value\": \"v=spf1 include:platform.test ~all\",\n      \"priority\": null,\n      \"ttl\": \"Auto\",\n      \"status\": \"pending\"\n    }\n  ],\n  \"events\": [\n    {\n      \"id\": \"added\",\n      \"title\": \"Domain added\",\n      \"at\": \"2026-11-21T09:30:00.000Z\",\n      \"status\": \"pending\",\n      \"detail\": \"\"\n    },\n    {\n      \"id\": \"pending\",\n      \"title\": \"Some records are missing\",\n      \"at\": \"2026-11-27T08:30:00.000Z\",\n      \"status\": \"pending\",\n      \"detail\": \"DMARC is still propagating.\"\n    }\n  ],\n  \"createdAt\": \"2026-11-21T09:30:00.000Z\"\n}"
+      }
+    },
+    {
+      "name": "domains.connections",
+      "call": "connections",
+      "title": "List DNS connections",
+      "verb": "GET",
+      "path": "/v1/domains/connections",
+      "scope": "domains:read",
+      "effect": "read",
+      "tool": "domains_connections",
+      "command": "opensend domains connections",
+      "sdk": true,
+      "signedIn": false,
+      "namespace": "domains",
+      "description": "The DNS providers the workspace has connected through the sending platform, each with the domains whose records it writes. A connection lets `domains.publish` put the records of a domain into its zone, so nobody copies them by hand.",
+      "input": [],
+      "output": [
+        {
+          "path": "object",
+          "depth": 0,
+          "type": "\"list\"",
+          "required": true,
+          "description": "Always `list`."
+        },
+        {
+          "path": "data",
+          "depth": 0,
+          "type": "object[]",
+          "required": true,
+          "description": "The connections of the workspace, newest first."
+        },
+        {
+          "path": "data[].object",
+          "depth": 1,
+          "type": "\"dns_connection\"",
+          "required": true,
+          "description": "Always `dns_connection`."
+        },
+        {
+          "path": "data[].id",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The id of the connection."
+        },
+        {
+          "path": "data[].provider",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The DNS provider it reaches, such as `cloudflare`."
+        },
+        {
+          "path": "data[].account",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "Who allowed it at the DNS provider: the address they signed in with there."
+        },
+        {
+          "path": "data[].accounts",
+          "depth": 1,
+          "type": "string[]",
+          "required": true,
+          "description": "The accounts at the DNS provider whose zones it can write, by name."
+        },
+        {
+          "path": "data[].status",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "`active` while it works, `needs_reauth` when the provider wants it allowed again, `revoked` once it was taken back, `error` when the provider refused it.",
+          "values": [
+            "active",
+            "needs_reauth",
+            "revoked",
+            "error"
+          ]
+        },
+        {
+          "path": "data[].domains",
+          "depth": 1,
+          "type": "string[]",
+          "required": true,
+          "description": "The domains whose records it writes."
+        },
+        {
+          "path": "data[].records",
+          "depth": 1,
+          "type": "integer",
+          "required": true,
+          "description": "How many records it has written and still keeps."
+        },
+        {
+          "path": "data[].error",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "What the provider last refused, or `null`."
+        },
+        {
+          "path": "data[].createdAt",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "When it was made."
+        },
+        {
+          "path": "connected",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether DNS connections are available here. Without them the list is empty and records are published by hand."
+        },
+        {
+          "path": "connectable",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether `domains.connect` can start a connection from here. `false` until the sending platform can finish a connection started here: until then it answers `dns_connect_unavailable`."
+        }
+      ],
+      "example": {
+        "curl": "curl \"$OPENSEND_API_URL/v1/domains/connections\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
+        "sdk": "await opensend.domains.connections()",
+        "python": "opensend.domains.connections()",
+        "ruby": "opensend.domains.connections",
+        "go": "result, err := client.Domains.Connections(ctx)",
+        "cli": "opensend domains connections",
+        "mcp": "{\n  \"name\": \"domains_connections\",\n  \"arguments\": {}\n}",
+        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"dns_connection\",\n      \"id\": \"dnsl_01\",\n      \"provider\": \"cloudflare\",\n      \"account\": \"ada@example.com\",\n      \"accounts\": [\n        \"Example Inc\"\n      ],\n      \"status\": \"active\",\n      \"domains\": [],\n      \"records\": 0,\n      \"error\": null,\n      \"createdAt\": \"2026-11-26T09:30:00.000Z\"\n    }\n  ],\n  \"connected\": true,\n  \"connectable\": false\n}"
+      }
+    },
+    {
+      "name": "domains.connect",
+      "call": "connect",
+      "title": "Connect a DNS provider",
+      "verb": "POST",
+      "path": "/v1/domains/connections",
+      "scope": "domains:write",
+      "effect": "write",
+      "tool": "domains_connect",
+      "command": "opensend domains connect",
+      "sdk": true,
+      "signedIn": false,
+      "namespace": "domains",
+      "description": "Starts a connection to a DNS provider and answers the page where a person signs in to it and allows the sending platform to write records. Not available yet: the sending platform cannot finish a connection started here, so it answers `dns_connect_unavailable` and the records are added by hand. `connectable` in `domains.connections` says when that changes.",
+      "input": [],
+      "output": [
+        {
+          "path": "object",
+          "depth": 0,
+          "type": "\"dns_connection_start\"",
+          "required": true,
+          "description": "Always `dns_connection_start`."
+        },
+        {
+          "path": "url",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The page where a person signs in to the DNS provider and allows the sending platform to write records. Open it in a browser. It works once and runs out after a few minutes."
+        }
+      ],
+      "example": {
+        "curl": "curl -X POST \"$OPENSEND_API_URL/v1/domains/connections\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'",
+        "sdk": "await opensend.domains.connect()",
+        "python": "opensend.domains.connect()",
+        "ruby": "opensend.domains.connect",
+        "go": "result, err := client.Domains.Connect(ctx)",
+        "cli": "opensend domains connect",
+        "mcp": "{\n  \"name\": \"domains_connect\",\n  \"arguments\": {}\n}",
+        "response": "{\n  \"object\": \"dns_connection_start\",\n  \"url\": \"https://dash.cloudflare.com/oauth2/auth?response_type=code&client_id=platform&state=state_7\"\n}"
+      }
+    },
+    {
+      "name": "domains.disconnect",
+      "call": "disconnect",
+      "title": "Remove a DNS connection",
+      "verb": "DELETE",
+      "path": "/v1/domains/connections/{id}",
+      "scope": "domains:write",
+      "effect": "destroy",
+      "tool": "domains_disconnect",
+      "command": "opensend domains disconnect",
+      "sdk": true,
+      "signedIn": false,
+      "namespace": "domains",
+      "description": "Removes a DNS connection. The records it wrote are taken out of the zones and the records they replaced are put back, so a domain that relied on them stops verifying until its records are published again.",
+      "input": [
+        {
+          "path": "id",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the DNS connection, from `domains.connections`.",
+          "note": "Up to 64 characters."
+        }
+      ],
+      "output": [
+        {
+          "path": "object",
+          "depth": 0,
+          "type": "\"dns_connection\"",
+          "required": true,
+          "description": "Always `dns_connection`."
+        },
+        {
+          "path": "id",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the connection that was removed."
+        },
+        {
+          "path": "deleted",
+          "depth": 0,
+          "type": "true",
+          "required": true,
+          "description": "Always `true`: it is gone for good."
+        },
+        {
+          "path": "removed",
+          "depth": 0,
+          "type": "integer",
+          "required": true,
+          "description": "How many records it had written that were taken out of the zones."
+        },
+        {
+          "path": "restored",
+          "depth": 0,
+          "type": "integer",
+          "required": true,
+          "description": "How many records it had replaced that were put back as they were."
+        },
+        {
+          "path": "left",
+          "depth": 0,
+          "type": "object[]",
+          "required": true,
+          "description": "Records that could not be taken out, each with why. Remove them at the provider."
+        },
+        {
+          "path": "left[].name",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The name the record is at."
+        },
+        {
+          "path": "left[].type",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The type of the record, such as `TXT` or `MX`."
+        },
+        {
+          "path": "left[].value",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "What the record holds."
+        },
+        {
+          "path": "left[].detail",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "Why it was left there, and what to do about it."
+        }
+      ],
+      "example": {
+        "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/domains/connections/dnsl_01\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
+        "sdk": "await opensend.domains.disconnect('dnsl_01')",
+        "python": "opensend.domains.disconnect(\"dnsl_01\")",
+        "ruby": "opensend.domains.disconnect(\"dnsl_01\")",
+        "go": "result, err := client.Domains.Disconnect(ctx, \"dnsl_01\")",
+        "cli": "opensend domains disconnect dnsl_01 --yes",
+        "mcp": "{\n  \"name\": \"domains_disconnect\",\n  \"arguments\": {\n    \"id\": \"dnsl_01\"\n  }\n}",
+        "response": "{\n  \"object\": \"dns_connection\",\n  \"id\": \"dnsl_01\",\n  \"deleted\": true,\n  \"removed\": 0,\n  \"restored\": 0,\n  \"left\": []\n}"
       }
     },
     {
@@ -4216,7 +4515,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "image",
             "server",
             "statistics",
-            "attachment"
+            "attachment",
+            "dns_connection",
+            "dns_connection_start",
+            "domain_dns",
+            "domain_publish"
           ]
         },
         {
@@ -4243,6 +4546,601 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "cli": "opensend domains remove dom_02 --yes",
         "mcp": "{\n  \"name\": \"domains_remove\",\n  \"arguments\": {\n    \"id\": \"dom_02\"\n  }\n}",
         "response": "{\n  \"object\": \"domain\",\n  \"id\": \"dom_02\",\n  \"deleted\": true\n}"
+      }
+    },
+    {
+      "name": "domains.dns",
+      "call": "dns",
+      "title": "Retrieve the DNS of a domain",
+      "verb": "GET",
+      "path": "/v1/domains/{id}/dns",
+      "scope": "domains:read",
+      "effect": "read",
+      "tool": "domains_dns",
+      "command": "opensend domains dns",
+      "sdk": true,
+      "signedIn": false,
+      "namespace": "domains",
+      "description": "Whether a DNS connection can write the zone of a domain, which one, and what the last publish left. When `zone` is `resolved`, `domains.publish` can put its records in place.",
+      "input": [
+        {
+          "path": "id",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the domain.",
+          "note": "Up to 64 characters."
+        }
+      ],
+      "output": [
+        {
+          "path": "object",
+          "depth": 0,
+          "type": "\"domain_dns\"",
+          "required": true,
+          "description": "Always `domain_dns`."
+        },
+        {
+          "path": "domainId",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the domain."
+        },
+        {
+          "path": "connected",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether DNS connections are available here. Without them nothing below is known."
+        },
+        {
+          "path": "zone",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "`resolved` when one connection can write the zone of the domain, `ambiguous` when several can and one has to be chosen, `none` when none can, `unusable` when the one that could must be allowed again. `null` while it is not known.",
+          "values": [
+            "resolved",
+            "ambiguous",
+            "none",
+            "unusable"
+          ]
+        },
+        {
+          "path": "zoneName",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "The zone that holds the domain, or `null`."
+        },
+        {
+          "path": "connectionId",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "The connection that writes it, or `null` while none is chosen."
+        },
+        {
+          "path": "account",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "The account at the DNS provider that holds the zone."
+        },
+        {
+          "path": "candidates",
+          "depth": 0,
+          "type": "object[]",
+          "required": true,
+          "description": "The connections that could write the zone. Pass one as `connectionId` to `domains.publish` when there are several."
+        },
+        {
+          "path": "candidates[].connectionId",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The id of the connection."
+        },
+        {
+          "path": "candidates[].account",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The account at the DNS provider that holds the zone."
+        },
+        {
+          "path": "candidates[].zoneName",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The zone it would write, such as `example.com`."
+        },
+        {
+          "path": "state",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "What the last publish left: `ready` when every record is in place, `awaiting_sync` when it should run again, `awaiting_signing` while the signing keys are made, `conflict` when a record stood in the way, `blocked` when the zone cannot be written, `unmanaged` before the first one. `null` while it is not known.",
+          "values": [
+            "unmanaged",
+            "ready",
+            "awaiting_sync",
+            "awaiting_signing",
+            "conflict",
+            "blocked"
+          ]
+        },
+        {
+          "path": "publishedAt",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "When the records were last published, or `null`."
+        },
+        {
+          "path": "error",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "What went wrong the last time, or `null`."
+        }
+      ],
+      "example": {
+        "curl": "curl \"$OPENSEND_API_URL/v1/domains/dom_02/dns\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
+        "sdk": "await opensend.domains.dns('dom_02')",
+        "python": "opensend.domains.dns(\"dom_02\")",
+        "ruby": "opensend.domains.dns(\"dom_02\")",
+        "go": "result, err := client.Domains.DNS(ctx, \"dom_02\")",
+        "cli": "opensend domains dns dom_02",
+        "mcp": "{\n  \"name\": \"domains_dns\",\n  \"arguments\": {\n    \"id\": \"dom_02\"\n  }\n}",
+        "response": "{\n  \"object\": \"domain_dns\",\n  \"domainId\": \"dom_02\",\n  \"connected\": true,\n  \"zone\": \"resolved\",\n  \"zoneName\": \"example.com\",\n  \"connectionId\": \"dnsl_01\",\n  \"account\": \"Example Inc\",\n  \"candidates\": [\n    {\n      \"connectionId\": \"dnsl_01\",\n      \"account\": \"Example Inc\",\n      \"zoneName\": \"example.com\"\n    }\n  ],\n  \"state\": \"unmanaged\",\n  \"publishedAt\": null,\n  \"error\": null\n}"
+      }
+    },
+    {
+      "name": "domains.publish",
+      "call": "publish",
+      "title": "Publish the records of a domain",
+      "verb": "POST",
+      "path": "/v1/domains/{id}/publish",
+      "scope": "domains:write",
+      "effect": "write",
+      "tool": "domains_publish",
+      "command": "opensend domains publish",
+      "sdk": true,
+      "signedIn": false,
+      "namespace": "domains",
+      "description": "Writes the DNS records of a domain into its zone through a DNS connection, then checks the domain again. A record that stands where one of ours goes is never replaced unless `replace` is `true`: without it the answer lists it and nothing is written.",
+      "input": [
+        {
+          "path": "id",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the domain.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "replace",
+          "depth": 0,
+          "type": "boolean",
+          "required": false,
+          "description": "Whether to replace the records that stand where these go. Without it nothing is replaced: the answer lists them as `conflicts` and nothing is written, so you can choose.",
+          "note": "Default: `false`."
+        },
+        {
+          "path": "connectionId",
+          "depth": 0,
+          "type": "string",
+          "required": false,
+          "description": "The connection to publish through, when more than one can write the zone. `domains.dns` lists them as `candidates`.",
+          "note": "Up to 64 characters."
+        }
+      ],
+      "output": [
+        {
+          "path": "object",
+          "depth": 0,
+          "type": "\"domain_publish\"",
+          "required": true,
+          "description": "Always `domain_publish`."
+        },
+        {
+          "path": "domainId",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the domain."
+        },
+        {
+          "path": "outcome",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "`published` when the records were written, `needs_choice` when records stand in the way and nothing was written: call again with `replace: true` to replace them.",
+          "values": [
+            "published",
+            "needs_choice"
+          ]
+        },
+        {
+          "path": "zoneName",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "The zone the records went into, or `null`."
+        },
+        {
+          "path": "connectionId",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "The connection they went through, or `null`."
+        },
+        {
+          "path": "written",
+          "depth": 0,
+          "type": "object[]",
+          "required": true,
+          "description": "The records that were written."
+        },
+        {
+          "path": "written[].name",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The name the record was written at."
+        },
+        {
+          "path": "written[].type",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The type of the record, such as `TXT` or `MX`."
+        },
+        {
+          "path": "written[].purpose",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "What it is for, such as `dkim`, `spf`, `mx`, `mail_from` or `dmarc`."
+        },
+        {
+          "path": "written[].merged",
+          "depth": 1,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether it was added to a record that was there, as an SPF include is, rather than written on its own."
+        },
+        {
+          "path": "kept",
+          "depth": 0,
+          "type": "integer",
+          "required": true,
+          "description": "How many records were already right and were left as they were."
+        },
+        {
+          "path": "conflicts",
+          "depth": 0,
+          "type": "object[]",
+          "required": true,
+          "description": "What stood in the way. With `needs_choice` these are what `replace: true` replaces."
+        },
+        {
+          "path": "conflicts[].name",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The name where something is in the way."
+        },
+        {
+          "path": "conflicts[].type",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The type of our record there, or `null` when it is not known."
+        },
+        {
+          "path": "conflicts[].purpose",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "What our record there is for, or `null`."
+        },
+        {
+          "path": "conflicts[].kind",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "What is in the way: `different_value` for a record the platform would replace, or what kept it from writing one: `name_taken`, `foreign_mx`, `email_routing_locked`, `spf_duplicate`, `spf_redirect`, `spf_lookup_limit`, `zone_not_active`, `delegated` or `cname_flattening`."
+        },
+        {
+          "path": "conflicts[].value",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The value our record has to hold, or `null`."
+        },
+        {
+          "path": "conflicts[].found",
+          "depth": 1,
+          "type": "string[]",
+          "required": true,
+          "description": "What is published there now."
+        },
+        {
+          "path": "conflicts[].detail",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "What it means and what to do about it."
+        },
+        {
+          "path": "conflicts[].replaceable",
+          "depth": 1,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether publishing again with `replace: true` replaces it. `false` means it has to be changed at the DNS provider."
+        },
+        {
+          "path": "failures",
+          "depth": 0,
+          "type": "object[]",
+          "required": true,
+          "description": "Records the DNS provider refused. Publish again, or add them yourself."
+        },
+        {
+          "path": "failures[].name",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The name of the record."
+        },
+        {
+          "path": "failures[].purpose",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "What it is for."
+        },
+        {
+          "path": "failures[].error",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "What the DNS provider answered."
+        },
+        {
+          "path": "left",
+          "depth": 0,
+          "type": "object[]",
+          "required": true,
+          "description": "Records from an earlier publish that were left in the zone, each with why."
+        },
+        {
+          "path": "left[].name",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The name the record is at."
+        },
+        {
+          "path": "left[].type",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The type of the record, such as `TXT` or `MX`."
+        },
+        {
+          "path": "left[].value",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "What the record holds."
+        },
+        {
+          "path": "left[].detail",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "Why it was left there, and what to do about it."
+        },
+        {
+          "path": "domain",
+          "depth": 0,
+          "type": "object",
+          "required": true,
+          "description": "The domain after it was checked again."
+        },
+        {
+          "path": "domain.object",
+          "depth": 1,
+          "type": "\"domain\"",
+          "required": true,
+          "description": "Always `domain`."
+        },
+        {
+          "path": "domain.id",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The id of the domain."
+        },
+        {
+          "path": "domain.name",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The domain name, such as `mail.example.com`."
+        },
+        {
+          "path": "domain.status",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "Where verification stands: `pending` until every record is found, `verified` after that, `failed` when a record is wrong.",
+          "values": [
+            "pending",
+            "verified",
+            "failed"
+          ]
+        },
+        {
+          "path": "domain.region",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The region mail from this domain is sent from.",
+          "values": [
+            "us-east-1",
+            "eu-west-1",
+            "ap-northeast-1"
+          ]
+        },
+        {
+          "path": "domain.openTracking",
+          "depth": 1,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether opens are counted for mail from this domain."
+        },
+        {
+          "path": "domain.clickTracking",
+          "depth": 1,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether clicks are counted for mail from this domain."
+        },
+        {
+          "path": "domain.records",
+          "depth": 1,
+          "type": "object[]",
+          "required": true,
+          "description": "The DNS records to publish, each with whether it was found."
+        },
+        {
+          "path": "domain.records[].id",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The id of the record."
+        },
+        {
+          "path": "domain.records[].type",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The type of DNS record: `MX`, `TXT` or `CNAME`.",
+          "values": [
+            "MX",
+            "TXT",
+            "CNAME"
+          ]
+        },
+        {
+          "path": "domain.records[].host",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The name to publish the record under."
+        },
+        {
+          "path": "domain.records[].value",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What the record has to hold."
+        },
+        {
+          "path": "domain.records[].priority",
+          "depth": 2,
+          "type": "integer | null",
+          "required": true,
+          "description": "The priority of an `MX` record, and `null` for the other types."
+        },
+        {
+          "path": "domain.records[].ttl",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "How long resolvers may keep the record, as your DNS provider writes it."
+        },
+        {
+          "path": "domain.records[].status",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "Whether the record was found: `pending`, `verified` or `failed`.",
+          "values": [
+            "pending",
+            "verified",
+            "failed"
+          ]
+        },
+        {
+          "path": "domain.events",
+          "depth": 1,
+          "type": "object[]",
+          "required": true,
+          "description": "What has happened to the domain since it was added."
+        },
+        {
+          "path": "domain.events[].id",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The id of the event."
+        },
+        {
+          "path": "domain.events[].title",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What happened, in a few words."
+        },
+        {
+          "path": "domain.events[].at",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "When it happened."
+        },
+        {
+          "path": "domain.events[].status",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "Where verification stood after it.",
+          "values": [
+            "pending",
+            "verified",
+            "failed"
+          ]
+        },
+        {
+          "path": "domain.events[].detail",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "More about what happened."
+        },
+        {
+          "path": "domain.createdAt",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "When the domain was added."
+        }
+      ],
+      "example": {
+        "curl": "curl -X POST \"$OPENSEND_API_URL/v1/domains/dom_02/publish\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'",
+        "sdk": "await opensend.domains.publish('dom_02')",
+        "python": "opensend.domains.publish(\"dom_02\")",
+        "ruby": "opensend.domains.publish(\"dom_02\")",
+        "go": "result, err := client.Domains.Publish(ctx, \"dom_02\", nil)",
+        "cli": "opensend domains publish dom_02",
+        "mcp": "{\n  \"name\": \"domains_publish\",\n  \"arguments\": {\n    \"id\": \"dom_02\"\n  }\n}",
+        "response": "{\n  \"object\": \"domain_publish\",\n  \"domainId\": \"dom_02\",\n  \"outcome\": \"published\",\n  \"zoneName\": \"example.com\",\n  \"connectionId\": \"dnsl_01\",\n  \"written\": [\n    {\n      \"name\": \"send.news.example.com\",\n      \"type\": \"MX\",\n      \"purpose\": \"bounces\",\n      \"merged\": false\n    },\n    {\n      \"name\": \"news.example.com\",\n      \"type\": \"TXT\",\n      \"purpose\": \"spf\",\n      \"merged\": true\n    }\n  ],\n  \"kept\": 0,\n  \"conflicts\": [],\n  \"failures\": [],\n  \"left\": [],\n  \"domain\": {\n    \"object\": \"domain\",\n    \"id\": \"dom_02\",\n    \"name\": \"news.example.com\",\n    \"status\": \"verified\",\n    \"region\": \"eu-west-1\",\n    \"openTracking\": true,\n    \"clickTracking\": false,\n    \"records\": [\n      {\n        \"id\": \"mx-0\",\n        \"type\": \"MX\",\n        \"host\": \"send\",\n        \"value\": \"feedback.platform.test\",\n        \"priority\": 10,\n        \"ttl\": \"Auto\",\n        \"status\": \"verified\"\n      },\n      {\n        \"id\": \"txt-1\",\n        \"type\": \"TXT\",\n        \"host\": \"@\",\n        \"value\": \"v=spf1 include:platform.test ~all\",\n        \"priority\": null,\n        \"ttl\": \"Auto\",\n        \"status\": \"verified\"\n      }\n    ],\n    \"events\": [\n      {\n        \"id\": \"added\",\n        \"title\": \"Domain added\",\n        \"at\": \"2026-11-21T09:30:00.000Z\",\n        \"status\": \"pending\",\n        \"detail\": \"\"\n      },\n      {\n        \"id\": \"pending\",\n        \"title\": \"Some records are missing\",\n        \"at\": \"2026-11-27T08:30:00.000Z\",\n        \"status\": \"pending\",\n        \"detail\": \"DMARC is still propagating.\"\n      },\n      {\n        \"id\": \"evt_1795771800000_dns\",\n        \"title\": \"Records published\",\n        \"at\": \"2026-11-27T09:30:00.000Z\",\n        \"status\": \"pending\",\n        \"detail\": \"2 records written through the DNS connection that holds example.com.\"\n      },\n      {\n        \"id\": \"evt_1795771800000\",\n        \"title\": \"Every record verified\",\n        \"at\": \"2026-11-27T09:30:00.000Z\",\n        \"status\": \"verified\",\n        \"detail\": \"\"\n      }\n    ],\n    \"createdAt\": \"2026-11-21T09:30:00.000Z\"\n  }\n}"
       }
     }
   ],
@@ -10621,7 +11519,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "image",
             "server",
             "statistics",
-            "attachment"
+            "attachment",
+            "dns_connection",
+            "dns_connection_start",
+            "domain_dns",
+            "domain_publish"
           ]
         },
         {
@@ -12016,7 +12918,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "image",
             "server",
             "statistics",
-            "attachment"
+            "attachment",
+            "dns_connection",
+            "dns_connection_start",
+            "domain_dns",
+            "domain_publish"
           ]
         },
         {
@@ -17023,7 +17929,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "image",
             "server",
             "statistics",
-            "attachment"
+            "attachment",
+            "dns_connection",
+            "dns_connection_start",
+            "domain_dns",
+            "domain_publish"
           ]
         },
         {
@@ -17571,7 +18481,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "image",
             "server",
             "statistics",
-            "attachment"
+            "attachment",
+            "dns_connection",
+            "dns_connection_start",
+            "domain_dns",
+            "domain_publish"
           ]
         },
         {
@@ -18685,7 +19599,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "image",
             "server",
             "statistics",
-            "attachment"
+            "attachment",
+            "dns_connection",
+            "dns_connection_start",
+            "domain_dns",
+            "domain_publish"
           ]
         },
         {
@@ -19207,7 +20125,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "image",
             "server",
             "statistics",
-            "attachment"
+            "attachment",
+            "dns_connection",
+            "dns_connection_start",
+            "domain_dns",
+            "domain_publish"
           ]
         },
         {
@@ -19823,7 +20745,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "topics",
-      "description": "Deletes a topic. It is refused while a broadcast that has not been sent uses it, or a step of an automation does, in the copy you edit or the published one, so nobody who opted out gets that mail.",
+      "description": "Deletes a topic. It is refused while something still sends on it: a broadcast that has not been sent, an email that waits for its time, or a step of an automation, in the copy you edit or the published one.",
       "input": [
         {
           "path": "id",
@@ -19879,7 +20801,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "image",
             "server",
             "statistics",
-            "attachment"
+            "attachment",
+            "dns_connection",
+            "dns_connection_start",
+            "domain_dns",
+            "domain_publish"
           ]
         },
         {
@@ -20223,7 +21149,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "image",
             "server",
             "statistics",
-            "attachment"
+            "attachment",
+            "dns_connection",
+            "dns_connection_start",
+            "domain_dns",
+            "domain_publish"
           ]
         },
         {
@@ -20310,7 +21240,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
+          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `contact.joined`, `contact.left`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
         },
         {
           "path": "trigger.audienceId",
@@ -21680,7 +22610,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": false,
-          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`.",
+          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A run that comes back to the split takes the same share, and a new run draws again. In place of `percent`, `yes` and `no`.",
           "note": "Up to 8 items."
         },
         {
@@ -22054,7 +22984,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
+          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `contact.joined`, `contact.left`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
         },
         {
           "path": "trigger.audienceId",
@@ -23670,7 +24600,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": false,
-          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`.",
+          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A run that comes back to the split takes the same share, and a new run draws again. In place of `percent`, `yes` and `no`.",
           "note": "Up to 8 items."
         },
         {
@@ -24085,7 +25015,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
+          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `contact.joined`, `contact.left`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
         },
         {
           "path": "trigger.audienceId",
@@ -25455,7 +26385,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": false,
-          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`.",
+          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A run that comes back to the split takes the same share, and a new run draws again. In place of `percent`, `yes` and `no`.",
           "note": "Up to 8 items."
         },
         {
@@ -25829,7 +26759,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
+          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `contact.joined`, `contact.left`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
         },
         {
           "path": "trigger.audienceId",
@@ -27445,7 +28375,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": false,
-          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`.",
+          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A run that comes back to the split takes the same share, and a new run draws again. In place of `percent`, `yes` and `no`.",
           "note": "Up to 8 items."
         },
         {
@@ -27909,7 +28839,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
+          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `contact.joined`, `contact.left`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
         },
         {
           "path": "trigger.audienceId",
@@ -29525,7 +30455,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": false,
-          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`.",
+          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A run that comes back to the split takes the same share, and a new run draws again. In place of `percent`, `yes` and `no`.",
           "note": "Up to 8 items."
         },
         {
@@ -30001,7 +30931,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
+          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `contact.joined`, `contact.left`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
         },
         {
           "path": "trigger.audienceId",
@@ -31617,7 +32547,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": false,
-          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`.",
+          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A run that comes back to the split takes the same share, and a new run draws again. In place of `percent`, `yes` and `no`.",
           "note": "Up to 8 items."
         },
         {
@@ -32081,7 +33011,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
+          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `contact.joined`, `contact.left`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
         },
         {
           "path": "trigger.audienceId",
@@ -33697,7 +34627,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": false,
-          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`.",
+          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A run that comes back to the split takes the same share, and a new run draws again. In place of `percent`, `yes` and `no`.",
           "note": "Up to 8 items."
         },
         {
@@ -34157,7 +35087,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "What started it: the name of the event, or `schedule`, `date`, `manual` or `test`."
+          "description": "What started it: the name of the event, or `schedule`, `date`, `manual`, `test`, or `backfill` for a person who already fit the trigger when `automations.backfill` took them in."
         },
         {
           "path": "test",
@@ -34433,7 +35363,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "What started it: the name of the event, or `schedule`, `date`, `manual` or `test`."
+          "description": "What started it: the name of the event, or `schedule`, `date`, `manual`, `test`, or `backfill` for a person who already fit the trigger when `automations.backfill` took them in."
         },
         {
           "path": "test",
@@ -34713,7 +35643,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
+          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `contact.joined`, `contact.left`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
         },
         {
           "path": "trigger.audienceId",
@@ -36329,7 +37259,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": false,
-          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`.",
+          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A run that comes back to the split takes the same share, and a new run draws again. In place of `percent`, `yes` and `no`.",
           "note": "Up to 8 items."
         },
         {
@@ -36793,7 +37723,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
+          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `contact.joined`, `contact.left`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
         },
         {
           "path": "trigger.audienceId",
@@ -38409,7 +39339,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": false,
-          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`.",
+          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A run that comes back to the split takes the same share, and a new run draws again. In place of `percent`, `yes` and `no`.",
           "note": "Up to 8 items."
         },
         {
@@ -38930,7 +39860,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
+          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `contact.joined`, `contact.left`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
         },
         {
           "path": "data[].trigger.audienceId",
@@ -39606,7 +40536,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "image",
             "server",
             "statistics",
-            "attachment"
+            "attachment",
+            "dns_connection",
+            "dns_connection_start",
+            "domain_dns",
+            "domain_publish"
           ]
         },
         {
@@ -39742,7 +40676,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
+          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `contact.joined`, `contact.left`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
         },
         {
           "path": "data[].trigger.audienceId",
@@ -40343,7 +41277,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
+          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `contact.joined`, `contact.left`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
         },
         {
           "path": "trigger.audienceId",
@@ -41868,7 +42802,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": false,
-          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`.",
+          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A run that comes back to the split takes the same share, and a new run draws again. In place of `percent`, `yes` and `no`.",
           "note": "Up to 8 items."
         },
         {
@@ -42131,7 +43065,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
+          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `contact.joined`, `contact.left`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
         },
         {
           "path": "trigger.audienceId",
@@ -43747,7 +44681,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": false,
-          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`.",
+          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A run that comes back to the split takes the same share, and a new run draws again. In place of `percent`, `yes` and `no`.",
           "note": "Up to 8 items."
         },
         {
@@ -44211,7 +45145,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
+          "description": "For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `contact.joined`, `contact.left`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`."
         },
         {
           "path": "trigger.audienceId",
@@ -45827,7 +46761,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": false,
-          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`.",
+          "description": "For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A run that comes back to the split takes the same share, and a new run draws again. In place of `percent`, `yes` and `no`.",
           "note": "Up to 8 items."
         },
         {
@@ -46342,7 +47276,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "What started it: the name of the event, or `schedule`, `date`, `manual` or `test`."
+          "description": "What started it: the name of the event, or `schedule`, `date`, `manual`, `test`, or `backfill` for a person who already fit the trigger when `automations.backfill` took them in."
         },
         {
           "path": "data[].test",
@@ -46526,7 +47460,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "What started it: the name of the event, or `schedule`, `date`, `manual` or `test`."
+          "description": "What started it: the name of the event, or `schedule`, `date`, `manual`, `test`, or `backfill` for a person who already fit the trigger when `automations.backfill` took them in."
         },
         {
           "path": "test",
@@ -46787,7 +47721,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "What started it: the name of the event, or `schedule`, `date`, `manual` or `test`."
+          "description": "What started it: the name of the event, or `schedule`, `date`, `manual`, `test`, or `backfill` for a person who already fit the trigger when `automations.backfill` took them in."
         },
         {
           "path": "test",
@@ -47048,7 +47982,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "What started it: the name of the event, or `schedule`, `date`, `manual` or `test`."
+          "description": "What started it: the name of the event, or `schedule`, `date`, `manual`, `test`, or `backfill` for a person who already fit the trigger when `automations.backfill` took them in."
         },
         {
           "path": "test",
@@ -47907,7 +48841,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "image",
             "server",
             "statistics",
-            "attachment"
+            "attachment",
+            "dns_connection",
+            "dns_connection_start",
+            "domain_dns",
+            "domain_publish"
           ]
         },
         {
@@ -48611,7 +49549,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "image",
             "server",
             "statistics",
-            "attachment"
+            "attachment",
+            "dns_connection",
+            "dns_connection_start",
+            "domain_dns",
+            "domain_publish"
           ]
         },
         {
@@ -50677,7 +51619,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "image",
             "server",
             "statistics",
-            "attachment"
+            "attachment",
+            "dns_connection",
+            "dns_connection_start",
+            "domain_dns",
+            "domain_publish"
           ]
         },
         {
@@ -50824,7 +51770,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "go": "result, err := client.Imports.Inspect(ctx, &opensend.ImportsInspectInput{\n\tAPIKey: \"re_full_access_sample_key\",\n})",
         "cli": "opensend imports inspect --api-key re_full_access_sample_key",
         "mcp": "{\n  \"name\": \"imports_inspect\",\n  \"arguments\": {\n    \"apiKey\": \"re_full_access_sample_key\"\n  }\n}",
-        "response": "{\n  \"object\": \"import_inventory\",\n  \"source\": \"resend\",\n  \"resources\": [\n    {\n      \"resource\": \"domains\",\n      \"count\": 3,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"They arrive waiting for their DNS records, which are different here.\"\n    },\n    {\n      \"resource\": \"suppressions\",\n      \"count\": 3,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"\"\n    },\n    {\n      \"resource\": \"audiences\",\n      \"count\": 2,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"Each segment becomes an audience with the same name.\"\n    },\n    {\n      \"resource\": \"contacts\",\n      \"count\": 5,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"Each person comes over once, with their address, their names and whether they are subscribed, and joins the audience of every segment they are in.\"\n    },\n    {\n      \"resource\": \"templates\",\n      \"count\": 2,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"They keep their alias, and the published ones arrive published.\"\n    },\n    {\n      \"resource\": \"broadcasts\",\n      \"count\": 2,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"Only the drafts. Broadcasts that were sent or are queued stay at Resend.\"\n    },\n    {\n      \"resource\": \"webhooks\",\n      \"count\": 2,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"Each endpoint keeps the signing secret it has, so the code that checks it does not change.\"\n    },\n    {\n      \"resource\": \"api_keys\",\n      \"count\": 2,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"Only their names. A key cannot be read from Resend, so enroll the ones your programs hold.\"\n    },\n    {\n      \"resource\": \"topics\",\n      \"count\": 1,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"The topics, then what each contact chose. That part takes one request for each contact, about four a second.\"\n    },\n    {\n      \"resource\": \"contact_properties\",\n      \"count\": 1,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"The properties with their types and fallbacks, then what each contact holds. That part takes one request for each contact, about four a second.\"\n    },\n    {\n      \"resource\": \"automations\",\n      \"count\": 1,\n      \"more\": false,\n      \"importable\": false,\n      \"note\": \"Automations are not brought over yet. Build them again here: nothing of theirs runs twice.\"\n    },\n    {\n      \"resource\": \"events\",\n      \"count\": 1,\n      \"more\": false,\n      \"importable\": false,\n      \"note\": \"Events are not brought over yet. Define them again here when you build the automations.\"\n    }\n  ]\n}"
+        "response": "{\n  \"object\": \"import_inventory\",\n  \"source\": \"resend\",\n  \"resources\": [\n    {\n      \"resource\": \"domains\",\n      \"count\": 3,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"They arrive waiting for their DNS records, which are different here.\"\n    },\n    {\n      \"resource\": \"suppressions\",\n      \"count\": 3,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"\"\n    },\n    {\n      \"resource\": \"audiences\",\n      \"count\": 2,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"Each segment becomes an audience with the same name.\"\n    },\n    {\n      \"resource\": \"contacts\",\n      \"count\": 5,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"Each person comes over once, with their address, their names and whether they are subscribed, and joins the audience of every segment they are in.\"\n    },\n    {\n      \"resource\": \"templates\",\n      \"count\": 2,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"They keep their alias, and the published ones arrive published.\"\n    },\n    {\n      \"resource\": \"broadcasts\",\n      \"count\": 2,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"Only the drafts. Broadcasts that were sent or are queued stay at Resend.\"\n    },\n    {\n      \"resource\": \"webhooks\",\n      \"count\": 2,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"Each endpoint keeps the signing secret it has, so the code that checks it does not change.\"\n    },\n    {\n      \"resource\": \"api_keys\",\n      \"count\": 2,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"Only their names. A key cannot be read from Resend, so enroll the ones your programs hold.\"\n    },\n    {\n      \"resource\": \"topics\",\n      \"count\": 1,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"The topics, then what each contact chose. That part takes one request for each contact, about four a second.\"\n    },\n    {\n      \"resource\": \"contact_properties\",\n      \"count\": 1,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"The properties with their types and fallbacks, then what each contact holds. That part takes one request for each contact, about four a second.\"\n    },\n    {\n      \"resource\": \"automations\",\n      \"count\": 4,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"They arrive as drafts with the same steps, whatever their status at Resend, so nothing runs until you publish each one. One with a step that cannot work the same way here is left out and named.\"\n    },\n    {\n      \"resource\": \"events\",\n      \"count\": 5,\n      \"more\": false,\n      \"importable\": true,\n      \"note\": \"Each event comes over with the types of its data, so automations and the event picker know it. The events that were sent stay at Resend, which cannot list them.\"\n    }\n  ]\n}"
       }
     },
     {
@@ -50840,7 +51786,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "imports",
-      "description": "Brings a Resend account over: its domains, suppression list, segments as audiences, contacts, templates, draft broadcasts and webhooks, and the names of its API keys. It runs in the background and can be run again: what is already here is left alone. Nothing arrives in a state that sends, and the key is kept sealed only while the import runs.",
+      "description": "Brings a Resend account over: its domains, suppression list, segments as audiences, contacts with their properties and topics, templates, draft broadcasts, webhooks, event definitions and automations, and the names of its API keys. It runs in the background and can be run again: what is already here is left alone. Nothing arrives in a state that sends: an automation comes as a draft to check and publish, and one that cannot work the same way here is named and left out. The key is kept sealed only while the import runs.",
       "input": [
         {
           "path": "source",
@@ -50864,7 +51810,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string[]",
           "required": false,
-          "description": "What to bring over: any of `domains`, `suppressions`, `audiences`, `contacts`, `templates`, `broadcasts`, `webhooks` and `api_keys`. Without it, all of them.",
+          "description": "What to bring over: any of `domains`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` and `api_keys`. Without it, all of them.",
           "values": [
             "domains",
             "suppressions",
@@ -50974,7 +51920,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "What was read: `domains`, `suppressions`, `audiences`, `contacts`, `templates`, `broadcasts`, `webhooks` or `api_keys`.",
+          "description": "What was read: `domains`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` or `api_keys`.",
           "values": [
             "domains",
             "suppressions",
@@ -51038,6 +51984,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "string",
           "required": true,
           "description": "What happened to it, and what to do about it when there is something."
+        },
+        {
+          "path": "report[].notes[].domainId",
+          "depth": 2,
+          "type": "string | null",
+          "required": true,
+          "description": "The id of a domain here whose records a DNS connection can publish: pass it to `domains.publish`. `null` for every other note."
         },
         {
           "path": "error",
@@ -51189,7 +52142,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "What was read: `domains`, `suppressions`, `audiences`, `contacts`, `templates`, `broadcasts`, `webhooks` or `api_keys`.",
+          "description": "What was read: `domains`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` or `api_keys`.",
           "values": [
             "domains",
             "suppressions",
@@ -51255,6 +52208,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "What happened to it, and what to do about it when there is something."
         },
         {
+          "path": "report[].notes[].domainId",
+          "depth": 2,
+          "type": "string | null",
+          "required": true,
+          "description": "The id of a domain here whose records a DNS connection can publish: pass it to `domains.publish`. `null` for every other note."
+        },
+        {
           "path": "error",
           "depth": 0,
           "type": "string | null",
@@ -51284,7 +52244,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "go": "result, err := client.Imports.Get(ctx, \"imp_01\")",
         "cli": "opensend imports get imp_01",
         "mcp": "{\n  \"name\": \"imports_get\",\n  \"arguments\": {\n    \"id\": \"imp_01\"\n  }\n}",
-        "response": "{\n  \"object\": \"import\",\n  \"id\": \"imp_01\",\n  \"source\": \"resend\",\n  \"status\": \"completed\",\n  \"resources\": [\n    \"templates\"\n  ],\n  \"step\": null,\n  \"report\": [\n    {\n      \"resource\": \"templates\",\n      \"found\": 2,\n      \"created\": 2,\n      \"reused\": 0,\n      \"skipped\": 0,\n      \"notes\": [\n        {\n          \"name\": \"Password reset\",\n          \"reason\": \"{{{user.link}}} has no equivalent here and was left as written.\"\n        },\n        {\n          \"name\": \"Password reset\",\n          \"reason\": \"The alias password-reset was taken, so it got password-reset-resend. Sends that name the old alias reach the other template.\"\n        }\n      ]\n    }\n  ],\n  \"error\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"finishedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"import\",\n  \"id\": \"imp_01\",\n  \"source\": \"resend\",\n  \"status\": \"completed\",\n  \"resources\": [\n    \"templates\"\n  ],\n  \"step\": null,\n  \"report\": [\n    {\n      \"resource\": \"templates\",\n      \"found\": 2,\n      \"created\": 2,\n      \"reused\": 0,\n      \"skipped\": 0,\n      \"notes\": [\n        {\n          \"name\": \"Password reset\",\n          \"reason\": \"{{{user.link}}} has no equivalent here and was left as written.\",\n          \"domainId\": null\n        },\n        {\n          \"name\": \"Password reset\",\n          \"reason\": \"The alias password-reset was taken, so it got password-reset-resend. Sends that name the old alias reach the other template.\",\n          \"domainId\": null\n        }\n      ]\n    }\n  ],\n  \"error\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"finishedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -51463,7 +52423,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": true,
-          "description": "What was read: `domains`, `suppressions`, `audiences`, `contacts`, `templates`, `broadcasts`, `webhooks` or `api_keys`.",
+          "description": "What was read: `domains`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` or `api_keys`.",
           "values": [
             "domains",
             "suppressions",
@@ -51529,6 +52489,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "What happened to it, and what to do about it when there is something."
         },
         {
+          "path": "data[].report[].notes[].domainId",
+          "depth": 3,
+          "type": "string | null",
+          "required": true,
+          "description": "The id of a domain here whose records a DNS connection can publish: pass it to `domains.publish`. `null` for every other note."
+        },
+        {
           "path": "data[].error",
           "depth": 1,
           "type": "string | null",
@@ -51572,7 +52539,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "go": "result, err := client.Imports.List(ctx, &opensend.ImportsListInput{\n\tLimit: opensend.Int(10),\n})",
         "cli": "opensend imports list --limit 10",
         "mcp": "{\n  \"name\": \"imports_list\",\n  \"arguments\": {\n    \"limit\": 10\n  }\n}",
-        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"import\",\n      \"id\": \"imp_01\",\n      \"source\": \"resend\",\n      \"status\": \"completed\",\n      \"resources\": [\n        \"templates\"\n      ],\n      \"step\": null,\n      \"report\": [\n        {\n          \"resource\": \"templates\",\n          \"found\": 2,\n          \"created\": 2,\n          \"reused\": 0,\n          \"skipped\": 0,\n          \"notes\": [\n            {\n              \"name\": \"Password reset\",\n              \"reason\": \"{{{user.link}}} has no equivalent here and was left as written.\"\n            },\n            {\n              \"name\": \"Password reset\",\n              \"reason\": \"The alias password-reset was taken, so it got password-reset-resend. Sends that name the old alias reach the other template.\"\n            }\n          ]\n        }\n      ],\n      \"error\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n      \"finishedAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
+        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"import\",\n      \"id\": \"imp_01\",\n      \"source\": \"resend\",\n      \"status\": \"completed\",\n      \"resources\": [\n        \"templates\"\n      ],\n      \"step\": null,\n      \"report\": [\n        {\n          \"resource\": \"templates\",\n          \"found\": 2,\n          \"created\": 2,\n          \"reused\": 0,\n          \"skipped\": 0,\n          \"notes\": [\n            {\n              \"name\": \"Password reset\",\n              \"reason\": \"{{{user.link}}} has no equivalent here and was left as written.\",\n              \"domainId\": null\n            },\n            {\n              \"name\": \"Password reset\",\n              \"reason\": \"The alias password-reset was taken, so it got password-reset-resend. Sends that name the old alias reach the other template.\",\n              \"domainId\": null\n            }\n          ]\n        }\n      ],\n      \"error\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n      \"finishedAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
       }
     },
     {
@@ -51692,7 +52659,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "What was read: `domains`, `suppressions`, `audiences`, `contacts`, `templates`, `broadcasts`, `webhooks` or `api_keys`.",
+          "description": "What was read: `domains`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` or `api_keys`.",
           "values": [
             "domains",
             "suppressions",
@@ -51756,6 +52723,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "string",
           "required": true,
           "description": "What happened to it, and what to do about it when there is something."
+        },
+        {
+          "path": "report[].notes[].domainId",
+          "depth": 2,
+          "type": "string | null",
+          "required": true,
+          "description": "The id of a domain here whose records a DNS connection can publish: pass it to `domains.publish`. `null` for every other note."
         },
         {
           "path": "error",
@@ -52169,7 +53143,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "go": "result, err := client.Workspace.Get(ctx)",
         "cli": "opensend workspace get",
         "mcp": "{\n  \"name\": \"workspace_get\",\n  \"arguments\": {}\n}",
-        "response": "{\n  \"object\": \"workspace\",\n  \"id\": \"ws_demo\",\n  \"name\": \"Acme Mail\",\n  \"slug\": \"acme-mail\",\n  \"image\": null,\n  \"named\": true,\n  \"plan\": {\n    \"id\": \"growth\",\n    \"name\": \"Growth\",\n    \"renewsAt\": \"2026-12-01T00:00:00.000Z\",\n    \"interval\": null,\n    \"paidUntil\": null,\n    \"extraEmailCents\": null,\n    \"stopsAtLimit\": false\n  },\n  \"limits\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325,\n      \"limit\": 30000\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185,\n      \"limit\": 10000\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3,\n      \"limit\": 5\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6,\n      \"limit\": 10\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900,\n      \"limit\": 1000000\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234220969,\n      \"limit\": 10737418240\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0,\n      \"limit\": 30000\n    }\n  ],\n  \"usage\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234220969\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0\n    }\n  ],\n  \"extra\": {\n    \"emails\": 0,\n    \"cents\": 0\n  },\n  \"viewer\": {\n    \"name\": \"Backend\",\n    \"email\": \"\",\n    \"image\": null,\n    \"kind\": \"key\",\n    \"role\": null\n  },\n  \"storage\": \"memory\",\n  \"services\": [\n    {\n      \"id\": \"api\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"sending\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"receiving\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"webhooks\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"payments\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"assistant\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"images\",\n      \"state\": \"ok\"\n    }\n  ],\n  \"unsubscribePage\": {\n    \"title\": \"You are unsubscribed\",\n    \"message\": \"You will not get any more emails from this list. It can take a day to reach every sender.\",\n    \"button\": \"Subscribe again\",\n    \"accent\": \"#0a0a0b\",\n    \"askReason\": true,\n    \"showLogo\": true\n  },\n  \"billingEmail\": \"billing@example.com\",\n  \"replyTo\": \"\",\n  \"hostImages\": true,\n  \"createdAt\": \"2026-01-15T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"workspace\",\n  \"id\": \"ws_demo\",\n  \"name\": \"Acme Mail\",\n  \"slug\": \"acme-mail\",\n  \"image\": null,\n  \"named\": true,\n  \"plan\": {\n    \"id\": \"growth\",\n    \"name\": \"Growth\",\n    \"renewsAt\": \"2026-12-01T00:00:00.000Z\",\n    \"interval\": null,\n    \"paidUntil\": null,\n    \"extraEmailCents\": null,\n    \"stopsAtLimit\": false\n  },\n  \"limits\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325,\n      \"limit\": 30000\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185,\n      \"limit\": 10000\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3,\n      \"limit\": 5\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6,\n      \"limit\": 10\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900,\n      \"limit\": 1000000\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234221116,\n      \"limit\": 10737418240\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0,\n      \"limit\": 30000\n    }\n  ],\n  \"usage\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234221116\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0\n    }\n  ],\n  \"extra\": {\n    \"emails\": 0,\n    \"cents\": 0\n  },\n  \"viewer\": {\n    \"name\": \"Backend\",\n    \"email\": \"\",\n    \"image\": null,\n    \"kind\": \"key\",\n    \"role\": null\n  },\n  \"storage\": \"memory\",\n  \"services\": [\n    {\n      \"id\": \"api\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"sending\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"receiving\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"webhooks\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"payments\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"assistant\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"images\",\n      \"state\": \"ok\"\n    }\n  ],\n  \"unsubscribePage\": {\n    \"title\": \"You are unsubscribed\",\n    \"message\": \"You will not get any more emails from this list. It can take a day to reach every sender.\",\n    \"button\": \"Subscribe again\",\n    \"accent\": \"#0a0a0b\",\n    \"askReason\": true,\n    \"showLogo\": true\n  },\n  \"billingEmail\": \"billing@example.com\",\n  \"replyTo\": \"\",\n  \"hostImages\": true,\n  \"createdAt\": \"2026-01-15T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -52640,7 +53614,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "go": "result, err := client.Workspace.Update(ctx, &opensend.WorkspaceUpdateInput{\n\tName: opensend.String(\"Acme Mail\"),\n})",
         "cli": "opensend workspace update --name 'Acme Mail'",
         "mcp": "{\n  \"name\": \"workspace_update\",\n  \"arguments\": {\n    \"name\": \"Acme Mail\"\n  }\n}",
-        "response": "{\n  \"object\": \"workspace\",\n  \"id\": \"ws_demo\",\n  \"name\": \"Acme Mail\",\n  \"slug\": \"acme-mail\",\n  \"image\": null,\n  \"named\": true,\n  \"plan\": {\n    \"id\": \"growth\",\n    \"name\": \"Growth\",\n    \"renewsAt\": \"2026-12-01T00:00:00.000Z\",\n    \"interval\": null,\n    \"paidUntil\": null,\n    \"extraEmailCents\": null,\n    \"stopsAtLimit\": false\n  },\n  \"limits\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325,\n      \"limit\": 30000\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185,\n      \"limit\": 10000\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3,\n      \"limit\": 5\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6,\n      \"limit\": 10\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900,\n      \"limit\": 1000000\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234220969,\n      \"limit\": 10737418240\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0,\n      \"limit\": 30000\n    }\n  ],\n  \"usage\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234220969\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0\n    }\n  ],\n  \"extra\": {\n    \"emails\": 0,\n    \"cents\": 0\n  },\n  \"viewer\": {\n    \"name\": \"Backend\",\n    \"email\": \"\",\n    \"image\": null,\n    \"kind\": \"key\",\n    \"role\": null\n  },\n  \"storage\": \"memory\",\n  \"services\": [\n    {\n      \"id\": \"api\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"sending\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"receiving\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"webhooks\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"payments\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"assistant\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"images\",\n      \"state\": \"ok\"\n    }\n  ],\n  \"unsubscribePage\": {\n    \"title\": \"You are unsubscribed\",\n    \"message\": \"You will not get any more emails from this list. It can take a day to reach every sender.\",\n    \"button\": \"Subscribe again\",\n    \"accent\": \"#0a0a0b\",\n    \"askReason\": true,\n    \"showLogo\": true\n  },\n  \"billingEmail\": \"billing@example.com\",\n  \"replyTo\": \"\",\n  \"hostImages\": true,\n  \"createdAt\": \"2026-01-15T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"workspace\",\n  \"id\": \"ws_demo\",\n  \"name\": \"Acme Mail\",\n  \"slug\": \"acme-mail\",\n  \"image\": null,\n  \"named\": true,\n  \"plan\": {\n    \"id\": \"growth\",\n    \"name\": \"Growth\",\n    \"renewsAt\": \"2026-12-01T00:00:00.000Z\",\n    \"interval\": null,\n    \"paidUntil\": null,\n    \"extraEmailCents\": null,\n    \"stopsAtLimit\": false\n  },\n  \"limits\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325,\n      \"limit\": 30000\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185,\n      \"limit\": 10000\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3,\n      \"limit\": 5\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6,\n      \"limit\": 10\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900,\n      \"limit\": 1000000\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234221116,\n      \"limit\": 10737418240\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0,\n      \"limit\": 30000\n    }\n  ],\n  \"usage\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234221116\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0\n    }\n  ],\n  \"extra\": {\n    \"emails\": 0,\n    \"cents\": 0\n  },\n  \"viewer\": {\n    \"name\": \"Backend\",\n    \"email\": \"\",\n    \"image\": null,\n    \"kind\": \"key\",\n    \"role\": null\n  },\n  \"storage\": \"memory\",\n  \"services\": [\n    {\n      \"id\": \"api\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"sending\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"receiving\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"webhooks\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"payments\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"assistant\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"images\",\n      \"state\": \"ok\"\n    }\n  ],\n  \"unsubscribePage\": {\n    \"title\": \"You are unsubscribed\",\n    \"message\": \"You will not get any more emails from this list. It can take a day to reach every sender.\",\n    \"button\": \"Subscribe again\",\n    \"accent\": \"#0a0a0b\",\n    \"askReason\": true,\n    \"showLogo\": true\n  },\n  \"billingEmail\": \"billing@example.com\",\n  \"replyTo\": \"\",\n  \"hostImages\": true,\n  \"createdAt\": \"2026-01-15T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -52849,7 +53823,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "image",
             "server",
             "statistics",
-            "attachment"
+            "attachment",
+            "dns_connection",
+            "dns_connection_start",
+            "domain_dns",
+            "domain_publish"
           ]
         },
         {
@@ -53671,7 +54649,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "image",
             "server",
             "statistics",
-            "attachment"
+            "attachment",
+            "dns_connection",
+            "dns_connection_start",
+            "domain_dns",
+            "domain_publish"
           ]
         },
         {
@@ -53698,6 +54680,133 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "cli": "opensend members remove mem_alan --yes",
         "mcp": "{\n  \"name\": \"members_remove\",\n  \"arguments\": {\n    \"id\": \"mem_alan\"\n  }\n}",
         "response": "{\n  \"object\": \"member\",\n  \"id\": \"mem_alan\",\n  \"deleted\": true\n}"
+      }
+    },
+    {
+      "name": "members.inspect",
+      "call": "inspect",
+      "title": "Retrieve your notices",
+      "verb": "GET",
+      "path": "/v1/members/me/notices",
+      "scope": "account:read",
+      "effect": "read",
+      "tool": null,
+      "command": null,
+      "sdk": false,
+      "signedIn": true,
+      "namespace": "members",
+      "description": "Which emails about the plan and its limits the signed-in person gets from the workspace the request acts in. The emails that ask something of you or say that access changed are always sent: a payment that failed, a plan that was cancelled, kept or ended, access that ended, a limit that was reached and an invitation that was withdrawn. It answers a signed-in person only: an API key is not a person and gets none of these emails.",
+      "input": [],
+      "output": [
+        {
+          "path": "object",
+          "depth": 0,
+          "type": "\"member_notices\"",
+          "required": true,
+          "description": "Always `member_notices`."
+        },
+        {
+          "path": "workspaceId",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The workspace these emails come from: the one the request acts in."
+        },
+        {
+          "path": "usage",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether you get the email that says the workspace is close to a limit of its plan: four fifths of the emails of one kind in a month, or of its contacts. Only the owner and the admins are sent it."
+        },
+        {
+          "path": "billing",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether you get the emails about the plan that ask nothing of you: it started, changed or renewed, a payment arrived after one failed, or a plan paid by the year renews in seven days. Only the owner and the billing address are sent them."
+        }
+      ],
+      "example": {
+        "curl": "curl \"$OPENSEND_API_URL/v1/members/me/notices\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
+        "sdk": null,
+        "python": null,
+        "ruby": null,
+        "go": null,
+        "cli": null,
+        "mcp": null,
+        "response": "{\n  \"object\": \"member_notices\",\n  \"workspaceId\": \"ws_demo\",\n  \"usage\": true,\n  \"billing\": true\n}"
+      }
+    },
+    {
+      "name": "members.edit",
+      "call": "edit",
+      "title": "Update your notices",
+      "verb": "PATCH",
+      "path": "/v1/members/me/notices",
+      "scope": "account:read",
+      "effect": "write",
+      "tool": null,
+      "command": null,
+      "sdk": false,
+      "signedIn": true,
+      "namespace": "members",
+      "description": "Turns off, or on again, the emails about the plan and its limits that ask nothing of the signed-in person, for the workspace the request acts in: the email about a limit that is close (`usage`) and the emails that say how the plan goes (`billing`). Each workspace keeps its own. A field left out keeps its value. It answers a signed-in person only.",
+      "input": [
+        {
+          "path": "usage",
+          "depth": 0,
+          "type": "boolean",
+          "required": false,
+          "description": "`false` to stop the email about a limit that is close, `true` to get it again."
+        },
+        {
+          "path": "billing",
+          "depth": 0,
+          "type": "boolean",
+          "required": false,
+          "description": "`false` to stop the emails about the plan that ask nothing of you, `true` to get them again."
+        }
+      ],
+      "output": [
+        {
+          "path": "object",
+          "depth": 0,
+          "type": "\"member_notices\"",
+          "required": true,
+          "description": "Always `member_notices`."
+        },
+        {
+          "path": "workspaceId",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The workspace these emails come from: the one the request acts in."
+        },
+        {
+          "path": "usage",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether you get the email that says the workspace is close to a limit of its plan: four fifths of the emails of one kind in a month, or of its contacts. Only the owner and the admins are sent it."
+        },
+        {
+          "path": "billing",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether you get the emails about the plan that ask nothing of you: it started, changed or renewed, a payment arrived after one failed, or a plan paid by the year renews in seven days. Only the owner and the billing address are sent them."
+        }
+      ],
+      "example": {
+        "curl": "curl -X PATCH \"$OPENSEND_API_URL/v1/members/me/notices\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"billing\": false\n}'",
+        "sdk": null,
+        "python": null,
+        "ruby": null,
+        "go": null,
+        "cli": null,
+        "mcp": null,
+        "response": "{\n  \"object\": \"member_notices\",\n  \"workspaceId\": \"ws_demo\",\n  \"usage\": true,\n  \"billing\": false\n}"
       }
     }
   ],
@@ -54987,7 +56096,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "image",
             "server",
             "statistics",
-            "attachment"
+            "attachment",
+            "dns_connection",
+            "dns_connection_start",
+            "domain_dns",
+            "domain_publish"
           ]
         },
         {
@@ -55181,7 +56294,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "add",
             "upload",
             "attachments",
-            "attachment"
+            "attachment",
+            "connections",
+            "connect",
+            "disconnect",
+            "dns"
           ]
         },
         {
@@ -56227,7 +57344,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "image",
             "server",
             "statistics",
-            "attachment"
+            "attachment",
+            "dns_connection",
+            "dns_connection_start",
+            "domain_dns",
+            "domain_publish"
           ]
         },
         {

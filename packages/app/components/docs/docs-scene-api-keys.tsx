@@ -43,12 +43,12 @@ export function DocsSceneApiKeys({ scene, mark, step }: DocsSceneApiKeysProps) {
     return (
       <DocsSceneWindow scene={scene}>
         <DocsSceneSecret
-          frameTitle={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.API_KEYS]}
-          title={DASHBOARD_API_KEY_SHOWN_TITLE}
-          description={DASHBOARD_API_KEY_SHOWN_DESCRIPTION}
-          name={DASHBOARD_API_KEY_SHOWN_NAME}
+          frameTitle={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.API_KEYS]?.()}
+          title={DASHBOARD_API_KEY_SHOWN_TITLE()}
+          description={DASHBOARD_API_KEY_SHOWN_DESCRIPTION()}
+          name={DASHBOARD_API_KEY_SHOWN_NAME()}
           value={test ? DOCS_SCENE_TEST_KEY : SITE_API_KEYS_TOKEN}
-          notice={DASHBOARD_API_KEY_SHOWN_NOTICE}
+          notice={DASHBOARD_API_KEY_SHOWN_NOTICE()}
           page={page}
           mark={mark}
           step={step}
@@ -60,14 +60,14 @@ export function DocsSceneApiKeys({ scene, mark, step }: DocsSceneApiKeysProps) {
   return (
     <DocsSceneWindow scene={scene}>
       <DocsSceneDialog
-        frameTitle={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.API_KEYS]}
-        title={DASHBOARD_API_KEY_CREATE_TITLE}
-        description={DASHBOARD_API_KEY_CREATE_DESCRIPTION}
+        frameTitle={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.API_KEYS]?.()}
+        title={DASHBOARD_API_KEY_CREATE_TITLE()}
+        description={DASHBOARD_API_KEY_CREATE_DESCRIPTION()}
         page={page}
         actions={
           <DocsSceneSubmit
             id={DOCS_SCENE_MARKS.CREATE_KEY_SUBMIT}
-            label={DASHBOARD_API_KEY_CREATE_SUBMIT}
+            label={DASHBOARD_API_KEY_CREATE_SUBMIT()}
             mark={mark}
             step={step}
           />

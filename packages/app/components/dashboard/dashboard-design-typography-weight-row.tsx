@@ -22,7 +22,7 @@ export function DashboardDesignTypographyWeightRow({ style, onStyle }: Dashboard
   const value = weight ? (DASHBOARD_DESIGN_WEIGHT_ALIASES[weight] ?? weight) : DASHBOARD_DESIGN_UNSET
 
   return (
-    <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_WEIGHT}>
+    <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_WEIGHT()}>
       <Select
         value={value}
         onValueChange={(next) =>
@@ -31,14 +31,14 @@ export function DashboardDesignTypographyWeightRow({ style, onStyle }: Dashboard
       >
         <SelectTrigger
           size="sm"
-          aria-label={DASHBOARD_DESIGN_LABEL_WEIGHT}
+          aria-label={DASHBOARD_DESIGN_LABEL_WEIGHT()}
           className={DASHBOARD_DESIGN_INSPECTOR_SELECT_CLASS}
         >
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={DASHBOARD_DESIGN_UNSET}>{DASHBOARD_DESIGN_DEFAULT_LABEL}</SelectItem>
-          {DASHBOARD_DESIGN_WEIGHTS.map((option) => (
+          <SelectItem value={DASHBOARD_DESIGN_UNSET}>{DASHBOARD_DESIGN_DEFAULT_LABEL()}</SelectItem>
+          {DASHBOARD_DESIGN_WEIGHTS().map((option) => (
             <SelectItem key={option.value} value={option.value}>
               <span className="tabular-nums">{option.value}</span>
               <span className="text-muted-foreground ml-2">{option.label}</span>

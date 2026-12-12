@@ -2,6 +2,7 @@ export interface DeployGuardReasons {
   DEPLOY: 'deploy'
   NPM: 'npm'
   LANGUAGES: 'languages'
+  IMAGE: 'image'
 }
 
 export type DeployGuardReason = DeployGuardReasons[keyof DeployGuardReasons]

@@ -82,14 +82,13 @@ export const SITE_LOGS_TIME_COLUMN: string = 'time'
 
 export const SITE_LOGS_SEND_TOOL: string = toolOf(DASHBOARD_NAMESPACES.EMAILS, DASHBOARD_CALLS.SEND)
 
-export const SITE_LOGS_COMPACT_COLUMNS: DataColumn<DashboardLog>[] = DASHBOARD_LOG_COLUMNS.filter(
-  (column) => column.id !== SITE_LOGS_TIME_COLUMN,
-)
+export const SITE_LOGS_COMPACT_COLUMNS = (): DataColumn<DashboardLog>[] =>
+  DASHBOARD_LOG_COLUMNS().filter((column) => column.id !== SITE_LOGS_TIME_COLUMN)
 
-export const SITE_LOGS_LIVE_COLUMNS: DataColumn<DashboardLog>[] = DASHBOARD_LOG_COLUMNS.map(
-  (column) =>
+export const SITE_LOGS_LIVE_COLUMNS = (): DataColumn<DashboardLog>[] =>
+  DASHBOARD_LOG_COLUMNS().map((column) =>
     column.id === SITE_LOGS_TIME_COLUMN ? { ...column, hideBelow: DATA_HIDE_BELOWS.MD } : column,
-)
+  )
 
 export const SITE_LOGS_ENTRIES: SiteLogsEntry[] = [
   {
@@ -242,7 +241,7 @@ export const SITE_LOGS_FILTER_CHIPS: Record<SiteLogsFilter, SiteLogsChip> = {
     icon: Funnel,
     label: () => m['site.logs.filterOutcome'](),
     value: () =>
-      DASHBOARD_LOG_STATUS_FILTERS.find(
+      DASHBOARD_LOG_STATUS_FILTERS().find(
         (option) => option.value === DASHBOARD_LOG_OUTCOMES.CLIENT_ERROR,
       )?.label ?? DASHBOARD_LOG_OUTCOMES.CLIENT_ERROR,
   },

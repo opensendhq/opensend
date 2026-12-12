@@ -33,7 +33,7 @@ export function DashboardDesignTypographyControls({
   full,
 }: DashboardDesignTypographyControlsProps) {
   return (
-    <DashboardDesignInspectorSection title={DASHBOARD_DESIGN_SECTION_TYPOGRAPHY}>
+    <DashboardDesignInspectorSection title={DASHBOARD_DESIGN_SECTION_TYPOGRAPHY()}>
       {designStyleOffered('fontFamily') ? (
         <DashboardDesignTypographyFontRow style={style} onStyle={onStyle} />
       ) : null}
@@ -41,19 +41,19 @@ export function DashboardDesignTypographyControls({
         <DashboardDesignTypographyWeightRow style={style} onStyle={onStyle} />
       ) : null}
       {designStyleOffered('fontSize') ? (
-        <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_FONT_SIZE}>
+        <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_FONT_SIZE()}>
           <UnitInput
             value={style?.fontSize}
             onChange={(next) => onStyle({ fontSize: next })}
             units={DASHBOARD_DESIGN_FONT_SIZE_UNITS}
             min={0}
             icon={TextAa}
-            aria-label={DASHBOARD_DESIGN_LABEL_FONT_SIZE}
+            aria-label={DASHBOARD_DESIGN_LABEL_FONT_SIZE()}
           />
         </DashboardDesignInspectorRow>
       ) : null}
       {designStyleOffered('lineHeight') ? (
-        <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_LINE_HEIGHT}>
+        <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_LINE_HEIGHT()}>
           <UnitInput
             value={style?.lineHeight}
             onChange={(next) => onStyle({ lineHeight: next })}
@@ -61,26 +61,26 @@ export function DashboardDesignTypographyControls({
             keywords={DASHBOARD_DESIGN_LINE_HEIGHT_KEYWORDS}
             min={0}
             icon={ArrowsVertical}
-            aria-label={DASHBOARD_DESIGN_LABEL_LINE_HEIGHT}
+            aria-label={DASHBOARD_DESIGN_LABEL_LINE_HEIGHT()}
           />
         </DashboardDesignInspectorRow>
       ) : null}
       {full && designStyleOffered('letterSpacing') ? (
-        <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_LETTER_SPACING}>
+        <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_LETTER_SPACING()}>
           <UnitInput
             value={style?.letterSpacing}
             onChange={(next) => onStyle({ letterSpacing: next })}
             units={DASHBOARD_DESIGN_LETTER_SPACING_UNITS}
             icon={ArrowsHorizontal}
-            aria-label={DASHBOARD_DESIGN_LABEL_LETTER_SPACING}
+            aria-label={DASHBOARD_DESIGN_LABEL_LETTER_SPACING()}
           />
         </DashboardDesignInspectorRow>
       ) : null}
       {designStyleOffered('color') ? (
-        <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_COLOUR}>
+        <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_COLOUR()}>
           <DashboardDesignColourInput
             value={designStyleText(style, 'color')}
-            label={DASHBOARD_DESIGN_LABEL_COLOUR}
+            label={DASHBOARD_DESIGN_LABEL_COLOUR()}
             colours={colours}
             takes={(colour) => designStyleTakes('color', colour)}
             onChange={(next) => onStyle({ color: next })}

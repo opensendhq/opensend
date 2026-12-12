@@ -31,7 +31,7 @@ export function SiteAutomationsRun() {
   if (!run) return null
 
   const look =
-    DASHBOARD_RUN_LOOKS[shown < total ? DASHBOARD_RUN_STATUSES.RUNNING : run.status]
+    DASHBOARD_RUN_LOOKS()[shown < total ? DASHBOARD_RUN_STATUSES.RUNNING : run.status]
 
   return (
     <div ref={figure} className="min-w-0">

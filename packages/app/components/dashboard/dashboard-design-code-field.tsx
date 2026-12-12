@@ -61,15 +61,15 @@ export function DashboardDesignCodeField({
         <span className="flex items-center gap-0.5">
           <DashboardDesignVariableMenu
             variables={variables}
-            label={DASHBOARD_DESIGN_VARIABLES}
+            label={DASHBOARD_DESIGN_VARIABLES()}
             onPick={insert}
           />
-          <Hint label={DASHBOARD_DESIGN_CODE_EXPAND}>
+          <Hint label={DASHBOARD_DESIGN_CODE_EXPAND()}>
             <Button
               type="button"
               variant="quiet"
               size="iconTiny"
-              aria-label={DASHBOARD_DESIGN_CODE_EXPAND}
+              aria-label={DASHBOARD_DESIGN_CODE_EXPAND()}
               onClick={() => setOpen(true)}
             >
               <ArrowsOutSimple />

@@ -10,6 +10,7 @@ import {
   DASHBOARD_STORAGE_MEASURE_STEPS,
   DASHBOARD_STORAGE_PHASES,
 } from '#api/constants/dashboard-storage'
+import { inboundBodyEntriesOf } from '#api/lib/dashboard/inbound-body'
 import { inboundFilesOf } from '#api/lib/dashboard/inbound-files'
 import { storageKeptMany } from '#api/lib/dashboard/storage'
 import { createLog } from '#api/lib/log'
@@ -95,13 +96,14 @@ const inboundStep = async (
     store,
     now,
     workspaceId,
-    page.rows.flatMap((row) =>
-      inboundFilesOf(row).flatMap((file) =>
+    page.rows.flatMap((row) => [
+      ...inboundBodyEntriesOf(row),
+      ...inboundFilesOf(row).flatMap((file) =>
         file.state === DASHBOARD_INBOUND_FILE_STATES.STORED && file.key
           ? [{ id: file.id, key: file.key, size: file.size }]
           : [],
       ),
-    ),
+    ]),
   )
   const last = page.rows.at(-1)
   return {

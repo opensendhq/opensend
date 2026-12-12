@@ -50,6 +50,7 @@ import type {
 import type { DashboardDownload } from '#api/types/types/dashboard-images'
 import type {
   DashboardFileFetch,
+  DashboardInboundBodyCause,
   DashboardInboundDisposition,
   DashboardInboundFileCause,
   DashboardInboundFileState,
@@ -59,6 +60,7 @@ import type { DashboardVaultPort } from '#api/types/interfaces/dashboard-imports
 import type { DashboardObjects } from '#api/types/interfaces/dashboard-sets'
 import type { DashboardPlatform } from '#api/types/interfaces/dashboard-platform'
 import type { DashboardStatisticsPort } from '#api/types/interfaces/dashboard-statistics'
+import type { DashboardDnsPort } from '#api/types/interfaces/dashboard-dns'
 import type { DashboardRows, DashboardStoreKind } from '#api/types/types/dashboard'
 import type {
   DashboardTopicChoice,
@@ -70,6 +72,7 @@ import type { z, ZodTypeAny } from 'zod'
 import type { DashboardToolHints } from '#api/types/interfaces/dashboard-surfaces'
 import type { DashboardTwoFactorPerson } from '#api/types/interfaces/dashboard-two-factor'
 import type { DashboardTwoFactorCheck } from '#api/types/types/dashboard-two-factor'
+import type { DashboardTopicalBody } from '#api/types/interfaces/dashboard-email-topics'
 
 export interface DashboardRow {
   id: string
@@ -178,6 +181,8 @@ export interface DashboardEmailDraft {
   letter: DashboardOutgoing
   domain: DashboardSendingDomain
   unsent: string | null
+  written: DashboardTopicalBody
+  held: boolean
 }
 
 export interface DashboardSandboxRunRow extends DashboardRow {
@@ -301,6 +306,7 @@ export interface DashboardOutgoing {
   files: DashboardEmailFile[]
   dedupe?: string
   bulk?: boolean
+  drawn?: boolean
 }
 
 export interface DashboardAudienceRow extends DashboardRow {
@@ -417,6 +423,7 @@ export interface DashboardInboundRow extends DashboardRow {
   attachments: DashboardInboundAttachment[]
   raw?: DashboardInboundRaw | null
   dueAt?: number | null
+  bodyCause?: DashboardInboundBodyCause | null
 }
 
 export interface DashboardApiKeyRow extends DashboardRow {
@@ -573,6 +580,12 @@ export interface DashboardInvoice {
   product: string
 }
 
+export interface DashboardBillingOrder {
+  userId: string
+  memberId: string
+  name: string
+}
+
 export interface DashboardBillingChange {
   workspaceId: string
   planId: DashboardPlanId | null
@@ -582,6 +595,7 @@ export interface DashboardBillingChange {
   overdue?: boolean
   cancels?: boolean
   renewsAt: number | null
+  order?: DashboardBillingOrder
 }
 
 export interface DashboardBillingReading {
@@ -596,6 +610,7 @@ export interface DashboardCheckoutRequest {
   email: string
   name: string
   returnUrl: string
+  order?: DashboardBillingOrder
 }
 
 export interface DashboardBillingPort {
@@ -621,6 +636,11 @@ export interface DashboardWorkspaceRow extends DashboardRow {
   requireTwoFactor: boolean
 }
 
+export interface DashboardMemberNotices {
+  usage: boolean
+  billing: boolean
+}
+
 export interface DashboardMemberRow extends DashboardRow {
   userId: string | null
   name: string
@@ -631,6 +651,7 @@ export interface DashboardMemberRow extends DashboardRow {
   invitedAt: number | null
   lastActiveAt: number | null
   twoFactor: boolean
+  notices?: DashboardMemberNotices
 }
 
 export interface DashboardLimitIds {
@@ -808,6 +829,7 @@ export interface DashboardPorts {
       ) => Promise<DashboardTransportResult[]>)
     | null
   domains: DashboardDomainPort | null
+  dns: DashboardDnsPort | null
   release: ((workspaceId: string) => Promise<void>) | null
   signInUrl: string | null
   apiUrl: string | null

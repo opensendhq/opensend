@@ -11,6 +11,10 @@ export const ADMIN_API_ORIGIN: string = import.meta.env.VITE_PUBLIC_ADMIN_BACKEN
 
 export const ADMIN_SESSION_QUERY: string[] = ['admin', 'session']
 
+export const ADMIN_POLL_MS: number = 15_000
+
+export const ADMIN_SLOW_POLL_MS: number = 60_000
+
 export const ADMIN_OPTIONS_QUERY: string[] = ['admin', 'sign-in-options']
 
 export const ADMIN_SIGNED_OUT_STATE: AdminSessionState = { admin: null }
@@ -27,6 +31,7 @@ export const ADMIN_NAV_IDS: AdminNavIds = {
   USERS: 'users',
   WORKSPACES: 'workspaces',
   DOMAINS: 'domains',
+  SENDS: 'sends',
   VISITS: 'visits',
 }
 

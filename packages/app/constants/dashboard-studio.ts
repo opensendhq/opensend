@@ -8,6 +8,7 @@ import {
   DASHBOARD_LAST_NAME_KEY,
   DASHBOARD_UNSUBSCRIBE_KEY,
 } from '@repo/api/constants/dashboard-broadcasts'
+import { m } from '@repo/messages/paraglide/messages'
 import { EMAIL_PREVIEW_DEVICES } from '@repo/ui/constants/mail'
 import type { EmailPreviewDevice } from '@repo/ui/types/types/mail'
 import type { SegmentedTabItem } from '@repo/ui/types/types/ui'
@@ -18,14 +19,30 @@ export const DASHBOARD_STUDIO_MODES: DashboardStudioModes = {
   TEXT: 'text',
 }
 
-export const DASHBOARD_STUDIO_MODE_ITEMS: SegmentedTabItem<DashboardStudioMode>[] = [
-  { value: DASHBOARD_STUDIO_MODES.HTML, label: 'HTML', icon: Code },
-  { value: DASHBOARD_STUDIO_MODES.TEXT, label: 'Plain text', icon: TextAa },
+export const DASHBOARD_STUDIO_MODE_ITEMS = (): SegmentedTabItem<DashboardStudioMode>[] => [
+  {
+    value: DASHBOARD_STUDIO_MODES.HTML,
+    label: m['dashboard.studio.modeItems.html.label'](),
+    icon: Code,
+  },
+  {
+    value: DASHBOARD_STUDIO_MODES.TEXT,
+    label: m['dashboard.studio.modeItems.text.label'](),
+    icon: TextAa,
+  },
 ]
 
-export const DASHBOARD_STUDIO_DEVICE_ITEMS: SegmentedTabItem<EmailPreviewDevice>[] = [
-  { value: EMAIL_PREVIEW_DEVICES.DESKTOP, label: 'Desktop', icon: Desktop },
-  { value: EMAIL_PREVIEW_DEVICES.PHONE, label: 'Phone', icon: DeviceMobile },
+export const DASHBOARD_STUDIO_DEVICE_ITEMS = (): SegmentedTabItem<EmailPreviewDevice>[] => [
+  {
+    value: EMAIL_PREVIEW_DEVICES.DESKTOP,
+    label: m['dashboard.studio.deviceItems.desktop.label'](),
+    icon: Desktop,
+  },
+  {
+    value: EMAIL_PREVIEW_DEVICES.PHONE,
+    label: m['dashboard.studio.deviceItems.phone.label'](),
+    icon: DeviceMobile,
+  },
 ]
 
 export const DASHBOARD_STUDIO_SAVE_HOTKEY: string = 'mod+s'
@@ -65,85 +82,88 @@ export const DASHBOARD_STUDIO_HINT_CLASS: string =
 
 export const DASHBOARD_STUDIO_FOOT_CLASS: string = 'bg-card shrink-0 border-t'
 
-export const DASHBOARD_STUDIO_MESSAGE_TITLE: string = 'Message'
+export const DASHBOARD_STUDIO_MESSAGE_TITLE = (): string => m['dashboard.studio.messageTitle']()
 
-export const DASHBOARD_STUDIO_PREVIEW_TITLE: string = 'Preview'
+export const DASHBOARD_STUDIO_PREVIEW_TITLE = (): string => m['dashboard.studio.previewTitle']()
 
-export const DASHBOARD_STUDIO_MODE_LABEL: string = 'Format of the message'
+export const DASHBOARD_STUDIO_MODE_LABEL = (): string => m['dashboard.studio.modeLabel']()
 
-export const DASHBOARD_STUDIO_DEVICE_LABEL: string = 'Size of the preview'
+export const DASHBOARD_STUDIO_DEVICE_LABEL = (): string => m['dashboard.studio.deviceLabel']()
 
-export const DASHBOARD_STUDIO_NO_SUBJECT: string = 'No subject yet'
+export const DASHBOARD_STUDIO_NO_SUBJECT = (): string => m['dashboard.studio.noSubject']()
 
-export const DASHBOARD_STUDIO_NOTHING_WRITTEN: string = 'Nothing written yet'
+export const DASHBOARD_STUDIO_NOTHING_WRITTEN = (): string => m['dashboard.studio.nothingWritten']()
 
-export const DASHBOARD_STUDIO_SAVE_HINT: string =
-  'Every change is saved by itself. Press Command or Control and S to save now.'
+export const DASHBOARD_STUDIO_SAVE_HINT = (): string => m['dashboard.studio.saveHint']()
 
-export const DASHBOARD_STUDIO_SAVE_FAILED_HINT: string =
-  'The last change could not be saved. It is tried again with your next change.'
+export const DASHBOARD_STUDIO_SAVE_FAILED_HINT = (): string =>
+  m['dashboard.studio.saveFailedHint']()
 
-export const DASHBOARD_STUDIO_UNSAVED_REASON: string =
-  'Your last change could not be saved. Fix what the save reported, then try again.'
+export const DASHBOARD_STUDIO_UNSAVED_REASON = (): string => m['dashboard.studio.unsavedReason']()
 
-export const DASHBOARD_STUDIO_MORE_LABEL: string = 'More actions'
+export const DASHBOARD_STUDIO_MORE_LABEL = (): string => m['dashboard.studio.moreLabel']()
 
-export const DASHBOARD_STUDIO_TEST: string = 'Send test'
+export const DASHBOARD_STUDIO_TEST = (): string => m['dashboard.studio.test']()
 
-export const DASHBOARD_STUDIO_TEST_TITLE: string = 'Send a test'
+export const DASHBOARD_STUDIO_TEST_TITLE = (): string => m['dashboard.studio.testTitle']()
 
-export const DASHBOARD_STUDIO_TEST_FAILED_TITLE: string = 'Test not sent'
+export const DASHBOARD_STUDIO_TEST_FAILED_TITLE = (): string =>
+  m['dashboard.studio.testFailedTitle']()
 
-export const DASHBOARD_STUDIO_TEST_SENT_TITLE: string = 'Test sent'
+export const DASHBOARD_STUDIO_TEST_SENT_TITLE = (): string => m['dashboard.studio.testSentTitle']()
 
-export const DASHBOARD_STUDIO_DUPLICATE: string = 'Duplicate'
+export const DASHBOARD_STUDIO_DUPLICATE = (): string => m['dashboard.studio.duplicate']()
 
-export const DASHBOARD_STUDIO_DELETE: string = 'Delete'
+export const DASHBOARD_STUDIO_DELETE = (): string => m['dashboard.studio.delete']()
 
-export const DASHBOARD_STUDIO_SUBJECT_LABEL: string = 'Subject'
+export const DASHBOARD_STUDIO_SUBJECT_LABEL = (): string => m['dashboard.studio.subjectLabel']()
 
-export const DASHBOARD_STUDIO_FROM_LABEL: string = 'From'
+export const DASHBOARD_STUDIO_FROM_LABEL = (): string => m['dashboard.studio.fromLabel']()
 
-export const DASHBOARD_STUDIO_REPLY_LABEL: string = 'Reply to'
+export const DASHBOARD_STUDIO_REPLY_LABEL = (): string => m['dashboard.studio.replyLabel']()
 
-export const DASHBOARD_STUDIO_FROM_PLACEHOLDER: string = 'Acme <hello@mail.example.com>'
+export const DASHBOARD_STUDIO_FROM_PLACEHOLDER = (): string =>
+  m['dashboard.studio.fromPlaceholder']()
 
-export const DASHBOARD_STUDIO_REPLY_PLACEHOLDER: string = 'support@example.com'
+export const DASHBOARD_STUDIO_REPLY_PLACEHOLDER = (): string =>
+  m['dashboard.studio.replyPlaceholder']()
 
 export const studioReplyPlaceholder = (workspaceDefault: string | undefined): string =>
-  workspaceDefault ? `${workspaceDefault}, the workspace default` : DASHBOARD_STUDIO_REPLY_PLACEHOLDER
+  workspaceDefault ? m['dashboard.studio.studioReplyPlaceholder']({ workspaceDefault }) : DASHBOARD_STUDIO_REPLY_PLACEHOLDER()
 
-export const DASHBOARD_STUDIO_REPLY_PROBLEM: string = 'Reply to is not a full address yet.'
+export const DASHBOARD_STUDIO_REPLY_PROBLEM = (): string => m['dashboard.studio.replyProblem']()
 
-export const DASHBOARD_STUDIO_TEST_TO_FIELD: DashboardCreateField = {
+export const DASHBOARD_STUDIO_TEST_TO_FIELD = (): DashboardCreateField => ({
   id: 'to',
-  label: 'To',
+  label: m['dashboard.studio.testToField.label'](),
   kind: DASHBOARD_FIELD_KINDS.TEXT,
-  placeholder: 'ada@example.com',
+  placeholder: m['dashboard.studio.testToField.placeholder'](),
   required: true,
-}
+})
 
-export const DASHBOARD_STUDIO_TEST_FROM_FIELD: DashboardCreateField = {
+export const DASHBOARD_STUDIO_TEST_FROM_FIELD = (): DashboardCreateField => ({
   id: 'from',
-  label: 'From',
+  label: m['dashboard.studio.testFromField.label'](),
   kind: DASHBOARD_FIELD_KINDS.TEXT,
-  placeholder: DASHBOARD_STUDIO_FROM_PLACEHOLDER,
+  placeholder: DASHBOARD_STUDIO_FROM_PLACEHOLDER(),
   required: true,
-}
+})
 
-export const studioTestSentDetail = (to: string[]): string => `It went to ${to.join(', ')}.`
+export const studioTestSentDetail = (to: string[]): string =>
+  m['dashboard.studio.studioTestSentDetail']({ to: to.join(', ') })
 
-export const DASHBOARD_TEMPLATE_STUDIO_LABEL: string = 'Template'
+export const DASHBOARD_TEMPLATE_STUDIO_LABEL = (): string =>
+  m['dashboard.studio.templateStudioLabel']()
 
-export const DASHBOARD_TEMPLATE_BACK: string = 'Templates'
+export const DASHBOARD_TEMPLATE_BACK = (): string => m['dashboard.studio.templateBack']()
 
-export const DASHBOARD_TEMPLATE_BACK_HINT: string = 'Back to templates'
+export const DASHBOARD_TEMPLATE_BACK_HINT = (): string => m['dashboard.studio.templateBackHint']()
 
-export const DASHBOARD_TEMPLATE_RENAME: string = 'Rename this template'
+export const DASHBOARD_TEMPLATE_RENAME = (): string => m['dashboard.studio.templateRename']()
 
-export const DASHBOARD_TEMPLATE_MISSING: string = 'This template could not be loaded.'
+export const DASHBOARD_TEMPLATE_MISSING = (): string => m['dashboard.studio.templateMissing']()
 
-export const DASHBOARD_TEMPLATE_CHANGED: string = 'Unpublished changes'
+export const DASHBOARD_TEMPLATE_CHANGED = (): string => m['dashboard.studio.templateChanged']()
 
 export const DASHBOARD_TEMPLATE_STRAY_MAX: number = 12
 
@@ -151,85 +171,109 @@ export const DASHBOARD_TEMPLATE_MARKUP_START: string = '<'
 
 export const DASHBOARD_TEMPLATE_SPLIT_ID: string = 'dashboard-template-studio'
 
-export const DASHBOARD_TEMPLATE_HTML_LABEL: string = 'HTML of the template'
+export const DASHBOARD_TEMPLATE_HTML_LABEL = (): string => m['dashboard.studio.templateHtmlLabel']()
 
-export const DASHBOARD_TEMPLATE_TEXT_LABEL: string = 'Plain text of the template'
+export const DASHBOARD_TEMPLATE_TEXT_LABEL = (): string => m['dashboard.studio.templateTextLabel']()
 
-export const DASHBOARD_TEMPLATE_BODY_HINT: string = 'Put a variable in as {{NAME}}.'
+export const DASHBOARD_TEMPLATE_BODY_HINT = (): string => m['dashboard.studio.templateBodyHint']()
 
-export const DASHBOARD_TEMPLATE_PREVIEW_LABEL: string = 'Preview of the template'
+export const DASHBOARD_TEMPLATE_PREVIEW_LABEL = (): string =>
+  m['dashboard.studio.templatePreviewLabel']()
 
-export const DASHBOARD_TEMPLATE_SUBJECT_PLACEHOLDER: string = 'Your order is on its way'
+export const DASHBOARD_TEMPLATE_SUBJECT_PLACEHOLDER = (): string =>
+  m['dashboard.studio.templateSubjectPlaceholder']()
 
-export const DASHBOARD_TEMPLATE_ALIAS_LABEL: string = 'Alias'
+export const DASHBOARD_TEMPLATE_ALIAS_LABEL = (): string =>
+  m['dashboard.studio.templateAliasLabel']()
 
 export const DASHBOARD_TEMPLATE_ALIAS_PLACEHOLDER: string = 'order-confirmation'
 
-export const DASHBOARD_TEMPLATE_NAME_PROBLEM: string = 'Give the template a name first.'
+export const DASHBOARD_TEMPLATE_NAME_PROBLEM = (): string =>
+  m['dashboard.studio.templateNameProblem']()
 
-export const DASHBOARD_TEMPLATE_ALIAS_PROBLEM: string = 'Give the template an alias first.'
+export const DASHBOARD_TEMPLATE_ALIAS_PROBLEM = (): string =>
+  m['dashboard.studio.templateAliasProblem']()
 
-export const DASHBOARD_TEMPLATE_SUBJECT_PROBLEM: string = 'Add a subject first.'
+export const DASHBOARD_TEMPLATE_SUBJECT_PROBLEM = (): string =>
+  m['dashboard.studio.templateSubjectProblem']()
 
-export const DASHBOARD_TEMPLATE_SAVE_FAILED_TITLE: string = 'Template not saved'
+export const DASHBOARD_TEMPLATE_SAVE_FAILED_TITLE = (): string =>
+  m['dashboard.studio.templateSaveFailedTitle']()
 
-export const DASHBOARD_TEMPLATE_PUBLISH: string = 'Publish'
+export const DASHBOARD_TEMPLATE_PUBLISH = (): string => m['dashboard.studio.templatePublish']()
 
-export const DASHBOARD_TEMPLATE_PUBLISH_HINT: string = 'Emails that use it get this version.'
+export const DASHBOARD_TEMPLATE_PUBLISH_HINT = (): string =>
+  m['dashboard.studio.templatePublishHint']()
 
-export const DASHBOARD_TEMPLATE_PUBLISHED_HINT: string =
-  'This version is already published. Change something first.'
+export const DASHBOARD_TEMPLATE_PUBLISHED_HINT = (): string =>
+  m['dashboard.studio.templatePublishedHint']()
 
-export const DASHBOARD_TEMPLATE_PUBLISHED_TITLE: string = 'Template published'
+export const DASHBOARD_TEMPLATE_PUBLISHED_TITLE = (): string =>
+  m['dashboard.studio.templatePublishedTitle']()
 
-export const DASHBOARD_TEMPLATE_PUBLISH_FAILED_TITLE: string = 'Template not published'
+export const DASHBOARD_TEMPLATE_PUBLISH_FAILED_TITLE = (): string =>
+  m['dashboard.studio.templatePublishFailedTitle']()
 
-export const DASHBOARD_TEMPLATE_TEST_DESCRIPTION: string =
-  'Sends the saved draft, with the defaults of its variables.'
+export const DASHBOARD_TEMPLATE_TEST_DESCRIPTION = (): string =>
+  m['dashboard.studio.templateTestDescription']()
 
-export const DASHBOARD_TEMPLATE_DUPLICATED_TITLE: string = 'Template duplicated'
+export const DASHBOARD_TEMPLATE_DUPLICATED_TITLE = (): string =>
+  m['dashboard.studio.templateDuplicatedTitle']()
 
-export const DASHBOARD_TEMPLATE_DUPLICATED_DETAIL: string = 'The copy is a draft with its own alias.'
+export const DASHBOARD_TEMPLATE_DUPLICATED_DETAIL = (): string =>
+  m['dashboard.studio.templateDuplicatedDetail']()
 
-export const DASHBOARD_TEMPLATE_DUPLICATE_FAILED_TITLE: string = 'Template not duplicated'
+export const DASHBOARD_TEMPLATE_DUPLICATE_FAILED_TITLE = (): string =>
+  m['dashboard.studio.templateDuplicateFailedTitle']()
 
-export const DASHBOARD_TEMPLATE_DELETED_TITLE: string = 'Template deleted'
+export const DASHBOARD_TEMPLATE_DELETED_TITLE = (): string =>
+  m['dashboard.studio.templateDeletedTitle']()
 
-export const DASHBOARD_TEMPLATE_DELETED_DETAIL: string =
-  'Emails already sent with it keep their content.'
+export const DASHBOARD_TEMPLATE_DELETED_DETAIL = (): string =>
+  m['dashboard.studio.templateDeletedDetail']()
 
-export const DASHBOARD_TEMPLATE_DELETE_FAILED_TITLE: string = 'Template not deleted'
+export const DASHBOARD_TEMPLATE_DELETE_FAILED_TITLE = (): string =>
+  m['dashboard.studio.templateDeleteFailedTitle']()
 
-export const DASHBOARD_TEMPLATE_DELETE_DESCRIPTION: string =
-  'Emails already sent with it keep their content. This cannot be undone.'
+export const DASHBOARD_TEMPLATE_DELETE_DESCRIPTION = (): string =>
+  m['dashboard.studio.templateDeleteDescription']()
 
-export const DASHBOARD_TEMPLATE_DELETE_ACTION: string = 'Delete template'
+export const DASHBOARD_TEMPLATE_DELETE_ACTION = (): string =>
+  m['dashboard.studio.templateDeleteAction']()
 
-export const DASHBOARD_TEMPLATE_VERSIONS: string = 'Version history'
+export const DASHBOARD_TEMPLATE_VERSIONS = (): string => m['dashboard.studio.templateVersions']()
 
-export const DASHBOARD_TEMPLATE_VERSIONS_DESCRIPTION: string =
-  'Every publish of this template, newest first. Restoring one puts it back in the editor.'
+export const DASHBOARD_TEMPLATE_VERSIONS_DESCRIPTION = (): string =>
+  m['dashboard.studio.templateVersionsDescription']()
 
-export const DASHBOARD_TEMPLATE_VERSIONS_LABEL: string = 'Versions'
+export const DASHBOARD_TEMPLATE_VERSIONS_LABEL = (): string =>
+  m['dashboard.studio.templateVersionsLabel']()
 
-export const DASHBOARD_TEMPLATE_VERSIONS_EMPTY_TITLE: string = 'No versions yet'
+export const DASHBOARD_TEMPLATE_VERSIONS_EMPTY_TITLE = (): string =>
+  m['dashboard.studio.templateVersionsEmptyTitle']()
 
-export const DASHBOARD_TEMPLATE_VERSIONS_EMPTY_DETAIL: string = 'Publishing makes the first.'
+export const DASHBOARD_TEMPLATE_VERSIONS_EMPTY_DETAIL = (): string =>
+  m['dashboard.studio.templateVersionsEmptyDetail']()
 
-export const DASHBOARD_TEMPLATE_VERSIONS_LOADING: string = 'Loading the versions'
+export const DASHBOARD_TEMPLATE_VERSIONS_LOADING = (): string =>
+  m['dashboard.studio.templateVersionsLoading']()
 
-export const DASHBOARD_TEMPLATE_VERSION_LIVE: string = 'Live'
+export const DASHBOARD_TEMPLATE_VERSION_LIVE = (): string =>
+  m['dashboard.studio.templateVersionLive']()
 
-export const DASHBOARD_TEMPLATE_VERSION_PREVIEW: string = 'Preview of the version'
+export const DASHBOARD_TEMPLATE_VERSION_PREVIEW = (): string =>
+  m['dashboard.studio.templateVersionPreview']()
 
-export const DASHBOARD_TEMPLATE_RESTORE: string = 'Restore this version'
+export const DASHBOARD_TEMPLATE_RESTORE = (): string => m['dashboard.studio.templateRestore']()
 
-export const DASHBOARD_TEMPLATE_RESTORE_HINT: string =
-  'It goes back into the editor. What is sent changes when you publish.'
+export const DASHBOARD_TEMPLATE_RESTORE_HINT = (): string =>
+  m['dashboard.studio.templateRestoreHint']()
 
-export const DASHBOARD_TEMPLATE_RESTORED_TITLE: string = 'Version restored'
+export const DASHBOARD_TEMPLATE_RESTORED_TITLE = (): string =>
+  m['dashboard.studio.templateRestoredTitle']()
 
-export const DASHBOARD_TEMPLATE_RESTORE_FAILED_TITLE: string = 'Version not restored'
+export const DASHBOARD_TEMPLATE_RESTORE_FAILED_TITLE = (): string =>
+  m['dashboard.studio.templateRestoreFailedTitle']()
 
 export const DASHBOARD_TEMPLATE_VERSIONS_LIMIT: number = 50
 
@@ -247,145 +291,181 @@ export const DASHBOARD_TEMPLATE_VERSIONS_ITEMS_CLASS: string = 'flex flex-col ga
 export const DASHBOARD_TEMPLATE_VERSIONS_FOOT_CLASS: string =
   'bg-card flex shrink-0 flex-wrap items-center justify-between gap-3 border-t px-4 py-3'
 
-export const templateVersionLabel = (version: number): string => `Version ${version}`
+export const templateVersionLabel = (version: number): string =>
+  m['dashboard.studio.templateVersionLabel']({ version })
 
 export const templateRestoredDetail = (version: number): string =>
-  `Version ${version} is in the editor. Publish it to send it.`
+  m['dashboard.studio.templateRestoredDetail']({ version })
 
-export const templateDeleteTitle = (name: string): string => `Delete ${name}?`
+export const templateDeleteTitle = (name: string): string =>
+  m['dashboard.studio.templateDeleteTitle']({ name })
 
-export const DASHBOARD_TEMPLATE_VARIABLES_TITLE: string = 'Variables'
+export const DASHBOARD_TEMPLATE_VARIABLES_TITLE = (): string =>
+  m['dashboard.studio.templateVariablesTitle']()
 
-export const DASHBOARD_TEMPLATE_VARIABLES_HINT: string =
-  'A default fills the preview and any send that gives no value.'
+export const DASHBOARD_TEMPLATE_VARIABLES_HINT = (): string =>
+  m['dashboard.studio.templateVariablesHint']()
 
-export const DASHBOARD_TEMPLATE_VARIABLES_EMPTY: string = 'No variables yet'
+export const DASHBOARD_TEMPLATE_VARIABLES_EMPTY = (): string =>
+  m['dashboard.studio.templateVariablesEmpty']()
 
-export const DASHBOARD_TEMPLATE_VARIABLES_EMPTY_HINT: string =
-  'Write {{NAME}} in the subject or the message.'
+export const DASHBOARD_TEMPLATE_VARIABLES_EMPTY_HINT = (): string =>
+  m['dashboard.studio.templateVariablesEmptyHint']()
 
-export const DASHBOARD_TEMPLATE_VARIABLE_PLACEHOLDER: string = 'No default'
+export const DASHBOARD_TEMPLATE_VARIABLE_PLACEHOLDER = (): string =>
+  m['dashboard.studio.templateVariablePlaceholder']()
 
-export const templateVariableLabel = (name: string): string => `Default of ${name}`
+export const templateVariableLabel = (name: string): string =>
+  m['dashboard.studio.templateVariableLabel']({ name })
 
-export const DASHBOARD_BROADCAST_STUDIO_LABEL: string = 'Broadcast'
+export const DASHBOARD_BROADCAST_STUDIO_LABEL = (): string =>
+  m['dashboard.studio.broadcastStudioLabel']()
 
-export const DASHBOARD_BROADCAST_BACK: string = 'Broadcasts'
+export const DASHBOARD_BROADCAST_BACK = (): string => m['dashboard.studio.broadcastBack']()
 
-export const DASHBOARD_BROADCAST_BACK_HINT: string = 'Back to broadcasts'
+export const DASHBOARD_BROADCAST_BACK_HINT = (): string => m['dashboard.studio.broadcastBackHint']()
 
-export const DASHBOARD_BROADCAST_RENAME: string = 'Rename this broadcast'
+export const DASHBOARD_BROADCAST_RENAME = (): string => m['dashboard.studio.broadcastRename']()
 
 export const DASHBOARD_BROADCAST_SPLIT_ID: string = 'dashboard-broadcast-studio'
 
-export const DASHBOARD_BROADCAST_HTML_LABEL: string = 'HTML of the broadcast'
+export const DASHBOARD_BROADCAST_HTML_LABEL = (): string =>
+  m['dashboard.studio.broadcastHtmlLabel']()
 
-export const DASHBOARD_BROADCAST_TEXT_LABEL: string = 'Plain text of the broadcast'
+export const DASHBOARD_BROADCAST_TEXT_LABEL = (): string =>
+  m['dashboard.studio.broadcastTextLabel']()
 
-export const DASHBOARD_BROADCAST_BODY_HINT: string =
-  'Use {{first_name}}, {{last_name}}, {{email}} and {{unsubscribe_url}}.'
+export const DASHBOARD_BROADCAST_BODY_HINT = (): string => m['dashboard.studio.broadcastBodyHint']()
 
-export const DASHBOARD_BROADCAST_PREVIEW_LABEL: string = 'Preview of the broadcast'
+export const DASHBOARD_BROADCAST_PREVIEW_LABEL = (): string =>
+  m['dashboard.studio.broadcastPreviewLabel']()
 
-export const DASHBOARD_BROADCAST_AUDIENCE_LABEL: string = 'Audience'
+export const DASHBOARD_BROADCAST_AUDIENCE_LABEL = (): string =>
+  m['dashboard.studio.broadcastAudienceLabel']()
 
-export const DASHBOARD_BROADCAST_TOPIC_LABEL: string = 'Topic'
+export const DASHBOARD_BROADCAST_TOPIC_LABEL = (): string =>
+  m['dashboard.studio.broadcastTopicLabel']()
 
-export const DASHBOARD_BROADCAST_NO_TOPIC_LABEL: string = 'No topic, everyone subscribed'
+export const DASHBOARD_BROADCAST_NO_TOPIC_LABEL = (): string =>
+  m['dashboard.studio.broadcastNoTopicLabel']()
 
 export const DASHBOARD_BROADCAST_TOPICS_LIMIT: number = 100
 
-export const DASHBOARD_BROADCAST_SUBJECT_PLACEHOLDER: string = 'What is new this month'
+export const DASHBOARD_BROADCAST_SUBJECT_PLACEHOLDER = (): string =>
+  m['dashboard.studio.broadcastSubjectPlaceholder']()
 
-export const DASHBOARD_BROADCAST_FROM_PLACEHOLDER: string = 'Acme <news@mail.example.com>'
+export const DASHBOARD_BROADCAST_FROM_PLACEHOLDER = (): string =>
+  m['dashboard.studio.broadcastFromPlaceholder']()
 
-export const DASHBOARD_BROADCAST_NAME_PROBLEM: string = 'Give the broadcast a name first.'
+export const DASHBOARD_BROADCAST_NAME_PROBLEM = (): string =>
+  m['dashboard.studio.broadcastNameProblem']()
 
-export const DASHBOARD_BROADCAST_SUBJECT_PROBLEM: string = 'Add a subject first.'
+export const DASHBOARD_BROADCAST_SUBJECT_PROBLEM = (): string =>
+  m['dashboard.studio.broadcastSubjectProblem']()
 
-export const DASHBOARD_BROADCAST_AUDIENCE_PROBLEM: string = 'Choose an audience first.'
+export const DASHBOARD_BROADCAST_AUDIENCE_PROBLEM = (): string =>
+  m['dashboard.studio.broadcastAudienceProblem']()
 
-export const DASHBOARD_BROADCAST_SAVE_FAILED_TITLE: string = 'Broadcast not saved'
+export const DASHBOARD_BROADCAST_SAVE_FAILED_TITLE = (): string =>
+  m['dashboard.studio.broadcastSaveFailedTitle']()
 
-export const DASHBOARD_BROADCAST_UNSUBSCRIBE_NOTE: string =
-  'An unsubscribe link is added when you leave it out.'
+export const DASHBOARD_BROADCAST_UNSUBSCRIBE_NOTE = (): string =>
+  m['dashboard.studio.broadcastUnsubscribeNote']()
 
-export const DASHBOARD_BROADCAST_SAMPLE: Record<string, string> = {
-  [DASHBOARD_FIRST_NAME_KEY]: 'Ada',
-  [DASHBOARD_LAST_NAME_KEY]: 'Lovelace',
-  [DASHBOARD_EMAIL_KEY]: 'ada@example.com',
+export const DASHBOARD_BROADCAST_SAMPLE = (): Record<string, string> => ({
+  [DASHBOARD_FIRST_NAME_KEY]: m['dashboard.studio.broadcastSample.firstNameKey'](),
+  [DASHBOARD_LAST_NAME_KEY]: m['dashboard.studio.broadcastSample.lastNameKey'](),
+  [DASHBOARD_EMAIL_KEY]: m['dashboard.studio.broadcastSample.emailKey'](),
   [DASHBOARD_UNSUBSCRIBE_KEY]: 'https://example.com/unsubscribe',
-}
+})
 
-export const DASHBOARD_BROADCAST_VARIABLES: string[] = Object.keys(DASHBOARD_BROADCAST_SAMPLE)
+export const DASHBOARD_BROADCAST_VARIABLES = (): string[] =>
+  Object.keys(DASHBOARD_BROADCAST_SAMPLE())
 
-export const DASHBOARD_BROADCAST_TEST_DESCRIPTION: string =
-  'Sends the saved draft to one address, filled in as for a sample contact.'
+export const DASHBOARD_BROADCAST_TEST_DESCRIPTION = (): string =>
+  m['dashboard.studio.broadcastTestDescription']()
 
-export const DASHBOARD_BROADCAST_SCHEDULE: string = 'Schedule'
+export const DASHBOARD_BROADCAST_SCHEDULE = (): string => m['dashboard.studio.broadcastSchedule']()
 
-export const DASHBOARD_BROADCAST_SCHEDULE_TITLE: string = 'Schedule broadcast'
+export const DASHBOARD_BROADCAST_SCHEDULE_TITLE = (): string =>
+  m['dashboard.studio.broadcastScheduleTitle']()
 
-export const DASHBOARD_BROADCAST_SCHEDULE_DESCRIPTION: string = 'Pick the time it starts sending.'
+export const DASHBOARD_BROADCAST_SCHEDULE_DESCRIPTION = (): string =>
+  m['dashboard.studio.broadcastScheduleDescription']()
 
-export const DASHBOARD_BROADCAST_SEND: string = 'Send now'
+export const DASHBOARD_BROADCAST_SEND = (): string => m['dashboard.studio.broadcastSend']()
 
 export const broadcastSendDescription = (audience: string): string =>
-  `It starts sending at once, to everyone subscribed to ${audience}. This cannot be undone.`
+  m['dashboard.studio.broadcastSendDescription']({ audience })
 
-export const DASHBOARD_BROADCAST_SENT_TITLE: string = 'Broadcast on its way'
+export const DASHBOARD_BROADCAST_SENT_TITLE = (): string =>
+  m['dashboard.studio.broadcastSentTitle']()
 
-export const DASHBOARD_BROADCAST_SCHEDULED_TITLE: string = 'Broadcast scheduled'
+export const DASHBOARD_BROADCAST_SCHEDULED_TITLE = (): string =>
+  m['dashboard.studio.broadcastScheduledTitle']()
 
-export const DASHBOARD_BROADCAST_REPORT_EYEBROW: string = 'Broadcast'
+export const DASHBOARD_BROADCAST_REPORT_EYEBROW = (): string =>
+  m['dashboard.studio.broadcastReportEyebrow']()
 
-export const DASHBOARD_BROADCAST_REPORT_DESCRIPTION: string =
-  'Write, schedule and follow one broadcast.'
+export const DASHBOARD_BROADCAST_REPORT_DESCRIPTION = (): string =>
+  m['dashboard.studio.broadcastReportDescription']()
 
-export const DASHBOARD_BROADCAST_MISSING: string = 'This broadcast could not be loaded.'
+export const DASHBOARD_BROADCAST_MISSING = (): string => m['dashboard.studio.broadcastMissing']()
 
 export const DASHBOARD_BROADCAST_CONFIRM_FIELDS: DashboardCreateField[] = []
 
 export const broadcastPeople = (people: number): string =>
-  `${people.toLocaleString()} ${people === 1 ? 'person' : 'people'}`
+  people === 1
+    ? m['dashboard.studio.broadcastPeople']({ people: people.toLocaleString() })
+    : m['dashboard.studio.broadcastPeople2']({ people: people.toLocaleString() })
 
 export const broadcastSentDetail = (people: number, audience: string): string =>
-  `It goes to ${broadcastPeople(people)} in ${audience}.`
+  m['dashboard.studio.broadcastSentDetail']({ broadcastPeople: broadcastPeople(people), audience })
 
 export const broadcastScheduledDetail = (people: number, when: string): string =>
-  `It goes to ${broadcastPeople(people)} on ${when}.`
+  m['dashboard.studio.broadcastScheduledDetail']({ broadcastPeople: broadcastPeople(people), when })
 
-export const DASHBOARD_BROADCAST_SEND_FAILED_TITLE: string = 'Broadcast not sent'
+export const DASHBOARD_BROADCAST_SEND_FAILED_TITLE = (): string =>
+  m['dashboard.studio.broadcastSendFailedTitle']()
 
-export const DASHBOARD_BROADCAST_NO_SENDER: string = 'Add a sender on a verified domain first.'
+export const DASHBOARD_BROADCAST_NO_SENDER = (): string => m['dashboard.studio.broadcastNoSender']()
 
-export const DASHBOARD_STUDIO_NO_BODY: string = 'Write the message first.'
+export const DASHBOARD_STUDIO_NO_BODY = (): string => m['dashboard.studio.noBody']()
 
-export const DASHBOARD_BROADCAST_NO_RECIPIENTS: string = 'Nobody is subscribed to this audience.'
+export const DASHBOARD_BROADCAST_NO_RECIPIENTS = (): string =>
+  m['dashboard.studio.broadcastNoRecipients']()
 
-export const DASHBOARD_BROADCAST_DUPLICATED_TITLE: string = 'Broadcast duplicated'
+export const DASHBOARD_BROADCAST_DUPLICATED_TITLE = (): string =>
+  m['dashboard.studio.broadcastDuplicatedTitle']()
 
-export const DASHBOARD_BROADCAST_DUPLICATED_DETAIL: string = 'The copy is a draft. Nothing was sent.'
+export const DASHBOARD_BROADCAST_DUPLICATED_DETAIL = (): string =>
+  m['dashboard.studio.broadcastDuplicatedDetail']()
 
-export const DASHBOARD_BROADCAST_DUPLICATE_FAILED_TITLE: string = 'Broadcast not duplicated'
+export const DASHBOARD_BROADCAST_DUPLICATE_FAILED_TITLE = (): string =>
+  m['dashboard.studio.broadcastDuplicateFailedTitle']()
 
-export const DASHBOARD_BROADCAST_DELETED_TITLE: string = 'Broadcast deleted'
+export const DASHBOARD_BROADCAST_DELETED_TITLE = (): string =>
+  m['dashboard.studio.broadcastDeletedTitle']()
 
-export const DASHBOARD_BROADCAST_DELETED_DETAIL: string = 'It will not be sent.'
+export const DASHBOARD_BROADCAST_DELETED_DETAIL = (): string =>
+  m['dashboard.studio.broadcastDeletedDetail']()
 
-export const DASHBOARD_BROADCAST_DELETE_FAILED_TITLE: string = 'Broadcast not deleted'
+export const DASHBOARD_BROADCAST_DELETE_FAILED_TITLE = (): string =>
+  m['dashboard.studio.broadcastDeleteFailedTitle']()
 
-export const DASHBOARD_BROADCAST_DELETE_DESCRIPTION: string =
-  'A scheduled broadcast is never sent. This cannot be undone.'
+export const DASHBOARD_BROADCAST_DELETE_DESCRIPTION = (): string =>
+  m['dashboard.studio.broadcastDeleteDescription']()
 
-export const DASHBOARD_BROADCAST_DELETE_ACTION: string = 'Delete broadcast'
+export const DASHBOARD_BROADCAST_DELETE_ACTION = (): string =>
+  m['dashboard.studio.broadcastDeleteAction']()
 
-export const broadcastDeleteTitle = (name: string): string => `Delete ${name}?`
+export const broadcastDeleteTitle = (name: string): string =>
+  m['dashboard.studio.broadcastDeleteTitle']({ name })
 
 export const broadcastSendTitle = (people: number): string =>
-  `Send to ${broadcastPeople(people)}?`
+  m['dashboard.studio.broadcastSendTitle']({ broadcastPeople: broadcastPeople(people) })
 
 export const broadcastGoesTo = (people: number, audience: string): string =>
-  `Goes to ${broadcastPeople(people)} in ${audience}.`
+  m['dashboard.studio.broadcastGoesTo']({ broadcastPeople: broadcastPeople(people), audience })
 
 export const DASHBOARD_STUDIO_EXPORT_HIDDEN: string[] = ['html', 'text', 'design', 'defaults']

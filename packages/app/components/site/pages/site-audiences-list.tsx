@@ -22,8 +22,16 @@ import {
 import type { SiteAudiencesListProps } from '@/types/interfaces/site-audiences'
 import { m } from '@repo/messages/paraglide/messages'
 import { DataTable } from '@repo/ui/components/data-table'
+import { useMemo } from 'react'
 
 export function SiteAudiencesList({ tab }: SiteAudiencesListProps) {
+  const peopleBlank = useMemo(() => DASHBOARD_PEOPLE_BLANK(), [])
+  const siteAudiencesTopicColumns = useMemo(() => SITE_AUDIENCES_TOPIC_COLUMNS(), [])
+  const topicsBlank = useMemo(() => DASHBOARD_TOPICS_BLANK(), [])
+  const siteAudiencesPropertyColumns = useMemo(() => SITE_AUDIENCES_PROPERTY_COLUMNS(), [])
+  const propertiesBlank = useMemo(() => DASHBOARD_PROPERTIES_BLANK(), [])
+  const siteAudiencesAudienceColumns = useMemo(() => SITE_AUDIENCES_AUDIENCE_COLUMNS(), [])
+  const siteAudiencesContactColumns = useMemo(() => SITE_AUDIENCES_CONTACT_COLUMNS(), [])
   const step = SITE_AUDIENCES_TABS.find((candidate) => candidate.id === tab)
   const Mark = step?.icon
   const name = step?.title() ?? ''
@@ -45,7 +53,7 @@ export function SiteAudiencesList({ tab }: SiteAudiencesListProps) {
       {tab === DASHBOARD_PEOPLE_TABS.AUDIENCES ? (
         <DataTable
           items={SITE_AUDIENCES_AUDIENCE_ROWS}
-          columns={SITE_AUDIENCES_AUDIENCE_COLUMNS}
+          columns={siteAudiencesAudienceColumns}
           itemKey={(row) => row.id}
           empty={dashboardEmpty(DASHBOARD_SCREENS.AUDIENCES, false)}
           className={SITE_AUDIENCES_TABLE_CLASS}
@@ -54,27 +62,27 @@ export function SiteAudiencesList({ tab }: SiteAudiencesListProps) {
       {tab === DASHBOARD_PEOPLE_TABS.CONTACTS ? (
         <DataTable
           items={SITE_AUDIENCES_CONTACT_ROWS()}
-          columns={SITE_AUDIENCES_CONTACT_COLUMNS}
+          columns={siteAudiencesContactColumns}
           itemKey={(row) => row.id}
-          empty={DASHBOARD_PEOPLE_BLANK}
+          empty={peopleBlank}
           className={SITE_AUDIENCES_TABLE_CLASS}
         />
       ) : null}
       {tab === DASHBOARD_PEOPLE_TABS.TOPICS ? (
         <DataTable
           items={SITE_AUDIENCES_TOPIC_ROWS()}
-          columns={SITE_AUDIENCES_TOPIC_COLUMNS}
+          columns={siteAudiencesTopicColumns}
           itemKey={(row) => row.id}
-          empty={DASHBOARD_TOPICS_BLANK}
+          empty={topicsBlank}
           className={SITE_AUDIENCES_TABLE_CLASS}
         />
       ) : null}
       {tab === DASHBOARD_PEOPLE_TABS.PROPERTIES ? (
         <DataTable
           items={SITE_AUDIENCES_PROPERTY_ROWS()}
-          columns={SITE_AUDIENCES_PROPERTY_COLUMNS}
+          columns={siteAudiencesPropertyColumns}
           itemKey={(row) => row.id}
-          empty={DASHBOARD_PROPERTIES_BLANK}
+          empty={propertiesBlank}
           className={SITE_AUDIENCES_TABLE_CLASS}
         />
       ) : null}

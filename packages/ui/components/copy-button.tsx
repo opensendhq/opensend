@@ -28,6 +28,7 @@ export const copyButtonVariants = cva(
 
 export function CopyButton({
   value,
+  id,
   label = m['common.actions.copy'](),
   copiedLabel = m['common.actions.copied'](),
   variant,
@@ -60,6 +61,7 @@ export function CopyButton({
   if (children) {
     return (
       <Button
+        id={id}
         type="button"
         size="sm"
         variant={face}
@@ -75,6 +77,7 @@ export function CopyButton({
 
   const trigger = (
     <button
+      id={id}
       type="button"
       onClick={copy}
       aria-label={copied ? copiedLabel : label}

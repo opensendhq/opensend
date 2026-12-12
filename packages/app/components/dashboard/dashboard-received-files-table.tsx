@@ -15,6 +15,7 @@ import {
 import type { DashboardReceivedFilesTableProps } from '@/types/interfaces/dashboard'
 import { DownloadSimple, Trash } from '@phosphor-icons/react'
 import { DASHBOARD_INBOUND_FILE_STATES } from '@repo/api/constants/dashboard-inbound'
+import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import { DataTable } from '@repo/ui/components/data-table'
 import { Hint } from '@repo/ui/components/hint'
@@ -28,13 +29,13 @@ export function DashboardReceivedFilesTable({
   onDownload,
   onRemove,
   removing = false,
-  columns = DASHBOARD_RECEIVED_FILE_COLUMNS,
+  columns = DASHBOARD_RECEIVED_FILE_COLUMNS(),
 }: DashboardReceivedFilesTableProps) {
   return (
     <div data-demo="received-files">
       <SectionHeading
-        title={DASHBOARD_RECEIVED_FILES_TITLE}
-        description={DASHBOARD_RECEIVED_FILES_DESCRIPTION}
+        title={DASHBOARD_RECEIVED_FILES_TITLE()}
+        description={DASHBOARD_RECEIVED_FILES_DESCRIPTION()}
       />
       <DataTable
         items={files}
@@ -43,7 +44,7 @@ export function DashboardReceivedFilesTable({
           {
             id: 'actions',
             header: '',
-            headerLabel: 'Actions',
+            headerLabel: m['dashboard.receivedFilesTable.actions'](),
             kind: DATA_CELL_KINDS.CONTROL,
             width: DASHBOARD_RECEIVED_FILE_ACTIONS_WIDTH,
             cell: (row) => (
@@ -60,11 +61,11 @@ export function DashboardReceivedFilesTable({
                     onClick={() => onDownload(row)}
                   >
                     <DownloadSimple />
-                    {DASHBOARD_RECEIVED_FILE_DOWNLOAD}
+                    {DASHBOARD_RECEIVED_FILE_DOWNLOAD()}
                   </Button>
                 ) : null}
                 {onRemove && DASHBOARD_RECEIVED_FILE_REMOVABLE.includes(row.state) ? (
-                  <Hint label={DASHBOARD_RECEIVED_FILE_REMOVE}>
+                  <Hint label={DASHBOARD_RECEIVED_FILE_REMOVE()}>
                     <Button
                       type="button"
                       size="tiny"
@@ -84,7 +85,7 @@ export function DashboardReceivedFilesTable({
         ]}
         itemKey={(row) => row.id}
         isLoading={loading}
-        empty={{ title: DASHBOARD_RECEIVED_FILES_EMPTY }}
+        empty={{ title: DASHBOARD_RECEIVED_FILES_EMPTY() }}
       />
     </div>
   )

@@ -28,15 +28,16 @@ import { FEATURE_TONES, STICKER_TILTS } from '@repo/ui/constants/tones'
 import { useAliveValue } from '@repo/ui/hooks/use-alive-value'
 import { useCycle } from '@repo/ui/hooks/use-cycle'
 import { cn } from '@repo/ui/lib/utils'
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 
 export function HomepageHero() {
+  const homepageConsoleTabs = useMemo(() => HOMEPAGE_CONSOLE_TABS(), [])
   const frame = useRef<HTMLDivElement>(null)
   const alive = useAliveValue(frame)
   const stars = useHomepageStars()
   const [chosen, setChosen] = useState<HomepageConsoleView | null>(null)
-  const turn = useCycle(HOMEPAGE_CONSOLE_TABS.length, HOMEPAGE_CONSOLE_CYCLE_MS, alive && !chosen)
-  const view = chosen ?? HOMEPAGE_CONSOLE_TABS[turn]?.value ?? HOMEPAGE_CONSOLE_DEFAULT_VIEW
+  const turn = useCycle(HOMEPAGE_CONSOLE_TABS().length, HOMEPAGE_CONSOLE_CYCLE_MS, alive && !chosen)
+  const view = chosen ?? HOMEPAGE_CONSOLE_TABS()[turn]?.value ?? HOMEPAGE_CONSOLE_DEFAULT_VIEW
 
   return (
     <HomepageSection tone={FEATURE_TONES.BLUE} className="relative isolate overflow-hidden">
@@ -93,7 +94,7 @@ export function HomepageHero() {
             className="bg-card shadow-overlay overflow-hidden rounded-t-xl border border-b-0"
           >
             <FigureTabs
-              items={HOMEPAGE_CONSOLE_TABS}
+              items={homepageConsoleTabs}
               value={view}
               onValueChange={setChosen}
               turn={alive && !chosen ? HOMEPAGE_CONSOLE_CYCLE_MS : undefined}

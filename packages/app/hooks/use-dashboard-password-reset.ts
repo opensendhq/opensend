@@ -43,7 +43,7 @@ export function useDashboardPasswordReset(): DashboardPasswordResetState {
       setMoved(DASHBOARD_PASSWORD_RESET_STAGES.GONE)
       return
     }
-    setProblem(DASHBOARD_PASSWORD_RESET_REFUSALS[refusal] ?? DASHBOARD_PASSWORD_RESET_FAILED)
+    setProblem(DASHBOARD_PASSWORD_RESET_REFUSALS[refusal]?.() ?? DASHBOARD_PASSWORD_RESET_FAILED())
   }
 
   const sent = (work: Promise<string>, next: DashboardPasswordResetStage) => {
@@ -54,7 +54,7 @@ export function useDashboardPasswordReset(): DashboardPasswordResetState {
         if (refusal) refusedWith(refusal)
         else setMoved(next)
       })
-      .catch(() => setProblem(DASHBOARD_PASSWORD_RESET_FAILED))
+      .catch(() => setProblem(DASHBOARD_PASSWORD_RESET_FAILED()))
       .finally(() => setBusy(false))
   }
 
@@ -77,7 +77,7 @@ export function useDashboardPasswordReset(): DashboardPasswordResetState {
       if (busy) return
       const address = email.trim().toLowerCase()
       if (!EMAIL.test(address)) {
-        setProblem(DASHBOARD_PASSWORD_RESET_BAD_EMAIL)
+        setProblem(DASHBOARD_PASSWORD_RESET_BAD_EMAIL())
         return
       }
       sent(resetAsked({ email: address }), DASHBOARD_PASSWORD_RESET_STAGES.ASKED)
@@ -88,7 +88,7 @@ export function useDashboardPasswordReset(): DashboardPasswordResetState {
         password.length > MAX_PASSWORD_LENGTH ||
         PASSWORD_RULES.some((rule) => !rule.satisfiedBy(password))
       if (weak) {
-        setProblem(DASHBOARD_PASSWORD_RESET_WEAK)
+        setProblem(DASHBOARD_PASSWORD_RESET_WEAK())
         return
       }
       sent(resetCompleted({ token, password }), DASHBOARD_PASSWORD_RESET_STAGES.DONE)

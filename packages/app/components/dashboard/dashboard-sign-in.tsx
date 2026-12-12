@@ -2,6 +2,7 @@ import { DashboardSignInFrame } from '@/components/dashboard/dashboard-sign-in-f
 import { DASHBOARD_PASSWORD_RESET_FORGOT } from '@/constants/dashboard-password-reset'
 import {
   DASHBOARD_SIGN_IN_ANOTHER_ACCOUNT,
+  DASHBOARD_SIGN_IN_ANOTHER_ADDRESS,
   DASHBOARD_SIGN_IN_BACKUP_LABEL,
   DASHBOARD_SIGN_IN_BACKUP_PLACEHOLDER,
   DASHBOARD_SIGN_IN_CHECKING_DESCRIPTION,
@@ -30,8 +31,9 @@ import {
   dashboardSignInSecondDescription,
 } from '@/constants/dashboard-sign-in'
 import { useDashboardSignIn } from '@/hooks/use-dashboard-sign-in'
-import { ArrowLeft, Warning } from '@phosphor-icons/react'
+import { Warning } from '@phosphor-icons/react'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { m } from '@repo/messages/paraglide/messages'
 import { BotCheck } from '@repo/ui/components/bot-check'
 import { Button } from '@repo/ui/components/button'
 import { ProviderMark } from '@repo/ui/components/provider-mark'
@@ -68,14 +70,14 @@ export function DashboardSignIn() {
     : DASHBOARD_SIGN_IN_PROVIDERS
   const intro =
     withPassword && providers.length === 0
-      ? DASHBOARD_SIGN_IN_PASSWORD_DESCRIPTION
-      : DASHBOARD_SIGN_IN_DESCRIPTION
+      ? DASHBOARD_SIGN_IN_PASSWORD_DESCRIPTION()
+      : DASHBOARD_SIGN_IN_DESCRIPTION()
 
   if (state.checking) {
     return (
       <DashboardSignInFrame
-        title={DASHBOARD_SIGN_IN_CHECKING_TITLE}
-        description={DASHBOARD_SIGN_IN_CHECKING_DESCRIPTION}
+        title={DASHBOARD_SIGN_IN_CHECKING_TITLE()}
+        description={DASHBOARD_SIGN_IN_CHECKING_DESCRIPTION()}
       >
         <Spinner />
       </DashboardSignInFrame>
@@ -83,31 +85,41 @@ export function DashboardSignIn() {
   }
 
   const heading = second
-    ? DASHBOARD_SIGN_IN_SECOND_TITLE
+    ? DASHBOARD_SIGN_IN_SECOND_TITLE()
     : coding
-      ? DASHBOARD_SIGN_IN_CODE_TITLE
+      ? DASHBOARD_SIGN_IN_CODE_TITLE()
       : withPassword
-        ? DASHBOARD_SIGN_IN_PASSWORD_HEADING
-        : DASHBOARD_SIGN_IN_HEADING
+        ? DASHBOARD_SIGN_IN_PASSWORD_HEADING()
+        : DASHBOARD_SIGN_IN_HEADING()
   const lead = second
     ? state.byBackup
       ? dashboardSignInBackupDescription(state.account)
       : dashboardSignInSecondDescription(state.account)
     : coding
-      ? `We sent it to ${state.email.trim().toLowerCase()}.`
+      ? m['dashboard.signIn.weSentItTo']({ email: state.email.trim().toLowerCase() })
       : intro
 
   return (
-    <DashboardSignInFrame title={heading} description={lead}>
+    <DashboardSignInFrame
+      title={heading}
+      description={lead}
+      back={
+        second
+          ? { label: DASHBOARD_SIGN_IN_ANOTHER_ACCOUNT(), onClick: state.leaveSecond, disabled: state.busy }
+          : coding
+            ? { label: DASHBOARD_SIGN_IN_ANOTHER_ADDRESS(), onClick: state.startAgain }
+            : undefined
+      }
+    >
       <div role="alert" className="flex flex-col gap-2 empty:hidden">
         {state.unreachable ? (
           <Notice tone="bad" icon={Warning}>
-            {DASHBOARD_SIGN_IN_UNREACHABLE}
+            {DASHBOARD_SIGN_IN_UNREACHABLE()}
           </Notice>
         ) : null}
         {closed ? (
           <Notice tone="warn" icon={Warning}>
-            {DASHBOARD_SIGN_IN_OFF}
+            {DASHBOARD_SIGN_IN_OFF()}
           </Notice>
         ) : null}
         {state.fault ? (
@@ -127,7 +139,7 @@ export function DashboardSignIn() {
         >
           {state.byBackup ? (
             <Field
-              label={DASHBOARD_SIGN_IN_BACKUP_LABEL}
+              label={DASHBOARD_SIGN_IN_BACKUP_LABEL()}
               htmlFor={backupId}
               error={state.problem}
               errorId={problemId}
@@ -156,7 +168,7 @@ export function DashboardSignIn() {
                 onChange={state.setSecond}
                 onComplete={(code) => state.confirmSecond(code)}
                 autoFocus
-                label={DASHBOARD_SIGN_IN_SECOND_LABEL}
+                label={DASHBOARD_SIGN_IN_SECOND_LABEL()}
               />
               {state.problem ? (
                 <p role="alert" className="text-destructive text-support leading-5">
@@ -166,7 +178,7 @@ export function DashboardSignIn() {
             </>
           )}
           <Button type="submit" isLoading={state.busy}>
-            Sign in
+            {m['dashboard.signIn.signIn']()}
             <Kbd
               aria-hidden
               keys={DASHBOARD_SIGN_IN_ENTER_KEY}
@@ -174,17 +186,7 @@ export function DashboardSignIn() {
               className="hidden sm:inline-flex"
             />
           </Button>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Button
-              type="button"
-              variant="quiet"
-              size="sm"
-              disabled={state.busy}
-              onClick={state.leaveSecond}
-            >
-              <ArrowLeft />
-              {DASHBOARD_SIGN_IN_ANOTHER_ACCOUNT}
-            </Button>
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <Button
               type="button"
               variant="quiet"
@@ -192,12 +194,12 @@ export function DashboardSignIn() {
               disabled={state.busy}
               onClick={() => state.setByBackup(!state.byBackup)}
             >
-              {state.byBackup ? DASHBOARD_SIGN_IN_USE_APP : DASHBOARD_SIGN_IN_USE_BACKUP}
+              {state.byBackup ? DASHBOARD_SIGN_IN_USE_APP() : DASHBOARD_SIGN_IN_USE_BACKUP()}
             </Button>
           </div>
           {state.byBackup ? (
             <p className="text-muted-foreground text-support leading-5">
-              {DASHBOARD_SIGN_IN_LOST}
+              {DASHBOARD_SIGN_IN_LOST()}
             </p>
           ) : null}
         </form>
@@ -218,7 +220,7 @@ export function DashboardSignIn() {
             onChange={state.setCode}
             onComplete={prefilled ? undefined : (code) => state.confirmCode(code)}
             autoFocus={!prefilled}
-            label="Sign-in code"
+            label={m['dashboard.signIn.signInCode']()}
           />
           {state.problem ? (
             <p role="alert" className="text-destructive text-support leading-5">
@@ -226,7 +228,7 @@ export function DashboardSignIn() {
             </p>
           ) : null}
           <Button ref={submit} type="submit" isLoading={state.busy}>
-            Sign in
+            {m['dashboard.signIn.signIn2']()}
             <Kbd
               aria-hidden
               keys={DASHBOARD_SIGN_IN_ENTER_KEY}
@@ -234,11 +236,7 @@ export function DashboardSignIn() {
               className="hidden sm:inline-flex"
             />
           </Button>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Button type="button" variant="quiet" size="sm" onClick={state.startAgain}>
-              <ArrowLeft />
-              Another address
-            </Button>
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <Button
               type="button"
               variant="quiet"
@@ -247,8 +245,8 @@ export function DashboardSignIn() {
               onClick={state.askForCode}
             >
               {state.waitSeconds > 0
-                ? `Send again in ${state.waitSeconds}s`
-                : 'Send again'}
+                ? m['dashboard.signIn.sendAgainIn']({ waitSeconds: state.waitSeconds })
+                : m['dashboard.signIn.sendAgain']()}
             </Button>
           </div>
         </form>
@@ -264,7 +262,7 @@ export function DashboardSignIn() {
                 onClick={() => state.continueWith(entry.id)}
               >
                 <ProviderMark provider={entry.id} />
-                {entry.label}
+                {entry.label()}
               </Button>
             ))}
             {state.notice ? (
@@ -279,7 +277,7 @@ export function DashboardSignIn() {
               className="text-muted-foreground flex items-center gap-3 text-xs"
             >
               <span className={DASHBOARD_SIGN_IN_RULE_CLASS} />
-              or
+              {m['dashboard.signIn.or']()}
               <span className={DASHBOARD_SIGN_IN_RULE_CLASS} />
             </div>
           ) : null}
@@ -293,7 +291,7 @@ export function DashboardSignIn() {
             }}
           >
             <Field
-              label="Email"
+              label={m['dashboard.signIn.email']()}
               htmlFor={emailId}
               error={withPassword ? undefined : state.problem}
               errorId={withPassword ? undefined : problemId}
@@ -305,7 +303,7 @@ export function DashboardSignIn() {
                 name="email"
                 autoComplete="email"
                 autoFocus
-                placeholder="name@example.com"
+                placeholder={m['dashboard.signIn.nameExampleCom']()}
                 value={state.email}
                 disabled={emailOff}
                 aria-invalid={state.problem ? true : undefined}
@@ -315,7 +313,7 @@ export function DashboardSignIn() {
             </Field>
             {withPassword ? (
               <Field
-                label={DASHBOARD_SIGN_IN_PASSWORD_LABEL}
+                label={DASHBOARD_SIGN_IN_PASSWORD_LABEL()}
                 htmlFor={passwordId}
                 error={state.problem}
                 errorId={problemId}
@@ -334,7 +332,7 @@ export function DashboardSignIn() {
               </Field>
             ) : null}
             <Button type="submit" isLoading={state.busy} disabled={emailOff}>
-              {withPassword ? DASHBOARD_SIGN_IN_PASSWORD_ACTION : 'Continue with email'}
+              {withPassword ? DASHBOARD_SIGN_IN_PASSWORD_ACTION() : m['dashboard.signIn.continueWithEmail']()}
               <Kbd
                 aria-hidden
                 keys={DASHBOARD_SIGN_IN_ENTER_KEY}
@@ -350,13 +348,13 @@ export function DashboardSignIn() {
                 disabled={state.busy}
                 onClick={state.askForCode}
               >
-                {DASHBOARD_SIGN_IN_CODE_INSTEAD}
+                {DASHBOARD_SIGN_IN_CODE_INSTEAD()}
               </Button>
             ) : null}
             {withPassword && !mailOff ? (
               <Button asChild variant="quiet" size="sm">
                 <Link to={APP_PATHS.DASHBOARD_PASSWORD_RESET} className="no-underline">
-                  {DASHBOARD_PASSWORD_RESET_FORGOT}
+                  {DASHBOARD_PASSWORD_RESET_FORGOT()}
                 </Link>
               </Button>
             ) : null}

@@ -22,6 +22,7 @@ import { advanceAutomations } from '#api/lib/dashboard/automation-engine'
 import { bucketFiles, dashboardFilesFor, memoryFiles } from '#api/lib/dashboard/files'
 import { imageDownload } from '#api/lib/dashboard/image-download'
 import { copyDueImages, imageIdOf, uploadIdOf } from '#api/lib/dashboard/image-rows'
+import { planLimitsOf } from '#api/lib/dashboard/plan-usage'
 import { dashboardPorts } from '#api/lib/dashboard/ports'
 import { demoSeed } from '#api/lib/dashboard/seed'
 import { closeWorkspace } from '#api/lib/dashboard/workspace-close'
@@ -248,7 +249,7 @@ describe('the rules for fetching an image', () => {
     expect(await reasonOf('https://example.com/untyped.png')).toBe(DASHBOARD_IMAGE_REASONS.type)
     expect(await reasonOf('https://example.com/binary.png')).toBe(DASHBOARD_IMAGE_REASONS.type)
     expect(await reasonOf('https://example.com/logo.svg')).toBe(DASHBOARD_IMAGE_REASONS.svg)
-    expect(await reasonOf('https://example.com/disguised.png')).toBe(DASHBOARD_IMAGE_REASONS.mismatch)
+    expect(await reasonOf('https://example.com/disguised.png')).toBe(DASHBOARD_IMAGE_REASONS.svg)
     expect(await reasonOf('https://example.com/gif-as-png.png')).toBe(DASHBOARD_IMAGE_REASONS.mismatch)
     expect(await reasonOf('https://example.com/empty.png')).toBe(DASHBOARD_IMAGE_REASONS.empty)
     expect(await reasonOf('https://example.com/gone.png')).toBe('The address answered 404.')
@@ -441,7 +442,7 @@ describe('the migration that brings image hosting', () => {
     const db = sqliteD1()
     const plan = db.raw
       .query(
-        "EXPLAIN QUERY PLAN SELECT rowid FROM dashboard_rows WHERE collection IN ('automation_states', 'automation_runs', 'usage_reports', 'imports', 'images', 'sandbox_runs', 'notices', 'inbound') AND collection = ? AND json_extract(data, '$.dueAt') <= ? ORDER BY json_extract(data, '$.dueAt') ASC LIMIT ?",
+        "EXPLAIN QUERY PLAN SELECT rowid FROM dashboard_rows WHERE collection IN ('automation_states', 'automation_runs', 'usage_reports', 'imports', 'images', 'sandbox_runs', 'notices', 'inbound', 'held_emails') AND collection = ? AND json_extract(data, '$.dueAt') <= ? ORDER BY json_extract(data, '$.dueAt') ASC LIMIT ?",
       )
       .all('images', 5, 10) as { detail: string }[]
     expect(plan.map((step) => step.detail).join(' ')).toContain('dashboard_rows_due')
@@ -492,6 +493,31 @@ describe.each(Object.keys(STORES))('adding an image on the %s store', (kind) => 
     expect(tried.body).toMatchObject({ id: failed.body.id, status: 'ready', reason: null })
     expect(images.calls).toEqual([LOGO, LOGO])
     expect(await rows()).toHaveLength(1)
+  })
+
+  test('copies no SVG, however it is served, and says to upload it in the editor, which makes it a PNG', async () => {
+    const svg = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="10"></svg>')
+    const { asked, download } = fetched({
+      'https://cdn.example.com/logo.svg': () => answerOf(svg, 'image/svg+xml; charset=utf-8'),
+      'https://cdn.example.com/logo-svg.png': () => answerOf(svg, 'image/png'),
+    })
+    const { call, rows, files, store } = worldWith(kind, { download })
+    const usedBefore = (await store.get('workspaces', WS, WS))?.usage.storage ?? 0
+    for (const url of ['https://cdn.example.com/logo.svg', 'https://cdn.example.com/logo-svg.png']) {
+      const added = await call('POST', API_PATHS.DASHBOARD_IMAGES, { url })
+      expect(added.status).toBe(200)
+      expect(added.body).toMatchObject({ status: 'failed', url: null, type: null, size: null })
+      expect(added.body.reason).toBe(DASHBOARD_IMAGE_REASONS.svg)
+      expect(added.body.reason).toContain('Upload the file in the editor')
+      expect(added.body.reason).toContain('PNG')
+      expect(await files.get(`${added.body.id}.png`)).toBeNull()
+    }
+    expect(asked).toEqual(['https://cdn.example.com/logo.svg', 'https://cdn.example.com/logo-svg.png'])
+    expect((await rows()).map((row) => [row.status, row.key, row.attempts])).toEqual([
+      ['failed', null, 1],
+      ['failed', null, 1],
+    ])
+    expect((await store.get('workspaces', WS, WS))?.usage.storage ?? 0).toBe(usedBefore)
   })
 
   test('refuses while storage is not connected, and an address that is not public https, without keeping anything', async () => {
@@ -808,7 +834,7 @@ describe.each(Object.keys(STORES))('finding the images of what is saved on the %
     expect(listed.body.data[0]).toMatchObject({ status: 'pending', url: null, type: null, size: null, reason: null })
   })
 
-  test('takes the src of every img tag of hand-written HTML, and of nothing else', async () => {
+  test('takes the src of every img tag of hand-written HTML, and of no other tag', async () => {
     const world = worldWith(kind)
     const html = [
       `<p><img src="${LOGO}" alt="">`,
@@ -817,7 +843,6 @@ describe.each(Object.keys(STORES))('finding the images of what is saved on the %
       '<img data-src="https://cdn.example.com/lazy.png" src="{{PICTURE}}">',
       '<img src="https://cdn.example.com/{{NAME}}.png">',
       '<source src="https://cdn.example.com/film.mp4">',
-      '<div style="background-image:url(https://cdn.example.com/css.png)"></div>',
       '<a href="https://cdn.example.com/linked.png">a link</a>',
       '<img src="/relative.png"><img src="http://cdn.example.com/plain.png"></p>',
     ].join('')
@@ -828,6 +853,125 @@ describe.each(Object.keys(STORES))('finding the images of what is saved on the %
       [LOGO, 'https://cdn.example.com/a.png?x=1&y=2', 'https://cdn.example.com/upper.png'].sort(),
     )
     expect(world.images.calls).toEqual([])
+  })
+
+  test('takes an image named in a background attribute or in the CSS of hand-written HTML, and leaves fonts, data and text alone', async () => {
+    const world = worldWith(kind)
+    const picture = (name: string) => `https://cdn.example.com/${name}.png`
+    const html = [
+      `<table BACKGROUND='${picture('table')}?a=1&amp;b=2'><tr>`,
+      `<td background="${picture('cell')}" style="background-image:url(${picture('cell')})">`,
+      `<div style="background:#fff url(&quot;${picture('quoted')}&quot;) no-repeat; color:red">`,
+      `<div style="font-family:&quot;Inter&quot;;background-image:url(&#x27;${picture('after-font')}?w=1&amp;h=2&#x27;)">`,
+      `<div style='BACKGROUND-IMAGE: url("${picture('single')}")'>`,
+      '<style type="text/css">',
+      `@font-face{font-family:Brand;src:url(https://cdn.example.com/brand.woff2) format("woff2")}`,
+      `.hero{background-image:url('${picture('style')}')}`,
+      `/* .old{background:url(${picture('commented')})} */`,
+      `@media (max-width:600px){.hero{background-image:url(${picture('phone')}) !important}}`,
+      `li{list-style-image:url(${picture('bullet')})}`,
+      `.x::before{content:url(${picture('before')})}`,
+      '.y{background:url(data:image/png;base64,iVBORw0KGgo=)}',
+      `.z{cursor:url(${picture('cursor')}),auto}`,
+      `.v{background-image:url(${picture('{{NAME}}')})}`,
+      `.w{background-image:url(http://cdn.example.com/plain.png)}`,
+      '</style>',
+      `<p>url(${picture('in-text')}) and background="${picture('in-text-attribute')}"</p>`,
+      `<div data-background="${picture('data-attribute')}"></div>`,
+      '</td></tr></table>',
+    ].join('')
+    const made = await world.call('POST', API_PATHS.DASHBOARD_TEMPLATES, { name: 'Backgrounds', html })
+    expect(made.status).toBe(200)
+    expect(made.body.html).toBe(html)
+    expect(await sourcesOf(world)).toEqual(
+      [
+        `${picture('table')}?a=1&b=2`,
+        picture('cell'),
+        picture('quoted'),
+        `${picture('after-font')}?w=1&h=2`,
+        picture('single'),
+        picture('style'),
+        picture('phone'),
+        picture('bullet'),
+        picture('before'),
+      ].sort(),
+    )
+    expect(world.images.calls).toEqual([])
+  })
+
+  test('takes the images in the custom code and the CSS of a design, and never its fonts', async () => {
+    const world = worldWith(kind)
+    const picture = (name: string) => `https://cdn.example.com/${name}.png`
+    const made = await world.call('POST', API_PATHS.DASHBOARD_TEMPLATES, {
+      name: 'Coded',
+      design: {
+        fonts: [
+          {
+            family: 'Brand',
+            fallback: 'Arial, sans-serif',
+            url: 'https://cdn.example.com/listed.woff2',
+            format: 'woff2',
+          },
+        ],
+        css: [
+          `.hero{background-image:url(${picture('design-css')}) !important}`,
+          '@font-face{font-family:Other;src:url(https://cdn.example.com/other.woff2)}',
+        ].join(''),
+        body: [
+          {
+            kind: 'Html',
+            text: [
+              `<table><tr><td background="${picture('code-cell')}" style="background:url('${picture('code-inline')}')">`,
+              `<img src="${picture('code-img')}"></td></tr></table>`,
+              `<style>.band{background-image:url(${picture('code-style')})}</style>`,
+            ].join(''),
+          },
+          { kind: 'Text', text: `url(${picture('words')})` },
+        ],
+      },
+    })
+    expect(made.status).toBe(200)
+    expect(await sourcesOf(world)).toEqual(
+      [
+        picture('design-css'),
+        picture('code-cell'),
+        picture('code-inline'),
+        picture('code-img'),
+        picture('code-style'),
+      ].sort(),
+    )
+    expect(world.images.calls).toEqual([])
+  })
+
+  test('keeps the limit of one save for images in CSS, and copies them into the storage they count toward', async () => {
+    const world = worldWith(kind)
+    const used = async () => (await world.store.get('workspaces', WS, WS))?.usage.storage ?? 0
+    const css = Array.from(
+      { length: 60 },
+      (_, index) => `.p${index}{background-image:url(https://cdn.example.com/css-${index}.png)}`,
+    ).join('')
+    const made = await world.call('POST', API_PATHS.DASHBOARD_TEMPLATES, {
+      name: 'Styled',
+      html: `<style>${css}</style><p>Hi</p>`,
+    })
+    expect(made.status).toBe(200)
+    expect(await world.rows()).toHaveLength(DASHBOARD_IMAGES_PER_SAVE)
+    await world.call('PATCH', fillPath(API_PATHS.DASHBOARD_TEMPLATE, { id: made.body.id }), { name: 'Styled again' })
+    expect(await world.rows()).toHaveLength(60)
+    const before = await used()
+    world.clock.now += 1000
+    expect(await copyDueImages(world.store, world.ports)).toBe(10)
+    expect((await world.rows()).filter((row) => row.status === 'ready')).toHaveLength(10)
+    expect(await used()).toBe(before + 10 * fakeImageBytes().byteLength)
+    const workspace = await world.store.get('workspaces', WS, WS)
+    const limit = workspace ? (planLimitsOf(workspace).storage ?? 0) : 0
+    expect(limit).toBeGreaterThan(0)
+    await world.store.adjust('workspaces', WS, WS, { at: world.clock.now, set: { 'usage.storage': limit } })
+    expect(await copyDueImages(world.store, world.ports)).toBe(10)
+    const full = (await world.rows()).filter((row) => row.status === 'failed')
+    expect(full).toHaveLength(10)
+    expect(full.map((row) => row.reason)).toEqual(Array.from({ length: 10 }, () => DASHBOARD_IMAGE_REASONS.full))
+    expect(await used()).toBe(limit)
   })
 
   test('adds fifty new addresses for one save at most, and the rest with the next one', async () => {
@@ -1066,7 +1210,7 @@ describe.each(Object.keys(STORES))('the schedule that copies images on the %s st
 })
 
 describe.each(Object.keys(STORES))('linking the copy in outgoing mail on the %s store', (kind) => {
-  test('swaps the whole address in src and in url(), in a plain send, and leaves every other mention alone', async () => {
+  test('swaps the whole address in src, in background and in the url() of CSS, in a plain send, and leaves every other mention alone', async () => {
     const world = sendingWorld(kind)
     const logo = await world.copyOf(LOGO)
     const hero = await world.copyOf(HERO)
@@ -1079,14 +1223,20 @@ describe.each(Object.keys(STORES))('linking the copy in outgoing mail on the %s 
         `<td style="background:url(&#x27;${one}&#x27;) no-repeat">`,
         `<td style='background-image: url("${one}")'>`,
         `<v:fill type="frame" src="${one}" />`,
+        `<td background="${one}">`,
+        `<table BACKGROUND='${two}'>`,
+        `<style>.hero{background-image:url(${one})} .band{background:#000 url('${two}')}</style>`,
       ].join('')
     const untouched = [
-      `<td background="${LOGO}">`,
       `<a href="${LOGO}">${LOGO}</a>`,
       `<img src="${LOGO}?v=2">`,
       `<img src="${LOGO}.webp">`,
       '<img src="https://cdn.example.com/unknown.png">',
       `<p>src="${LOGO}" and url(https://cdn.example.com/unknown.png)</p>`,
+      `<p>url(${LOGO}) and background="${LOGO}" are words here</p>`,
+      `<td data-background="${LOGO}">`,
+      '<style>@font-face{font-family:Brand;src:url(https://cdn.example.com/brand.woff2)}</style>',
+      '<td style="background:url(data:image/png;base64,iVBORw0KGgo=)">',
       '<img src="{{PICTURE}}">',
     ].join('')
     const sent = await world.call('POST', API_PATHS.DASHBOARD_EMAILS, {
@@ -1178,9 +1328,15 @@ describe.each(Object.keys(STORES))('linking the copy in outgoing mail on the %s 
     const world = sendingWorld(kind)
     const design = {
       style: { backgroundImage: `url('${LOGO}')`, maxWidth: '600px' },
+      css: `.band{background-image:url(${LOGO}) !important}`,
       body: [
         { kind: 'Img', id: 'hero', src: HERO, alt: 'Hero' },
         { kind: 'Section', id: 'band', style: { backgroundImage: `url(${LOGO})` }, children: [] },
+        {
+          kind: 'Html',
+          id: 'code',
+          text: `<table><tr><td background="${LOGO}" style="background-image:url('${HERO}')">Hi</td></tr></table>`,
+        },
       ],
     }
     const made = await world.call('POST', API_PATHS.DASHBOARD_TEMPLATES, {
@@ -1199,7 +1355,10 @@ describe.each(Object.keys(STORES))('linking the copy in outgoing mail on the %s 
     await world.call('POST', API_PATHS.DASHBOARD_EMAILS, { to: 'ada@example.com', template: { id: made.body.id } })
     const handed = world.handed[0]!.email.html ?? ''
     expect(handed).toContain(`src="${hero}"`)
-    expect(handed.split(logo)).toHaveLength(3)
+    expect(handed).toContain(`background="${logo}"`)
+    expect(handed).toContain(`.band{background-image:url(${logo}) !important}`)
+    expect(handed.split(logo)).toHaveLength(5)
+    expect(handed.split(hero)).toHaveLength(3)
     expect(handed).not.toContain('cdn.example.com')
     const kept = await world.call('GET', fillPath(API_PATHS.DASHBOARD_TEMPLATE, { id: made.body.id }))
     expect(kept.body.html).toBe(made.body.html)
@@ -1400,5 +1559,129 @@ describe.each(Object.keys(STORES))('the setting of a workspace on the %s store',
     expect((await world.rows())[0]?.status).toBe('ready')
     const kept = await world.call('PATCH', API_PATHS.DASHBOARD_WORKSPACE, { name: 'Still on' })
     expect(kept.body.hostImages).toBe(true)
+  })
+})
+
+describe('fitting a picture in the browser before it is uploaded', () => {
+  const planned = () => {
+    const code = [
+      "import { fitName, fitTypeOf, firstFitFrame, nextFitFrame, sizedSvg, svgDrawnFrame, svgFrameOf } from '#ui/lib/image-fit-plan'",
+      "import { DASHBOARD_IMAGE_MAX_BYTES as LIMIT } from '@repo/api/constants/dashboard-images'",
+      'const MB = 1024 * 1024',
+      "const inches = '<?xml version=\"1.0\"?><!-- <svg width=\"9\" height=\"9\"> --><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"2in\" height=\"1in\" stroke-width=\"3\"><rect width=\"5\" height=\"5\"/></svg>'",
+      "const boxed = '<svg viewBox=\"0 0 120 30\" xmlns=\"http://www.w3.org/2000/svg\"/>'",
+      'console.log(JSON.stringify({',
+      '  frames: [',
+      '    svgFrameOf(inches),',
+      '    svgFrameOf(boxed),',
+      "    svgFrameOf('<svg width=\"240\" viewBox=\"0,0,120,30\">'),",
+      "    svgFrameOf('<svg height=\"60\" viewBox=\"0 0 120 30\">'),",
+      "    svgFrameOf('<svg width=\"100%\" viewBox=\"0 0 50 100\">'),",
+      "    svgFrameOf('<svg width=\"72pt\" height=\"3pc\">'),",
+      "    svgFrameOf('<svg stroke-width=\"3\" viewBox=\"0 0 10 20\">'),",
+      "    svgFrameOf('<svg>'),",
+      "    svgFrameOf('not a picture'),",
+      '  ],',
+      '  drawn: [',
+      '    svgDrawnFrame({ width: 192, height: 96 }),',
+      '    svgDrawnFrame({ width: 16, height: 16 }),',
+      '    svgDrawnFrame({ width: 1500, height: 1500 }),',
+      '    svgDrawnFrame({ width: 5000, height: 100 }),',
+      '  ],',
+      '  sized: [',
+      '    sizedSvg(inches, { width: 192, height: 96 }, { width: 384, height: 192 }),',
+      '    sizedSvg(boxed, { width: 120, height: 30 }, { width: 240, height: 60 }),',
+      "    sizedSvg('no root here', { width: 1, height: 1 }, { width: 2, height: 2 }),",
+      '  ],',
+      "  types: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].map(fitTypeOf),",
+      '  first: [',
+      '    firstFitFrame({ width: 6000, height: 4000 }, 12 * MB, LIMIT),',
+      '    firstFitFrame({ width: 2000, height: 1000 }, 6 * MB, LIMIT),',
+      '    firstFitFrame({ width: 1000, height: 500 }, 20 * MB, LIMIT),',
+      '  ],',
+      '  next: [',
+      '    nextFitFrame({ width: 2400, height: 1600 }, 9 * MB, LIMIT),',
+      '    nextFitFrame({ width: 2400, height: 1600 }, 5.2 * MB, LIMIT),',
+      '    nextFitFrame({ width: 2400, height: 1600 }, 100 * MB, LIMIT),',
+      '    nextFitFrame({ width: 640, height: 400 }, 100 * MB, LIMIT),',
+      '    nextFitFrame({ width: 330, height: 200 }, 9 * MB, LIMIT),',
+      '  ],',
+      '  names: [',
+      "    fitName('logo.svg', 'image/png'),",
+      "    fitName('photo.JPG', 'image/jpeg'),",
+      "    fitName('a.b.jpeg', 'image/jpeg'),",
+      "    fitName('shot.png', 'image/png'),",
+      "    fitName('scan.webp', 'image/png'),",
+      "    fitName('loop.gif', 'image/png'),",
+      "    fitName('noext', 'image/png'),",
+      '  ],',
+      "  long: fitName('x'.repeat(255), 'image/png'),",
+      '}))',
+    ].join('\n')
+    const run = Bun.spawnSync(['bun', '-e', code], {
+      cwd: join(import.meta.dir, '../../../packages/ui'),
+      env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' },
+    })
+    expect(run.stderr.toString()).toBe('')
+    expect(run.exitCode).toBe(0)
+    return JSON.parse(run.stdout.toString())
+  }
+
+  test('reads the size an SVG declares, draws it at twice that, and sets that size on its root alone', () => {
+    const seen = planned()
+    expect(seen.frames).toEqual([
+      { width: 192, height: 96 },
+      { width: 120, height: 30 },
+      { width: 240, height: 60 },
+      { width: 240, height: 60 },
+      { width: 50, height: 100 },
+      { width: 96, height: 48 },
+      { width: 10, height: 20 },
+      { width: 300, height: 150 },
+      { width: 300, height: 150 },
+    ])
+    expect(seen.drawn).toEqual([
+      { width: 384, height: 192 },
+      { width: 32, height: 32 },
+      { width: 2400, height: 2400 },
+      { width: 2400, height: 48 },
+    ])
+    expect(seen.sized).toEqual([
+      '<?xml version="1.0"?><!-- <svg width="9" height="9"> --><svg width="384" height="192" viewBox="0 0 192 96" xmlns="http://www.w3.org/2000/svg" stroke-width="3"><rect width="5" height="5"/></svg>',
+      '<svg width="240" height="60" viewBox="0 0 120 30" xmlns="http://www.w3.org/2000/svg"/>',
+      'no root here',
+    ])
+  })
+
+  test('keeps a JPEG a JPEG and writes every other kind as a PNG, under a name that says so', () => {
+    const seen = planned()
+    expect(seen.types).toEqual(['image/jpeg', 'image/png', 'image/png', 'image/png'])
+    expect(seen.names).toEqual([
+      'logo.png',
+      'photo.JPG',
+      'a.b.jpeg',
+      'shot.png',
+      'scan.png',
+      'loop.png',
+      'noext.png',
+    ])
+    expect(seen.long).toHaveLength(255)
+    expect(seen.long.endsWith('.png')).toBe(true)
+  })
+
+  test('makes a picture over the limit smaller by its longest edge, in steps, down to a floor', () => {
+    const seen = planned()
+    expect(seen.first).toEqual([
+      { width: 2400, height: 1600 },
+      { width: 1643, height: 822 },
+      { width: 450, height: 225 },
+    ])
+    expect(seen.next).toEqual([
+      { width: 1610, height: 1073 },
+      { width: 2040, height: 1360 },
+      { width: 1200, height: 800 },
+      { width: 320, height: 200 },
+      null,
+    ])
   })
 })

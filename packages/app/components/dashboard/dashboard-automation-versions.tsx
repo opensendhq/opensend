@@ -110,7 +110,7 @@ export function DashboardAutomationVersions({
         ? { steps: other.data.steps, trigger: other.data.trigger }
         : null
   const where =
-    comparing === null ? DASHBOARD_EDITOR_COMPARE_DRAFT_WHERE : editorVersionWhere(comparing)
+    comparing === null ? DASHBOARD_EDITOR_COMPARE_DRAFT_WHERE() : editorVersionWhere(comparing)
   const lists = useDashboardAutomationLists(shown?.steps ?? [])
   const changes =
     shown && target ? editorChangesOf(shown.steps, shown.trigger, target.steps, target.trigger) : null
@@ -119,13 +119,13 @@ export function DashboardAutomationVersions({
     (changes.trigger || changes.added.length + changes.changed.length + changes.removed.length > 0)
   const groups = changes
     ? [
-        { id: 'here', label: DASHBOARD_EDITOR_VERSION_ONLY_HERE, steps: changes.removed },
+        { id: 'here', label: DASHBOARD_EDITOR_VERSION_ONLY_HERE(), steps: changes.removed },
         { id: 'there', label: editorOnlyIn(where), steps: changes.added },
-        { id: 'different', label: DASHBOARD_EDITOR_VERSION_DIFFERENT, steps: changes.changed },
+        { id: 'different', label: DASHBOARD_EDITOR_VERSION_DIFFERENT(), steps: changes.changed },
       ].filter((group) => group.steps.length > 0)
     : []
   const compareOptions = [
-    { value: DASHBOARD_EDITOR_COMPARE_DRAFT, label: DASHBOARD_EDITOR_COMPARE_DRAFT_TEXT },
+    { value: DASHBOARD_EDITOR_COMPARE_DRAFT, label: DASHBOARD_EDITOR_COMPARE_DRAFT_TEXT() },
     ...rows
       .filter((row) => row.version !== chosen?.version)
       .map((row) => ({ value: String(row.version), label: editorVersionText(row.version) })),
@@ -141,29 +141,29 @@ export function DashboardAutomationVersions({
       <SheetContent side="right" className={DASHBOARD_TEMPLATE_VERSIONS_SHEET_CLASS}>
         <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b pl-4 pr-2">
           <SheetTitle className="min-w-0 truncate text-sm font-semibold">
-            {DASHBOARD_EDITOR_VERSIONS_TITLE}
+            {DASHBOARD_EDITOR_VERSIONS_TITLE()}
           </SheetTitle>
           <SheetClose asChild>
             <EscapeCloseButton />
           </SheetClose>
         </div>
-        <SheetDescription className="sr-only">{DASHBOARD_EDITOR_VERSIONS_DESCRIPTION}</SheetDescription>
+        <SheetDescription className="sr-only">{DASHBOARD_EDITOR_VERSIONS_DESCRIPTION()}</SheetDescription>
         {versions.isError ? (
           <EmptySlot
             tone={TONE_VALUES.ERROR}
-            title={DASHBOARD_NOT_LOADED_TITLE}
-            description={DASHBOARD_NOT_LOADED_DESCRIPTION}
+            title={DASHBOARD_NOT_LOADED_TITLE()}
+            description={DASHBOARD_NOT_LOADED_DESCRIPTION()}
             action={retryAction(() => void versions.refetch())}
           />
         ) : versions.isPending ? (
-          <div role="status" aria-label={DASHBOARD_EDITOR_VERSIONS_LOADING} className="p-4">
+          <div role="status" aria-label={DASHBOARD_EDITOR_VERSIONS_LOADING()} className="p-4">
             <Skeleton className="h-40 w-full" />
           </div>
         ) : chosen === null ? (
           <EmptySlot
             size={EMPTY_SLOT_SIZES.COMPACT}
-            title={DASHBOARD_EDITOR_VERSIONS_EMPTY_TITLE}
-            description={DASHBOARD_EDITOR_VERSIONS_EMPTY_DETAIL}
+            title={DASHBOARD_EDITOR_VERSIONS_EMPTY_TITLE()}
+            description={DASHBOARD_EDITOR_VERSIONS_EMPTY_DETAIL()}
           />
         ) : (
           <div className={DASHBOARD_TEMPLATE_VERSIONS_BODY_CLASS}>
@@ -173,7 +173,7 @@ export function DashboardAutomationVersions({
                   version: row.version,
                   published: row.publishedAt
                     ? dashboardMoment(row.publishedAt)
-                    : DASHBOARD_EDITOR_VERSION_TIME_UNKNOWN,
+                    : DASHBOARD_EDITOR_VERSION_TIME_UNKNOWN(),
                   live: row.live,
                 }))}
                 value={chosen.version}
@@ -188,10 +188,10 @@ export function DashboardAutomationVersions({
                     items={[
                       {
                         id: 'trigger',
-                        label: DASHBOARD_EDITOR_VERSION_STARTS,
+                        label: DASHBOARD_EDITOR_VERSION_STARTS(),
                         value: shown.trigger
                           ? automationTriggerText(shown.trigger)
-                          : DASHBOARD_EDITOR_VERSION_TRIGGER_UNKNOWN,
+                          : DASHBOARD_EDITOR_VERSION_TRIGGER_UNKNOWN(),
                       },
                       ...(changes.trigger && target.trigger
                         ? [
@@ -206,7 +206,7 @@ export function DashboardAutomationVersions({
                   />
                   <div className={DASHBOARD_EDITOR_VERSION_CANVAS_CLASS}>
                     <DashboardAutomationCanvas
-                      name={`${name}: ${DASHBOARD_EDITOR_VERSION_FLOW}`}
+                      name={`${name}: ${DASHBOARD_EDITOR_VERSION_FLOW()}`}
                       draft={{ trigger: shown.trigger ?? trigger, steps: shown.steps }}
                       problems={[]}
                       stats={[]}
@@ -216,19 +216,19 @@ export function DashboardAutomationVersions({
                       dragKind={null}
                       readOnly
                       marks={editorChangeMarksOf(changes, where)}
-                      triggerText={shown.trigger ? undefined : DASHBOARD_EDITOR_VERSION_TRIGGER_UNKNOWN}
+                      triggerText={shown.trigger ? undefined : DASHBOARD_EDITOR_VERSION_TRIGGER_UNKNOWN()}
                       onSelect={() => undefined}
                       onInsert={() => undefined}
                     />
                   </div>
-                  <section aria-label={DASHBOARD_EDITOR_COMPARE_LABEL} className="grid gap-3">
+                  <section aria-label={DASHBOARD_EDITOR_COMPARE_LABEL()} className="grid gap-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-support font-medium">{DASHBOARD_EDITOR_COMPARE_LABEL}</h3>
+                      <h3 className="text-support font-medium">{DASHBOARD_EDITOR_COMPARE_LABEL()}</h3>
                       <SearchSelect
                         value={comparing === null ? DASHBOARD_EDITOR_COMPARE_DRAFT : String(comparing)}
                         options={compareOptions}
-                        placeholder={DASHBOARD_EDITOR_COMPARE_LABEL}
-                        ariaLabel={DASHBOARD_EDITOR_COMPARE_LABEL}
+                        placeholder={DASHBOARD_EDITOR_COMPARE_LABEL()}
+                        ariaLabel={DASHBOARD_EDITOR_COMPARE_LABEL()}
                         className="w-56"
                         onChange={setAgainst}
                       />
@@ -243,7 +243,7 @@ export function DashboardAutomationVersions({
                     ) : (
                       <EmptySlot
                         size={EMPTY_SLOT_SIZES.COMPACT}
-                        title={DASHBOARD_EDITOR_VERSION_SAME}
+                        title={DASHBOARD_EDITOR_VERSION_SAME()}
                         description={editorMatchesIt(where)}
                       />
                     )}
@@ -256,7 +256,7 @@ export function DashboardAutomationVersions({
               )}
               <div className={DASHBOARD_TEMPLATE_VERSIONS_FOOT_CLASS}>
                 <p className="text-muted-foreground text-caption min-w-0 flex-1 basis-52">
-                  {DASHBOARD_EDITOR_RESTORE_HINT}
+                  {DASHBOARD_EDITOR_RESTORE_HINT()}
                 </p>
                 <Button
                   type="button"
@@ -266,7 +266,7 @@ export function DashboardAutomationVersions({
                   onClick={() => onRestore(chosen.version)}
                 >
                   <ClockCounterClockwise />
-                  {DASHBOARD_EDITOR_RESTORE}
+                  {DASHBOARD_EDITOR_RESTORE()}
                 </Button>
               </div>
             </div>

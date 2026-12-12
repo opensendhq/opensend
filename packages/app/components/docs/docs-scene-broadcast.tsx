@@ -1,3 +1,4 @@
+import { DASHBOARD_SURFACE_ORIGIN } from '@/constants/web-surfaces'
 import { DashboardPreviewPane } from '@/components/dashboard/dashboard-preview-pane'
 import { DocsSceneStudio } from '@/components/docs/docs-scene-studio'
 import { DocsWalkthroughMark } from '@/components/docs/docs-walkthrough-mark'
@@ -38,55 +39,57 @@ import { Button } from '@repo/ui/components/button'
 import { PageTabs, TabsContent } from '@repo/ui/components/page-tabs'
 import { SaveIndicator } from '@repo/ui/components/save-indicator'
 import { SAVE_INDICATOR_STATES } from '@repo/ui/constants/save-indicator'
+import { useMemo } from 'react'
 
 export function DocsSceneBroadcast({ scene, mark, step }: DocsSceneBroadcastProps) {
-  const look = DASHBOARD_BROADCAST_LOOKS[DASHBOARD_BROADCAST_STATUSES.DRAFT]
+  const broadcastDesignTabItems = useMemo(() => DASHBOARD_BROADCAST_DESIGN_TAB_ITEMS(), [])
+  const look = DASHBOARD_BROADCAST_LOOKS()[DASHBOARD_BROADCAST_STATUSES.DRAFT]
 
   return (
     <DocsSceneStudio
       scene={scene}
-      label={DASHBOARD_BROADCAST_STUDIO_LABEL}
+      label={DASHBOARD_BROADCAST_STUDIO_LABEL()}
       back={{
-        href: dashboardPath(DASHBOARD_SCREENS.BROADCASTS),
-        label: DASHBOARD_BROADCAST_BACK,
-        hint: DASHBOARD_BROADCAST_BACK_HINT,
+        href: `${DASHBOARD_SURFACE_ORIGIN}${dashboardPath(DASHBOARD_SCREENS.BROADCASTS)}`,
+        label: DASHBOARD_BROADCAST_BACK(),
+        hint: DASHBOARD_BROADCAST_BACK_HINT(),
       }}
       name={DOCS_SCENE_BROADCAST_NAME}
       meta={<Badge variant={look.badge}>{look.label}</Badge>}
       actions={
         <>
-          <SaveIndicator state={SAVE_INDICATOR_STATES.SAVED} hint={DASHBOARD_STUDIO_SAVE_HINT} />
+          <SaveIndicator state={SAVE_INDICATOR_STATES.SAVED} hint={DASHBOARD_STUDIO_SAVE_HINT()} />
           <DocsWalkthroughMark id={DOCS_SCENE_MARKS.TEST_BROADCAST} mark={mark} step={step}>
             <Button type="button" size="sm" variant="outline">
               <Flask />
-              {DASHBOARD_STUDIO_TEST}
+              {DASHBOARD_STUDIO_TEST()}
             </Button>
           </DocsWalkthroughMark>
           <Button type="button" size="sm" variant="outline">
             <CalendarBlank />
-            {DASHBOARD_BROADCAST_SCHEDULE}
+            {DASHBOARD_BROADCAST_SCHEDULE()}
           </Button>
           <DocsWalkthroughMark id={DOCS_SCENE_MARKS.SEND_BROADCAST} mark={mark} step={step}>
             <Button type="button" size="sm">
               <PaperPlaneTilt />
-              {DASHBOARD_BROADCAST_SEND}
+              {DASHBOARD_BROADCAST_SEND()}
             </Button>
           </DocsWalkthroughMark>
         </>
       }
     >
       <PageTabs
-        items={DASHBOARD_BROADCAST_DESIGN_TAB_ITEMS}
+        items={broadcastDesignTabItems}
         value={DASHBOARD_DESIGN_TABS.PREVIEW}
         onValueChange={() => undefined}
-        aria-label={DASHBOARD_BROADCAST_DESIGN_TABS_LABEL}
+        aria-label={DASHBOARD_BROADCAST_DESIGN_TABS_LABEL()}
         className={DASHBOARD_EDITOR_TABS_CLASS}
         barClassName={DASHBOARD_EDITOR_BAR_CLASS}
         listClassName={DASHBOARD_EDITOR_TABS_LIST_CLASS}
       >
         <TabsContent value={DASHBOARD_DESIGN_TABS.PREVIEW} className={DASHBOARD_DESIGN_PREVIEW_CLASS}>
           <DashboardPreviewPane
-            title={DASHBOARD_BROADCAST_PREVIEW_LABEL}
+            title={DASHBOARD_BROADCAST_PREVIEW_LABEL()}
             subject={SITE_BROADCASTS_SUBJECT}
             from={SITE_BROADCASTS_FROM}
             html={SITE_BROADCASTS_HTML}

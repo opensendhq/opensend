@@ -113,6 +113,10 @@ export const readWorkerConfig = (path: string, root: string): SeparationWorkerCo
     main: typeof raw.main === 'string' ? raw.main : null,
     alias: aliasOf(raw.alias),
     assets: raw.assets !== undefined,
+    compatibilityDate: typeof raw.compatibility_date === 'string' ? raw.compatibility_date : null,
+    compatibilityFlags: Array.isArray(raw.compatibility_flags)
+      ? raw.compatibility_flags.filter((flag): flag is string => typeof flag === 'string')
+      : [],
     unread: parsed.problem === null ? unread : [SEPARATION_MESSAGES.UNPARSED, ...unread],
   }
 }

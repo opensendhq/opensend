@@ -63,9 +63,9 @@ export const editorGraphOf = (steps: DashboardApiAutomationStep[]): DashboardEdi
   }
 
   const nodeOf = (id: string | null, edgeId: string): FlowTreeNode => {
-    if (id === null) return markerOf(edgeId, DASHBOARD_EDITOR_END_LABEL, FLOW_END_WIDTH)
+    if (id === null) return markerOf(edgeId, DASHBOARD_EDITOR_END_LABEL(), FLOW_END_WIDTH)
     const step = byId.get(id)
-    if (!step) return markerOf(edgeId, DASHBOARD_EDITOR_MISSING_STEP, DASHBOARD_EDITOR_JUMP_WIDTH)
+    if (!step) return markerOf(edgeId, DASHBOARD_EDITOR_MISSING_STEP(), DASHBOARD_EDITOR_JUMP_WIDTH)
     if (!drawn.has(id)) return cardOf(step)
     return markerOf(
       edgeId,
@@ -76,7 +76,7 @@ export const editorGraphOf = (steps: DashboardApiAutomationStep[]): DashboardEdi
 
   const backOf = (id: string, to: string | null): FlowTreeNode => {
     const target = to ? byId.get(to) : undefined
-    if (!target) return markerOf(id, DASHBOARD_EDITOR_BACK_UNSET, DASHBOARD_EDITOR_JUMP_WIDTH)
+    if (!target) return markerOf(id, DASHBOARD_EDITOR_BACK_UNSET(), DASHBOARD_EDITOR_JUMP_WIDTH)
     return markerOf(id, editorBackTo(shortened(editorStepTitle(target))), DASHBOARD_EDITOR_JUMP_WIDTH)
   }
 

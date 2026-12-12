@@ -1,6 +1,6 @@
 import { ADMIN_NAV_GROUPS, ADMIN_NAV_IDS } from '@/constants/admin'
 import type { AdminCrumb } from '@/types/interfaces/admin'
-import { Buildings, Footprints, Globe, HouseSimple, Users } from '@phosphor-icons/react'
+import { Buildings, Footprints, Globe, HouseSimple, PaperPlaneTilt, Users } from '@phosphor-icons/react'
 import { ADMIN_APP_PATHS } from '@repo/api/constants/admin-app-paths'
 import { m } from '@repo/messages/paraglide/messages'
 import type { ShellNavGroupData } from '@repo/ui/types/interfaces/shell'
@@ -46,6 +46,12 @@ export const ADMIN_NAV = (): ShellNavGroupData[] => [
     label: m['admin.nav.activity'](),
     items: [
       {
+        id: ADMIN_NAV_IDS.SENDS,
+        label: m['admin.nav.sends'](),
+        icon: PaperPlaneTilt,
+        href: ADMIN_APP_PATHS.SENDS,
+      },
+      {
         id: ADMIN_NAV_IDS.VISITS,
         label: m['admin.nav.visits'](),
         icon: Footprints,
@@ -81,6 +87,12 @@ export const ADMIN_CRUMBS = (): AdminCrumb[] => [
     href: ADMIN_APP_PATHS.DOMAINS,
   },
   {
+    pattern: ADMIN_APP_PATHS.SEND,
+    id: ADMIN_NAV_IDS.SENDS,
+    label: m['admin.nav.sends'](),
+    href: ADMIN_APP_PATHS.SENDS,
+  },
+  {
     pattern: ADMIN_APP_PATHS.VISIT,
     id: ADMIN_NAV_IDS.VISITS,
     label: m['admin.nav.visits'](),
@@ -93,3 +105,5 @@ export const ADMIN_CRUMBS = (): AdminCrumb[] => [
     href: ADMIN_APP_PATHS.USERS,
   },
 ]
+
+export const ADMIN_NOTICE_CLASS: string = 'mx-auto w-full max-w-[1320px] px-5 pt-6 md:px-8'

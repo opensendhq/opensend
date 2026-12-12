@@ -3,6 +3,7 @@ import {
   DASHBOARD_SCREENS,
 } from '@/constants/dashboard'
 import type { DashboardScreen } from '@/types/types/dashboard'
+import { m } from '@repo/messages/paraglide/messages'
 import type { ShortcutListSection } from '@repo/ui/types/interfaces/shortcut-list'
 
 export const DASHBOARD_GO_KEY: string = 'g'
@@ -33,61 +34,135 @@ export const DASHBOARD_SHORTCUTS_KEY: string = '?'
 
 export const DASHBOARD_DOCS_KEY: string = 'd'
 
-export const DASHBOARD_SHORTCUTS: ShortcutListSection[] = [
+export const DASHBOARD_SHORTCUTS = (): ShortcutListSection[] => [
   {
     id: 'anywhere',
-    title: 'Anywhere',
+    title: m['dashboard.commands.shortcuts.anywhere.title'](),
     items: [
-      { id: 'search', label: 'Search and commands', keys: ['mod', 'k'] },
-      { id: 'ask', label: 'Ask anything', keys: ['mod', 'j'] },
-      { id: 'docs', label: 'Docs of this page', keys: DASHBOARD_DOCS_KEY },
-      { id: 'sidebar', label: 'Collapse the sidebar', keys: ['mod', 'b'] },
-      { id: 'shortcuts', label: 'Keyboard shortcuts', keys: '?' },
-      { id: 'close', label: 'Close what is open', keys: 'esc' },
+      {
+        id: 'search',
+        label: m['dashboard.commands.shortcuts.anywhere.items.search.label'](),
+        keys: ['mod', 'k'],
+      },
+      {
+        id: 'ask',
+        label: m['dashboard.commands.shortcuts.anywhere.items.ask.label'](),
+        keys: ['mod', 'j'],
+      },
+      {
+        id: 'docs',
+        label: m['dashboard.commands.shortcuts.anywhere.items.docs.label'](),
+        keys: DASHBOARD_DOCS_KEY,
+      },
+      {
+        id: 'sidebar',
+        label: m['dashboard.commands.shortcuts.anywhere.items.sidebar.label'](),
+        keys: ['mod', 'b'],
+      },
+      {
+        id: 'shortcuts',
+        label: m['dashboard.commands.shortcuts.anywhere.items.shortcuts.label'](),
+        keys: '?',
+      },
+      {
+        id: 'close',
+        label: m['dashboard.commands.shortcuts.anywhere.items.close.label'](),
+        keys: 'esc',
+      },
     ],
   },
   {
     id: 'lists',
-    title: 'On a list',
+    title: m['dashboard.commands.shortcuts.lists.title'](),
     items: [
-      { id: 'new', label: 'Create a new one', keys: 'n' },
-      { id: 'find', label: 'Search the list', keys: '/' },
-      { id: 'next', label: 'Next row', keys: 'down' },
-      { id: 'previous', label: 'Previous row', keys: 'up' },
-      { id: 'open', label: 'Open the row', keys: 'enter' },
+      { id: 'new', label: m['dashboard.commands.shortcuts.lists.items.new.label'](), keys: 'n' },
+      { id: 'find', label: m['dashboard.commands.shortcuts.lists.items.find.label'](), keys: '/' },
+      {
+        id: 'next',
+        label: m['dashboard.commands.shortcuts.lists.items.next.label'](),
+        keys: 'down',
+      },
+      {
+        id: 'previous',
+        label: m['dashboard.commands.shortcuts.lists.items.previous.label'](),
+        keys: 'up',
+      },
+      {
+        id: 'open',
+        label: m['dashboard.commands.shortcuts.lists.items.open.label'](),
+        keys: 'enter',
+      },
     ],
   },
   {
     id: 'studio',
-    title: 'In an editor',
+    title: m['dashboard.commands.shortcuts.studio.title'](),
     items: [
-      { id: 'undo', label: 'Undo a change to a flow or a design', keys: ['mod', 'z'] },
-      { id: 'redo', label: 'Redo it', keys: ['mod', 'shift', 'z'] },
-      { id: 'remove', label: 'Remove the selected step or block', keys: 'backspace' },
-      { id: 'release', label: 'Let go of the selection', keys: 'esc' },
-      { id: 'save', label: 'Save a message now', keys: ['mod', 's'] },
-      { id: 'block-text', label: 'Edit the text of the selected block', keys: 'enter' },
-      { id: 'block-copy', label: 'Duplicate the selected block', keys: ['mod', 'd'] },
-      { id: 'block-up', label: 'Move the selected block up', keys: ['alt', 'arrowup'] },
-      { id: 'block-down', label: 'Move the selected block down', keys: ['alt', 'arrowdown'] },
+      {
+        id: 'undo',
+        label: m['dashboard.commands.shortcuts.studio.items.undo.label'](),
+        keys: ['mod', 'z'],
+      },
+      {
+        id: 'redo',
+        label: m['dashboard.commands.shortcuts.studio.items.redo.label'](),
+        keys: ['mod', 'shift', 'z'],
+      },
+      {
+        id: 'remove',
+        label: m['dashboard.commands.shortcuts.studio.items.remove.label'](),
+        keys: 'backspace',
+      },
+      {
+        id: 'release',
+        label: m['dashboard.commands.shortcuts.studio.items.release.label'](),
+        keys: 'esc',
+      },
+      {
+        id: 'save',
+        label: m['dashboard.commands.shortcuts.studio.items.save.label'](),
+        keys: ['mod', 's'],
+      },
+      {
+        id: 'block-text',
+        label: m['dashboard.commands.shortcuts.studio.items.blockText.label'](),
+        keys: 'enter',
+      },
+      {
+        id: 'block-copy',
+        label: m['dashboard.commands.shortcuts.studio.items.blockCopy.label'](),
+        keys: ['mod', 'd'],
+      },
+      {
+        id: 'block-up',
+        label: m['dashboard.commands.shortcuts.studio.items.blockUp.label'](),
+        keys: ['alt', 'arrowup'],
+      },
+      {
+        id: 'block-down',
+        label: m['dashboard.commands.shortcuts.studio.items.blockDown.label'](),
+        keys: ['alt', 'arrowdown'],
+      },
     ],
   },
   {
     id: 'go',
-    title: 'Go to',
+    title: m['dashboard.commands.shortcuts.go.title'](),
     items: [
-      ...DASHBOARD_NAV.flatMap((group) => group.items).flatMap((item) => {
-        const keys = dashboardGoKeys(item.id)
-        return keys ? [{ id: item.id, label: item.label, keys }] : []
-      }),
+      ...DASHBOARD_NAV()
+        .flatMap((group) => group.items)
+        .flatMap((item) => {
+          const keys = dashboardGoKeys(item.id)
+          return keys ? [{ id: item.id, label: item.label, keys }] : []
+        }),
       {
         id: DASHBOARD_SCREENS.SETTINGS,
-        label: 'Settings',
+        label: m['dashboard.commands.shortcuts.go.items.1.label'](),
         keys: [DASHBOARD_GO_KEY, 's'],
       },
       {
         id: DASHBOARD_SCREENS.PROFILE,
-        label: 'Profile',
+        label: m['dashboard.commands.shortcuts.go.items.2.label'](),
         keys: [DASHBOARD_GO_KEY, 'p'],
       },
     ],

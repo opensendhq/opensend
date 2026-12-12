@@ -76,31 +76,31 @@ export function DashboardTemplateVersions({
       <SheetContent side="right" className={DASHBOARD_TEMPLATE_VERSIONS_SHEET_CLASS}>
         <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b pl-4 pr-2">
           <SheetTitle className="min-w-0 truncate text-sm font-semibold">
-            {DASHBOARD_TEMPLATE_VERSIONS}
+            {DASHBOARD_TEMPLATE_VERSIONS()}
           </SheetTitle>
           <SheetClose asChild>
             <EscapeCloseButton />
           </SheetClose>
         </div>
         <SheetDescription className="sr-only">
-          {DASHBOARD_TEMPLATE_VERSIONS_DESCRIPTION}
+          {DASHBOARD_TEMPLATE_VERSIONS_DESCRIPTION()}
         </SheetDescription>
         {versions.isError ? (
           <EmptySlot
             tone={TONE_VALUES.ERROR}
-            title={DASHBOARD_NOT_LOADED_TITLE}
-            description={DASHBOARD_NOT_LOADED_DESCRIPTION}
+            title={DASHBOARD_NOT_LOADED_TITLE()}
+            description={DASHBOARD_NOT_LOADED_DESCRIPTION()}
             action={retryAction(() => void versions.refetch())}
           />
         ) : versions.isPending ? (
-          <div role="status" aria-label={DASHBOARD_TEMPLATE_VERSIONS_LOADING} className="p-4">
+          <div role="status" aria-label={DASHBOARD_TEMPLATE_VERSIONS_LOADING()} className="p-4">
             <Skeleton className="h-40 w-full" />
           </div>
         ) : chosen === null ? (
           <EmptySlot
             size={EMPTY_SLOT_SIZES.COMPACT}
-            title={DASHBOARD_TEMPLATE_VERSIONS_EMPTY_TITLE}
-            description={DASHBOARD_TEMPLATE_VERSIONS_EMPTY_DETAIL}
+            title={DASHBOARD_TEMPLATE_VERSIONS_EMPTY_TITLE()}
+            description={DASHBOARD_TEMPLATE_VERSIONS_EMPTY_DETAIL()}
           />
         ) : (
           <div className={DASHBOARD_TEMPLATE_VERSIONS_BODY_CLASS}>
@@ -119,13 +119,13 @@ export function DashboardTemplateVersions({
               {shown ? (
                 <EmailPreview
                   className="flex-1"
-                  title={DASHBOARD_TEMPLATE_VERSION_PREVIEW}
+                  title={DASHBOARD_TEMPLATE_VERSION_PREVIEW()}
                   subject={messageFilled(shown.subject, shown.defaults, false)}
                   from={shown.from}
                   html={messageFilled(shown.html, shown.defaults, true)}
                   text={messageFilled(shown.text ?? '', shown.defaults, false)}
-                  subjectFallback={DASHBOARD_STUDIO_NO_SUBJECT}
-                  emptyLabel={DASHBOARD_STUDIO_NOTHING_WRITTEN}
+                  subjectFallback={DASHBOARD_STUDIO_NO_SUBJECT()}
+                  emptyLabel={DASHBOARD_STUDIO_NOTHING_WRITTEN()}
                 />
               ) : (
                 <div className="flex-1 p-4">
@@ -134,7 +134,7 @@ export function DashboardTemplateVersions({
               )}
               <div className={DASHBOARD_TEMPLATE_VERSIONS_FOOT_CLASS}>
                 <p className="text-muted-foreground text-caption min-w-0 flex-1 basis-52">
-                  {DASHBOARD_TEMPLATE_RESTORE_HINT}
+                  {DASHBOARD_TEMPLATE_RESTORE_HINT()}
                 </p>
                 <Button
                   type="button"
@@ -144,7 +144,7 @@ export function DashboardTemplateVersions({
                   onClick={() => onRestore(chosen.version)}
                 >
                   <ClockCounterClockwise />
-                  {DASHBOARD_TEMPLATE_RESTORE}
+                  {DASHBOARD_TEMPLATE_RESTORE()}
                 </Button>
               </div>
             </div>

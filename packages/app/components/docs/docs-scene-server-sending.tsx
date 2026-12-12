@@ -28,11 +28,11 @@ export function DocsSceneServerSending({ wide, saved, mark, step }: DocsSceneSer
     <div className={DASHBOARD_SERVER_SENDING_FORM_CLASS}>
       {saved ? (
         <Notice tone={STATUS_TONES.GOOD} icon={CheckCircle}>
-          {DASHBOARD_SERVER_SENDING_RUNNING[DASHBOARD_SERVER_SENDINGS.PLATFORM]}
+          {DASHBOARD_SERVER_SENDING_RUNNING[DASHBOARD_SERVER_SENDINGS.PLATFORM]?.()}
         </Notice>
       ) : (
         <Notice tone={STATUS_TONES.WARN} icon={Warning}>
-          {DASHBOARD_SERVER_SENDING_OFF}
+          {DASHBOARD_SERVER_SENDING_OFF()}
         </Notice>
       )}
       <DocsWalkthroughMark
@@ -49,8 +49,8 @@ export function DocsSceneServerSending({ wide, saved, mark, step }: DocsSceneSer
         />
       </DocsWalkthroughMark>
       <Field
-        label={DASHBOARD_SERVER_SENDING_KEY_LABEL}
-        hint={saved ? DASHBOARD_SERVER_SENDING_KEY_SAVED : DASHBOARD_SERVER_SENDING_KEY_NEW}
+        label={DASHBOARD_SERVER_SENDING_KEY_LABEL()}
+        hint={saved ? DASHBOARD_SERVER_SENDING_KEY_SAVED() : DASHBOARD_SERVER_SENDING_KEY_NEW()}
         htmlFor={keyId}
         collapseError
       >
@@ -67,7 +67,7 @@ export function DocsSceneServerSending({ wide, saved, mark, step }: DocsSceneSer
         variant={wide ? 'default' : 'outline'}
         className={wide ? undefined : DASHBOARD_SERVER_SENDING_SAVE_CLASS}
       >
-        {DASHBOARD_SERVER_SENDING_SAVE}
+        {DASHBOARD_SERVER_SENDING_SAVE()}
       </Button>
     </div>
   )

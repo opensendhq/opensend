@@ -63,7 +63,7 @@ export function DashboardAutomationFlow({ automation, editor }: DashboardAutomat
     if (!current) return
     const reason = editorBlocked(current.steps, kind, anchor)
     if (reason) {
-      toast.warning(DASHBOARD_EDITOR_NOT_ADDED_TITLE, { description: reason })
+      toast.warning(DASHBOARD_EDITOR_NOT_ADDED_TITLE(), { description: reason })
       return
     }
     const fresh = editorNewStep(current.steps, kind)
@@ -78,8 +78,8 @@ export function DashboardAutomationFlow({ automation, editor }: DashboardAutomat
     const anchor = editorPickAnchor(current.steps, selection, kind)
     if (anchor) insert(kind, anchor)
     else
-      toast.warning(DASHBOARD_EDITOR_NOT_ADDED_TITLE, {
-        description: DASHBOARD_EDITOR_NO_END_REASON,
+      toast.warning(DASHBOARD_EDITOR_NOT_ADDED_TITLE(), {
+        description: DASHBOARD_EDITOR_NO_END_REASON(),
       })
   }
 
@@ -132,7 +132,7 @@ export function DashboardAutomationFlow({ automation, editor }: DashboardAutomat
         {general.length > 0 ? (
           <div className={DASHBOARD_EDITOR_NOTICE_CLASS}>
             <Notice tone="warn" icon={Warning}>
-              <span className="font-medium">{DASHBOARD_EDITOR_GENERAL_PROBLEMS}</span>
+              <span className="font-medium">{DASHBOARD_EDITOR_GENERAL_PROBLEMS()}</span>
               {general.map((problem) => (
                 <span key={`${problem.field}:${problem.code}`}>{problem.message}</span>
               ))}
@@ -141,7 +141,7 @@ export function DashboardAutomationFlow({ automation, editor }: DashboardAutomat
         ) : null}
         <div className={picked ? DASHBOARD_EDITOR_LAYOUT_CLASS : DASHBOARD_EDITOR_LAYOUT_BARE_CLASS}>
           <DashboardAutomationPalette
-            reasonOf={() => (crowded ? DASHBOARD_EDITOR_FULL_REASON : null)}
+            reasonOf={() => (crowded ? DASHBOARD_EDITOR_FULL_REASON() : null)}
             onPick={pick}
             onDragChange={setDragKind}
           />
@@ -186,8 +186,8 @@ export function DashboardAutomationFlow({ automation, editor }: DashboardAutomat
           if (!open) setRemoval(null)
         }}
         title={removal ? editorRemoveTitle(removal.title, removal.count) : ''}
-        description={DASHBOARD_EDITOR_REMOVE_DESCRIPTION}
-        actionLabel={DASHBOARD_EDITOR_REMOVE_ACTION}
+        description={DASHBOARD_EDITOR_REMOVE_DESCRIPTION()}
+        actionLabel={DASHBOARD_EDITOR_REMOVE_ACTION()}
         busy={false}
         onConfirm={() => {
           if (removal) drop(removal.id)

@@ -1291,7 +1291,7 @@ describe('automations with no sending provider', () => {
 describe('the starters the dashboard offers', () => {
   test('are drafts the API takes, and publish once a sender and an audience are given', async () => {
     makeStore = STORES.memory!
-    const { DASHBOARD_AUTOMATION_STARTERS } = await import(STARTERS)
+    const DASHBOARD_AUTOMATION_STARTERS = (await import(STARTERS)).DASHBOARD_AUTOMATION_STARTERS()
     expect(DASHBOARD_AUTOMATION_STARTERS.length).toBeGreaterThan(8)
     for (const starter of DASHBOARD_AUTOMATION_STARTERS) {
       const { call, got } = world()
@@ -1314,7 +1314,7 @@ describe('the starters the dashboard offers', () => {
 
   test('the failed payment starter stops writing once the payment goes through', async () => {
     makeStore = STORES.memory!
-    const { DASHBOARD_AUTOMATION_STARTERS } = await import(STARTERS)
+    const DASHBOARD_AUTOMATION_STARTERS = (await import(STARTERS)).DASHBOARD_AUTOMATION_STARTERS()
     const starter = DASHBOARD_AUTOMATION_STARTERS.find((each: any) => each.id === 'failed_payment')
     const { built, event, later, runs, sent } = world()
     const id = await built({

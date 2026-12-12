@@ -1,5 +1,4 @@
 import type { AdminSignInPartProps } from '@/types/interfaces/admin'
-import { ArrowLeft } from '@phosphor-icons/react'
 import { DASHBOARD_SIGN_IN_ENTER_KEY } from '@repo/app/constants/dashboard-sign-in'
 import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
@@ -49,11 +48,7 @@ export function AdminSignInCode({ state }: AdminSignInPartProps) {
           className="hidden sm:inline-flex"
         />
       </Button>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button type="button" variant="quiet" size="sm" onClick={state.startAgain}>
-          <ArrowLeft />
-          {m['admin.signIn.anotherAddress']()}
-        </Button>
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <Button
           type="button"
           variant="quiet"

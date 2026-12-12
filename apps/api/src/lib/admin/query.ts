@@ -1,13 +1,14 @@
 import {
   ADMIN_CHOICES,
+  ADMIN_EMAIL_ORIGINS,
   ADMIN_OFFSET_MAX,
-  ADMIN_VISIT_KINDS,
   ADMIN_PAGE_SIZE,
   ADMIN_PAGE_SIZE_MAX,
   ADMIN_QUERY,
   ADMIN_SEARCH_MAX,
   ADMIN_SIGN_IN_METHODS,
   ADMIN_UNKNOWN,
+  ADMIN_VISIT_KINDS,
 } from '#api/constants/admin-contract'
 import { ADMIN_COUNT, ADMIN_ID_MAX, ADMIN_NETWORK_MAX, ADMIN_WORD } from '#api/constants/admin-data'
 import {
@@ -183,6 +184,8 @@ export const adminEmailsInput = (query: URLSearchParams, now: number): AdminEmai
   search: adminSearchOf(query),
   status: choiceOf(query, ADMIN_QUERY.STATUS, valuesOf(DASHBOARD_EMAIL_STATUSES)) ?? '',
   mode: choiceOf(query, ADMIN_QUERY.MODE, valuesOf(DASHBOARD_MODES)) ?? '',
+  origin: choiceOf(query, ADMIN_QUERY.ORIGIN, valuesOf(ADMIN_EMAIL_ORIGINS)) ?? '',
+  workspace: idOf(query, ADMIN_QUERY.WORKSPACE),
   window: adminSpanOf(query, now),
 })
 

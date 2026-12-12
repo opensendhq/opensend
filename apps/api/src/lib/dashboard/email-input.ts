@@ -187,7 +187,7 @@ export const emailLetterInput = z.object({
   topicId: dashboardId
     .optional()
     .describe(
-      'The id of a topic to send the email on. Each address in `to`, `cc` and `bcc` is then checked by itself: a contact who is unsubscribed or does not get the topic is left out, and an address that is no contact follows the default of the topic. When nobody in `to` is left, the email is not sent and is kept as `failed`.',
+      'The id of a topic to send the email on. Each address in `to`, `cc` and `bcc` is then checked by itself: a contact who is unsubscribed or does not get the topic is left out, and an address that is no contact follows the default of the topic. When nobody in `to` is left, the email is not sent and is kept as `failed`. With `scheduledAt` the check is made again when that time comes.',
     ),
 })
 
@@ -200,7 +200,7 @@ export const emailSendInput = emailLetterInput.extend({
   scheduledAt: sendAt
     .optional()
     .describe(
-      'When to send it, as an ISO 8601 time with an offset, such as `2026-12-01T09:00:00Z`. Up to 30 days ahead. Without it the email is sent now.',
+      'When to send it, as an ISO 8601 time with an offset, such as `2026-12-01T09:00:00Z`. Up to 30 days ahead. Without it the email is sent now. With `topicId` it goes out up to a minute after that time, to the addresses that still get the topic then.',
     ),
   idempotencyKey: idempotencyKey.describe(
     'A key of your own that makes a repeat of this request answer with the first result and send nothing. The `Idempotency-Key` header does the same.',

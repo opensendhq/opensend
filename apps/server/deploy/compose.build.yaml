@@ -1,0 +1,7 @@
+services:
+  opensend:
+    build:
+      context: ../../..
+      dockerfile: apps/server/deploy/Dockerfile
+      args:
+        ENGINE_PACKAGE: ${ENGINE_PACKAGE:-}

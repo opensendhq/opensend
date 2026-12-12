@@ -6,7 +6,7 @@ import { Button } from '@repo/ui/components/button'
 export function DocsSceneSubmit({
   id,
   label,
-  cancel = DASHBOARD_CREATE_CANCEL,
+  cancel = DASHBOARD_CREATE_CANCEL(),
   destructive,
   mark,
   step,

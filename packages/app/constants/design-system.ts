@@ -32,6 +32,7 @@ import {
   SquaresFour,
   WebhooksLogo,
 } from '@phosphor-icons/react'
+import { m } from '@repo/messages/paraglide/messages'
 import { PROGRESS_TONES, SEGMENTED_TABS_SIZES, STATUS_TONES } from '@repo/ui/constants/ui'
 import type { CommandMenuHint } from '@repo/ui/types/interfaces/shell'
 import type { PageTabItem, SegmentedTabItem } from '@repo/ui/types/types/ui'
@@ -117,10 +118,14 @@ export function ApiKeysPage() {
 
 export const DESIGN_SYSTEM_COMMAND_HOTKEY: string = 'mod+k'
 
-export const DESIGN_SYSTEM_COMMAND_HINTS: CommandMenuHint[] = [
-  { id: 'move', keys: ['up', 'down'], label: 'Move' },
-  { id: 'open', keys: ['enter'], label: 'Open' },
-  { id: 'close', keys: ['esc'], label: 'Close' },
+export const DESIGN_SYSTEM_COMMAND_HINTS = (): CommandMenuHint[] => [
+  {
+    id: 'move',
+    keys: ['up', 'down'],
+    label: m['dashboard.designSystem.commandHints.move.label'](),
+  },
+  { id: 'open', keys: ['enter'], label: m['dashboard.designSystem.commandHints.open.label']() },
+  { id: 'close', keys: ['esc'], label: m['dashboard.designSystem.commandHints.close.label']() },
 ]
 
 export const DESIGN_SYSTEM_SHELL_CLASS: string = 'h-dvh w-full min-w-0 flex-1 text-sm'

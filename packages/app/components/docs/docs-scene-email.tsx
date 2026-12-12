@@ -45,7 +45,7 @@ export function DocsSceneEmail({ scene, mark, step }: DocsSceneEmailProps) {
       ? DOCS_SCENE_TOPIC_EMAIL_SUBJECT
       : DOCS_SCENE_EMAIL_SUBJECT
   const look =
-    DASHBOARD_EMAIL_LOOKS[
+    DASHBOARD_EMAIL_LOOKS()[
       scheduled
         ? DASHBOARD_EMAIL_STATUSES.SCHEDULED
         : test
@@ -56,8 +56,8 @@ export function DocsSceneEmail({ scene, mark, step }: DocsSceneEmailProps) {
   return (
     <DocsSceneWindow scene={scene}>
       <ShellPage
-        eyebrow={DASHBOARD_EMAIL_EYEBROW}
-        description={DASHBOARD_EMAIL_DESCRIPTION}
+        eyebrow={DASHBOARD_EMAIL_EYEBROW()}
+        description={DASHBOARD_EMAIL_DESCRIPTION()}
         className={DOCS_SCENE_PAGE_CLASS}
         title={
           <span className={DASHBOARD_DOMAIN_TITLE_CLASS}>
@@ -65,7 +65,7 @@ export function DocsSceneEmail({ scene, mark, step }: DocsSceneEmailProps) {
             <Badge variant={look.badge}>{look.label}</Badge>
             {test ? (
               <DocsWalkthroughMark id={DOCS_SCENE_MARKS.TEST_EMAIL} mark={mark} step={step}>
-                <Badge variant="neutral">{DASHBOARD_TEST_EMAIL_LABEL}</Badge>
+                <Badge variant="neutral">{DASHBOARD_TEST_EMAIL_LABEL()}</Badge>
               </DocsWalkthroughMark>
             ) : null}
           </span>
@@ -76,13 +76,13 @@ export function DocsSceneEmail({ scene, mark, step }: DocsSceneEmailProps) {
               <DocsWalkthroughMark id={DOCS_SCENE_MARKS.MOVE_EMAIL} mark={mark} step={step}>
                 <Button type="button" size="sm" variant="outline">
                   <CalendarBlank />
-                  {DASHBOARD_EMAIL_RESCHEDULE}
+                  {DASHBOARD_EMAIL_RESCHEDULE()}
                 </Button>
               </DocsWalkthroughMark>
               <DocsWalkthroughMark id={DOCS_SCENE_MARKS.CANCEL_EMAIL} mark={mark} step={step}>
                 <Button type="button" size="sm" variant="outline">
                   <Prohibit />
-                  {DASHBOARD_EMAIL_CANCEL}
+                  {DASHBOARD_EMAIL_CANCEL()}
                 </Button>
               </DocsWalkthroughMark>
             </>
@@ -99,12 +99,12 @@ export function DocsSceneEmail({ scene, mark, step }: DocsSceneEmailProps) {
             <DashboardFactsCard
               items={
                 scheduled
-                  ? DOCS_SCENE_SCHEDULED_FACTS
+                  ? DOCS_SCENE_SCHEDULED_FACTS()
                   : test
-                    ? DOCS_SCENE_TEST_EMAIL_FACTS
+                    ? DOCS_SCENE_TEST_EMAIL_FACTS()
                     : topic
-                      ? DOCS_SCENE_TOPIC_EMAIL_FACTS
-                      : DASHBOARD_EMAIL_PROPERTIES
+                      ? DOCS_SCENE_TOPIC_EMAIL_FACTS()
+                      : DASHBOARD_EMAIL_PROPERTIES()
               }
               columns={DOCS_SCENE_FACT_COLUMNS}
             />

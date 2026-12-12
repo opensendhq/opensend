@@ -2,33 +2,44 @@ import {
   ADMIN_DOMAIN_TABS,
   ADMIN_USER_TABS,
   ADMIN_VISIT_TABS,
+  ADMIN_VISITS_TABS,
+  ADMIN_SEND_TABS,
   ADMIN_WORKSPACE_TABS,
 } from '@/constants/admin-data'
 import type {
   AdminDomainTab,
   AdminUserTab,
   AdminVisitTab,
+  AdminVisitsTab,
+  AdminSendTab,
   AdminWorkspaceTab,
 } from '@/types/types/admin-sets'
 import {
   Buildings,
+  ChartBar,
   ChartLine,
   ClockCounterClockwise,
+  Code,
   CreditCard,
   CursorClick,
-  EnvelopeOpen,
-  ListChecks,
-  Tray,
   DeviceMobile,
   Devices,
+  EnvelopeOpen,
   EnvelopeSimple,
+  Eye,
   Footprints,
   Gauge,
   GearSix,
   Globe,
   IdentificationCard,
+  Info,
   LinkSimple,
+  ListBullets,
+  ListChecks,
   MapPin,
+  SlidersHorizontal,
+  TextAlignLeft,
+  Tray,
   UsersThree,
   WifiHigh,
 } from '@phosphor-icons/react'
@@ -36,6 +47,7 @@ import { m } from '@repo/messages/paraglide/messages'
 import type { PageTabItem } from '@repo/ui/types/types/ui'
 
 export const ADMIN_USER_TAB_ITEMS: PageTabItem<AdminUserTab>[] = [
+  { value: ADMIN_USER_TABS.OVERVIEW, label: () => m['admin.tabs.overview'](), icon: Info },
   {
     value: ADMIN_USER_TABS.WORKSPACES,
     label: () => m['admin.user.tabWorkspaces'](),
@@ -56,6 +68,7 @@ export const ADMIN_USER_TAB_ITEMS: PageTabItem<AdminUserTab>[] = [
 ]
 
 export const ADMIN_WORKSPACE_TAB_ITEMS: PageTabItem<AdminWorkspaceTab>[] = [
+  { value: ADMIN_WORKSPACE_TABS.OVERVIEW, label: () => m['admin.tabs.overview'](), icon: Info },
   { value: ADMIN_WORKSPACE_TABS.USAGE, label: () => m['admin.workspace.tabUsage'](), icon: Gauge },
   {
     value: ADMIN_WORKSPACE_TABS.MEMBERS,
@@ -90,6 +103,7 @@ export const ADMIN_WORKSPACE_TAB_ITEMS: PageTabItem<AdminWorkspaceTab>[] = [
 ]
 
 export const ADMIN_DOMAIN_TAB_ITEMS: PageTabItem<AdminDomainTab>[] = [
+  { value: ADMIN_DOMAIN_TABS.OVERVIEW, label: () => m['admin.tabs.overview'](), icon: Info },
   {
     value: ADMIN_DOMAIN_TABS.RECORDS,
     label: () => m['admin.domain.tabRecords'](),
@@ -110,8 +124,31 @@ export const ADMIN_DOMAIN_TAB_ITEMS: PageTabItem<AdminDomainTab>[] = [
 ]
 
 export const ADMIN_VISIT_TAB_ITEMS: PageTabItem<AdminVisitTab>[] = [
+  { value: ADMIN_VISIT_TABS.OVERVIEW, label: () => m['admin.tabs.overview'](), icon: Info },
   { value: ADMIN_VISIT_TABS.PLACE, label: () => m['admin.visit.tabPlace'](), icon: MapPin },
   { value: ADMIN_VISIT_TABS.DEVICE, label: () => m['admin.visit.tabDevice'](), icon: DeviceMobile },
   { value: ADMIN_VISIT_TABS.SOURCE, label: () => m['admin.visit.tabSource'](), icon: LinkSimple },
   { value: ADMIN_VISIT_TABS.NETWORK, label: () => m['admin.visit.tabNetwork'](), icon: WifiHigh },
+]
+
+export const ADMIN_VISITS_TAB_ITEMS: PageTabItem<AdminVisitsTab>[] = [
+  { value: ADMIN_VISITS_TABS.OVERVIEW, label: () => m['admin.tabs.overview'](), icon: ChartBar },
+  { value: ADMIN_VISITS_TABS.LIST, label: () => m['admin.visits.tabList'](), icon: ListBullets },
+]
+
+export const ADMIN_SEND_TAB_ITEMS: PageTabItem<AdminSendTab>[] = [
+  { value: ADMIN_SEND_TABS.OVERVIEW, label: () => m['admin.tabs.overview'](), icon: Info },
+  { value: ADMIN_SEND_TABS.PREVIEW, label: () => m['admin.send.tabPreview'](), icon: Eye },
+  { value: ADMIN_SEND_TABS.TEXT, label: () => m['admin.send.tabText'](), icon: TextAlignLeft },
+  {
+    value: ADMIN_SEND_TABS.EVENTS,
+    label: () => m['admin.send.tabEvents'](),
+    icon: ClockCounterClockwise,
+  },
+  {
+    value: ADMIN_SEND_TABS.DETAILS,
+    label: () => m['admin.send.tabDetails'](),
+    icon: SlidersHorizontal,
+  },
+  { value: ADMIN_SEND_TABS.JSON, label: () => m['admin.send.tabJson'](), icon: Code },
 ]

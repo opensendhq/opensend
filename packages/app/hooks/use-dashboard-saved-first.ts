@@ -11,7 +11,7 @@ export function useDashboardSavedFirst<T>(editor: DashboardAutosaveState<T>): Da
 
   const saved = async (title: string): Promise<boolean> => {
     const kept = await editor.flush()
-    if (!kept) toast.error(title, { description: DASHBOARD_STUDIO_UNSAVED_REASON })
+    if (!kept) toast.error(title, { description: DASHBOARD_STUDIO_UNSAVED_REASON() })
     return kept
   }
 
@@ -19,7 +19,7 @@ export function useDashboardSavedFirst<T>(editor: DashboardAutosaveState<T>): Da
     working,
     saved,
     held: async (title: string) => {
-      if (!(await saved(title))) throw new Error(DASHBOARD_STUDIO_UNSAVED_REASON)
+      if (!(await saved(title))) throw new Error(DASHBOARD_STUDIO_UNSAVED_REASON())
     },
     after: async (title: string, act: () => Promise<unknown>) => {
       if (working) return

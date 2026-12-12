@@ -100,6 +100,7 @@ export const DASHBOARD_COLLECTIONS: DashboardCollections = {
   ACTIVITY: 'activity',
   STORED_FILES: 'stored_files',
   STORAGE_MEASURES: 'storage_measures',
+  HELD_EMAILS: 'held_emails',
 }
 
 export const DASHBOARD_MODES: DashboardModes = {
@@ -450,6 +451,10 @@ export const DASHBOARD_OBJECTS: DashboardObjects = {
   SERVER: 'server',
   STATISTICS: 'statistics',
   ATTACHMENT: 'attachment',
+  DNS_CONNECTION: 'dns_connection',
+  DNS_CONNECTION_START: 'dns_connection_start',
+  DOMAIN_DNS: 'domain_dns',
+  DOMAIN_PUBLISH: 'domain_publish',
 }
 
 export const DASHBOARD_ID_PREFIXES: DashboardIdPrefixes = {
@@ -553,6 +558,10 @@ export const DASHBOARD_CALLS: DashboardCalls = {
   UPLOAD: 'upload',
   ATTACHMENTS: 'attachments',
   ATTACHMENT: 'attachment',
+  CONNECTIONS: 'connections',
+  CONNECT: 'connect',
+  DISCONNECT: 'disconnect',
+  DNS: 'dns',
 }
 
 export const DASHBOARD_LOG_OUTCOMES: DashboardLogOutcomes = {
@@ -691,6 +700,11 @@ export const DASHBOARD_REFUSALS: DashboardRefusals = {
   EMAIL_CODE: 'email_code',
   EMAIL_CODES: 'email_codes',
   EMAIL_UNDELIVERED: 'email_undelivered',
+  DNS_OFF: 'dns_off',
+  DNS_NO_ZONE: 'dns_no_zone',
+  DNS_ZONE_CHOICE: 'dns_zone_choice',
+  DNS_REFUSED: 'dns_refused',
+  DNS_CONNECT_UNAVAILABLE: 'dns_connect_unavailable',
 }
 
 export const DASHBOARD_RPC_CODES: DashboardRpcCodes = {

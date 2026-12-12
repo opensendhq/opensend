@@ -1,66 +1,91 @@
-export const DASHBOARD_API_KEYS_DESCRIPTION: string = 'Keys that let your programs send.'
+import { m } from '@repo/messages/paraglide/messages'
 
-export const DASHBOARD_API_KEY_ENROLL_FRAME: string = 'API keys'
+export const DASHBOARD_API_KEYS_DESCRIPTION = (): string =>
+  m['dashboard.apiKeyCopy.apiKeysDescription']()
 
-export const DASHBOARD_API_KEY_ENROLL_TITLE: string = 'Enroll a Resend key'
+export const DASHBOARD_API_KEY_ENROLL_FRAME = (): string =>
+  m['dashboard.apiKeyCopy.apiKeyEnrollFrame']()
 
-export const DASHBOARD_API_KEY_ENROLL_DESCRIPTION: string =
-  'Programs that hold it keep working here.'
+export const DASHBOARD_API_KEY_ENROLL_TITLE = (): string =>
+  m['dashboard.apiKeyCopy.apiKeyEnrollTitle']()
 
-export const DASHBOARD_API_KEY_ENROLL_NAME_LABEL: string = 'Name'
+export const DASHBOARD_API_KEY_ENROLL_DESCRIPTION = (): string =>
+  m['dashboard.apiKeyCopy.apiKeyEnrollDescription']()
 
-export const DASHBOARD_API_KEY_ENROLL_NAME_PLACEHOLDER: string = 'Billing service'
+export const DASHBOARD_API_KEY_ENROLL_NAME_LABEL = (): string =>
+  m['dashboard.apiKeyCopy.apiKeyEnrollNameLabel']()
 
-export const DASHBOARD_API_KEY_ENROLL_KEY_LABEL: string = 'Key'
+export const DASHBOARD_API_KEY_ENROLL_NAME_PLACEHOLDER = (): string =>
+  m['dashboard.apiKeyCopy.apiKeyEnrollNamePlaceholder']()
+
+export const DASHBOARD_API_KEY_ENROLL_KEY_LABEL = (): string =>
+  m['dashboard.apiKeyCopy.apiKeyEnrollKeyLabel']()
 
 export const DASHBOARD_API_KEY_ENROLL_KEY_PLACEHOLDER: string = 're_...'
 
-export const DASHBOARD_API_KEY_ENROLL_NOTICE: string =
-  'The key is checked with Resend and kept as a hash, with the access it has there. Mail you send with it here leaves from here. The key still works at Resend until you delete it there.'
+export const DASHBOARD_API_KEY_ENROLL_NOTICE = (): string =>
+  m['dashboard.apiKeyCopy.apiKeyEnrollNotice']()
 
-export const DASHBOARD_API_KEY_ENROLL_SUBMIT: string = 'Enroll key'
+export const DASHBOARD_API_KEY_ENROLL_SUBMIT = (): string =>
+  m['dashboard.apiKeyCopy.apiKeyEnrollSubmit']()
 
-export const DASHBOARD_API_KEYS_SEARCH_LABEL: string = 'Search API keys'
+export const DASHBOARD_API_KEYS_SEARCH_LABEL = (): string =>
+  m['dashboard.apiKeyCopy.apiKeysSearchLabel']()
 
-export const DASHBOARD_API_KEYS_SEARCH_PLACEHOLDER: string = 'Search by name or token'
+export const DASHBOARD_API_KEYS_SEARCH_PLACEHOLDER = (): string =>
+  m['dashboard.apiKeyCopy.apiKeysSearchPlaceholder']()
 
-export const DASHBOARD_API_KEYS_PERMISSION_LABEL: string = 'Permission'
+export const DASHBOARD_API_KEYS_PERMISSION_LABEL = (): string =>
+  m['dashboard.apiKeyCopy.apiKeysPermissionLabel']()
 
-export const DASHBOARD_API_KEY_CREATE_TITLE: string = 'Create an API key'
+export const DASHBOARD_API_KEY_CREATE_TITLE = (): string =>
+  m['dashboard.apiKeyCopy.apiKeyCreateTitle']()
 
-export const DASHBOARD_API_KEY_CREATE_DESCRIPTION: string =
-  'Name it after the program that will hold it.'
+export const DASHBOARD_API_KEY_CREATE_DESCRIPTION = (): string =>
+  m['dashboard.apiKeyCopy.apiKeyCreateDescription']()
 
-export const DASHBOARD_API_KEY_CREATE_SUBMIT: string = 'Create key'
+export const DASHBOARD_API_KEY_CREATE_SUBMIT = (): string =>
+  m['dashboard.apiKeyCopy.apiKeyCreateSubmit']()
 
-export const DASHBOARD_API_KEY_NAME_LABEL: string = 'Name'
+export const DASHBOARD_API_KEY_NAME_LABEL = (): string =>
+  m['dashboard.apiKeyCopy.apiKeyNameLabel']()
 
-export const DASHBOARD_API_KEY_NAME_PLACEHOLDER: string = 'Production server'
+export const DASHBOARD_API_KEY_NAME_PLACEHOLDER = (): string =>
+  m['dashboard.apiKeyCopy.apiKeyNamePlaceholder']()
 
-export const DASHBOARD_API_KEY_DOMAIN_LABEL: string = 'Domain'
+export const DASHBOARD_API_KEY_DOMAIN_LABEL = (): string =>
+  m['dashboard.apiKeyCopy.apiKeyDomainLabel']()
 
-export const DASHBOARD_API_KEY_ALL_DOMAINS_HINT: string = 'Can send from any verified domain.'
+export const DASHBOARD_API_KEY_ALL_DOMAINS_HINT = (): string =>
+  m['dashboard.apiKeyCopy.apiKeyAllDomainsHint']()
 
-export const DASHBOARD_API_KEY_ONE_DOMAIN_HINT: string = 'Can send from this domain only.'
+export const DASHBOARD_API_KEY_ONE_DOMAIN_HINT = (): string =>
+  m['dashboard.apiKeyCopy.apiKeyOneDomainHint']()
 
-export const DASHBOARD_API_KEY_SHOWN_TITLE: string = 'Your new key'
+export const DASHBOARD_API_KEY_SHOWN_TITLE = (): string =>
+  m['dashboard.apiKeyCopy.apiKeyShownTitle']()
 
-export const DASHBOARD_API_KEY_SHOWN_DESCRIPTION: string = 'Copy it now. It is not shown again.'
+export const DASHBOARD_API_KEY_SHOWN_DESCRIPTION = (): string =>
+  m['dashboard.apiKeyCopy.apiKeyShownDescription']()
 
-export const DASHBOARD_API_KEY_SHOWN_NAME: string = 'API key'
+export const DASHBOARD_API_KEY_SHOWN_NAME = (): string =>
+  m['dashboard.apiKeyCopy.apiKeyShownName']()
 
-export const DASHBOARD_API_KEY_SHOWN_NOTICE: string =
-  'Anyone holding this key can send as you. Keep it out of the browser.'
+export const DASHBOARD_API_KEY_SHOWN_NOTICE = (): string =>
+  m['dashboard.apiKeyCopy.apiKeyShownNotice']()
 
-export const DASHBOARD_API_KEY_REVOKE: string = 'Revoke'
+export const DASHBOARD_API_KEY_REVOKE = (): string => m['dashboard.apiKeyCopy.apiKeyRevoke']()
 
-export const DASHBOARD_API_KEY_REVOKE_ACTION: string = 'Revoke key'
+export const DASHBOARD_API_KEY_REVOKE_ACTION = (): string =>
+  m['dashboard.apiKeyCopy.apiKeyRevokeAction']()
 
-export const DASHBOARD_API_KEY_REVOKE_DESCRIPTION: string =
-  'Programs that use this key stop working at once. This cannot be undone.'
+export const DASHBOARD_API_KEY_REVOKE_DESCRIPTION = (): string =>
+  m['dashboard.apiKeyCopy.apiKeyRevokeDescription']()
 
-export const DASHBOARD_API_KEY_UNNAMED: string = 'this key'
+export const DASHBOARD_API_KEY_UNNAMED = (): string => m['dashboard.apiKeyCopy.apiKeyUnnamed']()
 
-export const dashboardApiKeyRevokeTitle = (name: string): string => `Revoke ${name}?`
+export const dashboardApiKeyRevokeTitle = (name: string): string =>
+  m['dashboard.apiKeyCopy.apiKeyRevokeTitle']({ name })
 
-export const dashboardApiKeyActionsLabel = (name: string): string => `Actions for ${name}`
+export const dashboardApiKeyActionsLabel = (name: string): string =>
+  m['dashboard.apiKeyCopy.apiKeyActionsLabel']({ name })

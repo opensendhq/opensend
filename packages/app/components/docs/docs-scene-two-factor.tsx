@@ -45,19 +45,19 @@ export function DocsSceneTwoFactor({ scene, mark, step }: DocsSceneTwoFactorProp
     return (
       <DocsSceneWindow scene={scene}>
         <ShellPage
-          title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.SETTINGS]}
-          description={DASHBOARD_SETTINGS_DESCRIPTION}
+          title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.SETTINGS]?.()}
+          description={DASHBOARD_SETTINGS_DESCRIPTION()}
           className={DOCS_SCENE_PAGE_CLASS}
         >
           <SettingsSection
-            title={DASHBOARD_TWO_FACTOR_TITLE}
-            description={DASHBOARD_TWO_FACTOR_DESCRIPTION}
+            title={DASHBOARD_TWO_FACTOR_TITLE()}
+            description={DASHBOARD_TWO_FACTOR_DESCRIPTION()}
           >
             <SettingsRow
-              label={DASHBOARD_SECURITY_RULE_LABEL}
+              label={DASHBOARD_SECURITY_RULE_LABEL()}
               icon={ShieldCheck}
-              hint={DASHBOARD_SECURITY_RULE_HINT}
-              badge={<Badge variant="outlineMuted">{DASHBOARD_SECURITY_OPTIONAL}</Badge>}
+              hint={DASHBOARD_SECURITY_RULE_HINT()}
+              badge={<Badge variant="outlineMuted">{DASHBOARD_SECURITY_OPTIONAL()}</Badge>}
               action={
                 <DocsWalkthroughMark
                   id={DOCS_SCENE_MARKS.REQUIRE_TWO_FACTOR}
@@ -65,7 +65,7 @@ export function DocsSceneTwoFactor({ scene, mark, step }: DocsSceneTwoFactorProp
                   step={step}
                 >
                   <Button type="button" size="sm" variant="outline">
-                    {DASHBOARD_SECURITY_CONFIRM_ACTION}
+                    {DASHBOARD_SECURITY_CONFIRM_ACTION()}
                   </Button>
                 </DocsWalkthroughMark>
               }
@@ -78,20 +78,20 @@ export function DocsSceneTwoFactor({ scene, mark, step }: DocsSceneTwoFactorProp
 
   const page = (
     <ShellPage
-      title={DASHBOARD_PROFILE_TITLE}
-      description={DASHBOARD_PROFILE_DESCRIPTION}
+      title={DASHBOARD_PROFILE_TITLE()}
+      description={DASHBOARD_PROFILE_DESCRIPTION()}
       className={DOCS_SCENE_PAGE_CLASS}
     >
-      <SettingsSection title={DASHBOARD_TWO_FACTOR_TITLE} description={DASHBOARD_TWO_FACTOR_DESCRIPTION}>
+      <SettingsSection title={DASHBOARD_TWO_FACTOR_TITLE()} description={DASHBOARD_TWO_FACTOR_DESCRIPTION()}>
         <SettingsRow
-          label={DASHBOARD_TWO_FACTOR_APP_LABEL}
+          label={DASHBOARD_TWO_FACTOR_APP_LABEL()}
           icon={ShieldCheck}
-          badge={<Badge variant="outlineMuted">{DASHBOARD_TWO_FACTOR_OFF}</Badge>}
-          value={DASHBOARD_TWO_FACTOR_OFF_VALUE}
+          badge={<Badge variant="outlineMuted">{DASHBOARD_TWO_FACTOR_OFF()}</Badge>}
+          value={DASHBOARD_TWO_FACTOR_OFF_VALUE()}
           action={
             <DocsWalkthroughMark id={DOCS_SCENE_MARKS.TWO_FACTOR_ON} mark={mark} step={step}>
               <Button type="button" size="sm">
-                {DASHBOARD_TWO_FACTOR_SET_UP}
+                {DASHBOARD_TWO_FACTOR_SET_UP()}
               </Button>
             </DocsWalkthroughMark>
           }
@@ -107,14 +107,14 @@ export function DocsSceneTwoFactor({ scene, mark, step }: DocsSceneTwoFactorProp
   return (
     <DocsSceneWindow scene={scene}>
       <DocsSceneDialog
-        frameTitle={DASHBOARD_TWO_FACTOR_TITLE}
-        title={DASHBOARD_TWO_FACTOR_SETUP_TITLE}
-        description={DASHBOARD_TWO_FACTOR_SETUP_DESCRIPTION}
+        frameTitle={DASHBOARD_TWO_FACTOR_TITLE()}
+        title={DASHBOARD_TWO_FACTOR_SETUP_TITLE()}
+        description={DASHBOARD_TWO_FACTOR_SETUP_DESCRIPTION()}
         page={page}
         actions={
           <DocsSceneSubmit
             id={DOCS_SCENE_MARKS.TWO_FACTOR_CONFIRM}
-            label={DASHBOARD_TWO_FACTOR_TURN_ON}
+            label={DASHBOARD_TWO_FACTOR_TURN_ON()}
             mark={mark}
             step={step}
           />

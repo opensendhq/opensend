@@ -9,8 +9,10 @@ import type { SiteLogsFilteredProps } from '@/types/interfaces/site-logs'
 import { m } from '@repo/messages/paraglide/messages'
 import { DataTable } from '@repo/ui/components/data-table'
 import { FilterChip } from '@repo/ui/components/filter-chip'
+import { useMemo } from 'react'
 
 export function SiteLogsFiltered({ filter }: SiteLogsFilteredProps) {
+  const siteLogsCompactColumns = useMemo(() => SITE_LOGS_COMPACT_COLUMNS(), [])
   const chip = SITE_LOGS_FILTER_CHIPS[filter]
 
   return (
@@ -26,7 +28,7 @@ export function SiteLogsFiltered({ filter }: SiteLogsFilteredProps) {
       </div>
       <DataTable
         items={siteLogsFiltered(filter)}
-        columns={SITE_LOGS_COMPACT_COLUMNS}
+        columns={siteLogsCompactColumns}
         itemKey={(row) => row.id}
         empty={{ title: m['site.logs.listEmpty']() }}
         className={SITE_OPERATIONS_FLUSH_TABLE_CLASS}

@@ -20,7 +20,7 @@ export function DashboardStarterStyleChoice({
   return (
     <div className={DASHBOARD_STARTER_STYLE_CLASS}>
       <span id={labelId} className="text-muted-foreground text-support">
-        {DASHBOARD_STARTER_STYLE_LABEL}
+        {DASHBOARD_STARTER_STYLE_LABEL()}
       </span>
       <div role="group" aria-labelledby={labelId} className={DASHBOARD_STARTER_LOOKS_CLASS}>
         {starter.styles.map((style) => (

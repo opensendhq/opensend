@@ -11,8 +11,8 @@ export const dashboardSettingsDocument = (
   page: DashboardSettingsDocumentPage,
 ): DashboardSettingsDocument => ({
   id: page.id,
-  name: page.name,
-  lede: page.lede,
+  name: page.name(),
+  lede: page.lede(),
   icon: page.icon,
   href: `${SITE_SURFACE_ORIGIN}${page.path}`,
   twin: `${SITE_SURFACE_ORIGIN}${markdownPathOf(page.path)}`,

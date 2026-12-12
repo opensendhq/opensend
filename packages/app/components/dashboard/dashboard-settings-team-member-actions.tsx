@@ -5,6 +5,7 @@ import {
 import type { DashboardSettingsTeamMemberActionsProps } from '@/types/interfaces/dashboard-settings'
 import { UserMinus, UserSwitch } from '@phosphor-icons/react'
 import { DASHBOARD_MEMBER_ROLES } from '@repo/api/constants/dashboard-sets'
+import { m } from '@repo/messages/paraglide/messages'
 import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -33,25 +34,25 @@ export function DashboardSettingsTeamMemberActions({
 
   return (
     <span data-demo={`member-actions-${member.id}`} className="contents">
-      <RowActions label={`Actions for ${member.name}`} always contentClassName="w-48">
+      <RowActions label={m['dashboard.settingsTeamMemberActions.actionsFor']({ name: member.name })} always contentClassName="w-48">
         {owner ? (
           <MenuActionItem
             icon={UserSwitch}
-            label="Change role"
-            reason="The owner keeps this role until ownership is handed over."
+            label={m['dashboard.settingsTeamMemberActions.changeRole']()}
+            reason={m['dashboard.settingsTeamMemberActions.theOwnerKeepsThis']()}
             onSelect={() => undefined}
           />
         ) : (
           <DropdownMenuSub>
             <DropdownMenuSubTrigger data-demo="change-role">
               <UserSwitch aria-hidden />
-              Change role
+              {m['dashboard.settingsTeamMemberActions.changeRole2']()}
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="w-44">
               <DropdownMenuRadioGroup value={member.role} onValueChange={pick}>
                 {DASHBOARD_SETTINGS_ASSIGNABLE_ROLES.map((role) => (
                   <DropdownMenuRadioItem key={role} value={role} data-demo={`role-${role}`}>
-                    {DASHBOARD_SETTINGS_ROLE_DETAILS[role].label}
+                    {DASHBOARD_SETTINGS_ROLE_DETAILS[role].label()}
                   </DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>
@@ -61,9 +62,9 @@ export function DashboardSettingsTeamMemberActions({
         <DropdownMenuSeparator />
         <MenuActionItem
           icon={UserMinus}
-          label="Remove"
+          label={m['dashboard.settingsTeamMemberActions.remove']()}
           variant={DROPDOWN_MENU_ITEM_VARIANTS.DESTRUCTIVE}
-          reason={owner ? 'The owner cannot be removed.' : undefined}
+          reason={owner ? m['dashboard.settingsTeamMemberActions.theOwnerCannotBe']() : undefined}
           onSelect={() => onRemove(member)}
         />
       </RowActions>

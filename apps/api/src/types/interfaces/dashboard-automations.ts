@@ -653,10 +653,21 @@ export interface DashboardRenderedEmail {
 export interface DashboardAutomationSend {
   at: number
   automationId: string | null
+  emailId?: string
 }
 
 export interface DashboardAutomationSendsRow extends DashboardRow {
   sent: DashboardAutomationSend[]
+}
+
+export interface DashboardCapNote {
+  address: string
+  send: DashboardAutomationSend
+}
+
+export interface DashboardCapPrior {
+  notes: DashboardCapNote[]
+  from: number
 }
 
 export interface DashboardModelAnswer {

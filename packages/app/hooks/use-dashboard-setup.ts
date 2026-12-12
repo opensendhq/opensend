@@ -33,10 +33,10 @@ const problemsOf = (values: DashboardSetupValues): DashboardSetupProblems => {
     values.password.length > MAX_PASSWORD_LENGTH ||
     PASSWORD_RULES.some((rule) => !rule.satisfiedBy(values.password))
   return {
-    ...(values.code.trim() ? {} : { code: DASHBOARD_SETUP_CODE_MISSING }),
-    ...(values.company.trim() ? {} : { company: DASHBOARD_SETUP_COMPANY_MISSING }),
-    ...(EMAIL.test(values.email.trim()) ? {} : { email: DASHBOARD_SETUP_EMAIL_BAD }),
-    ...(weak ? { password: DASHBOARD_SETUP_PASSWORD_WEAK } : {}),
+    ...(values.code.trim() ? {} : { code: DASHBOARD_SETUP_CODE_MISSING() }),
+    ...(values.company.trim() ? {} : { company: DASHBOARD_SETUP_COMPANY_MISSING() }),
+    ...(EMAIL.test(values.email.trim()) ? {} : { email: DASHBOARD_SETUP_EMAIL_BAD() }),
+    ...(weak ? { password: DASHBOARD_SETUP_PASSWORD_WEAK() } : {}),
   }
 }
 
@@ -65,7 +65,7 @@ export function useDashboardSetup(): DashboardSetupFormState {
       return
     }
     const field = DASHBOARD_SETUP_FIELD_REFUSALS[refusal]
-    const text = DASHBOARD_SETUP_REFUSALS[refusal] ?? DASHBOARD_SETUP_FAILED
+    const text = DASHBOARD_SETUP_REFUSALS[refusal]?.() ?? DASHBOARD_SETUP_FAILED()
     if (field) setProblems({ [field]: text })
     else setFault(text)
   }
@@ -99,7 +99,7 @@ export function useDashboardSetup(): DashboardSetupFormState {
         }
         setStep(DASHBOARD_SETUP_STEPS.SENDING)
       })
-      .catch(() => setFault(DASHBOARD_SETUP_FAILED))
+      .catch(() => setFault(DASHBOARD_SETUP_FAILED()))
       .finally(() => setBusy(false))
   }
 

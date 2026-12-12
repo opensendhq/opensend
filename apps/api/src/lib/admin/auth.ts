@@ -1,3 +1,4 @@
+import { EMAIL_ADDRESS_SHAPE } from '#api/constants/email-address'
 import {
   ADMIN_AUTH_BODY_MAX_BYTES,
   ADMIN_AUTH_FIELD_MAX,
@@ -409,7 +410,7 @@ export const createAdminAuth = (env: AdminEnv, ports: AdminPorts): AdminAuth | n
       const started = Date.now()
       const fields = await fieldsOf(request, [ADMIN_AUTH_FIELDS.EMAIL])
       const email = adminEmailOf(fields?.[ADMIN_AUTH_FIELDS.EMAIL] ?? '')
-      if (!email) return refused(ADMIN_ERROR_CODES.ADMIN_BAD_REQUEST)
+      if (!EMAIL_ADDRESS_SHAPE.test(email)) return refused(ADMIN_ERROR_CODES.ADMIN_BAD_REQUEST)
       if (!ports.mail && !showsCodes(request)) return refused(ADMIN_ERROR_CODES.ADMIN_MAIL_OFF)
       if (!(await adminCodeAdmitted(database, email, request))) {
         return refused(ADMIN_ERROR_CODES.ADMIN_TOO_MANY_ATTEMPTS)
@@ -428,7 +429,7 @@ export const createAdminAuth = (env: AdminEnv, ports: AdminPorts): AdminAuth | n
     signIn: async (request) => {
       const fields = await fieldsOf(request, [ADMIN_AUTH_FIELDS.EMAIL, ADMIN_AUTH_FIELDS.CODE])
       const email = adminEmailOf(fields?.[ADMIN_AUTH_FIELDS.EMAIL] ?? '')
-      if (!fields || !email) {
+      if (!fields || !EMAIL_ADDRESS_SHAPE.test(email)) {
         return { ...refused(ADMIN_ERROR_CODES.ADMIN_BAD_REQUEST), admin: null }
       }
       if (!(await adminGuessAdmitted(database, email, request))) {

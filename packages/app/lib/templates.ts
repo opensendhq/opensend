@@ -1,4 +1,5 @@
 import { DASHBOARD_STARTER_CATEGORY_LABELS, DASHBOARD_STARTER_STYLE_LABELS } from '@/constants/dashboard-starters'
+import { SITE_SURFACE_ORIGIN } from '@/constants/web-surfaces'
 import { SITE_TEMPLATES } from '@/constants/site-templates.generated'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { fillPath } from '@repo/api/constants/paths'
@@ -21,25 +22,25 @@ export const siteTemplateCategoryOf = (category: string | undefined): string | n
   SITE_TEMPLATES.categories.find((entry) => entry === category) ?? null
 
 export const templatePath = (template: DashboardSiteTemplate): string =>
-  fillPath(APP_PATHS.TEMPLATE, { template: template.id })
+  `${SITE_SURFACE_ORIGIN}${fillPath(APP_PATHS.TEMPLATE, { template: template.id })}`
 
 export const templateCategoryPath = (category: string): string =>
-  fillPath(APP_PATHS.TEMPLATE_CATEGORY, { category })
+  `${SITE_SURFACE_ORIGIN}${fillPath(APP_PATHS.TEMPLATE_CATEGORY, { category })}`
 
 export const templatePreviewPath = (template: DashboardSiteTemplate, look: string): string =>
-  fillPath(APP_PATHS.TEMPLATE_PREVIEW, { template: template.id, style: look })
+  `${SITE_SURFACE_ORIGIN}${fillPath(APP_PATHS.TEMPLATE_PREVIEW, { template: template.id, style: look })}`
 
 export const templateThumbPath = (template: DashboardSiteTemplate): string =>
-  fillPath(APP_PATHS.TEMPLATE_THUMB, { template: template.id })
+  `${SITE_SURFACE_ORIGIN}${fillPath(APP_PATHS.TEMPLATE_THUMB, { template: template.id })}`
 
 export const templateCardPath = (template: DashboardSiteTemplate): string =>
-  fillPath(APP_PATHS.TEMPLATE_CARD, { template: template.id })
+  `${SITE_SURFACE_ORIGIN}${fillPath(APP_PATHS.TEMPLATE_CARD, { template: template.id })}`
 
 export const templateCategoryLabel = (category: string): string =>
-  (DASHBOARD_STARTER_CATEGORY_LABELS as Record<string, string>)[category] ?? category
+  (DASHBOARD_STARTER_CATEGORY_LABELS as Record<string, () => string>)[category]?.() ?? category
 
 export const templateLookLabel = (look: string): string =>
-  (DASHBOARD_STARTER_STYLE_LABELS as Record<string, string>)[look] ?? look
+  (DASHBOARD_STARTER_STYLE_LABELS as Record<string, () => string>)[look]?.() ?? look
 
 export const templateSnippet = (template: DashboardSiteTemplate, look: string): string =>
   [

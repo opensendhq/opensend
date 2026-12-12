@@ -93,6 +93,10 @@ import { useMutation } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 
 export function DashboardAutomationSettings({ automation }: DashboardAutomationSettingsProps) {
+  const editorReentryOptions = useMemo(() => DASHBOARD_EDITOR_REENTRY_OPTIONS(), [])
+  const editorUnitOptions = useMemo(() => DASHBOARD_EDITOR_UNIT_OPTIONS(), [])
+  const editorCapScopeOptions = useMemo(() => DASHBOARD_EDITOR_CAP_SCOPE_OPTIONS(), [])
+  const editorCapActionOptions = useMemo(() => DASHBOARD_EDITOR_CAP_ACTION_OPTIONS(), [])
   const api = useDashboard()
   const store = useDashboardAutomationStore(automation.id)
   const zones = useMemo(
@@ -110,11 +114,11 @@ export function DashboardAutomationSettings({ automation }: DashboardAutomationS
       onSuccess: (answer) => {
         store(answer)
         setEdited(null)
-        toast.success(DASHBOARD_EDITOR_SETTINGS_SAVED_TITLE, {
-          description: DASHBOARD_EDITOR_SETTINGS_SAVED_DETAIL,
+        toast.success(DASHBOARD_EDITOR_SETTINGS_SAVED_TITLE(), {
+          description: DASHBOARD_EDITOR_SETTINGS_SAVED_DETAIL(),
         })
       },
-      onError: dashboardFailed(DASHBOARD_EDITOR_SETTINGS_FAILED_TITLE),
+      onError: dashboardFailed(DASHBOARD_EDITOR_SETTINGS_FAILED_TITLE()),
     }),
   )
   const blocked = !changed || problem !== null || save.isPending
@@ -138,65 +142,65 @@ export function DashboardAutomationSettings({ automation }: DashboardAutomationS
         </Notice>
       ) : null}
       <SettingsSection
-        title={DASHBOARD_EDITOR_SETTINGS_ABOUT}
+        title={DASHBOARD_EDITOR_SETTINGS_ABOUT()}
         action={
           <Button type="submit" size="sm" data-demo="save-automation" disabled={blocked}>
             <FloppyDisk />
-            {DASHBOARD_EDITOR_SETTINGS_SAVE}
+            {DASHBOARD_EDITOR_SETTINGS_SAVE()}
           </Button>
         }
       >
         <SettingsRow
-          label={DASHBOARD_EDITOR_SETTINGS_NAME}
-          hint={DASHBOARD_EDITOR_SETTINGS_NAME_HINT}
+          label={DASHBOARD_EDITOR_SETTINGS_NAME()}
+          hint={DASHBOARD_EDITOR_SETTINGS_NAME_HINT()}
         >
           <Input
             value={draft.name}
             maxLength={DASHBOARD_NAME_MAX}
-            aria-label={DASHBOARD_EDITOR_SETTINGS_NAME}
+            aria-label={DASHBOARD_EDITOR_SETTINGS_NAME()}
             autoComplete="off"
             className="max-w-sm"
             onChange={(event) => set({ name: event.target.value })}
           />
         </SettingsRow>
         <SettingsRow
-          label={DASHBOARD_EDITOR_SETTINGS_DESCRIPTION}
-          hint={DASHBOARD_EDITOR_SETTINGS_DESCRIPTION_HINT}
+          label={DASHBOARD_EDITOR_SETTINGS_DESCRIPTION()}
+          hint={DASHBOARD_EDITOR_SETTINGS_DESCRIPTION_HINT()}
         >
           <Input
             value={draft.description}
             maxLength={DASHBOARD_TEXT_MAX}
-            aria-label={DASHBOARD_EDITOR_SETTINGS_DESCRIPTION}
+            aria-label={DASHBOARD_EDITOR_SETTINGS_DESCRIPTION()}
             autoComplete="off"
             onChange={(event) => set({ description: event.target.value })}
           />
         </SettingsRow>
       </SettingsSection>
       <SettingsSection
-        title={DASHBOARD_EDITOR_SETTINGS_ENTRY}
-        description={DASHBOARD_EDITOR_SETTINGS_ENTRY_HINT}
+        title={DASHBOARD_EDITOR_SETTINGS_ENTRY()}
+        description={DASHBOARD_EDITOR_SETTINGS_ENTRY_HINT()}
       >
         <SettingsRow
-          label={DASHBOARD_EDITOR_SETTINGS_ZONE}
-          hint={DASHBOARD_EDITOR_SETTINGS_ZONE_HINT}
+          label={DASHBOARD_EDITOR_SETTINGS_ZONE()}
+          hint={DASHBOARD_EDITOR_SETTINGS_ZONE_HINT()}
         >
           <SearchSelect
             value={draft.timezone}
             options={editorZoneOptions(zones, draft.timezone)}
-            placeholder={DASHBOARD_EDITOR_SETTINGS_ZONE_PLACEHOLDER}
-            ariaLabel={DASHBOARD_EDITOR_SETTINGS_ZONE}
+            placeholder={DASHBOARD_EDITOR_SETTINGS_ZONE_PLACEHOLDER()}
+            ariaLabel={DASHBOARD_EDITOR_SETTINGS_ZONE()}
             custom={zones.length === 0 ? SELECT_ANY_TEXT : undefined}
             className="max-w-sm"
             onChange={(timezone) => set({ timezone })}
           />
         </SettingsRow>
         <SettingsRow
-          label={DASHBOARD_EDITOR_SETTINGS_OWN_ZONE}
-          hint={DASHBOARD_EDITOR_SETTINGS_OWN_ZONE_HINT}
+          label={DASHBOARD_EDITOR_SETTINGS_OWN_ZONE()}
+          hint={DASHBOARD_EDITOR_SETTINGS_OWN_ZONE_HINT()}
           action={
             <Switch
               checked={draft.zoneOwn}
-              aria-label={DASHBOARD_EDITOR_SETTINGS_OWN_ZONE}
+              aria-label={DASHBOARD_EDITOR_SETTINGS_OWN_ZONE()}
               onCheckedChange={(zoneOwn) =>
                 set({
                   zoneOwn,
@@ -207,11 +211,11 @@ export function DashboardAutomationSettings({ automation }: DashboardAutomationS
           }
         />
         {draft.zoneOwn ? (
-          <SettingsRow label={DASHBOARD_EDITOR_SETTINGS_ZONE_PROPERTY}>
+          <SettingsRow label={DASHBOARD_EDITOR_SETTINGS_ZONE_PROPERTY()}>
             <Input
               value={draft.zoneProperty}
               placeholder={DASHBOARD_EDITOR_SETTINGS_ZONE_PROPERTY_PLACEHOLDER}
-              aria-label={DASHBOARD_EDITOR_SETTINGS_ZONE_PROPERTY}
+              aria-label={DASHBOARD_EDITOR_SETTINGS_ZONE_PROPERTY()}
               autoComplete="off"
               spellCheck={false}
               className="max-w-sm"
@@ -220,14 +224,14 @@ export function DashboardAutomationSettings({ automation }: DashboardAutomationS
           </SettingsRow>
         ) : null}
         <SettingsRow
-          label={DASHBOARD_EDITOR_SETTINGS_REENTRY}
-          hint={DASHBOARD_EDITOR_SETTINGS_REENTRY_HINT}
+          label={DASHBOARD_EDITOR_SETTINGS_REENTRY()}
+          hint={DASHBOARD_EDITOR_SETTINGS_REENTRY_HINT()}
         >
           <div className="max-w-sm">
             <DashboardAutomationOptionSelect
-              label={DASHBOARD_EDITOR_SETTINGS_REENTRY}
+              label={DASHBOARD_EDITOR_SETTINGS_REENTRY()}
               value={draft.reentry}
-              options={DASHBOARD_EDITOR_REENTRY_OPTIONS}
+              options={editorReentryOptions}
               onChange={(next) => {
                 const reentry = valuesOf(DASHBOARD_AUTOMATION_REENTRIES).find(
                   (value) => value === next,
@@ -239,8 +243,8 @@ export function DashboardAutomationSettings({ automation }: DashboardAutomationS
         </SettingsRow>
         {draft.reentry === DASHBOARD_AUTOMATION_REENTRIES.AFTER_EXIT ? (
           <SettingsRow
-            label={DASHBOARD_EDITOR_SETTINGS_REENTRY_DAYS}
-            hint={DASHBOARD_EDITOR_SETTINGS_REENTRY_DAYS_HINT}
+            label={DASHBOARD_EDITOR_SETTINGS_REENTRY_DAYS()}
+            hint={DASHBOARD_EDITOR_SETTINGS_REENTRY_DAYS_HINT()}
           >
             <Input
               type="number"
@@ -248,46 +252,46 @@ export function DashboardAutomationSettings({ automation }: DashboardAutomationS
               min={0}
               max={DASHBOARD_AUTOMATION_DAYS_MAX}
               value={draft.reentryAfterDays}
-              aria-label={DASHBOARD_EDITOR_SETTINGS_REENTRY_DAYS}
+              aria-label={DASHBOARD_EDITOR_SETTINGS_REENTRY_DAYS()}
               className="max-w-32"
               onChange={(event) => set({ reentryAfterDays: event.target.value })}
             />
           </SettingsRow>
         ) : null}
       </SettingsSection>
-      <SettingsSection title={DASHBOARD_EDITOR_SETTINGS_WINDOW}>
+      <SettingsSection title={DASHBOARD_EDITOR_SETTINGS_WINDOW()}>
         <SettingsRow
-          label={DASHBOARD_EDITOR_SETTINGS_WINDOW_SWITCH}
-          hint={DASHBOARD_EDITOR_SETTINGS_WINDOW_HINT}
+          label={DASHBOARD_EDITOR_SETTINGS_WINDOW_SWITCH()}
+          hint={DASHBOARD_EDITOR_SETTINGS_WINDOW_HINT()}
           action={
             <Switch
               checked={draft.windowOn}
-              aria-label={DASHBOARD_EDITOR_SETTINGS_WINDOW_SWITCH}
+              aria-label={DASHBOARD_EDITOR_SETTINGS_WINDOW_SWITCH()}
               onCheckedChange={(windowOn) => set({ windowOn })}
             />
           }
         />
         {draft.windowOn ? (
           <>
-            <SettingsRow label={DASHBOARD_EDITOR_SETTINGS_WINDOW_DAYS}>
+            <SettingsRow label={DASHBOARD_EDITOR_SETTINGS_WINDOW_DAYS()}>
               <DashboardAutomationWeekdays
-                label={DASHBOARD_EDITOR_SETTINGS_WINDOW_DAYS}
+                label={DASHBOARD_EDITOR_SETTINGS_WINDOW_DAYS()}
                 value={draft.windowDays}
                 onChange={(windowDays) => set({ windowDays })}
               />
             </SettingsRow>
-            <SettingsRow label={DASHBOARD_EDITOR_SETTINGS_HOURS}>
+            <SettingsRow label={DASHBOARD_EDITOR_SETTINGS_HOURS()}>
               <div className="flex max-w-sm items-center gap-2">
                 <Input
                   type="time"
                   value={draft.windowFrom}
-                  aria-label={DASHBOARD_EDITOR_SETTINGS_WINDOW_FROM}
+                  aria-label={DASHBOARD_EDITOR_SETTINGS_WINDOW_FROM()}
                   onChange={(event) => set({ windowFrom: editorClock(event.target.value) ?? '' })}
                 />
                 <Input
                   type="time"
                   value={draft.windowTo}
-                  aria-label={DASHBOARD_EDITOR_SETTINGS_WINDOW_TO}
+                  aria-label={DASHBOARD_EDITOR_SETTINGS_WINDOW_TO()}
                   onChange={(event) => set({ windowTo: editorClock(event.target.value) ?? '' })}
                 />
               </div>
@@ -295,21 +299,21 @@ export function DashboardAutomationSettings({ automation }: DashboardAutomationS
           </>
         ) : null}
       </SettingsSection>
-      <SettingsSection title={DASHBOARD_EDITOR_SETTINGS_CAP}>
+      <SettingsSection title={DASHBOARD_EDITOR_SETTINGS_CAP()}>
         <SettingsRow
-          label={DASHBOARD_EDITOR_SETTINGS_CAP_SWITCH}
-          hint={DASHBOARD_EDITOR_SETTINGS_CAP_HINT}
+          label={DASHBOARD_EDITOR_SETTINGS_CAP_SWITCH()}
+          hint={DASHBOARD_EDITOR_SETTINGS_CAP_HINT()}
           action={
             <Switch
               checked={draft.capOn}
-              aria-label={DASHBOARD_EDITOR_SETTINGS_CAP_SWITCH}
+              aria-label={DASHBOARD_EDITOR_SETTINGS_CAP_SWITCH()}
               onCheckedChange={(capOn) => set({ capOn })}
             />
           }
         />
         {draft.capOn ? (
           <>
-            <SettingsRow label={DASHBOARD_EDITOR_SETTINGS_CAP_EMAILS}>
+            <SettingsRow label={DASHBOARD_EDITOR_SETTINGS_CAP_EMAILS()}>
               <div className="flex max-w-md flex-wrap items-center gap-2">
                 <Input
                   type="number"
@@ -317,12 +321,12 @@ export function DashboardAutomationSettings({ automation }: DashboardAutomationS
                   min={1}
                   max={DASHBOARD_CAP_EMAILS_MAX}
                   value={draft.capEmails}
-                  aria-label={DASHBOARD_EDITOR_SETTINGS_CAP_EMAILS_LABEL}
+                  aria-label={DASHBOARD_EDITOR_SETTINGS_CAP_EMAILS_LABEL()}
                   className="w-20"
                   onChange={(event) => set({ capEmails: event.target.value })}
                 />
                 <span className="text-muted-foreground text-sm">
-                  {DASHBOARD_EDITOR_SETTINGS_CAP_EMAILS_WORD}
+                  {DASHBOARD_EDITOR_SETTINGS_CAP_EMAILS_WORD()}
                 </span>
                 <Input
                   type="number"
@@ -330,15 +334,15 @@ export function DashboardAutomationSettings({ automation }: DashboardAutomationS
                   min={1}
                   max={DASHBOARD_AUTOMATION_AMOUNT_MAX}
                   value={draft.capWithin}
-                  aria-label={DASHBOARD_EDITOR_SETTINGS_CAP_WITHIN_LABEL}
+                  aria-label={DASHBOARD_EDITOR_SETTINGS_CAP_WITHIN_LABEL()}
                   className="w-20"
                   onChange={(event) => set({ capWithin: event.target.value })}
                 />
                 <div className="w-36">
                   <DashboardAutomationOptionSelect
-                    label={DASHBOARD_EDITOR_SETTINGS_CAP_UNIT_LABEL}
+                    label={DASHBOARD_EDITOR_SETTINGS_CAP_UNIT_LABEL()}
                     value={draft.capUnit}
-                    options={DASHBOARD_EDITOR_UNIT_OPTIONS}
+                    options={editorUnitOptions}
                     onChange={(next) => {
                       const capUnit = valuesOf(DASHBOARD_DURATION_UNITS).find(
                         (value) => value === next,
@@ -349,12 +353,12 @@ export function DashboardAutomationSettings({ automation }: DashboardAutomationS
                 </div>
               </div>
             </SettingsRow>
-            <SettingsRow label={DASHBOARD_EDITOR_SETTINGS_CAP_SCOPE}>
+            <SettingsRow label={DASHBOARD_EDITOR_SETTINGS_CAP_SCOPE()}>
               <div className="max-w-sm">
                 <DashboardAutomationOptionSelect
-                  label={DASHBOARD_EDITOR_SETTINGS_CAP_SCOPE}
+                  label={DASHBOARD_EDITOR_SETTINGS_CAP_SCOPE()}
                   value={draft.capScope}
-                  options={DASHBOARD_EDITOR_CAP_SCOPE_OPTIONS}
+                  options={editorCapScopeOptions}
                   onChange={(next) => {
                     const capScope = valuesOf(DASHBOARD_CAP_SCOPES).find(
                       (value) => value === next,
@@ -364,12 +368,12 @@ export function DashboardAutomationSettings({ automation }: DashboardAutomationS
                 />
               </div>
             </SettingsRow>
-            <SettingsRow label={DASHBOARD_EDITOR_SETTINGS_CAP_ACTION}>
+            <SettingsRow label={DASHBOARD_EDITOR_SETTINGS_CAP_ACTION()}>
               <div className="max-w-sm">
                 <DashboardAutomationOptionSelect
-                  label={DASHBOARD_EDITOR_SETTINGS_CAP_ACTION}
+                  label={DASHBOARD_EDITOR_SETTINGS_CAP_ACTION()}
                   value={draft.capAction}
-                  options={DASHBOARD_EDITOR_CAP_ACTION_OPTIONS}
+                  options={editorCapActionOptions}
                   onChange={(next) => {
                     const capAction = valuesOf(DASHBOARD_CAP_ACTIONS).find(
                       (value) => value === next,
@@ -382,27 +386,27 @@ export function DashboardAutomationSettings({ automation }: DashboardAutomationS
           </>
         ) : null}
       </SettingsSection>
-      <SettingsSection title={DASHBOARD_EDITOR_SETTINGS_LEAVING} className="mb-0">
+      <SettingsSection title={DASHBOARD_EDITOR_SETTINGS_LEAVING()} className="mb-0">
         <SettingsRow
-          label={DASHBOARD_EDITOR_SETTINGS_EXIT}
-          hint={DASHBOARD_EDITOR_SETTINGS_EXIT_HINT}
+          label={DASHBOARD_EDITOR_SETTINGS_EXIT()}
+          hint={DASHBOARD_EDITOR_SETTINGS_EXIT_HINT()}
         >
           <Input
             value={draft.exitOn}
-            placeholder={DASHBOARD_EDITOR_SETTINGS_EXIT_PLACEHOLDER}
-            aria-label={DASHBOARD_EDITOR_SETTINGS_EXIT}
+            placeholder={DASHBOARD_EDITOR_SETTINGS_EXIT_PLACEHOLDER()}
+            aria-label={DASHBOARD_EDITOR_SETTINGS_EXIT()}
             autoComplete="off"
             spellCheck={false}
             onChange={(event) => set({ exitOn: event.target.value })}
           />
         </SettingsRow>
         <SettingsRow
-          label={DASHBOARD_EDITOR_SETTINGS_UNSUBSCRIBES}
-          hint={DASHBOARD_EDITOR_SETTINGS_UNSUBSCRIBES_HINT}
+          label={DASHBOARD_EDITOR_SETTINGS_UNSUBSCRIBES()}
+          hint={DASHBOARD_EDITOR_SETTINGS_UNSUBSCRIBES_HINT()}
           action={
             <Switch
               checked={draft.respectUnsubscribes}
-              aria-label={DASHBOARD_EDITOR_SETTINGS_UNSUBSCRIBES}
+              aria-label={DASHBOARD_EDITOR_SETTINGS_UNSUBSCRIBES()}
               onCheckedChange={(respectUnsubscribes) => set({ respectUnsubscribes })}
             />
           }

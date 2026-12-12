@@ -52,14 +52,14 @@ export function useDashboardStarterGallery({
   const matches = useMemo(() => starterEntries(all ?? [], query, category), [all, query, category])
   const entries = useMemo<DashboardStarterEntry[]>(
     () => [
-      ...DASHBOARD_STARTER_BLANK_ENTRIES,
+      ...DASHBOARD_STARTER_BLANK_ENTRIES(),
       ...(starters.isPending ? DASHBOARD_STARTER_LOADING_ENTRIES : matches),
     ],
     [matches, starters.isPending],
   )
-  const [blank] = DASHBOARD_STARTER_BLANK_ENTRIES
+  const [blank] = DASHBOARD_STARTER_BLANK_ENTRIES()
   const picked =
-    [...DASHBOARD_STARTER_BLANK_ENTRIES, ...matches].find((entry) => entry.id === pick) ?? blank
+    [...DASHBOARD_STARTER_BLANK_ENTRIES(), ...matches].find((entry) => entry.id === pick) ?? blank
   const starter = picked?.starter ?? null
   const style = starter
     ? (starter.styles.find((each) => each === chosen) ?? starter.defaultStyle)

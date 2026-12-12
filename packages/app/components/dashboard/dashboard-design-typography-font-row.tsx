@@ -22,7 +22,7 @@ export function DashboardDesignTypographyFontRow({ style, onStyle }: DashboardDe
     !linked && Boolean(fontFamily) && !fontFamily?.includes(DASHBOARD_DESIGN_FONT_SEPARATOR)
 
   return (
-    <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_FONT}>
+    <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_FONT()}>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <DashboardDesignFontSelect
           value={fontFamily}
@@ -31,7 +31,7 @@ export function DashboardDesignTypographyFontRow({ style, onStyle }: DashboardDe
         {problem ? <span className={FIELD_ERROR_COMPACT_CLASS}>{problem}</span> : null}
         {!problem && alone ? (
           <span className={DASHBOARD_DESIGN_INSPECTOR_NOTE_CLASS}>
-            {DASHBOARD_DESIGN_FONT_ALONE_NOTE}
+            {DASHBOARD_DESIGN_FONT_ALONE_NOTE()}
           </span>
         ) : null}
         {!problem && linked ? (

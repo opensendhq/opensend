@@ -60,6 +60,13 @@ import {
   domainsVerify,
 } from '#api/lib/dashboard/domains'
 import {
+  domainsConnect,
+  domainsConnections,
+  domainsDisconnect,
+  domainsDns,
+  domainsPublish,
+} from '#api/lib/dashboard/domain-dns'
+import {
   emailsBatch,
   emailsCancel,
   emailsGet,
@@ -125,6 +132,7 @@ import {
   membersRemove,
   membersUpdate,
 } from '#api/lib/dashboard/members'
+import { membersEdit, membersInspect } from '#api/lib/dashboard/member-notices'
 import { askChat, askChats, askForget, askSave } from '#api/lib/dashboard/chats'
 import { askSend, methodsList } from '#api/lib/dashboard/methods'
 import {
@@ -257,6 +265,11 @@ export const dashboardRouter = dashboardTrpcRouter({
     list: dashboardQuery(domainsList),
     update: dashboardMutation(domainsUpdate),
     remove: dashboardMutation(domainsRemove),
+    connections: dashboardQuery(domainsConnections),
+    connect: dashboardMutation(domainsConnect),
+    disconnect: dashboardMutation(domainsDisconnect),
+    dns: dashboardQuery(domainsDns),
+    publish: dashboardMutation(domainsPublish),
   }),
   apiKeys: dashboardTrpcRouter({
     create: dashboardMutation(apiKeysCreate),
@@ -350,6 +363,8 @@ export const dashboardRouter = dashboardTrpcRouter({
     list: dashboardQuery(membersList),
     update: dashboardMutation(membersUpdate),
     remove: dashboardMutation(membersRemove),
+    inspect: dashboardQuery(membersInspect),
+    edit: dashboardMutation(membersEdit),
   }),
   server: dashboardTrpcRouter({
     get: dashboardQuery(serverGet),

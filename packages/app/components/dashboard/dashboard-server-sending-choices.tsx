@@ -16,12 +16,12 @@ export function DashboardServerSendingChoices({
   return (
     <RadioGroup
       value={value}
-      aria-label={DASHBOARD_SERVER_SENDING_TITLE}
+      aria-label={DASHBOARD_SERVER_SENDING_TITLE()}
       data-demo="server-sending"
       disabled={disabled}
       onValueChange={onValueChange}
     >
-      {DASHBOARD_SERVER_SENDING_CHOICES.map((choice) => {
+      {DASHBOARD_SERVER_SENDING_CHOICES().map((choice) => {
         const reason = blocked[choice.value]
         return (
           <label key={choice.value} className={cn(CHOICE_ROW_CLASS, reason && BLOCKED_CONTROL_CLASS)}>

@@ -4,11 +4,9 @@ import {
   DASHBOARD_DESIGN_KINDS,
 } from '#api/constants/dashboard-design'
 import {
-  DASHBOARD_IMAGE_AMPERSAND,
   DASHBOARD_IMAGE_BACKGROUND,
   DASHBOARD_IMAGE_SAVING_METHODS,
   DASHBOARD_IMAGE_SLOT_START,
-  DASHBOARD_IMAGE_TAG,
   DASHBOARD_IMAGE_URL,
   DASHBOARD_IMAGE_URL_MAX,
   DASHBOARD_IMAGES_PER_SAVE,
@@ -17,6 +15,7 @@ import {
 } from '#api/constants/dashboard-images'
 import { DASHBOARD_AUTOMATION_STEP_KINDS } from '#api/constants/dashboard-automations'
 import { DASHBOARD_COLLECTIONS } from '#api/constants/dashboard-sets'
+import { cssImageAddresses, htmlImageAddresses } from '#api/lib/dashboard/image-places'
 import {
   hostedPrefix,
   imageHostOf,
@@ -35,32 +34,28 @@ import type { DashboardDesignStyle } from '#api/types/types/dashboard-design'
 
 const log = createLog(DASHBOARD_LOG_SCOPE)
 
-export const plainAddress = (written: string): string =>
-  written.replace(DASHBOARD_IMAGE_AMPERSAND, '&')
-
 const styleAddresses = (style: DashboardDesignStyle | undefined): string[] => {
   const value = style?.[DASHBOARD_IMAGE_BACKGROUND]
   if (typeof value !== 'string') return []
   return [...value.matchAll(DASHBOARD_IMAGE_URL)].flatMap((match) => (match[2] ? [match[2]] : []))
 }
 
-const tagAddresses = (html: string): string[] =>
-  [...html.matchAll(DASHBOARD_IMAGE_TAG)].flatMap((match) =>
-    match[2] ? [plainAddress(match[2].trim())] : [],
-  )
-
 const blockAddresses = (blocks: DashboardDesignBlock[]): string[] =>
   blocks.flatMap((block) => [
     ...(block.kind === DASHBOARD_DESIGN_KINDS.IMG && block.src ? [block.src.trim()] : []),
-    ...(block.kind === DASHBOARD_DESIGN_KINDS.HTML ? tagAddresses(block.text ?? '') : []),
+    ...(block.kind === DASHBOARD_DESIGN_KINDS.HTML ? htmlImageAddresses(block.text ?? '') : []),
     ...styleAddresses(block.style),
     ...blockAddresses(block.children ?? []),
   ])
 
 export const imageAddressesIn = (body: DashboardImageBody, origin: string): string[] => {
   const written = body.design
-    ? [...styleAddresses(body.design.style), ...blockAddresses(body.design.body)]
-    : tagAddresses(body.html ?? '')
+    ? [
+        ...styleAddresses(body.design.style),
+        ...blockAddresses(body.design.body),
+        ...cssImageAddresses(body.design.css ?? ''),
+      ]
+    : htmlImageAddresses(body.html ?? '')
   const ours = hostedPrefix(origin)
   return [...new Set(written)]
     .filter(

@@ -4,55 +4,57 @@ import type {
 } from '@/types/interfaces/dashboard-authorize'
 import { DASHBOARD_KEY_ACCESS } from '@repo/api/constants/dashboard-sets'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
+import { m } from '@repo/messages/paraglide/messages'
 
 export const DASHBOARD_AUTHORIZE_OUTCOMES: DashboardAuthorizeOutcomes = {
   ALLOWED: 'allowed',
   DENIED: 'denied',
 }
 
-export const DASHBOARD_AUTHORIZE_TITLE: string = 'Allow access'
+export const DASHBOARD_AUTHORIZE_TITLE = (): string => m['dashboard.authorize.title']()
 
-export const DASHBOARD_AUTHORIZE_LOADING_TITLE: string = 'Checking the request'
+export const DASHBOARD_AUTHORIZE_LOADING_TITLE = (): string =>
+  m['dashboard.authorize.loadingTitle']()
 
-export const DASHBOARD_AUTHORIZE_LOADING_DESCRIPTION: string = 'One moment.'
+export const DASHBOARD_AUTHORIZE_LOADING_DESCRIPTION = (): string =>
+  m['dashboard.authorize.loadingDescription']()
 
-export const DASHBOARD_AUTHORIZE_BROKEN_TITLE: string = 'This request cannot be used'
+export const DASHBOARD_AUTHORIZE_BROKEN_TITLE = (): string => m['dashboard.authorize.brokenTitle']()
 
-export const DASHBOARD_AUTHORIZE_BROKEN_DESCRIPTION: string =
-  'It is not valid, or it waited too long. Start again from the app that sent you here.'
+export const DASHBOARD_AUTHORIZE_BROKEN_DESCRIPTION = (): string =>
+  m['dashboard.authorize.brokenDescription']()
 
-export const DASHBOARD_AUTHORIZE_FRAMED: string =
-  'For your safety this page only works in a tab of its own. Open it directly, not inside another site.'
+export const DASHBOARD_AUTHORIZE_FRAMED = (): string => m['dashboard.authorize.framed']()
 
-export const DASHBOARD_AUTHORIZE_WORKSPACE_LABEL: string = 'Workspace'
+export const DASHBOARD_AUTHORIZE_WORKSPACE_LABEL = (): string =>
+  m['dashboard.authorize.workspaceLabel']()
 
-export const DASHBOARD_AUTHORIZE_ACCESS_LABEL: string = 'What it may do'
+export const DASHBOARD_AUTHORIZE_ACCESS_LABEL = (): string => m['dashboard.authorize.accessLabel']()
 
 export const DASHBOARD_AUTHORIZE_CHOICES: DashboardAuthorizeChoice[] = [
   {
     value: DASHBOARD_KEY_ACCESS.FULL,
-    label: 'Everything',
-    description: 'Send, read and change anything in this workspace.',
+    label: () => m['dashboard.authorize.choices.full.label'](),
+    description: () => m['dashboard.authorize.choices.full.description'](),
   },
   {
     value: DASHBOARD_KEY_ACCESS.SENDING,
-    label: 'Send email only',
-    description: 'Send email, and nothing else.',
+    label: () => m['dashboard.authorize.choices.sending.label'](),
+    description: () => m['dashboard.authorize.choices.sending.description'](),
   },
 ]
 
-export const DASHBOARD_AUTHORIZE_ALLOW: string = 'Allow'
+export const DASHBOARD_AUTHORIZE_ALLOW = (): string => m['dashboard.authorize.allow']()
 
-export const DASHBOARD_AUTHORIZE_DENY: string = 'Deny'
+export const DASHBOARD_AUTHORIZE_DENY = (): string => m['dashboard.authorize.deny']()
 
-export const DASHBOARD_AUTHORIZE_NOT_ALLOWED: string =
-  'Your role in this workspace cannot create API keys. Choose another workspace, or ask its owner.'
+export const DASHBOARD_AUTHORIZE_NOT_ALLOWED = (): string => m['dashboard.authorize.notAllowed']()
 
-export const DASHBOARD_AUTHORIZE_FAILED: string = 'That did not go through. Try again.'
+export const DASHBOARD_AUTHORIZE_FAILED = (): string => m['dashboard.authorize.failed']()
 
-export const DASHBOARD_AUTHORIZE_DONE_TITLE: string = 'Access allowed'
+export const DASHBOARD_AUTHORIZE_DONE_TITLE = (): string => m['dashboard.authorize.doneTitle']()
 
-export const DASHBOARD_AUTHORIZE_DENIED_TITLE: string = 'Access denied'
+export const DASHBOARD_AUTHORIZE_DENIED_TITLE = (): string => m['dashboard.authorize.deniedTitle']()
 
 export const DASHBOARD_AUTHORIZE_FORBIDDEN_STATUS: number = 403
 
@@ -60,33 +62,30 @@ export const DASHBOARD_AUTHORIZE_CODE_STATUS: number = 422
 
 export const DASHBOARD_AUTHORIZE_BUSY_STATUS: number = 429
 
-export const DASHBOARD_AUTHORIZE_CODE_LABEL: string = 'Code from your authenticator app'
+export const DASHBOARD_AUTHORIZE_CODE_LABEL = (): string => m['dashboard.authorize.codeLabel']()
 
-export const DASHBOARD_AUTHORIZE_CODE_PLACEHOLDER: string = '6 digits, or a backup code'
+export const DASHBOARD_AUTHORIZE_CODE_PLACEHOLDER = (): string =>
+  m['dashboard.authorize.codePlaceholder']()
 
-export const DASHBOARD_AUTHORIZE_CODE_HINT: string =
-  'Your account asks for a code before a program can act. Its access lasts one hour.'
+export const DASHBOARD_AUTHORIZE_CODE_HINT = (): string => m['dashboard.authorize.codeHint']()
 
-export const DASHBOARD_AUTHORIZE_CODE_NEEDED: string =
-  'Enter a code from your authenticator app, or a backup code.'
+export const DASHBOARD_AUTHORIZE_CODE_NEEDED = (): string => m['dashboard.authorize.codeNeeded']()
 
-export const DASHBOARD_AUTHORIZE_CODE_WRONG: string =
-  'That code is not right. Check the app and try the next one.'
+export const DASHBOARD_AUTHORIZE_CODE_WRONG = (): string => m['dashboard.authorize.codeWrong']()
 
-export const DASHBOARD_AUTHORIZE_CODE_BUSY: string =
-  'Too many wrong codes. Wait a few minutes, then try again.'
+export const DASHBOARD_AUTHORIZE_CODE_BUSY = (): string => m['dashboard.authorize.codeBusy']()
 
 export const dashboardAuthorizeHeading = (client: string): string =>
-  `${client} wants to use ${PRODUCT_NAME}`
+  m['dashboard.authorize.heading']({ client, product: PRODUCT_NAME })
 
 export const dashboardAuthorizeIntro = (host: string, local: boolean): string =>
-  `${local ? 'It runs on this computer' : `It sends you back to ${host}`}. It gets an API key of its own, which you can revoke on the API keys page.`
+  local ? m['dashboard.authorize.intro']() : m['dashboard.authorize.intro2']({ host })
 
 export const dashboardAuthorizeNamed = (client: string, host: string): string =>
-  `It calls itself ${client}, a name the program chose for itself. Allow it only if you trust ${host}.`
+  m['dashboard.authorize.named']({ client, host })
 
 export const dashboardAuthorizeDone = (client: string): string =>
-  `You can close this tab and go back to ${client}.`
+  m['dashboard.authorize.done']({ client })
 
 export const dashboardAuthorizeDenied = (client: string): string =>
-  `${client} gets no access. You can close this tab.`
+  m['dashboard.authorize.denied']({ client })

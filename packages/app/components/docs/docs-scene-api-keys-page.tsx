@@ -27,9 +27,9 @@ export function DocsSceneApiKeysPage({ mark, step }: DocsSceneApiKeysPageProps) 
   return (
     <DocsScenePage
       screen={DASHBOARD_SCREENS.API_KEYS}
-      description={DASHBOARD_API_KEYS_DESCRIPTION}
-      searchLabel={DASHBOARD_API_KEYS_SEARCH_LABEL}
-      searchPlaceholder={DASHBOARD_API_KEYS_SEARCH_PLACEHOLDER}
+      description={DASHBOARD_API_KEYS_DESCRIPTION()}
+      searchLabel={DASHBOARD_API_KEYS_SEARCH_LABEL()}
+      searchPlaceholder={DASHBOARD_API_KEYS_SEARCH_PLACEHOLDER()}
       action={
         <DocsSceneKeyAction
           id={DOCS_SCENE_MARKS.CREATE_KEY}
@@ -48,7 +48,7 @@ export function DocsSceneApiKeysPage({ mark, step }: DocsSceneApiKeysPageProps) 
         <DataTable
           items={rows}
           columns={[
-            ...SITE_API_KEYS_LIST_COLUMNS,
+            ...SITE_API_KEYS_LIST_COLUMNS(),
             dashboardActionsColumn<DashboardKey>((row) => (
               <DashboardRowMenu label={dashboardApiKeyActionsLabel(row.name)} actions={[]} />
             )),

@@ -1,3 +1,4 @@
+import { DASHBOARD_SURFACE_ORIGIN } from '@/constants/web-surfaces'
 import {
   DASHBOARD_DEFAULT_SCREEN,
   DASHBOARD_USAGE_LIMIT,
@@ -41,16 +42,21 @@ import { EmptySlot } from '@repo/ui/components/empty-slot'
 import { Button } from '@repo/ui/components/button'
 import { ArrowsOutSimple } from '@phosphor-icons/react'
 import { Link, useSearchParams } from 'react-router'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 export function DesignSystemShellFrame() {
+  const workspaces2 = useMemo(() => DASHBOARD_WORKSPACES(), [])
+  const workspaceActions = useMemo(() => DASHBOARD_WORKSPACE_ACTIONS(), [])
+  const user2 = useMemo(() => DASHBOARD_USER(), [])
+  const userActions = useMemo(() => DASHBOARD_USER_ACTIONS(), [])
+  const designSystemShellDemoNav = useMemo(() => DESIGN_SYSTEM_SHELL_DEMO_NAV(), [])
   const [activeId, setActiveId] = useState<string>(DASHBOARD_DEFAULT_SCREEN)
   const [workspaceId, setWorkspaceId] = useState(DASHBOARD_WORKSPACE_ID)
-  const [name, setName] = useState(DESIGN_SYSTEM_STUDIO_NAME)
+  const [name, setName] = useState(DESIGN_SYSTEM_STUDIO_NAME())
   const [params] = useSearchParams()
   const editing = params.has(DESIGN_SYSTEM_STUDIO_PARAM)
   const here = designSystemPagePath(DESIGN_SYSTEM_PAGE_IDS.SHELL)
-  const active = DESIGN_SYSTEM_SHELL_DEMO_NAV.flatMap((group) => group.items).find(
+  const active = DESIGN_SYSTEM_SHELL_DEMO_NAV().flatMap((group) => group.items).find(
     (item) => item.id === activeId,
   )
 
@@ -65,17 +71,17 @@ export function DesignSystemShellFrame() {
             header={
               <>
                 <ShellBrand
-                  href={dashboardPath(DASHBOARD_DEFAULT_SCREEN)}
+                  href={`${DASHBOARD_SURFACE_ORIGIN}${dashboardPath(DASHBOARD_DEFAULT_SCREEN)}`}
                   label="Home"
                   logo={<ProductLogo className="h-[22px]" />}
                   mark={<ProductMark className="h-5" />}
                   actions={<ThemeSwitch />}
                 />
                 <ShellWorkspaceSwitcher
-                  workspaces={DASHBOARD_WORKSPACES}
+                  workspaces={workspaces2}
                   currentId={workspaceId}
                   onSelect={(workspace) => setWorkspaceId(workspace.id)}
-                  actions={DASHBOARD_WORKSPACE_ACTIONS}
+                  actions={workspaceActions}
                   heading="Workspaces"
                   aria-label="Switch workspace"
                 />
@@ -91,8 +97,8 @@ export function DesignSystemShellFrame() {
                   className="rounded-lg border p-3"
                 />
                 <ShellUserMenu
-                  user={DASHBOARD_USER}
-                  actions={DASHBOARD_USER_ACTIONS}
+                  user={user2}
+                  actions={userActions}
                   aria-label="Account menu"
                 />
               </>
@@ -100,7 +106,7 @@ export function DesignSystemShellFrame() {
           >
             <ShellNav
               aria-label="Workspace"
-              groups={DESIGN_SYSTEM_SHELL_DEMO_NAV}
+              groups={designSystemShellDemoNav}
               activeId={activeId}
               onSelect={(item) => setActiveId(item.id)}
             />

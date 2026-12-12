@@ -1,10 +1,11 @@
 import type { DashboardPorts } from '#api/types/interfaces/dashboard'
 import type {
   ResendApiKeyWire,
+  ResendAutomationWire,
   ResendBroadcastWire,
   ResendContactWire,
   ResendDomainWire,
-  ResendIdWire,
+  ResendEventWire,
   ResendNamedWire,
   ResendPropertyWire,
   ResendSuppressionWire,
@@ -37,8 +38,8 @@ export interface FakeResendAccount {
   suppressions: ResendSuppressionWire[]
   topics: ResendTopicWire[]
   contactProperties: ResendPropertyWire[]
-  automations: ResendIdWire[]
-  events: ResendIdWire[]
+  automations: ResendAutomationWire[]
+  events: ResendEventWire[]
 }
 
 export interface FakeResendState {

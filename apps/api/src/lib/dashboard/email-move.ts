@@ -9,6 +9,7 @@ import {
   DASHBOARD_MODES,
 } from '#api/constants/dashboard-sets'
 import { DASHBOARD_PLATFORM_WEBHOOK_EVENTS } from '#api/constants/dashboard-webhooks'
+import { noteDropped } from '#api/lib/dashboard/automation-cap'
 import { emailActivity } from '#api/lib/dashboard/automation-engine'
 import { emailEventOf, recipientsOf } from '#api/lib/dashboard/email-shape'
 import { countMetric } from '#api/lib/dashboard/metrics'
@@ -19,6 +20,11 @@ import type {
   DashboardPorts,
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
+
+const scheduledFailed = (row: DashboardEmailRow, stored: DashboardEmailRow): boolean =>
+  row.scheduledAt !== null &&
+  row.status !== DASHBOARD_EMAIL_STATUSES.FAILED &&
+  stored.status === DASHBOARD_EMAIL_STATUSES.FAILED
 
 export const emailMoved = async (
   store: DashboardStore,
@@ -35,6 +41,7 @@ export const emailMoved = async (
     status: higher ? move.status : row.status,
     events: [...row.events, { type: move.status, at: move.at, detail: move.detail }],
   })
+  if (scheduledFailed(row, stored)) await noteDropped(store, stored, now)
   const counted = row.mode !== DASHBOARD_MODES.TEST
   if (
     counted &&

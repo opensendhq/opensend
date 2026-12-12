@@ -1,3 +1,4 @@
+import { DASHBOARD_SURFACE_ORIGIN } from '@/constants/web-surfaces'
 import { DashboardPreviewPane } from '@/components/dashboard/dashboard-preview-pane'
 import { DashboardTemplateVersionChoices } from '@/components/dashboard/dashboard-template-version-choices'
 import { DocsSceneStudio } from '@/components/docs/docs-scene-studio'
@@ -66,43 +67,45 @@ import { EmailPreview } from '@repo/ui/components/email-preview'
 import { PageTabs, TabsContent } from '@repo/ui/components/page-tabs'
 import { SaveIndicator } from '@repo/ui/components/save-indicator'
 import { SAVE_INDICATOR_STATES } from '@repo/ui/constants/save-indicator'
+import { useMemo } from 'react'
 
 export function DocsSceneTemplate({ scene, mark, step }: DocsSceneTemplateProps) {
+  const designTabItems = useMemo(() => DASHBOARD_DESIGN_TAB_ITEMS(), [])
   const versions = scene === DOCS_SCENES.TEMPLATE_VERSIONS
   const look =
-    DASHBOARD_TEMPLATE_LOOKS[
+    DASHBOARD_TEMPLATE_LOOKS()[
       versions ? DASHBOARD_TEMPLATE_STATUSES.PUBLISHED : DASHBOARD_TEMPLATE_STATUSES.DRAFT
     ]
 
   return (
     <DocsSceneStudio
       scene={scene}
-      label={DASHBOARD_TEMPLATE_STUDIO_LABEL}
+      label={DASHBOARD_TEMPLATE_STUDIO_LABEL()}
       back={{
-        href: dashboardPath(DASHBOARD_SCREENS.TEMPLATES),
-        label: DASHBOARD_TEMPLATE_BACK,
-        hint: DASHBOARD_TEMPLATE_BACK_HINT,
+        href: `${DASHBOARD_SURFACE_ORIGIN}${dashboardPath(DASHBOARD_SCREENS.TEMPLATES)}`,
+        label: DASHBOARD_TEMPLATE_BACK(),
+        hint: DASHBOARD_TEMPLATE_BACK_HINT(),
       }}
       name={SITE_TEMPLATES_NAME}
       meta={<Badge variant={look.badge}>{look.label}</Badge>}
       actions={
         <>
-          <SaveIndicator state={SAVE_INDICATOR_STATES.SAVED} hint={DASHBOARD_STUDIO_SAVE_HINT} />
+          <SaveIndicator state={SAVE_INDICATOR_STATES.SAVED} hint={DASHBOARD_STUDIO_SAVE_HINT()} />
           <DocsWalkthroughMark id={DOCS_SCENE_MARKS.TEST_TEMPLATE} mark={mark} step={step}>
             <Button type="button" size="sm" variant="outline">
               <Flask />
-              {DASHBOARD_STUDIO_TEST}
+              {DASHBOARD_STUDIO_TEST()}
             </Button>
           </DocsWalkthroughMark>
           <DocsWalkthroughMark id={DOCS_SCENE_MARKS.PUBLISH_TEMPLATE} mark={mark} step={step}>
             <Button type="button" size="sm">
               <CloudArrowUp />
-              {DASHBOARD_TEMPLATE_PUBLISH}
+              {DASHBOARD_TEMPLATE_PUBLISH()}
             </Button>
           </DocsWalkthroughMark>
         </>
       }
-      sheetTitle={DASHBOARD_TEMPLATE_VERSIONS}
+      sheetTitle={DASHBOARD_TEMPLATE_VERSIONS()}
       sheet={
         versions ? (
           <div className={DASHBOARD_TEMPLATE_VERSIONS_BODY_CLASS}>
@@ -123,15 +126,15 @@ export function DocsSceneTemplate({ scene, mark, step }: DocsSceneTemplateProps)
             <div className={DOCS_SCENE_VERSIONS_SIDE_CLASS}>
               <EmailPreview
                 className={DOCS_SCENE_VERSIONS_PREVIEW_CLASS}
-                title={DASHBOARD_TEMPLATE_VERSION_PREVIEW}
+                title={DASHBOARD_TEMPLATE_VERSION_PREVIEW()}
                 subject={SITE_TEMPLATES_PICKED_SUBJECT}
                 from={`${HOMEPAGE_SEND_SENDER} <${HOMEPAGE_SEND_ADDRESS}>`}
                 html={messageFilled(SITE_TEMPLATES_PICKED_HTML, SITE_TEMPLATES_DEFAULTS, true)}
-                subjectFallback={DASHBOARD_STUDIO_NO_SUBJECT}
-                emptyLabel={DASHBOARD_STUDIO_NOTHING_WRITTEN}
+                subjectFallback={DASHBOARD_STUDIO_NO_SUBJECT()}
+                emptyLabel={DASHBOARD_STUDIO_NOTHING_WRITTEN()}
               />
               <div className={DASHBOARD_TEMPLATE_VERSIONS_FOOT_CLASS}>
-                <p className={DOCS_SCENE_VERSIONS_HINT_CLASS}>{DASHBOARD_TEMPLATE_RESTORE_HINT}</p>
+                <p className={DOCS_SCENE_VERSIONS_HINT_CLASS}>{DASHBOARD_TEMPLATE_RESTORE_HINT()}</p>
                 <DocsWalkthroughMark
                   id={DOCS_SCENE_MARKS.RESTORE_TEMPLATE_VERSION}
                   mark={mark}
@@ -139,7 +142,7 @@ export function DocsSceneTemplate({ scene, mark, step }: DocsSceneTemplateProps)
                 >
                   <Button type="button" size="sm">
                     <ClockCounterClockwise />
-                    {DASHBOARD_TEMPLATE_RESTORE}
+                    {DASHBOARD_TEMPLATE_RESTORE()}
                   </Button>
                 </DocsWalkthroughMark>
               </div>
@@ -149,19 +152,19 @@ export function DocsSceneTemplate({ scene, mark, step }: DocsSceneTemplateProps)
       }
     >
       <PageTabs
-        items={DASHBOARD_DESIGN_TAB_ITEMS}
+        items={designTabItems}
         value={DASHBOARD_DESIGN_TABS.PREVIEW}
         onValueChange={() => undefined}
-        aria-label={DASHBOARD_DESIGN_TABS_LABEL}
+        aria-label={DASHBOARD_DESIGN_TABS_LABEL()}
         className={DASHBOARD_EDITOR_TABS_CLASS}
         barClassName={DASHBOARD_EDITOR_BAR_CLASS}
         listClassName={DASHBOARD_EDITOR_TABS_LIST_CLASS}
       >
         <TabsContent value={DASHBOARD_DESIGN_TABS.PREVIEW} className={DASHBOARD_DESIGN_PREVIEW_CLASS}>
           <DashboardPreviewPane
-            title={DASHBOARD_TEMPLATE_PREVIEW_LABEL}
+            title={DASHBOARD_TEMPLATE_PREVIEW_LABEL()}
             subject={HOMEPAGE_TEMPLATE_SUBJECT}
-            from={DASHBOARD_STUDIO_FROM_PLACEHOLDER}
+            from={DASHBOARD_STUDIO_FROM_PLACEHOLDER()}
             html={messageFilled(DOCS_SCENE_TEMPLATE_HTML, SITE_TEMPLATES_DEFAULTS, true)}
             text=""
           />

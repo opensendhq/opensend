@@ -71,11 +71,11 @@ export function DashboardDesignImageLibrary({
       <div className="flex flex-wrap gap-1.5">
         <Button type="button" size="tiny" variant="outline" isLoading={uploading} onClick={onUpload}>
           <UploadSimple />
-          {DASHBOARD_IMAGE_UPLOAD}
+          {DASHBOARD_IMAGE_UPLOAD()}
         </Button>
         <Button type="button" size="tiny" variant="outline" onClick={() => setManaging(true)}>
           <ImagesSquare />
-          {DASHBOARD_IMAGE_MANAGE}
+          {DASHBOARD_IMAGE_MANAGE()}
         </Button>
       </div>
       {library.isError ? (
@@ -83,28 +83,28 @@ export function DashboardDesignImageLibrary({
           framed
           size={EMPTY_SLOT_SIZES.COMPACT}
           tone={TONE_VALUES.ERROR}
-          title={DASHBOARD_NOT_LOADED_TITLE}
-          description={DASHBOARD_NOT_LOADED_DESCRIPTION}
+          title={DASHBOARD_NOT_LOADED_TITLE()}
+          description={DASHBOARD_NOT_LOADED_DESCRIPTION()}
           action={retryAction(() => void library.refetch())}
         />
       ) : library.isPending ? (
-        <div role="status" aria-label={DASHBOARD_IMAGE_LIBRARY_LOADING}>
+        <div role="status" aria-label={DASHBOARD_IMAGE_LIBRARY_LOADING()}>
           <Skeleton className="h-10 w-full" />
         </div>
       ) : thumbs.length === 0 ? (
         <div className="flex flex-col gap-1.5">
-          <p className={DASHBOARD_DESIGN_INSPECTOR_LABEL_CLASS}>{DASHBOARD_IMAGE_LIBRARY_TITLE}</p>
+          <p className={DASHBOARD_DESIGN_INSPECTOR_LABEL_CLASS}>{DASHBOARD_IMAGE_LIBRARY_TITLE()}</p>
           <EmptySlot
             framed
             size={EMPTY_SLOT_SIZES.COMPACT}
             icon={ImagesSquare}
-            title={DASHBOARD_IMAGE_LIBRARY_EMPTY}
-            description={DASHBOARD_IMAGE_LIBRARY_EMPTY_HINT}
+            title={DASHBOARD_IMAGE_LIBRARY_EMPTY()}
+            description={DASHBOARD_IMAGE_LIBRARY_EMPTY_HINT()}
           />
         </div>
       ) : (
         <DashboardDesignImageThumbs
-          label={DASHBOARD_IMAGE_LIBRARY_TITLE}
+          label={DASHBOARD_IMAGE_LIBRARY_TITLE()}
           items={thumbs}
           current={current}
           onPick={onPick}

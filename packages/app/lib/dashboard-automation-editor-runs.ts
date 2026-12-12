@@ -30,7 +30,7 @@ export const editorMomentsIn = (text: string): string =>
   text.replace(DASHBOARD_EDITOR_ISO_TIMES, (moment) => dashboardMoment(moment))
 
 export const editorRunStepText = (step: DashboardApiRunStep): string => {
-  const label = DASHBOARD_EDITOR_OUTCOME_LABELS[step.outcome]
+  const label = DASHBOARD_EDITOR_OUTCOME_LABELS[step.outcome]?.()
   const [until] = step.detail.match(DASHBOARD_EDITOR_ISO_TIMES) ?? []
   return step.outcome === DASHBOARD_STEP_OUTCOMES.WAITING && until
     ? editorWaitingUntil(label, dashboardMoment(until))
@@ -39,7 +39,7 @@ export const editorRunStepText = (step: DashboardApiRunStep): string => {
 
 const runWhere = (run: DashboardApiRunSummary, steps: Record<string, string>): string => {
   if (run.stepId) return editorRunAt(steps[run.stepId] ?? run.stepId)
-  return run.reason ? DASHBOARD_RUN_REASON_LABELS[run.reason] : DASHBOARD_EDITOR_RUN_END
+  return run.reason ? DASHBOARD_RUN_REASON_LABELS[run.reason]?.() : DASHBOARD_EDITOR_RUN_END()
 }
 
 export const editorRunRowOf = (
@@ -59,24 +59,24 @@ export const editorRunRowOf = (
 export const editorRunFacts = (run: DashboardApiRun): PropertyListItem[] => [
   {
     id: 'started',
-    label: DASHBOARD_EDITOR_RUN_STARTED_LABEL,
+    label: DASHBOARD_EDITOR_RUN_STARTED_LABEL(),
     value: dashboardMoment(run.startedAt),
   },
   {
     id: 'ended',
-    label: DASHBOARD_EDITOR_RUN_ENDED_LABEL,
-    value: run.finishedAt ? dashboardMoment(run.finishedAt) : DASHBOARD_EDITOR_RUN_NOT_YET,
+    label: DASHBOARD_EDITOR_RUN_ENDED_LABEL(),
+    value: run.finishedAt ? dashboardMoment(run.finishedAt) : DASHBOARD_EDITOR_RUN_NOT_YET(),
   },
   ...(run.wakeAt
     ? [
         {
           id: 'wakes',
-          label: DASHBOARD_EDITOR_RUN_WAKES_LABEL,
+          label: DASHBOARD_EDITOR_RUN_WAKES_LABEL(),
           value: dashboardMoment(run.wakeAt),
         },
       ]
     : []),
-  { id: 'source', label: DASHBOARD_EDITOR_RUN_SOURCE_LABEL, value: run.source, mono: true },
-  { id: 'version', label: DASHBOARD_EDITOR_RUN_VERSION_LABEL, value: String(run.version) },
-  { id: 'id', label: DASHBOARD_EDITOR_RUN_ID_LABEL, value: run.id, copy: run.id, field: true },
+  { id: 'source', label: DASHBOARD_EDITOR_RUN_SOURCE_LABEL(), value: run.source, mono: true },
+  { id: 'version', label: DASHBOARD_EDITOR_RUN_VERSION_LABEL(), value: String(run.version) },
+  { id: 'id', label: DASHBOARD_EDITOR_RUN_ID_LABEL(), value: run.id, copy: run.id, field: true },
 ]

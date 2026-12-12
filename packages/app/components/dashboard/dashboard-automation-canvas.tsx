@@ -62,6 +62,7 @@ export function DashboardAutomationCanvas({
   onSelect,
   onInsert,
 }: DashboardAutomationCanvasProps) {
+  const editorControlLabels = useMemo(() => DASHBOARD_EDITOR_CONTROL_LABELS(), [])
   const [minimap, setMinimap] = useState(false)
   const graph = useMemo(() => editorGraphOf(draft.steps), [draft.steps])
 
@@ -92,7 +93,7 @@ export function DashboardAutomationCanvas({
         step?.kind === DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL ? (count?.sent ?? 0) : 0
       const data: DashboardAutomationCardData = {
         icon: step ? DASHBOARD_EDITOR_STEP_LOOKS[step.kind].icon : Lightning,
-        title: step ? editorStepTitle(step) : DASHBOARD_EDITOR_TRIGGER_TITLE,
+        title: step ? editorStepTitle(step) : DASHBOARD_EDITOR_TRIGGER_TITLE(),
         summary: step
           ? automationStepText(step, names)
           : (triggerText ?? automationTriggerText(draft.trigger)),
@@ -107,8 +108,8 @@ export function DashboardAutomationCanvas({
         countIcon: waiting > 0 ? Users : PaperPlaneTilt,
         countLabel:
           waiting > 0
-            ? editorCountLabel(waiting, DASHBOARD_EDITOR_WAITING_LABEL)
-            : editorCountLabel(sent, DASHBOARD_EDITOR_SENT_LABEL),
+            ? editorCountLabel(waiting, DASHBOARD_EDITOR_WAITING_LABEL())
+            : editorCountLabel(sent, DASHBOARD_EDITOR_SENT_LABEL()),
         onSelect: () => onSelect(node.id),
       }
       return { ...frame, type: DASHBOARD_EDITOR_NODE_KINDS.CARD, data }
@@ -134,7 +135,7 @@ export function DashboardAutomationCanvas({
 
   const edgeScope = useMemo<FlowAddEdgeScopeValue>(
     () => ({
-      addLabel: DASHBOARD_EDITOR_ADD_LABEL,
+      addLabel: DASHBOARD_EDITOR_ADD_LABEL(),
       readOnly: Boolean(readOnly),
       dragging: dragKind !== null,
       accepts: (edgeId) => {
@@ -151,7 +152,7 @@ export function DashboardAutomationCanvas({
               <MenuActionItem
                 key={kind}
                 icon={DASHBOARD_EDITOR_STEP_LOOKS[kind].icon}
-                label={DASHBOARD_STEP_KIND_LABELS[kind]}
+                label={DASHBOARD_STEP_KIND_LABELS[kind]?.()}
                 reason={editorBlocked(draft.steps, kind, anchor)}
                 onSelect={() => onInsert(kind, anchor)}
               />
@@ -183,11 +184,7 @@ export function DashboardAutomationCanvas({
         label={name}
         onPaneClick={() => onSelect(null)}
       >
-        <FlowControls
-          minimap={minimap}
-          onMinimapChange={setMinimap}
-          labels={DASHBOARD_EDITOR_CONTROL_LABELS}
-        />
+        <FlowControls minimap={minimap} onMinimapChange={setMinimap} labels={editorControlLabels} />
       </FlowCanvas>
     </FlowAddEdgeScope.Provider>
   )

@@ -33,12 +33,12 @@ export function DashboardStarterBrowser({ gallery }: DashboardStarterBrowserProp
             event.preventDefault()
             gallery.enterList()
           }}
-          aria-label={DASHBOARD_STARTER_SEARCH_LABEL}
-          placeholder={DASHBOARD_STARTER_SEARCH_PLACEHOLDER}
+          aria-label={DASHBOARD_STARTER_SEARCH_LABEL()}
+          placeholder={DASHBOARD_STARTER_SEARCH_PLACEHOLDER()}
           className={DASHBOARD_STARTER_SEARCH_CLASS}
         />
         <DashboardFilterSelect
-          label={DASHBOARD_STARTER_CATEGORY_LABEL}
+          label={DASHBOARD_STARTER_CATEGORY_LABEL()}
           value={gallery.category}
           onValueChange={gallery.filter}
           options={categories}

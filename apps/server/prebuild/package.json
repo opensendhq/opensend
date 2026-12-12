@@ -16,6 +16,10 @@
     "migrations",
     "install.sh",
     "cloud-init.sh",
+    "install-docker.sh",
+    "cloud-init-docker.sh",
+    "compose.yaml",
+    "coolify.yaml",
     "README.md"
   ],
   "engines": {

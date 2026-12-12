@@ -84,15 +84,15 @@ export function DashboardDesignInspectorBlock({
 
   return (
     <>
-      <DashboardDesignInspectorHeader icon={detail.icon} title={detail.label}>
+      <DashboardDesignInspectorHeader icon={detail.icon} title={detail.label()}>
         <DashboardDesignInspectorBreadcrumb trail={trail} current={block} onSelect={onSelect} />
       </DashboardDesignInspectorHeader>
       <ScrollFade className={DASHBOARD_DESIGN_INSPECTOR_BODY_CLASS}>
         {texts ? (
-          <DashboardDesignInspectorSection title={DASHBOARD_DESIGN_SECTION_CONTENT}>
+          <DashboardDesignInspectorSection title={DASHBOARD_DESIGN_SECTION_CONTENT()}>
             <DashboardDesignInspectorText
               value={block.text ?? ''}
-              label={DASHBOARD_DESIGN_SECTION_CONTENT}
+              label={DASHBOARD_DESIGN_SECTION_CONTENT()}
               rows={DASHBOARD_DESIGN_CONTENT_ROWS}
               max={DASHBOARD_DESIGN_TEXT_MAX}
               variables={variables}
@@ -101,15 +101,15 @@ export function DashboardDesignInspectorBlock({
           </DashboardDesignInspectorSection>
         ) : null}
         {block.kind === DASHBOARD_DESIGN_KINDS.HTML ? (
-          <DashboardDesignInspectorSection title={DASHBOARD_DESIGN_SECTION_CODE}>
+          <DashboardDesignInspectorSection title={DASHBOARD_DESIGN_SECTION_CODE()}>
             <DashboardDesignCodeField
               value={block.text ?? ''}
-              label={DASHBOARD_DESIGN_CODE_LABEL}
+              label={DASHBOARD_DESIGN_CODE_LABEL()}
               language={CODE_LANGUAGES.HTML}
               max={DASHBOARD_DESIGN_HTML_MAX}
-              hint={DASHBOARD_DESIGN_CODE_HINT}
-              dialogTitle={DASHBOARD_DESIGN_CODE_DIALOG_TITLE}
-              dialogDescription={DASHBOARD_DESIGN_CODE_DIALOG_DESCRIPTION}
+              hint={DASHBOARD_DESIGN_CODE_HINT()}
+              dialogTitle={DASHBOARD_DESIGN_CODE_DIALOG_TITLE()}
+              dialogDescription={DASHBOARD_DESIGN_CODE_DIALOG_DESCRIPTION()}
               variables={variables}
               preview={(code) => designCodePreview(css, code)}
               onText={(text) => patch((current) => ({ ...current, text }))}
@@ -117,7 +117,7 @@ export function DashboardDesignInspectorBlock({
           </DashboardDesignInspectorSection>
         ) : null}
         {fields.length > 0 || aligns ? (
-          <DashboardDesignInspectorSection title={DASHBOARD_DESIGN_SECTION_ELEMENT}>
+          <DashboardDesignInspectorSection title={DASHBOARD_DESIGN_SECTION_ELEMENT()}>
             <DashboardDesignInspectorFields
               fields={fields}
               block={block}
@@ -160,7 +160,7 @@ export function DashboardDesignInspectorBlock({
           border
         />
         <DashboardDesignInspectorSection
-          title={DASHBOARD_DESIGN_SECTION_ADVANCED}
+          title={DASHBOARD_DESIGN_SECTION_ADVANCED()}
           defaultOpen={Boolean(block.className)}
         >
           <DashboardDesignClassField
@@ -168,7 +168,7 @@ export function DashboardDesignInspectorBlock({
             onChange={(next) => patch((current) => designWithField(current, 'className', next))}
           />
         </DashboardDesignInspectorSection>
-        <DashboardDesignInspectorSection title={DASHBOARD_DESIGN_SECTION_ACTIONS}>
+        <DashboardDesignInspectorSection title={DASHBOARD_DESIGN_SECTION_ACTIONS()}>
           <DashboardDesignInspectorActions
             kind={block.kind}
             kinds={designConvertKinds(body, path)}

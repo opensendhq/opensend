@@ -23,6 +23,39 @@ export interface DashboardNoticeKinds {
   ACCESS_ENDED: 'access_ended'
   USAGE_NEAR: 'usage_near'
   USAGE_REACHED: 'usage_reached'
+  CONTACTS_NEAR: 'contacts_near'
+  CONTACTS_REACHED: 'contacts_reached'
+  DOMAINS_REACHED: 'domains_reached'
+  SEATS_REACHED: 'seats_reached'
+  INVITATION_WITHDRAWN: 'invitation_withdrawn'
+  RENEWAL_AHEAD: 'renewal_ahead'
+}
+
+export interface DashboardMemberNoticeSwitches {
+  USAGE: 'usage'
+  BILLING: 'billing'
+}
+
+export interface DashboardNoticeObjects {
+  MEMBER_NOTICES: 'member_notices'
+}
+
+export interface DashboardNoticeNear {
+  kind: DashboardNoticeKind
+  next: (limit: string) => string
+}
+
+export interface DashboardNoticeLimit {
+  near: DashboardNoticeNear | null
+  reached: DashboardNoticeKind
+  next: string
+}
+
+export interface DashboardLimitCrossing {
+  workspaceId: string
+  limitId: DashboardLimitId
+  before: number
+  after: number
 }
 
 export interface DashboardBillingEvents {
@@ -49,6 +82,8 @@ export interface DashboardNoticeSlots {
   LIMIT: 'limit'
   NEXT: 'next'
   LINK: 'link'
+  AMOUNT: 'amount'
+  BY: 'by'
 }
 
 export interface DashboardNoticeTabs {

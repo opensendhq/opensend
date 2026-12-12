@@ -164,18 +164,47 @@ export const DOCS_PAGE_RESEND: DocsPage = {
               'The same endpoints with the signing secret they already check, and their email, contact, topic, domain and suppression events',
             ],
             ['API keys', 'Their names, so you know which to enroll'],
+            [
+              'Event definitions',
+              'The same events with the types of their data. The events that were sent stay at Resend, which cannot list them',
+            ],
+            [
+              'Automations',
+              'Drafts with the same steps, to check and publish. One that would work differently here is left out and named',
+            ],
           ],
         ),
         docsList(
-          'Nothing arrives in a state that sends: a broadcast comes as a draft, and no contact starts an automation.',
+          'Nothing arrives in a state that sends: broadcasts and automations come as drafts, and no contact starts an automation.',
           'It reads politely. Resend limits a whole team to ten requests a second, so an import takes a few a second and waits when asked to.',
           'The key is sealed while the import runs and wiped when it ends.',
           'Run it again whenever you like. What is already here is left alone, what is new is added, and a contact who unsubscribed at Resend since is unsubscribed here.',
           'The id something had at Resend keeps working in the calls above: a template, a segment, a domain, a contact, a topic.',
           'What a contact holds and what they chose for a topic take one request for each contact, about four a second, so those two parts of a large account take hours. Leave them out with `resources` to finish sooner, and run the import again later for them.',
         ),
+        docsText(
+          'An automation arrives as a draft, whatever its status at Resend, so nothing runs until you publish it. Its steps keep their connections, and each becomes the same step here:',
+        ),
+        docsTable(
+          'How an automation comes over',
+          ['At Resend', 'Here'],
+          [
+            ['Trigger', 'The trigger, on the same event'],
+            ['Condition', 'A condition with the same rules, and the same two ways out'],
+            ['Delay', 'A delay of the same length'],
+            ['Wait for event', 'A wait for the same event, with its timeout and its filter'],
+            [
+              'Send email',
+              'An email from the template brought over with it, with its variables, sender, subject, reply address and topic',
+            ],
+            ['Add to segment', 'Add to the audience of that segment'],
+            ['Update contact', 'Update contact, with the same names, subscription and properties'],
+            ['Delete contact', 'Delete contact, which ends the run'],
+            ['A variable, `{ "var": "event.plan" }`', 'The slot of the same name, `{{plan}}`'],
+          ],
+        ),
         docsNote(
-          'Automations and events are counted by `imports.inspect` and are not brought over yet.',
+          'One that would work differently here is left out, and the report names the step and why: rules nested three deep, a value no slot holds the same way, or a trigger on an event named like a built-in one here, such as `contact.created`, which a program cannot send. A step whose template, segment or topic did not come over is made all the same, and the report says what to choose before you publish.',
         ),
       ],
     },
@@ -200,7 +229,7 @@ export const DOCS_PAGE_RESEND: DocsPage = {
       title: 'Move a domain',
       blocks: [
         docsText(
-          'A domain is verified by records in its DNS, and those are different here. That is the one step nobody can take for you.',
+          'A domain is verified by records in its DNS, and those are different here. For now you add them at your DNS provider yourself: having a DNS connection publish them for you comes soon.',
         ),
         docsSteps(
           'Open the domain here and publish its records beside the ones you have. Your programs still call Resend, so mail goes on leaving from there meanwhile.',
@@ -221,9 +250,9 @@ export const DOCS_PAGE_RESEND: DocsPage = {
           'A contact whose address exists already is refused when you create it again. Add that contact to a segment instead.',
           'An inline image by `content_id`, more than one `reply_to` and `send: true` on a new broadcast are refused with the name of the field.',
           'The attachments of a received email carry `content_id` and `content_disposition` when its HTML shows one of its files by `cid:`, read from the message itself. Otherwise both are `null`.',
-          '`topic_id` works on an email, in a batch and on a broadcast. An email nobody on its topic gets answers with its id, as at Resend, and is kept as `failed`. <sending>Sending email</sending> says who is left out.',
+          '`topic_id` works on an email, in a batch and on a broadcast. An email nobody on its topic gets is kept as `failed` and answers with its id, as at Resend, in a batch too. With `x-batch-validation: permissive` a batch lists such an email in `errors` with its `index` and why, as it lists a refused one, and leaves it out of `data`. <sending>Sending email</sending> says who is left out.',
           'A webhook is never read again with its secret. Make a new one to get a new secret.',
-          'Opens, clicks and the history of mail sent before the move stay at Resend.',
+          'Opens, clicks and the history of mail sent before the move stay at Resend, and so do the events you sent and the runs of your automations.',
         ),
       ],
     },

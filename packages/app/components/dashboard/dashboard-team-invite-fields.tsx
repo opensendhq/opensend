@@ -35,7 +35,7 @@ export function DashboardTeamInviteFields({
   return (
     <div className="grid gap-3" data-demo="invite-fields">
       <Field
-        label={DASHBOARD_TEAM_INVITE_EMAIL_LABEL}
+        label={DASHBOARD_TEAM_INVITE_EMAIL_LABEL()}
         htmlFor={emailId}
         error={problem}
         errorId={problemId}
@@ -47,7 +47,7 @@ export function DashboardTeamInviteFields({
           type="email"
           autoFocus={autoFocus}
           autoComplete="off"
-          placeholder={DASHBOARD_TEAM_INVITE_EMAIL_PLACEHOLDER}
+          placeholder={DASHBOARD_TEAM_INVITE_EMAIL_PLACEHOLDER()}
           value={email}
           aria-invalid={problem ? true : undefined}
           aria-describedby={problemId}
@@ -55,13 +55,13 @@ export function DashboardTeamInviteFields({
         />
       </Field>
       <Field
-        label={DASHBOARD_TEAM_INVITE_ROLE_LABEL}
+        label={DASHBOARD_TEAM_INVITE_ROLE_LABEL()}
         htmlFor={roleId}
         collapseError
         labelClassName={DASHBOARD_SETTINGS_FIELD_LABEL_CLASS}
       >
         <Select value={role} onValueChange={onRole}>
-          <SelectTrigger id={roleId} aria-label={DASHBOARD_TEAM_INVITE_ROLE_LABEL}>
+          <SelectTrigger id={roleId} aria-label={DASHBOARD_TEAM_INVITE_ROLE_LABEL()}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent className="w-(--radix-select-trigger-width)">
@@ -69,9 +69,9 @@ export function DashboardTeamInviteFields({
               <SelectItem
                 key={option}
                 value={option}
-                description={DASHBOARD_SETTINGS_ROLE_DETAILS[option].summary}
+                description={DASHBOARD_SETTINGS_ROLE_DETAILS[option].summary()}
               >
-                {DASHBOARD_SETTINGS_ROLE_DETAILS[option].label}
+                {DASHBOARD_SETTINGS_ROLE_DETAILS[option].label()}
               </SelectItem>
             ))}
           </SelectContent>

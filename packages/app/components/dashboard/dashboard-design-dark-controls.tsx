@@ -29,23 +29,23 @@ export function DashboardDesignDarkControls({
 
   return (
     <DashboardDesignInspectorSection
-      title={DASHBOARD_DESIGN_SECTION_DARK}
+      title={DASHBOARD_DESIGN_SECTION_DARK()}
       defaultOpen={dark !== undefined && Object.keys(dark).length > 0}
     >
-      <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_DARK_TEXT}>
+      <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_DARK_TEXT()}>
         <DashboardDesignColourInput
           value={designStyleText(dark, 'color')}
-          label={`${DASHBOARD_DESIGN_SECTION_DARK}: ${DASHBOARD_DESIGN_DARK_TEXT}`}
+          label={`${DASHBOARD_DESIGN_SECTION_DARK()}: ${DASHBOARD_DESIGN_DARK_TEXT()}`}
           placeholder={designStyleText(style, 'color')}
           colours={colours}
           takes={(colour) => designStyleTakes('color', colour)}
           onChange={(next) => onDark({ color: next })}
         />
       </DashboardDesignInspectorRow>
-      <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_DARK_BACKGROUND}>
+      <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_DARK_BACKGROUND()}>
         <DashboardDesignColourInput
           value={designStyleText(dark, 'backgroundColor')}
-          label={`${DASHBOARD_DESIGN_SECTION_DARK}: ${DASHBOARD_DESIGN_DARK_BACKGROUND}`}
+          label={`${DASHBOARD_DESIGN_SECTION_DARK()}: ${DASHBOARD_DESIGN_DARK_BACKGROUND()}`}
           placeholder={
             designStyleText(style, 'backgroundColor') ?? designStyleText(style, 'background')
           }
@@ -55,10 +55,10 @@ export function DashboardDesignDarkControls({
         />
       </DashboardDesignInspectorRow>
       {border ? (
-        <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_DARK_BORDER}>
+        <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_DARK_BORDER()}>
           <DashboardDesignColourInput
             value={designStyleText(dark, 'borderColor')}
-            label={`${DASHBOARD_DESIGN_SECTION_DARK}: ${DASHBOARD_DESIGN_DARK_BORDER}`}
+            label={`${DASHBOARD_DESIGN_SECTION_DARK()}: ${DASHBOARD_DESIGN_DARK_BORDER()}`}
             placeholder={edge}
             colours={colours}
             takes={(colour) => designStyleTakes('borderColor', colour)}
@@ -66,7 +66,7 @@ export function DashboardDesignDarkControls({
           />
         </DashboardDesignInspectorRow>
       ) : null}
-      <span className={DASHBOARD_DESIGN_INSPECTOR_NOTE_CLASS}>{DASHBOARD_DESIGN_DARK_HINT}</span>
+      <span className={DASHBOARD_DESIGN_INSPECTOR_NOTE_CLASS}>{DASHBOARD_DESIGN_DARK_HINT()}</span>
     </DashboardDesignInspectorSection>
   )
 }

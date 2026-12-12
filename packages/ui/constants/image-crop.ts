@@ -8,7 +8,6 @@ import {
   IMAGE_UPLOAD_PRESETS,
   LOSSLESS_FIRST_KINDS,
   MAIL_IMAGE_MIME_TYPES,
-  PHOTO_MIME_TYPES,
 } from '@repo/api/constants/images'
 import { INLINE_IMAGE_STORED_MAX_WIDTH } from '@repo/api/constants/inline-images'
 import type { ImageCropFrame } from '@repo/api/types/interfaces/images'
@@ -213,7 +212,7 @@ export const IMAGE_CROP_SPECS: Record<ImageCropKind, ImageCropSpec> = {
   [EDITOR_IMAGE_KINDS.DESIGN_IMAGE]: {
     frame: null,
     box: IMAGE_COMPOSER_CROP_BOX,
-    accepts: PHOTO_MIME_TYPES,
+    accepts: MAIL_IMAGE_MIME_TYPES,
     lossless: false,
     title: () => m['app.imageCrop.imageTitle'](),
   },

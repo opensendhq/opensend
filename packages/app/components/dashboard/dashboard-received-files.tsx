@@ -32,11 +32,11 @@ export function DashboardReceivedFiles({ emailId, files, loading }: DashboardRec
         void queryClient.invalidateQueries(api.inbound.pathFilter())
         void queryClient.invalidateQueries(api.workspace.pathFilter())
         setDoomed(null)
-        toast.success(DASHBOARD_RECEIVED_FILE_REMOVED, {
-          description: DASHBOARD_RECEIVED_FILE_REMOVED_DESCRIPTION,
+        toast.success(DASHBOARD_RECEIVED_FILE_REMOVED(), {
+          description: DASHBOARD_RECEIVED_FILE_REMOVED_DESCRIPTION(),
         })
       },
-      onError: dashboardFailed(DASHBOARD_RECEIVED_FILE_NOT_REMOVED),
+      onError: dashboardFailed(DASHBOARD_RECEIVED_FILE_NOT_REMOVED()),
     }),
   )
 
@@ -48,14 +48,14 @@ export function DashboardReceivedFiles({ emailId, files, loading }: DashboardRec
       )
       .then((link) => {
         if (!link.downloadUrl) {
-          toast.error(DASHBOARD_RECEIVED_FILE_FAILED, {
-            description: DASHBOARD_RECEIVED_FILE_NO_LINK,
+          toast.error(DASHBOARD_RECEIVED_FILE_FAILED(), {
+            description: DASHBOARD_RECEIVED_FILE_NO_LINK(),
           })
           return
         }
         window.location.assign(link.downloadUrl)
       })
-      .catch(dashboardFailed(DASHBOARD_RECEIVED_FILE_FAILED))
+      .catch(dashboardFailed(DASHBOARD_RECEIVED_FILE_FAILED()))
       .finally(() => setAsking(null))
   }
 
@@ -75,8 +75,8 @@ export function DashboardReceivedFiles({ emailId, files, loading }: DashboardRec
           if (!open) setDoomed(null)
         }}
         title={dashboardReceivedFileRemoveTitle(doomed?.name ?? '')}
-        description={DASHBOARD_RECEIVED_FILE_REMOVE_DESCRIPTION}
-        actionLabel={DASHBOARD_RECEIVED_FILE_REMOVE}
+        description={DASHBOARD_RECEIVED_FILE_REMOVE_DESCRIPTION()}
+        actionLabel={DASHBOARD_RECEIVED_FILE_REMOVE()}
         busy={remove.isPending}
         onConfirm={() => {
           if (doomed) remove.mutate({ id: emailId, removeAttachments: [doomed.id] })

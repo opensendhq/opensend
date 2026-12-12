@@ -4,7 +4,9 @@ import type { DesignSystemDashboardScreen, DashboardDomainItem, DashboardKey, Da
 import type { DashboardAppPath, DashboardScreen, DashboardSettingsTab } from '@/types/types/dashboard'
 import { BookOpenText, ChartLine, EnvelopeSimple, Globe, Key, Layout, Lightning, ListMagnifyingGlass, Megaphone, Plus, Pulse, SignOut, Swatches, TreeStructure, UserCircle, UsersThree, WebhooksLogo } from '@phosphor-icons/react'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
-import { STATUS_PAGE_URL } from '@repo/ui/constants/urls'
+import { m } from '@repo/messages/paraglide/messages'
+import { STATUS_PAGE_HREF } from '@repo/ui/constants/urls'
+import { SITE_SURFACE_ORIGIN } from '@/constants/web-surfaces'
 import { DASHBOARD_MODES } from '@repo/api/constants/dashboard-sets'
 import { fillPath } from '@repo/api/constants/paths'
 import { Badge } from '@repo/ui/components/badge'
@@ -93,44 +95,44 @@ export const DASHBOARD_SETTINGS_TAB_PARAM: string = 'tab'
 export const dashboardSettingsPath = (tab: DashboardSettingsTab): string =>
   `${dashboardPath(DASHBOARD_SCREENS.SETTINGS)}?${DASHBOARD_SETTINGS_TAB_PARAM}=${tab}`
 
-export const DASHBOARD_NAV: ShellNavGroupData[] = [
+export const DASHBOARD_NAV = (): ShellNavGroupData[] => [
   {
     id: 'messaging',
-    label: 'Messaging',
+    label: m['dashboard.main.nav.messaging.label'](),
     items: [
       {
         id: DASHBOARD_SCREENS.EMAILS,
-        label: 'Emails',
+        label: m['dashboard.main.nav.messaging.items.emails.label'](),
         icon: EnvelopeSimple,
         href: dashboardPath(DASHBOARD_SCREENS.EMAILS),
       },
       {
         id: DASHBOARD_SCREENS.BROADCASTS,
-        label: 'Broadcasts',
+        label: m['dashboard.main.nav.messaging.items.broadcasts.label'](),
         icon: Megaphone,
         href: dashboardPath(DASHBOARD_SCREENS.BROADCASTS),
       },
       {
         id: DASHBOARD_SCREENS.AUDIENCES,
-        label: 'Audiences',
+        label: m['dashboard.main.nav.messaging.items.audiences.label'](),
         icon: UsersThree,
         href: dashboardPath(DASHBOARD_SCREENS.AUDIENCES),
       },
       {
         id: DASHBOARD_SCREENS.TEMPLATES,
-        label: 'Templates',
+        label: m['dashboard.main.nav.messaging.items.templates.label'](),
         icon: Layout,
         href: dashboardPath(DASHBOARD_SCREENS.TEMPLATES),
       },
       {
         id: DASHBOARD_SCREENS.AUTOMATIONS,
-        label: 'Automations',
+        label: m['dashboard.main.nav.messaging.items.automations.label'](),
         icon: TreeStructure,
         href: dashboardPath(DASHBOARD_SCREENS.AUTOMATIONS),
       },
       {
         id: DASHBOARD_SCREENS.METRICS,
-        label: 'Metrics',
+        label: m['dashboard.main.nav.messaging.items.metrics.label'](),
         icon: ChartLine,
         href: dashboardPath(DASHBOARD_SCREENS.METRICS),
       },
@@ -138,29 +140,29 @@ export const DASHBOARD_NAV: ShellNavGroupData[] = [
   },
   {
     id: 'developers',
-    label: 'Developers',
+    label: m['dashboard.main.nav.developers.label'](),
     items: [
       {
         id: DASHBOARD_SCREENS.DOMAINS,
-        label: 'Domains',
+        label: m['dashboard.main.nav.developers.items.domains.label'](),
         icon: Globe,
         href: dashboardPath(DASHBOARD_SCREENS.DOMAINS),
       },
       {
         id: DASHBOARD_SCREENS.API_KEYS,
-        label: 'API keys',
+        label: m['dashboard.main.nav.developers.items.apiKeys.label'](),
         icon: Key,
         href: dashboardPath(DASHBOARD_SCREENS.API_KEYS),
       },
       {
         id: DASHBOARD_SCREENS.WEBHOOKS,
-        label: 'Webhooks',
+        label: m['dashboard.main.nav.developers.items.webhooks.label'](),
         icon: WebhooksLogo,
         href: dashboardPath(DASHBOARD_SCREENS.WEBHOOKS),
       },
       {
         id: DASHBOARD_SCREENS.LOGS,
-        label: 'Logs',
+        label: m['dashboard.main.nav.developers.items.logs.label'](),
         icon: ListMagnifyingGlass,
         href: dashboardPath(DASHBOARD_SCREENS.LOGS),
       },
@@ -168,7 +170,7 @@ export const DASHBOARD_NAV: ShellNavGroupData[] = [
   },
 ]
 
-export const DASHBOARD_COMMANDS: CommandMenuSection[] = DASHBOARD_NAV.map(
+export const DASHBOARD_COMMANDS = (): CommandMenuSection[] => DASHBOARD_NAV().map(
   (group) => ({
     key: group.id,
     heading: group.label,
@@ -181,29 +183,41 @@ export const DASHBOARD_COMMANDS: CommandMenuSection[] = DASHBOARD_NAV.map(
   }),
 )
 
-export const DASHBOARD_WORKSPACES: ShellWorkspace[] = [
-  { id: 'acme-mail', name: 'Acme Mail', caption: 'Team workspace' },
-  { id: 'side-project', name: 'Side project', caption: 'Personal' },
-  { id: 'staging', name: 'Staging', caption: 'Team workspace' },
+export const DASHBOARD_WORKSPACES = (): ShellWorkspace[] => [
+  {
+    id: 'acme-mail',
+    name: m['dashboard.main.workspaces.acmeMail.name'](),
+    caption: m['dashboard.main.workspaces.acmeMail.caption'](),
+  },
+  {
+    id: 'side-project',
+    name: m['dashboard.main.workspaces.sideProject.name'](),
+    caption: m['dashboard.main.workspaces.sideProject.caption'](),
+  },
+  {
+    id: 'staging',
+    name: m['dashboard.main.workspaces.staging.name'](),
+    caption: m['dashboard.main.workspaces.staging.caption'](),
+  },
 ]
 
 export const DASHBOARD_WORKSPACE_ID: string = 'acme-mail'
 
-export const DASHBOARD_USER: ShellUser = {
+export const DASHBOARD_USER = (): ShellUser => ({
   id: 'ada',
-  name: 'Ada Lovelace',
-  email: 'ada@example.com',
-}
+  name: m['dashboard.main.user.name'](),
+  email: m['dashboard.main.user.email'](),
+})
 
-export const DASHBOARD_WORKSPACE_ACTIONS: ShellMenuAction[] = [
-  { id: 'create', label: 'Create a workspace', icon: Plus },
+export const DASHBOARD_WORKSPACE_ACTIONS = (): ShellMenuAction[] => [
+  { id: 'create', label: m['dashboard.main.workspaceActions.create.label'](), icon: Plus },
 ]
 
 export const DASHBOARD_SIGN_OUT_ACTION: string = 'sign-out'
 
-export const DASHBOARD_BRAND_HOME: string = 'Dashboard home'
+export const DASHBOARD_BRAND_HOME = (): string => m['dashboard.main.brandHome']()
 
-export const DASHBOARD_BRAND_SITE: string = 'Go to the site'
+export const DASHBOARD_BRAND_SITE = (): string => m['dashboard.main.brandSite']()
 
 export const DASHBOARD_STATUS_ACTION: string = 'status'
 
@@ -212,51 +226,88 @@ export const DASHBOARD_PANELS: DashboardPanels = {
   DOCS: 'docs',
 }
 
-export const DASHBOARD_USER_ACTIONS: ShellMenuAction[] = [
+export const DASHBOARD_USER_ACTIONS = (): ShellMenuAction[] => [
   {
     id: DASHBOARD_SCREENS.PROFILE,
-    label: 'Profile',
+    label: m['dashboard.main.userActions.profile.label'](),
     icon: UserCircle,
     href: APP_PATHS.DASHBOARD_PROFILE,
   },
-  { id: 'docs', label: 'Docs', icon: BookOpenText, href: APP_PATHS.DOCS, external: true },
+  {
+    id: 'docs',
+    label: m['dashboard.main.userActions.docs.label'](),
+    icon: BookOpenText,
+    href: `${SITE_SURFACE_ORIGIN}${APP_PATHS.DOCS}`,
+    external: true,
+  },
   {
     id: DASHBOARD_STATUS_ACTION,
-    label: 'Status',
+    label: m['dashboard.main.userActions.statusAction.label'](),
     icon: Pulse,
-    href: STATUS_PAGE_URL || APP_PATHS.STATUS,
+    href: STATUS_PAGE_HREF,
     external: true,
   },
   {
     id: 'design-system',
-    label: 'Design system',
+    label: m['dashboard.main.userActions.designSystem.label'](),
     icon: Swatches,
-    href: APP_PATHS.DESIGN_SYSTEM,
+    href: `${SITE_SURFACE_ORIGIN}${APP_PATHS.DESIGN_SYSTEM}`,
   },
-  { id: DASHBOARD_SIGN_OUT_ACTION, label: 'Sign out', icon: SignOut, destructive: true },
+  {
+    id: DASHBOARD_SIGN_OUT_ACTION,
+    label: m['dashboard.main.userActions.signOutAction.label'](),
+    icon: SignOut,
+    destructive: true,
+  },
 ]
 
 export const DASHBOARD_USAGE_USED: number = 28400
 
 export const DASHBOARD_USAGE_LIMIT: number = 30000
 
-export const DASHBOARD_STATUSES: DesignSystemOption[] = [
-  { value: 'all', label: 'All statuses', description: '' },
-  { value: 'delivered', label: 'Delivered', description: '' },
-  { value: 'opened', label: 'Opened', description: '' },
-  { value: 'bounced', label: 'Bounced', description: '' },
-  { value: 'queued', label: 'Queued', description: '' },
+export const DASHBOARD_STATUSES = (): DesignSystemOption[] => [
+  { value: 'all', label: m['dashboard.main.statuses.all.label'](), description: '' },
+  { value: 'delivered', label: m['dashboard.main.statuses.delivered.label'](), description: '' },
+  { value: 'opened', label: m['dashboard.main.statuses.opened.label'](), description: '' },
+  { value: 'bounced', label: m['dashboard.main.statuses.bounced.label'](), description: '' },
+  { value: 'queued', label: m['dashboard.main.statuses.queued.label'](), description: '' },
 ]
 
 export const DASHBOARD_DEFAULT_STATUS: string = 'all'
 
-export const DASHBOARD_EMAIL_PROPERTIES: PropertyListItem[] = [
-  { id: 'from', label: 'From', value: 'Acme <hello@mail.example.com>' },
-  { id: 'to', label: 'To', value: 'grace@example.com' },
-  { id: 'subject', label: 'Subject', value: 'Confirm your new address' },
-  { id: 'id', label: 'Email ID', value: 'em_02c41d09b7e4', copy: 'em_02c41d09b7e4', field: true },
-  { id: 'sent', label: 'Sent', value: '25 Nov 2026, 14:02' },
-  { id: 'domain', label: 'Domain', value: 'mail.example.com' },
+export const DASHBOARD_EMAIL_PROPERTIES = (): PropertyListItem[] => [
+  {
+    id: 'from',
+    label: m['dashboard.main.emailProperties.from.label'](),
+    value: m['dashboard.main.emailProperties.from.value'](),
+  },
+  {
+    id: 'to',
+    label: m['dashboard.main.emailProperties.to.label'](),
+    value: m['dashboard.main.emailProperties.to.value'](),
+  },
+  {
+    id: 'subject',
+    label: m['dashboard.main.emailProperties.subject.label'](),
+    value: m['dashboard.main.emailProperties.subject.value'](),
+  },
+  {
+    id: 'id',
+    label: m['dashboard.main.emailProperties.id.label'](),
+    value: 'em_02c41d09b7e4',
+    copy: 'em_02c41d09b7e4',
+    field: true,
+  },
+  {
+    id: 'sent',
+    label: m['dashboard.main.emailProperties.sent.label'](),
+    value: '25 Nov 2026, 14:02',
+  },
+  {
+    id: 'domain',
+    label: m['dashboard.main.emailProperties.domain.label'](),
+    value: 'mail.example.com',
+  },
 ]
 
 export const DASHBOARD_EMAIL_HTML: string = `<!doctype html>
@@ -291,92 +342,124 @@ export const DASHBOARD_EMAIL_HTML: string = `<!doctype html>
   </body>
 </html>`
 
-export const DASHBOARD_DOMAINS: DashboardDomainItem[] = [
-  { id: 'dom_01', name: 'mail.example.com', status: 'success', statusLabel: 'Verified', region: 'North Virginia', created: '12 Nov 2026' },
-  { id: 'dom_02', name: 'news.example.com', status: 'warning', statusLabel: 'Pending', region: 'Ireland', created: '20 Nov 2026' },
-  { id: 'dom_03', name: 'example.org', status: 'danger', statusLabel: 'Failed', region: 'Tokyo', created: '2 Oct 2026' },
+export const DASHBOARD_DOMAINS = (): DashboardDomainItem[] => [
+  { id: 'dom_01', name: 'mail.example.com', status: 'success', statusLabel: m['dashboard.main.domains.dom01.statusLabel'](), region: m['dashboard.main.domains.dom01.region'](), created: '12 Nov 2026' },
+  { id: 'dom_02', name: 'news.example.com', status: 'warning', statusLabel: m['dashboard.main.domains.dom02.statusLabel'](), region: m['dashboard.main.domains.dom02.region'](), created: '20 Nov 2026' },
+  { id: 'dom_03', name: 'example.org', status: 'danger', statusLabel: m['dashboard.main.domains.dom03.statusLabel'](), region: m['dashboard.main.domains.dom03.region'](), created: '2 Oct 2026' },
 ]
 
-export const DASHBOARD_DOMAIN_COLUMNS: DataColumn<DashboardDomainItem>[] = [
-  { id: 'name', header: 'Domain', kind: DATA_CELL_KINDS.PRIMARY, cell: (row) => row.name },
+export const DASHBOARD_DOMAIN_COLUMNS = (): DataColumn<DashboardDomainItem>[] => [
+  {
+    id: 'name',
+    header: m['dashboard.main.domainColumns.name.header'](),
+    kind: DATA_CELL_KINDS.PRIMARY,
+    cell: (row) => row.name,
+  },
   {
     id: 'status',
-    header: 'Status',
+    header: m['dashboard.main.domainColumns.status.header'](),
     kind: DATA_CELL_KINDS.BADGE,
     cell: (row) => <Badge variant={row.status}>{row.statusLabel}</Badge>,
   },
   {
     id: 'region',
-    header: 'Region',
+    header: m['dashboard.main.domainColumns.region.header'](),
     kind: DATA_CELL_KINDS.TEXT,
     hideBelow: DATA_HIDE_BELOWS.MD,
     cell: (row) => row.region,
   },
-  { id: 'created', header: 'Created', kind: DATA_CELL_KINDS.DATE, cell: (row) => row.created },
+  {
+    id: 'created',
+    header: m['dashboard.main.domainColumns.created.header'](),
+    kind: DATA_CELL_KINDS.DATE,
+    cell: (row) => row.created,
+  },
 ]
 
-export const DASHBOARD_RECORDS: DashboardRecord[] = [
-  { id: 'mx', type: 'MX', host: 'send', value: 'feedback.mail.example.net', priority: '10', ttl: 'Auto', status: 'success', statusLabel: 'Verified' },
-  { id: 'spf', type: 'TXT', host: 'send', value: 'v=spf1 include:mail.example.net ~all', priority: '', ttl: 'Auto', status: 'success', statusLabel: 'Verified' },
-  { id: 'dkim', type: 'TXT', host: 'key1._domainkey', value: 'p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQC8f2c41d09b7e45a1', priority: '', ttl: 'Auto', status: 'success', statusLabel: 'Verified' },
-  { id: 'dmarc', type: 'TXT', host: '_dmarc', value: 'v=DMARC1; p=none;', priority: '', ttl: 'Auto', status: 'warning', statusLabel: 'Pending' },
+export const DASHBOARD_RECORDS = (): DashboardRecord[] => [
+  { id: 'mx', type: 'MX', host: 'send', value: 'feedback.mail.example.net', priority: '10', ttl: m['dashboard.main.records.mx.ttl'](), status: 'success', statusLabel: m['dashboard.main.records.mx.statusLabel']() },
+  { id: 'spf', type: 'TXT', host: 'send', value: 'v=spf1 include:mail.example.net ~all', priority: '', ttl: m['dashboard.main.records.spf.ttl'](), status: 'success', statusLabel: m['dashboard.main.records.spf.statusLabel']() },
+  { id: 'dkim', type: 'TXT', host: 'key1._domainkey', value: 'p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQC8f2c41d09b7e45a1', priority: '', ttl: m['dashboard.main.records.dkim.ttl'](), status: 'success', statusLabel: m['dashboard.main.records.dkim.statusLabel']() },
+  { id: 'dmarc', type: 'TXT', host: '_dmarc', value: 'v=DMARC1; p=none;', priority: '', ttl: m['dashboard.main.records.dmarc.ttl'](), status: 'warning', statusLabel: m['dashboard.main.records.dmarc.statusLabel']() },
 ]
 
-export const DASHBOARD_EMAIL_KINDS: DesignSystemOption[] = [
-  { value: DASHBOARD_SCREENS.EMAILS, label: 'Sent', description: '' },
-  { value: DASHBOARD_SCREENS.RECEIVED, label: 'Received', description: '' },
-  { value: DASHBOARD_SCREENS.SUPPRESSED, label: 'Suppressed', description: '' },
+export const DASHBOARD_EMAIL_KINDS = (): DesignSystemOption[] => [
+  {
+    value: DASHBOARD_SCREENS.EMAILS,
+    label: m['dashboard.main.emailKinds.emails.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_SCREENS.RECEIVED,
+    label: m['dashboard.main.emailKinds.received.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_SCREENS.SUPPRESSED,
+    label: m['dashboard.main.emailKinds.suppressed.label'](),
+    description: '',
+  },
 ]
 
-export const DASHBOARD_EMAIL_KIND_LABEL: string = 'Sent, received or suppressed'
+export const DASHBOARD_EMAIL_KIND_LABEL = (): string => m['dashboard.main.emailKindLabel']()
 
-export const DASHBOARD_AUTOMATIONS_TAB_ITEMS: PageTabItem<DashboardScreen>[] = [
+export const DASHBOARD_AUTOMATIONS_TAB_ITEMS = (): PageTabItem<DashboardScreen>[] => [
   {
     value: DASHBOARD_SCREENS.AUTOMATIONS,
-    label: 'Automations',
+    label: m['dashboard.main.automationsTabItems.automations.label'](),
     href: APP_PATHS.DASHBOARD_AUTOMATIONS,
     icon: TreeStructure,
   },
   {
     value: DASHBOARD_SCREENS.EVENTS,
-    label: 'Events',
+    label: m['dashboard.main.automationsTabItems.events.label'](),
     href: APP_PATHS.DASHBOARD_EVENTS,
     icon: Lightning,
   },
 ]
 
-export const DASHBOARD_RECEIVED_COLUMNS: DataColumn<DashboardReceivedRow>[] = [
-  { id: 'from', header: 'From', kind: DATA_CELL_KINDS.PRIMARY, cell: (row) => row.from },
+export const DASHBOARD_RECEIVED_COLUMNS = (): DataColumn<DashboardReceivedRow>[] => [
+  {
+    id: 'from',
+    header: m['dashboard.main.receivedColumns.from.header'](),
+    kind: DATA_CELL_KINDS.PRIMARY,
+    cell: (row) => row.from,
+  },
   {
     id: 'to',
-    header: 'To',
+    header: m['dashboard.main.receivedColumns.to.header'](),
     kind: DATA_CELL_KINDS.TEXT,
     hideBelow: DATA_HIDE_BELOWS.LG,
     cell: (row) => row.to,
   },
   {
     id: 'subject',
-    header: 'Subject',
+    header: m['dashboard.main.receivedColumns.subject.header'](),
     kind: DATA_CELL_KINDS.TEXT,
     hideBelow: DATA_HIDE_BELOWS.MD,
     cell: (row) => row.subject,
   },
-  { id: 'received', header: 'Received', kind: DATA_CELL_KINDS.DATE, cell: (row) => row.received },
+  {
+    id: 'received',
+    header: m['dashboard.main.receivedColumns.received.header'](),
+    kind: DATA_CELL_KINDS.DATE,
+    cell: (row) => row.received,
+  },
 ]
 
-export const DASHBOARD_RECORD_COLUMNS: DataColumn<DashboardRecord>[] = [
-  { id: 'type', header: 'Type', kind: DATA_CELL_KINDS.PRIMARY, width: 'w-[72px]', cell: (row) => row.type },
-  { id: 'host', header: 'Host', kind: DATA_CELL_KINDS.MONO, cell: (row) => row.host },
+export const DASHBOARD_RECORD_COLUMNS = (): DataColumn<DashboardRecord>[] => [
+  { id: 'type', header: m['dashboard.main.recordColumns.type.header'](), kind: DATA_CELL_KINDS.PRIMARY, width: 'w-[72px]', cell: (row) => row.type },
+  { id: 'host', header: m['dashboard.main.recordColumns.host.header'](), kind: DATA_CELL_KINDS.MONO, cell: (row) => row.host },
   {
     id: 'value',
-    header: 'Value',
+    header: m['dashboard.main.recordColumns.value.header'](),
     kind: DATA_CELL_KINDS.MONO,
     width: 'w-[38%]',
     cell: (row) => <DashboardRecordValue value={row.value} />,
   },
   {
     id: 'priority',
-    header: 'Priority',
+    header: m['dashboard.main.recordColumns.priority.header'](),
     kind: DATA_CELL_KINDS.TEXT,
     hideBelow: DATA_HIDE_BELOWS.LG,
     width: 'w-[80px]',
@@ -384,7 +467,7 @@ export const DASHBOARD_RECORD_COLUMNS: DataColumn<DashboardRecord>[] = [
   },
   {
     id: 'ttl',
-    header: 'TTL',
+    header: m['dashboard.main.recordColumns.ttl.header'](),
     kind: DATA_CELL_KINDS.TEXT,
     hideBelow: DATA_HIDE_BELOWS.LG,
     width: 'w-[80px]',
@@ -392,75 +475,98 @@ export const DASHBOARD_RECORD_COLUMNS: DataColumn<DashboardRecord>[] = [
   },
   {
     id: 'status',
-    header: 'Status',
+    header: m['dashboard.main.recordColumns.status.header'](),
     kind: DATA_CELL_KINDS.BADGE,
     cell: (row) => <Badge variant={row.status}>{row.statusLabel}</Badge>,
   },
 ]
 
-export const DASHBOARD_DOMAIN_EVENTS: TimelineItem[] = [
-  { id: 'added', title: 'Domain added', time: '12 Nov, 09:14', tone: TIMELINE_TONES.NEUTRAL },
-  { id: 'spf', title: 'SPF and MX verified', time: '12 Nov, 09:21', tone: TIMELINE_TONES.SUCCESS },
-  { id: 'dkim', title: 'DKIM verified', time: '12 Nov, 09:26', tone: TIMELINE_TONES.SUCCESS },
-  { id: 'dmarc', title: 'DMARC is still propagating', time: '25 Nov, 14:00', tone: TIMELINE_TONES.WARNING, description: 'Checked again every ten minutes.' },
+export const DASHBOARD_DOMAIN_EVENTS = (): TimelineItem[] => [
+  { id: 'added', title: m['dashboard.main.domainEvents.added.title'](), time: '12 Nov, 09:14', tone: TIMELINE_TONES.NEUTRAL },
+  { id: 'spf', title: m['dashboard.main.domainEvents.spf.title'](), time: '12 Nov, 09:21', tone: TIMELINE_TONES.SUCCESS },
+  { id: 'dkim', title: m['dashboard.main.domainEvents.dkim.title'](), time: '12 Nov, 09:26', tone: TIMELINE_TONES.SUCCESS },
+  { id: 'dmarc', title: m['dashboard.main.domainEvents.dmarc.title'](), time: '25 Nov, 14:00', tone: TIMELINE_TONES.WARNING, description: m['dashboard.main.domainEvents.dmarc.description']() },
 ]
 
-export const DASHBOARD_KEY_COLUMNS: DataColumn<DashboardKey>[] = [
-  { id: 'name', header: 'Name', kind: DATA_CELL_KINDS.PRIMARY, cell: (row) => row.name },
-  { id: 'token', header: 'Token', kind: DATA_CELL_KINDS.MONO, cell: (row) => row.token },
+export const DASHBOARD_KEY_COLUMNS = (): DataColumn<DashboardKey>[] => [
+  {
+    id: 'name',
+    header: m['dashboard.main.keyColumns.name.header'](),
+    kind: DATA_CELL_KINDS.PRIMARY,
+    cell: (row) => row.name,
+  },
+  {
+    id: 'token',
+    header: m['dashboard.main.keyColumns.token.header'](),
+    kind: DATA_CELL_KINDS.MONO,
+    cell: (row) => row.token,
+  },
   {
     id: 'permission',
-    header: 'Permission',
+    header: m['dashboard.main.keyColumns.permission.header'](),
     kind: DATA_CELL_KINDS.BADGE,
     hideBelow: DATA_HIDE_BELOWS.MD,
     cell: (row) => <Badge variant="neutral">{row.permission}</Badge>,
   },
   {
     id: 'domain',
-    header: 'Domain',
+    header: m['dashboard.main.keyColumns.domain.header'](),
     kind: DATA_CELL_KINDS.TEXT,
     hideBelow: DATA_HIDE_BELOWS.LG,
     cell: (row) => row.domain,
   },
   {
     id: 'lastUsed',
-    header: 'Last used',
+    header: m['dashboard.main.keyColumns.lastUsed.header'](),
     kind: DATA_CELL_KINDS.DATE,
     hideBelow: DATA_HIDE_BELOWS.LG,
     cell: (row) => row.lastUsed,
   },
-  { id: 'created', header: 'Created', kind: DATA_CELL_KINDS.DATE, cell: (row) => row.created },
-]
-
-export const DASHBOARD_TEST_MODE_LABEL: string = 'Test mode'
-
-export const DASHBOARD_TEST_EMAIL_LABEL: string = 'Test'
-
-export const DASHBOARD_TEST_EMAIL_DETAIL: PropertyListItem = {
-  id: 'mode',
-  label: 'Mode',
-  value: 'Test. Nothing left the service.',
-}
-
-export const DASHBOARD_PERMISSIONS: DesignSystemOption[] = [
-  { value: 'full', label: 'Full access', description: 'Can create, read, change and delete anything.' },
-  { value: 'sending', label: 'Sending access', description: 'Can send email and nothing else.' },
   {
-    value: DASHBOARD_MODES.TEST,
-    label: DASHBOARD_TEST_MODE_LABEL,
-    description: 'Sends nothing. Every email is simulated and reaches nobody.',
+    id: 'created',
+    header: m['dashboard.main.keyColumns.created.header'](),
+    kind: DATA_CELL_KINDS.DATE,
+    cell: (row) => row.created,
   },
 ]
 
-export const DASHBOARD_EMAIL_MODES: DesignSystemOption[] = [
-  { value: 'all', label: 'Real and test', description: '' },
-  { value: DASHBOARD_MODES.LIVE, label: 'Real emails', description: '' },
-  { value: DASHBOARD_MODES.TEST, label: 'Test emails', description: '' },
+export const DASHBOARD_TEST_MODE_LABEL = (): string => m['dashboard.main.testModeLabel']()
+
+export const DASHBOARD_TEST_EMAIL_LABEL = (): string => m['dashboard.main.testEmailLabel']()
+
+export const DASHBOARD_TEST_EMAIL_DETAIL = (): PropertyListItem => ({
+  id: 'mode',
+  label: m['dashboard.main.testEmailDetail.label'](),
+  value: m['dashboard.main.testEmailDetail.value'](),
+})
+
+export const DASHBOARD_PERMISSIONS = (): DesignSystemOption[] => [
+  { value: 'full', label: m['dashboard.main.permissions.full.label'](), description: m['dashboard.main.permissions.full.description']() },
+  { value: 'sending', label: m['dashboard.main.permissions.sending.label'](), description: m['dashboard.main.permissions.sending.description']() },
+  {
+    value: DASHBOARD_MODES.TEST,
+    label: DASHBOARD_TEST_MODE_LABEL(),
+    description: m['dashboard.main.permissions.test.description'](),
+  },
+]
+
+export const DASHBOARD_EMAIL_MODES = (): DesignSystemOption[] => [
+  { value: 'all', label: m['dashboard.main.emailModes.all.label'](), description: '' },
+  {
+    value: DASHBOARD_MODES.LIVE,
+    label: m['dashboard.main.emailModes.live.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_MODES.TEST,
+    label: m['dashboard.main.emailModes.test.label'](),
+    description: '',
+  },
 ]
 
 export const DASHBOARD_DEFAULT_PERMISSION: string = 'sending'
 
-export const DASHBOARD_ALL_DOMAINS: string = 'All domains'
+export const DASHBOARD_ALL_DOMAINS = (): string => m['dashboard.main.allDomains']()
 
 export const DASHBOARD_ALL_DOMAINS_VALUE: string = 'all'
 
@@ -475,10 +581,10 @@ export const dashboardLogBadge = (status: number): DashboardStatusLook['badge'] 
   return status <= DASHBOARD_CLIENT_ERROR_MAX ? 'warning' : 'danger'
 }
 
-export const DASHBOARD_LOG_COLUMNS: DataColumn<DashboardLog>[] = [
+export const DASHBOARD_LOG_COLUMNS = (): DataColumn<DashboardLog>[] => [
   {
     id: 'endpoint',
-    header: 'Endpoint',
+    header: m['dashboard.main.logColumns.endpoint.header'](),
     kind: DATA_CELL_KINDS.PRIMARY,
     width: 'w-[36%]',
     cell: (row) => (
@@ -488,13 +594,13 @@ export const DASHBOARD_LOG_COLUMNS: DataColumn<DashboardLog>[] = [
         {row.tool ? (
           <span className="text-muted-foreground min-w-0 truncate">{row.tool}</span>
         ) : null}
-        {row.test ? <Badge variant="neutral">{DASHBOARD_TEST_EMAIL_LABEL}</Badge> : null}
+        {row.test ? <Badge variant="neutral">{DASHBOARD_TEST_EMAIL_LABEL()}</Badge> : null}
       </span>
     ),
   },
   {
     id: 'status',
-    header: 'Status',
+    header: m['dashboard.main.logColumns.status.header'](),
     kind: DATA_CELL_KINDS.BADGE,
     cell: (row) => (
       <Badge variant={dashboardLogBadge(row.status)}>{row.status}</Badge>
@@ -502,28 +608,28 @@ export const DASHBOARD_LOG_COLUMNS: DataColumn<DashboardLog>[] = [
   },
   {
     id: 'reason',
-    header: 'Reason',
+    header: m['dashboard.main.logColumns.reason.header'](),
     hideBelow: DATA_HIDE_BELOWS.LG,
     cell: (row) =>
       row.reason ? <span className="font-mono text-xs">{row.reason}</span> : null,
   },
   {
     id: 'duration',
-    header: 'Duration',
+    header: m['dashboard.main.logColumns.duration.header'](),
     kind: DATA_CELL_KINDS.NUMBER,
     hideBelow: DATA_HIDE_BELOWS.MD,
     cell: (row) => row.duration,
   },
-  { id: 'time', header: 'Time', kind: DATA_CELL_KINDS.DATE, cell: (row) => row.time },
+  { id: 'time', header: m['dashboard.main.logColumns.time.header'](), kind: DATA_CELL_KINDS.DATE, cell: (row) => row.time },
 ]
 
 export const DESIGN_SYSTEM_STUDIO_PARAM: string = 'studio'
 
 export const DESIGN_SYSTEM_STUDIO_QUERY: string = '?studio=1'
 
-export const DESIGN_SYSTEM_STUDIO_NAME: string = 'Welcome series'
+export const DESIGN_SYSTEM_STUDIO_NAME = (): string => m['dashboard.main.designSystemStudioName']()
 
-export const DESIGN_SYSTEM_SHELL_DEMO_NAV: ShellNavGroupData[] = DASHBOARD_NAV.map(
+export const DESIGN_SYSTEM_SHELL_DEMO_NAV = (): ShellNavGroupData[] => DASHBOARD_NAV().map(
   (group) => ({
     id: group.id,
     label: group.label,
@@ -537,9 +643,17 @@ export const DESIGN_SYSTEM_SHELL_DEMO_NAV: ShellNavGroupData[] = DASHBOARD_NAV.m
   }),
 )
 
-export const DESIGN_SYSTEM_SHELL_DEMO_CRUMBS: BreadcrumbItem[] = [
-  { id: 'workspace', label: 'Acme Mail', href: APP_PATHS.DESIGN_SYSTEM },
-  { id: 'domains', label: 'Domains', href: APP_PATHS.DESIGN_SYSTEM },
+export const DESIGN_SYSTEM_SHELL_DEMO_CRUMBS = (): BreadcrumbItem[] => [
+  {
+    id: 'workspace',
+    label: m['dashboard.main.designSystemShellDemoCrumbs.workspace.label'](),
+    href: APP_PATHS.DESIGN_SYSTEM,
+  },
+  {
+    id: 'domains',
+    label: m['dashboard.main.designSystemShellDemoCrumbs.domains.label'](),
+    href: APP_PATHS.DESIGN_SYSTEM,
+  },
   { id: 'domain', label: 'mail.example.com' },
 ]
 
@@ -560,77 +674,77 @@ export const DESIGN_SYSTEM_SHELL_DEMO_SIZES: IconTileSize[] = [
 export const DESIGN_SYSTEM_DASHBOARD_SCREENS: DesignSystemDashboardScreen[] = [
   {
     id: DASHBOARD_SCREENS.EMAILS,
-    title: 'Emails',
-    description: 'A list page: one action on N, a search and two filters, a table and paging.',
+    title: () => m['dashboard.main.designSystemDashboardScreens.emails.title'](),
+    description: () => m['dashboard.main.designSystemDashboardScreens.emails.description'](),
     built: 'ShellPage, ActionButton, SearchField, Select, TimeRangeFilter, DataTable, Pagination',
   },
   {
     id: DASHBOARD_SCREENS.EMAIL,
-    title: 'One email',
-    description: 'A detail page: facts about the message, its body in three forms and its events.',
+    title: () => m['dashboard.main.designSystemDashboardScreens.email.title'](),
+    description: () => m['dashboard.main.designSystemDashboardScreens.email.description'](),
     built: 'ShellPage, IconTile, PropertyList, PageTabs, CodeFigure, Timeline',
   },
   {
     id: DASHBOARD_SCREENS.TEMPLATES,
-    title: 'Templates',
-    description: 'A table with a search and a status filter.',
+    title: () => m['dashboard.main.designSystemDashboardScreens.templates.title'](),
+    description: () => m['dashboard.main.designSystemDashboardScreens.templates.description'](),
     built: 'ShellPage, ActionButton, SearchField, Select, DataTable',
   },
   {
     id: DASHBOARD_SCREENS.BROADCASTS,
-    title: 'Broadcasts',
-    description: 'A table with two filters and a create dialog built from a list of fields.',
+    title: () => m['dashboard.main.designSystemDashboardScreens.broadcasts.title'](),
+    description: () => m['dashboard.main.designSystemDashboardScreens.broadcasts.description'](),
     built: 'ShellPage, ActionButton, SearchField, Select, DataTable, Dialog',
   },
   {
     id: DASHBOARD_SCREENS.WEBHOOKS,
-    title: 'An empty page',
-    description: 'The toolbar stays, and the list is the illustrated empty state until one is added.',
+    title: () => m['dashboard.main.designSystemDashboardScreens.webhooks.title'](),
+    description: () => m['dashboard.main.designSystemDashboardScreens.webhooks.description'](),
     built: 'ShellPage, ActionButton, SearchField, Select, EmptySlot',
   },
   {
     id: DASHBOARD_SCREENS.DOMAIN,
-    title: 'One domain',
-    description: 'DNS records with a copy button on each value, tracking switches and a history.',
+    title: () => m['dashboard.main.designSystemDashboardScreens.domain.title'](),
+    description: () => m['dashboard.main.designSystemDashboardScreens.domain.description'](),
     built: 'ShellPage, Notice, DataTable, CopyButton, SettingsSection, Switch, Timeline',
   },
   {
     id: DASHBOARD_SCREENS.API_KEYS,
-    title: 'API keys',
-    description: 'A table and a form in a dialog. Enter creates the key, and the next dialog shows it once.',
+    title: () => m['dashboard.main.designSystemDashboardScreens.apiKeys.title'](),
+    description: () => m['dashboard.main.designSystemDashboardScreens.apiKeys.description'](),
     built: 'ShellPage, ActionButton, DataTable, Dialog, Input, Select, CopyField, Notice',
   },
   {
     id: DASHBOARD_SCREENS.AUTOMATION,
-    title: 'One automation',
-    description: 'A flow that can be edited, its figures, and what it did lately.',
+    title: () => m['dashboard.main.designSystemDashboardScreens.automation.title'](),
+    description: () => m['dashboard.main.designSystemDashboardScreens.automation.description'](),
     built: 'ShellPage, StatTile, FlowCanvas, DataTable, Timeline',
   },
   {
     id: DASHBOARD_SCREENS.METRICS,
-    title: 'Metrics',
+    title: () => m['dashboard.main.designSystemDashboardScreens.metrics.title'](),
     description:
-      'Four figures, then their history by event, by domain and as two rates, and a second view with what the sending platform measured.',
+      () => m['dashboard.main.designSystemDashboardScreens.metrics.description'](),
     built:
       'ShellPage, PageTabs, Select, TimeRangeFilter, StatTile, Panel, EntityStack, DataTable, RankedBars, Notice, EmptySlot',
   },
   {
     id: DASHBOARD_SCREENS.LOGS,
-    title: 'Logs',
-    description: 'Requests as rows: the method, the path, the status and the time it took.',
+    title: () => m['dashboard.main.designSystemDashboardScreens.logs.title'](),
+    description: () => m['dashboard.main.designSystemDashboardScreens.logs.description'](),
     built: 'ShellPage, SearchField, Select, DataTable, MethodTag, Badge',
   },
   {
     id: DASHBOARD_SCREENS.SETTINGS,
-    title: 'Settings',
+    title: () => m['dashboard.main.designSystemDashboardScreens.settings.title'](),
     description:
-      'Nine tabs: usage, billing, team, security, integrations, the unsubscribe page, import, documents, general.',
+      () => m['dashboard.main.designSystemDashboardScreens.settings.description'](),
     built: 'ShellPage, PageTabs, SettingsSection, SettingsRow, UsageMeter, DataTable, Dialog',
   },
   {
     id: DASHBOARD_SCREENS.PROFILE,
-    title: 'Profile',
-    description: 'Who is signed in, and three preferences: theme, animations and keystrokes.',
+    title: () => m['dashboard.main.designSystemDashboardScreens.profile.title'](),
+    description: () => m['dashboard.main.designSystemDashboardScreens.profile.description'](),
     built: 'ShellPage, SettingsSection, SettingsRow, SegmentedToggle, Switch',
   },
 ]

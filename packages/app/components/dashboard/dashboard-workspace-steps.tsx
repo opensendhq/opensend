@@ -34,7 +34,7 @@ export function DashboardWorkspaceSteps({ state, seed, autoFocus }: DashboardWor
 
   if (state.step === DASHBOARD_WORKSPACE_STEPS.PICTURE) {
     return (
-      <Field label={DASHBOARD_PICTURE_LABEL} collapseError>
+      <Field label={DASHBOARD_PICTURE_LABEL()} collapseError>
         <PictureField
           kind={IMAGE_UPLOAD_KINDS.BRAND_MARK}
           id={seed}
@@ -42,26 +42,26 @@ export function DashboardWorkspaceSteps({ state, seed, autoFocus }: DashboardWor
           src={state.picture}
           square
           disabled={state.busy}
-          chooseLabel={DASHBOARD_PICTURE_CHOOSE}
-          changeLabel={DASHBOARD_PICTURE_CHANGE}
-          removeLabel={DASHBOARD_PICTURE_REMOVE}
+          chooseLabel={DASHBOARD_PICTURE_CHOOSE()}
+          changeLabel={DASHBOARD_PICTURE_CHANGE()}
+          removeLabel={DASHBOARD_PICTURE_REMOVE()}
           onPicked={state.setPicture}
           onRemove={() => state.setPicture(null)}
         />
-        <p className="text-muted-foreground mt-3 text-xs">{DASHBOARD_PICTURE_STEP_HINT}</p>
+        <p className="text-muted-foreground mt-3 text-xs">{DASHBOARD_PICTURE_STEP_HINT()}</p>
       </Field>
     )
   }
 
   return (
-    <Field label={DASHBOARD_WORKSPACE_NAME_LABEL} htmlFor={nameId} collapseError>
+    <Field label={DASHBOARD_WORKSPACE_NAME_LABEL()} htmlFor={nameId} collapseError>
       <Input
         id={nameId}
         name="workspace-name"
         autoComplete="organization"
         autoFocus={autoFocus}
         maxLength={DASHBOARD_NAME_MAX}
-        placeholder={DASHBOARD_WORKSPACE_NAME_PLACEHOLDER}
+        placeholder={DASHBOARD_WORKSPACE_NAME_PLACEHOLDER()}
         data-demo="workspace-name"
         value={state.name}
         onChange={(event) => state.setName(event.target.value)}

@@ -62,9 +62,10 @@ export const SITE_AUTOMATIONS_KIND_COUNT: number = valuesOf(DASHBOARD_AUTOMATION
 
 export const SITE_AUTOMATIONS_EVENT_COUNT: number = valuesOf(DASHBOARD_SYSTEM_EVENTS).length
 
-export const SITE_AUTOMATIONS_STARTER_COUNT: number = DASHBOARD_AUTOMATION_STARTERS.filter(
-  (starter) => starter.id !== DASHBOARD_AUTOMATION_STARTER_IDS.BLANK,
-).length
+export const SITE_AUTOMATIONS_STARTER_COUNT = (): number =>
+  DASHBOARD_AUTOMATION_STARTERS().filter(
+    (starter) => starter.id !== DASHBOARD_AUTOMATION_STARTER_IDS.BLANK,
+  ).length
 
 export const SITE_AUTOMATIONS_TEST_MARK: string = DASHBOARD_TEST_SUBJECT.trim()
 
@@ -199,14 +200,14 @@ export const SITE_AUTOMATIONS_TABLE_CLASS: string = 'rounded-none border-0'
 
 export const SITE_AUTOMATIONS_RUN_COLUMN_IDS: string[] = ['person', 'status', 'where']
 
-export const SITE_AUTOMATIONS_RUN_COLUMNS: DataColumn<DashboardEditorRunRow>[] =
-  DASHBOARD_EDITOR_RUN_COLUMNS.filter((column) =>
+export const SITE_AUTOMATIONS_RUN_COLUMNS = (): DataColumn<DashboardEditorRunRow>[] =>
+  DASHBOARD_EDITOR_RUN_COLUMNS().filter((column) =>
     SITE_AUTOMATIONS_RUN_COLUMN_IDS.includes(column.id),
   )
 
 export const SITE_AUTOMATIONS_RUN_SOURCE: string = 'user.signed_up'
 
-export const SITE_AUTOMATIONS_RUN_ROWS: DashboardEditorRunRow[] = [
+export const SITE_AUTOMATIONS_RUN_ROWS = (): DashboardEditorRunRow[] => [
   {
     id: 'run_06',
     email: 'katherine@example.org',
@@ -221,7 +222,7 @@ export const SITE_AUTOMATIONS_RUN_ROWS: DashboardEditorRunRow[] = [
     id: 'run_05',
     email: 'alan@example.com',
     status: DASHBOARD_RUN_STATUSES.WAITING,
-    where: editorRunAt(DASHBOARD_STEP_KIND_LABELS[DASHBOARD_AUTOMATION_STEP_KINDS.DELAY]),
+    where: editorRunAt(DASHBOARD_STEP_KIND_LABELS[DASHBOARD_AUTOMATION_STEP_KINDS.DELAY]?.()),
     source: SITE_AUTOMATIONS_RUN_SOURCE,
     started: '',
     wakes: '',
@@ -231,7 +232,7 @@ export const SITE_AUTOMATIONS_RUN_ROWS: DashboardEditorRunRow[] = [
     id: 'run_04',
     email: 'grace@example.com',
     status: DASHBOARD_RUN_STATUSES.COMPLETED,
-    where: DASHBOARD_EDITOR_RUN_END,
+    where: DASHBOARD_EDITOR_RUN_END(),
     source: SITE_AUTOMATIONS_RUN_SOURCE,
     started: '',
     wakes: '',
@@ -241,7 +242,7 @@ export const SITE_AUTOMATIONS_RUN_ROWS: DashboardEditorRunRow[] = [
     id: 'run_03',
     email: 'linus@example.org',
     status: DASHBOARD_RUN_STATUSES.EXITED,
-    where: DASHBOARD_RUN_REASON_LABELS[DASHBOARD_RUN_REASONS.UNSUBSCRIBED],
+    where: DASHBOARD_RUN_REASON_LABELS[DASHBOARD_RUN_REASONS.UNSUBSCRIBED]?.(),
     source: SITE_AUTOMATIONS_RUN_SOURCE,
     started: '',
     wakes: '',
@@ -251,7 +252,7 @@ export const SITE_AUTOMATIONS_RUN_ROWS: DashboardEditorRunRow[] = [
     id: 'run_02',
     email: 'margaret@example.net',
     status: DASHBOARD_RUN_STATUSES.FAILED,
-    where: DASHBOARD_RUN_REASON_LABELS[DASHBOARD_RUN_REASONS.MISSING_VARIABLE],
+    where: DASHBOARD_RUN_REASON_LABELS[DASHBOARD_RUN_REASONS.MISSING_VARIABLE]?.(),
     source: SITE_AUTOMATIONS_RUN_SOURCE,
     started: '',
     wakes: '',
@@ -261,7 +262,7 @@ export const SITE_AUTOMATIONS_RUN_ROWS: DashboardEditorRunRow[] = [
     id: 'run_01',
     email: 'you@example.com',
     status: DASHBOARD_RUN_STATUSES.COMPLETED,
-    where: DASHBOARD_EDITOR_RUN_END,
+    where: DASHBOARD_EDITOR_RUN_END(),
     source: SITE_AUTOMATIONS_RUN_SOURCE,
     started: '',
     wakes: '',

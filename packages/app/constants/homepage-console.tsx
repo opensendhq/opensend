@@ -35,20 +35,20 @@ export const HOMEPAGE_CONSOLE_SCREENS: Record<HomepageConsoleView, DashboardScre
   [HOMEPAGE_CONSOLE_VIEWS.DOMAINS]: DASHBOARD_SCREENS.DOMAINS,
 }
 
-export const HOMEPAGE_CONSOLE_TABS: SegmentedTabItem<HomepageConsoleView>[] = [
+export const HOMEPAGE_CONSOLE_TABS = (): SegmentedTabItem<HomepageConsoleView>[] => [
   {
     value: HOMEPAGE_CONSOLE_VIEWS.EMAILS,
-    label: DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.EMAILS],
+    label: DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.EMAILS]?.(),
     icon: EnvelopeSimple,
   },
   {
     value: HOMEPAGE_CONSOLE_VIEWS.METRICS,
-    label: DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.METRICS],
+    label: DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.METRICS]?.(),
     icon: ChartLine,
   },
   {
     value: HOMEPAGE_CONSOLE_VIEWS.DOMAINS,
-    label: DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.DOMAINS],
+    label: DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.DOMAINS]?.(),
     icon: Globe,
   },
 ]

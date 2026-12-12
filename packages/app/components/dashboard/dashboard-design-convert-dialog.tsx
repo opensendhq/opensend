@@ -19,9 +19,9 @@ export function DashboardDesignConvertDialog({
     <DashboardRemoveDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={built ? DASHBOARD_DESIGN_TO_HTML : DASHBOARD_DESIGN_TO_BLOCKS}
-      description={built ? copy.toHtmlDescription : copy.toBlocksDescription}
-      actionLabel={built ? DASHBOARD_DESIGN_TO_HTML_ACTION : DASHBOARD_DESIGN_TO_BLOCKS_ACTION}
+      title={built ? DASHBOARD_DESIGN_TO_HTML() : DASHBOARD_DESIGN_TO_BLOCKS()}
+      description={built ? copy.toHtmlDescription() : copy.toBlocksDescription()}
+      actionLabel={built ? DASHBOARD_DESIGN_TO_HTML_ACTION() : DASHBOARD_DESIGN_TO_BLOCKS_ACTION()}
       busy={busy}
       onConfirm={onConfirm}
     />

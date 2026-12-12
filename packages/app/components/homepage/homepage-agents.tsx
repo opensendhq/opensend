@@ -35,7 +35,7 @@ import { cn } from '@repo/ui/lib/utils'
 import { Link } from 'react-router'
 
 export function HomepageAgents() {
-  const server = DESIGN_SYSTEM_API_SETUPS[DESIGN_SYSTEM_API_LANGUAGES.AGENTS]
+  const server = DESIGN_SYSTEM_API_SETUPS()[DESIGN_SYSTEM_API_LANGUAGES.AGENTS]
   const mark = HOMEPAGE_SECTION_MARKS[HOMEPAGE_SECTION_IDS.AGENTS]
 
   return (

@@ -18,8 +18,10 @@ import { MethodTag } from '@repo/ui/components/method-tag'
 import { ScopeChip } from '@repo/ui/components/scope-chip'
 import { StatusDot } from '@repo/ui/components/status-dot'
 import { STATUS_KINDS, STATUS_STATES } from '@repo/ui/constants/status'
+import { useMemo } from 'react'
 
 export function DesignSystemBadges() {
+  const designSystemCommandHints = useMemo(() => DESIGN_SYSTEM_COMMAND_HINTS(), [])
   return (
     <>
       <DesignSystemExample title="Status badges" uses={['badge']} note="<Badge variant> success · info · warning · danger · neutral">
@@ -91,7 +93,7 @@ export function DesignSystemBadges() {
         uses={['key-hints']}
         note="<KeyHints hints> the keys of a dialog or a menu, a word beside each"
       >
-        <KeyHints hints={DESIGN_SYSTEM_COMMAND_HINTS} />
+        <KeyHints hints={designSystemCommandHints} />
       </DesignSystemExample>
     </>
   )

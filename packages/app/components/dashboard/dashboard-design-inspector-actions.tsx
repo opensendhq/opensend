@@ -44,59 +44,59 @@ export function DashboardDesignInspectorActions({
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {DASHBOARD_DESIGN_COLUMN_KINDS.includes(kind) ? (
-        <Hint label={DASHBOARD_DESIGN_ACTION_ADD_COLUMN}>
+        <Hint label={DASHBOARD_DESIGN_ACTION_ADD_COLUMN()}>
           <Button
             type="button"
             variant="outline"
             size="iconCompact"
-            aria-label={DASHBOARD_DESIGN_ACTION_ADD_COLUMN}
+            aria-label={DASHBOARD_DESIGN_ACTION_ADD_COLUMN()}
             onClick={onAddColumn}
           >
             <ColumnsPlusRight />
           </Button>
         </Hint>
       ) : null}
-      <Hint label={DASHBOARD_DESIGN_ACTION_DUPLICATE}>
+      <Hint label={DASHBOARD_DESIGN_ACTION_DUPLICATE()}>
         <Button
           type="button"
           variant="outline"
           size="iconCompact"
-          aria-label={DASHBOARD_DESIGN_ACTION_DUPLICATE}
+          aria-label={DASHBOARD_DESIGN_ACTION_DUPLICATE()}
           onClick={() => onAction(DASHBOARD_DESIGN_ACTIONS.DUPLICATE)}
         >
           <CopySimple />
         </Button>
       </Hint>
-      <Hint label={DASHBOARD_DESIGN_ACTION_MOVE_UP}>
+      <Hint label={DASHBOARD_DESIGN_ACTION_MOVE_UP()}>
         <Button
           type="button"
           variant="outline"
           size="iconCompact"
-          aria-label={DASHBOARD_DESIGN_ACTION_MOVE_UP}
+          aria-label={DASHBOARD_DESIGN_ACTION_MOVE_UP()}
           disabled={index === 0}
           onClick={() => onAction(DASHBOARD_DESIGN_ACTIONS.MOVE_UP)}
         >
           <ArrowUp />
         </Button>
       </Hint>
-      <Hint label={DASHBOARD_DESIGN_ACTION_MOVE_DOWN}>
+      <Hint label={DASHBOARD_DESIGN_ACTION_MOVE_DOWN()}>
         <Button
           type="button"
           variant="outline"
           size="iconCompact"
-          aria-label={DASHBOARD_DESIGN_ACTION_MOVE_DOWN}
+          aria-label={DASHBOARD_DESIGN_ACTION_MOVE_DOWN()}
           disabled={index >= count - 1}
           onClick={() => onAction(DASHBOARD_DESIGN_ACTIONS.MOVE_DOWN)}
         >
           <ArrowDown />
         </Button>
       </Hint>
-      <Hint label={DASHBOARD_DESIGN_ACTION_SELECT_PARENT}>
+      <Hint label={DASHBOARD_DESIGN_ACTION_SELECT_PARENT()}>
         <Button
           type="button"
           variant="outline"
           size="iconCompact"
-          aria-label={DASHBOARD_DESIGN_ACTION_SELECT_PARENT}
+          aria-label={DASHBOARD_DESIGN_ACTION_SELECT_PARENT()}
           disabled={!hasParent}
           onClick={() => onAction(DASHBOARD_DESIGN_ACTIONS.SELECT_PARENT)}
         >
@@ -105,13 +105,13 @@ export function DashboardDesignInspectorActions({
       </Hint>
       {kinds.length > 1 ? (
         <DropdownMenu>
-          <Hint label={DASHBOARD_DESIGN_CONVERT}>
+          <Hint label={DASHBOARD_DESIGN_CONVERT()}>
             <DropdownMenuTrigger asChild>
               <Button
                 type="button"
                 variant="outline"
                 size="iconCompact"
-                aria-label={DASHBOARD_DESIGN_CONVERT}
+                aria-label={DASHBOARD_DESIGN_CONVERT()}
               >
                 <ArrowsLeftRight />
               </Button>
@@ -119,7 +119,7 @@ export function DashboardDesignInspectorActions({
           </Hint>
           <DropdownMenuContent align="end" className="max-h-80 min-w-44 overflow-y-auto">
             <DropdownMenuLabel className="text-muted-foreground text-[11px] font-medium">
-              {DASHBOARD_DESIGN_CONVERT}
+              {DASHBOARD_DESIGN_CONVERT()}
             </DropdownMenuLabel>
             <DropdownMenuRadioGroup
               value={kind}
@@ -133,7 +133,7 @@ export function DashboardDesignInspectorActions({
                 return (
                   <DropdownMenuRadioItem key={option} value={option} className="gap-2 text-caption">
                     <KindIcon className="text-muted-foreground size-3.5 shrink-0" />
-                    {DASHBOARD_DESIGN_KIND_DETAILS[option].label}
+                    {DASHBOARD_DESIGN_KIND_DETAILS[option].label()}
                   </DropdownMenuRadioItem>
                 )
               })}
@@ -141,12 +141,12 @@ export function DashboardDesignInspectorActions({
           </DropdownMenuContent>
         </DropdownMenu>
       ) : null}
-      <Hint label={DASHBOARD_DESIGN_ACTION_REMOVE}>
+      <Hint label={DASHBOARD_DESIGN_ACTION_REMOVE()}>
         <Button
           type="button"
           variant="destructiveOutline"
           size="iconCompact"
-          aria-label={DASHBOARD_DESIGN_ACTION_REMOVE}
+          aria-label={DASHBOARD_DESIGN_ACTION_REMOVE()}
           className="ml-auto"
           onClick={() => onAction(DASHBOARD_DESIGN_ACTIONS.REMOVE)}
         >

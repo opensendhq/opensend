@@ -81,7 +81,7 @@ export const SITE_DOMAINS_VERIFY_PATH: string = fillPath(API_PATHS.DASHBOARD_DOM
 
 export const SITE_DOMAINS_VALUE_COLUMN: string = 'value'
 
-export const SITE_DOMAINS_RECORD_COLUMNS: DataColumn<DashboardRecord>[] = DASHBOARD_RECORD_COLUMNS.map(
+export const SITE_DOMAINS_RECORD_COLUMNS = (): DataColumn<DashboardRecord>[] => DASHBOARD_RECORD_COLUMNS().map(
   (column) =>
     column.id === SITE_DOMAINS_VALUE_COLUMN
       ? { ...column, hideBelow: DATA_HIDE_BELOWS.MD }
@@ -89,15 +89,15 @@ export const SITE_DOMAINS_RECORD_COLUMNS: DataColumn<DashboardRecord>[] = DASHBO
 )
 
 export const siteDomainsVerifySteps = (): number =>
-  SITE_DOMAINS_VERIFY_WAIT_STEPS + DASHBOARD_RECORDS.length + SITE_DOMAINS_VERIFY_REST_STEPS
+  SITE_DOMAINS_VERIFY_WAIT_STEPS + DASHBOARD_RECORDS().length + SITE_DOMAINS_VERIFY_REST_STEPS
 
 export const siteDomainsFound = (step: number): number =>
-  Math.max(0, Math.min(DASHBOARD_RECORDS.length, step - SITE_DOMAINS_VERIFY_WAIT_STEPS + 1))
+  Math.max(0, Math.min(DASHBOARD_RECORDS().length, step - SITE_DOMAINS_VERIFY_WAIT_STEPS + 1))
 
 export const siteDomainsRecords = (found: number): DashboardRecord[] =>
-  DASHBOARD_RECORDS.map((record, index) => {
+  DASHBOARD_RECORDS().map((record, index) => {
     const look =
-      DASHBOARD_DOMAIN_LOOKS[
+      DASHBOARD_DOMAIN_LOOKS()[
         index < found ? DASHBOARD_DOMAIN_STATUSES.VERIFIED : DASHBOARD_DOMAIN_STATUSES.PENDING
       ]
     return { ...record, status: look.badge, statusLabel: look.label }

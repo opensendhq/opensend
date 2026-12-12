@@ -29,6 +29,7 @@ import {
 } from '@repo/api/constants/dashboard-sets'
 import { webhookEventFieldsOf, webhookEventsDescriptionOf } from '@/lib/dashboard-webhook-events'
 import { DashboardWebhookDeliveries } from '@/components/dashboard/dashboard-webhook-deliveries'
+import { m } from '@repo/messages/paraglide/messages'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Funnel, ListChecks, PaperPlaneTilt, Pause, Play, Trash } from '@phosphor-icons/react'
 import { DashboardSecretDialog } from '@/components/dashboard/dashboard-secret-dialog'
@@ -58,9 +59,11 @@ import { DASHBOARD_SCREENS } from '@/constants/dashboard'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { valuesOf } from '@repo/api/constants/sets'
 import { toast } from '@repo/ui/lib/toast'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 export function DashboardWebhooks() {
+  const webhookStatusFilters = useMemo(() => DASHBOARD_WEBHOOK_STATUS_FILTERS(), [])
+  const webhookFields = useMemo(() => DASHBOARD_WEBHOOK_FIELDS(), [])
   const api = useDashboard()
   const queryClient = useQueryClient()
   const { creating, setCreating } = useDesignSystemCreate()
@@ -68,7 +71,7 @@ export function DashboardWebhooks() {
   const [status, setStatus] = useDashboardFilter(
     DASHBOARD_LIST_PARAMS.STATUS,
     DASHBOARD_FILTER_ALL,
-    DASHBOARD_WEBHOOK_STATUS_FILTERS.map((option) => option.value),
+    DASHBOARD_WEBHOOK_STATUS_FILTERS().map((option) => option.value),
   )
   const [secret, setSecret] = useState<string | null>(null)
   const [removing, setRemoving] = useState<DashboardWebhook | null>(null)
@@ -102,7 +105,7 @@ export function DashboardWebhooks() {
         void refresh()
         setSecret(webhook.secret)
       },
-      onError: dashboardFailed('Webhook not added'),
+      onError: dashboardFailed(m['dashboard.webhooks.webhookNotAdded']()),
     }),
   )
   const update = useMutation(
@@ -110,11 +113,18 @@ export function DashboardWebhooks() {
       onSuccess: (webhook) => {
         void refresh()
         const enabled = webhook.status === DASHBOARD_WEBHOOK_STATUSES.ENABLED
-        toast.success(enabled ? 'Webhook switched on' : 'Webhook switched off', {
-          description: enabled ? 'Events are posted to it again.' : 'Nothing is posted to it now.',
-        })
+        toast.success(
+          enabled
+            ? m['dashboard.webhooks.webhookSwitchedOn']()
+            : m['dashboard.webhooks.webhookSwitchedOff'](),
+          {
+            description: enabled
+              ? m['dashboard.webhooks.eventsArePostedTo']()
+              : m['dashboard.webhooks.nothingIsPostedTo'](),
+          },
+        )
       },
-      onError: dashboardFailed('Webhook not changed'),
+      onError: dashboardFailed(m['dashboard.webhooks.webhookNotChanged']()),
     }),
   )
   const retune = useMutation(
@@ -122,21 +132,23 @@ export function DashboardWebhooks() {
       onSuccess: (webhook) => {
         void refresh()
         setTuning(null)
-        toast.success(DASHBOARD_WEBHOOK_EVENTS_SAVED, {
+        toast.success(DASHBOARD_WEBHOOK_EVENTS_SAVED(), {
           description: dashboardWebhookEventsSaved(webhook.events.length),
         })
       },
-      onError: dashboardFailed(DASHBOARD_WEBHOOK_EVENTS_FAILED),
+      onError: dashboardFailed(DASHBOARD_WEBHOOK_EVENTS_FAILED()),
     }),
   )
   const remove = useMutation(
     api.webhooks.remove.mutationOptions({
       onSuccess: () => {
         void refresh()
-        toast.success('Webhook deleted', { description: 'Nothing is posted to it any more.' })
+        toast.success(m['dashboard.webhooks.webhookDeleted'](), {
+          description: m['dashboard.webhooks.nothingIsPostedTo2'](),
+        })
         setRemoving(null)
       },
-      onError: dashboardFailed('Webhook not deleted'),
+      onError: dashboardFailed(m['dashboard.webhooks.webhookNotDeleted']()),
     }),
   )
   const test = useMutation(
@@ -144,27 +156,27 @@ export function DashboardWebhooks() {
       onSuccess: (delivery) => {
         void refresh()
         if (delivery.state === DASHBOARD_DELIVERY_STATES.DELIVERED) {
-          toast.success('Test event delivered', {
-            description: `The endpoint answered ${delivery.status}.`,
+          toast.success(m['dashboard.webhooks.testEventDelivered'](), {
+            description: m['dashboard.webhooks.theEndpointAnswered']({ status: delivery.status }),
           })
           return
         }
-        toast.error('Test event not delivered', {
+        toast.error(m['dashboard.webhooks.testEventNotDelivered'](), {
           description: delivery.status
-            ? `The endpoint answered ${delivery.status}.`
-            : 'The endpoint did not answer.',
+            ? m['dashboard.webhooks.theEndpointAnswered2']({ status: delivery.status })
+            : m['dashboard.webhooks.theEndpointDidNot'](),
         })
       },
-      onError: dashboardFailed('Test event not sent'),
+      onError: dashboardFailed(m['dashboard.webhooks.testEventNotSent']()),
     }),
   )
   const narrowed = Boolean(rows.search) || status !== DASHBOARD_FILTER_ALL
 
   return (
     <ShellPage
-      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.WEBHOOKS]}
-      description={DASHBOARD_WEBHOOKS_DESCRIPTION}
-      contentLabel="Results"
+      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.WEBHOOKS]?.()}
+      description={DASHBOARD_WEBHOOKS_DESCRIPTION()}
+      contentLabel={m['dashboard.webhooks.results']()}
       actions={
         <>
           <DashboardExportMenu exporter={exporter} />
@@ -180,15 +192,15 @@ export function DashboardWebhooks() {
           <SearchField
             value={rows.query}
             onChange={rows.setQuery}
-            aria-label={DASHBOARD_WEBHOOKS_SEARCH_LABEL}
-            placeholder={DASHBOARD_WEBHOOKS_SEARCH_PLACEHOLDER}
+            aria-label={DASHBOARD_WEBHOOKS_SEARCH_LABEL()}
+            placeholder={DASHBOARD_WEBHOOKS_SEARCH_PLACEHOLDER()}
             className={SEARCH_TOOLBAR_CLASS}
           />
           <DashboardFilterSelect
-            label="Status"
+            label={m['dashboard.webhooks.status']()}
             value={status}
             onValueChange={rows.first(setStatus)}
-            options={DASHBOARD_WEBHOOK_STATUS_FILTERS}
+            options={webhookStatusFilters}
           />
         </>
       }
@@ -197,34 +209,36 @@ export function DashboardWebhooks() {
         <DataTable
           items={list.data?.data.map(webhookRowOf)}
           columns={[
-            ...DASHBOARD_WEBHOOK_COLUMNS,
+            ...DASHBOARD_WEBHOOK_COLUMNS(),
             dashboardActionsColumn<DashboardWebhook>((row) => {
               const enabled = row.status === DASHBOARD_WEBHOOK_STATUSES.ENABLED
               return (
                 <DashboardRowMenu
-                  label={`Actions for ${row.url}`}
+                  label={m['dashboard.webhooks.actionsFor']({ url: row.url })}
                   actions={[
                     {
                       id: 'test',
-                      label: 'Send test event',
+                      label: m['dashboard.webhooks.sendTestEvent'](),
                       icon: PaperPlaneTilt,
                       onSelect: () => test.mutate({ id: row.id }),
                     },
                     {
                       id: 'deliveries',
-                      label: 'See deliveries',
+                      label: m['dashboard.webhooks.seeDeliveries'](),
                       icon: ListChecks,
                       onSelect: () => setWatching(row),
                     },
                     {
                       id: 'events',
-                      label: DASHBOARD_WEBHOOK_EVENTS_ACTION,
+                      label: DASHBOARD_WEBHOOK_EVENTS_ACTION(),
                       icon: Funnel,
                       onSelect: () => setTuning(row),
                     },
                     {
                       id: 'toggle',
-                      label: enabled ? 'Switch off' : 'Switch on',
+                      label: enabled
+                        ? m['dashboard.webhooks.switchOff']()
+                        : m['dashboard.webhooks.switchOn'](),
                       icon: enabled ? Pause : Play,
                       onSelect: () =>
                         update.mutate({
@@ -236,7 +250,7 @@ export function DashboardWebhooks() {
                     },
                     {
                       id: 'delete',
-                      label: 'Delete',
+                      label: m['dashboard.webhooks.delete'](),
                       icon: Trash,
                       destructive: true,
                       onSelect: () => setRemoving(row),
@@ -256,17 +270,17 @@ export function DashboardWebhooks() {
           list={rows}
           total={list.data?.total}
           failed={list.isError}
-          noun="webhooks"
+          noun={m['dashboard.webhooks.webhooks']()}
         />
       </div>
 
       <DashboardCreateDialog
         open={creating}
         onOpenChange={setCreating}
-        title={DASHBOARD_WEBHOOK_ADD_TITLE}
-        description={DASHBOARD_WEBHOOK_ADD_DESCRIPTION}
-        fields={DASHBOARD_WEBHOOK_FIELDS}
-        submitLabel={DASHBOARD_WEBHOOK_ADD_TITLE}
+        title={DASHBOARD_WEBHOOK_ADD_TITLE()}
+        description={DASHBOARD_WEBHOOK_ADD_DESCRIPTION()}
+        fields={webhookFields}
+        submitLabel={DASHBOARD_WEBHOOK_ADD_TITLE()}
         onCreate={(values) =>
           create.mutateAsync({
             url: values.url ?? '',
@@ -285,12 +299,12 @@ export function DashboardWebhooks() {
         onOpenChange={(open) => {
           if (!open) setSecret(null)
         }}
-        frameTitle={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.WEBHOOKS]}
-        title={DASHBOARD_WEBHOOK_SECRET_TITLE}
-        description={DASHBOARD_WEBHOOK_SECRET_DESCRIPTION}
-        name={DASHBOARD_WEBHOOK_SECRET_TITLE}
+        frameTitle={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.WEBHOOKS]?.()}
+        title={DASHBOARD_WEBHOOK_SECRET_TITLE()}
+        description={DASHBOARD_WEBHOOK_SECRET_DESCRIPTION()}
+        name={DASHBOARD_WEBHOOK_SECRET_TITLE()}
         value={secret ?? ''}
-        notice={DASHBOARD_WEBHOOK_SECRET_NOTICE}
+        notice={DASHBOARD_WEBHOOK_SECRET_NOTICE()}
       />
 
       <DashboardRemoveDialog
@@ -298,9 +312,11 @@ export function DashboardWebhooks() {
         onOpenChange={(open) => {
           if (!open) setRemoving(null)
         }}
-        title="Delete this webhook?"
-        description={`Nothing is posted to ${removing?.url ?? 'it'} any more. This cannot be undone.`}
-        actionLabel="Delete webhook"
+        title={m['dashboard.webhooks.deleteThisWebhook']()}
+        description={m['dashboard.webhooks.nothingIsPostedTo3']({
+          url: removing?.url ?? m['dashboard.webhooks.it'](),
+        })}
+        actionLabel={m['dashboard.webhooks.deleteWebhook']()}
         busy={remove.isPending}
         onConfirm={() => {
           if (removing) remove.mutate({ id: removing.id })
@@ -311,10 +327,10 @@ export function DashboardWebhooks() {
         onOpenChange={(open) => {
           if (!open) setTuning(null)
         }}
-        title={DASHBOARD_WEBHOOK_EVENTS_TITLE}
+        title={DASHBOARD_WEBHOOK_EVENTS_TITLE()}
         description={webhookEventsDescriptionOf(tunedEvents)}
         fields={webhookEventFieldsOf(tunedEvents)}
-        submitLabel={DASHBOARD_WEBHOOK_EVENTS_SUBMIT}
+        submitLabel={DASHBOARD_WEBHOOK_EVENTS_SUBMIT()}
         onCreate={(values) =>
           tuning
             ? retune.mutateAsync({

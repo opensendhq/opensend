@@ -31,6 +31,7 @@ import { useDashboardTwoFactorSetup } from '@/hooks/use-dashboard-two-factor-set
 import { dashboardDay } from '@/lib/dashboard-format'
 import type { DashboardTwoFactorCodeMode } from '@/types/types/dashboard-two-factor'
 import { Info, Password, ShieldCheck, TerminalWindow } from '@phosphor-icons/react'
+import { m } from '@repo/messages/paraglide/messages'
 import { Badge } from '@repo/ui/components/badge'
 import { Button } from '@repo/ui/components/button'
 import { Notice } from '@repo/ui/components/notice'
@@ -53,15 +54,15 @@ export function DashboardProfileTwoFactor() {
 
   if (!held) {
     return (
-      <SettingsSection title={DASHBOARD_TWO_FACTOR_TITLE} description={DASHBOARD_TWO_FACTOR_DESCRIPTION}>
+      <SettingsSection title={DASHBOARD_TWO_FACTOR_TITLE()} description={DASHBOARD_TWO_FACTOR_DESCRIPTION()}>
         <SettingsRow
-          label={DASHBOARD_TWO_FACTOR_APP_LABEL}
+          label={DASHBOARD_TWO_FACTOR_APP_LABEL()}
           icon={ShieldCheck}
-          value={status.isError ? DASHBOARD_TWO_FACTOR_UNREACHABLE : DASHBOARD_LOADING_TITLE}
+          value={status.isError ? DASHBOARD_TWO_FACTOR_UNREACHABLE() : DASHBOARD_LOADING_TITLE()}
           action={
             status.isError ? (
               <Button type="button" size="sm" variant="outline" onClick={() => void status.refetch()}>
-                Try again
+                {m['dashboard.profileTwoFactor.tryAgain']()}
               </Button>
             ) : undefined
           }
@@ -78,26 +79,26 @@ export function DashboardProfileTwoFactor() {
   const closeSetup = (open: boolean) => {
     setSettingUp(open)
     if (open || setup.step !== DASHBOARD_TWO_FACTOR_SETUP_STEPS.CODES) return
-    toast.success(DASHBOARD_TWO_FACTOR_ENABLED_TITLE, {
-      description: DASHBOARD_TWO_FACTOR_ENABLED_DESCRIPTION,
+    toast.success(DASHBOARD_TWO_FACTOR_ENABLED_TITLE(), {
+      description: DASHBOARD_TWO_FACTOR_ENABLED_DESCRIPTION(),
     })
     void queryClient.invalidateQueries()
   }
 
   return (
-    <SettingsSection title={DASHBOARD_TWO_FACTOR_TITLE} description={DASHBOARD_TWO_FACTOR_DESCRIPTION}>
+    <SettingsSection title={DASHBOARD_TWO_FACTOR_TITLE()} description={DASHBOARD_TWO_FACTOR_DESCRIPTION()}>
       <SettingsRow
-        label={DASHBOARD_TWO_FACTOR_APP_LABEL}
+        label={DASHBOARD_TWO_FACTOR_APP_LABEL()}
         icon={ShieldCheck}
         badge={
           <Badge variant={held.enabled ? 'outlineGood' : 'outlineMuted'}>
-            {held.enabled ? DASHBOARD_TWO_FACTOR_ON : DASHBOARD_TWO_FACTOR_OFF}
+            {held.enabled ? DASHBOARD_TWO_FACTOR_ON() : DASHBOARD_TWO_FACTOR_OFF()}
           </Badge>
         }
         value={
           held.enabled && held.enabledAt
             ? dashboardTwoFactorOnValue(dashboardDay(held.enabledAt))
-            : DASHBOARD_TWO_FACTOR_OFF_VALUE
+            : DASHBOARD_TWO_FACTOR_OFF_VALUE()
         }
         action={
           held.enabled ? (
@@ -108,7 +109,7 @@ export function DashboardProfileTwoFactor() {
               data-demo="two-factor-off"
               onClick={() => ask(DASHBOARD_TWO_FACTOR_CODE_MODES.DISABLE)}
             >
-              {DASHBOARD_TWO_FACTOR_TURN_OFF}
+              {DASHBOARD_TWO_FACTOR_TURN_OFF()}
             </Button>
           ) : (
             <Button
@@ -120,7 +121,7 @@ export function DashboardProfileTwoFactor() {
                 setSettingUp(true)
               }}
             >
-              {DASHBOARD_TWO_FACTOR_SET_UP}
+              {DASHBOARD_TWO_FACTOR_SET_UP()}
             </Button>
           )
         }
@@ -133,7 +134,7 @@ export function DashboardProfileTwoFactor() {
       </SettingsRow>
       {held.enabled ? (
         <SettingsRow
-          label={DASHBOARD_BACKUP_CODES_LABEL}
+          label={DASHBOARD_BACKUP_CODES_LABEL()}
           icon={Password}
           value={dashboardBackupCodesValue(held.backupCodes)}
           action={
@@ -144,22 +145,22 @@ export function DashboardProfileTwoFactor() {
               data-demo="backup-codes"
               onClick={() => ask(DASHBOARD_TWO_FACTOR_CODE_MODES.CODES)}
             >
-              {DASHBOARD_BACKUP_CODES_NEW}
+              {DASHBOARD_BACKUP_CODES_NEW()}
             </Button>
           }
         />
       ) : null}
       {held.enabled ? (
         <SettingsRow
-          label={DASHBOARD_PROGRAMS_LABEL}
+          label={DASHBOARD_PROGRAMS_LABEL()}
           icon={TerminalWindow}
           badge={
             <Badge variant={held.programs ? 'outlineGood' : 'outlineMuted'}>
-              {held.programs ? DASHBOARD_TWO_FACTOR_ON : DASHBOARD_TWO_FACTOR_OFF}
+              {held.programs ? DASHBOARD_TWO_FACTOR_ON() : DASHBOARD_TWO_FACTOR_OFF()}
             </Badge>
           }
-          value={held.programs ? DASHBOARD_PROGRAMS_ON_VALUE : DASHBOARD_PROGRAMS_OFF_VALUE}
-          hint={DASHBOARD_PROGRAMS_HINT}
+          value={held.programs ? DASHBOARD_PROGRAMS_ON_VALUE() : DASHBOARD_PROGRAMS_OFF_VALUE()}
+          hint={DASHBOARD_PROGRAMS_HINT()}
           action={
             <Button
               type="button"
@@ -174,7 +175,7 @@ export function DashboardProfileTwoFactor() {
                 )
               }
             >
-              {held.programs ? DASHBOARD_TWO_FACTOR_TURN_OFF : DASHBOARD_TWO_FACTOR_TURN_ON}
+              {held.programs ? DASHBOARD_TWO_FACTOR_TURN_OFF() : DASHBOARD_TWO_FACTOR_TURN_ON()}
             </Button>
           }
         />

@@ -5,6 +5,7 @@ import { dashboardFailed } from '@/lib/dashboard-toasts'
 import type { DesignSystemUnsubscribePage } from '@/types/interfaces/dashboard-settings-pages'
 import { DASHBOARD_UNSUBSCRIBE_PAGE } from '@repo/api/constants/dashboard-defaults'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import { ColorInput } from '@repo/ui/components/color-input'
 import { Input } from '@repo/ui/components/input'
@@ -28,11 +29,11 @@ export function DashboardSettingsUnsubscribe() {
       onSuccess: (next) => {
         queryClient.setQueryData(api.workspace.get.queryKey({}), next)
         setDraft(null)
-        toast.success('Unsubscribe page saved', {
-          description: 'Every unsubscribe link in your emails now opens this version.',
+        toast.success(m['dashboard.settingsUnsubscribe.unsubscribePageSaved'](), {
+          description: m['dashboard.settingsUnsubscribe.everyUnsubscribeLinkIn'](),
         })
       },
-      onError: dashboardFailed('Unsubscribe page not saved'),
+      onError: dashboardFailed(m['dashboard.settingsUnsubscribe.unsubscribePageNotSaved']()),
     }),
   )
   const ready = Boolean(workspace.data) && page.title.trim() !== '' && !save.isPending
@@ -47,68 +48,74 @@ export function DashboardSettingsUnsubscribe() {
         }}
       >
         <SettingsSection
-          title="What the page says"
-          description="Shown to a recipient right after they unsubscribe."
+          title={m['dashboard.settingsUnsubscribe.whatThePageSays']()}
+          description={m['dashboard.settingsUnsubscribe.shownToARecipient']()}
         >
-          <SettingsRow label="Title" required>
+          <SettingsRow label={m['dashboard.settingsUnsubscribe.title']()} required>
             <Input
               value={page.title}
               onChange={(event) => setPage({ ...page, title: event.target.value })}
-              aria-label="Title"
+              aria-label={m['dashboard.settingsUnsubscribe.title2']()}
               className="max-w-md"
             />
           </SettingsRow>
-          <SettingsRow label="Message" hint="One or two sentences. No promises you cannot keep.">
+          <SettingsRow
+            label={m['dashboard.settingsUnsubscribe.message']()}
+            hint={m['dashboard.settingsUnsubscribe.oneOrTwoSentences']()}
+          >
             <Textarea
               value={page.message}
               onChange={(event) => setPage({ ...page, message: event.target.value })}
-              aria-label="Message"
+              aria-label={m['dashboard.settingsUnsubscribe.message2']()}
               rows={3}
               className="max-w-md"
             />
           </SettingsRow>
           <SettingsRow
-            label="Button"
-            hint="Lets someone who clicked by mistake come back. Leave it empty for no button."
+            label={m['dashboard.settingsUnsubscribe.button']()}
+            hint={m['dashboard.settingsUnsubscribe.letsSomeoneWhoClicked']()}
           >
             <Input
               value={page.button}
               onChange={(event) => setPage({ ...page, button: event.target.value })}
-              aria-label="Button label"
+              aria-label={m['dashboard.settingsUnsubscribe.buttonLabel']()}
               className="max-w-xs"
             />
           </SettingsRow>
         </SettingsSection>
-        <SettingsSection title="How it looks">
-          <SettingsRow label="Accent colour" hint="The buttons and the selected reason.">
+        <SettingsSection title={m['dashboard.settingsUnsubscribe.howItLooks']()}>
+          <SettingsRow
+            label={m['dashboard.settingsUnsubscribe.accentColour']()}
+            hint={m['dashboard.settingsUnsubscribe.theButtonsAndThe']()}
+          >
             <ColorInput
-              aria-label="Accent colour"
+              aria-label={m['dashboard.settingsUnsubscribe.accentColour2']()}
               value={page.accent}
               onChange={(accent) =>
                 setPage({ ...page, accent: accent ?? DASHBOARD_UNSUBSCRIBE_PAGE.accent })
               }
               swatches={DESIGN_SYSTEM_UNSUBSCRIBE_ACCENTS}
-              swatchesLabel="Suggested"
+              swatchesLabel={m['dashboard.settingsUnsubscribe.suggested']()}
               className="max-w-xs"
             />
           </SettingsRow>
           <SettingsRow
-            label="Show the workspace logo"
-            hint="Its picture and its name, above the title."
+            label={m['dashboard.settingsUnsubscribe.showTheWorkspaceLogo']()}
+            hint={m['dashboard.settingsUnsubscribe.itsPictureAndIts']()}
             action={
               <Switch
-                aria-label="Show the workspace logo"
+                aria-label={m['dashboard.settingsUnsubscribe.showTheWorkspaceLogo2']()}
                 checked={page.showLogo}
                 onCheckedChange={(showLogo) => setPage({ ...page, showLogo })}
               />
             }
           />
           <SettingsRow
-            label="Ask for a reason"
-            hint="Four short answers. The one a recipient picks shows on their contact."
+            label={m['dashboard.settingsUnsubscribe.askForAReason']()}
+            hint={m['dashboard.settingsUnsubscribe.fourShortAnswersThe']()}
             action={
               <Switch
-                aria-label="Ask for a reason"
+                aria-label={m['dashboard.settingsUnsubscribe.askForAReason2']()}
                 checked={page.askReason}
                 onCheckedChange={(askReason) => setPage({ ...page, askReason })}
               />
@@ -117,19 +124,19 @@ export function DashboardSettingsUnsubscribe() {
         </SettingsSection>
         <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" disabled={!ready}>
-            Save page
+            {m['dashboard.settingsUnsubscribe.savePage']()}
           </Button>
           <Button
             type="button"
             variant="ghost"
             onClick={() => {
               setPage(DASHBOARD_UNSUBSCRIBE_PAGE)
-              toast.info('Back to the default', {
-                description: 'Nothing is saved until you press Save page.',
+              toast.info(m['dashboard.settingsUnsubscribe.backToTheDefault'](), {
+                description: m['dashboard.settingsUnsubscribe.nothingIsSavedUntil'](),
               })
             }}
           >
-            Reset to default
+            {m['dashboard.settingsUnsubscribe.resetToDefault']()}
           </Button>
         </div>
       </form>

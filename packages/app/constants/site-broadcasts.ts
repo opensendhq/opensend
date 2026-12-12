@@ -232,8 +232,8 @@ export const SITE_BROADCASTS_TABLE_CLASS: string = 'rounded-none border-0'
 
 export const SITE_BROADCASTS_COLUMN_IDS: string[] = ['name', 'status', 'recipients', 'delivered']
 
-export const SITE_BROADCASTS_COLUMNS: DataColumn<DashboardBroadcast>[] =
-  DASHBOARD_BROADCAST_COLUMNS.filter((column) => SITE_BROADCASTS_COLUMN_IDS.includes(column.id))
+export const SITE_BROADCASTS_COLUMNS = (): DataColumn<DashboardBroadcast>[] =>
+  DASHBOARD_BROADCAST_COLUMNS().filter((column) => SITE_BROADCASTS_COLUMN_IDS.includes(column.id))
 
 export const SITE_BROADCASTS_SLOTS: HomepageFact[] = [
   {
@@ -278,7 +278,7 @@ export const SITE_BROADCASTS_ROWS = (): DashboardBroadcast[] => [
     audience: 'Newsletter',
     recipients: 12_105,
     delivered: null,
-    when: DASHBOARD_BROADCAST_UNSCHEDULED,
+    when: DASHBOARD_BROADCAST_UNSCHEDULED(),
   },
   {
     id: 'bc_06',

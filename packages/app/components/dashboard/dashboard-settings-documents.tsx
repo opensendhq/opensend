@@ -7,7 +7,7 @@ export function DashboardSettingsDocuments() {
   return (
     <>
       {DASHBOARD_SETTINGS_DOCUMENT_GROUPS.map((group) => (
-        <SettingsSection key={group.id} title={group.title} description={group.description}>
+        <SettingsSection key={group.id} title={group.title()} description={group.description()}>
           {group.pages.map((page) => (
             <DashboardSettingsDocumentsRow key={page.id} document={dashboardSettingsDocument(page)} />
           ))}

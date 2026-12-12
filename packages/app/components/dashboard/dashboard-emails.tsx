@@ -32,6 +32,7 @@ import {
   DASHBOARD_STATUSES,
   dashboardPath,
 } from '@/constants/dashboard'
+import { m } from '@repo/messages/paraglide/messages'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DashboardEmailKindFilter } from '@/components/dashboard/dashboard-email-kind-filter'
 import { dashboardFilterOf, dashboardWindowOf, emailRowOf } from '@/lib/dashboard-rows'
@@ -60,8 +61,12 @@ import { useDashboardList } from '@/hooks/use-dashboard-list'
 import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { DataTable } from '@repo/ui/components/data-table'
 import { valuesOf } from '@repo/api/constants/sets'
+import { useMemo } from 'react'
 
 export function DashboardEmails() {
+  const designSystemEmailColumns = useMemo(() => DESIGN_SYSTEM_EMAIL_COLUMNS(), [])
+  const statuses = useMemo(() => DASHBOARD_STATUSES(), [])
+  const emailModes = useMemo(() => DASHBOARD_EMAIL_MODES(), [])
   const api = useDashboard()
   const queryClient = useQueryClient()
   const { creating, setCreating } = useDesignSystemCreate()
@@ -69,13 +74,13 @@ export function DashboardEmails() {
   const [status, setStatus] = useDashboardFilter(
     DASHBOARD_LIST_PARAMS.STATUS,
     DASHBOARD_DEFAULT_STATUS,
-    DASHBOARD_STATUSES.map((option) => option.value),
+    DASHBOARD_STATUSES().map((option) => option.value),
   )
   const [time, setTime] = useDashboardTime(DASHBOARD_EMAIL_TIME)
   const [kind, setKind] = useDashboardFilter(
     DASHBOARD_LIST_PARAMS.MODE,
     DASHBOARD_DEFAULT_STATUS,
-    DASHBOARD_EMAIL_MODES.map((option) => option.value),
+    DASHBOARD_EMAIL_MODES().map((option) => option.value),
   )
   const picked = dashboardFilterOf(status, valuesOf(DASHBOARD_EMAIL_STATUSES))
   const mode = dashboardFilterOf(kind, valuesOf(DASHBOARD_MODES))
@@ -115,9 +120,12 @@ export function DashboardEmails() {
         void queryClient.invalidateQueries(api.emails.pathFilter())
         void queryClient.invalidateQueries(api.workspace.pathFilter())
         void queryClient.invalidateQueries(api.metrics.pathFilter())
-        emailQueued(email, `It goes to ${email.to.join(', ')} from ${email.from}.`)
+        emailQueued(
+          email,
+          m['dashboard.emails.itGoesToFrom']({ to: email.to.join(', '), from: email.from }),
+        )
       },
-      onError: dashboardFailed(DASHBOARD_EMAIL_UNSENT_TITLE),
+      onError: dashboardFailed(DASHBOARD_EMAIL_UNSENT_TITLE()),
     }),
   )
   const domain = senders.data?.data[0]?.name
@@ -129,9 +137,9 @@ export function DashboardEmails() {
 
   return (
     <ShellPage
-      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.EMAILS]}
-      description={DASHBOARD_EMAILS_DESCRIPTION}
-      contentLabel="Results"
+      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.EMAILS]?.()}
+      description={DASHBOARD_EMAILS_DESCRIPTION()}
+      contentLabel={m['dashboard.emails.results']()}
       actions={
         <>
           <DashboardExportMenu exporter={exporter} />
@@ -147,27 +155,27 @@ export function DashboardEmails() {
           <SearchField
             value={rows.query}
             onChange={rows.setQuery}
-            aria-label={DASHBOARD_EMAILS_SEARCH_LABEL}
-            placeholder={DASHBOARD_EMAILS_SEARCH_PLACEHOLDER}
+            aria-label={DASHBOARD_EMAILS_SEARCH_LABEL()}
+            placeholder={DASHBOARD_EMAILS_SEARCH_PLACEHOLDER()}
             className={SEARCH_TOOLBAR_CLASS}
           />
           <DashboardEmailKindFilter value={DASHBOARD_SCREENS.EMAILS} />
           <DashboardFilterSelect
-            label="Status"
+            label={m['dashboard.emails.status']()}
             value={status}
             onValueChange={rows.first(setStatus)}
-            options={DASHBOARD_STATUSES}
+            options={statuses}
           />
           <span className="contents" data-demo="email-mode">
             <DashboardFilterSelect
-              label={DASHBOARD_EMAILS_MODE_LABEL}
+              label={DASHBOARD_EMAILS_MODE_LABEL()}
               value={kind}
               onValueChange={rows.first(setKind)}
-              options={DASHBOARD_EMAIL_MODES}
+              options={emailModes}
             />
           </span>
           <TimeRangeFilter
-            label="Dates"
+            label={m['dashboard.emails.dates']()}
             text={TIME_RANGE_LABELS()[time.range]}
             value={time}
             onChange={rows.first(setTime)}
@@ -179,7 +187,7 @@ export function DashboardEmails() {
       <div className="grid gap-3" data-demo="email-list">
         <DataTable
           items={list.data?.data.map(emailRowOf)}
-          columns={DESIGN_SYSTEM_EMAIL_COLUMNS}
+          columns={designSystemEmailColumns}
           itemKey={(row) => row.id}
           isLoading={list.isPending}
           isError={list.isError}
@@ -188,16 +196,21 @@ export function DashboardEmails() {
           rowLabel={(row) => row.subject}
           empty={dashboardEmpty(DASHBOARD_SCREENS.EMAILS, narrowed, () => setCreating(true))}
         />
-        <DashboardPager list={rows} total={list.data?.total} failed={list.isError} noun="emails" />
+        <DashboardPager
+          list={rows}
+          total={list.data?.total}
+          failed={list.isError}
+          noun={m['dashboard.emails.emails']()}
+        />
       </div>
 
       <DashboardCreateDialog
         open={creating}
         onOpenChange={setCreating}
-        title={DASHBOARD_EMAIL_SEND_TITLE}
-        description={DASHBOARD_EMAIL_SEND_DESCRIPTION}
+        title={DASHBOARD_EMAIL_SEND_TITLE()}
+        description={DASHBOARD_EMAIL_SEND_DESCRIPTION()}
         fields={emailSendFields(domain, templates.data?.data ?? [], topics.data?.data ?? [])}
-        submitLabel={DASHBOARD_EMAIL_SEND_TITLE}
+        submitLabel={DASHBOARD_EMAIL_SEND_TITLE()}
         onCreate={async (values, files) =>
           send.mutateAsync({
             from: values.from ?? '',
@@ -216,7 +229,7 @@ export function DashboardEmails() {
             tags: dashboardPairs(values.tags, DASHBOARD_PAIR_LIST),
             attachments: await dashboardAttachmentsOf(files[DASHBOARD_EMAIL_ATTACHMENTS_FIELD]),
             scheduledAt: dashboardMomentOf(values.scheduledAt),
-            topicId: values[DASHBOARD_EMAIL_TOPIC_FIELD.id] || undefined,
+            topicId: values[DASHBOARD_EMAIL_TOPIC_FIELD().id] || undefined,
           })
         }
       />

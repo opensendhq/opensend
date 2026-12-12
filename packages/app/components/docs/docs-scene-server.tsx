@@ -4,7 +4,7 @@ import { DocsSceneServerSending } from '@/components/docs/docs-scene-server-send
 import { DocsSceneWindow } from '@/components/docs/docs-scene-window'
 import { DocsWalkthroughMark } from '@/components/docs/docs-walkthrough-mark'
 import { DASHBOARD_SCREENS } from '@/constants/dashboard'
-import { DASHBOARD_SETTINGS_DESCRIPTION } from '@/constants/dashboard-list-copy'
+import { DASHBOARD_SETTINGS_SERVER_DESCRIPTION } from '@/constants/dashboard-list-copy'
 import {
   DASHBOARD_SERVER_SENDING_BODY_CLASS,
   DASHBOARD_SERVER_SENDING_DESCRIPTION,
@@ -37,28 +37,28 @@ export function DocsSceneServer({ scene, mark, step }: DocsSceneServerProps) {
   return (
     <DocsSceneWindow scene={scene}>
       <ShellPage
-        title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.SETTINGS]}
-        description={DASHBOARD_SETTINGS_DESCRIPTION}
+        title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.SETTINGS]?.()}
+        description={DASHBOARD_SETTINGS_SERVER_DESCRIPTION()}
         className={DOCS_SCENE_PAGE_CLASS}
       >
-        <SettingsSection title={DASHBOARD_SERVER_SIGN_UPS_TITLE}>
+        <SettingsSection title={DASHBOARD_SERVER_SIGN_UPS_TITLE()}>
           <SettingsRow
-            label={DASHBOARD_SERVER_SIGN_UPS_LABEL}
+            label={DASHBOARD_SERVER_SIGN_UPS_LABEL()}
             icon={DASHBOARD_SERVER_SIGN_UPS_ICON}
-            hint={DASHBOARD_SERVER_SIGN_UPS_HINT}
+            hint={DASHBOARD_SERVER_SIGN_UPS_HINT()}
             action={
               <DocsWalkthroughMark id={DOCS_SCENE_MARKS.SERVER_SIGN_UPS} mark={mark} step={step}>
                 <Switch
                   checked={server?.signUps === DASHBOARD_SIGN_UPS.OPEN}
-                  aria-label={DASHBOARD_SERVER_SIGN_UPS_LABEL}
+                  aria-label={DASHBOARD_SERVER_SIGN_UPS_LABEL()}
                 />
               </DocsWalkthroughMark>
             }
           />
         </SettingsSection>
         <SettingsSection
-          title={DASHBOARD_SERVER_SENDING_TITLE}
-          description={DASHBOARD_SERVER_SENDING_DESCRIPTION}
+          title={DASHBOARD_SERVER_SENDING_TITLE()}
+          description={DASHBOARD_SERVER_SENDING_DESCRIPTION()}
         >
           <div className={DASHBOARD_SERVER_SENDING_BODY_CLASS}>
             <DocsSceneServerSending saved mark={mark} step={step} />

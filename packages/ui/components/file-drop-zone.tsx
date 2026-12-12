@@ -3,7 +3,7 @@ import { UploadSimple } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
 import type { DragEvent } from 'react'
 import { cn } from '#ui/lib/utils'
-import { carriesFiles } from '#ui/lib/file-drop-zone'
+import { answersFileDrag, dropLandsInside } from '#ui/lib/file-drop-zone'
 import { usePasteFiles } from '#ui/hooks/use-paste-files'
 
 export function FileDropZone({
@@ -32,17 +32,20 @@ export function FileDropZone({
     }
   }, [])
 
+  const takes = (event: DragEvent<HTMLDivElement>): boolean => !disabled && dropLandsInside(event)
+
   const onDragEnter = (event: DragEvent<HTMLDivElement>) => {
-    if (disabled || !carriesFiles(event)) return
+    if (!answersFileDrag(event)) return
     event.preventDefault()
+    if (!takes(event)) return
     depth.current += 1
     setOver(true)
   }
 
   const onDragOver = (event: DragEvent<HTMLDivElement>) => {
-    if (disabled || !carriesFiles(event)) return
+    if (!answersFileDrag(event)) return
     event.preventDefault()
-    event.dataTransfer.dropEffect = 'copy'
+    event.dataTransfer.dropEffect = takes(event) ? 'copy' : 'none'
   }
 
   const onDragLeave = (event: DragEvent<HTMLDivElement>) => {
@@ -53,10 +56,11 @@ export function FileDropZone({
   }
 
   const onDrop = (event: DragEvent<HTMLDivElement>) => {
-    if (disabled || !carriesFiles(event)) return
+    if (!answersFileDrag(event)) return
     event.preventDefault()
     depth.current = 0
     setOver(false)
+    if (!takes(event)) return
     const files = Array.from(event.dataTransfer.files)
     if (files.length > 0) onFiles(files)
   }

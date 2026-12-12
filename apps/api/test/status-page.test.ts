@@ -71,7 +71,7 @@ const summaryOf = (page: string): Promise<unknown> =>
 console.log(JSON.stringify(await statusPageSummary(${JSON.stringify(`${BASE}${page}`)})))`)
 
 const reportedOf = (page: string): Promise<unknown> =>
-  run(`import { statusPageSummary, statusPageRows } from ${JSON.stringify(STATUS_FILE)}
+  run(`import { statusPageSummary } from ${JSON.stringify(STATUS_FILE)}
 import { homepageReportedStatus } from ${JSON.stringify(HOMEPAGE_STATUS_FILE)}
 const summary = await statusPageSummary(${JSON.stringify(`${BASE}${page}`)})
 const reported = homepageReportedStatus(summary)
@@ -79,7 +79,6 @@ console.log(JSON.stringify({
   kind: reported ? reported.kind : null,
   label: reported ? reported.label() : null,
   note: reported && reported.note ? reported.note.word() : null,
-  rows: statusPageRows(summary).map((row) => [row.entry.name, row.word(), row.state.kind]),
 }))`)
 
 describe('what the status page reports, read from its widget API', () => {
@@ -100,20 +99,8 @@ describe('what the status page reports, read from its widget API', () => {
   })
 
   test('nothing open, or an incident that only needs watching, leaves the light to the browser check', async () => {
-    expect(await reportedOf('/quiet')).toEqual({ kind: null, label: null, note: null, rows: [] })
-    expect(await reportedOf('/monitoring')).toMatchObject({
-      kind: null,
-      rows: [['Recovered, watching', 'Incident', 'operational']],
-    })
-  })
-
-  test('the status page lists every open report with its kind', async () => {
-    expect(((await reportedOf('/all')) as { rows: string[][] }).rows).toEqual([
-      ['Slow sending', 'Incident', 'degraded'],
-      ['Sending is down', 'Incident', 'outage'],
-      ['Database upgrade', 'Maintenance', 'maintenance'],
-      ['Network work', 'Scheduled maintenance', 'scheduled'],
-    ])
+    expect(await reportedOf('/quiet')).toEqual({ kind: null, label: null, note: null })
+    expect(await reportedOf('/monitoring')).toEqual({ kind: null, label: null, note: null })
   })
 
   test('a widget that is off, an answer that is not JSON and no status page at all read as nothing', async () => {

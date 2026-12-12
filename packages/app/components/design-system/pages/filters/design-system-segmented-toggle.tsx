@@ -3,9 +3,10 @@ import { DASHBOARD_STUDIO_DEVICE_ITEMS } from '@/constants/dashboard-studio'
 import { SegmentedToggle } from '@repo/ui/components/segmented-toggle'
 import { EMAIL_PREVIEW_DEVICES } from '@repo/ui/constants/mail'
 import type { EmailPreviewDevice } from '@repo/ui/types/types/mail'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 export function DesignSystemSegmentedToggle() {
+  const studioDeviceItems = useMemo(() => DASHBOARD_STUDIO_DEVICE_ITEMS(), [])
   const [device, setDevice] = useState<EmailPreviewDevice>(EMAIL_PREVIEW_DEVICES.DESKTOP)
 
   return (
@@ -15,14 +16,14 @@ export function DesignSystemSegmentedToggle() {
       note="<SegmentedToggle items value onValueChange iconOnly> · one choice, no panels"
     >
       <SegmentedToggle
-        items={DASHBOARD_STUDIO_DEVICE_ITEMS}
+        items={studioDeviceItems}
         iconOnly
         value={device}
         onValueChange={setDevice}
         aria-label="Preview size"
       />
       <SegmentedToggle
-        items={DASHBOARD_STUDIO_DEVICE_ITEMS}
+        items={studioDeviceItems}
         value={device}
         onValueChange={setDevice}
         aria-label="Preview size"

@@ -52,12 +52,6 @@ export const SITE_CHANGELOG_RUBY: SiteChangelogRelease[] = [
           }),
         to: docs('webhooks'),
       },
-      {
-        kind: SITE_CHANGELOG_KINDS.NEW,
-        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
-        lead: () => m['site.changelog.notes.rubyCheckedLead'](),
-        line: () => m['site.changelog.notes.rubyCheckedLine'](),
-      },
     ],
   },
 ]

@@ -14,21 +14,21 @@ import { ToggleGroup, ToggleGroupItem } from '@repo/ui/components/toggle-group'
 
 export function DashboardDesignTypographyAlignRow({ style, onStyle }: DashboardDesignStyleRowProps) {
   return (
-    <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_ALIGN}>
+    <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_ALIGN()}>
       <ToggleGroup
         type="single"
         size="sm"
         value={designStyleText(style, 'textAlign') ?? ''}
         onValueChange={(next) => onStyle({ textAlign: next || undefined })}
-        aria-label={DASHBOARD_DESIGN_LABEL_ALIGN}
+        aria-label={DASHBOARD_DESIGN_LABEL_ALIGN()}
         className={DASHBOARD_DESIGN_TOGGLE_GROUP_CLASS}
       >
         {valuesOf(DASHBOARD_DESIGN_TEXT_ALIGNS).map((align) => {
           const AlignIcon = DASHBOARD_DESIGN_TEXT_ALIGN_ICONS[align]
           return (
-            <Hint key={align} label={DASHBOARD_DESIGN_TEXT_ALIGN_LABELS[align]}>
+            <Hint key={align} label={DASHBOARD_DESIGN_TEXT_ALIGN_LABELS[align]?.()}>
               <span className="inline-flex">
-                <ToggleGroupItem value={align} aria-label={DASHBOARD_DESIGN_TEXT_ALIGN_LABELS[align]}>
+                <ToggleGroupItem value={align} aria-label={DASHBOARD_DESIGN_TEXT_ALIGN_LABELS[align]?.()}>
                   <AlignIcon />
                 </ToggleGroupItem>
               </span>

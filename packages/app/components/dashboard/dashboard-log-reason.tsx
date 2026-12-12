@@ -18,12 +18,12 @@ export function DashboardLogReason({ error, columns }: DashboardLogReasonProps) 
   return (
     <div data-demo="log-reason">
       <SectionHeading
-        title={DASHBOARD_LOG_REASON_TITLE}
-        description={DASHBOARD_LOG_REASON_NOTE}
+        title={DASHBOARD_LOG_REASON_TITLE()}
+        description={DASHBOARD_LOG_REASON_NOTE()}
         action={
           <Button asChild size="sm" variant="ghost">
             <Link to={DOCS_PATHS.ERRORS} target="_blank" className="no-underline">
-              {DASHBOARD_LOG_ERRORS_LINK}
+              {DASHBOARD_LOG_ERRORS_LINK()}
               <ArrowSquareOut />
             </Link>
           </Button>

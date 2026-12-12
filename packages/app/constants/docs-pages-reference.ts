@@ -816,7 +816,9 @@ export const DOCS_PAGE_MCP: DocsPage = {
           {
             id: 'open',
             title: 'Open it',
-            text: `Press ${DASHBOARD_ASK_TITLE} at the foot of any page. It opens beside the page, with a few questions to start from.`,
+            get text() {
+              return `Press ${DASHBOARD_ASK_TITLE()} at the foot of any page. It opens beside the page, with a few questions to start from.`
+            },
             scene: DOCS_SCENES.ASK,
             mark: DOCS_SCENE_MARKS.ASK,
           },
@@ -830,7 +832,9 @@ export const DOCS_PAGE_MCP: DocsPage = {
           {
             id: 'confirm',
             title: 'Confirm a change',
-            text: `Ask for a change, and the answer is a card that says what would be done, with what. Nothing runs until you press its button, and ${DASHBOARD_ASK_DISMISS} drops it.`,
+            get text() {
+              return `Ask for a change, and the answer is a card that says what would be done, with what. Nothing runs until you press its button, and ${DASHBOARD_ASK_DISMISS()} drops it.`
+            },
             scene: DOCS_SCENES.ASK_CHANGE,
             mark: DOCS_SCENE_MARKS.ASK_ANSWER,
             icon: CheckCircle,
@@ -992,8 +996,10 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
           'On a plan that stops at its limits, an email, a batch or a broadcast that would pass the number of the month is refused with `email_limit`. An automation that would send pauses itself and says so.',
           'On a plan that charges, sending goes on. Each email past a limit is counted, and the workspace shows the count and what it costs so far as `extra`.',
           'Mail that arrives is never turned away. Past the limit it is still stored, and on a plan that charges it counts as extra.',
-          'Copies of images and the files of received mail count toward the storage of the plan. Once it is full no new copy is made: an image is linked where it is, a received file is listed as not kept, and an upload is refused with `storage_full`. Nothing already stored is deleted, and deleting an image or a received file frees its room.',
-          'The owner and the admins of a workspace get an email when four fifths of a month of one kind of email is used, and again at the limit.',
+          'The images you upload and the copies of images, and the text, the HTML and the files of received mail, count toward the storage of the plan. Once it is full no new copy is made: an image is linked where it is, a received file is listed as not kept, a received email is kept without its text and HTML and says why in `bodyReason`, and an upload is refused with `storage_full`. Nothing already stored is deleted, and deleting an image, a received file or a received email frees its room.',
+          'The owner and the admins of a workspace get an email when four fifths of a month of one kind of email is used, and again at the limit. The contacts are told about the same way, at four fifths and at the limit, and the last domain or seat the plan includes when it is taken.',
+          'The owner and the billing address get an email when the plan starts, changes, renews or ends, when a payment fails or arrives, when a cancellation is set or undone, and seven days before a plan paid by the year renews, with what a year costs.',
+          'Each person can turn off, for each workspace, the emails that ask nothing of them: about a limit that is close, and the updates about the plan. The switches are on the profile page, under Letters, and `members.inspect` and `members.edit` read and change them for the person signed in. The emails that need someone, such as a payment that failed or a limit that was reached, always come.',
         ),
         docsExample('workspace.get'),
         docsWalkthrough(
@@ -1041,7 +1047,7 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
           'Logs are kept forever. Nothing in this list is deleted by itself, however old it is: it stays until the workspace is closed, or until you delete it where the list says so.',
         ),
         docsList(
-          'Every email you sent or received, with each event that happened to it. A received email can be deleted.',
+          'Every email you sent or received, with each event that happened to it. A received email can be deleted. One that arrived while the storage of the plan was full is kept without its text and HTML.',
           'Every file of a received email that was stored, until you delete it or its email.',
           'Every request a key made, in the <refLogs>logs</refLogs>.',
           'Every delivery to a webhook, with what your endpoint answered.',

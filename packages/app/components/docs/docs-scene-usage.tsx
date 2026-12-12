@@ -20,8 +20,8 @@ export function DocsSceneUsage({ scene, mark, step }: DocsSceneUsageProps) {
   return (
     <DocsSceneWindow scene={scene}>
       <ShellPage
-        title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.SETTINGS]}
-        description={DASHBOARD_SETTINGS_DESCRIPTION}
+        title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.SETTINGS]?.()}
+        description={DASHBOARD_SETTINGS_DESCRIPTION()}
         className={DOCS_SCENE_PAGE_CLASS}
       >
         <DocsWalkthroughMark

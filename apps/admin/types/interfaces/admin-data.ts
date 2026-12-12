@@ -4,11 +4,14 @@ import type {
   AdminChange,
   AdminCount,
   AdminDomainBody,
+  AdminEmailBody,
   AdminSendingBody,
   AdminUserBody,
   AdminVisitBody,
+  AdminVisitsSummary,
   AdminWorkspaceBody,
 } from '@repo/api/types/interfaces/admin-contract'
+import type { DesignSystemOption } from '@repo/app/types/interfaces/design-system'
 import type { TimeFilterValues } from '@repo/ui/types/interfaces/analytics'
 import type { PageSize } from '@repo/ui/types/types/lib'
 import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
@@ -26,7 +29,8 @@ export interface AdminQueryKeys {
   VISITS: string
   VISITS_SUMMARY: string
   VISIT: string
-  WORKSPACE_EMAILS: string
+  EMAILS: string
+  EMAIL: string
   DOMAINS: string
   DOMAIN: string
   DOMAIN_MAILBOXES: string
@@ -112,6 +116,7 @@ export interface AdminEntityPageProps<Value extends string> {
   tabsLabel?: string
   tab?: Value
   onTab?: (value: Value) => void
+  overview?: Value
   children: ReactNode
 }
 
@@ -183,8 +188,8 @@ export interface AdminFactLinkProps {
   children: ReactNode
 }
 
-export interface AdminWorkspaceEmailsProps {
-  workspaceId: string
+export interface AdminEmailListProps {
+  workspaceId?: string
 }
 
 export interface AdminWorkspaceSettingsFormProps {
@@ -267,4 +272,21 @@ export interface AdminFilterMenuProps {
   label: string
   list: AdminListState
   sections: AdminFilterSection[]
+}
+
+export interface AdminVisitsOverviewProps {
+  data: AdminVisitsSummary | undefined
+  loading: boolean
+  failure: string
+  onRetry: () => void
+}
+
+export interface AdminVisitsListProps {
+  time: AdminTimeState
+  countries: string[]
+}
+
+export interface AdminSendPartProps {
+  email: AdminEmailBody | undefined
+  loading: boolean
 }

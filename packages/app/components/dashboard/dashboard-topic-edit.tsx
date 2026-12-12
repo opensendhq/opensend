@@ -1,6 +1,7 @@
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
 import type { DashboardRecordEditProps } from '@/types/interfaces/dashboard-people'
 import { DASHBOARD_TOPIC_VISIBILITIES } from '@repo/api/constants/dashboard-people'
+import { m } from '@repo/messages/paraglide/messages'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { dashboardTopicFields } from '@/constants/dashboard-people'
@@ -15,9 +16,11 @@ export function DashboardTopicEdit({ id, onClose }: DashboardRecordEditProps) {
     api.topics.update.mutationOptions({
       onSuccess: (saved) => {
         void queryClient.invalidateQueries(api.topics.pathFilter())
-        toast.success('Topic saved', { description: `Readers see it as ${saved.name}.` })
+        toast.success(m['dashboard.topicEdit.topicSaved'](), {
+          description: m['dashboard.topicEdit.readersSeeItAs']({ name: saved.name }),
+        })
       },
-      onError: dashboardFailed('Topic not saved'),
+      onError: dashboardFailed(m['dashboard.topicEdit.topicNotSaved']()),
     }),
   )
   const data = id === null ? undefined : topic.data
@@ -28,10 +31,10 @@ export function DashboardTopicEdit({ id, onClose }: DashboardRecordEditProps) {
       onOpenChange={(open) => {
         if (!open) onClose()
       }}
-      title="Edit topic"
-      description="Who gets it by default cannot change."
+      title={m['dashboard.topicEdit.editTopic']()}
+      description={m['dashboard.topicEdit.whoGetsItBy']()}
       fields={dashboardTopicFields(data)}
-      submitLabel="Save topic"
+      submitLabel={m['dashboard.topicEdit.saveTopic']()}
       onCreate={(values) =>
         data
           ? update.mutateAsync({

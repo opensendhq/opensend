@@ -37,8 +37,10 @@ export const SITE_SUPPRESSIONS_TABLE_CLASS: string = 'rounded-none border-0'
 
 export const SITE_SUPPRESSIONS_COLUMN_IDS: string[] = ['email', 'reason', 'added']
 
-export const SITE_SUPPRESSIONS_COLUMNS: DataColumn<DashboardSuppressed>[] =
-  DASHBOARD_SUPPRESSED_COLUMNS.filter((column) => SITE_SUPPRESSIONS_COLUMN_IDS.includes(column.id))
+export const SITE_SUPPRESSIONS_COLUMNS = (): DataColumn<DashboardSuppressed>[] =>
+  DASHBOARD_SUPPRESSED_COLUMNS().filter((column) =>
+    SITE_SUPPRESSIONS_COLUMN_IDS.includes(column.id),
+  )
 
 export const SITE_SUPPRESSIONS_ROWS = (): DashboardSuppressed[] => [
   {

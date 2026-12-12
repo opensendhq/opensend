@@ -1,3 +1,4 @@
+import { DASHBOARD_SURFACE_ORIGIN } from '@/constants/web-surfaces'
 import { DesignSystemExample } from '@/components/design-system/design-system-example'
 import {
   DASHBOARD_SCREENS,
@@ -22,15 +23,15 @@ export function DesignSystemThumbCards() {
         className="bg-background"
         bodyClassName="grid items-start gap-x-4 gap-y-6 p-4 sm:grid-cols-2 lg:grid-cols-3"
       >
-        {DESIGN_SYSTEM_THUMB_CARD_SAMPLES.map((template) => (
+        {DESIGN_SYSTEM_THUMB_CARD_SAMPLES().map((template) => (
           <ThumbCard
             key={template.id}
             title={template.name}
             caption={template.alias}
-            href={dashboardPath(DASHBOARD_SCREENS.TEMPLATES)}
+            href={`${DASHBOARD_SURFACE_ORIGIN}${dashboardPath(DASHBOARD_SCREENS.TEMPLATES)}`}
             meta={
-              <Badge variant={DASHBOARD_TEMPLATE_LOOKS[template.status].badge}>
-                {DASHBOARD_TEMPLATE_LOOKS[template.status].label}
+              <Badge variant={DASHBOARD_TEMPLATE_LOOKS()[template.status].badge}>
+                {DASHBOARD_TEMPLATE_LOOKS()[template.status].label}
               </Badge>
             }
           >

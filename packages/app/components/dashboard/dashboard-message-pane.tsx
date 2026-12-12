@@ -13,7 +13,7 @@ import { SegmentedToggle } from '@repo/ui/components/segmented-toggle'
 import { StudioPane } from '@repo/ui/components/shell/studio-pane'
 import { CODE_LANGUAGES } from '@repo/ui/constants/docs'
 import { SEGMENTED_TABS_SIZES } from '@repo/ui/constants/ui'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 export function DashboardMessagePane({
   html,
@@ -26,20 +26,21 @@ export function DashboardMessagePane({
   hint,
   children,
 }: DashboardMessagePaneProps) {
+  const studioModeItems = useMemo(() => DASHBOARD_STUDIO_MODE_ITEMS(), [])
   const [mode, setMode] = useState<DashboardStudioMode>(DASHBOARD_STUDIO_MODES.HTML)
   const plain = mode === DASHBOARD_STUDIO_MODES.TEXT
 
   return (
     <StudioPane
-      title={DASHBOARD_STUDIO_MESSAGE_TITLE}
+      title={DASHBOARD_STUDIO_MESSAGE_TITLE()}
       bodyClassName="flex flex-col"
       actions={
         <SegmentedToggle
-          items={DASHBOARD_STUDIO_MODE_ITEMS}
+          items={studioModeItems}
           size={SEGMENTED_TABS_SIZES.COMPACT}
           value={mode}
           onValueChange={setMode}
-          aria-label={DASHBOARD_STUDIO_MODE_LABEL}
+          aria-label={DASHBOARD_STUDIO_MODE_LABEL()}
         />
       }
     >

@@ -61,12 +61,12 @@ export interface DashboardTwoFactorCodeDialogProps {
 }
 
 export interface DashboardTwoFactorCodeCopy {
-  title: string
-  description: string
-  action: string
-  failed: string
-  doneTitle: string
-  doneDescription: string
+  title: () => string
+  description: () => string
+  action: () => string
+  failed: () => string
+  doneTitle: () => string
+  doneDescription: () => string
 }
 
 export interface DashboardTwoFactorGateProps {

@@ -20,6 +20,7 @@ import {
   DASHBOARD_TEMPLATE_STATUS_FILTERS,
   dashboardEmpty,
 } from '@/constants/dashboard-lists'
+import { m } from '@repo/messages/paraglide/messages'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DashboardStarterGallery } from '@/components/dashboard/dashboard-starter-gallery'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
@@ -50,11 +51,12 @@ import { DataTable } from '@repo/ui/components/data-table'
 import { studioExportPage } from '@/lib/dashboard-studio'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { valuesOf } from '@repo/api/constants/sets'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { toast } from '@repo/ui/lib/toast'
 import { useNavigate } from 'react-router'
 
 export function DashboardTemplates() {
+  const templateStatusFilters = useMemo(() => DASHBOARD_TEMPLATE_STATUS_FILTERS(), [])
   const api = useDashboard()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -64,7 +66,7 @@ export function DashboardTemplates() {
   const [status, setStatus] = useDashboardFilter(
     DASHBOARD_LIST_PARAMS.STATUS,
     DASHBOARD_FILTER_ALL,
-    DASHBOARD_TEMPLATE_STATUS_FILTERS.map((option) => option.value),
+    DASHBOARD_TEMPLATE_STATUS_FILTERS().map((option) => option.value),
   )
   const [removing, setRemoving] = useState<DashboardTemplate | null>(null)
   const list = useQuery(
@@ -94,46 +96,46 @@ export function DashboardTemplates() {
     api.templates.create.mutationOptions({
       onSuccess: (template) => {
         void refresh()
-        toast.success('Template created', {
-          description: `${template.name} is saved as a draft.`,
+        toast.success(m['dashboard.templates.templateCreated'](), {
+          description: m['dashboard.templates.isSavedAsA']({ name: template.name }),
         })
         setMade(template.id)
       },
-      onError: dashboardFailed('Template not created'),
+      onError: dashboardFailed(m['dashboard.templates.templateNotCreated']()),
     }),
   )
   const duplicate = useMutation(
     api.templates.duplicate.mutationOptions({
       onSuccess: (copy) => {
         void refresh()
-        toast.success(DASHBOARD_TEMPLATE_DUPLICATED_TITLE, {
-          description: `${copy.name} is saved as a draft.`,
+        toast.success(DASHBOARD_TEMPLATE_DUPLICATED_TITLE(), {
+          description: m['dashboard.templates.isSavedAsA2']({ name: copy.name }),
         })
       },
-      onError: dashboardFailed(DASHBOARD_TEMPLATE_DUPLICATE_FAILED_TITLE),
+      onError: dashboardFailed(DASHBOARD_TEMPLATE_DUPLICATE_FAILED_TITLE()),
     }),
   )
   const publish = useMutation(
     api.templates.publish.mutationOptions({
       onSuccess: (template) => {
         void refresh()
-        toast.success('Template published', {
-          description: `${template.name} can be used in emails now.`,
+        toast.success(m['dashboard.templates.templatePublished'](), {
+          description: m['dashboard.templates.canBeUsedIn']({ name: template.name }),
         })
       },
-      onError: dashboardFailed('Template not published'),
+      onError: dashboardFailed(m['dashboard.templates.templateNotPublished']()),
     }),
   )
   const remove = useMutation(
     api.templates.remove.mutationOptions({
       onSuccess: () => {
         void refresh()
-        toast.success('Template deleted', {
-          description: 'Emails already sent with it keep their content.',
+        toast.success(m['dashboard.templates.templateDeleted'](), {
+          description: m['dashboard.templates.emailsAlreadySentWith'](),
         })
         setRemoving(null)
       },
-      onError: dashboardFailed('Template not deleted'),
+      onError: dashboardFailed(m['dashboard.templates.templateNotDeleted']()),
     }),
   )
   const rows = list.data?.data.map(templateRowOf)
@@ -148,23 +150,23 @@ export function DashboardTemplates() {
   const actionsFor = (row: DashboardTemplate): DashboardRowAction[] => [
     {
       id: 'publish',
-      label: 'Publish',
+      label: m['dashboard.templates.publish'](),
       icon: CheckCircle,
       reason:
         row.status === DASHBOARD_TEMPLATE_STATUSES.PUBLISHED
-          ? 'This template is already published.'
+          ? m['dashboard.templates.thisTemplateIsAlready']()
           : undefined,
       onSelect: () => publish.mutate({ id: row.id }),
     },
     {
       id: 'duplicate',
-      label: DASHBOARD_STUDIO_DUPLICATE,
+      label: DASHBOARD_STUDIO_DUPLICATE(),
       icon: Copy,
       onSelect: () => duplicate.mutate({ id: row.id }),
     },
     {
       id: 'delete',
-      label: 'Delete',
+      label: m['dashboard.templates.delete'](),
       icon: Trash,
       destructive: true,
       onSelect: () => setRemoving(row),
@@ -173,9 +175,9 @@ export function DashboardTemplates() {
 
   return (
     <ShellPage
-      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.TEMPLATES]}
-      description={DASHBOARD_TEMPLATES_DESCRIPTION}
-      contentLabel="Results"
+      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.TEMPLATES]?.()}
+      description={DASHBOARD_TEMPLATES_DESCRIPTION()}
+      contentLabel={m['dashboard.templates.results']()}
       actions={
         <>
           <DashboardExportMenu exporter={exporter} />
@@ -191,15 +193,15 @@ export function DashboardTemplates() {
           <SearchField
             value={paging.query}
             onChange={paging.setQuery}
-            aria-label={DASHBOARD_TEMPLATES_SEARCH_LABEL}
-            placeholder={DASHBOARD_TEMPLATES_SEARCH_PLACEHOLDER}
+            aria-label={DASHBOARD_TEMPLATES_SEARCH_LABEL()}
+            placeholder={DASHBOARD_TEMPLATES_SEARCH_PLACEHOLDER()}
             className={SEARCH_TOOLBAR_CLASS}
           />
           <DashboardFilterSelect
-            label="Status"
+            label={m['dashboard.templates.status']()}
             value={status}
             onValueChange={paging.first(setStatus)}
-            options={DASHBOARD_TEMPLATE_STATUS_FILTERS}
+            options={templateStatusFilters}
           />
         </>
       }
@@ -208,9 +210,12 @@ export function DashboardTemplates() {
         <DataTable
           items={rows}
           columns={[
-            ...DASHBOARD_TEMPLATE_COLUMNS,
+            ...DASHBOARD_TEMPLATE_COLUMNS(),
             dashboardActionsColumn<DashboardTemplate>((row) => (
-              <DashboardRowMenu label={`Actions for ${row.name}`} actions={actionsFor(row)} />
+              <DashboardRowMenu
+                label={m['dashboard.templates.actionsFor']({ name: row.name })}
+                actions={actionsFor(row)}
+              />
             )),
           ]}
           itemKey={(row) => row.id}
@@ -225,17 +230,17 @@ export function DashboardTemplates() {
           list={paging}
           total={list.data?.total}
           failed={list.isError}
-          noun="templates"
+          noun={m['dashboard.templates.templates']()}
         />
       </div>
 
       <DashboardStarterGallery
         open={creating}
         onOpenChange={setCreating}
-        title={DASHBOARD_TEMPLATE_GALLERY_TITLE}
-        description={DASHBOARD_TEMPLATE_GALLERY_DESCRIPTION}
-        submitLabel={DASHBOARD_TEMPLATE_GALLERY_SUBMIT}
-        namePlaceholder={DASHBOARD_TEMPLATE_GALLERY_NAME}
+        title={DASHBOARD_TEMPLATE_GALLERY_TITLE()}
+        description={DASHBOARD_TEMPLATE_GALLERY_DESCRIPTION()}
+        submitLabel={DASHBOARD_TEMPLATE_GALLERY_SUBMIT()}
+        namePlaceholder={DASHBOARD_TEMPLATE_GALLERY_NAME()}
         onCreate={(choice) => create.mutateAsync(templateFromChoice(choice))}
       />
 
@@ -244,9 +249,11 @@ export function DashboardTemplates() {
         onOpenChange={(open) => {
           if (!open) setRemoving(null)
         }}
-        title={`Delete ${removing?.name ?? 'this template'}?`}
-        description="Emails already sent with it keep their content. This cannot be undone."
-        actionLabel="Delete template"
+        title={m['dashboard.templates.delete2']({
+          value: removing?.name ?? m['dashboard.templates.thisTemplate'](),
+        })}
+        description={m['dashboard.templates.emailsAlreadySentWith2']()}
+        actionLabel={m['dashboard.templates.deleteTemplate']()}
         busy={remove.isPending}
         onConfirm={() => {
           if (removing) remove.mutate({ id: removing.id })

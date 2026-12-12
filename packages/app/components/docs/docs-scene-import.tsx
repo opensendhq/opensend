@@ -43,8 +43,8 @@ export function DocsSceneImport({ scene, mark, step }: DocsSceneImportProps) {
   return (
     <DocsSceneWindow scene={scene}>
       <ShellPage
-        title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.SETTINGS]}
-        description={DASHBOARD_SETTINGS_DESCRIPTION}
+        title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.SETTINGS]?.()}
+        description={DASHBOARD_SETTINGS_DESCRIPTION()}
         className={DOCS_SCENE_PAGE_CLASS}
       >
         {report ? (
@@ -55,29 +55,29 @@ export function DocsSceneImport({ scene, mark, step }: DocsSceneImportProps) {
             className={DOCS_WALKTHROUGH_BLOCK_MARK_CLASS}
           >
             <SettingsSection
-              title={DASHBOARD_IMPORT_EARLIER_TITLE}
-              description={DASHBOARD_IMPORT_EARLIER_DESCRIPTION}
+              title={DASHBOARD_IMPORT_EARLIER_TITLE()}
+              description={DASHBOARD_IMPORT_EARLIER_DESCRIPTION()}
             >
               <DashboardImportReport entry={report} />
             </SettingsSection>
           </DocsWalkthroughMark>
         ) : (
-          <SettingsSection title={DASHBOARD_IMPORT_TITLE} description={DASHBOARD_IMPORT_DESCRIPTION}>
-            <SettingsRow label={DASHBOARD_IMPORT_KEY_LABEL} hint={DASHBOARD_IMPORT_KEY_HINT}>
+          <SettingsSection title={DASHBOARD_IMPORT_TITLE()} description={DASHBOARD_IMPORT_DESCRIPTION()}>
+            <SettingsRow label={DASHBOARD_IMPORT_KEY_LABEL()} hint={DASHBOARD_IMPORT_KEY_HINT()}>
               <div className={DOCS_SCENE_KEY_ROW_CLASS}>
                 <div className={DOCS_SCENE_KEY_FIELD_CLASS}>
                   <PasswordInput
                     value={DOCS_SCENE_RESEND_KEY}
                     onChange={() => undefined}
-                    placeholder={DASHBOARD_IMPORT_KEY_PLACEHOLDER}
-                    aria-label={DASHBOARD_IMPORT_KEY_LABEL}
+                    placeholder={DASHBOARD_IMPORT_KEY_PLACEHOLDER()}
+                    aria-label={DASHBOARD_IMPORT_KEY_LABEL()}
                     autoComplete="off"
                     spellCheck={false}
                   />
                 </div>
                 <DocsWalkthroughMark id={DOCS_SCENE_MARKS.IMPORT_LOOK} mark={mark} step={step}>
                   <Button type="button" variant="outline">
-                    {inventory ? DASHBOARD_IMPORT_LOOK_AGAIN : DASHBOARD_IMPORT_LOOK}
+                    {inventory ? DASHBOARD_IMPORT_LOOK_AGAIN() : DASHBOARD_IMPORT_LOOK()}
                   </Button>
                 </DocsWalkthroughMark>
               </div>
@@ -92,11 +92,11 @@ export function DocsSceneImport({ scene, mark, step }: DocsSceneImportProps) {
                   onPick={() => undefined}
                 />
                 <SettingsRow
-                  label={DASHBOARD_IMPORT_READY_LABEL}
-                  value={DASHBOARD_IMPORT_READY_VALUE}
+                  label={DASHBOARD_IMPORT_READY_LABEL()}
+                  value={DASHBOARD_IMPORT_READY_VALUE()}
                   action={
                     <DocsWalkthroughMark id={DOCS_SCENE_MARKS.IMPORT_START} mark={mark} step={step}>
-                      <Button type="button">{DASHBOARD_IMPORT_START}</Button>
+                      <Button type="button">{DASHBOARD_IMPORT_START()}</Button>
                     </DocsWalkthroughMark>
                   }
                 />

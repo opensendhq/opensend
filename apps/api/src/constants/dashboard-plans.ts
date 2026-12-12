@@ -11,7 +11,10 @@ import type {
   DashboardPlanOffer,
   DashboardStarterPlan,
 } from '#api/types/interfaces/dashboard'
-import type { DashboardBillingProductEnv } from '#api/types/interfaces/dashboard-billing'
+import type {
+  DashboardBillingOrderKeys,
+  DashboardBillingProductEnv,
+} from '#api/types/interfaces/dashboard-billing'
 import type { DashboardLimitId } from '#api/types/types/dashboard'
 import type {
   DashboardBillingInterval,
@@ -96,6 +99,12 @@ export const DASHBOARD_USAGE_LEASE_MS: number = 300_000
 export const DASHBOARD_BILLING_EXTRA_EVENT: string = 'extra_emails'
 
 export const DASHBOARD_BILLING_EXTRA_PROPERTY: string = 'emails'
+
+export const DASHBOARD_BILLING_ORDER_KEYS: DashboardBillingOrderKeys = {
+  ORDER_USER_ID: 'orderUserId',
+  ORDER_MEMBER_ID: 'orderMemberId',
+  ORDER_NAME: 'orderName',
+}
 
 export const dashboardUsageReportId = (id: string): string => `use_${id}`
 

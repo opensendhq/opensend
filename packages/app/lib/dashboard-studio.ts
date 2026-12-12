@@ -56,13 +56,13 @@ export const studioReplyInvalid = (replyTo: string): boolean =>
   Boolean(replyTo.trim()) && !DASHBOARD_STUDIO_ADDRESS.test(replyTo.trim())
 
 export const studioTestFields = (to: string, asksSender: boolean): DashboardCreateField[] => [
-  { ...DASHBOARD_STUDIO_TEST_TO_FIELD, initial: to },
-  ...(asksSender ? [DASHBOARD_STUDIO_TEST_FROM_FIELD] : []),
+  { ...DASHBOARD_STUDIO_TEST_TO_FIELD(), initial: to },
+  ...(asksSender ? [DASHBOARD_STUDIO_TEST_FROM_FIELD()] : []),
 ]
 
 export const studioBodyProblem = (draft: DashboardStudioBody): string | null => {
-  if (draft.design) return draft.design.body.length === 0 ? DASHBOARD_DESIGN_NO_BLOCKS : null
-  return !draft.html.trim() && !draft.text.trim() ? DASHBOARD_STUDIO_NO_BODY : null
+  if (draft.design) return draft.design.body.length === 0 ? DASHBOARD_DESIGN_NO_BLOCKS() : null
+  return !draft.html.trim() && !draft.text.trim() ? DASHBOARD_STUDIO_NO_BODY() : null
 }
 
 export const templateDraftOf = (template: DashboardApiTemplateDetail): DashboardTemplateDraft => ({
@@ -89,10 +89,10 @@ export const templateVariables = (draft: DashboardTemplateDraft): string[] =>
     : messageVariables(draft.subject, draft.html, draft.text)
 
 export const templateDraftProblem = (draft: DashboardTemplateDraft): string | null => {
-  if (!draft.name.trim()) return DASHBOARD_TEMPLATE_NAME_PROBLEM
-  if (!draft.alias.trim()) return DASHBOARD_TEMPLATE_ALIAS_PROBLEM
-  if (!draft.subject.trim()) return DASHBOARD_TEMPLATE_SUBJECT_PROBLEM
-  if (studioReplyInvalid(draft.replyTo)) return DASHBOARD_STUDIO_REPLY_PROBLEM
+  if (!draft.name.trim()) return DASHBOARD_TEMPLATE_NAME_PROBLEM()
+  if (!draft.alias.trim()) return DASHBOARD_TEMPLATE_ALIAS_PROBLEM()
+  if (!draft.subject.trim()) return DASHBOARD_TEMPLATE_SUBJECT_PROBLEM()
+  if (studioReplyInvalid(draft.replyTo)) return DASHBOARD_STUDIO_REPLY_PROBLEM()
   return null
 }
 
@@ -134,7 +134,7 @@ export const broadcastVariables = (
   properties: readonly string[],
 ): string[] => [
   ...new Set([
-    ...DASHBOARD_BROADCAST_VARIABLES,
+    ...DASHBOARD_BROADCAST_VARIABLES(),
     ...properties,
     ...messageVariables(draft.subject),
     ...(draft.design ? designVariables(draft.design) : []),
@@ -142,10 +142,10 @@ export const broadcastVariables = (
 ]
 
 export const broadcastDraftProblem = (draft: DashboardBroadcastDraft): string | null => {
-  if (!draft.name.trim()) return DASHBOARD_BROADCAST_NAME_PROBLEM
-  if (!draft.audienceId) return DASHBOARD_BROADCAST_AUDIENCE_PROBLEM
-  if (!draft.subject.trim()) return DASHBOARD_BROADCAST_SUBJECT_PROBLEM
-  if (studioReplyInvalid(draft.replyTo)) return DASHBOARD_STUDIO_REPLY_PROBLEM
+  if (!draft.name.trim()) return DASHBOARD_BROADCAST_NAME_PROBLEM()
+  if (!draft.audienceId) return DASHBOARD_BROADCAST_AUDIENCE_PROBLEM()
+  if (!draft.subject.trim()) return DASHBOARD_BROADCAST_SUBJECT_PROBLEM()
+  if (studioReplyInvalid(draft.replyTo)) return DASHBOARD_STUDIO_REPLY_PROBLEM()
   return null
 }
 

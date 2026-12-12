@@ -20,6 +20,7 @@ import {
   twoFactorDisable,
   twoFactorPrograms,
 } from '@repo/client/lib/dashboard-two-factor'
+import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import {
   Dialog,
@@ -67,7 +68,7 @@ export function DashboardTwoFactorCodeDialog({
   const settled = (refusal: string) => {
     if (refusal) return refused(refusal)
     onOpenChange(false)
-    toast.success(copy.doneTitle, { description: copy.doneDescription })
+    toast.success(copy.doneTitle(), { description: copy.doneDescription() })
     void queryClient.invalidateQueries()
   }
 
@@ -87,20 +88,20 @@ export function DashboardTwoFactorCodeDialog({
   const submit = () => {
     if (busy || saving) return
     if (code.trim() === '') {
-      setProblem(DASHBOARD_TWO_FACTOR_PROOF_MISSING)
+      setProblem(DASHBOARD_TWO_FACTOR_PROOF_MISSING())
       return
     }
     setBusy(true)
     setProblem('')
     void (mode === DASHBOARD_TWO_FACTOR_CODE_MODES.CODES ? renew() : changed())
-      .catch(() => setProblem(DASHBOARD_TWO_FACTOR_FAILED))
+      .catch(() => setProblem(DASHBOARD_TWO_FACTOR_FAILED()))
       .finally(() => setBusy(false))
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        frameTitle={DASHBOARD_TWO_FACTOR_TITLE}
+        frameTitle={DASHBOARD_TWO_FACTOR_TITLE()}
         hideClose={saving}
         onFormSubmit={saving ? undefined : submit}
         onEscapeKeyDown={(event) => {
@@ -117,14 +118,14 @@ export function DashboardTwoFactorCodeDialog({
           saving ? (
             <DialogClose asChild>
               <Button type="button" defaultAction>
-                {DASHBOARD_TWO_FACTOR_DONE}
+                {DASHBOARD_TWO_FACTOR_DONE()}
               </Button>
             </DialogClose>
           ) : (
             <>
               <DialogClose asChild>
                 <Button type="button" variant="ghost">
-                  Cancel
+                  {m['common.actions.cancel']()}
                 </Button>
               </DialogClose>
               <Button
@@ -133,16 +134,16 @@ export function DashboardTwoFactorCodeDialog({
                 variant={disabling ? 'destructive' : 'default'}
                 isLoading={busy}
               >
-                {copy.action}
+                {copy.action()}
               </Button>
             </>
           )
         }
       >
         <DialogHeader>
-          <DialogTitle>{saving ? DASHBOARD_TWO_FACTOR_CODES_TITLE : copy.title}</DialogTitle>
+          <DialogTitle>{saving ? DASHBOARD_TWO_FACTOR_CODES_TITLE() : copy.title()}</DialogTitle>
           <DialogDescription>
-            {saving ? DASHBOARD_TWO_FACTOR_CODES_DESCRIPTION : copy.description}
+            {saving ? DASHBOARD_TWO_FACTOR_CODES_DESCRIPTION() : copy.description()}
           </DialogDescription>
         </DialogHeader>
         {saving ? (
@@ -155,7 +156,7 @@ export function DashboardTwoFactorCodeDialog({
               </Notice>
             ) : null}
             <Field
-              label={DASHBOARD_TWO_FACTOR_PROOF_LABEL}
+              label={DASHBOARD_TWO_FACTOR_PROOF_LABEL()}
               htmlFor={codeId}
               error={problem}
               errorId={problemId}
@@ -167,7 +168,7 @@ export function DashboardTwoFactorCodeDialog({
                 autoComplete="one-time-code"
                 autoCapitalize="none"
                 spellCheck={false}
-                placeholder={DASHBOARD_TWO_FACTOR_PROOF_PLACEHOLDER}
+                placeholder={DASHBOARD_TWO_FACTOR_PROOF_PLACEHOLDER()}
                 value={code}
                 aria-invalid={problem ? true : undefined}
                 aria-describedby={problemId}

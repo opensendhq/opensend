@@ -55,11 +55,11 @@ export const askFilesChecked = (
       continue
     }
     if (held.length + taken.length >= DASHBOARD_ASK_FILES_MAX) {
-      refused.push(DASHBOARD_ASK_FILES_MANY)
+      refused.push(DASHBOARD_ASK_FILES_MANY())
       continue
     }
     if (weight + file.size > DASHBOARD_ASK_FILES_MAX_BYTES) {
-      refused.push(DASHBOARD_ASK_FILES_HEAVY)
+      refused.push(DASHBOARD_ASK_FILES_HEAVY())
       continue
     }
     weight += file.size

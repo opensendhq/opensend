@@ -19,6 +19,7 @@ import type {
   DashboardAskAttached,
   DashboardAskProps,
 } from '@/types/interfaces/design-system-ask'
+import { m } from '@repo/messages/paraglide/messages'
 import { AskPanel } from '@repo/ui/components/ask-panel'
 import { ASK_ROLES } from '@repo/ui/constants/ask'
 import { formatBytes } from '@repo/ui/lib/files'
@@ -64,12 +65,12 @@ export function DashboardAsk({
   const attach = async (files: File[]) => {
     const checked = askFilesChecked(files, attached)
     for (const description of checked.refused) {
-      toast.error(DASHBOARD_ASK_FILE_REFUSED, { description })
+      toast.error(DASHBOARD_ASK_FILE_REFUSED(), { description })
     }
     const read = await Promise.all(checked.taken.map(askFileRead))
     checked.taken.forEach((file, index) => {
       if (!read[index]) {
-        toast.error(DASHBOARD_ASK_FILE_REFUSED, {
+        toast.error(DASHBOARD_ASK_FILE_REFUSED(), {
           description: dashboardAskFileUnopened(file.name),
         })
       }
@@ -91,34 +92,34 @@ export function DashboardAsk({
 
   return (
     <AskPanel
-      title={DASHBOARD_ASK_TITLE}
-      placeholder="What can I do for you today?"
+      title={DASHBOARD_ASK_TITLE()}
+      placeholder={m['dashboard.ask.whatCanIDo']()}
       suggestions={suggestions}
       messages={messages}
       busy={session.busy}
-      pendingLabel="Looking through your workspace"
-      sendLabel="Send"
-      hint={attached.length > 0 ? DASHBOARD_ASK_FILES_HINT : undefined}
-      closeLabel="Close"
-      resetLabel="New chat"
+      pendingLabel={m['dashboard.ask.lookingThroughYourWorkspace']()}
+      sendLabel={m['dashboard.ask.send']()}
+      hint={attached.length > 0 ? DASHBOARD_ASK_FILES_HINT() : undefined}
+      closeLabel={m['common.actions.close']()}
+      resetLabel={m['dashboard.ask.newChat']()}
       history={session.history}
-      historyLabel="Earlier chats"
-      historyEmptyLabel="No earlier chats"
+      historyLabel={m['dashboard.ask.earlierChats']()}
+      historyEmptyLabel={m['dashboard.ask.noEarlierChats']()}
       onHistory={(entry) => session.open(entry.id)}
-      historyForgetLabel="Forget"
+      historyForgetLabel={m['dashboard.ask.forget']()}
       onHistoryForget={forget ? (entry) => forget(entry.id) : undefined}
       context={context ? { label: context } : undefined}
       contextOn={scoped}
-      contextLabel="Use this page as context"
+      contextLabel={m['dashboard.ask.useThisPageAs']()}
       onContextChange={setScoped}
       attachments={attached.map((file) => ({
         id: file.id,
         name: file.name,
         detail: formatBytes(file.size),
       }))}
-      attachLabel={DASHBOARD_ASK_ATTACH_LABEL}
+      attachLabel={DASHBOARD_ASK_ATTACH_LABEL()}
       attachAccept={askFileAccept()}
-      detachLabel={DASHBOARD_ASK_DETACH_LABEL}
+      detachLabel={DASHBOARD_ASK_DETACH_LABEL()}
       onAttach={attachable ? (files) => void attach(files) : undefined}
       onDetach={(attachment) =>
         setAttached((current) => current.filter((file) => file.id !== attachment.id))

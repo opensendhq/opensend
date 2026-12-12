@@ -1,4 +1,4 @@
-FROM oven/bun:1.3.14 AS build
+FROM --platform=$BUILDPLATFORM oven/bun:1.3.14 AS build
 
 ENV HUSKY=0
 
@@ -13,7 +13,6 @@ ARG ENGINE_PACKAGE=""
 
 ENV NODE_ENV=production \
     SERVER_HOST=0.0.0.0 \
-    SERVER_PORT=3000 \
     SERVER_DATA_DIR=/data \
     ENGINE_SMTP_HOST=0.0.0.0 \
     ENGINE_SMTP_PORT=25
@@ -34,7 +33,7 @@ VOLUME /data
 EXPOSE 3000 25 465
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-    CMD bun -e "const answer = await fetch('http://127.0.0.1:3000/v1/health'); process.exit(answer.ok ? 0 : 1)"
+    CMD bun -e "const port = process.env.SERVER_PORT || process.env.PORT || 3000; const answer = await fetch('http://127.0.0.1:' + port + '/v1/health'); process.exit(answer.ok ? 0 : 1)"
 
 ENTRYPOINT ["opensend-server"]
 CMD ["start"]

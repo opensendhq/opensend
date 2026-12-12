@@ -91,11 +91,14 @@ platform writes itself.
 `bcc` is then checked by itself: a contact who is unsubscribed or does not get the
 topic is left out, and an address that is no contact follows the default of the
 topic. When nobody in `to` is left, the email is not sent and is kept as `failed`.
+With `scheduledAt` the check is made again when that time comes.
 
 `attachments`: Files to attach. Up to 10, and 10 MB together.
 
 `scheduledAt`: When to send it, as an ISO 8601 time with an offset, such as
-`2026-12-01T09:00:00Z`. Up to 30 days ahead. Without it the email is sent now.
+`2026-12-01T09:00:00Z`. Up to 30 days ahead. Without it the email is sent now. With
+`topicId` it goes out up to a minute after that time, to the addresses that still get
+the topic then.
 
 `idempotencyKey`: A key of your own that makes a repeat of this request answer with
 the first result and send nothing. The `Idempotency-Key` header does the same.
@@ -261,6 +264,7 @@ platform writes itself.
 `bcc` is then checked by itself: a contact who is unsubscribed or does not get the
 topic is left out, and an address that is no contact follows the default of the
 topic. When nobody in `to` is left, the email is not sent and is kept as `failed`.
+With `scheduledAt` the check is made again when that time comes.
 """
 
 
@@ -1225,7 +1229,7 @@ class BroadcastsListOutput(TypedDict):
 class BroadcastsRemoveOutput(TypedDict):
     """What broadcasts.remove answers with."""
 
-    object: Literal["list", "email", "broadcast", "audience", "template", "template_version", "automation_version", "template_starter", "automation", "metrics", "domain", "api_key", "webhook", "log", "workspace", "member", "method", "account", "inbound_email", "webhook_delivery", "contact", "plan", "checkout", "invoice", "ask_answer", "suppression", "chat", "automation_run", "event", "event_receipt", "import", "import_inventory", "topic", "contact_property", "image", "server", "statistics", "attachment"]
+    object: Literal["list", "email", "broadcast", "audience", "template", "template_version", "automation_version", "template_starter", "automation", "metrics", "domain", "api_key", "webhook", "log", "workspace", "member", "method", "account", "inbound_email", "webhook_delivery", "contact", "plan", "checkout", "invoice", "ask_answer", "suppression", "chat", "automation_run", "event", "event_receipt", "import", "import_inventory", "topic", "contact_property", "image", "server", "statistics", "attachment", "dns_connection", "dns_connection_start", "domain_dns", "domain_publish"]
     """What kind of thing was removed."""
     id: str
     """The id of what was removed."""
@@ -2059,8 +2063,9 @@ class AutomationsCreateInputTrigger(TypedDict, total=False):
     event: str
     """For `event`: the name of the event, such as `order.paid`. The built-in names are
     `contact.created`, `contact.updated`, `contact.subscribed`,
-    `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`,
-    `email.bounced`, `email.complained` and `email.received`.
+    `contact.unsubscribed`, `contact.joined`, `contact.left`, `email.delivered`,
+    `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and
+    `email.received`.
     """
     audienceId: str
     """The audience the automation is for. Needed for `schedule` and `date`. For `event`
@@ -2288,8 +2293,9 @@ one whose conditions hold, and the `no` path when none does.
 path. The rest take `no`. Leave it out with `shares`.
 
 `shares`: For `split` into more than two: two to eight shares, each with a name, a
-percent and the step it leads to, adding up to 100. A person always lands in the same
-share. In place of `percent`, `yes` and `no`.
+percent and the step it leads to, adding up to 100. A run that comes back to the
+split takes the same share, and a new run draws again. In place of `percent`, `yes`
+and `no`.
 
 `back`: For `loop`: the id of an earlier step to go back to. Every way from it back
 to the loop has to pass a wait (`delay`, `wait_for_event`, or `wait_until` with a
@@ -2429,8 +2435,9 @@ class AutomationsCreateOutputTrigger(TypedDict, total=False):
     event: str
     """For `event`: the name of the event, such as `order.paid`. The built-in names are
     `contact.created`, `contact.updated`, `contact.subscribed`,
-    `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`,
-    `email.bounced`, `email.complained` and `email.received`.
+    `contact.unsubscribed`, `contact.joined`, `contact.left`, `email.delivered`,
+    `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and
+    `email.received`.
     """
     audienceId: str
     """The audience the automation is for. Needed for `schedule` and `date`. For `event`
@@ -2686,8 +2693,9 @@ one whose conditions hold, and the `no` path when none does.
 path. The rest take `no`. Leave it out with `shares`.
 
 `shares`: For `split` into more than two: two to eight shares, each with a name, a
-percent and the step it leads to, adding up to 100. A person always lands in the same
-share. In place of `percent`, `yes` and `no`.
+percent and the step it leads to, adding up to 100. A run that comes back to the
+split takes the same share, and a new run draws again. In place of `percent`, `yes`
+and `no`.
 
 `back`: For `loop`: the id of an earlier step to go back to. Every way from it back
 to the loop has to pass a wait (`delay`, `wait_for_event`, or `wait_until` with a
@@ -2856,8 +2864,9 @@ class AutomationsUpdateInputTrigger(TypedDict, total=False):
     event: str
     """For `event`: the name of the event, such as `order.paid`. The built-in names are
     `contact.created`, `contact.updated`, `contact.subscribed`,
-    `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`,
-    `email.bounced`, `email.complained` and `email.received`.
+    `contact.unsubscribed`, `contact.joined`, `contact.left`, `email.delivered`,
+    `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and
+    `email.received`.
     """
     audienceId: str
     """The audience the automation is for. Needed for `schedule` and `date`. For `event`
@@ -3016,8 +3025,9 @@ class AutomationsTestOutput(TypedDict):
     stepId: str | None
     """The id of the step it is at, or `null` once it has ended."""
     source: str
-    """What started it: the name of the event, or `schedule`, `date`, `manual` or
-    `test`.
+    """What started it: the name of the event, or `schedule`, `date`, `manual`, `test`,
+    or `backfill` for a person who already fit the trigger when
+    `automations.backfill` took them in.
     """
     test: bool
     """`true` for a test run."""
@@ -3160,8 +3170,9 @@ class AutomationsVersionsOutputDataTrigger(TypedDict, total=False):
     event: str
     """For `event`: the name of the event, such as `order.paid`. The built-in names are
     `contact.created`, `contact.updated`, `contact.subscribed`,
-    `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`,
-    `email.bounced`, `email.complained` and `email.received`.
+    `contact.unsubscribed`, `contact.joined`, `contact.left`, `email.delivered`,
+    `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and
+    `email.received`.
     """
     audienceId: str
     """The audience the automation is for. Needed for `schedule` and `date`. For `event`
@@ -3347,8 +3358,9 @@ class RunsListOutputData(TypedDict):
     stepId: str | None
     """The id of the step it is at, or `null` once it has ended."""
     source: str
-    """What started it: the name of the event, or `schedule`, `date`, `manual` or
-    `test`.
+    """What started it: the name of the event, or `schedule`, `date`, `manual`, `test`,
+    or `backfill` for a person who already fit the trigger when
+    `automations.backfill` took them in.
     """
     test: bool
     """`true` for a test run."""
@@ -3893,6 +3905,86 @@ DomainsVerifyOutput = DomainsCreateOutput
 """What domains.verify answers with."""
 
 
+class DomainsConnectionsOutputData(TypedDict):
+    object: Literal["dns_connection"]
+    id: str
+    """The id of the connection."""
+    provider: str
+    """The DNS provider it reaches, such as `cloudflare`."""
+    account: str
+    """Who allowed it at the DNS provider: the address they signed in with there."""
+    accounts: list[str]
+    """The accounts at the DNS provider whose zones it can write, by name."""
+    status: Literal["active", "needs_reauth", "revoked", "error"]
+    """`active` while it works, `needs_reauth` when the provider wants it allowed again,
+    `revoked` once it was taken back, `error` when the provider refused it.
+    """
+    domains: list[str]
+    """The domains whose records it writes."""
+    records: int
+    """How many records it has written and still keeps."""
+    error: str | None
+    """What the provider last refused, or `null`."""
+    createdAt: str
+    """When it was made."""
+
+
+class DomainsConnectionsOutput(TypedDict):
+    """What domains.connections answers with."""
+
+    object: Literal["list"]
+    data: list[DomainsConnectionsOutputData]
+    """The connections of the workspace, newest first."""
+    connected: bool
+    """Whether DNS connections are available here. Without them the list is empty and
+    records are published by hand.
+    """
+    connectable: bool
+    """Whether `domains.connect` can start a connection from here. `false` until the
+    sending platform can finish a connection started here: until then it answers
+    `dns_connect_unavailable`.
+    """
+
+
+class DomainsConnectOutput(TypedDict):
+    """What domains.connect answers with."""
+
+    object: Literal["dns_connection_start"]
+    url: str
+    """The page where a person signs in to the DNS provider and allows the sending
+    platform to write records. Open it in a browser. It works once and runs out after
+    a few minutes.
+    """
+
+
+class DomainsDisconnectOutputLeft(TypedDict):
+    name: str
+    """The name the record is at."""
+    type: str
+    """The type of the record, such as `TXT` or `MX`."""
+    value: str
+    """What the record holds."""
+    detail: str
+    """Why it was left there, and what to do about it."""
+
+
+class DomainsDisconnectOutput(TypedDict):
+    """What domains.disconnect answers with."""
+
+    object: Literal["dns_connection"]
+    id: str
+    """The id of the connection that was removed."""
+    deleted: Literal[True]
+    """Always `true`: it is gone for good."""
+    removed: int
+    """How many records it had written that were taken out of the zones."""
+    restored: int
+    """How many records it had replaced that were put back as they were."""
+    left: list[DomainsDisconnectOutputLeft]
+    """Records that could not be taken out, each with why. Remove them at the provider.
+    """
+
+
 DomainsGetOutput = DomainsCreateOutput
 """What domains.get answers with."""
 
@@ -3948,6 +4040,169 @@ DomainsUpdateOutput = DomainsCreateOutput
 
 DomainsRemoveOutput = BroadcastsRemoveOutput
 """What domains.remove answers with."""
+
+
+class DomainsDnsOutputCandidates(TypedDict):
+    connectionId: str
+    """The id of the connection."""
+    account: str | None
+    """The account at the DNS provider that holds the zone."""
+    zoneName: str
+    """The zone it would write, such as `example.com`."""
+
+
+class DomainsDnsOutput(TypedDict):
+    """What domains.dns answers with."""
+
+    object: Literal["domain_dns"]
+    domainId: str
+    """The id of the domain."""
+    connected: bool
+    """Whether DNS connections are available here. Without them nothing below is known.
+    """
+    zone: Literal["resolved", "ambiguous", "none", "unusable"] | None
+    """`resolved` when one connection can write the zone of the domain, `ambiguous` when
+    several can and one has to be chosen, `none` when none can, `unusable` when the
+    one that could must be allowed again. `null` while it is not known.
+    """
+    zoneName: str | None
+    """The zone that holds the domain, or `null`."""
+    connectionId: str | None
+    """The connection that writes it, or `null` while none is chosen."""
+    account: str | None
+    """The account at the DNS provider that holds the zone."""
+    candidates: list[DomainsDnsOutputCandidates]
+    """The connections that could write the zone. Pass one as `connectionId` to
+    `domains.publish` when there are several.
+    """
+    state: Literal["unmanaged", "ready", "awaiting_sync", "awaiting_signing", "conflict", "blocked"] | None
+    """What the last publish left: `ready` when every record is in place,
+    `awaiting_sync` when it should run again, `awaiting_signing` while the signing
+    keys are made, `conflict` when a record stood in the way, `blocked` when the zone
+    cannot be written, `unmanaged` before the first one. `null` while it is not
+    known.
+    """
+    publishedAt: str | None
+    """When the records were last published, or `null`."""
+    error: str | None
+    """What went wrong the last time, or `null`."""
+
+
+class DomainsPublishInput(TypedDict, total=False):
+    """What domains.publish takes after the id."""
+
+    replace: bool
+    """Whether to replace the records that stand where these go. Without it nothing is
+    replaced: the answer lists them as `conflicts` and nothing is written, so you can
+    choose.
+    """
+    connectionId: str
+    """The connection to publish through, when more than one can write the zone.
+    `domains.dns` lists them as `candidates`.
+    """
+
+
+class DomainsPublishOutputWritten(TypedDict):
+    name: str
+    """The name the record was written at."""
+    type: str
+    """The type of the record, such as `TXT` or `MX`."""
+    purpose: str
+    """What it is for, such as `dkim`, `spf`, `mx`, `mail_from` or `dmarc`."""
+    merged: bool
+    """Whether it was added to a record that was there, as an SPF include is, rather
+    than written on its own.
+    """
+
+
+class DomainsPublishOutputConflicts(TypedDict):
+    name: str
+    """The name where something is in the way."""
+    type: str | None
+    """The type of our record there, or `null` when it is not known."""
+    purpose: str | None
+    """What our record there is for, or `null`."""
+    kind: str
+    """What is in the way: `different_value` for a record the platform would replace, or
+    what kept it from writing one: `name_taken`, `foreign_mx`,
+    `email_routing_locked`, `spf_duplicate`, `spf_redirect`, `spf_lookup_limit`,
+    `zone_not_active`, `delegated` or `cname_flattening`.
+    """
+    value: str | None
+    """The value our record has to hold, or `null`."""
+    found: list[str]
+    """What is published there now."""
+    detail: str
+    """What it means and what to do about it."""
+    replaceable: bool
+    """Whether publishing again with `replace: true` replaces it. `false` means it has
+    to be changed at the DNS provider.
+    """
+
+
+class DomainsPublishOutputFailures(TypedDict):
+    name: str
+    """The name of the record."""
+    purpose: str
+    """What it is for."""
+    error: str
+    """What the DNS provider answered."""
+
+
+class DomainsPublishOutputDomain(TypedDict):
+    """The domain after it was checked again."""
+
+    object: Literal["domain"]
+    id: str
+    """The id of the domain."""
+    name: str
+    """The domain name, such as `mail.example.com`."""
+    status: Literal["pending", "verified", "failed"]
+    """Where verification stands: `pending` until every record is found, `verified`
+    after that, `failed` when a record is wrong.
+    """
+    region: Literal["us-east-1", "eu-west-1", "ap-northeast-1"]
+    """The region mail from this domain is sent from."""
+    openTracking: bool
+    """Whether opens are counted for mail from this domain."""
+    clickTracking: bool
+    """Whether clicks are counted for mail from this domain."""
+    records: list[DomainsCreateOutputRecords]
+    """The DNS records to publish, each with whether it was found."""
+    events: list[DomainsCreateOutputEvents]
+    """What has happened to the domain since it was added."""
+    createdAt: str
+    """When the domain was added."""
+
+
+class DomainsPublishOutput(TypedDict):
+    """What domains.publish answers with."""
+
+    object: Literal["domain_publish"]
+    domainId: str
+    """The id of the domain."""
+    outcome: Literal["published", "needs_choice"]
+    """`published` when the records were written, `needs_choice` when records stand in
+    the way and nothing was written: call again with `replace: true` to replace them.
+    """
+    zoneName: str | None
+    """The zone the records went into, or `null`."""
+    connectionId: str | None
+    """The connection they went through, or `null`."""
+    written: list[DomainsPublishOutputWritten]
+    """The records that were written."""
+    kept: int
+    """How many records were already right and were left as they were."""
+    conflicts: list[DomainsPublishOutputConflicts]
+    """What stood in the way. With `needs_choice` these are what `replace: true`
+    replaces.
+    """
+    failures: list[DomainsPublishOutputFailures]
+    """Records the DNS provider refused. Publish again, or add them yourself."""
+    left: list[DomainsDisconnectOutputLeft]
+    """Records from an earlier publish that were left in the zone, each with why."""
+    domain: DomainsPublishOutputDomain
+    """The domain after it was checked again."""
 
 
 class ApiKeysCreateInput(TypedDict, total=False):
@@ -4303,7 +4558,8 @@ class ImportsCreateInput(TypedDict, total=False):
     """
     resources: list[Literal["domains", "suppressions", "audiences", "contacts", "templates", "broadcasts", "webhooks", "api_keys", "topics", "contact_properties", "automations", "events"]]
     """What to bring over: any of `domains`, `suppressions`, `audiences`, `contacts`,
-    `templates`, `broadcasts`, `webhooks` and `api_keys`. Without it, all of them.
+    `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`,
+    `automations` and `api_keys`. Without it, all of them.
     """
 
 
@@ -4312,12 +4568,17 @@ class ImportsCreateOutputReportNotes(TypedDict):
     """What the note is about: a domain, a template, an address."""
     reason: str
     """What happened to it, and what to do about it when there is something."""
+    domainId: str | None
+    """The id of a domain here whose records a DNS connection can publish: pass it to
+    `domains.publish`. `null` for every other note.
+    """
 
 
 class ImportsCreateOutputReport(TypedDict):
     resource: Literal["domains", "suppressions", "audiences", "contacts", "templates", "broadcasts", "webhooks", "api_keys", "topics", "contact_properties", "automations", "events"]
-    """What was read: `domains`, `suppressions`, `audiences`, `contacts`, `templates`,
-    `broadcasts`, `webhooks` or `api_keys`.
+    """What was read: `domains`, `suppressions`, `audiences`, `contacts`,
+    `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`,
+    `automations` or `api_keys`.
     """
     found: int
     """How many the other account has, as far as the import has read."""
@@ -5053,6 +5314,7 @@ InboundGetOutput = TypedDict(
         "text": str | None,
         "html": str | None,
         "truncated": bool,
+        "bodyReason": str | None,
         "messageId": str,
     },
 )
@@ -5086,6 +5348,11 @@ one.
 `html`: The message as HTML, or `null`.
 
 `truncated`: Whether the message was too long to keep whole.
+
+`bodyReason`: Why the text and the HTML of the message were not kept, in words: the
+storage of the plan was full when it arrived. `text` and `html` are `null` then, and
+the sender, the recipient, the subject and the files are kept as always. `null` when
+they were kept.
 
 `messageId`: The `Message-ID` header of the message.
 """
@@ -5693,7 +5960,7 @@ class MethodsListOutputData(TypedDict):
     """The name of the method, such as `emails.send`."""
     namespace: Literal["emails", "broadcasts", "audiences", "templates", "automations", "metrics", "domains", "apiKeys", "webhooks", "logs", "workspace", "members", "methods", "account", "inbound", "contacts", "billing", "ask", "suppressions", "runs", "events", "imports", "topics", "contactProperties", "images", "server"]
     """The group the method belongs to."""
-    call: Literal["send", "create", "get", "list", "update", "remove", "verify", "publish", "pause", "resume", "invite", "test", "deliveries", "plans", "checkout", "portal", "close", "invoices", "batch", "cancel", "retry", "chats", "chat", "save", "forget", "duplicate", "enroll", "versions", "version", "starters", "starter", "restore", "backfill", "inspect", "render", "edit", "join", "leave", "add", "upload", "attachments", "attachment"]
+    call: Literal["send", "create", "get", "list", "update", "remove", "verify", "publish", "pause", "resume", "invite", "test", "deliveries", "plans", "checkout", "portal", "close", "invoices", "batch", "cancel", "retry", "chats", "chat", "save", "forget", "duplicate", "enroll", "versions", "version", "starters", "starter", "restore", "backfill", "inspect", "render", "edit", "join", "leave", "add", "upload", "attachments", "attachment", "connections", "connect", "disconnect", "dns"]
     """What the method does within its group."""
     kind: Literal["query", "mutation"]
     """`query` for a method that only reads, `mutation` for one that changes something.

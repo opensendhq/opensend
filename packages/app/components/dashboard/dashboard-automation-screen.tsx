@@ -69,8 +69,10 @@ import { StudioFigures } from '@repo/ui/components/shell/studio-figures'
 import { StudioTitle } from '@repo/ui/components/shell/studio-title'
 import { Skeleton } from '@repo/ui/components/skeleton'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMemo } from 'react'
 
 export function DashboardAutomationScreen({ id }: DashboardAutomationScreenProps) {
+  const editorTabItems = useMemo(() => DASHBOARD_EDITOR_TAB_ITEMS(), [])
   const api = useDashboard()
   const { tab, setTab } = useDashboardAutomationTab()
   const store = useDashboardAutomationStore(id)
@@ -91,7 +93,7 @@ export function DashboardAutomationScreen({ id }: DashboardAutomationScreenProps
   const rename = useMutation(
     api.automations.update.mutationOptions({
       onSuccess: store,
-      onError: dashboardFailed(DASHBOARD_EDITOR_RENAME_FAILED_TITLE),
+      onError: dashboardFailed(DASHBOARD_EDITOR_RENAME_FAILED_TITLE()),
     }),
   )
   const data = automation.data
@@ -100,15 +102,15 @@ export function DashboardAutomationScreen({ id }: DashboardAutomationScreenProps
   if (automation.isError && !data) {
     return (
       <DashboardMissing
-        eyebrow={DASHBOARD_EDITOR_EYEBROW}
-        description={DASHBOARD_EDITOR_MISSING}
+        eyebrow={DASHBOARD_EDITOR_EYEBROW()}
+        description={DASHBOARD_EDITOR_MISSING()}
         backHref={dashboardPath(DASHBOARD_SCREENS.AUTOMATIONS)}
         onRetry={() => void automation.refetch()}
       />
     )
   }
 
-  const look = data ? DASHBOARD_AUTOMATION_LOOKS[data.status] : null
+  const look = data ? DASHBOARD_AUTOMATION_LOOKS()[data.status] : null
   const stats = data?.stats
   const entered = stats?.entered ?? 0
   const completed = stats?.completed ?? 0
@@ -117,17 +119,17 @@ export function DashboardAutomationScreen({ id }: DashboardAutomationScreenProps
 
   return (
     <Studio
-      label={DASHBOARD_EDITOR_EYEBROW}
+      label={DASHBOARD_EDITOR_EYEBROW()}
       back={{
         href: dashboardPath(DASHBOARD_SCREENS.AUTOMATIONS),
-        label: DASHBOARD_EDITOR_BACK,
-        hint: DASHBOARD_EDITOR_BACK_HINT,
+        label: DASHBOARD_EDITOR_BACK(),
+        hint: DASHBOARD_EDITOR_BACK_HINT(),
         keys: dashboardGoKeys(DASHBOARD_SCREENS.AUTOMATIONS),
       }}
       title={
         <StudioTitle
-          value={(rename.isPending ? rename.variables.name : data?.name) ?? DASHBOARD_LOADING_TITLE}
-          label={DASHBOARD_EDITOR_RENAME}
+          value={(rename.isPending ? rename.variables.name : data?.name) ?? DASHBOARD_LOADING_TITLE()}
+          label={DASHBOARD_EDITOR_RENAME()}
           maxLength={DASHBOARD_NAME_MAX}
           onRename={data ? (name) => rename.mutate({ id, name }) : undefined}
         />
@@ -135,38 +137,38 @@ export function DashboardAutomationScreen({ id }: DashboardAutomationScreenProps
       meta={
         <>
           {look ? <Badge variant={look.badge}>{look.label}</Badge> : null}
-          {data?.changed ? <Badge variant="warning">{DASHBOARD_EDITOR_CHANGED}</Badge> : null}
+          {data?.changed ? <Badge variant="warning">{DASHBOARD_EDITOR_CHANGED()}</Badge> : null}
         </>
       }
       actions={data ? <DashboardAutomationActions automation={data} editor={editor} /> : null}
     >
       <PageTabs
-        items={DASHBOARD_EDITOR_TAB_ITEMS}
+        items={editorTabItems}
         value={tab}
         onValueChange={setTab}
-        aria-label={DASHBOARD_EDITOR_TABS_LABEL}
+        aria-label={DASHBOARD_EDITOR_TABS_LABEL()}
         className={DASHBOARD_EDITOR_TABS_CLASS}
         barClassName={DASHBOARD_EDITOR_BAR_CLASS}
         listClassName={DASHBOARD_EDITOR_TABS_LIST_CLASS}
         trailing={
           <StudioFigures
-            aria-label={DASHBOARD_EDITOR_FIGURES_LABEL}
+            aria-label={DASHBOARD_EDITOR_FIGURES_LABEL()}
             figures={[
               {
                 id: 'entered',
-                label: DASHBOARD_EDITOR_STAT_ENTERED,
+                label: DASHBOARD_EDITOR_STAT_ENTERED(),
                 value: entered.toLocaleString(),
-                detail: DASHBOARD_EDITOR_STAT_ENTERED_DETAIL,
+                detail: DASHBOARD_EDITOR_STAT_ENTERED_DETAIL(),
               },
               {
                 id: 'active',
-                label: DASHBOARD_EDITOR_STAT_ACTIVE,
+                label: DASHBOARD_EDITOR_STAT_ACTIVE(),
                 value: (stats?.active ?? 0).toLocaleString(),
-                detail: DASHBOARD_EDITOR_STAT_ACTIVE_DETAIL,
+                detail: DASHBOARD_EDITOR_STAT_ACTIVE_DETAIL(),
               },
               {
                 id: 'completed',
-                label: DASHBOARD_EDITOR_STAT_COMPLETED,
+                label: DASHBOARD_EDITOR_STAT_COMPLETED(),
                 value: completed.toLocaleString(),
                 detail: editorCompletedDetail(
                   designSystemPercent(entered ? completed / entered : 0),
@@ -174,11 +176,11 @@ export function DashboardAutomationScreen({ id }: DashboardAutomationScreenProps
               },
               {
                 id: 'sent',
-                label: DASHBOARD_EDITOR_STAT_SENT,
+                label: DASHBOARD_EDITOR_STAT_SENT(),
                 value: (stats?.sent ?? 0).toLocaleString(),
                 detail: stats?.lastRunAt
                   ? editorSentDetail(dashboardAgo(stats.lastRunAt).toLowerCase())
-                  : DASHBOARD_EDITOR_STAT_NEVER_RAN,
+                  : DASHBOARD_EDITOR_STAT_NEVER_RAN(),
               },
             ]}
           />
@@ -187,7 +189,7 @@ export function DashboardAutomationScreen({ id }: DashboardAutomationScreenProps
         {held ? (
           <div className={DASHBOARD_EDITOR_NOTICE_CLASS}>
             <Notice tone="warn" icon={Warning}>
-              {data.pausedDetail || DASHBOARD_EDITOR_PAUSED_FALLBACK}
+              {data.pausedDetail || DASHBOARD_EDITOR_PAUSED_FALLBACK()}
             </Notice>
           </div>
         ) : null}

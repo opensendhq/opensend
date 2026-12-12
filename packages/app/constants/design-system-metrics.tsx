@@ -9,6 +9,7 @@ import type {
 } from '@/types/interfaces/design-system-metrics'
 import { TIME_RANGES } from '@repo/api/constants/ranges'
 import type { TimeRange } from '@repo/api/types/types/ranges'
+import { m } from '@repo/messages/paraglide/messages'
 import { DATA_CELL_KINDS, DATA_COLUMN_ALIGNS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
 import type { TimeFilterValues } from '@repo/ui/types/interfaces/analytics'
 import type { DataColumn } from '@repo/ui/types/types/ui'
@@ -36,11 +37,31 @@ export const DESIGN_SYSTEM_METRICS_DEFAULT_TIME: TimeFilterValues = {
 }
 
 export const DESIGN_SYSTEM_METRICS_EVENT_LIST: DesignSystemMetricsEventEntry[] = [
-  { id: DESIGN_SYSTEM_METRICS_EVENTS.DELIVERED, label: 'Delivered', color: '#30a46c' },
-  { id: DESIGN_SYSTEM_METRICS_EVENTS.OPENED, label: 'Opened', color: '#3b9eff' },
-  { id: DESIGN_SYSTEM_METRICS_EVENTS.CLICKED, label: 'Clicked', color: '#9e77ed' },
-  { id: DESIGN_SYSTEM_METRICS_EVENTS.BOUNCED, label: 'Bounced', color: '#e5484d' },
-  { id: DESIGN_SYSTEM_METRICS_EVENTS.COMPLAINED, label: 'Complained', color: '#f5a524' },
+  {
+    id: DESIGN_SYSTEM_METRICS_EVENTS.DELIVERED,
+    label: () => m['dashboard.designSystemMetrics.eventList.delivered.label'](),
+    color: '#30a46c',
+  },
+  {
+    id: DESIGN_SYSTEM_METRICS_EVENTS.OPENED,
+    label: () => m['dashboard.designSystemMetrics.eventList.opened.label'](),
+    color: '#3b9eff',
+  },
+  {
+    id: DESIGN_SYSTEM_METRICS_EVENTS.CLICKED,
+    label: () => m['dashboard.designSystemMetrics.eventList.clicked.label'](),
+    color: '#9e77ed',
+  },
+  {
+    id: DESIGN_SYSTEM_METRICS_EVENTS.BOUNCED,
+    label: () => m['dashboard.designSystemMetrics.eventList.bounced.label'](),
+    color: '#e5484d',
+  },
+  {
+    id: DESIGN_SYSTEM_METRICS_EVENTS.COMPLAINED,
+    label: () => m['dashboard.designSystemMetrics.eventList.complained.label'](),
+    color: '#f5a524',
+  },
 ]
 
 export const DESIGN_SYSTEM_METRICS_DOMAINS: DesignSystemMetricsDomain[] = [
@@ -116,30 +137,32 @@ export const DESIGN_SYSTEM_METRICS_WOBBLE: number[] = [1, 0.96, 1.05, 0.98, 1.03
 
 export const DESIGN_SYSTEM_METRICS_CHART_HEIGHT: number = 300
 
-export const DESIGN_SYSTEM_METRICS_BOUNCE_LIMIT: string = 'Mailbox providers start to distrust a sender above 4%.'
+export const DESIGN_SYSTEM_METRICS_BOUNCE_LIMIT = (): string =>
+  m['dashboard.designSystemMetrics.bounceLimit']()
 
-export const DESIGN_SYSTEM_METRICS_COMPLAINT_LIMIT: string =
-  'Stay under 0.08%. Above 0.3%, providers may block you.'
+export const DESIGN_SYSTEM_METRICS_COMPLAINT_LIMIT = (): string =>
+  m['dashboard.designSystemMetrics.complaintLimit']()
 
-export const DESIGN_SYSTEM_METRICS_DOMAIN_COLUMNS: DataColumn<DesignSystemMetricsDomainRow>[] = [
-  {
-    id: 'domain',
-    header: 'Domain',
-    kind: DATA_CELL_KINDS.PRIMARY,
-    cell: (row) => row.name,
-  },
-  {
-    id: 'sent',
-    header: 'Emails',
-    align: DATA_COLUMN_ALIGNS.END,
-    cell: (row) => <span className="tabular-nums">{row.sent.toLocaleString()}</span>,
-  },
-  ...DESIGN_SYSTEM_METRICS_EVENT_LIST.map<DataColumn<DesignSystemMetricsDomainRow>>((event) => ({
-    id: event.id,
-    header: event.label,
-    align: DATA_COLUMN_ALIGNS.END,
-    hideBelow:
-      event.id === DESIGN_SYSTEM_METRICS_EVENTS.DELIVERED ? undefined : DATA_HIDE_BELOWS.MD,
-    cell: (row) => <DashboardMetricsRate event={event.id} value={row.rates[event.id]} />,
-  })),
-]
+export const DESIGN_SYSTEM_METRICS_DOMAIN_COLUMNS =
+  (): DataColumn<DesignSystemMetricsDomainRow>[] => [
+    {
+      id: 'domain',
+      header: m['dashboard.designSystemMetrics.domainColumns.0.header'](),
+      kind: DATA_CELL_KINDS.PRIMARY,
+      cell: (row) => row.name,
+    },
+    {
+      id: 'sent',
+      header: m['dashboard.designSystemMetrics.domainColumns.1.header'](),
+      align: DATA_COLUMN_ALIGNS.END,
+      cell: (row) => <span className="tabular-nums">{row.sent.toLocaleString()}</span>,
+    },
+    ...DESIGN_SYSTEM_METRICS_EVENT_LIST.map<DataColumn<DesignSystemMetricsDomainRow>>((event) => ({
+      id: event.id,
+      header: event.label(),
+      align: DATA_COLUMN_ALIGNS.END,
+      hideBelow:
+        event.id === DESIGN_SYSTEM_METRICS_EVENTS.DELIVERED ? undefined : DATA_HIDE_BELOWS.MD,
+      cell: (row) => <DashboardMetricsRate event={event.id} value={row.rates[event.id]} />,
+    })),
+  ]

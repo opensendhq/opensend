@@ -24,6 +24,7 @@ import { Check, CreditCard, Lightning, Swap } from '@phosphor-icons/react'
 import { DASHBOARD_BILLING_INTERVALS } from '@repo/api/constants/dashboard-sets'
 import type { DashboardBillingInterval } from '@repo/api/types/types/dashboard-sets'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { m } from '@repo/messages/paraglide/messages'
 import { Badge } from '@repo/ui/components/badge'
 import { Button } from '@repo/ui/components/button'
 import { DataTable } from '@repo/ui/components/data-table'
@@ -34,10 +35,12 @@ import { SettingsRow } from '@repo/ui/components/settings/settings-row'
 import { SettingsSection } from '@repo/ui/components/settings/settings-section'
 import { SEGMENTED_TABS_SIZES } from '@repo/ui/constants/ui'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 
 export function DashboardSettingsBilling() {
+  const settingsIntervalItems = useMemo(() => DASHBOARD_SETTINGS_INTERVAL_ITEMS(), [])
+  const settingsInvoiceColumns = useMemo(() => DASHBOARD_SETTINGS_INVOICE_COLUMNS(), [])
   const api = useDashboard()
   const workspace = useDashboardWorkspace()
   const plans = useQuery(api.billing.plans.queryOptions({}))
@@ -46,13 +49,13 @@ export function DashboardSettingsBilling() {
   const checkout = useMutation(
     api.billing.checkout.mutationOptions({
       onSuccess: leave,
-      onError: dashboardFailed('Checkout not opened'),
+      onError: dashboardFailed(m['dashboard.settingsBilling.checkoutNotOpened']()),
     }),
   )
   const portal = useMutation(
     api.billing.portal.mutationOptions({
       onSuccess: leave,
-      onError: dashboardFailed('Billing page not opened'),
+      onError: dashboardFailed(m['dashboard.settingsBilling.billingPageNotOpened']()),
     }),
   )
   const [interval, setInterval] = useState<DashboardBillingInterval>(
@@ -69,20 +72,20 @@ export function DashboardSettingsBilling() {
 
   return (
     <div className="flex flex-col gap-8">
-      <section aria-label="Current plan" className="bg-card rounded-surface border">
+      <section aria-label={m['dashboard.settingsBilling.currentPlan']()} className="bg-card rounded-surface border">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-4 p-5">
           <IconTile icon={Lightning} size="lg" />
           <div className="min-w-0 flex-1 basis-60">
-            <p className="text-muted-foreground text-xs font-medium">Current plan</p>
+            <p className="text-muted-foreground text-xs font-medium">{m['dashboard.settingsBilling.currentPlan2']()}</p>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <h2 data-demo="plan-name" className="text-foreground text-[15px] font-medium">
-                {data?.plan.name ?? DASHBOARD_LOADING_TITLE}
+                {data?.plan.name ?? DASHBOARD_LOADING_TITLE()}
               </h2>
-              {data ? <Badge variant="success">Active</Badge> : null}
+              {data ? <Badge variant="success">{m['dashboard.settingsBilling.active']()}</Badge> : null}
             </div>
             {data ? (
               <p className="text-muted-foreground mt-0.5 text-sm">
-                Every count resets on {dashboardLongDay(data.plan.renewsAt)}.
+                {m['dashboard.settingsBilling.everyCountResetsOn']({ longDay: dashboardLongDay(data.plan.renewsAt) })}
               </p>
             ) : null}
             {lines.map((line) => (
@@ -104,9 +107,7 @@ export function DashboardSettingsBilling() {
         ) : null}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3.5">
           <p className="text-muted-foreground text-sm">
-            {connected
-              ? 'Plans change on the checkout page, once paid.'
-              : 'Changing plans opens once payments are connected.'}
+            {(connected ? m['dashboard.settingsBilling.plansChangeOnThe']() : m['dashboard.settingsBilling.changingPlansOpensOnce']())}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="ghost" size="sm">
@@ -114,7 +115,7 @@ export function DashboardSettingsBilling() {
                 to={dashboardSettingsPath(DASHBOARD_SETTINGS_TAB_IDS.USAGE)}
                 className="no-underline"
               >
-                See usage
+                {m['dashboard.settingsBilling.seeUsage']()}
               </Link>
             </Button>
             <Button
@@ -125,29 +126,29 @@ export function DashboardSettingsBilling() {
               onClick={() => portal.mutate({})}
             >
               <Swap />
-              Manage billing
+              {m['dashboard.settingsBilling.manageBilling']()}
             </Button>
           </div>
         </div>
       </section>
       {sold ? (
         <SettingsSection
-          title="Other plans"
-          description="Each one opens a checkout page."
+          title={m['dashboard.settingsBilling.otherPlans']()}
+          description={m['dashboard.settingsBilling.eachOneOpensA']()}
           className="mb-0"
           action={
             yearly ? (
               <SegmentedToggle
-                items={DASHBOARD_SETTINGS_INTERVAL_ITEMS}
+                items={settingsIntervalItems}
                 value={interval}
                 onValueChange={setInterval}
                 size={SEGMENTED_TABS_SIZES.COMPACT}
-                aria-label={DASHBOARD_SETTINGS_INTERVAL_LABEL}
+                aria-label={DASHBOARD_SETTINGS_INTERVAL_LABEL()}
               />
             ) : undefined
           }
         >
-          {offers.length === 0 ? <SettingsRow label={DASHBOARD_SETTINGS_NO_OFFERS} /> : null}
+          {offers.length === 0 ? <SettingsRow label={DASHBOARD_SETTINGS_NO_OFFERS()} /> : null}
           {offers.map((plan) => (
             <SettingsRow
               key={plan.id}
@@ -162,7 +163,7 @@ export function DashboardSettingsBilling() {
                   disabled={checkout.isPending}
                   onClick={() => checkout.mutate({ planId: plan.id, interval })}
                 >
-                  Choose {plan.name}
+                  {m['dashboard.settingsBilling.choose']({ name: plan.name })}
                 </Button>
               }
             />
@@ -170,15 +171,15 @@ export function DashboardSettingsBilling() {
         </SettingsSection>
       ) : null}
       <SettingsSection
-        title="Payment"
-        description="How the plan is paid for, and where the paperwork goes."
+        title={m['dashboard.settingsBilling.payment']()}
+        description={m['dashboard.settingsBilling.howThePlanIs']()}
         className="mb-0"
       >
         <SettingsRow
-          label="Payment method"
+          label={m['dashboard.settingsBilling.paymentMethod']()}
           icon={CreditCard}
           value={connected ? 'Kept on the billing page.' : 'No card on file.'}
-          badge={connected ? undefined : <Badge variant="neutral">{DASHBOARD_SOON}</Badge>}
+          badge={connected ? undefined : <Badge variant="neutral">{DASHBOARD_SOON()}</Badge>}
           action={
             connected ? (
               <Button
@@ -188,7 +189,7 @@ export function DashboardSettingsBilling() {
                 disabled={portal.isPending}
                 onClick={() => portal.mutate({})}
               >
-                Change card
+                {m['dashboard.settingsBilling.changeCard']()}
               </Button>
             ) : undefined
           }
@@ -197,17 +198,17 @@ export function DashboardSettingsBilling() {
       </SettingsSection>
       <div>
         <SectionHeading
-          title="Invoices"
-          description="Every charge on this workspace, newest first."
+          title={m['dashboard.settingsBilling.invoices']()}
+          description={m['dashboard.settingsBilling.everyChargeOnThis']()}
         />
         <DataTable
           items={invoices.data?.data.map(invoiceRowOf)}
-          columns={DASHBOARD_SETTINGS_INVOICE_COLUMNS}
+          columns={settingsInvoiceColumns}
           itemKey={(row) => row.id}
           isLoading={invoices.isPending}
           isError={invoices.isError}
           onRetry={() => void invoices.refetch()}
-          empty={{ title: 'No invoices yet' }}
+          empty={{ title: m['dashboard.settingsBilling.noInvoicesYet']() }}
         />
       </div>
     </div>

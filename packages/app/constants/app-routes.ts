@@ -91,7 +91,6 @@ export const PRODUCT_SITE_ROUTES: Array<[path: string, id: string]> = [
   [APP_PATHS.CONTACT, 'site-contact'],
   [APP_PATHS.SECURITY, 'site-security'],
   [APP_PATHS.SUPPORT, 'site-support'],
-  [APP_PATHS.STATUS, 'site-status'],
   [APP_PATHS.MIGRATE_PROVIDER, 'site-migrate'],
   [APP_PATHS.TERMS, 'site-terms'],
   [APP_PATHS.PRIVACY, 'site-privacy'],

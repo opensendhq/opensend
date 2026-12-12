@@ -7,9 +7,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@repo/ui/components/too
 import { STATUS_PILL_CLASS } from '@repo/ui/constants/status'
 import { FEATURE_TONES, STRIP_LABEL_CLASS } from '@repo/ui/constants/tones'
 import { TOOLTIP_LOOKS } from '@repo/ui/constants/ui'
-import { statusPageHref, statusPageIsOutside } from '@repo/ui/lib/site-urls'
+import { statusPageHref } from '@repo/ui/lib/site-urls'
 import { cn } from '@repo/ui/lib/utils'
-import { Link } from 'react-router'
 
 export function HomepageStatus({ plain = false }: HomepageStatusProps) {
   const status = useHomepageStatus()
@@ -29,14 +28,10 @@ export function HomepageStatus({ plain = false }: HomepageStatusProps) {
       {status.label()}
     </>
   )
-  const link = statusPageIsOutside() ? (
+  const link = (
     <a href={statusPageHref()} className={className}>
       {face}
     </a>
-  ) : (
-    <Link to={statusPageHref()} className={className}>
-      {face}
-    </Link>
   )
 
   if (!plain || !note) return link

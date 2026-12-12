@@ -303,8 +303,10 @@ const batchAnswer = async (
       idempotencyKey,
     }),
   )
+  const inErrors = (item: z.output<typeof emailBatchView>['data'][number]): boolean =>
+    item.error !== null && (item.id === null || permissive)
   for (const item of sent.data) {
-    if (item.error && item.id === null) {
+    if (item.error && inErrors(item)) {
       errors.push({
         index: good[item.index]?.index ?? item.index,
         message: resendWords(item.error.message),
@@ -312,7 +314,7 @@ const batchAnswer = async (
     }
   }
   const data: DashboardResendSent[] = sent.data.flatMap((item) =>
-    item.id === null ? [] : [{ id: item.id }],
+    item.id === null || inErrors(item) ? [] : [{ id: item.id }],
   )
   return permissive || errors.length > 0
     ? { data, errors: errors.toSorted((left, right) => left.index - right.index) }

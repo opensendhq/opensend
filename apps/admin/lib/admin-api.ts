@@ -13,12 +13,13 @@ import type {
   AdminDomainBody,
   AdminDomainRow,
   AdminDoneBody,
+  AdminEmailBody,
   AdminEmailRow,
   AdminListBody,
   AdminMailboxBody,
   AdminMailboxRow,
-  AdminReceivedRow,
   AdminOverviewBody,
+  AdminReceivedRow,
   AdminSessionBody,
   AdminSignInOptions,
   AdminUserBody,
@@ -115,11 +116,13 @@ export const adminWorkspacesRead = (
 export const adminWorkspaceRead = (id: string): Promise<AdminAnswer<AdminWorkspaceBody>> =>
   read<AdminWorkspaceBody>(fillPath(ADMIN_API_PATHS.WORKSPACE, { id }))
 
-export const adminWorkspaceEmailsRead = (
-  id: string,
+export const adminEmailsRead = (
   query: AdminQuery,
 ): Promise<AdminAnswer<AdminListBody<AdminEmailRow>>> =>
-  read<AdminListBody<AdminEmailRow>>(fillPath(ADMIN_API_PATHS.WORKSPACE_EMAILS, { id }), query)
+  read<AdminListBody<AdminEmailRow>>(ADMIN_API_PATHS.EMAILS, query)
+
+export const adminEmailRead = (id: string): Promise<AdminAnswer<AdminEmailBody>> =>
+  read<AdminEmailBody>(fillPath(ADMIN_API_PATHS.EMAIL, { id }))
 
 export const adminWorkspaceSettingsSend = (
   id: string,

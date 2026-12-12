@@ -105,18 +105,18 @@ const windowHolds = (draft: DashboardEditorSettingsDraft): boolean =>
 
 export const editorSettingsProblem = (draft: DashboardEditorSettingsDraft): string | null => {
   const exits = exitsOf(draft.exitOn)
-  if (draft.name.trim() === '') return DASHBOARD_EDITOR_SETTINGS_NAME_MISSING
+  if (draft.name.trim() === '') return DASHBOARD_EDITOR_SETTINGS_NAME_MISSING()
   if (draft.timezone.trim() === '' || !isZone(draft.timezone.trim())) {
-    return DASHBOARD_EDITOR_SETTINGS_ZONE_INVALID
+    return DASHBOARD_EDITOR_SETTINGS_ZONE_INVALID()
   }
-  if (draft.windowOn && !windowHolds(draft)) return DASHBOARD_EDITOR_SETTINGS_WINDOW_INVALID
+  if (draft.windowOn && !windowHolds(draft)) return DASHBOARD_EDITOR_SETTINGS_WINDOW_INVALID()
   if (draft.zoneOwn && !DASHBOARD_PROPERTY_KEY.test(draft.zoneProperty.trim())) {
-    return DASHBOARD_EDITOR_SETTINGS_ZONE_PROPERTY_INVALID
+    return DASHBOARD_EDITOR_SETTINGS_ZONE_PROPERTY_INVALID()
   }
-  if (draft.capOn && !capHolds(draft)) return DASHBOARD_EDITOR_SETTINGS_CAP_INVALID
+  if (draft.capOn && !capHolds(draft)) return DASHBOARD_EDITOR_SETTINGS_CAP_INVALID()
   return exits.length > DASHBOARD_AUTOMATION_EXITS_MAX ||
     exits.some((name) => !DASHBOARD_EVENT_NAME.test(name))
-    ? DASHBOARD_EDITOR_SETTINGS_EXIT_INVALID
+    ? DASHBOARD_EDITOR_SETTINGS_EXIT_INVALID()
     : null
 }
 

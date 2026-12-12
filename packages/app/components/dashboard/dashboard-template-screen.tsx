@@ -44,7 +44,7 @@ export function DashboardTemplateScreen({ id }: DashboardTemplateScreenProps) {
   const data = template.data
   const editor = useDashboardAutosave<DashboardTemplateDraft>({
     saved: data ? templateDraftOf(data) : undefined,
-    failedTitle: DASHBOARD_TEMPLATE_SAVE_FAILED_TITLE,
+    failedTitle: DASHBOARD_TEMPLATE_SAVE_FAILED_TITLE(),
     save: async (draft) => {
       const answer = await update.mutateAsync(templateInputOf(id, draft))
       void queryClient.cancelQueries(api.templates.get.queryFilter({ id }))
@@ -65,8 +65,8 @@ export function DashboardTemplateScreen({ id }: DashboardTemplateScreenProps) {
   if (template.isError && !data) {
     return (
       <DashboardMissing
-        eyebrow={DASHBOARD_TEMPLATE_STUDIO_LABEL}
-        description={DASHBOARD_TEMPLATE_MISSING}
+        eyebrow={DASHBOARD_TEMPLATE_STUDIO_LABEL()}
+        description={DASHBOARD_TEMPLATE_MISSING()}
         backHref={dashboardPath(DASHBOARD_SCREENS.TEMPLATES)}
         onRetry={() => void template.refetch()}
       />
@@ -74,7 +74,7 @@ export function DashboardTemplateScreen({ id }: DashboardTemplateScreenProps) {
   }
 
   const draft = editor.draft
-  const look = data ? DASHBOARD_TEMPLATE_LOOKS[data.status] : null
+  const look = data ? DASHBOARD_TEMPLATE_LOOKS()[data.status] : null
   const pending = editor.state !== SAVE_INDICATOR_STATES.SAVED
   const starting = draft !== null && !writing && templateUnwritten(draft)
   const set = (change: Partial<DashboardTemplateDraft>) => {
@@ -84,17 +84,17 @@ export function DashboardTemplateScreen({ id }: DashboardTemplateScreenProps) {
 
   return (
     <Studio
-      label={DASHBOARD_TEMPLATE_STUDIO_LABEL}
+      label={DASHBOARD_TEMPLATE_STUDIO_LABEL()}
       back={{
         href: dashboardPath(DASHBOARD_SCREENS.TEMPLATES),
-        label: DASHBOARD_TEMPLATE_BACK,
-        hint: DASHBOARD_TEMPLATE_BACK_HINT,
+        label: DASHBOARD_TEMPLATE_BACK(),
+        hint: DASHBOARD_TEMPLATE_BACK_HINT(),
         keys: dashboardGoKeys(DASHBOARD_SCREENS.TEMPLATES),
       }}
       title={
         <StudioTitle
-          value={draft?.name || data?.name || DASHBOARD_LOADING_TITLE}
-          label={DASHBOARD_TEMPLATE_RENAME}
+          value={draft?.name || data?.name || DASHBOARD_LOADING_TITLE()}
+          label={DASHBOARD_TEMPLATE_RENAME()}
           maxLength={DASHBOARD_NAME_MAX}
           onRename={draft ? (name) => set({ name }) : undefined}
         />
@@ -104,7 +104,7 @@ export function DashboardTemplateScreen({ id }: DashboardTemplateScreenProps) {
           {look ? <Badge variant={look.badge}>{look.label}</Badge> : null}
           {data?.publishedAt && (data.changed || pending) ? (
             <Badge variant="warning" className="whitespace-nowrap">
-              {DASHBOARD_TEMPLATE_CHANGED}
+              {DASHBOARD_TEMPLATE_CHANGED()}
             </Badge>
           ) : null}
         </>

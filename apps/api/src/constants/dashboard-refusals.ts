@@ -510,7 +510,7 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
   [DASHBOARD_REFUSALS.TOPIC_IN_USE]: {
     kind: DASHBOARD_ERROR_CODES.CONFLICT,
     message:
-      'A broadcast that has not been sent yet, or an automation, uses this topic. Take the topic off it first, or delete it.',
+      'A broadcast that has not been sent yet, an email that waits for its time, or an automation uses this topic. Take the topic off the broadcast or the automation, or delete it, and cancel the email or wait until it is sent.',
     messageKey: 'errors.dashboard.topicInUse',
   },
   [DASHBOARD_REFUSALS.TOPIC_OPTED_OUT]: {
@@ -633,6 +633,35 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
     kind: DASHBOARD_ERROR_CODES.UNAVAILABLE,
     message: 'The mail service did not take the code. The address did not change. Try again in a moment.',
     messageKey: 'errors.dashboard.emailUndelivered',
+  },
+  [DASHBOARD_REFUSALS.DNS_OFF]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message:
+      'DNS connections are not available here, so nothing was changed. Publish the records at your DNS provider yourself.',
+    messageKey: 'errors.dashboard.dnsOff',
+  },
+  [DASHBOARD_REFUSALS.DNS_NO_ZONE]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message:
+      'No DNS connection can write the zone of this domain, so nothing was written. Connect the DNS provider that holds it, or publish the records yourself.',
+    messageKey: 'errors.dashboard.dnsNoZone',
+  },
+  [DASHBOARD_REFUSALS.DNS_ZONE_CHOICE]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message:
+      'More than one DNS connection can write the zone of this domain. Name the one to use in `connectionId`.',
+    messageKey: 'errors.dashboard.dnsZoneChoice',
+  },
+  [DASHBOARD_REFUSALS.DNS_REFUSED]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'The DNS provider or the sending platform refused, so nothing was changed.',
+    messageKey: 'errors.dashboard.dnsRefused',
+  },
+  [DASHBOARD_REFUSALS.DNS_CONNECT_UNAVAILABLE]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message:
+      'Connecting a DNS provider from here is not available yet, because the sending platform cannot finish a connection started here. Add the records by hand for now.',
+    messageKey: 'errors.dashboard.dnsConnectUnavailable',
   },
 }
 

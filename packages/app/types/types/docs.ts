@@ -1,6 +1,7 @@
 import type {
   DocsBlockKinds,
   DocsCodeBlock,
+  DocsConnectionsSections,
   DocsFaces,
   DocsFieldPlaces,
   DocsListBlock,
@@ -24,6 +25,8 @@ import type {
 import type { ComponentType } from 'react'
 
 export type DocsBlockKind = DocsBlockKinds[keyof DocsBlockKinds]
+
+export type DocsConnectionsSection = DocsConnectionsSections[keyof DocsConnectionsSections]
 
 export type DocsView = DocsViews[keyof DocsViews]
 

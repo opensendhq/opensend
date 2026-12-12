@@ -33,6 +33,7 @@ import type {
   DashboardWebhookEvent,
   DashboardWebhookStatus,
 } from '@repo/api/types/types/dashboard-sets'
+import { m } from '@repo/messages/paraglide/messages'
 import type { DataColumn, DataTableSlot } from '@repo/ui/types/types/ui'
 import { DATA_CELL_KINDS, DATA_HIDE_BELOWS, TONE_VALUES } from '@repo/ui/constants/ui'
 import { DASHBOARD_PERMISSIONS, DASHBOARD_SCREENS } from '@/constants/dashboard'
@@ -74,85 +75,85 @@ export const dashboardDayAt = (day: string): number => new Date(`${day}T00:00:00
 export const dashboardDayLabel = (day: string = todayKey()): string =>
   new Date(dashboardDayAt(day)).toLocaleDateString(DASHBOARD_DAY_LOCALE, DASHBOARD_DAY_FORMAT)
 
-export const DASHBOARD_NO_MATCHES: DataTableSlot = {
+export const DASHBOARD_NO_MATCHES = (): DataTableSlot => ({
   tone: TONE_VALUES.SEARCH,
-  title: 'No matches',
-  description: 'Try a shorter word.',
-}
+  title: m['dashboard.lists.noMatches.title'](),
+  description: m['dashboard.lists.noMatches.description'](),
+})
 
 export const DASHBOARD_BLANKS: Partial<Record<DashboardScreen, DashboardBlank>> = {
   [DASHBOARD_SCREENS.EMAILS]: {
     icon: EnvelopeSimple,
-    title: 'No emails yet',
-    description: 'Send your first email.',
+    title: () => m['dashboard.lists.blanks.emails.title'](),
+    description: () => m['dashboard.lists.blanks.emails.description'](),
   },
   [DASHBOARD_SCREENS.BROADCASTS]: {
     icon: Megaphone,
-    title: 'No broadcasts yet',
-    description: 'Send one message to everyone.',
+    title: () => m['dashboard.lists.blanks.broadcasts.title'](),
+    description: () => m['dashboard.lists.blanks.broadcasts.description'](),
   },
   [DASHBOARD_SCREENS.AUDIENCES]: {
     icon: UsersThree,
-    title: 'No audiences yet',
-    description: 'Group contacts who opted in.',
+    title: () => m['dashboard.lists.blanks.audiences.title'](),
+    description: () => m['dashboard.lists.blanks.audiences.description'](),
   },
   [DASHBOARD_SCREENS.TEMPLATES]: {
     icon: Layout,
-    title: 'No templates yet',
-    description: 'Save a layout, reuse it.',
+    title: () => m['dashboard.lists.blanks.templates.title'](),
+    description: () => m['dashboard.lists.blanks.templates.description'](),
   },
   [DASHBOARD_SCREENS.AUTOMATIONS]: {
     icon: TreeStructure,
-    title: 'No automations yet',
-    description: 'Send messages on a trigger.',
+    title: () => m['dashboard.lists.blanks.automations.title'](),
+    description: () => m['dashboard.lists.blanks.automations.description'](),
   },
   [DASHBOARD_SCREENS.EVENTS]: {
     icon: TreeStructure,
-    title: 'No events yet',
-    description: 'Send one from your app.',
+    title: () => m['dashboard.lists.blanks.events.title'](),
+    description: () => m['dashboard.lists.blanks.events.description'](),
   },
   [DASHBOARD_SCREENS.DOMAINS]: {
     icon: Globe,
-    title: 'No domains yet',
-    description: 'Verify a domain to send.',
+    title: () => m['dashboard.lists.blanks.domains.title'](),
+    description: () => m['dashboard.lists.blanks.domains.description'](),
   },
   [DASHBOARD_SCREENS.API_KEYS]: {
     icon: Key,
-    title: 'No API keys yet',
-    description: 'Create a key to send.',
+    title: () => m['dashboard.lists.blanks.apiKeys.title'](),
+    description: () => m['dashboard.lists.blanks.apiKeys.description'](),
   },
   [DASHBOARD_SCREENS.WEBHOOKS]: {
     icon: WebhooksLogo,
-    title: 'No webhooks yet',
-    description: 'Get events as signed requests.',
+    title: () => m['dashboard.lists.blanks.webhooks.title'](),
+    description: () => m['dashboard.lists.blanks.webhooks.description'](),
   },
   [DASHBOARD_SCREENS.LOGS]: {
     icon: ListMagnifyingGlass,
-    title: 'No requests yet',
-    description: 'Every API request lands here.',
+    title: () => m['dashboard.lists.blanks.logs.title'](),
+    description: () => m['dashboard.lists.blanks.logs.description'](),
   },
   [DASHBOARD_SCREENS.AUDIENCE]: {
     icon: UsersThree,
-    title: 'No contacts yet',
-    description: 'Add the first person.',
+    title: () => m['dashboard.lists.blanks.audience.title'](),
+    description: () => m['dashboard.lists.blanks.audience.description'](),
   },
   [DASHBOARD_SCREENS.RECEIVED]: {
     icon: EnvelopeSimple,
-    title: 'No mail received yet',
-    description: 'Mail to your domains lands here.',
+    title: () => m['dashboard.lists.blanks.received.title'](),
+    description: () => m['dashboard.lists.blanks.received.description'](),
   },
   [DASHBOARD_SCREENS.SUPPRESSED]: {
     icon: EnvelopeSimple,
-    title: 'No suppressed addresses',
-    description: 'Bounces and complaints land here.',
+    title: () => m['dashboard.lists.blanks.suppressed.title'](),
+    description: () => m['dashboard.lists.blanks.suppressed.description'](),
   },
 }
 
-export const DASHBOARD_SUPPRESSED_OFF: DataTableSlot = {
+export const DASHBOARD_SUPPRESSED_OFF = (): DataTableSlot => ({
   icon: EnvelopeSimple,
-  title: 'No sending provider yet',
-  description: 'The list fills once one is connected.',
-}
+  title: m['dashboard.lists.suppressedOff.title'](),
+  description: m['dashboard.lists.suppressedOff.description'](),
+})
 
 export const dashboardEmpty = (
   screen: DashboardScreen,
@@ -160,15 +161,15 @@ export const dashboardEmpty = (
   onCreate?: () => void,
 ): DataTableSlot => {
   const blank = DASHBOARD_BLANKS[screen]
-  if (narrowed || !blank) return DASHBOARD_NO_MATCHES
+  if (narrowed || !blank) return DASHBOARD_NO_MATCHES()
   const action = dashboardAction(screen)
   return {
     icon: blank.icon,
-    title: blank.title,
-    description: blank.description,
+    title: blank.title(),
+    description: blank.description(),
     action:
       action && onCreate
-        ? { label: action.label, onClick: onCreate, icon: action.icon }
+        ? { label: action.label(), onClick: onCreate, icon: action.icon }
         : undefined,
   }
 }
@@ -183,9 +184,9 @@ export const DASHBOARD_FIELD_KINDS: DashboardFieldKinds = {
 
 export const DASHBOARD_FIELD_NONE: string = 'none'
 
-export const DASHBOARD_MORE_FIELDS_LABEL: string = 'More options'
+export const DASHBOARD_MORE_FIELDS_LABEL = (): string => m['dashboard.lists.moreFieldsLabel']()
 
-export const DASHBOARD_CREATE_CANCEL: string = 'Cancel'
+export const DASHBOARD_CREATE_CANCEL = (): string => m['common.actions.cancel']()
 
 export const DASHBOARD_PAIR_LINES: RegExp = /\n+/
 
@@ -232,112 +233,132 @@ export const DASHBOARD_LOG_TIME: TimeFilterValues = {
   to: '',
 }
 
-export const DASHBOARD_RECEIVED_DOMAIN_ALL: DesignSystemOption = {
+export const DASHBOARD_RECEIVED_DOMAIN_ALL = (): DesignSystemOption => ({
   value: DASHBOARD_FILTER_ALL,
-  label: 'All domains',
+  label: m['dashboard.lists.receivedDomainAll.label'](),
   description: '',
-}
+})
 
-export const DASHBOARD_EMAIL_FROM_FIELD: DashboardCreateField = {
+export const DASHBOARD_EMAIL_FROM_FIELD = (): DashboardCreateField => ({
   id: 'from',
-  label: 'From',
+  label: m['dashboard.lists.emailFromField.label'](),
   kind: DASHBOARD_FIELD_KINDS.TEXT,
-  placeholder: 'Acme <hello@mail.example.com>',
+  placeholder: m['dashboard.lists.emailFromField.placeholder'](),
   required: true,
-}
+})
 
-export const DASHBOARD_EMAIL_FIELDS: DashboardCreateField[] = [
+export const DASHBOARD_EMAIL_FIELDS = (): DashboardCreateField[] => [
   {
     id: 'to',
-    label: 'To',
+    label: m['dashboard.lists.emailFields.to.label'](),
     kind: DASHBOARD_FIELD_KINDS.TEXT,
-    placeholder: 'ada@example.com',
+    placeholder: m['dashboard.lists.emailFields.to.placeholder'](),
     required: true,
   },
   {
     id: 'subject',
-    label: 'Subject',
+    label: m['dashboard.lists.emailFields.subject.label'](),
     kind: DASHBOARD_FIELD_KINDS.TEXT,
-    placeholder: 'Your receipt for November',
+    placeholder: m['dashboard.lists.emailFields.subject.placeholder'](),
     required: true,
     optionalWith: 'template',
   },
   {
     id: 'text',
-    label: 'Message',
+    label: m['dashboard.lists.emailFields.text.label'](),
     kind: DASHBOARD_FIELD_KINDS.LONG,
-    placeholder: 'Write the message.',
+    placeholder: m['dashboard.lists.emailFields.text.placeholder'](),
     required: true,
     optionalWith: 'template',
   },
   {
     id: 'cc',
-    label: 'Cc',
+    label: m['dashboard.lists.emailFields.cc.label'](),
     kind: DASHBOARD_FIELD_KINDS.TEXT,
-    placeholder: 'grace@example.com',
+    placeholder: m['dashboard.lists.emailFields.cc.placeholder'](),
     more: true,
   },
   {
     id: 'bcc',
-    label: 'Bcc',
+    label: m['dashboard.lists.emailFields.bcc.label'](),
     kind: DASHBOARD_FIELD_KINDS.TEXT,
-    placeholder: 'audit@example.com',
+    placeholder: m['dashboard.lists.emailFields.bcc.placeholder'](),
     more: true,
   },
   {
     id: 'replyTo',
-    label: 'Reply to',
+    label: m['dashboard.lists.emailFields.replyTo.label'](),
     kind: DASHBOARD_FIELD_KINDS.TEXT,
-    placeholder: 'support@example.com',
+    placeholder: m['dashboard.lists.emailFields.replyTo.placeholder'](),
     more: true,
   },
-  { id: 'template', label: 'Template', kind: DASHBOARD_FIELD_KINDS.SELECT, more: true },
+  {
+    id: 'template',
+    label: m['dashboard.lists.emailFields.template.label'](),
+    kind: DASHBOARD_FIELD_KINDS.SELECT,
+    more: true,
+  },
   {
     id: 'variables',
-    label: 'Template variables',
+    label: m['dashboard.lists.emailFields.variables.label'](),
     kind: DASHBOARD_FIELD_KINDS.LONG,
     placeholder: 'FIRST_NAME=Ada',
     more: true,
   },
   {
     id: 'tags',
-    label: 'Tags',
+    label: m['dashboard.lists.emailFields.tags.label'](),
     kind: DASHBOARD_FIELD_KINDS.TEXT,
     placeholder: 'campaign=welcome, plan=pro',
     more: true,
   },
-  { id: 'attachments', label: 'Attachments', kind: DASHBOARD_FIELD_KINDS.FILES, more: true },
-  { id: 'scheduledAt', label: 'Send at', kind: DASHBOARD_FIELD_KINDS.WHEN, more: true },
+  {
+    id: 'attachments',
+    label: m['dashboard.lists.emailFields.attachments.label'](),
+    kind: DASHBOARD_FIELD_KINDS.FILES,
+    more: true,
+  },
+  {
+    id: 'scheduledAt',
+    label: m['dashboard.lists.emailFields.scheduledAt.label'](),
+    kind: DASHBOARD_FIELD_KINDS.WHEN,
+    more: true,
+  },
 ]
 
 export const DASHBOARD_EMAIL_TEMPLATE_FIELD: string = 'template'
 
 export const DASHBOARD_EMAIL_ATTACHMENTS_FIELD: string = 'attachments'
 
-export const DASHBOARD_EMAIL_TEMPLATE_NONE: DesignSystemOption = {
+export const DASHBOARD_EMAIL_TEMPLATE_NONE = (): DesignSystemOption => ({
   value: DASHBOARD_FIELD_NONE,
-  label: 'No template',
-  description: 'Write the subject and message here',
-}
+  label: m['dashboard.lists.emailTemplateNone.label'](),
+  description: m['dashboard.lists.emailTemplateNone.description'](),
+})
 
-export const DASHBOARD_EMAIL_TOPIC_FIELD: DashboardCreateField = {
+export const DASHBOARD_EMAIL_TOPIC_FIELD = (): DashboardCreateField => ({
   id: 'topicId',
-  label: 'Topic',
+  label: m['dashboard.lists.emailTopicField.label'](),
   kind: DASHBOARD_FIELD_KINDS.SELECT,
   more: true,
   demo: 'email-topic',
-}
+})
 
 export const DASHBOARD_EMAIL_TOPIC_AFTER: string = 'replyTo'
 
-export const DASHBOARD_EMAIL_TOPIC_NONE: DesignSystemOption = {
+export const DASHBOARD_EMAIL_TOPIC_NONE = (): DesignSystemOption => ({
   value: DASHBOARD_FIELD_NONE,
-  label: 'No topic',
-  description: 'Everyone you name gets it',
-}
+  label: m['dashboard.lists.emailTopicNone.label'](),
+  description: m['dashboard.lists.emailTopicNone.description'](),
+})
 
-export const DASHBOARD_RESCHEDULE_FIELDS: DashboardCreateField[] = [
-  { id: 'scheduledAt', label: 'Send at', kind: DASHBOARD_FIELD_KINDS.WHEN, required: true },
+export const DASHBOARD_RESCHEDULE_FIELDS = (): DashboardCreateField[] => [
+  {
+    id: 'scheduledAt',
+    label: m['dashboard.lists.rescheduleFields.scheduledAt.label'](),
+    kind: DASHBOARD_FIELD_KINDS.WHEN,
+    required: true,
+  },
 ]
 
 export const dashboardAddresses = (text: string | undefined): string[] | undefined => {
@@ -358,396 +379,598 @@ export const DASHBOARD_AUDIENCE_TIME: TimeFilterValues = {
   to: '',
 }
 
-export const DASHBOARD_AUDIENCE_COLUMNS: DataColumn<DashboardAudience>[] = [
-  { id: 'name', header: 'Audience', kind: DATA_CELL_KINDS.PRIMARY, cell: (row) => row.name },
+export const DASHBOARD_AUDIENCE_COLUMNS = (): DataColumn<DashboardAudience>[] => [
+  {
+    id: 'name',
+    header: m['dashboard.lists.audienceColumns.name.header'](),
+    kind: DATA_CELL_KINDS.PRIMARY,
+    cell: (row) => row.name,
+  },
   {
     id: 'contacts',
-    header: 'Contacts',
+    header: m['dashboard.lists.audienceColumns.contacts.header'](),
     kind: DATA_CELL_KINDS.NUMBER,
     cell: (row) => row.contacts.toLocaleString(),
   },
   {
     id: 'subscribed',
-    header: 'Subscribed',
+    header: m['dashboard.lists.audienceColumns.subscribed.header'](),
     kind: DATA_CELL_KINDS.NUMBER,
     hideBelow: DATA_HIDE_BELOWS.MD,
     cell: (row) => row.subscribed.toLocaleString(),
   },
   {
     id: 'unsubscribed',
-    header: 'Unsubscribed',
+    header: m['dashboard.lists.audienceColumns.unsubscribed.header'](),
     kind: DATA_CELL_KINDS.NUMBER,
     hideBelow: DATA_HIDE_BELOWS.MD,
     cell: (row) => row.unsubscribed.toLocaleString(),
   },
   {
     id: 'created',
-    header: 'Created',
+    header: m['dashboard.lists.audienceColumns.created.header'](),
     kind: DATA_CELL_KINDS.DATE,
     cell: (row) => dashboardDayLabel(row.day),
   },
 ]
 
-export const DASHBOARD_CONTACT_LOOKS: Record<DashboardContactStatus, DashboardStatusLook> = {
-  [DASHBOARD_CONTACT_STATUSES.SUBSCRIBED]: { label: 'Subscribed', badge: 'success' },
-  [DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED]: { label: 'Unsubscribed', badge: 'neutral' },
-}
+export const DASHBOARD_CONTACT_LOOKS = (): Record<DashboardContactStatus, DashboardStatusLook> => ({
+  [DASHBOARD_CONTACT_STATUSES.SUBSCRIBED]: {
+    label: m['dashboard.lists.contactLooks.subscribed.label'](),
+    badge: 'success',
+  },
+  [DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED]: {
+    label: m['dashboard.lists.contactLooks.unsubscribed.label'](),
+    badge: 'neutral',
+  },
+})
 
-export const DASHBOARD_CONTACT_COLUMNS: DataColumn<DashboardContact>[] = [
-  { id: 'email', header: 'Email', kind: DATA_CELL_KINDS.PRIMARY, cell: (row) => row.email },
+export const DASHBOARD_CONTACT_COLUMNS = (): DataColumn<DashboardContact>[] => [
+  {
+    id: 'email',
+    header: m['dashboard.lists.contactColumns.email.header'](),
+    kind: DATA_CELL_KINDS.PRIMARY,
+    cell: (row) => row.email,
+  },
   {
     id: 'name',
-    header: 'Name',
+    header: m['dashboard.lists.contactColumns.name.header'](),
     kind: DATA_CELL_KINDS.TEXT,
     hideBelow: DATA_HIDE_BELOWS.MD,
     cell: (row) => row.name,
   },
   {
     id: 'status',
-    header: 'Status',
+    header: m['dashboard.lists.contactColumns.status.header'](),
     kind: DATA_CELL_KINDS.BADGE,
     cell: (row) => (
-      <Badge variant={DASHBOARD_CONTACT_LOOKS[row.status].badge}>
-        {DASHBOARD_CONTACT_LOOKS[row.status].label}
+      <Badge variant={DASHBOARD_CONTACT_LOOKS()[row.status].badge}>
+        {DASHBOARD_CONTACT_LOOKS()[row.status].label}
       </Badge>
     ),
   },
-  { id: 'added', header: 'Added', kind: DATA_CELL_KINDS.DATE, cell: (row) => row.added },
+  {
+    id: 'added',
+    header: m['dashboard.lists.contactColumns.added.header'](),
+    kind: DATA_CELL_KINDS.DATE,
+    cell: (row) => row.added,
+  },
 ]
 
-export const DASHBOARD_DELIVERY_LOOKS: Record<DashboardDeliveryState, DashboardStatusLook> = {
-  [DASHBOARD_DELIVERY_STATES.PENDING]: { label: 'Trying', badge: 'warning' },
-  [DASHBOARD_DELIVERY_STATES.DELIVERED]: { label: 'Delivered', badge: 'success' },
-  [DASHBOARD_DELIVERY_STATES.FAILED]: { label: 'Failed', badge: 'danger' },
-}
+export const DASHBOARD_DELIVERY_LOOKS = (): Record<
+  DashboardDeliveryState,
+  DashboardStatusLook
+> => ({
+  [DASHBOARD_DELIVERY_STATES.PENDING]: {
+    label: m['dashboard.lists.deliveryLooks.pending.label'](),
+    badge: 'warning',
+  },
+  [DASHBOARD_DELIVERY_STATES.DELIVERED]: {
+    label: m['dashboard.lists.deliveryLooks.delivered.label'](),
+    badge: 'success',
+  },
+  [DASHBOARD_DELIVERY_STATES.FAILED]: {
+    label: m['dashboard.lists.deliveryLooks.failed.label'](),
+    badge: 'danger',
+  },
+})
 
-export const DASHBOARD_DELIVERY_COLUMNS: DataColumn<DashboardDeliveryRow>[] = [
-  { id: 'event', header: 'Event', kind: DATA_CELL_KINDS.PRIMARY, cell: (row) => row.event },
+export const DASHBOARD_DELIVERY_COLUMNS = (): DataColumn<DashboardDeliveryRow>[] => [
+  {
+    id: 'event',
+    header: m['dashboard.lists.deliveryColumns.event.header'](),
+    kind: DATA_CELL_KINDS.PRIMARY,
+    cell: (row) => row.event,
+  },
   {
     id: 'state',
-    header: 'Result',
+    header: m['dashboard.lists.deliveryColumns.state.header'](),
     kind: DATA_CELL_KINDS.BADGE,
     cell: (row) => (
-      <Badge variant={DASHBOARD_DELIVERY_LOOKS[row.state].badge}>
-        {DASHBOARD_DELIVERY_LOOKS[row.state].label}
+      <Badge variant={DASHBOARD_DELIVERY_LOOKS()[row.state].badge}>
+        {DASHBOARD_DELIVERY_LOOKS()[row.state].label}
       </Badge>
     ),
   },
-  { id: 'answer', header: 'Answer', kind: DATA_CELL_KINDS.TEXT, cell: (row) => row.answer },
+  {
+    id: 'answer',
+    header: m['dashboard.lists.deliveryColumns.answer.header'](),
+    kind: DATA_CELL_KINDS.TEXT,
+    cell: (row) => row.answer,
+  },
   {
     id: 'attempts',
-    header: 'Attempts',
+    header: m['dashboard.lists.deliveryColumns.attempts.header'](),
     kind: DATA_CELL_KINDS.NUMBER,
     hideBelow: DATA_HIDE_BELOWS.SM,
     cell: (row) => row.attempts,
   },
-  { id: 'when', header: 'When', kind: DATA_CELL_KINDS.DATE, cell: (row) => row.when },
+  {
+    id: 'when',
+    header: m['dashboard.lists.deliveryColumns.when.header'](),
+    kind: DATA_CELL_KINDS.DATE,
+    cell: (row) => row.when,
+  },
 ]
 
-export const DASHBOARD_DELIVERY_EMPTY: DataTableSlot = {
-  title: 'No deliveries yet',
-  description: 'Events sent to it show here.',
-}
+export const DASHBOARD_DELIVERY_EMPTY = (): DataTableSlot => ({
+  title: m['dashboard.lists.deliveryEmpty.title'](),
+  description: m['dashboard.lists.deliveryEmpty.description'](),
+})
 
 export const DASHBOARD_DELIVERY_LIMIT: number = 25
 
-export const DASHBOARD_SUPPRESSION_LOOKS: Record<DashboardSuppressionReason, DashboardStatusLook> =
-  {
-    [DASHBOARD_SUPPRESSION_REASONS.BOUNCE]: { label: 'Bounced', badge: 'danger' },
-    [DASHBOARD_SUPPRESSION_REASONS.COMPLAINT]: { label: 'Complained', badge: 'danger' },
-    [DASHBOARD_SUPPRESSION_REASONS.MANUAL]: { label: 'Added by hand', badge: 'neutral' },
-  }
+export const DASHBOARD_SUPPRESSION_LOOKS = (): Record<
+  DashboardSuppressionReason,
+  DashboardStatusLook
+> => ({
+  [DASHBOARD_SUPPRESSION_REASONS.BOUNCE]: {
+    label: m['dashboard.lists.suppressionLooks.bounce.label'](),
+    badge: 'danger',
+  },
+  [DASHBOARD_SUPPRESSION_REASONS.COMPLAINT]: {
+    label: m['dashboard.lists.suppressionLooks.complaint.label'](),
+    badge: 'danger',
+  },
+  [DASHBOARD_SUPPRESSION_REASONS.MANUAL]: {
+    label: m['dashboard.lists.suppressionLooks.manual.label'](),
+    badge: 'neutral',
+  },
+})
 
-export const DASHBOARD_SUPPRESSED_COLUMNS: DataColumn<DashboardSuppressed>[] = [
-  { id: 'email', header: 'Address', kind: DATA_CELL_KINDS.PRIMARY, cell: (row) => row.email },
+export const DASHBOARD_SUPPRESSED_COLUMNS = (): DataColumn<DashboardSuppressed>[] => [
+  {
+    id: 'email',
+    header: m['dashboard.lists.suppressedColumns.email.header'](),
+    kind: DATA_CELL_KINDS.PRIMARY,
+    cell: (row) => row.email,
+  },
   {
     id: 'reason',
-    header: 'Reason',
+    header: m['dashboard.lists.suppressedColumns.reason.header'](),
     kind: DATA_CELL_KINDS.BADGE,
     cell: (row) => (
-      <Badge variant={DASHBOARD_SUPPRESSION_LOOKS[row.reason].badge}>
-        {DASHBOARD_SUPPRESSION_LOOKS[row.reason].label}
+      <Badge variant={DASHBOARD_SUPPRESSION_LOOKS()[row.reason].badge}>
+        {DASHBOARD_SUPPRESSION_LOOKS()[row.reason].label}
       </Badge>
     ),
   },
   {
     id: 'detail',
-    header: 'Detail',
+    header: m['dashboard.lists.suppressedColumns.detail.header'](),
     kind: DATA_CELL_KINDS.TEXT,
     hideBelow: DATA_HIDE_BELOWS.LG,
     cell: (row) => row.detail,
   },
   {
     id: 'added',
-    header: 'Added',
+    header: m['dashboard.lists.suppressedColumns.added.header'](),
     kind: DATA_CELL_KINDS.DATE,
     hideBelow: DATA_HIDE_BELOWS.SM,
     cell: (row) => row.added,
   },
 ]
 
-export const DASHBOARD_SUPPRESSION_FILTERS: DesignSystemOption[] = [
-  { value: DASHBOARD_FILTER_ALL, label: 'All reasons', description: '' },
-  { value: DASHBOARD_SUPPRESSION_REASONS.BOUNCE, label: 'Bounced', description: '' },
-  { value: DASHBOARD_SUPPRESSION_REASONS.COMPLAINT, label: 'Complained', description: '' },
-  { value: DASHBOARD_SUPPRESSION_REASONS.MANUAL, label: 'Added by hand', description: '' },
+export const DASHBOARD_SUPPRESSION_FILTERS = (): DesignSystemOption[] => [
+  {
+    value: DASHBOARD_FILTER_ALL,
+    label: m['dashboard.lists.suppressionFilters.filterAll.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_SUPPRESSION_REASONS.BOUNCE,
+    label: m['dashboard.lists.suppressionFilters.bounce.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_SUPPRESSION_REASONS.COMPLAINT,
+    label: m['dashboard.lists.suppressionFilters.complaint.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_SUPPRESSION_REASONS.MANUAL,
+    label: m['dashboard.lists.suppressionFilters.manual.label'](),
+    description: '',
+  },
 ]
 
-export const DASHBOARD_SUPPRESSION_FIELDS: DashboardCreateField[] = [
+export const DASHBOARD_SUPPRESSION_FIELDS = (): DashboardCreateField[] => [
   {
     id: 'email',
-    label: 'Email',
+    label: m['dashboard.lists.suppressionFields.email.label'](),
     kind: DASHBOARD_FIELD_KINDS.TEXT,
-    placeholder: 'ada@example.com',
+    placeholder: m['dashboard.lists.suppressionFields.email.placeholder'](),
     required: true,
   },
 ]
 
 export const DASHBOARD_SUPPRESSION_PAGE: number = 50
 
-export const DASHBOARD_CONTACT_STATUS_FILTERS: DesignSystemOption[] = [
-  { value: DASHBOARD_FILTER_ALL, label: 'All contacts', description: '' },
-  { value: DASHBOARD_CONTACT_STATUSES.SUBSCRIBED, label: 'Subscribed', description: '' },
-  { value: DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED, label: 'Unsubscribed', description: '' },
+export const DASHBOARD_CONTACT_STATUS_FILTERS = (): DesignSystemOption[] => [
+  {
+    value: DASHBOARD_FILTER_ALL,
+    label: m['dashboard.lists.contactStatusFilters.filterAll.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_CONTACT_STATUSES.SUBSCRIBED,
+    label: m['dashboard.lists.contactStatusFilters.subscribed.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED,
+    label: m['dashboard.lists.contactStatusFilters.unsubscribed.label'](),
+    description: '',
+  },
 ]
 
-export const DASHBOARD_CONTACT_FIELDS: DashboardCreateField[] = [
+export const DASHBOARD_CONTACT_FIELDS = (): DashboardCreateField[] => [
   {
     id: 'email',
-    label: 'Email',
+    label: m['dashboard.lists.contactFields.email.label'](),
     kind: DASHBOARD_FIELD_KINDS.TEXT,
-    placeholder: 'ada@example.com',
+    placeholder: m['dashboard.lists.contactFields.email.placeholder'](),
     required: true,
   },
-  { id: 'firstName', label: 'First name', kind: DASHBOARD_FIELD_KINDS.TEXT, placeholder: 'Ada' },
-  { id: 'lastName', label: 'Last name', kind: DASHBOARD_FIELD_KINDS.TEXT, placeholder: 'Lovelace' },
+  {
+    id: 'firstName',
+    label: m['dashboard.lists.contactFields.firstName.label'](),
+    kind: DASHBOARD_FIELD_KINDS.TEXT,
+    placeholder: m['dashboard.lists.contactFields.firstName.placeholder'](),
+  },
+  {
+    id: 'lastName',
+    label: m['dashboard.lists.contactFields.lastName.label'](),
+    kind: DASHBOARD_FIELD_KINDS.TEXT,
+    placeholder: m['dashboard.lists.contactFields.lastName.placeholder'](),
+  },
 ]
 
-export const DASHBOARD_AUDIENCE_FIELDS: DashboardCreateField[] = [
+export const DASHBOARD_AUDIENCE_FIELDS = (): DashboardCreateField[] => [
   {
     id: 'name',
-    label: 'Name',
+    label: m['dashboard.lists.audienceFields.name.label'](),
     kind: DASHBOARD_FIELD_KINDS.TEXT,
-    placeholder: 'Newsletter',
+    placeholder: m['dashboard.lists.audienceFields.name.placeholder'](),
     required: true,
   },
 ]
 
-export const DASHBOARD_BROADCAST_LOOKS: Record<DashboardBroadcastStatus, DashboardStatusLook> = {
-  [DASHBOARD_BROADCAST_STATUSES.DRAFT]: { label: 'Draft', badge: 'neutral' },
-  [DASHBOARD_BROADCAST_STATUSES.SCHEDULED]: { label: 'Scheduled', badge: 'info' },
-  [DASHBOARD_BROADCAST_STATUSES.SENDING]: { label: 'Sending', badge: 'info' },
-  [DASHBOARD_BROADCAST_STATUSES.SENT]: { label: 'Sent', badge: 'success' },
-}
+export const DASHBOARD_BROADCAST_LOOKS = (): Record<
+  DashboardBroadcastStatus,
+  DashboardStatusLook
+> => ({
+  [DASHBOARD_BROADCAST_STATUSES.DRAFT]: {
+    label: m['dashboard.lists.broadcastLooks.draft.label'](),
+    badge: 'neutral',
+  },
+  [DASHBOARD_BROADCAST_STATUSES.SCHEDULED]: {
+    label: m['dashboard.lists.broadcastLooks.scheduled.label'](),
+    badge: 'info',
+  },
+  [DASHBOARD_BROADCAST_STATUSES.SENDING]: {
+    label: m['dashboard.lists.broadcastLooks.sending.label'](),
+    badge: 'info',
+  },
+  [DASHBOARD_BROADCAST_STATUSES.SENT]: {
+    label: m['dashboard.lists.broadcastLooks.sent.label'](),
+    badge: 'success',
+  },
+})
 
-export const DASHBOARD_BROADCAST_UNSCHEDULED: string = 'Not scheduled'
+export const DASHBOARD_BROADCAST_UNSCHEDULED = (): string =>
+  m['dashboard.lists.broadcastUnscheduled']()
 
-export const DASHBOARD_BROADCAST_COLUMNS: DataColumn<DashboardBroadcast>[] = [
-  { id: 'name', header: 'Broadcast', kind: DATA_CELL_KINDS.PRIMARY, cell: (row) => row.name },
+export const DASHBOARD_BROADCAST_COLUMNS = (): DataColumn<DashboardBroadcast>[] => [
+  {
+    id: 'name',
+    header: m['dashboard.lists.broadcastColumns.name.header'](),
+    kind: DATA_CELL_KINDS.PRIMARY,
+    cell: (row) => row.name,
+  },
   {
     id: 'status',
-    header: 'Status',
+    header: m['dashboard.lists.broadcastColumns.status.header'](),
     kind: DATA_CELL_KINDS.BADGE,
     cell: (row) => (
-      <Badge variant={DASHBOARD_BROADCAST_LOOKS[row.status].badge}>
-        {DASHBOARD_BROADCAST_LOOKS[row.status].label}
+      <Badge variant={DASHBOARD_BROADCAST_LOOKS()[row.status].badge}>
+        {DASHBOARD_BROADCAST_LOOKS()[row.status].label}
       </Badge>
     ),
   },
   {
     id: 'audience',
-    header: 'Audience',
+    header: m['dashboard.lists.broadcastColumns.audience.header'](),
     kind: DATA_CELL_KINDS.TEXT,
     hideBelow: DATA_HIDE_BELOWS.MD,
     cell: (row) => row.audience,
   },
   {
     id: 'recipients',
-    header: 'Recipients',
+    header: m['dashboard.lists.broadcastColumns.recipients.header'](),
     kind: DATA_CELL_KINDS.NUMBER,
     hideBelow: DATA_HIDE_BELOWS.LG,
     cell: (row) => row.recipients.toLocaleString(),
   },
   {
     id: 'delivered',
-    header: 'Delivered',
+    header: m['dashboard.lists.broadcastColumns.delivered.header'](),
     kind: DATA_CELL_KINDS.NUMBER,
     hideBelow: DATA_HIDE_BELOWS.MD,
     cell: (row) => (row.delivered === null ? null : `${row.delivered}%`),
   },
-  { id: 'when', header: 'When', kind: DATA_CELL_KINDS.DATE, cell: (row) => row.when },
+  {
+    id: 'when',
+    header: m['dashboard.lists.broadcastColumns.when.header'](),
+    kind: DATA_CELL_KINDS.DATE,
+    cell: (row) => row.when,
+  },
 ]
 
-export const DASHBOARD_BROADCAST_STATUS_FILTERS: DesignSystemOption[] = [
-  { value: DASHBOARD_FILTER_ALL, label: 'All statuses', description: '' },
-  { value: DASHBOARD_BROADCAST_STATUSES.DRAFT, label: 'Draft', description: '' },
+export const DASHBOARD_BROADCAST_STATUS_FILTERS = (): DesignSystemOption[] => [
   {
-    value: DASHBOARD_BROADCAST_STATUSES.SCHEDULED,
-    label: 'Scheduled',
+    value: DASHBOARD_FILTER_ALL,
+    label: m['dashboard.lists.broadcastStatusFilters.filterAll.label'](),
     description: '',
   },
-  { value: DASHBOARD_BROADCAST_STATUSES.SENT, label: 'Sent', description: '' },
+  {
+    value: DASHBOARD_BROADCAST_STATUSES.DRAFT,
+    label: m['dashboard.lists.broadcastStatusFilters.draft.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_BROADCAST_STATUSES.SCHEDULED,
+    label: m['dashboard.lists.broadcastStatusFilters.scheduled.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_BROADCAST_STATUSES.SENT,
+    label: m['dashboard.lists.broadcastStatusFilters.sent.label'](),
+    description: '',
+  },
 ]
 
-export const DASHBOARD_BROADCAST_AUDIENCE_ALL: DesignSystemOption = {
+export const DASHBOARD_BROADCAST_AUDIENCE_ALL = (): DesignSystemOption => ({
   value: DASHBOARD_FILTER_ALL,
-  label: 'All audiences',
+  label: m['dashboard.lists.broadcastAudienceAll.label'](),
   description: '',
-}
+})
 
-export const DASHBOARD_BROADCAST_AUDIENCE_FIELD: DashboardCreateField = {
+export const DASHBOARD_BROADCAST_AUDIENCE_FIELD = (): DashboardCreateField => ({
   id: 'audience',
-  label: 'Audience',
+  label: m['dashboard.lists.broadcastAudienceField.label'](),
   kind: DASHBOARD_FIELD_KINDS.SELECT,
   required: true,
-}
+})
 
-export const DASHBOARD_TEMPLATE_LOOKS: Record<DashboardTemplateStatus, DashboardStatusLook> = {
-  [DASHBOARD_TEMPLATE_STATUSES.DRAFT]: { label: 'Draft', badge: 'neutral' },
-  [DASHBOARD_TEMPLATE_STATUSES.PUBLISHED]: { label: 'Published', badge: 'success' },
-}
+export const DASHBOARD_TEMPLATE_LOOKS = (): Record<
+  DashboardTemplateStatus,
+  DashboardStatusLook
+> => ({
+  [DASHBOARD_TEMPLATE_STATUSES.DRAFT]: {
+    label: m['dashboard.lists.templateLooks.draft.label'](),
+    badge: 'neutral',
+  },
+  [DASHBOARD_TEMPLATE_STATUSES.PUBLISHED]: {
+    label: m['dashboard.lists.templateLooks.published.label'](),
+    badge: 'success',
+  },
+})
 
-export const DESIGN_SYSTEM_THUMB_CARD_SAMPLES: DashboardTemplate[] = [
+export const DESIGN_SYSTEM_THUMB_CARD_SAMPLES = (): DashboardTemplate[] => [
   {
     id: 'tpl_06',
-    name: 'Welcome email',
+    name: m['dashboard.lists.designSystemThumbCardSamples.tpl06.name'](),
     alias: 'welcome-email',
     status: DASHBOARD_TEMPLATE_STATUSES.PUBLISHED,
     layout: EMAIL_THUMB_LAYOUTS.START,
     html: '',
-    updated: '2 hours ago',
+    updated: m['dashboard.lists.designSystemThumbCardSamples.tpl06.updated'](),
   },
   {
     id: 'tpl_05',
-    name: 'Password reset',
+    name: m['dashboard.lists.designSystemThumbCardSamples.tpl05.name'](),
     alias: 'password-reset',
     status: DASHBOARD_TEMPLATE_STATUSES.PUBLISHED,
     layout: EMAIL_THUMB_LAYOUTS.CENTER,
     html: '',
-    updated: 'Yesterday',
+    updated: m['dashboard.lists.designSystemThumbCardSamples.tpl05.updated'](),
   },
   {
     id: 'tpl_04',
-    name: 'Monthly receipt',
+    name: m['dashboard.lists.designSystemThumbCardSamples.tpl04.name'](),
     alias: 'monthly-receipt',
     status: DASHBOARD_TEMPLATE_STATUSES.PUBLISHED,
     layout: EMAIL_THUMB_LAYOUTS.SPLIT,
     html: '',
-    updated: '3 days ago',
+    updated: m['dashboard.lists.designSystemThumbCardSamples.tpl04.updated'](),
   },
 ]
 
-export const DASHBOARD_TEMPLATE_COLUMNS: DataColumn<DashboardTemplate>[] = [
-  { id: 'name', header: 'Template', kind: DATA_CELL_KINDS.PRIMARY, cell: (row) => row.name },
+export const DASHBOARD_TEMPLATE_COLUMNS = (): DataColumn<DashboardTemplate>[] => [
+  {
+    id: 'name',
+    header: m['dashboard.lists.templateColumns.name.header'](),
+    kind: DATA_CELL_KINDS.PRIMARY,
+    cell: (row) => row.name,
+  },
   {
     id: 'alias',
-    header: 'Alias',
+    header: m['dashboard.lists.templateColumns.alias.header'](),
     kind: DATA_CELL_KINDS.MONO,
     hideBelow: DATA_HIDE_BELOWS.MD,
     cell: (row) => row.alias,
   },
   {
     id: 'status',
-    header: 'Status',
+    header: m['dashboard.lists.templateColumns.status.header'](),
     kind: DATA_CELL_KINDS.BADGE,
     cell: (row) => (
-      <Badge variant={DASHBOARD_TEMPLATE_LOOKS[row.status].badge}>
-        {DASHBOARD_TEMPLATE_LOOKS[row.status].label}
+      <Badge variant={DASHBOARD_TEMPLATE_LOOKS()[row.status].badge}>
+        {DASHBOARD_TEMPLATE_LOOKS()[row.status].label}
       </Badge>
     ),
   },
-  { id: 'updated', header: 'Updated', kind: DATA_CELL_KINDS.DATE, cell: (row) => row.updated },
+  {
+    id: 'updated',
+    header: m['dashboard.lists.templateColumns.updated.header'](),
+    kind: DATA_CELL_KINDS.DATE,
+    cell: (row) => row.updated,
+  },
 ]
 
-export const DASHBOARD_TEMPLATE_STATUS_FILTERS: DesignSystemOption[] = [
-  { value: DASHBOARD_FILTER_ALL, label: 'All statuses', description: '' },
-  { value: DASHBOARD_TEMPLATE_STATUSES.DRAFT, label: 'Draft', description: '' },
+export const DASHBOARD_TEMPLATE_STATUS_FILTERS = (): DesignSystemOption[] => [
+  {
+    value: DASHBOARD_FILTER_ALL,
+    label: m['dashboard.lists.templateStatusFilters.filterAll.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_TEMPLATE_STATUSES.DRAFT,
+    label: m['dashboard.lists.templateStatusFilters.draft.label'](),
+    description: '',
+  },
   {
     value: DASHBOARD_TEMPLATE_STATUSES.PUBLISHED,
-    label: 'Published',
+    label: m['dashboard.lists.templateStatusFilters.published.label'](),
     description: '',
   },
 ]
 
-export const DASHBOARD_WEBHOOK_LOOKS: Record<DashboardWebhookStatus, DashboardStatusLook> = {
-  [DASHBOARD_WEBHOOK_STATUSES.ENABLED]: { label: 'Enabled', badge: 'success' },
-  [DASHBOARD_WEBHOOK_STATUSES.DISABLED]: { label: 'Disabled', badge: 'neutral' },
-}
+export const DASHBOARD_WEBHOOK_LOOKS = (): Record<DashboardWebhookStatus, DashboardStatusLook> => ({
+  [DASHBOARD_WEBHOOK_STATUSES.ENABLED]: {
+    label: m['dashboard.lists.webhookLooks.enabled.label'](),
+    badge: 'success',
+  },
+  [DASHBOARD_WEBHOOK_STATUSES.DISABLED]: {
+    label: m['dashboard.lists.webhookLooks.disabled.label'](),
+    badge: 'neutral',
+  },
+})
 
-export const DASHBOARD_WEBHOOK_COLUMNS: DataColumn<DashboardWebhook>[] = [
+export const DASHBOARD_WEBHOOK_COLUMNS = (): DataColumn<DashboardWebhook>[] => [
   {
     id: 'endpoint',
-    header: 'Endpoint',
+    header: m['dashboard.lists.webhookColumns.endpoint.header'](),
     kind: DATA_CELL_KINDS.PRIMARY,
     width: 'w-[40%]',
     cell: (row) => <span className="font-mono text-xs font-normal">{row.url}</span>,
   },
   {
     id: 'events',
-    header: 'Events',
+    header: m['dashboard.lists.webhookColumns.events.header'](),
     kind: DATA_CELL_KINDS.TEXT,
     hideBelow: DATA_HIDE_BELOWS.MD,
     cell: (row) => row.events,
   },
   {
     id: 'status',
-    header: 'Status',
+    header: m['dashboard.lists.webhookColumns.status.header'](),
     kind: DATA_CELL_KINDS.BADGE,
     cell: (row) => (
-      <Badge variant={DASHBOARD_WEBHOOK_LOOKS[row.status].badge}>
-        {DASHBOARD_WEBHOOK_LOOKS[row.status].label}
+      <Badge variant={DASHBOARD_WEBHOOK_LOOKS()[row.status].badge}>
+        {DASHBOARD_WEBHOOK_LOOKS()[row.status].label}
       </Badge>
     ),
   },
   {
     id: 'lastDelivery',
-    header: 'Last delivery',
+    header: m['dashboard.lists.webhookColumns.lastDelivery.header'](),
     kind: DATA_CELL_KINDS.TEXT,
     hideBelow: DATA_HIDE_BELOWS.LG,
     cell: (row) => row.lastDelivery,
   },
-  { id: 'created', header: 'Created', kind: DATA_CELL_KINDS.DATE, cell: (row) => row.created },
+  {
+    id: 'created',
+    header: m['dashboard.lists.webhookColumns.created.header'](),
+    kind: DATA_CELL_KINDS.DATE,
+    cell: (row) => row.created,
+  },
 ]
 
-export const DASHBOARD_WEBHOOK_STATUS_FILTERS: DesignSystemOption[] = [
-  { value: DASHBOARD_FILTER_ALL, label: 'All statuses', description: '' },
-  { value: DASHBOARD_WEBHOOK_STATUSES.ENABLED, label: 'Enabled', description: '' },
-  { value: DASHBOARD_WEBHOOK_STATUSES.DISABLED, label: 'Disabled', description: '' },
+export const DASHBOARD_WEBHOOK_STATUS_FILTERS = (): DesignSystemOption[] => [
+  {
+    value: DASHBOARD_FILTER_ALL,
+    label: m['dashboard.lists.webhookStatusFilters.filterAll.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_WEBHOOK_STATUSES.ENABLED,
+    label: m['dashboard.lists.webhookStatusFilters.enabled.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_WEBHOOK_STATUSES.DISABLED,
+    label: m['dashboard.lists.webhookStatusFilters.disabled.label'](),
+    description: '',
+  },
 ]
 
-export const DASHBOARD_WEBHOOK_EVENT_OPTIONS: DesignSystemOption[] = [
+export const DASHBOARD_WEBHOOK_EVENT_OPTIONS = (): DesignSystemOption[] => [
   {
     value: 'all',
-    label: 'All events',
-    description: 'Emails, people, domains and automations.',
+    label: m['dashboard.lists.webhookEventOptions.all.label'](),
+    description: m['dashboard.lists.webhookEventOptions.all.description'](),
   },
-  { value: 'delivery', label: 'Delivery events', description: 'Sent, delivered and delayed.' },
-  { value: 'engagement', label: 'Opens and clicks', description: 'Each time a person reacts.' },
+  {
+    value: 'delivery',
+    label: m['dashboard.lists.webhookEventOptions.delivery.label'](),
+    description: m['dashboard.lists.webhookEventOptions.delivery.description'](),
+  },
+  {
+    value: 'engagement',
+    label: m['dashboard.lists.webhookEventOptions.engagement.label'](),
+    description: m['dashboard.lists.webhookEventOptions.engagement.description'](),
+  },
   {
     value: 'failures',
-    label: 'Bounces and complaints',
-    description: 'What can hurt your reputation.',
+    label: m['dashboard.lists.webhookEventOptions.failures.label'](),
+    description: m['dashboard.lists.webhookEventOptions.failures.description'](),
   },
-  { value: 'received', label: 'Received mail', description: 'Mail that arrives at your domains.' },
+  {
+    value: 'received',
+    label: m['dashboard.lists.webhookEventOptions.received.label'](),
+    description: m['dashboard.lists.webhookEventOptions.received.description'](),
+  },
   {
     value: 'people',
-    label: 'Contacts and topics',
-    description: 'Made, changed or deleted, and topic choices.',
+    label: m['dashboard.lists.webhookEventOptions.people.label'](),
+    description: m['dashboard.lists.webhookEventOptions.people.description'](),
   },
   {
     value: 'automations',
-    label: 'Automations',
-    description: 'Runs that start and end, and webhook steps.',
+    label: m['dashboard.lists.webhookEventOptions.automations.label'](),
+    description: m['dashboard.lists.webhookEventOptions.automations.description'](),
   },
   {
     value: 'domains',
-    label: 'Domains',
-    description: 'Added, checked, changed or removed.',
+    label: m['dashboard.lists.webhookEventOptions.domains.label'](),
+    description: m['dashboard.lists.webhookEventOptions.domains.description'](),
   },
   {
     value: 'suppressions',
-    label: 'Suppression list',
-    description: 'Addresses put on it or taken off.',
+    label: m['dashboard.lists.webhookEventOptions.suppressions.label'](),
+    description: m['dashboard.lists.webhookEventOptions.suppressions.description'](),
   },
 ]
 
@@ -790,112 +1013,156 @@ export const DASHBOARD_WEBHOOK_EVENT_SETS: Record<string, DashboardWebhookEvent[
   ],
 }
 
-export const DASHBOARD_WEBHOOK_EVENTS_FIELDS: DashboardCreateField[] = [
+export const DASHBOARD_WEBHOOK_EVENTS_FIELDS = (): DashboardCreateField[] => [
   {
     id: 'events',
-    label: 'Events',
+    label: m['dashboard.lists.webhookEventsFields.events.label'](),
     kind: DASHBOARD_FIELD_KINDS.SELECT,
-    options: DASHBOARD_WEBHOOK_EVENT_OPTIONS,
+    options: DASHBOARD_WEBHOOK_EVENT_OPTIONS(),
   },
 ]
 
-export const DASHBOARD_WEBHOOK_FORMAT_OPTIONS: DesignSystemOption[] = [
+export const DASHBOARD_WEBHOOK_FORMAT_OPTIONS = (): DesignSystemOption[] => [
   {
     value: DASHBOARD_WEBHOOK_FORMATS.NATIVE,
-    label: 'This API',
-    description: 'Our headers, signature and body.',
+    label: m['dashboard.lists.webhookFormatOptions.native.label'](),
+    description: m['dashboard.lists.webhookFormatOptions.native.description'](),
   },
   {
     value: DASHBOARD_WEBHOOK_FORMATS.RESEND,
-    label: 'Resend',
-    description: 'For an endpoint built for Resend.',
+    label: m['dashboard.lists.webhookFormatOptions.resend.label'](),
+    description: m['dashboard.lists.webhookFormatOptions.resend.description'](),
   },
 ]
 
-export const DASHBOARD_WEBHOOK_FIELDS: DashboardCreateField[] = [
+export const DASHBOARD_WEBHOOK_FIELDS = (): DashboardCreateField[] => [
   {
     id: 'url',
-    label: 'Endpoint URL',
+    label: m['dashboard.lists.webhookFields.url.label'](),
     kind: DASHBOARD_FIELD_KINDS.TEXT,
     placeholder: 'https://example.com/webhooks',
     required: true,
   },
   {
     id: 'events',
-    label: 'Events',
+    label: m['dashboard.lists.webhookFields.events.label'](),
     kind: DASHBOARD_FIELD_KINDS.SELECT,
-    options: DASHBOARD_WEBHOOK_EVENT_OPTIONS,
+    options: DASHBOARD_WEBHOOK_EVENT_OPTIONS(),
   },
   {
     id: 'format',
-    label: 'Format',
+    label: m['dashboard.lists.webhookFields.format.label'](),
     kind: DASHBOARD_FIELD_KINDS.SELECT,
-    options: DASHBOARD_WEBHOOK_FORMAT_OPTIONS,
+    options: DASHBOARD_WEBHOOK_FORMAT_OPTIONS(),
     more: true,
   },
   {
     id: 'secret',
-    label: 'Signing secret from Resend',
+    label: m['dashboard.lists.webhookFields.secret.label'](),
     kind: DASHBOARD_FIELD_KINDS.TEXT,
     placeholder: 'whsec_...',
     more: true,
   },
 ]
 
-export const DASHBOARD_DOMAIN_STATUS_FILTERS: DesignSystemOption[] = [
-  { value: DASHBOARD_FILTER_ALL, label: 'All statuses', description: '' },
-  { value: 'verified', label: 'Verified', description: '' },
-  { value: 'pending', label: 'Pending', description: '' },
-  { value: 'failed', label: 'Failed', description: '' },
+export const DASHBOARD_DOMAIN_STATUS_FILTERS = (): DesignSystemOption[] => [
+  {
+    value: DASHBOARD_FILTER_ALL,
+    label: m['dashboard.lists.domainStatusFilters.filterAll.label'](),
+    description: '',
+  },
+  {
+    value: 'verified',
+    label: m['dashboard.lists.domainStatusFilters.verified.label'](),
+    description: '',
+  },
+  {
+    value: 'pending',
+    label: m['dashboard.lists.domainStatusFilters.pending.label'](),
+    description: '',
+  },
+  {
+    value: 'failed',
+    label: m['dashboard.lists.domainStatusFilters.failed.label'](),
+    description: '',
+  },
 ]
 
 export const DASHBOARD_REGION_OPTIONS: DesignSystemOption[] = valuesOf(DASHBOARD_REGIONS).map(
-  (region) => ({ value: region, label: DASHBOARD_REGION_LABELS[region], description: '' }),
+  (region) => ({ value: region, label: DASHBOARD_REGION_LABELS[region]?.(), description: '' }),
 )
 
-export const DASHBOARD_REGION_FILTERS: DesignSystemOption[] = [
-  { value: DASHBOARD_FILTER_ALL, label: 'All regions', description: '' },
+export const DASHBOARD_REGION_FILTERS = (): DesignSystemOption[] => [
+  {
+    value: DASHBOARD_FILTER_ALL,
+    label: m['dashboard.lists.regionFilters.0.label'](),
+    description: '',
+  },
   ...DASHBOARD_REGION_OPTIONS,
 ]
 
-export const DASHBOARD_DOMAIN_FIELDS: DashboardCreateField[] = [
+export const DASHBOARD_DOMAIN_FIELDS = (): DashboardCreateField[] => [
   {
     id: 'domain',
-    label: 'Domain',
+    label: m['dashboard.lists.domainFields.domain.label'](),
     kind: DASHBOARD_FIELD_KINDS.TEXT,
     placeholder: 'mail.example.com',
     required: true,
   },
   {
     id: 'region',
-    label: 'Region',
+    label: m['dashboard.lists.domainFields.region.label'](),
     kind: DASHBOARD_FIELD_KINDS.SELECT,
     options: DASHBOARD_REGION_OPTIONS,
   },
 ]
 
-export const DASHBOARD_PERMISSION_FILTERS: DesignSystemOption[] = [
-  { value: DASHBOARD_FILTER_ALL, label: 'All permissions', description: '' },
-  ...DASHBOARD_PERMISSIONS.map((permission) => ({
+export const DASHBOARD_PERMISSION_FILTERS = (): DesignSystemOption[] => [
+  {
+    value: DASHBOARD_FILTER_ALL,
+    label: m['dashboard.lists.permissionFilters.0.label'](),
+    description: '',
+  },
+  ...DASHBOARD_PERMISSIONS().map((permission) => ({
     value: permission.value,
     label: permission.label,
     description: '',
   })),
 ]
 
-export const DASHBOARD_LOG_STATUS_FILTERS: DesignSystemOption[] = [
-  { value: DASHBOARD_FILTER_ALL, label: 'All statuses', description: '' },
-  { value: DASHBOARD_LOG_OUTCOMES.SUCCESS, label: '2xx', description: '' },
-  { value: DASHBOARD_LOG_OUTCOMES.CLIENT_ERROR, label: '4xx', description: '' },
-  { value: DASHBOARD_LOG_OUTCOMES.SERVER_ERROR, label: '5xx', description: '' },
+export const DASHBOARD_LOG_STATUS_FILTERS = (): DesignSystemOption[] => [
+  {
+    value: DASHBOARD_FILTER_ALL,
+    label: m['dashboard.lists.logStatusFilters.filterAll.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_LOG_OUTCOMES.SUCCESS,
+    label: m['dashboard.lists.logStatusFilters.success.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_LOG_OUTCOMES.CLIENT_ERROR,
+    label: m['dashboard.lists.logStatusFilters.clientError.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_LOG_OUTCOMES.SERVER_ERROR,
+    label: m['dashboard.lists.logStatusFilters.serverError.label'](),
+    description: '',
+  },
 ]
 
-export const DASHBOARD_LOG_METHOD_FILTERS: DesignSystemOption[] = [
-  { value: DASHBOARD_FILTER_ALL, label: 'All methods', description: '' },
-  { value: 'GET', label: 'GET', description: '' },
-  { value: 'POST', label: 'POST', description: '' },
-  { value: 'PATCH', label: 'PATCH', description: '' },
-  { value: 'DELETE', label: 'DELETE', description: '' },
+export const DASHBOARD_LOG_METHOD_FILTERS = (): DesignSystemOption[] => [
+  {
+    value: DASHBOARD_FILTER_ALL,
+    label: m['dashboard.lists.logMethodFilters.filterAll.label'](),
+    description: '',
+  },
+  { value: 'GET', label: m['dashboard.lists.logMethodFilters.get.label'](), description: '' },
+  { value: 'POST', label: m['dashboard.lists.logMethodFilters.post.label'](), description: '' },
+  { value: 'PATCH', label: m['dashboard.lists.logMethodFilters.patch.label'](), description: '' },
+  { value: 'DELETE', label: m['dashboard.lists.logMethodFilters.delete.label'](), description: '' },
 ]
 
 export const DASHBOARD_MESSAGE_TABS: DashboardMessageTabs = {

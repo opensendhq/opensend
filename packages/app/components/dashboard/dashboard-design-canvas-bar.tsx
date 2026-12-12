@@ -35,7 +35,7 @@ export function DashboardDesignCanvasBar({
     <div
       ref={ref}
       role="group"
-      aria-label={label}
+      aria-label={label()}
       inert={hidden}
       className={cn(
         DASHBOARD_DESIGN_CANVAS_TOOLBAR_CLASS,
@@ -56,8 +56,8 @@ export function DashboardDesignCanvasBar({
         draggable
         onDragStart={onDragStart}
         onClick={onSelect}
-        aria-label={DASHBOARD_DESIGN_CANVAS_HANDLE}
-        title={DASHBOARD_DESIGN_CANVAS_HANDLE}
+        aria-label={DASHBOARD_DESIGN_CANVAS_HANDLE()}
+        title={DASHBOARD_DESIGN_CANVAS_HANDLE()}
         className={cn(DASHBOARD_DESIGN_CANVAS_BUTTON_CLASS, DASHBOARD_DESIGN_CANVAS_HANDLE_CLASS)}
       >
         <DotsSixVertical aria-hidden weight="bold" />
@@ -70,7 +70,7 @@ export function DashboardDesignCanvasBar({
         className={cn(DASHBOARD_DESIGN_CANVAS_BUTTON_CLASS, DASHBOARD_DESIGN_CANVAS_NAME_CLASS)}
       >
         <Icon aria-hidden />
-        <span className="truncate">{label}</span>
+        <span className="truncate">{label()}</span>
       </Button>
       <DashboardDesignCanvasMenu
         canMoveUp={canMoveUp}

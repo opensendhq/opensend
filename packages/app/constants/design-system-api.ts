@@ -15,6 +15,7 @@ import {
   PRODUCT_PACKAGE,
   PRODUCT_SLUG,
 } from '@repo/api/constants/product-config'
+import { m } from '@repo/messages/paraglide/messages'
 import { CODE_LANGUAGES, HTTP_METHODS } from '@repo/ui/constants/docs'
 import { BACKEND_URL } from '@repo/ui/constants/urls'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
@@ -72,37 +73,40 @@ export const DESIGN_SYSTEM_API_SDK_LANGUAGES: DesignSystemApiLanguage[] = [
   DESIGN_SYSTEM_API_LANGUAGES.NODE,
 ]
 
-export const DESIGN_SYSTEM_API_LANGUAGE_LIST: DesignSystemApiLanguageEntry[] = [
+export const DESIGN_SYSTEM_API_LANGUAGE_LIST = (): DesignSystemApiLanguageEntry[] => [
   {
     value: DESIGN_SYSTEM_API_LANGUAGES.AGENTS,
-    label: 'Agents',
+    label: m['dashboard.designSystemApi.languageList.agents.label'](),
     icon: Robot,
     highlight: CODE_LANGUAGES.JSON,
   },
   {
     value: DESIGN_SYSTEM_API_LANGUAGES.CLI,
-    label: 'CLI',
+    label: m['dashboard.designSystemApi.languageList.cli.label'](),
     icon: TerminalWindow,
     highlight: CODE_LANGUAGES.BASH,
   },
   {
     value: DESIGN_SYSTEM_API_LANGUAGES.CURL,
-    label: 'cURL',
+    label: m['dashboard.designSystemApi.languageList.curl.label'](),
     icon: BracketsCurly,
     highlight: CODE_LANGUAGES.BASH,
   },
   {
     value: DESIGN_SYSTEM_API_LANGUAGES.NODE,
-    label: 'Node.js',
+    label: m['dashboard.designSystemApi.languageList.node.label'](),
     icon: FileJs,
     highlight: CODE_LANGUAGES.TS,
   },
 ]
 
-export const DESIGN_SYSTEM_API_SETUPS: Record<DesignSystemApiLanguage, DesignSystemApiSetup> = {
+export const DESIGN_SYSTEM_API_SETUPS = (): Record<
+  DesignSystemApiLanguage,
+  DesignSystemApiSetup
+> => ({
   [DESIGN_SYSTEM_API_LANGUAGES.AGENTS]: {
-    title: 'Connect your agent',
-    note: 'Add the server to any agent that speaks MCP. It gets one tool per action below.',
+    title: m['dashboard.designSystemApi.setups.agents.title'](),
+    note: m['dashboard.designSystemApi.setups.agents.note'](),
     caption: 'mcp.json',
     highlight: CODE_LANGUAGES.JSON,
     code: designSystemApiJson({
@@ -115,33 +119,34 @@ export const DESIGN_SYSTEM_API_SETUPS: Record<DesignSystemApiLanguage, DesignSys
     }),
   },
   [DESIGN_SYSTEM_API_LANGUAGES.CLI]: {
-    title: 'Sign in',
+    title: m['dashboard.designSystemApi.setups.cli.title'](),
     note: siteNpmRelease(SITE_CHANGELOG_TRACKS.CLI)
-      ? `Every tool of the API is a command. Install it with npm install --global ${DOCS_INDEX.cli.package}.`
-      : 'Every tool of the API is a command. The command line is not on npm yet.',
-    caption: 'Terminal',
+      ? m['dashboard.designSystemApi.setups.cli.note']({ package: DOCS_INDEX.cli.package })
+      : m['dashboard.designSystemApi.setups.cli.note2'](),
+    caption: m['dashboard.designSystemApi.setups.cli.caption'](),
     highlight: CODE_LANGUAGES.BASH,
     code: `${DESIGN_SYSTEM_API_SLUG} login`,
   },
   [DESIGN_SYSTEM_API_LANGUAGES.CURL]: {
-    title: 'Set your key',
-    note: 'Every request carries the key as a bearer token.',
-    caption: 'Terminal',
+    title: m['dashboard.designSystemApi.setups.curl.title'](),
+    note: m['dashboard.designSystemApi.setups.curl.note'](),
+    caption: m['dashboard.designSystemApi.setups.curl.caption'](),
     highlight: CODE_LANGUAGES.BASH,
     code: `export ${DESIGN_SYSTEM_API_KEY_ENV}="${DESIGN_SYSTEM_API_KEY}"\nexport ${DESIGN_SYSTEM_API_URL_ENV}="${BACKEND_URL}"`,
   },
   [DESIGN_SYSTEM_API_LANGUAGES.NODE]: {
-    title: 'Set up',
-    note: `Works in Node.js ${DOCS_INDEX.sdk.node} and newer, Bun, Deno and edge runtimes. ${
-      siteNpmRelease(SITE_CHANGELOG_TRACKS.SDK)
-        ? `Install it with npm install ${DOCS_INDEX.sdk.package}.`
-        : 'The package is not on npm yet.'
-    } It reads the key and the address of the API from the environment.`,
-    caption: 'Terminal',
+    title: m['dashboard.designSystemApi.setups.node.title'](),
+    note: siteNpmRelease(SITE_CHANGELOG_TRACKS.SDK)
+      ? m['dashboard.designSystemApi.setups.node.note']({
+          node: DOCS_INDEX.sdk.node,
+          package: DOCS_INDEX.sdk.package,
+        })
+      : m['dashboard.designSystemApi.setups.node.note2']({ node: DOCS_INDEX.sdk.node }),
+    caption: m['dashboard.designSystemApi.setups.node.caption'](),
     highlight: CODE_LANGUAGES.BASH,
     code: `export ${DESIGN_SYSTEM_API_KEY_ENV}="${DESIGN_SYSTEM_API_KEY}"\nexport ${DESIGN_SYSTEM_API_URL_ENV}="${BACKEND_URL}"`,
   },
-}
+})
 
 export const DESIGN_SYSTEM_API_RESOURCES: DesignSystemApiResource[] = [
   {
@@ -193,4 +198,5 @@ export const DESIGN_SYSTEM_API_RESOURCES: DesignSystemApiResource[] = [
   },
 ]
 
-export const DESIGN_SYSTEM_API_FALLBACK_TITLE: string = 'API quick start'
+export const DESIGN_SYSTEM_API_FALLBACK_TITLE = (): string =>
+  m['dashboard.designSystemApi.fallbackTitle']()

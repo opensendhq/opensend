@@ -13,6 +13,7 @@ import {
   DASHBOARD_AUDIENCE_TIME,
   dashboardEmpty,
 } from '@/constants/dashboard-lists'
+import { m } from '@repo/messages/paraglide/messages'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DASHBOARD_PEOPLE_TABS, dashboardRenameFields } from '@/constants/dashboard-people'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
@@ -40,9 +41,10 @@ import { PencilSimple, Trash } from '@phosphor-icons/react'
 import { DataTable } from '@repo/ui/components/data-table'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { toast } from '@repo/ui/lib/toast'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 export function DashboardAudienceList() {
+  const audienceFields = useMemo(() => DASHBOARD_AUDIENCE_FIELDS(), [])
   const api = useDashboard()
   const queryClient = useQueryClient()
   const { creating, setCreating } = useDesignSystemCreate()
@@ -64,39 +66,43 @@ export function DashboardAudienceList() {
     api.audiences.create.mutationOptions({
       onSuccess: (audience) => {
         refresh()
-        toast.success('Audience created', {
-          description: `${audience.name} is ready for its first contacts.`,
+        toast.success(m['dashboard.audienceList.audienceCreated'](), {
+          description: m['dashboard.audienceList.isReadyForIts']({ name: audience.name }),
         })
       },
-      onError: dashboardFailed('Audience not created'),
+      onError: dashboardFailed(m['dashboard.audienceList.audienceNotCreated']()),
     }),
   )
   const remove = useMutation(
     api.audiences.remove.mutationOptions({
       onSuccess: () => {
         refresh()
-        toast.success('Audience deleted', { description: 'Its contacts stay in the workspace.' })
+        toast.success(m['dashboard.audienceList.audienceDeleted'](), {
+          description: m['dashboard.audienceList.itsContactsStayIn'](),
+        })
         setRemoving(null)
       },
-      onError: dashboardFailed('Audience not deleted'),
+      onError: dashboardFailed(m['dashboard.audienceList.audienceNotDeleted']()),
     }),
   )
   const rename = useMutation(
     api.audiences.update.mutationOptions({
       onSuccess: (audience) => {
         refresh()
-        toast.success('Audience renamed', { description: `It is called ${audience.name} now.` })
+        toast.success(m['dashboard.audienceList.audienceRenamed'](), {
+          description: m['dashboard.audienceList.itIsCalledNow']({ name: audience.name }),
+        })
       },
-      onError: dashboardFailed('Audience not renamed'),
+      onError: dashboardFailed(m['dashboard.audienceList.audienceNotRenamed']()),
     }),
   )
   const narrowed = Boolean(rows.search) || time.range !== DASHBOARD_AUDIENCE_RANGE
 
   return (
     <ShellPage
-      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.AUDIENCES]}
-      description={DASHBOARD_AUDIENCES_DESCRIPTION}
-      contentLabel="Results"
+      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.AUDIENCES]?.()}
+      description={DASHBOARD_AUDIENCES_DESCRIPTION()}
+      contentLabel={m['dashboard.audienceList.results']()}
       tabs={<DashboardPeopleTabs value={DASHBOARD_PEOPLE_TABS.AUDIENCES} />}
       actions={
         <DashboardKeyAction
@@ -110,17 +116,17 @@ export function DashboardAudienceList() {
           <SearchField
             value={rows.query}
             onChange={rows.setQuery}
-            aria-label={DASHBOARD_AUDIENCES_SEARCH_LABEL}
-            placeholder={DASHBOARD_AUDIENCES_SEARCH_PLACEHOLDER}
+            aria-label={DASHBOARD_AUDIENCES_SEARCH_LABEL()}
+            placeholder={DASHBOARD_AUDIENCES_SEARCH_PLACEHOLDER()}
             className={SEARCH_TOOLBAR_CLASS}
           />
           <TimeRangeFilter
-            label="Created"
+            label={m['dashboard.audienceList.created']()}
             text={TIME_RANGE_LABELS()[time.range]}
             value={time}
             onChange={rows.first(setTime)}
             defaultRange={DASHBOARD_AUDIENCE_RANGE}
-            heading="Created"
+            heading={m['dashboard.audienceList.created2']()}
           />
         </>
       }
@@ -129,20 +135,20 @@ export function DashboardAudienceList() {
         <DataTable
           items={list.data?.data.map(audienceRowOf)}
           columns={[
-            ...DASHBOARD_AUDIENCE_COLUMNS,
+            ...DASHBOARD_AUDIENCE_COLUMNS(),
             dashboardActionsColumn<DashboardAudience>((row) => (
               <DashboardRowMenu
-                label={`Actions for ${row.name}`}
+                label={m['dashboard.audienceList.actionsFor']({ name: row.name })}
                 actions={[
                   {
                     id: 'rename',
-                    label: 'Rename',
+                    label: m['dashboard.audienceList.rename'](),
                     icon: PencilSimple,
                     onSelect: () => setRenaming(row),
                   },
                   {
                     id: 'delete',
-                    label: 'Delete',
+                    label: m['dashboard.audienceList.delete'](),
                     icon: Trash,
                     destructive: true,
                     onSelect: () => setRemoving(row),
@@ -163,17 +169,17 @@ export function DashboardAudienceList() {
           list={rows}
           total={list.data?.total}
           failed={list.isError}
-          noun="audiences"
+          noun={m['dashboard.audienceList.audiences']()}
         />
       </div>
 
       <DashboardCreateDialog
         open={creating}
         onOpenChange={setCreating}
-        title={DASHBOARD_AUDIENCE_NEW_TITLE}
-        description={DASHBOARD_AUDIENCE_NEW_DESCRIPTION}
-        fields={DASHBOARD_AUDIENCE_FIELDS}
-        submitLabel={DASHBOARD_AUDIENCE_NEW_SUBMIT}
+        title={DASHBOARD_AUDIENCE_NEW_TITLE()}
+        description={DASHBOARD_AUDIENCE_NEW_DESCRIPTION()}
+        fields={audienceFields}
+        submitLabel={DASHBOARD_AUDIENCE_NEW_SUBMIT()}
         onCreate={(values) => create.mutateAsync({ name: values.name ?? '' })}
       />
 
@@ -182,10 +188,10 @@ export function DashboardAudienceList() {
         onOpenChange={(open) => {
           if (!open) setRenaming(null)
         }}
-        title="Rename audience"
-        description="Its contacts and broadcasts stay as they are."
+        title={m['dashboard.audienceList.renameAudience']()}
+        description={m['dashboard.audienceList.itsContactsAndBroadcasts']()}
         fields={dashboardRenameFields(renaming?.name ?? '')}
-        submitLabel="Rename"
+        submitLabel={m['dashboard.audienceList.rename2']()}
         onCreate={(values) =>
           renaming ? rename.mutateAsync({ id: renaming.id, name: values.name ?? '' }) : undefined
         }
@@ -196,9 +202,11 @@ export function DashboardAudienceList() {
         onOpenChange={(open) => {
           if (!open) setRemoving(null)
         }}
-        title={`Delete ${removing?.name ?? 'this audience'}?`}
-        description="Broadcasts can no longer be sent to it. Its contacts stay in the workspace."
-        actionLabel="Delete audience"
+        title={m['dashboard.audienceList.delete2']({
+          value: removing?.name ?? m['dashboard.audienceList.thisAudience'](),
+        })}
+        description={m['dashboard.audienceList.broadcastsCanNoLonger']()}
+        actionLabel={m['dashboard.audienceList.deleteAudience']()}
         busy={remove.isPending}
         onConfirm={() => {
           if (removing) remove.mutate({ id: removing.id })

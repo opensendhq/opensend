@@ -2,6 +2,7 @@ import type {
   DesignSystemEmailRow,
   DesignSystemPerson,
 } from '@/types/interfaces/design-system'
+import { m } from '@repo/messages/paraglide/messages'
 import { Badge } from '@repo/ui/components/badge'
 import { DATA_CELL_KINDS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
 import type {
@@ -58,11 +59,16 @@ export const DESIGN_SYSTEM_EMAIL_ROWS: DesignSystemEmailRow[] = [
 
 export const DESIGN_SYSTEM_EMAIL_TEST_LABEL: string = 'Test'
 
-export const DESIGN_SYSTEM_EMAIL_COLUMNS: DataColumn<DesignSystemEmailRow>[] = [
-  { id: 'to', header: 'To', kind: DATA_CELL_KINDS.PRIMARY, cell: (row) => row.to },
+export const DESIGN_SYSTEM_EMAIL_COLUMNS = (): DataColumn<DesignSystemEmailRow>[] => [
+  {
+    id: 'to',
+    header: m['dashboard.designSystemData.designSystemEmailColumns.to.header'](),
+    kind: DATA_CELL_KINDS.PRIMARY,
+    cell: (row) => row.to,
+  },
   {
     id: 'status',
-    header: 'Status',
+    header: m['dashboard.designSystemData.designSystemEmailColumns.status.header'](),
     kind: DATA_CELL_KINDS.BADGE,
     cell: (row) => (
       <span className="flex items-center gap-1.5">
@@ -73,7 +79,7 @@ export const DESIGN_SYSTEM_EMAIL_COLUMNS: DataColumn<DesignSystemEmailRow>[] = [
   },
   {
     id: 'subject',
-    header: 'Subject',
+    header: m['dashboard.designSystemData.designSystemEmailColumns.subject.header'](),
     kind: DATA_CELL_KINDS.TEXT,
     hideBelow: DATA_HIDE_BELOWS.MD,
     cell: (row) => row.subject,
@@ -85,7 +91,12 @@ export const DESIGN_SYSTEM_EMAIL_COLUMNS: DataColumn<DesignSystemEmailRow>[] = [
     hideBelow: DATA_HIDE_BELOWS.LG,
     cell: (row) => row.id,
   },
-  { id: 'sent', header: 'Sent', kind: DATA_CELL_KINDS.DATE, cell: (row) => row.sent },
+  {
+    id: 'sent',
+    header: m['dashboard.designSystemData.designSystemEmailColumns.sent.header'](),
+    kind: DATA_CELL_KINDS.DATE,
+    cell: (row) => row.sent,
+  },
 ]
 
 export const DESIGN_SYSTEM_PEOPLE: DesignSystemPerson[] = [

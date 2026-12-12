@@ -17,7 +17,7 @@ import { StatusDot } from '@repo/ui/components/status-dot'
 export function HomepageMcpConsole({ script, step }: HomepageMcpConsoleProps) {
   const view = homepageMcpView(script, step)
   const page = view.records ? HOMEPAGE_CONSOLE_VIEWS.DOMAINS : HOMEPAGE_CONSOLE_VIEWS.EMAILS
-  const tab = HOMEPAGE_CONSOLE_TABS.find((item) => item.value === page)
+  const tab = HOMEPAGE_CONSOLE_TABS().find((item) => item.value === page)
   const Mark = tab?.icon
 
   return (

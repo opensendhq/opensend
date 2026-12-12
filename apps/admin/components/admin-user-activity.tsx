@@ -1,15 +1,17 @@
+import { AdminFilterMenu } from '@/components/admin-filter-menu'
 import { AdminPager } from '@/components/admin-pager'
 import { AdminTimeFilter } from '@/components/admin-time-filter'
 import { ADMIN_ACTIVITY_COLUMNS } from '@/constants/admin-columns'
 import { ADMIN_QUERY_KEYS, ADMIN_QUERY_SCOPE, ADMIN_TIME_KINDS } from '@/constants/admin-data'
-import { ADMIN_ACTIVITY_KIND_OPTIONS } from '@/constants/admin-filters'
+import {
+  ADMIN_ACTIVITY_FILTER_SECTIONS,
+} from '@/constants/admin-filters'
 import { ADMIN_ACTIVITY_FILTERS } from '@/constants/admin-lists'
 import { useAdminList } from '@/hooks/use-admin-list'
 import { useAdminTime } from '@/hooks/use-admin-time'
 import { adminUserActivityRead } from '@/lib/admin-api'
 import { adminDataOf } from '@/lib/admin-data'
 import { adminEmpty } from '@/lib/admin-empty'
-import { adminFilterKept, adminFilterShown } from '@/lib/admin-filter'
 import { adminActivityItem } from '@/lib/admin-rows'
 import type { AdminUserVisitsProps } from '@/types/interfaces/admin-data'
 import type { AdminQuery } from '@/types/types/admin-data'
@@ -17,11 +19,11 @@ import { CursorClick, MagnifyingGlass } from '@phosphor-icons/react'
 import { ADMIN_APP_PATHS } from '@repo/api/constants/admin-app-paths'
 import { ADMIN_QUERY } from '@repo/api/constants/admin-contract'
 import { fillPath } from '@repo/api/constants/paths'
-import { DashboardFilterSelect } from '@repo/app/components/dashboard/dashboard-filter-select'
 import { m } from '@repo/messages/paraglide/messages'
 import { DataTable } from '@repo/ui/components/data-table'
 import { SearchField } from '@repo/ui/components/search-field'
 import { SHELL_TOOLBAR_CLASS } from '@repo/ui/constants/shell'
+import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
 export function AdminUserActivity({ userId }: AdminUserVisitsProps) {
@@ -51,13 +53,9 @@ export function AdminUserActivity({ userId }: AdminUserVisitsProps) {
           onChange={rows.setQuery}
           aria-label={m['admin.activity.searchLabel']()}
           placeholder={m['admin.activity.searchPlaceholder']()}
+          className={SEARCH_TOOLBAR_CLASS}
         />
-        <DashboardFilterSelect
-          label={m['admin.activity.kindLabel']()}
-          value={adminFilterShown(rows.filterOf(ADMIN_QUERY.KIND))}
-          onValueChange={(value) => rows.setFilter(ADMIN_QUERY.KIND, adminFilterKept(value))}
-          options={ADMIN_ACTIVITY_KIND_OPTIONS()}
-        />
+        <AdminFilterMenu label={m['admin.filters.label']()} list={rows} sections={ADMIN_ACTIVITY_FILTER_SECTIONS()} />
         <AdminTimeFilter
           toolbar
           label={m['admin.time.label']()}
@@ -91,7 +89,7 @@ export function AdminUserActivity({ userId }: AdminUserVisitsProps) {
       <AdminPager
         list={rows}
         total={list.data?.total}
-        failed={list.isError}
+        failed={list.isError && !list.data}
         noun={m['admin.activity.noun']()}
       />
     </div>

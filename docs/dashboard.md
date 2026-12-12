@@ -1,13 +1,13 @@
 # The dashboard and its API
 
-The product is a web app at `/dashboard`, its public homepage at `/` and an API under `/v1`. This
-page says how they are put together, how to run them, how to add a method and how the database is
-switched on.
+The product is a web app, the dashboard at the root of its own host (`app.opensend.sh`), a public
+site with its homepage at `/` on the apex, and an API under `/v1`. This page says how they are put
+together, how to run them, how to add a method and how the database is switched on.
 
 ## Run it
 
 ```bash
-bun run dev                # the app, the site, the API and the admin pair, each in its own pane, data in a local SQLite database
+bun run dev                # the app, the site and the API, each in its own pane, on production's database and files; the admin pair is listed, stopped
 bun run dev:dashboard      # the app and the API in one terminal, with no panes
 ```
 
@@ -15,21 +15,23 @@ bun run dev:dashboard      # the app and the API in one terminal, with no panes
 pins), and `mprocs.yaml` lists its five panes, each named with its port (rule 15): `dashboard 1111`,
 `web 5555` and `api 2222` for the product (Two apps, under Hosting, says why there are two web
 apps), `admin 3333` and `admin-api 4444` for the admin panel
-(`docs/admin.md`). The owner removed two others on 2026-12-06 (an API on the real database and
-one with its data in memory) and asked that nothing offer a way to run them again. A pane is
+(`docs/admin.md`). The owner removed the run with its data in memory on 2026-12-06. Since
+2026-12-12 the one run is on the real database, at his request ("we share same db same everything
+so it runs like in the prod"): AGENTS.md, Development, says what that means and what guards it. A pane is
 restarted alone, which one terminal cannot do. Every pane has `autorestart: true`: one that ends on
 its own is started again, and `x` on a pane stops it for good (`s` starts it). That was added on
-2026-12-10, after the owner found the admin pair down at a start and had to start both by hand. The
+2026-12-10, after the owner found the admin pair down at a start and had to start both by hand.
+Since 2026-12-12 the admin pair does not start with the rest at all (`autostart: false` on both
+panes, his words: "when i run bun run dev i dont want admin and api to be autostarted"): `s` on
+`admin 3333` or `admin-api 4444` starts it, and from then on it restarts like the others. The
 owner asked
 on 2026-12-05 why the command did not open the apps the way `website` does, and it has since.
 `bun run dev:dashboard` is the runner it replaced (`scripts/dev-dashboard.sh`): both processes
 in one terminal, for a shell that cannot draw panes.
 
-Open `http://localhost:1111` and sign in with any email address. While no mail service is set in
-envless, no email is sent: the sign-in page fills the code in by itself and shows it in a note, so
-Enter twice is enough. Once `NEXTMAIL_API_KEY` and `MAIL_FROM` have values there, the code comes by
-email instead. A new address gets a new, empty workspace.
-There is no demo data.
+Open `http://localhost:1111` and sign in with your own address: the account, its workspaces and
+everything done there are production's, and the code comes by email, because the dev script forces
+`AUTH_DEV_CODES` off. A new address gets a new, empty workspace, a real one. There is no demo data.
 
 The app listens on `DASHBOARD_PORT` (1111), the site on `SITE_PORT` (5555) and the API on
 `API_PORT` (2222), all from `scripts/ports.sh`. To start one side alone: `bun run dev` in
@@ -66,11 +68,11 @@ the API's commands name `server`, the site's `web` and the app's `dashboard`. It
 
 | Name | `local` | `prod` | What it is |
 | --- | --- | --- | --- |
-| `AUTH_SECRET` | generated | generated, another one | Signs sessions and seals what the database stores. Never changes once there is data |
-| `AUTH_DEV_CODES` | `on` | `off` | Shows the sign-in code on the page, on a local address and only while no mail service is set |
+| `AUTH_SECRET` | production's, since 2026-12-12 | generated | Signs sessions and seals what the database stores. Never changes once there is data. The local value is production's because local development shares production's database (AGENTS.md, Development) |
+| `AUTH_DEV_CODES` | `on`, but forced off | `off` | Shows the sign-in code on the page, on a local address and only while no mail service is set. The dev scripts force it off since 2026-12-12: on production's data no page hands out a code |
 | `API_URL`, `APP_URL`, `COOKIE_DOMAIN` | the local addresses | `https://api.opensend.sh`, `https://opensend.sh` and `opensend.sh`, since 2026-12-05 | Where the API and the web app are, and the domain the two share, which the signed-in marker is set for (Signing in). The web build reads `APP_URL` too, as the address in canonical links, share previews, the sitemap and the feed (The blog) |
 | `VITE_PUBLIC_BACKEND_URL` | the local address of the API | `https://api.opensend.sh`, since 2026-12-05 | The address of the API for the browser bundle. The bundle takes its own address from the page it was opened on |
-| `VITE_PUBLIC_STATUS_URL` (`web` and `dashboard`) | empty | `https://status.opensend.sh`, since 2026-12-12 | The address of the status page, on incident.io (The status page, below). Every Status link opens it, and the status light reads its widget API. While it is empty they open the product's own `/status` page and the light only checks the API |
+| `VITE_PUBLIC_STATUS_URL` (`web` and `dashboard`) | empty | `https://status.opensend.sh`, since 2026-12-12 | The address of the status page, on incident.io (The status page, below). Every Status link opens it, and the status light reads its widget API. While it is empty they open the config's status page (`PRODUCT_STATUS_URL`) and the light only checks the API |
 | `SITE_URL` (`dashboard`) | not needed: the dev script sets it from the port of the site | `https://opensend.sh` | Where the app sends an address that is not its own, and the site its logo leads to (Two apps). A portable build takes none |
 | `VITE_PUBLIC_GOOGLE_ANALYTICS_ID`, `VITE_PUBLIC_CLARITY_ID`, `VITE_PUBLIC_HOTJAR_ID` (`web` and `dashboard`) | empty | the site's IDs in `web`, the app's in `dashboard` | Google Analytics, Microsoft Clarity and Hotjar (Analytics, below). An empty one is a tool that is not loaded |
 | `CLOUDFLARE_ACCOUNT_ID` | set | set | The account wrangler talks to |
@@ -91,10 +93,12 @@ scripts check what they cannot start without (`scripts/env-checks.sh`): that the
 through envless with the right environment, that `AUTH_SECRET` and the addresses have values, and
 that a dev server's addresses are local, so `local` can never be pointed at the real product by a
 wrong value. They then set the addresses from `scripts/ports.sh`, so a port given for one run
-still works. `apps/web/vite.config.ts` throws when `VITE_PUBLIC_BACKEND_URL` is empty, in dev
-and in a build, so a bundle is never built against a guessed API. The one exception is the
-build for a server of one's own (`bun run build:portable`), which builds no address in on
-purpose: that bundle uses the address the page was opened from.
+still works. Each app's `vite.config.ts` throws when `VITE_PUBLIC_BACKEND_URL` is empty, in dev
+and in a build, so a bundle is never built against a guessed API, and the site's throws too when
+`VITE_PUBLIC_APP_URL` is, since every way into the app is a link to that address. The one
+exception is the app's build for a server of one's own (`bun run build:portable` in
+`apps/dashboard`), which builds no address in on purpose: that bundle uses the address the page
+was opened from.
 
 `bun run build` in `apps/web` uses `prod`, and `ENVLESS_ENV=local bun run build` the local
 values. `prod` holds the address of the API since 2026-12-05 (`https://api.opensend.sh`). With
@@ -108,12 +112,15 @@ The ten scopes the platform key needs, and why, are under The platform.
 `FILES` bucket was added to the `local` environment on 2026-11-28, three running servers kept
 answering, and a fourth, started only to watch this, listed the new binding after its reload. It
 has also been seen to stop with an empty error instead, so check that it still answers after
-editing that file, and start it again if it does not. A new migration is applied only when the
-script starts.
+editing that file, and start it again if it does not.
 
-`scripts/dev-dashboard-api.sh` starts the Worker. It applies the migrations to the local database
-and hands the environment envless built to the Worker with `CLOUDFLARE_INCLUDE_PROCESS_ENV`, so no
-secret is written to a file or put on a command line. It also removes bun's `node` stand-in from
+`scripts/dev-dashboard-api.sh` starts the Worker on production's database and bucket, bound
+remotely (one environment, AGENTS.md, Development). It applies no migration: the deploy does that,
+for the one database. It hands wrangler the account token (`CLOUDFLARE_ADMIN_TOKEN` as
+`CLOUDFLARE_API_TOKEN`, with `CLOUDFLARE_ACCOUNT_ID`), because the wrangler sign-in of this
+machine belongs to a Cloudflare user with other accounts, whose remote session Cloudflare refuses
+(code 10000). It forces `AUTH_DEV_CODES` off, and hands the environment envless built to the Worker
+with `CLOUDFLARE_INCLUDE_PROCESS_ENV`, so no secret is written to a file or put on a command line. It also removes bun's `node` stand-in from
 `PATH`, because wrangler started through `bun run` otherwise runs under bun and never answers a
 request. `scripts/dev-dashboard-web.sh` starts the web app the same way.
 
@@ -149,7 +156,7 @@ const list = useQuery(
 const create = useMutation(
   api.domains.create.mutationOptions({
     onSuccess: () => void queryClient.invalidateQueries(api.domains.pathFilter()),
-    onError: dashboardFailed('Domain not added'),
+    onError: dashboardFailed(m['dashboard.domains.domainNotAdded']()),
   }),
 )
 ```
@@ -172,7 +179,7 @@ const create = useMutation(
   dialog keeps its own state with `useDashboardDialogList()`. A page with tabs drops the old tab's
   list when the tab changes: the settings and the audiences change tab by a link, the automation
   editor by `useDashboardAutomationTab`, which clears `DASHBOARD_LIST_PARAMS`. Under the table goes
-  `<DashboardPager list={rows} total={list.data?.total} failed={list.isError} noun="domains" />`,
+  `<DashboardPager list={rows} total={list.data?.total} failed={list.isError} noun={m['dashboard.domains.domains']()} />`,
   which draws the paging, hides itself while the list is empty or has failed, and steps back when
   the page it is on no longer exists. The team list is the one exception: a plan has at most 50
   seats, so it loads them all and searches in the browser.
@@ -207,6 +214,32 @@ const create = useMutation(
 - `dashboardFailed(title)` shows the server's own sentence for a refusal. The API sends a message
   key with every error and the app renders that key (`errors.dashboard.*`), so the wording lives in
   `en.json`.
+- Every string a person reads in the dashboard is a message key under `dashboard` in
+  `packages/messages/messages/en.json` (AGENTS.md, rule 7). The owner asked for the move on
+  2026-12-11, and the text moved word for word. A key is named from the code that reads it, so
+  either leads to the other: `dashboard.<area>.<name>`. The area is the stem of the constants
+  file without `dashboard-`, in camelCase (`dashboard-api-key-copy.ts` is `apiKeyCopy`, and
+  `dashboard.tsx` is `main`). A hook `use-dashboard-x.ts` takes `x`, and a string written in a
+  component takes the component's stem. The name is the constant's name without `DASHBOARD_` and
+  the area, in camelCase, with its path inside a table after it: an item of a list is named by its
+  id, or by its place when it has none (`DASHBOARD_STATISTICS_TILES` gives
+  `dashboard.statistics.tiles.sent.label`). A string written in a component is named by its first
+  four words (`dashboard.webhooks.webhookNotAdded`), with 2, 3 after a name already taken, and the
+  strings of one helper are `name`, `name2` in order. A `common.actions.*` message that says the same
+  word for word is reused. Two equal texts are otherwise two keys, because they are two decisions.
+  A placeholder is named after its value (`{count}`, `{name}`, and `{product}` for the product's
+  name).
+- A constants file keeps no copy, only a thunk that reads it when it renders:
+  `export const DASHBOARD_LOGS_DESCRIPTION = (): string => m['dashboard.logs.description']()`. A
+  table the app types keeps its shape with thunk fields (`label: () => string`), a table typed by
+  `packages/ui` is a thunk that returns the table, held in a `useMemo` where it is handed to a
+  component, and a helper that takes arguments reads its message when it is called. Nothing reads
+  a message when its module loads: a docs page that quotes dashboard copy uses `docsTextOf`,
+  `docsNoteOf`, `docsTableOf` or a getter. What is not copy stays a literal: ids, keys, set
+  members, paths, formats, class strings, code samples (the HTML of a sample email among them),
+  and the sample dates and times of a picture, which a real screen formats.
+  `bun scripts/messages/index.ts` refuses a key that no code reads and bare English in the JSX text
+  and the copy props of `packages/app/components/dashboard` (Checks).
 - The frame waits for `workspace.get` before it draws anything of the product. A 401 sends the
   visitor to `/auth?next=<the page they asked for>`, and after signing in they land on that
   page. Any other failure draws `DashboardGate` with a retry, and the status dot says the API is
@@ -222,13 +255,16 @@ const create = useMutation(
   (ghost rows, then "Could not load" with a retry, or the empty state). A detail page returns
   `DashboardMissing` with a retry and a way back. A write passes `onError: dashboardFailed(...)`
   and the dialog stays open. Paging is hidden while its list has failed.
-- The profile page (`/dashboard/profile`, G then P, also in the account menu) holds the account
+- The profile page (`/profile`, G then P, also in the account menu) holds the account
   and three preferences. The account (`dashboard-profile-account.tsx`) is the person's picture,
   their name with a Save button, and their address in a field nobody can type in, with a copy
   button: the address a person signs in with cannot be changed. Both changes go through
   `account.update` (People, workspaces and roles). The preferences are the theme, animations and
   keystrokes. All three live in the browser, not in the account, and `DASHBOARD_PREPAINT` applies
-  them before the first paint. `docs/design-system.md` says how a component follows them.
+  them before the first paint. `docs/design-system.md` says how a component follows them. Letters
+  (`dashboard-profile-letters.tsx`) holds two switches for the open workspace, Close to a limit
+  and Plan updates, read with `members.inspect` and saved with `members.edit` on each change
+  (Billing, Emails about a plan and its limits). A key sees no such section.
 - The sign-in page is `components/dashboard/dashboard-sign-in.tsx` with its state in
   `hooks/use-dashboard-sign-in.ts`, on the auth client in
   `packages/client/lib/dashboard-auth.ts`. Signing out clears the cached data and the chosen
@@ -326,7 +362,7 @@ files of the same names under `types/interfaces` and `types/types`.
 
 | Section | Component | Tone | Shape |
 | --- | --- | --- | --- |
-| Hero | `HomepageHero` | blue | A pixel field behind the tag "Open source email platform", which is a link to the repository and carries its star count (`HomepageSourceTag`), the headline "Email for developers, agents and marketing teams", one sentence and one row: Get started as a split button (`HomepageGetStarted`), whose second half opens a hard-edged menu, "Set it up from your agent": the sentence to paste, a Copy row, four coding agents as links to their pages and "6 more agents". That half shows three agent marks beside its arrow, and they turn through every agent that has a mark (`HomepageAgentTicker`, `HOMEPAGE_TICKER_AGENTS`), so that the button says what the menu holds: the owner asked for that when he saw a bare arrow. Beside it `HomepageHostLinks`: "or self-host on", the marks of the hosts of `HOMEPAGE_INSTALL_HOSTS` as links to the self-hosting page, each with its name on hover, and a server icon for any other server, with no words, which is also his wording. Until the evening of 2026-12-05 the agents stood in the row as logos with a card on hover (`HomepageAgentPrompt`, deleted since). With the hosts added the owner found two "or" groups in one row messy and asked for the dropdown on Get started, with "or self-host" beside it. The hero has no "Star on GitHub" button: the star count is in the tag, where he asked for it the same day. Then the console in a window that rises from the foot of the section, with `FigureTabs` over it (Emails, Metrics, Domains) and two stickers on its top edge |
+| Hero | `HomepageHero` | blue | A pixel field behind the tag "Open source Resend alternative", with Resend's mark in its tile (`ResendIcon`, from simple-icons; the owner's request of 2026-12-12), which is a link to the repository and carries its star count (`HomepageSourceTag`), the headline "Email for developers, agents and marketing teams", one sentence and one row: Get started as a split button (`HomepageGetStarted`), whose second half opens a hard-edged menu, "Set it up from your agent": the sentence to paste, a Copy row, four coding agents as links to their pages and "6 more agents". That half shows three agent marks beside its arrow, and they turn through every agent that has a mark (`HomepageAgentTicker`, `HOMEPAGE_TICKER_AGENTS`), so that the button says what the menu holds: the owner asked for that when he saw a bare arrow. Beside it `HomepageHostLinks`: "or self-host on", the marks of the hosts of `HOMEPAGE_INSTALL_HOSTS` as links to the self-hosting page, each with its name on hover, and a server icon for any other server, with no words, which is also his wording. Until the evening of 2026-12-05 the agents stood in the row as logos with a card on hover (`HomepageAgentPrompt`, deleted since). With the hosts added the owner found two "or" groups in one row messy and asked for the dropdown on Get started, with "or self-host" beside it. The hero has no "Star on GitHub" button: the star count is in the tag, where he asked for it the same day. Then the console in a window that rises from the foot of the section, with `FigureTabs` over it (Emails, Metrics, Domains) and two stickers on its top edge |
 | Stack | `HomepageWorksOn` | | One strip. On the left "Open source stack. Your server or ours.", a link to the self-hosting page. On the right the parts it is made of and the places it runs, each a mark in a tile (`HomepageStackMark`), moving slowly in a loop (`HOMEPAGE_STACK_PARTS` in `constants/homepage-stack.ts`: Bun, Hono, React Router, SQLite, Better Auth, Cloudflare Workers, the platform, then the one-click hosts of `HOMEPAGE_INSTALL_HOSTS`). The list is drawn twice and moved by `animate-marquee-x` (`packages/ui/styles/globals.css`); the second copy is hidden from screen readers, the strip stops under the pointer, and it stands still for a reader who asked for less motion. It replaced, on 2026-12-06, the two rows that named the platform, "Your server" and the one-click hosts |
 | Send | `HomepageSend` | blue | `StepList` of the four ways to call (`HOMEPAGE_DOOR_STEPS`: SDK, API, CLI, MCP) beside a `FigureStage` with tabs for the kind of email (`HOMEPAGE_SEND_KIND_ENTRIES`: transactional, marketing, template, scheduled), the call being typed and the email landing, then four facts in a strip (`HomepageFacts`) |
 | Templates | `HomepageTemplates` | amber | A stage with six ready-made templates, each drawn by the API in another of its looks (`HomepageTemplateGallery`, `SITE_STARTERS`), beside four facts as a list with icon tiles (`HomepageFactList`) |
@@ -794,13 +830,12 @@ What the groups hold:
   as cards that each lead to where it can be checked, then the rules the code holds itself to,
   and four questions. Every claim on it is one the site already made or the code keeps: say
   nothing there about a team, a place, a date or a number that the owner has not given.
-- **Company and help** (`/contact`, `/security`, `/support`, `/status`, `/changelog`,
-  `/migrate/resend`). None of them names a person or a company, because the code holds none. Since
+- **Company and help** (`/contact`, `/security`, `/support`, `/changelog`, `/migrate/resend`). None of them names a person or a company, because the code holds none. Since
   2026-12-05 the first channel is the contact form (The contact form, below), which sits in the
   hero of `/support` and of `/contact`. The others are the repository, the docs, the status page
   and the assistant. The one email address a page shows is the one the API reports, never one
-  written in the code. `/status` asks this installation's API from the visitor's browser and keeps no
-  history. The blog is not one of these pages any more: it has routes, authors and a section of
+  written in the code. The status is not a page of the site: its menu and `/status` open the status
+  page (The status page). The blog is not one of these pages any more: it has routes, authors and a section of
   its own (The blog).
 - **Legal** (`/terms`, `/privacy`). The terms are in force since 2026-12-06 and the privacy page
   since 2026-12-11 (`SITE_LEGAL_IN_FORCE` and `SITE_PRIVACY_IN_FORCE` in
@@ -852,7 +887,11 @@ a sentence. Top to bottom:
   Mailgun, and how much less, the same or more it is here (The homepage, The price comparison).
 - "Every limit, side by side", a `ResponsiveTable` that stays a table on a phone (`stacked`)
   and is `flush`: it runs from rail to rail with its first column on the page's inset, and its
-  columns sit under the four plan cards. Storage is left out because nothing counts it yet.
+  columns sit under the four plan cards. Its rows are `HOMEPAGE_PRICING_TABLE_LIMITS`, every limit
+  the plans have: storage joined on 2026-12-12, last, written by the formatter of the Usage tab
+  (`dashboardStorageValue`: bytes below a gigabyte, then gigabytes, so 1 GB, 10 GB and 100 GB).
+  The blog post that explains the product (`blog-post-what-it-is.ts`) prints the same table.
+  `test/dashboard-plans.test.ts` holds every row to `DASHBOARD_PLANS`.
 - "In every plan", twelve things every plan has, each with a tile in the colour of its
   feature's family and the same hover as the homepage's feature cells. Add one only when the
   product has it.
@@ -963,7 +1002,7 @@ One Worker, `opensend-api`, serves everything under `/v1`:
 
 | File in `apps/api` | What it is |
 | --- | --- |
-| `wrangler.dashboard.jsonc` | The Worker's config. The top level is the hosted Worker and binds the real database. Its `local`, `memory` and `remote` environments are for `wrangler dev`, and `local` also binds the bucket image hosting keeps its copies in |
+| `wrangler.dashboard.jsonc` | The Worker's config. The top level is the hosted Worker and binds the real database and the bucket image hosting keeps its copies in. Its `local` environment is for `wrangler dev` and binds the same two remotely (one environment, AGENTS.md, Development) |
 | `src/workers/dashboard.ts` | The entry |
 | `src/routes/dashboard-group.ts` | `dashboardGroupApp(slots)`: CORS, health, the request scope, tRPC, MCP, REST, errors |
 | `src/routes/dashboard/rest.ts` | Mounts one REST route per method |
@@ -1289,8 +1328,9 @@ tests are `test/dashboard-two-factor.test.ts`, and one in `apps/server` for the 
 ### The home address and a signed-in visitor
 
 The owner asked on 2026-12-05 for the home address to work as it does in his other product: a
-signed-in person who opens `/` lands in the dashboard, and everyone else sees the homepage. The
-web app is static files and the session cookie is `HttpOnly` on the API's host, so a page
+signed-in person who opens `/` lands in the dashboard, and everyone else sees the homepage. Since
+2026-12-12 that is the site's `/`, and the dashboard is the root of the app (Hosting, Two apps).
+Both apps are static files and the session cookie is `HttpOnly` on the API's host, so a page
 cannot see a session. Three small parts do it:
 
 - **A marker cookie.** Whenever a response of `/v1/auth/*` sets the session cookie, `handle` in
@@ -1304,17 +1344,19 @@ cannot see a session. Three small parts do it:
   out, a session that is gone) clears the marker too.
 - **A redirect before the first paint.** `DASHBOARD_BOOT_REDIRECT`
   (`packages/app/constants/dashboard-root.ts`) is the first part of the pre-paint script in the
-  head of the document. On a page load of `/` with the marker, and without `noredirect` in the
-  address, it hides the page and replaces the address with `/dashboard`, so the homepage is
-  never drawn and Back does not return to it. It runs on a page load only: someone who is
+  head of the document. On a page load of the site's `/` with the marker, and without
+  `noredirect` in the address, it hides the page and replaces the address with the app's root,
+  so the homepage is never drawn and Back does not return to it. It runs on a page load only: someone who is
   already reading the site and presses its logo stays on the site.
 - **The same script guards the dashboard.** The owner opened a dashboard address without being
   signed in on 2026-12-05, saw the shell with "Cannot reach the API", and asked that this never
   be shown and that the move to sign-in be "the fastest possible". Since then, a page load of
-  any address under `/dashboard` without the marker is replaced by `/auth?next=` and that
-  address before anything is painted, and a page load of `/auth` with the marker is replaced
-  by the address in `next`, or by `/dashboard`. Measured that day: the first frame is hidden and
-  the second is already the other page.
+  a page of the dashboard without the marker is replaced by `/auth?next=` and that address
+  before anything is painted, and a page load of `/auth` with the marker is replaced by the
+  address in `next`, or by `/`, the dashboard's first page. `next` is followed only when it is
+  an address of the app other than the sign-in page (`DASHBOARD_SIGN_IN_INTERNAL`), never one
+  that starts with `//` and so names another host. Measured that day: the first frame is hidden
+  and the second is already the other page.
 - **The frame is still the judge.** `DashboardFrame` draws the shell only once the workspace
   has loaded. While it waits it draws the loader alone (`DashboardHydrateFallback`), a refusal
   sends the person to sign-in, and an API that does not answer gives the offline page
@@ -1357,6 +1399,12 @@ A person can be in several workspaces. `lib/dashboard/membership.ts` holds the r
 - An invitation is a member row with an email address and no person. When that address signs in,
   or the next time they open the dashboard, the row becomes theirs (`acceptInvitations`). Someone
   who arrives through an invitation gets no workspace of their own until they need one.
+- Withdrawing an invitation that is still open (`members.remove` on it) emails the invited
+  address that it was withdrawn, by whom, and that nothing else changed (`invitation_withdrawn`,
+  Billing, Emails about a plan and its limits). An invitation that ran out tells nobody.
+- Each member row also holds which letters about the plan its person gets from that workspace
+  (`notices`), which they change themselves on the profile page (Billing, Emails about a plan
+  and its limits).
 - The dashboard says which workspace it has open with the `x-workspace` header, kept in the
   browser. The API checks it against the person's memberships on every request and falls back to
   their first workspace, so the header can never open a workspace the person is not in.
@@ -1446,7 +1494,10 @@ were not his words: he was told of them.
   a tool: a visitor's browser sends it, as it sends the contact form (AGENTS.md, rule 12).
 - **What a visit holds** (`DashboardVisitRow`, `recordVisit`):
   - the page: the path without its query or hash, which part it is on (`visitSurfaceOf`: `site`,
-    `docs`, `blog`, `sign-in` or `dashboard`, from `APP_PATHS`), the referrer as origin and path
+    `docs`, `blog`, `sign-in` or `dashboard`, from `APP_PATHS`; a page sent from the app's own
+    address is the dashboard's, and where the hosts cannot be told apart a path is the
+    dashboard's when the site has no page by that name, `DASHBOARD_VISIT_APP_PATHS`, the old
+    `/dashboard` addresses included), the referrer as origin and path
     with its host (`www.` taken off), the page before it, and on the first page `utm_source`
     (or `ref`), `utm_medium`, `utm_campaign`, `utm_term` and `utm_content`. Since 2026-12-12,
     when the owner asked for "all the details, browser, path, url queries, device, timezone and
@@ -1607,7 +1658,22 @@ for a person.
 - One person has one order at a time. Asking again before paying keeps the id and replaces the
   name, the picture and the plan, so an abandoned checkout leaves one small row and is taken up
   again by the next attempt. An order whose workspace already exists is dropped and never used
-  again. The checkout returns to `/dashboard?workspace=<id>` (`DASHBOARD_WORKSPACE_PARAM`).
+  again. The checkout returns to the app's `/?workspace=<id>` (`DASHBOARD_WORKSPACE_PARAM`).
+- **An order that is never paid goes after seven days** (`DASHBOARD_ORDER_KEEP_DAYS`): the
+  housekeeping of the minute job removes it, counted from the last time it was asked for, since
+  asking again dates it anew (`workspace_orders` is in `DASHBOARD_HOUSEKEEPING`, and migration
+  `0045_member_notices.sql` puts it in the index by age). The person can order again at any time,
+  and gets a new id then.
+- **A payment that comes after its order went still makes the workspace.** The checkout of an
+  order carries what is needed in its metadata (`orderUserId`, `orderMemberId`, `orderName`,
+  `DASHBOARD_BILLING_ORDER_KEYS`), and the payment provider copies a checkout's metadata to the
+  subscription it makes, so every event about it carries them too (`orderOfMetadata` in
+  `billing-polar.ts` reads them into `order` on the change). When no order and no workspace has
+  the id, `openOrderedWorkspace` makes the workspace from them, on the plan that was paid, owned
+  by that person with the name and address of their other member rows, and without the picture,
+  which only the order held. A person who has no member row left (an account that was deleted)
+  gets nothing made, and `billing_order_orphaned` is logged. An event about a workspace that
+  exists, or one without those values, goes on as before.
 - The plan `none` is `DASHBOARD_UNPAID_PLAN` (`constants/dashboard-defaults.ts`): the name "No
   plan" and every limit 0, so nothing is sent and nothing is added in such a workspace, by a key
   as well (`stopsAtLimit` holds for it). It is where a paid workspace lands when its plan ends
@@ -1644,8 +1710,8 @@ for a person.
   way") in place of the dashboard. It asks `account.get` every four seconds, and when the
   workspace is listed it is chosen, the address is cleaned and a toast says so. The screen has
   a way back to the workspace the person was in: whoever takes it is still watched for, for
-  fifteen minutes, and a toast says when the workspace is in the menu. `/dashboard` sends on to
-  the first screen and keeps the query string (`app/dashboard/index.tsx`). It used to drop it,
+  fifteen minutes, and a toast says when the workspace is in the menu. The app's root sends on
+  to the first screen and keeps the query string (`app/dashboard/index.tsx`). It used to drop it,
   and the id with it, which a click through the whole flow found.
 - While a workspace is on `none`, `DashboardFrame` draws `dashboard-plan-gate.tsx` in place of
   the dashboard: a plan choice for its owner that goes through `billing.checkout`, a line for
@@ -1888,10 +1954,12 @@ Two more calls exist for work that must happen once:
   in the same statement, moves their `dueAt` to `until`** (`UPDATE ... RETURNING`). Whoever gets a
   row holds it until then, so two runs of the schedule never work on the same row, and a row whose
   worker died is handed out again once the lease is over. Only `automation_runs`,
-  `automation_states`, `usage_reports`, `imports`, `images`, `sandbox_runs`, `notices` and
-  `inbound` can be claimed (`DASHBOARD_DUE_COLLECTIONS`, the list of the index
+  `automation_states`, `usage_reports`, `imports`, `images`, `sandbox_runs`, `notices`,
+  `inbound` and `held_emails` can be claimed (`DASHBOARD_DUE_COLLECTIONS`, the list of the index
   `dashboard_rows_due`). `inbound` joined on 2026-12-11 with `0037_inbound_files.sql`: a received
   email whose files still wait to be copied carries a `dueAt` (The platform, Receiving).
+  `held_emails` joined on 2026-12-12 with `0046_held_emails.sql`: an email on a topic that
+  waits for its time (The email API, A scheduled email on a topic).
 
 Other writes replace the whole row (`put`), so two people editing the same row at the same moment
 get the last write. That is good enough for now and is the first thing to tighten when sign-in
@@ -1914,12 +1982,16 @@ SET data = json_set(data, '$.billingEmail', '')
 WHERE collection = 'workspaces' AND json_type(data, '$.billingEmail') IS NULL;
 ```
 
-Migrations are numbered SQL files in `src/db/dashboard-migrations/`, and `bun run dev:dashboard`
-applies them to the local database on every start. `0025_sandbox.sql` gives every key and every
+Migrations are numbered SQL files in `src/db/dashboard-migrations/`, and the API's deploy applies
+them to the one database (`db:migrate:prod`); a dev start does not, since it runs on that database
+too. `0025_sandbox.sql` gives every key and every
 email that was there `mode: live` (The sandbox), `0036_email_topics.sql` gives every email
 that was there `topicId: null` (The email API, A topic on an email), and
 `0039_unsubscribe_reasons.sql` gives every contact `unsubscribeReason: null` (Contacts,
-broadcasts and unsubscribing). `0003_auth.sql` holds Better Auth's five
+broadcasts and unsubscribing), and `0045_member_notices.sql` gives every member `notices` with
+both switches on (Billing, Emails about a plan and its limits). A member row without them is read
+as both on, so one written by the old code after that migration ran still gets every letter.
+`0003_auth.sql` holds Better Auth's five
 tables (`auth_users`, `auth_sessions`, `auth_accounts`, `auth_verifications`, `auth_rate_limits`),
 and `src/db/dashboard-auth-schema.ts` is the same shape for drizzle. Change both together.
 
@@ -1938,7 +2010,9 @@ Eastern Europe, in the owner's Cloudflare account ("Bfzli"). It was made on 2026
 evening before the first deploy, when the owner asked for a new database in place of the one
 that carried the product's old name (`resendless`, made on 2026-11-27, which still exists and
 is read by nothing). `wrangler.dashboard.jsonc` binds it as `DB` at the top level, which is the
-hosted Worker, and nowhere else: no local run reaches it. Every migration
+hosted Worker, and in `env.local` remotely, which is a dev start on a machine: since 2026-12-12
+local development runs on it (AGENTS.md, Development), and the admin API's config does the same.
+Every migration
 was applied to it that day, and from then on the deploy script applies the ones it lacks.
 
 That account also holds the databases of other products, `mailbox-prod` and `nextmail-prod`
@@ -1989,7 +2063,8 @@ the server changes holds for every workspace at once.
   nothing ever reset them.
 - **Domains, seats and contacts** are counted from the rows and enforced: past the limit the API
   answers 403 with `domain_limit`, `member_limit` or `contact_limit`. An open invitation holds a
-  seat.
+  seat. The owner and the admins are emailed when the last domain or seat is taken, and when the
+  contacts reach four fifths and all of the number (Billing, Emails about a plan and its limits).
 - **A plan that stops** (`extraEmailCents: null`, which is Free). An email, a batch or a broadcast
   that would pass the month's number is refused with `email_limit` (`refuseWhenSpent`). A
   broadcast that comes due with less room than its audience sends what fits, holds where it is,
@@ -2006,10 +2081,12 @@ the server changes holds for every workspace at once.
 - **Mail that arrives** is never turned away. Past the limit it is still stored. On a plan that
   charges it counts as extra, and on Free it is only shown as over.
 - **API requests** are counted and shown, and nothing is refused past the number.
-- **Storage** is counted since 2026-12-12: the copies of images, the images uploaded and the
-  stored files of received mail, in bytes, in `usage.storage` of the workspace
+- **Storage** is counted since 2026-12-12: the copies of images, the images uploaded, the
+  stored files of received mail and the text and HTML each received email keeps (The platform,
+  The text and HTML count toward storage), in bytes, in `usage.storage` of the workspace
   (`lib/dashboard/storage.ts`). Every stored object has one row in the ledger `stored_files` (its
-  id is the image's or the file's own id, with its key and size): `storageKept` adds the row with
+  id is the image's, the file's or the received email's own id, with its key, empty for the text
+  of an email, and its size): `storageKept` adds the row with
   `store.insert` and
   adds the size only when the row is new, and `storageFreed` removes the row and gives back the
   size only when `store.remove` removed it. So two copies of the same file at once, two people
@@ -2020,11 +2097,12 @@ the server changes holds for every workspace at once.
   try. Pictures of people and of workspaces are not counted. When the plan's figure is reached no
   new copy is made: an image copy fails with "The storage of the workspace is full" and is not
   tried again by itself (emails link the image where it is, and `images.add` tries again once
-  there is room), `images.upload` answers `403 storage_full`, and a file of received mail is
-  `not_kept` with that reason. Nothing already stored is deleted. Deleting an image, a received
-  file or a received email gives its room back. The Usage tab shows the figure under Platform,
-  in bytes below a gigabyte. The pricing page still leaves storage out: whether it shows it is the
-  owner's call.
+  there is room), `images.upload` answers `403 storage_full`, a file of received mail is
+  `not_kept` with that reason, and a received email keeps neither its text nor its HTML and says
+  so in `bodyReason`. Nothing already stored is deleted, and mail is never turned away. Deleting
+  an image, a received file or a received email gives its room back. The Usage tab shows the
+  figure under Platform, in bytes below a gigabyte, and the pricing page shows each plan's figure
+  the same way (`dashboardStorageValue`, The pricing page).
 - **The measure of what was stored before.** `0047_storage_measure.sql` writes one row in
   `storage_measures` (workspace `_`, id `storage`) that lists every workspace there was, and only
   in a database that has some, so a new database, a test store and the admin's tables get no row.
@@ -2036,7 +2114,11 @@ the server changes holds for every workspace at once.
   its time: when that row was deleted in between, the walk goes on from the time. Because the
   ledger decides what was counted, a run that stops, repeats or overlaps the live counting counts
   nothing twice, and a file stored by the old code while the new code was being deployed is
-  counted by the walk, which runs after.
+  counted by the walk, which runs after. For a received email the walk also adds the text and HTML
+  it keeps (`inboundBodyEntriesOf`, nothing for one with a `bodyCause` or with neither).
+  `0051_storage_measure_mail.sql` writes the row again on 2026-12-12, over every workspace and in
+  place of a walk still going, so the text of the mail already stored is counted: the images and
+  files the walk meets again are in the ledger and count nothing.
 - Which plan a workspace is on changes only through Billing, below.
 
 Roles are `owner`, `admin`, `member` and `viewer`. An invitation and a role change take the last
@@ -2219,6 +2301,108 @@ inbound mail at the workspace's webhook with a catch-all route. `domains.verify`
 platform to check and mirrors the answer. `domains.remove` deletes it there first. A domain
 another account holds answers 409 `domain_refused`.
 
+**DNS connections.** Since 2026-12-12 a workspace can connect its DNS provider through the
+platform, which then writes the records of a domain into its zone, so nobody copies them by hand.
+The platform reaches one provider, Cloudflare. Its side is the SDK's `dnsConnections` and the DNS
+calls on `domains` (`getDns`, `setDnsZone`, `syncDns`); this side is the port `ports.dns`
+(`lib/dashboard/platform-dns.ts`) and five methods in the `domains` namespace
+(`lib/dashboard/domain-dns.ts`, the scopes `domains:read` and `domains:write`):
+
+| Method | REST | What it does |
+| --- | --- | --- |
+| `domains.connections` | `GET /v1/domains/connections` | The connections, each with its account, status, the domains it writes and its records, and `connectable` |
+| `domains.connect` | `POST /v1/domains/connections` | Refuses with 409 `dns_connect_unavailable` today (Connecting is not available yet, below). Once the platform can finish a connection started here, it answers `{ object: "dns_connection_start", url }`: the page where a person signs in to Cloudflare and allows the platform |
+| `domains.disconnect` | `DELETE /v1/domains/connections/:id` | Removes one (destroy, `--yes` on the command line) |
+| `domains.dns` | `GET /v1/domains/:id/dns` | Whether a connection can write the zone of a domain (`zone`: `resolved`, `ambiguous`, `none`, `unusable`), which one, and what the last publish left |
+| `domains.publish` | `POST /v1/domains/:id/publish` | Writes the records and checks the domain again. `replace` and `connectionId` are optional |
+
+- **Where it is off.** `ports.dns` is `null` without the platform and with
+  `PLATFORM_TENANCY=shared`: there one platform workspace serves every workspace, so a connection
+  would reach the DNS of every customer. The platform's own answer that it has none (a 404, which
+  is what the engine answers, `dns_unavailable`, or a list with `configured: false`) reads the
+  same way. Then the two reads answer `connected: false` with nothing in them, as the platform
+  statistics and the suppression list do, and the three writes refuse with 409 `dns_off`, as a
+  missing port does elsewhere (`images_off`, `billing_off`).
+- **Connecting is not available yet.** A person using this product cannot finish a connection
+  at the platform today (Checked, and not, below), so it was decided on 2026-12-12 that no
+  surface offers it until the platform can. `domains.connect` refuses with 409 `dns_connect_unavailable`
+  on every server that has the port, before it asks the platform anything, and where there is no
+  port at all it still answers `dns_off`. The switch is one place: the port's `returnsHere`, which
+  `platformDns` takes from `DASHBOARD_DNS_RETURNS_HERE` in `constants/dashboard-dns.ts`, `false`.
+  `domains.connections` answers it as `connectable`, so the dashboard shows Connect a DNS provider
+  disabled with the Soon mark and its empty state says connecting comes soon. Listing, removing and
+  publishing stay, for connections made at the platform itself. The tests and the docs world turn
+  `returnsHere` on for the stand-in, so both the refusal and the flow that will work are covered.
+- **Nothing is replaced without a choice.** The platform's own sync replaces a record of another
+  value that stands at a name where one of ours goes (it keeps the old value and puts it back when
+  the connection is removed); it merges SPF and keeps a DMARC record that is there. So
+  `domains.publish` asks the platform's record check first (`verify` there, which answers what it
+  `found` at each name and the problem `different-value`), and when such a record is in the way it
+  answers `outcome: needs_choice` with each one in `conflicts` as `replaceable: true` and writes
+  nothing. `replace: true` publishes, and the platform replaces them. The platform publishes the
+  records of a domain together, so the choice covers every record in the way at once. What the
+  platform could not write comes back after a publish as `replaceable: false` with its own
+  sentence: a locked record (`name_taken`), the MX of Cloudflare Email Routing
+  (`email_routing_locked`), several SPF records, a zone that is not active yet (that last one
+  refuses the whole publish with `dns_refused`).
+- **Which zone.** `domains.dns` and the publish read the platform's answer for the domain. With
+  one connection holding the zone it is `resolved`; with two, `ambiguous`, and the publish refuses
+  with 422 `dns_zone_choice` until `connectionId` names one, which it attaches first (`setDnsZone`).
+  From then on the platform answers that one alone as `resolved` (its `chooseZone`), so a domain
+  stays with the connection it was first published through until that connection is removed.
+  None, or one that must be allowed again, refuses with 409 `dns_no_zone`. Any other refusal of the
+  platform or of Cloudflare is 409 `dns_refused` with the platform's sentence after ours.
+- **After a publish.** A domain the platform does not hold yet is linked first, as
+  `domains.verify` would. After the records are written the domain is checked again
+  (`ports.domains.check`), and its history gets "Records published" with what was written. A
+  check that fails then is logged and the answer carries the domain as it was: the records are
+  in the zone either way.
+- **Removing a connection.** The platform takes the records it wrote out of the zones, puts back
+  the ones they replaced and revokes the grant; that leaves the connection listed as revoked, so
+  `domains.disconnect` deletes it a second time, which forgets it. A domain whose records went
+  stops verifying until they are published again.
+- **Nothing is stored here.** The connections, the zone of each domain and the state of the last
+  publish are read from the platform each time, so this change has no migration.
+- **In the dashboard.** The three dots on Domains open DNS connections
+  (`dashboard-dns-connections.tsx`): each connection with its status and its ID, Remove (it asks
+  first), and Connect a DNS provider, disabled with the Soon mark while `connectable` is `false`.
+  Once it is `true`, the button opens the platform's page in a new tab and keeps a link to it in
+  the dialog in case the browser blocked the tab. A domain that is not verified and whose zone a
+  connection can write says so (`dashboard-domain-dns.tsx`); one no connection can write says
+  nothing, since the way to change that is connecting. Publish the records
+  sits above the records whenever one can (`dashboard-domain-publish.tsx`); records in the way
+  open a dialog that lists them with what stands there now and offers Replace and publish, and two
+  possible connections open the same dialog with a choice first. The answer stays on the page
+  under the records until it is left (`dashboard-domain-published.tsx`).
+- **The stand-in.** `src/testing/fake-platform-dns.ts` gives the stand-in platform connections
+  with zones and records, the start address, the zone of a domain (`resolved`, `ambiguous`,
+  `none`, `unusable`), the record check from the zone, and a sync that writes, merges SPF, adopts
+  what is right, replaces what is in the way, refuses a locked record and Email Routing's MX and
+  stops at a zone that is not active, as the platform's own code does (`../nextmail`,
+  `apps/api/src/lib/dns-reconcile.ts` and `routes/rest/dns.ts`). `test/dashboard-dns.test.ts`
+  runs all of it on both stores, the import's offer included. The docs world holds one connection
+  (`dnsl_01`, the zone `example.com`).
+- **Checked, and not.** Nothing has been run against the real platform or a real DNS provider:
+  that needs a key and a Cloudflare account. The platform's code was read for it, and one thing
+  there stops a connection started here today. A key may start one (`POST /dns-connections`
+  answers the address of Cloudflare's consent page, and the state it keeps names the owner of the
+  platform workspace as the user), but the platform's callback (`/dns/cloudflare/callback` in
+  `../nextmail`, `apps/api/src/routes/api-group.ts`) finishes a connection only for a person
+  signed in to the platform as that user, with that platform workspace active, and then sends
+  them to the platform's own Providers page. A person using this product has no session there, so
+  the connection would end at the platform's sign-in, which is why `domains.connect` refuses.
+  Changing the platform is the owner's decision. It would need a link started with a key that is
+  bound to its platform workspace, finished at the callback without a platform session, and a
+  return address the start names, which the platform checks against the addresses allowed for
+  that key and never follows as an open redirect. Then `DASHBOARD_DNS_RETURNS_HERE` turns `true`,
+  `domains.connect` passes the return address, and the rest of this section holds as written.
+  The privacy policy changes in the same commit: the platform keeps the grant with its tokens,
+  the address the person signed in to Cloudflare with, the account names and zones, and the
+  records it replaced (put back when the connection is removed), and this product shows that
+  address and those names to anyone in the workspace who can read domains.
+  Until then, only connections made at the platform itself can be listed and published through,
+  and on our cloud no workspace has one.
+
 **Events.** `platform-events.ts` takes a delivery in four steps: the signature is checked with
 the workspace's webhook secret (`verifyWebhookSignature` from the SDK), the event id is recorded
 in `platform_events` so a repeat changes nothing, the email is found by `providerId` and must
@@ -2245,6 +2429,23 @@ not written). Nothing deletes received mail by itself: only a person or a progra
 deleted email still counts toward the received emails of its month. The HTML of a received
 message is only ever drawn inside `EmailBodyFrame`, which is sandboxed: never put it in the page
 itself.
+
+**The text and HTML count toward storage.** Since 2026-12-12 the bytes of the text and the HTML
+an email keeps, after the 256 KB cut (UTF-8), count toward the storage of the plan like its files
+(`lib/dashboard/inbound-body.ts`, What the plan allows). `routedEvent` decides before it writes
+the row: when they fit the room the plan has left (`inboundBodyOf`), the row keeps them, and once
+it is written they are counted with one ledger row whose id is the email's own and whose key is
+empty, since nothing of it is in the file storage (`inboundBodyCounted`). A crash between the two
+counts too little, never too much. When they do not fit, the email is still recorded with its
+sender, its recipient, its subject, its spam mark, its size and its list of files, but `text` and
+`html` are `null` and the row has `bodyCause: storage_full`, which `inbound.get` answers as
+`bodyReason`, in words (`DASHBOARD_INBOUND_BODY_REASONS`), the way a file that did not fit is
+`not_kept`. Its files follow their own rules after that, and the message is not read for content
+ids, since there is no HTML to show them in. Mail keeps arriving, and the received count of the
+month still moves. `inbound.remove` gives the room back (`inboundBodyFreed`, after the row is
+gone), and closing a workspace removes its ledger with everything else. A row from before has no
+`bodyCause` and is read as kept. The page of a received email shows the reason in a `Notice`
+above the message. `test/dashboard-received-mail.test.ts` holds it on both stores.
 
 **The files of received mail.** Until 2026-12-11 only the name, the type and the size of a file
 were kept. That day the owner asked for the files themselves, "robustly everywhere". The code is
@@ -2460,8 +2661,8 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
     mode and an `error` with the code `topic_opted_out`, and it counts under `failed`. The
     code is registered like a refusal (`DASHBOARD_REFUSALS`, kind `conflict`), so the SDK, the
     docs and `errors.dashboard` know it, but it is never the answer of a request.
-  - The check is made when the API accepts the email, also for a scheduled one. What a reader
-    chooses later does not change who a scheduled email goes to.
+  - The check is made when the API accepts the email, and for a scheduled one again when its
+    time comes (A scheduled email on a topic, below).
   - An email on a topic that is left with exactly one address, a contact, carries
     `List-Unsubscribe` and `List-Unsubscribe-Post` with a token that names the topic
     (`unsubscribeLinkOf` and `unsubscribeHeadersOf` in `broadcast-send.ts`, which a broadcast
@@ -2480,7 +2681,8 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   `test/dashboard-topics.test.ts` holds all of it on both stores.
 - **Attachments.** Up to ten, each with either `content` in base64 or an `https` `path` the
   platform fetches, 10 MB together. The content goes to the platform and is not kept: the row
-  holds the name, the type and the size.
+  holds the name, the type and the size. An email on a topic sent for later keeps it until its
+  time (A scheduled email on a topic, below).
 - **Templates.** `template: { id, variables }` takes a published template by id or alias. Every
   `{{name}}` in its subject, HTML and plain text needs a value (`template_variable_missing` names
   the ones that lack one), and a value is escaped where it goes into HTML. `lib/dashboard/slots.ts`
@@ -2719,17 +2921,20 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   as connected when the port is there and `API_URL` is set, because a copy is linked by the
   API's own address. While it is not connected nothing is copied and no address is noted, emails
   link every image where it is, `images.add` answers `images_off`, and `workspace.get` reports
-  the `images` service as `off`. Only the `local` environment of `wrangler.dashboard.jsonc` binds
-  a bucket (`dashboard-local-files`, which `wrangler dev` keeps under `apps/api/.wrangler`):
-  Hosting, below, says what production needs. A local run links its own local address, so mail
-  it sends shows its images only on that machine.
+  the `images` service as `off`. The hosted Worker binds the bucket `opensend-files`, and the
+  `local` environment binds the same bucket remotely, since local development shares production's
+  data (AGENTS.md, Development); Hosting, below, says what production needs. A local run links its
+  own local address, so mail it sends links images at `localhost`, which only that machine can
+  load.
 - **Fetching an image.** `ports.download` (`lib/dashboard/image-download.ts`) is the only code
   that fetches one. It takes an `https` address whose host passes the check a webhook address
   passes (`publicAddressOf` in `lib/dashboard/public-address.ts`, the one function both use),
   follows 3 redirects at most and checks every hop the same way, gives the whole download 10
   seconds, and stops reading at 5 MB instead of measuring afterwards. The answer has to name
   `image/png`, `image/jpeg`, `image/gif` or `image/webp`, and the first bytes have to be that
-  kind of file. SVG is refused. Each way it can fail has a sentence for a person
+  kind of file. SVG is refused, also when the answer names another kind and the bytes are an
+  SVG, because most mail apps do not show it: its reason says to upload the file in the editor
+  instead, which turns it into a PNG (Images in the editor, below). Each way it can fail has a sentence for a person
   (`DASHBOARD_IMAGE_REASONS`), and that sentence is the `reason` of the image. The numbers are
   named constants in `constants/dashboard-images.ts`. They are technical caps, not plan limits.
   Since 2026-12-12 a copy counts toward the storage figure of the plan (What the plan allows):
@@ -2742,9 +2947,18 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   `restore`, and `broadcasts.create`, `update`, `edit` and `duplicate`), `runDashboardMethod` hands what
   was saved to `imagesNoticed` (`lib/dashboard/image-discovery.ts`). The hook is there and not
   in each method, so an import and the assistant are covered too. In a design it reads the `src`
-  of every `Img` block and every `url(...)` of a `backgroundImage`, of a block or of the page.
-  In hand-written HTML it reads the `src` of `<img>` tags, and it reads the custom code of a
-  design, the `text` of an `Html` block, the same way. It keeps public `https` addresses
+  of every `Img` block, every `url(...)` of a `backgroundImage`, of a block or of the page, and
+  the `css` of the design. In hand-written HTML it reads the `src` of `<img>` tags, the
+  `background` attribute of any tag (`<td background="...">`, the way mail for old Outlook names
+  a background) and the CSS of every `style` attribute and `<style>` element, and it reads the
+  custom code of a design, the `text` of an `Html` block, the same way. The places are written
+  once, in `lib/dashboard/image-places.ts` (since 2026-12-12; before, only `src` and
+  `backgroundImage` were read). In CSS it takes a `url(...)` only in a property that shows an
+  image (`background`, `background-image`, `border-image`, `border-image-source`, `list-style`,
+  `list-style-image` and `content`, with or without a vendor prefix) and never inside a
+  comment, so the file of an `@font-face` rule, a `cursor` and a `data:` address are left alone,
+  and it reads a `style` attribute with its `&quot;`, `&#x27;` and `&amp;` turned back into what
+  they stand for. The text of a `Markdown` block is not read. It keeps public `https` addresses
   only, never one with a `{{variable}}` in it and never one of our own hosted files, and adds a
   `pending` row for each address the workspace has no row for, 50 for one save at most
   (`DASHBOARD_IMAGES_PER_SAVE`, and the next save takes the rest). It fetches nothing, and in
@@ -2765,11 +2979,16 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   `handOverMany` in `lib/dashboard/hand-over.ts` are the only callers of `ports.deliver` and
   `ports.deliverMany`, and a test scans for others. So `emails.send`, `emails.batch`, an email
   built from a template, the two test sends, every email of a broadcast and an automation step
-  go through the same code. `withHostedImages` reads the addresses in the `src` attributes and
-  in every `url(...)` of the HTML, looks up their rows by id in one read, and replaces each
-  address that has a `ready` row with the address of its copy (`<API_URL>/v1/files/<key>`). Only
-  a whole address is replaced, an `&amp;` in the HTML is read as `&`, and the plain text is left
-  alone. It does nothing while hosting is not connected, for a workspace with hosting off, or
+  go through the same code. `withHostedImages` reads the addresses in the `src` attribute of any
+  tag (an `<img>`, or the `<v:fill>` old Outlook draws a background with), in `background`
+  attributes and in every `url(...)` of a `style` attribute or a `<style>` element
+  (`htmlImagesMentioned` and `htmlImagesSwapped` in `image-places.ts`), looks up their rows by
+  id in one read, and replaces each address that has a `ready` row with the address of its copy
+  (`<API_URL>/v1/files/<key>`). Only a whole address is replaced, an `&amp;` in the HTML is read
+  as `&`, and the plain text is left alone, and so are words of the email that only look like
+  such a place: a `url(...)` or a `background="..."` outside a tag and outside a `<style>`. Only
+  an address that was copied has a `ready` row, so a font, a `data:` address or anything else
+  that is not one of the four kinds of image is never replaced. It does nothing while hosting is not connected, for a workspace with hosting off, or
   for an image that is not `ready`, and when it fails the error is logged and the email goes out
   as it was. It also does nothing while `API_URL` is not a public `https` address
   (`publicAddressOf`, the rule a webhook address passes): a copy under `http://localhost` cannot
@@ -2810,9 +3029,12 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   counts toward the storage figure like a copy, and one that does not fit is refused with
   `403 storage_full`; the same file again counts nothing. In the dashboard
   the image inspector has Upload beside Manage images and takes a file dropped on its image
-  part, and the Images dialog has the same button and shows such a row as Uploaded
-  (`hooks/use-dashboard-image-upload.ts`). A file of another kind or over the limit is refused
-  in the browser before it is sent.
+  part, and the Images dialog has the same button, takes one or several files dropped on it and
+  shows such a row as Uploaded (`hooks/use-dashboard-image-upload.ts`). The browser fits a file
+  before it is sent (Images in the editor, below): a file of another kind is refused there, an
+  SVG becomes a PNG and a picture over the limit is made smaller, so what the editor sends is an
+  ordinary upload, counted and refused like any other. `image_svg` and `image_large` are what a
+  program gets that sends such a file itself.
 - **The setting.** The workspace row has `hostImages`, `true` unless it was switched off:
   `workspace.get` answers it and `workspace.update` takes it. `0022_image_hosting.sql` writes
   `true` on the rows that were there, and a row without the field is read as on. The General tab
@@ -2833,16 +3055,41 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   not made again behind the person's back. Under it are the ready images of the workspace ("Your
   images", from `images.list`), and a click puts the `source` of one into the block. "Manage
   images" opens a dialog (`dashboard-images-dialog.tsx`) with every image, its status, its size
-  and its host, a search, "Try again" on one that failed and "Remove", which asks first. With
+  and its host, a search, "Try again" on one that failed and "Remove", which asks first. The
+  whole dialog takes files dropped on it, one or several, under the dashed overlay the image
+  part has, and its Upload button picks several at once, so a keyboard reaches what a drop does.
+  Each file passes the same checks and goes the same way, one after the other, and one toast
+  tells how it went: "3 images uploaded", or "1 of 3 images not uploaded" with the name of the
+  file and its reason. A drop goes to the dialog alone: the image part behind it refuses a file
+  that reaches it through the dialog, so dropping files on the dialog never changes the image of
+  the block, and a part that is still uploading refuses a drop instead of letting the browser
+  open the file (`FileDropZone`, `docs/design-system.md`). With
   hosting off the inspector says so. While storage is not connected it says nothing about copies
   and offers the other images of the email in place of the library.
+  Every upload is fitted in the browser first (`fitImageFile` in `packages/ui/lib/image-fit.ts`,
+  with its sums in `image-fit-plan.ts`; since 2026-12-12). An SVG is never sent as SVG, because
+  most mail apps do not show it: it is drawn on a canvas at twice the size it declares (its
+  `width` and `height`, or its `viewBox`, or 300 by 150 when it says neither), 2400 pixels at
+  most on its longest edge (`IMAGE_FIT_MAX_EDGE`), and uploaded as a PNG with its name ending in
+  `.png`. Its markup is loaded as an image from a `blob:` address, never put into the page, so
+  it runs no script and loads nothing by address: a picture or a font it links that way is not
+  drawn. A browser that will not let a page read such a canvas back says it could not turn the
+  SVG into a PNG. A
+  picture over the 5 MB limit is made smaller: its longest edge is scaled down, to 2400 pixels at
+  most, and it is written again, a JPEG as a JPEG at quality 0.86 and every other kind as a PNG,
+  then smaller again until it fits; under 320 pixels on its longest edge
+  (`IMAGE_FIT_FLOOR_EDGE`) it gives up and says so. It is decoded the way its camera stood (the
+  EXIF orientation), so what is uploaded is upright and carries no orientation of its own. An
+  animated GIF or WebP over the limit is refused with its size, because a canvas keeps one
+  frame. A toast says what was done: "Image made smaller" with the size it had and the pixels it
+  has now, or "SVG uploaded as a PNG" with its pixels.
 - **A value that fills a link.** `filledSlots` in `lib/dashboard/slots.ts` escapes every value
   that goes into HTML. A value that is the whole `href` or `src` of a tag is also read as an
   address first (`DASHBOARD_SLOT_ADDRESS`): one that is not a full address with an allowed scheme
   (`http`, `https`, `mailto`, `tel`, `cid`) is sent as `#`. That holds for templates written as
   HTML, broadcasts and automation steps too, since they fill through the same function. A
   variable that is only a part of an address is escaped and not checked.
-- **The template studio.** The dashboard edits one at `/dashboard/templates/:id`, in a studio
+- **The template studio.** The dashboard edits one at `/templates/:id`, in a studio
   (`docs/design-system.md`, The shell): `dashboard-template-screen.tsx` with its form, actions
   and variables beside it. The message is on one side (Subject, From, Reply to and Alias as one
   strip, then the HTML or the plain text filling the rest), its preview on the other at a desktop
@@ -2980,6 +3227,67 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   when the platform says it went out. `emails.update` moves it, `emails.cancel` cancels it
   (`canceled`, and the plan count goes back). Both answer 409 `email_not_scheduled` for anything
   that is not scheduled any more. Endpoints are told with `email.scheduled` and `email.canceled`.
+  An email on a topic is the exception: it is held here (below).
+- **A scheduled email on a topic.** Since 2026-12-12 an email with `topicId` and `scheduledAt`
+  is held by the API, not by the platform, so that its topic is looked at again when its time
+  comes: a reader who opts out in between does not get it. `draftOf` checks the topic as for any
+  email and, when somebody in `to` is left, marks the draft `held`. `handedOver` in `emails.ts`
+  then stores the email `scheduled`, with the event "Scheduled. It is sent at the time you set,
+  to those who still get its topic then.", and `emailHeld` (`lib/dashboard/email-holds.ts`)
+  writes its hold: one row of `held_emails` (`DashboardHeldEmailRow`) under the id of the email,
+  due at its time, with its `topicId`, the HTML and the text as they were before the topic filled
+  `{{unsubscribe_url}}`, the files, the idempotency key the platform is given when it is sent
+  (the one made from the request's key, or else the id of the email) and how many recipients
+  were counted. Nothing reaches the platform or the sandbox yet. The plan counts the email at
+  once, as it counts any scheduled email, and a test email draws on the test allowance at once.
+  - The schedule claims the holds that are due (`handOverHeldEmails`, 100 a run, with a lease of
+    five minutes), so an email goes out up to a minute after its time. `heldEmailHandedOver`
+    hands over one, and is the one function that does. It runs the rules of `topicalEmail` again
+    (`topicApplied` in `email-topic.ts`) on the recipients the email was accepted with. Who no
+    longer gets the topic is left out, and the email turns `queued` with an event that names
+    them: "Queued at its time, after a second look at its topic. Left out by the topic Product
+    news: grace@example.com (opted out)." It then goes through `handOver` like every email
+    (image copies, the sandbox, the platform) with no time on it, and the row keeps its
+    `scheduledAt`. The link of a contact left alone in `to`, and the `List-Unsubscribe` headers,
+    are made from who is left then, from the body the hold kept.
+  - The second look only leaves people out. An address the topic left out when the email was
+    accepted stays out even if its reader opts in before the time, because the answer named who
+    the email is for. A reader who opts out and back in before the time gets it.
+  - When nobody in `to` is left, the email turns `failed` with the sentence it would have had
+    when it was accepted, and when its topic is gone all the same with "Not sent, because its
+    topic is gone.". `email.failed` is told, and the email counts on no plan.
+  - The hold keeps its topic. Since 2026-12-12 `topics.remove` answers `topic_in_use` while a
+    hold names the topic, found with one `store.held` read of `topicId` on the `held_emails` of
+    the workspace, which reads no body and no other email (Contacts, broadcasts and
+    unsubscribing, Topics). The hold goes when the email is sent, fails or is cancelled, and the
+    topic can be deleted then.
+  - What was counted goes back when the email ends `failed` or `canceled`, and the part of it
+    for the people left out at its time goes back when it is sent. `uncountEmails` in
+    `plan-usage.ts` takes back part of a count since 2026-12-12, with the units of extra emails
+    of its report while that is not reported yet. The schedule hands held emails over before it
+    reports extra emails, so a report due in the same minute is right when it is sent.
+  - A platform that cannot be reached, or a workspace that is still being linked to it, is
+    tried again on the next run with the same request and the same idempotency key, so the
+    email is never sent twice. While it is tried the email is `queued`. A day after its time it
+    turns `failed` with "Not sent, because the sending platform could not be reached for a day
+    after its time.". A refusal of the platform fails it with the platform's reason. While no
+    sending service is connected at all, a real email waits, still `scheduled`, as a broadcast
+    page does.
+  - `emails.update` moves the hold and `emails.cancel` removes it, without a call to the
+    platform, which has not seen the email. Both answer `email_not_scheduled` once its time came.
+    A test email follows the same path and stays simulated: it has no run in `sandbox_runs`
+    until it is handed over, and its events are played at once then (The sandbox).
+  - A frequency cap over every email counts it from the moment it is handed over, never from
+    when it was accepted: `heldSettled` notes it, once (Automations, A frequency cap).
+  - A file given by address is kept as an address. A file given as content waits in the file
+    storage (`ports.files`), as its Base64 text under `held/<workspace>/<email>/<n>`, and is
+    deleted once the email is handed over, cancelled or failed, or its workspace is closed. It
+    does not count toward the storage of the plan. While no file storage is connected, an email
+    on a topic with such a file is scheduled with the platform as before, and its topic is
+    checked once, when it is accepted.
+  - `0046_held_emails.sql` adds `held_emails` to the index `dashboard_rows_due`, and
+    `0052_held_email_topics.sql` gives a hold written before it kept its topic the `topicId` of
+    its email. `test/dashboard-held-emails.test.ts` holds all of it on both stores.
 - **Batch.** `emails.batch` takes up to a hundred emails, without attachments or a schedule.
   Every email is checked first and one wrong email refuses the whole batch, naming its position.
   After that each is accepted or refused by itself, and the answer lists `{ index, id, status,
@@ -3074,7 +3382,12 @@ an email sent with the Email API the run is played at once (`sandboxSettling`: a
 when the request can defer work, so the answer says `queued` and the events follow). For
 everything else, and as a net under the first case, the schedule plays the runs that are due
 (`advanceSandbox`). A scheduled test email waits for its time, `emails.update` moves its run
-and `emails.cancel` removes it and gives its count back.
+and `emails.cancel` removes it and gives its count back. A scheduled test email on a topic is
+held instead, as a real one is (The email API, A scheduled email on a topic): it is staged only
+when its time comes, as a letter whose allowance was drawn when it was accepted (`drawn` on the
+letter, so `sandboxStaged` neither checks nor draws it again), and its events are played at once
+then. `settleSandboxEmails` skips an email by its status, `scheduled`, since such an email has a
+`scheduledAt` and is played anyway.
 
 **What it counts.** A test email is left out of the metrics, never touches the suppression
 list and is never reported to the payment service. It does not count towards the plan. It
@@ -3093,7 +3406,8 @@ it does for real mail (The email API, A topic on an email). The mode is decided 
 addresses as they were sent, before the topic leaves anybody out, so a mix is still refused. A
 test address that is no contact follows the default of the topic, one that is a contact is
 checked like any contact, and an email nobody gets is kept as `failed` with `mode: test`: it
-gets no row in `sandbox_runs` and draws nothing from the test allowance.
+gets no row in `sandbox_runs` and draws nothing from the test allowance. A scheduled one is
+checked again when its time comes, and what it no longer needs of the allowance goes back.
 
 **Where a person meets it.** In the dashboard, "Test mode" is the third choice of the
 Permission field when a key is made, a test key shows that as its permission, an email of the
@@ -3383,9 +3697,12 @@ one that does not, so theirs ends in a slash. Checked against the SDKs' sources 
 - **A topic on an email.** `topic_id` on `POST /emails` and on each email of a batch becomes
   `topicId`, after `request.local` has turned an id from Resend into ours, and an email comes
   back with `topic_id`. It was refused until 2026-12-11. An email nobody on its topic gets
-  answers as Resend does: `{ id }`, and reading it shows `last_event: failed`. In a batch such
-  an email is in `data` with its id and not in `errors`, which lists the entries that have no
-  id.
+  answers as Resend does: `{ id }`, and reading it shows `last_event: failed`. In a strict batch
+  such an email is in `data` with its id too, and `errors` lists only the entries that have no
+  id. Since 2026-12-12 a batch with `x-batch-validation: permissive` lists it in `errors` with its
+  `index` and the reason, the way Resend lists a refused email there, and leaves it out of
+  `data`, so each email of a permissive batch is in one of the two (`batchAnswer`). It is kept as
+  `failed` all the same, and the list of emails shows it.
 - **Errors** (`lib/dashboard/resend-faults.ts`, the tables in `constants/dashboard-resend.ts`).
   No credential is 401 `missing_api_key`, an unknown key 403 `invalid_api_key`, a key without the
   scope 401 `restricted_api_key`, a spent plan 429 `monthly_quota_exceeded`, a reused idempotency
@@ -3439,7 +3756,7 @@ renamed the field in the rows that were there.
 
 | Thing at Resend | What it becomes here | What stays behind |
 | --- | --- | --- |
-| Domains | A domain with the same name, region and tracking switches, `pending` | Its DNS: the records to publish are on the domain's page. `sa-east-1` is not a region here, so such a domain is added in `us-east-1` and the report says so |
+| Domains | A domain with the same name, region and tracking switches, `pending` | Its DNS: the records to publish are on the domain's page, and when a DNS connection can write its zone the report offers to publish them (The offer to publish, below). `sa-east-1` is not a region here, so such a domain is added in `us-east-1` and the report says so |
 | Suppression list | Addresses on the list here, which the platform keeps, through `suppressions.create` | Nothing, when sending is connected. Without it the report says the list was not copied |
 | Segments | Audiences, by name. One that has the name already is reused | - |
 | Contacts | One contact for a person, in the audience of every segment they are in, or in none: address, names, subscribed or not. The id each had at Resend is kept in `import_refs` | - |
@@ -3449,7 +3766,8 @@ renamed the field in the rows that were there.
 | Broadcasts | Drafts only, on the audience of their segment, with `{{{FIRST_NAME}}}` and `{{{RESEND_UNSUBSCRIBE_URL}}}` turned into our slots | Sent and queued ones. A fallback inside a slot is dropped and noted |
 | Webhooks | An endpoint in the `resend` format with the signing secret it already has, enabled when it was, with its email, contact, topic, domain and suppression events (those names map one to one since 2026-12-12) | The `inbox.*` events, which do not exist here, are left out and named |
 | API keys | Nothing: Resend never shows a key again | Their names are listed, with the advice to enroll each |
-| Automations, events | Counted by `imports.inspect` and marked as not importable | All of it |
+| Event definitions | An event with the same name and the types of its data (`events.create`), which the event picker of the automation editor and the Events tab read. One whose name is here already is reused and left as it is | The events that were sent: Resend cannot list them, and the report says so. A name that belongs to a built-in event here (`contact.`, `email.`, `automation.`) is refused and noted, and a value whose name or type cannot be held here is dropped from the types and noted |
+| Automations | A draft with the same steps, whatever its status at Resend (`enabled`, `disabled` or `draining`), mapped step by step (Automations from Resend, below). Nothing runs until a person publishes it | One that uses something this product cannot do the same way is left out, and the report names the step and why. Its runs and their history |
 
 - **It is a job.** `imports.create` checks the key with one request, seals it
   (`ports.vault`: AES-GCM under `AUTH_SECRET`, `import_off` when there is none) and stores a row
@@ -3470,8 +3788,9 @@ renamed the field in the rows that were there.
 - **The key.** It is in the row only sealed, only while the import is queued or running, and is
   wiped when it ends, is canceled or has run for a day. It is never in an answer, a log or a
   report, and the assistant is never shown a field named `apiKey`.
-- **It makes things the way a person would.** Every domain, audience, template, broadcast and
-  webhook is made through its declared method (`runDashboardMethod`, as an actor named Import),
+- **It makes things the way a person would.** Every domain, audience, template, broadcast,
+  webhook, event and automation is made through its declared method (`runDashboardMethod`, as an
+  actor named Import),
   so plan limits and input rules hold, and what a method refuses becomes a note in the report.
   Contacts are the exception: the people are written in bulk (`insertMany`) with ids made from
   the workspace and the address, then their memberships a segment at a time, the counts are
@@ -3479,8 +3798,8 @@ renamed the field in the rows that were there.
   start an automation. It stops at the plan's contact limit and says so. What a contact holds
   and what they chose for a topic take one request for each contact, twenty contacts to a
   slice, so a large account needs hours for those two steps and can be left to it.
-- **Nothing arrives in a state that sends.** Broadcasts come as drafts, automations do not come
-  at all, and a webhook is only ever told about mail sent from here.
+- **Nothing arrives in a state that sends.** Broadcasts and automations come as drafts, an event
+  definition starts nothing, and a webhook is only ever told about mail sent from here.
 - **It can be run again.** `import_refs` holds one row for each thing that was read
   (`resend.<kind>.<id at Resend>` to the id here). A second run reuses what is still here,
   makes again what was deleted, adds what is new, and marks a contact unsubscribed when Resend
@@ -3490,11 +3809,22 @@ renamed the field in the rows that were there.
   a template by id, then by alias, then by the id it had at Resend (`importedIdOf` in
   `import-refs.ts`), so `template: { id }` in a program written for Resend needs no change.
 - **It says so first.** `imports.inspect` answers each kind of thing with a count and a `note`:
-  how it arrives (`DASHBOARD_IMPORT_HOW`), why it stays behind (`DASHBOARD_IMPORT_LATER`), or
-  that no sending provider is connected, so the suppression list cannot be copied yet. The
-  dashboard, the CLI and the assistant show the same sentences, because they are in the answer.
+  how it arrives (`DASHBOARD_IMPORT_HOW`), or that no sending provider is connected, so the
+  suppression list cannot be copied yet. The dashboard, the CLI and the assistant show the same
+  sentences, because they are in the answer. Every kind is `importable` since 2026-12-12, when
+  automations and events came over too: the field stays for the programs that read it.
 - **The report.** For each thing: `found`, `created`, `reused`, `skipped` and up to 50 notes,
   each a name and a reason. A person counts once, as in what `imports.inspect` counted.
+- **The offer to publish.** Since 2026-12-12, after the domain step makes or reuses a domain
+  that is not verified, it asks `ports.dns` for its zone (one more outbound call of the slice's
+  budget, and a failure there only leaves the offer out). When a DNS connection can write that
+  zone, the report gets a note for the domain whose `domainId` names it: `domains.publish` takes
+  that id, and the report in the dashboard shows Publish the records beside the note, the same
+  button and dialog as the domain's page, which reads the zone again when it is drawn, so a
+  connection removed since then shows no button. Every other note has `domainId: null`: the field
+  is filled in when a note is read, so the notes of earlier imports need no migration (Storage,
+  Changing the shape of a row). Nothing is published by the import itself, because a record that
+  stands in the way is replaced only by a person's choice.
 - **In the dashboard.** Settings, Import (`dashboard-settings-import.tsx`, with
   `dashboard-import-pick.tsx` and `dashboard-import-report.tsx`): paste a key, see what is
   there with its notes, choose, start, watch, read the report. While it runs, the step in hand
@@ -3508,7 +3838,74 @@ statement for every fourteen and answers with the ids that were new, and `held` 
 many values a field already has in a workspace. `0016_imports.sql` puts `imports` into the index
 `claimDue` uses. `test/dashboard-imports.test.ts` runs all of it on both stores against the
 stand-in, a slice at a time, with a busy source, a full plan, a second run and a key that stops
-working.
+working, and brings over four automations of the stand-in (every kind of step and connection,
+one `disabled`, one `draining`, one that is left out) and five event definitions.
+`test/dashboard-import-flows.test.ts` maps single automations: every rule that is left out, the
+lengths, the ids, the variables and the graph.
+
+#### Automations from Resend
+
+Since 2026-12-12 the import brings automations and event definitions (`events`, then
+`automations`, after the webhooks in `DASHBOARD_IMPORT_ORDER`, so the templates, segments, topics
+and properties they name are there first). An automation at Resend is a graph: steps
+(`{ key, type, config }`) and connections between them (`{ from, to, type }`). `GET /automations`
+lists them without their steps, so each one is read with `GET /automations/{id}`.
+`lib/dashboard/import-flow.ts` (`resendFlowOf`) turns that graph into a flow here, and
+`automations.create` makes it, so it is a draft whatever its status was at Resend. When there are
+any, the report of automations starts with one note, "Drafts", that says so and that each one has
+to be checked and published by a person.
+
+| At Resend | Here |
+| --- | --- |
+| `trigger` with `event_name` | The trigger, an event of the same name. The step it leads to is the first step |
+| `condition` (`rule`, or `and` and `or` with `rules`), left by `condition_met` and `condition_not_met` | A `condition` step with the same tests, its `yes` and its `no`. `event.x` is the data `x`, `contact.email`, `contact.first_name` and `contact.last_name` the same fields of the contact, `contact.properties.x` the property `x`, `contact.unsubscribed` compared with `eq` or `neq` and a boolean the `subscribed` test, and `wait_events.<event>.<field>` the field of the event a wait received (`waited`). All eleven operators exist here (`eq` is `equals`, `gte` is `greater_or_equal`, and so on). An `and` or `or` inside another becomes a group |
+| `delay` with a `duration` in words (`"1 hour"`, `"3 days"`) | A `delay`, in the unit Resend wrote when it is whole, else in the largest unit that is: `"1 day 2 hours"` is 26 hours. The words are the ones the dialect reads in `scheduled_at` (`DASHBOARD_RESEND_TIME_UNITS`) |
+| `wait_for_event` with `event_name`, `timeout` and `filter_rule`, left by `event_received` and `timeout` | A `wait_for_event` on the same event, the timeout as `amount` and `unit`, the filter as its conditions, where `event.x` reads the event that arrives, as at Resend. Without a timeout it waits a year, the longest any wait takes here |
+| `send_email` with `template` (`id`, `variables`), `from`, `subject`, `reply_to` and `topic_id` | A `send_email` step on the template the import brought over, found through `import_refs`. A template named by its alias is read from Resend once to learn its id. The same sender, subject, reply address and variables, and the topic the import brought over. `{{{NAME}}}` in the subject becomes `{{NAME}}` |
+| `add_to_segment` with `segment_id` | `add_to_audience`, on the audience of the segment |
+| `contact_update` | `update_contact`: `first_name`, `last_name`, `unsubscribed` as `subscription`, and `properties`, where a `null` value removes the property here. `first_name`, `last_name` or `unsubscribed` given as `null` is taken as not given |
+| `contact_delete` | `delete_contact`, which ends the run here |
+| `{ "var": "event.x" }` in a value | The slot of that name, `{{x}}`: `event.x`, `contact.properties.x` and `wait_events.<event>.x` become `{{x}}`, and `contact.first_name`, `contact.last_name` and `contact.email` the slots of the contact. When two of those hold the same name, an event a wait received wins over the data of the run, which wins over a property of the contact, and `first_name`, `last_name` and `email` are the contact's own first (`slotValuesOf`) |
+
+Each step's `next`, `yes` and `no` are written out, so the order of the list does not matter: it
+is the graph walked from the trigger, then any step nothing leads to, which stays unreachable
+here as it was there. A step's id is its key with what an id cannot hold turned into `_`
+(`wait-for-shipping` is `wait_for_shipping`), `step_` before a key that does not start with a
+letter, and `_2` after a second one that comes out the same. The rules are the defaults of a new
+automation, and there is no description.
+
+**Left out and named**, with the step, when the flow here would do something else: a test this
+product cannot make the same way (a value of `null` or one no slot holds, a field it cannot read,
+`contact.unsubscribed` with another operator, groups nested twice, more than ten rules in one
+group), a variable whose slot here means something else (`event.first_name`, which here is the
+contact's first name), a length that is not a whole number of minutes or is longer than a year,
+an event name that cannot be one here, belongs to a built-in event here (`contact.`, `email.`,
+`automation.`: a program cannot send those, so the flow would start on something else) or is one
+of Resend's own (`resend:`), a kind of step that does not exist here, a contact deleted and then
+a step after it, a step with two connections of one kind or with a kind its step does not have, a
+graph that goes back to an earlier step (a flow here does that only through a `loop` step), and
+no trigger or more than one. The whole automation stays at Resend, and a second run tries it
+again.
+
+**Made, with a note**, when a person has to finish it: a template that was not brought over (the
+step names it as Resend did, and `publishedTemplateOf` finds it by that id once an import brings
+it), a template that is a draft here, a topic that was not brought over (it is left off the step,
+so the step would send to everyone), a segment that was not brought over (the step has no
+audience, which blocks publishing until one is chosen), a fallback inside a slot of the subject,
+and a second reply address.
+
+**Events.** `GET /events` lists definitions, `{ id, name, schema }`, whose types are the four
+this product has (`string`, `number`, `boolean`, `date`), so a definition becomes the same one
+here through `events.create`. Resend's API has no list of the events that were sent, so their
+history stays there, and the report of events always starts with a note that says so ("Sent
+events").
+
+Resend's shapes were read from its public docs on 2026-12-12, and the stand-in
+(`src/constants/fake-resend.ts`, which also answers a template by its alias, as Resend does)
+answers in them: https://resend.com/docs/api-reference/automations/get-automation and
+`/list-automations`, https://resend.com/docs/dashboard/automations/steps, `/connections`,
+`/condition` and `/wait-for-event`, and https://resend.com/docs/api-reference/events/list-events
+and `/create-event`.
 
 ### Webhooks in Resend's format
 
@@ -3593,10 +3990,13 @@ that the methods, the automation steps and the import make are in
   contact gets. A broadcast with `topicId` reaches only the subscribed contacts of its audience
   who get that topic. Since 2026-12-11 one email takes a topic too (The email API, A topic on
   an email), and so does the email step of an automation (Automations, A topic on a step). A
-  topic cannot be deleted (`topic_in_use`) while a broadcast that is not sent yet names it, or a
-  step of an automation does, in the copy that is edited or in the published version
-  (`namedByFlow` reads both flows of every automation with one `getMany`). One that is gone
-  sends to nobody, so an opt-out is never lost.
+  topic cannot be deleted (`topic_in_use`) while a broadcast that is not sent yet names it (a
+  draft, a scheduled one that has not started, or one that is sending), a single email that
+  waits for its time does (since 2026-12-12: its hold carries `topicId`, and `namedByHeldEmail`
+  finds it with one `store.held` read, The email API, A scheduled email on a topic), or a step
+  of an automation does, in the copy that is edited or in the published version (`namedByFlow`
+  reads both flows of every automation with one `getMany`). The refusal names the three. One
+  that is gone sends to nobody, so an opt-out is never lost.
 - **Moving the old rows.** `0019_global_contacts.sql` turns the contacts of before, one row for
   an address in each audience, into one contact with memberships: the newest row gives the
   names and the properties and keeps its id, the oldest gives the date, and a person who had
@@ -3667,7 +4067,7 @@ change, and an image it adds is found like one `broadcasts.update` adds (The ema
 images). `test/dashboard-platform.test.ts` holds it to `templates.edit` answer for answer and
 refusal for refusal, on both stores.
 
-The page for one broadcast (`/dashboard/broadcasts/:id`) is where it is written. A draft or a
+The page for one broadcast (`/broadcasts/:id`) is where it is written. A draft or a
 scheduled one opens in a studio (`docs/design-system.md`, The shell;
 `dashboard-broadcast-studio.tsx`): the message on one side and its preview on the other, filled
 with a sample contact, with Send test, Schedule and Send now in the bar. Send now asks first,
@@ -3941,8 +4341,10 @@ not with `to` on the step and not in a test run:
 100) in place of `percent`, `yes` and `no`, so the old shape keeps working. `isShared` in
 `automation-flow.ts` tells the two apart, `pathsOf` gives a shared split one way out per share
 (`shares.<n>.to`), and `sharedOut` in `automation-steps.ts` walks the shares with the same stable
-hash of the run and the step, so a person always lands in the same share. The step answers `yes`
-with the name of the share in its detail. A split with both `percent` and `shares`, fewer than
+hash of the run's id and the step's id as a two-way split. So a run that comes back to the split
+through a loop takes the same share, and a new run of the same person draws again: the hash
+holds within one run, never across runs. The step answers `yes` with the name of the share in its
+detail. A split with both `percent` and `shares`, fewer than
 two shares, a repeated or missing name, or shares that do not add up to 100 is a problem. In the
 editor a share is a slot like a path of a branch (`branch:<n>`), and the Shares field
 (`dashboard-automation-shares.tsx`) turns a two-way split into shares when a third is added.
@@ -3988,15 +4390,42 @@ follows the one of the assistant's and was not checked against OpenRouter from h
 new collection `automation_sends`, one row per address with the time and the automation of its
 last 200 emails of the year (`sendRecorded`); a cap counts them with `scope: workspace`, or only
 its own with `scope: automation`. With `scope: all` it counts every email of the workspace:
-broadcasts and single emails are noted too, with `automationId: null`, by `othersNoted`, which
-`advanceBroadcast`, `handedOver` and `batchSent` call after storing what the platform accepted, two
-queries a chunk (`getMany`, `putMany`). It notes only live, unscheduled emails, and only while a
-published automation has a cap with `scope: all` (one listing of the automations), so a workspace
-that never uses it stores nothing; what was sent before is not counted, and a failure there is
-logged and never fails a send. Over the cap, a send step is skipped (`action: skip`, outcome
-`skipped`) or waits until enough of those emails are older than `within` (`action: wait`). A test
-run, an email to `to` and a test email are neither capped nor noted. Two emails due in the same
-moment can both go: the row is read and then written, and the store has no compare-and-set.
+broadcasts and single emails are noted too, with `automationId: null` and the id of the email
+(`emailId`), by `othersNoted`, which `advanceBroadcast`, `handedOver` and `batchSent` call after
+storing what the platform accepted, two queries a chunk (`getMany`, `putMany`). It notes only live
+emails, and only while a published automation has a cap with `scope: all` (one listing of the
+automations), so a workspace that never uses it stores nothing, and a failure there is logged and
+never fails a send. A note with an `emailId` is added once (`notesAdded` looks for the id first),
+so noting the same email twice changes nothing. A note written before 2026-12-12 has no `emailId`,
+and needs none: it is only ever counted. Over the cap, a send step is skipped (`action: skip`,
+outcome `skipped`) or waits until enough of those emails are older than `within` (`action: wait`).
+A test run, an email to `to` and a test email are neither capped nor noted. Two emails due in the
+same moment can both go: the row is read and then written, and the store has no compare-and-set.
+
+- **An email scheduled for later** counts from the moment it is due, not from when it was
+  accepted (since 2026-12-12): `othersNoted` notes it with its `scheduledAt`, and `capHeld` counts
+  only the notes whose time has come. `emails.update` moves its note (`noteMoved`), and
+  `emails.cancel` takes it away (`noteDropped`), as does the platform saying an email with a time
+  `failed` (`emailMoved` in `email-move.ts`, which a `suppressed` event reaches too). An email sent
+  at once that fails later keeps its note, as before: it was noted once the platform took it. An
+  email on a topic that the API holds for its time (The email API, A scheduled email on a topic) is
+  never noted when it is accepted: `heldSettled` notes it once, with the time it was handed over
+  (`heldNoted`).
+- **What was sent before a cap was published** is counted from the stored emails themselves
+  (`priorSendsNoted`), so the first send after publishing already keeps to the cap.
+  `automations.publish` runs it whenever the published settings hold a cap with `scope: all`. It
+  reads the emails created in the cap's window and in the 30 days before it (the furthest ahead an
+  email can be scheduled, so one scheduled into the window is found), newest first, 100 a read and
+  1,000 at most, and stops once it has 1,000 recipients to note. The window is at most 365 days,
+  the longest a cap may be. So the cost is ten reads of the emails at most, each with its count,
+  one read of `held_emails` for a page that has scheduled emails, and one read and one write of
+  `automation_sends` for each chunk of addresses. It leaves out test emails, the emails of
+  automations (`sendRecorded` noted them when they went), `failed` and `canceled` ones, and those
+  still held for their topic. An email counts at its `scheduledAt`, or else when it was created,
+  and only inside the window. Publishing again notes nothing twice, because each note carries its
+  `emailId`; a note without one in the stretch that was read is replaced by what the emails say. A
+  failure is logged and never fails the publish. In a workspace that sent more than 1,000 emails in
+  the window, the older ones are not counted.
 
 **Each person's time zone.** `settings.timezoneProperty` names the contact property (then the key
 in the run's data) that holds a person's IANA time zone. `personZoneOf` in `automation-time.ts`
@@ -4070,13 +4499,13 @@ numbers are in `constants/dashboard-automations.ts`.
 
 **The screens.** Three pages in `packages/app/components/dashboard`:
 
-- `/dashboard/automations` (`dashboard-automations.tsx`) lists them, pauses and resumes one from
+- `/automations` (`dashboard-automations.tsx`) lists them, pauses and resumes one from
   its switch, and starts one from a starter. The starters are data
   (`constants/dashboard-automation-starters.ts`): a welcome series, a receipt, a win back, a
   weekly digest, a date reminder, a bounce cleanup, and four for billing (failed payment,
   abandoned checkout, renewal reminder, cancellation). A test creates and publishes every one of
   them, so a starter that the API would refuse fails the suite.
-- `/dashboard/automations/:id` (`dashboard-automation-screen.tsx` and the
+- `/automations/:id` (`dashboard-automation-screen.tsx` and the
   `dashboard-automation-*.tsx` files beside it) is the editor, and it is a studio
   (`docs/design-system.md`, The shell): the sidebar tucks away and the editor has the window. Its
   bar holds the way back, the name (click it to rename), the status, undo and redo, the save
@@ -4098,7 +4527,7 @@ numbers are in `constants/dashboard-automations.ts`.
   the page of an email links to the run that sent it. **Settings** holds the name and the rules.
   Keys: `mod+z` and `mod+shift+z` undo and redo a change to the flow, Backspace or Delete removes
   the selected step, and Escape lets go of it.
-- `/dashboard/events` (`dashboard-events.tsx`) lists the events, sends one by hand and edits the
+- `/events` (`dashboard-events.tsx`) lists the events, sends one by hand and edits the
   types of one.
 
 The editor keeps the copy that is edited in `useDashboardAutomationDraft`: a change is saved a
@@ -4121,6 +4550,8 @@ condition and a trigger that must not see one.
 
 `wrangler.dashboard.jsonc` runs the Worker's `scheduled` handler every minute
 (`handleDashboardSchedule` in `workers/dashboard.ts`). It makes the webhook attempts that are due,
+hands over up to 100 emails on a topic whose time came, after a second look at the topic
+(`handOverHeldEmails`, The email API, A scheduled email on a topic),
 plays the events of up to 200 test emails that are due (`advanceSandbox`, The sandbox),
 moves every broadcast that is sending, or due to start, one step forward, moves the automations
 along (`advanceAutomations`: the audience sweeps of schedule and date triggers, then up to 50 runs
@@ -4133,9 +4564,13 @@ of what was stored before storage was counted (`measureStorage`, What the plan a
 and deletes rows that are safe to forget (`lib/dashboard/housekeeping.ts`):
 idempotency keys and throttle counters after a day, platform event ids after a week, reports of
 extra emails after ninety days, letters about a plan or a limit after forty days
-(`DASHBOARD_NOTICE_KEEP_MS`) and visits after a year (`DASHBOARD_VISIT_KEEP_MS`). The store only
-ever deletes by age from those six collections, whatever it is asked: both stores refuse any
-collection that `DASHBOARD_HOUSEKEEPING` does not name. A person's activity is not among them: it
+(`DASHBOARD_NOTICE_KEEP_MS`), visits after a year (`DASHBOARD_VISIT_KEEP_MS`) and orders for
+another workspace that were never paid seven days after they were last asked for (More
+workspaces, and a workspace's name and picture). The store only ever deletes by age from those
+seven collections, whatever it is asked: both stores refuse any
+collection that `DASHBOARD_HOUSEKEEPING` does not name. The privacy page lists every one of them
+with its time (`SITE_PRIVACY_KEPT_LABELS` in `packages/app/constants/site-privacy.ts`), and
+`test/privacy-kept.test.ts` fails while one has no line there. A person's activity is not among them: it
 stays until the account is deleted (Activity). **Logs are kept forever.** On 2026-12-10 the owner decided that every kind of log stays for
 good, so webhook deliveries (thirty days until then) and received events (ninety) left the list,
 and nothing deletes sent or received mail by itself, request logs or automation runs either (a
@@ -4250,22 +4685,32 @@ what goes on, close to the limit and everything that is helpful for the team to 
 to know, with existing templates". So a workspace's people are told what happens to its plan and
 when a month's emails run out, with the letters the product already draws its own mail with.
 
-| Letter (`DASHBOARD_NOTICE_KINDS`) | Sent when | To |
-| --- | --- | --- |
-| `plan_started` | A workspace on no paid plan gets one | The owner and the billing address |
-| `workspace_ready` | A payment made a workspace that was ordered (More workspaces) | The same |
-| `plan_changed` | The paid plan or its period (month, year) changes | The same |
-| `plan_renewed` | The day a plan is paid until moves on by more than a day | The same |
-| `plan_cancelled` | A cancellation is set for the end of the paid period | The same |
-| `plan_kept` | That cancellation is undone | The same |
-| `payment_failed` | A renewal could not be taken (`past_due`) | The same |
-| `payment_recovered` | A plan that was on hold is paid again | The same |
-| `plan_ended` | A subscription is over | The same |
-| `access_ended` | A subscription is over | Each teammate who was removed, not people only invited |
-| `usage_near` | A month's emails of one kind pass four fifths of the plan | The owner and the admins |
-| `usage_reached` | They pass the whole number | The owner and the admins |
+On 2026-12-12 the owner asked for everything on the list of what was not built, and the last six
+letters, the switches and the end of unpaid orders were built from it. Which letters can be
+turned off, the marks and the seven days were not his words.
 
-- **The letters** are `DASHBOARD_NOTICE_LETTERS` in `constants/dashboard-notices.ts`, twelve
+| Letter (`DASHBOARD_NOTICE_KINDS`) | Sent when | To | Turned off by |
+| --- | --- | --- | --- |
+| `plan_started` | A workspace on no paid plan gets one | The owner and the billing address | Plan updates |
+| `workspace_ready` | A payment made a workspace that was ordered (More workspaces) | The same | Never |
+| `plan_changed` | The paid plan or its period (month, year) changes | The same | Plan updates |
+| `plan_renewed` | The day a plan is paid until moves on by more than a day | The same | Plan updates |
+| `renewal_ahead` | Seven days before a plan paid by the year renews | The same | Plan updates |
+| `plan_cancelled` | A cancellation is set for the end of the paid period | The same | Never |
+| `plan_kept` | That cancellation is undone | The same | Never |
+| `payment_failed` | A renewal could not be taken (`past_due`) | The same | Never |
+| `payment_recovered` | A plan that was on hold is paid again | The same | Plan updates |
+| `plan_ended` | A subscription is over | The same | Never |
+| `access_ended` | A subscription is over | Each teammate who was removed, not people only invited | Never |
+| `usage_near` | A month's emails of one kind pass four fifths of the plan | The owner and the admins | Close to a limit |
+| `usage_reached` | They pass the whole number | The owner and the admins | Never |
+| `contacts_near` | The contacts pass four fifths of the plan's number | The owner and the admins | Close to a limit |
+| `contacts_reached` | The contacts reach the plan's number | The owner and the admins | Never |
+| `domains_reached` | The last domain the plan includes is added | The owner and the admins | Never |
+| `seats_reached` | An invitation takes the last seat the plan includes | The owner and the admins | Never |
+| `invitation_withdrawn` | An invitation still open is withdrawn | The invited address | Never |
+
+- **The letters** are `DASHBOARD_NOTICE_LETTERS` in `constants/dashboard-notices.ts`, eighteen
   `DashboardSystemLetter`s with slots, drawn by `systemLetterBody` like the sign-in code and the
   invitation (The product's own mail). Each has a sample, so `bun run mail:previews` writes its
   preview and the Brand page of the catalog shows it in both themes. What differs from case to
@@ -4289,29 +4734,86 @@ when a month's emails run out, with the letters the product already draws its ow
   the ones received. Received mail on a plan that stops is not told about, since nothing happens
   to it past the number. Where plans are sold and the plan stops, the letter adds that a paid
   plan includes more. A failure to queue never fails the count.
+- **Contacts, domains and seats** are noticed where they are added (`lib/dashboard/limit-notices.ts`).
+  `countPeople` (`lib/dashboard/contact-rows.ts`), the one place the count of contacts changes,
+  hands a rise to `contactsCounted` when it is given the ports, as `placeContact` does for a
+  contact made by the API, a form or an automation. `createDomain` and `inviteMember` call
+  `limitCrossed` once the row is written. A letter goes when the count passes its mark, from
+  under it to at or over it: four fifths and the whole number for contacts, the whole number
+  only for domains and seats, whose numbers are small (an open invitation holds a seat). So it
+  goes again only once the count has gone back under the mark and up again, and at most once a
+  day for each mark, since the day is part of its id, which also keeps two adds that cross at
+  once to one letter. A create refused at the limit sends nothing. Where plans are sold and a
+  larger plan has more, the letter says so. The import of contacts counts what it added with
+  `countPeople` too, with the import's ports (`import-steps.ts`), so a crossing made by an import
+  sends the same letter.
+- **Ahead of a renewal.** When an event leaves a plan paid by the year with the day it is paid
+  until (`paidUntil`, the `current_period_end` of the payment provider) and no cancellation,
+  `billingNoticed` queues a reminder: a row of `notices` with no address, due seven days before
+  that day (`DASHBOARD_NOTICE_RENEWAL_AHEAD_MS`), dated the day it comes due so that the 40 days
+  of tidying count from then, under an id made from the workspace and the date. When it comes
+  due, `sendDueNotices` looks at the plan again: still paid by the year, the same date, not
+  cancelled, still ahead. Then it queues `renewal_ahead` for the owner and the billing address,
+  with the price of a year from `DASHBOARD_PLANS` and a link to Billing, and the letters go with
+  the next run of the job. A plan paid by the month gets none. A date that moves (a new period,
+  another plan) gets a reminder of its own, and the old one finds another date and sends
+  nothing. The same event twice, or the job twice, makes one reminder and one letter for each
+  address, since both ids repeat. A reminder that would already be due is not queued: when a
+  cancellation is undone in the last week, the letter that says so names the date.
+- **A withdrawn invitation** (`withdrawalNoticed`). `members.remove` on an invitation that is
+  still open (`invitationOpen`) tells the invited address who withdrew it: the person's name, or
+  "the team of" and the workspace's name when a key did it. Nothing is sent for an invitation
+  that had expired, for a member who had joined, or for the invitations an ended plan takes away
+  (its letter tells the owner they were withdrawn). Nobody can decline an invitation, so there is
+  nothing to tell there.
+- **Turning them off.** A person turns off, for one workspace, the letters that ask nothing of
+  them, on the profile page under Letters: `usage` (Close to a limit) silences `usage_near` and
+  `contacts_near`, and `billing` (Plan updates) silences `plan_started`, `plan_changed`,
+  `plan_renewed`, `payment_recovered` and `renewal_ahead`. `DASHBOARD_NOTICE_SWITCHED` maps each
+  letter to its switch, and a letter it does not name is always sent: those that ask for
+  something or say that access changed. The switches are `notices` on the person's member row
+  (`DashboardMemberNotices`), both on for a new row, and migration `0045_member_notices.sql`
+  turned them on for every row that was there before. `noticed` drops each address whose member
+  row in that workspace has the switch off, so the billing address goes quiet too when it is the
+  address of someone who turned the letters off, while an address that belongs to nobody in the
+  workspace (a bookkeeper's) still gets them. `members.inspect` and `members.edit` (`GET` and
+  `PATCH /v1/members/me/notices`, `lib/dashboard/member-notices.ts`) read and change them. They
+  answer a signed-in person, for their own row in the workspace the request acts in: a key gets
+  403, and neither is in the SDK, the CLI or the tools (`person: true`). Every letter that can be
+  turned off ends with a note that says where.
 - **The outbox.** A letter is not sent where it is decided. `noticed` (`lib/dashboard/notices.ts`)
-  writes a row to the collection `notices` for each address, with `store.insert`, under an id
-  made from the workspace, the kind, the address and a mark that is the same for the same real
-  event (the plan and its dates and the day, or the limit and the month). So two deliveries of one
+  writes a row to the collection `notices` for each address that has not turned the letter off,
+  with `store.insert`, under an id made from the workspace, the kind, the address and a mark that
+  is the same for the same real event (the plan and its dates and the day, the limit and the
+  month, the limit and the day, the renewal date, or the invitation). So two deliveries of one
   event, or two sends that cross a limit at once, queue one letter. `sendDueNotices` runs in the
-  minute job after the usage reports: it claims 50 due rows, sends each through `ports.mail`, and
-  marks it done. A letter that is not accepted comes due again after five minutes, five times in
-  all. Rows are removed after 40 days (`DASHBOARD_HOUSEKEEPING`), which is longer than the month
-  a usage mark has to last.
+  minute job after the usage reports: it claims 50 due rows, sends each through `ports.mail` (or,
+  for a reminder, queues its letters), and marks it done. A letter that is not accepted comes due
+  again after five minutes, five times in all. Rows are removed after 40 days
+  (`DASHBOARD_HOUSEKEEPING`), which is longer than the month a usage mark has to last.
 - Migration `0033_notices.sql` makes `notices` a collection the store can claim from and tidy:
   it builds the two partial indexes again with the list the queries name. The list of the due
   index had fallen behind the query when `sandbox_runs` was added, so no claim used the index.
   Both now name the same seven collections, and the store test reads the plan of the real query.
+  Migration `0045_member_notices.sql` builds the index by age again with `workspace_orders` in its
+  list (More workspaces).
 - **Links.** The button of a billing letter opens Settings, Billing, and of a usage letter
   Settings, Usage, with `workspace=<id>` in the address. The dashboard opens that workspace
   first when the person is in it (`use-dashboard-arriving-workspace.ts`), and drops the name
   when they are not. The return from a checkout adds `paid=1`, the one case in which it waits
   for a workspace that does not exist yet.
 - Nothing is queued where the product sends no mail of its own (`ports.mail`) or has no address
-  for the dashboard (`ports.appUrl`). A server of one's own sells no plans, so it sends only the
-  two letters about limits, and only when its owner set numbers.
+  for the dashboard (`ports.appUrl`). A server of one's own sells no plans, so of these it sends
+  only the letters about limits, when its owner set numbers, and the one about a withdrawn
+  invitation.
 - `test/dashboard-notices.test.ts` covers every letter on both stores: who is told, the words
   that differ, one letter for a repeated event, the retries and the tidying.
+  `test/dashboard-plan-letters.test.ts` covers what was added on 2026-12-12, on both stores:
+  contacts, domains and seats with their once-only rule and a refused create, the withdrawn
+  invitation (by a person, by a key, expired, a member removed), the reminder (once, with the
+  job run twice and the reminder run again, a monthly plan, a cancelled one, a date that moves),
+  the switches, the letters that ignore them and a key refused, the orders that expire and a late
+  payment, the reader of the payment provider, and migration 0045.
 
 ## Ask anything
 
@@ -4576,9 +5078,10 @@ const email = await opensend.emails.get(sent.id)
   the API's own tRPC type or an answer of the API does not fit the SDK's type. The same command
   writes the generated part of the SDKs in other languages (The SDKs in other languages, below).
 - **What it leaves out.** A method declared with `person: true` answers a signed-in person only,
-  so the SDK has no call for it: closing a workspace, the settings of a server of one's own and
-  the four methods of the assistant's kept chats (`dashboardSdkMethods()`). Their pages in the
-  docs show no SDK call. `ask.send` stays.
+  so the SDK has no call for it: closing a workspace, the settings of a server of one's own, the
+  letters a person gets from a workspace (`members.inspect`, `members.edit`) and the four methods
+  of the assistant's kept chats (`dashboardSdkMethods()`). Their pages in the docs show no SDK
+  call. `ask.send` stays.
 - **Calls.** `opensend.<namespace>.<call>(input, options?)`, `(id, input?, options?)` for a
   method whose path has an id, and `(id, options?)` when the id is the whole input. What a path
   needs is taken from the input, the rest is the query of a GET or DELETE and the JSON body of
@@ -4882,13 +5385,13 @@ published yet. PHP, Laravel, Java, Rust and .NET are not built (Not built yet).
   method's own `sample` and compares the answer with the one the TypeScript SDK got for the same
   call (the answer the docs print), runs every Python example the docs print and the six Python
   snippets of the SDK page, and checks the signed delivery the webhooks guide prints and a fresh
-  one. On 2026-12-12: 33 unit tests, 130 methods, 130 examples, 6 snippets and 2 deliveries, in
+  one. On 2026-12-12: 33 unit tests, 135 methods, 135 examples, 6 snippets and 2 deliveries, in
   about six seconds. Without Python 3.11 or newer it fails and says which to install. It is not
   part of `bun run test`, so the push gate needs no Python: the release check runs it.
   `bun run sdk:ruby` (`test/sdk-ruby.e2e.ts`) does the same for Ruby with
   `sdks/ruby/test/e2e.rb`, which calls each method once with the sample as a hash and runs each
-  printed example, written with keyword arguments. On 2026-12-12: 42 unit tests, 130 methods,
-  130 examples, 6 snippets and 2 deliveries, in about six seconds. Without Ruby 3.3 or newer it
+  printed example, written with keyword arguments. On 2026-12-12: 42 unit tests, 135 methods,
+  135 examples, 6 snippets and 2 deliveries, in about six seconds. Without Ruby 3.3 or newer it
   fails and says which to install. `bun run sdk:go` (`test/sdk-go.e2e.ts`) does it for Go, which
   compiles what the others evaluate: it runs `gofmt -l`, `go vet` (also for `GOOS=js`) and
   `go test` in `sdks/go`, then makes a module in a temporary folder that requires the SDK through
@@ -4900,7 +5403,7 @@ published yet. PHP, Laravel, Java, Rust and .NET are not built (Not built yet).
   sample decoded into the input struct with unknown fields refused and encoded back to compare
   with the sample, and compares each answer, encoded back to JSON, with the one the TypeScript
   SDK got; then it runs the examples, the snippets and the two deliveries. On 2026-12-12: 35 unit
-  tests, 130 methods, 130 examples, 6 snippets and 2 deliveries, in about eight seconds. A copy
+  tests, 135 methods, 135 examples, 6 snippets and 2 deliveries, in about eight seconds. A copy
   with a field taken out of an answer, a `Nullable` turned into a plain pointer, or a JSON tag
   misspelled fails it by name. It sets `GOPROXY=off` and `GOTOOLCHAIN=local`, so it downloads
   nothing, and without Go 1.26 or newer it fails and says which to install.
@@ -5171,7 +5674,7 @@ API key made for it.
 - **Redirect addresses.** https, http on this computer (127.0.0.1, localhost, [::1], any port at
   sign-in, as RFC 8252 asks) or an app's own scheme. No fragment, and no `javascript:`, `data:`
   or `file:`.
-- **The consent page** is `/dashboard/authorize` (`DashboardAuthorize`), outside the dashboard
+- **The consent page** is `/authorize` in the app (`DashboardAuthorize`), outside the dashboard
   frame like the invitation page, so the early redirect sends a signed-out visitor to sign in
   and back. For a program on this computer it shows the client's name and lets the person pick the
   workspace and `full` or `sending`; for any other address it is headed by that address, says
@@ -5196,8 +5699,8 @@ API key made for it.
 ## The docs
 
 The public documentation is served by the web app under `/docs`. It is developer documentation and
-nothing else: 22 pages of prose, a page for each of the 26 API resources and a page for each of
-the 144 methods (`bun run docs:reference` prints both counts). The owner asked for that shape on 2026-11-27, after an earlier version that sat
+nothing else: 23 pages of prose, a page for each of the 26 API resources and a page for each of
+the 151 methods (`bun run docs:reference` prints both counts). The owner asked for that shape on 2026-11-27, after an earlier version that sat
 inside the marketing frame with a flat list of links ("no search no structure").
 
 Four route modules in `packages/app/app/docs` draw the pages inside `DocsFrame`, which is the
@@ -5373,6 +5876,49 @@ a `@source` line in `apps/web/app/app.css`. A new page of prose is a constant in
 `docs-pages-*.ts` and one entry in a list of `constants/docs-nav.ts`: the sidebar, the pager and
 the search follow.
 
+**Connect other tools.** On 2026-12-12 the owner agreed to a guide in place of the three
+connections the Integrations tab of the settings marked Soon: `/docs/connections`
+(`DOCS_PAGE_CONNECTIONS` in `constants/docs-pages-connections.ts`, in the Integrate group after
+Webhooks). Its three sections have ids that the guide and the dashboard both read from a leaf
+file, `DOCS_CONNECTIONS_SECTIONS` in `constants/docs-connections.ts`, whose slug is taken from
+`DOCS_PATHS.CONNECTIONS`:
+
+- **No-code tools** (`no-code`): n8n, Make and Zapier through the HTTP request step and the
+  webhook trigger they all have, since no app of the product is in their marketplaces, and the
+  page says so. The request of `emails.send` is printed as an HTTP request built from the
+  method's verb, path and sample body, with a `sending` key and the idempotency header. Then the
+  webhook trigger as an endpoint, with the events a workflow often starts on, a signature check
+  for a step that runs code, in JavaScript and in Python with nothing but the language's HMAC,
+  what to do where a tool cannot hand a step the raw body, and `events.send` to start an
+  automation, which needs a `full` key.
+- **Your database's sign-in emails** (`sign-in-emails`): a Supabase Edge Function behind
+  Supabase's Send Email hook, which checks the hook's signature and sends with the SDK. It sends
+  the confirmation of a sign-up, an invitation, a magic link and a password reset, and refuses
+  any other kind by name, and the guide says that a secure change of address needs two emails.
+  Then SMTP on a server of one's own for any service that takes an SMTP server, and the same
+  pattern for other sign-in services. It says that our cloud has no SMTP yet.
+- **A data warehouse** (`warehouse`): there is no built-in export, and the page says so first.
+  A small function checks the signature and passes each event on to the ingest endpoint of the
+  warehouse, keyed by the `id` of the event, and a nightly job pulls the day before with
+  `emails.list`, `logs.list`, `metrics.get` and `metrics.inspect`, with a `full` key.
+
+The samples are constants built from the registries and the config. `test/docs-connections.test.ts`
+in `apps/api` runs both signature checks against the signed delivery the reference prints, and
+checks that they refuse a changed body, another secret, no header and an old time. It also checks
+that every method and event the prose names exists, that the methods it says need `full` access
+are closed to a `sending` key, that the printed request passes the input schema of `emails.send`,
+and that each connection of the settings opens a section of its own of a page the build renders,
+on the site's address in the app's build. The three TypeScript samples were typechecked against
+the SDK once, by hand, with Deno and `standardwebhooks` stubbed: nothing typechecks them on every
+change.
+
+**Settings, Integrations.** The Connections section lists the three with no badge. Each has Set
+it up, an outline button that opens its section of the guide in a new tab, at
+`SITE_SURFACE_ORIGIN` before `DOCS_PATHS.CONNECTIONS`, so the app links to the site by address and
+imports no docs page (`DASHBOARD_SETTINGS_CONNECTIONS` in `constants/dashboard-settings.tsx`).
+Nothing on the tab says a connection is made, since there is nothing to connect, and the made-up
+statuses the rows carried in their constant are gone.
+
 **Walkthroughs.** On 2026-12-07 the owner asked for guides that show the real screens while they
 explain them, on the Domains guide first so the look could be judged before the rest. On
 2026-12-10 the owner asked for the rest, then for all of the docs, and on 2026-12-11 for the flows
@@ -5385,7 +5931,8 @@ topic, and the page an unsubscribe link opens), Automations (and sending an even
 Suppressions, Webhooks, Coming from Resend (enrolling a key, the import), the CLI (the page that
 allows a program in), MCP (that page, and the assistant), Self-hosting (the setup form, and the
 settings of the server), Errors (the logs) and Limits (the usage). The API and SDK pages have
-none: nothing in the dashboard belongs to them. A
+none, since nothing in the dashboard belongs to them, and neither has Connect other tools, whose
+steps happen in other products. A
 walkthrough, `docsWalkthrough(label, tone, ...steps)`, is a picture on the feature's stage
 (`FigureStage`) over numbered steps (`StepList` at its compact size). Its tone is the feature's
 (`SITE_FEATURES_TONES`). Each step names a scene and a mark, and may name an icon of its own in
@@ -5772,25 +6319,24 @@ the blog and the templates. The homepage is 1,400 words in that file. A full bui
   from a build, and the homepage, the blog and the sign-in page under `wrangler dev`, with no
   hydration error.
 - **Two files, not one.** `index.html` is now the homepage. The empty shell that every other
-  address needs (the dashboard, the sign-in page, an unknown path) is `__spa-fallback.html`,
+  address needs (the catalog, the sheets the picture scripts draw from, an unknown path) is
+  `__spa-fallback.html`,
   and a host must answer with that one: React Router reloads the page for ever when it is
   handed the homepage's HTML at another address. `apps/web/worker.ts` does it on
   Cloudflare, with `html_handling: drop-trailing-slash` in `wrangler.jsonc` so that `/blog` is
   served as `/blog` and matches its canonical address, and `siteHandler` in
   `apps/server/src/lib/site.ts` does it on a server of one's own, with a test, and falls back
   to `index.html` when the build wrote no separate shell, which is the portable build's case.
-- **Only when the API's address is known.** Some pages print that address: the MCP section of
-  the homepage, the agent pages and the migration page. The cloud build has it built in, so the
-  text the build wrote and the text the browser draws are the same. `build:portable`, which the
-  self-host package uses, builds no address in and the browser fills in its own, so React
-  reported a mismatch on those pages (error 418, found on 2026-12-05 by walking the packaged
-  server). A portable build therefore renders no page at build time and writes the one empty
-  shell, as it always did: a server of one's own has no use for search-ready marketing pages,
-  and its package stays at 14 MB unpacked where it was 90 with them. The choice is one line in
-  `react-router.config.ts`. `DASHBOARD_BUILD_ORIGIN` in `packages/client` lets the sign-in
-  client load while there is no address, which no request ever uses.
+- **Only on our cloud.** Some pages print the API's address: the MCP section of the homepage,
+  the agent pages and the migration page. The site's build has it built in, so the text the
+  build wrote and the text the browser draws are the same. The site is built for our cloud alone,
+  and its build refuses to start without that address. A server of one's own ships the app
+  instead (`build:portable` in `apps/dashboard`), which renders no page at build time and takes
+  its address from the page it was opened from. `DASHBOARD_BUILD_ORIGIN` in `packages/client`
+  lets the sign-in client load while there is no address, which no request ever uses.
 - **The files beside the pages.** `packages/app/scripts/site-files.ts` runs after the build:
-  `robots.txt` always (the dashboard, the sign-in pages and the catalog are closed to crawlers),
+  `robots.txt` always (the catalog and the sheets the picture scripts draw from are closed to
+  crawlers; the app's Worker answers a `robots.txt` of its own that closes the whole app),
   and `sitemap.xml` with the blog's dates and `blog/rss.xml` when `APP_URL` is set. Without an
   address there is no sitemap and no feed, and the script says so.
 - **Crawlers are named, and told what they may do.** Since 2026-12-05 `robots.txt` has a
@@ -5830,7 +6376,17 @@ the blog and the templates. The homepage is 1,400 words in that file. A full bui
   the build does not hold, so a new page is never shared with a broken image. A card takes its
   colour from its place in the list, so a page added in the middle would move every card after
   it to another colour and redraw them all. Add new cards at the end, as the two Built for
-  pages were on 2026-12-06 (`builtForDrafts`), and the pictures already drawn stay as they are. The constants
+  pages were on 2026-12-06 (`builtForDrafts`), and the pictures already drawn stay as they are.
+  A page whose list puts it in the middle, as a docs guide in its group, goes into
+  `SHARE_CARD_APPENDED_PATHS`: `shareCards` takes it out of its place and puts it last, in the
+  order of that list, which is how Connect other tools was added on 2026-12-12. Taking a card
+  out moves every card after it in the same way, so a link that stops being a page of the site
+  keeps its place in `SHARE_CARD_RETIRED_LINKS`, by its id, with the address its card had:
+  `shareCards` still counts that place and draws no card for it. The status page went that way
+  on 2026-12-12, when it moved to its own address, and every picture kept its colour. The sheet
+  still loses that card's height, and a caption on it is not a whole number of pixels tall, so
+  each card after it is drawn once more with its text moved by less than a pixel: 46 files that
+  look the same. The constants
   file is `site-share.ts` because `app.css` gives Tailwind the files named `constants/site*`,
   and a class in a file it does not read is never written.
 - **Icons a crawler can fetch.** The page's icon used to be an inline `data:` address, which a
@@ -5842,8 +6398,8 @@ the blog and the templates. The homepage is 1,400 words in that file. A full bui
 - **An address that does not exist answers 404.** `apps/web/worker.ts` still sends the
   shell for an address that is not a file, so the browser draws the page that says so, and
   since 2026-12-05 it sends it with status 404 unless the address belongs to the app itself:
-  `WEB_WORKER_APP_PATHS` in `constants/web-worker.ts` (the dashboard, sign-in, an invitation,
-  the catalog and the two sheets). Before, every mistyped address answered 200, which a search
+  `WEB_WORKER_APP_PATHS` in `constants/web-worker.ts` (the catalog and the two sheets; an address
+  of the app is handed to `app.` before that, Hosting, Two apps). Before, every mistyped address answered 200, which a search
   engine reads as a real page with nothing on it. A new route that is drawn only in the
   browser goes into that list, or it answers 404 to a crawler while it works for a person.
   Tried against nine requests with a stand-in for the files, and on a built copy served
@@ -5876,28 +6432,28 @@ the blog and the templates. The homepage is 1,400 words in that file. A full bui
 
 ## Not built yet
 
-In automations: a frequency cap that counts single emails scheduled for later, and the emails
-sent before a cap over every email was published. A plan does not limit runs. In messages: a
-second look at the topic of a scheduled email when its time comes (the check is made once, when
-the API accepts it). Not built for the block editor:
+In automations, a plan does not limit runs. In messages: an
+email on a topic scheduled for later with a file given as content is checked once, when it is
+accepted, while no file storage is connected (The email API, A scheduled email on a topic). Not
+built for the block editor:
 Tailwind classes, which the owner was told are left out because the inspector sets every style.
 A font is an address on the sender's own site or CDN,
 by the owner's choice, and is never fetched. An image is copied from its address (The email API,
-Image hosting) or uploaded as a file, but an SVG is not taken, a picture over the limit is not
-made smaller in the browser, the Images dialog takes no dropped file, an image
-named only in a `background` attribute or in the CSS of hand-written HTML, of custom code or of a
-design is not found by itself, and the pictures of people and of workspaces are not counted
-toward the storage figure of a plan (copies, uploads and the files of received mail are, What
+Image hosting) or uploaded as a file, but an image named only in the text of a `Markdown`
+block is not found by itself, an animated GIF or WebP over the limit is not made smaller (a
+canvas keeps one frame), and the pictures of people and of workspaces are not counted
+toward the storage figure of a plan (copies, uploads and received mail are, What
 the plan allows). For the files of received mail: the `content_id` and `content_disposition` of
 a file are known only when the HTML of its message names a file by `cid:` and the message read
-back matches its files (The platform, The files of received mail), an image named by `cid:` in
-CSS is not shown, nothing caps how many emails a workspace keeps, and the pricing page does not
-show storage. The scope `emails:write` for deleting received mail waits for the owner's word
+back matches its files (The platform, The files of received mail), and an image named by `cid:`
+in CSS is not shown. The scope `emails:write` for deleting received mail waits for the owner's word
 (The SDK and the CLI, Releasing). Also:
 SMTP on our cloud, which needs a host, a certificate and a DNS name that only the owner can set up
 (Hosting, SMTP), STARTTLS on the relay of a server of one's own, because Bun cannot turn an
 accepted socket into a TLS one, the content id of an image in a message sent over SMTP, which
-`emails.send` does not take, and connections to other tools. SDKs: PHP, Laravel, Java,
+`emails.send` does not take. Other tools connect through the API and webhooks, as the guide shows
+(The docs, Connect other tools), but there is no app of the product in the marketplaces of n8n,
+Make or Zapier, and no built-in export to a data warehouse. SDKs: PHP, Laravel, Java,
 Rust and .NET are not built, since their toolchains are not on the machine this was built on and
 an SDK nobody ran is not shipped (The SDKs in other languages). The Python SDK is not on PyPI yet, it was run on Python
 3.12 only (3.11 is its floor, held by a grammar check), the in-app reference and the catalog show
@@ -5921,20 +6477,25 @@ Settings, Documents lists only the pages the site publishes (The pages behind th
 and the security page says there is no certificate and no audit report. The platform statistics count
 whole days in UTC with no time zone of a person's own, take one tag at a time, and answer
 nothing under `PLATFORM_TENANCY=shared` (Platform statistics).
-Coming from Resend: automations and events are counted and left behind, DNS for a moved domain
-is published by hand, and Resend's OAuth is not used (the import takes a pasted key). The
-dialect's gaps are in its table.
+DNS connections (The platform, DNS connections): connecting a DNS provider from here is not
+available, so `domains.connect` answers `dns_connect_unavailable` and the dashboard marks it Soon,
+because the platform's callback finishes a connection only for a person signed in to the platform
+as the owner of the platform workspace. Changing that is the owner's decision; until then, on our
+cloud no workspace has a connection and the records are added by hand. Nothing of it has been run
+against the platform or Cloudflare, Cloudflare is the one provider, and a choice to replace the
+records in the way covers all of them at once. Coming from Resend: Resend's OAuth is not used (the import takes a pasted key), and the
+offer to publish a moved domain is made once, when the import moves it. The dialect's gaps are in
+its table, and what the import cannot
+bring (the events that were sent, the runs of an automation, an automation that would work
+differently here) is in its own (The import, Automations from Resend).
 Sending through Resend is not on this list, because it is not going to be built (the owner,
 2026-11-28): a moved domain sends from here once its records are published.
-The two apps (Hosting, Two apps): the cut-over to `app.opensend.sh` has not happened and is the
-owner's to start, `apps/web` keeps its dashboard routes until it has held, and a link from one
-app to the other is handed over by the page it lands on and is not written with the other host
-in it.
-The emails about a plan and its limits cannot be turned off, and there is none for
-contacts, domains or seats that run out, for a person whose invitation was withdrawn, or ahead of
-a renewal. An order for another workspace that is never paid stays, one row for that person,
-until they order again. An image of an email is kept in the format it came in: only the pictures of people and
-of workspaces are made WebP. Three methods have no place in the dashboard, because they are for
+The two apps (Hosting, Two apps): the site and the app of the move to the root ship only once
+the API's build deploys again, and the site's half of it has been checked by tests and its build,
+not in a browser.
+An image of an email is kept in the format it came in, apart from what
+the editor fits before an upload (an SVG becomes a PNG, and a picture it made smaller a PNG or a
+JPEG): only the pictures of people and of workspaces are made WebP. Three methods have no place in the dashboard, because they are for
 programs and the assistant: `emails.batch`, and `templates.edit` and `broadcasts.edit`, since the
 block editor saves whole designs.
 Every other method is behind a button or a screen.
@@ -5950,9 +6511,6 @@ and the first-run setup, the dashboard and its server settings worked in a brows
 2026-12-12 the script ran them all from this tree. Nobody has run it from a fresh clone.
 The terminal on the homepage's Hosting band and on `/self-host` still prints `bun run dev`
 (`HOMEPAGE_CLONE_SAMPLE`): whether the site shows `bun run start` there is the owner's call.
-
-The dashboard's own copy is still written in its components and constants. Moving it to message
-keys (rule 7) has not been done.
 
 ## Hosting
 
@@ -5990,20 +6548,59 @@ the workspace key, the same pair the `website` Workers use.
 What `bun run deploy` does in `apps/api`, in order, each step stopping the rest when it fails:
 
 1. `scripts/workers-ci` refuses outside Workers Builds.
-2. `bun run db:migrate:prod` applies the migrations the database lacks
+2. `scripts/worker-separation`, which is also `bun run separation:check`, builds every Worker as
+   a dry run, compares each bundle with the imports it walked, and starts each Worker in the
+   runtime (the split check, `docs/admin.md`, and below). A Worker that throws when it starts
+   stops the deploy here, before any migration.
+3. `bun run db:migrate:prod` applies the migrations the database lacks
    (`wrangler d1 migrations apply opensend --remote`), before the code that needs them is
    live. The build's API token needs D1 edit for it, and the token Workers Builds makes by
    itself has none: it may edit Workers scripts, KV, R2 and routes and nothing else
    (Cloudflare's page on build configuration, read on 2026-12-05). Without it the build stops
    at this step, before anything is deployed.
-3. `scripts/push-secrets.ts` sends the `prod` values of envless to the Worker as secrets
+4. `scripts/push-secrets.ts` sends the `prod` values of envless to the Worker as secrets
    (`wrangler secret bulk`), which is also `bun run secrets:push` on its own, the one part that
    may run from a machine. There it gives wrangler the token envless holds,
    `CLOUDFLARE_ADMIN_TOKEN`, because wrangler's own login on the owner's Mac does not see the
    account. Inside a build the build's token is already set, and it is the one used.
-4. `wrangler deploy`.
+5. `wrangler deploy`.
 
-In `apps/web` it is the guard, then `bun run build` (the `prod` values, so
+**Why `wrangler.dashboard.jsonc` has an `alias`.** From the AI SDK 7 upgrade of 2026-12-07 until
+2026-12-12 no push deployed the API: Cloudflare refused every upload at step 5 with
+`Uncaught TypeError: ZodMiniLiteral is not a constructor`, while every test passed and
+`wrangler dev` started on the owner's Mac. The cause is in the bundle esbuild writes, in every
+version up to 0.28.2. The Polar SDK is imported only when billing runs, so esbuild wraps the
+modules it reaches in lazy initialisers, and with the lockfile Polar shares zod 4.6.7 with the
+AI SDK. The AI SDK imports `zod/v4/mini`, a side-effect-free file that only re-exports, and
+esbuild drops the call that would initialise what it re-exports, so the AI SDK builds a schema
+at its top level before zod's mini schemas exist. Polar reaches the same files through
+`zod/v4-mini`, whose initialiser esbuild keeps. `"alias": { "zod/v4/mini": "zod/v4-mini" }`
+sends the AI SDK through that path too. A Mac whose `node_modules` is older than the lockfile
+gave Polar zod 4.1.1 instead, which is why it never failed there: run `bun install` to match the
+build. Checked on 2026-12-12 on a fresh clone with `bun install --frozen-lockfile`: without the
+alias the Worker fails to start under `wrangler dev`, with it it starts and answers 1.3.0. Bun's
+bundler drops the same initialiser, so the server of one's own bundles with the same alias since
+that day (On a server of one's own, The package), and a test in `apps/server` holds the two equal.
+
+**Why the split check starts every Worker.** Nothing caught that case before Cloudflare did: the
+tests run the source on Bun, not the bundle, and by then the build had applied the migrations.
+Since 2026-12-12 the split check (step 2) starts each Worker it built in workerd, the runtime
+Cloudflare runs, before it removes the build's folder. It runs the Miniflare installed beside the
+checkout's wrangler, on Node as wrangler runs (`scripts/worker-separation/start-worker.mjs`), with
+the bundle's modules, the config's `compatibility_date` and `compatibility_flags` and no binding at
+all, so the start reaches no database, no bucket and no secret. The Workers start one at a time,
+each in under a second on the owner's Mac, which adds about a second to the check (3 to 5 s on a
+fresh clone). A Worker that throws when it starts is a `startup` problem of that
+Worker, with the first line of the error and the first frame that leads into a package or into the
+repository, read back through the build's own source map. On that clone without the alias it reads
+`Uncaught TypeError: ZodMiniLiteral is not a constructor, at zod/v4/mini/schemas.js:701:12`, and
+with the alias all five Workers start. A Worker the check cannot start, because Node, Miniflare or
+workerd is missing or the start runs past 30 seconds, is a problem too, never a pass. A Worker made
+only of static files has no script, and nothing is started for it. `wrangler check startup` is not
+used: it profiles the start inside a request, drops what the runtime logs, and exits 0 on that same
+broken bundle.
+
+In `apps/web` it is the guard, then the split check, then `bun run build` (the `prod` values, so
 `VITE_PUBLIC_BACKEND_URL` is built in), then `wrangler deploy`.
 
 Everything of ours runs on Bun, and wrangler alone starts on Node, as in the owner's `ip2geo`
@@ -6027,80 +6624,96 @@ On 2026-12-10 the owner asked for two apps that share everything: "homepage mark
 should be two apps, all shared same system". The question had waited since 2026-12-05, when he
 first thought of moving the platform to `app.` as the version people host themselves.
 
-**What there is.** `apps/web` is the site (marketing pages, docs, blog, templates, design system)
-and stays the Worker `opensend-web` on `opensend.sh`. `apps/dashboard` is the app (the dashboard
-with sign-in, setup, invitation, password reset and the page that allows a program), the Worker
-`opensend-dashboard`, meant for `app.opensend.sh`. Both are thin: a root, the route table, the
-configs and a Worker. Every page, component, constant and message is in `packages/app`,
-`packages/ui` and `packages/messages`, and the route groups in `packages/app/app/route-groups.ts`
-decide which app serves what. Keeping the site in `apps/web` was my choice: the live Worker, its
-domain, its 13 MB of public files and its picture scripts stay where they are, and the only new
-thing in production is one Worker. The app's public files (icons, the manifest, the brand files
+**What there is.** `apps/web` is the site (marketing pages, docs, blog, templates, design system),
+the Worker `opensend-web` on `opensend.sh`. `apps/dashboard` is the app (the dashboard with
+sign-in, setup, invitation, password reset and the page that allows a program), the Worker
+`opensend-dashboard` on `app.opensend.sh`, built by a Workers Builds project of its own since
+2026-12-12. Both are thin: a root, the route table, the configs and a Worker. Every page,
+component, constant and message is in `packages/app`, `packages/ui` and `packages/messages`, and
+the route groups in `packages/app/app/route-groups.ts` decide which app serves what. Keeping the
+site in `apps/web` was my choice: the live Worker, its domain, its 13 MB of public files and its
+picture scripts stay where they are. The app's public files (icons, the manifest, the brand files
 the product's mail loads, `_headers`) are copied from `apps/web/public` by
 `packages/app/scripts/shared-public.ts` before every dev start and build, so there is one copy in
 git.
 
-**An address works on both hosts.** A path belongs to one app (`WEB_WORKER_DASHBOARD_PATHS` in
-`packages/app/constants/web-worker.ts` lists the app's), and the other app sends it over:
+**Each app holds its own part, and the app has no `/dashboard`.** On 2026-12-12 the owner asked
+for the app to drop the prefix ("its not needed, the app its the dashboard path itself"), for the
+app to hold only the dashboard and the site only the site, and for nothing old to stay. So the
+dashboard's pages are at the root of `app.` (`APP_PATHS.DASHBOARD` is `/`, the emails are
+`/emails`, the page that allows a program is `/authorize`), and the sign-in pages kept their
+paths. The site has no route of the dashboard and no second mode: `SERVES_DASHBOARD` is true in
+the app's build alone, the site's build refuses to start without `VITE_PUBLIC_APP_URL`, its 30
+dashboard route files are gone, and so is its own portable build, which nothing used once a
+server of one's own shipped the app. An old address still lands: `APP_PATHS.DASHBOARD_LEGACY`
+(`/dashboard`) is kept for that alone, and `opensend.sh/dashboard/emails?x=1` and
+`app.opensend.sh/dashboard/emails?x=1` both lead to `app.opensend.sh/emails?x=1`.
 
-- Before the first paint, the script in the page head (`DASHBOARD_BOOT_REDIRECT`) replaces the
-  location: the site sends a dashboard path to the app, the app sends every other path to the
-  site, and the app's own root opens the dashboard. `?noredirect=1` on the root still means "show
-  me the site". The same script still guards the dashboard and the sign-in page.
-- For a link followed inside a page, each app's catch-all route draws `SiteMoved`, which does the
-  same, and draws the not-found page when the path belongs here and is unknown. The app also has
-  an index route on the same file (`apps/dashboard/app/routes.ts`), because a catch-all does not
-  answer `/` when the root route already matches it: without it the sidebar's logo, which links
-  to `/?noredirect=1`, drew an empty page in the app. A real click in a browser found that on
-  2026-12-10; loading the address had always worked, because the script in the head runs first.
-- The app's Worker also answers a path that is not its own with a 302 to the site.
+**An address is handed to the host that has it.** A path belongs to one app
+(`WEB_WORKER_DASHBOARD_PATHS` in `packages/app/constants/web-worker.ts` lists the app's):
 
-So no link in the code names a host: `packages/ui/constants/urls.ts` knows which part a build
-serves (`SERVES_SITE`, `SERVES_DASHBOARD`) and where the other part is (`APP_URL`, `SITE_URL`), from
-what its Vite config builds in. `apps/api/test/web-surfaces.test.ts` runs the script in all three
-shapes, asks `surfaceTargetOf` where a followed link leads in each, asks `brandTargetOf` where
-the sidebar's logo leads on our cloud and on a server of one's own, and checks that the app has
-its index route.
+- The site's Worker answers an old dashboard address, a sign-in page (`/auth`, `/invitation`,
+  `/setup`, `/reset-password`, and the old `/sign-in`, `/login` and `/signup`) and `/authorize`
+  with a 302 to the same address on the app, without the old prefix
+  (`WEB_WORKER_HANDOVER_PATHS`), and `/status` with a 302 to the status page. The app's Worker
+  answers `/dashboard` and what is under it with a 301 to the same address without it, a path
+  that is not its own with a 302 to the site, and `/robots.txt` with a file that keeps every
+  crawler out of the app.
+- Before the first paint, the script in the page head (`DASHBOARD_BOOT_REDIRECT`) does the same
+  in the browser, and guards the dashboard (Signing in, The home address and a signed-in
+  visitor).
+- For a link followed inside a page, each app's catch-all route draws `SiteMoved`, which asks
+  `surfaceTargetOf` the same question, and draws the not-found page when the path is this app's
+  and unknown.
 
-**The API trusts two origins.** `SITE_URL` is a new optional value beside `APP_URL`
+Two paths are on both hosts and are never handed over: `/`, the homepage and the dashboard, and
+`/templates`, the gallery and the dashboard's templates. So a link from one app into the other
+names the other's address: `DASHBOARD_SURFACE_ORIGIN` before the path on the site, as Sign in
+(`HOMEPAGE_SIGN_IN_PATH`), the docs' links to API keys, domains and webhooks, the contact page's
+billing card and the catalog have it, and `SITE_SURFACE_ORIGIN` in the app, as Docs and Design
+system in the account menu and every link of the template gallery (`lib/templates.ts`) have it.
+Each is empty in the app it names. `packages/ui/constants/urls.ts` knows which part a build
+serves (`SERVES_SITE`, `SERVES_DASHBOARD`) and where the other part is (`APP_URL`, `SITE_URL`),
+from what its Vite config builds in, and an app with no site of its own, as on a server of one's
+own, names the public site. The sidebar's logo leads from the dashboard's first page to the
+homepage with `?noredirect=1`, and to that first page from everywhere else (`brandTargetOf`).
+`apps/api/test/web-surfaces.test.ts` runs the script on both hosts and on a server of one's own,
+asks `surfaceTargetOf` where a followed link leads and `brandTargetOf` where the logo leads, and
+checks the app's route table: its root is the dashboard, and it has no index route.
+
+**The API trusts two origins.** `SITE_URL` is a value beside `APP_URL`
 (`dashboardWebOrigins` in `lib/dashboard/auth.ts`): sign-in, the origin check of a signed-in
 change, CORS and the support form take both, because the docs tester and the contact form call
 from the site. Links to the docs (MCP tool metadata, the OpenAPI document, the OAuth metadata)
 use `ports.siteUrl`, which is `SITE_URL`, or the public site on a server of one's own, or
 `APP_URL`. Links to the app (sign-in, invitation, password reset, the page that allows a program,
-the return from billing) keep `APP_URL`. The signed-in marker cookie is set on `COOKIE_DOMAIN`, so
-both hosts read it.
+the return from billing, the product's own mail) are `APP_URL` and the app's root paths. The
+signed-in marker cookie is set on `COOKIE_DOMAIN`, so both hosts read it. A visit counts as the
+dashboard's when its page was sent from the app's own address (Visits).
 
-**The switch is two values, not a commit.** Until they are set, production is exactly as before:
-`apps/web` still serves the dashboard itself, because its route table only drops the dashboard
-routes when its build is given `VITE_PUBLIC_APP_URL`. That is why any push is safe. The dev
-scripts set the values from the ports, so `bun run dev` already runs the two apps apart. The
-cut-over, in order:
-
-1. The owner makes the Workers Builds project `opensend-dashboard`: the same repository, branch
-   `main`, root `/`, deploy command `cd apps/dashboard && bun run deploy`, the build variables and
-   the two build secrets of the other projects. Its first build uploads the app. Before it, the
-   envless project `dashboard` holds its `prod` values (The app's values, below), and the machine
-   key in `ENVLESS_TOKEN` can read that project.
-2. `app.opensend.sh` is attached to that Worker (through the API, as the apex was).
-3. In envless `server` `prod`: `APP_URL` becomes `https://app.opensend.sh` and `SITE_URL` is set
-   to `https://opensend.sh`, then `bun run secrets:push` in `apps/api`. From then on the app on
-   `app.` works, mail links lead there, and the dashboard on `opensend.sh` keeps working too.
-4. In envless `web` `prod`: `VITE_PUBLIC_APP_URL` is set to `https://app.opensend.sh`. The next
-   push builds the site without the dashboard, and every old dashboard address on `opensend.sh`
-   lands on `app.`.
-
-Google and GitHub sign-in need no change: their callbacks are on the API's host. After step 4 has
-held for a while, the dashboard routes, their 30 route files and the dashboard paths of
-`WEB_WORKER_APP_PATHS` can leave `apps/web`. That clean-up is not done.
+**Where the cut-over stands.** On 2026-12-12 the owner made the Workers Builds project
+`opensend-dashboard` (deploy command `cd apps/dashboard && bun run deploy`), `app.opensend.sh` was
+attached to it through the API, and envless got the values: `APP_URL` `https://app.opensend.sh`
+and `SITE_URL` `https://opensend.sh` in `server` `prod`, and `VITE_PUBLIC_APP_URL`
+`https://app.opensend.sh` in `web` `prod`. The API's values reach its Worker with its next build,
+whose deploy script sends them (`secrets:push`) before it deploys, and that order matters while
+the API's build does not deploy. The Worker `opensend-api` still runs the code it was given at
+07:22 UTC on 2026-12-07: every later build sent the values and stopped before a new version
+(`wrangler versions list` lists changes of values only), and the token in envless cannot read a
+build's log. That code trusts `APP_URL` alone, so with the new value it refuses the site. When
+the value was sent early on 2026-12-12, for a few minutes, the site's sign-in, contact form and
+status light failed, and it was set back. So until the API's build deploys again, any push gives
+the site that failure, and the site and the app built from this change wait for the API. Google
+and GitHub sign-in need no change: their callbacks are on the API's host.
 
 **The app's values.** Since 2026-12-12 the app's dev server and build read the envless project
 `dashboard`, and nothing of `web` (Where the values come from). Its `prod` environment holds
 `VITE_PUBLIC_BACKEND_URL` (`https://api.opensend.sh`), `SITE_URL` (`https://opensend.sh`),
 `VITE_PUBLIC_STATUS_URL` (`https://status.opensend.sh`, read by the account menu's Status and the
-screen of an API that does not answer) and the app's three analytics IDs. Its `local` environment needs `VITE_PUBLIC_BACKEND_URL` alone, a local
-address, because the dev script sets the rest from the ports. The site's build reads `web` as
-before, and while it still serves the dashboard (until step 4) its pages carry the site's IDs.
+screen of an API that does not answer) and the app's three analytics IDs. Its `local` environment
+needs `VITE_PUBLIC_BACKEND_URL` alone, a local address, because the dev script sets the rest from
+the ports. The site's build reads `web`, and its dev script sets `VITE_PUBLIC_APP_URL` to the
+app's local port.
 
 **What the app carries.** On 2026-12-12 a build of the app turned out to carry the whole docs.
 Its root's error page is the site's (`SiteError` in the site's frame, as the owner asked on
@@ -6124,36 +6737,43 @@ script. Five cuts fixed it, and none changed a page:
 The app's first load went from 3.06 MB in 108 files to 1.12 MB in 65, and its build from 435
 files to 282, with no docs page and no catalog page preloaded. The docs it shows on purpose (the
 docs panel, the integrations of Settings, the terms and the privacy page under Settings, the
-template gallery's starters) arrive with the page or panel that shows them. The app and the
-portable build (`build:portable`, what a server of one's own ships) have the same 33 routes, and
-the only mention of our cloud in the portable build is in example answers of the docs panel.
+template gallery's starters) arrive with the page or panel that shows them. The app and its
+portable build (`build:portable`, what a server of one's own ships) have the same 32 routes. On a
+server of one's own the app names our cloud only where it links to the public site (the docs, the
+catalog, the template gallery), for the status page, and in example answers of the docs panel.
 `test/web-separation.test.ts` in `apps/api` bundles the app's root and the dashboard's layout
 with Bun and fails when what they load first reaches a docs page, the docs' navigation, the
 method examples, the share pictures, the template gallery, the blog or the catalog. So
 `constants/homepage.ts`, `lib/homepage-site.ts` and the frame's components import none of those.
 
-**Checked, and not.** On 2026-12-10, in a headless browser, with the app built and served as
-files beside the site and a scratch API: sign-in with a local code, both steps of a new
-account, a click on the sidebar's logo (the homepage, which stays), Sign in and Get started on
-the site (the app's sign-in page, or the dashboard for a person who is signed in), the homepage
-with and without `?noredirect=1`, a docs link followed inside the dashboard, and all of it
-signed out. The five panes of `bun run dev` were started together once: all five listened
-after 9 seconds, each app held the other's address and the API allowed both origins. The
-server of `apps/server` ran with the dashboard-only bundle (Hosting it yourself). Both
-production builds ran with the `prod` values: the site in its combined form (746 pages, the
-dashboard still in it, which is what a push ships until the cut-over) and the app (420 files,
-7 MB, one page, no site page in it). Nothing of this ran on Cloudflare: the new Worker has
-never been deployed, and the cut-over has not happened.
+**Checked, and not.** On 2026-12-10, in a headless browser, the split itself: sign-in with a
+local code, both steps of a new account, the sidebar's logo, Sign in and Get started on the site,
+the homepage with and without `?noredirect=1`, a docs link followed inside the dashboard, all of it
+signed out too, and the server of `apps/server` with the app's bundle. On 2026-12-12, after the
+move to the root: both route tables (`react-router routes`), the typechecks of the site, the app,
+the API, the admin and the server, the API's suite, whose `web-surfaces.test.ts` covers both
+hosts, a server of one's own, the old addresses and a `next` that would leave the app, and both
+production builds (the site's 791 pages with no page of the app, Sign in and the docs' links
+naming `app.`; the app in 282 files, 6.9 MB). Both Workers were asked for thirty addresses with a
+stand-in for their files, and the app ran in a headless browser against an API in memory:
+signed out to sign-in with `next`, signed in to the first screen, an old `/dashboard` address
+with its query, `next` followed and one on another host refused, the sidebar, the logo and a
+site address handed over, with no error on the page. Not on Cloudflare: that waits for the API
+(Where the cut-over stands).
 
 ### The status page
 
-On 2026-12-12 the owner made the status page, `https://status.opensend.sh` on incident.io, and
-turned its widget API on, and asked for it to be handled everywhere. The widget API is
-`GET <status page>/api/v1/summary` (`INCIDENT_IO_PATHS`): no key, cached for 30 seconds by
-incident.io, sent with `Access-Control-Allow-Origin: *`, so the site and the app read it from the
-browser. It answers the incidents that are open, the maintenance in progress and the maintenance
-scheduled; a resolved incident leaves it at once, so the history stays on the status page
-(incident.io's docs, read that day).
+On 2026-12-12 the owner made the status page, `https://status.opensend.sh` on incident.io, turned
+its widget API on, and asked for it to be handled everywhere. The same day, shown the site's own
+`/status` page, he said the main status is `status.opensend.sh` and that the page made no sense
+there, and asked whether to delete it or keep it, reading from the status page and sending people
+there. It was deleted, my choice, and he was told: `/status` on the site answers with a 302 to the
+status page, so an old link still lands. The widget API is `GET <status page>/api/v1/summary`
+(`INCIDENT_IO_PATHS`): no key, cached for 30 seconds by incident.io, sent with
+`Access-Control-Allow-Origin: *`, so the site and the app read it from the browser. It answers the
+incidents that are open, the maintenance in progress and the maintenance scheduled; a resolved
+incident leaves it at once, so the history stays on the status page (incident.io's docs, read
+that day).
 
 - **Reading it.** `statusPageSummary` (`lib/status-page.ts`), through `useStatusPage`, once a
   minute while a page is open and only while `VITE_PUBLIC_STATUS_URL` is set. An entry with no
@@ -6164,16 +6784,16 @@ scheduled; a resolved incident leaves it at once, so the history stays on the st
   page calls it (`homepageReportedStatus`). An incident whose worst impact is `operational`, one
   being watched, changes nothing. The light is in the site's footer, on the support page and in
   the docs' bar, and on the pages for when something is wrong, which the app shows too.
-- **The `/status` page** keeps its live checks of the API, and its History section lists what is
-  open on the status page, linked to each entry, with a link to the status page for the rest
-  (`SiteStatusReported`). With nothing open it says so, with the same link.
-- **Every Status link** goes through `statusPageHref`: the footer, the docs' bar, the account
-  menu of the dashboard (`DASHBOARD_USER_ACTIONS`), the cell of the pages for when something is
-  wrong (`SITE_STATE_LINKS`), the support page's card and the screen of a dashboard whose API does
-  not answer (`SiteOffline`), which until that day sent people to `/status`. The site's map still
-  names `/status`, the page that lists the reports.
-- `test/status-page.test.ts` in `apps/api` stands in for incident.io and checks the reading, the
-  order of the states and the rows of the list.
+- **Every Status link** opens the status page: `STATUS_PAGE_HREF` in
+  `packages/ui/constants/urls.ts`, which is `VITE_PUBLIC_STATUS_URL`, or the config's
+  (`PRODUCT_STATUS_URL`) in a build that has none. That is the footer, the docs' bar, the site's
+  menu, the account menu of the dashboard (`DASHBOARD_USER_ACTIONS`), the cell of the pages for
+  when something is wrong (`SITE_STATE_LINKS`), the support page's card and the screen of a
+  dashboard whose API does not answer (`SiteOffline`). The app on a server of one's own is built
+  with none, so its Status opens our cloud's status page, as it opened the site's `/status`
+  before.
+- `test/status-page.test.ts` in `apps/api` stands in for incident.io and checks the reading and
+  the order of the states.
 
 ### Analytics
 
@@ -6200,11 +6820,11 @@ for everyone, with no banner.
   `data-clarity-mask="True"` and `data-hj-suppress` on `<body>` before the tools load. Both mask
   the element and everything inside it, by the vendors' docs, so recordings and heatmaps of the
   app show its layout, clicks and scrolling and no text: a key shown once, a signing secret and a
-  customer's contacts stay out. The site is masked too while it still serves the dashboard, and
-  not after the cut-over, where only Clarity's own default applies (it masks input fields).
+  customer's contacts stay out. The site serves no page of the dashboard and is not masked: only
+  Clarity's own default applies there (it masks input fields).
 - **Where nothing loads.** A page whose address carries a secret or a program's request,
   `/invitation` and `/reset-password` (a token), `/setup` (the setup code) and
-  `/dashboard/authorize` (`ANALYTICS_HELD_PATHS`), loads none of them until the visitor moves on
+  `/authorize` (`ANALYTICS_HELD_PATHS`), loads none of them until the visitor moves on
   to another page, so no tool ever sees those addresses. A new page of that kind goes on the list
   (AGENTS.md).
 - **What the choice costs.** Since 2025-10-31 Clarity needs a consent signal for visitors from
@@ -6243,8 +6863,9 @@ in `DashboardEnv` does not typecheck until it has one.
   value and running the push.
 - **Never**: `AUTH_DEV_CODES`, `DASHBOARD_DEMO` and the four names only `apps/server` sets. They
   are for a developer's machine or a server of one's own. The `prod` environment of envless
-  still holds `AUTH_DEV_CODES` (`off`) from the local run on the real database, which was removed
-  on 2026-12-06, and nothing reads it there.
+  still holds `AUTH_DEV_CODES` (`off`) from a local run on the real database that was removed on
+  2026-12-06, and nothing reads it there. Local development has run on the real database again
+  since 2026-12-12, with the switch forced off by the dev scripts.
   That is the reason the list exists: a script that pushed every value would hand the Worker a
   switch that is only for a local run. (The code would still show no code on a public host,
   since it also asks for a local address and no mail service.) The push removes any of them it
@@ -6589,7 +7210,16 @@ the engine at all (`mail_failed`).
 
 **The package.** `bun run server:npm` in `apps/server` builds the dashboard app in its portable
 form and writes `package/`: the whole server as one bundle (`server.js`), the built dashboard, the
-migrations, and the manifest and README of `prebuild/`. `bun run server:pack` makes
+migrations, the manifest and README of `prebuild/`, and the two installers with the group of
+containers and Coolify's file (In containers, below). The bundle is written by `src/bundle.ts`
+with `Bun.build` and one plugin, which resolves `zod/v4/mini` as `zod/v4-mini`
+(`SERVER_BUNDLE_ALIASES`), the alias the API's Worker has for the same fault (Hosting, What ships
+it). Without it a bundle made from a clean install (`bun install --frozen-lockfile`, as the image
+does) stops at its first line with `ZodMiniLiteral is not a constructor`, whatever the command.
+That was found on 2026-12-12, the first time the image was built after the AI SDK 7 upgrade of
+2026-12-07: a package built on the owner's Mac started, because its `node_modules` was older than
+the lockfile. So every package and image made between those two days would have stopped at
+start. `bun run server:pack` makes
 `package/open-send-server-<version>.tgz`. The engine is an optional peer, so a server that
 sends through the platform installs one package and one that sends by itself installs two.
 Neither package is published, and only the owner publishes.
@@ -6668,17 +7298,29 @@ the service whether or not an owner was made, and says where the server is set u
 longer stops it either. `INSTALL_ROOT` puts everything under another folder, which is how the
 tests run it.
 
-**In containers.** The owner chose "Docker image first" on 2026-12-06, and three files in
-`apps/server/deploy` are that way: `Dockerfile`, `compose.yaml` and `docker-entrypoint.sh`.
+**In containers.** The owner chose "Docker image first" on 2026-12-06. On 2026-12-12 he asked
+for "a image or install script that people would do this like coolify and other platforms", and
+since then the image is the one thing a release of the server ships for every place it runs: the
+installer with Docker, Coolify, and any platform that runs a container. Six files in
+`apps/server/deploy` are that way: `Dockerfile`, `docker-entrypoint.sh`, `compose.yaml`,
+`compose.build.yaml`, `coolify.yaml` and `install-docker.sh`.
 
-- **The image** is built from the repository, in two stages. The first installs the workspace
-  and runs `bun run server:build` in `apps/server`, which is `server:npm` without the typecheck
-  and the tests. The second holds Bun, the package that build made, placed where npm would put
-  it (`/opt/<product>/node_modules/<package>`), and the start script under the name of the
+- **The image** is `ghcr.io/opensendhq/opensend` (`PRODUCT_IMAGE` in the config), tagged with the
+  server's version and `latest`. It is built from the repository, in two stages. The first
+  installs the workspace and runs `bun run server:build` in `apps/server`, which is `server:npm`
+  without the typecheck and the tests. It runs on the platform that builds
+  (`--platform=$BUILDPLATFORM`): what it makes is the same for every machine, so one build serves
+  `amd64` and `arm64`. The second holds Bun, the package that build made, placed where npm would
+  put it (`/opt/<product>/node_modules/<package>`), and the start script under the name of the
   server's command, so `docker compose exec <product> <command> owner you@example.com` is the
-  same command as on a Linux server. It runs as the image's own user and not as root, keeps
-  everything in `/data`, and has a health check that asks `/v1/health`. `.dockerignore` at the
-  root keeps the build to the 37 MB the repository tracks.
+  same command as on a Linux server. It runs as the image's own user (uid 1000) and not as root,
+  keeps everything in `/data`, listens on 3000, and has a health check that asks `/v1/health` on
+  the port the server listens on. `.dockerignore` at the root keeps the build to the files the
+  repository tracks. It is 291 MB, and on 2026-12-12 it built in 96 seconds in a machine with 4 GB
+  and no swap. `ghcr.io` has no IPv6 address (no AAAA record on 2026-12-12, while Docker Hub's
+  registry has one), so a server with IPv6 alone cannot pull it, as it cannot fetch Bun for
+  `install.sh`: the docs ask for an IPv4 address. Publishing the image to Docker Hub as well
+  would lift that for the Docker way.
 - **The engine is a build argument.** `ENGINE_PACKAGE` names what `bun add` installs beside the
   server. It is empty until the engine is published, and the image then sends through the
   platform with `NEXTMAIL_API_KEY`, or says that sending is not connected. That is the order
@@ -6686,14 +7328,21 @@ tests run it.
 - **The start script makes the secret.** With no `AUTH_SECRET` it writes one to
   `/data/auth-secret` at the first start, readable by the server's user only, and hands the
   same one to every later start and every command, so nobody has to invent a secret to try the
-  image. A secret that is given is used, and then no file is written.
+  image. A secret that is given is used, and then no file is written. Since 2026-12-12 it also
+  takes `PORT` as the port while `SERVER_PORT` is not set, which is what Railway, Render and
+  platforms like them give, and the health check follows it. And it stops with a sentence that
+  says what to do (give the folder to uid 1000, or use a named volume) when it cannot write
+  `/data`, which is what a folder mounted from the host as root does.
 - **The group** (`compose.yaml`) is three containers: the server, Caddy in front of it for
   `https`, and a third from the server's image that copies Caddy's certificate to where the
   engine and the SMTP relay read it, as the timer does on a Linux server (`<command> certificate <name>`: the
   newest certificate and its key, again every twelve hours). It runs as root, because Caddy's
   files are root's, and it sees two volumes and nothing else. `SERVER_NAME` is the one value
-  the group needs: `SERVER_NAME=mail.example.com docker compose up -d --build`. An upgrade is
-  the same command on a newer copy of the repository. The data, the secret and the proxy's
+  the group needs: `SERVER_NAME=mail.example.com docker compose up -d`. Since 2026-12-12 the
+  group pulls the image by its name (`OPENSEND_IMAGE` and `OPENSEND_VERSION` choose another name
+  or a version, `latest` by default), so an upgrade is `docker compose pull` and the same command
+  again, and `compose.build.yaml` builds it from the repository instead:
+  `docker compose -f compose.yaml -f compose.build.yaml up -d --build`. The data, the secret and the proxy's
   certificates are in named volumes and outlive the containers. The server believes the
   client address Caddy forwards (`SERVER_TRUSTED_PROXIES`, set to the private ranges, since
   nothing but the proxy reaches port 3000 there). Until 2026-12-07 it believed only a proxy on
@@ -6709,10 +7358,73 @@ tests run it.
   /tls` lists `cert.pem` and `key.pem`) and run `docker compose up -d` again: with the port set
   and no certificate the server does not start, and its container would start again and again
   until the copy arrived.
+- **The installer with Docker** (`install-docker.sh`) is the one line for a Linux server, run as
+  root: `curl -fsSL <address of the file> | sudo bash -s mail.example.com`, with the name as its
+  first word or `SERVER_NAME`, asked for at a terminal when neither is given. It installs Docker
+  with Docker's own script when the server has none (`get.docker.com`, which serves Debian,
+  Ubuntu and the other distributions it lists), writes `/opt/<product>/compose.yaml` (the group
+  above, word for word, which a test holds) and `/opt/<product>/.env` (the name, `SETUP_CODE`
+  when given, and `OPENSEND_IMAGE` or `OPENSEND_VERSION` when given, readable by root only),
+  puts the command `<product>-server` in `/usr/local/bin`, fetches the image, starts the group,
+  waits for the health check and ends with the setup page and its code, as `install.sh` does.
+  Run again, with or without the name, it keeps the settings, changes the name when given
+  another one, and starts what it fetched, so it is the upgrade too. It refuses the example
+  name, a name that is not a host, a weak setup code, ports 80 and 443 held by another program
+  on a new server, and a server already set up without Docker, before it touches anything. Its
+  command does `status`, `logs`, `start`, `stop`, `restart` and `upgrade` (`docker compose pull`,
+  then `up -d`) and hands every other word to the server's own command in its container
+  (`owner`, `password <email>`, `two-factor <email>`, `version`). It is a second installer and
+  not a replacement: `install.sh` stays the way without Docker, for whoever installs the npm
+  package. Docker's script is fetched to a file, never piped, and tried up to ten times six
+  seconds apart, because at a first boot the package manager is often busy and the script then
+  stops. `cloud-init-docker.sh` is the same installer with the address on its third line and a
+  setup code on its fourth, for a host's user data, as `cloud-init.sh` is for `install.sh`:
+  `bun run server:first-boot` writes both, and a test holds each to its installer and runs it
+  with no terminal and no home folder. The installer takes the name from `SERVER_URL` too for
+  that. `cloud-init-docker.sh` has run the way a host runs user data, as root with no terminal
+  and no home folder, on a new machine (Checked, below), but no host has run it at a first boot.
+- **Coolify** (`coolify.yaml`) gets a group of one container, pasted into Coolify's Docker
+  Compose Empty, because Coolify brings its own proxy and certificates.
+  `SERVICE_URL_<PRODUCT>_3000` makes Coolify give the service an address and send it to port
+  3000, `SERVER_URL` takes that address, `SERVER_SETUP_CODE` takes a password Coolify makes
+  (`SERVICE_PASSWORD_SETUPCODE`, shown with the service's values), the private ranges are
+  trusted for the client address as behind Caddy, and `/data` is a named volume. It names the
+  image of the server's version, since Coolify asks a template for a fixed version, and a test
+  holds the two equal. Coolify's own list of one-click services takes a project only once it has
+  1,000 stars on GitHub, and its page said on 2026-12-12 that outside contributions are paused,
+  so for now the file is pasted. SMTP and the engine are not offered there: Coolify's proxy
+  serves `https` only and keeps its certificates.
+- **Any other platform that runs a container** (Dokploy, Railway, Render, Portainer and the
+  like) needs four things: the image, port 3000 or its own `PORT`, a lasting volume on `/data`,
+  and `SERVER_URL` set to the address it gives. Behind its proxy, `SERVER_TRUSTED_PROXIES` set
+  to the proxy's range keeps the limits per visitor. The image does not trust a private range
+  by itself, because a container whose port is published straight to visitors could then be
+  told any address.
+
+**Publishing the image.** Only the owner publishes it, as he does the packages.
+`bun run image:publish` in `apps/server` (`src/image.ts`) takes the pushed `main` (`git fetch`
+and `git archive` of `origin/main`, so nothing that is not pushed gets in), reads the version
+from that commit's `prebuild/package.json`, refuses a version the registry holds already, builds
+it for `linux/amd64` and `linux/arm64` with the labels GitHub's registry reads
+(`org.opencontainers.image.source` links the package to the public repository), and pushes the
+version and `latest`. It needs, once, Docker with a builder that makes both platforms
+(`docker buildx create --use`, and QEMU from `tonistiigi/binfmt` for the steps of the other
+one), a login to `ghcr.io` with a token that may write packages, and then the package made
+public in its settings on GitHub. `bun run image:check` builds the same commit for the machine
+it runs on and starts it once (`version`), and anybody may run it: it is the check that would
+have caught the bundle that did not start. The deploy guard refuses `image:publish`, a push or a
+login to a registry and the other ways to put an image there to every agent (`CLAUDE.md`). No
+image is published yet. Three things are the owner's: the name (`ghcr.io/opensendhq/opensend`,
+GitHub's registry under the public repository's owner and name, was a choice made while
+building it, not his words, and it is one line of the config), the address the installer is
+served from (a file of the site, such as `https://opensend.sh/install.sh`, or the raw file of the
+public repository once it holds the code), and whether the image goes out before the engine and
+the npm package: it can, since it sends through the platform until the engine is published.
 
 Checked, on one machine:
 
-- `bun test` in `apps/server` (42 tests): the settings, the database file and its migrations,
+- `bun test` in `apps/server` (86 tests in five files since 2026-12-12, SMTP's 26 among them):
+  the settings, the database file and its migrations,
   the file folder, the API and the site on one address, a page made at build time served as
   itself with the empty shell for every other path, the owner made at setup signing in with
   a password and still there after a restart on the same folder and port, who owns the server
@@ -6820,30 +7532,83 @@ Checked, on one machine:
     page and that code, the code was in the settings file, and the same 23 checks passed
     with the code typed by hand in capitals with spaces. No terminal was opened on either
     server.
-- **Building the image needs far more memory than running it.** The build of the web app
-  peaked at about 4.3 GB. In the 4 GB machine one build of three was killed for it, and with
-  4 GB of swap added the next one passed in a minute and a half. So a server of the smallest
-  size the site names can run the image and cannot build it: it needs an image that was built
-  elsewhere.
+- **Building the image needs far more memory than running it.** On 2026-12-06 the build of
+  the web app peaked at about 4.3 GB. In the 4 GB machine one build of three was killed for it,
+  and with 4 GB of swap added the next one passed in a minute and a half. Since the dashboard is
+  an app of its own (Two apps), the build that goes into the server peaks at about 1.3 GB
+  (`bun run server:build` on the owner's Mac, 2026-12-12), and the image built in a 4 GB machine
+  with no swap. In a 3 GB machine the same build was stopped for memory (exit 137 in the build
+  stage). A server of the smallest size the site names still pulls a published image rather
+  than building one.
+- By hand on 2026-12-12, from this tree, after the owner asked whether the server is ready to
+  publish:
+  - The package, packed and installed into an empty folder, started on `http://localhost:7777`
+    with a folder of its own. In headless Chrome, 15 checks, all passed: every visitor sent to
+    `/setup`, the link filling the code in, an empty company and a weak password named, the
+    sending step saying the engine is not installed, Later, a workspace named after the
+    company, a test key made from the session and an email sent with it over REST that ended
+    `delivered` in test mode, the Server tab and no Billing tab, `/setup` done. After a real
+    restart, four more: the sign-in page for a signed-out visitor, the owner signing in with
+    the password, the email still there, no page error. `owner` named the owner.
+  - The image, in a virtual machine (Docker 29, arm64, 2 CPUs, 4 GB). The first build stopped
+    at start with `ZodMiniLiteral is not a constructor` (The package, above); with the bundle
+    script it started. As one container with a named volume, the way a platform runs it: the
+    same 19 checks, with the container removed and made again in between. It ran as uid 1000
+    with the secret at mode 600, followed `PORT=8080` with a healthy health check, and refused
+    a folder owned by root with its sentence.
+  - The installer with Docker on that machine, with the image in a registry inside it: 15
+    seconds to three containers. Over `https` through Caddy with its own authority
+    (`mail.opensend.localhost`): the health answer, `http` sent to `https`, the setup made over
+    the API, `owner`. Run again without a name it kept its settings and said nothing about an
+    owner. The certificate copy reached `/tls`, `SMTP_PORT=465` turned SMTP on, which answered
+    over TLS with its greeting and EHLO, and a message sent with a test key through Python's
+    `smtplib` became an email that ended `delivered`. `upgrade`, `stop` and `start`, and
+    `password --password-stdin` through the command worked. The server's container held about
+    86 MB and Caddy's 13 MB.
+  - The installer with Docker on a new Debian 12 machine (2 GB): it installed Docker 29 and
+    Compose with Docker's script in 48 seconds, enabled it, wrote its files and stopped at the
+    fetch with its sentence, since no image is published. With the image in a registry inside
+    the machine, run again with no name, it took 13 seconds to a healthy group and printed the
+    setup page. The setup was made over `https`, and after a reboot the three containers came
+    back with the owner, who signed in with the password.
+  - `cloud-init-docker.sh` with an address and a code filled in, on another new Debian 12
+    machine (3 GB), run as root with no terminal and no home folder (`env -i`, `setsid`, standard
+    input closed): it installed Docker in about a minute, took the name and the code from its
+    third and fourth lines into `.env`, wrote its command, and stopped at the fetch of the
+    unpublished image with its sentence, which names the image.
+  - The `amd64` image, on that arm64 machine through QEMU (`tonistiigi/binfmt`): its last stage
+    built for `linux/amd64` in 6 seconds from a built package, and the x64 runtime started it,
+    applied the 49 migrations, answered the health check and printed the setup page. The whole
+    image cannot be built in 3 GB (above), so the multi-platform build itself, as
+    `image:publish` makes it, has not run.
 - The same tests cover the start script of the container: it parses in `sh`
   and `bash`, makes a secret once and hands the same one to a later command, writes none when
   one is given, and copies the newest of two certificates with its own key. The image and the
   group are held to the names the program uses, and since 2026-12-12 the group to the SMTP
   names, the copied certificate and port 465, and the image to exposing that port.
-  `docker-compose config` rendered the group with `SMTP_PORT` empty (SMTP off) and set. No
-  container has taken a message over SMTP yet.
+  `docker-compose config` rendered the group with `SMTP_PORT` empty (SMTP off) and set. Since
+  2026-12-12 they also cover `PORT`, a data folder the server cannot write, the group pulling
+  the image the config names and `compose.build.yaml` building it, Coolify's file at the
+  server's version, and the bundle's alias against the Worker's; and `test/docker-install.test.ts`
+  runs the installer with Docker against stand-ins for `docker`, `curl` and the system: Docker
+  installed when it is missing and tried again while the package manager is busy, the group
+  carried word for word, the settings kept and renamed on a second run, every refusal before
+  anything is touched, its command, and `cloud-init-docker.sh` refused untouched and run to the
+  end with an address and a code, with no terminal and no home folder.
 
 Not proven, or not built:
 
-- **No server on the internet has run it.** The two runs above were on virtual machines that
-  nothing outside the Mac could reach. So a certificate from a public authority, port 25 from
-  another mail server, a host's own way of handing over user data, an x86 server and npm
-  itself are still untried. `upgrade` took a newer version from the stand-in, and needs the
-  packages to be published before it can take one from npm.
-- **No image is published.** The image is built from the repository, so the group of
-  containers starts for whoever has the source and about 5 GB of memory to build it with, and
-  the repository is not public yet. Which registry an image is pulled from, and under which
-  name, is the owner's to choose. Until there is one, the Docker way is for a large machine.
+- **No server on the internet has run it.** The runs above were on virtual machines that
+  nothing outside the Mac could reach, all of them arm64. So a certificate from a public
+  authority, port 25 from another mail server, a host's own way of handing over user data, an
+  x86 server (the `amd64` image ran only under emulation) and npm itself are still untried.
+  `upgrade` took a newer version
+  from the stand-in, and needs the packages to be published before it can take one from npm.
+- **No image is published.** It builds and runs (Publishing the image, above), and until the
+  owner pushes it the installer with Docker, Coolify and every other platform have nothing to
+  pull: the group of containers starts only for whoever has the source and builds it, and the
+  repository is not public yet. Coolify's file has run only as the plain container it amounts
+  to, never inside Coolify.
 - **What the hosts allow, read on 2026-12-11.** The owner asked that day for the release: the
   packages and an image published, the installer run on a real server with delivery tested to
   Gmail and Outlook, and one-click installs on Hetzner, DigitalOcean and Fly. Each needs something
@@ -7042,14 +7807,14 @@ a stand-in API over HTTP, the answer to EHLO, every way of signing in, commands 
 after the dot, the fields sent and every mapping of an answer, every limit, the port without TLS
 for a peer beyond the machine and for a trusted proxy, the cap on messages at once, a renewed
 certificate, and a stop that tells a connected client so. `test/dashboard-server-sending.test.ts` in `apps/api` has the new field. The
-bundle (`bun build src/bin.ts --target=bun`, 10.26 MB) took a message on its port with TLS, on
-its port without, and as the `relay` command in front of the bundled server's own API, with
-nodemailer 6.10.1.
+bundle (10.26 MB, made by `bun build` before the bundle script of the same day) took a message on
+its port with TLS, on its port without, and as the `relay` command in front of the bundled
+server's own API, with nodemailer 6.10.1. In the group of containers, set up by the installer
+with Docker on the same day, port 465 answered over TLS with the certificate copied from Caddy,
+and a message sent with Python's `smtplib` became an email (In containers, Checked).
 
 Not proven: no other mail client (Outlook, Thunderbird, Apple Mail, Postfix as a smarthost), no
-certificate of a public authority, no server on the internet and no run in the group of
-containers, whose files map the port and hand over the certificate since the same day (In
-containers, above).
+certificate of a public authority and no server on the internet.
 
 ## Checks
 
@@ -7062,19 +7827,39 @@ cd packages/opensend && bun run typecheck
 cd apps/web && bun ../../packages/app/scripts/generate-route-stubs.ts --check
 cd apps/web && bun ../../packages/app/scripts/prerender-paths.ts --check
 cd apps/web && bun ../../packages/app/scripts/generate-design-system-inventory.ts --check
+bun run separation:check
+bun scripts/messages/index.ts
 bunx oxlint@1.80.0 --deny-warnings <the files you changed>
 ```
 
 The three `--check` lines say whether the route files, the list of pages the build renders (which
 also checks every blog post) and the catalog's inventory are current. No hook runs them.
+`bun run separation:check` is the split check (`docs/admin.md`): it builds every Worker as a dry
+run, compares each bundle with the imports it walked, and starts each Worker in workerd with no
+binding, so a Worker that Cloudflare would refuse because it throws when it starts fails here first
+(Hosting, What ships it). The push hook runs it on every push and every `deploy` script runs it
+before anything ships, and `cd scripts && bun test worker-separation` holds it to its fixtures,
+among them one Worker that starts and two that throw at their top level.
 
-Three more need tools of their own, so none is in the lines above nor in a hook:
+`bun scripts/messages/index.ts` is the check of rule 7, since 2026-12-12. It fails while a key of
+`en.json` is read by no code, and while a file in `packages/app/components/dashboard` holds bare
+English in its JSX text, in a string child or in a copy prop (`label`, `title`, `placeholder`,
+`aria-label`, a name that ends in `Label` or `Description`, and the like). A key counts as read
+when it is written in quotes in any source file under `apps`, `packages`, `scripts` or `lint`, or
+when a template begins with its start, as `` m[`demo.rows.${count}`] `` does for `demo.rows.one`
+in the check's tests (no key of the product is built that way today). Bare English is a word of two
+letters or more that is not a MIME type. It takes about a second, the push hook runs it whenever
+`apps/`, `packages/` or `scripts/messages/` changes, and `cd scripts && bun test messages` holds
+it to its fixtures.
+
+These need tools of their own or cover the scripts, so none is in the lines above nor in a hook:
 
 ```bash
 cd apps/api && bun run sdk:python
 cd apps/api && bun run sdk:ruby
 cd apps/api && bun run sdk:go
 cd scripts && bun test
+node_modules/.bin/tsgo --noEmit -p scripts/tsconfig.json
 ```
 
 `sdk:python` runs the Python SDK's unit tests and its end-to-end run and needs Python 3.11 or
@@ -7082,9 +7867,14 @@ newer; the release check runs it for a Python release. `sdk:ruby` does the same 
 and needs Ruby 3.3 or newer; the release check runs it for a Ruby release. `sdk:go` does the same
 for the Go SDK, with `gofmt` and `go vet` too, and needs Go 1.26 or newer; the release check runs
 it for a Go release. `bun test` in `scripts` runs the tests of the scripts, the comment tool, the
-deploy guard and the git rules among them. `bun run test` in `apps/api` already holds the
+deploy guard and the git rules among them, and the `tsgo` line typechecks them from the root of
+the repository. `scripts/tsconfig.json` maps the SDK's own `@/` prefixes and `@repo/api` as the
+web app's does, because a script that reaches the API reaches `packages/sdk` too, and no hook
+runs that typecheck. `bun run test` in `apps/api` already holds the
 generated Python, Ruby and Go files to the method list (`test/sdk-languages.test.ts`), and needs
-none of the three languages: the generator writes Go as `gofmt` would.
+none of the three languages: the generator writes Go as `gofmt` would. One test runs Python when
+`python3` is there and is skipped when it is not: the signature check that the guide to connecting
+other tools prints for a step that runs code (`test/docs-connections.test.ts`).
 
 Every one of them is at zero, so a type error or a lint finding you see is yours. The API
 typecheck covers its tests and its scripts, and the web one covers `packages/app` and what it

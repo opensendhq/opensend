@@ -409,6 +409,15 @@ export const DASHBOARD_CAP_EMAILS_MAX: number = 50
 
 export const DASHBOARD_CAP_SENDS_KEPT: number = 200
 
+export const DASHBOARD_CAP_PRIOR_MAX: number = 1_000
+
+export const DASHBOARD_CAP_PRIOR_PAGE: number = 100
+
+export const DASHBOARD_CAP_UNSENT_STATUSES: DashboardEmailStatus[] = [
+  DASHBOARD_EMAIL_STATUSES.FAILED,
+  DASHBOARD_EMAIL_STATUSES.CANCELED,
+]
+
 export const DASHBOARD_PASS_PREFIX: string = 'p'
 
 export const DASHBOARD_AUTOMATION_VERSIONS_PAGE: number = 10

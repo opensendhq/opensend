@@ -145,7 +145,47 @@ it. Our hosted service does not offer SMTP yet.
   open it on request.
 - A backup of the data folder and of `AUTH_SECRET`, together.
 
-## On a Linux server
+## With Docker
+
+The image `ghcr.io/opensendhq/opensend` holds this same server, for `amd64` and `arm64`, tagged
+with its version and `latest`. It listens on port 3000 (or on `PORT`, when a platform gives one),
+keeps everything in `/data`, makes its secret there at the first start, and runs as uid 1000.
+
+On a new Linux server, as root, with a name that already points at it, `install-docker.sh` installs
+Docker when it is missing, writes the server and Caddy for `https` to `/opt/opensend`, starts them
+and ends with the setup page and its code. Run it again to upgrade: it keeps your settings.
+
+```bash
+sudo bash install-docker.sh mail.example.com
+opensend-server status
+opensend-server logs
+opensend-server upgrade
+opensend-server password someone@example.com
+```
+
+`compose.yaml` is the group it writes, for Docker Compose by hand: set `SERVER_NAME` (and
+`SETUP_CODE`, `SMTP_PORT` or `OPENSEND_VERSION` if you want them) in a `.env` file beside it, then
+run `docker compose up -d`.
+
+On Coolify, create a Docker Compose Empty service and paste `coolify.yaml`. Coolify gives it an
+address and its certificate, and the setup code is the `SERVICE_PASSWORD_SETUPCODE` value among
+the service's variables.
+
+On any other platform that runs a container, give it the image, port 3000, a volume that lasts
+on `/data`, and `SERVER_URL` set to the address it serves. Behind its proxy, also set
+`SERVER_TRUSTED_PROXIES` to the proxy's range, such as `10.0.0.0/8,172.16.0.0/12,192.168.0.0/16`,
+so that limits stay per visitor.
+
+```bash
+docker run -d --name opensend -p 3000:3000 -v opensend-data:/data \
+  -e SERVER_URL=https://mail.example.com ghcr.io/opensendhq/opensend
+```
+
+The image sends through the hosted platform with a key: the engine is not in it yet.
+`install-docker.sh`, `cloud-init-docker.sh`, `compose.yaml` and `coolify.yaml` are in this package
+and in the repository under `apps/server/deploy`.
+
+## On a Linux server, without Docker
 
 On a new Debian or Ubuntu server, as root, with a name that already points at it. `install.sh`
 and `cloud-init.sh` are in this package and in the repository under `apps/server/deploy`:
@@ -177,9 +217,10 @@ on a server that faces the internet. Read `install.sh` before you trust it.
 ## On a cloud server, at its first boot
 
 `cloud-init.sh` is the same installer with your address on its third line and a setup code of
-your own on its fourth, so it takes no arguments. Change the address, write a code of at least
-12 letters or digits that only you know, then give the file to your host as user data. It runs
-once, as root, when the server starts for the first time:
+your own on its fourth, so it takes no arguments, and `cloud-init-docker.sh` is the same for the
+installer with Docker. Change the address, write a code of at least 12 letters or digits that
+only you know, then give the file to your host as user data. It runs once, as root, when the
+server starts for the first time:
 
 ```bash
 hcloud server create --name mail --type <type> --image <image> --ssh-key <key> --user-data-from-file cloud-init.sh

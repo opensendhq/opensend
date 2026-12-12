@@ -46,7 +46,7 @@ export function SiteSecuritySignIn() {
             {DASHBOARD_SIGN_IN_PROVIDERS.map((entry) => (
               <Button key={entry.id} type="button" variant="outline">
                 <ProviderMark provider={entry.id} />
-                {entry.label}
+                {entry.label()}
               </Button>
             ))}
           </div>

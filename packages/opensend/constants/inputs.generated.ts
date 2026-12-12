@@ -13,9 +13,9 @@ export const OPENSEND_INPUTS: Record<string, OpenSendInputField[]> = {
     { name: 'headers', kind: 'json', required: false, description: 'Extra headers for the message, by name. Up to 20, and not the ones the platform writes itself.' },
     { name: 'tags', kind: 'json', required: false, description: 'Labels of your own for the email, by name, such as `{ "campaign": "welcome" }`. Up to 10. They come back on the email and in webhooks.' },
     { name: 'template', kind: 'json', required: false, description: 'A published template to build the email from, in place of `subject`, `html` and `text`. Its sender and reply address are used when you give none.' },
-    { name: 'topicId', kind: 'text', required: false, description: 'The id of a topic to send the email on. Each address in `to`, `cc` and `bcc` is then checked by itself: a contact who is unsubscribed or does not get the topic is left out, and an address that is no contact follows the default of the topic. When nobody in `to` is left, the email is not sent and is kept as `failed`.' },
+    { name: 'topicId', kind: 'text', required: false, description: 'The id of a topic to send the email on. Each address in `to`, `cc` and `bcc` is then checked by itself: a contact who is unsubscribed or does not get the topic is left out, and an address that is no contact follows the default of the topic. When nobody in `to` is left, the email is not sent and is kept as `failed`. With `scheduledAt` the check is made again when that time comes.' },
     { name: 'attachments', kind: 'json', required: false, description: 'Files to attach. Up to 10, and 10 MB together.' },
-    { name: 'scheduledAt', kind: 'text', required: false, description: 'When to send it, as an ISO 8601 time with an offset, such as `2026-12-01T09:00:00Z`. Up to 30 days ahead. Without it the email is sent now.' },
+    { name: 'scheduledAt', kind: 'text', required: false, description: 'When to send it, as an ISO 8601 time with an offset, such as `2026-12-01T09:00:00Z`. Up to 30 days ahead. Without it the email is sent now. With `topicId` it goes out up to a minute after that time, to the addresses that still get the topic then.' },
     { name: 'idempotencyKey', kind: 'text', required: false, description: 'A key of your own that makes a repeat of this request answer with the first result and send nothing. The `Idempotency-Key` header does the same.' },
   ],
   'emails.batch': [
@@ -360,6 +360,13 @@ export const OPENSEND_INPUTS: Record<string, OpenSendInputField[]> = {
   'domains.verify': [
     { name: 'id', kind: 'text', required: true, description: 'The id of the item.' },
   ],
+  'domains.connections': [
+  ],
+  'domains.connect': [
+  ],
+  'domains.disconnect': [
+    { name: 'id', kind: 'text', required: true, description: 'The id of the DNS connection, from `domains.connections`.' },
+  ],
   'domains.get': [
     { name: 'id', kind: 'text', required: true, description: 'The id of the item.' },
   ],
@@ -379,6 +386,14 @@ export const OPENSEND_INPUTS: Record<string, OpenSendInputField[]> = {
   ],
   'domains.remove': [
     { name: 'id', kind: 'text', required: true, description: 'The id of the item.' },
+  ],
+  'domains.dns': [
+    { name: 'id', kind: 'text', required: true, description: 'The id of the domain.' },
+  ],
+  'domains.publish': [
+    { name: 'id', kind: 'text', required: true, description: 'The id of the domain.' },
+    { name: 'replace', kind: 'flag', required: false, description: 'Whether to replace the records that stand where these go. Without it nothing is replaced: the answer lists them as `conflicts` and nothing is written, so you can choose.' },
+    { name: 'connectionId', kind: 'text', required: false, description: 'The connection to publish through, when more than one can write the zone. `domains.dns` lists them as `candidates`.' },
   ],
   'apiKeys.create': [
     { name: 'name', kind: 'text', required: true, description: 'A name to recognise the key by, such as the app that uses it.' },
@@ -446,7 +461,7 @@ export const OPENSEND_INPUTS: Record<string, OpenSendInputField[]> = {
   'imports.create': [
     { name: 'source', kind: 'text', required: false, description: 'The service to read the account from. Without it, `resend`.' },
     { name: 'apiKey', kind: 'text', required: true, description: 'A key of the other account with full access. At Resend it starts with `re_`. It is used to read, never to send or to change anything there.' },
-    { name: 'resources', kind: 'list', required: false, description: 'What to bring over: any of `domains`, `suppressions`, `audiences`, `contacts`, `templates`, `broadcasts`, `webhooks` and `api_keys`. Without it, all of them.' },
+    { name: 'resources', kind: 'list', required: false, description: 'What to bring over: any of `domains`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` and `api_keys`. Without it, all of them.' },
   ],
   'imports.get': [
     { name: 'id', kind: 'text', required: true, description: 'The id of the item.' },

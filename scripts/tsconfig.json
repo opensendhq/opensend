@@ -7,7 +7,19 @@
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "paths": {
       "@/*": ["./*"],
-      "@api/*": ["../apps/api/src/*"]
+      "@/core": ["../packages/sdk/core"],
+      "@/core/*": ["../packages/sdk/core/*"],
+      "@/data/*": ["../packages/sdk/data/*"],
+      "@/helpers": ["../packages/sdk/helpers"],
+      "@/helpers/*": ["../packages/sdk/helpers/*"],
+      "@/prebuild/*": ["../packages/sdk/prebuild/*"],
+      "@/resources": ["../packages/sdk/resources"],
+      "@/resources/*": ["../packages/sdk/resources/*"],
+      "@/ts": ["../packages/sdk/ts"],
+      "@/ts/*": ["../packages/sdk/ts/*"],
+      "@api/*": ["../apps/api/src/*"],
+      "@repo/api/constants/*": ["../apps/api/src/constants/*"],
+      "@repo/api/types/*": ["../apps/api/src/types/*"]
     }
   }
 }

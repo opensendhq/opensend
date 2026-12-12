@@ -149,10 +149,17 @@ export const ADMIN_SQL: AdminSqlStatements = {
     "SELECT COALESCE(SUM(json_extract(s.data, '$.sent')), 0) AS total FROM dashboard_rows s WHERE s.collection IN ('workspaces', 'metric_days') AND s.collection = 'metric_days' AND s.created_at >= ? AND s.created_at <= ?",
   SENDERS:
     "SELECT s.workspace_id AS id, SUM(json_extract(s.data, '$.sent')) AS sent, SUM(json_extract(s.data, '$.bounced')) AS bounced, SUM(json_extract(s.data, '$.complained')) AS complained FROM dashboard_rows s WHERE s.collection IN ('workspaces', 'metric_days') AND s.collection = 'metric_days' AND s.created_at >= ? AND s.created_at <= ? GROUP BY s.workspace_id HAVING SUM(json_extract(s.data, '$.sent')) > 0 ORDER BY 2 DESC, 1 ASC LIMIT ?",
-  EMAILS: `SELECT e.id, e.created_at AS createdAt, ${textAt('e', '$.from')} AS sender, CASE WHEN json_type(e.data, '$.to') = 'array' THEN json_extract(e.data, '$.to') END AS recipients, ${countAt('e', '$.to')} + ${countAt('e', '$.cc')} + ${countAt('e', '$.bcc')} AS recipientCount, ${textAt('e', '$.subject')} AS subject, ${textAt('e', '$.status')} AS status, ${textAt('e', '$.mode')} AS mode, ${textAt('e', '$.domain')} AS domain, ${textAt('e', '$.broadcastId')} AS broadcastId, CASE WHEN json_type(e.data, '$.automation') = 'object' THEN 1 ELSE 0 END AS automated, CASE WHEN json_type(e.data, '$.scheduledAt') IN ('integer', 'real') THEN json_extract(e.data, '$.scheduledAt') END AS scheduledAt FROM dashboard_rows e`,
+  EMAILS: `SELECT e.id, e.workspace_id AS workspaceId, ${textAt('w', '$.name')} AS workspaceName, e.created_at AS createdAt, ${textAt('e', '$.from')} AS sender, CASE WHEN json_type(e.data, '$.to') = 'array' THEN json_extract(e.data, '$.to') END AS recipients, ${countAt('e', '$.to')} + ${countAt('e', '$.cc')} + ${countAt('e', '$.bcc')} AS recipientCount, ${textAt('e', '$.subject')} AS subject, ${textAt('e', '$.status')} AS status, ${textAt('e', '$.mode')} AS mode, ${textAt('e', '$.domain')} AS domain, ${textAt('e', '$.broadcastId')} AS broadcastId, CASE WHEN json_type(e.data, '$.automation') = 'object' THEN 1 ELSE 0 END AS automated, CASE WHEN json_type(e.data, '$.scheduledAt') IN ('integer', 'real') THEN json_extract(e.data, '$.scheduledAt') END AS scheduledAt FROM dashboard_rows e LEFT JOIN dashboard_rows w ON w.collection = 'workspaces' AND w.workspace_id = e.workspace_id AND w.id = e.workspace_id`,
+  EMAIL: `SELECT e.id, e.workspace_id AS workspaceId, e.created_at AS createdAt, e.updated_at AS updatedAt, e.data, ${textAt('w', '$.name')} AS workspaceName, ${textAt('w', '$.plan.id')} AS plan FROM dashboard_rows e LEFT JOIN dashboard_rows w ON w.collection = 'workspaces' AND w.workspace_id = e.workspace_id AND w.id = e.workspace_id WHERE e.collection = 'emails' AND e.id = ?`,
   EMAILS_COUNT: 'SELECT COUNT(*) AS total FROM dashboard_rows e',
   EMAILS_ORDER: ' ORDER BY e.created_at DESC, e.rowid DESC LIMIT ? OFFSET ?',
-  EMAIL_SCOPE: "e.collection = 'emails' AND e.workspace_id = ?",
+  EMAIL_SCOPE: "e.collection = 'emails'",
+  EMAIL_WORKSPACE: 'e.workspace_id = ?',
+  EMAIL_AUTOMATED: "json_type(e.data, '$.automation') = 'object'",
+  EMAIL_BROADCAST:
+    "json_type(e.data, '$.automation') IS NOT 'object' AND json_type(e.data, '$.broadcastId') = 'text' AND json_extract(e.data, '$.broadcastId') <> ''",
+  EMAIL_DIRECT:
+    "json_type(e.data, '$.automation') IS NOT 'object' AND (json_type(e.data, '$.broadcastId') IS NOT 'text' OR json_extract(e.data, '$.broadcastId') = '')",
   EMAIL_SEARCH:
     "(e.id = ? OR instr(lower(json_extract(e.data, '$.subject')), ?) > 0 OR instr(json_extract(e.data, '$.subject'), ?) > 0 OR instr(json_extract(e.data, '$.subject'), ?) > 0 OR instr(json_extract(e.data, '$.subject'), ?) > 0 OR instr(lower(json_extract(e.data, '$.from')), ?) > 0 OR instr(lower(json_extract(e.data, '$.to')), ?) > 0)",
   EMAIL_STATUS: "json_extract(e.data, '$.status') = ?",
@@ -267,6 +274,8 @@ export const ADMIN_EDIT_SIDES: AdminEditSides = {
 export const ADMIN_CHANGE_ID_PREFIX: string = 'chg'
 
 export const ADMIN_EMAIL_RECIPIENTS_SHOWN: number = 3
+
+export const ADMIN_EMAIL_EVENTS_MAX: number = 200
 
 export const ADMIN_MISSING_TABLE: string = 'no such table'
 

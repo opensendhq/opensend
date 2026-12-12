@@ -100,7 +100,7 @@ import { SAVE_INDICATOR_STATES } from '@repo/ui/constants/save-indicator'
 import { DROPDOWN_MENU_ITEM_VARIANTS } from '@repo/ui/constants/ui'
 import { toast } from '@repo/ui/lib/toast'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useHotkeys } from 'react-hotkeys-hook'
 import { useNavigate } from 'react-router'
 
@@ -108,6 +108,7 @@ export function DashboardAutomationActions({
   automation,
   editor,
 }: DashboardAutomationActionsProps) {
+  const editorEnrollFields = useMemo(() => DASHBOARD_EDITOR_ENROLL_FIELDS(), [])
   const api = useDashboard()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -132,11 +133,11 @@ export function DashboardAutomationActions({
     automation.trigger.kind === DASHBOARD_AUTOMATION_TRIGGER_KINDS.EVENT &&
     DASHBOARD_BACKFILL_EVENTS.includes(automation.trigger.event ?? '')
   const backfillReason = !(active && automation.version > 0)
-    ? DASHBOARD_EDITOR_ENROLL_OFF
+    ? DASHBOARD_EDITOR_ENROLL_OFF()
     : !qualifies
-      ? DASHBOARD_EDITOR_BACKFILL_NONE
+      ? DASHBOARD_EDITOR_BACKFILL_NONE()
       : automation.backfill?.status === DASHBOARD_BACKFILL_STATUSES.RUNNING
-        ? DASHBOARD_EDITOR_BACKFILL_RUNNING_REASON
+        ? DASHBOARD_EDITOR_BACKFILL_RUNNING_REASON()
         : null
   const lists = () => {
     void queryClient.invalidateQueries(api.automations.list.queryFilter())
@@ -146,11 +147,11 @@ export function DashboardAutomationActions({
     api.automations.publish.mutationOptions({
       onSuccess: (answer) => {
         store(answer)
-        toast.success(DASHBOARD_EDITOR_PUBLISHED_TITLE, {
+        toast.success(DASHBOARD_EDITOR_PUBLISHED_TITLE(), {
           description: editorPublishedDetail(answer.version),
         })
       },
-      onError: dashboardFailed(DASHBOARD_EDITOR_PUBLISH_FAILED_TITLE),
+      onError: dashboardFailed(DASHBOARD_EDITOR_PUBLISH_FAILED_TITLE()),
     }),
   )
   const pause = useMutation(
@@ -158,38 +159,38 @@ export function DashboardAutomationActions({
       onSuccess: (answer, input) => {
         store(answer)
         setPausing(false)
-        toast.success(DASHBOARD_EDITOR_PAUSED_TITLE, {
+        toast.success(DASHBOARD_EDITOR_PAUSED_TITLE(), {
           description:
             DASHBOARD_EDITOR_PAUSE_CHOICES.find((choice) => choice.value === input.runs)
-              ?.description ?? DASHBOARD_EDITOR_PAUSE,
+              ?.description() ?? DASHBOARD_EDITOR_PAUSE(),
         })
       },
-      onError: dashboardFailed(DASHBOARD_EDITOR_PAUSE_FAILED_TITLE),
+      onError: dashboardFailed(DASHBOARD_EDITOR_PAUSE_FAILED_TITLE()),
     }),
   )
   const resume = useMutation(
     api.automations.resume.mutationOptions({
       onSuccess: (answer) => {
         store(answer)
-        toast.success(DASHBOARD_EDITOR_RESUMED_TITLE, {
-          description: DASHBOARD_EDITOR_RESUMED_DETAIL,
+        toast.success(DASHBOARD_EDITOR_RESUMED_TITLE(), {
+          description: DASHBOARD_EDITOR_RESUMED_DETAIL(),
         })
       },
-      onError: dashboardFailed(DASHBOARD_EDITOR_RESUME_FAILED_TITLE),
+      onError: dashboardFailed(DASHBOARD_EDITOR_RESUME_FAILED_TITLE()),
     }),
   )
   const duplicate = useMutation(
     api.automations.duplicate.mutationOptions({
       onSuccess: (copy) => {
         lists()
-        toast.success(DASHBOARD_EDITOR_DUPLICATED_TITLE, {
-          description: DASHBOARD_EDITOR_DUPLICATED_DETAIL,
+        toast.success(DASHBOARD_EDITOR_DUPLICATED_TITLE(), {
+          description: DASHBOARD_EDITOR_DUPLICATED_DETAIL(),
         })
         void navigate(dashboardPath(DASHBOARD_SCREENS.AUTOMATION, copy.id), {
           viewTransition: true,
         })
       },
-      onError: dashboardFailed(DASHBOARD_EDITOR_DUPLICATE_FAILED_TITLE),
+      onError: dashboardFailed(DASHBOARD_EDITOR_DUPLICATE_FAILED_TITLE()),
     }),
   )
   const enroll = useMutation(
@@ -197,22 +198,22 @@ export function DashboardAutomationActions({
       onSuccess: (run) => {
         void queryClient.invalidateQueries(api.runs.list.queryFilter({ automationId: id }))
         void queryClient.invalidateQueries(api.automations.get.queryFilter({ id }))
-        toast.success(DASHBOARD_EDITOR_ENROLLED_TITLE, {
+        toast.success(DASHBOARD_EDITOR_ENROLLED_TITLE(), {
           description: editorEnrolledDetail(run.email),
         })
       },
-      onError: dashboardFailed(DASHBOARD_EDITOR_ENROLL_FAILED_TITLE),
+      onError: dashboardFailed(DASHBOARD_EDITOR_ENROLL_FAILED_TITLE()),
     }),
   )
   const backfill = useMutation(
     api.automations.backfill.mutationOptions({
       onSuccess: (answer) => {
         store(answer)
-        toast.success(DASHBOARD_EDITOR_BACKFILL_STARTED_TITLE, {
-          description: DASHBOARD_EDITOR_BACKFILL_STARTED_DETAIL,
+        toast.success(DASHBOARD_EDITOR_BACKFILL_STARTED_TITLE(), {
+          description: DASHBOARD_EDITOR_BACKFILL_STARTED_DETAIL(),
         })
       },
-      onError: dashboardFailed(DASHBOARD_EDITOR_BACKFILL_FAILED_TITLE),
+      onError: dashboardFailed(DASHBOARD_EDITOR_BACKFILL_FAILED_TITLE()),
     }),
   )
   const restore = useMutation(
@@ -221,29 +222,29 @@ export function DashboardAutomationActions({
         store(answer)
         setHistory(false)
         void queryClient.invalidateQueries(api.automations.versions.queryFilter({ id }))
-        toast.success(DASHBOARD_EDITOR_RESTORED_TITLE, {
+        toast.success(DASHBOARD_EDITOR_RESTORED_TITLE(), {
           description: editorRestoredDetail(input.version),
         })
       },
-      onError: dashboardFailed(DASHBOARD_EDITOR_RESTORE_FAILED_TITLE),
+      onError: dashboardFailed(DASHBOARD_EDITOR_RESTORE_FAILED_TITLE()),
     }),
   )
   const remove = useMutation(
     api.automations.remove.mutationOptions({
       onSuccess: () => {
         lists()
-        toast.success(DASHBOARD_EDITOR_DELETED_TITLE, {
-          description: DASHBOARD_EDITOR_DELETED_DETAIL,
+        toast.success(DASHBOARD_EDITOR_DELETED_TITLE(), {
+          description: DASHBOARD_EDITOR_DELETED_DETAIL(),
         })
         void navigate(dashboardPath(DASHBOARD_SCREENS.AUTOMATIONS), { viewTransition: true })
       },
-      onError: dashboardFailed(DASHBOARD_EDITOR_DELETE_FAILED_TITLE),
+      onError: dashboardFailed(DASHBOARD_EDITOR_DELETE_FAILED_TITLE()),
     }),
   )
 
   const saved = async (title: string): Promise<boolean> => {
     const held = await editor.flush()
-    if (!held) toast.error(title, { description: DASHBOARD_EDITOR_UNSAVED_REASON })
+    if (!held) toast.error(title, { description: DASHBOARD_EDITOR_UNSAVED_REASON() })
     return held
   }
 
@@ -264,7 +265,7 @@ export function DashboardAutomationActions({
       ? editorProblemHint(editorStepTitle(owner), blocking.message)
       : blocking.message
     : unchanged
-      ? DASHBOARD_EDITOR_PUBLISHED_HINT
+      ? DASHBOARD_EDITOR_PUBLISHED_HINT()
       : null
 
   useHotkeys(DASHBOARD_EDITOR_UNDO_HOTKEY, () => editor.undo(), { preventDefault: true }, [editor])
@@ -282,7 +283,7 @@ export function DashboardAutomationActions({
       />
       <SaveIndicator
         state={editor.save}
-        hint={failed ? DASHBOARD_EDITOR_SAVE_FAILED_HINT : DASHBOARD_EDITOR_SAVE_HINT}
+        hint={failed ? DASHBOARD_EDITOR_SAVE_FAILED_HINT() : DASHBOARD_EDITOR_SAVE_HINT()}
         onRetry={() => void editor.flush()}
       />
       <SubmitButton
@@ -290,11 +291,11 @@ export function DashboardAutomationActions({
         size="sm"
         variant="outline"
         data-demo="test-automation"
-        blockedReason={steps.length === 0 ? DASHBOARD_EDITOR_TEST_EMPTY_REASON : null}
+        blockedReason={steps.length === 0 ? DASHBOARD_EDITOR_TEST_EMPTY_REASON() : null}
         onClick={() => setTesting(true)}
       >
         <Flask />
-        {DASHBOARD_EDITOR_TEST}
+        {DASHBOARD_EDITOR_TEST()}
       </SubmitButton>
       {active ? (
         <Button
@@ -305,7 +306,7 @@ export function DashboardAutomationActions({
           onClick={() => setPausing(true)}
         >
           <Pause />
-          {DASHBOARD_EDITOR_PAUSE}
+          {DASHBOARD_EDITOR_PAUSE()}
         </Button>
       ) : null}
       {paused ? (
@@ -317,7 +318,7 @@ export function DashboardAutomationActions({
           onClick={() => resume.mutate({ id })}
         >
           <Play />
-          {DASHBOARD_EDITOR_RESUME}
+          {DASHBOARD_EDITOR_RESUME()}
         </Button>
       ) : null}
       <SubmitButton
@@ -326,42 +327,42 @@ export function DashboardAutomationActions({
         data-demo="publish-automation"
         disabled={working || publish.isPending}
         blockedReason={blockedReason}
-        hint={DASHBOARD_EDITOR_PUBLISH_HINT}
+        hint={DASHBOARD_EDITOR_PUBLISH_HINT()}
         onClick={() =>
-          void after(DASHBOARD_EDITOR_PUBLISH_FAILED_TITLE, () => publish.mutateAsync({ id }))
+          void after(DASHBOARD_EDITOR_PUBLISH_FAILED_TITLE(), () => publish.mutateAsync({ id }))
         }
       >
         <CloudArrowUp />
-        {DASHBOARD_EDITOR_PUBLISH}
+        {DASHBOARD_EDITOR_PUBLISH()}
       </SubmitButton>
       <MoreMenu
         header
         iconOnly
-        label={DASHBOARD_EDITOR_MORE_LABEL}
+        label={DASHBOARD_EDITOR_MORE_LABEL()}
         busy={duplicate.isPending || remove.isPending}
       >
         <MenuActionItem
           icon={UserCirclePlus}
-          label={DASHBOARD_EDITOR_MORE_ENROLL}
-          reason={active && automation.version > 0 ? null : DASHBOARD_EDITOR_ENROLL_OFF}
+          label={DASHBOARD_EDITOR_MORE_ENROLL()}
+          reason={active && automation.version > 0 ? null : DASHBOARD_EDITOR_ENROLL_OFF()}
           onSelect={() => setEnrolling(true)}
         />
         <MenuActionItem
           icon={UsersThree}
-          label={DASHBOARD_EDITOR_MORE_BACKFILL}
+          label={DASHBOARD_EDITOR_MORE_BACKFILL()}
           reason={backfillReason}
           onSelect={() => setFilling(true)}
         />
         <MenuActionItem
           icon={ClockCounterClockwise}
-          label={DASHBOARD_EDITOR_MORE_VERSIONS}
+          label={DASHBOARD_EDITOR_MORE_VERSIONS()}
           onSelect={() => setHistory(true)}
         />
         <MenuActionItem
           icon={Copy}
-          label={DASHBOARD_EDITOR_MORE_DUPLICATE}
+          label={DASHBOARD_EDITOR_MORE_DUPLICATE()}
           onSelect={() =>
-            void after(DASHBOARD_EDITOR_DUPLICATE_FAILED_TITLE, () =>
+            void after(DASHBOARD_EDITOR_DUPLICATE_FAILED_TITLE(), () =>
               duplicate.mutateAsync({ id }),
             )
           }
@@ -369,7 +370,7 @@ export function DashboardAutomationActions({
         <DropdownMenuSeparator />
         <MenuActionItem
           icon={Trash}
-          label={DASHBOARD_EDITOR_MORE_DELETE}
+          label={DASHBOARD_EDITOR_MORE_DELETE()}
           variant={DROPDOWN_MENU_ITEM_VARIANTS.DESTRUCTIVE}
           onSelect={() => setRemoving(true)}
         />
@@ -378,7 +379,7 @@ export function DashboardAutomationActions({
         automationId={id}
         open={testing}
         onOpenChange={setTesting}
-        onBeforeRun={() => saved(DASHBOARD_EDITOR_TEST_FAILED_TITLE)}
+        onBeforeRun={() => saved(DASHBOARD_EDITOR_TEST_FAILED_TITLE())}
       />
       <DashboardAutomationPauseDialog
         open={pausing}
@@ -389,17 +390,17 @@ export function DashboardAutomationActions({
       <DashboardCreateDialog
         open={enrolling}
         onOpenChange={setEnrolling}
-        title={DASHBOARD_EDITOR_ENROLL_TITLE}
-        description={DASHBOARD_EDITOR_ENROLL_DESCRIPTION}
-        fields={DASHBOARD_EDITOR_ENROLL_FIELDS}
-        submitLabel={DASHBOARD_EDITOR_ENROLL_SUBMIT}
+        title={DASHBOARD_EDITOR_ENROLL_TITLE()}
+        description={DASHBOARD_EDITOR_ENROLL_DESCRIPTION()}
+        fields={editorEnrollFields}
+        submitLabel={DASHBOARD_EDITOR_ENROLL_SUBMIT()}
         onCreate={async (values) => {
           const data = editorDataOf(values.data ?? '')
           if (data === null) {
-            toast.error(DASHBOARD_EDITOR_DATA_INVALID_TITLE, {
-              description: DASHBOARD_EDITOR_DATA_INVALID,
+            toast.error(DASHBOARD_EDITOR_DATA_INVALID_TITLE(), {
+              description: DASHBOARD_EDITOR_DATA_INVALID(),
             })
-            throw new Error(DASHBOARD_EDITOR_DATA_INVALID)
+            throw new Error(DASHBOARD_EDITOR_DATA_INVALID())
           }
           await enroll.mutateAsync({ id, email: values.email, data })
         }}
@@ -407,10 +408,10 @@ export function DashboardAutomationActions({
       <DashboardCreateDialog
         open={filling}
         onOpenChange={setFilling}
-        title={DASHBOARD_EDITOR_BACKFILL_TITLE}
-        description={DASHBOARD_EDITOR_BACKFILL_DESCRIPTION}
+        title={DASHBOARD_EDITOR_BACKFILL_TITLE()}
+        description={DASHBOARD_EDITOR_BACKFILL_DESCRIPTION()}
         fields={[]}
-        submitLabel={DASHBOARD_EDITOR_BACKFILL_SUBMIT}
+        submitLabel={DASHBOARD_EDITOR_BACKFILL_SUBMIT()}
         onCreate={() => backfill.mutateAsync({ id })}
       />
       <DashboardAutomationVersions
@@ -422,7 +423,7 @@ export function DashboardAutomationActions({
         onOpenChange={setHistory}
         busy={restore.isPending || working}
         onRestore={(version) =>
-          void after(DASHBOARD_EDITOR_RESTORE_FAILED_TITLE, () =>
+          void after(DASHBOARD_EDITOR_RESTORE_FAILED_TITLE(), () =>
             restore.mutateAsync({ id, version }),
           )
         }
@@ -431,8 +432,8 @@ export function DashboardAutomationActions({
         open={removing}
         onOpenChange={setRemoving}
         title={editorDeleteTitle(automation.name)}
-        description={DASHBOARD_EDITOR_DELETE_DESCRIPTION}
-        actionLabel={DASHBOARD_EDITOR_DELETE_ACTION}
+        description={DASHBOARD_EDITOR_DELETE_DESCRIPTION()}
+        actionLabel={DASHBOARD_EDITOR_DELETE_ACTION()}
         busy={remove.isPending}
         onConfirm={() => {
           void editor.flush().then(() => remove.mutate({ id }))

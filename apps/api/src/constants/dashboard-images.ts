@@ -134,6 +134,23 @@ export const DASHBOARD_IMAGE_SRC: RegExp =
 export const DASHBOARD_IMAGE_URL: RegExp =
   /(url\(\s*(?:["']|&quot;|&#x27;|&#39;|&apos;)?)(https:\/\/[^"'()<>\s]+?)((?:["']|&quot;|&#x27;|&#39;|&apos;)?\s*\))/gi
 
+export const DASHBOARD_IMAGE_BACKGROUND_TAG: RegExp =
+  /(<[a-z][^<>]*?\sbackground\s*=\s*)(["'])([^"'<>]*)\2/gi
+
+export const DASHBOARD_IMAGE_STYLE_ATTRIBUTE: RegExp =
+  /(<[a-z][^<>]*?\sstyle\s*=\s*)("[^"]*"|'[^']*')/gi
+
+export const DASHBOARD_IMAGE_STYLE_ELEMENT: RegExp = /(<style\b[^<>]*>)([\s\S]*?)(<\/style\s*>)/gi
+
+export const DASHBOARD_IMAGE_CSS_COMMENT: RegExp = /\/\*[\s\S]*?\*\//g
+
+export const DASHBOARD_IMAGE_CSS_DECLARATION: RegExp =
+  /(?:^|[{;\s])((?:-[a-z]+-)?(?:background(?:-image)?|border-image(?:-source)?|list-style(?:-image)?|content))\s*:([^;{}]*)/gi
+
+export const DASHBOARD_IMAGE_DOUBLE_QUOTE: RegExp = /&(?:quot|#0*34|#x0*22);/gi
+
+export const DASHBOARD_IMAGE_SINGLE_QUOTE: RegExp = /&(?:apos|#0*39|#x0*27);/gi
+
 export const DASHBOARD_IMAGE_AMPERSAND: RegExp = /&(?:amp|#38|#x26);/gi
 
 export const DASHBOARD_IMAGE_SLOT_START: string = '{{'
@@ -163,7 +180,8 @@ export const DASHBOARD_IMAGE_REASONS: Record<DashboardImageFault, string> = {
   [DASHBOARD_IMAGE_FAULTS.UNREACHABLE]: 'The address did not answer.',
   [DASHBOARD_IMAGE_FAULTS.SLOW]: `The image took longer than ${DASHBOARD_IMAGE_TIMEOUT_SECONDS} seconds to load.`,
   [DASHBOARD_IMAGE_FAULTS.TYPE]: 'The address does not answer with a PNG, JPEG, GIF or WebP image.',
-  [DASHBOARD_IMAGE_FAULTS.SVG]: 'SVG images are not copied. Use a PNG, JPEG, GIF or WebP image.',
+  [DASHBOARD_IMAGE_FAULTS.SVG]:
+    'SVG images are not copied, because most mail apps do not show them. Upload the file in the editor instead, which turns it into a PNG.',
   [DASHBOARD_IMAGE_FAULTS.LARGE]: `The image is larger than ${DASHBOARD_IMAGE_MAX_MEGABYTES} MB.`,
   [DASHBOARD_IMAGE_FAULTS.EMPTY]: 'The address answered with an empty file.',
   [DASHBOARD_IMAGE_FAULTS.MISMATCH]:

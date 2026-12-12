@@ -14,6 +14,8 @@ const FOR_PEOPLE = [
   'account.verify',
   'workspace.create',
   'account.update',
+  'members.inspect',
+  'members.edit',
   'workspace.close',
   'workspace.inspect',
   'workspace.edit',

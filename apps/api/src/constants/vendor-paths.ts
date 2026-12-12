@@ -57,6 +57,7 @@ export const RESEND_API_PATHS: ResendApiPaths = {
   TOPICS: '/topics',
   CONTACT_PROPERTIES: '/contact-properties',
   AUTOMATIONS: '/automations',
+  AUTOMATION: '/automations/:id',
   EVENTS: '/events',
 }
 

@@ -88,7 +88,7 @@ export function useDashboardDesignImage(address: string | null, seen: boolean): 
   if (live.isError) {
     return {
       state: DASHBOARD_IMAGE_COPY_STATES.FAILED,
-      reason: DASHBOARD_IMAGE_GONE,
+      reason: DASHBOARD_IMAGE_GONE(),
       reaches: true,
       retry,
     }
@@ -98,7 +98,7 @@ export function useDashboardDesignImage(address: string | null, seen: boolean): 
   if (image.status === DASHBOARD_IMAGE_STATUSES.PENDING) return DASHBOARD_IMAGE_COPY_BUSY
   return {
     state: DASHBOARD_IMAGE_COPY_STATES.FAILED,
-    reason: image.reason ?? DASHBOARD_IMAGE_UNKNOWN,
+    reason: image.reason ?? DASHBOARD_IMAGE_UNKNOWN(),
     reaches: true,
     retry,
   }

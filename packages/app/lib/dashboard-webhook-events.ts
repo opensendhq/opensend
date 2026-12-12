@@ -18,10 +18,12 @@ export const webhookEventSetOf = (events: string[]): string | null => {
 
 export const webhookEventFieldsOf = (events: string[]): DashboardCreateField[] => {
   const set = webhookEventSetOf(events)
-  return DASHBOARD_WEBHOOK_EVENTS_FIELDS.map((field) => (set ? { ...field, initial: set } : field))
+  return DASHBOARD_WEBHOOK_EVENTS_FIELDS().map((field) =>
+    set ? { ...field, initial: set } : field,
+  )
 }
 
 export const webhookEventsDescriptionOf = (events: string[]): string =>
   events.length > 0 && webhookEventSetOf(events) === null
     ? dashboardWebhookOwnEvents(events.length)
-    : DASHBOARD_WEBHOOK_EVENTS_DESCRIPTION
+    : DASHBOARD_WEBHOOK_EVENTS_DESCRIPTION()

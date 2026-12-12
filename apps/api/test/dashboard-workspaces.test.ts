@@ -319,7 +319,15 @@ for (const kind of ['memory', 'd1']) {
       expect(id).not.toBe(home.id)
       expect(ordered.body).toEqual({ id, workspace: null, checkout: `https://pay.example.com/${id}` })
       expect(world.checkouts).toEqual([
-        { workspaceId: id, planId: 'pro', interval: 'year', email: 'ada@example.com', name: 'Second', returnUrl: `${APP}/dashboard?workspace=${id}&paid=1` },
+        {
+          workspaceId: id,
+          planId: 'pro',
+          interval: 'year',
+          email: 'ada@example.com',
+          name: 'Second',
+          returnUrl: `${APP}/?workspace=${id}&paid=1`,
+          order: { userId: expect.any(String), memberId: expect.stringMatching(/^mem_/), name: 'Second' },
+        },
       ])
 
       const inside = { 'x-workspace': id }

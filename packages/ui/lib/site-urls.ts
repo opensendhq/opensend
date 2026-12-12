@@ -1,6 +1,6 @@
 import { PATH_SUFFIX_BOUNDARY, TRAILING_SLASHES } from '#ui/constants/lib'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
-import { STATUS_PAGE_URL } from '#ui/constants/urls'
+import { STATUS_PAGE_HREF } from '#ui/constants/urls'
 
 export function canonicalPath(path: string): string {
   if (path === APP_PATHS.HOME) return path
@@ -10,9 +10,5 @@ export function canonicalPath(path: string): string {
 }
 
 export function statusPageHref(): string {
-  return STATUS_PAGE_URL || APP_PATHS.STATUS
-}
-
-export function statusPageIsOutside(): boolean {
-  return STATUS_PAGE_URL !== ''
+  return STATUS_PAGE_HREF
 }

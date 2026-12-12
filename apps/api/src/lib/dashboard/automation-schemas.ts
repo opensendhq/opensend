@@ -168,7 +168,7 @@ export const triggerSchema = z.object({
   event: eventNameSchema
     .optional()
     .describe(
-      'For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`.',
+      'For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `contact.joined`, `contact.left`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`.',
     ),
   audienceId: dashboardId
     .optional()
@@ -411,7 +411,7 @@ export const stepSchema = z.object({
     .max(DASHBOARD_AUTOMATION_SHARES_MAX)
     .optional()
     .describe(
-      'For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`.',
+      'For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A run that comes back to the split takes the same share, and a new run draws again. In place of `percent`, `yes` and `no`.',
     ),
   back: stepIdSchema
     .optional()
@@ -744,7 +744,9 @@ export const runSummaryView = z.object({
   stepId: z.string().nullable().describe('The id of the step it is at, or `null` once it has ended.'),
   source: z
     .string()
-    .describe('What started it: the name of the event, or `schedule`, `date`, `manual` or `test`.'),
+    .describe(
+      'What started it: the name of the event, or `schedule`, `date`, `manual`, `test`, or `backfill` for a person who already fit the trigger when `automations.backfill` took them in.',
+    ),
   test: z.boolean().describe('`true` for a test run.'),
   reason: z
     .nativeEnum({ ...DASHBOARD_RUN_REASONS })

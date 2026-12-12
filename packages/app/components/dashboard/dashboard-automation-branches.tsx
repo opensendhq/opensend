@@ -35,7 +35,7 @@ export function DashboardAutomationBranches({
 }: DashboardAutomationBranchesProps) {
   const [ids, setIds] = useState<number[]>(() => branches.map((_, position) => position))
   if (ids.length !== branches.length) setIds(branches.map((_, position) => position))
-  const fresh = DASHBOARD_EDITOR_STEP_DEFAULTS[DASHBOARD_AUTOMATION_STEP_KINDS.BRANCH]?.branches?.[0]
+  const fresh = DASHBOARD_EDITOR_STEP_DEFAULTS()[DASHBOARD_AUTOMATION_STEP_KINDS.BRANCH]?.branches?.[0]
   const full = branches.length >= DASHBOARD_AUTOMATION_BRANCHES_MAX
   const few = branches.length <= DASHBOARD_AUTOMATION_BRANCHES_MIN
   const changed = (index: number, change: Partial<DashboardApiAutomationBranch>) =>
@@ -71,16 +71,16 @@ export function DashboardAutomationBranches({
                 value={branch.name}
                 maxLength={DASHBOARD_NAME_MAX}
                 placeholder={editorBranchName(index + 1)}
-                aria-label={DASHBOARD_EDITOR_BRANCH_NAME}
+                aria-label={DASHBOARD_EDITOR_BRANCH_NAME()}
                 autoComplete="off"
                 onChange={(event) => changed(index, { name: event.target.value })}
               />
-              <Hint label={few ? DASHBOARD_EDITOR_BRANCH_FEW : DASHBOARD_EDITOR_BRANCH_REMOVE}>
+              <Hint label={few ? DASHBOARD_EDITOR_BRANCH_FEW() : DASHBOARD_EDITOR_BRANCH_REMOVE()}>
                 <Button
                   type="button"
                   variant="ghost"
                   size="iconCompact"
-                  aria-label={DASHBOARD_EDITOR_BRANCH_REMOVE}
+                  aria-label={DASHBOARD_EDITOR_BRANCH_REMOVE()}
                   aria-disabled={few || undefined}
                   className="aria-disabled:opacity-50"
                   onClick={() => removed(index)}
@@ -90,7 +90,7 @@ export function DashboardAutomationBranches({
               </Hint>
             </div>
             <DashboardAutomationConditions
-              label={DASHBOARD_EDITOR_BRANCH_CONDITIONS}
+              label={DASHBOARD_EDITOR_BRANCH_CONDITIONS()}
               conditions={branch.conditions ?? []}
               match={branch.match}
               scope={scope}
@@ -106,11 +106,11 @@ export function DashboardAutomationBranches({
           variant="outline"
           size="sm"
           className="justify-self-start"
-          blockedReason={full ? DASHBOARD_EDITOR_BRANCH_FULL : null}
+          blockedReason={full ? DASHBOARD_EDITOR_BRANCH_FULL() : null}
           onClick={added}
         >
           <Plus />
-          {DASHBOARD_EDITOR_BRANCH_ADD}
+          {DASHBOARD_EDITOR_BRANCH_ADD()}
         </SubmitButton>
       </div>
     </DashboardAutomationFieldFrame>

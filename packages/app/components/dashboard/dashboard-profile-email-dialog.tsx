@@ -16,6 +16,7 @@ import {
   dashboardProfileEmailChanged,
   dashboardProfileEmailSent,
 } from '@/constants/dashboard-profile'
+import { m } from '@repo/messages/paraglide/messages'
 import {
   Dialog,
   DialogClose,
@@ -63,7 +64,7 @@ export function DashboardProfileEmailDialog({
   })
 
   const failed = (error: unknown) =>
-    setProblem(shownMessage(error, () => DASHBOARD_PROFILE_EMAIL_FAILED))
+    setProblem(shownMessage(error, () => DASHBOARD_PROFILE_EMAIL_FAILED()))
 
   const ask = useMutation(
     api.account.edit.mutationOptions({
@@ -82,7 +83,7 @@ export function DashboardProfileEmailDialog({
         void queryClient.invalidateQueries(api.workspace.get.pathFilter())
         void queryClient.invalidateQueries(api.members.list.pathFilter())
         onOpenChange(false)
-        toast.success(DASHBOARD_PROFILE_EMAIL_CHANGED_TITLE, {
+        toast.success(DASHBOARD_PROFILE_EMAIL_CHANGED_TITLE(), {
           description: dashboardProfileEmailChanged(account.user?.email ?? sentTo),
         })
       },
@@ -95,11 +96,11 @@ export function DashboardProfileEmailDialog({
   const submit = () => {
     if (busy) return
     if (sentTo) {
-      if (code.trim() === '') return setProblem(DASHBOARD_PROFILE_EMAIL_CODE_MISSING)
+      if (code.trim() === '') return setProblem(DASHBOARD_PROFILE_EMAIL_CODE_MISSING())
       confirm.mutate({ email: sentTo, code: code.trim() })
       return
     }
-    if (address.trim() === '') return setProblem(DASHBOARD_PROFILE_EMAIL_MISSING)
+    if (address.trim() === '') return setProblem(DASHBOARD_PROFILE_EMAIL_MISSING())
     ask.mutate({
       email: address.trim(),
       ...(secondStep ? { twoFactorCode: second.trim() } : {}),
@@ -109,7 +110,7 @@ export function DashboardProfileEmailDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        frameTitle={DASHBOARD_PROFILE_EMAIL_FRAME}
+        frameTitle={DASHBOARD_PROFILE_EMAIL_FRAME()}
         onFormSubmit={submit}
         frameActions={
           <>
@@ -124,30 +125,30 @@ export function DashboardProfileEmailDialog({
                   setProblem('')
                 }}
               >
-                {DASHBOARD_PROFILE_EMAIL_OTHER}
+                {DASHBOARD_PROFILE_EMAIL_OTHER()}
               </Button>
             ) : (
               <DialogClose asChild>
                 <Button type="button" variant="ghost">
-                  Cancel
+                  {m['common.actions.cancel']()}
                 </Button>
               </DialogClose>
             )}
             <Button type="submit" defaultAction isLoading={busy} data-demo="email-change-submit">
-              {sentTo ? DASHBOARD_PROFILE_EMAIL_CONFIRM : DASHBOARD_PROFILE_EMAIL_SEND}
+              {sentTo ? DASHBOARD_PROFILE_EMAIL_CONFIRM() : DASHBOARD_PROFILE_EMAIL_SEND()}
             </Button>
           </>
         }
       >
         <DialogHeader>
-          <DialogTitle>{DASHBOARD_PROFILE_EMAIL_TITLE}</DialogTitle>
+          <DialogTitle>{DASHBOARD_PROFILE_EMAIL_TITLE()}</DialogTitle>
           <DialogDescription>
-            {sentTo ? dashboardProfileEmailSent(sentTo) : DASHBOARD_PROFILE_EMAIL_DESCRIPTION}
+            {sentTo ? dashboardProfileEmailSent(sentTo) : DASHBOARD_PROFILE_EMAIL_DESCRIPTION()}
           </DialogDescription>
         </DialogHeader>
         {sentTo ? (
           <Field
-            label={DASHBOARD_PROFILE_EMAIL_CODE}
+            label={DASHBOARD_PROFILE_EMAIL_CODE()}
             htmlFor={codeId}
             error={problem}
             errorId={problemId}
@@ -171,7 +172,7 @@ export function DashboardProfileEmailDialog({
         ) : (
           <div className="flex flex-col gap-3">
             <Field
-              label={DASHBOARD_PROFILE_EMAIL_NEW}
+              label={DASHBOARD_PROFILE_EMAIL_NEW()}
               htmlFor={addressId}
               error={secondStep ? '' : problem}
               errorId={problemId}
@@ -194,8 +195,8 @@ export function DashboardProfileEmailDialog({
             </Field>
             {secondStep ? (
               <Field
-                label={DASHBOARD_PROFILE_EMAIL_SECOND_STEP}
-                hint={DASHBOARD_PROFILE_EMAIL_SECOND_STEP_HINT}
+                label={DASHBOARD_PROFILE_EMAIL_SECOND_STEP()}
+                hint={DASHBOARD_PROFILE_EMAIL_SECOND_STEP_HINT()}
                 htmlFor={secondId}
                 error={problem}
                 errorId={problemId}

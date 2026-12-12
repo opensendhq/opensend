@@ -10,7 +10,7 @@ export function DashboardExportMenu({ exporter, children }: DashboardExportMenuP
       {children}
       <MenuActionItem
         icon={DownloadSimple}
-        label={DASHBOARD_EXPORT_LABEL}
+        label={DASHBOARD_EXPORT_LABEL()}
         onSelect={exporter.run}
       />
     </MoreMenu>

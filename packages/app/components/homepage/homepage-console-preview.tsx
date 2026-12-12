@@ -24,14 +24,16 @@ import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import { ShellSidebar } from '@repo/ui/components/shell/shell-sidebar'
 import { Timeline } from '@repo/ui/components/timeline'
 import { cn } from '@repo/ui/lib/utils'
+import { useMemo } from 'react'
 
 export function HomepageConsolePreview({
   view,
   frameless = false,
 }: HomepageConsolePreviewProps) {
+  const designSystemShellDemoNav = useMemo(() => DESIGN_SYSTEM_SHELL_DEMO_NAV(), [])
   const screen = HOMEPAGE_CONSOLE_SCREENS[view]
   const title =
-    view === HOMEPAGE_CONSOLE_VIEWS.DOMAINS ? HOMEPAGE_CONSOLE_DOMAIN : DASHBOARD_PAGE_TITLES[screen]
+    view === HOMEPAGE_CONSOLE_VIEWS.DOMAINS ? HOMEPAGE_CONSOLE_DOMAIN : DASHBOARD_PAGE_TITLES[screen]?.()
 
   return (
     <div
@@ -53,7 +55,7 @@ export function HomepageConsolePreview({
         >
           <ShellNav
             aria-label={m['homepage.console.workspace']()}
-            groups={DESIGN_SYSTEM_SHELL_DEMO_NAV}
+            groups={designSystemShellDemoNav}
             activeId={screen}
           />
         </ShellSidebar>

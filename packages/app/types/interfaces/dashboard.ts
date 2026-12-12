@@ -43,7 +43,7 @@ export interface DashboardScreens {
 
 export interface DashboardScreenEntry {
   id: DashboardScreen
-  title: string
+  title: () => string
   parent?: DashboardScreen
   nav: DashboardScreen
 }
@@ -165,7 +165,7 @@ export interface DashboardLog {
 
 export interface DesignSystemDashboardScreen {
   id: DashboardScreen
-  title: string
-  description: string
+  title: () => string
+  description: () => string
   built: string
 }

@@ -55,7 +55,7 @@ export function DashboardPlanGate({ workspace }: DashboardPlanGateProps) {
   const checkout = useMutation(
     api.billing.checkout.mutationOptions({
       onSuccess: (answer) => window.location.assign(answer.url),
-      onError: dashboardFailed(DASHBOARD_PLAN_GATE_NOT_OPENED),
+      onError: dashboardFailed(DASHBOARD_PLAN_GATE_NOT_OPENED()),
     }),
   )
 
@@ -65,11 +65,11 @@ export function DashboardPlanGate({ workspace }: DashboardPlanGateProps) {
         setClosing(false)
         chooseWorkspace(null)
         queryClient.clear()
-        toast.success(DASHBOARD_PLAN_GATE_CLOSED_TITLE, {
-          description: DASHBOARD_PLAN_GATE_CLOSED_LINE,
+        toast.success(DASHBOARD_PLAN_GATE_CLOSED_TITLE(), {
+          description: DASHBOARD_PLAN_GATE_CLOSED_LINE(),
         })
       },
-      onError: dashboardFailed(DASHBOARD_PLAN_GATE_NOT_CLOSED),
+      onError: dashboardFailed(DASHBOARD_PLAN_GATE_NOT_CLOSED()),
     }),
   )
 
@@ -88,7 +88,7 @@ export function DashboardPlanGate({ workspace }: DashboardPlanGateProps) {
   return (
     <DashboardSignInFrame
       title={dashboardPlanGateTitle(workspace.name)}
-      description={owner ? DASHBOARD_PLAN_GATE_DESCRIPTION : DASHBOARD_PLAN_GATE_MEMBER}
+      description={owner ? DASHBOARD_PLAN_GATE_DESCRIPTION() : DASHBOARD_PLAN_GATE_MEMBER()}
     >
       {owner ? (
         <form
@@ -114,7 +114,7 @@ export function DashboardPlanGate({ workspace }: DashboardPlanGateProps) {
             disabled={!planId}
             isLoading={checkout.isPending}
           >
-            {DASHBOARD_WORKSPACE_PAY_ACTION}
+            {DASHBOARD_WORKSPACE_PAY_ACTION()}
             <Kbd
               aria-hidden
               keys={DASHBOARD_SIGN_IN_ENTER_KEY}
@@ -122,12 +122,12 @@ export function DashboardPlanGate({ workspace }: DashboardPlanGateProps) {
               className="hidden sm:inline-flex"
             />
           </Button>
-          <p className="text-muted-foreground text-xs">{DASHBOARD_PLAN_GATE_WAIT}</p>
+          <p className="text-muted-foreground text-xs">{DASHBOARD_PLAN_GATE_WAIT()}</p>
         </form>
       ) : null}
       <div className="flex flex-col gap-2">
         {others.length > 0 ? (
-          <p className="text-muted-foreground text-xs">{DASHBOARD_PLAN_GATE_OTHERS}</p>
+          <p className="text-muted-foreground text-xs">{DASHBOARD_PLAN_GATE_OTHERS()}</p>
         ) : null}
         {others.map((entry) => (
           <Button key={entry.id} type="button" variant="outline" onClick={() => open(entry.id)}>
@@ -136,7 +136,7 @@ export function DashboardPlanGate({ workspace }: DashboardPlanGateProps) {
         ))}
         {owner ? (
           <Button type="button" variant="ghost" onClick={() => setClosing(true)}>
-            {DASHBOARD_PLAN_GATE_CLOSE}
+            {DASHBOARD_PLAN_GATE_CLOSE()}
           </Button>
         ) : null}
       </div>
@@ -144,8 +144,8 @@ export function DashboardPlanGate({ workspace }: DashboardPlanGateProps) {
         open={closing}
         onOpenChange={setClosing}
         title={dashboardPlanGateCloseTitle(workspace.name)}
-        description={DASHBOARD_PLAN_GATE_CLOSE_DESCRIPTION}
-        actionLabel={DASHBOARD_PLAN_GATE_CLOSE}
+        description={DASHBOARD_PLAN_GATE_CLOSE_DESCRIPTION()}
+        actionLabel={DASHBOARD_PLAN_GATE_CLOSE()}
         confirmWord={workspace.name}
         busy={close.isPending}
         onConfirm={() => close.mutate({ confirm: workspace.name })}

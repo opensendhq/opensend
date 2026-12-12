@@ -24,7 +24,7 @@ import type { DashboardDesign } from '@repo/api/types/interfaces/dashboard-desig
 import { toast } from '@repo/ui/lib/toast'
 
 export const designStarter = (
-  heading: string = DASHBOARD_DESIGN_STARTER_HEADING,
+  heading: string = DASHBOARD_DESIGN_STARTER_HEADING(),
 ): DashboardDesign => ({
   style: { ...DASHBOARD_DESIGN_STARTER_PAGE },
   dark: { ...DASHBOARD_DESIGN_STARTER_PAGE_DARK },
@@ -41,12 +41,12 @@ export const designStarter = (
         },
         {
           ...designNewBlock(DASHBOARD_DESIGN_KINDS.TEXT),
-          text: DASHBOARD_DESIGN_STARTER_TEXT,
+          text: DASHBOARD_DESIGN_STARTER_TEXT(),
           style: { ...DASHBOARD_DESIGN_STARTER_TEXT_STYLE },
         },
         {
           ...designNewBlock(DASHBOARD_DESIGN_KINDS.BUTTON),
-          text: DASHBOARD_DESIGN_STARTER_BUTTON,
+          text: DASHBOARD_DESIGN_STARTER_BUTTON(),
           dark: { ...DASHBOARD_DESIGN_STARTER_BUTTON_DARK },
         },
       ],
@@ -80,9 +80,9 @@ export const designTurnedToast = (
   design: DashboardDesign | null,
   copy: DashboardDesignConvertCopy,
 ): void => {
-  toast.success(design ? DASHBOARD_DESIGN_TO_BLOCKS_DONE_TITLE : copy.toHtmlDoneTitle, {
+  toast.success(design ? DASHBOARD_DESIGN_TO_BLOCKS_DONE_TITLE() : copy.toHtmlDoneTitle(), {
     description: design
-      ? DASHBOARD_DESIGN_TO_BLOCKS_DONE_DETAIL
-      : DASHBOARD_DESIGN_TO_HTML_DONE_DETAIL,
+      ? DASHBOARD_DESIGN_TO_BLOCKS_DONE_DETAIL()
+      : DASHBOARD_DESIGN_TO_HTML_DONE_DETAIL(),
   })
 }

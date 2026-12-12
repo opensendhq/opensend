@@ -31,13 +31,15 @@ import { Button } from '@repo/ui/components/button'
 import { SettingsRow } from '@repo/ui/components/settings/settings-row'
 import { SettingsSection } from '@repo/ui/components/settings/settings-section'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import { useMemo } from 'react'
 
 export function DocsSceneReceivedEmail({ scene, mark, step }: DocsSceneReceivedEmailProps) {
+  const siteInboundFileColumns = useMemo(() => SITE_INBOUND_FILE_COLUMNS(), [])
   return (
     <DocsSceneWindow scene={scene}>
       <ShellPage
-        eyebrow={DASHBOARD_RECEIVED_EMAIL_EYEBROW}
-        description={DASHBOARD_RECEIVED_EMAIL_DESCRIPTION}
+        eyebrow={DASHBOARD_RECEIVED_EMAIL_EYEBROW()}
+        description={DASHBOARD_RECEIVED_EMAIL_DESCRIPTION()}
         className={DOCS_SCENE_PAGE_CLASS}
         title={SITE_INBOUND_EMAIL_SUBJECT}
       >
@@ -65,7 +67,7 @@ export function DocsSceneReceivedEmail({ scene, mark, step }: DocsSceneReceivedE
               asking={null}
               onDownload={() => undefined}
               onRemove={() => undefined}
-              columns={SITE_INBOUND_FILE_COLUMNS}
+              columns={siteInboundFileColumns}
             />
           </DocsWalkthroughMark>
           <DashboardMessageTabs
@@ -74,15 +76,15 @@ export function DocsSceneReceivedEmail({ scene, mark, step }: DocsSceneReceivedE
             text=""
             source={undefined}
           />
-          <SettingsSection title={DASHBOARD_RECEIVED_DANGER_TITLE} className="mb-0">
+          <SettingsSection title={DASHBOARD_RECEIVED_DANGER_TITLE()} className="mb-0">
             <SettingsRow
-              label={DASHBOARD_RECEIVED_REMOVE_LABEL}
-              hint={DASHBOARD_RECEIVED_REMOVE_HINT}
+              label={DASHBOARD_RECEIVED_REMOVE_LABEL()}
+              hint={DASHBOARD_RECEIVED_REMOVE_HINT()}
               action={
                 <DocsWalkthroughMark id={DOCS_SCENE_MARKS.RECEIVED_DELETE} mark={mark} step={step}>
                   <Button type="button" size="sm" variant="destructiveOutline">
                     <Trash />
-                    {DASHBOARD_RECEIVED_REMOVE_ACTION}
+                    {DASHBOARD_RECEIVED_REMOVE_ACTION()}
                   </Button>
                 </DocsWalkthroughMark>
               }

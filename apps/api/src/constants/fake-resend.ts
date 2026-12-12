@@ -210,8 +210,260 @@ export const FAKE_RESEND_ACCOUNT: FakeResendAccount = {
       fallback_value: 'free',
     },
   ],
-  automations: [{ id: 'b6d24b8e-af0b-4c3c-be0c-0000000000m1' }],
-  events: [{ id: 'b6d24b8e-af0b-4c3c-be0c-0000000000e1' }],
+  automations: [
+    {
+      id: 'b6d24b8e-af0b-4c3c-be0c-0000000000m1',
+      name: 'Order follow-up',
+      status: 'enabled',
+      created_at: '2026-10-01 12:00:00.000000+00',
+      updated_at: '2026-11-20 09:30:00.000000+00',
+      steps: [
+        { key: 'start', type: 'trigger', config: { event_name: 'order.paid' } },
+        {
+          key: 'confirm',
+          type: 'send_email',
+          config: {
+            template: {
+              id: '34a080c9-b17d-4187-ad80-5af20266e535',
+              variables: {
+                ORDER: { var: 'event.order_id' },
+                NAME: { var: 'contact.first_name' },
+              },
+            },
+            from: 'Acme <orders@mail.example.com>',
+            subject: 'Order {{{ORDER}}} is confirmed',
+            reply_to: 'help@mail.example.com',
+            topic_id: 'b6d24b8e-af0b-4c3c-be0c-0000000000t1',
+          },
+        },
+        {
+          key: 'wait-for-shipping',
+          type: 'wait_for_event',
+          config: {
+            event_name: 'order.shipped',
+            timeout: '3 days',
+            filter_rule: {
+              type: 'rule',
+              field: 'event.order_id',
+              operator: 'eq',
+              value: { var: 'event.order_id' },
+            },
+          },
+        },
+        {
+          key: 'big_order',
+          type: 'condition',
+          config: {
+            type: 'and',
+            rules: [
+              { type: 'rule', field: 'event.total', operator: 'gte', value: 100 },
+              { type: 'rule', field: 'wait_events.order.shipped.carrier', operator: 'exists' },
+            ],
+          },
+        },
+        {
+          key: 'vip',
+          type: 'add_to_segment',
+          config: { segment_id: '78261eea-8f8b-4381-83c6-79fa7120f1cf' },
+        },
+        {
+          key: 'mark',
+          type: 'contact_update',
+          config: {
+            first_name: { var: 'event.given_name' },
+            unsubscribed: false,
+            properties: { plan: 'pro', last_order: { var: 'event.order_id' } },
+          },
+        },
+        {
+          key: 'tracking',
+          type: 'send_email',
+          config: {
+            template: {
+              id: 'order-shipped',
+              variables: { ORDER: { var: 'wait_events.order.shipped.order_id' } },
+            },
+          },
+        },
+        { key: 'late', type: 'delay', config: { duration: '1 day' } },
+        {
+          key: 'sorry',
+          type: 'send_email',
+          config: {
+            template: {
+              id: '34a080c9-b17d-4187-ad80-5af20266e535',
+              variables: { ORDER: { var: 'event.order_id' } },
+            },
+            subject: 'Order {{{ORDER|you placed}}} is running late',
+          },
+        },
+      ],
+      connections: [
+        { from: 'start', to: 'confirm', type: 'default' },
+        { from: 'confirm', to: 'wait-for-shipping', type: 'default' },
+        { from: 'wait-for-shipping', to: 'big_order', type: 'event_received' },
+        { from: 'wait-for-shipping', to: 'late', type: 'timeout' },
+        { from: 'big_order', to: 'vip', type: 'condition_met' },
+        { from: 'big_order', to: 'tracking', type: 'condition_not_met' },
+        { from: 'vip', to: 'mark', type: 'default' },
+        { from: 'mark', to: 'tracking', type: 'default' },
+        { from: 'late', to: 'sorry', type: 'default' },
+      ],
+    },
+    {
+      id: 'b6d24b8e-af0b-4c3c-be0c-0000000000m2',
+      name: 'Data removal',
+      status: 'disabled',
+      created_at: '2026-10-14 08:00:00.000000+00',
+      updated_at: '2026-10-14 08:00:00.000000+00',
+      steps: [
+        { key: 'start', type: 'trigger', config: { event_name: 'user.deleted' } },
+        { key: 'grace', type: 'delay', config: { duration: '30 minutes' } },
+        {
+          key: 'choose',
+          type: 'condition',
+          config: {
+            type: 'or',
+            rules: [
+              { type: 'rule', field: 'contact.unsubscribed', operator: 'eq', value: true },
+              { type: 'rule', field: 'event.reason', operator: 'eq', value: 'gdpr' },
+            ],
+          },
+        },
+        { key: 'forget', type: 'contact_delete', config: {} },
+        {
+          key: 'farewell',
+          type: 'send_email',
+          config: {
+            template: { id: 'f3b1c2d4-5e6f-4a7b-8c9d-00000000dead' },
+            from: 'Acme <hello@mail.example.com>',
+          },
+        },
+      ],
+      connections: [
+        { from: 'start', to: 'grace', type: 'default' },
+        { from: 'grace', to: 'choose', type: 'default' },
+        { from: 'choose', to: 'forget', type: 'condition_met' },
+        { from: 'choose', to: 'farewell', type: 'condition_not_met' },
+      ],
+    },
+    {
+      id: 'b6d24b8e-af0b-4c3c-be0c-0000000000m3',
+      name: 'Win back',
+      status: 'draining',
+      created_at: '2026-09-02 15:45:00.000000+00',
+      updated_at: '2026-11-30 10:00:00.000000+00',
+      steps: [
+        { key: 'start', type: 'trigger', config: { event_name: 'subscription.canceled' } },
+        { key: 'pause', type: 'delay', config: { duration: '2 weeks' } },
+        {
+          key: 'still_free',
+          type: 'condition',
+          config: { type: 'rule', field: 'contact.properties.plan', operator: 'eq', value: 'free' },
+        },
+        {
+          key: 'offer',
+          type: 'send_email',
+          config: {
+            template: { id: 'e169aa45-1ecf-4183-9955-000000000002' },
+            topic_id: 'b6d24b8e-af0b-4c3c-be0c-0000000000t9',
+          },
+        },
+        {
+          key: 'rejoin',
+          type: 'add_to_segment',
+          config: { segment_id: 'b6d24b8e-af0b-4c3c-be0c-0000000000s9' },
+        },
+      ],
+      connections: [
+        { from: 'start', to: 'pause', type: 'default' },
+        { from: 'pause', to: 'still_free', type: 'default' },
+        { from: 'still_free', to: 'offer', type: 'condition_met' },
+        { from: 'offer', to: 'rejoin', type: 'default' },
+      ],
+    },
+    {
+      id: 'b6d24b8e-af0b-4c3c-be0c-0000000000m4',
+      name: 'Cart reminder',
+      status: 'enabled',
+      created_at: '2026-11-05 18:20:00.000000+00',
+      updated_at: '2026-11-05 18:20:00.000000+00',
+      steps: [
+        { key: 'start', type: 'trigger', config: { event_name: 'cart.updated' } },
+        { key: 'wait', type: 'delay', config: { duration: '4 hours' } },
+        {
+          key: 'worth_it',
+          type: 'condition',
+          config: {
+            type: 'or',
+            rules: [
+              {
+                type: 'and',
+                rules: [
+                  {
+                    type: 'or',
+                    rules: [
+                      { type: 'rule', field: 'event.items', operator: 'gte', value: 3 },
+                      { type: 'rule', field: 'event.total', operator: 'gte', value: 50 },
+                    ],
+                  },
+                  { type: 'rule', field: 'contact.unsubscribed', operator: 'eq', value: false },
+                ],
+              },
+              { type: 'rule', field: 'contact.properties.plan', operator: 'eq', value: 'pro' },
+            ],
+          },
+        },
+        {
+          key: 'remind',
+          type: 'send_email',
+          config: { template: { id: '34a080c9-b17d-4187-ad80-5af20266e535' } },
+        },
+      ],
+      connections: [
+        { from: 'start', to: 'wait', type: 'default' },
+        { from: 'wait', to: 'worth_it', type: 'default' },
+        { from: 'worth_it', to: 'remind', type: 'condition_met' },
+      ],
+    },
+  ],
+  events: [
+    {
+      id: 'b6d24b8e-af0b-4c3c-be0c-0000000000e1',
+      name: 'order.paid',
+      schema: { order_id: 'string', total: 'number', paid_at: 'date' },
+      created_at: '2026-10-01 11:58:00.000000+00',
+      updated_at: '2026-10-01 11:58:00.000000+00',
+    },
+    {
+      id: 'b6d24b8e-af0b-4c3c-be0c-0000000000e2',
+      name: 'order.shipped',
+      schema: { order_id: 'string', carrier: 'string' },
+      created_at: '2026-10-01 11:59:00.000000+00',
+      updated_at: '2026-10-01 11:59:00.000000+00',
+    },
+    {
+      id: 'b6d24b8e-af0b-4c3c-be0c-0000000000e3',
+      name: 'user.deleted',
+      schema: null,
+      created_at: '2026-10-14 07:55:00.000000+00',
+      updated_at: '2026-10-14 07:55:00.000000+00',
+    },
+    {
+      id: 'b6d24b8e-af0b-4c3c-be0c-0000000000e4',
+      name: 'subscription.canceled',
+      schema: { plan: 'string', 'cancel-reason': 'string', churned: 'boolean' },
+      created_at: '2026-09-02 15:40:00.000000+00',
+      updated_at: '2026-09-02 15:40:00.000000+00',
+    },
+    {
+      id: 'b6d24b8e-af0b-4c3c-be0c-0000000000e5',
+      name: 'contact.upgraded',
+      schema: { plan: 'string' },
+      created_at: '2026-11-11 13:00:00.000000+00',
+      updated_at: '2026-11-11 13:00:00.000000+00',
+    },
+  ],
 }
 
 export const FAKE_RESEND_ID: string = '([^/]+)'

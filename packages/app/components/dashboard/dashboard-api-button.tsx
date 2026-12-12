@@ -7,14 +7,14 @@ import { Hint } from '@repo/ui/components/hint'
 
 export function DashboardApiButton({ onClick }: DashboardApiButtonProps) {
   return (
-    <Hint label={DASHBOARD_API_BUTTON}>
+    <Hint label={DASHBOARD_API_BUTTON()}>
       <ActionButton
         type="button"
         variant="outline"
         size="sm"
         keys={DASHBOARD_DOCS_KEY}
         bind={false}
-        aria-label={DASHBOARD_API_BUTTON}
+        aria-label={DASHBOARD_API_BUTTON()}
         onClick={onClick}
         className="px-2.5 max-sm:w-8 max-sm:px-0"
       >

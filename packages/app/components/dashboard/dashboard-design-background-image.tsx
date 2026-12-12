@@ -24,7 +24,7 @@ export function DashboardDesignBackgroundImage({ style, onStyle }: DashboardDesi
   const trimmed = text.trim()
   const problem =
     trimmed && !DASHBOARD_DESIGN_IMAGE_ADDRESS.test(trimmed)
-      ? DASHBOARD_DESIGN_BACKGROUND_IMAGE_PROBLEM
+      ? DASHBOARD_DESIGN_BACKGROUND_IMAGE_PROBLEM()
       : null
 
   const type = (next: string) => {
@@ -55,7 +55,7 @@ export function DashboardDesignBackgroundImage({ style, onStyle }: DashboardDesi
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className={DASHBOARD_DESIGN_INSPECTOR_LABEL_CLASS}>
-        {DASHBOARD_DESIGN_LABEL_IMAGE}
+        {DASHBOARD_DESIGN_LABEL_IMAGE()}
       </label>
       <Input
         id={id}
@@ -76,7 +76,7 @@ export function DashboardDesignBackgroundImage({ style, onStyle }: DashboardDesi
         </span>
       ) : (
         <span className={DASHBOARD_DESIGN_INSPECTOR_NOTE_CLASS}>
-          {DASHBOARD_DESIGN_BACKGROUND_IMAGE_HINT}
+          {DASHBOARD_DESIGN_BACKGROUND_IMAGE_HINT()}
         </span>
       )}
     </div>

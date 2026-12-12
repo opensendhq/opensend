@@ -10,6 +10,7 @@ import {
   HOMEPAGE_SOLO_SEATS,
 } from '@/constants/homepage-pricing'
 import type { HomepagePlanQuestions } from '@/types/interfaces/homepage-questions'
+import { dashboardStorageValue } from '@/lib/dashboard-format'
 import { DASHBOARD_LIMIT_IDS } from '@repo/api/constants/dashboard'
 import {
   DASHBOARD_EXTRA_EMAILS_UNIT,
@@ -41,7 +42,8 @@ export const homepageMoney = (cents: number): string =>
 
 const limitOf = (plan: DashboardPlanOffer, id: string): string => {
   const limit = plan.limits[id]
-  return limit === undefined ? m['homepage.pricing.unlimited']() : homepageCount(limit)
+  if (limit === undefined) return m['homepage.pricing.unlimited']()
+  return id === DASHBOARD_LIMIT_IDS.STORAGE ? dashboardStorageValue(limit) : homepageCount(limit)
 }
 
 const unitText = (): string => homepageCount(DASHBOARD_EXTRA_EMAILS_UNIT)

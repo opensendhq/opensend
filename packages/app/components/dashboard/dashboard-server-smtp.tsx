@@ -28,40 +28,40 @@ export function DashboardServerSmtp({ smtp }: DashboardServerSmtpProps) {
       : null
   const items: PropertyListItem[] = smtp
     ? [
-        { id: 'host', label: DASHBOARD_SERVER_SMTP_HOST, value: smtp.host, copy: smtp.host, field: true },
+        { id: 'host', label: DASHBOARD_SERVER_SMTP_HOST(), value: smtp.host, copy: smtp.host, field: true },
         ...(smtp.port === null
           ? []
           : [
               {
                 id: 'port',
-                label: DASHBOARD_SERVER_SMTP_PORT,
+                label: DASHBOARD_SERVER_SMTP_PORT(),
                 value: String(smtp.port),
                 copy: String(smtp.port),
                 field: true,
               },
             ]),
-        ...(plain ? [{ id: 'plain', label: DASHBOARD_SERVER_SMTP_PLAIN, value: plain, copy: plain, field: true }] : []),
+        ...(plain ? [{ id: 'plain', label: DASHBOARD_SERVER_SMTP_PLAIN(), value: plain, copy: plain, field: true }] : []),
         {
           id: 'user',
-          label: DASHBOARD_SERVER_SMTP_USER,
+          label: DASHBOARD_SERVER_SMTP_USER(),
           value: DASHBOARD_SMTP_USER,
           copy: DASHBOARD_SMTP_USER,
           field: true,
         },
-        { id: 'password', label: DASHBOARD_SERVER_SMTP_PASSWORD, value: DASHBOARD_SERVER_SMTP_PASSWORD_VALUE },
+        { id: 'password', label: DASHBOARD_SERVER_SMTP_PASSWORD(), value: DASHBOARD_SERVER_SMTP_PASSWORD_VALUE() },
       ]
     : []
 
   return (
-    <SettingsSection title={DASHBOARD_SERVER_SMTP_TITLE} description={DASHBOARD_SERVER_SMTP_DESCRIPTION}>
+    <SettingsSection title={DASHBOARD_SERVER_SMTP_TITLE()} description={DASHBOARD_SERVER_SMTP_DESCRIPTION()}>
       <div className={DASHBOARD_SERVER_SMTP_BODY_CLASS}>
         {smtp ? (
           <>
             <PropertyList items={items} columns={DASHBOARD_SERVER_SMTP_COLUMNS} />
-            <Notice icon={Info}>{DASHBOARD_SERVER_SMTP_NOTE}</Notice>
+            <Notice icon={Info}>{DASHBOARD_SERVER_SMTP_NOTE()}</Notice>
           </>
         ) : (
-          <Notice icon={Info}>{DASHBOARD_SERVER_SMTP_OFF}</Notice>
+          <Notice icon={Info}>{DASHBOARD_SERVER_SMTP_OFF()}</Notice>
         )}
       </div>
     </SettingsSection>

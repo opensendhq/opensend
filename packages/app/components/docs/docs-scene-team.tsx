@@ -34,22 +34,24 @@ import { DataTable } from '@repo/ui/components/data-table'
 import { SearchField } from '@repo/ui/components/search-field'
 import { SectionHeading } from '@repo/ui/components/section-heading'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import { useMemo } from 'react'
 
 export function DocsSceneTeam({ scene, mark, step }: DocsSceneTeamProps) {
+  const docsSceneMemberColumns = useMemo(() => DOCS_SCENE_MEMBER_COLUMNS(), [])
   const page = (
     <ShellPage
-      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.SETTINGS]}
-      description={DASHBOARD_SETTINGS_DESCRIPTION}
+      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.SETTINGS]?.()}
+      description={DASHBOARD_SETTINGS_DESCRIPTION()}
       className={DOCS_SCENE_PAGE_CLASS}
     >
       <SectionHeading
-        title={DASHBOARD_TEAM_MEMBERS_TITLE}
-        description={DASHBOARD_SETTINGS_SEATS_UNKNOWN}
+        title={DASHBOARD_TEAM_MEMBERS_TITLE()}
+        description={DASHBOARD_SETTINGS_SEATS_UNKNOWN()}
         action={
           <DocsWalkthroughMark id={DOCS_SCENE_MARKS.INVITE} mark={mark} step={step}>
             <Button type="button">
               <UserPlus />
-              {DASHBOARD_TEAM_INVITE}
+              {DASHBOARD_TEAM_INVITE()}
             </Button>
           </DocsWalkthroughMark>
         }
@@ -58,15 +60,15 @@ export function DocsSceneTeam({ scene, mark, step }: DocsSceneTeamProps) {
         value=""
         onChange={() => undefined}
         shortcut={false}
-        aria-label={DASHBOARD_TEAM_SEARCH_LABEL}
-        placeholder={DASHBOARD_TEAM_SEARCH_PLACEHOLDER}
+        aria-label={DASHBOARD_TEAM_SEARCH_LABEL()}
+        placeholder={DASHBOARD_TEAM_SEARCH_PLACEHOLDER()}
         className="mb-3 w-full sm:w-72"
       />
       <DataTable
         items={DOCS_SCENE_MEMBERS}
-        columns={DOCS_SCENE_MEMBER_COLUMNS}
+        columns={docsSceneMemberColumns}
         itemKey={(row) => row.id}
-        empty={{ title: DASHBOARD_TEAM_MEMBERS_TITLE }}
+        empty={{ title: DASHBOARD_TEAM_MEMBERS_TITLE() }}
       />
     </ShellPage>
   )
@@ -76,14 +78,14 @@ export function DocsSceneTeam({ scene, mark, step }: DocsSceneTeamProps) {
   return (
     <DocsSceneWindow scene={scene}>
       <DocsSceneDialog
-        frameTitle={DASHBOARD_TEAM_FRAME_TITLE}
-        title={DASHBOARD_TEAM_INVITE_TITLE}
-        description={DASHBOARD_SETTINGS_INVITE_DESCRIPTION}
+        frameTitle={DASHBOARD_TEAM_FRAME_TITLE()}
+        title={DASHBOARD_TEAM_INVITE_TITLE()}
+        description={DASHBOARD_SETTINGS_INVITE_DESCRIPTION()}
         page={page}
         actions={
           <DocsSceneSubmit
             id={DOCS_SCENE_MARKS.INVITE_SUBMIT}
-            label={DASHBOARD_TEAM_INVITE_SUBMIT}
+            label={DASHBOARD_TEAM_INVITE_SUBMIT()}
             mark={mark}
             step={step}
           />

@@ -149,14 +149,13 @@ export const DOCS_SCENE_TEST_KEY: string = `${DASHBOARD_TEST_KEY_PREFIX}${SITE_A
 export const docsSceneRevokedKey = (): DashboardKey | undefined =>
   SITE_API_KEYS_ROWS().find((row) => row.id === DOCS_SCENE_REVOKED_KEY_ID)
 
-export const DOCS_SCENE_EMAIL_FIELDS: DashboardCreateField[] = [
-  DASHBOARD_EMAIL_FROM_FIELD,
-  ...DASHBOARD_EMAIL_FIELDS,
+export const DOCS_SCENE_EMAIL_FIELDS = (): DashboardCreateField[] => [
+  DASHBOARD_EMAIL_FROM_FIELD(),
+  ...DASHBOARD_EMAIL_FIELDS(),
 ]
 
-export const DOCS_SCENE_EMAIL_COLUMNS: DataColumn<DesignSystemEmailRow>[] = docsSceneNarrow(
-  DESIGN_SYSTEM_EMAIL_COLUMNS,
-)
+export const DOCS_SCENE_EMAIL_COLUMNS = (): DataColumn<DesignSystemEmailRow>[] =>
+  docsSceneNarrow(DESIGN_SYSTEM_EMAIL_COLUMNS())
 
 export const DOCS_SCENE_EMAIL_ROWS: DesignSystemEmailRow[] = DESIGN_SYSTEM_EMAIL_ROWS.filter(
   (row) => row.subject !== DOCS_SCENE_EMAIL_SUBJECT,
@@ -165,7 +164,7 @@ export const DOCS_SCENE_EMAIL_ROWS: DesignSystemEmailRow[] = DESIGN_SYSTEM_EMAIL
 export const docsSceneEmailEvents = (statuses: DashboardEmailStatus[]): TimelineItem[] =>
   statuses.map((status) => ({
     id: status,
-    title: DASHBOARD_EMAIL_LOOKS[status].label,
+    title: DASHBOARD_EMAIL_LOOKS()[status].label,
     time: DOCS_SCENE_EVENT_TIME,
     tone: DASHBOARD_EMAIL_TONES[status],
   }))
@@ -192,8 +191,8 @@ export const docsSceneTestRow = (
   id,
   to,
   subject,
-  status: DASHBOARD_EMAIL_LOOKS[status].badge,
-  statusLabel: DASHBOARD_EMAIL_LOOKS[status].label,
+  status: DASHBOARD_EMAIL_LOOKS()[status].badge,
+  statusLabel: DASHBOARD_EMAIL_LOOKS()[status].label,
   sent,
   test: true,
 })
@@ -228,22 +227,22 @@ export const DOCS_SCENE_SANDBOX_ROWS: DesignSystemEmailRow[] = [
 ]
 
 export const docsSceneEmailFacts = (values: Record<string, string>): PropertyListItem[] =>
-  DASHBOARD_EMAIL_PROPERTIES.map((item) => {
+  DASHBOARD_EMAIL_PROPERTIES().map((item) => {
     const value = values[item.id]
     return value === undefined ? item : { ...item, value }
   })
 
-export const DOCS_SCENE_TEST_EMAIL_FACTS: PropertyListItem[] = [
+export const DOCS_SCENE_TEST_EMAIL_FACTS = (): PropertyListItem[] => [
   ...docsSceneEmailFacts({
     [DOCS_SCENE_TO_FACT]: dashboardSandboxAddress(DASHBOARD_SANDBOX_OUTCOMES.BOUNCED),
     [DOCS_SCENE_SUBJECT_FACT]: DOCS_SCENE_TEST_EMAIL_SUBJECT,
   }),
-  DASHBOARD_TEST_EMAIL_DETAIL,
+  DASHBOARD_TEST_EMAIL_DETAIL(),
 ]
 
-export const DOCS_SCENE_TOPIC_EMAIL_FACTS: PropertyListItem[] = [
+export const DOCS_SCENE_TOPIC_EMAIL_FACTS = (): PropertyListItem[] => [
   ...docsSceneEmailFacts({ [DOCS_SCENE_SUBJECT_FACT]: DOCS_SCENE_TOPIC_EMAIL_SUBJECT }),
-  { id: DOCS_SCENE_TOPIC_FACT, label: DASHBOARD_EMAIL_TOPIC_LABEL, value: DOCS_SCENE_TOPIC_NAME },
+  { id: DOCS_SCENE_TOPIC_FACT, label: DASHBOARD_EMAIL_TOPIC_LABEL(), value: DOCS_SCENE_TOPIC_NAME },
 ]
 
 export const DOCS_SCENE_TOPICS: DashboardApiTopic[] = [
@@ -271,12 +270,12 @@ export const DOCS_SCENE_TOPICS: DashboardApiTopic[] = [
   },
 ]
 
-export const DOCS_SCENE_TOPIC_EMAIL_VALUES: Record<string, string> = {
+export const DOCS_SCENE_TOPIC_EMAIL_VALUES = (): Record<string, string> => ({
   ...DOCS_SCENE_EMAIL_VALUES,
   subject: DOCS_SCENE_TOPIC_EMAIL_SUBJECT,
   text: DOCS_SCENE_TOPIC_EMAIL_TEXT,
-  [DASHBOARD_EMAIL_TOPIC_FIELD.id]: DOCS_SCENE_TOPIC_ID,
-}
+  [DASHBOARD_EMAIL_TOPIC_FIELD().id]: DOCS_SCENE_TOPIC_ID,
+})
 
 export const docsSceneTopicEmailFields = (): DashboardCreateField[] =>
   emailSendFields(DOCS_SCENE_DOMAIN, [], DOCS_SCENE_TOPICS)
@@ -299,9 +298,8 @@ export const docsSceneDigestDraft = (): DashboardEditorDraft | null => {
 export const docsSceneDigestLists = (steps: DashboardApiAutomationStep[]): DashboardEditorLists =>
   editorListsOf([], [], [], [], DOCS_SCENE_TOPICS, steps)
 
-export const DOCS_SCENE_RECEIVED_COLUMNS: DataColumn<DashboardReceivedRow>[] = docsSceneNarrow(
-  DASHBOARD_RECEIVED_COLUMNS,
-)
+export const DOCS_SCENE_RECEIVED_COLUMNS = (): DataColumn<DashboardReceivedRow>[] =>
+  docsSceneNarrow(DASHBOARD_RECEIVED_COLUMNS())
 
 export const DOCS_SCENE_RECEIVED_ROWS = (): DashboardReceivedRow[] =>
   SITE_INBOUND_AGES()
@@ -336,26 +334,23 @@ export const docsSceneSuppressedRows = (added: boolean): DashboardSuppressed[] =
 export const docsSceneWebhookRows = (added: boolean): DashboardWebhook[] =>
   SITE_WEBHOOKS_ENDPOINTS().filter((row) => added || row.url !== SITE_WEBHOOKS_ENDPOINT)
 
-export const DOCS_SCENE_WEBHOOK_COLUMNS: DataColumn<DashboardWebhook>[] = docsSceneNarrow(
-  DASHBOARD_WEBHOOK_COLUMNS,
+export const DOCS_SCENE_WEBHOOK_COLUMNS = (): DataColumn<DashboardWebhook>[] => docsSceneNarrow(
+  DASHBOARD_WEBHOOK_COLUMNS(),
 )
 
-export const DOCS_SCENE_DELIVERY_COLUMNS: DataColumn<DashboardDeliveryRow>[] = docsSceneNarrow(
-  DASHBOARD_DELIVERY_COLUMNS,
-)
+export const DOCS_SCENE_DELIVERY_COLUMNS = (): DataColumn<DashboardDeliveryRow>[] =>
+  docsSceneNarrow(DASHBOARD_DELIVERY_COLUMNS())
 
 export const DOCS_SCENE_DELIVERIES = (): DashboardDeliveryRow[] =>
   SITE_WEBHOOKS_DELIVERIES().slice(0, DOCS_SCENE_DELIVERY_ROWS)
 
 export const DOCS_SCENE_WEBHOOK_VALUES: Record<string, string> = { url: SITE_WEBHOOKS_ENDPOINT }
 
-export const DOCS_SCENE_SCHEDULED_FACTS: PropertyListItem[] = DASHBOARD_EMAIL_PROPERTIES.filter(
-  (item) => item.id !== DOCS_SCENE_SENT_FACT,
-)
+export const DOCS_SCENE_SCHEDULED_FACTS = (): PropertyListItem[] =>
+  DASHBOARD_EMAIL_PROPERTIES().filter((item) => item.id !== DOCS_SCENE_SENT_FACT)
 
-export const DOCS_SCENE_MEMBER_COLUMNS: DataColumn<DashboardSettingsMember>[] = docsSceneNarrow(
-  DASHBOARD_SETTINGS_MEMBER_COLUMNS,
-)
+export const DOCS_SCENE_MEMBER_COLUMNS = (): DataColumn<DashboardSettingsMember>[] =>
+  docsSceneNarrow(DASHBOARD_SETTINGS_MEMBER_COLUMNS())
 
 export const DOCS_SCENE_MEMBERS: DashboardSettingsMember[] = [
   {
@@ -405,8 +400,8 @@ export const DOCS_SCENE_TWO_FACTOR_STATE: DashboardTwoFactorSetupState = {
   reset: () => undefined,
 }
 
-export const DOCS_SCENE_EVENT_COLUMNS: DataColumn<DashboardEventItem>[] =
-  docsSceneNarrow(DASHBOARD_EVENTS_COLUMNS)
+export const DOCS_SCENE_EVENT_COLUMNS = (): DataColumn<DashboardEventItem>[] =>
+  docsSceneNarrow(DASHBOARD_EVENTS_COLUMNS())
 
 export const DOCS_SCENE_EVENT_ROWS: DashboardEventItem[] = [
   {
@@ -432,41 +427,35 @@ export const DOCS_SCENE_EVENT_ROWS: DashboardEventItem[] = [
   },
 ]
 
-export const DOCS_SCENE_RUN_ROWS: DashboardEditorRunRow[] = SITE_AUTOMATIONS_RUN_ROWS.slice(
-  0,
-  DOCS_SCENE_RUN_COUNT,
-)
+export const DOCS_SCENE_RUN_ROWS = (): DashboardEditorRunRow[] =>
+  SITE_AUTOMATIONS_RUN_ROWS().slice(0, DOCS_SCENE_RUN_COUNT)
 
-export const DOCS_SCENE_LOG_COLUMNS: DataColumn<DashboardLog>[] = docsSceneNarrow(
-  DASHBOARD_LOG_COLUMNS,
+export const DOCS_SCENE_LOG_COLUMNS = (): DataColumn<DashboardLog>[] => docsSceneNarrow(
+  DASHBOARD_LOG_COLUMNS(),
 )
 
 export const DOCS_SCENE_LOG_ROWS = (): DashboardLog[] =>
   siteLogsLive(0).slice(0, DOCS_SCENE_LIST_ROWS)
 
-export const DOCS_SCENE_TEMPLATE_COLUMNS: DataColumn<DashboardTemplate>[] = docsSceneNarrow(
-  DASHBOARD_TEMPLATE_COLUMNS,
-)
+export const DOCS_SCENE_TEMPLATE_COLUMNS = (): DataColumn<DashboardTemplate>[] =>
+  docsSceneNarrow(DASHBOARD_TEMPLATE_COLUMNS())
 
 export const DOCS_SCENE_TEMPLATE_HTML: string = `${HOMEPAGE_TEMPLATE_BASE}${HOMEPAGE_TEMPLATE_TAIL}`
 
-export const DOCS_SCENE_AUDIENCE_COLUMNS: DataColumn<DashboardAudience>[] = docsSceneNarrow(
-  SITE_AUDIENCES_AUDIENCE_COLUMNS,
-)
+export const DOCS_SCENE_AUDIENCE_COLUMNS = (): DataColumn<DashboardAudience>[] =>
+  docsSceneNarrow(SITE_AUDIENCES_AUDIENCE_COLUMNS())
 
-export const DOCS_SCENE_CONTACT_COLUMNS: DataColumn<DashboardContact>[] = docsSceneNarrow(
-  SITE_AUDIENCES_CONTACT_COLUMNS,
-)
+export const DOCS_SCENE_CONTACT_COLUMNS = (): DataColumn<DashboardContact>[] =>
+  docsSceneNarrow(SITE_AUDIENCES_CONTACT_COLUMNS())
 
-export const DOCS_SCENE_BROADCAST_COLUMNS: DataColumn<DashboardBroadcast>[] = docsSceneNarrow(
-  SITE_BROADCASTS_COLUMNS,
+export const DOCS_SCENE_BROADCAST_COLUMNS = (): DataColumn<DashboardBroadcast>[] => docsSceneNarrow(
+  SITE_BROADCASTS_COLUMNS(),
 )
 
 export const DOCS_SCENE_BROADCAST_ROWS = (): DashboardBroadcast[] =>
   SITE_BROADCASTS_ROWS().filter((row) => row.name !== DOCS_SCENE_BROADCAST_NAME)
 
-export const DOCS_SCENE_AUTOMATION_COLUMNS: DataColumn<DashboardAutomationItem>[] =
-  docsSceneNarrow(DASHBOARD_AUTOMATIONS_COLUMNS)
+export const DOCS_SCENE_AUTOMATION_COLUMNS = (): DataColumn<DashboardAutomationItem>[] => docsSceneNarrow(DASHBOARD_AUTOMATIONS_COLUMNS())
 
 export const DOCS_SCENE_AUTOMATION_ROWS: DashboardAutomationItem[] = [
   DASHBOARD_AUTOMATION_STARTER_IDS.WIN_BACK,

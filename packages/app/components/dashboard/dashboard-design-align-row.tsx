@@ -15,21 +15,24 @@ export function DashboardDesignAlignRow({ value, onChange }: DashboardDesignAlig
   const aligns = valuesOf(DASHBOARD_DESIGN_ALIGNS)
 
   return (
-    <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_ALIGN}>
+    <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_ALIGN()}>
       <ToggleGroup
         type="single"
         size="sm"
         value={value ?? ''}
         onValueChange={(next) => onChange(aligns.find((align) => align === next))}
-        aria-label={DASHBOARD_DESIGN_LABEL_ALIGN}
+        aria-label={DASHBOARD_DESIGN_LABEL_ALIGN()}
         className={DASHBOARD_DESIGN_TOGGLE_GROUP_CLASS}
       >
         {aligns.map((align) => {
           const AlignIcon = DASHBOARD_DESIGN_ALIGN_ICONS[align]
           return (
-            <Hint key={align} label={DASHBOARD_DESIGN_ALIGN_LABELS[align]}>
+            <Hint key={align} label={DASHBOARD_DESIGN_ALIGN_LABELS[align]?.()}>
               <span className="inline-flex">
-                <ToggleGroupItem value={align} aria-label={DASHBOARD_DESIGN_ALIGN_LABELS[align]}>
+                <ToggleGroupItem
+                  value={align}
+                  aria-label={DASHBOARD_DESIGN_ALIGN_LABELS[align]?.()}
+                >
                   <AlignIcon />
                 </ToggleGroupItem>
               </span>

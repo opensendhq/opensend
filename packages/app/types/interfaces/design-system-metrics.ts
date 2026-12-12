@@ -21,7 +21,7 @@ export interface DesignSystemMetricsSteps {
 
 export interface DesignSystemMetricsEventEntry {
   id: DesignSystemMetricsEvent
-  label: string
+  label: () => string
   color: HexColor
 }
 

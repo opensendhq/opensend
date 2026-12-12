@@ -130,6 +130,8 @@ describe('how the panel writes a row', () => {
   test('an email row names its first reader and how many more, its state and where it came from', () => {
     expect(rows.adminEmailItem(ADMIN_TEST_EMAIL_ROW)).toEqual({
       id: 'em_1',
+      workspaceId: 'ws_acme',
+      workspace: 'Acme Mail',
       sent: format.adminMoment(ADMIN_TEST_EMAIL_ROW.createdAt),
       to: m['admin.emails.more']({ first: 'reader@customer.test', count: '2' }),
       subject: 'Welcome aboard',

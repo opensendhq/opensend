@@ -2,12 +2,7 @@ name: opensend
 
 services:
   opensend:
-    image: ${OPENSEND_IMAGE:-opensend-server}
-    build:
-      context: ../../..
-      dockerfile: apps/server/deploy/Dockerfile
-      args:
-        ENGINE_PACKAGE: ${ENGINE_PACKAGE:-}
+    image: ${OPENSEND_IMAGE:-ghcr.io/opensendhq/opensend}:${OPENSEND_VERSION:-latest}
     restart: unless-stopped
     environment:
       SERVER_URL: https://${SERVER_NAME:?Set SERVER_NAME to the name people open, such as mail.example.com}
@@ -40,7 +35,7 @@ services:
       - proxy:/data
 
   certificate:
-    image: ${OPENSEND_IMAGE:-opensend-server}
+    image: ${OPENSEND_IMAGE:-ghcr.io/opensendhq/opensend}:${OPENSEND_VERSION:-latest}
     restart: unless-stopped
     user: root
     command: certificate ${SERVER_NAME}

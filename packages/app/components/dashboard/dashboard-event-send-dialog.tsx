@@ -5,6 +5,7 @@ import {
   DASHBOARD_EVENTS_SEND_FRAME,
   DASHBOARD_EVENTS_SEND_TITLE,
 } from '@/constants/dashboard-events'
+import { m } from '@repo/messages/paraglide/messages'
 import {
   Dialog,
   DialogClose,
@@ -40,10 +41,12 @@ export function DashboardEventSendDialog({
       onSuccess: (receipt) => {
         void queryClient.invalidateQueries(api.events.pathFilter())
         void queryClient.invalidateQueries(api.automations.pathFilter())
-        toast.success('Event sent', { description: eventOutcomeText(receipt) })
+        toast.success(m['dashboard.eventSendDialog.eventSent'](), {
+          description: eventOutcomeText(receipt),
+        })
         onOpenChange(false)
       },
-      onError: dashboardFailed('Event not sent'),
+      onError: dashboardFailed(m['dashboard.eventSendDialog.eventNotSent']()),
     }),
   )
 
@@ -66,13 +69,13 @@ export function DashboardEventSendDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        frameTitle={DASHBOARD_EVENTS_SEND_FRAME}
+        frameTitle={DASHBOARD_EVENTS_SEND_FRAME()}
         onFormSubmit={submit}
         frameActions={
           <>
             <DialogClose asChild>
               <Button type="button" variant="ghost">
-                Cancel
+                {m['common.actions.cancel']()}
               </Button>
             </DialogClose>
             <Button
@@ -81,14 +84,14 @@ export function DashboardEventSendDialog({
               data-demo="send-event-submit"
               disabled={!ready || send.isPending}
             >
-              {DASHBOARD_EVENTS_SEND_FRAME}
+              {DASHBOARD_EVENTS_SEND_FRAME()}
             </Button>
           </>
         }
       >
         <DialogHeader>
-          <DialogTitle>{DASHBOARD_EVENTS_SEND_TITLE}</DialogTitle>
-          <DialogDescription>{DASHBOARD_EVENTS_SEND_DESCRIPTION}</DialogDescription>
+          <DialogTitle>{DASHBOARD_EVENTS_SEND_TITLE()}</DialogTitle>
+          <DialogDescription>{DASHBOARD_EVENTS_SEND_DESCRIPTION()}</DialogDescription>
         </DialogHeader>
         <DashboardEventSendFields
           name={name}

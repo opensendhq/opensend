@@ -18,16 +18,16 @@ export interface DesignSystemUnsubscribePreviewProps {
 export interface DashboardSettingsDocumentPage {
   id: string
   path: string
-  name: string
-  lede: string
+  name: () => string
+  lede: () => string
   icon: Icon
   since: string | null
 }
 
 export interface DashboardSettingsDocumentGroup {
   id: string
-  title: string
-  description: string
+  title: () => string
+  description: () => string
   pages: DashboardSettingsDocumentPage[]
 }
 

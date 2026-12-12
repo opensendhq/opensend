@@ -53,8 +53,8 @@ export function DashboardAuthorize() {
   if (state.loading) {
     return (
       <DashboardSignInFrame
-        title={DASHBOARD_AUTHORIZE_LOADING_TITLE}
-        description={DASHBOARD_AUTHORIZE_LOADING_DESCRIPTION}
+        title={DASHBOARD_AUTHORIZE_LOADING_TITLE()}
+        description={DASHBOARD_AUTHORIZE_LOADING_DESCRIPTION()}
       >
         <Spinner />
       </DashboardSignInFrame>
@@ -64,12 +64,12 @@ export function DashboardAuthorize() {
   if (!view) {
     return (
       <DashboardSignInFrame
-        title={DASHBOARD_AUTHORIZE_BROKEN_TITLE}
-        description={DASHBOARD_AUTHORIZE_BROKEN_DESCRIPTION}
+        title={DASHBOARD_AUTHORIZE_BROKEN_TITLE()}
+        description={DASHBOARD_AUTHORIZE_BROKEN_DESCRIPTION()}
       >
         {state.unreachable ? (
           <Notice tone={STATUS_TONES.BAD} icon={Warning}>
-            {DASHBOARD_SIGN_IN_UNREACHABLE}
+            {DASHBOARD_SIGN_IN_UNREACHABLE()}
           </Notice>
         ) : null}
       </DashboardSignInFrame>
@@ -83,7 +83,7 @@ export function DashboardAuthorize() {
 
     return (
       <DashboardSignInFrame
-        title={allowed ? DASHBOARD_AUTHORIZE_DONE_TITLE : DASHBOARD_AUTHORIZE_DENIED_TITLE}
+        title={allowed ? DASHBOARD_AUTHORIZE_DONE_TITLE() : DASHBOARD_AUTHORIZE_DENIED_TITLE()}
         description={allowed ? dashboardAuthorizeDone(who) : dashboardAuthorizeDenied(who)}
       >
         {allowed ? (
@@ -102,7 +102,7 @@ export function DashboardAuthorize() {
     return (
       <DashboardSignInFrame title={heading} description={intro}>
         <Notice tone={STATUS_TONES.WARN} icon={Warning}>
-          {DASHBOARD_AUTHORIZE_FRAMED}
+          {DASHBOARD_AUTHORIZE_FRAMED()}
         </Notice>
       </DashboardSignInFrame>
     )
@@ -124,9 +124,9 @@ export function DashboardAuthorize() {
           </Notice>
         )}
         {view.workspaces.length > 1 ? (
-          <Field label={DASHBOARD_AUTHORIZE_WORKSPACE_LABEL} htmlFor={workspaceFieldId} collapseError>
+          <Field label={DASHBOARD_AUTHORIZE_WORKSPACE_LABEL()} htmlFor={workspaceFieldId} collapseError>
             <Select value={state.workspaceId} onValueChange={state.setWorkspaceId}>
-              <SelectTrigger id={workspaceFieldId} aria-label={DASHBOARD_AUTHORIZE_WORKSPACE_LABEL}>
+              <SelectTrigger id={workspaceFieldId} aria-label={DASHBOARD_AUTHORIZE_WORKSPACE_LABEL()}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="w-(--radix-select-trigger-width)">
@@ -142,7 +142,7 @@ export function DashboardAuthorize() {
         <DashboardAuthorizeAccess value={state.access} onValueChange={state.setAccess} />
         {state.confirm ? (
           <Field
-            label={DASHBOARD_AUTHORIZE_CODE_LABEL}
+            label={DASHBOARD_AUTHORIZE_CODE_LABEL()}
             htmlFor={codeFieldId}
             collapseError
           >
@@ -153,16 +153,16 @@ export function DashboardAuthorize() {
               autoCapitalize="none"
               spellCheck={false}
               autoFocus
-              placeholder={DASHBOARD_AUTHORIZE_CODE_PLACEHOLDER}
+              placeholder={DASHBOARD_AUTHORIZE_CODE_PLACEHOLDER()}
               value={state.code}
               onChange={(event) => state.setCode(event.target.value)}
             />
-            <p className="text-muted-foreground mt-1.5 text-xs">{DASHBOARD_AUTHORIZE_CODE_HINT}</p>
+            <p className="text-muted-foreground mt-1.5 text-xs">{DASHBOARD_AUTHORIZE_CODE_HINT()}</p>
           </Field>
         ) : null}
         {state.allowed ? null : (
           <Notice tone={STATUS_TONES.WARN} icon={Warning}>
-            {DASHBOARD_AUTHORIZE_NOT_ALLOWED}
+            {DASHBOARD_AUTHORIZE_NOT_ALLOWED()}
           </Notice>
         )}
         {state.problem ? (
@@ -178,7 +178,7 @@ export function DashboardAuthorize() {
             isLoading={state.busy}
             disabled={!state.allowed}
           >
-            {DASHBOARD_AUTHORIZE_ALLOW}
+            {DASHBOARD_AUTHORIZE_ALLOW()}
             <Kbd
               aria-hidden
               keys={DASHBOARD_SIGN_IN_ENTER_KEY}
@@ -187,7 +187,7 @@ export function DashboardAuthorize() {
             />
           </Button>
           <Button type="button" variant="outline" disabled={state.busy} onClick={state.deny}>
-            {DASHBOARD_AUTHORIZE_DENY}
+            {DASHBOARD_AUTHORIZE_DENY()}
           </Button>
         </div>
       </form>

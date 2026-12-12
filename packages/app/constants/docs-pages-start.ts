@@ -12,6 +12,7 @@ import {
   docsList,
   docsNote,
   docsText,
+  docsTextOf,
   docsView,
   docsWalkthrough,
 } from '@/constants/docs'
@@ -153,6 +154,7 @@ export const DOCS_PAGE_START: DocsPage = {
           '<sending>Sending email</sending>: attachments, templates, scheduling and batches.',
           '<receiving>Receiving email</receiving>: mail that arrives on your domains.',
           '<webhooks>Webhooks</webhooks>: events, signatures and retries.',
+          '<connections>Connect other tools</connections>: n8n, Make, Zapier, sign-in emails and a data warehouse.',
           '<api>The API reference</api>: every method, parameter and answer.',
           '<cli>The command line</cli> and <mcp>MCP for agents</mcp>.',
         ),
@@ -222,8 +224,8 @@ export const DOCS_PAGE_AUTHENTICATION: DocsPage = {
         docsNote(
           'A few methods answer a signed-in person only, and refuse every key: making another workspace and closing one, changing your own name, picture and sign-in address, deleting your account, the settings of a server of your own, the two-factor rule of a workspace, and the kept chats of the assistant. Their pages in the reference say so.',
         ),
-        docsText(
-          `People join by invitation, and teammates come with a paid plan. The free plan is for you alone: its Team tab shows ${DASHBOARD_TEAM_SEE_PLANS} where ${DASHBOARD_TEAM_INVITE} would be. Choose a step to see its screen.`,
+        docsTextOf(
+          () => `People join by invitation, and teammates come with a paid plan. The free plan is for you alone: its Team tab shows ${DASHBOARD_TEAM_SEE_PLANS()} where ${DASHBOARD_TEAM_INVITE()} would be. Choose a step to see its screen.`,
         ),
         docsWalkthrough(
           'Invite a teammate in the dashboard',
@@ -244,11 +246,11 @@ export const DOCS_PAGE_AUTHENTICATION: DocsPage = {
           },
         ),
         docsText(
-          'A program invites with the same method. `members.update` changes a role or sends an invitation again, `members.remove` takes a person out or withdraws an invitation, and `members.list` shows who is in and who has not answered yet.',
+          'A program invites with the same method. `members.update` changes a role or sends an invitation again, `members.remove` takes a person out or withdraws an invitation, and `members.list` shows who is in and who has not answered yet. A withdrawn invitation that was still open is emailed to its address, with who withdrew it.',
         ),
         docsExample('members.invite'),
         docsText(
-          'An invitation needs a free seat on the plan. With none, and the free plan never has one, `members.invite` answers `403` with the code `member_limit`. When a paid plan is over for good, cancelled or left unpaid, the teammates of the workspace and its open invitations are removed, and its owner stays. A renewal that failed and is still being retried removes nobody.',
+          'An invitation needs a free seat on the plan. With none, and the free plan never has one, `members.invite` answers `403` with the code `member_limit`. The owner and the admins are emailed when an invitation takes the last seat. When a paid plan is over for good, cancelled or left unpaid, the teammates of the workspace and its open invitations are removed, and its owner stays. A renewal that failed and is still being retried removes nobody.',
         ),
       ],
     },
@@ -330,14 +332,18 @@ export const DOCS_PAGE_AUTHENTICATION: DocsPage = {
           {
             id: 'find',
             title: 'Find the key',
-            text: `Open API keys in the sidebar. Open the menu at the end of the key's row and choose ${DASHBOARD_API_KEY_REVOKE}.`,
+            get text() {
+              return `Open API keys in the sidebar. Open the menu at the end of the key's row and choose ${DASHBOARD_API_KEY_REVOKE()}.`
+            },
             scene: DOCS_SCENES.API_KEY_LIST,
             mark: DOCS_SCENE_MARKS.API_KEY_LIST,
           },
           {
             id: 'revoke',
             title: 'Revoke it',
-            text: `Press ${DASHBOARD_API_KEY_REVOKE_ACTION}. Every request that uses the key is refused from then on, and it cannot be undone.`,
+            get text() {
+              return `Press ${DASHBOARD_API_KEY_REVOKE_ACTION()}. Every request that uses the key is refused from then on, and it cannot be undone.`
+            },
             scene: DOCS_SCENES.API_KEY_REVOKE,
             mark: DOCS_SCENE_MARKS.REVOKE_KEY,
           },

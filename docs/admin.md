@@ -106,6 +106,13 @@ renewed after an hour of use). A product session never works on the admin API, n
   next request. A failed read is an error, never a yes and never a no.
 - An address that is not an admin gets the same answer as one that is, at the same time, and no
   mail. The mail goes out after the answer; a failed send is logged as `code_unsent`.
+- Text that is not an email address at all (`bfzli@hotmail.co/`, `ada@`, two `@`) is refused before
+  anything else, by the panel (`admin.signIn.badEmail`) and by the admin API (`admin_bad_request`,
+  on both steps), with no code, no wait and no count against the limits: no admin can have such an
+  address, so the refusal tells nobody anything. Both check `EMAIL_ADDRESS_SHAPE`
+  (`apps/api/src/constants/email-address.ts`), the one rule every form uses (AGENTS.md, Rules that hold in
+  every feature). The owner found the panel letting a slash through on
+  2026-12-12.
 - A code lasts 10 minutes and burns after 5 wrong guesses. Asking for a new one makes every earlier
   one useless, and a code signs in once, even when it is sent several times at once.
 - Limits, counted in one atomic step each: in fixed 15-minute windows, 5 codes per address and 20
@@ -127,8 +134,9 @@ bun run admin:role grant someone@example.com --apply
 bun run admin:role revoke someone@example.com --apply
 ```
 
-That works on the local database; `bun run admin:role:prod` does the same on production through
-envless. Without `--apply` it only says what it would do. A grant needs an account with a verified
+It works on the one database, which local development shares with production since 2026-12-12
+(AGENTS.md, Development), through the prod values of envless and the account token. Without
+`--apply` it only says what it would do. A grant needs an account with a verified
 email, so the person signs up to the product first. A revoke also deletes that address's admin
 sessions.
 
@@ -152,7 +160,6 @@ sessions.
 | GET | `/activity/:id` | one event of activity whole, with what the same person did around it |
 | GET | `/workspaces` | a page of workspaces, newest first |
 | GET | `/workspaces/:id` | one workspace: plan, usage, members, domains, thirty days of sending, its settings and their changes |
-| GET | `/workspaces/:id/emails` | a page of the emails it sent, newest first |
 | GET | `/workspaces/:id/billing` | its plan and price, and from Polar its customer, subscriptions, payments and totals, with the extra emails reported |
 | POST | `/workspaces/:id/settings` | changes its settings, and answers it as `GET /workspaces/:id` does |
 | POST | `/users/:id/profile` | changes a person's name or sign-in address, and answers as `GET /users/:id` does |
@@ -162,6 +169,8 @@ sessions.
 | GET | `/domains/:id/mailboxes` | a page of the addresses of the domain that received mail, the latest first |
 | GET | `/domains/:id/mailboxes/:address` | one of those addresses, with how much it received |
 | GET | `/domains/:id/received` | a page of the mail the domain received, newest first, `mailbox` narrowing it to one address |
+| GET | `/emails` | a page of the emails every workspace sent, newest first, or one workspace's with `workspace` |
+| GET | `/emails/:id` | one sent email whole: its content, every address, headers, tags, files' names and the platform's events |
 | GET | `/visits` | a page of visits in a time, people unless `kind` says otherwise |
 | GET | `/visits/summary` | visits, visitors, people and bots in a time, by day, page, source, part, country, city, browser, system and device |
 | GET | `/visits/:id` | one visit with all it holds, its network's count, and the accounts seen on that network |
@@ -206,9 +215,13 @@ An id nothing has answers 404 `admin_missing`, which is not `admin_not_found`: t
 never mistaken for a user that is gone.
 
 **Time.** Days are UTC days. Figures (`/overview`, `/visits`, `/visits/summary`) cover the last
-30 days unless `range` says `week`, `month`, `year`, or `custom` with `from` and `to` as
-`YYYY-MM-DD`, 366 days at most. A list (`/users`, `/workspaces`, a person's activity) is not narrowed by time unless
-`range` says so, and takes `today` and `all` as well. A time ends now, never later, and a browser
+30 days unless `range` says `today`, `week`, `month`, `year`, `all`, or `custom` with `from` and
+`to` as `YYYY-MM-DD`, 3660 days at most. `all` runs from 2026-12-05, the day production's database
+was made (`ADMIN_ALL_TIME_FROM_DAY`), so its earlier figures are all zero. The panel always names
+the time it asks for, `all` included. A list (`/users`, `/workspaces`, a person's activity) takes
+the same times and is not narrowed by time unless `range` says so. The time filter shows no note
+under its choices and greys none of them out: the owner asked on 2026-12-12 for Today and All time
+on the overview and for no "one year at most" line. A time ends now, never later, and a browser
 whose day is already tomorrow gets today. Every figure of a time comes with the same figure for
 the same days one time earlier, up to the same hour: the last 7 days at noon are held against the
 7 days before them up to noon of their last day, so a Monday is held against a Monday and half a
@@ -219,7 +232,7 @@ until today is over.
 ## What it reads
 
 The admin API reads what the product stores. The code is `apps/api/src/lib/admin/` (`people.ts`,
-`workspaces.ts`, `workspace-emails.ts`, `visits.ts`, `activity.ts`, `billing.ts`, `overview.ts`), every statement is a constant
+`workspaces.ts`, `sends.ts`, `visits.ts`, `activity.ts`, `billing.ts`, `overview.ts`), every statement is a constant
 in `ADMIN_SQL` (`constants/admin-data.ts`), and every value is bound: no text an admin types is
 ever part of a statement, and a filter that names a field picks it from a fixed table
 (`ADMIN_VISIT_FIELDS`).
@@ -229,19 +242,24 @@ ever part of a statement, and a filter that names a field picks it from a fixed 
 | `auth_users` | id, name, address, whether it was proved, two-factor on or off, the admin flag, both dates |
 | `auth_accounts` | which provider is linked, and nothing else of the row |
 | `auth_sessions` | id, the three dates, the network address and the browser's name |
-| `dashboard_rows` | `workspaces`, `members`, `visits` and `activity` whole, with any field of an event's details named like a secret hidden once more; `usage_reports`; the name, state and region of `domains`; of `emails` the sender, the first three addresses it was sent to with how many there were in all, the subject, the state, the mode, the domain, whether a broadcast or an automation sent it and when it was set to go; `metric_days`; how many rows six other collections hold |
+| `dashboard_rows` | `workspaces`, `members`, `visits` and `activity` whole, with any field of an event's details named like a secret hidden once more; `usage_reports`; the name, state and region of `domains`; of `emails`, in a list, the sender, the first three addresses it was sent to with how many there were in all, the subject, the state, the mode, the domain, its workspace, whether a broadcast or an automation sent it and when it was set to go, and on the page of one email the email whole: its HTML and text, every address it went to (copies and blind copies included), the reply-to address, its headers and tags, the name, type and size of each file, the platform's id and every event the platform reported; `metric_days`; how many rows six other collections hold |
 | `admin_changes` | every change made in the panel (What it changes) |
 | Polar, not a table | a workspace's customer, subscriptions and orders, read with the product's Polar token by the workspace as the external customer (Billing) |
 | `dashboard_rows`, `domains` and `inbound` | a domain whole: its name, state, region, tracking, the platform's ids, DNS records and events; of received mail the sender and its name, the address it went to, the subject, whether it is spam, its size, whether it was cut short, how many files it carried and its domain |
 
 What no answer holds: a session token, a provider's tokens, a password hash, an API key or its
-hash, a webhook's secret, the body, headers, tags or attachments of any mail and the addresses it
-was copied or blind-copied to, the text, HTML and files of received mail and their links, a
-contact, a template, a chat. `test/admin-data.test.ts` plants
-each of those in the database and reads every route for them, and `test/admin-edits.test.ts` does
-the same for the list of emails. The subject and the readers of a mail appear in that list only,
-since the owner asked for it on 2026-12-11, and every read of it is logged with the admin who made
-it. A picture is never sent either: the panel's content policy loads no image from elsewhere.
+hash, a webhook's secret, the content of a file of any mail (the product keeps one only while an email with a topic waits for its time to be sent, and then deletes it), the text,
+HTML and files of received mail and their links, a contact, a template, a chat. Outside the page of
+one sent email no answer holds a mail's body, headers, tags or the addresses it was copied or
+blind-copied to either. `test/admin-data.test.ts` plants each of those in the database and reads
+every route for them, and `test/admin-edits.test.ts` does the same for the list of emails. The
+list shows a mail's subject and first readers, as the owner asked on 2026-12-11, and the page of
+one sent email shows all of it, as he asked on 2026-12-12 ("see the content, the statuses, who sent
+and everything that nextmail sends us"); every read is logged with the admin who made it. A picture
+is never sent either: the panel's content policy loads no image from elsewhere, and an email's
+HTML is drawn locked (`EmailBodyFrame`): no script runs, no image from elsewhere loads, so its open
+tracking never fires, and a link is only shown, never followed, so no click is counted and nothing
+a link would do happens.
 
 The rules a read follows:
 
@@ -276,7 +294,10 @@ The rules a read follows:
 - **Reads follow indexes, and a test holds each plan.** Migration `0035_admin_reads.sql` adds
   `dashboard_rows_span` (workspaces and daily figures by age) and `auth_users_created`. The
   statements that use the first one repeat its condition word for word
-  (`collection IN ('workspaces', 'metric_days')`), which is what lets SQLite choose it. A lookup
+  (`collection IN ('workspaces', 'metric_days')`), which is what lets SQLite choose it. Migration
+  `0048_admin_sends.sql` adds `dashboard_rows_sends_age` and `dashboard_rows_sends_id`, both
+  `(collection, …) WHERE collection = 'emails'`, for the emails of every workspace by age and one
+  email by its id; with `collection` first SQLite prefers them to the other indexes on emails. A lookup
   by person compares with `+u.id`, not `u.id`: without the plus SQLite gives the comparison text
   affinity, cannot use the index on `$.userId` and walks every member row for every person.
   "how the admin reads are planned" in the test file fails when a plan changes.
@@ -344,9 +365,9 @@ nothing; an address of another domain is 404.
   verified, whether it receives and its region, with a search and filters for the state, the
   region, receiving and the time it was added. `workspace` narrows it to one workspace, shown as a
   chip that clears it, and the Domains tab of a workspace leads to the page of each domain.
-- `/domains/:id` has the domain's facts on top (its id and name, the workspace and its owner, the
+- `/domains/:id` has the domain's facts (its id and name, the workspace and its owner, the
   plan, the region, open and click tracking, the inbound route, the platform's id, the keys that
-  may send only from it, what it received) and five tabs: DNS records (type, name, value with a
+  may send only from it, what it received) in its Overview tab and five more: DNS records (type, name, value with a
   copy button, priority, TTL, state), Mailboxes, Received, Sending (thirty days of its own
   `metric_days`) and Events (the platform's timeline, newest first).
 - `/domains/:id/mailboxes/:address` is one address: its facts and the mail it received, with the
@@ -356,15 +377,51 @@ nothing; an address of another domain is 404.
 - Mailboxes and received mail are read along `dashboard_rows_recent` (the workspace's rows by
   age), so the cost grows with the workspace's mail, not with everyone's.
 
+## Sends
+
+Every email a workspace sent, from every workspace, in one list: the owner asked for it on
+2026-12-12 ("emails that are sent list from all workspaces in a page, on activity before visits
+... click in, see the content, the statuses, who sent and everything that nextmail sends us").
+
+- `/sends` is the second entry of the Activity group of the sidebar, before Visits. Its list is
+  `AdminEmailList`: the search first (subject in any case, an address, the sender, an id), one
+  Filters menu (status, mode, and Sent by: the API, a broadcast or an automation), the time it was
+  sent at the end, and a table of the subject, the workspace, the first readers, the sender, the
+  status with a Test badge for the sandbox, who sent it and when. `workspace` in the address
+  narrows it to one workspace, shown as a chip that clears it. Every row leads to the email.
+- The Emails tab of a workspace is the same `AdminEmailList`, given the workspace: the same search,
+  filters and table, without the workspace column, and its rows lead to the same page. Both read
+  `GET /emails`, with `workspace` for the tab. The tab asks again every 15 seconds, the list of
+  everyone's every 60 (Limits).
+- `/sends/:id` is the page of one email (`GET /emails/:id`), with the tabs Overview (its id, the
+  workspace and its owner as links, the plan, the sender, every address it went to, the reply-to
+  address, the status, the mode, who sent it with the broadcast's or the automation's id, the
+  domain, the platform's id, the template, the topic, when it was made, when it was set to go and
+  its last change), Preview (the HTML, locked: What it reads), Plain text, Events (every event the
+  platform reported, newest first, with its detail: a bounce's diagnostic, an error, the SMTP
+  answer, the link clicked), Details (its headers, its tags, and the name, type and size of each
+  file, whose content the panel never shows) and JSON (the answer whole). The page asks again every 15
+  seconds, so a status the platform reports shows by itself.
+- **Who sent it.** A sent email holds its sender address, its workspace, and the broadcast or the
+  automation behind it, and the page shows those with the workspace's owner. It does not hold the
+  key or the person that called the API: a person's sends from the dashboard or with a key a
+  program got by signing in are in that person's Activity tab, and a key's own sends are not
+  recorded by person at all.
+- The answer holds the content of a customer's email, so it is the one read that does, and every
+  read of it is logged with the admin who made it, as every read is. The privacy policy says the
+  team can see sent emails whole.
+
 ## Visits
 
 A visit is one page of the product opened in a browser, on the site, the docs, the blog, the
 sign-in pages or the dashboard, signed in or not. The product API records it (`docs/dashboard.md`,
 Visits): the page, the source and campaign, the network address and its place from ip2geo, the
 device in full, the signed-in account, and whether it is a bot. The panel shows them four ways:
-figures, a chart and shares on `/visits`, the list under them with its search and filters, the
-page of one visit at `/visits/:id`, and the visits of one person on their page, with a count on
-the overview.
+`/visits` in two tabs, Overview (figures, a chart and shares) and All visits (the list with its
+search and Filters menu), the page of one visit at `/visits/:id`, and the visits of one person on
+their page, with a count on the overview. The time in the header holds for both tabs and stays
+when the tab changes (`useAdminTab` keeps `range`, `from` and `to`), while the list's search,
+filters and page are dropped on leaving it.
 
 - **People and bots.** Every figure and share counts people only. A bot is listed when the list
   is asked for bots (`kind=bots`) or for both (`kind=all`), and the figures count bots apart.
@@ -375,8 +432,8 @@ the overview.
   from it and when they were last seen. That is how a visit is related to an account it was not
   signed in to: it says the address was used by them, never that it was them.
 - **A visit whose account is gone** is listed as "Removed account" and leads nowhere.
-- The page of one visit has its facts on top (id, address, time, page, part, visitor, place,
-  device, bot) and four tabs: Place, Device, Source, and Network, which lists the accounts seen on
+- The page of one visit has its facts (id, address, time, page, part, visitor, place, device, bot)
+  in its Overview tab and four more: Place, Device, Source, and Network, which lists the accounts seen on
   the address and its visits of the last year, with a link to all of them in the list.
 - Since 2026-12-12 Device also shows every signal the browser sends: all its languages and the
   `Accept-Language` it asks with, the clock's offset, colour depth, orientation, touch points,
@@ -430,7 +487,8 @@ billing it has done, and all the other details"). Until then the admin showed no
   or not paying), paid until, the end of its usage month, what extra emails cost, and the billing
   address.
 - **From Polar** (`adminPolarOf` and `adminWorkspaceBilling` in `lib/admin/billing.ts`), read on
-  each visit of the tab, with the workspace's id as the external customer: the customer (its id,
+  each visit of the tab and again every minute while it is open (`ADMIN_SLOW_POLL_MS`), with the
+  workspace's id as the external customer: the customer (its id,
   email, name, country and since when), the subscriptions (product, amount and interval, state,
   start, end of the period, and when it ends or ended), the newest 100 orders (product, amount,
   state, what it was for, refunded, invoice number, date) and, from those orders, what was paid
@@ -460,13 +518,15 @@ the same parts: the sign-in frame and code input of the product's sign-in, its s
   the workspaces on each plan and the ten workspaces that sent the most, with their bounce and
   complaint rates.
 - `/users` and `/workspaces` are lists, and `/users/:id` and `/workspaces/:id` the page of one
-  (Adding a page). `/visits` is figures first and the list of visits under them, each row leading
-  to `/visits/:id`.
-- The page of a workspace has the tabs Usage, Members, Emails (the list with its search, the state,
-  the mode and the time), Domains, Sending, Billing (Billing) and Settings, a form with Save and
-  Discard that submits on Enter, followed by its changes. The page of a person has Workspaces,
-  split into those they own and those of other owners, Profile, the same kind of form, Sessions,
-  Visits and Activity (Activity), whose events open at `/activity/:id`. A change is
+  (Adding a page). `/sends` lists the emails of every workspace and `/sends/:id` is one of them
+  (Sends). `/visits` has the tabs Overview, its figures, and All visits, the list, each
+  row leading to `/visits/:id`.
+- The page of a workspace has the tabs Overview, Usage, Members, Emails (the list of Sends, given
+  the workspace), Domains, Sending, Billing (Billing) and Settings, a form with
+  Save and Discard that submits on Enter, followed by its changes. The page of a person has
+  Overview, Workspaces, split into those they own and those of other owners, Profile, the same
+  kind of form, Sessions, Visits and Activity (Activity), whose events open at `/activity/:id`.
+  The list of users marks an admin with a badge beside the address, not in a column of its own. A change is
   confirmed with a toast; a field the API refuses shows its sentence under the field.
 - The frame is the shell, a sidebar in three groups, and the admin's email with sign out in its
   menu. A signed-out visitor goes to `/auth`; a signed-in one at `/auth` goes to `/`. A read that
@@ -489,7 +549,15 @@ The two lists and the two pages of one thing are the pattern. A new page copies 
 **A list** (`admin-users.tsx`, `admin-workspaces.tsx`):
 
 1. A title, a description of seven words at most, and a toolbar that is always there: the search
-   first, then the filters, then the time filter.
+   first, with `SEARCH_TOOLBAR_CLASS`, which pushes everything after it to the end, then one
+   Filters menu (`AdminFilterMenu`), then the time filter. The menu holds a section for each
+   filter, each with its reset, and its button counts the filters chosen; its sections are listed
+   in `constants/admin-filters.ts` (`ADMIN_USER_FILTER_SECTIONS` and the like). The owner set both
+   on 2026-12-12 ("search is on the start and other filters on the end everywhere", "merged
+   filters within a dropdown"), and `test/admin-toolbars.test.ts` fails on a search field without
+   the class or a separate dropdown. A page that has figures and a list keeps the list in a tab of
+   its own, as `/visits` does (Overview, All visits): his words of the same day, "the list tables
+   always stay in another tab". Every tab has an icon.
 2. Its state lives in the address, so a page can be linked, reloaded and gone back to: the
    owner's rule of 2026-12-12 for every view (AGENTS.md). `useAdminList` keeps `q`, `page` and
    `size` and each filter under its API name, and `useAdminTime` keeps `range`, `from` and `to`.
@@ -497,7 +565,18 @@ The two lists and the two pages of one thing are the pattern. A new page copies 
    filter left open, the first page and the first tab keep nothing in the address, and leaving a
    tab drops what belonged to it (`useAdminTab`).
 3. One `useQuery` whose key holds the whole query, with `keepPreviousData`, so a page does not
-   blank while the next one loads.
+   blank while the next one loads. Every read of the panel asks again on its own, every
+   `ADMIN_POLL_MS` (15 seconds), set once in `adminQueryClient`. The figures of the overview and
+   of `/visits`, which count across every row of a time, and a workspace's billing ask every
+   `ADMIN_SLOW_POLL_MS` (60), to spare D1 and Polar. The loader shows only before the first answer: a
+   poll replaces the rows of the page and the filters shown, in place, and stops while the tab is
+   hidden. A poll that fails keeps what is shown, because a page draws its failure only while it
+   has nothing (`isError && !data`; `DataTable` does the same). So that what is shown is never
+   taken for live when it is not, the frame watches its own poll of the session: while that
+   fails, a notice above every page says the panel could not refresh, why (an expired Cloudflare
+   Access sign-in included), and offers a retry (`AdminFrame`, `AdminShell notice`). The owner
+   made it a rule on 2026-12-12 ("gets does polling ... on next poll just updates the data or the
+   table page that is currently in").
 4. A `DataTable` with a row that leads to the page of the thing, two empty states (nothing yet,
    nothing matches) and `AdminPager`, which goes to the last page when the address names one
    past the end.
@@ -507,10 +586,13 @@ The two lists and the two pages of one thing are the pattern. A new page copies 
 1. The way back above the title: the shell reads `ADMIN_CRUMBS` and shows the list the page
    belongs to, and the sidebar keeps that list current (`adminIsUnder`).
 2. The title, with badges for a state worth seeing at once (the plan, an admin, a held payment).
-3. The facts in a card (`AdminFacts`, built in `lib/admin-facts.ts`). An id and an address are
-   fields with a copy button.
-4. Underlined tabs for the parts, kept in the address as `tab` (`useAdminTab`). A part that has
-   a list of its own pages it itself, as the visits of a user do.
+3. Underlined tabs for the parts, kept in the address as `tab` (`useAdminTab`). The first is
+   Overview, the default: the facts in a card (`AdminFacts`, built in `lib/admin-facts.ts`),
+   which `AdminEntityPage` draws for the tab named in its `overview` prop. A page without tabs,
+   as a visit's event or a mailbox, draws the facts above its content. An id and an address are
+   fields with a copy button. A part that has a list of its own pages it itself, as the visits of
+   a user do. A tab has one purpose and no heading that repeats its name (the owner's words of
+   2026-12-12, "one tab one purpose no need of double titles").
 5. Two other states, each its own component: `AdminEntityMissing` for `admin_missing`, with a
    way back, and `AdminEntityFailed` with a retry for everything else.
 
@@ -529,20 +611,16 @@ the API can answer goes in `constants/admin-labels.ts`, and a test fails while o
 | 3333 | The panel | `bun run dev` in `apps/admin` |
 | 4444 | The admin API | `bun run dev:admin` in `apps/api` |
 
-`mprocs` starts both with the product, and starts a pane again when it ends on its own
-(`autorestart` in `mprocs.yaml`); `x` on a pane stops it for good. The admin API uses the product's
-local database and never migrates it. It starts after the product API (`scripts/dev-admin-api.sh`):
-while the API's dev script is running, it waits up to a minute for the API to answer on its port
-and touches the database only then. Two `workerd` processes that open that SQLite file at the same
-moment crash one of them ("database is locked"). The check it had before ran into exactly that: at
-a start it read the applied migrations while the API was applying them, and one of the two lost.
-Started alone, with no API running, it reads the applied migrations once and refuses to start when
-one is missing. Make yourself an admin there with
-`bun run admin:role grant <address> --apply` after signing up to the local product.
-
-The `local` environment of envless holds a mail key, so a local admin sign-in sends a real code to
-the address. With `NEXTMAIL_API_KEY` and `MAIL_FROM` empty and `AUTH_DEV_CODES` on, the panel shows
-the code instead.
+`bun run dev` lists both beside the product but starts neither (`autostart: false` in
+`mprocs.yaml`, the owner's request of 2026-12-12): `s` on a pane starts it. Once started, a pane
+starts again when it ends on its own (`autorestart`), and `x` stops it for good. The admin API runs
+on production's database, as the product API does (AGENTS.md, Development: there is one
+environment), so the admins are production's admins and the panel shows real data. It binds the
+database remotely (`remote: true` in `env.local` of `wrangler.admin.jsonc`), with the account token,
+never migrates it and needs no other process first (`scripts/dev-admin-api.sh`). The code of a
+local admin sign-in comes by mail, as it does in production: the dev script forces `AUTH_DEV_CODES`
+off. Until 2026-12-12 it had a SQLite file of its own, shared with the product's local run, and
+the owner found that his address was no admin there.
 
 ## Values
 
@@ -570,8 +648,10 @@ https. The panel's Worker holds no secret.
 - **Tests.** The admin API's are `apps/api/test/admin-*.test.ts`; they include the whole Worker run
   inside workerd. `admin-data.test.ts` is the one for the data routes: who may read, every list,
   filter and page, both pages of one thing, the figures, what no answer may hold, and the plan of
-  each statement. `admin-edits.test.ts` is the one for the list of emails and the two changes: who
-  may change, every refusal naming its field, a conflict before and during the write, the record,
+  each statement. `admin-edits.test.ts` is the one for the emails and the two changes: the list in a
+  workspace and across all of them, every filter and refusal, the page of one email with what it
+  holds and what it never holds, a missing one, the log of each read and the plan of each
+  statement; then who may change, every refusal naming its field, a conflict before and during the write, the record,
   the owner's two-factor rule, a taken address, the letter to the old address and the member rows.
   `admin-domains.test.ts` is the one for domains, mailboxes and received mail: the lists, every
   filter, the page of one domain, a domain with the wrong shape, an address of another domain,
@@ -585,18 +665,20 @@ https. The panel's Worker holds no secret.
 - **The split check**, `bun run separation:check`: it walks the imports of the five Workers
   (`opensend-api`, `opensend-api-admin`, `opensend-web`, `opensend-dashboard`, `opensend-admin`),
   then builds each one
-  with wrangler as a dry run and compares the real bundle with the walk. It fails when a product
+  with wrangler as a dry run and compares the real bundle with the walk, then starts each bundle in
+  workerd with no binding. It fails when a product
   Worker holds admin code, when an admin Worker holds product code beyond the list in
   `SEPARATION_SHARED_WITH_ADMIN` (`scripts/worker-separation/constants.ts`, each file with its
-  reason), or when any Worker holds the admin role tool or a script. The build runs without the
+  reason), when any Worker holds the admin role tool or a script, or when a Worker throws when it
+  starts or cannot be started (`docs/dashboard.md`, What ships it). The build runs without the
   Cloudflare credentials and refuses to run without `--dry-run`.
 - **The smoke check**, `bun run admin:smoke`: signed out, from outside, every admin address must
   answer only through Cloudflare Access for this application, forged tokens are stopped the same
   way, and the panel's preflight reaches the Worker with the headers the panel needs. While neither
   address has a DNS answer it says "NOTHING CHECKED", sends nothing and passes; once one resolves,
-  both must, and every check must pass. Its 84 probes include the fifteen data routes, the three
-  changes and five pages of the panel, signed out, and `/users` with forged tokens and without
-  Access.
+  both must, and every check must pass. Its 87 probes (`SMOKE_PROBE_COUNT`) include every data
+  route, the Sends list and one email among them, the three changes and the panel's pages, signed
+  out, and `/users` with forged tokens and without Access.
 - **Where they run.** The push hook runs the split check on every push, the tests of both checks
   when they change, and the panel's typecheck and tests when the panel or what it imports changes.
   Every `deploy` script runs the split check before it ships, and the two admin ones run the smoke
@@ -651,9 +733,10 @@ The settings, for a rebuild from nothing:
 - The panel changes a workspace's settings and a person's profile and nothing else. Making
   someone an admin is still the role tool, and a plan still changes only through the payment
   provider.
-- Searching the emails of a large workspace reads its rows newest first until a page is full, so a
-  rare word in a workspace of millions of emails is slow. The emails are read along
-  `dashboard_rows_recent`.
+- Searching emails reads them newest first until a page is full, so a rare word among millions of
+  emails is slow. One workspace's emails are read along `dashboard_rows_recent`, everyone's along
+  `dashboard_rows_sends_age`. The total of the list across workspaces counts every email its
+  filters match, so that list asks again every minute and not every 15 seconds.
 - A total is counted, not kept: a list counts every row its filters match, and the overview
   counts every account. That is one pass over `auth_users` or over the workspaces for each
   request, which is fine for tens of thousands and is the first thing to change beyond that.

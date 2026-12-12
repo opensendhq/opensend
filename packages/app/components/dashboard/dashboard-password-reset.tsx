@@ -28,6 +28,7 @@ import { DASHBOARD_SIGN_IN_ENTER_KEY } from '@/constants/dashboard-sign-in'
 import { useDashboardPasswordReset } from '@/hooks/use-dashboard-password-reset'
 import { CheckCircle, Info, Warning } from '@phosphor-icons/react'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import { Field } from '@repo/ui/components/field'
 import { Input } from '@repo/ui/components/input'
@@ -49,8 +50,8 @@ export function DashboardPasswordReset() {
   if (state.loading) {
     return (
       <DashboardSignInFrame
-        title={DASHBOARD_PASSWORD_RESET_LOADING_HEADING}
-        description={DASHBOARD_PASSWORD_RESET_LOADING_DESCRIPTION}
+        title={DASHBOARD_PASSWORD_RESET_LOADING_HEADING()}
+        description={DASHBOARD_PASSWORD_RESET_LOADING_DESCRIPTION()}
       >
         <Spinner />
       </DashboardSignInFrame>
@@ -60,13 +61,13 @@ export function DashboardPasswordReset() {
   if (state.stage === DASHBOARD_PASSWORD_RESET_STAGES.ASKED) {
     return (
       <DashboardSignInFrame
-        title={DASHBOARD_PASSWORD_RESET_ASKED_HEADING}
-        description={DASHBOARD_PASSWORD_RESET_ASKED_DESCRIPTION}
+        title={DASHBOARD_PASSWORD_RESET_ASKED_HEADING()}
+        description={DASHBOARD_PASSWORD_RESET_ASKED_DESCRIPTION()}
       >
         <Notice icon={Info}>{dashboardPasswordResetAsked(state.email.trim())}</Notice>
         <Button asChild variant="outline">
           <Link to={APP_PATHS.DASHBOARD_SIGN_IN} className="no-underline">
-            {DASHBOARD_PASSWORD_RESET_SIGN_IN}
+            {DASHBOARD_PASSWORD_RESET_SIGN_IN()}
           </Link>
         </Button>
       </DashboardSignInFrame>
@@ -76,15 +77,15 @@ export function DashboardPasswordReset() {
   if (state.stage === DASHBOARD_PASSWORD_RESET_STAGES.DONE) {
     return (
       <DashboardSignInFrame
-        title={DASHBOARD_PASSWORD_RESET_DONE_HEADING}
-        description={DASHBOARD_PASSWORD_RESET_DONE_DESCRIPTION}
+        title={DASHBOARD_PASSWORD_RESET_DONE_HEADING()}
+        description={DASHBOARD_PASSWORD_RESET_DONE_DESCRIPTION()}
       >
         <Notice tone={STATUS_TONES.GOOD} icon={CheckCircle}>
-          {DASHBOARD_PASSWORD_RESET_DONE_NOTE}
+          {DASHBOARD_PASSWORD_RESET_DONE_NOTE()}
         </Notice>
         <Button asChild>
           <Link to={APP_PATHS.DASHBOARD_SIGN_IN} className="no-underline">
-            {DASHBOARD_PASSWORD_RESET_SIGN_IN}
+            {DASHBOARD_PASSWORD_RESET_SIGN_IN()}
           </Link>
         </Button>
       </DashboardSignInFrame>
@@ -94,15 +95,15 @@ export function DashboardPasswordReset() {
   if (state.stage === DASHBOARD_PASSWORD_RESET_STAGES.GONE) {
     return (
       <DashboardSignInFrame
-        title={DASHBOARD_PASSWORD_RESET_GONE_HEADING}
-        description={DASHBOARD_PASSWORD_RESET_GONE_DESCRIPTION}
+        title={DASHBOARD_PASSWORD_RESET_GONE_HEADING()}
+        description={DASHBOARD_PASSWORD_RESET_GONE_DESCRIPTION()}
       >
         <Notice tone={STATUS_TONES.WARN} icon={Warning}>
-          {DASHBOARD_PASSWORD_RESET_GONE_NOTE}
+          {DASHBOARD_PASSWORD_RESET_GONE_NOTE()}
         </Notice>
         <Button asChild>
           <Link to={APP_PATHS.DASHBOARD_PASSWORD_RESET} className="no-underline">
-            {DASHBOARD_PASSWORD_RESET_AGAIN}
+            {DASHBOARD_PASSWORD_RESET_AGAIN()}
           </Link>
         </Button>
       </DashboardSignInFrame>
@@ -112,7 +113,7 @@ export function DashboardPasswordReset() {
   if (state.stage === DASHBOARD_PASSWORD_RESET_STAGES.CHOOSE) {
     return (
       <DashboardSignInFrame
-        title={DASHBOARD_PASSWORD_RESET_CHOOSE_HEADING}
+        title={DASHBOARD_PASSWORD_RESET_CHOOSE_HEADING()}
         description={dashboardPasswordResetFor(state.email)}
       >
         <form
@@ -125,7 +126,7 @@ export function DashboardPasswordReset() {
         >
           <input type="hidden" name="email" autoComplete="username" value={state.email} readOnly />
           <Field
-            label={DASHBOARD_PASSWORD_RESET_PASSWORD_LABEL}
+            label={DASHBOARD_PASSWORD_RESET_PASSWORD_LABEL()}
             htmlFor={passwordId}
             error={state.problem}
             errorId={problemId}
@@ -144,7 +145,7 @@ export function DashboardPasswordReset() {
           </Field>
           <DashboardPasswordRules id={rulesId} password={state.password} />
           <Button type="submit" isLoading={state.busy}>
-            {DASHBOARD_PASSWORD_RESET_CHOOSE}
+            {DASHBOARD_PASSWORD_RESET_CHOOSE()}
             <Kbd
               aria-hidden
               keys={DASHBOARD_SIGN_IN_ENTER_KEY}
@@ -159,8 +160,8 @@ export function DashboardPasswordReset() {
 
   return (
     <DashboardSignInFrame
-      title={DASHBOARD_PASSWORD_RESET_HEADING}
-      description={DASHBOARD_PASSWORD_RESET_DESCRIPTION}
+      title={DASHBOARD_PASSWORD_RESET_HEADING()}
+      description={DASHBOARD_PASSWORD_RESET_DESCRIPTION()}
     >
       <form
         noValidate
@@ -171,7 +172,7 @@ export function DashboardPasswordReset() {
         }}
       >
         <Field
-          label={DASHBOARD_PASSWORD_RESET_EMAIL_LABEL}
+          label={DASHBOARD_PASSWORD_RESET_EMAIL_LABEL()}
           htmlFor={emailId}
           error={state.problem}
           errorId={problemId}
@@ -183,7 +184,7 @@ export function DashboardPasswordReset() {
             name="email"
             autoComplete="username"
             autoFocus
-            placeholder="name@example.com"
+            placeholder={m['dashboard.passwordReset.nameExampleCom']()}
             value={state.email}
             aria-invalid={state.problem ? true : undefined}
             aria-describedby={problemId}
@@ -191,7 +192,7 @@ export function DashboardPasswordReset() {
           />
         </Field>
         <Button type="submit" isLoading={state.busy}>
-          {DASHBOARD_PASSWORD_RESET_ASK}
+          {DASHBOARD_PASSWORD_RESET_ASK()}
           <Kbd
             aria-hidden
             keys={DASHBOARD_SIGN_IN_ENTER_KEY}
@@ -202,7 +203,7 @@ export function DashboardPasswordReset() {
       </form>
       <Button asChild variant="quiet" size="sm">
         <Link to={APP_PATHS.DASHBOARD_SIGN_IN} className="no-underline">
-          {DASHBOARD_PASSWORD_RESET_SIGN_IN}
+          {DASHBOARD_PASSWORD_RESET_SIGN_IN()}
         </Link>
       </Button>
     </DashboardSignInFrame>

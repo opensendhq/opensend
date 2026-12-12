@@ -4,7 +4,7 @@ import type {
   DashboardMemberRole,
 } from '@repo/api/types/types/dashboard-sets'
 import type { DashboardApiImport, DashboardApiInventory } from '@/types/types/dashboard-api'
-import type { DashboardSettingsConnectionStatus, DashboardSettingsInvoiceStatus } from '@/types/types/dashboard-settings'
+import type { DashboardSettingsInvoiceStatus } from '@/types/types/dashboard-settings'
 import type { Icon } from '@phosphor-icons/react'
 import type { BadgeProps } from '@repo/ui/types/interfaces/ui'
 import type { ReactNode } from 'react'
@@ -67,13 +67,13 @@ export interface DashboardSettingsInvoice {
 }
 
 export interface DashboardSettingsBadgeDetail {
-  label: string
+  label: () => string
   variant: NonNullable<BadgeProps['variant']>
 }
 
 export interface DashboardSettingsRoleDetail {
-  label: string
-  summary: string
+  label: () => string
+  summary: () => string
   icon: Icon
 }
 
@@ -122,18 +122,12 @@ export interface DashboardSettingsTeamInviteDialogProps {
   onInvite: (email: string, role: DashboardAssignableRole) => void
 }
 
-export interface DashboardSettingsConnectionStatuses {
-  DISCONNECTED: 'disconnected'
-  CONNECTED: 'connected'
-  PAUSED: 'paused'
-}
-
 export interface DashboardSettingsConnection {
   id: string
-  name: string
-  description: string
+  name: () => string
+  description: () => string
   icon: Icon
-  status: DashboardSettingsConnectionStatus
+  guide: string
 }
 
 export interface DashboardSettingsIntegrationsRowProps {

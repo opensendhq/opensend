@@ -5,6 +5,7 @@ import {
   DASHBOARD_EVENTS_SCHEMA_FIELD,
 } from '@/constants/dashboard-events'
 import { DashboardEventSendDialog } from '@/components/dashboard/dashboard-event-send-dialog'
+import { m } from '@repo/messages/paraglide/messages'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
@@ -37,9 +38,10 @@ import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { eventSchemaOf } from '@/lib/dashboard-events'
 import { eventRowOf } from '@/lib/dashboard-rows'
 import { toast } from '@repo/ui/lib/toast'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 export function DashboardEvents() {
+  const eventsDefineFields = useMemo(() => DASHBOARD_EVENTS_DEFINE_FIELDS(), [])
   const api = useDashboard()
   const queryClient = useQueryClient()
   const { creating, setCreating } = useDesignSystemCreate()
@@ -60,21 +62,23 @@ export function DashboardEvents() {
     api.events.create.mutationOptions({
       onSuccess: (event) => {
         void refresh()
-        toast.success('Event defined', { description: `${event.name} is ready to be sent.` })
+        toast.success(m['dashboard.events.eventDefined'](), {
+          description: m['dashboard.events.isReadyToBe']({ name: event.name }),
+        })
       },
-      onError: dashboardFailed('Event not defined'),
+      onError: dashboardFailed(m['dashboard.events.eventNotDefined']()),
     }),
   )
   const remove = useMutation(
     api.events.remove.mutationOptions({
       onSuccess: () => {
         void refresh()
-        toast.success('Event deleted', {
-          description: 'Sending it again defines it again.',
+        toast.success(m['dashboard.events.eventDeleted'](), {
+          description: m['dashboard.events.sendingItAgainDefines'](),
         })
         setRemoving(null)
       },
-      onError: dashboardFailed('Event not deleted'),
+      onError: dashboardFailed(m['dashboard.events.eventNotDeleted']()),
     }),
   )
 
@@ -86,15 +90,15 @@ export function DashboardEvents() {
 
   return (
     <ShellPage
-      title="Events"
-      description={DASHBOARD_EVENTS_DESCRIPTION}
-      contentLabel="Results"
+      title={m['dashboard.events.events']()}
+      description={DASHBOARD_EVENTS_DESCRIPTION()}
+      contentLabel={m['dashboard.events.results']()}
       actions={
         <>
           <MoreMenu header iconOnly>
             <MenuActionItem
               icon={ListPlus}
-              label="Define event"
+              label={m['dashboard.events.defineEvent']()}
               onSelect={() => setDefining(true)}
             />
           </MoreMenu>
@@ -110,8 +114,8 @@ export function DashboardEvents() {
         <SearchField
           value={rows.query}
           onChange={rows.setQuery}
-          aria-label={DASHBOARD_EVENTS_SEARCH_LABEL}
-          placeholder={DASHBOARD_EVENTS_SEARCH_PLACEHOLDER}
+          aria-label={DASHBOARD_EVENTS_SEARCH_LABEL()}
+          placeholder={DASHBOARD_EVENTS_SEARCH_PLACEHOLDER()}
           className={SEARCH_TOOLBAR_CLASS}
         />
       }
@@ -120,20 +124,20 @@ export function DashboardEvents() {
         <DataTable
           items={list.data?.data.map(eventRowOf)}
           columns={[
-            ...DASHBOARD_EVENTS_COLUMNS,
+            ...DASHBOARD_EVENTS_COLUMNS(),
             dashboardActionsColumn<DashboardEventItem>((row) => (
               <DashboardRowMenu
-                label={`Actions for ${row.name}`}
+                label={m['dashboard.events.actionsFor']({ name: row.name })}
                 actions={[
                   {
                     id: 'send',
-                    label: 'Send this event',
+                    label: m['dashboard.events.sendThisEvent'](),
                     icon: PaperPlaneTilt,
                     onSelect: () => send(row.name),
                   },
                   {
                     id: 'delete',
-                    label: 'Delete',
+                    label: m['dashboard.events.delete'](),
                     icon: Trash,
                     destructive: true,
                     onSelect: () => setRemoving(row),
@@ -150,7 +154,12 @@ export function DashboardEvents() {
           rowLabel={(row) => row.name}
           empty={dashboardEmpty(DASHBOARD_SCREENS.EVENTS, Boolean(rows.search), () => send(''))}
         />
-        <DashboardPager list={rows} total={list.data?.total} failed={list.isError} noun="events" />
+        <DashboardPager
+          list={rows}
+          total={list.data?.total}
+          failed={list.isError}
+          noun={m['dashboard.events.events2']()}
+        />
       </div>
 
       <DashboardEventSendDialog
@@ -166,14 +175,14 @@ export function DashboardEvents() {
       <DashboardCreateDialog
         open={defining}
         onOpenChange={setDefining}
-        title="Define event"
-        description="Name it, and say what its data carries."
-        fields={DASHBOARD_EVENTS_DEFINE_FIELDS}
-        submitLabel="Define event"
+        title={m['dashboard.events.defineEvent2']()}
+        description={m['dashboard.events.nameItAndSay']()}
+        fields={eventsDefineFields}
+        submitLabel={m['dashboard.events.defineEvent3']()}
         onCreate={(values) => {
           const reading = eventSchemaOf(values[DASHBOARD_EVENTS_SCHEMA_FIELD] ?? '')
           if (reading.problem) {
-            toast.error('Event not defined', { description: reading.problem })
+            toast.error(m['dashboard.events.eventNotDefined2'](), { description: reading.problem })
             throw new Error(reading.problem)
           }
           return define.mutateAsync({
@@ -190,9 +199,11 @@ export function DashboardEvents() {
         onOpenChange={(open) => {
           if (!open) setRemoving(null)
         }}
-        title={`Delete ${removing?.name ?? 'this event'}?`}
-        description="Its fields are forgotten. Automations that listen for it keep listening."
-        actionLabel="Delete event"
+        title={m['dashboard.events.delete2']({
+          value: removing?.name ?? m['dashboard.events.thisEvent'](),
+        })}
+        description={m['dashboard.events.itsFieldsAreForgotten']()}
+        actionLabel={m['dashboard.events.deleteEvent']()}
         busy={remove.isPending}
         onConfirm={() => {
           if (removing) remove.mutate({ id: removing.id })

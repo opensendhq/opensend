@@ -73,6 +73,10 @@ export const HOMEPAGE_PRICING_TABLE_LIMITS: HomepagePricingLimit[] = [
     id: DASHBOARD_LIMIT_IDS.REQUESTS,
     label: () => m['homepage.pricing.rowRequests'](),
   },
+  {
+    id: DASHBOARD_LIMIT_IDS.STORAGE,
+    label: () => m['homepage.pricing.rowStorage'](),
+  },
 ]
 
 export const HOMEPAGE_PRICING_INCLUDED: HomepagePricingIncluded[] = [

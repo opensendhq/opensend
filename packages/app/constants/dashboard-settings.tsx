@@ -1,5 +1,9 @@
-import type { DashboardSettingsBadgeDetail, DashboardSettingsConnection, DashboardSettingsConnectionStatuses, DashboardSettingsInvitation, DashboardSettingsInvoice, DashboardSettingsInvoiceStatuses, DashboardSettingsMember, DashboardSettingsRoleDetail, DashboardSettingsUsageGroup, DashboardSettingsUsageSender } from '@/types/interfaces/dashboard-settings'
+import type { DashboardSettingsBadgeDetail, DashboardSettingsConnection, DashboardSettingsInvitation, DashboardSettingsInvoice, DashboardSettingsInvoiceStatuses, DashboardSettingsMember, DashboardSettingsRoleDetail, DashboardSettingsUsageGroup, DashboardSettingsUsageSender } from '@/types/interfaces/dashboard-settings'
 import type { DashboardSettingsInvoiceStatus } from '@/types/types/dashboard-settings'
+import type { DocsConnectionsSection } from '@/types/types/docs'
+import { DOCS_CONNECTIONS_SECTIONS } from '@/constants/docs-connections'
+import { SITE_SURFACE_ORIGIN } from '@/constants/web-surfaces'
+import { DOCS_PATHS } from '@repo/api/constants/docs-paths'
 import {
   AddressBook,
   CalendarBlank,
@@ -22,6 +26,7 @@ import {
 import { DASHBOARD_ASSIGNABLE_ROLES, DASHBOARD_BILLING_INTERVALS, DASHBOARD_MEMBER_ROLES } from '@repo/api/constants/dashboard-sets'
 import { valuesOf } from '@repo/api/constants/sets'
 import type { DashboardAssignableRole, DashboardBillingInterval, DashboardMemberRole } from '@repo/api/types/types/dashboard-sets'
+import { m } from '@repo/messages/paraglide/messages'
 import { Badge } from '@repo/ui/components/badge'
 import { EntityAvatar } from '@repo/ui/components/entity-avatar'
 import { MetaChip } from '@repo/ui/components/meta-chip'
@@ -36,100 +41,99 @@ export const dashboardSettingsCount = (value: number): string =>
 export const dashboardSettingsMoney = (dollars: number): string =>
   dollars.toLocaleString('en-US', { style: 'currency', currency: 'USD' })
 
-export const DASHBOARD_SETTINGS_USAGE_GROUPS: DashboardSettingsUsageGroup[] = [
+export const DASHBOARD_SETTINGS_USAGE_GROUPS = (): DashboardSettingsUsageGroup[] => [
   {
     id: 'email',
-    title: 'Email',
-    description: 'Counted over the current period. Every count goes back to zero at the reset.',
+    title: m['dashboard.settings.usageGroups.email.title'](),
+    description: m['dashboard.settings.usageGroups.email.description'](),
     meters: [
       {
         id: 'transactional',
-        label: 'Transactional emails sent',
-        plural: 'transactional emails',
+        label: m['dashboard.settings.usageGroups.email.meters.transactional.label'](),
+        plural: m['dashboard.settings.usageGroups.email.meters.transactional.plural'](),
         icon: PaperPlaneTilt,
-        caption: 'Emails sent through the API, one request at a time.',
+        caption: m['dashboard.settings.usageGroups.email.meters.transactional.caption'](),
         resets: true,
       },
       {
         id: 'marketing',
-        label: 'Marketing emails sent',
-        plural: 'marketing emails',
+        label: m['dashboard.settings.usageGroups.email.meters.marketing.label'](),
+        plural: m['dashboard.settings.usageGroups.email.meters.marketing.plural'](),
         icon: Megaphone,
-        caption: 'Emails that went out as broadcasts.',
+        caption: m['dashboard.settings.usageGroups.email.meters.marketing.caption'](),
         resets: true,
       },
       {
         id: 'received',
-        label: 'Emails received',
-        plural: 'received emails',
+        label: m['dashboard.settings.usageGroups.email.meters.received.label'](),
+        plural: m['dashboard.settings.usageGroups.email.meters.received.plural'](),
         icon: TrayArrowDown,
-        caption: 'Mail that arrived at addresses on your domains.',
+        caption: m['dashboard.settings.usageGroups.email.meters.received.caption'](),
         resets: true,
       },
     ],
   },
   {
     id: 'workspace',
-    title: 'Workspace',
-    description: 'What the workspace holds right now. These do not reset.',
+    title: m['dashboard.settings.usageGroups.workspace.title'](),
+    description: m['dashboard.settings.usageGroups.workspace.description'](),
     meters: [
       {
         id: 'contacts',
-        label: 'Contacts',
-        plural: 'contacts',
+        label: m['dashboard.settings.usageGroups.workspace.meters.contacts.label'](),
+        plural: m['dashboard.settings.usageGroups.workspace.meters.contacts.plural'](),
         icon: AddressBook,
-        caption: 'People across every audience.',
+        caption: m['dashboard.settings.usageGroups.workspace.meters.contacts.caption'](),
         resets: false,
       },
       {
         id: 'domains',
-        label: 'Domains',
-        plural: 'domains',
+        label: m['dashboard.settings.usageGroups.workspace.meters.domains.label'](),
+        plural: m['dashboard.settings.usageGroups.workspace.meters.domains.plural'](),
         icon: Globe,
-        caption: 'Domains this workspace sends from.',
+        caption: m['dashboard.settings.usageGroups.workspace.meters.domains.caption'](),
         resets: false,
       },
       {
         id: 'members',
-        label: 'Team members',
-        plural: 'seats',
+        label: m['dashboard.settings.usageGroups.workspace.meters.members.label'](),
+        plural: m['dashboard.settings.usageGroups.workspace.meters.members.plural'](),
         icon: UsersThree,
-        caption: 'People in the workspace. An open invitation holds a seat too.',
+        caption: m['dashboard.settings.usageGroups.workspace.meters.members.caption'](),
         resets: false,
       },
     ],
   },
   {
     id: 'platform',
-    title: 'Platform',
-    description: 'Requests made with any API key, and the files kept for you.',
+    title: m['dashboard.settings.usageGroups.platform.title'](),
+    description: m['dashboard.settings.usageGroups.platform.description'](),
     meters: [
       {
         id: 'requests',
-        label: 'API requests',
-        plural: 'API requests',
+        label: m['dashboard.settings.usageGroups.platform.meters.requests.label'](),
+        plural: m['dashboard.settings.usageGroups.platform.meters.requests.plural'](),
         icon: Code,
-        caption: 'Every call counts, including the ones that fail.',
+        caption: m['dashboard.settings.usageGroups.platform.meters.requests.caption'](),
         resets: true,
       },
       {
         id: 'storage',
-        label: 'Storage',
-        plural: 'storage',
+        label: m['dashboard.settings.usageGroups.platform.meters.storage.label'](),
+        plural: m['dashboard.settings.usageGroups.platform.meters.storage.plural'](),
         icon: HardDrives,
-        caption: 'Copies of images and the files of received mail.',
+        caption: m['dashboard.settings.usageGroups.platform.meters.storage.caption'](),
         resets: false,
       },
     ],
   },
 ]
 
-export const DASHBOARD_SETTINGS_USAGE_SENDER_COLUMNS: DataColumn<DashboardSettingsUsageSender>[] =
-  [
-    { id: 'domain', header: 'Domain', kind: DATA_CELL_KINDS.PRIMARY, cell: (row) => row.domain },
+export const DASHBOARD_SETTINGS_USAGE_SENDER_COLUMNS = (): DataColumn<DashboardSettingsUsageSender>[] => [
+    { id: 'domain', header: m['dashboard.settings.usageSenderColumns.domain.header'](), kind: DATA_CELL_KINDS.PRIMARY, cell: (row) => row.domain },
     {
       id: 'share',
-      header: 'Share of sending',
+      header: m['dashboard.settings.usageSenderColumns.share.header'](),
       kind: DATA_CELL_KINDS.TEXT,
       hideBelow: DATA_HIDE_BELOWS.LG,
       cell: (row) => (
@@ -137,7 +141,7 @@ export const DASHBOARD_SETTINGS_USAGE_SENDER_COLUMNS: DataColumn<DashboardSettin
           <Progress
             value={row.share}
             size="sm"
-            aria-label={`Share of sending from ${row.domain}`}
+            aria-label={m['dashboard.settings.usageSenderColumns.share.cell']({ domain: row.domain })}
             className="w-24 shrink-0"
           />
           <span className="tabular-nums">{row.share.toFixed(1)}%</span>
@@ -146,20 +150,20 @@ export const DASHBOARD_SETTINGS_USAGE_SENDER_COLUMNS: DataColumn<DashboardSettin
     },
     {
       id: 'sent',
-      header: 'Sent',
+      header: m['dashboard.settings.usageSenderColumns.sent.header'](),
       kind: DATA_CELL_KINDS.NUMBER,
       cell: (row) => dashboardSettingsCount(row.sent),
     },
     {
       id: 'delivered',
-      header: 'Delivered',
+      header: m['dashboard.settings.usageSenderColumns.delivered.header'](),
       kind: DATA_CELL_KINDS.NUMBER,
       hideBelow: DATA_HIDE_BELOWS.SM,
       cell: (row) => row.delivered,
     },
     {
       id: 'bounced',
-      header: 'Bounced',
+      header: m['dashboard.settings.usageSenderColumns.bounced.header'](),
       kind: DATA_CELL_KINDS.NUMBER,
       hideBelow: DATA_HIDE_BELOWS.XL,
       cell: (row) => row.bounced,
@@ -180,22 +184,31 @@ export const DASHBOARD_SETTINGS_USAGE_DAY_LABEL: Intl.DateTimeFormatOptions = {
 
 export const DASHBOARD_SETTINGS_USAGE_SENT_IDS: string[] = ['transactional', 'marketing']
 
-export const DASHBOARD_SETTINGS_INTERVAL_ITEMS: SegmentedTabItem<DashboardBillingInterval>[] = [
-  { value: DASHBOARD_BILLING_INTERVALS.MONTH, label: 'Monthly', icon: CalendarBlank },
-  { value: DASHBOARD_BILLING_INTERVALS.YEAR, label: 'Yearly', icon: CalendarDots },
-]
+export const DASHBOARD_SETTINGS_INTERVAL_ITEMS =
+  (): SegmentedTabItem<DashboardBillingInterval>[] => [
+    {
+      value: DASHBOARD_BILLING_INTERVALS.MONTH,
+      label: m['dashboard.settings.intervalItems.month.label'](),
+      icon: CalendarBlank,
+    },
+    {
+      value: DASHBOARD_BILLING_INTERVALS.YEAR,
+      label: m['dashboard.settings.intervalItems.year.label'](),
+      icon: CalendarDots,
+    },
+  ]
 
-export const DASHBOARD_SETTINGS_INTERVAL_LABEL: string = 'Pay by the month or by the year'
+export const DASHBOARD_SETTINGS_INTERVAL_LABEL = (): string =>
+  m['dashboard.settings.intervalLabel']()
 
-export const DASHBOARD_SETTINGS_INTERVAL_WORDS: Record<DashboardBillingInterval, string> = {
-  [DASHBOARD_BILLING_INTERVALS.MONTH]: 'month',
-  [DASHBOARD_BILLING_INTERVALS.YEAR]: 'year',
+export const DASHBOARD_SETTINGS_INTERVAL_WORDS: Record<DashboardBillingInterval, () => string> = {
+  [DASHBOARD_BILLING_INTERVALS.MONTH]: () => m['dashboard.settings.intervalWords.month'](),
+  [DASHBOARD_BILLING_INTERVALS.YEAR]: () => m['dashboard.settings.intervalWords.year'](),
 }
 
-export const DASHBOARD_SETTINGS_STOPS_LINE: string =
-  'Sending stops when the emails of the month are used up.'
+export const DASHBOARD_SETTINGS_STOPS_LINE = (): string => m['dashboard.settings.stopsLine']()
 
-export const DASHBOARD_SETTINGS_NO_OFFERS: string = 'No other plan is sold this way.'
+export const DASHBOARD_SETTINGS_NO_OFFERS = (): string => m['dashboard.settings.noOffers']()
 
 export const DASHBOARD_SETTINGS_USAGE_MARKETING_ID: string = 'marketing'
 
@@ -215,44 +228,49 @@ export const DASHBOARD_SETTINGS_INVOICE_STATUS_DETAILS: Record<
   DashboardSettingsInvoiceStatus,
   DashboardSettingsBadgeDetail
 > = {
-  [DASHBOARD_SETTINGS_INVOICE_STATUSES.PAID]: { label: 'Paid', variant: 'success' },
-  [DASHBOARD_SETTINGS_INVOICE_STATUSES.DUE]: { label: 'Due', variant: 'warning' },
+  [DASHBOARD_SETTINGS_INVOICE_STATUSES.PAID]: {
+    label: () => m['dashboard.settings.invoiceStatusDetails.paid.label'](),
+    variant: 'success',
+  },
+  [DASHBOARD_SETTINGS_INVOICE_STATUSES.DUE]: {
+    label: () => m['dashboard.settings.invoiceStatusDetails.due.label'](),
+    variant: 'warning',
+  },
   [DASHBOARD_SETTINGS_INVOICE_STATUSES.REFUNDED]: {
-    label: 'Refunded',
+    label: () => m['dashboard.settings.invoiceStatusDetails.refunded.label'](),
     variant: 'neutral',
   },
 }
 
-export const DASHBOARD_SETTINGS_INVOICE_COLUMNS: DataColumn<DashboardSettingsInvoice>[] =
-  [
-    { id: 'number', header: 'Invoice', kind: DATA_CELL_KINDS.PRIMARY, cell: (row) => row.number },
+export const DASHBOARD_SETTINGS_INVOICE_COLUMNS = (): DataColumn<DashboardSettingsInvoice>[] => [
+    { id: 'number', header: m['dashboard.settings.invoiceColumns.number.header'](), kind: DATA_CELL_KINDS.PRIMARY, cell: (row) => row.number },
     {
       id: 'date',
-      header: 'Date',
+      header: m['dashboard.settings.invoiceColumns.date.header'](),
       kind: DATA_CELL_KINDS.DATE,
       hideBelow: DATA_HIDE_BELOWS.SM,
       cell: (row) => row.date,
     },
     {
       id: 'description',
-      header: 'For',
+      header: m['dashboard.settings.invoiceColumns.description.header'](),
       kind: DATA_CELL_KINDS.TEXT,
       hideBelow: DATA_HIDE_BELOWS.LG,
       cell: (row) => row.description,
     },
     {
       id: 'status',
-      header: 'Status',
+      header: m['dashboard.settings.invoiceColumns.status.header'](),
       kind: DATA_CELL_KINDS.BADGE,
       cell: (row) => (
         <Badge variant={DASHBOARD_SETTINGS_INVOICE_STATUS_DETAILS[row.status].variant}>
-          {DASHBOARD_SETTINGS_INVOICE_STATUS_DETAILS[row.status].label}
+          {DASHBOARD_SETTINGS_INVOICE_STATUS_DETAILS[row.status].label()}
         </Badge>
       ),
     },
     {
       id: 'amount',
-      header: 'Amount',
+      header: m['dashboard.settings.invoiceColumns.amount.header'](),
       kind: DATA_CELL_KINDS.NUMBER,
       cell: (row) => dashboardSettingsMoney(row.amount),
     },
@@ -263,23 +281,23 @@ export const DASHBOARD_SETTINGS_ROLE_DETAILS: Record<
   DashboardSettingsRoleDetail
 > = {
   [DASHBOARD_MEMBER_ROLES.OWNER]: {
-    label: 'Owner',
-    summary: 'Does everything, and is the only one who can close the workspace.',
+    label: () => m['dashboard.settings.roleDetails.owner.label'](),
+    summary: () => m['dashboard.settings.roleDetails.owner.summary'](),
     icon: Crown,
   },
   [DASHBOARD_MEMBER_ROLES.ADMIN]: {
-    label: 'Admin',
-    summary: 'Manages domains, API keys, webhooks, people and billing. Cannot close the workspace.',
+    label: () => m['dashboard.settings.roleDetails.admin.label'](),
+    summary: () => m['dashboard.settings.roleDetails.admin.summary'](),
     icon: ShieldCheck,
   },
   [DASHBOARD_MEMBER_ROLES.MEMBER]: {
-    label: 'Member',
-    summary: 'Sends email and edits templates, audiences and broadcasts. Reads logs and metrics.',
+    label: () => m['dashboard.settings.roleDetails.member.label'](),
+    summary: () => m['dashboard.settings.roleDetails.member.summary'](),
     icon: User,
   },
   [DASHBOARD_MEMBER_ROLES.VIEWER]: {
-    label: 'Viewer',
-    summary: 'Reads emails, logs and metrics. Changes nothing.',
+    label: () => m['dashboard.settings.roleDetails.viewer.label'](),
+    summary: () => m['dashboard.settings.roleDetails.viewer.summary'](),
     icon: Eye,
   },
 }
@@ -300,50 +318,49 @@ export const DASHBOARD_SETTINGS_DEFAULT_ROLE: DashboardAssignableRole =
 
 export const DASHBOARD_SETTINGS_INVITATION_DAYS: number = 7
 
-export const DASHBOARD_SETTINGS_SEATS_UNKNOWN: string = 'People who can open this workspace.'
+export const DASHBOARD_SETTINGS_SEATS_UNKNOWN = (): string => m['dashboard.settings.seatsUnknown']()
 
-export const DASHBOARD_SETTINGS_MEMBER_COLUMNS: DataColumn<DashboardSettingsMember>[] =
-  [
+export const DASHBOARD_SETTINGS_MEMBER_COLUMNS = (): DataColumn<DashboardSettingsMember>[] => [
     {
       id: 'member',
-      header: 'Member',
+      header: m['dashboard.settings.memberColumns.member.header'](),
       kind: DATA_CELL_KINDS.PRIMARY,
       width: 'w-[30%]',
       cell: (row) => (
         <span className="flex min-w-0 items-center gap-2.5">
           <EntityAvatar id={row.id} name={row.name} className="size-7" />
           <span className="min-w-0 truncate">{row.name}</span>
-          {row.you ? <MetaChip>You</MetaChip> : null}
+          {row.you ? <MetaChip>{m['dashboard.settings.you']()}</MetaChip> : null}
         </span>
       ),
     },
     {
       id: 'email',
-      header: 'Email',
+      header: m['dashboard.settings.memberColumns.email.header'](),
       kind: DATA_CELL_KINDS.TEXT,
       hideBelow: DATA_HIDE_BELOWS.LG,
       cell: (row) => row.email,
     },
     {
       id: 'role',
-      header: 'Role',
+      header: m['dashboard.settings.memberColumns.role.header'](),
       kind: DATA_CELL_KINDS.BADGE,
       cell: (row) => (
         <Badge variant="neutral">
-          {DASHBOARD_SETTINGS_ROLE_DETAILS[row.role].label}
+          {DASHBOARD_SETTINGS_ROLE_DETAILS[row.role].label()}
         </Badge>
       ),
     },
     {
       id: 'joined',
-      header: 'Joined',
+      header: m['dashboard.settings.memberColumns.joined.header'](),
       kind: DATA_CELL_KINDS.DATE,
       hideBelow: DATA_HIDE_BELOWS.SM,
       cell: (row) => row.joined,
     },
     {
       id: 'active',
-      header: 'Last active',
+      header: m['dashboard.settings.memberColumns.active.header'](),
       kind: DATA_CELL_KINDS.DATE,
       hideBelow: DATA_HIDE_BELOWS.XL,
       cell: (row) => row.active,
@@ -354,119 +371,124 @@ export const DASHBOARD_SETTINGS_INVITATION_ACTIONS_WIDTH: string = 'w-[156px]'
 
 export const DASHBOARD_SETTINGS_INVITATION_LINK_ACTIONS_WIDTH: string = 'w-[196px]'
 
-export const DASHBOARD_SETTINGS_INVITATION_LINK_LABEL: string = 'Copy the invitation link'
+export const DASHBOARD_SETTINGS_INVITATION_LINK_LABEL = (): string =>
+  m['dashboard.settings.invitationLinkLabel']()
 
-export const DASHBOARD_SETTINGS_INVITATION_LINK_COPIED: string = 'Invitation link copied'
+export const DASHBOARD_SETTINGS_INVITATION_LINK_COPIED = (): string =>
+  m['dashboard.settings.invitationLinkCopied']()
 
-export const DASHBOARD_SETTINGS_INVITATION_LINK_NOT_COPIED: string = 'Link not copied'
+export const DASHBOARD_SETTINGS_INVITATION_LINK_NOT_COPIED = (): string =>
+  m['dashboard.settings.invitationLinkNotCopied']()
 
-export const DASHBOARD_SETTINGS_INVITATION_LINK_NOT_COPIED_DESCRIPTION: string =
-  'The browser did not allow it. Try again from this page.'
+export const DASHBOARD_SETTINGS_INVITATION_LINK_NOT_COPIED_DESCRIPTION = (): string =>
+  m['dashboard.settings.invitationLinkNotCopiedDescription']()
 
-export const DASHBOARD_SETTINGS_INVITATIONS_DESCRIPTION: string =
-  'People who were invited and have not accepted yet.'
+export const DASHBOARD_SETTINGS_INVITATIONS_DESCRIPTION = (): string =>
+  m['dashboard.settings.invitationsDescription']()
 
-export const DASHBOARD_SETTINGS_INVITATIONS_LINK_DESCRIPTION: string =
-  'People who were invited and have not accepted yet. Copy a link and send it yourself when no email reaches them.'
+export const DASHBOARD_SETTINGS_INVITATIONS_LINK_DESCRIPTION = (): string =>
+  m['dashboard.settings.invitationsLinkDescription']()
 
 export const dashboardInvitationLinkCopied = (email: string, expires: string): string =>
-  `Send it to ${email}. It lets them choose a password and join, until ${expires}.`
+  m['dashboard.settings.invitationLinkCopiedDescription']({ email, expires })
 
-export const DASHBOARD_SETTINGS_INVITATION_RENEWED: string = 'Invitation renewed'
+export const DASHBOARD_SETTINGS_INVITATION_RENEWED = (): string =>
+  m['dashboard.settings.invitationRenewed']()
 
-export const DASHBOARD_SETTINGS_INVITE_DESCRIPTION: string =
-  'They get an email with a link that works for seven days.'
+export const DASHBOARD_SETTINGS_INVITE_DESCRIPTION = (): string =>
+  m['dashboard.settings.inviteDescription']()
 
-export const DASHBOARD_SETTINGS_INVITE_LINK_DESCRIPTION: string =
-  'The invitation works for seven days. Copy its link from the list if no email reaches them.'
+export const DASHBOARD_SETTINGS_INVITE_LINK_DESCRIPTION = (): string =>
+  m['dashboard.settings.inviteLinkDescription']()
 
-export const DASHBOARD_SETTINGS_SEE_LIMITS: string = 'See the limits'
+export const DASHBOARD_SETTINGS_SEE_LIMITS = (): string => m['dashboard.settings.seeLimits']()
 
 export const dashboardInvitationRenewed = (email: string): string =>
-  `The old link stopped working. Copy the new one and send it to ${email}.`
+  m['dashboard.settings.invitationRenewedDescription']({ email })
 
 export const dashboardInvitationMade = (email: string, days: number): string =>
-  `${email} has ${days} days to accept. Copy the link from the list if no email reaches them.`
+  m['dashboard.settings.invitationMade']({ email, days })
 
-export const DASHBOARD_SETTINGS_INVITATION_COLUMNS: DataColumn<DashboardSettingsInvitation>[] =
-  [
-    { id: 'email', header: 'Email', kind: DATA_CELL_KINDS.PRIMARY, cell: (row) => row.email },
+export const DASHBOARD_SETTINGS_INVITATION_COLUMNS = (): DataColumn<DashboardSettingsInvitation>[] => [
+    { id: 'email', header: m['dashboard.settings.invitationColumns.email.header'](), kind: DATA_CELL_KINDS.PRIMARY, cell: (row) => row.email },
     {
       id: 'role',
-      header: 'Role',
+      header: m['dashboard.settings.invitationColumns.role.header'](),
       kind: DATA_CELL_KINDS.BADGE,
       hideBelow: DATA_HIDE_BELOWS.SM,
       cell: (row) => (
         <Badge variant="neutral">
-          {DASHBOARD_SETTINGS_ROLE_DETAILS[row.role].label}
+          {DASHBOARD_SETTINGS_ROLE_DETAILS[row.role].label()}
         </Badge>
       ),
     },
     {
       id: 'invitedBy',
-      header: 'Invited by',
+      header: m['dashboard.settings.invitationColumns.invitedBy.header'](),
       kind: DATA_CELL_KINDS.TEXT,
       hideBelow: DATA_HIDE_BELOWS.XL,
       cell: (row) => row.invitedBy,
     },
     {
       id: 'sent',
-      header: 'Sent',
+      header: m['dashboard.settings.invitationColumns.sent.header'](),
       kind: DATA_CELL_KINDS.DATE,
       hideBelow: DATA_HIDE_BELOWS.LG,
       cell: (row) => row.sent,
     },
     {
       id: 'expires',
-      header: 'Expires',
+      header: m['dashboard.settings.invitationColumns.expires.header'](),
       kind: DATA_CELL_KINDS.DATE,
       hideBelow: DATA_HIDE_BELOWS.MD,
       cell: (row) => row.expires,
     },
   ]
 
-export const DASHBOARD_SETTINGS_CONNECTION_STATUSES: DashboardSettingsConnectionStatuses =
-  {
-    DISCONNECTED: 'disconnected',
-    CONNECTED: 'connected',
-    PAUSED: 'paused',
-  }
+const connectionGuide = (section: DocsConnectionsSection): string =>
+  `${SITE_SURFACE_ORIGIN}${DOCS_PATHS.CONNECTIONS}#${section}`
 
 export const DASHBOARD_SETTINGS_CONNECTIONS: DashboardSettingsConnection[] = [
   {
     id: 'sign-in',
-    name: 'Database sign-in emails',
-    description:
-      'Sends the confirmation, magic link and password reset emails of your database from your own domain.',
+    name: () => m['dashboard.settings.connections.signIn.name'](),
+    description: () => m['dashboard.settings.connections.signIn.description'](),
     icon: Database,
-    status: DASHBOARD_SETTINGS_CONNECTION_STATUSES.CONNECTED,
+    guide: connectionGuide(DOCS_CONNECTIONS_SECTIONS.SIGN_IN_EMAILS),
   },
   {
     id: 'automations',
-    name: 'No-code automations',
-    description: 'Starts an email from a step in a workflow builder, with no code in between.',
+    name: () => m['dashboard.settings.connections.automations.name'](),
+    description: () => m['dashboard.settings.connections.automations.description'](),
     icon: Lightning,
-    status: DASHBOARD_SETTINGS_CONNECTION_STATUSES.DISCONNECTED,
+    guide: connectionGuide(DOCS_CONNECTIONS_SECTIONS.NO_CODE),
   },
   {
     id: 'warehouse',
-    name: 'Data warehouse export',
-    description:
-      'Copies every delivery event to your warehouse each night, ready for your own reports.',
+    name: () => m['dashboard.settings.connections.warehouse.name'](),
+    description: () => m['dashboard.settings.connections.warehouse.description'](),
     icon: Table,
-    status: DASHBOARD_SETTINGS_CONNECTION_STATUSES.PAUSED,
+    guide: connectionGuide(DOCS_CONNECTIONS_SECTIONS.WAREHOUSE),
   },
 ]
 
+export const DASHBOARD_SETTINGS_CONNECTION_GUIDE = (): string =>
+  m['dashboard.settings.connectionGuide']()
+
+export const dashboardSettingsConnectionGuideLabel = (name: string): string =>
+  m['dashboard.settings.connectionGuideLabel']({ name })
+
 export const DASHBOARD_SETTINGS_SDK_INSTALL: string = `npm install ${DOCS_INDEX.sdk.package}`
 
-export const DASHBOARD_SETTINGS_SDK_INSTALL_CAPTION: string = 'Install it'
+export const DASHBOARD_SETTINGS_SDK_INSTALL_CAPTION = (): string =>
+  m['dashboard.settings.sdkInstallCaption']()
 
-export const DASHBOARD_SETTINGS_SDK_INSTALL_COPY: string = 'Copy the command'
+export const DASHBOARD_SETTINGS_SDK_INSTALL_COPY = (): string =>
+  m['dashboard.settings.sdkInstallCopy']()
 
-export const DASHBOARD_SETTINGS_SMTP_ON: string = 'On'
+export const DASHBOARD_SETTINGS_SMTP_ON = (): string => m['dashboard.settings.smtpOn']()
 
-export const DASHBOARD_SETTINGS_SMTP_OFF: string = 'Off'
+export const DASHBOARD_SETTINGS_SMTP_OFF = (): string => m['dashboard.settings.smtpOff']()
 
 export const dashboardSettingsCliCommands = (published: boolean): string =>
   [

@@ -45,8 +45,8 @@ export function useDashboardServerSending({
         setKey('')
         setPicked(null)
         void queryClient.invalidateQueries()
-        toast.success(DASHBOARD_SERVER_SENDING_SAVED_TITLE, {
-          description: DASHBOARD_SERVER_SENDING_SAVED_DESCRIPTION,
+        toast.success(DASHBOARD_SERVER_SENDING_SAVED_TITLE(), {
+          description: DASHBOARD_SERVER_SENDING_SAVED_DESCRIPTION(),
         })
         onSaved?.()
       },
@@ -54,17 +54,17 @@ export function useDashboardServerSending({
         const invalid =
           errorData(error)?.messageKey === DASHBOARD_ERROR_KEYS[DASHBOARD_ERROR_CODES.VALIDATION_ERROR]
         if (invalid && sent.platformKey) {
-          setProblem(DASHBOARD_SERVER_SENDING_KEY_REFUSED)
+          setProblem(DASHBOARD_SERVER_SENDING_KEY_REFUSED())
           return
         }
-        dashboardFailed(DASHBOARD_SERVER_SENDING_FAILED)(error)
+        dashboardFailed(DASHBOARD_SERVER_SENDING_FAILED())(error)
       },
     }),
   )
 
   const locked = data && data.running !== null && data.domains > 0 ? data.running : null
   const blocked: Partial<Record<DashboardServerSending, string>> = {}
-  if (data && !data.engine) blocked[DASHBOARD_SERVER_SENDINGS.ENGINE] = DASHBOARD_SERVER_SENDING_NO_ENGINE
+  if (data && !data.engine) blocked[DASHBOARD_SERVER_SENDINGS.ENGINE] = DASHBOARD_SERVER_SENDING_NO_ENGINE()
   for (const other of valuesOf(DASHBOARD_SERVER_SENDINGS)) {
     if (data && locked && other !== locked) blocked[other] ??= dashboardServerSendingLocked(data.domains)
   }
@@ -97,7 +97,7 @@ export function useDashboardServerSending({
     save: () => {
       if (idle || update.isPending || !data) return
       if (way === DASHBOARD_SERVER_SENDINGS.PLATFORM && !typed && !data.key) {
-        setProblem(DASHBOARD_SERVER_SENDING_KEY_MISSING)
+        setProblem(DASHBOARD_SERVER_SENDING_KEY_MISSING())
         return
       }
       update.mutate({ sending: way, ...(typed ? { platformKey: typed } : {}) })

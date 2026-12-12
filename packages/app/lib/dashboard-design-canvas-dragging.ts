@@ -125,7 +125,7 @@ export function designCanvasDropHandlers({
     removeGhost()
     shownKey = key
     const origin = from.id ? designCanvasVisibleElement(root, from.id) : null
-    const created = designCanvasGhost(origin, DASHBOARD_DESIGN_KIND_DETAILS[from.kind].label)
+    const created = designCanvasGhost(origin, DASHBOARD_DESIGN_KIND_DETAILS[from.kind].label())
     if (designCanvasPlaceGhost(root, created, plan.landing)) {
       ghost = created
       showLine(null)

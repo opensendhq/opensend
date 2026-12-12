@@ -6,6 +6,7 @@ import type {
   DashboardContactsImportState,
 } from '@/types/interfaces/dashboard-contacts-import'
 import type { DashboardApiAudience } from '@/types/types/dashboard-api'
+import { m } from '@repo/messages/paraglide/messages'
 
 export const DASHBOARD_CONTACTS_IMPORT_PHASES: DashboardContactsImportPhases = {
   IDLE: 'idle',
@@ -64,82 +65,100 @@ export const DASHBOARD_CONTACTS_IMPORT_REFUSED_FILE: string = 'contacts-not-impo
 
 export const DASHBOARD_CONTACTS_IMPORT_REFUSED_COLUMNS: string[] = ['row', 'email', 'reason']
 
-export const DASHBOARD_CONTACTS_IMPORT_LABEL: string = 'Import CSV'
+export const DASHBOARD_CONTACTS_IMPORT_LABEL = (): string => m['dashboard.contactsImport.label']()
 
-export const DASHBOARD_CONTACTS_IMPORT_TITLE: string = 'Import contacts'
+export const DASHBOARD_CONTACTS_IMPORT_TITLE = (): string => m['dashboard.contactsImport.title']()
 
-export const DASHBOARD_CONTACTS_IMPORT_NOTE: string =
-  'A CSV file with one contact a row and a column of addresses.'
+export const DASHBOARD_CONTACTS_IMPORT_NOTE = (): string => m['dashboard.contactsImport.note']()
 
-export const DASHBOARD_CONTACTS_IMPORT_READ: string = 'Read file'
+export const DASHBOARD_CONTACTS_IMPORT_READ = (): string => m['dashboard.contactsImport.read']()
 
-export const DASHBOARD_CONTACTS_IMPORT_NO_ADDRESSES: string = 'No addresses found'
+export const DASHBOARD_CONTACTS_IMPORT_NO_ADDRESSES = (): string =>
+  m['dashboard.contactsImport.noAddresses']()
 
-export const DASHBOARD_CONTACTS_IMPORT_NO_ADDRESSES_NOTE: string =
-  'Name the column of addresses email, or put an address in every row.'
+export const DASHBOARD_CONTACTS_IMPORT_NO_ADDRESSES_NOTE = (): string =>
+  m['dashboard.contactsImport.noAddressesNote']()
 
-export const DASHBOARD_CONTACTS_IMPORT_REVIEW_NOTE: string =
-  'Check what was read from the file. Nothing is added until you start.'
+export const DASHBOARD_CONTACTS_IMPORT_REVIEW_NOTE = (): string =>
+  m['dashboard.contactsImport.reviewNote']()
 
-export const DASHBOARD_CONTACTS_IMPORT_RUNNING_NOTE: string =
-  'Each contact is added with one request. Keep this open until it ends.'
+export const DASHBOARD_CONTACTS_IMPORT_RUNNING_NOTE = (): string =>
+  m['dashboard.contactsImport.runningNote']()
 
-export const DASHBOARD_CONTACTS_IMPORT_DONE_NOTE: string = 'The import has ended.'
+export const DASHBOARD_CONTACTS_IMPORT_DONE_NOTE = (): string =>
+  m['dashboard.contactsImport.doneNote']()
 
-export const DASHBOARD_CONTACTS_IMPORT_STOP: string = 'Stop'
+export const DASHBOARD_CONTACTS_IMPORT_STOP = (): string => m['dashboard.contactsImport.stop']()
 
-export const DASHBOARD_CONTACTS_IMPORT_CLOSE: string = 'Close'
+export const DASHBOARD_CONTACTS_IMPORT_CLOSE = (): string => m['common.actions.close']()
 
-export const DASHBOARD_CONTACTS_IMPORT_CANCEL: string = 'Cancel'
+export const DASHBOARD_CONTACTS_IMPORT_CANCEL = (): string => m['common.actions.cancel']()
 
-export const DASHBOARD_CONTACTS_IMPORT_SAVE_REFUSED: string = 'Download the rows left out'
+export const DASHBOARD_CONTACTS_IMPORT_SAVE_REFUSED = (): string =>
+  m['dashboard.contactsImport.saveRefused']()
 
-export const DASHBOARD_CONTACTS_IMPORT_NONE: string = 'None'
+export const DASHBOARD_CONTACTS_IMPORT_NONE = (): string => m['dashboard.contactsImport.none']()
 
-export const DASHBOARD_CONTACTS_IMPORT_NO_AUDIENCE: string = 'No audience'
+export const DASHBOARD_CONTACTS_IMPORT_NO_AUDIENCE = (): string =>
+  m['dashboard.contactsImport.noAudience']()
 
-export const DASHBOARD_CONTACTS_IMPORT_FOUND: string = 'Contacts found'
+export const DASHBOARD_CONTACTS_IMPORT_FOUND = (): string => m['dashboard.contactsImport.found']()
 
-export const DASHBOARD_CONTACTS_IMPORT_ADDRESS_COLUMN: string = 'Addresses from'
+export const DASHBOARD_CONTACTS_IMPORT_ADDRESS_COLUMN = (): string =>
+  m['dashboard.contactsImport.addressColumn']()
 
-export const DASHBOARD_CONTACTS_IMPORT_NAME_COLUMNS: string = 'Names from'
+export const DASHBOARD_CONTACTS_IMPORT_NAME_COLUMNS = (): string =>
+  m['dashboard.contactsImport.nameColumns']()
 
-export const DASHBOARD_CONTACTS_IMPORT_PROPERTY_COLUMNS: string = 'Properties'
+export const DASHBOARD_CONTACTS_IMPORT_PROPERTY_COLUMNS = (): string =>
+  m['dashboard.contactsImport.propertyColumns']()
 
-export const DASHBOARD_CONTACTS_IMPORT_IGNORED_COLUMNS: string = 'Columns left out'
+export const DASHBOARD_CONTACTS_IMPORT_IGNORED_COLUMNS = (): string =>
+  m['dashboard.contactsImport.ignoredColumns']()
 
-export const DASHBOARD_CONTACTS_IMPORT_SKIPPED_ROWS: string = 'Rows left out'
+export const DASHBOARD_CONTACTS_IMPORT_SKIPPED_ROWS = (): string =>
+  m['dashboard.contactsImport.skippedRows']()
 
-export const DASHBOARD_CONTACTS_IMPORT_AUDIENCE: string = 'Audience'
+export const DASHBOARD_CONTACTS_IMPORT_AUDIENCE = (): string =>
+  m['dashboard.contactsImport.audience']()
 
-export const DASHBOARD_CONTACTS_IMPORT_ADDED: string = 'Added'
+export const DASHBOARD_CONTACTS_IMPORT_ADDED = (): string => m['dashboard.contactsImport.added']()
 
-export const DASHBOARD_CONTACTS_IMPORT_JOINED: string = 'Already contacts, now in the audience'
+export const DASHBOARD_CONTACTS_IMPORT_JOINED = (): string => m['dashboard.contactsImport.joined']()
 
-export const DASHBOARD_CONTACTS_IMPORT_KNOWN: string = 'Already contacts, left as they are'
+export const DASHBOARD_CONTACTS_IMPORT_KNOWN = (): string => m['dashboard.contactsImport.known']()
 
-export const DASHBOARD_CONTACTS_IMPORT_REFUSED: string = 'Not imported'
+export const DASHBOARD_CONTACTS_IMPORT_REFUSED = (): string =>
+  m['dashboard.contactsImport.refused']()
 
-export const DASHBOARD_CONTACTS_IMPORT_FIRST_COLUMN: string = 'The first column'
+export const DASHBOARD_CONTACTS_IMPORT_FIRST_COLUMN = (): string =>
+  m['dashboard.contactsImport.firstColumn']()
 
-export const DASHBOARD_CONTACTS_IMPORT_NO_ADDRESS: string = 'This row has no valid address.'
+export const DASHBOARD_CONTACTS_IMPORT_NO_ADDRESS = (): string =>
+  m['dashboard.contactsImport.noAddress']()
 
-export const DASHBOARD_CONTACTS_IMPORT_TWICE: string = 'This address is in the file more than once.'
+export const DASHBOARD_CONTACTS_IMPORT_TWICE = (): string => m['dashboard.contactsImport.twice']()
 
-export const DASHBOARD_CONTACTS_IMPORT_PROGRESS_LABEL: string = 'Import progress'
+export const DASHBOARD_CONTACTS_IMPORT_PROGRESS_LABEL = (): string =>
+  m['dashboard.contactsImport.progressLabel']()
 
 export const dashboardContactsImportProgress = (done: number, total: number): string =>
-  `${done.toLocaleString()} of ${total.toLocaleString()}`
+  m['dashboard.contactsImport.progress']({
+    done: done.toLocaleString(),
+    total: total.toLocaleString(),
+  })
 
 export const dashboardContactsImportStart = (count: number): string =>
-  `Import ${count.toLocaleString()} ${count === 1 ? 'contact' : 'contacts'}`
+  count === 1
+    ? m['dashboard.contactsImport.start']({ count: count.toLocaleString() })
+    : m['dashboard.contactsImport.start2']({ count: count.toLocaleString() })
 
 export const dashboardContactsImportFields = (
   audiences: readonly DashboardApiAudience[] | undefined,
 ): DashboardCreateField[] => [
   {
     id: DASHBOARD_CONTACTS_IMPORT_FILE_FIELD,
-    label: 'CSV file',
+    label: m['dashboard.contactsImport.fields.0.label'](),
     kind: DASHBOARD_FIELD_KINDS.FILES,
     required: true,
   },
@@ -147,9 +166,9 @@ export const dashboardContactsImportFields = (
     ? [
         {
           id: DASHBOARD_CONTACTS_IMPORT_AUDIENCE_FIELD,
-          label: 'Audience',
+          label: m['dashboard.contactsImport.fields.1.contactsImportAudienceField.label'](),
           kind: DASHBOARD_FIELD_KINDS.SELECT,
-          options: [DASHBOARD_PEOPLE_NO_AUDIENCE, ...dashboardAudienceOptions(audiences)],
+          options: [DASHBOARD_PEOPLE_NO_AUDIENCE(), ...dashboardAudienceOptions(audiences)],
         },
       ]
     : []),

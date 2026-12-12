@@ -16,10 +16,10 @@ export function DashboardAutomationVersionSteps({
 }: DashboardAutomationVersionStepsProps) {
   const lists = useDashboardAutomationLists(steps)
   if (steps.length === 0) {
-    return <EmptySlot size={EMPTY_SLOT_SIZES.COMPACT} title={DASHBOARD_EDITOR_VERSION_NO_STEPS} />
+    return <EmptySlot size={EMPTY_SLOT_SIZES.COMPACT} title={DASHBOARD_EDITOR_VERSION_NO_STEPS()} />
   }
   return (
-    <ol aria-label={label ?? DASHBOARD_EDITOR_VERSION_STEPS} className="grid gap-2">
+    <ol aria-label={label ?? DASHBOARD_EDITOR_VERSION_STEPS()} className="grid gap-2">
       {steps.map((step) => (
         <li key={step.id} className="bg-card flex items-center gap-2.5 rounded-lg border p-2.5">
           <IconTile icon={DASHBOARD_EDITOR_STEP_LOOKS[step.kind].icon} size="md" />

@@ -17,7 +17,12 @@ import { DESIGN_SYSTEM_SURFACES } from '@repo/ui/constants/design-system'
 import { FEATURE_TONES, STICKER_TILTS } from '@repo/ui/constants/tones'
 import { useDesignSystemScope } from '@repo/ui/hooks/use-design-system-scope'
 
-export function DashboardSignInFrame({ title, description, children }: DashboardSignInFrameProps) {
+export function DashboardSignInFrame({
+  title,
+  description,
+  back,
+  children,
+}: DashboardSignInFrameProps) {
   useDesignSystemScope(DESIGN_SYSTEM_SURFACES.APP)
 
   return (
@@ -26,7 +31,7 @@ export function DashboardSignInFrame({ title, description, children }: Dashboard
         <div className={DASHBOARD_SIGN_IN_FORM_SIDE_CLASS}>
           <HomepageHomeLink className="self-start" />
           <main className="flex flex-1 items-center justify-center py-10">
-            <DashboardSignInBody title={title} description={description}>
+            <DashboardSignInBody title={title} description={description} back={back}>
               {children}
             </DashboardSignInBody>
           </main>

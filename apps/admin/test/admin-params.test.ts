@@ -69,6 +69,11 @@ describe('the time an address asks for', () => {
     expect(adminPeriodOf(params('range=year'))).toEqual({ range: TIME_RANGES.YEAR, from: '', to: '' })
   })
 
+  test('figures take today and all time too', () => {
+    expect(adminPeriodOf(params('range=today'))).toEqual({ range: TIME_RANGES.TODAY, from: '', to: '' })
+    expect(adminPeriodOf(params('range=all'))).toEqual({ range: TIME_RANGES.ALL, from: '', to: '' })
+  })
+
   test('figures never take a time the API has no days for', () => {
     for (const range of ADMIN_TEST_BAD_PERIODS) {
       expect(adminPeriodOf(params(`range=${range}`))).toEqual(ADMIN_PERIOD_DEFAULT)
@@ -101,8 +106,8 @@ describe('the time an address asks for', () => {
     }
   })
 
-  test('what is sent to the API names the time, and nothing at all for any time', () => {
-    expect(adminTimeQuery(ADMIN_SPAN_DEFAULT)).toEqual({})
+  test('what is sent to the API always names the time, all time included', () => {
+    expect(adminTimeQuery(ADMIN_SPAN_DEFAULT)).toEqual({ range: 'all', from: undefined, to: undefined })
     expect(adminTimeQuery({ range: TIME_RANGES.MONTH, from: '', to: '' })).toEqual({
       range: 'month',
       from: undefined,

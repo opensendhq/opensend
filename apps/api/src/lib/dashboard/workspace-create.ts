@@ -151,6 +151,7 @@ export const createWorkspace = async (
   }
   const held = waiting && !opened ? waiting : null
   const id = held?.id ?? ports.id(DASHBOARD_ID_PREFIXES.WORKSPACE)
+  const memberId = held?.memberId ?? ports.id(DASHBOARD_ID_PREFIXES.MEMBER)
   const now = ports.now()
   const checkout = await billing.checkout({
     workspaceId: id,
@@ -159,17 +160,18 @@ export const createWorkspace = async (
     email: actor.email,
     name: input.name,
     returnUrl: `${ports.appUrl ?? ''}${APP_PATHS.DASHBOARD}?${DASHBOARD_WORKSPACE_PARAM}=${id}&${DASHBOARD_WORKSPACE_PAID_PARAM}=1`,
+    order: { userId: user.id, memberId, name: input.name },
   })
   await store.put(DASHBOARD_COLLECTIONS.WORKSPACE_ORDERS, {
     id,
     workspaceId: id,
-    createdAt: held?.createdAt ?? now,
+    createdAt: now,
     updatedAt: now,
     userId: user.id,
     userName: user.name,
     email: user.email,
     twoFactor: user.twoFactor === true,
-    memberId: held?.memberId ?? ports.id(DASHBOARD_ID_PREFIXES.MEMBER),
+    memberId,
     name: input.name,
     image: input.image ?? null,
     planId: input.planId,

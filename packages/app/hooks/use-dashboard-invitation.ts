@@ -42,7 +42,7 @@ export function useDashboardInvitation(): DashboardInvitationState {
       password.length > MAX_PASSWORD_LENGTH ||
       PASSWORD_RULES.some((rule) => !rule.satisfiedBy(password))
     if (weak) {
-      setProblem(DASHBOARD_INVITATION_WEAK)
+      setProblem(DASHBOARD_INVITATION_WEAK())
       return
     }
     setBusy(true)
@@ -50,7 +50,7 @@ export function useDashboardInvitation(): DashboardInvitationState {
     void invitationAccepted({ token, password, name: name.trim() || undefined })
       .then(async (refusal) => {
         if (refusal) {
-          setProblem(DASHBOARD_INVITATION_REFUSALS[refusal] ?? DASHBOARD_INVITATION_FAILED)
+          setProblem(DASHBOARD_INVITATION_REFUSALS[refusal]?.() ?? DASHBOARD_INVITATION_FAILED())
           if (DASHBOARD_INVITATION_GONE_REFUSALS.includes(refusal)) void read.refetch()
           return
         }
@@ -61,7 +61,7 @@ export function useDashboardInvitation(): DashboardInvitationState {
           replace: true,
         })
       })
-      .catch(() => setProblem(DASHBOARD_INVITATION_FAILED))
+      .catch(() => setProblem(DASHBOARD_INVITATION_FAILED()))
       .finally(() => setBusy(false))
   }
 

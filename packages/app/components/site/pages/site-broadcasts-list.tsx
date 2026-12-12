@@ -10,8 +10,10 @@ import {
 import { Megaphone } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
 import { DataTable } from '@repo/ui/components/data-table'
+import { useMemo } from 'react'
 
 export function SiteBroadcastsList() {
+  const siteBroadcastsColumns = useMemo(() => SITE_BROADCASTS_COLUMNS(), [])
   return (
     <SiteWindow
       label={m['site.broadcasts.listWindow']()}
@@ -19,14 +21,14 @@ export function SiteBroadcastsList() {
         <>
           <Megaphone aria-hidden className="text-muted-foreground size-4 shrink-0" />
           <span className="min-w-0 flex-1 truncate">
-            {DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.BROADCASTS]}
+            {DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.BROADCASTS]?.()}
           </span>
         </>
       }
     >
       <DataTable
         items={SITE_BROADCASTS_ROWS()}
-        columns={SITE_BROADCASTS_COLUMNS}
+        columns={siteBroadcastsColumns}
         itemKey={(row) => row.id}
         empty={dashboardEmpty(DASHBOARD_SCREENS.BROADCASTS, false)}
         className={SITE_BROADCASTS_TABLE_CLASS}

@@ -16,6 +16,7 @@ import type {
   DashboardDesignKind,
   DashboardDesignStyle,
 } from '@repo/api/types/types/dashboard-design'
+import { m } from '@repo/messages/paraglide/messages'
 
 export const DASHBOARD_DESIGN_IMAGE_STATES: DashboardDesignImageStates = {
   NONE: 'none',
@@ -30,59 +31,66 @@ export const DASHBOARD_DESIGN_IMAGE_NONE: DashboardDesignImagePlace = {
   src: '',
 }
 
-export const DASHBOARD_DESIGN_IMAGE_FILLED: string = 'Filled in when the email is sent.'
+export const DASHBOARD_DESIGN_IMAGE_FILLED = (): string => m['dashboard.design.imageFilled']()
 
-export const DASHBOARD_DESIGN_IMAGE_REUSE: string = 'Used in this email'
+export const DASHBOARD_DESIGN_IMAGE_REUSE = (): string => m['dashboard.design.imageReuse']()
 
-export const DASHBOARD_DESIGN_IMAGE_PREVIEW: string = 'How the image looks'
+export const DASHBOARD_DESIGN_IMAGE_PREVIEW = (): string => m['dashboard.design.imagePreview']()
 
-export const designImageUse = (src: string): string => `Use ${src}`
+export const designImageUse = (src: string): string => m['dashboard.design.designImageUse']({ src })
 
-export const DASHBOARD_DESIGN_IMAGE_EMPTY: string = 'Paste the full address of an image.'
+export const DASHBOARD_DESIGN_IMAGE_EMPTY = (): string => m['dashboard.design.imageEmpty']()
 
-export const DASHBOARD_DESIGN_IMAGE_BROKEN: string = 'No image shows at this address.'
+export const DASHBOARD_DESIGN_IMAGE_BROKEN = (): string => m['dashboard.design.imageBroken']()
 
 export const DASHBOARD_DESIGN_IMAGE_SCHEME: string = 'https:'
 
 export const DASHBOARD_DESIGN_IMAGE_THUMB_CLASS: string =
   'bg-muted hover:border-foreground aria-pressed:border-foreground focus-visible:ring-ring size-10 cursor-pointer overflow-hidden rounded-md border outline-none focus-visible:ring-2'
 
-export const designImageHost = (host: string): string => `On ${host}.`
+export const designImageHost = (host: string): string =>
+  m['dashboard.design.designImageHost']({ host })
 
-export const DASHBOARD_DESIGN_FONTS_TITLE: string = 'Web fonts'
+export const DASHBOARD_DESIGN_FONTS_TITLE = (): string => m['dashboard.design.fontsTitle']()
 
-export const DASHBOARD_DESIGN_FONTS_HINT: string =
-  'A font file on your own site or CDN. Apple Mail shows it. Gmail and Outlook show the fallback.'
+export const DASHBOARD_DESIGN_FONTS_HINT = (): string => m['dashboard.design.fontsHint']()
 
-export const DASHBOARD_DESIGN_FONTS_EMPTY: string = 'No web fonts yet'
+export const DASHBOARD_DESIGN_FONTS_EMPTY = (): string => m['dashboard.design.fontsEmpty']()
 
-export const DASHBOARD_DESIGN_FONTS_EMPTY_HINT: string = 'Add one below by its address.'
+export const DASHBOARD_DESIGN_FONTS_EMPTY_HINT = (): string =>
+  m['dashboard.design.fontsEmptyHint']()
 
-export const DASHBOARD_DESIGN_FONT_NAME_LABEL: string = 'Name'
+export const DASHBOARD_DESIGN_FONT_NAME_LABEL = (): string => m['dashboard.design.fontNameLabel']()
 
-export const DASHBOARD_DESIGN_FONT_NAME_PLACEHOLDER: string = 'Inter'
+export const DASHBOARD_DESIGN_FONT_NAME_PLACEHOLDER = (): string =>
+  m['dashboard.design.fontNamePlaceholder']()
 
-export const DASHBOARD_DESIGN_FONT_URL_LABEL: string = 'Address'
+export const DASHBOARD_DESIGN_FONT_URL_LABEL = (): string => m['dashboard.design.fontUrlLabel']()
 
 export const DASHBOARD_DESIGN_FONT_URL_PLACEHOLDER: string = 'https://cdn.example.com/inter.woff2'
 
-export const DASHBOARD_DESIGN_FONT_FALLBACK_LABEL: string = 'Fallback'
+export const DASHBOARD_DESIGN_FONT_FALLBACK_LABEL = (): string =>
+  m['dashboard.design.fontFallbackLabel']()
 
-export const DASHBOARD_DESIGN_FONT_WEIGHT_LABEL: string = 'Weight'
+export const DASHBOARD_DESIGN_FONT_WEIGHT_LABEL = (): string =>
+  m['dashboard.design.fontWeightLabel']()
 
-export const DASHBOARD_DESIGN_FONT_STYLE_LABEL: string = 'Style'
+export const DASHBOARD_DESIGN_FONT_STYLE_LABEL = (): string =>
+  m['dashboard.design.fontStyleLabel']()
 
-export const DASHBOARD_DESIGN_FONT_ADD: string = 'Add font'
+export const DASHBOARD_DESIGN_FONT_ADD = (): string => m['dashboard.design.fontAdd']()
 
-export const DASHBOARD_DESIGN_FONT_FULL: string = 'A design loads four fonts at most.'
+export const DASHBOARD_DESIGN_FONT_FULL = (): string => m['dashboard.design.fontFull']()
 
-export const DASHBOARD_DESIGN_FONT_NAME_PROBLEM: string = 'Letters, digits, spaces and hyphens only.'
+export const DASHBOARD_DESIGN_FONT_NAME_PROBLEM = (): string =>
+  m['dashboard.design.fontNameProblem']()
 
-export const DASHBOARD_DESIGN_FONT_URL_PROBLEM: string = 'A full https address of the font file.'
+export const DASHBOARD_DESIGN_FONT_URL_PROBLEM = (): string =>
+  m['dashboard.design.fontUrlProblem']()
 
-export const DASHBOARD_DESIGN_FONT_TWICE: string = 'Listed already with that weight and style.'
+export const DASHBOARD_DESIGN_FONT_TWICE = (): string => m['dashboard.design.fontTwice']()
 
-export const DASHBOARD_DESIGN_FONT_GROUP: string = 'Your fonts'
+export const DASHBOARD_DESIGN_FONT_GROUP = (): string => m['dashboard.design.fontGroup']()
 
 export const DASHBOARD_DESIGN_FONT_REGULAR: string = '400'
 
@@ -95,9 +103,17 @@ export const DASHBOARD_DESIGN_FONT_EXTENSIONS: Record<string, DashboardDesignFon
   otf: DASHBOARD_DESIGN_FONT_FORMATS.OPENTYPE,
 }
 
-export const DASHBOARD_DESIGN_FONT_STYLE_OPTIONS: DesignSystemOption[] = [
-  { value: DASHBOARD_DESIGN_FONT_STYLES.NORMAL, label: 'Upright', description: '' },
-  { value: DASHBOARD_DESIGN_FONT_STYLES.ITALIC, label: 'Italic', description: '' },
+export const DASHBOARD_DESIGN_FONT_STYLE_OPTIONS = (): DesignSystemOption[] => [
+  {
+    value: DASHBOARD_DESIGN_FONT_STYLES.NORMAL,
+    label: m['dashboard.design.fontStyleOptions.normal.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_DESIGN_FONT_STYLES.ITALIC,
+    label: m['dashboard.design.fontStyleOptions.italic.label'](),
+    description: '',
+  },
 ]
 
 export const DASHBOARD_DESIGN_FONT_DRAFT: DashboardDesignFontDraft = {
@@ -108,10 +124,11 @@ export const DASHBOARD_DESIGN_FONT_DRAFT: DashboardDesignFontDraft = {
   style: DASHBOARD_DESIGN_FONT_STYLES.NORMAL,
 }
 
-export const designFontRemove = (family: string): string => `Remove ${family}`
+export const designFontRemove = (family: string): string =>
+  m['dashboard.design.designFontRemove']({ family })
 
 export const designFontLinked = (fallback: string): string =>
-  `Loaded from your address. Where it does not load, ${fallback} shows.`
+  m['dashboard.design.designFontLinked']({ fallback })
 
 export const designFontLine = (weight: string, style: string): string => `${weight}, ${style}`
 
@@ -135,13 +152,13 @@ export const DASHBOARD_DESIGN_ID_FROM: number = 2
 
 export const DASHBOARD_DESIGN_ID_TO: number = 10
 
-export const DASHBOARD_DESIGN_NEW_TEXT: string = 'Text'
+export const DASHBOARD_DESIGN_NEW_TEXT = (): string => m['dashboard.design.newText']()
 
-export const DASHBOARD_DESIGN_NEW_HEADING: string = 'Heading'
+export const DASHBOARD_DESIGN_NEW_HEADING = (): string => m['dashboard.design.newHeading']()
 
-export const DASHBOARD_DESIGN_NEW_BUTTON: string = 'Button'
+export const DASHBOARD_DESIGN_NEW_BUTTON = (): string => m['dashboard.design.newButton']()
 
-export const DASHBOARD_DESIGN_NEW_LINK: string = 'Link'
+export const DASHBOARD_DESIGN_NEW_LINK = (): string => m['dashboard.design.newLink']()
 
 export const DASHBOARD_DESIGN_NEW_HREF: string = 'https://example.com'
 
@@ -158,12 +175,12 @@ export const DASHBOARD_DESIGN_NEW_BUTTON_STYLE: DashboardDesignStyle = {
 
 export const DASHBOARD_DESIGN_NEW_IMAGE: string = DASHBOARD_DESIGN_IMAGE_PLACEHOLDER
 
-export const DASHBOARD_DESIGN_NEW_TEXTS: Partial<Record<DashboardDesignKind, string>> = {
-  [DASHBOARD_DESIGN_KINDS.HEADING]: DASHBOARD_DESIGN_NEW_HEADING,
-  [DASHBOARD_DESIGN_KINDS.BUTTON]: DASHBOARD_DESIGN_NEW_BUTTON,
-  [DASHBOARD_DESIGN_KINDS.LINK]: DASHBOARD_DESIGN_NEW_LINK,
+export const DASHBOARD_DESIGN_NEW_TEXTS = (): Partial<Record<DashboardDesignKind, string>> => ({
+  [DASHBOARD_DESIGN_KINDS.HEADING]: DASHBOARD_DESIGN_NEW_HEADING(),
+  [DASHBOARD_DESIGN_KINDS.BUTTON]: DASHBOARD_DESIGN_NEW_BUTTON(),
+  [DASHBOARD_DESIGN_KINDS.LINK]: DASHBOARD_DESIGN_NEW_LINK(),
   [DASHBOARD_DESIGN_KINDS.HTML]: DASHBOARD_DESIGN_NEW_HTML,
-}
+})
 
 export const DASHBOARD_DESIGN_LINK_KINDS: DashboardDesignKind[] = [
   DASHBOARD_DESIGN_KINDS.BUTTON,

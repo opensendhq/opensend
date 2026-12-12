@@ -1,6 +1,6 @@
 export interface ServerTestPaths {
   HOME: '/'
-  DEEP_PAGE: '/dashboard/domains'
+  DEEP_PAGE: '/domains'
   BUILT_PAGE: '/blog'
   BUILT_PAGE_SLASH: '/blog/'
   ASSET: '/assets/app.js'

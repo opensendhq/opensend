@@ -666,13 +666,19 @@ describe('the Worker as configured', () => {
     expect(Object.keys(admin.env)).toEqual(['local'])
   })
 
-  test('a local run shares the local database of the API, nothing remote, and migrates nothing', () => {
+  test("a local run shares the API's database, which is production's, remotely, and migrates nothing", () => {
     expect(admin.env.local.name).toBe(`${ADMIN_WORKER_NAME}-local`)
     const [shared] = api.env.local.d1_databases
+    const [deployed] = admin.d1_databases
     expect(admin.env.local.d1_databases).toEqual([
-      { binding: 'DB', database_name: shared.database_name, database_id: shared.database_id },
+      {
+        binding: 'DB',
+        database_name: shared.database_name,
+        database_id: shared.database_id,
+        remote: true,
+      },
     ])
-    expect(JSON.stringify(admin)).not.toContain('"remote"')
+    expect([shared.database_id, shared.remote]).toEqual([deployed.database_id, true])
     expect(JSON.stringify(admin)).not.toContain('migrations_dir')
     expect(Object.keys(admin.env.local).toSorted()).toEqual(['d1_databases', 'name'])
   })
@@ -767,6 +773,8 @@ describe('the rules as written down', () => {
       DOMAINS: '/domains',
       DOMAIN: '/domains/:id',
       MAILBOX: '/domains/:id/mailboxes/:address',
+      SENDS: '/sends',
+      SEND: '/sends/:id',
       VISITS: '/visits',
       VISIT: '/visits/:id',
       ACTIVITY: '/activity/:id',

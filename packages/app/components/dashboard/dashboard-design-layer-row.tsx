@@ -69,7 +69,7 @@ export function DashboardDesignLayerRow({
       >
         <Icon aria-hidden className="text-muted-foreground size-3.5 shrink-0" />
         <span className={cn('truncate', preview ? 'shrink-0' : 'min-w-0 flex-1')}>
-          {detail.label}
+          {detail.label()}
         </span>
         {preview ? (
           <span className="text-muted-foreground min-w-0 flex-1 truncate">{preview}</span>
@@ -77,8 +77,8 @@ export function DashboardDesignLayerRow({
         {only && OnlyIcon ? (
           <span
             role="img"
-            aria-label={DASHBOARD_DESIGN_ONLY_LABELS[only]}
-            title={DASHBOARD_DESIGN_ONLY_LABELS[only]}
+            aria-label={DASHBOARD_DESIGN_ONLY_LABELS[only]?.()}
+            title={DASHBOARD_DESIGN_ONLY_LABELS[only]?.()}
             className="text-muted-foreground/70 flex shrink-0"
           >
             <OnlyIcon aria-hidden className="size-3" />
@@ -93,7 +93,7 @@ export function DashboardDesignLayerRow({
           size="iconTiny"
           draggable
           onDragStart={onDragStart}
-          aria-label={DASHBOARD_DESIGN_LAYER_DRAG}
+          aria-label={DASHBOARD_DESIGN_LAYER_DRAG()}
           className={DASHBOARD_DESIGN_LAYER_HANDLE_CLASS}
         >
           <DotsSixVertical aria-hidden weight="bold" />

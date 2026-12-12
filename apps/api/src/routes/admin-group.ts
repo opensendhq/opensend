@@ -56,7 +56,6 @@ import {
 } from '#api/lib/admin/visits'
 import { adminUserProfileChange } from '#api/lib/admin/user-profile'
 import { adminUserTwoFactorOff } from '#api/lib/admin/user-two-factor'
-import { adminWorkspaceEmails } from '#api/lib/admin/workspace-emails'
 import { adminWorkspaceSettingsChange } from '#api/lib/admin/workspace-settings'
 import { adminWorkspace, adminWorkspaces } from '#api/lib/admin/workspaces'
 import { createLog } from '#api/lib/log'
@@ -72,6 +71,7 @@ import type { AdminErrorCode } from '#api/types/types/admin-contract'
 import { Hono, type Context, type MiddlewareHandler } from 'hono'
 import { cors } from 'hono/cors'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
+import { adminEmail, adminEmails } from '#api/lib/admin/sends'
 
 const log = createLog(ADMIN_LOG_SCOPE)
 
@@ -350,10 +350,12 @@ export const adminGroupApp = (slots: AdminGroupSlots) =>
       ),
     )
     .get(
-      ADMIN_API_PATHS.WORKSPACE_EMAILS,
-      reading(slots, ({ db, query, id, now }) =>
-        adminWorkspaceEmails(db, adminIdOf(id), adminEmailsInput(query, now)),
-      ),
+      ADMIN_API_PATHS.EMAILS,
+      reading(slots, ({ db, query, now }) => adminEmails(db, adminEmailsInput(query, now))),
+    )
+    .get(
+      ADMIN_API_PATHS.EMAIL,
+      reading(slots, ({ db, id }) => adminEmail(db, adminIdOf(id))),
     )
     .get(
       ADMIN_API_PATHS.WORKSPACE,

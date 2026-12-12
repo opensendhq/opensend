@@ -74,7 +74,7 @@ export function DashboardCreateDialog({
           <>
             <DialogClose asChild>
               <Button type="button" variant="ghost">
-                {DASHBOARD_CREATE_CANCEL}
+                {DASHBOARD_CREATE_CANCEL()}
               </Button>
             </DialogClose>
             <Button

@@ -187,6 +187,7 @@ export interface ImagePreflightContext {
 export interface ImagePickerProps {
   inputRef: RefObject<HTMLInputElement | null>
   accept: string
-  onFile: (file: File | undefined) => Promise<void>
+  onFile?: (file: File | undefined) => Promise<void>
+  onFiles?: (files: File[]) => Promise<void>
   label?: string
 }

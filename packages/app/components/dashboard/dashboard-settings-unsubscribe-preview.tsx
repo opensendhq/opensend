@@ -13,6 +13,7 @@ import {
   DASHBOARD_UNSUBSCRIBE_REASONS,
 } from '@repo/api/constants/dashboard-people'
 import { valuesOf } from '@repo/api/constants/sets'
+import { m } from '@repo/messages/paraglide/messages'
 import { BrowserFrame } from '@repo/ui/components/browser-frame'
 
 export function DashboardSettingsUnsubscribePreview({
@@ -23,7 +24,7 @@ export function DashboardSettingsUnsubscribePreview({
   return (
     <BrowserFrame
       address={dashboardUnsubscribePreviewAddress()}
-      caption="What a recipient sees after clicking unsubscribe. It changes as you type."
+      caption={m['dashboard.settingsUnsubscribePreview.whatARecipientSees']()}
       bodyClassName="flex min-h-[420px] flex-col items-center justify-center gap-5 bg-white px-8 py-10 text-center text-[#111113]"
     >
       {page.showLogo && name ? (

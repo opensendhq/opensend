@@ -27,7 +27,7 @@ export function DocsSceneSecret({
       page={page}
       actions={
         <Button type="button" defaultAction>
-          {DASHBOARD_SECRET_DONE}
+          {DASHBOARD_SECRET_DONE()}
         </Button>
       }
     >

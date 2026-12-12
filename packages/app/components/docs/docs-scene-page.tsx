@@ -20,7 +20,7 @@ export function DocsScenePage({
   return (
     <ShellPage
       eyebrow={eyebrow}
-      title={title ?? DASHBOARD_PAGE_TITLES[screen]}
+      title={title ?? DASHBOARD_PAGE_TITLES[screen]?.()}
       description={description}
       className={DOCS_SCENE_PAGE_CLASS}
       actions={action}

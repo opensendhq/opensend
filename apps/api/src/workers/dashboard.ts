@@ -3,6 +3,7 @@ import { DASHBOARD_WORKER_HEADER, DASHBOARD_WORKER_NAME } from '#api/constants/d
 import { dashboardAuthFor } from '#api/lib/dashboard/auth'
 import { advanceAutomations } from '#api/lib/dashboard/automation-engine'
 import { advanceDueBroadcasts } from '#api/lib/dashboard/broadcast-send'
+import { handOverHeldEmails } from '#api/lib/dashboard/email-holds'
 import { tidyOldRows } from '#api/lib/dashboard/housekeeping'
 import { copyDueImages } from '#api/lib/dashboard/image-rows'
 import { advanceImports } from '#api/lib/dashboard/import-run'
@@ -43,6 +44,7 @@ export const handleDashboardSchedule = async (
   const store = dashboardStoreFor(env)
   const ports = dashboardPortsFor(env, store)
   await retryDueDeliveries(store, ports)
+  await handOverHeldEmails(store, ports)
   await advanceSandbox(store, ports)
   await advanceDueBroadcasts(store, ports)
   await advanceAutomations(store, ports)

@@ -197,14 +197,20 @@ describe.each(Object.keys(STORES))('the Resend dialect on the %s store', (kind) 
     expect(strict.body.data).toHaveLength(2)
     expect(strict.body.errors).toBeUndefined()
     expect((await read(strict.body.data[1].id)).last_event).toBe('failed')
+    const keptFailed = async () =>
+      (await resend('GET', API_PATHS.DASHBOARD_RESEND_EMAILS)).body.data.filter(
+        (email: any) => email.last_event === 'failed' && email.to.join() === 'grace@example.com',
+      ).length
+    const keptBefore = await keptFailed()
     const permissive = await resend('POST', API_PATHS.DASHBOARD_RESEND_EMAIL_BATCH, [nobody, letter({ subject: undefined }), both], {
       'x-batch-validation': 'permissive',
     })
     expect(permissive.status).toBe(200)
-    expect(permissive.body.data).toHaveLength(2)
-    expect(permissive.body.errors.map((error: any) => error.index)).toEqual([1])
-    expect((await read(permissive.body.data[0].id)).last_event).toBe('failed')
-    expect((await read(permissive.body.data[1].id)).to).toEqual(['ada@example.com'])
+    expect(permissive.body.data).toHaveLength(1)
+    expect(permissive.body.errors.map((error: any) => error.index)).toEqual([0, 1])
+    expect(permissive.body.errors[0].message).toContain('gets the topic Product news')
+    expect((await read(permissive.body.data[0].id)).to).toEqual(['ada@example.com'])
+    expect(await keptFailed()).toBe(keptBefore + 1)
   })
 
   test('says what it cannot do instead of dropping it', async () => {
@@ -954,6 +960,10 @@ describe('the official Resend SDK, pointed at this API', () => {
       const unsent = await resend.emails.send(onTopic)
       expect(unsent.error).toBeNull()
       expect((await resend.emails.get(unsent.data!.id)).data).toMatchObject({ topic_id: topicId, last_event: 'failed' })
+      const loose = await resend.batch.send([onTopic, { ...onTopic, to: 'elsewhere@example.com' }], { batchValidation: 'permissive' })
+      expect(loose.error).toBeNull()
+      expect(loose.data!.data).toHaveLength(1)
+      expect(loose.data!.errors).toEqual([{ index: 0, message: expect.stringContaining('Release notes') }])
       const chosen = await resend.contacts.topics.update({ id: contact.data!.id, topics: [{ id: topicId, subscription: 'opt_in' }] })
       expect(chosen.data).toEqual({ id: contact.data!.id })
       expect((await resend.contacts.topics.list({ id: contact.data!.id })).data!.data[0]!.subscription).toBe('opt_in')

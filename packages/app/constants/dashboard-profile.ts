@@ -1,56 +1,58 @@
-export const DASHBOARD_PROFILE_TITLE: string = 'Profile'
+import { m } from '@repo/messages/paraglide/messages'
 
-export const DASHBOARD_PROFILE_DESCRIPTION: string = 'Your account and how the app looks.'
+export const DASHBOARD_PROFILE_TITLE = (): string => m['dashboard.profile.title']()
 
-export const DASHBOARD_PROFILE_SAVED: string = 'Kept in this browser.'
+export const DASHBOARD_PROFILE_DESCRIPTION = (): string => m['dashboard.profile.description']()
 
-export const DASHBOARD_PROFILE_THEME_HINT: string = 'Auto follows your system.'
+export const DASHBOARD_PROFILE_SAVED = (): string => m['dashboard.profile.saved']()
 
-export const DASHBOARD_PROFILE_ANIMATIONS_HINT: string =
-  'Movement between pages, in tabs and in charts.'
+export const DASHBOARD_PROFILE_THEME_HINT = (): string => m['dashboard.profile.themeHint']()
 
-export const DASHBOARD_PROFILE_ANIMATIONS_SYSTEM_HINT: string =
-  'Off because your system asks for reduced motion.'
+export const DASHBOARD_PROFILE_ANIMATIONS_HINT = (): string =>
+  m['dashboard.profile.animationsHint']()
 
-export const DASHBOARD_PROFILE_KEYSTROKES_HINT: string =
-  'The key shown beside an action. Shortcuts keep working when hidden.'
+export const DASHBOARD_PROFILE_ANIMATIONS_SYSTEM_HINT = (): string =>
+  m['dashboard.profile.animationsSystemHint']()
 
-export const DASHBOARD_PROFILE_PASSWORD_TITLE: string = 'Password'
+export const DASHBOARD_PROFILE_KEYSTROKES_HINT = (): string =>
+  m['dashboard.profile.keystrokesHint']()
 
-export const DASHBOARD_PROFILE_PASSWORD_NONE: string =
-  'This account signs in with an emailed code and has no password.'
+export const DASHBOARD_PROFILE_PASSWORD_TITLE = (): string => m['dashboard.profile.passwordTitle']()
 
-export const DASHBOARD_PROFILE_PASSWORD_LABEL: string = 'Change password'
+export const DASHBOARD_PROFILE_PASSWORD_NONE = (): string => m['dashboard.profile.passwordNone']()
 
-export const DASHBOARD_PROFILE_PASSWORD_HINT: string =
-  'Changing it signs you out everywhere else.'
+export const DASHBOARD_PROFILE_PASSWORD_LABEL = (): string => m['dashboard.profile.passwordLabel']()
 
-export const DASHBOARD_PROFILE_PASSWORD_CURRENT: string = 'Current password'
+export const DASHBOARD_PROFILE_PASSWORD_HINT = (): string => m['dashboard.profile.passwordHint']()
 
-export const DASHBOARD_PROFILE_PASSWORD_NEW: string = 'New password'
+export const DASHBOARD_PROFILE_PASSWORD_CURRENT = (): string =>
+  m['dashboard.profile.passwordCurrent']()
 
-export const DASHBOARD_PROFILE_PASSWORD_ACTION: string = 'Change password'
+export const DASHBOARD_PROFILE_PASSWORD_NEW = (): string => m['dashboard.profile.passwordNew']()
 
-export const DASHBOARD_PROFILE_PASSWORD_CHANGED_TITLE: string = 'Password changed'
+export const DASHBOARD_PROFILE_PASSWORD_ACTION = (): string =>
+  m['dashboard.profile.passwordAction']()
 
-export const DASHBOARD_PROFILE_PASSWORD_CHANGED_DESCRIPTION: string =
-  'Use it the next time you sign in. Your other sessions are signed out.'
+export const DASHBOARD_PROFILE_PASSWORD_CHANGED_TITLE = (): string =>
+  m['dashboard.profile.passwordChangedTitle']()
 
-export const DASHBOARD_PROFILE_PASSWORD_MISSING: string = 'Enter your current password.'
+export const DASHBOARD_PROFILE_PASSWORD_CHANGED_DESCRIPTION = (): string =>
+  m['dashboard.profile.passwordChangedDescription']()
 
-export const DASHBOARD_PROFILE_PASSWORD_WRONG: string = 'That is not your current password.'
+export const DASHBOARD_PROFILE_PASSWORD_MISSING = (): string =>
+  m['dashboard.profile.passwordMissing']()
 
-export const DASHBOARD_PROFILE_PASSWORD_WEAK: string =
-  'The new password does not meet every rule below.'
+export const DASHBOARD_PROFILE_PASSWORD_WRONG = (): string => m['dashboard.profile.passwordWrong']()
 
-export const DASHBOARD_PROFILE_PASSWORD_SAME: string =
-  'The new password is the one you have now.'
+export const DASHBOARD_PROFILE_PASSWORD_WEAK = (): string => m['dashboard.profile.passwordWeak']()
 
-export const DASHBOARD_PROFILE_PASSWORD_TOO_MANY: string =
-  'Too many tries. Wait a few minutes, then try again.'
+export const DASHBOARD_PROFILE_PASSWORD_SAME = (): string => m['dashboard.profile.passwordSame']()
 
-export const DASHBOARD_PROFILE_PASSWORD_FAILED: string =
-  'The password could not be changed. Try again in a moment.'
+export const DASHBOARD_PROFILE_PASSWORD_TOO_MANY = (): string =>
+  m['dashboard.profile.passwordTooMany']()
+
+export const DASHBOARD_PROFILE_PASSWORD_FAILED = (): string =>
+  m['dashboard.profile.passwordFailed']()
 
 export const DASHBOARD_PROFILE_PASSWORD_WEAK_CODE: string = 'password_weak'
 
@@ -58,94 +60,135 @@ export const DASHBOARD_PROFILE_PASSWORD_WRONG_CODE: string = 'INVALID_PASSWORD'
 
 export const DASHBOARD_PROFILE_PASSWORD_TOO_MANY_STATUS: number = 429
 
-export const DASHBOARD_PROFILE_ACCOUNT_TITLE: string = 'Account'
+export const DASHBOARD_PROFILE_ACCOUNT_TITLE = (): string => m['dashboard.profile.accountTitle']()
 
-export const DASHBOARD_PROFILE_PICTURE_HINT: string =
-  'Shown to your teammates. Any image up to 100 MB: you crop it, and a small copy is kept.'
+export const DASHBOARD_PROFILE_PICTURE_HINT = (): string => m['dashboard.profile.pictureHint']()
 
-export const DASHBOARD_PROFILE_PICTURE_SAVED_LINE: string = 'Your teammates see it from now on.'
+export const DASHBOARD_PROFILE_PICTURE_SAVED_LINE = (): string =>
+  m['dashboard.profile.pictureSavedLine']()
 
-export const DASHBOARD_PROFILE_PICTURE_REMOVED_LINE: string = 'You are shown with a drawn picture again.'
+export const DASHBOARD_PROFILE_PICTURE_REMOVED_LINE = (): string =>
+  m['dashboard.profile.pictureRemovedLine']()
 
-export const DASHBOARD_PROFILE_NAME_LABEL: string = 'Name'
+export const DASHBOARD_PROFILE_NAME_LABEL = (): string => m['dashboard.profile.nameLabel']()
 
-export const DASHBOARD_PROFILE_NAME_HINT: string = 'How your teammates see you.'
+export const DASHBOARD_PROFILE_NAME_HINT = (): string => m['dashboard.profile.nameHint']()
 
-export const DASHBOARD_PROFILE_NAME_FIELD: string = 'Your name'
+export const DASHBOARD_PROFILE_NAME_FIELD = (): string => m['dashboard.profile.nameField']()
 
-export const DASHBOARD_PROFILE_NAME_SAVE: string = 'Save'
+export const DASHBOARD_PROFILE_NAME_SAVE = (): string => m['common.actions.save']()
 
-export const DASHBOARD_PROFILE_NAME_SAVED_TITLE: string = 'Name saved'
+export const DASHBOARD_PROFILE_NAME_SAVED_TITLE = (): string =>
+  m['dashboard.profile.nameSavedTitle']()
 
 export const dashboardProfileNameSavedLine = (name: string): string =>
-  `You are ${name} in every workspace now.`
+  m['dashboard.profile.nameSavedLine']({ name })
 
-export const DASHBOARD_PROFILE_NAME_NOT_SAVED: string = 'Name not saved'
+export const DASHBOARD_PROFILE_NAME_NOT_SAVED = (): string => m['dashboard.profile.nameNotSaved']()
 
-export const DASHBOARD_PROFILE_EMAIL_LABEL: string = 'Email'
+export const DASHBOARD_PROFILE_EMAIL_LABEL = (): string => m['dashboard.profile.emailLabel']()
 
-export const DASHBOARD_PROFILE_EMAIL_HINT: string = 'The address you sign in with.'
+export const DASHBOARD_PROFILE_EMAIL_HINT = (): string => m['dashboard.profile.emailHint']()
 
-export const DASHBOARD_PROFILE_EMAIL_COPY: string = 'Copy your email'
+export const DASHBOARD_PROFILE_EMAIL_COPY = (): string => m['dashboard.profile.emailCopy']()
 
-export const DASHBOARD_PROFILE_EMAIL_CHANGE: string = 'Change'
+export const DASHBOARD_PROFILE_EMAIL_CHANGE = (): string => m['dashboard.profile.emailChange']()
 
-export const DASHBOARD_PROFILE_EMAIL_FRAME: string = 'Sign-in address'
+export const DASHBOARD_PROFILE_EMAIL_FRAME = (): string => m['dashboard.profile.emailFrame']()
 
-export const DASHBOARD_PROFILE_EMAIL_TITLE: string = 'Change your sign-in address'
+export const DASHBOARD_PROFILE_EMAIL_TITLE = (): string => m['dashboard.profile.emailTitle']()
 
-export const DASHBOARD_PROFILE_EMAIL_DESCRIPTION: string =
-  'A code goes to the new address. Your account moves there once you enter it.'
+export const DASHBOARD_PROFILE_EMAIL_DESCRIPTION = (): string =>
+  m['dashboard.profile.emailDescription']()
 
-export const DASHBOARD_PROFILE_EMAIL_NEW: string = 'New address'
+export const DASHBOARD_PROFILE_EMAIL_NEW = (): string => m['dashboard.profile.emailNew']()
 
-export const DASHBOARD_PROFILE_EMAIL_SECOND_STEP: string = 'Code from your authenticator app'
+export const DASHBOARD_PROFILE_EMAIL_SECOND_STEP = (): string =>
+  m['dashboard.profile.emailSecondStep']()
 
-export const DASHBOARD_PROFILE_EMAIL_SECOND_STEP_HINT: string =
-  'Two-factor authentication is on, so this needs a code too. A backup code works as well.'
+export const DASHBOARD_PROFILE_EMAIL_SECOND_STEP_HINT = (): string =>
+  m['dashboard.profile.emailSecondStepHint']()
 
-export const DASHBOARD_PROFILE_EMAIL_SEND: string = 'Send code'
+export const DASHBOARD_PROFILE_EMAIL_SEND = (): string => m['dashboard.profile.emailSend']()
 
-export const DASHBOARD_PROFILE_EMAIL_CODE: string = 'Code from the email'
+export const DASHBOARD_PROFILE_EMAIL_CODE = (): string => m['dashboard.profile.emailCode']()
 
-export const DASHBOARD_PROFILE_EMAIL_CONFIRM: string = 'Change address'
+export const DASHBOARD_PROFILE_EMAIL_CONFIRM = (): string => m['dashboard.profile.emailConfirm']()
 
-export const DASHBOARD_PROFILE_EMAIL_OTHER: string = 'Use another address'
+export const DASHBOARD_PROFILE_EMAIL_OTHER = (): string => m['dashboard.profile.emailOther']()
 
-export const DASHBOARD_PROFILE_EMAIL_CHANGED_TITLE: string = 'Sign-in address changed'
+export const DASHBOARD_PROFILE_EMAIL_CHANGED_TITLE = (): string =>
+  m['dashboard.profile.emailChangedTitle']()
 
-export const DASHBOARD_PROFILE_EMAIL_FAILED: string = 'The address did not change. Try again.'
+export const DASHBOARD_PROFILE_EMAIL_FAILED = (): string => m['dashboard.profile.emailFailed']()
 
-export const DASHBOARD_PROFILE_EMAIL_MISSING: string = 'Enter the new address.'
+export const DASHBOARD_PROFILE_EMAIL_MISSING = (): string => m['dashboard.profile.emailMissing']()
 
-export const DASHBOARD_PROFILE_EMAIL_CODE_MISSING: string = 'Enter the six digits from the email.'
+export const DASHBOARD_PROFILE_EMAIL_CODE_MISSING = (): string =>
+  m['dashboard.profile.emailCodeMissing']()
 
 export const dashboardProfileEmailSent = (email: string): string =>
-  `We sent a code to ${email}. It works for 10 minutes.`
+  m['dashboard.profile.emailSent']({ email })
 
 export const dashboardProfileEmailChanged = (email: string): string =>
-  `You sign in with ${email} from now on. The old address was told.`
+  m['dashboard.profile.emailChanged']({ email })
 
-export const DASHBOARD_PROFILE_DANGER_TITLE: string = 'Danger zone'
+export const DASHBOARD_PROFILE_DANGER_TITLE = (): string => m['dashboard.profile.dangerTitle']()
 
-export const DASHBOARD_PROFILE_DELETE_LABEL: string = 'Delete your account'
+export const DASHBOARD_PROFILE_DELETE_LABEL = (): string => m['dashboard.profile.deleteLabel']()
 
-export const DASHBOARD_PROFILE_DELETE_HINT: string =
-  'Removes your sign-in, and the workspaces on the free plan only you are in.'
+export const DASHBOARD_PROFILE_DELETE_HINT = (): string => m['dashboard.profile.deleteHint']()
 
-export const DASHBOARD_PROFILE_DELETE_ACTION: string = 'Delete account'
+export const DASHBOARD_PROFILE_DELETE_ACTION = (): string => m['dashboard.profile.deleteAction']()
 
-export const DASHBOARD_PROFILE_DELETE_TITLE: string = 'Delete your account?'
+export const DASHBOARD_PROFILE_DELETE_TITLE = (): string => m['dashboard.profile.deleteTitle']()
 
-export const DASHBOARD_PROFILE_DELETE_DESCRIPTION: string =
-  'Your sign-in, your visits and your chats are removed, with every workspace on the free plan that only you are in. You leave every other workspace. This cannot be undone.'
+export const DASHBOARD_PROFILE_DELETE_DESCRIPTION = (): string =>
+  m['dashboard.profile.deleteDescription']()
 
-export const DASHBOARD_PROFILE_DELETE_DONE_TITLE: string = 'Account deleted'
+export const DASHBOARD_PROFILE_DELETE_DONE_TITLE = (): string =>
+  m['dashboard.profile.deleteDoneTitle']()
 
-export const DASHBOARD_PROFILE_DELETE_DONE_LINE: string =
-  'Signing in with the same address again starts a new, empty account.'
+export const DASHBOARD_PROFILE_DELETE_DONE_LINE = (): string =>
+  m['dashboard.profile.deleteDoneLine']()
 
-export const DASHBOARD_PROFILE_DELETE_FAILED: string = 'Account not deleted'
+export const DASHBOARD_PROFILE_DELETE_FAILED = (): string => m['dashboard.profile.deleteFailed']()
 
-export const DASHBOARD_PROFILE_DELETE_SECOND_STEP_MISSING: string =
-  'Enter a code from your authenticator app, or a backup code.'
+export const DASHBOARD_PROFILE_DELETE_SECOND_STEP_MISSING = (): string =>
+  m['dashboard.profile.deleteSecondStepMissing']()
+
+export const DASHBOARD_PROFILE_LETTERS_TITLE = (): string => m['dashboard.profile.lettersTitle']()
+
+export const dashboardProfileLettersDescription = (workspace: string): string =>
+  m['dashboard.profile.lettersDescription']({ workspace })
+
+export const DASHBOARD_PROFILE_LETTERS_USAGE_LABEL = (): string =>
+  m['dashboard.profile.lettersUsageLabel']()
+
+export const DASHBOARD_PROFILE_LETTERS_USAGE_HINT = (): string =>
+  m['dashboard.profile.lettersUsageHint']()
+
+export const DASHBOARD_PROFILE_LETTERS_BILLING_LABEL = (): string =>
+  m['dashboard.profile.lettersBillingLabel']()
+
+export const DASHBOARD_PROFILE_LETTERS_BILLING_HINT = (): string =>
+  m['dashboard.profile.lettersBillingHint']()
+
+export const DASHBOARD_PROFILE_LETTERS_UNREACHABLE = (): string =>
+  m['dashboard.profile.lettersUnreachable']()
+
+export const DASHBOARD_PROFILE_LETTERS_RETRY = (): string => m['dashboard.profile.lettersRetry']()
+
+export const DASHBOARD_PROFILE_LETTERS_ON_TITLE = (): string =>
+  m['dashboard.profile.lettersOnTitle']()
+
+export const DASHBOARD_PROFILE_LETTERS_OFF_TITLE = (): string =>
+  m['dashboard.profile.lettersOffTitle']()
+
+export const dashboardProfileLettersOn = (workspace: string): string =>
+  m['dashboard.profile.lettersOn']({ workspace })
+
+export const dashboardProfileLettersOff = (workspace: string): string =>
+  m['dashboard.profile.lettersOff']({ workspace })
+
+export const DASHBOARD_PROFILE_LETTERS_FAILED = (): string => m['dashboard.profile.lettersFailed']()

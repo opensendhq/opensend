@@ -20,7 +20,7 @@ export function DashboardAutomationEventInput({
         label: option.value,
         description: option.label,
       }))}
-      placeholder={DASHBOARD_EDITOR_EVENT_PICK}
+      placeholder={DASHBOARD_EDITOR_EVENT_PICK()}
       custom={{ normalize: editorEventName }}
       className="w-full min-w-0"
       onChange={onChange}

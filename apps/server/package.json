@@ -15,11 +15,13 @@
     "server:remove": "rm -rf ./package",
     "server:create-package": "mkdir package",
     "server:copy": "cp -R ./prebuild/. ./package",
-    "server:bundle": "bun build src/bin.ts --target=bun --outfile=package/server.js && chmod 755 ./package/server.js",
-    "server:assets": "cp -R ../api/src/db/dashboard-migrations ./package/migrations && cp -R ../dashboard/build/client ./package/site && cp ./deploy/install.sh ./deploy/cloud-init.sh ./package/",
+    "server:bundle": "bun src/bundle.ts && chmod 755 ./package/server.js",
+    "server:assets": "cp -R ../api/src/db/dashboard-migrations ./package/migrations && cp -R ../dashboard/build/client ./package/site && cp ./deploy/install.sh ./deploy/cloud-init.sh ./deploy/install-docker.sh ./deploy/cloud-init-docker.sh ./deploy/compose.yaml ./deploy/coolify.yaml ./package/",
     "server:build": "bun run server:site && bun run server:remove && bun run server:create-package && bun run server:copy && bun run server:bundle && bun run server:assets",
     "server:npm": "bun run typecheck && bun test --timeout 30000 && bun run server:build",
-    "server:pack": "cd ./package && bun pm pack"
+    "server:pack": "cd ./package && bun pm pack",
+    "image:check": "bun src/image.ts check",
+    "image:publish": "bun src/image.ts publish"
   },
   "dependencies": {
     "@repo/api": "workspace:*",

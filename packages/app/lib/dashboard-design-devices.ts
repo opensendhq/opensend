@@ -50,11 +50,11 @@ export const designClassTidy = (value: string): string =>
 export const designClassProblem = (value: string): string | null => {
   const names = designClassTidy(value)
   if (!names) return null
-  if (names.length > DASHBOARD_DESIGN_CLASS_MAX) return DASHBOARD_DESIGN_CLASS_LONG
-  if (!DASHBOARD_DESIGN_CLASS_NAMES.test(names)) return DASHBOARD_DESIGN_CLASS_PROBLEM
+  if (names.length > DASHBOARD_DESIGN_CLASS_MAX) return DASHBOARD_DESIGN_CLASS_LONG()
+  if (!DASHBOARD_DESIGN_CLASS_NAMES.test(names)) return DASHBOARD_DESIGN_CLASS_PROBLEM()
   return names
     .split(DASHBOARD_DESIGN_CLASS_SEPARATOR)
     .some((name) => name.startsWith(DASHBOARD_DESIGN_RULE_PREFIX))
-    ? DASHBOARD_DESIGN_CLASS_RESERVED
+    ? DASHBOARD_DESIGN_CLASS_RESERVED()
     : null
 }

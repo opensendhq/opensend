@@ -45,6 +45,7 @@ export interface DashboardCollections {
   ACTIVITY: 'activity'
   STORED_FILES: 'stored_files'
   STORAGE_MEASURES: 'storage_measures'
+  HELD_EMAILS: 'held_emails'
 }
 
 export interface DashboardModes {
@@ -395,6 +396,10 @@ export interface DashboardObjects {
   SERVER: 'server'
   STATISTICS: 'statistics'
   ATTACHMENT: 'attachment'
+  DNS_CONNECTION: 'dns_connection'
+  DNS_CONNECTION_START: 'dns_connection_start'
+  DOMAIN_DNS: 'domain_dns'
+  DOMAIN_PUBLISH: 'domain_publish'
 }
 
 export interface DashboardIdPrefixes {
@@ -498,6 +503,10 @@ export interface DashboardCalls {
   UPLOAD: 'upload'
   ATTACHMENTS: 'attachments'
   ATTACHMENT: 'attachment'
+  CONNECTIONS: 'connections'
+  CONNECT: 'connect'
+  DISCONNECT: 'disconnect'
+  DNS: 'dns'
 }
 
 export interface DashboardLogOutcomes {
@@ -636,6 +645,11 @@ export interface DashboardRefusals {
   EMAIL_CODE: 'email_code'
   EMAIL_CODES: 'email_codes'
   EMAIL_UNDELIVERED: 'email_undelivered'
+  DNS_OFF: 'dns_off'
+  DNS_NO_ZONE: 'dns_no_zone'
+  DNS_ZONE_CHOICE: 'dns_zone_choice'
+  DNS_REFUSED: 'dns_refused'
+  DNS_CONNECT_UNAVAILABLE: 'dns_connect_unavailable'
 }
 
 export interface DashboardRpcCodes {

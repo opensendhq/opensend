@@ -66,7 +66,7 @@ export const siteAutomationsFlow = (id: DashboardAutomationStarterId): SiteAutom
       const step = byId.get(node.id)
       const data: DashboardAutomationCardData = {
         icon: step ? DASHBOARD_EDITOR_STEP_LOOKS[step.kind].icon : Lightning,
-        title: step ? editorStepTitle(step) : DASHBOARD_EDITOR_TRIGGER_TITLE,
+        title: step ? editorStepTitle(step) : DASHBOARD_EDITOR_TRIGGER_TITLE(),
         summary: step
           ? automationStepText(step, names)
           : trigger

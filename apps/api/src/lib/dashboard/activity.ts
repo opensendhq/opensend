@@ -193,7 +193,7 @@ export const activityRowOf = (
     path,
     query: dashboardActivityQuery(event.query),
     title: clipped(event.title, DASHBOARD_ACTIVITY_TITLE_MAX),
-    surface: visitSurfaceOf(path),
+    surface: visitSurfaceOf(path, true),
     via: null,
     target,
     subjectId: null,

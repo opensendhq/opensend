@@ -20,6 +20,9 @@ import {
   DASHBOARD_DOCS_DESIGNED,
   DASHBOARD_DOCS_DESIGNED_BROADCAST,
   DASHBOARD_DOCS_DESIGNED_CALLS,
+  DASHBOARD_DOCS_DNS_CONNECTION,
+  DASHBOARD_DOCS_DNS_LINKED_CALLS,
+  DASHBOARD_DOCS_DNS_RETURNS_HERE_CALLS,
   DASHBOARD_DOCS_ENROLLMENT,
   DASHBOARD_DOCS_EVENT_CONTACT,
   DASHBOARD_DOCS_EVENT_DOMAIN,
@@ -91,6 +94,7 @@ import {
 import { fillPath } from '#api/constants/paths'
 import { polarBilling } from '#api/lib/dashboard/billing-polar'
 import { broadcastsUpdate } from '#api/lib/dashboard/broadcasts'
+import { domainsVerify } from '#api/lib/dashboard/domains'
 import { memoryFiles } from '#api/lib/dashboard/files'
 import { advanceImports } from '#api/lib/dashboard/import-run'
 import { importsCreate } from '#api/lib/dashboard/imports'
@@ -373,6 +377,7 @@ export const docsWorld = async (
   platform.state.suppressions.push(
     ...DASHBOARD_DOCS_SUPPRESSIONS.map((row) => ({ ...row, workspace })),
   )
+  platform.state.dnsConnections.push({ ...structuredClone(DASHBOARD_DOCS_DNS_CONNECTION), workspace })
   await event(DASHBOARD_DOCS_ROUTED_EVENT, DASHBOARD_DOCS_ROUTED)
   if (!key || !workspace) throw new Error(DASHBOARD_DOCS_FAILED)
   posts.length = 0
@@ -479,6 +484,12 @@ export const docsWorldFor = async (
   if (DASHBOARD_DOCS_IMPORT_DONE_CALLS.includes(name)) await importStarted(world, true)
   if (DASHBOARD_DOCS_DESIGNED_CALLS.includes(name)) await designed(world)
   if (DASHBOARD_DOCS_BACKFILL_CALLS.includes(name)) await withMembersAutomation(world.store)
+  if (DASHBOARD_DOCS_DNS_LINKED_CALLS.includes(name)) {
+    await runDashboardMethod(domainsVerify, ownerOf(world), domainsVerify.sample)
+  }
+  if (DASHBOARD_DOCS_DNS_RETURNS_HERE_CALLS.includes(name) && world.ports.dns) {
+    world.ports.dns = { ...world.ports.dns, returnsHere: true }
+  }
   return world
 }
 

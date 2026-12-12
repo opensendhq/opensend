@@ -211,15 +211,14 @@ describe('the command that grants and takes the flag', () => {
 })
 
 describe('what the command takes', () => {
-  test('a command, at most one address, and the two flags', () => {
-    expect(adminRoleRequest(['list'])).toEqual({ command: 'list', address: '', prod: false, apply: false })
-    expect(adminRoleRequest(['--prod', 'grant', ' Ada@Example.test', '--apply'])).toEqual({
+  test('a command, at most one address, and --apply', () => {
+    expect(adminRoleRequest(['list'])).toEqual({ command: 'list', address: '', apply: false })
+    expect(adminRoleRequest(['grant', ' Ada@Example.test', '--apply'])).toEqual({
       command: 'grant',
       address: ADA,
-      prod: true,
       apply: true,
     })
-    expect(adminRoleRequest(['revoke', ADA])).toEqual({ command: 'revoke', address: ADA, prod: false, apply: false })
+    expect(adminRoleRequest(['revoke', ADA])).toEqual({ command: 'revoke', address: ADA, apply: false })
     expect(Object.values(ADMIN_ROLE_COMMANDS)).toEqual(['list', 'grant', 'revoke'])
     for (const args of [[], ['help'], ['grant'], ['revoke'], ['list', ADA], ['grant', ADA, GRACE], ['Grant', ADA], ['grant', '--apply']]) {
       expect(adminRoleRequest(args)).toBeNull()
@@ -254,21 +253,20 @@ describe('what the command takes', () => {
     expect(ADMIN_ROLE_LIST_SQL).toContain('WHERE admin = 1')
   })
 
-  test('the database comes from the Worker config: the local one, or the one production database', () => {
+  test('the database comes from the Worker config: the one database, which local development shares', () => {
     const config = readFileSync(join(API_ROOT, 'wrangler.dashboard.jsonc'), 'utf8')
-    const local = adminRoleTargetOf(config, false)
-    const prod = adminRoleTargetOf(config, true)
-    expect(local).toEqual({ database: 'dashboard-local', flags: ['--local', '--env', 'local'] })
-    expect(prod?.flags).toEqual(['--remote'])
-    expect(prod?.database).toBe(/"database_name":\s*"([^"]+)"/.exec(config)?.[1] ?? '')
-    expect(prod?.database).not.toBe(local?.database)
-    expect(adminRoleTargetOf('{}', true)).toBeNull()
-    expect(adminRoleTargetOf('{ "d1_databases": [] }', false)).toBeNull()
-    if (prod) {
-      expect(adminRoleArguments(prod, 'SELECT 1')).toEqual([
+    const target = adminRoleTargetOf(config)
+    const names = [...config.matchAll(/"database_name":\s*"([^"]+)"/g)].map((match) => match[1] ?? '')
+    expect(target?.flags).toEqual(['--remote'])
+    expect(target?.database).toBe(names[0] ?? '')
+    expect(new Set(names)).toEqual(new Set([target?.database ?? '']))
+    expect(adminRoleTargetOf('{}')).toBeNull()
+    expect(adminRoleTargetOf('{ "d1_databases": [] }')).toBeNull()
+    if (target) {
+      expect(adminRoleArguments(target, 'SELECT 1')).toEqual([
         'd1',
         'execute',
-        prod.database,
+        target.database,
         '--remote',
         '-c',
         'wrangler.dashboard.jsonc',
@@ -289,7 +287,7 @@ describe('what the command takes', () => {
     expect(adminRoleRowsOf('[]')).toBeNull()
   })
 
-  test('the script refuses a request it does not understand, and production outside the prod values', () => {
+  test('the script refuses a request it does not understand, and the database outside the prod values', () => {
     const run = (args: string[], env: Record<string, string>) =>
       Bun.spawnSync([process.execPath, 'scripts/admin-role.ts', ...args], {
         cwd: API_ROOT,
@@ -302,15 +300,15 @@ describe('what the command takes', () => {
     expect(unknown.stderr.toString()).toContain(ADMIN_ROLE_MESSAGES.USAGE)
     const outside: Record<string, string>[] = [{}, { ENVLESS_ENVIRONMENT: 'local' }]
     for (const env of outside) {
-      const refused = run(['list', '--prod'], env)
+      const refused = run(['list'], env)
       expect(refused.exitCode).toBe(1)
       expect(refused.stderr.toString()).toContain(ADMIN_ROLE_MESSAGES.NOT_PROD)
       expect(refused.stdout.toString()).toBe('')
     }
     const scripts = JSON.parse(readFileSync(join(API_ROOT, 'package.json'), 'utf8')).scripts as Record<string, string>
-    expect(scripts['admin:role']).toBe('bun scripts/admin-role.ts')
-    expect(scripts['admin:role:prod']).toContain('../../scripts/envless.sh server prod ')
-    expect(scripts['admin:role:prod']).toContain('bun scripts/admin-role.ts --prod "$@"')
-    expect(scripts['admin:role:prod']?.endsWith("' --")).toBe(true)
+    expect(scripts['admin:role']).toContain('../../scripts/envless.sh server prod ')
+    expect(scripts['admin:role']).toContain('bun scripts/admin-role.ts "$@"')
+    expect(scripts['admin:role']?.endsWith("' --")).toBe(true)
+    expect(scripts['admin:role:prod']).toBeUndefined()
   })
 })

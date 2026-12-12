@@ -28,7 +28,7 @@ export function DashboardSettingsDocumentsRow({ document }: DashboardSettingsDoc
               className="no-underline"
             >
               <DownloadSimple />
-              {DASHBOARD_SETTINGS_DOCUMENT_MARKDOWN}
+              {DASHBOARD_SETTINGS_DOCUMENT_MARKDOWN()}
             </a>
           </Button>
           <Button asChild size="sm" variant="outline">
@@ -39,7 +39,7 @@ export function DashboardSettingsDocumentsRow({ document }: DashboardSettingsDoc
               aria-label={dashboardSettingsDocumentOpenLabel(document.name)}
               className="no-underline"
             >
-              {DASHBOARD_SETTINGS_DOCUMENT_OPEN}
+              {DASHBOARD_SETTINGS_DOCUMENT_OPEN()}
               <ArrowSquareOut />
             </a>
           </Button>

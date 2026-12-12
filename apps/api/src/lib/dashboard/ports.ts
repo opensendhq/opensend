@@ -31,6 +31,7 @@ import { fileDownload } from '#api/lib/dashboard/file-download'
 import { dashboardFilesFor } from '#api/lib/dashboard/files'
 import { imageDownload } from '#api/lib/dashboard/image-download'
 import { dashboardPlatform, platformKeyRefused } from '#api/lib/dashboard/platform'
+import { platformDns } from '#api/lib/dashboard/platform-dns'
 import { platformDomains } from '#api/lib/dashboard/platform-domains'
 import {
   platformDeliver,
@@ -103,6 +104,7 @@ export const dashboardPorts = (): DashboardPorts => ({
   mail: null,
   support: null,
   domains: null,
+  dns: null,
   release: null,
   signInUrl: null,
   apiUrl: null,
@@ -182,6 +184,10 @@ export const platformPortsOf = (
         deliverMany: platformDeliverMany(platform),
         mail: env.MAIL_FROM ? platformMail(platform, env, store) : null,
         domains: platformDomains(platform),
+        dns:
+          env.PLATFORM_TENANCY === DASHBOARD_PLATFORM_TENANCIES.SHARED
+            ? null
+            : platformDns(platform),
         release: (workspaceId) => platform.release(workspaceId),
       }
     : {
@@ -192,6 +198,7 @@ export const platformPortsOf = (
         deliverMany: null,
         mail: null,
         domains: null,
+        dns: null,
         release: null,
       }
 

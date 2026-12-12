@@ -14,6 +14,14 @@ type EmailsSendOutputEvents = {
   /** More about it, such as the reason for a bounce. Often empty. */
   detail: string
 }
+type ImportsCreateOutputReportNotes = {
+  /** What the note is about: a domain, a template, an address. */
+  name: string
+  /** What happened to it, and what to do about it when there is something. */
+  reason: string
+  /** The id of a domain here whose records a DNS connection can publish: pass it to `domains.publish`. `null` for every other note. */
+  domainId: string | null
+}
 type AudiencesCreateOutput = {
   object: 'audience'
   /** The id of the audience. */
@@ -201,14 +209,6 @@ type WorkspaceGetOutputUnsubscribePage = {
   /** Whether every page behind the link shows the picture and the name of the workspace at the top. */
   showLogo: boolean
 }
-type BroadcastsRemoveOutput = {
-  /** What kind of thing was removed. */
-  object: 'list' | 'email' | 'broadcast' | 'audience' | 'template' | 'template_version' | 'automation_version' | 'template_starter' | 'automation' | 'metrics' | 'domain' | 'api_key' | 'webhook' | 'log' | 'workspace' | 'member' | 'method' | 'account' | 'inbound_email' | 'webhook_delivery' | 'contact' | 'plan' | 'checkout' | 'invoice' | 'ask_answer' | 'suppression' | 'chat' | 'automation_run' | 'event' | 'event_receipt' | 'import' | 'import_inventory' | 'topic' | 'contact_property' | 'image' | 'server' | 'statistics' | 'attachment'
-  /** The id of what was removed. */
-  id: string
-  /** Always `true`: it is gone for good. */
-  deleted: true
-}
 type AutomationsTestOutputSteps = {
   /** The id of the step. */
   id: string
@@ -266,6 +266,14 @@ type AutomationsCreateOutputStepStats = {
   yes: number
   /** How many runs took its `no` path. */
   no: number
+}
+type BroadcastsRemoveOutput = {
+  /** What kind of thing was removed. */
+  object: 'list' | 'email' | 'broadcast' | 'audience' | 'template' | 'template_version' | 'automation_version' | 'template_starter' | 'automation' | 'metrics' | 'domain' | 'api_key' | 'webhook' | 'log' | 'workspace' | 'member' | 'method' | 'account' | 'inbound_email' | 'webhook_delivery' | 'contact' | 'plan' | 'checkout' | 'invoice' | 'ask_answer' | 'suppression' | 'chat' | 'automation_run' | 'event' | 'event_receipt' | 'import' | 'import_inventory' | 'topic' | 'contact_property' | 'image' | 'server' | 'statistics' | 'attachment' | 'dns_connection' | 'dns_connection_start' | 'domain_dns' | 'domain_publish'
+  /** The id of what was removed. */
+  id: string
+  /** Always `true`: it is gone for good. */
+  deleted: true
 }
 type WorkspaceGetOutputPlan = {
   /** The id of the plan: `free`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan and can do nothing. */
@@ -336,25 +344,6 @@ type TopicsCreateOutput = {
   createdAt: string
   /** When the topic last changed. */
   updatedAt: string
-}
-type ImportsCreateOutputReport = {
-  /** What was read: `domains`, `suppressions`, `audiences`, `contacts`, `templates`, `broadcasts`, `webhooks` or `api_keys`. */
-  resource: 'domains' | 'suppressions' | 'audiences' | 'contacts' | 'templates' | 'broadcasts' | 'webhooks' | 'api_keys' | 'topics' | 'contact_properties' | 'automations' | 'events'
-  /** How many the other account has, as far as the import has read. */
-  found: number
-  /** How many were made here. */
-  created: number
-  /** How many were here already, from an earlier import or under the same name. */
-  reused: number
-  /** How many were left out. The notes say why. */
-  skipped: number
-  /** What was left out or changed on the way, each with its reason. The first 50 are kept. */
-  notes: Array<{
-      /** What the note is about: a domain, a template, an address. */
-      name: string
-      /** What happened to it, and what to do about it when there is something. */
-      reason: string
-    }>
 }
 type MembersInviteOutput = {
   object: 'member'
@@ -723,7 +712,7 @@ type BroadcastsCreateInputDesignBody = {
 export interface OpenSendInputs {
   emails: {
     /**
-     * Send email. Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With a topic it only goes to the addresses that get that topic, and it is kept as `failed` and not sent when nobody it is for does. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated.
+     * Send email. Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With a topic it only goes to the addresses that get that topic, and it is kept as `failed` and not sent when nobody it is for does. With a topic and a time to send at, the topic is checked again when that time comes, and the email goes out up to a minute after it. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated.
      *
      * Calls `POST /v1/emails`.
      * @see https://opensend.sh/docs/sdk/emails/send
@@ -763,7 +752,7 @@ export interface OpenSendInputs {
               [key: string]: string | number
             }
         }
-      /** The id of a topic to send the email on. Each address in `to`, `cc` and `bcc` is then checked by itself: a contact who is unsubscribed or does not get the topic is left out, and an address that is no contact follows the default of the topic. When nobody in `to` is left, the email is not sent and is kept as `failed`. */
+      /** The id of a topic to send the email on. Each address in `to`, `cc` and `bcc` is then checked by itself: a contact who is unsubscribed or does not get the topic is left out, and an address that is no contact follows the default of the topic. When nobody in `to` is left, the email is not sent and is kept as `failed`. With `scheduledAt` the check is made again when that time comes. */
       topicId?: string
       /** Files to attach. Up to 10, and 10 MB together. */
       attachments?: Array<{
@@ -776,7 +765,7 @@ export interface OpenSendInputs {
           /** The media type of the file, such as `application/pdf`. Without it the type is taken from the name. */
           contentType?: string
         }>
-      /** When to send it, as an ISO 8601 time with an offset, such as `2026-12-01T09:00:00Z`. Up to 30 days ahead. Without it the email is sent now. */
+      /** When to send it, as an ISO 8601 time with an offset, such as `2026-12-01T09:00:00Z`. Up to 30 days ahead. Without it the email is sent now. With `topicId` it goes out up to a minute after that time, to the addresses that still get the topic then. */
       scheduledAt?: string
       /** A key of your own that makes a repeat of this request answer with the first result and send nothing. The `Idempotency-Key` header does the same. */
       idempotencyKey?: string
@@ -824,7 +813,7 @@ export interface OpenSendInputs {
                   [key: string]: string | number
                 }
             }
-          /** The id of a topic to send the email on. Each address in `to`, `cc` and `bcc` is then checked by itself: a contact who is unsubscribed or does not get the topic is left out, and an address that is no contact follows the default of the topic. When nobody in `to` is left, the email is not sent and is kept as `failed`. */
+          /** The id of a topic to send the email on. Each address in `to`, `cc` and `bcc` is then checked by itself: a contact who is unsubscribed or does not get the topic is left out, and an address that is no contact follows the default of the topic. When nobody in `to` is left, the email is not sent and is kept as `failed`. With `scheduledAt` the check is made again when that time comes. */
           topicId?: string
         }>
       /** What one refused email does to the others: `strict` refuses the whole batch and sends nothing, `permissive` sends the rest and lists the refused one with its reason. Without it you get `strict`. */
@@ -1538,7 +1527,7 @@ export interface OpenSendInputs {
       trigger?: {
           /** What starts a run: `event` (an event you send, or a built-in one), `schedule` (a time that repeats, for everyone in an audience), `date` (a date on each contact) or `manual` (only when you enrol someone). */
           kind: 'event' | 'schedule' | 'date' | 'manual'
-          /** For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`. */
+          /** For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `contact.joined`, `contact.left`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`. */
           event?: string
           /** The audience the automation is for. Needed for `schedule` and `date`. For `event` it limits the automation to contacts of that audience. */
           audienceId?: string
@@ -1720,7 +1709,7 @@ export interface OpenSendInputs {
             }>
           /** For `split` into two: the share of people, in percent, who take the `yes` path. The rest take `no`. Leave it out with `shares`. */
           percent?: number
-          /** For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`. */
+          /** For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A run that comes back to the split takes the same share, and a new run draws again. In place of `percent`, `yes` and `no`. */
           shares?: AutomationsCreateInputStepsShares[]
           /** For `loop`: the id of an earlier step to go back to. Every way from it back to the loop has to pass a wait (`delay`, `wait_for_event`, or `wait_until` with a time of day). */
           back?: string
@@ -1798,7 +1787,7 @@ export interface OpenSendInputs {
       trigger?: {
           /** What starts a run: `event` (an event you send, or a built-in one), `schedule` (a time that repeats, for everyone in an audience), `date` (a date on each contact) or `manual` (only when you enrol someone). */
           kind: 'event' | 'schedule' | 'date' | 'manual'
-          /** For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`. */
+          /** For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `contact.joined`, `contact.left`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`. */
           event?: string
           /** The audience the automation is for. Needed for `schedule` and `date`. For `event` it limits the automation to contacts of that audience. */
           audienceId?: string
@@ -1980,7 +1969,7 @@ export interface OpenSendInputs {
             }>
           /** For `split` into two: the share of people, in percent, who take the `yes` path. The rest take `no`. Leave it out with `shares`. */
           percent?: number
-          /** For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`. */
+          /** For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A run that comes back to the split takes the same share, and a new run draws again. In place of `percent`, `yes` and `no`. */
           shares?: AutomationsCreateInputStepsShares[]
           /** For `loop`: the id of an earlier step to go back to. Every way from it back to the loop has to pass a wait (`delay`, `wait_for_event`, or `wait_until` with a time of day). */
           back?: string
@@ -2439,6 +2428,33 @@ export interface OpenSendInputs {
       id: string
     }
     /**
+     * List DNS connections. The DNS providers the workspace has connected through the sending platform, each with the domains whose records it writes. A connection lets `domains.publish` put the records of a domain into its zone, so nobody copies them by hand.
+     *
+     * Calls `GET /v1/domains/connections`.
+     * @see https://opensend.sh/docs/sdk/domains/connections
+     * @see https://opensend.sh/docs/api/domains/connections
+     */
+    connections: Record<string, never>
+    /**
+     * Connect a DNS provider. Starts a connection to a DNS provider and answers the page where a person signs in to it and allows the sending platform to write records. Not available yet: the sending platform cannot finish a connection started here, so it answers `dns_connect_unavailable` and the records are added by hand. `connectable` in `domains.connections` says when that changes.
+     *
+     * Calls `POST /v1/domains/connections`.
+     * @see https://opensend.sh/docs/sdk/domains/connect
+     * @see https://opensend.sh/docs/api/domains/connect
+     */
+    connect: Record<string, never>
+    /**
+     * Remove a DNS connection. Removes a DNS connection. The records it wrote are taken out of the zones and the records they replaced are put back, so a domain that relied on them stops verifying until its records are published again.
+     *
+     * Calls `DELETE /v1/domains/connections/{id}`.
+     * @see https://opensend.sh/docs/sdk/domains/disconnect
+     * @see https://opensend.sh/docs/api/domains/disconnect
+     */
+    disconnect: {
+      /** The id of the DNS connection, from `domains.connections`. */
+      id: string
+    }
+    /**
      * Retrieve domain. One domain with its DNS records and the history of its checks.
      *
      * Calls `GET /v1/domains/{id}`.
@@ -2497,6 +2513,32 @@ export interface OpenSendInputs {
     remove: {
       /** The id of the item. */
       id: string
+    }
+    /**
+     * Retrieve the DNS of a domain. Whether a DNS connection can write the zone of a domain, which one, and what the last publish left. When `zone` is `resolved`, `domains.publish` can put its records in place.
+     *
+     * Calls `GET /v1/domains/{id}/dns`.
+     * @see https://opensend.sh/docs/sdk/domains/dns
+     * @see https://opensend.sh/docs/api/domains/dns
+     */
+    dns: {
+      /** The id of the domain. */
+      id: string
+    }
+    /**
+     * Publish the records of a domain. Writes the DNS records of a domain into its zone through a DNS connection, then checks the domain again. A record that stands where one of ours goes is never replaced unless `replace` is `true`: without it the answer lists it and nothing is written.
+     *
+     * Calls `POST /v1/domains/{id}/publish`.
+     * @see https://opensend.sh/docs/sdk/domains/publish
+     * @see https://opensend.sh/docs/api/domains/publish
+     */
+    publish: {
+      /** The id of the domain. */
+      id: string
+      /** Whether to replace the records that stand where these go. Without it nothing is replaced: the answer lists them as `conflicts` and nothing is written, so you can choose. */
+      replace?: boolean
+      /** The connection to publish through, when more than one can write the zone. `domains.dns` lists them as `candidates`. */
+      connectionId?: string
     }
   }
   apiKeys: {
@@ -2686,7 +2728,7 @@ export interface OpenSendInputs {
       apiKey: string
     }
     /**
-     * Start import. Brings a Resend account over: its domains, suppression list, segments as audiences, contacts, templates, draft broadcasts and webhooks, and the names of its API keys. It runs in the background and can be run again: what is already here is left alone. Nothing arrives in a state that sends, and the key is kept sealed only while the import runs.
+     * Start import. Brings a Resend account over: its domains, suppression list, segments as audiences, contacts with their properties and topics, templates, draft broadcasts, webhooks, event definitions and automations, and the names of its API keys. It runs in the background and can be run again: what is already here is left alone. Nothing arrives in a state that sends: an automation comes as a draft to check and publish, and one that cannot work the same way here is named and left out. The key is kept sealed only while the import runs.
      *
      * Calls `POST /v1/imports`.
      * @see https://opensend.sh/docs/sdk/imports/create
@@ -2697,7 +2739,7 @@ export interface OpenSendInputs {
       source?: 'resend'
       /** A key of the other account with full access. At Resend it starts with `re_`. It is used to read, never to send or to change anything there. */
       apiKey: string
-      /** What to bring over: any of `domains`, `suppressions`, `audiences`, `contacts`, `templates`, `broadcasts`, `webhooks` and `api_keys`. Without it, all of them. */
+      /** What to bring over: any of `domains`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` and `api_keys`. Without it, all of them. */
       resources?: Array<'domains' | 'suppressions' | 'audiences' | 'contacts' | 'templates' | 'broadcasts' | 'webhooks' | 'api_keys' | 'topics' | 'contact_properties' | 'automations' | 'events'>
     }
     /**
@@ -3079,7 +3121,7 @@ export interface OpenSendInputs {
       visibility?: 'public' | 'private'
     }
     /**
-     * Delete topic. Deletes a topic. It is refused while a broadcast that has not been sent uses it, or a step of an automation does, in the copy you edit or the published one, so nobody who opted out gets that mail.
+     * Delete topic. Deletes a topic. It is refused while something still sends on it: a broadcast that has not been sent, an email that waits for its time, or a step of an automation, in the copy you edit or the published one.
      *
      * Calls `DELETE /v1/topics/{id}`.
      * @see https://opensend.sh/docs/sdk/topics/remove
@@ -3443,7 +3485,7 @@ export interface OpenSendInputs {
 
 export interface OpenSendOutputs {
   emails: {
-    /** Send email. Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With a topic it only goes to the addresses that get that topic, and it is kept as `failed` and not sent when nobody it is for does. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated. */
+    /** Send email. Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With a topic it only goes to the addresses that get that topic, and it is kept as `failed` and not sent when nobody it is for does. With a topic and a time to send at, the topic is checked again when that time comes, and the email goes out up to a minute after it. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated. */
     send: {
       object: 'email'
       /** The id of the email. */
@@ -4062,7 +4104,7 @@ export interface OpenSendOutputs {
       trigger: {
           /** What starts a run: `event` (an event you send, or a built-in one), `schedule` (a time that repeats, for everyone in an audience), `date` (a date on each contact) or `manual` (only when you enrol someone). */
           kind: 'event' | 'schedule' | 'date' | 'manual'
-          /** For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`. */
+          /** For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `contact.joined`, `contact.left`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`. */
           event?: string
           /** The audience the automation is for. Needed for `schedule` and `date`. For `event` it limits the automation to contacts of that audience. */
           audienceId?: string
@@ -4284,7 +4326,7 @@ export interface OpenSendOutputs {
             }>
           /** For `split` into two: the share of people, in percent, who take the `yes` path. The rest take `no`. Leave it out with `shares`. */
           percent?: number
-          /** For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`. */
+          /** For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A run that comes back to the split takes the same share, and a new run draws again. In place of `percent`, `yes` and `no`. */
           shares?: AutomationsCreateInputStepsShares[]
           /** For `loop`: the id of an earlier step to go back to. Every way from it back to the loop has to pass a wait (`delay`, `wait_for_event`, or `wait_until` with a time of day). */
           back?: string
@@ -4349,7 +4391,7 @@ export interface OpenSendOutputs {
       status: 'running' | 'waiting' | 'completed' | 'exited' | 'failed' | 'canceled'
       /** The id of the step it is at, or `null` once it has ended. */
       stepId: string | null
-      /** What started it: the name of the event, or `schedule`, `date`, `manual` or `test`. */
+      /** What started it: the name of the event, or `schedule`, `date`, `manual`, `test`, or `backfill` for a person who already fit the trigger when `automations.backfill` took them in. */
       source: string
       /** `true` for a test run. */
       test: boolean
@@ -4398,7 +4440,7 @@ export interface OpenSendOutputs {
           trigger: {
               /** What starts a run: `event` (an event you send, or a built-in one), `schedule` (a time that repeats, for everyone in an audience), `date` (a date on each contact) or `manual` (only when you enrol someone). */
               kind: 'event' | 'schedule' | 'date' | 'manual'
-              /** For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`. */
+              /** For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `contact.joined`, `contact.left`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`. */
               event?: string
               /** The audience the automation is for. Needed for `schedule` and `date`. For `event` it limits the automation to contacts of that audience. */
               audienceId?: string
@@ -4510,7 +4552,7 @@ export interface OpenSendOutputs {
           trigger: {
               /** What starts a run: `event` (an event you send, or a built-in one), `schedule` (a time that repeats, for everyone in an audience), `date` (a date on each contact) or `manual` (only when you enrol someone). */
               kind: 'event' | 'schedule' | 'date' | 'manual'
-              /** For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`. */
+              /** For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `contact.joined`, `contact.left`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`. */
               event?: string
               /** The audience the automation is for. Needed for `schedule` and `date`. For `event` it limits the automation to contacts of that audience. */
               audienceId?: string
@@ -4607,7 +4649,7 @@ export interface OpenSendOutputs {
       trigger: {
           /** What starts a run: `event` (an event you send, or a built-in one), `schedule` (a time that repeats, for everyone in an audience), `date` (a date on each contact) or `manual` (only when you enrol someone). */
           kind: 'event' | 'schedule' | 'date' | 'manual'
-          /** For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`. */
+          /** For `event`: the name of the event, such as `order.paid`. The built-in names are `contact.created`, `contact.updated`, `contact.subscribed`, `contact.unsubscribed`, `contact.joined`, `contact.left`, `email.delivered`, `email.opened`, `email.clicked`, `email.bounced`, `email.complained` and `email.received`. */
           event?: string
           /** The audience the automation is for. Needed for `schedule` and `date`. For `event` it limits the automation to contacts of that audience. */
           audienceId?: string
@@ -4819,7 +4861,7 @@ export interface OpenSendOutputs {
             }>
           /** For `split` into two: the share of people, in percent, who take the `yes` path. The rest take `no`. Leave it out with `shares`. */
           percent?: number
-          /** For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A person always lands in the same share. In place of `percent`, `yes` and `no`. */
+          /** For `split` into more than two: two to eight shares, each with a name, a percent and the step it leads to, adding up to 100. A run that comes back to the split takes the same share, and a new run draws again. In place of `percent`, `yes` and `no`. */
           shares?: AutomationsCreateInputStepsShares[]
           /** For `loop`: the id of an earlier step to go back to. Every way from it back to the loop has to pass a wait (`delay`, `wait_for_event`, or `wait_until` with a time of day). */
           back?: string
@@ -4879,7 +4921,7 @@ export interface OpenSendOutputs {
           status: 'running' | 'waiting' | 'completed' | 'exited' | 'failed' | 'canceled'
           /** The id of the step it is at, or `null` once it has ended. */
           stepId: string | null
-          /** What started it: the name of the event, or `schedule`, `date`, `manual` or `test`. */
+          /** What started it: the name of the event, or `schedule`, `date`, `manual`, `test`, or `backfill` for a person who already fit the trigger when `automations.backfill` took them in. */
           source: string
           /** `true` for a test run. */
           test: boolean
@@ -5121,6 +5163,65 @@ export interface OpenSendOutputs {
     }
     /** Verify domain. Looks up every DNS record of the domain and marks each one verified or still pending. */
     verify: OpenSendOutputs['domains']['create']
+    /** List DNS connections. The DNS providers the workspace has connected through the sending platform, each with the domains whose records it writes. A connection lets `domains.publish` put the records of a domain into its zone, so nobody copies them by hand. */
+    connections: {
+      object: 'list'
+      /** The connections of the workspace, newest first. */
+      data: Array<{
+          object: 'dns_connection'
+          /** The id of the connection. */
+          id: string
+          /** The DNS provider it reaches, such as `cloudflare`. */
+          provider: string
+          /** Who allowed it at the DNS provider: the address they signed in with there. */
+          account: string
+          /** The accounts at the DNS provider whose zones it can write, by name. */
+          accounts: string[]
+          /** `active` while it works, `needs_reauth` when the provider wants it allowed again, `revoked` once it was taken back, `error` when the provider refused it. */
+          status: 'active' | 'needs_reauth' | 'revoked' | 'error'
+          /** The domains whose records it writes. */
+          domains: string[]
+          /** How many records it has written and still keeps. */
+          records: number
+          /** What the provider last refused, or `null`. */
+          error: string | null
+          /** When it was made. */
+          createdAt: string
+        }>
+      /** Whether DNS connections are available here. Without them the list is empty and records are published by hand. */
+      connected: boolean
+      /** Whether `domains.connect` can start a connection from here. `false` until the sending platform can finish a connection started here: until then it answers `dns_connect_unavailable`. */
+      connectable: boolean
+    }
+    /** Connect a DNS provider. Starts a connection to a DNS provider and answers the page where a person signs in to it and allows the sending platform to write records. Not available yet: the sending platform cannot finish a connection started here, so it answers `dns_connect_unavailable` and the records are added by hand. `connectable` in `domains.connections` says when that changes. */
+    connect: {
+      object: 'dns_connection_start'
+      /** The page where a person signs in to the DNS provider and allows the sending platform to write records. Open it in a browser. It works once and runs out after a few minutes. */
+      url: string
+    }
+    /** Remove a DNS connection. Removes a DNS connection. The records it wrote are taken out of the zones and the records they replaced are put back, so a domain that relied on them stops verifying until its records are published again. */
+    disconnect: {
+      object: 'dns_connection'
+      /** The id of the connection that was removed. */
+      id: string
+      /** Always `true`: it is gone for good. */
+      deleted: true
+      /** How many records it had written that were taken out of the zones. */
+      removed: number
+      /** How many records it had replaced that were put back as they were. */
+      restored: number
+      /** Records that could not be taken out, each with why. Remove them at the provider. */
+      left: Array<{
+          /** The name the record is at. */
+          name: string
+          /** The type of the record, such as `TXT` or `MX`. */
+          type: string
+          /** What the record holds. */
+          value: string
+          /** Why it was left there, and what to do about it. */
+          detail: string
+        }>
+    }
     /** Retrieve domain. One domain with its DNS records and the history of its checks. */
     get: OpenSendOutputs['domains']['create']
     /** List domains. The domains of the workspace, newest first, with their status and region. */
@@ -5168,6 +5269,134 @@ export interface OpenSendOutputs {
     update: OpenSendOutputs['domains']['create']
     /** Delete domain. Removes a domain from the workspace. Mail can no longer be sent from it. */
     remove: BroadcastsRemoveOutput
+    /** Retrieve the DNS of a domain. Whether a DNS connection can write the zone of a domain, which one, and what the last publish left. When `zone` is `resolved`, `domains.publish` can put its records in place. */
+    dns: {
+      object: 'domain_dns'
+      /** The id of the domain. */
+      domainId: string
+      /** Whether DNS connections are available here. Without them nothing below is known. */
+      connected: boolean
+      /** `resolved` when one connection can write the zone of the domain, `ambiguous` when several can and one has to be chosen, `none` when none can, `unusable` when the one that could must be allowed again. `null` while it is not known. */
+      zone: 'resolved' | 'ambiguous' | 'none' | 'unusable' | null
+      /** The zone that holds the domain, or `null`. */
+      zoneName: string | null
+      /** The connection that writes it, or `null` while none is chosen. */
+      connectionId: string | null
+      /** The account at the DNS provider that holds the zone. */
+      account: string | null
+      /** The connections that could write the zone. Pass one as `connectionId` to `domains.publish` when there are several. */
+      candidates: Array<{
+          /** The id of the connection. */
+          connectionId: string
+          /** The account at the DNS provider that holds the zone. */
+          account: string | null
+          /** The zone it would write, such as `example.com`. */
+          zoneName: string
+        }>
+      /** What the last publish left: `ready` when every record is in place, `awaiting_sync` when it should run again, `awaiting_signing` while the signing keys are made, `conflict` when a record stood in the way, `blocked` when the zone cannot be written, `unmanaged` before the first one. `null` while it is not known. */
+      state: 'unmanaged' | 'ready' | 'awaiting_sync' | 'awaiting_signing' | 'conflict' | 'blocked' | null
+      /** When the records were last published, or `null`. */
+      publishedAt: string | null
+      /** What went wrong the last time, or `null`. */
+      error: string | null
+    }
+    /** Publish the records of a domain. Writes the DNS records of a domain into its zone through a DNS connection, then checks the domain again. A record that stands where one of ours goes is never replaced unless `replace` is `true`: without it the answer lists it and nothing is written. */
+    publish: {
+      object: 'domain_publish'
+      /** The id of the domain. */
+      domainId: string
+      /** `published` when the records were written, `needs_choice` when records stand in the way and nothing was written: call again with `replace: true` to replace them. */
+      outcome: 'published' | 'needs_choice'
+      /** The zone the records went into, or `null`. */
+      zoneName: string | null
+      /** The connection they went through, or `null`. */
+      connectionId: string | null
+      /** The records that were written. */
+      written: Array<{
+          /** The name the record was written at. */
+          name: string
+          /** The type of the record, such as `TXT` or `MX`. */
+          type: string
+          /** What it is for, such as `dkim`, `spf`, `mx`, `mail_from` or `dmarc`. */
+          purpose: string
+          /** Whether it was added to a record that was there, as an SPF include is, rather than written on its own. */
+          merged: boolean
+        }>
+      /** How many records were already right and were left as they were. */
+      kept: number
+      /** What stood in the way. With `needs_choice` these are what `replace: true` replaces. */
+      conflicts: Array<{
+          /** The name where something is in the way. */
+          name: string
+          /** The type of our record there, or `null` when it is not known. */
+          type: string | null
+          /** What our record there is for, or `null`. */
+          purpose: string | null
+          /** What is in the way: `different_value` for a record the platform would replace, or what kept it from writing one: `name_taken`, `foreign_mx`, `email_routing_locked`, `spf_duplicate`, `spf_redirect`, `spf_lookup_limit`, `zone_not_active`, `delegated` or `cname_flattening`. */
+          kind: string
+          /** The value our record has to hold, or `null`. */
+          value: string | null
+          /** What is published there now. */
+          found: string[]
+          /** What it means and what to do about it. */
+          detail: string
+          /** Whether publishing again with `replace: true` replaces it. `false` means it has to be changed at the DNS provider. */
+          replaceable: boolean
+        }>
+      /** Records the DNS provider refused. Publish again, or add them yourself. */
+      failures: Array<{
+          /** The name of the record. */
+          name: string
+          /** What it is for. */
+          purpose: string
+          /** What the DNS provider answered. */
+          error: string
+        }>
+      /** Records from an earlier publish that were left in the zone, each with why. */
+      left: Array<{
+          /** The name the record is at. */
+          name: string
+          /** The type of the record, such as `TXT` or `MX`. */
+          type: string
+          /** What the record holds. */
+          value: string
+          /** Why it was left there, and what to do about it. */
+          detail: string
+        }>
+      /** The domain after it was checked again. */
+      domain: {
+          object: 'domain'
+          /** The id of the domain. */
+          id: string
+          /** The domain name, such as `mail.example.com`. */
+          name: string
+          /** Where verification stands: `pending` until every record is found, `verified` after that, `failed` when a record is wrong. */
+          status: 'pending' | 'verified' | 'failed'
+          /** The region mail from this domain is sent from. */
+          region: 'us-east-1' | 'eu-west-1' | 'ap-northeast-1'
+          /** Whether opens are counted for mail from this domain. */
+          openTracking: boolean
+          /** Whether clicks are counted for mail from this domain. */
+          clickTracking: boolean
+          /** The DNS records to publish, each with whether it was found. */
+          records: DomainsCreateOutputRecords[]
+          /** What has happened to the domain since it was added. */
+          events: Array<{
+              /** The id of the event. */
+              id: string
+              /** What happened, in a few words. */
+              title: string
+              /** When it happened. */
+              at: string
+              /** Where verification stood after it. */
+              status: 'pending' | 'verified' | 'failed'
+              /** More about what happened. */
+              detail: string
+            }>
+          /** When the domain was added. */
+          createdAt: string
+        }
+    }
   }
   apiKeys: {
     /** Create API key. Creates an API key. The token is in this answer and is never shown again, so store it now. A key with sending access can be limited to one domain: it then sends from that domain only. With `mode: test` the key belongs to the sandbox: what it sends is simulated and reaches nobody. */
@@ -5279,7 +5508,7 @@ export interface OpenSendOutputs {
           note: string
         }>
     }
-    /** Start import. Brings a Resend account over: its domains, suppression list, segments as audiences, contacts, templates, draft broadcasts and webhooks, and the names of its API keys. It runs in the background and can be run again: what is already here is left alone. Nothing arrives in a state that sends, and the key is kept sealed only while the import runs. */
+    /** Start import. Brings a Resend account over: its domains, suppression list, segments as audiences, contacts with their properties and topics, templates, draft broadcasts, webhooks, event definitions and automations, and the names of its API keys. It runs in the background and can be run again: what is already here is left alone. Nothing arrives in a state that sends: an automation comes as a draft to check and publish, and one that cannot work the same way here is named and left out. The key is kept sealed only while the import runs. */
     create: {
       object: 'import'
       /** The id of the import. */
@@ -5293,7 +5522,20 @@ export interface OpenSendOutputs {
       /** What is being read right now, or `null`. */
       step: 'domains' | 'suppressions' | 'audiences' | 'contacts' | 'templates' | 'broadcasts' | 'webhooks' | 'api_keys' | 'topics' | 'contact_properties' | 'automations' | 'events' | null
       /** One entry for each thing that was asked for, with what came over and what did not. */
-      report: ImportsCreateOutputReport[]
+      report: Array<{
+          /** What was read: `domains`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` or `api_keys`. */
+          resource: 'domains' | 'suppressions' | 'audiences' | 'contacts' | 'templates' | 'broadcasts' | 'webhooks' | 'api_keys' | 'topics' | 'contact_properties' | 'automations' | 'events'
+          /** How many the other account has, as far as the import has read. */
+          found: number
+          /** How many were made here. */
+          created: number
+          /** How many were here already, from an earlier import or under the same name. */
+          reused: number
+          /** How many were left out. The notes say why. */
+          skipped: number
+          /** What was left out or changed on the way, each with its reason. The first 50 are kept. */
+          notes: ImportsCreateOutputReportNotes[]
+        }>
       /** Why it failed, or what it is waiting on before it tries again. `null` otherwise. */
       error: string | null
       /** When the import was started. */
@@ -5320,7 +5562,20 @@ export interface OpenSendOutputs {
           /** What is being read right now, or `null`. */
           step: 'domains' | 'suppressions' | 'audiences' | 'contacts' | 'templates' | 'broadcasts' | 'webhooks' | 'api_keys' | 'topics' | 'contact_properties' | 'automations' | 'events' | null
           /** One entry for each thing that was asked for, with what came over and what did not. */
-          report: ImportsCreateOutputReport[]
+          report: Array<{
+              /** What was read: `domains`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` or `api_keys`. */
+              resource: 'domains' | 'suppressions' | 'audiences' | 'contacts' | 'templates' | 'broadcasts' | 'webhooks' | 'api_keys' | 'topics' | 'contact_properties' | 'automations' | 'events'
+              /** How many the other account has, as far as the import has read. */
+              found: number
+              /** How many were made here. */
+              created: number
+              /** How many were here already, from an earlier import or under the same name. */
+              reused: number
+              /** How many were left out. The notes say why. */
+              skipped: number
+              /** What was left out or changed on the way, each with its reason. The first 50 are kept. */
+              notes: ImportsCreateOutputReportNotes[]
+            }>
           /** Why it failed, or what it is waiting on before it tries again. `null` otherwise. */
           error: string | null
           /** When the import was started. */
@@ -5481,7 +5736,7 @@ export interface OpenSendOutputs {
     get: TopicsCreateOutput
     /** Update topic. Changes the name, the description or who sees a topic. What holds for a contact who never chose cannot be changed. */
     update: TopicsCreateOutput
-    /** Delete topic. Deletes a topic. It is refused while a broadcast that has not been sent uses it, or a step of an automation does, in the copy you edit or the published one, so nobody who opted out gets that mail. */
+    /** Delete topic. Deletes a topic. It is refused while something still sends on it: a broadcast that has not been sent, an email that waits for its time, or a step of an automation, in the copy you edit or the published one. */
     remove: BroadcastsRemoveOutput
   }
   suppressions: {
@@ -5568,6 +5823,8 @@ export interface OpenSendOutputs {
       html: string | null
       /** Whether the message was too long to keep whole. */
       truncated: boolean
+      /** Why the text and the HTML of the message were not kept, in words: the storage of the plan was full when it arrived. `text` and `html` are `null` then, and the sender, the recipient, the subject and the files are kept as always. `null` when they were kept. */
+      bodyReason: string | null
       /** The `Message-ID` header of the message. */
       messageId: string
     }
@@ -5744,7 +6001,7 @@ export interface OpenSendOutputs {
           /** The group the method belongs to. */
           namespace: 'emails' | 'broadcasts' | 'audiences' | 'templates' | 'automations' | 'metrics' | 'domains' | 'apiKeys' | 'webhooks' | 'logs' | 'workspace' | 'members' | 'methods' | 'account' | 'inbound' | 'contacts' | 'billing' | 'ask' | 'suppressions' | 'runs' | 'events' | 'imports' | 'topics' | 'contactProperties' | 'images' | 'server'
           /** What the method does within its group. */
-          call: 'send' | 'create' | 'get' | 'list' | 'update' | 'remove' | 'verify' | 'publish' | 'pause' | 'resume' | 'invite' | 'test' | 'deliveries' | 'plans' | 'checkout' | 'portal' | 'close' | 'invoices' | 'batch' | 'cancel' | 'retry' | 'chats' | 'chat' | 'save' | 'forget' | 'duplicate' | 'enroll' | 'versions' | 'version' | 'starters' | 'starter' | 'restore' | 'backfill' | 'inspect' | 'render' | 'edit' | 'join' | 'leave' | 'add' | 'upload' | 'attachments' | 'attachment'
+          call: 'send' | 'create' | 'get' | 'list' | 'update' | 'remove' | 'verify' | 'publish' | 'pause' | 'resume' | 'invite' | 'test' | 'deliveries' | 'plans' | 'checkout' | 'portal' | 'close' | 'invoices' | 'batch' | 'cancel' | 'retry' | 'chats' | 'chat' | 'save' | 'forget' | 'duplicate' | 'enroll' | 'versions' | 'version' | 'starters' | 'starter' | 'restore' | 'backfill' | 'inspect' | 'render' | 'edit' | 'join' | 'leave' | 'add' | 'upload' | 'attachments' | 'attachment' | 'connections' | 'connect' | 'disconnect' | 'dns'
           /** `query` for a method that only reads, `mutation` for one that changes something. */
           kind: 'query' | 'mutation'
           /** The method in a few words. */

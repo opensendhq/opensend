@@ -22,9 +22,9 @@ export function DocsSceneSuppressedPage({ added, mark, step }: DocsSceneSuppress
   return (
     <DocsScenePage
       screen={DASHBOARD_SCREENS.SUPPRESSED}
-      description={DASHBOARD_SUPPRESSED_DESCRIPTION}
-      searchLabel={DASHBOARD_SUPPRESSED_SEARCH_LABEL}
-      searchPlaceholder={DASHBOARD_SUPPRESSED_SEARCH_PLACEHOLDER}
+      description={DASHBOARD_SUPPRESSED_DESCRIPTION()}
+      searchLabel={DASHBOARD_SUPPRESSED_SEARCH_LABEL()}
+      searchPlaceholder={DASHBOARD_SUPPRESSED_SEARCH_PLACEHOLDER()}
       action={
         <DocsSceneKeyAction
           id={DOCS_SCENE_MARKS.SUPPRESS_ADDRESS}
@@ -44,7 +44,7 @@ export function DocsSceneSuppressedPage({ added, mark, step }: DocsSceneSuppress
         <DataTable
           items={docsSceneSuppressedRows(added)}
           columns={[
-            ...SITE_SUPPRESSIONS_COLUMNS,
+            ...SITE_SUPPRESSIONS_COLUMNS(),
             dashboardActionsColumn<DashboardSuppressed>((row) =>
               row.removable ? <DashboardRowMenu label={row.email} actions={[]} /> : null,
             ),

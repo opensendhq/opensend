@@ -54,7 +54,7 @@ export function AdminActivity() {
       />
     )
   }
-  if (event.isError) {
+  if (event.isError && !event.data) {
     return (
       <AdminEntityFailed
         eyebrow={m['admin.activity.eyebrow']()}

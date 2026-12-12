@@ -37,7 +37,7 @@ export function DashboardDesignInspector({
 
   return (
     <aside
-      aria-label={DASHBOARD_DESIGN_INSPECTOR_LABEL}
+      aria-label={DASHBOARD_DESIGN_INSPECTOR_LABEL()}
       className={cn(DASHBOARD_DESIGN_INSPECTOR_ROOT_CLASS, className)}
     >
       <DashboardDesignFontsContext value={fonts}>

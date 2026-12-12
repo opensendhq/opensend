@@ -28,6 +28,9 @@ export function AdminSignIn() {
 
   return (
     <DashboardSignInFrame
+      back={
+        coding ? { label: m['admin.signIn.anotherAddress'](), onClick: state.startAgain } : undefined
+      }
       title={coding ? m['admin.signIn.codeHeading']() : m['admin.signIn.heading']()}
       description={
         coding

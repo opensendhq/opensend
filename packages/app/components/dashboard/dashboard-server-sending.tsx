@@ -35,9 +35,9 @@ export function DashboardServerSending({ initial, wide, onSaved }: DashboardServ
     return (
       <EmptySlot
         icon={Warning}
-        title={DASHBOARD_SERVER_SENDING_ERROR_TITLE}
-        description={DASHBOARD_SERVER_ERROR_DESCRIPTION}
-        action={{ label: DASHBOARD_SERVER_RETRY, onClick: state.retry, retry: true }}
+        title={DASHBOARD_SERVER_SENDING_ERROR_TITLE()}
+        description={DASHBOARD_SERVER_ERROR_DESCRIPTION()}
+        action={{ label: DASHBOARD_SERVER_RETRY(), onClick: state.retry, retry: true }}
       />
     )
   }
@@ -55,11 +55,11 @@ export function DashboardServerSending({ initial, wide, onSaved }: DashboardServ
     >
       {data.running ? (
         <Notice tone={STATUS_TONES.GOOD} icon={CheckCircle}>
-          {DASHBOARD_SERVER_SENDING_RUNNING[data.running]}
+          {DASHBOARD_SERVER_SENDING_RUNNING[data.running]?.()}
         </Notice>
       ) : (
         <Notice tone={STATUS_TONES.WARN} icon={Warning}>
-          {DASHBOARD_SERVER_SENDING_OFF}
+          {DASHBOARD_SERVER_SENDING_OFF()}
         </Notice>
       )}
       <DashboardServerSendingChoices
@@ -70,8 +70,10 @@ export function DashboardServerSending({ initial, wide, onSaved }: DashboardServ
       />
       {state.way === DASHBOARD_SERVER_SENDINGS.PLATFORM ? (
         <Field
-          label={DASHBOARD_SERVER_SENDING_KEY_LABEL}
-          hint={data.key ? DASHBOARD_SERVER_SENDING_KEY_SAVED : DASHBOARD_SERVER_SENDING_KEY_NEW}
+          label={DASHBOARD_SERVER_SENDING_KEY_LABEL()}
+          hint={
+            data.key ? DASHBOARD_SERVER_SENDING_KEY_SAVED() : DASHBOARD_SERVER_SENDING_KEY_NEW()
+          }
           htmlFor={keyId}
           error={state.problem}
           collapseError
@@ -89,7 +91,7 @@ export function DashboardServerSending({ initial, wide, onSaved }: DashboardServ
         </Field>
       ) : null}
       {data.way === null && data.running ? (
-        <Notice icon={Info}>{DASHBOARD_SERVER_SENDING_FROM_FILE}</Notice>
+        <Notice icon={Info}>{DASHBOARD_SERVER_SENDING_FROM_FILE()}</Notice>
       ) : null}
       <Button
         type="submit"
@@ -98,7 +100,7 @@ export function DashboardServerSending({ initial, wide, onSaved }: DashboardServ
         disabled={state.idle}
         isLoading={state.saving}
       >
-        {DASHBOARD_SERVER_SENDING_SAVE}
+        {DASHBOARD_SERVER_SENDING_SAVE()}
       </Button>
     </form>
   )

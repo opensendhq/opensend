@@ -25,6 +25,7 @@ import { topicAllows } from '#api/lib/dashboard/topics'
 import type {
   DashboardContactRow,
   DashboardContext,
+  DashboardPorts,
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
 import type {
@@ -105,22 +106,19 @@ const ownsUnsubscribe = (headers: Record<string, string>): boolean =>
     (name) => name.toLowerCase() === DASHBOARD_UNSUBSCRIBE_HEADER.toLowerCase(),
   )
 
-export const topicalEmail = async (
-  context: DashboardContext,
-  topics: DashboardTopicLookups,
+export const topicApplied = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  topic: DashboardTopicRow,
   input: DashboardTopicalInput,
 ): Promise<DashboardTopicalEmail> => {
   const { to, cc, bcc, html, text } = input
-  if (!input.topicId) {
-    return { to, cc, bcc, html, text, topicId: null, headers: {}, note: '', unsent: null }
-  }
-  const topic = await topicNamed(context, topics, input.topicId)
-  const reach = await topicReachOf(context.store, context.actor.workspaceId, topic, input)
+  const reach = await topicReachOf(store, topic.workspaceId, topic, input)
   const people = reach.left
     .map((each) => dashboardTopicPerson(each.address, each.reason))
     .join(DASHBOARD_TOPIC_PEOPLE_JOINER)
   const link = reach.sole
-    ? await unsubscribeLinkOf(context.ports, topic.workspaceId, reach.sole.id, topic.id)
+    ? await unsubscribeLinkOf(ports, topic.workspaceId, reach.sole.id, topic.id)
     : ''
   const slot = { [DASHBOARD_UNSUBSCRIBE_KEY]: link }
   const body = {
@@ -148,4 +146,17 @@ export const topicalEmail = async (
     note: reach.left.length > 0 ? dashboardTopicLeftOut(topic.name, people) : '',
     unsent: null,
   }
+}
+
+export const topicalEmail = async (
+  context: DashboardContext,
+  topics: DashboardTopicLookups,
+  input: DashboardTopicalInput,
+): Promise<DashboardTopicalEmail> => {
+  const { to, cc, bcc, html, text } = input
+  if (!input.topicId) {
+    return { to, cc, bcc, html, text, topicId: null, headers: {}, note: '', unsent: null }
+  }
+  const topic = await topicNamed(context, topics, input.topicId)
+  return topicApplied(context.store, context.ports, topic, input)
 }

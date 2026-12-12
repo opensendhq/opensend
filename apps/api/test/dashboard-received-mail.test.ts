@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { API_PATHS } from '#api/constants/api-paths'
+import { DASHBOARD_STARTER_PLAN } from '#api/constants/dashboard-defaults'
 import { DASHBOARD_IMAGE_REASONS } from '#api/constants/dashboard-images'
 import {
+  DASHBOARD_INBOUND_BODY_REASONS,
   DASHBOARD_INBOUND_DOWNLOAD_TTL_MS,
   DASHBOARD_INBOUND_FILE_REASONS,
   DASHBOARD_INBOUND_FIRST_BYTES,
@@ -27,6 +29,7 @@ import { storageKept } from '#api/lib/dashboard/storage'
 import { measureStorage } from '#api/lib/dashboard/storage-measure'
 import { d1DashboardStore } from '#api/lib/dashboard/store-d1'
 import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
+import { closeWorkspace } from '#api/lib/dashboard/workspace-close'
 import { inboundCidOf, inboundImageResolver } from '#api/lib/inbound-images'
 import { dashboardGroupApp } from '#api/routes/dashboard-group'
 import { fakeImageBytes, fakeImages } from '#api/testing/fake-images'
@@ -34,6 +37,7 @@ import { fakeInboundBytes, fakeInboundFiles } from '#api/testing/fake-inbound-fi
 import { fakePlatform } from '#api/testing/fake-platform'
 import { sqliteD1 } from '#api/testing/sqlite-d1'
 import type {
+  DashboardActor,
   DashboardEnv,
   DashboardInboundRow,
   DashboardPorts,
@@ -59,6 +63,23 @@ const ENV: DashboardEnv = {
   AUTH_SECRET: SECRET,
 }
 const PDF = new TextEncoder().encode('%PDF-1.4 not an image at all')
+const TEXT = 'See attached, café.'
+const HTML = '<p>See attached, café.</p>'
+const BODY = new TextEncoder().encode(`${TEXT}${HTML}`).byteLength
+
+const ownerOf = (workspaceId: string): DashboardActor => ({
+  kind: 'session',
+  workspaceId,
+  userId: 'user_owner',
+  keyId: null,
+  name: 'Ada',
+  email: 'ada@example.com',
+  image: null,
+  role: 'owner',
+  scopes: [],
+  domainId: null,
+  mode: 'live',
+})
 
 const STORES: Record<string, () => DashboardStore> = {
   memory: () => memoryDashboardStore(demoSeed(Date.now())),
@@ -165,7 +186,7 @@ const world = () => {
   const arrive = async (
     name: string,
     attachments: unknown[],
-    html = '<p>See attached.</p>',
+    html = HTML,
     raw?: Record<string, unknown>,
   ): Promise<string> => {
     const text = JSON.stringify({
@@ -182,7 +203,7 @@ const world = () => {
         recipient: 'support@in.acme.test',
         size: 4096,
         spam: false,
-        content: { text: 'See attached.', html, truncated: false, attachments },
+        content: { text: TEXT, html, truncated: false, attachments },
         ...(raw ? { raw } : {}),
       },
     })
@@ -249,7 +270,7 @@ describe.each(Object.keys(STORES))('received mail on the %s store', (kind) => {
     await linked()
     const before = await used()
     const id = await arrive('one', [held('report.pdf', fakeInboundBytes(1200)), held('notes.pdf', fakeInboundBytes(300))])
-    expect(await used()).toBe(before + 1500)
+    expect(await used()).toBe(before + BODY + 1500)
     const [report, notes] = (await attachments(id)).body.data
     expect(report).toMatchObject({ object: 'attachment', state: 'stored', reason: null })
 
@@ -260,12 +281,12 @@ describe.each(Object.keys(STORES))('received mail on the %s store', (kind) => {
     expect(await files.get(inboundFileKeyOf(WORKSPACE, id, report.id))).toBeNull()
     expect((await open(report.downloadUrl)).status).toBe(404)
     expect((await row(id)).attachments[0]).toMatchObject({ state: 'removed', key: null, link: null })
-    expect(await used()).toBe(before + 300)
+    expect(await used()).toBe(before + BODY + 300)
     expect((await email(id)).files[0].state).toBe('removed')
 
     const again = await update(id, [report.id])
     expect(again.status).toBe(200)
-    expect(await used()).toBe(before + 300)
+    expect(await used()).toBe(before + BODY + 300)
 
     const unknown = await update(id, [notes.id, 'att_nope_9'])
     expect(unknown.status).toBe(404)
@@ -290,7 +311,7 @@ describe.each(Object.keys(STORES))('received mail on the %s store', (kind) => {
     await tick()
     expect((await row(id)).attachments[0]).toMatchObject({ state: 'removed', key: null })
     expect(await files.get(inboundFileKeyOf(WORKSPACE, id, file.id!))).toBeNull()
-    expect(await used()).toBe(before)
+    expect(await used()).toBe(before + BODY)
   })
 
   test('deletes a received email with every file it kept, and gives the storage back', async () => {
@@ -300,7 +321,7 @@ describe.each(Object.keys(STORES))('received mail on the %s store', (kind) => {
     const id = await arrive('gone', [held('a.pdf', fakeInboundBytes(400)), held('b.pdf', fakeInboundBytes(500))])
     const received = (await workspace()).usage.received
     const links = (await attachments(id)).body.data
-    expect(await used()).toBe(before + 900)
+    expect(await used()).toBe(before + BODY + 900)
 
     const done = await remove(id)
     expect(done.status).toBe(200)
@@ -342,7 +363,7 @@ describe.each(Object.keys(STORES))('received mail on the %s store', (kind) => {
       state: 'not_kept',
       reason: DASHBOARD_INBOUND_FILE_REASONS.storage_full,
     })
-    expect(await used()).toBe(limit - 400)
+    expect(await used()).toBe(limit - 400 + BODY)
     expect(await files.get(inboundFileKeyOf(WORKSPACE, id, read.files[1].id))).toBeNull()
     await tick()
     expect((await email(id)).files[1].state).toBe('not_kept')
@@ -353,7 +374,53 @@ describe.each(Object.keys(STORES))('received mail on the %s store', (kind) => {
       size: 600,
     })
     expect(again).toBe(false)
-    expect(await used()).toBe(limit - 400)
+    expect(await used()).toBe(limit - 400 + BODY)
+  })
+
+  test('counts the text and HTML of a received email, keeps neither once the storage is full, and gives them back when it goes', async () => {
+    const { linked, held, arrive, email, remove, used, roomLeft, workspace, row, store, ports } = world()
+    await linked()
+    const before = await used()
+    const kept = await arrive('kept', [])
+    expect(await used()).toBe(before + BODY)
+    expect(await email(kept)).toMatchObject({ text: TEXT, html: HTML, bodyReason: null })
+    expect(await store.get('stored_files', WORKSPACE, kept)).toMatchObject({ id: kept, size: BODY })
+
+    await roomLeft(BODY - 1)
+    const limit = (await workspace()).plan.limits.storage!
+    const received = (await workspace()).usage.received ?? 0
+    const full = await arrive('full', [held('small.pdf', fakeInboundBytes(5))])
+    const read = await email(full)
+    expect(read).toMatchObject({
+      from: 'grace@sender.test',
+      to: 'support@in.acme.test',
+      subject: 'Files of full',
+      text: null,
+      html: null,
+      bodyReason: DASHBOARD_INBOUND_BODY_REASONS.storage_full,
+    })
+    expect(read.files).toHaveLength(1)
+    expect(read.files[0]).toMatchObject({ filename: 'small.pdf', state: 'stored' })
+    expect((await row(full)).bodyCause).toBe('storage_full')
+    expect(await store.get('stored_files', WORKSPACE, full)).toBeNull()
+    expect((await workspace()).usage.received).toBe(received + 1)
+    expect(await used()).toBe(limit - (BODY - 1) + 5)
+    expect(await email(kept)).toMatchObject({ text: TEXT, html: HTML, bodyReason: null })
+
+    expect((await remove(full)).status).toBe(200)
+    expect((await remove(kept)).status).toBe(200)
+    expect(await used()).toBe(limit - (BODY - 1) - BODY)
+    expect(await store.get('stored_files', WORKSPACE, kept)).toBeNull()
+
+    const next = await arrive('next', [])
+    expect(await email(next)).toMatchObject({ text: TEXT, html: HTML, bodyReason: null })
+    expect(await store.get('stored_files', WORKSPACE, next)).toMatchObject({ size: BODY })
+    const owned = await workspace()
+    await store.put('workspaces', { ...owned, plan: { ...owned.plan, id: DASHBOARD_STARTER_PLAN.id } })
+    await closeWorkspace({ actor: ownerOf(WORKSPACE), store, ports }, { confirm: owned.name })
+    expect(
+      (await store.list('stored_files', { workspaceId: WORKSPACE, limit: 10, offset: 0 })).rows,
+    ).toEqual([])
   })
 
   test('counts the copies of images, gives them back when removed, and makes none once full', async () => {
@@ -427,7 +494,7 @@ describe.each(Object.keys(STORES))('received mail on the %s store', (kind) => {
       cause: null,
     }
     await files.put(stored.key!, fakeInboundBytes(70), 'application/pdf')
-    await store.put('inbound', {
+    const old: DashboardInboundRow = {
       id: 'in_old',
       workspaceId: WORKSPACE,
       createdAt: now,
@@ -445,7 +512,12 @@ describe.each(Object.keys(STORES))('received mail on the %s store', (kind) => {
       messageId: '<old@sender.test>',
       providerId: 'rm_old',
       attachments: [stored, { ...stored, id: 'att_old_1', state: 'not_kept', key: null, size: 5 }],
-    })
+    }
+    const written = { text: 'Old text, café', html: '<p>Old text, café</p>' }
+    const kept = new TextEncoder().encode(`${written.text}${written.html}`).byteLength
+    await store.put('inbound', old)
+    await store.put('inbound', { ...old, id: 'in_old_text', createdAt: now + 1, attachments: [], ...written })
+    await store.put('inbound', { ...old, id: 'in_old_full', createdAt: now + 2, attachments: [], bodyCause: 'storage_full' })
     await store.put('storage_measures', {
       id: 'storage',
       workspaceId: '_',
@@ -458,10 +530,13 @@ describe.each(Object.keys(STORES))('received mail on the %s store', (kind) => {
       found: 0,
     })
     for (let run = 0; run < 10; run += 1) await measureStorage(store, ports)
-    expect(await used()).toBe((count - 1) * 10 + 70)
+    expect(await used()).toBe((count - 1) * 10 + 70 + kept)
+    expect(await store.get('stored_files', WORKSPACE, 'in_old_text')).toMatchObject({ size: kept })
+    expect(await store.get('stored_files', WORKSPACE, 'in_old')).toBeNull()
+    expect(await store.get('stored_files', WORKSPACE, 'in_old_full')).toBeNull()
     expect(await store.get('storage_measures', '_', 'storage')).toBeNull()
     expect(await measureStorage(store, ports)).toBe(0)
-    expect(await used()).toBe((count - 1) * 10 + 70)
+    expect(await used()).toBe((count - 1) * 10 + 70 + kept)
 
     await store.put('storage_measures', {
       id: 'storage',
@@ -475,7 +550,7 @@ describe.each(Object.keys(STORES))('received mail on the %s store', (kind) => {
       found: 0,
     })
     for (let run = 0; run < 10; run += 1) await measureStorage(store, ports)
-    expect(await used()).toBe((count - 1) * 10 + 70)
+    expect(await used()).toBe((count - 1) * 10 + 70 + kept)
     expect(await store.get('storage_measures', '_', 'storage')).toBeNull()
   })
 
@@ -765,6 +840,44 @@ describe('the migration that starts the measure of storage', () => {
       workspaces: ['ws_a', 'ws_b'],
       phase: 'images',
       after: null,
+      found: 0,
+    })
+  })
+})
+
+describe('the migration that measures storage again, for the text and HTML of received mail', () => {
+  const SQL = readFileSync(
+    join(import.meta.dir, '../src/db/dashboard-migrations/0051_storage_measure_mail.sql'),
+    'utf8',
+  )
+  const measures = (db: ReturnType<typeof sqliteD1>) =>
+    db.raw
+      .query("SELECT workspace_id, id, data FROM dashboard_rows WHERE collection = 'storage_measures'")
+      .all() as { workspace_id: string; id: string; data: string }[]
+
+  test('writes nothing into a database with no workspace', () => {
+    const db = sqliteD1()
+    db.raw.exec(SQL)
+    expect(measures(db)).toEqual([])
+  })
+
+  test('starts the walk over every workspace again, also over a walk that is still going', () => {
+    const db = sqliteD1()
+    db.raw.exec(
+      "INSERT INTO dashboard_rows (collection, workspace_id, id, created_at, updated_at, search, data) VALUES ('workspaces', 'ws_a', 'ws_a', 1, 1, '', '{}'), ('workspaces', 'ws_b', 'ws_b', 2, 2, '', '{}')",
+    )
+    db.raw.exec(
+      "INSERT INTO dashboard_rows (collection, workspace_id, id, created_at, updated_at, search, data) VALUES ('storage_measures', '_', 'storage', 1, 1, '', json_object('id', 'storage', 'workspaceId', '_', 'createdAt', 1, 'updatedAt', 1, 'workspaces', json_array('ws_b'), 'phase', 'inbound', 'after', 'in_9', 'afterAt', 9, 'found', 40))",
+    )
+    db.raw.exec(SQL)
+    db.raw.exec(SQL)
+    const rows = measures(db)
+    expect(rows.map((entry) => [entry.workspace_id, entry.id])).toEqual([['_', 'storage']])
+    expect(JSON.parse(rows[0]!.data)).toMatchObject({
+      workspaces: ['ws_a', 'ws_b'],
+      phase: 'images',
+      after: null,
+      afterAt: null,
       found: 0,
     })
   })

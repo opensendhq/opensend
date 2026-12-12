@@ -38,7 +38,7 @@ export function DashboardBroadcastReport({ broadcast }: DashboardBroadcastReport
   const navigate = useNavigate()
   const [removing, setRemoving] = useState(false)
   const id = broadcast.id
-  const look = DASHBOARD_BROADCAST_LOOKS[broadcast.status]
+  const look = DASHBOARD_BROADCAST_LOOKS()[broadcast.status]
   const refresh = () => {
     void queryClient.invalidateQueries(api.broadcasts.pathFilter())
     void queryClient.invalidateQueries(api.workspace.pathFilter())
@@ -47,31 +47,31 @@ export function DashboardBroadcastReport({ broadcast }: DashboardBroadcastReport
     api.broadcasts.duplicate.mutationOptions({
       onSuccess: (copy) => {
         refresh()
-        toast.success(DASHBOARD_BROADCAST_DUPLICATED_TITLE, {
-          description: DASHBOARD_BROADCAST_DUPLICATED_DETAIL,
+        toast.success(DASHBOARD_BROADCAST_DUPLICATED_TITLE(), {
+          description: DASHBOARD_BROADCAST_DUPLICATED_DETAIL(),
         })
         void navigate(dashboardPath(DASHBOARD_SCREENS.BROADCAST, copy.id), { viewTransition: true })
       },
-      onError: dashboardFailed(DASHBOARD_BROADCAST_DUPLICATE_FAILED_TITLE),
+      onError: dashboardFailed(DASHBOARD_BROADCAST_DUPLICATE_FAILED_TITLE()),
     }),
   )
   const remove = useMutation(
     api.broadcasts.remove.mutationOptions({
       onSuccess: () => {
         refresh()
-        toast.success(DASHBOARD_BROADCAST_DELETED_TITLE, {
-          description: DASHBOARD_BROADCAST_DELETED_DETAIL,
+        toast.success(DASHBOARD_BROADCAST_DELETED_TITLE(), {
+          description: DASHBOARD_BROADCAST_DELETED_DETAIL(),
         })
         void navigate(dashboardPath(DASHBOARD_SCREENS.BROADCASTS), { viewTransition: true })
       },
-      onError: dashboardFailed(DASHBOARD_BROADCAST_DELETE_FAILED_TITLE),
+      onError: dashboardFailed(DASHBOARD_BROADCAST_DELETE_FAILED_TITLE()),
     }),
   )
 
   return (
     <ShellPage
-      eyebrow={DASHBOARD_BROADCAST_REPORT_EYEBROW}
-      description={DASHBOARD_BROADCAST_REPORT_DESCRIPTION}
+      eyebrow={DASHBOARD_BROADCAST_REPORT_EYEBROW()}
+      description={DASHBOARD_BROADCAST_REPORT_DESCRIPTION()}
       title={
         <span className="flex flex-wrap items-center gap-3">
           {broadcast.name}
@@ -88,7 +88,7 @@ export function DashboardBroadcastReport({ broadcast }: DashboardBroadcastReport
             onClick={() => duplicate.mutate({ id })}
           >
             <Copy />
-            {DASHBOARD_STUDIO_DUPLICATE}
+            {DASHBOARD_STUDIO_DUPLICATE()}
           </Button>
           <Button
             size="sm"
@@ -98,7 +98,7 @@ export function DashboardBroadcastReport({ broadcast }: DashboardBroadcastReport
             onClick={() => setRemoving(true)}
           >
             <Trash />
-            {DASHBOARD_STUDIO_DELETE}
+            {DASHBOARD_STUDIO_DELETE()}
           </Button>
         </>
       }
@@ -118,8 +118,8 @@ export function DashboardBroadcastReport({ broadcast }: DashboardBroadcastReport
         open={removing}
         onOpenChange={setRemoving}
         title={broadcastDeleteTitle(broadcast.name)}
-        description={DASHBOARD_BROADCAST_DELETE_DESCRIPTION}
-        actionLabel={DASHBOARD_BROADCAST_DELETE_ACTION}
+        description={DASHBOARD_BROADCAST_DELETE_DESCRIPTION()}
+        actionLabel={DASHBOARD_BROADCAST_DELETE_ACTION()}
         busy={remove.isPending}
         onConfirm={() => remove.mutate({ id })}
       />

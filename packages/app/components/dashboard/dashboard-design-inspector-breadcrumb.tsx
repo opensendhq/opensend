@@ -15,7 +15,7 @@ export function DashboardDesignInspectorBreadcrumb({
 }: DashboardDesignInspectorBreadcrumbProps) {
   return (
     <nav
-      aria-label={DASHBOARD_DESIGN_PATH_LABEL}
+      aria-label={DASHBOARD_DESIGN_PATH_LABEL()}
       className="-mx-1 mt-2 flex flex-wrap items-center gap-y-0.5 text-[11px]"
     >
       <button
@@ -23,7 +23,7 @@ export function DashboardDesignInspectorBreadcrumb({
         className={DASHBOARD_DESIGN_INSPECTOR_CRUMB_CLASS}
         onClick={() => onSelect(null)}
       >
-        {DASHBOARD_DESIGN_PAGE_TITLE}
+        {DASHBOARD_DESIGN_PAGE_TITLE()}
       </button>
       {trail.map((ancestor) => (
         <Fragment key={ancestor.id}>
@@ -33,13 +33,13 @@ export function DashboardDesignInspectorBreadcrumb({
             className={DASHBOARD_DESIGN_INSPECTOR_CRUMB_CLASS}
             onClick={() => onSelect(ancestor.id)}
           >
-            {DASHBOARD_DESIGN_KIND_DETAILS[ancestor.kind].label}
+            {DASHBOARD_DESIGN_KIND_DETAILS[ancestor.kind].label()}
           </button>
         </Fragment>
       ))}
       <CaretRight aria-hidden className="text-muted-foreground/60 size-2.5 shrink-0" />
       <span aria-current="location" className="text-foreground px-1 py-0.5 font-medium">
-        {DASHBOARD_DESIGN_KIND_DETAILS[current.kind].label}
+        {DASHBOARD_DESIGN_KIND_DETAILS[current.kind].label()}
       </span>
     </nav>
   )

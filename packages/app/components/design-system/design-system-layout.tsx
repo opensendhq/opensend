@@ -25,11 +25,12 @@ import { ChartAccentContext } from '@repo/ui/hooks/use-chart-ink'
 import { DESIGN_SYSTEM_SURFACES } from '@repo/ui/constants/design-system'
 import { useDesignSystemScope } from '@repo/ui/hooks/use-design-system-scope'
 import { ShellCrumbsContext } from '@repo/ui/lib/shell-crumbs-context'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useHotkeys } from 'react-hotkeys-hook'
 import { Outlet, useLocation, useNavigate, useParams } from 'react-router'
 
 export function DesignSystemLayout() {
+  const designSystemCommandHints = useMemo(() => DESIGN_SYSTEM_COMMAND_HINTS(), [])
   useDesignSystemScope(DESIGN_SYSTEM_SURFACES.APP)
   const { page } = useParams()
   const { pathname } = useLocation()
@@ -97,7 +98,7 @@ export function DesignSystemLayout() {
           title="Search the design system"
           placeholder="Find a page or a component"
           emptyLabel="Nothing matches that search"
-          hints={DESIGN_SYSTEM_COMMAND_HINTS}
+          hints={designSystemCommandHints}
         />
       </div>
     </IconContext.Provider>

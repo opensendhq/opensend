@@ -1,5 +1,6 @@
 import type { DashboardBytes, DashboardFileBody } from '#api/types/types/dashboard-images'
 import type {
+  DashboardInboundBodyCause,
   DashboardInboundDisposition,
   DashboardInboundFault,
   DashboardInboundFileCause,
@@ -21,6 +22,16 @@ export interface DashboardInboundFileCauses {
   OFF: 'off'
   ADDRESS: 'address'
   BEFORE: 'before'
+}
+
+export interface DashboardInboundBodyCauses {
+  STORAGE_FULL: 'storage_full'
+}
+
+export interface DashboardInboundBody {
+  text: string | null
+  html: string | null
+  cause: DashboardInboundBodyCause | null
 }
 
 export interface DashboardInboundDispositions {

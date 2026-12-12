@@ -82,9 +82,10 @@ export const SITE_API_KEYS_COLUMN_HIDES: Record<string, DataColumn<DashboardKey>
   permission: DATA_HIDE_BELOWS.MD,
 }
 
-export const SITE_API_KEYS_LIST_COLUMNS: DataColumn<DashboardKey>[] = DASHBOARD_KEY_COLUMNS.filter(
-  (column) => SITE_API_KEYS_SHOWN_COLUMNS.has(column.id),
-).map((column) => ({ ...column, hideBelow: SITE_API_KEYS_COLUMN_HIDES[column.id] }))
+export const SITE_API_KEYS_LIST_COLUMNS = (): DataColumn<DashboardKey>[] =>
+  DASHBOARD_KEY_COLUMNS()
+    .filter((column) => SITE_API_KEYS_SHOWN_COLUMNS.has(column.id))
+    .map((column) => ({ ...column, hideBelow: SITE_API_KEYS_COLUMN_HIDES[column.id] }))
 
 export const siteApiKeysScopes = (access: DashboardKeyAccessLevel): DashboardDocsScope[] =>
   DOCS_INDEX.scopes.filter((scope) => scope.access.includes(access))
@@ -146,8 +147,8 @@ export const SITE_API_KEYS_ROWS = (): DashboardKey[] => [
     id: 'key_01',
     name: 'Production server',
     token: `${PRODUCT_KEY_PREFIX}...45a1`,
-    permission: DASHBOARD_ACCESS_LABELS[DASHBOARD_KEY_ACCESS.FULL],
-    domain: DASHBOARD_ALL_DOMAINS,
+    permission: DASHBOARD_ACCESS_LABELS[DASHBOARD_KEY_ACCESS.FULL]?.(),
+    domain: DASHBOARD_ALL_DOMAINS(),
     lastUsed: m['homepage.console.sentMinutes']({ count: 2 }),
     created: '13 Nov 2026',
   },
@@ -155,7 +156,7 @@ export const SITE_API_KEYS_ROWS = (): DashboardKey[] => [
     id: SITE_API_KEYS_KEY_ID,
     name: 'Marketing site',
     token: SITE_API_KEYS_PREVIEW,
-    permission: DASHBOARD_ACCESS_LABELS[DASHBOARD_KEY_ACCESS.SENDING],
+    permission: DASHBOARD_ACCESS_LABELS[DASHBOARD_KEY_ACCESS.SENDING]?.(),
     domain: SITE_API_KEYS_DOMAIN,
     lastUsed: m['homepage.console.sentHour'](),
     created: '20 Nov 2026',
@@ -164,8 +165,8 @@ export const SITE_API_KEYS_ROWS = (): DashboardKey[] => [
     id: 'key_06',
     name: 'Support agent',
     token: `${PRODUCT_KEY_PREFIX}...7c2e`,
-    permission: DASHBOARD_ACCESS_LABELS[DASHBOARD_KEY_ACCESS.SENDING],
-    domain: DASHBOARD_ALL_DOMAINS,
+    permission: DASHBOARD_ACCESS_LABELS[DASHBOARD_KEY_ACCESS.SENDING]?.(),
+    domain: DASHBOARD_ALL_DOMAINS(),
     lastUsed: m['homepage.console.sentYesterday'](),
     created: '24 Nov 2026',
   },
@@ -173,9 +174,9 @@ export const SITE_API_KEYS_ROWS = (): DashboardKey[] => [
     id: 'key_07',
     name: 'Staging',
     token: `${PRODUCT_KEY_PREFIX}...d410`,
-    permission: DASHBOARD_ACCESS_LABELS[DASHBOARD_KEY_ACCESS.FULL],
-    domain: DASHBOARD_ALL_DOMAINS,
-    lastUsed: DASHBOARD_NEVER,
+    permission: DASHBOARD_ACCESS_LABELS[DASHBOARD_KEY_ACCESS.FULL]?.(),
+    domain: DASHBOARD_ALL_DOMAINS(),
+    lastUsed: DASHBOARD_NEVER(),
     created: '27 Nov 2026',
   },
 ]

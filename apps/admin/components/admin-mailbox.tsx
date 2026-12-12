@@ -33,7 +33,7 @@ export function AdminMailbox() {
       />
     )
   }
-  if (mailbox.isError) {
+  if (mailbox.isError && !mailbox.data) {
     return (
       <AdminEntityFailed
         eyebrow={m['admin.mailbox.eyebrow']()}

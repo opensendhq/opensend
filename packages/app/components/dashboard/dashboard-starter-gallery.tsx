@@ -25,7 +25,7 @@ import {
 import { Input } from '@repo/ui/components/input'
 import { KeyHints } from '@repo/ui/components/key-hints'
 import { Label } from '@repo/ui/components/label'
-import { useId } from 'react'
+import { useId, useMemo } from 'react'
 
 export function DashboardStarterGallery({
   open,
@@ -37,6 +37,7 @@ export function DashboardStarterGallery({
   fields,
   onCreate,
 }: DashboardStarterGalleryProps) {
+  const starterHints = useMemo(() => DASHBOARD_STARTER_HINTS(), [])
   const nameId = useId()
   const gallery = useDashboardStarterGallery({ open, onOpenChange, onCreate, fields })
   const { starter, style } = gallery
@@ -50,7 +51,7 @@ export function DashboardStarterGallery({
         frameActions={
           <>
             <div className={DASHBOARD_STARTER_FOOT_CLASS}>
-              <KeyHints hints={DASHBOARD_STARTER_HINTS} className={DASHBOARD_STARTER_HINTS_CLASS} />
+              <KeyHints hints={starterHints} className={DASHBOARD_STARTER_HINTS_CLASS} />
               {starter && style && starter.styles.length > 1 ? (
                 <DashboardStarterStyleChoice
                   starter={starter}
@@ -62,7 +63,7 @@ export function DashboardStarterGallery({
             </div>
             <DialogClose asChild>
               <Button type="button" variant="ghost">
-                {DASHBOARD_STARTER_CANCEL}
+                {DASHBOARD_STARTER_CANCEL()}
               </Button>
             </DialogClose>
             <Button
@@ -83,7 +84,7 @@ export function DashboardStarterGallery({
         <div className={DASHBOARD_STARTER_BODY_CLASS}>
           <div className={DASHBOARD_STARTER_FIELDS_CLASS}>
             <div className="grid gap-2">
-              <Label htmlFor={nameId}>{DASHBOARD_STARTER_NAME_LABEL}</Label>
+              <Label htmlFor={nameId}>{DASHBOARD_STARTER_NAME_LABEL()}</Label>
               <Input
                 id={nameId}
                 value={gallery.name}

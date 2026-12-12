@@ -9,7 +9,6 @@ export interface AdminRoleCommands {
 export interface AdminRoleRequest {
   command: AdminRoleCommand
   address: string
-  prod: boolean
   apply: boolean
 }
 
@@ -51,7 +50,6 @@ export interface AdminRoleConfigDatabase {
 
 export interface AdminRoleConfig {
   d1_databases?: AdminRoleConfigDatabase[]
-  env?: Record<string, AdminRoleConfig | undefined>
 }
 
 export interface AdminRoleResult {

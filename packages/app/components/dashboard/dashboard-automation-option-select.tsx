@@ -21,7 +21,7 @@ export function DashboardAutomationOptionSelect({
   const known = value === '' || options.some((option) => option.value === value)
   const shown = known
     ? options
-    : [{ value, label: value, description: DASHBOARD_EDITOR_MISSING_OPTION }, ...options]
+    : [{ value, label: value, description: DASHBOARD_EDITOR_MISSING_OPTION() }, ...options]
 
   return (
     <Select

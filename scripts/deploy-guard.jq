@@ -40,5 +40,18 @@
       permissionDecisionReason: "Only the owner publishes the SDKs in other languages: an upload to PyPI or RubyGems, and a version tag that publishes the Go module, are his (docs/dashboard.md, Releasing). Build and test instead: bun run sdk:python, bun run sdk:ruby and bun run sdk:go in apps/api, and bun run release:check, are allowed. If you were only searching for these words, split them in your pattern."
     }
   }
+  elif ($cmd | test("(^|[^A-Za-z0-9_-])(docker|podman|nerdctl)(\\s[^|;&]*)?\\s(push|login)([^A-Za-z0-9_-]|$)"))
+    or ($cmd | test("(^|[^A-Za-z0-9_-])(docker|podman|nerdctl|buildctl)(\\s[^|;&]*)?\\s--push([^A-Za-z0-9_-]|$)"))
+    or ($cmd | test("(^|[^A-Za-z0-9_-])(docker|podman|nerdctl|buildctl)(\\s[^|;&]*)?(type=registry|push=true)"))
+    or ($cmd | test("(^|[^A-Za-z0-9_-])docker(\\s[^|;&]*)?\\simagetools\\s+create([^A-Za-z0-9_-]|$)"))
+    or ($cmd | test("(^|[^A-Za-z0-9_-])(crane(\\s[^|;&]*)?\\s(push|copy|cp|tag|append|mutate|rebase|delete)|skopeo(\\s[^|;&]*)?\\s(copy|sync|delete))([^A-Za-z0-9_-]|$)"))
+    or ($cmd | test("image:publish|image\\.ts(\\s[^|;&]*)?\\spublish"))
+  then {
+    hookSpecificOutput: {
+      hookEventName: "PreToolUse",
+      permissionDecision: "deny",
+      permissionDecisionReason: "Only the owner publishes the server's image: a push to a registry, a login to one and bun run image:publish are his (docs/dashboard.md, On a server of one's own, Publishing the image). Build and run it instead: docker build, docker compose up and bun run image:check in apps/server are allowed. If you were only searching for these words, split them in your pattern."
+    }
+  }
   else empty
   end

@@ -12,8 +12,10 @@ import { EnvelopeSimpleOpen } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
 import { EmailBodyFrame } from '@repo/ui/components/email-body-frame'
 import { PropertyList } from '@repo/ui/components/property-list'
+import { useMemo } from 'react'
 
 export function SiteInboundEmail() {
+  const siteInboundFileColumns = useMemo(() => SITE_INBOUND_FILE_COLUMNS(), [])
   return (
     <SiteWindow
       label={m['site.inbound.emailWindow']()}
@@ -32,7 +34,7 @@ export function SiteInboundEmail() {
           loading={false}
           asking={null}
           onDownload={() => undefined}
-          columns={SITE_INBOUND_FILE_COLUMNS}
+          columns={siteInboundFileColumns}
         />
         <div className="mt-1 overflow-hidden rounded-xl border">
           <EmailBodyFrame

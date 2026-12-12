@@ -1,22 +1,23 @@
+import { AdminFilterMenu } from '@/components/admin-filter-menu'
 import { AdminPager } from '@/components/admin-pager'
 import { AdminTimeFilter } from '@/components/admin-time-filter'
 import { ADMIN_WORKSPACE_COLUMNS } from '@/constants/admin-columns'
 import { ADMIN_QUERY_KEYS, ADMIN_QUERY_SCOPE, ADMIN_TIME_KINDS } from '@/constants/admin-data'
-import { ADMIN_PLAN_OPTIONS } from '@/constants/admin-filters'
+import {
+  ADMIN_WORKSPACE_FILTER_SECTIONS,
+} from '@/constants/admin-filters'
 import { ADMIN_WORKSPACE_FILTERS } from '@/constants/admin-lists'
 import { useAdminList } from '@/hooks/use-admin-list'
 import { useAdminTime } from '@/hooks/use-admin-time'
 import { adminWorkspacesRead } from '@/lib/admin-api'
 import { adminDataOf } from '@/lib/admin-data'
 import { adminEmpty } from '@/lib/admin-empty'
-import { adminFilterKept, adminFilterShown } from '@/lib/admin-filter'
 import { adminWorkspaceItem } from '@/lib/admin-rows'
 import type { AdminQuery } from '@/types/types/admin-data'
 import { Buildings, MagnifyingGlass } from '@phosphor-icons/react'
 import { ADMIN_APP_PATHS } from '@repo/api/constants/admin-app-paths'
 import { ADMIN_QUERY } from '@repo/api/constants/admin-contract'
 import { fillPath } from '@repo/api/constants/paths'
-import { DashboardFilterSelect } from '@repo/app/components/dashboard/dashboard-filter-select'
 import { m } from '@repo/messages/paraglide/messages'
 import { DataTable } from '@repo/ui/components/data-table'
 import { SearchField } from '@repo/ui/components/search-field'
@@ -53,12 +54,7 @@ export function AdminWorkspaces() {
             placeholder={m['admin.workspaces.searchPlaceholder']()}
             className={SEARCH_TOOLBAR_CLASS}
           />
-          <DashboardFilterSelect
-            label={m['admin.workspaces.planLabel']()}
-            value={adminFilterShown(rows.filterOf(ADMIN_QUERY.PLAN))}
-            onValueChange={(value) => rows.setFilter(ADMIN_QUERY.PLAN, adminFilterKept(value))}
-            options={ADMIN_PLAN_OPTIONS()}
-          />
+          <AdminFilterMenu label={m['admin.filters.label']()} list={rows} sections={ADMIN_WORKSPACE_FILTER_SECTIONS()} />
           <AdminTimeFilter
             toolbar
             label={m['admin.time.created']()}
@@ -95,7 +91,7 @@ export function AdminWorkspaces() {
         <AdminPager
           list={rows}
           total={list.data?.total}
-          failed={list.isError}
+          failed={list.isError && !list.data}
           noun={m['admin.workspaces.noun']()}
         />
       </div>

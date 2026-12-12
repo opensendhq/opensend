@@ -70,13 +70,13 @@ export function DashboardTwoFactorGate({ onOpened }: DashboardTwoFactorGateProps
 
   return (
     <DashboardSignInFrame
-      title={dashboardTwoFactorGateTitle(current?.name ?? DASHBOARD_TWO_FACTOR_GATE_WORKSPACE)}
+      title={dashboardTwoFactorGateTitle(current?.name ?? DASHBOARD_TWO_FACTOR_GATE_WORKSPACE())}
       description={
         saving
-          ? DASHBOARD_TWO_FACTOR_GATE_SAVED_DESCRIPTION
+          ? DASHBOARD_TWO_FACTOR_GATE_SAVED_DESCRIPTION()
           : scanning
-            ? DASHBOARD_TWO_FACTOR_SETUP_DESCRIPTION
-            : DASHBOARD_TWO_FACTOR_GATE_DESCRIPTION
+            ? DASHBOARD_TWO_FACTOR_SETUP_DESCRIPTION()
+            : DASHBOARD_TWO_FACTOR_GATE_DESCRIPTION()
       }
     >
       {saving ? (
@@ -86,7 +86,7 @@ export function DashboardTwoFactorGate({ onOpened }: DashboardTwoFactorGateProps
             account={status.data?.email ?? ''}
           />
           <Button type="button" onClick={enter}>
-            {DASHBOARD_TWO_FACTOR_GATE_OPEN}
+            {DASHBOARD_TWO_FACTOR_GATE_OPEN()}
           </Button>
         </>
       ) : null}
@@ -100,7 +100,7 @@ export function DashboardTwoFactorGate({ onOpened }: DashboardTwoFactorGateProps
         >
           <DashboardTwoFactorSetupFields state={setup} stacked />
           <Button type="submit" isLoading={setup.busy}>
-            {DASHBOARD_TWO_FACTOR_TURN_ON}
+            {DASHBOARD_TWO_FACTOR_TURN_ON()}
             <Kbd
               aria-hidden
               keys={DASHBOARD_SIGN_IN_ENTER_KEY}
@@ -113,9 +113,9 @@ export function DashboardTwoFactorGate({ onOpened }: DashboardTwoFactorGateProps
       {starting ? <Spinner /> : null}
       {stale ? (
         <>
-          <Notice icon={Info}>{DASHBOARD_TWO_FACTOR_STALE_DESCRIPTION}</Notice>
+          <Notice icon={Info}>{DASHBOARD_TWO_FACTOR_STALE_DESCRIPTION()}</Notice>
           <Button type="button" onClick={setup.signInAgain}>
-            {DASHBOARD_TWO_FACTOR_SIGN_IN_AGAIN}
+            {DASHBOARD_TWO_FACTOR_SIGN_IN_AGAIN()}
           </Button>
         </>
       ) : null}
@@ -128,11 +128,11 @@ export function DashboardTwoFactorGate({ onOpened }: DashboardTwoFactorGateProps
           ) : null}
           {ready ? (
             <Button type="button" onClick={enter}>
-              {DASHBOARD_TWO_FACTOR_GATE_OPEN}
+              {DASHBOARD_TWO_FACTOR_GATE_OPEN()}
             </Button>
           ) : (
             <Button type="button" data-demo="two-factor-gate" onClick={setup.start}>
-              {DASHBOARD_TWO_FACTOR_GATE_START}
+              {DASHBOARD_TWO_FACTOR_GATE_START()}
             </Button>
           )}
         </>
@@ -142,7 +142,7 @@ export function DashboardTwoFactorGate({ onOpened }: DashboardTwoFactorGateProps
           {others.length > 0 ? (
             <>
               <p className="text-muted-foreground text-support">
-                {DASHBOARD_TWO_FACTOR_GATE_OTHERS}
+                {DASHBOARD_TWO_FACTOR_GATE_OTHERS()}
               </p>
               {others.map((workspace) => (
                 <Button
@@ -158,7 +158,7 @@ export function DashboardTwoFactorGate({ onOpened }: DashboardTwoFactorGateProps
           ) : null}
           <Button type="button" variant="quiet" size="sm" className="self-start" onClick={signOut}>
             <SignOut />
-            {DASHBOARD_TWO_FACTOR_GATE_SIGN_OUT}
+            {DASHBOARD_TWO_FACTOR_GATE_SIGN_OUT()}
           </Button>
         </div>
       )}

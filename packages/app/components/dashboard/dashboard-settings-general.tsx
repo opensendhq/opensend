@@ -27,6 +27,7 @@ import {
 import { chooseWorkspace } from '@repo/client/lib/dashboard-workspace'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { DASHBOARD_NAME_MAX } from '@repo/api/constants/dashboard'
+import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import { CopyField } from '@repo/ui/components/copy-field'
 import { Input } from '@repo/ui/components/input'
@@ -53,11 +54,11 @@ export function DashboardSettingsGeneral() {
         queryClient.setQueryData(api.workspace.get.queryKey({}), next)
         void queryClient.invalidateQueries(api.account.get.pathFilter())
         setDraft(null)
-        toast.success('Workspace renamed', {
-          description: `It is called ${next.name} everywhere now.`,
+        toast.success(m['dashboard.settingsGeneral.workspaceRenamed'](), {
+          description: m['dashboard.settingsGeneral.itIsCalledEverywhere']({ name: next.name }),
         })
       },
-      onError: dashboardFailed('Workspace not renamed'),
+      onError: dashboardFailed(m['dashboard.settingsGeneral.workspaceNotRenamed']()),
     }),
   )
 
@@ -66,13 +67,13 @@ export function DashboardSettingsGeneral() {
       onSuccess: (next) => {
         queryClient.setQueryData(api.workspace.get.queryKey({}), next)
         void queryClient.invalidateQueries(api.account.get.pathFilter())
-        toast.success(next.image ? DASHBOARD_PICTURE_SAVED_TITLE : DASHBOARD_PICTURE_REMOVED_TITLE, {
+        toast.success(next.image ? DASHBOARD_PICTURE_SAVED_TITLE() : DASHBOARD_PICTURE_REMOVED_TITLE(), {
           description: next.image
-            ? DASHBOARD_WORKSPACE_PICTURE_SAVED_LINE
-            : DASHBOARD_WORKSPACE_PICTURE_REMOVED_LINE,
+            ? DASHBOARD_WORKSPACE_PICTURE_SAVED_LINE()
+            : DASHBOARD_WORKSPACE_PICTURE_REMOVED_LINE(),
         })
       },
-      onError: dashboardFailed(DASHBOARD_PICTURE_NOT_SAVED),
+      onError: dashboardFailed(DASHBOARD_PICTURE_NOT_SAVED()),
     }),
   )
 
@@ -86,12 +87,12 @@ export function DashboardSettingsGeneral() {
         setClosing(false)
         chooseWorkspace(null)
         queryClient.clear()
-        toast.success('Workspace closed', {
-          description: 'Everything in it is gone. You start again with an empty one.',
+        toast.success(m['dashboard.settingsGeneral.workspaceClosed'](), {
+          description: m['dashboard.settingsGeneral.everythingInItIs'](),
         })
         void navigate(APP_PATHS.DASHBOARD, { replace: true })
       },
-      onError: dashboardFailed('Workspace not closed'),
+      onError: dashboardFailed(m['dashboard.settingsGeneral.workspaceNotClosed']()),
     }),
   )
   const viewer = workspace.data?.viewer
@@ -107,10 +108,10 @@ export function DashboardSettingsGeneral() {
           rename.mutate({ name: name.trim() })
         }}
       >
-        <SettingsSection title="Workspace">
+        <SettingsSection title={m['dashboard.settingsGeneral.workspace']()}>
           <DashboardPictureRow
-            label={DASHBOARD_PICTURE_LABEL}
-            hint={DASHBOARD_WORKSPACE_PICTURE_HINT}
+            label={DASHBOARD_PICTURE_LABEL()}
+            hint={DASHBOARD_WORKSPACE_PICTURE_HINT()}
             seed={workspace.data?.id ?? ''}
             name={saved}
             src={workspace.data?.image ?? null}
@@ -120,40 +121,40 @@ export function DashboardSettingsGeneral() {
             onPicked={(file) => void upload(file)}
             onRemove={() => picture.mutate({ image: null })}
           />
-          <SettingsRow label="Name" hint="Shown in the sidebar and on invoices.">
+          <SettingsRow label={m['dashboard.settingsGeneral.name']()} hint={m['dashboard.settingsGeneral.shownInTheSidebar']()}>
             <div className="flex max-w-md flex-wrap items-start gap-2">
               <Input
                 value={name}
                 onChange={(event) => setDraft(event.target.value)}
                 disabled={!workspace.data}
                 maxLength={DASHBOARD_NAME_MAX}
-                aria-label="Workspace name"
+                aria-label={m['dashboard.settingsGeneral.workspaceName']()}
                 className="min-w-0 flex-1 basis-56"
               />
               <Button type="submit" variant="outline" disabled={!changed || rename.isPending}>
-                Save
+                {m['common.actions.save']()}
               </Button>
             </div>
           </SettingsRow>
-          <SettingsRow label={DASHBOARD_WORKSPACE_ID_LABEL} hint={DASHBOARD_WORKSPACE_ID_HINT}>
+          <SettingsRow label={DASHBOARD_WORKSPACE_ID_LABEL()} hint={DASHBOARD_WORKSPACE_ID_HINT()}>
             <CopyField
               variant="field"
-              value={workspace.data?.id ?? DASHBOARD_LOADING_TITLE}
-              name={DASHBOARD_WORKSPACE_ID_LABEL}
-              copyLabel={DASHBOARD_WORKSPACE_ID_COPY}
+              value={workspace.data?.id ?? DASHBOARD_LOADING_TITLE()}
+              name={DASHBOARD_WORKSPACE_ID_LABEL()}
+              copyLabel={DASHBOARD_WORKSPACE_ID_COPY()}
               className="max-w-md"
             />
           </SettingsRow>
         </SettingsSection>
       </form>
-      <SettingsSection title="Messages">
+      <SettingsSection title={m['dashboard.settingsGeneral.messages']()}>
         <DashboardSettingsReplyTo />
         <DashboardSettingsImageHosting />
       </SettingsSection>
-      <SettingsSection title="Danger zone" className="mb-0">
+      <SettingsSection title={m['dashboard.settingsGeneral.dangerZone']()} className="mb-0">
         <SettingsRow
-          label="Close this workspace"
-          hint="Removes every domain, key and message. Only a signed-in owner can do this."
+          label={m['dashboard.settingsGeneral.closeThisWorkspace']()}
+          hint={m['dashboard.settingsGeneral.removesEveryDomainKey']()}
           action={
             <Button
               type="button"
@@ -164,7 +165,7 @@ export function DashboardSettingsGeneral() {
               onClick={() => setClosing(true)}
             >
               <Trash />
-              Close workspace
+              {m['dashboard.settingsGeneral.closeWorkspace']()}
             </Button>
           }
         />
@@ -172,9 +173,9 @@ export function DashboardSettingsGeneral() {
       <DashboardRemoveDialog
         open={closing}
         onOpenChange={setClosing}
-        title={`Close ${saved || 'this workspace'}?`}
-        description="Every domain, key, email, contact and member in it is removed. This cannot be undone."
-        actionLabel="Close workspace"
+        title={m['dashboard.settingsGeneral.close']({ value: saved || m['dashboard.settingsGeneral.thisWorkspace']() })}
+        description={m['dashboard.settingsGeneral.everyDomainKeyEmail']()}
+        actionLabel={m['dashboard.settingsGeneral.closeWorkspace2']()}
         confirmWord={saved}
         busy={close.isPending}
         onConfirm={() => close.mutate({ confirm: saved })}

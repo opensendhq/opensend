@@ -110,14 +110,14 @@ export function DashboardStatistics() {
 
   return (
     <ShellPage
-      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.METRICS]}
-      description={DASHBOARD_METRICS_DESCRIPTION}
-      contentLabel={DASHBOARD_STATISTICS_CONTENT_LABEL}
+      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.METRICS]?.()}
+      description={DASHBOARD_METRICS_DESCRIPTION()}
+      contentLabel={DASHBOARD_STATISTICS_CONTENT_LABEL()}
       tabs={<DashboardMetricsTabs value={DASHBOARD_METRICS_TABS.STATISTICS} />}
       actions={
         <TimeRangeFilter
           size={CONTROL_TRIGGER_SIZES.SM}
-          label={DASHBOARD_STATISTICS_DATES_LABEL}
+          label={DASHBOARD_STATISTICS_DATES_LABEL()}
           text={TIME_RANGE_LABELS()[time.range]}
           value={time}
           onChange={setTime}
@@ -127,12 +127,12 @@ export function DashboardStatistics() {
       toolbar={
         <>
           <DashboardFilterSelect
-            label={DASHBOARD_STATISTICS_SENDER_LABEL}
+            label={DASHBOARD_STATISTICS_SENDER_LABEL()}
             value={sender}
             onValueChange={setSender}
             custom={DASHBOARD_STATISTICS_ADDRESS_ENTRY}
             options={[
-              { value: DASHBOARD_STATISTICS_ANY, label: DASHBOARD_STATISTICS_ANY_SENDER, description: '' },
+              { value: DASHBOARD_STATISTICS_ANY, label: DASHBOARD_STATISTICS_ANY_SENDER(), description: '' },
               ...(answer?.senders ?? []).map((sender) => ({
                 value: sender.address,
                 label: sender.address,
@@ -141,34 +141,34 @@ export function DashboardStatistics() {
             ]}
           />
           <DashboardFilterSelect
-            label={DASHBOARD_STATISTICS_RECIPIENT_LABEL}
+            label={DASHBOARD_STATISTICS_RECIPIENT_LABEL()}
             value={recipient}
             onValueChange={setRecipient}
             custom={DASHBOARD_STATISTICS_ADDRESS_ENTRY}
             options={[
               {
                 value: DASHBOARD_STATISTICS_ANY,
-                label: DASHBOARD_STATISTICS_ANY_RECIPIENT,
+                label: DASHBOARD_STATISTICS_ANY_RECIPIENT(),
                 description: '',
               },
             ]}
           />
           <DashboardFilterSelect
-            label={DASHBOARD_STATISTICS_TAG_LABEL}
+            label={DASHBOARD_STATISTICS_TAG_LABEL()}
             value={tag}
             onValueChange={setTag}
             custom={SELECT_ANY_TEXT}
             options={[
-              { value: DASHBOARD_STATISTICS_ANY, label: DASHBOARD_STATISTICS_ANY_TAG, description: '' },
+              { value: DASHBOARD_STATISTICS_ANY, label: DASHBOARD_STATISTICS_ANY_TAG(), description: '' },
             ]}
           />
           <DashboardFilterSelect
-            label={DASHBOARD_STATISTICS_GRAIN_LABEL}
+            label={DASHBOARD_STATISTICS_GRAIN_LABEL()}
             value={grain}
             onValueChange={setGrain}
             options={dashboardStatisticsGrains(time).map((choice) => ({
               value: choice,
-              label: DASHBOARD_STATISTICS_GRAIN_LABELS[choice],
+              label: DASHBOARD_STATISTICS_GRAIN_LABELS[choice]?.(),
               description: '',
             }))}
           />
@@ -176,17 +176,17 @@ export function DashboardStatistics() {
       }
     >
       <div className="grid gap-4">
-        <Notice icon={Info}>{DASHBOARD_STATISTICS_NOTE}</Notice>
+        <Notice icon={Info}>{DASHBOARD_STATISTICS_NOTE()}</Notice>
         {statistics.isError && !answer ? (
           <EmptySlot
             framed
             tone={TONE_VALUES.ERROR}
-            title={DASHBOARD_NOT_LOADED_TITLE}
-            description={shownMessage(statistics.error, () => DASHBOARD_NOT_LOADED_DESCRIPTION)}
+            title={DASHBOARD_NOT_LOADED_TITLE()}
+            description={shownMessage(statistics.error, () => DASHBOARD_NOT_LOADED_DESCRIPTION())}
             action={retryAction(() => void statistics.refetch())}
           />
         ) : answer && !answer.connected ? (
-          <EmptySlot framed {...DASHBOARD_STATISTICS_OFF} />
+          <EmptySlot framed {...DASHBOARD_STATISTICS_OFF()} />
         ) : (
           <>
             <div className={DASHBOARD_METRICS_TILES_CLASS}>
@@ -203,14 +203,14 @@ export function DashboardStatistics() {
             {answer && answer.totals.sent === 0 ? (
               <EmptySlot
                 framed
-                {...(narrowed ? DASHBOARD_STATISTICS_NO_MATCH : DASHBOARD_STATISTICS_NONE)}
+                {...(narrowed ? DASHBOARD_STATISTICS_NO_MATCH() : DASHBOARD_STATISTICS_NONE())}
               />
             ) : (
               <div className={DASHBOARD_STATISTICS_PANELS_CLASS}>
                 <Panel
                   wide
-                  title={DASHBOARD_STATISTICS_CHART_TITLE}
-                  hint={DASHBOARD_STATISTICS_CHART_HINTS[grain]}
+                  title={DASHBOARD_STATISTICS_CHART_TITLE()}
+                  hint={DASHBOARD_STATISTICS_CHART_HINTS[grain]?.()}
                 >
                   {loading ? (
                     <Skeleton className={DASHBOARD_STATISTICS_CHART_SKELETON_CLASS} />
@@ -223,7 +223,7 @@ export function DashboardStatistics() {
                     />
                   )}
                 </Panel>
-                <Panel title={DASHBOARD_STATISTICS_KINDS_TITLE} hint={DASHBOARD_STATISTICS_KINDS_HINT}>
+                <Panel title={DASHBOARD_STATISTICS_KINDS_TITLE()} hint={DASHBOARD_STATISTICS_KINDS_HINT()}>
                   {loading ? (
                     <Skeleton className={DASHBOARD_STATISTICS_LIST_SKELETON_CLASS} />
                   ) : (
@@ -231,8 +231,8 @@ export function DashboardStatistics() {
                   )}
                 </Panel>
                 <Panel
-                  title={DASHBOARD_STATISTICS_SENDERS_TITLE}
-                  hint={DASHBOARD_STATISTICS_SENDERS_HINT}
+                  title={DASHBOARD_STATISTICS_SENDERS_TITLE()}
+                  hint={DASHBOARD_STATISTICS_SENDERS_HINT()}
                 >
                   {loading ? (
                     <Skeleton className={DASHBOARD_STATISTICS_LIST_SKELETON_CLASS} />
@@ -241,13 +241,13 @@ export function DashboardStatistics() {
                   )}
                 </Panel>
                 <Panel
-                  title={DASHBOARD_STATISTICS_SUPPRESSED_TITLE}
-                  hint={DASHBOARD_STATISTICS_SUPPRESSED_HINT}
+                  title={DASHBOARD_STATISTICS_SUPPRESSED_TITLE()}
+                  hint={DASHBOARD_STATISTICS_SUPPRESSED_HINT()}
                 >
                   {loading ? (
                     <Skeleton className={DASHBOARD_STATISTICS_LIST_SKELETON_CLASS} />
                   ) : narrowed ? (
-                    <EmptySlot size={EMPTY_SLOT_SIZES.COMPACT} {...DASHBOARD_STATISTICS_NOT_KEPT} />
+                    <EmptySlot size={EMPTY_SLOT_SIZES.COMPACT} {...DASHBOARD_STATISTICS_NOT_KEPT()} />
                   ) : (
                     <RankedBars rows={view.suppressed} />
                   )}

@@ -73,115 +73,102 @@ const leaves = (script: string, address: string, cookie = ''): string | null => 
 }
 
 describe('where a page goes before it is painted', () => {
-  test('one app that serves both keeps every address, and only guards the dashboard', () => {
-    const script = scriptFor({})
-    expect(leaves(script, '/docs/sending')).toBeNull()
-    expect(leaves(script, '/')).toBeNull()
-    expect(leaves(script, '/', SIGNED_IN)).toBe('/dashboard')
-    expect(leaves(script, '/?noredirect=1', SIGNED_IN)).toBeNull()
-    expect(leaves(script, '/dashboard/emails?x=1')).toBe('/auth?next=%2Fdashboard%2Femails%3Fx%3D1')
-    expect(leaves(script, '/dashboard/emails', SIGNED_IN)).toBeNull()
-    expect(leaves(script, '/auth', SIGNED_IN)).toBe('/dashboard')
-    expect(leaves(script, '/auth?next=/dashboard/domains', SIGNED_IN)).toBe('/dashboard/domains')
-  })
-
-  test('the site sends every dashboard address to the app, with its query and its fragment', () => {
+  test('the site sends every app address to the app, an old dashboard address without its prefix', () => {
     const script = scriptFor({ VITE_PUBLIC_APP_URL: APP, VITE_PUBLIC_SITE_URL: SITE })
-    expect(leaves(script, '/dashboard/emails?x=1#top')).toBe(`${APP}/dashboard/emails?x=1#top`)
-    expect(leaves(script, '/dashboard')).toBe(`${APP}/dashboard`)
+    expect(leaves(script, '/dashboard/emails?x=1#top')).toBe(`${APP}/emails?x=1#top`)
+    expect(leaves(script, '/dashboard')).toBe(`${APP}/`)
     expect(leaves(script, '/auth')).toBe(`${APP}/auth`)
     expect(leaves(script, '/invitation?token=abc')).toBe(`${APP}/invitation?token=abc`)
     expect(leaves(script, '/setup')).toBe(`${APP}/setup`)
     expect(leaves(script, '/reset-password?token=abc')).toBe(`${APP}/reset-password?token=abc`)
-    expect(leaves(script, '/', SIGNED_IN)).toBe(`${APP}/dashboard`)
+    expect(leaves(script, '/authorize?client_id=x')).toBe(`${APP}/authorize?client_id=x`)
+    expect(leaves(script, '/', SIGNED_IN)).toBe(`${APP}/`)
     expect(leaves(script, '/?noredirect=1', SIGNED_IN)).toBeNull()
     expect(leaves(script, '/')).toBeNull()
     expect(leaves(script, '/docs/sending')).toBeNull()
+    expect(leaves(script, '/templates')).toBeNull()
     expect(leaves(script, '/dashboards')).toBeNull()
     expect(leaves(script, '/authors')).toBeNull()
   })
 
-  test('the app sends every other address to the site, opens its root on the dashboard and guards it', () => {
+  test('the app keeps its pages at its root, sends every other address to the site and guards the rest', () => {
     const script = scriptFor({ VITE_PUBLIC_SURFACE: 'dashboard', VITE_PUBLIC_SITE_URL: SITE })
-    expect(leaves(script, '/')).toBe('/dashboard')
-    expect(leaves(script, '/', SIGNED_IN)).toBe('/dashboard')
-    expect(leaves(script, '/?noredirect=1', SIGNED_IN)).toBe(`${SITE}/?noredirect=1`)
+    expect(leaves(script, '/')).toBe('/auth?next=%2F')
+    expect(leaves(script, '/', SIGNED_IN)).toBeNull()
+    expect(leaves(script, '/?noredirect=1', SIGNED_IN)).toBeNull()
+    expect(leaves(script, '/emails?x=1')).toBe('/auth?next=%2Femails%3Fx%3D1')
+    expect(leaves(script, '/emails', SIGNED_IN)).toBeNull()
+    expect(leaves(script, '/templates/tpl_1', SIGNED_IN)).toBeNull()
+    expect(leaves(script, '/authorize?client_id=x')).toBe('/auth?next=%2Fauthorize%3Fclient_id%3Dx')
     expect(leaves(script, '/docs/sending?x=1#send')).toBe(`${SITE}/docs/sending?x=1#send`)
     expect(leaves(script, '/pricing')).toBe(`${SITE}/pricing`)
-    expect(leaves(script, '/dashboard/emails')).toBe('/auth?next=%2Fdashboard%2Femails')
-    expect(leaves(script, '/dashboard/emails', SIGNED_IN)).toBeNull()
+    expect(leaves(script, '/dashboard/emails?x=1')).toBe('/emails?x=1')
+    expect(leaves(script, '/dashboard')).toBe('/')
     expect(leaves(script, '/auth')).toBeNull()
-    expect(leaves(script, '/auth', SIGNED_IN)).toBe('/dashboard')
+    expect(leaves(script, '/invitation?token=abc')).toBeNull()
+    expect(leaves(script, '/auth', SIGNED_IN)).toBe('/')
+    expect(leaves(script, '/auth?next=/domains', SIGNED_IN)).toBe('/domains')
+    expect(leaves(script, '/auth?next=//evil.example/x', SIGNED_IN)).toBe('/')
+    expect(leaves(script, '/auth?next=/auth', SIGNED_IN)).toBe('/')
   })
 
   test('an app with no site address of its own, as on a server of one\'s own, names the public site', () => {
     const script = scriptFor({ VITE_PUBLIC_SURFACE: 'dashboard' })
     expect(leaves(script, '/docs/self-hosting')).toBe(`${PRODUCT_SITE_URL}/docs/self-hosting`)
-    expect(leaves(script, '/')).toBe('/dashboard')
+    expect(leaves(script, '/')).toBe('/auth?next=%2F')
     expect(leaves(script, '/setup')).toBeNull()
   })
 })
 
 describe('where a link followed inside a running app leads', () => {
-  test('the app has a page at its own home address, the one that hands a visitor over', () => {
+  test('the app\'s root is the dashboard itself, and every other address has the page that hands a visitor over', () => {
     const routes: { index: boolean; path: string | null; file: string }[] = JSON.parse(
       printed(
-        `import routes from ${JSON.stringify(APP_ROUTES_FILE)}; console.log(JSON.stringify(routes.map(({ index, path, file }) => ({ index: index === true, path: path ?? null, file }))))`,
+        `import routes from ${JSON.stringify(APP_ROUTES_FILE)}; const flat = (list) => list.flatMap((entry) => [entry, ...flat(entry.children ?? [])]); console.log(JSON.stringify(flat(routes).map(({ index, path, file }) => ({ index: index === true, path: path ?? null, file }))))`,
         {},
         APP_FOLDER,
       ),
     )
-    const everythingElse = routes.find((entry) => entry.path === '/*')
-    const home = routes.find((entry) => entry.index)
-    expect(everythingElse).toBeDefined()
-    expect(home?.file).toBe(everythingElse?.file)
+    expect(routes.find((entry) => entry.path === '/*')).toBeDefined()
+    expect(routes.find((entry) => entry.path === '/')?.file).toBe('dashboard/index.tsx')
+    expect(routes.some((entry) => entry.index)).toBe(false)
   })
 
-  test('from the app, the logo reaches the homepage and keeps the flag that holds a signed-in visitor there', () => {
-    const [flagged, bare, docs, inside, signIn] = linksFor(
-      { VITE_PUBLIC_SURFACE: 'dashboard', VITE_PUBLIC_SITE_URL: SITE },
-      ['/?noredirect=1', '/', '/docs/sending?x=1#send', '/dashboard/emails', '/auth'],
-    )
-    expect(flagged).toBe(`${SITE}/?noredirect=1`)
-    expect(bare).toBe('/dashboard')
-    expect(docs).toBe(`${SITE}/docs/sending?x=1#send`)
-    expect(inside).toBeNull()
-    expect(signIn).toBeNull()
+  test('from the app, a site address leaves for the site, an old dashboard address loses its prefix, and its own pages stay', () => {
+    expect(
+      linksFor({ VITE_PUBLIC_SURFACE: 'dashboard', VITE_PUBLIC_SITE_URL: SITE }, [
+        '/docs/sending?x=1#send',
+        '/dashboard/emails?x=1',
+        '/emails',
+        '/auth',
+        '/',
+        '/pricing',
+      ]),
+    ).toEqual([`${SITE}/docs/sending?x=1#send`, '/emails?x=1', null, null, null, `${SITE}/pricing`])
   })
 
-  test('from the site, Sign in and every other dashboard address reach the app', () => {
-    const [signIn, screen, pricing, home] = linksFor(
-      { VITE_PUBLIC_APP_URL: APP, VITE_PUBLIC_SITE_URL: SITE },
-      ['/auth', '/dashboard/emails?x=1', '/pricing', '/'],
-    )
-    expect(signIn).toBe(`${APP}/auth`)
-    expect(screen).toBe(`${APP}/dashboard/emails?x=1`)
-    expect(pricing).toBeNull()
-    expect(home).toBeNull()
-  })
-
-  test('one app that serves both hands nothing over', () => {
-    expect(linksFor({}, ['/auth', '/dashboard/emails', '/pricing', '/', '/?noredirect=1'])).toEqual([
-      null,
-      null,
-      null,
-      null,
-      null,
-    ])
+  test('from the site, Sign in and every old dashboard address reach the app, and the site keeps its own', () => {
+    expect(
+      linksFor({ VITE_PUBLIC_APP_URL: APP, VITE_PUBLIC_SITE_URL: SITE }, [
+        '/auth',
+        '/dashboard/emails?x=1',
+        '/pricing',
+        '/',
+        '/templates',
+      ]),
+    ).toEqual([`${APP}/auth`, `${APP}/emails?x=1`, null, null, null])
   })
 })
 
 describe('where the sidebar\'s logo leads', () => {
   test('on our cloud it leads from the dashboard\'s first page to the homepage, and to that page from every other', () => {
     const cloud = { VITE_PUBLIC_SURFACE: 'dashboard', VITE_PUBLIC_SITE_URL: SITE, VITE_PUBLIC_APP_URL: APP }
-    expect(brandFor({})).toEqual({ first: '/?noredirect=1', other: '/dashboard' })
-    expect(brandFor(cloud)).toEqual({ first: '/?noredirect=1', other: '/dashboard' })
-    expect(linksFor(cloud, ['/?noredirect=1'])).toEqual([`${SITE}/?noredirect=1`])
+    expect(brandFor(cloud)).toEqual({ first: `${SITE}/?noredirect=1`, other: '/' })
   })
 
   test('on a server of one\'s own, which has no site, it leads to the dashboard\'s first page and stays in the app', () => {
     const own = { VITE_PUBLIC_SURFACE: 'dashboard' }
-    expect(brandFor(own)).toEqual({ first: '/dashboard', other: '/dashboard' })
-    expect(linksFor(own, ['/dashboard'])).toEqual([null])
+    expect(brandFor(own)).toEqual({ first: '/', other: '/' })
+    expect(linksFor(own, ['/'])).toEqual([null])
   })
 })

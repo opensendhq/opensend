@@ -64,11 +64,11 @@ export function DashboardProfileAccount() {
       onSuccess: (account) => {
         kept(account)
         setDraft(null)
-        toast.success(DASHBOARD_PROFILE_NAME_SAVED_TITLE, {
+        toast.success(DASHBOARD_PROFILE_NAME_SAVED_TITLE(), {
           description: dashboardProfileNameSavedLine(account.user?.name ?? name.trim()),
         })
       },
-      onError: dashboardFailed(DASHBOARD_PROFILE_NAME_NOT_SAVED),
+      onError: dashboardFailed(DASHBOARD_PROFILE_NAME_NOT_SAVED()),
     }),
   )
 
@@ -77,13 +77,13 @@ export function DashboardProfileAccount() {
       onSuccess: (account) => {
         kept(account)
         const shown = Boolean(account.user?.image)
-        toast.success(shown ? DASHBOARD_PICTURE_SAVED_TITLE : DASHBOARD_PICTURE_REMOVED_TITLE, {
+        toast.success(shown ? DASHBOARD_PICTURE_SAVED_TITLE() : DASHBOARD_PICTURE_REMOVED_TITLE(), {
           description: shown
-            ? DASHBOARD_PROFILE_PICTURE_SAVED_LINE
-            : DASHBOARD_PROFILE_PICTURE_REMOVED_LINE,
+            ? DASHBOARD_PROFILE_PICTURE_SAVED_LINE()
+            : DASHBOARD_PROFILE_PICTURE_REMOVED_LINE(),
         })
       },
-      onError: dashboardFailed(DASHBOARD_PICTURE_NOT_SAVED),
+      onError: dashboardFailed(DASHBOARD_PICTURE_NOT_SAVED()),
     }),
   )
 
@@ -100,10 +100,10 @@ export function DashboardProfileAccount() {
           rename.mutate({ name: name.trim() })
         }}
       >
-        <SettingsSection title={DASHBOARD_PROFILE_ACCOUNT_TITLE}>
+        <SettingsSection title={DASHBOARD_PROFILE_ACCOUNT_TITLE()}>
           <DashboardPictureRow
-            label={DASHBOARD_PICTURE_LABEL}
-            hint={DASHBOARD_PROFILE_PICTURE_HINT}
+            label={DASHBOARD_PICTURE_LABEL()}
+            hint={DASHBOARD_PROFILE_PICTURE_HINT()}
             seed={viewer?.email ?? ''}
             name={saved}
             src={viewer?.image ?? null}
@@ -112,7 +112,7 @@ export function DashboardProfileAccount() {
             onPicked={(file) => void upload(file)}
             onRemove={() => picture.mutate({ image: null })}
           />
-          <SettingsRow label={DASHBOARD_PROFILE_NAME_LABEL} hint={DASHBOARD_PROFILE_NAME_HINT}>
+          <SettingsRow label={DASHBOARD_PROFILE_NAME_LABEL()} hint={DASHBOARD_PROFILE_NAME_HINT()}>
             <div className="flex max-w-md flex-wrap items-start gap-2">
               <Input
                 value={name}
@@ -120,22 +120,25 @@ export function DashboardProfileAccount() {
                 disabled={!person}
                 maxLength={DASHBOARD_NAME_MAX}
                 autoComplete="name"
-                aria-label={DASHBOARD_PROFILE_NAME_FIELD}
+                aria-label={DASHBOARD_PROFILE_NAME_FIELD()}
                 data-demo="profile-name"
                 className="min-w-0 flex-1 basis-56"
               />
               <Button type="submit" variant="outline" disabled={!changed || rename.isPending}>
-                {DASHBOARD_PROFILE_NAME_SAVE}
+                {DASHBOARD_PROFILE_NAME_SAVE()}
               </Button>
             </div>
           </SettingsRow>
-          <SettingsRow label={DASHBOARD_PROFILE_EMAIL_LABEL} hint={DASHBOARD_PROFILE_EMAIL_HINT}>
+          <SettingsRow
+            label={DASHBOARD_PROFILE_EMAIL_LABEL()}
+            hint={DASHBOARD_PROFILE_EMAIL_HINT()}
+          >
             <div className="flex max-w-md flex-wrap items-start gap-2">
               <CopyField
                 variant="field"
-                value={viewer?.email ?? DASHBOARD_LOADING_TITLE}
-                name={DASHBOARD_PROFILE_EMAIL_LABEL}
-                copyLabel={DASHBOARD_PROFILE_EMAIL_COPY}
+                value={viewer?.email ?? DASHBOARD_LOADING_TITLE()}
+                name={DASHBOARD_PROFILE_EMAIL_LABEL()}
+                copyLabel={DASHBOARD_PROFILE_EMAIL_COPY()}
                 className="min-w-0 flex-1 basis-56"
               />
               <Button
@@ -145,7 +148,7 @@ export function DashboardProfileAccount() {
                 disabled={!person}
                 onClick={() => setChanging(true)}
               >
-                {DASHBOARD_PROFILE_EMAIL_CHANGE}
+                {DASHBOARD_PROFILE_EMAIL_CHANGE()}
               </Button>
             </div>
           </SettingsRow>

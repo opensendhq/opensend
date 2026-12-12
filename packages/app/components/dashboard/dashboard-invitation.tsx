@@ -22,6 +22,7 @@ import {
 import { useDashboardInvitation } from '@/hooks/use-dashboard-invitation'
 import { Info, Warning } from '@phosphor-icons/react'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import { Field } from '@repo/ui/components/field'
 import { Input } from '@repo/ui/components/input'
@@ -44,8 +45,8 @@ export function DashboardInvitation() {
   if (state.loading) {
     return (
       <DashboardSignInFrame
-        title={DASHBOARD_INVITATION_LOADING_TITLE}
-        description={DASHBOARD_INVITATION_LOADING_DESCRIPTION}
+        title={DASHBOARD_INVITATION_LOADING_TITLE()}
+        description={DASHBOARD_INVITATION_LOADING_DESCRIPTION()}
       >
         <Spinner />
       </DashboardSignInFrame>
@@ -55,18 +56,18 @@ export function DashboardInvitation() {
   if (!details) {
     return (
       <DashboardSignInFrame
-        title={DASHBOARD_INVITATION_UNUSABLE_TITLE}
-        description={DASHBOARD_INVITATION_UNUSABLE_DESCRIPTION}
+        title={DASHBOARD_INVITATION_UNUSABLE_TITLE()}
+        description={DASHBOARD_INVITATION_UNUSABLE_DESCRIPTION()}
       >
         <Notice tone={state.unreachable ? 'bad' : 'warn'} icon={Warning}>
           {state.unreachable
-            ? DASHBOARD_SIGN_IN_UNREACHABLE
-            : (DASHBOARD_INVITATION_REFUSALS[state.refusal] ??
-              DASHBOARD_INVITATION_REFUSALS.invitation_gone)}
+            ? DASHBOARD_SIGN_IN_UNREACHABLE()
+            : (DASHBOARD_INVITATION_REFUSALS[state.refusal]?.() ??
+              DASHBOARD_INVITATION_REFUSALS.invitation_gone())}
         </Notice>
         <Button asChild variant="outline">
           <Link to={APP_PATHS.DASHBOARD_SIGN_IN} className="no-underline">
-            {DASHBOARD_INVITATION_SIGN_IN}
+            {DASHBOARD_INVITATION_SIGN_IN()}
           </Link>
         </Button>
       </DashboardSignInFrame>
@@ -76,16 +77,16 @@ export function DashboardInvitation() {
   const heading = dashboardInvitationHeading(details.workspace)
   const intro = dashboardInvitationIntro(
     details,
-    DASHBOARD_SETTINGS_ROLE_DETAILS[details.role].label,
+    DASHBOARD_SETTINGS_ROLE_DETAILS[details.role].label(),
   )
 
   if (details.known) {
     return (
       <DashboardSignInFrame title={heading} description={intro}>
-        <Notice icon={Info}>{DASHBOARD_INVITATION_KNOWN}</Notice>
+        <Notice icon={Info}>{DASHBOARD_INVITATION_KNOWN()}</Notice>
         <Button asChild>
           <Link to={APP_PATHS.DASHBOARD_SIGN_IN} className="no-underline">
-            {DASHBOARD_INVITATION_KNOWN_ACTION}
+            {DASHBOARD_INVITATION_KNOWN_ACTION()}
           </Link>
         </Button>
       </DashboardSignInFrame>
@@ -102,7 +103,7 @@ export function DashboardInvitation() {
           state.join()
         }}
       >
-        <Field label="Email" htmlFor={emailId} collapseError>
+        <Field label={m['dashboard.invitation.email']()} htmlFor={emailId} collapseError>
           <Input
             id={emailId}
             type="email"
@@ -113,8 +114,8 @@ export function DashboardInvitation() {
           />
         </Field>
         <Field
-          label={DASHBOARD_INVITATION_NAME_LABEL}
-          hint={DASHBOARD_INVITATION_NAME_HINT}
+          label={DASHBOARD_INVITATION_NAME_LABEL()}
+          hint={DASHBOARD_INVITATION_NAME_HINT()}
           htmlFor={nameId}
           collapseError
         >
@@ -128,7 +129,7 @@ export function DashboardInvitation() {
           />
         </Field>
         <Field
-          label={DASHBOARD_INVITATION_PASSWORD_LABEL}
+          label={DASHBOARD_INVITATION_PASSWORD_LABEL()}
           htmlFor={passwordId}
           error={state.problem}
           errorId={problemId}
@@ -146,7 +147,7 @@ export function DashboardInvitation() {
         </Field>
         <DashboardPasswordRules id={rulesId} password={state.password} />
         <Button type="submit" isLoading={state.busy}>
-          {DASHBOARD_INVITATION_ACTION}
+          {DASHBOARD_INVITATION_ACTION()}
           <Kbd
             aria-hidden
             keys={DASHBOARD_SIGN_IN_ENTER_KEY}

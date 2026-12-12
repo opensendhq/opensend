@@ -14,6 +14,7 @@ import {
   DASHBOARD_SUPPRESSION_ADD_DESCRIPTION,
   DASHBOARD_SUPPRESSION_ADD_TITLE,
 } from '@/constants/dashboard-mail-copy'
+import { m } from '@repo/messages/paraglide/messages'
 import {
   keepPreviousData,
   useInfiniteQuery,
@@ -49,9 +50,11 @@ import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { valuesOf } from '@repo/api/constants/sets'
 import { Trash } from '@phosphor-icons/react'
 import { toast } from '@repo/ui/lib/toast'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 export function DashboardSuppressed() {
+  const suppressionFilters = useMemo(() => DASHBOARD_SUPPRESSION_FILTERS(), [])
+  const suppressionFields = useMemo(() => DASHBOARD_SUPPRESSION_FIELDS(), [])
   const api = useDashboard()
   const queryClient = useQueryClient()
   const { creating, setCreating } = useDesignSystemCreate()
@@ -59,7 +62,7 @@ export function DashboardSuppressed() {
   const [reason, setReason] = useDashboardFilter(
     DASHBOARD_LIST_PARAMS.REASON,
     DASHBOARD_FILTER_ALL,
-    DASHBOARD_SUPPRESSION_FILTERS.map((option) => option.value),
+    DASHBOARD_SUPPRESSION_FILTERS().map((option) => option.value),
   )
   const [removing, setRemoving] = useState<SuppressedRow | null>(null)
   const exporter = useDashboardExport(DASHBOARD_SCREENS.SUPPRESSED, (window) =>
@@ -91,19 +94,23 @@ export function DashboardSuppressed() {
     api.suppressions.create.mutationOptions({
       onSuccess: (made) => {
         refresh()
-        toast.success('Address suppressed', { description: `Nothing is sent to ${made.email}.` })
+        toast.success(m['dashboard.suppressed.addressSuppressed'](), {
+          description: m['dashboard.suppressed.nothingIsSentTo']({ email: made.email }),
+        })
       },
-      onError: dashboardFailed('Address not suppressed'),
+      onError: dashboardFailed(m['dashboard.suppressed.addressNotSuppressed']()),
     }),
   )
   const remove = useMutation(
     api.suppressions.remove.mutationOptions({
       onSuccess: () => {
         refresh()
-        toast.success('Address removed', { description: 'It can be sent to again.' })
+        toast.success(m['dashboard.suppressed.addressRemoved'](), {
+          description: m['dashboard.suppressed.itCanBeSent'](),
+        })
         setRemoving(null)
       },
-      onError: dashboardFailed('Address not removed'),
+      onError: dashboardFailed(m['dashboard.suppressed.addressNotRemoved']()),
     }),
   )
 
@@ -113,9 +120,9 @@ export function DashboardSuppressed() {
 
   return (
     <ShellPage
-      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.SUPPRESSED]}
-      description={DASHBOARD_SUPPRESSED_DESCRIPTION}
-      contentLabel="Results"
+      title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.SUPPRESSED]?.()}
+      description={DASHBOARD_SUPPRESSED_DESCRIPTION()}
+      contentLabel={m['dashboard.suppressed.results']()}
       actions={
         <>
           <DashboardExportMenu exporter={exporter} />
@@ -132,16 +139,16 @@ export function DashboardSuppressed() {
           <SearchField
             value={query}
             onChange={setQuery}
-            aria-label={DASHBOARD_SUPPRESSED_SEARCH_LABEL}
-            placeholder={DASHBOARD_SUPPRESSED_SEARCH_PLACEHOLDER}
+            aria-label={DASHBOARD_SUPPRESSED_SEARCH_LABEL()}
+            placeholder={DASHBOARD_SUPPRESSED_SEARCH_PLACEHOLDER()}
             className={SEARCH_TOOLBAR_CLASS}
           />
           <DashboardEmailKindFilter value={DASHBOARD_SCREENS.SUPPRESSED} />
           <DashboardFilterSelect
-            label="Reason"
+            label={m['dashboard.suppressed.reason']()}
             value={reason}
             onValueChange={setReason}
-            options={DASHBOARD_SUPPRESSION_FILTERS}
+            options={suppressionFilters}
           />
         </>
       }
@@ -150,15 +157,15 @@ export function DashboardSuppressed() {
         <DataTable
           items={pages?.flatMap((page) => page.data.map(suppressedRowOf))}
           columns={[
-            ...DASHBOARD_SUPPRESSED_COLUMNS,
+            ...DASHBOARD_SUPPRESSED_COLUMNS(),
             dashboardActionsColumn<SuppressedRow>((row) =>
               row.removable ? (
                 <DashboardRowMenu
-                  label={`Actions for ${row.email}`}
+                  label={m['dashboard.suppressed.actionsFor']({ email: row.email })}
                   actions={[
                     {
                       id: 'remove',
-                      label: 'Remove',
+                      label: m['dashboard.suppressed.remove'](),
                       icon: Trash,
                       destructive: true,
                       onSelect: () => setRemoving(row),
@@ -175,12 +182,12 @@ export function DashboardSuppressed() {
           empty={
             connected
               ? dashboardEmpty(DASHBOARD_SCREENS.SUPPRESSED, narrowed)
-              : DASHBOARD_SUPPRESSED_OFF
+              : DASHBOARD_SUPPRESSED_OFF()
           }
         />
         {list.hasNextPage ? (
           <LoadMoreRow
-            label="Load more"
+            label={m['dashboard.suppressed.loadMore']()}
             busy={list.isFetchingNextPage}
             onLoadMore={() => void list.fetchNextPage()}
           />
@@ -190,10 +197,10 @@ export function DashboardSuppressed() {
       <DashboardCreateDialog
         open={creating}
         onOpenChange={setCreating}
-        title={DASHBOARD_SUPPRESSION_ADD_TITLE}
-        description={DASHBOARD_SUPPRESSION_ADD_DESCRIPTION}
-        fields={DASHBOARD_SUPPRESSION_FIELDS}
-        submitLabel={DASHBOARD_SUPPRESSION_ADD_TITLE}
+        title={DASHBOARD_SUPPRESSION_ADD_TITLE()}
+        description={DASHBOARD_SUPPRESSION_ADD_DESCRIPTION()}
+        fields={suppressionFields}
+        submitLabel={DASHBOARD_SUPPRESSION_ADD_TITLE()}
         onCreate={(values) => create.mutateAsync({ email: values.email ?? '' })}
       />
 
@@ -202,9 +209,11 @@ export function DashboardSuppressed() {
         onOpenChange={(open) => {
           if (!open) setRemoving(null)
         }}
-        title={`Remove ${removing?.email ?? 'this address'}?`}
-        description="It can be sent to again."
-        actionLabel="Remove address"
+        title={m['dashboard.suppressed.remove2']({
+          value: removing?.email ?? m['dashboard.suppressed.thisAddress'](),
+        })}
+        description={m['dashboard.suppressed.itCanBeSent2']()}
+        actionLabel={m['dashboard.suppressed.removeAddress']()}
         busy={remove.isPending}
         onConfirm={() => {
           if (removing) remove.mutate({ id: removing.id })

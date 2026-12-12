@@ -65,9 +65,9 @@ export function DashboardDesignLayers({
         <EmptySlot
           size={EMPTY_SLOT_SIZES.COMPACT}
           icon={StackSimple}
-          title={DASHBOARD_DESIGN_LAYERS_EMPTY_TITLE}
-          description={DASHBOARD_DESIGN_LAYERS_EMPTY_DESCRIPTION}
-          action={{ label: DASHBOARD_DESIGN_LAYERS_ADD, onClick: onAdd, icon: Plus }}
+          title={DASHBOARD_DESIGN_LAYERS_EMPTY_TITLE()}
+          description={DASHBOARD_DESIGN_LAYERS_EMPTY_DESCRIPTION()}
+          action={{ label: DASHBOARD_DESIGN_LAYERS_ADD(), onClick: onAdd, icon: Plus }}
           className="h-full"
         />
       </div>

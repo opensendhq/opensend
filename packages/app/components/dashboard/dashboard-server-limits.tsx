@@ -27,29 +27,29 @@ export function DashboardServerLimits({
   return (
     <form noValidate onSubmit={onSubmit} data-demo="server-limits">
       <SettingsSection
-        title={DASHBOARD_SERVER_LIMITS_TITLE}
-        description={DASHBOARD_SERVER_LIMITS_DESCRIPTION}
+        title={DASHBOARD_SERVER_LIMITS_TITLE()}
+        description={DASHBOARD_SERVER_LIMITS_DESCRIPTION()}
         className="mb-0"
         footer={
           <Button type="submit" variant="outline" disabled={idle} isLoading={busy}>
-            {DASHBOARD_SERVER_LIMITS_SAVE}
+            {DASHBOARD_SERVER_LIMITS_SAVE()}
           </Button>
         }
       >
         {entries.map((entry) => {
-          const label = DASHBOARD_LIMIT_LABELS[entry.id] ?? entry.id
+          const label = DASHBOARD_LIMIT_LABELS[entry.id]?.() ?? entry.id
           return (
             <SettingsRow
               key={entry.id}
               label={label}
-              hint={DASHBOARD_SERVER_LIMIT_HINTS[entry.id]}
+              hint={DASHBOARD_SERVER_LIMIT_HINTS[entry.id]?.()}
               action={
                 <Input
                   inputMode="numeric"
                   autoComplete="off"
                   data-demo={`server-limit-${entry.id}`}
                   aria-label={dashboardServerLimitLabel(label)}
-                  placeholder={DASHBOARD_SERVER_LIMIT_PLACEHOLDER}
+                  placeholder={DASHBOARD_SERVER_LIMIT_PLACEHOLDER()}
                   className="w-36"
                   disabled={disabled}
                   value={valueOf(entry)}

@@ -15,6 +15,7 @@ import { DASHBOARD_STATISTICS_KINDS } from '@repo/api/constants/dashboard-statis
 import { BUCKET_GRAIN_VALUES } from '@repo/api/constants/ranges'
 import type { DashboardStatisticsKind } from '@repo/api/types/types/dashboard-statistics'
 import type { BucketGrainValue } from '@repo/api/types/types/ranges'
+import { m } from '@repo/messages/paraglide/messages'
 import type { SelectCustom } from '@repo/ui/types/interfaces/select'
 import type { DataTableSlot, PageTabItem } from '@repo/ui/types/types/ui'
 
@@ -30,102 +31,128 @@ export const dashboardMetricsPath = (tab: DashboardMetricsTab): string =>
     ? dashboardPath(DASHBOARD_SCREENS.METRICS)
     : `${dashboardPath(DASHBOARD_SCREENS.METRICS)}?${DASHBOARD_METRICS_TAB_PARAM}=${tab}`
 
-export const DASHBOARD_METRICS_TAB_ITEMS: PageTabItem<DashboardMetricsTab>[] = [
+export const DASHBOARD_METRICS_TAB_ITEMS = (): PageTabItem<DashboardMetricsTab>[] => [
   {
     value: DASHBOARD_METRICS_TABS.METRICS,
-    label: 'Metrics',
+    label: m['dashboard.statistics.metricsTabItems.metrics.label'](),
     icon: ChartLine,
     href: dashboardMetricsPath(DASHBOARD_METRICS_TABS.METRICS),
   },
   {
     value: DASHBOARD_METRICS_TABS.STATISTICS,
-    label: 'Platform statistics',
+    label: m['dashboard.statistics.metricsTabItems.statistics.label'](),
     icon: Gauge,
     href: dashboardMetricsPath(DASHBOARD_METRICS_TABS.STATISTICS),
   },
 ]
 
-export const DASHBOARD_METRICS_TABS_LABEL: string = 'Metrics and platform statistics'
+export const DASHBOARD_METRICS_TABS_LABEL = (): string =>
+  m['dashboard.statistics.metricsTabsLabel']()
 
-export const DASHBOARD_METRICS_DESCRIPTION: string = 'Volume, delivery and engagement over time.'
+export const DASHBOARD_METRICS_DESCRIPTION = (): string =>
+  m['dashboard.statistics.metricsDescription']()
 
-export const DASHBOARD_STATISTICS_NOTE: string =
-  'Metrics count the events of your emails, and these statistics are what the sending platform measured.'
+export const DASHBOARD_STATISTICS_NOTE = (): string => m['dashboard.statistics.note']()
 
-export const DASHBOARD_STATISTICS_CONTENT_LABEL: string = 'Platform statistics'
+export const DASHBOARD_STATISTICS_CONTENT_LABEL = (): string =>
+  m['dashboard.statistics.contentLabel']()
 
-export const DASHBOARD_STATISTICS_DATES_LABEL: string = 'Dates'
+export const DASHBOARD_STATISTICS_DATES_LABEL = (): string => m['dashboard.statistics.datesLabel']()
 
-export const DASHBOARD_STATISTICS_SENDER_LABEL: string = 'Sender'
+export const DASHBOARD_STATISTICS_SENDER_LABEL = (): string =>
+  m['dashboard.statistics.senderLabel']()
 
-export const DASHBOARD_STATISTICS_RECIPIENT_LABEL: string = 'Recipient'
+export const DASHBOARD_STATISTICS_RECIPIENT_LABEL = (): string =>
+  m['dashboard.statistics.recipientLabel']()
 
-export const DASHBOARD_STATISTICS_TAG_LABEL: string = 'Tag'
+export const DASHBOARD_STATISTICS_TAG_LABEL = (): string => m['dashboard.statistics.tagLabel']()
 
-export const DASHBOARD_STATISTICS_GRAIN_LABEL: string = 'Points'
+export const DASHBOARD_STATISTICS_GRAIN_LABEL = (): string => m['dashboard.statistics.grainLabel']()
 
 export const DASHBOARD_STATISTICS_ANY: string = '*'
 
-export const DASHBOARD_STATISTICS_ANY_SENDER: string = 'All senders'
+export const DASHBOARD_STATISTICS_ANY_SENDER = (): string => m['dashboard.statistics.anySender']()
 
-export const DASHBOARD_STATISTICS_ANY_RECIPIENT: string = 'All recipients'
+export const DASHBOARD_STATISTICS_ANY_RECIPIENT = (): string =>
+  m['dashboard.statistics.anyRecipient']()
 
-export const DASHBOARD_STATISTICS_ANY_TAG: string = 'All tags'
+export const DASHBOARD_STATISTICS_ANY_TAG = (): string => m['dashboard.statistics.anyTag']()
 
-export const DASHBOARD_STATISTICS_GRAIN_LABELS: Record<BucketGrainValue, string> = {
-  [BUCKET_GRAIN_VALUES.MINUTE]: 'By minute',
-  [BUCKET_GRAIN_VALUES.HOUR]: 'By hour',
-  [BUCKET_GRAIN_VALUES.DAY]: 'By day',
+export const DASHBOARD_STATISTICS_GRAIN_LABELS: Record<BucketGrainValue, () => string> = {
+  [BUCKET_GRAIN_VALUES.MINUTE]: () => m['dashboard.statistics.grainLabels.minute'](),
+  [BUCKET_GRAIN_VALUES.HOUR]: () => m['dashboard.statistics.grainLabels.hour'](),
+  [BUCKET_GRAIN_VALUES.DAY]: () => m['dashboard.statistics.grainLabels.day'](),
 }
 
-export const DASHBOARD_STATISTICS_CHART_TITLE: string = 'Accepted and delivered'
+export const DASHBOARD_STATISTICS_CHART_TITLE = (): string => m['dashboard.statistics.chartTitle']()
 
-export const DASHBOARD_STATISTICS_CHART_HINTS: Record<BucketGrainValue, string> = {
-  [BUCKET_GRAIN_VALUES.MINUTE]: 'Each minute of the period',
-  [BUCKET_GRAIN_VALUES.HOUR]: 'Each hour of the period',
-  [BUCKET_GRAIN_VALUES.DAY]: 'Each day of the period',
+export const DASHBOARD_STATISTICS_CHART_HINTS: Record<BucketGrainValue, () => string> = {
+  [BUCKET_GRAIN_VALUES.MINUTE]: () => m['dashboard.statistics.chartHints.minute'](),
+  [BUCKET_GRAIN_VALUES.HOUR]: () => m['dashboard.statistics.chartHints.hour'](),
+  [BUCKET_GRAIN_VALUES.DAY]: () => m['dashboard.statistics.chartHints.day'](),
 }
 
-export const DASHBOARD_STATISTICS_KINDS_TITLE: string = 'By kind'
+export const DASHBOARD_STATISTICS_KINDS_TITLE = (): string => m['dashboard.statistics.kindsTitle']()
 
-export const DASHBOARD_STATISTICS_KINDS_HINT: string = 'Transactional and marketing emails'
+export const DASHBOARD_STATISTICS_KINDS_HINT = (): string => m['dashboard.statistics.kindsHint']()
 
-export const DASHBOARD_STATISTICS_SENDERS_TITLE: string = 'By sender'
+export const DASHBOARD_STATISTICS_SENDERS_TITLE = (): string =>
+  m['dashboard.statistics.sendersTitle']()
 
-export const DASHBOARD_STATISTICS_SENDERS_HINT: string = 'The addresses that sent the most'
+export const DASHBOARD_STATISTICS_SENDERS_HINT = (): string =>
+  m['dashboard.statistics.sendersHint']()
 
-export const DASHBOARD_STATISTICS_SUPPRESSED_TITLE: string = 'On the suppression list'
+export const DASHBOARD_STATISTICS_SUPPRESSED_TITLE = (): string =>
+  m['dashboard.statistics.suppressedTitle']()
 
-export const DASHBOARD_STATISTICS_SUPPRESSED_HINT: string = 'Now, whatever the period'
+export const DASHBOARD_STATISTICS_SUPPRESSED_HINT = (): string =>
+  m['dashboard.statistics.suppressedHint']()
 
-export const DASHBOARD_STATISTICS_KIND_LABELS: Record<DashboardStatisticsKind, string> = {
-  [DASHBOARD_STATISTICS_KINDS.TRANSACTIONAL]: 'Transactional',
-  [DASHBOARD_STATISTICS_KINDS.MARKETING]: 'Marketing',
+export const DASHBOARD_STATISTICS_KIND_LABELS: Record<DashboardStatisticsKind, () => string> = {
+  [DASHBOARD_STATISTICS_KINDS.TRANSACTIONAL]: () =>
+    m['dashboard.statistics.kindLabels.transactional'](),
+  [DASHBOARD_STATISTICS_KINDS.MARKETING]: () => m['dashboard.statistics.kindLabels.marketing'](),
 }
 
 export const DASHBOARD_STATISTICS_TILES: DashboardStatisticsTileEntry[] = [
   {
     id: 'sent',
-    label: 'Accepted',
+    label: () => m['dashboard.statistics.tiles.sent.label'](),
     detail: (totals) =>
-      `To ${totals.recipients.toLocaleString()} ${totals.recipients === 1 ? 'recipient' : 'recipients'}`,
+      totals.recipients === 1
+        ? m['dashboard.statistics.tiles.sent.detail']({
+            recipients: totals.recipients.toLocaleString(),
+          })
+        : m['dashboard.statistics.tiles.sent.detail2']({
+            recipients: totals.recipients.toLocaleString(),
+          }),
   },
   {
     id: DESIGN_SYSTEM_METRICS_EVENTS.DELIVERED,
-    label: 'Delivered',
+    label: () => m['dashboard.statistics.tiles.delivered.label'](),
     detail: (totals) =>
-      `${designSystemPercent(totals.recipients > 0 ? totals.delivered / totals.recipients : 0)} of recipients`,
+      m['dashboard.statistics.tiles.delivered.detail']({
+        percent: designSystemPercent(
+          totals.recipients > 0 ? totals.delivered / totals.recipients : 0,
+        ),
+      }),
   },
   {
     id: DESIGN_SYSTEM_METRICS_EVENTS.BOUNCED,
-    label: 'Bounced',
+    label: () => m['dashboard.statistics.tiles.bounced.label'](),
     detail: (totals) =>
-      `${totals.failed.toLocaleString()} failed, ${totals.uncertain.toLocaleString()} uncertain`,
+      m['dashboard.statistics.tiles.bounced.detail']({
+        failed: totals.failed.toLocaleString(),
+        uncertain: totals.uncertain.toLocaleString(),
+      }),
   },
   {
     id: DESIGN_SYSTEM_METRICS_EVENTS.COMPLAINED,
-    label: 'Complaints',
-    detail: (totals) => `${totals.pending.toLocaleString()} still waiting for an answer`,
+    label: () => m['dashboard.statistics.tiles.complained.label'](),
+    detail: (totals) =>
+      m['dashboard.statistics.tiles.complained.detail']({
+        pending: totals.pending.toLocaleString(),
+      }),
   },
 ]
 
@@ -133,23 +160,23 @@ const eventColor = (id: string): DashboardStatisticsSeriesEntry['color'] =>
   DESIGN_SYSTEM_METRICS_EVENT_LIST.find((event) => event.id === id)?.color
 
 export const DASHBOARD_STATISTICS_SERIES: DashboardStatisticsSeriesEntry[] = [
-  { id: 'sent', label: 'Accepted' },
+  { id: 'sent', label: () => m['dashboard.statistics.series.sent.label']() },
   {
     id: DESIGN_SYSTEM_METRICS_EVENTS.DELIVERED,
-    label: 'Delivered',
+    label: () => m['dashboard.statistics.series.delivered.label'](),
     color: eventColor(DESIGN_SYSTEM_METRICS_EVENTS.DELIVERED),
   },
   {
     id: DESIGN_SYSTEM_METRICS_EVENTS.BOUNCED,
-    label: 'Bounced',
+    label: () => m['dashboard.statistics.series.bounced.label'](),
     color: eventColor(DESIGN_SYSTEM_METRICS_EVENTS.BOUNCED),
   },
   {
     id: DESIGN_SYSTEM_METRICS_EVENTS.COMPLAINED,
-    label: 'Complained',
+    label: () => m['dashboard.statistics.series.complained.label'](),
     color: eventColor(DESIGN_SYSTEM_METRICS_EVENTS.COMPLAINED),
   },
-  { id: 'failed', label: 'Failed' },
+  { id: 'failed', label: () => m['dashboard.statistics.series.failed.label']() },
 ]
 
 export const DASHBOARD_STATISTICS_LOCALE: string = 'en'
@@ -197,26 +224,26 @@ export const DASHBOARD_STATISTICS_ADDRESS_ENTRY: SelectCustom = {
   normalize: (text) => text.trim().toLowerCase(),
 }
 
-export const DASHBOARD_STATISTICS_OFF: DataTableSlot = {
+export const DASHBOARD_STATISTICS_OFF = (): DataTableSlot => ({
   icon: Gauge,
-  title: 'Statistics not available',
-  description: 'They need a sending platform linked to this workspace alone.',
-}
+  title: m['dashboard.statistics.off.title'](),
+  description: m['dashboard.statistics.off.description'](),
+})
 
-export const DASHBOARD_STATISTICS_NONE: DataTableSlot = {
+export const DASHBOARD_STATISTICS_NONE = (): DataTableSlot => ({
   icon: Gauge,
-  title: 'Nothing sent in this period',
-  description: 'What the platform measures shows up here.',
-}
+  title: m['dashboard.statistics.none.title'](),
+  description: m['dashboard.statistics.none.description'](),
+})
 
-export const DASHBOARD_STATISTICS_NO_MATCH: DataTableSlot = {
+export const DASHBOARD_STATISTICS_NO_MATCH = (): DataTableSlot => ({
   icon: Funnel,
-  title: 'No emails match these filters',
-  description: 'Try another sender, recipient or tag.',
-}
+  title: m['dashboard.statistics.noMatch.title'](),
+  description: m['dashboard.statistics.noMatch.description'](),
+})
 
-export const DASHBOARD_STATISTICS_NOT_KEPT: DataTableSlot = {
+export const DASHBOARD_STATISTICS_NOT_KEPT = (): DataTableSlot => ({
   icon: Funnel,
-  title: 'Not kept by these filters',
-  description: 'Clear the sender, recipient and tag to see it.',
-}
+  title: m['dashboard.statistics.notKept.title'](),
+  description: m['dashboard.statistics.notKept.description'](),
+})

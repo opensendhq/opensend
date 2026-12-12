@@ -3,4 +3,5 @@ export interface DocsPaths {
   MCP: '/docs/mcp'
   API: '/docs/api'
   ERRORS: '/docs/errors'
+  CONNECTIONS: '/docs/connections'
 }

@@ -16,7 +16,7 @@ import { STRIP_LABEL_CLASS } from '@repo/ui/constants/tones'
 import { cn } from '@repo/ui/lib/utils'
 
 export function SiteAudiencesContact() {
-  const look = DASHBOARD_CONTACT_LOOKS[DASHBOARD_CONTACT_STATUSES.SUBSCRIBED]
+  const look = DASHBOARD_CONTACT_LOOKS()[DASHBOARD_CONTACT_STATUSES.SUBSCRIBED]
 
   return (
     <SiteWindow

@@ -1,9 +1,17 @@
-import { DASHBOARD_LIMIT_IDS } from '#api/constants/dashboard'
+import { DASHBOARD_LIMIT_IDS, DASHBOARD_NAME_MAX } from '#api/constants/dashboard'
+import {
+  DASHBOARD_EVENT_FIELD_TYPES,
+  DASHBOARD_PROPERTY_KEY,
+  dashboardEventId,
+} from '#api/constants/dashboard-automations'
 import { dashboardMembershipId, dashboardPropertyId } from '#api/constants/dashboard-people'
 import {
   DASHBOARD_IMPORT_ALIAS_SUFFIX,
   DASHBOARD_IMPORT_BAD_ADDRESS,
   DASHBOARD_IMPORT_DETAIL_PAGE,
+  DASHBOARD_IMPORT_DRAFTS,
+  DASHBOARD_IMPORT_DRAFTS_NAME,
+  DASHBOARD_IMPORT_FLOW_GONE,
   DASHBOARD_IMPORT_NO_TOPIC,
   dashboardImportValueNote,
   DASHBOARD_IMPORT_EMAIL_FIELD,
@@ -17,7 +25,10 @@ import {
   DASHBOARD_IMPORT_NO_ROOM_NAME,
   DASHBOARD_IMPORT_NO_SEGMENT,
   DASHBOARD_IMPORT_NOTES_MAX,
+  DASHBOARD_IMPORT_PUBLISH_NOTE,
   DASHBOARD_IMPORT_SENT,
+  DASHBOARD_IMPORT_SENT_EVENTS,
+  DASHBOARD_IMPORT_SENT_EVENTS_NAME,
   DASHBOARD_IMPORT_SENT_NAME,
   DASHBOARD_IMPORT_URL_FIELD,
   RESEND_REGIONS,
@@ -25,10 +36,13 @@ import {
   dashboardImportAliasNote,
   dashboardImportEventsNote,
   dashboardImportRegionNote,
+  dashboardImportSchemaNote,
 } from '#api/constants/dashboard-imports'
+import { DASHBOARD_DNS_WRITABLE_ZONES } from '#api/constants/dashboard-dns'
 import {
   DASHBOARD_COLLECTIONS,
   DASHBOARD_CONTACT_STATUSES,
+  DASHBOARD_DOMAIN_STATUSES,
   DASHBOARD_ERROR_CODES,
   DASHBOARD_IMPORT_RESOURCES,
   DASHBOARD_REFUSALS,
@@ -36,8 +50,12 @@ import {
   DASHBOARD_WEBHOOK_STATUSES,
 } from '#api/constants/dashboard-sets'
 import { DASHBOARD_WEBHOOK_SVIX_SECRET } from '#api/constants/dashboard-webhooks'
+import { valuesOf } from '#api/constants/sets'
 import { audiencesCreate } from '#api/lib/dashboard/audiences'
+import { automationsCreate } from '#api/lib/dashboard/automations'
 import { broadcastsCreate } from '#api/lib/dashboard/broadcasts'
+import { eventsCreate } from '#api/lib/dashboard/events'
+import { resendFlowOf } from '#api/lib/dashboard/import-flow'
 import { contactPropertiesCreate, propertiesFitted, propertiesOf } from '#api/lib/dashboard/properties'
 import { topicsCreate, topicsOf } from '#api/lib/dashboard/topics'
 import type { DashboardTopicChoice } from '#api/types/types/dashboard-people'
@@ -60,19 +78,23 @@ import { planLimitsOf, withServerLimits } from '#api/lib/dashboard/plan-usage'
 import { suppressionsCreate } from '#api/lib/dashboard/suppressions'
 import { templatesCreate, templatesPublish } from '#api/lib/dashboard/templates'
 import { webhooksCreate, webhooksUpdate } from '#api/lib/dashboard/webhooks'
-import type { DashboardContactRow } from '#api/types/interfaces/dashboard'
+import type { DashboardContactRow, DashboardTemplateRow } from '#api/types/interfaces/dashboard'
 import type {
   DashboardImportCount,
+  DashboardImportFlowRefs,
   DashboardImportKnown,
   DashboardImportRefRow,
   DashboardImportRun,
+  DashboardSourceAutomation,
   DashboardSourceBroadcast,
   DashboardSourceContact,
   DashboardSourceDomain,
+  DashboardSourceEvent,
   DashboardSourceSegment,
   DashboardSourceTemplate,
   DashboardSourceWebhook,
 } from '#api/types/interfaces/dashboard-imports'
+import type { DashboardEventFieldType } from '#api/types/types/dashboard-automations'
 import type { DashboardImportStep } from '#api/types/types/dashboard-imports'
 import type {
   DashboardCollection,
@@ -203,6 +225,24 @@ const domainMade = async (
   }
 }
 
+const publishOffered = async (
+  run: DashboardImportRun,
+  name: string,
+  domainId: string,
+): Promise<void> => {
+  const port = run.ports.dns
+  if (!port || !domainId) return
+  const row = await run.store.get(DASHBOARD_COLLECTIONS.DOMAINS, run.job.workspaceId, domainId)
+  if (!row?.platformDomainId || row.status === DASHBOARD_DOMAIN_STATUSES.VERIFIED) return
+  run.budget.calls += 1
+  const reading = await port.zone(row).catch(() => null)
+  if (!reading || !DASHBOARD_DNS_WRITABLE_ZONES.includes(reading.zone)) return
+  const count = countOf(run, DASHBOARD_IMPORT_RESOURCES.DOMAINS)
+  if (count.notes.length < DASHBOARD_IMPORT_NOTES_MAX) {
+    count.notes.push({ name, reason: DASHBOARD_IMPORT_PUBLISH_NOTE, domainId })
+  }
+}
+
 const domainsStep: DashboardImportStep = async (run, cursor) => {
   const resource = DASHBOARD_IMPORT_RESOURCES.DOMAINS
   const count = countOf(run, resource)
@@ -222,9 +262,12 @@ const domainsStep: DashboardImportStep = async (run, cursor) => {
     if (local) {
       count.reused += 1
       await remember(run, resource, domain.id, local)
+      await publishOffered(run, name, local)
       continue
     }
-    await remember(run, resource, domain.id, await domainMade(run, domain, name))
+    const made = await domainMade(run, domain, name)
+    await remember(run, resource, domain.id, made)
+    await publishOffered(run, name, made)
   }
   return null
 }
@@ -348,7 +391,7 @@ const peoplePlaced = async (
   const fresh = new Set(await run.store.insertMany(DASHBOARD_COLLECTIONS.CONTACTS, taking))
   count.created += fresh.size
   count.reused += rows.length - absent.length + (taking.length - fresh.size)
-  await countPeople(run.store, now, workspaceId, fresh.size)
+  await countPeople(run.store, now, workspaceId, fresh.size, run.ports)
   await run.store.insertMany(
     DASHBOARD_COLLECTIONS.IMPORT_REFS,
     valid.flatMap((contact, index): DashboardImportRefRow[] => {
@@ -777,6 +820,149 @@ const apiKeysStep: DashboardImportStep = async (run) => {
   return null
 }
 
+const fieldTypeOf = (named: string): DashboardEventFieldType | undefined =>
+  valuesOf(DASHBOARD_EVENT_FIELD_TYPES).find((known) => known === named)
+
+const eventMade = async (run: DashboardImportRun, event: DashboardSourceEvent): Promise<string> => {
+  const resource = DASHBOARD_IMPORT_RESOURCES.EVENTS
+  const label = event.name || event.id
+  const schema: Record<string, DashboardEventFieldType> = {}
+  const dropped: string[] = []
+  for (const [field, named] of Object.entries(event.schema)) {
+    const type = fieldTypeOf(named)
+    if (type && DASHBOARD_PROPERTY_KEY.test(field)) schema[field] = type
+    else dropped.push(field)
+  }
+  try {
+    const made = await runDashboardMethod(eventsCreate, run.context, {
+      name: event.name,
+      ...(Object.keys(schema).length > 0 ? { schema } : {}),
+    })
+    countOf(run, resource).created += 1
+    if (dropped.length > 0) warned(run, resource, label, dashboardImportSchemaNote(dropped))
+    return made.id
+  } catch (cause) {
+    skipped(run, resource, label, refusalOf(cause).message)
+    return ''
+  }
+}
+
+const eventsStep: DashboardImportStep = async (run, cursor) => {
+  const resource = DASHBOARD_IMPORT_RESOURCES.EVENTS
+  const count = countOf(run, resource)
+  warnedOnce(run, resource, DASHBOARD_IMPORT_SENT_EVENTS_NAME, DASHBOARD_IMPORT_SENT_EVENTS)
+  const page = await run.source.events(cursor.after)
+  for (const event of page.items) {
+    const known = await knownOf(run, resource, event.id, DASHBOARD_COLLECTIONS.EVENTS)
+    if (known.done) continue
+    count.found += 1
+    const twin = event.name
+      ? await run.store.get(
+          DASHBOARD_COLLECTIONS.EVENTS,
+          run.job.workspaceId,
+          dashboardEventId(event.name),
+        )
+      : null
+    const local = known.localId ?? twin?.id ?? null
+    if (local) {
+      count.reused += 1
+      await remember(run, resource, event.id, local)
+      continue
+    }
+    await remember(run, resource, event.id, await eventMade(run, event))
+  }
+  return page.next ? { after: page.next, part: cursor.part } : null
+}
+
+const templateHere = async (
+  run: DashboardImportRun,
+  ref: string,
+): Promise<DashboardTemplateRow | null> => {
+  const resource = DASHBOARD_IMPORT_RESOURCES.TEMPLATES
+  const collection = DASHBOARD_COLLECTIONS.TEMPLATES
+  const known = (await knownOf(run, resource, ref, collection)).localId
+  const named = known ? null : (await run.source.template(ref)).id
+  const local =
+    known ?? (named && named !== ref ? (await knownOf(run, resource, named, collection)).localId : null)
+  return local ? run.store.get(collection, run.job.workspaceId, local) : null
+}
+
+const flowRefs = (run: DashboardImportRun): DashboardImportFlowRefs => {
+  const templates = new Map<string, Promise<DashboardTemplateRow | null>>()
+  return {
+    template: (ref) => {
+      const held = templates.get(ref) ?? templateHere(run, ref)
+      templates.set(ref, held)
+      return held
+    },
+    audience: async (segmentId) =>
+      (
+        await knownOf(
+          run,
+          DASHBOARD_IMPORT_RESOURCES.AUDIENCES,
+          segmentId,
+          DASHBOARD_COLLECTIONS.AUDIENCES,
+        )
+      ).localId,
+    topic: async (topicId) =>
+      (await knownOf(run, DASHBOARD_IMPORT_RESOURCES.TOPICS, topicId, DASHBOARD_COLLECTIONS.TOPICS))
+        .localId,
+  }
+}
+
+const automationMade = async (
+  run: DashboardImportRun,
+  automation: DashboardSourceAutomation,
+  refs: DashboardImportFlowRefs,
+): Promise<string> => {
+  const resource = DASHBOARD_IMPORT_RESOURCES.AUTOMATIONS
+  const flow = await resendFlowOf(automation, refs)
+  if (flow.problem) {
+    skipped(run, resource, automation.name, flow.problem)
+    return ''
+  }
+  try {
+    const made = await runDashboardMethod(automationsCreate, run.context, {
+      name: automation.name.slice(0, DASHBOARD_NAME_MAX),
+      trigger: flow.trigger,
+      steps: flow.steps,
+    })
+    countOf(run, resource).created += 1
+    for (const note of flow.notes) warned(run, resource, automation.name, note)
+    return made.id
+  } catch (cause) {
+    skipped(run, resource, automation.name, refusalOf(cause).message)
+    return ''
+  }
+}
+
+const automationsStep: DashboardImportStep = async (run, cursor) => {
+  const resource = DASHBOARD_IMPORT_RESOURCES.AUTOMATIONS
+  const count = countOf(run, resource)
+  const refs = flowRefs(run)
+  const page = await run.source.automations(cursor.after)
+  for (const ref of page.items) {
+    if (importSpent(run)) return cursor
+    const known = await knownOf(run, resource, ref.id, DASHBOARD_COLLECTIONS.AUTOMATIONS)
+    if (known.done) continue
+    count.found += 1
+    warnedOnce(run, resource, DASHBOARD_IMPORT_DRAFTS_NAME, DASHBOARD_IMPORT_DRAFTS)
+    if (known.localId) {
+      count.reused += 1
+      await remember(run, resource, ref.id, known.localId)
+      continue
+    }
+    const automation = await run.source.automation(ref.id)
+    if (!automation) {
+      skipped(run, resource, ref.name, DASHBOARD_IMPORT_FLOW_GONE)
+      await remember(run, resource, ref.id, '')
+      continue
+    }
+    await remember(run, resource, ref.id, await automationMade(run, automation, refs))
+  }
+  return page.next ? { after: page.next, part: cursor.part } : null
+}
+
 export const importSteps: Partial<Record<DashboardImportResource, DashboardImportStep>> = {
   [DASHBOARD_IMPORT_RESOURCES.DOMAINS]: domainsStep,
   [DASHBOARD_IMPORT_RESOURCES.SUPPRESSIONS]: suppressionsStep,
@@ -787,5 +973,7 @@ export const importSteps: Partial<Record<DashboardImportResource, DashboardImpor
   [DASHBOARD_IMPORT_RESOURCES.TEMPLATES]: templatesStep,
   [DASHBOARD_IMPORT_RESOURCES.BROADCASTS]: broadcastsStep,
   [DASHBOARD_IMPORT_RESOURCES.WEBHOOKS]: webhooksStep,
+  [DASHBOARD_IMPORT_RESOURCES.EVENTS]: eventsStep,
+  [DASHBOARD_IMPORT_RESOURCES.AUTOMATIONS]: automationsStep,
   [DASHBOARD_IMPORT_RESOURCES.API_KEYS]: apiKeysStep,
 }

@@ -18,6 +18,7 @@ export interface ShareCardDraft {
   label: string
   title: string
   lede: string
+  retired?: boolean
 }
 
 export interface SiteShareCardProps {

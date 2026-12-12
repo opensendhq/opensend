@@ -43,6 +43,8 @@ import {
 import { APP_NAME, APP_SLUG } from '@repo/api/constants/app-config'
 import {
   PRODUCT_CLASS,
+  PRODUCT_ENV_PREFIX,
+  PRODUCT_IMAGE,
   PRODUCT_KEY_PREFIX,
   PRODUCT_NAME,
   PRODUCT_PACKAGE,
@@ -70,10 +72,21 @@ export const DOCS_HOSTING_OWNER: string = `ssh root@<server> ${DOCS_HOSTING_COMM
 
 export const DOCS_HOSTING_OWNER_BY_COMMAND: string = `${DOCS_HOSTING_COMMAND} owner you@example.com`
 
-export const DOCS_HOSTING_CONTAINERS: string = `cd apps/server/deploy
-echo SERVER_NAME=mail.example.com > .env
-docker compose up -d --build
+export const DOCS_HOSTING_DOCKER_INSTALL: string = 'sudo bash install-docker.sh mail.example.com'
+
+export const DOCS_HOSTING_DOCKER_COMMANDS: string = `${DOCS_HOSTING_COMMAND} status
+${DOCS_HOSTING_COMMAND} logs
+${DOCS_HOSTING_COMMAND} upgrade
+${DOCS_HOSTING_COMMAND} password someone@example.com`
+
+export const DOCS_HOSTING_CONTAINERS: string = `echo SERVER_NAME=mail.example.com > .env
+docker compose up -d
 docker compose exec ${PRODUCT_SLUG} ${DOCS_HOSTING_COMMAND} owner`
+
+export const DOCS_HOSTING_RUN_IMAGE: string = `docker run -d --name ${PRODUCT_SLUG} -p 3000:3000 -v ${PRODUCT_SLUG}-data:/data \\
+  -e SERVER_URL=https://mail.example.com ${PRODUCT_IMAGE}`
+
+export const DOCS_HOSTING_IMAGE_VERSION: string = `${PRODUCT_ENV_PREFIX}_VERSION`
 
 export const DOCS_HOSTING_BY_HAND: string = `bun add ${DOCS_HOSTING_PACKAGE} ${DOCS_HOSTING_ENGINE}
 
@@ -135,7 +148,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       title: 'What you run',
       blocks: [
         docsNote(
-          'Not released yet. The server and the engine are not published as packages, and the installer has only run on test servers of our own, with Ubuntu 24.04 and Debian 12. Read this page as a preview of what is built.',
+          'Not released yet. The server is not published as a package or as an image, the engine is not released, and the installers have only run on test servers of our own, with Ubuntu 24.04 and Debian 12. Read this page as a preview of what is built.',
         ),
         docsText(
           `One program, \`${DOCS_HOSTING_COMMAND}\`, serves the dashboard and this API from one address. These docs stay on our site, and a link to them from your dashboard opens them there. It keeps everything in one folder: a SQLite database, the files of your emails and what the engine stores. It also runs the schedule that sends broadcasts and moves automations along, once a minute.`,
@@ -166,9 +179,10 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       title: 'What you need',
       blocks: [
         docsList(
-          'A server with Debian or Ubuntu and root access. The installer is written for those two.',
+          'A Linux server with root access. The installer with Docker runs where Docker\'s own install script does, such as Debian, Ubuntu and Fedora. The one without Docker is written for Debian and Ubuntu.',
           'A name that points at it with an A record, such as `mail.example.com`. People open the dashboard there, and programs call the API there.',
           'Ports 80 and 443 open, for the certificate and for `https`.',
+          'An IPv4 address. The registry the image comes from, and the host the runtime of the installer without Docker comes from, have no IPv6.',
           'For your own engine: port 25 open in both directions, and a PTR record that names the server for its address. Many hosting companies keep port 25 closed on a new account until you ask them.',
           `For SMTP: the port you give it open to the programs that send, usually \`${DASHBOARD_SMTP_PORT}\`.`,
         ),
@@ -199,10 +213,59 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       ],
     },
     {
-      id: 'install',
-      title: 'Install it',
+      id: 'containers',
+      title: 'Install it with Docker',
       blocks: [
-        docsText('The installer takes the address people will open.'),
+        docsText(
+          `The image \`${PRODUCT_IMAGE}\` holds the server, for \`amd64\` and \`arm64\` machines. On a new Linux server, the installer with Docker takes the name people will open:`,
+        ),
+        docsCode(DOCS_BASH, DOCS_HOSTING_DOCKER_INSTALL),
+        docsSteps(
+          'It installs Docker with Docker\'s own script when the server has none.',
+          `It writes a group of three containers to the \`${PRODUCT_SLUG}\` folder in \`/opt\`: the server, Caddy, which serves \`https\` and renews the certificate, and one that hands the certificate to the mail port.`,
+          'It fetches the image, starts the containers and waits until the server answers.',
+          'It ends with the address of the setup page and the setup code. The server makes its secret at the first start and keeps it with its data, in a volume.',
+        ),
+        docsText(
+          'Run it again to upgrade: it keeps your settings and starts the newest image. It also leaves a command for the rest, which hands every other word to the server in its container:',
+        ),
+        docsCode(DOCS_BASH, DOCS_HOSTING_DOCKER_COMMANDS),
+        docsText(
+          'With Docker Compose by hand, `compose.yaml` is the same group. Put the name in a `.env` file beside it, start it, and print the setup page:',
+        ),
+        docsCode(DOCS_BASH, DOCS_HOSTING_CONTAINERS),
+        docsText(
+          `To choose the setup code yourself, put \`SETUP_CODE\` beside \`SERVER_NAME\` before the first start. \`${DOCS_HOSTING_IMAGE_VERSION}\` holds the server to one version instead of the newest.`,
+        ),
+        docsText(
+          `To take mail over SMTP, put \`SMTP_PORT=${DASHBOARD_SMTP_PORT}\` beside \`SERVER_NAME\` once \`docker compose exec ${PRODUCT_SLUG} ls /tls\` lists \`cert.pem\` and \`key.pem\`, then run \`docker compose up -d\` again.`,
+        ),
+        docsText(
+          `The image holds the server alone, so it sends through ${APP_NAME} once you give it an API key, on the setup page or under Settings, Server. The engine joins the image when it is released. \`install-docker.sh\`, \`compose.yaml\` and \`coolify.yaml\` are in the server's package and in its source, under \`apps/server/deploy\`.`,
+        ),
+      ],
+    },
+    {
+      id: 'platforms',
+      title: 'On Coolify and other platforms',
+      blocks: [
+        docsText(
+          'Coolify brings its own proxy and certificates, so it runs the server alone. Create a Docker Compose Empty service and paste `coolify.yaml`. Coolify gives the service an address, and the setup code is the `SERVICE_PASSWORD_SETUPCODE` value among its variables.',
+        ),
+        docsText(
+          'Any other platform that runs a container needs four things: the image, port 3000 or the port it gives in `PORT`, a volume that lasts on `/data`, and `SERVER_URL` set to the address it serves. Behind its proxy, also set `SERVER_TRUSTED_PROXIES` to the range of the proxy, so that limits stay per visitor.',
+        ),
+        docsCode(DOCS_BASH, DOCS_HOSTING_RUN_IMAGE),
+        docsText(
+          'SMTP and the engine need ports of their own that these platforms do not pass on. Use the installer for them.',
+        ),
+      ],
+    },
+    {
+      id: 'install',
+      title: 'Install it without Docker',
+      blocks: [
+        docsText('The installer without Docker takes the address people will open.'),
         docsCode(DOCS_BASH, DOCS_HOSTING_INSTALL),
         docsSteps(
           'It installs Caddy, which serves `https` and renews the certificate, and Bun, which runs the server.',
@@ -266,7 +329,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       title: 'On a cloud server',
       blocks: [
         docsText(
-          'A host that takes user data, such as Hetzner or DigitalOcean, can run the installer by itself when the server starts for the first time. `cloud-init.sh` is the same installer with your address on its third line and a setup code of your own on its fourth, so it takes no arguments.',
+          'A host that takes user data, such as Hetzner or DigitalOcean, can run the installer by itself when the server starts for the first time. `cloud-init.sh` is the same installer with your address on its third line and a setup code of your own on its fourth, so it takes no arguments. `cloud-init-docker.sh` is the same for the installer with Docker, and the steps below are the same for both.',
         ),
         docsSteps(
           'Change the address on line 3 of `cloud-init.sh`.',
@@ -286,27 +349,6 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       ],
     },
     {
-      id: 'containers',
-      title: 'With Docker',
-      blocks: [
-        docsText(
-          'The source holds an image and a group of three containers: the server, Caddy for `https`, and one that hands the certificate to the mail port. The group needs one value, the name people open.',
-        ),
-        docsCode(DOCS_BASH, DOCS_HOSTING_CONTAINERS),
-        docsSteps(
-          'The third line builds the image from the source and starts the containers. The build takes a few minutes and about 5 GB of memory, far more than the server needs to run, so build it on a machine that has them.',
-          'The server makes its secret at the first start and keeps it with the data, in a volume.',
-          'The last line prints the address of the setup page with the setup code. To choose the code yourself, put `SETUP_CODE` beside `SERVER_NAME` before the first start.',
-        ),
-        docsText(
-          `To take mail over SMTP, put \`SMTP_PORT=${DASHBOARD_SMTP_PORT}\` beside \`SERVER_NAME\` once \`docker compose exec ${PRODUCT_SLUG} ls /tls\` lists \`cert.pem\` and \`key.pem\`, then run \`docker compose up -d\` again.`,
-        ),
-        docsText(
-          `The image holds the server alone, so it sends through ${APP_NAME} once you give it an API key, on the setup page or under Settings, Server. The engine joins the image when it is released. To upgrade, fetch the newer source and run the third line again: the data stays in its volume.`,
-        ),
-      ],
-    },
-    {
       id: 'commands',
       title: 'Run and upgrade it',
       blocks: [
@@ -319,7 +361,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
             ['`start`, `stop`, `restart`', 'Controls the service'],
             [
               '`upgrade`',
-              'Installs the newest server and engine, writes the service files of that version, then restarts',
+              'Without Docker, installs the newest server and engine, writes the service files of that version, then restarts. With Docker, fetches the newest image and starts it',
             ],
             [
               '`owner`',
@@ -344,7 +386,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           ],
         ),
         docsText(
-          `Everything the server stores is under \`SERVER_DATA_DIR\`, which the installer sets to the \`${PRODUCT_SLUG}\` folder in \`/var/lib\`. Stop the service and copy that folder to back it up. The migrations of a new version run by themselves when it starts.`,
+          `Everything the server stores is under \`SERVER_DATA_DIR\`, which the installer without Docker sets to the \`${PRODUCT_SLUG}\` folder in \`/var/lib\`. With Docker it is the volume \`${PRODUCT_SLUG}_data\`, secret included. Stop the server and copy that folder or volume to back it up. The migrations of a new version run by themselves when it starts.`,
         ),
       ],
     },
@@ -414,7 +456,9 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           {
             id: 'sign-ups',
             title: 'Open sign-ups',
-            text: `Open Settings, then Server. Switch on ${DASHBOARD_SERVER_SIGN_UPS_LABEL} to let anybody who reaches the address make an account, and switch it off to let people in by invitation only.`,
+            get text() {
+              return `Open Settings, then Server. Switch on ${DASHBOARD_SERVER_SIGN_UPS_LABEL()} to let anybody who reaches the address make an account, and switch it off to let people in by invitation only.`
+            },
             scene: DOCS_SCENES.SERVER_SETTINGS,
             mark: DOCS_SCENE_MARKS.SERVER_SIGN_UPS,
           },
@@ -428,7 +472,9 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           {
             id: 'limits',
             title: 'Set the limits',
-            text: `Type a limit for each workspace, or leave a field empty for none, then press ${DASHBOARD_SERVER_LIMITS_SAVE}. A change holds at once for every workspace on the server.`,
+            get text() {
+              return `Type a limit for each workspace, or leave a field empty for none, then press ${DASHBOARD_SERVER_LIMITS_SAVE()}. A change holds at once for every workspace on the server.`
+            },
             scene: DOCS_SCENES.SERVER_SETTINGS,
             mark: DOCS_SCENE_MARKS.SERVER_LIMITS,
           },

@@ -33,6 +33,7 @@ import type {
 } from '#api/types/interfaces/dashboard'
 import type { DashboardInboundFile } from '#api/types/interfaces/dashboard-inbound'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
+import { inboundBodyReasonOf } from '#api/lib/dashboard/inbound-body'
 import {
   inboundDownloadLink,
   inboundEmailRemoved,
@@ -120,6 +121,12 @@ export const inboundView = inboundSummary.extend({
   text: z.string().nullable().describe('The message as plain text, or `null`.'),
   html: z.string().nullable().describe('The message as HTML, or `null`.'),
   truncated: z.boolean().describe('Whether the message was too long to keep whole.'),
+  bodyReason: z
+    .string()
+    .nullable()
+    .describe(
+      'Why the text and the HTML of the message were not kept, in words: the storage of the plan was full when it arrived. `text` and `html` are `null` then, and the sender, the recipient, the subject and the files are kept as always. `null` when they were kept.',
+    ),
   messageId: z.string().describe('The `Message-ID` header of the message.'),
 })
 
@@ -178,6 +185,7 @@ const inboundViewOf = (row: DashboardInboundRow, now: number): z.input<typeof in
   text: row.text,
   html: row.html,
   truncated: row.truncated,
+  bodyReason: inboundBodyReasonOf(row),
   messageId: row.messageId,
 })
 

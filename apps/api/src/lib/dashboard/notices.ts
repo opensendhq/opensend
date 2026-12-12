@@ -9,8 +9,6 @@ import {
   DASHBOARD_BILLING_NOTICES,
   DASHBOARD_NOTICE_CANCEL_FREE,
   DASHBOARD_NOTICE_CANCEL_LOCKED,
-  DASHBOARD_NOTICE_CENTS,
-  DASHBOARD_NOTICE_CURRENCY,
   DASHBOARD_NOTICE_DATED,
   DASHBOARD_NOTICE_DATE_FORMAT,
   DASHBOARD_NOTICE_DATE_LOCALE,
@@ -25,29 +23,35 @@ import {
   DASHBOARD_NOTICE_LEASE_MS,
   DASHBOARD_NOTICE_LETTERS,
   DASHBOARD_NOTICE_MARK_JOIN,
-  DASHBOARD_NOTICE_MONEY_DIGITS,
   DASHBOARD_NOTICE_NEAR_SHARE,
   DASHBOARD_NOTICE_NUMBER_LOCALE,
   DASHBOARD_NOTICE_PAID_MORE,
   DASHBOARD_NOTICE_PERIODS,
+  DASHBOARD_NOTICE_RENEWAL_AHEAD_MS,
+  DASHBOARD_NOTICE_RENEWS_VALUE,
   DASHBOARD_NOTICE_SLOTS,
+  DASHBOARD_NOTICE_SWITCHED,
   DASHBOARD_NOTICE_TAB_PARAM,
   DASHBOARD_NOTICE_TABS,
   DASHBOARD_NOTICE_TRIES,
   DASHBOARD_NOTICE_WHAT,
   DASHBOARD_NOTICES_PER_TICK,
+  dashboardNoticeMoney,
   dashboardNoticeNearCharged,
   dashboardNoticeNearStops,
   dashboardNoticeReachedCharged,
   dashboardNoticeReachedStops,
   dashboardNoticeTeam,
+  dashboardNoticeTeamOf,
 } from '#api/constants/dashboard-notices'
+import { dashboardPlanOffer } from '#api/constants/dashboard-plans'
 import {
   DASHBOARD_BILLING_INTERVALS,
   DASHBOARD_COLLECTIONS,
   DASHBOARD_MEMBER_ROLES,
   DASHBOARD_MEMBER_STATUSES,
 } from '#api/constants/dashboard-sets'
+import { PRODUCT_NAME } from '#api/constants/product-config'
 import { systemBrandOf, systemLetterBody } from '#api/lib/dashboard/system-mail'
 import { createLog } from '#api/lib/log'
 import type {
@@ -72,15 +76,20 @@ const log = createLog(DASHBOARD_LOG_SCOPE)
 const dateOf = (at: number): string =>
   new Intl.DateTimeFormat(DASHBOARD_NOTICE_DATE_LOCALE, DASHBOARD_NOTICE_DATE_FORMAT).format(at)
 
-const countOf = (value: number): string => value.toLocaleString(DASHBOARD_NOTICE_NUMBER_LOCALE)
+export const noticeCount = (value: number): string =>
+  value.toLocaleString(DASHBOARD_NOTICE_NUMBER_LOCALE)
 
-const moneyOf = (cents: number): string =>
-  `${DASHBOARD_NOTICE_CURRENCY}${(cents / DASHBOARD_NOTICE_CENTS).toFixed(DASHBOARD_NOTICE_MONEY_DIGITS)}`
-
-const settingsLink = (ports: DashboardPorts, workspaceId: string, tab: DashboardNoticeTab): string =>
+export const noticeLink = (
+  ports: DashboardPorts,
+  workspaceId: string,
+  tab: DashboardNoticeTab,
+): string =>
   `${ports.appUrl ?? ''}${APP_PATHS.DASHBOARD_SETTINGS}?${DASHBOARD_NOTICE_TAB_PARAM}=${tab}&${DASHBOARD_WORKSPACE_PARAM}=${workspaceId}`
 
-const teamOf = async (store: DashboardStore, workspaceId: string): Promise<DashboardMemberRow[]> =>
+export const noticeTeamOf = async (
+  store: DashboardStore,
+  workspaceId: string,
+): Promise<DashboardMemberRow[]> =>
   (
     await store.list(DASHBOARD_COLLECTIONS.MEMBERS, {
       workspaceId,
@@ -90,9 +99,45 @@ const teamOf = async (store: DashboardStore, workspaceId: string): Promise<Dashb
     })
   ).rows
 
+export const noticeManagers = (team: DashboardMemberRow[]): DashboardMemberRow[] =>
+  team.filter(
+    (member) =>
+      member.role === DASHBOARD_MEMBER_ROLES.OWNER || member.role === DASHBOARD_MEMBER_ROLES.ADMIN,
+  )
+
+const addressOf = (address: string): string => address.trim().toLowerCase()
+
 const addressesOf = (addresses: (string | null | undefined)[]): string[] => [
-  ...new Set(addresses.flatMap((address) => (address?.trim() ? [address.trim().toLowerCase()] : []))),
+  ...new Set(addresses.flatMap((address) => (address?.trim() ? [addressOf(address)] : []))),
 ]
+
+const noticeIdOf = async (
+  ports: DashboardPorts,
+  workspaceId: string,
+  kind: DashboardNoticeKind,
+  mark: string,
+  to: string,
+): Promise<string> => {
+  const hashed = await ports.hash([workspaceId, kind, mark, to].join(DASHBOARD_NOTICE_MARK_JOIN))
+  return `${DASHBOARD_NOTICE_ID_PREFIX}_${hashed.slice(0, DASHBOARD_NOTICE_ID_LENGTH)}`
+}
+
+const switchedOffBy = async (
+  store: DashboardStore,
+  workspaceId: string,
+  kind: DashboardNoticeKind,
+): Promise<string[]> => {
+  const switched = DASHBOARD_NOTICE_SWITCHED[kind]
+  if (!switched) return []
+  const members = await store.list(DASHBOARD_COLLECTIONS.MEMBERS, {
+    workspaceId,
+    limit: Number.MAX_SAFE_INTEGER,
+    offset: 0,
+  })
+  return members.rows
+    .filter((member) => member.notices?.[switched] === false)
+    .map((member) => addressOf(member.email))
+}
 
 export const noticed = async (
   store: DashboardStore,
@@ -101,13 +146,12 @@ export const noticed = async (
 ): Promise<number> => {
   if (!ports.mail || !ports.appUrl) return 0
   const now = ports.now()
+  const quiet = await switchedOffBy(store, draft.workspaceId, draft.kind)
   let queued = 0
   for (const to of addressesOf(draft.to)) {
-    const mark = await ports.hash(
-      [draft.workspaceId, draft.kind, draft.mark, to].join(DASHBOARD_NOTICE_MARK_JOIN),
-    )
+    if (quiet.includes(to)) continue
     const row: DashboardNoticeRow = {
-      id: `${DASHBOARD_NOTICE_ID_PREFIX}_${mark.slice(0, DASHBOARD_NOTICE_ID_LENGTH)}`,
+      id: await noticeIdOf(ports, draft.workspaceId, draft.kind, draft.mark, to),
       workspaceId: draft.workspaceId,
       createdAt: now,
       updatedAt: now,
@@ -151,7 +195,7 @@ const billingNotices = async (
   const until = plan.cancelsAt ?? plan.paidUntil ?? null
   if (DASHBOARD_NOTICE_DATED.includes(kind) && until === null) return
   const day = Math.floor(ports.now() / DASHBOARD_NOTICE_DAY_MS)
-  const owner = (await teamOf(store, workspace.id)).find(
+  const owner = (await noticeTeamOf(store, workspace.id)).find(
     (member) => member.role === DASHBOARD_MEMBER_ROLES.OWNER,
   )
   await noticed(store, ports, {
@@ -169,7 +213,7 @@ const billingNotices = async (
       [DASHBOARD_NOTICE_SLOTS.TEAM]: dashboardNoticeTeam(outcome.removed.length),
       [DASHBOARD_NOTICE_SLOTS.LINK]: opened
         ? `${ports.appUrl}${APP_PATHS.DASHBOARD}?${DASHBOARD_WORKSPACE_PARAM}=${workspace.id}`
-        : settingsLink(ports, workspace.id, DASHBOARD_NOTICE_TABS.BILLING),
+        : noticeLink(ports, workspace.id, DASHBOARD_NOTICE_TABS.BILLING),
     },
   })
   if (kind !== DASHBOARD_NOTICE_KINDS.PLAN_ENDED) return
@@ -187,6 +231,43 @@ const billingNotices = async (
   }
 }
 
+export const yearlyRenewalOf = (plan: DashboardPlanRow): number | null => {
+  const offer = dashboardPlanOffer(plan.id)
+  if (!offer || offer.yearlyPriceCents <= 0) return null
+  if (plan.interval !== DASHBOARD_BILLING_INTERVALS.YEAR || plan.cancelsAt) return null
+  return typeof plan.paidUntil === 'number' ? plan.paidUntil : null
+}
+
+const renewalReminded = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  workspaceId: string,
+  plan: DashboardPlanRow,
+): Promise<void> => {
+  const renewsAt = yearlyRenewalOf(plan)
+  if (renewsAt === null || !ports.mail || !ports.appUrl) return
+  const dueAt = renewsAt - DASHBOARD_NOTICE_RENEWAL_AHEAD_MS
+  if (dueAt <= ports.now()) return
+  const reminder: DashboardNoticeRow = {
+    id: await noticeIdOf(
+      ports,
+      workspaceId,
+      DASHBOARD_NOTICE_KINDS.RENEWAL_AHEAD,
+      String(renewsAt),
+      '',
+    ),
+    workspaceId,
+    createdAt: dueAt,
+    updatedAt: ports.now(),
+    kind: DASHBOARD_NOTICE_KINDS.RENEWAL_AHEAD,
+    to: '',
+    values: { [DASHBOARD_NOTICE_RENEWS_VALUE]: String(renewsAt) },
+    dueAt,
+    tries: 0,
+  }
+  await store.insert(DASHBOARD_COLLECTIONS.NOTICES, reminder)
+}
+
 export const billingNoticed = async (
   store: DashboardStore,
   ports: DashboardPorts,
@@ -198,6 +279,43 @@ export const billingNoticed = async (
   } catch (error) {
     log.error('billing_notice_failed', { workspaceId: outcome.workspace.id, error })
   }
+  try {
+    await renewalReminded(store, ports, outcome.workspace.id, outcome.plan)
+  } catch (error) {
+    log.error('renewal_notice_failed', { workspaceId: outcome.workspace.id, error })
+  }
+}
+
+const renewalTold = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  reminder: DashboardNoticeRow,
+): Promise<void> => {
+  const renewsAt = Number(reminder.values[DASHBOARD_NOTICE_RENEWS_VALUE])
+  const workspace = await store.get(
+    DASHBOARD_COLLECTIONS.WORKSPACES,
+    reminder.workspaceId,
+    reminder.workspaceId,
+  )
+  if (!workspace || renewsAt <= ports.now() || yearlyRenewalOf(workspace.plan) !== renewsAt) return
+  const offer = dashboardPlanOffer(workspace.plan.id)
+  if (!offer) return
+  const owner = (await noticeTeamOf(store, workspace.id)).find(
+    (member) => member.role === DASHBOARD_MEMBER_ROLES.OWNER,
+  )
+  await noticed(store, ports, {
+    workspaceId: workspace.id,
+    kind: DASHBOARD_NOTICE_KINDS.RENEWAL_AHEAD,
+    mark: String(renewsAt),
+    to: [owner?.email, workspace.billingEmail],
+    values: {
+      [DASHBOARD_NOTICE_SLOTS.WORKSPACE]: workspace.name,
+      [DASHBOARD_NOTICE_SLOTS.PLAN]: offer.name,
+      [DASHBOARD_NOTICE_SLOTS.DATE]: dateOf(renewsAt),
+      [DASHBOARD_NOTICE_SLOTS.AMOUNT]: dashboardNoticeMoney(offer.yearlyPriceCents),
+      [DASHBOARD_NOTICE_SLOTS.LINK]: noticeLink(ports, workspace.id, DASHBOARD_NOTICE_TABS.BILLING),
+    },
+  })
 }
 
 const usageNotices = async (
@@ -214,18 +332,15 @@ const usageNotices = async (
   const reached = before < limit && after >= limit
   if (!reached && !(before < near && after >= near)) return
   const date = dateOf(workspace.plan.renewsAt)
-  const rate = crossing.rate === null ? '' : moneyOf(crossing.rate)
+  const rate = crossing.rate === null ? '' : dashboardNoticeMoney(crossing.rate)
   const more = stops && ports.billing ? DASHBOARD_NOTICE_PAID_MORE : ''
   const whenNear = stops
-    ? `${dashboardNoticeNearStops(countOf(limit), date)}${more}`
-    : dashboardNoticeNearCharged(countOf(limit), rate, date)
+    ? `${dashboardNoticeNearStops(noticeCount(limit), date)}${more}`
+    : dashboardNoticeNearCharged(noticeCount(limit), rate, date)
   const whenReached = stops
     ? `${dashboardNoticeReachedStops(date)}${more}`
     : dashboardNoticeReachedCharged(rate, date)
-  const told = (await teamOf(store, workspace.id)).filter(
-    (member) =>
-      member.role === DASHBOARD_MEMBER_ROLES.OWNER || member.role === DASHBOARD_MEMBER_ROLES.ADMIN,
-  )
+  const told = noticeManagers(await noticeTeamOf(store, workspace.id))
   await noticed(store, ports, {
     workspaceId: workspace.id,
     kind: reached ? DASHBOARD_NOTICE_KINDS.USAGE_REACHED : DASHBOARD_NOTICE_KINDS.USAGE_NEAR,
@@ -235,10 +350,10 @@ const usageNotices = async (
       [DASHBOARD_NOTICE_SLOTS.WORKSPACE]: workspace.name,
       [DASHBOARD_NOTICE_SLOTS.PLAN]: crossing.plan,
       [DASHBOARD_NOTICE_SLOTS.WHAT]: what,
-      [DASHBOARD_NOTICE_SLOTS.USED]: countOf(after),
-      [DASHBOARD_NOTICE_SLOTS.LIMIT]: countOf(limit),
+      [DASHBOARD_NOTICE_SLOTS.USED]: noticeCount(after),
+      [DASHBOARD_NOTICE_SLOTS.LIMIT]: noticeCount(limit),
       [DASHBOARD_NOTICE_SLOTS.NEXT]: reached ? whenReached : whenNear,
-      [DASHBOARD_NOTICE_SLOTS.LINK]: settingsLink(ports, workspace.id, DASHBOARD_NOTICE_TABS.USAGE),
+      [DASHBOARD_NOTICE_SLOTS.LINK]: noticeLink(ports, workspace.id, DASHBOARD_NOTICE_TABS.USAGE),
     },
   })
 }
@@ -252,6 +367,34 @@ export const usageNoticed = async (
     await usageNotices(store, ports, crossing)
   } catch (error) {
     log.error('usage_notice_failed', { workspaceId: crossing.workspace.id, error })
+  }
+}
+
+export const withdrawalNoticed = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  invitation: DashboardMemberRow,
+  by: string | null,
+): Promise<void> => {
+  try {
+    const workspace = await store.get(
+      DASHBOARD_COLLECTIONS.WORKSPACES,
+      invitation.workspaceId,
+      invitation.workspaceId,
+    )
+    const name = workspace?.name ?? PRODUCT_NAME
+    await noticed(store, ports, {
+      workspaceId: invitation.workspaceId,
+      kind: DASHBOARD_NOTICE_KINDS.INVITATION_WITHDRAWN,
+      mark: invitation.id,
+      to: [invitation.email],
+      values: {
+        [DASHBOARD_NOTICE_SLOTS.WORKSPACE]: name,
+        [DASHBOARD_NOTICE_SLOTS.BY]: by?.trim() || dashboardNoticeTeamOf(name),
+      },
+    })
+  } catch (error) {
+    log.error('withdrawal_notice_failed', { workspaceId: invitation.workspaceId, error })
   }
 }
 
@@ -270,6 +413,20 @@ const mailed = async (ports: DashboardPorts, row: DashboardNoticeRow): Promise<b
   }
 }
 
+const reminded = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  row: DashboardNoticeRow,
+): Promise<boolean> => {
+  try {
+    await renewalTold(store, ports, row)
+    return true
+  } catch (error) {
+    log.error('renewal_notice_failed', { workspaceId: row.workspaceId, error })
+    return false
+  }
+}
+
 export const sendDueNotices = async (store: DashboardStore, ports: DashboardPorts): Promise<number> => {
   if (!ports.mail) return 0
   const now = ports.now()
@@ -281,7 +438,8 @@ export const sendDueNotices = async (store: DashboardStore, ports: DashboardPort
   )
   let sent = 0
   for (const row of due) {
-    const done = await mailed(ports, row)
+    const reminder = row.to === ''
+    const done = reminder ? await reminded(store, ports, row) : await mailed(ports, row)
     const tries = row.tries + 1
     const over = done || tries >= DASHBOARD_NOTICE_TRIES
     if (!done && over) log.warn('notice_given_up', { kind: row.kind, workspaceId: row.workspaceId })
@@ -291,7 +449,7 @@ export const sendDueNotices = async (store: DashboardStore, ports: DashboardPort
       tries,
       dueAt: over ? null : now + DASHBOARD_NOTICE_LEASE_MS,
     })
-    if (done) sent += 1
+    if (done && !reminder) sent += 1
   }
   return sent
 }

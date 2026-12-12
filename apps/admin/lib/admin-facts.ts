@@ -12,13 +12,16 @@ import {
   ADMIN_ACTIVITY_WAY_LABELS,
   ADMIN_BILLED_LABELS,
   ADMIN_BROWSER_LABELS,
-  ADMIN_INTERVAL_LABELS,
   ADMIN_DEVICE_LABELS,
-  ADMIN_SYSTEM_LABELS,
-  ADMIN_REGION_LABELS,
+  ADMIN_EMAIL_ORIGIN_LABELS,
+  ADMIN_EMAIL_STATUS_LOOKS,
+  ADMIN_INTERVAL_LABELS,
   ADMIN_METHOD_LABELS,
+  ADMIN_MODE_LABELS,
   ADMIN_PLACE_SOURCE_LABELS,
+  ADMIN_REGION_LABELS,
   ADMIN_SURFACE_LABELS,
+  ADMIN_SYSTEM_LABELS,
 } from '@/constants/admin-labels'
 import {
   adminAgo,
@@ -45,11 +48,12 @@ import type {
   AdminActivityTarget,
   AdminBillingCustomer,
   AdminBillingTotal,
-  AdminWorkspaceBillingBody,
   AdminDomainBody,
+  AdminEmailBody,
   AdminMailboxBody,
   AdminUserBody,
   AdminVisitBody,
+  AdminWorkspaceBillingBody,
   AdminWorkspaceBody,
 } from '@repo/api/types/interfaces/admin-contract'
 import { m } from '@repo/messages/paraglide/messages'
@@ -677,3 +681,70 @@ export const adminBillingTotalFacts = (totals: AdminBillingTotal[]): PropertyLis
       count: adminCount(total.orders),
     }),
   }))
+
+const addressesOf = (list: string[]): string =>
+  list.length ? list.join(ADMIN_LIST_JOIN) : m['admin.list.none']()
+
+const sentByOf = (email: AdminEmailBody): string => {
+  const origin = adminLabel(ADMIN_EMAIL_ORIGIN_LABELS, email.origin)
+  if (email.automation) {
+    return m['admin.send.byAutomation']({ origin, id: email.automation.automationId })
+  }
+  if (email.broadcastId) return m['admin.send.byBroadcast']({ origin, id: email.broadcastId })
+  return origin
+}
+
+export const adminEmailFacts = (email: AdminEmailBody | undefined): PropertyListItem[] | null =>
+  email
+    ? [
+        { id: 'id', label: m['admin.send.id'](), value: email.id, copy: email.id, field: true },
+        {
+          id: 'workspace',
+          label: m['admin.send.workspace'](),
+          value: email.workspaceName || email.workspaceId,
+        },
+        {
+          id: 'owner',
+          label: m['admin.send.owner'](),
+          value: email.owner?.email || m['admin.workspaces.noOwner'](),
+        },
+        { id: 'plan', label: m['admin.send.plan'](), value: adminPlanLabel(email.plan) },
+        { id: 'from', label: m['admin.send.from'](), value: email.from || m['admin.list.unknown']() },
+        { id: 'to', label: m['admin.send.to'](), value: addressesOf(email.to) },
+        { id: 'cc', label: m['admin.send.cc'](), value: addressesOf(email.cc) },
+        { id: 'bcc', label: m['admin.send.bcc'](), value: addressesOf(email.bcc) },
+        {
+          id: 'replyTo',
+          label: m['admin.send.replyTo'](),
+          value: email.replyTo || m['admin.list.none'](),
+        },
+        {
+          id: 'status',
+          label: m['admin.send.status'](),
+          value: adminLook(ADMIN_EMAIL_STATUS_LOOKS, email.status).label(),
+        },
+        { id: 'mode', label: m['admin.send.mode'](), value: adminLabel(ADMIN_MODE_LABELS, email.mode) },
+        { id: 'sentBy', label: m['admin.send.sentBy'](), value: sentByOf(email) },
+        { id: 'domain', label: m['admin.send.domain'](), value: email.domain || m['admin.list.unknown']() },
+        {
+          id: 'platform',
+          label: m['admin.send.platform'](),
+          value: email.providerId ?? m['admin.send.notHanded'](),
+          copy: email.providerId ?? undefined,
+          field: email.providerId !== null,
+        },
+        {
+          id: 'template',
+          label: m['admin.send.template'](),
+          value: email.templateId ?? m['admin.list.none'](),
+        },
+        { id: 'topic', label: m['admin.send.topic'](), value: email.topicId ?? m['admin.list.none']() },
+        { id: 'created', label: m['admin.send.created'](), value: adminMoment(email.createdAt) },
+        {
+          id: 'scheduled',
+          label: m['admin.send.scheduled'](),
+          value: email.scheduledAt ? adminMoment(email.scheduledAt) : m['admin.send.notScheduled'](),
+        },
+        { id: 'updated', label: m['admin.send.updated'](), value: adminMoment(email.updatedAt) },
+      ]
+    : null

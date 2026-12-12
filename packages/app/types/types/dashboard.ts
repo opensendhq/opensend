@@ -3,7 +3,7 @@ import type {
   DashboardScreens,
   DashboardSettingsTabs,
 } from '@/types/interfaces/dashboard'
-import type { AppPath } from '@repo/api/types/types/paths'
+import type { AppPaths } from '@repo/api/types/interfaces/app-paths'
 
 export type DashboardScreen =
   DashboardScreens[keyof DashboardScreens]
@@ -11,6 +11,6 @@ export type DashboardScreen =
 export type DashboardSettingsTab =
   DashboardSettingsTabs[keyof DashboardSettingsTabs]
 
-export type DashboardAppPath = Extract<AppPath, `/dashboard/${string}`>
+export type DashboardAppPath = AppPaths[Extract<keyof AppPaths, `DASHBOARD_${string}`>]
 
 export type DashboardPanel = DashboardPanels[keyof DashboardPanels]

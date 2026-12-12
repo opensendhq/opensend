@@ -22,14 +22,17 @@ import {
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
 import type { DocsSceneAutomationsProps } from '@/types/types/docs'
 import { DataTable } from '@repo/ui/components/data-table'
+import { useMemo } from 'react'
 
 export function DocsSceneAutomations({ scene, mark, step }: DocsSceneAutomationsProps) {
+  const docsSceneAutomationColumns = useMemo(() => DOCS_SCENE_AUTOMATION_COLUMNS(), [])
+  const automationsFields = useMemo(() => DASHBOARD_AUTOMATIONS_FIELDS(), [])
   const page = (
     <DocsScenePage
       screen={DASHBOARD_SCREENS.AUTOMATIONS}
-      description={DASHBOARD_AUTOMATIONS_DESCRIPTION}
-      searchLabel={DASHBOARD_AUTOMATIONS_SEARCH_LABEL}
-      searchPlaceholder={DASHBOARD_AUTOMATIONS_SEARCH_PLACEHOLDER}
+      description={DASHBOARD_AUTOMATIONS_DESCRIPTION()}
+      searchLabel={DASHBOARD_AUTOMATIONS_SEARCH_LABEL()}
+      searchPlaceholder={DASHBOARD_AUTOMATIONS_SEARCH_PLACEHOLDER()}
       tabs={<DashboardAutomationsTabs value={DASHBOARD_SCREENS.AUTOMATIONS} />}
       action={
         <DocsSceneKeyAction
@@ -42,7 +45,7 @@ export function DocsSceneAutomations({ scene, mark, step }: DocsSceneAutomations
     >
       <DataTable
         items={DOCS_SCENE_AUTOMATION_ROWS}
-        columns={DOCS_SCENE_AUTOMATION_COLUMNS}
+        columns={docsSceneAutomationColumns}
         itemKey={(row) => row.id}
         empty={dashboardEmpty(DASHBOARD_SCREENS.AUTOMATIONS, false)}
       />
@@ -56,10 +59,10 @@ export function DocsSceneAutomations({ scene, mark, step }: DocsSceneAutomations
   return (
     <DocsSceneCreate
       scene={scene}
-      title={DASHBOARD_AUTOMATION_NEW_TITLE}
-      description={DASHBOARD_AUTOMATION_NEW_DESCRIPTION}
-      submitLabel={DASHBOARD_AUTOMATION_NEW_SUBMIT}
-      fields={DASHBOARD_AUTOMATIONS_FIELDS}
+      title={DASHBOARD_AUTOMATION_NEW_TITLE()}
+      description={DASHBOARD_AUTOMATION_NEW_DESCRIPTION()}
+      submitLabel={DASHBOARD_AUTOMATION_NEW_SUBMIT()}
+      fields={automationsFields}
       values={DOCS_SCENE_AUTOMATION_VALUES}
       page={page}
       mark={mark}

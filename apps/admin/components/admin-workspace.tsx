@@ -1,10 +1,10 @@
+import { AdminEmailList } from '@/components/admin-email-list'
 import { AdminEntityFailed } from '@/components/admin-entity-failed'
 import { AdminEntityMissing } from '@/components/admin-entity-missing'
 import { AdminEntityPage } from '@/components/admin-entity-page'
 import { AdminSending } from '@/components/admin-sending'
 import { AdminWorkspaceBilling } from '@/components/admin-workspace-billing'
 import { AdminWorkspaceDomains } from '@/components/admin-workspace-domains'
-import { AdminWorkspaceEmails } from '@/components/admin-workspace-emails'
 import { AdminWorkspaceMembers } from '@/components/admin-workspace-members'
 import { AdminWorkspaceSettings } from '@/components/admin-workspace-settings'
 import { AdminWorkspaceUsage } from '@/components/admin-workspace-usage'
@@ -25,7 +25,7 @@ import { useParams } from 'react-router'
 
 export function AdminWorkspace() {
   const { id = '' } = useParams()
-  const tabs = useAdminTab(valuesOf(ADMIN_WORKSPACE_TABS), ADMIN_WORKSPACE_TABS.USAGE)
+  const tabs = useAdminTab(valuesOf(ADMIN_WORKSPACE_TABS), ADMIN_WORKSPACE_TABS.OVERVIEW)
   const workspace = useQuery({
     queryKey: [ADMIN_QUERY_SCOPE, ADMIN_QUERY_KEYS.WORKSPACE, id],
     queryFn: () => adminDataOf(adminWorkspaceRead(id)),
@@ -42,7 +42,7 @@ export function AdminWorkspace() {
       />
     )
   }
-  if (workspace.isError) {
+  if (workspace.isError && !workspace.data) {
     return (
       <AdminEntityFailed
         eyebrow={m['admin.workspace.eyebrow']()}
@@ -83,6 +83,7 @@ export function AdminWorkspace() {
       tabsLabel={m['admin.workspace.tabsLabel']()}
       tab={tabs.tab}
       onTab={tabs.setTab}
+      overview={ADMIN_WORKSPACE_TABS.OVERVIEW}
     >
       {tabs.tab === ADMIN_WORKSPACE_TABS.USAGE ? (
         <AdminWorkspaceUsage workspace={data} loading={loading} />
@@ -90,7 +91,7 @@ export function AdminWorkspace() {
       {tabs.tab === ADMIN_WORKSPACE_TABS.MEMBERS ? (
         <AdminWorkspaceMembers workspace={data} loading={loading} />
       ) : null}
-      {tabs.tab === ADMIN_WORKSPACE_TABS.EMAILS ? <AdminWorkspaceEmails workspaceId={id} /> : null}
+      {tabs.tab === ADMIN_WORKSPACE_TABS.EMAILS ? <AdminEmailList workspaceId={id} /> : null}
       {tabs.tab === ADMIN_WORKSPACE_TABS.DOMAINS ? (
         <AdminWorkspaceDomains workspace={data} loading={loading} />
       ) : null}

@@ -26,7 +26,7 @@ import { useParams } from 'react-router'
 
 export function AdminDomain() {
   const { id = '' } = useParams()
-  const tabs = useAdminTab(valuesOf(ADMIN_DOMAIN_TABS), ADMIN_DOMAIN_TABS.RECORDS)
+  const tabs = useAdminTab(valuesOf(ADMIN_DOMAIN_TABS), ADMIN_DOMAIN_TABS.OVERVIEW)
   const domain = useQuery({
     queryKey: [ADMIN_QUERY_SCOPE, ADMIN_QUERY_KEYS.DOMAIN, id],
     queryFn: () => adminDataOf(adminDomainRead(id)),
@@ -43,7 +43,7 @@ export function AdminDomain() {
       />
     )
   }
-  if (domain.isError) {
+  if (domain.isError && !domain.data) {
     return (
       <AdminEntityFailed
         eyebrow={m['admin.domain.eyebrow']()}
@@ -94,6 +94,7 @@ export function AdminDomain() {
       tabsLabel={m['admin.domain.tabsLabel']()}
       tab={tabs.tab}
       onTab={tabs.setTab}
+      overview={ADMIN_DOMAIN_TABS.OVERVIEW}
     >
       {tabs.tab === ADMIN_DOMAIN_TABS.RECORDS ? (
         <AdminDomainRecords domain={data} loading={loading} />

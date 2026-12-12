@@ -21,8 +21,11 @@ import { DOCS_SCENE_MARKS, DOCS_WALKTHROUGH_BLOCK_MARK_CLASS } from '@/constants
 import type { DocsSceneEmailsPageProps } from '@/types/interfaces/docs'
 import { DASHBOARD_MODES } from '@repo/api/constants/dashboard-sets'
 import { DataTable } from '@repo/ui/components/data-table'
+import { useMemo } from 'react'
 
 export function DocsSceneEmailsPage({ mode, mark, step }: DocsSceneEmailsPageProps) {
+  const docsSceneEmailColumns = useMemo(() => DOCS_SCENE_EMAIL_COLUMNS(), [])
+  const emailModes = useMemo(() => DASHBOARD_EMAIL_MODES(), [])
   const rows =
     mode === undefined
       ? DOCS_SCENE_EMAIL_ROWS
@@ -33,9 +36,9 @@ export function DocsSceneEmailsPage({ mode, mark, step }: DocsSceneEmailsPagePro
   return (
     <DocsScenePage
       screen={DASHBOARD_SCREENS.EMAILS}
-      description={DASHBOARD_EMAILS_DESCRIPTION}
-      searchLabel={DASHBOARD_EMAILS_SEARCH_LABEL}
-      searchPlaceholder={DASHBOARD_EMAILS_SEARCH_PLACEHOLDER}
+      description={DASHBOARD_EMAILS_DESCRIPTION()}
+      searchLabel={DASHBOARD_EMAILS_SEARCH_LABEL()}
+      searchPlaceholder={DASHBOARD_EMAILS_SEARCH_PLACEHOLDER()}
       action={
         <DocsSceneKeyAction
           id={DOCS_SCENE_MARKS.SEND_EMAIL}
@@ -52,10 +55,10 @@ export function DocsSceneEmailsPage({ mode, mark, step }: DocsSceneEmailsPagePro
           {mode === undefined ? null : (
             <DocsWalkthroughMark id={DOCS_SCENE_MARKS.EMAIL_MODE} mark={mark} step={step}>
               <DashboardFilterSelect
-                label={DASHBOARD_EMAILS_MODE_LABEL}
+                label={DASHBOARD_EMAILS_MODE_LABEL()}
                 value={mode}
                 onValueChange={() => undefined}
-                options={DASHBOARD_EMAIL_MODES}
+                options={emailModes}
               />
             </DocsWalkthroughMark>
           )}
@@ -70,7 +73,7 @@ export function DocsSceneEmailsPage({ mode, mark, step }: DocsSceneEmailsPagePro
       >
         <DataTable
           items={rows}
-          columns={DOCS_SCENE_EMAIL_COLUMNS}
+          columns={docsSceneEmailColumns}
           itemKey={(row) => row.id}
           empty={dashboardEmpty(DASHBOARD_SCREENS.EMAILS, false)}
         />

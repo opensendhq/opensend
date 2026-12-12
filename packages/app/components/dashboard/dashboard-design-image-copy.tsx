@@ -20,14 +20,14 @@ export function DashboardDesignImageCopy({ address, seen }: DashboardDesignImage
 
   if (copy.state === DASHBOARD_IMAGE_COPY_STATES.COPYING) {
     return (
-      <DashboardDesignImageNote state={copy.state}>{DASHBOARD_IMAGE_COPYING}</DashboardDesignImageNote>
+      <DashboardDesignImageNote state={copy.state}>{DASHBOARD_IMAGE_COPYING()}</DashboardDesignImageNote>
     )
   }
 
   if (copy.state === DASHBOARD_IMAGE_COPY_STATES.READY) {
     return (
       <DashboardDesignImageNote state={copy.state}>
-        {copy.reaches ? DASHBOARD_IMAGE_COPIED : DASHBOARD_IMAGE_COPIED_LOCAL}
+        {copy.reaches ? DASHBOARD_IMAGE_COPIED() : DASHBOARD_IMAGE_COPIED_LOCAL()}
       </DashboardDesignImageNote>
     )
   }
@@ -35,11 +35,11 @@ export function DashboardDesignImageCopy({ address, seen }: DashboardDesignImage
   return (
     <div className="flex flex-col items-start gap-1.5">
       <DashboardDesignImageNote state={copy.state}>
-        {DASHBOARD_IMAGE_NOT_COPIED} {copy.reason} {DASHBOARD_IMAGE_LINKED_AS_IS}
+        {DASHBOARD_IMAGE_NOT_COPIED()} {copy.reason} {DASHBOARD_IMAGE_LINKED_AS_IS()}
       </DashboardDesignImageNote>
       <Button type="button" size="tiny" variant="outline" onClick={copy.retry}>
         <ArrowClockwise />
-        {DASHBOARD_RETRY_LABEL}
+        {DASHBOARD_RETRY_LABEL()}
       </Button>
     </div>
   )

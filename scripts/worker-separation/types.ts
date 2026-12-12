@@ -10,6 +10,7 @@ export interface SeparationRuleNames {
   FLOOR: 'floor'
   SHARED: 'shared'
   BUNDLE: 'bundle'
+  STARTUP: 'startup'
 }
 
 export type SeparationRuleName = SeparationRuleNames[keyof SeparationRuleNames]
@@ -136,6 +137,13 @@ export interface SeparationMessages {
   BUNDLE_UNREAD: string
   BUNDLE_NO_DRY_RUN: string
   BUNDLE_NO_WRANGLER: string
+  STARTUP_THROWS: string
+  STARTUP_UNSTARTED: string
+  STARTUP_NO_MODULE: string
+  STARTUP_TIMEOUT: string
+  STARTUP_NO_ANSWER: string
+  STARTED: string
+  NOT_STARTED: string
   NONE_WALKED: string
   WALKED: string
   COMPARED: string
@@ -204,6 +212,8 @@ export interface SeparationWorkerConfig {
   main: string | null
   alias: Record<string, string>
   assets: boolean
+  compatibilityDate: string | null
+  compatibilityFlags: string[]
   unread: string[]
 }
 
@@ -286,20 +296,131 @@ export interface SeparationMetafileInput {
   imports?: SeparationMetafileImport[]
 }
 
+export interface SeparationMetafileOutput {
+  entryPoint?: string
+}
+
 export interface SeparationMetafile {
   inputs: Record<string, SeparationMetafileInput>
+  outputs?: Record<string, SeparationMetafileOutput>
+}
+
+export interface SeparationModuleTypes {
+  ES_MODULE: 'ESModule'
+  COMMON_JS: 'CommonJS'
+  TEXT: 'Text'
+  DATA: 'Data'
+  COMPILED_WASM: 'CompiledWasm'
+}
+
+export type SeparationModuleType = SeparationModuleTypes[keyof SeparationModuleTypes]
+
+export interface SeparationStartModule {
+  type: SeparationModuleType
+  path: string
+}
+
+export interface SeparationStartOptions {
+  name: string
+  host: string
+  port: number
+  cf: boolean
+  compatibilityDate?: string
+  compatibilityFlags: string[]
+  modulesRoot: string
+  modules: SeparationStartModule[]
+}
+
+export interface SeparationStartRequest {
+  wrangler: string
+  miniflare: string
+  timeout: number
+  timeoutFailure: string
+  options: SeparationStartOptions
+}
+
+export interface SeparationStartLog {
+  level: string
+  message: string
+}
+
+export interface SeparationStartOutcome {
+  started: boolean
+  failure: string
+}
+
+export interface SeparationMiniflare {
+  ready: Promise<unknown>
+  dispose: () => Promise<void>
+}
+
+export interface SeparationStartResult {
+  started: boolean
+  failure: string
+  ms: number
+  logs: SeparationStartLog[]
+}
+
+export interface SeparationStartup {
+  started: boolean
+  detail: string
+  ms: number
+}
+
+export type SeparationTurns = (task: () => Promise<SeparationStartup>) => Promise<SeparationStartup>
+
+export interface SeparationStarts {
+  root: string
+  turns: SeparationTurns
+  timeout: number
+}
+
+export interface SeparationSourceMap {
+  sources: string[]
+  sourceRoot: string
+  mappings: string
+}
+
+export interface SeparationPosition {
+  source: string
+  line: number
+  column: number
+}
+
+export interface SeparationVlq {
+  value: number
+  next: number
+}
+
+export interface SeparationSourceMapLookup {
+  line: number
+  column: number
+  position: SeparationPosition | null
+}
+
+export interface SeparationSourcePlace {
+  source: string
+  place: string | null
+}
+
+export interface SeparationStartupSample {
+  name: string
+  result: SeparationStartResult
+  detail: string
 }
 
 export interface SeparationBuild {
   code: number | null
   output: string
   metafile: SeparationMetafile | null
+  startup: SeparationStartup | null
 }
 
 export interface SeparationBundle {
   worker: string
   compared: boolean
   held: string[]
+  startup: SeparationStartup | null
 }
 
 export interface SeparationComparison {

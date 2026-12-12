@@ -152,7 +152,7 @@ export function DashboardDesignInspectorField({
         {field.address ? (
           <DashboardDesignVariableMenu
             variables={variables}
-            label={DASHBOARD_DESIGN_VARIABLE_USE}
+            label={DASHBOARD_DESIGN_VARIABLE_USE()}
             onPick={(variable) => type(designSlotOf(variable))}
           />
         ) : null}

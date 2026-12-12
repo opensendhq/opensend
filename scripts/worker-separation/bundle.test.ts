@@ -42,11 +42,13 @@ import {
   SEPARATION_MESSAGES,
   SEPARATION_NODE,
   SEPARATION_RULE_NAMES,
+  SEPARATION_START_TIMEOUT_MS,
   SEPARATION_WEB_WORKER,
 } from '@/worker-separation/constants'
 import { idOf } from '@/worker-separation/files'
 import { buildFixture, removeFixtures } from '@/worker-separation/fixture'
 import { checkSeparation, runSeparation } from '@/worker-separation/separation'
+import { startsFor } from '@/worker-separation/startup'
 import type {
   SeparationFixtureCase,
   SeparationProblem,
@@ -107,8 +109,13 @@ describe('the build the check compares its walks with', () => {
 
   test('uses the wrangler of this checkout for a folder that has none, and is not started without one', async () => {
     expect(bundleBinary(api.config.folder)).not.toBeNull()
-    const build = await buildWorker(api, null)
-    expect(build).toEqual({ code: null, output: SEPARATION_MESSAGES.BUNDLE_NO_WRANGLER, metafile: null })
+    const build = await buildWorker(api, null, startsFor(report.root, SEPARATION_START_TIMEOUT_MS))
+    expect(build).toEqual({
+      code: null,
+      output: SEPARATION_MESSAGES.BUNDLE_NO_WRANGLER,
+      metafile: null,
+      startup: null,
+    })
   })
 
   test('gives no metafile when the file is missing or holds no list of inputs', () => {
@@ -126,11 +133,15 @@ describe('the comparison of a bundle with the walk', () => {
   const report = walked(SEPARATION_BUNDLE_UNIT_CASE)
   const api = workerOf(report, SEPARATION_API_WORKER)
   const problemsOf = (metafile: typeof SEPARATION_BUNDLE_UNIT_METAFILE): SeparationProblem[] =>
-    bundleProblems(api, { code: 0, output: '', metafile }, report.root)
+    bundleProblems(api, { code: 0, output: '', metafile, startup: null }, report.root)
 
   test('reports a file of the repository the bundle holds and the walk never reached, and no package, no file outside and no file that is gone', () => {
     expect(problemsOf(SEPARATION_BUNDLE_UNIT_METAFILE)).toEqual(SEPARATION_BUNDLE_UNIT_CASE.expected)
-    const held = comparedFiles(api, { code: 0, output: '', metafile: SEPARATION_BUNDLE_UNIT_METAFILE }, report.root)
+    const held = comparedFiles(
+      api,
+      { code: 0, output: '', metafile: SEPARATION_BUNDLE_UNIT_METAFILE, startup: null },
+      report.root,
+    )
     expect([...(held?.values() ?? [])].map((file) => idOf(file, report.root)).sort()).toEqual(
       SEPARATION_BUNDLE_UNIT_HELD,
     )
@@ -180,12 +191,12 @@ describe('the full check, which builds every Worker as a dry run with the real w
           const config = name === SEPARATION_API_WORKER ? SEPARATION_FIXTURE_AT.API_CONFIG : undefined
           return expect.stringMatching(
             new RegExp(
-              `^separation: ${name} \\(${config ?? '[a-z/.]+'}\\): ${files} files walked, bundle compared \\(${files} files of the repository in it\\)$`,
+              `^separation: ${name} \\(${config ?? '[a-z/.]+'}\\): ${files} files walked, bundle compared \\(${files} files of the repository in it\\), started in \\d+\\.\\d s$`,
             ),
           )
         }),
       )
-      expect(run.lines.at(-1)).toContain('5 Workers walked, 5 bundles compared')
+      expect(run.lines.at(-1)).toContain('5 Workers walked, 5 bundles compared, 5 Workers started')
       expect(run.code).toBe(0)
     },
     SEPARATION_BUNDLE_TIMEOUT_MS,
@@ -198,7 +209,9 @@ describe('the full check, which builds every Worker as a dry run with the real w
       expect(report.problems).toEqual([])
       const api = workerOf(report, SEPARATION_API_WORKER)
       const comparison = await compareBundles({ ...report, workers: [api] })
-      expect(comparison.bundles).toEqual([{ worker: SEPARATION_API_WORKER, compared: false, held: [] }])
+      expect(comparison.bundles).toEqual([
+        { worker: SEPARATION_API_WORKER, compared: false, held: [], startup: null },
+      ])
       expect(comparison.problems).toHaveLength(1)
       expect(comparison.problems[0]?.detail).toStartWith(`${SEPARATION_MESSAGES.BUNDLE_UNBUILT}: `)
       expect(comparison.problems[0]?.detail).toContain('[ERROR]')

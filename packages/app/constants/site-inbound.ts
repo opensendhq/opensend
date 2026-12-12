@@ -145,8 +145,8 @@ export const SITE_INBOUND_EMAIL_FACTS = (): PropertyListItem[] => [
   { id: 'domain', label: m['site.inbound.fieldDomain'](), value: SITE_INBOUND_EMAIL_DOMAIN },
 ]
 
-export const SITE_INBOUND_FILE_COLUMNS: DataColumn<DashboardReceivedFile>[] =
-  DASHBOARD_RECEIVED_FILE_COLUMNS.filter((column) => !column.hideBelow)
+export const SITE_INBOUND_FILE_COLUMNS = (): DataColumn<DashboardReceivedFile>[] =>
+  DASHBOARD_RECEIVED_FILE_COLUMNS().filter((column) => !column.hideBelow)
 
 export const SITE_INBOUND_EMAIL_FILES: DashboardReceivedFile[] = [
   {

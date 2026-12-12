@@ -41,6 +41,7 @@ import {
 } from '@repo/api/constants/dashboard-plans'
 import { DASHBOARD_BILLING_INTERVALS } from '@repo/api/constants/dashboard-sets'
 import type { DashboardBillingInterval } from '@repo/api/types/types/dashboard-sets'
+import { m } from '@repo/messages/paraglide/messages'
 import { DAY_MS } from '@repo/ui/constants/lib'
 import { USAGE_WARN_SHARE } from '@repo/ui/constants/shell'
 
@@ -63,7 +64,10 @@ export const dashboardPeriodOf = (renewsAt: string, now: number): DashboardPerio
   return {
     start: dayKey(start),
     last: dayKey(last),
-    label: `${sameMonth ? new Date(start).getUTCDate() : namedDay(dayKey(start))} to ${dashboardLongDay(new Date(last).toISOString())}`,
+    label: m['dashboard.usage.to']({
+      value: sameMonth ? new Date(start).getUTCDate() : namedDay(dayKey(start)),
+      longDay: dashboardLongDay(new Date(last).toISOString()),
+    }),
     renewal: dashboardLongDay(renewsAt),
     days,
     day: Math.min(days, Math.max(1, Math.floor((now - start) / DAY_MS) + 1)),
@@ -71,18 +75,24 @@ export const dashboardPeriodOf = (renewsAt: string, now: number): DashboardPerio
 }
 
 export const dashboardExtraRate = (cents: number): string =>
-  `${dashboardSettingsMoney(cents / DASHBOARD_CENTS_PER_DOLLAR)} per ${dashboardSettingsCount(DASHBOARD_EXTRA_EMAILS_UNIT)} emails past a limit`
+  m['dashboard.usage.perEmailsPastA']({
+    settingsMoney: dashboardSettingsMoney(cents / DASHBOARD_CENTS_PER_DOLLAR),
+    settingsCount: dashboardSettingsCount(DASHBOARD_EXTRA_EMAILS_UNIT),
+  })
 
 export const dashboardExtraLine = (workspace: DashboardApiWorkspace): string | null => {
   const rate = workspace.plan.extraEmailCents
-  if (rate === null) return workspace.plan.stopsAtLimit ? DASHBOARD_SETTINGS_STOPS_LINE : null
-  if (workspace.extra.emails === 0) return `Sending goes on past a limit, at ${dashboardExtraRate(rate)}.`
-  return `${dashboardSettingsCount(workspace.extra.emails)} emails past the plan this month: ${dashboardSettingsMoney(workspace.extra.cents / DASHBOARD_CENTS_PER_DOLLAR)} so far, at ${dashboardExtraRate(rate)}.`
+  if (rate === null) return workspace.plan.stopsAtLimit ? DASHBOARD_SETTINGS_STOPS_LINE() : null
+  if (workspace.extra.emails === 0) return m['dashboard.usage.sendingGoesOnPast']({ extraRate: dashboardExtraRate(rate) })
+  return m['dashboard.usage.emailsPastThePlan']({ settingsCount: dashboardSettingsCount(workspace.extra.emails), settingsMoney: dashboardSettingsMoney(workspace.extra.cents / DASHBOARD_CENTS_PER_DOLLAR), extraRate: dashboardExtraRate(rate) })
 }
 
 export const dashboardPaidLine = (workspace: DashboardApiWorkspace): string | null =>
   workspace.plan.interval && workspace.plan.paidUntil
-    ? `Paid by the ${DASHBOARD_SETTINGS_INTERVAL_WORDS[workspace.plan.interval]} until ${dashboardLongDay(workspace.plan.paidUntil)}.`
+    ? m['dashboard.usage.paidByTheUntil']({
+        settingsIntervalWords: DASHBOARD_SETTINGS_INTERVAL_WORDS[workspace.plan.interval]?.(),
+        longDay: dashboardLongDay(workspace.plan.paidUntil),
+      })
     : null
 
 export const planSoldBy = (plan: DashboardApiPlan, interval: DashboardBillingInterval): boolean =>
@@ -93,10 +103,10 @@ export const planPriceOf = (plan: DashboardApiPlan, interval: DashboardBillingIn
     dashboardPlanPriceCents(plan, interval) / DASHBOARD_CENTS_PER_DOLLAR,
   )
   const free = dashboardPlanMonthsFree(plan)
-  if (interval !== DASHBOARD_BILLING_INTERVALS.YEAR) return `${price} a month`
+  if (interval !== DASHBOARD_BILLING_INTERVALS.YEAR) return m['dashboard.usage.aMonth']({ price })
   return free > 0 && Number.isInteger(free)
-    ? `${price} a year, ${free} months free`
-    : `${price} a year`
+    ? m['dashboard.usage.aYearMonthsFree']({ price, free })
+    : m['dashboard.usage.aYear']({ price })
 }
 
 const noticeOf = (
@@ -112,19 +122,19 @@ const noticeOf = (
   if (closest.used >= closest.limit) {
     const sooner =
       workspace.plan.id === DASHBOARD_SELF_HOSTED_PLAN_ID
-        ? 'when the owner of this server raises the limit'
-        : 'on a larger plan'
+        ? m['dashboard.usage.whenTheOwnerOf']()
+        : m['dashboard.usage.onALargerPlan']()
     return workspace.plan.stopsAtLimit
-      ? `You have used all the ${closest.plural} in this plan, so sending them is stopped. They come back on ${period.renewal}, or sooner ${sooner}.`
-      : `You have used all the ${closest.plural} in this plan. They come back on ${period.renewal}.`
+      ? m['dashboard.usage.youHaveUsedAll']({ plural: closest.plural, renewal: period.renewal, sooner })
+      : m['dashboard.usage.youHaveUsedAll2']({ plural: closest.plural, renewal: period.renewal })
   }
   const share = Math.round((closest.used / closest.limit) * DASHBOARD_PERCENT)
-  const lead = `You have used ${share}% of the ${closest.plural} in this plan.`
+  const lead = m['dashboard.usage.youHaveUsedOf']({ share, plural: closest.plural })
   const endsOn = Math.ceil(closest.limit / (closest.used / period.day))
   if (endsOn > period.days) return lead
   const early = period.days + 1 - endsOn
   const when = namedDay(dayKey(dayAt(period.start) + (endsOn - 1) * DAY_MS))
-  return `${lead} At this pace they run out on ${when}, ${early} ${early === 1 ? 'day' : 'days'} before the reset.`
+  return (early === 1 ? m['dashboard.usage.atThisPaceThey']({ lead, when, early }) : m['dashboard.usage.atThisPaceThey2']({ lead, when, early }))
 }
 
 export const dashboardUsageViewOf = (
@@ -133,24 +143,26 @@ export const dashboardUsageViewOf = (
   period: DashboardPeriod,
 ): DashboardUsageView => {
   const limits = new Map(workspace.limits.map((limit) => [limit.id, limit]))
-  const groups = DASHBOARD_SETTINGS_USAGE_GROUPS.map((group) => ({
-    ...group,
-    meters: group.meters.flatMap((spec): DashboardSettingsUsageMeter[] => {
-      const limit = limits.get(spec.id)
-      if (!limit) return []
-      return [
-        {
-          ...spec,
-          used: limit.used,
-          limit: limit.limit,
-          format:
-            spec.id === DASHBOARD_STORAGE_LIMIT_ID
-              ? (value: number) => dashboardLimitValue(spec.id, value)
-              : undefined,
-        },
-      ]
-    }),
-  })).filter((group) => group.meters.length > 0)
+  const groups = DASHBOARD_SETTINGS_USAGE_GROUPS()
+    .map((group) => ({
+      ...group,
+      meters: group.meters.flatMap((spec): DashboardSettingsUsageMeter[] => {
+        const limit = limits.get(spec.id)
+        if (!limit) return []
+        return [
+          {
+            ...spec,
+            used: limit.used,
+            limit: limit.limit,
+            format:
+              spec.id === DASHBOARD_STORAGE_LIMIT_ID
+                ? (value: number) => dashboardLimitValue(spec.id, value)
+                : undefined,
+          },
+        ]
+      }),
+    }))
+    .filter((group) => group.meters.length > 0)
   const counted = new Map(workspace.usage.map((entry) => [entry.id, entry.used]))
   const usedOf = (id: string): number => counted.get(id) ?? limits.get(id)?.used ?? 0
   const sent = DASHBOARD_SETTINGS_USAGE_SENT_IDS.reduce((sum, id) => sum + usedOf(id), 0)
@@ -161,27 +173,35 @@ export const dashboardUsageViewOf = (
     figures: [
       {
         id: 'sent',
-        label: 'Sent this period',
+        label: m['dashboard.usage.sentThisPeriod'](),
         value: dashboardSettingsCount(sent),
-        detail: `${dashboardSettingsCount(usedOf(DASHBOARD_SETTINGS_USAGE_MARKETING_ID))} of them were marketing`,
+        detail: m['dashboard.usage.ofThemWereMarketing']({
+          settingsCount: dashboardSettingsCount(usedOf(DASHBOARD_SETTINGS_USAGE_MARKETING_ID)),
+        }),
       },
       {
         id: 'average',
-        label: 'Daily average',
+        label: m['dashboard.usage.dailyAverage'](),
         value: dashboardSettingsCount(Math.round(sent / period.day)),
-        detail: period.day === 1 ? 'Over the first day' : `Over the first ${period.day} days`,
+        detail:
+          period.day === 1
+            ? m['dashboard.usage.overTheFirstDay']()
+            : m['dashboard.usage.overTheFirstDays']({ day: period.day }),
       },
       {
         id: 'busiest',
-        label: 'Busiest day',
+        label: m['dashboard.usage.busiestDay'](),
         value: dashboardSettingsCount(busiest?.sent ?? 0),
-        detail: busiest && busiest.sent > 0 ? namedDay(busiest.day) : 'Nothing was sent yet',
+        detail:
+          busiest && busiest.sent > 0
+            ? namedDay(busiest.day)
+            : m['dashboard.usage.nothingWasSentYet'](),
       },
       {
         id: 'left',
-        label: 'Days left',
+        label: m['dashboard.usage.daysLeft'](),
         value: String(period.days - period.day),
-        detail: `Resets on ${period.renewal}`,
+        detail: m['dashboard.usage.resetsOn']({ renewal: period.renewal }),
       },
     ],
     notice: noticeOf(
@@ -210,13 +230,20 @@ export const dashboardUsageViewOf = (
 
 export const dashboardPlanFeaturesOf = (workspace: DashboardApiWorkspace): string[] => {
   const limits = new Map(workspace.limits.map((limit) => [limit.id, limit.limit]))
-  return DASHBOARD_SETTINGS_USAGE_GROUPS.flatMap((group) => group.meters).flatMap((spec) => {
-    const limit = limits.get(spec.id)
-    if (limit === undefined) return []
-    return spec.id === DASHBOARD_STORAGE_LIMIT_ID
-      ? [`${dashboardLimitValue(spec.id, limit)} of ${spec.plural}`]
-      : [`${dashboardSettingsCount(limit)} ${spec.plural}`]
-  })
+  return DASHBOARD_SETTINGS_USAGE_GROUPS()
+    .flatMap((group) => group.meters)
+    .flatMap((spec) => {
+      const limit = limits.get(spec.id)
+      if (limit === undefined) return []
+      return spec.id === DASHBOARD_STORAGE_LIMIT_ID
+        ? [
+            m['dashboard.usage.of']({
+              limitValue: dashboardLimitValue(spec.id, limit),
+              plural: spec.plural,
+            }),
+          ]
+        : [`${dashboardSettingsCount(limit)} ${spec.plural}`]
+    })
 }
 
 export const invoiceRowOf = (invoice: DashboardApiInvoice): DashboardSettingsInvoice => ({
@@ -234,10 +261,12 @@ export const planSummaryOf = (plan: DashboardApiPlan): string =>
   [
     ...DASHBOARD_PLAN_SUMMARY_IDS.flatMap((id) => {
       const limit = plan.limits[id]
-      const label = DASHBOARD_LIMIT_LABELS[id]?.toLowerCase() ?? id
+      const label = DASHBOARD_LIMIT_LABELS[id]?.()?.toLowerCase() ?? id
       return [
-        `${limit === undefined ? DASHBOARD_UNLIMITED_WORD : dashboardLimitValue(id, limit)} ${label}`,
+        `${limit === undefined ? DASHBOARD_UNLIMITED_WORD() : dashboardLimitValue(id, limit)} ${label}`,
       ]
     }),
-    ...(plan.extraEmailCents === null ? [] : [`then ${dashboardExtraRate(plan.extraEmailCents)}`]),
+    ...(plan.extraEmailCents === null
+      ? []
+      : [m['dashboard.usage.then']({ extraRate: dashboardExtraRate(plan.extraEmailCents) })]),
   ].join(', ')

@@ -12,6 +12,7 @@ import {
 } from '#api/constants/dashboard'
 import { dashboardHomeName } from '#api/constants/dashboard-auth'
 import { DASHBOARD_UNSUBSCRIBE_PAGE } from '#api/constants/dashboard-defaults'
+import { DASHBOARD_MEMBER_NOTICES_ON } from '#api/constants/dashboard-notices'
 import {
   DASHBOARD_COLLECTIONS,
   DASHBOARD_ID_PREFIXES,
@@ -134,6 +135,7 @@ export const ownerOf = (
     invitedAt: null,
     lastActiveAt: now,
     twoFactor: user.twoFactor === true,
+    notices: DASHBOARD_MEMBER_NOTICES_ON,
   }
 }
 

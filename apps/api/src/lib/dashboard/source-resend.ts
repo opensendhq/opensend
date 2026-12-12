@@ -46,7 +46,12 @@ import {
 } from '#api/constants/dashboard-people'
 import { RESEND_API_PATHS } from '#api/constants/vendor-paths'
 import { refused } from '#api/lib/dashboard/errors'
-import { resendBroadcastOf, resendTemplateOf } from '#api/lib/dashboard/import-map'
+import {
+  resendAutomationOf,
+  resendBroadcastOf,
+  resendEventOf,
+  resendTemplateOf,
+} from '#api/lib/dashboard/import-map'
 import type { DashboardPorts } from '#api/types/interfaces/dashboard'
 import type {
   DashboardImportBudget,
@@ -54,10 +59,12 @@ import type {
   DashboardSourceFound,
   DashboardSourcePage,
   ResendApiKeyWire,
+  ResendAutomationWire,
   ResendBroadcastWire,
   ResendContactOneWire,
   ResendContactWire,
   ResendDomainWire,
+  ResendEventWire,
   ResendIdWire,
   ResendListWire,
   ResendNamedWire,
@@ -360,5 +367,25 @@ export const resendSource = (
         name: (key.name ?? '').trim() || (key.id ?? ''),
         lastUsedAt: key.last_used_at ?? null,
       })),
+    events: async (after) => {
+      const got = await page<ResendEventWire>(RESEND_API_PATHS.EVENTS, after)
+      return {
+        items: got.items.flatMap((event) => (event.id ? [resendEventOf(event)] : [])),
+        next: got.next,
+      }
+    },
+    automations: async (after) => {
+      const got = await page<ResendNamedWire>(RESEND_API_PATHS.AUTOMATIONS, after)
+      return {
+        items: got.items.flatMap((automation) =>
+          automation.id ? [{ id: automation.id, name: automation.name ?? automation.id }] : [],
+        ),
+        next: got.next,
+      }
+    },
+    automation: async (id) => {
+      const wire = await read<ResendAutomationWire>(fillPath(RESEND_API_PATHS.AUTOMATION, { id }))
+      return wire ? resendAutomationOf(wire) : null
+    },
   }
 }

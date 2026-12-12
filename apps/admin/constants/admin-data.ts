@@ -4,9 +4,11 @@ import type {
 } from '@/types/interfaces/admin-data'
 import type {
   AdminDomainTabs,
+  AdminSendTabs,
   AdminTimeKinds,
   AdminUserTabs,
   AdminVisitTabs,
+  AdminVisitsTabs,
   AdminWorkspaceTabs,
 } from '@/types/interfaces/admin-sets'
 import { ADMIN_SPAN_PRESETS, ADMIN_TIME_DEFAULT } from '@repo/api/constants/admin-ranges'
@@ -29,7 +31,8 @@ export const ADMIN_QUERY_KEYS: AdminQueryKeys = {
   VISITS: 'visits',
   VISITS_SUMMARY: 'visits-summary',
   VISIT: 'visit',
-  WORKSPACE_EMAILS: 'workspace-emails',
+  EMAILS: 'emails',
+  EMAIL: 'email',
   DOMAINS: 'domains',
   DOMAIN: 'domain',
   DOMAIN_MAILBOXES: 'domain-mailboxes',
@@ -70,6 +73,7 @@ export const ADMIN_SPAN_DEFAULT: TimeFilterValues = {
 export const ADMIN_SPAN_CHOICES: TimePreset[] = [...ADMIN_SPAN_PRESETS, TIME_RANGES.ALL]
 
 export const ADMIN_USER_TABS: AdminUserTabs = {
+  OVERVIEW: 'overview',
   WORKSPACES: 'workspaces',
   PROFILE: 'profile',
   SESSIONS: 'sessions',
@@ -78,6 +82,7 @@ export const ADMIN_USER_TABS: AdminUserTabs = {
 }
 
 export const ADMIN_WORKSPACE_TABS: AdminWorkspaceTabs = {
+  OVERVIEW: 'overview',
   USAGE: 'usage',
   MEMBERS: 'members',
   EMAILS: 'emails',
@@ -94,6 +99,7 @@ export const ADMIN_TIME_NAMES: ListTimeNames = {
 }
 
 export const ADMIN_DOMAIN_TABS: AdminDomainTabs = {
+  OVERVIEW: 'overview',
   RECORDS: 'records',
   MAILBOXES: 'mailboxes',
   RECEIVED: 'received',
@@ -101,7 +107,22 @@ export const ADMIN_DOMAIN_TABS: AdminDomainTabs = {
   EVENTS: 'events',
 }
 
+export const ADMIN_SEND_TABS: AdminSendTabs = {
+  OVERVIEW: 'overview',
+  PREVIEW: 'preview',
+  TEXT: 'text',
+  EVENTS: 'events',
+  DETAILS: 'details',
+  JSON: 'json',
+}
+
+export const ADMIN_VISITS_TABS: AdminVisitsTabs = {
+  OVERVIEW: 'overview',
+  LIST: 'list',
+}
+
 export const ADMIN_VISIT_TABS: AdminVisitTabs = {
+  OVERVIEW: 'overview',
   PLACE: 'place',
   DEVICE: 'device',
   SOURCE: 'source',
@@ -182,6 +203,8 @@ export const ADMIN_FACTS_COLUMNS: number = 4
 export const ADMIN_CHART_HEIGHT: number = 220
 
 export const ADMIN_FACTS_WAIT_CLASS: string = 'rounded-surface h-44 w-full'
+
+export const ADMIN_PART_WAIT_CLASS: string = 'rounded-surface h-64 w-full'
 
 export const ADMIN_VISIT_TILES_CLASS: string = 'grid gap-4 sm:grid-cols-2 xl:grid-cols-4'
 

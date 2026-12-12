@@ -212,7 +212,7 @@ export const DOCS_PAGE_SENDING: DocsPage = {
       title: 'Send later',
       blocks: [
         docsText(
-          'Give `scheduledAt` as an ISO 8601 time with an offset, up to 30 days ahead. The email is kept with the status `scheduled` and sent at that time.',
+          'Give `scheduledAt` as an ISO 8601 time with an offset, up to 30 days ahead. The email is kept with the status `scheduled` and sent at that time. An email on a topic is kept by the API itself, so that its topic can be checked again when its time comes, and it goes out up to a minute after that time.',
         ),
         docsText('Until then you can move it to another time, or cancel it.'),
         docsWalkthrough(
@@ -267,7 +267,9 @@ export const DOCS_PAGE_SENDING: DocsPage = {
           'While somebody in `to` is left, the email goes to the addresses that are left, and its first event says who was left out and why.',
           'When nobody in `to` is left, nothing is sent and nothing is refused. The answer is `200` with the email as you sent it, its `status` is `failed` and its event says why. It does not count towards your plan, and a webhook gets `email.failed`.',
           'In a batch such an email refuses nothing either, whatever `validation` says. Its entry carries the id and the status `failed` of the email, with the code `topic_opted_out` in `error`, and it is counted under `failed`.',
-          'The check is made when the API accepts the email, also for one with `scheduledAt`. What a reader chooses after that does not change who a scheduled email goes to.',
+          'With `scheduledAt` the check is made twice: when the API accepts the email, and again when its time comes. Whoever no longer gets the topic then is left out, and the event that queues the email says who. An address left out when the email was accepted stays out.',
+          'When nobody in `to` is left at that time, the email ends `failed`, its count on your plan goes back, and a webhook gets `email.failed`.',
+          'The topic cannot be deleted while the email waits: deleting it answers `topic_in_use` until the email is sent or cancelled.',
           'A `topicId` no topic has is refused with `topic_missing`.',
         ),
         docsText(
@@ -433,6 +435,9 @@ export const DOCS_PAGE_RECEIVING: DocsPage = {
         docsText(
           'A received email has the sender, the address it was sent to, the subject, the text and the HTML, whether it was judged to be spam, and its files.',
         ),
+        docsText(
+          'Its text and HTML count toward the storage of your plan, as its files do. Once the storage is full, a new email is still kept with its sender, the address, the subject and the list of its files, but not its text and HTML: both are `null`, and `bodyReason` says why. Mail is never turned away, and nothing already kept is deleted.',
+        ),
       ],
     },
     {
@@ -503,7 +508,7 @@ export const DOCS_PAGE_RECEIVING: DocsPage = {
         docsExample('inbound.remove'),
         docsList(
           'Both need the scope `emails:write`, which a key with full access has. A test key and a sending key cannot.',
-          'A deleted file is gone for good, and the storage it took is free again. Its entry stays, with the state `removed`.',
+          'A deleted file is gone for good, and the storage it took is free again. Its entry stays, with the state `removed`. A deleted email frees the storage of its text and HTML too.',
           'A deleted email still counts toward the received emails of its month.',
         ),
       ],
@@ -604,6 +609,32 @@ export const DOCS_PAGE_DOMAINS: DocsPage = {
       ],
     },
     {
+      id: 'dns-connection',
+      title: 'Publish through a DNS connection',
+      blocks: [
+        docsText(
+          'A DNS connection lets the sending platform write the records of a domain into its zone at Cloudflare, so nobody copies them by hand. Connecting a DNS provider from here is not available yet: the sending platform cannot finish a connection started here, so `domains.connect` answers `dns_connect_unavailable`, and `connectable` in the answer of `domains.connections` stays `false` until that changes. On our cloud no workspace has a connection yet, so add the records by hand as above. What follows is how publishing works where a workspace has one.',
+        ),
+        docsText(
+          '`domains.dns` says whether a connection can write the zone of a domain: `resolved` when one can, `ambiguous` when several can and one is named with `connectionId`, `none` or `unusable` when none can. `domains.publish` then writes the records into the zone and checks the domain again.',
+        ),
+        docsExample('domains.publish'),
+        docsAnswer('domains.publish'),
+        docsList(
+          '`written`: the records it wrote. One with `merged: true` was added to a record that was there, as an SPF include is.',
+          '`kept`: how many records were already right and were left as they were.',
+          '`conflicts` with `replaceable: true` and the outcome `needs_choice`: a record of another value stands where one of ours goes. Nothing is written until you publish again with `replace: true`, and removing the connection later puts the old record back.',
+          '`conflicts` with `replaceable: false`: what the platform could not write, such as a locked record or the MX records of Cloudflare Email Routing. Change those at Cloudflare and publish again.',
+        ),
+        docsText(
+          'In the dashboard, a domain whose zone a connection can write has Publish the records above its records, and DNS connections behind the three dots on Domains lists and removes connections, with Connect a DNS provider marked Soon. `domains.disconnect` removes one: the records it wrote leave the zone and the records they replaced come back, so a domain that needs them stops verifying.',
+        ),
+        docsNote(
+          'A server that shares one platform workspace between all its workspaces (`PLATFORM_TENANCY=shared`) has no DNS connections, since one would reach the DNS of every workspace. There the DNS methods answer `dns_off`, and the records are published by hand.',
+        ),
+      ],
+    },
+    {
       id: 'tracking',
       title: 'Open and click tracking',
       blocks: [
@@ -640,6 +671,11 @@ export const DOCS_PAGE_DOMAINS: DocsPage = {
           '`domain_taken`: the workspace already has that domain.',
           '`domain_refused`: the platform would not take the domain, for example because another account holds it.',
           '`domain_no_provider`: sending is not connected on this server, so there are no records to check.',
+          '`dns_off`: DNS connections are not available here, so the records are published by hand.',
+          '`dns_no_zone`: no DNS connection can write the zone of the domain.',
+          '`dns_zone_choice`: more than one connection can write it. Name one in `connectionId`.',
+          '`dns_refused`: Cloudflare or the sending platform refused. The message says why.',
+          '`dns_connect_unavailable`: connecting a DNS provider from here is not available yet. Add the records by hand for now.',
         ),
       ],
     },
@@ -787,7 +823,7 @@ export const DOCS_PAGE_TEMPLATES: DocsPage = {
           'An email links its images by address, and an image stops showing once that address moves or goes away. So a copy is kept of every image of a template or a broadcast, and the email that goes out links the copy. What you saved keeps the address you gave.',
         ),
         docsList(
-          `A copy is made of a PNG, JPEG, GIF or WebP file of up to ${DASHBOARD_IMAGE_MAX_MEGABYTES} MB at a public \`https\` address: the \`src\` of an \`Img\` block or an \`<img>\` tag, and the background image of a block. An SVG, a variable and an address that is not public are linked as they are.`,
+          `A copy is made of a PNG, JPEG, GIF or WebP file of up to ${DASHBOARD_IMAGE_MAX_MEGABYTES} MB at a public \`https\` address: the \`src\` of an \`Img\` block or an \`<img>\` tag, a \`background\` attribute, the background image of a block, and an image named in CSS, in a \`style\` attribute, a \`<style>\` element, custom code or the \`css\` of a design. A font, a \`data:\` address, a variable and an address that is not public are left as they are, and an SVG is linked as it is, because most mail apps do not show it.`,
           `Saving fetches nothing. A new address is noted as \`pending\`, up to ${DASHBOARD_IMAGES_PER_SAVE} for one save, and copied within about a minute. An email sent before that links the address as it is.`,
           `A copy that cannot be made is tried ${DASHBOARD_IMAGE_ATTEMPTS_MAX} times. After that the image is \`failed\`, with the \`reason\` in words, and emails link the address as it is.`,
         ),
@@ -802,6 +838,10 @@ export const DOCS_PAGE_TEMPLATES: DocsPage = {
           'Deleting an image deletes its copy, so emails that were already sent stop showing it. An image that a template or a broadcast still uses is copied again the next time that one is saved.',
         ),
         docsExample('images.remove'),
+        docsText(
+          `An image from your computer can be uploaded instead: send its name and the file in Base64, a PNG, JPEG, GIF or WebP file of up to ${DASHBOARD_IMAGE_MAX_MEGABYTES} MB. The answer has the address to write in your email in \`url\`. The editor in the dashboard does more before it uploads: it turns an SVG into a PNG, makes a picture over ${DASHBOARD_IMAGE_MAX_MEGABYTES} MB smaller, and takes files dropped on its Images dialog.`,
+        ),
+        docsExample('images.upload'),
         docsNote(
           'A workspace can switch this off with `hostImages: false` on `workspace.update`, and emails then link every image where it is. It is not recommended: an image that moves or is deleted on its own site stops loading in every email you have sent.',
         ),
@@ -1057,7 +1097,9 @@ export const DOCS_PAGE_BROADCASTS: DocsPage = {
           {
             id: 'email',
             title: 'Send an email on it',
-            text: `In ${DASHBOARD_EMAIL_SEND_TITLE}, open More options and choose the topic. The email goes only to the people who get it.`,
+            get text() {
+              return `In ${DASHBOARD_EMAIL_SEND_TITLE()}, open More options and choose the topic. The email goes only to the people who get it.`
+            },
             scene: DOCS_SCENES.EMAIL_SEND_TOPIC,
             mark: DOCS_SCENE_MARKS.EMAIL_TOPIC,
           },
@@ -1084,7 +1126,7 @@ export const DOCS_PAGE_BROADCASTS: DocsPage = {
           'A topic is not for broadcasts alone. <sending>One email</sending> takes `topicId` as well, and so does the email step of an <automations>automation</automations>. Each writes only to the people who get the topic.',
         ),
         docsText(
-          'A topic cannot be deleted while something still sends on it: a broadcast that has not been sent yet, or a step of an automation, in the copy you edit or in the published one. The answer is `topic_in_use`.',
+          'A topic cannot be deleted while something still sends on it: a broadcast that has not been sent yet, an email that waits for its time, or a step of an automation, in the copy you edit or in the published one. The answer is `topic_in_use`.',
         ),
       ],
     },

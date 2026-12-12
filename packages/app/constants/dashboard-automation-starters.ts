@@ -14,6 +14,7 @@ import {
   DASHBOARD_WEEKDAYS,
 } from '@repo/api/constants/dashboard-automations'
 import { DASHBOARD_CONTACT_STATUSES } from '@repo/api/constants/dashboard-sets'
+import { m } from '@repo/messages/paraglide/messages'
 
 export const DASHBOARD_AUTOMATION_STARTER_IDS: DashboardAutomationStarterIds = {
   BLANK: 'blank',
@@ -31,33 +32,34 @@ export const DASHBOARD_AUTOMATION_STARTER_IDS: DashboardAutomationStarterIds = {
 
 export const DASHBOARD_AUTOMATION_STARTER_TIME: string = '09:00'
 
-export const DASHBOARD_AUTOMATION_BLANK: DashboardAutomationStarter = {
+export const DASHBOARD_AUTOMATION_BLANK = (): DashboardAutomationStarter => ({
   id: DASHBOARD_AUTOMATION_STARTER_IDS.BLANK,
-  label: 'Blank',
-  description: 'An event of your own and no steps.',
-  name: 'Untitled automation',
+  label: m['dashboard.automationStarters.automationBlank.label'](),
+  description: m['dashboard.automationStarters.automationBlank.description'](),
+  name: m['dashboard.automationStarters.automationBlank.name'](),
   draft: {
     trigger: { kind: DASHBOARD_AUTOMATION_TRIGGER_KINDS.EVENT },
     steps: [],
   },
-}
+})
 
-export const DASHBOARD_AUTOMATION_STARTERS: DashboardAutomationStarter[] = [
-  DASHBOARD_AUTOMATION_BLANK,
+export const DASHBOARD_AUTOMATION_STARTERS = (): DashboardAutomationStarter[] => [
+  DASHBOARD_AUTOMATION_BLANK(),
   {
     id: DASHBOARD_AUTOMATION_STARTER_IDS.WELCOME,
-    label: 'Welcome series',
-    description: 'A welcome, then a follow-up by whether it was opened.',
-    name: 'Welcome series',
+    label: m['dashboard.automationStarters.automationStarters.1.label'](),
+    description: m['dashboard.automationStarters.automationStarters.1.description'](),
+    name: m['dashboard.automationStarters.automationStarters.1.name'](),
     draft: {
       trigger: { kind: DASHBOARD_AUTOMATION_TRIGGER_KINDS.EVENT, event: 'user.signed_up' },
       steps: [
         {
           id: 'welcome',
           kind: DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL,
-          name: 'Welcome',
+          name: m['dashboard.automationStarters.automationStarters.1.draft.steps.welcome.name'](),
           next: 'wait_open',
-          subject: 'Welcome, {{first_name}}',
+          subject:
+            m['dashboard.automationStarters.automationStarters.1.draft.steps.welcome.subject'](),
           html: '<h1>Welcome, {{first_name}}</h1><p>Here is how to get started.</p>',
         },
         {
@@ -70,7 +72,7 @@ export const DASHBOARD_AUTOMATION_STARTERS: DashboardAutomationStarter[] = [
         {
           id: 'opened',
           kind: DASHBOARD_AUTOMATION_STEP_KINDS.CONDITION,
-          name: 'Opened the welcome?',
+          name: m['dashboard.automationStarters.automationStarters.1.draft.steps.opened.name'](),
           yes: 'guide',
           no: 'nudge',
           conditions: [
@@ -84,17 +86,19 @@ export const DASHBOARD_AUTOMATION_STARTERS: DashboardAutomationStarter[] = [
         {
           id: 'guide',
           kind: DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL,
-          name: 'Getting started',
+          name: m['dashboard.automationStarters.automationStarters.1.draft.steps.guide.name'](),
           next: null,
-          subject: 'Three things to try first',
+          subject:
+            m['dashboard.automationStarters.automationStarters.1.draft.steps.guide.subject'](),
           html: '<p>Here are three things worth trying in your first week.</p>',
         },
         {
           id: 'nudge',
           kind: DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL,
-          name: 'A short reminder',
+          name: m['dashboard.automationStarters.automationStarters.1.draft.steps.nudge.name'](),
           next: null,
-          subject: 'Did you miss this, {{first_name}}?',
+          subject:
+            m['dashboard.automationStarters.automationStarters.1.draft.steps.nudge.subject'](),
           html: '<p>Your account is ready whenever you are.</p>',
         },
       ],
@@ -102,9 +106,9 @@ export const DASHBOARD_AUTOMATION_STARTERS: DashboardAutomationStarter[] = [
   },
   {
     id: DASHBOARD_AUTOMATION_STARTER_IDS.RECEIPT,
-    label: 'Receipt',
-    description: 'A receipt each time an order is paid.',
-    name: 'Receipt',
+    label: m['dashboard.automationStarters.automationStarters.2.label'](),
+    description: m['dashboard.automationStarters.automationStarters.2.description'](),
+    name: m['dashboard.automationStarters.automationStarters.2.name'](),
     draft: {
       trigger: { kind: DASHBOARD_AUTOMATION_TRIGGER_KINDS.EVENT, event: 'order.paid' },
       settings: { respectUnsubscribes: false },
@@ -112,9 +116,10 @@ export const DASHBOARD_AUTOMATION_STARTERS: DashboardAutomationStarter[] = [
         {
           id: 'receipt',
           kind: DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL,
-          name: 'Receipt',
+          name: m['dashboard.automationStarters.automationStarters.2.draft.steps.receipt.name'](),
           next: null,
-          subject: 'Your receipt for order {{order_id}}',
+          subject:
+            m['dashboard.automationStarters.automationStarters.2.draft.steps.receipt.subject'](),
           html: '<p>Thanks for your order. Total: {{total}}</p>',
         },
       ],
@@ -122,24 +127,25 @@ export const DASHBOARD_AUTOMATION_STARTERS: DashboardAutomationStarter[] = [
   },
   {
     id: DASHBOARD_AUTOMATION_STARTER_IDS.WIN_BACK,
-    label: 'Win back',
-    description: 'An offer, a week to order, then a last call.',
-    name: 'Win back',
+    label: m['dashboard.automationStarters.automationStarters.3.label'](),
+    description: m['dashboard.automationStarters.automationStarters.3.description'](),
+    name: m['dashboard.automationStarters.automationStarters.3.name'](),
     draft: {
       trigger: { kind: DASHBOARD_AUTOMATION_TRIGGER_KINDS.EVENT, event: 'customer.quiet' },
       steps: [
         {
           id: 'offer',
           kind: DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL,
-          name: 'We miss you',
+          name: m['dashboard.automationStarters.automationStarters.3.draft.steps.offer.name'](),
           next: 'wait_order',
-          subject: 'Something to come back to',
+          subject:
+            m['dashboard.automationStarters.automationStarters.3.draft.steps.offer.subject'](),
           html: '<p>Hello {{first_name}}, here is an offer for your next order.</p>',
         },
         {
           id: 'wait_order',
           kind: DASHBOARD_AUTOMATION_STEP_KINDS.WAIT_FOR_EVENT,
-          name: 'Ordered within a week?',
+          name: m['dashboard.automationStarters.automationStarters.3.draft.steps.waitOrder.name'](),
           yes: null,
           no: 'last_call',
           event: 'order.paid',
@@ -149,9 +155,10 @@ export const DASHBOARD_AUTOMATION_STARTERS: DashboardAutomationStarter[] = [
         {
           id: 'last_call',
           kind: DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL,
-          name: 'Last call',
+          name: m['dashboard.automationStarters.automationStarters.3.draft.steps.lastCall.name'](),
           next: null,
-          subject: 'Your offer ends tonight',
+          subject:
+            m['dashboard.automationStarters.automationStarters.3.draft.steps.lastCall.subject'](),
           html: '<p>The offer is gone at midnight.</p>',
         },
       ],
@@ -159,9 +166,9 @@ export const DASHBOARD_AUTOMATION_STARTERS: DashboardAutomationStarter[] = [
   },
   {
     id: DASHBOARD_AUTOMATION_STARTER_IDS.WEEKLY_DIGEST,
-    label: 'Weekly digest',
-    description: 'One email to an audience every Monday.',
-    name: 'Weekly digest',
+    label: m['dashboard.automationStarters.automationStarters.4.label'](),
+    description: m['dashboard.automationStarters.automationStarters.4.description'](),
+    name: m['dashboard.automationStarters.automationStarters.4.name'](),
     draft: {
       trigger: {
         kind: DASHBOARD_AUTOMATION_TRIGGER_KINDS.SCHEDULE,
@@ -173,9 +180,10 @@ export const DASHBOARD_AUTOMATION_STARTERS: DashboardAutomationStarter[] = [
         {
           id: 'digest',
           kind: DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL,
-          name: 'Digest',
+          name: m['dashboard.automationStarters.automationStarters.4.draft.steps.digest.name'](),
           next: null,
-          subject: 'Your week at a glance',
+          subject:
+            m['dashboard.automationStarters.automationStarters.4.draft.steps.digest.subject'](),
           html: '<p>Hello {{first_name}}, here is what happened this week.</p>',
         },
       ],
@@ -183,9 +191,9 @@ export const DASHBOARD_AUTOMATION_STARTERS: DashboardAutomationStarter[] = [
   },
   {
     id: DASHBOARD_AUTOMATION_STARTER_IDS.DATE_REMINDER,
-    label: 'Date reminder',
-    description: 'A reminder a week before a date on the contact.',
-    name: 'Trial ending reminder',
+    label: m['dashboard.automationStarters.automationStarters.5.label'](),
+    description: m['dashboard.automationStarters.automationStarters.5.description'](),
+    name: m['dashboard.automationStarters.automationStarters.5.name'](),
     draft: {
       trigger: {
         kind: DASHBOARD_AUTOMATION_TRIGGER_KINDS.DATE,
@@ -197,9 +205,10 @@ export const DASHBOARD_AUTOMATION_STARTERS: DashboardAutomationStarter[] = [
         {
           id: 'remind',
           kind: DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL,
-          name: 'Reminder',
+          name: m['dashboard.automationStarters.automationStarters.5.draft.steps.remind.name'](),
           next: null,
-          subject: 'Your trial ends in 7 days',
+          subject:
+            m['dashboard.automationStarters.automationStarters.5.draft.steps.remind.subject'](),
           html: '<p>Hello {{first_name}}, pick a plan to keep sending.</p>',
         },
       ],
@@ -207,9 +216,9 @@ export const DASHBOARD_AUTOMATION_STARTERS: DashboardAutomationStarter[] = [
   },
   {
     id: DASHBOARD_AUTOMATION_STARTER_IDS.BOUNCE_CLEANUP,
-    label: 'Bounce cleanup',
-    description: 'Unsubscribes a contact once an email to them bounces.',
-    name: 'Bounce cleanup',
+    label: m['dashboard.automationStarters.automationStarters.6.label'](),
+    description: m['dashboard.automationStarters.automationStarters.6.description'](),
+    name: m['dashboard.automationStarters.automationStarters.6.name'](),
     draft: {
       trigger: {
         kind: DASHBOARD_AUTOMATION_TRIGGER_KINDS.EVENT,
@@ -220,7 +229,7 @@ export const DASHBOARD_AUTOMATION_STARTERS: DashboardAutomationStarter[] = [
         {
           id: 'stop_mail',
           kind: DASHBOARD_AUTOMATION_STEP_KINDS.UPDATE_CONTACT,
-          name: 'Stop writing to them',
+          name: m['dashboard.automationStarters.automationStarters.6.draft.steps.stopMail.name'](),
           next: null,
           subscription: DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED,
         },
@@ -229,9 +238,9 @@ export const DASHBOARD_AUTOMATION_STARTERS: DashboardAutomationStarter[] = [
   },
   {
     id: DASHBOARD_AUTOMATION_STARTER_IDS.FAILED_PAYMENT,
-    label: 'Failed payment',
-    description: 'Three notices that stop once the payment goes through.',
-    name: 'Failed payment',
+    label: m['dashboard.automationStarters.automationStarters.7.label'](),
+    description: m['dashboard.automationStarters.automationStarters.7.description'](),
+    name: m['dashboard.automationStarters.automationStarters.7.name'](),
     draft: {
       trigger: { kind: DASHBOARD_AUTOMATION_TRIGGER_KINDS.EVENT, event: 'payment.failed' },
       settings: { respectUnsubscribes: false, exitOn: ['payment.succeeded'] },
@@ -239,9 +248,14 @@ export const DASHBOARD_AUTOMATION_STARTERS: DashboardAutomationStarter[] = [
         {
           id: 'first_notice',
           kind: DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL,
-          name: 'First notice',
+          name: m[
+            'dashboard.automationStarters.automationStarters.7.draft.steps.firstNotice.name'
+          ](),
           next: 'wait_first',
-          subject: 'Your payment did not go through',
+          subject:
+            m[
+              'dashboard.automationStarters.automationStarters.7.draft.steps.firstNotice.subject'
+            ](),
           html: '<p>Hello {{first_name}}, we could not take your last payment. Please check your card.</p>',
         },
         {
@@ -254,9 +268,14 @@ export const DASHBOARD_AUTOMATION_STARTERS: DashboardAutomationStarter[] = [
         {
           id: 'second_notice',
           kind: DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL,
-          name: 'Second notice',
+          name: m[
+            'dashboard.automationStarters.automationStarters.7.draft.steps.secondNotice.name'
+          ](),
           next: 'wait_second',
-          subject: 'Your payment is still open',
+          subject:
+            m[
+              'dashboard.automationStarters.automationStarters.7.draft.steps.secondNotice.subject'
+            ](),
           html: '<p>Your payment is still open. Update your card to keep your account.</p>',
         },
         {
@@ -269,9 +288,12 @@ export const DASHBOARD_AUTOMATION_STARTERS: DashboardAutomationStarter[] = [
         {
           id: 'last_notice',
           kind: DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL,
-          name: 'Last notice',
+          name: m[
+            'dashboard.automationStarters.automationStarters.7.draft.steps.lastNotice.name'
+          ](),
           next: null,
-          subject: 'Last notice before your account is paused',
+          subject:
+            m['dashboard.automationStarters.automationStarters.7.draft.steps.lastNotice.subject'](),
           html: '<p>This is the last notice. Without a payment your account is paused.</p>',
         },
       ],
@@ -279,16 +301,16 @@ export const DASHBOARD_AUTOMATION_STARTERS: DashboardAutomationStarter[] = [
   },
   {
     id: DASHBOARD_AUTOMATION_STARTER_IDS.ABANDONED_CHECKOUT,
-    label: 'Abandoned checkout',
-    description: 'A reminder when a checkout stays unpaid for an hour.',
-    name: 'Abandoned checkout',
+    label: m['dashboard.automationStarters.automationStarters.8.label'](),
+    description: m['dashboard.automationStarters.automationStarters.8.description'](),
+    name: m['dashboard.automationStarters.automationStarters.8.name'](),
     draft: {
       trigger: { kind: DASHBOARD_AUTOMATION_TRIGGER_KINDS.EVENT, event: 'checkout.started' },
       steps: [
         {
           id: 'paid_soon',
           kind: DASHBOARD_AUTOMATION_STEP_KINDS.WAIT_FOR_EVENT,
-          name: 'Paid within an hour?',
+          name: m['dashboard.automationStarters.automationStarters.8.draft.steps.paidSoon.name'](),
           yes: null,
           no: 'reminder',
           event: 'order.paid',
@@ -298,15 +320,16 @@ export const DASHBOARD_AUTOMATION_STARTERS: DashboardAutomationStarter[] = [
         {
           id: 'reminder',
           kind: DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL,
-          name: 'Reminder',
+          name: m['dashboard.automationStarters.automationStarters.8.draft.steps.reminder.name'](),
           next: 'paid_later',
-          subject: 'You left something behind',
+          subject:
+            m['dashboard.automationStarters.automationStarters.8.draft.steps.reminder.subject'](),
           html: '<p>Hello {{first_name}}, your order is saved and waiting for you.</p>',
         },
         {
           id: 'paid_later',
           kind: DASHBOARD_AUTOMATION_STEP_KINDS.WAIT_FOR_EVENT,
-          name: 'Paid within a day?',
+          name: m['dashboard.automationStarters.automationStarters.8.draft.steps.paidLater.name'](),
           yes: null,
           no: 'last_reminder',
           event: 'order.paid',
@@ -316,9 +339,14 @@ export const DASHBOARD_AUTOMATION_STARTERS: DashboardAutomationStarter[] = [
         {
           id: 'last_reminder',
           kind: DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL,
-          name: 'Last reminder',
+          name: m[
+            'dashboard.automationStarters.automationStarters.8.draft.steps.lastReminder.name'
+          ](),
           next: null,
-          subject: 'Your order is about to expire',
+          subject:
+            m[
+              'dashboard.automationStarters.automationStarters.8.draft.steps.lastReminder.subject'
+            ](),
           html: '<p>We hold your order for one more day.</p>',
         },
       ],
@@ -326,9 +354,9 @@ export const DASHBOARD_AUTOMATION_STARTERS: DashboardAutomationStarter[] = [
   },
   {
     id: DASHBOARD_AUTOMATION_STARTER_IDS.RENEWAL_REMINDER,
-    label: 'Renewal reminder',
-    description: 'A note before a subscription renews.',
-    name: 'Renewal reminder',
+    label: m['dashboard.automationStarters.automationStarters.9.label'](),
+    description: m['dashboard.automationStarters.automationStarters.9.description'](),
+    name: m['dashboard.automationStarters.automationStarters.9.name'](),
     draft: {
       trigger: { kind: DASHBOARD_AUTOMATION_TRIGGER_KINDS.EVENT, event: 'invoice.upcoming' },
       settings: { respectUnsubscribes: false },
@@ -336,9 +364,10 @@ export const DASHBOARD_AUTOMATION_STARTERS: DashboardAutomationStarter[] = [
         {
           id: 'renewal',
           kind: DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL,
-          name: 'Renewal',
+          name: m['dashboard.automationStarters.automationStarters.9.draft.steps.renewal.name'](),
           next: null,
-          subject: 'Your subscription renews soon',
+          subject:
+            m['dashboard.automationStarters.automationStarters.9.draft.steps.renewal.subject'](),
           html: '<p>Hello {{first_name}}, your subscription renews in a few days. There is nothing to do if your card is up to date.</p>',
         },
       ],
@@ -346,9 +375,9 @@ export const DASHBOARD_AUTOMATION_STARTERS: DashboardAutomationStarter[] = [
   },
   {
     id: DASHBOARD_AUTOMATION_STARTER_IDS.CANCELLATION,
-    label: 'Cancellation',
-    description: 'A goodbye, then one invitation to come back.',
-    name: 'Cancellation',
+    label: m['dashboard.automationStarters.automationStarters.10.label'](),
+    description: m['dashboard.automationStarters.automationStarters.10.description'](),
+    name: m['dashboard.automationStarters.automationStarters.10.name'](),
     draft: {
       trigger: { kind: DASHBOARD_AUTOMATION_TRIGGER_KINDS.EVENT, event: 'subscription.canceled' },
       settings: { exitOn: ['subscription.started'] },
@@ -356,9 +385,10 @@ export const DASHBOARD_AUTOMATION_STARTERS: DashboardAutomationStarter[] = [
         {
           id: 'goodbye',
           kind: DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL,
-          name: 'Goodbye',
+          name: m['dashboard.automationStarters.automationStarters.10.draft.steps.goodbye.name'](),
           next: 'wait_month',
-          subject: 'Your subscription has ended',
+          subject:
+            m['dashboard.automationStarters.automationStarters.10.draft.steps.goodbye.subject'](),
           html: '<p>Hello {{first_name}}, your subscription has ended. Answer this email to tell us what we could have done better.</p>',
         },
         {
@@ -371,9 +401,10 @@ export const DASHBOARD_AUTOMATION_STARTERS: DashboardAutomationStarter[] = [
         {
           id: 'come_back',
           kind: DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL,
-          name: 'Come back',
+          name: m['dashboard.automationStarters.automationStarters.10.draft.steps.comeBack.name'](),
           next: null,
-          subject: 'A lot has changed since you left',
+          subject:
+            m['dashboard.automationStarters.automationStarters.10.draft.steps.comeBack.subject'](),
           html: '<p>Here is what is new. Your account is as you left it.</p>',
         },
       ],
@@ -381,12 +412,13 @@ export const DASHBOARD_AUTOMATION_STARTERS: DashboardAutomationStarter[] = [
   },
 ]
 
-export const DASHBOARD_AUTOMATION_STARTER_OPTIONS: DesignSystemOption[] =
-  DASHBOARD_AUTOMATION_STARTERS.map((starter) => ({
+export const DASHBOARD_AUTOMATION_STARTER_OPTIONS = (): DesignSystemOption[] =>
+  DASHBOARD_AUTOMATION_STARTERS().map((starter) => ({
     value: starter.id,
     label: starter.label,
     description: starter.description,
   }))
 
 export const dashboardAutomationStarter = (id: string | undefined): DashboardAutomationStarter =>
-  DASHBOARD_AUTOMATION_STARTERS.find((starter) => starter.id === id) ?? DASHBOARD_AUTOMATION_BLANK
+  DASHBOARD_AUTOMATION_STARTERS().find((starter) => starter.id === id) ??
+  DASHBOARD_AUTOMATION_BLANK()

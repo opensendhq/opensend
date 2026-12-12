@@ -108,7 +108,7 @@ const expandShorthand = (value: string | number | undefined): BoxSides => {
 }
 
 const longhandKey = (property: DashboardDesignBoxProperty, index: number): string =>
-  `${property}${DASHBOARD_DESIGN_BOX_SUFFIXES[index] ?? ''}`
+  `${property}${DASHBOARD_DESIGN_BOX_SUFFIXES()[index] ?? ''}`
 
 export const designReadSides = (
   style: DashboardDesignStyle | undefined,
@@ -132,7 +132,7 @@ export const designSidesPatch = (
   sides: BoxSides,
 ): DashboardDesignStylePatch => {
   const longhands: DashboardDesignStylePatch = {}
-  DASHBOARD_DESIGN_BOX_SUFFIXES.forEach((_suffix, index) => {
+  DASHBOARD_DESIGN_BOX_SUFFIXES().forEach((_suffix, index) => {
     longhands[longhandKey(property, index)] = undefined
   })
   if (sides.every((side) => side === undefined)) return { ...longhands, [property]: undefined }

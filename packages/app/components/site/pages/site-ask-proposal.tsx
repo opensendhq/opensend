@@ -57,7 +57,7 @@ export function SiteAskProposal({ confirmed = false }: SiteAskProposalProps) {
                     {
                       id: 'region',
                       label: m['site.ask.proposalRegion'](),
-                      value: DASHBOARD_REGION_LABELS[DASHBOARD_REGIONS.US_EAST_1],
+                      value: DASHBOARD_REGION_LABELS[DASHBOARD_REGIONS.US_EAST_1]?.(),
                     },
                   ]}
                 />

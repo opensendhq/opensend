@@ -16,6 +16,7 @@ import { ArrowRight, CalendarBlank, Warning } from '@phosphor-icons/react'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
 import { useDashboardServer } from '@/hooks/use-dashboard-server'
+import { m } from '@repo/messages/paraglide/messages'
 import { SectionHeading } from '@repo/ui/components/section-heading'
 import { StatTile } from '@repo/ui/components/analytics/stat-tile'
 import { ChartAccentContext } from '@repo/ui/hooks/use-chart-ink'
@@ -28,9 +29,11 @@ import { TIME_RANGES } from '@repo/api/constants/ranges'
 import { Notice } from '@repo/ui/components/notice'
 import { Button } from '@repo/ui/components/button'
 import { Badge } from '@repo/ui/components/badge'
+import { useMemo } from 'react'
 import { Link } from 'react-router'
 
 export function DashboardSettingsUsage() {
+  const settingsUsageSenderColumns = useMemo(() => DASHBOARD_SETTINGS_USAGE_SENDER_COLUMNS(), [])
   const api = useDashboard()
   const workspace = useDashboardWorkspace()
   const ownServer = useDashboardServer().data?.selfHosted === true
@@ -56,13 +59,19 @@ export function DashboardSettingsUsage() {
           <div className="bg-card rounded-surface flex flex-wrap items-center gap-x-5 gap-y-4 border p-5">
             <IconTile icon={CalendarBlank} size="lg" />
             <div className="min-w-0 flex-1 basis-60">
-              <p className="text-muted-foreground text-xs font-medium">Current period</p>
+              <p className="text-muted-foreground text-xs font-medium">
+                {m['dashboard.settingsUsage.currentPeriod']()}
+              </p>
               <p className="text-foreground mt-1 text-[15px] font-medium">
-                {span?.label ?? DASHBOARD_LOADING_TITLE}
+                {span?.label ?? DASHBOARD_LOADING_TITLE()}
               </p>
               {span ? (
                 <p className="text-muted-foreground mt-0.5 text-sm">
-                  Day {span.day} of {span.days}. Every count resets on {span.renewal}.
+                  {m['dashboard.settingsUsage.dayOfEveryCount']({
+                    day: span.day,
+                    days: span.days,
+                    renewal: span.renewal,
+                  })}
                 </p>
               ) : null}
             </div>
@@ -74,7 +83,9 @@ export function DashboardSettingsUsage() {
               ) : null}
               <Button asChild variant="outline" size="sm">
                 <Link to={billing} data-demo="usage-plan" className="no-underline">
-                  {ownServer ? DASHBOARD_SETTINGS_SEE_LIMITS : 'Manage plan'}
+                  {ownServer
+                    ? DASHBOARD_SETTINGS_SEE_LIMITS()
+                    : m['dashboard.settingsUsage.managePlan']()}
                   <ArrowRight />
                 </Link>
               </Button>
@@ -94,39 +105,47 @@ export function DashboardSettingsUsage() {
             <Notice tone="warn" icon={Warning}>
               <span className="min-w-0 flex-1 basis-60">{view.notice}</span>
               <Link to={billing} className="font-medium underline underline-offset-2">
-                {ownServer ? DASHBOARD_SETTINGS_SEE_LIMITS : 'Compare plans'}
+                {ownServer
+                  ? DASHBOARD_SETTINGS_SEE_LIMITS()
+                  : m['dashboard.settingsUsage.comparePlans']()}
               </Link>
             </Notice>
           ) : null}
         </div>
         {view ? <DashboardUsageGroups groups={view.groups} /> : null}
         <Panel
-          title="Emails sent each day"
-          hint={span ? `${span.label}. Today is still counting.` : DASHBOARD_LOADING_TITLE}
+          title={m['dashboard.settingsUsage.emailsSentEachDay']()}
+          hint={
+            span
+              ? m['dashboard.settingsUsage.todayIsStillCounting']({ label: span.label })
+              : DASHBOARD_LOADING_TITLE()
+          }
         >
           <p className="text-muted-foreground mb-4 text-sm">
             <span className="text-foreground text-[15px] font-medium tabular-nums">
               {dashboardSettingsCount(view?.sent ?? 0)}
             </span>{' '}
-            emails so far
+            {m['dashboard.settingsUsage.emailsSoFar']()}
           </p>
-          <Columns data={view?.columns ?? []} label="Sent" />
+          <Columns data={view?.columns ?? []} label={m['dashboard.settingsUsage.sent']()} />
         </Panel>
         <div>
           <SectionHeading
-            title="Biggest senders"
-            description="Emails sent this period, by the domain they left from."
+            title={m['dashboard.settingsUsage.biggestSenders']()}
+            description={m['dashboard.settingsUsage.emailsSentThisPeriod']()}
           />
           <DataTable
             items={metrics.data ? view?.senders : undefined}
-            columns={DASHBOARD_SETTINGS_USAGE_SENDER_COLUMNS}
+            columns={settingsUsageSenderColumns}
             itemKey={(row) => row.id}
             isLoading={loading || metrics.isPending}
             isError={metrics.isError}
             onRetry={() => void metrics.refetch()}
-            empty={{ title: 'Nothing was sent this period' }}
+            empty={{ title: m['dashboard.settingsUsage.nothingWasSentThis']() }}
           />
-          <p className="text-muted-foreground mt-3 text-support leading-5">Counts are in UTC.</p>
+          <p className="text-muted-foreground mt-3 text-support leading-5">
+            {m['dashboard.settingsUsage.countsAreInUtc']()}
+          </p>
         </div>
       </div>
     </ChartAccentContext>

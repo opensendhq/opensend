@@ -46,9 +46,11 @@ export function DashboardAskAnswer({ entry, onConfirm, onDismiss }: DashboardAsk
     <div className={DASHBOARD_ASK_ANSWER_CLASS} data-demo="ask-answer">
       {entry.steps?.length ? (
         <p data-ask-steps className="text-muted-foreground text-support leading-5">
-          {DASHBOARD_ASK_STEPS_LABEL}{' '}
+          {DASHBOARD_ASK_STEPS_LABEL()}{' '}
           {entry.steps
-            .map((step) => (step.ok ? step.title : `${step.title} (${DASHBOARD_ASK_STEP_FAILED})`))
+            .map((step) =>
+              step.ok ? step.title : `${step.title} (${DASHBOARD_ASK_STEP_FAILED()})`,
+            )
             .join(', ')}
         </p>
       ) : null}
@@ -67,16 +69,16 @@ export function DashboardAskAnswer({ entry, onConfirm, onDismiss }: DashboardAsk
           ))
       )}
       {change && look && change.state === DASHBOARD_ASK_CHANGE_STATES.DISMISSED ? (
-        <p className="text-muted-foreground">{DASHBOARD_ASK_DISMISSED}</p>
+        <p className="text-muted-foreground">{DASHBOARD_ASK_DISMISSED()}</p>
       ) : null}
       {change && look && change.state !== DASHBOARD_ASK_CHANGE_STATES.DISMISSED ? (
         <AskActionCard
           icon={look.icon}
           title={askChangeTitle(change)}
-          description={done ? undefined : DASHBOARD_ASK_WAITING_NOTE}
-          confirmLabel={look.confirm}
-          dismissLabel={DASHBOARD_ASK_DISMISS}
-          doneLabel={look.done}
+          description={done ? undefined : DASHBOARD_ASK_WAITING_NOTE()}
+          confirmLabel={look.confirm()}
+          dismissLabel={DASHBOARD_ASK_DISMISS()}
+          doneLabel={look.done()}
           destructive={look.destructive}
           busy={change.state === DASHBOARD_ASK_CHANGE_STATES.BUSY}
           done={done}
@@ -105,7 +107,7 @@ export function DashboardAskAnswer({ entry, onConfirm, onDismiss }: DashboardAsk
       ) : null}
       {secrets.length > 0 ? (
         <>
-          <p>{DASHBOARD_ASK_SECRET_NOTE}</p>
+          <p>{DASHBOARD_ASK_SECRET_NOTE()}</p>
           {secrets.map((secret) => (
             <CopyField key={secret.id} name={secret.id} value={secret.value} />
           ))}
@@ -114,7 +116,7 @@ export function DashboardAskAnswer({ entry, onConfirm, onDismiss }: DashboardAsk
       {link ? (
         <Button asChild variant="outline" size="tiny">
           <a href={link} className="no-underline">
-            {DASHBOARD_ASK_OPEN}
+            {DASHBOARD_ASK_OPEN()}
             <ArrowSquareOut />
           </a>
         </Button>

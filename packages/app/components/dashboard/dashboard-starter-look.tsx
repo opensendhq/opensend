@@ -22,7 +22,7 @@ export function DashboardStarterLook({
 }: DashboardStarterLookProps) {
   const key = useMemo(() => ({ id: starter.id, style }), [starter.id, style])
   const preview = useDashboardStarter(key)
-  const label = DASHBOARD_STARTER_STYLE_LABELS[style]
+  const label = DASHBOARD_STARTER_STYLE_LABELS[style]?.()
   const drawn = preview.data?.style === style ? preview.data.html : null
 
   useEffect(() => want(key, selected), [key, selected, want])

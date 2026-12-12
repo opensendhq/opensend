@@ -1,5 +1,4 @@
 import type { StatusPageImpact } from '@/types/types/status-page'
-import type { StatusState } from '@repo/ui/types/interfaces/status'
 
 export interface StatusPageImpacts {
   OPERATIONAL: 'operational'
@@ -20,10 +19,4 @@ export interface StatusPageSummary {
   incidents: StatusPageEntry[]
   maintenances: StatusPageEntry[]
   scheduled: StatusPageEntry[]
-}
-
-export interface StatusPageRow {
-  entry: StatusPageEntry
-  word: () => string
-  state: StatusState
 }

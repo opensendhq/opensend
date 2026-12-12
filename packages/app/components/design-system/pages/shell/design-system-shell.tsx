@@ -24,9 +24,18 @@ import { ShellUserMenu } from '@repo/ui/components/shell/shell-user-menu'
 import { ShellWorkspaceSwitcher } from '@repo/ui/components/shell/shell-workspace-switcher'
 import { Timeline } from '@repo/ui/components/timeline'
 import { UsageMeter } from '@repo/ui/components/usage-meter'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 export function DesignSystemShell() {
+  const designSystemCommandHints = useMemo(() => DESIGN_SYSTEM_COMMAND_HINTS(), [])
+  const workspaces2 = useMemo(() => DASHBOARD_WORKSPACES(), [])
+  const workspaceActions = useMemo(() => DASHBOARD_WORKSPACE_ACTIONS(), [])
+  const user2 = useMemo(() => DASHBOARD_USER(), [])
+  const userActions = useMemo(() => DASHBOARD_USER_ACTIONS(), [])
+  const designSystemShellDemoCrumbs = useMemo(() => DESIGN_SYSTEM_SHELL_DEMO_CRUMBS(), [])
+  const commands = useMemo(() => DASHBOARD_COMMANDS(), [])
+  const emailProperties = useMemo(() => DASHBOARD_EMAIL_PROPERTIES(), [])
+  const domainEvents = useMemo(() => DASHBOARD_DOMAIN_EVENTS(), [])
   const [searching, setSearching] = useState(false)
   const [picked, setPicked] = useState<string | null>(null)
 
@@ -66,20 +75,20 @@ export function DesignSystemShell() {
         bodyClassName="grid items-start gap-6 sm:grid-cols-[15rem_15rem]"
       >
         <ShellWorkspaceSwitcher
-          workspaces={DASHBOARD_WORKSPACES}
+          workspaces={workspaces2}
           currentId={DASHBOARD_WORKSPACE_ID}
-          actions={DASHBOARD_WORKSPACE_ACTIONS}
+          actions={workspaceActions}
           heading="Workspaces"
           aria-label="Switch workspace"
         />
         <ShellUserMenu
-          user={DASHBOARD_USER}
-          actions={DASHBOARD_USER_ACTIONS}
+          user={user2}
+          actions={userActions}
           aria-label="Account menu"
         />
       </DesignSystemExample>
       <DesignSystemExample title="Breadcrumbs" uses={['breadcrumbs']}>
-        <Breadcrumbs aria-label="Breadcrumb" items={DESIGN_SYSTEM_SHELL_DEMO_CRUMBS} />
+        <Breadcrumbs aria-label="Breadcrumb" items={designSystemShellDemoCrumbs} />
       </DesignSystemExample>
       <DesignSystemExample title="Command menu" uses={['command-menu']} note="mod+k">
         <Button variant="outline" data-demo="command" onClick={() => setSearching(true)}>
@@ -92,23 +101,23 @@ export function DesignSystemShell() {
         <CommandMenu
           open={searching}
           onOpenChange={setSearching}
-          sections={DASHBOARD_COMMANDS}
+          sections={commands}
           onSelect={(item) => setPicked(item.label)}
           title="Search the workspace"
           placeholder="Go to a page"
           emptyLabel="Nothing matches that search"
-          hints={DESIGN_SYSTEM_COMMAND_HINTS}
+          hints={designSystemCommandHints}
         />
       </DesignSystemExample>
       <DesignSystemExample title="Property list" uses={['property-list']} bodyClassName="block">
-        <PropertyList items={DASHBOARD_EMAIL_PROPERTIES} />
+        <PropertyList items={emailProperties} />
       </DesignSystemExample>
       <DesignSystemExample
         title="Timeline"
         uses={['timeline']}
         bodyClassName="block max-w-md"
       >
-        <Timeline items={DASHBOARD_DOMAIN_EVENTS} />
+        <Timeline items={domainEvents} />
       </DesignSystemExample>
       <DesignSystemExample title="Icon tile" uses={['icon-tile']} note="size · tone">
         {DESIGN_SYSTEM_SHELL_DEMO_SIZES.map((size) => (

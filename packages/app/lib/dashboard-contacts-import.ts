@@ -78,7 +78,7 @@ export const contactsImportPlan = (
     ? columnNamed(header, DASHBOARD_CONTACTS_IMPORT_EMAIL_HEADERS, [])
     : guessed === -1
       ? null
-      : { index: guessed, header: DASHBOARD_CONTACTS_IMPORT_FIRST_COLUMN }
+      : { index: guessed, header: DASHBOARD_CONTACTS_IMPORT_FIRST_COLUMN() }
   const used = email ? [email.index] : []
   const first = columnNamed(header, DASHBOARD_CONTACTS_IMPORT_FIRST_HEADERS, used)
   const last = columnNamed(header, DASHBOARD_CONTACTS_IMPORT_LAST_HEADERS, used)
@@ -103,11 +103,11 @@ export const contactsImportPlan = (
     const line = position + (headed ? 2 : 1)
     const address = email ? (row[email.index] ?? '').trim().toLowerCase() : ''
     if (!EMAIL.test(address)) {
-      skipped.push({ row: line, email: address, reason: DASHBOARD_CONTACTS_IMPORT_NO_ADDRESS })
+      skipped.push({ row: line, email: address, reason: DASHBOARD_CONTACTS_IMPORT_NO_ADDRESS() })
       return
     }
     if (seen.has(address)) {
-      skipped.push({ row: line, email: address, reason: DASHBOARD_CONTACTS_IMPORT_TWICE })
+      skipped.push({ row: line, email: address, reason: DASHBOARD_CONTACTS_IMPORT_TWICE() })
       return
     }
     seen.add(address)

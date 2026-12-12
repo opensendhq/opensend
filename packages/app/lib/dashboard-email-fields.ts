@@ -17,9 +17,9 @@ export const emailSendFields = (
   topics: DashboardApiTopic[],
 ): DashboardCreateField[] => {
   const topic: DashboardCreateField = {
-    ...DASHBOARD_EMAIL_TOPIC_FIELD,
+    ...DASHBOARD_EMAIL_TOPIC_FIELD(),
     options: [
-      DASHBOARD_EMAIL_TOPIC_NONE,
+      DASHBOARD_EMAIL_TOPIC_NONE(),
       ...topics.map((each) => ({
         value: each.id,
         label: each.name,
@@ -29,16 +29,16 @@ export const emailSendFields = (
   }
   return [
     {
-      ...DASHBOARD_EMAIL_FROM_FIELD,
+      ...DASHBOARD_EMAIL_FROM_FIELD(),
       initial: domain ? `${DASHBOARD_EMAIL_DEFAULT_SENDER}@${domain}` : '',
     },
-    ...DASHBOARD_EMAIL_FIELDS.flatMap((field) => {
+    ...DASHBOARD_EMAIL_FIELDS().flatMap((field) => {
       if (field.id === DASHBOARD_EMAIL_TEMPLATE_FIELD) {
         return [
           {
             ...field,
             options: [
-              DASHBOARD_EMAIL_TEMPLATE_NONE,
+              DASHBOARD_EMAIL_TEMPLATE_NONE(),
               ...templates.map((template) => ({
                 value: template.id,
                 label: template.name,

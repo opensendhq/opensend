@@ -15,9 +15,9 @@ import { UnitInput } from '@repo/ui/components/unit-input'
 
 export function DashboardDesignSizeControls({ style, onStyle }: DashboardDesignStyleSectionProps) {
   return (
-    <DashboardDesignInspectorSection title={DASHBOARD_DESIGN_SECTION_SIZE}>
+    <DashboardDesignInspectorSection title={DASHBOARD_DESIGN_SECTION_SIZE()}>
       {designStyleOffered('width') ? (
-        <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_WIDTH}>
+        <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_WIDTH()}>
           <UnitInput
             value={style?.width}
             onChange={(next) => onStyle({ width: next })}
@@ -25,24 +25,24 @@ export function DashboardDesignSizeControls({ style, onStyle }: DashboardDesignS
             keywords={DASHBOARD_DESIGN_AUTO_KEYWORDS}
             min={0}
             icon={ArrowsHorizontal}
-            aria-label={DASHBOARD_DESIGN_LABEL_WIDTH}
+            aria-label={DASHBOARD_DESIGN_LABEL_WIDTH()}
           />
         </DashboardDesignInspectorRow>
       ) : null}
       {designStyleOffered('maxWidth') ? (
-        <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_MAX_WIDTH}>
+        <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_MAX_WIDTH()}>
           <UnitInput
             value={style?.maxWidth}
             onChange={(next) => onStyle({ maxWidth: next })}
             units={DASHBOARD_DESIGN_SIZE_UNITS}
             min={0}
             icon={ArrowsOutLineHorizontal}
-            aria-label={DASHBOARD_DESIGN_LABEL_MAX_WIDTH}
+            aria-label={DASHBOARD_DESIGN_LABEL_MAX_WIDTH()}
           />
         </DashboardDesignInspectorRow>
       ) : null}
       {designStyleOffered('height') ? (
-        <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_HEIGHT}>
+        <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_HEIGHT()}>
           <UnitInput
             value={style?.height}
             onChange={(next) => onStyle({ height: next })}
@@ -50,7 +50,7 @@ export function DashboardDesignSizeControls({ style, onStyle }: DashboardDesignS
             keywords={DASHBOARD_DESIGN_AUTO_KEYWORDS}
             min={0}
             icon={ArrowsVertical}
-            aria-label={DASHBOARD_DESIGN_LABEL_HEIGHT}
+            aria-label={DASHBOARD_DESIGN_LABEL_HEIGHT()}
           />
         </DashboardDesignInspectorRow>
       ) : null}

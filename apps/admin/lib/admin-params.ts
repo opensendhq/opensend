@@ -6,7 +6,6 @@ import {
 } from '@/constants/admin-data'
 import type { AdminQuery } from '@/types/types/admin-data'
 import { ADMIN_OFFSET_MAX, ADMIN_QUERY } from '@repo/api/constants/admin-contract'
-import { ADMIN_TIME_PRESETS } from '@repo/api/constants/admin-ranges'
 import { TIME_RANGES } from '@repo/api/constants/ranges'
 import type { TimePreset } from '@repo/api/types/types/ranges'
 import {
@@ -29,19 +28,16 @@ export const adminTimeOf = (
 ): TimeFilterValues => listTimeOf(params, ADMIN_TIME_NAMES, presets, fallback)
 
 export const adminPeriodOf = (params: URLSearchParams): TimeFilterValues =>
-  adminTimeOf(params, ADMIN_TIME_PRESETS, ADMIN_PERIOD_DEFAULT)
+  adminTimeOf(params, ADMIN_SPAN_CHOICES, ADMIN_PERIOD_DEFAULT)
 
 export const adminSpanOf = (params: URLSearchParams): TimeFilterValues =>
   adminTimeOf(params, ADMIN_SPAN_CHOICES, ADMIN_SPAN_DEFAULT)
 
-export const adminTimeQuery = (time: TimeFilterValues): AdminQuery =>
-  time.range === TIME_RANGES.ALL
-    ? {}
-    : {
-        [ADMIN_QUERY.RANGE]: time.range,
-        [ADMIN_QUERY.FROM]: time.range === TIME_RANGES.CUSTOM ? time.from : undefined,
-        [ADMIN_QUERY.TO]: time.range === TIME_RANGES.CUSTOM ? time.to : undefined,
-      }
+export const adminTimeQuery = (time: TimeFilterValues): AdminQuery => ({
+  [ADMIN_QUERY.RANGE]: time.range,
+  [ADMIN_QUERY.FROM]: time.range === TIME_RANGES.CUSTOM ? time.from : undefined,
+  [ADMIN_QUERY.TO]: time.range === TIME_RANGES.CUSTOM ? time.to : undefined,
+})
 
 export const adminTimeChange = (
   next: TimeFilterValues,

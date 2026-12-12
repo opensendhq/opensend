@@ -16,15 +16,17 @@ export function DashboardBroadcastPreview({
 }: DashboardBroadcastPreviewProps) {
   return (
     <DashboardPreviewPane
-      title={DASHBOARD_BROADCAST_PREVIEW_LABEL}
-      subject={messageFilled(subject, DASHBOARD_BROADCAST_SAMPLE, false)}
+      title={DASHBOARD_BROADCAST_PREVIEW_LABEL()}
+      subject={messageFilled(subject, DASHBOARD_BROADCAST_SAMPLE(), false)}
       from={from}
-      html={messageFilled(html, DASHBOARD_BROADCAST_SAMPLE, true)}
-      text={messageFilled(text, DASHBOARD_BROADCAST_SAMPLE, false)}
+      html={messageFilled(html, DASHBOARD_BROADCAST_SAMPLE(), true)}
+      text={messageFilled(text, DASHBOARD_BROADCAST_SAMPLE(), false)}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-3 py-2.5">
         <p className="text-foreground text-support font-medium">{recipients}</p>
-        <p className="text-muted-foreground text-caption">{DASHBOARD_BROADCAST_UNSUBSCRIBE_NOTE}</p>
+        <p className="text-muted-foreground text-caption">
+          {DASHBOARD_BROADCAST_UNSUBSCRIBE_NOTE()}
+        </p>
       </div>
     </DashboardPreviewPane>
   )

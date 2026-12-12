@@ -401,7 +401,7 @@ export const designCanvasLandingHint = (
       left: box.left - frame.left,
       width: box.width,
       height: 0,
-      label: next ? DASHBOARD_DESIGN_CANVAS_ABOVE : DASHBOARD_DESIGN_CANVAS_BELOW,
+      label: next ? DASHBOARD_DESIGN_CANVAS_ABOVE() : DASHBOARD_DESIGN_CANVAS_BELOW(),
     }
   }
   const element = holder ? designCanvasVisibleElement(root, holder.id) : null
@@ -436,10 +436,10 @@ export const designCanvasRefusal = (
     height: box.height,
     label:
       source.kind === DASHBOARD_DESIGN_KINDS.COLUMN
-        ? DASHBOARD_DESIGN_CANVAS_COLUMN_RULE
+        ? DASHBOARD_DESIGN_CANVAS_COLUMN_RULE()
         : intoRow
-          ? DASHBOARD_DESIGN_CANVAS_ROW_RULE
-          : DASHBOARD_DESIGN_CANVAS_REFUSED,
+          ? DASHBOARD_DESIGN_CANVAS_ROW_RULE()
+          : DASHBOARD_DESIGN_CANVAS_REFUSED(),
   }
 }
 

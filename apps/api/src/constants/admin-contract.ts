@@ -67,6 +67,7 @@ export const ADMIN_QUERY: AdminQueryNames = {
   SPAM: 'spam',
   FILES: 'files',
   MAILBOX: 'mailbox',
+  ORIGIN: 'origin',
 }
 
 export const ADMIN_CHOICES: AdminChoices = {

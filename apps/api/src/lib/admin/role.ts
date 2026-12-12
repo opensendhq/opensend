@@ -10,12 +10,9 @@ import {
   ADMIN_ROLE_EXECUTE,
   ADMIN_ROLE_FLAG_PREFIX,
   ADMIN_ROLE_LIST_SQL,
-  ADMIN_ROLE_LOCAL_ENVIRONMENT,
-  ADMIN_ROLE_LOCAL_FLAGS,
   ADMIN_ROLE_MESSAGES,
   ADMIN_ROLE_OUTPUT_FLAGS,
-  ADMIN_ROLE_PROD_FLAG,
-  ADMIN_ROLE_PROD_FLAGS,
+  ADMIN_ROLE_REMOTE_FLAGS,
   ADMIN_ROLE_TRAILING_COMMA,
 } from '#api/constants/admin-role'
 import { valuesOf } from '#api/constants/sets'
@@ -45,17 +42,15 @@ export const adminRoleRequest = (args: string[]): AdminRoleRequest | null => {
   return {
     command,
     address,
-    prod: args.includes(ADMIN_ROLE_PROD_FLAG),
     apply: args.includes(ADMIN_ROLE_APPLY_FLAG),
   }
 }
 
-export const adminRoleTargetOf = (configText: string, prod: boolean): AdminRoleTarget | null => {
+export const adminRoleTargetOf = (configText: string): AdminRoleTarget | null => {
   const config = JSON.parse(configText.replaceAll(ADMIN_ROLE_TRAILING_COMMA, '$1')) as AdminRoleConfig
-  const held = prod ? config : config.env?.[ADMIN_ROLE_LOCAL_ENVIRONMENT]
-  const database = held?.d1_databases?.[0]?.database_name
+  const database = config.d1_databases?.[0]?.database_name
   if (!database) return null
-  return { database, flags: prod ? ADMIN_ROLE_PROD_FLAGS : ADMIN_ROLE_LOCAL_FLAGS }
+  return { database, flags: ADMIN_ROLE_REMOTE_FLAGS }
 }
 
 export const adminRoleArguments = (target: AdminRoleTarget, sql: string): string[] => [

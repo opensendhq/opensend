@@ -45,16 +45,16 @@ export function DocsSceneDomain({ scene, mark, step }: DocsSceneDomainProps) {
   const tracking = scene === DOCS_SCENES.DOMAIN_TRACKING
   const verified = tracking || scene === DOCS_SCENES.DOMAIN_VERIFIED
   const look =
-    DASHBOARD_DOMAIN_LOOKS[
+    DASHBOARD_DOMAIN_LOOKS()[
       verified ? DASHBOARD_DOMAIN_STATUSES.VERIFIED : DASHBOARD_DOMAIN_STATUSES.PENDING
     ]
-  const records = DASHBOARD_RECORDS.map((row) => ({
+  const records = DASHBOARD_RECORDS().map((row) => ({
     ...row,
     status: look.badge,
     statusLabel: look.label,
   }))
   const copying = mark === DOCS_SCENE_MARKS.DNS_RECORDS
-  const columns = DASHBOARD_RECORD_COLUMNS.map((column) =>
+  const columns = DASHBOARD_RECORD_COLUMNS().map((column) =>
     column.id === DOCS_SCENE_VALUE_COLUMN
       ? {
           ...column,
@@ -68,8 +68,8 @@ export function DocsSceneDomain({ scene, mark, step }: DocsSceneDomainProps) {
   return (
     <DocsSceneWindow scene={scene}>
       <ShellPage
-        eyebrow={DASHBOARD_DOMAIN_EYEBROW}
-        description={DASHBOARD_DOMAIN_DESCRIPTION}
+        eyebrow={DASHBOARD_DOMAIN_EYEBROW()}
+        description={DASHBOARD_DOMAIN_DESCRIPTION()}
         className={DOCS_SCENE_PAGE_CLASS}
         title={
           <span className={DASHBOARD_DOMAIN_TITLE_CLASS}>
@@ -81,7 +81,7 @@ export function DocsSceneDomain({ scene, mark, step }: DocsSceneDomainProps) {
           <DocsWalkthroughMark id={DOCS_SCENE_MARKS.CHECK_DOMAIN} mark={mark} step={step}>
             <Button type="button" size="sm" variant="outline">
               <ArrowsClockwise />
-              {DASHBOARD_DOMAIN_CHECK_AGAIN}
+              {DASHBOARD_DOMAIN_CHECK_AGAIN()}
             </Button>
           </DocsWalkthroughMark>
         }
@@ -89,7 +89,7 @@ export function DocsSceneDomain({ scene, mark, step }: DocsSceneDomainProps) {
         <div className={DASHBOARD_PAGE_STACK_CLASS}>
           {verified ? null : (
             <Notice tone="warn" icon={Info}>
-              {DASHBOARD_DOMAIN_RECORDS_MISSING}
+              {DASHBOARD_DOMAIN_RECORDS_MISSING()}
             </Notice>
           )}
           <DocsWalkthroughMark
@@ -99,39 +99,39 @@ export function DocsSceneDomain({ scene, mark, step }: DocsSceneDomainProps) {
             className={DOCS_WALKTHROUGH_BLOCK_MARK_CLASS}
           >
             <SectionHeading
-              title={DASHBOARD_DOMAIN_RECORDS_TITLE}
-              description={DASHBOARD_DOMAIN_RECORDS_DESCRIPTION}
+              title={DASHBOARD_DOMAIN_RECORDS_TITLE()}
+              description={DASHBOARD_DOMAIN_RECORDS_DESCRIPTION()}
             />
             <DataTable
               items={records}
               columns={columns}
               itemKey={(row) => row.id}
-              empty={{ title: DASHBOARD_DOMAIN_RECORDS_EMPTY }}
+              empty={{ title: DASHBOARD_DOMAIN_RECORDS_EMPTY() }}
             />
           </DocsWalkthroughMark>
           {tracking ? (
             <SettingsSection
-              title={DASHBOARD_DOMAIN_TRACKING_TITLE}
-              description={DASHBOARD_DOMAIN_TRACKING_DESCRIPTION}
+              title={DASHBOARD_DOMAIN_TRACKING_TITLE()}
+              description={DASHBOARD_DOMAIN_TRACKING_DESCRIPTION()}
               className="mb-0"
             >
               <SettingsRow
-                label={DASHBOARD_DOMAIN_OPEN_TRACKING}
-                hint={DASHBOARD_DOMAIN_OPEN_TRACKING_HINT}
+                label={DASHBOARD_DOMAIN_OPEN_TRACKING()}
+                hint={DASHBOARD_DOMAIN_OPEN_TRACKING_HINT()}
                 action={
                   <DocsWalkthroughMark id={DOCS_SCENE_MARKS.OPEN_TRACKING} mark={mark} step={step}>
-                    <Switch checked aria-label={DASHBOARD_DOMAIN_OPEN_TRACKING} />
+                    <Switch checked aria-label={DASHBOARD_DOMAIN_OPEN_TRACKING()} />
                   </DocsWalkthroughMark>
                 }
               />
               <SettingsRow
-                label={DASHBOARD_DOMAIN_CLICK_TRACKING}
-                hint={DASHBOARD_DOMAIN_CLICK_TRACKING_HINT}
+                label={DASHBOARD_DOMAIN_CLICK_TRACKING()}
+                hint={DASHBOARD_DOMAIN_CLICK_TRACKING_HINT()}
                 action={
                   <DocsWalkthroughMark id={DOCS_SCENE_MARKS.CLICK_TRACKING} mark={mark} step={step}>
                     <Switch
                       checked={mark === DOCS_SCENE_MARKS.CLICK_TRACKING}
-                      aria-label={DASHBOARD_DOMAIN_CLICK_TRACKING}
+                      aria-label={DASHBOARD_DOMAIN_CLICK_TRACKING()}
                     />
                   </DocsWalkthroughMark>
                 }

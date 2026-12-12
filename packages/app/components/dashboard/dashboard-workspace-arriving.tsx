@@ -13,18 +13,18 @@ import { Spinner } from '@repo/ui/components/spinner'
 export function DashboardWorkspaceArriving({ current, onLeave }: DashboardWorkspaceArrivingProps) {
   return (
     <DashboardSignInFrame
-      title={DASHBOARD_WORKSPACE_ARRIVING_TITLE}
-      description={DASHBOARD_WORKSPACE_ARRIVING_DESCRIPTION}
+      title={DASHBOARD_WORKSPACE_ARRIVING_TITLE()}
+      description={DASHBOARD_WORKSPACE_ARRIVING_DESCRIPTION()}
     >
       <div className="flex flex-col gap-4" data-demo="workspace-arriving">
         <p role="status" className="text-muted-foreground flex items-center gap-2 text-sm">
           <Spinner size={16} />
-          {DASHBOARD_WORKSPACE_ARRIVING_WAIT}
+          {DASHBOARD_WORKSPACE_ARRIVING_WAIT()}
         </p>
         <Button type="button" variant="outline" onClick={onLeave}>
           {dashboardWorkspaceArrivingLeave(current)}
         </Button>
-        <p className="text-muted-foreground text-xs">{DASHBOARD_WORKSPACE_ARRIVING_LATER}</p>
+        <p className="text-muted-foreground text-xs">{DASHBOARD_WORKSPACE_ARRIVING_LATER()}</p>
       </div>
     </DashboardSignInFrame>
   )

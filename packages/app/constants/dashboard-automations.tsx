@@ -6,22 +6,39 @@ import type { DashboardCreateField } from '@/types/interfaces/dashboard-lists'
 import type { DesignSystemOption } from '@/types/interfaces/design-system'
 import { Warning } from '@phosphor-icons/react'
 import { DASHBOARD_AUTOMATION_STATUSES } from '@repo/api/constants/dashboard-automations'
+import { m } from '@repo/messages/paraglide/messages'
 import { Badge } from '@repo/ui/components/badge'
 import { Hint } from '@repo/ui/components/hint'
 import { DATA_CELL_KINDS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
 import type { DataColumn } from '@repo/ui/types/types/ui'
 
-export const DASHBOARD_AUTOMATIONS_FILTERS: DesignSystemOption[] = [
-  { value: DASHBOARD_FILTER_ALL, label: 'All statuses', description: '' },
-  { value: DASHBOARD_AUTOMATION_STATUSES.ACTIVE, label: 'Active', description: '' },
-  { value: DASHBOARD_AUTOMATION_STATUSES.PAUSED, label: 'Paused', description: '' },
-  { value: DASHBOARD_AUTOMATION_STATUSES.DRAFT, label: 'Draft', description: '' },
+export const DASHBOARD_AUTOMATIONS_FILTERS = (): DesignSystemOption[] => [
+  {
+    value: DASHBOARD_FILTER_ALL,
+    label: m['dashboard.automations.filters.filterAll.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_AUTOMATION_STATUSES.ACTIVE,
+    label: m['dashboard.automations.filters.active.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_AUTOMATION_STATUSES.PAUSED,
+    label: m['dashboard.automations.filters.paused.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_AUTOMATION_STATUSES.DRAFT,
+    label: m['dashboard.automations.filters.draft.label'](),
+    description: '',
+  },
 ]
 
-export const DASHBOARD_AUTOMATIONS_COLUMNS: DataColumn<DashboardAutomationItem>[] = [
+export const DASHBOARD_AUTOMATIONS_COLUMNS = (): DataColumn<DashboardAutomationItem>[] => [
   {
     id: 'name',
-    header: 'Automation',
+    header: m['dashboard.automations.columns.name.header'](),
     kind: DATA_CELL_KINDS.PRIMARY,
     className: 'max-w-[360px]',
     cell: (row) => (
@@ -37,52 +54,52 @@ export const DASHBOARD_AUTOMATIONS_COLUMNS: DataColumn<DashboardAutomationItem>[
   },
   {
     id: 'trigger',
-    header: 'Starts when',
+    header: m['dashboard.automations.columns.trigger.header'](),
     kind: DATA_CELL_KINDS.TEXT,
     hideBelow: DATA_HIDE_BELOWS.XL2,
     cell: (row) => row.trigger,
   },
   {
     id: 'status',
-    header: 'Status',
+    header: m['dashboard.automations.columns.status.header'](),
     kind: DATA_CELL_KINDS.BADGE,
     cell: (row) => (
       <Hint label={row.stopped || undefined}>
         <Badge
-          variant={DASHBOARD_AUTOMATION_LOOKS[row.status].badge}
+          variant={DASHBOARD_AUTOMATION_LOOKS()[row.status].badge}
           className={row.stopped ? 'relative z-[1] gap-1' : undefined}
           tabIndex={row.stopped ? 0 : undefined}
         >
           {row.stopped ? <Warning aria-hidden className="size-3" /> : null}
-          {DASHBOARD_AUTOMATION_LOOKS[row.status].label}
+          {DASHBOARD_AUTOMATION_LOOKS()[row.status].label}
         </Badge>
       </Hint>
     ),
   },
   {
     id: 'active',
-    header: 'In flow',
+    header: m['dashboard.automations.columns.active.header'](),
     kind: DATA_CELL_KINDS.NUMBER,
     hideBelow: DATA_HIDE_BELOWS.XL4,
     cell: (row) => row.active.toLocaleString(),
   },
   {
     id: 'entered',
-    header: 'Entered',
+    header: m['dashboard.automations.columns.entered.header'](),
     kind: DATA_CELL_KINDS.NUMBER,
     hideBelow: DATA_HIDE_BELOWS.XL3,
     cell: (row) => row.entered.toLocaleString(),
   },
   {
     id: 'sent',
-    header: 'Sent',
+    header: m['dashboard.automations.columns.sent.header'](),
     kind: DATA_CELL_KINDS.NUMBER,
     hideBelow: DATA_HIDE_BELOWS.XL4,
     cell: (row) => row.sent.toLocaleString(),
   },
   {
     id: 'last-run',
-    header: 'Last run',
+    header: m['dashboard.automations.columns.lastRun.header'](),
     kind: DATA_CELL_KINDS.DATE,
     hideBelow: DATA_HIDE_BELOWS.XL4,
     cell: (row) => row.lastRun,
@@ -93,23 +110,24 @@ export const DASHBOARD_AUTOMATIONS_NAME_FIELD: string = 'name'
 
 export const DASHBOARD_AUTOMATIONS_STARTER_FIELD: string = 'starter'
 
-export const DASHBOARD_AUTOMATIONS_FIELDS: DashboardCreateField[] = [
+export const DASHBOARD_AUTOMATIONS_FIELDS = (): DashboardCreateField[] => [
   {
     id: DASHBOARD_AUTOMATIONS_NAME_FIELD,
-    label: 'Name',
+    label: m['dashboard.automations.fields.automationsNameField.label'](),
     kind: DASHBOARD_FIELD_KINDS.TEXT,
-    placeholder: 'Welcome series',
+    placeholder: m['dashboard.automations.fields.automationsNameField.placeholder'](),
   },
   {
     id: DASHBOARD_AUTOMATIONS_STARTER_FIELD,
-    label: 'Start from',
+    label: m['dashboard.automations.fields.automationsStarterField.label'](),
     kind: DASHBOARD_FIELD_KINDS.SELECT,
-    options: DASHBOARD_AUTOMATION_STARTER_OPTIONS,
+    options: DASHBOARD_AUTOMATION_STARTER_OPTIONS(),
   },
 ]
 
-export const DASHBOARD_AUTOMATIONS_DRAFT_HINT: string = 'Publish it to switch it on.'
+export const DASHBOARD_AUTOMATIONS_DRAFT_HINT = (): string => m['dashboard.automations.draftHint']()
 
 export const DASHBOARD_AUTOMATIONS_RUNNING_HEADER: string = 'Running'
 
-export const DASHBOARD_AUTOMATIONS_STOPPED_FALLBACK: string = 'Something it needs stopped working.'
+export const DASHBOARD_AUTOMATIONS_STOPPED_FALLBACK = (): string =>
+  m['dashboard.automations.stoppedFallback']()

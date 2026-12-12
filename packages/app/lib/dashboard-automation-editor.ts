@@ -219,7 +219,7 @@ export const editorPointed = (
 }
 
 export const editorStepTitle = (step: DashboardApiAutomationStep): string =>
-  step.name || DASHBOARD_STEP_KIND_LABELS[step.kind]
+  step.name || DASHBOARD_STEP_KIND_LABELS[step.kind]?.()
 
 export const editorEdgeId = (from: string, slot: DashboardEditorSlot): string =>
   [from, slot].join(DASHBOARD_EDITOR_EDGE_SEPARATOR)
@@ -276,7 +276,7 @@ export const editorNewStep = (
   return {
     id: editorNewId(steps, kind),
     kind,
-    ...DASHBOARD_EDITOR_STEP_DEFAULTS[kind],
+    ...DASHBOARD_EDITOR_STEP_DEFAULTS()[kind],
     ...(kind === DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL && sender?.from
       ? { from: sender.from }
       : {}),
@@ -288,10 +288,10 @@ export const editorBlocked = (
   kind: DashboardAutomationStepKind,
   anchor: DashboardEditorAnchor | null,
 ): string | null => {
-  if (steps.length >= DASHBOARD_AUTOMATION_STEPS_MAX) return DASHBOARD_EDITOR_FULL_REASON
-  if (!anchor) return DASHBOARD_EDITOR_NO_END_REASON
-  if (anchor.slot === DASHBOARD_EDITOR_SLOTS.BACK) return DASHBOARD_EDITOR_BACK_REASON
-  return editorIsLast(kind) && anchor.to !== null ? DASHBOARD_EDITOR_LAST_REASON : null
+  if (steps.length >= DASHBOARD_AUTOMATION_STEPS_MAX) return DASHBOARD_EDITOR_FULL_REASON()
+  if (!anchor) return DASHBOARD_EDITOR_NO_END_REASON()
+  if (anchor.slot === DASHBOARD_EDITOR_SLOTS.BACK) return DASHBOARD_EDITOR_BACK_REASON()
+  return editorIsLast(kind) && anchor.to !== null ? DASHBOARD_EDITOR_LAST_REASON() : null
 }
 
 export const editorInserted = (
@@ -367,7 +367,7 @@ export const editorLoopTargets = (
     .map((step) => ({
       value: step.id,
       label: editorStepTitle(step),
-      description: DASHBOARD_STEP_KIND_LABELS[step.kind],
+      description: DASHBOARD_STEP_KIND_LABELS[step.kind]?.(),
     }))
 }
 
@@ -518,7 +518,7 @@ export const editorEdgeData = (
   if (step && editorIsLoop(step.kind)) {
     const back = slot === DASHBOARD_EDITOR_SLOTS.BACK
     return {
-      label: back ? DASHBOARD_EDITOR_LOOP_AGAIN : DASHBOARD_EDITOR_LOOP_DONE,
+      label: back ? DASHBOARD_EDITOR_LOOP_AGAIN() : DASHBOARD_EDITOR_LOOP_DONE(),
       tone: FLOW_EDGE_TONES.NEUTRAL,
       locked: back,
     }
@@ -528,12 +528,12 @@ export const editorEdgeData = (
     return {
       label:
         index === null
-          ? DASHBOARD_EDITOR_OTHERWISE
+          ? DASHBOARD_EDITOR_OTHERWISE()
           : step.branches?.[index]?.name || editorBranchName(index + 1),
       tone: FLOW_EDGE_TONES.NEUTRAL,
     }
   }
-  const look = step ? DASHBOARD_EDITOR_EDGE_LOOKS[step.kind] : undefined
+  const look = step ? DASHBOARD_EDITOR_EDGE_LOOKS()[step.kind] : undefined
   if (!step || !look) return { tone: FLOW_EDGE_TONES.NEUTRAL }
   const yes = slot === DASHBOARD_EDITOR_SLOTS.YES
   const share = yes ? step.percent : DASHBOARD_PERCENT - (step.percent ?? 0)
@@ -550,7 +550,7 @@ export const editorEdgeData = (
 const comparedText = (condition: DashboardApiCondition): string =>
   [
     condition.field ?? '',
-    condition.operator ? DASHBOARD_EDITOR_OPERATOR_WORDS[condition.operator] : '',
+    condition.operator ? DASHBOARD_EDITOR_OPERATOR_WORDS[condition.operator]?.() : '',
     editorNeedsValue(condition) ? String(condition.value ?? '') : '',
   ]
     .filter((part) => part !== '')
@@ -568,11 +568,11 @@ const plainConditionText = (
     return editorContactConditionText(comparedText(condition))
   }
   if (condition.kind === DASHBOARD_CONDITION_KINDS.EMAIL) {
-    const happened = DASHBOARD_EDITOR_EMAIL_STATUS_OPTIONS.find(
+    const happened = DASHBOARD_EDITOR_EMAIL_STATUS_OPTIONS().find(
       (option) => option.value === condition.status,
     )
     return editorEmailConditionText(
-      names.steps[condition.step ?? ''] ?? DASHBOARD_EDITOR_SOME_EMAIL,
+      names.steps[condition.step ?? ''] ?? DASHBOARD_EDITOR_SOME_EMAIL(),
       happened?.label.toLowerCase() ?? '',
     )
   }
@@ -584,11 +584,11 @@ const plainConditionText = (
   }
   if (condition.kind === DASHBOARD_CONDITION_KINDS.AUDIENCE) {
     return editorAudienceConditionText(
-      names.audiences[condition.audienceId ?? ''] ?? DASHBOARD_EDITOR_SOME_AUDIENCE,
+      names.audiences[condition.audienceId ?? ''] ?? DASHBOARD_EDITOR_SOME_AUDIENCE(),
     )
   }
   if (condition.kind === DASHBOARD_CONDITION_KINDS.SUBSCRIBED) {
-    return DASHBOARD_EDITOR_SUBSCRIBED_TEXT
+    return DASHBOARD_EDITOR_SUBSCRIBED_TEXT()
   }
   return editorGroupLabel(condition.conditions?.length ?? 0)
 }
@@ -603,20 +603,20 @@ export const editorConditionText = (
 
 const contactChangeText = (step: DashboardApiAutomationStep): string => {
   const set = [
-    ...(step.firstName === undefined ? [] : [DASHBOARD_EDITOR_FIRST_NAME_WORD]),
-    ...(step.lastName === undefined ? [] : [DASHBOARD_EDITOR_LAST_NAME_WORD]),
+    ...(step.firstName === undefined ? [] : [DASHBOARD_EDITOR_FIRST_NAME_WORD()]),
+    ...(step.lastName === undefined ? [] : [DASHBOARD_EDITOR_LAST_NAME_WORD()]),
     ...Object.keys(step.properties ?? {}),
   ]
   const parts = [
     ...(step.subscription === DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED
-      ? [DASHBOARD_EDITOR_UNSUBSCRIBE_TEXT]
+      ? [DASHBOARD_EDITOR_UNSUBSCRIBE_TEXT()]
       : []),
     ...(step.subscription === DASHBOARD_CONTACT_STATUSES.SUBSCRIBED
-      ? [DASHBOARD_EDITOR_SUBSCRIBE_TEXT]
+      ? [DASHBOARD_EDITOR_SUBSCRIBE_TEXT()]
       : []),
     ...(set.length > 0 ? [editorSetText(set.join(DASHBOARD_LIST_JOINER))] : []),
   ]
-  return parts.length > 0 ? parts.join(DASHBOARD_LIST_JOINER) : DASHBOARD_EDITOR_NO_CHANGE
+  return parts.length > 0 ? parts.join(DASHBOARD_LIST_JOINER) : DASHBOARD_EDITOR_NO_CHANGE()
 }
 
 export const automationStepText = (
@@ -625,10 +625,10 @@ export const automationStepText = (
 ): string => {
   const kinds = DASHBOARD_AUTOMATION_STEP_KINDS
   if (step.kind === kinds.SEND_EMAIL) {
-    if (step.template === undefined) return step.subject || DASHBOARD_EDITOR_NO_SUBJECT
+    if (step.template === undefined) return step.subject || DASHBOARD_EDITOR_NO_SUBJECT()
     return step.template
       ? editorTemplateText(names.templates[step.template] ?? step.template)
-      : DASHBOARD_EDITOR_NO_TEMPLATE
+      : DASHBOARD_EDITOR_NO_TEMPLATE()
   }
   if (step.kind === kinds.DELAY) return automationDurationText(step.amount, step.unit)
   if (step.kind === kinds.WAIT_UNTIL && step.date) {
@@ -641,8 +641,8 @@ export const automationStepText = (
       : editorDateAt(step.date)
   }
   if (step.kind === kinds.WAIT_UNTIL) {
-    const days = (step.days ?? []).map((day) => DASHBOARD_WEEKDAY_SHORT[day])
-    if (!step.time) return DASHBOARD_EDITOR_NO_TIME
+    const days = (step.days ?? []).map((day) => DASHBOARD_WEEKDAY_SHORT[day]?.())
+    if (!step.time) return DASHBOARD_EDITOR_NO_TIME()
     return days.length > 0
       ? editorTimeOnDays(step.time, days.join(DASHBOARD_LIST_JOINER))
       : step.time
@@ -656,7 +656,7 @@ export const automationStepText = (
   if (step.kind === kinds.BRANCH) return editorPathsText((step.branches ?? []).length)
   if (step.kind === kinds.CONDITION) {
     const [first, ...rest] = step.conditions ?? []
-    if (!first) return DASHBOARD_EDITOR_NO_CONDITION
+    if (!first) return DASHBOARD_EDITOR_NO_CONDITION()
     const text = editorConditionText(first, names)
     return rest.length > 0 ? editorAndMore(text, rest.length) : text
   }
@@ -667,33 +667,33 @@ export const automationStepText = (
   }
   if (step.kind === kinds.SPLIT) {
     return step.percent === undefined
-      ? DASHBOARD_EDITOR_NO_SPLIT
+      ? DASHBOARD_EDITOR_NO_SPLIT()
       : `${step.percent}% / ${DASHBOARD_PERCENT - step.percent}%`
   }
   if (step.kind === kinds.ASK_AI) {
     return step.prompt && step.save
       ? editorAiText(step.save, step.choices?.length ?? 0, step.model === DASHBOARD_AI_MODELS.FAST)
-      : DASHBOARD_EDITOR_AI_UNSET_TEXT
+      : DASHBOARD_EDITOR_AI_UNSET_TEXT()
   }
   if (step.kind === kinds.LOOP) {
     return step.back
       ? editorLoopText(names.steps[step.back] ?? step.back, step.times ?? 0)
-      : DASHBOARD_EDITOR_LOOP_UNSET_TEXT
+      : DASHBOARD_EDITOR_LOOP_UNSET_TEXT()
   }
   if (step.kind === kinds.UPDATE_CONTACT) return contactChangeText(step)
-  if (step.kind === kinds.DELETE_CONTACT) return DASHBOARD_EDITOR_DELETE_TEXT
+  if (step.kind === kinds.DELETE_CONTACT) return DASHBOARD_EDITOR_DELETE_TEXT()
   if (step.kind === kinds.ADD_TO_AUDIENCE || step.kind === kinds.REMOVE_FROM_AUDIENCE) {
     return step.audienceId
       ? (names.audiences[step.audienceId] ?? step.audienceId)
-      : DASHBOARD_EDITOR_NO_AUDIENCE
+      : DASHBOARD_EDITOR_NO_AUDIENCE()
   }
   if (step.kind === kinds.WEBHOOK) {
     return step.webhookId
       ? (names.webhooks[step.webhookId] ?? step.webhookId)
-      : DASHBOARD_EDITOR_NO_WEBHOOK
+      : DASHBOARD_EDITOR_NO_WEBHOOK()
   }
   if (step.kind === kinds.SEND_EVENT) return step.event || DASHBOARD_TRIGGER_NO_EVENT
-  return DASHBOARD_EDITOR_EXIT_TEXT
+  return DASHBOARD_EDITOR_EXIT_TEXT()
 }
 
 export const editorProblemsOf = (
@@ -775,9 +775,9 @@ export const editorStepFacts = (
 ): PropertyListItem[] => {
   const counts = stats.find((entry) => entry.id === step.id)
   if (!counts || counts.entered === 0) return []
-  const look = DASHBOARD_EDITOR_EDGE_LOOKS[step.kind]
+  const look = DASHBOARD_EDITOR_EDGE_LOOKS()[step.kind]
   const labels: Record<DashboardStepCounter, string> = {
-    ...DASHBOARD_EDITOR_FACT_LABELS,
+    ...DASHBOARD_EDITOR_FACT_LABELS(),
     ...(look ? { yes: look.yes, no: look.no } : {}),
   }
   return factsShown(step).map((counter) => ({

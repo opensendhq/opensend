@@ -37,8 +37,8 @@ export function DashboardSetup() {
   if (state.step === DASHBOARD_SETUP_STEPS.SENDING) {
     return (
       <DashboardSignInFrame
-        title={DASHBOARD_SETUP_SENDING_HEADING}
-        description={DASHBOARD_SETUP_SENDING_DESCRIPTION}
+        title={DASHBOARD_SETUP_SENDING_HEADING()}
+        description={DASHBOARD_SETUP_SENDING_DESCRIPTION()}
       >
         <DashboardProvider>
           <DashboardServerSending
@@ -48,7 +48,7 @@ export function DashboardSetup() {
           />
         </DashboardProvider>
         <Button variant="ghost" onClick={state.finish}>
-          {DASHBOARD_SETUP_SENDING_LATER}
+          {DASHBOARD_SETUP_SENDING_LATER()}
         </Button>
       </DashboardSignInFrame>
     )
@@ -57,8 +57,8 @@ export function DashboardSetup() {
   if (state.loading) {
     return (
       <DashboardSignInFrame
-        title={DASHBOARD_SETUP_LOADING_TITLE}
-        description={DASHBOARD_SETUP_LOADING_DESCRIPTION}
+        title={DASHBOARD_SETUP_LOADING_TITLE()}
+        description={DASHBOARD_SETUP_LOADING_DESCRIPTION()}
       >
         <Spinner />
       </DashboardSignInFrame>
@@ -68,19 +68,19 @@ export function DashboardSetup() {
   if (state.unreachable || !state.needed) {
     return (
       <DashboardSignInFrame
-        title={DASHBOARD_SETUP_DONE_TITLE}
-        description={DASHBOARD_SETUP_DONE_DESCRIPTION}
+        title={DASHBOARD_SETUP_DONE_TITLE()}
+        description={DASHBOARD_SETUP_DONE_DESCRIPTION()}
       >
         {state.unreachable ? (
           <Notice tone="bad" icon={Warning}>
-            {DASHBOARD_SIGN_IN_UNREACHABLE}
+            {DASHBOARD_SIGN_IN_UNREACHABLE()}
           </Notice>
         ) : (
-          <Notice icon={Info}>{DASHBOARD_SETUP_DONE_NOTE}</Notice>
+          <Notice icon={Info}>{DASHBOARD_SETUP_DONE_NOTE()}</Notice>
         )}
         <Button asChild variant="outline">
           <Link to={APP_PATHS.DASHBOARD_SIGN_IN} className="no-underline">
-            {DASHBOARD_SETUP_SIGN_IN}
+            {DASHBOARD_SETUP_SIGN_IN()}
           </Link>
         </Button>
       </DashboardSignInFrame>
@@ -88,7 +88,10 @@ export function DashboardSetup() {
   }
 
   return (
-    <DashboardSignInFrame title={DASHBOARD_SETUP_HEADING} description={DASHBOARD_SETUP_DESCRIPTION}>
+    <DashboardSignInFrame
+      title={DASHBOARD_SETUP_HEADING()}
+      description={DASHBOARD_SETUP_DESCRIPTION()}
+    >
       <form
         noValidate
         className="flex flex-col gap-3"
@@ -109,7 +112,7 @@ export function DashboardSetup() {
           </Notice>
         ) : null}
         <Button type="submit" data-demo="setup-submit" isLoading={state.busy}>
-          {DASHBOARD_SETUP_ACTION}
+          {DASHBOARD_SETUP_ACTION()}
           <Kbd
             aria-hidden
             keys={DASHBOARD_SIGN_IN_ENTER_KEY}

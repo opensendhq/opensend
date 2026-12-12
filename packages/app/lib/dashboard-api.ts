@@ -71,6 +71,6 @@ export const dashboardApiResourceOf = (
 })
 
 export const dashboardApiScreenOf = (entry: DashboardScreenEntry): DashboardScreen | null => {
-  if (entry.id in DASHBOARD_API_SECTIONS) return entry.id
-  return entry.nav in DASHBOARD_API_SECTIONS ? entry.nav : null
+  if (entry.id in DASHBOARD_API_SECTIONS()) return entry.id
+  return entry.nav in DASHBOARD_API_SECTIONS() ? entry.nav : null
 }

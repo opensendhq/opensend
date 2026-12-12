@@ -4,6 +4,7 @@ export interface AdminTimeKinds {
 }
 
 export interface AdminUserTabs {
+  OVERVIEW: 'overview'
   WORKSPACES: 'workspaces'
   PROFILE: 'profile'
   SESSIONS: 'sessions'
@@ -12,6 +13,7 @@ export interface AdminUserTabs {
 }
 
 export interface AdminWorkspaceTabs {
+  OVERVIEW: 'overview'
   USAGE: 'usage'
   MEMBERS: 'members'
   EMAILS: 'emails'
@@ -22,6 +24,7 @@ export interface AdminWorkspaceTabs {
 }
 
 export interface AdminDomainTabs {
+  OVERVIEW: 'overview'
   RECORDS: 'records'
   MAILBOXES: 'mailboxes'
   RECEIVED: 'received'
@@ -29,7 +32,22 @@ export interface AdminDomainTabs {
   EVENTS: 'events'
 }
 
+export interface AdminSendTabs {
+  OVERVIEW: 'overview'
+  PREVIEW: 'preview'
+  TEXT: 'text'
+  EVENTS: 'events'
+  DETAILS: 'details'
+  JSON: 'json'
+}
+
+export interface AdminVisitsTabs {
+  OVERVIEW: 'overview'
+  LIST: 'list'
+}
+
 export interface AdminVisitTabs {
+  OVERVIEW: 'overview'
   PLACE: 'place'
   DEVICE: 'device'
   SOURCE: 'source'

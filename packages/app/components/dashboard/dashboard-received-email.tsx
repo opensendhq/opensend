@@ -25,13 +25,16 @@ import { useDashboardReceivedImages } from '@/hooks/use-dashboard-received-image
 import { dashboardMoment } from '@/lib/dashboard-format'
 import { receivedPace } from '@/lib/dashboard-live'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
-import { Trash } from '@phosphor-icons/react'
+import { Trash, Warning } from '@phosphor-icons/react'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { m } from '@repo/messages/paraglide/messages'
 import { Badge } from '@repo/ui/components/badge'
 import { Button } from '@repo/ui/components/button'
+import { Notice } from '@repo/ui/components/notice'
 import { SettingsRow } from '@repo/ui/components/settings/settings-row'
 import { SettingsSection } from '@repo/ui/components/settings/settings-section'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import { STATUS_TONES } from '@repo/ui/constants/ui'
 import { toast } from '@repo/ui/lib/toast'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -63,20 +66,20 @@ export function DashboardReceivedEmail() {
       onSuccess: () => {
         void queryClient.invalidateQueries(api.inbound.pathFilter())
         void queryClient.invalidateQueries(api.workspace.pathFilter())
-        toast.success(DASHBOARD_RECEIVED_REMOVED, {
-          description: DASHBOARD_RECEIVED_REMOVED_DESCRIPTION,
+        toast.success(DASHBOARD_RECEIVED_REMOVED(), {
+          description: DASHBOARD_RECEIVED_REMOVED_DESCRIPTION(),
         })
         void navigate(dashboardPath(DASHBOARD_SCREENS.RECEIVED), { viewTransition: true })
       },
-      onError: dashboardFailed(DASHBOARD_RECEIVED_NOT_REMOVED),
+      onError: dashboardFailed(DASHBOARD_RECEIVED_NOT_REMOVED()),
     }),
   )
 
   if (email.isError) {
     return (
       <DashboardMissing
-        eyebrow={DASHBOARD_RECEIVED_EMAIL_EYEBROW}
-        description="This email could not be loaded."
+        eyebrow={DASHBOARD_RECEIVED_EMAIL_EYEBROW()}
+        description={m['dashboard.receivedEmail.thisEmailCouldNot']()}
         backHref={dashboardPath(DASHBOARD_SCREENS.RECEIVED)}
         onRetry={() => void email.refetch()}
       />
@@ -87,12 +90,16 @@ export function DashboardReceivedEmail() {
 
   return (
     <ShellPage
-      eyebrow={DASHBOARD_RECEIVED_EMAIL_EYEBROW}
-      description={DASHBOARD_RECEIVED_EMAIL_DESCRIPTION}
+      eyebrow={DASHBOARD_RECEIVED_EMAIL_EYEBROW()}
+      description={DASHBOARD_RECEIVED_EMAIL_DESCRIPTION()}
       title={
         <span className="flex flex-wrap items-center gap-3">
-          {data ? data.subject || 'No subject' : DASHBOARD_LOADING_TITLE}
-          {data?.spam ? <Badge variant="warning">Spam</Badge> : null}
+          {data
+            ? data.subject || m['dashboard.receivedEmail.noSubject']()
+            : DASHBOARD_LOADING_TITLE()}
+          {data?.spam ? (
+            <Badge variant="warning">{m['dashboard.receivedEmail.spam']()}</Badge>
+          ) : null}
         </span>
       }
     >
@@ -104,19 +111,38 @@ export function DashboardReceivedEmail() {
                 ? [
                     {
                       id: 'from',
-                      label: 'From',
+                      label: m['dashboard.receivedEmail.from'](),
                       value: data.fromName ? `${data.fromName} <${data.from}>` : data.from,
                     },
-                    { id: 'to', label: 'To', value: data.to },
-                    { id: 'id', label: 'Email ID', value: data.id, copy: data.id, field: true },
-                    { id: 'received', label: 'Received', value: dashboardMoment(data.createdAt) },
-                    { id: 'domain', label: 'Domain', value: data.domain },
+                    { id: 'to', label: m['dashboard.receivedEmail.to'](), value: data.to },
+                    {
+                      id: 'id',
+                      label: m['dashboard.receivedEmail.emailId'](),
+                      value: data.id,
+                      copy: data.id,
+                      field: true,
+                    },
+                    {
+                      id: 'received',
+                      label: m['dashboard.receivedEmail.received'](),
+                      value: dashboardMoment(data.createdAt),
+                    },
+                    {
+                      id: 'domain',
+                      label: m['dashboard.receivedEmail.domain'](),
+                      value: data.domain,
+                    },
                   ]
                 : []
             }
           />
         </div>
         <DashboardReceivedFiles emailId={id} files={data?.files} loading={email.isPending} />
+        {data?.bodyReason ? (
+          <Notice tone={STATUS_TONES.WARN} icon={Warning}>
+            {data.bodyReason}
+          </Notice>
+        ) : null}
         <DashboardMessageTabs
           subject={data?.subject ?? ''}
           html={data?.html}
@@ -126,10 +152,10 @@ export function DashboardReceivedEmail() {
           onTabChange={setTab}
           inlineImages={images}
         />
-        <SettingsSection title={DASHBOARD_RECEIVED_DANGER_TITLE} className="mb-0">
+        <SettingsSection title={DASHBOARD_RECEIVED_DANGER_TITLE()} className="mb-0">
           <SettingsRow
-            label={DASHBOARD_RECEIVED_REMOVE_LABEL}
-            hint={DASHBOARD_RECEIVED_REMOVE_HINT}
+            label={DASHBOARD_RECEIVED_REMOVE_LABEL()}
+            hint={DASHBOARD_RECEIVED_REMOVE_HINT()}
             action={
               <Button
                 type="button"
@@ -140,7 +166,7 @@ export function DashboardReceivedEmail() {
                 onClick={() => setRemoving(true)}
               >
                 <Trash />
-                {DASHBOARD_RECEIVED_REMOVE_ACTION}
+                {DASHBOARD_RECEIVED_REMOVE_ACTION()}
               </Button>
             }
           />
@@ -149,9 +175,9 @@ export function DashboardReceivedEmail() {
       <DashboardRemoveDialog
         open={removing}
         onOpenChange={setRemoving}
-        title={DASHBOARD_RECEIVED_REMOVE_TITLE}
-        description={DASHBOARD_RECEIVED_REMOVE_DESCRIPTION}
-        actionLabel={DASHBOARD_RECEIVED_REMOVE_ACTION}
+        title={DASHBOARD_RECEIVED_REMOVE_TITLE()}
+        description={DASHBOARD_RECEIVED_REMOVE_DESCRIPTION()}
+        actionLabel={DASHBOARD_RECEIVED_REMOVE_ACTION()}
         busy={remove.isPending}
         onConfirm={() => remove.mutate({ id })}
       />

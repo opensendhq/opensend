@@ -283,6 +283,18 @@ module OpenSend
         transmit("domains.verify", "POST", "/v1/domains/:id/verify", id, nil, nil)
       end
 
+      def connections
+        transmit("domains.connections", "GET", "/v1/domains/connections", nil, nil, nil)
+      end
+
+      def connect
+        transmit("domains.connect", "POST", "/v1/domains/connections", nil, nil, nil)
+      end
+
+      def disconnect(id = nil)
+        transmit("domains.disconnect", "DELETE", "/v1/domains/connections/:id", id, nil, nil)
+      end
+
       def get(id = nil)
         transmit("domains.get", "GET", "/v1/domains/:id", id, nil, nil)
       end
@@ -297,6 +309,14 @@ module OpenSend
 
       def remove(id = nil)
         transmit("domains.remove", "DELETE", "/v1/domains/:id", id, nil, nil)
+      end
+
+      def dns(id = nil)
+        transmit("domains.dns", "GET", "/v1/domains/:id/dns", id, nil, nil)
+      end
+
+      def publish(id = nil, params = nil, **fields)
+        transmit("domains.publish", "POST", "/v1/domains/:id/publish", id, params, fields)
       end
     end
 

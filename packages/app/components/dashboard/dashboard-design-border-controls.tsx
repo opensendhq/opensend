@@ -61,22 +61,22 @@ export function DashboardDesignBorderControls({
   const write = (patch: Partial<DashboardDesignBorder>) => onStyle({ [property]: composed(patch) })
 
   return (
-    <DashboardDesignInspectorSection title={DASHBOARD_DESIGN_SECTION_BORDER}>
+    <DashboardDesignInspectorSection title={DASHBOARD_DESIGN_SECTION_BORDER()}>
       {!line && designStyleOffered('borderRadius') ? (
-        <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_RADIUS}>
+        <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_RADIUS()}>
           <UnitInput
             value={style?.borderRadius}
             onChange={(next) => onStyle({ borderRadius: next })}
             units={DASHBOARD_DESIGN_RADIUS_UNITS}
             min={0}
             icon={CornersOut}
-            aria-label={DASHBOARD_DESIGN_LABEL_RADIUS}
+            aria-label={DASHBOARD_DESIGN_LABEL_RADIUS()}
           />
         </DashboardDesignInspectorRow>
       ) : null}
       {designStyleOffered(property) ? (
         <>
-          <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_WIDTH}>
+          <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_WIDTH()}>
             <UnitInput
               value={border?.width}
               onChange={(next) => {
@@ -87,10 +87,10 @@ export function DashboardDesignBorderControls({
               units={DASHBOARD_DESIGN_BORDER_WIDTH_UNITS}
               min={0}
               icon={BoundingBox}
-              aria-label={DASHBOARD_DESIGN_LABEL_WIDTH}
+              aria-label={DASHBOARD_DESIGN_LABEL_WIDTH()}
             />
           </DashboardDesignInspectorRow>
-          <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_STYLE}>
+          <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_STYLE()}>
             <Select
               value={isNone ? DASHBOARD_DESIGN_BORDER_NONE : (border?.style ?? DASHBOARD_DESIGN_UNSET)}
               onValueChange={(next) => {
@@ -103,28 +103,28 @@ export function DashboardDesignBorderControls({
             >
               <SelectTrigger
                 size="sm"
-                aria-label={DASHBOARD_DESIGN_LABEL_STYLE}
+                aria-label={DASHBOARD_DESIGN_LABEL_STYLE()}
                 className={DASHBOARD_DESIGN_INSPECTOR_SELECT_CLASS}
               >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={DASHBOARD_DESIGN_UNSET}>{DASHBOARD_DESIGN_DEFAULT_LABEL}</SelectItem>
+                <SelectItem value={DASHBOARD_DESIGN_UNSET}>{DASHBOARD_DESIGN_DEFAULT_LABEL()}</SelectItem>
                 <SelectItem value={DASHBOARD_DESIGN_BORDER_NONE}>
-                  {DASHBOARD_DESIGN_BORDER_NONE_LABEL}
+                  {DASHBOARD_DESIGN_BORDER_NONE_LABEL()}
                 </SelectItem>
                 {styles.map((option) => (
                   <SelectItem key={option} value={option}>
-                    {DASHBOARD_DESIGN_BORDER_STYLE_LABELS[option]}
+                    {DASHBOARD_DESIGN_BORDER_STYLE_LABELS[option]?.()}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </DashboardDesignInspectorRow>
-          <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_COLOUR}>
+          <DashboardDesignInspectorRow label={DASHBOARD_DESIGN_LABEL_COLOUR()}>
             <DashboardDesignColourInput
               value={border?.colour}
-              label={DASHBOARD_DESIGN_LABEL_COLOUR}
+              label={DASHBOARD_DESIGN_LABEL_COLOUR()}
               placeholder={DASHBOARD_DESIGN_BORDER.colour}
               colours={colours}
               takes={(colour) => designStyleTakes(property, composed({ colour }))}

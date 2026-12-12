@@ -13,7 +13,7 @@ export function DashboardKeyAction({ screen, ...props }: DashboardKeyActionProps
   return (
     <ActionButton size="sm" keys={DASHBOARD_ACTION_KEYS} {...props}>
       <action.icon />
-      {action.label}
+      {action.label()}
     </ActionButton>
   )
 }

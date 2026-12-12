@@ -80,8 +80,8 @@ bun scripts/comments/index.ts --check <files>
 
 ## Where the details live
 
-- `docs/dashboard.md` - the product: its homepage at `/`, the dashboard at `/dashboard`, the docs
-  at `/docs` and its API under `/v1`. Running both locally with nothing remote, the route groups, how a screen reads and
+- `docs/dashboard.md` - the product: its homepage at `/` and the docs at `/docs` on the site, the
+  dashboard at the root of the app on `app.`, and its API under `/v1`. Running both locally with nothing remote, the route groups, how a screen reads and
   writes, the sections of the homepage, the pricing page, the pages behind the menus (their kit, their registry and
   the rules a page follows) and where their copy lives, the Worker group, declaring a
   method once for REST, tRPC, OpenAPI and MCP, the store and its D1 database, sign-in, visits, the
@@ -98,8 +98,9 @@ bun scripts/comments/index.ts --check <files>
 - `docs/house-rules.md` - the history behind rule 5
 - `docs/admin.md` - the admin: its two Workers, Cloudflare Access in front of them, its sign-in
   and who is an admin, its routes, what its API reads of the product and the rules a read
-  follows, what it changes and the rules a change follows, visits, a person's activity, a
-  workspace's billing read from Polar, the panel and its pages, how a page is added, running it
+  follows, what it changes and the rules a change follows, the emails every workspace sent
+  (Sends), visits, a person's activity, a workspace's billing read from Polar, the panel and its
+  pages, how a page is added, running it
   locally, its values,
   the split and smoke checks, and what the owner connects once
 
@@ -109,10 +110,12 @@ This is a Bun workspace monorepo:
 
 - `apps/web/` - The site: a thin React Router 7 app (framework mode, on Vite, no server
   at run time: its public pages are rendered to HTML when it is built) with its own root. It holds the homepage and its config, and serves the marketing pages, the docs, the blog and
-  the design system from `packages/app`, against the API Worker. Until its build is given
-  `VITE_PUBLIC_APP_URL` it serves the dashboard too (`docs/dashboard.md`, Two apps)
-- `apps/dashboard/` - The app: a second thin React Router 7 app, the dashboard with its sign-in,
-  setup and invitation pages and nothing of the site, from the same `packages/app`. It is what a
+  the design system from `packages/app`, against the API Worker. It holds no page of the
+  dashboard: an address of the app that reaches it is handed to `app.` (`docs/dashboard.md`, Two
+  apps)
+- `apps/dashboard/` - The app: a second thin React Router 7 app, the dashboard at its root (no
+  `/dashboard` prefix since 2026-12-12) with its sign-in, setup and invitation pages and nothing of
+  the site, from the same `packages/app`. It is what a
   server of one's own ships. Its static files come from `apps/web/public` at build time
   (`packages/app/scripts/shared-public.ts`)
 - `apps/admin/` - The admin panel: a second thin React Router 7 app, static files served by its own
@@ -166,12 +169,13 @@ This is a Bun workspace monorepo:
   project: `dashboard 1111` (the app, Vite on `DASHBOARD_PORT`), `web 5555` (the site, Vite on
   `SITE_PORT`), `api 2222` (the API
   Worker, one local workerd under `wrangler dev`, on `API_PORT`), and the admin pair `admin 3333`
-  and `admin-api 4444` (`docs/admin.md`). Open `http://localhost:1111` for the dashboard and
+  and `admin-api 4444` (`docs/admin.md`), which is listed but does not start by itself
+  (`autostart: false`, the owner's request of 2026-12-12): `s` on its pane starts it. Open
+  `http://localhost:1111` for the dashboard and
   `http://localhost:5555` for the site: each sends an address of the other one over.
-  `mprocs.yaml` lists those five panes and no other: the owner removed the runs on the real
-  database and in memory on 2026-12-06, and nothing offers them. Every pane has
-  `autorestart: true`, so one that ends on its own starts again and `x` stops one for good. The
-  admin API starts after the API, which migrates the local database first. The ports are declared in
+  `mprocs.yaml` lists those five panes and no other: the owner removed the run in memory on
+  2026-12-06, and nothing offers it. Every pane has `autorestart: true`, so one that ends on its
+  own starts again and `x` stops one for good. The ports are declared in
   `scripts/ports.sh` and nowhere else (rule 15), and can be overridden per run:
 
   ```bash
@@ -179,18 +183,33 @@ This is a Bun workspace monorepo:
   ```
 
 - `bun run dev:dashboard` starts the API and the app in one terminal with no panes, for a shell
-  that cannot draw them. An agent uses this one, or one side alone: mprocs needs a terminal.
+  that cannot draw them. A dev server runs on production's data (below), so an agent starts one
+  only when the owner asks for it, never to try something out: the tests, the stores in memory and
+  in SQLite, and the in-memory previews are where an agent tries things.
 - `bun run dev` in `apps/dashboard` or `apps/web` and `bun run dev:dashboard` in `apps/api` start
   one side alone.
 - The Cloudflare account also holds other products' databases, and the one this product had
   before (`resendless`): never name any database but `opensend` in a wrangler command.
 - `bun run env:check` proves envless can be read from here.
 
-`bun run dev` keeps its data local: a SQLite (D1) file under `apps/api/.wrangler`, with the
-migrations in `apps/api/src/db/dashboard-migrations` applied on every start. Its values are not
-local: every one comes from envless (see Environment), so it needs `envless login` and
-`envless passphrase set` once. While no mail service is set there, sign in with any email address:
-no mail is sent and the page shows the code.
+**There is one environment.** `bun run dev` runs on production's data: the API and the admin API
+bind the production D1 database `opensend` and the R2 bucket `opensend-files` remotely
+(`remote: true` in `env.local` of `apps/api/wrangler.dashboard.jsonc` and
+`wrangler.admin.jsonc`), and wrangler reaches them with the account token
+`CLOUDFLARE_ADMIN_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, because the wrangler sign-in on this machine
+belongs to another Cloudflare user. The owner decided it on 2026-12-12, in place of his decision of
+2026-12-06 that nothing runs on the real database: "we share same db same everything so it runs
+like in the prod, lets remove anything else for our running". So a sign-up, a send, an upload, a
+click and a change made on `localhost` are real, for real people. Three things keep it from doing
+more than production would: a dev start applies no migration (the deploy is the only thing that
+does), the dev scripts force `AUTH_DEV_CODES` off so no local page hands out a sign-in code, and
+the local values of envless carry production's `AUTH_SECRET`, `ADMIN_AUTH_SECRET` and
+`POLAR_SERVER`, so what is sealed or billed locally is what production can read. Only the
+addresses (`API_URL`, `APP_URL`, `COOKIE_DOMAIN` and the like) are local. Sign in with your own
+address: the code comes by mail. `test/one-environment.test.ts` holds the bindings and the dev
+scripts to this. A server of one's own (`apps/server`) keeps its own SQLite file: it is not our
+environment. The values all come from envless (see Environment), so a dev start needs
+`envless login` and `envless passphrase set` once.
 
 A service the API talks to is switched on by giving its value in envless: `NEXTMAIL_API_KEY` with
 `MAIL_FROM` for sending, receiving, domains and emailed sign-in codes, `SUPPORT_EMAIL` for the
@@ -218,16 +237,21 @@ that day). On
 tree:
 
 - Two Workers, `opensend-api` (`apps/api/wrangler.dashboard.jsonc`) and `opensend-web`, the
-  site, the docs and the dashboard as static files (`apps/web/wrangler.jsonc`, with
-  `worker.ts` answering every address that is not a file with the app's empty shell). The site
-  is on the apex of the domain and the API on `api.`.
+  site and the docs as static files (`apps/web/wrangler.jsonc`, with `worker.ts` handing an
+  address of the app to `app.` and answering every other address that is not a file with the
+  empty shell). The site is on the apex of the domain and the API on `api.`.
 - A third for the product, `opensend-dashboard` (`apps/dashboard/wrangler.jsonc`): the dashboard
-  alone, for `app.`. It is built and checked, and not live until the owner connects it and the
-  values of the cut-over are set (`docs/dashboard.md`, Two apps).
+  alone, at the root of `app.opensend.sh`, built by a Workers Builds project of its own since
+  2026-12-12. The API's Worker still runs the code of 2026-12-07, whose builds have stopped
+  before deploying since, and each push sends it the new `APP_URL`, with which that code refuses
+  the site. So the site and the app of the move to the root wait until the API's build deploys
+  again (`docs/dashboard.md`, Two apps, Where the cut-over stands).
 - Two more, the admin (`docs/admin.md`): `opensend-admin`, the panel (`apps/admin/wrangler.jsonc`),
   and `opensend-api-admin`, its API (`apps/api/wrangler.admin.jsonc`, `bun run deploy:admin`),
   both behind Cloudflare Access on `adm.` and `api-adm.`. Admin code and product code never share a
-  Worker: `bun run separation:check` runs on every push and in every `deploy` script.
+  Worker, and a Worker that throws when it starts never reaches a deploy: `bun run separation:check`
+  builds every Worker, starts each one in workerd with no binding, and runs on every push and in
+  every `deploy` script before any migration or upload (`docs/dashboard.md`, What ships it).
 - Each has a `deploy` script in its `package.json`, and `scripts/workers-ci` makes it refuse
   anywhere but inside Workers Builds. Never run one, and never set the variable it looks for.
 - The API's script applies the migrations, syncs the `prod` values of envless to the Worker
@@ -256,9 +280,11 @@ and has passed its checks (`docs/dashboard.md`, Hosting, lists what exists and w
 The owner said on 2026-11-29 where it will run. Our own cloud is on Cloudflare, as the Worker.
 Everyone else runs it on a server of their own, such as one at Hetzner, started by `apps/server`
 with the engine underneath, and is to install, run and upgrade it with one command each. Our
-cloud is live since 2026-12-06. A server of one's own exists as no deployment yet, and neither of
-its packages, `@open-send/server` and the engine `@nextmail/engine`, is on npm
-(`docs/dashboard.md`, Hosting).
+cloud is live since 2026-12-06. A server of one's own exists as no deployment yet, neither of
+its packages, `@open-send/server` and the engine `@nextmail/engine`, is on npm, and its image,
+`ghcr.io/opensendhq/opensend` (`PRODUCT_IMAGE`), which the installer with Docker, Coolify and
+every container platform pull, is not published: only the owner publishes it, with
+`bun run image:publish` in `apps/server` (`docs/dashboard.md`, Hosting, In containers).
 
 ### Code Quality
 
@@ -281,13 +307,10 @@ the row as JSON), behind the `DashboardStore` interface, and sign-in has its own
 writes SQL outside the store: it calls `list`, `get`, `getMany`, `find`, `held`, `put`, `insert`,
 `insertMany`, `adjust`, `claimDue` and `remove`.
 
-- A migration is a numbered SQL file in `apps/api/src/db/dashboard-migrations`. `bun run dev`
-  applies what the local database lacks. There is no generator: write the file by hand.
-- D1 is stricter than the SQLite the tests run on: at most 32 arguments to one SQL function and
-  100 KB to one statement. A migration past either passes every test and stops the API's deploy
-  at its migration step, before anything ships (it happened to 0044 on 2026-12-12). Split a long
-  `json_set` into statements of 15 pairs or fewer. `test/d1-limits.test.ts` holds every migration
-  to both limits.
+- A migration is a numbered SQL file in `apps/api/src/db/dashboard-migrations`. The API's deploy
+  applies it to the one database (`db:migrate:prod`), and nothing else does: not a dev start,
+  since local development shares that database. Until the push that ships it, code that needs it
+  does not run locally either. There is no generator: write the file by hand.
 - A new field on a stored row ships with a migration that backfills the rows already there.
 - A new collection gets an entry in `DASHBOARD_SEARCH_FIELDS`, or the D1 store throws when it
   builds the search text.
@@ -306,8 +329,8 @@ other `VITE_PUBLIC_` names), and `dashboard`, which holds what the app's dev ser
 read (`VITE_PUBLIC_BACKEND_URL`, `SITE_URL`, `VITE_PUBLIC_STATUS_URL` and the app's own analytics IDs). The owner gave the
 app a project of its own on 2026-12-12, so that the site and the app never share a value. Each
 has two environments: `local` and `prod`. `APP_URL` is in `server` and in `web`: in `web` it is
-the site's address, and in `server` the app's, which is the site's until the cut-over
-(`docs/dashboard.md`, Two apps). The owner made the product and its first projects on 2026-12-05, and the
+the site's address, and in `server` the app's (`https://app.opensend.sh` in `prod` since
+2026-12-12, which reaches the Worker with the API's next build, `docs/dashboard.md`, Two apps). The owner made the product and its first projects on 2026-12-05, and the
 values were copied there from the old product `resendless/server`, which is no longer read.
 There is no pull step and no file to pull into: no `.env`, no `.dev.vars`, and no default in a
 script. The commands read envless each time they start
@@ -358,7 +381,7 @@ with: once its owner changes them in the dashboard, the server's settings hold t
   The page makes that one account, once, and lets nobody else in
   (`docs/dashboard.md`, On a server of one's own). On 2026-12-06 he asked for a browser sign-in for the
   command line and MCP clients: an OAuth 2.1 flow in the API (dynamic registration, PKCE) in
-  which a signed-in person allows a program on `/dashboard/authorize` and the API makes an API
+  which a signed-in person allows a program on `/authorize` in the app and the API makes an API
   key for it. It signs no person in: it hands a program a key (`docs/dashboard.md`, Signing in a
   program). On 2026-12-06 he asked for two-factor authentication: an authenticator app with
   backup codes, off until a person turns it on, which the owner of a workspace can require from
@@ -413,7 +436,8 @@ it covers commands, environment and architecture.
 
 1. Install dependencies: `bun install`
 2. Start development: `bun run dev`
-3. Open `http://localhost:1111` and sign in with any email address
+3. Open `http://localhost:1111` and sign in with your own address: it is production's data, and
+   the code comes by mail
 
 ## Common Workflow
 
@@ -518,6 +542,11 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   they are in go with the account. It is refused while they own one someone else works in or one
   on a paid plan (`docs/dashboard.md`, Your account).
 - A refused input says what is wrong and names the field.
+- An email address is checked by one rule, in a form and in the API alike: `EMAIL` in a form
+  (`packages/ui/constants/lib.ts`) is `EMAIL_ADDRESS_SHAPE` (`apps/api/src/constants/email-address.ts`),
+  the rule of zod's `.email()` that the API's schemas use, and `test/email-address.test.ts` holds the
+  two equal. So a form never lets through an address the API refuses, such as `name@mail.co/`, which
+  the looser check before 2026-12-12 did.
 - The SDK and the command line follow semantic versioning, and once a version is on npm the API
   keeps everything it calls. A minor version adds a method, an optional field, a command, a flag
   or an error code. The SDK and `DASHBOARD_API_VERSION` move to it together, and the command line
@@ -571,7 +600,10 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   public page needs nothing but good markup: text in headings, paragraphs, lists and tables, a
   closed answer still in the page, and a picture of the product inside `SiteWindow`, which the
   twin describes by its label (`docs/dashboard.md`, Pages made at build time).
-- A tab switcher has an icon on every tab, underlined or not: the components require it. A switch
+- A tab switcher has an icon on every tab, underlined or not, in the dashboard, the admin, the site
+  and the docs alike: the components require it (`PageTabItem`, `SegmentedTabItem` and a code
+  tab's `mark`), and the owner repeated it on 2026-12-12 ("all tabs ... must have icons, this is a
+  rule ... everywhere"). A switch
   between kinds of one list is a filter in the toolbar, never tabs. The views of a page or a
   studio are underlined tabs, `PageTabs`: on a page under the title (`ShellPage tabs`), as on
   Audiences, never a switch in the header. A list is drawn as a list: no grid of cards and no
@@ -592,6 +624,22 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   drops what belonged to it. A dialog or a sheet keeps its own state. The owner made it a rule on
   2026-12-12 ("the non default filters, they have them in the url everywhere, this is a rule we
   do"), in the dashboard, the admin and the site alike (`docs/admin.md`, Adding a page).
+- Every read polls. A screen asks again on a timer, shows its loader only before its first
+  answer, and a poll replaces the data in place: the page of the table that is open, with its
+  search and filters, and a form keeps what was typed. A poll that fails keeps what is shown. In
+  the admin every read asks again every 15 seconds, and a workspace's billing every 60
+  (`adminQueryClient`, `docs/admin.md`, Adding a page). In the dashboard each screen polls at its
+  pace in `DASHBOARD_LIVE_MS`, and templates, billing and the account are not polled yet
+  (`docs/dashboard.md`). The owner made it a rule on 2026-12-12 ("gets does polling ... this is a
+  rule that must be like that").
+- A toolbar starts with its search and ends with its filters. The `SearchField` comes first and
+  takes `SEARCH_TOOLBAR_CLASS`, which pushes every other control to the end. The owner made it a
+  rule on 2026-12-12 ("search is on the start and other filters on the end everywhere"), in the
+  dashboard and the admin alike.
+- Every page's title is "<Page> - " and the product's name, built by `productTitle`, on the site,
+  the docs, the dashboard and the admin. The homepage alone has a title of its own. The sign-in
+  page is "Auth" in the app and in the admin alike: the owner's rule of 2026-12-12, which holds
+  everywhere but the homepage, "even for admin".
 - An empty state is one block, `EmptySlot`, with its icon, wherever something can be empty: a
   page, a card, a pane, a sheet, a menu. Its `size` fits it to the place. Never a bare line of
   grey text, however small the area (`docs/design-system.md`, Empty states).
@@ -1257,20 +1305,19 @@ missing key is `undefined()` and the screen throws for whoever opens it.
 Placeholders such as `{count}` and `{when}` are code. Removing a feature means
 removing its keys.
 
-No gate checks message keys at the moment: the checker went with the old apps
-and a new one has not been written. So two things are on you. A key called in
-code that `en.json` does not define renders as nothing or throws, and a key in
-`en.json` that no code reads is copy nobody sees.
+`bun scripts/messages/index.ts` checks message keys, and the push hook runs it: it
+refuses a key in `en.json` that no code reads, which is copy nobody sees, and bare
+English in the JSX of `packages/app/components/dashboard`. So a key lands in the
+same push as the code that reads it, never before. A key called in code that
+`en.json` does not define renders as nothing or throws for whoever opens the
+screen, and the check does not look for it, so that one is still on you.
 
 The prose of the docs pages is typed constants too (`packages/app/constants/docs-pages-*.ts`),
 because it is built from the API's constants and the generated reference. Their labels and table
 heads are message keys, under `docs`.
 
-The dashboard's own copy does not follow this rule yet. Its labels,
-descriptions and empty states are typed constants in
-`packages/app/constants/dashboard*.ts`, and moving them into `en.json` is open
-work (`docs/dashboard.md`, Not built yet). Until that is done, new dashboard
-copy goes beside the screen's existing copy, so the move stays one job. The
+The dashboard's copy is in `en.json` too, under `dashboard`, each key named
+after the code that reads it (`docs/dashboard.md`, The web app). The
 homepage's copy is in `en.json`, under `homepage`. No script writes that group
 any more, so its keys are edited like any other: read the file fresh, change only
 your keys, keep its one-line format, then compile.
@@ -1302,8 +1349,9 @@ the same change, or the person sees the fallback.
 
 Only a person or a diff catches these:
 
-- A string that never became a key at all. Scan the source for bare English in
-  JSX, `aria-label`, `title`, `placeholder` and copy fields in constants.
+- A string that never became a key at all, outside the dashboard's JSX, which the
+  check above reads. Scan the source for bare English in JSX, `aria-label`,
+  `title`, `placeholder` and copy fields in constants.
 - A call that passes no arguments to a message that has a placeholder. Paraglide
   compiles `{name}` to a read of `inputs.name`, so `m['x']()` throws for whoever
   renders it. When a message gains a placeholder, grep every call to it.
@@ -1397,8 +1445,9 @@ the API, `@repo/api/constants/app-paths` everywhere else. A path that only one p
 that is not a URL, such as a build script's file-system path, goes in that package's own
 `constants/<name>-paths.ts` (`SYSTEM_PATHS` in `packages/app`).
 
-- Keys name the role, not the URL: `DASHBOARD_API_KEYS: '/dashboard/api-keys'`. A URL can
-  then change without renaming a key. This is the one family of sets that does not spell its
+- Keys name the role, not the URL: `DASHBOARD_API_KEYS: '/api-keys'`. A URL can then change
+  without renaming a key, as every address of the dashboard lost its `/dashboard` on 2026-12-12
+  and no key changed. This is the one family of sets that does not spell its
   values (rule 8).
 - Each registry is an interface of literal members in the matching
   `types/interfaces/<name>-paths.ts` and an object typed with it. Add a key to both.
@@ -1471,7 +1520,9 @@ off or learn who has no second step. Two more answer a signed-in person because 
 what they need: `workspace.create` makes a workspace its caller owns, and a key belongs to one
 workspace and owns none, and `account.update` changes a person's own name and picture, and a key
 is not a person. The same holds for `account.edit` and `account.verify`, which move the person to
-another sign-in address, and for `account.remove`, which deletes them. One read waits
+another sign-in address, for `account.remove`, which deletes them, and for `members.inspect` and
+`members.edit`, which read and change the emails about the plan a person gets from a workspace,
+since a key gets none. One read waits
 for a release: `server.inspect`, which says how a server of one's own sends, answers a
 signed-in person until the next minor version of the SDK and the command line can carry it,
 because a new method in what the published packages offer moves all three versions
@@ -1528,6 +1579,10 @@ it:
   `apps/api/wrangler.dashboard.jsonc`, and the server's command with its install script (`bin` in
   `apps/server/prebuild/package.json`, `NAME` in `apps/server/deploy/install.sh`). A test in
   `apps/server` fails while the script and the config disagree, the package it installs included.
+  The image's name and the files that carry it follow too: `NAME` and the image in
+  `apps/server/deploy/install-docker.sh`, the image in `compose.yaml` and `coolify.yaml` beside
+  it, and the paths in the `Dockerfile` and its start script, which tests in `apps/server` hold
+  to the config (`PRODUCT_IMAGE`, `PRODUCT_SLUG` and the server's package).
   The scope is also written in the `name` of `packages/opensend/package.json`,
   `packages/cli/package.json`, their `prebuild/package.json` and
   `apps/server/prebuild/package.json`, in the dependencies of `apps/api` and `packages/cli`, and

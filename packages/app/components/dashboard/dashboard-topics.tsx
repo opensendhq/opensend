@@ -9,6 +9,7 @@ import {
   DASHBOARD_TOPIC_CHOICES,
   DASHBOARD_TOPIC_VISIBILITIES,
 } from '@repo/api/constants/dashboard-people'
+import { m } from '@repo/messages/paraglide/messages'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
@@ -61,29 +62,31 @@ export function DashboardTopics() {
     api.topics.create.mutationOptions({
       onSuccess: (topic) => {
         refresh()
-        toast.success('Topic created', {
-          description: `Send a broadcast on ${topic.name} to reach who gets it.`,
+        toast.success(m['dashboard.topics.topicCreated'](), {
+          description: m['dashboard.topics.sendABroadcastOn']({ name: topic.name }),
         })
       },
-      onError: dashboardFailed('Topic not created'),
+      onError: dashboardFailed(m['dashboard.topics.topicNotCreated']()),
     }),
   )
   const remove = useMutation(
     api.topics.remove.mutationOptions({
       onSuccess: () => {
         refresh()
-        toast.success('Topic deleted', { description: 'Readers no longer see it.' })
+        toast.success(m['dashboard.topics.topicDeleted'](), {
+          description: m['dashboard.topics.readersNoLongerSee'](),
+        })
         setRemoving(null)
       },
-      onError: dashboardFailed('Topic not deleted'),
+      onError: dashboardFailed(m['dashboard.topics.topicNotDeleted']()),
     }),
   )
 
   return (
     <ShellPage
-      title={DASHBOARD_TOPICS_TITLE}
-      description={DASHBOARD_TOPICS_DESCRIPTION}
-      contentLabel="Results"
+      title={DASHBOARD_TOPICS_TITLE()}
+      description={DASHBOARD_TOPICS_DESCRIPTION()}
+      contentLabel={m['dashboard.topics.results']()}
       tabs={<DashboardPeopleTabs value={DASHBOARD_PEOPLE_TABS.TOPICS} />}
       actions={
         <ActionButton
@@ -93,15 +96,15 @@ export function DashboardTopics() {
           onClick={() => setCreating(true)}
         >
           <Plus />
-          {DASHBOARD_TOPIC_NEW}
+          {DASHBOARD_TOPIC_NEW()}
         </ActionButton>
       }
       toolbar={
         <SearchField
           value={rows.query}
           onChange={rows.setQuery}
-          aria-label={DASHBOARD_TOPICS_SEARCH_LABEL}
-          placeholder={DASHBOARD_TOPICS_SEARCH_PLACEHOLDER}
+          aria-label={DASHBOARD_TOPICS_SEARCH_LABEL()}
+          placeholder={DASHBOARD_TOPICS_SEARCH_PLACEHOLDER()}
           className={SEARCH_TOOLBAR_CLASS}
         />
       }
@@ -110,20 +113,20 @@ export function DashboardTopics() {
         <DataTable
           items={list.data?.data.map(topicItemOf)}
           columns={[
-            ...DASHBOARD_TOPIC_COLUMNS,
+            ...DASHBOARD_TOPIC_COLUMNS(),
             dashboardActionsColumn<DashboardTopicItem>((row) => (
               <DashboardRowMenu
-                label={`Actions for ${row.name}`}
+                label={m['dashboard.topics.actionsFor']({ name: row.name })}
                 actions={[
                   {
                     id: 'edit',
-                    label: 'Edit',
+                    label: m['dashboard.topics.edit'](),
                     icon: PencilSimple,
                     onSelect: () => setEditing(row.id),
                   },
                   {
                     id: 'delete',
-                    label: 'Delete',
+                    label: m['dashboard.topics.delete'](),
                     icon: Trash,
                     destructive: true,
                     onSelect: () => setRemoving(row),
@@ -138,18 +141,23 @@ export function DashboardTopics() {
           isLoading={list.isPending}
           isError={list.isError}
           onRetry={() => void list.refetch()}
-          empty={rows.search ? DASHBOARD_NO_MATCHES : DASHBOARD_TOPICS_BLANK}
+          empty={rows.search ? DASHBOARD_NO_MATCHES() : DASHBOARD_TOPICS_BLANK()}
         />
-        <DashboardPager list={rows} total={list.data?.total} failed={list.isError} noun="topics" />
+        <DashboardPager
+          list={rows}
+          total={list.data?.total}
+          failed={list.isError}
+          noun={m['dashboard.topics.topics']()}
+        />
       </div>
 
       <DashboardCreateDialog
         open={creating}
         onOpenChange={setCreating}
-        title={DASHBOARD_TOPIC_NEW}
-        description={DASHBOARD_TOPIC_NEW_DESCRIPTION}
+        title={DASHBOARD_TOPIC_NEW()}
+        description={DASHBOARD_TOPIC_NEW_DESCRIPTION()}
         fields={dashboardTopicFields()}
-        submitLabel={DASHBOARD_TOPIC_NEW_SUBMIT}
+        submitLabel={DASHBOARD_TOPIC_NEW_SUBMIT()}
         onCreate={(values) =>
           create.mutateAsync({
             name: values.name ?? '',
@@ -173,9 +181,11 @@ export function DashboardTopics() {
         onOpenChange={(open) => {
           if (!open) setRemoving(null)
         }}
-        title={`Delete ${removing?.name ?? 'this topic'}?`}
-        description="Readers no longer see it. It cannot be deleted while a broadcast still uses it."
-        actionLabel="Delete topic"
+        title={m['dashboard.topics.delete2']({
+          value: removing?.name ?? m['dashboard.topics.thisTopic'](),
+        })}
+        description={m['dashboard.topics.readersNoLongerSee2']()}
+        actionLabel={m['dashboard.topics.deleteTopic']()}
         busy={remove.isPending}
         onConfirm={() => {
           if (removing) remove.mutate({ id: removing.id })

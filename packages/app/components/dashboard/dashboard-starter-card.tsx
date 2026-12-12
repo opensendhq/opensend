@@ -73,7 +73,7 @@ export function DashboardStarterCard({
           <EmptySlot
             size={EMPTY_SLOT_SIZES.MENU}
             icon={ImageBroken}
-            title={DASHBOARD_STARTER_NO_PREVIEW}
+            title={DASHBOARD_STARTER_NO_PREVIEW()}
             className={DASHBOARD_STARTER_NO_PREVIEW_CLASS}
           />
         ) : (

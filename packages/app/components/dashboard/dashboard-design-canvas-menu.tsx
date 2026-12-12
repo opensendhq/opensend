@@ -48,7 +48,7 @@ export function DashboardDesignCanvasMenu({
           type="button"
           variant="quiet"
           size="iconTiny"
-          aria-label={DASHBOARD_DESIGN_CANVAS_MORE}
+          aria-label={DASHBOARD_DESIGN_CANVAS_MORE()}
           className={DASHBOARD_DESIGN_CANVAS_BUTTON_CLASS}
         >
           <DotsThree aria-hidden weight="bold" />
@@ -57,27 +57,27 @@ export function DashboardDesignCanvasMenu({
       <DropdownMenuContent align="start" className="w-52" onCloseAutoFocus={onMenuCloseAutoFocus}>
         <DropdownMenuItem onSelect={() => onAction(DASHBOARD_DESIGN_ACTIONS.DUPLICATE)}>
           <CopySimple aria-hidden />
-          <span className="min-w-0 flex-1 truncate">{DASHBOARD_DESIGN_CANVAS_DUPLICATE}</span>
+          <span className="min-w-0 flex-1 truncate">{DASHBOARD_DESIGN_CANVAS_DUPLICATE()}</span>
           <DropdownMenuShortcut keys={DASHBOARD_DESIGN_CANVAS_DUPLICATE_KEYS} />
         </DropdownMenuItem>
         {canMoveUp ? (
           <DropdownMenuItem onSelect={() => onAction(DASHBOARD_DESIGN_ACTIONS.MOVE_UP)}>
             <ArrowUp aria-hidden />
-            <span className="min-w-0 flex-1 truncate">{DASHBOARD_DESIGN_CANVAS_MOVE_UP}</span>
+            <span className="min-w-0 flex-1 truncate">{DASHBOARD_DESIGN_CANVAS_MOVE_UP()}</span>
             <DropdownMenuShortcut keys={DASHBOARD_DESIGN_CANVAS_MOVE_UP_KEYS} />
           </DropdownMenuItem>
         ) : null}
         {canMoveDown ? (
           <DropdownMenuItem onSelect={() => onAction(DASHBOARD_DESIGN_ACTIONS.MOVE_DOWN)}>
             <ArrowDown aria-hidden />
-            <span className="min-w-0 flex-1 truncate">{DASHBOARD_DESIGN_CANVAS_MOVE_DOWN}</span>
+            <span className="min-w-0 flex-1 truncate">{DASHBOARD_DESIGN_CANVAS_MOVE_DOWN()}</span>
             <DropdownMenuShortcut keys={DASHBOARD_DESIGN_CANVAS_MOVE_DOWN_KEYS} />
           </DropdownMenuItem>
         ) : null}
         {hasParent ? (
           <DropdownMenuItem onSelect={() => onAction(DASHBOARD_DESIGN_ACTIONS.SELECT_PARENT)}>
             <ArrowElbowLeftUp aria-hidden />
-            <span className="min-w-0 flex-1 truncate">{DASHBOARD_DESIGN_CANVAS_PARENT}</span>
+            <span className="min-w-0 flex-1 truncate">{DASHBOARD_DESIGN_CANVAS_PARENT()}</span>
             <DropdownMenuShortcut keys={DASHBOARD_DESIGN_CANVAS_PARENT_KEYS} />
           </DropdownMenuItem>
         ) : null}
@@ -87,7 +87,7 @@ export function DashboardDesignCanvasMenu({
           onSelect={() => onAction(DASHBOARD_DESIGN_ACTIONS.REMOVE)}
         >
           <Trash aria-hidden />
-          <span className="min-w-0 flex-1 truncate">{DASHBOARD_DESIGN_CANVAS_REMOVE}</span>
+          <span className="min-w-0 flex-1 truncate">{DASHBOARD_DESIGN_CANVAS_REMOVE()}</span>
           <DropdownMenuShortcut keys={DASHBOARD_DESIGN_CANVAS_REMOVE_KEYS} />
         </DropdownMenuItem>
       </DropdownMenuContent>

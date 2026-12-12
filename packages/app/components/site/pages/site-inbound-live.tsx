@@ -12,9 +12,10 @@ import { DataTable } from '@repo/ui/components/data-table'
 import { StatusDot } from '@repo/ui/components/status-dot'
 import { useAliveValue } from '@repo/ui/hooks/use-alive-value'
 import { useCycle } from '@repo/ui/hooks/use-cycle'
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 
 export function SiteInboundLive() {
+  const receivedColumns = useMemo(() => DASHBOARD_RECEIVED_COLUMNS(), [])
   const frame = useRef<HTMLDivElement>(null)
   const alive = useAliveValue(frame)
   const count = SITE_INBOUND_MAILS.length
@@ -46,7 +47,7 @@ export function SiteInboundLive() {
         <div className="bg-background p-2 sm:p-5">
           <DataTable
             items={rows}
-            columns={DASHBOARD_RECEIVED_COLUMNS}
+            columns={receivedColumns}
             itemKey={(row) => row.id}
             empty={{ title: m['site.inbound.liveEmpty']() }}
           />

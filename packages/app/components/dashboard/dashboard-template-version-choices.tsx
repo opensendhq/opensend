@@ -17,7 +17,7 @@ export function DashboardTemplateVersionChoices({
   return (
     <RadioGroup
       value={String(value)}
-      aria-label={DASHBOARD_TEMPLATE_VERSIONS_LABEL}
+      aria-label={DASHBOARD_TEMPLATE_VERSIONS_LABEL()}
       className={DASHBOARD_TEMPLATE_VERSIONS_ITEMS_CLASS}
       data-demo="template-versions"
       onValueChange={(next) => onPick(Number(next))}
@@ -29,7 +29,7 @@ export function DashboardTemplateVersionChoices({
             <span className="text-support flex items-center gap-2 font-medium">
               {templateVersionLabel(row.version)}
               {row.live ? (
-                <Badge variant="success">{DASHBOARD_TEMPLATE_VERSION_LIVE}</Badge>
+                <Badge variant="success">{DASHBOARD_TEMPLATE_VERSION_LIVE()}</Badge>
               ) : null}
             </span>
             <span className="text-muted-foreground block text-xs">{row.published}</span>

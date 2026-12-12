@@ -8,8 +8,10 @@ import {
 } from '@/constants/dashboard-mail-copy'
 import { DOCS_SCENE_SUPPRESSION_VALUES, DOCS_SCENES } from '@/constants/docs-scenes'
 import type { DocsSceneSuppressedProps } from '@/types/types/docs'
+import { useMemo } from 'react'
 
 export function DocsSceneSuppressed({ scene, mark, step }: DocsSceneSuppressedProps) {
+  const suppressionFields = useMemo(() => DASHBOARD_SUPPRESSION_FIELDS(), [])
   const page = (
     <DocsSceneSuppressedPage
       added={scene === DOCS_SCENES.SUPPRESSED_ADDED}
@@ -25,10 +27,10 @@ export function DocsSceneSuppressed({ scene, mark, step }: DocsSceneSuppressedPr
   return (
     <DocsSceneCreate
       scene={scene}
-      title={DASHBOARD_SUPPRESSION_ADD_TITLE}
-      description={DASHBOARD_SUPPRESSION_ADD_DESCRIPTION}
-      submitLabel={DASHBOARD_SUPPRESSION_ADD_TITLE}
-      fields={DASHBOARD_SUPPRESSION_FIELDS}
+      title={DASHBOARD_SUPPRESSION_ADD_TITLE()}
+      description={DASHBOARD_SUPPRESSION_ADD_DESCRIPTION()}
+      submitLabel={DASHBOARD_SUPPRESSION_ADD_TITLE()}
+      fields={suppressionFields}
       values={DOCS_SCENE_SUPPRESSION_VALUES}
       page={page}
       mark={mark}

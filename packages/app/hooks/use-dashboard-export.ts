@@ -32,16 +32,16 @@ export function useDashboardExport(
     void dashboardExportRows(page)
       .then((rows) => {
         if (rows.length === 0) {
-          toast.info(DASHBOARD_EXPORT_EMPTY, { description: DASHBOARD_EXPORT_EMPTY_NOTE })
+          toast.info(DASHBOARD_EXPORT_EMPTY(), { description: DASHBOARD_EXPORT_EMPTY_NOTE() })
           return
         }
         const file = dashboardExportFile(name, new Date())
         saveCsv(file, dashboardExportColumns(rows), rows)
-        toast.success(DASHBOARD_EXPORT_SAVED, {
+        toast.success(DASHBOARD_EXPORT_SAVED(), {
           description: dashboardExportNote(rows.length, file),
         })
       })
-      .catch(dashboardFailed(DASHBOARD_EXPORT_FAILED))
+      .catch(dashboardFailed(DASHBOARD_EXPORT_FAILED()))
       .finally(() => setBusy(false))
   }
 

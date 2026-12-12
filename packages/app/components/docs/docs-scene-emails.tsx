@@ -37,11 +37,11 @@ export function DocsSceneEmails({ scene, mark, step }: DocsSceneEmailsProps) {
   return (
     <DocsSceneCreate
       scene={scene}
-      title={DASHBOARD_EMAIL_SEND_TITLE}
-      description={DASHBOARD_EMAIL_SEND_DESCRIPTION}
-      submitLabel={DASHBOARD_EMAIL_SEND_TITLE}
-      fields={topic ? docsSceneTopicEmailFields() : DOCS_SCENE_EMAIL_FIELDS}
-      values={topic ? DOCS_SCENE_TOPIC_EMAIL_VALUES : DOCS_SCENE_EMAIL_VALUES}
+      title={DASHBOARD_EMAIL_SEND_TITLE()}
+      description={DASHBOARD_EMAIL_SEND_DESCRIPTION()}
+      submitLabel={DASHBOARD_EMAIL_SEND_TITLE()}
+      fields={topic ? docsSceneTopicEmailFields() : DOCS_SCENE_EMAIL_FIELDS()}
+      values={topic ? DOCS_SCENE_TOPIC_EMAIL_VALUES() : DOCS_SCENE_EMAIL_VALUES}
       page={page}
       moreOpen={topic}
       fieldMark={topic ? DOCS_SCENE_MARKS.EMAIL_TOPIC : undefined}

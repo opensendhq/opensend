@@ -6186,6 +6186,47 @@ type DomainsVerifyOutputEvents struct {
 	Detail string `json:"detail"`
 }
 
+type DomainsConnectionsOutput struct {
+	Object      string                         `json:"object"`
+	Data        []DomainsConnectionsOutputData `json:"data"`
+	Connected   bool                           `json:"connected"`
+	Connectable bool                           `json:"connectable"`
+}
+
+type DomainsConnectionsOutputData struct {
+	Object    string   `json:"object"`
+	ID        string   `json:"id"`
+	Provider  string   `json:"provider"`
+	Account   string   `json:"account"`
+	Accounts  []string `json:"accounts"`
+	Status    string   `json:"status"`
+	Domains   []string `json:"domains"`
+	Records   int64    `json:"records"`
+	Error     *string  `json:"error"`
+	CreatedAt string   `json:"createdAt"`
+}
+
+type DomainsConnectOutput struct {
+	Object string `json:"object"`
+	URL    string `json:"url"`
+}
+
+type DomainsDisconnectOutput struct {
+	Object   string                        `json:"object"`
+	ID       string                        `json:"id"`
+	Deleted  bool                          `json:"deleted"`
+	Removed  int64                         `json:"removed"`
+	Restored int64                         `json:"restored"`
+	Left     []DomainsDisconnectOutputLeft `json:"left"`
+}
+
+type DomainsDisconnectOutputLeft struct {
+	Name   string `json:"name"`
+	Type   string `json:"type"`
+	Value  string `json:"value"`
+	Detail string `json:"detail"`
+}
+
 type DomainsGetOutput struct {
 	Object        string                    `json:"object"`
 	ID            string                    `json:"id"`
@@ -6305,6 +6346,107 @@ type DomainsRemoveOutput struct {
 	Object  string `json:"object"`
 	ID      string `json:"id"`
 	Deleted bool   `json:"deleted"`
+}
+
+type DomainsDNSOutput struct {
+	Object       string                       `json:"object"`
+	DomainID     string                       `json:"domainId"`
+	Connected    bool                         `json:"connected"`
+	Zone         *string                      `json:"zone"`
+	ZoneName     *string                      `json:"zoneName"`
+	ConnectionID *string                      `json:"connectionId"`
+	Account      *string                      `json:"account"`
+	Candidates   []DomainsDNSOutputCandidates `json:"candidates"`
+	State        *string                      `json:"state"`
+	PublishedAt  *string                      `json:"publishedAt"`
+	Error        *string                      `json:"error"`
+}
+
+type DomainsDNSOutputCandidates struct {
+	ConnectionID string  `json:"connectionId"`
+	Account      *string `json:"account"`
+	ZoneName     string  `json:"zoneName"`
+}
+
+type DomainsPublishInput struct {
+	Replace      *bool   `json:"replace,omitzero"`
+	ConnectionID *string `json:"connectionId,omitzero"`
+}
+
+type DomainsPublishOutput struct {
+	Object       string                          `json:"object"`
+	DomainID     string                          `json:"domainId"`
+	Outcome      string                          `json:"outcome"`
+	ZoneName     *string                         `json:"zoneName"`
+	ConnectionID *string                         `json:"connectionId"`
+	Written      []DomainsPublishOutputWritten   `json:"written"`
+	Kept         int64                           `json:"kept"`
+	Conflicts    []DomainsPublishOutputConflicts `json:"conflicts"`
+	Failures     []DomainsPublishOutputFailures  `json:"failures"`
+	Left         []DomainsPublishOutputLeft      `json:"left"`
+	Domain       DomainsPublishOutputDomain      `json:"domain"`
+}
+
+type DomainsPublishOutputWritten struct {
+	Name    string `json:"name"`
+	Type    string `json:"type"`
+	Purpose string `json:"purpose"`
+	Merged  bool   `json:"merged"`
+}
+
+type DomainsPublishOutputConflicts struct {
+	Name        string   `json:"name"`
+	Type        *string  `json:"type"`
+	Purpose     *string  `json:"purpose"`
+	Kind        string   `json:"kind"`
+	Value       *string  `json:"value"`
+	Found       []string `json:"found"`
+	Detail      string   `json:"detail"`
+	Replaceable bool     `json:"replaceable"`
+}
+
+type DomainsPublishOutputFailures struct {
+	Name    string `json:"name"`
+	Purpose string `json:"purpose"`
+	Error   string `json:"error"`
+}
+
+type DomainsPublishOutputLeft struct {
+	Name   string `json:"name"`
+	Type   string `json:"type"`
+	Value  string `json:"value"`
+	Detail string `json:"detail"`
+}
+
+type DomainsPublishOutputDomain struct {
+	Object        string                              `json:"object"`
+	ID            string                              `json:"id"`
+	Name          string                              `json:"name"`
+	Status        string                              `json:"status"`
+	Region        string                              `json:"region"`
+	OpenTracking  bool                                `json:"openTracking"`
+	ClickTracking bool                                `json:"clickTracking"`
+	Records       []DomainsPublishOutputDomainRecords `json:"records"`
+	Events        []DomainsPublishOutputDomainEvents  `json:"events"`
+	CreatedAt     string                              `json:"createdAt"`
+}
+
+type DomainsPublishOutputDomainRecords struct {
+	ID       string `json:"id"`
+	Type     string `json:"type"`
+	Host     string `json:"host"`
+	Value    string `json:"value"`
+	Priority *int64 `json:"priority"`
+	TTL      string `json:"ttl"`
+	Status   string `json:"status"`
+}
+
+type DomainsPublishOutputDomainEvents struct {
+	ID     string `json:"id"`
+	Title  string `json:"title"`
+	At     string `json:"at"`
+	Status string `json:"status"`
+	Detail string `json:"detail"`
 }
 
 type APIKeysCreateInput struct {
@@ -6546,8 +6688,9 @@ type ImportsCreateOutputReport struct {
 }
 
 type ImportsCreateOutputReportNotes struct {
-	Name   string `json:"name"`
-	Reason string `json:"reason"`
+	Name     string  `json:"name"`
+	Reason   string  `json:"reason"`
+	DomainID *string `json:"domainId"`
 }
 
 type ImportsGetOutput struct {
@@ -6573,8 +6716,9 @@ type ImportsGetOutputReport struct {
 }
 
 type ImportsGetOutputReportNotes struct {
-	Name   string `json:"name"`
-	Reason string `json:"reason"`
+	Name     string  `json:"name"`
+	Reason   string  `json:"reason"`
+	DomainID *string `json:"domainId"`
 }
 
 type ImportsListInput struct {
@@ -6616,8 +6760,9 @@ type ImportsListOutputDataReport struct {
 }
 
 type ImportsListOutputDataReportNotes struct {
-	Name   string `json:"name"`
-	Reason string `json:"reason"`
+	Name     string  `json:"name"`
+	Reason   string  `json:"reason"`
+	DomainID *string `json:"domainId"`
 }
 
 type ImportsCancelOutput struct {
@@ -6643,8 +6788,9 @@ type ImportsCancelOutputReport struct {
 }
 
 type ImportsCancelOutputReportNotes struct {
-	Name   string `json:"name"`
-	Reason string `json:"reason"`
+	Name     string  `json:"name"`
+	Reason   string  `json:"reason"`
+	DomainID *string `json:"domainId"`
 }
 
 type ImagesAddInput struct {
@@ -7146,6 +7292,7 @@ type InboundGetOutput struct {
 	Text        *string                 `json:"text"`
 	HTML        *string                 `json:"html"`
 	Truncated   bool                    `json:"truncated"`
+	BodyReason  *string                 `json:"bodyReason"`
 	MessageID   string                  `json:"messageId"`
 }
 
@@ -7221,6 +7368,7 @@ type InboundUpdateOutput struct {
 	Text        *string                    `json:"text"`
 	HTML        *string                    `json:"html"`
 	Truncated   bool                       `json:"truncated"`
+	BodyReason  *string                    `json:"bodyReason"`
 	MessageID   string                     `json:"messageId"`
 }
 

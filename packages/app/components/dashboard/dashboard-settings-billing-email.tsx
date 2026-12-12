@@ -2,6 +2,7 @@ import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { EnvelopeSimple } from '@phosphor-icons/react'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import { FieldError } from '@repo/ui/components/field'
 import { Input } from '@repo/ui/components/input'
@@ -28,11 +29,13 @@ export function DashboardSettingsBillingEmail() {
       onSuccess: (workspaceNow) => {
         queryClient.setQueryData(api.workspace.get.queryKey({}), workspaceNow)
         setDraft(null)
-        toast.success('Billing email saved', {
-          description: `Invoices and receipts go to ${workspaceNow.billingEmail} from now on.`,
+        toast.success(m['dashboard.settingsBillingEmail.billingEmailSaved'](), {
+          description: m['dashboard.settingsBillingEmail.invoicesAndReceiptsGo']({
+            billingEmail: workspaceNow.billingEmail,
+          }),
         })
       },
-      onError: dashboardFailed('Billing email not saved'),
+      onError: dashboardFailed(m['dashboard.settingsBillingEmail.billingEmailNotSaved']()),
     }),
   )
 
@@ -40,7 +43,7 @@ export function DashboardSettingsBillingEmail() {
     event.preventDefault()
     if (!dirty || update.isPending) return
     if (!EMAIL.test(next)) {
-      setProblem('Enter a full address, like billing@example.com.')
+      setProblem(m['dashboard.settingsBillingEmail.enterAFullAddress']())
       return
     }
     update.mutate({ billingEmail: next })
@@ -48,9 +51,9 @@ export function DashboardSettingsBillingEmail() {
 
   return (
     <SettingsRow
-      label="Billing email"
+      label={m['dashboard.settingsBillingEmail.billingEmail']()}
       icon={EnvelopeSimple}
-      hint="Invoices, receipts and failed payment notices are sent here."
+      hint={m['dashboard.settingsBillingEmail.invoicesReceiptsAndFailed']()}
     >
       <form noValidate className="flex max-w-md flex-wrap items-start gap-2" onSubmit={save}>
         <div className="min-w-0 flex-1 basis-56">
@@ -58,7 +61,7 @@ export function DashboardSettingsBillingEmail() {
             type="email"
             autoComplete="email"
             data-demo="billing-email"
-            aria-label="Billing email"
+            aria-label={m['dashboard.settingsBillingEmail.billingEmail2']()}
             aria-invalid={problem ? true : undefined}
             aria-describedby={problemId}
             disabled={!workspace.data}
@@ -71,7 +74,7 @@ export function DashboardSettingsBillingEmail() {
           <FieldError id={problemId} message={problem} collapse />
         </div>
         <Button type="submit" variant="outline" disabled={!dirty || update.isPending}>
-          Save
+          {m['common.actions.save']()}
         </Button>
       </form>
     </SettingsRow>

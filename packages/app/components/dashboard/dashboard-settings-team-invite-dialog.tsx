@@ -13,6 +13,7 @@ import {
 } from '@/constants/dashboard-settings'
 import type { DashboardSettingsTeamInviteDialogProps } from '@/types/interfaces/dashboard-settings'
 import { PaperPlaneTilt } from '@phosphor-icons/react'
+import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import {
   Dialog,
@@ -56,15 +57,15 @@ export function DashboardSettingsTeamInviteDialog({
     if (busy) return
     const address = email.trim().toLowerCase()
     if (!EMAIL.test(address)) {
-      setProblem('Enter a full email address, like name@example.com.')
+      setProblem(m['dashboard.settingsTeamInviteDialog.enterAFullEmail']())
       return
     }
     if (members.includes(address)) {
-      setProblem(`${address} is already in this workspace.`)
+      setProblem(m['dashboard.settingsTeamInviteDialog.isAlreadyInThis']({ address }))
       return
     }
     if (invited.includes(address)) {
-      setProblem(`${address} already has an invitation. Send it again from the list.`)
+      setProblem(m['dashboard.settingsTeamInviteDialog.alreadyHasAnInvitation']({ address }))
       return
     }
     onInvite(address, role)
@@ -73,28 +74,28 @@ export function DashboardSettingsTeamInviteDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        frameTitle={DASHBOARD_TEAM_FRAME_TITLE}
+        frameTitle={DASHBOARD_TEAM_FRAME_TITLE()}
         onFormSubmit={invite}
         frameActions={
           <>
             <DialogClose asChild>
               <Button type="button" variant="ghost">
-                {DASHBOARD_CREATE_CANCEL}
+                {DASHBOARD_CREATE_CANCEL()}
               </Button>
             </DialogClose>
             <Button type="submit" defaultAction data-demo="invite-submit" disabled={busy}>
               <PaperPlaneTilt />
-              {DASHBOARD_TEAM_INVITE_SUBMIT}
+              {DASHBOARD_TEAM_INVITE_SUBMIT()}
             </Button>
           </>
         }
       >
         <DialogHeader>
-          <DialogTitle>{DASHBOARD_TEAM_INVITE_TITLE}</DialogTitle>
+          <DialogTitle>{DASHBOARD_TEAM_INVITE_TITLE()}</DialogTitle>
           <DialogDescription>
             {linked
-              ? DASHBOARD_SETTINGS_INVITE_LINK_DESCRIPTION
-              : DASHBOARD_SETTINGS_INVITE_DESCRIPTION}
+              ? DASHBOARD_SETTINGS_INVITE_LINK_DESCRIPTION()
+              : DASHBOARD_SETTINGS_INVITE_DESCRIPTION()}
           </DialogDescription>
         </DialogHeader>
         <DashboardTeamInviteFields

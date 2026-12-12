@@ -91,7 +91,7 @@ export function useDashboardAutomationDraft(
       })
       .catch((error: unknown) => {
         setSave(SAVE_INDICATOR_STATES.FAILED)
-        if (!failing.current) dashboardFailed(DASHBOARD_EDITOR_SAVE_FAILED_TITLE)(error)
+        if (!failing.current) dashboardFailed(DASHBOARD_EDITOR_SAVE_FAILED_TITLE())(error)
         failing.current = true
       })
       .finally(() => {

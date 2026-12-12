@@ -86,6 +86,7 @@ import type {
   DashboardApiWebhook,
 } from '@/types/types/dashboard-api'
 import { DASHBOARD_AUTOMATION_PAUSE_REASONS } from '@repo/api/constants/dashboard-automations'
+import { m } from '@repo/messages/paraglide/messages'
 import type { TimeFilterValues } from '@repo/ui/types/interfaces/analytics'
 import {
   DASHBOARD_BROADCAST_STATUSES,
@@ -106,7 +107,7 @@ export const dashboardFilterOf = <Value extends string>(
 
 export const limitItemOf = (limit: DashboardApiLimit): PlanUsageItem => ({
   id: limit.id,
-  label: DASHBOARD_LIMIT_LABELS[limit.id] ?? limit.id,
+  label: DASHBOARD_LIMIT_LABELS[limit.id]?.() ?? limit.id,
   used: limit.used,
   limit: limit.limit,
   format: (value) => dashboardLimitValue(limit.id, value),
@@ -115,9 +116,9 @@ export const limitItemOf = (limit: DashboardApiLimit): PlanUsageItem => ({
 export const domainRowOf = (domain: DashboardApiDomain): DashboardDomainItem => ({
   id: domain.id,
   name: domain.name,
-  status: DASHBOARD_DOMAIN_LOOKS[domain.status].badge,
-  statusLabel: DASHBOARD_DOMAIN_LOOKS[domain.status].label,
-  region: DASHBOARD_REGION_LABELS[domain.region],
+  status: DASHBOARD_DOMAIN_LOOKS()[domain.status].badge,
+  statusLabel: DASHBOARD_DOMAIN_LOOKS()[domain.status].label,
+  region: DASHBOARD_REGION_LABELS[domain.region]?.(),
   created: dashboardDay(domain.createdAt),
 })
 
@@ -128,8 +129,8 @@ export const recordRowOf = (record: DashboardApiDomainRecord): DashboardRecord =
   value: record.value,
   priority: record.priority === null ? '' : String(record.priority),
   ttl: record.ttl,
-  status: DASHBOARD_DOMAIN_LOOKS[record.status].badge,
-  statusLabel: DASHBOARD_DOMAIN_LOOKS[record.status].label,
+  status: DASHBOARD_DOMAIN_LOOKS()[record.status].badge,
+  statusLabel: DASHBOARD_DOMAIN_LOOKS()[record.status].label,
 })
 
 export const domainEventOf = (event: DashboardApiDomainEvent): TimelineItem => ({
@@ -150,8 +151,8 @@ export const keyRowOf = (key: DashboardApiKey): DashboardKey => ({
   name: key.name,
   token: key.preview,
   permission:
-    key.mode === DASHBOARD_MODES.TEST ? DASHBOARD_TEST_MODE_LABEL : DASHBOARD_ACCESS_LABELS[key.access],
-  domain: key.domain ?? DASHBOARD_ALL_DOMAINS,
+    key.mode === DASHBOARD_MODES.TEST ? DASHBOARD_TEST_MODE_LABEL() : DASHBOARD_ACCESS_LABELS[key.access]?.(),
+  domain: key.domain ?? DASHBOARD_ALL_DOMAINS(),
   lastUsed: dashboardAgo(key.lastUsedAt),
   created: dashboardDay(key.createdAt),
 })
@@ -163,8 +164,8 @@ export const webhookRowOf = (webhook: DashboardApiWebhook): DashboardWebhook => 
   status: webhook.status,
   lastDelivery:
     webhook.lastDeliveryAt === null
-      ? DASHBOARD_NEVER
-      : `${webhook.lastStatus || DASHBOARD_NO_ANSWER} · ${dashboardAgo(webhook.lastDeliveryAt)}`,
+      ? DASHBOARD_NEVER()
+      : `${webhook.lastStatus || DASHBOARD_NO_ANSWER()} · ${dashboardAgo(webhook.lastDeliveryAt)}`,
   created: dashboardDay(webhook.createdAt),
 })
 
@@ -178,8 +179,8 @@ export const emailRowOf = (email: DashboardApiEmailSummary): DesignSystemEmailRo
   id: email.id,
   to: email.to.join(', '),
   subject: email.subject,
-  status: DASHBOARD_EMAIL_LOOKS[email.status].badge,
-  statusLabel: DASHBOARD_EMAIL_LOOKS[email.status].label,
+  status: DASHBOARD_EMAIL_LOOKS()[email.status].badge,
+  statusLabel: DASHBOARD_EMAIL_LOOKS()[email.status].label,
   sent:
     email.status === DASHBOARD_EMAIL_STATUSES.SCHEDULED && email.scheduledAt
       ? dashboardMoment(email.scheduledAt)
@@ -195,10 +196,10 @@ const emailTopicOf = (
   const topic = topics.find((each) => each.id === email.topicId)
   return [
     topic
-      ? { id: 'topic', label: DASHBOARD_EMAIL_TOPIC_LABEL, value: topic.name }
+      ? { id: 'topic', label: DASHBOARD_EMAIL_TOPIC_LABEL(), value: topic.name }
       : {
           id: 'topic',
-          label: DASHBOARD_EMAIL_TOPIC_LABEL,
+          label: DASHBOARD_EMAIL_TOPIC_LABEL(),
           value: email.topicId,
           copy: email.topicId,
           field: true,
@@ -210,29 +211,41 @@ export const emailDetailsOf = (
   email: DashboardApiEmail,
   topics?: DashboardApiTopic[],
 ): PropertyListItem[] => [
-  { id: 'from', label: 'From', value: email.from },
-  { id: 'to', label: 'To', value: email.to.join(', ') },
-  ...(email.cc.length > 0 ? [{ id: 'cc', label: 'Cc', value: email.cc.join(', ') }] : []),
-  ...(email.bcc.length > 0 ? [{ id: 'bcc', label: 'Bcc', value: email.bcc.join(', ') }] : []),
-  ...(email.replyTo ? [{ id: 'replyTo', label: 'Reply to', value: email.replyTo }] : []),
-  { id: 'subject', label: 'Subject', value: email.subject },
-  { id: 'id', label: 'Email ID', value: email.id, copy: email.id, field: true },
+  { id: 'from', label: m['dashboard.rows.from'](), value: email.from },
+  { id: 'to', label: m['dashboard.rows.to'](), value: email.to.join(', ') },
+  ...(email.cc.length > 0
+    ? [{ id: 'cc', label: m['dashboard.rows.cc'](), value: email.cc.join(', ') }]
+    : []),
+  ...(email.bcc.length > 0
+    ? [{ id: 'bcc', label: m['dashboard.rows.bcc'](), value: email.bcc.join(', ') }]
+    : []),
+  ...(email.replyTo
+    ? [{ id: 'replyTo', label: m['dashboard.rows.replyTo'](), value: email.replyTo }]
+    : []),
+  { id: 'subject', label: m['dashboard.rows.subject'](), value: email.subject },
+  { id: 'id', label: m['dashboard.rows.emailId'](), value: email.id, copy: email.id, field: true },
   {
     id: 'sent',
-    label: email.scheduledAt ? 'Created' : 'Sent',
+    label: email.scheduledAt ? m['dashboard.rows.created']() : m['dashboard.rows.sent'](),
     value: dashboardMoment(email.createdAt),
   },
   ...(email.scheduledAt
-    ? [{ id: 'scheduled', label: 'Scheduled for', value: dashboardMoment(email.scheduledAt) }]
+    ? [
+        {
+          id: 'scheduled',
+          label: m['dashboard.rows.scheduledFor'](),
+          value: dashboardMoment(email.scheduledAt),
+        },
+      ]
     : []),
-  { id: 'domain', label: 'Domain', value: email.domain },
+  { id: 'domain', label: m['dashboard.rows.domain'](), value: email.domain },
   ...emailTopicOf(email, topics),
-  ...(email.mode === DASHBOARD_MODES.TEST ? [DASHBOARD_TEST_EMAIL_DETAIL] : []),
+  ...(email.mode === DASHBOARD_MODES.TEST ? [DASHBOARD_TEST_EMAIL_DETAIL()] : []),
   ...(Object.keys(email.tags).length > 0
     ? [
         {
           id: 'tags',
-          label: 'Tags',
+          label: m['dashboard.rows.tags'](),
           value: Object.entries(email.tags)
             .map(([name, value]) => `${name}: ${value}`)
             .join(', '),
@@ -243,7 +256,7 @@ export const emailDetailsOf = (
     ? [
         {
           id: 'attachments',
-          label: 'Attachments',
+          label: m['dashboard.rows.attachments'](),
           value: email.attachments
             .map((file) =>
               file.size === null ? file.filename : `${file.filename} (${formatBytes(file.size)})`,
@@ -253,13 +266,20 @@ export const emailDetailsOf = (
       ]
     : []),
   ...(email.templateId
-    ? [{ id: 'template', label: 'Template', value: email.templateId, mono: true }]
+    ? [
+        {
+          id: 'template',
+          label: m['dashboard.rows.template'](),
+          value: email.templateId,
+          mono: true,
+        },
+      ]
     : []),
   ...(email.automation
     ? [
         {
           id: 'automation',
-          label: DASHBOARD_EMAIL_AUTOMATION_LABEL,
+          label: DASHBOARD_EMAIL_AUTOMATION_LABEL(),
           value: email.automation.id,
           copy: email.automation.id,
           field: true,
@@ -272,7 +292,7 @@ export const deliveryRowOf = (delivery: DashboardApiDelivery): DashboardDelivery
   id: delivery.id,
   event: delivery.type,
   state: delivery.state,
-  answer: delivery.status > 0 ? String(delivery.status) : delivery.error || DASHBOARD_NO_ANSWER,
+  answer: delivery.status > 0 ? String(delivery.status) : delivery.error || DASHBOARD_NO_ANSWER(),
   attempts: delivery.attempts,
   when: dashboardAgo(delivery.createdAt),
 })
@@ -296,7 +316,7 @@ export const receivedRowOf = (email: DashboardApiInboundSummary): DashboardRecei
 
 export const receivedFileOf = (file: DashboardApiInboundFile): DashboardReceivedFile => ({
   id: file.id,
-  name: file.filename || DASHBOARD_RECEIVED_FILE_UNNAMED,
+  name: file.filename || DASHBOARD_RECEIVED_FILE_UNNAMED(),
   type: file.mimeType,
   size: formatBytes(file.size),
   state: file.state,
@@ -306,7 +326,7 @@ export const receivedFileOf = (file: DashboardApiInboundFile): DashboardReceived
 export const emailEventsOf = (email: DashboardApiEmail): TimelineItem[] =>
   email.events.map((event) => ({
     id: `${event.type}-${event.at}`,
-    title: DASHBOARD_EMAIL_LOOKS[event.type].label,
+    title: DASHBOARD_EMAIL_LOOKS()[event.type].label,
     time: dashboardMoment(event.at),
     tone: DASHBOARD_EMAIL_TONES[event.type],
     description: event.detail || undefined,
@@ -336,7 +356,7 @@ const broadcastWhen = (broadcast: DashboardApiBroadcast): string => {
   }
   return broadcast.scheduledAt
     ? dashboardMoment(broadcast.scheduledAt)
-    : DASHBOARD_BROADCAST_UNSCHEDULED
+    : DASHBOARD_BROADCAST_UNSCHEDULED()
 }
 
 export const broadcastRowOf = (broadcast: DashboardApiBroadcast): DashboardBroadcast => ({
@@ -355,7 +375,7 @@ export const broadcastRowOf = (broadcast: DashboardApiBroadcast): DashboardBroad
 export const audienceOptionOf = (audience: DashboardApiAudience): DesignSystemOption => ({
   value: audience.id,
   label: audience.name,
-  description: `${audience.subscribed.toLocaleString()} subscribed`,
+  description: m['dashboard.rows.subscribed']({ subscribed: audience.subscribed.toLocaleString() }),
 })
 
 export const broadcastEditable = (broadcast: DashboardApiBroadcast): boolean =>
@@ -363,22 +383,51 @@ export const broadcastEditable = (broadcast: DashboardApiBroadcast): boolean =>
   broadcast.status === DASHBOARD_BROADCAST_STATUSES.SCHEDULED
 
 export const broadcastDetailsOf = (broadcast: DashboardApiBroadcast): PropertyListItem[] => [
-  { id: 'audience', label: 'Audience', value: broadcast.audienceName },
-  { id: 'recipients', label: 'Recipients', value: broadcast.recipients.toLocaleString() },
+  { id: 'audience', label: m['dashboard.rows.audience'](), value: broadcast.audienceName },
+  {
+    id: 'recipients',
+    label: m['dashboard.rows.recipients'](),
+    value: broadcast.recipients.toLocaleString(),
+  },
   ...(broadcastEditable(broadcast)
     ? []
     : [
-        { id: 'delivered', label: 'Delivered', value: broadcast.delivered.toLocaleString() },
-        { id: 'failed', label: 'Not sent', value: broadcast.failed.toLocaleString() },
+        {
+          id: 'delivered',
+          label: m['dashboard.rows.delivered'](),
+          value: broadcast.delivered.toLocaleString(),
+        },
+        {
+          id: 'failed',
+          label: m['dashboard.rows.notSent'](),
+          value: broadcast.failed.toLocaleString(),
+        },
       ]),
   {
     id: 'when',
-    label: broadcast.status === DASHBOARD_BROADCAST_STATUSES.SENT ? 'Sent' : 'Scheduled for',
+    label:
+      broadcast.status === DASHBOARD_BROADCAST_STATUSES.SENT
+        ? m['dashboard.rows.sent2']()
+        : m['dashboard.rows.scheduledFor2'](),
     value: broadcastWhen(broadcast),
   },
-  { id: 'from', label: 'From', value: broadcast.from || 'Not set' },
-  { id: 'id', label: 'Broadcast ID', value: broadcast.id, copy: broadcast.id, field: true },
-  { id: 'created', label: 'Created', value: dashboardMoment(broadcast.createdAt) },
+  {
+    id: 'from',
+    label: m['dashboard.rows.from2'](),
+    value: broadcast.from || m['dashboard.rows.notSet'](),
+  },
+  {
+    id: 'id',
+    label: m['dashboard.rows.broadcastId'](),
+    value: broadcast.id,
+    copy: broadcast.id,
+    field: true,
+  },
+  {
+    id: 'created',
+    label: m['dashboard.rows.created2'](),
+    value: dashboardMoment(broadcast.createdAt),
+  },
 ]
 
 export const templateRowOf = (template: DashboardApiTemplate): DashboardTemplate => ({
@@ -403,7 +452,7 @@ export const automationRowOf = (
     description: automation.description,
     trigger: automationTriggerText(automation.trigger),
     status: automation.status,
-    stopped: stopped ? automation.pausedDetail || DASHBOARD_AUTOMATIONS_STOPPED_FALLBACK : '',
+    stopped: stopped ? automation.pausedDetail || DASHBOARD_AUTOMATIONS_STOPPED_FALLBACK() : '',
     active: automation.stats.active,
     entered: automation.stats.entered,
     sent: automation.stats.sent,
@@ -435,7 +484,7 @@ export const logRowOf = (log: DashboardApiLog): DashboardLog => ({
   method: log.method,
   path: log.path.replace(DASHBOARD_LEADING_SLASH, ''),
   status: log.status,
-  duration: `${Math.round(log.durationMs)} ms`,
+  duration: m['dashboard.rows.ms']({ durationMs: Math.round(log.durationMs) }),
   time: dashboardAgo(log.createdAt),
   reason: log.error?.code,
   tool: log.tool ?? undefined,
@@ -443,24 +492,24 @@ export const logRowOf = (log: DashboardApiLog): DashboardLog => ({
 })
 
 export const logDetailsOf = (log: DashboardApiLog, keyName: string | null): PropertyListItem[] => [
-  { id: 'endpoint', label: 'Endpoint', value: `${log.method} ${log.path}`, mono: true },
-  { id: 'status', label: 'Status', value: String(log.status) },
-  { id: 'duration', label: 'Duration', value: `${Math.round(log.durationMs)} ms` },
-  { id: 'time', label: 'Time', value: dashboardMoment(log.createdAt) },
+  { id: 'endpoint', label: m['dashboard.rows.endpoint'](), value: `${log.method} ${log.path}`, mono: true },
+  { id: 'status', label: m['dashboard.rows.status'](), value: String(log.status) },
+  { id: 'duration', label: m['dashboard.rows.duration'](), value: m['dashboard.rows.ms2']({ durationMs: Math.round(log.durationMs) }) },
+  { id: 'time', label: m['dashboard.rows.time'](), value: dashboardMoment(log.createdAt) },
   log.keyId
-    ? { id: 'key', label: 'API key', value: keyName ?? log.keyId, copy: log.keyId, mono: !keyName }
-    : { id: 'key', label: 'API key', value: 'None' },
-  { id: 'agent', label: 'Client', value: log.userAgent || 'Not sent' },
-  { id: 'id', label: 'Log ID', value: log.id, copy: log.id, field: true },
-  ...(log.tool ? [{ id: 'tool', label: 'Tool', value: log.tool, copy: log.tool, mono: true }] : []),
+    ? { id: 'key', label: m['dashboard.rows.apiKey'](), value: keyName ?? log.keyId, copy: log.keyId, mono: !keyName }
+    : { id: 'key', label: m['dashboard.rows.apiKey2'](), value: m['dashboard.rows.none']() },
+  { id: 'agent', label: m['dashboard.rows.client'](), value: log.userAgent || m['dashboard.rows.notSent2']() },
+  { id: 'id', label: m['dashboard.rows.logId'](), value: log.id, copy: log.id, field: true },
+  ...(log.tool ? [{ id: 'tool', label: m['dashboard.rows.tool'](), value: log.tool, copy: log.tool, mono: true }] : []),
   ...(log.requestId
-    ? [{ id: 'request', label: 'Request ID', value: log.requestId, copy: log.requestId, field: true }]
+    ? [{ id: 'request', label: m['dashboard.rows.requestId'](), value: log.requestId, copy: log.requestId, field: true }]
     : []),
   ...(log.resource
     ? [
         {
           id: 'resource',
-          label: 'Touched',
+          label: m['dashboard.rows.touched'](),
           value: `${log.resource.object} ${log.resource.id}`,
           copy: log.resource.id,
           mono: true,
@@ -470,8 +519,14 @@ export const logDetailsOf = (log: DashboardApiLog, keyName: string | null): Prop
 ]
 
 export const logReasonOf = (error: NonNullable<DashboardApiLog['error']>): PropertyListItem[] => [
-  { id: 'code', label: 'Code', value: error.code, copy: error.code, mono: true },
-  { id: 'type', label: 'Kind', value: error.type, mono: true },
+  {
+    id: 'code',
+    label: m['dashboard.rows.code'](),
+    value: error.code,
+    copy: error.code,
+    mono: true,
+  },
+  { id: 'type', label: m['dashboard.rows.kind'](), value: error.type, mono: true },
 ]
 
 export const memberRowOf = (member: DashboardApiMember, viewer: string): DashboardSettingsMember => ({

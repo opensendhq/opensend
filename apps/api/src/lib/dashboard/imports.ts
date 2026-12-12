@@ -3,12 +3,10 @@ import { DASHBOARD_FOREIGN_KEY } from '#api/constants/dashboard'
 import {
   DASHBOARD_IMPORT_HOW,
   DASHBOARD_IMPORT_INSPECT_CALLS,
-  DASHBOARD_IMPORT_LATER,
   DASHBOARD_IMPORT_NO_PROVIDER_YET,
   DASHBOARD_IMPORT_LEASE_MS,
   DASHBOARD_IMPORT_ORDER,
   DASHBOARD_IMPORT_START,
-  dashboardImportLaterMessage,
 } from '#api/constants/dashboard-imports'
 import {
   DASHBOARD_CALLS,
@@ -24,7 +22,7 @@ import {
   DASHBOARD_REFUSALS,
   DASHBOARD_SCOPES,
 } from '#api/constants/dashboard-sets'
-import { invalidBecause, notFound, refused } from '#api/lib/dashboard/errors'
+import { notFound, refused } from '#api/lib/dashboard/errors'
 import {
   advanceImport,
   advanceImports,
@@ -46,11 +44,17 @@ const importResource = z.nativeEnum({ ...DASHBOARD_IMPORT_RESOURCES })
 const importNoteView = z.object({
   name: z.string().describe('What the note is about: a domain, a template, an address.'),
   reason: z.string().describe('What happened to it, and what to do about it when there is something.'),
+  domainId: z
+    .string()
+    .nullable()
+    .describe(
+      'The id of a domain here whose records a DNS connection can publish: pass it to `domains.publish`. `null` for every other note.',
+    ),
 })
 
 const importCountView = z.object({
   resource: importResource.describe(
-    'What was read: `domains`, `suppressions`, `audiences`, `contacts`, `templates`, `broadcasts`, `webhooks` or `api_keys`.',
+    'What was read: `domains`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` or `api_keys`.',
   ),
   found: z.number().int().describe('How many the other account has, as far as the import has read.'),
   created: z.number().int().describe('How many were made here.'),
@@ -113,8 +117,6 @@ export const importInventoryView = z.object({
 const sourceKey = z.string().trim().regex(DASHBOARD_FOREIGN_KEY)
 
 const importNote = (context: DashboardContext, resource: DashboardImportResource): string => {
-  const later = DASHBOARD_IMPORT_LATER[resource]
-  if (later) return later
   const unconnected =
     resource === DASHBOARD_IMPORT_RESOURCES.SUPPRESSIONS && !context.ports.suppressions
   return unconnected ? DASHBOARD_IMPORT_NO_PROVIDER_YET : (DASHBOARD_IMPORT_HOW[resource] ?? '')
@@ -136,7 +138,7 @@ export const importCreateInput = importInspectInput.extend({
     .min(1)
     .optional()
     .describe(
-      'What to bring over: any of `domains`, `suppressions`, `audiences`, `contacts`, `templates`, `broadcasts`, `webhooks` and `api_keys`. Without it, all of them.',
+      'What to bring over: any of `domains`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` and `api_keys`. Without it, all of them.',
     ),
 })
 
@@ -154,7 +156,11 @@ export const importViewOf = (row: DashboardImportRow): z.input<typeof importView
   status: row.status,
   resources: row.resources,
   step: row.step,
-  report: row.resources.map((resource) => ({ resource, ...row.report[resource] })),
+  report: row.resources.map((resource) => ({
+    resource,
+    ...row.report[resource],
+    notes: row.report[resource].notes.map((note) => ({ ...note, domainId: note.domainId ?? null })),
+  })),
   error: row.lastError,
   createdAt: isoOf(row.createdAt),
   finishedAt: isoOrNull(row.finishedAt),
@@ -207,8 +213,6 @@ export const createImport = async (
   const { ports, store } = context
   if (!ports.vault) throw refused(DASHBOARD_REFUSALS.IMPORT_OFF)
   const asked = input.resources ?? [...DASHBOARD_IMPORT_ORDER]
-  const later = asked.find((resource) => !DASHBOARD_IMPORT_ORDER.includes(resource))
-  if (later) throw invalidBecause(dashboardImportLaterMessage(later))
   if (await importRunning(context)) throw refused(DASHBOARD_REFUSALS.IMPORT_RUNNING)
   await resendSource(ports, input.apiKey, importBudget(ports)).check()
   const now = ports.now()
@@ -285,7 +289,7 @@ export const importsCreate = defineDashboardMethod({
   call: DASHBOARD_CALLS.CREATE,
   title: 'Start import',
   description:
-    'Brings a Resend account over: its domains, suppression list, segments as audiences, contacts, templates, draft broadcasts and webhooks, and the names of its API keys. It runs in the background and can be run again: what is already here is left alone. Nothing arrives in a state that sends, and the key is kept sealed only while the import runs.',
+    'Brings a Resend account over: its domains, suppression list, segments as audiences, contacts with their properties and topics, templates, draft broadcasts, webhooks, event definitions and automations, and the names of its API keys. It runs in the background and can be run again: what is already here is left alone. Nothing arrives in a state that sends: an automation comes as a draft to check and publish, and one that cannot work the same way here is named and left out. The key is kept sealed only while the import runs.',
   ask: 'Bring our Resend account over.',
   effect: DASHBOARD_EFFECTS.WRITE,
   hints: { openWorld: true },

@@ -206,7 +206,7 @@ export const SITE_SELF_HOST_BUILT_IN_SERVICES: string[] = [
 export const siteSelfHostServiceList = (linked: boolean): DashboardService[] =>
   valuesOf(DASHBOARD_SERVICE_IDS).map((id) => ({
     id,
-    label: DASHBOARD_SERVICE_LABELS[id],
+    label: DASHBOARD_SERVICE_LABELS[id]?.(),
     status:
       DASHBOARD_SERVICE_LOOKS[
         SITE_SELF_HOST_BUILT_IN_SERVICES.includes(id) ||

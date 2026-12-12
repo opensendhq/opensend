@@ -7,6 +7,7 @@ import {
   DASHBOARD_EVENTS_RECEIPT_COLUMNS,
   DASHBOARD_EVENTS_RECEIPT_EMPTY,
 } from '@/constants/dashboard-events'
+import { m } from '@repo/messages/paraglide/messages'
 import {
   Dialog,
   DialogClose,
@@ -30,9 +31,11 @@ import { PaperPlaneTilt } from '@phosphor-icons/react'
 import { Button } from '@repo/ui/components/button'
 import { Label } from '@repo/ui/components/label'
 import { toast } from '@repo/ui/lib/toast'
-import { useId, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 
 export function DashboardEventDetail({ event, onClose, onSend }: DashboardEventDetailProps) {
+  const eventsReceiptColumns = useMemo(() => DASHBOARD_EVENTS_RECEIPT_COLUMNS(), [])
+  const eventsReceiptEmpty = useMemo(() => DASHBOARD_EVENTS_RECEIPT_EMPTY(), [])
   const api = useDashboard()
   const queryClient = useQueryClient()
   const formId = useId()
@@ -48,13 +51,13 @@ export function DashboardEventDetail({ event, onClose, onSend }: DashboardEventD
     api.events.update.mutationOptions({
       onSuccess: (saved) => {
         void queryClient.invalidateQueries(api.events.pathFilter())
-        toast.success('Event saved', {
+        toast.success(m['dashboard.eventDetail.eventSaved'](), {
           description: saved.schema
-            ? 'Its data is checked against these fields from now on.'
-            : 'It takes any data from now on.',
+            ? m['dashboard.eventDetail.itsDataIsChecked']()
+            : m['dashboard.eventDetail.itTakesAnyData'](),
         })
       },
-      onError: dashboardFailed('Event not saved'),
+      onError: dashboardFailed(m['dashboard.eventDetail.eventNotSaved']()),
     }),
   )
 
@@ -83,14 +86,14 @@ export function DashboardEventDetail({ event, onClose, onSend }: DashboardEventD
       }}
     >
       <DialogContent
-        frameTitle="Event"
+        frameTitle={m['dashboard.eventDetail.event']()}
         className="sm:max-w-2xl"
         onFormSubmit={submit}
         frameActions={
           <>
             <DialogClose asChild>
               <Button type="button" variant="ghost">
-                Close
+                {m['common.actions.close']()}
               </Button>
             </DialogClose>
             <Button
@@ -102,21 +105,21 @@ export function DashboardEventDetail({ event, onClose, onSend }: DashboardEventD
               }}
             >
               <PaperPlaneTilt />
-              Send this event
+              {m['dashboard.eventDetail.sendThisEvent']()}
             </Button>
             <Button type="submit" defaultAction disabled={!ready}>
-              Save fields
+              {m['dashboard.eventDetail.saveFields']()}
             </Button>
           </>
         }
       >
         <DialogHeader>
           <DialogTitle className="font-mono">{event?.name ?? ''}</DialogTitle>
-          <DialogDescription>Its fields and the latest times it was sent.</DialogDescription>
+          <DialogDescription>{m['dashboard.eventDetail.itsFieldsAndThe']()}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-6">
           <div className="grid gap-2">
-            <Label htmlFor={`${formId}-fields`}>Fields</Label>
+            <Label htmlFor={`${formId}-fields`}>{m['dashboard.eventDetail.fields']()}</Label>
             <Textarea
               id={`${formId}-fields`}
               value={text}
@@ -129,7 +132,7 @@ export function DashboardEventDetail({ event, onClose, onSend }: DashboardEventD
               aria-describedby={`${formId}-fields-note ${formId}-fields-problem`}
             />
             <p id={`${formId}-fields-note`} className={DASHBOARD_EVENTS_NOTE_CLASS}>
-              {DASHBOARD_EVENTS_FIELDS_HINT}
+              {DASHBOARD_EVENTS_FIELDS_HINT()}
             </p>
             <FieldError
               id={`${formId}-fields-problem`}
@@ -138,15 +141,15 @@ export function DashboardEventDetail({ event, onClose, onSend }: DashboardEventD
             />
           </div>
           <div>
-            <SectionHeading title="Latest" />
+            <SectionHeading title={m['dashboard.eventDetail.latest']()} />
             <DataTable
               items={loaded?.recent.map(eventReceiptRowOf)}
-              columns={DASHBOARD_EVENTS_RECEIPT_COLUMNS}
+              columns={eventsReceiptColumns}
               itemKey={(row) => row.id}
               isLoading={detail.isPending}
               isError={detail.isError}
               onRetry={() => void detail.refetch()}
-              empty={DASHBOARD_EVENTS_RECEIPT_EMPTY}
+              empty={eventsReceiptEmpty}
             />
           </div>
         </div>
