@@ -6629,8 +6629,8 @@ programs and the assistant: `emails.batch`, and `templates.edit` and `broadcasts
 block editor saves whole designs.
 Every other method is behind a button or a screen.
 
-Nobody outside can clone the product yet: the public repository holds no code until the move of
-Hosting, Open source, and `CONTRIBUTING.md` then tells a stranger what runs without our values. Even with the code, `bun run dev` reads the owner's values from envless and
+Since 2026-12-12 anyone can clone the product from the public repository (Hosting, Open source),
+and `CONTRIBUTING.md` tells a stranger what runs without our values. Even with the code, `bun run dev` reads the owner's values from envless and
 stops without them. The way that needs none is `bun run start` at the root
 (`scripts/start.sh`, since 2026-12-12), which does three steps: `bun install --frozen-lockfile`,
 `bun run server:site` in `apps/server` (it is `bun run build:portable` in `apps/dashboard`),
@@ -7159,8 +7159,8 @@ On 2026-12-12 the owner decided to make the whole repository public: "WE MOVE EV
 PUBLIC REPO", the docs and the app alike, so that "others can contribute the same way", with a
 contributing file, and "lets make sure no api key is exposed". The public repository is
 `opensendhq/opensend` (`PRODUCT_CONFIG`), which until then held only the README, the licence,
-`SECURITY.md` and the logo. The work still happens in the private `opensendhq/os` until the move
-below is done.
+`SECURITY.md` and the logo, and holds the whole tree since that night. Deploys still come from
+the private `opensendhq/os` until its Workers Builds projects are moved (below).
 
 What was prepared that day:
 
@@ -7224,24 +7224,30 @@ What was prepared that day:
   (`SHARED_PUBLIC_FILES`). The texts are plain words written for the owner, not reviewed by a
   lawyer.
 
-What only the owner can do, in this order:
+Where the move stands:
 
-1. Push `main` to `opensendhq/opensend`, replacing its five commits, whose files are all in the
-   tree: `git -c http.postBuffer=524288000 push --force https://github.com/opensendhq/opensend.git main:main`.
-   The push of 2026-12-12 to `os` needed the larger buffer, since GitHub refused the pack with
-   HTTP 400 without it.
-2. In Cloudflare, connect the five Workers Builds projects (`opensend-api`, `opensend-web`,
-   `opensend-dashboard`, `opensend-admin` and `opensend-api-admin`) to `opensendhq/opensend`,
-   branch `main`, with their settings unchanged (What ships it, above). Until then a push there
-   deploys nothing. Keep preview builds off, so that a pull request from a fork never builds
-   with our secrets.
-3. Point the checkout at it: `git remote set-url origin https://github.com/opensendhq/opensend.git`.
-4. Archive `opensendhq/os` on GitHub instead of deleting it.
-5. On `opensendhq/opensend`, accept content reports (Settings, Moderation options, Reported
-   content): the one item of GitHub's community standards that is a setting, not a file.
-
-Until step 1, every sentence of this page that says the public repository holds no code stays
-true.
+1. Done on 2026-12-12 at about 23:00 UTC by the fonts session, on the owner's word ("move the os
+   now to opensend repo as we decided"): `main` went to `opensendhq/opensend`, one branch and no
+   tag, replacing its five commits, after a gitleaks run over the 60 commits found only what is
+   listed above. `git -c http.postBuffer=524288000 push --force https://github.com/opensendhq/opensend.git main:main`
+   needs the larger buffer, since GitHub refused the pack with HTTP 400 without it. The same
+   night the repository got its website, the wiki off, secret scanning with push protection,
+   Dependabot alerts and private vulnerability reporting, and the release tags (`sdk-v1.0.0` to
+   `sdk-v1.3.0`, `cli-v1.0.0` and `cli-v1.1.0`) were pushed to it by name.
+2. The owner's: in Cloudflare, connect the five Workers Builds projects (`opensend-api`,
+   `opensend-web`, `opensend-dashboard`, `opensend-admin` and `opensend-api-admin`) to
+   `opensendhq/opensend`, branch `main`, with their settings unchanged (What ships it, above).
+   Keep preview builds off, so that a pull request from a fork never builds with our secrets.
+   Until then a push to the public repository deploys nothing, so `origin` stays `os`, and every
+   push to `os` is followed by the same push there:
+   `git -c http.postBuffer=524288000 push https://github.com/opensendhq/opensend.git main:main`,
+   naming any new release tag, never `--tags` or `--mirror`, since the local tag
+   `mailbox-history` holds 1,135 commits of the old history that must not reach GitHub.
+3. After step 2, point the checkout at it: `git remote set-url origin https://github.com/opensendhq/opensend.git`.
+4. After step 2, archive `opensendhq/os` on GitHub instead of deleting it.
+5. The owner's: accept content reports (Settings, Moderation options, Reported content), the one
+   item of GitHub's community standards that is a setting, not a file. Neither GitHub's REST API
+   nor its GraphQL API can set it.
 
 ### On a server of one's own
 

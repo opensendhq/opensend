@@ -1,6 +1,6 @@
 {
-  "sdk": "1.2.0",
-  "cli": "1.0.0",
+  "sdk": "1.3.0",
+  "cli": "1.1.0",
   "methods": [
     {
       "name": "emails.send",
@@ -183,6 +183,15 @@
           }
         },
         {
+          "name": "topicId",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
           "name": "attachments",
           "kind": "json",
           "required": false,
@@ -263,6 +272,7 @@
         "cc",
         "bcc",
         "replyTo",
+        "topicId",
         "scheduledAt",
         "createdAt",
         "html",
@@ -480,6 +490,15 @@
           }
         },
         {
+          "name": "emails[].topicId",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
           "name": "validation",
           "kind": "text",
           "required": false,
@@ -552,6 +571,7 @@
         "cc",
         "bcc",
         "replyTo",
+        "topicId",
         "scheduledAt",
         "createdAt",
         "html",
@@ -604,6 +624,7 @@
         "cc",
         "bcc",
         "replyTo",
+        "topicId",
         "scheduledAt",
         "createdAt",
         "html",
@@ -656,6 +677,7 @@
         "cc",
         "bcc",
         "replyTo",
+        "topicId",
         "scheduledAt",
         "createdAt",
         "html",
@@ -804,6 +826,7 @@
         "data[].cc",
         "data[].bcc",
         "data[].replyTo",
+        "data[].topicId",
         "data[].scheduledAt",
         "data[].createdAt",
         "total",
@@ -1295,6 +1318,30 @@
           "kind": "flag",
           "required": false,
           "limits": {}
+        },
+        {
+          "name": "starter",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "style",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "minimal",
+              "modern",
+              "bold",
+              "classic",
+              "dark",
+              "soft"
+            ]
+          }
         }
       ],
       "answers": [
@@ -1907,6 +1954,704 @@
       ]
     },
     {
+      "name": "broadcasts.edit",
+      "verb": "POST",
+      "path": "/v1/broadcasts/:id/edit",
+      "tool": "broadcasts_edit",
+      "scope": "broadcasts:write",
+      "idOnly": false,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "operations",
+          "kind": "json",
+          "required": true,
+          "limits": {
+            "minItems": 1,
+            "maxItems": 50
+          }
+        },
+        {
+          "name": "operations[]",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "operations[].op",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "values": [
+              "insert",
+              "update",
+              "move",
+              "remove",
+              "duplicate",
+              "page"
+            ]
+          }
+        },
+        {
+          "name": "operations[].id",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1
+          }
+        },
+        {
+          "name": "operations[].block",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "operations[].block.kind",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "values": [
+              "Section",
+              "Row",
+              "Column",
+              "Container",
+              "Text",
+              "Heading",
+              "Button",
+              "Link",
+              "Img",
+              "Hr",
+              "Markdown",
+              "CodeBlock",
+              "CodeInline",
+              "Html"
+            ]
+          }
+        },
+        {
+          "name": "operations[].block.id",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+          }
+        },
+        {
+          "name": "operations[].block.style",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "operations[].block.style{key}",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "operations[].block.style{value}",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "maxLength": 512
+          }
+        },
+        {
+          "name": "operations[].block.align",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "left",
+              "center",
+              "right"
+            ]
+          }
+        },
+        {
+          "name": "operations[].block.className",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 200
+          }
+        },
+        {
+          "name": "operations[].block.only",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "desktop",
+              "phone"
+            ]
+          }
+        },
+        {
+          "name": "operations[].block.phone",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "operations[].block.phone{key}",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "operations[].block.phone{value}",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "maxLength": 512
+          }
+        },
+        {
+          "name": "operations[].block.dark",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "operations[].block.dark{key}",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "operations[].block.dark{value}",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "maxLength": 512
+          }
+        },
+        {
+          "name": "operations[].block.text",
+          "kind": "text",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "operations[].block.children",
+          "kind": "list",
+          "required": false,
+          "limits": {
+            "maxItems": 500
+          }
+        },
+        {
+          "name": "operations[].block.children[]",
+          "kind": "text",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "operations[].block.href",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        {
+          "name": "operations[].block.target",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "_blank",
+              "_self"
+            ]
+          }
+        },
+        {
+          "name": "operations[].block.src",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        {
+          "name": "operations[].block.alt",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 512
+          }
+        },
+        {
+          "name": "operations[].block.width",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 32
+          }
+        },
+        {
+          "name": "operations[].block.height",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 32
+          }
+        },
+        {
+          "name": "operations[].block.valign",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "top",
+              "middle",
+              "bottom"
+            ]
+          }
+        },
+        {
+          "name": "operations[].block.as",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "h1",
+              "h2",
+              "h3",
+              "h4",
+              "h5",
+              "h6"
+            ]
+          }
+        },
+        {
+          "name": "operations[].block.language",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "operations[].block.theme",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "operations[].block.lineNumbers",
+          "kind": "flag",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "operations[].block.stack",
+          "kind": "flag",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "operations[].parent",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1
+          }
+        },
+        {
+          "name": "operations[].index",
+          "kind": "number",
+          "required": false,
+          "limits": {
+            "minimum": 0,
+            "integer": true
+          }
+        },
+        {
+          "name": "operations[].set",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "operations[].set.align",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "left",
+              "center",
+              "right"
+            ]
+          }
+        },
+        {
+          "name": "operations[].set.className",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 200
+          }
+        },
+        {
+          "name": "operations[].set.only",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "desktop",
+              "phone"
+            ]
+          }
+        },
+        {
+          "name": "operations[].set.text",
+          "kind": "text",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "operations[].set.href",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        {
+          "name": "operations[].set.target",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "_blank",
+              "_self"
+            ]
+          }
+        },
+        {
+          "name": "operations[].set.src",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        {
+          "name": "operations[].set.alt",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 512
+          }
+        },
+        {
+          "name": "operations[].set.width",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 32
+          }
+        },
+        {
+          "name": "operations[].set.height",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 32
+          }
+        },
+        {
+          "name": "operations[].set.valign",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "top",
+              "middle",
+              "bottom"
+            ]
+          }
+        },
+        {
+          "name": "operations[].set.as",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "h1",
+              "h2",
+              "h3",
+              "h4",
+              "h5",
+              "h6"
+            ]
+          }
+        },
+        {
+          "name": "operations[].set.language",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "operations[].set.theme",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "operations[].set.lineNumbers",
+          "kind": "flag",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "operations[].set.stack",
+          "kind": "flag",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "operations[].style",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "operations[].style{key}",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "operations[].style{value}",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "maxLength": 512
+          }
+        },
+        {
+          "name": "operations[].preview",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 256
+          }
+        },
+        {
+          "name": "operations[].fonts",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "maxItems": 4
+          }
+        },
+        {
+          "name": "operations[].fonts[]",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "operations[].fonts[].family",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9 _-]{0,63}$"
+          }
+        },
+        {
+          "name": "operations[].fonts[].fallback",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "pattern": "^[\\w\\s\"',.-]{1,200}$"
+          }
+        },
+        {
+          "name": "operations[].fonts[].url",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        {
+          "name": "operations[].fonts[].format",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "values": [
+              "woff2",
+              "woff",
+              "truetype",
+              "opentype"
+            ]
+          }
+        },
+        {
+          "name": "operations[].fonts[].weight",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "operations[].fonts[].style",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "normal",
+              "italic"
+            ]
+          }
+        },
+        {
+          "name": "operations[].phone",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "operations[].phone{key}",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "operations[].phone{value}",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "maxLength": 512
+          }
+        },
+        {
+          "name": "operations[].dark",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "operations[].dark{key}",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "operations[].dark{value}",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "maxLength": 512
+          }
+        },
+        {
+          "name": "operations[].css",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 20000
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "id",
+        "name",
+        "subject",
+        "audienceId",
+        "audienceName",
+        "topicId",
+        "status",
+        "scheduledAt",
+        "sentAt",
+        "recipients",
+        "delivered",
+        "failed",
+        "from",
+        "replyTo",
+        "html",
+        "text",
+        "design",
+        "design.preview",
+        "design.style",
+        "design.dark",
+        "design.fonts",
+        "design.fonts[].family",
+        "design.fonts[].fallback",
+        "design.fonts[].url",
+        "design.fonts[].format",
+        "design.fonts[].weight",
+        "design.fonts[].style",
+        "design.css",
+        "design.body",
+        "design.body[].kind",
+        "design.body[].id",
+        "design.body[].style",
+        "design.body[].align",
+        "design.body[].className",
+        "design.body[].only",
+        "design.body[].phone",
+        "design.body[].dark",
+        "design.body[].text",
+        "design.body[].children",
+        "design.body[].href",
+        "design.body[].target",
+        "design.body[].src",
+        "design.body[].alt",
+        "design.body[].width",
+        "design.body[].height",
+        "design.body[].valign",
+        "design.body[].as",
+        "design.body[].language",
+        "design.body[].theme",
+        "design.body[].lineNumbers",
+        "design.body[].stack",
+        "createdAt"
+      ]
+    },
+    {
       "name": "broadcasts.send",
       "verb": "POST",
       "path": "/v1/broadcasts/:id/send",
@@ -2038,6 +2783,7 @@
         "cc",
         "bcc",
         "replyTo",
+        "topicId",
         "scheduledAt",
         "createdAt",
         "html",
@@ -2642,10 +3388,12 @@
         "lastName",
         "status",
         "unsubscribedAt",
+        "unsubscribeReason",
         "properties",
         "audienceIds",
         "topics",
-        "createdAt"
+        "createdAt",
+        "updatedAt"
       ]
     },
     {
@@ -2684,10 +3432,12 @@
         "lastName",
         "status",
         "unsubscribedAt",
+        "unsubscribeReason",
         "properties",
         "audienceIds",
         "topics",
-        "createdAt"
+        "createdAt",
+        "updatedAt"
       ]
     },
     {
@@ -4892,6 +5642,7 @@
         "cc",
         "bcc",
         "replyTo",
+        "topicId",
         "scheduledAt",
         "createdAt",
         "html",
@@ -6290,6 +7041,8 @@
               "remove_from_audience",
               "webhook",
               "send_event",
+              "ask_ai",
+              "loop",
               "exit"
             ]
           }
@@ -6387,6 +7140,413 @@
           }
         },
         {
+          "name": "steps[].design",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "steps[].design.preview",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 256
+          }
+        },
+        {
+          "name": "steps[].design.style",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "steps[].design.style{key}",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "steps[].design.style{value}",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "maxLength": 512
+          }
+        },
+        {
+          "name": "steps[].design.dark",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "steps[].design.dark{key}",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "steps[].design.dark{value}",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "maxLength": 512
+          }
+        },
+        {
+          "name": "steps[].design.fonts",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "maxItems": 4
+          }
+        },
+        {
+          "name": "steps[].design.fonts[]",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "steps[].design.fonts[].family",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9 _-]{0,63}$"
+          }
+        },
+        {
+          "name": "steps[].design.fonts[].fallback",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "pattern": "^[\\w\\s\"',.-]{1,200}$"
+          }
+        },
+        {
+          "name": "steps[].design.fonts[].url",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        {
+          "name": "steps[].design.fonts[].format",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "values": [
+              "woff2",
+              "woff",
+              "truetype",
+              "opentype"
+            ]
+          }
+        },
+        {
+          "name": "steps[].design.fonts[].weight",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "steps[].design.fonts[].style",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "normal",
+              "italic"
+            ]
+          }
+        },
+        {
+          "name": "steps[].design.css",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 20000
+          }
+        },
+        {
+          "name": "steps[].design.body",
+          "kind": "json",
+          "required": true,
+          "limits": {
+            "maxItems": 500
+          }
+        },
+        {
+          "name": "steps[].design.body[]",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "steps[].design.body[].kind",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "values": [
+              "Section",
+              "Row",
+              "Column",
+              "Container",
+              "Text",
+              "Heading",
+              "Button",
+              "Link",
+              "Img",
+              "Hr",
+              "Markdown",
+              "CodeBlock",
+              "CodeInline",
+              "Html"
+            ]
+          }
+        },
+        {
+          "name": "steps[].design.body[].id",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+          }
+        },
+        {
+          "name": "steps[].design.body[].style",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "steps[].design.body[].style{key}",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "steps[].design.body[].style{value}",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "maxLength": 512
+          }
+        },
+        {
+          "name": "steps[].design.body[].align",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "left",
+              "center",
+              "right"
+            ]
+          }
+        },
+        {
+          "name": "steps[].design.body[].className",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 200
+          }
+        },
+        {
+          "name": "steps[].design.body[].only",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "desktop",
+              "phone"
+            ]
+          }
+        },
+        {
+          "name": "steps[].design.body[].phone",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "steps[].design.body[].phone{key}",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "steps[].design.body[].phone{value}",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "maxLength": 512
+          }
+        },
+        {
+          "name": "steps[].design.body[].dark",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "steps[].design.body[].dark{key}",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "steps[].design.body[].dark{value}",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "maxLength": 512
+          }
+        },
+        {
+          "name": "steps[].design.body[].text",
+          "kind": "text",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "steps[].design.body[].children",
+          "kind": "list",
+          "required": false,
+          "limits": {
+            "maxItems": 500
+          }
+        },
+        {
+          "name": "steps[].design.body[].children[]",
+          "kind": "text",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "steps[].design.body[].href",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        {
+          "name": "steps[].design.body[].target",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "_blank",
+              "_self"
+            ]
+          }
+        },
+        {
+          "name": "steps[].design.body[].src",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        {
+          "name": "steps[].design.body[].alt",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 512
+          }
+        },
+        {
+          "name": "steps[].design.body[].width",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 32
+          }
+        },
+        {
+          "name": "steps[].design.body[].height",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 32
+          }
+        },
+        {
+          "name": "steps[].design.body[].valign",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "top",
+              "middle",
+              "bottom"
+            ]
+          }
+        },
+        {
+          "name": "steps[].design.body[].as",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "h1",
+              "h2",
+              "h3",
+              "h4",
+              "h5",
+              "h6"
+            ]
+          }
+        },
+        {
+          "name": "steps[].design.body[].language",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "steps[].design.body[].theme",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "steps[].design.body[].lineNumbers",
+          "kind": "flag",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "steps[].design.body[].stack",
+          "kind": "flag",
+          "required": false,
+          "limits": {}
+        },
+        {
           "name": "steps[].variables",
           "kind": "json",
           "required": false,
@@ -6398,6 +7558,15 @@
           "required": false,
           "limits": {
             "maxLength": 2000
+          }
+        },
+        {
+          "name": "steps[].topicId",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
           }
         },
         {
@@ -7059,6 +8228,108 @@
           }
         },
         {
+          "name": "steps[].shares",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "maxItems": 8
+          }
+        },
+        {
+          "name": "steps[].shares[]",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "steps[].shares[].name",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "maxLength": 120
+          }
+        },
+        {
+          "name": "steps[].shares[].percent",
+          "kind": "number",
+          "required": true,
+          "limits": {
+            "minimum": 1,
+            "maximum": 99,
+            "integer": true
+          }
+        },
+        {
+          "name": "steps[].shares[].to",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+          }
+        },
+        {
+          "name": "steps[].back",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+          }
+        },
+        {
+          "name": "steps[].times",
+          "kind": "number",
+          "required": false,
+          "limits": {
+            "minimum": 1,
+            "maximum": 100,
+            "integer": true
+          }
+        },
+        {
+          "name": "steps[].prompt",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 4000
+          }
+        },
+        {
+          "name": "steps[].save",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
+          }
+        },
+        {
+          "name": "steps[].choices",
+          "kind": "list",
+          "required": false,
+          "limits": {
+            "maxItems": 8
+          }
+        },
+        {
+          "name": "steps[].choices[]",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "steps[].model",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "standard",
+              "fast"
+            ]
+          }
+        },
+        {
           "name": "steps[].firstName",
           "kind": "text",
           "required": false,
@@ -7252,6 +8523,76 @@
           "kind": "flag",
           "required": false,
           "limits": {}
+        },
+        {
+          "name": "settings.frequencyCap",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "settings.frequencyCap.emails",
+          "kind": "number",
+          "required": true,
+          "limits": {
+            "minimum": 1,
+            "maximum": 50,
+            "integer": true
+          }
+        },
+        {
+          "name": "settings.frequencyCap.within",
+          "kind": "number",
+          "required": true,
+          "limits": {
+            "minimum": 1,
+            "maximum": 525600,
+            "integer": true
+          }
+        },
+        {
+          "name": "settings.frequencyCap.unit",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "values": [
+              "minutes",
+              "hours",
+              "days",
+              "weeks"
+            ]
+          }
+        },
+        {
+          "name": "settings.frequencyCap.scope",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "values": [
+              "automation",
+              "workspace",
+              "all"
+            ]
+          }
+        },
+        {
+          "name": "settings.frequencyCap.action",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "values": [
+              "skip",
+              "wait"
+            ]
+          }
+        },
+        {
+          "name": "settings.timezoneProperty",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
+          }
         }
       ],
       "answers": [
@@ -7307,6 +8648,13 @@
         "settings.window.to",
         "settings.exitOn",
         "settings.respectUnsubscribes",
+        "settings.frequencyCap",
+        "settings.frequencyCap.emails",
+        "settings.frequencyCap.within",
+        "settings.frequencyCap.unit",
+        "settings.frequencyCap.scope",
+        "settings.frequencyCap.action",
+        "settings.timezoneProperty",
         "stepCount",
         "version",
         "publishedAt",
@@ -7336,7 +8684,43 @@
         "steps[].html",
         "steps[].text",
         "steps[].template",
+        "steps[].design",
+        "steps[].design.preview",
+        "steps[].design.style",
+        "steps[].design.dark",
+        "steps[].design.fonts",
+        "steps[].design.fonts[].family",
+        "steps[].design.fonts[].fallback",
+        "steps[].design.fonts[].url",
+        "steps[].design.fonts[].format",
+        "steps[].design.fonts[].weight",
+        "steps[].design.fonts[].style",
+        "steps[].design.css",
+        "steps[].design.body",
+        "steps[].design.body[].kind",
+        "steps[].design.body[].id",
+        "steps[].design.body[].style",
+        "steps[].design.body[].align",
+        "steps[].design.body[].className",
+        "steps[].design.body[].only",
+        "steps[].design.body[].phone",
+        "steps[].design.body[].dark",
+        "steps[].design.body[].text",
+        "steps[].design.body[].children",
+        "steps[].design.body[].href",
+        "steps[].design.body[].target",
+        "steps[].design.body[].src",
+        "steps[].design.body[].alt",
+        "steps[].design.body[].width",
+        "steps[].design.body[].height",
+        "steps[].design.body[].valign",
+        "steps[].design.body[].as",
+        "steps[].design.body[].language",
+        "steps[].design.body[].theme",
+        "steps[].design.body[].lineNumbers",
+        "steps[].design.body[].stack",
         "steps[].variables",
+        "steps[].topicId",
         "steps[].amount",
         "steps[].unit",
         "steps[].time",
@@ -7396,6 +8780,16 @@
         "steps[].branches[].conditions[].conditions[].not",
         "steps[].branches[].to",
         "steps[].percent",
+        "steps[].shares",
+        "steps[].shares[].name",
+        "steps[].shares[].percent",
+        "steps[].shares[].to",
+        "steps[].back",
+        "steps[].times",
+        "steps[].prompt",
+        "steps[].save",
+        "steps[].choices",
+        "steps[].model",
         "steps[].firstName",
         "steps[].lastName",
         "steps[].properties",
@@ -7423,7 +8817,14 @@
         "stepStats[].bounced",
         "stepStats[].complained",
         "stepStats[].yes",
-        "stepStats[].no"
+        "stepStats[].no",
+        "backfill",
+        "backfill.status",
+        "backfill.checked",
+        "backfill.entered",
+        "backfill.total",
+        "backfill.startedAt",
+        "backfill.finishedAt"
       ]
     },
     {
@@ -7886,6 +9287,8 @@
               "remove_from_audience",
               "webhook",
               "send_event",
+              "ask_ai",
+              "loop",
               "exit"
             ]
           }
@@ -7983,6 +9386,413 @@
           }
         },
         {
+          "name": "steps[].design",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "steps[].design.preview",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 256
+          }
+        },
+        {
+          "name": "steps[].design.style",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "steps[].design.style{key}",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "steps[].design.style{value}",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "maxLength": 512
+          }
+        },
+        {
+          "name": "steps[].design.dark",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "steps[].design.dark{key}",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "steps[].design.dark{value}",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "maxLength": 512
+          }
+        },
+        {
+          "name": "steps[].design.fonts",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "maxItems": 4
+          }
+        },
+        {
+          "name": "steps[].design.fonts[]",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "steps[].design.fonts[].family",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9 _-]{0,63}$"
+          }
+        },
+        {
+          "name": "steps[].design.fonts[].fallback",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "pattern": "^[\\w\\s\"',.-]{1,200}$"
+          }
+        },
+        {
+          "name": "steps[].design.fonts[].url",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        {
+          "name": "steps[].design.fonts[].format",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "values": [
+              "woff2",
+              "woff",
+              "truetype",
+              "opentype"
+            ]
+          }
+        },
+        {
+          "name": "steps[].design.fonts[].weight",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "steps[].design.fonts[].style",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "normal",
+              "italic"
+            ]
+          }
+        },
+        {
+          "name": "steps[].design.css",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 20000
+          }
+        },
+        {
+          "name": "steps[].design.body",
+          "kind": "json",
+          "required": true,
+          "limits": {
+            "maxItems": 500
+          }
+        },
+        {
+          "name": "steps[].design.body[]",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "steps[].design.body[].kind",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "values": [
+              "Section",
+              "Row",
+              "Column",
+              "Container",
+              "Text",
+              "Heading",
+              "Button",
+              "Link",
+              "Img",
+              "Hr",
+              "Markdown",
+              "CodeBlock",
+              "CodeInline",
+              "Html"
+            ]
+          }
+        },
+        {
+          "name": "steps[].design.body[].id",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+          }
+        },
+        {
+          "name": "steps[].design.body[].style",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "steps[].design.body[].style{key}",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "steps[].design.body[].style{value}",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "maxLength": 512
+          }
+        },
+        {
+          "name": "steps[].design.body[].align",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "left",
+              "center",
+              "right"
+            ]
+          }
+        },
+        {
+          "name": "steps[].design.body[].className",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 200
+          }
+        },
+        {
+          "name": "steps[].design.body[].only",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "desktop",
+              "phone"
+            ]
+          }
+        },
+        {
+          "name": "steps[].design.body[].phone",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "steps[].design.body[].phone{key}",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "steps[].design.body[].phone{value}",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "maxLength": 512
+          }
+        },
+        {
+          "name": "steps[].design.body[].dark",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "steps[].design.body[].dark{key}",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "steps[].design.body[].dark{value}",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "maxLength": 512
+          }
+        },
+        {
+          "name": "steps[].design.body[].text",
+          "kind": "text",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "steps[].design.body[].children",
+          "kind": "list",
+          "required": false,
+          "limits": {
+            "maxItems": 500
+          }
+        },
+        {
+          "name": "steps[].design.body[].children[]",
+          "kind": "text",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "steps[].design.body[].href",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        {
+          "name": "steps[].design.body[].target",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "_blank",
+              "_self"
+            ]
+          }
+        },
+        {
+          "name": "steps[].design.body[].src",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        {
+          "name": "steps[].design.body[].alt",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 512
+          }
+        },
+        {
+          "name": "steps[].design.body[].width",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 32
+          }
+        },
+        {
+          "name": "steps[].design.body[].height",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 32
+          }
+        },
+        {
+          "name": "steps[].design.body[].valign",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "top",
+              "middle",
+              "bottom"
+            ]
+          }
+        },
+        {
+          "name": "steps[].design.body[].as",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "h1",
+              "h2",
+              "h3",
+              "h4",
+              "h5",
+              "h6"
+            ]
+          }
+        },
+        {
+          "name": "steps[].design.body[].language",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "steps[].design.body[].theme",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "steps[].design.body[].lineNumbers",
+          "kind": "flag",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "steps[].design.body[].stack",
+          "kind": "flag",
+          "required": false,
+          "limits": {}
+        },
+        {
           "name": "steps[].variables",
           "kind": "json",
           "required": false,
@@ -7994,6 +9804,15 @@
           "required": false,
           "limits": {
             "maxLength": 2000
+          }
+        },
+        {
+          "name": "steps[].topicId",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
           }
         },
         {
@@ -8655,6 +10474,108 @@
           }
         },
         {
+          "name": "steps[].shares",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "maxItems": 8
+          }
+        },
+        {
+          "name": "steps[].shares[]",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "steps[].shares[].name",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "maxLength": 120
+          }
+        },
+        {
+          "name": "steps[].shares[].percent",
+          "kind": "number",
+          "required": true,
+          "limits": {
+            "minimum": 1,
+            "maximum": 99,
+            "integer": true
+          }
+        },
+        {
+          "name": "steps[].shares[].to",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+          }
+        },
+        {
+          "name": "steps[].back",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+          }
+        },
+        {
+          "name": "steps[].times",
+          "kind": "number",
+          "required": false,
+          "limits": {
+            "minimum": 1,
+            "maximum": 100,
+            "integer": true
+          }
+        },
+        {
+          "name": "steps[].prompt",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 4000
+          }
+        },
+        {
+          "name": "steps[].save",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
+          }
+        },
+        {
+          "name": "steps[].choices",
+          "kind": "list",
+          "required": false,
+          "limits": {
+            "maxItems": 8
+          }
+        },
+        {
+          "name": "steps[].choices[]",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "steps[].model",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "standard",
+              "fast"
+            ]
+          }
+        },
+        {
           "name": "steps[].firstName",
           "kind": "text",
           "required": false,
@@ -8848,6 +10769,76 @@
           "kind": "flag",
           "required": false,
           "limits": {}
+        },
+        {
+          "name": "settings.frequencyCap",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "settings.frequencyCap.emails",
+          "kind": "number",
+          "required": true,
+          "limits": {
+            "minimum": 1,
+            "maximum": 50,
+            "integer": true
+          }
+        },
+        {
+          "name": "settings.frequencyCap.within",
+          "kind": "number",
+          "required": true,
+          "limits": {
+            "minimum": 1,
+            "maximum": 525600,
+            "integer": true
+          }
+        },
+        {
+          "name": "settings.frequencyCap.unit",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "values": [
+              "minutes",
+              "hours",
+              "days",
+              "weeks"
+            ]
+          }
+        },
+        {
+          "name": "settings.frequencyCap.scope",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "values": [
+              "automation",
+              "workspace",
+              "all"
+            ]
+          }
+        },
+        {
+          "name": "settings.frequencyCap.action",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "values": [
+              "skip",
+              "wait"
+            ]
+          }
+        },
+        {
+          "name": "settings.timezoneProperty",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
+          }
         }
       ],
       "answers": [
@@ -8903,6 +10894,13 @@
         "settings.window.to",
         "settings.exitOn",
         "settings.respectUnsubscribes",
+        "settings.frequencyCap",
+        "settings.frequencyCap.emails",
+        "settings.frequencyCap.within",
+        "settings.frequencyCap.unit",
+        "settings.frequencyCap.scope",
+        "settings.frequencyCap.action",
+        "settings.timezoneProperty",
         "stepCount",
         "version",
         "publishedAt",
@@ -8932,7 +10930,43 @@
         "steps[].html",
         "steps[].text",
         "steps[].template",
+        "steps[].design",
+        "steps[].design.preview",
+        "steps[].design.style",
+        "steps[].design.dark",
+        "steps[].design.fonts",
+        "steps[].design.fonts[].family",
+        "steps[].design.fonts[].fallback",
+        "steps[].design.fonts[].url",
+        "steps[].design.fonts[].format",
+        "steps[].design.fonts[].weight",
+        "steps[].design.fonts[].style",
+        "steps[].design.css",
+        "steps[].design.body",
+        "steps[].design.body[].kind",
+        "steps[].design.body[].id",
+        "steps[].design.body[].style",
+        "steps[].design.body[].align",
+        "steps[].design.body[].className",
+        "steps[].design.body[].only",
+        "steps[].design.body[].phone",
+        "steps[].design.body[].dark",
+        "steps[].design.body[].text",
+        "steps[].design.body[].children",
+        "steps[].design.body[].href",
+        "steps[].design.body[].target",
+        "steps[].design.body[].src",
+        "steps[].design.body[].alt",
+        "steps[].design.body[].width",
+        "steps[].design.body[].height",
+        "steps[].design.body[].valign",
+        "steps[].design.body[].as",
+        "steps[].design.body[].language",
+        "steps[].design.body[].theme",
+        "steps[].design.body[].lineNumbers",
+        "steps[].design.body[].stack",
         "steps[].variables",
+        "steps[].topicId",
         "steps[].amount",
         "steps[].unit",
         "steps[].time",
@@ -8992,6 +11026,16 @@
         "steps[].branches[].conditions[].conditions[].not",
         "steps[].branches[].to",
         "steps[].percent",
+        "steps[].shares",
+        "steps[].shares[].name",
+        "steps[].shares[].percent",
+        "steps[].shares[].to",
+        "steps[].back",
+        "steps[].times",
+        "steps[].prompt",
+        "steps[].save",
+        "steps[].choices",
+        "steps[].model",
         "steps[].firstName",
         "steps[].lastName",
         "steps[].properties",
@@ -9019,7 +11063,14 @@
         "stepStats[].bounced",
         "stepStats[].complained",
         "stepStats[].yes",
-        "stepStats[].no"
+        "stepStats[].no",
+        "backfill",
+        "backfill.status",
+        "backfill.checked",
+        "backfill.entered",
+        "backfill.total",
+        "backfill.startedAt",
+        "backfill.finishedAt"
       ]
     },
     {
@@ -9094,6 +11145,13 @@
         "settings.window.to",
         "settings.exitOn",
         "settings.respectUnsubscribes",
+        "settings.frequencyCap",
+        "settings.frequencyCap.emails",
+        "settings.frequencyCap.within",
+        "settings.frequencyCap.unit",
+        "settings.frequencyCap.scope",
+        "settings.frequencyCap.action",
+        "settings.timezoneProperty",
         "stepCount",
         "version",
         "publishedAt",
@@ -9123,7 +11181,43 @@
         "steps[].html",
         "steps[].text",
         "steps[].template",
+        "steps[].design",
+        "steps[].design.preview",
+        "steps[].design.style",
+        "steps[].design.dark",
+        "steps[].design.fonts",
+        "steps[].design.fonts[].family",
+        "steps[].design.fonts[].fallback",
+        "steps[].design.fonts[].url",
+        "steps[].design.fonts[].format",
+        "steps[].design.fonts[].weight",
+        "steps[].design.fonts[].style",
+        "steps[].design.css",
+        "steps[].design.body",
+        "steps[].design.body[].kind",
+        "steps[].design.body[].id",
+        "steps[].design.body[].style",
+        "steps[].design.body[].align",
+        "steps[].design.body[].className",
+        "steps[].design.body[].only",
+        "steps[].design.body[].phone",
+        "steps[].design.body[].dark",
+        "steps[].design.body[].text",
+        "steps[].design.body[].children",
+        "steps[].design.body[].href",
+        "steps[].design.body[].target",
+        "steps[].design.body[].src",
+        "steps[].design.body[].alt",
+        "steps[].design.body[].width",
+        "steps[].design.body[].height",
+        "steps[].design.body[].valign",
+        "steps[].design.body[].as",
+        "steps[].design.body[].language",
+        "steps[].design.body[].theme",
+        "steps[].design.body[].lineNumbers",
+        "steps[].design.body[].stack",
         "steps[].variables",
+        "steps[].topicId",
         "steps[].amount",
         "steps[].unit",
         "steps[].time",
@@ -9183,6 +11277,16 @@
         "steps[].branches[].conditions[].conditions[].not",
         "steps[].branches[].to",
         "steps[].percent",
+        "steps[].shares",
+        "steps[].shares[].name",
+        "steps[].shares[].percent",
+        "steps[].shares[].to",
+        "steps[].back",
+        "steps[].times",
+        "steps[].prompt",
+        "steps[].save",
+        "steps[].choices",
+        "steps[].model",
         "steps[].firstName",
         "steps[].lastName",
         "steps[].properties",
@@ -9210,7 +11314,14 @@
         "stepStats[].bounced",
         "stepStats[].complained",
         "stepStats[].yes",
-        "stepStats[].no"
+        "stepStats[].no",
+        "backfill",
+        "backfill.status",
+        "backfill.checked",
+        "backfill.entered",
+        "backfill.total",
+        "backfill.startedAt",
+        "backfill.finishedAt"
       ]
     },
     {
@@ -9297,6 +11408,13 @@
         "settings.window.to",
         "settings.exitOn",
         "settings.respectUnsubscribes",
+        "settings.frequencyCap",
+        "settings.frequencyCap.emails",
+        "settings.frequencyCap.within",
+        "settings.frequencyCap.unit",
+        "settings.frequencyCap.scope",
+        "settings.frequencyCap.action",
+        "settings.timezoneProperty",
         "stepCount",
         "version",
         "publishedAt",
@@ -9326,7 +11444,43 @@
         "steps[].html",
         "steps[].text",
         "steps[].template",
+        "steps[].design",
+        "steps[].design.preview",
+        "steps[].design.style",
+        "steps[].design.dark",
+        "steps[].design.fonts",
+        "steps[].design.fonts[].family",
+        "steps[].design.fonts[].fallback",
+        "steps[].design.fonts[].url",
+        "steps[].design.fonts[].format",
+        "steps[].design.fonts[].weight",
+        "steps[].design.fonts[].style",
+        "steps[].design.css",
+        "steps[].design.body",
+        "steps[].design.body[].kind",
+        "steps[].design.body[].id",
+        "steps[].design.body[].style",
+        "steps[].design.body[].align",
+        "steps[].design.body[].className",
+        "steps[].design.body[].only",
+        "steps[].design.body[].phone",
+        "steps[].design.body[].dark",
+        "steps[].design.body[].text",
+        "steps[].design.body[].children",
+        "steps[].design.body[].href",
+        "steps[].design.body[].target",
+        "steps[].design.body[].src",
+        "steps[].design.body[].alt",
+        "steps[].design.body[].width",
+        "steps[].design.body[].height",
+        "steps[].design.body[].valign",
+        "steps[].design.body[].as",
+        "steps[].design.body[].language",
+        "steps[].design.body[].theme",
+        "steps[].design.body[].lineNumbers",
+        "steps[].design.body[].stack",
         "steps[].variables",
+        "steps[].topicId",
         "steps[].amount",
         "steps[].unit",
         "steps[].time",
@@ -9386,6 +11540,16 @@
         "steps[].branches[].conditions[].conditions[].not",
         "steps[].branches[].to",
         "steps[].percent",
+        "steps[].shares",
+        "steps[].shares[].name",
+        "steps[].shares[].percent",
+        "steps[].shares[].to",
+        "steps[].back",
+        "steps[].times",
+        "steps[].prompt",
+        "steps[].save",
+        "steps[].choices",
+        "steps[].model",
         "steps[].firstName",
         "steps[].lastName",
         "steps[].properties",
@@ -9413,7 +11577,14 @@
         "stepStats[].bounced",
         "stepStats[].complained",
         "stepStats[].yes",
-        "stepStats[].no"
+        "stepStats[].no",
+        "backfill",
+        "backfill.status",
+        "backfill.checked",
+        "backfill.entered",
+        "backfill.total",
+        "backfill.startedAt",
+        "backfill.finishedAt"
       ]
     },
     {
@@ -9488,6 +11659,13 @@
         "settings.window.to",
         "settings.exitOn",
         "settings.respectUnsubscribes",
+        "settings.frequencyCap",
+        "settings.frequencyCap.emails",
+        "settings.frequencyCap.within",
+        "settings.frequencyCap.unit",
+        "settings.frequencyCap.scope",
+        "settings.frequencyCap.action",
+        "settings.timezoneProperty",
         "stepCount",
         "version",
         "publishedAt",
@@ -9517,7 +11695,43 @@
         "steps[].html",
         "steps[].text",
         "steps[].template",
+        "steps[].design",
+        "steps[].design.preview",
+        "steps[].design.style",
+        "steps[].design.dark",
+        "steps[].design.fonts",
+        "steps[].design.fonts[].family",
+        "steps[].design.fonts[].fallback",
+        "steps[].design.fonts[].url",
+        "steps[].design.fonts[].format",
+        "steps[].design.fonts[].weight",
+        "steps[].design.fonts[].style",
+        "steps[].design.css",
+        "steps[].design.body",
+        "steps[].design.body[].kind",
+        "steps[].design.body[].id",
+        "steps[].design.body[].style",
+        "steps[].design.body[].align",
+        "steps[].design.body[].className",
+        "steps[].design.body[].only",
+        "steps[].design.body[].phone",
+        "steps[].design.body[].dark",
+        "steps[].design.body[].text",
+        "steps[].design.body[].children",
+        "steps[].design.body[].href",
+        "steps[].design.body[].target",
+        "steps[].design.body[].src",
+        "steps[].design.body[].alt",
+        "steps[].design.body[].width",
+        "steps[].design.body[].height",
+        "steps[].design.body[].valign",
+        "steps[].design.body[].as",
+        "steps[].design.body[].language",
+        "steps[].design.body[].theme",
+        "steps[].design.body[].lineNumbers",
+        "steps[].design.body[].stack",
         "steps[].variables",
+        "steps[].topicId",
         "steps[].amount",
         "steps[].unit",
         "steps[].time",
@@ -9577,6 +11791,16 @@
         "steps[].branches[].conditions[].conditions[].not",
         "steps[].branches[].to",
         "steps[].percent",
+        "steps[].shares",
+        "steps[].shares[].name",
+        "steps[].shares[].percent",
+        "steps[].shares[].to",
+        "steps[].back",
+        "steps[].times",
+        "steps[].prompt",
+        "steps[].save",
+        "steps[].choices",
+        "steps[].model",
         "steps[].firstName",
         "steps[].lastName",
         "steps[].properties",
@@ -9604,7 +11828,14 @@
         "stepStats[].bounced",
         "stepStats[].complained",
         "stepStats[].yes",
-        "stepStats[].no"
+        "stepStats[].no",
+        "backfill",
+        "backfill.status",
+        "backfill.checked",
+        "backfill.entered",
+        "backfill.total",
+        "backfill.startedAt",
+        "backfill.finishedAt"
       ]
     },
     {
@@ -9831,6 +12062,13 @@
         "settings.window.to",
         "settings.exitOn",
         "settings.respectUnsubscribes",
+        "settings.frequencyCap",
+        "settings.frequencyCap.emails",
+        "settings.frequencyCap.within",
+        "settings.frequencyCap.unit",
+        "settings.frequencyCap.scope",
+        "settings.frequencyCap.action",
+        "settings.timezoneProperty",
         "stepCount",
         "version",
         "publishedAt",
@@ -9860,7 +12098,43 @@
         "steps[].html",
         "steps[].text",
         "steps[].template",
+        "steps[].design",
+        "steps[].design.preview",
+        "steps[].design.style",
+        "steps[].design.dark",
+        "steps[].design.fonts",
+        "steps[].design.fonts[].family",
+        "steps[].design.fonts[].fallback",
+        "steps[].design.fonts[].url",
+        "steps[].design.fonts[].format",
+        "steps[].design.fonts[].weight",
+        "steps[].design.fonts[].style",
+        "steps[].design.css",
+        "steps[].design.body",
+        "steps[].design.body[].kind",
+        "steps[].design.body[].id",
+        "steps[].design.body[].style",
+        "steps[].design.body[].align",
+        "steps[].design.body[].className",
+        "steps[].design.body[].only",
+        "steps[].design.body[].phone",
+        "steps[].design.body[].dark",
+        "steps[].design.body[].text",
+        "steps[].design.body[].children",
+        "steps[].design.body[].href",
+        "steps[].design.body[].target",
+        "steps[].design.body[].src",
+        "steps[].design.body[].alt",
+        "steps[].design.body[].width",
+        "steps[].design.body[].height",
+        "steps[].design.body[].valign",
+        "steps[].design.body[].as",
+        "steps[].design.body[].language",
+        "steps[].design.body[].theme",
+        "steps[].design.body[].lineNumbers",
+        "steps[].design.body[].stack",
         "steps[].variables",
+        "steps[].topicId",
         "steps[].amount",
         "steps[].unit",
         "steps[].time",
@@ -9920,6 +12194,16 @@
         "steps[].branches[].conditions[].conditions[].not",
         "steps[].branches[].to",
         "steps[].percent",
+        "steps[].shares",
+        "steps[].shares[].name",
+        "steps[].shares[].percent",
+        "steps[].shares[].to",
+        "steps[].back",
+        "steps[].times",
+        "steps[].prompt",
+        "steps[].save",
+        "steps[].choices",
+        "steps[].model",
         "steps[].firstName",
         "steps[].lastName",
         "steps[].properties",
@@ -9947,7 +12231,14 @@
         "stepStats[].bounced",
         "stepStats[].complained",
         "stepStats[].yes",
-        "stepStats[].no"
+        "stepStats[].no",
+        "backfill",
+        "backfill.status",
+        "backfill.checked",
+        "backfill.entered",
+        "backfill.total",
+        "backfill.startedAt",
+        "backfill.finishedAt"
       ]
     },
     {
@@ -10022,6 +12313,13 @@
         "settings.window.to",
         "settings.exitOn",
         "settings.respectUnsubscribes",
+        "settings.frequencyCap",
+        "settings.frequencyCap.emails",
+        "settings.frequencyCap.within",
+        "settings.frequencyCap.unit",
+        "settings.frequencyCap.scope",
+        "settings.frequencyCap.action",
+        "settings.timezoneProperty",
         "stepCount",
         "version",
         "publishedAt",
@@ -10051,7 +12349,43 @@
         "steps[].html",
         "steps[].text",
         "steps[].template",
+        "steps[].design",
+        "steps[].design.preview",
+        "steps[].design.style",
+        "steps[].design.dark",
+        "steps[].design.fonts",
+        "steps[].design.fonts[].family",
+        "steps[].design.fonts[].fallback",
+        "steps[].design.fonts[].url",
+        "steps[].design.fonts[].format",
+        "steps[].design.fonts[].weight",
+        "steps[].design.fonts[].style",
+        "steps[].design.css",
+        "steps[].design.body",
+        "steps[].design.body[].kind",
+        "steps[].design.body[].id",
+        "steps[].design.body[].style",
+        "steps[].design.body[].align",
+        "steps[].design.body[].className",
+        "steps[].design.body[].only",
+        "steps[].design.body[].phone",
+        "steps[].design.body[].dark",
+        "steps[].design.body[].text",
+        "steps[].design.body[].children",
+        "steps[].design.body[].href",
+        "steps[].design.body[].target",
+        "steps[].design.body[].src",
+        "steps[].design.body[].alt",
+        "steps[].design.body[].width",
+        "steps[].design.body[].height",
+        "steps[].design.body[].valign",
+        "steps[].design.body[].as",
+        "steps[].design.body[].language",
+        "steps[].design.body[].theme",
+        "steps[].design.body[].lineNumbers",
+        "steps[].design.body[].stack",
         "steps[].variables",
+        "steps[].topicId",
         "steps[].amount",
         "steps[].unit",
         "steps[].time",
@@ -10111,6 +12445,16 @@
         "steps[].branches[].conditions[].conditions[].not",
         "steps[].branches[].to",
         "steps[].percent",
+        "steps[].shares",
+        "steps[].shares[].name",
+        "steps[].shares[].percent",
+        "steps[].shares[].to",
+        "steps[].back",
+        "steps[].times",
+        "steps[].prompt",
+        "steps[].save",
+        "steps[].choices",
+        "steps[].model",
         "steps[].firstName",
         "steps[].lastName",
         "steps[].properties",
@@ -10138,7 +12482,14 @@
         "stepStats[].bounced",
         "stepStats[].complained",
         "stepStats[].yes",
-        "stepStats[].no"
+        "stepStats[].no",
+        "backfill",
+        "backfill.status",
+        "backfill.checked",
+        "backfill.entered",
+        "backfill.total",
+        "backfill.startedAt",
+        "backfill.finishedAt"
       ]
     },
     {
@@ -10263,6 +12614,13 @@
         "data[].settings.window.to",
         "data[].settings.exitOn",
         "data[].settings.respectUnsubscribes",
+        "data[].settings.frequencyCap",
+        "data[].settings.frequencyCap.emails",
+        "data[].settings.frequencyCap.within",
+        "data[].settings.frequencyCap.unit",
+        "data[].settings.frequencyCap.scope",
+        "data[].settings.frequencyCap.action",
+        "data[].settings.timezoneProperty",
         "data[].stepCount",
         "data[].version",
         "data[].publishedAt",
@@ -10305,6 +12663,836 @@
         "object",
         "id",
         "deleted"
+      ]
+    },
+    {
+      "name": "automations.versions",
+      "verb": "GET",
+      "path": "/v1/automations/:id/versions",
+      "tool": "automations_versions",
+      "scope": "automations:read",
+      "idOnly": false,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "limit",
+          "kind": "number",
+          "required": false,
+          "limits": {
+            "minimum": 1,
+            "maximum": 20,
+            "integer": true
+          }
+        },
+        {
+          "name": "offset",
+          "kind": "number",
+          "required": false,
+          "limits": {
+            "minimum": 0,
+            "integer": true
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "data",
+        "data[].object",
+        "data[].automationId",
+        "data[].version",
+        "data[].stepCount",
+        "data[].trigger",
+        "data[].trigger.kind",
+        "data[].trigger.event",
+        "data[].trigger.audienceId",
+        "data[].trigger.match",
+        "data[].trigger.conditions",
+        "data[].trigger.conditions[].kind",
+        "data[].trigger.conditions[].field",
+        "data[].trigger.conditions[].operator",
+        "data[].trigger.conditions[].value",
+        "data[].trigger.conditions[].step",
+        "data[].trigger.conditions[].status",
+        "data[].trigger.conditions[].event",
+        "data[].trigger.conditions[].withinDays",
+        "data[].trigger.conditions[].audienceId",
+        "data[].trigger.conditions[].not",
+        "data[].trigger.conditions[].match",
+        "data[].trigger.conditions[].conditions",
+        "data[].trigger.conditions[].conditions[].kind",
+        "data[].trigger.conditions[].conditions[].field",
+        "data[].trigger.conditions[].conditions[].operator",
+        "data[].trigger.conditions[].conditions[].value",
+        "data[].trigger.conditions[].conditions[].step",
+        "data[].trigger.conditions[].conditions[].status",
+        "data[].trigger.conditions[].conditions[].event",
+        "data[].trigger.conditions[].conditions[].withinDays",
+        "data[].trigger.conditions[].conditions[].audienceId",
+        "data[].trigger.conditions[].conditions[].not",
+        "data[].trigger.every",
+        "data[].trigger.time",
+        "data[].trigger.days",
+        "data[].trigger.dayOfMonth",
+        "data[].trigger.property",
+        "data[].trigger.offsetDays",
+        "data[].trigger.yearly",
+        "data[].settings",
+        "data[].settings.timezone",
+        "data[].settings.reentry",
+        "data[].settings.reentryAfterDays",
+        "data[].settings.window",
+        "data[].settings.window.days",
+        "data[].settings.window.from",
+        "data[].settings.window.to",
+        "data[].settings.exitOn",
+        "data[].settings.respectUnsubscribes",
+        "data[].settings.frequencyCap",
+        "data[].settings.frequencyCap.emails",
+        "data[].settings.frequencyCap.within",
+        "data[].settings.frequencyCap.unit",
+        "data[].settings.frequencyCap.scope",
+        "data[].settings.frequencyCap.action",
+        "data[].settings.timezoneProperty",
+        "data[].live",
+        "data[].publishedAt",
+        "total",
+        "hasMore"
+      ]
+    },
+    {
+      "name": "automations.version",
+      "verb": "GET",
+      "path": "/v1/automations/:id/versions/:version",
+      "tool": "automations_version",
+      "scope": "automations:read",
+      "idOnly": false,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "version",
+          "kind": "number",
+          "required": true,
+          "limits": {
+            "minimum": 1,
+            "integer": true
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "automationId",
+        "version",
+        "stepCount",
+        "trigger",
+        "trigger.kind",
+        "trigger.event",
+        "trigger.audienceId",
+        "trigger.match",
+        "trigger.conditions",
+        "trigger.conditions[].kind",
+        "trigger.conditions[].field",
+        "trigger.conditions[].operator",
+        "trigger.conditions[].value",
+        "trigger.conditions[].step",
+        "trigger.conditions[].status",
+        "trigger.conditions[].event",
+        "trigger.conditions[].withinDays",
+        "trigger.conditions[].audienceId",
+        "trigger.conditions[].not",
+        "trigger.conditions[].match",
+        "trigger.conditions[].conditions",
+        "trigger.conditions[].conditions[].kind",
+        "trigger.conditions[].conditions[].field",
+        "trigger.conditions[].conditions[].operator",
+        "trigger.conditions[].conditions[].value",
+        "trigger.conditions[].conditions[].step",
+        "trigger.conditions[].conditions[].status",
+        "trigger.conditions[].conditions[].event",
+        "trigger.conditions[].conditions[].withinDays",
+        "trigger.conditions[].conditions[].audienceId",
+        "trigger.conditions[].conditions[].not",
+        "trigger.every",
+        "trigger.time",
+        "trigger.days",
+        "trigger.dayOfMonth",
+        "trigger.property",
+        "trigger.offsetDays",
+        "trigger.yearly",
+        "settings",
+        "settings.timezone",
+        "settings.reentry",
+        "settings.reentryAfterDays",
+        "settings.window",
+        "settings.window.days",
+        "settings.window.from",
+        "settings.window.to",
+        "settings.exitOn",
+        "settings.respectUnsubscribes",
+        "settings.frequencyCap",
+        "settings.frequencyCap.emails",
+        "settings.frequencyCap.within",
+        "settings.frequencyCap.unit",
+        "settings.frequencyCap.scope",
+        "settings.frequencyCap.action",
+        "settings.timezoneProperty",
+        "live",
+        "publishedAt",
+        "steps",
+        "steps[].id",
+        "steps[].kind",
+        "steps[].name",
+        "steps[].next",
+        "steps[].yes",
+        "steps[].no",
+        "steps[].from",
+        "steps[].to",
+        "steps[].replyTo",
+        "steps[].subject",
+        "steps[].html",
+        "steps[].text",
+        "steps[].template",
+        "steps[].design",
+        "steps[].design.preview",
+        "steps[].design.style",
+        "steps[].design.dark",
+        "steps[].design.fonts",
+        "steps[].design.fonts[].family",
+        "steps[].design.fonts[].fallback",
+        "steps[].design.fonts[].url",
+        "steps[].design.fonts[].format",
+        "steps[].design.fonts[].weight",
+        "steps[].design.fonts[].style",
+        "steps[].design.css",
+        "steps[].design.body",
+        "steps[].design.body[].kind",
+        "steps[].design.body[].id",
+        "steps[].design.body[].style",
+        "steps[].design.body[].align",
+        "steps[].design.body[].className",
+        "steps[].design.body[].only",
+        "steps[].design.body[].phone",
+        "steps[].design.body[].dark",
+        "steps[].design.body[].text",
+        "steps[].design.body[].children",
+        "steps[].design.body[].href",
+        "steps[].design.body[].target",
+        "steps[].design.body[].src",
+        "steps[].design.body[].alt",
+        "steps[].design.body[].width",
+        "steps[].design.body[].height",
+        "steps[].design.body[].valign",
+        "steps[].design.body[].as",
+        "steps[].design.body[].language",
+        "steps[].design.body[].theme",
+        "steps[].design.body[].lineNumbers",
+        "steps[].design.body[].stack",
+        "steps[].variables",
+        "steps[].topicId",
+        "steps[].amount",
+        "steps[].unit",
+        "steps[].time",
+        "steps[].date",
+        "steps[].before",
+        "steps[].days",
+        "steps[].event",
+        "steps[].match",
+        "steps[].conditions",
+        "steps[].conditions[].kind",
+        "steps[].conditions[].field",
+        "steps[].conditions[].operator",
+        "steps[].conditions[].value",
+        "steps[].conditions[].step",
+        "steps[].conditions[].status",
+        "steps[].conditions[].event",
+        "steps[].conditions[].withinDays",
+        "steps[].conditions[].audienceId",
+        "steps[].conditions[].not",
+        "steps[].conditions[].match",
+        "steps[].conditions[].conditions",
+        "steps[].conditions[].conditions[].kind",
+        "steps[].conditions[].conditions[].field",
+        "steps[].conditions[].conditions[].operator",
+        "steps[].conditions[].conditions[].value",
+        "steps[].conditions[].conditions[].step",
+        "steps[].conditions[].conditions[].status",
+        "steps[].conditions[].conditions[].event",
+        "steps[].conditions[].conditions[].withinDays",
+        "steps[].conditions[].conditions[].audienceId",
+        "steps[].conditions[].conditions[].not",
+        "steps[].branches",
+        "steps[].branches[].name",
+        "steps[].branches[].match",
+        "steps[].branches[].conditions",
+        "steps[].branches[].conditions[].kind",
+        "steps[].branches[].conditions[].field",
+        "steps[].branches[].conditions[].operator",
+        "steps[].branches[].conditions[].value",
+        "steps[].branches[].conditions[].step",
+        "steps[].branches[].conditions[].status",
+        "steps[].branches[].conditions[].event",
+        "steps[].branches[].conditions[].withinDays",
+        "steps[].branches[].conditions[].audienceId",
+        "steps[].branches[].conditions[].not",
+        "steps[].branches[].conditions[].match",
+        "steps[].branches[].conditions[].conditions",
+        "steps[].branches[].conditions[].conditions[].kind",
+        "steps[].branches[].conditions[].conditions[].field",
+        "steps[].branches[].conditions[].conditions[].operator",
+        "steps[].branches[].conditions[].conditions[].value",
+        "steps[].branches[].conditions[].conditions[].step",
+        "steps[].branches[].conditions[].conditions[].status",
+        "steps[].branches[].conditions[].conditions[].event",
+        "steps[].branches[].conditions[].conditions[].withinDays",
+        "steps[].branches[].conditions[].conditions[].audienceId",
+        "steps[].branches[].conditions[].conditions[].not",
+        "steps[].branches[].to",
+        "steps[].percent",
+        "steps[].shares",
+        "steps[].shares[].name",
+        "steps[].shares[].percent",
+        "steps[].shares[].to",
+        "steps[].back",
+        "steps[].times",
+        "steps[].prompt",
+        "steps[].save",
+        "steps[].choices",
+        "steps[].model",
+        "steps[].firstName",
+        "steps[].lastName",
+        "steps[].properties",
+        "steps[].subscription",
+        "steps[].audienceId",
+        "steps[].webhookId",
+        "steps[].data"
+      ]
+    },
+    {
+      "name": "automations.restore",
+      "verb": "POST",
+      "path": "/v1/automations/:id/versions/:version/restore",
+      "tool": "automations_restore",
+      "scope": "automations:write",
+      "idOnly": false,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "version",
+          "kind": "number",
+          "required": true,
+          "limits": {
+            "minimum": 1,
+            "integer": true
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "id",
+        "name",
+        "description",
+        "status",
+        "pausedReason",
+        "pausedDetail",
+        "trigger",
+        "trigger.kind",
+        "trigger.event",
+        "trigger.audienceId",
+        "trigger.match",
+        "trigger.conditions",
+        "trigger.conditions[].kind",
+        "trigger.conditions[].field",
+        "trigger.conditions[].operator",
+        "trigger.conditions[].value",
+        "trigger.conditions[].step",
+        "trigger.conditions[].status",
+        "trigger.conditions[].event",
+        "trigger.conditions[].withinDays",
+        "trigger.conditions[].audienceId",
+        "trigger.conditions[].not",
+        "trigger.conditions[].match",
+        "trigger.conditions[].conditions",
+        "trigger.conditions[].conditions[].kind",
+        "trigger.conditions[].conditions[].field",
+        "trigger.conditions[].conditions[].operator",
+        "trigger.conditions[].conditions[].value",
+        "trigger.conditions[].conditions[].step",
+        "trigger.conditions[].conditions[].status",
+        "trigger.conditions[].conditions[].event",
+        "trigger.conditions[].conditions[].withinDays",
+        "trigger.conditions[].conditions[].audienceId",
+        "trigger.conditions[].conditions[].not",
+        "trigger.every",
+        "trigger.time",
+        "trigger.days",
+        "trigger.dayOfMonth",
+        "trigger.property",
+        "trigger.offsetDays",
+        "trigger.yearly",
+        "settings",
+        "settings.timezone",
+        "settings.reentry",
+        "settings.reentryAfterDays",
+        "settings.window",
+        "settings.window.days",
+        "settings.window.from",
+        "settings.window.to",
+        "settings.exitOn",
+        "settings.respectUnsubscribes",
+        "settings.frequencyCap",
+        "settings.frequencyCap.emails",
+        "settings.frequencyCap.within",
+        "settings.frequencyCap.unit",
+        "settings.frequencyCap.scope",
+        "settings.frequencyCap.action",
+        "settings.timezoneProperty",
+        "stepCount",
+        "version",
+        "publishedAt",
+        "changed",
+        "stats",
+        "stats.entered",
+        "stats.active",
+        "stats.completed",
+        "stats.exited",
+        "stats.failed",
+        "stats.canceled",
+        "stats.sent",
+        "stats.lastRunAt",
+        "createdAt",
+        "updatedAt",
+        "steps",
+        "steps[].id",
+        "steps[].kind",
+        "steps[].name",
+        "steps[].next",
+        "steps[].yes",
+        "steps[].no",
+        "steps[].from",
+        "steps[].to",
+        "steps[].replyTo",
+        "steps[].subject",
+        "steps[].html",
+        "steps[].text",
+        "steps[].template",
+        "steps[].design",
+        "steps[].design.preview",
+        "steps[].design.style",
+        "steps[].design.dark",
+        "steps[].design.fonts",
+        "steps[].design.fonts[].family",
+        "steps[].design.fonts[].fallback",
+        "steps[].design.fonts[].url",
+        "steps[].design.fonts[].format",
+        "steps[].design.fonts[].weight",
+        "steps[].design.fonts[].style",
+        "steps[].design.css",
+        "steps[].design.body",
+        "steps[].design.body[].kind",
+        "steps[].design.body[].id",
+        "steps[].design.body[].style",
+        "steps[].design.body[].align",
+        "steps[].design.body[].className",
+        "steps[].design.body[].only",
+        "steps[].design.body[].phone",
+        "steps[].design.body[].dark",
+        "steps[].design.body[].text",
+        "steps[].design.body[].children",
+        "steps[].design.body[].href",
+        "steps[].design.body[].target",
+        "steps[].design.body[].src",
+        "steps[].design.body[].alt",
+        "steps[].design.body[].width",
+        "steps[].design.body[].height",
+        "steps[].design.body[].valign",
+        "steps[].design.body[].as",
+        "steps[].design.body[].language",
+        "steps[].design.body[].theme",
+        "steps[].design.body[].lineNumbers",
+        "steps[].design.body[].stack",
+        "steps[].variables",
+        "steps[].topicId",
+        "steps[].amount",
+        "steps[].unit",
+        "steps[].time",
+        "steps[].date",
+        "steps[].before",
+        "steps[].days",
+        "steps[].event",
+        "steps[].match",
+        "steps[].conditions",
+        "steps[].conditions[].kind",
+        "steps[].conditions[].field",
+        "steps[].conditions[].operator",
+        "steps[].conditions[].value",
+        "steps[].conditions[].step",
+        "steps[].conditions[].status",
+        "steps[].conditions[].event",
+        "steps[].conditions[].withinDays",
+        "steps[].conditions[].audienceId",
+        "steps[].conditions[].not",
+        "steps[].conditions[].match",
+        "steps[].conditions[].conditions",
+        "steps[].conditions[].conditions[].kind",
+        "steps[].conditions[].conditions[].field",
+        "steps[].conditions[].conditions[].operator",
+        "steps[].conditions[].conditions[].value",
+        "steps[].conditions[].conditions[].step",
+        "steps[].conditions[].conditions[].status",
+        "steps[].conditions[].conditions[].event",
+        "steps[].conditions[].conditions[].withinDays",
+        "steps[].conditions[].conditions[].audienceId",
+        "steps[].conditions[].conditions[].not",
+        "steps[].branches",
+        "steps[].branches[].name",
+        "steps[].branches[].match",
+        "steps[].branches[].conditions",
+        "steps[].branches[].conditions[].kind",
+        "steps[].branches[].conditions[].field",
+        "steps[].branches[].conditions[].operator",
+        "steps[].branches[].conditions[].value",
+        "steps[].branches[].conditions[].step",
+        "steps[].branches[].conditions[].status",
+        "steps[].branches[].conditions[].event",
+        "steps[].branches[].conditions[].withinDays",
+        "steps[].branches[].conditions[].audienceId",
+        "steps[].branches[].conditions[].not",
+        "steps[].branches[].conditions[].match",
+        "steps[].branches[].conditions[].conditions",
+        "steps[].branches[].conditions[].conditions[].kind",
+        "steps[].branches[].conditions[].conditions[].field",
+        "steps[].branches[].conditions[].conditions[].operator",
+        "steps[].branches[].conditions[].conditions[].value",
+        "steps[].branches[].conditions[].conditions[].step",
+        "steps[].branches[].conditions[].conditions[].status",
+        "steps[].branches[].conditions[].conditions[].event",
+        "steps[].branches[].conditions[].conditions[].withinDays",
+        "steps[].branches[].conditions[].conditions[].audienceId",
+        "steps[].branches[].conditions[].conditions[].not",
+        "steps[].branches[].to",
+        "steps[].percent",
+        "steps[].shares",
+        "steps[].shares[].name",
+        "steps[].shares[].percent",
+        "steps[].shares[].to",
+        "steps[].back",
+        "steps[].times",
+        "steps[].prompt",
+        "steps[].save",
+        "steps[].choices",
+        "steps[].model",
+        "steps[].firstName",
+        "steps[].lastName",
+        "steps[].properties",
+        "steps[].subscription",
+        "steps[].audienceId",
+        "steps[].webhookId",
+        "steps[].data",
+        "problems",
+        "problems[].code",
+        "problems[].step",
+        "problems[].field",
+        "problems[].message",
+        "problems[].blocking",
+        "stepStats",
+        "stepStats[].id",
+        "stepStats[].entered",
+        "stepStats[].here",
+        "stepStats[].done",
+        "stepStats[].failed",
+        "stepStats[].skipped",
+        "stepStats[].sent",
+        "stepStats[].delivered",
+        "stepStats[].opened",
+        "stepStats[].clicked",
+        "stepStats[].bounced",
+        "stepStats[].complained",
+        "stepStats[].yes",
+        "stepStats[].no",
+        "backfill",
+        "backfill.status",
+        "backfill.checked",
+        "backfill.entered",
+        "backfill.total",
+        "backfill.startedAt",
+        "backfill.finishedAt"
+      ]
+    },
+    {
+      "name": "automations.backfill",
+      "verb": "POST",
+      "path": "/v1/automations/:id/backfill",
+      "tool": "automations_backfill",
+      "scope": "automations:write",
+      "idOnly": true,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "id",
+        "name",
+        "description",
+        "status",
+        "pausedReason",
+        "pausedDetail",
+        "trigger",
+        "trigger.kind",
+        "trigger.event",
+        "trigger.audienceId",
+        "trigger.match",
+        "trigger.conditions",
+        "trigger.conditions[].kind",
+        "trigger.conditions[].field",
+        "trigger.conditions[].operator",
+        "trigger.conditions[].value",
+        "trigger.conditions[].step",
+        "trigger.conditions[].status",
+        "trigger.conditions[].event",
+        "trigger.conditions[].withinDays",
+        "trigger.conditions[].audienceId",
+        "trigger.conditions[].not",
+        "trigger.conditions[].match",
+        "trigger.conditions[].conditions",
+        "trigger.conditions[].conditions[].kind",
+        "trigger.conditions[].conditions[].field",
+        "trigger.conditions[].conditions[].operator",
+        "trigger.conditions[].conditions[].value",
+        "trigger.conditions[].conditions[].step",
+        "trigger.conditions[].conditions[].status",
+        "trigger.conditions[].conditions[].event",
+        "trigger.conditions[].conditions[].withinDays",
+        "trigger.conditions[].conditions[].audienceId",
+        "trigger.conditions[].conditions[].not",
+        "trigger.every",
+        "trigger.time",
+        "trigger.days",
+        "trigger.dayOfMonth",
+        "trigger.property",
+        "trigger.offsetDays",
+        "trigger.yearly",
+        "settings",
+        "settings.timezone",
+        "settings.reentry",
+        "settings.reentryAfterDays",
+        "settings.window",
+        "settings.window.days",
+        "settings.window.from",
+        "settings.window.to",
+        "settings.exitOn",
+        "settings.respectUnsubscribes",
+        "settings.frequencyCap",
+        "settings.frequencyCap.emails",
+        "settings.frequencyCap.within",
+        "settings.frequencyCap.unit",
+        "settings.frequencyCap.scope",
+        "settings.frequencyCap.action",
+        "settings.timezoneProperty",
+        "stepCount",
+        "version",
+        "publishedAt",
+        "changed",
+        "stats",
+        "stats.entered",
+        "stats.active",
+        "stats.completed",
+        "stats.exited",
+        "stats.failed",
+        "stats.canceled",
+        "stats.sent",
+        "stats.lastRunAt",
+        "createdAt",
+        "updatedAt",
+        "steps",
+        "steps[].id",
+        "steps[].kind",
+        "steps[].name",
+        "steps[].next",
+        "steps[].yes",
+        "steps[].no",
+        "steps[].from",
+        "steps[].to",
+        "steps[].replyTo",
+        "steps[].subject",
+        "steps[].html",
+        "steps[].text",
+        "steps[].template",
+        "steps[].design",
+        "steps[].design.preview",
+        "steps[].design.style",
+        "steps[].design.dark",
+        "steps[].design.fonts",
+        "steps[].design.fonts[].family",
+        "steps[].design.fonts[].fallback",
+        "steps[].design.fonts[].url",
+        "steps[].design.fonts[].format",
+        "steps[].design.fonts[].weight",
+        "steps[].design.fonts[].style",
+        "steps[].design.css",
+        "steps[].design.body",
+        "steps[].design.body[].kind",
+        "steps[].design.body[].id",
+        "steps[].design.body[].style",
+        "steps[].design.body[].align",
+        "steps[].design.body[].className",
+        "steps[].design.body[].only",
+        "steps[].design.body[].phone",
+        "steps[].design.body[].dark",
+        "steps[].design.body[].text",
+        "steps[].design.body[].children",
+        "steps[].design.body[].href",
+        "steps[].design.body[].target",
+        "steps[].design.body[].src",
+        "steps[].design.body[].alt",
+        "steps[].design.body[].width",
+        "steps[].design.body[].height",
+        "steps[].design.body[].valign",
+        "steps[].design.body[].as",
+        "steps[].design.body[].language",
+        "steps[].design.body[].theme",
+        "steps[].design.body[].lineNumbers",
+        "steps[].design.body[].stack",
+        "steps[].variables",
+        "steps[].topicId",
+        "steps[].amount",
+        "steps[].unit",
+        "steps[].time",
+        "steps[].date",
+        "steps[].before",
+        "steps[].days",
+        "steps[].event",
+        "steps[].match",
+        "steps[].conditions",
+        "steps[].conditions[].kind",
+        "steps[].conditions[].field",
+        "steps[].conditions[].operator",
+        "steps[].conditions[].value",
+        "steps[].conditions[].step",
+        "steps[].conditions[].status",
+        "steps[].conditions[].event",
+        "steps[].conditions[].withinDays",
+        "steps[].conditions[].audienceId",
+        "steps[].conditions[].not",
+        "steps[].conditions[].match",
+        "steps[].conditions[].conditions",
+        "steps[].conditions[].conditions[].kind",
+        "steps[].conditions[].conditions[].field",
+        "steps[].conditions[].conditions[].operator",
+        "steps[].conditions[].conditions[].value",
+        "steps[].conditions[].conditions[].step",
+        "steps[].conditions[].conditions[].status",
+        "steps[].conditions[].conditions[].event",
+        "steps[].conditions[].conditions[].withinDays",
+        "steps[].conditions[].conditions[].audienceId",
+        "steps[].conditions[].conditions[].not",
+        "steps[].branches",
+        "steps[].branches[].name",
+        "steps[].branches[].match",
+        "steps[].branches[].conditions",
+        "steps[].branches[].conditions[].kind",
+        "steps[].branches[].conditions[].field",
+        "steps[].branches[].conditions[].operator",
+        "steps[].branches[].conditions[].value",
+        "steps[].branches[].conditions[].step",
+        "steps[].branches[].conditions[].status",
+        "steps[].branches[].conditions[].event",
+        "steps[].branches[].conditions[].withinDays",
+        "steps[].branches[].conditions[].audienceId",
+        "steps[].branches[].conditions[].not",
+        "steps[].branches[].conditions[].match",
+        "steps[].branches[].conditions[].conditions",
+        "steps[].branches[].conditions[].conditions[].kind",
+        "steps[].branches[].conditions[].conditions[].field",
+        "steps[].branches[].conditions[].conditions[].operator",
+        "steps[].branches[].conditions[].conditions[].value",
+        "steps[].branches[].conditions[].conditions[].step",
+        "steps[].branches[].conditions[].conditions[].status",
+        "steps[].branches[].conditions[].conditions[].event",
+        "steps[].branches[].conditions[].conditions[].withinDays",
+        "steps[].branches[].conditions[].conditions[].audienceId",
+        "steps[].branches[].conditions[].conditions[].not",
+        "steps[].branches[].to",
+        "steps[].percent",
+        "steps[].shares",
+        "steps[].shares[].name",
+        "steps[].shares[].percent",
+        "steps[].shares[].to",
+        "steps[].back",
+        "steps[].times",
+        "steps[].prompt",
+        "steps[].save",
+        "steps[].choices",
+        "steps[].model",
+        "steps[].firstName",
+        "steps[].lastName",
+        "steps[].properties",
+        "steps[].subscription",
+        "steps[].audienceId",
+        "steps[].webhookId",
+        "steps[].data",
+        "problems",
+        "problems[].code",
+        "problems[].step",
+        "problems[].field",
+        "problems[].message",
+        "problems[].blocking",
+        "stepStats",
+        "stepStats[].id",
+        "stepStats[].entered",
+        "stepStats[].here",
+        "stepStats[].done",
+        "stepStats[].failed",
+        "stepStats[].skipped",
+        "stepStats[].sent",
+        "stepStats[].delivered",
+        "stepStats[].opened",
+        "stepStats[].clicked",
+        "stepStats[].bounced",
+        "stepStats[].complained",
+        "stepStats[].yes",
+        "stepStats[].no",
+        "backfill",
+        "backfill.status",
+        "backfill.checked",
+        "backfill.entered",
+        "backfill.total",
+        "backfill.startedAt",
+        "backfill.finishedAt"
       ]
     },
     {
@@ -10968,6 +14156,115 @@
       ]
     },
     {
+      "name": "metrics.inspect",
+      "verb": "GET",
+      "path": "/v1/metrics/statistics",
+      "tool": "metrics_inspect",
+      "scope": "metrics:read",
+      "idOnly": false,
+      "idFirst": false,
+      "fields": [
+        {
+          "name": "range",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "today",
+              "week",
+              "month",
+              "year",
+              "all",
+              "custom"
+            ]
+          }
+        },
+        {
+          "name": "from",
+          "kind": "text",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "to",
+          "kind": "text",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "grain",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "minute",
+              "hour",
+              "day"
+            ]
+          }
+        },
+        {
+          "name": "sender",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 254,
+            "format": "email"
+          }
+        },
+        {
+          "name": "recipient",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 254,
+            "format": "email"
+          }
+        },
+        {
+          "name": "tag",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 330,
+            "pattern": "^[A-Za-z0-9_-]{1,256}(?::[A-Za-z0-9_-]{1,256})?$"
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "connected",
+        "from",
+        "to",
+        "grain",
+        "totals",
+        "totals.sent",
+        "totals.recipients",
+        "totals.delivered",
+        "totals.bounced",
+        "totals.complained",
+        "totals.failed",
+        "totals.uncertain",
+        "totals.pending",
+        "series",
+        "series[].start",
+        "series[].sent",
+        "series[].delivered",
+        "series[].bounced",
+        "series[].complained",
+        "series[].failed",
+        "kinds",
+        "kinds[].kind",
+        "kinds[].sent",
+        "senders",
+        "senders[].address",
+        "senders[].sent",
+        "suppressed",
+        "suppressed[].reason",
+        "suppressed[].addresses"
+      ]
+    },
+    {
       "name": "domains.create",
       "verb": "POST",
       "path": "/v1/domains",
@@ -11077,6 +14374,78 @@
         "events[].status",
         "events[].detail",
         "createdAt"
+      ]
+    },
+    {
+      "name": "domains.connections",
+      "verb": "GET",
+      "path": "/v1/domains/connections",
+      "tool": "domains_connections",
+      "scope": "domains:read",
+      "idOnly": false,
+      "idFirst": false,
+      "fields": [],
+      "answers": [
+        "object",
+        "data",
+        "data[].object",
+        "data[].id",
+        "data[].provider",
+        "data[].account",
+        "data[].accounts",
+        "data[].status",
+        "data[].domains",
+        "data[].records",
+        "data[].error",
+        "data[].createdAt",
+        "connected",
+        "connectable"
+      ]
+    },
+    {
+      "name": "domains.connect",
+      "verb": "POST",
+      "path": "/v1/domains/connections",
+      "tool": "domains_connect",
+      "scope": "domains:write",
+      "idOnly": false,
+      "idFirst": false,
+      "fields": [],
+      "answers": [
+        "object",
+        "url"
+      ]
+    },
+    {
+      "name": "domains.disconnect",
+      "verb": "DELETE",
+      "path": "/v1/domains/connections/:id",
+      "tool": "domains_disconnect",
+      "scope": "domains:write",
+      "idOnly": true,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "id",
+        "deleted",
+        "removed",
+        "restored",
+        "left",
+        "left[].name",
+        "left[].type",
+        "left[].value",
+        "left[].detail"
       ]
     },
     {
@@ -11310,6 +14679,131 @@
         "object",
         "id",
         "deleted"
+      ]
+    },
+    {
+      "name": "domains.dns",
+      "verb": "GET",
+      "path": "/v1/domains/:id/dns",
+      "tool": "domains_dns",
+      "scope": "domains:read",
+      "idOnly": true,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "domainId",
+        "connected",
+        "zone",
+        "zoneName",
+        "connectionId",
+        "account",
+        "candidates",
+        "candidates[].connectionId",
+        "candidates[].account",
+        "candidates[].zoneName",
+        "state",
+        "publishedAt",
+        "error"
+      ]
+    },
+    {
+      "name": "domains.publish",
+      "verb": "POST",
+      "path": "/v1/domains/:id/publish",
+      "tool": "domains_publish",
+      "scope": "domains:write",
+      "idOnly": false,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "replace",
+          "kind": "flag",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "connectionId",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "domainId",
+        "outcome",
+        "zoneName",
+        "connectionId",
+        "written",
+        "written[].name",
+        "written[].type",
+        "written[].purpose",
+        "written[].merged",
+        "kept",
+        "conflicts",
+        "conflicts[].name",
+        "conflicts[].type",
+        "conflicts[].purpose",
+        "conflicts[].kind",
+        "conflicts[].value",
+        "conflicts[].found",
+        "conflicts[].detail",
+        "conflicts[].replaceable",
+        "failures",
+        "failures[].name",
+        "failures[].purpose",
+        "failures[].error",
+        "left",
+        "left[].name",
+        "left[].type",
+        "left[].value",
+        "left[].detail",
+        "domain",
+        "domain.object",
+        "domain.id",
+        "domain.name",
+        "domain.status",
+        "domain.region",
+        "domain.openTracking",
+        "domain.clickTracking",
+        "domain.records",
+        "domain.records[].id",
+        "domain.records[].type",
+        "domain.records[].host",
+        "domain.records[].value",
+        "domain.records[].priority",
+        "domain.records[].ttl",
+        "domain.records[].status",
+        "domain.events",
+        "domain.events[].id",
+        "domain.events[].title",
+        "domain.events[].at",
+        "domain.events[].status",
+        "domain.events[].detail",
+        "domain.createdAt"
       ]
     },
     {
@@ -11600,7 +15094,19 @@
               "email.canceled",
               "automation.entered",
               "automation.finished",
-              "automation.step"
+              "automation.step",
+              "contact.created",
+              "contact.updated",
+              "contact.deleted",
+              "contact.topics.updated",
+              "topic.created",
+              "topic.updated",
+              "topic.deleted",
+              "domain.created",
+              "domain.updated",
+              "domain.deleted",
+              "suppression.added",
+              "suppression.removed"
             ]
           }
         },
@@ -11773,7 +15279,19 @@
               "email.canceled",
               "automation.entered",
               "automation.finished",
-              "automation.step"
+              "automation.step",
+              "contact.created",
+              "contact.updated",
+              "contact.deleted",
+              "contact.topics.updated",
+              "topic.created",
+              "topic.updated",
+              "topic.deleted",
+              "domain.created",
+              "domain.updated",
+              "domain.deleted",
+              "suppression.added",
+              "suppression.removed"
             ]
           }
         },
@@ -12062,6 +15580,7 @@
         "report[].notes",
         "report[].notes[].name",
         "report[].notes[].reason",
+        "report[].notes[].domainId",
         "error",
         "createdAt",
         "finishedAt"
@@ -12102,6 +15621,7 @@
         "report[].notes",
         "report[].notes[].name",
         "report[].notes[].reason",
+        "report[].notes[].domainId",
         "error",
         "createdAt",
         "finishedAt"
@@ -12194,6 +15714,7 @@
         "data[].report[].notes",
         "data[].report[].notes[].name",
         "data[].report[].notes[].reason",
+        "data[].report[].notes[].domainId",
         "data[].error",
         "data[].createdAt",
         "data[].finishedAt",
@@ -12236,6 +15757,7 @@
         "report[].notes",
         "report[].notes[].name",
         "report[].notes[].reason",
+        "report[].notes[].domainId",
         "error",
         "createdAt",
         "finishedAt"
@@ -12263,6 +15785,7 @@
       "answers": [
         "object",
         "id",
+        "kind",
         "url",
         "source",
         "origin",
@@ -12305,6 +15828,7 @@
       "answers": [
         "object",
         "id",
+        "kind",
         "url",
         "source",
         "origin",
@@ -12381,6 +15905,17 @@
               "failed"
             ]
           }
+        },
+        {
+          "name": "kind",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "image",
+              "font"
+            ]
+          }
         }
       ],
       "answers": [
@@ -12388,6 +15923,7 @@
         "data",
         "data[].object",
         "data[].id",
+        "data[].kind",
         "data[].url",
         "data[].source",
         "data[].origin",
@@ -12423,6 +15959,7 @@
       "answers": [
         "object",
         "id",
+        "kind",
         "url",
         "source",
         "origin",
@@ -12678,10 +16215,12 @@
         "lastName",
         "status",
         "unsubscribedAt",
+        "unsubscribeReason",
         "properties",
         "audienceIds",
         "topics",
-        "createdAt"
+        "createdAt",
+        "updatedAt"
       ]
     },
     {
@@ -12769,10 +16308,12 @@
         "data[].lastName",
         "data[].status",
         "data[].unsubscribedAt",
+        "data[].unsubscribeReason",
         "data[].properties",
         "data[].audienceIds",
         "data[].topics",
         "data[].createdAt",
+        "data[].updatedAt",
         "total",
         "hasMore"
       ]
@@ -12804,10 +16345,12 @@
         "lastName",
         "status",
         "unsubscribedAt",
+        "unsubscribeReason",
         "properties",
         "audienceIds",
         "topics",
-        "createdAt"
+        "createdAt",
+        "updatedAt"
       ]
     },
     {
@@ -12912,10 +16455,12 @@
         "lastName",
         "status",
         "unsubscribedAt",
+        "unsubscribeReason",
         "properties",
         "audienceIds",
         "topics",
-        "createdAt"
+        "createdAt",
+        "updatedAt"
       ]
     },
     {
@@ -13205,7 +16750,8 @@
         "defaultSubscription",
         "visibility",
         "subscription",
-        "createdAt"
+        "createdAt",
+        "updatedAt"
       ]
     },
     {
@@ -13283,6 +16829,7 @@
         "data[].visibility",
         "data[].subscription",
         "data[].createdAt",
+        "data[].updatedAt",
         "total",
         "hasMore"
       ]
@@ -13314,7 +16861,8 @@
         "defaultSubscription",
         "visibility",
         "subscription",
-        "createdAt"
+        "createdAt",
+        "updatedAt"
       ]
     },
     {
@@ -13372,7 +16920,8 @@
         "defaultSubscription",
         "visibility",
         "subscription",
-        "createdAt"
+        "createdAt",
+        "updatedAt"
       ]
     },
     {
@@ -13619,6 +17168,15 @@
         "data[].spam",
         "data[].size",
         "data[].attachments",
+        "data[].files",
+        "data[].files[].id",
+        "data[].files[].filename",
+        "data[].files[].mimeType",
+        "data[].files[].size",
+        "data[].files[].state",
+        "data[].files[].reason",
+        "data[].files[].contentId",
+        "data[].files[].disposition",
         "data[].createdAt",
         "total",
         "hasMore"
@@ -13654,15 +17212,192 @@
         "spam",
         "size",
         "attachments",
+        "files",
+        "files[].id",
+        "files[].filename",
+        "files[].mimeType",
+        "files[].size",
+        "files[].state",
+        "files[].reason",
+        "files[].contentId",
+        "files[].disposition",
         "createdAt",
         "text",
         "html",
         "truncated",
-        "messageId",
+        "bodyReason",
+        "messageId"
+      ]
+    },
+    {
+      "name": "inbound.attachments",
+      "verb": "GET",
+      "path": "/v1/inbound/:id/attachments",
+      "tool": "inbound_attachments",
+      "scope": "emails:read",
+      "idOnly": true,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "data",
+        "data[].object",
+        "data[].id",
+        "data[].filename",
+        "data[].mimeType",
+        "data[].size",
+        "data[].state",
+        "data[].reason",
+        "data[].contentId",
+        "data[].disposition",
+        "data[].downloadUrl",
+        "data[].inlineUrl",
+        "data[].expiresAt",
+        "total",
+        "hasMore"
+      ]
+    },
+    {
+      "name": "inbound.attachment",
+      "verb": "GET",
+      "path": "/v1/inbound/:id/attachments/:attachment",
+      "tool": "inbound_attachment",
+      "scope": "emails:read",
+      "idOnly": false,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "attachment",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "id",
+        "filename",
+        "mimeType",
+        "size",
+        "state",
+        "reason",
+        "contentId",
+        "disposition",
+        "downloadUrl",
+        "inlineUrl",
+        "expiresAt"
+      ]
+    },
+    {
+      "name": "inbound.update",
+      "verb": "PATCH",
+      "path": "/v1/inbound/:id",
+      "tool": "inbound_update",
+      "scope": "emails:write",
+      "idOnly": false,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "removeAttachments",
+          "kind": "list",
+          "required": true,
+          "limits": {
+            "minItems": 1,
+            "maxItems": 50
+          }
+        },
+        {
+          "name": "removeAttachments[]",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "id",
+        "from",
+        "fromName",
+        "to",
+        "subject",
+        "domain",
+        "spam",
+        "size",
+        "attachments",
         "files",
+        "files[].id",
         "files[].filename",
         "files[].mimeType",
-        "files[].size"
+        "files[].size",
+        "files[].state",
+        "files[].reason",
+        "files[].contentId",
+        "files[].disposition",
+        "createdAt",
+        "text",
+        "html",
+        "truncated",
+        "bodyReason",
+        "messageId"
+      ]
+    },
+    {
+      "name": "inbound.remove",
+      "verb": "DELETE",
+      "path": "/v1/inbound/:id",
+      "tool": "inbound_remove",
+      "scope": "emails:write",
+      "idOnly": true,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "id",
+        "deleted"
       ]
     },
     {
@@ -13873,6 +17608,8 @@
         "id",
         "name",
         "slug",
+        "image",
+        "named",
         "plan",
         "plan.id",
         "plan.name",
@@ -13930,6 +17667,14 @@
           "limits": {
             "minLength": 1,
             "maxLength": 120
+          }
+        },
+        {
+          "name": "image",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 87384
           }
         },
         {
@@ -14015,6 +17760,8 @@
         "id",
         "name",
         "slug",
+        "image",
+        "named",
         "plan",
         "plan.id",
         "plan.name",
@@ -14320,6 +18067,8 @@
         "workspaces",
         "workspaces[].id",
         "workspaces[].name",
+        "workspaces[].image",
+        "workspaces[].plan",
         "workspaces[].role",
         "workspaces[].current"
       ]
@@ -14435,6 +18184,47 @@
           }
         },
         {
+          "name": "messages[].files",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "maxItems": 4
+          }
+        },
+        {
+          "name": "messages[].files[]",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "messages[].files[].name",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 255,
+            "pattern": "^[^/\\\\\\r\\n]+$"
+          }
+        },
+        {
+          "name": "messages[].files[].type",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 120
+          }
+        },
+        {
+          "name": "messages[].files[].content",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "maxLength": 4194304,
+            "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+          }
+        },
+        {
           "name": "page",
           "kind": "text",
           "required": false,
@@ -14460,11 +18250,32 @@
         {
           "name": "run.input",
           "kind": "json",
-          "required": true,
+          "required": false,
           "limits": {}
         },
         {
           "name": "run.input{value}",
+          "kind": "text",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "run.batch",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "minItems": 1,
+            "maxItems": 50
+          }
+        },
+        {
+          "name": "run.batch[]",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "run.batch[]{value}",
           "kind": "text",
           "required": false,
           "limits": {}
@@ -14483,6 +18294,7 @@
         "proposal.description",
         "proposal.effect",
         "proposal.input",
+        "proposal.batch",
         "result"
       ]
     }
@@ -14497,6 +18309,7 @@
       "opensend emails list",
       "opensend broadcasts create",
       "opensend broadcasts update",
+      "opensend broadcasts edit",
       "opensend broadcasts send",
       "opensend broadcasts test",
       "opensend broadcasts duplicate",
@@ -14536,6 +18349,10 @@
       "opensend automations get",
       "opensend automations list",
       "opensend automations remove",
+      "opensend automations versions",
+      "opensend automations version",
+      "opensend automations restore",
+      "opensend automations backfill",
       "opensend runs list",
       "opensend runs get",
       "opensend runs cancel",
@@ -14547,12 +18364,18 @@
       "opensend events update",
       "opensend events remove",
       "opensend metrics get",
+      "opensend metrics inspect",
       "opensend domains create",
       "opensend domains verify",
+      "opensend domains connections",
+      "opensend domains connect",
+      "opensend domains disconnect",
       "opensend domains get",
       "opensend domains list",
       "opensend domains update",
       "opensend domains remove",
+      "opensend domains dns",
+      "opensend domains publish",
       "opensend api-keys create",
       "opensend api-keys enroll",
       "opensend api-keys list",
@@ -14597,6 +18420,10 @@
       "opensend suppressions remove",
       "opensend inbound list",
       "opensend inbound get",
+      "opensend inbound attachments",
+      "opensend inbound attachment",
+      "opensend inbound update",
+      "opensend inbound remove",
       "opensend logs list",
       "opensend logs get",
       "opensend workspace get",
@@ -14880,6 +18707,11 @@
       "status": 409
     },
     {
+      "code": "workspace_limit",
+      "type": "permission_error",
+      "status": 403
+    },
+    {
       "code": "owner_role",
       "type": "conflict_error",
       "status": 409
@@ -14938,6 +18770,16 @@
       "code": "platform_not_linked",
       "type": "api_error",
       "status": 503
+    },
+    {
+      "code": "platform_link_refused",
+      "type": "conflict_error",
+      "status": 409
+    },
+    {
+      "code": "platform_workspaces_full",
+      "type": "conflict_error",
+      "status": 409
     },
     {
       "code": "platform_unreachable",
@@ -15020,6 +18862,26 @@
       "status": 422
     },
     {
+      "code": "ask_file_unreadable",
+      "type": "validation_error",
+      "status": 422
+    },
+    {
+      "code": "ask_file_large",
+      "type": "validation_error",
+      "status": 422
+    },
+    {
+      "code": "ask_files_large",
+      "type": "validation_error",
+      "status": 422
+    },
+    {
+      "code": "ask_image_unseen",
+      "type": "conflict_error",
+      "status": 409
+    },
+    {
       "code": "email_no_subject",
       "type": "validation_error",
       "status": 422
@@ -15075,6 +18937,11 @@
       "status": 422
     },
     {
+      "code": "broadcast_written",
+      "type": "validation_error",
+      "status": 422
+    },
+    {
       "code": "attachments_too_large",
       "type": "validation_error",
       "status": 422
@@ -15103,6 +18970,11 @@
       "code": "suppression_missing",
       "type": "not_found_error",
       "status": 404
+    },
+    {
+      "code": "statistics_refused",
+      "type": "api_error",
+      "status": 503
     },
     {
       "code": "key_domain",
@@ -15171,6 +19043,11 @@
     },
     {
       "code": "automation_off",
+      "type": "conflict_error",
+      "status": 409
+    },
+    {
+      "code": "backfill_unsupported",
       "type": "conflict_error",
       "status": 409
     },
@@ -15260,6 +19137,11 @@
       "status": 409
     },
     {
+      "code": "topic_opted_out",
+      "type": "conflict_error",
+      "status": 409
+    },
+    {
       "code": "images_off",
       "type": "conflict_error",
       "status": 409
@@ -15285,6 +19167,11 @@
       "status": 422
     },
     {
+      "code": "storage_full",
+      "type": "permission_error",
+      "status": 403
+    },
+    {
       "code": "support_off",
       "type": "conflict_error",
       "status": 409
@@ -15303,6 +19190,86 @@
       "code": "support_undelivered",
       "type": "api_error",
       "status": 503
+    },
+    {
+      "code": "account_confirm",
+      "type": "conflict_error",
+      "status": 409
+    },
+    {
+      "code": "account_shared",
+      "type": "conflict_error",
+      "status": 409
+    },
+    {
+      "code": "account_paid",
+      "type": "conflict_error",
+      "status": 409
+    },
+    {
+      "code": "account_server",
+      "type": "conflict_error",
+      "status": 409
+    },
+    {
+      "code": "account_mail_off",
+      "type": "api_error",
+      "status": 503
+    },
+    {
+      "code": "two_factor_code",
+      "type": "permission_error",
+      "status": 403
+    },
+    {
+      "code": "email_taken",
+      "type": "conflict_error",
+      "status": 409
+    },
+    {
+      "code": "email_same",
+      "type": "conflict_error",
+      "status": 409
+    },
+    {
+      "code": "email_code",
+      "type": "validation_error",
+      "status": 422
+    },
+    {
+      "code": "email_codes",
+      "type": "rate_limit_error",
+      "status": 429
+    },
+    {
+      "code": "email_undelivered",
+      "type": "api_error",
+      "status": 503
+    },
+    {
+      "code": "dns_off",
+      "type": "conflict_error",
+      "status": 409
+    },
+    {
+      "code": "dns_no_zone",
+      "type": "conflict_error",
+      "status": 409
+    },
+    {
+      "code": "dns_zone_choice",
+      "type": "validation_error",
+      "status": 422
+    },
+    {
+      "code": "dns_refused",
+      "type": "conflict_error",
+      "status": 409
+    },
+    {
+      "code": "dns_connect_unavailable",
+      "type": "conflict_error",
+      "status": 409
     }
   ]
 }
