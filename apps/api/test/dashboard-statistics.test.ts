@@ -254,8 +254,15 @@ describe.each(Object.keys(STORES))('the platform statistics on the %s store', (k
     const refused = world()
     refused.api.state.refuseWorkspaces = { status: 403, code: 'workspace_limit', message: 'No more workspaces.' }
     const unlinked = await refused.statistics()
-    expect(unlinked.status).toBe(503)
-    expect(unlinked.body.error.code).toBe('platform_not_linked')
+    expect(unlinked.status).toBe(409)
+    expect(unlinked.body.error.code).toBe('platform_link_refused')
+    expect(unlinked.body.error.message).toContain('workspace_limit')
+
+    const full = world()
+    full.api.state.refuseWorkspaces = { status: 403, code: 'workspace_allowance_reached', message: 'No room.' }
+    const roomless = await full.statistics()
+    expect(roomless.status).toBe(409)
+    expect(roomless.body.error.code).toBe('platform_workspaces_full')
   })
 
   test('a refusal of the platform is a refusal of its own, with the platform\'s sentence', async () => {
