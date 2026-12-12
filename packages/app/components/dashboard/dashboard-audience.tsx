@@ -74,7 +74,7 @@ export function DashboardAudience() {
     api.audiences.get.queryOptions({ id }, { refetchInterval: DASHBOARD_LIVE_MS.SLOW }),
   )
   const exporter = useDashboardExport(DASHBOARD_EXPORT_CONTACTS, (window) =>
-    queryClient.fetchQuery(
+    queryClient.query(
       api.contacts.list.queryOptions({
         audienceId: id,
         q: rows.search,
@@ -135,7 +135,7 @@ export function DashboardAudience() {
   )
   const add = async (email: string, firstName: string, lastName: string) => {
     const known = await queryClient
-      .fetchQuery(api.contacts.get.queryOptions({ id: email }, { staleTime: 0, retry: false }))
+      .query(api.contacts.get.queryOptions({ id: email }, { staleTime: 0, retry: false }))
       .catch((error: unknown) => {
         if (errorCode(error) === DASHBOARD_PEOPLE_MISSING_CODE) return null
         throw error

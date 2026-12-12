@@ -40,7 +40,7 @@ export function DashboardContactsImport({
 
   const read = async (values: DashboardCreateValues, files: DashboardCreateFiles) => {
     const file = files[DASHBOARD_CONTACTS_IMPORT_FILE_FIELD]?.[0]
-    const properties = await queryClient.fetchQuery(
+    const properties = await queryClient.query(
       api.contactProperties.list.queryOptions({ limit: DASHBOARD_LIST_LIMIT }),
     )
     const plan = contactsImportPlan(parseCsv(file ? await file.text() : ''), properties.data)

@@ -1,6 +1,8 @@
 import type {
   DashboardDownloadFailure,
   DashboardDownloadedImage,
+  DashboardFontTypes,
+  DashboardHostedKinds,
   DashboardImageCopied,
   DashboardImageFaults,
   DashboardImageOrigins,
@@ -14,6 +16,12 @@ export type DashboardImageStatus = DashboardImageStatuses[keyof DashboardImageSt
 export type DashboardImageOrigin = DashboardImageOrigins[keyof DashboardImageOrigins]
 
 export type DashboardImageType = DashboardImageTypes[keyof DashboardImageTypes]
+
+export type DashboardFontType = DashboardFontTypes[keyof DashboardFontTypes]
+
+export type DashboardHostedType = DashboardImageType | DashboardFontType
+
+export type DashboardHostedKind = DashboardHostedKinds[keyof DashboardHostedKinds]
 
 export type DashboardImageFault = DashboardImageFaults[keyof DashboardImageFaults]
 

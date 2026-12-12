@@ -115,7 +115,7 @@ export function useDashboardSignIn(): DashboardSignInState {
 
   const afterFirstStep = async () => {
     const now = await queryClient
-      .fetchQuery({
+      .query({
         queryKey: DASHBOARD_TWO_FACTOR_QUERY,
         queryFn: twoFactorStatus,
         staleTime: 0,

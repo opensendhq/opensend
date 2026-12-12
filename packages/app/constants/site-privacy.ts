@@ -157,6 +157,7 @@ export const sitePrivacySections = (): SiteLegalSection[] => [
       docsText(m['site.privacy.cookiesStorage']()),
       docsText(m['site.privacy.cookiesNone']()),
       docsText(m['site.privacy.cookiesBotCheck']()),
+      docsText(m['site.privacy.cookiesFiles']()),
       docsText(m['site.privacy.cookiesRequests']()),
     ],
   },

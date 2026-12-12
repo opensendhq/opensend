@@ -66,7 +66,7 @@ export function DashboardSuppressed() {
   )
   const [removing, setRemoving] = useState<SuppressedRow | null>(null)
   const exporter = useDashboardExport(DASHBOARD_SCREENS.SUPPRESSED, (window) =>
-    queryClient.fetchQuery(
+    queryClient.query(
       api.suppressions.list.queryOptions({
         q: search || undefined,
         reason: dashboardFilterOf(reason, valuesOf(DASHBOARD_SUPPRESSION_REASONS)),

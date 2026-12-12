@@ -49,7 +49,7 @@ export function DashboardTemplateStart({
     if (choice.blank === DASHBOARD_STARTER_BLANKS.BLANK_HTML) return onWrite()
     if (!choice.starter || !choice.style) return onBlocks(designStarter())
     try {
-      const drawn = await client.fetchQuery(
+      const drawn = await client.query(
         api.templates.starter.queryOptions(
           { id: choice.starter, style: choice.style },
           DASHBOARD_STARTER_CACHE,

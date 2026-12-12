@@ -78,7 +78,7 @@ export function DashboardWebhooks() {
   const [watching, setWatching] = useState<DashboardWebhook | null>(null)
   const [tuning, setTuning] = useState<DashboardWebhook | null>(null)
   const exporter = useDashboardExport(DASHBOARD_SCREENS.WEBHOOKS, (window) =>
-    queryClient.fetchQuery(
+    queryClient.query(
       api.webhooks.list.queryOptions({
         q: rows.search,
         status: dashboardFilterOf(status, valuesOf(DASHBOARD_WEBHOOK_STATUSES)),

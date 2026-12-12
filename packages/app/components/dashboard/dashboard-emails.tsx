@@ -85,7 +85,7 @@ export function DashboardEmails() {
   const picked = dashboardFilterOf(status, valuesOf(DASHBOARD_EMAIL_STATUSES))
   const mode = dashboardFilterOf(kind, valuesOf(DASHBOARD_MODES))
   const exporter = useDashboardExport(DASHBOARD_SCREENS.EMAILS, (window) =>
-    queryClient.fetchQuery(
+    queryClient.query(
       api.emails.list.queryOptions({
         q: rows.search,
         status: picked,

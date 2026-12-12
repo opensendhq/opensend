@@ -559,10 +559,10 @@ describe('one starter', () => {
     expect(again.body).toEqual(dark.body)
   })
 
-  test('fills a picture and a link from their defaults, and leaves an empty link as nothing to follow', async () => {
+  test('leaves a picture with no default as its variable, fills a link from its default, and leaves an empty link as nothing to follow', async () => {
     const { call } = appWith()
     const release = await call('GET', starterPath('product-announcement'))
-    expect(release.body.html).toContain('src="https://placehold.co/1200x600/09090B/FAFAFA/png?text=Release+notes"')
+    expect(release.body.html).toContain('src="{{heroImage}}"')
     expect(release.body.html).toContain('href="https://example.com/email-preferences"')
     expect(release.body.html).toContain('href="{{readMoreUrl}}"')
     const listing = await call('GET', starterPath('new-listing-match'))
@@ -875,7 +875,7 @@ describe.each(Object.keys(STORES))('a broadcast made from a starter on the %s st
     expect(made.body.design.style).toEqual(starter.design.style)
     expect(made.body.design.dark).toEqual(starter.design.dark)
     expect(outline(made.body.design.body)).toEqual(outline(starter.design.body))
-    expect(made.body.html).toContain('src="https://placehold.co/1200x600/09090B/FAFAFA/png?text=Release+notes"')
+    expect(made.body.html).toContain(`src="${DASHBOARD_DESIGN_IMAGE_PLACEHOLDER}"`)
     expect(made.body.html).toContain('href="https://example.com/email-preferences"')
     expect(made.body.html).toContain(`href="${DASHBOARD_DESIGN_LINK_PLACEHOLDER}"`)
     expect(made.body.html).not.toContain('{{')

@@ -177,7 +177,7 @@ export function useDashboardAsk(): DesignSystemAskSession {
       leave()
       const asked = chat.current
       void client
-        .fetchQuery(api.ask.chat.queryOptions({ id }))
+        .query(api.ask.chat.queryOptions({ id }))
         .then((opened) => {
           if (chat.current !== asked) return
           kept.current = opened.id

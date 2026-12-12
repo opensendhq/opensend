@@ -25,7 +25,7 @@ export function useDashboardStarterPreviews(): DashboardStarterWant {
     while (next) {
       const key = next
       await client
-        .fetchQuery(api.templates.starter.queryOptions(key, DASHBOARD_STARTER_CACHE))
+        .query(api.templates.starter.queryOptions(key, DASHBOARD_STARTER_CACHE))
         .catch(() => failed.current.add(JSON.stringify(key)))
       next = waiting()
     }

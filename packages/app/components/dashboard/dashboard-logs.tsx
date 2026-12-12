@@ -70,7 +70,7 @@ export function DashboardLogs() {
   const resourceId = params.get(DASHBOARD_LOG_PARAMS.RESOURCE) ?? undefined
   const keys = useQuery(api.apiKeys.list.queryOptions({ limit: DASHBOARD_LIST_LIMIT }))
   const exporter = useDashboardExport(DASHBOARD_SCREENS.LOGS, (window) =>
-    queryClient.fetchQuery(
+    queryClient.query(
       api.logs.list.queryOptions({
         q: rows.search,
         outcome,

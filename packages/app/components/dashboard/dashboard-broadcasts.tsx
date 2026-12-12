@@ -84,7 +84,7 @@ export function DashboardBroadcasts() {
   const audiences = useQuery(api.audiences.list.queryOptions({ limit: DASHBOARD_LIST_LIMIT }))
   const exporter = useDashboardExport(DASHBOARD_SCREENS.BROADCASTS, (window) =>
     queryClient
-      .fetchQuery(
+      .query(
         api.broadcasts.list.queryOptions({
           q: rows.search,
           status: dashboardFilterOf(status, valuesOf(DASHBOARD_BROADCAST_STATUSES)),

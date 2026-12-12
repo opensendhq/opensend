@@ -10,6 +10,7 @@ import {
 import { fillPath } from '#api/constants/paths'
 import { createDashboardAuth } from '#api/lib/dashboard/auth'
 import { codeAdmitted } from '#api/lib/dashboard/auth-throttle'
+import { memoryFiles } from '#api/lib/dashboard/files'
 import { dashboardPorts } from '#api/lib/dashboard/ports'
 import { d1DashboardStore } from '#api/lib/dashboard/store-d1'
 import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
@@ -30,7 +31,10 @@ const BASE: DashboardEnv = {
   API_URL: API,
 }
 
-type WorldOptions = { env?: DashboardEnv; mail?: boolean; host?: string; botCheck?: DashboardBotCheckPort }
+type WorldOptions = { env?: DashboardEnv; mail?: boolean; host?: string; botCheck?: DashboardBotCheckPort; files?: boolean }
+
+const PICTURE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64')
+const KEPT_PICTURE = /^http:\/\/localhost:2222\/v1\/files\/img_[0-9a-f]{24}\.png$/
 
 const worldOf = (kind: string, options: WorldOptions = {}) => {
   const db = kind === 'd1' ? sqliteD1() : undefined
@@ -47,6 +51,7 @@ const worldOf = (kind: string, options: WorldOptions = {}) => {
             return { accepted: true, detail: '' }
           },
     botCheck: options.botCheck ?? null,
+    ...(options.files ? { files: memoryFiles(), apiUrl: API } : {}),
   }
   const auth = createDashboardAuth(env, store, ports)
   const app = dashboardGroupApp({ store: () => store, ports: () => ports, auth: () => auth, platform: () => null })
@@ -490,7 +495,7 @@ const jwtOf = (claims: Record<string, unknown>): string => {
   return `${part({ alg: 'none', typ: 'JWT' })}.${part(claims)}.x`
 }
 
-type Provider = { github?: { email: string; verified: boolean; name?: string }; google?: Record<string, unknown> }
+type Provider = { github?: { email: string; verified: boolean; name?: string; avatar?: string }; google?: Record<string, unknown> }
 
 const standIn = (provider: Provider) => {
   const asked: string[] = []
@@ -509,7 +514,11 @@ const standIn = (provider: Provider) => {
       ])
     }
     if (url.startsWith('https://api.github.com/user')) {
-      return json({ id: 4242, login: 'octo', name: provider.github?.name ?? 'Octo Cat', email: null, avatar_url: 'https://example.com/a.png' })
+      return json({ id: 4242, login: 'octo', name: provider.github?.name ?? 'Octo Cat', email: null, avatar_url: provider.github?.avatar ?? 'https://example.com/a.png' })
+    }
+    if (url === 'https://example.com/gone.png') return new Response('gone', { status: 404 })
+    if (url.startsWith('https://example.com/') && url.endsWith('.png')) {
+      return new Response(PICTURE, { headers: { 'content-type': 'image/png' } })
     }
     if (url.startsWith('https://oauth2.googleapis.com/token')) {
       return json({ access_token: 'g-token', token_type: 'Bearer', expires_in: 3600, id_token: jwtOf(provider.google ?? {}) })
@@ -562,9 +571,9 @@ describe.each(['memory', 'd1'])('signing in with Google or GitHub on the %s stor
     expect(begun.status).toBeGreaterThanOrEqual(400)
   })
 
-  test('GitHub signs a person in with their verified primary address', async () => {
+  test('GitHub signs a person in with their verified primary address, and their picture is a copy of our own', async () => {
     const asked = standIn({ github: { email: 'Octo@Example.com', verified: true, name: 'Octo Cat' } })
-    const { browser } = worldOf(kind, { env: SOCIAL })
+    const { browser } = worldOf(kind, { env: SOCIAL, files: true })
     const octo = browser()
     const { begun, url } = await start(octo, 'github')
     expect(begun.status).toBe(200)
@@ -581,8 +590,33 @@ describe.each(['memory', 'd1'])('signing in with Google or GitHub on the %s stor
     expect(workspace.status).toBe(200)
     expect(workspace.body.viewer.email).toBe('octo@example.com')
     expect(workspace.body.viewer.name).toBe('Octo Cat')
-    expect(workspace.body.viewer.image).toBe('https://example.com/a.png')
+    expect(workspace.body.viewer.image).toMatch(KEPT_PICTURE)
+    expect(asked.filter((line) => line === 'GET https://example.com/a.png')).toHaveLength(1)
+    const served = await octo.call('GET', new URL(workspace.body.viewer.image).pathname)
+    expect(served.status).toBe(200)
+    expect(served.headers.get('content-type')).toBe('image/png')
+    expect((await octo.call('GET', API_PATHS.DASHBOARD_ACCOUNT)).body.user.image).toBe(workspace.body.viewer.image)
+    expect(asked.filter((line) => line === 'GET https://example.com/a.png')).toHaveLength(1)
     expect(workspace.body.name).toBe("Octo Cat's workspace")
+  })
+
+  test('a sign-in picture is never linked where it came from: one that cannot be fetched, or with no storage to keep it, is left out', async () => {
+    standIn({ github: { email: 'octo@example.com', verified: true, avatar: 'https://example.com/gone.png' } })
+    const kept = worldOf(kind, { env: SOCIAL, files: true })
+    const octo = kept.browser()
+    const begun = await start(octo, 'github')
+    await finish(octo, 'github', begun.url?.searchParams.get('state') ?? '')
+    expect((await octo.call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.viewer.image).toBeNull()
+
+    const asked = standIn({ github: { email: 'octo@example.com', verified: true } })
+    const bare = worldOf(kind, { env: SOCIAL })
+    const again = bare.browser()
+    const second = await start(again, 'github')
+    await finish(again, 'github', second.url?.searchParams.get('state') ?? '')
+    const workspace = await again.call('GET', API_PATHS.DASHBOARD_WORKSPACE)
+    expect(workspace.status).toBe(200)
+    expect(workspace.body.viewer.image).toBeNull()
+    expect(asked.some((line) => line.includes('example.com/a.png'))).toBe(false)
   })
 
   test('GitHub is refused when the address was never verified, and when the state is not ours', async () => {
@@ -684,6 +718,47 @@ describe.each(['memory', 'd1'])('signing in with Google or GitHub on the %s stor
       callbackURL: 'https://evil.example/steal',
     })
     expect(begun.status).toBe(403)
+  })
+})
+
+describe('a picture held from before sign-in pictures were copied', () => {
+  afterEach(() => {
+    globalThis.fetch = realFetch
+  })
+
+  const heldAs = async (address: string) => {
+    const asked = standIn({})
+    const world = worldOf('d1', { files: true })
+    const ada = world.browser()
+    await ada.signIn('ada@example.com')
+    const db = world.env.DB!
+    await db.prepare('UPDATE auth_users SET image = ? WHERE email = ?').bind(address, 'ada@example.com').run()
+    const stored = async () =>
+      (await db.prepare('SELECT image FROM auth_users WHERE email = ?').bind('ada@example.com').first<{ image: string | null }>())?.image ?? null
+    return { asked, ada, stored }
+  }
+
+  test('is copied on the next request, and the copy is what is kept and shown from then on', async () => {
+    const { asked, ada, stored } = await heldAs('https://example.com/old.png')
+    const first = await ada.call('GET', API_PATHS.DASHBOARD_WORKSPACE)
+    expect(first.body.viewer.image).toMatch(KEPT_PICTURE)
+    expect(await stored()).toBe(first.body.viewer.image)
+    expect((await ada.call('GET', API_PATHS.DASHBOARD_ACCOUNT)).body.user.image).toBe(first.body.viewer.image)
+    expect(asked.filter((line) => line === 'GET https://example.com/old.png')).toHaveLength(1)
+  })
+
+  test('is dropped when it cannot be fetched any more, and never shown', async () => {
+    const { ada, stored } = await heldAs('https://example.com/gone.png')
+    expect((await ada.call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.viewer.image).toBeNull()
+    expect(await stored()).toBeNull()
+  })
+
+  test('a file of ours under another address of ours is shown at this one, and nothing is fetched', async () => {
+    const path = fillPath(API_PATHS.DASHBOARD_FILE, { key: `img_${'a'.repeat(24)}.webp` })
+    const { asked, ada, stored } = await heldAs(`https://api.old.example${path}`)
+    expect((await ada.call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.viewer.image).toBe(`${API}${path}`)
+    expect(await stored()).toBe(`https://api.old.example${path}`)
+    expect(asked).toEqual([])
   })
 })
 

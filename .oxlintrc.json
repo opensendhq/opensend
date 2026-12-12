@@ -29,6 +29,7 @@
     "house/exports-are-named": "error",
     "house/paths-are-constants": "error",
     "house/names-come-from-config": "error",
+    "house/files-are-our-own": "error",
     "house/constants-have-types": "error",
     "house/dropdowns-are-shared": "error",
     "house/inputs-have-placeholders": "error"

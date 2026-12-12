@@ -541,6 +541,23 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   page whose address carries a token, a code or a program's request goes on
   `ANALYTICS_HELD_PATHS` (`packages/app/constants/analytics.ts`) in the same change: nothing
   loads there until the visitor moves on (`docs/dashboard.md`, Analytics).
+- Every font, picture and file the product shows is ours, served from our own address. A font is
+  an npm package (`@fontsource`) that the build bundles into `/assets/`, or a copy under `/brand`
+  that a letter links. A picture of a person or a workspace, an upload, the copy of an email's
+  image and a file of received mail live in our storage (R2, or the files folder of a server of
+  one's own) and are served from `/v1/files/` or a signed link of ours. A picture Google or
+  GitHub hands over at sign-in is downloaded and copied there, never linked (`copiedPicture`),
+  and `ownPictureOf` keeps any other address from being handed out. Never Google Fonts, Gravatar,
+  a favicon or logo service, a placeholder or stock picture, or any other company's server, which
+  learns the network address of everyone who opens the page or the mail. The owner asked for it
+  on 2026-12-12 ("no google fonts or anything anywhere, even in the mails", then "we never show
+  attachments from somewhere else besides our servers ... this is an in-code rule, agent rule and
+  we apply it everywhere"), and the privacy policy promises it (`site.privacy.cookiesFiles`).
+  `house/files-are-our-own` refuses such an address in code, and `test/files-our-own.test.ts` in
+  `apps/api` holds every style sheet, page, letter and starter to it. What a workspace puts into
+  its own design by an address is the one exception today: the editor's canvas shows its images
+  and web fonts from there, and an email links them there when no copy is kept
+  (`docs/dashboard.md`, The email API, Image hosting).
 - A sign-in ends at the second step. For an account with two-factor authentication on, a session
   that has not passed its code is nobody: read the person behind a request with `auth.userOf`
   and nothing else, and a new way in needs no code of its own (`docs/dashboard.md`,

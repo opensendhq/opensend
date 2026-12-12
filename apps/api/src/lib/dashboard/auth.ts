@@ -78,6 +78,8 @@ import {
   invitationOpen,
 } from '#api/lib/dashboard/membership'
 import { serverRowOf } from '#api/lib/dashboard/server'
+import { imageHostOf } from '#api/lib/dashboard/image-rows'
+import { copiedPicture, ownPictureOf } from '#api/lib/dashboard/pictures'
 import { sessionCookieIn, sessionHintsFor } from '#api/lib/dashboard/session-hint'
 import {
   dropTwoFactor,
@@ -306,7 +308,8 @@ export const createDashboardAuth = (
             if ((await closed()) && !admitting.includes(email) && !(await invited(email))) {
               throw refusal('FORBIDDEN', DASHBOARD_AUTH_REFUSALS.SIGN_UPS_CLOSED)
             }
-            return { data: { ...user, email, name: displayNameOf(user.name ?? '', email) } }
+            const image = user.image ? await copiedPicture(ports, email, user.image) : null
+            return { data: { ...user, email, name: displayNameOf(user.name ?? '', email), image } }
           },
         },
       },
@@ -328,7 +331,7 @@ export const createDashboardAuth = (
                 id: user.id,
                 name: user.name,
                 email: user.email,
-                image: user.image ?? null,
+                image: ownPictureOf(ports, user.image ?? null),
               })
             } catch (error) {
               log.error('workspaces_not_entered', { error })
@@ -452,6 +455,20 @@ export const createDashboardAuth = (
       : response
   }
 
+  const pictureHeld = async (id: string, image: string | null): Promise<string | null> => {
+    if (!image) return null
+    const own = ownPictureOf(ports, image)
+    if (own || !imageHostOf(ports)) return own
+    const copy = await copiedPicture(ports, id, image)
+    try {
+      const context = await auth.$context
+      await context.internalAdapter.updateUser(id, { image: copy })
+    } catch (error) {
+      log.error('picture_not_kept', { error })
+    }
+    return copy
+  }
+
   return {
     options: (request) => ({
       email: Boolean(ports.mail) || showsCodes(request),
@@ -471,7 +488,7 @@ export const createDashboardAuth = (
         id: found.user.id,
         name: found.user.name,
         email: found.user.email,
-        image: found.user.image ?? null,
+        image: await pictureHeld(found.user.id, found.user.image ?? null),
         twoFactor: held.enabled,
       }
     },
@@ -502,7 +519,7 @@ export const createDashboardAuth = (
           id: made.id,
           name: made.name,
           email: made.email,
-          image: made.image ?? null,
+          image: ownPictureOf(ports, made.image ?? null),
         }
         await enterWorkspaces(store, ports, user)
         return user
@@ -539,27 +556,37 @@ export const createDashboardAuth = (
         id: found.user.id,
         name: found.user.name,
         email: found.user.email,
-        image: found.user.image ?? null,
+        image: ownPictureOf(ports, found.user.image ?? null),
       }
     },
     userById: async (id: string): Promise<DashboardSessionUser | null> => {
       const context = await auth.$context
       const found = await context.internalAdapter.findUserById(id)
       if (!found) return null
-      return { id: found.id, name: found.name, email: found.email, image: found.image ?? null }
+      return {
+        id: found.id,
+        name: found.name,
+        email: found.email,
+        image: ownPictureOf(ports, found.image ?? null),
+      }
     },
     updateUser: async (id, changes): Promise<DashboardSessionUser | null> => {
       const context = await auth.$context
       const found = await context.internalAdapter.findUserById(id)
       if (!found) return null
-      await context.internalAdapter.updateUser(id, changes)
+      await context.internalAdapter.updateUser(id, {
+        ...changes,
+        ...(typeof changes.image === 'string'
+          ? { image: await copiedPicture(ports, id, changes.image) }
+          : {}),
+      })
       const saved = await context.internalAdapter.findUserById(id)
       if (!saved) return null
       return {
         id: saved.id,
         name: saved.name,
         email: saved.email,
-        image: saved.image ?? null,
+        image: ownPictureOf(ports, saved.image ?? null),
         twoFactor: twoFactorOn(saved),
       }
     },
@@ -600,7 +627,7 @@ export const createDashboardAuth = (
         id: saved.id,
         name: saved.name,
         email: saved.email,
-        image: saved.image ?? null,
+        image: ownPictureOf(ports, saved.image ?? null),
         twoFactor: twoFactorOn(saved),
       }
     },

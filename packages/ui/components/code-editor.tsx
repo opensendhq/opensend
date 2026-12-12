@@ -33,7 +33,7 @@ export function CodeEditor({
         <div
           aria-hidden
           className={cn(
-            'text-muted-foreground/60 font-code sticky start-0 z-10 select-none border-e bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] px-3 py-4 text-end tabular-nums',
+            'text-muted-foreground/60 font-code sticky inset-s-0 z-10 select-none border-e bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] px-3 py-4 text-end tabular-nums',
             MIGRATION_CODE_TEXT_CLASS,
           )}
         >

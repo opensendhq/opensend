@@ -870,10 +870,10 @@ What the groups hold:
   written in the code. The status is not a page of the site: its menu and `/status` open the status
   page (The status page). The blog is not one of these pages any more: it has routes, authors and a section of
   its own (The blog).
-- **Legal** (`/terms`, `/privacy`). The terms are in force since 2026-12-06 and the privacy page
-  since 2026-12-11 (`SITE_LEGAL_IN_FORCE` and `SITE_PRIVACY_IN_FORCE` in
+- **Legal** (`/terms`, `/privacy`). The terms and the privacy page are both in force since
+  2026-12-12 (`SITE_LEGAL_IN_FORCE` and `SITE_PRIVACY_IN_FORCE` in
   `constants/site-legal.ts`, each shown as a dated line at the top of its page). Written from what
-  the code does, and from the owner's three answers of that day: the business is {product} (the
+  the code does, and from the owner's three answers of 2026-12-06: the business is {product} (the
   name from the config), the service is offered in every country with no country's law and no
   court chosen, and he accepts no responsibility, so the software, the service and the site come
   as they are, with no warranty and no liability as far as the law allows. The privacy page names
@@ -881,8 +881,13 @@ What the groups hold:
   rights a person has, and has a section on signing in with Google or GitHub: the scopes asked for
   (`openid`, `email`, `profile`; `read:user`, `user:email`), that the access tokens are stored
   encrypted and used for nothing else, the Limited Use statement Google asks for, and how to take
-  the access back. Requests go through the contact form, so it has to deliver. Change the date
-  when the text changes.
+  the access back. It also says that every font and picture of the site, the dashboard and the
+  mail we send is a file of our own, none coming from Google Fonts or another company's server,
+  and that a sign-in picture is copied into our storage, apart from what a workspace puts into its
+  own design by an address (`site.privacy.cookiesFiles`, `accountPerson` and `othersSignIn`, since
+  2026-12-12).
+  Requests go through the contact form, so it has to deliver. Change the date when the text
+  changes.
 - **In the dashboard** (Settings, Documents, since 2026-12-12). The tab lists the terms, the
   privacy page and `/security`, and nothing else (`DASHBOARD_SETTINGS_DOCUMENT_GROUPS` in
   `constants/dashboard-settings-pages.tsx`). Each row opens its page in a new tab and offers the
@@ -1774,8 +1779,23 @@ for a person.
   It answers a signed-in person only and is not a tool, because a key is not a person. The name
   and the picture live in the sign-in tables, so the method writes them through `people` on the
   context, which is the sign-in layer's `updateUser`, and then gives the person's member row in
-  every workspace the new name. A picture from Google or GitHub is an address elsewhere and is
-  left alone when it is replaced.
+  every workspace the new name.
+- A picture from Google or GitHub is copied too, never linked where it is (the owner's rule of
+  2026-12-12: every picture the product shows comes from our own storage). When a sign-in makes
+  the account, `databaseHooks.user.create.before` in `lib/dashboard/auth.ts` downloads the
+  picture through `ports.download`, with every check an email image passes, and stores it like an
+  upload, under a key made from the address and what is in it (`copiedPicture` in
+  `lib/dashboard/pictures.ts`). An account made before that day still holding an address of
+  Google or GitHub has it copied the same way on its next request (`userOf`), and the copy is
+  written back, so it is fetched once. A picture that cannot be fetched, or that has no storage
+  to go to, is left out, and the person has none until they upload one. Nothing hands out another
+  company's address: every person `userOf`, `userById` and the rest answer passes `ownPictureOf`,
+  which keeps a picture only when its path is one of our files (`/v1/files/<key>`) and builds the
+  address again on `API_URL`. So a picture saved by a local run, which shares this database and
+  writes `localhost`, or under an earlier address of the API, is shown from the current one, and
+  `updateUser` copies any other address before it stores it. `test/dashboard-auth.test.ts`
+  covers the copy at sign-in, the copy of an older picture, one that cannot be fetched and a
+  file of ours under another address of ours.
 - The first-sign-in screen is `components/dashboard/dashboard-welcome.tsx`. `DashboardFrame`
   draws it in place of the dashboard while the open workspace is not named and the person is its
   owner, so it comes before every dashboard page, the one that allows a program in included.
@@ -2178,7 +2198,7 @@ environment switches on.
 | `support` | `SUPPORT_EMAIL` | The product's own mail names no address to reply to, and the contact form answers `support_off` |
 | `post` | Always: `fetch` with a five second limit and no redirects | - |
 | `read` | Always: a `GET` with a ten second limit and no redirects, used only to ask Resend about a key or an account (Coming from Resend) | - |
-| `download` | Always: fetches one image for a copy, under the rules of Image hosting (The email API) | - |
+| `download` | Always: fetches one image for a copy, under the rules of Image hosting (The email API), and the picture a sign-in with Google or GitHub hands over | - |
 | `downloadFile` | Always: fetches one file of a received email from the platform's link, as a stream, under the rules of Receiving (The platform) | - |
 | `files` | An R2 bucket bound as `FILES`, or memory when the Worker has no bindings at all | No image is copied, emails link every image where it is, `images.add` answers `images_off` and the `images` service is `off`. The files of received mail are listed as `not_kept` |
 | `sign` | `AUTH_SECRET` | Unsubscribe links cannot be made or checked, and no link to download a received file or to show its picture is handed out |
@@ -2919,7 +2939,10 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   `truetype` or `opentype`) and, to say which cut the file holds, a `weight` (100 to 900 in
   hundreds, or `normal` or `bold`) and a `style` (`normal` or `italic`). The file stays where its
   owner hosts it: the API stores the address and never fetches it. An image is copied (Image
-  hosting, below), a font is not.
+  hosting, below), a font is not. So a workspace's own font is a font the product loads from
+  another address: the editor's canvas loads it from where its owner put it (the preview's
+  frames load no web font at all), and the privacy page says so (`site.privacy.cookiesFiles`).
+  Every other font is a file of our own (`docs/design-system.md`, The typeface).
   `design-schemas.ts` takes a full `https` address and refuses `http`, every other scheme and a
   variable. The `family` is one name without commas or quotes, the `fallback` is checked with
   `FONT_FAMILY_PATTERN`, and the same family, weight and style twice is refused, with `normal`
@@ -3211,7 +3234,12 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   `variables` of a starter now (a name, a label, a kind and a default, or `null` for none), the
   web fonts of the five styles that name one (Inter, Work Sans, Playfair Display, Nunito and
   Geist Mono), which are not loaded any more, so a style writes its whole stack and the fallback
-  shows where the font is not installed, and Tailwind. The `unsubscribeUrl` of a spec is
+  shows where the font is not installed, and Tailwind. A starter names no picture at an address:
+  each picture is a variable of the `image` kind with no default, so a template made from it
+  holds the box of a new image until a person chooses one, and the starter's own preview keeps
+  the variable. The two of the marketing category had pictures of placehold.co as defaults until
+  2026-12-12, when every picture the product shows had to come from our own storage, and
+  `test/files-our-own.test.ts` holds every starter to it. The `unsubscribeUrl` of a spec is
   `unsubscribe_url` here, the name a broadcast fills for each contact, and only the six starters
   that draw the link list it. Two defaults named the old product: the product name is
   `PRODUCT_NAME` now, and the billing address is on `example.com`.
@@ -3746,7 +3774,7 @@ one that does not, so theirs ends in a slash. Checked against the SDKs' sources 
   a batch, and a schedule phrase that is not `in <number> <unit>`. Each answers 422 and names the
   field, so nothing is sent in a way the caller did not ask for.
 - **The check.** `test/dashboard-resend.test.ts` runs the wire shapes on both stores, and then
-  drives the API with the official `resend` package (6.41.0), a dev dependency of `apps/api`
+  drives the API with the official `resend` package (6.44.0), a dev dependency of `apps/api`
   pinned at the version it was checked with: emails, batches, domains, keys, templates and a
   send from one, segments, contacts, broadcasts, webhooks, suppressions and received mail.
   Update the package and a change in what the SDK sends shows up as a failing test. The shapes
@@ -5060,7 +5088,10 @@ through `designInput`, the check a customer's design passes.
   are drawn in code (`lib/brand-dots.ts`) and written by `lib/gif-encoder.ts`, a small encoder of
   our own, so the script needs no image tool. About 16 KB each.
 - `geist.woff2` and `geist-mono.woff2`, the typefaces, copied from the packages the site loads
-  them from. The code of the sign-in mail is set in Geist Mono.
+  them from. The code of the sign-in mail is set in Geist Mono. These six files are all a letter
+  loads: no letter links a font service such as Google Fonts or a picture of another company, the
+  owner's rule of 2026-12-12 for every font and picture of the product (`docs/design-system.md`,
+  The typeface), and `test/files-our-own.test.ts` fails while one loads anything else.
 
 A letter links them by the web app's address (`systemBrandOf`, from `ports.appUrl`). A light
 mail shows `logo.png` and `dots.gif`, and the letter's own CSS swaps in the dark pictures with
@@ -6910,8 +6941,9 @@ step, or the next push undoes it.
 
 - The dashboard prints the key of issue detection as `issue_detection`. Wrangler's key is
   `observability.issues`, and it needs wrangler 4.134.0 or later (Cloudflare's page on the
-  configuration file, read that day). Both apps were on 4.129.0 and now pin 4.147.0, the
-  version the owner's `ip2geo` project deploys with the same block. An older wrangler warns
+  configuration file, read that day). The apps were on 4.129.0, then pinned 4.147.0, the
+  version the owner's `ip2geo` project deploys with the same block, and pin 4.173.1 since the
+  upgrade of 2026-12-12 (Dependencies). An older wrangler warns
   about the key and may not send it.
 - `redact_query_string` is on in both, so a log keeps no query string: an address can carry a
   code or a token, as the callback of a sign-in provider does.
@@ -7916,6 +7948,30 @@ and a message sent with Python's `smtplib` became an email (In containers, Check
 
 Not proven: no other mail client (Outlook, Thunderbird, Apple Mail, Postfix as a smarthost), no
 certificate of a public authority and no server on the internet.
+
+## Dependencies
+
+Every dependency moved to its newest version on 2026-12-12, at the owner's request ("upgrade
+everything ... apply their requirements and changes"), in waves that each passed every check
+below, the screens compared picture by picture with the ones before. What the next upgrade has
+to know:
+
+- `ua-parser-js` stays on 1.x (1.0.42), the last line under the MIT licence: from 2.0 it is
+  AGPL-3.0, which the product's own licence cannot take in.
+- `react-hotkeys-hook` stays on 5.1.0. From 5.2 to 5.4.0, the newest, a shortcut on a shifted
+  symbol no longer fires (the `?` that opens the list of shortcuts; an upstream fix is open), a
+  letter no longer falls back to its physical key on a keyboard layout that is not Latin, and every
+  shortcut stops while a toggle, a slider or an option has focus. Move once a release fixes the
+  first two.
+- `react`, `react-dom` and `wrangler` are pinned in each app and again in the root `overrides`,
+  which wins. Change both together, then remove every `node_modules` and install again: Bun
+  1.3.14 left motion, virtua, react-hook-form and three others linked to React 19.2.3 after the
+  override moved to 19.3.1, and the site's dev server then failed with "Cannot read properties of
+  null (reading 'useState')". A production build hid it, because the configs dedupe React.
+- Since React Router 7.18, `react-router typegen` loads each app's `vite.config.ts` as a
+  production build does. The three configs refuse to start without their envless values, except
+  for `typegen` (`typegenOnly`), which reads none of them and which the push hook runs with no
+  envless.
 
 ## Checks
 

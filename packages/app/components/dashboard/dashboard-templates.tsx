@@ -82,7 +82,7 @@ export function DashboardTemplates() {
   )
   const exporter = useDashboardExport(DASHBOARD_SCREENS.TEMPLATES, (window) =>
     queryClient
-      .fetchQuery(
+      .query(
         api.templates.list.queryOptions({
           q: paging.search,
           status: dashboardFilterOf(status, valuesOf(DASHBOARD_TEMPLATE_STATUSES)),

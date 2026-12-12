@@ -14,7 +14,6 @@ export function TabIndicator({
   variant,
   transition,
   className,
-  style,
   withinTrack,
 }: TabIndicatorProps) {
   const still = useStillMotion()
@@ -22,14 +21,13 @@ export function TabIndicator({
   const trackRef = useTrackSlide(withinTrack ? layoutId : null, still ? null : moving)
   const classes = cn(TAB_INDICATOR_CLASSES[variant], className)
 
-  if (withinTrack) return <span ref={trackRef} aria-hidden style={style} className={classes} />
+  if (withinTrack) return <span ref={trackRef} aria-hidden className={classes} />
 
   return (
     <motion.span
       aria-hidden
       layoutId={layoutId}
       transition={still ? TAB_INDICATOR_STILL : moving}
-      style={style}
       className={classes}
     />
   )

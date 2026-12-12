@@ -43,14 +43,16 @@ const keyedMessagesInBuild = (): Plugin => ({
   },
 })
 
+const typegenOnly = process.argv.includes('typegen')
+
 const fromEnvless = (name: string): string => {
   const value = process.env[name]
-  if (!value) {
+  if (!value && !typegenOnly) {
     throw new Error(
       `${name} is empty. It comes from envless (opensend/dashboard): start through bun run dev or bun run build, and set it there if it is missing.`,
     )
   }
-  return value
+  return value ?? ''
 }
 
 const portable = process.env.PORTABLE_BUILD === '1'

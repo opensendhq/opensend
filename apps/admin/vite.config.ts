@@ -3,14 +3,16 @@ import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 import tsconfigPaths from 'vite-tsconfig-paths'
 
+const typegenOnly = process.argv.includes('typegen')
+
 const fromEnvless = (name: string): string => {
   const value = process.env[name]
-  if (!value) {
+  if (!value && !typegenOnly) {
     throw new Error(
       `${name} is empty. It comes from envless (opensend/web): start through bun run dev or bun run build, and set it there if it is missing.`,
     )
   }
-  return value
+  return value ?? ''
 }
 
 const sharedDependencies = [

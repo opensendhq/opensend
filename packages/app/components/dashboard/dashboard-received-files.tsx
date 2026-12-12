@@ -43,7 +43,7 @@ export function DashboardReceivedFiles({ emailId, files, loading }: DashboardRec
   const download = (file: DashboardReceivedFile) => {
     setAsking(file.id)
     queryClient
-      .fetchQuery(
+      .query(
         api.inbound.attachment.queryOptions({ id: emailId, attachment: file.id }, { staleTime: 0 }),
       )
       .then((link) => {

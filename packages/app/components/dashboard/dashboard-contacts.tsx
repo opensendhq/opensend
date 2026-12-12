@@ -72,7 +72,7 @@ export function DashboardContacts() {
     api.audiences.list.queryOptions({ limit: DASHBOARD_PEOPLE_AUDIENCES_LIMIT }),
   )
   const exporter = useDashboardExport(DASHBOARD_EXPORT_CONTACTS, (window) =>
-    queryClient.fetchQuery(
+    queryClient.query(
       api.contacts.list.queryOptions({
         audienceId: audienceId === DASHBOARD_FILTER_ALL ? undefined : audienceId,
         q: rows.search,

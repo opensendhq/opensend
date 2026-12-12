@@ -1,4 +1,3 @@
-// @ts-expect-error
 import { renderToReadableStream } from 'react-dom/server.browser'
 import type { EntryContext } from 'react-router'
 import { ServerRouter } from 'react-router'

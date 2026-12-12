@@ -7,8 +7,9 @@ import type { DashboardDesign } from '#api/types/interfaces/dashboard-design'
 import type {
   DashboardBytes,
   DashboardFileBody,
+  DashboardHostedKind,
+  DashboardHostedType,
   DashboardImageStatus,
-  DashboardImageType,
 } from '#api/types/types/dashboard-images'
 
 export interface DashboardImageStatuses {
@@ -24,6 +25,25 @@ export interface DashboardImageTypes {
   WEBP: 'image/webp'
 }
 
+export interface DashboardFontTypes {
+  WOFF2: 'font/woff2'
+  WOFF: 'font/woff'
+  TTF: 'font/ttf'
+  OTF: 'font/otf'
+}
+
+export interface DashboardHostedKinds {
+  IMAGE: 'image'
+  FONT: 'font'
+}
+
+export interface DashboardHostedFont {
+  family: string
+  file: string
+  fallback: string
+  weight: string
+}
+
 export interface DashboardImageFaults {
   ADDRESS: 'address'
   REDIRECT: 'redirect'
@@ -35,6 +55,7 @@ export interface DashboardImageFaults {
   LARGE: 'large'
   EMPTY: 'empty'
   MISMATCH: 'mismatch'
+  KIND: 'kind'
   STORAGE: 'storage'
   FULL: 'full'
 }
@@ -46,9 +67,10 @@ export interface DashboardImageOrigins {
 
 export interface DashboardImageRow extends DashboardRow {
   source: string
+  kind?: DashboardHostedKind
   status: DashboardImageStatus
   key: string | null
-  type: DashboardImageType | null
+  type: DashboardHostedType | null
   size: number | null
   reason: string | null
   attempts: number
@@ -72,7 +94,7 @@ export interface DashboardImageSteps {
 
 export interface DashboardDownloadedImage {
   ok: true
-  type: DashboardImageType
+  type: DashboardHostedType
   bytes: DashboardBytes
 }
 
@@ -84,14 +106,19 @@ export interface DashboardDownloadFailure {
 export interface DashboardImageCopied {
   ok: true
   key: string
-  type: DashboardImageType
+  type: DashboardHostedType
   size: number
 }
 
 export interface DashboardUploadedImage {
-  type: DashboardImageType
+  type: DashboardHostedType
   bytes: DashboardBytes
   binary: string
+}
+
+export interface DashboardHostedAddress {
+  address: string
+  kind: DashboardHostedKind
 }
 
 export interface DashboardBucketMeta {

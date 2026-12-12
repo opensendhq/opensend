@@ -81,7 +81,7 @@ export function DashboardSettingsImport() {
   const follow = async (id: string): Promise<void> => {
     for (;;) {
       await new Promise((resolve) => setTimeout(resolve, DASHBOARD_IMPORT_POLL_MS))
-      const entry = await queryClient.fetchQuery(
+      const entry = await queryClient.query(
         api.imports.get.queryOptions({ id }, { staleTime: 0 }),
       )
       if (isActive(entry)) continue

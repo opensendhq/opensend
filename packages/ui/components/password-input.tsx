@@ -7,7 +7,7 @@ import { m } from '@repo/messages/paraglide/messages'
 import { cn } from '#ui/lib/utils'
 
 const passwordToggleVariants = cva(
-  'absolute inset-y-0 end-0 flex w-11 items-center justify-center transition-hover',
+  'absolute inset-y-0 inset-e-0 flex w-11 items-center justify-center transition-hover',
   {
     variants: {
       variant: {

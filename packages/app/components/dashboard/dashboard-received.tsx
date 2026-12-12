@@ -47,7 +47,7 @@ export function DashboardReceived() {
   const [domain, setDomain] = useDashboardFilter(DASHBOARD_LIST_PARAMS.DOMAIN, DASHBOARD_FILTER_ALL)
   const domains = useQuery(api.domains.list.queryOptions({ limit: DASHBOARD_LIST_LIMIT }))
   const exporter = useDashboardExport(DASHBOARD_SCREENS.RECEIVED, (window) =>
-    queryClient.fetchQuery(
+    queryClient.query(
       api.inbound.list.queryOptions({
         q: rows.search,
         domain: domain === DASHBOARD_FILTER_ALL ? undefined : domain,

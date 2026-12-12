@@ -264,6 +264,8 @@ export const APP_CONFIG_SDK_NAME_FIELD = /\bSDK_NAME: '([^']+)'/
 export const REGEX_SPECIALS = /[.*+?^${}()|[\]\\]/g
 export const DOMAIN_END = '(?![a-z0-9-])'
 export const BRAND_SCOPE_ROOTS = [...PATH_SCOPE_ROOTS, '/apps/api/test/']
+export const OUTSIDE_FILE_SERVICES =
+  /\b(?:fonts\.googleapis\.com|fonts\.gstatic\.com|ajax\.googleapis\.com\/ajax\/libs\/webfont|(?:use|p)\.typekit\.net|fonts\.adobe\.com|fonts\.bunny\.net|(?:api|cdn)\.fontshare\.com|rsms\.me|fonts\.cdnfonts\.com|fast\.fonts\.net|cloud\.typography\.com|(?:use|kit|ka-f)\.fontawesome\.com|fonts\.coollabs\.io|[a-z0-9-]+\.googleusercontent\.com|avatars\.githubusercontent\.com|(?:[a-z0-9-]+\.)?gravatar\.com|unavatar\.io|ui-avatars\.com|api\.dicebear\.com|source\.boringavatars\.com|robohash\.org|logo\.clearbit\.com|img\.logo\.dev|(?:www\.)?google\.com\/s2\/favicons|t\d\.gstatic\.com|encrypted-tbn\d\.gstatic\.com|icons\.duckduckgo\.com|flagcdn\.com|flagsapi\.com|placehold\.co|(?:via\.)?placeholder\.com|dummyimage\.com|picsum\.photos|placekitten\.com|loremflickr\.com|(?:images|source)\.unsplash\.com|i\.imgur\.com|res\.cloudinary\.com)\b|\b(?:cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com)\/\S*font|\bgithub\.com\/[A-Za-z0-9-]+\.png\b/i
 export const NATIVE_DROPDOWNS = new Set(['select', 'datalist'])
 export const LIST_INPUTS = new Set(['input', 'Input'])
 export const LIST_ATTRIBUTE = 'list'

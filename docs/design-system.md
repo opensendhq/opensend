@@ -53,6 +53,24 @@ through `DASHBOARD_ROOT_LINKS`), so every page has it: the site, the docs, the d
 catalog. To change the typeface: install its package, replace the `@import` there and the family
 in `--typeface-sans`, and set `--type-tracking` and `--type-word-gap` for it.
 
+Every font is a file of our own, as every picture is (Pictures, below). The owner asked for it on
+2026-12-12: no Google Fonts and no other font service anywhere, the mail included, because such a
+service learns the network address of everyone who opens the page or the mail. Each typeface is
+an npm package (`@fontsource-variable/geist`, `@fontsource-variable/geist-mono` and
+`@fontsource/dm-mono`, imported in `fonts.css` and `design-system-fonts.css`), and the build
+bundles its files and serves them from the site's own `/assets/`. The product's own mail links
+copies of Geist and Geist Mono under `/brand/`, taken from the same packages by
+`bun run brand:assets` (`docs/dashboard.md`, The product's own mail). The site, the dashboard and
+the admin load no font from another address, and neither do the analytics scripts (checked on
+2026-12-12). Two gates hold it, for fonts and pictures alike: `house/files-are-our-own` refuses
+the address of a font service, or of another company's pictures, in code
+(`OUTSIDE_FILE_SERVICES` in `lint/constants.mjs`), and `test/files-our-own.test.ts` in
+`apps/api` fails while a tracked style sheet or page loads a font or a picture from an address,
+while a letter loads anything but the app's own `/brand/` files, or while a starter names a
+picture at an address. The privacy page says the same (`site.privacy.cookiesFiles`). The one font
+from elsewhere is one a workspace adds to its own design by its address, which the editor's
+canvas loads from there (The email editor).
+
 ## Type
 
 Small text was hard to read for three reasons, and each has a rule now.
@@ -1203,6 +1221,11 @@ A person and a workspace each have a picture, and one pair of components sets bo
   (`lib/image-crop-render.ts`, `lib/image-webp.ts`). The browser writes it from a canvas. Where
   a browser gives back another format when asked for WebP, as Safari does, the encoder of
   `@jsquash/webp` is loaded for that one picture (`lib/image-webp-codec.ts`), and nowhere else.
+- Every picture of a person or a workspace is a file of ours, served from `/v1/files/`: an upload
+  is stored there, and a picture Google or GitHub hands over at sign-in is copied there, never
+  linked where it is (`docs/dashboard.md`, More workspaces, and a workspace's name and picture).
+  So `PictureField`, `EntityAvatar` and the user menu only ever draw an address of ours, or the
+  drawn avatar.
 
 ## Words on a page
 

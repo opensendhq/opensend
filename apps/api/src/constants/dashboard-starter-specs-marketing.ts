@@ -87,7 +87,7 @@ const DASHBOARD_STARTER_PRODUCT_ANNOUNCEMENT_SPEC: DashboardStarterSpec = {
       name: 'heroImage',
       label: 'Cover image (1200x600 or wider)',
       kind: DASHBOARD_STARTER_VARIABLE_KINDS.IMAGE,
-      default: 'https://placehold.co/1200x600/09090B/FAFAFA/png?text=Release+notes',
+      default: null,
     },
     {
       name: 'preferencesUrl',
@@ -165,7 +165,7 @@ const DASHBOARD_STARTER_ANNOUNCEMENT_SPEC: DashboardStarterSpec = {
       name: 'logo',
       label: 'Logo or photo (square, 160x160 or larger)',
       kind: DASHBOARD_STARTER_VARIABLE_KINDS.IMAGE,
-      default: 'https://placehold.co/160x160/09090B/FAFAFA/png?text=Logo',
+      default: null,
     },
     {
       name: 'senderName',

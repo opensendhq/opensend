@@ -66,7 +66,7 @@ export function DashboardDomains() {
     DASHBOARD_REGION_FILTERS().map((option) => option.value),
   )
   const exporter = useDashboardExport(DASHBOARD_SCREENS.DOMAINS, (window) =>
-    queryClient.fetchQuery(
+    queryClient.query(
       api.domains.list.queryOptions({
         q: rows.search,
         status: dashboardFilterOf(status, valuesOf(DASHBOARD_DOMAIN_STATUSES)),

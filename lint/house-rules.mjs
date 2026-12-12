@@ -33,6 +33,7 @@ import {
   EXEMPT_SCOPE,
   EXTENSION_SUFFIX,
   FILE_PATH_REGISTRIES,
+  OUTSIDE_FILE_SERVICES,
   FRAMEWORK_ROUTE_DIRS,
   FUNCTION_SCOPES,
   GENERATED_MARKER,
@@ -1223,6 +1224,39 @@ const namesComeFromConfig = {
   },
 }
 
+const filesAreOurOwn = {
+  meta: {
+    type: 'problem',
+    docs: {
+      description:
+        'every font, picture and file the product shows is ours, served from our own address, never loaded from another company',
+    },
+  },
+  create(context) {
+    if (isExemptAnywhere(context.filename)) return {}
+    const check = (node, text) => {
+      if (typeof text !== 'string' || text === '') return
+      const service = OUTSIDE_FILE_SERVICES.exec(text)?.[0]
+      if (!service) return
+      context.report({
+        node,
+        message: `A file is loaded from ${service.split(SLASH)[0]}, another company's server, which then learns the network address of everyone who opens the page or the mail. Every font, picture and file the product shows is ours: a font is its npm package (@fontsource) imported in a style sheet, or a copy under /brand for mail; a picture of a person or a workspace is copied into our storage and served from /v1/files (copiedPicture in lib/dashboard/pictures.ts); a picture of our own is a file under apps/web/public (the owner's rule of 2026-12-12, AGENTS.md).`,
+      })
+    }
+    return {
+      Literal(node) {
+        if (typeof node.value === 'string') check(node, node.value)
+      },
+      TemplateLiteral(node) {
+        for (const quasi of node.quasis) check(quasi, quasi.value?.cooked ?? quasi.value?.raw)
+      },
+      JSXText(node) {
+        check(node, node.value)
+      },
+    }
+  },
+}
+
 const isConstAssertion = (node) =>
   node.type === 'TSAsExpression' && node.typeAnnotation?.typeName?.name === CONST_ASSERTION
 
@@ -1340,6 +1374,7 @@ export default {
     'exports-are-named': exportsAreNamed,
     'paths-are-constants': pathsAreConstants,
     'names-come-from-config': namesComeFromConfig,
+    'files-are-our-own': filesAreOurOwn,
     'constants-have-types': constantsHaveTypes,
     'dropdowns-are-shared': dropdownsAreShared,
     'inputs-have-placeholders': inputsHavePlaceholders,

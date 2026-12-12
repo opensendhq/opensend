@@ -34,7 +34,7 @@
     "@open-send/sdk": "workspace:*",
     "@repo/api": "workspace:*",
     "@repo/tsconfig": "workspace:*",
-    "@types/bun": "1.4.2",
+    "@types/bun": "1.4.5",
     "@types/node": "^22.15.3",
     "typescript": "^5.8.3"
   }

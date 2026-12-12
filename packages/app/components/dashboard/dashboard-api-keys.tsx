@@ -120,7 +120,7 @@ export function DashboardApiKeys() {
   const mode = access ? DASHBOARD_MODES.LIVE : dashboardFilterOf(filter, [DASHBOARD_MODES.TEST])
 
   const exporter = useDashboardExport(DASHBOARD_SCREENS.API_KEYS, (window) =>
-    queryClient.fetchQuery(
+    queryClient.query(
       api.apiKeys.list.queryOptions({
         q: rows.search,
         access,

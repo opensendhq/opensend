@@ -679,7 +679,6 @@ export interface TabIndicatorProps {
   variant: TabIndicatorVariant
   transition?: Transition
   className?: string
-  style?: React.CSSProperties
   withinTrack?: boolean
 }
 

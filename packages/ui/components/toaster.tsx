@@ -26,7 +26,7 @@ export const Toaster = () => {
         loading: (
           <>
             <CircleDashed className={`${TOAST_ICON} text-muted-foreground`} />
-            <span className="absolute inset-y-0 end-[18px] flex items-center">
+            <span className="absolute inset-y-0 inset-e-[18px] flex items-center">
               <PixelLoader className={`${TOAST_ICON} text-muted-foreground`} />
             </span>
           </>
