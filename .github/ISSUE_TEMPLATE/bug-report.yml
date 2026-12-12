@@ -1,0 +1,49 @@
+name: Bug report
+description: Something does not work the way the docs say it does.
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting it. Report a security problem privately, as SECURITY.md says, never in an issue.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+      placeholder: I scheduled an email for 9:00 and it went out at once.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to make it happen again
+      description: The smallest set of steps, request or command that shows it.
+      placeholder: |
+        1. Add a domain with click tracking on
+        2. Send an email with a link through POST /v1/emails
+        3. Open the link
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where it runs
+      options:
+        - The hosted cloud
+        - A server of your own
+        - Local development from this repository
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: The SDK, the command line or the server package, when one of them is involved.
+      placeholder: "@open-send/sdk 1.3.0, @open-send/cli 1.1.0"
+  - type: textarea
+    id: output
+    attributes:
+      label: Errors, responses or logs
+      description: Paste what you saw. Leave out API keys, tokens and addresses that are not yours to share.
+      render: text

@@ -1,0 +1,29 @@
+name: Feature request
+description: Something the product could do, or do better.
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: For a larger change, agree on it here before you write it, as CONTRIBUTING.md asks.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you are trying to do
+      description: The job you need done, and what stops you today.
+      placeholder: I send a weekly digest and need to skip contacts who opened nothing in 90 days.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like
+      description: How it could work, from the dashboard, the API, the SDK or the command line.
+      placeholder: A filter on audiences by the date of the last open.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you tried instead
+      placeholder: Exporting the contacts and filtering them by hand.

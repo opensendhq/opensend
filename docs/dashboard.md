@@ -7174,6 +7174,14 @@ What was prepared that day:
 - **`CONTRIBUTING.md`** at the root: the layout, what runs without our values (the test suites,
   the typechecks and `bun run start`), the house rules in short, and commits and pull requests
   from a fork.
+- **What GitHub's community standards ask for.** The owner asked on 2026-12-12 that the
+  repository meet every item of GitHub's checklist. `CODE_OF_CONDUCT.md` is the Contributor
+  Covenant 2.1 as published, with reports going to the support address, as in `SECURITY.md`.
+  `.github/ISSUE_TEMPLATE` holds two issue forms, a bug report and a feature request, and
+  `config.yml`, which turns off blank issues and sends a security report to the security policy
+  and a question to the docs. `.github/PULL_REQUEST_TEMPLATE.md` asks for what `CONTRIBUTING.md`
+  asks of a pull request: the Conventional Commit subject, the docs in the same change, the two
+  checks and the tests, and no AI credit lines.
 - **`TRADEMARKS.md`**: neither licence covers the name and the logo, and it says how a fork
   replaces them. `README.md` links it, `CONTRIBUTING.md` and `LICENSE`.
 - **The git hooks let a fork use branches.** The one-branch rule (`AGENTS.md`, rule 14) holds
@@ -7219,6 +7227,8 @@ What only the owner can do, in this order:
    with our secrets.
 3. Point the checkout at it: `git remote set-url origin https://github.com/opensendhq/opensend.git`.
 4. Archive `opensendhq/os` on GitHub instead of deleting it.
+5. On `opensendhq/opensend`, accept content reports (Settings, Moderation options, Reported
+   content): the one item of GitHub's community standards that is a setting, not a file.
 
 Until step 1, every sentence of this page that says the public repository holds no code stays
 true.
