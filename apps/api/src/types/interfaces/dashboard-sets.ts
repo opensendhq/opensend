@@ -552,6 +552,8 @@ export interface DashboardRefusals {
   SERVER_OWNER_ONLY: 'server_owner_only'
   NOT_SELF_HOSTED: 'not_self_hosted'
   PLATFORM_NOT_LINKED: 'platform_not_linked'
+  PLATFORM_LINK_REFUSED: 'platform_link_refused'
+  PLATFORM_WORKSPACES_FULL: 'platform_workspaces_full'
   PLATFORM_UNREACHABLE: 'platform_unreachable'
   SEND_REFUSED: 'send_refused'
   DOMAIN_NOT_VERIFIED: 'domain_not_verified'

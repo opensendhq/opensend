@@ -1,5 +1,6 @@
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { DASHBOARD_SERVER_SENDINGS } from '@repo/api/constants/dashboard-host'
+import { DASHBOARD_PLATFORM_TENANCIES } from '@repo/api/constants/dashboard-sets'
 import { dashboardPlanLimitsOf } from '@repo/api/constants/dashboard-plans'
 import {
   instanceSending,
@@ -63,22 +64,32 @@ const moduleFor = async (
   return parts.engine === undefined ? loadEngine() : parts.engine
 }
 
+export const platformTenancyOf = (settings: ServerSettings): string =>
+  settings.passed.PLATFORM_TENANCY?.trim() || DASHBOARD_PLATFORM_TENANCIES.SHARED
+
 const planOf = (
   settings: ServerSettings,
   chosen: DashboardInstanceSending,
   installed: boolean,
 ): ServerPlan => {
   const underneath = installed ? SERVER_SENDINGS.ENGINE : SERVER_SENDINGS.NONE
-  if (chosen.way === DASHBOARD_SERVER_SENDINGS.PLATFORM && chosen.key) {
-    return { sending: SERVER_SENDINGS.PLATFORM, key: chosen.key }
+  const platform = (key: string): ServerPlan => ({
+    sending: SERVER_SENDINGS.PLATFORM,
+    key,
+    tenancy: platformTenancyOf(settings),
+  })
+  if (chosen.way === DASHBOARD_SERVER_SENDINGS.PLATFORM && chosen.key) return platform(chosen.key)
+  if (chosen.way === DASHBOARD_SERVER_SENDINGS.ENGINE) {
+    return { sending: underneath, key: '', tenancy: '' }
   }
-  if (chosen.way === DASHBOARD_SERVER_SENDINGS.ENGINE) return { sending: underneath, key: '' }
   const given = settings.passed.NEXTMAIL_API_KEY ?? ''
-  return given ? { sending: SERVER_SENDINGS.PLATFORM, key: given } : { sending: underneath, key: '' }
+  return given ? platform(given) : { sending: underneath, key: '', tenancy: '' }
 }
 
 const connectionOf = (plan: ServerPlan, engine: EngineUnderneath | null): DashboardEnv => {
-  if (plan.sending === SERVER_SENDINGS.PLATFORM) return { NEXTMAIL_API_KEY: plan.key }
+  if (plan.sending === SERVER_SENDINGS.PLATFORM) {
+    return { NEXTMAIL_API_KEY: plan.key, PLATFORM_TENANCY: plan.tenancy }
+  }
   if (plan.sending === SERVER_SENDINGS.ENGINE && engine) {
     return { NEXTMAIL_API_URL: engine.localUrl, NEXTMAIL_API_KEY: engine.ownerKey ?? '' }
   }
@@ -197,7 +208,7 @@ export const startServer = async (
         log.info('sending_changed', { sending: live.sending })
       } catch (error) {
         log.error('sending_failed', { sending: plan.sending, error: errorText(error) })
-        await applied({ sending: SERVER_SENDINGS.NONE, key: '' }).catch((failure: unknown) =>
+        await applied({ sending: SERVER_SENDINGS.NONE, key: '', tenancy: '' }).catch((failure: unknown) =>
           log.error('sending_failed', { sending: SERVER_SENDINGS.NONE, error: errorText(failure) }),
         )
       }

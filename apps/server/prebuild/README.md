@@ -90,6 +90,7 @@ A password is asked for twice, or read from standard input with `--password-stdi
 | `SERVER_TRUSTED_PROXIES` | none | Addresses or ranges, such as `172.16.0.0/12`, of a proxy that is not on the same machine. The server then reads the visitor's address from what that proxy forwards, so limits per address stay per visitor |
 | `SERVER_SETUP_CODE` | made by the server | The code the setup page asks for, when you want to choose it: at least 12 letters or digits, with dashes, dots and underscores allowed between them |
 | `NEXTMAIL_API_KEY` | none | A key for the hosted platform, for a server that is set up without the dashboard. With one, the engine is not started. A choice saved under Settings, Server replaces it |
+| `PLATFORM_TENANCY` | `shared` | With a platform key, every workspace sends through the platform workspace the key belongs to, which works on every plan of the platform and makes nothing in your account. `own` gives each workspace a platform workspace of its own instead, which needs a plan with room for them |
 | `MAIL_FROM` | none | The address sign-in codes and invitations are sent from. Add its domain in the dashboard and verify it first: the server's own mail leaves through that workspace |
 | `SUPPORT_EMAIL` | none | Your own support address. A reply to the server's own mail goes there |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | none | The two keys of a Cloudflare Turnstile widget made for your address. With both set, asking for a sign-in code needs a passed check |

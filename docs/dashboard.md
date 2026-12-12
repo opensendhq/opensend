@@ -2194,7 +2194,7 @@ environment switches on.
 | `deliverMany` | `NEXTMAIL_API_KEY` (the platform) | A broadcast that is sent is marked `scheduled` and nothing sends it |
 | `scheduling` | `NEXTMAIL_API_KEY` (the platform) | A scheduled email is cancelled or moved in our rows only |
 | `suppressions` | `NEXTMAIL_API_KEY` (the platform) | The suppression list is empty and cannot be changed (`platform_not_linked`) |
-| `statistics` | `NEXTMAIL_API_KEY` (the platform), and not with `PLATFORM_TENANCY=shared` | `metrics.inspect` answers `connected: false` with every figure at zero (Platform statistics) |
+| `statistics` | `NEXTMAIL_API_KEY` (the platform), and not with `PLATFORM_TENANCY=shared`, which a server of one's own sending through the platform uses unless told otherwise | `metrics.inspect` answers `connected: false` with every figure at zero (Platform statistics) |
 | `mail` | `NEXTMAIL_API_KEY` and `MAIL_FROM` | The sign-in code and an invitation cannot be emailed. Locally the sign-in page shows the code |
 | `support` | `SUPPORT_EMAIL` | The product's own mail names no address to reply to, and the contact form answers `support_off` |
 | `post` | Always: `fetch` with a five second limit and no redirects | - |
@@ -2291,7 +2291,7 @@ On a server of one's own.
 | `NEXTMAIL_API_URL` | Optional. Another address for the platform API, which is how a self-hosted engine is used (The engine, above) |
 | `MAIL_FROM` | Optional. The address system mail is sent from, on a domain the key's own workspace has verified. Switches on emailed sign-in codes and invitations |
 | `SUPPORT_EMAIL` | Optional. The support address. `platformMail` puts it on every system mail as Reply-To, unless the mail names its own, so an answer to a no-reply sender still reaches a person |
-| `PLATFORM_TENANCY` | `shared` uses the one key for every workspace. Anything else gives each workspace its own platform workspace |
+| `PLATFORM_TENANCY` | `shared` uses the one key for every workspace. Anything else gives each workspace its own platform workspace. On a server of one's own that sends through the platform, empty means `shared`, and `own` asks for a platform workspace for each workspace |
 | `API_URL`, `AUTH_SECRET` | Already needed for sign-in. The platform calls `API_URL` with events, and `AUTH_SECRET` seals what is stored |
 
 **What the key has to be allowed to do.** `NEXTMAIL_API_KEY` needs ten scopes on the platform
@@ -2337,6 +2337,20 @@ nothing reads them back. A refusal is kept on the link and tried again no sooner
 setup does not hammer the platform. If only the webhook is refused (a local address, for one),
 the link is still ready and sending works: events do not arrive until the address is one the
 platform can call.
+
+What a method answers while a workspace has no ready link says which of three it is (`keyFor` in
+`platform.ts`): `platform_not_linked` (503) only while the link is still being made, or when this
+server's own setup stops it (a secret too short to seal with, no `API_URL`);
+`platform_workspaces_full` (409) when the platform refused a workspace with
+`workspace_allowance_reached`; and `platform_link_refused` (409), with the platform's code in its
+message, for any other refusal. The platform lets an account own one workspace on its free plan,
+so an account that already has one is refused every new one until it pays for more. Until
+2026-12-12 all three answered `platform_not_linked`, "Try again shortly", which a refused link
+never outgrows. That was found when a server of one's own was linked with the owner's key, whose
+account holds its free workspace already, and it is why such a server sends through the key's own
+workspace (On a server of one's own, below). It holds for our cloud too: production's key is in
+a paid workspace of an account that has its one free workspace, so linking any customer workspace
+is refused there as well, and no production workspace had been linked by that day.
 
 With `PLATFORM_TENANCY=shared` no workspace or key is made and every call uses the product's key.
 That is for one workspace: an installation of your own, or local work with an ordinary key. With
@@ -7343,6 +7357,17 @@ the image takes it through `ENGINE_PACKAGE` once it is published, so an upgrade 
   401 or 403 means no), sealed with `AUTH_SECRET` like every other secret, and never returned:
   `server.inspect` says only that one is saved. A platform that cannot be reached at that
   moment does not stop the save.
+- **The key's own workspace.** With the platform, the server sends every workspace through the
+  platform workspace the key belongs to: it hands the API `PLATFORM_TENANCY=shared` unless its
+  settings name a tenancy (`platformTenancyOf` in `apps/server/src/lib/server.ts`). The owner's
+  word of 2026-12-12: "if they are self hosting they put an api key with full access". So nothing
+  is made in the owner's platform account and any plan works, the free one included, where one
+  platform workspace for each workspace is refused by a plan with no room for more
+  (`platform_workspaces_full`). What the shared tenancy gives up holds here too: the workspaces
+  share one suppression list, one set of limits and one reputation, the Platform statistics view
+  answers `connected: false`, and DNS records are published by hand. `PLATFORM_TENANCY=own` in the
+  settings gives each workspace a platform workspace of its own again. The engine is unchanged:
+  it makes a workspace for each one, with no plan to stop it.
 - **The engine.** The server starts it in the same process (`runEngine`) and hands the API its
   address and its first key, so nobody copies either. The engine's API stays on the machine.
   Its tracking links and its download links are public, so the server forwards the paths the

@@ -1,4 +1,5 @@
 import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { DASHBOARD_PLATFORM_TENANCIES } from '@repo/api/constants/dashboard-sets'
 import type { ServerEnv } from '#server/types/types/server'
 
 export const SERVER_TEST_URL: string = 'http://localhost:3999'
@@ -123,6 +124,15 @@ export const SERVER_TEST_ENGINE_FAILURE: string = 'The engine could not take its
 
 export const SERVER_TEST_PLATFORM_KEY: string =
   'nm_live_89abcdef0123456789abcdef_ABCDEFGHIJ0123456789abcdefghij0123456789abc'
+
+export const SERVER_TEST_PLATFORM_SETTINGS: ServerEnv = {
+  NEXTMAIL_API_KEY: SERVER_TEST_PLATFORM_KEY,
+}
+
+export const SERVER_TEST_OWN_TENANCY_SETTINGS: ServerEnv = {
+  ...SERVER_TEST_PLATFORM_SETTINGS,
+  PLATFORM_TENANCY: DASHBOARD_PLATFORM_TENANCIES.OWN,
+}
 
 export const SERVER_TEST_PROXY_PEER: string = '127.0.0.1'
 

@@ -71,9 +71,16 @@ export const DASHBOARD_PLATFORM_MISSING_STATUS: number = 404
 
 export const DASHBOARD_PLATFORM_UNREACHABLE: string = 'unreachable'
 
+export const DASHBOARD_PLATFORM_WORKSPACES_FULL: string = 'workspace_allowance_reached'
+
 export const DASHBOARD_PLATFORM_NO_ADDRESS: string = 'no_api_url'
 
 export const DASHBOARD_PLATFORM_NO_SECRET: string = 'no_secret'
+
+export const DASHBOARD_PLATFORM_LOCAL_REFUSALS: string[] = [
+  DASHBOARD_PLATFORM_NO_SECRET,
+  DASHBOARD_PLATFORM_NO_ADDRESS,
+]
 
 export const DASHBOARD_PLATFORM_HOOK_REFUSAL: string = 'events:'
 

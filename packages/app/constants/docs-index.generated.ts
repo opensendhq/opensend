@@ -2995,6 +2995,18 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "message": "This workspace is still being connected to the sending platform. Try again shortly."
     },
     {
+      "code": "platform_link_refused",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "The sending platform refused to connect this workspace, and it is asked again no sooner than a minute later. Its answer:"
+    },
+    {
+      "code": "platform_workspaces_full",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "The account behind the sending platform key has no room for another workspace on its plan, so this workspace cannot be connected. On a server of one's own, send through the key's own workspace (leave PLATFORM_TENANCY empty), or move the account to a plan with more workspaces."
+    },
+    {
       "code": "platform_unreachable",
       "status": 503,
       "type": "api_error",

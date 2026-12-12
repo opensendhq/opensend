@@ -2,6 +2,7 @@ import { API_PATHS } from '@repo/api/constants/api-paths'
 import { totpCodeAt, totpStepAt } from '@repo/api/lib/dashboard/totp'
 import type { DashboardTwoFactorSetup } from '@repo/api/types/interfaces/dashboard-two-factor'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { DASHBOARD_PLATFORM_TENANCIES } from '@repo/api/constants/dashboard-sets'
 import { afterEach, describe, expect, test } from 'bun:test'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -81,7 +82,9 @@ import {
   SERVER_TEST_OWN_SETUP_CODE,
   SERVER_TEST_PASSWORD,
   SERVER_TEST_PLAN_LIMITS,
+  SERVER_TEST_OWN_TENANCY_SETTINGS,
   SERVER_TEST_PLATFORM_KEY,
+  SERVER_TEST_PLATFORM_SETTINGS,
   SERVER_TEST_PROXY_PEER,
   SERVER_TEST_REMOTE_PEER,
   SERVER_TEST_SECRET_FILE,
@@ -106,7 +109,7 @@ import {
   turnOffTwoFactor,
 } from '#server/lib/owner'
 import { trustedProxiesOf } from '#server/lib/proxies'
-import { clientAddress, startServer } from '#server/lib/server'
+import { clientAddress, platformTenancyOf, startServer } from '#server/lib/server'
 import { readServerSettings } from '#server/lib/settings'
 import type {
   RunningServer,
@@ -847,6 +850,15 @@ describe('sending', () => {
     const bare = await started(settingsFor(join(folder(), 'data')), engine)
     expect(bare.sending).toBe(SERVER_SENDINGS.NONE)
     expect(engine.started).toEqual([])
+  })
+
+  test('sends through the key\'s own platform workspace unless its settings ask for one per workspace', () => {
+    expect(
+      platformTenancyOf(settingsFor(join(folder(), 'data'), SERVER_TEST_PLATFORM_SETTINGS)),
+    ).toBe(DASHBOARD_PLATFORM_TENANCIES.SHARED)
+    expect(
+      platformTenancyOf(settingsFor(join(folder(), 'data'), SERVER_TEST_OWN_TENANCY_SETTINGS)),
+    ).toBe(DASHBOARD_PLATFORM_TENANCIES.OWN)
   })
 
   test('follows its owner when he chooses how it sends, at once and at every start after', async () => {

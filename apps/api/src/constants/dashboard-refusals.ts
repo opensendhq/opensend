@@ -151,6 +151,18 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
     message: 'This workspace is still being connected to the sending platform. Try again shortly.',
     messageKey: 'errors.dashboard.platformNotLinked',
   },
+  [DASHBOARD_REFUSALS.PLATFORM_LINK_REFUSED]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message:
+      'The sending platform refused to connect this workspace, and it is asked again no sooner than a minute later. Its answer:',
+    messageKey: 'errors.dashboard.platformLinkRefused',
+  },
+  [DASHBOARD_REFUSALS.PLATFORM_WORKSPACES_FULL]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message:
+      'The account behind the sending platform key has no room for another workspace on its plan, so this workspace cannot be connected. On a server of one\'s own, send through the key\'s own workspace (leave PLATFORM_TENANCY empty), or move the account to a plan with more workspaces.',
+    messageKey: 'errors.dashboard.platformWorkspacesFull',
+  },
   [DASHBOARD_REFUSALS.PLATFORM_UNREACHABLE]: {
     kind: DASHBOARD_ERROR_CODES.UNAVAILABLE,
     message: 'The sending platform did not answer. Nothing was sent, so it is safe to try again.',

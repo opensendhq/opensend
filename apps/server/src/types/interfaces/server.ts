@@ -85,6 +85,7 @@ export interface ServerInstance {
 export interface ServerPlan {
   sending: ServerSending
   key: string
+  tenancy: string
 }
 
 export interface ServerLive {

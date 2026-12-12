@@ -971,23 +971,39 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     expect(link?.refusal).toBe('events:webhook_url_not_public')
   })
 
-  test('holds back and does not hammer the platform when linking is refused', async () => {
+  test('holds back and does not hammer the platform when linking is refused, and says the account is full', async () => {
     const { call, api, made, store } = linked()
     api.state.refuseWorkspaces = { status: 403, code: 'workspace_allowance_reached', message: 'No more workspaces.' }
     const first = await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
-    expect(first.status).toBe(503)
-    expect(first.body.error.code).toBe('platform_not_linked')
+    expect(first.status).toBe(409)
+    expect(first.body.error.code).toBe('platform_workspaces_full')
     expect((await store.get('platform_links', WORKSPACE, 'link'))?.refusal).toBe('workspace_allowance_reached')
-    await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
+    const second = await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
+    expect(second.body.error.code).toBe('platform_workspaces_full')
     expect(made('POST /workspaces')).toHaveLength(1)
+  })
+
+  test('says a link is still being made only while it is, and not once the platform refused it', async () => {
+    const { call, api, store, ports } = linked()
+    api.state.refuseWorkspaces = { status: 403, code: 'workspace_limit', message: 'No more workspaces.' }
+    const refused = await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
+    expect(refused.status).toBe(409)
+    expect(refused.body.error.code).toBe('platform_link_refused')
+    expect(refused.body.error.message).toContain('workspace_limit')
+    const link = await store.get('platform_links', WORKSPACE, 'link')
+    await store.put('platform_links', { ...link!, state: 'pending', refusal: null, attempts: 1, updatedAt: ports.now() })
+    const waiting = await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
+    expect(waiting.status).toBe(503)
+    expect(waiting.body.error.code).toBe('platform_not_linked')
   })
 
   test('needs an owner key that holds every scope it gives a workspace, and says which one is missing', async () => {
     const without = DASHBOARD_PLATFORM_OWNER_SCOPES.filter((scope) => scope !== 'settings:write')
     const { call, store } = linked(ENV, without)
     const refused = await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
-    expect(refused.status).toBe(503)
-    expect(refused.body.error.code).toBe('platform_not_linked')
+    expect(refused.status).toBe(409)
+    expect(refused.body.error.code).toBe('platform_link_refused')
+    expect(refused.body.error.message).toContain('beyond_caller_authority')
     expect((await store.get('platform_links', WORKSPACE, 'link'))?.refusal).toBe('beyond_caller_authority')
     const enough = linked()
     expect((await enough.call('POST', API_PATHS.DASHBOARD_EMAILS, letter)).status).toBe(200)

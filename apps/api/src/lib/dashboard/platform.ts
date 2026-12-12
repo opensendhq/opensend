@@ -7,6 +7,7 @@ import {
   DASHBOARD_PLATFORM_KEY_REFUSED_STATUSES,
   DASHBOARD_PLATFORM_KEY_SCOPES,
   DASHBOARD_PLATFORM_LINK_ID,
+  DASHBOARD_PLATFORM_LOCAL_REFUSALS,
   DASHBOARD_PLATFORM_LOG_SCOPE,
   DASHBOARD_PLATFORM_MAX_RETRIES,
   DASHBOARD_PLATFORM_NO_ADDRESS,
@@ -18,6 +19,7 @@ import {
   DASHBOARD_PLATFORM_TIMEOUT_MS,
   DASHBOARD_PLATFORM_UNREACHABLE,
   DASHBOARD_PLATFORM_WORKSPACE_KEY,
+  DASHBOARD_PLATFORM_WORKSPACES_FULL,
   DASHBOARD_SEAL_MIN_SECRET,
 } from '#api/constants/dashboard-platform'
 import {
@@ -29,7 +31,7 @@ import {
 import { TRAILING_SLASHES } from '#api/constants/generals'
 import { fillPath } from '#api/constants/paths'
 import { valuesOf } from '#api/constants/sets'
-import { refused } from '#api/lib/dashboard/errors'
+import { refused, refusedBecause } from '#api/lib/dashboard/errors'
 import { sealed, unsealed } from '#api/lib/dashboard/seal'
 import { createLog } from '#api/lib/log'
 import type {
@@ -316,11 +318,18 @@ export const dashboardPlatform = (
       const link = await settledLink(workspaceId)
       const token = ready(link) ? await tokenOf(link) : null
       if (token) return token
-      throw refused(
-        link.refusal === DASHBOARD_PLATFORM_UNREACHABLE
-          ? DASHBOARD_REFUSALS.PLATFORM_UNREACHABLE
-          : DASHBOARD_REFUSALS.PLATFORM_NOT_LINKED,
-      )
+      if (link.refusal === DASHBOARD_PLATFORM_UNREACHABLE) {
+        throw refused(DASHBOARD_REFUSALS.PLATFORM_UNREACHABLE)
+      }
+      const platformRefused =
+        link.state === DASHBOARD_PLATFORM_LINK_STATES.REFUSED &&
+        link.refusal !== null &&
+        !DASHBOARD_PLATFORM_LOCAL_REFUSALS.includes(link.refusal)
+      if (!platformRefused || !link.refusal) throw refused(DASHBOARD_REFUSALS.PLATFORM_NOT_LINKED)
+      if (link.refusal === DASHBOARD_PLATFORM_WORKSPACES_FULL) {
+        throw refused(DASHBOARD_REFUSALS.PLATFORM_WORKSPACES_FULL)
+      }
+      throw refusedBecause(DASHBOARD_REFUSALS.PLATFORM_LINK_REFUSED, link.refusal)
     },
     hookOf: async (workspaceId) => {
       const link = await linkOf(workspaceId)

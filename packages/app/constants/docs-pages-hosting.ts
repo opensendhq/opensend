@@ -63,6 +63,8 @@ export const DOCS_HOSTING_ENGINE: string = `@${APP_SLUG}/engine`
 
 export const DOCS_HOSTING_PLATFORM_KEY: string = `${APP_SLUG.toUpperCase()}_API_KEY`
 
+export const DOCS_HOSTING_PLATFORM_TENANCY: string = 'PLATFORM_TENANCY'
+
 export const DOCS_HOSTING_INSTALL: string = 'sudo bash install.sh https://mail.example.com'
 
 export const DOCS_HOSTING_SETUP_PAGE: string = 'https://mail.example.com/setup'
@@ -414,6 +416,11 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
               `A key of your ${APP_NAME} account, for a server that is set up without the dashboard. With it the server sends through ${APP_NAME} and the engine stays off, until the owner chooses in the dashboard`,
             ],
             [
+              `\`${DOCS_HOSTING_PLATFORM_TENANCY}\``,
+              '`shared`',
+              `With a ${APP_NAME} key, every workspace sends through the ${APP_NAME} workspace the key belongs to. \`own\` gives each workspace one of its own, which needs a ${APP_NAME} plan with room for them`,
+            ],
+            [
               '`SERVER_TRUSTED_PROXIES`',
               'None',
               'Addresses or ranges of a proxy on another machine or in another container, such as `172.16.0.0/12`. The server then reads the visitor\'s address from what that proxy forwards. The group of containers sets it',
@@ -536,7 +543,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
         ),
         docsCode(DOCS_BASH, DOCS_HOSTING_MAIL_FROM),
         docsText(
-          `To send through ${APP_NAME} instead, choose it under Settings, Server and give it an API key of your account there. The server asks ${APP_NAME} whether the key is good before it keeps it, sealed, and it never shows the key again. Add the domain the same way: the records are then the ones ${APP_NAME} asks for.`,
+          `To send through ${APP_NAME} instead, choose it under Settings, Server and give it an API key of your account there. The server asks ${APP_NAME} whether the key is good before it keeps it, sealed, and it never shows the key again. Every workspace of the server then sends through the ${APP_NAME} workspace the key belongs to, so any plan of yours works and nothing is created in your account. Add the domain the same way: the records are then the ones ${APP_NAME} asks for.`,
         ),
         docsNote(
           'Choose before you add a domain. A domain is registered with one way of sending and has DNS records of its own, so the way can change only while the server has no domain. To change it later, remove the domains, switch, and add them again.',

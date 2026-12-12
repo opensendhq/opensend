@@ -167,6 +167,13 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
           }),
         to: APP_PATHS.PRIVACY,
       },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.platformKeyLead']({ platform: APP_NAME }),
+        line: () => m['site.changelog.notes.platformKeyLine']({ platform: APP_NAME }),
+        to: docs('self-hosting'),
+      },
     ],
   },
   {
