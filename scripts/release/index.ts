@@ -93,7 +93,16 @@ import type {
   ReleaseStep,
   ReleaseTrack,
 } from '@/release/types'
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, dirname, join, resolve } from 'node:path'
 
@@ -201,7 +210,7 @@ const commit = run(
   { label: 'Read its commit', command: ['git', 'rev-parse', `${RELEASE_REMOTE}/${RELEASE_BRANCH}`], folder: root },
   '',
 ).trim()
-const folder = mkdtempSync(join(tmpdir(), RELEASE_FOLDER_PREFIX))
+const folder = realpathSync(mkdtempSync(join(tmpdir(), RELEASE_FOLDER_PREFIX)))
 leftovers.add(folder)
 run({ label: 'Clone it', command: ['git', 'clone', '--quiet', '--no-checkout', root, folder], folder: root }, '')
 run({ label: 'Check it out', command: ['git', 'checkout', '--quiet', '--detach', commit], folder }, '')
