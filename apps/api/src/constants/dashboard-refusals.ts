@@ -160,7 +160,7 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
   [DASHBOARD_REFUSALS.PLATFORM_WORKSPACES_FULL]: {
     kind: DASHBOARD_ERROR_CODES.CONFLICT,
     message:
-      'The account behind the sending platform key has no room for another workspace on its plan, so this workspace cannot be connected. On a server of one\'s own, send through the key\'s own workspace (leave PLATFORM_TENANCY empty), or move the account to a plan with more workspaces.',
+      'The sending platform has no room for another workspace on the account it is reached through, so this workspace cannot be connected yet. It is asked again no sooner than a minute later. On a server of one\'s own, leaving PLATFORM_TENANCY empty sends through the key\'s own workspace instead.',
     messageKey: 'errors.dashboard.platformWorkspacesFull',
   },
   [DASHBOARD_REFUSALS.PLATFORM_UNREACHABLE]: {

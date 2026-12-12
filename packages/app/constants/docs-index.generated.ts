@@ -3004,7 +3004,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "code": "platform_workspaces_full",
       "status": 409,
       "type": "conflict_error",
-      "message": "The account behind the sending platform key has no room for another workspace on its plan, so this workspace cannot be connected. On a server of one's own, send through the key's own workspace (leave PLATFORM_TENANCY empty), or move the account to a plan with more workspaces."
+      "message": "The sending platform has no room for another workspace on the account it is reached through, so this workspace cannot be connected yet. It is asked again no sooner than a minute later. On a server of one's own, leaving PLATFORM_TENANCY empty sends through the key's own workspace instead."
     },
     {
       "code": "platform_unreachable",

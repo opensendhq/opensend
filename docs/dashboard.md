@@ -2350,7 +2350,11 @@ never outgrows. That was found when a server of one's own was linked with the ow
 account holds its free workspace already, and it is why such a server sends through the key's own
 workspace (On a server of one's own, below). It holds for our cloud too: production's key is in
 a paid workspace of an account that has its one free workspace, so linking any customer workspace
-is refused there as well, and no production workspace had been linked by that day.
+is refused there as well, and no production workspace had been linked by that day. So what
+a person is shown for `platform_workspaces_full` names no key and no server, only that the
+workspace cannot send yet and connects by itself once the account has room (a refused link is
+asked again a minute later), and the remedy for a server of one's own is in the REST message and
+under On a server of one's own.
 
 With `PLATFORM_TENANCY=shared` no workspace or key is made and every call uses the product's key.
 That is for one workspace: an installation of your own, or local work with an ordinary key. With
