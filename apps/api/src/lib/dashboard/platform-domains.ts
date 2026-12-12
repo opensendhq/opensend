@@ -60,10 +60,8 @@ const recordsOf = (detail: DomainDetailResource): DashboardDomainRecordRow[] =>
 const linkedOf = (detail: DomainDetailResource, routeId: string | null): DashboardDomainLinked => ({
   platformDomainId: detail.id,
   platformRouteId: routeId,
-  status: detail.sending.canSend
-    ? DASHBOARD_DOMAIN_STATUSES.VERIFIED
-    : (DASHBOARD_PLATFORM_SENDING_STATUSES[detail.sending.status] ??
-      DASHBOARD_DOMAIN_STATUSES.PENDING),
+  status:
+    DASHBOARD_PLATFORM_SENDING_STATUSES[detail.sending.status] ?? DASHBOARD_DOMAIN_STATUSES.PENDING,
   records: recordsOf(detail),
   detail: detail.sending.error ?? detail.sending.note ?? '',
 })

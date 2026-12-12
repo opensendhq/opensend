@@ -199,11 +199,23 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     expect(api.state.routes).toHaveLength(1)
   })
 
+  test('calls a new domain pending while the platform has not checked it, though it lets it send', async () => {
+    const { call, api } = linked()
+    api.state.uncheckedDomains = true
+    const added = await call('POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'fresh.acme.test' })
+    expect(api.state.domains[0]).toMatchObject({ unchecked: true })
+    expect(added.body.status).toBe('pending')
+    const path = fillPath(API_PATHS.DASHBOARD_DOMAIN_VERIFY, { id: added.body.id })
+    expect((await call('POST', path)).body.status).toBe('pending')
+    api.state.domains[0]!.canSend = true
+    expect((await call('POST', path)).body.status).toBe('verified')
+  })
+
   test('adopts a domain the platform workspace already holds', async () => {
     const { call, api, made } = linked()
     await call('POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'warm.acme.test' })
     const tenant = made('POST /domains')[0]!.key
-    api.state.domains.push({ id: 'pd_held', workspace: api.state.keys[tenant]!, domain: 'held.acme.test', canSend: true })
+    api.state.domains.push({ id: 'pd_held', workspace: api.state.keys[tenant]!, domain: 'held.acme.test', canSend: true, unchecked: false })
     const adopted = await call('POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'held.acme.test' })
     expect(adopted.status).toBe(200)
     expect(adopted.body.status).toBe('verified')
@@ -211,7 +223,7 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
 
   test('refuses a domain another platform workspace holds', async () => {
     const { call, api } = linked()
-    api.state.domains.push({ id: 'pd_other', workspace: 'pw_other', domain: 'taken.acme.test', canSend: true })
+    api.state.domains.push({ id: 'pd_other', workspace: 'pw_other', domain: 'taken.acme.test', canSend: true, unchecked: false })
     const refused = await call('POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'taken.acme.test' })
     expect(refused.status).toBe(409)
     expect(refused.body.error.code).toBe('domain_refused')

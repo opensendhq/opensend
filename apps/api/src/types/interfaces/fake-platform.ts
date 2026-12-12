@@ -29,6 +29,7 @@ export interface FakePlatformDomain {
   workspace: string
   domain: string
   canSend: boolean
+  unchecked: boolean
 }
 
 export interface FakePlatformHook {
@@ -166,6 +167,7 @@ export interface FakePlatformState {
   down: boolean
   refuseSend: FakePlatformRefusal | null
   refuseWorkspaces: FakePlatformRefusal | null
+  uncheckedDomains: boolean
   refuseHooks: FakePlatformRefusal | null
   refuseRecipients: string[]
   refuseCancel: FakePlatformRefusal | null

@@ -90,11 +90,15 @@ const detailOf = (domain: FakePlatformDomain) => ({
   domain: domain.domain,
   receiving: { verified: domain.canSend, verifiedAt: null, catchAll: false, lastCheckedAt: null, error: null },
   sending: {
-    status: domain.canSend ? 'verified' : 'pending',
-    canSend: domain.canSend,
+    status: domain.unchecked ? 'unknown' : domain.canSend ? 'verified' : 'pending',
+    canSend: domain.unchecked || domain.canSend,
     checkedAt: null,
     error: null,
-    note: domain.canSend ? '' : 'Publish the records, then check again.',
+    note: domain.unchecked
+      ? 'The signing state has not been checked yet. Sends are allowed until a check says otherwise.'
+      : domain.canSend
+        ? ''
+        : 'Publish the records, then check again.',
   },
   addresses: [],
   records: [
@@ -160,6 +164,7 @@ export const fakePlatform = (
     down: false,
     refuseSend: null,
     refuseWorkspaces: null,
+    uncheckedDomains: false,
     refuseHooks: null,
     refuseRecipients: [],
     refuseCancel: null,
@@ -387,7 +392,13 @@ export const fakePlatform = (
       if (state.domains.some((domain) => domain.domain === name)) {
         return refusal({ status: 409, code: 'domain_taken', message: 'That domain is taken.' })
       }
-      const domain = { id: next('pd'), workspace, domain: name, canSend: false }
+      const domain = {
+        id: next('pd'),
+        workspace,
+        domain: name,
+        canSend: false,
+        unchecked: state.uncheckedDomains,
+      }
       state.domains.push(domain)
       return answer(detailOf(domain))
     }

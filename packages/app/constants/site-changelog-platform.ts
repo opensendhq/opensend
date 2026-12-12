@@ -174,6 +174,13 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         line: () => m['site.changelog.notes.platformKeyLine']({ platform: APP_NAME }),
         to: docs('self-hosting'),
       },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.domainPendingLead'](),
+        line: () => m['site.changelog.notes.domainPendingLine']({ platform: APP_NAME }),
+        to: docs('domains'),
+      },
     ],
   },
   {

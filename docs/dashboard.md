@@ -2370,6 +2370,15 @@ inbound mail at the workspace's webhook with a catch-all route. `domains.verify`
 platform to check and mirrors the answer. `domains.remove` deletes it there first. A domain
 another account holds answers 409 `domain_refused`.
 
+The status a domain shows is the platform's signing state, read through
+`DASHBOARD_PLATFORM_SENDING_STATUSES` (`linkedOf` in `platform-domains.ts`): `verified` only once
+the platform has found the signing record, `failed` when it lost it, and `pending` otherwise,
+`unknown` included. The platform answers a new domain with `unknown` and `canSend: true`, since it
+lets mail through until a check says otherwise, and until 2026-12-12 the product read `canSend`,
+so a domain added a moment before showed `verified` with nothing published. That was found on a
+server of one's own sending through the platform, and a test holds it with the stand-in answering
+the same way (`uncheckedDomains` in `testing/fake-platform.ts`).
+
 **DNS connections.** Since 2026-12-12 a workspace can connect its DNS provider through the
 platform, which then writes the records of a domain into its zone, so nobody copies them by hand.
 The platform reaches one provider, Cloudflare. Its side is the SDK's `dnsConnections` and the DNS

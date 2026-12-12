@@ -116,6 +116,7 @@ export const fakeDnsChecked = (
 ): void => {
   const shown = fakeDnsShown(state, domain, detail)
   const planned = shown.records.filter((record) => record.status !== null)
+  domain.unchecked = false
   if (shown !== detail && planned.every((record) => record.status === 'found')) {
     domain.canSend = true
   }
