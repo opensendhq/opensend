@@ -7165,12 +7165,18 @@ below is done.
 What was prepared that day:
 
 - **No key in the code or its history.** gitleaks 8.30.1 scanned the 48 commits of `main` and
-  the files on disk. Its twenty findings are all test values (the tests' shared secret
-  `a-secret-that-is-long-enough-for-tests-...` and the sample idempotency key
-  `receipt-2026-11-ada`) or placeholders in examples (a `whsec_...` in the generated docs index
-  and a `key_live_...` in a sample of the design system). Every commit's author is the owner's
-  GitHub no-reply address. A test value that looked like a personal address became
-  `name@mail.co/`, in two tests, a test table and `docs/admin.md`.
+  the files on disk, and again that evening at `330ea1912`: every tracked file of the tree, and
+  the 58 commits of `main` without the `*.generated.*` files, whose very long lines make it crawl
+  for many minutes. Those files' every version was searched instead for the shapes our real
+  secrets take (platform and product keys, `whsec_`, OpenRouter, GitHub, Polar, Google, AWS, npm,
+  Turnstile, Cloudflare and private keys), and holds only two `whsec_` values, both made by the
+  docs' world in memory (`docs-world.ts`). Every finding is a test value (the tests' shared
+  secret `a-secret-that-is-long-enough-for-tests-...` and the sample idempotency key
+  `receipt-2026-11-ada`), a placeholder in an example (a `whsec_...` in the generated docs index
+  and a `key_live_...` in a sample of the design system) or a method name in this file
+  (`opensend.api_keys.list()`). Every commit's author is the owner's GitHub no-reply address. A
+  test value that looked like a personal address became `name@mail.co/`, in two tests, a test
+  table and `docs/admin.md`.
 - **`CONTRIBUTING.md`** at the root: the layout, what runs without our values (the test suites,
   the typechecks and `bun run start`), the house rules in short, and commits and pull requests
   from a fork.
