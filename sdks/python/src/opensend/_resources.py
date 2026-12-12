@@ -68,6 +68,8 @@ if TYPE_CHECKING:
         BroadcastsCreateOutput,
         BroadcastsDuplicateInput,
         BroadcastsDuplicateOutput,
+        BroadcastsEditInput,
+        BroadcastsEditOutput,
         BroadcastsGetOutput,
         BroadcastsListInput,
         BroadcastsListOutput,
@@ -374,6 +376,30 @@ class Broadcasts(Resource):
         See https://opensend.sh/docs/sdk/broadcasts/update
         """
         return self._call("broadcasts.update", "PATCH", "/v1/broadcasts/:id", id, input)
+
+    def edit(self, id: str, input: BroadcastsEditInput, /) -> BroadcastsEditOutput:
+        """Edit broadcast design.
+
+        Changes single blocks of a broadcast built from blocks, in place of sending
+        its whole design, while it is a draft or scheduled: add a block, change its
+        fields, its style, its phone style or its dark mode colours, move it, take it
+        out or copy it, or change the style, the dark mode colours, the preview, the
+        fonts or the CSS of the whole message. It takes the operations
+        `templates.edit` takes. They run in order, and when one is refused nothing is
+        saved. The HTML and the plain text are made from the design again, and the
+        audience, the recipients and the schedule stay as they are.
+
+        Calls `POST /v1/broadcasts/{id}/edit`.
+
+        See https://opensend.sh/docs/sdk/broadcasts/edit
+        """
+        return self._call(
+            "broadcasts.edit",
+            "POST",
+            "/v1/broadcasts/:id/edit",
+            id,
+            input,
+        )
 
     def send(
         self,

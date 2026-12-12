@@ -43,6 +43,7 @@ import { runsCancel, runsGet, runsList, runsRetry } from '#api/lib/dashboard/run
 import {
   broadcastsCreate,
   broadcastsDuplicate,
+  broadcastsEdit,
   broadcastsGet,
   broadcastsList,
   broadcastsRemove,
@@ -180,6 +181,7 @@ export const dashboardRouter = dashboardTrpcRouter({
   broadcasts: dashboardTrpcRouter({
     create: dashboardMutation(broadcastsCreate),
     update: dashboardMutation(broadcastsUpdate),
+    edit: dashboardMutation(broadcastsEdit),
     send: dashboardMutation(broadcastsSend),
     test: dashboardMutation(broadcastsTest),
     duplicate: dashboardMutation(broadcastsDuplicate),

@@ -142,6 +142,13 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         to: docs('webhooks'),
       },
       {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.BROADCASTS,
+        lead: () => m['site.changelog.notes.broadcastEditLead'](),
+        line: () => m['site.changelog.notes.broadcastEditLine'](),
+        to: docs('broadcasts'),
+      },
+      {
         kind: SITE_CHANGELOG_KINDS.FIXED,
         area: SITE_CHANGELOG_AREAS.AUDIENCES,
         lead: () => m['site.changelog.notes.unsubscribePageLead'](),

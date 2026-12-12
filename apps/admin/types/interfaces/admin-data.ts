@@ -256,3 +256,15 @@ export interface AdminDayChartProps {
   hint: string
   days: AdminDayValue[]
 }
+
+export interface AdminFilterSection {
+  name: string
+  title: string
+  options: DesignSystemOption[]
+}
+
+export interface AdminFilterMenuProps {
+  label: string
+  list: AdminListState
+  sections: AdminFilterSection[]
+}

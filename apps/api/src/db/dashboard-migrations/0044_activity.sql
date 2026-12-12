@@ -15,7 +15,13 @@ SET data = json_set(
   '$.memory', json('null'),
   '$.prefersDark', json('null'),
   '$.reducedMotion', json('null'),
-  '$.standalone', json('null'),
+  '$.standalone', json('null')
+)
+WHERE collection = 'visits' AND json_type(data, '$.query') IS NULL;
+
+UPDATE dashboard_rows
+SET data = json_set(
+  data,
   '$.cookies', json('null'),
   '$.doNotTrack', json('null'),
   '$.privacyControl', json('null'),
@@ -30,7 +36,13 @@ SET data = json_set(
   '$.readyMs', json('null'),
   '$.loadMs', json('null'),
   '$.historyLength', json('null'),
-  '$.hintBrands', json('null'),
+  '$.hintBrands', json('null')
+)
+WHERE collection = 'visits' AND json_type(data, '$.cookies') IS NULL;
+
+UPDATE dashboard_rows
+SET data = json_set(
+  data,
   '$.hintMobile', json('null'),
   '$.hintPlatform', json('null'),
   '$.hintPlatformVersion', json('null'),
@@ -43,7 +55,7 @@ SET data = json_set(
   '$.tcpRoundTrip', json('null'),
   '$.acceptLanguage', json('null')
 )
-WHERE collection = 'visits' AND json_type(data, '$.query') IS NULL;
+WHERE collection = 'visits' AND json_type(data, '$.hintMobile') IS NULL;
 
 CREATE INDEX IF NOT EXISTS dashboard_rows_activity_user ON dashboard_rows (json_extract(data, '$.userId'), created_at)
   WHERE collection = 'activity';

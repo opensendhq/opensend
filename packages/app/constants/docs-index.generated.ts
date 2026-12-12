@@ -569,6 +569,19 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "signedIn": false
         },
         {
+          "name": "broadcasts.edit",
+          "call": "edit",
+          "title": "Edit broadcast design",
+          "verb": "POST",
+          "path": "/v1/broadcasts/{id}/edit",
+          "scope": "broadcasts:write",
+          "effect": "write",
+          "tool": "broadcasts_edit",
+          "command": "opensend broadcasts edit",
+          "sdk": true,
+          "signedIn": false
+        },
+        {
           "name": "broadcasts.send",
           "call": "send",
           "title": "Send broadcast",
@@ -2160,6 +2173,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "methods": [
         "broadcasts.create",
         "broadcasts.update",
+        "broadcasts.edit",
         "broadcasts.send",
         "broadcasts.duplicate",
         "broadcasts.remove"
@@ -3067,6 +3081,12 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "status": 422,
       "type": "validation_error",
       "message": "This broadcast is built from blocks, so its html and its text are made from its design. Send design to change it, or design: null to turn it into a broadcast written as HTML."
+    },
+    {
+      "code": "broadcast_written",
+      "status": 422,
+      "type": "validation_error",
+      "message": "This broadcast is written as HTML, so it has no blocks to change. Send broadcasts.update with a design to turn it into a broadcast built from blocks."
     },
     {
       "code": "attachments_too_large",

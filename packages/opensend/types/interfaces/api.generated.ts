@@ -581,6 +581,40 @@ type AutomationsCreateInputTriggerConditionsConditions = {
   /** `true` turns the test around. */
   not?: boolean
 }
+type BroadcastsEditInputOperationsSet = {
+  /** Where the block sits across its line: `left`, `center` or `right`. */
+  align?: 'left' | 'center' | 'right' | null
+  /** Class names for the block, one or several with one space between them, such as `hero wide`, 200 characters at most. The `css` of the design reaches the block by them. A name cannot start with `r-`. */
+  className?: string | null
+  /** The one kind of screen the block shows on: `desktop` hides it on a phone, and `phone` shows it on a phone and nowhere else. Without it, the block shows everywhere. */
+  only?: 'desktop' | 'phone' | null
+  /** The words of a block that holds text, up to 20000 characters. `{{NAME}}` marks a variable. A `Markdown` block takes Markdown here, a `CodeBlock` takes the code and an `Html` block takes its HTML, up to 60000 characters. */
+  text?: string | null
+  /** Where a `Button` or a `Link` leads: a full address, or one variable as the whole value, such as `{{URL}}`. */
+  href?: string | null
+  /** Where the link opens: `_blank` for a new tab or `_self`. Without it, `_blank`. */
+  target?: '_blank' | '_self' | null
+  /** The address of the picture of an `Img`: a full address, or one variable as the whole value. */
+  src?: string | null
+  /** What the picture of an `Img` shows, in words, for someone who cannot see it. */
+  alt?: string | null
+  /** The width of an `Img` or a `Column`: a number of pixels, or a length such as `50%`. */
+  width?: string | number | null
+  /** The height of an `Img`: a number of pixels, or a length. */
+  height?: string | number | null
+  /** Where the content of a `Column` sits: `top`, `middle` or `bottom`. */
+  valign?: 'top' | 'middle' | 'bottom' | null
+  /** The level of a `Heading`, from `h1` to `h6`. Without it, `h1`. */
+  as?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | null
+  /** The language of a `CodeBlock`, such as `typescript` or `bash`. One it does not know is shown as plain text. */
+  language?: string | null
+  /** The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`. */
+  theme?: string | null
+  /** Whether a `CodeBlock` numbers its lines. */
+  lineNumbers?: boolean | null
+  /** `true` puts the columns of a `Row` under each other on a phone. Only a `Row` takes it. */
+  stack?: boolean | null
+}
 type BroadcastsCreateOutputDesignBody = {
   /** What the block is. `Section`, `Row`, `Column` and `Container` hold other blocks. `Text`, `Heading`, `Button`, `Link`, `Markdown`, `CodeBlock` and `CodeInline` hold text. `Img` is an image, `Hr` a line and `Html` custom code: HTML of your own that goes into the message as it is. */
   kind: 'Section' | 'Row' | 'Column' | 'Container' | 'Text' | 'Heading' | 'Button' | 'Link' | 'Img' | 'Hr' | 'Markdown' | 'CodeBlock' | 'CodeInline' | 'Html'
@@ -959,6 +993,50 @@ export interface OpenSendInputs {
         } | null
     }
     /**
+     * Edit broadcast design. Changes single blocks of a broadcast built from blocks, in place of sending its whole design, while it is a draft or scheduled: add a block, change its fields, its style, its phone style or its dark mode colours, move it, take it out or copy it, or change the style, the dark mode colours, the preview, the fonts or the CSS of the whole message. It takes the operations `templates.edit` takes. They run in order, and when one is refused nothing is saved. The HTML and the plain text are made from the design again, and the audience, the recipients and the schedule stay as they are.
+     *
+     * Calls `POST /v1/broadcasts/{id}/edit`.
+     * @see https://opensend.sh/docs/sdk/broadcasts/edit
+     * @see https://opensend.sh/docs/api/broadcasts/edit
+     */
+    edit: {
+      /** The id of the item. */
+      id: string
+      /** What to change, in order: 1 to 50 operations. Each one works on the design the one before it left, and the design has to hold after each. When one is refused, nothing is saved. */
+      operations: Array<{
+          /** What to do: `insert` adds a block, `update` changes one, `move` puts one somewhere else, `remove` takes one out with everything inside it, `duplicate` copies one right after itself with new ids, and `page` changes the style, the dark mode colours, the preview, the fonts or the CSS of the whole message. */
+          op: 'insert' | 'update' | 'move' | 'remove' | 'duplicate' | 'page'
+          /** For `update`, `move`, `remove` and `duplicate`: the id of the block. */
+          id?: string
+          /** For `insert`: the block to add, shaped like a block of the `body` of a design, with `children` when it holds other blocks. Without an `id` it gets one. */
+          block?: BroadcastsCreateInputDesignBody
+          /** For `insert` and `move`: the id of the block that takes it, which is a `Section`, a `Row`, a `Column` or a `Container`. Leave it out, or give `null`, for the top level of the message. */
+          parent?: string | null
+          /** For `insert` and `move`: where the block ends up among the blocks of its parent, counted from 0. Leave it out for the end. */
+          index?: number
+          /** For `update`: the fields of the block to change, by name. A field set to `null` is taken off the block. */
+          set?: BroadcastsEditInputOperationsSet
+          /** For `update` and `page`: CSS to merge into the style of the block or of the whole message, by property name. A property set to `null` is taken out. */
+          style?: {
+              [key: string]: string | number | null
+            }
+          /** For `page`: the line a mail app shows beside the subject before the message is opened. `null` takes it out. */
+          preview?: string | null
+          /** For `page`: the fonts of the message as the whole list, each shaped like a font of a design. `null` takes them all out. */
+          fonts?: BroadcastsCreateInputDesignFonts[] | null
+          /** For `update`: CSS to merge into the phone style of the block, by property name. A property set to `null` is taken out. */
+          phone?: {
+              [key: string]: string | number | null
+            }
+          /** For `update` and `page`: colours to merge into the dark mode colours of the block or of the whole message, by property name. A property set to `null` is taken out. */
+          dark?: {
+              [key: string]: string | number | null
+            }
+          /** For `page`: the CSS of the whole message, as the whole text. `null` takes it out. */
+          css?: string | null
+        }>
+    }
+    /**
      * Send broadcast. Schedules a broadcast for now, or for a later time, to everyone subscribed to its audience.
      *
      * Calls `POST /v1/broadcasts/{id}/send`.
@@ -1282,76 +1360,7 @@ export interface OpenSendInputs {
      * @see https://opensend.sh/docs/sdk/templates/edit
      * @see https://opensend.sh/docs/api/templates/edit
      */
-    edit: {
-      /** The id of the item. */
-      id: string
-      /** What to change, in order: 1 to 50 operations. Each one works on the design the one before it left, and the design has to hold after each. When one is refused, nothing is saved. */
-      operations: Array<{
-          /** What to do: `insert` adds a block, `update` changes one, `move` puts one somewhere else, `remove` takes one out with everything inside it, `duplicate` copies one right after itself with new ids, and `page` changes the style, the dark mode colours, the preview, the fonts or the CSS of the whole message. */
-          op: 'insert' | 'update' | 'move' | 'remove' | 'duplicate' | 'page'
-          /** For `update`, `move`, `remove` and `duplicate`: the id of the block. */
-          id?: string
-          /** For `insert`: the block to add, shaped like a block of the `body` of a design, with `children` when it holds other blocks. Without an `id` it gets one. */
-          block?: BroadcastsCreateInputDesignBody
-          /** For `insert` and `move`: the id of the block that takes it, which is a `Section`, a `Row`, a `Column` or a `Container`. Leave it out, or give `null`, for the top level of the message. */
-          parent?: string | null
-          /** For `insert` and `move`: where the block ends up among the blocks of its parent, counted from 0. Leave it out for the end. */
-          index?: number
-          /** For `update`: the fields of the block to change, by name. A field set to `null` is taken off the block. */
-          set?: {
-              /** Where the block sits across its line: `left`, `center` or `right`. */
-              align?: 'left' | 'center' | 'right' | null
-              /** Class names for the block, one or several with one space between them, such as `hero wide`, 200 characters at most. The `css` of the design reaches the block by them. A name cannot start with `r-`. */
-              className?: string | null
-              /** The one kind of screen the block shows on: `desktop` hides it on a phone, and `phone` shows it on a phone and nowhere else. Without it, the block shows everywhere. */
-              only?: 'desktop' | 'phone' | null
-              /** The words of a block that holds text, up to 20000 characters. `{{NAME}}` marks a variable. A `Markdown` block takes Markdown here, a `CodeBlock` takes the code and an `Html` block takes its HTML, up to 60000 characters. */
-              text?: string | null
-              /** Where a `Button` or a `Link` leads: a full address, or one variable as the whole value, such as `{{URL}}`. */
-              href?: string | null
-              /** Where the link opens: `_blank` for a new tab or `_self`. Without it, `_blank`. */
-              target?: '_blank' | '_self' | null
-              /** The address of the picture of an `Img`: a full address, or one variable as the whole value. */
-              src?: string | null
-              /** What the picture of an `Img` shows, in words, for someone who cannot see it. */
-              alt?: string | null
-              /** The width of an `Img` or a `Column`: a number of pixels, or a length such as `50%`. */
-              width?: string | number | null
-              /** The height of an `Img`: a number of pixels, or a length. */
-              height?: string | number | null
-              /** Where the content of a `Column` sits: `top`, `middle` or `bottom`. */
-              valign?: 'top' | 'middle' | 'bottom' | null
-              /** The level of a `Heading`, from `h1` to `h6`. Without it, `h1`. */
-              as?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | null
-              /** The language of a `CodeBlock`, such as `typescript` or `bash`. One it does not know is shown as plain text. */
-              language?: string | null
-              /** The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`. */
-              theme?: string | null
-              /** Whether a `CodeBlock` numbers its lines. */
-              lineNumbers?: boolean | null
-              /** `true` puts the columns of a `Row` under each other on a phone. Only a `Row` takes it. */
-              stack?: boolean | null
-            }
-          /** For `update` and `page`: CSS to merge into the style of the block or of the whole message, by property name. A property set to `null` is taken out. */
-          style?: {
-              [key: string]: string | number | null
-            }
-          /** For `page`: the line a mail app shows beside the subject before the message is opened. `null` takes it out. */
-          preview?: string | null
-          /** For `page`: the fonts of the message as the whole list, each shaped like a font of a design. `null` takes them all out. */
-          fonts?: BroadcastsCreateInputDesignFonts[] | null
-          /** For `update`: CSS to merge into the phone style of the block, by property name. A property set to `null` is taken out. */
-          phone?: {
-              [key: string]: string | number | null
-            }
-          /** For `update` and `page`: colours to merge into the dark mode colours of the block or of the whole message, by property name. A property set to `null` is taken out. */
-          dark?: {
-              [key: string]: string | number | null
-            }
-          /** For `page`: the CSS of the whole message, as the whole text. `null` takes it out. */
-          css?: string | null
-        }>
-    }
+    edit: OpenSendInputs['broadcasts']['edit']
     /**
      * Publish template. Publishes a template as it is now, so emails can use it. Later edits are not sent until it is published again.
      *
@@ -3629,6 +3638,8 @@ export interface OpenSendOutputs {
     }
     /** Update broadcast. Changes the name, audience, subject, sender, reply address or message of a broadcast that has not started sending. */
     update: OpenSendOutputs['broadcasts']['create']
+    /** Edit broadcast design. Changes single blocks of a broadcast built from blocks, in place of sending its whole design, while it is a draft or scheduled: add a block, change its fields, its style, its phone style or its dark mode colours, move it, take it out or copy it, or change the style, the dark mode colours, the preview, the fonts or the CSS of the whole message. It takes the operations `templates.edit` takes. They run in order, and when one is refused nothing is saved. The HTML and the plain text are made from the design again, and the audience, the recipients and the schedule stay as they are. */
+    edit: OpenSendOutputs['broadcasts']['create']
     /** Send broadcast. Schedules a broadcast for now, or for a later time, to everyone subscribed to its audience. */
     send: OpenSendOutputs['broadcasts']['create']
     /** Send test of broadcast. Sends the broadcast as it is saved now to the addresses you give, with "[Test]" before the subject, and leaves the broadcast as it is. It needs a sender, a subject and a message. It is a real email and counts as one. A test key may send it to test addresses only, and the email is then simulated. */

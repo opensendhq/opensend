@@ -60,6 +60,9 @@ import {
 import { DASHBOARD_COPY_SUFFIX, DASHBOARD_TEST_SUBJECT } from '#api/constants/dashboard-automations'
 import {
   DASHBOARD_BROADCAST_DESIGN_HOLDER,
+  DASHBOARD_DESIGN_KINDS,
+  DASHBOARD_DESIGN_OPERATION_KINDS,
+  DASHBOARD_DESIGN_OPERATIONS_NOTE,
   DASHBOARD_DESIGNED_BLANK,
 } from '#api/constants/dashboard-design'
 import { DASHBOARD_LINE_BREAKS } from '#api/constants/dashboard-emails'
@@ -67,7 +70,9 @@ import {
   designAloneWhenChanged,
   designAloneWhenMade,
   designedBodyOf,
+  designEdited,
 } from '#api/lib/dashboard/design-body'
+import { designOperations } from '#api/lib/dashboard/design-operations'
 import { designInput, designView } from '#api/lib/dashboard/design-schemas'
 import { emailAddress, emailAddresses } from '#api/lib/dashboard/email-input'
 import {
@@ -244,6 +249,10 @@ const broadcastUpdateFields = byId.extend({
 export const broadcastUpdateInput = broadcastUpdateFields.superRefine(
   designAloneWhenChanged(DASHBOARD_BROADCAST_DESIGN_HOLDER),
 )
+
+export const broadcastEditInput = byId.extend({
+  operations: designOperations.describe(DASHBOARD_DESIGN_OPERATIONS_NOTE),
+})
 
 export const broadcastDuplicateInput = byId.extend({
   name: dashboardName
@@ -423,6 +432,24 @@ export const updateBroadcast = async (
   return broadcastViewOf(saved, new Map([[audience.id, audience.name]]))
 }
 
+export const editBroadcast = async (
+  context: DashboardContext,
+  input: z.output<typeof broadcastEditInput>,
+) => {
+  const row = await broadcastOf(context, input.id)
+  if (!editable(row)) throw refused(DASHBOARD_REFUSALS.BROADCAST_SENT)
+  const held = bodyOf(row)
+  const body = await designedBodyOf(DASHBOARD_BROADCAST_DESIGN_HOLDER, held, {
+    design: designEdited(DASHBOARD_BROADCAST_DESIGN_HOLDER, held.design, input.operations),
+  })
+  const saved = await context.store.put(DASHBOARD_COLLECTIONS.BROADCASTS, {
+    ...row,
+    updatedAt: context.ports.now(),
+    ...body,
+  })
+  return broadcastViewOf(saved, await audienceNames(context))
+}
+
 export const sendBroadcast = async (
   context: DashboardContext,
   input: z.output<typeof broadcastSendInput>,
@@ -561,6 +588,40 @@ export const broadcastsUpdate = defineDashboardMethod({
   output: broadcastView,
   sample: { id: 'bc_05', subject: 'What is new in December' },
   run: updateBroadcast,
+})
+
+export const broadcastsEdit = defineDashboardMethod({
+  namespace: DASHBOARD_NAMESPACES.BROADCASTS,
+  call: DASHBOARD_CALLS.EDIT,
+  title: 'Edit broadcast design',
+  description:
+    'Changes single blocks of a broadcast built from blocks, in place of sending its whole design, while it is a draft or scheduled: add a block, change its fields, its style, its phone style or its dark mode colours, move it, take it out or copy it, or change the style, the dark mode colours, the preview, the fonts or the CSS of the whole message. It takes the operations `templates.edit` takes. They run in order, and when one is refused nothing is saved. The HTML and the plain text are made from the design again, and the audience, the recipients and the schedule stay as they are.',
+  ask: 'Change the headline of the holiday support hours broadcast to Our hours over the holidays.',
+  effect: DASHBOARD_EFFECTS.WRITE,
+  hints: { destructive: true },
+  scope: DASHBOARD_SCOPES.BROADCASTS_WRITE,
+  http: { method: DASHBOARD_HTTP_METHODS.POST, path: API_PATHS.DASHBOARD_BROADCAST_EDIT },
+  input: broadcastEditInput,
+  output: broadcastView,
+  sample: {
+    id: 'bc_05',
+    operations: [
+      {
+        op: DASHBOARD_DESIGN_OPERATION_KINDS.UPDATE,
+        id: 'headline',
+        set: { text: 'Our hours over the holidays' },
+      },
+      {
+        op: DASHBOARD_DESIGN_OPERATION_KINDS.INSERT,
+        block: {
+          kind: DASHBOARD_DESIGN_KINDS.BUTTON,
+          text: 'Visit the help center',
+          href: 'https://example.com/help',
+        },
+      },
+    ],
+  },
+  run: editBroadcast,
 })
 
 export const broadcastsSend = defineDashboardMethod({

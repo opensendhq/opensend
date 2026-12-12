@@ -1079,6 +1079,7 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
       emails_cancel: [1, 1, 0],
       broadcasts_create: [0, 0, 0],
       broadcasts_update: [1, 1, 0],
+      broadcasts_edit: [1, 0, 0],
       broadcasts_send: [1, 0, 1],
       broadcasts_test: [1, 0, 1],
       broadcasts_duplicate: [0, 0, 0],

@@ -888,7 +888,7 @@ describe.each(Object.keys(STORES))('finding the images of what is saved on the %
     expect(world.images.calls).toEqual([])
   })
 
-  test('looks again whenever a broadcast is created, updated or duplicated', async () => {
+  test('looks again whenever a broadcast is created, updated, edited or duplicated', async () => {
     const world = worldWith(kind)
     const picture = (name: string) => `https://cdn.example.com/${name}.png`
     const made = await world.call('POST', API_PATHS.DASHBOARD_BROADCASTS, {
@@ -905,10 +905,15 @@ describe.each(Object.keys(STORES))('finding the images of what is saved on the %
     })
     expect(changed.status).toBe(200)
     expect(await sourcesOf(world)).toEqual([picture('created'), picture('updated')])
+    const edited = await world.call('POST', fillPath(API_PATHS.DASHBOARD_BROADCAST_EDIT, { id: made.body.id }), {
+      operations: [{ op: 'update', id: 'b0', set: { src: picture('edited') } }],
+    })
+    expect(edited.status).toBe(200)
+    expect(await sourcesOf(world)).toEqual([picture('created'), picture('edited'), picture('updated')])
     await forget(world)
     const copy = await world.call('POST', fillPath(API_PATHS.DASHBOARD_BROADCAST_DUPLICATE, { id: made.body.id }))
     expect(copy.status).toBe(200)
-    expect(await sourcesOf(world)).toEqual([picture('updated')])
+    expect(await sourcesOf(world)).toEqual([picture('edited')])
   })
 
   test('keeps no address while storage is not connected or the workspace has hosting off', async () => {

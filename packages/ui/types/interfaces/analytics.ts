@@ -70,7 +70,7 @@ export interface TimeFilterValues {
 export interface TimeRangeLimit {
   days?: number
   presets?: TimePreset[]
-  note: string
+  note?: string
 }
 
 export interface TimeRangeOptionsProps {

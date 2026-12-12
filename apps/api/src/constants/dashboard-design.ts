@@ -786,11 +786,13 @@ export const dashboardDesignTextGiven = (holder: string): string =>
 export const DASHBOARD_TEMPLATE_DESIGN_HOLDER: DashboardDesignHolder = {
   object: DASHBOARD_OBJECTS.TEMPLATE,
   refusal: DASHBOARD_REFUSALS.TEMPLATE_DESIGNED,
+  written: DASHBOARD_REFUSALS.TEMPLATE_WRITTEN,
 }
 
 export const DASHBOARD_BROADCAST_DESIGN_HOLDER: DashboardDesignHolder = {
   object: DASHBOARD_OBJECTS.BROADCAST,
   refusal: DASHBOARD_REFUSALS.BROADCAST_DESIGNED,
+  written: DASHBOARD_REFUSALS.BROADCAST_WRITTEN,
 }
 
 export const DASHBOARD_DESIGNED_BLANK: DashboardDesignedBody = {

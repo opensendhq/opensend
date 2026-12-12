@@ -1373,8 +1373,6 @@ describe('the list of visits', () => {
       const answer = await get(ada, ADMIN_API_PATHS.VISITS_SUMMARY, query)
       return [answer.status, codeOf(answer), fieldOf(answer)]
     }
-    expect(await refused({ range: 'today' })).toEqual([400, CODES.ADMIN_BAD_REQUEST, 'range'])
-    expect(await refused({ range: 'all' })).toEqual([400, CODES.ADMIN_BAD_REQUEST, 'range'])
     expect(await refused({ range: 'forever' })).toEqual([400, CODES.ADMIN_BAD_REQUEST, 'range'])
     expect(await refused({ range: 'custom' })).toEqual([400, CODES.ADMIN_BAD_REQUEST, 'from'])
     expect(await refused({ range: 'custom', from: TODAY })).toEqual([400, CODES.ADMIN_BAD_REQUEST, 'to'])
@@ -1387,17 +1385,27 @@ describe('the list of visits', () => {
       CODES.ADMIN_BAD_REQUEST,
       'from',
     ])
-    expect(await refused({ range: 'custom', from: dayOf(NOW - 400 * DAY), to: TODAY })).toEqual([
+    expect(await refused({ range: 'custom', from: dayOf(NOW - 4000 * DAY), to: TODAY })).toEqual([
       400,
       CODES.ADMIN_BAD_REQUEST,
       'to',
     ])
     const widest = await get(ada, ADMIN_API_PATHS.VISITS_SUMMARY, {
       range: 'custom',
-      from: dayOf(NOW - 365 * DAY),
+      from: dayOf(NOW - 3659 * DAY),
       to: TODAY,
     })
-    expect([widest.status, widest.body.days.length]).toEqual([200, 366])
+    expect([widest.status, widest.body.days.length]).toEqual([200, 3660])
+  })
+
+  test('figures take today and all time too, all time from the first day of the database', async () => {
+    const { ada } = await seeded()
+    const today = await get(ada, ADMIN_API_PATHS.VISITS_SUMMARY, { range: 'today' })
+    expect([today.status, today.body.days.length, today.body.from]).toEqual([200, 1, `${TODAY}T00:00:00.000Z`])
+    const ever = await get(ada, ADMIN_API_PATHS.OVERVIEW, { range: 'all' })
+    expect(ever.status).toBe(200)
+    const visits = await get(ada, ADMIN_API_PATHS.VISITS_SUMMARY, { range: 'all' })
+    expect([visits.body.from, visits.body.days.at(-1)?.day]).toEqual(['2026-12-05T00:00:00.000Z', TODAY])
   })
 })
 

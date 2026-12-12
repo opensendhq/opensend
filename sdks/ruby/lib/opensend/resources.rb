@@ -37,6 +37,10 @@ module OpenSend
         transmit("broadcasts.update", "PATCH", "/v1/broadcasts/:id", id, params, fields)
       end
 
+      def edit(id = nil, params = nil, **fields)
+        transmit("broadcasts.edit", "POST", "/v1/broadcasts/:id/edit", id, params, fields)
+      end
+
       def send(id = nil, params = nil, **fields)
         transmit("broadcasts.send", "POST", "/v1/broadcasts/:id/send", id, params, fields)
       end

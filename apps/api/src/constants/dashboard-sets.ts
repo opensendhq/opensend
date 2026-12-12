@@ -629,6 +629,7 @@ export const DASHBOARD_REFUSALS: DashboardRefusals = {
   TEMPLATE_DESIGNED: 'template_designed',
   TEMPLATE_WRITTEN: 'template_written',
   BROADCAST_DESIGNED: 'broadcast_designed',
+  BROADCAST_WRITTEN: 'broadcast_written',
   ATTACHMENTS_TOO_LARGE: 'attachments_too_large',
   IDEMPOTENCY_BUSY: 'idempotency_busy',
   IDEMPOTENCY_MISMATCH: 'idempotency_mismatch',

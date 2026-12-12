@@ -11,6 +11,7 @@ import {
 } from '#api/constants/admin-contract'
 import { ADMIN_COUNT, ADMIN_ID_MAX, ADMIN_NETWORK_MAX, ADMIN_WORD } from '#api/constants/admin-data'
 import {
+  ADMIN_ALL_TIME_FROM_DAY,
   ADMIN_RANGE_MAX_DAYS,
   ADMIN_SPAN_MAX_DAYS,
   ADMIN_SPAN_PRESETS,
@@ -152,6 +153,7 @@ export const adminPeriodOf = (query: URLSearchParams, now: number): AdminWindow 
   const range = given(query, ADMIN_QUERY.RANGE)
   if (range !== TIME_RANGES.CUSTOM) withoutDays(query)
   if (!range) return adminPresetWindow(ADMIN_TIME_DEFAULT, now)
+  if (range === TIME_RANGES.ALL) return adminCustomWindow(ADMIN_ALL_TIME_FROM_DAY, adminDayKey(now), now)
   return range === TIME_RANGES.CUSTOM
     ? customWindowOf(query, now, ADMIN_RANGE_MAX_DAYS)
     : presetWindowOf(range, now, ADMIN_TIME_PRESETS)

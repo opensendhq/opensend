@@ -102,6 +102,10 @@ func (r *Broadcasts) Update(ctx context.Context, id string, input *BroadcastsUpd
 	return call[BroadcastsUpdateOutput](ctx, r.client, "Broadcasts.Update", "PATCH", "/v1/broadcasts/:id", &id, input)
 }
 
+func (r *Broadcasts) Edit(ctx context.Context, id string, input *BroadcastsEditInput) (*BroadcastsEditOutput, error) {
+	return call[BroadcastsEditOutput](ctx, r.client, "Broadcasts.Edit", "POST", "/v1/broadcasts/:id/edit", &id, input)
+}
+
 func (r *Broadcasts) Send(ctx context.Context, id string, input *BroadcastsSendInput) (*BroadcastsSendOutput, error) {
 	return call[BroadcastsSendOutput](ctx, r.client, "Broadcasts.Send", "POST", "/v1/broadcasts/:id/send", &id, input)
 }

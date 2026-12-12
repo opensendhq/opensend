@@ -909,6 +909,244 @@ BroadcastsUpdateOutput = BroadcastsCreateOutput
 """What broadcasts.update answers with."""
 
 
+BroadcastsEditInputOperationsBlock = TypedDict(
+    "BroadcastsEditInputOperationsBlock",
+    {
+        "kind": Required[Literal["Section", "Row", "Column", "Container", "Text", "Heading", "Button", "Link", "Img", "Hr", "Markdown", "CodeBlock", "CodeInline", "Html"]],
+        "id": str,
+        "style": dict[str, str | float],
+        "align": Literal["left", "center", "right"],
+        "className": str,
+        "only": Literal["desktop", "phone"],
+        "phone": dict[str, str | float],
+        "dark": dict[str, str | float],
+        "text": str,
+        "children": list[Any],
+        "href": str,
+        "target": Literal["_blank", "_self"],
+        "src": str,
+        "alt": str,
+        "width": str | float,
+        "height": str | float,
+        "valign": Literal["top", "middle", "bottom"],
+        "as": Literal["h1", "h2", "h3", "h4", "h5", "h6"],
+        "language": str,
+        "theme": str,
+        "lineNumbers": bool,
+        "stack": bool,
+    },
+    total=False,
+)
+"""For `insert`: the block to add, shaped like a block of the `body` of a design, with
+`children` when it holds other blocks. Without an `id` it gets one.
+
+`kind`: What the block is. `Section`, `Row`, `Column` and `Container` hold other
+blocks. `Text`, `Heading`, `Button`, `Link`, `Markdown`, `CodeBlock` and `CodeInline`
+hold text. `Img` is an image, `Hr` a line and `Html` custom code: HTML of your own
+that goes into the message as it is.
+
+`id`: A name for the block that no other block of the design has: lowercase letters,
+digits and hyphens. Leave it out and the block gets one.
+
+`style`: CSS for the block, by property name, such as `{ "fontSize": "16px", "color":
+"#111111" }`. Only properties that work in mail are taken.
+
+`align`: Where the block sits across its line: `left`, `center` or `right`.
+
+`className`: Class names for the block, one or several with one space between them,
+such as `hero wide`, 200 characters at most. The `css` of the design reaches the
+block by them. A name cannot start with `r-`.
+
+`only`: The one kind of screen the block shows on: `desktop` hides it on a phone, and
+`phone` shows it on a phone and nowhere else. Without it, the block shows everywhere.
+
+`phone`: CSS that takes the place of the style of the block on a phone, a screen up
+to 600 pixels wide, by property name, such as `{ "fontSize": "14px", "padding":
+"12px" }`. It takes: fontSize, lineHeight, textAlign, padding, paddingTop,
+paddingRight, paddingBottom, paddingLeft, margin, marginTop, marginRight,
+marginBottom, marginLeft, width, maxWidth, height.
+
+`dark`: Colours that take the place of the ones of the block for a reader in dark
+mode, by property name, such as `{ "color": "#f4f4f5" }`. It takes: color,
+backgroundColor, borderColor.
+
+`text`: The words of a block that holds text, up to 20000 characters. `{{NAME}}`
+marks a variable. A `Markdown` block takes Markdown here, a `CodeBlock` takes the
+code and an `Html` block takes its HTML, up to 60000 characters.
+
+`children`: The blocks inside a `Section`, a `Row`, a `Column` or a `Container`, each
+shaped like a block of `body`. A `Row` takes `Column` blocks only, and a `Column`
+sits in a `Row` only.
+
+`href`: Where a `Button` or a `Link` leads: a full address, or one variable as the
+whole value, such as `{{URL}}`.
+
+`target`: Where the link opens: `_blank` for a new tab or `_self`. Without it,
+`_blank`.
+
+`src`: The address of the picture of an `Img`: a full address, or one variable as the
+whole value.
+
+`alt`: What the picture of an `Img` shows, in words, for someone who cannot see it.
+
+`width`: The width of an `Img` or a `Column`: a number of pixels, or a length such as
+`50%`.
+
+`height`: The height of an `Img`: a number of pixels, or a length.
+
+`valign`: Where the content of a `Column` sits: `top`, `middle` or `bottom`.
+
+`as`: The level of a `Heading`, from `h1` to `h6`. Without it, `h1`.
+
+`language`: The language of a `CodeBlock`, such as `typescript` or `bash`. One it
+does not know is shown as plain text.
+
+`theme`: The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`,
+`vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`.
+
+`lineNumbers`: Whether a `CodeBlock` numbers its lines.
+
+`stack`: `true` puts the columns of a `Row` under each other on a phone. Only a `Row`
+takes it.
+"""
+
+
+BroadcastsEditInputOperationsSet = TypedDict(
+    "BroadcastsEditInputOperationsSet",
+    {
+        "align": Literal["left", "center", "right"] | None,
+        "className": str | None,
+        "only": Literal["desktop", "phone"] | None,
+        "text": str | None,
+        "href": str | None,
+        "target": Literal["_blank", "_self"] | None,
+        "src": str | None,
+        "alt": str | None,
+        "width": str | float | None,
+        "height": str | float | None,
+        "valign": Literal["top", "middle", "bottom"] | None,
+        "as": Literal["h1", "h2", "h3", "h4", "h5", "h6"] | None,
+        "language": str | None,
+        "theme": str | None,
+        "lineNumbers": bool | None,
+        "stack": bool | None,
+    },
+    total=False,
+)
+"""For `update`: the fields of the block to change, by name. A field set to `null` is
+taken off the block.
+
+`align`: Where the block sits across its line: `left`, `center` or `right`.
+
+`className`: Class names for the block, one or several with one space between them,
+such as `hero wide`, 200 characters at most. The `css` of the design reaches the
+block by them. A name cannot start with `r-`.
+
+`only`: The one kind of screen the block shows on: `desktop` hides it on a phone, and
+`phone` shows it on a phone and nowhere else. Without it, the block shows everywhere.
+
+`text`: The words of a block that holds text, up to 20000 characters. `{{NAME}}`
+marks a variable. A `Markdown` block takes Markdown here, a `CodeBlock` takes the
+code and an `Html` block takes its HTML, up to 60000 characters.
+
+`href`: Where a `Button` or a `Link` leads: a full address, or one variable as the
+whole value, such as `{{URL}}`.
+
+`target`: Where the link opens: `_blank` for a new tab or `_self`. Without it,
+`_blank`.
+
+`src`: The address of the picture of an `Img`: a full address, or one variable as the
+whole value.
+
+`alt`: What the picture of an `Img` shows, in words, for someone who cannot see it.
+
+`width`: The width of an `Img` or a `Column`: a number of pixels, or a length such as
+`50%`.
+
+`height`: The height of an `Img`: a number of pixels, or a length.
+
+`valign`: Where the content of a `Column` sits: `top`, `middle` or `bottom`.
+
+`as`: The level of a `Heading`, from `h1` to `h6`. Without it, `h1`.
+
+`language`: The language of a `CodeBlock`, such as `typescript` or `bash`. One it
+does not know is shown as plain text.
+
+`theme`: The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`,
+`vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`.
+
+`lineNumbers`: Whether a `CodeBlock` numbers its lines.
+
+`stack`: `true` puts the columns of a `Row` under each other on a phone. Only a `Row`
+takes it.
+"""
+
+
+class BroadcastsEditInputOperations(TypedDict, total=False):
+    op: Required[Literal["insert", "update", "move", "remove", "duplicate", "page"]]
+    """What to do: `insert` adds a block, `update` changes one, `move` puts one
+    somewhere else, `remove` takes one out with everything inside it, `duplicate`
+    copies one right after itself with new ids, and `page` changes the style, the
+    dark mode colours, the preview, the fonts or the CSS of the whole message.
+    """
+    id: str
+    """For `update`, `move`, `remove` and `duplicate`: the id of the block."""
+    block: BroadcastsEditInputOperationsBlock
+    """For `insert`: the block to add, shaped like a block of the `body` of a design,
+    with `children` when it holds other blocks. Without an `id` it gets one.
+    """
+    parent: str | None
+    """For `insert` and `move`: the id of the block that takes it, which is a `Section`,
+    a `Row`, a `Column` or a `Container`. Leave it out, or give `null`, for the top
+    level of the message.
+    """
+    index: int
+    """For `insert` and `move`: where the block ends up among the blocks of its parent,
+    counted from 0. Leave it out for the end.
+    """
+    set: BroadcastsEditInputOperationsSet
+    """For `update`: the fields of the block to change, by name. A field set to `null`
+    is taken off the block.
+    """
+    style: dict[str, str | float | None]
+    """For `update` and `page`: CSS to merge into the style of the block or of the whole
+    message, by property name. A property set to `null` is taken out.
+    """
+    preview: str | None
+    """For `page`: the line a mail app shows beside the subject before the message is
+    opened. `null` takes it out.
+    """
+    fonts: list[BroadcastsCreateInputDesignFonts] | None
+    """For `page`: the fonts of the message as the whole list, each shaped like a font
+    of a design. `null` takes them all out.
+    """
+    phone: dict[str, str | float | None]
+    """For `update`: CSS to merge into the phone style of the block, by property name. A
+    property set to `null` is taken out.
+    """
+    dark: dict[str, str | float | None]
+    """For `update` and `page`: colours to merge into the dark mode colours of the block
+    or of the whole message, by property name. A property set to `null` is taken out.
+    """
+    css: str | None
+    """For `page`: the CSS of the whole message, as the whole text. `null` takes it out.
+    """
+
+
+class BroadcastsEditInput(TypedDict):
+    """What broadcasts.edit takes after the id."""
+
+    operations: list[BroadcastsEditInputOperations]
+    """What to change, in order: 1 to 50 operations. Each one works on the design the
+    one before it left, and the design has to hold after each. When one is refused,
+    nothing is saved.
+    """
+
+
+BroadcastsEditOutput = BroadcastsCreateOutput
+"""What broadcasts.edit answers with."""
+
+
 class BroadcastsSendInput(TypedDict, total=False):
     """What broadcasts.send takes after the id."""
 
@@ -1354,238 +1592,8 @@ TemplatesUpdateOutput = TemplatesCreateOutput
 """What templates.update answers with."""
 
 
-TemplatesEditInputOperationsBlock = TypedDict(
-    "TemplatesEditInputOperationsBlock",
-    {
-        "kind": Required[Literal["Section", "Row", "Column", "Container", "Text", "Heading", "Button", "Link", "Img", "Hr", "Markdown", "CodeBlock", "CodeInline", "Html"]],
-        "id": str,
-        "style": dict[str, str | float],
-        "align": Literal["left", "center", "right"],
-        "className": str,
-        "only": Literal["desktop", "phone"],
-        "phone": dict[str, str | float],
-        "dark": dict[str, str | float],
-        "text": str,
-        "children": list[Any],
-        "href": str,
-        "target": Literal["_blank", "_self"],
-        "src": str,
-        "alt": str,
-        "width": str | float,
-        "height": str | float,
-        "valign": Literal["top", "middle", "bottom"],
-        "as": Literal["h1", "h2", "h3", "h4", "h5", "h6"],
-        "language": str,
-        "theme": str,
-        "lineNumbers": bool,
-        "stack": bool,
-    },
-    total=False,
-)
-"""For `insert`: the block to add, shaped like a block of the `body` of a design, with
-`children` when it holds other blocks. Without an `id` it gets one.
-
-`kind`: What the block is. `Section`, `Row`, `Column` and `Container` hold other
-blocks. `Text`, `Heading`, `Button`, `Link`, `Markdown`, `CodeBlock` and `CodeInline`
-hold text. `Img` is an image, `Hr` a line and `Html` custom code: HTML of your own
-that goes into the message as it is.
-
-`id`: A name for the block that no other block of the design has: lowercase letters,
-digits and hyphens. Leave it out and the block gets one.
-
-`style`: CSS for the block, by property name, such as `{ "fontSize": "16px", "color":
-"#111111" }`. Only properties that work in mail are taken.
-
-`align`: Where the block sits across its line: `left`, `center` or `right`.
-
-`className`: Class names for the block, one or several with one space between them,
-such as `hero wide`, 200 characters at most. The `css` of the design reaches the
-block by them. A name cannot start with `r-`.
-
-`only`: The one kind of screen the block shows on: `desktop` hides it on a phone, and
-`phone` shows it on a phone and nowhere else. Without it, the block shows everywhere.
-
-`phone`: CSS that takes the place of the style of the block on a phone, a screen up
-to 600 pixels wide, by property name, such as `{ "fontSize": "14px", "padding":
-"12px" }`. It takes: fontSize, lineHeight, textAlign, padding, paddingTop,
-paddingRight, paddingBottom, paddingLeft, margin, marginTop, marginRight,
-marginBottom, marginLeft, width, maxWidth, height.
-
-`dark`: Colours that take the place of the ones of the block for a reader in dark
-mode, by property name, such as `{ "color": "#f4f4f5" }`. It takes: color,
-backgroundColor, borderColor.
-
-`text`: The words of a block that holds text, up to 20000 characters. `{{NAME}}`
-marks a variable. A `Markdown` block takes Markdown here, a `CodeBlock` takes the
-code and an `Html` block takes its HTML, up to 60000 characters.
-
-`children`: The blocks inside a `Section`, a `Row`, a `Column` or a `Container`, each
-shaped like a block of `body`. A `Row` takes `Column` blocks only, and a `Column`
-sits in a `Row` only.
-
-`href`: Where a `Button` or a `Link` leads: a full address, or one variable as the
-whole value, such as `{{URL}}`.
-
-`target`: Where the link opens: `_blank` for a new tab or `_self`. Without it,
-`_blank`.
-
-`src`: The address of the picture of an `Img`: a full address, or one variable as the
-whole value.
-
-`alt`: What the picture of an `Img` shows, in words, for someone who cannot see it.
-
-`width`: The width of an `Img` or a `Column`: a number of pixels, or a length such as
-`50%`.
-
-`height`: The height of an `Img`: a number of pixels, or a length.
-
-`valign`: Where the content of a `Column` sits: `top`, `middle` or `bottom`.
-
-`as`: The level of a `Heading`, from `h1` to `h6`. Without it, `h1`.
-
-`language`: The language of a `CodeBlock`, such as `typescript` or `bash`. One it
-does not know is shown as plain text.
-
-`theme`: The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`,
-`vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`.
-
-`lineNumbers`: Whether a `CodeBlock` numbers its lines.
-
-`stack`: `true` puts the columns of a `Row` under each other on a phone. Only a `Row`
-takes it.
-"""
-
-
-TemplatesEditInputOperationsSet = TypedDict(
-    "TemplatesEditInputOperationsSet",
-    {
-        "align": Literal["left", "center", "right"] | None,
-        "className": str | None,
-        "only": Literal["desktop", "phone"] | None,
-        "text": str | None,
-        "href": str | None,
-        "target": Literal["_blank", "_self"] | None,
-        "src": str | None,
-        "alt": str | None,
-        "width": str | float | None,
-        "height": str | float | None,
-        "valign": Literal["top", "middle", "bottom"] | None,
-        "as": Literal["h1", "h2", "h3", "h4", "h5", "h6"] | None,
-        "language": str | None,
-        "theme": str | None,
-        "lineNumbers": bool | None,
-        "stack": bool | None,
-    },
-    total=False,
-)
-"""For `update`: the fields of the block to change, by name. A field set to `null` is
-taken off the block.
-
-`align`: Where the block sits across its line: `left`, `center` or `right`.
-
-`className`: Class names for the block, one or several with one space between them,
-such as `hero wide`, 200 characters at most. The `css` of the design reaches the
-block by them. A name cannot start with `r-`.
-
-`only`: The one kind of screen the block shows on: `desktop` hides it on a phone, and
-`phone` shows it on a phone and nowhere else. Without it, the block shows everywhere.
-
-`text`: The words of a block that holds text, up to 20000 characters. `{{NAME}}`
-marks a variable. A `Markdown` block takes Markdown here, a `CodeBlock` takes the
-code and an `Html` block takes its HTML, up to 60000 characters.
-
-`href`: Where a `Button` or a `Link` leads: a full address, or one variable as the
-whole value, such as `{{URL}}`.
-
-`target`: Where the link opens: `_blank` for a new tab or `_self`. Without it,
-`_blank`.
-
-`src`: The address of the picture of an `Img`: a full address, or one variable as the
-whole value.
-
-`alt`: What the picture of an `Img` shows, in words, for someone who cannot see it.
-
-`width`: The width of an `Img` or a `Column`: a number of pixels, or a length such as
-`50%`.
-
-`height`: The height of an `Img`: a number of pixels, or a length.
-
-`valign`: Where the content of a `Column` sits: `top`, `middle` or `bottom`.
-
-`as`: The level of a `Heading`, from `h1` to `h6`. Without it, `h1`.
-
-`language`: The language of a `CodeBlock`, such as `typescript` or `bash`. One it
-does not know is shown as plain text.
-
-`theme`: The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`,
-`vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`.
-
-`lineNumbers`: Whether a `CodeBlock` numbers its lines.
-
-`stack`: `true` puts the columns of a `Row` under each other on a phone. Only a `Row`
-takes it.
-"""
-
-
-class TemplatesEditInputOperations(TypedDict, total=False):
-    op: Required[Literal["insert", "update", "move", "remove", "duplicate", "page"]]
-    """What to do: `insert` adds a block, `update` changes one, `move` puts one
-    somewhere else, `remove` takes one out with everything inside it, `duplicate`
-    copies one right after itself with new ids, and `page` changes the style, the
-    dark mode colours, the preview, the fonts or the CSS of the whole message.
-    """
-    id: str
-    """For `update`, `move`, `remove` and `duplicate`: the id of the block."""
-    block: TemplatesEditInputOperationsBlock
-    """For `insert`: the block to add, shaped like a block of the `body` of a design,
-    with `children` when it holds other blocks. Without an `id` it gets one.
-    """
-    parent: str | None
-    """For `insert` and `move`: the id of the block that takes it, which is a `Section`,
-    a `Row`, a `Column` or a `Container`. Leave it out, or give `null`, for the top
-    level of the message.
-    """
-    index: int
-    """For `insert` and `move`: where the block ends up among the blocks of its parent,
-    counted from 0. Leave it out for the end.
-    """
-    set: TemplatesEditInputOperationsSet
-    """For `update`: the fields of the block to change, by name. A field set to `null`
-    is taken off the block.
-    """
-    style: dict[str, str | float | None]
-    """For `update` and `page`: CSS to merge into the style of the block or of the whole
-    message, by property name. A property set to `null` is taken out.
-    """
-    preview: str | None
-    """For `page`: the line a mail app shows beside the subject before the message is
-    opened. `null` takes it out.
-    """
-    fonts: list[BroadcastsCreateInputDesignFonts] | None
-    """For `page`: the fonts of the message as the whole list, each shaped like a font
-    of a design. `null` takes them all out.
-    """
-    phone: dict[str, str | float | None]
-    """For `update`: CSS to merge into the phone style of the block, by property name. A
-    property set to `null` is taken out.
-    """
-    dark: dict[str, str | float | None]
-    """For `update` and `page`: colours to merge into the dark mode colours of the block
-    or of the whole message, by property name. A property set to `null` is taken out.
-    """
-    css: str | None
-    """For `page`: the CSS of the whole message, as the whole text. `null` takes it out.
-    """
-
-
-class TemplatesEditInput(TypedDict):
-    """What templates.edit takes after the id."""
-
-    operations: list[TemplatesEditInputOperations]
-    """What to change, in order: 1 to 50 operations. Each one works on the design the
-    one before it left, and the design has to hold after each. When one is refused,
-    nothing is saved.
-    """
+TemplatesEditInput = BroadcastsEditInput
+"""What templates.edit takes after the id."""
 
 
 TemplatesEditOutput = TemplatesCreateOutput

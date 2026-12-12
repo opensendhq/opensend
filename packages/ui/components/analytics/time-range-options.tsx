@@ -70,7 +70,7 @@ export function TimeRangeOptions({
         />
       ) : null}
 
-      {limit ? <p className={TIME_RANGE_NOTE_CLASS}>{limit.note}</p> : null}
+      {limit?.note ? <p className={TIME_RANGE_NOTE_CLASS}>{limit.note}</p> : null}
     </>
   )
 }

@@ -7,13 +7,17 @@ import {
   dashboardDesignHtmlMessage,
   dashboardDesignTextGiven,
 } from '#api/constants/dashboard-design'
+import { designAfter } from '#api/lib/dashboard/design-operations'
 import { compileDesign } from '#api/lib/dashboard/design-render'
 import { designWithIds } from '#api/lib/dashboard/design-schemas'
 import { invalidBecause, refused } from '#api/lib/dashboard/errors'
 import type {
+  DashboardDesign,
+  DashboardDesignDraft,
   DashboardDesignedBody,
   DashboardDesignedInput,
   DashboardDesignHolder,
+  DashboardDesignOperation,
 } from '#api/types/interfaces/dashboard-design'
 import { z } from 'zod'
 
@@ -57,6 +61,15 @@ export const designAloneWhenChanged =
     if (!input.design) return
     besideDesign(holder, ctx, input.html !== undefined, input.text !== undefined)
   }
+
+export const designEdited = (
+  holder: DashboardDesignHolder,
+  design: DashboardDesign | null | undefined,
+  operations: DashboardDesignOperation[],
+): DashboardDesignDraft => {
+  if (!design) throw refused(holder.written)
+  return designAfter(design, operations)
+}
 
 export const designedBodyOf = async (
   holder: DashboardDesignHolder,

@@ -7,7 +7,7 @@ import { dashboardMethods, dashboardToolMethods } from '#api/lib/dashboard/metho
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), '../../../packages/app')
 const CALL = /\bapi\.(\w+)\.(\w+)\.(?:queryOptions|mutationOptions|infiniteQueryOptions)\b/g
-const FOR_PROGRAMS = ['emails.batch', 'templates.edit']
+const FOR_PROGRAMS = ['broadcasts.edit', 'emails.batch', 'templates.edit']
 const FOR_PEOPLE = [
   'account.edit',
   'account.remove',

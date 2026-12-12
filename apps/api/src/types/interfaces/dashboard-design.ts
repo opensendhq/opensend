@@ -253,6 +253,7 @@ export interface DashboardDesignCompileOptions {
 export interface DashboardDesignHolder {
   object: DashboardObjectName
   refusal: DashboardRefusal
+  written: DashboardRefusal
 }
 
 export interface DashboardDesignedBody {

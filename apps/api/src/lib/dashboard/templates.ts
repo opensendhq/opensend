@@ -42,6 +42,7 @@ import {
   designAloneWhenChanged,
   designAloneWhenMade,
   designedBodyOf,
+  designEdited,
 } from '#api/lib/dashboard/design-body'
 import { DASHBOARD_LINE_BREAKS, DASHBOARD_VARIABLE_MAX } from '#api/constants/dashboard-emails'
 import {
@@ -59,7 +60,7 @@ import type {
   DashboardTemplateVersionRow,
 } from '#api/types/interfaces/dashboard'
 import type { DashboardTemplateLayout } from '#api/types/types/dashboard-sets'
-import { designAfter, designOperations } from '#api/lib/dashboard/design-operations'
+import { designOperations } from '#api/lib/dashboard/design-operations'
 import { compileDesign } from '#api/lib/dashboard/design-render'
 import { designInput, designView, designWithIds } from '#api/lib/dashboard/design-schemas'
 import { emailAddress, emailAddresses, emailSender } from '#api/lib/dashboard/email-input'
@@ -472,8 +473,10 @@ export const editTemplate = async (
 ) => {
   const row = await templateOf(context, input.id)
   const { design } = templateBodyOf(row)
-  if (!design) throw refused(DASHBOARD_REFUSALS.TEMPLATE_WRITTEN)
-  return updateTemplate(context, { id: row.id, design: designAfter(design, input.operations) })
+  return updateTemplate(context, {
+    id: row.id,
+    design: designEdited(DASHBOARD_TEMPLATE_DESIGN_HOLDER, design, input.operations),
+  })
 }
 
 export const publishTemplate = async (context: DashboardContext, input: z.output<typeof byId>) => {

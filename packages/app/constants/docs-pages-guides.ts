@@ -1128,6 +1128,16 @@ export const DOCS_PAGE_BROADCASTS: DocsPage = {
           '`html` and `text` belong to the design from then on. Sending one of them to a broadcast built from blocks is refused with `broadcast_designed`. Send `design` again to change it, or `design: null` to turn it into a broadcast written as HTML, which keeps the HTML and the plain text it has.',
           'A design with no blocks is not sent: `broadcasts.send` answers `email_no_body`.',
         ),
+        docsText(
+          'To change a part of the design, send what to change in place of the whole design. `broadcasts.edit` takes the operations of `templates.edit`, which <templates>Templates</templates> lists, and runs them in order on the design that is saved. Each one names a block by its `id`.',
+        ),
+        docsExample('broadcasts.edit'),
+        docsList(
+          'The answer is the broadcast, with the HTML and the plain text made again. Its audience, its recipients and its schedule stay as they are, so a scheduled broadcast goes out at its time with the changed design.',
+          'When one operation is refused nothing is saved, and the message names it by its place in the list, such as `operations.1.id`.',
+          '`broadcast_written`: the broadcast is written as HTML. Give it a `design` with `broadcasts.update` first.',
+          '`broadcast_sent`: it is sending or was sent, so its design cannot change any more.',
+        ),
       ],
     },
     {
@@ -1148,7 +1158,7 @@ export const DOCS_PAGE_BROADCASTS: DocsPage = {
           '`starter` stands in place of `design`, `html` and `text`, and `style` goes with `starter` only. A request that breaks either rule, or names an id or a style that does not exist, is refused by the name of the field.',
         ),
         docsText(
-          'From there it is a broadcast built from blocks like any other: change it in the editor, or send a new `design`.',
+          'From there it is a broadcast built from blocks like any other: change it in the editor, send a new `design`, or change single blocks with `broadcasts.edit`.',
         ),
       ],
     },

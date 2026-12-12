@@ -283,6 +283,11 @@ writes SQL outside the store: it calls `list`, `get`, `getMany`, `find`, `held`,
 
 - A migration is a numbered SQL file in `apps/api/src/db/dashboard-migrations`. `bun run dev`
   applies what the local database lacks. There is no generator: write the file by hand.
+- D1 is stricter than the SQLite the tests run on: at most 32 arguments to one SQL function and
+  100 KB to one statement. A migration past either passes every test and stops the API's deploy
+  at its migration step, before anything ships (it happened to 0044 on 2026-12-12). Split a long
+  `json_set` into statements of 15 pairs or fewer. `test/d1-limits.test.ts` holds every migration
+  to both limits.
 - A new field on a stored row ships with a migration that backfills the rows already there.
 - A new collection gets an entry in `DASHBOARD_SEARCH_FIELDS`, or the D1 store throws when it
   builds the search text.

@@ -52,6 +52,13 @@ export const SITE_CHANGELOG_CLI: SiteChangelogRelease[] = [
       {
         kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.cliBroadcastEditLead'](),
+        line: () => m['site.changelog.notes.cliBroadcastEditLine'](),
+        to: docs('commands'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
         lead: () => m['site.changelog.notes.cliAutomationVersionsLead'](),
         line: () => m['site.changelog.notes.cliAutomationVersionsLine'](),
         to: docs('commands'),

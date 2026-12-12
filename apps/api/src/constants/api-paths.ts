@@ -551,6 +551,7 @@ export const API_PATHS: ApiPaths = {
   DASHBOARD_BROADCAST_SEND: '/v1/broadcasts/:id/send',
   DASHBOARD_BROADCAST_DUPLICATE: '/v1/broadcasts/:id/duplicate',
   DASHBOARD_BROADCAST_TEST: '/v1/broadcasts/:id/test',
+  DASHBOARD_BROADCAST_EDIT: '/v1/broadcasts/:id/edit',
   DASHBOARD_AUDIENCES: '/v1/audiences',
   DASHBOARD_AUDIENCE: '/v1/audiences/:id',
   DASHBOARD_TEMPLATES: '/v1/templates',

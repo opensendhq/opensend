@@ -863,15 +863,18 @@ describe('the migrations for visits', () => {
     const db = sqliteD1()
     db.raw
       .query("INSERT INTO dashboard_rows (collection, workspace_id, id, created_at, updated_at, search, data) VALUES ('visits', '_', 'vis_old', 1, 1, '', ?), ('visits', '_', 'vis_new', 2, 2, '', ?)")
-      .run(JSON.stringify({ path: '/' }), JSON.stringify({ path: '/docs', query: 'a=1', title: 'Docs' }))
+      .run(
+        JSON.stringify({ path: '/' }),
+        JSON.stringify({ path: '/docs', query: 'a=1', title: 'Docs', cookies: true, hintMobile: false, colo: 'FRA' }),
+      )
     db.raw.exec(migration('0044_activity.sql'))
     const rows = db.raw.query("SELECT id, data FROM dashboard_rows WHERE collection = 'visits' ORDER BY id").all() as {
       id: string
       data: string
     }[]
     const [fresh, kept] = rows.map((row) => JSON.parse(row.data))
-    expect(fresh).toMatchObject({ path: '/docs', query: 'a=1', title: 'Docs' })
-    expect(fresh.colo).toBeUndefined()
+    expect(fresh).toMatchObject({ path: '/docs', query: 'a=1', title: 'Docs', cookies: true, colo: 'FRA' })
+    expect(fresh.tlsVersion).toBeUndefined()
     expect(kept).toMatchObject({ path: '/', query: null, title: null, hintBrands: null, acceptLanguage: null })
   })
 

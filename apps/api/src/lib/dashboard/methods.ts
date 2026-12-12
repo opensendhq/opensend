@@ -51,6 +51,7 @@ import { runsCancel, runsGet, runsList, runsRetry } from '#api/lib/dashboard/run
 import {
   broadcastsCreate,
   broadcastsDuplicate,
+  broadcastsEdit,
   broadcastsGet,
   broadcastsList,
   broadcastsRemove,
@@ -177,6 +178,7 @@ const coreMethods: readonly DashboardMethod[] = [
   listedMethod(emailsList),
   listedMethod(broadcastsCreate),
   listedMethod(broadcastsUpdate),
+  listedMethod(broadcastsEdit),
   listedMethod(broadcastsSend),
   listedMethod(broadcastsTest),
   listedMethod(broadcastsDuplicate),

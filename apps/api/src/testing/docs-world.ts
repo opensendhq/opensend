@@ -18,6 +18,7 @@ import {
   DASHBOARD_DOCS_AUTOMATION,
   DASHBOARD_DOCS_CHECKOUT_URL,
   DASHBOARD_DOCS_DESIGNED,
+  DASHBOARD_DOCS_DESIGNED_BROADCAST,
   DASHBOARD_DOCS_DESIGNED_CALLS,
   DASHBOARD_DOCS_ENROLLMENT,
   DASHBOARD_DOCS_EVENT_CONTACT,
@@ -89,6 +90,7 @@ import {
 } from '#api/constants/dashboard-sets'
 import { fillPath } from '#api/constants/paths'
 import { polarBilling } from '#api/lib/dashboard/billing-polar'
+import { broadcastsUpdate } from '#api/lib/dashboard/broadcasts'
 import { memoryFiles } from '#api/lib/dashboard/files'
 import { advanceImports } from '#api/lib/dashboard/import-run'
 import { importsCreate } from '#api/lib/dashboard/imports'
@@ -455,6 +457,7 @@ const ownerOf = (world: DashboardDocsWorld): DashboardContext => ({
 
 const designed = async (world: DashboardDocsWorld): Promise<void> => {
   await runDashboardMethod(templatesUpdate, ownerOf(world), DASHBOARD_DOCS_DESIGNED)
+  await runDashboardMethod(broadcastsUpdate, ownerOf(world), DASHBOARD_DOCS_DESIGNED_BROADCAST)
 }
 
 const importStarted = async (world: DashboardDocsWorld, done: boolean): Promise<void> => {

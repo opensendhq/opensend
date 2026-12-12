@@ -13737,6 +13737,974 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       }
     },
     {
+      "name": "broadcasts.edit",
+      "call": "edit",
+      "title": "Edit broadcast design",
+      "verb": "POST",
+      "path": "/v1/broadcasts/{id}/edit",
+      "scope": "broadcasts:write",
+      "effect": "write",
+      "tool": "broadcasts_edit",
+      "command": "opensend broadcasts edit",
+      "sdk": true,
+      "signedIn": false,
+      "namespace": "broadcasts",
+      "description": "Changes single blocks of a broadcast built from blocks, in place of sending its whole design, while it is a draft or scheduled: add a block, change its fields, its style, its phone style or its dark mode colours, move it, take it out or copy it, or change the style, the dark mode colours, the preview, the fonts or the CSS of the whole message. It takes the operations `templates.edit` takes. They run in order, and when one is refused nothing is saved. The HTML and the plain text are made from the design again, and the audience, the recipients and the schedule stay as they are.",
+      "input": [
+        {
+          "path": "id",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the item.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "operations",
+          "depth": 0,
+          "type": "object[]",
+          "required": true,
+          "description": "What to change, in order: 1 to 50 operations. Each one works on the design the one before it left, and the design has to hold after each. When one is refused, nothing is saved."
+        },
+        {
+          "path": "operations[].op",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "What to do: `insert` adds a block, `update` changes one, `move` puts one somewhere else, `remove` takes one out with everything inside it, `duplicate` copies one right after itself with new ids, and `page` changes the style, the dark mode colours, the preview, the fonts or the CSS of the whole message.",
+          "values": [
+            "insert",
+            "update",
+            "move",
+            "remove",
+            "duplicate",
+            "page"
+          ]
+        },
+        {
+          "path": "operations[].id",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "For `update`, `move`, `remove` and `duplicate`: the id of the block."
+        },
+        {
+          "path": "operations[].block",
+          "depth": 1,
+          "type": "object",
+          "required": false,
+          "description": "For `insert`: the block to add, shaped like a block of the `body` of a design, with `children` when it holds other blocks. Without an `id` it gets one."
+        },
+        {
+          "path": "operations[].block.kind",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What the block is. `Section`, `Row`, `Column` and `Container` hold other blocks. `Text`, `Heading`, `Button`, `Link`, `Markdown`, `CodeBlock` and `CodeInline` hold text. `Img` is an image, `Hr` a line and `Html` custom code: HTML of your own that goes into the message as it is.",
+          "values": [
+            "Section",
+            "Row",
+            "Column",
+            "Container",
+            "Text",
+            "Heading",
+            "Button",
+            "Link",
+            "Img",
+            "Hr",
+            "Markdown",
+            "CodeBlock",
+            "CodeInline",
+            "Html"
+          ]
+        },
+        {
+          "path": "operations[].block.id",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "A name for the block that no other block of the design has: lowercase letters, digits and hyphens. Leave it out and the block gets one."
+        },
+        {
+          "path": "operations[].block.style",
+          "depth": 2,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS for the block, by property name, such as `{ \"fontSize\": \"16px\", \"color\": \"#111111\" }`. Only properties that work in mail are taken."
+        },
+        {
+          "path": "operations[].block.align",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "Where the block sits across its line: `left`, `center` or `right`.",
+          "values": [
+            "left",
+            "center",
+            "right"
+          ]
+        },
+        {
+          "path": "operations[].block.className",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "Class names for the block, one or several with one space between them, such as `hero wide`, 200 characters at most. The `css` of the design reaches the block by them. A name cannot start with `r-`."
+        },
+        {
+          "path": "operations[].block.only",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "The one kind of screen the block shows on: `desktop` hides it on a phone, and `phone` shows it on a phone and nowhere else. Without it, the block shows everywhere.",
+          "values": [
+            "desktop",
+            "phone"
+          ]
+        },
+        {
+          "path": "operations[].block.phone",
+          "depth": 2,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS that takes the place of the style of the block on a phone, a screen up to 600 pixels wide, by property name, such as `{ \"fontSize\": \"14px\", \"padding\": \"12px\" }`. It takes: fontSize, lineHeight, textAlign, padding, paddingTop, paddingRight, paddingBottom, paddingLeft, margin, marginTop, marginRight, marginBottom, marginLeft, width, maxWidth, height."
+        },
+        {
+          "path": "operations[].block.dark",
+          "depth": 2,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "Colours that take the place of the ones of the block for a reader in dark mode, by property name, such as `{ \"color\": \"#f4f4f5\" }`. It takes: color, backgroundColor, borderColor."
+        },
+        {
+          "path": "operations[].block.text",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "The words of a block that holds text, up to 20000 characters. `{{NAME}}` marks a variable. A `Markdown` block takes Markdown here, a `CodeBlock` takes the code and an `Html` block takes its HTML, up to 60000 characters."
+        },
+        {
+          "path": "operations[].block.children",
+          "depth": 2,
+          "type": "unknown[]",
+          "required": false,
+          "description": "The blocks inside a `Section`, a `Row`, a `Column` or a `Container`, each shaped like a block of `body`. A `Row` takes `Column` blocks only, and a `Column` sits in a `Row` only.",
+          "note": "Up to 500 items."
+        },
+        {
+          "path": "operations[].block.href",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "Where a `Button` or a `Link` leads: a full address, or one variable as the whole value, such as `{{URL}}`.",
+          "note": "Up to 2,048 characters."
+        },
+        {
+          "path": "operations[].block.target",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "Where the link opens: `_blank` for a new tab or `_self`. Without it, `_blank`.",
+          "values": [
+            "_blank",
+            "_self"
+          ]
+        },
+        {
+          "path": "operations[].block.src",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "The address of the picture of an `Img`: a full address, or one variable as the whole value.",
+          "note": "Up to 2,048 characters."
+        },
+        {
+          "path": "operations[].block.alt",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "What the picture of an `Img` shows, in words, for someone who cannot see it.",
+          "note": "Up to 512 characters."
+        },
+        {
+          "path": "operations[].block.width",
+          "depth": 2,
+          "type": "string | number",
+          "required": false,
+          "description": "The width of an `Img` or a `Column`: a number of pixels, or a length such as `50%`.",
+          "note": "Up to 32 characters."
+        },
+        {
+          "path": "operations[].block.height",
+          "depth": 2,
+          "type": "string | number",
+          "required": false,
+          "description": "The height of an `Img`: a number of pixels, or a length.",
+          "note": "Up to 32 characters."
+        },
+        {
+          "path": "operations[].block.valign",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "Where the content of a `Column` sits: `top`, `middle` or `bottom`.",
+          "values": [
+            "top",
+            "middle",
+            "bottom"
+          ]
+        },
+        {
+          "path": "operations[].block.as",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "The level of a `Heading`, from `h1` to `h6`. Without it, `h1`.",
+          "values": [
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "h6"
+          ]
+        },
+        {
+          "path": "operations[].block.language",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "The language of a `CodeBlock`, such as `typescript` or `bash`. One it does not know is shown as plain text.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "operations[].block.theme",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "operations[].block.lineNumbers",
+          "depth": 2,
+          "type": "boolean",
+          "required": false,
+          "description": "Whether a `CodeBlock` numbers its lines."
+        },
+        {
+          "path": "operations[].block.stack",
+          "depth": 2,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` puts the columns of a `Row` under each other on a phone. Only a `Row` takes it."
+        },
+        {
+          "path": "operations[].parent",
+          "depth": 1,
+          "type": "string | null",
+          "required": false,
+          "description": "For `insert` and `move`: the id of the block that takes it, which is a `Section`, a `Row`, a `Column` or a `Container`. Leave it out, or give `null`, for the top level of the message."
+        },
+        {
+          "path": "operations[].index",
+          "depth": 1,
+          "type": "integer",
+          "required": false,
+          "description": "For `insert` and `move`: where the block ends up among the blocks of its parent, counted from 0. Leave it out for the end."
+        },
+        {
+          "path": "operations[].set",
+          "depth": 1,
+          "type": "object",
+          "required": false,
+          "description": "For `update`: the fields of the block to change, by name. A field set to `null` is taken off the block."
+        },
+        {
+          "path": "operations[].set.align",
+          "depth": 2,
+          "type": "string | null",
+          "required": false,
+          "description": "Where the block sits across its line: `left`, `center` or `right`.",
+          "values": [
+            "left",
+            "center",
+            "right"
+          ]
+        },
+        {
+          "path": "operations[].set.className",
+          "depth": 2,
+          "type": "string | null",
+          "required": false,
+          "description": "Class names for the block, one or several with one space between them, such as `hero wide`, 200 characters at most. The `css` of the design reaches the block by them. A name cannot start with `r-`."
+        },
+        {
+          "path": "operations[].set.only",
+          "depth": 2,
+          "type": "string | null",
+          "required": false,
+          "description": "The one kind of screen the block shows on: `desktop` hides it on a phone, and `phone` shows it on a phone and nowhere else. Without it, the block shows everywhere.",
+          "values": [
+            "desktop",
+            "phone"
+          ]
+        },
+        {
+          "path": "operations[].set.text",
+          "depth": 2,
+          "type": "string | null",
+          "required": false,
+          "description": "The words of a block that holds text, up to 20000 characters. `{{NAME}}` marks a variable. A `Markdown` block takes Markdown here, a `CodeBlock` takes the code and an `Html` block takes its HTML, up to 60000 characters."
+        },
+        {
+          "path": "operations[].set.href",
+          "depth": 2,
+          "type": "string | null",
+          "required": false,
+          "description": "Where a `Button` or a `Link` leads: a full address, or one variable as the whole value, such as `{{URL}}`.",
+          "note": "Up to 2,048 characters."
+        },
+        {
+          "path": "operations[].set.target",
+          "depth": 2,
+          "type": "string | null",
+          "required": false,
+          "description": "Where the link opens: `_blank` for a new tab or `_self`. Without it, `_blank`.",
+          "values": [
+            "_blank",
+            "_self"
+          ]
+        },
+        {
+          "path": "operations[].set.src",
+          "depth": 2,
+          "type": "string | null",
+          "required": false,
+          "description": "The address of the picture of an `Img`: a full address, or one variable as the whole value.",
+          "note": "Up to 2,048 characters."
+        },
+        {
+          "path": "operations[].set.alt",
+          "depth": 2,
+          "type": "string | null",
+          "required": false,
+          "description": "What the picture of an `Img` shows, in words, for someone who cannot see it.",
+          "note": "Up to 512 characters."
+        },
+        {
+          "path": "operations[].set.width",
+          "depth": 2,
+          "type": "string | number | null",
+          "required": false,
+          "description": "The width of an `Img` or a `Column`: a number of pixels, or a length such as `50%`."
+        },
+        {
+          "path": "operations[].set.height",
+          "depth": 2,
+          "type": "string | number | null",
+          "required": false,
+          "description": "The height of an `Img`: a number of pixels, or a length."
+        },
+        {
+          "path": "operations[].set.valign",
+          "depth": 2,
+          "type": "string | null",
+          "required": false,
+          "description": "Where the content of a `Column` sits: `top`, `middle` or `bottom`.",
+          "values": [
+            "top",
+            "middle",
+            "bottom"
+          ]
+        },
+        {
+          "path": "operations[].set.as",
+          "depth": 2,
+          "type": "string | null",
+          "required": false,
+          "description": "The level of a `Heading`, from `h1` to `h6`. Without it, `h1`.",
+          "values": [
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "h6"
+          ]
+        },
+        {
+          "path": "operations[].set.language",
+          "depth": 2,
+          "type": "string | null",
+          "required": false,
+          "description": "The language of a `CodeBlock`, such as `typescript` or `bash`. One it does not know is shown as plain text.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "operations[].set.theme",
+          "depth": 2,
+          "type": "string | null",
+          "required": false,
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "operations[].set.lineNumbers",
+          "depth": 2,
+          "type": "boolean | null",
+          "required": false,
+          "description": "Whether a `CodeBlock` numbers its lines."
+        },
+        {
+          "path": "operations[].set.stack",
+          "depth": 2,
+          "type": "boolean | null",
+          "required": false,
+          "description": "`true` puts the columns of a `Row` under each other on a phone. Only a `Row` takes it."
+        },
+        {
+          "path": "operations[].style",
+          "depth": 1,
+          "type": "Record<string, string | number | null>",
+          "required": false,
+          "description": "For `update` and `page`: CSS to merge into the style of the block or of the whole message, by property name. A property set to `null` is taken out."
+        },
+        {
+          "path": "operations[].preview",
+          "depth": 1,
+          "type": "string | null",
+          "required": false,
+          "description": "For `page`: the line a mail app shows beside the subject before the message is opened. `null` takes it out.",
+          "note": "Up to 256 characters."
+        },
+        {
+          "path": "operations[].fonts",
+          "depth": 1,
+          "type": "object[] | null",
+          "required": false,
+          "description": "For `page`: the fonts of the message as the whole list, each shaped like a font of a design. `null` takes them all out.",
+          "note": "Up to 4 items."
+        },
+        {
+          "path": "operations[].fonts[].family",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The name of the font, such as `Inter`. A block or the page uses the font by naming it in `fontFamily`."
+        },
+        {
+          "path": "operations[].fonts[].fallback",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The fonts to use where this one does not load, the one you want most first, such as `Helvetica, Arial, sans-serif`. Pick fonts every device has."
+        },
+        {
+          "path": "operations[].fonts[].url",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable.",
+          "note": "Up to 2,048 characters."
+        },
+        {
+          "path": "operations[].fonts[].format",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The format of the file: `woff2`, `woff`, `truetype` or `opentype`.",
+          "values": [
+            "woff2",
+            "woff",
+            "truetype",
+            "opentype"
+          ]
+        },
+        {
+          "path": "operations[].fonts[].weight",
+          "depth": 2,
+          "type": "number | string",
+          "required": false,
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+        },
+        {
+          "path": "operations[].fonts[].style",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "The style this file holds: `normal` or `italic`. Without it, `normal`.",
+          "values": [
+            "normal",
+            "italic"
+          ]
+        },
+        {
+          "path": "operations[].phone",
+          "depth": 1,
+          "type": "Record<string, string | number | null>",
+          "required": false,
+          "description": "For `update`: CSS to merge into the phone style of the block, by property name. A property set to `null` is taken out."
+        },
+        {
+          "path": "operations[].dark",
+          "depth": 1,
+          "type": "Record<string, string | number | null>",
+          "required": false,
+          "description": "For `update` and `page`: colours to merge into the dark mode colours of the block or of the whole message, by property name. A property set to `null` is taken out."
+        },
+        {
+          "path": "operations[].css",
+          "depth": 1,
+          "type": "string | null",
+          "required": false,
+          "description": "For `page`: the CSS of the whole message, as the whole text. `null` takes it out.",
+          "note": "Up to 20,000 characters."
+        }
+      ],
+      "output": [
+        {
+          "path": "object",
+          "depth": 0,
+          "type": "\"broadcast\"",
+          "required": true,
+          "description": "Always `broadcast`."
+        },
+        {
+          "path": "id",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the broadcast."
+        },
+        {
+          "path": "name",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The name of the broadcast. Recipients never see it."
+        },
+        {
+          "path": "subject",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The subject line."
+        },
+        {
+          "path": "audienceId",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the audience it goes to."
+        },
+        {
+          "path": "audienceName",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The name of that audience."
+        },
+        {
+          "path": "topicId",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "The id of the topic it is sent on, or `null`. On a topic it only reaches the contacts who get that topic."
+        },
+        {
+          "path": "status",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "`draft` until it is sent or scheduled, `scheduled` until its time, `sending` while it goes out, `sent` after that.",
+          "values": [
+            "draft",
+            "scheduled",
+            "sent",
+            "sending"
+          ]
+        },
+        {
+          "path": "scheduledAt",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "When it starts sending, or `null` when no time is set."
+        },
+        {
+          "path": "sentAt",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "When the last message was handed over, or `null`."
+        },
+        {
+          "path": "recipients",
+          "depth": 0,
+          "type": "integer",
+          "required": true,
+          "description": "How many people are subscribed to its audience."
+        },
+        {
+          "path": "delivered",
+          "depth": 0,
+          "type": "integer",
+          "required": true,
+          "description": "How many messages were delivered."
+        },
+        {
+          "path": "failed",
+          "depth": 0,
+          "type": "integer",
+          "required": true,
+          "description": "How many could not be sent."
+        },
+        {
+          "path": "from",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The sender, such as `Acme <news@mail.example.com>`."
+        },
+        {
+          "path": "replyTo",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The address replies go to. Empty when it is the default of the workspace, or the sender when there is none."
+        },
+        {
+          "path": "html",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "The HTML of the message, or `null`."
+        },
+        {
+          "path": "text",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "The plain text of the message, or `null`."
+        },
+        {
+          "path": "design",
+          "depth": 0,
+          "type": "object | null",
+          "required": true,
+          "description": "The blocks the broadcast is built from, or `null` for a broadcast written as HTML. When it is set, `html` and `text` are made from it."
+        },
+        {
+          "path": "design.preview",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "The line a mail app shows beside the subject before the message is opened. `{{NAME}}` marks a variable."
+        },
+        {
+          "path": "design.style",
+          "depth": 1,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS for the whole message, by property name. A background colour fills the page, a `maxWidth` centres the content, and `fontFamily`, `fontSize` and `lineHeight` are what text gets unless a block sets its own."
+        },
+        {
+          "path": "design.dark",
+          "depth": 1,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "Colours for the whole message for a reader in dark mode, by property name: `backgroundColor` fills the page, and `color` and `borderColor` go to the content. It takes: color, backgroundColor, borderColor."
+        },
+        {
+          "path": "design.fonts",
+          "depth": 1,
+          "type": "object[]",
+          "required": false,
+          "description": "Fonts the message loads from an address of your own, 4 at most. A block or the page uses one by naming its `family` in `fontFamily`, and gets its `fallback` added for the mail apps that load no web fonts."
+        },
+        {
+          "path": "design.fonts[].family",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The name of the font, such as `Inter`. A block or the page uses the font by naming it in `fontFamily`."
+        },
+        {
+          "path": "design.fonts[].fallback",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The fonts to use where this one does not load, the one you want most first, such as `Helvetica, Arial, sans-serif`. Pick fonts every device has."
+        },
+        {
+          "path": "design.fonts[].url",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The full `https` address of the font file, on your own domain or a CDN. It cannot be a variable."
+        },
+        {
+          "path": "design.fonts[].format",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The format of the file: `woff2`, `woff`, `truetype` or `opentype`.",
+          "values": [
+            "woff2",
+            "woff",
+            "truetype",
+            "opentype"
+          ]
+        },
+        {
+          "path": "design.fonts[].weight",
+          "depth": 2,
+          "type": "number | string",
+          "required": false,
+          "description": "The weight this file holds: a number from 100 to 900 in hundreds, or `normal` or `bold`. Without it, 400."
+        },
+        {
+          "path": "design.fonts[].style",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "The style this file holds: `normal` or `italic`. Without it, `normal`.",
+          "values": [
+            "normal",
+            "italic"
+          ]
+        },
+        {
+          "path": "design.css",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "CSS of your own for the whole message, up to 20000 characters. It goes into the head after the rules the design makes, and reaches a block by its `className`. A rule that has to beat the style a block carries needs `!important`. `</style`, `@import`, `expression(`, `javascript:`, `behavior:`, `-moz-binding` are refused."
+        },
+        {
+          "path": "design.body",
+          "depth": 1,
+          "type": "object[]",
+          "required": true,
+          "description": "The blocks of the message, from top to bottom."
+        },
+        {
+          "path": "design.body[].kind",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "What the block is. `Section`, `Row`, `Column` and `Container` hold other blocks. `Text`, `Heading`, `Button`, `Link`, `Markdown`, `CodeBlock` and `CodeInline` hold text. `Img` is an image, `Hr` a line and `Html` custom code: HTML of your own that goes into the message as it is.",
+          "values": [
+            "Section",
+            "Row",
+            "Column",
+            "Container",
+            "Text",
+            "Heading",
+            "Button",
+            "Link",
+            "Img",
+            "Hr",
+            "Markdown",
+            "CodeBlock",
+            "CodeInline",
+            "Html"
+          ]
+        },
+        {
+          "path": "design.body[].id",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The id of the block. No other block of the design has it."
+        },
+        {
+          "path": "design.body[].style",
+          "depth": 2,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS for the block, by property name, such as `{ \"fontSize\": \"16px\", \"color\": \"#111111\" }`. Only properties that work in mail are taken."
+        },
+        {
+          "path": "design.body[].align",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "Where the block sits across its line: `left`, `center` or `right`.",
+          "values": [
+            "left",
+            "center",
+            "right"
+          ]
+        },
+        {
+          "path": "design.body[].className",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "Class names for the block, one or several with one space between them, such as `hero wide`, 200 characters at most. The `css` of the design reaches the block by them. A name cannot start with `r-`."
+        },
+        {
+          "path": "design.body[].only",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "The one kind of screen the block shows on: `desktop` hides it on a phone, and `phone` shows it on a phone and nowhere else. Without it, the block shows everywhere.",
+          "values": [
+            "desktop",
+            "phone"
+          ]
+        },
+        {
+          "path": "design.body[].phone",
+          "depth": 2,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "CSS that takes the place of the style of the block on a phone, a screen up to 600 pixels wide, by property name, such as `{ \"fontSize\": \"14px\", \"padding\": \"12px\" }`. It takes: fontSize, lineHeight, textAlign, padding, paddingTop, paddingRight, paddingBottom, paddingLeft, margin, marginTop, marginRight, marginBottom, marginLeft, width, maxWidth, height."
+        },
+        {
+          "path": "design.body[].dark",
+          "depth": 2,
+          "type": "Record<string, string | number>",
+          "required": false,
+          "description": "Colours that take the place of the ones of the block for a reader in dark mode, by property name, such as `{ \"color\": \"#f4f4f5\" }`. It takes: color, backgroundColor, borderColor."
+        },
+        {
+          "path": "design.body[].text",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "The words of a block that holds text, up to 20000 characters. `{{NAME}}` marks a variable. A `Markdown` block takes Markdown here, a `CodeBlock` takes the code and an `Html` block takes its HTML, up to 60000 characters."
+        },
+        {
+          "path": "design.body[].children",
+          "depth": 2,
+          "type": "unknown[]",
+          "required": false,
+          "description": "The blocks inside a `Section`, a `Row`, a `Column` or a `Container`, each shaped like a block of `body`. A `Row` takes `Column` blocks only, and a `Column` sits in a `Row` only."
+        },
+        {
+          "path": "design.body[].href",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "Where a `Button` or a `Link` leads: a full address, or one variable as the whole value, such as `{{URL}}`."
+        },
+        {
+          "path": "design.body[].target",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "Where the link opens: `_blank` for a new tab or `_self`. Without it, `_blank`.",
+          "values": [
+            "_blank",
+            "_self"
+          ]
+        },
+        {
+          "path": "design.body[].src",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "The address of the picture of an `Img`: a full address, or one variable as the whole value."
+        },
+        {
+          "path": "design.body[].alt",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "What the picture of an `Img` shows, in words, for someone who cannot see it."
+        },
+        {
+          "path": "design.body[].width",
+          "depth": 2,
+          "type": "string | number",
+          "required": false,
+          "description": "The width of an `Img` or a `Column`: a number of pixels, or a length such as `50%`."
+        },
+        {
+          "path": "design.body[].height",
+          "depth": 2,
+          "type": "string | number",
+          "required": false,
+          "description": "The height of an `Img`: a number of pixels, or a length."
+        },
+        {
+          "path": "design.body[].valign",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "Where the content of a `Column` sits: `top`, `middle` or `bottom`.",
+          "values": [
+            "top",
+            "middle",
+            "bottom"
+          ]
+        },
+        {
+          "path": "design.body[].as",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "The level of a `Heading`, from `h1` to `h6`. Without it, `h1`.",
+          "values": [
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "h6"
+          ]
+        },
+        {
+          "path": "design.body[].language",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "The language of a `CodeBlock`, such as `typescript` or `bash`. One it does not know is shown as plain text."
+        },
+        {
+          "path": "design.body[].theme",
+          "depth": 2,
+          "type": "string",
+          "required": false,
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+        },
+        {
+          "path": "design.body[].lineNumbers",
+          "depth": 2,
+          "type": "boolean",
+          "required": false,
+          "description": "Whether a `CodeBlock` numbers its lines."
+        },
+        {
+          "path": "design.body[].stack",
+          "depth": 2,
+          "type": "boolean",
+          "required": false,
+          "description": "`true` puts the columns of a `Row` under each other on a phone. Only a `Row` takes it."
+        },
+        {
+          "path": "createdAt",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "When the broadcast was made."
+        }
+      ],
+      "example": {
+        "curl": "curl -X POST \"$OPENSEND_API_URL/v1/broadcasts/bc_05/edit\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"operations\": [\n    {\n      \"op\": \"update\",\n      \"id\": \"headline\",\n      \"set\": {\n        \"text\": \"Our hours over the holidays\"\n      }\n    },\n    {\n      \"op\": \"insert\",\n      \"block\": {\n        \"kind\": \"Button\",\n        \"text\": \"Visit the help center\",\n        \"href\": \"https://example.com/help\"\n      }\n    }\n  ]\n}'",
+        "sdk": "await opensend.broadcasts.edit('bc_05', {\n  operations: [\n    {\n      op: 'update',\n      id: 'headline',\n      set: {\n        text: 'Our hours over the holidays',\n      },\n    },\n    {\n      op: 'insert',\n      block: {\n        kind: 'Button',\n        text: 'Visit the help center',\n        href: 'https://example.com/help',\n      },\n    },\n  ],\n})",
+        "python": "opensend.broadcasts.edit(\"bc_05\", {\n    \"operations\": [\n        {\n            \"op\": \"update\",\n            \"id\": \"headline\",\n            \"set\": {\n                \"text\": \"Our hours over the holidays\",\n            },\n        },\n        {\n            \"op\": \"insert\",\n            \"block\": {\n                \"kind\": \"Button\",\n                \"text\": \"Visit the help center\",\n                \"href\": \"https://example.com/help\",\n            },\n        },\n    ],\n})",
+        "ruby": "opensend.broadcasts.edit(\n  \"bc_05\",\n  operations: [\n    {\n      op: \"update\",\n      id: \"headline\",\n      set: {\n        text: \"Our hours over the holidays\",\n      },\n    },\n    {\n      op: \"insert\",\n      block: {\n        kind: \"Button\",\n        text: \"Visit the help center\",\n        href: \"https://example.com/help\",\n      },\n    },\n  ],\n)",
+        "go": "result, err := client.Broadcasts.Edit(ctx, \"bc_05\", &opensend.BroadcastsEditInput{\n\tOperations: []opensend.BroadcastsEditInputOperations{\n\t\t{\n\t\t\tOp: \"update\",\n\t\t\tID: opensend.String(\"headline\"),\n\t\t\tSet: &opensend.BroadcastsEditInputOperationsSet{\n\t\t\t\tText: opensend.NewNullable(\"Our hours over the holidays\"),\n\t\t\t},\n\t\t},\n\t\t{\n\t\t\tOp: \"insert\",\n\t\t\tBlock: &opensend.BroadcastsEditInputOperationsBlock{\n\t\t\t\tKind: \"Button\",\n\t\t\t\tText: opensend.String(\"Visit the help center\"),\n\t\t\t\tHref: opensend.String(\"https://example.com/help\"),\n\t\t\t},\n\t\t},\n\t},\n})",
+        "cli": "opensend broadcasts edit bc_05 \\\n  --operations '[{\"op\":\"update\",\"id\":\"headline\",\"set\":{\"text\":\"Our hours over the holidays\"}},{\"op\":\"insert\",\"block\":{\"kind\":\"Button\",\"text\":\"Visit the help center\",\"href\":\"https://example.com/help\"}}]'",
+        "mcp": "{\n  \"name\": \"broadcasts_edit\",\n  \"arguments\": {\n    \"id\": \"bc_05\",\n    \"operations\": [\n      {\n        \"op\": \"update\",\n        \"id\": \"headline\",\n        \"set\": {\n          \"text\": \"Our hours over the holidays\"\n        }\n      },\n      {\n        \"op\": \"insert\",\n        \"block\": {\n          \"kind\": \"Button\",\n          \"text\": \"Visit the help center\",\n          \"href\": \"https://example.com/help\"\n        }\n      }\n    ]\n  }\n}",
+        "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_05\",\n  \"name\": \"Holiday support hours\",\n  \"subject\": \"Our support hours over the holidays\",\n  \"audienceId\": \"aud_02\",\n  \"audienceName\": \"Product updates\",\n  \"topicId\": null,\n  \"status\": \"draft\",\n  \"scheduledAt\": null,\n  \"sentAt\": null,\n  \"recipients\": 3845,\n  \"delivered\": 0,\n  \"failed\": 0,\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"html\": \"<!DOCTYPE html PUBLIC \\\"-//W3C//DTD XHTML 1.0 Transitional//EN\\\" \\\"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\\\"><html dir=\\\"ltr\\\" lang=\\\"en\\\"><head><meta content=\\\"text/html; charset=UTF-8\\\" http-equiv=\\\"Content-Type\\\"/><meta name=\\\"x-apple-disable-message-reformatting\\\"/></head><body><h1>Our hours over the holidays</h1><p style=\\\"font-size:14px;line-height:24px;margin-top:16px;margin-bottom:16px\\\">Hello {{first_name}}, we answer from 9 to 5 until January 2.</p><a href=\\\"https://example.com/help\\\" style=\\\"line-height:100%;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px;padding:0px 0px 0px 0px\\\" target=\\\"_blank\\\"><span><!--[if mso]><i style=\\\"mso-font-width:0%;mso-text-raise:0\\\" hidden></i><![endif]--></span><span style=\\\"max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px;mso-text-raise:0\\\">Visit the help center</span><span><!--[if mso]><i style=\\\"mso-font-width:0%\\\" hidden>&#8203;</i><![endif]--></span></a></body></html>\",\n  \"text\": \"Our hours over the holidays\\n\\nHello {{first_name}}, we answer from 9 to 5 until January 2.\\n\\nVisit the help center https://example.com/help\",\n  \"design\": {\n    \"body\": [\n      {\n        \"kind\": \"Heading\",\n        \"id\": \"headline\",\n        \"text\": \"Our hours over the holidays\"\n      },\n      {\n        \"kind\": \"Text\",\n        \"id\": \"hours\",\n        \"text\": \"Hello {{first_name}}, we answer from 9 to 5 until January 2.\"\n      },\n      {\n        \"kind\": \"Button\",\n        \"id\": \"b2\",\n        \"text\": \"Visit the help center\",\n        \"href\": \"https://example.com/help\"\n      }\n    ]\n  },\n  \"createdAt\": \"2026-11-26T09:30:00.000Z\"\n}"
+      }
+    },
+    {
       "name": "broadcasts.send",
       "call": "send",
       "title": "Send broadcast",

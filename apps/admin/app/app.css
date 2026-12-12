@@ -1,6 +1,6 @@
 @import '@repo/ui/styles/globals.css';
 
-@source '../../../packages/app/components/dashboard/dashboard-sign-in-frame.tsx';
+@source '../../../packages/app/components/dashboard/dashboard-sign-in-*.tsx';
 @source '../../../packages/app/components/dashboard/dashboard-hydrate-fallback.tsx';
 @source '../../../packages/app/components/homepage';
 @source '../../../packages/app/constants/dashboard-sign-in.ts';

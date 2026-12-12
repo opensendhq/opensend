@@ -2671,9 +2671,13 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   is a `validation_error`. Nothing is saved unless every operation passes. The result then goes
   to the function behind `templates.update({ design })`, which gives new blocks their ids from
   their place, compiles and stores, so there is one compile path. A template written as HTML is
-  refused with `template_written`. The editor saves whole designs, so no screen calls this
-  method: it is for programs and the assistant, and `FOR_PROGRAMS` in
-  `test/dashboard-coverage.test.ts` lists it.
+  refused with `template_written`. `broadcasts.edit` (POST `/v1/broadcasts/:id/edit`, the
+  `broadcasts:write` scope) does the same to the design of a broadcast (Contacts, broadcasts and
+  unsubscribing). The two share all of it but the row they read and store: `designEdited` in
+  `design-body.ts` refuses a body with no design with the refusal its holder names
+  (`DashboardDesignHolder.written`: `template_written` or `broadcast_written`) and runs
+  `designAfter`. The editor saves whole designs, so no screen calls either method: they are for
+  programs and the assistant, and `FOR_PROGRAMS` in `test/dashboard-coverage.test.ts` lists both.
 - **Fonts by address.** A design names up to 4 `fonts` (`DASHBOARD_DESIGN_FONTS_MAX`), each with
   a `family`, a `fallback` stack, the `url` of the file, its `format` (`woff2`, `woff`,
   `truetype` or `opentype`) and, to say which cut the file holds, a `weight` (100 to 900 in
@@ -2735,7 +2739,7 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   at once and for good, until `images.add` tries it again.
 - **Finding images.** After a method that saves a template or a broadcast
   (`DASHBOARD_IMAGE_SAVING_METHODS`: `templates.create`, `update`, `edit`, `duplicate` and
-  `restore`, and `broadcasts.create`, `update` and `duplicate`), `runDashboardMethod` hands what
+  `restore`, and `broadcasts.create`, `update`, `edit` and `duplicate`), `runDashboardMethod` hands what
   was saved to `imagesNoticed` (`lib/dashboard/image-discovery.ts`). The hook is there and not
   in each method, so an import and the assistant are covered too. In a design it reads the `src`
   of every `Img` block and every `url(...)` of a `backgroundImage`, of a block or of the page.
@@ -2869,7 +2873,7 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   `@import` rules, which the API refuses, and left inside the block when they are longer than the
   CSS may be), and a background colour on the body becomes the page's. Both ask first. Undo and redo cover the design (`use-dashboard-design-editor.ts`),
   not the subject or the settings. A design that changes from outside while the studio is open
-  (the assistant running `templates.edit` and then refreshing every query, a restored version,
+  (the assistant running `templates.edit` or `broadcasts.edit` and then refreshing every query, a restored version,
   another tab) is taken over when nothing typed here is unsaved, and counts as one step: undo
   goes back to what was there before it. Turning a template into HTML clears the history. An image is added by its address or
   uploaded from a computer: the inspector previews it, says whether a copy of it is kept and
@@ -3648,6 +3652,20 @@ of the editor is such a link. `0021_broadcast_designs.sql` gives the broadcasts 
 `design: null`, and the view reads the field with that fallback. Since 2026-12-11
 `broadcasts.create` also takes `starter` and `style` and begins with a ready-made design, written
 out for a broadcast that holds no defaults (The email API, Starters).
+
+Since 2026-12-12 single blocks of that design change with `broadcasts.edit` (POST
+`/v1/broadcasts/:id/edit`, the `broadcasts:write` scope), which takes the operations of
+`templates.edit` (The email API, Changing single blocks): the same input, the same checks after
+each operation, the same messages, and an answer made the same way, here the broadcast with
+`html` and `text` made again through `designedBodyOf`. It works while the broadcast is a draft or
+scheduled and answers `broadcast_sent` after that, which is checked first, and a broadcast written
+as HTML is refused with `broadcast_written` (422). It stores the design, `html`, `text` and
+`updatedAt` and nothing else: the audience is not read again, so `recipients` is not counted
+again, and the status and `scheduledAt` stay, so a scheduled broadcast goes out at its time with
+the changed design. Over MCP it is the tool `broadcasts_edit`, the assistant proposes it like any
+change, and an image it adds is found like one `broadcasts.update` adds (The email API, Finding
+images). `test/dashboard-platform.test.ts` holds it to `templates.edit` answer for answer and
+refusal for refusal, on both stores.
 
 The page for one broadcast (`/dashboard/broadcasts/:id`) is where it is written. A draft or a
 scheduled one opens in a studio (`docs/design-system.md`, The shell;
@@ -4864,13 +4882,13 @@ published yet. PHP, Laravel, Java, Rust and .NET are not built (Not built yet).
   method's own `sample` and compares the answer with the one the TypeScript SDK got for the same
   call (the answer the docs print), runs every Python example the docs print and the six Python
   snippets of the SDK page, and checks the signed delivery the webhooks guide prints and a fresh
-  one. On 2026-12-12: 33 unit tests, 126 methods, 126 examples, 6 snippets and 2 deliveries, in
+  one. On 2026-12-12: 33 unit tests, 130 methods, 130 examples, 6 snippets and 2 deliveries, in
   about six seconds. Without Python 3.11 or newer it fails and says which to install. It is not
   part of `bun run test`, so the push gate needs no Python: the release check runs it.
   `bun run sdk:ruby` (`test/sdk-ruby.e2e.ts`) does the same for Ruby with
   `sdks/ruby/test/e2e.rb`, which calls each method once with the sample as a hash and runs each
-  printed example, written with keyword arguments. On 2026-12-12: 42 unit tests, 126 methods,
-  126 examples, 6 snippets and 2 deliveries, in about six seconds. Without Ruby 3.3 or newer it
+  printed example, written with keyword arguments. On 2026-12-12: 42 unit tests, 130 methods,
+  130 examples, 6 snippets and 2 deliveries, in about six seconds. Without Ruby 3.3 or newer it
   fails and says which to install. `bun run sdk:go` (`test/sdk-go.e2e.ts`) does it for Go, which
   compiles what the others evaluate: it runs `gofmt -l`, `go vet` (also for `GOOS=js`) and
   `go test` in `sdks/go`, then makes a module in a temporary folder that requires the SDK through
@@ -4882,7 +4900,7 @@ published yet. PHP, Laravel, Java, Rust and .NET are not built (Not built yet).
   sample decoded into the input struct with unknown fields refused and encoded back to compare
   with the sample, and compares each answer, encoded back to JSON, with the one the TypeScript
   SDK got; then it runs the examples, the snippets and the two deliveries. On 2026-12-12: 35 unit
-  tests, 126 methods, 126 examples, 6 snippets and 2 deliveries, in about eight seconds. A copy
+  tests, 130 methods, 130 examples, 6 snippets and 2 deliveries, in about eight seconds. A copy
   with a field taken out of an answer, a `Nullable` turned into a plain pointer, or a JSON tag
   misspelled fails it by name. It sets `GOPROXY=off` and `GOTOOLCHAIN=local`, so it downloads
   nothing, and without Go 1.26 or newer it fails and says which to install.
@@ -5179,7 +5197,7 @@ API key made for it.
 
 The public documentation is served by the web app under `/docs`. It is developer documentation and
 nothing else: 22 pages of prose, a page for each of the 26 API resources and a page for each of
-the 132 methods (`bun run docs:reference` prints both counts). The owner asked for that shape on 2026-11-27, after an earlier version that sat
+the 144 methods (`bun run docs:reference` prints both counts). The owner asked for that shape on 2026-11-27, after an earlier version that sat
 inside the marketing frame with a flat list of links ("no search no structure").
 
 Four route modules in `packages/app/app/docs` draw the pages inside `DocsFrame`, which is the
@@ -5861,9 +5879,7 @@ the blog and the templates. The homepage is 1,400 words in that file. A full bui
 In automations: a frequency cap that counts single emails scheduled for later, and the emails
 sent before a cap over every email was published. A plan does not limit runs. In messages: a
 second look at the topic of a scheduled email when its time comes (the check is made once, when
-the API accepts it). The design of a broadcast
-changes as a whole, with `broadcasts.update`: operations on single blocks (`templates.edit`) are
-for templates only. Not built for that editor:
+the API accepts it). Not built for the block editor:
 Tailwind classes, which the owner was told are left out because the inspector sets every style.
 A font is an address on the sender's own site or CDN,
 by the owner's choice, and is never fetched. An image is copied from its address (The email API,
@@ -5918,8 +5934,9 @@ The emails about a plan and its limits cannot be turned off, and there is none f
 contacts, domains or seats that run out, for a person whose invitation was withdrawn, or ahead of
 a renewal. An order for another workspace that is never paid stays, one row for that person,
 until they order again. An image of an email is kept in the format it came in: only the pictures of people and
-of workspaces are made WebP. One method has no place in the dashboard: `emails.batch`, which is
-for programs.
+of workspaces are made WebP. Three methods have no place in the dashboard, because they are for
+programs and the assistant: `emails.batch`, and `templates.edit` and `broadcasts.edit`, since the
+block editor saves whole designs.
 Every other method is behind a button or a screen.
 
 Nobody outside can clone the product yet: the public repository holds no code (What the page

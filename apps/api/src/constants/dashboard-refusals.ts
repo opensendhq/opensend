@@ -306,6 +306,12 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
       'This broadcast is built from blocks, so its html and its text are made from its design. Send design to change it, or design: null to turn it into a broadcast written as HTML.',
     messageKey: 'errors.dashboard.broadcastDesigned',
   },
+  [DASHBOARD_REFUSALS.BROADCAST_WRITTEN]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message:
+      'This broadcast is written as HTML, so it has no blocks to change. Send broadcasts.update with a design to turn it into a broadcast built from blocks.',
+    messageKey: 'errors.dashboard.broadcastWritten',
+  },
   [DASHBOARD_REFUSALS.ATTACHMENTS_TOO_LARGE]: {
     kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
     message: 'The attachments of one email can be 10 MB together at most.',

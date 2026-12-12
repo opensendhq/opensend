@@ -98,6 +98,18 @@ export const OPENSEND_METHODS: OpenSendMethod[] = [
     idOnly: false,
   },
   {
+    name: 'broadcasts.edit',
+    namespace: 'broadcasts',
+    call: 'edit',
+    verb: 'POST',
+    path: '/v1/broadcasts/:id/edit',
+    title: 'Edit broadcast design',
+    description: 'Changes single blocks of a broadcast built from blocks, in place of sending its whole design, while it is a draft or scheduled: add a block, change its fields, its style, its phone style or its dark mode colours, move it, take it out or copy it, or change the style, the dark mode colours, the preview, the fonts or the CSS of the whole message. It takes the operations `templates.edit` takes. They run in order, and when one is refused nothing is saved. The HTML and the plain text are made from the design again, and the audience, the recipients and the schedule stay as they are.',
+    effect: 'write',
+    tool: 'broadcasts_edit',
+    idOnly: false,
+  },
+  {
     name: 'broadcasts.send',
     namespace: 'broadcasts',
     call: 'send',

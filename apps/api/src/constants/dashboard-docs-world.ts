@@ -92,7 +92,10 @@ export const DASHBOARD_DOCS_IMPORT_DONE_CALLS: readonly string[] = ['imports.get
 
 export const DASHBOARD_DOCS_IMPORT_TICKS: number = 20
 
-export const DASHBOARD_DOCS_DESIGNED_CALLS: readonly string[] = ['templates.edit']
+export const DASHBOARD_DOCS_DESIGNED_CALLS: readonly string[] = [
+  'templates.edit',
+  'broadcasts.edit',
+]
 
 export const DASHBOARD_DOCS_DESIGNED: Record<string, unknown> = {
   id: 'tmpl_02',
@@ -100,6 +103,20 @@ export const DASHBOARD_DOCS_DESIGNED: Record<string, unknown> = {
     body: [
       { kind: 'Heading', id: 'headline', text: 'Your week at a glance' },
       { kind: 'Text', id: 'summary', text: '{{SUMMARY}}' },
+    ],
+  },
+}
+
+export const DASHBOARD_DOCS_DESIGNED_BROADCAST: Record<string, unknown> = {
+  id: 'bc_05',
+  design: {
+    body: [
+      { kind: 'Heading', id: 'headline', text: 'Holiday support hours' },
+      {
+        kind: 'Text',
+        id: 'hours',
+        text: 'Hello {{first_name}}, we answer from 9 to 5 until January 2.',
+      },
     ],
   },
 }

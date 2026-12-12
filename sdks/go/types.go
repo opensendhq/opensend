@@ -533,6 +533,143 @@ type BroadcastsUpdateOutputDesignBody struct {
 	Stack       *bool          `json:"stack,omitzero"`
 }
 
+type BroadcastsEditInput struct {
+	Operations []BroadcastsEditInputOperations `json:"operations"`
+}
+
+type BroadcastsEditInputOperations struct {
+	Op      string                                         `json:"op"`
+	ID      *string                                        `json:"id,omitzero"`
+	Block   *BroadcastsEditInputOperationsBlock            `json:"block,omitzero"`
+	Parent  Nullable[string]                               `json:"parent,omitzero"`
+	Index   *int64                                         `json:"index,omitzero"`
+	Set     *BroadcastsEditInputOperationsSet              `json:"set,omitzero"`
+	Style   map[string]any                                 `json:"style,omitzero"`
+	Preview Nullable[string]                               `json:"preview,omitzero"`
+	Fonts   Nullable[[]BroadcastsEditInputOperationsFonts] `json:"fonts,omitzero"`
+	Phone   map[string]any                                 `json:"phone,omitzero"`
+	Dark    map[string]any                                 `json:"dark,omitzero"`
+	CSS     Nullable[string]                               `json:"css,omitzero"`
+}
+
+type BroadcastsEditInputOperationsBlock struct {
+	Kind        string         `json:"kind"`
+	ID          *string        `json:"id,omitzero"`
+	Style       map[string]any `json:"style,omitzero"`
+	Align       *string        `json:"align,omitzero"`
+	ClassName   *string        `json:"className,omitzero"`
+	Only        *string        `json:"only,omitzero"`
+	Phone       map[string]any `json:"phone,omitzero"`
+	Dark        map[string]any `json:"dark,omitzero"`
+	Text        *string        `json:"text,omitzero"`
+	Children    []any          `json:"children,omitzero"`
+	Href        *string        `json:"href,omitzero"`
+	Target      *string        `json:"target,omitzero"`
+	Src         *string        `json:"src,omitzero"`
+	Alt         *string        `json:"alt,omitzero"`
+	Width       any            `json:"width,omitzero"`
+	Height      any            `json:"height,omitzero"`
+	Valign      *string        `json:"valign,omitzero"`
+	As          *string        `json:"as,omitzero"`
+	Language    *string        `json:"language,omitzero"`
+	Theme       *string        `json:"theme,omitzero"`
+	LineNumbers *bool          `json:"lineNumbers,omitzero"`
+	Stack       *bool          `json:"stack,omitzero"`
+}
+
+type BroadcastsEditInputOperationsSet struct {
+	Align       Nullable[string] `json:"align,omitzero"`
+	ClassName   Nullable[string] `json:"className,omitzero"`
+	Only        Nullable[string] `json:"only,omitzero"`
+	Text        Nullable[string] `json:"text,omitzero"`
+	Href        Nullable[string] `json:"href,omitzero"`
+	Target      Nullable[string] `json:"target,omitzero"`
+	Src         Nullable[string] `json:"src,omitzero"`
+	Alt         Nullable[string] `json:"alt,omitzero"`
+	Width       Nullable[any]    `json:"width,omitzero"`
+	Height      Nullable[any]    `json:"height,omitzero"`
+	Valign      Nullable[string] `json:"valign,omitzero"`
+	As          Nullable[string] `json:"as,omitzero"`
+	Language    Nullable[string] `json:"language,omitzero"`
+	Theme       Nullable[string] `json:"theme,omitzero"`
+	LineNumbers Nullable[bool]   `json:"lineNumbers,omitzero"`
+	Stack       Nullable[bool]   `json:"stack,omitzero"`
+}
+
+type BroadcastsEditInputOperationsFonts struct {
+	Family   string  `json:"family"`
+	Fallback string  `json:"fallback"`
+	URL      string  `json:"url"`
+	Format   string  `json:"format"`
+	Weight   any     `json:"weight,omitzero"`
+	Style    *string `json:"style,omitzero"`
+}
+
+type BroadcastsEditOutput struct {
+	Object       string                      `json:"object"`
+	ID           string                      `json:"id"`
+	Name         string                      `json:"name"`
+	Subject      string                      `json:"subject"`
+	AudienceID   string                      `json:"audienceId"`
+	AudienceName string                      `json:"audienceName"`
+	TopicID      *string                     `json:"topicId"`
+	Status       string                      `json:"status"`
+	ScheduledAt  *string                     `json:"scheduledAt"`
+	SentAt       *string                     `json:"sentAt"`
+	Recipients   int64                       `json:"recipients"`
+	Delivered    int64                       `json:"delivered"`
+	Failed       int64                       `json:"failed"`
+	From         string                      `json:"from"`
+	ReplyTo      string                      `json:"replyTo"`
+	HTML         *string                     `json:"html"`
+	Text         *string                     `json:"text"`
+	Design       *BroadcastsEditOutputDesign `json:"design"`
+	CreatedAt    string                      `json:"createdAt"`
+}
+
+type BroadcastsEditOutputDesign struct {
+	Preview *string                           `json:"preview,omitzero"`
+	Style   map[string]any                    `json:"style,omitzero"`
+	Dark    map[string]any                    `json:"dark,omitzero"`
+	Fonts   []BroadcastsEditOutputDesignFonts `json:"fonts,omitzero"`
+	CSS     *string                           `json:"css,omitzero"`
+	Body    []BroadcastsEditOutputDesignBody  `json:"body"`
+}
+
+type BroadcastsEditOutputDesignFonts struct {
+	Family   string  `json:"family"`
+	Fallback string  `json:"fallback"`
+	URL      string  `json:"url"`
+	Format   string  `json:"format"`
+	Weight   any     `json:"weight,omitzero"`
+	Style    *string `json:"style,omitzero"`
+}
+
+type BroadcastsEditOutputDesignBody struct {
+	Kind        string         `json:"kind"`
+	ID          string         `json:"id"`
+	Style       map[string]any `json:"style,omitzero"`
+	Align       *string        `json:"align,omitzero"`
+	ClassName   *string        `json:"className,omitzero"`
+	Only        *string        `json:"only,omitzero"`
+	Phone       map[string]any `json:"phone,omitzero"`
+	Dark        map[string]any `json:"dark,omitzero"`
+	Text        *string        `json:"text,omitzero"`
+	Children    []any          `json:"children,omitzero"`
+	Href        *string        `json:"href,omitzero"`
+	Target      *string        `json:"target,omitzero"`
+	Src         *string        `json:"src,omitzero"`
+	Alt         *string        `json:"alt,omitzero"`
+	Width       any            `json:"width,omitzero"`
+	Height      any            `json:"height,omitzero"`
+	Valign      *string        `json:"valign,omitzero"`
+	As          *string        `json:"as,omitzero"`
+	Language    *string        `json:"language,omitzero"`
+	Theme       *string        `json:"theme,omitzero"`
+	LineNumbers *bool          `json:"lineNumbers,omitzero"`
+	Stack       *bool          `json:"stack,omitzero"`
+}
+
 type BroadcastsSendInput struct {
 	ScheduledAt *string `json:"scheduledAt,omitzero"`
 }

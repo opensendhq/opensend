@@ -70,6 +70,10 @@ export const OPENSEND_INPUTS: Record<string, OpenSendInputField[]> = {
     { name: 'text', kind: 'text', required: false, description: 'New plain text, or `null` to remove it. A broadcast built from blocks takes `design` in its place.' },
     { name: 'design', kind: 'json', required: false, description: 'New blocks, as the whole design. The HTML and the plain text are made from them again. `null` turns the broadcast into one written as HTML, which keeps the HTML and the plain text it has unless they come with it.' },
   ],
+  'broadcasts.edit': [
+    { name: 'id', kind: 'text', required: true, description: 'The id of the item.' },
+    { name: 'operations', kind: 'json', required: true, description: 'What to change, in order: 1 to 50 operations. Each one works on the design the one before it left, and the design has to hold after each. When one is refused, nothing is saved.' },
+  ],
   'broadcasts.send': [
     { name: 'id', kind: 'text', required: true, description: 'The id of the item.' },
     { name: 'scheduledAt', kind: 'text', required: false, description: 'When to start sending, as an ISO 8601 time such as `2026-12-01T09:00:00Z`. Without it the broadcast starts now.' },

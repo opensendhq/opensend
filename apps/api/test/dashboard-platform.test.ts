@@ -2254,6 +2254,180 @@ describe.each(Object.keys(STORES))('single blocks of a design, changed by operat
   })
 })
 
+describe.each(Object.keys(STORES))('single blocks of a broadcast, changed by the operations of a template, on the %s store', (kind) => {
+  beforeEach(() => {
+    makeStore = STORES[kind]!
+  })
+
+  const from = 'Acme <news@mail.example.com>'
+  const design = {
+    preview: 'News for {{first_name}}',
+    style: { maxWidth: '600px', fontFamily: 'Arial, sans-serif' },
+    body: [
+      {
+        kind: 'Container',
+        id: 'card',
+        children: [
+          { kind: 'Heading', id: 'title', text: 'Hi {{first_name}}' },
+          { kind: 'Text', id: 'intro', text: 'This month in short.' },
+          {
+            kind: 'Row',
+            id: 'row',
+            children: [
+              { kind: 'Column', id: 'left', children: [{ kind: 'Img', id: 'picture', src: 'https://cdn.example.com/p.png', alt: 'A picture' }] },
+              { kind: 'Column', id: 'right', children: [{ kind: 'Button', id: 'cta', href: 'https://example.com/news', text: 'Read more' }] },
+            ],
+          },
+        ],
+      },
+      { kind: 'Link', id: 'leave', href: '{{unsubscribe_url}}', text: 'Stop these emails' },
+    ],
+  }
+  const faultOf = (body: any) => {
+    const { requestId: _requestId, ...fault } = body.error
+    return fault
+  }
+  const built = async () => {
+    const world = linked()
+    const audience = await world.call('POST', API_PATHS.DASHBOARD_AUDIENCES, { name: 'Readers of the blocks' })
+    const audienceId = audience.body.id as string
+    await world.call('POST', API_PATHS.DASHBOARD_CONTACTS, { email: 'ada@example.com', firstName: 'Ada', audienceIds: [audienceId] })
+    const made = await world.call('POST', API_PATHS.DASHBOARD_BROADCASTS, { name: 'Built', audienceId, subject: 'News for {{first_name}}', from, design })
+    expect(made.status).toBe(200)
+    const id = made.body.id as string
+    const editOf = (target: string, operations: unknown) => world.call('POST', fillPath(API_PATHS.DASHBOARD_BROADCAST_EDIT, { id: target }), { operations })
+    const edit = (operations: unknown) => editOf(id, operations)
+    const read = () => world.call('GET', fillPath(API_PATHS.DASHBOARD_BROADCAST, { id }))
+    const twin = async () => {
+      const template = await world.call('POST', API_PATHS.DASHBOARD_TEMPLATES, { name: 'Twin', subject: 'News', design })
+      return (operations: unknown) => world.call('POST', fillPath(API_PATHS.DASHBOARD_TEMPLATE_EDIT, { id: template.body.id }), { operations })
+    }
+    return { ...world, audienceId, made, id, edit, editOf, read, twin }
+  }
+
+  test('runs the operations of templates.edit on its design, with the answers templates.edit gives', async () => {
+    const { call, edit, read, made, twin } = await built()
+    const editTemplate = await twin()
+    const operations = [
+      { op: 'insert', parent: 'card', index: 1, block: { kind: 'Text', text: 'Between' } },
+      { op: 'update', id: 'title', set: { text: 'Hello {{first_name}}', align: 'center' }, style: { color: '#111111' }, dark: { color: '#fafafa' } },
+      { op: 'move', id: 'cta', parent: 'left', index: 0 },
+      { op: 'duplicate', id: 'intro' },
+      { op: 'remove', id: 'picture' },
+      { op: 'page', preview: 'Changed in one call', style: { backgroundColor: '#f4f4f5' } },
+    ]
+    const edited = await edit(operations)
+    expect(edited.status).toBe(200)
+    expect(edited.body.object).toBe('broadcast')
+    const same = await editTemplate(operations)
+    expect(same.status).toBe(200)
+    expect(edited.body.design).toEqual(same.body.design)
+    expect(edited.body.html).toBe(same.body.html)
+    expect(edited.body.text).toBe(same.body.text)
+    expect(edited.body.design.body[0].children.map((block: any) => block.id)).toEqual(['title', 'b0-1', 'intro', 'b0-3', 'row'])
+    expect(edited.body.html).not.toBe(made.body.html)
+    expect(edited.body.html).toContain('Hello {{first_name}}</h1>')
+    expect(edited.body.html).toContain('Changed in one call')
+    expect(edited.body.html).not.toContain('https://cdn.example.com/p.png')
+    expect(edited.body.text.startsWith('Hello {{first_name}}\n\nBetween\n\nThis month in short.\n\nThis month in short.')).toBe(true)
+    expect((await read()).body).toEqual(edited.body)
+    const rendered = await call('POST', API_PATHS.DASHBOARD_TEMPLATE_RENDER, { design: edited.body.design })
+    expect(edited.body.html).toBe(rendered.body.html)
+    expect(edited.body.text).toBe(rendered.body.text)
+  })
+
+  test('refuses what templates.edit refuses, in the same words, and saves nothing', async () => {
+    const { edit, read, twin } = await built()
+    const editTemplate = await twin()
+    const before = (await read()).body
+    const first = await edit([{ op: 'update', id: 'title', set: { text: 'Changed' } }, { op: 'update', id: 'b0-9', set: { text: 'x' } }])
+    expect(first.status).toBe(422)
+    expect(first.body.error.message).toBe('operations.1.id: No block has the id b0-9. The ids in this design are: card, title, intro, row, left, picture, right, cta, leave.')
+    for (const operations of [
+      [{ op: 'update', id: 'title', set: { text: 'Changed' } }, { op: 'update', id: 'b0-9', set: { text: 'x' } }],
+      [{ op: 'insert', parent: 'row', block: { kind: 'Text', text: 'Not a column' } }],
+      [{ op: 'move', id: 'card', parent: 'left' }],
+      [{ op: 'insert', parent: 'row', index: 3, block: { kind: 'Column' } }],
+      [{ op: 'update', id: 'cta', set: { href: 'javascript:alert(1)' } }],
+      [{ op: 'insert', index: 0, block: { kind: 'Text', id: 'cta', text: 'Taken' } }],
+      [{ op: 'update', id: 'title' }],
+      [{ op: 'replace', id: 'title' }],
+      [],
+    ]) {
+      const refused = await edit(operations)
+      const same = await editTemplate(operations)
+      expect(refused.status).toBe(422)
+      expect(faultOf(refused.body)).toEqual(faultOf(same.body))
+    }
+    expect((await read()).body).toEqual(before)
+  })
+
+  test('refuses a broadcast written as HTML with broadcast_written, and one that is not there', async () => {
+    const { call, edit, editOf, id, audienceId } = await built()
+    const written = await call('POST', API_PATHS.DASHBOARD_BROADCASTS, { name: 'Written', audienceId, subject: 'Hi', from, html: '<p>By hand</p>' })
+    const refused = await editOf(written.body.id, [{ op: 'remove', id: 'b0' }])
+    expect(refused.status).toBe(422)
+    expect(refused.body.error.code).toBe('broadcast_written')
+    expect(refused.body.error.message).toContain('written as HTML')
+    expect(refused.body.error.message).toContain('broadcasts.update with a design')
+    expect((await call('GET', fillPath(API_PATHS.DASHBOARD_BROADCAST, { id: written.body.id }))).body.html).toBe('<p>By hand</p>')
+    await call('PATCH', fillPath(API_PATHS.DASHBOARD_BROADCAST, { id }), { design: null })
+    expect((await edit([{ op: 'remove', id: 'leave' }])).body.error.code).toBe('broadcast_written')
+    await call('PATCH', fillPath(API_PATHS.DASHBOARD_BROADCAST, { id: written.body.id }), { design: { body: [{ kind: 'Text', text: 'Now in blocks' }] } })
+    const now = await editOf(written.body.id, [{ op: 'update', id: 'b0', set: { text: 'And changed' } }])
+    expect(now.status).toBe(200)
+    expect(now.body.text).toBe('And changed')
+    expect((await editOf('bc_nothing', [{ op: 'remove', id: 'b0' }])).status).toBe(404)
+  })
+
+  test('changes a scheduled broadcast and keeps its recipients and its schedule, and refuses one that went out', async () => {
+    const { call, edit, editOf, read, id, audienceId, api } = await built()
+    const at = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString()
+    const scheduled = await call('POST', fillPath(API_PATHS.DASHBOARD_BROADCAST_SEND, { id }), { scheduledAt: at })
+    expect(scheduled.body).toMatchObject({ status: 'scheduled', scheduledAt: at, recipients: 1 })
+    await call('POST', API_PATHS.DASHBOARD_CONTACTS, { email: 'grace@example.com', firstName: 'Grace', audienceIds: [audienceId] })
+    const before = (await read()).body
+    expect(before.recipients).toBe(1)
+    const edited = await edit([{ op: 'update', id: 'intro', set: { text: 'Changed while it waits.' } }])
+    expect(edited.status).toBe(200)
+    const { html: _html, text, design: changed, ...kept } = edited.body
+    const { html: _heldHtml, text: _heldText, design: _heldDesign, ...held } = before
+    expect(kept).toEqual(held)
+    expect(kept).toMatchObject({ status: 'scheduled', scheduledAt: at, recipients: 1, audienceId })
+    expect(text).toContain('Changed while it waits.')
+    expect(changed.body[0].children[1]).toEqual({ kind: 'Text', id: 'intro', text: 'Changed while it waits.' })
+
+    const sent = await call('POST', fillPath(API_PATHS.DASHBOARD_BROADCAST_SEND, { id }))
+    expect(sent.body).toMatchObject({ status: 'sent', recipients: 2, failed: 0 })
+    const grace = api.state.emails.map((mail) => mail.body).find((mail) => (mail.to as string[])[0] === 'grace@example.com')!
+    expect(String(grace.html)).toContain('Hi Grace</h1>')
+    expect(String(grace.html)).toContain('Changed while it waits.')
+    const late = await edit([{ op: 'remove', id: 'intro' }])
+    expect(late.status).toBe(409)
+    expect(late.body.error.code).toBe('broadcast_sent')
+    expect((await read()).body.design).toEqual(changed)
+    expect((await editOf('bc_04', [{ op: 'remove', id: 'b0' }])).body.error.code).toBe('broadcast_sent')
+  })
+
+  test('is a tool an agent can call, behind the scope that changes broadcasts', async () => {
+    const { call, id } = await built()
+    const tools = await call('POST', API_PATHS.DASHBOARD_MCP, { jsonrpc: '2.0', id: 1, method: 'tools/list' })
+    const tool = tools.body.result.tools.find((offered: any) => offered.name === 'broadcasts_edit')
+    const twin = tools.body.result.tools.find((offered: any) => offered.name === 'templates_edit')
+    expect(tool.inputSchema.required).toEqual(['id', 'operations'])
+    expect(tool.inputSchema.properties.operations).toEqual(twin.inputSchema.properties.operations)
+    const done = await call('POST', API_PATHS.DASHBOARD_MCP, { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'broadcasts_edit', arguments: { id, operations: [{ op: 'update', id: 'intro', set: { text: 'Changed by an agent' } }] } } })
+    expect(done.body.result.isError).toBe(false)
+    expect(done.body.result.structuredContent.text).toContain('Changed by an agent')
+    const bad = await call('POST', API_PATHS.DASHBOARD_MCP, { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'broadcasts_edit', arguments: { id, operations: [{ op: 'remove', id: 'b9' }] } } })
+    expect(bad.body.result.isError).toBe(true)
+    expect(bad.body.result.content[0].text).toContain('validation_error: operations.0.id: No block has the id b9.')
+    const key = await call('POST', API_PATHS.DASHBOARD_API_KEYS, { name: 'Sender', access: 'sending' })
+    const closed = await call('POST', fillPath(API_PATHS.DASHBOARD_BROADCAST_EDIT, { id }), { operations: [{ op: 'remove', id: 'leave' }] }, { authorization: `Bearer ${key.body.token}` })
+    expect(closed.status).toBe(403)
+  })
+})
+
 describe.each(Object.keys(STORES))('fonts a design loads by address, on the %s store', (kind) => {
   beforeEach(() => {
     makeStore = STORES[kind]!
