@@ -669,7 +669,11 @@ failure used to hide the number. Now the last count that arrived is kept in the 
 so the count shows on the first load after the repository appears. GitHub also answers "not
 found" for a private repository, which is why a private one with stars still reads 0. A request
 that fails shows the kept count, and with none kept it shows 0. The first paint is 0 too, since the page is made
-at build time, and the kept count takes its place once the browser has taken over.
+at build time, and the kept count takes its place once the browser has taken over:
+`useHomepageStars` holds it back until `useHydrated` says so. Before 2026-12-13 a place that
+was taken over late drew the kept count at once, which is not the 0 of the page, so React
+threw the page's markup away and drew it again (its error 418) for anyone who came back
+within ten minutes.
 
 ### The header, the footer and the pages behind them
 
