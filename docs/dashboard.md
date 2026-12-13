@@ -6538,18 +6538,18 @@ tone.
 
 Since 2026-12-12 there is a fourth track, the Python SDK by version at `/changelog/python`
 (`-python.ts`), between the SDK and the CLI. Its chip and its sentences say PyPI where the others
-say npm: each track names its own with `status` in `SITE_CHANGELOG_TRACK_DETAILS`. Its page is
-built like the others, but its share picture could not be drawn (no dev server could run), so
-it is in `SITE_CHANGELOG_UNPICTURED`: it has no share card of its own and shows the changelog's,
-`changelog.png`. Drawing one is `bun run share:pictures` with the path taken out of that list;
-the cards of the "Built for" pages come after the tracks', so their tones shift then. The same
+say npm: each track names its own with `status` in `SITE_CHANGELOG_TRACK_DETAILS`. The same
 day a fifth came, the Ruby SDK at `/changelog/ruby` (`-ruby.ts`), between Python and the CLI,
-whose chip and sentences say RubyGems; it is in `SITE_CHANGELOG_UNPICTURED` too. A sixth came
+whose chip and sentences say RubyGems. A sixth came
 after it, the Go SDK at `/changelog/go` (`-go.ts`), between Ruby and the CLI: a Go module is
-in no registry of its own, so its chip says Published or Not published yet, and it is in
-`SITE_CHANGELOG_UNPICTURED` as well. A seventh came on 2026-12-13, the PHP SDK at
-`/changelog/php` (`-php.ts`), between Go and the CLI, whose chip and sentences say Packagist; it
-is in `SITE_CHANGELOG_UNPICTURED` too.
+in no registry of its own, so its chip says Published or Not published yet. A seventh came on
+2026-12-13, the PHP SDK at `/changelog/php` (`-php.ts`), between Go and the CLI, whose chip and
+sentences say Packagist. The four language tracks had no share card at first, because no dev
+server could run on the days they were added, and showed the changelog's, `changelog.png`.
+Theirs were drawn on 2026-12-13: their paths are in `SHARE_CARD_APPENDED_PATHS`, so their
+cards come after every other one and no other card changed its tone.
+`SITE_CHANGELOG_UNPICTURED` is empty since. It stays for a track that is added while no
+picture can be drawn: a path in it gets no card and shows the changelog's.
 
 **A release is typed data.** Each track's releases are a list in a file of its own, newest
 first: `constants/site-changelog-platform.ts`, `-sdk.ts` and `-cli.ts`. A release has a `date`

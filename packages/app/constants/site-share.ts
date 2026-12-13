@@ -1,5 +1,11 @@
 import { BLOG_COVER_PLATE_CLASS } from '@/constants/blog-covers'
 import { HOMEPAGE_SITE_LINKS } from '@/constants/homepage-features'
+import {
+  SITE_CHANGELOG_GO_PATH,
+  SITE_CHANGELOG_PHP_PATH,
+  SITE_CHANGELOG_PYTHON_PATH,
+  SITE_CHANGELOG_RUBY_PATH,
+} from '@/constants/site-changelog-sets'
 import type { BlogCoverStickerSlot } from '@/types/interfaces/blog'
 import type { HomepageSiteLink } from '@/types/interfaces/homepage'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
@@ -22,7 +28,14 @@ export const SHARE_CARD_TONES: FeatureTone[] = [
   FEATURE_TONES.AMBER,
 ]
 
-export const SHARE_CARD_APPENDED_PATHS: string[] = [DOCS_PATHS.CONNECTIONS, APP_PATHS.CONTRIBUTE]
+export const SHARE_CARD_APPENDED_PATHS: string[] = [
+  DOCS_PATHS.CONNECTIONS,
+  APP_PATHS.CONTRIBUTE,
+  SITE_CHANGELOG_PYTHON_PATH,
+  SITE_CHANGELOG_RUBY_PATH,
+  SITE_CHANGELOG_GO_PATH,
+  SITE_CHANGELOG_PHP_PATH,
+]
 
 export const SHARE_CARD_RETIRED_LINKS: Record<string, string> = { status: APP_PATHS.STATUS }
 
