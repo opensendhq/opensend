@@ -6742,20 +6742,14 @@ whole frame. The six version pages are `SITE_CHANGELOG_TRACK_LINKS`
 with the Docs menu and the Changelog link as their parent, so the header marks Docs and the
 breadcrumb reads Docs, Changelog, SDK changelog.
 
-Since 2026-12-12 there is a fourth track, the Python SDK by version at `/changelog/python`
-(`-python.ts`), between the SDK and the CLI. Its chip and its sentences say PyPI where the others
-say npm: each track names its own with `status` in `SITE_CHANGELOG_TRACK_DETAILS`. The same
-day a fifth came, the Ruby SDK at `/changelog/ruby` (`-ruby.ts`), between Python and the CLI,
-whose chip and sentences say RubyGems. A sixth came
-after it, the Go SDK at `/changelog/go` (`-go.ts`), between Ruby and the CLI: a Go module is
-in no registry of its own, so its chip says Published or Not published yet. A seventh came on
-2026-12-13, the PHP SDK at `/changelog/php` (`-php.ts`), between Go and the CLI, whose chip and
-sentences say Packagist. The four language tracks had no share card at first, because no dev
-server could run on the days they were added, and showed the changelog's, `changelog.png`.
-Theirs were drawn on 2026-12-13: their paths are in `SHARE_CARD_APPENDED_PATHS`, so their
-cards come after every other one and no other card changed its tone.
-`SITE_CHANGELOG_UNPICTURED` is empty since. It stays for a track that is added while no
-picture can be drawn: a path in it gets no card and shows the changelog's.
+Each track names its registry in its chip and its sentences, with `status` in
+`SITE_CHANGELOG_TRACK_DETAILS`: npm for the SDK and the CLI, PyPI for Python (`-python.ts`),
+RubyGems for Ruby (`-ruby.ts`) and Packagist for PHP (`-php.ts`). A Go module (`-go.ts`) is in no
+registry of its own, so its chip says Published or Not published yet. The share cards of the four
+language tracks are in `SHARE_CARD_APPENDED_PATHS`, so they come after every other card and
+drawing them changed no other card's tone. `SITE_CHANGELOG_UNPICTURED` is empty: it is for a
+track added while no picture can be drawn, whose path then gets no card and shows the
+changelog's, `changelog.png`.
 
 **A release is typed data.** Each track's releases are a list in a file of its own, newest
 first: `constants/site-changelog-platform.ts`, `-sdk.ts`, `-python.ts`, `-ruby.ts`, `-go.ts`,
@@ -7314,40 +7308,39 @@ needs `VITE_PUBLIC_BACKEND_URL` alone, a local address, because the dev script s
 the ports. The site's build reads `web`, and its dev script sets `VITE_PUBLIC_APP_URL` to the
 app's local port.
 
-**What the app carries.** On 2026-12-12 a build of the app turned out to carry the whole docs.
-Its root's error page is the site's (`SiteError` in the site's frame, as the owner asked on
-2026-12-05), the frame's footer imported `lib/homepage-site.ts`, and that file imported the share
-picture of every page (`lib/site-meta.ts`, `lib/site-share.ts`), which brought the docs'
-navigation, every docs page and the 2 MB of method examples. The dashboard's frame did the same
-through the docs panel. So every visit to the app, the sign-in page included, preloaded 3 MB of
-script. Five cuts fixed it, and none changed a page:
+**What the app carries.** The app's first load reaches no docs page, no catalog page and no
+share picture. On 2026-12-12 it did: every visit, the sign-in page included, preloaded 3 MB of
+script, most of it the docs and their method examples, and the cuts of that day brought it to
+1.12 MB. The docs the app shows on purpose (the docs panel, the integrations of Settings, the
+terms and the privacy page under Settings, the template gallery's starters) arrive with the page
+or panel that shows them, and the dashboard's frame loads its docs panel when it opens
+(`DASHBOARD_API_PANEL`, with `DashboardPanelLoading` while it arrives).
 
-- `homepageSiteMeta` lives in `lib/homepage-site-meta.ts`, and `lib/homepage-site.ts` keeps the
+`test/web-separation.test.ts` in `apps/api` holds it: it bundles the app's root and the
+dashboard's layout with Bun and fails when what they load first reaches a docs page, the docs'
+navigation, the method examples, the share pictures, the template gallery, the blog or the
+catalog. So `constants/homepage.ts`, `lib/homepage-site.ts` and the frame's components import
+none of those, and what they once took from them lives elsewhere:
+
+- `homepageSiteMeta` is in `lib/homepage-site-meta.ts`, and `lib/homepage-site.ts` keeps the
   links of the site's map and nothing that reaches the share pictures.
-- The constants of `constants/homepage.ts` that needed the API's languages, the npm changelog or
-  the metrics live with their sections: the doors in `homepage-send.ts`, the questions in
+- What a section of the homepage needs of the API's languages, the npm changelog or the metrics
+  lives with that section: the doors in `homepage-send.ts`, the questions in
   `homepage-questions.ts`, the console's events in `homepage-console.tsx`.
-- The dashboard's frame loads its docs panel when it opens (`DASHBOARD_API_PANEL`, shown with
-  `DashboardPanelLoading` while it arrives).
-- Four dashboard files read `APP_PATHS.DASHBOARD` instead of `DASHBOARD_PATH`, which they took
-  from the catalog's list of pages and with it built every catalog page into the app.
-- The log page links the errors page through `DOCS_PATHS.ERRORS`, not the docs' navigation.
+- A dashboard file reads `APP_PATHS.DASHBOARD`, never `DASHBOARD_PATH` from the catalog's list of
+  pages, which would build every catalog page into the app.
+- A link to a docs page goes through `DOCS_PATHS`, as the log page's link to the errors page
+  does, never through the docs' navigation.
 
-The app's first load went from 3.06 MB in 108 files to 1.12 MB in 65, and its build from 435
-files to 282, with no docs page and no catalog page preloaded. The docs it shows on purpose (the
-docs panel, the integrations of Settings, the terms and the privacy page under Settings, the
-template gallery's starters) arrive with the page or panel that shows them. The app and its
-portable build (`build:portable`, what a server of one's own ships) have the same 32 routes. On a
-server of one's own the app names our cloud only where it links to the public site (the docs, the
-catalog, the template gallery), for the status page, and in example answers of the docs panel.
-`test/web-separation.test.ts` in `apps/api` bundles the app's root and the dashboard's layout
-with Bun and fails when what they load first reaches a docs page, the docs' navigation, the
-method examples, the share pictures, the template gallery, the blog or the catalog. So
-`constants/homepage.ts`, `lib/homepage-site.ts` and the frame's components import none of those.
-Each bundle is made in a process of its own (`test/web-separation.build.ts`, since 2026-12-13):
-inside the test run, after the other eighty files, Bun 1.3.14's bundler read through file
-handles that were no longer its own, took a folder for a file or one file's text for another's,
-and the test failed about three runs in four with nothing wrong in the app.
+Each bundle is made in a process of its own (`test/web-separation.build.ts`): inside the full
+test run Bun 1.3.14's bundler read through file handles that were no longer its own, took a
+folder for a file or one file's text for another's, and the test failed about three runs in
+four with nothing wrong in the app.
+
+The app and its portable build (`build:portable`, what a server of one's own ships) have the
+same 32 routes. On a server of one's own the app names our cloud only where it links to the
+public site (the docs, the catalog, the template gallery), for the status page, and in example
+answers of the docs panel.
 
 **Checked, and not.** The split ran in a headless browser on 2026-12-10, and on 2026-12-12, after
 the move to the root, against an API in memory. After the push of 2026-12-12 the live hosts were

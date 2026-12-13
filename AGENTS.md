@@ -1681,8 +1681,9 @@ it:
   namespace it loads and its links), `README.md`, the `namespace` of its hand-written files
   (`sdks/php/src`) and the class names in the docs' PHP snippets, which
   `test/sdk-languages.test.ts` holds to the config,
-  the names its code exports and the names of its environment values, the Worker names in
-  `apps/api/wrangler.dashboard.jsonc`, and the server's command with its install script (`bin` in
+  the names its code exports and the names of its environment values, the Worker and database
+  names in the `wrangler*.jsonc` of `apps/api`, `apps/web`, `apps/dashboard` and `apps/admin`,
+  and the server's command with its install script (`bin` in
   `apps/server/prebuild/package.json`, `NAME` in `apps/server/deploy/install.sh`). A test in
   `apps/server` fails while the script and the config disagree, the package it installs included.
   The image's name and the files that carry it follow too: `NAME` and the image in
@@ -1825,9 +1826,12 @@ matters. It is not a diary of the work. Remove what a change makes false in the 
 stale sentence is worse than a missing one.
 
 The gate: `.husky/commit-msg` and `.husky/pre-push` run `scripts/git-rules`, which refuse a commit
-whose files include code and no documentation. Code is a `.ts`, `.tsx`, `.js`, `.mjs`, `.sql`,
-`.py`, `.rb`, `.go`, `.php` or Ruby build file outside tests, `testing/`, `testdata/`, generated files,
-paraglide and `.d.ts`. Documentation is anything in `docs/`, this file, `CLAUDE.md`, a
+whose files include code and no documentation. Code is a JavaScript or TypeScript file of any
+extension, a `.sql`, `.py`, `.rb`, `.go` or `.php` file or a Ruby build file, outside test folders
+(`test/`, `tests/`, `testing/`, `testdata/`, `__tests__/`) and test files (`*.test.*`,
+`*.spec.*`, `*_test.go`), files with `.generated.` in their name, paraglide and `.d.ts`. A file
+that `sdk:methods` writes for an SDK in another language has no such name, so it counts as code.
+Documentation is anything in `docs/`, this file, `CLAUDE.md`, a
 `README.md`, the public docs pages, the changelogs, the privacy policy and the terms. A change
 that leaves every page true, such as a typo in a log line or a refactor nobody can see, says so in
 a line of its message, with the reason:
