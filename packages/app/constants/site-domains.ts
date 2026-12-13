@@ -54,8 +54,11 @@ import type { DataColumn } from '@repo/ui/types/types/ui'
 
 const offers = (): DashboardPlanOffer[] => DASHBOARD_PLAN_ORDER.map((id) => DASHBOARD_PLANS[id])
 
+const domainLimit = (plan: DashboardPlanOffer | undefined): number | undefined =>
+  plan?.limits[DASHBOARD_LIMIT_IDS.DOMAINS]
+
 const domainsOn = (plan: DashboardPlanOffer | undefined): string =>
-  homepageCount(plan?.limits[DASHBOARD_LIMIT_IDS.DOMAINS] ?? 0)
+  homepageCount(domainLimit(plan) ?? 0)
 
 const domainTools = (): number =>
   DOCS_INDEX.resources
@@ -113,7 +116,9 @@ export const SITE_DOMAINS_PUBLISHED = (): HomepageRecordRow[] =>
 export const siteDomainsPlanList = (): string =>
   new Intl.ListFormat(getLocale(), SITE_OPERATIONS_LIST_FORMAT).format(
     offers().map((plan) =>
-      m['site.domains.planCount']({ count: domainsOn(plan), plan: plan.name }),
+      domainLimit(plan) === undefined
+        ? m['site.domains.planUnlimited']({ plan: plan.name })
+        : m['site.domains.planCount']({ count: domainsOn(plan), plan: plan.name }),
     ),
   )
 
@@ -139,10 +144,12 @@ export const SITE_DOMAINS_FACTS: HomepageFact[] = [
         plan: offers().at(0)?.name ?? '',
       }),
     line: () =>
-      m['site.domains.planLine']({
-        count: domainsOn(offers().at(-1)),
-        plan: offers().at(-1)?.name ?? '',
-      }),
+      domainLimit(offers().at(-1)) === undefined
+        ? m['site.domains.planLineUnlimited']({ plan: offers().at(-1)?.name ?? '' })
+        : m['site.domains.planLine']({
+            count: domainsOn(offers().at(-1)),
+            plan: offers().at(-1)?.name ?? '',
+          }),
   },
   {
     id: 'key',
