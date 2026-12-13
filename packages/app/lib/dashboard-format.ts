@@ -2,7 +2,9 @@ import {
   DASHBOARD_BYTES_PER_GIGABYTE,
   DASHBOARD_COMPACT_NUMBER,
   DASHBOARD_DAY_KEY_LENGTH,
-  DASHBOARD_MOMENT_FORMAT,
+  DASHBOARD_MOMENT_DAY,
+  DASHBOARD_MOMENT_JOIN,
+  DASHBOARD_MOMENT_TIME,
   DASHBOARD_NEVER,
   DASHBOARD_RESET_FORMAT,
   DASHBOARD_RESET_LOCALE,
@@ -19,6 +21,12 @@ export const dashboardAgo = (at: string | null): string =>
 export const dashboardDay = (at: string): string =>
   dashboardDayLabel(at.slice(0, DASHBOARD_DAY_KEY_LENGTH))
 
+let sampleZone: string | undefined
+
+export const pinSampleZone = (zone: string): void => {
+  sampleZone = zone
+}
+
 export const dashboardLongDay = (at: string): string =>
   new Date(at).toLocaleDateString(DASHBOARD_RESET_LOCALE, DASHBOARD_RESET_FORMAT)
 
@@ -32,8 +40,18 @@ export const dashboardStorageValue = (value: number): string =>
 export const dashboardLimitValue = (id: string, value: number): string =>
   id === DASHBOARD_STORAGE_LIMIT_ID ? dashboardStorageValue(value) : dashboardCompact(value)
 
-export const dashboardMoment = (at: string): string =>
-  new Date(at).toLocaleString(DASHBOARD_RESET_LOCALE, DASHBOARD_MOMENT_FORMAT)
+export const dashboardMoment = (at: string): string => {
+  const moment = new Date(at)
+  const day = moment.toLocaleDateString(DASHBOARD_RESET_LOCALE, {
+    ...DASHBOARD_MOMENT_DAY,
+    timeZone: sampleZone,
+  })
+  const time = moment.toLocaleTimeString(DASHBOARD_RESET_LOCALE, {
+    ...DASHBOARD_MOMENT_TIME,
+    timeZone: sampleZone,
+  })
+  return `${day}${DASHBOARD_MOMENT_JOIN}${time}`
+}
 
 export const dashboardCountLabel = (count: number, one: string, many: string): string =>
   count === 0

@@ -6,9 +6,13 @@ import {
   DASHBOARD_ROOT_LINKS,
   DASHBOARD_ROOT_META,
 } from '@repo/app/constants/dashboard-root-links'
+import { SITE_SAMPLE_ZONE } from '@repo/app/constants/site'
 import { useAnalytics } from '@repo/app/hooks/use-analytics'
+import { pinSampleZone } from '@repo/app/lib/dashboard-format'
 import type { LinksFunction, MetaFunction } from 'react-router'
 import { Outlet } from 'react-router'
+
+pinSampleZone(SITE_SAMPLE_ZONE)
 
 export const links: LinksFunction = () => DASHBOARD_ROOT_LINKS
 

@@ -23,6 +23,8 @@ export const SITE_GATE_MARGIN: NonNullable<UseInViewOptions['margin']> = '240px 
 
 export const SITE_SAMPLES_SLOT_CLASS: string = 'min-h-[22rem]'
 
+export const SITE_SAMPLE_ZONE: string = 'UTC'
+
 export const SITE_METHODS_SLOT_CLASS: string = 'min-h-[8rem]'
 
 export const SITE_METHOD_CELL_CLASS: string = `${TABLE_CELL_CLASS} px-4 align-middle`

@@ -205,13 +205,18 @@ export const DASHBOARD_EMAIL_TONES: Record<DashboardEmailStatus, TimelineTone> =
   [DASHBOARD_EMAIL_STATUSES.CANCELED]: TIMELINE_TONES.NEUTRAL,
 }
 
-export const DASHBOARD_MOMENT_FORMAT: Intl.DateTimeFormatOptions = {
+export const DASHBOARD_MOMENT_DAY: Intl.DateTimeFormatOptions = {
   day: 'numeric',
   month: 'short',
   year: 'numeric',
+}
+
+export const DASHBOARD_MOMENT_TIME: Intl.DateTimeFormatOptions = {
   hour: '2-digit',
   minute: '2-digit',
 }
+
+export const DASHBOARD_MOMENT_JOIN: string = ', '
 
 export const DASHBOARD_JSON_INDENT: number = 2
 

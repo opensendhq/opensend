@@ -8,6 +8,7 @@ import {
 import { useStatusPage } from '@/hooks/use-status-page'
 import { homepageHealth, homepageReportedStatus } from '@/lib/homepage-status'
 import type { HomepageStatusState } from '@/types/interfaces/homepage'
+import { useHydrated } from '@repo/ui/hooks/use-hydrated'
 import { useQuery } from '@tanstack/react-query'
 
 export function useHomepageStatus(): HomepageStatusState {
@@ -20,8 +21,9 @@ export function useHomepageStatus(): HomepageStatusState {
     refetchOnWindowFocus: false,
   })
   const summary = useStatusPage()
+  const hydrated = useHydrated()
 
-  if (query.isPending) return HOMEPAGE_STATUS_CHECKING
+  if (!hydrated || query.isPending) return HOMEPAGE_STATUS_CHECKING
   if (!query.data) return HOMEPAGE_STATUS_DOWN
   return homepageReportedStatus(summary) ?? HOMEPAGE_STATUS_UP
 }

@@ -7280,6 +7280,27 @@ file. A full build takes about twenty seconds.
   the time, a random number or the size of the screen. Checked on 2026-12-05: 77 pages opened
   from a build, and the homepage, the blog and the sign-in page under `wrangler dev`, with no
   hydration error.
+  Nor may it depend on the reader's time zone, or on an answer another part of the page
+  already holds, or on which browser draws it. A sample time in a figure is drawn in UTC on
+  the site: its root pins the zone (`pinSampleZone(SITE_SAMPLE_ZONE)` in
+  `apps/web/app/root.tsx`), which `dashboardMoment` reads, while the dashboard never pins and
+  keeps drawing the reader's own time. `dashboardMoment` also joins the day and the time
+  itself (`DASHBOARD_MOMENT_JOIN`), because the engines do not agree on the words between
+  them: Chrome and the build write "27 Nov 2026, 09:28" and Safari "27 Nov 2026 at 09:28"
+  for the same request, while each writes the day and the time alike. And a value a
+  request brings holds its first state until the place that draws it has been taken over
+  (`useHydrated`), as the star count and the status link do (`useHomepageStars`,
+  `useHomepageStatus`): a part of a page that is taken over late would otherwise draw an
+  answer the header has already fetched. Before 2026-12-13 both were missing. `/developers`,
+  `/features/logs` and `/features/automations` drew the sample times of their figures in the
+  reader's zone, on a page the build had rendered in UTC, and the status card of `/support`
+  drew "API online" where the page said "Checking the API", so React threw away the markup
+  of those pages and drew them again (its error 418), the first three for every reader
+  outside UTC. A build on a machine in the reader's own zone hides the first kind, which is
+  why it went unseen: check with the browser in another zone (`TZ=America/New_York` in front
+  of headless Chrome). Checked that day on a build with the browser in New York, in Tokyo and
+  in UTC: 40 pages, no error, and the same text from Safari's engine as from the build.
+  `apps/admin/test/app-sample-zone.test.ts` holds the pin and the join.
 - **Two files, not one.** `index.html` is now the homepage. The empty shell that every other
   address needs (the catalog, the sheets the picture scripts draw from, an unknown path) is
   `__spa-fallback.html`,
