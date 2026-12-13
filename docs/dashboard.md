@@ -5666,8 +5666,9 @@ One switch says whether a package is on npm: `siteNpmRelease(track)` in
 `packages/app/constants/site-changelog-npm.ts`, the newest changelog entry of the track that has
 `published`. The docs' Get it sections, Getting started, the MCP and self-hosting guides
 (`docsCliNotOut`), the in-app reference, the Integrations settings, the homepage's CLI step and
-the SDK answers of the homepage and `/features` (`siteCliNoted`), and `llms.txt` read it. Until then they say the package is not on npm yet and give no
-install line and no steps from the repository, which is private. The same switch holds the Python
+the SDK answers of the homepage and `/features` (`siteCliNoted`), and `llms.txt` read it. Until
+then they say the package is not on npm yet and give no install line and no steps from the
+repository. The same switch holds the Python
 SDK on PyPI, the Ruby SDK on RubyGems, the Go module and the PHP package on Packagist:
 `siteNpmRelease` of the `python`, `ruby`, `go` and `php` tracks, read by the Python, Ruby, Go and
 PHP sections of the SDK page, `siteLanguagesNoted` (`sitePythonNoted`, `siteRubyNoted`,
