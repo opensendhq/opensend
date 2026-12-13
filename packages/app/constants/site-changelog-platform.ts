@@ -97,6 +97,13 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         to: docs('cli'),
       },
       {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.apiPageLanguagesLead'](),
+        line: () => m['site.changelog.notes.apiPageLanguagesLine'](),
+        to: docs('sdk'),
+      },
+      {
         kind: SITE_CHANGELOG_KINDS.FIXED,
         area: SITE_CHANGELOG_AREAS.HOSTING,
         lead: () => m['site.changelog.notes.dockerSettingsLead'](),
