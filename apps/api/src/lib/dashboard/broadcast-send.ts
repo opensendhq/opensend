@@ -148,7 +148,12 @@ const letterFor = async (
       { type: DASHBOARD_EMAIL_STATUSES.QUEUED, at: now, detail: DASHBOARD_EMAIL_QUEUED_DETAIL },
     ],
   }
-  return { email, files: [], headers: unsubscribeHeadersOf(link) }
+  return {
+    email,
+    files: [],
+    headers: unsubscribeHeadersOf(link),
+    dedupe: `${broadcast.id}.${contact.id}`,
+  }
 }
 
 const simulatedOnly = (readers: DashboardContactRow[]): boolean =>
@@ -195,6 +200,9 @@ export const advanceBroadcast = async (
       ? await handOverMany(store, ports, batch, { opens: true, clicks: true })
       : null
   const results = handed?.results ?? []
+  if (results.length > 0 && results.every((result) => !result?.accepted && result?.unreachable)) {
+    return broadcast
+  }
   const accepted = (handed?.batch ?? []).flatMap(({ email }, index) => {
     const result = results[index]
     return result?.accepted

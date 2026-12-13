@@ -1,3 +1,4 @@
+import { DASHBOARD_BROADCAST_CHUNK } from '@repo/api/constants/dashboard-broadcasts'
 import { DASHBOARD_SURFACE_ORIGIN } from '@/constants/web-surfaces'
 import type {
   HomepageAgentStep,
@@ -470,9 +471,9 @@ export const HOMEPAGE_BROADCAST_LOOKS: Record<HomepageBroadcastStage, HomepageBr
 
 export const HOMEPAGE_BROADCAST_NAME: string = 'Launch week'
 
-export const HOMEPAGE_BROADCAST_RECIPIENTS: number = 1034
+export const HOMEPAGE_BROADCAST_RECIPIENTS: number = 259
 
-export const HOMEPAGE_BROADCAST_BATCH: number = 100
+export const HOMEPAGE_BROADCAST_BATCH: number = DASHBOARD_BROADCAST_CHUNK
 
 export const HOMEPAGE_BROADCAST_STEP_MS: number = 340
 

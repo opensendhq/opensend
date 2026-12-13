@@ -9,7 +9,7 @@ import type {
   DashboardUnsubscribeLook,
 } from '#api/types/interfaces/dashboard-people'
 
-export const DASHBOARD_BROADCAST_CHUNK: number = 100
+export const DASHBOARD_BROADCAST_CHUNK: number = 25
 
 export const DASHBOARD_BROADCASTS_PER_TICK: number = 20
 

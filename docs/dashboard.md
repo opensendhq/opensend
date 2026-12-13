@@ -506,7 +506,7 @@ it is in the first load of the page:
 | --- | --- | --- |
 | Editor | `HomepageEditor` | The block editor a template has: `DashboardDesignRail`, `DashboardDesignCanvas` and `DashboardDesignInspector` on one sample design (`HOMEPAGE_EDITOR_BODY`), with the switch between desktop and phone. A visitor can drag a block in, edit text in place and change a style. The HTML it paints is made in the browser by the catalog's small renderer (`designSystemEditorCanvasHtml`), because the real one compiles on the server |
 | Automations | `HomepageProductAutomations` | The canvas of the Welcome starter and one run walking it, the two figures of the automations page |
-| Broadcasts | `HomepageProductBroadcasts` | One broadcast going from scheduled to sent, a hundred contacts a step, and the copies it makes |
+| Broadcasts | `HomepageProductBroadcasts` | One broadcast going from scheduled to sent, twenty-five contacts a step (`DASHBOARD_BROADCAST_CHUNK`), and the copies it makes |
 | Metrics | `HomepageProductMetrics` | The tiles and the chart of the console's Metrics page |
 | Assistant | `HomepageProductAssistant` | The assistant doing three reads and stopping at the change |
 
@@ -1073,7 +1073,7 @@ that works.
 
 Checked against the API on 2026-11-27, and true as written: a send can be a batch, scheduled,
 carry files, tags and headers, and repeat safely with a key. A template send that lacks a value is
-refused, uses the published copy and escapes values in HTML. A broadcast goes out a hundred
+refused, uses the published copy and escapes values in HTML. A broadcast goes out twenty-five
 contacts at a time, fills in each contact's names and address, adds an unsubscribe link when the
 HTML has none and carries the one-click unsubscribe headers. Every method a key may call is an MCP
 tool except `ask.send`, a key's scopes limit an agent, and the assistant runs reads by itself and
@@ -4391,8 +4391,14 @@ out empty. With a provider it also checks that its sender is on a verified domai
 audience has someone subscribed (`broadcast_empty` otherwise) and, on a plan that stops, that the
 month has room for all of them (`email_limit`, What the plan allows). A `scheduledAt` in the past
 is refused with `broadcast_past`. Then
-`lib/dashboard/broadcast-send.ts` works through the contacts 100 at a time with the platform's
-batch call: the first hundred while the request is answered, the rest by the schedule. Each
+`lib/dashboard/broadcast-send.ts` works through the contacts 25 at a time
+(`DASHBOARD_BROADCAST_CHUNK`) with the platform's batch call: the first 25 while the request is
+answered, the rest by the schedule. The batch call has a client of its own that waits up to 60
+seconds (`DASHBOARD_PLATFORM_BATCH_TIMEOUT_MS`, `batchClient`), where every other call to the
+platform gives up after 10. A chunk the platform never answered is not counted as failed: the
+cursor stays, and the next run hands the same chunk over again with the same idempotency key
+(each letter's `dedupe` is the broadcast's id and the contact's), so the platform answers what it
+already did instead of sending twice. Each
 message gets the contact's `{{first_name}}`, `{{last_name}}`, `{{email}}` and properties filled
 in, an unsubscribe link wherever `{{unsubscribe_url}}` stands (or, when the body has none, at the
 end of a fragment and before `</body>` of a whole document) and

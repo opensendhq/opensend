@@ -36,6 +36,7 @@ export interface DashboardPlatformSuppressionData {
 
 export interface DashboardPlatform {
   client: () => Promise<DashboardPlatformClient>
+  batchClient: () => Promise<DashboardPlatformClient>
   linkOf: (workspaceId: string) => Promise<DashboardPlatformLinkRow | null>
   keyFor: (workspaceId: string) => Promise<string>
   hookOf: (workspaceId: string) => Promise<DashboardPlatformHook | null>

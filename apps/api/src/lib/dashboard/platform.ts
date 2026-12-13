@@ -20,6 +20,7 @@ import {
   DASHBOARD_PLATFORM_PROVISION_RETRY_MS,
   DASHBOARD_PLATFORM_REFUSED_STATUSES,
   DASHBOARD_PLATFORM_RETRY_POLICY,
+  DASHBOARD_PLATFORM_BATCH_TIMEOUT_MS,
   DASHBOARD_PLATFORM_TIMEOUT_MS,
   DASHBOARD_PLATFORM_UNREACHABLE,
   DASHBOARD_PLATFORM_WORKSPACE_KEY,
@@ -114,19 +115,28 @@ export const dashboardPlatform = (
   const shared = env.PLATFORM_TENANCY === DASHBOARD_PLATFORM_TENANCIES.SHARED
   const address = (env.API_URL ?? '').replace(TRAILING_SLASHES, '')
   let held: Promise<DashboardPlatformClient> | null = null
+  let heldBatch: Promise<DashboardPlatformClient> | null = null
 
-  const client = (): Promise<DashboardPlatformClient> => {
-    held ??= import('@repo/sdk').then(({ createClient }) =>
+  const clientWith = (timeoutMs: number): Promise<DashboardPlatformClient> =>
+    import('@repo/sdk').then(({ createClient }) =>
       createClient({
         apiKey: ownerKey,
         ...(env.NEXTMAIL_API_URL ? { baseUrl: env.NEXTMAIL_API_URL } : {}),
         ...(options?.fetcher ? { fetch: options.fetcher } : {}),
         maxRetries: options?.maxRetries ?? DASHBOARD_PLATFORM_MAX_RETRIES,
-        timeoutMs: DASHBOARD_PLATFORM_TIMEOUT_MS,
+        timeoutMs,
         disableUpdateNotice: true,
       }),
     )
+
+  const client = (): Promise<DashboardPlatformClient> => {
+    held ??= clientWith(DASHBOARD_PLATFORM_TIMEOUT_MS)
     return held
+  }
+
+  const batchClient = (): Promise<DashboardPlatformClient> => {
+    heldBatch ??= clientWith(DASHBOARD_PLATFORM_BATCH_TIMEOUT_MS)
+    return heldBatch
   }
 
   const linkOf = (workspaceId: string): Promise<DashboardPlatformLinkRow | null> =>
@@ -330,6 +340,7 @@ export const dashboardPlatform = (
 
   return {
     client,
+    batchClient,
     linkOf,
     keyFor: async (workspaceId) => {
       const link = await settledLink(workspaceId)

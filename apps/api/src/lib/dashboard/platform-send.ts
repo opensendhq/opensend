@@ -138,11 +138,14 @@ export const platformDeliverMany =
     const [first] = batch
     if (!first) return []
     const apiKey = await platform.keyFor(first.email.workspaceId)
-    const api = await platform.client()
+    const api = await platform.batchClient()
     try {
       const result = await api.emails.sendBatch(
         batch.map((letter) => wireOf(letter, tracking)),
-        { apiKey, idempotencyKey: `${DASHBOARD_PLATFORM_SEND_KEY}${first.dedupe ?? first.email.id}` },
+        {
+          apiKey,
+          idempotencyKey: `${DASHBOARD_PLATFORM_SEND_KEY}${first.dedupe ?? first.email.id}`,
+        },
       )
       return batch.map((_, index) => {
         const item = result.items.find((each) => each.index === index)
