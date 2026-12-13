@@ -279,10 +279,10 @@ tree:
 The repository is `opensendhq/opensend` on GitHub (`origin`), public. The tree started from one
 commit on 2026-12-05 in the private `opensendhq/os`; on 2026-12-12 the owner decided to move all
 of it to the public repository, the whole of `main` went there that night, and on 2026-12-13 he
-deleted `os` and `origin` was pointed at `opensendhq/opensend`. The Workers Builds projects were
-connected to `os`, so each one deploys from a push again only once it is connected to
-`opensendhq/opensend` with its settings (`docs/dashboard.md`, Hosting, What ships it and Open
-source). On 2026-12-05 production got its database (`opensend`), its file storage, the
+deleted `os` and `origin` was pointed at `opensendhq/opensend`. The same day the five Workers
+Builds projects were connected to `opensendhq/opensend` with their settings and deployed from it,
+each with build watch paths, so a push builds only the Workers it reaches (`docs/dashboard.md`,
+Hosting, What ships it and Open source). On 2026-12-05 production got its database (`opensend`), its file storage, the
 Worker `opensend-api` as an empty placeholder with its secrets and `api.opensend.sh`, and a
 Cloudflare token in envless, `CLOUDFLARE_ADMIN_TOKEN`, for what may run from a machine. On
 2026-12-06 the owner imported the repository as `opensend-web`, and the site went live on

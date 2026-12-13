@@ -704,14 +704,16 @@ The settings, for a rebuild from nothing:
 2. **Workers Builds for the panel**: the same, with the name `opensend-admin` and the deploy
    command `cd apps/admin && bun run deploy`. Its build reads only `VITE_PUBLIC_ADMIN_BACKEND_URL`
    from the `prod` environment of `web`.
-3. **Build watch paths** (not set yet, so every push builds both), so a push builds only what it
+3. **Build watch paths**, set on 2026-12-13 through the Builds API, so a push builds only what it
    changes:
-   - `opensend-api-admin` includes `apps/api/*`, `packages/sdk/*`, `packages/tsconfig/*`,
-     `scripts/*`, `package.json`, `bun.lock` and `bunfig.toml`, and excludes `apps/api/test/*` and
-     `*.md`.
-   - `opensend-admin` includes `apps/admin/*`, `apps/api/src/*`, `packages/app/*`, `packages/ui/*`,
-     `packages/messages/*`, `packages/tsconfig/*`, `scripts/*`, `package.json`, `bun.lock` and
-     `bunfig.toml`, and excludes `apps/admin/test/*` and `*.md`.
+   - `opensend-api-admin` has the list of `opensend-api`, since both build from `apps/api`:
+     `apps/api/*`, `packages/sdk/*`, `packages/opensend/*`, `packages/cli/*`,
+     `packages/tsconfig/*`, `scripts/*`, `package.json`, `bun.lock`, `bunfig.toml` and `.nvmrc`,
+     excluding `apps/api/test/*` and `*.md`.
+   - `opensend-admin` includes `apps/admin/*`, `apps/api/*`, `packages/*` (through `@repo/app` the
+     panel reaches the client, the SDK and the infrastructure SDK as well as the blocks and the
+     messages), `scripts/*`, `package.json`, `bun.lock`, `bunfig.toml` and `.nvmrc`, and excludes
+     `apps/admin/test/*`, `apps/api/test/*` and `*.md`.
 4. **The addresses**, once both Workers exist: `adm.opensend.sh` on `opensend-admin` and
    `api-adm.opensend.sh` on `opensend-api-admin`, attached through the Cloudflare API, then
    `bun run admin:smoke` from a machine.

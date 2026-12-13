@@ -7195,17 +7195,21 @@ What is left, in order:
    through the Cloudflare API, as `api.` was, and the redirect rule above sends `www` to the
    apex. A deploy leaves a custom domain the config does not list alone, which is how the
    `website` API keeps its address.
-3. **Build watch paths**, on each Worker (Settings, Build, Build watch paths), so that a push
-   builds only the Worker it changes. `opensend-api` includes `apps/api/*`, `packages/sdk/*`,
-   `packages/opensend/*` (its source imports the SDK), `packages/tsconfig/*`,
-   `scripts/envless.sh`, `scripts/workers-ci/*`, `package.json`, `bun.lock` and `bunfig.toml`,
-   and excludes `apps/api/test/*` and `*.md`. `opensend-web` includes `*`, because the site
-   reaches every package and the API's source through `@repo/api`, and excludes
-   `apps/server/*`, `apps/api/test/*`, `apps/api/scripts/*`, `docs/*` and `*.md`. No code
-   imports a Markdown file, so skipping them misses nothing. The Builds API that could set
-   these from a machine accepts only a token owned by a user, and `CLOUDFLARE_ADMIN_TOKEN` is
-   owned by the account: the API answers it `Invalid token`, as Cloudflare's reference says it
-   will.
+3. **Done on 2026-12-13: build watch paths**, on each Worker (Settings, Build, Build watch
+   paths), so that a push builds only the Workers it changes. `opensend-api` and
+   `opensend-api-admin`, built from the same folder, include `apps/api/*`, `packages/sdk/*`,
+   `packages/opensend/*` and `packages/cli/*` (its source imports both), `packages/tsconfig/*`,
+   `scripts/*` (every deploy runs the guard, the split check and `on-node.sh` from there),
+   `package.json`, `bun.lock`, `bunfig.toml` and `.nvmrc`, and exclude `apps/api/test/*` and
+   `*.md`. `opensend-web` and `opensend-dashboard` include `*`, because they reach every package
+   and the API's source through `@repo/api` (and the dashboard's build copies `apps/web/public`),
+   and exclude `apps/server/*`, `apps/api/test/*`, `apps/api/scripts/*`, `docs/*` and `*.md`.
+   `opensend-admin` is in `docs/admin.md`. No code imports a Markdown file, so skipping them
+   misses nothing. A Worker this misses would not deploy a change that reaches it, so a new
+   import of a package from a Worker's code goes on its list in the same change. The Builds API
+   that sets these from a machine accepts only a token owned by a user: `CLOUDFLARE_ADMIN_TOKEN`
+   is owned by the account, and the API answers it `Invalid token`, as Cloudflare's reference
+   says it will.
 4. **Give the other services the addresses**: the callback of Google and of GitHub is under
    `https://api.opensend.sh`, the webhook of Polar posts there, and the Turnstile widget is made
    for `opensend.sh`.
@@ -7313,16 +7317,20 @@ Where the move stands:
    night the repository got its website, the wiki off, secret scanning with push protection,
    Dependabot alerts and private vulnerability reporting, and the release tags (`sdk-v1.0.0` to
    `sdk-v1.3.0`, `cli-v1.0.0` and `cli-v1.1.0`) were pushed to it by name.
-2. In Cloudflare, connect the five Workers Builds projects (`opensend-api`, `opensend-web`,
-   `opensend-dashboard`, `opensend-admin` and `opensend-api-admin`) to `opensendhq/opensend`,
-   branch `main`, with their settings as What ships it lists them. Keep preview builds off, so
-   that a pull request from a fork never builds with our secrets. The dashboard changes a
-   project's repository only by disconnecting it, which empties its settings (the deploy
-   command, the build variables and the two build secrets), so they have to be entered again;
-   the Builds API, which could move a project with its settings, takes only a token owned by a
-   user, never an account token. On 2026-12-13 `opensend-api` was connected first, and its
-   first build from the public repository, of `2c8598a39`, failed. Until all five build, a push
-   deploys only the ones that are connected.
+2. Done on 2026-12-13: the five Workers Builds projects (`opensend-api`, `opensend-web`,
+   `opensend-dashboard`, `opensend-admin` and `opensend-api-admin`) build from
+   `opensendhq/opensend`, branch `main`, with their settings as What ships it lists them, and
+   preview builds stay off, so that a pull request from a fork never builds with our secrets.
+   A trigger cannot change its repository: the dashboard only disconnects it, which empties its
+   settings, and the Builds API's update refuses `repo_connection_uuid`, while a Worker holds
+   one trigger for `main` (a second answers 409). So the owner connected `opensend-api` in the
+   dashboard, whose first builds failed at `Not signed in` for want of the envless secrets, and
+   the other four were made again through the Builds API, with a user token (`cfut_`; an account
+   token gets `Invalid token`) and every setting copied from the old trigger. The owner entered
+   `ENVLESS_TOKEN` and `ENVLESS_KEY` on all five, since a secret is never read back. All five
+   use the build token named OpenSend, which has D1 edit, with build caching on. One build of
+   `a1ca2821a` each, started through the Builds API at 07:04 UTC, deployed all five by 07:08,
+   the API first.
 3. Done on 2026-12-13: `origin` is `https://github.com/opensendhq/opensend.git`, set once `os`
    was gone. A push names a release tag by name and never uses `--tags` or `--mirror`, since the
    local tag `mailbox-history` holds 1,135 commits of the old history that must not reach GitHub.
