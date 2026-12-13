@@ -1,4 +1,5 @@
 import type {
+  DashboardDesignAttribute,
   DashboardDesignConvertCopy,
   DashboardDesignTabs,
 } from '@/types/interfaces/dashboard-design'
@@ -182,3 +183,20 @@ export const DASHBOARD_DESIGN_STARTER_TEXT_STYLE: DashboardDesignStyle = {
 
 export const DASHBOARD_DESIGN_STARTER_BUTTON = (): string =>
   m['dashboard.designStudio.designStarterButton']()
+
+export const DASHBOARD_DESIGN_BODY_WRAPPER: DashboardDesignAttribute[] = [
+  { name: 'border', value: '0' },
+  { name: 'width', value: '100%' },
+  { name: 'cellpadding', value: '0' },
+  { name: 'cellspacing', value: '0' },
+  { name: 'role', value: 'presentation' },
+  { name: 'align', value: 'center' },
+]
+
+export const DASHBOARD_DESIGN_BODY_WRAPPER_PATH: string[] = ['TBODY', 'TR', 'TD']
+
+export const DASHBOARD_DESIGN_BODY_WRAPPER_STYLE: string = 'background-color'
+
+export const DASHBOARD_DESIGN_STYLE_ATTRIBUTE: string = 'style'
+
+export const DASHBOARD_DESIGN_TABLE_TAG: string = 'TABLE'

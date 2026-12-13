@@ -15,6 +15,7 @@ import {
   FLOW_CANVAS_CLASS,
   FLOW_CANVAS_FRAME_CLASS,
   FLOW_COARSE_POINTER_QUERY,
+  FLOW_COLOR_MODE,
   FLOW_FIT_MAX_ZOOM,
   FLOW_FIT_OPTIONS,
   FLOW_FIT_PADDING,
@@ -166,6 +167,7 @@ export function FlowCanvas({
             selectionKeyCode={null}
             multiSelectionKeyCode={null}
             proOptions={FLOW_PRO_OPTIONS}
+            forceColorMode={FLOW_COLOR_MODE}
             onPaneClick={onPaneClick}
             onNodeClick={(_event, node) => onNodeClick?.(node.id)}
             className={FLOW_CANVAS_CLASS}

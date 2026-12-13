@@ -1142,7 +1142,7 @@ export interface BulkActionToolbarProps {
 export interface UseCalendarMonthOptions {
   month: CalendarProps['month']
   defaultMonth: CalendarProps['defaultMonth']
-  selected: CalendarProps['selected']
+  selected: unknown
   yearRange: number
 }
 

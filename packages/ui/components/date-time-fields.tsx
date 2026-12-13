@@ -90,7 +90,7 @@ export const DateField = ({
             onSelect={handleSelect}
             disabled={disabledDays}
             defaultMonth={selected}
-            initialFocus
+            autoFocus
           />
         </Suspense>
       </PopoverContent>

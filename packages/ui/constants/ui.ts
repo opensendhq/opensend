@@ -1,4 +1,5 @@
 import type { FaqStates, PanelTitleSizes, TooltipLooks } from '#ui/types/interfaces/ui'
+import type { LayoutStorage } from 'react-resizable-panels'
 import type {
   BoxSide,
   BulkBarAnchor,
@@ -956,7 +957,12 @@ export const REDUCED_MOTION_QUERY: string = '(prefers-reduced-motion: reduce)'
 export const RESIZE_GRIP_CLASS: string =
   'bg-sidebar border-border text-muted-foreground relative z-10 flex h-7 w-4 shrink-0 items-center justify-center rounded-full border opacity-0 shadow-sm transition-hover group-hover/resize:opacity-100 group-focus-visible/resize:opacity-100'
 
-export const PANEL_RESIZE_GRIP_CLASS: string = `${RESIZE_GRIP_CLASS} group-data-[resize-handle-state=hover]/resize:opacity-100 group-data-[resize-handle-state=drag]/resize:opacity-100 group-data-[panel-group-direction=vertical]/resize:rotate-90`
+export const PANEL_RESIZE_GRIP_CLASS: string = `${RESIZE_GRIP_CLASS} group-data-[separator=hover]/resize:opacity-100 group-data-[separator=active]/resize:opacity-100 group-aria-[orientation=horizontal]/resize:rotate-90`
+
+export const RESIZABLE_UNSAVED_STORAGE: LayoutStorage = {
+  getItem: () => null,
+  setItem: () => undefined,
+}
 
 export const BOX_SIDES: BoxSidesSet = {
   TOP: 'top',

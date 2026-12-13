@@ -215,6 +215,11 @@ export interface DashboardDesignUndoProps {
   design: DashboardDesignEditorState
 }
 
+export interface DashboardDesignAttribute {
+  name: string
+  value: string
+}
+
 export interface DashboardDesignConvertCopy {
   toHtmlDescription: () => string
   toHtmlDoneTitle: () => string

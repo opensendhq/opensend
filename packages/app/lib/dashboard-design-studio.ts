@@ -15,6 +15,7 @@ import {
   DASHBOARD_DESIGN_TO_HTML_DONE_DETAIL,
 } from '@/constants/dashboard-design-studio'
 import { designNewBlock } from '@/lib/dashboard-design'
+import { unwrapBodyTable } from '@/lib/dashboard-design-body-wrapper'
 import type { DashboardDesignConvertCopy } from '@/types/interfaces/dashboard-design'
 import {
   DASHBOARD_DESIGN_CSS_MAX,
@@ -65,6 +66,7 @@ export const designFromHtml = (html: string, heading?: string): DashboardDesign 
     .trim()
   const lifted = css.length <= DASHBOARD_DESIGN_CSS_MAX
   if (lifted) for (const sheet of sheets) sheet.remove()
+  unwrapBodyTable(parsed.body)
   const kept = lifted ? '' : [...parsed.head.querySelectorAll('style')].map((sheet) => sheet.outerHTML).join('\n')
   const code = `${kept}${parsed.body.innerHTML}`.trim()
   if (code === '') return designStarter(heading)

@@ -17,7 +17,7 @@
     "#messages/types/*": "./types/*.ts"
   },
   "dependencies": {
-    "@inlang/paraglide-js": "2.1.0"
+    "@inlang/paraglide-js": "3.5.1"
   },
   "devDependencies": {
     "@repo/tsconfig": "workspace:*",

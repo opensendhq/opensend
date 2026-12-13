@@ -17,6 +17,7 @@ import {
   DASHBOARD_DESIGN_FAMILY_KINDS,
   DASHBOARD_DESIGN_HEADING_TEXT,
   DASHBOARD_DESIGN_HEADINGS,
+  DASHBOARD_DESIGN_CODE_SPACE,
   DASHBOARD_DESIGN_INVISIBLE_RUN,
   DASHBOARD_DESIGN_KINDS,
   DASHBOARD_DESIGN_LANGUAGE,
@@ -56,7 +57,6 @@ import type {
 } from '#api/types/interfaces/dashboard-design'
 import type {
   DashboardDesignCodeThemeLook,
-  DashboardDesignKit,
   DashboardDesignScope,
   DashboardDesignUsed,
 } from '#api/types/interfaces/dashboard-design-kit'
@@ -65,8 +65,8 @@ import type {
   DashboardDesignCodeTheme,
   DashboardDesignKind,
   DashboardDesignStyle,
+  DashboardDesignTextOptions,
 } from '#api/types/types/dashboard-design'
-import type { Options } from '@react-email/render'
 import type { ReactElement, ReactNode } from 'react'
 
 const usedIn = (blocks: DashboardDesignBlock[]): DashboardDesignUsed =>
@@ -308,19 +308,15 @@ const treeOf = (scope: DashboardDesignScope, design: DashboardDesign): ReactElem
   )
 }
 
-const textOptions = (kit: DashboardDesignKit): Options => ({
-  plainText: true,
-  htmlToTextOptions: {
-    wordwrap: false,
-    selectors: [
-      ...kit.selectors,
-      ...valuesOf(DASHBOARD_DESIGN_HEADINGS).map((selector) => ({
-        selector,
-        options: DASHBOARD_DESIGN_HEADING_TEXT,
-      })),
-      ...DASHBOARD_DESIGN_TEXT_SELECTORS,
-    ],
-  },
+const textOptions = (): DashboardDesignTextOptions => ({
+  wordwrap: false,
+  selectors: [
+    ...valuesOf(DASHBOARD_DESIGN_HEADINGS).map((selector) => ({
+      selector,
+      options: DASHBOARD_DESIGN_HEADING_TEXT,
+    })),
+    ...DASHBOARD_DESIGN_TEXT_SELECTORS,
+  ],
 })
 
 const tidyHtml = (html: string): string =>
@@ -328,6 +324,7 @@ const tidyHtml = (html: string): string =>
 
 const tidyText = (text: string): string =>
   unmarkedCode(text)
+    .replace(DASHBOARD_DESIGN_CODE_SPACE, ' ')
     .replace(DASHBOARD_DESIGN_INVISIBLE_RUN, '')
     .split('\n')
     .map((line) => line.replace(TRAILING_BLANK_RUN, ''))
@@ -343,6 +340,6 @@ export const compileDesign = async (
   const shown = designWithFontFallbacks(design)
   const tree = treeOf({ kit, marks: options.marks === true }, shown)
   const lines = treeOf({ kit, marks: false, plain: true }, shown)
-  const [html, text] = await Promise.all([kit.render(tree), kit.render(lines, textOptions(kit))])
-  return { html: tidyHtml(html), text: tidyText(text) }
+  const [html, lined] = await Promise.all([kit.render(tree), kit.render(lines)])
+  return { html: tidyHtml(html), text: tidyText(kit.text(lined, textOptions())) }
 }

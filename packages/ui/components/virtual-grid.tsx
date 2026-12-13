@@ -82,7 +82,7 @@ export function VirtualGrid<T>({
         <Virtualizer
           scrollRef={scrollRef}
           startMargin={startMargin}
-          overscan={VIRTUAL_GRID_OVERSCAN}
+          bufferSize={VIRTUAL_GRID_OVERSCAN * rowHeight}
           itemSize={rowHeight}
         >
           {drawn}

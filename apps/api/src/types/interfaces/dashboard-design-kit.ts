@@ -6,7 +6,7 @@ import type {
   DashboardDesignStyle,
   DashboardDesignTrail,
 } from '#api/types/types/dashboard-design'
-import type { Options } from '@react-email/render'
+import type { DashboardDesignTextOptions } from '#api/types/types/dashboard-design'
 import type { ComponentType, createElement, CSSProperties, ReactElement } from 'react'
 
 export interface DashboardDesignCodeThemeLook {
@@ -23,8 +23,8 @@ export interface DashboardDesignFrame {
 
 export interface DashboardDesignKit {
   createElement: typeof createElement
-  render: (element: ReactElement, options?: Options) => Promise<string>
-  selectors: DashboardDesignTextSelector[]
+  render: (element: ReactElement) => Promise<string>
+  text: (html: string, options?: DashboardDesignTextOptions) => string
   frame: DashboardDesignFrame
   components: Record<DashboardDesignKind, ComponentType<Record<string, unknown>> | null>
   themes: Record<DashboardDesignCodeTheme, DashboardDesignCodeThemeLook> | null

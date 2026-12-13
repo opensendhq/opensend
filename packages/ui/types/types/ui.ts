@@ -263,11 +263,15 @@ export type ControlTriggerWidth = (typeof CONTROL_TRIGGER_WIDTHS)[keyof typeof C
 
 export type PopoverAlign = (typeof POPOVER_ALIGNS)[keyof typeof POPOVER_ALIGNS]
 
-export type ResizablePanelProps = React.ComponentProps<typeof ResizablePrimitive.Panel> & {
-  solo?: boolean
-  minPx?: number
-  maxPx?: number
+export type ResizablePanelProps = React.ComponentProps<typeof ResizablePrimitive.Panel>
+
+export type ResizablePanelGroupProps = React.ComponentProps<typeof ResizablePrimitive.Group> & {
+  autoSaveId?: string
+  panelIds?: string[]
+  storage?: ResizablePrimitive.LayoutStorage
 }
+
+export type ResizableHandleProps = React.ComponentProps<typeof ResizablePrimitive.Separator>
 
 export type RevealAmount = (typeof REVEAL_AMOUNTS)[keyof typeof REVEAL_AMOUNTS]
 

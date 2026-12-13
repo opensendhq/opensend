@@ -5,7 +5,6 @@ import {
   FLOW_EDGE_ADD_RISE,
   FLOW_EDGE_LABEL_DROP,
   FLOW_EDGE_LABEL_TONES,
-  FLOW_EDGE_RADIUS,
   FLOW_EDGE_TONES,
   FLOW_EDGE_TURN,
   FLOW_LABEL_CLASS,
@@ -16,12 +15,13 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from '#ui/components/dropdown-menu'
-import { BaseEdge, EdgeLabelRenderer, Position, getSmoothStepPath } from '@xyflow/react'
+import { BaseEdge, EdgeLabelRenderer } from '@xyflow/react'
 import type { FlowAddEdgeProps, FlowAddState } from '#ui/types/types/flow'
 import { FlowAddEdgeScope } from '#ui/components/flow-add-edge-scope'
 import { cva } from 'class-variance-authority'
 import { Plus } from '@phosphor-icons/react'
 import { Hint } from '#ui/components/hint'
+import { flowEdgePath } from '#ui/lib/flow-edge-path'
 import { useContext, useState } from 'react'
 import { cn } from '#ui/lib/utils'
 
@@ -56,16 +56,7 @@ export function FlowAddEdge({ id, sourceX, sourceY, targetX, targetY, data }: Fl
   const scope = useContext(FlowAddEdgeScope)
   const [open, setOpen] = useState(false)
   const [over, setOver] = useState(false)
-  const [path] = getSmoothStepPath({
-    sourceX,
-    sourceY,
-    sourcePosition: Position.Bottom,
-    targetX,
-    targetY,
-    targetPosition: Position.Top,
-    borderRadius: FLOW_EDGE_RADIUS,
-    centerY: sourceY + FLOW_EDGE_TURN,
-  })
+  const path = flowEdgePath({ sourceX, sourceY, targetX, targetY })
   const accepts = Boolean(scope?.dragging) && Boolean(scope?.accepts(id))
   if (over && !scope?.dragging) setOver(false)
   const state: FlowAddState = !scope?.dragging

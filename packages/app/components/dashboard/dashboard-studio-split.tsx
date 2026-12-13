@@ -2,6 +2,8 @@ import {
   DASHBOARD_STUDIO_HANDLE_CLASS,
   DASHBOARD_STUDIO_MESSAGE_SIZE,
   DASHBOARD_STUDIO_PANE_MIN_SIZE,
+  DASHBOARD_STUDIO_PANEL_IDS,
+  DASHBOARD_STUDIO_PANELS,
   DASHBOARD_STUDIO_PREVIEW_SIZE,
   DASHBOARD_STUDIO_STACK_CLASS,
   DASHBOARD_STUDIO_STACK_MESSAGE_CLASS,
@@ -30,8 +32,13 @@ export function DashboardStudioSplit({ storageId, message, preview }: DashboardS
   }
 
   return (
-    <ResizablePanelGroup direction="horizontal" autoSaveId={storageId}>
+    <ResizablePanelGroup
+      orientation="horizontal"
+      autoSaveId={storageId}
+      panelIds={DASHBOARD_STUDIO_PANEL_IDS}
+    >
       <ResizablePanel
+        id={DASHBOARD_STUDIO_PANELS.MESSAGE}
         defaultSize={DASHBOARD_STUDIO_MESSAGE_SIZE}
         minSize={DASHBOARD_STUDIO_PANE_MIN_SIZE}
       >
@@ -39,6 +46,7 @@ export function DashboardStudioSplit({ storageId, message, preview }: DashboardS
       </ResizablePanel>
       <ResizableHandle className={DASHBOARD_STUDIO_HANDLE_CLASS} />
       <ResizablePanel
+        id={DASHBOARD_STUDIO_PANELS.PREVIEW}
         defaultSize={DASHBOARD_STUDIO_PREVIEW_SIZE}
         minSize={DASHBOARD_STUDIO_PANE_MIN_SIZE}
       >

@@ -447,6 +447,10 @@ export const DASHBOARD_DESIGN_PAGE_CLASS: string = `${DASHBOARD_DESIGN_RULE_PREF
 
 export const DASHBOARD_DESIGN_BODY_CLASS: string = `${DASHBOARD_DESIGN_RULE_PREFIX}${DASHBOARD_DESIGN_BODY_RULE}`
 
+export const DASHBOARD_DESIGN_BODY_CELL: string = '>table>tbody>tr>td'
+
+export const DASHBOARD_DESIGN_BODY_SELECTOR: string = `.${DASHBOARD_DESIGN_BODY_CLASS},.${DASHBOARD_DESIGN_BODY_CLASS}${DASHBOARD_DESIGN_BODY_CELL}`
+
 export const DASHBOARD_DESIGN_RULE_FIELDS: (keyof DashboardDesignBlock)[] = [
   'only',
   'stack',
@@ -541,6 +545,8 @@ export const DASHBOARD_DESIGN_CODE_MARKER: RegExp = /CODEPH9Z([A-Za-z_][A-Za-z0-
 
 export const DASHBOARD_DESIGN_INVISIBLE_RUN: RegExp = /[​-‏﻿ ⁠]{3,}/g
 
+export const DASHBOARD_DESIGN_CODE_SPACE: RegExp = /\u00a0\u200d\u200b/g
+
 export const DASHBOARD_DESIGN_BLANK_LINES: RegExp = /\n{3,}/g
 
 export const DASHBOARD_DESIGN_REACT_MARKS: RegExp = /<!--(?:\$\??|\/\$|html|head|body| )-->/g
@@ -550,14 +556,7 @@ export const DASHBOARD_DESIGN_PRELOADS: RegExp = /<link rel="preload"[^>]*\/>/g
 export const DASHBOARD_DESIGN_HEADING_TEXT: Record<string, unknown> = { uppercase: false }
 
 export const DASHBOARD_DESIGN_TEXT_SELECTORS: DashboardDesignTextSelector[] = [
-  {
-    selector: 'code > p',
-    format: 'block',
-    options: { leadingLineBreaks: 1, trailingLineBreaks: 1 },
-  },
   { selector: 'span.cio', format: 'skip' },
-  { selector: '[data-skip-in-text=true]', format: 'skip' },
-  { selector: 'title', format: 'skip' },
 ]
 
 export const DASHBOARD_DESIGN_PROPS: Record<string, string> = {

@@ -7,6 +7,7 @@ import type {
 } from '#ui/types/interfaces/flow'
 import type { FlowEdgeTone, FlowNodeTone } from '#ui/types/types/flow'
 import type {
+  ColorMode,
   FitViewOptions,
   PanelPosition,
   ProOptions,
@@ -53,16 +54,19 @@ export const FLOW_ZOOM_OPTIONS: ViewportHelperFunctionOptions = { duration: FLOW
 
 export const FLOW_FIT_PADDING: number = 0.18
 
+export const FLOW_FIT_SIDE: NonNullable<FitViewOptions['padding']> =
+  `${(FLOW_FIT_PADDING / (2 * (1 + FLOW_FIT_PADDING))) * 100}%`
+
 export const FLOW_FIT_MAX_ZOOM: number = 1
 
 export const FLOW_FIT_OPTIONS: FitViewOptions = {
-  padding: FLOW_FIT_PADDING,
+  padding: FLOW_FIT_SIDE,
   maxZoom: FLOW_FIT_MAX_ZOOM,
   duration: FLOW_MOTION_MS,
 }
 
 export const FLOW_INITIAL_FIT_OPTIONS: FitViewOptions = {
-  padding: FLOW_FIT_PADDING,
+  padding: FLOW_FIT_SIDE,
   maxZoom: FLOW_FIT_MAX_ZOOM,
 }
 
@@ -83,6 +87,8 @@ export const FLOW_COLLAPSE_HOTKEY: string = 'escape'
 
 export const FLOW_PRO_OPTIONS: ProOptions = { hideAttribution: true }
 
+export const FLOW_COLOR_MODE: ColorMode = 'light'
+
 export const FLOW_BACKGROUND_GAP: number = 20
 
 export const FLOW_BACKGROUND_DOT: number = 1.25
@@ -90,6 +96,10 @@ export const FLOW_BACKGROUND_DOT: number = 1.25
 export const FLOW_EDGE_RADIUS: number = 14
 
 export const FLOW_EDGE_TURN: number = 28
+
+export const FLOW_EDGE_SPLIT_RADIUS: number = 4
+
+export const FLOW_EDGE_LANDING: number = 20
 
 export const FLOW_EDGE_LABEL_DROP: number = 24
 

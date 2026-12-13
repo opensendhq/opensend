@@ -1,5 +1,8 @@
 import type { DashboardCreateField } from '@/types/interfaces/dashboard-lists'
-import type { DashboardStudioModes } from '@/types/interfaces/dashboard-studio'
+import type {
+  DashboardStudioModes,
+  DashboardStudioPanels,
+} from '@/types/interfaces/dashboard-studio'
 import type { DashboardStudioMode } from '@/types/types/dashboard-studio'
 import { Code, Desktop, DeviceMobile, TextAa } from '@phosphor-icons/react'
 import {
@@ -56,6 +59,16 @@ export const DASHBOARD_STUDIO_PREVIEW_SIZE: number = 48
 export const DASHBOARD_STUDIO_PANE_MIN_SIZE: number = 30
 
 export const DASHBOARD_STUDIO_HANDLE_CLASS: string = 'after:bg-border mx-0 w-px'
+
+export const DASHBOARD_STUDIO_PANELS: DashboardStudioPanels = {
+  MESSAGE: 'message',
+  PREVIEW: 'preview',
+}
+
+export const DASHBOARD_STUDIO_PANEL_IDS: string[] = [
+  DASHBOARD_STUDIO_PANELS.MESSAGE,
+  DASHBOARD_STUDIO_PANELS.PREVIEW,
+]
 
 export const DASHBOARD_STUDIO_STACK_CLASS: string = 'h-full overflow-y-auto overscroll-contain'
 

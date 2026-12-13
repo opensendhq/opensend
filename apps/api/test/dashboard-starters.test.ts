@@ -5,6 +5,7 @@ import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_BODY_MAX, DASHBOARD_TEMPLATE_VARIABLES_MAX, DASHBOARD_TEXT_MAX } from '#api/constants/dashboard'
 import { DASHBOARD_BROADCAST_FILLED_KEYS } from '#api/constants/dashboard-broadcasts'
 import {
+  DASHBOARD_DESIGN_BODY_SELECTOR,
   DASHBOARD_DESIGN_DARK_MEDIA,
   DASHBOARD_DESIGN_DARK_PROPERTIES,
   DASHBOARD_DESIGN_ID,
@@ -413,7 +414,8 @@ describe('the ready-made templates', () => {
       expect(html).toContain('<meta name="color-scheme" content="light dark"/>')
       expect(html).toContain('<meta name="supported-color-schemes" content="light dark"/>')
       const sheet = html.slice(html.indexOf(DASHBOARD_DESIGN_DARK_MEDIA))
-      expect(sheet.startsWith(`${DASHBOARD_DESIGN_DARK_MEDIA}{.r-body{background-color:${design.dark?.backgroundColor}!important}`)).toBe(true)
+      expect(sheet.startsWith(`${DASHBOARD_DESIGN_DARK_MEDIA}{${DASHBOARD_DESIGN_BODY_SELECTOR}{background-color:${design.dark?.backgroundColor}!important}`)).toBe(true)
+      expect(html).toContain(`<td style="background-color:${design.style?.backgroundColor}">`)
       const missing = darkened.filter((block) => !sheet.includes(`.r-${block.id}{`) || !html.includes(`class="r-${block.id}"`)).map((block) => block.id)
       expect({ name, missing }).toEqual({ name, missing: [] })
     }

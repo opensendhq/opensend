@@ -14,6 +14,7 @@ import type {
   DashboardDesignTargets,
   DashboardDesignValigns,
 } from '#api/types/interfaces/dashboard-design'
+import type { toPlainText } from '@react-email/render'
 
 export type DashboardDesignKind = DashboardDesignKinds[keyof DashboardDesignKinds]
 
@@ -56,3 +57,5 @@ export type DashboardDesignOperationField =
 export type DashboardDesignStyleChanges = Record<string, string | number | null>
 
 export type DashboardDesignTrail = PropertyKey[]
+
+export type DashboardDesignTextOptions = NonNullable<Parameters<typeof toPlainText>[1]>

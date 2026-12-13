@@ -9011,10 +9011,9 @@ certificate of a public authority and no server on the internet.
 
 ## Dependencies
 
-Every dependency moved to its newest version on 2026-12-12, at the owner's request ("upgrade
-everything ... apply their requirements and changes"), in waves that each passed every check
-below, the screens compared picture by picture with the ones before. What the next upgrade has
-to know:
+Every dependency moved to its newest version on 2026-12-12 and 2026-12-13, at the owner's
+request ("upgrade everything ... apply their requirements and changes"), in waves. What the next
+upgrade has to know:
 
 - `ua-parser-js` stays on 1.x (1.0.42), the last line under the MIT licence: from 2.0 it is
   AGPL-3.0, which the product's own licence cannot take in.
@@ -9092,6 +9091,76 @@ to know:
   build); and the dev servers of the site and of the dashboard were opened. A first load of
   a cold dev server can still fail once to fetch a route module while Vite prepares its
   dependencies, and loads on the reload, as before.
+- `react-day-picker` is at 10.0.3, `react-resizable-panels` at 4.27.3, `@xyflow/react` at
+  13.1.0, `virtua` at 0.56.0 and `motion` at 15.0.2 since 2026-12-13, from 8.10.1, 2.1.7,
+  12.12.0, 0.41.2 and 12.4.7, and no screen changed for it. What moved with them, for the next
+  upgrade:
+  - The calendar (`Calendar` in `packages/ui`). Version 10 names its parts anew
+    (`month_caption`, `month_grid`, `weekdays`, `week`, `day` for a cell and `day_button` for
+    the button in it) and puts what a day is (`selected`, `today`, `outside`, `disabled`) and
+    `aria-selected` on the cell, so those classes reach the button through the cell. Its own
+    arrows are off (`hideNavigation`), since the caption is ours, and `initialFocus` is
+    `autoFocus`.
+  - The panels (`ResizablePanelGroup` in `resizable.tsx`). Version 4 has a `Group`, a `Panel`
+    and a `Separator`, an `orientation` where there was a `direction`, and reads a bare number
+    as pixels, so the wrapper turns a number into a share of the group (`panelSize`) and a
+    screen still writes 52 and 48. A group no longer saves by itself: the wrapper saves through
+    `useDefaultLayout`, into the person's settings as before, only what a person moved, under
+    the ids of the panels (`DASHBOARD_STUDIO_PANEL_IDS`). A split somebody had dragged before
+    that day starts at its default once, because the old library kept it under ids React made
+    up. A separator says what it is doing in `data-separator` (`hover`, `active`) and which way
+    it lies in `aria-orientation`, and the classes of the handle read those. An arrow key moves
+    a split by 5 points where it moved 10, and the library has no setting for it. `minPx`,
+    `maxPx` and `solo` went, with the two helpers behind them: no screen used them.
+  - The flow canvas (`FlowCanvas`). Version 13 ships its styles in a cascade layer, `xyflow`,
+    so `globals.css` names the order of the layers first (`theme, base, xyflow, components,
+    utilities`) and our utilities keep winning over it. It reads a bare number as pixels of
+    room around a fitted flow, so the room is a share of the canvas (`FLOW_FIT_SIDE`), which
+    gives the view it gave before. It follows the reader's colour scheme unless told
+    otherwise, so the canvas is told `light` (`FLOW_COLOR_MODE`), as it always was, and takes
+    every colour that shows from our tokens. And its stepped edge now rounds the corner under
+    a step as much as the far one, so the edge is drawn by `flowEdgePath`
+    (`packages/ui/lib/flow-edge-path.ts`, tested in `apps/admin/test/ui-flow-edge-path.test.ts`,
+    the suite that sees `packages/ui`): a stem of `FLOW_EDGE_TURN`, a tight corner where a path
+    leaves it (`FLOW_EDGE_SPLIT_RADIUS`) and a round one above the next step
+    (`FLOW_EDGE_RADIUS`), smaller when the step is close.
+  - `virtua` takes the room it keeps drawn beyond the view in pixels (`bufferSize`): three
+    rows, as before.
+  - motion 15 draws what starts at opacity 0 at 0.001 on the server and at first paint, so
+    that a browser counts it as painted. The Markdown twins of the pages did not change.
+
+  How it was proven: the site built on the old and on the new versions has the same 1,504
+  files outside `assets`, three pages apart only in that opacity and in the order of one class
+  list. Each part was drawn from both builds in headless Chrome, scrolled into view, and
+  compared pixel by pixel: the calendar, the open date field, the panels and the site's flow
+  figure are the same, the virtual grid differs as little as two captures of one build do,
+  and the template studio, the broadcast studio, the metrics and the templates of the
+  dashboard against the API in memory are the same. The flow editors are the same but for
+  the fringe of an edge (single pixels, at most 13 levels of 255), since
+  a straight edge is one line now where the old library wrote it in five pieces. And they
+  were used: a day and the month arrows of the calendar, a drag of the studio's split, its
+  reload and its arrow keys.
+- The mail is rendered with `@react-email/render` 2.3.2 and its parts at their last versions
+  (`body` 0.3.0, `button` 0.2.1, `code-block` 0.2.1 and the rest, in `apps/api/package.json`)
+  since 2026-12-13. `@react-email/markdown` stays on 0.0.15: from 0.0.16 it stops escaping
+  inline code, which would let HTML into a mail. What moved with them:
+  - `Body` wraps everything in a full-width table and puts its style on that table's cell, so
+    the dark rule of a design reaches the cell too (`DASHBOARD_DESIGN_BODY_SELECTOR`), and
+    `designFromHtml` takes exactly that table off again (`unwrapBodyTable`), or every turn of a
+    design to HTML and back would nest one more table.
+  - `CodeBlock` writes each space of plain code as a no-break space and two invisible marks,
+    which the text cleanup took for an invisible run, so it turns them into spaces first
+    (`DASHBOARD_DESIGN_CODE_SPACE`).
+  - render's `plainText` option is deprecated. The plain text is `toPlainText` of the rendered
+    HTML, whose defaults skip the title and the preview and put each table cell on its own
+    line, so only `span.cio` is left in `DASHBOARD_DESIGN_TEXT_SELECTORS`. The 378 texts of the
+    starters are the same as before, byte for byte.
+  - `Button` writes its padding as given plus the four longhands, which looks the same.
+  - The package has a `workerd` export now, its edge build, where the Worker took the browser
+    build before.
+- paraglide is at 3.5.1 since 2026-12-13, from 2.1.0. Both `compile()` calls in
+  `packages/messages/scripts/compile.ts` pass `includeEslintDisableComment: false` and
+  `emitReadme: false`, so its output carries no comment and no README.
 - Since React Router 7.18, `react-router typegen` loads each app's `vite.config.ts` as a
   production build does. The three configs refuse to start without their envless values, except
   for `typegen` (`typegenOnly`), which reads none of them and which the push hook runs with no

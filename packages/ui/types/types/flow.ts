@@ -16,3 +16,5 @@ export type FlowEdgeTone = FlowEdgeTones[keyof FlowEdgeTones]
 export type FlowAddState = FlowAddStates[keyof FlowAddStates]
 
 export type FlowAddEdgeProps = EdgeProps<Edge<FlowAddEdgeData>>
+
+export type FlowEdgeEnds = Pick<FlowAddEdgeProps, 'sourceX' | 'sourceY' | 'targetX' | 'targetY'>

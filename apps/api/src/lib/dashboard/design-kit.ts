@@ -54,7 +54,7 @@ export const loadDesignKit = async (used: DashboardDesignUsed): Promise<Dashboar
   return {
     createElement: react.createElement,
     render: renderer.render,
-    selectors: renderer.plainTextSelectors,
+    text: renderer.toPlainText,
     frame: {
       Html: partOf(html.Html),
       Head: partOf(head.Head),

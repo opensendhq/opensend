@@ -60,6 +60,8 @@ await compile({
   outdir: join(appDir, MESSAGE_PATHS.PARAGLIDE_DIR),
   strategy: ['baseLocale'],
   outputStructure: 'message-modules',
+  includeEslintDisableComment: false,
+  emitReadme: false,
 })
 
 const messagesDir = join(appDir, MESSAGE_PATHS.PARAGLIDE_MESSAGES_DIR)
@@ -90,6 +92,8 @@ try {
     outdir: serverOutdir,
     strategy: ['baseLocale'],
     outputStructure: 'locale-modules',
+    includeEslintDisableComment: false,
+    emitReadme: false,
   })
 
   const messagesFolder = `./${basename(MESSAGE_PATHS.PARAGLIDE_MESSAGES_DIR)}/`

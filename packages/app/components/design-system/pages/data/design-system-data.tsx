@@ -130,7 +130,7 @@ export function DesignSystemData() {
           </CollapsibleContent>
         </Collapsible>
         <div className="bg-background h-32 overflow-hidden rounded-lg border">
-          <ResizablePanelGroup direction="horizontal">
+          <ResizablePanelGroup orientation="horizontal">
             <ResizablePanel defaultSize={40} minSize={20}>
               <div className="text-muted-foreground flex h-full items-center justify-center text-support leading-5">
                 List

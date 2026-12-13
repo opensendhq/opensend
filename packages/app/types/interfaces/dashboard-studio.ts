@@ -79,6 +79,11 @@ export interface DashboardStudioFieldProps {
   invalid?: boolean
 }
 
+export interface DashboardStudioPanels {
+  MESSAGE: 'message'
+  PREVIEW: 'preview'
+}
+
 export interface DashboardStudioSplitProps {
   storageId: string
   message: ReactNode

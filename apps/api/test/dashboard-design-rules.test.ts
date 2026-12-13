@@ -46,6 +46,9 @@ const HIDDEN = 'display:none!important;max-height:0!important;overflow:hidden!im
 const SHOWN = 'max-height:none!important;overflow:visible!important'
 const PHONE = '@media (max-width: 600px)'
 const DARK = '@media (prefers-color-scheme: dark)'
+const BODY_RULE = '.r-body,.r-body>table>tbody>tr>td'
+const BODY_CELL = '<table border="0" width="100%" cellPadding="0" cellSpacing="0" role="presentation" align="center"><tbody><tr><td'
+const BODY_END = '</td></tr></tbody></table></body>'
 const SCHEME_METAS =
   '<meta name="color-scheme" content="light dark"/><meta name="supported-color-schemes" content="light dark"/>'
 
@@ -475,7 +478,7 @@ describe('custom code in a design', () => {
     expect(html).not.toContain('data-block')
     expect(html).not.toContain('data-raw')
     const bare = await compiled({ body: [{ kind: 'Html', text: '<p>Only</p>' }] })
-    expect(bare.html).toContain('<body><div><p>Only</p></div></body>')
+    expect(bare.html).toContain(`<body>${BODY_CELL}><div><p>Only</p></div>${BODY_END}`)
   })
 
   test('carries data-block and data-raw for the canvas, and leaves its variables as they are', async () => {
@@ -738,9 +741,11 @@ describe('the rules a design makes for phones and dark mode', () => {
       true,
     )
     expect(sheetsOf(styled.html)).toEqual([
-      `${DARK}{.r-body{background-color:#000000!important}.r-page{background-color:#000000!important;color:#f4f4f5!important;border-color:#333333!important}}`,
+      `${DARK}{${BODY_RULE}{background-color:#000000!important}.r-page{background-color:#000000!important;color:#f4f4f5!important;border-color:#333333!important}}`,
     ])
-    expect(styled.html).toContain('<body class="r-body" style="background-color:#ffffff">')
+    expect(styled.html).toContain(
+      `<body class="r-body" style="background-color:#ffffff">${BODY_CELL} style="background-color:#ffffff">`,
+    )
     expect(styled.html).toContain(
       'role="presentation" data-page="" class="r-page" style="margin:0 auto;background-color:#ffffff;max-width:600px;color:#111111">',
     )
@@ -748,10 +753,12 @@ describe('the rules a design makes for phones and dark mode', () => {
     const bare = await compiled({ dark: { color: '#f4f4f5' }, body: [{ kind: 'Text', id: 'a', text: 'A' }] })
     expect(sheetsOf(bare.html)).toEqual([`${DARK}{.r-page{color:#f4f4f5!important}}`])
     expect(bare.html).toContain(
-      '<body class="r-body"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="r-page"><tbody><tr><td><p style=',
+      `<body class="r-body">${BODY_CELL}><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="r-page"><tbody><tr><td><p style=`,
     )
     const light = await compiled({ style: { backgroundColor: '#ffffff' }, dark: {}, body: [] })
-    expect(light.html).toContain('<body style="background-color:#ffffff">')
+    expect(light.html).toContain(
+      `<body style="background-color:#ffffff">${BODY_CELL} style="background-color:#ffffff">`,
+    )
     expect(light.html).not.toContain('r-page')
     expect(light.html).not.toContain('color-scheme')
   })
@@ -917,7 +924,7 @@ describe.each(STORES)('the new fields, changed by operations, on the %s store', 
     expect(paged.status).toBe(200)
     expect(paged.body.design).toEqual({ ...design, dark: { backgroundColor: '#000000', color: '#f4f4f5' }, css })
     expect(sheetsOf(paged.body.html)).toEqual([
-      `${DARK}{.r-body{background-color:#000000!important}.r-page{background-color:#000000!important;color:#f4f4f5!important}}`,
+      `${DARK}{${BODY_RULE}{background-color:#000000!important}.r-page{background-color:#000000!important;color:#f4f4f5!important}}`,
       css,
     ])
     expect(paged.body.html).toContain('<body class="r-body">')

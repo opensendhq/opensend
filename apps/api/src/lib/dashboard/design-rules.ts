@@ -1,6 +1,6 @@
 import {
   DASHBOARD_DESIGN_BACKGROUND_COLOUR,
-  DASHBOARD_DESIGN_BODY_CLASS,
+  DASHBOARD_DESIGN_BODY_SELECTOR,
   DASHBOARD_DESIGN_CLASS_SEPARATOR,
   DASHBOARD_DESIGN_DARK_FEATURE,
   DASHBOARD_DESIGN_DARK_MEDIA,
@@ -116,7 +116,7 @@ const pageRules = (design: DashboardDesign): DashboardDesignRules => {
     phone: [],
     dark: [
       ...ruleOf(
-        `.${DASHBOARD_DESIGN_BODY_CLASS}`,
+        DASHBOARD_DESIGN_BODY_SELECTOR,
         filling === undefined ? {} : { [background]: filling },
       ),
       ...ruleOf(`.${DASHBOARD_DESIGN_PAGE_CLASS}`, dark),
