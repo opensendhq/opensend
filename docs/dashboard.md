@@ -7024,6 +7024,10 @@ catalog, the template gallery), for the status page, and in example answers of t
 with Bun and fails when what they load first reaches a docs page, the docs' navigation, the
 method examples, the share pictures, the template gallery, the blog or the catalog. So
 `constants/homepage.ts`, `lib/homepage-site.ts` and the frame's components import none of those.
+Each bundle is made in a process of its own (`test/web-separation.build.ts`, since 2026-12-13):
+inside the test run, after the other eighty files, Bun 1.3.14's bundler read through file
+handles that were no longer its own, took a folder for a file or one file's text for another's,
+and the test failed about three runs in four with nothing wrong in the app.
 
 **Checked, and not.** On 2026-12-10, in a headless browser, the split itself: sign-in with a
 local code, both steps of a new account, the sidebar's logo, Sign in and Get started on the site,

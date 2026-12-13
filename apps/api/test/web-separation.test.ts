@@ -1,12 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
 import { join, relative, resolve } from 'node:path'
 
 const REPO = resolve(import.meta.dir, '../../..')
 const APP_ROOT = join(REPO, 'apps/dashboard/app/root.tsx')
 const DASHBOARD_LAYOUT = join(REPO, 'packages/app/app/dashboard/layout.tsx')
-const STATIC_IMPORT = 'import-statement'
+const BUILD_SCRIPT = join(import.meta.dir, 'web-separation.build.ts')
 const BUILD_TIMEOUT_MS = 120_000
 
 const SITE_ONLY: RegExp[] = [
@@ -24,45 +22,15 @@ const SITE_ONLY: RegExp[] = [
 ]
 
 const loadedFirst = async (entry: string): Promise<string[]> => {
-  const outdir = mkdtempSync(join(tmpdir(), 'web-separation-'))
-  try {
-    const result = await Bun.build({
-      entrypoints: [entry],
-      outdir,
-      splitting: true,
-      metafile: true,
-      target: 'browser',
-      throw: true,
-      plugins: [
-        {
-          name: 'assets-outside',
-          setup(build) {
-            build.onResolve({ filter: /\.(css|wasm)(\?.*)?$|\?(url|raw|inline)$/ }, (args) => ({
-              path: args.path,
-              external: true,
-            }))
-          },
-        },
-      ],
-    })
-    const inputs = result.metafile?.inputs ?? {}
-    const byPath = new Map(Object.entries(inputs).map(([key, input]) => [resolve(key), input]))
-    const seen = new Set([entry])
-    const queue = [entry]
-    while (queue.length > 0) {
-      const file = queue.shift() ?? ''
-      for (const edge of byPath.get(file)?.imports ?? []) {
-        const target = resolve(edge.path)
-        if (edge.kind !== STATIC_IMPORT || edge.external || !byPath.has(target)) continue
-        if (seen.has(target)) continue
-        seen.add(target)
-        queue.push(target)
-      }
-    }
-    return [...seen].map((path) => relative(REPO, path))
-  } finally {
-    rmSync(outdir, { recursive: true, force: true })
-  }
+  const run = Bun.spawn([process.execPath, BUILD_SCRIPT, entry], { stdout: 'pipe', stderr: 'pipe' })
+  const [out, err, exit] = await Promise.all([
+    new Response(run.stdout).text(),
+    new Response(run.stderr).text(),
+    run.exited,
+  ])
+  if (exit !== 0) throw new Error(`the build of ${relative(REPO, entry)} failed: ${err.slice(-2000)}`)
+  const files = JSON.parse(out.trim().split('\n').at(-1) ?? '[]') as string[]
+  return files.map((path) => relative(REPO, path))
 }
 
 const siteOnlyIn = (files: string[]): string[] =>
