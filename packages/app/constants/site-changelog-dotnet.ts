@@ -24,6 +24,7 @@ export const SITE_CHANGELOG_DOTNET: SiteChangelogRelease[] = [
   {
     date: '2026-12-13',
     version: '1.0.0',
+    published: '2026-12-13',
     title: () => m['site.changelog.releases.dotnet100Title'](),
     summary: () => m['site.changelog.releases.dotnet100Summary'](),
     changes: [

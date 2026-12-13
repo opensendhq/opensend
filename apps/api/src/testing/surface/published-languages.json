@@ -24,6 +24,11 @@
     "digest": "f0cbea87624adcd7ab471bdedbdfce49a8e065de8004b9fd68d147e0124a0d6b",
     "files": 10
   },
+  "dotnet": {
+    "version": "1.0.0",
+    "digest": "d0d492ba9377dfa0d606b2292992ae0b54033458f7f4b9152cb604dbf517a376",
+    "files": 38
+  },
   "rust": {
     "version": "1.0.0",
     "digest": "39235d561210d7e930d493dab22e2b09e5e9889dad19ed1c67b717c57b386de5",
