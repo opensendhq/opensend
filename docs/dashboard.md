@@ -1932,7 +1932,7 @@ removes a workspace for good. The rules, in the order they are checked:
   workspaces).
 - Then its domains are removed the way `domains.remove` removes them (on the platform too), the
   platform link is released (`release` in `lib/dashboard/platform.ts` deletes the workspace's own
-  platform workspace, unless tenancy is shared) and every row with its id goes in one statement
+  platform workspace, or under the shared tenancy the webhook its link made) and every row with its id goes in one statement
   (`removeWorkspace` on the store). If the platform cannot be reached nothing is removed.
 
 Its members lose it on their next request, and its picture and the files of its image library
@@ -2506,6 +2506,15 @@ older row of another workspace has it. It asks on `add`, and on `check` for a ro
 linked yet, so a row linked before that day is left as it is. With a platform workspace for
 each workspace the platform itself refuses the name, and nothing is wrapped.
 `test/dashboard-platform.test.ts` holds both.
+
+What a link makes at the platform goes with it. With a workspace of its own that is the
+platform workspace, deleted by `release` when ours is closed, and its webhook goes with it.
+Under the shared tenancy the one thing a link makes is its webhook, in the workspace of the
+key, and `release` left it there until 2026-12-13: a closed workspace, or a server whose owner
+changed the way it sends, went on being posted every event of that platform workspace, at an
+address that answers 401. `release` now deletes the webhook too. A platform that refuses or
+cannot be reached does not stop the close: the webhook is then left, and the log says so
+(`platform_hook_left`).
 
 **Sending.** `emails.send` hands the message to `deliver`, which calls `emails.send` on the SDK
 with the workspace's key, the row's id as the idempotency key (for a request that brought a

@@ -1004,6 +1004,30 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     expect(said).not.toContain('Another workspace of this server has this domain.')
   })
 
+  test('takes its webhook away with a workspace where the workspaces share the one key', async () => {
+    const { call, api, made, store, ports } = linked({ ...ENV, PLATFORM_TENANCY: 'shared' })
+    await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
+    const [hook] = api.state.hooks
+    expect(hook).toBeDefined()
+    const workspace = await freePlan(store)
+    await closeWorkspace({ actor: ownerOf(WORKSPACE), store, ports }, { confirm: workspace!.name })
+    expect(made(`DELETE /webhooks/${hook!.id}`)).toHaveLength(1)
+    expect(api.state.calls.filter((call) => call.method === 'DELETE' && call.path.startsWith('/workspaces'))).toHaveLength(0)
+    expect(api.state.hooks).toHaveLength(0)
+    expect(await store.get('platform_links', WORKSPACE, 'link')).toBeNull()
+  })
+
+  test('closes a workspace though the platform does not let its webhook go', async () => {
+    const { call, api, store, ports } = linked({ ...ENV, PLATFORM_TENANCY: 'shared' })
+    await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
+    api.state.refuseHooks = { status: 403, code: 'insufficient_scope', message: 'This API key does not have the "webhooks:write" scope.' }
+    const workspace = await freePlan(store)
+    await closeWorkspace({ actor: ownerOf(WORKSPACE), store, ports }, { confirm: workspace!.name })
+    expect(api.state.hooks).toHaveLength(1)
+    expect(await store.get('platform_links', WORKSPACE, 'link')).toBeNull()
+    expect(await store.get('workspaces', WORKSPACE, WORKSPACE)).toBeNull()
+  })
+
   test('closing a workspace removes its domains and its workspace on the platform, then its rows', async () => {
     const { call, api, made, store, ports } = linked()
     await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)

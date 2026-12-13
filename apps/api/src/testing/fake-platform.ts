@@ -366,6 +366,13 @@ export const fakePlatform = (
       state.hooks.push(hook)
       return answer({ object: 'webhook', ...hook, enabled: true })
     }
+    if (route === 'DELETE webhooks one') {
+      if (state.refuseHooks) return refusal(state.refuseHooks)
+      const kept = state.hooks.filter((held) => held.id !== id || held.workspace !== workspace)
+      if (kept.length === state.hooks.length) return missing()
+      state.hooks = kept
+      return answer({ object: 'webhook', id, deleted: true })
+    }
     if (route === 'PATCH webhooks one') {
       if (state.refuseHooks) return refusal(state.refuseHooks)
       const hook = state.hooks.find((held) => held.id === id && held.workspace === workspace)

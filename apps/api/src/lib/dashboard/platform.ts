@@ -343,6 +343,13 @@ export const dashboardPlatform = (
         const api = await client()
         await api.workspaces.delete(link.platformWorkspaceId, { confirm: workspaceId })
       }
+      if (shared && link.webhookId) {
+        const api = await client()
+        await api.webhooks.delete(link.webhookId).catch((error: unknown) => {
+          const refusal = platformFailureOf(error).code
+          log.warn('platform_hook_left', { workspaceId, refusal })
+        })
+      }
       await store.remove(DASHBOARD_COLLECTIONS.PLATFORM_LINKS, workspaceId, link.id)
     },
   }
