@@ -70,6 +70,7 @@ import type {
 } from '#api/types/types/admin'
 import type { AdminErrorCode } from '#api/types/types/admin-contract'
 import { Hono, type Context, type MiddlewareHandler } from 'hono'
+import { routePath } from 'hono/route'
 import { cors } from 'hono/cors'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import { adminEmail, adminEmails } from '#api/lib/admin/sends'
@@ -233,7 +234,7 @@ const reading =
       })
       log.warn(ADMIN_DATA_LOG_EVENTS.READ, {
         admin: found.admin.email,
-        path: c.req.routePath,
+        path: routePath(c),
         id: id || null,
       })
       return c.json(body)
@@ -268,7 +269,7 @@ const changing =
       if (changed.fields.length) {
         log.warn(ADMIN_DATA_LOG_EVENTS.CHANGED, {
           admin: found.admin.email,
-          path: c.req.routePath,
+          path: routePath(c),
           id,
           fields: changed.fields,
         })

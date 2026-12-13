@@ -6,7 +6,7 @@ import { adminAccessRefusal } from '#api/lib/admin/access'
 import { forgetAdminAccessKeys } from '#api/lib/admin/access-keys'
 import { verifyAdminAccessToken } from '#api/lib/admin/access-token'
 import { SignJWT, exportJWK, generateKeyPair } from 'jose'
-import type { JSONWebKeySet, JWTPayload, KeyLike } from 'jose'
+import type { JSONWebKeySet, JWTPayload } from 'jose'
 
 const PANEL = 'https://adm.example.test'
 const API = 'https://api-adm.example.test'
@@ -25,7 +25,7 @@ const published: JSONWebKeySet = {
 }
 
 interface SignOptions {
-  key?: KeyLike
+  key?: CryptoKey
   kid?: string
   claims?: JWTPayload
   issuer?: string

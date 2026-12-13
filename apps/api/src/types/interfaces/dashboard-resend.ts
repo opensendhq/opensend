@@ -54,7 +54,7 @@ export interface DashboardResendFault {
 
 export interface DashboardResendRequest {
   body: unknown
-  query: Record<string, string>
+  query: Record<string, string | undefined>
   params: Record<string, string>
   headers: Headers
   now: number

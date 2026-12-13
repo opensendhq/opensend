@@ -3,7 +3,7 @@ import { ADMIN_ACCESS_APPLICATION, ADMIN_ACCESS_KEYS } from '#api/constants/admi
 import { adminAccessKeys, forgetAdminAccessKeys } from '#api/lib/admin/access-keys'
 import { verifyAdminAccessToken } from '#api/lib/admin/access-token'
 import { SignJWT, exportJWK, generateKeyPair } from 'jose'
-import type { JSONWebKeySet, JWK, KeyLike } from 'jose'
+import type { JSONWebKeySet, JWK } from 'jose'
 
 const ALG = ADMIN_ACCESS_KEYS.ALGORITHM
 const SECOND_MS = 1000
@@ -14,7 +14,7 @@ const rotated = await pairOf()
 const TEAM_KID = 'team-key'
 const ROTATED_KID = 'rotated-key'
 
-const publicJwk = async (key: KeyLike, kid: string): Promise<JWK> => ({
+const publicJwk = async (key: CryptoKey, kid: string): Promise<JWK> => ({
   ...(await exportJWK(key)),
   kid,
   alg: ALG,
@@ -43,7 +43,7 @@ const shortPair = (await crypto.subtle.generateKey(
 )) as CryptoKeyPair
 const SHORT_KEY: JWK = { ...(await exportJWK(shortPair.publicKey)), kid: TEAM_KID }
 
-const sign = async (key: KeyLike, kid: string): Promise<string> =>
+const sign = async (key: CryptoKey, kid: string): Promise<string> =>
   new SignJWT({ type: ADMIN_ACCESS_APPLICATION.TOKEN_TYPE, email: 'admin@example.test' })
     .setProtectedHeader({ alg: ALG, kid })
     .setIssuer(ADMIN_ACCESS_APPLICATION.TEAM_URL)

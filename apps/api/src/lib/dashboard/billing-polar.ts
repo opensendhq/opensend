@@ -6,6 +6,7 @@ import {
   DASHBOARD_BILLING_EXTRA_EVENT,
   DASHBOARD_BILLING_EXTRA_PROPERTY,
   DASHBOARD_BILLING_PRODUCTS,
+  DASHBOARD_BILLING_SERVERS,
   DASHBOARD_BILLING_ID_HEADER,
   DASHBOARD_BILLING_INVOICE_LIMIT,
   DASHBOARD_BILLING_LIVE_STATUSES,
@@ -113,13 +114,16 @@ export const polarBilling = (env: DashboardEnv): DashboardBillingPort | null => 
   let held: Promise<DashboardPolar> | null = null
 
   const client = (): Promise<DashboardPolar> => {
-    held ??= import('@polar-sh/sdk').then(
-      ({ Polar, ServerProduction, ServerSandbox }) =>
-        new Polar({
-          accessToken,
-          server: env.POLAR_SERVER === ServerSandbox ? ServerSandbox : ServerProduction,
-          timeoutMs: DASHBOARD_BILLING_TIMEOUT_MS,
-        }),
+    held ??= import('@polar-sh/sdk/2026-10').then(({ createPolar }) =>
+      createPolar({
+        accessToken,
+        environment:
+          (env.POLAR_SERVER ?? '').trim() === DASHBOARD_BILLING_SERVERS.SANDBOX
+            ? DASHBOARD_BILLING_SERVERS.SANDBOX
+            : DASHBOARD_BILLING_SERVERS.PRODUCTION,
+        timeout: DASHBOARD_BILLING_TIMEOUT_MS / DASHBOARD_BILLING_MS_PER_SECOND,
+        eventQueue: null,
+      }),
     )
     return held
   }
@@ -146,9 +150,9 @@ export const polarBilling = (env: DashboardEnv): DashboardBillingPort | null => 
               .slice(start, start + DASHBOARD_USAGE_REPORTS_PER_CALL)
               .map((report) => ({
                 name: DASHBOARD_BILLING_EXTRA_EVENT,
-                externalCustomerId: report.workspaceId,
-                externalId: report.id,
-                timestamp: new Date(report.at),
+                external_customer_id: report.workspaceId,
+                external_id: report.id,
+                timestamp: new Date(report.at).toISOString(),
                 metadata: { [DASHBOARD_BILLING_EXTRA_PROPERTY]: report.units },
               })),
           })
@@ -158,11 +162,11 @@ export const polarBilling = (env: DashboardEnv): DashboardBillingPort | null => 
       asked(async (polar) => {
         const checkout = await polar.checkouts.create({
           products: [productIdOf(request.planId, request.interval)],
-          externalCustomerId: request.workspaceId,
-          ...(request.email ? { customerEmail: request.email } : {}),
-          ...(request.name ? { customerName: request.name } : {}),
-          successUrl: request.returnUrl,
-          returnUrl: request.returnUrl,
+          external_customer_id: request.workspaceId,
+          ...(request.email ? { customer_email: request.email } : {}),
+          ...(request.name ? { customer_name: request.name } : {}),
+          success_url: request.returnUrl,
+          return_url: request.returnUrl,
           metadata: {
             workspaceId: request.workspaceId,
             planId: request.planId,
@@ -175,23 +179,23 @@ export const polarBilling = (env: DashboardEnv): DashboardBillingPort | null => 
     portal: (workspaceId, returnUrl) =>
       asked(async (polar) => {
         const session = await polar.customerSessions.create({
-          externalCustomerId: workspaceId,
-          returnUrl,
+          external_customer_id: workspaceId,
+          return_url: returnUrl,
         })
-        return session.customerPortalUrl
+        return session.customer_portal_url
       }),
     invoices: (workspaceId) =>
       asked(async (polar) => {
         const page = await polar.orders.list({
-          externalCustomerId: workspaceId,
+          external_customer_id: workspaceId,
           page: 1,
           limit: DASHBOARD_BILLING_INVOICE_LIMIT,
         })
-        return page.result.items.map((order) => ({
+        return page.items.map((order) => ({
           id: order.id,
-          number: order.invoiceNumber ?? '',
-          createdAt: order.createdAt.getTime(),
-          amountCents: order.totalAmount,
+          number: order.invoice_number ?? '',
+          createdAt: Date.parse(order.created_at),
+          amountCents: order.total_amount,
           currency: order.currency,
           paid: order.paid,
           product: order.product?.name ?? '',

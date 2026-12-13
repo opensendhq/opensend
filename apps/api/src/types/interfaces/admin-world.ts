@@ -5,7 +5,7 @@ import type {
   AdminPorts,
 } from '#api/types/interfaces/admin'
 import type { AdminWorldMail } from '#api/types/types/admin-world'
-import type { JWTPayload, KeyLike } from 'jose'
+import type { JWTPayload } from 'jose'
 
 export interface AdminWorldMails {
   ON: 'on'
@@ -24,7 +24,7 @@ export interface AdminWorldAddresses {
 }
 
 export interface AdminTokenOptions {
-  key?: KeyLike
+  key?: CryptoKey
   kid?: string
   claims?: JWTPayload
   issuer?: string

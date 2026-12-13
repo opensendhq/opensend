@@ -7559,6 +7559,9 @@ build. Checked on 2026-12-12 on a fresh clone with `bun install --frozen-lockfil
 alias the Worker fails to start under `wrangler dev`, with it it starts and answers 1.3.0. Bun's
 bundler drops the same initialiser, so the server of one's own bundles with the same alias since
 that day (On a server of one's own, The package), and a test in `apps/server` holds the two equal.
+Since 2026-12-13 the Polar SDK (1.6) brings no zod of its own, so it no longer leads to those
+files. The alias stays: what is loaded on demand changes with an upgrade, and the start check
+below only says so after the fact.
 
 **Why the split check starts every Worker.** Nothing caught that case before Cloudflare did: the
 tests run the source on Bun, not the bundle, and by then the build had applied the migrations.
@@ -9028,6 +9031,36 @@ to know:
   upgrade. On 2026-12-13 it was run inside workerd with a local D1 database and every
   migration, not only under Bun: a sign-in by code, a wrong and a repeated code, five at once,
   both limits and a sign-out.
+- `hono` is at 5.0.2, `jose` at 6.3.1 and `@polar-sh/sdk` at 1.6.0 since 2026-12-13, from
+  4.13.23, 5.10.0 and 0.49.0. What moved with them, for the next upgrade. Hono 5 has no
+  `c.req.routePath`: the admin's log lines read the pattern of the route with `routePath(c)`
+  from `hono/route`. Its `c.req.query()` says that a name may be missing, and
+  `DashboardResendRequest.query` says the same. It is ESM only. Jose 6 has no `KeyLike`: a key
+  is a `CryptoKey`. The Polar SDK is a new one. Its client is `createPolar` from a dated
+  entry, `@polar-sh/sdk/2026-10`, and it sends that date as the `Polar-Version` header
+  (`POLAR_API_VERSION` in `constants/polar.ts`). The admin's own reads of Polar send the same
+  header since that day: before, they sent none and followed whichever version was current.
+  Every field is written as the API writes it (`external_customer_id`, `return_url`,
+  `invoice_number`), a list answers with `items`, a time is text, and `timeout` is in seconds.
+  The SDK also has a queue that sends usage events in the background, which a Worker cannot
+  wait for, so the client is made with `eventQueue: null` and `events.ingest` sends at once.
+  It brings no zod of its own any more, and the API Worker's bundle got about an eighth
+  smaller (4.96 MB to 4.35 MB minified by Bun's bundler, which is close to the build's).
+  `test/dashboard-billing-polar.test.ts` runs the real SDK against a fake network, which no
+  test did before: the checkout, the portal, the invoices, the usage reports, the dated
+  header and what a failure becomes. `test/dashboard-billing-workerd.test.ts` runs the same
+  calls inside workerd, bundled, since the SDK is loaded on demand and the start check never
+  reaches it.
+  `scripts/billing-sync.ts` moved with it and was typechecked, not run: it needs the Polar
+  token.
+- **Polar removes a dated version of its API.** It keeps three at a time, one in development,
+  the current one and a deprecated one, and moves them in the first week of January, April,
+  July and October: the deprecated one is removed and answers 404 from then on, which the
+  product shows as billing that cannot be reached. 2026-10 is the current one on 2026-12-13,
+  becomes the deprecated one at the next move and is removed at the one after, around the
+  first week of April 2027. Before that, move the entry of the SDK and `POLAR_API_VERSION`
+  to the version that is current by then (2027-01 is in the SDK and still in development),
+  read what it changes, and run the test above, which holds the two to each other.
 - Since React Router 7.18, `react-router typegen` loads each app's `vite.config.ts` as a
   production build does. The three configs refuse to start without their envless values, except
   for `typegen` (`typegenOnly`), which reads none of them and which the push hook runs with no

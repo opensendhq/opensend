@@ -14,6 +14,7 @@ import type {
 import type {
   DashboardBillingOrderKeys,
   DashboardBillingProductEnv,
+  DashboardBillingServers,
 } from '#api/types/interfaces/dashboard-billing'
 import type { DashboardLimitId } from '#api/types/types/dashboard'
 import type {
@@ -233,6 +234,11 @@ export const dashboardPlanFor = (
 }
 
 export const DASHBOARD_BILLING_TIMEOUT_MS: number = 15_000
+
+export const DASHBOARD_BILLING_SERVERS: DashboardBillingServers = {
+  PRODUCTION: 'production',
+  SANDBOX: 'sandbox',
+}
 
 export const DASHBOARD_BILLING_INVOICE_LIMIT: number = 50
 

@@ -14,6 +14,7 @@ import {
   ADMIN_POLAR_TIMEOUT_MS,
   ADMIN_USAGE_REPORTS_MAX,
 } from '#api/constants/admin-billing'
+import { POLAR_API_VERSION, POLAR_VERSION_HEADER } from '#api/constants/polar'
 import { ADMIN_UNKNOWN } from '#api/constants/admin-contract'
 import { ADMIN_LOG_SCOPE } from '#api/constants/admin'
 import { ADMIN_DATA_LOG_EVENTS, ADMIN_SQL } from '#api/constants/admin-data'
@@ -65,6 +66,7 @@ export const adminPolarOf = (env: AdminEnv): AdminBillingPort | null => {
       headers: {
         [ADMIN_POLAR_AUTHORIZATION_HEADER]: `${ADMIN_POLAR_BEARER}${token}`,
         [ADMIN_POLAR_ACCEPT_HEADER]: ADMIN_POLAR_JSON,
+        [POLAR_VERSION_HEADER]: POLAR_API_VERSION,
       },
       signal: AbortSignal.timeout(ADMIN_POLAR_TIMEOUT_MS),
     })

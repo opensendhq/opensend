@@ -6,7 +6,6 @@ import { ADMIN_WORKER_NAME } from '#api/constants/admin'
 import { ADMIN_ACCESS, ADMIN_ERROR_CODES } from '#api/constants/admin-contract'
 import { DASHBOARD_WORKER_HEADER } from '#api/constants/dashboard'
 import { SignJWT, exportJWK, generateKeyPair } from 'jose'
-import type { KeyLike } from 'jose'
 import { createRequire } from 'node:module'
 import { join as joinPath } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -85,7 +84,7 @@ const published = {
   keys: [{ ...(await exportJWK(team.publicKey)), kid: TEAM_KID, alg: ALG, use: 'sig' }],
 }
 
-const tokenFrom = async (key: KeyLike): Promise<string> =>
+const tokenFrom = async (key: CryptoKey): Promise<string> =>
   new SignJWT({ type: ADMIN_ACCESS_APPLICATION.TOKEN_TYPE, email: 'admin@example.test' })
     .setProtectedHeader({ alg: ALG, kid: TEAM_KID })
     .setIssuer(ADMIN_ACCESS_APPLICATION.TEAM_URL)

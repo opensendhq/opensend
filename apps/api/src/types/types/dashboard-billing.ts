@@ -1,11 +1,14 @@
 import type { DashboardEnv } from '#api/types/interfaces/dashboard'
-import type { Polar } from '@polar-sh/sdk'
-import type { ProductPriceFixedCreate } from '@polar-sh/sdk/models/components/productpricefixedcreate.js'
-import type { ProductPriceMeteredUnitCreate } from '@polar-sh/sdk/models/components/productpricemeteredunitcreate.js'
+import type { DashboardBillingServers } from '#api/types/interfaces/dashboard-billing'
+import type { Polar, models } from '@polar-sh/sdk/2026-10'
 
 export type DashboardPolar = Polar
 
-export type DashboardPolarPrice = ProductPriceFixedCreate | ProductPriceMeteredUnitCreate
+export type DashboardPolarPrice =
+  | models.ProductPriceFixedCreate
+  | models.ProductPriceMeteredUnitCreate
+
+export type DashboardBillingServer = DashboardBillingServers[keyof DashboardBillingServers]
 
 export type DashboardBillingProductName = keyof Pick<
   DashboardEnv,

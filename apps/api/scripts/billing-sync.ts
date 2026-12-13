@@ -6,12 +6,13 @@ import {
   DASHBOARD_BILLING_METERS_PAGE,
   DASHBOARD_BILLING_NAME_FIELD,
   DASHBOARD_BILLING_PRICES_FLAG,
+  DASHBOARD_BILLING_SERVERS,
 } from '#api/constants/dashboard-plans'
 import { DASHBOARD_BILLING_INTERVALS } from '#api/constants/dashboard-sets'
 import { billingDifferences, billingProductsWanted } from '#api/lib/dashboard/billing-sync'
 import type { DashboardBillingWanted } from '#api/types/interfaces/dashboard-billing'
 import type { DashboardPolarPrice } from '#api/types/types/dashboard-billing'
-import { Polar, ServerProduction, ServerSandbox } from '@polar-sh/sdk'
+import { createPolar } from '@polar-sh/sdk/2026-10'
 
 const accessToken = (process.env.POLAR_ACCESS_TOKEN ?? '').trim()
 const apply = process.argv.includes(DASHBOARD_BILLING_APPLY_FLAG)
@@ -22,20 +23,22 @@ if (!accessToken) {
   process.exit(1)
 }
 
-const polar = new Polar({
+const polar = createPolar({
   accessToken,
-  server: process.env.POLAR_SERVER === ServerSandbox ? ServerSandbox : ServerProduction,
+  environment:
+    (process.env.POLAR_SERVER ?? '').trim() === DASHBOARD_BILLING_SERVERS.SANDBOX
+      ? DASHBOARD_BILLING_SERVERS.SANDBOX
+      : DASHBOARD_BILLING_SERVERS.PRODUCTION,
+  eventQueue: null,
 })
 
 const meterOf = async (): Promise<string | null> => {
-  const pages = await polar.meters.list({
+  const page = await polar.meters.list({
     query: DASHBOARD_BILLING_METER_NAME,
     limit: DASHBOARD_BILLING_METERS_PAGE,
   })
-  for await (const page of pages) {
-    const found = page.result.items.find((meter) => meter.name === DASHBOARD_BILLING_METER_NAME)
-    if (found) return found.id
-  }
+  const found = page.items.find((meter) => meter.name === DASHBOARD_BILLING_METER_NAME)
+  if (found) return found.id
   if (!apply) return null
   const made = await polar.meters.create({
     name: DASHBOARD_BILLING_METER_NAME,
@@ -59,9 +62,9 @@ const pricesOf = (
   wanted: DashboardBillingWanted,
   meterId: string | null,
 ): DashboardPolarPrice[] => {
-  const fixed: DashboardPolarPrice = { amountType: 'fixed', priceAmount: wanted.priceCents }
+  const fixed: DashboardPolarPrice = { amount_type: 'fixed', price_amount: wanted.priceCents }
   if (wanted.unitAmount === null || !meterId) return [fixed]
-  return [fixed, { amountType: 'metered_unit', meterId, unitAmount: wanted.unitAmount }]
+  return [fixed, { amount_type: 'metered_unit', meter_id: meterId, unit_amount: wanted.unitAmount }]
 }
 
 const settled = async (wanted: DashboardBillingWanted, meterId: string | null): Promise<void> => {
@@ -74,21 +77,21 @@ const settled = async (wanted: DashboardBillingWanted, meterId: string | null): 
     }
     const made = await polar.products.create({
       name: wanted.name,
-      recurringInterval: wanted.interval,
-      ...(yearly ? { meterInterval: DASHBOARD_BILLING_INTERVALS.MONTH } : {}),
+      recurring_interval: wanted.interval,
+      ...(yearly ? { meter_interval: DASHBOARD_BILLING_INTERVALS.MONTH } : {}),
       prices: pricesOf(wanted, meterId),
       metadata: { plan: wanted.planId, interval: wanted.interval },
     })
     console.log(`billing: made ${wanted.name}. Set ${wanted.env} to ${made.id}`)
     return
   }
-  const product = await polar.products.get({ id })
-  const fixed = product.prices.find((price) => 'priceAmount' in price && !price.isArchived)
-  const metered = product.prices.find((price) => 'unitAmount' in price && !price.isArchived)
+  const product = await polar.products.get(id)
+  const fixed = product.prices.find((price) => 'price_amount' in price && !price.is_archived)
+  const metered = product.prices.find((price) => 'unit_amount' in price && !price.is_archived)
   const differences = billingDifferences(wanted, {
-    interval: product.recurringInterval,
-    priceCents: fixed && 'priceAmount' in fixed ? fixed.priceAmount : null,
-    unitAmount: metered && 'unitAmount' in metered ? metered.unitAmount : null,
+    interval: product.recurring_interval,
+    priceCents: fixed && 'price_amount' in fixed ? fixed.price_amount : null,
+    unitAmount: metered && 'unit_amount' in metered ? metered.unit_amount : null,
   })
   if (differences.length === 0) {
     console.log(`billing: ${wanted.name} is in step (${id})`)
@@ -100,7 +103,7 @@ const settled = async (wanted: DashboardBillingWanted, meterId: string | null): 
     )
   }
   if (!apply || !reprice) return
-  await polar.products.update({ id, productUpdate: { prices: pricesOf(wanted, meterId) } })
+  await polar.products.update(id, { prices: pricesOf(wanted, meterId) })
   console.log(`billing: gave ${wanted.name} the prices of the plans`)
 }
 

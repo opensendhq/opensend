@@ -61,3 +61,8 @@ export interface DashboardBillingEnvelope {
   type?: string
   data?: DashboardBillingSubscription
 }
+
+export interface DashboardBillingServers {
+  PRODUCTION: 'production'
+  SANDBOX: 'sandbox'
+}
