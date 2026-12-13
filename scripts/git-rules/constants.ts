@@ -10,6 +10,8 @@ export const GIT_RULE_MODES: GitRuleModes = {
 
 export const GIT_MAIN_BRANCH: string = 'main'
 
+export const GIT_OWNER_BRANCHES: string[] = ['openemail-integration']
+
 export const GIT_BRANCH_REF_PREFIX: string = 'refs/heads/'
 
 export const GIT_REMOTE_OWNER: RegExp = /github\.com[:/]+([^/]+)\//i
@@ -128,7 +130,7 @@ export const GIT_RULES_TEST_GENERATED_SUBJECTS: string[] = [
   'Revert "feat: add booking analytics"',
 ]
 
-export const GIT_RULES_TEST_GOOD_BRANCHES: string[] = ['main']
+export const GIT_RULES_TEST_GOOD_BRANCHES: string[] = ['main', 'openemail-integration']
 
 export const GIT_RULES_TEST_BAD_BRANCHES: string[] = [
   'feat/booking-analytics',
@@ -136,6 +138,9 @@ export const GIT_RULES_TEST_BAD_BRANCHES: string[] = [
   'chore/release-1-0-2',
   'Main',
   'main-2',
+  'openemail',
+  'openemail-integration-2',
+  'feat/openemail-integration',
   'Production',
   'More-Fixes',
   'feat/Booking',
