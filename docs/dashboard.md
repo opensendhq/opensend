@@ -1949,29 +1949,31 @@ export const domainsCreate = defineDashboardMethod({
   namespace: DASHBOARD_NAMESPACES.DOMAINS,
   call: DASHBOARD_CALLS.CREATE,
   title: 'Add domain',
-  description: 'Adds a domain to send from. It stays pending until its DNS records are found.',
-  ask: 'Add mail.example.com as a sending domain.',
+  description:
+    'Adds a domain to the workspace and returns the DNS records to publish before it can send.',
+  ask: 'Add updates.example.com in us-east-1.',
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.DOMAINS_WRITE,
   http: { method: DASHBOARD_HTTP_METHODS.POST, path: API_PATHS.DASHBOARD_DOMAINS },
   input: domainCreateInput,
   output: domainView,
-  sample: { name: 'mail.example.com', region: DASHBOARD_REGIONS.US_EAST_1 },
+  sample: { name: 'updates.example.com', region: DASHBOARD_REGIONS.US_EAST_1 },
   run: createDomain,
 })
 ```
 
 `runDashboardMethod` is the only way a method runs, whatever asked for it. It refuses a caller
 with no identity, refuses one without the scope, parses the input, runs the function and checks the
-output against its schema. After a method that saves a template or a broadcast it also notes the
-image addresses of what was saved (The email API, Image hosting). From the list in
+output against its schema. A method that is not a read is noted for Activity (`noteAction`). After
+a method that saves a template, a broadcast or an automation it also notes the image addresses of
+what was saved (The email API, Image hosting). From the list in
 `lib/dashboard/methods.ts` the group builds:
 
 | Surface | Where | Built by |
 | --- | --- | --- |
 | REST | `POST /v1/domains` and the rest | `routes/dashboard/rest.ts` |
 | tRPC | `domains.create`, for the web app | `trpc/dashboard/index.ts` |
-| OpenAPI 3.1 | `GET /v1/openapi.json`, no credential needed. Each operation carries `externalDocs` (its page under `/docs/api`, when `APP_URL` is set), `x-sdk` for the SDK's methods, `x-tool` and `x-command` for tools, and an optional `Idempotency-Key` header where the input takes `idempotencyKey`; the document has `externalDocs` to `/docs/api` | `lib/dashboard/openapi.ts` |
+| OpenAPI 3.1 | `GET /v1/openapi.json`, no credential needed. Each operation carries `x-scope`, `x-effect`, `externalDocs` (its page under `/docs/api`, when the API knows the site's address, `ports.siteUrl`), `x-sdk` for the SDK's methods, `x-tool` and `x-command` for tools, and an optional `Idempotency-Key` header where the input takes `idempotencyKey`; the document has `externalDocs` to `/docs/api` on the same condition | `lib/dashboard/openapi.ts` |
 | MCP | `POST /v1/mcp`, one tool per method (`domains_create`) | `lib/dashboard/mcp.ts` |
 | An MCP client | The connection the assistant uses | `lib/dashboard/mcp-client.ts` |
 | The method list | `GET /v1/methods`, `methods.list` | `lib/dashboard/catalog.ts` |
@@ -1981,15 +1983,18 @@ image addresses of what was saved (The email API, Image hosting). From the list 
 | The Python SDK | `sdks/python`, its generated part | the same script, through `lib/sdk-languages` |
 | The Ruby SDK | `sdks/ruby`, its generated part | the same script, through `lib/sdk-languages` |
 | The Go SDK | `sdks/go`, its generated part | the same script, through `lib/sdk-languages` |
+| The PHP SDK | `sdks/php`, its generated part | the same script, through `lib/sdk-languages` |
 | The CLI | `packages/cli`, one command for each MCP tool | the SDK's two generated tables |
+| The docs reference | the pages under `/docs`, from three files in `packages/app/constants` | `scripts/build-docs-reference.ts` (The docs) |
 
-Every list method takes the same paging (`pageInput`, read by `pageOf` in `lib/dashboard/page.ts`):
-`limit` and `offset`, or a cursor. `after` is the id of the last item the caller has and the
-answer starts with the one that follows it. `before` is the id of the first, and the answer ends
-with the one just before it. A cursor reads a long list without skipping or repeating a row when
-the list changes meanwhile, and `hasMore` then says whether more rows follow in that direction.
-`total` always counts every match. Giving both cursors is refused. Both stores do it the same
-way (`after` and `before` on `DashboardQuery`): D1 compares `(created_at, rowid)` with the
+Every list method but `methods.list`, which answers whole, and `suppressions.list`, which pages with
+the platform's `cursor` and `next`, takes the same paging (`pageInput`, read by `pageOf` in
+`lib/dashboard/page.ts`): `limit` and `offset`, or a cursor. `after` is the id of the last item the
+caller has and the answer starts with the one that follows it. `before` is the id of the first, and
+the answer ends with the one just before it. A cursor reads a long list without skipping or
+repeating a row when the list changes meanwhile, and `hasMore` then says whether more rows follow in
+that direction. `total` always counts every match. Giving both cursors is refused. Both stores do it
+the same way (`after` and `before` on `DashboardQuery`): D1 compares `(created_at, rowid)` with the
 cursor row, on the index every list already uses.
 
 To add a method:
@@ -1997,21 +2002,27 @@ To add a method:
 1. Write the function and the declaration in the file of its resource under `lib/dashboard/`. A
    new path goes in `API_PATHS` (rule 11), a new refusal in `DASHBOARD_REFUSALS` with its sentence
    and its key in `en.json`.
-2. Add it to the list in `lib/dashboard/methods.ts`.
+2. Add it to `coreMethods` in `lib/dashboard/methods.ts`, or to the end of `everyMethod` when it is
+   not to be a tool (below).
 3. Add its line to `trpc/dashboard/index.ts` (`dashboardQuery(method)` for a read,
    `dashboardMutation(method)` for anything else). This one line is written by hand because the
    web app's types are read from it.
 4. Add a test to `test/dashboard-group.test.ts`, and a screen for it: `test/dashboard-coverage.test.ts`
    fails while a method has no screen in `packages/app`, unless it is listed there as one for
    programs.
-5. Run `bun scripts/build-sdk-methods.ts` in `apps/api`, so the SDKs and the CLI get it too.
+5. Run `bun run sdk:methods` and `bun run docs:reference` in `apps/api`, so the SDKs, the CLI and
+   the docs pages get it too.
 
 REST, the OpenAPI document, the MCP tool, the method list, the API panel and what Ask anything
 can do follow by themselves. Since `@open-send/sdk` 1.0.0 is on npm, adding a method is a minor
-version: raise `OPENSEND_VERSION`, `CLI_VERSION` and `DASHBOARD_API_VERSION` to the next minor in
-the same change, with their changelog entries. Removing or renaming a method, a field or a tool
-is a major version, and `test/surface.test.ts` refuses either otherwise (Releasing, below). A new namespace also needs its member in
-`DASHBOARD_NAMESPACES` and, for a page of its own, an entry in
+version: raise `OPENSEND_VERSION` and `DASHBOARD_API_VERSION` to the next minor in the same
+change, and `CLI_VERSION` to its own next minor when the method is a tool, each with its changelog
+entry. A published SDK in another language raises its own version when its generated files change
+(The SDKs in other languages). Removing or renaming a method, a field or a tool
+is a major version, and `test/surface.test.ts` refuses either otherwise (Releasing, below).
+A new namespace also needs its member in `DASHBOARD_NAMESPACES`, its title and summary in
+`DASHBOARD_DOCS_RESOURCES` and its place in `DASHBOARD_DOCS_RESOURCE_ORDER`
+(`constants/dashboard-docs.ts`), and, for a page of its own, an entry in
 `packages/app/constants/dashboard-api.ts`.
 
 The MCP endpoint is the streamable HTTP transport answered with plain JSON: `initialize`, `ping`,
@@ -2028,16 +2039,19 @@ The MCP endpoint is the streamable HTTP transport answered with plain JSON: `ini
   write is additive. A method overrides them with `hints` in its spec: the test sends and a
   retried run send for real, publishing, pausing, resuming, editing and restoring replace what
   was there, creating a key or a webhook gives something away, and imports, billing, adding an
-  image by address, invitations, checking a domain and testing a webhook reach another service.
+  image by address, invitations, checking a domain, connecting or removing a DNS provider,
+  publishing a domain's records and testing a webhook reach another service.
   `test/dashboard-group.test.ts` holds the whole table.
-- Seven methods are not tools: closing a workspace, the settings of a server of one's own and
-  the five methods of the assistant. The method list gives them `tool: null`, and the OpenAPI
-  document no `x-tool` and no `x-command`.
+- Seventeen methods are not tools: creating, closing and securing a workspace, a member's own
+  notices, the settings of a server of one's own, the account and the five methods of the
+  assistant. All but `ask.send` answer only a signed-in person (`person: true`). The method list
+  gives them `tool: null`, and the OpenAPI document no `x-tool` and no `x-command`.
 - The server speaks the versions in `DASHBOARD_MCP_VERSIONS`, newest first (`2025-11-25`),
   answers `initialize` with the one asked for when it knows it, and refuses with `400` a request
   whose `MCP-Protocol-Version` header names another. Its `serverInfo` carries `websiteUrl` and
-  icons from `APP_URL` when that is set. Input schemas carry no `$schema`, and every pattern
-  compiles with the `u` flag, which a test holds for the tools and the OpenAPI document.
+  icons from the site's address (`ports.siteUrl`) when the API knows it. Input schemas carry no
+  `$schema`, and every pattern compiles with the `u` flag, which a test holds for the tools and
+  the OpenAPI document.
 - The `202` of a notification and the `405` a client gets when it opens a stream are neither
   logged nor counted.
 - A batch (a list of messages in one request) is refused with `400` when the client names a
@@ -2057,6 +2071,9 @@ An agent connects with:
 { "mcpServers": { "opensend": { "url": "https://<api>/v1/mcp", "headers": { "Authorization": "Bearer os_..." } } } }
 ```
 
+A client that sends no key is told where to sign in (`WWW-Authenticate`) and can sign in through the
+browser instead (Signing in a program).
+
 The SDK and the CLI read two tables written from the same list (The SDK and the CLI), so they
 stay one more surface of it.
 
@@ -2064,7 +2081,9 @@ stay one more surface of it.
 
 Methods never touch a database. They call `context.store`, a `DashboardStore`
 (`types/interfaces/dashboard.ts`): `list`, `get`, `getMany`, `find`, `findMany`, `held`, `put`,
-`putMany`, `insert`, `insertMany`, `adjust`, `claimDue` and `remove` over named collections of rows. Two stores implement it, and `dashboardStoreFor(env)` picks one:
+`putMany`, `insert`, `insertMany`, `adjust`, `claimDue`, `remove`, `removeBefore`, `removeWorkspace`
+and `removeMatching` over named collections of rows. Two stores implement it, and
+`dashboardStoreFor(env)` picks one:
 
 - `memoryDashboardStore` when the Worker has no `DB` binding. It starts over whenever the Worker
   restarts.
@@ -2075,6 +2094,9 @@ Methods never touch a database. They call `context.store`, a `DashboardStore`
 
 Both pass the same tests (`test/dashboard-store.test.ts`), and the whole HTTP suite
 (`test/dashboard-group.test.ts`) runs once on each.
+
+The collections are the values of `DASHBOARD_COLLECTIONS` (`constants/dashboard-sets.ts`). A new
+one also needs its row type in `DashboardRows` and its search fields in `DASHBOARD_SEARCH_FIELDS`.
 
 Three rules keep a store honest:
 
@@ -2104,8 +2126,8 @@ Two more calls exist for work that must happen once:
   waits for its time (The email API, A scheduled email on a topic).
 
 Other writes replace the whole row (`put`), so two people editing the same row at the same moment
-get the last write. That is good enough for now and is the first thing to tighten when sign-in
-arrives. The workspace row is the exception since 2026-12-10: nothing replaces it whole any more.
+get the last write. That is good enough for now and is the first thing to tighten. The workspace
+row is the exception since 2026-12-10: nothing replaces it whole any more.
 The settings (`updateWorkspace`), the start of a new month (`periodOf`) and a plan change from
 billing (`applyBillingChange`) each `adjust` the fields they change, as the counters and the
 two-factor rule already did. Before, one of them working from a copy read a moment earlier could
@@ -2126,7 +2148,8 @@ WHERE collection = 'workspaces' AND json_type(data, '$.billingEmail') IS NULL;
 
 Migrations are numbered SQL files in `src/db/dashboard-migrations/`, and the API's deploy applies
 them to the one database (`db:migrate:prod`); a dev start does not, since it runs on that database
-too. `0025_sandbox.sql` gives every key and every
+too. A server of one's own applies them to its SQLite file when it starts (`server_migrations`),
+and `bun run dev:contributor` to its local database. `0025_sandbox.sql` gives every key and every
 email that was there `mode: live` (The sandbox), `0036_email_topics.sql` gives every email
 that was there `topicId: null` (The email API, A topic on an email), and
 `0039_unsubscribe_reasons.sql` gives every contact `unsubscribeReason: null` (Contacts,
@@ -2135,7 +2158,10 @@ both switches on (Billing, Emails about a plan and its limits). A member row wit
 as both on, so one written by the old code after that migration ran still gets every letter.
 `0003_auth.sql` holds Better Auth's five
 tables (`auth_users`, `auth_sessions`, `auth_accounts`, `auth_verifications`, `auth_rate_limits`),
-and `src/db/dashboard-auth-schema.ts` is the same shape for drizzle. Change both together.
+which `0028_two_factor.sql` and `0055_auth_rate_limit_keys.sql` changed since, and
+`src/db/dashboard-auth-schema.ts` is their shape for drizzle, so a migration that changes them
+changes it too. The admin's sign-in has tables of its own in the same database (`admin_auth_*`),
+and reads the `admin` column of `auth_users` (`src/db/admin-auth-schema.ts`, docs/admin.md).
 
 One change went the other way, on purpose. The files of a received email got an id and a state
 on 2026-12-11, and the rows that were there were not rewritten: `inboundFilesOf` in
@@ -2156,28 +2182,32 @@ hosted Worker, and in `env.local` remotely, which is a dev start on a machine: s
 local development runs on it (AGENTS.md, Development), and the admin API's config does the same.
 Every migration
 was applied to it that day, and from then on the deploy script applies the ones it lacks.
+`env.contributor`, which `bun run dev:contributor` uses, binds a local database of the same name
+with a placeholder id instead, and the bucket `opensend-files-contributor`.
 
 That account also holds the databases of other products, `mailbox-prod` and `nextmail-prod`
 among them. Never bind, query or migrate any database but `opensend` from this repository, and
 name it in full in every command.
 
-A new migration reaches it with:
+The API's deploy applies a new migration before it deploys the code (`bun run db:migrate:prod`):
 
 ```bash
 cd apps/api && node_modules/.bin/wrangler d1 migrations apply opensend --remote -c wrangler.dashboard.jsonc
 ```
 
-Run that before the code that needs the migration is deployed. To look at the data without the
-app: `wrangler d1 execute opensend --remote -c wrangler.dashboard.jsonc --command "SELECT ..."`.
+To look at the data without the app:
+`wrangler d1 execute opensend --remote -c wrangler.dashboard.jsonc --command "SELECT ..."`.
 
-The store and the sign-in tables are chosen by the binding, so nothing else changes. The first
-person to sign in gets the first workspace. Before the Worker is deployed, set `AUTH_SECRET`,
-`API_URL`, `APP_URL` and `COOKIE_DOMAIN`, and connect the mail service or a sign-in provider, or
-nobody can get in. Whoever hosts their own copy makes their own database and puts its name and
-id in place of these.
+The store and the sign-in tables are chosen by the binding, so nothing else changes. A person who
+signs in with no workspace gets one of their own (`ensureHome`). Before the Worker is deployed, set
+`AUTH_SECRET`, `API_URL`, `APP_URL` and `COOKIE_DOMAIN`, and connect the mail service or a sign-in
+provider, or nobody can get in. Whoever deploys their own copy to Cloudflare makes their own
+database and puts its name and id in place of these. A server of one's own keeps a SQLite file
+instead (Hosting, On a server of one's own).
 
-When a collection gets large, give the field its queries filter on a column of its own and an
-index. The API key lookup already has one (`dashboard_rows_hash`).
+When a collection gets large, index the field its queries filter on through `json_extract`, as
+`dashboard_rows_hash` does for the API key lookup. `test/dashboard-store.test.ts` asserts the
+query plans, so run it after adding one.
 
 ## What the plan allows
 
@@ -2185,7 +2215,9 @@ A workspace carries the id of its plan, and what that plan allows is read from t
 (`DASHBOARD_PLANS`, below) every time: `planLimitsOf` in `lib/dashboard/plan-usage.ts`. So a number
 changed in the object changes for every workspace on that plan at once, with nothing to migrate.
 A workspace whose plan id the object does not know (the demo's `growth`, or a plan agreed by hand)
-keeps the limits stored on its own row, and is neither stopped nor charged.
+keeps the limits stored on its own row, and is neither stopped nor charged. `none`, whose limits
+are all zero, and `self_hosted` (below) are not in the object either, and both stop at the limit
+(`stopsAtLimit`).
 
 `workspace.get` returns every limit with what is used, the plan's rate for extra emails, whether
 sending stops at the limit, and `extra`: the emails past the plan this month and what they cost so
@@ -2196,17 +2228,19 @@ while they came from the limits.
 
 A workspace on the `self_hosted` plan is the one exception to "read from the plans object": its
 limits are the server's, read from the server's settings each time the workspace is loaded
-(`withServerLimits`, which `periodOf` and the two contact checks call). So a limit the owner of
-the server changes holds for every workspace at once.
+(`withServerLimits`, which `periodOf`, the two contact checks, the seat check of an invitation and
+the letters about limits call). So a limit the owner of the server changes holds for every
+workspace at once.
 
 - **The month.** Emails and API requests are counted by calendar month, in UTC. `periodOf` turns
   the month over the first time a workspace is read or counted on after `renewsAt`: the monthly
-  counts go back to zero and `renewsAt` moves to the first of the next month. Before 2026-11-27
-  nothing ever reset them.
-- **Domains, seats and contacts** are counted from the rows and enforced: past the limit the API
+  counts go back to zero and `renewsAt` moves to the first of the next month.
+- **Domains, seats and contacts** are counted and enforced: past the limit the API
   answers 403 with `domain_limit`, `member_limit` or `contact_limit`. An open invitation holds a
   seat. The owner and the admins are emailed when the last domain or seat is taken, and when the
   contacts reach four fifths and all of the number (Billing, Emails about a plan and its limits).
+  Domains and seats are counted from the rows, contacts in `usage.contacts`, which `countPeople`
+  adjusts on every add and removal.
 - **A plan that stops** (`extraEmailCents: null`, which is Free). An email, a batch or a broadcast
   that would pass the month's number is refused with `email_limit` (`refuseWhenSpent`). A
   broadcast that comes due with less room than its audience sends what fits, holds where it is,
@@ -2214,7 +2248,8 @@ the server changes holds for every workspace at once.
   with `pausedReason: limit`, so its runs are parked and not failed.
 - **A plan that charges** (a number in `extraEmailCents`, in cents for every 1,000). Nothing is
   refused. `countEmails` works out how many of the emails it is counting are past the limit, adds
-  them to `usage.extra`, and writes one row for them in `usage_reports`. The schedule hands those
+  them to `usage.extra`, and, when billing is connected, writes a row in `usage_reports` for each
+  email, or part of a broadcast, that went past it. The schedule hands those
   rows to the payment service (`reportExtraEmails`, 500 a minute) and marks them done. A row is
   the unit that is reported, and its id goes along as the event's own id, so a report that is sent
   twice is counted once. A row that could not be sent comes due again after five minutes.
@@ -2282,6 +2317,8 @@ environment switches on.
 | `scheduling` | `NEXTMAIL_API_KEY` (the platform) | A scheduled email is cancelled or moved in our rows only |
 | `suppressions` | `NEXTMAIL_API_KEY` (the platform) | The suppression list is empty and cannot be changed (`platform_not_linked`) |
 | `statistics` | `NEXTMAIL_API_KEY` (the platform), and not with `PLATFORM_TENANCY=shared`, which a server of one's own sending through the platform uses unless told otherwise | `metrics.inspect` answers `connected: false` with every figure at zero (Platform statistics) |
+| `dns` | `NEXTMAIL_API_KEY` (the platform), and not with `PLATFORM_TENANCY=shared` | The two DNS reads answer `connected: false` and the three writes answer `dns_off` (The platform, DNS connections) |
+| `release` | `NEXTMAIL_API_KEY` (the platform) | Closing a workspace releases nothing on the platform |
 | `mail` | `NEXTMAIL_API_KEY` and `MAIL_FROM` | The sign-in code and an invitation cannot be emailed. Locally the sign-in page shows the code |
 | `support` | `SUPPORT_EMAIL` | The product's own mail names no address to reply to, and the contact form answers `support_off` |
 | `post` | Always: `fetch` with a five second limit and no redirects | - |
@@ -8607,22 +8644,40 @@ to know:
 
 ## Checks
 
+`.husky/pre-commit` runs the first three lines, `.husky/commit-msg` the fourth and `.husky/pre-push`
+the rest, in this order. The push hook runs the git rules, the lint (in the background), the
+comment check and the split check on every push, and each other line only when the push touches
+what it covers. A change to `bun.lock`, the root `package.json` or `tsconfig.json`, or
+`packages/tsconfig` runs them all.
+
 ```bash
-cd apps/api && bun run test
-cd apps/api && bun run typecheck
-cd apps/server && bun run test && bun run typecheck
-cd apps/web && bun run typecheck
-cd packages/opensend && bun run typecheck
-cd apps/web && bun ../../packages/app/scripts/generate-route-stubs.ts --check
-cd apps/web && bun ../../packages/app/scripts/prerender-paths.ts --check
-cd apps/web && bun ../../packages/app/scripts/generate-design-system-inventory.ts --check
+cd scripts && bun git-rules/index.ts branch
+cd scripts && bun comments/index.ts --staged
+bunx oxlint@1.80.0 --deny-warnings
+cd scripts && bun git-rules/index.ts commit-msg <the message file>
+cd scripts && bun git-rules/index.ts push --refs <refs> --shas <commits> --remote <remote>
+cd scripts && bun comments/index.ts --all --check
 bun run separation:check
+cd scripts && bun test worker-separation admin-smoke
+cd apps/api && bun run typecheck
+cd packages/opensend && bun run typecheck
+cd packages/cli && bun run typecheck
+cd apps/api && bun run test
+cd apps/web && bun ../../packages/app/scripts/generate-route-stubs.ts --check
+cd apps/dashboard && bun ../../packages/app/scripts/generate-route-stubs.ts --check
+cd apps/web && bun ../../packages/app/scripts/prerender-paths.ts --check
+cd apps/web && bun ../../packages/messages/scripts/compile.ts && bunx react-router typegen && bun run typecheck
+cd apps/dashboard && bunx react-router typegen && bun run typecheck
+cd apps/admin && bun ../../packages/messages/scripts/compile.ts && bun run typecheck && bun run test
+cd scripts && bun test git-rules
 bun scripts/messages/index.ts
-bunx oxlint@1.80.0 --deny-warnings <the files you changed>
+cd scripts && bun test messages
+bun install --frozen-lockfile --dry-run --ignore-scripts
 ```
 
-The three `--check` lines say whether the route files, the list of pages the build renders (which
-also checks every blog post) and the catalog's inventory are current. No hook runs them.
+The two route checks say whether the route files of `apps/web` and `apps/dashboard` are current,
+and `prerender-paths.ts --check` whether the list of pages the build renders is, which also checks
+every blog post, the templates and the changelog.
 `bun run separation:check` is the split check (`docs/admin.md`): it builds every Worker as a dry
 run, compares each bundle with the imports it walked, and starts each Worker in workerd with no
 binding, so a Worker that Cloudflare would refuse because it throws when it starts fails here first
@@ -8641,12 +8696,17 @@ letters or more that is not a MIME type. It takes about a second, the push hook 
 `apps/`, `packages/` or `scripts/messages/` changes, and `cd scripts && bun test messages` holds
 it to its fixtures.
 
-These need tools of their own or cover the scripts, so none is in the lines above nor in a hook:
+No hook runs these. The inventory check says whether the catalog's inventory is current, the SDK
+runs need their languages, and of the tests of the scripts the push hook runs only those of
+`git-rules`, `worker-separation`, `admin-smoke` and `messages`, when their folders change:
 
 ```bash
+cd apps/server && bun run test && bun run typecheck
+cd apps/web && bun ../../packages/app/scripts/generate-design-system-inventory.ts --check
 cd apps/api && bun run sdk:python
 cd apps/api && bun run sdk:ruby
 cd apps/api && bun run sdk:go
+cd apps/api && bun run sdk:php
 cd scripts && bun test
 node_modules/.bin/tsgo --noEmit -p scripts/tsconfig.json
 ```
@@ -8655,17 +8715,18 @@ node_modules/.bin/tsgo --noEmit -p scripts/tsconfig.json
 newer; the release check runs it for a Python release. `sdk:ruby` does the same for the Ruby SDK
 and needs Ruby 3.3 or newer; the release check runs it for a Ruby release. `sdk:go` does the same
 for the Go SDK, with `gofmt` and `go vet` too, and needs Go 1.26 or newer; the release check runs
-it for a Go release. `bun test` in `scripts` runs the tests of the scripts, the comment tool, the
+it for a Go release. `sdk:php` does the same for the PHP SDK and needs PHP 8.2 or newer with its
+curl extension; the release check runs it for a PHP release. `bun test` in `scripts` runs the
+tests of the scripts, the comment tool, the
 deploy guard and the git rules among them, and the `tsgo` line typechecks them from the root of
 the repository. `scripts/tsconfig.json` maps the SDK's own `@/` prefixes and `@repo/api` as the
 web app's does, because a script that reaches the API reaches `packages/sdk` too, and no hook
 runs that typecheck. `bun run test` in `apps/api` already holds the
-generated Python, Ruby and Go files to the method list (`test/sdk-languages.test.ts`), and needs
-none of the three languages: the generator writes Go as `gofmt` would. One test runs Python when
+generated Python, Ruby, Go and PHP files to the method list (`test/sdk-languages.test.ts`), and needs
+none of the four languages: the generator writes Go as `gofmt` would. One test runs Python when
 `python3` is there and is skipped when it is not: the signature check that the guide to connecting
 other tools prints for a step that runs code (`test/docs-connections.test.ts`).
 
 Every one of them is at zero, so a type error or a lint finding you see is yours. The API
 typecheck covers its tests and its scripts, and the web one covers `packages/app` and what it
-imports. `.husky/pre-push` runs the same checks on what a push touches, and `packages/opensend`
-is held to the house lint rules like every other package.
+imports. `packages/opensend` is held to the house lint rules like every other package.
