@@ -9,18 +9,17 @@ Code loads this file, and the import below pulls `AGENTS.md` in with it:
 
 - Two hooks in `.claude/settings.json` run after every Edit, MultiEdit and Write. One strips comments
   (rule 3) and rewrites the file, so re-read a file before editing it again. The other runs oxlint on
-  the file and reports any `house/` finding (rules 5, 6 and 11), and it rejects any edit that adds
-  `as const` (rule 5). Fix what it reports before moving on.
+  the file and reports what it finds, and any edit that adds `as const` (rule 5). Fix what it
+  reports before moving on.
 - A third hook runs before every Bash and Monitor command: `scripts/deploy-guard.sh` (the rules are
   in `scripts/deploy-guard.jq`) joins line continuations, drops quotes, and refuses any command that
   deploys or rolls back with wrangler, whatever the runner or pinned version (deploy, publish,
   versions upload/deploy, rollback, triggers deploy, pages deploy/publish/deployment create), or
   that sets the Workers Builds CI variable. Deny rules back it up. Setting or removing a Worker
   secret with `wrangler secret put`, `bulk` or `delete` is allowed: it changes configuration and
-  ships no code. Code ships
-  only through Workers Builds and Pages on a push to `main`, and a Worker only once it has its
-  Workers Builds trigger (see AGENTS.md, Build & Deploy). The same hook refuses publishing: npm,
-  pnpm, yarn or bun publishing, unpublishing, deprecating or moving a dist-tag, and npm's `stage`,
+  ships no code. Code ships only through Workers Builds on a push to `main` (see AGENTS.md,
+  Build & Deploy). The same hook refuses publishing: npm,
+  pnpm, yarn or bun publishing, unpublishing, deprecating or moving a dist-tag, and their `stage`,
   `owner`, `access`, `trust`, `token`, `org` and `team`, in every abbreviation npm accepts;
   `release:publish` and the release script's `--publish`; any
   command naming `NPM_TOKEN`, `_authToken` or `.npmrc`; the envless projects `sdk` and
@@ -30,9 +29,10 @@ Code loads this file, and the import below pulls `AGENTS.md` in with it:
   command naming `GEM_HOST_API_KEY` or `.gem/credentials`), a pushed version tag, `--tags`,
   `--follow-tags` or `--mirror`, and
   `gh release create` with such a version tag; and, for the server's image, a push or a login to a container registry
-  (`docker`, `podman` or `nerdctl` `push` and `login`, a build with `--push` or a registry output,
-  `imagetools create`, `crane` and `skopeo` copies) and `image:publish` (`scripts/deploy-guard-tests`
-  lists what is refused and what is allowed).
+  (`docker`, `podman` or `nerdctl` `push` and `login`, a build by them or `buildctl` with `--push`
+  or a registry output, `imagetools create`, and `crane` or `skopeo` copying, pushing, changing or
+  deleting an image) and `image:publish` or `image.ts publish` (`scripts/deploy-guard-tests` lists
+  what is refused and what is allowed).
   Only the owner publishes (`docs/dashboard.md`, Releasing). Two things are an agent's to do
   since the owner's word of 2026-12-13, once npm serves a version: its GitHub release (`gh
   release create` with an `sdk-v` or `cli-v` tag) and the CLI's listing in the MCP Registry

@@ -134,8 +134,9 @@ This is a Bun workspace monorepo:
 - `apps/server/` - The same API on a server of one's own (`@repo/server`), for a team that hosts
   the product itself: one Bun process that hands the API's two handlers a SQLite file where the
   Worker has D1, a folder where it has R2 and a timer where it has the schedule, serves the built
-  app (`apps/dashboard`) from the same address, and starts the sending engine underneath when its package is
-  installed. It holds no product code and no route of its own (`docs/dashboard.md`, Hosting)
+  app (`apps/dashboard`) from the same address, and starts the sending engine underneath when
+  its package is installed. It holds no product code and no route of its own (`docs/dashboard.md`,
+  Hosting)
 - `packages/app/` - The product code the site and the app run (`@repo/app`): the pages under
   `app/`, the components, hooks, helpers, constants and types, and the scripts that write route
   files, site files and pictures
@@ -328,9 +329,9 @@ Docker cannot finish until it is.
 
 The database is one Cloudflare D1 (SQLite) database, bound as `DB` in the API Worker. Product data
 is one table, `dashboard_rows` (a collection, a workspace, an id, two timestamps, a search text and
-the row as JSON), behind the `DashboardStore` interface, and sign-in has its own tables. Product code
-never writes SQL outside the store: it calls the methods of that interface. The admin API reads and
-edits the tables with SQL of its own (`ADMIN_SQL`, `docs/admin.md`).
+the row as JSON), behind the `DashboardStore` interface, and sign-in has its own tables. Product
+code never writes SQL outside the store: it calls the methods of that interface. The admin API
+reads and edits the tables with SQL of its own (`ADMIN_SQL`, `docs/admin.md`).
 
 - A migration is a numbered SQL file in `apps/api/src/db/dashboard-migrations`. The API's deploy
   applies it to the one database (`db:migrate:prod`), and nothing else does: not a dev start,
@@ -355,7 +356,7 @@ and `dashboard`, which holds what the app's dev server and build
 read (`VITE_PUBLIC_BACKEND_URL`, `SITE_URL`, `VITE_PUBLIC_STATUS_URL` and the app's own
 analytics IDs), and `sdk`, which holds the npm token the owner releases with. The owner gave the
 app a project of its own on 2026-12-12, so that the site and the app never share a value. The
-first three have two environments: `local` and `prod`. `APP_URL` is in `server` and in `web`: in `web` it is
+first three each have `local` and `prod`. `APP_URL` is in `server` and in `web`: in `web` it is
 the site's address, and in `server` the app's (`https://app.opensend.sh` in `prod` since
 2026-12-12, on the Worker since that day's deploy, `docs/dashboard.md`, Two apps). The owner made the product and its first projects on 2026-12-05, and the
 values were copied there from the old product `resendless/server`, which is no longer read.
@@ -1460,28 +1461,29 @@ Every name says what the thing is, in the casing its kind uses:
 
 | Kind | Form | Example |
 | --- | --- | --- |
-| Source file | kebab-case | `home-content.tsx`, `sender-profile.ts` |
-| Component | PascalCase, named after its file | `home-content.tsx` exports `HomeContent` |
+| Source file | kebab-case | `file-drop-zone.tsx`, `dashboard-domain-copy.ts` |
+| Component | PascalCase, named after its file | `file-drop-zone.tsx` exports `FileDropZone` |
 | Hook | `use` + PascalCase, in `hooks/use-<name>.ts` of its tree, named after it | `useIsMobile` in `use-is-mobile.ts` |
-| Function, variable, zod schema | camelCase | `convertJsonToHtml`, `sendEmailRequest` |
-| Type, interface | PascalCase, no `I`/`T` prefix | `OutgoingMessage`, not `IOutgoingMessage` |
-| Prop type | the component's name + `Props` | `TemplateCanvasProps` for `TemplateCanvas` |
-| Constant | UPPER_SNAKE | `BYTES_PER_KIBIBYTE` |
-| Copy thunk with no parameters | UPPER_SNAKE | `AUDIENCE_EMPTY_TITLE` |
-| Helper that takes arguments | camelCase, even in a constants file | `audienceEmptyCopy(name)` |
-| Keyed set key | the UPPER_SNAKE of its value | `'fade-in-blur'` is `FADE_IN_BLUR` |
+| Function, variable, zod schema | camelCase | `convertJsonToHtml`, `methodListInput` |
+| Type, interface | PascalCase, no `I`/`T` prefix | `DashboardMethodSpec`, not `IDashboardMethodSpec` |
+| Prop type | the component's name + `Props` | `FileDropZoneProps` for `FileDropZone` |
+| Constant | UPPER_SNAKE | `MAX_PASSWORD_LENGTH` |
+| Copy thunk with no parameters | UPPER_SNAKE | `DASHBOARD_DNS_EMPTY_TITLE` |
+| Helper that takes arguments | camelCase, even in a constants file | `dashboardAskFileUnread(name)` |
+| Keyed set key | the UPPER_SNAKE of its value | `'sign-in'` is `SIGN_IN` |
 
-Acronyms are written as words: `Ai`, `Api`, `Html`, `Json`, `Oauth`, `Url`, `Id` (`AiChat`,
-`useAiSidebar`). Upstream names we vendor keep their spelling (`InputOTP*` from shadcn).
+Acronyms are written as words: `Ai`, `Api`, `Html`, `Json`, `Oauth`, `Url`, `Id` (`useObjectUrl`,
+`DashboardOauthClient`). Upstream names we vendor keep their spelling (`InputOTP*` from shadcn).
 
 There are no enums and no `as const`. A set of values is an interface, a constant typed with it and
 a union derived from the interface (rule 5).
 
 Only default-export where a framework demands it: React Router route modules under `app/` in
-`apps/web` and `packages/app`, and tool configs. Everything else exports by name.
+`apps/web`, `apps/dashboard`, `apps/admin` and `packages/app`, and tool configs. Everything else
+exports by name.
 
 A few set keys cannot spell their value and are named for their role instead. Leave them as they
-are: opaque codes (hex colours, ID prefixes like `'thr'`, durations like `'1d'`, SQLSTATE codes),
+are: opaque codes (hex colours, ID prefixes like `'aud'`, durations like `'7d'`, SQLSTATE codes),
 MIME sets whose keys drop the `image/` prefix, sets keyed by role (`LIST_NAV_KEYS`), the path
 registries (rule 11), whose keys name the page or endpoint so a URL can change without renaming
 its key, and a value that is empty.
@@ -1497,12 +1499,12 @@ Two `house/` rules enforce the mechanical part: `house/file-names-are-kebab-case
 
 A toast is a title and a line that says what happened next or what to do about it. `20 marked as
 read` on its own is half a notification. The wrapper in `packages/ui/lib/toast.ts` enforces it:
-`ToastDetails` in `types/types/lib.ts` makes `description` a required, non-empty `ReactNode`, and
+`ToastDetails` in `types/types/lib.ts` makes `description` a required, non-null `ReactNode`, and
 `toast.promise` takes a `{ message, description }` object (or a function returning one) for both
 `success` and `error`, so a bare string does not compile.
 
-- Import `toast` from `@repo/ui/lib/toast`. Only that file and `packages/ui/components/toaster.tsx`
-  import `sonner`.
+- Import `toast` from `@repo/ui/lib/toast`. Only that file, `packages/ui/components/toaster.tsx`
+  and the toast types in `types/types/lib.ts` import `sonner`.
 - Never widen the type back to optional, never pass `description: ''` or `undefined`, and never
   reach for `toast.custom` to dodge it. `toast.custom` is for toasts whose body is its own layout,
   which carries its own second line.
@@ -1530,9 +1532,12 @@ registry and the router, every link, the API and the SDK follow.
 | Registry | File in `apps/api/src/constants` | Holds |
 | --- | --- | --- |
 | `APP_PATHS` | `app-paths.ts` | every web route, the public pages included |
-| `API_PATHS`, `AUTH_ENDPOINT_PATHS` | `api-paths.ts` | everything the Worker serves, as full Hono patterns, and the platform paths the SDK calls |
+| `API_PATHS` | `api-paths.ts` | everything the Worker serves, as full Hono patterns, and the platform paths the SDK calls |
 | `DOCS_PATHS` | `docs-paths.ts` | the docs pages that code links to |
-| `GOOGLE_DNS_PATHS`, `GITHUB_API_PATHS` | `vendor-paths.ts` | third-party API paths |
+| `GOOGLE_DNS_PATHS`, `GITHUB_API_PATHS` and ten more | `vendor-paths.ts` | third-party paths |
+| `ADMIN_APP_PATHS` | `admin-app-paths.ts` | the admin panel's routes |
+| `ADMIN_API_PATHS` | `admin-api-paths.ts` | the admin API's routes |
+| `SDK_PATHS` | `sdk-paths.ts` | the test server's control path for the SDKs in other languages |
 
 They live in the API package because every package imports it: `#api/constants/app-paths` inside
 the API, `@repo/api/constants/app-paths` everywhere else. A path that only one package uses and
@@ -1552,7 +1557,7 @@ that is not a URL, such as a build script's file-system path, goes in that packa
 - The React Router table (`app/route-groups.ts`, `constants/app-routes.ts`) is built from
   `APP_PATHS`. `bunx react-router routes --json` must not change when you refactor around it.
 
-`house/paths-are-constants` in `lint/house-rules.mjs` enforces it everywhere outside the registry
+`house/paths-are-constants` enforces it in the folders of `PATH_SCOPE_ROOTS`, outside the registry
 files (any `*-paths.ts`). It flags a string that starts with `/` and a letter, a template that
 starts with one, and path segments appended to a registry key (`${APP_PATHS.DASHBOARD}/${id}`).
 Joining a file-system registry (`SYSTEM_PATHS` and the like) is allowed, and so are a trailing `/`
@@ -1566,8 +1571,9 @@ CLI, and an agent can do over MCP and in the assistant. A capability is finished
 of them, documented, in the same change.
 
 That costs nothing extra here, because a method is declared once. `defineDashboardMethod` takes its
-namespace and call, its title and description, its effect, the scope it needs, its HTTP verb and
-path, its input and output schemas, a sample and the function that runs it. Listing it in
+namespace and call, its title, description and `ask` (a sentence a person could say to the
+assistant to use it), its effect, the scope it needs, its HTTP verb and path, its input and output
+schemas, a sample and the function that runs it. Listing it in
 `apps/api/src/lib/dashboard/methods.ts` and adding its one line to
 `apps/api/src/trpc/dashboard/index.ts` gives it every surface:
 
@@ -1629,10 +1635,10 @@ against it, and `test/dashboard-docs.test.ts` fails while the docs reference is 
 parameter or a returned field has no description, or while a printed example does not give the
 printed answer. It also sends every tool's example through the assistant, which is a client of the
 MCP layer and has no tool list of its own (`docs/dashboard.md`, Ask anything).
-`test/dashboard-coverage.test.ts` fails while a method has no screen in `packages/app`, or while a
-screen does something that is not also a tool, apart from the few a person alone may do. So a
-method ships with a `.describe()` on every field, a `sample` that runs and a screen
-(`docs/dashboard.md`, The docs).
+`test/dashboard-coverage.test.ts` fails while a method has no screen in `packages/app`, apart from
+the few for programs alone, or while a screen does something that is not also a tool, apart from
+the few a person alone may do. So a method ships with a `.describe()` on every field, a `sample`
+that runs and a screen (`docs/dashboard.md`, The docs).
 
 ```bash
 cd apps/api && bun run sdk:methods && bun run docs:reference && bun run test
@@ -1645,8 +1651,9 @@ it:
 
 - `PRODUCT_CONFIG` holds `NAME`, `DOMAIN`, `KEY_PREFIX` (the start of every API key), `PACKAGE_SCOPE` (the
   npm organisation the packages are published under, `open-send`), the repository's owner
-  and name (`opensendhq/opensend`) and `SOCIAL_HANDLE`, the
-  one handle of its accounts on X and LinkedIn. Below it, the same file derives the rest: `PRODUCT_NAME`, `PRODUCT_SLUG` (the name
+  and name (`opensendhq/opensend`), `SOCIAL_HANDLE`, the one handle of its accounts on X and
+  LinkedIn, and `SUPPORT_MAILBOX`, the mailbox of `PRODUCT_SUPPORT_EMAIL`.
+  Below it, the same file derives the rest, among them `PRODUCT_NAME`, `PRODUCT_SLUG` (the name
   in lowercase letters and digits), `PRODUCT_CLASS` (the name as the SDK's class is spelled),
   `PRODUCT_ENV_PREFIX`, `PRODUCT_KEY_PREFIX`, `PRODUCT_PACKAGE` (the SDK's name on npm,
   `@open-send/sdk`), `PRODUCT_SERVER_PACKAGE` (`@open-send/server`), `PRODUCT_SERVER_COMMAND`
@@ -1655,9 +1662,10 @@ it:
   `PRODUCT_REPOSITORY_URL`, `PRODUCT_X_URL`, `PRODUCT_LINKEDIN_URL` and `productTitle(page)` for a page title. Import them as `#api/constants/product-config` in `apps/api` and as
   `@repo/api/constants/product-config` everywhere else. If you need a value it does not derive
   yet, add it there.
-- The packages on npm are named for what they are, under the scope that carries the name:
-  `@open-send/sdk`, `@open-send/cli` and `@open-send/server`. The owner chose that on 2026-12-06
-  ("the lib is already opensend in the name"), so a rename never puts the name back into them.
+- The packages are named for what they are, under the scope that carries the name:
+  `@open-send/sdk`, `@open-send/cli` and `@open-send/server` (not on npm). The owner chose that
+  on 2026-12-06 ("the lib is already opensend in the name"), so a rename never puts the name back
+  into them.
 - Renaming the product is a change to `NAME`. These follow the name by hand, because a tool
   outside the code reads them: the folder, the command and the import alias of
   the SDK (`packages/opensend`, with its entries in `lint/constants.mjs` and `.husky/pre-push`) and
@@ -1694,18 +1702,17 @@ it:
   the change that adds it. So do `README.md` and its logo in `.github/`, drawn from the paths of
   `product-logo.ts`, which the public repository `opensendhq/opensend` shows too. The logo is the paths in
   `packages/ui/constants/product-logo.ts`.
-- The product was called Resendless until 2026-12-05. Nothing the product reads carries that
-  word any more. That evening the owner asked for it to be replaced everywhere before the first
-  deploy: the values moved to the envless product `opensend` (see Environment), production got
-  a new D1 database, `opensend`, and `DASHBOARD_SEAL_SALT` became `opensend:platform`. The salt
-  is now fixed for good: every secret production stores is sealed with it, so never change it
-  again, whatever the product is called later. A local database made before that day holds
-  sealed values nothing can read any more (start it afresh). The old database `resendless` and
-  the old envless product still exist, unread: removing them is the owner's.
+- The product was called Resendless until 2026-12-05, when the owner had that word replaced
+  everywhere. Nothing the product reads carries it any more: the values are in the envless product
+  `opensend` (see Environment), production's D1 database is `opensend`, and `DASHBOARD_SEAL_SALT`
+  is `opensend:platform`. The salt is fixed for good: every secret production stores is sealed
+  with it, so never change it, whatever the product is called later. The old database
+  `resendless` and the old envless product still exist, unread: removing them is the owner's.
 - The domain is in the config too: `DOMAIN`, with `PRODUCT_DOMAIN`, `PRODUCT_SITE_URL`,
-  `PRODUCT_API_HOST` and `PRODUCT_API_URL` derived from it (the site on the apex, the API on
-  `api.`). It names our cloud and nothing else: the default address of the SDK and the CLI, and
-  the examples in the docs. A running copy never reads it. Its own addresses come from the
+  `PRODUCT_SUPPORT_EMAIL` and the `PRODUCT_*_HOST` and `PRODUCT_*_URL` of the API, the app and
+  the status page derived from it (the site on the apex, the others on `api.`, `app.` and
+  `status.`). It names our cloud and nothing else: the default address of the SDK and the CLI, and
+  the examples in the docs. A running copy takes its own addresses only from the
   environment (`API_URL`, `APP_URL`, `COOKIE_DOMAIN`), so the same build runs on any host, and
   a page that shows the address of the API it talks to prints `BACKEND_URL`, never the config.
   One thing follows the domain by hand, because it is published on its own:
@@ -1718,9 +1725,9 @@ it:
   header) follows the config and keeps working after a rename.
 
 `apps/api/src/constants/app-config.ts` is a second, older config, and it is not the product's. It
-holds the name and the hosts of the platform the SDK talks to. The SDK reads its origin from it,
-the homepage names the platform with `APP_NAME`, and a few shared blocks read it too. Do not add
-product values to it, and do not read it to name the product.
+holds the name and the hosts of the platform `packages/sdk` talks to. That SDK reads its origin
+from it, and the homepage, the site's pages, the blog and the self-host server name the platform
+with it. Do not add product values to it, and do not read it to name the product.
 
 The gate: `house/names-come-from-config` (oxlint) refuses the name or the domain in
 `app-config.ts` written inline in code. Nothing refuses the product's own name written inline yet,
@@ -1781,7 +1788,7 @@ carries its port in its name.
 | Port | What listens | Variable |
 | --- | --- | --- |
 | 1111 | The app, the dashboard (`bun run dev` in `apps/dashboard`) | `DASHBOARD_PORT` |
-| 2222 | The API Worker | `API_PORT` |
+| 2222 | The API Worker (`bun run dev:dashboard` in `apps/api`) | `API_PORT` |
 | 3333 | The admin panel (`bun run dev` in `apps/admin`) | `ADMIN_PORT` |
 | 4444 | The admin API Worker (`bun run dev:admin` in `apps/api`) | `ADMIN_API_PORT` |
 | 5555 | The site (`bun run dev` in `apps/web`) | `SITE_PORT` |
@@ -1808,7 +1815,7 @@ What a change updates, in the same commit:
 | --- | --- |
 | changes how a part works: a route, a table, a limit, a rule, a screen, a script | the section of that part in `docs/` (`dashboard.md`, `admin.md`, `design-system.md`) |
 | adds a part that has no section yet | a new section, and its line in [Where the details live](#where-the-details-live) |
-| is something a customer uses or sees | the public docs pages (`packages/app/constants/docs-pages-*.ts`) and, on its day, the changelog (`site-changelog-platform.ts`, or the SDK's or the CLI's with a new version) |
+| is something a customer uses or sees | the public docs pages (`packages/app/constants/docs-pages-*.ts`) and, on its day, the changelog (`site-changelog-platform.ts`, or a package's own `site-changelog-*.ts` with a new version) |
 | changes what is kept about a person, for how long, who else gets it, or what a cookie or a script does | the privacy policy (`site-privacy.ts`, its keys under `site.privacy`) and its in-force date in `site-legal.ts` |
 | changes what a customer agrees to or is promised: signing up, plans, payment, closing, deleting, the licence | the terms (`site-terms.ts`, `site.terms`) and their in-force date |
 | becomes a rule every feature has to follow | this file |
