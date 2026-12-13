@@ -519,6 +519,18 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   message from the contact form does. The owner asked for that on 2026-12-05 and called it very
   important. So the product's own mail goes through `ports.mail` and never around it
   (`docs/dashboard.md`, The contact form).
+- Every letter the product sends for itself is kept, with its secrets masked, and the platform tells
+  us what became of it. `ports.mail` writes the record before the mail goes out and tags the mail
+  with it, so a letter is built with `systemLetterBody` and handed over whole
+  (`ports.mail({ to, ...letter })`), never field by field: the letter's id and its masked copy go
+  with it, and a letter built by hand would not be recorded. A secret goes in a letter's code block
+  or in a link parameter named like one, where the copy masks it. The owner asked for it on
+  2026-12-13 (`docs/dashboard.md`, The product's own mail; `docs/admin.md`, Platform mail).
+- A service posts to us at `/webhooks/<service>` on the API, verified with a secret of its own:
+  `/webhooks/polar`, `/webhooks/nextmail`, and every service that comes. The owner made it the rule
+  on 2026-12-13 ("i would like to behave them like this in future where we add for each service"),
+  and the addresses Polar and the platform had before still answer (`docs/dashboard.md`, Where
+  services post to us).
 - The product's own mail has one look, the platform's, and it is built once. A letter is data (a
   title, lines, a code or an action, notes) in `constants/dashboard-system-mail.ts`, or in
   `constants/dashboard-notices.ts` for the letters about a plan and its limits, and

@@ -775,6 +775,8 @@ describe('the rules as written down', () => {
       MAILBOX: '/domains/:id/mailboxes/:address',
       SENDS: '/sends',
       SEND: '/sends/:id',
+      SYSTEM_MAILS: '/platform-mail',
+      SYSTEM_MAIL: '/platform-mail/:id',
       VISITS: '/visits',
       VISIT: '/visits/:id',
       ACTIVITY: '/activity/:id',

@@ -108,6 +108,7 @@ the API's commands name `server`, the site's `web` and the app's `dashboard`. It
 | `NEXTMAIL_API_KEY`, `MAIL_FROM` | empty | set | The platform: sending, receiving, domains, and sign-in codes and invitations by email |
 | `SUPPORT_EMAIL` | the support address | the support address | Where an answer to the product's own mail goes, as its Reply-To, and where the contact form of the site sends a message (The contact form, below). Nothing is sent to it until the two values above are set |
 | `NEXTMAIL_API_URL`, `PLATFORM_TENANCY` | empty | empty | Optional: another platform address, and `shared` for one key for every workspace |
+| `NEXTMAIL_WEBHOOK_SECRET` | set | set | The signing secret of the platform's webhook at `/webhooks/nextmail`, which hears what became of the product's own mail (The product's own mail). Empty refuses every event |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | empty | set | The two sign-in providers |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | empty | set | Cloudflare Turnstile in front of the sign-in code. The check is on only while both have a value (Signing in, below) |
 | `IP2GEO_API_URL`, `IP2GEO_SECRET_KEY` | empty | set | ip2geo, which places the network address of a visit (Visits, below). While either is empty the place comes from Cloudflare |
@@ -1506,7 +1507,8 @@ are in neither the SDK nor the tools, and a key gets 403.
   owner of the server (`account_server`). Otherwise it closes every workspace on the free plan the
   person owns alone, with the same steps as `workspace.close` (`wipeWorkspace`), removes their
   member rows everywhere else, their visits, activity, chats, orders for workspaces and OAuth grants
-  (`DASHBOARD_ACCOUNT_PERSONAL`, one statement each with `removeMatching`), their picture, and
+  (`DASHBOARD_ACCOUNT_PERSONAL`, one statement each with `removeMatching`), the product's own mail
+  sent to the address with everything that came back about it (`forgetSystemMail`), their picture, and
   their sign-in with its sessions, provider links, password and two-factor keys (`removePerson`),
   and mails `DASHBOARD_ACCOUNT_DELETED_LETTER`. API keys belong to workspaces and record no person,
   so a key made by them in a workspace they leave stays until someone there revokes it. The
@@ -1711,7 +1713,7 @@ for a person.
   `workspace: null` with the checkout's address in `checkout`. A workspace a person was only
   invited to does not count. A server of one's own sells nothing and sets no number: every
   workspace there is on its one plan.
-- The workspace is made by the payment. `POST /v1/billing/events` calls `settleBillingChange`
+- The workspace is made by the payment. `POST /webhooks/polar` calls `settleBillingChange`
   (`lib/dashboard/workspace-orders.ts`): when the event says a subscription is active and an
   order has the customer's id, the workspace and its owner are written from the order, with the
   picture, on the plan that was paid, and the order is removed. Then the event is applied as
@@ -2243,6 +2245,17 @@ events. `images` is `ok` when the `files` port is there and the API knows its ow
 "All systems normal". It reports what is connected and linked. It does not probe the provider, so
 an outage on their side shows only once a call has failed to link.
 
+**Where services post to us.** Every outside service posts to `/webhooks/<service>` on the API
+(`API_PATHS.DASHBOARD_HOOK_...`), the owner's rule of 2026-12-13 for the ones there are and every
+one to come: `/webhooks/polar` for billing, `/webhooks/nextmail` for the product's own mail (The
+product's own mail), and `/webhooks/nextmail/:workspaceId` for the events of a linked workspace
+(The link). Each is verified with a secret of its own before anything in it is read. The
+addresses the first and the last had before, `/v1/billing/events` and
+`/v1/platform/events/:workspaceId`, answer the same, so a webhook registered earlier keeps
+working. A server of one's own hands `/webhooks/` to the API as it does `/v1` (`isApi` in
+`apps/server/src/lib/server.ts`). A new service gets its own path there, its own secret and a
+handler beside these, never a new place to post to.
+
 ## The platform: sending, domains and events on the SDK
 
 Sending, the DNS records of a domain and the delivery events come from the Nextmail platform,
@@ -2348,7 +2361,7 @@ suppression list would have been refused by the real platform.
 
 **The link.** The first time a workspace needs the platform, `platform.ts` makes it a platform
 workspace, a key in that workspace and a webhook that points at this API
-(`POST /v1/platform/events/:workspaceId`). The three creations carry idempotency keys made from the
+(`POST /webhooks/nextmail/:workspaceId` since 2026-12-13, Where services post to us). The three creations carry idempotency keys made from the
 workspace id, so a retry or two requests at once end in one workspace and one key. The result is
 one row per workspace in the `platform_links` collection. The key and the webhook secret are
 stored sealed (AES-GCM, key derived from `AUTH_SECRET`): a copy of the database alone cannot send
@@ -4742,10 +4755,11 @@ of what was stored before storage was counted (`measureStorage`, What the plan a
 and deletes rows that are safe to forget (`lib/dashboard/housekeeping.ts`):
 idempotency keys and throttle counters after a day, platform event ids after a week, reports of
 extra emails after ninety days, letters about a plan or a limit after forty days
-(`DASHBOARD_NOTICE_KEEP_MS`), visits after a year (`DASHBOARD_VISIT_KEEP_MS`) and orders for
+(`DASHBOARD_NOTICE_KEEP_MS`), visits after a year (`DASHBOARD_VISIT_KEEP_MS`), the product's own
+mail and what came back about it after a year too (`DASHBOARD_SYSTEM_MAIL_KEEP_MS`), and orders for
 another workspace that were never paid seven days after they were last asked for (More
 workspaces, and a workspace's name and picture). The store only ever deletes by age from those
-seven collections, whatever it is asked: both stores refuse any
+nine collections, whatever it is asked: both stores refuse any
 collection that `DASHBOARD_HOUSEKEEPING` does not name. The privacy page lists every one of them
 with its time (`SITE_PRIVACY_KEPT_LABELS` in `packages/app/constants/site-privacy.ts`), and
 `test/privacy-kept.test.ts` fails while one has no line there. A person's activity is not among them: it
@@ -4753,8 +4767,8 @@ stays until the account is deleted (Activity). **Logs are kept forever.** On 202
 good, so webhook deliveries (thirty days until then) and received events (ninety) left the list,
 and nothing deletes sent or received mail by itself, request logs or automation runs either (a
 person or a program can delete a received email, The platform, The files of received mail). The index
-`dashboard_rows_age` and the `REMOVE_OLD` statement name eight collections, the six of the rules
-and the two logs of migration 0012 (migration `0034_visits.sql` rewrote the index): the statement
+`dashboard_rows_age` and the `REMOVE_OLD` statement name eleven collections, the nine of the rules
+and the two logs of migration 0012 (migration `0054_system_mails.sql` rewrote the index last): the statement
 has to repeat the index's own condition for SQLite to use it, and the guard in `removeBefore` is
 what keeps the two log collections out. The customer docs say so on the
 Limits page (How long things are kept), and the privacy page lists what is still deleted. Nothing else waits on the schedule. `wrangler dev` does not fire it by itself: locally, call
@@ -4804,7 +4818,7 @@ prices, set `extraEmailCents` to `null` on Pro and Max and run `bun run billing:
 | `POLAR_SERVER` | `sandbox` for Polar's test environment. Anything else is production |
 | `POLAR_PRO_PRODUCT_ID`, `POLAR_BUSINESS_PRODUCT_ID` | The Polar products behind Pro and Max, paid by the month. A plan without a product cannot be bought (`plan_unsold`) |
 | `POLAR_PRO_YEARLY_PRODUCT_ID`, `POLAR_BUSINESS_YEARLY_PRODUCT_ID` | The same two plans paid by the year. In Polar a yearly price is a product of its own |
-| `POLAR_WEBHOOK_SECRET` | The secret of the Polar webhook that points at `POST /v1/billing/events` |
+| `POLAR_WEBHOOK_SECRET` | The secret of the Polar webhook that points at `POST /webhooks/polar` |
 | `APP_URL` | Where Polar sends the person back to: the settings page |
 
 - `billing.plans` lists the plans with both prices and the rate for extra emails, marks the
@@ -4815,7 +4829,7 @@ prices, set `extraEmailCents` to `null` on Pro and Max and run `bun run billing:
   so nothing else has to be stored to find it again.
 - `billing.invoices` lists what was charged.
 - A plan never changes because someone asked for it. It changes when Polar says a subscription
-  is active: `POST /v1/billing/events` checks the Standard Webhooks signature
+  is active: `POST /webhooks/polar` checks the Standard Webhooks signature
   (`webhook-id`, `webhook-timestamp`, `webhook-signature`, at most five minutes old), reads the
   subscription's product, status and customer, and sets the workspace's plan and how it is paid
   (`interval`, `paidUntil`). `subscription.revoked`, or a status that is not `active` or
@@ -4848,7 +4862,9 @@ rule, and its docs do not say: try it in the sandbox first.
 On 2026-12-06 the owner gave a temporary token, and `billing:sync --apply` made the meter and the
 four products in Polar's production organisation, OpenSend. Their ids are in envless `prod`, with
 the secret of a webhook made the same day that sends all nine `subscription.*` events to
-`https://api.opensend.sh/v1/billing/events`. They reach the Worker with the next deploy, or at once
+`https://api.opensend.sh/v1/billing/events`, the address it had then. Since 2026-12-13 that is an
+alias of `https://api.opensend.sh/webhooks/polar`, where the owner moves it in Polar (Where
+services post to us). They reach the Worker with the next deploy, or at once
 with `bun run secrets:push`. `bun run billing:sync` with the owner's own token reports all four in
 step. Not tried yet: a real checkout, a delivered webhook and a metered charge. The `local`
 environment points at Polar's sandbox and has no products. `test/dashboard-billing.test.ts` covers the methods with a stand-in port, the
@@ -5168,16 +5184,18 @@ the mail service, and `test/dashboard-platform.test.ts` holds the test of the Re
 
 ## The product's own mail
 
-The product sends two emails for itself, the sign-in code and the invitation to a workspace,
-and until 2026-12-05 both were plain text. That day the owner asked that "our platform
+The product sends emails for itself: the sign-in code and the invitation to a workspace first,
+and since then the letters about an account, its address, its two-factor codes, its plan and its
+limits. Until 2026-12-05 they were plain text. That day the owner asked that "our platform
 templates", the mail the platform sends and not the ready-made templates it offers, match the
 platform: its style, its typeface, both themes, the new logo and name, and built from shared
 pieces. (The message of the contact form goes to the team and stays plain text.)
 
 **A letter is data.** `DashboardSystemLetter` (`types/interfaces/dashboard-system-mail.ts`) is
 an id, a subject, a preview line, a stamp, a title, lines, then a code or an action, and notes.
-The two letters are `DASHBOARD_CODE_LETTER` and `DASHBOARD_INVITATION_LETTER` in
-`constants/dashboard-system-mail.ts`, with slots written like a template's (`{{code}}`,
+The letters are in `constants/dashboard-system-mail.ts` (the first were
+`DASHBOARD_CODE_LETTER` and `DASHBOARD_INVITATION_LETTER`) and, for a plan and its limits, in
+`constants/dashboard-notices.ts`, with slots written like a template's (`{{code}}`,
 `{{workspace}}`, `{{inviter}}`, `{{link}}`).
 
 **One layout draws them all.** `systemLetterDesign` (`lib/dashboard/system-mail.ts`) turns a
@@ -5234,6 +5252,41 @@ once in a frame set to the light scheme and once in one set to the dark scheme
 (`DesignSystemBrandMail`), and the files open by themselves too. `test/dashboard-system-mail.test.ts`
 fails while a preview is stale, and checks the logo, the typeface, both themes, the escaping
 and the letter without an address.
+
+**What is kept of it.** On 2026-12-13 the owner asked to see the platform's own mail in the admin:
+what a person was sent, as they saw it, and everything that happened to it. So `ports.mail` is
+wrapped by `keptSystemMail` (`lib/dashboard/system-mail-log.ts`) on our cloud, in
+`dashboardPortsFor` and nowhere else. Every letter writes a row in `system_mails`, under the scope
+`_`, before it is sent: the letter's id, the address, the reply-to, and the subject, text and HTML
+of its kept copy. `systemLetterBody` makes that copy beside the real one. Every slot in a letter's
+code block is masked, so a new letter with a code cannot forget to, and the value of every link
+parameter named like a secret goes (`withSecretsHidden`, with the rule the activity uses, so a
+reset link keeps its address and loses its token). Nobody with the database or the admin can
+sign in as a person from it. After the send the row holds the platform's id, or the reason it was
+refused. When the row cannot be written the mail goes out all the same: keeping a record never
+holds up a sign-in code. Not kept: the farewell of a deleted account
+(`DASHBOARD_SYSTEM_MAIL_UNKEPT`), the contact form's message, which is no letter and of which the
+privacy policy says no copy is kept, the three letters the admin sends, whose Worker writes no
+product rows, and any letter of a server of one's own.
+
+**What comes back.** A kept letter goes out with open and click tracking on and a tag holding its
+row's id (`DASHBOARD_SYSTEM_MAIL_TAG`), beside the workspace tag `_` that makes a linked
+workspace's webhook pass it by. The platform posts what happens to `POST /webhooks/nextmail`, the
+webhook the owner made in the workspace the sending key belongs to, signed with
+`NEXTMAIL_WEBHOOK_SECRET`. `receiveSystemMailEvent` refuses a wrong signature or an empty secret
+(401), passes by mail without the tag, since that workspace may send for other products, and drops
+a repeat by the event's id (`platform_events`, under `_`). Each event is a row of its own in
+`system_mail_events`, held under the mail's id: the kind, the time, and for an open or a click
+the mail app, the device, the place, the network address, whether it was the first, and the link
+with its secrets masked. The mail's row counts each kind with one atomic `adjust`, so an open and
+a click that arrive together both count. The row is written before the send, so an event the
+platform posts before the send answers finds it. The subject the platform echoes in an event holds
+the code, and it is never stored.
+
+Both collections go after a year (`DASHBOARD_SYSTEM_MAIL_KEEP_MS`, migration `0054_system_mails.sql`)
+and with the account of the address (Your account), and the privacy policy says what they hold. The
+admin shows them as Platform mail and on a person's page (`docs/admin.md`). The tests are in
+`test/system-mail-log.test.ts`, on both stores.
 
 ## The SDK and the CLI
 

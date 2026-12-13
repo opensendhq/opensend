@@ -191,6 +191,8 @@ export const platformMail =
           subject: mail.subject,
           text: mail.text,
           ...(mail.html ? { html: mail.html } : {}),
+          ...(mail.tags ? { tags: mail.tags } : {}),
+          ...(mail.tracking ? { tracking: mail.tracking } : {}),
           stream: DASHBOARD_PLATFORM_STREAM,
         },
         apiKey ? { apiKey } : {},

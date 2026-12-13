@@ -61,6 +61,7 @@ import type { DashboardObjects } from '#api/types/interfaces/dashboard-sets'
 import type { DashboardPlatform } from '#api/types/interfaces/dashboard-platform'
 import type { DashboardStatisticsPort } from '#api/types/interfaces/dashboard-statistics'
 import type { DashboardDnsPort } from '#api/types/interfaces/dashboard-dns'
+import type { DashboardSystemMailCopy } from '#api/types/interfaces/dashboard-system-mail'
 import type { DashboardRows, DashboardStoreKind } from '#api/types/types/dashboard'
 import type {
   DashboardTopicChoice,
@@ -862,6 +863,10 @@ export interface DashboardSystemMail {
   text: string
   html?: string
   replyTo?: string
+  letter?: string
+  kept?: DashboardSystemMailCopy
+  tags?: Record<string, string>
+  tracking?: DashboardSendTracking
 }
 
 export interface DashboardSessionUser {
@@ -1212,6 +1217,7 @@ export interface DashboardEnv {
   POLAR_ACCESS_TOKEN?: string
   POLAR_SERVER?: string
   POLAR_WEBHOOK_SECRET?: string
+  NEXTMAIL_WEBHOOK_SECRET?: string
   POLAR_PRO_PRODUCT_ID?: string
   POLAR_BUSINESS_PRODUCT_ID?: string
   POLAR_PRO_YEARLY_PRODUCT_ID?: string

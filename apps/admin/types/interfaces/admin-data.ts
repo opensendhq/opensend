@@ -5,6 +5,7 @@ import type {
   AdminCount,
   AdminDomainBody,
   AdminEmailBody,
+  AdminSystemMailBody,
   AdminSendingBody,
   AdminUserBody,
   AdminVisitBody,
@@ -31,6 +32,8 @@ export interface AdminQueryKeys {
   VISIT: string
   EMAILS: string
   EMAIL: string
+  SYSTEM_MAILS: string
+  SYSTEM_MAIL: string
   DOMAINS: string
   DOMAIN: string
   DOMAIN_MAILBOXES: string
@@ -288,5 +291,25 @@ export interface AdminVisitsListProps {
 
 export interface AdminSendPartProps {
   email: AdminEmailBody | undefined
+  loading: boolean
+}
+
+export interface AdminSystemMailListProps {
+  recipient?: string
+}
+
+export interface AdminMailPart {
+  subject: string
+  html: string | null
+  text: string | null
+}
+
+export interface AdminMailPartProps {
+  email: AdminMailPart | undefined
+  loading: boolean
+}
+
+export interface AdminSystemMailPartProps {
+  email: AdminSystemMailBody | undefined
   loading: boolean
 }

@@ -43,6 +43,9 @@ import type {
   DashboardPlanIds,
   DashboardPlatformLinkStates,
   DashboardPlatformOutcomes,
+  DashboardSystemMailCounts,
+  DashboardSystemMailOutcomes,
+  DashboardSystemMailVias,
   DashboardPlatformTenancies,
   DashboardRegions,
   DashboardScopes,
@@ -101,6 +104,8 @@ export const DASHBOARD_COLLECTIONS: DashboardCollections = {
   STORED_FILES: 'stored_files',
   STORAGE_MEASURES: 'storage_measures',
   HELD_EMAILS: 'held_emails',
+  SYSTEM_MAILS: 'system_mails',
+  SYSTEM_MAIL_EVENTS: 'system_mail_events',
 }
 
 export const DASHBOARD_MODES: DashboardModes = {
@@ -142,6 +147,30 @@ export const DASHBOARD_PLATFORM_LINK_STATES: DashboardPlatformLinkStates = {
 export const DASHBOARD_PLATFORM_TENANCIES: DashboardPlatformTenancies = {
   OWN: 'own',
   SHARED: 'shared',
+}
+
+export const DASHBOARD_SYSTEM_MAIL_VIAS: DashboardSystemMailVias = {
+  HUMAN: 'human',
+  PROXY: 'proxy',
+  MACHINE: 'machine',
+}
+
+export const DASHBOARD_SYSTEM_MAIL_OUTCOMES: DashboardSystemMailOutcomes = {
+  SENDING: 'sending',
+  SENT: 'sent',
+  REFUSED: 'refused',
+}
+
+export const DASHBOARD_SYSTEM_MAIL_COUNTS: DashboardSystemMailCounts = {
+  SENT: 'sent',
+  DELIVERED: 'delivered',
+  DELAYED: 'delayed',
+  BOUNCED: 'bounced',
+  COMPLAINED: 'complained',
+  FAILED: 'failed',
+  SUPPRESSED: 'suppressed',
+  OPENS: 'opens',
+  CLICKS: 'clicks',
 }
 
 export const DASHBOARD_PLATFORM_OUTCOMES: DashboardPlatformOutcomes = {
@@ -484,6 +513,7 @@ export const DASHBOARD_ID_PREFIXES: DashboardIdPrefixes = {
   OAUTH_GRANT: 'grant',
   VISIT: 'vis',
   ACTIVITY: 'act',
+  SYSTEM_MAIL: 'sml',
 }
 
 export const DASHBOARD_NAMESPACES: DashboardNamespaces = {

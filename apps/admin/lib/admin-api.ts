@@ -22,6 +22,8 @@ import type {
   AdminReceivedRow,
   AdminSessionBody,
   AdminSignInOptions,
+  AdminSystemMailBody,
+  AdminSystemMailRow,
   AdminUserBody,
   AdminUserEdit,
   AdminUserRow,
@@ -123,6 +125,14 @@ export const adminEmailsRead = (
 
 export const adminEmailRead = (id: string): Promise<AdminAnswer<AdminEmailBody>> =>
   read<AdminEmailBody>(fillPath(ADMIN_API_PATHS.EMAIL, { id }))
+
+export const adminSystemMailsRead = (
+  query: AdminQuery,
+): Promise<AdminAnswer<AdminListBody<AdminSystemMailRow>>> =>
+  read<AdminListBody<AdminSystemMailRow>>(ADMIN_API_PATHS.SYSTEM_MAILS, query)
+
+export const adminSystemMailRead = (id: string): Promise<AdminAnswer<AdminSystemMailBody>> =>
+  read<AdminSystemMailBody>(fillPath(ADMIN_API_PATHS.SYSTEM_MAIL, { id }))
 
 export const adminWorkspaceSettingsSend = (
   id: string,

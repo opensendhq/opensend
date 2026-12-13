@@ -46,6 +46,8 @@ export interface DashboardCollections {
   STORED_FILES: 'stored_files'
   STORAGE_MEASURES: 'storage_measures'
   HELD_EMAILS: 'held_emails'
+  SYSTEM_MAILS: 'system_mails'
+  SYSTEM_MAIL_EVENTS: 'system_mail_events'
 }
 
 export interface DashboardModes {
@@ -87,6 +89,30 @@ export interface DashboardPlatformLinkStates {
 export interface DashboardPlatformTenancies {
   OWN: 'own'
   SHARED: 'shared'
+}
+
+export interface DashboardSystemMailVias {
+  HUMAN: 'human'
+  PROXY: 'proxy'
+  MACHINE: 'machine'
+}
+
+export interface DashboardSystemMailOutcomes {
+  SENDING: 'sending'
+  SENT: 'sent'
+  REFUSED: 'refused'
+}
+
+export interface DashboardSystemMailCounts {
+  SENT: 'sent'
+  DELIVERED: 'delivered'
+  DELAYED: 'delayed'
+  BOUNCED: 'bounced'
+  COMPLAINED: 'complained'
+  FAILED: 'failed'
+  SUPPRESSED: 'suppressed'
+  OPENS: 'opens'
+  CLICKS: 'clicks'
 }
 
 export interface DashboardPlatformOutcomes {
@@ -429,6 +455,7 @@ export interface DashboardIdPrefixes {
   OAUTH_GRANT: 'grant'
   VISIT: 'vis'
   ACTIVITY: 'act'
+  SYSTEM_MAIL: 'sml'
 }
 
 export interface DashboardNamespaces {

@@ -39,6 +39,7 @@ import {
   platformMail,
   platformScheduling,
 } from '#api/lib/dashboard/platform-send'
+import { keptSystemMail } from '#api/lib/dashboard/system-mail-log'
 import { platformStatistics } from '#api/lib/dashboard/platform-statistics'
 import { platformSuppressions } from '#api/lib/dashboard/platform-suppressions'
 import { sealed, signedWith, unsealed } from '#api/lib/dashboard/seal'
@@ -202,6 +203,13 @@ export const platformPortsOf = (
         release: null,
       }
 
+const withKeptMail = (
+  ports: DashboardPlatformPorts,
+  env: DashboardEnv,
+  store: DashboardStore,
+): DashboardPlatformPorts =>
+  ports.mail ? { ...ports, mail: keptSystemMail(ports.mail, store, env, dashboardPorts()) } : ports
+
 export const dashboardPortsFor = (env: DashboardEnv, store: DashboardStore): DashboardPorts => ({
   ...dashboardPorts(),
   starterPlan: dashboardIsSelfHosted(env)
@@ -210,7 +218,7 @@ export const dashboardPortsFor = (env: DashboardEnv, store: DashboardStore): Das
   selfHosted: dashboardIsSelfHosted(env),
   passwords: env.AUTH_PASSWORDS === DASHBOARD_AUTH_ON,
   signUps: dashboardSignUpsOf(env),
-  ...platformPortsOf(dashboardPlatformFor(env, store), env, store),
+  ...withKeptMail(platformPortsOf(dashboardPlatformFor(env, store), env, store), env, store),
   signInUrl: env.APP_URL
     ? `${env.APP_URL.replace(TRAILING_SLASHES, '')}${APP_PATHS.DASHBOARD_SIGN_IN}`
     : null,

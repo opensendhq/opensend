@@ -1,4 +1,5 @@
 import { API_PATHS } from '@repo/api/constants/api-paths'
+import { fillPath } from '@repo/api/constants/paths'
 import { totpCodeAt, totpStepAt } from '@repo/api/lib/dashboard/totp'
 import type { DashboardTwoFactorSetup } from '@repo/api/types/interfaces/dashboard-two-factor'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
@@ -393,6 +394,10 @@ describe('the server', () => {
 
     const health = await browser.call('GET', API_PATHS.DASHBOARD_HEALTH)
     expect(health.status).toBe(200)
+    const linked = fillPath(API_PATHS.DASHBOARD_HOOK_NEXTMAIL_WORKSPACE, { workspaceId: 'ws_none' })
+    const hook = await browser.call('POST', linked, {})
+    expect(hook.status).toBe(401)
+    expect(JSON.stringify(hook.body)).toContain('unverified')
     const home = await browser.call('GET', SERVER_TEST_PATHS.HOME)
     expect(home.body).toBe(SERVER_TEST_INDEX)
     const deep = await browser.call('GET', SERVER_TEST_PATHS.DEEP_PAGE)

@@ -342,6 +342,8 @@ describe.each(Object.keys(STORES))('the %s store', (kind) => {
       'idempotency',
       'notices',
       'platform_events',
+      'system_mail_events',
+      'system_mails',
       'throttles',
       'usage_reports',
       'visits',
@@ -686,7 +688,7 @@ describe('the d1 store alone', () => {
     expect(onward.map((step) => step.detail).join(' ')).not.toContain('TEMP B-TREE')
     const cleanup = db.raw
       .query(
-        "EXPLAIN QUERY PLAN SELECT rowid FROM dashboard_rows WHERE collection IN ('idempotency', 'throttles', 'platform_events', 'webhook_deliveries', 'event_logs', 'usage_reports', 'notices', 'visits', 'workspace_orders') AND collection = ? AND created_at < ? LIMIT ?",
+        "EXPLAIN QUERY PLAN SELECT rowid FROM dashboard_rows WHERE collection IN ('idempotency', 'throttles', 'platform_events', 'webhook_deliveries', 'event_logs', 'usage_reports', 'notices', 'visits', 'workspace_orders', 'system_mails', 'system_mail_events') AND collection = ? AND created_at < ? LIMIT ?",
       )
       .all('usage_reports', 5, 10) as { detail: string }[]
     expect(cleanup.map((step) => step.detail).join(' ')).toContain('dashboard_rows_age')

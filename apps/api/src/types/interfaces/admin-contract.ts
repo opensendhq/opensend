@@ -3,6 +3,7 @@ import type {
   AdminEmailOrigin,
   AdminErrorCode,
   AdminSignInMethod,
+  AdminSystemMailStatus,
 } from '#api/types/types/admin-contract'
 import type {
   DashboardVisitEdge,
@@ -101,12 +102,40 @@ export interface AdminQueryNames {
   FILES: string
   MAILBOX: string
   ORIGIN: string
+  LETTER: string
+  HAPPENED: string
+  RECIPIENT: string
 }
 
 export interface AdminVisitKinds {
   PEOPLE: 'people'
   BOTS: 'bots'
   ALL: 'all'
+}
+
+export interface AdminSystemMailStatuses {
+  COMPLAINED: 'complained'
+  BOUNCED: 'bounced'
+  FAILED: 'failed'
+  SUPPRESSED: 'suppressed'
+  REFUSED: 'refused'
+  CLICKED: 'clicked'
+  OPENED: 'opened'
+  DELIVERED: 'delivered'
+  DELAYED: 'delayed'
+  SENT: 'sent'
+  SENDING: 'sending'
+}
+
+export interface AdminSystemMailHappenings {
+  DELIVERED: 'delivered'
+  OPENED: 'opened'
+  CLICKED: 'clicked'
+  DELAYED: 'delayed'
+  BOUNCED: 'bounced'
+  COMPLAINED: 'complained'
+  SUPPRESSED: 'suppressed'
+  FAILED: 'failed'
 }
 
 export interface AdminEmailOrigins {
@@ -130,6 +159,70 @@ export interface AdminWorkspaceFields {
 export interface AdminUserFields {
   NAME: 'name'
   EMAIL: 'email'
+}
+
+export interface AdminSystemMailRow {
+  id: string
+  createdAt: string
+  letter: string
+  to: string
+  subject: string
+  status: AdminSystemMailStatus
+  opens: number
+  clicks: number
+  lastEventAt: string | null
+}
+
+export interface AdminSystemMailCounts {
+  sent: number
+  delivered: number
+  delayed: number
+  bounced: number
+  complained: number
+  failed: number
+  suppressed: number
+  opens: number
+  clicks: number
+}
+
+export interface AdminSystemMailLink {
+  url: string
+  label: string | null
+  clicks: number
+  lastAt: string
+}
+
+export interface AdminSystemMailEvent {
+  id: string
+  type: string
+  at: string
+  detail: string | null
+  url: string | null
+  label: string | null
+  client: string | null
+  device: string | null
+  os: string | null
+  via: string | null
+  country: string | null
+  region: string | null
+  city: string | null
+  ip: string | null
+  network: string | null
+  timezone: string | null
+  userAgent: string | null
+  first: boolean | null
+}
+
+export interface AdminSystemMailBody extends AdminSystemMailRow {
+  updatedAt: string
+  replyTo: string | null
+  providerId: string | null
+  failure: string | null
+  html: string
+  text: string
+  counts: AdminSystemMailCounts
+  links: AdminSystemMailLink[]
+  events: AdminSystemMailEvent[]
 }
 
 export interface AdminEmailRow {

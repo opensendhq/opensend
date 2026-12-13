@@ -3,12 +3,6 @@ import {
   ADMIN_ACTIVITY_OUTCOME_LOOKS,
   ADMIN_ACTIVITY_WAY_LABELS,
   ADMIN_BILLING_REASON_LABELS,
-  ADMIN_INTERVAL_LABELS,
-  ADMIN_ORDER_STATUS_LOOKS,
-  ADMIN_REPORTED_LOOK,
-  ADMIN_SUBSCRIPTION_STATUS_LOOKS,
-  ADMIN_USAGE_LABELS,
-  ADMIN_WAITING_LOOK,
   ADMIN_BOT_LABELS,
   ADMIN_BOT_REASON_LABELS,
   ADMIN_BROWSER_LABELS,
@@ -17,14 +11,24 @@ import {
   ADMIN_DOMAIN_STATE_LOOKS,
   ADMIN_EMAIL_ORIGIN_LABELS,
   ADMIN_EMAIL_STATUS_LOOKS,
-  ADMIN_REGION_LABELS,
+  ADMIN_INTERVAL_LABELS,
+  ADMIN_LETTER_LABELS,
   ADMIN_MEMBER_STATE_LOOKS,
   ADMIN_METHOD_LABELS,
+  ADMIN_ORDER_STATUS_LOOKS,
   ADMIN_PLAN_LABELS,
+  ADMIN_REGION_LABELS,
+  ADMIN_REPORTED_LOOK,
   ADMIN_ROLE_LABELS,
   ADMIN_SESSION_ENDED_LOOK,
   ADMIN_SESSION_LIVE_LOOK,
+  ADMIN_SUBSCRIPTION_STATUS_LOOKS,
   ADMIN_SYSTEM_LABELS,
+  ADMIN_SYSTEM_MAIL_EVENT_STATUSES,
+  ADMIN_SYSTEM_MAIL_STATUS_LOOKS,
+  ADMIN_SYSTEM_MAIL_VIA_LABELS,
+  ADMIN_USAGE_LABELS,
+  ADMIN_WAITING_LOOK,
 } from '@/constants/admin-labels'
 import { ADMIN_NO_KINDS } from '@/constants/admin-data'
 import {
@@ -57,6 +61,9 @@ import type {
   AdminSenderItem,
   AdminSessionItem,
   AdminSubscriptionItem,
+  AdminSystemMailEventItem,
+  AdminSystemMailItem,
+  AdminSystemMailLinkItem,
   AdminUsageItem,
   AdminUserItem,
   AdminVisitAccountItem,
@@ -83,6 +90,9 @@ import type {
   AdminMailboxRow,
   AdminReceivedRow,
   AdminSender,
+  AdminSystemMailEvent,
+  AdminSystemMailLink,
+  AdminSystemMailRow,
   AdminUserMembership,
   AdminUserRow,
   AdminUserSession,
@@ -256,6 +266,48 @@ const recipientsOf = (row: AdminEmailRow): string => {
   const more = row.recipients - 1
   return more > 0 ? m['admin.emails.more']({ first, count: adminCount(more) }) : first
 }
+
+export const adminSystemMailItem = (row: AdminSystemMailRow): AdminSystemMailItem => {
+  const look = ADMIN_SYSTEM_MAIL_STATUS_LOOKS[row.status]
+  return {
+    id: row.id,
+    to: row.to || m['admin.list.unknown'](),
+    letter: adminLabel(ADMIN_LETTER_LABELS, row.letter),
+    subject: row.subject || m['admin.emails.noSubject'](),
+    status: look.label(),
+    statusBadge: look.badge,
+    opens: adminCount(row.opens),
+    clicks: adminCount(row.clicks),
+    sent: adminMoment(row.createdAt),
+  }
+}
+
+const joinedFacts = (...parts: (string | null)[]): string =>
+  parts.filter((part): part is string => Boolean(part)).join(', ')
+
+export const adminSystemMailEventItem = (event: AdminSystemMailEvent): AdminSystemMailEventItem => {
+  const look = adminLook(ADMIN_SYSTEM_MAIL_STATUS_LOOKS, ADMIN_SYSTEM_MAIL_EVENT_STATUSES[event.type] ?? '')
+  return {
+    id: event.id,
+    event: look.label(),
+    eventBadge: look.badge,
+    detail:
+      event.url ??
+      event.detail ??
+      (event.via ? adminLabel(ADMIN_SYSTEM_MAIL_VIA_LABELS, event.via) : m['admin.list.none']()),
+    place: joinedFacts(event.city, event.region, event.country, event.ip) || m['admin.list.none'](),
+    device: joinedFacts(event.client, event.device, event.os) || m['admin.list.none'](),
+    when: adminMoment(event.at),
+  }
+}
+
+export const adminSystemMailLinkItem = (link: AdminSystemMailLink): AdminSystemMailLinkItem => ({
+  id: link.url,
+  url: link.url,
+  label: link.label ?? m['admin.list.none'](),
+  clicks: adminCount(link.clicks),
+  last: adminMoment(link.lastAt),
+})
 
 export const adminEmailItem = (row: AdminEmailRow): AdminEmailItem => {
   const look = adminLook(ADMIN_EMAIL_STATUS_LOOKS, row.status)

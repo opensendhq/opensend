@@ -7,10 +7,18 @@ import {
   ADMIN_QUERY,
   ADMIN_SEARCH_MAX,
   ADMIN_SIGN_IN_METHODS,
+  ADMIN_SYSTEM_MAIL_HAPPENINGS,
   ADMIN_UNKNOWN,
   ADMIN_VISIT_KINDS,
 } from '#api/constants/admin-contract'
-import { ADMIN_COUNT, ADMIN_ID_MAX, ADMIN_NETWORK_MAX, ADMIN_WORD } from '#api/constants/admin-data'
+import {
+  ADMIN_COUNT,
+  ADMIN_ID_MAX,
+  ADMIN_LETTER_ID,
+  ADMIN_NETWORK_MAX,
+  ADMIN_RECIPIENT_MAX,
+  ADMIN_WORD,
+} from '#api/constants/admin-data'
 import {
   ADMIN_ALL_TIME_FROM_DAY,
   ADMIN_RANGE_MAX_DAYS,
@@ -48,6 +56,7 @@ import type {
   AdminMailboxesInput,
   AdminPage,
   AdminReceivedInput,
+  AdminSystemMailsInput,
   AdminUserActivityInput,
   AdminUsersInput,
   AdminVisitsInput,
@@ -176,6 +185,24 @@ export const adminWorkspacesInput = (
   ...adminPageOf(query),
   search: adminSearchOf(query),
   plan: wordOf(query, ADMIN_QUERY.PLAN, ADMIN_WORD),
+  window: adminSpanOf(query, now),
+})
+
+const recipientOf = (query: URLSearchParams): string => {
+  const text = given(query, ADMIN_QUERY.RECIPIENT).trim()
+  if (text.length > ADMIN_RECIPIENT_MAX) throw adminBadInput(ADMIN_QUERY.RECIPIENT)
+  return text
+}
+
+export const adminSystemMailsInput = (
+  query: URLSearchParams,
+  now: number,
+): AdminSystemMailsInput => ({
+  ...adminPageOf(query),
+  search: adminSearchOf(query),
+  letter: wordOf(query, ADMIN_QUERY.LETTER, ADMIN_LETTER_ID),
+  happened: choiceOf(query, ADMIN_QUERY.HAPPENED, valuesOf(ADMIN_SYSTEM_MAIL_HAPPENINGS)),
+  recipient: recipientOf(query),
   window: adminSpanOf(query, now),
 })
 

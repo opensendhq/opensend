@@ -163,7 +163,7 @@ export const dashboardPlatform = (
     Boolean(link.webhookId) && Boolean(link.webhookSecret)
 
   const eventsUrl = (workspaceId: string): string =>
-    `${address}${fillPath(API_PATHS.DASHBOARD_PLATFORM_EVENTS, { workspaceId })}`
+    `${address}${fillPath(API_PATHS.DASHBOARD_HOOK_NEXTMAIL_WORKSPACE, { workspaceId })}`
 
   const mintedKey = async (
     api: DashboardPlatformClient,

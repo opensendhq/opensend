@@ -18,6 +18,7 @@ import {
   ADMIN_CHOICES,
   ADMIN_EMAIL_ORIGINS,
   ADMIN_SIGN_IN_METHODS,
+  ADMIN_SYSTEM_MAIL_STATUSES,
   ADMIN_TWO_FACTOR_FIELD,
   ADMIN_UNKNOWN,
   ADMIN_USER_FIELDS,
@@ -34,12 +35,18 @@ import {
   DASHBOARD_MEMBER_STATUSES,
   DASHBOARD_MODES,
   DASHBOARD_REGIONS,
+  DASHBOARD_SYSTEM_MAIL_VIAS,
 } from '@repo/api/constants/dashboard-sets'
 import {
   DASHBOARD_VISIT_BROWSERS,
   DASHBOARD_VISIT_DEVICES,
   DASHBOARD_VISIT_SYSTEMS,
 } from '@repo/api/constants/dashboard-visits'
+import { DASHBOARD_SYSTEM_LETTER_SAMPLES } from '@repo/api/constants/dashboard-system-mail'
+import {
+  DASHBOARD_SYSTEM_MAIL_EVENT_COUNTS,
+  DASHBOARD_SYSTEM_MAIL_UNKEPT,
+} from '@repo/api/constants/dashboard-system-mail-log'
 import { valuesOf } from '@repo/api/constants/sets'
 import type { DesignSystemOption } from '@repo/app/types/interfaces/design-system'
 import { m } from '@repo/messages/paraglide/messages'
@@ -184,6 +191,26 @@ describe('the labels of what the API can answer', () => {
       ADMIN_WORKSPACE_FIELDS.REPLY_TO,
       ADMIN_USER_FIELDS.EMAIL,
     ])
+  })
+
+  test('every letter the platform keeps, every status of it and every event has a name', () => {
+    const kept = DASHBOARD_SYSTEM_LETTER_SAMPLES.map(({ letter }) => letter.id).filter(
+      (id) => !DASHBOARD_SYSTEM_MAIL_UNKEPT.includes(id),
+    )
+    expect(kept.length).toBeGreaterThan(20)
+    for (const id of kept) {
+      expect([id, labels.ADMIN_LETTER_LABELS[id]?.().length ?? 0]).not.toEqual([id, 0])
+    }
+    for (const via of valuesOf(DASHBOARD_SYSTEM_MAIL_VIAS)) {
+      expect(labels.ADMIN_SYSTEM_MAIL_VIA_LABELS[via]?.().length ?? 0).toBeGreaterThan(0)
+    }
+    for (const status of valuesOf(ADMIN_SYSTEM_MAIL_STATUSES)) {
+      expect(labels.ADMIN_SYSTEM_MAIL_STATUS_LOOKS[status].label().length).toBeGreaterThan(0)
+    }
+    for (const type of Object.keys(DASHBOARD_SYSTEM_MAIL_EVENT_COUNTS)) {
+      const status = labels.ADMIN_SYSTEM_MAIL_EVENT_STATUSES[type]
+      expect([type, status !== undefined]).toEqual([type, true])
+    }
   })
 
   test('a value the panel does not know is shown as it came, and a look falls back to unknown', () => {

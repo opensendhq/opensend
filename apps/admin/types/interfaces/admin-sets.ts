@@ -10,6 +10,7 @@ export interface AdminUserTabs {
   SESSIONS: 'sessions'
   VISITS: 'visits'
   ACTIVITY: 'activity'
+  MAIL: 'mail'
 }
 
 export interface AdminWorkspaceTabs {
@@ -38,6 +39,15 @@ export interface AdminSendTabs {
   TEXT: 'text'
   EVENTS: 'events'
   DETAILS: 'details'
+  JSON: 'json'
+}
+
+export interface AdminSystemMailTabs {
+  OVERVIEW: 'overview'
+  PREVIEW: 'preview'
+  TEXT: 'text'
+  EVENTS: 'events'
+  CLICKS: 'clicks'
   JSON: 'json'
 }
 

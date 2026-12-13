@@ -16,6 +16,9 @@ import type {
   AdminSenderItem,
   AdminSessionItem,
   AdminSubscriptionItem,
+  AdminSystemMailEventItem,
+  AdminSystemMailItem,
+  AdminSystemMailLinkItem,
   AdminUsageItem,
   AdminUserItem,
   AdminVisitAccountItem,
@@ -27,6 +30,118 @@ import { Badge } from '@repo/ui/components/badge'
 import { CopyButton } from '@repo/ui/components/copy-button'
 import { DATA_CELL_KINDS, DATA_COLUMN_ALIGNS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
 import type { DataCellKind, DataColumn } from '@repo/ui/types/types/ui'
+
+export const ADMIN_SYSTEM_MAIL_COLUMNS = (): DataColumn<AdminSystemMailItem>[] => [
+  {
+    id: 'to',
+    header: m['admin.emails.columnTo'](),
+    kind: DATA_CELL_KINDS.PRIMARY,
+    cell: (row) => row.to,
+  },
+  {
+    id: 'letter',
+    header: m['admin.systemMails.columnLetter'](),
+    kind: DATA_CELL_KINDS.TEXT,
+    cell: (row) => row.letter,
+  },
+  {
+    id: 'subject',
+    header: m['admin.emails.columnSubject'](),
+    kind: DATA_CELL_KINDS.TEXT,
+    hideBelow: DATA_HIDE_BELOWS.LG,
+    cell: (row) => row.subject,
+  },
+  {
+    id: 'status',
+    header: m['admin.emails.columnStatus'](),
+    kind: DATA_CELL_KINDS.BADGE,
+    hideBelow: DATA_HIDE_BELOWS.SM,
+    cell: (row) => <Badge variant={row.statusBadge}>{row.status}</Badge>,
+  },
+  {
+    id: 'opens',
+    header: m['admin.systemMails.columnOpens'](),
+    kind: DATA_CELL_KINDS.NUMBER,
+    hideBelow: DATA_HIDE_BELOWS.MD,
+    cell: (row) => row.opens,
+  },
+  {
+    id: 'clicks',
+    header: m['admin.systemMails.columnClicks'](),
+    kind: DATA_CELL_KINDS.NUMBER,
+    hideBelow: DATA_HIDE_BELOWS.MD,
+    cell: (row) => row.clicks,
+  },
+  {
+    id: 'sent',
+    header: m['admin.emails.columnSent'](),
+    kind: DATA_CELL_KINDS.DATE,
+    cell: (row) => row.sent,
+  },
+]
+
+export const ADMIN_SYSTEM_MAIL_EVENT_COLUMNS = (): DataColumn<AdminSystemMailEventItem>[] => [
+  {
+    id: 'event',
+    header: m['admin.send.columnEvent'](),
+    kind: DATA_CELL_KINDS.BADGE,
+    cell: (row) => <Badge variant={row.eventBadge}>{row.event}</Badge>,
+  },
+  {
+    id: 'detail',
+    header: m['admin.send.columnDetail'](),
+    kind: DATA_CELL_KINDS.TEXT,
+    cell: (row) => row.detail,
+  },
+  {
+    id: 'device',
+    header: m['admin.systemMail.columnDevice'](),
+    kind: DATA_CELL_KINDS.TEXT,
+    hideBelow: DATA_HIDE_BELOWS.MD,
+    cell: (row) => row.device,
+  },
+  {
+    id: 'place',
+    header: m['admin.systemMail.columnPlace'](),
+    kind: DATA_CELL_KINDS.TEXT,
+    hideBelow: DATA_HIDE_BELOWS.LG,
+    cell: (row) => row.place,
+  },
+  {
+    id: 'when',
+    header: m['admin.send.columnWhen'](),
+    kind: DATA_CELL_KINDS.DATE,
+    cell: (row) => row.when,
+  },
+]
+
+export const ADMIN_SYSTEM_MAIL_LINK_COLUMNS = (): DataColumn<AdminSystemMailLinkItem>[] => [
+  {
+    id: 'url',
+    header: m['admin.systemMail.columnLink'](),
+    kind: DATA_CELL_KINDS.PRIMARY,
+    cell: (row) => row.url,
+  },
+  {
+    id: 'label',
+    header: m['admin.systemMail.columnLabel'](),
+    kind: DATA_CELL_KINDS.TEXT,
+    hideBelow: DATA_HIDE_BELOWS.MD,
+    cell: (row) => row.label,
+  },
+  {
+    id: 'clicks',
+    header: m['admin.systemMails.columnClicks'](),
+    kind: DATA_CELL_KINDS.NUMBER,
+    cell: (row) => row.clicks,
+  },
+  {
+    id: 'last',
+    header: m['admin.systemMail.columnLast'](),
+    kind: DATA_CELL_KINDS.DATE,
+    cell: (row) => row.last,
+  },
+]
 
 export const adminEmailColumns = (scoped: boolean): DataColumn<AdminEmailItem>[] => [
   {

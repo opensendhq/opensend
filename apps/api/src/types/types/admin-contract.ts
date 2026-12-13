@@ -4,6 +4,8 @@ import type {
   AdminEmailOrigins,
   AdminErrorCodes,
   AdminSignInMethods,
+  AdminSystemMailHappenings,
+  AdminSystemMailStatuses,
   AdminVisitKinds,
 } from '#api/types/interfaces/admin-contract'
 
@@ -20,3 +22,8 @@ export type AdminEmailOrigin = AdminEmailOrigins[keyof AdminEmailOrigins]
 export type AdminChangeKind = AdminChangeKinds[keyof AdminChangeKinds]
 
 export type AdminChangeValue = string | boolean
+
+export type AdminSystemMailStatus = AdminSystemMailStatuses[keyof AdminSystemMailStatuses]
+
+export type AdminSystemMailHappening =
+  AdminSystemMailHappenings[keyof AdminSystemMailHappenings]

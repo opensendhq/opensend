@@ -6,11 +6,13 @@ import {
   ADMIN_DOMAIN_STATE_LOOKS,
   ADMIN_EMAIL_ORIGIN_LABELS,
   ADMIN_EMAIL_STATUS_LOOKS,
+  ADMIN_LETTER_LABELS,
   ADMIN_METHOD_LABELS,
   ADMIN_MODE_LABELS,
   ADMIN_REGION_LABELS,
   ADMIN_SURFACE_LABELS,
   ADMIN_SYSTEM_LABELS,
+  ADMIN_SYSTEM_MAIL_STATUS_LOOKS,
 } from '@/constants/admin-labels'
 import type { AdminFilterSection } from '@/types/interfaces/admin-data'
 import type { AdminLabels } from '@/types/types/admin-data'
@@ -19,6 +21,7 @@ import {
   ADMIN_EMAIL_ORIGINS,
   ADMIN_QUERY,
   ADMIN_SIGN_IN_METHODS,
+  ADMIN_SYSTEM_MAIL_HAPPENINGS,
   ADMIN_VISIT_KINDS,
 } from '@repo/api/constants/admin-contract'
 import {
@@ -184,6 +187,31 @@ export const ADMIN_MAILBOX_FILTER_SECTIONS = (): AdminFilterSection[] => [
 export const ADMIN_RECEIVED_FILTER_SECTIONS = (): AdminFilterSection[] => [
   { name: ADMIN_QUERY.SPAM, title: m['admin.received.spamLabel'](), options: ADMIN_RECEIVED_SPAM_OPTIONS() },
   { name: ADMIN_QUERY.FILES, title: m['admin.received.filesLabel'](), options: ADMIN_FILES_OPTIONS() },
+]
+
+export const ADMIN_LETTER_OPTIONS = (): DesignSystemOption[] => [
+  optionOf(ADMIN_FILTER_ANY, m['admin.systemMails.letterAny']()),
+  ...labelled(ADMIN_LETTER_LABELS, Object.keys(ADMIN_LETTER_LABELS)),
+]
+
+export const ADMIN_HAPPENED_OPTIONS = (): DesignSystemOption[] => [
+  optionOf(ADMIN_FILTER_ANY, m['admin.systemMails.happenedAny']()),
+  ...valuesOf(ADMIN_SYSTEM_MAIL_HAPPENINGS).map((happened) =>
+    optionOf(happened, ADMIN_SYSTEM_MAIL_STATUS_LOOKS[happened].label()),
+  ),
+]
+
+export const ADMIN_SYSTEM_MAIL_FILTER_SECTIONS = (): AdminFilterSection[] => [
+  {
+    name: ADMIN_QUERY.LETTER,
+    title: m['admin.systemMails.letterLabel'](),
+    options: ADMIN_LETTER_OPTIONS(),
+  },
+  {
+    name: ADMIN_QUERY.HAPPENED,
+    title: m['admin.systemMails.happenedLabel'](),
+    options: ADMIN_HAPPENED_OPTIONS(),
+  },
 ]
 
 export const ADMIN_EMAIL_FILTER_SECTIONS = (): AdminFilterSection[] => [

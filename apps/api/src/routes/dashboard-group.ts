@@ -88,6 +88,7 @@ import {
 import { logDetailsOf, logOutcomeOf, logToolDetailsOf } from '#api/lib/dashboard/logs'
 import { dashboardToolName } from '#api/lib/dashboard/catalog'
 import { receivePlatformEvent } from '#api/lib/dashboard/platform-events'
+import { receiveSystemMailEvent } from '#api/lib/dashboard/system-mail-log'
 import {
   unsubscribeAnswered,
   unsubscribeGonePage,
@@ -192,19 +193,55 @@ const authOf = (slots: DashboardGroupSlots, c: Context<DashboardHonoEnv>): Dashb
   return slots.auth(c.env, store, ports)
 }
 
+const platformBody = async (c: Context<DashboardHonoEnv>): Promise<string | null> => {
+  const declared = Number(c.req.header(DASHBOARD_CONTENT_LENGTH_HEADER) ?? 0)
+  if (declared > DASHBOARD_PLATFORM_MAX_BYTES) return null
+  const payload = await c.req.text()
+  return payload.length > DASHBOARD_PLATFORM_MAX_BYTES ? null : payload
+}
+
 const platformEvent = async (
   slots: DashboardGroupSlots,
   c: Context<DashboardHonoEnv>,
 ): Promise<DashboardPlatformOutcome> => {
-  const declared = Number(c.req.header(DASHBOARD_CONTENT_LENGTH_HEADER) ?? 0)
-  if (declared > DASHBOARD_PLATFORM_MAX_BYTES) return DASHBOARD_PLATFORM_OUTCOMES.TOO_LARGE
-  const payload = await c.req.text()
-  if (payload.length > DASHBOARD_PLATFORM_MAX_BYTES) return DASHBOARD_PLATFORM_OUTCOMES.TOO_LARGE
+  const payload = await platformBody(c)
+  if (payload === null) return DASHBOARD_PLATFORM_OUTCOMES.TOO_LARGE
   const store = slots.store(c.env)
   return receivePlatformEvent(
     { workspaceId: c.req.param('workspaceId') ?? '', payload, headers: c.req.raw.headers },
     { store, ports: slots.ports(c.env, store), platform: slots.platform(c.env, store) },
   )
+}
+
+const systemMailEvent = async (
+  slots: DashboardGroupSlots,
+  c: Context<DashboardHonoEnv>,
+): Promise<DashboardPlatformOutcome> => {
+  const payload = await platformBody(c)
+  if (payload === null) return DASHBOARD_PLATFORM_OUTCOMES.TOO_LARGE
+  const store = slots.store(c.env)
+  return receiveSystemMailEvent(
+    { payload, headers: c.req.raw.headers },
+    { store, env: c.env, now: slots.ports(c.env, store).now },
+  )
+}
+
+const billingEvent = async (
+  slots: DashboardGroupSlots,
+  c: Context<DashboardHonoEnv>,
+): Promise<Response> => {
+  const raw = await c.req.text()
+  const store = slots.store(c.env)
+  const ports = slots.ports(c.env, store)
+  if (!ports.billing || raw.length > DASHBOARD_BILLING_MAX_BYTES) {
+    return c.json({ outcome: DASHBOARD_PLATFORM_OUTCOMES.UNVERIFIED }, 401)
+  }
+  const reading = await ports.billing.read(raw, c.req.raw.headers)
+  if (!reading.verified) return c.json({ outcome: DASHBOARD_PLATFORM_OUTCOMES.UNVERIFIED }, 401)
+  const applied = reading.change ? await settleBillingChange(store, ports, reading.change) : false
+  return c.json({
+    outcome: applied ? DASHBOARD_PLATFORM_OUTCOMES.ACCEPTED : DASHBOARD_PLATFORM_OUTCOMES.IGNORED,
+  })
 }
 
 const requestIdOf = (c: Context<DashboardHonoEnv>): string => {
@@ -492,23 +529,15 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
       const outcome = await platformEvent(slots, c)
       return c.json({ outcome }, DASHBOARD_PLATFORM_OUTCOME_STATUS[outcome])
     })
-    .post(API_PATHS.DASHBOARD_BILLING_EVENTS, async (c) => {
-      const raw = await c.req.text()
-      const store = slots.store(c.env)
-      const ports = slots.ports(c.env, store)
-      if (!ports.billing || raw.length > DASHBOARD_BILLING_MAX_BYTES) {
-        return c.json({ outcome: DASHBOARD_PLATFORM_OUTCOMES.UNVERIFIED }, 401)
-      }
-      const reading = await ports.billing.read(raw, c.req.raw.headers)
-      if (!reading.verified) return c.json({ outcome: DASHBOARD_PLATFORM_OUTCOMES.UNVERIFIED }, 401)
-      const applied = reading.change
-        ? await settleBillingChange(store, ports, reading.change)
-        : false
-      return c.json({
-        outcome: applied
-          ? DASHBOARD_PLATFORM_OUTCOMES.ACCEPTED
-          : DASHBOARD_PLATFORM_OUTCOMES.IGNORED,
-      })
+    .post(API_PATHS.DASHBOARD_BILLING_EVENTS, (c) => billingEvent(slots, c))
+    .post(API_PATHS.DASHBOARD_HOOK_POLAR, (c) => billingEvent(slots, c))
+    .post(API_PATHS.DASHBOARD_HOOK_NEXTMAIL, async (c) => {
+      const outcome = await systemMailEvent(slots, c)
+      return c.json({ outcome }, DASHBOARD_PLATFORM_OUTCOME_STATUS[outcome])
+    })
+    .post(API_PATHS.DASHBOARD_HOOK_NEXTMAIL_WORKSPACE, async (c) => {
+      const outcome = await platformEvent(slots, c)
+      return c.json({ outcome }, DASHBOARD_PLATFORM_OUTCOME_STATUS[outcome])
     })
     .get(API_PATHS.DASHBOARD_UNSUBSCRIBE, async (c) => {
       const store = slots.store(c.env)

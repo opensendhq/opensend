@@ -23,6 +23,8 @@ export const ADMIN_API_PATHS: AdminApiPaths = {
   WORKSPACE_BILLING: '/workspaces/:id/billing',
   EMAILS: '/emails',
   EMAIL: '/emails/:id',
+  SYSTEM_MAILS: '/system-mails',
+  SYSTEM_MAIL: '/system-mails/:id',
   DOMAINS: '/domains',
   DOMAIN: '/domains/:id',
   DOMAIN_MAILBOXES: '/domains/:id/mailboxes',

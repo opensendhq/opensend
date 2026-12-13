@@ -162,7 +162,8 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
       `opensend-key:${WORKSPACE}:${link!.createdAt}`,
     )
     expect(made('POST /keys')[0]!.body.scopes).toContain('emails:send')
-    expect(api.state.hooks[0]!.url).toBe(`https://api.opensend.test${EVENTS}`)
+    const hook = fillPath(API_PATHS.DASHBOARD_HOOK_NEXTMAIL_WORKSPACE, { workspaceId: WORKSPACE })
+    expect(api.state.hooks[0]!.url).toBe(`https://api.opensend.test${hook}`)
 
     const tenant = made('POST /domains')[0]!.key
     expect(tenant).not.toBe(OWNER)

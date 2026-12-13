@@ -1,6 +1,14 @@
 import { ADMIN_NAV_GROUPS, ADMIN_NAV_IDS } from '@/constants/admin'
 import type { AdminCrumb } from '@/types/interfaces/admin'
-import { Buildings, Footprints, Globe, HouseSimple, PaperPlaneTilt, Users } from '@phosphor-icons/react'
+import {
+  Buildings,
+  EnvelopeOpen,
+  Footprints,
+  Globe,
+  HouseSimple,
+  PaperPlaneTilt,
+  Users,
+} from '@phosphor-icons/react'
 import { ADMIN_APP_PATHS } from '@repo/api/constants/admin-app-paths'
 import { m } from '@repo/messages/paraglide/messages'
 import type { ShellNavGroupData } from '@repo/ui/types/interfaces/shell'
@@ -52,6 +60,12 @@ export const ADMIN_NAV = (): ShellNavGroupData[] => [
         href: ADMIN_APP_PATHS.SENDS,
       },
       {
+        id: ADMIN_NAV_IDS.SYSTEM_MAILS,
+        label: m['admin.nav.systemMails'](),
+        icon: EnvelopeOpen,
+        href: ADMIN_APP_PATHS.SYSTEM_MAILS,
+      },
+      {
         id: ADMIN_NAV_IDS.VISITS,
         label: m['admin.nav.visits'](),
         icon: Footprints,
@@ -91,6 +105,12 @@ export const ADMIN_CRUMBS = (): AdminCrumb[] => [
     id: ADMIN_NAV_IDS.SENDS,
     label: m['admin.nav.sends'](),
     href: ADMIN_APP_PATHS.SENDS,
+  },
+  {
+    pattern: ADMIN_APP_PATHS.SYSTEM_MAIL,
+    id: ADMIN_NAV_IDS.SYSTEM_MAILS,
+    label: m['admin.nav.systemMails'](),
+    href: ADMIN_APP_PATHS.SYSTEM_MAILS,
   },
   {
     pattern: ADMIN_APP_PATHS.VISIT,

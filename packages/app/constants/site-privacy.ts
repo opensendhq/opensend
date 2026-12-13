@@ -43,6 +43,8 @@ export const SITE_PRIVACY_KEPT_LABELS: Record<string, () => string> = {
   [DASHBOARD_COLLECTIONS.NOTICES]: () => m['site.privacy.keptNotices'](),
   [DASHBOARD_COLLECTIONS.VISITS]: () => m['site.privacy.keptVisits'](),
   [DASHBOARD_COLLECTIONS.WORKSPACE_ORDERS]: () => m['site.privacy.keptOrders'](),
+  [DASHBOARD_COLLECTIONS.SYSTEM_MAILS]: () => m['site.privacy.keptSystemMails'](),
+  [DASHBOARD_COLLECTIONS.SYSTEM_MAIL_EVENTS]: () => m['site.privacy.keptSystemMailEvents'](),
 }
 
 const keptFor = (ageMs: number): string => {
@@ -182,6 +184,7 @@ export const sitePrivacySections = (): SiteLegalSection[] => [
         m['site.privacy.accountActivity'](),
         m['site.privacy.accountProvider'](),
         m['site.privacy.accountCode'](),
+        m['site.privacy.accountEmails'](),
         m['site.privacy.accountTwoFactor'](),
         m['site.privacy.accountPrograms'](),
         m['site.privacy.accountOrders'](),

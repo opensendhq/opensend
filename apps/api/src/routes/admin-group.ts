@@ -37,6 +37,7 @@ import { adminMailbox, adminMailboxes, adminReceived } from '#api/lib/admin/mail
 import {
   adminDomainsInput,
   adminEmailsInput,
+  adminSystemMailsInput,
   adminIdOf,
   adminMailboxesInput,
   adminPageOf,
@@ -72,6 +73,7 @@ import { Hono, type Context, type MiddlewareHandler } from 'hono'
 import { cors } from 'hono/cors'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import { adminEmail, adminEmails } from '#api/lib/admin/sends'
+import { adminSystemMail, adminSystemMails } from '#api/lib/admin/system-mails'
 
 const log = createLog(ADMIN_LOG_SCOPE)
 
@@ -356,6 +358,16 @@ export const adminGroupApp = (slots: AdminGroupSlots) =>
     .get(
       ADMIN_API_PATHS.EMAIL,
       reading(slots, ({ db, id }) => adminEmail(db, adminIdOf(id))),
+    )
+    .get(
+      ADMIN_API_PATHS.SYSTEM_MAILS,
+      reading(slots, ({ db, query, now }) =>
+        adminSystemMails(db, adminSystemMailsInput(query, now)),
+      ),
+    )
+    .get(
+      ADMIN_API_PATHS.SYSTEM_MAIL,
+      reading(slots, ({ db, id }) => adminSystemMail(db, adminIdOf(id))),
     )
     .get(
       ADMIN_API_PATHS.WORKSPACE,

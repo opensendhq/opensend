@@ -24,6 +24,7 @@ import { droppedPicture, pictureKeyOf } from '#api/lib/dashboard/pictures'
 import { removedView } from '#api/lib/dashboard/schemas'
 import { serverRowOf } from '#api/lib/dashboard/server'
 import { systemBrandOf, systemLetterBody } from '#api/lib/dashboard/system-mail'
+import { forgetSystemMail } from '#api/lib/dashboard/system-mail-log'
 import { wipeWorkspace, workspacePaid } from '#api/lib/dashboard/workspace-close'
 import type { DashboardContext, DashboardWorkspaceRow } from '#api/types/interfaces/dashboard'
 import { z } from 'zod'
@@ -100,6 +101,7 @@ export const removeAccount = async (
   for (const collection of DASHBOARD_ACCOUNT_PERSONAL) {
     await store.removeMatching(collection, DASHBOARD_MEMBER_USER_FIELD, userId)
   }
+  await forgetSystemMail(store, actor.email)
   await droppedPicture(ports, pictureKeyOf(ports, actor.image), null)
   await people.removePerson(userId)
   const letter = await systemLetterBody(DASHBOARD_ACCOUNT_DELETED_LETTER, systemBrandOf(ports), {})

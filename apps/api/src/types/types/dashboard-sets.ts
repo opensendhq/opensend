@@ -40,6 +40,8 @@ import type {
   DashboardPlanIds,
   DashboardPlatformLinkStates,
   DashboardPlatformOutcomes,
+  DashboardSystemMailCounts,
+  DashboardSystemMailOutcomes,
   DashboardRegions,
   DashboardScopes,
   DashboardTemplateLayouts,
@@ -78,6 +80,11 @@ export type DashboardPlatformLinkState =
   DashboardPlatformLinkStates[keyof DashboardPlatformLinkStates]
 
 export type DashboardPlatformOutcome = DashboardPlatformOutcomes[keyof DashboardPlatformOutcomes]
+
+export type DashboardSystemMailOutcome =
+  DashboardSystemMailOutcomes[keyof DashboardSystemMailOutcomes]
+
+export type DashboardSystemMailCount = DashboardSystemMailCounts[keyof DashboardSystemMailCounts]
 
 export type DashboardTemplateStatus = DashboardTemplateStatuses[keyof DashboardTemplateStatuses]
 

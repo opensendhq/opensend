@@ -3,6 +3,7 @@ import type { AdminLabels } from '@/types/types/admin-data'
 import {
   ADMIN_EMAIL_ORIGINS,
   ADMIN_SIGN_IN_METHODS,
+  ADMIN_SYSTEM_MAIL_STATUSES,
   ADMIN_TWO_FACTOR_FIELD,
   ADMIN_USER_FIELDS,
   ADMIN_WORKSPACE_FIELDS,
@@ -18,6 +19,7 @@ import {
   DASHBOARD_MEMBER_STATUSES,
   DASHBOARD_MODES,
   DASHBOARD_REGIONS,
+  DASHBOARD_SYSTEM_MAIL_VIAS,
 } from '@repo/api/constants/dashboard-sets'
 import {
   DASHBOARD_VISIT_BOT_REASONS,
@@ -33,6 +35,22 @@ import {
   DASHBOARD_ACTIVITY_OUTCOMES,
   DASHBOARD_ACTIVITY_WAYS,
 } from '@repo/api/constants/dashboard-activity'
+import { DASHBOARD_NOTICE_KINDS, DASHBOARD_NOTICE_LETTERS } from '@repo/api/constants/dashboard-notices'
+import { DASHBOARD_PLATFORM_EVENTS } from '@repo/api/constants/dashboard-platform'
+import {
+  DASHBOARD_CODE_LETTER,
+  DASHBOARD_INVITATION_LETTER,
+  DASHBOARD_PASSWORD_RESET_LETTER,
+  DASHBOARD_TWO_FACTOR_ON_LETTER,
+  DASHBOARD_TWO_FACTOR_OFF_LETTER,
+  DASHBOARD_BACKUP_CODE_LETTER,
+  DASHBOARD_TWO_FACTOR_ATTEMPTS_LETTER,
+  DASHBOARD_EMAIL_CODE_LETTER,
+  DASHBOARD_EMAIL_CHANGED_LETTER,
+  DASHBOARD_EMAIL_MOVED_LETTER,
+  DASHBOARD_TWO_FACTOR_RESET_LETTER,
+} from '@repo/api/constants/dashboard-system-mail'
+import type { AdminSystemMailStatus } from '@repo/api/types/types/admin-contract'
 import { m } from '@repo/messages/paraglide/messages'
 
 export const ADMIN_METHOD_LABELS: AdminLabels = {
@@ -180,6 +198,70 @@ export const ADMIN_DOMAIN_STATE_LOOKS: Record<string, AdminLook> = {
     label: () => m['admin.domainStates.failed'](),
     badge: 'danger',
   },
+}
+
+export const ADMIN_LETTER_LABELS: AdminLabels = {
+  [DASHBOARD_CODE_LETTER.id]: () => m['admin.letters.signInCode'](),
+  [DASHBOARD_INVITATION_LETTER.id]: () => m['admin.letters.invitation'](),
+  [DASHBOARD_PASSWORD_RESET_LETTER.id]: () => m['admin.letters.passwordReset'](),
+  [DASHBOARD_TWO_FACTOR_ON_LETTER.id]: () => m['admin.letters.twoFactorOn'](),
+  [DASHBOARD_TWO_FACTOR_OFF_LETTER.id]: () => m['admin.letters.twoFactorOff'](),
+  [DASHBOARD_BACKUP_CODE_LETTER.id]: () => m['admin.letters.backupCodeUsed'](),
+  [DASHBOARD_TWO_FACTOR_ATTEMPTS_LETTER.id]: () => m['admin.letters.twoFactorAttempts'](),
+  [DASHBOARD_EMAIL_CODE_LETTER.id]: () => m['admin.letters.emailChangeCode'](),
+  [DASHBOARD_EMAIL_CHANGED_LETTER.id]: () => m['admin.letters.emailChanged'](),
+  [DASHBOARD_EMAIL_MOVED_LETTER.id]: () => m['admin.letters.emailMoved'](),
+  [DASHBOARD_TWO_FACTOR_RESET_LETTER.id]: () => m['admin.letters.twoFactorReset'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_STARTED].id]: () => m['admin.letters.planStarted'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.WORKSPACE_READY].id]: () => m['admin.letters.workspaceReady'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_CHANGED].id]: () => m['admin.letters.planChanged'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_RENEWED].id]: () => m['admin.letters.planRenewed'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_CANCELLED].id]: () => m['admin.letters.planCancelled'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_KEPT].id]: () => m['admin.letters.planKept'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PAYMENT_FAILED].id]: () => m['admin.letters.paymentFailed'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PAYMENT_RECOVERED].id]: () => m['admin.letters.paymentRecovered'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_ENDED].id]: () => m['admin.letters.planEnded'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.ACCESS_ENDED].id]: () => m['admin.letters.accessEnded'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.USAGE_NEAR].id]: () => m['admin.letters.usageNear'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.USAGE_REACHED].id]: () => m['admin.letters.usageReached'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.CONTACTS_NEAR].id]: () => m['admin.letters.contactsNear'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.CONTACTS_REACHED].id]: () => m['admin.letters.contactsReached'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.DOMAINS_REACHED].id]: () => m['admin.letters.domainsReached'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.SEATS_REACHED].id]: () => m['admin.letters.seatsReached'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.INVITATION_WITHDRAWN].id]: () => m['admin.letters.invitationWithdrawn'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.RENEWAL_AHEAD].id]: () => m['admin.letters.renewalAhead'](),
+}
+
+export const ADMIN_SYSTEM_MAIL_STATUS_LOOKS: Record<AdminSystemMailStatus, AdminLook> = {
+  [ADMIN_SYSTEM_MAIL_STATUSES.SENDING]: { label: () => m['admin.systemMailStatuses.sending'](), badge: 'neutral' },
+  [ADMIN_SYSTEM_MAIL_STATUSES.SENT]: { label: () => m['admin.emailStatuses.sent'](), badge: 'info' },
+  [ADMIN_SYSTEM_MAIL_STATUSES.DELAYED]: { label: () => m['admin.emailStatuses.delayed'](), badge: 'warning' },
+  [ADMIN_SYSTEM_MAIL_STATUSES.DELIVERED]: { label: () => m['admin.emailStatuses.delivered'](), badge: 'success' },
+  [ADMIN_SYSTEM_MAIL_STATUSES.OPENED]: { label: () => m['admin.emailStatuses.opened'](), badge: 'success' },
+  [ADMIN_SYSTEM_MAIL_STATUSES.CLICKED]: { label: () => m['admin.emailStatuses.clicked'](), badge: 'success' },
+  [ADMIN_SYSTEM_MAIL_STATUSES.SUPPRESSED]: { label: () => m['admin.systemMailStatuses.suppressed'](), badge: 'warning' },
+  [ADMIN_SYSTEM_MAIL_STATUSES.REFUSED]: { label: () => m['admin.systemMailStatuses.refused'](), badge: 'danger' },
+  [ADMIN_SYSTEM_MAIL_STATUSES.FAILED]: { label: () => m['admin.emailStatuses.failed'](), badge: 'danger' },
+  [ADMIN_SYSTEM_MAIL_STATUSES.BOUNCED]: { label: () => m['admin.emailStatuses.bounced'](), badge: 'danger' },
+  [ADMIN_SYSTEM_MAIL_STATUSES.COMPLAINED]: { label: () => m['admin.emailStatuses.complained'](), badge: 'danger' },
+}
+
+export const ADMIN_SYSTEM_MAIL_VIA_LABELS: AdminLabels = {
+  [DASHBOARD_SYSTEM_MAIL_VIAS.HUMAN]: () => m['admin.systemMail.viaHuman'](),
+  [DASHBOARD_SYSTEM_MAIL_VIAS.PROXY]: () => m['admin.systemMail.viaProxy'](),
+  [DASHBOARD_SYSTEM_MAIL_VIAS.MACHINE]: () => m['admin.systemMail.viaMachine'](),
+}
+
+export const ADMIN_SYSTEM_MAIL_EVENT_STATUSES: Record<string, AdminSystemMailStatus> = {
+  [DASHBOARD_PLATFORM_EVENTS.EMAIL_SENT]: ADMIN_SYSTEM_MAIL_STATUSES.SENT,
+  [DASHBOARD_PLATFORM_EVENTS.EMAIL_DELIVERED]: ADMIN_SYSTEM_MAIL_STATUSES.DELIVERED,
+  [DASHBOARD_PLATFORM_EVENTS.EMAIL_DELIVERY_DELAYED]: ADMIN_SYSTEM_MAIL_STATUSES.DELAYED,
+  [DASHBOARD_PLATFORM_EVENTS.EMAIL_BOUNCED]: ADMIN_SYSTEM_MAIL_STATUSES.BOUNCED,
+  [DASHBOARD_PLATFORM_EVENTS.EMAIL_COMPLAINED]: ADMIN_SYSTEM_MAIL_STATUSES.COMPLAINED,
+  [DASHBOARD_PLATFORM_EVENTS.EMAIL_FAILED]: ADMIN_SYSTEM_MAIL_STATUSES.FAILED,
+  [DASHBOARD_PLATFORM_EVENTS.EMAIL_SUPPRESSED]: ADMIN_SYSTEM_MAIL_STATUSES.SUPPRESSED,
+  [DASHBOARD_PLATFORM_EVENTS.EMAIL_OPENED]: ADMIN_SYSTEM_MAIL_STATUSES.OPENED,
+  [DASHBOARD_PLATFORM_EVENTS.EMAIL_CLICKED]: ADMIN_SYSTEM_MAIL_STATUSES.CLICKED,
 }
 
 export const ADMIN_EMAIL_STATUS_LOOKS: Record<string, AdminLook> = {

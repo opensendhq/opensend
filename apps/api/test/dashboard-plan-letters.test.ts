@@ -600,7 +600,7 @@ describe('migration 0045', () => {
       DASHBOARD_SQL.REMOVE_OLD.lastIndexOf(')'),
     )
     expect(inner).toContain("'workspace_orders'")
-    const plan = db.raw.query(`EXPLAIN QUERY PLAN ${inner}`).all('workspace_orders', 5, 10) as { detail: string }[]
+    const plan = sqliteD1().raw.query(`EXPLAIN QUERY PLAN ${inner}`).all('workspace_orders', 5, 10) as { detail: string }[]
     expect(plan.map((step) => step.detail).join(' ')).toContain('dashboard_rows_age')
   })
 })

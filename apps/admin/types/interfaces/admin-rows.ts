@@ -11,6 +11,36 @@ export interface AdminUserItem {
   admin: boolean
 }
 
+export interface AdminSystemMailItem {
+  id: string
+  to: string
+  letter: string
+  subject: string
+  status: string
+  statusBadge: BadgeProps['variant']
+  opens: string
+  clicks: string
+  sent: string
+}
+
+export interface AdminSystemMailEventItem {
+  id: string
+  event: string
+  eventBadge: BadgeProps['variant']
+  detail: string
+  place: string
+  device: string
+  when: string
+}
+
+export interface AdminSystemMailLinkItem {
+  id: string
+  url: string
+  label: string
+  clicks: string
+  last: string
+}
+
 export interface AdminEmailItem {
   id: string
   workspaceId: string

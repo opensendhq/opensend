@@ -32,6 +32,7 @@ export const ADMIN_NAV_IDS: AdminNavIds = {
   WORKSPACES: 'workspaces',
   DOMAINS: 'domains',
   SENDS: 'sends',
+  SYSTEM_MAILS: 'system-mails',
   VISITS: 'visits',
 }
 

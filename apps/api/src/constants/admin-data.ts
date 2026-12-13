@@ -1,11 +1,16 @@
 import {
   ADMIN_SIGN_IN_METHODS,
+  ADMIN_SYSTEM_MAIL_HAPPENINGS,
   ADMIN_USER_FIELDS,
   ADMIN_WORKSPACE_FIELDS,
 } from '#api/constants/admin-contract'
 import { DASHBOARD_LIMIT_IDS } from '#api/constants/dashboard'
 import { DASHBOARD_CREDENTIAL_PROVIDER } from '#api/constants/dashboard-auth'
-import { DASHBOARD_COLLECTIONS } from '#api/constants/dashboard-sets'
+import {
+  DASHBOARD_COLLECTIONS,
+  DASHBOARD_SYSTEM_MAIL_COUNTS,
+  DASHBOARD_SYSTEM_MAIL_OUTCOMES,
+} from '#api/constants/dashboard-sets'
 import type { AdminSendingCounts } from '#api/types/interfaces/admin-contract'
 import type {
   AdminEditField,
@@ -15,6 +20,7 @@ import type {
   AdminVisitFields,
 } from '#api/types/interfaces/admin-data'
 import { valuesOf } from '#api/constants/sets'
+import type { AdminSystemMailHappening } from '#api/types/types/admin-contract'
 import type {
   AdminUserField,
   AdminWorkspaceEditFields,
@@ -26,6 +32,9 @@ const textAt = (alias: string, path: string): string =>
 
 const botAt = (alias: string): string =>
   `CASE WHEN json_type(${alias}.data, '$.isBot') = 'true' THEN 1 ELSE 0 END`
+
+const numberAt = (alias: string, path: string): string =>
+  `COALESCE(CASE WHEN json_type(${alias}.data, '${path}') IN ('integer', 'real') THEN json_extract(${alias}.data, '${path}') END, 0)`
 
 const countAt = (alias: string, path: string): string =>
   `CASE WHEN json_type(${alias}.data, '${path}') = 'array' THEN json_array_length(${alias}.data, '${path}') ELSE 0 END`
@@ -41,6 +50,21 @@ const flagAt = (alias: string, path: string): string =>
 
 const filesAt = (alias: string): string =>
   `CASE WHEN json_type(${alias}.data, '$.attachments') = 'array' THEN json_array_length(${alias}.data, '$.attachments') ELSE 0 END`
+
+const SYSTEM_MAIL_COUNTS_SQL: string = valuesOf(DASHBOARD_SYSTEM_MAIL_COUNTS)
+  .map((count) => `${numberAt('m', `$.${count}`)} AS ${count}`)
+  .join(', ')
+
+export const ADMIN_SYSTEM_MAIL_HAPPENED_SQL: Record<AdminSystemMailHappening, string> = {
+  [ADMIN_SYSTEM_MAIL_HAPPENINGS.DELIVERED]: `${numberAt('m', '$.delivered')} > 0`,
+  [ADMIN_SYSTEM_MAIL_HAPPENINGS.OPENED]: `${numberAt('m', '$.opens')} > 0`,
+  [ADMIN_SYSTEM_MAIL_HAPPENINGS.CLICKED]: `${numberAt('m', '$.clicks')} > 0`,
+  [ADMIN_SYSTEM_MAIL_HAPPENINGS.DELAYED]: `${numberAt('m', '$.delayed')} > 0`,
+  [ADMIN_SYSTEM_MAIL_HAPPENINGS.BOUNCED]: `${numberAt('m', '$.bounced')} > 0`,
+  [ADMIN_SYSTEM_MAIL_HAPPENINGS.COMPLAINED]: `${numberAt('m', '$.complained')} > 0`,
+  [ADMIN_SYSTEM_MAIL_HAPPENINGS.SUPPRESSED]: `${numberAt('m', '$.suppressed')} > 0`,
+  [ADMIN_SYSTEM_MAIL_HAPPENINGS.FAILED]: `(${numberAt('m', '$.failed')} > 0 OR json_extract(m.data, '$.outcome') = '${DASHBOARD_SYSTEM_MAIL_OUTCOMES.REFUSED}')`,
+}
 
 export const ADMIN_SQL: AdminSqlStatements = {
   USERS:
@@ -166,6 +190,20 @@ export const ADMIN_SQL: AdminSqlStatements = {
   EMAIL_MODE: "json_extract(e.data, '$.mode') = ?",
   EMAIL_SINCE: 'e.created_at >= ?',
   EMAIL_UNTIL: 'e.created_at <= ?',
+  SYSTEM_MAILS: `SELECT m.id, m.created_at AS createdAt, ${textAt('m', '$.letter')} AS letter, ${textAt('m', '$.to')} AS recipient, ${textAt('m', '$.subject')} AS subject, ${textAt('m', '$.outcome')} AS outcome, ${SYSTEM_MAIL_COUNTS_SQL}, json_extract(m.data, '$.lastEventAt') AS lastEventAt FROM dashboard_rows m`,
+  SYSTEM_MAILS_COUNT: 'SELECT COUNT(*) AS total FROM dashboard_rows m',
+  SYSTEM_MAILS_ORDER: ' ORDER BY m.created_at DESC, m.rowid DESC LIMIT ? OFFSET ?',
+  SYSTEM_MAIL_SCOPE: "m.collection = 'system_mails' AND m.workspace_id = '_'",
+  SYSTEM_MAIL_SEARCH:
+    "(m.id = ? OR json_extract(m.data, '$.providerId') = ? OR instr(lower(json_extract(m.data, '$.to')), ?) > 0 OR instr(lower(json_extract(m.data, '$.subject')), ?) > 0)",
+  SYSTEM_MAIL_LETTER: "json_extract(m.data, '$.letter') = ?",
+  SYSTEM_MAIL_RECIPIENT: "json_extract(m.data, '$.to') = ?",
+  SYSTEM_MAIL_SINCE: 'm.created_at >= ?',
+  SYSTEM_MAIL_UNTIL: 'm.created_at <= ?',
+  SYSTEM_MAIL:
+    "SELECT m.id, m.created_at AS createdAt, m.updated_at AS updatedAt, m.data FROM dashboard_rows m WHERE m.collection = 'system_mails' AND m.workspace_id = '_' AND m.id = ?",
+  SYSTEM_MAIL_EVENTS:
+    "SELECT v.id, v.data FROM dashboard_rows v WHERE v.collection = 'system_mail_events' AND v.workspace_id = ? ORDER BY v.created_at DESC, v.rowid DESC LIMIT ?",
   OWNER_TWO_FACTOR:
     "SELECT u.two_factor_enabled AS twoFactor FROM dashboard_rows m JOIN auth_users u ON u.id = json_extract(m.data, '$.userId') WHERE m.collection = 'members' AND m.workspace_id = ? AND json_extract(m.data, '$.role') = 'owner' ORDER BY m.created_at ASC, m.rowid ASC LIMIT 1",
   CHANGES:
@@ -277,6 +315,8 @@ export const ADMIN_EMAIL_RECIPIENTS_SHOWN: number = 3
 
 export const ADMIN_EMAIL_EVENTS_MAX: number = 200
 
+export const ADMIN_SYSTEM_MAIL_EVENTS_MAX: number = 500
+
 export const ADMIN_MISSING_TABLE: string = 'no such table'
 
 export const ADMIN_ADDRESS_AT: string = '@'
@@ -359,6 +399,10 @@ export const ADMIN_NO_SENDING: AdminSendingCounts = {
 export const ADMIN_ID_MAX: number = 128
 
 export const ADMIN_WORD: RegExp = /^[a-z][a-z0-9_]{0,39}$/
+
+export const ADMIN_RECIPIENT_MAX: number = 320
+
+export const ADMIN_LETTER_ID: RegExp = /^[a-z][a-z0-9-]{0,59}$/
 
 export const ADMIN_COUNT: RegExp = /^\d{1,7}$/
 

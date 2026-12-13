@@ -1,3 +1,4 @@
+import { AdminSystemMailList } from '@/components/admin-system-mail-list'
 import { AdminEntityFailed } from '@/components/admin-entity-failed'
 import { AdminEntityMissing } from '@/components/admin-entity-missing'
 import { AdminEntityPage } from '@/components/admin-entity-page'
@@ -85,6 +86,9 @@ export function AdminUser() {
       ) : null}
       {tabs.tab === ADMIN_USER_TABS.VISITS ? <AdminUserVisits userId={id} /> : null}
       {tabs.tab === ADMIN_USER_TABS.ACTIVITY ? <AdminUserActivity userId={id} /> : null}
+      {tabs.tab === ADMIN_USER_TABS.MAIL && data ? (
+        <AdminSystemMailList recipient={data.email} />
+      ) : null}
     </AdminEntityPage>
   )
 }

@@ -5,6 +5,7 @@ import type { AdminDefer } from '#api/types/types/admin'
 import type {
   AdminChoice,
   AdminSignInMethod,
+  AdminSystemMailHappening,
   AdminVisitKind,
 } from '#api/types/types/admin-contract'
 
@@ -99,6 +100,17 @@ export interface AdminSqlStatements {
   EMAIL_MODE: string
   EMAIL_SINCE: string
   EMAIL_UNTIL: string
+  SYSTEM_MAILS: string
+  SYSTEM_MAILS_COUNT: string
+  SYSTEM_MAILS_ORDER: string
+  SYSTEM_MAIL_SCOPE: string
+  SYSTEM_MAIL_SEARCH: string
+  SYSTEM_MAIL_LETTER: string
+  SYSTEM_MAIL_RECIPIENT: string
+  SYSTEM_MAIL_SINCE: string
+  SYSTEM_MAIL_UNTIL: string
+  SYSTEM_MAIL: string
+  SYSTEM_MAIL_EVENTS: string
   OWNER_TWO_FACTOR: string
   CHANGES: string
   CHANGE_INSERT: string
@@ -485,6 +497,45 @@ export interface AdminEmailsInput extends AdminPage {
   origin: string
   workspace: string
   window: AdminWindow | null
+}
+
+export interface AdminSystemMailsInput extends AdminPage {
+  search: string
+  letter: string
+  happened: AdminSystemMailHappening | null
+  recipient: string
+  window: AdminWindow | null
+}
+
+export interface AdminSystemMailRecord {
+  id: string
+  createdAt: unknown
+  letter: unknown
+  recipient: unknown
+  subject: unknown
+  outcome: unknown
+  sent: unknown
+  delivered: unknown
+  delayed: unknown
+  bounced: unknown
+  complained: unknown
+  failed: unknown
+  suppressed: unknown
+  opens: unknown
+  clicks: unknown
+  lastEventAt: unknown
+}
+
+export interface AdminSystemMailDetailRecord {
+  id: string
+  createdAt: unknown
+  updatedAt: unknown
+  data: string
+}
+
+export interface AdminSystemMailEventRecord {
+  id: string
+  data: string
 }
 
 export interface AdminEmailRecord {

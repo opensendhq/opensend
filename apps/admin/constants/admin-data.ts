@@ -5,6 +5,7 @@ import type {
 import type {
   AdminDomainTabs,
   AdminSendTabs,
+  AdminSystemMailTabs,
   AdminTimeKinds,
   AdminUserTabs,
   AdminVisitTabs,
@@ -33,6 +34,8 @@ export const ADMIN_QUERY_KEYS: AdminQueryKeys = {
   VISIT: 'visit',
   EMAILS: 'emails',
   EMAIL: 'email',
+  SYSTEM_MAILS: 'system-mails',
+  SYSTEM_MAIL: 'system-mail',
   DOMAINS: 'domains',
   DOMAIN: 'domain',
   DOMAIN_MAILBOXES: 'domain-mailboxes',
@@ -79,6 +82,7 @@ export const ADMIN_USER_TABS: AdminUserTabs = {
   SESSIONS: 'sessions',
   VISITS: 'visits',
   ACTIVITY: 'activity',
+  MAIL: 'mail',
 }
 
 export const ADMIN_WORKSPACE_TABS: AdminWorkspaceTabs = {
@@ -105,6 +109,15 @@ export const ADMIN_DOMAIN_TABS: AdminDomainTabs = {
   RECEIVED: 'received',
   SENDING: 'sending',
   EVENTS: 'events',
+}
+
+export const ADMIN_SYSTEM_MAIL_TABS: AdminSystemMailTabs = {
+  OVERVIEW: 'overview',
+  PREVIEW: 'preview',
+  TEXT: 'text',
+  EVENTS: 'events',
+  CLICKS: 'clicks',
+  JSON: 'json',
 }
 
 export const ADMIN_SEND_TABS: AdminSendTabs = {

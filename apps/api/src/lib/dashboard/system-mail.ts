@@ -49,7 +49,12 @@ import type { DashboardDesignStyle } from '#api/types/types/dashboard-design'
 import type { DashboardPorts } from '#api/types/interfaces/dashboard'
 import { compileDesign } from '#api/lib/dashboard/design-render'
 import { PRODUCT_NAME } from '#api/constants/product-config'
-import { filledSlots } from '#api/lib/dashboard/slots'
+import {
+  DASHBOARD_SYSTEM_SECRET_MASK,
+  DASHBOARD_URL_PARAMETER,
+} from '#api/constants/dashboard-system-mail-log'
+import { dashboardActivityHides } from '#api/constants/dashboard-activity'
+import { filledSlots, slotsIn } from '#api/lib/dashboard/slots'
 import { APP_PATHS } from '#api/constants/app-paths'
 
 const light = DASHBOARD_SYSTEM_LIGHT
@@ -446,15 +451,44 @@ const htmlOf = (letter: DashboardSystemLetter, brand: DashboardSystemBrand): Pro
   return made
 }
 
+export const withSecretsHidden = (text: string): string =>
+  text.replace(DASHBOARD_URL_PARAMETER, (whole: string, lead: string, name: string) =>
+    dashboardActivityHides(name) ? `${lead}${name}=${DASHBOARD_SYSTEM_SECRET_MASK}` : whole,
+  )
+
+const keptValuesOf = (
+  letter: DashboardSystemLetter,
+  values: Record<string, string>,
+): Record<string, string> => {
+  const codes = slotsIn(letter.code ?? '')
+  return Object.fromEntries(
+    Object.entries(values).map(([slot, value]) => [
+      slot,
+      codes.includes(slot) ? DASHBOARD_SYSTEM_SECRET_MASK : withSecretsHidden(value),
+    ]),
+  )
+}
+
 export const systemLetterBody = async (
   letter: DashboardSystemLetter,
   brand: DashboardSystemBrand,
   values: Record<string, string>,
-): Promise<DashboardSystemLetterBody> => ({
-  subject: filledSlots(letter.subject, values, false),
-  text: filledSlots(systemLetterText(letter, brand), values, false),
-  html: filledSlots(await htmlOf(letter, brand), values, true),
-})
+): Promise<DashboardSystemLetterBody> => {
+  const text = systemLetterText(letter, brand)
+  const html = await htmlOf(letter, brand)
+  const shown = keptValuesOf(letter, values)
+  return {
+    letter: letter.id,
+    subject: filledSlots(letter.subject, values, false),
+    text: filledSlots(text, values, false),
+    html: filledSlots(html, values, true),
+    kept: {
+      subject: withSecretsHidden(filledSlots(letter.subject, shown, false)),
+      text: withSecretsHidden(filledSlots(text, shown, false)),
+      html: withSecretsHidden(filledSlots(html, shown, true)),
+    },
+  }
+}
 
 export const systemMailPreviews = async (): Promise<DashboardSystemMailPreview[]> => {
   const previews: DashboardSystemMailPreview[] = []

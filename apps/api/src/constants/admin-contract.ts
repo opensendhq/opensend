@@ -6,6 +6,8 @@ import type {
   AdminErrorCodes,
   AdminQueryNames,
   AdminSignInMethods,
+  AdminSystemMailHappenings,
+  AdminSystemMailStatuses,
   AdminUserFields,
   AdminVisitKinds,
   AdminWorkspaceFields,
@@ -68,6 +70,9 @@ export const ADMIN_QUERY: AdminQueryNames = {
   FILES: 'files',
   MAILBOX: 'mailbox',
   ORIGIN: 'origin',
+  LETTER: 'letter',
+  HAPPENED: 'happened',
+  RECIPIENT: 'recipient',
 }
 
 export const ADMIN_CHOICES: AdminChoices = {
@@ -98,6 +103,31 @@ export const ADMIN_VISIT_KINDS: AdminVisitKinds = {
   PEOPLE: 'people',
   BOTS: 'bots',
   ALL: 'all',
+}
+
+export const ADMIN_SYSTEM_MAIL_STATUSES: AdminSystemMailStatuses = {
+  COMPLAINED: 'complained',
+  BOUNCED: 'bounced',
+  FAILED: 'failed',
+  SUPPRESSED: 'suppressed',
+  REFUSED: 'refused',
+  CLICKED: 'clicked',
+  OPENED: 'opened',
+  DELIVERED: 'delivered',
+  DELAYED: 'delayed',
+  SENT: 'sent',
+  SENDING: 'sending',
+}
+
+export const ADMIN_SYSTEM_MAIL_HAPPENINGS: AdminSystemMailHappenings = {
+  DELIVERED: 'delivered',
+  OPENED: 'opened',
+  CLICKED: 'clicked',
+  DELAYED: 'delayed',
+  BOUNCED: 'bounced',
+  COMPLAINED: 'complained',
+  SUPPRESSED: 'suppressed',
+  FAILED: 'failed',
 }
 
 export const ADMIN_EMAIL_ORIGINS: AdminEmailOrigins = {

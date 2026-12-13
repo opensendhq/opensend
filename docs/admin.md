@@ -171,6 +171,8 @@ sessions.
 | GET | `/domains/:id/received` | a page of the mail the domain received, newest first, `mailbox` narrowing it to one address |
 | GET | `/emails` | a page of the emails every workspace sent, newest first, or one workspace's with `workspace` |
 | GET | `/emails/:id` | one sent email whole: its content, every address, headers, tags, files' names and the platform's events |
+| GET | `/system-mails` | a page of the platform's own mail, newest first, narrowed by a search, `letter`, `happened`, `recipient` and a time |
+| GET | `/system-mails/:id` | one of them: the copy that was kept, its counts, every event and each link with its clicks |
 | GET | `/visits` | a page of visits in a time, people unless `kind` says otherwise |
 | GET | `/visits/summary` | visits, visitors, people and bots in a time, by day, page, source, part, country, city, browser, system and device |
 | GET | `/visits/:id` | one visit with all it holds, its network's count, and the accounts seen on that network |
@@ -255,7 +257,10 @@ blind-copied to either. `test/admin-data.test.ts` plants each of those in the da
 every route for them, and `test/admin-edits.test.ts` does the same for the list of emails. The
 list shows a mail's subject and first readers, as the owner asked on 2026-12-11, and the page of
 one sent email shows all of it, as he asked on 2026-12-12 ("see the content, the statuses, who sent
-and everything that nextmail sends us"); every read is logged with the admin who made it. A picture
+and everything that nextmail sends us"); every read is logged with the admin who made it. The page of
+one of the platform's own emails holds its body too: the copy the product kept, with every code
+and link token masked before it was stored, so no read of it shows a secret (Platform mail). A
+picture
 is never sent either: the panel's content policy loads no image from elsewhere, and an email's
 HTML is drawn locked (`EmailBodyFrame`): no script runs, no image from elsewhere loads, so its open
 tracking never fires, and a link is only shown, never followed, so no click is counted and nothing
@@ -411,6 +416,40 @@ Every email a workspace sent, from every workspace, in one list: the owner asked
   read of it is logged with the admin who made it, as every read is. The privacy policy says the
   team can see sent emails whole.
 
+## Platform mail
+
+Every email the platform sent for itself: sign-in codes, invitations, and the letters about an
+account, its plan and its limits. The owner asked for it on 2026-12-13 ("a system that lists email
+sends that are of the platform under activity, so an email we send to the users so we see the body
+what they see and of course all events, if he clicked how many times and what nextmail gives to
+us"). How they are kept and how their events come back is in `docs/dashboard.md`, The product's own
+mail.
+
+- `/platform-mail` is the third entry of the Activity group, after Sends (`AdminSystemMailList`):
+  the search first (the address, the subject, an id or the platform's id), one Filters menu (the
+  letter, by its name, and what happened: delivered, opened, clicked, delayed, bounced, complained,
+  suppressed or failed, where failed takes in the letters the platform refused), the time it was
+  sent, and a table of the address, the letter, the subject, the status, the opens, the clicks and
+  the time. `recipient` in the address narrows it to one person, shown as a chip that clears it.
+- The status is read from what happened, not from one stored word: complained, bounced, failed,
+  suppressed, refused, clicked, opened, delivered, delayed, sent or sending, the first that holds,
+  so two events that arrive together never leave it wrong (`statusOf` in
+  `lib/admin/system-mails.ts`).
+- The same list is the tab Platform mail of a person's page, given the address the account signs in
+  with now. Mail to an address it had before is found by searching for that address.
+- `/platform-mail/:id` is one email: Overview (its id, the letter, the address, the reply-to, the
+  status, why it was refused, its opens and clicks, the platform's id, when it was sent and the
+  last event), Preview (the kept HTML, locked as in Sends), Plain text, Events (every event with its
+  link or detail, the mail app and device, the place and network address), Clicks (each link with
+  how many times it was clicked and when last) and JSON. Codes and link tokens read ••••••: that is
+  what was kept, and the panel has nothing else to show.
+- The page polls every 15 seconds, and the list of everyone's every 60, as Sends does.
+- Not here: the farewell of a deleted account, the contact form's message, and the admin's own
+  letters (its sign-in code, an address it moved, a two-factor it reset), which nothing keeps.
+
+`test/admin-system-mails.test.ts` in `apps/api` covers the list, its filters, the page, the index
+each read walks and that only a signed-in admin gets an answer.
+
 ## Visits
 
 A visit is one page of the product opened in a browser, on the site, the docs, the blog, the
@@ -519,7 +558,9 @@ the same parts: the sign-in frame and code input of the product's sign-in, its s
   complaint rates.
 - `/users` and `/workspaces` are lists, and `/users/:id` and `/workspaces/:id` the page of one
   (Adding a page). `/sends` lists the emails of every workspace and `/sends/:id` is one of them
-  (Sends). `/visits` has the tabs Overview, its figures, and All visits, the list, each
+  (Sends). `/platform-mail` lists the emails the platform sent for itself and `/platform-mail/:id`
+  is one of them (Platform mail); the page of a person has them as its tab Platform mail.
+  `/visits` has the tabs Overview, its figures, and All visits, the list, each
   row leading to `/visits/:id`.
 - The page of a workspace has the tabs Overview, Usage, Members, Emails (the list of Sends, given
   the workspace), Domains, Sending, Billing (Billing) and Settings, a form with

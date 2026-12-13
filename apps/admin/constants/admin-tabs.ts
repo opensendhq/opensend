@@ -1,9 +1,10 @@
 import {
   ADMIN_DOMAIN_TABS,
-  ADMIN_USER_TABS,
-  ADMIN_VISIT_TABS,
-  ADMIN_VISITS_TABS,
   ADMIN_SEND_TABS,
+  ADMIN_SYSTEM_MAIL_TABS,
+  ADMIN_USER_TABS,
+  ADMIN_VISITS_TABS,
+  ADMIN_VISIT_TABS,
   ADMIN_WORKSPACE_TABS,
 } from '@/constants/admin-data'
 import type {
@@ -12,6 +13,7 @@ import type {
   AdminVisitTab,
   AdminVisitsTab,
   AdminSendTab,
+  AdminSystemMailTab,
   AdminWorkspaceTab,
 } from '@/types/types/admin-sets'
 import {
@@ -65,6 +67,7 @@ export const ADMIN_USER_TAB_ITEMS: PageTabItem<AdminUserTab>[] = [
     label: () => m['admin.user.tabActivity'](),
     icon: CursorClick,
   },
+  { value: ADMIN_USER_TABS.MAIL, label: () => m['admin.nav.systemMails'](), icon: EnvelopeOpen },
 ]
 
 export const ADMIN_WORKSPACE_TAB_ITEMS: PageTabItem<AdminWorkspaceTab>[] = [
@@ -134,6 +137,23 @@ export const ADMIN_VISIT_TAB_ITEMS: PageTabItem<AdminVisitTab>[] = [
 export const ADMIN_VISITS_TAB_ITEMS: PageTabItem<AdminVisitsTab>[] = [
   { value: ADMIN_VISITS_TABS.OVERVIEW, label: () => m['admin.tabs.overview'](), icon: ChartBar },
   { value: ADMIN_VISITS_TABS.LIST, label: () => m['admin.visits.tabList'](), icon: ListBullets },
+]
+
+export const ADMIN_SYSTEM_MAIL_TAB_ITEMS: PageTabItem<AdminSystemMailTab>[] = [
+  { value: ADMIN_SYSTEM_MAIL_TABS.OVERVIEW, label: () => m['admin.tabs.overview'](), icon: Info },
+  { value: ADMIN_SYSTEM_MAIL_TABS.PREVIEW, label: () => m['admin.send.tabPreview'](), icon: Eye },
+  { value: ADMIN_SYSTEM_MAIL_TABS.TEXT, label: () => m['admin.send.tabText'](), icon: TextAlignLeft },
+  {
+    value: ADMIN_SYSTEM_MAIL_TABS.EVENTS,
+    label: () => m['admin.send.tabEvents'](),
+    icon: ClockCounterClockwise,
+  },
+  {
+    value: ADMIN_SYSTEM_MAIL_TABS.CLICKS,
+    label: () => m['admin.systemMail.tabClicks'](),
+    icon: CursorClick,
+  },
+  { value: ADMIN_SYSTEM_MAIL_TABS.JSON, label: () => m['admin.send.tabJson'](), icon: Code },
 ]
 
 export const ADMIN_SEND_TAB_ITEMS: PageTabItem<AdminSendTab>[] = [

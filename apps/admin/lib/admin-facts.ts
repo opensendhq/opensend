@@ -16,12 +16,14 @@ import {
   ADMIN_EMAIL_ORIGIN_LABELS,
   ADMIN_EMAIL_STATUS_LOOKS,
   ADMIN_INTERVAL_LABELS,
+  ADMIN_LETTER_LABELS,
   ADMIN_METHOD_LABELS,
   ADMIN_MODE_LABELS,
   ADMIN_PLACE_SOURCE_LABELS,
   ADMIN_REGION_LABELS,
   ADMIN_SURFACE_LABELS,
   ADMIN_SYSTEM_LABELS,
+  ADMIN_SYSTEM_MAIL_STATUS_LOOKS,
 } from '@/constants/admin-labels'
 import {
   adminAgo,
@@ -51,6 +53,7 @@ import type {
   AdminDomainBody,
   AdminEmailBody,
   AdminMailboxBody,
+  AdminSystemMailBody,
   AdminUserBody,
   AdminVisitBody,
   AdminWorkspaceBillingBody,
@@ -693,6 +696,49 @@ const sentByOf = (email: AdminEmailBody): string => {
   if (email.broadcastId) return m['admin.send.byBroadcast']({ origin, id: email.broadcastId })
   return origin
 }
+
+export const adminSystemMailFacts = (
+  email: AdminSystemMailBody | undefined,
+): PropertyListItem[] | null =>
+  email
+    ? [
+        { id: 'id', label: m['admin.send.id'](), value: email.id, copy: email.id, field: true },
+        {
+          id: 'letter',
+          label: m['admin.systemMails.letterLabel'](),
+          value: adminLabel(ADMIN_LETTER_LABELS, email.letter),
+        },
+        { id: 'to', label: m['admin.send.to'](), value: email.to, copy: email.to, field: true },
+        {
+          id: 'replyTo',
+          label: m['admin.send.replyTo'](),
+          value: email.replyTo || m['admin.list.none'](),
+        },
+        {
+          id: 'status',
+          label: m['admin.send.status'](),
+          value: ADMIN_SYSTEM_MAIL_STATUS_LOOKS[email.status].label(),
+        },
+        ...(email.failure
+          ? [{ id: 'failure', label: m['admin.systemMail.failure'](), value: email.failure }]
+          : []),
+        { id: 'opens', label: m['admin.systemMails.columnOpens'](), value: adminCount(email.opens) },
+        { id: 'clicks', label: m['admin.systemMails.columnClicks'](), value: adminCount(email.clicks) },
+        {
+          id: 'platform',
+          label: m['admin.send.platform'](),
+          value: email.providerId ?? m['admin.send.notHanded'](),
+          copy: email.providerId ?? undefined,
+          field: email.providerId !== null,
+        },
+        { id: 'created', label: m['admin.send.created'](), value: adminMoment(email.createdAt) },
+        {
+          id: 'lastEvent',
+          label: m['admin.systemMail.lastEvent'](),
+          value: email.lastEventAt ? adminMoment(email.lastEventAt) : m['admin.list.none'](),
+        },
+      ]
+    : null
 
 export const adminEmailFacts = (email: AdminEmailBody | undefined): PropertyListItem[] | null =>
   email

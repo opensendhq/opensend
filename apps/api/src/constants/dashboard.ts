@@ -224,6 +224,8 @@ export const DASHBOARD_SEARCH_FIELDS: Record<DashboardCollection, readonly strin
   [DASHBOARD_COLLECTIONS.STORED_FILES]: [],
   [DASHBOARD_COLLECTIONS.STORAGE_MEASURES]: [],
   [DASHBOARD_COLLECTIONS.HELD_EMAILS]: [],
+  [DASHBOARD_COLLECTIONS.SYSTEM_MAILS]: ['to', 'subject', 'letter'],
+  [DASHBOARD_COLLECTIONS.SYSTEM_MAIL_EVENTS]: [],
 }
 
 export const DASHBOARD_ERROR_STATUS: Record<DashboardErrorCode, number> = {

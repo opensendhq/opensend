@@ -17,7 +17,7 @@ export const DASHBOARD_SQL: DashboardSqlStatements = {
   REMOVE_WORKSPACE: 'DELETE FROM dashboard_rows WHERE workspace_id = ?',
   REMOVE_MATCHING: 'DELETE FROM dashboard_rows WHERE collection = ? AND ',
   REMOVE_OLD:
-    "DELETE FROM dashboard_rows WHERE rowid IN (SELECT rowid FROM dashboard_rows WHERE collection IN ('idempotency', 'throttles', 'platform_events', 'webhook_deliveries', 'event_logs', 'usage_reports', 'notices', 'visits', 'workspace_orders') AND collection = ? AND created_at < ? LIMIT ?)",
+    "DELETE FROM dashboard_rows WHERE rowid IN (SELECT rowid FROM dashboard_rows WHERE collection IN ('idempotency', 'throttles', 'platform_events', 'webhook_deliveries', 'event_logs', 'usage_reports', 'notices', 'visits', 'workspace_orders', 'system_mails', 'system_mail_events') AND collection = ? AND created_at < ? LIMIT ?)",
   ROWS: 'SELECT data FROM dashboard_rows WHERE ',
   COUNT: 'SELECT COUNT(*) AS total FROM dashboard_rows WHERE ',
   FIND: 'SELECT data FROM dashboard_rows WHERE collection = ? AND ',
