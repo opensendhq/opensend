@@ -79,7 +79,7 @@ cd "$APP_DIR"
 if "$BUN" add "$ENGINE_PACKAGE" >/dev/null 2>&1; then
   say "installed the engine, which sends from this server"
 else
-  say "the engine is not published yet, so this server sends through Nextmail with a key you give on the setup page. Run this again once it is, to add it."
+  say "the engine could not be installed, so this server sends through Nextmail with a key you give on the setup page. Run this again to try it once more."
 fi
 
 say "writing the settings, the service and the proxy entry"

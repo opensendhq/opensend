@@ -78,6 +78,7 @@ export const siteSelfHostServices = (): DocsBlock[] =>
       m['site.selfHost.valueGithub'](),
     ],
     [named(SITE_SELF_HOST_ENV.OPEN_ROUTER_API_KEY), m['site.selfHost.valueModel']()],
+    [named(SITE_SELF_HOST_ENV.AI_CHAT_MODEL), m['site.selfHost.valueModelName']()],
   ])
 
 export const SITE_SELF_HOST_FACTS: HomepageFact[] = [

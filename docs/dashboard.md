@@ -7415,8 +7415,8 @@ PUBLIC REPO", the docs and the app alike, so that "others can contribute the sam
 contributing file, and "lets make sure no api key is exposed". The public repository is
 `opensendhq/opensend` (`PRODUCT_CONFIG`), which until then held only the README, the licence,
 `SECURITY.md` and the logo, and holds the whole tree since that night. The private
-`opensendhq/os` was deleted on 2026-12-13, so a push deploys a Worker only once its Workers
-Builds project is connected to `opensendhq/opensend` (below).
+`opensendhq/os` was deleted on 2026-12-13, and the five Workers build from
+`opensendhq/opensend` since that day (below).
 
 What was prepared that day:
 
@@ -7433,7 +7433,8 @@ What was prepared that day:
   (`opensend.api_keys.list()`). Every commit's author is the owner's GitHub no-reply address. A
   test value that looked like a personal address became `name@mail.co/`, in two tests, a test
   table and `docs/admin.md`.
-- **`CONTRIBUTING.md`** at the root: the layout, what runs without our values (the test suites,
+- **`CONTRIBUTING.md`** at the root: the layout, how to run it with envless (`bun run env:setup`,
+  then `bun run dev:contributor`), what runs without our values (the test suites,
   the typechecks and `bun run start`), the house rules in short, and commits and pull requests
   from a fork.
 - **What GitHub's community standards ask for.** The owner asked on 2026-12-12 that the
@@ -7507,8 +7508,7 @@ Where the move stands:
 3. Done on 2026-12-13: `origin` is `https://github.com/opensendhq/opensend.git`, set once `os`
    was gone. A push names a release tag by name and never uses `--tags` or `--mirror`, since the
    local tag `mailbox-history` holds 1,135 commits of the old history that must not reach GitHub.
-4. Done on 2026-12-13, differently: the owner deleted `opensendhq/os` rather than archiving it.
-5. The owner's: accept content reports (Settings, Moderation options, Reported content), the one
+4. The owner's: accept content reports (Settings, Moderation options, Reported content), the one
    item of GitHub's community standards that is a setting, not a file. Neither GitHub's REST API
    nor its GraphQL API can set it.
 
@@ -7526,7 +7526,7 @@ them what Cloudflare gives the Worker:
 | File storage (`FILES`) | R2 | A folder, `<data>/files` |
 | The one-minute schedule | A cron trigger | A timer in the process, which never runs twice at once |
 | Work after the answer (`waitUntil`) | The Worker runtime | Kept by the process and finished before it stops |
-| The caller's address | `cf-connecting-ip` | The address that connected, or the one a proxy on the same machine reports |
+| The caller's address | `cf-connecting-ip` | The address that connected, or the one a proxy on the same machine or in `SERVER_TRUSTED_PROXIES` reports |
 | The web app | A static host | The built files, from the same address as the API |
 
 The folder is a `DashboardBucket` like R2 (`apps/server/src/lib/bucket.ts`): one file for the
@@ -7539,8 +7539,10 @@ files. `Bun.write` is not used for the stream, because it never settles when the
 is the server's own address (`SERVER_URL`), which the server forwards to the engine, so the copy
 needs that address to be a public `https` one, as a webhook does.
 
-Everything the API answers is under `/v1`, and no page of the web app is, so one address serves
-both: a path under `/v1` goes to the API and everything else to the web app. The web app is
+Everything the API answers is under `/v1`, apart from the OAuth discovery documents under
+`/.well-known/` (`SERVER_API_DISCOVERY`) and the webhooks services post to under `/webhooks/`, and
+no page of the web app is, so one address serves both: those paths go to the API and everything
+else to the web app. The web app is
 built for that with `bun run build:portable` in `apps/dashboard`, which builds no address in:
 `BACKEND_URL` then is the address the page was opened from. Since 2026-12-10 that web app is the
 dashboard alone (Two apps): the server ships no marketing page and no docs, an address that is
@@ -7550,7 +7552,7 @@ form, because the form is a page of the site, and nothing decides otherwise yet:
 there only names where an answer to the server's own mail goes (the hosting page of the docs and
 the package's README say so since that day). Its sidebar's logo stays in the app (since
 2026-12-12): on our cloud the logo leads from the dashboard's first page to the homepage, and a
-build with no site of its own, which is what `build:portable` makes (it takes no `APP_URL` from
+build with no site of its own, which is what `build:portable` makes (it takes no `SITE_URL` from
 the shell either), leads it to that first page instead (`brandTargetOf` in
 `packages/app/lib/web-surface.ts`, `SURFACE_HAS_SITE` in `constants/web-surfaces.ts`). Settings
 has no Documents tab there either: the terms and the privacy page are the hosted service's, and
@@ -7566,6 +7568,9 @@ the privacy page says it does not cover such a server.
 | `setup --url <address>` | Writes the files of a Linux server (below). `--setup-code <code>` writes a setup code of one's own into the settings file |
 | `relay` | Runs the SMTP relay alone, in front of the API at `SERVER_SMTP_API_URL`, with no database and no HTTP port (SMTP, below) |
 | `version`, `help` | Show the version, or this list |
+
+A password is asked for twice, or read from standard input with `--password-stdin`, which is how the
+installer hands it over.
 
 | Variable | Default | What it is |
 | --- | --- | --- |
@@ -7586,10 +7591,15 @@ It reads plain environment variables, not envless: whoever hosts it has none. It
 above, passes on the values the Worker reads when they are set (`SERVER_PASSED_ENV`), and passes
 every `ENGINE_` value to the engine.
 
-Four things about the machine reach the API in the process and not as values: a setup code its
-settings give, whether the engine is installed, how the server sends right now, and where its
-settings say the platform is (`instanceHosted` in `lib/dashboard/instance.ts`, kept for each store
-in `lib/dashboard/host.ts`). They are not names of `DashboardEnv`, because no Worker has them, so
+A backup is the data folder (the database with its `-wal` file, `files/` and `engine/`) together with
+`AUTH_SECRET`, which seals the saved platform key and signs every session. Copy the folder while the
+server is stopped, since the database is SQLite in WAL mode. The image keeps a secret it made in
+`/data/auth-secret`, so its volume holds both.
+
+Five things about the machine reach the API in the process and not as values: a setup code its
+settings give, whether the engine is installed, how the server sends right now, where its
+settings say the platform is, and where it takes mail over SMTP (`instanceHosted` in
+`lib/dashboard/instance.ts`, kept for each store in `lib/dashboard/host.ts`). They are not names of `DashboardEnv`, because no Worker has them, so
 nothing has to be added to envless or to the Worker's secret table for them.
 
 **The owner and who else gets in.** A new server can send no mail, so no code can reach the
@@ -7646,8 +7656,8 @@ them, and the tab says when opening sign-ups cannot let anybody in yet because t
 offers no emailed code, no Google and no GitHub.
 
 `SERVER_SIGN_UPS` and `SERVER_PLAN_LIMITS` are what a new server starts with, and nothing more.
-While no settings are stored the API answers with them (`serverSeed`). The first `owner`
-command stores them, and from then on the dashboard holds them. A server whose settings file
+While no settings are stored the API answers with them (`serverSeed`). Making the owner, on the setup
+page or with `owner <email>`, stores them, and from then on the dashboard holds them. A server whose settings file
 says something else than what is stored writes `settings_overruled` in its log at every start,
 naming the setting, so a change of the file that does nothing is never silent. `setup` no
 longer writes `SERVER_SIGN_UPS` into the file for that reason.
@@ -7669,7 +7679,8 @@ scene share. The engine's choice is greyed out while its package is missing, whi
 everywhere, since neither the image nor the server's package carries it yet (The engine, below). It reads "Coming soon. An
 update of this server brings it, with nothing to install.", the owner's word of 2026-12-12 that
 nobody is asked to install it: the installer without Docker adds `@nextmail/engine` itself, and
-the image takes it through `ENGINE_PACKAGE` once it is published, so an upgrade brings it.
+the image takes it through `ENGINE_PACKAGE` once a release is built with it. The engine is on npm
+since 2026-12-12, and the image is still built without it.
 
 - **What decides.** A choice saved in the dashboard decides (`sending` in the server's
   settings). While there is none, the settings the server started with do, as before: with
@@ -7724,16 +7735,14 @@ the engine at all (`mail_failed`).
 
 **The package.** `bun run server:npm` in `apps/server` builds the dashboard app in its portable
 form and writes `package/`: the whole server as one bundle (`server.js`), the built dashboard, the
-migrations, the manifest and README of `prebuild/`, and the two installers with the group of
-containers and Coolify's file (In containers, below). The bundle is written by `src/bundle.ts`
+migrations, the manifest and README of `prebuild/`, the two installers and their first-boot files
+(`cloud-init.sh`, `cloud-init-docker.sh`), the group of containers and Coolify's file (In containers,
+below). The bundle is written by `src/bundle.ts`
 with `Bun.build` and one plugin, which resolves `zod/v4/mini` as `zod/v4-mini`
 (`SERVER_BUNDLE_ALIASES`), the alias the API's Worker has for the same fault (Hosting, What ships
 it). Without it a bundle made from a clean install (`bun install --frozen-lockfile`, as the image
 does) stops at its first line with `ZodMiniLiteral is not a constructor`, whatever the command.
-That was found on 2026-12-12, the first time the image was built after the AI SDK 7 upgrade of
-2026-12-07: a package built on the owner's Mac started, because its `node_modules` was older than
-the lockfile. So every package and image made between those two days would have stopped at
-start. `bun run server:pack` makes
+`bun run server:pack` makes
 `package/open-send-server-<version>.tgz`. The engine is an optional peer, so a server that
 sends through the platform installs one package and one that sends by itself installs two.
 The engine is on npm since 2026-12-12 and the server's package is not, and only the owner
@@ -7749,10 +7758,12 @@ wrapper, `<product>-server`, that adds `status`, `logs`, `start`, `stop`, `resta
 `deploy/install.sh https://mail.example.com` is the one line for a new Debian or
 Ubuntu server: it installs Caddy and Bun, makes the user and the folders, installs the server's
 package and then the engine's in a second `bun add`, which may fail without stopping anything
-(since 2026-12-12: the engine is not on npm yet, and one `bun add` of both refused the whole
-install; the server then sends through the platform, and running the installer again adds the
-engine once it is published), runs `setup`, starts everything and ends with the address of the setup page and its
-code, which it asks the program for (`owner`). With an email as a second word and a terminal
+(since 2026-12-12: one `bun add` of both refused the whole install while the engine was not on npm,
+and without the engine the server sends through the platform), runs `setup`, starts everything and ends with the address of the setup page and its
+code, which it asks the program for (`owner`). It takes `@open-send/server` from npm, which is not
+published yet, so today it stops at that step unless `SERVER_PACKAGE` names a package built with
+`bun run server:pack`: the installer that works now is `install-docker.sh` (In containers, below).
+With an email as a second word and a terminal
 it asks for the owner's password instead, as it did before the setup page existed. Run a second
 time it keeps the settings, asks the program whether the server has its owner, and starts the
 service again so that what it just installed is what runs. `SETUP_CODE` in its environment is
@@ -7770,7 +7781,8 @@ Three things in those files were changed on 2026-12-06, when they first ran on L
   it is installed (since 2026-12-12, so that a server without the engine upgrades), runs `setup` with the
   address in the settings file, reloads systemd and restarts the service, so a new version
   brings its own service, proxy entry, certificate unit and wrapper. Until then it only
-  updated the packages, and a server kept the files of the version it was installed with.
+  updated the packages, and a server kept the files of the version it was installed with. It takes
+  the new version from npm, so it works once `@open-send/server` is published.
 - **`setup` replaces a file, it does not write into it.** Each file is written beside the old
   one and moved over it. `upgrade` runs from the wrapper, and a shell that is reading a file
   must not have it rewritten under it.
@@ -7785,7 +7797,9 @@ click on hetzner, digitalocean, and similar services". `deploy/cloud-init.sh` is
 with two lines added, `SERVER_URL=https://mail.example.com` on its third line and `SETUP_CODE=`
 on its fourth, so it needs no arguments: a host that takes user data runs it once, as root,
 when the server starts for the first time. `bun run server:first-boot` in `apps/server` writes it from `install.sh`
-(`firstBootScript` in `src/lib/first-boot.ts`), and a test fails while the two differ. Nothing
+(`firstBootScript` in `src/lib/first-boot.ts`), and a test fails while the two differ. Like
+`install.sh` it waits for the server's package on npm: the first-boot file that works now is
+`cloud-init-docker.sh` (In containers, below). Nothing
 is fetched from an address of ours, on purpose: the repository's address was a guess until that
 day, and a first boot that downloads a script and runs it as root must not depend on a guess.
 What a person does:
@@ -7820,9 +7834,10 @@ tests run it.
 **In containers.** The owner chose "Docker image first" on 2026-12-06. On 2026-12-12 he asked
 for "a image or install script that people would do this like coolify and other platforms", and
 since then the image is the one thing a release of the server ships for every place it runs: the
-installer with Docker, Coolify, and any platform that runs a container. Six files in
+installer with Docker, Coolify, and any platform that runs a container. Seven files in
 `apps/server/deploy` are that way: `Dockerfile`, `docker-entrypoint.sh`, `compose.yaml`,
-`compose.build.yaml`, `coolify.yaml` and `install-docker.sh`.
+`compose.build.yaml`, `coolify.yaml`, `install-docker.sh` and its first-boot form
+`cloud-init-docker.sh`.
 
 - **The image** is `ghcr.io/opensendhq/opensend` (`PRODUCT_IMAGE` in the config), tagged with the
   server's version and `latest`. It is built from the repository, in two stages. The first
@@ -7841,7 +7856,8 @@ installer with Docker, Coolify, and any platform that runs a container. Six file
   `install.sh`: the docs ask for an IPv4 address. Publishing the image to Docker Hub as well
   would lift that for the Docker way.
 - **The engine is a build argument.** `ENGINE_PACKAGE` names what `bun add` installs beside the
-  server. It is empty until the engine is published, and the image then sends through the
+  server. It is empty, so the image ships without the engine although `@nextmail/engine` is on npm
+since 2026-12-12, and it sends through the
   platform with `NEXTMAIL_API_KEY`, or says that sending is not connected. That is the order
   the owner gave for a new server: the platform first, the engine as the other choice.
 - **The start script makes the secret.** With no `AUTH_SECRET` it writes one to
@@ -7868,7 +7884,8 @@ installer with Docker, Coolify, and any platform that runs a container. Six file
   the same machine, so in containers every visitor had Caddy's address, and every limit per
   address, on sign-in codes, passwords and second steps, was one limit for the whole server.
   Every setting a container can use reaches the server from the `.env` beside the group: the
-  platform's key and addresses, the Google, GitHub, OpenRouter and Turnstile values,
+  platform's key and addresses, the Google, GitHub and Turnstile values, the assistant's key and
+  model (`OPEN_ROUTER_API_KEY`, `AI_CHAT_MODEL`),
   `SERVER_SIGN_UPS` and `SERVER_PLAN_LIMITS` (`CONTAINER_TEST_SETTINGS`, which a test holds both
   files to, the group and Coolify's). Until 2026-12-13 only the platform's three reached it, so
   the rest worked without Docker alone. A change is taken with `start`, since `restart` keeps

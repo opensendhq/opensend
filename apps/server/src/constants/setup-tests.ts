@@ -200,6 +200,7 @@ export const CONTAINER_TEST_SETTINGS: string[] = [
   'GITHUB_CLIENT_ID',
   'GITHUB_CLIENT_SECRET',
   'OPEN_ROUTER_API_KEY',
+  'AI_CHAT_MODEL',
   'TURNSTILE_SITE_KEY',
   'TURNSTILE_SECRET_KEY',
   'SERVER_SIGN_UPS',
@@ -259,4 +260,4 @@ export const SETUP_TEST_STUB_RUNTIME_NO_ENGINE: string = [
   '',
 ].join('\n')
 
-export const SETUP_TEST_NO_ENGINE_SAID: string = 'the engine is not published yet'
+export const SETUP_TEST_NO_ENGINE_SAID: string = 'the engine could not be installed'

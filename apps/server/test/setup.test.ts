@@ -390,7 +390,7 @@ describe('the install script', () => {
     expect(done.calls).toContain(`systemctl restart ${SERVER_SERVICE_NAME}`)
   })
 
-  test('goes on without the engine while it is not published, and says how the server sends', async () => {
+  test('goes on without the engine when it cannot be installed, and says how the server sends', async () => {
     const done = await walk({ args: [SETUP_TEST_WALK_URL], noEngine: true })
     expect(done.code).toBe(0)
     expect(done.said).toContain(SETUP_TEST_NO_ENGINE_SAID)
