@@ -239,7 +239,8 @@ connected, and nothing is faked. The full list is the Ports table in `docs/dashb
 
 ### Build & Deploy
 
-- `bun run build` - Build the site into `apps/web/build/client` and the dashboard app into `apps/dashboard/build/client` (uses Turbo)
+- `bun run build` - Build the site, the app and the admin panel into `build/client` of `apps/web`,
+  `apps/dashboard` and `apps/admin`, with the `prod` values of envless (uses Turbo)
 
 Nothing deploys from a machine. That holds for people, and it is a hard rule for every coding
 agent: never run `wrangler deploy`, `wrangler versions upload` or `versions deploy`,
@@ -249,26 +250,21 @@ from a machine with `wrangler secret put`, `bulk` or `delete`, which changes con
 no code. In Claude Code a `PreToolUse` hook (`scripts/deploy-guard.sh`) and deny rules in
 `.claude/settings.json` refuse these commands.
 
-The site and the API run on Cloudflare since 2026-12-06 (the API's code went live at 07:51 UTC
-that day). On
-2026-12-05 the owner chose the pipeline of his `website` project, and its pieces are in the
-tree:
+The site and the API run on Cloudflare since 2026-12-06, on the pipeline of the owner's `website`
+project, which he chose on 2026-12-05. Five Workers build from this repository:
 
-- Two Workers, `opensend-api` (`apps/api/wrangler.dashboard.jsonc`) and `opensend-web`, the
-  site and the docs as static files (`apps/web/wrangler.jsonc`, with `worker.ts` handing an
-  address of the app to `app.` and answering every other address that is not a file with the
-  empty shell). The site is on the apex of the domain and the API on `api.`.
-- A third for the product, `opensend-dashboard` (`apps/dashboard/wrangler.jsonc`): the dashboard
-  alone, at the root of `app.opensend.sh`, built by a Workers Builds project of its own since
-  2026-12-12. That day's push of `1d6c61045` (14:26 UTC) deployed all three: the API for the first
-  time since 2026-12-07, once the zod `alias` let it start, and the site and the app of the move
-  to the root with it (`docs/dashboard.md`, Two apps, Where the cut-over stands).
-- Two more, the admin (`docs/admin.md`): `opensend-admin`, the panel (`apps/admin/wrangler.jsonc`),
-  and `opensend-api-admin`, its API (`apps/api/wrangler.admin.jsonc`, `bun run deploy:admin`),
-  both behind Cloudflare Access on `adm.` and `api-adm.`. Admin code and product code never share a
-  Worker, and a Worker that throws when it starts never reaches a deploy: `bun run separation:check`
-  builds every Worker, starts each one in workerd with no binding, and runs on every push and in
-  every `deploy` script before any migration or upload (`docs/dashboard.md`, What ships it).
+- `opensend-api` (`apps/api/wrangler.dashboard.jsonc`), the API, on `api.`.
+- `opensend-web` (`apps/web/wrangler.jsonc`), the site and the docs as static files, on the apex.
+  Its `worker.ts` hands an address of the app to `app.` and answers every other address that is
+  not a file with the empty shell.
+- `opensend-dashboard` (`apps/dashboard/wrangler.jsonc`), the dashboard alone, at the root of
+  `app.opensend.sh` since 2026-12-12 (`docs/dashboard.md`, Two apps).
+- `opensend-admin`, the admin panel (`apps/admin/wrangler.jsonc`), and `opensend-api-admin`, its
+  API (`apps/api/wrangler.admin.jsonc`, `bun run deploy:admin`), both behind Cloudflare Access on
+  `adm.` and `api-adm.` (`docs/admin.md`). Admin code and product code never share a Worker, and a
+  Worker that throws when it starts never reaches a deploy: `bun run separation:check` builds
+  every Worker, starts each one in workerd with no binding, and runs on every push and in every
+  `deploy` script before any migration or upload (`docs/dashboard.md`, What ships it).
 - Each has a `deploy` script in its `package.json`, and `scripts/workers-ci` makes it refuse
   anywhere but inside Workers Builds. Never run one, and never set the variable it looks for.
 - The API's script applies the migrations, syncs the `prod` values of envless to the Worker
@@ -276,7 +272,9 @@ tree:
   machine: it sends what is set and removes what was emptied) and deploys. After changing a
   value in envless, run it to make the Worker hold the change at once.
   `WORKER_SECRETS` in `apps/api/src/constants/worker-secrets.ts` says which names are sent, and
-  a new name in `DashboardEnv` does not typecheck until it is listed there.
+  a new name in `DashboardEnv` does not typecheck until it is listed there. The admin API's
+  `deploy:admin` does the same for `ADMIN_WORKER_SECRETS`, and `bun run secrets:push:admin` in
+  `apps/api` runs that part alone.
 - The domain is `opensend.sh`. The owner bought it on 2026-12-05 and asked for it everywhere.
   It is written once, as `DOMAIN` in `PRODUCT_CONFIG`, for what has to name our cloud whoever
   runs the code: the address the SDK and the CLI call when given none, and the examples of the
@@ -285,19 +283,14 @@ tree:
   envless holds for `opensend.sh` and `api.opensend.sh` since that day, and a custom domain
   attached to each Worker.
 
-The repository is `opensendhq/opensend` on GitHub (`origin`), public. The tree started from one
-commit on 2026-12-05 in the private `opensendhq/os`; on 2026-12-12 the owner decided to move all
-of it to the public repository, the whole of `main` went there that night, and on 2026-12-13 he
-deleted `os` and `origin` was pointed at `opensendhq/opensend`. The same day the five Workers
-Builds projects were connected to `opensendhq/opensend` with their settings and deployed from it,
-each with build watch paths, so a push builds only the Workers it reaches (`docs/dashboard.md`,
-Hosting, What ships it and Open source). On 2026-12-05 production got its database (`opensend`), its file storage, the
-Worker `opensend-api` as an empty placeholder with its secrets and `api.opensend.sh`, and a
-Cloudflare token in envless, `CLOUDFLARE_ADMIN_TOKEN`, for what may run from a machine. On
-2026-12-06 the owner imported the repository as `opensend-web`, and the site went live on
-`opensend.sh` (`www.` redirects there). **A push to `main` now ships the site to the public
-address**, and the API the same way: push only what is finished
-and has passed its checks (`docs/dashboard.md`, Hosting, lists what exists and what is left).
+The repository is `opensendhq/opensend` on GitHub (`origin`), public, with one branch, `main`. On
+2026-12-12 the owner decided to move the whole tree there from the private `opensendhq/os`, which he
+deleted on 2026-12-13. The five Workers Builds projects build from it with build watch paths, so a
+push builds only the Workers it reaches (`docs/dashboard.md`, Hosting, What ships it and Open
+source). `CLOUDFLARE_ADMIN_TOKEN` in envless is the Cloudflare token for what may run from a
+machine, and `www.` redirects to `opensend.sh`. **A push to `main` ships the site, the app, the API
+and the admin to their public addresses**: push only what is finished and has passed its checks
+(`docs/dashboard.md`, Hosting, lists what exists and what is left).
 
 The owner said on 2026-11-29 where it will run. Our own cloud is on Cloudflare, as the Worker.
 Everyone else runs it on a server of their own, such as one at Hetzner, started by `apps/server`

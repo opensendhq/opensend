@@ -5039,15 +5039,14 @@ rule, and its docs do not say: try it in the sandbox first.
 On 2026-12-06 the owner gave a temporary token, and `billing:sync --apply` made the meter and the
 four products in Polar's production organisation, OpenSend. Their ids are in envless `prod`, with
 the secret of a webhook made the same day that sends all nine `subscription.*` events to
-`https://api.opensend.sh/v1/billing/events`, the address it had then. Since 2026-12-13 that is an
-alias of `https://api.opensend.sh/webhooks/polar`, where the owner moves it in Polar (Where
-services post to us). They reach the Worker with the next deploy, or at once
-with `bun run secrets:push`. `bun run billing:sync` with the owner's own token reports all four in
-step. Not tried yet: a real checkout, a delivered webhook and a metered charge. The `local`
-environment points at Polar's sandbox and has no products. `test/dashboard-billing.test.ts` covers the methods with a stand-in port, the
-event with correctly and wrongly signed bodies, the statuses that change nothing and the ones
-that end a subscription, and `test/dashboard-plans.test.ts` covers the
-limits, the month, the stop, the extra and its reports, on both stores.
+`https://api.opensend.sh/webhooks/polar`, its address since 2026-12-13 (Where services post to
+us). They reach the Worker with the next deploy, or at once with `bun run secrets:push`.
+`bun run billing:sync` with the owner's own token reports all four in step. Not tried yet: a real
+checkout, a delivered webhook and a metered charge. The `local` environment points at Polar's
+sandbox and has no products. `test/dashboard-billing.test.ts` covers the methods with a stand-in
+port, the event with correctly and wrongly signed bodies, the statuses that change nothing and the
+ones that end a subscription, and `test/dashboard-plans.test.ts` covers the limits, the month, the
+stop, the extra and its reports, on both stores.
 
 ### Emails about a plan and its limits
 
@@ -8107,34 +8106,34 @@ since 2026-12-12, and it sends through the
   and no certificate the server does not start, and its container would start again and again
   until the copy arrived.
 - **The installer with Docker** (`install-docker.sh`) is the one line for a Linux server, run as
-  root: `curl -fsSL <address of the file> | sudo bash -s mail.example.com`, with the name as its
-  first word or `SERVER_NAME`, asked for at a terminal when neither is given. It installs Docker
-  with Docker's own script when the server has none (`get.docker.com`, which serves Debian,
+  root: `curl -fsSL https://opensend.sh/install.sh | sudo bash -s mail.example.com`, with the name
+  as its first word or `SERVER_NAME`, asked for at a terminal when neither is given. It installs
+  Docker with Docker's own script when the server has none (`get.docker.com`, which serves Debian,
   Ubuntu and the other distributions it lists), writes `/opt/<product>/compose.yaml` (the group
-  above, word for word, which a test holds) and `/opt/<product>/.env` (the name, `SETUP_CODE`
-  when given, and `OPENSEND_IMAGE` or `OPENSEND_VERSION` when given, readable by root only),
-  puts the command `<product>-server` in `/usr/local/bin`, fetches the image, starts the group,
-  waits for the health check and ends with the setup page and its code, as `install.sh` does.
-  The whole script is one function, `main`, called on its last line, so under `curl | bash`
-  nothing runs until the file has arrived whole, and a command inside it that reads its input,
-  as `docker compose exec` does, finds it empty instead of eating the rest of the script. Until
+  above, word for word, which a test holds) and `/opt/<product>/.env` (the name, `SETUP_CODE` when
+  given, and `OPENSEND_IMAGE` or `OPENSEND_VERSION` when given, readable by root only), puts the
+  command `<product>-server` in `/usr/local/bin`, fetches the image, starts the group, waits for
+  the health check and ends with the setup page and its code, as `install.sh` does. The whole
+  script is one function, `main`, called on its last line, so under `curl | bash` nothing runs
+  until the file has arrived whole, and a command inside it that reads its input, as
+  `docker compose exec` does, finds it empty instead of eating the rest of the script. Until
   2026-12-13 it was not, and the first run on a real server lost its last three lines that way.
-  Run again, with or without the name, it keeps the settings, changes the name when given
-  another one, and starts what it fetched, so it is the upgrade too. It refuses the example
-  name, a name that is not a host, a weak setup code, ports 80 and 443 held by another program
-  on a new server, and a server already set up without Docker, before it touches anything. Its
-  command does `status`, `logs`, `start`, `stop`, `restart` and `upgrade` (`docker compose pull`,
-  then `up -d`) and hands every other word to the server's own command in its container
-  (`owner`, `password <email>`, `two-factor <email>`, `version`). It is a second installer and
-  not a replacement: `install.sh` stays the way without Docker, for whoever installs the npm
-  package. Docker's script is fetched to a file, never piped, and tried up to ten times six
-  seconds apart, because at a first boot the package manager is often busy and the script then
-  stops. `cloud-init-docker.sh` is the same installer with the address on its third line and a
-  setup code on its fourth, for a host's user data, as `cloud-init.sh` is for `install.sh`:
-  `bun run server:first-boot` writes both, and a test holds each to its installer and runs it
-  with no terminal and no home folder. The installer takes the name from `SERVER_URL` too for
-  that. `cloud-init-docker.sh` has run the way a host runs user data, as root with no terminal
-  and no home folder, on a new machine (Checked, below), but no host has run it at a first boot.
+  Run again, with or without the name, it keeps the settings, changes the name when given another
+  one, and starts what it fetched, so it is the upgrade too. It refuses the example name, a name
+  that is not a host, a weak setup code, ports 80 and 443 held by another program on a new server,
+  and a server already set up without Docker, before it writes a file, and all of them but the
+  ports before it installs Docker. Its command does `status`, `logs`, `start`, `stop`, `restart`
+  and `upgrade` (`docker compose pull`, then `up -d`) and hands every other word to the server's
+  own command in its container (`owner`, `password <email>`, `two-factor <email>`, `version`). It
+  is a second installer and not a replacement: `install.sh` stays the way without Docker, for
+  whoever installs the npm package. Docker's script is fetched to a file, never piped, and tried
+  up to ten times six seconds apart, because at a first boot the package manager is often busy and
+  the script then stops. `cloud-init-docker.sh` is the same installer with the address on its
+  third line and a setup code on its fourth, for a host's user data, as `cloud-init.sh` is for
+  `install.sh`: `bun run server:first-boot` writes both, and a test holds each to its installer
+  and runs it with no terminal and no home folder. The installer takes the name from `SERVER_URL`
+  too for that. A Hetzner Cloud server ran `cloud-init-docker.sh` at its first boot on 2026-12-13
+  (Checked, below).
 - **Coolify** (`coolify.yaml`) gets a group of one container, pasted into Coolify's Docker
   Compose Empty, because Coolify brings its own proxy and certificates.
   `SERVICE_URL_<PRODUCT>_3000` makes Coolify give the service an address and send it to port
@@ -8154,65 +8153,62 @@ since 2026-12-12, and it sends through the
   told any address.
 
 **Publishing the image.** Only the owner publishes it, as he does the packages.
-`bun run image:publish` in `apps/server` (`src/image.ts`) takes the pushed `main` (`git fetch`
-and `git archive` of `origin/main`, so nothing that is not pushed gets in), reads the version
-from that commit's `prebuild/package.json`, refuses a version the registry holds already, builds
-it for `linux/amd64` and `linux/arm64` with the `org.opencontainers.image` labels, and pushes the
-version and `latest`. The labels sit on each platform's image and not on the index the two
-share, so GitHub did not link the package to the repository from `source`: the owner linked it
-by hand on 2026-12-13, once, and the link holds for every later version. It needs, once, Docker with a builder that makes both platforms, a login
-to `ghcr.io` with a token that may write packages, and then the package made public in its
-settings on GitHub. Docker 29 with its containerd image store (its default on a new install)
-builds both with its own builder, given QEMU for the steps of the other platform
-(`qemu-user-binfmt` on Ubuntu, or `tonistiigi/binfmt`); an older one needs
-`docker buildx create --use`. The script asks the builder before it builds and stops with what
-to do when a platform is missing. The build itself needs about 4 GB of memory. `bun run
-image:check` builds the same commit for the machine it runs on and starts it once (`version`),
-and anybody may run it: it is the check that would have caught the bundle that did not start.
-On 2026-12-12, after the push that took the API live again, it passed on the pushed `main`
-(`d7bf12e0c`) in 77 seconds, and the same commit built for both platforms with no push, in a
-Docker 29 machine with 4 GB. The deploy guard refuses `image:publish`, a push or a
-login to a registry and the other ways to put an image there to every agent (`CLAUDE.md`). The
-owner published 0.1.0 on 2026-12-13 at 00:20 UTC, from `92a32706f`, once
+`bun run image:publish` in `apps/server` (`src/image.ts`) takes the pushed `main` (`git fetch` and
+`git archive` of `origin/main`, so nothing that is not pushed gets in), reads the version from
+that commit's `prebuild/package.json`, refuses a version the registry holds already, builds it for
+`linux/amd64` and `linux/arm64` with the `org.opencontainers.image` labels, and pushes the version
+and `latest`. The labels sit on each platform's image and not on the index the two share, so
+GitHub did not link the package to the repository from `source`: the owner linked it by hand on
+2026-12-13, once, and the link holds for every later version. It needs Docker with a builder that
+makes both platforms and a login to `ghcr.io` with a token that may write packages. Docker 29 with
+its containerd image store (its default on a new install) builds both with its own builder, given
+QEMU for the steps of the other platform (`qemu-user-binfmt` on Ubuntu, or `tonistiigi/binfmt`);
+an older one needs `docker buildx create --use`. The script asks the builder before it builds and
+stops with what to do when a platform is missing. The build itself needs about 4 GB of memory.
+`bun run image:check` builds the same commit for the machine it runs on and starts it once
+(`version`), and anybody may run it: it is the check that would have caught the bundle that did
+not start. On 2026-12-12, after the push that took the API live again, it passed on the pushed
+`main` (`d7bf12e0c`) in 77 seconds, and the same commit built for both platforms with no push, in
+a Docker 29 machine with 4 GB. The deploy guard refuses `image:publish`, a push or a login to a
+registry and the other ways to put an image there to every agent (`CLAUDE.md`). The owner
+published 0.1.0 on 2026-12-13 at 00:20 UTC, from `92a32706f`, once
 `gh auth refresh -h github.com -s write:packages` had given his token the scope the push needs.
-The same day he allowed public packages in the organisation's settings, where they were off,
-made the package public and linked it to `opensendhq/opensend`. The name
+The same day he allowed public packages in the organisation's settings, where they were off, made
+the package public and linked it to `opensendhq/opensend`. The name
 (`ghcr.io/opensendhq/opensend`, GitHub's registry under the public repository's owner and name)
 was a choice made while building it, not his words, and it is one line of the config. The image
-went out before the engine and the npm package, and it sends through the platform until the
-engine joins it. The address of the installer is his choice of 2026-12-12, made looking at
-Coolify's `curl ... | sudo bash`: the site serves `install-docker.sh` at
-`https://opensend.sh/install.sh` (`APP_PATHS.SELF_HOST_INSTALLER`), copied at every build of the
-site by `site-files.ts` from `apps/server/deploy`, so the file in the repository stays the only
-one, and a client runs `curl -fsSL https://opensend.sh/install.sh | sudo bash`, with the name
-after `-s` or typed when the installer asks for it. The site's docs show that line, and it
-installs the published image.
+went out before the server's npm package and without the engine, which is on npm since 2026-12-12,
+so it sends through the platform until the engine joins it. The address of the installer is his
+choice of 2026-12-12, made looking at Coolify's `curl ... | sudo bash`: the site serves
+`install-docker.sh` at `https://opensend.sh/install.sh` (`APP_PATHS.SELF_HOST_INSTALLER`), copied
+at every build of the site by `site-files.ts` from `apps/server/deploy`, so the file in the
+repository stays the only one, and a client runs
+`curl -fsSL https://opensend.sh/install.sh | sudo bash`, with the name after `-s` or typed when
+the installer asks for it. The site's docs show that line, and it installs the published image.
 
-Checked, on one machine:
+Checked:
 
-- `bun test` in `apps/server` (87 tests in five files since 2026-12-12, SMTP's 26 among them):
-  the settings, the database file and its migrations,
-  the file folder, the API and the site on one address, a page made at build time served as
-  itself with the empty shell for every other path, the owner made at setup signing in with
-  a password and still there after a restart on the same folder and port, who owns the server
-  before and after, a stranger refused,
-  limits from the settings, settings changed in the dashboard that hold after a restart and are
-  named in the log, an invited person joining by link, a new password, the caller's address, an
-  engine that is started, stopped and reached, the generated files of a Linux server, the
-  install script's syntax and names, and the script and the first-boot file run from start to
-  end with stand-ins for the system's commands, in a session with no terminal and no home
+- `bun test` in `apps/server`, in five files: the settings, the database file and its migrations,
+  the file folder, the API and the site on one address, a page made at build time served as itself
+  with the empty shell for every other path, the owner made at setup signing in with a password
+  and still there after a restart on the same folder and port, who owns the server before and
+  after, a stranger refused, limits from the settings, settings changed in the dashboard that hold
+  after a restart and are named in the log, an invited person joining by link, a new password, the
+  caller's address, an engine that is started, stopped and reached, the generated files of a Linux
+  server, the install script's syntax and names, and the script and the first-boot file run from
+  start to end with stand-ins for the system's commands, in a session with no terminal and no home
   folder: it reaches the line that starts the service, waits for a busy package manager and
-  refuses the example address, and on a server that has its owner it starts the service again
-  and says nothing about an owner. The certificate unit's line is run with two authorities and
-  with none. The stand-ins prove the order of the steps, not the steps. Since 2026-12-06 also:
-  a new server says where it is set up and with which code, the browser's request makes the
-  owner and names the workspace, the code is gone after that and after a restart, a code from
-  the settings is taken and a short one refused, the installer hands a code to `setup` and
-  refuses a weak one before it installs anything, the owner switches from the engine to the
-  platform and back while the server runs, the saved key is used after a restart and never
-  appears in the log, and a way that cannot start leaves the server up without sending. Since
-  2026-12-12 also: the settings file names the certificate for SMTP, and read back through the
-  server's own settings reader it leaves SMTP off.
+  refuses the example address, and on a server that has its owner it starts the service again and
+  says nothing about an owner. The certificate unit's line is run with two authorities and with
+  none. The stand-ins prove the order of the steps, not the steps. Since 2026-12-06 also: a new
+  server says where it is set up and with which code, the browser's request makes the owner and
+  names the workspace, the code is gone after that and after a restart, a code from the settings
+  is taken and a short one refused, the installer hands a code to `setup` and refuses a weak one
+  before it installs anything, the owner switches from the engine to the platform and back while
+  the server runs, the saved key is used after a restart and never appears in the log, and a way
+  that cannot start leaves the server up without sending. Since 2026-12-12 also: the settings file
+  names the certificate for SMTP, and read back through the server's own settings reader it leaves
+  SMTP off.
 - `test/dashboard-setup.test.ts`, `test/dashboard-server-sending.test.ts` and
   `test/dashboard-invitation-age.test.ts` in `apps/api` (17 tests): the setup request from a
   wrong code to a second try, the limit on guessing, a key that is sealed, asked about at the
@@ -8226,12 +8222,13 @@ Checked, on one machine:
   opens the dashboard in a workspace named after the company, the Server tab says how the
   server sends and that a key is saved, there is no Billing tab, `/setup` then says the server
   is set up, and a signed-out visitor gets the sign-in page. No page logged an error.
-- `test/dashboard-instance.test.ts` in `apps/api` (25 tests): passwords and changing one while
-  signed in, closed sign-ups with an invitation, the limit on guessing, the self-hosted plan,
-  the server's settings and who may change them, limits that reach workspaces that exist, the
-  owner and handing the server over, invitation links from first copy to a used, replaced,
-  revoked or expired one, an invitation mailed again, and the daily limits on invitation mail. `test/dashboard-platform.test.ts` has
-  the server's own mail leaving through the workspace that verified the sender's domain.
+- `test/dashboard-instance.test.ts` in `apps/api`: passwords and changing one while signed in,
+  closed sign-ups with an invitation, the limit on guessing, the self-hosted plan, the server's
+  settings and who may change them, limits that reach workspaces that exist, the owner and handing
+  the server over, invitation links from first copy to a used, replaced, revoked or expired one,
+  an invitation mailed again, and the daily limits on invitation mail.
+  `test/dashboard-platform.test.ts` has the server's own mail leaving through the workspace that
+  verified the sender's domain.
 - By hand on 2026-11-29, with the two packed tarballs installed into an empty folder: the
   installed command made the owner and started the server with the real engine underneath, a
   stranger was refused, the owner signed in, added a domain and sent an email that arrived DKIM
@@ -8250,8 +8247,8 @@ Checked, on one machine:
 
 - By hand on 2026-12-06, on two Linux servers: virtual machines on the owner's Mac (Lima, arm64),
   each with 1 CPU, 1 GB of memory and 20 GB of disk, which is the smallest size the site names.
-  The two packages came by name from a stand-in for npm on the Mac, since neither is published,
-  and the address was `https://mail.opensend.localhost`, a name Caddy signs with its own
+  The two packages came by name from a stand-in for npm on the Mac, since neither was published
+  then, and the address was `https://mail.opensend.localhost`, a name Caddy signs with its own
   authority.
   - Ubuntu 24.04, `install.sh` with an address and an email: 36 seconds from a bare server to
     a running one. It asked for the owner's password at the terminal and made the account.
@@ -8299,14 +8296,10 @@ Checked, on one machine:
     page and that code, the code was in the settings file, and the same 23 checks passed
     with the code typed by hand in capitals with spaces. No terminal was opened on either
     server.
-- **Building the image needs far more memory than running it.** On 2026-12-06 the build of
-  the web app peaked at about 4.3 GB. In the 4 GB machine one build of three was killed for it,
-  and with 4 GB of swap added the next one passed in a minute and a half. Since the dashboard is
-  an app of its own (Two apps), the build that goes into the server peaks at about 1.3 GB
-  (`bun run server:build` on the owner's Mac, 2026-12-12), and the image built in a 4 GB machine
-  with no swap. In a 3 GB machine the same build was stopped for memory (exit 137 in the build
-  stage). A server of the smallest size the site names still pulls a published image rather
-  than building one.
+- **Building the image needs far more memory than running it.** The build that goes into the server
+  peaks at about 1.3 GB (`bun run server:build` on the owner's Mac, 2026-12-12). The image builds in
+  a 4 GB machine with no swap and is stopped for memory in a 3 GB one (exit 137 in the build stage).
+  A server of the smallest size the site names pulls the published image and does not build it.
 - By hand on 2026-12-12, from this tree, after the owner asked whether the server is ready to
   publish:
   - The package, packed and installed into an empty folder, started on `http://localhost:7777`
@@ -8425,9 +8418,8 @@ Not proven, or not built:
     Packer (its `marketplace-partners` repository) and submits in its vendor portal for review.
     Fly has no listing: `fly launch --from <repository>` starts the app a public repository
     describes with a `fly.toml` and a Dockerfile or an image.
-  - So the order is the owner's: publish the engine (from its own repository) and the server
-    package, then an image under a name he chooses, then the files each host needs, which can
-    only be tried once those are public. Until then the first-boot file above stays the way on
+  - The engine is on npm since 2026-12-12 and the image is public since 2026-12-13. The files each
+    host needs for a one-click install are not built, so the first-boot file above stays the way on
     Hetzner and DigitalOcean, and the site's answer says one-click installs are planned.
 - **A forgotten password on a server that sends no mail is the operator's to reset**, with
   `password <email>` on the server. Once the server sends its own mail (`MAIL_FROM`), the
@@ -8448,7 +8440,8 @@ Closed on 2026-12-06: the Billing tab is not shown on such a server any more
 (`dashboardSettingsTabs`), and an invitation that is seven days old no longer admits someone
 who signs in by code, on a closed server or an open one (`invitationOpen` in
 `lib/dashboard/membership.ts`, which the request for a code and `acceptInvitations` both ask).
-- **The names and where the install line lives** are the owner's. The licence is MIT: `LICENSE`
+- **The names are the owner's**, and so is the install line's address
+  (`https://opensend.sh/install.sh`, 2026-12-12). The licence is MIT: `LICENSE`
   at the root and in the public repository `opensendhq/opensend`, his choice of 2026-12-06, and
   since 2026-12-12 it covers the product only: `LICENSE` lists what is published but not open
   source, and `TRADEMARKS.md` keeps the name and the logo out (Open source, above).
