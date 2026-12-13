@@ -20,6 +20,8 @@ export const DASHBOARD_EMAIL_HELD_DETAIL: string =
 export const DASHBOARD_EMAIL_HANDED_DETAIL: string =
   'Queued at its time, after a second look at its topic.'
 
+export const DASHBOARD_EMAIL_DUE_DETAIL: string = 'Queued at its time.'
+
 export const DASHBOARD_EMAIL_TOPIC_GONE: string = 'Not sent, because its topic is gone.'
 
 export const DASHBOARD_EMAIL_FILES_GONE: string =

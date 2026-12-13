@@ -29,10 +29,10 @@ import type { DashboardPlatformClient } from '#api/types/types/dashboard-platfor
 import type { DashboardDomainRecordType } from '#api/types/types/dashboard-sets'
 import type { DomainDetailResource } from '@repo/sdk'
 
-const recordTypeOf = (type: string): DashboardDomainRecordType | null =>
+export const platformRecordTypeOf = (type: string): DashboardDomainRecordType | null =>
   valuesOf(DASHBOARD_DOMAIN_RECORD_TYPES).find((known) => known === type.toUpperCase()) ?? null
 
-const hostOf = (name: string, domain: string): string => {
+export const platformRecordHostOf = (name: string, domain: string): string => {
   const plain = name.trim().toLowerCase()
   if (plain === domain) return DASHBOARD_PLATFORM_APEX
   return plain.endsWith(`.${domain}`) ? plain.slice(0, -domain.length - 1) : plain
@@ -40,13 +40,13 @@ const hostOf = (name: string, domain: string): string => {
 
 const recordsOf = (detail: DomainDetailResource): DashboardDomainRecordRow[] =>
   detail.records.flatMap((record, index) => {
-    const type = recordTypeOf(record.type)
+    const type = platformRecordTypeOf(record.type)
     if (!type) return []
     return [
       {
         id: `${type.toLowerCase()}-${index}`,
         type,
-        host: hostOf(record.name, detail.domain),
+        host: platformRecordHostOf(record.name, detail.domain),
         value: record.value,
         priority: record.priority,
         ttl: DASHBOARD_PLATFORM_RECORD_TTL,

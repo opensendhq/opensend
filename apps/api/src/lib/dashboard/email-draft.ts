@@ -218,12 +218,13 @@ export const draftOf = async (
   const waiting =
     scheduledAt === null ? DASHBOARD_EMAIL_STATUSES.QUEUED : DASHBOARD_EMAIL_STATUSES.SCHEDULED
   const status = topical.unsent === null ? waiting : DASHBOARD_EMAIL_STATUSES.FAILED
+  const onTopic = topical.topicId !== null
   const held =
-    topical.topicId !== null &&
+    (onTopic || context.ports.heldSchedule) &&
     scheduledAt !== null &&
     topical.unsent === null &&
     holdsFiles(context.ports, files)
-  const later = held ? DASHBOARD_EMAIL_HELD_DETAIL : DASHBOARD_EMAIL_SCHEDULED_DETAIL
+  const later = held && onTopic ? DASHBOARD_EMAIL_HELD_DETAIL : DASHBOARD_EMAIL_SCHEDULED_DETAIL
   const accepted = scheduledAt === null ? DASHBOARD_EMAIL_QUEUED_DETAIL : later
   const email: DashboardEmailRow = {
     id: context.ports.id(DASHBOARD_ID_PREFIXES.EMAIL),

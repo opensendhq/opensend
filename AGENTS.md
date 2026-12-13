@@ -59,7 +59,8 @@ Every rule is spelled out in [House rules](#house-rules) below, and most are enf
     from it. No identifier contains the name, and no sentence needs a particular name to read right
     (rule 13).
 14. **One branch, and commits have one format.** Everyone commits on `main` and pushes `main`, and
-    no other branch, worktree or pull request is ever created. A commit subject is a Conventional
+    no other branch, worktree or pull request is ever created, but for a branch the owner asks
+    for by name (one so far: `openemail-integration`). A commit subject is a Conventional
     Commit, `type(scope): what changed` (`feat: add booking analytics`). The git hooks refuse a
     commit or a push on any other branch, any other subject, and a message that credits an AI tool:
     commits are the owner's alone (rule 14). A fork is somebody else's: its branches are free, and
@@ -87,7 +88,7 @@ bun scripts/comments/index.ts --check <files>
   writes, the sections of the homepage, the pricing page, the pages behind the menus (their kit, their registry and
   the rules a page follows) and where their copy lives, the Worker group, declaring a
   method once for REST, tRPC, OpenAPI and MCP, the store and its D1 database, sign-in, visits, the
-  activity a person leaves, the platform link, sending and receiving, webhooks, contacts with their audiences, topics and properties,
+  activity a person leaves, the platform link, sending and receiving, OpenEmail as the other service a server of one's own sends through, webhooks, contacts with their audiences, topics and properties,
   broadcasts, automations and events, billing,
   the assistant, the SDK and the CLI, signing in a program, releasing the SDK and the CLI and
   the compatibility gate that holds them, the changelog, hosting, the move to the public repository
@@ -383,11 +384,12 @@ add a fallback for a missing one. What each name is for: `docs/dashboard.md`, Ru
 `apps/server` is the one program that does not read envless: whoever hosts the product on a
 server of their own has none, so it reads plain environment variables and has defaults for what
 is not a secret (`docs/dashboard.md`, Hosting). A name the Worker reads is passed on by it only
-when `SERVER_PASSED_ENV` lists it, so a new name is added there too. Four names in `DashboardEnv`
-are set by `apps/server` and by nothing else: `SELF_HOSTED`, `AUTH_PASSWORDS`, `AUTH_SIGN_UPS`
-and `PLAN_LIMITS`. Our cloud leaves them empty. The last two only say what a new server starts
-with: once its owner changes them in the dashboard, the server's settings hold them
-(`docs/dashboard.md`, Hosting).
+when `SERVER_PASSED_ENV` lists it, so a new name is added there too. Six names in `DashboardEnv`
+are set by `apps/server` and by nothing else: `SELF_HOSTED`, `AUTH_PASSWORDS`, `AUTH_SIGN_UPS`,
+`PLAN_LIMITS`, and `OPENEMAIL_API_KEY` with `OPENEMAIL_API_URL` (Tech Stack, Sending). Our cloud
+leaves them empty, and they are in no project of envless. `AUTH_SIGN_UPS` and `PLAN_LIMITS` only
+say what a new server starts with: once its owner changes them in the dashboard, the server's
+settings hold them (`docs/dashboard.md`, Hosting).
 
 ## Tech Stack
 
@@ -435,7 +437,23 @@ with: once its owner changes them in the dashboard, the server's settings hold t
   key is a development state, never something the site or the docs offer. No other service is a
   sending provider: the owner ruled Resend out and took Cloudflare Email Service off the site on
   2026-11-28 (`docs/dashboard.md`, What the page promises). No other provider is to be built or
-  offered without a decision recorded in this file
+  offered without a decision recorded in this file. One is recorded: on 2026-12-13 the owner
+  decided that a server of one's own can also send through OpenEmail (`open.email`) with its
+  owner's own API key, as a third choice beside the platform and the engine ("we want to allow
+  people to bring their api key of open.email and basically use it as a provider instead of
+  nextmail"). It is for a server of one's own only, never our cloud, it is built on the branch
+  `openemail-integration`, which he asked for and which is not merged yet (rule 14), and it is
+  tied to no service: nothing of it is deployed. How it was built was not his words:
+  OpenEmail is a mail host, so each domain gets one sender mailbox there and is taken as a
+  domain that only sends, and its limits (100 emails a day for a domain on its Starter plan,
+  500 on Pro), its sandbox and what it does not offer (opens, clicks, statistics) are passed on
+  as they are
+  (`docs/dashboard.md`, OpenEmail). The same day he asked for a fourth name on that branch, as a
+  promise and nothing more: Cloudflare Email Service is listed as coming soon ("we want in this
+  branch to include as coming soon cloudflare emails"). Nothing of it is built: it is a greyed
+  row among the ways a server sends, a card marked Soon on the self-host page of the site and a
+  line in the hosting page of the docs, and building it needs a decision of its own
+  (`docs/dashboard.md`, What the page promises)
 - **Billing**: Polar. **Assistant**: OpenRouter through the AI SDK
 - **Package Manager**: Bun (v1.3+)
 - **Build Tool**: Turbo
@@ -544,7 +562,8 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   or in a link parameter named like one, where the copy masks it. The owner asked for it on
   2026-12-13 (`docs/dashboard.md`, The product's own mail; `docs/admin.md`, Platform mail).
 - A service posts to us at `/webhooks/<service>` on the API, verified with a secret of its own:
-  `/webhooks/polar`, `/webhooks/nextmail`, and every service that comes. The owner made it the rule
+  `/webhooks/polar`, `/webhooks/nextmail`, `/webhooks/openemail` on the branch that has it, and
+  every service that comes. The owner made it the rule
   on 2026-12-13 ("i would like to behave them like this in future where we add for each service"),
   and the addresses Polar and the platform had before still answer (`docs/dashboard.md`, Where
   services post to us).
@@ -1749,7 +1768,25 @@ Every workspace package but two is named `@repo/<folder>` (`@repo/api`, `@repo/u
 
 There is one branch, `main`. Everyone, people and agents alike, commits on `main` and pushes `main`,
 and no other branch is ever created: not on this machine, not on GitHub, not for a worktree and not
-for a pull request. Code ships by pushing to it. Work in the one checkout, and because several
+for a pull request. Code ships by pushing to it.
+
+One branch is the owner's exception, asked for by name on 2026-12-13: `openemail-integration`,
+which holds the work that lets a server of one's own send through OpenEmail (Tech Stack,
+Sending) until he merges it ("this not for now to be merged in a branch openemail-integration").
+It was made in a worktree of its own beside the checkout, because other sessions were at work
+on `main` in the checkout that day and a branch switched under them would have taken their
+commits. `GIT_OWNER_BRANCHES` in `scripts/git-rules/constants.ts` names it, so the hooks let a
+commit and a push on it through, and nothing else: an agent still creates no branch of its own.
+Nothing ships from it, since only a push to `main` does. When it is merged, take its name off
+that list and this paragraph out, and give the change its entry in the platform changelog on
+that day (it has none yet, since nothing of it is out). The card of OpenEmail on the self-host
+page loses its Soon when a version of the server carries it, with its entry in the server's
+changelog, and not before. Four fixes of the platform's own
+path were found while this was checked and stand before it on the branch, each a commit of its
+own: a domain for one workspace where the workspaces share a key, an idempotency key after its
+day, the question a key is asked before it is kept, and the webhook of a closed workspace
+(`docs/dashboard.md`, The platform). They need nothing of OpenEmail and can go to `main` before
+it, in that order, each with its line in the platform changelog on the day it ships. Work in the one checkout, and because several
 sessions share it, stage only the files you changed (`git add <file>`, never `git add -A` or
 `git commit -a`).
 
@@ -1772,8 +1809,9 @@ optional `!` for a breaking change, a colon and a space, then what changed.
 
 `scripts/git-rules/` enforces both, in every client that runs the hooks, GitKraken included:
 `.husky/commit-msg` refuses a subject that breaks the format, `.husky/pre-commit` refuses a commit
-on any branch but `main` (a detached HEAD, as in a rebase, still commits), and `.husky/pre-push`
-refuses pushing any branch but `main` and checks every commit that is not on the remote yet, so a
+on any branch but `main` and the ones `GIT_OWNER_BRANCHES` names (a detached HEAD, as in a
+rebase, still commits), and `.husky/pre-push` refuses pushing any other branch and checks every
+commit that is not on the remote yet, so a
 commit made with `--no-verify` is caught before it leaves. Deleting a branch on the remote still
 goes through, so an old one can be cleaned up. The tests are `bun test git-rules` in `scripts`.
 
@@ -1854,7 +1892,7 @@ is on you, and the gate only stops a commit that forgot.
 - Never run `bun run check`, `bun run format` or `bun run check:format`. They touch the whole
   tree. Target single files.
 - Several Claude sessions work in this one checkout at once, all on `main`. Nobody creates a
-  branch or a worktree. Claim files and migration numbers before editing them, and commit only the
+  branch or a worktree: the one exception is the owner's own, `openemail-integration` (rule 14). Claim files and migration numbers before editing them, and commit only the
   files you changed.
 - Never deploy from this machine (see Build & Deploy). Setting a Worker secret with
   `wrangler secret put` or `bulk` is allowed.

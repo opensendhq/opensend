@@ -1,4 +1,5 @@
 import { DASHBOARD_DNS_CONNECTION_STATUSES } from '@repo/api/constants/dashboard-dns'
+import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import type { DashboardDnsConnectionStatus } from '@repo/api/types/types/dashboard-dns'
 import type { DashboardStatusLook } from '@/types/interfaces/dashboard-lists'
 import type { DashboardDnsPublishState } from '@/types/interfaces/dashboard-dns'
@@ -50,6 +51,9 @@ export const DASHBOARD_DOMAIN_CLICK_TRACKING = (): string =>
 
 export const DASHBOARD_DOMAIN_CLICK_TRACKING_HINT = (): string =>
   m['dashboard.domainCopy.domainClickTrackingHint']()
+
+export const DASHBOARD_DOMAIN_TRACKING_OFF = (): string =>
+  m['dashboard.domainCopy.domainTrackingOff']({ name: OPEN_EMAIL_NAME })
 
 export const DASHBOARD_DOMAIN_CHECK_AGAIN = (): string =>
   m['dashboard.domainCopy.domainCheckAgain']()

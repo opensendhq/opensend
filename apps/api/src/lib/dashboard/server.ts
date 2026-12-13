@@ -1,5 +1,6 @@
 import { API_PATHS } from '#api/constants/api-paths'
 import { APP_NAME } from '#api/constants/app-config'
+import { OPEN_EMAIL_NAME } from '#api/constants/open-email'
 import {
   DASHBOARD_GLOBAL_SCOPE,
   DASHBOARD_LIMIT_IDS,
@@ -46,6 +47,7 @@ export const serverSeed = (ports: DashboardPorts): DashboardServerRow => ({
   limits: ports.starterPlan.limits,
   sending: null,
   platformKey: null,
+  openEmailKey: null,
 })
 
 export const serverRowOf = async (
@@ -174,7 +176,7 @@ export const serverUpdateInput = z.object({
     .nativeEnum({ ...DASHBOARD_SERVER_SENDINGS })
     .optional()
     .describe(
-      `How the server sends: \`platform\` through ${APP_NAME} with a key, \`engine\` with the engine on this server. It can change only while the server has no domain, because a domain is registered with one of them.`,
+      `How the server sends: \`platform\` through ${APP_NAME} with a key, \`engine\` with the engine on this server, \`openemail\` through ${OPEN_EMAIL_NAME} with an account API key. It can change only while the server has no domain, because a domain is registered with one of them.`,
     ),
   platformKey: z
     .string()
@@ -184,6 +186,15 @@ export const serverUpdateInput = z.object({
     .optional()
     .describe(
       `The API key of ${APP_NAME} the server sends with. It is kept sealed on the server and never returned.`,
+    ),
+  openEmailKey: z
+    .string()
+    .trim()
+    .min(1)
+    .max(DASHBOARD_SERVER_KEY_MAX)
+    .optional()
+    .describe(
+      `The account API key of ${OPEN_EMAIL_NAME} the server sends with, one that is limited to no domain and no right. It is kept sealed on the server and never returned.`,
     ),
 })
 
@@ -247,7 +258,7 @@ export const serverInspect = defineDashboardMethod({
   namespace: DASHBOARD_NAMESPACES.SERVER,
   call: DASHBOARD_CALLS.INSPECT,
   title: 'Inspect how the server sends',
-  description: `How a server a team hosts itself sends email: through ${APP_NAME} with a key, or with the engine on the server. It says whether a key is saved and never the key, and it answers a signed-in person.`,
+  description: `How a server a team hosts itself sends email: through ${APP_NAME} with a key, with the engine on the server, or through ${OPEN_EMAIL_NAME} with a key. It says whether a key is saved and never the key, and it answers a signed-in person.`,
   ask: 'How does this server send email?',
   effect: DASHBOARD_EFFECTS.READ,
   scope: DASHBOARD_SCOPES.WORKSPACE_READ,

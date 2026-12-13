@@ -35,6 +35,7 @@ export const openInstance = (
       instanceHosted(env, {
         setupCode: settings.setupCode,
         platformUrl: settings.passed.NEXTMAIL_API_URL ?? null,
+        openEmailUrl: settings.passed.OPENEMAIL_API_URL ?? null,
         smtp,
         ...host,
       })

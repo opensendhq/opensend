@@ -1,9 +1,9 @@
 # @open-send/server
 
 The whole product on a server of your own: the dashboard, the API and its database in one
-process. It sends through the hosted platform with an API key of your account there, and the
-engine that sends from the server itself joins a later version. The command is
-`opensend-server`, and it needs [Bun](https://bun.sh) 1.3 or newer.
+process. It sends through the hosted platform, or through OpenEmail, with an API key of your
+account there, and the engine that sends from the server itself joins a later version. The
+command is `opensend-server`, and it needs [Bun](https://bun.sh) 1.3 or newer.
 
 This is a first release, and it has not yet run on a server that exchanges mail with the large
 mailbox providers. Treat it as new.
@@ -33,9 +33,9 @@ server writes that address to its output when it starts, with the setup code in 
 1. Enter the setup code, or open the link that carries it.
 2. Name your company, which names the first workspace, and make the account that owns the
    server: an email and a password.
-3. Say how the server sends: through the hosted platform, with an API key of your account
-   there. The engine on the server is greyed out until a version carries it. This can wait,
-   and it is under Settings, Server afterwards.
+3. Say how the server sends: through the hosted platform or through OpenEmail, with an API key
+   of your account there. The engine on the server is greyed out until a version carries it.
+   This can wait, and it is under Settings, Server afterwards.
 
 The setup code keeps a stranger who finds the address first from taking the server. It works
 until the server has its owner and never again. To choose it yourself, set `SERVER_SETUP_CODE`
@@ -88,7 +88,9 @@ A password is asked for twice, or read from standard input with `--password-stdi
 | `SERVER_TRUSTED_PROXIES` | none | Addresses or ranges, such as `172.16.0.0/12`, of a proxy that is not on the same machine. The server then reads the visitor's address from what that proxy forwards, so limits per address stay per visitor |
 | `SERVER_SETUP_CODE` | made by the server | The code the setup page asks for, when you want to choose it: at least 12 letters or digits, with dashes, dots and underscores allowed between them |
 | `NEXTMAIL_API_KEY` | none | A key for the hosted platform, for a server that is set up without the dashboard. With one, the engine is not started. A choice saved under Settings, Server replaces it |
-| `PLATFORM_TENANCY` | `shared` | With a platform key, every workspace sends through the platform workspace the key belongs to, which works on every plan of the platform and makes nothing in your account. `own` gives each workspace a platform workspace of its own instead, which needs a plan with room for them |
+| `OPENEMAIL_API_KEY` | none | An account API key of OpenEmail, for a server that sends through OpenEmail and is set up without the dashboard. It is read only where `NEXTMAIL_API_KEY` is not set, and the engine is not started with it. A choice saved under Settings, Server replaces it |
+| `OPENEMAIL_API_URL` | `https://api.open.email` | The address of the OpenEmail API, for an OpenEmail deployment of your own. It has to be an `https` address |
+| `PLATFORM_TENANCY` | `shared` | With a platform key, every workspace sends through the platform workspace the key belongs to, which works on every plan of the platform and makes nothing in your account. The workspaces then share one suppression list, one set of limits and one reputation. `own` gives each workspace a platform workspace of its own instead, which needs a plan with room for them |
 | `MAIL_FROM` | none | The address sign-in codes and invitations are sent from. Add its domain in the dashboard and verify it first: the server's own mail leaves through that workspace |
 | `SUPPORT_EMAIL` | none | Your own support address. A reply to the server's own mail goes there |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | none | The two keys of a Cloudflare Turnstile widget made for your address. With both set, asking for a sign-in code needs a passed check |
@@ -105,13 +107,30 @@ every start (`settings_overruled`).
 
 ## How it sends
 
-Under Settings, Server the owner gives an API key of the hosted platform. The server asks the
-platform whether the key is good before it keeps it, keeps it sealed and never shows it again.
-The change holds at once, with no restart. The engine on the server is the other way to send,
-and it is greyed out until a version of the server carries it.
+Under Settings, Server the owner gives an API key of the hosted platform, or an account API key
+of OpenEmail. The server asks the service whether the key is good before it keeps it, keeps it
+sealed and never shows it again. The change holds at once, with no restart. The engine on the
+server is another way to send, and it is greyed out until a version of the server carries it.
+Cloudflare Email Service is listed there as coming soon, and cannot be chosen yet.
 
 Choose before you add a domain. A domain is registered with one way of sending and has DNS
-records of its own, so the way can change only while the server has no domain.
+records of its own, so the way can change only while the server has no domain. Where the
+workspaces of a server share one key or one account, a domain belongs to the workspace that
+added it first.
+
+Both services report what became of an email, and hand over the mail that arrives, at
+`SERVER_URL`, so that address has to be a public `https` one.
+
+| | The hosted platform | OpenEmail |
+| --- | --- | --- |
+| The key | An API key of your account | An account API key with no limits (`oek_...`) |
+| How much it sends | What your plan there allows | What one mailbox may send, for each domain. It suits a server that sends little |
+| Opens and clicks | Counted | Not counted |
+| Scheduled emails | Kept at the platform | Kept on this server |
+| Mail that arrives | Comes to this server once the records of the domain are published | A domain this server adds only sends. Only a domain that already receives at OpenEmail brings mail here |
+| Suppression list | The platform's | The do-not-send list of the account, and the addresses that complained |
+
+The self-hosting page of the docs has the steps and every difference of each way.
 
 Once the server carries the engine, every setting of the engine is passed on to it by its own
 name, such as `ENGINE_HOSTNAME` (the mail host name, which is the host of `SERVER_URL` unless
@@ -172,7 +191,7 @@ opensend-server password someone@example.com
 
 `compose.yaml` is the group it writes, for Docker Compose by hand: set `SERVER_NAME` in a `.env`
 file beside it, then run `docker compose up -d`. The same file takes `SETUP_CODE`, `SMTP_PORT`,
-`OPENSEND_VERSION`, `NEXTMAIL_API_KEY`, `MAIL_FROM`, `SUPPORT_EMAIL`, the Google, GitHub,
+`OPENSEND_VERSION`, `NEXTMAIL_API_KEY`, `OPENEMAIL_API_KEY`, `MAIL_FROM`, `SUPPORT_EMAIL`, the Google, GitHub,
 OpenRouter and Turnstile values, `SERVER_SIGN_UPS` and `SERVER_PLAN_LIMITS`.
 
 On Coolify, create a Docker Compose Empty service and paste `coolify.yaml`. Coolify gives it an

@@ -1,8 +1,12 @@
-import type { DashboardServerSendingChoice } from '@/types/interfaces/dashboard-server'
-import { DoorOpen } from '@phosphor-icons/react'
+import type {
+  DashboardServerSendingChoice,
+  DashboardServerSendingSoon,
+} from '@/types/interfaces/dashboard-server'
+import { DoorOpen, PaperPlaneTilt } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { DASHBOARD_SERVER_SENDINGS } from '@repo/api/constants/dashboard-host'
+import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import type { DashboardServerSending } from '@repo/api/types/types/dashboard-host'
 import { m } from '@repo/messages/paraglide/messages'
 
@@ -84,7 +88,7 @@ export const dashboardServerLimitValue = (limit: number | null): string =>
 export const DASHBOARD_SERVER_SENDING_TITLE = (): string => m['dashboard.server.sendingTitle']()
 
 export const DASHBOARD_SERVER_SENDING_DESCRIPTION = (): string =>
-  m['dashboard.server.sendingDescription']({ appName: APP_NAME })
+  m['dashboard.server.sendingDescription']({ appName: APP_NAME, openEmailName: OPEN_EMAIL_NAME })
 
 export const DASHBOARD_SERVER_SENDING_CHOICES = (): DashboardServerSendingChoice[] => [
   {
@@ -97,12 +101,33 @@ export const DASHBOARD_SERVER_SENDING_CHOICES = (): DashboardServerSendingChoice
     label: m['dashboard.server.sendingChoices.engine.label']({ appName: APP_NAME }),
     description: m['dashboard.server.sendingChoices.engine.description'](),
   },
+  {
+    value: DASHBOARD_SERVER_SENDINGS.OPENEMAIL,
+    label: OPEN_EMAIL_NAME,
+    description: m['dashboard.server.sendingChoices.openemail.description']({
+      name: OPEN_EMAIL_NAME,
+    }),
+    icon: PaperPlaneTilt,
+  },
+]
+
+export const DASHBOARD_SERVER_CLOUDFLARE_NAME: string = 'Cloudflare Email Service'
+
+export const DASHBOARD_SERVER_SENDING_SOON = (): DashboardServerSendingSoon[] => [
+  {
+    id: 'cloudflare',
+    label: DASHBOARD_SERVER_CLOUDFLARE_NAME,
+    description: m['dashboard.server.sendingSoon'](),
+    mark: 'cloudflare',
+  },
 ]
 
 export const DASHBOARD_SERVER_SENDING_RUNNING: Record<DashboardServerSending, () => string> = {
   [DASHBOARD_SERVER_SENDINGS.PLATFORM]: () =>
     m['dashboard.server.sendingRunning.platform']({ appName: APP_NAME }),
   [DASHBOARD_SERVER_SENDINGS.ENGINE]: () => m['dashboard.server.sendingRunning.engine'](),
+  [DASHBOARD_SERVER_SENDINGS.OPENEMAIL]: () =>
+    m['dashboard.server.sendingRunning.openemail']({ name: OPEN_EMAIL_NAME }),
 }
 
 export const DASHBOARD_SERVER_SENDING_OFF = (): string => m['dashboard.server.sendingOff']()
@@ -131,6 +156,12 @@ export const DASHBOARD_SERVER_SENDING_KEY_MISSING = (): string =>
 
 export const DASHBOARD_SERVER_SENDING_KEY_REFUSED = (): string =>
   m['dashboard.server.sendingKeyRefused']({ appName: APP_NAME })
+
+export const DASHBOARD_SERVER_SENDING_OPEN_EMAIL_KEY_LABEL = (): string =>
+  m['dashboard.server.sendingOpenEmailKeyLabel']({ name: OPEN_EMAIL_NAME })
+
+export const DASHBOARD_SERVER_SENDING_OPEN_EMAIL_KEY_REFUSED = (): string =>
+  m['dashboard.server.sendingOpenEmailKeyRefused']({ name: OPEN_EMAIL_NAME })
 
 export const DASHBOARD_SERVER_SENDING_SAVE = (): string => m['common.actions.save']()
 

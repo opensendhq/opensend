@@ -1,4 +1,5 @@
 import { APP_NAME } from '#api/constants/app-config'
+import { OPEN_EMAIL_NAME } from '#api/constants/open-email'
 import type {
   DashboardHost,
   DashboardHostObjects,
@@ -17,6 +18,7 @@ export const DASHBOARD_HOST_NONE: DashboardHost = {
 export const DASHBOARD_SERVER_SENDINGS: DashboardServerSendings = {
   PLATFORM: 'platform',
   ENGINE: 'engine',
+  OPENEMAIL: 'openemail',
 }
 
 export const DASHBOARD_HOST_OBJECTS: DashboardHostObjects = {
@@ -28,6 +30,7 @@ export const DASHBOARD_SERVER_KEY_MAX: number = 512
 export const DASHBOARD_SERVER_SENDING_PROBLEMS: DashboardServerSendingProblems = {
   noEngine: 'The engine is not installed on this server, so it cannot be chosen.',
   noKey: `Send the API key of ${APP_NAME} as key: this server holds none yet.`,
+  noOpenEmailKey: `Send the account API key of ${OPEN_EMAIL_NAME} as openEmailKey: this server holds none yet.`,
   noVault: 'This server cannot keep a key, because its secret is too short.',
   keyRefused: `${APP_NAME} did not accept the key sent as platformKey. Check that it is whole and still active.`,
   domains: (count) =>

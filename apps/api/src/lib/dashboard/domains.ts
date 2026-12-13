@@ -64,7 +64,9 @@ export const domainLinkedTo = (
   linked: DashboardDomainLinked,
   now: number,
 ): DashboardDomainRow => {
-  const changed = linked.status !== row.status
+  const changed =
+    linked.status !== row.status ||
+    (linked.noted === true && linked.detail !== '' && linked.detail !== row.events.at(-1)?.detail)
   return {
     ...row,
     updatedAt: now,

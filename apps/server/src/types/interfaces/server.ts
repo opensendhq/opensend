@@ -33,6 +33,7 @@ export interface ServerSwitches {
 export interface ServerSendings {
   ENGINE: 'engine'
   PLATFORM: 'platform'
+  OPENEMAIL: 'openemail'
   NONE: 'none'
 }
 

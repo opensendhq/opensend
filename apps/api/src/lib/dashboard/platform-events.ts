@@ -35,6 +35,7 @@ import {
   inboundRawFrom,
 } from '#api/lib/dashboard/inbound-files'
 import { inboundBodyCounted, inboundBodyOf } from '#api/lib/dashboard/inbound-body'
+import { inboundInlineKept, inboundInlineOf } from '#api/lib/dashboard/inbound-inline'
 import { emitWebhookEvent } from '#api/lib/dashboard/webhook-delivery'
 import { createLog } from '#api/lib/log'
 import type { DashboardEmailRow } from '#api/types/interfaces/dashboard'
@@ -220,7 +221,13 @@ const routedEvent = async (
   await countEmails(deps.store, deps.ports, workspaceId, DASHBOARD_LIMIT_IDS.RECEIVED, [
     { id: received.id, count: 1 },
   ])
-  const kept = await firstInboundCopy(deps.store, deps.ports, received)
+  const settled = await inboundInlineKept(
+    deps.store,
+    deps.ports,
+    received,
+    inboundInlineOf(id, data.content?.attachments),
+  )
+  const kept = await firstInboundCopy(deps.store, deps.ports, settled)
   await emitWebhookEvent(
     deps.store,
     deps.ports,
@@ -303,6 +310,14 @@ export const receivePlatformEvent = async (
   } catch {
     return DASHBOARD_PLATFORM_OUTCOMES.UNVERIFIED
   }
+  return platformEventHandled(workspaceId, payload, deps)
+}
+
+export const platformEventHandled = async (
+  workspaceId: string,
+  payload: WebhookPayload<unknown>,
+  deps: DashboardPlatformDeps,
+): Promise<DashboardPlatformOutcome> => {
   if (!payload.id) return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
 
   const now = deps.ports.now()

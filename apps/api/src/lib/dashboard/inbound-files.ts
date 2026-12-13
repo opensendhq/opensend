@@ -8,6 +8,7 @@ import { DASHBOARD_IMAGE_TYPES } from '#api/constants/dashboard-images'
 import {
   DASHBOARD_CONTENT_DISPOSITION_HEADER,
   DASHBOARD_INBOUND_CID,
+  DASHBOARD_INBOUND_CONTENT_ID_EDGES,
   DASHBOARD_INBOUND_DISPOSITIONS,
   DASHBOARD_INBOUND_DOWNLOAD_HEADERS,
   DASHBOARD_INBOUND_DOWNLOAD_TTL_MS,
@@ -230,9 +231,17 @@ const openedLink = async (ports: DashboardPorts, link: string): Promise<string |
   return ports.vault ? ports.vault.open(link) : null
 }
 
-const notKept = (
+export const inboundContentIdOf = (given: unknown): string | null =>
+  textOf(given).trim().replace(DASHBOARD_INBOUND_CONTENT_ID_EDGES, '') || null
+
+const namedDisposition = (inline: unknown): DashboardInboundDisposition | null => {
+  if (typeof inline !== 'boolean') return null
+  return inline ? DASHBOARD_INBOUND_DISPOSITIONS.INLINE : DASHBOARD_INBOUND_DISPOSITIONS.ATTACHMENT
+}
+
+export const inboundNotKept = (
   file: DashboardInboundFile,
-  cause: DashboardInboundFileCause,
+  cause: DashboardInboundFileCause | null,
 ): DashboardInboundFile => ({
   ...file,
   state: DASHBOARD_INBOUND_FILE_STATES.NOT_KEPT,
@@ -261,8 +270,8 @@ export const inboundFilesFrom = async (
       link: null,
       expiresAt: null,
       attempts: 0,
-      contentId: null,
-      disposition: null,
+      contentId: inboundContentIdOf(entry.contentId),
+      disposition: namedDisposition(entry.inline),
       cause: null,
     }
     const fits =
@@ -273,11 +282,14 @@ export const inboundFilesFrom = async (
     if (!fits) {
       files.push({ ...file, state: DASHBOARD_INBOUND_FILE_STATES.TOO_LARGE })
     } else if (!ports.files) {
-      files.push(notKept(file, DASHBOARD_INBOUND_FILE_CAUSES.OFF))
+      files.push(inboundNotKept(file, DASHBOARD_INBOUND_FILE_CAUSES.OFF))
+    } else if (textOf(entry.content)) {
+      taken += size
+      files.push({ ...file, expiresAt })
     } else if (!publicAddressOf(url)) {
-      files.push(notKept(file, DASHBOARD_INBOUND_FILE_CAUSES.ADDRESS))
+      files.push(inboundNotKept(file, DASHBOARD_INBOUND_FILE_CAUSES.ADDRESS))
     } else if (expiresAt <= now) {
-      files.push(notKept(file, DASHBOARD_INBOUND_FILE_CAUSES.EXPIRED))
+      files.push(inboundNotKept(file, DASHBOARD_INBOUND_FILE_CAUSES.EXPIRED))
     } else {
       taken += size
       files.push({ ...file, link: await sealedLink(ports, url), expiresAt })
@@ -367,14 +379,14 @@ const attempted = async (
   const now = ports.now()
   if (!storage) {
     return {
-      file: notKept(file, DASHBOARD_INBOUND_FILE_CAUSES.OFF),
+      file: inboundNotKept(file, DASHBOARD_INBOUND_FILE_CAUSES.OFF),
       stored: null,
       skipped: false,
     }
   }
   if (isOver(file, now)) {
     return {
-      file: notKept(file, DASHBOARD_INBOUND_FILE_CAUSES.EXPIRED),
+      file: inboundNotKept(file, DASHBOARD_INBOUND_FILE_CAUSES.EXPIRED),
       stored: null,
       skipped: false,
     }
@@ -439,7 +451,7 @@ const chosenFor = (
   const waiting = files.filter(isWaiting).toSorted((first, second) => first.attempts - second.attempts)
   for (const file of waiting) {
     if (file.size > left) {
-      full.push(notKept(file, DASHBOARD_INBOUND_FILE_CAUSES.STORAGE_FULL))
+      full.push(inboundNotKept(file, DASHBOARD_INBOUND_FILE_CAUSES.STORAGE_FULL))
       continue
     }
     if (chosen.length >= budget.files || taken + file.size > budget.bytes) continue

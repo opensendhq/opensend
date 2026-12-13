@@ -19,6 +19,7 @@ import {
   DASHBOARD_DOMAIN_OPEN_TRACKING_HINT,
   DASHBOARD_DOMAIN_TITLE_CLASS,
   DASHBOARD_DOMAIN_TRACKING_DESCRIPTION,
+  DASHBOARD_DOMAIN_TRACKING_OFF,
   DASHBOARD_DOMAIN_TRACKING_TITLE,
 } from '@/constants/dashboard-domain-copy'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
@@ -40,6 +41,7 @@ import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import { DataTable } from '@repo/ui/components/data-table'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { Timeline } from '@repo/ui/components/timeline'
+import { useDashboardUntracked } from '@/hooks/use-dashboard-untracked'
 import { useNavigate, useParams } from 'react-router'
 import { Switch } from '@repo/ui/components/switch'
 import { Notice } from '@repo/ui/components/notice'
@@ -55,6 +57,7 @@ export function DashboardDomain() {
   const api = useDashboard()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const untracked = useDashboardUntracked()
   const domain = useQuery(
     api.domains.get.queryOptions(
       { id },
@@ -169,7 +172,9 @@ export function DashboardDomain() {
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
           <SettingsSection
             title={DASHBOARD_DOMAIN_TRACKING_TITLE()}
-            description={DASHBOARD_DOMAIN_TRACKING_DESCRIPTION()}
+            description={
+              untracked ? DASHBOARD_DOMAIN_TRACKING_OFF() : DASHBOARD_DOMAIN_TRACKING_DESCRIPTION()
+            }
             className="mb-0"
           >
             <SettingsRow
@@ -179,7 +184,7 @@ export function DashboardDomain() {
                 <Switch
                   data-demo="open-tracking"
                   checked={data?.openTracking ?? false}
-                  disabled={!data || update.isPending}
+                  disabled={!data || update.isPending || untracked}
                   onCheckedChange={(openTracking) => update.mutate({ id, openTracking })}
                   aria-label={DASHBOARD_DOMAIN_OPEN_TRACKING()}
                 />
@@ -192,7 +197,7 @@ export function DashboardDomain() {
                 <Switch
                   data-demo="click-tracking"
                   checked={data?.clickTracking ?? false}
-                  disabled={!data || update.isPending}
+                  disabled={!data || update.isPending || untracked}
                   onCheckedChange={(clickTracking) => update.mutate({ id, clickTracking })}
                   aria-label={DASHBOARD_DOMAIN_CLICK_TRACKING()}
                 />

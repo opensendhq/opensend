@@ -106,7 +106,12 @@ export const instanceSending = async (env: DashboardEnv): Promise<DashboardInsta
   const store = dashboardStoreFor(env)
   const ports = dashboardPortsFor(env, store)
   const held = await serverRowOf(store, ports)
-  const sealed = held.sending === DASHBOARD_SERVER_SENDINGS.PLATFORM ? held.platformKey : null
+  const sealed =
+    held.sending === DASHBOARD_SERVER_SENDINGS.PLATFORM
+      ? held.platformKey
+      : held.sending === DASHBOARD_SERVER_SENDINGS.OPENEMAIL
+        ? (held.openEmailKey ?? null)
+        : null
   return { way: held.sending, key: (await ports.vault?.open(sealed)) ?? null }
 }
 

@@ -1,3 +1,4 @@
+import type { FakeOpenEmail } from '@repo/api/types/interfaces/fake-open-email'
 import type { EngineModule } from '#server/types/interfaces/server'
 
 export interface ServerTestAnswer {
@@ -9,6 +10,40 @@ export interface ServerTestAnswer {
 export interface ServerTestBrowser {
   call: (method: string, path: string, body?: unknown) => Promise<ServerTestAnswer>
   signIn: (email: string) => Promise<void>
+}
+
+export interface ServerTestOpenEmail {
+  api: FakeOpenEmail
+  url: string
+}
+
+export interface ServerTestDomain {
+  id: string
+  status: string
+  records: { type: string; status: string }[]
+}
+
+export interface ServerTestEmail {
+  id: string
+  status: string
+}
+
+export interface ServerTestReceivedFile {
+  id: string
+  filename: string
+  state: string
+  size: number
+}
+
+export interface ServerTestReceived {
+  id: string
+  from: string
+  subject: string
+  files: ServerTestReceivedFile[]
+}
+
+export interface ServerTestReceivedPage {
+  data: ServerTestReceived[]
 }
 
 export interface ServerTestEngineCall {

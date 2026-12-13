@@ -67,6 +67,8 @@ export interface DashboardPlatformPorts {
   domains: DashboardDomainPort | null
   dns: DashboardPorts['dns']
   release: DashboardPorts['release']
+  room: DashboardPorts['room']
+  heldSchedule: DashboardPorts['heldSchedule']
 }
 
 export interface DashboardPlatformDelivery {
@@ -102,6 +104,9 @@ export interface DashboardPlatformRoutedFile {
   size?: number
   url?: string
   expiresAt?: string
+  content?: string
+  contentId?: string | null
+  inline?: boolean
 }
 
 export interface DashboardPlatformRoutedRaw {

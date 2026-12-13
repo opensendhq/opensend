@@ -1,5 +1,6 @@
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { DASHBOARD_PLATFORM_TENANCIES } from '@repo/api/constants/dashboard-sets'
+import type { FakeOpenEmailDomain } from '@repo/api/types/interfaces/fake-open-email'
 import type { ServerEnv } from '#server/types/types/server'
 
 export const SERVER_TEST_URL: string = 'http://localhost:3999'
@@ -15,6 +16,7 @@ export const SERVER_TEST_SETTINGS: ServerEnv = {
   SERVER_ENGINE: 'off',
   AUTH_DEV_CODES: 'on',
   NEXTMAIL_API_URL: 'http://127.0.0.1:1',
+  OPENEMAIL_API_URL: 'http://127.0.0.1:1',
 }
 
 export const SERVER_TEST_MINIMAL: ServerEnv = {
@@ -124,6 +126,59 @@ export const SERVER_TEST_ENGINE_FAILURE: string = 'The engine could not take its
 
 export const SERVER_TEST_PLATFORM_KEY: string =
   'nm_live_89abcdef0123456789abcdef_ABCDEFGHIJ0123456789abcdefghij0123456789abc'
+
+export const SERVER_TEST_OPEN_EMAIL_KEY: string = 'oek_0123456789abcdef0123456789abcdef0123456789'
+
+export const SERVER_TEST_SENDING_DOMAIN: string = 'send.example.com'
+
+export const SERVER_TEST_RECEIVING_DOMAIN: FakeOpenEmailDomain = {
+  domain: SERVER_TEST_SENDING_DOMAIN,
+  sendVerified: false,
+  sendHold: null,
+  sendOnly: false,
+}
+
+export const SERVER_TEST_LETTER: Record<string, string> = {
+  from: `Acme <hello@${SERVER_TEST_SENDING_DOMAIN}>`,
+  to: 'ada@example.org',
+  subject: 'Your receipt',
+  text: 'Thanks for your order.',
+}
+
+export const SERVER_TEST_OPEN_EMAIL_RECORDS: string[] = ['ownership', 'send']
+
+export const SERVER_TEST_OPEN_EMAIL_BATCH: string = 'batch_over_the_wire'
+
+export const SERVER_TEST_ARRIVAL_FILE: string = 'note.txt'
+
+export const SERVER_TEST_ARRIVAL_BYTES: string = 'kept on the disk of the server'
+
+export const SERVER_TEST_ARRIVAL: Record<string, unknown> = {
+  deliveryId: 'dlv_over_the_wire',
+  from: 'bounce@mailer.example.net',
+  to: `support@${SERVER_TEST_SENDING_DOMAIN}`,
+  size: 2048,
+  message: {
+    from: [{ email: 'grace@example.net', name: 'Grace Hopper' }],
+    to: [{ email: `support@${SERVER_TEST_SENDING_DOMAIN}`, name: null }],
+    subject: 'A question',
+    text: 'See the note.',
+    messageId: '<q1@example.net>',
+    auth: { spf: 'pass', dkim: 'pass', dmarc: 'pass', junk: false },
+    attachments: [
+      {
+        filename: SERVER_TEST_ARRIVAL_FILE,
+        contentType: 'text/plain',
+        size: SERVER_TEST_ARRIVAL_BYTES.length,
+        content: btoa(SERVER_TEST_ARRIVAL_BYTES),
+        contentId: null,
+        inline: false,
+      },
+    ],
+  },
+}
+
+export const SERVER_TEST_WORKSPACE_IN_HOOK: RegExp = /\/webhooks\/openemail\/([^/]+)$/
 
 export const SERVER_TEST_PLATFORM_SETTINGS: ServerEnv = {
   NEXTMAIL_API_KEY: SERVER_TEST_PLATFORM_KEY,

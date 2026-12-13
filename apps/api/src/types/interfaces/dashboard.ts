@@ -59,6 +59,7 @@ import type { DashboardInboundRaw } from '#api/types/interfaces/dashboard-inboun
 import type { DashboardVaultPort } from '#api/types/interfaces/dashboard-imports'
 import type { DashboardObjects } from '#api/types/interfaces/dashboard-sets'
 import type { DashboardPlatform } from '#api/types/interfaces/dashboard-platform'
+import type { DashboardOpenEmail } from '#api/types/interfaces/open-email'
 import type { DashboardStatisticsPort } from '#api/types/interfaces/dashboard-statistics'
 import type { DashboardDnsPort } from '#api/types/interfaces/dashboard-dns'
 import type { DashboardSystemMailCopy } from '#api/types/interfaces/dashboard-system-mail'
@@ -785,6 +786,7 @@ export interface DashboardTransportResult {
   providerId?: string | null
   status?: DashboardEmailStatus
   unreachable?: boolean
+  deferred?: boolean
 }
 
 export interface DashboardSendTracking {
@@ -798,6 +800,7 @@ export interface DashboardDomainLinked {
   status: DashboardDomainStatus
   records: DashboardDomainRecordRow[]
   detail: string
+  noted?: boolean
 }
 
 export interface DashboardDomainPort {
@@ -833,6 +836,8 @@ export interface DashboardPorts {
   domains: DashboardDomainPort | null
   dns: DashboardDnsPort | null
   release: ((workspaceId: string) => Promise<void>) | null
+  room: ((workspaceId: string, domain: string) => Promise<number>) | null
+  heldSchedule: boolean
   signInUrl: string | null
   apiUrl: string | null
   appUrl: string | null
@@ -850,6 +855,7 @@ export interface DashboardPorts {
   botCheck: DashboardBotCheckPort | null
   locator: DashboardLocatorPort | null
   platformKeyRefused: ((key: string, baseUrl: string | null) => Promise<boolean>) | null
+  openEmailKeyProblem: ((key: string, baseUrl: string | null) => Promise<string | null>) | null
 }
 
 export interface DashboardBotCheckPort {
@@ -1153,6 +1159,7 @@ export interface DashboardServerRow extends DashboardRow {
   limits: Record<string, number>
   sending: DashboardServerSending | null
   platformKey: string | null
+  openEmailKey?: string | null
 }
 
 export interface DashboardInvitationFound {
@@ -1225,6 +1232,8 @@ export interface DashboardEnv {
   NEXTMAIL_API_KEY?: string
   NEXTMAIL_API_URL?: string
   PLATFORM_TENANCY?: string
+  OPENEMAIL_API_KEY?: string
+  OPENEMAIL_API_URL?: string
   MAIL_FROM?: string
   SUPPORT_EMAIL?: string
   TURNSTILE_SITE_KEY?: string
@@ -1273,4 +1282,5 @@ export interface DashboardGroupSlots {
   ports: (env: DashboardEnv, store: DashboardStore) => DashboardPorts
   auth: (env: DashboardEnv, store: DashboardStore, ports: DashboardPorts) => DashboardAuth | null
   platform: (env: DashboardEnv, store: DashboardStore) => DashboardPlatform | null
+  openEmail?: (env: DashboardEnv, store: DashboardStore) => DashboardOpenEmail | null
 }

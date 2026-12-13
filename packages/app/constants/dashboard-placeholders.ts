@@ -1,4 +1,5 @@
 import { APP_KEY_PREFIX } from '@repo/api/constants/app-config'
+import { OPEN_EMAIL_KEY_PREFIX } from '@repo/api/constants/open-email'
 import { m } from '@repo/messages/paraglide/messages'
 
 export const DASHBOARD_PASSWORD_PLACEHOLDER = (): string => m['common.forms.passwordPlaceholder']()
@@ -24,6 +25,9 @@ export const DASHBOARD_SECOND_STEP_PLACEHOLDER = (): string =>
 
 export const DASHBOARD_PLATFORM_KEY_PLACEHOLDER = (): string =>
   m['dashboard.placeholders.platformKey']({ prefix: APP_KEY_PREFIX })
+
+export const DASHBOARD_OPEN_EMAIL_KEY_PLACEHOLDER = (): string =>
+  m['dashboard.placeholders.platformKey']({ prefix: OPEN_EMAIL_KEY_PREFIX })
 
 export const DASHBOARD_UNSUBSCRIBE_TITLE_PLACEHOLDER = (): string =>
   m['dashboard.placeholders.unsubscribeTitle']()

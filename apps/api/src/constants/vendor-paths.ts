@@ -8,6 +8,7 @@ import type {
   HotjarPaths,
   IncidentIoPaths,
   Ip2GeoPaths,
+  OpenEmailApiPaths,
   PolarApiPaths,
   ResendApiPaths,
   TurnstilePaths,
@@ -82,4 +83,28 @@ export const HOTJAR_PATHS: HotjarPaths = {
 
 export const INCIDENT_IO_PATHS: IncidentIoPaths = {
   SUMMARY: '/api/v1/summary',
+}
+
+export const OPEN_EMAIL_API_PATHS: OpenEmailApiPaths = {
+  WHOAMI: '/api/v1/auth/whoami',
+  ACCOUNT: '/api/v1/accounts/:accountId',
+  ACCOUNT_SEND_USAGE: '/api/v1/accounts/:accountId/send-usage',
+  ACCOUNT_LISTS: '/api/v1/accounts/:accountId/lists',
+  ACCOUNT_LIST_ENTRIES: '/api/v1/accounts/:accountId/lists/:listId/entries',
+  ACCOUNT_LIST_ENTRY: '/api/v1/accounts/:accountId/lists/:listId/entries/:pattern',
+  DOMAINS: '/api/v1/domains',
+  DOMAIN: '/api/v1/domains/:domain',
+  DOMAIN_DNS_CHECK: '/api/v1/domains/:domain/dns/check',
+  IDENTITIES: '/api/v1/identities',
+  IDENTITY: '/api/v1/identities/:identityId',
+  ROUTE: '/api/v1/routes/:address',
+  PATTERNS: '/api/v1/patterns',
+  PATTERN: '/api/v1/patterns/:patternId',
+  MAILBOX_SEND: '/api/v1/mailboxes/:mailboxId/send',
+  MAILBOX_SEND_USAGE: '/api/v1/mailboxes/:mailboxId/send-usage',
+  MAILBOX_MESSAGE_WEBHOOK: '/api/v1/mailboxes/:mailboxId/message-webhook',
+  MAILBOX_EVENT_WEBHOOK: '/api/v1/mailboxes/:mailboxId/event-webhook',
+  MAILBOX_FILTERING: '/api/v1/mailboxes/:mailboxId/filtering',
+  SUPPRESSIONS: '/api/v1/suppressions',
+  SUPPRESSION: '/api/v1/suppressions/:address',
 }

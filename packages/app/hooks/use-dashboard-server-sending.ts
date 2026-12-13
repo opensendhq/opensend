@@ -3,6 +3,7 @@ import {
   DASHBOARD_SERVER_SENDING_KEY_MISSING,
   DASHBOARD_SERVER_SENDING_KEY_REFUSED,
   DASHBOARD_SERVER_SENDING_NO_ENGINE,
+  DASHBOARD_SERVER_SENDING_OPEN_EMAIL_KEY_REFUSED,
   DASHBOARD_SERVER_SENDING_SAVED_DESCRIPTION,
   DASHBOARD_SERVER_SENDING_SAVED_TITLE,
   dashboardServerSendingLocked,
@@ -57,6 +58,10 @@ export function useDashboardServerSending({
           setProblem(DASHBOARD_SERVER_SENDING_KEY_REFUSED())
           return
         }
+        if (invalid && sent.openEmailKey) {
+          setProblem(DASHBOARD_SERVER_SENDING_OPEN_EMAIL_KEY_REFUSED())
+          return
+        }
         dashboardFailed(DASHBOARD_SERVER_SENDING_FAILED())(error)
       },
     }),
@@ -71,6 +76,9 @@ export function useDashboardServerSending({
 
   const typed = key.trim()
   const idle = !owner || !data || Boolean(blocked[way]) || (way === data.way && !typed)
+  const viaOpenEmail = way === DASHBOARD_SERVER_SENDINGS.OPENEMAIL
+  const keyed = way === DASHBOARD_SERVER_SENDINGS.PLATFORM || viaOpenEmail
+  const saved = viaOpenEmail ? data?.openEmailKey === true : data?.key === true
 
   return {
     loading: read.isPending,
@@ -79,6 +87,9 @@ export function useDashboardServerSending({
     owner,
     data,
     way,
+    keyed,
+    saved,
+    viaOpenEmail,
     key,
     problem,
     blocked,
@@ -88,6 +99,7 @@ export function useDashboardServerSending({
       const chosen = valuesOf(DASHBOARD_SERVER_SENDINGS).find((entry) => entry === next)
       if (!chosen || blocked[chosen]) return
       setPicked(chosen)
+      setKey('')
       setProblem('')
     },
     setKey: (next) => {
@@ -96,11 +108,12 @@ export function useDashboardServerSending({
     },
     save: () => {
       if (idle || update.isPending || !data) return
-      if (way === DASHBOARD_SERVER_SENDINGS.PLATFORM && !typed && !data.key) {
+      if (keyed && !typed && !saved) {
         setProblem(DASHBOARD_SERVER_SENDING_KEY_MISSING())
         return
       }
-      update.mutate({ sending: way, ...(typed ? { platformKey: typed } : {}) })
+      const given = viaOpenEmail ? { openEmailKey: typed } : { platformKey: typed }
+      update.mutate({ sending: way, ...(typed && keyed ? given : {}) })
     },
   }
 }
