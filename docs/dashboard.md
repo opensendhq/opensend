@@ -7353,7 +7353,11 @@ What is left, in order:
    `package.json`, `bun.lock`, `bunfig.toml` and `.nvmrc`, and exclude `apps/api/test/*` and
    `*.md`. `opensend-web` and `opensend-dashboard` include `*`, because they reach every package
    and the API's source through `@repo/api` (and the dashboard's build copies `apps/web/public`),
-   and exclude `apps/server/*`, `apps/api/test/*`, `apps/api/scripts/*`, `docs/*` and `*.md`.
+   and exclude `apps/api/test/*`, `apps/api/scripts/*`, `docs/*` and `*.md`, the dashboard also
+   `apps/server/*`, and the site `apps/server/src/*`, `apps/server/test/*` and
+   `apps/server/prebuild/*` only: its build serves `apps/server/deploy/install-docker.sh` as
+   `/install.sh`, so a change of the installer alone has to build the site (found on 2026-12-13,
+   when the site still excluded all of `apps/server/*`).
    `opensend-admin` is in `docs/admin.md`. No code imports a Markdown file, so skipping them
    misses nothing. A Worker this misses would not deploy a change that reaches it, so a new
    import of a package from a Worker's code goes on its list in the same change. The Builds API
@@ -7844,6 +7848,13 @@ installer with Docker, Coolify, and any platform that runs a container. Six file
   nothing but the proxy reaches port 3000 there). Until 2026-12-07 it believed only a proxy on
   the same machine, so in containers every visitor had Caddy's address, and every limit per
   address, on sign-in codes, passwords and second steps, was one limit for the whole server.
+  Every setting a container can use reaches the server from the `.env` beside the group: the
+  platform's key and addresses, the Google, GitHub, OpenRouter and Turnstile values,
+  `SERVER_SIGN_UPS` and `SERVER_PLAN_LIMITS` (`CONTAINER_TEST_SETTINGS`, which a test holds both
+  files to, the group and Coolify's). Until 2026-12-13 only the platform's three reached it, so
+  the rest worked without Docker alone. A change is taken with `start`, since `restart` keeps
+  the containers as they were made, and a server installed before that day gets the new group by
+  running the install line again: `upgrade` fetches the image and keeps the group.
   `SETUP_CODE` beside
   `SERVER_NAME` gives the setup page a code of one's own. Without it,
   `docker compose exec <product> <command> owner` prints the address of the setup page with the

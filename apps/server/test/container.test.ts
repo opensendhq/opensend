@@ -1,3 +1,4 @@
+import { valuesOf } from '@repo/api/constants/sets'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { DASHBOARD_SMTP_PORT } from '@repo/api/constants/dashboard-smtp'
 import {
@@ -19,7 +20,12 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { SERVER_COMMANDS, SERVER_ENV, SERVER_VERSION } from '#server/constants/server'
+import {
+  SERVER_COMMANDS,
+  SERVER_ENV,
+  SERVER_PASSED_ENV,
+  SERVER_VERSION,
+} from '#server/constants/server'
 import { SERVER_BUNDLE_ALIASES, SERVER_BUNDLE_WORKER_ALIAS } from '#server/constants/server-bundle'
 import { SERVER_PATHS } from '#server/constants/server-paths'
 import {
@@ -30,22 +36,37 @@ import {
 } from '#server/constants/server-setup'
 import { SERVER_TEST_PATHS } from '#server/constants/server-test-paths'
 import {
-  CONTAINER_TEST_CERT_FILE,
+  CONTAINER_TEST_BUILD_KEY,
+  CONTAINER_TEST_BUILD_LINES,
   CONTAINER_TEST_CERTIFICATE_COMMAND,
   CONTAINER_TEST_CERTIFICATE_WORDS,
+  CONTAINER_TEST_CERT_FILE,
   CONTAINER_TEST_DATA_DIR,
+  CONTAINER_TEST_EXPOSE,
   CONTAINER_TEST_HOST,
   CONTAINER_TEST_KEY_FILE,
+  CONTAINER_TEST_LOCKED_MODE,
+  CONTAINER_TEST_LOCKED_REFUSAL,
   CONTAINER_TEST_NAME_REFUSAL,
   CONTAINER_TEST_ONCE,
+  CONTAINER_TEST_PLATFORM_PORT,
+  CONTAINER_TEST_PORT_CALLS,
   CONTAINER_TEST_PROGRAM,
+  CONTAINER_TEST_PULLED_LINE,
   CONTAINER_TEST_RUNTIME,
   CONTAINER_TEST_SECRET,
   CONTAINER_TEST_SECRET_FILE,
   CONTAINER_TEST_SECRET_SHAPE,
+  CONTAINER_TEST_SETTINGS,
+  CONTAINER_TEST_SETUP_CODE,
+  CONTAINER_TEST_SITE_PORT,
+  CONTAINER_TEST_SMTP_PORT,
   CONTAINER_TEST_STORE_DIR,
+  CONTAINER_TEST_STUB_PORT_RUNTIME,
   CONTAINER_TEST_STUB_RUNTIME,
   CONTAINER_TEST_TLS_DIR,
+  CONTAINER_TEST_TRUSTED,
+  CONTAINER_TEST_WORD_GAP,
   SETUP_TEST_CALLS_FILE,
   SETUP_TEST_CERTIFICATE_KINDS,
   SETUP_TEST_COPY_COMMAND,
@@ -53,25 +74,11 @@ import {
   SETUP_TEST_ISSUERS,
   SETUP_TEST_OLD_AGE_MS,
   SETUP_TEST_SHELLS,
-  SETUP_TEST_STUB_COPY,
   SETUP_TEST_STUBS_DIR,
+  SETUP_TEST_STUB_COPY,
   SETUP_TEST_SYNTAX_FLAG,
   SETUP_TEST_TEMP_PREFIX,
   SETUP_TEST_WALK_EMAIL,
-  CONTAINER_TEST_SETUP_CODE,
-  CONTAINER_TEST_TRUSTED,
-  CONTAINER_TEST_SMTP_PORT,
-  CONTAINER_TEST_EXPOSE,
-  CONTAINER_TEST_WORD_GAP,
-  CONTAINER_TEST_STUB_PORT_RUNTIME,
-  CONTAINER_TEST_LOCKED_MODE,
-  CONTAINER_TEST_LOCKED_REFUSAL,
-  CONTAINER_TEST_PORT_CALLS,
-  CONTAINER_TEST_PLATFORM_PORT,
-  CONTAINER_TEST_PULLED_LINE,
-  CONTAINER_TEST_BUILD_LINES,
-  CONTAINER_TEST_BUILD_KEY,
-  CONTAINER_TEST_SITE_PORT,
 } from '#server/constants/setup-tests'
 import { SMTP_ENV } from '#server/constants/smtp'
 
@@ -216,6 +223,17 @@ describe('the image and the group of containers', () => {
     expect(coolify).toContain(`- ${SERVER_ENV.URL}=\${SERVICE_URL_${PRODUCT_ENV_PREFIX}}\n`)
     expect(coolify).toContain(`- ${SERVER_ENV.TRUSTED_PROXIES}=${CONTAINER_TEST_TRUSTED}\n`)
     expect(coolify).toContain(`:${SERVER_PATHS.CONTAINER_DATA}\n`)
+  })
+
+  test('hand the server every setting a container can use, and each one is a setting it reads', () => {
+    const group = readFileSync(join(import.meta.dir, SERVER_PATHS.CONTAINER_GROUP), 'utf8')
+    const coolify = readFileSync(join(import.meta.dir, SERVER_PATHS.CONTAINER_COOLIFY), 'utf8')
+    const read: string[] = [...SERVER_PASSED_ENV, ...valuesOf(SERVER_ENV)]
+    for (const name of CONTAINER_TEST_SETTINGS) {
+      expect(read).toContain(name)
+      expect(group).toContain(`\n      ${name}: \${${name}:-}\n`)
+      expect(coolify).toContain(`\n      - ${name}=\${${name}:-}\n`)
+    }
   })
 
   test('bundle the server with the alias the API Worker needs, so a fresh install starts', () => {

@@ -78,6 +78,13 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         line: () => m['site.changelog.notes.serverImageLine']({ platform: APP_NAME }),
         to: APP_PATHS.SELF_HOST,
       },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.dockerSettingsLead'](),
+        line: () => m['site.changelog.notes.dockerSettingsLine'](),
+        to: docs('self-hosting'),
+      },
     ],
   },
   {
