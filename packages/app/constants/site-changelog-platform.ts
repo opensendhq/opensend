@@ -30,7 +30,10 @@ import {
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DASHBOARD_RESET_MINUTES } from '@repo/api/constants/dashboard-host'
 import { DASHBOARD_CONTACT_AUDIENCES_MAX } from '@repo/api/constants/dashboard-people'
-import { DASHBOARD_WEBHOOK_BACKOFF_MS } from '@repo/api/constants/dashboard-webhooks'
+import {
+  DASHBOARD_WEBHOOK_BACKOFF_MS,
+  DASHBOARD_WEBHOOK_TOLD_MAX,
+} from '@repo/api/constants/dashboard-webhooks'
 import {
   DASHBOARD_HOSTED_FONTS,
   DASHBOARD_IMAGE_MAX_MEGABYTES,
@@ -109,6 +112,14 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.dockerSettingsLead'](),
         line: () => m['site.changelog.notes.dockerSettingsLine'](),
         to: docs('self-hosting'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.webhookCrowdLead'](),
+        line: () =>
+          m['site.changelog.notes.webhookCrowdLine']({ count: DASHBOARD_WEBHOOK_TOLD_MAX }),
+        to: docs('webhooks'),
       },
     ],
   },

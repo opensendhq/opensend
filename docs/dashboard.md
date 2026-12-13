@@ -3813,9 +3813,10 @@ and stores nothing: it is the platform's `analytics.sending` call
 A workspace adds endpoints (`webhooks.create`) and picks events. Whatever happens to an email,
 received mail, an automation run, a contact, a topic, a domain or the suppression list is told to
 every enabled endpoint that asked for it
-(`lib/dashboard/webhook-delivery.ts`). `webhooks.create` sets no limit, but an event is offered to
-the 100 newest enabled endpoints of a workspace at most (`DASHBOARD_WEBHOOK_LIST_MAX`), so any
-older one is never told. An endpoint is a public `https` address: an IP address, a
+(`lib/dashboard/webhook-delivery.ts`). `webhooks.create` sets no limit, but one event goes to at
+most 100 endpoints, the newest that asked for it (`DASHBOARD_WEBHOOK_TOLD_MAX`, applied in
+`tellWebhooks`): a delivery takes four database queries, and D1 answers a Worker 1,000 in one run.
+An endpoint is a public `https` address: an IP address, a
 name without a dot, `localhost`, a name ending in `.localhost`, `.local`, `.internal`, `.lan`,
 `.home` or `.corp`, and an address with a user name or a password in it are refused
 (`webhook_url`), and a redirect is never followed.
@@ -5368,15 +5369,16 @@ through `designInput`, the check a customer's design passes.
   owner's rule of 2026-12-12 for every font and picture of the product (`docs/design-system.md`,
   The typeface), and `test/files-our-own.test.ts` fails while one loads anything else.
 
-A letter links them by the web app's address (`systemBrandOf`, from `ports.appUrl`). A light
-mail shows `logo.png` and `dots.gif`, and the letter's own CSS swaps in the dark pictures with
+A letter links them at the dashboard's address (`systemBrandOf`, from `ports.appUrl`), which
+serves the copy `packages/app/scripts/shared-public.ts` makes at each build. A light mail shows
+`logo.png` and `dots.gif`, and the letter's own CSS swaps in the dark pictures with
 `content: url()` under `prefers-color-scheme: dark` and Outlook.com's `[data-ogsc]`. Apple Mail,
 iOS Mail and Outlook.com follow it. Gmail ignores both and keeps the light pictures. Without an
 address there are no pictures and the name is written as text. Which mail apps show Geist: those
 that load a web font at all (Apple Mail, iOS Mail, Outlook on the Mac, Thunderbird). Gmail and
-Outlook on Windows use the reader's own typeface, and nothing in a mail can change that. A mail app
-that runs in a browser may only use a font from another address when that address allows it, so
-`_headers` gives `/brand/*` `Access-Control-Allow-Origin: *`, and `siteHandler` in
+Outlook on Windows use the reader's own typeface, and nothing in a mail can change that. A mail
+app that runs in a browser may only use a font from another address when that address allows it,
+so `_headers` gives `/brand/*` `Access-Control-Allow-Origin: *`, and `siteHandler` in
 `apps/server/src/lib/site.ts` does the same on a server of one's own since 2026-12-12
 (`SERVER_SHARED_FOLDERS`, with a test in `apps/server/test/server.test.ts`).
 
@@ -5388,7 +5390,7 @@ the same letter, and `platformMail` sends all three. `DashboardSystemMail` has a
 `html` for that.
 
 **Seeing them.** `bun run mail:previews` in `apps/api` writes each letter with sample values to
-`apps/web/public/brand/mail/<id>.html`. The Brand page of the catalog shows both, each
+`apps/web/public/brand/mail/<id>.html`. The Brand page of the catalog shows every letter,
 once in a frame set to the light scheme and once in one set to the dark scheme
 (`DesignSystemBrandMail`), and the files open by themselves too. `test/dashboard-system-mail.test.ts`
 fails while a preview is stale, and checks the logo, the typeface, both themes, the escaping

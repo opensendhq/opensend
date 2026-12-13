@@ -78,6 +78,7 @@ import {
   DASHBOARD_WEBHOOK_EVENT_HEADER,
   DASHBOARD_WEBHOOK_SIGNATURE_HEADER,
   DASHBOARD_WEBHOOK_TIMEOUT_MS,
+  DASHBOARD_WEBHOOK_TOLD_MAX,
 } from '@repo/api/constants/dashboard-webhooks'
 
 const MS_PER_MINUTE: number = 60_000
@@ -1456,6 +1457,9 @@ export const DOCS_PAGE_WEBHOOKS: DocsPage = {
       blocks: [
         docsText(
           'Give a public `https://` address that takes a POST, and the events you want. Without `events` the endpoint gets every event. `format` is `native`, which this page describes, or `resend`, the headers, the signature and the body an endpoint built for Resend reads: <resend>Coming from Resend</resend> has more. An IP address, `localhost` and private names are refused with `webhook_url`.',
+        ),
+        docsText(
+          `One event goes to at most ${DASHBOARD_WEBHOOK_TOLD_MAX} endpoints: the newest that asked for it.`,
         ),
         docsExample('webhooks.create'),
         docsText(

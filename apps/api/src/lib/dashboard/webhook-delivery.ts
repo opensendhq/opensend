@@ -14,7 +14,6 @@ import {
   DASHBOARD_WEBHOOK_DOMAIN_EVENTS,
   DASHBOARD_WEBHOOK_ERROR_MAX,
   DASHBOARD_WEBHOOK_EVENT_HEADER,
-  DASHBOARD_WEBHOOK_LIST_MAX,
   DASHBOARD_WEBHOOK_MS_PER_SECOND,
   DASHBOARD_WEBHOOK_OK_MAX,
   DASHBOARD_WEBHOOK_OK_MIN,
@@ -29,6 +28,7 @@ import {
   DASHBOARD_WEBHOOK_SVIX_ID_HEADER,
   DASHBOARD_WEBHOOK_SVIX_SIGNATURE_HEADER,
   DASHBOARD_WEBHOOK_SVIX_TIME_HEADER,
+  DASHBOARD_WEBHOOK_TOLD_MAX,
   DASHBOARD_WEBHOOK_TOPIC_EVENTS,
   DASHBOARD_WEBHOOK_UNREACHED,
 } from '#api/constants/dashboard-webhooks'
@@ -346,6 +346,35 @@ export const deliverTo = async (
   return attemptDelivery(store, ports, hook, started)
 }
 
+export const enabledWebhooks = async (
+  store: DashboardStore,
+  workspaceId: string,
+): Promise<DashboardWebhookRow[]> => {
+  const page = await store.list(DASHBOARD_COLLECTIONS.WEBHOOKS, {
+    workspaceId,
+    filters: { status: DASHBOARD_WEBHOOK_STATUSES.ENABLED },
+    limit: Number.MAX_SAFE_INTEGER,
+    offset: 0,
+  })
+  return page.rows
+}
+
+export const tellWebhooks = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  hooks: DashboardWebhookRow[],
+  type: DashboardWebhookEvent,
+  eventId: string,
+  data: Record<string, unknown>,
+): Promise<void> => {
+  await Promise.all(
+    hooks
+      .filter((hook) => hook.events.includes(type))
+      .slice(0, DASHBOARD_WEBHOOK_TOLD_MAX)
+      .map((hook) => deliverTo(store, ports, hook, type, eventId, data)),
+  )
+}
+
 export const emitWebhookEvent = async (
   store: DashboardStore,
   ports: DashboardPorts,
@@ -353,19 +382,8 @@ export const emitWebhookEvent = async (
   type: DashboardWebhookEvent,
   eventId: string,
   data: Record<string, unknown>,
-): Promise<void> => {
-  const hooks = await store.list(DASHBOARD_COLLECTIONS.WEBHOOKS, {
-    workspaceId,
-    filters: { status: DASHBOARD_WEBHOOK_STATUSES.ENABLED },
-    limit: DASHBOARD_WEBHOOK_LIST_MAX,
-    offset: 0,
-  })
-  await Promise.all(
-    hooks.rows
-      .filter((hook) => hook.events.includes(type))
-      .map((hook) => deliverTo(store, ports, hook, type, eventId, data)),
-  )
-}
+): Promise<void> =>
+  tellWebhooks(store, ports, await enabledWebhooks(store, workspaceId), type, eventId, data)
 
 export const retryDueDeliveries = async (
   store: DashboardStore,

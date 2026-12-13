@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 import { API_PATHS } from '#api/constants/api-paths'
 import { fillPath } from '#api/constants/paths'
 import { RESEND_WEBHOOK_EVENTS } from '#api/constants/dashboard-imports'
+import { DASHBOARD_WEBHOOK_TOLD_MAX } from '#api/constants/dashboard-webhooks'
 import { advanceAutomations } from '#api/lib/dashboard/automation-engine'
 import { unsubscribeLinkOf } from '#api/lib/dashboard/broadcast-send'
 import { changeContact, contactByEmail } from '#api/lib/dashboard/contact-rows'
@@ -20,6 +21,7 @@ import type {
   DashboardSeed,
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
+import type { DashboardWebhookEvent } from '#api/types/types/dashboard-sets'
 
 const ORIGIN = 'http://localhost'
 const OWNER = 'nm_live_owner'
@@ -113,6 +115,19 @@ const world = (answer: (url: string) => number = () => 200) => {
         ...(format ? { format } : {}),
       })
     ).body
+  const crowd = async (made: { id: string }, count: number, events: DashboardWebhookEvent[]) => {
+    const row = (await store.get('webhooks', WORKSPACE, made.id))!
+    await store.putMany(
+      'webhooks',
+      Array.from({ length: count }, (_, index) => ({
+        ...row,
+        id: `wh_crowd_${index}`,
+        url: `https://example.com/crowd/${index}`,
+        createdAt: row.createdAt + index + 1,
+        events,
+      })),
+    )
+  }
   const told = (url = 'https://example.com/people') =>
     posts.filter((post) => post.url === url).map((post) => post.body)
   const types = (url?: string) =>
@@ -122,7 +137,7 @@ const world = (answer: (url: string) => number = () => 200) => {
   const one = (id: string) => fillPath(API_PATHS.DASHBOARD_CONTACT, { id })
   const topic = async (name: string, extra: Record<string, unknown> = {}) =>
     (await call('POST', API_PATHS.DASHBOARD_TOPICS, { name, ...extra })).body
-  return { store, ports, posts, call, page, hook, told, types, contact, one, topic }
+  return { store, ports, posts, call, page, hook, crowd, told, types, contact, one, topic }
 }
 
 describe.each(Object.keys(STORES))('webhook events for contacts and topics on the %s store', (kind) => {
@@ -323,6 +338,32 @@ describe.each(Object.keys(STORES))('webhook events for contacts and topics on th
     await contact('ada@example.com')
     expect(types('https://example.com/deleted')).toEqual([])
     expect(types('https://example.com/every')).toEqual(['contact.created'])
+  })
+
+  test('an endpoint is told although a full crowd of newer ones asked for something else', async () => {
+    const { hook, crowd, types, contact, call, store, ports } = world()
+    const oldest = await hook(['contact.created', 'automation.entered'])
+    await crowd(oldest, DASHBOARD_WEBHOOK_TOLD_MAX, ['topic.deleted'])
+    await contact('ada@example.com')
+    expect(types()).toEqual(['contact.created'])
+    const flow = await call('POST', API_PATHS.DASHBOARD_AUTOMATIONS, {
+      name: 'Greet',
+      trigger: { kind: 'event', event: 'greet' },
+      steps: [{ id: 'mark', kind: 'update_contact', properties: { greeted: true } }],
+    })
+    await call('POST', fillPath(API_PATHS.DASHBOARD_AUTOMATION_PUBLISH, { id: flow.body.id }))
+    await call('POST', API_PATHS.DASHBOARD_EVENT_SEND, { name: 'greet', email: 'ada@example.com' })
+    await advanceAutomations(store, ports)
+    expect(types()).toEqual(['contact.created', 'automation.entered'])
+  })
+
+  test('one event is told to the newest endpoints that asked for it, up to the limit', async () => {
+    const { hook, crowd, posts, types, contact } = world()
+    const oldest = await hook(['contact.created'])
+    await crowd(oldest, DASHBOARD_WEBHOOK_TOLD_MAX, ['contact.created'])
+    await contact('ada@example.com')
+    expect(posts).toHaveLength(DASHBOARD_WEBHOOK_TOLD_MAX)
+    expect(types()).toEqual([])
   })
 
   test('a failing endpoint never fails the write, and its delivery is tried again later', async () => {

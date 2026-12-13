@@ -7,13 +7,11 @@ import { DASHBOARD_ADDRESS_DOMAIN } from '#api/constants/dashboard'
 import {
   DASHBOARD_COLLECTIONS,
   DASHBOARD_DOMAIN_STATUSES,
-  DASHBOARD_WEBHOOK_STATUSES,
 } from '#api/constants/dashboard-sets'
-import { DASHBOARD_WEBHOOK_LIST_MAX } from '#api/constants/dashboard-webhooks'
 import { flowIdOf } from '#api/lib/dashboard/automation-flow'
 import { parkKeyOf } from '#api/lib/dashboard/automation-values'
 import { propertiesOf, propertyFallbacks } from '#api/lib/dashboard/properties'
-import { deliverTo } from '#api/lib/dashboard/webhook-delivery'
+import { enabledWebhooks, tellWebhooks } from '#api/lib/dashboard/webhook-delivery'
 import type {
   DashboardAutomationFlowRow,
   DashboardAutomationRow,
@@ -159,14 +157,7 @@ const hooksOf = (
 ): Promise<DashboardWebhookRow[]> => {
   const known = session.hooks.get(workspaceId)
   if (known) return known
-  const found = session.store
-    .list(DASHBOARD_COLLECTIONS.WEBHOOKS, {
-      workspaceId,
-      filters: { status: DASHBOARD_WEBHOOK_STATUSES.ENABLED },
-      limit: DASHBOARD_WEBHOOK_LIST_MAX,
-      offset: 0,
-    })
-    .then((page) => page.rows)
+  const found = enabledWebhooks(session.store, workspaceId)
   session.hooks.set(workspaceId, found)
   return found
 }
@@ -177,12 +168,15 @@ export const tellHooks = async (
   type: DashboardWebhookEvent,
   eventId: string,
   data: Record<string, unknown>,
-): Promise<void> => {
-  const hooks = (await hooksOf(session, workspaceId)).filter((hook) => hook.events.includes(type))
-  await Promise.all(
-    hooks.map((hook) => deliverTo(session.store, session.ports, hook, type, eventId, data)),
+): Promise<void> =>
+  tellWebhooks(
+    session.store,
+    session.ports,
+    await hooksOf(session, workspaceId),
+    type,
+    eventId,
+    data,
   )
-}
 
 const changeOf = (
   session: DashboardAutomationSession,

@@ -43,7 +43,7 @@ export const DASHBOARD_WEBHOOK_OK_MAX: number = 299
 
 export const DASHBOARD_WEBHOOK_ERROR_MAX: number = 200
 
-export const DASHBOARD_WEBHOOK_LIST_MAX: number = 100
+export const DASHBOARD_WEBHOOK_TOLD_MAX: number = 100
 
 export const DASHBOARD_WEBHOOK_MS_PER_SECOND: number = 1000
 
