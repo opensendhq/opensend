@@ -46,10 +46,6 @@ export const openEmailDnsCheck = z.object({
   records: z.array(openEmailRecord).catch([]),
 })
 
-export const openEmailUnverified = z.object({
-  record: openEmailRecord,
-})
-
 export const openEmailIdentity = z.object({
   id: text,
   primaryAddress: textOrNull,

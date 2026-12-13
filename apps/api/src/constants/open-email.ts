@@ -110,8 +110,6 @@ export const OPEN_EMAIL_AUTO_GENERATED: string = 'auto-generated'
 
 export const OPEN_EMAIL_DELIVERY_ID_MAX: number = 200
 
-export const OPEN_EMAIL_DELIVERY_ID_RESERVED: string = '#'
-
 export const OPEN_EMAIL_DELIVERY_ID_SHAPE: RegExp = /^[\w.:-]+$/
 
 export const OPEN_EMAIL_SOFT_WAITS_MS: readonly number[] = [500, 1_500]
