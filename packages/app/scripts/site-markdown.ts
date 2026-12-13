@@ -181,6 +181,11 @@ write(
             `- [${m['site.llms.dotnet']()}](${origin}${twinOf(docsPagePath(DOCS_PAGE_SDK.slug))}): ${m['site.llms.dotnetLine']({ install: `dotnet add package ${DOCS_INDEX.languages.dotnet.package}` })}`,
           ]
         : []),
+      ...(siteNpmRelease(SITE_CHANGELOG_TRACKS.RUST)
+        ? [
+            `- [${m['site.llms.rust']()}](${origin}${twinOf(docsPagePath(DOCS_PAGE_SDK.slug))}): ${m['site.llms.rustLine']({ install: `cargo add ${DOCS_INDEX.languages.rust.package}` })}`,
+          ]
+        : []),
       ...(siteNpmRelease(SITE_CHANGELOG_TRACKS.CLI)
         ? [
             `- [${m['site.llms.cli']()}](${origin}${twinOf(docsPagePath(DOCS_PAGE_CLI.slug))}): ${m['site.llms.cliLine']({ install: `npm install --global ${DOCS_INDEX.cli.package}` })}`,

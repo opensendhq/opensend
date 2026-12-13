@@ -11,6 +11,7 @@ import {
   Cube,
   Diamond,
   FileCode,
+  GearFine,
   HardDrives,
   Hash,
   Package,
@@ -32,6 +33,7 @@ export const SITE_CHANGELOG_TRACKS: SiteChangelogTracks = {
   LARAVEL: 'laravel',
   JAVA: 'java',
   DOTNET: 'dotnet',
+  RUST: 'rust',
   SERVER: 'server',
 }
 
@@ -96,6 +98,10 @@ export const SITE_CHANGELOG_JAVA_PATH: string = fillPath(APP_PATHS.CHANGELOG_TRA
 
 export const SITE_CHANGELOG_DOTNET_PATH: string = fillPath(APP_PATHS.CHANGELOG_TRACK, {
   track: SITE_CHANGELOG_TRACKS.DOTNET,
+})
+
+export const SITE_CHANGELOG_RUST_PATH: string = fillPath(APP_PATHS.CHANGELOG_TRACK, {
+  track: SITE_CHANGELOG_TRACKS.RUST,
 })
 
 export const SITE_CHANGELOG_SERVER_PATH: string = fillPath(APP_PATHS.CHANGELOG_TRACK, {
@@ -167,6 +173,13 @@ export const SITE_CHANGELOG_TRACK_LINKS: HomepageSiteLink[] = [
     lede: () => m['homepage.pages.changelogDotnetLede'](),
     icon: Hash,
     to: SITE_CHANGELOG_DOTNET_PATH,
+  },
+  {
+    id: 'changelog-rust',
+    title: () => m['homepage.pages.changelogRustTitle'](),
+    lede: () => m['homepage.pages.changelogRustLede'](),
+    icon: GearFine,
+    to: SITE_CHANGELOG_RUST_PATH,
   },
   {
     id: 'changelog-server',

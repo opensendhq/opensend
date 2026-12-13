@@ -7,6 +7,7 @@ import {
   Diamond,
   FileCode,
   FlowArrow,
+  GearFine,
   HardDrives,
   Hash,
   Layout,
@@ -28,6 +29,7 @@ import {
   SITE_CHANGELOG_JAVA_PATH,
   SITE_CHANGELOG_KINDS,
   SITE_CHANGELOG_LARAVEL_PATH,
+  SITE_CHANGELOG_RUST_PATH,
   SITE_CHANGELOG_PHP_PATH,
   SITE_CHANGELOG_PYTHON_PATH,
   SITE_CHANGELOG_RUBY_PATH,
@@ -56,6 +58,7 @@ import { SITE_CHANGELOG_PHP } from '@/constants/site-changelog-php'
 import { SITE_CHANGELOG_LARAVEL } from '@/constants/site-changelog-laravel'
 import { SITE_CHANGELOG_JAVA } from '@/constants/site-changelog-java'
 import { SITE_CHANGELOG_DOTNET } from '@/constants/site-changelog-dotnet'
+import { SITE_CHANGELOG_RUST } from '@/constants/site-changelog-rust'
 import { SITE_CHANGELOG_SERVER } from '@/constants/site-changelog-server'
 import { PRODUCT_NAME, PRODUCT_SERVER_PACKAGE } from '@repo/api/constants/product-config'
 import { PRODUCT_SERVER_VERSION } from '@repo/api/constants/server-package'
@@ -219,6 +222,7 @@ export const SITE_CHANGELOG_TRACK_ORDER: SiteChangelogTrack[] = [
   SITE_CHANGELOG_TRACKS.LARAVEL,
   SITE_CHANGELOG_TRACKS.JAVA,
   SITE_CHANGELOG_TRACKS.DOTNET,
+  SITE_CHANGELOG_TRACKS.RUST,
   SITE_CHANGELOG_TRACKS.CLI,
   SITE_CHANGELOG_TRACKS.SERVER,
 ]
@@ -242,6 +246,10 @@ export const SITE_CHANGELOG_MAVEN_CENTRAL: string = 'Maven Central'
 export const SITE_CHANGELOG_DOTNET_HASH: string = '#dotnet'
 
 export const SITE_CHANGELOG_NUGET: string = 'NuGet'
+
+export const SITE_CHANGELOG_RUST_HASH: string = '#rust'
+
+export const SITE_CHANGELOG_CRATES: string = 'crates.io'
 
 export const SITE_CHANGELOG_VERSION_PREFIX: string = 'v'
 
@@ -508,6 +516,39 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
     subject: DOCS_INDEX.languages.dotnet.package,
     version: DOCS_INDEX.languages.dotnet.version,
     releases: SITE_CHANGELOG_DOTNET,
+  },
+  [SITE_CHANGELOG_TRACKS.RUST]: {
+    track: SITE_CHANGELOG_TRACKS.RUST,
+    path: SITE_CHANGELOG_RUST_PATH,
+    feed: fillPath(APP_PATHS.CHANGELOG_TRACK_FEED, { track: SITE_CHANGELOG_TRACKS.RUST }),
+    docs: docs('sdk'),
+    install: `${docs('sdk')}${SITE_CHANGELOG_RUST_HASH}`,
+    icon: GearFine,
+    label: () => m['site.changelog.trackRust'](),
+    title: () => m['homepage.pages.changelogRustTitle'](),
+    lead: () => m['site.changelog.rustLead'](),
+    rest: (published) =>
+      registryRest(
+        SITE_CHANGELOG_CRATES,
+        published,
+        DOCS_INDEX.languages.rust.package,
+        DOCS_INDEX.languages.rust.version,
+      ),
+    description: (published) =>
+      m['site.changelog.rustDescription']({
+        subject: DOCS_INDEX.languages.rust.package,
+        product: PRODUCT_NAME,
+        status: registryStatus(SITE_CHANGELOG_CRATES, published, DOCS_INDEX.languages.rust.version),
+      }),
+    status: (published) => registryChip(SITE_CHANGELOG_CRATES, published),
+    feedTitle: () =>
+      m['site.changelog.feedTrackTitle']({
+        product: PRODUCT_NAME,
+        track: m['site.changelog.trackRust'](),
+      }),
+    subject: DOCS_INDEX.languages.rust.package,
+    version: DOCS_INDEX.languages.rust.version,
+    releases: SITE_CHANGELOG_RUST,
   },
   [SITE_CHANGELOG_TRACKS.CLI]: {
     track: SITE_CHANGELOG_TRACKS.CLI,

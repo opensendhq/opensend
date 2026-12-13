@@ -26,6 +26,7 @@ export interface DashboardDocsExample {
   php: string | null
   java: string | null
   dotnet: string | null
+  rust: string | null
   cli: string | null
   mcp: string | null
   response: string
@@ -145,6 +146,7 @@ export interface DashboardDocsLanguages {
   php: DashboardDocsLanguageFacts
   java: DashboardDocsLanguageFacts
   dotnet: DashboardDocsLanguageFacts
+  rust: DashboardDocsLanguageFacts
 }
 
 export interface DashboardDocsCliKind {
@@ -240,6 +242,12 @@ export interface DashboardDocsSnippets {
   dotnetCalls: string
   dotnetErrors: string
   dotnetWebhook: string
+  rustSetup: string
+  rustOptions: string
+  rustFirstEmail: string
+  rustCalls: string
+  rustErrors: string
+  rustWebhook: string
   laravelMailer: string
   laravelSend: string
   laravelFacade: string

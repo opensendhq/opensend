@@ -1,4 +1,11 @@
-import { LEGAL_NOTICE, RAW_STRING_MIN_QUOTES, TEXT_BLOCK_DELIMITER } from '@/comments/constants'
+import {
+  HIGH_SURROGATE_FROM,
+  HIGH_SURROGATE_TO,
+  LEGAL_NOTICE,
+  RAW_STRING_MIN_QUOTES,
+  TEXT_BLOCK_DELIMITER,
+  WORD_CHARACTER,
+} from '@/comments/constants'
 import { withoutLegalNotices } from '@/comments/hash'
 import type { CFamilyScan, CFamilySyntax, CommentEdit } from '@/comments/types'
 
@@ -23,6 +30,45 @@ function skipCharacter(source: string, start: number) {
   return source.length
 }
 
+function skipQuote(source: string, start: number, lifetimes: boolean) {
+  if (!lifetimes) return skipCharacter(source, start)
+  const next = source.charCodeAt(start + 1)
+  const wide = next >= HIGH_SURROGATE_FROM && next <= HIGH_SURROGATE_TO
+  const closed = source[start + (wide ? 3 : 2)] === "'"
+  return source[start + 1] === '\\' || closed ? skipCharacter(source, start) : start + 1
+}
+
+function hashRawEnd(source: string, index: number) {
+  const before = source[index - 1] ?? ''
+  const earlier = source[index - 2] ?? ''
+  const prefixed = before === 'b' || before === 'c'
+  const starts = !WORD_CHARACTER.test(before) || (prefixed && !WORD_CHARACTER.test(earlier))
+  const hashes = runOf(source, index + 1, '#')
+  if (!starts || source[index + 1 + hashes] !== '"') return -1
+  const closer = `"${'#'.repeat(hashes)}`
+  const close = source.indexOf(closer, index + 2 + hashes)
+  return close === -1 ? source.length : close + closer.length
+}
+
+function blockEndOf(source: string, start: number, nested: boolean) {
+  if (!nested) {
+    const close = source.indexOf('*/', start + 2)
+    return close === -1 ? source.length : close + 2
+  }
+  let depth = 1
+  let index = start + 2
+  while (index < source.length && depth > 0) {
+    if (source.startsWith('/*', index)) {
+      depth += 1
+      index += 2
+    } else if (source.startsWith('*/', index)) {
+      depth -= 1
+      index += 2
+    } else index += 1
+  }
+  return index
+}
+
 function skipBacktick(source: string, start: number) {
   const close = source.indexOf('`', start + 1)
   return close === -1 ? source.length : close + 1
@@ -45,7 +91,8 @@ function skipRegular(scan: CFamilyScan, start: number, holeBraces: number) {
   while (index < source.length) {
     const character = source[index]
     if (character === '\\') index += 2
-    else if (character === '"' || character === '\n') return index + 1
+    else if (character === '"') return index + 1
+    else if (character === '\n' && !scan.syntax.multilineStrings) return index + 1
     else if (character === '{') index = skipHole(scan, index, holeBraces, true)
     else index += 1
   }
@@ -129,16 +176,17 @@ function scanCode(scan: CFamilyScan, from: number, closingBraces: number): numbe
       continue
     }
     if (source.startsWith('/*', index)) {
-      const close = source.indexOf('*/', index + 2)
-      const end = close === -1 ? source.length : close + 2
+      const end = blockEndOf(source, index, syntax.nestedBlocks === true)
       if (!LEGAL_NOTICE.test(source.slice(index, end))) edits.push({ start: index, end })
       keepsRun = false
       index = end
       continue
     }
     if (character.trim() !== '') keepsRun = false
-    if (character === '"') index = skipString(scan, index)
-    else if (character === "'") index = skipCharacter(source, index)
+    const rawEnd = syntax.hashRawStrings && character === 'r' ? hashRawEnd(source, index) : -1
+    if (rawEnd !== -1) index = rawEnd
+    else if (character === '"') index = skipString(scan, index)
+    else if (character === "'") index = skipQuote(source, index, syntax.lifetimes === true)
     else if (character === '`' && syntax.backtickStrings) index = skipBacktick(source, index)
     else if (closingBraces > 0 && character === '{') {
       depth += 1

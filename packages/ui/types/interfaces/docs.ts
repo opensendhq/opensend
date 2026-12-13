@@ -14,6 +14,7 @@ export interface CodeLanguages {
   GO: 'go'
   JAVA: 'java'
   CSHARP: 'csharp'
+  RUST: 'rust'
   HTML: 'html'
   CSS: 'css'
   TEXT: 'text'

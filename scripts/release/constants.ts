@@ -18,6 +18,7 @@ import {
   PRODUCT_PHP_REPOSITORY,
   PRODUCT_PHP_REPOSITORY_URL,
   PRODUCT_CLASS,
+  PRODUCT_CRATE,
   PRODUCT_PYPI_PACKAGE,
   PRODUCT_PYTHON_MODULE,
   PRODUCT_RUBY_GEM,
@@ -52,6 +53,11 @@ import {
   SDK_DOTNET_MANIFEST,
   SDK_DOTNET_ROOT,
 } from '@api/constants/sdk-dotnet'
+import {
+  SDK_RUST_EDITION,
+  SDK_RUST_FLOOR,
+  SDK_RUST_ROOT,
+} from '@api/constants/sdk-rust'
 import { SDK_PYTHON_FLOOR, SDK_PYTHON_ROOT } from '@api/constants/sdk-python'
 import { SDK_RUBY_FLOOR, SDK_RUBY_GEMSPEC, SDK_RUBY_ROOT } from '@api/constants/sdk-ruby'
 
@@ -77,6 +83,7 @@ export const RELEASE_ONLY: ReleaseOnlys = {
   LARAVEL: 'laravel',
   JAVA: 'java',
   DOTNET: 'dotnet',
+  RUST: 'rust',
   SERVER: 'server',
 }
 
@@ -90,6 +97,7 @@ export const RELEASE_NAMES: Record<ReleaseOnly, string> = {
   [RELEASE_ONLY.LARAVEL]: 'Laravel package',
   [RELEASE_ONLY.JAVA]: 'Java SDK',
   [RELEASE_ONLY.DOTNET]: '.NET SDK',
+  [RELEASE_ONLY.RUST]: 'Rust SDK',
   [RELEASE_ONLY.SERVER]: 'server',
 }
 
@@ -212,6 +220,69 @@ export const releaseDotnetSmokeProject = (version: string, folder: string): stri
 export const RELEASE_NO_DOTNET: string = `The .NET SDK ${SDK_DOTNET_FLOOR} or newer (dotnet on the PATH, or DOTNET_ROOT) was not found, and the .NET SDK of the product is tested and packed with it. Install it, or check one package with bun run release:check sdk, cli, python, ruby, go, php or java.`
 
 export const RELEASE_DOTNET_BY_HAND: string = `The .NET SDK is not published by this script: build and check it with bun run release:check dotnet. A version reaches NuGet with the owner's key, which only he holds.`
+
+export const RELEASE_RUST_FOLDER: string = SDK_RUST_ROOT
+
+export const RELEASE_RUST_E2E: ReleaseStep = {
+  label: 'Test the Rust SDK and run it end to end',
+  command: ['bun', 'run', 'sdk:rust'],
+  folder: 'apps/api',
+}
+
+export const RELEASE_RUST_COPY: string = `${PRODUCT_SLUG}-rust`
+
+export const RELEASE_RUST_TARGET: string = 'target/e2e'
+
+export const RELEASE_RUST_PACK: string[] = ['package', '--locked', '--no-verify']
+
+export const RELEASE_RUST_PACKED: string = 'package'
+
+export const RELEASE_RUST_PACKAGE_ENDING: string = '.crate'
+
+export const RELEASE_RUST_UNPACK: string[] = ['tar', '-xzf']
+
+export const RELEASE_RUST_TEST: string[] = ['test']
+
+export const RELEASE_RUST_RUN: string[] = ['run', '--quiet']
+
+export const RELEASE_RUST_SMOKE: string = '.release-rust-smoke'
+
+export const RELEASE_RUST_SMOKE_CRATE: string = 'crate'
+
+export const RELEASE_RUST_SMOKE_APP: string = 'app'
+
+export const RELEASE_RUST_SMOKE_FILE: string = 'src/main.rs'
+
+export const RELEASE_RUST_LEFT_OUT: string[] = ['testdata', 'target', 'e2e']
+
+export const RELEASE_RUST_ENV: Record<string, string> = {
+  CARGO_TERM_COLOR: 'never',
+  RUSTFLAGS: '-D warnings',
+}
+
+export const RELEASE_RUST_SMOKE_MAIN: string = [
+  'fn main() {',
+  `    println!("{}", ${PRODUCT_CRATE}::VERSION);`,
+  '}',
+  '',
+].join('\n')
+
+export const releaseRustSmokeProject = (folder: string): string =>
+  [
+    '[package]',
+    'name = "smoke"',
+    'version = "0.0.0"',
+    `edition = "${SDK_RUST_EDITION}"`,
+    'publish = false',
+    '',
+    '[dependencies]',
+    `${PRODUCT_CRATE} = { path = ${JSON.stringify(folder)} }`,
+    '',
+  ].join('\n')
+
+export const RELEASE_NO_RUST: string = `Rust ${SDK_RUST_FLOOR} or newer (cargo on the PATH) was not found, and the Rust SDK of the product is tested and packed with it. Install it, or check one package with bun run release:check sdk, cli, python, ruby, go, php, java or dotnet.`
+
+export const RELEASE_RUST_BY_HAND: string = `The Rust SDK is not published by this script: build and check it with bun run release:check rust. A version reaches crates.io with the owner's token, which only he holds.`
 
 export const RELEASE_PYTHON_FOLDER: string = SDK_PYTHON_ROOT
 
@@ -668,6 +739,19 @@ const dotnetSummary = (commit: string, state: ReleaseState, files: string[]): st
         `  git push ${RELEASE_REMOTE} ${RELEASE_BRANCH} dotnet-v${state.dotnet.code}`,
       ]
 
+const rustSummary = (commit: string, state: ReleaseState, files: string[]): string[] =>
+  files.length === 0
+    ? []
+    : [
+        '',
+        `Rust SDK ${state.rust.code}, ${PRODUCT_CRATE} on crates.io:`,
+        ...files.map((file) => `  ${file}`),
+        `This script puts nothing on crates.io. Cargo uploads from the source, not from this file: at this commit, in ${RELEASE_RUST_FOLDER}, run cargo publish with your crates.io token, which packs the same files again and uploads them. Once crates.io serves the version to everyone, tag the commit, set published on its changelog entry, record its files in apps/api, commit, and push main with the tag:`,
+        `  git tag -a rust-v${state.rust.code} ${commit} -m "${PRODUCT_CRATE} ${state.rust.code} for Rust"`,
+        `  bun run sdk:published ${RELEASE_ONLY.RUST}`,
+        `  git push ${RELEASE_REMOTE} ${RELEASE_BRANCH} rust-v${state.rust.code}`,
+      ]
+
 const goSummary = (commit: string, state: ReleaseState, files: string[]): string[] =>
   files.length === 0
     ? []
@@ -765,6 +849,7 @@ export const releaseSummary = (
     ...laravelSummary(commit, state, tarballs.laravel),
     ...javaSummary(commit, state, tarballs.java),
     ...dotnetSummary(commit, state, tarballs.dotnet),
+    ...rustSummary(commit, state, tarballs.rust),
     ...(tarballs.cli
       ? [
           '',

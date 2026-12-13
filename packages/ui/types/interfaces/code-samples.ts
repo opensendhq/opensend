@@ -9,6 +9,7 @@ export interface CodeSampleLanguages {
   GO: 'go'
   JAVA: 'java'
   CSHARP: 'csharp'
+  RUST: 'rust'
   CURL: 'curl'
   CLI: 'cli'
   MCP: 'mcp'

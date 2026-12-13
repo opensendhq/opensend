@@ -158,13 +158,15 @@ This is a Bun workspace monorepo:
   file convention. Treat it as a dependency: do not restyle it and do not add product code to it
 - `packages/tsconfig/` - Shared TypeScript configuration
 - `sdks/` - The SDKs in other languages, outside the Bun workspaces: `sdks/python`,
-  `sdks/ruby`, `sdks/go`, `sdks/php`, `sdks/java` and `sdks/dotnet` today. Their generated part
+  `sdks/ruby`, `sdks/go`, `sdks/php`, `sdks/java`, `sdks/dotnet` and `sdks/rust` today. Their
+  generated part
   is written by `bun run sdk:methods` in `apps/api`, the same command as the TypeScript tables,
   and `bun run sdk:python`, `bun run sdk:ruby`, `bun run sdk:go`, `bun run sdk:php`,
-  `bun run sdk:java` and `bun run sdk:dotnet` there run each one end to end
-  (`docs/dashboard.md`, The SDKs in other languages). The Java SDK (`sh.opensend:opensend`) and
-  the .NET SDK (`OpenSend`) were built on 2026-12-13 and are not on Maven Central and NuGet
-  yet. The first four are published at 1.0.0 since 2026-12-13:
+  `bun run sdk:java`, `bun run sdk:dotnet` and `bun run sdk:rust` there run each one end to end
+  (`docs/dashboard.md`, The SDKs in other languages). The Java SDK (`sh.opensend:opensend`),
+  the .NET SDK (`OpenSend`) and the Rust SDK (the crate `opensend`) were built on 2026-12-13
+  and are not on Maven Central, NuGet and crates.io yet. The first four are published at 1.0.0
+  since 2026-12-13:
   `opensend-sdk` on PyPI and on RubyGems, the Go module by its tag in
   `opensendhq/opensend-go`, and `opensend/sdk` on Packagist by its tag in
   `opensendhq/opensend-php`. `sdks/laravel` is not a fifth language: it is the Laravel package
@@ -489,8 +491,8 @@ it covers commands, environment and architecture.
    since 2026-12-13, and no registry takes a version twice: the first change to what one of them
    ships (a method `sdk:methods` writes into it, its hand-written core, its README) raises its
    own version (`SDK_PYTHON_VERSION`, `SDK_RUBY_VERSION`, `SDK_GO_VERSION`, `SDK_PHP_VERSION`
-   and `SDK_LARAVEL_VERSION`, and `SDK_JAVA_VERSION` and `SDK_DOTNET_VERSION` once they are
-   out) with a changelog entry that has no `published`,
+   and `SDK_LARAVEL_VERSION`, and `SDK_JAVA_VERSION`, `SDK_DOTNET_VERSION` and
+   `SDK_RUST_VERSION` once they are out) with a changelog entry that has no `published`,
    and later changes edit that entry until the owner uploads it. `test/sdk-published.test.ts`
    refuses a change to their published files otherwise, the README of a package included
 3. After adding a route, run `bun run routes` in the app that serves it,
@@ -989,6 +991,8 @@ Only what a tool reads. The list is `SCRIPT_DIRECTIVES` and its neighbours in
   which every generated file of the Go SDK starts with.
 - In PHP, nothing but a legal notice. An attribute (`#[...]`) is code, and the tool reads a
   PHP file with PHP's own tokenizer, so it checks one only on a machine that has PHP.
+- In Rust, nothing but a legal notice. A doc comment (`///`, `//!`) is a comment and goes, and
+  an attribute (`#[...]`, `#![...]`) is code.
 - In Python, `type:`, `noqa`, `pragma:` and `fmt:` directives and the encoding
   line. In Ruby, the magic comments of a file's first lines, which the
   interpreter reads (every file of the Ruby SDK starts with
@@ -1591,7 +1595,7 @@ schemas, a sample and the function that runs it. Listing it in
 | MCP | one tool per method, named after its namespace and call |
 | Assistant | the same tools: a read runs, and a change comes back as a proposal to confirm |
 | SDK | `packages/opensend`, whose method, input and type tables `bun run sdk:methods` writes, leaving out the few methods only a signed-in person may call |
-| SDKs in other languages | `sdks/python`, `sdks/ruby`, `sdks/go`, `sdks/php`, `sdks/java` and `sdks/dotnet`, whose generated part the same command writes from the same list |
+| SDKs in other languages | `sdks/python`, `sdks/ruby`, `sdks/go`, `sdks/php`, `sdks/java`, `sdks/dotnet` and `sdks/rust`, whose generated part the same command writes from the same list |
 | CLI | `packages/cli`, one command for each MCP tool, read from those two tables |
 | Reference | the API page in the dashboard, which reads the method catalog |
 | Docs | the pages under `/docs`, whose reference `bun run docs:reference` writes with examples it ran |
@@ -1694,7 +1698,9 @@ it:
   and the .NET SDK's project file (its package id, its namespace and its links), `README.md`,
   the folder of its sources (`sdks/dotnet/src/<class>`), the `namespace` and the class names of
   its hand-written files and the `using` line of the docs' C# snippets, which the same test
-  holds, and the Laravel package's `composer.json`,
+  holds, and the Rust SDK's `Cargo.toml` (its name and its links) with `Cargo.lock`,
+  `README.md` and the `use` lines of the docs' Rust snippets, which the same test holds, and
+  the Laravel package's `composer.json`,
   `README.md`, the `namespace` and the class names of its files (`sdks/laravel/src`), its config
   file (`config/<slug>.php`) with the names of its environment values, and the name of its
   mailer and of its webhook route, which the same test holds,
@@ -1844,7 +1850,8 @@ stale sentence is worse than a missing one.
 
 The gate: `.husky/commit-msg` and `.husky/pre-push` run `scripts/git-rules`, which refuse a commit
 whose files include code and no documentation. Code is a JavaScript or TypeScript file of any
-extension, a `.sql`, `.py`, `.rb`, `.go` or `.php` file or a Ruby build file, outside test folders
+extension, a `.sql`, `.py`, `.rb`, `.go`, `.php`, `.java`, `.cs` or `.rs` file or a Ruby build
+file, outside test folders
 (`test/`, `tests/`, `testing/`, `testdata/`, `__tests__/`) and test files (`*.test.*`,
 `*.spec.*`, `*_test.go`), files with `.generated.` in their name, paraglide and `.d.ts`. A file
 that `sdk:methods` writes for an SDK in another language has no such name, so it counts as code.

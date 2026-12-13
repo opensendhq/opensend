@@ -18,6 +18,8 @@ import {
   DOCS_PHP_CODE,
   DOCS_PY,
   DOCS_PYTHON,
+  DOCS_RUST,
+  DOCS_RUST_CODE,
   DOCS_RB,
   DOCS_RUBY,
   DOCS_SETUP_SDK,
@@ -111,6 +113,13 @@ import {
   SDK_DOTNET_ERROR,
   SDK_DOTNET_WEBHOOK,
 } from '@repo/api/constants/sdk-dotnet'
+import {
+  SDK_RUST_CLIENT,
+  SDK_RUST_DEPENDENCIES,
+  SDK_RUST_ERROR,
+  SDK_RUST_IDEMPOTENT,
+  SDK_RUST_WEBHOOK,
+} from '@repo/api/constants/sdk-rust'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { siteNpmRelease } from '@/constants/site-changelog-npm'
 import { docsCliNotOut } from '@/constants/docs-pages-cli'
@@ -395,6 +404,15 @@ const dotnetInstall = (): DocsBlock[] =>
         ),
       ]
 
+const rustInstall = (): DocsBlock[] =>
+  siteNpmRelease(SITE_CHANGELOG_TRACKS.RUST)
+    ? [docsCode(DOCS_BASH, `cargo add ${DOCS_RUST.package}`)]
+    : [
+        docsNote(
+          `The Rust SDK is not on crates.io yet. It will install as \`${DOCS_RUST.package}\`, and <changelogRust>its changelog</changelogRust> says when it is out.`,
+        ),
+      ]
+
 const laravelInstall = (): DocsBlock[] =>
   siteNpmRelease(SITE_CHANGELOG_TRACKS.LARAVEL)
     ? [docsCode(DOCS_BASH, `composer require ${DOCS_LARAVEL.package}`)]
@@ -529,7 +547,7 @@ export const DOCS_PAGE_SDK: DocsPage = {
           'The hosted API keeps every 1.x version working, so a client you installed keeps working while the API grows. <changelogSdk>The SDK changelog</changelogSdk> lists every version and the day it reached npm.',
         ),
         docsText(
-          'The Python, Ruby, Go, PHP, Java and .NET SDKs each keep a version of their own, by the same rules, and raise their major version to drop a version of their language. As with every Go module, a new major version of the Go SDK comes with an import path that ends in `/v2`. Their changelogs list every version: <changelogPython>Python</changelogPython>, <changelogRuby>Ruby</changelogRuby>, <changelogGo>Go</changelogGo>, <changelogPhp>PHP</changelogPhp>, <changelogJava>Java</changelogJava> and <changelogDotnet>.NET</changelogDotnet>.',
+          'The Python, Ruby, Go, PHP, Java, .NET and Rust SDKs each keep a version of their own, by the same rules, and raise their major version to drop a version of their language. As with every Go module, a new major version of the Go SDK comes with an import path that ends in `/v2`. Their changelogs list every version: <changelogPython>Python</changelogPython>, <changelogRuby>Ruby</changelogRuby>, <changelogGo>Go</changelogGo>, <changelogPhp>PHP</changelogPhp>, <changelogJava>Java</changelogJava>, <changelogDotnet>.NET</changelogDotnet> and <changelogRust>Rust</changelogRust>.',
         ),
       ],
     },
@@ -979,6 +997,77 @@ export const DOCS_PAGE_SDK: DocsPage = {
         ),
         docsNote(
           'The code carries no XML documentation, so these pages and the README describe it.',
+        ),
+      ],
+    },
+    {
+      id: 'rust',
+      title: 'Rust',
+      blocks: [
+        ...rustInstall(),
+        docsText(
+          `The Rust SDK runs on Rust ${DOCS_RUST.floor} or newer. Its calls block until the API answers, so it needs no async runtime, and it installs four crates: ${SDK_RUST_DEPENDENCIES.map((name) => `\`${name}\``).join(', ')}. This is version ${DOCS_RUST.version}. It is written from the same list of methods as the TypeScript SDK, and a test calls every method of both against the API and compares the answers.`,
+        ),
+        docsText(
+          `With nothing given, the client reads the key from \`${DOCS_RUST.keyEnv}\` and the address from \`${DOCS_RUST.urlEnv}\`, and calls our cloud when that is empty. Like the TypeScript SDK it runs on a server. A client keeps nothing between calls and is \`Send\`, \`Sync\` and \`Clone\`, so build one and share it.`,
+        ),
+        docsCode(DOCS_RUST_CODE, DOCS_INDEX.snippets.rustSetup),
+        docsText('Or give them yourself.'),
+        docsCode(DOCS_RUST_CODE, DOCS_INDEX.snippets.rustOptions),
+        docsTable(
+          'The settings of the Rust client',
+          ['Setting', 'Meaning'],
+          [
+            [
+              '`api_key(key)`',
+              `The API key. Without it the client reads \`${DOCS_RUST.keyEnv}\`. \`${SDK_RUST_CLIENT}::with_key(key)\` is the short form.`,
+            ],
+            [
+              '`base_url(url)`',
+              `The address of the API. Without it the client reads \`${DOCS_RUST.urlEnv}\`, and without that it calls our cloud.`,
+            ],
+            [
+              '`timeout(duration)`',
+              `How long a whole call may take, as a \`Duration\`. Without it the client waits ${DOCS_RUST.timeoutSeconds} seconds.`,
+            ],
+          ],
+        ),
+        docsText('Then send an email:'),
+        docsCode(DOCS_RUST_CODE, DOCS_INDEX.snippets.rustFirstEmail),
+        docsText(
+          'The Rust on this page is the inside of a function that returns a `Result`, which is what `?` needs.',
+        ),
+      ],
+    },
+    {
+      id: 'rust-calls',
+      title: 'Calls in Rust',
+      blocks: [
+        docsText(
+          `A method is \`${DOCS_CLIENT}.<resource>().<method>(...)\`, with the words of the method list in the case Rust writes them: \`${DOCS_CLIENT}.api_keys().list(None)\`. It takes one \`serde_json::Value\` that holds an object, with the field names of the API, such as \`from\` and \`scheduledAt\`, and returns what the API answered as a \`Value\` with the same names. Build it with \`json!\`, which the crate hands on as \`${DOCS_RUST.module}::json\`. A method whose address holds an id takes the id first, and one whose input may be left out takes \`None\` in its place.`,
+        ),
+        docsCode(DOCS_RUST_CODE, DOCS_INDEX.snippets.rustCalls),
+        docsText(
+          `\`emails.send\`, \`emails.batch\` and \`events.send\` have a second form whose name ends in \`${SDK_RUST_IDEMPOTENT}\`. It takes an idempotency key after the input and sends it as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. A value prints as JSON, so a string prints with its quotes, and \`email["id"].as_str()\` gives its text. The client opens a connection for each call, sends each call once and follows no redirect.`,
+        ),
+        docsText(
+          `A call that fails returns an \`${DOCS_RUST.module}::${SDK_RUST_ERROR}\`, with \`code()\`, \`error_type()\`, \`status()\`, \`message()\` and \`request_id()\`. It prints its message, and \`source()\` holds what failed underneath.`,
+        ),
+        docsCode(DOCS_RUST_CODE, DOCS_INDEX.snippets.rustErrors),
+        docsTable(
+          'The codes the Rust client adds',
+          ['Code', 'Meaning'],
+          DOCS_RUST.codes.map((entry) => [`\`${entry.code}\``, entry.message]),
+        ),
+        docsText(
+          `\`${SDK_RUST_WEBHOOK}::verify(payload, signature, secret)\` checks a delivery and returns its event, or an \`invalid_signature\` error. Give it the raw body, as bytes or as text, and the \`${DOCS_RUST.signatureHeader}\` header, whose name the crate holds as \`${SDK_RUST_WEBHOOK}::SIGNATURE_HEADER\`.`,
+        ),
+        docsCode(DOCS_RUST_CODE, DOCS_INDEX.snippets.rustWebhook),
+        docsText(
+          'Call it from your framework with the raw body and the headers, before anything parses the body: in axum, take the body as `Bytes` and the header from the `HeaderMap`.',
+        ),
+        docsNote(
+          'The code carries no doc comments, so these pages and the README, which docs.rs shows, describe it.',
         ),
       ],
     },

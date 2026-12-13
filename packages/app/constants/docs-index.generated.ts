@@ -4056,6 +4056,47 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "message": "A setting of the client is wrong: an address that is not https, or a timeout that is not a time span above 0."
         }
       ]
+    },
+    "rust": {
+      "package": "opensend",
+      "module": "opensend",
+      "version": "1.0.0",
+      "floor": "1.88",
+      "keyEnv": "OPENSEND_API_KEY",
+      "urlEnv": "OPENSEND_API_URL",
+      "timeoutSeconds": 30,
+      "toleranceSeconds": 300,
+      "signatureHeader": "opensend-signature",
+      "codes": [
+        {
+          "code": "missing_api_key",
+          "message": "No key was given to the client, and none is in the environment."
+        },
+        {
+          "code": "missing_parameter",
+          "message": "A value the request needs, such as an id, was not given."
+        },
+        {
+          "code": "network_error",
+          "message": "The API could not be reached."
+        },
+        {
+          "code": "timeout",
+          "message": "The API did not answer in time."
+        },
+        {
+          "code": "unexpected_response",
+          "message": "The API answered with something that is not JSON."
+        },
+        {
+          "code": "invalid_signature",
+          "message": "The signature of a webhook is missing, too old or wrong."
+        },
+        {
+          "code": "invalid_option",
+          "message": "A setting of the client or a value of a call is wrong: an address that is not https, a timeout that is not above 0, or an input that is not a JSON object."
+        }
+      ]
     }
   },
   "laravel": {
@@ -4291,6 +4332,12 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     "dotnetCalls": "using OpenSend;\n\nvar opensend = new OpenSendClient();\n\nvar bounced = await opensend.Emails.ListAsync(new Body { [\"status\"] = \"bounced\", [\"limit\"] = 20 });\n\nvar email = await opensend.Emails.GetAsync(\"em_02\");\n\nvar moved = await opensend.Emails.UpdateAsync(\"em_09\", new Body { [\"scheduledAt\"] = \"2026-12-05T09:00:00Z\" });\n\nvar sent = await opensend.Emails.SendAsync(\n    new Body\n    {\n        [\"from\"] = \"Acme <hello@mail.example.com>\",\n        [\"to\"] = \"ada@example.com\",\n        [\"subject\"] = \"Your receipt for November\",\n        [\"text\"] = \"Thanks for your order.\",\n    },\n    idempotencyKey: \"receipt-2026-11-ada\");\n\nConsole.WriteLine($\"{bounced[\"total\"]} {email[\"status\"]} {moved[\"scheduledAt\"]} {sent[\"id\"]}\");",
     "dotnetErrors": "using OpenSend;\n\nvar opensend = new OpenSendClient();\n\ntry\n{\n    await opensend.Domains.CreateAsync(new Body { [\"name\"] = \"mail.example.com\" });\n}\ncatch (OpenSendException error) when (error.Code == \"domain_taken\")\n{\n    Console.WriteLine($\"{error.Message} {error.Status} {error.RequestId}\");\n}",
     "dotnetWebhook": "using OpenSend;\n\nstatic string Handle(string body, IReadOnlyDictionary<string, string> headers)\n{\n    try\n    {\n        var received = Webhook.Verify(\n            body,\n            headers.GetValueOrDefault(Webhook.SignatureHeader),\n            Environment.GetEnvironmentVariable(\"WEBHOOK_SECRET\"));\n        if ((string?)received[\"type\"] == \"email.bounced\")\n        {\n            Console.WriteLine($\"{received[\"data\"]?[\"emailId\"]} {received[\"data\"]?[\"detail\"]}\");\n        }\n\n        return \"200 ok\";\n    }\n    catch (OpenSendException error)\n    {\n        return $\"400 {error.Message}\";\n    }\n}",
+    "rustSetup": "use opensend::Client;\n\nlet opensend = Client::new()?;",
+    "rustOptions": "use std::time::Duration;\n\nuse opensend::Client;\n\nlet opensend = Client::builder()\n    .api_key(std::env::var(\"OPENSEND_API_KEY\").unwrap_or_default())\n    .base_url(\"http://localhost:2222\")\n    .timeout(Duration::from_secs(10))\n    .build()?;",
+    "rustFirstEmail": "use opensend::{json, Client};\n\nlet opensend = Client::new()?;\n\nlet email = opensend.emails().send(json!({\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": \"ada@example.com\",\n    \"subject\": \"Your receipt for November\",\n    \"html\": \"<p>Thanks for your order.</p>\",\n}))?;\n\nprintln!(\"{} {}\", email[\"id\"], email[\"status\"]);",
+    "rustCalls": "use opensend::{json, Client};\n\nlet opensend = Client::new()?;\n\nlet bounced = opensend.emails().list(json!({\"status\": \"bounced\", \"limit\": 20}))?;\n\nlet email = opensend.emails().get(\"em_02\")?;\n\nlet moved = opensend.emails().update(\"em_09\", json!({\"scheduledAt\": \"2026-12-05T09:00:00Z\"}))?;\n\nlet sent = opensend.emails().send_idempotent(\n    json!({\n        \"from\": \"Acme <hello@mail.example.com>\",\n        \"to\": \"ada@example.com\",\n        \"subject\": \"Your receipt for November\",\n        \"text\": \"Thanks for your order.\",\n    }),\n    \"receipt-2026-11-ada\",\n)?;\n\nprintln!(\"{} {} {} {}\", bounced[\"total\"], email[\"status\"], moved[\"scheduledAt\"], sent[\"id\"]);",
+    "rustErrors": "use opensend::{json, Client};\n\nlet opensend = Client::new()?;\n\nmatch opensend.domains().create(json!({\"name\": \"mail.example.com\"})) {\n    Err(error) if error.code() == \"domain_taken\" => {\n        let status = error.status().unwrap_or_default();\n        println!(\"{error} {status} {}\", error.request_id().unwrap_or_default());\n    }\n    other => {\n        other?;\n    }\n}",
+    "rustWebhook": "use std::collections::HashMap;\n\nuse opensend::webhook;\n\nfn handle(body: &[u8], headers: &HashMap<String, String>) -> String {\n    let signature = headers.get(webhook::SIGNATURE_HEADER).map(String::as_str);\n    let secret = std::env::var(\"WEBHOOK_SECRET\").unwrap_or_default();\n    match webhook::verify(body, signature.unwrap_or_default(), &secret) {\n        Ok(received) => {\n            if received[\"type\"] == \"email.bounced\" {\n                println!(\"{} {}\", received[\"data\"][\"emailId\"], received[\"data\"][\"detail\"]);\n            }\n            \"200 ok\".to_string()\n        }\n        Err(error) => format!(\"400 {error}\"),\n    }\n}",
     "laravelMailer": "<?php\n\nreturn [\n    'default' => env('MAIL_MAILER', 'opensend'),\n\n    'mailers' => [\n        'opensend' => [\n            'transport' => 'opensend',\n        ],\n    ],\n];",
     "laravelSend": "<?php\n\nuse Illuminate\\Mail\\Message;\nuse Illuminate\\Support\\Facades\\Mail;\n\n$sent = Mail::html('<p>Thanks for your order.</p>', function (Message $message): void {\n    $message->to('ada@example.com')->subject('Your receipt for November');\n});\n\necho $sent->getMessageId(), \"\\n\";",
     "laravelFacade": "<?php\n\nuse OpenSend\\Laravel\\Facades\\OpenSend;\n\n$bounced = OpenSend::emails()->list(['status' => 'bounced', 'limit' => 20]);\n\n$email = OpenSend::emails()->get('em_02');\n\necho \"{$bounced['total']} {$email['status']}\\n\";",

@@ -67,6 +67,7 @@ import { sdkMethodOf } from '#api/lib/sdk-languages/model'
 import { phpLanguage } from '#api/lib/sdk-languages/php'
 import { pythonLanguage } from '#api/lib/sdk-languages/python'
 import { rubyLanguage } from '#api/lib/sdk-languages/ruby'
+import { rustLanguage } from '#api/lib/sdk-languages/rust'
 import type { DashboardMethod } from '#api/types/interfaces/dashboard'
 import type {
   DashboardDocsCliFacts,
@@ -154,6 +155,7 @@ const detailOf = (source: DashboardDocsSource, method: DashboardMethod): Dashboa
       php: method.person ? null : phpLanguage.example(sdkMethodOf(method)),
       java: method.person ? null : javaLanguage.example(sdkMethodOf(method)),
       dotnet: method.person ? null : dotnetLanguage.example(sdkMethodOf(method)),
+      rust: method.person ? null : rustLanguage.example(sdkMethodOf(method)),
       cli: source.tools.includes(method) ? docsCliOf(method, input).code : null,
       mcp: docsToolCallOf(method, source.tools),
       response: pretty(run.body),

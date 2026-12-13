@@ -17,6 +17,7 @@ export interface SiteChangelogTracks {
   LARAVEL: 'laravel'
   JAVA: 'java'
   DOTNET: 'dotnet'
+  RUST: 'rust'
   SERVER: 'server'
 }
 

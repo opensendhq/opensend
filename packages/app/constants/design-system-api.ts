@@ -17,6 +17,7 @@ import {
   Diamond,
   FileJs,
   FilePy,
+  GearFine,
   Hash,
   Robot,
   TerminalWindow,
@@ -79,6 +80,7 @@ export const DESIGN_SYSTEM_API_LANGUAGES: DesignSystemApiLanguages = {
   PHP: 'php',
   JAVA: 'java',
   DOTNET: 'dotnet',
+  RUST: 'rust',
 }
 
 export const DESIGN_SYSTEM_API_DEFAULT_LANGUAGE: DesignSystemApiLanguage =
@@ -96,6 +98,7 @@ export const DESIGN_SYSTEM_API_PRINTED_LANGUAGES: DesignSystemApiLanguage[] = [
   DESIGN_SYSTEM_API_LANGUAGES.PHP,
   DESIGN_SYSTEM_API_LANGUAGES.JAVA,
   DESIGN_SYSTEM_API_LANGUAGES.DOTNET,
+  DESIGN_SYSTEM_API_LANGUAGES.RUST,
 ]
 
 export const DESIGN_SYSTEM_API_SDK_LANGUAGES: DesignSystemApiLanguage[] = [
@@ -163,6 +166,12 @@ export const DESIGN_SYSTEM_API_LANGUAGE_LIST = (): DesignSystemApiLanguageEntry[
     label: m['dashboard.designSystemApi.languageList.dotnet.label'](),
     icon: Hash,
     highlight: CODE_LANGUAGES.CSHARP,
+  },
+  {
+    value: DESIGN_SYSTEM_API_LANGUAGES.RUST,
+    label: m['dashboard.designSystemApi.languageList.rust.label'](),
+    icon: GearFine,
+    highlight: CODE_LANGUAGES.RUST,
   },
 ]
 
@@ -276,6 +285,14 @@ export const DESIGN_SYSTEM_API_SETUPS = (): Record<
     `dotnet add package ${DOCS_INDEX.languages.dotnet.package}`,
     CODE_LANGUAGES.CSHARP,
     DOCS_INDEX.snippets.dotnetSetup,
+  ),
+  [DESIGN_SYSTEM_API_LANGUAGES.RUST]: printedSetup(
+    m['dashboard.designSystemApi.languageList.rust.label'](),
+    SITE_CHANGELOG_TRACKS.RUST,
+    DOCS_INDEX.languages.rust,
+    `cargo add ${DOCS_INDEX.languages.rust.package}`,
+    CODE_LANGUAGES.RUST,
+    DOCS_INDEX.snippets.rustSetup,
   ),
 })
 

@@ -1989,6 +1989,7 @@ what was saved (The email API, Image hosting). From the list in
 | The PHP SDK | `sdks/php`, its generated part | the same script, through `lib/sdk-languages` |
 | The Java SDK | `sdks/java`, its generated part | the same script, through `lib/sdk-languages` |
 | The .NET SDK | `sdks/dotnet`, its generated part | the same script, through `lib/sdk-languages` |
+| The Rust SDK | `sdks/rust`, its generated part | the same script, through `lib/sdk-languages` |
 | The CLI | `packages/cli`, one command for each MCP tool | the SDK's two generated tables |
 | The docs reference | the pages under `/docs`, from three files in `packages/app/constants` | `scripts/build-docs-reference.ts` (The docs) |
 
@@ -5746,9 +5747,9 @@ The owner asked for "SDKs in other languages" on 2026-12-11. Python is the first
 second and Go the third, all three built on 2026-12-12 at 1.0.0 on the same generator and
 published on 2026-12-13. PHP is the fourth, built and published on 2026-12-13 at 1.0.0 at the
 owner's word ("can we do packagist first"). The Laravel package came the same day, on top of the
-PHP SDK, and went out that day too. Java is the fifth and .NET the sixth, both built on
-2026-12-13 at 1.0.0 when the owner asked for "Java, Rust and .NET SDKs", and neither is on its
-registry yet (Maven Central, NuGet). Rust is not built (Not built yet).
+PHP SDK, and went out that day too. Java is the fifth, .NET the sixth and Rust the seventh,
+all three built on 2026-12-13 at 1.0.0 when the owner asked for "Java, Rust and .NET SDKs",
+and none is on its registry yet (Maven Central, NuGet, crates.io).
 
 - **One generator.** `bun run sdk:methods` in `apps/api` writes the generated part of every
   language beside the TypeScript tables. `lib/sdk-languages/model.ts` is the shared core: it walks
@@ -5758,7 +5759,7 @@ registry yet (Maven Central, NuGet). Rust is not built (Not built yet).
   has a required text `id`, which every method with `:id` in its path has), whether the id is
   the whole input, whether it takes an idempotency key, its sample and its docs pages. A language
   is one module beside it (`lib/sdk-languages/python.ts`, `ruby.ts`, `go.ts`, `php.ts`,
-  `java.ts`, `dotnet.ts`) that
+  `java.ts`, `dotnet.ts`, `rust.ts`) that
   turns the model into files, prints the call of one method from its `sample` for the docs, and
   gives the facts the docs print; the
   list of languages is `sdkLanguages()` in `lib/sdk-languages/languages.ts`. Its constants are in
@@ -5793,7 +5794,9 @@ registry yet (Maven Central, NuGet). Rust is not built (Not built yet).
   `sh.nextmail:nextmail`), and its package the reversed domain (`PRODUCT_JAVA_PACKAGE`). It
   needs no repository of its own: Maven Central takes files, not a tag. The .NET package is
   the name of the product as a class on NuGet (`PRODUCT_NUGET_PACKAGE`, `OpenSend`, as the
-  platform's is `Nextmail`), and so is its namespace (`PRODUCT_DOTNET_NAMESPACE`). Each has a
+  platform's is `Nextmail`), and so is its namespace (`PRODUCT_DOTNET_NAMESPACE`). The Rust
+  crate is the slug (`PRODUCT_CRATE`, `opensend`), with its version in `Cargo.toml`, which a
+  test holds equal to `SDK_RUST_VERSION`. Each has a
   version of its own, like the CLI
   (`SDK_PYTHON_VERSION`, 1.0.0, held equal to `pyproject.toml`; `SDK_RUBY_VERSION`, 1.0.0,
   written into `version.rb`, which the gemspec reads; `SDK_GO_VERSION`, 1.0.0, written into
@@ -6006,23 +6009,60 @@ registry yet (Maven Central, NuGet). Rust is not built (Not built yet).
   which the owner has not confirmed: the name `OpenSend` (free on NuGet that day), `net8.0`
   alone and not also `netstandard2.0` as the platform's SDK has, which would need a package
   for JSON, and the harness.
-- **End to end.** `bun run sdk:python`, `sdk:ruby`, `sdk:go`, `sdk:php`, `sdk:java` and
-  `sdk:dotnet` in `apps/api` (`test/sdk-<language>.e2e.ts`) each run that SDK's own unit tests
-  (33 in Python, 43 in Ruby, 35 in Go, 40 in PHP, 41 in Java and 40 in .NET on 2026-12-13),
+- **Rust.** `sdks/rust`, the crate `opensend`, built on 2026-12-13 as the third of the three
+  the owner asked for that day. `src` holds a hand-written core (`client.rs`, the request and
+  the builder of a client; `error.rs`; `webhook.rs`; `text.rs`, which encodes an address and
+  writes a number as JavaScript does; and `lib.rs`, the root) and the generated files:
+  `constants.rs` and, under `resources/`, `mod.rs` (one function of the client for each
+  resource) and one file for each resource. A call reads
+  `opensend.<resource>().<call>(id?, input?)` with the words of the method list in the case
+  Rust writes them, takes a `serde_json::Value` that holds an object and answers with one, in
+  a `Result` whose error is `opensend::Error`. Rust has neither a default argument nor two
+  forms of one name, so an input that may be left out is `impl Into<Option<Value>>`, which
+  takes `None` or the value itself, and each of the three sends has a twin whose name ends in
+  `_idempotent` and takes the key. A call that takes no input today has no such argument, so
+  the day one of them gains its first optional field, its Rust call must keep its signature
+  and get a twin that takes the input: a changed signature would break every caller, which
+  only a major version may do. The calls block. The client is built on `ureq` 3 with
+  rustls and the certificate roots it ships, so it needs no async runtime, and it also
+  installs `serde_json`, `hmac` and `sha2` (`SDK_RUST_DEPENDENCIES`). It keeps no connection
+  between calls (`max_idle_connections(0)`), follows no redirect and lets no status become an
+  error of the transport, so it reads the answer of the API whatever its status. It does not
+  switch on `preserve_order` of `serde_json`, which would change that crate for the whole
+  program of whoever installs the SDK, so the fields of an input are sent in the order of
+  their names. `Cargo.toml` is written by hand and held to the config by a test, with its
+  floor (`rust-version`, 1.88, the highest any of its crates asks for), and `Cargo.lock` is
+  committed, so its tests run on the versions it names (`cargo test --locked`). `cargo fmt`
+  leaves the generated files alone (`#[rustfmt::skip]` on their two modules in `lib.rs`), so
+  a contributor's formatter cannot make them stale. It carries no doc comment: the
+  documentation of the crate is its README, which `lib.rs` includes, so `cargo test` also
+  compiles the four programs the README prints. Its own tests are in `src/tests`, on Rust's
+  own test harness against a local HTTP server (`server.rs`), 42 on 2026-12-13, and they are
+  part of the crate. The comment tool learned Rust for it (`scripts/comments`: lifetimes, raw
+  strings, nested block comments and strings over several lines), and the code blocks of the
+  site its colours (`RUST_RULES` in `packages/ui/constants/docs.ts`). My choices there, which
+  the owner has not confirmed: the name `opensend` (free on crates.io that day), a client
+  that blocks and not an async one, `ureq` with rustls, JSON values in and out with no typed
+  structs, and the two forms above.
+- **End to end.** `bun run sdk:python`, `sdk:ruby`, `sdk:go`, `sdk:php`, `sdk:java`,
+  `sdk:dotnet` and `sdk:rust` in `apps/api` (`test/sdk-<language>.e2e.ts`) each run that SDK's
+  own unit tests (33 in Python, 43 in Ruby, 35 in Go, 40 in PHP, 41 in Java, 40 in .NET and 42
+  in Rust on 2026-12-13),
   then serve the API's handler on a loopback port the
   system picks (`src/testing/sdk-world.ts`), with a fresh docs world for each call
   (`POST /__sdk-world`, `SDK_PATHS.WORLD`, test code only), and run the language's own program
   with a plan on standard input: `sdks/python/tests/e2e.py`, `sdks/ruby/test/e2e.rb`,
   `sdks/go/testdata/e2e/main.go`, `sdks/php/tests/e2e.php`,
-  `sdks/java/src/test/java/sh/opensend/E2e.java` and
-  `sdks/dotnet/tests/OpenSend.E2e/Program.cs`. That program calls every method
+  `sdks/java/src/test/java/sh/opensend/E2e.java`,
+  `sdks/dotnet/tests/OpenSend.E2e/Program.cs` and `sdks/rust/testdata/e2e/main.rs`. That
+  program calls every method
   of the generated SDK with the method's own `sample` and compares the answer with the one the
   TypeScript SDK got for the same call (the answer the docs print), runs every example the docs
   print in that language and its six snippets of the SDK page, and checks the signed delivery
   the webhooks guide prints and a fresh one: 135 methods, 135 examples, 6 snippets and 2
-  deliveries in each, in six to eight seconds. Without the language at its floor (Python 3.11,
-  Ruby 3.3, Go 1.26, PHP 8.2 with curl, a JDK 17, the .NET SDK 8) a run fails and says which to
-  install. None is part of
+  deliveries in each, in six to eight seconds once what it compiles is built. Without the
+  language at its floor (Python 3.11, Ruby 3.3, Go 1.26, PHP 8.2 with curl, a JDK 17, the .NET
+  SDK 8, Rust 1.88) a run fails and says which to install. None is part of
   `bun run test`, so the push gate needs no other language: the release check runs them. What
   differs by language:
   - Ruby passes each sample as a hash, and its printed examples use keyword arguments.
@@ -6060,6 +6100,19 @@ registry yet (Maven Central, NuGet). Rust is not built (Not built yet).
     the program, which sets their environment and reads what they print. It finds the SDK of
     .NET through `DOTNET_ROOT`, or `dotnet` on the PATH, and the first build fetches the
     reference pack of .NET 8 from NuGet when the machine has a newer SDK.
+  - Rust compiles too, and has no reflection. The harness writes a cargo project in a
+    temporary folder around the program of `sdks/rust/testdata/e2e`: a function that calls each
+    method by its name (`calls.rs`, written from the model), one that holds every printed Rust
+    example (`examples.rs`), and each of the six snippets as a program of its own under
+    `src/bin`, with its `use` lines on top, its body inside a `main` that returns a `Result`
+    and the tail the harness adds. The program runs each snippet as a process of its own and
+    reads what it prints. A Rust value prints as JSON, so the lines it expects carry the
+    quotes of a string. The SDK's tests (`cargo test --locked`, which also compiles the
+    programs of the README) and the project build with every warning as an error into one
+    target folder, `sdks/rust/target/e2e`, which git ignores, so the TLS library is compiled
+    once and kept: a first run takes some minutes and a later one under a minute. It finds
+    `cargo` on the PATH and hands on `CARGO_BUILD_JOBS`, which caps how many cores a build
+    takes.
 
   `bun run sdk:laravel` (`test/sdk-laravel.e2e.ts`) does it for the Laravel package, which has
   no method list to walk. It installs what the package needs with Composer into
@@ -6161,8 +6214,8 @@ registry yet (Maven Central, NuGet). Rust is not built (Not built yet).
   files in `constants/sdk-published.ts`; a refusal of what publishes it in
   `scripts/deploy-guard.jq`, an upload or a version tag, with its cases in
   `scripts/deploy-guard-tests`; its file extension in `GIT_CODE_FILE`
-  (`scripts/git-rules/constants.ts`); and its file type in `scripts/comments` (Go, Python, Ruby
-  and PHP are there). PHP is read
+  (`scripts/git-rules/constants.ts`); and its file type in `scripts/comments` (Go, Python, Ruby,
+  PHP, Java, C# and Rust are there). PHP is read
   by PHP's own tokenizer (`scripts/comments/php.ts` runs `PhpToken::tokenize` in a `php`
   process, as the platform's repository does), so a PHP file is checked on a machine that has
   PHP and reported as skipped on one that has none. Ruby's lexer
@@ -6179,6 +6232,13 @@ registry yet (Maven Central, NuGet). Rust is not built (Not built yet).
   blank lines, so the package comment under Go's licence header stays with it, and a prose line
   that starts `// Output:` keeps what follows it until the next code. Neither shows in this
   repository, whose Go files carry no notice and no output line.
+  Rust's scanner (the C family's again, with lifetimes, raw strings with their hashes, C
+  strings, nested block comments and strings that run over lines) was checked on 2026-12-13
+  against rustc's own lexer (`ra-ap-rustc_lexer`) over the 2,309 Rust files of the crates the
+  Rust SDK and that lexer install: of 154,915 comments it removed 148,452, changed no token of
+  code in any file, and a second pass found nothing. The 6,463 it kept are the blocks of
+  comments that hold a licence notice, with the doc comment under such a header, by the same
+  rule as in Go. A doc comment (`///`, `//!`) is a comment and goes.
 
 ### Releasing
 
@@ -6227,12 +6287,14 @@ package edits that version's entry, since the changelog check refuses an older e
    (Hosting, In containers).
 
    The SDKs in other languages and the Laravel package are packages of their own
-   (`bun run release:check python`, `ruby`, `go`, `php` or `laravel`), each taken whenever its
+   (`bun run release:check python`, `ruby`, `go`, `php`, `laravel`, `java`, `dotnet` or
+   `rust`), each taken whenever its
    newest changelog entry has no `published`. For each, the check runs `bun run sdk:<name>` in
    the clone, builds what its registry takes, and tries that by itself. It needs the language at
    its floor on the PATH (Python 3.11; Ruby 3.3 with its `gem` command; Go 1.26 with `gofmt`;
-   PHP 8.2 with curl, and Composer) and says so otherwise. It prints no line that uploads
-   anything, and `release:publish` refuses each of the five: the owner publishes it himself, and
+   PHP 8.2 with curl, and Composer; a JDK 17 with Maven; the .NET SDK 8; Rust 1.88) and says so
+   otherwise. It prints no line that uploads
+   anything, and `release:publish` refuses each of the eight: the owner publishes it himself, and
    once its registry serves the version he tags this repository's commit `<name>-v<version>`,
    sets `published`, records the files and pushes as in step 5.
 
@@ -6299,6 +6361,15 @@ package edits that version's entry, since the changelog check refuses an older e
      package was installed from the folder. It needs the .NET SDK 8 or newer (`DOTNET_ROOT`, or
      `dotnet` on the PATH). It ends with the package and the owner's step: upload it to NuGet
      with his key. The tag here, `dotnet-v<version>`, waits until NuGet serves the version.
+   - **Rust.** It runs `bun run sdk:rust` in the clone, packs the crate with `cargo package`
+     (without cargo's own build of it, since the next steps build it), copies the `.crate`
+     into the folder of the tarballs as `<slug>-rust`, unpacks it, refuses one that carries
+     anything but the SDK, runs the crate's own tests from the unpacked files, and builds and
+     runs a program on them that prints the version. It needs Rust 1.88 or newer (`cargo` on
+     the PATH). It ends with the crate and the owner's step. crates.io takes no file from a
+     browser: cargo packs the source again and uploads it, so he runs cargo's upload command
+     in `sdks/rust` at the checked commit with his crates.io token. The tag here,
+     `rust-v<version>`, waits until crates.io serves the version.
 4. The owner publishes. `bun run release:publish sdk` (or `cli`, or `server`, or nothing for
    every package that is ready) runs the same check and then publishes the npm tarballs it built,
    the SDK first and the server last,
@@ -7002,14 +7073,16 @@ size) or a photo that is not in `public`.
 ## The changelog
 
 The owner asked on 2026-12-06 for "a changelog page for the platform, then tabs ... for the CLI and
-the SDK as versions, we show the version number for them". The changelog has eleven tracks
+the SDK as versions, we show the version number for them". The changelog has twelve tracks
 (`SITE_CHANGELOG_TRACK_ORDER`): the platform by day at `/changelog`, and by version the SDK, Python,
-Ruby, Go, PHP, the Laravel package, Java, .NET, the CLI and the server at `/changelog/sdk`,
+Ruby, Go, PHP, the Laravel package, Java, .NET, Rust, the CLI and the server at `/changelog/sdk`,
 `/changelog/python`, `/changelog/ruby`, `/changelog/go`, `/changelog/php`, `/changelog/laravel`,
-`/changelog/java`, `/changelog/dotnet`, `/changelog/cli` and `/changelog/server`. A track whose
+`/changelog/java`, `/changelog/dotnet`, `/changelog/rust`, `/changelog/cli` and
+`/changelog/server`. A track whose
 registry is not one of the first five says so through one set of sentences that takes the
 registry's name (`registryRest`, `registryStatus` and `registryChip` in
-`constants/site-changelog.ts`, with `SITE_CHANGELOG_MAVEN_CENTRAL` and `SITE_CHANGELOG_NUGET`).
+`constants/site-changelog.ts`, with `SITE_CHANGELOG_MAVEN_CENTRAL`, `SITE_CHANGELOG_NUGET` and
+`SITE_CHANGELOG_CRATES`).
 Their tabs are one `FigureLinks` strip, `wrapped` into rows of four (two on a phone) since the
 eighth track, because eight cells in one row cut every name down to a letter and the version
 with it. One route serves them all
@@ -7318,14 +7391,18 @@ server's settings say Coming soon (Hosting, On a server of one's own). Other too
 through the API and webhooks, as the guide shows
 (The docs, Connect other tools), but there is no app of the product in the marketplaces of n8n,
 Make or Zapier, and no built-in export to a data warehouse. A webhook delivery is not sent again
-by hand: retries are automatic, and `webhooks.test` posts a signed test event. SDKs: Rust
-is not built yet, and an SDK nobody ran is not shipped (The SDKs in other languages). The
+by hand: retries are automatic, and `webhooks.test` posts a signed test event. SDKs: the
 Java SDK is built and not on Maven Central: the owner has to prove the namespace
 `sh.opensend` there and upload it signed. It was compiled for Java 17 and run on a JDK 21
 only. The .NET SDK is built and not on NuGet: the owner uploads it with his key. It targets
-.NET 8 and was run on the .NET 10 runtime only. Until each is out the site's lists of
+.NET 8 and was run on the .NET 10 runtime only. The Rust SDK is built and not on crates.io:
+the owner uploads it with cargo and his token. It was built and run on Rust 1.100 and on
+macOS only: 1.88 is the floor its crates ask for, and no older Rust was at hand to prove it.
+Its calls block, so a program on an async runtime has to call it where blocking is allowed,
+and there is no async client. Until each is out the site's lists of
 languages leave it out, while the SDK page, its changelog and the API page of the dashboard
-show it with the words "not on Maven Central yet" and "not on NuGet yet". The Python SDK, on
+show it with the words "not on Maven Central yet", "not on NuGet yet" and "not on crates.io
+yet". The Python SDK, on
 PyPI since
 2026-12-13, was run on Python
 3.12 only (3.11 is its floor, held by a grammar check), and its `timeout` bounds each wait on the network, as Python's `urllib` does,

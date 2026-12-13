@@ -20,6 +20,7 @@ export const LANGUAGES: Languages = {
   GO: 'go',
   JAVA: 'java',
   CSHARP: 'csharp',
+  RUST: 'rust',
   PYTHON: 'python',
   RUBY: 'ruby',
   PHP: 'php',
@@ -41,6 +42,7 @@ export const LANGUAGE_PATTERNS: LanguagePattern[] = [
   { pattern: /(\.go|(^|\/)go\.(mod|work))$/, language: LANGUAGES.GO },
   { pattern: /\.java$/, language: LANGUAGES.JAVA },
   { pattern: /\.cs$/, language: LANGUAGES.CSHARP },
+  { pattern: /\.rs$/, language: LANGUAGES.RUST },
   { pattern: /\.pyi?$/, language: LANGUAGES.PYTHON },
   {
     pattern: /(\.(rb|rake|ru|gemspec)|(^|\/)(Gemfile|Rakefile|Guardfile|Brewfile))$/,
@@ -162,6 +164,23 @@ export const CSHARP_SYNTAX: CFamilySyntax = {
   keptLines: [/^\/\/\s*<\/?auto-generated\b/],
   keptRunOpener: null,
 }
+
+export const RUST_SYNTAX: CFamilySyntax = {
+  backtickStrings: false,
+  textBlocks: false,
+  rawStrings: false,
+  prefixedStrings: false,
+  hashRawStrings: true,
+  lifetimes: true,
+  nestedBlocks: true,
+  multilineStrings: true,
+  keptLines: [],
+  keptRunOpener: null,
+}
+
+export const HIGH_SURROGATE_FROM: number = 0xd800
+
+export const HIGH_SURROGATE_TO: number = 0xdbff
 
 export const RAW_STRING_MIN_QUOTES: number = 3
 
@@ -563,6 +582,62 @@ export const PHP_SCANNER_COMMAND: string = 'php'
 export const PHP_SCANNER_ARGUMENTS: string[] = ['-d', 'display_errors=stderr', '-r', PHP_COMMENT_SCANNER]
 
 export const PHP_SCANNER_BUFFER: number = 256 * 1024 * 1024
+
+export const COMMENTS_RUST_CASES: CommentsCase[] = [
+  {
+    name: 'a comment line and a trailing comment go, the code stays',
+    path: 'hello.rs',
+    source: 'fn main() {\n    // says hello\n    hello(); // greets\n}\n',
+    expected: 'fn main() {\n    hello();\n}\n',
+  },
+  {
+    name: 'a doc comment is a comment, and goes',
+    path: 'doc.rs',
+    source: 'mod x;\n\n/// Greets.\n///\n/// It says hi.\npub fn hello() {}\n',
+    expected: 'mod x;\n\npub fn hello() {}\n',
+  },
+  {
+    name: 'a slash inside a string, a raw string, a byte string or a character is text',
+    path: 'strings.rs',
+    source:
+      'const URL: &str = "https://example.com/#top"; // where\nconst RAW: &str = r#"// not a comment "quoted" /* nor this */"#;\nconst PLAIN: &str = r"// raw";\nconst BYTES: &[u8] = br"// raw bytes";\nconst SLASH: char = \'/\';\nconst QUOTE: char = \'\\\'\';\nconst DOUBLE: char = \'"\'; // after a quote\nconst ESCAPED: &str = "a \\" // b";\n',
+    expected:
+      'const URL: &str = "https://example.com/#top";\nconst RAW: &str = r#"// not a comment "quoted" /* nor this */"#;\nconst PLAIN: &str = r"// raw";\nconst BYTES: &[u8] = br"// raw bytes";\nconst SLASH: char = \'/\';\nconst QUOTE: char = \'\\\'\';\nconst DOUBLE: char = \'"\';\nconst ESCAPED: &str = "a \\" // b";\n',
+  },
+  {
+    name: 'a C string and its raw form are text',
+    path: 'cstrings.rs',
+    source:
+      'const A: &CStr = c"// text"; // one\nconst B: &CStr = cr#"a " // b"#; // two\nlet r#type = 1; // three\n',
+    expected: 'const A: &CStr = c"// text";\nconst B: &CStr = cr#"a " // b"#;\nlet r#type = 1;\n',
+  },
+  {
+    name: 'a lifetime is not the start of a character',
+    path: 'lifetimes.rs',
+    source:
+      'fn first<\'a>(left: &\'a str, _right: &\'a str) -> &\'a str { // picks\n    left\n}\n\nstruct Held<\'a>(&\'a str); // one\n\nfn quoted<\'a>(text: &\'a str) -> String { format!("// {text}") } // two\n',
+    expected:
+      'fn first<\'a>(left: &\'a str, _right: &\'a str) -> &\'a str {\n    left\n}\n\nstruct Held<\'a>(&\'a str);\n\nfn quoted<\'a>(text: &\'a str) -> String { format!("// {text}") }\n',
+  },
+  {
+    name: 'a block comment goes, with the ones nested in it',
+    path: 'block.rs',
+    source: 'fn main() {\n    let x = /* inline /* nested */ still */ 1;\n    run(x); /* after */\n}\n',
+    expected: 'fn main() {\n    let x = 1;\n    run(x);\n}\n',
+  },
+  {
+    name: 'a string may run over several lines',
+    path: 'lines.rs',
+    source: 'const TEXT: &str = "first line\n// still text\nlast line"; // done\n',
+    expected: 'const TEXT: &str = "first line\n// still text\nlast line";\n',
+  },
+  {
+    name: 'an attribute is code, and stays',
+    path: 'attribute.rs',
+    source: '#![forbid(unsafe_code)]\n\n#[derive(Debug)] // shown in logs\npub struct Held;\n',
+    expected: '#![forbid(unsafe_code)]\n\n#[derive(Debug)]\npub struct Held;\n',
+  },
+]
 
 export const COMMENTS_GO_CASES: CommentsCase[] = [
   {

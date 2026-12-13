@@ -20,6 +20,8 @@ import {
   SITE_META_PHP_LANGUAGE,
   SITE_META_PHP_RUNTIMES,
   SITE_META_PYTHON_LANGUAGE,
+  SITE_META_RUST_LANGUAGE,
+  SITE_META_RUST_RUNTIMES,
   SITE_META_PYTHON_RUNTIMES,
   SITE_META_RUBY_LANGUAGE,
   SITE_META_RUBY_RUNTIMES,
@@ -47,6 +49,9 @@ const sourceOf = (track: SiteChangelogTrack, software: SiteSoftwareEntry): SiteS
   }
   if (track === SITE_CHANGELOG_TRACKS.DOTNET) {
     return { ...software, language: SITE_META_DOTNET_LANGUAGE, runtimes: SITE_META_DOTNET_RUNTIMES }
+  }
+  if (track === SITE_CHANGELOG_TRACKS.RUST) {
+    return { ...software, language: SITE_META_RUST_LANGUAGE, runtimes: SITE_META_RUST_RUNTIMES }
   }
   return software
 }

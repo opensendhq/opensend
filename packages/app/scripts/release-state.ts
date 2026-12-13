@@ -4,6 +4,7 @@ import { SITE_CHANGELOG_DOTNET } from '@/constants/site-changelog-dotnet'
 import { SITE_CHANGELOG_GO } from '@/constants/site-changelog-go'
 import { SITE_CHANGELOG_JAVA } from '@/constants/site-changelog-java'
 import { SITE_CHANGELOG_LARAVEL } from '@/constants/site-changelog-laravel'
+import { SITE_CHANGELOG_RUST } from '@/constants/site-changelog-rust'
 import { SITE_CHANGELOG_PHP } from '@/constants/site-changelog-php'
 import { SITE_CHANGELOG_PYTHON } from '@/constants/site-changelog-python'
 import { SITE_CHANGELOG_RUBY } from '@/constants/site-changelog-ruby'
@@ -37,6 +38,7 @@ const state: SiteReleaseState = {
   laravel: trackOf(DOCS_INDEX.laravel.version, SITE_CHANGELOG_LARAVEL),
   java: trackOf(DOCS_INDEX.languages.java.version, SITE_CHANGELOG_JAVA),
   dotnet: trackOf(DOCS_INDEX.languages.dotnet.version, SITE_CHANGELOG_DOTNET),
+  rust: trackOf(DOCS_INDEX.languages.rust.version, SITE_CHANGELOG_RUST),
   server: trackOf(PRODUCT_SERVER_VERSION, SITE_CHANGELOG_SERVER),
   securityExpires: SECURITY_TXT_EXPIRES,
 }

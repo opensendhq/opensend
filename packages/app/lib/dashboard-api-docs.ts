@@ -55,6 +55,7 @@ export const dashboardApiExamples = (): DesignSystemApiExamples =>
           [DESIGN_SYSTEM_API_LANGUAGES.PHP]: method.example.php ?? '',
           [DESIGN_SYSTEM_API_LANGUAGES.JAVA]: method.example.java ?? '',
           [DESIGN_SYSTEM_API_LANGUAGES.DOTNET]: method.example.dotnet ?? '',
+          [DESIGN_SYSTEM_API_LANGUAGES.RUST]: method.example.rust ?? '',
         },
       ]),
   )
@@ -95,6 +96,7 @@ export const dashboardApiDocsOf = (screen: string): DashboardApiDocsContent => {
       [DESIGN_SYSTEM_API_LANGUAGES.PHP]: sdkLeadOf(screen),
       [DESIGN_SYSTEM_API_LANGUAGES.JAVA]: sdkLeadOf(screen),
       [DESIGN_SYSTEM_API_LANGUAGES.DOTNET]: sdkLeadOf(screen),
+      [DESIGN_SYSTEM_API_LANGUAGES.RUST]: sdkLeadOf(screen),
     },
     examples: dashboardApiExamples(),
   }

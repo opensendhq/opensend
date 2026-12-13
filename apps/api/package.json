@@ -20,6 +20,7 @@
     "sdk:php": "bun test --timeout 900000 ./test/sdk-php.e2e.ts",
     "sdk:java": "bun test --timeout 900000 ./test/sdk-java.e2e.ts",
     "sdk:dotnet": "bun test --timeout 900000 ./test/sdk-dotnet.e2e.ts",
+    "sdk:rust": "bun test --timeout 1800000 ./test/sdk-rust.e2e.ts",
     "sdk:laravel": "bun test --timeout 900000 ./test/sdk-laravel.e2e.ts",
     "docs:reference": "bun scripts/build-docs-reference.ts",
     "site:templates": "bun scripts/build-site-templates.ts",

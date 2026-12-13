@@ -25,6 +25,7 @@ export const SDK_LANGUAGE_IDS: SdkLanguageIds = {
   PHP: 'php',
   JAVA: 'java',
   DOTNET: 'dotnet',
+  RUST: 'rust',
 }
 
 export const SDK_FOLDER: string = 'sdks'

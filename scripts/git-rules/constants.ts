@@ -52,7 +52,7 @@ export const GIT_RULE_ARGUMENTS: GitRuleArguments = {
 }
 
 export const GIT_CODE_FILE: RegExp =
-  /(\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|sql|py|rb|go|php|java|cs|gemspec|rake)|(^|\/)Rakefile)$/
+  /(\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|sql|py|rb|go|php|java|cs|rs|gemspec|rake)|(^|\/)Rakefile)$/
 
 export const GIT_NOT_CODE: RegExp =
   /(^|\/)(test|tests|testing|testdata|__tests__)\/|\.(test|spec)\.[a-z]+$|_test\.go$|\.generated\.|\/paraglide\/|\.d\.ts$/
@@ -177,6 +177,7 @@ export const GIT_RULES_TEST_UNDOCUMENTED: GitDocsCase[] = [
   { files: ['sdks/php/src/Client.php'], message: 'feat(php): a client\n' },
   { files: ['sdks/java/src/main/java/sh/opensend/OpenSend.java'], message: 'feat(java): a client\n' },
   { files: ['sdks/dotnet/src/OpenSend/OpenSendClient.cs'], message: 'feat(dotnet): a client\n' },
+  { files: ['sdks/rust/src/client.rs'], message: 'feat(rust): a client\n' },
   { files: ['sdks/ruby/opensend-sdk.gemspec', 'sdks/ruby/Rakefile'], message: 'build(ruby): a gem\n' },
 ]
 
@@ -199,6 +200,10 @@ export const GIT_RULES_TEST_DOCUMENTED: GitDocsCase[] = [
   {
     files: ['sdks/dotnet/tests/OpenSend.Tests/ClientTests.cs', 'sdks/dotnet/src/OpenSend/OpenSend.csproj'],
     message: 'test(dotnet): more\n',
+  },
+  {
+    files: ['sdks/rust/src/tests/client.rs', 'sdks/rust/testdata/e2e/main.rs', 'sdks/rust/Cargo.toml'],
+    message: 'test(rust): more\n',
   },
   { files: ['packages/messages/messages/en.json', 'apps/web/public/share/docs.png'], message: 'fix: copy\n' },
   { files: ['apps/api/src/lib/dashboard/visits.ts'], message: 'Revert "feat: keep more of a visit"\n' },

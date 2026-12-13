@@ -14,6 +14,7 @@ import {
 import {
   PRODUCT_API_URL,
   PRODUCT_CLASS,
+  PRODUCT_CRATE,
   PRODUCT_DOMAIN,
   PRODUCT_DOTNET_NAMESPACE,
   PRODUCT_GO_MODULE,
@@ -60,6 +61,19 @@ import {
   SDK_DOTNET_VERSION,
   SDK_DOTNET_WEBHOOK,
 } from '#api/constants/sdk-dotnet'
+import {
+  SDK_RUST_CLIENT,
+  SDK_RUST_DEPENDENCIES,
+  SDK_RUST_EDITION,
+  SDK_RUST_ERROR,
+  SDK_RUST_FILES,
+  SDK_RUST_FLOOR,
+  SDK_RUST_MANIFEST,
+  SDK_RUST_ROOT,
+  SDK_RUST_SOURCE,
+  SDK_RUST_VERSION,
+  SDK_RUST_WEBHOOK,
+} from '#api/constants/sdk-rust'
 import {
   SDK_GO_CLIENT,
   SDK_GO_CONTEXT,
@@ -116,6 +130,13 @@ import {
   dotnetSignatureOf,
   dotnetString,
 } from '#api/lib/sdk-languages/dotnet'
+import {
+  rustCallName,
+  rustExample,
+  rustGroupName,
+  rustSignaturesOf,
+  rustString,
+} from '#api/lib/sdk-languages/rust'
 import { goCallName, goExample, goName, goResourceName } from '#api/lib/sdk-languages/go'
 import {
   javaCallName,
@@ -624,6 +645,106 @@ describe('the SDKs in other languages', () => {
     expect(readme).toContain(`new ${SDK_DOTNET_CLIENT}(`)
     expect(readme).toContain(`.NET ${SDK_DOTNET_FLOOR} or newer`)
     expect(readme).toContain(`${PRODUCT_SITE_URL}${fillPath(APP_PATHS.CHANGELOG_TRACK, { track: SDK_LANGUAGE_IDS.DOTNET })}`)
+    expect(readme.includes('—')).toBe(false)
+  })
+
+  test('the Rust calls keep the words of the method list, in the case Rust writes them', () => {
+    const model = sdkModel()
+    const named = (name: string) => model.methods.find((method) => method.name === name)!
+    expect(rustCallName(named('apiKeys.create'))).toBe('api_keys().create')
+    expect(rustCallName(named('contactProperties.list'))).toBe('contact_properties().list')
+    expect(rustExample(named('emails.get'))).toBe(`let result = ${PRODUCT_SLUG}.emails().get("em_02")?;`)
+    expect(rustExample(named('account.get'))).toBe(`let result = ${PRODUCT_SLUG}.account().get()?;`)
+    expect(rustExample(named('audiences.leave'))).toStartWith(
+      `let result = ${PRODUCT_SLUG}.audiences().leave("aud_`,
+    )
+    expect(rustExample(named('emails.send'))).toStartWith(
+      `let result = ${PRODUCT_SLUG}.emails().send(json!({\n    "from": `,
+    )
+    expect(rustExample(named('emails.send'))).toEndWith('\n}))?;')
+    expect(rustString('a "quoted" \\ path\n\u0001é')).toBe('"a \\"quoted\\" \\\\ path\\n\\u{1}é"')
+    const taken = (name: string) =>
+      rustSignaturesOf(named(name)).map((signature) => [signature.name, ...signature.params])
+    expect(taken('emails.send')).toEqual([
+      ['send', 'input: Value'],
+      ['send_idempotent', 'input: Value', 'idempotency_key: &str'],
+    ])
+    expect(taken('emails.list')).toEqual([['list', 'input: impl Into<Option<Value>>']])
+    expect(taken('emails.get')).toEqual([['get', 'id: &str']])
+    expect(taken('account.get')).toEqual([['get']])
+    for (const method of model.methods) {
+      const example = rustExample(method)
+      expect({ name: method.name, whole: example.startsWith('let result = ') && example.endsWith(')?;') }).toEqual({
+        name: method.name,
+        whole: true,
+      })
+    }
+  })
+
+  test('the Rust crate is named from the config, at the version and the floor its manifest names', () => {
+    const manifest = read(`${SDK_RUST_ROOT}/${SDK_RUST_MANIFEST}`)
+    const valueOf = (name: string): string =>
+      new RegExp(`^${name} = "([^"]*)"$`, 'm').exec(manifest)?.[1] ?? ''
+    expect(PRODUCT_CRATE).toBe(PRODUCT_SLUG)
+    expect([
+      valueOf('name'),
+      valueOf('version'),
+      valueOf('edition'),
+      valueOf('rust-version'),
+      valueOf('license'),
+    ]).toEqual([PRODUCT_CRATE, SDK_RUST_VERSION, SDK_RUST_EDITION, SDK_RUST_FLOOR, 'MIT'])
+    expect(valueOf('repository')).toBe(PRODUCT_REPOSITORY_URL)
+    expect(valueOf('homepage')).toBe(PRODUCT_SITE_URL)
+    expect(valueOf('documentation')).toBe(
+      `${PRODUCT_SITE_URL}${fillPath(APP_PATHS.DOCS_TOPIC, { topic: 'sdk' })}`,
+    )
+    const listed = (manifest.split('[dependencies]\n')[1] ?? '')
+      .split('\n')
+      .filter((line) => line.includes(' = '))
+      .map((line) => line.split(' = ')[0])
+    expect(listed).toEqual(SDK_RUST_DEPENDENCIES)
+    expect(read(`${SDK_RUST_ROOT}/Cargo.lock`)).toContain(
+      `name = "${PRODUCT_CRATE}"\nversion = "${SDK_RUST_VERSION}"\n`,
+    )
+    const constants = read(`${SDK_RUST_SOURCE}/${SDK_RUST_FILES.CONSTANTS}.rs`)
+    expect(constants).toContain(`pub(crate) const VERSION: &str = "${SDK_RUST_VERSION}";\n`)
+    expect(constants).toContain(`pub(crate) const DEFAULT_URL: &str = "${PRODUCT_API_URL}";\n`)
+    expect(constants).toContain(`pub(crate) const KEY_ENV: &str = "${OPENSEND_KEY_ENV}";\n`)
+    expect(constants).toContain(`pub(crate) const URL_ENV: &str = "${OPENSEND_URL_ENV}";\n`)
+    const generated = new Set(sdkLanguageFiles().map((file) => file.path))
+    const sources = readdirSync(join(REPOSITORY, SDK_RUST_SOURCE)).filter(
+      (file) => file.endsWith('.rs') && !generated.has(`${SDK_RUST_SOURCE}/${file}`),
+    )
+    expect(sources.sort()).toEqual(['client.rs', 'error.rs', 'lib.rs', 'text.rs', `${SDK_RUST_WEBHOOK}.rs`])
+    const root = read(`${SDK_RUST_SOURCE}/lib.rs`)
+    expect(root).toContain(`pub use client::{${SDK_RUST_CLIENT}, ${SDK_RUST_CLIENT}Builder};\n`)
+    expect(root).toContain(`pub use error::${SDK_RUST_ERROR};\n`)
+    expect(root).toContain(`pub mod ${SDK_RUST_WEBHOOK};\n`)
+    expect(root).toContain('#![forbid(unsafe_code)]\n')
+    const groups = readdirSync(join(REPOSITORY, SDK_RUST_SOURCE, SDK_RUST_FILES.RESOURCES))
+    expect(groups.sort()).toEqual(
+      [`${SDK_RUST_FILES.INDEX}.rs`, ...sdkModel().namespaces.map((namespace) => `${rustGroupName(namespace.name)}.rs`)].sort(),
+    )
+    const snippets = Object.values(DASHBOARD_DOCS_SNIPPET_FILES).filter((file) => file.startsWith('rust-'))
+    expect(snippets).toHaveLength(6)
+    for (const file of snippets) {
+      expect({
+        file,
+        named: read(`apps/api/test/docs/${file}`).includes(`use ${PRODUCT_CRATE}::`),
+      }).toEqual({ file, named: true })
+    }
+  })
+
+  test('the Rust crate carries the MIT licence of the product and opens its README with the mark', () => {
+    expect(read(`${SDK_RUST_ROOT}/LICENSE`).trim()).toBe(mitLicence())
+    const readme = read(`${SDK_RUST_ROOT}/README.md`)
+    expect(readme.split('\n')[0]).toBe('<p align="center">')
+    expect(readme).toContain(`<img src="${PRODUCT_SITE_URL}${APP_PATHS.FAVICON_VECTOR}" alt="${PRODUCT_NAME}" width="68">`)
+    expect(readme.split('\n')).toContain(`# ${PRODUCT_NAME}`)
+    expect(readme).toContain(`cargo add ${PRODUCT_CRATE}`)
+    expect(readme).toContain(`${SDK_RUST_CLIENT}::with_key(`)
+    expect(readme).toContain(`Rust ${SDK_RUST_FLOOR} or newer`)
+    expect(readme).toContain(`${PRODUCT_SITE_URL}${fillPath(APP_PATHS.CHANGELOG_TRACK, { track: SDK_LANGUAGE_IDS.RUST })}`)
     expect(readme.includes('—')).toBe(false)
   })
 

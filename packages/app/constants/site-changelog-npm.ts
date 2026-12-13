@@ -4,6 +4,7 @@ import { SITE_CHANGELOG_GO } from '@/constants/site-changelog-go'
 import { SITE_CHANGELOG_JAVA } from '@/constants/site-changelog-java'
 import { SITE_CHANGELOG_LARAVEL } from '@/constants/site-changelog-laravel'
 import { SITE_CHANGELOG_PHP } from '@/constants/site-changelog-php'
+import { SITE_CHANGELOG_RUST } from '@/constants/site-changelog-rust'
 import { SITE_CHANGELOG_PYTHON } from '@/constants/site-changelog-python'
 import { SITE_CHANGELOG_RUBY } from '@/constants/site-changelog-ruby'
 import { SITE_CHANGELOG_SDK } from '@/constants/site-changelog-sdk'
@@ -23,6 +24,7 @@ export const SITE_NPM_RELEASES: Partial<Record<SiteChangelogTrack, SiteChangelog
   [SITE_CHANGELOG_TRACKS.LARAVEL]: SITE_CHANGELOG_LARAVEL,
   [SITE_CHANGELOG_TRACKS.JAVA]: SITE_CHANGELOG_JAVA,
   [SITE_CHANGELOG_TRACKS.DOTNET]: SITE_CHANGELOG_DOTNET,
+  [SITE_CHANGELOG_TRACKS.RUST]: SITE_CHANGELOG_RUST,
   [SITE_CHANGELOG_TRACKS.SERVER]: SITE_CHANGELOG_SERVER,
 }
 

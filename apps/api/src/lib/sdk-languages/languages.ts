@@ -5,6 +5,7 @@ import { sdkModel } from '#api/lib/sdk-languages/model'
 import { phpLanguage } from '#api/lib/sdk-languages/php'
 import { pythonLanguage } from '#api/lib/sdk-languages/python'
 import { rubyLanguage } from '#api/lib/sdk-languages/ruby'
+import { rustLanguage } from '#api/lib/sdk-languages/rust'
 import type { DashboardDocsLanguages } from '#api/types/interfaces/dashboard-docs'
 import type { SdkFile, SdkLanguage, SdkModel } from '#api/types/interfaces/sdk-languages'
 
@@ -15,6 +16,7 @@ export const sdkLanguages = (): SdkLanguage[] => [
   phpLanguage,
   javaLanguage,
   dotnetLanguage,
+  rustLanguage,
 ]
 
 export const sdkLanguageFacts = (): DashboardDocsLanguages => ({
@@ -24,6 +26,7 @@ export const sdkLanguageFacts = (): DashboardDocsLanguages => ({
   php: phpLanguage.facts(),
   java: javaLanguage.facts(),
   dotnet: dotnetLanguage.facts(),
+  rust: rustLanguage.facts(),
 })
 
 export const sdkLanguageFiles = (model: SdkModel = sdkModel()): SdkFile[] =>

@@ -42,4 +42,8 @@ export const SITE_META_DOTNET_LANGUAGE: string = 'C#'
 
 export const SITE_META_DOTNET_RUNTIMES: string[] = ['.NET']
 
+export const SITE_META_RUST_LANGUAGE: string = 'Rust'
+
+export const SITE_META_RUST_RUNTIMES: string[] = ['Rust']
+
 export const SITE_META_PRICE_DIGITS: number = 2

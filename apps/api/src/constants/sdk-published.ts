@@ -5,6 +5,7 @@ import { SDK_LARAVEL_ROOT, SDK_LARAVEL_VERSION } from '#api/constants/sdk-larave
 import { SDK_PHP_ROOT, SDK_PHP_VERSION } from '#api/constants/sdk-php'
 import { SDK_PYTHON_ROOT, SDK_PYTHON_VERSION } from '#api/constants/sdk-python'
 import { SDK_RUBY_ROOT, SDK_RUBY_VERSION } from '#api/constants/sdk-ruby'
+import { SDK_RUST_ROOT, SDK_RUST_VERSION } from '#api/constants/sdk-rust'
 import type { SdkPublishedIds } from '#api/types/interfaces/sdk-languages'
 import type { SdkPublishedId } from '#api/types/types/sdk-languages'
 
@@ -16,6 +17,7 @@ export const SDK_PUBLISHED_IDS: SdkPublishedIds = {
   LARAVEL: 'laravel',
   JAVA: 'java',
   DOTNET: 'dotnet',
+  RUST: 'rust',
 }
 
 export const SDK_PUBLISHED_NAMES: Record<SdkPublishedId, string> = {
@@ -26,6 +28,7 @@ export const SDK_PUBLISHED_NAMES: Record<SdkPublishedId, string> = {
   [SDK_PUBLISHED_IDS.LARAVEL]: 'Laravel package',
   [SDK_PUBLISHED_IDS.JAVA]: 'Java SDK',
   [SDK_PUBLISHED_IDS.DOTNET]: '.NET SDK',
+  [SDK_PUBLISHED_IDS.RUST]: 'Rust SDK',
 }
 
 export const SDK_PUBLISHED_FILE: string = 'published-languages.json'
@@ -42,6 +45,7 @@ export const SDK_PUBLISHED_ROOTS: Record<SdkPublishedId, string> = {
   [SDK_PUBLISHED_IDS.LARAVEL]: SDK_LARAVEL_ROOT,
   [SDK_PUBLISHED_IDS.JAVA]: SDK_JAVA_ROOT,
   [SDK_PUBLISHED_IDS.DOTNET]: SDK_DOTNET_ROOT,
+  [SDK_PUBLISHED_IDS.RUST]: SDK_RUST_ROOT,
 }
 
 export const SDK_PUBLISHED_VERSIONS: Record<SdkPublishedId, string> = {
@@ -52,6 +56,7 @@ export const SDK_PUBLISHED_VERSIONS: Record<SdkPublishedId, string> = {
   [SDK_PUBLISHED_IDS.LARAVEL]: SDK_LARAVEL_VERSION,
   [SDK_PUBLISHED_IDS.JAVA]: SDK_JAVA_VERSION,
   [SDK_PUBLISHED_IDS.DOTNET]: SDK_DOTNET_VERSION,
+  [SDK_PUBLISHED_IDS.RUST]: SDK_RUST_VERSION,
 }
 
 export const SDK_PUBLISHED_SHIPPED: Record<SdkPublishedId, RegExp> = {
@@ -62,6 +67,7 @@ export const SDK_PUBLISHED_SHIPPED: Record<SdkPublishedId, RegExp> = {
   [SDK_PUBLISHED_IDS.LARAVEL]: /^(composer\.json|README\.md|LICENSE|(src|config)\/.+\.php)$/,
   [SDK_PUBLISHED_IDS.JAVA]: /^(pom\.xml|README\.md|LICENSE|src\/main\/java\/.+\.java)$/,
   [SDK_PUBLISHED_IDS.DOTNET]: /^(README\.md|LICENSE|src\/[^/]+\/(.+\.cs|[^/]+\.csproj))$/,
+  [SDK_PUBLISHED_IDS.RUST]: /^(Cargo\.toml|README\.md|LICENSE|src\/.+\.rs)$/,
 }
 
 export const SDK_PUBLISHED_LEFT_OUT: RegExp = /_test\.go$/

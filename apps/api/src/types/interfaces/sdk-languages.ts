@@ -27,6 +27,7 @@ export interface SdkLanguageIds {
   PHP: 'php'
   JAVA: 'java'
   DOTNET: 'dotnet'
+  RUST: 'rust'
 }
 
 export interface SdkPublishedIds {
@@ -37,6 +38,7 @@ export interface SdkPublishedIds {
   LARAVEL: 'laravel'
   JAVA: 'java'
   DOTNET: 'dotnet'
+  RUST: 'rust'
 }
 
 export interface SdkField {
@@ -242,6 +244,18 @@ export interface SdkDotnetFiles {
 }
 
 export interface SdkDotnetSignature {
+  params: string[]
+  args: string[]
+}
+
+export interface SdkRustFiles {
+  CONSTANTS: 'constants'
+  RESOURCES: 'resources'
+  INDEX: 'mod'
+}
+
+export interface SdkRustSignature {
+  name: string
   params: string[]
   args: string[]
 }

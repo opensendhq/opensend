@@ -5,6 +5,7 @@ import {
   JAVA_SYNTAX,
   LANGUAGE_PATTERNS,
   LANGUAGES,
+  RUST_SYNTAX,
   SQL_KEPT_COMMENT,
 } from '@/comments/constants'
 import type { CommentEdit, Language } from '@/comments/types'
@@ -45,6 +46,7 @@ export function scanSource(path: string, source: string): CommentEdit[] | null {
   if (language === LANGUAGES.GO) return scanCFamily(source, GO_SYNTAX)
   if (language === LANGUAGES.JAVA) return scanCFamily(source, JAVA_SYNTAX)
   if (language === LANGUAGES.CSHARP) return scanCFamily(source, CSHARP_SYNTAX)
+  if (language === LANGUAGES.RUST) return scanCFamily(source, RUST_SYNTAX)
   if (language === LANGUAGES.PYTHON) return scanPython(source)
   if (language === LANGUAGES.RUBY) return scanRuby(source)
   if (language === LANGUAGES.PHP) return scanPhp(source)

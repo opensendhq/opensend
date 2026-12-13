@@ -10,6 +10,7 @@ export interface Languages {
   GO: 'go'
   JAVA: 'java'
   CSHARP: 'csharp'
+  RUST: 'rust'
   PYTHON: 'python'
   RUBY: 'ruby'
   PHP: 'php'
@@ -41,6 +42,10 @@ export interface CFamilySyntax {
   textBlocks: boolean
   rawStrings: boolean
   prefixedStrings: boolean
+  hashRawStrings?: boolean
+  lifetimes?: boolean
+  nestedBlocks?: boolean
+  multilineStrings?: boolean
   keptLines: RegExp[]
   keptRunOpener: RegExp | null
 }

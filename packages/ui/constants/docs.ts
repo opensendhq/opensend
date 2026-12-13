@@ -90,6 +90,7 @@ export const CODE_LANGUAGES: CodeLanguages = {
   GO: 'go',
   JAVA: 'java',
   CSHARP: 'csharp',
+  RUST: 'rust',
   HTML: 'html',
   CSS: 'css',
   TEXT: 'text',
@@ -118,7 +119,7 @@ export const HTTP_RULES: Rule[] = [
 export const BASH_RULES: Rule[] = [
   { re: /^#[^\n]*/, kind: TOKEN_KINDS.COMMENT },
   {
-    re: /^\b(?:curl|npm|npx|pnpm|node|bun|deno|nextmail|export|cat|echo|pip|uv|poetry|python|bundle|gem|rake|ruby|composer|php|go|dotnet)\b/,
+    re: /^\b(?:curl|npm|npx|pnpm|node|bun|deno|nextmail|export|cat|echo|pip|uv|poetry|python|bundle|gem|rake|ruby|composer|php|go|dotnet|cargo)\b/,
     kind: TOKEN_KINDS.COMMAND,
   },
   { re: /^\b(?:GET|POST|PUT|PATCH|DELETE)\b/, kind: TOKEN_KINDS.METHOD },
@@ -252,6 +253,26 @@ export const CSHARP_RULES: Rule[] = [
   { re: /^[{}[\]().,;:<>?]/, kind: TOKEN_KINDS.PUNCT },
 ]
 
+export const RUST_KEYWORDS: RegExp =
+  /^\b(?:as|async|await|break|const|continue|crate|dyn|else|enum|extern|fn|for|if|impl|in|let|loop|match|mod|move|mut|pub|ref|return|self|Self|static|struct|super|trait|type|unsafe|use|where|while)\b/
+
+export const RUST_RULES: Rule[] = [
+  { re: /^\/\/[^\n]*/, kind: TOKEN_KINDS.COMMENT },
+  { re: /^#!?\[[^\]]*\]/, kind: TOKEN_KINDS.METHOD },
+  { re: /^b?r(#*)"[\s\S]*?"\1/, kind: TOKEN_KINDS.STRING },
+  { re: /^"(?:[^"\\]|\\[\s\S])*"(?=\s*:)/, kind: TOKEN_KINDS.KEY },
+  { re: /^b?"(?:[^"\\]|\\[\s\S])*"/, kind: TOKEN_KINDS.STRING },
+  { re: /^b?'(?:[^'\\]|\\(?:u\{[0-9A-Fa-f]+\}|x[0-9A-Fa-f]{2}|.))'/, kind: TOKEN_KINDS.STRING },
+  { re: /^'[A-Za-z_]\w*/, kind: TOKEN_KINDS.LITERAL },
+  { re: /^[A-Za-z_]\w*!(?=[([{])/, kind: TOKEN_KINDS.METHOD },
+  { re: RUST_KEYWORDS, kind: TOKEN_KINDS.KEYWORD },
+  { re: /^\b(?:true|false|None|Some|Ok|Err)\b/, kind: TOKEN_KINDS.LITERAL },
+  { re: /^-?\d[\d_]*(?:\.\d[\d_]*)?(?:[iuf](?:8|16|32|64|128|size))?/, kind: TOKEN_KINDS.NUMBER },
+  { re: /^[A-Za-z_]\w*/, kind: TOKEN_KINDS.PLAIN },
+  { re: /^(?:->|=>|::|\?)/, kind: TOKEN_KINDS.PUNCT },
+  { re: /^[{}[\]().,;:<>&|]/, kind: TOKEN_KINDS.PUNCT },
+]
+
 export const PROMPT_RULES: Rule[] = [
   { re: /^<!--[\s\S]*?-->/, kind: TOKEN_KINDS.COMMENT },
   { re: /^<\/?[A-Za-z_][\w.:-]*[^>]*>/, kind: TOKEN_KINDS.KEYWORD },
@@ -298,6 +319,7 @@ export const RULES: Record<Language, Rule[]> = {
   go: GO_RULES,
   java: JAVA_RULES,
   csharp: CSHARP_RULES,
+  rust: RUST_RULES,
   html: HTML_RULES,
   css: CSS_RULES,
   text: [],

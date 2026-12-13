@@ -21,6 +21,7 @@ export interface DesignSystemApiLanguages {
   PHP: 'php'
   JAVA: 'java'
   DOTNET: 'dotnet'
+  RUST: 'rust'
 }
 
 export interface DesignSystemApiOperation {

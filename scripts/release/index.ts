@@ -65,6 +65,26 @@ import {
   RELEASE_DOTNET_SMOKE_PROJECT,
   RELEASE_NO_DOTNET,
   releaseDotnetSmokeProject,
+  RELEASE_NO_RUST,
+  RELEASE_RUST_BY_HAND,
+  RELEASE_RUST_COPY,
+  RELEASE_RUST_E2E,
+  RELEASE_RUST_ENV,
+  RELEASE_RUST_FOLDER,
+  RELEASE_RUST_LEFT_OUT,
+  RELEASE_RUST_PACK,
+  RELEASE_RUST_PACKAGE_ENDING,
+  RELEASE_RUST_PACKED,
+  RELEASE_RUST_RUN,
+  RELEASE_RUST_SMOKE,
+  RELEASE_RUST_SMOKE_APP,
+  RELEASE_RUST_SMOKE_CRATE,
+  RELEASE_RUST_SMOKE_FILE,
+  RELEASE_RUST_SMOKE_MAIN,
+  RELEASE_RUST_TARGET,
+  RELEASE_RUST_TEST,
+  RELEASE_RUST_UNPACK,
+  releaseRustSmokeProject,
   RELEASE_JAVA_BIN,
   RELEASE_JAVA_BUILD,
   RELEASE_JAVA_BUILT,
@@ -162,7 +182,9 @@ import {
   releaseSummary,
 } from '@/release/constants'
 import { API_PATHS } from '@api/constants/api-paths'
+import { SDK_RUST_MANIFEST } from '@api/constants/sdk-rust'
 import {
+  PRODUCT_CRATE,
   PRODUCT_LARAVEL_PACKAGE,
   PRODUCT_PACKAGE,
   PRODUCT_MAVEN_ARTIFACT,
@@ -240,6 +262,10 @@ if (publishing && only === RELEASE_ONLY.JAVA) {
 }
 if (publishing && only === RELEASE_ONLY.DOTNET) {
   console.error(RELEASE_DOTNET_BY_HAND)
+  process.exit(1)
+}
+if (publishing && only === RELEASE_ONLY.RUST) {
+  console.error(RELEASE_RUST_BY_HAND)
   process.exit(1)
 }
 const wanted = (name: ReleaseOnly): boolean => only === null || only === name
@@ -352,6 +378,9 @@ const drifts = [
   ...(wanted(RELEASE_ONLY.DOTNET) && here.dotnet.code !== state.dotnet.code
     ? [releaseDrift(RELEASE_NAMES[RELEASE_ONLY.DOTNET], here.dotnet.code, state.dotnet.code)]
     : []),
+  ...(wanted(RELEASE_ONLY.RUST) && here.rust.code !== state.rust.code
+    ? [releaseDrift(RELEASE_NAMES[RELEASE_ONLY.RUST], here.rust.code, state.rust.code)]
+    : []),
   ...(wanted(RELEASE_ONLY.SERVER) && here.server.code !== state.server.code
     ? [releaseDrift(RELEASE_NAMES[RELEASE_ONLY.SERVER], here.server.code, state.server.code)]
     : []),
@@ -369,6 +398,7 @@ const laravelPackage =
 const javaPackage = wanted(RELEASE_ONLY.JAVA) && releasing(RELEASE_NAMES[RELEASE_ONLY.JAVA], state.java)
 const dotnetPackage =
   wanted(RELEASE_ONLY.DOTNET) && releasing(RELEASE_NAMES[RELEASE_ONLY.DOTNET], state.dotnet)
+const rustPackage = wanted(RELEASE_ONLY.RUST) && releasing(RELEASE_NAMES[RELEASE_ONLY.RUST], state.rust)
 const serverPackage =
   wanted(RELEASE_ONLY.SERVER) && releasing(RELEASE_NAMES[RELEASE_ONLY.SERVER], state.server)
 if (
@@ -381,6 +411,7 @@ if (
   !laravelPackage &&
   !javaPackage &&
   !dotnetPackage &&
+  !rustPackage &&
   !serverPackage
 ) {
   fail(releaseNothing(only))
@@ -409,6 +440,7 @@ const dotnetTool = (): string => {
   return Bun.which('dotnet', { PATH: plainPath }) ?? fail(RELEASE_NO_DOTNET)
 }
 const dotnetCommand = dotnetPackage ? dotnetTool() : ''
+const cargoCommand = rustPackage ? (Bun.which('cargo', { PATH: plainPath }) ?? fail(RELEASE_NO_RUST)) : ''
 if (Date.parse(state.securityExpires) - Date.now() < SECURITY_TXT_RENEW_DAYS * RELEASE_DAY_MS) {
   fail(`security.txt expires on ${state.securityExpires}. Move SECURITY_TXT_EXPIRES in apps/api/src/constants/security-txt.ts a year ahead first.`)
 }
@@ -699,6 +731,40 @@ const dotnetBuilt = (): string[] => {
   return [packed]
 }
 
+const rustBuilt = (): string[] => {
+  run(RELEASE_RUST_E2E, folder)
+  const source = join(folder, RELEASE_RUST_FOLDER)
+  const target = join(source, RELEASE_RUST_TARGET)
+  const step = (label: string, command: string[], where: string): string =>
+    run({ label, command, folder: where, env: { ...RELEASE_RUST_ENV, CARGO_TARGET_DIR: target } }, '')
+  step('Pack the Rust SDK', [cargoCommand, ...RELEASE_RUST_PACK], source)
+  const name = `${PRODUCT_CRATE}-${state.rust.code}`
+  const built = join(target, RELEASE_RUST_PACKED, `${name}${RELEASE_RUST_PACKAGE_ENDING}`)
+  if (!existsSync(built)) fail(`cargo did not pack ${name}${RELEASE_RUST_PACKAGE_ENDING}.`)
+  const copy = join(tarballFolder, RELEASE_RUST_COPY)
+  mkdirSync(copy, { recursive: true })
+  const packed = join(copy, `${name}${RELEASE_RUST_PACKAGE_ENDING}`)
+  cpSync(built, packed)
+  const smoke = join(folder, RELEASE_RUST_SMOKE)
+  const unpacked = join(smoke, RELEASE_RUST_SMOKE_CRATE)
+  mkdirSync(unpacked, { recursive: true })
+  step('Unpack the crate', [...RELEASE_RUST_UNPACK, packed], unpacked)
+  const crate = join(unpacked, name)
+  const stray = RELEASE_RUST_LEFT_OUT.filter((entry) => existsSync(join(crate, entry)))
+  if (stray.length > 0) fail(`the crate carries ${stray.join(', ')}, which is not part of the SDK.`)
+  step('Run the tests of the crate as it was packed', [cargoCommand, ...RELEASE_RUST_TEST], crate)
+  const app = join(smoke, RELEASE_RUST_SMOKE_APP)
+  mkdirSync(dirname(join(app, RELEASE_RUST_SMOKE_FILE)), { recursive: true })
+  writeFileSync(join(app, SDK_RUST_MANIFEST), releaseRustSmokeProject(crate))
+  writeFileSync(join(app, RELEASE_RUST_SMOKE_FILE), RELEASE_RUST_SMOKE_MAIN)
+  const version = step('Build a program on the packed crate and run it', [cargoCommand, ...RELEASE_RUST_RUN], app)
+    .trim()
+    .split('\n')
+    .at(-1)
+  if (version !== state.rust.code) fail(`the Rust SDK says ${version}, not ${state.rust.code}.`)
+  return [packed]
+}
+
 const tarballs: ReleasePacked = {
   sdk: sdk ? packed('Pack the SDK', join(folder, RELEASE_SDK_FOLDER, RELEASE_PACKAGE_FOLDER), tarballFolder) : null,
   cli: cli ? packed('Pack the CLI', join(folder, RELEASE_CLI_FOLDER, RELEASE_PACKAGE_FOLDER), tarballFolder) : null,
@@ -709,6 +775,7 @@ const tarballs: ReleasePacked = {
   laravel: laravelPackage ? laravelBuilt() : [],
   java: javaPackage ? javaBuilt() : [],
   dotnet: dotnetPackage ? dotnetBuilt() : [],
+  rust: rustPackage ? rustBuilt() : [],
   server: serverPackage ? serverBuilt() : null,
 }
 if (tarballs.server) await serverAnswered()
