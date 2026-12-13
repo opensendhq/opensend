@@ -23,9 +23,12 @@ import { DASHBOARD_BACKUP_CODE_COUNT } from '@repo/api/constants/dashboard-two-f
 import { DASHBOARD_ASK_FILES_MAX } from '@repo/api/constants/dashboard-ask-files'
 import {
   SITE_CHANGELOG_AREAS,
+  SITE_CHANGELOG_CLI_PATH,
   SITE_CHANGELOG_KINDS,
   SITE_CHANGELOG_SDK_PATH,
 } from '@/constants/site-changelog-sets'
+import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DASHBOARD_RESET_MINUTES } from '@repo/api/constants/dashboard-host'
 import { DASHBOARD_CONTACT_AUDIENCES_MAX } from '@repo/api/constants/dashboard-people'
 import { DASHBOARD_WEBHOOK_BACKOFF_MS } from '@repo/api/constants/dashboard-webhooks'
 import {
@@ -44,6 +47,7 @@ import { DASHBOARD_BATCH_MAX } from '@repo/api/constants/dashboard-emails'
 import { DASHBOARD_EXPORT_MAX_ROWS } from '@/constants/dashboard-export'
 import {
   PRODUCT_APP_HOST,
+  PRODUCT_MCP_REGISTRY_NAME,
   PRODUCT_NAME,
   PRODUCT_PACKAGE,
   PRODUCT_STATUS_HOST,
@@ -77,6 +81,20 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.serverImageLead'](),
         line: () => m['site.changelog.notes.serverImageLine']({ platform: APP_NAME }),
         to: APP_PATHS.SELF_HOST,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.languageSdksLead'](),
+        line: () => m['site.changelog.notes.languageSdksLine'](),
+        to: docs('sdk'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.mcpRegistryLead'](),
+        line: () => m['site.changelog.notes.mcpRegistryLine']({ name: PRODUCT_MCP_REGISTRY_NAME }),
+        to: docs('cli'),
       },
       {
         kind: SITE_CHANGELOG_KINDS.FIXED,
@@ -155,7 +173,6 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.editorAssistantLead'](),
         line: () =>
           m['site.changelog.notes.editorAssistantLine']({
-            size: DASHBOARD_IMAGE_MAX_MEGABYTES,
             files: DASHBOARD_ASK_FILES_MAX,
           }),
         to: docs('broadcasts'),
@@ -163,26 +180,12 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
       {
         kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.TEMPLATES,
-        lead: () => m['site.changelog.notes.hostedFontsLead'](),
+        lead: () => m['site.changelog.notes.copiedFilesLead'](),
         line: () =>
-          m['site.changelog.notes.hostedFontsLine']({
+          m['site.changelog.notes.copiedFilesLine']({
             families: DASHBOARD_HOSTED_FONTS.map((font) => font.family).join(', '),
           }),
         to: docs('templates'),
-      },
-      {
-        kind: SITE_CHANGELOG_KINDS.IMPROVED,
-        area: SITE_CHANGELOG_AREAS.TEMPLATES,
-        lead: () => m['site.changelog.notes.copiedFilesLead'](),
-        line: () => m['site.changelog.notes.copiedFilesLine'](),
-        to: docs('templates'),
-      },
-      {
-        kind: SITE_CHANGELOG_KINDS.IMPROVED,
-        area: SITE_CHANGELOG_AREAS.SITE,
-        lead: () => m['site.changelog.notes.ownFilesLead'](),
-        line: () => m['site.changelog.notes.ownFilesLine'](),
-        to: APP_PATHS.PRIVACY,
       },
       {
         kind: SITE_CHANGELOG_KINDS.IMPROVED,
@@ -208,13 +211,6 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.domainPendingLead'](),
         line: () => m['site.changelog.notes.domainPendingLine']({ platform: APP_NAME }),
         to: docs('domains'),
-      },
-      {
-        kind: SITE_CHANGELOG_KINDS.FIXED,
-        area: SITE_CHANGELOG_AREAS.EMAILS,
-        lead: () => m['site.changelog.notes.earlyEventsLead'](),
-        line: () => m['site.changelog.notes.earlyEventsLine']({ platform: APP_NAME }),
-        to: docs('webhooks'),
       },
     ],
   },
@@ -328,6 +324,52 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.logsKeptLead'](),
         line: () => m['site.changelog.notes.logsKeptLine'](),
         to: docs('limits'),
+      },
+    ],
+  },
+  {
+    date: '2026-12-07',
+    title: () => m['site.changelog.releases.p1207Title'](),
+    summary: () => m['site.changelog.releases.p1207Summary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.cliNpmLead'](),
+        line: () =>
+          m['site.changelog.notes.cliNpmLine']({
+            name: DOCS_INDEX.cli.package,
+            bin: DOCS_INDEX.cli.bin,
+          }),
+        to: SITE_CHANGELOG_CLI_PATH,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.programCodeLead'](),
+        line: () => m['site.changelog.notes.programCodeLine'](),
+        to: docs('authentication'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.setupPageLead'](),
+        line: () => m['site.changelog.notes.setupPageLine'](),
+        to: docs('self-hosting'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.passwordResetLead'](),
+        line: () => m['site.changelog.notes.passwordResetLine']({ minutes: DASHBOARD_RESET_MINUTES }),
+        to: docs('self-hosting'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.SITE,
+        lead: () => m['site.changelog.notes.guideScreensLead'](),
+        line: () => m['site.changelog.notes.guideScreensLine'](),
+        to: docs('domains'),
       },
     ],
   },
