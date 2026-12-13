@@ -66,7 +66,7 @@ Every method is declared once, and its REST endpoint, its MCP tool, its SDK meth
 | MCP server | `https://api.opensend.sh/v1/mcp` ([MCP](https://opensend.sh/docs/mcp)) | Live |
 | Dashboard | [app.opensend.sh](https://app.opensend.sh) | Live |
 | TypeScript SDK | [`@open-send/sdk`](https://www.npmjs.com/package/@open-send/sdk), for your server: it refuses to start in a web page ([SDK](https://opensend.sh/docs/sdk)) | Live, 1.4.0 on npm |
-| Python SDK | [`opensend-sdk`](https://pypi.org/project/opensend-sdk/), imported as `opensend`, for Python 3.11 and newer, from the same list of methods ([SDK](https://opensend.sh/docs/sdk#python)) | Live, 1.0.0 on PyPI |
+| Python SDK | [`opensend-sdk`](https://pypi.org/project/opensend-sdk/), imported as `opensend`, for Python 3.11 and newer, from the same list of methods ([SDK](https://opensend.sh/docs/sdk#python)) | Live, 1.1.0 on PyPI |
 | Ruby SDK | [`opensend-sdk`](https://rubygems.org/gems/opensend-sdk), required as `opensend`, for Ruby 3.3 and newer, from the same list of methods ([SDK](https://opensend.sh/docs/sdk#ruby)) | Live, 1.0.0 on RubyGems |
 | Go SDK | [`github.com/opensendhq/opensend-go`](https://github.com/opensendhq/opensend-go), for Go 1.26 and newer, from the same list of methods ([SDK](https://opensend.sh/docs/sdk#go)) | Live, 1.0.0 as a Go module |
 | PHP SDK | [`opensend/sdk`](https://packagist.org/packages/opensend/sdk), the namespace `OpenSend`, for PHP 8.2 and newer, from the same list of methods ([SDK](https://opensend.sh/docs/sdk#php)) | Live, 1.0.0 on Packagist |

@@ -19,6 +19,7 @@ export const SITE_CHANGELOG_PYTHON: SiteChangelogRelease[] = [
   {
     date: '2026-12-13',
     version: '1.1.0',
+    published: '2026-12-13',
     title: () => m['site.changelog.releases.python110Title'](),
     summary: () => m['site.changelog.releases.python110Summary'](),
     changes: [

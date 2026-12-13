@@ -5825,7 +5825,7 @@ built on NuGet's copy alone ran. Java is not on Maven Central yet.
   crate is the slug (`PRODUCT_CRATE`, `opensend`), with its version in `Cargo.toml`, which a
   test holds equal to `SDK_RUST_VERSION`. Each has a
   version of its own, like the CLI
-  (`SDK_PYTHON_VERSION`, 1.0.0, held equal to `pyproject.toml`; `SDK_RUBY_VERSION`, 1.0.0,
+  (`SDK_PYTHON_VERSION`, 1.1.0, held equal to `pyproject.toml`; `SDK_RUBY_VERSION`, 1.0.0,
   written into `version.rb`, which the gemspec reads; `SDK_GO_VERSION`, 1.0.0, written into
   `constants.go` as `Version`, since a Go module has no version but its tag; `SDK_PHP_VERSION`,
   1.0.0, written into `Constants.php` as `VERSION`, since Packagist takes a version from its
