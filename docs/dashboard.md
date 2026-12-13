@@ -5682,6 +5682,14 @@ built (Not built yet).
   day (clone `~/Code/opensend-github`): the code of conduct, the security policy and the issue
   forms of this repository, and a contributing guide and a pull request template that send a
   change here, where the files are written.
+- **PHP is not published.** Packagist reads a public repository, as the Go proxy does:
+  `opensendhq/opensend-php`, made for the owner at his word on 2026-12-13 from the folder
+  `bun run release:check php` built on `880842c31`, as one commit on `main` with no tag, and its
+  clone is `~/Code/opensend-php` on his Mac. Two steps there are his: submitting the repository's
+  address on packagist.org once, which also claims the vendor name `opensend` for the Laravel
+  package to come, and pushing the tag `v1.0.0`, which is what publishes a version (Releasing,
+  step 3). Its community files are the organisation's defaults in `opensendhq/.github`, as for
+  the Go repository.
 - **To add a language.** A toolchain on the machine; `constants/sdk-<language>.ts` (its version,
   folder, files and templates) and its name in `PRODUCT_CONFIG` (the Python package and the gem
   are the slug followed by `-sdk`, the Go
@@ -5821,7 +5829,9 @@ to it edits that entry, since the changelog check refuses an older entry without
    and `gem tag` of the gem-release plugin, and any command naming `GEM_HOST_API_KEY` or
    `.gem/credentials`. A Go module is published by a version tag in the public
    repository at its module path, which exists since 2026-12-13 and holds `v1.0.0` since that
-   day: tagging it is the owner's. `scripts/deploy-guard-tests` holds what it refuses and what it lets through
+   day: tagging it is the owner's. The PHP package is published the same way, by a version tag
+   in its public repository, which Packagist reads and which exists since 2026-12-13 with no
+   tag: the same refusal covers it. `scripts/deploy-guard-tests` holds what it refuses and what it lets through
    (`bun test deploy-guard` in `scripts`). The guard is a tripwire, not a lock: `npm login` leaves a
    session in `~/.npmrc`, so the owner signs out with `npm logout` after a release he made with
    his own login.
