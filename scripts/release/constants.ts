@@ -314,7 +314,7 @@ const goSummary = (commit: string, state: ReleaseState, files: string[]): string
         '',
         `Go SDK ${state.go.code}, ${PRODUCT_GO_MODULE}:`,
         ...files.map((file) => `  ${file}`),
-        `This script publishes nothing. A Go module is published by a version tag in the public repository at its module path, https://${PRODUCT_GO_MODULE}, which does not exist until you make it. Make it, put the files of this folder at its root, commit, tag that commit v${state.go.code} and push the tag there. Once proxy.golang.org serves the version, tag this commit, set published on its changelog entry, commit, and push main with the tag:`,
+        `This script publishes nothing. A Go module is published by a version tag in the public repository at its module path, https://${PRODUCT_GO_MODULE}. Put the files of this folder at the root of a clone of it, in place of the ones there, commit, tag that commit v${state.go.code} and push the tag there. Once proxy.golang.org serves the version, tag this commit, set published on its changelog entry, commit, and push main with the tag:`,
         `  git tag -a go-v${state.go.code} ${commit} -m "${PRODUCT_GO_MODULE} ${state.go.code} for Go"`,
         `  git push ${RELEASE_REMOTE} ${RELEASE_BRANCH} go-v${state.go.code}`,
       ]

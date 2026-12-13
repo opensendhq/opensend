@@ -5609,8 +5609,15 @@ published yet. PHP, Laravel, Java, Rust and .NET are not built (Not built yet).
 - **Not published.** PyPI and RubyGems are the owner's, like npm. The release check builds the
   wheel, the sdist and the gem and tests them (Releasing), and uploads nothing; the deploy guard
   refuses an agent every upload (Releasing, step 4). A Go module is published by a version tag in
-  the public repository at its module path, `github.com/opensendhq/opensend-go`, which does not
-  exist yet: making it and tagging it are the owner's (Releasing, step 3).
+  the public repository at its module path, `github.com/opensendhq/opensend-go`. That repository
+  exists since 2026-12-13: it was made for the owner at his word, from the folder
+  `bun run release:check go` built on `92a32706f`, as one commit on `main` with no tag, and its
+  clone is `~/Code/opensend-go` on his Mac. The tag `v1.0.0` there is what publishes the module,
+  and it stays the owner's (Releasing, step 3). A release replaces every file of that repository,
+  so its community files are the organisation's defaults in `opensendhq/.github`, made the same
+  day (clone `~/Code/opensend-github`): the code of conduct, the security policy and the issue
+  forms of this repository, and a contributing guide and a pull request template that send a
+  change here, where the files are written.
 - **To add a language.** A toolchain on the machine; `constants/sdk-<language>.ts` (its version,
   folder, files and templates) and its name in `PRODUCT_CONFIG` (the Python package and the gem
   are the slug followed by `-sdk`, the Go
@@ -5688,9 +5695,9 @@ to it edits that entry, since the changelog check refuses an older entry without
    names the module path of the config, runs `gofmt -l`, `go vet` and `go test` on the copy, and
    builds and runs a program in a folder of the clone that requires the copy through a `replace`
    and prints its `Version`, which must be the version in the code. Nothing is fetched
-   (`GOPROXY=off`, `GOTOOLCHAIN=local`). It ends with the folder and the owner's steps: make the
-   public repository at the module path, put the folder's files at its root, commit, tag that
-   commit `v<version>` there and push the tag; once `proxy.golang.org` serves the version, tag
+   (`GOPROXY=off`, `GOTOOLCHAIN=local`). It ends with the folder and the owner's steps: put the
+   folder's files at the root of a clone of the public repository at the module path, in place
+   of the ones there, commit, tag that commit `v<version>` there and push the tag; once `proxy.golang.org` serves the version, tag
    this repository's commit `go-v<version>`, set `published` and push as in step 5. It needs Go
    1.26 or newer with `gofmt` on the PATH and says so otherwise, and `release:publish go`
    refuses. A major version of the Go SDK past 1 needs `/v2` at the end of the module path, so
@@ -5733,7 +5740,7 @@ to it edits that entry, since the changelog check refuses an older entry without
    expands to those three commands (`gem pu`, `gem y`, `gem ow` and the like), `gem release`
    and `gem tag` of the gem-release plugin, and any command naming `GEM_HOST_API_KEY` or
    `.gem/credentials`. A Go module is published by a version tag in the public
-   repository at its module path, which does not exist yet: making it and tagging it are the
+   repository at its module path, which exists since 2026-12-13 with no tag: tagging it is the
    owner's. `scripts/deploy-guard-tests` holds what it refuses and what it lets through
    (`bun test deploy-guard` in `scripts`). The guard is a tripwire, not a lock: `npm login` leaves a
    session in `~/.npmrc`, so the owner signs out with `npm logout` after a release he made with
