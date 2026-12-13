@@ -784,7 +784,7 @@ export const DOCS_PAGE_MCP: DocsPage = {
       title: 'Sign in from the browser',
       blocks: [
         docsText(
-          'A client can also connect with the address alone. The server answers that a sign-in is needed, and the client opens the dashboard in your browser. You choose the workspace and whether it may do everything or only send, then allow it. A key is made for that client, named after it, and handed to it. The key is on the API keys page like any other, and revoking it signs the client out.',
+          'A client can also connect with the address alone. The server answers that a sign-in is needed, and the client opens the dashboard in your browser. You choose the workspace and whether it may do everything or only send, then allow it. A key is made for that client, named after it, and handed to it. The key is on the API keys page like any other, and revoking it signs the client out. It is signed out too when you leave the workspace, when your role there can no longer make keys, or when you delete your account.',
         ),
         docsCode(DOCS_BASH, DOCS_MCP_SIGN_IN_COMMAND),
         docsCode(DOCS_JSON, DOCS_MCP_SIGN_IN_CONFIG),

@@ -23,9 +23,10 @@ import {
   DASHBOARD_COLLECTIONS,
   DASHBOARD_MODES,
 } from '#api/constants/dashboard-sets'
-import { enterWorkspaces, membershipsOf } from '#api/lib/dashboard/membership'
+import { enterWorkspaces, keyMakerOf, membershipsOf } from '#api/lib/dashboard/membership'
 import type {
   DashboardActor,
+  DashboardApiKeyRow,
   DashboardAuth,
   DashboardEnv,
   DashboardPorts,
@@ -38,6 +39,15 @@ export const dashboardBearerOf = (request: Request): string | null => {
   return header.replace(DASHBOARD_BEARER, '').trim()
 }
 
+const keyLives = async (
+  store: DashboardStore,
+  key: DashboardApiKeyRow,
+  now: number,
+): Promise<boolean> => {
+  if (typeof key.expiresAt === 'number' && key.expiresAt <= now) return false
+  return !key.personId || (await keyMakerOf(store, key.workspaceId, key.personId)) !== null
+}
+
 const keyActor = async (
   token: string,
   store: DashboardStore,
@@ -47,7 +57,7 @@ const keyActor = async (
   const key = await store.find(DASHBOARD_COLLECTIONS.API_KEYS, 'hash', await ports.hash(token))
   if (!key) return null
   const now = ports.now()
-  if (typeof key.expiresAt === 'number' && key.expiresAt <= now) {
+  if (!(await keyLives(store, key, now))) {
     await store.remove(DASHBOARD_COLLECTIONS.API_KEYS, key.workspaceId, key.id)
     return null
   }

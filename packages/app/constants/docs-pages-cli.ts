@@ -201,7 +201,7 @@ export const DOCS_PAGE_CLI_PROFILES: DocsPage = {
       title: 'Sign in',
       blocks: [
         docsText(
-          `\`${DOCS_CLI_BIN} login\` opens the dashboard in your browser. You choose the workspace and whether the command line may do everything or only send, then allow it. A key is made for it, named after this computer, and saved as the profile \`${DOCS_INDEX.cli.defaultProfile}\`. The key is on the API keys page like any other, and revoking it signs the command line out.`,
+          `\`${DOCS_CLI_BIN} login\` opens the dashboard in your browser. You choose the workspace and whether the command line may do everything or only send, then allow it. A key is made for it, named after this computer, and saved as the profile \`${DOCS_INDEX.cli.defaultProfile}\`. The key is on the API keys page like any other, and revoking it signs the command line out. It is signed out too when you leave the workspace, when your role there can no longer make keys, or when you delete your account.`,
         ),
         docsCode(DOCS_BASH, DOCS_CLI_BROWSER_LOGIN),
         docsWalkthrough(

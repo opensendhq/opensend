@@ -7,6 +7,7 @@ import {
   DASHBOARD_EMAIL_TRIES_PER_WINDOW,
 } from '#api/constants/dashboard-account'
 import { DASHBOARD_COLLECTIONS } from '#api/constants/dashboard-sets'
+import { fillPath } from '#api/constants/paths'
 import { createDashboardAuth } from '#api/lib/dashboard/auth'
 import { serverRowOf } from '#api/lib/dashboard/server'
 import { dashboardPorts } from '#api/lib/dashboard/ports'
@@ -17,6 +18,7 @@ import { totpCodeAt, totpStepAt } from '#api/lib/dashboard/totp'
 import { dashboardGroupApp } from '#api/routes/dashboard-group'
 import { sqliteD1 } from '#api/testing/sqlite-d1'
 import type {
+  DashboardApiKeyRow,
   DashboardEnv,
   DashboardPorts,
   DashboardStore,
@@ -149,6 +151,28 @@ const worldOf = (kind: string, changes: Partial<DashboardPorts> = {}) => {
 }
 
 const CODE_MAIL = /is your code to sign in/
+
+const keyRow = (name: string, workspaceId: string, personId: string | null): DashboardApiKeyRow => ({
+  id: `key_${name}`,
+  workspaceId,
+  createdAt: Date.now(),
+  updatedAt: Date.now(),
+  name,
+  access: 'full',
+  mode: 'live',
+  hash: `hash_${name}`,
+  preview: 're_...',
+  lastUsedAt: null,
+  domainId: null,
+  domain: null,
+  expiresAt: null,
+  ...(personId ? { personId } : {}),
+})
+
+const keysIn = async (store: DashboardStore, workspaceId: string) =>
+  (await store.list(DASHBOARD_COLLECTIONS.API_KEYS, { workspaceId, limit: 100, offset: 0 })).rows
+    .map((row) => row.name)
+    .sort()
 
 for (const kind of ['memory', 'd1']) {
   describe(`changing the sign-in address, on the ${kind} store`, () => {
@@ -296,6 +320,46 @@ for (const kind of ['memory', 'd1']) {
     })
   })
 
+  describe(`leaving a workspace, on the ${kind} store`, () => {
+    const team = async () => {
+      const world = worldOf(kind)
+      const ada = world.browser()
+      const id = await ada.signIn('ada@example.com')
+      const own = await ada.open()
+      const grace = world.browser()
+      const graceId = await grace.signIn('grace@example.com')
+      const shared = await grace.open()
+      const home = (await world.store.get(DASHBOARD_COLLECTIONS.WORKSPACES, shared, shared))!
+      await world.store.put(DASHBOARD_COLLECTIONS.WORKSPACES, { ...home, plan: { ...home.plan, id: 'max', name: 'Max' } })
+      const invited = await grace.call('POST', API_PATHS.DASHBOARD_MEMBERS, { email: 'ada@example.com', role: 'admin' })
+      await ada.call('GET', API_PATHS.DASHBOARD_ACCOUNT)
+      await world.store.putMany(DASHBOARD_COLLECTIONS.API_KEYS, [
+        keyRow('ada_program', shared, id),
+        keyRow('ada_at_home', own, id),
+        keyRow('grace_program', shared, graceId),
+        keyRow('server', shared, null),
+      ])
+      const path = fillPath(API_PATHS.DASHBOARD_MEMBER, { id: invited.body.id })
+      return { world, grace, path, shared, own }
+    }
+
+    test('signs out the programs the person allowed there, and no other key', async () => {
+      const { world, grace, path, shared, own } = await team()
+      expect((await grace.call('DELETE', path)).status).toBe(200)
+      expect(await keysIn(world.store, shared)).toEqual(['grace_program', 'server'])
+      expect(await keysIn(world.store, own)).toEqual(['ada_at_home'])
+    })
+
+    test('a role that cannot make keys signs them out too, and one that can does not', async () => {
+      const { world, grace, path, shared, own } = await team()
+      expect((await grace.call('PATCH', path, { role: 'admin' })).status).toBe(200)
+      expect(await keysIn(world.store, shared)).toEqual(['ada_program', 'grace_program', 'server'])
+      expect((await grace.call('PATCH', path, { role: 'member' })).status).toBe(200)
+      expect(await keysIn(world.store, shared)).toEqual(['grace_program', 'server'])
+      expect(await keysIn(world.store, own)).toEqual(['ada_at_home'])
+    })
+  })
+
   describe(`deleting an account, on the ${kind} store`, () => {
     test('removes the person, the workspaces only they were in, their place elsewhere and what is theirs', async () => {
       const world = worldOf(kind)
@@ -333,6 +397,11 @@ for (const kind of ['memory', 'd1']) {
         updatedAt: now,
         userId: id,
       } as never)
+      await world.store.putMany(DASHBOARD_COLLECTIONS.API_KEYS, [
+        keyRow('ada_program', shared, id),
+        keyRow('grace_program', shared, graceId),
+        keyRow('server', shared, null),
+      ])
       await world.store.put(DASHBOARD_COLLECTIONS.CHATS, {
         id: 'cht_ada',
         workspaceId: shared,
@@ -363,6 +432,7 @@ for (const kind of ['memory', 'd1']) {
         'done',
       ])
       expect(await world.store.get(DASHBOARD_COLLECTIONS.CHATS, shared, 'cht_ada')).toBeNull()
+      expect(await keysIn(world.store, shared)).toEqual(['grace_program', 'server'])
       expect((await ada.call('GET', API_PATHS.DASHBOARD_ACCOUNT)).status).toBe(401)
       expect(world.sent.some((mail) => mail.to === 'ada@example.com' && /was deleted/.test(mail.subject))).toBe(true)
       expect(await world.browser().signIn('ada@example.com')).not.toBe(id)

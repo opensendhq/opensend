@@ -644,6 +644,16 @@ for (const kind of ['memory', 'd1']) {
         ['linus@example.com', 'admin', 'active'],
       ]
       expect(await teamOf()).toEqual(whole)
+      const personOf = async (person: typeof ada) =>
+        (await person.call('GET', API_PATHS.DASHBOARD_ACCOUNT)).body.user.id as string
+      const made = await ada.call('POST', API_PATHS.DASHBOARD_API_KEYS, { name: 'Server', access: 'full' })
+      const server = (await world.store.get('api_keys', home.id, made.body.id))!
+      await world.store.putMany('api_keys', [
+        { ...server, id: 'key_ada', hash: 'ada', name: 'Program of Ada', personId: await personOf(ada) },
+        { ...server, id: 'key_linus', hash: 'linus', name: 'Program of Linus', personId: await personOf(linus) },
+      ])
+      const keysOf = async () =>
+        (await ada.call('GET', API_PATHS.DASHBOARD_API_KEYS)).body.data.map((key: any) => key.name).sort()
 
       await world.overdue(home.id, 'pro')
       expect((await ada.call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.plan.id).toBe('free')
@@ -651,8 +661,10 @@ for (const kind of ['memory', 'd1']) {
       expect((await linus.call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.id).toBe(home.id)
       await world.paid(home.id, 'pro')
       expect(await teamOf()).toEqual(whole)
+      expect(await keysOf()).toEqual(['Program of Ada', 'Program of Linus', 'Server'])
 
       await world.paid(home.id, null)
+      expect(await keysOf()).toEqual(['Program of Ada', 'Server'])
       expect((await ada.call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.plan.id).toBe('free')
       expect(await teamOf()).toEqual([['ada@example.com', 'owner', 'active']])
       const left = await linus.call('GET', API_PATHS.DASHBOARD_ACCOUNT)

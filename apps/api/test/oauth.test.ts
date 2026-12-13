@@ -74,7 +74,17 @@ const server = (signing: string = SECRET) => {
     const answer = await json(API_PATHS.DASHBOARD_OAUTH_DECISION, { request, workspaceId: 'ws_demo', access: 'full', allow: true, ...extra }, DEMO)
     return { status: answer.status, body: (await answer.json()) as Record<string, any> }
   }
-  return { store, clock, call, json, register, authorize, requestOf, token, signIn, approve }
+  const connect = async (name?: string) => {
+    const { clientId, verifier, request } = await signIn(name)
+    const code = new URL((await approve(request)).body.redirect).searchParams.get('code')!
+    const issued = await token({ grant_type: 'authorization_code', code, code_verifier: verifier, client_id: clientId, redirect_uri: CALLBACK })
+    return ((await issued.json()) as Record<string, string>).access_token!
+  }
+  const reach = async (key: string) =>
+    (await call(API_PATHS.DASHBOARD_WORKSPACE, { headers: { authorization: `Bearer ${key}` } })).status
+  const programs = async () =>
+    (await store.list('api_keys', { workspaceId: 'ws_demo', filters: { personId: 'usr_demo' }, limit: 100, offset: 0 })).total
+  return { store, clock, call, json, register, authorize, requestOf, token, signIn, approve, connect, reach, programs }
 }
 
 describe('signing in from a browser', () => {
@@ -328,5 +338,37 @@ describe('signing in from a browser', () => {
     const allowed = await token({ grant_type: 'authorization_code', code: fourthCode, code_verifier: fourth.verifier, client_id: fourth.clientId, redirect_uri: CALLBACK })
     expect(allowed.status).toBe(200)
     expect(await keys()).toBe(before + 1)
+  })
+
+  test('a program works only while whoever allowed it may still make keys, and a key made by hand does not ask', async () => {
+    const { json, connect, reach, programs, store } = server()
+    const owner = (await store.get('members', 'ws_demo', 'usr_demo'))!
+    const made = await json(API_PATHS.DASHBOARD_API_KEYS, { name: 'Server', access: 'full' }, DEMO)
+    const byHand = ((await made.json()) as Record<string, string>).token!
+
+    for (const role of ['owner', 'admin'] as const) {
+      await store.put('members', { ...owner, role })
+      const program = await connect()
+      expect(await reach(program)).toBe(200)
+      expect(await reach(program)).toBe(200)
+    }
+    expect(await programs()).toBe(2)
+
+    for (const role of ['member', 'viewer'] as const) {
+      await store.put('members', owner)
+      const program = await connect()
+      const held = await programs()
+      await store.put('members', { ...owner, role })
+      expect(await reach(program)).toBe(401)
+      expect(await programs()).toBe(held - 1)
+      await store.put('members', owner)
+      expect(await reach(program)).toBe(401)
+    }
+
+    const program = await connect()
+    await store.put('members', { ...owner, id: 'usr_elsewhere', workspaceId: 'ws_elsewhere' })
+    await store.remove('members', 'ws_demo', 'usr_demo')
+    expect(await reach(program)).toBe(401)
+    expect(await reach(byHand)).toBe(200)
   })
 })

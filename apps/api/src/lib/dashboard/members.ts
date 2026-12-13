@@ -32,10 +32,11 @@ import {
   DASHBOARD_INVITATION_WORKSPACE_BUSY,
   DASHBOARD_INVITATION_WORKSPACE_THROTTLE,
 } from '#api/constants/dashboard-auth'
+import { programKeysRemoved } from '#api/lib/dashboard/api-keys'
 import { countedWithin } from '#api/lib/dashboard/auth-throttle'
 import { DASHBOARD_MEMBER_NOTICES_ON } from '#api/constants/dashboard-notices'
 import { limitCrossed } from '#api/lib/dashboard/limit-notices'
-import { displayNameOf, invitationOpen } from '#api/lib/dashboard/membership'
+import { displayNameOf, invitationOpen, roleMakesKeys } from '#api/lib/dashboard/membership'
 import { withdrawalNoticed } from '#api/lib/dashboard/notices'
 import { systemBrandOf, systemLetterBody } from '#api/lib/dashboard/system-mail'
 import { byId, listOf, memberView, pageInput, removedView } from '#api/lib/dashboard/schemas'
@@ -223,6 +224,9 @@ export const updateMember = async (
     role: input.role ?? row.role,
     invitedAt: again ? now : row.invitedAt,
   })
+  if (saved.userId && !roleMakesKeys(saved.role)) {
+    await programKeysRemoved(context.store, saved.workspaceId, saved.userId)
+  }
   if (again) await mailInvitation(context, row.email)
   return memberViewFor(context, saved, await handsOutLinks(context))
 }
@@ -237,6 +241,7 @@ export const removeMember = async (context: DashboardContext, input: DashboardId
   if (row.role === DASHBOARD_MEMBER_ROLES.OWNER) throw refused(DASHBOARD_REFUSALS.OWNER_STAYS)
   const withdrawn = invitationOpen(row, context.ports.now())
   const removed = await context.store.remove(DASHBOARD_COLLECTIONS.MEMBERS, row.workspaceId, row.id)
+  if (row.userId) await programKeysRemoved(context.store, row.workspaceId, row.userId)
   if (removed && withdrawn) {
     const { actor } = context
     const by =

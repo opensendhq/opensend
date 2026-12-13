@@ -1,5 +1,9 @@
 import { DASHBOARD_ACCOUNT_EMAIL_MAX, DASHBOARD_ACCOUNT_PERSONAL } from '#api/constants/dashboard-account'
-import { DASHBOARD_MEMBER_USER_FIELD, DASHBOARD_ROLE_SCOPES } from '#api/constants/dashboard'
+import {
+  DASHBOARD_KEY_PERSON_FIELD,
+  DASHBOARD_MEMBER_USER_FIELD,
+  DASHBOARD_ROLE_SCOPES,
+} from '#api/constants/dashboard'
 import {
   DASHBOARD_ACTOR_KINDS,
   DASHBOARD_CALLS,
@@ -101,6 +105,7 @@ export const removeAccount = async (
   for (const collection of DASHBOARD_ACCOUNT_PERSONAL) {
     await store.removeMatching(collection, DASHBOARD_MEMBER_USER_FIELD, userId)
   }
+  await store.removeMatching(DASHBOARD_COLLECTIONS.API_KEYS, DASHBOARD_KEY_PERSON_FIELD, userId)
   await forgetSystemMail(store, actor.email)
   await droppedPicture(ports, pictureKeyOf(ports, actor.image), null)
   await people.removePerson(userId)

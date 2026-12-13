@@ -32,6 +32,7 @@ import {
   DASHBOARD_PLANS,
   dashboardPlanOffer,
 } from '#api/constants/dashboard-plans'
+import { programKeysRemoved } from '#api/lib/dashboard/api-keys'
 import { membershipsOf } from '#api/lib/dashboard/membership'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { workspaceRowOf } from '#api/lib/dashboard/workspace'
@@ -216,6 +217,7 @@ const teammatesRemoved = async (
   const gone = members.rows.filter((member) => member.role !== DASHBOARD_MEMBER_ROLES.OWNER)
   for (const member of gone) {
     await store.remove(DASHBOARD_COLLECTIONS.MEMBERS, workspaceId, member.id)
+    if (member.userId) await programKeysRemoved(store, workspaceId, member.userId)
   }
   return gone.filter((member) => member.status === DASHBOARD_MEMBER_STATUSES.ACTIVE)
 }

@@ -37,6 +37,7 @@ import type {
 import {
   DASHBOARD_FOREIGN_KEY,
   DASHBOARD_FOREIGN_KEY_PREFIX,
+  DASHBOARD_KEY_PERSON_FIELD,
   DASHBOARD_KEY_PREFIX,
   DASHBOARD_PREVIEW_TAIL,
 } from '#api/constants/dashboard'
@@ -78,6 +79,22 @@ export const expiredKeysRemoved = async (
     if (typeof row.expiresAt === 'number' && row.expiresAt <= now) {
       await store.remove(DASHBOARD_COLLECTIONS.API_KEYS, workspaceId, row.id)
     }
+  }
+}
+
+export const programKeysRemoved = async (
+  store: DashboardStore,
+  workspaceId: string,
+  personId: string,
+): Promise<void> => {
+  const held = await store.list(DASHBOARD_COLLECTIONS.API_KEYS, {
+    workspaceId,
+    filters: { [DASHBOARD_KEY_PERSON_FIELD]: personId },
+    limit: Number.MAX_SAFE_INTEGER,
+    offset: 0,
+  })
+  for (const row of held.rows) {
+    await store.remove(DASHBOARD_COLLECTIONS.API_KEYS, workspaceId, row.id)
   }
 }
 

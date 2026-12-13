@@ -7,6 +7,7 @@ import {
   DASHBOARD_LIMIT_IDS,
   DASHBOARD_MEMBER_EMAIL_FIELD,
   DASHBOARD_MEMBER_USER_FIELD,
+  DASHBOARD_ROLE_SCOPES,
   DASHBOARD_SLUG_EDGES,
   DASHBOARD_SLUG_UNSAFE,
 } from '#api/constants/dashboard'
@@ -18,6 +19,7 @@ import {
   DASHBOARD_ID_PREFIXES,
   DASHBOARD_MEMBER_ROLES,
   DASHBOARD_MEMBER_STATUSES,
+  DASHBOARD_SCOPES,
 } from '#api/constants/dashboard-sets'
 import type {
   DashboardMemberRow,
@@ -27,6 +29,7 @@ import type {
   DashboardStore,
   DashboardWorkspaceRow,
 } from '#api/types/interfaces/dashboard'
+import type { DashboardMemberRole } from '#api/types/types/dashboard-sets'
 
 export const displayNameOf = (name: string, email: string): string =>
   name.trim() || email.split(DASHBOARD_EMAIL_AT)[0] || email
@@ -38,6 +41,18 @@ export const membershipsOf = async (
   (await store.findMany(DASHBOARD_COLLECTIONS.MEMBERS, DASHBOARD_MEMBER_USER_FIELD, userId)).filter(
     (member) => member.status === DASHBOARD_MEMBER_STATUSES.ACTIVE,
   )
+
+export const roleMakesKeys = (role: DashboardMemberRole | null): boolean =>
+  role !== null && DASHBOARD_ROLE_SCOPES[role].includes(DASHBOARD_SCOPES.API_KEYS_WRITE)
+
+export const keyMakerOf = async (
+  store: DashboardStore,
+  workspaceId: string,
+  userId: string,
+): Promise<DashboardMemberRow | null> =>
+  (await membershipsOf(store, userId)).find(
+    (member) => member.workspaceId === workspaceId && roleMakesKeys(member.role),
+  ) ?? null
 
 export const invitationOpen = (member: DashboardMemberRow, now: number): boolean =>
   member.status === DASHBOARD_MEMBER_STATUSES.INVITED &&

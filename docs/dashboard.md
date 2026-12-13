@@ -1525,7 +1525,8 @@ A person can be in several workspaces. `lib/dashboard/membership.ts` holds the r
   browser. The API checks it against the person's memberships on every request and falls back to
   their first workspace, so the header can never open a workspace the person is not in.
 - Membership is read on every request. Removing someone, or changing their role, takes effect on
-  their next click.
+  their next click, and signs out the programs they allowed there unless their role may still make
+  keys (Signing in a program).
 
 The role of a member row gives the person's scopes in that workspace (`DASHBOARD_ROLE_SCOPES` in
 `constants/dashboard.ts`):
@@ -1573,9 +1574,10 @@ are in neither the SDK nor the tools, and a key gets 403.
   (`DASHBOARD_ACCOUNT_PERSONAL`, one statement each with `removeMatching`), the product's own mail
   sent to the address with everything that came back about it (`forgetSystemMail`), their picture, and
   their sign-in with its sessions, provider links, password and two-factor keys (`removePerson`),
-  and mails `DASHBOARD_ACCOUNT_DELETED_LETTER`. API keys belong to workspaces and record no person,
-  so a key made by them in a workspace they leave stays until someone there revokes it. The
-  dashboard signs the browser out afterwards and opens the sign-in page.
+  and mails `DASHBOARD_ACCOUNT_DELETED_LETTER`. The keys of the programs they allowed go with them
+  (`personId`, Signing in a program). A key they made by hand belongs to its workspace and records
+  no person, so in a workspace they leave it stays until someone there revokes it. The dashboard
+  signs the browser out afterwards and opens the sign-in page.
 
 `apps/api/test/dashboard-account.test.ts` covers both on both stores.
 
@@ -6248,6 +6250,14 @@ API key made for it.
 - **The key is the token.** There is no refresh token: revoking it on the API keys page signs the
   program out. It has no expiry, unless the person asks programs for their two-factor code: then
   the consent page takes a code and the key lasts one hour (Two-factor authentication).
+- **The key lives no longer than its person's access.** It is the one kind of key that carries
+  `personId`, and `keyActor` asks `keyMakerOf` for that person on every request: an active member of
+  the workspace whose role may make keys, the condition the token endpoint asks for too. When there
+  is none, the key is removed and the request is answered 401. `members.remove`, `members.update` to
+  a role that cannot make keys, a paid plan that ends and `account.remove` remove such keys at once,
+  so the API keys page shows no dead one. A key made by hand, and one a program makes with
+  `apiKeys.create`, carries no person and stays, and the two-factor rule of a workspace still stops
+  no program.
 - **Discovery.** A request without a key is answered 401 with
   `WWW-Authenticate: Bearer resource_metadata="..."`. The public endpoints answer CORS from any
   origin, without credentials, for clients that run in a browser. On a server of one's own,

@@ -88,7 +88,7 @@ import {
 import { getAccount } from '#api/lib/dashboard/account'
 import { createApiKey, expiredKeysRemoved } from '#api/lib/dashboard/api-keys'
 import { programsAsked, twoFactorConfirmed } from '#api/lib/dashboard/two-factor'
-import { membershipsOf } from '#api/lib/dashboard/membership'
+import { keyMakerOf, roleMakesKeys } from '#api/lib/dashboard/membership'
 import { sameText } from '#api/lib/dashboard/seal'
 import type {
   DashboardContext,
@@ -111,7 +111,7 @@ import type {
 } from '#api/types/interfaces/dashboard-oauth'
 import type { DashboardOauthErrorCode } from '#api/types/types/dashboard-oauth'
 import type { DashboardTwoFactorConfirm } from '#api/types/types/dashboard-two-factor'
-import type { DashboardKeyAccessLevel, DashboardMemberRole } from '#api/types/types/dashboard-sets'
+import type { DashboardKeyAccessLevel } from '#api/types/types/dashboard-sets'
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -251,9 +251,6 @@ const scopeAccessOf = (scope: string): DashboardKeyAccessLevel | null => {
   if (words.includes(DASHBOARD_KEY_ACCESS.SENDING)) return DASHBOARD_KEY_ACCESS.SENDING
   return null
 }
-
-const roleAllows = (role: DashboardMemberRole | null): boolean =>
-  role !== null && DASHBOARD_ROLE_SCOPES[role].includes(DASHBOARD_SCOPES.API_KEYS_WRITE)
 
 const shutTo = async (
   store: DashboardStore,
@@ -495,7 +492,7 @@ export const oauthRequestView = async (
         name: workspace.name,
         current: workspace.current,
         allowed:
-          roleAllows(workspace.role ?? null) &&
+          roleMakesKeys(workspace.role ?? null) &&
           !(person && (await shutTo(person.store, workspace.id, person.actor.twoFactor === true))),
       })),
     ),
@@ -593,10 +590,8 @@ const grantorOf = async (
   grant: DashboardOauthGrantRow,
 ): Promise<DashboardMemberRow | null> => {
   if (!grant.userId) return null
-  const member = (await membershipsOf(store, grant.userId)).find(
-    (entry) => entry.workspaceId === grant.workspaceId,
-  )
-  if (!member || !roleAllows(member.role)) return null
+  const member = await keyMakerOf(store, grant.workspaceId, grant.userId)
+  if (!member) return null
   const twoFactor = await twoFactorConfirmed(store, grant.userId)
   return (await shutTo(store, grant.workspaceId, twoFactor)) ? null : member
 }

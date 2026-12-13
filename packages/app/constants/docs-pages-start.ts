@@ -253,6 +253,9 @@ export const DOCS_PAGE_AUTHENTICATION: DocsPage = {
         ),
         docsExample('members.invite'),
         docsText(
+          'A person who is taken out loses access with their next request, and the programs they signed in are signed out. So are the programs of a person whose new role cannot make keys. An API key they made by hand acts for the workspace and keeps working, so revoke it yourself.',
+        ),
+        docsText(
           'An invitation needs a free seat on the plan. With none, and the free plan never has one, `members.invite` answers `403` with the code `member_limit`. The owner and the admins are emailed when an invitation takes the last seat. When a paid plan is over for good, cancelled or left unpaid, the teammates of the workspace and its open invitations are removed, and its owner stays. A renewal that failed and is still being retried removes nobody.',
         ),
       ],
@@ -325,7 +328,8 @@ export const DOCS_PAGE_AUTHENTICATION: DocsPage = {
           'A key is shown once, when it is made. Only a hash of it is stored, so it cannot be read again.',
           'Keep it on a server. A key in a browser or an app can be read by anyone who has the app.',
           'Revoke a key the moment it may have leaked. It stops working at once.',
-          'A key lasts until you revoke it. The exception is a program that signed in with your two-factor code: its key, and any key it made or enrolled, ends after one hour, and the list no longer shows them.',
+          'A key you make lasts until you revoke it.',
+          'The key of a program you signed in ends sooner when you leave the workspace, when your role there can no longer make keys, or when you delete your account. If the program signed in with your two-factor code, its key, and any key it made or enrolled, ends after one hour. The list no longer shows a key that has ended.',
           'The <refLogs>logs</refLogs> list every request a key made, so you can see what a key was used for.',
         ),
         docsText('In the dashboard a key is revoked from its row. Choose a step to see its screen.'),

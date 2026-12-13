@@ -115,6 +115,13 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
       },
       {
         kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.programsLeaveLead'](),
+        line: () => m['site.changelog.notes.programsLeaveLine'](),
+        to: docs('authentication'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
         area: SITE_CHANGELOG_AREAS.DEVELOPERS,
         lead: () => m['site.changelog.notes.webhookCrowdLead'](),
         line: () =>

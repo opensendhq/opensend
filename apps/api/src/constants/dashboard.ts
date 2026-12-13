@@ -563,6 +563,8 @@ export const DASHBOARD_ACTIVE_STAMP_MS: number = 5 * 60 * 1000
 
 export const DASHBOARD_MEMBER_USER_FIELD: string = 'userId'
 
+export const DASHBOARD_KEY_PERSON_FIELD: string = 'personId'
+
 export const DASHBOARD_MEMBER_EMAIL_FIELD: string = 'email'
 
 export const DASHBOARD_DOMAIN_NAME_FIELD: string = 'name'
